@@ -43,7 +43,7 @@ import { type PresentLens, presentationPairs } from '../../lib/deck-lint';
 import { exitFullscreen, fullscreenSupported, isFullscreen, toggleFullscreen, watchFullscreen } from '../../lib/fullscreen';
 import { attachPreviewZoom, type PreviewZoomHandle } from '../../lib/preview-zoom';
 import { useLandscapePhone } from '../../lib/use-breakpoint';
-import { SLIDE_SEP } from './deck-ops';
+import { SLIDE_SEP, usePanePages } from './deck-ops';
 import { createGuideConductor, guideStageTheme } from './guide-conductor';
 import { LENSES, LensPicker, lensEntriesFrom } from './lens-picker';
 import { WakeKeeper } from './live/live-wake';
@@ -56,7 +56,6 @@ import { isSectionBoundary, sectionsFromSlides } from './present-sections';
 import ReadAloudOverlay from './ReadAloudOverlay';
 import { narrationCanSynthesize, narrationLatencyKey, narrationReadiness, narrationStage, prefetchFrontOf, sentenceHash, setRoomClipSource, slideToSpeech, spokenSentencesPerSlide, useReadAloud, useSelectedVoiceLabel, warmNarrationWindow } from './read-aloud';
 import { sizeFromSource, sizeRatio } from './slide-size';
-import { usePanePages } from './use-pane-pages';
 import { deckVenue, defaultVenue, familyForAspect, type VenueName, venueOption, venueOptionsFor, withVenue } from './venue';
 
 /** Emphasis spans over a slide's narration text — char offsets from the shared projection. */

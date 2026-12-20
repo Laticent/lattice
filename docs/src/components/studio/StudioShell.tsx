@@ -107,7 +107,7 @@ import { listStudioComponents, type StudioComponent } from './component-library'
 import { DeckRenameField } from './DeckRenameField';
 import { BACKDROP_MASKS, BACKDROP_STRENGTHS, backdropDeckValue, CARD_TAG_AXES, type CardTagAxis, cardTagDeckValue, deckBackdrop, deckCardTag, deckImageCard, type ImageCardAxis, imageCardDeckValue, imageCardWords } from './deck-axes';
 import { useDeckFileDrop } from './deck-drop';
-import { deleteTargetName, flatOfSlide, isHiddenAt, renderedCount, replaceSlide, type SlideAt } from './deck-ops';
+import { deleteTargetName, flatOfSlide, isHiddenAt, renderedCount, replaceSlide, type SlideAt, usePanePages } from './deck-ops';
 import { applyPreset, clearPresetOverrides, deckScalar, PRESET_ENTRIES, presetAutoLabel, presetBaseline, presetChanges, presetOf, presetRecommendation, registerValue, writeRegister, writeSpectrumAxis } from './deck-preset';
 import { keysDiffer, revertKeys, touchedKeys } from './deck-reset';
 import { deckHitsFor } from './deck-search-palette';
@@ -186,7 +186,6 @@ import { hasDrawnFence } from './slide-thumb';
 import type { StudioMenuRowId } from './studio-menu';
 import { LIFTED_MOBILE_OFFSET, LIFTED_OFFSET } from './toast-lift';
 import { lensStart, lensViewChunks, useLensEditorSample } from './use-lens-view';
-import { usePanePages } from './use-pane-pages';
 
 // The chat's draft preview, loaded on first use: it is a second renderer, and only an author previewing an AI
 // change needs it (the Studio's eager bundle is budgeted, docs/route-budget.json).
@@ -2083,7 +2082,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// Until it lands, a panes deck previews as it did before the map existed (the slide alone,
 	// fail-closed) — one render at most.
 	const hasPaneMarker = mayHavePaneSlides(source);
-	// A failed load is retried on the next deck (`deck.id`); never the lint core (use-pane-pages.ts).
+	// A failed load is retried on the next deck (`deck.id`); never the lint core (deck-ops.ts usePanePages).
 	const paneMod = usePanePages(hasPaneMarker, deck.id);
 	const usedLocalComponents = React.useMemo(() => {
 		if (!localComponents.length) return [];
