@@ -27,11 +27,11 @@ async function toSource(page: Page): Promise<void> {
 }
 
 /** The active deck's stored text, read from the store's own keys. */
-function stored(page: Page): Promise<{ deckId: string; src: string; boot: string | null }> {
+function stored(page: Page): Promise<{ deckId: string; src: string; boot: string | null; tabBoot: string | null }> {
 	return page.evaluate(() => {
 		const active = JSON.parse(localStorage.getItem('lattice-studio-active') || '{}');
 		const raw = localStorage.getItem(`lattice-studio-src-${active.deckId}`);
-		return { deckId: active.deckId, src: raw ? JSON.parse(raw) : '', boot: localStorage.getItem('lattice-studio-boot-src') };
+		return { deckId: active.deckId, src: raw ? JSON.parse(raw) : '', boot: localStorage.getItem('lattice-studio-boot-src'), tabBoot: sessionStorage.getItem('lattice-studio-tab-boot-src') };
 	});
 }
 
@@ -99,6 +99,7 @@ test('a keystroke between a restore and its reload does not write over the resto
 		const after = await stored(fresh);
 		expect(after.src, 'the restored deck survived the reload').toBe(RESTORED);
 		expect(after.boot ?? '', 'the boot copy holds no stale text').not.toContain(TYPED);
+		expect(after.tabBoot ?? '', "the tab's boot copy holds no stale text").not.toContain(TYPED);
 		await expect.poll(async () => (await editorText(fresh, 'Deck source')) ?? '', { message: 'the editor opens on the restored deck' }).toBe(RESTORED);
 		expect((await keptNotices(fresh)).some((t) => t.startsWith('Workspace restored')), 'the restore said it restored').toBe(true);
 	} finally {
