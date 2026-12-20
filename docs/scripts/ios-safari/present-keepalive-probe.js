@@ -14,7 +14,7 @@
  *                                 survives navigation); the lock is still held
  *   latticeKeepaliveClose()       close Present: the narration stops with it
  *   latticeKeepaliveVoiceOn()     PR #3394: a phone that never picked a voice keeps `provider: ''` (it cannot run Kokoro).
- *                                 Reopen Present with the Voice ON and play: the live cue must move past cue 0, and
+ *                                 Reopen Present with Narration ON and play: the live cue must move past cue 0, and
  *                                 preparing no voice must throw nothing (it threw `unknown key provider: ` and Present
  *                                 sat on its first cue)
  *   latticeKeepaliveArmErrors()   called once on load: records every uncaught `key provider` error from then on
@@ -52,8 +52,10 @@ function latticeKeepaliveHelpers() {
 		return { text: now?.textContent?.trim() || '', lit: b.querySelectorAll('.latt-cc-line[data-state="now"] [data-spoken="1"]').length + b.querySelectorAll('.latt-cc-line[data-state="read"]').length };
 	};
 	const playing = () => !!button('Pause');
-	/** The Voice toggle in Present ("Voice on" / "Voice off"), and the voice the Studio has selected ('' = none). */
-	const voiceToggle = () => [...(dialog()?.querySelectorAll('button') || [])].find((b) => /^Voice (on|off)/.test((b.getAttribute('aria-label') || b.textContent || '').trim()));
+	/** Present's narration toggle, and the voice the Studio has selected ('' = none). Found by `data-voice-status`, the
+	 *  attribute PresentOverlay keeps on that button whatever its label says: the label was "Voice on / off" and is now
+	 *  "Narration on / off", and a label match went blind at that rename. */
+	const voiceToggle = () => dialog()?.querySelector('button[data-voice-status]') ?? null;
 	const provider = () => {
 		try {
 			return JSON.parse(localStorage.getItem('lattice-studio-voice-selection') || '{}').provider ?? '';
@@ -193,21 +195,21 @@ function latticeKeepaliveArmErrors() {
 	return true;
 }
 
-/** PR #3394. Present reopened with the Voice ON, on a phone with no voice chosen: the read-along runs and nothing throws. */
+/** PR #3394. Present reopened with Narration ON, on a phone with no voice chosen: the read-along runs and nothing throws. */
 async function latticeKeepaliveVoiceOn() {
 	const h = latticeKeepaliveHelpers();
 	const provider = h.provider();
 	(await h.until(() => h.presentButton(), 15000, 'the Present button')).click();
 	await h.until(() => h.dialog() && h.counter(), 30000, 'Present to reopen');
-	const v = await h.until(() => h.voiceToggle(), 15000, 'the Voice toggle');
+	const v = await h.until(() => h.voiceToggle(), 15000, 'the Narration toggle');
 	if (v.getAttribute('aria-pressed') !== 'true') v.click();
-	await h.until(() => h.voiceToggle()?.getAttribute('aria-pressed') === 'true', 5000, 'the Voice to read on');
+	await h.until(() => h.voiceToggle()?.getAttribute('aria-pressed') === 'true', 5000, 'the Narration toggle to read on');
 	h.button('Play the presentation').click();
 	await h.until(() => h.playing(), 15000, 'the transport to read Pause');
 	// Reopened without Fullscreen, the captions are not on the slide (that is the immersive layout), so read the live cue:
 	// the read-along clock moves it past cue 0. With the throw it never started, and Present sat on its first cue.
 	const cue = () => Number(document.querySelector('[data-cue][data-state="now"]')?.getAttribute('data-cue') ?? -1);
-	const reached = await h.until(() => (cue() > 0 ? cue() : null), 30000, 'the live cue to move past cue 0 with the Voice on');
+	const reached = await h.until(() => (cue() > 0 ? cue() : null), 30000, 'the live cue to move past cue 0 with Narration on');
 	h.button('Exit present', document).click();
 	return { provider, on: true, cue: reached, errors: (window.__kaErrors || []).slice(0, 3) };
 }

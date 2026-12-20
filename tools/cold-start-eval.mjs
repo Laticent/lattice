@@ -3,8 +3,8 @@
  * The cold-start eval (#4058 S1): what a fresh session pays in process context before its first
  * correct action, and whether a cold start still catches planted stale claims.
  *
- *   node tools/cold-start-eval.mjs reading            tokens of each role's cold-start reading set,
- *                                                     today's (the docs) against the boot path
+ *   node tools/cold-start-eval.mjs reading            tokens of each role's cold-start reading set:
+ *                                                     the full docs against the role-card route
  *   node tools/cold-start-eval.mjs transcript <jsonl> [--turns 20] [--json]
  *                                                     from a real session transcript
  *                                                     (~/.claude/projects/**\/*.jsonl): process-doc
@@ -38,13 +38,17 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const count = (text) => encode(String(text || '')).length;
 
 /**
- * Each role's cold-start reading, as the docs route it today. `section` is a heading's text start;
- * the section runs to the next heading of the same or a higher level. CLAUDE.md is loaded by the
- * harness for every role and counted on its own line, not in a role's total.
+ * Each role's cold-start reading. `docs` is the route before the role cards (#4058 S3): the full rule docs,
+ * kept as the comparison; `card` is the route the docs give now: the owner profile (CLAUDE.md: every
+ * session, at start), the `/fleet` skill for the command center (the owner's `/fleet` loads it), the role
+ * card and the boot command. A card row names the full rule to read when its
+ * step comes. `section` is a heading's text start; the section runs to the next heading of the same or a
+ * higher level. CLAUDE.md is loaded by the harness for every role and counted on its own line, not in a
+ * role's total.
  */
 export const READING = {
   'command center': {
-    today: [
+    docs: [
       ['engineering/owner-profile.md'],
       ['engineering/roles/command-center.md'],
       ['.claude/skills/fleet/SKILL.md'],
@@ -54,17 +58,20 @@ export const READING = {
       ['engineering/workflow/communication.md'],
       ['engineering/hard-rules.md'],
     ],
-    boot: [['engineering/roles/command-center.md'], ['$ npm run cc:boot']],
+    card: [['engineering/owner-profile.md'], ['.claude/skills/fleet/SKILL.md'], ['engineering/roles/command-center.md'], ['$ npm run cc:boot']],
   },
   worker: {
-    today: [
+    docs: [
       ['engineering/owner-profile.md'],
       ['engineering/workflow/relay.md', '## Relay'],
       ['engineering/workflow/pre-merge-card.md', '## 🚦 Pre-merge card'],
     ],
-    boot: [['$ npm run pickup -- <branch>']],
+    card: [['engineering/owner-profile.md'], ['engineering/roles/worker.md'], ['$ npm run pickup -- <branch>']],
   },
 };
+
+/** The goal each role's `card` route must stay under (#4058: command center under 30k, worker under 10k). */
+export const BUDGET = { 'command center': 30000, worker: 10000 };
 
 /** The text of a markdown section: from the heading that starts with `heading` to the next of its level or higher. */
 export function section(text, heading) {
@@ -84,17 +91,25 @@ function entryTokens([file, heading], outputs = {}) {
   return count(heading ? section(text, heading) : text);
 }
 
+/** Each role's reading sets and their totals, a `$ command` with no sample output counted as 0. */
+export function readingTotals(outputs = {}) {
+  const out = {};
+  for (const [role, sets] of Object.entries(READING)) {
+    out[role] = {};
+    for (const [name, entries] of Object.entries(sets)) {
+      const rows = entries.map((e) => ({ entry: e, tokens: entryTokens(e, outputs) }));
+      out[role][name] = { total: rows.reduce((n, r) => n + (r.tokens ?? 0), 0), rows };
+    }
+  }
+  return out;
+}
+
 function reading(outputs) {
   const out = [`CLAUDE.md (every role, loaded by the harness): ${count(fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8'))} tokens`];
-  for (const [role, sets] of Object.entries(READING)) {
-    for (const [name, entries] of Object.entries(sets)) {
-      let total = 0;
-      const rows = entries.map((e) => {
-        const t = entryTokens(e, outputs);
-        if (t !== null) total += t;
-        return `    ${String(t ?? 'n/a').padStart(6)}  ${e[0]}${e[1] ? ` ${e[1]}` : ''}`;
-      });
-      out.push(`${role} · ${name}: ${total} tokens`, ...rows);
+  for (const [role, sets] of Object.entries(readingTotals(outputs))) {
+    for (const [name, { total, rows }] of Object.entries(sets)) {
+      const goal = name === 'card' ? ` (goal: under ${BUDGET[role]})` : '';
+      out.push(`${role} · ${name}: ${total} tokens${goal}`, ...rows.map(({ entry: e, tokens: t }) => `    ${String(t ?? 'n/a').padStart(6)}  ${e[0]}${e[1] ? ` ${e[1]}` : ''}`));
     }
   }
   return out.join('\n');

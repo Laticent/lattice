@@ -390,6 +390,12 @@ describe('/checkpoint and /archive', () => {
     assert.equal(w1.batonsHeld, 1); // its living comment names it and is not released
     s.sessions.push({ id: 'session_KID', title: 'kid', tags: [], session_status: 'SESSION_STATUS_RUNNING', parent_session_id: 'session_W3' });
     assert.equal(core.deriveFacts(s, by('session_W3')).liveChildren, 1);
+    // A rotated worker's successor (it holds pr:N, the parent carries handed:N) does not keep the parent;
+    // any other live child still does (fleet.md Auto-archive check 6).
+    s.sessions.push({ id: 'session_NEXT', title: 'next', tags: ['pr:9001'], session_status: 'SESSION_STATUS_RUNNING', parent_session_id: 'session_W3' });
+    assert.equal(core.deriveFacts(s, by('session_W3')).liveChildren, 2, 'not handed: both children count');
+    by('session_W3').tags.push('handed:9001');
+    assert.equal(core.deriveFacts(s, by('session_W3')).liveChildren, 1, 'handed:9001: only the other child counts');
     delete s.prs['3650'];
     assert.equal(core.deriveFacts(s, by('session_W3')).prsDone, undefined); // unread is not done
   });
@@ -421,7 +427,137 @@ describe('/confidence and /raise', () => {
     const r = core.answer('raise', snap());
     assert.deepEqual(r.calls, [`CALL send_message session_W2 ${JSON.stringify(core.RAISE_MESSAGE(3700))}`]);
   });
+  const body = (level, { first, raised = 'none', who, kinds } = {}) =>
+    ['```', '🚦 Pre-merge — #9 t', 'reply: merge | hold', '', 'BOTTOM LINE', '  confidence', `    ${level}`, '  raised', `    ${raised}`, ...(first ? ['  first grade', `    ${first}`] : []), ...(kinds ? ['  kinds', `    ${kinds}`] : []), ...(who ? ['  ceiling who', `    ${who}`] : []), '```'].join('\n');
+  test('cardHistory: first level, first grade, rounds, cards and misses', () => {
+    assert.equal(core.cardHistory([]), null);
+    assert.deepEqual(core.cardHistory([body('VERY HIGH', { first: 'VERY HIGH' })]), { first: 'VERY HIGH', graded: 'VERY HIGH', rounds: 0, cards: 1, misses: 0, kinds: core.NO_KIND });
+    // HIGH with a session-reachable gap, later raised to VERY HIGH: a miss.
+    const missed = core.cardHistory([body('HIGH', { first: 'MEDIUM', raised: '1 round: MEDIUM to HIGH' }), body('VERY HIGH', { raised: '2 rounds: to VERY HIGH' })]);
+    assert.deepEqual(missed, { first: 'HIGH', graded: 'MEDIUM', rounds: 2, cards: 2, misses: 1, kinds: core.NO_KIND });
+    // HIGH whose ceiling was the owner's iPad, lifted by the owner's run: not a miss.
+    for (const who of ['owner', 'device: iPad Pro']) {
+      assert.equal(core.cardHistory([body('HIGH', { who }), body('VERY HIGH')]).misses, 0, who);
+    }
+    // A regrade that stays or drops is not a miss.
+    assert.equal(core.cardHistory([body('HIGH'), body('HIGH'), body('MEDIUM')]).misses, 0);
+  });
+  test('cardHistory tags a miss with the kinds on the newest card that names them', () => {
+    const tagged = core.cardHistory([body('HIGH', { kinds: 'engine' }), body('VERY HIGH', { kinds: 'studio ui, engine', raised: '1 round: to VERY HIGH' }), body('VERY HIGH')]);
+    assert.equal(tagged.misses, 1);
+    assert.equal(tagged.kinds, 'studio ui, engine');
+    // Older cards carry no kinds row: the miss says so rather than guessing.
+    assert.equal(core.cardHistory([body('HIGH'), body('VERY HIGH')]).kinds, core.NO_KIND);
+  });
+  test('the tally counts misses by kind, once for each kind a PR spans', () => {
+    const h = (misses, kinds) => ({ first: 'HIGH', graded: 'HIGH', rounds: 1, cards: 2, misses, kinds });
+    const line = core.historyTally([h(2, 'studio ui, engine'), h(1, 'studio ui'), h(1, core.NO_KIND), h(0, 'export')]);
+    assert.match(line, /misses 4 \(studio ui 3, engine 2, kind not on the card 1\)/);
+    assert.match(core.historyTally([h(0, 'export')]), /misses 0 \(target/, 'no misses, no breakdown');
+  });
+  test('/confidence prints each row\'s history and one tally over open and merged PRs', () => {
+    const s = snap();
+    const open = Object.entries(s.prs).find(([, p]) => p.state === 'open' && p.card);
+    open[1].history = { first: 'HIGH', graded: 'MEDIUM', rounds: 1, cards: 2, misses: 1, kinds: 'studio ui' };
+    s.mergedHistory = [{ first: 'VERY HIGH', graded: 'VERY HIGH', rounds: 0, cards: 1, misses: 0, kinds: 'export' }, null];
+    const text = core.answer('confidence', s).text;
+    assert.match(text, new RegExp(`#${open[0]} .*first: HIGH \\(graded MEDIUM\\), 1 round, 2 cards, 1 miss \\(studio ui\\)$`, 'm'));
+    assert.match(text, /^first cards \(2 PRs, open and merged in 2 days\): 1 VERY HIGH · 1 HIGH · 0 MEDIUM · 0 LOW; raise rounds 1; misses 1 \(studio ui 1\)/m);
+    assert.doesNotMatch(core.answer(`confidence #${open[0]}`, s).text, /^first cards/m, 'a named PR gets no tally');
+    delete s.mergedHistory;
+    assert.match(core.answer('confidence', s).text, /^first cards \(1 PR, open only\)/m, 'unread merged PRs: the tally says so');
+  });
   test('a card that names an older head reads stale', () => {
     assert.match(core.answer('confidence #3701', snap()).text, /card: stale \(head cccc222\)/);
+  });
+});
+
+describe('/progress reads task tags from live sessions, every owner shown (owner, 2026-12-19)', () => {
+  const text = (s) => core.progress(s).text;
+
+  test('one saved list_sessions page is all it needs, and it reads only the row fields it names', () => {
+    // test/fixtures/cc-query/list-sessions-page.json is a list_sessions page as the tool returns it (trimmed).
+    const page = JSON.parse(fs.readFileSync(path.join(FIX, 'list-sessions-page.json'), 'utf8'));
+    const read = new Set();
+    const watch = (row) => new Proxy(row, { get: (o, k) => { if (typeof k === 'string') read.add(k); return o[k]; } });
+    const out = text({ now: '2026-12-19T01:00:00Z', sessions: page.data.map(watch) });
+    assert.equal(out, [
+      'cabina-core            ▓▓▓▓▓▓░░░░ 3/5 tasks · next: open the PR and drive CI green',
+      '  🟠 2 owners · planned',
+      '  · 🧊 Cabina · progress owners · 3/5 tasks',
+      '  · 🧊 Cabina core K4 · role cards + drift gate · no task tag',
+      'motion-contract        no task tag · next: approve or change the leaner plan (2 PRs, 4 agents)',
+      '  · 🎞️ Motion contract',
+      'storage-vault          ▓▓▓░░░░░░░ 1/4 tasks · next: starting grader for #4361',
+      '  · 🗄️ Storage F2 · vault hash lag',
+      'no line tag (1)',
+      '  · Red: perf-nightly engine bench past 45 min · flaky desk · no task tag',
+    ].join('\n'));
+    assert.deepEqual([...read].filter((k) => k !== 'id').sort(), ['post_turn_summary', 'session_status', 'status_bucket', 'tags', 'task_summary', 'title']);
+  });
+
+  const loose = (id, title, tags = [], status = 'SESSION_STATUS_RUNNING') => ({ id, title, tags, session_status: status });
+
+  test('a line sums its owners\' task:<done>/<total> tags and shows the next task from task-next:', () => {
+    assert.match(text(snap()), /^renames {16}▓{6}░{4} 3\/5 tasks · next: grade the card$/m);
+  });
+
+  test('two live sessions on one line with no plan tag are 🟠, each named with its own count', () => {
+    assert.match(text(snap()), /^ {2}🟠 2 owners, no plan\n {2}· ✏️ Renames · Q5 · 3\/5 tasks\n {2}· ✏️ Renames · Q4 · no task tag$/m);
+  });
+
+  test('a planned line with two owners is still 🟠, marked planned', () => {
+    const s = snap();
+    for (const x of s.sessions) if (x.id === 'session_W2') x.tags = [...x.tags, 'plan:pr-3650'];
+    assert.match(text(s), /^ {2}🟠 2 owners · planned\n {2}· ✏️ Renames · Q5 · 3\/5 tasks\n {2}· ✏️ Renames · Q4 · no task tag$/m);
+  });
+
+  test('a desk tagged with a line never counts as one of its owners', () => {
+    const s = snap();
+    s.sessions.push(loose('session_D2', '✏️ Renames Desk', ['desk:workflow', 'line:conflicts'], 'SESSION_STATUS_IDLE'));
+    assert.match(text(s), /^conflicts .*\n {2}· 🔁 Workflow · Conflicts\nrenames/m);
+  });
+
+  test('the cold-start budget line shows the command center cap as 2+3', () => {
+    assert.match(core.boot({ ...snap(), budget: undefined }), /^BUDGETS today: command center \d+\/2\+3/m);
+  });
+
+  test('two task: tags on one session say they conflict instead of picking one', () => {
+    const s = snap();
+    for (const x of s.sessions) if (x.id === 'session_W1') x.tags = [...x.tags, 'task:0/3'];
+    assert.match(text(s), /^conflicts {14}task tags conflict · next: /m);
+  });
+
+  test('with no task-next or summary, the next step falls back to the row\'s recent_action', () => {
+    const s = { now: snap().now, sessions: [{ id: 'x', title: '🎯 Right first time', tags: ['line:rft'], session_status: 'SESSION_STATUS_IDLE', post_turn_summary: { recent_action: 'proposes a table' } }] };
+    assert.match(text(s), /^rft .*next: proposes a table$/m);
+  });
+
+  test('a working owner\'s step beats an idle owner\'s stale task-next:, and a long step is clipped to 60', () => {
+    const row = (id, tags, status, extra = {}) => ({ id, title: id, tags: ['line:l', 'plan:pr-1', ...tags], session_status: status, ...extra });
+    const s = { now: snap().now, sessions: [row('idle', ['task-next:old'], 'SESSION_STATUS_IDLE'), row('busy', [], 'SESSION_STATUS_RUNNING', { post_turn_summary: { status_detail: 'now' } })] };
+    assert.match(text(s), /^l .*next: now$/m);
+    s.sessions[1].post_turn_summary.status_detail = 'x '.repeat(80);
+    assert.ok(text(s).split('\n')[0].split('next: ')[1].length <= 60);
+  });
+
+  test('a line whose sessions carry no task tag says so plainly', () => {
+    const s = snap();
+    for (const x of s.sessions) x.tags = x.tags.filter((t) => !t.startsWith('task'));
+    assert.match(text(s), /^renames {16}no task tag · next: /m);
+  });
+
+  test('it never reads PR states or plan inputs: the same sessions print the same rows without them', () => {
+    const bare = { now: snap().now, sessions: snap().sessions };
+    assert.equal(text(bare), text(snap()));
+  });
+
+  test('each live session with no line tag gets its own row; desks, the command center and archived sessions do not', () => {
+    const s = snap();
+    s.sessions.push(loose('session_L1', '🔗 Link colors', ['task:2/3', 'task-next:island links']));
+    s.sessions.push(loose('session_L2', 'Red: perf-nightly bench', ['origin:desk-flaky']));
+    s.sessions.push(loose('session_GONE', '🧹 Gone', [], 'SESSION_STATUS_ARCHIVED'));
+    assert.match(text(s), /^no line tag \(2\)\n {2}· 🔗 Link colors · 2\/3 tasks · next: island links\n {2}· Red: perf-nightly bench · flaky desk · no task tag$/m);
+    assert.doesNotMatch(text(s), /Workflow Desk|Command Center|Gone/);
   });
 });

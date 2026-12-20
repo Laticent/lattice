@@ -2,8 +2,9 @@
 
 import { ArrowDownToLine, ArrowUpToLine } from "lucide-react"
 import * as React from "react"
-import { createPortal } from "react-dom"
+import { createPortal, flushSync } from "react-dom"
 
+import { TOASTER_REGION, toastBoxes } from "@/components/ui/toast-reach"
 import { type Box, boxChanged, type EndBlock, edgeState, endTarget, fits, IDLE_MS, INTENT_MS, JUMP_RETRIES, layoutFor, offTarget, type Placement, place, STREAK_MS } from "@/lib/quick-scroll"
 import { INTENT_EVENTS, intentOf, lastTypedAt, markReaderIntent, scrollsY, watchTyping } from "@/lib/reader-intent"
 
@@ -78,7 +79,8 @@ function avoidBoxes(): Box[] {
 		const r = el.getBoundingClientRect()
 		if (r.width && r.height) out.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom })
 	}
-	return out
+	// Every toast, where it settles: a toast must never cover the control (owner, 2026-12-18).
+	return out.concat(toastBoxes())
 }
 
 type View = { show: boolean; atTop: boolean; atBottom: boolean; p: Placement | null }
@@ -127,6 +129,8 @@ export function QuickScroll({ root, label, endAt, onJump, className }: QuickScro
 	 *  and where it started (`from`): a target switch mid-flight clears the right element, and a re-aim aims at the same
 	 *  stop as the press (a tall last slide's top, not its bottom once the pane reaches the top). */
 	const pending = React.useRef<{ to: "top" | "bottom"; tries: number; el: Element; from: number; timer?: ReturnType<typeof setTimeout> } | null>(null)
+	/** The pane's box when the buttons were last placed: a change from THIS box drops them (the ResizeObserver below). */
+	const placedIn = React.useRef<Box | null>(null)
 	const [mounted, setMounted] = React.useState(false)
 	React.useEffect(() => setMounted(true), [])
 	// The latest `endAt`, read at the moment it is needed: a mount site passes a fresh closure each render, and the
@@ -149,6 +153,7 @@ export function QuickScroll({ root, label, endAt, onJump, className }: QuickScro
 	 *  `engaged` stuck true and the next reveal would never idle out (maker-checker finding 3). */
 	const drop = React.useCallback(() => {
 		engaged.current = false
+		placedIn.current = null
 		setView((v) => (v.show || v.p ? HIDDEN : v))
 	}, [])
 	const armIdle = React.useCallback(() => {
@@ -197,9 +202,51 @@ export function QuickScroll({ root, label, endAt, onJump, className }: QuickScro
 		const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false
 		const p = place(box, t.gutter(), layoutFor(coarse), avoidBoxes())
 		if (!fits(p, box)) return hide()
+		placedIn.current = root.current?.getBoundingClientRect() ?? null
 		setView({ show: true, atTop: e.atTop, atBottom: e.atBottom, p })
 		armIdle()
-	}, [armIdle, hide, endFor, lastBlock])
+	}, [root, armIdle, hide, endFor, lastBlock])
+
+	// A toast that arrives while the buttons are up moves them clear of it, as one already up does at reveal. Watched
+	// only while they show, on the toaster's own small region, so typing never wakes it.
+	React.useEffect(() => {
+		if (!view.show) return
+		const region = document.querySelector(TOASTER_REGION)
+		if (!region || typeof MutationObserver === "undefined") return
+		const again = () => {
+			const t = target.current
+			if (!t?.el.isConnected) return
+			const box = t.box()
+			const coarse = window.matchMedia?.("(pointer: coarse)").matches ?? false
+			const p = place(box, t.gutter(), layoutFor(coarse), avoidBoxes())
+			// Committed before the frame paints: observers run after layout and before paint, and a deferred update drew
+			// one frame of the arriving toast over the stack.
+			flushSync(() => {
+				if (!fits(p, box)) hide()
+				else setView((v) => (v.show ? { ...v, p } : v))
+			})
+		}
+		const soon = () => again()
+		// A toast also changes size after it arrives (its content lays out), and a box measured on arrival was a few px
+		// short: placed above it, the stack was covered once it grew (e2e toast-clearance). So each toast's size is
+		// watched too. Not `style`: Sonner writes it on every pointer move of a swipe, and a stack shift arrives with a
+		// toast coming or going, which the list already reports.
+		const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(soon)
+		const watch = () => {
+			ro?.disconnect()
+			for (const t of region.querySelectorAll("[data-sonner-toast]")) ro?.observe(t)
+		}
+		const mo = new MutationObserver((records) => {
+			if (records.some((r) => r.type === "childList")) watch()
+			soon()
+		})
+		mo.observe(region, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-mounted", "data-removed"] })
+		watch()
+		return () => {
+			mo.disconnect()
+			ro?.disconnect()
+		}
+	}, [view.show, hide])
 
 	React.useEffect(() => {
 		const host = root.current
@@ -274,13 +321,15 @@ export function QuickScroll({ root, label, endAt, onJump, className }: QuickScro
 		// The buttons are placed once per reveal, so any change to the pane's box (a window resize, a split
 		// drag, a sidebar, the pane hidden) drops them rather than leaving them at the old box (finding 6).
 		on(window, "resize", drop, { passive: true })
-		// The box at `observe()`: the observer's first callback reports it unchanged, and only a real change drops the buttons.
-		let seen: Box = host.getBoundingClientRect()
+		// Measured against the box the buttons were PLACED in, never the box at `observe()`. The observer's first callback
+		// reports the box as it is then, and on a loaded machine it can arrive after a reveal: if the pane settled between
+		// `observe()` and the reveal (Compose at 1440: 720 px, then 662), a baseline taken at `observe()` read that as a
+		// change and dropped buttons placed in the right box a moment before (quick-scroll.spec.ts, "a late callback for a
+		// box that changed before the reveal"). Nothing placed, nothing to drop.
 		const ro = typeof ResizeObserver === "function"
 			? new ResizeObserver(() => {
-				const now = host.getBoundingClientRect()
-				if (!boxChanged(seen, now)) return
-				seen = now
+				const at = placedIn.current
+				if (!at || !boxChanged(at, host.getBoundingClientRect())) return
 				drop()
 			})
 			: null

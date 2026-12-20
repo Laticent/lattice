@@ -802,7 +802,8 @@
    * canvas, card (--bg-alt), key-insight panel (--accent-soft), or a dark
    * island. That means a surface only ever needs to rebind ONE value, the ink:
    *   section.title code { --code-inline: var(--on-bg-inverse); }
-   * and the wash/border follow automatically. The bg/border tokens exist as
+   * and the wash/border follow automatically. A LINK wears the same ink (base.elements.css `section a`), and each
+   * surface's rebinding selects `:is(code, a)`, so a link is AA wherever the chip is. The bg/border tokens exist as
    * optional seams for a theme that wants an opaque chip instead of the wash.
    * See engineering/decisions/2026-06-08-inline-code-contrast.md.
    *
@@ -835,6 +836,16 @@
    * a default FOR is not a default; leave the seam empty and let the fallback be the default. */
   --code-inline-bg:     color-mix(in srgb, currentColor 10%, transparent);
   --code-inline-border: color-mix(in srgb, currentColor 22%, transparent);
+
+  /* ── Links ──────────────────────────────────────────────────────────────
+   * `--link` and `--link-visited` are role tokens every shipped palette curates, for light and dark (themes/<name>/
+   * <name>.css): on brand, AA on the canvas, the card, the accent-soft panel and the dark bookend panel, the visited
+   * color lighter or darker than the link (not only another hue), and clear of the status colors. These defaults
+   * serve a theme that sets neither: the inline accent ink, and a visited color mixed toward body text, which moves
+   * it away from the canvas, so it keeps at least the link's contrast. A dark island or an accent fill rebinds both
+   * to its own ink (base.modifiers.css, `:is(code, a)`; the on-accent fills in their components and image text). */
+  --link: var(--code-inline, var(--accent));
+  --link-visited: color-mix(in oklab, var(--link) 70%, var(--text-body));
 
 
   /* ── Print band — universal ink-on-white defaults ─────────────────────────
@@ -880,6 +891,10 @@
   --print-text-label:      #2E2E2E;
   --print-text-secondary:  #3D3D3D;
   --print-text-muted:      #6E6E6E;
+  /* Links on paper: ink, carried by the underline (the band never uses hue). One color for both states: a printed
+   * page has no history, and a print PDF that is opened later has no reader's history either. 21:1 on --print-bg. */
+  --print-link:            #000000;
+  --print-link-visited:    #000000;
   /* The DECORATION half of the muted tier (#1715). Same value as the text half, which
    * is what reproduces the pre-split print output exactly: before the role was split,
    * one token served both and the remap below moved them together. Kept as its own

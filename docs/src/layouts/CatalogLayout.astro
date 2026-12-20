@@ -18,6 +18,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import SiteHeader from '../components/site/SiteHeader.astro';
 import ResourceHints from '../components/site/ResourceHints.astro';
+import SiteOverlays from '../components/site/SiteOverlays.astro';
 import FontPreloads from '../components/site/FontPreloads.astro';
 import RuntimeWarm from '../components/site/RuntimeWarm.astro';
 import EngineWarm from '../components/site/EngineWarm.astro';
@@ -87,5 +88,6 @@ const palettes = [...new Set([...tokensCss.matchAll(/data-palette="([^"]+)"/g)].
 			</div>
 		</footer>
 		{specimen && <EngineWarm />}
+		{specimen && <SiteOverlays />}
 	</body>
 </html>

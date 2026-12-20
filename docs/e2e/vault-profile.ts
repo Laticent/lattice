@@ -45,14 +45,22 @@ export async function onVault(page: Page): Promise<void> {
 }
 
 /** On a phone the editor sits behind the Edit tab (one pane at a time) and may open in Compose: show the Markdown
- *  source before reading or typing. */
-export async function showEditor(page: Page): Promise<void> {
-	if (await page.getByLabel('Deck source').isVisible()) return;
-	const tab = page.getByRole('tab', { name: 'Edit', exact: true });
-	if (await tab.count()) await tab.first().click();
-	const source = page.getByRole('button', { name: 'Markdown source', exact: true });
-	if (!(await page.getByLabel('Deck source').isVisible()) && (await source.count())) await source.first().click();
-	await expect(page.getByLabel('Deck source')).toBeVisible();
+ *  source before reading or typing. The one helper for this: drive-fixture.ts uses it too.
+ *
+ *  WAIT FOR THE CONTROL, never count it once. While a deck switch renders, a phone redraws its bar, and the bar's
+ *  "Markdown source" button is out of the accessibility tree for a moment. A single `count()` then read 0, nothing was
+ *  clicked, and the wait for the editor spent the caller's whole poll on an editor nobody showed (undo-switch-race on
+ *  mobile and webkit-phone, 10 of 10). So wait for the editor or a visible control that shows it, then act on it.
+ *  `timeout` bounds that first wait (a page still painting after a sync takes longer). */
+export async function showEditor(page: Page, { timeout }: { timeout?: number } = {}): Promise<void> {
+	const editor = page.getByLabel('Deck source');
+	if (await editor.isVisible()) return;
+	const tab = page.getByRole('tab', { name: 'Edit', exact: true }).filter({ visible: true });
+	const source = page.getByRole('button', { name: 'Markdown source', exact: true }).filter({ visible: true });
+	await expect(editor.filter({ visible: true }).or(tab).or(source).first()).toBeVisible({ timeout });
+	if (!(await editor.isVisible()) && (await tab.count())) await tab.first().click();
+	if (!(await editor.isVisible())) await source.first().click();
+	await expect(editor).toBeVisible();
 }
 
 /** The deck editor's text, with the editor shown first. */
@@ -133,4 +141,41 @@ export async function newDeck(page: Page, title: string, body = '- first line'):
 	await type(page, `# ${title}\n\n${body}`);
 	await saved(page);
 	return (await activeId(page)) as string;
+}
+
+/** One edit a tab makes in its Source editor. */
+export type Edit = { append: string } | { before: string; insert: string } | { replace: string; with: string } | { order: number[]; replace?: string; with?: string };
+
+/**
+ * A TAB EDITS AS ONE TRANSACTION against the text its editor holds AT THAT MOMENT, as typing does. Never a whole-document
+ * replace built from an earlier read: tab A's words that reached tab B between the read and the write would be deleted
+ * by it, as a person pasting an old copy over the deck deletes them (traced on #4300: tab A's composed に went that way).
+ * Not typed keys either: the Source editor carries a list's indent onto the next line, so a typed `---` is not a slide
+ * break. `order` reorders the slides (indices into the current `---` split).
+ */
+export async function edit(page: Page, change: Edit): Promise<void> {
+	await showEditor(page);
+	await page.evaluate((c) => {
+		// The editor's view, through the DOM handle CodeMirror leaves on its element (as studio-fixture.ts reaches it).
+		// biome-ignore lint/suspicious/noExplicitAny: CodeMirror's DOM handle is untyped.
+		const el: any = document.querySelector('[aria-label="Deck source"]');
+		const root = el.cmTile ? el.cmTile.root : el.cmView.rootView;
+		const view = root.view;
+		const doc: string = view.state.doc.toString();
+		const at = (needle: string) => {
+			const i = doc.indexOf(needle);
+			if (i < 0) throw new Error(`this tab's text has no ${JSON.stringify(needle)}`);
+			return i;
+		};
+		let changes: { from: number; to?: number; insert: string };
+		if ('append' in c) changes = { from: doc.length, insert: c.append };
+		else if ('before' in c) changes = { from: at(c.before), insert: c.insert };
+		else if (!('order' in c)) changes = { from: at(c.replace), to: at(c.replace) + c.replace.length, insert: c.with };
+		else {
+			const slides = doc.split('\n\n---\n\n');
+			const next = c.order.map((i) => slides[i]).join('\n\n---\n\n');
+			changes = { from: 0, to: doc.length, insert: c.replace ? next.replace(c.replace, c.with ?? '') : next };
+		}
+		view.dispatch({ changes, userEvent: 'input.type' });
+	}, change);
 }

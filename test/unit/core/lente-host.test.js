@@ -135,25 +135,26 @@ describe('lente-host: the Lattice deck as a Doc', () => {
     assert.equal(after.units[10], doc.units[10]);
   });
 
-  it('F13: the outline gives four sections; the hidden divider opens one, untitled for readers; the light one opens one', () => {
+  it('F13: the outline gives three sections; the hidden divider opens none, the light one opens one', () => {
+    // A hidden divider opens no section: the audience's view decides, as in the engine, the agenda, the lint and
+    // Present (lib/core/section-boundary.mjs; the owner, 2026-12-18, event 9c99e86f). Its slide stays in the author's
+    // outline, marked hidden, inside the section before.
     const doc = openDeck(fixture('F13-sections.md'));
     const author = doc.outline();
     assert.deepEqual(
       author.groups.map((g) => [g.title, g.units.map((u) => u.title)]),
       [
-        [null, ['Cover', 'Agenda']],
-        ['Backstage', ['Backstage', 'Rehearsal notes']],
+        [null, ['Cover', 'Agenda', 'Backstage', 'Rehearsal notes']],
         ['Results', ['Results', 'Revenue']],
         ['A closer look', ['A closer look', 'Code, not a divider']],
       ],
     );
-    assert.equal(author.groups[1].units[0].hidden, true);
+    assert.equal(author.groups[0].units[2].hidden, true);
     const reader = doc.outline({ reader: true });
     assert.deepEqual(
       reader.groups.map((g) => [g.opener, g.title, g.units.map((u) => u.title)]),
       [
-        [null, null, ['Cover', 'Agenda']],
-        [doc.units[2].id, null, ['Rehearsal notes']],
+        [null, null, ['Cover', 'Agenda', 'Rehearsal notes']],
         [doc.units[4].id, 'Results', ['Results', 'Revenue']],
         [doc.units[6].id, 'A closer look', ['A closer look', 'Code, not a divider']],
       ],

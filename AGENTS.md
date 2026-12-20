@@ -11,9 +11,7 @@ records: an old `<!-- _class: <name> -->` comment is a lint error, and
 SDK agent) toward authoring decks correctly. For engine/contributor work,
 read `CLAUDE.md` and the `engineering/` docs instead. To find **where code lives**,
 grep `dist/engineering/codemap.md` first: one line per folder, code part, plugin and
-workspace library, with its purpose and layer (no clone? it is on the
-[`dist-kits`](https://github.com/Laticent/lattice/blob/dist-kits/engineering/codemap.md)
-branch). It stops at folders, so grep inside the folder it names. And before building any
+workspace library, with its purpose and layer (`npm run build` writes it). It stops at folders, so grep inside the folder it names. And before building any
 script or tool, **grep** `dist/engineering/capabilities/` (the generated index of
 every script, tool, and framework, one page per purpose; `dist/engineering/capabilities.md`
 lists the pages) for what you were about to build, then open
@@ -40,7 +38,7 @@ pick list** — the other two are bigger and answer later questions.
 > **`dist/` is built, not committed.** `npm install` runs `prepare`, which generates
 > these, and the SessionStart hook does the same — so in a normal checkout they are
 > simply there. If they are missing, run `npm run build`. Working without a clone?
-> The same files are published on the [`dist-kits`](https://github.com/Laticent/lattice/tree/dist-kits/agent) branch, inside a
+> The same files are published in [Laticent/kits](https://github.com/Laticent/kits/tree/main/ai) as `ai/`, inside a
 > kit that routes by where you are putting it — start at its `README.md`, which costs each
 > path in tokens. The Studio chat's own authoring primer is `authoring/primer.md`
 > there, and `review/check.mjs` is a runnable, self-contained deck checker.

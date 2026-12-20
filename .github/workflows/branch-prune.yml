@@ -1,0 +1,131 @@
+name: Branch prune
+
+# LISTS STALE BRANCHES IN ONE ISSUE EVERY WEEK; THE OWNER'S LABEL DELETES THEM (owner, 2026-12-18: "Can't we
+# use delete label and a workflow in github to permission to delete unprotected branches?"). Sessions cannot
+# delete remote branches, so 351 had piled up by 2026-12-18.
+#
+# `list` (weekly, or dispatched) opens or updates the one "🌿 Branches to prune" issue: every branch with no
+# open PR and no commit for 14 days, minus `main`, protected branches, `gh-readonly-queue/*` and every
+# branch a workflow writes or reads (read from these files, so the list cannot go stale). Each one is
+# SAFE (nothing would be lost), UNIQUE WORK or REFERENCED. Adding `branch:delete` runs `delete`: it checks
+# every branch again, bundles them (a 90-day artifact, verified by unbundling), then deletes the SAFE ones
+# and only the ticked others, each with a lease on its listed SHA. Contract and restore steps:
+# engineering/workflow/automation.md §Branch prune; the logic: tools/branch-prune.mjs.
+#
+# The PR, search and permission reads need no extra scope: this repository is public, and GitHub serves
+# public reads to any token. A dry run (dispatch with dry_run) writes the issue body to the run summary.
+
+on:
+  schedule:
+    # Mondays 05:37 UTC, a non-round minute like every other cron here.
+    - cron: '37 5 * * 1'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: List only; write the issue body to the run summary and change nothing
+        type: boolean
+        default: true
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: write # delete a branch (a lease push), and nothing else
+  issues: write # open, update, comment on and close the one prune issue
+
+jobs:
+  list:
+    if: github.event_name != 'issues'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60 # the search API allows 30 calls a minute: ~17 min for ~185 branches
+    concurrency:
+      group: branch-prune
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # every branch, for git cherry and merge-base
+          filter: blob:none # commits and trees only; a blob is fetched when a check needs it
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Install the tool's one dependency (yaml, at the lockfile's version)
+        run: |
+          v="$(node -p "require('./package-lock.json').packages['node_modules/yaml'].version")"
+          npm install --prefix "$RUNNER_TEMP/deps" --no-save --no-package-lock --no-audit --no-fund --loglevel=error "yaml@$v"
+          ln -s "$RUNNER_TEMP/deps/node_modules" node_modules
+      - name: List the branches to prune
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '--dry-run' || '' }}
+        run: |
+          set -o pipefail
+          node tools/branch-prune.mjs list $DRY --out "$RUNNER_TEMP/prune" | tee -a "$GITHUB_STEP_SUMMARY"
+          { echo; echo '<details><summary>Issue body</summary>'; echo; cat "$RUNNER_TEMP/prune/issue.md"; echo; echo '</details>'; } >> "$GITHUB_STEP_SUMMARY"
+
+  delete:
+    # Only the label, only on the bot's own issue; the sender's write access is checked below.
+    if: github.event_name == 'issues' && github.event.label.name == 'branch:delete' && github.event.issue.user.login == 'github-actions[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60 # the search API allows 30 calls a minute: ~17 min for ~185 branches
+    concurrency:
+      group: branch-prune
+      cancel-in-progress: false
+    steps:
+      # A Claude session acts on GitHub as its owner's account through an app, so a write check alone would
+      # let a session approve. The label must come from a person: no `performed_via_github_app` on it.
+      - name: Only a person with write access approves a delete
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SENDER: ${{ github.event.sender.login }}
+          REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          set -o pipefail
+          perm="$(gh api "repos/$REPO/collaborators/$SENDER/permission" --jq .permission)"
+          case "$perm" in
+            admin|write) ;;
+            *) echo "::error::$SENDER has '$perm' access; only write or admin may approve a prune."; exit 1 ;;
+          esac
+          # One line per branch:delete label event, oldest first; the last is the one that started this run.
+          by="$(gh api --paginate "repos/$REPO/issues/$ISSUE/timeline?per_page=100" \
+            --jq '.[] | select(.event == "labeled" and .label.name == "branch:delete") | (.performed_via_github_app.slug // "person")' | tail -n 1)"
+          if [ -z "$by" ]; then echo "::error::no branch:delete label event on #$ISSUE"; exit 1; fi
+          if [ "$by" != person ]; then echo "::error::the label was added through the $by app, not by a person; a session never approves a prune."; exit 1; fi
+          echo "$SENDER ($perm) added the label in person: approved."
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          # Kept: the delete is a `git push` with this job's token (contents: write).
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Install the tool's one dependency (yaml, at the lockfile's version)
+        run: |
+          v="$(node -p "require('./package-lock.json').packages['node_modules/yaml'].version")"
+          npm install --prefix "$RUNNER_TEMP/deps" --no-save --no-package-lock --no-audit --no-fund --loglevel=error "yaml@$v"
+          ln -s "$RUNNER_TEMP/deps/node_modules" node_modules
+      - name: Check every branch again, bundle them and verify the bundle restores
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          set -o pipefail
+          node tools/branch-prune.mjs delete --issue "$ISSUE" --out "$RUNNER_TEMP/prune" | tee -a "$GITHUB_STEP_SUMMARY"
+      # The bundle is safe on GitHub BEFORE anything is deleted; a failed upload stops the job here.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: branch-prune-bundle
+          path: |
+            ${{ runner.temp }}/prune/prune.bundle
+            ${{ runner.temp }}/prune/manifest.tsv
+            ${{ runner.temp }}/prune/plan.json
+          retention-days: 90
+          if-no-files-found: error
+      - name: Delete (a lease per branch), comment, remove the label and close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          node tools/branch-prune.mjs push --plan "$RUNNER_TEMP/prune/plan.json" | tee -a "$GITHUB_STEP_SUMMARY"

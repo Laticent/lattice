@@ -97,6 +97,68 @@ export interface GestureOptions {
 	 *  will be and override it when it knows something about what surrounds the target that
 	 *  the stage cannot. `null` is the same as omitting it. */
 	rest?: Target | null;
+	/** How many screen px one px of the host's CONTENT is painted at. Every stroke, gap, pad,
+	 *  radius and glow, and the hand, are designed at 1 and multiplied by this, so a cue drawn on a
+	 *  slide shown at half size is half as heavy and one shown on a 4K wall is twice as heavy:
+	 *  proportional to what it names, whatever the window or the screen. Default `1`, so a tour
+	 *  over a 1:1 app is byte-identical. `clearance` is NOT scaled here; the host passes it in
+	 *  screen px, already scaled (it knows its own hand). */
+	unit?: number;
+	/** How far, in screen px, a `circle` ring or a `bracket` box may stand off its target on each
+	 *  side before it would cross something the host does not want crossed (a word beside the
+	 *  target). Each side's outset is clamped to it, less a small gap, so the edge stops short.
+	 *  Absent, or Infinity on a side: no limit, as before. */
+	room?: { top: number; right: number; bottom: number; left: number };
+}
+
+/** Each side's outset: `out` clamped to the host's `room` less a `gap` (never below 0), and then
+ *  even across each axis, so the mark stays centered on what it names. A pill pressed against the
+ *  next line on one side and standing 44px off the other read as cutting its own words (owner,
+ *  2026-12-18, "Part 01"); a text line box carries space above and below its glyphs, so an even,
+ *  tight outset still stands clear of the letters. */
+export function sideOutsets(out: number, room: GestureOptions['room'], gap: number): { top: number; right: number; bottom: number; left: number } {
+	const side = (r: number | undefined) => (r !== undefined && Number.isFinite(r) ? Math.max(0, Math.min(out, r - gap)) : out);
+	const v = Math.min(side(room?.top), side(room?.bottom));
+	const h = Math.min(side(room?.left), side(room?.right));
+	return { top: v, right: h, bottom: v, left: h };
+}
+
+/** The ink's unit from a gesture's options: a positive finite `unit`, else 1. */
+export function unitOf(o?: { unit?: number }): number {
+	const u = o?.unit;
+	return typeof u === 'number' && Number.isFinite(u) && u > 0 ? u : 1;
+}
+
+/** THE HAND'S SCALE for an ink unit. The hand follows the content's scale like the ink does,
+ *  except that it never shrinks below `HAND_MIN` of its 28px design size: below ~17px an arrow
+ *  stops reading as a hand on a phone. A host that predicts where the hand rests asks this, so
+ *  its keep-out and the hand the stage draws are the same size. */
+export const HAND_MIN = 0.6;
+export function handScale(unit: number): number {
+	return Math.max(Number.isFinite(unit) && unit > 0 ? unit : 1, HAND_MIN);
+}
+
+/**
+ * A sizer for the hand: called with a gesture's ink unit, it sizes the cursor's box and glyph to
+ * `handScale(unit)`. The hand is sized by its BOX and its glyph, not a transform, because every
+ * cursor animation writes `transform`. The glyph scales from its own declared size, so at unit 1
+ * nothing is written and the hand is exactly what it was.
+ */
+function handSizer(cursor: HTMLElement): (unit: number) => void {
+	const glyph = cursor.querySelector('svg');
+	const gw = Number(glyph?.getAttribute('width'));
+	const gh = Number(glyph?.getAttribute('height'));
+	const scalesGlyph = !!glyph && gw > 0 && gh > 0;
+	let at = 1;
+	return (unit) => {
+		const h = handScale(unit);
+		if (h === at) return;
+		at = h;
+		cursor.style.width = cursor.style.height = `${28 * h}px`;
+		if (!scalesGlyph) return;
+		(glyph as SVGElement).style.width = `${gw * h}px`;
+		(glyph as SVGElement).style.height = `${gh * h}px`;
+	};
 }
 
 export interface DragHandle {
@@ -291,10 +353,12 @@ const BAR_SHADOW = '0 0 8px var(--vt-accent), 0 0 0 1px var(--vt-tick-halo)';
 
 // ── Deictic ink geometry (§ the gesture vocabulary) ──────────────────────────
 //
-// The gap between a target's edge and the cue's OWN ink. Deliberately small and fixed
-// rather than derived from `clearance`: clearance is about the cursor's 28px footprint,
-// while ink hugging what it names is what makes an underline read as an underline. These
-// are viewport px, so they hold at any host scale.
+// The gap between a target's edge and the cue's OWN ink. Deliberately small and independent
+// of `clearance`: clearance is about the cursor's footprint, while ink hugging what it names is
+// what makes an underline read as an underline. These are CONTENT px at unit 1; every use
+// multiplies by the gesture's `unit` (`GestureOptions.unit`), so the ink keeps its proportion to
+// its target at any host scale. Fixed viewport px made a phone's underline as thick as the
+// words and a 4K screen's ring smaller than the row it circled.
 const INK_GAP = 3; // underline / wash: below the text's bottom edge
 const INK_OUT = 6; // bracket / ring: outside the target's box
 /** How far a hand-drawn loop stands off the box it encircles, before its proportional bow. */
@@ -350,8 +414,9 @@ const unionRect = (a: RectLike | null, b: RectLike | null): RectLike | null => {
  * Returns null for the five NON-deictic gestures, whose cursor motion is defined by the
  * gesture itself and is not changing.
  */
-export function gestureRest(kind: Gesture, box: RectLike, rects: readonly RectLike[] | null, clearance = 0): { x: number; y: number } | null {
+export function gestureRest(kind: Gesture, box: RectLike, rects: readonly RectLike[] | null, clearance = 0, unit = 1): { x: number; y: number } | null {
 	const pad = Math.max(0, clearance);
+	const u = unitOf({ unit });
 	const b = r2(box);
 	switch (kind) {
 		case 'underline':
@@ -367,15 +432,15 @@ export function gestureRest(kind: Gesture, box: RectLike, rects: readonly RectLi
 			// and six rests in the corpus landed on another block's text while the host's check
 			// reported "clear". The host should not have to know that; now it does not.
 			const line = rects?.length ? (kind === 'underline' ? rects[0] : rects[rects.length - 1]) : box;
-			return { x: b.right + pad, y: r2(line).bottom + INK_GAP + pad };
+			return { x: b.right + pad, y: r2(line).bottom + INK_GAP * u + pad };
 		}
 		case 'bracket':
 			// The left margin, level with the middle — the flat hand held beside a card. Outside
 			// the bracket's own ink as well as the box, or the cursor sits on the outline.
-			return { x: box.left - INK_OUT - pad, y: box.top + box.height / 2 };
+			return { x: box.left - INK_OUT * u - pad, y: box.top + box.height / 2 };
 		case 'encircle': {
 			// Off the ellipse's right side, level with its center: where a pen lifts after closing it.
-			const rx = box.width / 2 + ENCIRCLE_PAD + Math.min(box.width * 0.12, 18);
+			const rx = box.width / 2 + ENCIRCLE_PAD * u + Math.min(box.width * 0.12, 18 * u);
 			return { x: box.left + box.width / 2 + rx + pad, y: box.top + box.height / 2 };
 		}
 		case 'connect': {
@@ -387,7 +452,7 @@ export function gestureRest(kind: Gesture, box: RectLike, rects: readonly RectLi
 		case 'trace': {
 			// Past the LAST point of the stroke, the way it was drawn: left to right.
 			const pts = rects ?? [];
-			if (pts.length < 2) return { x: box.left - INK_OUT - pad, y: box.top + box.height / 2 }; // it drew a bracket
+			if (pts.length < 2) return { x: box.left - INK_OUT * u - pad, y: box.top + box.height / 2 }; // it drew a bracket
 			const last = pts.reduce((a, c) => (c.left + c.width / 2 > a.left + a.width / 2 ? c : a));
 			return { x: r2(last).right + pad, y: last.top + last.height / 2 };
 		}
@@ -400,7 +465,7 @@ export function gestureRest(kind: Gesture, box: RectLike, rects: readonly RectLi
 			// changed — every tour written against it would move. So this reports the sane resting
 			// place (the ring's right edge, level with its middle) for a host that needs one, and
 			// that host passes it straight back as `opts.rest`. The gesture never applies it itself.
-			return { x: b.right + INK_OUT + pad, y: box.top + box.height / 2 };
+			return { x: b.right + INK_OUT * u + pad, y: box.top + box.height / 2 };
 		default:
 			return null; // wave / check / cross / shake — cursor motion is the gesture's own
 	}
@@ -1077,6 +1142,7 @@ export function createStage(opts: StageOptions): Stage {
 		'position:absolute;top:0;left:0;z-index:8;width:28px;height:28px;' +
 		'transform:translate(-50%,-50%);will-change:transform,left,top;transition:opacity .25s ease;opacity:0;';
 	cursor.innerHTML = cursorInner(opts.theme?.pointer ?? 'arrow');
+	const sizeHand = handSizer(cursor);
 
 	// ── The narration DOCK — one of four curated styles (theme.caption; §redesign 2026-07-06).
 	// buildDock owns the per-style structure; the `dock` + `narration` it returns stay stable so
@@ -1960,9 +2026,17 @@ export function createStage(opts: StageOptions): Stage {
 		// The RING, when it is used deictically: `clearance` inflates both the ink and the orbit
 		// so a small target is circled rather than covered. Default 0 keeps every tour written
 		// before this byte-identical — the ring is still drawn ON the target's own box.
-		const { notable, alpha } = inkOf(opts);
-		const out = clearanceOf(opts) ? INK_OUT + clearanceOf(opts) : 0;
-		const bw = notable ? 4.5 : 3;
+		const { notable, alpha, u } = inkOf(opts);
+		// The INK takes only the proportional share of the clearance: the host sizes the clearance
+		// for a hand held at `HAND_MIN` on a small slide, and a ring inflated by that floor is
+		// larger than its target warrants. The orbit rides the same ring.
+		// A TRADE-OFF below the hand's floor: on a slide shown under ~0.34 of its size (a phone player)
+		// the hand, held at `HAND_MIN`, is wider than this proportional ring's outset, so the orbiting
+		// hand can touch a small target. The owner asked for marks in proportion; the hand stays legible.
+		const out = clearanceOf(opts) ? INK_OUT * u + clearanceOf(opts) * (u / handScale(u)) : 0;
+		// THE HOST'S ROOM. Each side stops short of the nearest word that is not the target's own.
+		const o = sideOutsets(out, opts?.room, 2 * u);
+		const bw = (notable ? 4.5 : 3) * u;
 		const glow = doc.createElement('div');
 		glow.dataset.vtCue = 'circle';
 		// `box-sizing:border-box` so the 3px border sits INSIDE the target's box. Without it the
@@ -1971,17 +2045,17 @@ export function createStage(opts: StageOptions): Stage {
 		// assume one and states its own.
 		glow.style.cssText =
 			'position:absolute;box-sizing:border-box;z-index:3;' +
-			`border-radius:${14 + out}px;border:${bw}px solid ${A};box-shadow:0 0 0 1.5px var(--vt-glow-halo),0 0 36px 2px ${A};opacity:0;pointer-events:none;`;
+			`border-radius:${14 * u + Math.min(o.top, o.right, o.bottom, o.left)}px;border-style:solid;border-color:${A};border-width:${bw}px;box-shadow:0 0 0 ${1.5 * u}px var(--vt-glow-halo),0 0 ${36 * u}px ${2 * u}px ${A};opacity:0;pointer-events:none;`;
 		// The ring TRACKS its target for its whole life (#1400) — placed now, corrected every
 		// frame. This is what makes the cue honest when the host is still settling: whatever the
 		// ring is drawn around, it is the target's CURRENT box, never a snapshot of an older one.
 		let box = r0;
 		const paint = (r: DOMRect) => {
 			box = r;
-			glow.style.left = `${r.left - out}px`;
-			glow.style.top = `${r.top - out}px`;
-			glow.style.width = `${r.width + out * 2}px`;
-			glow.style.height = `${r.height + out * 2}px`;
+			glow.style.left = `${r.left - o.left}px`;
+			glow.style.top = `${r.top - o.top}px`;
+			glow.style.width = `${r.width + o.left + o.right}px`;
+			glow.style.height = `${r.height + o.top + o.bottom}px`;
 		};
 		paint(r0);
 		layer.appendChild(glow);
@@ -2032,11 +2106,11 @@ export function createStage(opts: StageOptions): Stage {
 				if (signal?.aborted) return; // the abort listener rejects; do not settle twice
 				const t = Math.min(1, (now - start) / dur);
 				const a = a0 + easeInOut(t) * Math.PI * 2 * 1.25;
-				const mx = box.left + box.width / 2;
-				const my = box.top + box.height / 2;
+				const mx = box.left + (box.width + o.right - o.left) / 2;
+				const my = box.top + (box.height + o.bottom - o.top) / 2;
 				// The orbit radius carries `out` too, so a ring drawn with clearance is ORBITED with
 				// clearance — otherwise the ink would clear a small target while the cursor sat on it.
-				place(mx + (Math.min(box.width * 0.42, 260) + out) * Math.cos(a), my + (Math.min(box.height * 0.42, 180) + out) * Math.sin(a));
+				place(mx + (Math.min(box.width * 0.42, 260 * u) + (o.left + o.right) / 2) * Math.cos(a), my + (Math.min(box.height * 0.42, 180 * u) + (o.top + o.bottom) / 2) * Math.sin(a));
 				if (t < 1) requestAnimationFrame(tick);
 				else {
 					signal?.removeEventListener('abort', onAbort);
@@ -2070,7 +2144,8 @@ export function createStage(opts: StageOptions): Stage {
 	 *  one output, and the shape rule would lose every argument it had with emphasis). */
 	const inkOf = (o?: GestureOptions) => {
 		const notable = o?.strength === 'notable';
-		return { notable, weight: notable ? 5 : 3, alpha: notable ? 1 : 0.9, hold: still ? 160 : notable ? 1500 : 1050 };
+		const u = unitOf(o);
+		return { notable, u, weight: (notable ? 5 : 3) * u, alpha: notable ? 1 : 0.9, hold: still ? 160 : notable ? 1500 : 1050 };
 	};
 	// NOT `Math.max(0, x)` — `Math.max(0, NaN)` is NaN, and one NaN reaches `place()`, writes
 	// "NaNpx" (which the CSSOM silently drops), and pins the cursor for the REST OF THE SESSION:
@@ -2096,7 +2171,7 @@ export function createStage(opts: StageOptions): Stage {
 		const given = opts?.rest != null ? resolveSource(opts.rest) : null;
 		const rect = given && liveRect(given);
 		if (rect) return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-		return gestureRest(kind, box, rects, pad) as { x: number; y: number };
+		return gestureRest(kind, box, rects, pad, unitOf(opts)) as { x: number; y: number };
 	};
 
 	/** A cue node that re-reads its target every frame for as long as it is on screen. Returns
@@ -2162,14 +2237,14 @@ export function createStage(opts: StageOptions): Stage {
 
 	/** Sweep the cursor along a stroke and out past its end — the shared motion of underline
 	 *  and wash. `bands` are the line rectangles the ink was painted on. */
-	async function sweepAlong(bands: readonly DOMRect[], rest: { x: number; y: number }, pad: number, signal?: AbortSignal): Promise<void> {
+	async function sweepAlong(bands: readonly DOMRect[], rest: { x: number; y: number }, pad: number, signal?: AbortSignal, u = 1): Promise<void> {
 		if (reduced) {
 			place(rest.x, rest.y);
 			return wait(still ? 60 : 200, signal);
 		}
 		for (let i = 0; i < bands.length; i++) {
 			const b = bands[i];
-			const y = b.top + b.height + INK_GAP + pad;
+			const y = b.top + b.height + INK_GAP * u + pad;
 			// Start of the line — but only for the FIRST band; a wrapped phrase reads as one
 			// continuous highlighter stroke, so the hand drops to the next line's start rather
 			// than being re-placed there.
@@ -2195,7 +2270,7 @@ export function createStage(opts: StageOptions): Stage {
 	async function underlineGesture(src: RectSource, opts: GestureOptions | undefined, signal?: AbortSignal): Promise<void> {
 		const r0 = liveRect(src);
 		if (!r0) return;
-		const { weight, alpha, hold } = inkOf(opts);
+		const { weight, alpha, hold, u } = inkOf(opts);
 		const pad = clearanceOf(opts);
 		const life = hold + 900;
 		// THE INK FOLLOWS THE LINE, THE CURSOR CLEARS THE BOX (see `gestureRest`). Underline is
@@ -2206,18 +2281,18 @@ export function createStage(opts: StageOptions): Stage {
 		const { el, stop } = inkNode(
 			'underline',
 			src,
-			`z-index:3;height:${weight}px;border-radius:${weight}px;background:${A};box-shadow:0 0 10px ${A},0 0 0 1px var(--vt-glow-halo);transform-origin:left center;opacity:0;`,
+			`z-index:3;height:${weight}px;border-radius:${weight}px;background:${A};box-shadow:0 0 ${10 * u}px ${A},0 0 0 ${u}px var(--vt-glow-halo);transform-origin:left center;opacity:0;`,
 			(node, r, rects) => {
 				const l = rects()?.[0] ?? r;
 				node.style.left = `${l.left}px`;
-				node.style.top = `${l.top + l.height + INK_GAP}px`;
+				node.style.top = `${l.top + l.height + INK_GAP * u}px`;
 				node.style.width = `${l.width}px`;
 			},
 			life,
 		);
 		const rest = restOf('underline', opts, r0, [l0], pad);
 		return withInk(stop, async () => {
-			await approach(l0.left, l0.top + l0.height + INK_GAP + pad, signal);
+			await approach(l0.left, l0.top + l0.height + INK_GAP * u + pad, signal);
 			const draw = reduced
 				? [{ opacity: 0 }, { opacity: alpha, offset: 0.18 }, { opacity: alpha, offset: 0.82 }, { opacity: 0 }]
 				: [
@@ -2227,7 +2302,7 @@ export function createStage(opts: StageOptions): Stage {
 						{ transform: 'scaleX(1)', opacity: 0 },
 					];
 			el.animate?.(draw, { duration: life, easing: 'cubic-bezier(.2,.8,.3,1)' });
-			await sweepAlong([l0], rest, pad, signal);
+			await sweepAlong([l0], rest, pad, signal, u);
 		});
 	}
 
@@ -2242,7 +2317,7 @@ export function createStage(opts: StageOptions): Stage {
 		const centers = (rects: readonly DOMRect[] | null) => (rects ?? []).map((r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 })).sort((a, b) => a.x - b.x);
 		const p0 = centers(liveRects(src));
 		if (p0.length < 2) return bracketGesture(src, opts, signal);
-		const { weight, alpha, hold } = inkOf(opts);
+		const { weight, alpha, hold, u } = inkOf(opts);
 		const pad = clearanceOf(opts);
 		const life = hold + 900 + p0.length * 140;
 		const pointsOf = (pts: readonly { x: number; y: number }[]) => pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
@@ -2256,7 +2331,7 @@ export function createStage(opts: StageOptions): Stage {
 			},
 			life,
 		);
-		el.innerHTML = `<svg width="100%" height="100%" style="overflow:visible"><polyline pathLength="1" fill="none" stroke="${A}" stroke-width="${weight}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1" stroke-dashoffset="1" style="filter:drop-shadow(0 0 6px var(--vt-accent))" points="${pointsOf(p0)}"/></svg>`;
+		el.innerHTML = `<svg width="100%" height="100%" style="overflow:visible"><polyline pathLength="1" fill="none" stroke="${A}" stroke-width="${weight}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1" stroke-dashoffset="1" style="filter:drop-shadow(0 0 ${6 * u}px var(--vt-accent))" points="${pointsOf(p0)}"/></svg>`;
 		const rest = restOf('trace', opts, r0, liveRects(src) ?? [r0], pad);
 		return withInk(stop, async () => {
 			await approach(p0[0].x, p0[0].y, signal);
@@ -2292,7 +2367,7 @@ export function createStage(opts: StageOptions): Stage {
 	async function encircleGesture(src: RectSource, opts: GestureOptions | undefined, signal?: AbortSignal): Promise<void> {
 		const r0 = liveRect(src);
 		if (!r0) return;
-		const { weight, alpha, hold } = inkOf(opts);
+		const { weight, alpha, hold, u } = inkOf(opts);
 		const pad = clearanceOf(opts);
 		const life = hold + 1100;
 		// The loop: 1.12 turns, starting upper-left, so the end crosses over the start.
@@ -2300,8 +2375,8 @@ export function createStage(opts: StageOptions): Stage {
 			const cx0 = r.left + r.width / 2;
 			const cy0 = r.top + r.height / 2;
 			// The bow past the box is capped, so a wide row is circled snugly, not lassoed.
-			const rx = r.width / 2 + ENCIRCLE_PAD + Math.min(r.width * 0.12, 18);
-			const ry = Math.max(r.height / 2 + ENCIRCLE_PAD + r.height * 0.18, 16);
+			const rx = r.width / 2 + ENCIRCLE_PAD * u + Math.min(r.width * 0.12, 18 * u);
+			const ry = Math.max(r.height / 2 + ENCIRCLE_PAD * u + r.height * 0.18, 16 * u);
 			const out: { x: number; y: number }[] = [];
 			for (let i = 0; i <= steps; i++) {
 				const t = -Math.PI * 0.75 + (i / steps) * Math.PI * 2 * 1.12;
@@ -2321,7 +2396,7 @@ export function createStage(opts: StageOptions): Stage {
 			life,
 		);
 		const p0 = loop(r0);
-		el.innerHTML = `<svg width="100%" height="100%" style="overflow:visible"><polyline pathLength="1" fill="none" stroke="${A}" stroke-width="${weight}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1" stroke-dashoffset="1" style="filter:drop-shadow(0 0 5px var(--vt-accent))" points="${pointsOf(p0)}"/></svg>`;
+		el.innerHTML = `<svg width="100%" height="100%" style="overflow:visible"><polyline pathLength="1" fill="none" stroke="${A}" stroke-width="${weight}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1" stroke-dashoffset="1" style="filter:drop-shadow(0 0 ${5 * u}px var(--vt-accent))" points="${pointsOf(p0)}"/></svg>`;
 		const rest = restOf('encircle', opts, r0, [r0], pad);
 		return withInk(stop, async () => {
 			await approach(p0[0].x, p0[0].y, signal);
@@ -2368,12 +2443,12 @@ export function createStage(opts: StageOptions): Stage {
 		};
 		const e = ends(liveRects(src));
 		if (!e) return bracketGesture(src, opts, signal);
-		const { weight, alpha, hold } = inkOf(opts);
+		const { weight, alpha, hold, u } = inkOf(opts);
 		const pad = clearanceOf(opts);
 		const life = hold + 1100;
 		const pathOf = (g: { s0: { x: number; y: number }; e0: { x: number; y: number }; k: { x: number; y: number } }) => {
 			const ang = Math.atan2(g.e0.y - g.k.y, g.e0.x - g.k.x);
-			const h = 9 + weight * 2;
+			const h = 9 * u + weight * 2;
 			const l = { x: g.e0.x - h * Math.cos(ang - 0.45), y: g.e0.y - h * Math.sin(ang - 0.45) };
 			const r = { x: g.e0.x - h * Math.cos(ang + 0.45), y: g.e0.y - h * Math.sin(ang + 0.45) };
 			const f = (p: { x: number; y: number }) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
@@ -2393,7 +2468,7 @@ export function createStage(opts: StageOptions): Stage {
 			life,
 		);
 		const d0 = pathOf(e);
-		el.innerHTML = `<svg width="100%" height="100%" style="overflow:visible"><g fill="none" stroke="${A}" stroke-width="${weight}" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 5px var(--vt-accent))"><path class="vt-connect-body" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" d="${d0.body}"/><path class="vt-connect-head" opacity="0" d="${d0.head}"/></g></svg>`;
+		el.innerHTML = `<svg width="100%" height="100%" style="overflow:visible"><g fill="none" stroke="${A}" stroke-width="${weight}" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 ${5 * u}px var(--vt-accent))"><path class="vt-connect-body" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" d="${d0.body}"/><path class="vt-connect-head" opacity="0" d="${d0.head}"/></g></svg>`;
 		const rest = restOf('connect', opts, r0, liveRects(src) ?? [r0], pad);
 		return withInk(stop, async () => {
 			await approach(e.s0.x, e.s0.y, signal);
@@ -2421,7 +2496,7 @@ export function createStage(opts: StageOptions): Stage {
 	async function washGesture(src: RectSource, opts: GestureOptions | undefined, signal?: AbortSignal): Promise<void> {
 		const r0 = liveRect(src);
 		if (!r0) return;
-		const { notable, hold } = inkOf(opts);
+		const { notable, hold, u } = inkOf(opts);
 		const pad = clearanceOf(opts);
 		const bands = liveRects(src) ?? [r0];
 		const life = hold + 900 + bands.length * 180;
@@ -2432,7 +2507,7 @@ export function createStage(opts: StageOptions): Stage {
 			inkNode(
 				'wash',
 				src,
-				`z-index:2;border-radius:3px;background:${A};opacity:0;transform-origin:left center;`,
+				`z-index:2;border-radius:${3 * u}px;background:${A};opacity:0;transform-origin:left center;`,
 				(node, r, rects) => {
 					const b = (rects() ?? [r])[i];
 					if (!b) {
@@ -2440,9 +2515,9 @@ export function createStage(opts: StageOptions): Stage {
 						return;
 					}
 					node.style.left = `${b.left}px`;
-					node.style.top = `${b.top - 1}px`;
+					node.style.top = `${b.top - u}px`;
 					node.style.width = `${b.width}px`;
-					node.style.height = `${b.height + 2}px`;
+					node.style.height = `${b.height + 2 * u}px`;
 				},
 				life,
 			),
@@ -2469,7 +2544,7 @@ export function createStage(opts: StageOptions): Stage {
 					{ duration: life - i * 120, delay: i * 120, easing: 'cubic-bezier(.2,.8,.3,1)' },
 				);
 			}
-			await sweepAlong(bands, rest, pad, signal);
+			await sweepAlong(bands, rest, pad, signal, u);
 		});
 	}
 
@@ -2478,19 +2553,20 @@ export function createStage(opts: StageOptions): Stage {
 	async function bracketGesture(src: RectSource, opts: GestureOptions | undefined, signal?: AbortSignal): Promise<void> {
 		const r0 = liveRect(src);
 		if (!r0) return;
-		const { notable, alpha, hold } = inkOf(opts);
+		const { notable, alpha, hold, u } = inkOf(opts);
 		const pad = clearanceOf(opts);
-		const w = notable ? 4 : 2.5;
+		const w = (notable ? 4 : 2.5) * u;
+		const o = sideOutsets(INK_OUT * u, opts?.room, 2 * u);
 		const life = hold + 900;
 		const { el, stop } = inkNode(
 			'bracket',
 			src,
-			`z-index:3;border-radius:16px;border:${w}px solid ${A};box-shadow:0 0 0 1.5px var(--vt-glow-halo),0 0 30px 2px ${A};opacity:0;`,
+			`z-index:3;border-radius:${16 * u}px;border-style:solid;border-color:${A};border-width:${w}px;box-shadow:0 0 0 ${1.5 * u}px var(--vt-glow-halo),0 0 ${30 * u}px ${2 * u}px ${A};opacity:0;`,
 			(node, r) => {
-				node.style.left = `${r.left - INK_OUT}px`;
-				node.style.top = `${r.top - INK_OUT}px`;
-				node.style.width = `${r.width + INK_OUT * 2}px`;
-				node.style.height = `${r.height + INK_OUT * 2}px`;
+				node.style.left = `${r.left - o.left}px`;
+				node.style.top = `${r.top - o.top}px`;
+				node.style.width = `${r.width + o.left + o.right}px`;
+				node.style.height = `${r.height + o.top + o.bottom}px`;
 			},
 			life,
 		);
@@ -2511,32 +2587,67 @@ export function createStage(opts: StageOptions): Stage {
 				place(rest.x, rest.y);
 				return wait(still ? 60 : 220, signal);
 			}
-			await approach(rest.x, r0.top + Math.min(r0.height * 0.18, 40), signal);
+			await approach(rest.x, r0.top + Math.min(r0.height * 0.18, 40 * u), signal);
 			await tweenTo(rest.x, rest.y, Math.max(280, Math.min(760, r0.height * 0.9)) * pace, signal);
 		});
 	}
 
 	/** TAP — "this one". A ripple on something small and discrete; a ring around a two-word chip
 	 *  would be a dot. The cursor rests just off the corner, tip pointing back at what it named. */
+	/** The Guide's tap: a pill around the target, clamped to the host's room, pulsing in place. */
+	async function tapPill(src: RectSource, opts: GestureOptions, pad: number, signal?: AbortSignal): Promise<void> {
+		const { notable, alpha, hold, u } = inkOf(opts);
+		const o = sideOutsets(INK_OUT * u + pad * (u / handScale(u)), opts.room, 2 * u);
+		const life = hold + 900;
+		const ring = `0 0 0 ${1.5 * u}px var(--vt-ring-halo), 0 0 ${22 * u}px ${2 * u}px var(--vt-accent)`;
+		const { el, stop } = inkNode(
+			'tap',
+			src,
+			`z-index:4;border-style:solid;border-color:${A};border-width:${(notable ? 3 : 2.5) * u}px;box-shadow:${ring};opacity:0;`,
+			(node, r) => {
+				const w = r.width + o.left + o.right;
+				const h = r.height + o.top + o.bottom;
+				node.style.left = `${r.left - o.left}px`;
+				node.style.top = `${r.top - o.top}px`;
+				node.style.width = `${w}px`;
+				node.style.height = `${h}px`;
+				node.style.borderRadius = `${Math.min(w, h) / 2}px`;
+			},
+			life,
+		);
+		return withInk(stop, async () => {
+			const a = [{ opacity: 0 }, { opacity: alpha, offset: 0.2 }, { opacity: alpha * 0.55, offset: 0.45 }, { opacity: alpha, offset: 0.7 }, { opacity: 0 }];
+			el.animate?.(reduced ? [{ opacity: 0 }, { opacity: alpha, offset: 0.25 }, { opacity: alpha, offset: 0.8 }, { opacity: 0 }] : a, { duration: life, easing: 'ease-out' });
+			if (!reduced) cursor.animate([{ transform: 'translate(-50%,-50%) scale(1)' }, { transform: 'translate(-50%,-50%) scale(0.8)' }, { transform: 'translate(-50%,-50%) scale(1)' }], { duration: 380, easing: 'ease-out' });
+			await wait(still ? 120 : hold * 0.5, signal);
+		});
+	}
+
 	async function tapGesture(src: RectSource, opts: GestureOptions | undefined, signal?: AbortSignal): Promise<void> {
 		const r0 = liveRect(src);
 		if (!r0) return;
-		const { notable, alpha, hold } = inkOf(opts);
+		const { notable, alpha, hold, u } = inkOf(opts);
 		const pad = clearanceOf(opts);
 		const rest = restOf('tap', opts, r0, null, pad);
+		const ring = `0 0 0 ${1.5 * u}px var(--vt-ring-halo), 0 0 ${22 * u}px ${2 * u}px var(--vt-accent)`;
 		await approach(rest.x, rest.y, signal);
+		// IN A HOST THAT MEASURES ROOM (the Guide), a tap names words on a slide: it draws a pill
+		// around its target that stands off it like a ring does and stops short of the next word, and
+		// pulses in place. The ripple that grows to twice its size cut the words beside a small
+		// target ("Part 01", owner, 2026-12-18). A tour, which passes no room, keeps the ripple.
+		if (opts?.room) return tapPill(src, opts, pad, signal);
 		const c = { x: r0.left + r0.width / 2, y: r0.top + r0.height / 2 };
-		const size = Math.max(30, Math.min(96, Math.hypot(r0.width, r0.height)));
+		const size = Math.max(30 * u, Math.min(96 * u, Math.hypot(r0.width, r0.height)));
 		if (reduced) {
 			// Motion-safe tap: the ring appears at the target's size and fades. No expansion —
 			// that is the vestibular part — but the CUE still happens, which is the whole policy.
-			spawnFx(c.x, c.y, `width:${size}px;height:${size}px;border-radius:50%;border:${notable ? 3.5 : 2.5}px solid ${A};box-shadow:${RING_SHADOW};opacity:0;`, [{ opacity: 0 }, { opacity: alpha, offset: 0.3 }, { opacity: 0 }], { duration: 900, easing: 'ease-out' }, 950, 4, 'tap');
+			spawnFx(c.x, c.y, `width:${size}px;height:${size}px;border-radius:50%;border-style:solid;border-color:${A};border-width:${(notable ? 3.5 : 2.5) * u}px;box-shadow:${ring};opacity:0;`, [{ opacity: 0 }, { opacity: alpha, offset: 0.3 }, { opacity: 0 }], { duration: 900, easing: 'ease-out' }, 950, 4, 'tap');
 		} else {
 			for (let k = 0; k < (notable ? 3 : 2); k++)
 				spawnFx(
 					c.x,
 					c.y,
-					`width:${size}px;height:${size}px;border-radius:50%;border:${notable ? 3 : 2.5}px solid ${A};box-shadow:${RING_SHADOW};opacity:0;`,
+					`width:${size}px;height:${size}px;border-radius:50%;border-style:solid;border-color:${A};border-width:${(notable ? 3 : 2.5) * u}px;box-shadow:${ring};opacity:0;`,
 					[
 						{ transform: 'translate(-50%,-50%) scale(.35)', opacity: alpha },
 						{ transform: 'translate(-50%,-50%) scale(1.9)', opacity: 0 },
@@ -2657,6 +2768,8 @@ export function createStage(opts: StageOptions): Stage {
 
 	async function gesture(kind: Gesture, target?: Target, signal?: AbortSignal, opts?: GestureOptions): Promise<void> {
 		if (destroyed) return;
+		// The hand takes the content's scale with the ink, so both stay in proportion to the target.
+		sizeHand(unitOf(opts));
 		const el = target != null ? resolveSource(target) : null;
 		// A gesture is the one aimed cue that does not have to MOVE the cursor to draw — the
 		// deictic four ink their target where it stands, and `check`/`cross` bloom on it — so a

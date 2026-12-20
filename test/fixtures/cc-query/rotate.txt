@@ -4,4 +4,4 @@
 ✏️ Renames · Q5  context 120k  break-even 72 calls (left ~10)  not at a checkpoint
 ✏️ Renames · Q4  context 90k  break-even 125 calls (left ~10)  not at a checkpoint
 1 rotation(s) = 1 new session(s); today 2 of 4 started, 3 after.
-Say "go" to ask them; on each "rotate ready" the command center starts the fresh session.
+Say "go" to ask them; each starts its own successor and replies "rotated".

@@ -11,7 +11,8 @@
 // (.lx-sitenav). Default Sidebar: @astrojs/starlight/components/Sidebar.astro.
 import MobileMenuFooter from 'virtual:starlight/components/MobileMenuFooter';
 import SidebarPersister from '@astrojs/starlight/components/SidebarPersister.astro';
-import SidebarSublist from '@astrojs/starlight/components/SidebarSublist.astro';
+// Our copy, which draws the group caret in CSS (see its header).
+import SidebarSublist from './SidebarSublist.astro';
 import { joinBase } from '../lib/base-url.mjs';
 import { primaryNav, GITHUB_URL, isCurrent } from '../lib/nav.mjs';
 

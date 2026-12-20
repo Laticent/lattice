@@ -24,6 +24,11 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.mjs"
     },
+    "./apply": {
+      "@laticent/source": "./apply.ts",
+      "types": "./dist/apply.d.ts",
+      "default": "./dist/apply.mjs"
+    },
     "./package.json": "./package.json"
   },
   "files": [

@@ -16,9 +16,11 @@ import {
 	focusContent,
 	focusUnit,
 	type GuideShape,
+	growToRoom,
 	guideAimFor,
 	guideCueFor,
 	guideCueIn,
+	guideCueInRoot,
 	guideStillShown,
 	hasOwnBoundary,
 	headerRange,
@@ -27,8 +29,12 @@ import {
 	POINTER_BOX,
 	planSlide,
 	pointerAnchor,
+	restFor,
+	roomAround,
 	salience,
+	sceneCue,
 	sentenceRange,
+	slideScale,
 	wordRangeIn,
 } from './present-guide';
 
@@ -992,6 +998,16 @@ describe('pointerAnchor — the fallback placement', () => {
 		expect(pointerCovers(atPoint(x, y), leftNeighbor), 'covers the block in the margin it stepped into').toBe(false);
 	});
 
+	it('lays its resting ladder out in slide px: a slide at twice the size gets exactly twice the answer', () => {
+		const box = { left: 300, top: 200, width: 200, height: 30 };
+		const frame = { left: 0, top: 0, width: 1280, height: 720 };
+		const twice = (b: Box) => ({ left: b.left * 2, top: b.top * 2, width: b.width * 2, height: b.height * 2 });
+		const at1 = pointerAnchor(box, frame, [box], POINTER_BOX / 2, 1);
+		const at2 = pointerAnchor(twice(box), twice(frame), [twice(box)], POINTER_BOX, 2);
+		expect(at2.x).toBeCloseTo(at1.x * 2, 6);
+		expect(at2.y).toBeCloseTo(at1.y * 2, 6);
+	});
+
 	it('scales its clearance with the frame — a preview at half size halves the pointer in slide units', () => {
 		// The cursor's 28px is PARENT pixels and does not shrink with a scaled preview, so in the
 		// slide's own coordinates it covers TWICE as much at S=0.5. Getting this backwards would
@@ -1136,12 +1152,13 @@ describe('guideCueFor, with line boxes', () => {
 		expect(guideCueFor(() => wide, 'Growth held.')?.kind).toBe('tap');
 	});
 
-	it('converts the cursor’s footprint into the SLIDE’s units, not the parent’s', () => {
-		// The cursor's 28px lives in the parent document and does NOT shrink with the preview, so
-		// inside a slide shown at half size it covers twice as much. Getting this backwards clears
-		// the text on an unscaled Playground and covers it in the scaled Studio — which is why the
-		// conversion has a name in `POINTER_BOX`'s comment. Same slide, same neighbor, two scales:
-		// at 1:1 the hand fits in the gap and the stroke's own ending stands; at 1:2 it does not.
+	it('scales the hand with the slide, so the same slide makes the same decision at any size', () => {
+		// The hand is drawn at `POINTER_BOX * handScale(unit)` screen px: proportional to the slide
+		// (the owner, 2026-12-18: "size of the slide and the resolution of the screen should not
+		// matter"), held at `HAND_MIN` so it stays legible. So in SLIDE units its footprint is the
+		// same at 1:1 and at 3:4, and the stroke's own ending stands at both. Below the floor (a
+		// thumbnail, 1:4) the hand is larger than proportional and no longer fits the gap.
+		// Before 2026-12-18 the hand was a fixed 28 screen px, so the decision flipped at 1:2.
 		const html = '<p>Growth held.</p><p>Neighbor.</p>';
 		const withGap = (shownAt: number) => {
 			const d = doc(html);
@@ -1158,7 +1175,9 @@ describe('guideCueFor, with line boxes', () => {
 			} as unknown as HTMLIFrameElement;
 		};
 		expect(guideCueFor(() => withGap(1280), 'Growth held.')?.rest, 'at 1:1 the hand fits the gap').toBeNull();
-		expect(guideCueFor(() => withGap(640), 'Growth held.')?.rest, 'at 1:2 the footprint is twice as wide in slide units and no longer fits').not.toBeNull();
+		expect(guideCueFor(() => withGap(960), 'Growth held.')?.rest, 'at 3:4 the hand shrank with the slide and still fits').toBeNull();
+		expect(guideCueFor(() => withGap(960), 'Growth held.')?.unit, 'the cue carries the slide’s unit').toBe(0.75);
+		expect(guideCueFor(() => withGap(320), 'Growth held.')?.rest, 'at 1:4 the floor holds the hand at 0.6 and it no longer fits').not.toBeNull();
 	});
 
 	it('treats a resting place off the slide card as occupied', () => {
@@ -1623,6 +1642,28 @@ describe('markerBox — deriving a bullet nobody can measure', () => {
 		expect(m.width).toBeCloseTo(74.6, 3);
 	});
 
+	it('reads computed style in the SLIDE’s scale: a slide painted at half size has a half-size marker', () => {
+		// Boxes are PAINTED px (after the player's fit transform); computed style is LAYOUT px. Mixing
+		// them only agrees at scale 1: at half size the index measured 74.6px against a 49px row, so
+		// the gap test failed, the marker was lost and the gesture changed (owner, 2026-12-18).
+		const { el, line } = li({
+			box: { left: 32, top: 1889, width: 576, height: 49 },
+			line: { left: 288.5, top: 1895, width: 91, height: 17 },
+			style: { listStyleType: 'none', listStylePosition: 'outside', listStyleImage: 'none', fontSize: '22px' },
+			before: { content: 'counter(x)', display: 'flex', width: '74.6px', height: '97.5px' },
+		});
+		const section = document.createElement('section');
+		el.closest('div')?.replaceWith(section);
+		section.appendChild(el.closest('ul') as Element);
+		Object.defineProperty(section, 'offsetWidth', { value: 1280 });
+		section.getBoundingClientRect = () => ({ x: 0, y: 0, left: 0, top: 0, width: 640, height: 360, right: 640, bottom: 360, toJSON: () => ({}) }) as DOMRect;
+		expect(slideScale(el)).toBe(0.5);
+		const m = markerBox(el, line) as Box;
+		expect(m, 'the marker is found at half size').not.toBeNull();
+		expect(m.width).toBeCloseTo(74.6 / 2, 3);
+		expect(m.height).toBeCloseTo(48.75, 2);
+	});
+
 	it('refuses when there is no marker at all', () => {
 		const { el, line } = li({
 			box: { left: 0, top: 0, width: 300, height: 40 },
@@ -1844,6 +1885,16 @@ describe('guideCueIn — the whole decision, on an item with a real marker', () 
 		// geometric answer was never occupied in the first place.
 		expect(d?.rest?.x).toBeLessThan((d as NonNullable<typeof d>).box.left);
 		expect(d?.fellBack, 'the marker rest was occupied, so the search had to be asked').toBe(false);
+	});
+
+	it('ripples on the bullet: a marker tap hands the stage no room, so it draws no pill', () => {
+		// Checker, #4303: with room a tap draws a pill around its target, and the bullet's dot is a
+		// handle, not a label. A ring on a text target still gets its room (the control).
+		const host = slide();
+		const cue = guideCueInRoot(host, null, 'Renewal risk clustered at the segment ceiling.');
+		expect(cue?.kind).toBe('tap');
+		expect(cue?.room).toBeUndefined();
+		host.remove();
 	});
 });
 
@@ -2393,5 +2444,154 @@ describe('the chart tiers — the limits an independent checker asked for', () =
 	it('does not guess between two charts — the whole-figure tier needs exactly one', () => {
 		const d = doc(`<div class="chart-body"><svg></svg></div><div class="chart-body"><svg></svg></div>`);
 		expect(findCueTarget(d, "Each bar's length is its value, measured from zero.")).toBeNull();
+	});
+});
+
+describe('roomAround — a ring or box stops short of the next word', () => {
+	// The owner, 2026-12-18: the box on a kpi hero cut through the label under it.
+	const box = { left: 100, top: 100, width: 200, height: 50 };
+	it('measures each side to the nearest word that is not the target\'s own', () => {
+		const label = { left: 110, top: 158, width: 60, height: 20 }; // 8px below
+		const side = { left: 330, top: 110, width: 80, height: 20 }; // 30px right
+		const own = { left: 120, top: 110, width: 150, height: 30 }; // inside the box: the target's words
+		expect(roomAround(box, [label, side, own], 20)).toEqual({ top: Infinity, right: 30, bottom: 8, left: Infinity });
+	});
+	it('counts a word only diagonally near, within reach, and ignores one beyond it', () => {
+		const corner = { left: 305, top: 160, width: 40, height: 20 }; // past the right edge AND below
+		expect(roomAround(box, [corner], 20)).toMatchObject({ bottom: 10, right: 5 });
+		expect(roomAround(box, [corner], 2)).toEqual({ top: Infinity, right: Infinity, bottom: Infinity, left: Infinity });
+	});
+});
+
+describe('growToRoom — a ring names the block, not half a word', () => {
+	// The owner, 2026-12-18: "make the box enclose the whole stat block, label included".
+	const card = document.createElement('li');
+	const num = document.createElement('span');
+	const label = document.createElement('span');
+	card.append(num, label);
+	const other = document.createElement('p');
+	const box = { left: 100, top: 100, width: 200, height: 60 };
+	it('takes in a word of the same item that is too close to stand off from, then the next', () => {
+		const labelBox = { left: 120, top: 162, width: 120, height: 24 }; // 2px under the number
+		const subBox = { left: 140, top: 189, width: 80, height: 14 }; // 3px under the label
+		const grown = growToRoom(box, [labelBox, subBox], [label, label], card, 6, 40);
+		expect(grown).toEqual({ left: 100, top: 100, width: 200, height: 103 });
+	});
+	it('never takes in another item\'s words, and leaves a word with room alone', () => {
+		expect(growToRoom(box, [{ left: 120, top: 162, width: 120, height: 24 }], [other], card, 6, 40)).toEqual(box);
+		expect(growToRoom(box, [{ left: 120, top: 180, width: 120, height: 24 }], [label], card, 6, 40)).toEqual(box);
+		expect(growToRoom(box, [{ left: 120, top: 162, width: 120, height: 24 }], [label], null, 6, 40)).toEqual(box);
+	});
+	it('takes in a kpi label that is a nested list item: the stat block is one block', () => {
+		// The kpi layout's real markup: the label and the plan line are `<li>`s nested in the
+		// number's. Checker, #4303: a rule that kept nested items out cut the label off the box.
+		const label = document.createElement('li');
+		const labelText = document.createElement('span');
+		label.append(labelText);
+		const nested = document.createElement('ul');
+		nested.append(label);
+		card.append(nested);
+		const labelBox = { left: 120, top: 162, width: 120, height: 24 }; // 2px under the number
+		expect(growToRoom(box, [labelBox], [labelText], card, 6, 40)).toEqual({ left: 100, top: 100, width: 200, height: 86 });
+		nested.remove();
+	});
+});
+
+describe('guideCueIn — a declared handle never grows to its card', () => {
+	// #4303's `growToRoom` took a team-profile name's role and note into its mark, because they sit in
+	// the same `<li class="person">` closer than the stand-off. The pill then wrapped the whole card,
+	// which is the defect the declared handle exists to stop (present-guide-handles.spec.ts). A layout
+	// stub keyed on text and class: the role sits 6px under the name, well inside the growth reach.
+	const BOX: Record<string, { left: number; top: number; width: number; height: number }> = {
+		'Ada Okafor': { left: 560, top: 300, width: 90, height: 24 },
+		'Executive Sponsor': { left: 540, top: 330, width: 130, height: 16 },
+		'Clears blockers above the program.': { left: 500, top: 352, width: 210, height: 20 },
+	};
+	const ELS: Record<string, { left: number; top: number; width: number; height: number }> = {
+		section: { left: 0, top: 0, width: 1280, height: 720 },
+		person: { left: 460, top: 230, width: 290, height: 150 },
+		'person-text': { left: 500, top: 300, width: 210, height: 72 },
+		'person-name': BOX['Ada Okafor'],
+		'person-role': BOX['Executive Sponsor'],
+		'person-note': BOX['Clears blockers above the program.'],
+	};
+	const rect = (b: { left: number; top: number; width: number; height: number }) =>
+		({ x: b.left, y: b.top, left: b.left, top: b.top, width: b.width, height: b.height, right: b.left + b.width, bottom: b.top + b.height, toJSON: () => ({}) }) as DOMRect;
+	let original: typeof Range.prototype.getClientRects;
+	beforeEach(() => {
+		original = Range.prototype.getClientRects;
+		Range.prototype.getClientRects = function () {
+			const b = BOX[this.toString().trim()];
+			return (b ? [rect(b)] : []) as unknown as DOMRectList;
+		};
+	});
+	afterEach(() => {
+		Range.prototype.getClientRects = original;
+	});
+
+	it('keeps the mark on the name, not across the role and note beside it', () => {
+		const d = new DOMParser().parseFromString(
+			'<html><body><section class="lattice team-profile"><ul class="team-roster"><li class="person"><span class="person-text"><span class="person-name">Ada Okafor</span><span class="person-role">Executive Sponsor</span><span class="person-note">Clears blockers above the program.</span></span></li></ul></section></body></html>',
+			'text/html',
+		);
+		for (const el of d.querySelectorAll('section, li, span')) {
+			const b = ELS[el.tagName === 'SECTION' ? 'section' : el.className];
+			if (b) (el as HTMLElement).getBoundingClientRect = () => rect(b);
+		}
+		const cue = guideCueIn(d.querySelector('section') as Element, 'Ada Okafor. Executive Sponsor. Clears blockers above the program.', { left: 0, top: 0, width: 1280, height: 720 }, 14);
+		expect(cue?.role).toBe('part');
+		expect(cue?.box).toEqual(BOX['Ada Okafor']);
+		expect(cue?.grow).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
+		// The room still clamps the mark short of the role under the name.
+		expect(cue?.room.bottom).toBe(6);
+	});
+});
+
+describe('restFor — a marker is a handle and never grows', () => {
+	// Checker, #4303: a tap on a bullet's dot grew over the dot's own line, from 31x31 to 334x42.
+	const rect = (b: { left: number; top: number; width: number; height: number }) =>
+		({ x: b.left, y: b.top, left: b.left, top: b.top, width: b.width, height: b.height, right: b.left + b.width, bottom: b.top + b.height, toJSON: () => ({}) }) as DOMRect;
+	it('keeps a marker tap on the dot, and grows the same box when it is not a marker', () => {
+		const root = document.createElement('div');
+		const li = document.createElement('li');
+		const words = document.createElement('span');
+		words.textContent = 'Churn fell in the mid-market';
+		li.append(words);
+		root.append(li);
+		document.body.append(root);
+		words.getBoundingClientRect = () => rect({ left: 25, top: 100, width: 260, height: 24 });
+		const dot = { left: 10, top: 107, width: 9, height: 9 }; // 6px left of its words
+		const frame = { left: 0, top: 0, width: 1280, height: 720 };
+		const none = { top: 0, right: 0, bottom: 0, left: 0 };
+		try {
+			expect(restFor(root, 'tap', dot, null, frame, 14, 6, dot, 1, li).grow).toEqual(none);
+			expect(restFor(root, 'tap', dot, null, frame, 14, 6, null, 1, li).grow).not.toEqual(none);
+		} finally {
+			root.remove();
+		}
+	});
+});
+
+describe('sceneCue — a scene ring covers the words it paints, not only its element box', () => {
+	// The kpi's number paints past its own span (a large figure in a tight box): the ring must take in
+	// the painted line, or its edge cuts the glyphs (`paintedBox`).
+	it('widens the target to the painted line', () => {
+		const original = Range.prototype.getClientRects;
+		const root = document.createElement('section');
+		const el = document.createElement('span');
+		el.textContent = '0.23%';
+		root.append(el);
+		document.body.append(root);
+		el.getBoundingClientRect = () => ({ x: 100, y: 100, left: 100, top: 100, width: 120, height: 40, right: 220, bottom: 140, toJSON: () => ({}) }) as DOMRect;
+		Range.prototype.getClientRects = function () {
+			return (this.toString() === '0.23%' ? [{ x: 96, y: 98, left: 96, top: 98, width: 180, height: 44, right: 276, bottom: 142, toJSON: () => ({}) }] : []) as unknown as DOMRectList;
+		};
+		try {
+			const b = sceneCue(null, root, [el], 'circle', 'quiet')?.target.getBoundingClientRect();
+			expect(b && [b.left, b.top, b.right, b.bottom]).toEqual([96, 98, 276, 142]);
+		} finally {
+			Range.prototype.getClientRects = original;
+			root.remove();
+		}
 	});
 });

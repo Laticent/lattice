@@ -1,4 +1,4 @@
-import { currentSlide, expect, gotoStudio, railButtons, setEditorContent, test } from '../studio-fixture';
+import { currentSlide, enterPresent, expect, gotoStudio, railButtons, setEditorContent, test } from '../studio-fixture';
 
 // Journey: author → present. One continuous flow — draft a deck from scratch,
 // enter Present, walk to the LAST slide, and read it aloud. The oracle is the end
@@ -30,9 +30,7 @@ test('draft a deck, present it, and the last slide speaks its prose — never it
 	await expect(currentSlide(page)).toContainText('Atlas expansion plan');
 
 	// Enter Present.
-	await page.getByRole('button', { name: 'Present', exact: true }).click();
-	const dialog = page.getByRole('dialog', { name: 'Present' });
-	await expect(dialog).toBeVisible();
+	const dialog = await enterPresent(page);
 	await expect(dialog.getByText('1 / 3', { exact: true })).toBeVisible();
 
 	// Traverse to the last slide.

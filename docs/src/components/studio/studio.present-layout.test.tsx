@@ -69,11 +69,16 @@ describe('Present — slide box', () => {
 		// transient pills are `absolute … bottom-2/3` against IT, resolving against its
 		// PADDING box while the card is confined to the content box — the bottom padding
 		// is the whole reason they cannot overlap. jsdom computes no layout, so the class
-		// carrying the invariant is what is asserted.
+		// carrying the invariant is what is asserted. The cue obeys the notices switch
+		// (lib/notify.ts `noticesRecorded`), so this case draws notices, as a toast test does.
 		localStorage.clear();
+		const g = globalThis as { __latticeNotices?: unknown[] };
+		const log = g.__latticeNotices;
+		delete g.__latticeNotices;
 		const { unmount } = render(<PresentOverlay open onClose={() => {}} options={options} slides={slides} />);
 		expect(rowOf(screen.getByRole('dialog', { name: 'Present' }))?.className).toMatch(/\bpb-14\b/);
 		unmount();
+		g.__latticeNotices = log;
 
 		// Cue already dismissed and no rehearsal → nothing occupies the band, so the slide
 		// gets it back. Reserving it unconditionally cost ~56px of height for a cue shown

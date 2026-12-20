@@ -26,7 +26,7 @@ cleared   — 2026-11-21, branch claude/chromium-e2e-flake-triage, on main 450df
             runs lost a trace file to a concurrent run's cleanup of test-results/, and those six went 30 of 30 when
             re-run alone). Nothing failed alone. Every Chromium item this note listed is stale, at least 10 load runs and
             5 alone runs each with no failure:
-            logo-wall-first-visit:74, playground-tab-switch:211, plugin-inline-ui:136, settings-reopen:81,
+            logo-wall-first-visit:74, playground-tab-switch:211, plugin-inline-ui:136,
             collage-lightbox:314, :348, :385 and :483, filo-undo:157, gallery-preview-metamorphic:370, model-spine:155,
             panel-shells:138, stage-window:168, status-pill:24, compose-soft-break:22 and :50, library-voice-spine:140
             and :151, compose-note-motion:260, compose-stress:538, studio-export-offline:114.
@@ -69,3 +69,8 @@ verify    — npx playwright test --project=mobile --retries=0, repeated.
             Then the three projects whole (--workers=4, --retries=0, one run each): webkit-phone 285 passed (back-gesture
             included), webkit-tablet 411 of 412, gecko 424 of 424; none of these rows failed.
             The three STALE rows close here; back-gesture closes when #3278 lands.
+2026-12-19 — settings-reopen:81 (the overview reopen, mobile) was NOT stale: on main 99be951 it failed 7 of 10 at 4
+            workers ("two reopens of the overview made preview documents", got 2). The spec counted too early: it closed
+            the first open once ONE tile painted, so under load the pool held 3 of the 4 frames the phone grid needs and
+            the reopen made the 4th (its iframe and first srcdoc). The spec now waits for every on-screen tile. Fixed on
+            branch claude/flake-overview-reopen-docs; that PR carries the runs.

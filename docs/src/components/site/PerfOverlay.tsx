@@ -11,7 +11,7 @@
 // the `?perf` URL param flip it, and this island
 // mounts/unmounts live in response. It renders NOTHING (and starts no loops)
 // until enabled, so a normal page view pays nothing. Availability is GA-gated in
-// perf-overlay-prefs.ts. Included once per page via ResourceHints/Header/features.
+// perf-overlay-prefs.ts. Included once per page via SiteOverlays (in <body>)/Header/features.
 //
 // The draggable shell + the enable/singleton gate are the shared diagnostic-overlay
 // chassis (diagnostic-overlay.tsx: DiagnosticPanel + useDiagnosticGate). This file is only the

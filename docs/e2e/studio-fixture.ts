@@ -1,5 +1,6 @@
 import { test as base, expect, type FrameLocator, type Locator, type Page } from '@playwright/test';
 import { layoutSettled } from './barriers';
+import { watchThroughTest } from './browser-exit';
 
 // Shared harness for the Studio E2E suite. Playwright gives each test its own
 // browser context, so `localStorage` (the `lattice-studio-*` keys) starts empty
@@ -1705,7 +1706,31 @@ export function checkpointLabels(page: Page): Promise<string[]> {
 	);
 }
 
-export const test = base;
+/** Click Present and return its dialog once it is open. */
+export async function enterPresent(page: Page): Promise<Locator> {
+	await page.getByRole('button', { name: 'Present', exact: true }).click();
+	const dialog = page.getByRole('dialog', { name: 'Present' });
+	await expect(dialog).toBeVisible();
+	return dialog;
+}
+
+/**
+ * Open Present on `source` with the Guide switched on, and return the Present dialog once the
+ * Guide's cursor is on the stage. The shared start of every spec that drives the Guide in Present.
+ */
+export async function openPresentWithGuide(page: Page, source: string): Promise<Locator> {
+	await gotoStudio(page);
+	await setEditorContent(page, source);
+	const dialog = await enterPresent(page);
+	await dialog.getByRole('button', { name: /^Highlight (on|off)/ }).click();
+	await expect(page.locator('.vetrina-cursor')).toHaveCount(1);
+	return dialog;
+}
+
+/** `browserExitWatch`: when the browser dies mid-test, the test's report names its exit code and signal (browser-exit.ts). */
+export const test = base.extend<{ browserExitWatch: undefined }>({
+	browserExitWatch: [async ({ browser }, use, testInfo) => watchThroughTest(browser, testInfo, () => use(undefined)), { auto: true }],
+});
 export { expect };
 
 // ACCEPT THE MENU THE WAY CODEMIRROR WILL TAKE IT. `acceptCompletion` returns false, and leaves the key to

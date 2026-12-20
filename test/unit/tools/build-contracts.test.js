@@ -5,7 +5,7 @@ const path = require('node:path');
 
 // The standing contracts index (dist/engineering/contracts.md), from requirements.yml. Each arm
 // below breaks one thing in a small fixture and checks the page or the problem list says so.
-const { render } = require('../../../tools/build-contracts.js');
+const { render, recordExists } = require('../../../tools/build-contracts.js');
 
 const NOTE = 'engineering/decisions/2026-01-01-a-note.md';
 const data = (requirements) => ({
@@ -18,19 +18,25 @@ const data = (requirements) => ({
 const enf = () => 'gated';
 const exists = (p) => p === NOTE;
 
-test('every non-functional requirement is a row, with its note, or "none yet"', () => {
+test('every non-functional requirement is a row, with the note or HARD RULE that set it', () => {
   const { markdown, problems } = render(
     data([
       { id: 'NFR-SEC-001', title: 'Cleaned HTML', sources: [`${NOTE}#5`, 'lib/core'] },
-      { id: 'NFR-SEC-002', title: 'Key off the site', sources: ['lib/core'] },
+      { id: 'NFR-SEC-002', title: 'Key off the site', sources: ['engineering/hard-rules.md#24'] },
     ]),
     enf,
-    exists,
+    (p) => p === NOTE || p === 'engineering/hard-rules.md#24',
   );
   assert.deepEqual(problems, []);
   assert.match(markdown, /\| `NFR-SEC-001` \| Cleaned HTML \| Gated \| \[2026-01-01-a-note\.md\]\(\.\.\/\.\.\/engineering\/decisions\/2026-01-01-a-note\.md\) \|/);
-  assert.match(markdown, /\| `NFR-SEC-002` \| Key off the site \| Gated \| none yet \|/);
-  assert.match(markdown, /2 contracts; 1 name the decision note that set them, 1 do not yet\./);
+  assert.match(markdown, /\| `NFR-SEC-002` \| Key off the site \| Gated \| \[hard-rules\.md#24\]\(\.\.\/\.\.\/engineering\/hard-rules\.md\) \|/);
+  assert.match(markdown, /2 contracts\./);
+});
+
+test('a contract that names no decision note or HARD RULE is a problem', () => {
+  const { markdown, problems } = render(data([{ id: 'NFR-SEC-002', title: 'Key off the site', sources: ['lib/core'] }]), enf, exists);
+  assert.deepEqual(problems, ['NFR-SEC-002: names no decision note or HARD RULE; add the record that set it to its sources in requirements.yml']);
+  assert.match(markdown, /\| `NFR-SEC-002` \| Key off the site \| Gated \| \*\*missing\*\* \|/);
 });
 
 test('a functional requirement is a row only when it cites a decision note', () => {
@@ -60,14 +66,14 @@ test('no rows at all is a problem', () => {
 
 test('an enforcement that throws is a problem, and the row still renders', () => {
   const { markdown, problems } = render(
-    data([{ id: 'NFR-SEC-001', title: 'x', sources: [] }]),
+    data([{ id: 'NFR-SEC-001', title: 'x', sources: [NOTE] }]),
     () => {
       throw new Error('boom');
     },
     exists,
   );
   assert.deepEqual(problems, ['NFR-SEC-001: enforcement could not be worked out (boom)']);
-  assert.match(markdown, /\| `NFR-SEC-001` \| x \| Unknown \| none yet \|/);
+  assert.match(markdown, /\| `NFR-SEC-001` \| x \| Unknown \| \[2026-01-01-a-note\.md\]/);
 });
 
 test('--check passes on the live sources, with no output on disk needed', () => {
@@ -87,6 +93,22 @@ test('a note cited with a leading ./, a #section, or as a folder still counts', 
 });
 
 test('a requirement in no known category is a problem, not a silent gap', () => {
-  const { problems } = render(data([{ id: 'NFR-X-001', title: 'x', sources: [] }, { id: 'NFR-SEC-001', title: 'y', sources: [] }]), enf, exists);
+  const { problems } = render(data([{ id: 'NFR-X-001', title: 'x', sources: [NOTE] }, { id: 'NFR-SEC-001', title: 'y', sources: [NOTE] }]), enf, exists);
   assert.deepEqual(problems, ['NFR-X-001: no category in requirements.yml, so it has no row']);
+});
+
+test('a HARD RULE counts only with its number, and only if that rule exists', () => {
+  const bare = render(data([{ id: 'NFR-SEC-002', title: 'x', sources: ['engineering/hard-rules.md'] }]), enf, () => true);
+  assert.deepEqual(bare.problems, ['NFR-SEC-002: names no decision note or HARD RULE; add the record that set it to its sources in requirements.yml']);
+  const gone = render(data([{ id: 'NFR-SEC-002', title: 'x', sources: ['engineering/hard-rules.md#99'] }]), enf, (p) => p !== 'engineering/hard-rules.md#99');
+  assert.deepEqual(gone.problems, ['NFR-SEC-002: cites engineering/hard-rules.md#99, which does not exist']);
+});
+
+test('recordExists finds a HARD RULE by its section, not just by its file', () => {
+  const io = { exists: (f) => f === 'engineering/hard-rules.md', read: () => '### #24 — Our key stays off the site\n### #25 — Orchestration\n' };
+  const has = recordExists(io);
+  assert.equal(has('engineering/hard-rules.md#24'), true);
+  assert.equal(has('engineering/hard-rules.md#2'), false);
+  assert.equal(has('engineering/hard-rules.md#99'), false);
+  assert.equal(has('engineering/decisions/missing.md'), false);
 });

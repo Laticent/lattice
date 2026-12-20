@@ -42,6 +42,9 @@ vi.mock('@/lib/playground-engine', () => ({
 		// Records the source of every render, for the cells that ask WHICH deck the preview was given.
 		renderInto: async (_frame: unknown, src: string) => {
 			(globalThis as { __pgRenders?: string[] }).__pgRenders?.push(src);
+			// A test that needs a failed render sets this to the message the engine would report.
+			const fail = (globalThis as { __pgRenderError?: string }).__pgRenderError;
+			if (fail) return { status: 'error' as const, message: fail };
 			return {
 			status: 'rendered' as const,
 			count: 3,
@@ -370,5 +373,32 @@ describe('PlaygroundApp — every tour step is reachable in its declared mode', 
 		} finally {
 			vi.unstubAllGlobals();
 		}
+	});
+});
+
+// ── The phone's error detail opens only when asked ──────────────────────────
+// At 560px or less the status line is hidden and a "!" badge opens the error in full. Its open state outlived the error:
+// once an error cleared, the NEXT error opened the detail by itself, over the deck (the 〰️ jank sweep, item 11).
+describe('PlaygroundApp — the error detail does not reopen on its own', () => {
+	const g = globalThis as { __pgRenderError?: string };
+	afterEach(() => {
+		delete g.__pgRenderError;
+	});
+
+	it('an error after a clean render shows the badge, not the opened detail', async () => {
+		const user = await mountPlayground();
+		g.__pgRenderError = 'Render failed: first';
+		await loadGallery(user, 'Jargon');
+		await user.click(await screen.findByRole('button', { name: 'Show render error' }));
+		expect(screen.getByRole('alert')).toHaveTextContent('Render failed: first');
+
+		delete g.__pgRenderError;
+		await loadGallery(user, 'Survey');
+		await waitFor(() => expect(screen.queryByRole('button', { name: 'Show render error' })).toBeNull());
+
+		g.__pgRenderError = 'Render failed: second';
+		await loadGallery(user, 'Jargon');
+		await screen.findByRole('button', { name: 'Show render error' });
+		expect(screen.queryByText('Render failed: second', { selector: '.pg-error-detail' })).toBeNull();
 	});
 });

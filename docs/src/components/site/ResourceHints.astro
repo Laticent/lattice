@@ -9,8 +9,6 @@
 // became load-bearing when fonts.css moved to `font-display: optional` — see
 // site/FontPreloads.astro for why, and for why the two must move together.
 import FontPreloads from './FontPreloads.astro';
-import PerfOverlay from './PerfOverlay.astro';
-import StorageOverlay from './StorageOverlay.astro';
 import PwaHead from './PwaHead.astro';
 ---
 
@@ -20,8 +18,4 @@ import PwaHead from './PwaHead.astro';
     via the ThemeProvider override). */}
 <PwaHead />
 
-{/* Live Core-Web-Vitals overlay, gated behind ?perf (no cost otherwise). */}
-<PerfOverlay />
-
-{/* Live client-storage accumulation overlay, gated behind ?storage. */}
-<StorageOverlay />
+{/* The ?perf and ?storage overlays are islands, so they mount in <body> from SiteOverlays.astro, not here. */}

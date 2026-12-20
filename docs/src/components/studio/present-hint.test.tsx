@@ -1,11 +1,16 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { renderNotices } from '@/test/notices';
 import { PresentOverlay } from './PresentOverlay';
+import { HINT_FADE_MS, HINT_LEAVE_AT_MS } from './present/use-present-hint';
 
-// The first-run gesture cue is retired by the USER, not by a clock (#1301 review).
-// The old version auto-faded after 5.2s and marked itself seen the moment it
-// APPEARED — two opposite failures: look away and you lose it forever; reload
-// inside those five seconds and you never see it at all.
+// The first-run gesture cue leaves on its own after a toast's dwell (owner, 2026-12-18),
+// but only the USER retires it for good (#1301 review): the X or a navigation writes the
+// seen flag; the clock never does, so looking away never loses it forever.
+//
+// The cue obeys the notices switch, as a toast does: this file is about the cue, so it
+// draws it (renderNotices), and one test below puts record mode back to prove it stays off.
+renderNotices();
 vi.mock('@/components/DeckPreview', () => ({ default: () => <div data-testid="dp" /> }));
 vi.mock('./studio-stage', () => ({ buildStageDocument: vi.fn(async () => ({ doc: '', total: 0 })) }));
 
@@ -31,12 +36,23 @@ describe('Present — the first-run gesture cue', () => {
 		expect(localStorage.getItem(KEY)).toBeNull();
 	});
 
-	it('does not auto-fade — it waits for the user', () => {
+	it('fades out after its fade-in and a full 5 s, without marking itself seen', () => {
 		vi.useFakeTimers();
 		open();
+		act(() => vi.advanceTimersByTime(HINT_LEAVE_AT_MS - 1));
 		expect(cue()).toBeInTheDocument();
-		vi.advanceTimersByTime(60_000);
-		expect(cue()).toBeInTheDocument();
+		act(() => vi.advanceTimersByTime(1));
+		// Fading: still in the tree for the fade, marked as leaving.
+		expect(document.querySelector('[data-present-hint="leaving"]')).not.toBeNull();
+		act(() => vi.advanceTimersByTime(HINT_FADE_MS));
+		expect(cue()).not.toBeInTheDocument();
+		expect(localStorage.getItem(KEY)).toBeNull();
+	});
+
+	it('stays off while notices are recorded (the test switch), seen flag or not', () => {
+		(globalThis as { __latticeNotices?: unknown[] }).__latticeNotices = [];
+		open();
+		expect(cue()).not.toBeInTheDocument();
 	});
 
 	it('the dismiss control retires it and persists that', () => {

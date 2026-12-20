@@ -4,19 +4,21 @@
 // store can reach it without importing the Studio (engineering/decisions/2026-10-11-codebase-structure.md). Moved from
 // docs/src/components/studio/media-vault.ts by vault slice 2b; media-vault.ts re-exports it as `studioVault`.
 //
-// The vault itself is imported on first use, so no eager bundle carries it (check:route-budget).
-import type { BrowserVault } from './browser';
+// The vault itself is imported on first use, so no eager bundle carries it (check:route-budget). In the desktop app
+// it is the `Lattice/` folder on disk (`openHostVault`, `host-vault.ts`), chosen inside that lazy chunk, so the
+// website's eager bundle carries no desktop code.
+import type { VaultHandle } from './types';
 
 const codeOf = (err: unknown): string | undefined => (err as { code?: string } | null)?.code;
 
 /** The one vault this tab's Studio shares. Opened on first use; null where the browser cannot hold one. */
-let vaultP: Promise<BrowserVault | null> | null = null;
+let vaultP: Promise<VaultHandle | null> | null = null;
 /** Which IndexedDB factory `vaultP` was opened over: a test that swaps `indexedDB` gets a fresh vault. */
 let openedOver: IDBFactory | undefined;
 
 /** Tests only: pin what `studioVault()` resolves (null = a host with no vault), or `undefined` to open normally. */
-let pinned: Promise<BrowserVault | null> | undefined;
-export function pinSharedVault(v: BrowserVault | null | undefined): void {
+let pinned: Promise<VaultHandle | null> | undefined;
+export function pinSharedVault(v: VaultHandle | null | undefined): void {
 	pinned = v === undefined ? undefined : Promise.resolve(v);
 }
 
@@ -25,7 +27,7 @@ export const SCAN_AFTER_MS = 10_000;
 /** How often an open tab sweeps the vault's Trash, when idle (core.ts, THE TRASH): purges what passed its 7 days. */
 export const PURGE_EVERY_MS = 60 * 60_000;
 
-export function sharedVault(): Promise<BrowserVault | null> {
+export function sharedVault(): Promise<VaultHandle | null> {
 	if (pinned) return pinned;
 	const idb = typeof indexedDB === 'undefined' ? undefined : indexedDB;
 	if (vaultP && openedOver === idb) return vaultP;
@@ -35,9 +37,10 @@ export function sharedVault(): Promise<BrowserVault | null> {
 	// the scan has run, and the vault runs the scan itself SCAN_AFTER_MS after it opens, when the browser is idle
 	// (core.ts, A LATER SCAN).
 	vaultP = import('./index')
-		.then((m) => m.openBrowserVault({ scan: 'later', scanAfterMs: SCAN_AFTER_MS, purgeEveryMs: PURGE_EVERY_MS }))
+		.then((m) => m.openHostVault({ scan: 'later', scanAfterMs: SCAN_AFTER_MS, purgeEveryMs: PURGE_EVERY_MS }))
 		.catch((err) => {
-			// `unavailable` is a host that cannot hold a vault; the Studio keeps storing bytes in rows there.
+			// `unavailable` is a host that cannot hold a vault; the Studio keeps storing bytes in rows there. The desktop app
+			// never falls back to the browser vault: two vaults would split the decks between them.
 			// Anything else (a chunk that failed to load included) is a real failure, and the next call tries again.
 			// A real failure is said: a tab without its vault keeps its decks apart from the other tabs' (#4252).
 			if (codeOf(err) !== 'unavailable') {

@@ -893,10 +893,13 @@ jobs:
   # changed in {galleries}") with the before │ after │ overlay montages embedded INLINE.
   # The comment also carries a `golden-diff-changed` marker naming every golden it
   # showed, which the nightly bless reads (golden-bless.yml, rule 4). Inline images need
-  # a URL GitHub will serve, so the PNGs are hosted on the orphan `ci-drift-images`
-  # branch (a pure image store, never merged) and the comment links raw URLs; the
-  # full set also uploads as the `golden-diff-changes` artifact. See
-  # tools/golden-diff.mjs and engineering/decisions/2026-10-06-goldens-bot-blessed.md.
+  # a URL GitHub will serve, so the PNGs are hosted in the public Laticent/ci-images
+  # repository (a pure image store, pruned and squashed weekly by ci-images-prune.yml) and
+  # the comment links raw URLs; the full set also uploads as the `golden-diff-changes`
+  # artifact. They lived on this repository's `ci-drift-images` branch until 2026-12, which
+  # made every clone carry them. See tools/golden-diff.mjs,
+  # engineering/decisions/2026-10-06-goldens-bot-blessed.md and
+  # engineering/workflow/automation.md §CI images.
   golden-diff:
     needs: changes
     if: github.event_name == 'pull_request' && needs.changes.outputs.code == 'true'
@@ -905,7 +908,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
-      contents: write # push before/after PNGs to the orphan ci-drift-images branch
+      contents: read # the images go to Laticent/ci-images with the kit-repos App's token
       pull-requests: write
     # No PUPPETEER_SKIP_DOWNLOAD: --render-affected renders goldens, so `npm ci` fetches
     # Chromium, cached on the same key as the integration job's.
@@ -923,6 +926,32 @@ jobs:
           # something asks for it, which is exactly this job's access pattern.
           fetch-depth: 0
           filter: blob:none
+      - name: Check for the ci-images App
+        id: ci-images-app
+        # Same-repo PRs only: a fork PR (and a Dependabot PR) gets no secrets, so it falls back
+        # to the table + downloadable artifact, as before. This and the token step run BEFORE
+        # `npm ci` and the build, so the App's private key is never in a process while the PR's
+        # own code runs; later steps see only the one-hour token, scoped to ci-images.
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          APP_ID: ${{ vars.KIT_REPOS_APP_ID }}
+          HAS_KEY: ${{ secrets.KIT_REPOS_APP_PRIVATE_KEY != '' }}
+        run: |
+          if [ -n "$APP_ID" ] && [ "$HAS_KEY" = "true" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Images not published: set vars.KIT_REPOS_APP_ID and secrets.KIT_REPOS_APP_PRIVATE_KEY (engineering/workflow/automation.md §CI images)."
+          fi
+      - name: Token for Laticent/ci-images
+        id: ci-images-token
+        if: steps.ci-images-app.outputs.ready == 'true'
+        continue-on-error: true # non-gating: without a token the comment falls back to table + artifact
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.KIT_REPOS_APP_ID }}
+          private-key: ${{ secrets.KIT_REPOS_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ci-images
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -966,56 +995,55 @@ jobs:
           name: golden-diff-changes
           path: .scratch/golden-diff/changes.pdf
           if-no-files-found: ignore
-      - name: Publish before/after PNGs to the image branch
+      - name: Say why the images were not published
+        if: steps.ci-images-app.outputs.ready == 'true' && steps.ci-images-token.outcome == 'failure'
+        run: echo "::warning::No token for ci-images, so this PR's images are not inline. Is the kit-repos App installed on ci-images with contents write? (engineering/workflow/automation.md §CI images)"
+      - name: Publish before/after PNGs to Laticent/ci-images
         id: publish
-        continue-on-error: true # non-gating: a push race must not red-X the job — the comment then falls back to table + artifact
-        # Inline images in a PR comment must come from a URL GitHub will serve, so
-        # the bot hosts them on the orphan `ci-drift-images` branch (a pure image
-        # store, never merged) and the comment embeds raw.githubusercontent.com
-        # URLs. Same-repo PRs only — a fork PR's GITHUB_TOKEN is read-only and
-        # can't push; those fall back to the table + downloadable artifact.
-        # Also the rendered PDF of a deck or gallery new on this PR (goldens step 3: PRs
-        # no longer commit PDFs, so this link is how a reviewer opens the new deck).
         if: >-
-          github.event.pull_request.head.repo.full_name == github.repository &&
+          steps.ci-images-token.outputs.token != '' &&
           (hashFiles('.scratch/golden-diff/montages/*.png') != '' || hashFiles('.scratch/golden-diff/montages/*.pdf') != '')
+        continue-on-error: true # non-gating: a push race must not red-X the job — the comment then falls back to table + artifact
+        # Inline images in a PR comment must come from a URL GitHub will serve, so the bot
+        # hosts them in the public ci-images repository (a pure image store) and the comment
+        # embeds raw.githubusercontent.com URLs. Also the rendered PDF of a deck or gallery new
+        # on this PR (goldens step 3: PRs no longer commit PDFs, so this link is how a reviewer
+        # opens the new deck).
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.ci-images-token.outputs.token }}
           PR: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha }}
-          REPO: ${{ github.repository }}
+          IMAGES_REPO: ${{ github.repository_owner }}/ci-images
         run: |
           set -euo pipefail
-          BRANCH=ci-drift-images
           DEST="pr-${PR}/${SHA}"
-          REMOTE="https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
-          work="$(mktemp -d)"
-          if git clone --quiet --depth 1 --branch "$BRANCH" --single-branch "$REMOTE" "$work" 2>/dev/null; then
-            cd "$work"
-          else
-            cd "$work"; git init -q; git remote add origin "$REMOTE"; git checkout -q --orphan "$BRANCH"
-          fi
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          rm -rf "pr-${PR}" # keep only this PR's latest commit → bound branch growth
-          mkdir -p "$DEST"
-          for f in "$GITHUB_WORKSPACE"/.scratch/golden-diff/montages/*.png "$GITHUB_WORKSPACE"/.scratch/golden-diff/montages/*.pdf; do
-            if [ -e "$f" ]; then cp "$f" "$DEST"/; fi
-          done
-          git add -A
-          git commit -q -m "ci(golden-diff): #${PR} @ ${SHA:0:7} before/after montages" \
-            || echo "no image delta (tree already matches branch tip)"
-          # Same-branch races across concurrent PRs touch different pr-*/ subtrees,
-          # so a rejected push just needs a merge of the other PR's commit + retry.
-          # `published` is set ONLY after the push actually lands — so the comment
-          # never embeds a raw URL that 404s (it falls back to table + artifact).
+          REMOTE="https://x-access-token:${GH_TOKEN}@github.com/${IMAGES_REPO}.git"
+          # Each try starts from a fresh clone, never a merge: the weekly prune squashes main
+          # into one new root commit, and merging the old history back in would undo it.
           for i in 1 2 3; do
-            if git push -q origin "$BRANCH"; then
-              echo "published=true" >> "$GITHUB_OUTPUT"
-              echo "pushed $DEST ($(ls "$DEST" | wc -l) imgs)"
+            work="$(mktemp -d)"
+            git clone -q --depth 1 "$REMOTE" "$work"
+            cd "$work"
+            # An empty repository (the first publish) has no main yet.
+            git checkout -q -B main
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            rm -rf "pr-${PR}" # keep only this PR's latest head: bounded growth
+            mkdir -p "$DEST"
+            for f in "$GITHUB_WORKSPACE"/.scratch/golden-diff/montages/*.png "$GITHUB_WORKSPACE"/.scratch/golden-diff/montages/*.pdf; do
+              if [ -e "$f" ]; then cp "$f" "$DEST"/; fi
+            done
+            git add -A
+            git commit -q -m "ci(golden-diff): ${GITHUB_REPOSITORY}#${PR} @ ${SHA:0:7} before/after montages" \
+              || echo "no image delta (tree already matches main)"
+            # `base` is set ONLY after the push lands, so the comment never embeds a raw URL
+            # that 404s (it falls back to table + artifact).
+            if git push -q origin main; then
+              echo "base=https://raw.githubusercontent.com/${IMAGES_REPO}/main/${DEST}" >> "$GITHUB_OUTPUT"
+              echo "pushed $DEST ($(ls "$DEST" | wc -l) files) to ${IMAGES_REPO}"
               exit 0
             fi
-            git fetch -q origin "$BRANCH" && git merge -q --no-edit --allow-unrelated-histories origin/"$BRANCH" || true
+            cd "$GITHUB_WORKSPACE"
             sleep $((i * 2))
           done
           echo "push failed after retries — comment falls back to table + artifact"
@@ -1024,7 +1052,7 @@ jobs:
         continue-on-error: true # a read-only token (fork PR) must not fail the run
         uses: actions/github-script@v7
         env:
-          PUBLISHED: ${{ steps.publish.outputs.published }}
+          IMAGE_BASE: ${{ steps.publish.outputs.base }}
         with:
           script: |
             const fs = require('fs');
@@ -1044,9 +1072,8 @@ jobs:
             // Embed the montages inline — only when the publish step actually pushed
             // them (same-repo PR); otherwise the table + artifact stand alone.
             const imgs = report.inlineMontages || [];
-            if (process.env.PUBLISHED === 'true' && imgs.length) {
-              const sha = context.payload.pull_request.head.sha;
-              const baseUrl = `https://raw.githubusercontent.com/${context.payload.repository.full_name}/ci-drift-images/pr-${context.issue.number}/${sha}`;
+            const baseUrl = process.env.IMAGE_BASE;
+            if (baseUrl && imgs.length) {
               const blocks = imgs.map((m) =>
                 `**\`${m.name}\` · ${m.mood} · slide ${m.page}** — before │ after │ overlay\n\n` +
                 `![${m.name} ${m.mood} slide ${m.page}](${baseUrl}/${m.file})`
@@ -1061,11 +1088,9 @@ jobs:
             // Link the rendered PDF of every golden new on this PR. The nightly bless commits
             // it to main after the merge; until then this is the PDF a reviewer opens.
             const pdfs = report.addedPdfs || [];
-            if (process.env.PUBLISHED === 'true' && pdfs.length) {
-              const sha = context.payload.pull_request.head.sha;
-              const raw = `https://raw.githubusercontent.com/${context.payload.repository.full_name}/ci-drift-images/pr-${context.issue.number}/${sha}`;
+            if (baseUrl && pdfs.length) {
               body += '\n**📄 New on this PR, rendered by CI** (the nightly bless commits them after the merge):\n\n' +
-                pdfs.map((p) => `- [\`${p.name}\`${p.kind === 'gallery' ? ` · ${p.mood}` : ''}](${raw}/${p.file})`).join('\n') + '\n';
+                pdfs.map((p) => `- [\`${p.name}\`${p.kind === 'gallery' ? ` · ${p.mood}` : ''}](${baseUrl}/${p.file})`).join('\n') + '\n';
             } else if (pdfs.length) {
               // Nothing was published, so no one could open these PDFs: take them out of the
               // `golden-diff-changed` marker, or the bless's rule 4 would count them as shown.
@@ -1630,8 +1655,9 @@ jobs:
           - os: windows-2025
             label: Windows
     runs-on: ${{ matrix.os }}
-    # First real runs (PR #4320): Windows 3m00s, macOS 2m21s. The header's timeout block has the basis.
-    timeout-minutes: 15
+    # First real runs (PR #4320): Windows 3m00s, macOS 2m21s. The header's timeout block has the basis. The vault
+    # self-test below adds a second debug build (tauri's custom-protocol feature) and a run of under two minutes.
+    timeout-minutes: 30
     name: desktop build (${{ matrix.label }})
     steps:
       - uses: actions/checkout@v4
@@ -1640,6 +1666,30 @@ jobs:
       - name: cargo test
         working-directory: desktop/src-tauri
         run: cargo test --locked
+      # The vault self-test (owner, 2026-12-19, command center event 7417e98d: "raise 4384"): the built app, on this
+      # OS, loads desktop/selftest/studio/index.html in place of the Studio and drives the real vault commands through
+      # its webview: a write lands on disk, an edit on disk reaches the app through the watcher, a case-only rename, a
+      # file to the OS trash. The `selftest` feature and its inline capability exist only in this build
+      # (desktop/src-tauri/src/selftest.rs). It exits non-zero on a failed step, or after 120 s with no report.
+      - name: vault self-test (the built app)
+        working-directory: desktop/src-tauri
+        shell: bash
+        env:
+          TAURI_CONFIG: '{"build":{"frontendDist":"../selftest","beforeBuildCommand":""},"app":{"security":{"capabilities":["default",{"identifier":"selftest","windows":["main"],"permissions":["allow-selftest-outside-write","allow-selftest-outside-read","allow-selftest-done"]}]}}}'
+          LATTICE_VAULT_DIR: ${{ runner.temp }}/lattice-vault
+          LATTICE_SELFTEST_SHOT: ${{ runner.temp }}/vault-selftest-${{ matrix.label }}.png
+        run: |
+          mkdir -p "$LATTICE_VAULT_DIR"
+          cargo build --locked --features selftest,tauri/custom-protocol
+          ./target/debug/lattice-studio
+      - name: upload the self-test screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vault-selftest-${{ matrix.label }}
+          path: ${{ runner.temp }}/vault-selftest-${{ matrix.label }}.png
+          if-no-files-found: warn
+          retention-days: 7
 
   # ── ci:run — one label, one build ──────────────────────────────────────
   # Removes the `ci:run` label once a signalled run starts, so the next build needs a new label. A job of

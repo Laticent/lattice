@@ -7,8 +7,10 @@
  * The rows come from engineering/requirements/requirements.yml, the same source as the public
  * requirements page (tools/build-requirements.js, plan: GitHub issue #4109, option B). A row is every
  * non-functional requirement, plus any functional one that cites a decision note in `sources`. The
- * note holds the reasoning; the requirement holds the value and its test. A requirement that cites no
- * note says "none yet", so a contract nobody wrote down is visible, not hidden.
+ * note holds the reasoning; the requirement holds the value and its test. The deciding record is a note
+ * in engineering/decisions/ or, where a HARD RULE set the contract, engineering/hard-rules.md. Every
+ * contract must name one: `--check` fails on a contract with none (owner, 2026-12-18: "no tech debt on
+ * this!"), so a contract nobody wrote down cannot ship.
  *
  * Not the conformance checklist (dist/engineering/conformance.md): that one lists the clauses each KIND
  * of thing owes (a component, a theme), checked in code.
@@ -31,7 +33,9 @@ const { cell, enforcementOf, lanes, load, realFs } = require('./build-requiremen
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'dist', 'engineering', 'contracts.md');
 // A note is a file (`….md`) or a folder (`…/`), cited with or without a leading `./` and a `#section`.
-const NOTE_RE = /^(?:\.\/)?(engineering\/decisions\/[^#\s]+?(?:\.md|\/))(?:#.*)?$/;
+// A HARD RULE is a deciding record too, cited as `engineering/hard-rules.md#N`; the rule number is kept,
+// so the check can confirm rule N exists. A bare hard-rules.md names no rule and does not count.
+const NOTE_RE = /^(?:\.\/)?(engineering\/decisions\/[^#\s]+?(?:\.md|\/)|engineering\/hard-rules\.md#\d+)(?:#.*)?$/;
 const LINK_BASE = '../../';
 const LABEL = { gated: 'Gated', nightly: 'Nightly', documented: 'Documented', unverified: 'Unverified' };
 
@@ -45,7 +49,8 @@ const isContract = (r) => r.id.startsWith('NFR-') || notesOf(r).length > 0;
 function rowFor(r, enf, exists, problems) {
   const notes = notesOf(r);
   for (const n of notes) if (!exists(n)) problems.push(`${r.id}: cites ${n}, which does not exist`);
-  const decided = notes.length ? notes.map((n) => `[${n.replace(/\/$/, '').split('/').pop()}](${LINK_BASE}${n})`).join(', ') : 'none yet';
+  if (!notes.length) problems.push(`${r.id}: names no decision note or HARD RULE; add the record that set it to its sources in requirements.yml`);
+  const decided = notes.length ? notes.map((n) => `[${n.replace(/\/$/, '').split('/').pop()}](${LINK_BASE}${n.replace(/#(\d+)$/, '')})`).join(', ') : '**missing**';
   let label = 'Unknown';
   try {
     label = LABEL[enf(r)] ?? 'Unknown';
@@ -69,12 +74,13 @@ function render(data, enf, exists) {
     '',
     '# Standing contracts — the index',
     '',
-    'What Lattice guarantees on every change, and the decision note that set each guarantee. One row per',
-    'non-functional requirement in [requirements.yml](../../engineering/requirements/requirements.yml), plus each',
-    'functional one that cites a decision note. The note holds the reasoning; the requirement holds the value',
-    'and the test. Read the value, the evidence and the known gaps on the public requirements page',
-    '(`docs/src/content/docs/reference/requirements.md`). "None yet" means no decision note records the',
-    'contract. For the clauses each kind of component owes, see [conformance.md](conformance.md).',
+    'What Lattice guarantees on every change, and the record that set each guarantee: a decision note, or a',
+    'HARD RULE. One row per non-functional requirement in',
+    '[requirements.yml](../../engineering/requirements/requirements.yml), plus each functional one that cites a',
+    'decision note. The note holds the reasoning; the requirement holds the value and the test. Read the value,',
+    'the evidence and the known gaps on the public requirements page',
+    '(`docs/src/content/docs/reference/requirements.md`). For the clauses each kind of component owes, see',
+    '[conformance.md](conformance.md).',
     '',
   ];
   for (const c of categories) {
@@ -87,15 +93,20 @@ function render(data, enf, exists) {
   if (!reqs.length) problems.push('no standing contracts found: is requirements.yml empty?');
   const known = categories.map((c) => `${c.id}-`);
   for (const r of reqs) if (!known.some((k) => r.id.startsWith(k))) problems.push(`${r.id}: no category in requirements.yml, so it has no row`);
-  const noNote = reqs.filter((r) => !notesOf(r).length).length;
-  L.push(`${reqs.length} contracts; ${reqs.length - noNote} name the decision note that set them, ${noNote} do not yet.`, '');
+  L.push(`${reqs.length} contracts.`, '');
   return { markdown: L.join('\n'), problems };
 }
+
+/** Whether a cited record exists. A HARD RULE citation (`hard-rules.md#N`) needs its `### #N` section too. */
+const recordExists = (io) => (p) => {
+  const [file, rule] = p.split('#');
+  return io.exists(file) && (!rule || new RegExp(`^### #${rule}\\b`, 'm').test(io.read(file)));
+};
 
 function build(io = realFs) {
   const { data } = load(io);
   const ls = lanes(io);
-  return render(data, (r) => enforcementOf(r, ls, io), io.exists);
+  return render(data, (r) => enforcementOf(r, ls, io), recordExists(io));
 }
 
 function main() {
@@ -118,7 +129,7 @@ function main() {
       process.stderr.write(`contracts: ${out.problems.length} problem(s):\n${out.problems.map((p) => `  ${p}`).join('\n')}\n`);
       process.exit(1);
     }
-    process.stdout.write('contracts: every cited decision note exists.\n');
+    process.stdout.write('contracts: every contract names the record that set it, and each record exists.\n');
     return;
   }
   for (const p of out.problems) process.stderr.write(`contracts: WARNING: ${p}\n`);
@@ -129,4 +140,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { render, notesOf, isContract, OUT };
+module.exports = { render, notesOf, isContract, recordExists, OUT };

@@ -387,7 +387,7 @@ The engine's render time for a set of reference decks is recorded as a baseline.
 
 - **Value:** 105.11 ms for 58 slides; 316.61 ms for 348 slides; band 12%
 - **Enforced:** Documented
-- **Evidence:** Source: [baseline.json](https://github.com/Laticent/lattice/blob/main/test/benchmark/baseline.json); Source: [performance.md](https://github.com/Laticent/lattice/blob/main/engineering/workflow/performance.md)
+- **Evidence:** Source: [baseline.json](https://github.com/Laticent/lattice/blob/main/test/benchmark/baseline.json); Source: [performance.md](https://github.com/Laticent/lattice/blob/main/engineering/workflow/performance.md); Source: [2026-08-05-bench-ratchet-two-signals.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-05-bench-ratchet-two-signals.md); Source: [2026-08-03-performance-guard.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-03-performance-guard.md)
 
 ### NFR-SEC Security
 
@@ -407,7 +407,7 @@ Lattice cleans any HTML or CSS a deck or plugin brings before it reaches a rende
 
 - **Value:** All 4 paths checked.
 - **Enforced:** Gated
-- **Evidence:** Test (`docs-test` job): [sanitize-slide-html.test.ts](https://github.com/Laticent/lattice/blob/main/docs/src/lib/sanitize-slide-html.test.ts); Check (`lint` job): [check-ownership.js](https://github.com/Laticent/lattice/blob/main/tools/check-ownership.js); Source: [hard-rules.md](https://github.com/Laticent/lattice/blob/main/engineering/hard-rules.md); Source: [2026-08-17-theme-css-is-a-preview-sink.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-17-theme-css-is-a-preview-sink.md)
+- **Evidence:** Test (`docs-test` job): [sanitize-slide-html.test.ts](https://github.com/Laticent/lattice/blob/main/docs/src/lib/sanitize-slide-html.test.ts); Check (`lint` job): [check-ownership.js](https://github.com/Laticent/lattice/blob/main/tools/check-ownership.js); Source: [hard-rules.md](https://github.com/Laticent/lattice/blob/main/engineering/hard-rules.md#22); Source: [2026-08-17-theme-css-is-a-preview-sink.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-17-theme-css-is-a-preview-sink.md)
 
 #### <span id="nfr-sec-002">NFR-SEC-002</span> Lattice's own API key stays out of the code
 
@@ -415,7 +415,7 @@ No website code and no file under `test/` reads Lattice's own OpenRouter key. Of
 
 - **Value:** Zero references in website code and tests.
 - **Enforced:** Gated
-- **Evidence:** Check (`lint` job): [check-ownership.js](https://github.com/Laticent/lattice/blob/main/tools/check-ownership.js); Source: [hard-rules.md](https://github.com/Laticent/lattice/blob/main/engineering/hard-rules.md)
+- **Evidence:** Check (`lint` job): [check-ownership.js](https://github.com/Laticent/lattice/blob/main/tools/check-ownership.js); Source: [hard-rules.md](https://github.com/Laticent/lattice/blob/main/engineering/hard-rules.md#24)
 
 #### <span id="nfr-sec-003">NFR-SEC-003</span> Your AI key is encrypted at rest
 
@@ -437,9 +437,9 @@ A third-party plugin running in the Studio cannot read your saved AI key.
 
 Website pages ship a strict content security policy. The build fails if fewer than the minimum carry one.
 
-- **Value:** At least 199 pages. The Studio page (`/studio/`) does not have one yet.
+- **Value:** At least 217 pages, the Studio (`/studio/`) among them.
 - **Enforced:** Gated
-- **Evidence:** Check (`docs-build` job): [csp.mjs](https://github.com/Laticent/lattice/blob/main/docs/scripts/csp.mjs); Source: [csp.mjs](https://github.com/Laticent/lattice/blob/main/docs/scripts/csp.mjs); Source: [3277-p1-csp-remaining-pages.md](https://github.com/Laticent/lattice/blob/main/followups.d/3277-p1-csp-remaining-pages.md)
+- **Evidence:** Check (`docs-build` job): [csp.mjs](https://github.com/Laticent/lattice/blob/main/docs/scripts/csp.mjs); Source: [csp.mjs](https://github.com/Laticent/lattice/blob/main/docs/scripts/csp.mjs); Source: [3277-p1-csp-remaining-pages.md](https://github.com/Laticent/lattice/blob/main/followups.d/3277-p1-csp-remaining-pages.md); Source: [2026-11-17-site-discovery.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-11-17-site-discovery.md); Source: [2026-12-11-studio-csp.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-12-11-studio-csp.md)
 
 ### NFR-PRIV Privacy
 
@@ -453,11 +453,11 @@ What leaves your machine, and what doesn't.
 
 #### <span id="nfr-priv-001">NFR-PRIV-001</span> Outside servers are on a reviewed list
 
-On website pages with a content security policy, the code can only contact outside servers on a reviewed list, and a new one fails the build. The two pages that import from an open CDN have no policy, so that code can reach hosts no scan lists. Pages left without a policy because they build an inline frame or evaluate code, the Studio among them, are not checked.
+On website pages with a content security policy, the code can only contact outside servers on a reviewed list, and a new one fails the build. Two pages, the voice demos `/libraries/cadenza/` and `/libraries/suono/`, are held back without a policy, so their code can reach hosts no policy enforces; their outside origins are still reviewed.
 
-- **Value:** OpenRouter, Gemini, four video hosts, and one CDN for on-device models.
+- **Value:** Four AI providers (OpenRouter, Gemini, OpenAI, Anthropic), four video hosts, Google sign-in, the CDNs for on-device models, and the Live relays.
 - **Enforced:** Gated
-- **Evidence:** Check (`docs-build` job): [csp.mjs](https://github.com/Laticent/lattice/blob/main/docs/scripts/csp.mjs); Source: [csp.mjs](https://github.com/Laticent/lattice/blob/main/docs/scripts/csp.mjs)
+- **Evidence:** Check (`docs-build` job): [csp.mjs](https://github.com/Laticent/lattice/blob/main/docs/scripts/csp.mjs); Source: [csp.mjs](https://github.com/Laticent/lattice/blob/main/docs/scripts/csp.mjs); Source: [2026-11-17-site-discovery.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-11-17-site-discovery.md); Source: [2026-12-11-studio-csp.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-12-11-studio-csp.md)
 
 #### <span id="nfr-priv-002">NFR-PRIV-002</span> A backup never holds your OpenRouter key
 
@@ -465,7 +465,7 @@ A workspace backup is built from a list of allowed fields, so it never contains 
 
 - **Value:** No OpenRouter key in any backup.
 - **Enforced:** Gated
-- **Evidence:** Test (`docs-test` job): [workspace-backup.test.ts](https://github.com/Laticent/lattice/blob/main/docs/src/components/studio/workspace-backup.test.ts); Source: [faq](/faq/)
+- **Evidence:** Test (`docs-test` job): [workspace-backup.test.ts](https://github.com/Laticent/lattice/blob/main/docs/src/components/studio/workspace-backup.test.ts); Source: [faq](/faq/); Source: [2026-07-02-workspace-backup.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-07-02-workspace-backup.md)
 
 #### <span id="nfr-priv-003">NFR-PRIV-003</span> Live sessions go browser to browser
 
@@ -473,7 +473,7 @@ A Live session sends deck data directly between browsers. No relay (TURN) server
 
 - **Value:** No TURN server.
 - **Enforced:** Documented
-- **Evidence:** Source: [privacy](/privacy/); Source: [live-ice.ts](https://github.com/Laticent/lattice/blob/main/docs/src/components/studio/live/live-ice.ts)
+- **Evidence:** Source: [privacy](/privacy/); Source: [live-ice.ts](https://github.com/Laticent/lattice/blob/main/docs/src/components/studio/live/live-ice.ts); Source: [2026-10-06-studio-live-collaboration.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-06-studio-live-collaboration.md)
 
 ### NFR-A11Y Accessibility
 
@@ -498,11 +498,11 @@ The exported HTML, the HTML player and the reading view of the reference deck pa
 
 #### <span id="nfr-a11y-002">NFR-A11Y-002</span> Palette text meets WCAG AA contrast
 
-Every audited text and background pair in every palette meets the WCAG AA contrast ratio.
+Every audited text and background pair in every palette meets the WCAG AA contrast ratio, in both its light and dark files. The five accessibility palettes have no dark file yet, so only their light side is checked (issue 1878).
 
 - **Value:** At least 4.5:1
 - **Enforced:** Gated
-- **Evidence:** Test (`unit` job): [theme-surface-aa.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/palette/theme-surface-aa.test.js); Source: [guides/themes](/guides/themes/)
+- **Evidence:** Test (`unit` job): [theme-surface-aa.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/palette/theme-surface-aa.test.js); Source: [guides/themes](/guides/themes/); Source: [2026-12-18-palette-text-aa.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-12-18-palette-text-aa.md)
 
 #### <span id="nfr-a11y-003">NFR-A11Y-003</span> Text contrast on exported slides is watched
 
@@ -510,7 +510,7 @@ Text in the exported HTML player is checked for contrast: nightly for the compon
 
 - **Value:** 66 known misses recorded
 - **Enforced:** Nightly
-- **Evidence:** Check (nightly): [check-player-contrast.js](https://github.com/Laticent/lattice/blob/main/tools/check-player-contrast.js); Source: [player-contrast.json](https://github.com/Laticent/lattice/blob/main/test/oracle/player-contrast.json)
+- **Evidence:** Check (nightly): [check-player-contrast.js](https://github.com/Laticent/lattice/blob/main/tools/check-player-contrast.js); Source: [player-contrast.json](https://github.com/Laticent/lattice/blob/main/test/oracle/player-contrast.json); Source: [2026-10-16-player-contrast-galleries.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-16-player-contrast-galleries.md); Source: [2026-08-24-player-contrast-oracle-stability.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-24-player-contrast-oracle-stability.md)
 
 #### <span id="nfr-a11y-004">NFR-A11Y-004</span> Screen readers can read every chart
 
@@ -552,7 +552,7 @@ The command line and engine need a minimum Node.js version. CI runs the installe
 
 - **Value:** Node.js >=22.17.0
 - **Enforced:** Gated
-- **Evidence:** Test (`unit` job): [ci-node-floor.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/tools/ci-node-floor.test.js); Source: [package.json](https://github.com/Laticent/lattice/blob/main/packages/lattice/package.json)
+- **Evidence:** Test (`unit` job): [ci-node-floor.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/tools/ci-node-floor.test.js); Source: [package.json](https://github.com/Laticent/lattice/blob/main/packages/lattice/package.json); Source: [2026-12-18-node-floor-in-ci.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-12-18-node-floor-in-ci.md)
 
 #### <span id="nfr-compat-002">NFR-COMPAT-002</span> The website and Studio support these browsers
 
@@ -560,15 +560,15 @@ The website and the Studio support these browsers and newer. A browser that lack
 
 - **Value:** Chrome and Edge 111, Firefox 128, Safari and iOS 16.4, Samsung Internet 22, Opera 97
 - **Enforced:** Gated
-- **Evidence:** Test (`docs-test` job): [old-browser-notice.test.ts](https://github.com/Laticent/lattice/blob/main/docs/src/lib/old-browser-notice.test.ts); Source: [browser-floor.ts](https://github.com/Laticent/lattice/blob/main/docs/src/lib/browser-floor.ts); Source: [getting-started](/getting-started/)
+- **Evidence:** Test (`docs-test` job): [old-browser-notice.test.ts](https://github.com/Laticent/lattice/blob/main/docs/src/lib/old-browser-notice.test.ts); Source: [browser-floor.ts](https://github.com/Laticent/lattice/blob/main/docs/src/lib/browser-floor.ts); Source: [getting-started](/getting-started/); Source: [2026-11-12-device-capability-tiers.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-11-12-device-capability-tiers.md)
 
 #### <span id="nfr-compat-003">NFR-COMPAT-003</span> macOS, Windows and iOS have their own suites
 
 Separate suites check specific export and Studio behaviors on macOS, Windows and the iOS Simulator.
 
-- **Value:** 35 suites
+- **Value:** 36 suites
 - **Enforced:** Unverified
-- **Evidence:** Source: [platform-suites.json](https://github.com/Laticent/lattice/blob/main/.github/platform-suites.json); Source: [platform-suites.yml](https://github.com/Laticent/lattice/blob/main/.github/workflows/platform-suites.yml)
+- **Evidence:** Source: [platform-suites.json](https://github.com/Laticent/lattice/blob/main/.github/platform-suites.json); Source: [platform-suites.yml](https://github.com/Laticent/lattice/blob/main/.github/workflows/platform-suites.yml); Source: [2026-10-18-platform-suites.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-18-platform-suites.md)
 
 ### NFR-OFFL Offline
 
@@ -594,7 +594,7 @@ After one online session, the Studio's panels, editor and presenting open offlin
 
 - **Value:** Offline after one online session.
 - **Enforced:** Nightly
-- **Evidence:** Test (nightly): [studio-warm-offline.spec.ts](https://github.com/Laticent/lattice/blob/main/docs/e2e/studio-warm-offline.spec.ts); Source: [sw.js](https://github.com/Laticent/lattice/blob/main/docs/public/sw.js)
+- **Evidence:** Test (nightly): [studio-warm-offline.spec.ts](https://github.com/Laticent/lattice/blob/main/docs/e2e/studio-warm-offline.spec.ts); Source: [sw.js](https://github.com/Laticent/lattice/blob/main/docs/public/sw.js); Source: [2026-07-02-docs-pwa.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-07-02-docs-pwa.md); Source: [2026-09-26-studio-panel-lazy-loading.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-09-26-studio-panel-lazy-loading.md)
 
 #### <span id="nfr-offl-003">NFR-OFFL-003</span> Offline image exports match online ones
 
@@ -602,7 +602,7 @@ An image-set export made in the Studio offline is byte-identical to one made onl
 
 - **Value:** Byte-identical.
 - **Enforced:** Nightly
-- **Evidence:** Test (nightly): [studio-export-offline.spec.ts](https://github.com/Laticent/lattice/blob/main/docs/e2e/studio-export-offline.spec.ts)
+- **Evidence:** Test (nightly): [studio-export-offline.spec.ts](https://github.com/Laticent/lattice/blob/main/docs/e2e/studio-export-offline.spec.ts); Source: [2026-11-12-gecko-srcdoc-rewrite-controller.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-11-12-gecko-srcdoc-rewrite-controller.md)
 
 ### NFR-REL Reliability
 
@@ -616,11 +616,11 @@ Repeatable output, and tests you can trust.
 
 #### <span id="nfr-rel-001">NFR-REL-001</span> The same deck exports to the same bytes
 
-Exporting the same deck twice gives byte-identical PDF and player files. `SOURCE_DATE_EPOCH` sets the timestamp they carry.
+Exporting the same deck twice gives byte-identical PDF and player files on the tested decks. `SOURCE_DATE_EPOCH` sets the timestamp they carry. The busier the machine, the more often Chrome numbers a PDF's accessibility tags differently, so a few bytes change while every page renders the same.
 
 - **Value:** Byte-identical
 - **Enforced:** Gated
-- **Evidence:** Test (`integration` job): [pdf-reproducible.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/pdf-reproducible.test.js); Test (`integration` job): [player-reproducible.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/player-reproducible.test.js)
+- **Evidence:** Test (`integration` job): [pdf-reproducible.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/pdf-reproducible.test.js); Test (`integration` job): [player-reproducible.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/export/player-reproducible.test.js); Source: [2026-08-16-render-format-cost-assessment.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-16-render-format-cost-assessment.md); Source: [2026-10-16-player-as-library-audit.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-16-player-as-library-audit.md)
 
 #### <span id="nfr-rel-002">NFR-REL-002</span> Renders still match the approved versions
 
@@ -628,7 +628,7 @@ Fresh renders of the reference decks are compared, pixel by pixel, with approved
 
 - **Value:** Pixel diff with a small anti-aliasing tolerance
 - **Enforced:** Nightly
-- **Evidence:** Check (nightly): [regression-gate.mjs](https://github.com/Laticent/lattice/blob/main/tools/regression-gate.mjs); Source: [regression-gate.mjs](https://github.com/Laticent/lattice/blob/main/tools/regression-gate.mjs)
+- **Evidence:** Check (nightly): [regression-gate.mjs](https://github.com/Laticent/lattice/blob/main/tools/regression-gate.mjs); Source: [regression-gate.mjs](https://github.com/Laticent/lattice/blob/main/tools/regression-gate.mjs); Source: [2026-06-12-p4-regression-gate-retire-marp.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-06-12-p4-regression-gate-retire-marp.md); Source: [2026-10-06-goldens-bot-blessed.md](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-06-goldens-bot-blessed.md)
 
 #### <span id="nfr-rel-003">NFR-REL-003</span> Tests never retry
 
