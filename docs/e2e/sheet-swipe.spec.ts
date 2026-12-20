@@ -17,6 +17,16 @@ async function openDrawer(page: Page): Promise<Locator> {
 	return sheet;
 }
 
+/** Opens the kept-mounted Share sheet and waits for its slide in to end. */
+async function openShare(page: Page): Promise<{ share: Locator; box: Locator }> {
+	const share = page.getByRole('button', { name: 'Share', exact: true }).first();
+	await share.click();
+	const box = page.locator('[data-slot="persistent-surface-box"][data-state="open"]');
+	await expect(box).toBeVisible();
+	await box.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished.catch(() => null))));
+	return { share, box };
+}
+
 /**
  * Drags from `startY` (px below the sheet's top edge, at its horizontal middle, or the middle of `on`) down by `dy` px
  * over `ms`, in `steps`. In Chromium the drag is REAL touch input (CDP `Input.dispatchTouchEvent`), so the browser's own
@@ -115,11 +125,7 @@ test.describe('swipe down to dismiss a phone sheet', () => {
 
 	test('@mobile @webkit-phone the kept-mounted Share sheet closes on a flick too, and opens again', async ({ page }) => {
 		await gotoStudio(page);
-		const share = page.getByRole('button', { name: 'Share', exact: true }).first();
-		await share.click();
-		const box = page.locator('[data-slot="persistent-surface-box"][data-state="open"]');
-		await expect(box).toBeVisible();
-		await box.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished.catch(() => null))));
+		const { share, box } = await openShare(page);
 		await drag(box, { dy: 80, ms: 60, steps: 4 });
 		await expect(page.getByRole('dialog', { name: 'Share' })).toHaveCount(0);
 		// It stays mounted (`persistent`); the next open slides it back in from the edge, with no swipe position left over.
@@ -131,10 +137,7 @@ test.describe('swipe down to dismiss a phone sheet', () => {
 	test('@mobile @webkit-phone with reduced motion, a swiped Share sheet fades where the finger left it', async ({ page }) => {
 		await page.emulateMedia({ reducedMotion: 'reduce' });
 		await gotoStudio(page);
-		await page.getByRole('button', { name: 'Share', exact: true }).first().click();
-		const box = page.locator('[data-slot="persistent-surface-box"][data-state="open"]');
-		await expect(box).toBeVisible();
-		await box.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished.catch(() => null))));
+		const { box } = await openShare(page);
 		// The record is the box's own transition events, which fire however slowly frames arrive.
 		await box.evaluate((node) => {
 			const w = window as unknown as { __rmSwipe: string[] };
@@ -166,10 +169,7 @@ test.describe('swipe down to dismiss a phone sheet', () => {
 
 	test('@mobile a real touch drag in the body scrolls the body and leaves the sheet in place', async ({ page }) => {
 		await gotoStudio(page);
-		await page.getByRole('button', { name: 'Share', exact: true }).first().click();
-		const box = page.locator('[data-slot="persistent-surface-box"][data-state="open"]');
-		await expect(box).toBeVisible();
-		await box.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished.catch(() => null))));
+		const { box } = await openShare(page);
 		const scroller = box.locator('.overflow-y-auto').first();
 		const r = await scroller.boundingBox();
 		if (!r) throw new Error('the Share sheet has no scrolling body');
@@ -233,11 +233,7 @@ test.describe('swipe down to dismiss a phone sheet', () => {
 	test('@mobile @webkit-phone with reduced motion, a sheet reopened during its swipe close comes back in place', async ({ page }) => {
 		await page.emulateMedia({ reducedMotion: 'reduce' });
 		await gotoStudio(page);
-		const share = page.getByRole('button', { name: 'Share', exact: true }).first();
-		await share.click();
-		const box = page.locator('[data-slot="persistent-surface-box"][data-state="open"]');
-		await expect(box).toBeVisible();
-		await box.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished.catch(() => null))));
+		const { share, box } = await openShare(page);
 		await drag(box, { dy: 90, ms: 60, steps: 4 });
 		// Reopened inside the close's 300 ms hold: the hold is cancelled, not ended.
 		await share.evaluate((b) => (b as HTMLElement).click());
