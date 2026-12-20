@@ -111,9 +111,10 @@
      bug"): `don't forget to update the docs`, `don't worry about it` and `tests that don't need the
      toast` take nothing back. The talk verbs are a short list (`forget`, `worry`, `bother`, `need`,
      `come`, `mind`…; `TALK_AFTER_DONT` in tools/cabina/core/words.mjs), and a sentence that talks about
-     merging or names a PR keeps its `don't` a stop (`don't forget: no merging until the docs are in`).
+     merging or names a PR keeps its `don't` a stop (`don't forget: no merging until the docs are in`),
+     and so does one that says `yet`, `now`, `today`, `until` or `close` (`don't bother, I'll close it`).
      Every other `don't` reads as a stop, as before: `don't`, `don't merge`, `don't push it through`,
-     `don't let it in`. Another stop in the same message still counts (`wait, don't forget the docs`).
+     `don't know yet`, `don't like it`. Another stop in the same message still counts (`wait, don't forget the docs`).
      **A typed stop that names no PR counts only in a merge context** (owner, 2026-12-18, event
      `a062120f-1c6d-4772-9296-4818dddedd8b`: "A: merge context + reader"). Such a "bare" stop names no PR,
      no group, nothing to keep and nothing about merging ("stop!", "hold on, fix the hold gate", "looks

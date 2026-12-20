@@ -81,6 +81,16 @@ const STOPS = [
   ["don't combine them", 'group'],
   ["I don't want this in main", 'all'],
   ["don't touch the engine in this PR", 'all'],
+  // Soft holds (checker's grade, 2026-12-20: these read as nothing before the raise round).
+  ["don't like it", 'all'],
+  ["don't feel great about it yet", 'all'],
+  ["don't know yet", 'all'],
+  ["don't know about this one", 'all'],
+  ["don't expect this one to go in today", 'all'],
+  ["don't remember approving that", 'all'],
+  ["don't need it anymore, close it", 'all'],
+  ["don't bother, I'll close it", 'all'],
+  ["don't come back until CI is green", 'all'],
 ];
 
 // A "don't" before a talk verb, in a sentence that never talks about merging, holds nothing.
