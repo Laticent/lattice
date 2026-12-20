@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { editorFocusSettled, isPhone, persistedSource, setEditorContent, waitForStudioPaint } from './studio-fixture';
 
 // COMPOSE WRITES BACK WHAT THE AUTHOR WROTE, on the real save path (engineering/decisions/2026-11-10-compose-first.md §6).
@@ -226,6 +226,36 @@ test('@crosswidth @webkit-phone a kpi pill the slide gives no color looks as on 
 	expect(await pill.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(slide);
 });
 
+/** Every frame for 2.5 s (past the 2 s of re-reads a move starts): Compose's Watch pill is the pending chip, never a color. */
+async function expectWatchPendingEveryFrame(page: Page): Promise<void> {
+	const log = await page.evaluate(
+		() =>
+			new Promise<string[]>((done) => {
+				const out: string[] = [];
+				const t0 = performance.now();
+				const tick = () => {
+					const el = Array.from(document.querySelectorAll('#studio-pane-editor .ProseMirror .lat-pill[data-shape]')).find((p) => p.textContent?.trim() === 'Watch');
+					out.push(el ? (el.hasAttribute('data-cs-pending') ? 'pending' : getComputedStyle(el).backgroundColor) : 'gone');
+					if (performance.now() - t0 < 2500) requestAnimationFrame(tick);
+					else done(out);
+				};
+				requestAnimationFrame(tick);
+			}),
+	);
+	expect(log.length, 'the log saw the frames').toBeGreaterThan(20);
+	expect([...new Set(log)], 'Watch waited as the chip on every frame').toEqual(['pending']);
+}
+
+/** Show the preview: it draws the edit, and Compose's Watch takes the slide's color (warn, not the old neutral). */
+async function expectWatchTakesSlideColor(page: Page, watch: Locator, neutral: string): Promise<void> {
+	const frame = page.frameLocator('#studio-pane-preview iframe.live');
+	await page.getByRole('button', { name: /^Preview/ }).first().click();
+	const truth = frame.locator('section.kpi .lat-pill[data-shape]', { hasText: 'Watch' });
+	await expect.poll(() => truth.evaluate((el) => getComputedStyle(el).backgroundColor), { timeout: 15_000 }).not.toBe(neutral);
+	const slideBg = await truth.evaluate((el) => getComputedStyle(el).backgroundColor);
+	await expect.poll(() => watch.evaluate((el) => getComputedStyle(el).backgroundColor), { timeout: 15_000 }).toBe(slideBg);
+}
+
 // A HIDDEN PREVIEW NEVER PAINTS AN EDITED SLIDE. On a phone, Compose hides the preview, and the preview follows slide moves
 // but not edits. An Enter between two pills in a kpi row moves the second pill into its own item, which the slide colors
 // warn, while the labels, the heading and the rows stay as they were: the claim-5 review (2026-12-19) saw the frozen
@@ -233,21 +263,26 @@ test('@crosswidth @webkit-phone a kpi pill the slide gives no color looks as on 
 // moved pill waits as the neutral chip, on every frame, until the preview is shown; then it takes the slide's color.
 const SPLIT = ['---', 'theme: ardesia', '---', '', '<!-- @meta{kpi, class=attention} -->', '', '## Revenue ahead. Churn is the number to watch.', '', '1. 2.4%', '   - Quarterly logo churn `{At risk}` `{Watch}`', '2. $11.7M', '   - Revenue', '   - plan $11.1M `{On plan}`', ''].join('\n');
 
-// On the mobile project (Chromium at phone size), not webkit-phone: with an iPhone user agent ProseMirror lets the browser
-// handle Enter and reconciles it later, and under load Playwright's synthetic Enter then left the item unsplit (the saved
-// deck unchanged, 6 in 12 at --workers=4). That is the harness's key path, not this check; the gate under test is shared.
-test('@crosswidth an edit a hidden preview has not drawn never takes the old row\'s color', async ({ page, browserName }) => {
-	test.skip(!isPhone(page) || browserName === 'webkit', 'a phone layout hides the preview behind Compose; webkit: see above');
+/** Open the SPLIT deck and wait for the preview to draw it; returns Watch's color on the slide (neutral: row 1's second pill). */
+async function openSplitDeck(page: Page): Promise<string> {
 	await page.addInitScript((deck) => localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(deck)), SPLIT);
 	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
 	await waitForStudioPaint(page);
 	const frame = page.frameLocator('#studio-pane-preview iframe.live');
 	await expect(frame.locator('section.kpi .lat-pill[data-shape]')).toHaveCount(3, { timeout: 30_000 });
+	return frame.locator('section.kpi .lat-pill[data-shape]', { hasText: 'Watch' }).evaluate((el) => getComputedStyle(el).backgroundColor);
+}
+
+// On the mobile project (Chromium at phone size), not webkit-phone: with an iPhone user agent ProseMirror lets the browser
+// handle Enter and reconciles it later, and under load Playwright's synthetic Enter then left the item unsplit (the saved
+// deck unchanged, 6 in 12 at --workers=4). That is the harness's key path, not this check; the gate under test is shared.
+test('@crosswidth an edit a hidden preview has not drawn never takes the old row\'s color', async ({ page, browserName }) => {
+	test.skip(!isPhone(page) || browserName === 'webkit', 'a phone layout hides the preview behind Compose; webkit: see above');
+	const neutral = await openSplitDeck(page);
 	await page.getByRole('button', { name: 'Compose — rich editor', exact: true }).first().click();
 	const slide = page.locator('#studio-pane-editor .ProseMirror > .cs-slide').first();
 	const watch = slide.locator('.lat-pill[data-shape]', { hasText: 'Watch' }).first();
 	// The preview has drawn this slide: Watch, the row's second pill, is neutral on the slide and in Compose.
-	const neutral = await frame.locator('section.kpi .lat-pill[data-shape]', { hasText: 'Watch' }).evaluate((el) => getComputedStyle(el).backgroundColor);
 	await expect.poll(() => watch.evaluate((el) => getComputedStyle(el).backgroundColor), { timeout: 15_000 }).toBe(neutral);
 	// Enter just before Watch: it moves into its own item. ProseMirror rewrites the selection for 200 ms after the editor
 	// gains focus, so a caret placed inside that window can be undone and the Enter lands elsewhere (1 in 5 on
@@ -265,28 +300,9 @@ test('@crosswidth an edit a hidden preview has not drawn never takes the old row
 	await page.keyboard.press('Enter');
 	await expect.poll(() => persistedSource(page)).toContain('\\n   - `{Watch}`');
 	// Every frame for 2.5 s (past the 2 s of re-reads a move starts): Watch is the pending chip, never a color.
-	const log = await page.evaluate(
-		() =>
-			new Promise<string[]>((done) => {
-				const out: string[] = [];
-				const t0 = performance.now();
-				const tick = () => {
-					const el = Array.from(document.querySelectorAll('#studio-pane-editor .ProseMirror .lat-pill[data-shape]')).find((p) => p.textContent?.trim() === 'Watch');
-					out.push(el ? (el.hasAttribute('data-cs-pending') ? 'pending' : getComputedStyle(el).backgroundColor) : 'gone');
-					if (performance.now() - t0 < 2500) requestAnimationFrame(tick);
-					else done(out);
-				};
-				requestAnimationFrame(tick);
-			}),
-	);
-	expect(log.length, 'the log saw the frames').toBeGreaterThan(20);
-	expect([...new Set(log)], 'Watch waited as the chip on every frame').toEqual(['pending']);
+	await expectWatchPendingEveryFrame(page);
 	// Show the preview: it draws the edit, and Watch takes the slide's color (warn, as row 1's own first pill).
-	await page.getByRole('button', { name: /^Preview/ }).first().click();
-	const truth = frame.locator('section.kpi .lat-pill[data-shape]', { hasText: 'Watch' });
-	await expect.poll(() => truth.evaluate((el) => getComputedStyle(el).backgroundColor), { timeout: 15_000 }).not.toBe(neutral);
-	const slideBg = await truth.evaluate((el) => getComputedStyle(el).backgroundColor);
-	await expect.poll(() => watch.evaluate((el) => getComputedStyle(el).backgroundColor), { timeout: 15_000 }).toBe(slideBg);
+	await expectWatchTakesSlideColor(page, watch, neutral);
 });
 
 // …NOR A SLIDE EDITED IN SOURCE. Compose mounts when the author switches to it, over whatever the hidden preview last drew,
@@ -294,12 +310,7 @@ test('@crosswidth an edit a hidden preview has not drawn never takes the old row
 // typed in Source, must still wait as the chip in Compose until the preview draws it (the claim-5 review, 2026-12-20).
 test('@crosswidth a slide edited in Source while the preview is hidden never takes the old row\'s color in Compose', async ({ page, browserName }) => {
 	test.skip(!isPhone(page) || browserName === 'webkit', 'a phone layout hides the preview behind the editor; webkit: see above');
-	await page.addInitScript((deck) => localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(deck)), SPLIT);
-	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
-	await waitForStudioPaint(page);
-	const frame = page.frameLocator('#studio-pane-preview iframe.live');
-	await expect(frame.locator('section.kpi .lat-pill[data-shape]')).toHaveCount(3, { timeout: 30_000 });
-	const neutral = await frame.locator('section.kpi .lat-pill[data-shape]', { hasText: 'Watch' }).evaluate((el) => getComputedStyle(el).backgroundColor);
+	const neutral = await openSplitDeck(page);
 	await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
 	await expect(page.getByLabel('Deck source')).toBeVisible();
 	const split = SPLIT.replace(' `{At risk}` `{Watch}`', ' `{At risk}`\n   - `{Watch}`');
@@ -310,25 +321,6 @@ test('@crosswidth a slide edited in Source while the preview is hidden never tak
 	const watch = slide.locator('.lat-pill[data-shape]', { hasText: 'Watch' }).first();
 	await expect(watch).toBeVisible();
 	// Every frame for 2.5 s from the mount: Watch is the pending chip, never the frozen frame's neutral color.
-	const log = await page.evaluate(
-		() =>
-			new Promise<string[]>((done) => {
-				const out: string[] = [];
-				const t0 = performance.now();
-				const tick = () => {
-					const el = Array.from(document.querySelectorAll('#studio-pane-editor .ProseMirror .lat-pill[data-shape]')).find((p) => p.textContent?.trim() === 'Watch');
-					out.push(el ? (el.hasAttribute('data-cs-pending') ? 'pending' : getComputedStyle(el).backgroundColor) : 'gone');
-					if (performance.now() - t0 < 2500) requestAnimationFrame(tick);
-					else done(out);
-				};
-				requestAnimationFrame(tick);
-			}),
-	);
-	expect(log.length, 'the log saw the frames').toBeGreaterThan(20);
-	expect([...new Set(log)], 'Watch waited as the chip on every frame').toEqual(['pending']);
-	await page.getByRole('button', { name: /^Preview/ }).first().click();
-	const truth = frame.locator('section.kpi .lat-pill[data-shape]', { hasText: 'Watch' });
-	await expect.poll(() => truth.evaluate((el) => getComputedStyle(el).backgroundColor), { timeout: 15_000 }).not.toBe(neutral);
-	const slideBg = await truth.evaluate((el) => getComputedStyle(el).backgroundColor);
-	await expect.poll(() => watch.evaluate((el) => getComputedStyle(el).backgroundColor), { timeout: 15_000 }).toBe(slideBg);
+	await expectWatchPendingEveryFrame(page);
+	await expectWatchTakesSlideColor(page, watch, neutral);
 });
