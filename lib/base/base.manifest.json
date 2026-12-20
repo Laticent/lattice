@@ -42,7 +42,7 @@
     { "expand": "plugin-registers" },
     { "name": "logo", "label": "Logo", "axes": [{ "source": "logo:axes" }], "summary": "The deck logo's placement and finish, for one slide." },
     { "name": "progress-track", "label": "Section rail", "axes": [{ "source": "progress-track:axes" }], "summary": "The section rail's position and style, for one slide." },
-    { "name": "agenda", "label": "Agenda", "axes": [{ "source": "agenda:axes" }], "offer": false, "summary": "One agenda's style and page numbers. Not offered: the words act on an agenda only." },
+    { "name": "agenda", "label": "Agenda", "axes": [["no-rail", "with-rail"], ["no-pages", "with-pages"], { "source": "agenda:axes" }], "offer": false, "summary": "One agenda's section rail, page numbers and style. Not offered: the words act on an agenda only." },
     { "name": "card-spectrum", "label": "Card spectrum", "axes": [{ "source": "card-spectrum:axes" }], "surface": "card-rail", "summary": "The stripe on each card: style, edge, weight." },
     { "name": "spectrum", "label": "Spectrum", "axes": [{ "source": "spectrum:axes" }], "summary": "The stripe on the slide edge: style, edge, weight." },
     { "name": "trim-spectrum", "label": "Trim spectrum", "axes": [{ "source": "trim-spectrum:axes" }], "summary": "The accent on tables, timelines and rules." },

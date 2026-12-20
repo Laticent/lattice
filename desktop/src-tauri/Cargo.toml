@@ -11,6 +11,10 @@ rust-version = "1.90"
 name = "lattice_studio_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+[features]
+# The vault self-test CI runs on macOS and Windows (src/selftest.rs). Never in a shipped build.
+selftest = []
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
@@ -19,10 +23,12 @@ tauri = { version = "~2.12", features = [] }   # holds the app, tauri-build and 
 tauri-plugin-dialog = "2.8"
 tauri-plugin-opener = "2.7"
 tauri-plugin-updater = "2.14.1" # 2.14.1 is the first on zip 9
-tokio = { version = "1", features = ["sync"] }
+tokio = { version = "1", features = ["sync", "time", "macros"] }   # time: the watcher's settle wait; macros: pin!
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"   # generate_context! reads the updater's plugin config with it; Tauri links the same copy
 percent-encoding = "2"
+notify = "8"   # the vault folder's watcher: outside edits reach the open Studio (vault.rs)
+trash = "5"    # a purged Trash file goes to the OS trash, never an unlink (vault.rs)
 
 # The WebView2 settings Tauri does not expose (browser shortcuts off, the right-click trim).
 # Same versions Tauri's own webview layer (wry) links, so this adds no second copy.

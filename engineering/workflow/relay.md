@@ -396,7 +396,12 @@ itself**; the command center's own word is a request (rule 10). Where the owner'
      undo, delete, freeze, ignore, hands off; a curly apostrophe reads as a straight one. A remark ("is
      #4084 done?", "#4084 is parked, fix it") frees nothing: the command center's choice to relay it must
      not make it a takeover. A nickname ("jr") names nothing: the command center asks one menu question
-     whose label is `release #N`, and the pick passes as above. Taking a parked baton only lets a session
+     whose label is `release #N`, and the pick passes as above. **The command center builds a relay menu
+     with `node tools/relay-question.mjs '<json>'`**, never by hand: it writes each label from parts
+     (`take over <targets>`, `release` / `finish` / `raise` / `go #N`), checks it against this gate's own
+     patterns, and puts a recommendation in the option's description. A hand label with one word more, such
+     as the "(Rec.)" mark AskUserQuestion suggests for a recommended option, is not the command and frees
+     nothing (seen 2026-12-19). Taking a parked baton only lets a session
      push, and other words in the turn ("then rebase") are the worker's to weigh under #31; a merge still
      needs the owner's merge word.
   5. **It is new**: later than the tip's commit and the living record's `since:`, so an old word cannot

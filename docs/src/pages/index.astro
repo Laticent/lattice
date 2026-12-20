@@ -25,6 +25,7 @@ import SlideExpand from '../components/landing/SlideExpand.tsx';
 import { assetBase, engineAsset } from '../playground/asset-version.mjs';
 import { joinBase } from '../lib/base-url.mjs';
 import ResourceHints from '../components/site/ResourceHints.astro';
+import SiteOverlays from '../components/site/SiteOverlays.astro';
 import PageMeta from '../components/site/PageMeta.astro';
 import SiteSchema from '../components/site/SiteSchema.astro';
 import { HOME_HEAD_LINKS } from '../lib/discovery.mjs';
@@ -275,5 +276,6 @@ const studioHref = url('studio/');
 				io.observe(cl);
 			}
 		</script>
+		<SiteOverlays />
 	</body>
 </html>

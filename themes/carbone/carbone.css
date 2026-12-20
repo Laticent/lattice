@@ -138,6 +138,8 @@
    * #037829 lands 4.55 on --bg's chip and 4.17 on --bg-alt's — the second below AA.
    * Darkened one step, hue held: 5.16 / 4.73. The dark arm is unchanged. */
   --code-inline: light-dark(#006E24, var(--accent)); /* 5.16/4.73 light · 8.85/7.53 dark */
+  --link:         light-dark(#007132, #8aeca0); /* link, hand-picked on the brand hue (offset from the light-mode brand hue, light / dark: 3.3° / 3°); AA on bg, bg-alt, accent-soft and the dark panel: L 5.21 · D 8.03 */
+  --link-visited: light-dark(#325342, #77b995); /* visited, deeper and quieter on the same hue (offsets likewise: 13.9° / 12.6°); AA likewise (L 7.24 · D 5.04); lightness differs from --link by 0.068 */
   /* Accent is always bright; corner-tag text needs dark bg-tinted ink. */
   /* CURATED PER FACE, not var(--bg-inverse). The dark face pairs near-black on
    * bright lime (10.95:1); the light face pairs WHITE on the darkened lime (5.64:1).

@@ -1655,8 +1655,9 @@ jobs:
           - os: windows-2025
             label: Windows
     runs-on: ${{ matrix.os }}
-    # First real runs (PR #4320): Windows 3m00s, macOS 2m21s. The header's timeout block has the basis.
-    timeout-minutes: 15
+    # First real runs (PR #4320): Windows 3m00s, macOS 2m21s. The header's timeout block has the basis. The vault
+    # self-test below adds a second debug build (tauri's custom-protocol feature) and a run of under two minutes.
+    timeout-minutes: 30
     name: desktop build (${{ matrix.label }})
     steps:
       - uses: actions/checkout@v4
@@ -1665,6 +1666,30 @@ jobs:
       - name: cargo test
         working-directory: desktop/src-tauri
         run: cargo test --locked
+      # The vault self-test (owner, 2026-12-19, command center event 7417e98d: "raise 4384"): the built app, on this
+      # OS, loads desktop/selftest/studio/index.html in place of the Studio and drives the real vault commands through
+      # its webview: a write lands on disk, an edit on disk reaches the app through the watcher, a case-only rename, a
+      # file to the OS trash. The `selftest` feature and its inline capability exist only in this build
+      # (desktop/src-tauri/src/selftest.rs). It exits non-zero on a failed step, or after 120 s with no report.
+      - name: vault self-test (the built app)
+        working-directory: desktop/src-tauri
+        shell: bash
+        env:
+          TAURI_CONFIG: '{"build":{"frontendDist":"../selftest","beforeBuildCommand":""},"app":{"security":{"capabilities":["default",{"identifier":"selftest","windows":["main"],"permissions":["allow-selftest-outside-write","allow-selftest-outside-read","allow-selftest-done"]}]}}}'
+          LATTICE_VAULT_DIR: ${{ runner.temp }}/lattice-vault
+          LATTICE_SELFTEST_SHOT: ${{ runner.temp }}/vault-selftest-${{ matrix.label }}.png
+        run: |
+          mkdir -p "$LATTICE_VAULT_DIR"
+          cargo build --locked --features selftest,tauri/custom-protocol
+          ./target/debug/lattice-studio
+      - name: upload the self-test screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vault-selftest-${{ matrix.label }}
+          path: ${{ runner.temp }}/vault-selftest-${{ matrix.label }}.png
+          if-no-files-found: warn
+          retention-days: 7
 
   # ── ci:run — one label, one build ──────────────────────────────────────
   # Removes the `ci:run` label once a signalled run starts, so the next build needs a new label. A job of

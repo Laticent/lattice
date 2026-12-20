@@ -34,7 +34,7 @@
 // window) is the last row, as it is in the ☰ menu at every width.
 import { Check, ChevronRight, FileBox, History as HistoryIcon, ListChecks, Menu as MenuIcon, MonitorPlay, Moon, Search, Settings as SettingsCog, Sun, TextSearch, UsersRound } from 'lucide-react';
 import * as React from 'react';
-import { MOBILE_HEIGHT, MOBILE_OFFSET, PanelBack, useKeyboardInset, useSheetTapHold } from '@/components/ui/panel';
+import { MOBILE_HEIGHT, MOBILE_OFFSET, PanelBack, TOAST_ROOM_MOBILE, useKeyboardInset, useSheetTapHold } from '@/components/ui/panel';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { useOverlayBack } from '@/lib/overlay-back';
 import { cn } from '@/lib/utils';
@@ -348,7 +348,7 @@ export function StudioDrawer({
 				showCloseButton={false}
 				onEscapeKeyDown={(e) => { if (inDoor) { e.preventDefault(); back(); } }}
 				style={{ WebkitTapHighlightColor: 'color-mix(in srgb, var(--accent) 16%, transparent)' }}
-				className={cn('flex flex-col gap-0 rounded-t-2xl p-0 pb-[env(safe-area-inset-bottom)]', MOBILE_OFFSET, MOBILE_HEIGHT)}
+				className={cn('flex flex-col gap-0 rounded-t-2xl p-0', TOAST_ROOM_MOBILE, MOBILE_OFFSET, MOBILE_HEIGHT)}
 			>
 				{/* Nav bar: the SAME left-aligned strip at both levels, fixed 56px, never
 				    centers. The back affordance is a chevron plus the literal name of where it
