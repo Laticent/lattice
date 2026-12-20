@@ -6,7 +6,7 @@ import { expect, openPresentWithGuide, test } from './studio-fixture';
 // resolution of the screen should not matter"; engineering/decisions/2026-12-18-guide-proportional-marks.md).
 //
 // The console shows the slide as an iframe scaled into its card, so the Guide's unit is the frame's scale times the
-// slide's (`guideCueFor`). The same deck is read at three window sizes on a fake clock stepped one frame at a time
+// slide's (`guideCueFor`). The same deck is read at three window sizes on a fake clock stepped frame by frame
 // (HARD RULE #32). Each mark must be the same gesture, in the same place, with the same stroke, as a share of the slide
 // card, at every size; no ring or box may cut a word; and the hand must be 28 x max(unit, 0.6) px. The oracle is
 // shared with the Stage window's twin, stage-guide-proportion.spec.ts (`guide-marks.ts`).

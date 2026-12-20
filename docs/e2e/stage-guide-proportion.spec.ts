@@ -10,7 +10,7 @@ import { enterPresent, expect, gotoStudio, setEditorContent, test } from './stud
 // fitted to the window by a transform, so the unit is that section's painted width over its layout width
 // (`slideScale`). The console stays at 1440 x 900 and the Stage window is sized like a projector, a laptop and a
 // phone. Each mark must keep its gesture, place and stroke as a share of the slide, no ring or box may cut a word,
-// and the hand must be 28 x max(unit, 0.6) px. The context's clock is fake and stepped one frame at a time (HARD RULE
+// and the hand must be 28 x max(unit, 0.6) px. The context's clock is fake and stepped frame by frame (HARD RULE
 // #32); the popup shares it, so the console's reader and the Stage's ink move on the same virtual time.
 
 test.describe.configure({ timeout: 300_000 });

@@ -43,9 +43,17 @@ export async function pauseFrames(page: Page): Promise<void> {
 	}
 }
 
-/** Advance one frame, then return once React has committed what that frame set. */
-export async function stepFrame(page: Page): Promise<void> {
-	await page.clock.runFor(FRAME_MS);
+/**
+ * Advance `frames` frames (one by default), then return once React has committed what the last of them set.
+ *
+ * A batch is the same frames, not coarser ones: the clock fires every timer and animation frame in order, and after
+ * each one it waits for a MessageChannel task (Playwright's ClockController, `postTask`), which is queued behind
+ * the commit React scheduled in that callback. What a batch saves is calls: each `runFor` is a round trip that
+ * evaluates in every frame of the page, adds an init script to the context, and is one more traced action in the
+ * nightly, which records a trace of every test.
+ */
+export async function stepFrame(page: Page, frames = 1): Promise<void> {
+	await page.clock.runFor(FRAME_MS * frames);
 	await page.evaluate(
 		() =>
 			new Promise<void>((done) => {
