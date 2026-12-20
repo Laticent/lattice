@@ -61,6 +61,12 @@ describe('hasLossyConstruct — detects what Compose cannot round-trip', () => {
 	it('fires on a footnote reference', () => {
 		expect(hasLossyConstruct('A claim.[^1]\n\n[^1]: the source')).toBe(true);
 	});
+	it('fires on a link reference definition, which Compose would write away', () => {
+		expect(hasLossyConstruct('See [the site][r].\n\n[r]: https://example.com')).toBe(true);
+		expect(hasLossyConstruct('Links: [r] [r]\n\n   [r]: https://example.com "Title"')).toBe(true);
+		expect(hasLossyConstruct('A bracket [r] and a colon: here.')).toBe(false);
+		expect(hasLossyConstruct('    [r]: indented code, not a definition')).toBe(false);
+	});
 
 	it('does NOT fire on plain prose, headings, lists, blockquotes', () => {
 		expect(hasLossyConstruct('# Title\n\n`Eyebrow`\n\n- one\n- two\n\n> insight')).toBe(false);

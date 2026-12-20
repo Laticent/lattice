@@ -211,6 +211,10 @@ const LOSSY_CONSTRUCTS: RegExp[] = [
 	// not one of the six (GFM reads it as a checked box, the opposite of a cross), so it stays locked.
 	/^\s*(?:[-*+]|\d+[.)])\s+\[X\]/m,
 	/\[\^[^\]]+\]/, // footnote reference / definition
+	// A link reference definition (`[r]: https://…`). Compose writes each reference link it read as an inline link and drops
+	// the definition, and markdown-it 14.3.4 caps how far references may expand: a reference past that budget is text, but
+	// the inline link Compose writes is not, so the next edit would change what the slide says (#4353's demo deck).
+	/^ {0,3}\[(?!\^)[^\]\n]+\]:[ \t]*\S/m,
 	// An HTML block of types 3-5 (`<?php`, `<!DOCTYPE`, `<![CDATA[`): the engine draws raw HTML, Compose would show text.
 	/^\s*<(?:\?|!\[CDATA\[|![A-Za-z])/m,
 	// An ESCAPED dollar (`\$5`): the serializer writes it back bare, and next to math one bare `$` changes what the engine draws.
