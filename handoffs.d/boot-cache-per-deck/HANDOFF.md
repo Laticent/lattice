@@ -12,25 +12,25 @@ tags:
   - plan:issue-3581
 line: storage-vault
 state: working
-checkpoint: 90% (kirk)
-updated: 2026-12-20T14:26:49Z
+updated: 2026-12-20T15:23:42Z
 budget: 1 checker agent (Opus), which also grades
-goal: the raise round the owner approved on 4381, then card ready
+goal: PR 4381 green with a card on its current head, then card ready to the command center
 waits_on: none
 unblocks: none
 ---
 
 ## Where it stands
-- Stopped at 95% usage (owner's line, event cddaae80) in the raise round the owner approved ("raise 4381", event 4cd653fd).
-- Head fd25293b. The fix: a hidden, frozen or unloaded page writes its own slot, whatever the deck's size; a save while hidden writes it too.
-- The new Chromium frozen-tab e2e (small and big deck) is red on the base build and passed 4/4 on the fix. Its #34 bar was stopped before finishing.
-- +656 B declared. The old card (HIGH) is on the PR but names 30574054, so it is void.
+- Taken over by the owner's relayed word (command center session_01DPMMjHboqSrg81guj7AHeg, event 44afda4b-f5bb-41f7-aabe-fdd3b8e64d9a: "take over #4394 and #4016 and #4381"); claim 4c57a51.
+- main merged in at ae1e17d (one conflict in studio-store.ts shelfInternals: kept both sides).
+- Route bytes re-measured against current main: studio eagerJsGz +691 (studio-store alone), declared in docs/route-budget.d/4381-boot-cache-per-tab.md; the gate passes locally.
+- The new Chromium frozen-tab e2e passed 4/4 on the fix under kirk; its #34 bar is still owed.
+- The old card (HIGH) names 30574054, so it is void. PR parked as a draft.
 
 ## Open questions
 None.
 
 ## Next steps, in order
-1. **P1 · the #34 bar on fd25293b**
+1. **P1 · the #34 bar on the current head**
    - why: the raise round is unproven until it holds
    - where: docs/e2e/boot-cache-per-tab.spec.ts, grep "frozen mid-save"
    - done when: 10x alone, 5x under load; whole spec on 3 engines
@@ -39,7 +39,7 @@ None.
 2. **P1 · close, regrade, card**
    - why: HARD RULE 28; the handoff folder goes first
    - where: .scratch/card-4381.yml (rebuild it if gone); one checker grades
-   - done when: card posted; "card ready #4381 sha" sent to the Storage Desk
+   - done when: card posted; "card ready #4381 sha" sent to @parent
    - evidence: the card on 4381
    - verify: npm run queue:precheck exits 0
 
@@ -47,7 +47,9 @@ None.
 - **A ready PR's push builds nothing.** Add the ci:run label right after every push.
 - **A frozen page wakes to unload.** Chromium runs a frozen page's queued storage event when it unloads, so reloading the frozen page tests the wrong path. Restore a fresh page from the copied sessionStorage instead.
 - **Headless Chromium never hides a page.** Model a hide by dispatching visibilitychange with visibilityState returning hidden.
-- **Route bytes.** CI measures against current main; declare its figure.
+- **Route bytes.** CI measures against current main; declare its figure (docs/scripts/measure-route-base.sh reproduces it locally).
+- **regex-census-recheck needs recheck.** A merge from main stages tools/regex-census.json; run npm ci --prefix tools/recheck --omit=optional --ignore-scripts.
+- **A merge from main leaves dist/ stale.** Run npm run build before committing it, or the unit suite fails on dist/styles.
 
 ## Do not
 - Push to a branch another session holds (HARD RULE #31).
