@@ -75,13 +75,14 @@ export interface PreviewZoomOptions {
 	/** Refuse every gesture while true — an open overlay owns the input instead. */
 	inert?: () => boolean;
 	/**
-	 * A node OUTSIDE `surface` whose contacts still count as fingers on it. Present
-	 * needs this: its gesture layer sits under the slide card, and the chart reveal's
-	 * hit-surface rides the card, so a finger on a chart never reaches the layer.
-	 * Its touches are only counted, never listened to: they join a gesture the layer
-	 * already sees, and cannot start one.
+	 * An element OUTSIDE `surface` that is part of the same slide: every verb is bound
+	 * on it too, and a finger on it counts toward the gesture. Present needs this: its
+	 * gesture layer sits UNDER the slide card, and the chart reveal's hit-surface rides
+	 * the card, so a finger, a wheel or a middle button over a chart never reached the
+	 * layer. A pinch half on the chart read as a one-finger swipe and turned the slide;
+	 * a swipe or a pinch wholly on the chart did nothing. Resolved once, at attach.
 	 */
-	alsoOwns?: (node: Node) => boolean;
+	alsoOwns?: HTMLElement | null;
 	max?: number;
 }
 
@@ -96,7 +97,10 @@ function wheelPixels(e: WheelEvent, viewH: number): number {
 }
 
 export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions): PreviewZoomHandle {
-	const { viewport, target, onNav, onZoom, onInput, inert, alsoOwns } = opts;
+	const { viewport, target, onNav, onZoom, onInput, inert } = opts;
+	// An element nested in the surface (or holding it) already shares its events: binding
+	// both would run every handler twice, so only a disjoint one is taken.
+	const also = opts.alsoOwns && !surface.contains(opts.alsoOwns) && !opts.alsoOwns.contains(surface) ? opts.alsoOwns : null;
 	const off = () => inert?.() === true;
 
 	// The transform is written straight to the element rather than through React
@@ -156,7 +160,7 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 	});
 	/**
 	 * The contacts that belong to THIS surface: every finger in `e.touches` whose target
-	 * is the surface or inside it (or a node `alsoOwns` claims). Neither of the two
+	 * is the surface or inside it (or inside `alsoOwns`). Neither of the two
 	 * obvious lists is right:
 	 *
 	 * - `e.touches` is every contact on the DOCUMENT. Reading it meant a thumb parked
@@ -176,7 +180,7 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 	const owned = (t: Touch) => {
 		const n = t.target as Node | null;
 		if (!n || typeof n.nodeType !== 'number') return false;
-		return surface.contains(n) || alsoOwns?.(n) === true;
+		return surface.contains(n) || also?.contains(n) === true;
 	};
 	const mine = (e: TouchEvent) => Array.from(e.touches).filter(owned);
 	const points = (list: Touch[], f: ReturnType<typeof frame>) => list.map((t) => local(t, f));
@@ -189,6 +193,8 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 	// "undefined" to a real element's style.
 	const priorTouchAction = surface.style.touchAction || '';
 	surface.style.touchAction = 'none';
+	const priorAlsoTouchAction = also ? also.style.touchAction || '' : '';
+	if (also) also.style.touchAction = 'none';
 
 	// ── Touch ────────────────────────────────────────────────────────────────
 	// `swipeStart` is deliberately separate from the kernel's pan anchor: the swipe
@@ -202,10 +208,11 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 		const f = frame();
 		const pts = points(mine(e), f);
 		// ONE contact at a press means nothing else of ours is down: a fresh gesture.
-		// Close the last one first. A contact `alsoOwns` claims never reaches this
-		// listener, so its lift is never seen, and without this reset its gesture's
-		// pinch flag would stay set and mute the next swipe. Trust the browser's list
-		// over our own bookkeeping.
+		// Close the last one first. A lift can go unheard: a contact whose target
+		// is removed mid-gesture (the preview re-renders, a chart's hit-surface is
+		// rebuilt) delivers its touchend to a detached node, which never bubbles here.
+		// Without this reset that gesture's pinch flag would stay set and mute every
+		// later swipe. Trust the browser's list over our own bookkeeping.
 		if (pts.length === 1) zoom.up(0);
 		zoom.down(pts);
 		if (pts.length === 1) swipeStart = pts[0];
@@ -359,7 +366,11 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 	// map, so the pair is listed separately and bound through a widened signature
 	// rather than casting each call.
 	const bind = (on: boolean) => {
-		const fn = (on ? surface.addEventListener : surface.removeEventListener).bind(surface) as (
+		bindOn(surface, on);
+		if (also) bindOn(also, on);
+	};
+	const bindOn = (el: HTMLElement, on: boolean) => {
+		const fn = (on ? el.addEventListener : el.removeEventListener).bind(el) as (
 			t: string,
 			l: EventListener,
 			o?: AddEventListenerOptions,
@@ -412,6 +423,7 @@ export function attachPreviewZoom(surface: HTMLElement, opts: PreviewZoomOptions
 		scale: () => zoom.state().scale,
 		dispose() {
 			surface.style.touchAction = priorTouchAction;
+			if (also) also.style.touchAction = priorAlsoTouchAction;
 			ro?.disconnect();
 			ro = null;
 			bind(false);

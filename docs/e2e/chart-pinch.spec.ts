@@ -97,3 +97,47 @@ test('@parity a pinch with one finger on a chart zooms in Present and never turn
 	await expect(zoomBadge(page)).toBeVisible();
 	await expect(dialog.getByText('2 / 3', { exact: true })).toBeVisible();
 });
+
+/** Open Present on the chart slide, mid-deck, with the chart's detail bound. */
+async function presentChartSlide(page: Page) {
+	await gotoStudio(page);
+	await typeDeck(page, DECK);
+	const dialog = await enterPresent(page);
+	await page.keyboard.press('Home');
+	await page.keyboard.press('ArrowRight');
+	await expect(dialog.getByText('2 / 3', { exact: true })).toBeVisible();
+	await expect(dialog.locator('[data-chart-detail="ready"]')).toBeAttached();
+	return { dialog, hit: page.locator('.db-pp-charthit').filter({ visible: true }).first() };
+}
+
+// Present's gesture layer sits UNDER the slide card, which carries the chart's hit-surface, so
+// a gesture that started on a chart never reached it: a swipe did not turn the slide, and a
+// ctrl+wheel (a trackpad pinch) over the chart did not zoom. The card now takes every verb.
+test('@parity in Present, a one-finger swipe that starts on a chart turns the slide', async ({ page }) => {
+	test.skip(!test.info().project.use.hasTouch, 'this project models a device with no touchscreen');
+	const { dialog, hit } = await presentChartSlide(page);
+	const box = await hit.boundingBox();
+	expect(box).not.toBeNull();
+	if (!box) return;
+	const y = box.y + box.height / 2;
+	const x = box.x + box.width * 0.7;
+	const cdp = await page.context().newCDPSession(page);
+	const pt = (px: number) => ({ x: px, y, radiusX: 12, radiusY: 12, force: 1 });
+	await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pt(x)] });
+	for (let i = 1; i <= 5; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [pt(x - 30 * i)] });
+	await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+	await expect(dialog.getByText('3 / 3', { exact: true })).toBeVisible();
+});
+
+test('@parity in Present, a trackpad pinch (ctrl+wheel) over a chart zooms', async ({ page }) => {
+	const { dialog, hit } = await presentChartSlide(page);
+	const box = await hit.boundingBox();
+	expect(box).not.toBeNull();
+	if (!box) return;
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	await page.keyboard.down('Control');
+	await page.mouse.wheel(0, -240);
+	await page.keyboard.up('Control');
+	await expect(zoomBadge(page)).toBeVisible();
+	await expect(dialog.getByText('2 / 3', { exact: true })).toBeVisible();
+});

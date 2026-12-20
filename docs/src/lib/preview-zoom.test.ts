@@ -262,36 +262,56 @@ describe('attachPreviewZoom — which gesture reaches which rule', () => {
 		expect(surface.contains(chart)).toBe(true);
 	});
 
-	it('counts a finger on a node `alsoOwns` claims, though its events never arrive', () => {
-		// Present: the gesture layer sits under the slide card, and the chart's
-		// hit-surface rides the card, so the chart finger's events go to the card and
-		// never reach the layer. Only `touches` on the layer's own events shows it. Before
-		// the fix this pinch read as a one-finger swipe and turned the deck.
+	it('Present: a pinch half on the slide card zooms, and never turns the slide', () => {
+		// Present's gesture layer sits UNDER the slide card, and a chart's hit-surface
+		// rides the card, so the chart finger's events go to the card and never reached
+		// the layer, which then measured the other finger as a swipe. The card is
+		// `alsoOwns`: bound, and counted.
 		const card = document.body.appendChild(document.createElement('div'));
-		const { surface, target, onNav } = harness({ alsoOwns: (n) => card.contains(n) });
+		const { surface, target, onNav } = harness({ alsoOwns: card });
 		const a = (x: number) => at(x, 300, card);
 		const b = (x: number) => at(x, 300, target);
-		surface.dispatchEvent(raw('touchstart', { touches: [a(550), b(450)], targetTouches: [b(450)], changed: [b(450)] }));
+		card.dispatchEvent(raw('touchstart', { touches: [a(550)], targetTouches: [a(550)], changed: [a(550)] }));
+		target.dispatchEvent(raw('touchstart', { touches: [a(550), b(450)], targetTouches: [b(450)], changed: [b(450)] }));
 		for (const d of [40, 80, 100]) {
-			surface.dispatchEvent(raw('touchmove', { touches: [a(550 + d), b(450 - d)], targetTouches: [b(450 - d)], changed: [b(450 - d)] }));
+			card.dispatchEvent(raw('touchmove', { touches: [a(550 + d), b(450 - d)], targetTouches: [a(550 + d)], changed: [a(550 + d)] }));
+			target.dispatchEvent(raw('touchmove', { touches: [a(550 + d), b(450 - d)], targetTouches: [b(450 - d)], changed: [b(450 - d)] }));
 		}
-		surface.dispatchEvent(raw('touchend', { touches: [a(650)], targetTouches: [], changed: [b(350)] }));
+		target.dispatchEvent(raw('touchend', { touches: [a(650)], targetTouches: [], changed: [b(350)] }));
+		card.dispatchEvent(raw('touchend', { touches: [], targetTouches: [], changed: [a(650)] }));
 		expect(onNav).not.toHaveBeenCalled();
 		expect(target.style.transform).toContain('scale(');
+		expect(surface.contains(card)).toBe(false);
 	});
 
-	it('a lift the surface never sees does not mute the next swipe', () => {
-		// The `alsoOwns` finger lifts LAST, on the card, so the surface never hears the
-		// gesture end and its pinch flag stays set. The next press with nothing else down
-		// is a fresh gesture, and must swipe.
+	it('Present: a swipe wholly on the slide card turns the slide; dispose lets the card go', () => {
 		const card = document.body.appendChild(document.createElement('div'));
-		const { surface, target, onNav } = harness({ alsoOwns: (n) => card.contains(n) });
-		const a = (x: number) => at(x, 300, card);
-		const b = (x: number) => at(x, 300, target);
-		surface.dispatchEvent(raw('touchstart', { touches: [a(550), b(450)], targetTouches: [b(450)], changed: [b(450)] }));
-		surface.dispatchEvent(raw('touchmove', { touches: [a(600), b(400)], targetTouches: [b(400)], changed: [b(400)] }));
-		surface.dispatchEvent(raw('touchend', { touches: [a(600)], targetTouches: [], changed: [b(400)] }));
-		// …the card finger lifts here, unheard. Then a clean one-finger swipe:
+		const { onNav, handle } = harness({ alsoOwns: card });
+		expect(card.style.touchAction).toBe('none');
+		const swipe = () => {
+			card.dispatchEvent(raw('touchstart', { touches: [at(700, 300, card)], targetTouches: [at(700, 300, card)], changed: [at(700, 300, card)] }));
+			card.dispatchEvent(raw('touchend', { touches: [], targetTouches: [], changed: [at(500, 305, card)] }));
+		};
+		swipe();
+		expect(onNav).toHaveBeenCalledWith('next');
+		handle.dispose();
+		expect(card.style.touchAction).toBe('');
+		onNav.mockClear();
+		swipe();
+		expect(onNav).not.toHaveBeenCalled();
+	});
+
+	it('a lift the surface never hears does not mute the next swipe', () => {
+		// A contact whose target is removed mid-gesture (the preview re-renders, a
+		// chart's hit-surface is rebuilt) delivers its touchend to a DETACHED node, which
+		// never bubbles to the surface, so the pinch flag is never cleared. The next press
+		// with nothing else of ours down is a fresh gesture, and must swipe.
+		const { surface, box, onNav } = harness();
+		const chart = box.appendChild(document.createElement('div'));
+		const a = (x: number) => at(x, 300, chart);
+		surface.dispatchEvent(raw('touchstart', { touches: [a(450), a(550)], targetTouches: [a(450), a(550)], changed: [a(450), a(550)] }));
+		surface.dispatchEvent(raw('touchmove', { touches: [a(400), a(600)], targetTouches: [a(400), a(600)], changed: [a(400), a(600)] }));
+		chart.remove(); // …both fingers lift on the detached node, unheard.
 		surface.dispatchEvent(touch('touchstart', [[700, 300]]));
 		surface.dispatchEvent(touch('touchend', [[500, 305]]));
 		expect(onNav).toHaveBeenCalledWith('next');
