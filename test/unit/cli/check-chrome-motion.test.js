@@ -27,6 +27,10 @@ describe('each rule catches its hit', () => {
 		['scale-zero', '.x { transform: scale(0); }'],
 		['scale-zero', '<div className="data-[state=open]:zoom-in-0" />'],
 		['no-reduced-motion', '<div className="data-[state=open]:animate-in data-[state=open]:fade-in-0" />'],
+		// #4363: sheetBox's durations with no transition property ran over `transition: all`.
+		['bare-duration', '<div className="ease-out data-[state=open]:duration-500" />'],
+		['bare-duration', "cn('fixed inset-0 duration-[250ms]', className)"],
+		['bare-duration', '<a class="duration-(--dur-menu) ease-out">'],
 	];
 	for (const [id, src] of cases) test(`${id}: ${src}`, () => assert.deepEqual(ids(src), [id]));
 });
@@ -41,6 +45,9 @@ describe("the contract's own way passes", () => {
 		'// a comment may say cubic-bezier( or ease-in or transition-all\nconst a = 1;',
 		'/* transition: width 1s */ .x { opacity: 1 }',
 		"const url = 'https://example.com/a'; .x { transition: opacity 1s }",
+		'<div className="transition-[translate,opacity] data-[state=open]:duration-500" />',
+		'<div className="hover:transition-colors duration-150" />',
+		"el.animate(kf, { duration: 200, easing: 'ease-out' }); const k = 'duration-label';",
 	];
 	for (const src of clean) test(src.slice(0, 70), () => assert.deepEqual(ids(src), []));
 });

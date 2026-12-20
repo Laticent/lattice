@@ -155,10 +155,12 @@ don't count. It fails on:
 | a bare `ease-in` | 1 |
 | `transition-[…]` or a CSS `transition` naming a layout property, or `all` | 7 |
 | `transition-all` | 7 |
+| a class string with a `duration-*` and no `transition*` class: it runs over `transition: all` (#4363) | 7 |
 | `scale(0)`, `zoom-in-0`, `scale-0` | 5 |
 | a file with `animate-in` / `animate-out` and no reduced-motion variant (`motion-reduce:`, `motion-safe:`, or an `lx-*-motion` class) | 11 |
 
-**It is a ratchet.** `MOTION_BUDGET` holds each file's hits on 2026-12-19 (40 in 28 files). A file
+**It is a ratchet.** `MOTION_BUDGET` holds each file's hits on 2026-12-19, plus the bare-`duration-*`
+hits on 2026-12-20, when that rule landed (34 in 22 files, #4379). A file
 may hold at most its count, a file not listed holds none, and a file below its count fails until you
 lower the count (delete it at 0). It only falls. Never raise a count; fix the motion instead.
 
