@@ -114,7 +114,7 @@ export function spanHolds(a: string, b: string, span: EditSpan): EditSpan | null
 export type Side = { tag?: string; content?: string; info?: string; markup?: string; meta?: unknown };
 
 /** How the last updates went, for tests and the benchmark. */
-export const deckModelStats = { full: 0, incremental: 0, reparsedLines: 0, fullLines: 0, fullDecks: 0 };
+export const deckModelStats = { full: 0, incremental: 0, reparsedLines: 0, fullLines: 0, fullDecks: 0, cellVisits: 0 };
 
 /**
  * One authored slide's share of the tape, as it was written. A segment never changes after it is made;
@@ -168,6 +168,8 @@ function segmentsOf(tape: Int32Array, length: number, side: ReadonlyMap<number, 
 	// The table spending, in line order as the parse recorded it, walked once the same way: a deck of many slides with
 	// short table rows records thousands, and scanning them all per slide made a full parse quadratic.
 	let c = 0;
+	// Each table entry the walk reads, so a test can count the walk instead of timing it (HARD RULE #32).
+	let visits = 0;
 	const make = (end: number, nextLine: number, closed: boolean) => {
 		let sideHere: Map<number, Side> | null = null;
 		for (; k < keys.length && keys[k] < end; k++) {
@@ -181,6 +183,7 @@ function segmentsOf(tape: Int32Array, length: number, side: ReadonlyMap<number, 
 		let cellsHere: number[] | null = null;
 		let spent = 0;
 		for (; c < cells.length && (cells[c] < nextLine || !closed); c += 2) {
+			visits++;
 			(cellsHere ??= []).push(cells[c], cells[c + 1]);
 			spent += cells[c + 1];
 		}
@@ -193,6 +196,7 @@ function segmentsOf(tape: Int32Array, length: number, side: ReadonlyMap<number, 
 		if (tape[at + T_KIND] === KIND.hr && tape[at + T_LEVEL] === 0) make(i + 1, tape[at + T_L0] + 1, true);
 	}
 	make(length, Math.max(line, lineTo), false);
+	deckModelStats.cellVisits += visits;
 	return out;
 }
 
