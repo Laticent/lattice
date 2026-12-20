@@ -9,7 +9,7 @@ tags: []
 line: phone-sheet-tap
 state: working
 checkpoint: 90% (kirk)
-updated: 2026-12-20T13:15:41Z
+updated: 2026-12-20T14:03:52Z
 budget: "1 agent run (Opus), one checker: code review done, grade pending"
 goal: phone sheets snap on focus again
 waits_on: none
