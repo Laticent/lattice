@@ -1,0 +1,86 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "tabs",
+  "kind": "component",
+  "purpose": "Views that share one place, each tab owning a panel: Radix Tabs with full tab and tabpanel wiring.",
+  "whenToUse": [
+    {
+      "title": "Panels behind tabs",
+      "body": "When each tab has its own content panel that should be linked for screen readers."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Switching a view the caller renders",
+      "body": "Use PillTabs, which has no panels and folds into a menu when narrow."
+    }
+  ],
+  "related": [
+    {
+      "name": "pill-tabs",
+      "when": "for a row of view switches without panels"
+    }
+  ],
+  "exports": [
+    "Tabs",
+    "TabsContent",
+    "TabsList",
+    "TabsTrigger",
+    "tabsListVariants"
+  ],
+  "dependencies": {
+    "npm": [
+      "class-variance-authority",
+      "radix-ui",
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [],
+  "themeColors": [
+    "background",
+    "foreground",
+    "input",
+    "muted",
+    "muted-foreground",
+    "ring"
+  ],
+  "props": [
+    {
+      "name": "variant (TabsList)",
+      "type": "\"default\" | \"line\"",
+      "default": "default",
+      "description": "A filled track or an underline."
+    },
+    {
+      "name": "orientation (Tabs)",
+      "type": "\"horizontal\" | \"vertical\"",
+      "default": "horizontal",
+      "description": "Direction."
+    }
+  ],
+  "a11y": {
+    "role": "tablist, tab and tabpanel",
+    "keyboard": [
+      {
+        "keys": "Arrow keys",
+        "action": "move between tabs"
+      },
+      {
+        "keys": "Home / End",
+        "action": "first or last tab"
+      },
+      {
+        "keys": "Tab",
+        "action": "moves from the tab into its panel"
+      }
+    ],
+    "notes": []
+  },
+  "states": [
+    "active",
+    "inactive",
+    "focus-visible",
+    "disabled"
+  ]
+}

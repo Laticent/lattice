@@ -1,0 +1,94 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "help-tip",
+  "kind": "component",
+  "purpose": "A small ⓘ button beside a label that opens one paragraph of help, on tap, Enter, Space or mouse hover.",
+  "whenToUse": [
+    {
+      "title": "Help for a setting",
+      "body": "When the label stays short and the full explanation is one tap away."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "A hint on an icon button",
+      "body": "Use Tip from tooltip, with an aria-label on the button."
+    },
+    {
+      "title": "Essential information",
+      "body": "If every reader needs it, put it in the row as text."
+    }
+  ],
+  "related": [
+    {
+      "name": "tooltip",
+      "when": "for a short hint on an icon-only control"
+    },
+    {
+      "name": "popover",
+      "when": "for richer content than one paragraph"
+    }
+  ],
+  "exports": [
+    "HelpTip"
+  ],
+  "dependencies": {
+    "npm": [
+      "lucide-react",
+      "react"
+    ],
+    "ui": [
+      "popover"
+    ]
+  },
+  "cssVars": [
+    "--accent",
+    "--accent-soft",
+    "--text-heading"
+  ],
+  "themeColors": [
+    "muted-foreground"
+  ],
+  "props": [
+    {
+      "name": "label",
+      "type": "string",
+      "description": "Accessible name for the button: \"More about <setting>\". Required."
+    },
+    {
+      "name": "children",
+      "type": "ReactNode",
+      "description": "The explanation."
+    },
+    {
+      "name": "side / align",
+      "type": "Popover side and align",
+      "default": "left / start",
+      "description": "Where it opens."
+    }
+  ],
+  "a11y": {
+    "role": "button that opens a dialog-like popover",
+    "keyboard": [
+      {
+        "keys": "Enter / Space",
+        "action": "opens it"
+      },
+      {
+        "keys": "Escape",
+        "action": "closes it"
+      }
+    ],
+    "notes": [
+      "A hover-opened tip does not take focus; a tap or key-opened one does.",
+      "It mounts its Popover only when first opened, so a list of twenty rows stays cheap."
+    ]
+  },
+  "states": [
+    "closed",
+    "open",
+    "hover",
+    "focus-visible"
+  ],
+  "motion": "The popover fades and zooms, as Popover does."
+}
