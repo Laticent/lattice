@@ -174,16 +174,18 @@
  * box-sizing + border defaults shadcn components assume, plus form-control
  * inheritance — without touching the rest of the page. */
 @layer base {
-	/* Preflight parity for BLOCK TEXT. The kit spaces with gap and padding only, so the browser's
-	 * default margins and paddings on these elements are noise it never asked for. They came out
-	 * of Settings first (2026-12-12-studio-settings-ia.md): without global Preflight a <p> kept
-	 * its 1em margin and a <fieldset> its own, so the gap under a heading measured 8, 16 or 20px
-	 * by what followed it. A fresh agent then built a panel whose fieldsets sat 16px in from the
-	 * rest (the legend's side padding and the fieldset's own). Zeroed for the whole island now,
-	 * in base: above the browser, below every utility, so `p-4` or `mb-2` on one still wins. */
-	.lx-ui :where(h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd, hr, fieldset, legend) {
+	/* Settings spaces itself with gap and padding only. Without global Preflight a <p> keeps the
+	 * browser's 1em margin and a <fieldset> its own, so the gap under a heading came out 8, 16 or
+	 * 20px by what followed it. Cleared here, in base: above the browser, below every utility.
+	 * 2026-12-12-studio-settings-ia.md.
+	 *
+	 * Settings only, on purpose. The kit's own reset (components/ui/tokens.css) zeroes block text
+	 * across `.lx-ui`, but about 300 Studio paragraphs and fieldsets still lean on the browser's
+	 * spacing, so the site keeps this narrow rule until they are swept (owner, 2026-12-20, event
+	 * 4320319b: "Kit only for now"; followups.d/4402-p1-studio-full-reset-sweep.md). */
+	.lx-ui [data-settings-body] :where(p),
+	.lx-ui [data-settings-body] :where(fieldset) {
 		margin: 0;
-		padding: 0;
 	}
 	.lx-ui,
 	.lx-ui *,

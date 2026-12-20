@@ -18,20 +18,23 @@ unblocks: S4
 ---
 
 ## Where it stands
-- Item 1, the reset: committed, but it MOVES the Studio (census on the PR): inspector notes lose 11px,
-  Coach/Live/Library/Reader intros lose 10 to 13px. Decision card posted on the PR; asked the command
-  center (`ask #4402`). Recommendation: the kit only, for now. Hold until answered.
+- Item 1, the reset: the owner chose the kit only. The block-text rule lives in ui/tokens.css (the site
+  does not load it); tailwind.css keeps its Settings-only rule. The sweep is
+  followups.d/4402-p1-studio-full-reset-sweep.md. Zero-diff proof needs a fresh build.
 - Item 2, Stack/Grid/Container: done, with tests and failing arms.
 - Item 3, kit margins: done (command, help-tip, table), with before/after measurements. KIT_MARGINS
   shrinks once #4378 merges.
 
 ## Open questions
-- Reset scope: the whole site, or the kit only for now (card on #4402).
+None.
+
+## Owner answers
+- 2026-12-20, command center event 4320319b-730c-4598-99bc-debd2a6bf6de, on "where should the reset apply?": "Kit only for now (Recommended)"
 
 ## Next steps, in order
-1. **P1 · Apply the owner's reset answer**
-   - why: claims 1 and 2
-   - where: styles/tailwind.css, e2e/lx-ui-reset.spec.ts
+1. **P1 · Inbox round 1: score it**
+   - why: claim 9; builder agent running
+   - where: scratchpad inbox app
 2. **P2 · After #4378: manifests, SKILL.md, KIT_MARGINS**
    - why: claims 5, 6, 7
    - where: merge main, then `npm run build`
