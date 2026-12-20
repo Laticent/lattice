@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: fix-pinch-on-chart-hit-surface
 state: working
-updated: 2026-12-20T22:06:59Z
+updated: 2026-12-20T22:08:43Z
 budget: 1 agent run (Opus checker)
 goal: a pinch with one finger on a chart zooms in the Studio preview and Present
 waits_on: none
@@ -25,7 +25,7 @@ None.
 1. **P1 · Repeat/load runs, PR, checker code review + grade, 🚦 card**
    - why: the merge gate
    - where: this branch
-   - done when: `card ready #N <sha> <level>` sent to the command center
+   - done when: the card-ready line sent to the command center
    - evidence: chart-pinch.spec.ts at --repeat-each 10 and under load
    - verify: npm run queue:precheck exits 0
 ## Gotchas met
