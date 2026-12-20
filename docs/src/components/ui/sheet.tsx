@@ -47,7 +47,16 @@ function SheetOverlay({
   )
 }
 
-/** The box a sheet draws on each side — shared with `PanelSheet`'s persistent variant. */
+/** The box a sheet draws on each side — shared with `PanelSheet`'s persistent variant.
+ *  `lx-sheet` transitions only `translate` and `opacity` (engineering/motion.md §4 rule 7). A transition over
+ *  `transition-property`'s initial value, `all`, animated every layout change on an open sheet for 500 ms: a phone
+ *  sheet's lift onto the keyboard (`bottom`, `height`), and the room a sheet makes under a toast (`padding-bottom`,
+ *  ui/panel.tsx TOAST_ROOM), which left Share's Download button under the toast for the first
+ *  frames (share-export-step-bound.spec.ts). Those land at once.
+ *  Each side also makes room under a bottom toast (`--toast-reach`, ui/toast-reach.ts; ui/panel.tsx TOAST_ROOM): a
+ *  right-hand sheet stands under the bottom-right toast at every width, and on a phone (600 px or less, Sonner's phone
+ *  layout) the toast spans the width, so a left-hand sheet does too. A bottom sheet's room is the phone panel's own
+ *  (ui/panel.tsx `TOAST_ROOM_MOBILE`, with the keyboard). */
 export function sheetBox(side: "top" | "right" | "bottom" | "left") {
   return cn(
     // `lx-sheet` + `lx-sheet-<side>` (tailwind.css): a transition, not keyframes, so a sheet reversed mid-slide turns
@@ -55,8 +64,8 @@ export function sheetBox(side: "top" | "right" | "bottom" | "left") {
     // Radix, fades instead of sliding with reduced motion, and stops while a finger drags it (ui/swipe-dismiss.ts).
     "lx-sheet fixed z-50 flex flex-col gap-4 bg-background shadow-lg",
     `lx-sheet-${side}`,
-    side === "right" && "inset-y-0 right-0 h-full w-3/4 border-l sm:max-w-sm",
-    side === "left" && "inset-y-0 left-0 h-full w-3/4 border-r sm:max-w-sm",
+    side === "right" && "inset-y-0 right-0 h-full w-3/4 border-l pb-[var(--toast-reach)] sm:max-w-sm",
+    side === "left" && "inset-y-0 left-0 h-full w-3/4 border-r max-[600px]:pb-[var(--toast-reach)] sm:max-w-sm",
     side === "top" && "inset-x-0 top-0 h-auto border-b",
     side === "bottom" && "inset-x-0 bottom-0 h-auto border-t"
   )
