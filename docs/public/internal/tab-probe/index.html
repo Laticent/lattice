@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tab probe</title>
+<style>
+  :root { color-scheme: light dark; --bg: #ffffff; --fg: #111111; --muted: #444444; --line: #bbbbbb; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #111111; --fg: #f4f4f4; --muted: #cccccc; --line: #555555; } }
+  body { margin: 0; padding: 16px; background: var(--bg); color: var(--fg); font: 20px/1.4 system-ui, sans-serif; }
+  h1 { font-size: 22px; font-weight: 600; color: var(--muted); }
+  #label { font-size: 72px; font-weight: 700; letter-spacing: 0.05em; padding: 8px 0 16px; }
+  ul { list-style: none; padding: 0; }
+  li { padding: 10px 0; border-top: 1px solid var(--line); word-break: break-all; }
+  a { color: inherit; font-size: 24px; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Tab probe (internal, for #4381)</h1>
+<div id="label">...</div>
+<ul id="carriers"></ul>
+<p><a href="./" target="_blank" rel="noopener">new tab</a></p>
+<script src="./probe.js"></script>
+</body>
+</html>
