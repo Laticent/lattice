@@ -94,8 +94,7 @@
       "A tap on the dimmed page closes it; a drag that started inside does not.",
       "On close, focus returns to whatever opened it, Trigger or not.",
       "It sets data-settled once its entrance has finished, for code or tests that must wait for it.",
-      "Until S3 it imports two app-only files (focus-return, persistent-surface); S3 removes them before the kit ships.",
-      "Layout: SheetContent is a flex column with gap-4 and no padding of its own; SheetHeader and SheetFooter pad themselves (p-4), and SheetFooter sits at the bottom. Give your body px-4 and flex-1 min-h-0 overflow-y-auto so it scrolls between them. A bottom sheet on a phone: side=\"bottom\" with max-h-[92dvh]."
+      "Until S3 it imports two app-only files (focus-return, persistent-surface); S3 removes them before the kit ships."
     ]
   },
   "states": [

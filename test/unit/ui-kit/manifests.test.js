@@ -17,7 +17,7 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const UI = path.join(ROOT, 'docs/src/components/ui');
 
-/** The kit: 32 components and 2 helpers. Adding a file here means writing its manifest. */
+/** The kit: 34 components and 4 helpers. Adding a file here means writing its manifest. */
 const KIT = [
 	'badge', 'breadcrumb', 'button', 'card', 'checkbox', 'collapsible', 'command', 'container', 'dialog', 'dropdown-menu',
 	'fire-once-button', 'grid', 'help-tip', 'input', 'kbd', 'label', 'pill-tabs', 'popover', 'radio-group', 'resizable',

@@ -32,7 +32,7 @@ checked against the code; the rest is written by hand.
    `class-variance-authority`, `lucide-react`, plus `cmdk`, `sonner` and `react-resizable-panels`
    for the components that use them (`react-resizable-panels` at v4 or later). You need React 19,
    Tailwind v4 and `tw-animate-css`: it supplies the `animate-in`, `fade-*`, `zoom-*` and
-   `slide-in-from-*` classes every manifest's `motion` relies on. `tokens.css` imports it for you.
+   `slide-in-from-*` classes every manifest's `motion` relies on. The kit's built `tokens.css` imports it.
 3. **Import `tokens.css`** after Tailwind. It holds the control layer (`--ctl-*`: sizes, radii,
    rings), the z scale (`--z-*`), the bridge from Tailwind theme colors to palette roles, and a
    reset scoped to `.lx-ui`. The reset stands in for Tailwind's Preflight: inside `.lx-ui`, headings,
@@ -43,6 +43,10 @@ checked against the code; the rest is written by hand.
    the page: give `html, body` the background, text color and font yourself
    (`background: var(--bg); color: var(--text-body); font-family: var(--font-body)`), or the edges
    stay white in dark mode.
+   **Status:** the kit's build assembles `tokens.css` (the plan's slice 4). In this repository today,
+   `components/ui/tokens.css` holds only the block-text reset; the control layer, z scale, bridge,
+   motion tokens and the rest of the reset are in the site's `styles/tailwind.css`, which an app
+   outside the site has to copy until that build lands.
 4. **Put `class="lx-ui"` on the root** of every React tree that renders kit components: your app's
    root, or the element you mount a React island into on a page that is not a kit app. The page that
    mounts the tree adds it, never a component or panel you write. The kit's portaled surfaces (dialog,
@@ -156,6 +160,10 @@ control layer, which mixes these roles. Charts that use the `chart-*` colors als
   through `tailwind-merge`, so a caller's class wins over the component's own.
 - **Do not wrap a `radio`-variant item around its label.** It has no room for text: its children
   become a hidden name. Put the visible label beside it.
+- **Lay out a sheet's body yourself.** `SheetContent` is a flex column with `gap-4` and no padding;
+  `SheetHeader` and `SheetFooter` pad themselves (`p-4`), and the footer sits at the bottom. Give the
+  body `px-4 flex-1 min-h-0 overflow-y-auto` so it scrolls between them. On a phone, a bottom sheet
+  (`side="bottom"`) with `max-h-[92dvh]`.
 - **Give a dialog a `DialogTitle`.** It is the dialog's name. A description is optional.
 - **Make a `CardTitle` a heading with `role="heading"` and `aria-level`.** That keeps its look; a
   nested `<h2>` takes your page's heading styles instead.
