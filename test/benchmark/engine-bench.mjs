@@ -997,6 +997,26 @@ async function slideFactsTier() {
   return { summary };
 }
 
+// ── LENTE GROUP (its own process) ────────────────────────────────────────────
+//
+// The gates were set from the group run alone, and in this long-lived process, after the tiers before it, its rows read
+// 20 to 60% higher: their heap and compiled code, not the code the rows time (test/benchmark/lente-bench.mjs header). It
+// runs in a fresh process; its table goes to this output and its result comes back on one tagged line.
+const LENTE_BENCH = join(ROOT, 'test/benchmark/lente-bench.mjs');
+async function lenteTierOwnProcess() {
+  if (!existsSync(LENTE_BENCH)) return null;
+  const { spawnSync } = await import('node:child_process');
+  const { LENTE_TIER_TAG } = await import('./lente-bench.mjs');
+  const r = spawnSync(process.execPath, [LENTE_BENCH, '--json'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], timeout: 900_000, maxBuffer: 64 << 20 });
+  const lines = String(r.stdout ?? '').split('\n');
+  const tagged = lines.findLast((l) => l.startsWith(LENTE_TIER_TAG));
+  process.stdout.write(`${lines.filter((l) => !l.startsWith(LENTE_TIER_TAG)).join('\n')}\n`);
+  // A group that printed no result measured nothing: that is not a pass (the --check verdict below says so).
+  if (!tagged) return { t: { summary: [], skipped: `the Lente group printed no result (exit ${r.status ?? r.signal}${r.error ? `, ${r.error.message}` : ''})` }, over: [] };
+  const t = JSON.parse(tagged.slice(LENTE_TIER_TAG.length));
+  return { t, over: (t.summary ?? []).filter((/** @type {{ verdict: string }} */ x) => x.verdict === 'OVER').map((/** @type {{ dataset: string }} */ x) => x.dataset) };
+}
+
 // ── SPLIT TIER (Fluid: the structural split, through Fluido's plan) ──────────
 //
 // `structuralSplit` is the one preprocessor every surface calls, and Fluido's `planSlide` makes its
@@ -3633,9 +3653,9 @@ async function main() {
   const cssCheck = await cssCheckTier();
   // Its own process (~5s), and blessed: the inline-code dispatcher's HARD RULE #19 record.
   const inline = await inlineSpanTier(inlineRuns);
-  // In-process (~20s), GATED on absolute budgets, not the baseline: Lente's keystroke through the deck's Doc
-  // (2026-12-11-lente-deck-state-machine.md §7). Loaded at run time, so a base tree without it skips the group.
-  const lente = await import('./lente-bench.mjs').then((m) => m.lenteTier().then((t) => ({ t, over: m.lenteOverBudget(t) })), () => null);
+  // Its own process (~60s), GATED on absolute budgets, not the baseline: Lente's keystroke through the deck's Doc
+  // (2026-12-11-lente-deck-state-machine.md §7). A base tree without it skips the group.
+  const lente = await lenteTierOwnProcess();
   const exp = wantExport ? await exportTier() : null;
   const sweep = wantSweep ? await sweepTier() : null;
   const callouts = wantCallouts ? await calloutsTier() : null;

@@ -26,7 +26,12 @@
 // split or merge pays, recorded so a regression there is visible.
 //
 //   node test/benchmark/lente-bench.mjs            # the group alone, with its verdict (exit 1 over budget)
-//   npm run bench / bench:check                    # the group inside the whole bench
+//   npm run bench / bench:check                    # the group in its own process, its verdict read by the bench
+//
+// ITS OWN PROCESS. The gates were set from this group run alone, and inside the bench's long-lived process, after twenty
+// other tiers, its rows read 20 to 60% higher (the cold row 3.6 to 5.0 ms against 3.0 alone, 2026-12-20): the earlier
+// tiers' heap and compiled code, not the code these rows time. So `npm run bench` runs it in a fresh process, as it runs
+// the slide-facts timer, and reads the result from the `LENTE-TIER` line (`--json`).
 
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -191,9 +196,10 @@ function factsRows(facts, openDeck, text) {
   // Every slide's facts, as the host API reads them (`recordsFor`: the folds, `slide()`, the watchers), not the Doc's raw
   // hook, which also fingerprints each slide for its own cache. A cold read needs slide texts no earlier read cached,
   // so each sample retitles every slide; identical slides still share one entry, as the note's bench counted them.
+  // Fifteen samples a run after two to warm: the median of five read one GC pause as the row's cost (followup 4351-p1).
   const cold = (r) => {
     const out = [];
-    for (let k = 0; k < 7; k++) {
+    for (let k = 0; k < 17; k++) {
       const doc = openDeck(text.replace(/^(#{1,2} .*)$/gm, `$1 c${r}k${k}`));
       const t = performance.now();
       facts.recordsFor(doc);
@@ -355,10 +361,14 @@ export function lenteOverBudget(tier) {
   return (tier?.summary ?? []).filter((r) => r.verdict === 'OVER').map((r) => r.dataset);
 }
 
+/** The line `npm run bench` reads this group's result from, when it runs the group in its own process (`--json`). */
+export const LENTE_TIER_TAG = 'LENTE-TIER ';
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const tier = await lenteTier();
   const over = lenteOverBudget(tier);
-  if (tier.skipped) process.exitCode = 1;
+  if (process.argv.includes('--json')) console.log(LENTE_TIER_TAG + JSON.stringify(tier));
+  else if (tier.skipped) process.exitCode = 1;
   else if (over.length) {
     console.error(`\nLente over its §7 budget: ${over.join(', ')}.`);
     process.exitCode = 1;

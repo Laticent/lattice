@@ -532,10 +532,7 @@ describe('deck facts: the host API and its watchers (§4, §4.1)', () => {
       assert.ok(Object.isFrozen(a));
       for (const v of Object.values(a)) if (v && typeof v === 'object') assert.ok(Object.isFrozen(v));
     }
-    assert.throws(() => {
-      'use strict';
-      facts.get('components').value.push('x');
-    }, TypeError);
+    assert.throws(() => facts.get('components').value.push('x'), TypeError);
   });
   it('cssModules is never watched on the typing path', () => {
     assert.throws(() => createDeckFacts(openDeck(SRC)).watch(['cssModules'], {}, () => {}), /never watched on the typing path/);
