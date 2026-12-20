@@ -34,7 +34,9 @@ checked against the code; the rest is written by hand.
    the `animate-in`, `fade-*`, `zoom-*` and `slide-in-from-*` classes every manifest's `motion` relies on.
 3. **Import `tokens.css`** after Tailwind. It holds the control layer (`--ctl-*`: sizes, radii,
    rings), the z scale (`--z-*`), the bridge from Tailwind theme colors to palette roles, and a
-   small reset scoped to `.lx-ui`.
+   reset scoped to `.lx-ui`. The reset stands in for Tailwind's Preflight: inside `.lx-ui`, headings,
+   paragraphs, lists, `figure`, `blockquote`, `dl`, `dd`, `hr`, `fieldset` and `legend` have no margin
+   or padding, and controls inherit the page font. Your layouts look the same with or without Preflight.
 4. **Put `class="lx-ui"` on the root** of every React tree that renders kit components: your app's
    root, or the element you mount a React island into on a page that is not a kit app. The page that
    mounts the tree adds it, never a component or panel you write. The kit's portaled surfaces (dialog,
@@ -90,7 +92,9 @@ control layer, which mixes these roles. Charts that use the `chart-*` colors als
 | Feedback that needs no answer | `sonner` (`toast()`) | `dialog` |
 | A status or tag | `badge` | `kbd` |
 | A shortcut | `kbd` | `badge` |
-| A column of things | `stack` | margins on children |
+| A column, or a row, of things | `stack` (`direction="row"` for a row) | margins on children |
+| Equal columns: cards, tiles, a two-column form | `grid` (`cols`, or `min` to fit by width) | a wrapping row |
+| A page's centered content column | `container` | `mx-auto` with a max width |
 | A bar of controls | `toolbar`, with a vertical `separator` (`h-5`) between groups | a plain `div` |
 | A grouped topic | `card` | nested cards |
 | Rows with shared columns | `table` | a grid of `div`s |
@@ -102,18 +106,18 @@ control layer, which mixes these roles. Charts that use the `chart-*` colors als
 - **Name every control.** Put a `label` beside every field (`htmlFor` its `id`; on a `select`, the
   `id` goes on `SelectTrigger`). Give an icon-only button an `aria-label`. `Tip` shows a hint and
   adds it to the description; it does not name the button.
-- **Name every group.** For a visible caption, wrap the group in `<Stack as="fieldset" className="m-0 p-0">`
-  with a `<legend>` that has the `label` look (`text-sm font-medium`). The reset drops a fieldset's
-  border but not its margin and padding, hence `m-0 p-0`. A legend sits outside the flex flow, so `gap`
-  does not reach it, and the browser pads its sides: give it `px-0 pb-2`. Without a legend, give the
-  `radio-group` or `toggle-group` an `aria-label`, or `pill-tabs` its `ariaLabel` prop.
-- **A settings row** is a flex row, `flex items-center justify-between gap-4`: the `label` on the left
+- **Name every group.** For a visible caption, wrap the group in `<Stack as="fieldset">` with a
+  `<legend>` that has the `label` look (`text-sm font-medium`). A legend sits outside the flex flow, so
+  `gap` does not reach it: give it `pb-2`. Without a legend, give the `radio-group` or `toggle-group` an
+  `aria-label`, or `pill-tabs` its `ariaLabel` prop.
+- **A settings row** is `<Stack direction="row" justify="between" gap="4">`: the `label` on the left
   (with any helper line under it, `text-sm text-muted-foreground`, tied to the control by
   `aria-describedby`), the control on the right.
-- **Space with `gap`, never margins.** Use `stack` for a column and a flex row with `gap`
-  (`flex items-center gap-2`) for a row. Use `gap-2` inside a group and `gap-4` to `gap-6` between
-  groups. The reset leaves margins alone on elements that have them, so margins come out different
-  from one element to the next.
+- **Space with `gap`, never margins.** Use `stack` for a column or a row (`direction="row"` centers the
+  children across; `align="baseline"` lines up text of different sizes), `grid` for equal columns, and
+  `container` once around a page's content. Use `gap="2"` inside a group and `gap="4"` to `gap="6"`
+  between groups. A margin can lose to a reset the host page owns, so it comes out different from one
+  page to the next; a gap cannot.
 - **Know the defaults.** An icon inside a `button` is 16px (12px at `xs` and `icon-xs`) unless it
   sets its own `size-*`; the other `icon` sizes set the button, not the icon. A `select` trigger is as wide as its value (`w-fit`);
   add `w-48` or similar for a column of fields. `CardHeader` puts a `CardAction` in a right-hand
@@ -155,6 +159,27 @@ Each manifest's `a11y.keyboard` lists the keys that component answers. In short:
   in the `ring` color (`--ctl-ring-edge`); button, input and textarea also read `--ctl-ring` and
   `--ctl-ring-width`, checkbox and switch `--ctl-focus-width`, and slider and help-tip outline in
   `--accent`. Two rely on the site's stylesheet today: pill-tabs and the command input have no focus
-  style of their own (S3's `tokens.css` carries it).
+  style of their own, and `tokens.css` does not carry one yet.
 - **Tooltips:** they open on hover or keyboard focus, never on a tap. Help that a phone user needs
   goes in `help-tip`.
+
+## Phones
+
+Every claim here is checked in WebKit only (Playwright's iPhone profile), not yet on a real iPhone.
+
+- **Inputs are 16px below 768px.** `input` and `textarea` use `text-base md:text-sm`, because iPhone
+  Safari zooms the page when a field under 16px takes focus. A `text-sm` or `text-xs` you add wins
+  through `tailwind-merge` and brings the zoom back; use `md:text-sm` if you want smaller text on wide
+  screens only.
+- **The software keyboard.** `useKeyboardInset(true)` (from `keyboard-inset`) publishes three variables
+  on `<html>` while it is on: `--kb`, the keyboard's height; `--vvh`, the visible height; and `--vv-top`,
+  where the visible area starts. Size a bottom panel from `--vvh` and lift it by `--kb`; `100dvh` still
+  runs behind the keyboard on iOS. The kit's `sheet` does not lift above the keyboard yet, so keep a
+  field in a bottom `sheet` near its top.
+- **Tap targets are 44px on a phone.** Most controls are 36px tall (`h-9`); `dialog`'s close button is
+  the one that grows to 44px on a coarse pointer by itself. For a control a thumb taps often, add
+  `pointer-coarse:min-h-11` (and `pointer-coarse:min-w-11` on an icon button).
+- **Never put needed information in a `Tip`.** A tap does not open a tooltip. Name icon-only buttons with
+  `aria-label` and put the help a phone user needs in `help-tip`, which opens on a tap.
+- **One layout from 360px up.** Wrap the page in `container` (16px gutter on a phone), use `grid` with
+  `min` for card galleries, and `stack` with `wrap` for rows of chips, so nothing scrolls sideways.

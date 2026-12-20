@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 // container.tsx — a page's content column: centered, capped at a readable width, and never flush
 // with a phone's edge.
 //
-// Centered WITHOUT a margin. `mx-auto` is the usual way, and the kit has no margins (they collapse
+// Centered WITHOUT a margin. An auto side margin is the usual way, and the kit has no margins (they collapse
 // and vanish under the site's resets; see stack.tsx). Instead the side padding grows to center the
 // content: padding-inline is the larger of the gutter and half the space left over past the cap.
 // Percent padding resolves against the parent's width, which is this element's own width, so one
