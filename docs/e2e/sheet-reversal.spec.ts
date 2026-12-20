@@ -73,9 +73,8 @@ test.describe('a sheet reverses mid-slide', () => {
 		const sheet = await openSheet(page, /mobile|phone/.test(info.project.name));
 		const handle = await sheet.elementHandle();
 		const overlay = await page.locator('[data-slot="sheet-overlay"]').last().elementHandle();
-		await page.keyboard.press('Escape');
-		// The closing sheet is the same node, still mounted, and moving out.
-		await expect(sheet).toHaveCount(0); // no OPEN sheet left
+		// The watch starts, then the close fires, in one call inside the page: a Playwright round trip between the two can
+		// outlast the 300 ms exit under load, and the box would be gone before anything watched it.
 		const seen = await handle?.evaluate(async (el, scrim) => {
 			let last = 0;
 			// The frame each node left the page in. Rule 9 is about frames: the overlay is never gone in a frame before the
@@ -90,7 +89,11 @@ test.describe('a sheet reverses mid-slide', () => {
 				if (scrim && !scrim.isConnected && overlayGone < 0) overlayGone = frame;
 			});
 			watch.observe(document.body, { childList: true, subtree: true });
+			document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
+			// The closing sheet is the same node, still mounted, and moving out.
+			let closed = false;
 			while (el.isConnected) {
+				if (el.getAttribute('data-state') === 'closed') closed = true;
 				const t = getComputedStyle(el).translate;
 				const [x, y = '0px'] = t === 'none' ? ['0px'] : t.split(' ');
 				const part = (v: string, size: number) => (v.endsWith('%') ? Math.abs(parseFloat(v)) : (Math.abs(parseFloat(v)) / size) * 100);
@@ -99,9 +102,11 @@ test.describe('a sheet reverses mid-slide', () => {
 				frame++;
 			}
 			watch.disconnect();
-			return { last, overlayFirst: !scrim || (overlayGone !== -1 && overlayGone < boxGone) };
+			return { closed, last, overlayFirst: !scrim || (overlayGone !== -1 && overlayGone < boxGone) };
 		}, overlay);
-		// Unmounted only once it had slid (nearly) all the way out...
+		// Escape closed it, the same node...
+		expect(seen?.closed).toBe(true);
+		// ...unmounted only once it had slid (nearly) all the way out...
 		expect(seen?.last).toBeGreaterThan(95);
 		// ...and the overlay did not leave in an earlier frame than the box (motion.md rule 9: the overlay leaves last).
 		expect(seen?.overlayFirst).toBe(false);
