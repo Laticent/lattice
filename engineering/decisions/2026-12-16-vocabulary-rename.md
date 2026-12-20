@@ -119,14 +119,14 @@ Order matters: free the word first.
 4. Skills and agent docs: `lattice-component` → `lattice-layout`, `lattice-component-showcase` →
    `lattice-layout-showcase`, `lattice-chart-component` → `lattice-chart-kind`, `design/skills/*.md`,
    `.claude/skills/`, `AGENTS.md`, `CLAUDE.md`.
-5. `cover-layout:` is reviewed in slice R1: it picks the cover's composition, which is a variant of
-   one layout, not a layout. The proposal is `cover:`.
+5. `cover-layout:` → `cover:` (owner, 2026-12-20): it picks the cover's composition, which is a
+   variant of one layout, not a layout.
 
 ### 3.5 The four decisions
 
 "The four axes" (75 mentions in 52 files) → "the four decisions": Purpose · Layout · Content · Theme.
-`design/concepts.md` is rewritten around them. The manifest fields `function`, `form` and `substance`
-are reviewed in R1 (open item 2, §6).
+`design/concepts.md` is rewritten around them. The manifest fields follow (owner, 2026-12-20, §6
+item 2): `function` → `purpose`, `form` → `frame`, `substance` → `content`.
 
 ## 4. How: one script, run in order, proven by pixels
 
@@ -174,22 +174,27 @@ multi-file refactor).
 | R4 | Stale-key lint rule with `--fix`, Studio fix on open, Marp bridge mapping both ways | hand |
 | R5 | Theme: `preset:` → `theme:`, default palette per theme, "built-in finish" | script + hand |
 | R6 | Finish: `backdrop:` → `finish:` axes, `backdrop-*` → `finish-*`, the finish layer | script + hand |
-| R7 | Layout: `lib/components/` → `lib/layouts/`, identifiers, catalogs, routes with redirects, skills | script + hand |
+| R7 | Layout: `lib/components/` → `lib/layouts/`, identifiers, manifest fields, `cover:`, catalogs, routes with redirects, skills | script + hand |
 | R8 | Prose: the four decisions, `design/concepts.md`, every doc, the site, decision records, `AGENTS.md`, `CLAUDE.md`; one changeset | script + review |
-| R9 | Evidence: regression run, gate output, screenshots, Marp renders | proof |
+| R9 | The CI `--check` step; evidence: regression run, gate output, screenshots, Marp renders | gate + proof |
 
-## 6. Open items, for the owner on the issue
+## 6. Owner decisions on the open items (2026-12-20, via the command center)
 
-1. **A permanent gate.** Wire `rename-vocabulary.mjs --check` into CI so a retired word cannot come
-   back. A new CI step is the owner's call (SECOND FILTER). Recommended: yes.
-2. **The manifest fields `function`, `form`, `substance`.** These are the old axis names, used as data
-   keys in every manifest. `purpose` is already taken by a prose field. Recommended: keep them as
-   engineering keys and document them as the Purpose, Frame and Content of a layout; renaming them
-   doubles R7's surface for no reader benefit.
-3. **Shared state outside the branch.** GitHub labels `area:components`, `area:theme`,
-   `area:theming`, `themes`, and the issue template's dropdown. Recommended: rename them to
-   `area:layouts`, `area:palette`, `area:theme` in the same week, by the owner's OK.
-4. **`cover-layout:` → `cover:`** (§3.4 step 5). Recommended: yes.
+Recorded verbatim on #4273 with their event ids.
+
+1. **A permanent gate: yes.** "Yes, add the CI step": CI runs `rename-vocabulary.mjs --check`, so a
+   retired word cannot come back (slice R9 adds the step).
+2. **The manifest fields: rename them in this PR.** "Rename in this PR", on the option: prose field
+   `purpose` → `description`, then `function` → `purpose`, `form` → `frame`, `substance` → `content`,
+   in all 52 layout manifests and the code that reads them, by the rename script. This reverses the
+   earlier recommendation to keep them. **One collision is still open:** every manifest already has
+   a `description` field with different text (`columns`: "Two components side by side…"), so the
+   prose `purpose` (a one-line "Use when…") needs another home before `function` can take its name.
+   The options, as put to the owner, are on #4273.
+3. **Shared labels: yes, the same week.** "Yes, same week": `area:components`, `area:theme`,
+   `area:theming`, `themes` and the issue template's dropdown take the new words when the rename
+   lands.
+4. **`cover-layout:` → `cover:`: yes.** "Yes, cover:" (§3.4 step 5 is decided).
 
 ## 7. Risks
 
