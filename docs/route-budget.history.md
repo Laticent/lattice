@@ -17,7 +17,7 @@ Measured with the docs build's own `check-route-budget.mjs --measure`, after the
 - PR 4352 at 33cf3e8: 197,358 B (+1,261 B), 28 B under the 197,386 ceiling;
 - PR 4405 at c2ed5b9 (base bf6ab1d): 199,487 B (+3,390 B), 2,101 B over it.
 
-Both together: 196,097 + 1,261 + 3,390 = 200,748 B. Ceiling after this raise: lintCoreGz 200,748 (+3,362 B), no room left over; the two PRs' shares share chunks, so the next one to merge re-measures. Written by hand, as the earlier raises were, so only the one ceiling moves; the soft target stays.
+Both together: 196,097 + 1,261 + 3,390 = 200,748 B, and measured on one tree, `main` 6d6d6e6 with PR 4352 (33cf3e8) and PR 4405 (c2ed5b9) merged in: 200,748 B, the same. Ceiling after this raise: lintCoreGz 200,748 (+3,362 B), no room left over. A change to either PR before it merges re-measures. Written by hand, as the earlier raises were, so only the one ceiling moves; the soft target stays.
 
 | Route | Metric | Soft before | Soft after | Change | Ceiling after |
 |---|---|---|---|---|---|
