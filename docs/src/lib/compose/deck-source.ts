@@ -1,3 +1,4 @@
+import MarkdownIt from 'markdown-it';
 // A DEFAULT import: it is a CommonJS leaf (docs/src/plugins/vite-cjs-lib-dev.mjs).
 
 import { readSettingEntries } from '../../../../lib/core/comment-directive.mjs';
@@ -211,10 +212,6 @@ const LOSSY_CONSTRUCTS: RegExp[] = [
 	// not one of the six (GFM reads it as a checked box, the opposite of a cross), so it stays locked.
 	/^\s*(?:[-*+]|\d+[.)])\s+\[X\]/m,
 	/\[\^[^\]]+\]/, // footnote reference / definition
-	// A link reference definition (`[r]: https://…`). Compose writes each reference link it read as an inline link and drops
-	// the definition, and markdown-it 14.3.4 caps how far references may expand: a reference past that budget is text, but
-	// the inline link Compose writes is not, so the next edit would change what the slide says (#4353's demo deck).
-	/^ {0,3}\[(?!\^)[^\]\n]+\]:[ \t]*\S/m,
 	// An HTML block of types 3-5 (`<?php`, `<!DOCTYPE`, `<![CDATA[`): the engine draws raw HTML, Compose would show text.
 	/^\s*<(?:\?|!\[CDATA\[|![A-Za-z])/m,
 	// An ESCAPED dollar (`\$5`): the serializer writes it back bare, and next to math one bare `$` changes what the engine draws.
@@ -248,7 +245,22 @@ export function hasLossyConstruct(prose: string): boolean {
 	// is still prose to the parser, and what is left of it below still trips the matching rule. Inline math is modeled
 	// everywhere inline text is parsed, so only a display `$$` line can be left.
 	const bare = withoutCode(withoutModeledBlocks(prose));
-	return hasTypedBlockOpener(bare) || LOSSY_CONSTRUCTS.some((re) => re.test(bare));
+	return hasTypedBlockOpener(bare) || LOSSY_CONSTRUCTS.some((re) => re.test(bare)) || definesReference(bare);
+}
+
+let referenceProbe: MarkdownIt | undefined;
+
+/** Whether the prose holds a link reference definition (`[r]: https://…`), as markdown-it itself reads one: in a quote, under
+ *  a list item, or with its address on the next line too. Compose writes each reference link it read as an inline link and
+ *  drops the definition, and markdown-it 14.3.4 caps how far references may expand, so a reference past that budget is text
+ *  while the inline link Compose writes is not: the next edit would change what the slide says (#4353's demo deck). Every
+ *  definition holds `]:`, so prose without it skips the parse. */
+function definesReference(prose: string): boolean {
+	if (!prose.includes(']:')) return false;
+	referenceProbe ??= new MarkdownIt('commonmark');
+	const env: { references?: Record<string, unknown> } = {};
+	referenceProbe.block.parse(prose, referenceProbe, env, []);
+	return Object.keys(env.references ?? {}).length > 0;
 }
 
 /** A comment the engine applies that the lift left in the prose where Compose's parser does not read it as a comment:
