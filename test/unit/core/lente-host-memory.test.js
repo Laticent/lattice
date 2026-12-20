@@ -1,0 +1,64 @@
+// A Lente keystroke keeps no old revision alive (lib/core/lente-host.mjs, lib/core/meta-memo.mjs).
+//
+// A slide sliced out of the deck is, in V8, a view that keeps the whole deck text alive. Lente-host's settings and
+// heading-split memos keyed their entries by such views, and the shared memo's `memoGet` re-inserted a hit under the
+// caller's view, so every keystroke kept that revision's whole text: about 1 MB a key at 1,000 slides (1,012 MB after
+// 1,000 keys, 2026-12-20). The test measures what stays reachable after a forced collection, never a time (HARD RULE #32).
+
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { describe, it } from 'node:test';
+import v8 from 'node:v8';
+import vm from 'node:vm';
+import { createDeckFacts } from '../../../lib/core/deck-facts.mjs';
+import { openDeck } from '../../../lib/core/lente-host.mjs';
+import { frontMatterBlockOf, splitSlideChunks } from '../../../lib/core/slide-boundaries.mjs';
+
+v8.setFlagsFromString('--expose_gc');
+const gc = vm.runInNewContext('gc');
+const live = () => {
+  gc();
+  gc();
+  return process.memoryUsage().heapUsed / 1e6;
+};
+
+const gallery = readFileSync(new URL('../../integration/baseline-decks/gallery.md', import.meta.url), 'utf8');
+const chunks = splitSlideChunks(gallery.slice(frontMatterBlockOf(gallery).length))
+  .chunks.map((c) => c.trim())
+  .filter(Boolean);
+/** The gallery tiled to `n` slides, under a `split: headings` front matter so the heading-split memo is exercised too. */
+const deck = (n) => `---\nsplit: headings\n---\n\n${Array.from({ length: n }, (_, i) => chunks[i % chunks.length]).join('\n\n---\n\n')}\n`;
+
+/** MB still reachable after `keys` one-character edits, holding only the latest Doc. With `facts`, a deck-facts host
+ *  watches two folds and advances on each key, across the deck's slides (every slide's record is read and kept). */
+function retainedAfter(keys, facts = false) {
+  let doc = openDeck(deck(300));
+  const host = facts ? createDeckFacts(doc) : null;
+  host?.watch(['words.shown', 'components'], {}, () => {});
+  const base = live();
+  for (let k = 0; k < keys; k++) {
+    const u = facts ? doc.units[(k * 37) % doc.units.length] : null;
+    const at = u ? u.end - 1 : doc.text.indexOf('\n', doc.text.length >> 1);
+    const r = doc.type(doc.text.slice(0, at) + 'x' + doc.text.slice(at), { from: at, toA: at, toB: at + 1 });
+    host?.advance(r.doc, r.change);
+    doc = r.doc;
+  }
+  const grown = live() - base;
+  assert.ok(doc.units.length > 250);
+  return grown;
+}
+
+describe('lente-host: a keystroke keeps no old revision alive', () => {
+  it('120 keys on a 300-slide deck (about 0.3 MB of text a revision) leave under 8 MB more reachable', () => {
+    // Before the fix: about 36 MB (each revision's whole text, two-byte, held by a memo key).
+    const grown = retainedAfter(120);
+    assert.ok(grown < 8, `${grown.toFixed(1)} MB more reachable after 120 keys: a memo keeps old revisions alive`);
+  });
+
+  it('the same with a deck-facts host watching: no revision chain, no record pinning its revision', () => {
+    // Before the fix: about 40 MB (the facts' lineage chained every revision, and a slide record's strings were views of
+    // the deck they were read from).
+    const grown = retainedAfter(120, true);
+    assert.ok(grown < 10, `${grown.toFixed(1)} MB more reachable after 120 watched keys: deck facts keep old revisions alive`);
+  });
+});
