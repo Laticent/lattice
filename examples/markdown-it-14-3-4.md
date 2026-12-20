@@ -27,7 +27,7 @@ On 14.3.3 it reads as HTML. On 14.3.4 only space, tab and line ending separate a
 
 ## Reference links past the budget
 
-Each `[r]` expands to a 1,020-character address. A document may spend about 100,000 characters on them.
+Each `[r]` expands to a 1,021-character address. A document may spend about 100,000 characters on them.
 
 [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r] [r]
 
