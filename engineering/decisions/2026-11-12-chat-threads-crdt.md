@@ -158,7 +158,7 @@ up. The Yjs build is `followups.d/3147-p1-yjs-chat-store.md`.
 One PR, on top of #3138 once it merges (HARD RULE #17: not stacked while #3138 is open):
 
 1. `chat-store.ts` on Yjs (§5.1–5.4), with `import('yjs')` so nothing reaches boot (checked by the route budget); the v1 migration in its transaction (§5.5).
-2. `ArchitectChat.tsx` reads from and writes operations to the document; the panel observes it.
+2. `MastroChat.tsx` (then `ArchitectChat.tsx`) reads from and writes operations to the document; the panel observes it.
 3. Tests that wait on signals, not time (HARD RULE #32):
    - a `fast-check` property test (a dependency already): random interleavings of sends, replies, applies, regenerates,
      compactions and caps across 2–4 simulated tabs, delivered in random orders, must converge to one thread that
@@ -287,3 +287,120 @@ it is unbuilt work, and three audits in a row found defects in our own merge aft
 the merge, but a gap in the test that guarded the third's fix). Should
 a library of our own come back, the next round is the compact encoding plus an audit; the gate, the mutants and the
 benchmarks here are ready to judge it, and the gate becomes the Yjs chat store's property test (§8).
+
+## 11. As built (2026-12-20)
+
+The build of §8, where it refines §5. An adversarial trio (red-team, inversion, checker; HARD RULE #25) read the first
+draft of this section before any code; what it changed is marked *(trio)*.
+
+### 11.1 Every save is a change, never a whole thread
+
+The panel keeps building arrays, as today, but every save names the view it started from:
+`saveChat(deckId, next, base)` (chat-store.ts `writeChat`, chat-doc.ts `applyDiff`). Only the difference from `base` to
+`next` is applied to the deck's `Y.Doc`, in one Yjs transaction:
+
+- **Insert** a message of `next` that is new to this tab: not in `base` and not in the document *(trio: an id `base`
+  held that the document no longer does was deleted elsewhere, and a stale tab must not put it back)*. It goes right
+  after the nearest message before it in `next` that the document still holds; nothing before it: at the start;
+  everything before it gone: at the end.
+- **Delete** a message of `base` missing from `next`, by id. A message `base` never had (another tab's turn) is never
+  deleted.
+- **Change** only the top-level keys that differ between `base` and `next`, so another tab's change to another key
+  stands.
+- **No `base`** (a restore, a new deck's first line): add-only. A message with no id (a backup from before ids) merges
+  by content, tail only (11.4).
+
+**A reply is its own operation** *(trio)*: `addReply(deckId, questionId, reply, replacing)` inserts it right after its
+question and stores `replyTo`, and the view keeps every reply under its question even when another tab's turn went in
+at the same place concurrently (Yjs orders those by client id, §5.6). Regenerate passes the replaced reply in
+`replacing`, deleted in the same transaction. A reply whose question the document never held (the thread was cleared
+while it streamed) is dropped.
+
+**Removals hold** *(trio)*. Every delete records the id, with a hash of its words, in the document's `gone` map.
+An add-only write never inserts a `gone` id; a copy of a `gone` id (another tab inserted the same id concurrently) is
+hidden by the view and removed by the next local write; Undo compaction clears the ids it puts back. The property
+gate found the concurrent-copy case (a restore in one tab while another compacted) before it shipped.
+
+### 11.2 Ids
+
+`ChatMessage.id`: 128 random bits, base64url, set where a message is created (send, reply, a new deck's first line);
+the store stamps any message that reaches it without one, and every converted message gets one. The model's history
+is built from role and content only, so the id never reaches it.
+
+### 11.3 The panel shows the store
+
+`messages` in `MastroChat.tsx` is only ever a view the store handed out: the stand-in, the loaded thread, or the thread
+after any change. `subscribeChat(deckId, fn)` fires after every change, this tab's or another's, and the panel adopts
+`readChat(deckId)`. No save calls `setMessages`, and the old save-on-change effect is gone. Card actions (apply,
+discard, answering a card) find their message **by id** in the current view *(trio: an index shifts when another tab's
+turn arrives)*. A view reuses the object of every unchanged message, so a past turn does not re-render. Undo
+compaction stays offered while the view right after the compaction is on screen. A dev build warns when a save's
+`base` is not a view the store handed out.
+
+### 11.4 Storage
+
+- **A new database**, `lattice-studio-chats-v2` *(trio: instead of bumping the old one's version)*:
+  `{ deckId, v: 2, update }`, the document's V2 state. The previous build's database is read, never written, so a
+  rollback still opens its own and sees the chats as they were when they moved. A record there merges in by content
+  when it is new or an older tab changed it since (its fingerprint is kept in the v2 record, in the same transaction).
+  The previous database is never created when it does not exist.
+- **Legacy threads merge tail only** *(trio)*: from an older build's key, the previous database or a backup with no
+  ids, only the messages after the last one both threads share go in, and a message whose words match a `gone` entry
+  never does. So a regenerated reply or a compacted run that an older tab still holds does not come back.
+- **Load** is one readwrite transaction (v1 conversion and the legacy merges inside it, so two tabs cannot each
+  convert a record). **Save** is one readwrite transaction: apply the stored state (other tabs' saves), write the
+  merged state. `yjs` is loaded before either opens, because WebKit ends a transaction at the first await. Saves of a
+  deck run one at a time, and a save asked for while one runs is folded into the next.
+- **Drop and Clear all leave a record** *(trio)*: a dropped deck's `{ dropped: true }` and a Clear all counter. A save
+  from a tab that loaded the deck before either is refused, so a tab that missed the broadcast (a frozen iOS tab)
+  cannot write the thread back; only an add-only write (a restore) may revive one. Both also clear the previous
+  database, so it cannot merge back in.
+- **The cap and old traces** are trimmed by the store on the merged document after each local change, the same way in
+  every tab, so tabs that trim converge.
+- **Fallback**: when IndexedDB refuses, the document's state goes to localStorage under `lattice-studio-chatdoc-<deck>`
+  (a prefix an older build never reads as a thread; in `DECK_CONTENT_PREFIXES`, so Clear all and the stats see it),
+  merged with what another tab put there first. When that is refused too, traces are cut to 3, then 0, **on a copy**
+  *(trio: one refusal must not delete traces from the thread in every tab)*. The next load merges the key and removes
+  it while it still holds what was read. Without IndexedDB at all, the key is the store.
+- **A read that fails** gives the deck an in-memory document: the panel works, saves are refused, the author is told
+  once.
+- **The restore keeps "only where this browser has none"** for a deck that already exists *(trio: the earlier plan to
+  drop it is withdrawn; `gone` backs it up)*.
+
+### 11.5 Across tabs and in memory
+
+`BroadcastChannel('lattice-studio-chat-docs')` *(trio: a new name; the previous build's channel carries another
+message shape)* carries `{ deckId, update }` for each of this tab's changes, and `{ drop }` and `{ all }`. Only this
+tab's own changes are trimmed, stored and broadcast: a change heard from another tab is shown and nothing else *(trio:
+no echo writes)*. An update heard while the deck is still loading is held and applied after the load (#4088's race).
+Documents loaded only for a backup or the storage stats are released afterwards (`releaseBulkChats`).
+
+`yjs` reaches no eager bytes. It loads when a chat is first read: when the chat panel opens, and at idle when a legacy
+thread is waiting to move (`scheduleChatMigration`). A Studio that boots with the chat panel open fetches it after
+first paint, so the bench measures boot both ways *(trio)*.
+
+### 11.6 What the PR proves (proof plan)
+
+| # | Claim | Surface | Ceiling |
+|---|---|---|---|
+| 1 | Two tabs both add turns and neither is lost; the same browser test fails on main (last writer wins) | browser (Chromium, Firefox, WebKit) | VERY HIGH |
+| 2 | Another tab's turn shows in an open panel without a reload | browser (Chromium, Firefox, WebKit) | VERY HIGH |
+| 3 | Three tabs: a reply streams in one while another sends and a third regenerates; all agree, nothing lost | browser | VERY HIGH |
+| 4 | Random sends, replies, applies, regenerates, compactions, caps and restores across 2–4 stale tabs, in any delivery order, converge with nothing lost, no removal undone and every reply under its question (`chat-doc.property.test.ts`, seeds 42, 7, 1234); every mutant in `scripts/chat-doc-mutants.mjs` is caught and the control passes | unit | VERY HIGH |
+| 5 | A v1 record converts once inside its transaction; an older tab's later turns merge tail only; the previous database is never written or created | unit | VERY HIGH |
+| 6 | A previous-build tab and this build side by side lose nothing (`2026-11-11-studio-storage-pointer-records/old-new-tab.cjs`, rerun on two builds) | live | VERY HIGH |
+| 7 | A restore, a frozen tab after Delete or Clear all, and a stale tab after a regenerate bring nothing back | unit | VERY HIGH |
+| 8 | Backup, Clear all (the `chatdoc` key included), deck delete, the localStorage fallback and a failed read keep working | unit, browser | VERY HIGH |
+| 9 | `yjs` adds zero eager bytes to the Studio route (`check:route-budget`; no modulepreload for its chunk in the built HTML) | live | VERY HIGH |
+| 10 | Boot time is unchanged, with the chat panel closed and open (`npm run bench`, before and after) | live | VERY HIGH |
+| 11 | Every new test passes repeatedly and under load (#34) | unit, browser | VERY HIGH |
+| 12 | Two tabs chatting, side by side, after each sends and after a regenerate: screenshots in the PR | browser | VERY HIGH |
+| 13 | A changeset records the change (#10) | review | VERY HIGH |
+| 14 | The iOS chat-storage platform suite passes on a v2 document | live (platform suite) | VERY HIGH |
+| 15 | Two tabs on a real iPhone: a turn in one shows in the other, both kept after a reload | iPhone | HIGH (the owner's steps, UNVERIFIED until run) |
+
+A desktop and a phone over sync is not claimed: chats do not reach Drive in this PR. That is storage slice 8, which
+this store unblocks.
+
+Plan reviewed by: checker (the trio's lens 3, 2026-12-20): added rows 3, 6, 7, 8 (the `chatdoc` key), 10, 13 and 14, the
+three engines on rows 1 and 2, and the split of route budget and bench.

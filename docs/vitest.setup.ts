@@ -110,6 +110,8 @@ afterEach(() => {
 	}
 	// The store's per-page tab state (the deck this page booted on), where a test loaded the store (studio-store.ts).
 	(globalThis as { __latticeResetTabDeck?: () => void }).__latticeResetTabDeck?.();
+	// The chat store's loaded documents (chat-store.ts): a new page starts with none.
+	(globalThis as { __latticeResetChatStore?: () => void }).__latticeResetChatStore?.();
 });
 
 // EVERY FILE DRAINS ITS LAZY IMPORTS BEFORE IT ENDS. A test that opens the Studio's first-slide gate starts imports it

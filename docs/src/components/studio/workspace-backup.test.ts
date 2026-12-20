@@ -8,10 +8,10 @@ import { malformedWorkspaceState, packWorkspace, restoreWorkspace, WORKSPACE_FOR
 
 const T0 = 1_750_000_000_000; // fixed clock — the store takes ts as an argument
 
-function seedWorkspace() {
+async function seedWorkspace() {
 	saveSource('deck-aaa', '# Quarterly plan\n\nHello.');
 	saveCheckpoint('deck-aaa', '# Quarterly plan (v1)', 'first pass', T0 - 1000);
-	saveChat('deck-aaa', [{ role: 'user', content: 'tighten the title' }]);
+	await saveChat('deck-aaa', [{ role: 'user', content: 'tighten the title' }]);
 	saveSettings({ headerFooter: true, language: 'en-GB' });
 	saveInstructions('Board voice.');
 	// Registering the deck in the index requires touching the index — the store
@@ -23,7 +23,7 @@ function seedWorkspace() {
 
 describe('workspace-backup — zip anatomy', () => {
 	it('packs manifest + workspace.json + readable deck copies', async () => {
-		seedWorkspace();
+		await seedWorkspace();
 		const blob = await packWorkspace(T0);
 		expect(blob.size).toBeGreaterThan(0);
 		const { default: JSZip } = await import('jszip');
@@ -43,7 +43,7 @@ describe('workspace-backup — zip anatomy', () => {
 		// The regression the on-device inspection caught: edited-only copies made
 		// the zip look like decks were randomly missing (they varied with which
 		// decks the user had touched). The readable folder must match the manifest.
-		seedWorkspace();
+		await seedWorkspace();
 		const blob = await packWorkspace(T0);
 		const { default: JSZip } = await import('jszip');
 		const zip = await JSZip.loadAsync(blob);
@@ -57,7 +57,7 @@ describe('workspace-backup — zip anatomy', () => {
 	});
 
 	it('packing flushes the live editor debounce first (the mid-keystroke race)', async () => {
-		seedWorkspace();
+		await seedWorkspace();
 		// Simulate the shell's flush listener: the newest source only lands in
 		// localStorage when the flush event fires.
 		const listener = () => saveSource('deck-aaa', '# Quarterly plan\n\nFlushed at pack time.');
@@ -73,7 +73,7 @@ describe('workspace-backup — zip anatomy', () => {
 	});
 
 	it('never packs the OpenRouter key, even if present', async () => {
-		seedWorkspace();
+		await seedWorkspace();
 		localStorage.setItem('lattice-db-or-key', 'sk-secret-123');
 		const blob = await packWorkspace(T0);
 		const { default: JSZip } = await import('jszip');
@@ -88,7 +88,7 @@ describe('workspace-backup — zip anatomy', () => {
 
 describe('workspace-backup — restore semantics', () => {
 	it('round-trips into an empty browser (decks, history, chat, settings)', async () => {
-		seedWorkspace();
+		await seedWorkspace();
 		const blob = await packWorkspace(T0);
 		localStorage.clear();
 
@@ -117,7 +117,7 @@ describe('workspace-backup — restore semantics', () => {
 	});
 
 	it('merge never overwrites: a diverged deck comes back as a "(restored)" copy', async () => {
-		seedWorkspace();
+		await seedWorkspace();
 		const blob = await packWorkspace(T0);
 		// The same deck id evolves locally after the backup was taken.
 		saveSource('deck-aaa', '# Quarterly plan\n\nEdited SINCE the backup.');
@@ -152,7 +152,7 @@ describe('workspace-backup — restore semantics', () => {
 	});
 
 	it('the "(restored)" tag survives the deck being retitled — it is provenance, not a name', async () => {
-		seedWorkspace();
+		await seedWorkspace();
 		const blob = await packWorkspace(T0);
 		saveSource('deck-aaa', '# Quarterly plan\n\nEdited SINCE the backup.');
 		await restoreWorkspace(blob, T0 + 60_000);
@@ -181,7 +181,7 @@ describe('workspace-backup — restore semantics', () => {
 	});
 
 	it('identical decks are skipped, not duplicated', async () => {
-		seedWorkspace();
+		await seedWorkspace();
 		const blob = await packWorkspace(T0);
 		const before = loadDeckList().length;
 		const summary = await restoreWorkspace(blob, T0 + 60_000);
@@ -204,7 +204,7 @@ describe('workspace-backup — restore semantics', () => {
 // importStudioState and fail with "Cannot read properties of null (reading 'welcome')".
 describe('workspace-backup — a malformed workspace.json', () => {
 	async function withState(edit: (state: Record<string, unknown>) => void): Promise<Blob> {
-		seedWorkspace();
+		await seedWorkspace();
 		const { default: JSZip } = await import('jszip');
 		const zip = await JSZip.loadAsync(await packWorkspace(T0));
 		const state = JSON.parse(await zip.file('workspace.json')!.async('string'));
@@ -243,8 +243,8 @@ describe('workspace-backup — a malformed workspace.json', () => {
 
 // "Load this deck's web images" is a choice the reader makes on THIS device (trio follow-up 11).
 describe('web images — the per-deck choice', () => {
-	it('is remembered per deck and per origin, and can be taken back', () => {
-		seedWorkspace();
+	it('is remembered per deck and per origin, and can be taken back', async () => {
+		await seedWorkspace();
 		expect(deckWebOrigins('deck-aaa')).toEqual([]);
 		setDeckWebOrigins('deck-aaa', ['https://b.com', 'https://a.com', 'https://a.com']);
 		expect(deckWebOrigins('deck-aaa')).toEqual(['https://a.com', 'https://b.com']);

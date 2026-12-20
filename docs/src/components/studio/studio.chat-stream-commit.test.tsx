@@ -474,7 +474,7 @@ describe('Mastro chat — a refused Apply speaks on a deck that has had no turn 
 		const user = userEvent.setup();
 		applySpy.mockReturnValueOnce({ source: props.source, applied: 0, refusals: [REFUSAL] });
 		// A proposal that survived a reload: seeded into storage, never sent this session.
-		saveChat('deck-1', [
+		await saveChat('deck-1', [
 			{ role: 'user', content: 'tighten slide nine' },
 			{ role: 'assistant', content: 'Here is a diff.', proposed: PROPOSAL },
 		]);
@@ -493,7 +493,7 @@ describe('Mastro chat — a refused Apply speaks on a deck that has had no turn 
 		await flushFrames();
 
 		applySpy.mockReturnValueOnce({ source: props.source, applied: 0, refusals: [REFUSAL] });
-		saveChat('deck-1', [
+		await saveChat('deck-1', [
 			...loadChat('deck-1'),
 			{ role: 'assistant', content: 'Here is a diff.', proposed: PROPOSAL },
 		]);
@@ -503,8 +503,8 @@ describe('Mastro chat — a refused Apply speaks on a deck that has had no turn 
 		expect(screen.getAllByText(REFUSAL).length).toBeGreaterThan(0);
 	});
 
-	it('says so before the click when the slide no longer reads as proposed, and offers no Apply', () => {
-		saveChat('deck-1', [
+	it('says so before the click when the slide no longer reads as proposed, and offers no Apply', async () => {
+		await saveChat('deck-1', [
 			{ role: 'user', content: 'tighten slide one' },
 			{ role: 'assistant', content: 'Here is a diff.', proposed: [{ ...PROPOSAL[0], before: '# An older slide one' }] },
 		]);
@@ -528,7 +528,7 @@ describe('Mastro chat — what the author did while a reply streamed in survives
 
 	it('an edit applied mid-reply stays applied after the reply lands', async () => {
 		const user = userEvent.setup();
-		seed();
+		await seed();
 		// The card reads the deck to know what is applied, so this host applies the edit as the Studio does.
 		applySpy.mockReturnValueOnce({ source: '# One, tighter\n', applied: 1, refusals: [] });
 		function Host() {
@@ -553,7 +553,7 @@ describe('Mastro chat — what the author did while a reply streamed in survives
 
 	it('an edit discarded mid-reply stays discarded after the reply lands', async () => {
 		const user = userEvent.setup();
-		seed();
+		await seed();
 		render(<MastroChat {...props} deckId="deck-1" />);
 		const turn = deferredTurn(REPLY);
 		await sendOnce(user, 'and slide two?');
@@ -647,7 +647,7 @@ describe('Mastro chat — a message sent before a model is connected is answered
 
 	it('does not answer behind the author when the thread has moved on', async () => {
 		markAnswerAfterConnect('deck-1');
-		saveChat('deck-1', [
+		await saveChat('deck-1', [
 			{ role: 'user', content: 'hi' },
 			{ role: 'assistant', content: 'Hello.' },
 		]);
@@ -695,7 +695,7 @@ describe('Mastro chat — a message sent before a model is connected is answered
 
 	it('Regenerate takes the waiting mark, so its failure is not answered again behind the author', async () => {
 		const user = userEvent.setup();
-		saveChat('deck-1', [
+		await saveChat('deck-1', [
 			{ role: 'user', content: 'first' },
 			{ role: 'assistant', content: 'An answer.' },
 			{ role: 'user', content: 'hi' },

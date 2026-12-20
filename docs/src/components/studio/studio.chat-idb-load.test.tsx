@@ -43,7 +43,7 @@ afterEach(() => {
 
 describe('MastroChat over the IndexedDB chat store', () => {
 	it('shows the stored thread once it loads, and does not save over it on mount', async () => {
-		await writeChat('deck-1', [[{ role: 'user', content: 'an earlier question' }, { role: 'assistant', content: 'an earlier answer' }]]);
+		await writeChat('deck-1', [{ role: 'user', content: 'an earlier question' }, { role: 'assistant', content: 'an earlier answer' }]);
 		reload(); // a fresh page: nothing loaded
 		render(<MastroChat {...props} />);
 		expect(await screen.findByText('an earlier answer')).toBeTruthy();
@@ -51,7 +51,7 @@ describe('MastroChat over the IndexedDB chat store', () => {
 	});
 
 	it('switching away and straight back before the other deck loads never saves its stand-in over this deck', async () => {
-		await writeChat('deck-1', [[{ role: 'user', content: 'deck one q' }, { role: 'assistant', content: 'deck one a' }]]);
+		await writeChat('deck-1', [{ role: 'user', content: 'deck one q' }, { role: 'assistant', content: 'deck one a' }]);
 		reload();
 		const { rerender } = render(<MastroChat {...props} />);
 		expect(await screen.findByText('deck one a')).toBeTruthy();
@@ -68,8 +68,8 @@ describe('MastroChat over the IndexedDB chat store', () => {
 	});
 
 	it('does not carry one deck thread into another deck on a switch', async () => {
-		await writeChat('deck-1', [[{ role: 'user', content: 'deck one only' }]]);
-		await writeChat('deck-2', [[{ role: 'user', content: 'deck two only' }]]);
+		await writeChat('deck-1', [{ role: 'user', content: 'deck one only' }]);
+		await writeChat('deck-2', [{ role: 'user', content: 'deck two only' }]);
 		reload();
 		const { rerender } = render(<MastroChat {...props} />);
 		expect(await screen.findByText('deck one only')).toBeTruthy();

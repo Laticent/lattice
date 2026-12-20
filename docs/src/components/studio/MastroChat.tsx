@@ -25,12 +25,13 @@ import { autoHold } from './chat-actions';
 import { thoughtTail } from './chat-activity';
 import { CHAT_TOOL, CHAT_TOOL_ON } from './chat-bar';
 import { applyCompaction, modelText, splitForCompaction, transcript } from './chat-compact';
+import { newMessageId } from './chat-doc';
 import { isFigureLang } from './chat-figures';
 import { type ChatSegment, renderMessageSegments, renderMessageSegmentsStreaming } from './chat-markdown';
 import { photoNote, videoNote, videoRefusal } from './chat-photo-parts';
 import { addChatPhotos, addChatVideo, discardChatVideo, MAX_CHAT_PHOTOS, photoDataUrl, videoDataUrl } from './chat-photos';
 import { THINKING } from './chat-status';
-import { chatLoaded, hydrateChat } from './chat-store';
+import { addReply, chatLoaded, hydrateChat, readChat, subscribeChat } from './chat-store';
 import { holdWarmUps } from './first-slide';
 import { applyProposedEditsChecked, type ChatGrounding, type ChatReadiness, type ChatTurn, chatComplete, currentGeneration, currentStudioModel, listStudioModels, useMastroStatus } from './mastro';
 import { classifyMedia, LIBRARY_MEDIA_ACCEPT } from './media-import';
@@ -447,12 +448,11 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 	// may be a stand-in, and saving it would replace the stored conversation.
 	const [loadedFor, setLoadedFor] = React.useState<string | null>(() => (chatLoaded(deckId) ? deckId : null));
 	const ready = loadedFor === deckId;
-	// The thread exactly as it was loaded, so showing it is not mistaken for a change to save.
+	// `messages` is only ever a view the store handed out (chat-store.ts, decision note §11.3): the stand-in, the loaded
+	// thread, or the thread after any change, this tab's or another's. Nothing here sets it from an array it built; every
+	// save is explicit and names the view it started from, so a view on screen is never saved over the stored thread.
+	// The thread as it was when this deck loaded: a turn not in it is new to this panel (`fresh`).
 	const loadedRef = React.useRef<ChatMessage[] | null>(ready ? messages : null);
-	// The deck each LOADED list (a deck's stored thread or its stand-in) belongs to. A fast A → B → A
-	// switch renders A with B's stand-in still in `messages` while A is already loaded: the owner is
-	// what stops that list being saved over A. Lists the author's own actions build are not in it.
-	const ownerRef = React.useRef(new WeakMap<ChatMessage[], string>());
 	const [input, setInput] = React.useState<string>(() => loadChatDraft(deckId));
 	const [busy, setBusy] = React.useState(false);
 	// Live (2026-10-20 note §5.3): only that a turn is in flight leaves this panel, and only when the shell asks.
@@ -658,24 +658,26 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 		const adopt = () => {
 			if (!live) return;
 			const loaded = loadChat(deckId);
-			ownerRef.current.set(loaded, deckId);
 			loadedRef.current = loaded;
 			setMessages(loaded);
 			setLoadedFor(deckId);
 		};
+		// Every later change to this deck's thread, from this tab or another, shows at once (§3.5).
+		const unsubscribe = subscribeChat(deckId, () => {
+			if (live && chatLoaded(deckId)) setMessages(readChat(deckId));
+		});
 		if (chatLoaded(deckId)) adopt();
 		else {
 			// This deck's stand-in until its read lands (its legacy thread, or none), never the previous
 			// deck's conversation. Shown only: `ready` stays false, so nothing saves or sends.
 			loadedRef.current = null;
-			const standIn = loadChat(deckId);
-			ownerRef.current.set(standIn, deckId);
-			setMessages(standIn);
+			setMessages(loadChat(deckId));
 			setLoadedFor(null);
 			void hydrateChat(deckId).then(adopt);
 		}
 		return () => {
 			live = false;
+			unsubscribe();
 		};
 	}, [deckId]);
 	React.useEffect(() => setInput(loadChatDraft(deckId)), [deckId]);
@@ -699,11 +701,10 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 		},
 		[],
 	);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: a changed thread is the intentional scroll trigger.
 	React.useEffect(() => {
-		const owner = ownerRef.current.get(messages);
-		if (ready && messages !== loadedRef.current && (owner === undefined || owner === deckId)) void saveChat(deckId, messages);
 		settleScroll();
-	}, [deckId, messages, ready, settleScroll]);
+	}, [messages, settleScroll]);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: a turn starting or ending is the intentional scroll trigger.
 	React.useEffect(() => {
 		settleScroll();
@@ -726,26 +727,19 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 	// on `lattice-spend-changed`, which is why a turn ending fires that event below: it is
 	// the one signal that crosses from here to a header this component doesn't own.
 
-	const run = async (history: ChatMessage[], sendDeckId: string) => {
+	/** `replacing`: the replies Regenerate replaces, deleted when the new one lands (none until then). */
+	const run = async (history: ChatMessage[], sendDeckId: string, replacing: readonly string[] = []) => {
 		// The mode this turn was SENT in: switching mid-turn changes the next turn, not this one.
 		const sendMode = mode;
 		const sendSource = source;
 		const sendAiReady = aiReady;
 		const sendConnect = connectRef.current;
-		// The reply joins the thread as it is NOW, not as it was at Send: Apply and Discard stay usable while a
-		// reply streams in (Send clears Undo compaction, and compaction waits), and each saves at once, so the store
-		// holds what the author did meanwhile.
-		// Committing `[...history, reply]` put an applied edit back to unapplied (a second Apply edited the deck
-		// twice) and brought a discarded one back. The store's thread is used only while it still ends with the
-		// message this turn answers; otherwise (the deck was evicted or rewritten elsewhere) the turn's own thread.
+		// The reply is ONE operation on the thread as it is now (chat-store.ts `addReply`): it goes in right after the
+		// message it answers, so Apply and Discard done while it streamed stand, and a turn another tab added meanwhile
+		// stays where it is. The open panel shows it through its subscription.
+		const asked = history.at(-1);
 		const commitReply = (reply: ChatMessage) => {
-			const asked = history.at(-1);
-			const current = chatLoaded(sendDeckId) ? loadChat(sendDeckId) : null;
-			const tail = current?.at(-1);
-			const base = current && asked && tail && tail.role === asked.role && tail.content === asked.content ? current : history;
-			const next = [...base, reply];
-			saveChat(sendDeckId, next);
-			if (mountedRef.current && deckIdRef.current === sendDeckId) setMessages(next);
+			void addReply(sendDeckId, asked?.id, { ...reply, id: reply.id ?? newMessageId() }, replacing);
 		};
 		setBusy(true);
 		// Only this deck's. A new turn supersedes the last failure on the deck it is sent
@@ -919,9 +913,9 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 				return void notify(`The chat changed while compacting, so nothing changed.`);
 			}
 			const done = applyCompaction(split, out.summary);
-			saveChat(sendDeckId, done.messages);
-			setMessages(done.messages);
-			setUndoCompact({ deck: sendDeckId, messages: before, after: done.messages });
+			void saveChat(sendDeckId, done.messages, before);
+			// The view the store holds right after the save (it applies at once): Undo stays offered while that is on screen.
+			setUndoCompact({ deck: sendDeckId, messages: before, after: readChat(sendDeckId) });
 			setPulse((p) => p + 1);
 			globalThis.dispatchEvent?.(new Event('lattice-spend-changed'));
 			notify(`Compacted ${done.removed} messages.`);
@@ -936,8 +930,7 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 	const canUndoCompact = !!undoCompact && undoCompact.deck === deckId && undoCompact.after === messages;
 	const undoCompaction = () => {
 		if (!undoCompact || !canUndoCompact) return;
-		saveChat(deckId, undoCompact.messages);
-		setMessages(undoCompact.messages);
+		void saveChat(deckId, undoCompact.messages, undoCompact.after);
 		setUndoCompact(null);
 	};
 
@@ -963,9 +956,8 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 		// connected) answer THAT message: a second identical bubble said the author had asked twice.
 		const last = messages.at(-1);
 		const again = !!text && !photos.length && !videos.length && last?.role === 'user' && last.content.trim() === text && !last.photos?.length && !last.videos?.length;
-		const history: ChatMessage[] = again ? messages : [...messages, { role: 'user', content: text || (videos.length ? 'Here is a short video.' : photos.length === 1 ? 'Here is a photo.' : 'Here are some photos.'), ...(photos.length ? { photos } : {}), ...(videos.length ? { videos } : {}) }];
-		saveChat(sendDeckId, history);
-		if (deckIdRef.current === sendDeckId) setMessages(history);
+		const history: ChatMessage[] = again ? messages : [...messages, { id: newMessageId(), role: 'user', content: text || (videos.length ? 'Here is a short video.' : photos.length === 1 ? 'Here is a photo.' : 'Here are some photos.'), ...(photos.length ? { photos } : {}), ...(videos.length ? { videos } : {}) }];
+		if (!again) void saveChat(sendDeckId, history, messages);
 		void run(history, sendDeckId);
 	};
 
@@ -1154,7 +1146,9 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 		while (end > 0 && messages[end - 1].role === 'assistant') end--;
 		if (!end) return;
 		takeAnswerAfterConnect(deckId); // the author asked again, so the automatic answer must not also run
-		void run(messages.slice(0, end), deckId);
+		// The replies after it are replaced when the new one lands, in the same operation (deleted by id, so a tab
+		// that still shows them cannot bring them back).
+		void run(messages.slice(0, end), deckId, messages.slice(end).flatMap((m) => (m.id ? [m.id] : [])));
 	};
 
 	// THE CHANGE CARD'S ROWS (ChangeCard.tsx, change-card.ts). Every action re-judges its rows against the deck as it
@@ -1164,6 +1158,14 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 	// Every action reads the thread and the deck NOW (through refs), never as they were when a button or a preview was
 	// drawn: Apply pressed in a preview opened before a Discard must not bring the discarded row back. And every action
 	// starts from the states the DECK has (`reconcile`), so a ⌘Z the card did not see cannot leave a row lying.
+	// One message changed, found BY ID in the thread as the store holds it now (another tab's turn may have moved its
+	// index), and saved as a change from that view.
+	const changeMessage = (target: ChatMessage, fn: (m: ChatMessage) => ChatMessage) => {
+		const cur = readChat(deckId);
+		const at = cur.findIndex((x) => (target.id ? x.id === target.id : x === target));
+		if (at < 0) return;
+		void saveChat(deckId, cur.map((x, i) => (i === at ? fn(x) : x)), cur);
+	};
 	const runRows = (idx: number, rows: number[], undo: boolean) => {
 		if (compacting || !ready) return;
 		const m = messagesRef.current[idx];
@@ -1191,13 +1193,14 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 		// Auto saved its own History entry before it applied, so its card never saves another (NO_ENTRY).
 		const checkpoint = m.cardCheckpoint ?? (m.autoApplied ? NO_ENTRY : undefined);
 		const cp = onApply(out.source, { label: cardHistoryLabel(ask, new Date(at), next), step, checkpoint, slide });
-		setMessages((cur) => cur.map((x, i) => (i === idx ? { ...x, rows: next, applied: next.includes('applied') || undefined, cardAt: at, cardCheckpoint: typeof cp === 'string' ? cp : x.cardCheckpoint } : x)));
+		changeMessage(m, (x) => ({ ...x, rows: next, applied: next.includes('applied') || undefined, cardAt: at, cardCheckpoint: typeof cp === 'string' ? cp : x.cardCheckpoint }));
 		const n = out.done.length;
 		notify(undo ? `Undid ${n === 1 ? names[0] : `${n} changes`} — press ⌘Z to redo.` : `${n === 1 ? 'Edit applied' : `Applied ${n} edits`} — undo any of it from the card.`);
 	};
 	const setRows = (idx: number, rows: number[], state: RowState) => {
 		if (compacting || !ready) return;
-		setMessages((cur) => cur.map((x, i) => (i === idx && x.proposed ? { ...x, rows: reconcile(sourceRef.current, x.proposed, rowStates(x)).map((s, k) => (rows.includes(k) ? state : s)) } : x)));
+		const target = messagesRef.current[idx];
+		if (target?.proposed) changeMessage(target, (x) => (x.proposed ? { ...x, rows: reconcile(sourceRef.current, x.proposed, rowStates(x)).map((s, k) => (rows.includes(k) ? state : s)) } : x));
 		// A discarded row leaves an open preview of it, which would otherwise still offer to apply it.
 		if (state === 'discarded' && previewingRef.current?.msg === idx && previewingRef.current.rows.some((k) => rows.includes(k))) {
 			setPreviewing(null);
@@ -1245,9 +1248,9 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 		if (!m?.action || m.action.state) return;
 		// Once answered the card keeps only what it shows: the Markdown is dropped, so a thread does
 		// not carry a whole deck in storage after it exists (or was declined).
-		const answered = (state: 'done' | 'declined') => messages.map((x, i) => (i === idx && x.action ? { ...x, action: { ...x.action, markdown: '', state } } : x));
+		const answered = (state: 'done' | 'declined') => changeMessage(m, (x) => (x.action ? { ...x, action: { ...x.action, markdown: '', state } } : x));
 		if (!yes) {
-			setMessages(answered('declined'));
+			answered('declined');
 			return;
 		}
 		let id: string | null = null;
@@ -1263,12 +1266,10 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 			raiseNotice(deckId, 'error', 'The new deck could not be created.');
 			return;
 		}
-		const next = answered('done');
-		saveChat(deckId, next);
+		answered('done');
 		// The new deck's chat starts with one line pointing back, not a copy of this thread: the old
 		// turns are about the old deck, and a copy would carry its pending edits and double the storage.
-		saveChat(id, [{ role: 'assistant', content: `I created this ${m.action.slides || m.action.outline.length}-slide deck from our chat on the deck you were in before. Ask me about it here; that conversation stays with that deck.` }]);
-		setMessages(next);
+		void saveChat(id, [{ id: newMessageId(), role: 'assistant', content: `I created this ${m.action.slides || m.action.outline.length}-slide deck from our chat on the deck you were in before. Ask me about it here; that conversation stays with that deck.` }]);
 	};
 
 	// THE TRANSCRIPT'S ACTIONS, STABLE. A past turn re-renders only when ITS props change (`TranscriptTurn`), so the handlers it
