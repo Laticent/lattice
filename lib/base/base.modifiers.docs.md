@@ -336,10 +336,12 @@ Acts on: the slide.
 
 ### Agenda — `agenda`
 
-One agenda's style and page numbers. Not offered: the words act on an agenda only.
+One agenda's section rail, page numbers and style. Not offered: the words act on an agenda only.
 
 Acts on: the slide. Not offered.
 
+- one of `no-rail` · `with-rail`
+- one of `no-pages` · `with-pages`
 - one of `agenda-contents` · `agenda-circles` · `agenda-checks`
 - one of `agenda-pages` · `agenda-no-pages`
 

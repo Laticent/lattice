@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { SPLIT_RESIZE_SETTLED } from '../src/components/ui/split-storage';
-import { expect, gotoStudio, test } from './studio-fixture';
+import { expect, gotoStudio, isPhone, test } from './studio-fixture';
 
 // A DRAG ON THE EDITOR|PREVIEW DIVIDER ONLY RESIZES (owner, 2026-12-18, event 254d061b: "A: never collapse"). Before, a
 // quick drag past a pane's minimum collapsed it to its rail: a flick right left the editor at 1393 of 1440, a flick left
@@ -243,8 +243,9 @@ for (const tag of ['@gecko', '@webkit-tablet']) {
 // API, so the drag goes through the DevTools protocol's touch events, which the page sees as pointer events.
 test('@parity a quick touch flick past either minimum only resizes', async ({ page, browserName }) => {
 	test.skip(browserName !== 'chromium', 'touch events through the DevTools protocol are Chromium only');
+	// Before `openStudio`, which waits for the divider: a phone shows one pane, so it has none (`mobile-touch`, 390 wide).
+	test.skip(isPhone(page), 'a phone shows one pane, so it has no divider');
 	await openStudio(page);
-	test.skip(!(await page.locator(HANDLE).isVisible()), 'a phone has no divider');
 	const cdp = await page.context().newCDPSession(page);
 	const flick = async (x: number) => {
 		const box = await page.locator(HANDLE).boundingBox();
@@ -270,8 +271,9 @@ test('@parity a quick touch flick past either minimum only resizes', async ({ pa
 // collapsible however the drag ends.
 test('@parity a touch rail drag that is cancelled leaves the pane non-collapsible for the next flick', async ({ page, browserName }) => {
 	test.skip(browserName !== 'chromium', 'touch events through the DevTools protocol are Chromium only');
+	// Before `openStudio`, which waits for the divider: a phone shows one pane, so it has none (`mobile-touch`, 390 wide).
+	test.skip(isPhone(page), 'a phone shows one pane, so it has no divider');
 	await openStudio(page);
-	test.skip(!(await page.locator(HANDLE).isVisible()), 'a phone has no divider');
 	await page.getByRole('button', { name: 'Collapse editor', exact: true }).first().click();
 	await expect(page.getByRole('button', { name: 'Expand editor' })).toBeVisible();
 	const cdp = await page.context().newCDPSession(page);

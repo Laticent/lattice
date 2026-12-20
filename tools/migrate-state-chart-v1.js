@@ -25,6 +25,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const ROOT = path.resolve(__dirname, '..');
 const { outlineFromMarkdown, parseFlowchart } = require(path.join(ROOT, 'lib/core/flowchart-grammar.js'));
+const { openDeck } = require(path.join(ROOT, 'lib/core/lente-host.mjs'));
 
 const STATUS = new Set(['on-track', 'done', 'live', 'at-risk', 'warn', 'pilot', 'blocked', 'fail', 'decision', 'deferred']);
 const TRANSITION = /^`\s*([^`]*?)\s*=>\s*(\d+|self)\s*`(?:\s*:::([^\s:]+))?\s*$/;
@@ -226,12 +227,17 @@ function rewriteFile(file, write) {
   let fence = null;
   let slideNo = 0;
   let migrated = 0;
-  // Slides: a line that is exactly `---` outside a fence (the first pair is front matter).
+  // Slides: Lente's written view, by offset (front matter, `---`, `***` and fences as the engine reads them).
+  const starts = openDeck(src).units.map((u) => u.start);
+  const lineAt = [];
+  for (let k = 0, at = 0; k < lines.length; at += lines[k].length + 1, k++) lineAt.push(at);
+  const slideOf = (k) => { let n = 0; while (n < starts.length && starts[n] <= lineAt[k]) n++; return n; };
   while (i < lines.length) {
     const line = lines[i];
+    const here = slideOf(i);
+    if (here !== slideNo) { inStateSlide = false; slideNo = here; }
     const f = /^\s*(```+|~~~+)/.exec(line);
     if (f) { fence = fence ? (line.trim().startsWith(fence) ? null : fence) : f[1]; out.push(line); i++; continue; }
-    if (!fence && /^---\s*$/.test(line)) { inStateSlide = false; slideNo++; out.push(line); i++; continue; }
     if (!fence && /<!--\s*_?class:\s*[^>]*\bstate-chart\b/.test(line)) inStateSlide = true;
     if (!fence && inStateSlide && /^ {0,3}\d+[.)]\s+/.test(line)) {
       // Collect the machine: state lines, nested/indented lines and blank lines between them.

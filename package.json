@@ -191,6 +191,7 @@
     "fleet:tags": "node tools/fleet-meta.js",
     "relay": "node tools/relay.js",
     "pickup": "node tools/pickup.js",
+    "role-cards": "node tools/role-cards.js",
     "merge:order": "node tools/merge-order.mjs",
     "conflicts": "node tools/pr-overlap.mjs",
     "oracle": "node tools/oracle.mjs",

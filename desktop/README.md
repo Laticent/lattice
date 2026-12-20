@@ -91,6 +91,13 @@ a local build needs no key; the release workflow turns it on.
   - `desktop build (macOS)` and `desktop build (Windows)` (the `desktop-build-native` job) run on a
     pull request that touches `desktop/`.
 
+  The macOS and Windows legs then build the app with the `selftest` feature and run the **vault self-test**: the app
+  loads `selftest/studio/index.html` in place of the Studio and drives the real vault commands through its webview
+  (a write lands on disk, an edit on disk reaches the app through the watcher, a case-only rename, a file to the OS
+  trash, a path outside the folder refused), saves a screenshot as the `vault-selftest-<OS>` artifact and exits
+  non-zero on a failed step. Run it locally the same way: the step's `TAURI_CONFIG`, then
+  `cargo build --features selftest,tauri/custom-protocol` and `./target/debug/lattice-studio`.
+
   Both are advisory: they report on the PR, block no merge and do not run in the merge queue. A
   change elsewhere, in `docs/` for example, runs neither.
 
@@ -99,6 +106,7 @@ a local build needs no key; the release workflow turns it on.
 | Path | What |
 |---|---|
 | `src-tauri/src/lib.rs` | The Rust half of every seam, one command each (today: `save_file`, `open_pdf`, `sign_in`, `update_check`, `update_install`), plus the main window's navigation policy and the trim of the engine's right-click menu |
+| `src-tauri/src/vault.rs` | The vault folder's commands (`vault_*`): decks and assets as real files under `~/Documents/Lattice/` (or `$LATTICE_VAULT_DIR`), every path confined to the folder, every write atomic, a watcher for edits made outside the app. The rules live in `docs/src/lib/vault/desktop.ts` (`docs/src/lib/vault/README.md` §The desktop folder) |
 | `docs/src/lib/platform.js` | The JavaScript half. Studio code calls this, never Tauri directly. A seam that only a click reaches gets a sibling module that loads on demand (`docs/src/lib/sign-in.js`) |
 | `src-tauri/tauri.conf.json` | Window, installers and identity (`com.laticent.studio`) |
 | `scripts/frontend.mjs` · `scripts/version.mjs` | The Studio build before every app build · the version from the release tag |

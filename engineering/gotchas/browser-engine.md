@@ -592,3 +592,17 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   iPhone's finger scroll stays UNVERIFIED (#23). Both live in `readerScroll`, `docs/e2e/studio-scroll-sync.spec.ts`.
 - **Removable when:** Playwright gains touch scrolling for WebKit, or the synthesized gesture is shown to work
   on a fresh page.
+
+## A visited link never shows its `:visited` color in a headless capture
+
+- **Symptom:** a test or a render opens a page after visiting a link's target, and the link still shows its
+  unvisited color. `getComputedStyle(a).color` reports the unvisited color too.
+- **Cause:** three causes, each enough on its own (measured 2026-12-19, link-color work on #4345):
+  - `getComputedStyle` always reports the unvisited color. This is a browser privacy rule, so only pixels show
+    `:visited`.
+  - Playwright's default `chromium.launch()` runs the old headless shell, which never paints `:visited`.
+  - Chromium partitions visited history by the page the link sits on, so going straight to the target URL
+    does not mark a link on another page.
+- **Fix:** launch with `channel: 'chromium'` (new headless mode) in a `launchPersistentContext`. Click each link
+  from the page under test, `goBack()`, then screenshot and read the pixel colors.
+- **Removable when:** Playwright's default headless mode paints `:visited`.
