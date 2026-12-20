@@ -12,9 +12,9 @@ tags:
   - plan:issue-3581
 line: storage-vault
 state: working
-updated: 2026-12-20T15:23:42Z
+updated: 2026-12-20T15:25:47Z
 budget: 1 checker agent (Opus), which also grades
-goal: "PR 4381 green, carded on its head"
+goal: PR 4381 green, carded on its head
 waits_on: none
 unblocks: none
 ---
