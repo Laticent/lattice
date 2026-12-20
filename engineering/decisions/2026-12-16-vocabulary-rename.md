@@ -128,6 +128,33 @@ Order matters: free the word first.
 `design/concepts.md` is rewritten around them. The manifest fields follow (owner, 2026-12-20, §6
 item 2): `function` → `purpose`, `form` → `frame`, `substance` → `content`.
 
+### 3.6 The specs (`spec/`), first
+
+`spec/` is the public contract, and code follows it, so the specs change in their own commit, right
+after the script and before any code (guidance from the command center, 2026-12-20).
+
+- **Counts today:** "theme" in 90 files under `spec/` (97 times in `THEME-1.0.md`), "component" 87
+  times in 16 (34 in `LFM-1.0.md`), "backdrop" in 4, "preset" in 2, "cover-layout" in 1.
+- **`THEME-1.0.md` → `PALETTE-1.0.md`**, and `spec/conformance/theme/` → `spec/conformance/palette/`,
+  with `test/unit/spec/theme-conformance.test.js` following.
+- **The new "theme" (the whole look) is specified in `LFM-1.0.md`**, as a front-matter key with its
+  registry entry, not in a new spec. A theme is a named set of front-matter keys, and LFM already
+  specifies those keys and their registry (`spec/conformance/registry/1.0.json`); a separate spec would
+  split one contract in two.
+- **The 1.0 text changes directly: no deprecated entries and no aliases in the spec.** EXTENDING-1.0
+  §3 reserves a deprecated name for good: "a later entry, plugin or host key MUST NOT take it". If
+  `theme` were marked deprecated, `theme:` could never name the whole look in 1.x. LFM is still a
+  release candidate and no package is on npm, so the 1.0 registry is edited in place: `theme` changes
+  meaning, `palette` is added, and `preset` and `backdrop` are removed. **`reserved.json` and
+  `tombstones.json` stay empty**: nothing was retired from a published 1.0, and tombstones are for a
+  major's removals (§8). Old decks are handled by the stale-key lint `--fix` and the Studio rewrite on
+  open (R5), outside the spec.
+- **Ratified specs only swap words.** `LPM-1.0.md` (ratified 2026-12-07) holds "theme" 4 times and
+  "component" 3 times; each becomes "palette" or "layout" with no change in meaning. The PR states this
+  in one line per spec, so the owner re-confirms the ratification on the card. `LTT-1.0.md` holds none
+  of the words.
+- `spec/` is in the script's paths, so `--check` in CI covers it too.
+
 ## 4. How: one script, run in order, proven by pixels
 
 **The rename script** is `tools/rename-vocabulary.mjs`, with its rules in
@@ -152,11 +179,12 @@ fix on open, the bridge mapping, and the site redirects.
    A rename that moves a pixel is a bug.
 2. **Gates.** `npm run build`, `build:check`, `npm test`, `npm run test:integration`, `npm run lint`,
    all on this repo's own build.
-3. **No stale word.** `node tools/rename-vocabulary.mjs --check` exits 0.
-4. **Studio.** Open a deck written with `theme: indaco` and `backdrop: 40 clear`; it is rewritten and
+3. **No stale word.** `node tools/rename-vocabulary.mjs --check` exits 0, `spec/` included.
+4. **Specs.** `npm run test:spec` and `npm run docs:spec:check` pass after the script.
+5. **Studio.** Open a deck written with `theme: indaco` and `backdrop: 40 clear`; it is rewritten and
    renders as before. Screenshot attached.
-5. **Site.** The renamed pages at 1440, 820 and 390 px, and an old `/components/` link redirecting.
-6. **Marp export.** A demo deck exported and opened in marp-cli renders in its palette, dark and
+6. **Site.** The renamed pages at 1440, 820 and 390 px, and an old `/components/` link redirecting.
+7. **Marp export.** A demo deck exported and opened in marp-cli renders in its palette, dark and
    light, sent to the owner before merge (export bytes change in the bundle's front matter).
 
 ## 5. Slices: one branch, one PR, one commit each
@@ -169,21 +197,22 @@ multi-file refactor).
 | # | Commit | Kind |
 |---|---|---|
 | R1 | This record, accepted; the script, its rule map and the dry-run report | tool |
-| R2 | Free "layout": the bucket → `arrangement`, the Form word → Frame | script |
-| R3 | Palette: `theme:` → `palette:`, `themes/` → `palettes/`, exports, settings, Studio, Foundry | script + hand |
-| R4 | Stale-key lint rule with `--fix`, Studio fix on open, Marp bridge mapping both ways | hand |
-| R5 | Theme: `preset:` → `theme:`, default palette per theme, "built-in finish" | script + hand |
-| R6 | Finish: `backdrop:` → `finish:` axes, `backdrop-*` → `finish-*`, the finish layer | script + hand |
-| R7 | Layout: `lib/components/` → `lib/layouts/`, identifiers, manifest fields, `cover:`, catalogs, routes with redirects, skills | script + hand |
-| R8 | Prose: the four decisions, `design/concepts.md`, every doc, the site, decision records, `AGENTS.md`, `CLAUDE.md`; one changeset | script + review |
-| R9 | The CI `--check` step; evidence: regression run, gate output, screenshots, Marp renders | gate + proof |
+| R2 | Specs: the spec text, `THEME-1.0` → `PALETTE-1.0`, `spec/conformance/`, the 1.0 registry | script + hand |
+| R3 | Free "layout": the bucket → `arrangement`, the Form word → Frame | script |
+| R4 | Palette: `theme:` → `palette:`, `themes/` → `palettes/`, exports, settings, Studio, Foundry | script + hand |
+| R5 | Stale-key lint rule with `--fix`, Studio fix on open, Marp bridge mapping both ways | hand |
+| R6 | Theme: `preset:` → `theme:`, default palette per theme, "built-in finish" | script + hand |
+| R7 | Finish: `backdrop:` → `finish:` axes, `backdrop-*` → `finish-*`, the finish layer | script + hand |
+| R8 | Layout: `lib/components/` → `lib/layouts/`, identifiers, manifest fields, `cover:`, catalogs, routes with redirects, skills | script + hand |
+| R9 | Prose: the four decisions, `design/concepts.md`, every doc, the site, decision records, `AGENTS.md`, `CLAUDE.md`; one changeset | script + review |
+| R10 | The CI `--check` step; evidence: regression run, gate output, screenshots, Marp renders | gate + proof |
 
 ## 6. Owner decisions on the open items (2026-12-20, via the command center)
 
 Recorded verbatim on #4273 with their event ids.
 
 1. **A permanent gate: yes.** "Yes, add the CI step": CI runs `rename-vocabulary.mjs --check`, so a
-   retired word cannot come back (slice R9 adds the step).
+   retired word cannot come back (slice R10 adds the step).
 2. **The manifest fields: rename them in this PR.** "Rename in this PR", on the option: prose field
    `purpose` → `description`, then `function` → `purpose`, `form` → `frame`, `substance` → `content`,
    in all 52 layout manifests and the code that reads them, by the rename script. This reverses the
