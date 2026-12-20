@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { BrowserContext, Frame, Page } from '@playwright/test';
-import { enterPresent, expect, gotoStudio, isPhone, railButtons, setEditorContent, test } from './studio-fixture';
+import { enterPresent, expect, gotoStudio, isPhone, LIVE_PREVIEW, railButtons, setEditorContent, test, typeDeck } from './studio-fixture';
 
 // ── Deck links, on every surface that shows a live slide (owner decision 2026-12-18, event fc7c8b97) ──────────────
 //
@@ -159,6 +159,60 @@ test.describe('deck links', () => {
 		const frame = (await (await host.elementHandle())?.contentFrame()) as Frame;
 		await expectSafeLinks(frame);
 		await expectSafeOpens(page, context, frame, referers);
+	});
+
+	// THE STUDIO'S OWN PREVIEW. Its slide box is pointer-events-none (a swipe or a pinch over the slide is the shell's), so
+	// no tap ever reached the frame's link guard: a link there was dead on every device, and a press-and-hold on an
+	// iPhone selected the shell's text (the owner on a real iPhone, 2026-12-20, command center event b8f24f80). The
+	// holder now hit-tests the tap into the scaled frame (link-host.js). A tap at the link's SCREEN position, by mouse
+	// or by touch, opens it the safe way; a slide link moves the deck; a press-and-hold shows the real address.
+	test('the Studio preview: a tap on a link opens it safely, and a press-and-hold shows its address @crosswidth @webkit-tablet', async ({ page, context }, info) => {
+		await gotoStudio(page);
+		await typeDeck(page, ['---', 'marp: true', '---', '', '# The first slide', '', '- [an email](mailto:team@example.com)', '', '---', '', '# Links here', '', `- [the web page](${WEB})`, '- [to slide one](#1)', ''].join('\n'));
+		const frame = page.frameLocator(LIVE_PREVIEW);
+		await expect(frame.locator(`a[href="${WEB}"]`)).toHaveCount(1, { timeout: 30_000 });
+		/** The screen point at the middle of the link with this address, through the frame's scale. */
+		const centerOf = (href: string) =>
+			page.evaluate((h) => {
+				const fr = document.querySelector('[aria-label="Live deck preview"] iframe.live') as HTMLIFrameElement;
+				const r = (fr.contentDocument?.querySelector(`a[href="${h}"]`) as HTMLElement).getBoundingClientRect();
+				const box = fr.getBoundingClientRect();
+				const S = box.width / fr.offsetWidth;
+				return { x: box.left + (r.left + r.width / 2) * S, y: box.top + (r.top + r.height / 2) * S };
+			}, href);
+		// By touch where the project models a touchscreen (the click a tap synthesizes is what the holder reads), else by mouse.
+		const tap = async (at: { x: number; y: number }) => (info.project.use.hasTouch ? page.touchscreen.tap(at.x, at.y) : page.mouse.click(at.x, at.y));
+		// A tap on the web link: a new tab, no opener, no referrer, and the Studio stays where it was.
+		const at = page.url();
+		const before = referers.length;
+		const opened = context.waitForEvent('page', { timeout: 10_000 }).catch(() => null);
+		await tap(await centerOf(WEB));
+		const tab = await opened;
+		expect(tab, 'a tap on the link opened no tab').not.toBeNull();
+		await tab?.waitForLoadState('domcontentloaded');
+		await expect.poll(() => referers.length, { timeout: 10_000 }).toBeGreaterThan(before);
+		expect(tab?.url()).toBe(WEB);
+		expect(await tab?.evaluate(() => window.opener === null)).toBe(true);
+		expect(referers[referers.length - 1]).toBe('');
+		await tab?.close();
+		expect(page.url()).toBe(at);
+		// A tap on a slide link moves the deck to that slide.
+		await tap(await centerOf('#1'));
+		await expect(frame.locator('h1')).toHaveText('The first slide', { timeout: 15_000 });
+		// A press-and-hold by touch shows the link's real address, and opens nothing. Last: a scripted press leaves the
+		// holder's press point behind, and WebKit's scripted tap sends no pointerdown to replace it.
+		const hold = await centerOf('mailto:team@example.com');
+		const held = context.waitForEvent('page', { timeout: 2_000 }).catch(() => null);
+		await page.evaluate(({ x, y }) => {
+			const holder = (document.querySelector('[aria-label="Live deck preview"]') as HTMLElement).closest('[data-slide-frame]')?.parentElement as HTMLElement;
+			holder.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerType: 'touch', isPrimary: true, pointerId: 7, clientX: x, clientY: y }));
+		}, hold);
+		await expect(page.locator('[data-link-tip]')).toHaveText('team@example.com', { timeout: 3_000 });
+		await page.evaluate(() => {
+			const holder = (document.querySelector('[aria-label="Live deck preview"]') as HTMLElement).closest('[data-slide-frame]')?.parentElement as HTMLElement;
+			holder.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch', isPrimary: true, pointerId: 7 }));
+		});
+		expect(await held, 'a press-and-hold opened a page').toBeNull();
 	});
 
 	// Present's slide card is pointer-events-none by design (PresentOverlay.tsx: a tap or swipe moves the deck, and
