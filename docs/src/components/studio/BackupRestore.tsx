@@ -96,9 +96,10 @@ export function BackupRestore({ open, busy, onBusyChange, disabled = false, chil
 		} catch (e) {
 			const why = (e as Error)?.message || 'not a workspace backup';
 			// Failed after it began writing decks (`restoreWorkspace` holds the editor's writes from there): this tab's
-			// deck is stale, so it reloads onto what was restored, as a finished restore does, and says so.
+			// deck is stale, so it reloads onto what was restored, as a finished restore does, and says so. It does not claim
+				// the decks are all in: a deck the import refused would be lost from that claim.
 			if (shellWritesHeld()) {
-				notify('Restore stopped partway. Your decks are restored. Reloading…', { tone: 'error', description: why });
+				notify('Restore stopped partway. Reloading…', { tone: 'error', description: why });
 				setTimeout(() => window.location.reload(), 1100);
 				return;
 			}

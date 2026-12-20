@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 // A RESTORE THAT FAILS AFTER IT BEGAN WRITING DECKS STILL RELOADS. `restoreWorkspace` holds the open editor's writes
 // just before it writes the decks (studio-store.ts `holdShellWrites`). A throw after that point leaves this tab's deck
 // stale; letting the editor write again would save it over the deck just restored, the loss the hold exists to stop
-// (the checker on #4409). So such a failure keeps the hold, says the decks are restored, and reloads. A throw before
+// (the checker on #4409). So such a failure keeps the hold, says it stopped partway, and reloads. A throw before
 // any deck is written changes nothing, and the tab carries on.
 
 const notify = vi.fn();
@@ -47,9 +47,9 @@ describe('a restore that fails', () => {
 		expect(r.onBusyChange).toHaveBeenLastCalledWith(null);
 	});
 
-	it('after writing decks keeps the editor held, says the decks are restored and reloads', async () => {
+	it('after writing decks keeps the editor held, says it stopped partway and reloads', async () => {
 		const r = await restoreThatThrows(true);
-		expect(r.said).toBe('Restore stopped partway. Your decks are restored. Reloading…');
+		expect(r.said).toBe('Restore stopped partway. Reloading…');
 		expect(notify.mock.calls.at(-1)?.[1]).toMatchObject({ description: 'the theme store is full' });
 		expect(r.held).toBe(true);
 		expect(r.reload).toHaveBeenCalledOnce();

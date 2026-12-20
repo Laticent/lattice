@@ -1516,6 +1516,10 @@ export function holdShellWrites(): void {
 export function shellWritesHeld(): boolean {
 	return shellWritesHeldFlag;
 }
+// A test's hold must not reach the next test (#32): vitest.setup.ts lets it go after each one.
+if (import.meta.env.MODE === 'test') (globalThis as { __latticeResetShellWrites?: () => void }).__latticeResetShellWrites = () => {
+	shellWritesHeldFlag = false;
+};
 
 // ── Version history (checkpoints) ──────────────────────────────────────────
 // Stored in IndexedDB behind a synchronous cache, with failed writes reported rather
