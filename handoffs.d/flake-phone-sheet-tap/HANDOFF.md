@@ -1,16 +1,15 @@
 ---
 title: 🧪 flake fix
-owner: James Tiberius Kirk · session_015KSkL4fqffYZxtGJEqGptV
+owner: unsigned (LATTICE_ACTOR not set) · session_01DPMMjG9azMB4NR9tDt7chQ
 branch: claude/flake-phone-sheet-tap
 pr: 4393
 role: worker
 desk: none
 tags: []
 line: phone-sheet-tap
-state: handed off
-reason: usage
+state: working
 checkpoint: 90% (kirk)
-updated: 2026-12-19T14:03:15Z
+updated: 2026-12-20T13:15:41Z
 budget: "1 agent run (Opus), one checker: code review done, grade pending"
 goal: phone sheets snap on focus again
 waits_on: none
