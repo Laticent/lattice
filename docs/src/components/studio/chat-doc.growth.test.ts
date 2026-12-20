@@ -6,7 +6,7 @@
 // measurement, not over a guess.
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
-import { addReplyOp, applyDiff, goneOf, messagesOf, newMessageId, normalize, viewOf } from './chat-doc';
+import { addReplyOp, applyDiff, goneOf, type MessageMap, messagesOf, newMessageId, normalize, viewOf } from './chat-doc';
 import { CHAT_CAP, CHAT_GONE_KEEP } from './chat-limits';
 import type { ChatMessage } from './studio-store';
 
@@ -17,7 +17,7 @@ function grow(sessions: number): { bytes: number; live: number; gone: number; js
 	for (let s = 0; s < sessions; s++) {
 		doc = new Y.Doc(); // a new page load: a new client id
 		Y.applyUpdateV2(doc, state);
-		const cache = new WeakMap();
+		const cache = new WeakMap<MessageMap, ChatMessage>();
 		const view = viewOf(messagesOf(doc), cache);
 		const q: ChatMessage = { id: newMessageId(), role: 'user', content: `question ${s} ${'x'.repeat(200)}` };
 		doc.transact(() => {
@@ -33,7 +33,7 @@ function grow(sessions: number): { bytes: number; live: number; gone: number; js
 		doc.transact(() => applyDiff(Y, doc, after.map((m) => (m === r ? { ...m, applied: true } : m)), { base: after }));
 		state = Y.encodeStateAsUpdateV2(doc);
 	}
-	const view = viewOf(messagesOf(doc), new WeakMap());
+	const view = viewOf(messagesOf(doc), new WeakMap<MessageMap, ChatMessage>());
 	return { bytes: state.byteLength, live: view.length, gone: goneOf(doc).size, json: JSON.stringify(view).length };
 }
 
