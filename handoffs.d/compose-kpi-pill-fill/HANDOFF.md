@@ -12,7 +12,7 @@ tags:
 line: kpi-pill-fill
 state: working
 checkpoint: 90% (kirk)
-updated: 2026-12-20T13:57:40Z
+updated: 2026-12-20T15:32:40Z
 budget: 7 agent runs (Opus)
 goal: kpi pills in Compose wear the slide's colors
 waits_on: none
@@ -20,7 +20,7 @@ unblocks: none
 ---
 
 ## Where it stands
-- PR #4383, head `88db5a2`. Taken over 2026-12-20 (owner's word relayed by the command center, event 878ac8e1).
+- PR #4383, head after `88db5a2` plus a test-only refactor (shared split-deck helpers; quality gate clean). Taken over 2026-12-20 (owner's word relayed by the command center, event 878ac8e1).
 - A fresh checker reviewed the final code: the edit counter alone let a stale frame through (a render in flight at an edit, a Compose mount after a Source edit, a frame on the other slide) and a remembered paint covered an author's own pill color. Fixed in 88db5a2: a read also needs each pill's rows to say the same text and the section to carry the slide's classes; `data-c` pills never take a context color; the frame-load timer is cleared on unmount.
 - New e2e (Source edit while the preview is hidden, then Compose): red without the check (2/2), green after. kpi + hidden + Source e2e 84/84 under load (desktop, webkit-phone, mobile, --workers=4 --repeat-each=6); compose-fidelity + compose-pill-editor 41/41; units 3676/3676; tsc and lint clean.
 - Renders looked at: desktop 1440 and WebKit 390, light and dark: Compose pills match the slide.
