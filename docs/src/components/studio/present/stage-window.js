@@ -173,14 +173,16 @@ export function buildStageDoc({ html, width, height, bg, css, runtimeUrl, dagreU
 		'#latt-chrome,#latt-chrome *{box-sizing:border-box;}' +
 		// The caption plate sits in the row's flow above the rail (`.latt-cc-over` is absolute in Present's slide frame),
 		// and the rail fades: at rest the room sees the slide alone. The agent adds `.on` for a beat on a slide change or
-		// on input at this machine, and `latt-idle` on the root hides the pointer while nobody is moving it.
+		// on input at this machine, and `latt-idle` on the root hides the pointer while nobody is moving it, except over the
+		// Fill Stage pill's tap layer on a touch-only screen (`data-stage-asking`): there it must read as clickable, so iOS
+		// sends a tap's click (§15.6, §16).
 		// Standalone only, so the srcdoc hosts are byte-for-byte what they were. The rail stays shown while it holds
 		// keyboard focus (`:focus-within`): a segment someone clicked or tabbed to must not fade out under the key.
 		(standalone
 			? '#latt-cc.latt-cc-over{position:relative;left:auto;right:auto;bottom:auto;}' +
 				'#latt-rail{opacity:0;transition:opacity .3s ease;}#latt-rail.on,#latt-rail:focus-within{opacity:1;pointer-events:auto;}' +
 				'@media (prefers-reduced-motion:reduce){#latt-rail{transition:none;}}' +
-				'html.latt-idle,html.latt-idle *{cursor:none!important;}'
+				'html.latt-idle:not([data-stage-asking]),html.latt-idle:not([data-stage-asking]) *{cursor:none!important;}'
 			: '') +
 		// The two hosts are the PORTAL TARGETS, and React renders its own root inside each —
 		// so a host that shrink-wraps hands its child a zero-width box to be `width:100%` of.
@@ -303,11 +305,110 @@ async function autoPlaceStage(win) {
  */
 async function fillExternalScreen(win) {
 	try {
-		await win.document.documentElement.requestFullscreen();
-		return !!win.document.fullscreenElement;
+		const doc = win.document;
+		const root = doc.documentElement;
+		// BOTH SPELLINGS, as `docs/src/lib/fullscreen.ts`: an older WebKit offers only `webkitRequestFullscreen`, which
+		// returns nothing rather than a promise, so its answer is read from its change or error event, briefly.
+		const req = root.requestFullscreen || root.webkitRequestFullscreen;
+		if (!req) return false;
+		const p = req.call(root);
+		// BOUNDED: a request can stay pending with no answer (iOS Simulator run 50353021868, the Stage tab behind the
+		// console), and an unbounded wait would never ask the Stage. Past 1 s it counts as declined; a late success still
+		// beats `full` from the Stage's own `fullscreenchange`.
+		if (p && typeof p.then === 'function') await Promise.race([p, new Promise((done) => setTimeout(done, 1000))]);
+		else await new Promise((done) => {
+			const t = win.setTimeout(done, 600);
+			const settle = () => { win.clearTimeout(t); done(); };
+			doc.addEventListener('webkitfullscreenchange', settle, { once: true });
+			doc.addEventListener('webkitfullscreenerror', settle, { once: true });
+		});
+		return !!(doc.fullscreenElement || doc.webkitFullscreenElement);
 	} catch {
 		return false; // declined — the Stage's own `f` key is the fallback
 	}
+}
+
+/**
+ * Can this browser DELEGATE a click's activation to another window for full screen (Capability Delegation:
+ * `postMessage(msg, { targetOrigin, delegate: 'fullscreen' })`)? A browser converts the options object by its own list
+ * of members and reads only those it knows, so a getter on `delegate` runs exactly where the option exists. It returns
+ * nothing, so nothing is delegated and no activation is needed: the answer does not depend on when the probe runs.
+ * The message it sends (`{fillProbe}`) means nothing to the Stage.
+ */
+export function canDelegateFullscreen(/** @type {Window} */ w) {
+	let known = false;
+	const options = {
+		targetOrigin: location.origin,
+		get delegate() {
+			known = true;
+			return undefined;
+		},
+	};
+	try {
+		w.postMessage({ fillProbe: 1 }, /** @type {any} */ (options));
+	} catch {
+		/* the window is going away; the answer stands */
+	}
+	return known;
+}
+
+/** Whether the Stage window is full screen now (both spellings), or null when its document cannot be read. */
+function stageIsFull(/** @type {Window} */ w) {
+	try {
+		const d = /** @type {any} */ (w.document);
+		return !!(d.fullscreenElement || d.webkitFullscreenElement);
+	} catch {
+		return null;
+	}
+}
+
+/** Take the Stage window out of full screen (both spellings); already out is fine. */
+async function exitStageFull(/** @type {Window} */ w) {
+	try {
+		const d = /** @type {any} */ (w.document);
+		await (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+	} catch {
+		/* already out */
+	}
+}
+
+/**
+ * Ask the Stage to fill itself: `{full:"ask"}`, answered by its `full` or `ask` beat. The Stage asks for full screen
+ * itself, and only when that is refused shows the tap hint and beats `ask`. The message DELEGATES this click's
+ * activation (Capability Delegation): Chrome and Edge then let the Stage fill in one press, with no hint (measured in
+ * Chromium: refused without `delegate`, filled with it). It runs only in "console" mode, where the browser can delegate
+ * (§16): Safari and Firefox have no console button, and the Stage's own pill takes their tap. If the Stage's request
+ * is refused anyway, it shows its pill and beats `ask`, and the console says so.
+ * @returns {Promise<'full'|'asked'|'none'>}
+ */
+function askStageToFill(/** @type {Window} */ w) {
+	/** @type {(r: 'full'|'asked'|'none') => void} */
+	let finish = () => {};
+	const answer = new Promise((done) => {
+		// 2.5 s: the Stage may answer only after its own 1 s bound on a request that hangs (§15.5), plus the message trip.
+		const t = setTimeout(() => finish('none'), 2500);
+		finish = (r) => {
+			clearTimeout(t);
+			window.removeEventListener('message', hear);
+			done(r);
+		};
+		function hear(/** @type {MessageEvent} */ e) {
+			if (e.source !== w || e.origin !== location.origin || !e.data) return;
+			if (e.data.stage === 'full') finish('full');
+			else if (e.data.stage === 'ask') finish('asked');
+		}
+		window.addEventListener('message', hear);
+	});
+	try {
+		w.postMessage({ full: 'ask' }, { targetOrigin: location.origin, delegate: 'fullscreen' });
+	} catch {
+		try {
+			w.postMessage({ full: 'ask' }, location.origin); // a browser without the options form
+		} catch {
+			finish('none');
+		}
+	}
+	return /** @type {Promise<'full'|'asked'|'none'>} */ (answer);
 }
 
 /** A per-open identifier for one Stage document. Not a secret and not a nonce in the
@@ -382,8 +483,10 @@ function stageToken() {
  * gesture (popup-blocker-safe). The manager owns its own `message` listener
  * lifecycle and trusts only its held handle (`e.source`).
  */
-export function createStageController({ getDoc, getIndex, getStep = /** @type {(() => number|null|'next'|'prev'|'jump') | null} */ (null), onChange, onLost, onRecovered = /** @type {(() => void) | null} */ (null), onPlaced, onStuck = /** @type {(() => void) | null} */ (null), onNav = /** @type {((action: string) => void) | null} */ (null) }) {
+export function createStageController({ getDoc, getIndex, getStep = /** @type {(() => number|null|'next'|'prev'|'jump') | null} */ (null), onChange, onLost, onRecovered = /** @type {(() => void) | null} */ (null), onPlaced, onStuck = /** @type {(() => void) | null} */ (null), onNav = /** @type {((action: string) => void) | null} */ (null), onFull = /** @type {((state: { can: boolean, full: boolean }) => void) | null} */ (null), onMode = /** @type {((mode: 'console'|'pill') => void) | null} */ (null) }) {
 	let stageWin = null;
+	/** How this browser fills the Stage (§16), decided when the window opens: 'console' or 'pill'. */
+	let fillMode = /** @type {'console'|'pill'} */ ('pill');
 	/** Has THIS document announced itself? Reset on every (re)write, because a
 	 *  rewrite replaces the listener that answered last time. */
 	let ready = false;
@@ -728,6 +831,25 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 		if (!doc || !alive() || doc === written) return;
 		paint(doc);
 	}
+	/**
+	 * How this Stage fills its screen (owner, 2026-12-18, §16), told to the Stage and to the console once per ready
+	 * document: "console" where this browser can delegate the presenter's click to the Stage (the console shows Fill
+	 * Stage), "pill" elsewhere (the Stage shows its tap pill, and the console no button). Decided by capability, never
+	 * by browser name.
+	 */
+	function sendFillMode() {
+		const w = stageWin;
+		if (!w || !alive()) return;
+		try {
+			w.postMessage({ fillMode }, location.origin);
+		} catch {
+			/* the window is going away */
+		}
+	}
+	/** Pass a beat's full-screen state (`fs`, `full`) to `onFull`, from our own live window only. */
+	function reportFull(/** @type {any} */ d, /** @type {boolean} */ ours) {
+		if (ours && alive() && typeof d.fs === 'boolean') onFull?.({ can: d.fs, full: !!d.full });
+	}
 	function onMsg(e) {
 		if (!stageWin) return;
 		// ORIGIN FIRST, because `e.source` cannot answer this. A WindowProxy identifies a
@@ -750,10 +872,13 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 		// handle.
 		const ours = e.source === stageWin;
 		if (!ours && d.tok !== token) return;
+		// Every beat from our own window says whether it can go full screen and whether it is.
+		reportFull(d, ours);
 		if (d.stage === 'ready') {
 			if (!ours) return; // a `ready` is only meaningful from the handle we hold
 			ready = true;
 			stopReadyDeadline();
+			sendFillMode();
 			show(getIndex?.() ?? 0, getStep?.() ?? null);
 			onChange?.(stageWin);
 			// The player loaded after the deadline reported it lost: say so, so the presenter does not reload.
@@ -865,6 +990,10 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 		const win = window.open('', 'lattice-stage', 'width=1280,height=720');
 		if (!win) return; // blocked — leave the toggle off
 		stageWin = win;
+		// The fill mode is the BROWSER's, not the document's, so the console knows it from the press: its Fill Stage
+		// renders with the Stage pill, never a beat later (§16). The Stage itself hears it on each ready.
+		fillMode = canDelegateFullscreen(win) ? 'console' : 'pill';
+		onMode?.(fillMode);
 		// A NEW STAGE MAKES THE OLD ONE'S OBITUARY STALE. A navigated window's
 		// classification is still in flight for up to `CLOSED_GRACE_MS`, and a presenter who
 		// re-opens inside that window would be told the Stage left the deck while looking at
@@ -940,6 +1069,30 @@ export function createStageController({ getDoc, getIndex, getStep = /** @type {(
 	function isOpen() {
 		return alive();
 	}
+	/**
+	 * The console's "Fill Stage" button: put the Stage window full screen, or take it out.
+	 * Call it from the click itself: the request runs before the first `await`, so it carries
+	 * the click's activation as far as the browser lets it reach another window. Chromium
+	 * declines the console's own request (measured), so the click is then DELEGATED to the
+	 * Stage, which asks for itself and fills in Chrome and Edge. The button exists only where the browser can delegate
+	 * (§16); if the Stage's request is refused anyway, it shows its pill and takes the next tap or click as the request
+	 * (the `{full:"ask"}` handler in frame-agents.mjs).
+	 * The truth comes back on the Stage's `fullscreenchange` beat (`onFull`), not from here.
+	 * @returns {Promise<'none'|'window'|'full'|'asked'>}
+	 */
+	async function fullscreen() {
+		const w = stageWin;
+		if (!w || !ready || !alive()) return 'none';
+		const isFull = stageIsFull(w);
+		if (isFull === null) return 'none';
+		if (isFull) {
+			await exitStageFull(w);
+			return 'window';
+		}
+		if (await fillExternalScreen(w)) return 'full';
+		if (w !== stageWin || !ready || !alive()) return 'none'; // a rewrite's new document has no listener until `ready`
+		return askStageToFill(w);
+	}
 	// `token` is read by the caller so the document it builds can echo it back.
-	return { toggle, write, show, close, isOpen, token };
+	return { toggle, write, show, close, isOpen, fullscreen, token };
 }

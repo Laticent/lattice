@@ -178,7 +178,7 @@
     "docs/scripts/ios-safari/run.mjs::deckTapLeavesLibrary#0": 15,
     "docs/scripts/ios-safari/run.mjs::emptyDeckTap#0": 25,
     "docs/scripts/ios-safari/run.mjs::runPhotoMemory#0": 26,
-    "docs/scripts/ios-safari/run.mjs::runPresentKeepaliveProbe#0": 19,
+    "docs/scripts/ios-safari/run.mjs::runPresentKeepaliveProbe#0": 17,
     "docs/scripts/ios-safari/run.mjs::runPresentLandscapeProbe#0": 18,
     "docs/scripts/ios-safari/run.mjs::runStudioProbe#0": 36,
     "docs/scripts/ios-safari/undo-probe.js::latticeUndoAfterReload#0": 16,

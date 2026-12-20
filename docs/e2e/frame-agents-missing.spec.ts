@@ -24,7 +24,7 @@ test('a Stage whose agents file is missing shows the deck and tells the presente
 	await page.getByRole('button', { name: 'Present', exact: true }).click();
 	const dialog = page.getByRole('dialog', { name: 'Present' });
 	await expect(dialog).toBeVisible();
-	const launcher = dialog.getByRole('button', { name: 'Stage' });
+	const launcher = dialog.getByRole('button', { name: 'Stage', exact: true });
 	test.skip((await launcher.count()) === 0, 'the Stage is not offered below the md breakpoint');
 	const popup = context.waitForEvent('page');
 	await launcher.click();

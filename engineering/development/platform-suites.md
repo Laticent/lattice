@@ -145,6 +145,17 @@ The registry is `.github/platform-suites.json`, the workflow is `.github/workflo
   1,077 CSS px (2,154 device px, HD) and Present added 97 MB; the iPhone's was 544 CSS px (HD), Present added 126 MB, and
   a three-line caption fit its band exactly (69 px). Self-test:
   `PROBE=present-landscape node docs/scripts/ios-safari/probe.selftest.mjs` (`NO_TURN=1` is its failing arm for the turn).
+  `ios-safari-present-fill-stage` runs it with `PROBE=present-fill-stage` (#4016), on the iPad Pro 13-inch alone (an
+  iPhone never offers the Stage). It opens Present, then the Stage window by a real touch on Stage (a new tab on iPad).
+  Safari cannot hand a click to another window, so the console has no Fill Stage and the Stage shows its own "Tap or
+  click to fill the screen" pill (§16 of `engineering/decisions/2026-08-24-stage-console-split.md`). The probe taps it,
+  a WebDriver touch first (twice, for a long press) and an element click if that did nothing, then leaves full screen
+  by the page's own exit. It fails unless the console has no button, the pill shows, the Stage ends full screen with
+  the pill gone, and the pill is back after the exit; it logs what the Stage received of each tap. Where a console button
+  does show (a browser that can hand over the click), it presses that instead and checks the button ends pressed.
+  Self-test: `PROBE=present-fill-stage node docs/scripts/ios-safari/probe.selftest.mjs`, two arms at 1032 px on
+  Playwright's WebKit (no click delegation, so the pill path), the second refusing every request until just before the
+  tap.
   `ios-safari-codec-support` runs it with `PROBE=codec-support` (no docs build, a blank page, the iPhone alone): the iOS arm
   of the narration codec bake-off. `codec-probe.js` decodes every file in `codec-fixtures/` (a 2 s Kokoro sentence as WAV,
   and the same in Opus/Ogg, Opus/WebM, Opus/MP4, Opus/CAF, AAC/MP4, AAC/ADTS, LAME MP3 with and without a gapless tag,
