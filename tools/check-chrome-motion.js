@@ -47,10 +47,17 @@ const RULES = [
 
 /** A quoted string: a class list in JSX, `cn(…)`, an `.astro` `class="…"`, or a template literal. */
 const STRING = /"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g;
-/** A Tailwind `duration-*` class, any variant prefix (`data-[state=open]:duration-500`). */
-const DURATION_CLASS = /(?<![\w-])(?:[^\s"'`]*:)?duration-(?:\d|\[|\()/;
-/** Any Tailwind `transition` class: `transition`, `transition-opacity`, `transition-[…]`, `transition-none`. */
-const TRANSITION_CLASS = /(?<![\w-])(?:[^\s"'`]*:)?transition(?:-[^\s"'`]+)?(?![\w-])/;
+/** A Tailwind `duration-*` class; group 1 is its variant prefix (`data-[state=open]:`), empty for none. */
+const DURATION_CLASS = /(?<![\w-])((?:[^\s"'`]*:)?)duration-(?:\d|\[|\()/g;
+/** A Tailwind `transition` class (`transition`, `transition-opacity`, `transition-[…]`, `transition-none`); group 1 is its prefix. */
+const TRANSITION_CLASS = /(?<![\w-])((?:[^\s"'`]*:)?)transition(?:-[^\s"'`]+)?(?![\w-])/g;
+
+/** A duration is covered when the same string has a transition class with no prefix or the duration's own prefix:
+ *  `hover:transition-colors duration-150` is not, since off hover the duration runs over `transition: all`. */
+function bareDuration(str) {
+  const covered = new Set([...str.matchAll(TRANSITION_CLASS)].map((m) => m[1]));
+  return [...str.matchAll(DURATION_CLASS)].some((m) => !covered.has('') && !covered.has(m[1]));
+}
 
 /**
  * Every hit in one file: `{ id, line, why }`. A file with a Radix enter/exit animation and no
@@ -67,7 +74,7 @@ function motionHits(rel, raw) {
     for (const m of src.matchAll(r.re)) hits.push({ id: r.id, line: lineOf(m.index), why: r.why });
   }
   for (const m of src.matchAll(STRING)) {
-    if (DURATION_CLASS.test(m[0]) && !TRANSITION_CLASS.test(m[0])) {
+    if (bareDuration(m[0])) {
       hits.push({ id: 'bare-duration', line: lineOf(m.index), why: 'a duration-* with no transition-* class runs over transition: all: name the properties (transition-opacity, transition-[translate,opacity])' });
     }
   }

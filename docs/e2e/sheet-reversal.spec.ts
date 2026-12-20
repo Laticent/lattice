@@ -83,7 +83,8 @@ test.describe('a sheet reverses mid-slide', () => {
 			// order inside one frame is never drawn, so the test does not read it.
 			let frame = 0;
 			let boxGone = -1;
-			let overlayGone = scrim?.isConnected ? -1 : 0;
+			// -1: still there. An overlay already gone before the first frame here left before any frame the box can leave in.
+			let overlayGone = scrim?.isConnected ? -1 : Number.NEGATIVE_INFINITY;
 			const watch = new MutationObserver(() => {
 				if (!el.isConnected && boxGone < 0) boxGone = frame;
 				if (scrim && !scrim.isConnected && overlayGone < 0) overlayGone = frame;
@@ -98,7 +99,7 @@ test.describe('a sheet reverses mid-slide', () => {
 				frame++;
 			}
 			watch.disconnect();
-			return { last, overlayFirst: overlayGone >= 0 && overlayGone < boxGone };
+			return { last, overlayFirst: !scrim || (overlayGone !== -1 && overlayGone < boxGone) };
 		}, overlay);
 		// Unmounted only once it had slid (nearly) all the way out...
 		expect(seen?.last).toBeGreaterThan(95);

@@ -31,6 +31,8 @@ describe('each rule catches its hit', () => {
 		['bare-duration', '<div className="ease-out data-[state=open]:duration-500" />'],
 		['bare-duration', "cn('fixed inset-0 duration-[250ms]', className)"],
 		['bare-duration', '<a class="duration-(--dur-menu) ease-out">'],
+		// Off hover, the duration runs over `transition: all`.
+		['bare-duration', '<div className="hover:transition-colors duration-150" />'],
 	];
 	for (const [id, src] of cases) test(`${id}: ${src}`, () => assert.deepEqual(ids(src), [id]));
 });
@@ -46,7 +48,8 @@ describe("the contract's own way passes", () => {
 		'/* transition: width 1s */ .x { opacity: 1 }',
 		"const url = 'https://example.com/a'; .x { transition: opacity 1s }",
 		'<div className="transition-[translate,opacity] data-[state=open]:duration-500" />',
-		'<div className="hover:transition-colors duration-150" />',
+		'<div className="motion-safe:transition-opacity motion-safe:duration-300" />',
+		'<div className="transition-colors hover:duration-150" />',
 		"el.animate(kf, { duration: 200, easing: 'ease-out' }); const k = 'duration-label';",
 	];
 	for (const src of clean) test(src.slice(0, 70), () => assert.deepEqual(ids(src), []));

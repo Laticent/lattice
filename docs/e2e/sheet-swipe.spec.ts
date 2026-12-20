@@ -235,7 +235,7 @@ test.describe('swipe down to dismiss a phone sheet', () => {
 		await gotoStudio(page);
 		const { share, box } = await openShare(page);
 		await drag(box, { dy: 90, ms: 60, steps: 4 });
-		// Reopened inside the close's 300 ms hold: the hold is cancelled, not ended.
+		// Reopened at once, inside the close's 300 ms hold, often before the hold's first frame: the position goes either way.
 		await share.evaluate((b) => (b as HTMLElement).click());
 		await expect(box).toBeVisible();
 		await expect.poll(() => box.evaluate((el) => (el as HTMLElement).style.translate)).toBe('');

@@ -155,7 +155,7 @@ don't count. It fails on:
 | a bare `ease-in` | 1 |
 | `transition-[…]` or a CSS `transition` naming a layout property, or `all` | 7 |
 | `transition-all` | 7 |
-| a class string with a `duration-*` and no `transition*` class: it runs over `transition: all` (#4363) | 7 |
+| a class string with a `duration-*` and no `transition*` class in the same string, unprefixed or with the duration's own prefix: it runs over `transition: all` (#4363) | 7 |
 | `scale(0)`, `zoom-in-0`, `scale-0` | 5 |
 | a file with `animate-in` / `animate-out` and no reduced-motion variant (`motion-reduce:`, `motion-safe:`, or an `lx-*-motion` class) | 11 |
 
