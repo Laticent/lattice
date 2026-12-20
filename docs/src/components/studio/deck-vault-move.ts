@@ -48,7 +48,7 @@ const ls = {
 };
 
 export type DeckMoveReport = {
-	stopped?: 'no-vault' | 'backup-failed' | 'gave-up';
+	stopped?: 'no-vault' | 'backup-failed' | 'gave-up' | 'threw';
 	/** 'rewritten': the backup now holds today's decks. 'kept': it was already refreshed, or the person deleted it. */
 	backup: 'rewritten' | 'kept' | 'none';
 	moved: number;
@@ -56,7 +56,7 @@ export type DeckMoveReport = {
 	failed: number;
 	/** Why each failed deck stayed in its key, one line each (`<id>: <cause>`), so a failure names its path (#33). */
 	reasons?: string[];
-	/** Why the backup step stopped the move (`stopped: 'backup-failed'`): the error, as one line. */
+	/** Why the backup step stopped the move (`stopped: 'backup-failed'`), or what it threw (`stopped: 'threw'`): one line. */
 	cause?: string;
 };
 
@@ -170,7 +170,14 @@ export function moveDecksIntoVault(deps: DeckMoveDeps = {}): Promise<DeckMoveRep
 		} finally {
 			stopForgiving();
 		}
-	}).then(warnIfShort);
+	})
+		.catch((err: unknown): DeckMoveReport => {
+			// A throw outside the per-deck step (opening the vault, reading the shelf, the lock) used to vanish: the boot
+			// call swallows it (`settleStorage().catch`), so the page said nothing at all (the checker on #33's PR).
+			const cause = causeOf(err);
+			return { backup: 'none', moved: 0, failed: 0, stopped: 'threw', cause };
+		})
+		.then(warnIfShort);
 }
 
 export type DeckMoveBackReport = { movedBack: number; left: number };

@@ -245,6 +245,19 @@ describe('a read that was out while the person typed does not roll the editor ba
 describe('a move that leaves decks behind says why (#33)', () => {
 	// deck-vault.spec.ts "pre-slice-3" (:148 then) failed once in moved(): the key stayed with no record of why. Each way
 	// a deck stays in its key now names itself in the warning, so the next red explains itself.
+	it('names a throw outside the per-deck step, which the boot call would otherwise swallow', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		try {
+			seedLegacy();
+			pinStudioVault({ list: () => Promise.reject(new Error('vault gone mid-move')) } as never);
+			const r = await moveDecksIntoVault({ pack: pack('today') });
+			expect(r).toMatchObject({ stopped: 'threw' });
+			expect(warn.mock.calls.filter(([m]) => String(m).includes('deck move left decks'))).toEqual([[expect.stringContaining('stopped: threw: ')]]);
+		} finally {
+			pinStudioVault(vault as never);
+			warn.mockRestore();
+		}
+	});
 	it.each([
 		['its key changed during the move (a save landed)', (id: string, text: string) => {
 			mem.set(SRC_PREFIX + id, JSON.stringify(`${text}- typed meanwhile\n`));

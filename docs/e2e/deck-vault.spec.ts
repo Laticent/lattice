@@ -52,7 +52,9 @@ async function moved(page: Page): Promise<void> {
 	// The key stays when the vault never opened ("stopped: no-vault", #4256), when a deck failed (each names its cause:
 	// a save landed, a different read-back, a failed write), or when the move never finished (no line at all). The
 	// failure quotes what the page logged instead of guessing (#33: ":148 pre-slice-3" failed here once, untraced).
-	const logged = () => moveLogs.get(page)?.join(' | ') || 'no move warning: the move never finished (still waiting on the storage lock, or still running)';
+	// No line: the move found nothing to move (the index does not list the deck) or never finished (still waiting on
+	// the storage lock, or still running). A throw names itself ("stopped: threw").
+	const logged = () => moveLogs.get(page)?.join(' | ') || 'no move warning: the move found nothing to move, or never finished (still waiting on the storage lock, or still running)';
 	await expect
 		.poll(() => ls(page, `lattice-studio-src-${ID}`), { timeout: 60_000 })
 		.toBeNull()
