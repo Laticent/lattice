@@ -73,6 +73,14 @@ export const STAGE_CHROME_CSS = `
 .latt-rail{display:flex;min-width:0;flex-direction:column;align-items:stretch;gap:.375rem;width:100%;}
 .latt-rail-title{height:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-size:10px;font-weight:700;text-transform:uppercase;line-height:1;letter-spacing:.16em;color:var(--text-muted);}
 .latt-rail-title>span{display:inline-block;animation:latt-fade-rise .4s ease;}
+/* A section title's marks (TitleRuns; 2026-12-20-title-text-and-runs.md), scoped here because the Stage document has no
+   Tailwind. A raised or lowered run sits on the line box it is given, so it is never clipped by the 13px row. */
+/* No font stack (this sheet also lands in the console): code reads by its tint and its own case. */
+.latt-rail-title code{font-size:.92em;text-transform:none;letter-spacing:0;padding:0 .2em;border-radius:2px;background:color-mix(in srgb,var(--text-muted) 18%,transparent);}
+.latt-rail-title mark{background:color-mix(in srgb,var(--accent) 22%,transparent);color:inherit;padding:0 .2em;border-radius:2px;}
+.latt-rail-title sup,.latt-rail-title sub{position:relative;font-size:.72em;line-height:0;vertical-align:baseline;}
+.latt-rail-title sup{top:-.35em;}
+.latt-rail-title sub{top:.2em;}
 .latt-rail-track{display:flex;min-width:0;align-items:flex-end;gap:.375rem;overflow:hidden;}
 .latt-rail-sec{display:flex;min-width:0;flex-direction:column;}
 .latt-rail-segs{display:flex;min-width:0;gap:2px;}

@@ -1,7 +1,8 @@
 import { Check, Eye, RotateCcw, TriangleAlert } from 'lucide-react';
 import * as React from 'react';
 import { cn } from '@/lib/utils';
-import { applyTarget, type RowState, rowName, undoTarget } from './change-card';
+import { TitleRuns } from '../ui/title-runs';
+import { applyTarget, type RowState, rowDetailRuns, rowName, undoTarget } from './change-card';
 import { ChangeDiff } from './change-diff';
 import { CollapsibleCard } from './collapsible-card';
 import { figureChange } from './figure-change';
@@ -179,7 +180,12 @@ export function ChangeCard({ edits, states, source, kind = 'review', note, onApp
 					title={
 						<span className={cn(s === 'discarded' && 'text-muted-foreground line-through')}>
 							{nm.lead}
-							{nm.detail ? <span className="font-normal text-muted-foreground"> · {nm.detail}</span> : null}
+							{nm.detail ? (
+								<span className="font-normal text-muted-foreground">
+									{' · '}
+									<TitleRuns runs={rowDetailRuns(e)} fallback={nm.detail} />
+								</span>
+							) : null}
 						</span>
 					}
 					label={nm.lead}

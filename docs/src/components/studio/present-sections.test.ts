@@ -33,9 +33,9 @@ test('present-sections: divider slides open sections named by their heading', ()
 	];
 	const secs = sectionsFromSlides(slides);
 	assert.deepEqual(secs, [
-		{ name: 'Framing', start: 0, count: 3 },
-		{ name: 'The model', start: 3, count: 2 },
-		{ name: 'Rollout', start: 5, count: 2 },
+		{ name: 'Framing', start: 0, count: 3, runs: [{ t: 'Framing' }] },
+		{ name: 'The model', start: 3, count: 2, runs: [{ t: 'The model' }] },
+		{ name: 'Rollout', start: 5, count: 2, runs: [{ t: 'Rollout' }] },
 	]);
 	// tiles with no gaps/overlaps
 	assert.equal(secs.reduce((a, s) => a + s.count, 0), slides.length);
@@ -48,7 +48,7 @@ test('present-sections: the leading cover run before the first divider is a NAME
 	const secs = sectionsFromSlides(slides);
 	assert.equal(secs.length, 2);
 	assert.deepEqual(secs[0], { name: '', start: 0, count: 2 });
-	assert.deepEqual(secs[1], { name: 'Body', start: 2, count: 2 });
+	assert.deepEqual(secs[1], { name: 'Body', start: 2, count: 2, runs: [{ t: 'Body' }] });
 });
 
 test('present-sections: a multi-class divider is a boundary, light or dark (the one rule, section-boundary.mjs)', () => {
@@ -61,7 +61,7 @@ test('present-sections: a multi-class divider is a boundary, light or dark (the 
 	// (the owner, 2026-12-18, events 38b5ea5a and 2a27495f; the 2026-11-06 call, section-rail-placement.md).
 	const light = sectionsFromSlides([slide('title', 'Deck'), slide('divider light', 'Narrowing'), slide('', 'x')]);
 	assert.equal(light.length, 2);
-	assert.deepEqual(light[1], { name: 'Narrowing', start: 1, count: 2 });
+	assert.deepEqual(light[1], { name: 'Narrowing', start: 1, count: 2, runs: [{ t: 'Narrowing' }] });
 });
 
 test('present-sections: a boundary slide with no heading falls back to Section N', () => {
@@ -134,4 +134,14 @@ describe('present-sections: a class set twice', () => {
 test('present-sections: a quoted divider opens a section, as the engine reads it', () => {
 	expect(isSectionBoundary('<!-- @meta{layout=divider} -->\n\n# A')).toBe(true);
 	expect(isSectionBoundary("<!-- @meta{layout=divider, class=light} -->\n\n# A")).toBe(true);
+});
+
+test('present-sections: a section keeps its title\'s marks for the rail, and its name stays plain', () => {
+	// engineering/decisions/2026-12-20-title-text-and-runs.md: `name` is the text every label and aria string reads;
+	// `runs` is what the rail draws. A section named by number has no runs to draw.
+	const secs = sectionsFromSlides([slide('divider', 'Why *costs* grew'), slide('', 'x'), slide('divider', ''), slide('', 'y')]);
+	assert.equal(secs[0].name, 'Why costs grew');
+	assert.deepEqual(secs[0].runs, [{ t: 'Why ' }, { t: 'costs', m: ['em'] }, { t: ' grew' }]);
+	assert.equal(secs[1].name, 'Section 2');
+	assert.equal(secs[1].runs, undefined);
 });

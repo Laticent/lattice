@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { TitleRuns } from '../ui/title-runs';
 import { bufferedOrigin, bufferedPosition, bufferedTier, progressTier, trackTier } from './present-rail-tiers';
 import { type DeckSection, sectionOfIndex } from './present-sections';
 
@@ -120,6 +121,7 @@ function PresentRailImpl({
 	if (sections.length === 0) return null;
 	const curSec = sectionOfIndex(sections, current);
 	const name = curSec >= 0 ? sections[curSec].name : '';
+	const runs = curSec >= 0 ? sections[curSec].runs : undefined;
 	return (
 		<div className={`latt-rail${className ? ` ${className}` : ''}`}>
 			{/* Section title — ONE centered line above a full-width rail (2026-07-12 redesign,
@@ -129,7 +131,7 @@ function PresentRailImpl({
 			    sections (a flat deck degrades to the bare rail). */}
 			{name ? (
 				<div className="latt-rail-title" aria-live="polite">
-					<span key={name}>{name}</span>
+					<TitleRuns key={name} runs={runs} fallback={name} />
 				</div>
 			) : null}
 			{/* biome-ignore lint/a11y/useSemanticElements: role=group + aria-label is the correct ARIA for a segmented progress/jump control (not a fieldset form group) */}
