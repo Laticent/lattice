@@ -10,7 +10,7 @@ tags:
   - plan:pr-4365
 line: ui-kit
 state: working
-updated: 2026-12-20T14:36:19Z
+updated: 2026-12-20T14:53:13Z
 budget: 5 of 6 agent runs (Opus) on the line
 goal: "ui-kit S2: manifests, drift test, SKILL.md"
 waits_on: none
@@ -52,8 +52,11 @@ P2 and P3, this session:
 - **unit shard 4/4 red at 868cabb**: on the merge with main, which changed sheet and sonner and added
   keyboard-inset and toast-reach. c3919b8 merges main; 49a559e adds the two helpers to the kit (36
   manifests) and sonner's `@/lib/notify` to the exact exceptions.
-- Next: rerun `npm run test:integration:pr` on the head (a first run was stopped: the merge changed the tree
-  under it), drive CI green, the checker grades (send it the head and artifacts), card.
+- 2c8c165: the drift test also holds the kit to no new margins (exact list of the inherited ones, for S4).
+- Owner, in this session 2026-12-20: "finish #4378 first, then post the plan change". The plan change: an
+  audit of kit gaps, the email inbox as the test app in up to 3 fresh-agent rounds, S3 runs round 1 outside
+  the repo, a new S4 (layout primitives, then the settings window, the menu, the keyboard-safe sheet, margins).
+- Next: render slice result, CI green on the head, the checker grades, close the folder, card, then the plan.
 
 ## Owner answers
 - 2026-12-20, owner via command center session_01DPMMjHboqSrg81guj7AHeg, event
