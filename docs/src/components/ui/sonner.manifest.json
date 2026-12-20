@@ -63,7 +63,7 @@
     {
       "name": "…ToasterProps",
       "type": "Sonner props",
-      "description": "Every Sonner Toaster prop passes through. It opens bottom-right, top-center on a phone, with three toasts visible."
+      "description": "Every Sonner Toaster prop passes through. It opens bottom-right on desktop and tablet; on a phone, bottom-center, or top-center while the software keyboard is up. Three toasts show at once."
     }
   ],
   "a11y": {

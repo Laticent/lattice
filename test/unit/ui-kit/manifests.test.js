@@ -114,7 +114,7 @@ const KIT_MARGINS = {
 	sheet: ['mt-auto'],
 	table: ['mt-4'],
 };
-const MARGIN_CLASS = /(?<=^|[\s"'`:])-?(?:m[trblxyse]?|space-[xy])-(?!0(?![\w./[]))[\w./[\]()%-]+/g;
+const MARGIN_CLASS = /(?<=^|[\s"'`:!])-?(?:m[trblxyse]?|space-[xy])-(?!0(?![\w./[]))[\w./[\]()%-]+/g;
 
 describe('ui kit: no margins', () => {
 	test('kit files space with gap and padding; the margins left are exactly KIT_MARGINS', () => {

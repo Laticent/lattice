@@ -52,7 +52,9 @@
   "a11y": {
     "role": "none when decorative, else separator",
     "keyboard": [],
-    "notes": []
+    "notes": [
+      "It sets only its thickness: a vertical one needs a length (h-5, or self-stretch in a flex row), or it draws nothing."
+    ]
   },
   "states": [
     "default"

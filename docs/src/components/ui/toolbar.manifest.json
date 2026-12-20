@@ -60,7 +60,8 @@
       }
     ],
     "notes": [
-      "Pass role=\"toolbar\" only with arrow-key roving focus."
+      "Pass role=\"toolbar\" only with arrow-key roving focus.",
+      "A vertical separator between groups needs a height (h-5): the row is items-center, so it does not stretch."
     ]
   },
   "states": [
