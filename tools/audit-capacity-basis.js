@@ -36,11 +36,12 @@
 
 const fs = require('node:fs');
 const { slideClassValue } = require('../lib/core/class-entries.mjs');
+const { writtenSlides } = require('./lib/lente-views.mjs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 const { BUILDERS, findManifest } = require('./lib/calibrate-core.js');
-const { componentDir, loadAll, manifestBucket } = require('../lib/components');
+const { componentDir, loadAll } = require('../lib/components');
 const { MARKER_CLASS } = require('../lib/core/checks-registry');
 
 // A state marker is chrome, not a word — every one of the six, not only GFM's two.
@@ -89,7 +90,7 @@ function gallerySlides(name) {
   // The class each slide sets (a `_class` comment or a record's `layout`/`class`), read through the shared reader; the word
   // test is the one the comment regex made (`_class:[^-]*\bname\b`: the name before any hyphen in the value).
   const isMine = new RegExp(`^[^-]*\\b${name}\\b`);
-  return fs.readFileSync(p, 'utf8').split(/^---\s*$/m)
+  return writtenSlides(fs.readFileSync(p, 'utf8'))
     .filter((s) => { const cls = slideClassValue(s); return isMine.test(cls) && !/^[^-]*\btitle\b/.test(cls); });
 }
 

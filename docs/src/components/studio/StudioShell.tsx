@@ -27,7 +27,8 @@ import { Frozen, ScrollTopOnMount, useEverTrue, useShowCount } from '@/component
 import { PanelBody, PanelDrillBack, PanelEmpty, PanelHeader, PanelNav, PanelSheet, PINNED_FIELD_ROW, SETTING_CONTROL_COL, SETTING_LABEL_COL, SETTING_ROW, SETTING_SCOPE } from '@/components/ui/panel';
 import { PanelResetButton, PanelSearchButton } from '@/components/ui/panel-actions';
 import { PillTabs } from '@/components/ui/pill-tabs';
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup, ResizableSplitPanel } from '@/components/ui/resizable';
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
+import { ResizableSplitPanel } from '@/components/ui/resizable-split-panel';
 import { Separator } from '@/components/ui/separator';
 import { filteringProps, SettingsBasicFoot, SettingsBlock, SettingsFind, SettingsNoMatch, SettingsScope, SettingsSection, SettingsSectionTabs, SettingsTierSwitch, SettingsToolbar, useSettingsHit, useSettingsQuery } from '@/components/ui/settings-view';
 import { Toaster } from '@/components/ui/sonner';
@@ -183,7 +184,9 @@ import { activeSlideCorners, SLIDE_CORNERS } from './slide-corners-catalog';
 import { deckCaption, sizeRatio } from './slide-size';
 import { hasDrawnFence } from './slide-thumb';
 import type { StudioMenuRowId } from './studio-menu';
+import { LIFTED_MOBILE_OFFSET, LIFTED_OFFSET } from './toast-lift';
 import { lensStart, lensViewChunks, useLensEditorSample } from './use-lens-view';
+import { usePanePages } from './use-pane-pages';
 
 // The chat's draft preview, loaded on first use: it is a second renderer, and only an author previewing an AI
 // change needs it (the Studio's eager bundle is budgeted, docs/route-budget.json).
@@ -202,7 +205,7 @@ import { runFormatCode, type StudioCommand } from './studio-commands';
 import { commitSource, historyInput, isMacLike, LOAD, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
 import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
-import { type Checkpoint, checkpointMeta, createDeck, DECK_LIST_EVENT, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckVaultSettled, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, FLUSH_EVENT, hasAnswerAfterConnect, hasStoredPosture, isDeckListKey, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, loadTabDeck, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, purgeDeckDelete, relabelCheckpoint, resolveTitle, restoreDeckDelete, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, saveSourceSum, setDeckLabel, setDeckWebOrigins, shouldNudgeBackup, slideCountLabel, stageDeckDelete, stagedDeckDeletes, storedTitleFor, syncDerivedTitle, titleFromSource } from './studio-store';
+import { awayDeck as awayDeckStore, type Checkpoint, checkpointMeta, createDeck, DECK_LIST_EVENT, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckVaultSettled, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, FLUSH_EVENT, hasAnswerAfterConnect, hasStoredPosture, isDeckListKey, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, loadTabDeck, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, purgeAwayDecks, purgeDeckDelete, relabelCheckpoint, resolveTitle, restoreDeckDelete, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, saveSourceSum, setDeckLabel, setDeckWebOrigins, shouldNudgeBackup, slideCountLabel, stageDeckDelete, stagedDeckDeletes, storedTitleFor, syncDerivedTitle, titleFromSource } from './studio-store';
 import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type SwitchState, switchState } from './switch-controls';
 import { BUILTIN_PALETTES, themeSelectGroups } from './ThemePicker';
 import { deleteStudioTheme, listStudioThemes, type StudioTheme } from './theme-library';
@@ -2080,19 +2083,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// Until it lands, a panes deck previews as it did before the map existed (the slide alone,
 	// fail-closed) — one render at most.
 	const hasPaneMarker = mayHavePaneSlides(source);
-	const [paneMod, setPaneMod] = React.useState<typeof import('./pane-pages') | null>(null);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: `deck.id` is a retry trigger, not a value the body reads.
-	React.useEffect(() => {
-		if (!hasPaneMarker || paneMod) return;
-		let live = true;
-		// A failed load (a network blip, a chunk a deploy rotated away) is retried on the next deck,
-		// not left null for the rest of the session: `deck.id` is a dependency for that reason.
-		// Never the lint core: pane-pages.ts reads the split rule from its own small module (lib/authoring/pane-split.mjs).
-		// Loading the core here put its 256 KB on the main thread at every panes deck's boot, the welcome deck's included
-		// (engineering/decisions/2026-12-19-studio-lighthouse.md, task 4).
-		import('./pane-pages').then((m) => { if (live) setPaneMod(m); }).catch(() => {});
-		return () => { live = false; };
-	}, [hasPaneMarker, paneMod, deck.id]);
+	// A failed load is retried on the next deck (`deck.id`); never the lint core (use-pane-pages.ts).
+	const paneMod = usePanePages(hasPaneMarker, deck.id);
 	const usedLocalComponents = React.useMemo(() => {
 		if (!localComponents.length) return [];
 		// A component used only in a pane counts: its CSS must reach the pane (pane-pages.ts).
@@ -2630,7 +2622,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// now; a deck deleted while open here gives way to the first one left, and says why (deck-shelf-io.ts).
 	React.useEffect(() => {
 		const onList = (e: Event) => {
-			const removed = (e as CustomEvent<{ removed?: string }>).detail?.removed;
+			const { removed, away } = (e as CustomEvent<{ removed?: string; away?: boolean }>).detail ?? {};
 			if (!removed) return setDecks(loadDeckList());
 			e.preventDefault(); // this Studio takes the removal on itself
 			const open = removed === deckIdRef.current && sourceOwnerRef.current === removed;
@@ -2640,7 +2632,16 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			// A live session shows this deck to others: it stays, the same as typing keeps it.
 			if (open && (sourceRef.current !== loadSource(removed) || !liveLeaveRef.current())) {
 				flushNowRef.current();
-				notify('Your edits kept a deck another device deleted.', { description: 'It comes back on your other devices too.' });
+				if (away) notify('Your edits kept a deck whose file left the folder.', { description: 'Its file is back in your Lattice folder.' });
+				else notify('Your edits kept a deck another device deleted.', { description: 'It comes back on your other devices too.' });
+				return;
+			}
+			// Its file left the desktop Lattice folder: off the list, but its checkpoints, chat and comments stay for a week,
+			// and come back with the file (studio-store `awayDeck`).
+			if (away) {
+				awayDeckStore(removed);
+				afterDeckGoneRef.current(removed);
+				if (open) notify('This deck\'s file left your Lattice folder.', { description: 'Put it back within 7 days to keep its history.' });
 				return;
 			}
 			// Sync already removed its files from the vault: only this browser's record of it goes. Removing files here
@@ -5599,6 +5600,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			void decksReady()
 				.then(() => {
 					for (const id of stagedDeckDeletes(window_)) purgeStagedDeck(id);
+					// Decks whose file left the desktop folder a week ago and never came back: their history ends now.
+					purgeAwayDecks();
 				})
 				.catch(() => {});
 			// The Library's deletes the same way (library-staged-delete.ts): its module is a few lines and loads its stores on the call.
@@ -9460,7 +9463,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			    The cinema morph (iPhone landscape) shows NO header — the slide is the whole
 			    screen. Every other width/stop keeps this one. */}
 			{!landscapePhone && (
-			<header className={cn('flex h-[54px] shrink-0 items-center gap-1.5 border-b border-border bg-[color-mix(in_srgb,var(--bg)_92%,transparent)] px-2.5 transition-[max-height,opacity,transform] duration-200 ease-out',
+			<header className={cn('flex h-[54px] shrink-0 items-center gap-1.5 border-b border-border bg-[color-mix(in_srgb,var(--bg)_92%,transparent)] px-2.5 transition-[opacity,translate] duration-200 ease-out',
 				// THE CLIP LIFTS WHILE SEARCH IS OPEN — one of the TWO clips the inline dropdown
 				// has to clear, and the less interesting one. `overflow-x-auto` is this row's
 				// overflow survival valve (#1381), and `overflow-x: auto` computes
@@ -9816,7 +9819,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					    each break this flex row, so `m-0 p-0 min-w-0 border-x-0 border-t-0` take
 					    them off and leave only the `border-b` this bar actually wants. (`m-0` is
 					    a bare reset — it adds no space, so HARD RULE #20 is satisfied.) */}
-					<fieldset aria-label="Deck actions" className={cn('m-0 flex min-w-0 shrink-0 items-stretch border-x-0 border-t-0 border-b border-border bg-card p-0 transition-[max-height,opacity,transform,padding] duration-200 ease-out', chromeCollapsed && 'pointer-events-none max-h-0 -translate-y-1 overflow-hidden border-b-0 opacity-0')}>
+					<fieldset aria-label="Deck actions" className={cn('m-0 flex min-w-0 shrink-0 items-stretch border-x-0 border-t-0 border-b border-border bg-card p-0 transition-[opacity,translate] duration-200 ease-out', chromeCollapsed && 'pointer-events-none max-h-0 -translate-y-1 overflow-hidden border-b-0 opacity-0')}>
 						{/* Compose first (2026-11-10-compose-first.md); both cells come from EDIT_MODES, the list the header
 						    toggle and the pre-paint shell read. The issue badge rides the mode in use: that is where they get fixed. */}
 						{EDIT_MODES.map((m) => (
@@ -10256,15 +10259,16 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				</React.Suspense>
 			)}
 			<PreviewOverlays where="root" chatDraft={chatDraft} lensFile={lensFile} source={source} chatSheet={mobile} fileSheet={compact} render={overlayRender} frameStyle={overlayFrame} onCloseChat={closeChatDraft} onCloseFile={closeLensFile} />
-			{/* Bottom-right, like every toaster (ui/sonner.tsx (5)), but lifted over the slide strip while it is on
-			    screen (--studio-toast-lift, toast-lift.ts): the corner covers the strip's last pills and its New slide
-			    door. A phone's toasts stand at the top, so its offset needs no lift. */}
+			{/* Bottom-right (bottom-center on a phone), like every toaster (ui/sonner.tsx (5)), but lifted over what sits at
+			    the bottom (--studio-toast-lift, toast-lift.ts): the slide strip and its New slide door, and a floating door
+			    with no strip under it; on a phone, also the keyboard (--kb, ui/sonner.tsx). A phone's offset clears the home indicator when nothing
+			    lifts it; a lift already does. */}
 			{driveOn && (
 				<React.Suspense fallback={null}>
 					<OutsideReviewHost deckId={deck.id} source={() => sourceRef.current} apply={(t, intent) => shelfHooks.current.setSource(t, intent)} />
 				</React.Suspense>
 			)}
-			<Toaster offset={{ bottom: 'calc(24px + var(--studio-toast-lift, 0px))' }} />
+			<Toaster offset={LIFTED_OFFSET} mobileOffset={LIFTED_MOBILE_OFFSET} />
 		</div>
 		</PanelNav>
 	);

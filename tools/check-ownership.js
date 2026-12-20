@@ -141,6 +141,7 @@ const { changesetProblems } = require('./changesets');
 const { publishSetProblems } = require('./release-packages');
 const { followupProblems } = require('./followups');
 const { handoffProblems } = require('./handoff');
+const { roleCardProblems } = require('./role-cards');
 // #1595: the contrast floor a token's value must meet, read off its role-based name.
 // One source — the floors live there, not here (reused, not reinvented).
 const { contractDrop, contractOf, SANCTIONED_TOKEN_CONTRACTS } = require('../lib/tokens/contracts');
@@ -7547,8 +7548,8 @@ const SANCTIONED_EOL_BOUNDARIES = [
   },
   {
     file: 'tools/chart-finish-divergence.js',
-    why: 'reads an author-supplied deck to map slide index to member name, anchoring on `^---`. '
-       + 'It also re-emits that text with a <style> prefix for the emulator, so a CRLF deck '
+    why: 'reads an author-supplied deck and re-emits it with a <style> prefix for the emulator '
+       + '(the page map itself comes from Lente, which reads CRLF), so a CRLF deck '
        + 'would be measured with its front matter parsed as body and every variant compared in '
        + 'the default palette — a silently wrong divergence table rather than an error.',
   },
@@ -10250,7 +10251,7 @@ function flakyTestHits(text, rel = 'test/x.test.js') {
   // Each is a #32 shape, so a `// flaky-ok: <why>` on the line excuses it, through `add`.
   const constInit = (id) => {
     const init = resolve(id);
-    const d = init && init.parent;
+    const d = init?.parent;
     return d && ts.isVariableDeclaration(d) && d.initializer === init && d.parent && (d.parent.flags & ts.NodeFlags.Const) ? init : null;
   };
   const strText = (e) => (e && (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) ? e.text : null);
@@ -15970,6 +15971,15 @@ function checkHandoffs(errors, { check = process.argv.includes('--check'), env =
   for (const e of found) errors.push(e);
 }
 
+/**
+ * The role cards (engineering/roles/<role>.md) are built from the cabina core plus the Lattice overlay, and
+ * each row cites the rule that binds it. A stale card, a broken source, or a cited rule whose text changed
+ * since `npm run role-cards -- --stamp` fails here (#4058 S3; tools/role-cards.js holds the gate).
+ */
+function checkRoleCards(errors) {
+  for (const p of roleCardProblems()) errors.push(`role-cards: ${p}`);
+}
+
 // ─── Every spec declares its four parts (spec audit §2, §6 step 5) ───────────────
 // A spec is a document, a schema, a reference implementation and shared test cases
 // (engineering/decisions/2026-10-08-spec-audit.md §2). Each spec/*.md says where its other three
@@ -16534,6 +16544,21 @@ function checkTextAdvancePin(errors, opts = {}) {
 // same idiom as SANCTIONED_MARGINS (#20) and SANCTIONED_PREVIEW_BUILDERS (#22),
 // and, like those, a STALE row is an error too, so the ledger cannot rot.
 const SANCTIONED_DANGLING_TOKEN_READS = [
+  {
+    token: '--lift',
+    why:
+      'Sonner\'s own per-toast property, declared by its injected stylesheet on every toast ' +
+      '(`[data-sonner-toast][data-y-position=bottom]{--lift:-1}`, top: 1) and so never in our CSS. ' +
+      'ui/sonner.tsx reads it to pin a toast\'s `--y` to its settled place, so it fades where it stands ' +
+      'instead of sliding across the New slide door (e2e/toast-clearance.spec.ts). Not a color; it always resolves.',
+  },
+  {
+    token: '--offset',
+    why:
+      'Sonner\'s own per-toast property, set inline on every toast by its Toaster (its place in the stack, ' +
+      'in px), never in our CSS. ui/sonner.tsx reads it with `--lift` for the settled `--y` above. Not a ' +
+      'color; it always resolves.',
+  },
   {
     token: '--token',
     why:
@@ -17107,6 +17132,7 @@ function run() {
   checkChangesets(errors);
   checkFollowups(errors);
   checkHandoffs(errors);
+  checkRoleCards(errors);
   checkSpecParts(errors);
   checkVerbatimDistCopies(errors);
   checkLockfileOptionalPeers(errors);
@@ -17220,6 +17246,7 @@ module.exports = {
   collectZIndexDeclarations,
   checkCommittedPdfs,
   checkHandoffs,
+  checkRoleCards,
   checkNulBytes,
   findNulBytes,
   auditNulBytes,

@@ -104,6 +104,8 @@ one until 2026-08-03, too costly for anything scheduled):
 | *(none)* | flowchart layout — the demo deck's `layout()` calls, with and without the kernel cache | ~5s | `flowchartDatasets` |
 | *(none)* | theme — `deriveTheme` on a light and a dark essential set, every ramp strategy; gates on conversions and tokens out | ~15s | `themeDatasets` |
 | *(none)* | inline span — inline-code dispatch per span, paired with the retired pre-Segno kernel | ~5s | `inlineDatasets` |
+| *(none)* | meta-memo — slide-metadata reads per keystroke on a deck of phone photos (gates on characters copied and chunk cuts) | ~1s | `memoDatasets` |
+| *(none)* | boot — `lib/playground/index.js` loaded in a fresh process, 5 times (gates on modules loaded and Intl formatters built at import) | ~2s | `bootDatasets` |
 | `--export` | rasterize — screenshot every slide | ~3 min | `exportDatasets` |
 | `--print` | print re-place — rasterize + jsPDF assemble | ~11 min | `printDatasets` |
 | `--sweep` | fit-sweep — overflow/legibility probes over laid-out DOM | ~30s | `sweepDatasets` |
@@ -233,11 +235,24 @@ re-opens the hole: drop the block and the check prints `NOT BLESSED` instead of
 failing, with no rows for the MISSING loop. A *partly* blessed tier drifts
 normally: one new row among three blessed stays red until blessed.
 
-A full re-bless is `npm run bench:bless -- --export --print --sweep --cli --callouts`;
+A full re-bless is `npm run bench:bless -- --export --print --sweep --cli --callouts --camera`;
 `bench:bless` **alone preserves** existing `exportDatasets` / `printDatasets` /
-`sweepDatasets` / `cliDatasets` / `calloutDatasets`. Caveat: the render tier always
+`sweepDatasets` / `cliDatasets` / `calloutDatasets` / `cameraDatasets`. Caveat: the render tier always
 runs, so ANY bless restamps `blessedOn` and `calibration`. Bless the browser tiers
 with it, or their kept rows sit under a machine that never measured them.
+
+**Every bless also writes `publicRun`**, the numbers the public Requirements page prints
+(NFR-PERF-003). The owner's rule (2026-12-19): a public number states the machine it ran
+on, the condition that machine was in, and its p95. Right after the render tier, from the
+same process state, the bless times the two public decks again: warmup left out, then 40
+timed runs each, which adds about 20 s. It writes the nearest-rank p95 and p50, a `machine`
+block (CPU, CPUs available, RAM, OS, Node, runner type; never a hostname, user, path or
+session) and a `condition` block (the calibration probe, the one-minute load as the timed
+runs begin and end, the cgroup CPU quota, runs per deck, the date). The helpers are in
+`test/benchmark/bench-record.mjs`, loaded only under `--bless`, because perf-nightly copies
+`engine-bench.mjs` alone into an older base tree. `publicRun` describes a run and never
+gates one: `machineFingerprint()` and `bench:check` read none of it. Bless on a quiet
+machine; the page prints the load you blessed under.
 
 ### What is guarded automatically, and what is not
 

@@ -1,4 +1,4 @@
-import { GUIDE_ARCHETYPES, GUIDE_GESTURES, GUIDE_HANDLES, type GuideScene } from '@/components/studio/guide-handles.generated.js';
+import { GUIDE_ARCHETYPES, GUIDE_GESTURES, GUIDE_HANDLES, GUIDE_UNITS, type GuideScene } from '@/components/studio/guide-handles.generated.js';
 import { toSpokenText } from '@/lib/cadenza';
 import { keyIndex, mergeGesture, resolveUnit } from '@/lib/scene-resolve.js';
 import { type Gesture, gestureRest, handScale, type RectSource } from '@/lib/vetrina/index.js';
@@ -1547,6 +1547,21 @@ const MARKER_MIN = 4;
  */
 const MARKER_GLYPH_EM: Record<string, number> = { disc: 0.42, circle: 0.42, square: 0.42 };
 const MARKER_GLYPH_DEFAULT = 1.05;
+/**
+ * WHERE AN OUTSIDE SYMBOL IS DRAWN: its center, in ems of the `::marker`'s own font, left of the
+ * item's box. The engine paints the dot (a theme only colors it), the dot is not a node, and no DOM
+ * measurement reaches it in every engine: an `inside` twin's marker width lands it to the pixel in
+ * WebKit and 8 px off in Chromium, which spaces inside and outside symbols differently. So this is
+ * the engines' own geometry, measured from the dot's pixels (a shot with the marker made
+ * transparent, diffed against one without) on split-compare and content in indaco, carta and
+ * cuoio-dark at 1440 px and 21.4 px type: the center sits 0.82 em left of the item in Chromium,
+ * 0.80 in WebKit and 0.70 in Firefox, and the dot is 0.33 to 0.37 em wide. 0.78 puts the ring's
+ * center within 0.8, 0.3 and 1.7 px of it across; the old rule, flush against the item, was 10 to
+ * 13 px right of it (2026-12-18; test/integration/export-nightly/guide-dot.test.js holds all three engines to it).
+ */
+const OUTSIDE_SYMBOL_CENTER_EM = 0.78;
+/** An outside symbol's painted width, in ems of its font (0.33 to 0.37 across the three engines). */
+const OUTSIDE_SYMBOL_EM = 0.36;
 
 const styleOf = (el: Element, pseudo?: string): CSSStyleDeclaration | null => {
 	try {
@@ -1645,6 +1660,45 @@ function isTransparent(value: string): boolean {
 	});
 }
 
+/** A `::before` a component draws in a marker's place: ABOVE the text (a rail disc) or LEFT of it,
+ *  inside the element's own box (a gutter index). Null when the gaps do not agree with its size. */
+function drawnMarkerBox(box: Box, firstLine: Box, pw: number, ph: number): Box | null {
+	const gapTop = firstLine.top - box.top;
+	const gapLeft = firstLine.left - box.left;
+	// A marker ABOVE the text: the gap over the first line is at least the pseudo's height.
+	if (gapTop >= ph * 0.8) {
+		// Centered or leading? MEASURED, not read off `text-align` — the text can be centered by
+		// its own rule, by the flex container's `align-items`, or by an ancestor, and only the
+		// resulting geometry knows which happened.
+		const centered = Math.abs(firstLine.left + firstLine.width / 2 - (box.left + box.width / 2)) < box.width * 0.08;
+		return { left: centered ? box.left + (box.width - pw) / 2 : box.left, top: box.top, width: pw, height: ph };
+	}
+	// A marker LEFT of the text, inside the element's own box.
+	if (gapLeft >= pw * 0.8) return { left: box.left, top: box.top + Math.max(0, (box.height - ph) / 2), width: pw, height: Math.min(ph, box.height) };
+	return null;
+}
+
+/** What a `::marker` paints: NOTHING when the list has no marker at all, or blanks it
+ *  (`content: ''`, the legal layouts' rule; Chromium serializes the empty string as `""`), the
+ *  ENGINE's own symbol (`normal`), or a THEME's own text (`.sketch` draws an en dash,
+ *  base.sketch.css), which keeps the list-style-type but not the engine's geometry. */
+function markerPaints(cs: CSSStyleDeclaration, content: string | undefined): 'nothing' | 'engine' | 'theme' {
+	if (cs.listStyleType === 'none' && (cs.listStyleImage === 'none' || !cs.listStyleImage)) return 'nothing';
+	if (content === 'none' || content === '""' || content === "''") return 'nothing';
+	return !content || content === 'normal' ? 'engine' : 'theme';
+}
+
+/** An outside `disc`/`circle`/`square` the engine draws, centered where it draws it
+ *  (`OUTSIDE_SYMBOL_CENTER_EM`), not flush against the item: the ring around a bullet goes around
+ *  the bullet. `em` is in painted px; the floor is the glyph rule's, so a dot too small to ring is
+ *  no handle. A theme-drawn marker never comes here: the measured center misses a dash by 9 px. */
+function outsideSymbolBox(box: Box, firstLine: Box, em: number, k: number): Box | null {
+	if (em * MARKER_GLYPH_EM.disc < MARKER_MIN * k) return null;
+	const w = Math.min(em * OUTSIDE_SYMBOL_EM, firstLine.height);
+	const cx = box.left - em * OUTSIDE_SYMBOL_CENTER_EM;
+	return { left: cx - w / 2, top: firstLine.top + (firstLine.height - w) / 2, width: w, height: w };
+}
+
 /**
  * The LIST MARKER's box — the bullet, the number, the rail disc — in the frame's coordinates.
  *
@@ -1678,23 +1732,13 @@ export function markerBox(el: Element, firstLine: Box | null): Box | null {
 	const drawn = !!before && before.content !== 'none' && before.display !== 'none' && num(before?.width) >= MARKER_MIN && num(before?.height) >= MARKER_MIN;
 	const pw = num(before?.width) * k;
 	const ph = num(before?.height) * k;
-	if (drawn) {
-		const gapTop = firstLine.top - box.top;
-		const gapLeft = firstLine.left - box.left;
-		// A marker ABOVE the text: the gap over the first line is at least the pseudo's height.
-		if (gapTop >= ph * 0.8) {
-			// Centered or leading? MEASURED, not read off `text-align` — the text can be centered by
-			// its own rule, by the flex container's `align-items`, or by an ancestor, and only the
-			// resulting geometry knows which happened.
-			const centered = Math.abs(firstLine.left + firstLine.width / 2 - (box.left + box.width / 2)) < box.width * 0.08;
-			return { left: centered ? box.left + (box.width - pw) / 2 : box.left, top: box.top, width: pw, height: ph };
-		}
-		// A marker LEFT of the text, inside the element's own box.
-		if (gapLeft >= pw * 0.8) return { left: box.left, top: box.top + Math.max(0, (box.height - ph) / 2), width: pw, height: Math.min(ph, box.height) };
-		return null;
-	}
-	if (cs.listStyleType === 'none' && (cs.listStyleImage === 'none' || !cs.listStyleImage)) return null;
-	const em = (num(styleOf(el, '::marker')?.fontSize) || num(cs.fontSize) || 16) * k;
+	if (drawn) return drawnMarkerBox(box, firstLine, pw, ph);
+	const markerStyle = styleOf(el, '::marker');
+	const paints = markerPaints(cs, markerStyle?.content);
+	if (paints === 'nothing') return null;
+	const em = (num(markerStyle?.fontSize) || num(cs.fontSize) || 16) * k;
+	// AN OUTSIDE SYMBOL the engine draws itself is centered where it draws it (`outsideSymbolBox`).
+	if (paints === 'engine' && cs.listStylePosition !== 'inside' && cs.listStyleType in MARKER_GLYPH_EM) return outsideSymbolBox(box, firstLine, em, k);
 	const glyph = em * (MARKER_GLYPH_EM[cs.listStyleType] ?? MARKER_GLYPH_DEFAULT);
 	// `inside` draws the marker in the element's own first line; `outside` draws it in the parent
 	// list's left padding, which is the default and the one every Lattice list uses.
@@ -2086,10 +2130,81 @@ const growOf = (grown: Box, box: Box): Grow => ({
 const grownBy = (b: Box, g: Grow | undefined, k = 1): Box =>
 	g ? { left: b.left - g.left * k, top: b.top - g.top * k, width: b.width + (g.left + g.right) * k, height: b.height + (g.top + g.bottom) * k } : b;
 
-/** The box a `kind` mark draws around: grown to its item's close words for a ring, a box or a tap
- *  (`growToRoom`), the handle itself for a stroke that encloses nothing. */
-const growEnclosure = (kind: Gesture, box: Box, obstacles: readonly Box[], owners: readonly Element[], scope: Element | null, min: number, reach: number): Box =>
-	kind === 'circle' || kind === 'bracket' || kind === 'tap' ? growToRoom(box, obstacles, owners, scope, min, reach) : box;
+/** The box a `kind` mark draws around, for a ring, a box or a tap: the DECLARED unit's painted parts
+ *  when the handle sits in one (`unitOf`), else grown to its item's close words (`growToRoom`, the
+ *  fallback for what no component declares). A stroke that encloses nothing keeps the handle. */
+const growEnclosure = (kind: Gesture, box: Box, obstacles: readonly Box[], owners: readonly Element[], scope: Element | null, min: number, reach: number, unit: Element | null = null): Box => {
+	if (kind !== 'circle' && kind !== 'bracket' && kind !== 'tap') return box;
+	const declared = unit ? unitInk(unit) : null;
+	return declared ? union(box, declared) : growToRoom(box, obstacles, owners, scope, min, reach);
+};
+
+// ── DECLARED UNITS — what a narrator can name, said by the component, not inferred ───────────
+//
+// A component lists its units in its manifest (`guideUnits`); the generated catalog carries them
+// here. The first time the Guide looks at a slide it stamps `data-guide-unit` on each match and
+// `data-guide-part` on each part, once, and from then on a cue finds its unit with `closest`. No
+// distance threshold and no tag list decides what a kpi's stat block is: its manifest does
+// (engineering/decisions/2026-12-18-guide-addressing.md §3). The export's bytes carry no stamp; the
+// live slide does, and nothing paints from it.
+
+/** Set on a section once its units are stamped, so a slide is walked once, not once per cue. */
+const UNITS_STAMPED = 'data-guide-units';
+
+/** Stamp `section`'s declared units and their parts. Idempotent. A selector the host's engine
+ *  cannot parse (`:has` on an old WebKit) declares nothing rather than throwing: the cue then falls
+ *  back to inference, which is what it did before units existed. */
+export function declareUnits(section: Element): void {
+	if (section.hasAttribute(UNITS_STAMPED)) return;
+	section.setAttribute(UNITS_STAMPED, '');
+	for (const row of GUIDE_UNITS) {
+		let found: Element[];
+		try {
+			found = [...section.querySelectorAll(row.at)];
+		} catch {
+			continue;
+		}
+		for (const unit of found) {
+			if (unit.hasAttribute('data-guide-unit')) continue;
+			unit.setAttribute('data-guide-unit', row.unit);
+			for (const [name, sel] of Object.entries(row.parts ?? {})) {
+				try {
+					for (const part of unit.querySelectorAll(sel)) if (!part.hasAttribute('data-guide-part')) part.setAttribute('data-guide-part', name);
+				} catch {
+					// An unparsable part selector names no part; the unit's own lines stand in.
+				}
+			}
+		}
+	}
+}
+
+/** The declared unit `el` belongs to, or null when its component declares none. */
+export function guideUnitOf(el: Element | null | undefined): Element | null {
+	if (!el) return null;
+	const section = el.closest('section');
+	if (section) declareUnits(section);
+	return el.closest('[data-guide-unit]');
+}
+
+/** The unit's own parts: each `[data-guide-part]` whose nearest unit is this one, or the unit itself
+ *  when it declares none (or none rendered). */
+export function unitParts(unit: Element): Element[] {
+	const parts = [...unit.querySelectorAll('[data-guide-part]')].filter((p) => p.closest('[data-guide-unit]') === unit);
+	return parts.length ? parts : [unit];
+}
+
+/** The unit every element sits in, or null: a scene spanning two stats is not one stat. */
+function sharedUnit(els: readonly Element[]): Element | null {
+	const own = guideUnitOf(els[0]);
+	return own && els.every((e) => guideUnitOf(e) === own) ? own : null;
+}
+
+/** The unit's painted extent: the hull of its parts' own line boxes, never a block's full-width box,
+ *  so a stat's ring hugs its number, label and plan line rather than the column they sit in. */
+function unitInk(unit: Element): Box | null {
+	const rects = inkRects(unitParts(unit));
+	return rects.length ? hull(rects) : null;
+}
 
 /** What counts as one item on a slide: a list item, a table cell, a figure or a quote. */
 const ITEM = 'li, td, th, figure, blockquote';
@@ -2119,6 +2234,12 @@ export function growToRoom(box: Box, obstacles: readonly Box[], owners: readonly
 /** The item a mark on `el` may grow to fill: its list item or card, or the element itself (an
  *  eyebrow's "Part" beside the "01" it names), never the whole slide. */
 const itemOf = (el: Element | null | undefined): Element | null => el?.closest(ITEM) ?? el ?? null;
+/** The item a mark on `el` may grow to fill, given what its handle is. A DECLARED HANDLE NEVER GROWS:
+ *  its component named the token that stands for the part, so growing it to the item's close words
+ *  (`growToRoom`) would ink the whole card again. A team-profile name took in its role and note, and
+ *  the tap's pill wrapped the card (#2251's defect, brought back by #4303). No scope, no growth; the
+ *  room still clamps the mark. */
+const growthScope = (role: AnchorRole, el: Element): Element | null => (role === 'part' ? null : itemOf(el));
 const boxOf = (r: DOMRect | { left: number; top: number; width: number; height: number }): Box => ({ left: r.left, top: r.top, width: r.width, height: r.height });
 
 /** The thinnest a mark is ever measured, in CSS px. See `elBox`. */
@@ -2285,7 +2406,7 @@ export function guideCueIn(root: Document | Element, text: string, frame: Box, h
 	// and the cursor in the same ~2 degrees of the viewer's fovea.
 	const keepOut = anchor.role === 'phrase' ? t0 : anchor.box;
 
-	const { rest, occupied, room, grow } = restFor(root, kind, keepOut, rects, frame, half, pad, anchor.role === 'marker' ? anchor.box : null, inner, itemOf(el));
+	const { rest, occupied, room, grow } = restFor(root, kind, keepOut, rects, frame, half, pad, anchor.role === 'marker' ? anchor.box : null, inner, growthScope(anchor.role, el), guideUnitOf(el));
 	return { el, kind, role: anchor.role, strength: notable ? 'notable' : 'quiet', box: keepOut, inkRange: anchor.range, rects, markerOffset: anchor.markerOffset, rest, room, grow, fellBack: occupied };
 }
 
@@ -2338,7 +2459,7 @@ function paintedWords(root: Document | Element, add: (r: DOMRect, owner: Element
  * `marker` is a marker handle's box (its hand stands off on the outside), or null.
  * Shared by the text cue (`guideCueIn`) and a bound scene's ink (`sceneInkIn`).
  */
-export function restFor(root: Document | Element, kind: Gesture, keepOut: Box, rects: readonly DOMRect[] | null, frame: Box, half: number, pad: number, marker: Box | null = null, inner = 1, scope: Element | null = null): { rest: { x: number; y: number } | null; occupied: boolean; room: InkRoom; grow: Grow } {
+export function restFor(root: Document | Element, kind: Gesture, keepOut: Box, rects: readonly DOMRect[] | null, frame: Box, half: number, pad: number, marker: Box | null = null, inner = 1, scope: Element | null = null, unit: Element | null = null): { rest: { x: number; y: number } | null; occupied: boolean; room: InkRoom; grow: Grow } {
 	// WHERE THE GESTURE WILL LEAVE THE HAND — asked, not re-derived. Geometry alone cannot know
 	// what ELSE is near: "past the block's right edge" is the slide margin on a full-width
 	// paragraph and the second column on a two-column layout. So one candidate from the stroke,
@@ -2370,7 +2491,7 @@ export function restFor(root: Document | Element, kind: Gesture, keepOut: Box, r
 	// A MARKER NEVER GROWS: it is a handle, drawn as a tap because it is small, and the words beside a
 	// bullet's dot are its item's text, not part of the dot. Grown, a tap on a dot inked the whole line.
 	const original = keepOut;
-	keepOut = marker ? keepOut : growEnclosure(kind, keepOut, obstacles, owners, scope, 14 * inner, 2 * pad);
+	keepOut = marker ? keepOut : growEnclosure(kind, keepOut, obstacles, owners, scope, 14 * inner, 2 * pad, unit);
 	const natural =
 		marker ? { x: marker.left - pad - half, y: marker.top + marker.height / 2 - half } : gestureRest(kind, keepOut, rects?.map(boxOf) ?? null, pad, inner);
 	const footprint = (p: { x: number; y: number }): Box => boxAt(p.x, p.y, half);
@@ -3262,7 +3383,7 @@ export function sceneCue(getFrame: (() => HTMLIFrameElement | null) | null, root
 	const fit = getFrame ? null : doc.getElementById('latt-fit');
 	const fr = fit ? fit.getBoundingClientRect() : getFrame ? doc.documentElement.getBoundingClientRect() : null;
 	const frame: Box = fr && fr.width > 0 ? { left: fr.left, top: fr.top, width: fr.width, height: fr.height } : { left: 0, top: 0, width: view.innerWidth, height: view.innerHeight };
-	const { rest, room, grow } = restFor(root, kind, box, inkRects(els), frame, half, pad, null, inner, itemOf(el));
+	const { rest, room, grow } = restFor(root, kind, box, inkRects(els), frame, half, pad, null, inner, itemOf(el), sharedUnit(els));
 	const alive = () => el.isConnected;
 	const out = (b: Box): DOMRect => {
 		if (!getFrame) return asRect(b);

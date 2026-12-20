@@ -56,15 +56,16 @@ import { isSectionBoundary, sectionsFromSlides } from './present-sections';
 import ReadAloudOverlay from './ReadAloudOverlay';
 import { narrationCanSynthesize, narrationLatencyKey, narrationReadiness, narrationStage, prefetchFrontOf, sentenceHash, setRoomClipSource, slideToSpeech, spokenSentencesPerSlide, useReadAloud, useSelectedVoiceLabel, warmNarrationWindow } from './read-aloud';
 import { sizeFromSource, sizeRatio } from './slide-size';
+import { usePanePages } from './use-pane-pages';
 import { deckVenue, defaultVenue, familyForAspect, type VenueName, venueOption, venueOptionsFor, withVenue } from './venue';
 
 /** Emphasis spans over a slide's narration text — char offsets from the shared projection. */
 type EmphasisSpans = readonly { start: number; end: number; weight: number }[];
 
 import { notify } from '@/lib/notify';
+import { slideNote } from '../../../../lib/core/slide-notes.mjs';
 import { mergeReadiness, readinessWindow } from './readiness-window';
 import { SlideOverview } from './SlideOverview';
-import { getSlideNote } from './slide-notes';
 import { hasDrawnFence } from './slide-thumb';
 import { buildStageDocument } from './studio-stage';
 
@@ -492,13 +493,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// lib/core/meta-door.mjs `parsePaneMarker` reads (`_pane:`, the `pane:` alias, a record) and an
 	// outline-form `columns` / `rows` slide. A local `<!-- pane:` regex here missed `_pane:` and the record.
 	const hasPaneMarker = React.useMemo(() => set.some(mayHavePaneSlides), [set]);
-	const [paneMod, setPaneMod] = React.useState<typeof import('./pane-pages') | null>(null);
-	React.useEffect(() => {
-		if (!hasPaneMarker || paneMod) return;
-		let live = true;
-		import('./pane-pages').then((m) => { if (live) setPaneMod(m); }).catch(() => {});
-		return () => { live = false; };
-	}, [hasPaneMarker, paneMod]);
+	const paneMod = usePanePages(hasPaneMarker);
 	const paneCounts = React.useMemo(() => (paneMod ? paneMod.paneSplitCounts(set, frontMatter + set.join(SLIDE_SEP)) : undefined), [paneMod, set, frontMatter]);
 	const pages = Math.max(1, paneCounts?.[clamped] ?? 1);
 	const page = pageAt.idx === clamped && pageAt.slide === cur ? Math.min(pageAt.page, pages - 1) : 0;
@@ -699,7 +694,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			// `set[i]` does not carry; the narrator reads them from here (narration-resolve.ts `narrationDeck`).
 			const script = narrateChartScript(md, chartDeck);
 			const text = resolveNarration({
-				say: getSlideNote(md, 'say'),
+				say: slideNote(md, 'say'),
 				// NO NOTE RUNG. A note is the presenter's, and it reaches the presenter's own
 				// panel below — never this, which is what the room hears and reads.
 				chart: script?.text ?? null,
@@ -2207,7 +2202,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// Paragraphs, split on blank lines — the shape the popup's notes pane used, kept so a
 	// deck's notes read the same way they always have.
 	const notePara = React.useMemo(() => {
-		const raw = unavailable ? '' : getSlideNote(cur, 'note');
+		const raw = unavailable ? '' : slideNote(cur, 'note');
 		return raw ? raw.split(/\n{2,}/).map((t) => t.trim()).filter(Boolean) : [];
 	}, [cur, unavailable]);
 

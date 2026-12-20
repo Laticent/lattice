@@ -108,24 +108,24 @@
       "hubModules": 3
     },
     "studio": {
-      "clones": 110,
-      "duplicatedLines": 2011,
+      "clones": 109,
+      "duplicatedLines": 1997,
       "complexOver15": 212,
       "worstComplexity": 480,
       "cycles": 0,
       "hubModules": 15
     },
     "tests": {
-      "clones": 2566,
+      "clones": 2565,
       "duplicatedLines": 45513,
       "complexOver15": 83,
-      "worstComplexity": 288,
+      "worstComplexity": 277,
       "cycles": 0,
       "hubModules": 0
     },
     "tools": {
-      "clones": 377,
-      "duplicatedLines": 7317,
+      "clones": 376,
+      "duplicatedLines": 7285,
       "complexOver15": 403,
       "worstComplexity": 105,
       "cycles": 0,
@@ -367,7 +367,7 @@
     "docs/src/components/studio/present-guide.ts::guideCueIn#0": 16,
     "docs/src/components/studio/present-guide.ts::hasOwnBoundary#0": 17,
     "docs/src/components/studio/present-guide.ts::looseIndex#0": 15,
-    "docs/src/components/studio/present-guide.ts::markerBox#0": 26,
+    "docs/src/components/studio/present-guide.ts::markerBox#0": 24,
     "docs/src/components/studio/present-guide.ts::salience#0": 16,
     "docs/src/components/studio/present-guide.ts::spelledAmounts#0": 18,
     "docs/src/components/studio/present-guide.ts::wordRangeIn#0": 23,
@@ -421,7 +421,7 @@
     "docs/src/components/studio/workspace-media.ts::restoreMedia#0": 89,
     "docs/src/components/studio/WorkspaceSheet.tsx::WorkspaceSheet#0": 131,
     "docs/src/components/ui/panel.tsx::PanelHeader#0": 19,
-    "docs/src/components/ui/panel.tsx::PanelSheet#0": 19,
+    "docs/src/components/ui/panel.tsx::PanelSheet#0": 17,
     "docs/src/components/ui/pill-tabs.tsx::PillTabs#0": 16,
     "docs/src/components/ui/use-resizable-split.ts::sync#0": 24,
     "docs/src/lib/anima/backends/svg-paint.ts::mount#0": 20,
@@ -855,7 +855,6 @@
     "lib/authoring/slot-contract-pack.js::phraseOf#0": 16,
     "lib/authoring/squadra/lattice-deck.js::commentKids#0": 21,
     "lib/authoring/squadra/lattice-line.js::lineHunks#0": 27,
-    "lib/authoring/title-guess.mjs::layoutLabel#0": 23,
     "lib/cli/code-door.js::readAnswer#0": 15,
     "lib/cli/code-door.js::runClaims#0": 66,
     "lib/cli/complete.js::completeLayouts#0": 17,
@@ -1180,7 +1179,7 @@
     "lib/forms/index.js::validateFrame#0": 26,
     "lib/forms/index.js::validateSlicingPlace#0": 17,
     "lib/forms/index.js::validateTile#0": 17,
-    "lib/forms/tile/progress/progress.transform.js::applyToDom#0": 34,
+    "lib/forms/tile/progress/progress.transform.js::applyToDom#0": 30,
     "lib/forms/tile/progress/progress.transform.js::applyToHtml#0": 16,
     "lib/layout/ai.js::auditComponentDesign#0": 16,
     "lib/layout/ai.js::coerceComponent#0": 15,
@@ -1400,9 +1399,9 @@
     "lib/use-cases/set_front_matter/set_front_matter.validate.mjs::validate10#0": 23,
     "lib/use-cases/set_terms/set_terms.validate.mjs::validate10#0": 40,
     "lib/use-cases/view_asset/view_asset.validate.mjs::validate10#0": 16,
-    "test/benchmark/engine-bench.mjs::blessBaseline#0": 55,
+    "test/benchmark/engine-bench.mjs::blessBaseline#0": 41,
     "test/benchmark/engine-bench.mjs::boundaryKeystrokes#0": 15,
-    "test/benchmark/engine-bench.mjs::checkBaseline#0": 288,
+    "test/benchmark/engine-bench.mjs::checkBaseline#0": 277,
     "test/benchmark/engine-bench.mjs::checkInlineRows#0": 20,
     "test/benchmark/engine-bench.mjs::editTier#0": 18,
     "test/benchmark/engine-bench.mjs::main#0": 36,
@@ -1814,6 +1813,7 @@
     "tools/verify-code-sandbox.mjs::main#0": 61,
     "tools/verify-code-sandbox.mjs::measureLayer#0": 36,
     "tools/verify-studio-syntax.js::main#0": 36,
-    "tools/vscode-harness/probes/coda-parity.mjs::probe#0": 51
+    "tools/vscode-harness/probes/coda-parity.mjs::probe#0": 51,
+    "lib/authoring/title-guess.mjs::layoutLabel#0": 23
   }
 }

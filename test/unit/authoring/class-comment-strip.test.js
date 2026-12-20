@@ -9,7 +9,7 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { componentCorpusRoots } = require('../../../lib/packages/fs.js');
+const { ROOT, corpusFiles } = require('../../helpers/markdown-corpus');
 const { stripClassComments } = require('../../../lib/authoring/prose-budgets.js');
 const { reviewText } = require('../../../lib/authoring/review-core.js');
 const { charReads } = require('../../helpers/work-count');
@@ -18,18 +18,6 @@ const { assertLinearRegexes } = require('../../helpers/regex-trace');
 // The regex as it stood before #1890. Only ever run on short inputs here: it is cubic.
 const OLD = /<!--\s*_?class:\s*[^>]*?\s*-->/g;
 const viaOld = (s) => s.replace(OLD, '');
-
-const ROOT = path.join(__dirname, '../../..');
-
-function markdownFiles(dir, out = []) {
-  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (e.name === 'node_modules' || e.name.startsWith('.')) continue;
-    const p = path.join(dir, e.name);
-    if (e.isDirectory()) markdownFiles(p, out);
-    else if (e.name.endsWith('.md') && !e.name.endsWith('.tmp.md')) out.push(p);
-  }
-  return out;
-}
 
 describe('stripClassComments matches the old regex', () => {
   test('hand-picked edges', () => {
@@ -55,13 +43,7 @@ describe('stripClassComments matches the old regex', () => {
   });
 
   test('every Markdown file in the repo strips to the same text', () => {
-    const files = [
-      ...markdownFiles(path.join(ROOT, 'examples')),
-      ...markdownFiles(path.join(ROOT, 'test/integration/baseline-decks')),
-      // Every component root, the plugins' kinds (the chart kinds) included.
-      ...componentCorpusRoots(path.join(ROOT, 'lib/components')).flatMap((r) => markdownFiles(r)),
-      ...markdownFiles(path.join(ROOT, 'design')),
-    ];
+    const files = corpusFiles();
     assert.ok(files.length > 50, `found ${files.length} files`);
     assert.ok(files.some((f) => f.endsWith(path.join('kinds', 'gantt', 'gantt.gallery.md'))), 'the walk misses the plugin kinds (gantt)');
     let directives = 0;

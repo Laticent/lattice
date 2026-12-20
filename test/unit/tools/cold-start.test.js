@@ -318,6 +318,7 @@ describe('pickup', () => {
     assert.match(text, /^TRAPS \(1\)\n {2}- the clone is shallow/m);
     assert.match(text, /^UNVERIFIED \(1\)/m);
     assert.match(text, /^FIRST stop: /m);
+    assert.equal(text.split("\n")[1], "READ FIRST engineering/roles/worker.md: your role card, each step to the merge and the rule that binds it", "a cold worker meets its role card before anything else");
   });
 
   test('a comment it cannot read says so, never "none recorded"', () => {

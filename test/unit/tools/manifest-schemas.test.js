@@ -188,6 +188,8 @@ test('BITES: an unregistered manifest family, and a `$schema` pointing at the wr
       path.join(ROOT, 'lib/components/anchor/title/title.manifest.json'),
       path.join(tmp, 'lib/components/anchor/title/title.manifest.json'),
     );
+    fs.mkdirSync(path.join(tmp, 'docs/src/components/ui'), { recursive: true });
+    for (const f of ['ui.manifest.schema.json', 'button.manifest.json']) fs.copyFileSync(path.join(ROOT, 'docs/src/components/ui', f), path.join(tmp, 'docs/src/components/ui', f));
 
     const clean = [];
     checkManifestSchemas(clean, tmp);

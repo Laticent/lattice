@@ -133,10 +133,10 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 | Working on… | Read first |
 |---|---|
 | Any session or desk, at start: how the owner decides | `engineering/owner-profile.md` |
-| The command center, at start: what it owns and the words it acts on | `engineering/roles/command-center.md` |
+| Command center or worker, at start: its role card, first | `engineering/roles/command-center.md` · `engineering/roles/worker.md` |
 | A new deck / theme / component / chart / finish / lens / notes | `design/skills/` |
 | The concept map · what a component/modifier/token is | `design/concepts.md` · `design/design-system.md` |
-| Branching, decks, merge, desks, relay (start a branch: `workflow/relay.md` §Relay + `npm run baton -- take`) | `engineering/workflow.md` |
+| Branching, decks, merge, desks, relay (start a branch: `roles/worker.md`) | `engineering/workflow.md` |
 | Node, scripts, tests, hooks, CI, the sandbox · waiting on a slow job | `engineering/development.md` (§Waiting: `tools/wait-for.sh`, never a bare sleep loop) |
 | Writing or fixing a test | `engineering/testing.md`, then `engineering/decisions/2026-11-06-flaky-tests.md` |
 | Something behaving strangely | grep `dist/engineering/gotchas/` (symptoms) → one `engineering/gotchas/<topic>.md`; or `grep -rn <term> engineering/gotchas/` |

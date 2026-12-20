@@ -1,5 +1,7 @@
 import { buildDeckIndex, deckPageCount } from '@/lib/deck-outline';
 import { normalizeSourceText } from '@/lib/normalize-source-text';
+import { deckTitle } from '../../../../lib/core/deck-title.mjs';
+import { paragraphLine } from '../../../../lib/core/slide-title.mjs';
 import { splitSlides } from '../../lib/deck-lint';
 import { frontMatterBlock, frontMatterKeySpan, frontMatterValue, getFrontMatter, stripFrontMatter } from '../../lib/front-matter';
 import { CHAT_PREFIX, chatChars, clearChats, dropChat, NOT_A_THREAD, readChat, writeChat } from './chat-store';
@@ -9,6 +11,7 @@ import { DECKS, deckSource, type StudioDeck } from './decks';
 import { asImageLook, DEFAULT_IMAGE_LOOK, DEFAULT_IMAGE_MODEL, type ImageLook } from './image-look';
 import { forgetSavedSlide, SAVED_SLIDE_KEY } from './saved-slide-core';
 import { COMMENTS_KEY_PREFIX, clearComments } from './slide-comments';
+import { setTitleField } from './slide-title-edit.mjs';
 import { DEFAULT_LANGUAGE, detectLanguage } from './studio-language';
 
 // Studio persistence — localStorage-backed, Studio-scoped (lattice-studio-*).
@@ -92,98 +95,47 @@ function remove(key: string): void {
  *  Windows-authored deck to LF. */
 const lineEnd = (line: string) => line.length - (line.endsWith('\r') ? 1 : 0);
 
-/** The first heading in `source` — front matter, fenced code, and HTML comments all
- *  skipped — as its char span, level, and text. Null when the deck has no heading.
- *  The skips matter twice over: a `# install deps` line in a bash block, or a
- *  `<!-- Notes: # rewrite this -->` aside, is not the deck's title — and since Rename
- *  WRITES this span back, treating one as the title would destroy the author's code or
- *  note AND name the deck something no rendered slide says. */
-function scanFirstHeading(source: string): { start: number; end: number; level: number; text: string } | null {
-	const src = String(source ?? '');
-	let at = frontMatterBlock(src).length;
-	let fence = '';
-	let inComment = false;
-	for (const raw of src.slice(at).split('\n')) {
-		const line = raw.slice(0, lineEnd(raw)); // CRLF: the `\r` is not part of the content
-		const end = at + line.length;
-		const startedInComment = inComment;
-		// A comment may open and close on one line (the `<!-- _class: x -->` directive every
-		// slide carries) or span many (an authored note block).
-		let rest = line;
-		while (rest) {
-			if (!inComment) {
-				const open = rest.indexOf('<!--');
-				if (open === -1) break;
-				inComment = true;
-				rest = rest.slice(open + 4);
-				continue;
-			}
-			const close = rest.indexOf('-->');
-			if (close === -1) { rest = ''; break; }
-			inComment = false;
-			rest = rest.slice(close + 3);
-		}
-		const f = line.match(/^[ \t]{0,3}(`{3,}|~{3,})/);
-		if (f) {
-			if (!fence) fence = f[1][0];
-			else if (f[1][0] === fence) fence = '';
-		} else if (!fence && !startedInComment && !line.trimStart().startsWith('<!--')) {
-			const h = line.match(/^(#{1,3})[ \t]+(.+?)[ \t]*$/);
-			if (h) return { start: at, end, level: h[1].length, text: h[2] };
-		}
-		at = at + raw.length + 1; // + the '\n' consumed by split
-	}
-	return null;
-}
+/** The deck's title by the one rule (lib/core/deck-title.mjs `deckTitle`, owner event eb0218b2): the front matter's
+ *  `title:`, else slide 1's title (any heading level, ATX or setext, else its record's `title`). The skips matter
+ *  twice over: a `# install deps` line in a bash block, or a `<!-- Notes: # rewrite this -->` aside, is not the
+ *  deck's title, and since Rename WRITES the title's span back, treating one as the title would destroy the
+ *  author's code or note. */
+const titleOf = (source: string) => deckTitle(String(source ?? ''));
 
-/** The deck's first heading text, RAW — no markdown stripping, no length cap. Null when
- *  the deck has no heading. This is what Rename must round-trip: `titleFromSource`
- *  normalizes for DISPLAY, and feeding that normalized string back through
- *  `retitleSource` would silently delete the author's emphasis and everything past 60
- *  characters from their cover slide. */
+/** Slide 1's heading as its author wrote it, front matter aside: RAW, no markdown stripping, no length cap (a setext heading's lines
+ *  joined by a space). Null when the deck has none. This is what Rename must round-trip: `titleFromSource`
+ *  normalizes for DISPLAY, and feeding that normalized string back through `retitleSource` would silently delete
+ *  the author's emphasis and everything past 60 characters from their cover slide. */
 export function headingText(source: string): string | null {
-	return scanFirstHeading(source)?.text ?? null;
+	const src = String(source ?? '');
+	const h = deckTitle(src.slice(frontMatterBlock(src).length));
+	return h?.from === 'heading' ? h.raw.replace(/\s*\r?\n\s*/g, ' ') : null;
 }
 
-/** Where a deck's title actually lives — its `title:` front-matter override, or the first
- *  heading. The distinction is load-bearing for the WRITE half (`retitleSource`) and for
- *  display normalization, which differs between the two (see `titleFromSource`). */
-export type TitleOrigin = { text: string; from: 'front-matter' | 'heading' };
+/** Where a deck's title actually lives: its `title:` front-matter override, slide 1's heading, or slide 1's record
+ *  `title`. The distinction is load-bearing for the WRITE half (`retitleSource`) and for display normalization,
+ *  which differs between them (see `titleFromSource`). */
+export type TitleOrigin = { text: string; from: 'front-matter' | 'heading' | 'record' };
 
 /**
- * The deck's title, RAW, plus WHERE it comes from — the resolver every other title
- * function is built on. Precedence:
+ * The deck's title, RAW, plus WHERE it comes from: the resolver every other title function is built on. Precedence:
  *
- *   1. the `title:` front-matter override — a deliberate, deck-carried SHELF name
- *   2. the first heading — the words on the cover slide
+ *   1. the `title:` front-matter override: a deliberate, deck-carried SHELF name
+ *   2. slide 1's title: its first heading (any level, ATX or setext), else its record's `title`
  *   3. (the caller's fallback: the stored creation label)
  *
- * The override exists because a deck's shelf name and its cover are not always the same
- * fact: "Board pack — Q4 FY26 (final)" is the right name in the switcher and the export
- * filename, and the wrong words to put in 90pt on the title slide. Without it the only
- * way to name the deck was to write that name onto the slide. `title:` is not a new key —
- * `share-export` already reads it for the PNG/SVG image-set manifest, and as a (dead)
- * fallback for the exported HTML's `<title>` — so this makes one existing directive
- * authoritative rather than inventing a second home for the name. The engine itself does
- * NOT consume it: `title` is absent from `lib/engine/directives.js`'s KNOWN_DIRECTIVES, so
- * nothing about a slide's rendering depends on this value.
- * An EMPTY or whitespace-only `title:` is treated as absent, so a stray key
- * can't blank the deck's name; it falls through to the heading.
+ * The override exists because a deck's shelf name and its cover are not always the same fact: "Board pack — Q4
+ * FY26 (final)" is the right name in the switcher and the export filename, and the wrong words to put in 90pt on
+ * the title slide. The engine does NOT consume it (`title` is absent from `lib/engine/directives.js`'s
+ * KNOWN_DIRECTIVES). An EMPTY or whitespace-only `title:` is treated as absent, so a stray key can't blank the
+ * deck's name. Only a column-0 `title:` counts, the line `frontMatterKeySpan` writes, so a folded scalar's
+ * continuation (`header: >` / `  title: folded`) never names the deck or becomes Rename's target.
  */
 export function resolveTitle(source: string): TitleOrigin | null {
-	// The override must be a REAL top-level directive — a `title:` line at column 0. `parseFm`
-	// matches the trimmed line, so an INDENTED `title:` is a flat pair to it, which means the
-	// continuation of a folded scalar (`header: >` / `  title: folded`) would otherwise both
-	// name the deck and become Rename's write target — rewriting the author's header value.
-	// The heading path has always refused to write into content it doesn't own (scanFirstHeading
-	// skips fences and HTML comments for exactly that reason); the front-matter path must hold
-	// the same line. Anchoring on the SPAN rather than on `parseFm` also keeps the reader and
-	// the writer looking at literally the same line.
-	const span = frontMatterKeySpan(source, 'title');
-	const override = span && !span.indent ? getFrontMatter(source, 'title')?.trim() : undefined;
-	if (override) return { text: override, from: 'front-matter' };
-	const h = scanFirstHeading(source);
-	return h ? { text: h.text, from: 'heading' } : null;
+	const t = titleOf(source);
+	if (!t) return null;
+	if (t.from === 'heading') return { text: t.raw.replace(/\s*\r?\n\s*/g, ' '), from: 'heading' };
+	return { text: t.text, from: t.from };
 }
 
 /** Derive a deck title from its source — the `title:` override, else the first heading,
@@ -192,11 +144,11 @@ export function resolveTitle(source: string): TitleOrigin | null {
 export function titleFromSource(source: string, fallback = 'Imported deck'): string {
 	const t = resolveTitle(source);
 	if (!t) return fallback;
-	// Markdown is stripped ONLY from a heading. That text is rendered markdown, so a cover
-	// reading `# **Q4** Board Pack` must list as "Q4 Board Pack". A front-matter title is a
-	// plain YAML scalar — nothing renders it — so stripping there would eat the literal
-	// characters of a name the author typed, turning `Q4_final` into `Q4final`.
-	const display = t.from === 'heading' ? t.text.replace(/[`*_]/g, '') : t.text;
+	// Markdown is stripped ONLY from a heading, by the kernel's own `clean` (lib/core/slide-title.mjs): that text is
+	// rendered markdown, so a cover reading `# **Q4** [Board](u) Pack` lists as "Q4 Board Pack". A front-matter title
+	// is a plain YAML scalar (nothing renders it), so stripping there would eat the literal characters of a name the
+	// author typed, turning `Q4_final` into `Q4final`.
+	const display = t.from === 'heading' ? (titleOf(source)?.text ?? t.text) : t.text;
 	// Cap at a CODE POINT boundary, never a raw `.slice` — a plain cut at 60 UTF-16 units
 	// splits an astral character (emoji, some CJK) into a lone surrogate, which then renders
 	// as a replacement glyph in the switcher, the header, ⌘K and the Share title. The store
@@ -222,27 +174,44 @@ export function titleFromSource(source: string, fallback = 'Imported deck'): str
 export function retitleSource(source: string, title: string): string | null {
 	const flat = title.replace(/\s+/g, ' ').trim();
 	if (!flat) return null;
-	const cur = resolveTitle(source);
-	if (!cur) return null;
 	const src = String(source ?? '');
-	if (cur.from === 'front-matter') {
-		// SPLICE the `title:` line — never `setFrontMatter`, which re-emits the whole block and
-		// would silently take the author's YAML comments, `_class:`/`_paginate:` keys, `style: |`
-		// block scalars and flow sequences with it, reorder the survivors, and convert a
-		// CRLF (Windows-authored) block to LF. Rename must touch one line and leave the file
-		// otherwise byte-identical. Note `#` is NOT stripped here: a front-matter title is a
-		// plain scalar, so `#1 Priority` is a legitimate name (see titleFromSource).
-		const span = frontMatterKeySpan(src, 'title');
-		if (!span) return null; // unreachable — `from: 'front-matter'` means the reader just found it
-		return `${src.slice(0, span.start)}${span.indent}title: ${frontMatterValue(flat)}${src.slice(span.end)}`;
-	}
-	// The heading path strips a leading `#` so that retyping the prefilled `# Title` doesn't
-	// double it. That is a HEADING concern and stays on this branch.
+	const cur = titleOf(src);
+	if (!cur) return null;
+	if (cur.from === 'front-matter') return retitleFrontMatter(src, flat);
+	if (cur.from === 'record') return retitleRecord(src, cur, flat);
+	return retitleHeading(src, cur, flat);
+}
+
+/** Rename's front-matter half. */
+function retitleFrontMatter(src: string, flat: string): string | null {
+	// SPLICE the `title:` line — never `setFrontMatter`, which re-emits the whole block and
+	// would silently take the author's YAML comments, `_class:`/`_paginate:` keys, `style: |`
+	// block scalars and flow sequences with it, reorder the survivors, and convert a
+	// CRLF (Windows-authored) block to LF. Rename must touch one line and leave the file
+	// otherwise byte-identical. Note `#` is NOT stripped here: a front-matter title is a
+	// plain scalar, so `#1 Priority` is a legitimate name (see titleFromSource).
+	const span = frontMatterKeySpan(src, 'title');
+	if (!span) return null; // unreachable: `from: 'front-matter'` means the reader just found it
+	return `${src.slice(0, span.start)}${span.indent}title: ${frontMatterValue(flat)}${src.slice(span.end)}`;
+}
+
+/** Rename's record half: the record writer rewrites the one record comment, every other item kept. */
+function retitleRecord(src: string, r: { start: number; end: number }, flat: string): string | null {
+	const rec = setTitleField(src.slice(r.start, r.end), flat);
+	return rec ? `${src.slice(0, r.start)}${rec}${src.slice(r.end)}` : null;
+}
+
+/**
+ * Rename's heading half. It strips a leading `#` so that retyping the prefilled `# Title` doesn't double it, then
+ * splices the heading's raw text only: an ATX heading keeps its `#` run, a setext heading its underline. A title that
+ * would not read as paragraph text over that underline (`1. Intro` or `- Plan` over `---` is a list and a slide
+ * break) becomes an ATX heading of the same level instead, underline and all replaced.
+ */
+function retitleHeading(src: string, h: { start: number; end: number; setext: { level: number; end: number } | null }, flat: string): string | null {
 	const t = flat.replace(/^#+\s*/, '').trim();
 	if (!t) return null;
-	const h = scanFirstHeading(src);
-	if (!h) return null; // unreachable — `from: 'heading'` means the scan just found one
-	return `${src.slice(0, h.start)}${'#'.repeat(h.level)} ${t}${src.slice(h.end)}`;
+	if (h.setext && !paragraphLine(t)) return `${src.slice(0, h.start)}${'#'.repeat(h.setext.level)} ${t}${src.slice(h.setext.end)}`;
+	return `${src.slice(0, h.start)}${t}${src.slice(h.end)}`;
 }
 
 /** What `retitleSource` would actually STORE for `title` — the flattened value, with the
@@ -254,7 +223,7 @@ export function storedTitleFor(source: string, title: string): string | null {
 	if (!flat) return null;
 	const cur = resolveTitle(source);
 	if (!cur) return null;
-	return cur.from === 'front-matter' ? flat : flat.replace(/^#+\s*/, '').trim() || null;
+	return cur.from === 'heading' ? flat.replace(/^#+\s*/, '').trim() || null : flat;
 }
 
 /** The starter source for a brand-new deck — its heading seeded with `title`, so the
@@ -645,15 +614,62 @@ function toIo(fn: (m: ShelfIo) => unknown): void {
  *  brought a deck (`detail` empty), or another device deleted one (`detail.removed`), so the list and the open deck follow
  *  with no reload (S6c, deck-shelf-io.ts). */
 export const DECK_LIST_EVENT = 'lattice:deck-list';
-/** Returns true when a listener took the removal on itself (`preventDefault`). */
-function announceDeckList(removed?: string): boolean {
+/** Returns true when a listener took the removal on itself (`preventDefault`). `away`: the deck's file left the desktop
+ *  folder (`awayDeck`), so its history stays. */
+function announceDeckList(removed?: string, away = false): boolean {
 	if (typeof window === 'undefined') return false;
-	return !window.dispatchEvent(new CustomEvent(DECK_LIST_EVENT, { detail: removed ? { removed } : {}, cancelable: true }));
+	return !window.dispatchEvent(new CustomEvent(DECK_LIST_EVENT, { detail: removed ? { removed, away } : {}, cancelable: true }));
+}
+
+// ── A deck whose file went away (the desktop folder, vault slice 10a) ─────────────────────────────────────────
+// A deck file that leaves the Lattice folder outside the app (a sync client, a drive, a person) takes the deck off the
+// list, but nothing else: its checkpoints, chat, comments and Filo history stay, as a deck in the Trash keeps its bytes.
+// When the file comes back, the deck takes its old list entry again and its history is there. Only `AWAY_KEEP_MS`
+// without it, or the person's own delete, ends the history (`purgeAwayDecks`).
+const AWAY_LS = 'lattice-studio-away-decks'; // [{ entry, t }]
+type AwayDeck = { entry: IndexEntry; t: number };
+/** How long a deck whose file went away keeps its history: the vault Trash's 7 days. */
+export const AWAY_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
+const loadAway = () => read<AwayDeck[]>(AWAY_LS) ?? [];
+function saveAway(list: AwayDeck[]): void {
+	if (list.length) write(AWAY_LS, list);
+	else remove(AWAY_LS);
+}
+/** Take a deck whose file went away off the list, keeping its history. False when it is not listed. */
+export function awayDeck(id: string, now = Date.now()): boolean {
+	const index = loadIndex();
+	const entry = index.find((e) => e.id === id);
+	if (!entry) return false;
+	saveAway([...loadAway().filter((a) => a.entry.id !== id), { entry, t: now }]);
+	saveIndex(index.filter((e) => e.id !== id));
+	recordListTitles({ [id]: undefined });
+	dropFromShelf(id, false);
+	clearActiveDeckIf(id);
+	return true;
+}
+/** The list entry of a deck whose file went away, now back: it leaves the away list. Null when it was not away. */
+export function takeAwayDeck(id: string): IndexEntry | null {
+	const list = loadAway();
+	const hit = list.find((a) => a.entry.id === id);
+	if (!hit) return null;
+	saveAway(list.filter((a) => a !== hit));
+	return hit.entry;
+}
+/** End the history of every deck away longer than `AWAY_KEEP_MS`. Returns their ids. */
+export function purgeAwayDecks(now = Date.now()): string[] {
+	const list = loadAway();
+	const due = list.filter((a) => now - a.t >= AWAY_KEEP_MS);
+	if (!due.length) return [];
+	saveAway(list.filter((a) => !due.includes(a)));
+	for (const a of due) deleteDeck(a.entry.id, { files: false });
+	return due.map((a) => a.entry.id);
 }
 /** Internals the vault side (deck-shelf-io.ts) works on. Not for anything else. */
 export const shelfInternals = {
 	announceDeckList,
 	deleteDeck: (id: string, o?: { files?: boolean }) => deleteDeck(id, o),
+	awayDeck: (id: string) => awayDeck(id),
+	takeAwayDeck: (id: string) => takeAwayDeck(id),
 	shelf, vaultText, fnv, mergedListeners, unmarked, BOOT_SRC_LS, seedBoot,
 	isVaultDeck, hasLegacySource, markVault, writeBootCache, vaultIds,
 	loadIndex: () => loadIndex(), saveIndex: (i: IndexEntry[]) => saveIndex(i), read, remove, writeOrError,
