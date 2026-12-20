@@ -7,7 +7,7 @@ import { closeSettings, editorText, expect, gotoStudio, keepNotices, keptNotices
  * editor still holds the deck it had before. Typing in that window used to save that stale deck over the one the restore
  * had just written in place, so the reload booted the old deck plus the keystroke and the restored deck was gone, with no
  * sign (gecko, 2026-12-20). Delete everything had the same window and already held the editor's writes
- * (DECKS_CLEARED_EVENT); a restore now holds them too, from its start (`holdShellWrites`, studio-store.ts).
+ * (DECKS_CLEARED_EVENT); a restore now holds them too, from the moment it writes decks (`holdShellWrites`, studio-store.ts).
  *
  * The case is a new device after storage loss: its welcome deck has no local edits, so the backup's welcome deck restores
  * in place (`importStudioState`, "the whole-point case"). The restore's own reload is held until the test has typed and
