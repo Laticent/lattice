@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { applyPaint, drewSection, headingOf, PaintMemo, type PillPaint, readSlidePaint, rowsOf, sameLabels, shapeKey } from './pill-context';
+import { applyPaint, drewSection, hasClasses, headingOf, PaintMemo, type PillPaint, readSlidePaint, rowsOf, rowTexts, sameLabels, shapeKey } from './pill-context';
 
 // A slide shaped like the engine's kpi: the row's POSITION picks the status pill's colors. The engine sets them on the
 // row and the pill inherits them; the test DOM does not inherit custom properties, so these rules reach the pill
@@ -88,6 +88,14 @@ describe('applyPaint', () => {
 		const els = pills('At risk', 'On plan');
 		applyPaint(els, paint);
 		expect(els.map((e) => e.style.getPropertyValue('--lat-pill-bg'))).toEqual(['warn-fill', 'pass-fill']);
+	});
+
+	it('never covers a pill the author has given its own color, even with a paint remembered under the same shape', () => {
+		const els = pills('At risk', 'On plan');
+		applyPaint(els, paint);
+		els[1].setAttribute('data-c', 'c2');
+		applyPaint(els, paint);
+		expect(els.map((e) => e.style.getPropertyValue('--lat-pill-bg'))).toEqual(['warn-fill', '']);
 	});
 
 	it('takes every color off when the pills disagree, so a stale read never paints', () => {
@@ -232,5 +240,44 @@ describe('drewSection', () => {
 	it('does not count a mark, a text node or an attribute change as a draw', () => {
 		expect(drewSection(added(document.createElement('span'), document.createTextNode('x')))).toBe(false);
 		expect(drewSection({ type: 'attributes', addedNodes: [] as unknown as NodeList })).toBe(false);
+	});
+});
+
+describe('rowTexts', () => {
+	const textsIn = (html: string) => {
+		const root = document.createElement('section');
+		root.innerHTML = html;
+		return rowTexts(root, Array.from(root.querySelectorAll('.lat-pill[data-shape]')));
+	};
+	// The e2e's SPLIT deck: an Enter before `{Watch}` moves it onto its own item. Labels, heading and `rowsOf` all hold.
+	const before = `<ol><li>2.4%<ul><li>Quarterly logo churn ${pill('At risk')} ${pill('Watch')}</li></ul></li><li>$11.7M<ul><li>plan ${pill('On plan')}</li></ul></li></ol>`;
+	const split = `<ol><li>2.4%<ul><li>Quarterly logo churn ${pill('At risk')}</li><li>${pill('Watch')}</li></ul></li><li>$11.7M<ul><li>plan ${pill('On plan')}</li></ul></li></ol>`;
+
+	it('tells a frozen frame from the slide after an Enter split a row, where the row check cannot', () => {
+		const root = (html: string) => {
+			const r = document.createElement('section');
+			r.innerHTML = html;
+			return rowsOf(r, Array.from(r.querySelectorAll('.lat-pill[data-shape]')));
+		};
+		expect(root(before)).toBe(root(split));
+		expect(textsIn(before)).not.toBe(textsIn(split));
+	});
+
+	it('tells a row the author typed into from the frame drawn before the typing', () => {
+		expect(textsIn(before)).not.toBe(textsIn(before.replace('Quarterly', 'Monthly')));
+	});
+
+	it('agrees across an engine that splits a row into blocks without spaces', () => {
+		const engine = `<div class="wrap"><ol><li><div class="v">2.4%</div><ul><li><span>Quarterly logo churn</span>${pill('At risk')}${pill('Watch')}</li></ul></li><li><div class="v">$11.7M</div><ul><li>plan ${pill('On plan')}</li></ul></li></ol></div>`;
+		expect(textsIn(engine)).toBe(textsIn(before));
+	});
+});
+
+describe('hasClasses', () => {
+	it('needs every class the settings name, so a frame drawn under other settings is not read', () => {
+		const s = slide('', 'kpi attention');
+		expect(hasClasses(s, 'kpi attention')).toBe(true);
+		expect(hasClasses(s, 'kpi compliance')).toBe(false);
+		expect(hasClasses(s, '')).toBe(true);
 	});
 });

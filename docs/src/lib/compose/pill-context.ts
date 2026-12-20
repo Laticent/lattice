@@ -15,7 +15,8 @@
 //   · A PAINT IS REMEMBERED UNDER THE SLIDE'S SHAPE (`shapeKey`): its settings, and each pill's label and place in
 //     the slide. Typing a word keeps the shape, so the fill holds while the author types; adding a row or changing
 //     a modifier changes it, and the paint waits for the preview to show the new shape.
-//   · A READ COUNTS ONLY WHEN THE SLIDES AGREE: the same pill labels in order, and the same heading.
+//   · A READ COUNTS ONLY WHEN THE SLIDES AGREE: the same pill labels in order, the same heading, the same rows saying
+//     the same text, and the slide's classes.
 //   · ONLY WHAT CONTEXT SET is carried. A pill with its own color (`{SHIPPED, c2}`, `data-c`) is skipped, so the
 //     author's color stays with the pill sheet and follows a theme change; and a value equal to the slide's own is
 //     left alone. A context that sets these on the section itself is not read (the pill sheet cannot carry it).
@@ -74,6 +75,39 @@ export function rowsOf(root: Element, pills: readonly Element[]): string {
 	return `${count}|${rows.join(',')}`;
 }
 
+/**
+ * What each pill's rows SAY: the text of the innermost and the outermost list item holding it, whitespace dropped (a
+ * layout may split a row into blocks with no space between them, which Compose's one paragraph has). A
+ * frame counts as a draw of Compose's slide only when this matches, so it ties a read to the text the frame drew, not to
+ * when Compose saw it draw. A render started before an edit and committed after it, a Compose mount over a frame that
+ * holds a pre-Source-edit render, or a frame still on the other slide all keep the labels, heading and rows, and all
+ * disagree here (the claim-5 review, 2026-12-20: an Enter that splits `{Watch}` onto its own item keeps `rowsOf`).
+ */
+export function rowTexts(root: Element, pills: readonly Element[]): string {
+	return JSON.stringify(
+		pills.map((pill) => {
+			let inner: Element | null = null;
+			let outer: Element | null = null;
+			for (let n: Element | null = pill.parentElement; n && n !== root; n = n.parentElement)
+				if (n.tagName === 'LI') {
+					inner ??= n;
+					outer = n;
+				}
+			const say = (n: Element | null) => (n?.textContent ?? '').replace(/\s+/g, '');
+			return [say(inner), say(outer)];
+		}),
+	);
+}
+
+/** Does `section` carry every class the slide's settings name (`kpi attention`)? A frame drawn from older settings, or
+ *  showing another slide with the same pills, does not. */
+export function hasClasses(section: Element, payload: string): boolean {
+	return payload
+		.split(/\s+/)
+		.filter(Boolean)
+		.every((c) => section.classList.contains(c));
+}
+
 /** Did this frame mutation DRAW a slide (a patch replacing a section), as opposed to a mark or a class on one? A frame
  *  that only marks its slide has not drawn the latest source (ComposeView `frameSeq`). Duck-typed: the frame is
  *  another realm, so `instanceof Element` is false for its nodes. */
@@ -127,13 +161,16 @@ export const PENDING_ATTR = 'data-cs-pending';
 export function applyPaint(pills: readonly HTMLElement[], paint: readonly PillPaint[] | undefined, pending = false): void {
 	const fits = !!paint && sameLabels(pills.map(pillLabel), paint.map((p) => p.label));
 	pills.forEach((pill, i) => {
+		// A pill with its own color keeps it: a paint remembered before the author gave it one (`{On plan}` → `{On plan,
+		// c2}` keeps the shape key) must not cover it, since an inline custom property beats the pill sheet's rule.
+		const own = pill.hasAttribute('data-c');
 		for (const p of CONTEXT_PROPS) {
-			const v = fits ? paint[i].vars[p] : undefined;
+			const v = fits && !own ? paint[i].vars[p] : undefined;
 			if (v) {
 				if (pill.style.getPropertyValue(p) !== v) pill.style.setProperty(p, v);
 			} else if (pill.style.getPropertyValue(p)) pill.style.removeProperty(p);
 		}
-		pill.toggleAttribute(PENDING_ATTR, !fits && pending && !pill.hasAttribute('data-c'));
+		pill.toggleAttribute(PENDING_ATTR, !fits && pending && !own);
 	});
 }
 

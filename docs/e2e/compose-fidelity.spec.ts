@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { editorFocusSettled, isPhone, persistedSource, waitForStudioPaint } from './studio-fixture';
+import { editorFocusSettled, isPhone, persistedSource, setEditorContent, waitForStudioPaint } from './studio-fixture';
 
 // COMPOSE WRITES BACK WHAT THE AUTHOR WROTE, on the real save path (engineering/decisions/2026-11-10-compose-first.md §6).
 // deck-fidelity.test.ts proves it on every example deck at unit level; this drives the Studio as a visitor does (no stored
@@ -282,6 +282,50 @@ test('@crosswidth an edit a hidden preview has not drawn never takes the old row
 	expect(log.length, 'the log saw the frames').toBeGreaterThan(20);
 	expect([...new Set(log)], 'Watch waited as the chip on every frame').toEqual(['pending']);
 	// Show the preview: it draws the edit, and Watch takes the slide's color (warn, as row 1's own first pill).
+	await page.getByRole('button', { name: /^Preview/ }).first().click();
+	const truth = frame.locator('section.kpi .lat-pill[data-shape]', { hasText: 'Watch' });
+	await expect.poll(() => truth.evaluate((el) => getComputedStyle(el).backgroundColor), { timeout: 15_000 }).not.toBe(neutral);
+	const slideBg = await truth.evaluate((el) => getComputedStyle(el).backgroundColor);
+	await expect.poll(() => watch.evaluate((el) => getComputedStyle(el).backgroundColor), { timeout: 15_000 }).toBe(slideBg);
+});
+
+// …NOR A SLIDE EDITED IN SOURCE. Compose mounts when the author switches to it, over whatever the hidden preview last drew,
+// and an edit made in Source while the preview was hidden never passed through Compose's edit count. The same split,
+// typed in Source, must still wait as the chip in Compose until the preview draws it (the claim-5 review, 2026-12-20).
+test('@crosswidth a slide edited in Source while the preview is hidden never takes the old row\'s color in Compose', async ({ page, browserName }) => {
+	test.skip(!isPhone(page) || browserName === 'webkit', 'a phone layout hides the preview behind the editor; webkit: see above');
+	await page.addInitScript((deck) => localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(deck)), SPLIT);
+	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
+	await waitForStudioPaint(page);
+	const frame = page.frameLocator('#studio-pane-preview iframe.live');
+	await expect(frame.locator('section.kpi .lat-pill[data-shape]')).toHaveCount(3, { timeout: 30_000 });
+	const neutral = await frame.locator('section.kpi .lat-pill[data-shape]', { hasText: 'Watch' }).evaluate((el) => getComputedStyle(el).backgroundColor);
+	await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
+	await expect(page.getByLabel('Deck source')).toBeVisible();
+	const split = SPLIT.replace(' `{At risk}` `{Watch}`', ' `{At risk}`\n   - `{Watch}`');
+	await setEditorContent(page, split);
+	await expect.poll(() => persistedSource(page)).toContain('\\n   - `{Watch}`');
+	await page.getByRole('button', { name: 'Compose — rich editor', exact: true }).first().click();
+	const slide = page.locator('#studio-pane-editor .ProseMirror > .cs-slide').first();
+	const watch = slide.locator('.lat-pill[data-shape]', { hasText: 'Watch' }).first();
+	await expect(watch).toBeVisible();
+	// Every frame for 2.5 s from the mount: Watch is the pending chip, never the frozen frame's neutral color.
+	const log = await page.evaluate(
+		() =>
+			new Promise<string[]>((done) => {
+				const out: string[] = [];
+				const t0 = performance.now();
+				const tick = () => {
+					const el = Array.from(document.querySelectorAll('#studio-pane-editor .ProseMirror .lat-pill[data-shape]')).find((p) => p.textContent?.trim() === 'Watch');
+					out.push(el ? (el.hasAttribute('data-cs-pending') ? 'pending' : getComputedStyle(el).backgroundColor) : 'gone');
+					if (performance.now() - t0 < 2500) requestAnimationFrame(tick);
+					else done(out);
+				};
+				requestAnimationFrame(tick);
+			}),
+	);
+	expect(log.length, 'the log saw the frames').toBeGreaterThan(20);
+	expect([...new Set(log)], 'Watch waited as the chip on every frame').toEqual(['pending']);
 	await page.getByRole('button', { name: /^Preview/ }).first().click();
 	const truth = frame.locator('section.kpi .lat-pill[data-shape]', { hasText: 'Watch' });
 	await expect.poll(() => truth.evaluate((el) => getComputedStyle(el).backgroundColor), { timeout: 15_000 }).not.toBe(neutral);

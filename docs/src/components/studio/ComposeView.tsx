@@ -17,7 +17,7 @@ import { defaultFenceTag, exitCodeOnBlankLine, indentInCode, isInCode, leadingTa
 import { codeEdgePlugin, stepIntoCode, stepOutOfCode } from '@/lib/compose/code-edge';
 import { type CommentKind, commentInner, commentKind, editableNote, stripChannelPrefix, writeNote } from '@/lib/compose/comment-block';
 import { deckSchema, deckToDoc, type EmitBaseline, emitDeck, initBaseline, rebaselineSlides, serializeSlideNode } from '@/lib/compose/deck-doc';
-import { slideClassOf } from '@/lib/compose/deck-source';
+import { classPayloadOf, slideClassOf } from '@/lib/compose/deck-source';
 import { doubleClickCaretPlugin } from '@/lib/compose/double-click-caret';
 import { deckFenceTags, highlightLanguageFor, isEngineFence } from '@/lib/compose/fence-catalog';
 import { closeFiloGroup, closesFiloGroup, historyTransaction, isFiloHistory } from '@/lib/compose/filo-history';
@@ -30,7 +30,7 @@ import { markdownClipboardPlugin } from '@/lib/compose/markdown-clipboard';
 import { addPaneTitle, applyPaneChoice, type PaneChoice, type PaneDirection, type PaneInfo, paneChoices, paneFit, paneLabel, paneMarkerGuard, paneOwnsTitles, paneStarter, slidePanes, starterEditable } from '@/lib/compose/pane-model';
 import { type PaneCatalogRow, paneNeedsFrom } from '@/lib/compose/pane-needs';
 import { takePendingSelection } from '@/lib/compose/pending-selection';
-import { applyPaint, drewSection, headingOf, PaintMemo, PILL_SELECTOR, pillLabel, readSlidePaint, rowsOf, sameLabels, shapeKey } from '@/lib/compose/pill-context';
+import { applyPaint, drewSection, hasClasses, headingOf, PaintMemo, PILL_SELECTOR, pillLabel, readSlidePaint, rowsOf, rowTexts, sameLabels, shapeKey } from '@/lib/compose/pill-context';
 import { contextClasses, liveFrame, pillSheetReady, releasePillSheet, syncPillSheet } from '@/lib/compose/pill-sheet';
 import { pointerFocusCaret } from '@/lib/compose/pointer-focus-caret';
 import { activeRegister, applicableRegisters, applyRegister, type Reg, type SlideBlocks, type SlideHeadings, } from '@/lib/compose/registers';
@@ -4672,6 +4672,12 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	/** A slide's settings, and the deck's front matter, as one string: the part of a shape that is not the pills. */
 	const settingsOf = (doc: PMNode, slide: PMNode) => JSON.stringify([doc.attrs.frontMatter ?? '', slide.attrs.directives ?? []]);
 	/** Does this slide's layout color its pills from context (pill-sheet.ts `contextClasses`)? */
+	/** Every class the slide's settings name (`kpi attention`): the last settings comment that sets a class wins, as on the slide. */
+	const slideClassesOf = (slide: PMNode) => {
+		let payload = '';
+		for (const d of (slide.attrs.directives ?? []) as string[]) payload = classPayloadOf(d) ?? payload;
+		return payload;
+	};
 	const colorsFromContext = (slide: PMNode) => contextClasses().has(slideClassOf((slide.attrs.directives ?? []) as string[]));
 	const paintFrame = React.useRef(0);
 	/** Set the remembered paint on each slide's pills, once per frame however often it is asked. */
@@ -4728,7 +4734,11 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		const paint = readSlidePaint(section, (el) => win.getComputedStyle(el));
 		if (!sameLabels(pills.map(pillLabel), paint.map((p) => p.label)) || headingOf(section) !== headingOf(dom)) return;
 		// The frame must show THIS slide's rows: a hidden preview keeps the render from before an edit that moved a row.
-		if (rowsOf(section, Array.from(section.querySelectorAll(PILL_SELECTOR))) !== rowsOf(dom, pills)) return;
+		const framePills = Array.from(section.querySelectorAll(PILL_SELECTOR));
+		if (rowsOf(section, framePills) !== rowsOf(dom, pills)) return;
+		// …and those rows must say what Compose's say, under the slide's classes: that ties the read to the text the frame
+		// drew. `editSeq` alone counted a render started before an edit as drawn after it, and trusted any frame at mount.
+		if (rowTexts(section, framePills) !== rowTexts(dom, pills) || !hasClasses(section, slideClassesOf(doc.child(at)))) return;
 		// Only a layout that colors pills from context is remembered: any other slide's pills need nothing, and keeping
 		// their reads would crowd a seen kpi slide out of the bounded memo and back to the pending chip.
 		if (!colorsFromContext(doc.child(at))) return;
@@ -4805,8 +4815,11 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			// Always read: the pills may have just been drawn (a read before them finds nothing to compare). Never on an edit.
 			read();
 		};
+		let loadTimer = 0;
 		const onFrameLoad = (e: Event) => {
-			if (e.target instanceof HTMLIFrameElement && e.target.classList.contains('live')) window.setTimeout(watch, 0);
+			if (!(e.target instanceof HTMLIFrameElement && e.target.classList.contains('live'))) return;
+			window.clearTimeout(loadTimer);
+			loadTimer = window.setTimeout(watch, 0);
 		};
 		document.addEventListener('load', onFrameLoad, true);
 		// Redrawn pills lost their inline paint; a new frame document may have arrived with them.
@@ -4822,6 +4835,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		watch();
 		return () => {
 			window.clearTimeout(timer);
+			// A frame load just before unmount would otherwise run `watch` after this and leave an observer attached.
+			window.clearTimeout(loadTimer);
 			mo?.disconnect();
 			document.removeEventListener('load', onFrameLoad, true);
 			stopRepaint();
