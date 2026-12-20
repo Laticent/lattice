@@ -1081,8 +1081,7 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 		st.saveActiveDeck(b.id, 0); // a deck made or opened from the panel
 		const back = new Promise<void>((done) => addEventListener('popstate', () => done(), { once: true }));
 		history.back(); // the panel closes
-		await back;
-		await new Promise((r) => setTimeout(r, 0));
+		await back; // the store's listener, added when it loaded, ran before this one
 		expect(st.urlDeckId(), 'the restored entry names the deck open now').toBe(b.id);
 		expect(st.openDeckId()).toBe(b.id);
 	});
