@@ -11,11 +11,11 @@ tags:
   - area:export
 line: link-hardening
 state: working
-checkpoint: 90% (kirk)
-updated: 2026-12-20T13:16:19Z
+checkpoint: 25% (unsigned)
+updated: 2026-12-20T13:56:26Z
 budget: 4 agent runs (Opus)
 goal: safe deck links everywhere, PPTX included
-waits_on: card-check fix,
+waits_on: owner — size limits and render sign-off (❓ card on
 unblocks: none
 ---
 
@@ -33,11 +33,11 @@ Every hook is green on each commit. 5244a1d5 answers the first CI run (quality g
 87a4bd9e: picture slides keep a link's color and underline (slide camera `keepLinkLook`); a browser test fails without it. Main (with #4359's test fix) is merged in; the baseline is blessed lower only. #4355 merged at 91c27e1c; main merged in at f0c4eb9b. CI all green there: lintCoreGz 0.6 KB under its ceiling, engineJsGz 0.7 KB. Eager growth declared (studio +765, playground +766).
 
 ## Open questions
-### Ceilings again (asked 2026-12-19 13:50Z via the desk)
-Main grew after #4355: main alone lint 191.1 KB of 192.0, engine 348.2 of 349.5. Main + #4352: lint 0.4 KB over, engine 0.1 KB over. Options sent: (A, rec.) a second raise PR, lint +768 B and engine +384 B; (B) trim #4352; (C) hold. Wait for the owner's word.
+### Size limits again (❓ card 2026-12-20, https://github.com/Laticent/lattice/pull/4352#issuecomment-7887915907; `ask #4352` sent to the command center)
+Merged with main at e4210899: studio lintCoreGz 197,035 B of 196,618 (+417), getting-started engineJsGz 357,992 of 357,909 (+83). The small-raise fast path (owner-profile, 12-01) covers the eager-JS ceiling only, so it does not apply. Recommended: a small raise PR, lint +768 B and engine +384 B. Default: hold.
 
-### PDF link color
-The PDF draws Chromium's default link color (#0000EE light, #9E9EFF dark), because main's deck CSS colors no link. Lente A7's link tokens fix it. After they land, merge main in, re-render the PDF half and republish the sign-off page.
+### Render sign-off (same card, QUESTIONS)
+Re-rendered on #4345's link colors: PDF links are cuoio's --link (#6d5d00 light, #e9bf6f dark); editable .pptx run color and theme hlink both match (6D5D00 / E9BF6F). New sign-off page https://claude.ai/artifact/2qoBQQYL7Vaqi7nuN6JWKh (kirk's page is on the other account); files at claude/link-hardening-signoff-files fa8c1c0. Delete that branch after sign-off.
 
 ## Owner answers
 - [owner, via command center session_015KSkL7f7bUhYBtWr8PkWBd event fc7c8b97-9382-4e81-8c23-7797854046f0] Asked "Links in decks: harden them?", picked "Harden, no click prompt (Rec.)": allow only slide (#anchor), https, mailto, tel; lint a link whose text looks like a different address; show the real address on hover and long-press; the same safe new-tab rule (noopener, noreferrer) for every click including modifier clicks; fix PPTX links (they appear to be dropped). One Security Desk PR, export renders for the owner's sign-off. No "leaving the deck" prompt.
@@ -58,16 +58,22 @@ The PDF draws Chromium's default link color (#0000EE light, #9E9EFF dark), becau
 - Long-press on a real phone, and Lattice Studio Desktop (the tel: hand-off): the 📱 devices desk.
 
 ## Next steps, in order
-1. **P1 · Re-render on A7's link tokens**
-   - why: owner asked why PDF links are blue
-   - where: after #4345 lands; the sign-off branch
-   - done when: the owner signs off
-   - evidence: the republished sign-off page
-   - verify: look at both modes
-2. **P2 · Card and merge ask (#28)**
+1. **P1 · Size limits**
+   - why: docs build (preview) red on two ceilings
+   - where: a separate raise PR with `raise-for: #4352`, after the owner's word
+   - done when: raise merged, main merged in, preview green
+   - evidence: the route-budget line in CI
+   - verify: `cd docs && npm run build`
+2. **P2 · Render sign-off**
+   - why: export changes stop for the owner's sign-off
+   - where: the sign-off page; then delete claude/link-hardening-signoff-files
+   - done when: the owner says yes
+   - evidence: the owner's words, recorded below
+   - verify: the owner's answer
+3. **P3 · Card and merge ask (#28)**
    - why: the owner merges from the card
    - where: #4352, after one ci:run
-   - done when: card posted, desk told
+   - done when: card posted, command center told
    - evidence: the CI run and the card
    - verify: `npm run queue:precheck`
 
