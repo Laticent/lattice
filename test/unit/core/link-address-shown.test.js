@@ -76,3 +76,9 @@ test('an SVG link shows its address through a <title> child, the same from the e
     else assert.equal(path, 'sanitizer', 'only the sanitizer may drop foreignObject (DOMPurify does)');
   }
 });
+
+test('an SVG link past a blank line inside its <svg> still shows its address through a <title> child', () => {
+  const { html } = engine.render('# Links\n\n<svg viewBox="0 0 10 10">\n\n<a href="https://ok.example/"><rect width="5" height="5"/></a>\n\n</svg>\n');
+  assert.match(html, /<a href="https:\/\/ok\.example\/"><title>https:\/\/ok\.example\/<\/title>/);
+  assert.doesNotMatch(html, /<a href="https:\/\/ok\.example\/"[^>]* target=/);
+});
