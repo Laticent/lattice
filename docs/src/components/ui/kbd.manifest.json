@@ -19,10 +19,6 @@
     {
       "name": "badge",
       "when": "for a status"
-    },
-    {
-      "name": "command",
-      "when": "which shows shortcuts with it"
     }
   ],
   "exports": [

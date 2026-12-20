@@ -66,7 +66,11 @@
       },
       {
         "keys": "Enter",
-        "action": "collapses or expands a collapsible panel"
+        "action": "collapses or expands the collapsible panel before the divider"
+      },
+      {
+        "keys": "F6",
+        "action": "moves focus to the next divider (the library)"
       }
     ],
     "notes": [

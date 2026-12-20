@@ -91,7 +91,7 @@
     {
       "name": "overflow",
       "type": "{ hideFirst: string[]; moreLabel?: string }",
-      "description": "Which pills fold into the ⋯ menu first."
+      "description": "Which pills fold first into the overflow menu: a \"More\" pill (moreLabel), or an ellipsis when iconOnly."
     }
   ],
   "a11y": {
@@ -115,7 +115,8 @@
       }
     ],
     "notes": [
-      "There is no aria-controls: the caller renders the view."
+      "There is no aria-controls: the caller renders the view.",
+      "It has no focus ring of its own; the site stylesheet draws the focus-visible outline today (S3's tokens.css carries it)."
     ]
   },
   "states": [

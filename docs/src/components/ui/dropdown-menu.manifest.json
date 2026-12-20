@@ -119,7 +119,7 @@
       }
     ],
     "notes": [
-      "A tap outside closes it on touch too, through TapAway."
+      "A tap outside closes it on touch too, through TapAway, while modal (the default) is true."
     ]
   },
   "states": [

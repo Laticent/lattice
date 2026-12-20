@@ -27,10 +27,6 @@
     {
       "name": "dialog",
       "when": "which CommandDialog opens in"
-    },
-    {
-      "name": "kbd",
-      "when": "for CommandShortcut hints"
     }
   ],
   "exports": [
@@ -68,7 +64,7 @@
     {
       "name": "title (CommandDialog)",
       "type": "string",
-      "description": "The dialog name a screen reader announces. Required."
+      "description": "The dialog name a screen reader announces; it also names the search field. Required."
     },
     {
       "name": "showCloseButton (CommandDialog)",
@@ -79,7 +75,7 @@
     {
       "name": "description (CommandItem)",
       "type": "string",
-      "description": "A second line under the item, read as its description (aria-describedby)."
+      "description": "Read by a screen reader after the row's name (a hidden role=note). Not shown, and not searched."
     }
   ],
   "a11y": {
@@ -99,7 +95,8 @@
       }
     ],
     "notes": [
-      "Typing filters the list; the highlight follows the first match."
+      "Typing filters the list; the highlight follows the first match.",
+      "The search input draws no focus ring of its own; the site stylesheet rings its wrapper today (S3's tokens.css carries it)."
     ]
   },
   "states": [

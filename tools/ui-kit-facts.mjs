@@ -58,7 +58,7 @@ const escapeRegExp = (s) => s.replace(/[\\^$.*+?()[\]{}|/-]/g, '\\$&');
 function themeColorsOf(code, bridge) {
 	const names = [...bridge].sort((a, b) => b.length - a.length);
 	const alt = names.map(escapeRegExp).join('|');
-	const re = new RegExp(`(?<![\\w-])(?:bg|text|border(?:-[trblxy])?|ring|ring-offset|outline|fill|stroke|divide|placeholder|from|via|to|shadow|accent|caret|decoration)-(${alt})(?![\\w-])`, 'g');
+	const re = new RegExp(`(?<![\\w-])(?:bg|text|border(?:-[trblxyse])?|ring|ring-offset|inset-ring|inset-shadow|outline|fill|stroke|divide|placeholder|from|via|to|shadow|accent|caret|decoration)-(${alt})(?![\\w-])`, 'g');
 	const out = new Set();
 	for (const m of code.matchAll(re)) out.add(m[1]);
 	return [...out].sort();

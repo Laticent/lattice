@@ -89,7 +89,7 @@
   "states": [
     "unchecked",
     "checked",
-    "indeterminate",
+    "indeterminate (draws the check on an unfilled box)",
     "focus-visible",
     "disabled"
   ]

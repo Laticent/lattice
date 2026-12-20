@@ -81,7 +81,7 @@
     }
   ],
   "a11y": {
-    "role": "group of toggle buttons (single type: radio semantics)",
+    "role": "radiogroup of radio items with type=\"single\"; toolbar of toggle buttons with type=\"multiple\" (Radix)",
     "keyboard": [
       {
         "keys": "Arrow keys",

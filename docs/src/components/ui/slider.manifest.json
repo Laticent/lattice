@@ -52,6 +52,17 @@
       "name": "aria-label",
       "type": "string",
       "description": "Names it when no Label does."
+    },
+    {
+      "name": "id",
+      "type": "string",
+      "description": "For a Label's htmlFor."
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": "false",
+      "description": "Turns it off."
     }
   ],
   "a11y": {

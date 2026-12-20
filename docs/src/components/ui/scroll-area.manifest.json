@@ -2,7 +2,7 @@
   "$schema": "./ui.manifest.schema.json",
   "name": "scroll-area",
   "kind": "component",
-  "purpose": "A region that scrolls with thin custom scrollbars that look the same on every platform: Radix ScrollArea.",
+  "purpose": "A region that scrolls with thin custom scrollbars that look the same on every platform: Radix ScrollArea. It renders the vertical bar only; add <ScrollBar orientation=\"horizontal\"/> for a horizontal one.",
   "whenToUse": [
     {
       "title": "A fixed-height list or panel",
@@ -58,7 +58,6 @@
     ]
   },
   "states": [
-    "scrolled",
-    "scrollbar hover"
+    "scrolled"
   ]
 }

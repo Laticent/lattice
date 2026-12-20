@@ -77,8 +77,8 @@ const ROOT = path.resolve(__dirname, '..');
  * nobody checks, which is how forms stayed unchecked in the first place.
  *
  * `dir` is scanned one level deep for a folder per artifact (`<name>/<name><ext>`),
- * or two for a `nested` family, or read directly for a `flat` one (`<dir>/<name><ext>`). Themes were the one flat family until they moved into
- * folders (portable-packages phase 5).
+ * or two for a `nested` family, or read directly for a `flat` one (`<dir>/<name><ext>`, the ui kit's
+ * manifests beside their components).
  *
  * NOTE the cell extension. Cells are `<name>.cell.json`, NOT `.manifest.json`.
  * A `*.manifest.json` glob silently misses all ten of them.

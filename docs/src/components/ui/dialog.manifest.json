@@ -88,6 +88,12 @@
       "name": "open / onOpenChange (Dialog)",
       "type": "boolean / (open: boolean) => void",
       "description": "Controlled state."
+    },
+    {
+      "name": "showCloseButton (DialogFooter)",
+      "type": "boolean",
+      "default": "false",
+      "description": "Adds a Close button to the footer."
     }
   ],
   "a11y": {
@@ -103,7 +109,7 @@
       }
     ],
     "notes": [
-      "Focus moves in on open and back to the trigger on close.",
+      "Focus moves in on open and back to the Trigger on close; a dialog opened from state, with no Trigger, drops focus to the page.",
       "Give it a DialogTitle; it adds no description by default, because VoiceOver repeated a description after every control.",
       "The close button grows to a 44px target on a coarse pointer."
     ]

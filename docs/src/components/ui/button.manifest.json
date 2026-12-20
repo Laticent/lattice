@@ -119,7 +119,6 @@
     "default",
     "hover",
     "focus-visible",
-    "active",
     "disabled",
     "aria-invalid"
   ],
