@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "ui.manifest.schema.json",
+  "$id": "https://lattice.style/schemas/ui.manifest.schema.json",
   "title": "ui kit component manifest",
   "description": "One file per ui kit component or helper (docs/src/components/ui/<name>.manifest.json), shaped like a deck layout's manifest. `exports`, `dependencies`, `cssVars` and `themeColors` are read from the source and held to it by test/unit/ui-kit/manifests.test.js; the rest is written by hand.",
   "type": "object",
