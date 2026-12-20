@@ -67,7 +67,7 @@ and nothing about runs needs it now.
 **Choice: extend the kernel's scanner to emit runs.** Segno is still the authority on what the answer is:
 `test/unit/core/title-runs.test.js` checks the scanner's runs against Segno's, mark for mark, on every heading in
 the repository and on 50,000 seeded random titles of inline syntax. The scanner never ships Segno, and Segno never ships in the lint. At P7, when
-a render path reads Segno's inline pass, the runs move onto it (`followups.d/`).
+a render path reads Segno's inline pass, the runs move onto it (`followups.d/4405-p3-title-runs-onto-segno-at-p7.md`).
 
 ### What the 80 differences were
 
@@ -114,7 +114,7 @@ any line:
 
 **Entities stay as written**, as `clean` always read them: `## Alpha &amp; omega` is "Alpha &amp; omega" in `text`, while
 the slide draws "Alpha & omega". Decoding named entities needs markdown-it's entity table, which neither the lint core nor
-Segno carries; three headings in the repository have one. It is logged in `followups.d/` with the move to Segno, and the
+Segno carries; three headings in the repository have one. It is logged in `followups.d/4405-p3-title-runs-onto-segno-at-p7.md` with the move to Segno, and the
 oracle reads entities raw on purpose so the two agree on everything else.
 
 **One difference from markdown-it, on purpose.** When markdown-it meets a `[`, it scans ahead for the label's `]`, and
