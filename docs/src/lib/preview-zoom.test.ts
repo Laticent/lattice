@@ -77,6 +77,11 @@ function raw(type: string, l: { touches: Contact[]; targetTouches: Contact[]; ch
 	Object.defineProperty(ev, 'changedTouches', { value: l.changed, configurable: true });
 	return ev;
 }
+/** A clean one-finger swipe to the left: 200px, well past the 45px threshold. */
+function cleanSwipe(el: EventTarget) {
+	el.dispatchEvent(touch('touchstart', [[700, 300]]));
+	el.dispatchEvent(touch('touchend', [[500, 305]]));
+}
 function wheel(init: WheelEventInit) {
 	return new WheelEvent('wheel', { bubbles: true, cancelable: true, ...init });
 }
@@ -95,8 +100,7 @@ describe('attachPreviewZoom — which gesture reaches which rule', () => {
 
 	it('a one-finger swipe still turns the deck', () => {
 		const { surface, onNav } = harness();
-		surface.dispatchEvent(touch('touchstart', [[700, 300]]));
-		surface.dispatchEvent(touch('touchend', [[500, 305]]));
+		cleanSwipe(surface);
 		expect(onNav).toHaveBeenCalledWith('next');
 	});
 
@@ -203,8 +207,7 @@ describe('attachPreviewZoom — which gesture reaches which rule', () => {
 		surface.dispatchEvent(touch('touchend', [[350, 300], [650, 300]]));
 		inert = false;
 		// A clean one-finger swipe afterwards still navigates.
-		surface.dispatchEvent(touch('touchstart', [[700, 300]]));
-		surface.dispatchEvent(touch('touchend', [[500, 305]]));
+		cleanSwipe(surface);
 		expect(onNav).toHaveBeenCalledWith('next');
 	});
 
@@ -312,8 +315,7 @@ describe('attachPreviewZoom — which gesture reaches which rule', () => {
 		surface.dispatchEvent(raw('touchstart', { touches: [a(450), a(550)], targetTouches: [a(450), a(550)], changed: [a(450), a(550)] }));
 		surface.dispatchEvent(raw('touchmove', { touches: [a(400), a(600)], targetTouches: [a(400), a(600)], changed: [a(400), a(600)] }));
 		chart.remove(); // …both fingers lift on the detached node, unheard.
-		surface.dispatchEvent(touch('touchstart', [[700, 300]]));
-		surface.dispatchEvent(touch('touchend', [[500, 305]]));
+		cleanSwipe(surface);
 		expect(onNav).toHaveBeenCalledWith('next');
 	});
 

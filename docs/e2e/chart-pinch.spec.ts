@@ -86,14 +86,8 @@ test('@parity a pinch with one finger on a chart zooms the Studio preview', asyn
 
 test('@parity a pinch with one finger on a chart zooms in Present and never turns the slide', async ({ page }) => {
 	test.skip(!test.info().project.use.hasTouch, 'this project models a device with no touchscreen');
-	await gotoStudio(page);
-	await typeDeck(page, DECK);
-	const dialog = await enterPresent(page);
-	await page.keyboard.press('Home');
-	await page.keyboard.press('ArrowRight');
-	await expect(dialog.getByText('2 / 3', { exact: true })).toBeVisible();
-	await expect(dialog.locator('[data-chart-detail="ready"]')).toBeAttached();
-	await pinchFromChart(page, page.locator('.db-pp-charthit').filter({ visible: true }).first());
+	const { dialog, hit } = await presentChartSlide(page);
+	await pinchFromChart(page, hit);
 	await expect(zoomBadge(page)).toBeVisible();
 	await expect(dialog.getByText('2 / 3', { exact: true })).toBeVisible();
 });
