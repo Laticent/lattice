@@ -1,6 +1,6 @@
 ---
 title: 🎞️ Motion contract
-owner: James Tiberius Kirk · session_015KSkL86HBeb6w96rfQoi8S
+owner: unsigned (LATTICE_ACTOR not set) · session_01DPMMjF1Dv7FUWwX7r4idVN
 branch: claude/motion-panels
 pr: 4379
 role: worker
@@ -8,10 +8,9 @@ desk: none
 tags:
   - line:motion-contract
 line: motion-panels
-state: handed off
-reason: usage
+state: working
 checkpoint: 90% (kirk)
-updated: 2026-12-19T15:33:21Z
+updated: 2026-12-20T13:15:43Z
 budget: 2 agent runs (Opus)
 goal: motion PR 2 merged with its 🚦 card
 waits_on: CI on 225a1961, then the card
