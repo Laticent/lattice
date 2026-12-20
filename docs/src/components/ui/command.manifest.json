@@ -76,6 +76,12 @@
       "name": "description (CommandItem)",
       "type": "string",
       "description": "Read by a screen reader after the row's name (a hidden role=note). Not shown, and not searched."
+    },
+    {
+      "name": "alwaysRender (CommandSeparator)",
+      "type": "boolean",
+      "default": "false",
+      "description": "Keep the rule while the reader searches; by default it steps out, as cmdk's does. The rule is hidden from assistive tech: a listbox holds only options and groups."
     }
   ],
   "a11y": {
