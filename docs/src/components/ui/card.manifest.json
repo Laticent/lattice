@@ -1,0 +1,74 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "card",
+  "kind": "component",
+  "purpose": "A bordered surface that groups one topic: a header with title, description and an optional action, a content area and a footer.",
+  "whenToUse": [
+    {
+      "title": "A self-contained topic",
+      "body": "A settings group, a summary, an item in a grid: things the reader scans as separate units."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Cards inside cards",
+      "body": "Nesting borders adds noise. Use spacing or a Separator inside one card."
+    }
+  ],
+  "related": [
+    {
+      "name": "separator",
+      "when": "to divide sections inside one card"
+    }
+  ],
+  "exports": [
+    "Card",
+    "CardAction",
+    "CardContent",
+    "CardDescription",
+    "CardFooter",
+    "CardHeader",
+    "CardTitle"
+  ],
+  "dependencies": {
+    "npm": [
+      "radix-ui",
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [],
+  "themeColors": [
+    "card",
+    "card-foreground",
+    "muted-foreground"
+  ],
+  "props": [
+    {
+      "name": "asChild (Card)",
+      "type": "boolean",
+      "default": "false",
+      "description": "Render the child element (a <section>, a link) with the card look."
+    },
+    {
+      "name": "CardAction",
+      "type": "part",
+      "description": "A slot at the right of CardHeader for one control, such as a reset or ⋯ button."
+    },
+    {
+      "name": "className (each part)",
+      "type": "string",
+      "description": "Every part passes className through; there are no variants."
+    }
+  ],
+  "a11y": {
+    "role": "none: plain <div>s; give CardTitle a heading level if the page outline needs one",
+    "keyboard": [],
+    "notes": [
+      "CardTitle is a <div>. When it titles a section, give it role=\"heading\" and aria-level, which keeps its look; a nested <h2> takes the page's heading styles."
+    ]
+  },
+  "states": [
+    "default"
+  ]
+}

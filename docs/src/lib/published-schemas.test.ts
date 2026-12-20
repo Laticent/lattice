@@ -16,6 +16,14 @@ function schemaFiles(): string[] {
 
 const idOf = (rel: string) => JSON.parse(fs.readFileSync(path.join(REPO, rel), 'utf8')).$id as string | undefined;
 
+// Committed schemas the site does NOT serve yet, each with why. Exact: a listed file that moves, vanishes or gets
+// published fails the test below, so an entry cannot outlive its reason.
+const UNPUBLISHED: Readonly<Record<string, string>> = {
+	// Unpublished until the ui kit ships in S3 (plan #4365); S3 publishes it with the kit and drops this entry.
+	// The owner left the call to the command center, 2026-12-20, event 85a521e1-b042-837a-9d9f-c90f3e6d8a10.
+	'docs/src/components/ui/ui.manifest.schema.json': 'ui kit S3',
+};
+
 describe('published JSON Schemas', () => {
 	const committed = [...new Set(schemaFiles())];
 
@@ -23,7 +31,15 @@ describe('published JSON Schemas', () => {
 		expect(committed.length).toBeGreaterThanOrEqual(12);
 	});
 
-	it.each(committed)('%s has an $id on the one origin, and the site serves it there', (rel) => {
+	it('every UNPUBLISHED entry is a committed schema the site does not serve (no stale exception)', () => {
+		const served = new Set(Object.values(PUBLISHED_SCHEMAS));
+		for (const rel of Object.keys(UNPUBLISHED)) {
+			expect(committed, `${rel} is listed in UNPUBLISHED but is not a committed schema`).toContain(rel);
+			expect(served.has(rel), `${rel} is published now: drop it from UNPUBLISHED`).toBe(false);
+		}
+	});
+
+	it.each(committed.filter((rel) => !(rel in UNPUBLISHED)))('%s has an $id on the one origin, and the site serves it there', (rel) => {
 		const id = idOf(rel);
 		expect(id, `${rel} has no $id`).toBeTypeOf('string');
 		expect(id!.startsWith(SCHEMA_ORIGIN), `${rel}: ${id} is not under ${SCHEMA_ORIGIN}`).toBe(true);

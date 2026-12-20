@@ -1,0 +1,63 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "collapsible",
+  "kind": "component",
+  "purpose": "A region that a trigger shows and hides, with no look of its own: Radix Collapsible, unstyled.",
+  "whenToUse": [
+    {
+      "title": "Optional detail",
+      "body": "Advanced settings, a longer explanation or a list the reader opens only when needed."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Hiding the main task",
+      "body": "Do not collapse what most readers need; they will not find it."
+    }
+  ],
+  "related": [
+    {
+      "name": "help-tip",
+      "when": "for one paragraph of help beside a label"
+    }
+  ],
+  "exports": [
+    "Collapsible",
+    "CollapsibleContent",
+    "CollapsibleTrigger"
+  ],
+  "dependencies": {
+    "npm": [
+      "radix-ui"
+    ],
+    "ui": []
+  },
+  "cssVars": [],
+  "themeColors": [],
+  "props": [
+    {
+      "name": "open / defaultOpen",
+      "type": "boolean",
+      "description": "Controlled or initial state."
+    },
+    {
+      "name": "onOpenChange",
+      "type": "(open: boolean) => void",
+      "description": "Called when it opens or closes."
+    }
+  ],
+  "a11y": {
+    "role": "button (the trigger) with aria-expanded and aria-controls",
+    "keyboard": [
+      {
+        "keys": "Enter / Space",
+        "action": "opens or closes it from the trigger"
+      }
+    ],
+    "notes": []
+  },
+  "states": [
+    "open",
+    "closed"
+  ]
+}
