@@ -30,7 +30,7 @@ import { markdownClipboardPlugin } from '@/lib/compose/markdown-clipboard';
 import { addPaneTitle, applyPaneChoice, type PaneChoice, type PaneDirection, type PaneInfo, paneChoices, paneFit, paneLabel, paneMarkerGuard, paneOwnsTitles, paneStarter, slidePanes, starterEditable } from '@/lib/compose/pane-model';
 import { type PaneCatalogRow, paneNeedsFrom } from '@/lib/compose/pane-needs';
 import { takePendingSelection } from '@/lib/compose/pending-selection';
-import { applyPaint, drewSection, hasClasses, headingOf, PaintMemo, PILL_SELECTOR, pillLabel, readSlidePaint, rowsOf, rowTexts, sameLabels, shapeKey } from '@/lib/compose/pill-context';
+import { applyPaint, drawnFromSettings, drewSection, headingOf, PaintMemo, PILL_SELECTOR, pillLabel, readSlidePaint, rowsOf, rowTexts, sameLabels, shapeKey } from '@/lib/compose/pill-context';
 import { contextClasses, liveFrame, pillSheetReady, releasePillSheet, syncPillSheet } from '@/lib/compose/pill-sheet';
 import { pointerFocusCaret } from '@/lib/compose/pointer-focus-caret';
 import { activeRegister, applicableRegisters, applyRegister, type Reg, type SlideBlocks, type SlideHeadings, } from '@/lib/compose/registers';
@@ -39,6 +39,7 @@ import { applySlideLayout, layoutBlocker, restoreSlide, type SlideLayoutChoice, 
 import { stripCellSpans, tabToNextCellOrAddRow } from '@/lib/compose/table-commands';
 import { isBlankDeck } from '@/lib/deck-empty';
 import { type CarriedColumn, lineOffsetIn, plainColumnOf, plainColumnOfCarried, plainLine, rawColumnFor } from '@/lib/deck-outline/caret-line';
+import { deckThemeName } from '@/lib/deck-theme';
 import { ensurePluginData } from '@/lib/ensure-plugin-data';
 import type { FindTarget } from '@/lib/find-types';
 import { notify } from '@/lib/notify';
@@ -4672,6 +4673,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	/** A slide's settings, and the deck's front matter, as one string: the part of a shape that is not the pills. */
 	const settingsOf = (doc: PMNode, slide: PMNode) => JSON.stringify([doc.attrs.frontMatter ?? '', slide.attrs.directives ?? []]);
 	/** Does this slide's layout color its pills from context (pill-sheet.ts `contextClasses`)? */
+	/** Which pills carry their own color (`{Watch, c2}`): a frame drawn before the author added or removed one differs. */
+	const ownColors = (pills: readonly Element[]) => pills.map((p) => p.getAttribute('data-c') ?? '').join('|');
 	/** Every class the slide's settings name (`kpi attention`): the last settings comment that sets a class wins, as on the slide. */
 	const slideClassesOf = (slide: PMNode) => {
 		let payload = '';
@@ -4736,9 +4739,10 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		// The frame must show THIS slide's rows: a hidden preview keeps the render from before an edit that moved a row.
 		const framePills = Array.from(section.querySelectorAll(PILL_SELECTOR));
 		if (rowsOf(section, framePills) !== rowsOf(dom, pills)) return;
-		// …and those rows must say what Compose's say, under the slide's classes: that ties the read to the text the frame
+		// …and those rows must say what Compose's say, drawn from the slide's classes and theme: that ties the read to what the frame
 		// drew. `editSeq` alone counted a render started before an edit as drawn after it, and trusted any frame at mount.
-		if (rowTexts(section, framePills) !== rowTexts(dom, pills) || !hasClasses(section, slideClassesOf(doc.child(at)))) return;
+		if (rowTexts(section, framePills) !== rowTexts(dom, pills) || ownColors(framePills) !== ownColors(pills)) return;
+		if (!drawnFromSettings(section, slideClassesOf(doc.child(at)), deckThemeName((doc.attrs.frontMatter as string) || ''))) return;
 		// Only a layout that colors pills from context is remembered: any other slide's pills need nothing, and keeping
 		// their reads would crowd a seen kpi slide out of the bounded memo and back to the pending chip.
 		if (!colorsFromContext(doc.child(at))) return;

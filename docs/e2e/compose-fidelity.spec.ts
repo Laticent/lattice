@@ -227,30 +227,31 @@ test('@crosswidth @webkit-phone a kpi pill the slide gives no color looks as on 
 });
 
 /** Every frame for 2.5 s (past the 2 s of re-reads a move starts): Compose's Watch pill is the pending chip, never a color. */
-async function expectWatchPendingEveryFrame(page: Page): Promise<void> {
+async function expectWatchPendingEveryFrame(page: Page, label = 'Watch'): Promise<void> {
 	const log = await page.evaluate(
-		() =>
+		(name) =>
 			new Promise<string[]>((done) => {
 				const out: string[] = [];
 				const t0 = performance.now();
 				const tick = () => {
-					const el = Array.from(document.querySelectorAll('#studio-pane-editor .ProseMirror .lat-pill[data-shape]')).find((p) => p.textContent?.trim() === 'Watch');
+					const el = Array.from(document.querySelectorAll('#studio-pane-editor .ProseMirror .lat-pill[data-shape]')).find((p) => p.textContent?.trim() === name);
 					out.push(el ? (el.hasAttribute('data-cs-pending') ? 'pending' : getComputedStyle(el).backgroundColor) : 'gone');
 					if (performance.now() - t0 < 2500) requestAnimationFrame(tick);
 					else done(out);
 				};
 				requestAnimationFrame(tick);
 			}),
+		label,
 	);
 	expect(log.length, 'the log saw the frames').toBeGreaterThan(20);
-	expect([...new Set(log)], 'Watch waited as the chip on every frame').toEqual(['pending']);
+	expect([...new Set(log)], `${label} waited as the chip on every frame`).toEqual(['pending']);
 }
 
 /** Show the preview: it draws the edit, and Compose's Watch takes the slide's color (warn, not the old neutral). */
-async function expectWatchTakesSlideColor(page: Page, watch: Locator, neutral: string): Promise<void> {
+async function expectWatchTakesSlideColor(page: Page, watch: Locator, neutral: string, label = 'Watch'): Promise<void> {
 	const frame = page.frameLocator('#studio-pane-preview iframe.live');
 	await page.getByRole('button', { name: /^Preview/ }).first().click();
-	const truth = frame.locator('section.kpi .lat-pill[data-shape]', { hasText: 'Watch' });
+	const truth = frame.locator('section.kpi .lat-pill[data-shape]', { hasText: label });
 	await expect.poll(() => truth.evaluate((el) => getComputedStyle(el).backgroundColor), { timeout: 15_000 }).not.toBe(neutral);
 	const slideBg = await truth.evaluate((el) => getComputedStyle(el).backgroundColor);
 	await expect.poll(() => watch.evaluate((el) => getComputedStyle(el).backgroundColor), { timeout: 15_000 }).toBe(slideBg);
@@ -323,4 +324,22 @@ test('@crosswidth a slide edited in Source while the preview is hidden never tak
 	// Every frame for 2.5 s from the mount: Watch is the pending chip, never the frozen frame's neutral color.
 	await expectWatchPendingEveryFrame(page);
 	await expectWatchTakesSlideColor(page, watch, neutral);
+});
+
+// …NOR A MODIFIER REMOVED IN SOURCE. `attention` makes row 1 warn; without it every row passes, while the pills' rows and
+// their text stay as they were. A frame drawn before the removal must not hand At risk its old warn color: the frame's
+// class set must be the slide's, not merely include it (the checker, 2026-12-20, reproduced the subset hole).
+test('@crosswidth a modifier removed in Source while the preview is hidden never leaves the old row color in Compose', async ({ page, browserName }) => {
+	test.skip(!isPhone(page) || browserName === 'webkit', 'a phone layout hides the preview behind the editor; webkit: see above');
+	await openSplitDeck(page);
+	const warn = await page.frameLocator('#studio-pane-preview iframe.live').locator('section.kpi .lat-pill[data-shape]', { hasText: 'At risk' }).evaluate((el) => getComputedStyle(el).backgroundColor);
+	await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
+	await expect(page.getByLabel('Deck source')).toBeVisible();
+	await setEditorContent(page, SPLIT.replace('<!-- @meta{kpi, class=attention} -->', '<!-- @meta{kpi} -->'));
+	await expect.poll(() => persistedSource(page)).toContain('@meta{kpi} -->');
+	await page.getByRole('button', { name: 'Compose — rich editor', exact: true }).first().click();
+	const atRisk = page.locator('#studio-pane-editor .ProseMirror > .cs-slide').first().locator('.lat-pill[data-shape]', { hasText: 'At risk' }).first();
+	await expect(atRisk).toBeVisible();
+	await expectWatchPendingEveryFrame(page, 'At risk');
+	await expectWatchTakesSlideColor(page, atRisk, warn, 'At risk');
 });

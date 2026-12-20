@@ -16,7 +16,7 @@
 //     the slide. Typing a word keeps the shape, so the fill holds while the author types; adding a row or changing
 //     a modifier changes it, and the paint waits for the preview to show the new shape.
 //   · A READ COUNTS ONLY WHEN THE SLIDES AGREE: the same pill labels in order, the same heading, the same rows saying
-//     the same text, and the slide's classes.
+//     the same text, and the slide's own classes and theme.
 //   · ONLY WHAT CONTEXT SET is carried. A pill with its own color (`{SHIPPED, c2}`, `data-c`) is skipped, so the
 //     author's color stays with the pill sheet and follows a theme change; and a value equal to the slide's own is
 //     left alone. A context that sets these on the section itself is not read (the pill sheet cannot carry it).
@@ -93,19 +93,48 @@ export function rowTexts(root: Element, pills: readonly Element[]): string {
 					inner ??= n;
 					outer = n;
 				}
-			const say = (n: Element | null) => (n?.textContent ?? '').replace(/\s+/g, '');
-			return [say(inner), say(outer)];
+			return [rowSays(inner), rowSays(outer)];
 		}),
 	);
 }
 
-/** Does `section` carry every class the slide's settings name (`kpi attention`)? A frame drawn from older settings, or
- *  showing another slide with the same pills, does not. */
-export function hasClasses(section: Element, payload: string): boolean {
-	return payload
-		.split(/\s+/)
-		.filter(Boolean)
-		.every((c) => section.classList.contains(c));
+/**
+ * What one row says, as both DOMs can agree on it: its text with whitespace dropped, without the text of an inline
+ * object (`[data-lattice-inline]`: the engine's KaTeX and Compose's math chip spell `x^2` differently), and without
+ * anything shaped like a tag (Compose shows a row's inline HTML as text, the slide renders it). Without this a row
+ * holding `$x^2$` or `<br>` never matched, and every pill on its slide stayed the gray chip (the checker, 2026-12-20).
+ */
+function rowSays(n: Element | null): string {
+	if (!n) return '';
+	let out = '';
+	const walk = (el: Element) => {
+		for (const c of Array.from(el.childNodes)) {
+			if (c.nodeType === 3) out += c.textContent ?? '';
+			else if (c.nodeType === 1 && !(c as Element).hasAttribute('data-lattice-inline')) walk(c as Element);
+		}
+	};
+	walk(n);
+	return out.replace(/<[^<>]*>/g, '').replace(/\s+/g, '');
+}
+
+/** A theme without its mode: the engine stamps the palette it resolved for the mode (`ardesia` draws as `ardesia-dark`). */
+const themeFamily = (t: string) => t.trim().replace(/-(?:dark|light)$/, '');
+
+/** The class words a settings payload names, as a set (`kpi  attention` and `attention kpi` agree). */
+const classWords = (s: string) => [...new Set(s.split(/\s+/).filter(Boolean))].sort().join(' ');
+
+/**
+ * Was `section` drawn from THIS slide's settings? The engine stamps the exact class payload on the section
+ * (`data-class`) and the theme (`data-theme`). The classes must match as a whole set: a subset check let a frame drawn
+ * before `attention` was removed pass, and Compose stored its warn color (the checker, 2026-12-20). The theme must match
+ * when the deck names one (`theme`, null when it names none), whatever mode the engine resolved it for. A frame without `data-class` (an older engine) falls back
+ * to carrying every named class.
+ */
+export function drawnFromSettings(section: Element, payload: string, theme: string | null): boolean {
+	const stamped = section.getAttribute('data-class');
+	const classesOk = stamped === null ? payload.split(/\s+/).filter(Boolean).every((c) => section.classList.contains(c)) : classWords(stamped) === classWords(payload);
+	const drawnTheme = section.getAttribute('data-theme');
+	return classesOk && (theme === null || drawnTheme === null || themeFamily(drawnTheme) === themeFamily(theme));
 }
 
 /** Did this frame mutation DRAW a slide (a patch replacing a section), as opposed to a mark or a class on one? A frame

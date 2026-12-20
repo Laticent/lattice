@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { applyPaint, drewSection, hasClasses, headingOf, PaintMemo, type PillPaint, readSlidePaint, rowsOf, rowTexts, sameLabels, shapeKey } from './pill-context';
+import { applyPaint, drawnFromSettings, drewSection, headingOf, PaintMemo, type PillPaint, readSlidePaint, rowsOf, rowTexts, sameLabels, shapeKey } from './pill-context';
 
 // A slide shaped like the engine's kpi: the row's POSITION picks the status pill's colors. The engine sets them on the
 // row and the pill inherits them; the test DOM does not inherit custom properties, so these rules reach the pill
@@ -267,17 +267,44 @@ describe('rowTexts', () => {
 		expect(textsIn(before)).not.toBe(textsIn(before.replace('Quarterly', 'Monthly')));
 	});
 
+	it('agrees across the engine’s math and Compose’s math chip, and across inline HTML Compose shows as text', () => {
+		const engine = `<ol><li>2.4%<ul><li>Quarterly <span data-lattice-inline="math"><span class="katex">x2x^2x2</span></span> churn <span>logo</span><br>next ${pill('At risk')}</li></ul></li></ol>`;
+		const compose = `<ol><li>2.4%<ul><li>Quarterly <span data-lattice-inline="math">x2x^2</span> churn &lt;span&gt;logo&lt;/span&gt;&lt;br&gt;next ${pill('At risk')}</li></ul></li></ol>`;
+		expect(textsIn(engine)).toBe(textsIn(compose));
+		expect(textsIn(engine)).not.toBe(textsIn(compose.replace('churn', 'churned')));
+	});
+
 	it('agrees across an engine that splits a row into blocks without spaces', () => {
 		const engine = `<div class="wrap"><ol><li><div class="v">2.4%</div><ul><li><span>Quarterly logo churn</span>${pill('At risk')}${pill('Watch')}</li></ul></li><li><div class="v">$11.7M</div><ul><li>plan ${pill('On plan')}</li></ul></li></ol></div>`;
 		expect(textsIn(engine)).toBe(textsIn(before));
 	});
 });
 
-describe('hasClasses', () => {
-	it('needs every class the settings name, so a frame drawn under other settings is not read', () => {
-		const s = slide('', 'kpi attention');
-		expect(hasClasses(s, 'kpi attention')).toBe(true);
-		expect(hasClasses(s, 'kpi compliance')).toBe(false);
-		expect(hasClasses(s, '')).toBe(true);
+describe('drawnFromSettings', () => {
+	const drawn = (cls: string, theme: string, stamped: string | null = cls) => {
+		const s = slide('', cls);
+		if (stamped !== null) s.setAttribute('data-class', stamped);
+		s.setAttribute('data-theme', theme);
+		return s;
+	};
+
+	it('needs the very class set the settings name: a frame drawn before a modifier was removed is not read', () => {
+		expect(drawnFromSettings(drawn('kpi attention', 'ardesia'), 'kpi attention', 'ardesia')).toBe(true);
+		expect(drawnFromSettings(drawn('kpi attention', 'ardesia'), 'attention  kpi', 'ardesia')).toBe(true);
+		expect(drawnFromSettings(drawn('kpi attention', 'ardesia'), 'kpi', 'ardesia')).toBe(false);
+		expect(drawnFromSettings(drawn('kpi', 'ardesia'), 'kpi attention', 'ardesia')).toBe(false);
+	});
+
+	it('needs the deck’s theme when the deck names one', () => {
+		expect(drawnFromSettings(drawn('kpi', 'ardesia'), 'kpi', 'burgundy')).toBe(false);
+		expect(drawnFromSettings(drawn('kpi', 'ardesia'), 'kpi', null)).toBe(true);
+		// The engine stamps the palette it resolved for the mode.
+		expect(drawnFromSettings(drawn('kpi', 'ardesia-dark'), 'kpi', 'ardesia')).toBe(true);
+		expect(drawnFromSettings(drawn('kpi', 'burgundy-dark'), 'kpi', 'ardesia')).toBe(false);
+	});
+
+	it('falls back to carrying every named class when the frame stamps none', () => {
+		expect(drawnFromSettings(drawn('kpi attention form', 'ardesia', null), 'kpi attention', 'ardesia')).toBe(true);
+		expect(drawnFromSettings(drawn('kpi form', 'ardesia', null), 'kpi attention', 'ardesia')).toBe(false);
 	});
 });
