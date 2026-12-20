@@ -133,6 +133,10 @@ describe('export: an installed @laticent/lattice renders with only what it decla
     // The probe proves the filter can fail: a real kit path is caught, an engine path is not.
     assert.deepEqual(internalFleetPaths(['dist/command-center-kit/README.md', 'dist/lattice.js']), ['dist/command-center-kit/README.md']);
     assert.ok(engineFiles.includes('dist/lattice.js'), 'the packed list is empty or wrong, so this check would pass vacuously');
+    // Every pattern names a path the repository really has, so a mistyped one cannot pass silently.
+    const repo = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\n')
+      .concat(fs.readdirSync(path.join(ROOT, 'dist'), { recursive: true }).map((f) => `dist/${f.split(path.sep).join('/')}`));
+    for (const re of INTERNAL_FLEET) assert.ok(repo.some((f) => re.test(f)), `${re} matches no path in the repository`);
     assert.deepEqual(internalFleetPaths(engineFiles), [], 'internal fleet files are in the npm tarball: add a negated entry to packages/lattice/package.json "files"');
   });
 
