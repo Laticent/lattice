@@ -99,6 +99,34 @@ describe('ui kit: each manifest', () => {
 	}
 });
 
+/**
+ * Margin utilities the kit still uses. Spacing is `gap` and padding, never a margin (owner, 2026-12-12: "we banned
+ * margins"; components/studio/settings-no-margin.test.ts): a margin collapses or vanishes under a reset the host
+ * page owns. These are the uses the kit inherited (shadcn's menu separators, flex `*-auto` pushes, two nudges); the
+ * ui-kit plan's S4 replaces them. Exact: a new margin fails, and so does an entry the code no longer has.
+ * `m-0` is allowed anywhere: it removes a margin.
+ */
+const KIT_MARGINS = {
+	command: ['-mx-1', 'ml-auto'],
+	'dropdown-menu': ['-mx-1', 'ml-auto', 'my-1'],
+	'help-tip': ['ml-0.5'],
+	select: ['-mx-1', 'my-1'],
+	sheet: ['mt-auto'],
+	table: ['mt-4'],
+};
+const MARGIN_CLASS = /(?<=^|[\s"'`:])-?(?:m[trblxyse]?|space-[xy])-(?!0(?![\w./[]))[\w./[\]()%-]+/g;
+
+describe('ui kit: no margins', () => {
+	test('kit files space with gap and padding; the margins left are exactly KIT_MARGINS', () => {
+		const found = {};
+		for (const name of KIT) {
+			const uses = [...new Set(sourceOf(name).match(MARGIN_CLASS) ?? [])].sort();
+			if (uses.length) found[name] = uses;
+		}
+		assert.deepEqual(found, KIT_MARGINS, 'a kit file gained or dropped a margin class: space with gap or padding, or (S4 only) update KIT_MARGINS');
+	});
+});
+
 describe('ui kit: self-contained', () => {
 	test('kit files import only kit siblings, @/lib/utils and npm; the exceptions are exact', () => {
 		const outside = {};
