@@ -10,7 +10,7 @@ tags:
   - plan:pr-4365
 line: ui-kit
 state: working
-updated: 2026-12-20T14:53:13Z
+updated: 2026-12-20T15:12:59Z
 budget: 5 of 6 agent runs (Opus) on the line
 goal: "ui-kit S2: manifests, drift test, SKILL.md"
 waits_on: none
@@ -56,7 +56,8 @@ P2 and P3, this session:
 - Owner, in this session 2026-12-20: "finish #4378 first, then post the plan change". The plan change: an
   audit of kit gaps, the email inbox as the test app in up to 3 fresh-agent rounds, S3 runs round 1 outside
   the repo, a new S4 (layout primitives, then the settings window, the menu, the keyboard-safe sheet, margins).
-- Next: render slice result, CI green on the head, the checker grades, close the folder, card, then the plan.
+- Render slice: 1874 tests, 1818 pass, 56 skipped, 0 fail. First grade MEDIUM (Evidence: sonner position stale, CI pending); fixed in edcc3c1.
+- Next: CI green on the head, the same checker regrades, close the folder, card, then the plan (draft: scratchpad cards/plan.yml).
 
 ## Owner answers
 - 2026-12-20, owner via command center session_01DPMMjHboqSrg81guj7AHeg, event
