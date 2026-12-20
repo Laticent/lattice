@@ -76,6 +76,9 @@ test('u, sup, sub and mark come only from raw HTML: markdown has no syntax for t
 test('a link keeps its words, an image gives its alt text plain, an autolink its address', () => {
   assert.deepEqual(runs('[Revenue *grew*](https://x.test) today'), [{ t: 'Revenue ' }, { t: 'grew', m: ['em'] }, { t: ' today' }]);
   assert.deepEqual(runs('![a *chart* `x`](c.png) here'), [{ t: 'a chart x here' }]);
+  // Plain even inside a pair: a pair around the image marks the words beside it, never the alt text (markdown-it).
+  assert.deepEqual(runs('*see ![a](b) here*'), [{ t: 'see ', m: ['em'] }, { t: 'a' }, { t: ' here', m: ['em'] }]);
+  assert.deepEqual(runs('~~![chart](c.png)~~'), [{ t: 'chart' }]);
   assert.deepEqual(runs('see <https://x.test/a>'), [{ t: 'see https://x.test/a' }]);
   // A destination markdown-it refuses is not a link: its brackets stay as written.
   assert.deepEqual(runs('[a](javascript:alert)'), [{ t: '[a](javascript:alert)' }]);
@@ -154,7 +157,8 @@ test('Segno is the oracle: the same runs on every heading in the repository', ()
 });
 
 test('Segno is the oracle: the same runs on 50,000 seeded random titles built from inline syntax', () => {
-  const parts = ['*', '_', '~', '`', '<', '>', '[', ']', '(', ')', '!', '\\', 'a', 'b', ' ', '|', '<u>', '</u>', '<sup>', '</sup>', '<br>', 'http:', 'x@y.z', '"', 'é', '.', '-', '&amp;', '<!--', '-->', '<?', '?>', 'javascript:', '**', '~~', '__', '\n', '<mark>', '</mark>', '<a href="x">', '</a>', '<!x>', '😀', '<sub>', '</sub>', '\u00a0', ':'];
+  // Whole links and images too, so a pair can wrap one (the checker's second review found alt text took a pair's mark).
+  const parts = ['![a](b)', '[a](b)', '*', '_', '~', '`', '<', '>', '[', ']', '(', ')', '!', '\\', 'a', 'b', ' ', '|', '<u>', '</u>', '<sup>', '</sup>', '<br>', 'http:', 'x@y.z', '"', 'é', '.', '-', '&amp;', '<!--', '-->', '<?', '?>', 'javascript:', '**', '~~', '__', '\n', '<mark>', '</mark>', '<a href="x">', '</a>', '<!x>', '😀', '<sub>', '</sub>', '\u00a0', ':'];
   let seed = 20261220;
   const rnd = () => {
     seed ^= seed << 13;
@@ -165,7 +169,8 @@ test('Segno is the oracle: the same runs on 50,000 seeded random titles built fr
   };
   const differ = [];
   let checked = 0;
-  for (let n = 0; n < 50000; n++) {
+  // Draws until 50,000 titles outside the lookahead class are checked (seeded, so the same 50,000 every run).
+  for (let n = 0; checked < 50000 && n < 120000; n++) {
     let s = '';
     const len = 1 + Math.floor(rnd() * 16);
     for (let k = 0; k < len; k++) s += parts[Math.floor(rnd() * parts.length)];
@@ -173,7 +178,7 @@ test('Segno is the oracle: the same runs on 50,000 seeded random titles built fr
     checked++;
     if (JSON.stringify(runs(s)) !== JSON.stringify(oracle.segnoRuns(s))) differ.push(s);
   }
-  assert.ok(checked > 40000);
+  assert.equal(checked, 50000);
   assert.deepEqual(differ.slice(0, 5), [], `${differ.length} of ${checked} titles read differently from Segno`);
 });
 

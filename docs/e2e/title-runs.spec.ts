@@ -120,6 +120,33 @@ for (const [w, h] of WIDTHS) {
 			await shot(page, 'present-rail', w, mode);
 		});
 
+		// THE STAGE WINDOW, the room's surface: its rail is only the hairline progress track; the section title is hidden
+		// by design (smoke.js, `#latt-chrome .latt-rail-title{display:none}`), so no title, styled or not, reaches the room.
+		// Driven in the real popup (HARD RULE #23): the title stays hidden on a styled section, and the jump labels are
+		// plain. The Stage is offered at md and up, so this runs at the desktop width only.
+		if (w === 1440) {
+			test(`the Stage window keeps the section title off the room's screen, its jump labels plain, ${mode} @crosswidth`, async ({ page, context }) => {
+				test.setTimeout(120_000);
+				await loadDeck(page, mode);
+				const dialog = await enterPresent(page);
+				const popup = context.waitForEvent('page');
+				await dialog.getByRole('button', { name: 'Stage' }).click();
+				const stage = await popup;
+				await expect(stage.locator('html')).toHaveAttribute('data-stage-ready', '', { timeout: 30_000 });
+				// With a Stage open the rail lives in it (audience furniture), so its jumps are pressed there.
+				await stage.getByRole('button', { name: 'Go to slide 3 — Why costs grew faster', exact: true }).click();
+				await stage.mouse.move(600, 400);
+				await stage.mouse.move(610, 410);
+				const title = stage.locator('.latt-rail-title');
+				await expect(mark(title, 'em', 'costs')).toHaveCount(1);
+				expect(await title.evaluate((el) => getComputedStyle(el).display)).toBe('none');
+				const jumps = await stage.locator('.latt-rail-track button[aria-label]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? ''));
+				expect(jumps).toContain('Go to slide 7 — H2O and E = mc2');
+				for (const l of jumps) expect(l).toMatch(PLAIN);
+				await stage.screenshot({ path: new URL(`stage-rail-${w}-${mode}.png`, SHOTS).pathname });
+			});
+		}
+
 		test(`the Motion tab's targets draw the funnel title's marks, its row label plain, at ${w}px, ${mode} @crosswidth`, async ({ page }) => {
 			test.setTimeout(120_000);
 			await loadDeck(page, mode);
