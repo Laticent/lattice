@@ -1207,7 +1207,7 @@ export function DeckPreview({
 		<>
 		{/* `data-palette-wanted`: the palette the next render uses when the host forces one (a deck theme, a live session's
 		    look). Compose reads it to tell a frame drawn under the current theme from one a hidden preview kept. */}
-		<figure ref={stageRef} className={cn((loader || failed || chartDetail || splitPage) && 'relative', 'm-0', className)} style={frame ? slideFrameStyle(frame) : undefined} data-slide-frame={frame ? '' : undefined} data-palette-wanted={paletteOverride || undefined} role={role} {...aria}>
+		<figure ref={stageRef} className={cn((loader || failed || chartDetail || splitPage) && 'relative', 'm-0', className)} style={frame ? slideFrameStyle(frame) : undefined} data-slide-frame={frame ? '' : undefined} data-palette-wanted={paletteOverride} role={role} {...aria}>
 			{loader && !failed && (
 				<span className={cn('nacre-loader', painted && 'is-done')} aria-hidden="true">
 					<span className="nacre-loader__core" />

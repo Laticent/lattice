@@ -306,58 +306,33 @@ test('@crosswidth an edit a hidden preview has not drawn never takes the old row
 	await expectWatchTakesSlideColor(page, watch, neutral);
 });
 
-// …NOR A SLIDE EDITED IN SOURCE. Compose mounts when the author switches to it, over whatever the hidden preview last drew,
-// and an edit made in Source while the preview was hidden never passed through Compose's edit count. The same split,
-// typed in Source, must still wait as the chip in Compose until the preview draws it (the claim-5 review, 2026-12-20).
-test('@crosswidth a slide edited in Source while the preview is hidden never takes the old row\'s color in Compose', async ({ page, browserName }) => {
-	test.skip(!isPhone(page) || browserName === 'webkit', 'a phone layout hides the preview behind the editor; webkit: see above');
-	const neutral = await openSplitDeck(page);
-	await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
-	await expect(page.getByLabel('Deck source')).toBeVisible();
-	const split = SPLIT.replace(' `{At risk}` `{Watch}`', ' `{At risk}`\n   - `{Watch}`');
-	await setEditorContent(page, split);
-	await expect.poll(() => persistedSource(page)).toContain('\\n   - `{Watch}`');
-	await page.getByRole('button', { name: 'Compose — rich editor', exact: true }).first().click();
-	const slide = page.locator('#studio-pane-editor .ProseMirror > .cs-slide').first();
-	const watch = slide.locator('.lat-pill[data-shape]', { hasText: 'Watch' }).first();
-	await expect(watch).toBeVisible();
-	// Every frame for 2.5 s from the mount: Watch is the pending chip, never the frozen frame's neutral color.
-	await expectWatchPendingEveryFrame(page);
-	await expectWatchTakesSlideColor(page, watch, neutral);
-});
-
-// …NOR A MODIFIER REMOVED IN SOURCE. `attention` makes row 1 warn; without it every row passes, while the pills' rows and
-// their text stay as they were. A frame drawn before the removal must not hand At risk its old warn color: the frame's
-// class set must be the slide's, not merely include it (the checker, 2026-12-20, reproduced the subset hole).
-test('@crosswidth a modifier removed in Source while the preview is hidden never leaves the old row color in Compose', async ({ page, browserName }) => {
-	test.skip(!isPhone(page) || browserName === 'webkit', 'a phone layout hides the preview behind the editor; webkit: see above');
-	await openSplitDeck(page);
-	const warn = await page.frameLocator('#studio-pane-preview iframe.live').locator('section.kpi .lat-pill[data-shape]', { hasText: 'At risk' }).evaluate((el) => getComputedStyle(el).backgroundColor);
-	await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
-	await expect(page.getByLabel('Deck source')).toBeVisible();
-	await setEditorContent(page, SPLIT.replace('<!-- @meta{kpi, class=attention} -->', '<!-- @meta{kpi} -->'));
-	await expect.poll(() => persistedSource(page)).toContain('@meta{kpi} -->');
-	await page.getByRole('button', { name: 'Compose — rich editor', exact: true }).first().click();
-	const atRisk = page.locator('#studio-pane-editor .ProseMirror > .cs-slide').first().locator('.lat-pill[data-shape]', { hasText: 'At risk' }).first();
-	await expect(atRisk).toBeVisible();
-	await expectWatchPendingEveryFrame(page, 'At risk');
-	await expectWatchTakesSlideColor(page, atRisk, warn, 'At risk');
-});
-
-// …NOR A THEME LINE REMOVED IN SOURCE. Without `theme:` the deck draws in the Studio's palette, so every pill's colors
-// change while the rows, their text and the classes stay as they were. The frame a hidden preview kept is the old theme's:
-// it must not be read (the checker, 2026-12-20, round 2).
-test('@crosswidth a theme line removed in Source while the preview is hidden never leaves the old theme\'s color in Compose', async ({ page, browserName }) => {
-	test.skip(!isPhone(page) || browserName === 'webkit', 'a phone layout hides the preview behind the editor; webkit: see above');
-	await openSplitDeck(page);
-	const old = await page.frameLocator('#studio-pane-preview iframe.live').locator('section.kpi .lat-pill[data-shape]', { hasText: 'At risk' }).evaluate((el) => getComputedStyle(el).backgroundColor);
-	await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
-	await expect(page.getByLabel('Deck source')).toBeVisible();
-	await setEditorContent(page, SPLIT.replace('---\ntheme: ardesia\n---\n\n', ''));
-	await expect.poll(() => persistedSource(page)).not.toContain('theme: ardesia');
-	await page.getByRole('button', { name: 'Compose — rich editor', exact: true }).first().click();
-	const atRisk = page.locator('#studio-pane-editor .ProseMirror > .cs-slide').first().locator('.lat-pill[data-shape]', { hasText: 'At risk' }).first();
-	await expect(atRisk).toBeVisible();
-	await expectWatchPendingEveryFrame(page, 'At risk');
-	await expectWatchTakesSlideColor(page, atRisk, old, 'At risk');
-});
+// …NOR A SLIDE EDITED IN SOURCE. Compose mounts when the author switches to it, over whatever the hidden preview last
+// drew, and an edit made in Source never passes through Compose's edit count. Each edit below keeps the labels and the
+// heading, and must still leave the named pill on the chip until the preview draws it (the claim-5 review, 2026-12-20):
+//   · split   — `{Watch}` onto its own item: the rows' text changes.
+//   · class   — `attention` removed: row 1 stops warning, rows and text stay. The frame's classes must be the slide's
+//               as a set, not merely include them.
+//   · theme   — the `theme:` line removed: the deck draws in the Studio's palette. The frame's theme must be the one the
+//               preview renders next.
+const SOURCE_DOORS = [
+	{ door: 'a split', label: 'Watch', edited: SPLIT.replace(' `{At risk}` `{Watch}`', ' `{At risk}`\n   - `{Watch}`'), saved: (src: string) => src.includes('\\n   - `{Watch}`') },
+	{ door: 'a modifier removed', label: 'At risk', edited: SPLIT.replace('<!-- @meta{kpi, class=attention} -->', '<!-- @meta{kpi} -->'), saved: (src: string) => src.includes('@meta{kpi} -->') },
+	{ door: 'a theme line removed', label: 'At risk', edited: SPLIT.replace('---\ntheme: ardesia\n---\n\n', ''), saved: (src: string) => !src.includes('theme: ardesia') },
+];
+for (const { door, label, edited, saved } of SOURCE_DOORS) {
+	test(`@crosswidth ${door} in Source while the preview is hidden never leaves the old color on ${label} in Compose`, async ({ page, browserName }) => {
+		test.skip(!isPhone(page) || browserName === 'webkit', 'a phone layout hides the preview behind the editor; webkit: see above');
+		await openSplitDeck(page);
+		const old = await page.frameLocator('#studio-pane-preview iframe.live').locator('section.kpi .lat-pill[data-shape]', { hasText: label }).evaluate((el) => getComputedStyle(el).backgroundColor);
+		await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
+		await expect(page.getByLabel('Deck source')).toBeVisible();
+		await setEditorContent(page, edited);
+		await expect.poll(async () => saved(await persistedSource(page))).toBe(true);
+		await page.getByRole('button', { name: 'Compose — rich editor', exact: true }).first().click();
+		const pill = page.locator('#studio-pane-editor .ProseMirror > .cs-slide').first().locator('.lat-pill[data-shape]', { hasText: label }).first();
+		await expect(pill).toBeVisible();
+		// Every frame for 2.5 s from the mount: the chip, never the frozen frame's color. Then the preview's own.
+		await expectWatchPendingEveryFrame(page, label);
+		await expectWatchTakesSlideColor(page, pill, old, label);
+	});
+}
