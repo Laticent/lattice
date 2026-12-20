@@ -10,7 +10,7 @@ tags:
   - plan:pr-4365
 line: ui-kit
 state: working
-updated: 2026-12-20T18:50:25Z
+updated: 2026-12-20T19:16:02Z
 budget: "1 agent run of 2 (Opus): checker a9a9366466371a1fd reviewed the plan; it also reviews the code and grades the card"
 goal: "ui-kit S3: reset, layout primitives, Phones, inbox round 1"
 waits_on: "#4378 for items 6, 7, 9 (manifests, SKILL.md, inbox)"
@@ -22,7 +22,8 @@ unblocks: S4
 - Inbox round 1 done and scored: evidence https://claude.ai/artifact/1crPyCQTrp279p3Z18vMdD; docs
   gaps folded (dd84b5a); code gaps on #4365 (comment 7891976704); command separator ARIA fixed.
 - Zero site diffs proven on production builds, except the docs-page palette shortcut (an intended fix).
-- Next: gates and evidence rows, checker code review, card.
+- docs-build on f20f69c failed the route budget (+33 command, +23 help-tip); recorded in docs/route-budget.d/4402-ui-kit-layout.md.
+- Next: CI green, render rows, checker grade, card.
 
 ## Open questions
 None.
