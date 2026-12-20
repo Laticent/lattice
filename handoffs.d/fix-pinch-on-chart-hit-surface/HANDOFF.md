@@ -2,13 +2,13 @@
 title: 🤏 Pinch on a chart fix
 owner: John Luke Picard · session_01DPMMjDtXJa5aBpP2qgzGVF
 branch: fix/pinch-on-chart-hit-surface
-pr: none yet
+pr: 4412
 role: worker
 desk: none
 tags: []
 line: fix-pinch-on-chart-hit-surface
 state: working
-updated: 2026-12-20T21:44:25Z
+updated: 2026-12-20T22:06:59Z
 budget: 1 agent run (Opus checker)
 goal: a pinch with one finger on a chart zooms in the Studio preview and Present
 waits_on: none
