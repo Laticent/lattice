@@ -14,7 +14,7 @@
  */
 
 import { type BlockTape, COL_SHIFT, KIND, STRIDE, T_AUX, T_FLAGS, T_KIND, T_L0, T_L1, T_LEVEL } from './block.js';
-import { type DeckModel, type DeckModelOptions, deckModel, isCell, tokenAt } from './deck.js';
+import { cellBudgetOf, type DeckModel, type DeckModelOptions, deckModel, isCell, tokenAt } from './deck.js';
 import { type Detail, detailRecorder, type RefRecord } from './detail.js';
 import { type InlineParser, type InlineTape, normalizeReference } from './inline.js';
 
@@ -44,15 +44,18 @@ export function slideDetail(m: DeckModel, seg: number): SlideDetail {
 	if (hit) return hit;
 	let missing = 0;
 	for (const s of m.segs) if (!details.has(s)) missing++;
-	if (missing * 2 > m.segs.length) {
-		const whole = m.options.parser.parse(m.body, 0, detailRecorder);
+	const cellBudget = cellBudgetOf(m.options);
+	// A slide parsed alone starts with the whole table cell budget, which is its budget only while no table in the
+	// deck ran it out (`DeckModel.capped`).
+	if (m.capped || missing * 2 > m.segs.length) {
+		const whole = m.options.parser.parse(m.body, 0, detailRecorder, cellBudget);
 		if (whole.length !== m.segTok[m.segs.length]) throw new Error(`segno-languages: the detail parse has ${whole.length} tokens, the model ${m.segTok[m.segs.length]}`);
 		share(m, whole);
 		return details.get(g) as SlideDetail;
 	}
 	const from = m.segOff[seg];
 	const to = seg + 1 < m.segs.length ? m.segOff[seg + 1] : m.body.length;
-	const parse = m.options.parser.parse(m.body.slice(from, to), 0, detailRecorder);
+	const parse = m.options.parser.parse(m.body.slice(from, to), 0, detailRecorder, cellBudget);
 	if (parse.length !== g.length) throw new Error(`segno-languages: slide ${seg}'s detail parse has ${parse.length} tokens, the model ${g.length}`);
 	const out = { parse, t0: 0, line0: 0 };
 	details.set(g, out);

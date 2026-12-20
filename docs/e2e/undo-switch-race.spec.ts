@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { deckSwitcher, expectNotice, gotoStudio, waitForStudioPaint } from './studio-fixture';
+import { deckSwitcher, expectNotice, gotoStudio, reloadAsNewTab, waitForStudioPaint } from './studio-fixture';
 import { deckEditorText, onVault, test, type } from './vault-profile';
 
 // AN UNDO WHOSE DECK SWITCH HAS NOT RENDERED WHEN THE SHELF'S READ SETTLES (#4318; a data loss on main before it). Delete
@@ -27,13 +27,10 @@ async function seedTwoVaultDecks(page: Page) {
 			localStorage.setItem('lattice-studio-deck-index', JSON.stringify([next, doomed].map((d) => ({ id: d.id, title: d.title, builtin: false }))));
 			localStorage.setItem(`lattice-studio-src-${next.id}`, JSON.stringify(next.text));
 			localStorage.setItem(`lattice-studio-src-${doomed.id}`, JSON.stringify(doomed.text));
-			localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: doomed.id, slideIndex: 0 }));
-			sessionStorage.removeItem('lattice-studio-tab-deck'); // a seed is a new tab's state: no deck of its own (open-deck-per-tab)
 		},
 		{ next: NEXT, doomed: DOOMED },
 	);
-	await page.reload();
-	await waitForStudioPaint(page);
+	await reloadAsNewTab(page, DOOMED.id);
 	// The boot move takes both into the vault: their localStorage copies go, and the index marks them.
 	await expect
 		.poll(
