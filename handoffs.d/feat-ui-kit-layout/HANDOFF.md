@@ -10,7 +10,7 @@ tags:
   - plan:pr-4365
 line: ui-kit
 state: working
-updated: 2026-12-20T17:56:12Z
+updated: 2026-12-20T18:19:03Z
 budget: "1 agent run of 2 (Opus): checker a9a9366466371a1fd reviewed the plan; it also reviews the code and grades the card"
 goal: "ui-kit S3: reset, layout primitives, Phones, inbox round 1"
 waits_on: "#4378 for items 6, 7, 9 (manifests, SKILL.md, inbox)"
@@ -18,12 +18,11 @@ unblocks: S4
 ---
 
 ## Where it stands
-- Item 1, the reset: the owner chose the kit only. The block-text rule lives in ui/tokens.css (the site
-  does not load it); tailwind.css keeps its Settings-only rule. The sweep is
-  followups.d/4402-p1-studio-full-reset-sweep.md. Zero-diff proof needs a fresh build.
-- Item 2, Stack/Grid/Container: done, with tests and failing arms.
-- Item 3, kit margins: done (command, help-tip, table), with before/after measurements. KIT_MARGINS
-  shrinks once #4378 merges.
+- Items 1-4 done: kit-only reset (ui/tokens.css, owner 2026-12-20), primitives, kit margins, Phones.
+- Inbox round 1 done and scored: evidence https://claude.ai/artifact/1crPyCQTrp279p3Z18vMdD; docs
+  gaps folded (dd84b5a); code gaps on #4365 (comment 7891976704); command separator ARIA fixed.
+- Zero site diffs proven on production builds, except the docs-page palette shortcut (an intended fix).
+- Next: gates and evidence rows, checker code review, card.
 
 ## Open questions
 None.
@@ -32,9 +31,9 @@ None.
 - 2026-12-20, command center event 4320319b-730c-4598-99bc-debd2a6bf6de, on "where should the reset apply?": "Kit only for now (Recommended)"
 
 ## Next steps, in order
-1. **P1 · Inbox round 1: score it**
-   - why: claim 9; builder agent running
-   - where: scratchpad inbox app
+1. **P1 · Gates, review, card**
+   - why: the merge gate
+   - where: PR #4402
 2. **P2 · After #4378: manifests, SKILL.md, KIT_MARGINS**
    - why: claims 5, 6, 7
    - where: merge main, then `npm run build`
