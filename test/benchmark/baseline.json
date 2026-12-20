@@ -588,6 +588,14 @@
       "p95": 1800.46
     }
   },
+  "bootDatasets": {
+    "boot · engine import (lib/playground)": {
+      "modules": 482,
+      "intl": 0,
+      "ms": 274.14,
+      "p95": 292.75
+    }
+  },
   "squadraDatasets": {
     "squadra · fix · 50 findings": {
       "passes": 1,

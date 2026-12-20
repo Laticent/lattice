@@ -56,6 +56,9 @@ describe('deckTitle', () => {
     expect(deckTitle('---\nmarp: true\ntitle: "Avatars"\n---\n\n# Other', 'x')).toBe('Avatars');
     expect(deckTitle('---\nmarp: true\n---\n\n<!-- @meta{layout=title} -->\n\n# Hijabs, **caps**', 'x')).toBe('Hijabs, caps');
     expect(deckTitle('no heading here', 'my-deck')).toBe('my-deck');
+    // The one rule (lib/core/deck-title.mjs): slide 1's title at any level, never a heading on a later slide.
+    expect(deckTitle('## Plan\n\nbody', 'plan-deck')).toBe('Plan');
+    expect(deckTitle('cover words\n\n---\n\n# Slide two', 'two-deck')).toBe('two-deck');
   });
 });
 

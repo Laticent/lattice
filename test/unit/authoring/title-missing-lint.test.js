@@ -204,3 +204,20 @@ test('only a slide in a lens warns: elsewhere the suggestion stands in and nothi
   const paneTagged = '<!-- @meta{layout=columns} -->\n\n## T\n\n<!-- @meta{pane=list, lens=brief} -->\n\n- a';
   assert.equal(lint(deck(paneTagged)).length, 0);
 });
+
+test('a setext heading titles a slide, as the engine renders it; a break, a list or a quote over a rule never does', async () => {
+	const { slideTitles } = await import('../../../lib/core/slide-title.mjs');
+	const t = (s) => slideTitles(s).title;
+	assert.equal(t('Big title\n==='), 'Big title');
+	assert.equal(t('Sub **title**\n---\n\nbody'), 'Sub title');
+	assert.equal(t('line one\nline two\n==='), 'line one line two');
+	assert.equal(t('# ATX first\n\nThen\n==='), 'ATX first');
+	assert.equal(t('<!-- @meta{lens=brief} -->\n\nAfter a record\n==='), 'After a record');
+	assert.equal(t('para\n\n---\n'), null, 'a rule under a blank line is a break, not an underline');
+	assert.equal(t('- item\n---'), null);
+	assert.equal(t('> quoted\n==='), null);
+	assert.equal(t('```\nX\n===\n```'), null, 'a fence hides its lines');
+	// The lint reads the same kernel: a lensed slide with a setext title needs no confirmed title.
+	assert.deepEqual(lint(deck('<!-- @meta{lens=brief} -->\n\nRevenue doubled\n===\n\nBody text.')), []);
+	assert.equal(lint(deck('<!-- @meta{lens=brief} -->\n\nRevenue doubled\n\nBody text.')).length, 1);
+});

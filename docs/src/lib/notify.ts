@@ -157,6 +157,9 @@ function closeRecord(id: NoticeHandle): void {
  *  closed — see trap 2 in the header. Exported for tests. */
 export const NOTICE_ID_PREFIX = { status: 'lx-status', action: 'lx-action', sticky: 'lx-sticky' } as const;
 
+/** Sonner's own phone breakpoint: at or under it a toast spans the width (ui/sonner.tsx (5)). */
+export const PHONE_QUERY = '(max-width: 600px)';
+
 /** A transient confirmation's dwell. */
 export const STATUS_DURATION = 2600;
 
@@ -182,13 +185,6 @@ export type NotifyOptions = {
 	 * default belongs to the kind, an override belongs to the thing being said.
 	 */
 	duration?: number;
-	/**
-	 * Where this one message sits, when the toaster's own place (ui/sonner.tsx (5): bottom-right, top-center on a phone)
-	 * would cover the control it tells the reader to use. Rare, and owned by the call site that knows its surface: the
-	 * Share sheet raises its failures at the top, because its action rows fill the bottom right and a failure says "try
-	 * again" (followups.d/3457, PR 3559). Unset, the toaster's place.
-	 */
-	position?: 'top-center' | 'bottom-center';
 	/**
 	 * What kind of news this is. `error` says something failed or was refused: the toast shows the error mark instead
 	 * of the info mark. Unset, an ordinary event.
@@ -353,9 +349,6 @@ export function notify(message: string, opts: NotifyOptions = {}): void {
 		action: undefined,
 		// No close X: a status line leaves on its own (a swipe still closes it; Esc does not). Passed every time (trap 1).
 		closeButton: false,
-		// Unconditional, like the two above (trap 1): an omitted key would inherit the previous
-		// message's place, so a Share failure at the top would drag the next plain notice there.
-		position: opts.position,
 	});
 }
 

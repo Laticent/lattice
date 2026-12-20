@@ -449,3 +449,25 @@ describe('checkRelay: relay once (owner, 2026-12-13: "i need the human workload 
     assert.match(problems(said(`fix #${PR}`, { sessions: sessionRow(CC, ['command-center']) })), /not a list_sessions page/);
   });
 });
+
+// tools/relay-question.mjs builds the menu labels from parts, so a pick of any of them is a whole-label
+// command; the house "(Rec.)" suffix on a hand-written label was refused at the menu path (2026-12-19).
+describe('checkRelay: a menu built by tools/relay-question.mjs', () => {
+  const menuOf = async (options) => {
+    const { relayQuestion } = await import('../../../tools/relay-question.mjs');
+    const r = relayQuestion({ question: MENU_Q, options });
+    assert.equal(r.error, undefined, r.error);
+    return r.questions[0].options.map((o) => o.label);
+  };
+  const pick = (labels, answer) => check({ line: line(answer), event: menuEvent(answer), ask: askPage({ options: labels, multiSelect: false }) });
+  test('every take-over label it builds frees the branch when picked; the recommendation stays out of the label', async () => {
+    const labels = await menuOf([{ take: ['claude/x'], why: 'its session is gone', recommended: true }, { take: ['#3427', 'claude/y'] }]);
+    assert.deepEqual(labels, ['take over claude/x', 'take over #3427 and claude/y', 'Not now']);
+    for (const label of labels.slice(0, 2)) assert.equal(pick(labels, label).ok, true, `${label}: ${problems(pick(labels, label))}`);
+  });
+  test('the hand-written "(Rec.)" label it replaces is refused, and "Not now" frees nothing', () => {
+    const hand = ['take over claude/x (Rec.)', 'Not now'];
+    assert.match(problems(pick(hand, hand[0])), /is not, as the whole label/);
+    assert.equal(pick(hand, 'Not now').ok, false);
+  });
+});

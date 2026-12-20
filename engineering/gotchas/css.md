@@ -1000,3 +1000,17 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   `--seed S --from I --count 1`, add the spelling to the fixture table, then fix the scanner. A
   request that appears only in one engine is real: the engines disagree, and the page's visitor
   has one of them.
+
+## A fallback declaration before a `round()` (or any new function) never takes over
+
+- **Symptom:** a rule writes a plain declaration first and a newer form second, expecting a renderer
+  without the new function to keep the first. In a renderer without it the property renders as its
+  initial value (`background-image: none`), not as the first declaration.
+- **Cause:** a value that holds `var()` is not checked when the stylesheet parses, so both
+  declarations parse and the second wins the cascade. The renderer finds the function unknown only at
+  computed-value time, and an invalid-at-computed-time value falls back to the property's initial
+  value, never to an earlier declaration. Measured 2026-12-19 in headless Chromium with an unknown
+  function in place of `round()` (#4376's checker): computed `background-image` was `none`.
+- **Fix:** guard the newer form with `@supports (width: round(down, 1px, 1px))` and keep the plain one
+  outside it, or accept that an old renderer draws nothing and say so. The agenda's lit dot
+  (`lib/components/inventory/agenda/agenda.styles.css`) takes the second path.

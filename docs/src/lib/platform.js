@@ -142,3 +142,45 @@ export async function installUpdate() {
 		return false;
 	}
 }
+
+/**
+ * The desktop vault's commands (`desktop/src-tauri/src/vault.rs`): the real `Lattice/` folder on disk behind the
+ * vault interface (`lib/vault/desktop.ts`, vault slice 10a). Null in a browser, where the vault is OPFS.
+ *
+ * Bytes travel as raw IPC bodies both ways, never JSON number arrays (the `saveFile` rule); a path that rides with a
+ * raw body goes in a header, URI-encoded.
+ *
+ * @returns {import('./vault/desktop').DesktopCommands | null}
+ */
+export function vaultHost() {
+	const host = tauri();
+	if (!host) return null;
+	const call = (/** @type {string} */ cmd, /** @type {unknown} */ args, /** @type {{ headers?: Record<string, string> } | undefined} */ options) => host.invoke(cmd, args, options);
+	const bytes = async (/** @type {Promise<unknown>} */ p) => {
+		const v = await p;
+		return v instanceof Uint8Array ? v : new Uint8Array(/** @type {ArrayBuffer} */ (v));
+	};
+	const withPath = (/** @type {string} */ path) => ({ headers: /** @type {Record<string, string>} */ ({ 'x-lattice-path': encodeURIComponent(path) }) });
+	const enc = new TextEncoder();
+	return {
+		open: () => /** @type {Promise<{ root: string }>} */ (call('vault_open')),
+		list: (dir) => /** @type {Promise<import('./vault/desktop').FileStat[]>} */ (call('vault_list', { dir })),
+		read: (path) => bytes(call('vault_read', { path })),
+		write: (path, data, mustBeNew) => {
+			const options = withPath(path);
+			if (mustBeNew) options.headers['x-lattice-new'] = '1';
+			return /** @type {Promise<import('./vault/desktop').FileStat>} */ (call('vault_write', data, options));
+		},
+		move: (from, to) => /** @type {Promise<import('./vault/desktop').FileStat>} */ (call('vault_move', { from, to })),
+		delete: (path) => /** @type {Promise<void>} */ (call('vault_delete', { path })),
+		trash: (path) => /** @type {Promise<void>} */ (call('vault_trash', { path })),
+		stash: (path, sha) => /** @type {Promise<void>} */ (call('vault_stash', { path, sha })),
+		stashRead: (sha) => bytes(call('vault_stash_read', { sha })),
+		stashNames: () => /** @type {Promise<string[]>} */ (call('vault_stash_names')),
+		stashDrop: (sha, name) => /** @type {Promise<void>} */ (call('vault_stash_drop', { sha, name })),
+		unstash: (sha, path) => /** @type {Promise<import('./vault/desktop').FileStat>} */ (call('vault_unstash', { sha, path })),
+		indexLoad: () => /** @type {Promise<string | null>} */ (call('vault_index_load')),
+		indexSave: (text) => /** @type {Promise<void>} */ (call('vault_index_save', enc.encode(text))),
+		watchNext: () => /** @type {Promise<string[]>} */ (call('vault_watch_next')),
+	};
+}

@@ -960,39 +960,35 @@ async function collageTier() {
 // read (HARD RULE #32). This tier is where the SPEED goes (#19): it prints the same cases' median
 // ms beside the work count. REPORTED, never blessed or gated: the unit test already fails a rescan
 // on any machine, and a time here is only the record a later change is compared against.
-const SLIDE_FACTS_CASES = {
-  'a `<` that opens no tag': (n) => `<section><p>${'<"'.repeat(n)}</p></section>`,
-  'raw elements': (n) => `<section>${'<xmp></xmp>'.repeat(n)}</section>`,
-  'closes that match nothing': (n) => `<section>${'<svg>'.repeat(n)}${'</b>'.repeat(n)}</section>`,
-  'an unterminated quote': (n) => `<section><p a="${'<b>'.repeat(n)}</p></section>`,
-  'one tag with many quoted attributes': (n) => `<section><p ${'a="x" '.repeat(n)}>t</p></section>`,
-};
+//
+// ITS OWN PROCESS (test/benchmark/slide-facts-timer.mjs): the work count patches `RegExp.prototype.exec`, which turns
+// off V8's regex fast paths for the rest of the process it runs in. In this one, it made every later in-process tier pay
+// slow regexes; Lente's cold deck-facts row read 8.6 ms here against 3.7 ms in a fresh process. Moving it out removed that
+// slowdown; a smaller one (about 1.8x on a regex chain, cause not yet found) remains in this long-lived process.
+const SLIDE_FACTS_TIMER = join(ROOT, 'test/benchmark/slide-facts-timer.mjs');
 async function slideFactsTier() {
-  let slideFacts;
-  try {
-    ({ slideFacts } = await import('../../lib/core/slide-facts.mjs'));
-  } catch {
-    slideFacts = null;
+  // A base tree from before the timer (perf-nightly's base arm) has no timer: not comparable, like a tree with no reader.
+  if (!existsSync(SLIDE_FACTS_TIMER)) {
+    console.log('\n=== SLIDE FACTS · not comparable (no slide-facts timer in this tree) ===');
+    return null;
   }
-  if (!slideFacts) {
+  const { execFileSync } = await import('node:child_process');
+  let result;
+  try {
+    const out = execFileSync(process.execPath, [SLIDE_FACTS_TIMER], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], timeout: 180_000 });
+    result = JSON.parse(out.trim().split('\n').pop());
+  } catch (e) {
+    // A reader that throws on a hostile slide must not pass quietly: the tier is reported, not gated, but a failure is a
+    // failure, so the bench exits nonzero.
+    console.log(`\n=== SLIDE FACTS · FAILED: ${String(e.message).split('\n')[0]} ===`);
+    process.exitCode = 1;
+    return null;
+  }
+  if (!result.summary) {
     console.log('\n=== SLIDE FACTS · not comparable (no slide-facts reader in this tree) ===');
     return null;
   }
-  const { charReads } = requireHere('../helpers/work-count.js');
-  const summary = [];
-  for (const [label, make] of Object.entries(SLIDE_FACTS_CASES)) {
-    const html = make(40000);
-    const { scanned, reads } = charReads(() => slideFacts(html));
-    for (let i = 0; i < 2; i++) slideFacts(html); // warm
-    const ms = [];
-    for (let i = 0; i < 7; i++) {
-      const t0 = process.hrtime.bigint();
-      slideFacts(html);
-      ms.push(Number(process.hrtime.bigint() - t0) / 1e6);
-    }
-    ms.sort((a, b) => a - b);
-    summary.push({ dataset: `slide facts · ${label}`, chars: html.length, work: scanned + reads, ms: ms[ms.length >> 1] });
-  }
+  const { summary } = result;
   console.log('\n=== SLIDE FACTS · the code door\'s reader on hostile slides (reported, not gated) ===');
   console.log(`${'dataset'.padEnd(52)}${'chars'.padStart(9)}${'work'.padStart(10)}${'work/char'.padStart(11)}${'median ms'.padStart(11)}`);
   for (const r of summary) {
@@ -1701,6 +1697,7 @@ async function squadraTier() {
 // A BASE WORKTREE MAY HAVE NONE OF THIS: perf-nightly.yml copies only this file into the base
 // commit, so the timer is absent there, and the tier reports itself skipped rather than failing.
 const INLINE_TIMER = join(ROOT, 'test/benchmark/inline-span-timer.mjs');
+const BOOT_TIMER = join(ROOT, 'test/benchmark/engine-boot-timer.mjs');
 async function inlineSpanTier(runs = 1) {
   if (runs > 1) {
     const all = [];
@@ -1750,6 +1747,48 @@ async function inlineSpanTier(runs = 1) {
     console.log(`${r.dataset.padEnd(48)}${String(r.spans).padStart(7)}${r.shippedNs.toFixed(1).padStart(12)}${r.kernelNs.toFixed(1).padStart(11)}${r.ratio.toFixed(3).padStart(8)}`);
   }
   return { summary, skipped: null };
+}
+
+// ── BOOT TIER (loading the engine, before the first render) ──────────────────────────────────
+//
+// Every page that loads the engine pays its module evaluation once, at boot: on mobile /studio/ it is a long task of its
+// own (engineering/decisions/2026-12-19-studio-engine-eval.md). The render tiers import the engine once and cannot
+// see it, and the CLI tier's cold rows time node's boot and a render with it. This row loads lib/playground/index.js,
+// the docs-site engine's entry, in a fresh process per sample (test/benchmark/engine-boot-timer.mjs).
+//
+// IT GATES ON WORK, like the meta-memo tier: `modules` (source files evaluated at import) and `intl` (Intl formatters
+// built at import) are the same on every machine, so more of either is a regression and fewer is a win to re-bless.
+// `ms` (median of 5 processes) and `p95` are the cost record. A tree without the timer skips the tier (`perf-nightly.yml`
+// runs this file in a worktree of an older base).
+async function bootTier() {
+  if (!existsSync(BOOT_TIMER)) {
+    console.log('\n=== BOOT \u00b7 loading the engine === skipped: this tree has no boot timer');
+    return null;
+  }
+  const { execFileSync } = await import('node:child_process');
+  const rows = [];
+  try {
+    for (let i = 0; i < 5; i++) {
+      const out = execFileSync(process.execPath, [BOOT_TIMER], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], timeout: 60_000 });
+      const result = JSON.parse(out.trim().split('\n').pop());
+      if (result.skipped) throw new Error(result.skipped);
+      rows.push(result.row);
+    }
+  } catch (e) {
+    console.log(`\n=== BOOT \u00b7 loading the engine === FAILED: ${String(e.message).split('\n')[0]}`);
+    return null;
+  }
+  // The work counts do not depend on the run; a spread means the engine's import is not deterministic. Reported as a
+  // failed tier, like a timer that broke, rather than thrown: a throw here would end --bless, --check and the nightly.
+  if (new Set(rows.map((r) => `${r.modules}/${r.intl}`)).size !== 1) {
+    console.log(`\n=== BOOT \u00b7 loading the engine === FAILED: the work counts moved between runs: ${JSON.stringify(rows)}`);
+    return null;
+  }
+  const times = rows.map((r) => r.ms).sort((a, b) => a - b);
+  const summary = [{ dataset: 'boot \u00b7 engine import (lib/playground)', work: { modules: rows[0].modules, intl: rows[0].intl }, ms: times[2], p95: times[4] }];
+  console.log('\n=== BOOT \u00b7 loading the engine, a fresh process per sample ===');
+  for (const r of summary) console.log(`${r.dataset.padEnd(48)}${JSON.stringify(r.work).padEnd(40)}${r.ms.toFixed(1).padStart(11)}${r.p95.toFixed(1).padStart(9)}`);
+  return { summary };
 }
 
 // ── export / rasterize tier (lazy puppeteer) ──────────────────────────────────
@@ -2492,7 +2531,7 @@ async function publicRenderRecord(render) {
  *   transposition away from blessing the sweep rows into `printDatasets`.
  */
 function blessBaseline(summary, render, opts = {}) {
-  const { publicRecord, printSummary = null, sweepSummary = null, cliSummary = null, exportSummary = null, editSummary = null, flowchartSummary = null, calloutsSummary = null, cameraSummary = null, collageSummary = null, splitSummary = null, themeSummary = null, filoSummary = null, memoSummary = null, squadraSummary = null, cssCheckSummary = null, inlineSummary = null, inlineSkipped = null } = opts;
+  const { publicRecord, printSummary = null, sweepSummary = null, cliSummary = null, exportSummary = null, editSummary = null, flowchartSummary = null, calloutsSummary = null, cameraSummary = null, collageSummary = null, splitSummary = null, themeSummary = null, filoSummary = null, memoSummary = null, bootSummary = null, squadraSummary = null, cssCheckSummary = null, inlineSummary = null, inlineSkipped = null } = opts;
   // A bless restamps `blessedOn` (the render tier always runs), and `tierRows` would carry the prior
   // inline rows forward under that new stamp. `checkInlineRows` gates on the fingerprint alone, so
   // those rows would then gate a machine they were never measured on. Refuse instead.
@@ -2612,6 +2651,8 @@ function blessBaseline(summary, render, opts = {}) {
   const filoOut = tierRows(filoSummary?.length ? filoSummary : null, 'filoDatasets', (s) => ({ ...s.work, ms: round2(s.ms), p95: round2(s.p95) }));
   // THE META-MEMO TIER BLESSES ITS WORK COUNT; `ms` is commentary.
   const memoOut = tierRows(memoSummary?.length ? memoSummary : null, 'memoDatasets', (s) => ({ ...s.work, ms: round2(s.ms), p95: round2(s.p95) }));
+  // THE BOOT TIER BLESSES ITS WORK COUNTS; `ms` is the cost record, as in the meta-memo tier.
+  const bootOut = tierRows(bootSummary?.length ? bootSummary : null, 'bootDatasets', (s) => ({ ...s.work, ms: round2(s.ms), p95: round2(s.p95) }));
   // THE SQUADRA TIER BLESSES ITS WORK COUNTS; `ms` is the cost record, as in the split tier.
   // THE CSS-CHECK TIER BLESSES ITS WORK COUNT; `ms` and `p95` are the cost record, as in the split tier.
   const cssCheckOut = tierRows(cssCheckSummary?.length ? cssCheckSummary : null, 'cssCheckDatasets', (s) => ({ findings: s.findings, ms: round2(s.ms), p95: round2(s.p95) }));
@@ -2700,6 +2741,8 @@ function blessBaseline(summary, render, opts = {}) {
     ...(filoOut ? { filoDatasets: filoOut } : {}),
     // The slide-metadata memo on a deck of phone photos: characters copied per keystroke gated. Blessed on every bless.
     ...(memoOut ? { memoDatasets: memoOut } : {}),
+    // Loading the engine: modules evaluated and Intl formatters built at import gated, timings recorded. Blessed on every bless.
+    ...(bootOut ? { bootDatasets: bootOut } : {}),
     // Squadra: the fix driver's passes and fixes, hostile-input ops, compile cost. Blessed on every bless.
     ...(squadraOut ? { squadraDatasets: squadraOut } : {}),
     // checkCss at each trust level, and the gates that call it: findings gated, timings recorded. Blessed on every bless.
@@ -2709,23 +2752,14 @@ function blessBaseline(summary, render, opts = {}) {
     ...(inlineOut ? { inlineDatasets: inlineOut } : {}),
   };
   writeFileSync(BASELINE, JSON.stringify(payload, null, 2) + '\n');
-  const wrote = [`${summary.length} render`];
-  if (printSummary?.length) wrote.push(`${printSummary.length} print`);
-  if (sweepSummary?.length) wrote.push(`${sweepSummary.length} sweep`);
-  if (cliSummary?.length) wrote.push(`${cliSummary.length} cli`);
-  if (exportSummary?.length) wrote.push(`${exportSummary.length} export`);
-  if (editSummary?.length) wrote.push(`${editSummary.length} edit`);
-  if (flowchartSummary?.length) wrote.push(`${flowchartSummary.length} flowchart`);
-  if (calloutsSummary?.length) wrote.push(`${calloutsSummary.length} picture callouts`);
-  if (cameraSummary?.length) wrote.push(`${cameraSummary.length} slide camera`);
-  if (collageSummary?.length) wrote.push(`${collageSummary.length} collage`);
-  if (splitSummary?.length) wrote.push(`${splitSummary.length} split`);
-  if (themeSummary?.length) wrote.push(`${themeSummary.length} theme`);
-  if (filoSummary?.length) wrote.push(`${filoSummary.length} filo`);
-  if (memoSummary?.length) wrote.push(`${memoSummary.length} meta-memo`);
-  if (squadraSummary?.length) wrote.push(`${squadraSummary.length} squadra`);
-  if (cssCheckSummary?.length) wrote.push(`${cssCheckSummary.length} css-check`);
-  if (inlineSummary?.length) wrote.push(`${inlineSummary.length} inline`);
+  // One row per tier that wrote rows, in the order the baseline lists them; a table, not a branch per tier.
+  const tierCounts = [
+    [summary, 'render'], [printSummary, 'print'], [sweepSummary, 'sweep'], [cliSummary, 'cli'], [exportSummary, 'export'],
+    [editSummary, 'edit'], [flowchartSummary, 'flowchart'], [calloutsSummary, 'picture callouts'], [cameraSummary, 'slide camera'],
+    [collageSummary, 'collage'], [splitSummary, 'split'], [themeSummary, 'theme'], [filoSummary, 'filo'], [memoSummary, 'meta-memo'],
+    [bootSummary, 'boot'], [squadraSummary, 'squadra'], [cssCheckSummary, 'css-check'], [inlineSummary, 'inline'],
+  ];
+  const wrote = tierCounts.filter(([rows], i) => i === 0 || rows?.length).map(([rows, name]) => `${rows.length} ${name}`);
   console.log(`\nBlessed baseline → test/benchmark/baseline.json (${wrote.join(' + ')} datasets).`);
 }
 
@@ -2807,6 +2841,7 @@ function checkBaseline(summary, render, opts = {}) {
   const themeSummary = opts.themeSummary ?? null;
   const filoSummary = opts.filoSummary ?? null;
   const memoSummary = opts.memoSummary ?? null;
+  const bootSummary = opts.bootSummary ?? null;
   const squadraSummary = opts.squadraSummary ?? null;
   const cssCheckSummary = opts.cssCheckSummary ?? null;
   const inlineSummary = opts.inlineSummary ?? null;
@@ -3258,32 +3293,36 @@ function checkBaseline(summary, render, opts = {}) {
 
   // THE META-MEMO TIER. Gates on WORK: more characters copied per keystroke (a slide over the memo's cap is copied
   // again) or more chunk cuts (a deck cut again for every reader) is a regression; less is a win to re-bless.
-  if (memoSummary?.length) {
-    console.log('\n=== META-MEMO CHECK \u00b7 work per keystroke vs committed baseline ===');
-    for (const s2 of memoSummary) {
-      const b = base.memoDatasets?.[s2.dataset];
+  // THE BOOT TIER gates the same way: more modules evaluated or Intl formatters built at import is a regression.
+  const checkWork = (title, rows, blessed) => {
+    if (!rows?.length) return;
+    console.log(`\n=== ${title} ===`);
+    for (const s2 of rows) {
+      const b = blessed?.[s2.dataset];
       if (!b) {
         drift = true;
         console.log(`${s2.dataset.padEnd(48)}  NEW (re-bless)`);
         continue;
       }
-      const rows = Object.entries(s2.work).map(([k, v]) => ({ k, v, b: b[k] }));
-      const unblessed = rows.filter((r) => typeof r.b !== 'number');
-      const worse = rows.filter((r) => typeof r.b === 'number' && r.v > r.b);
-      const less = rows.filter((r) => typeof r.b === 'number' && r.v < r.b);
+      const cols = Object.entries(s2.work).map(([k, v]) => ({ k, v, b: b[k] }));
+      const unblessed = cols.filter((r) => typeof r.b !== 'number');
+      const worse = cols.filter((r) => typeof r.b === 'number' && r.v > r.b);
+      const less = cols.filter((r) => typeof r.b === 'number' && r.v < r.b);
       if (worse.length) regressedDatasets.push(s2.dataset);
       else if (less.length) won = true;
       if (unblessed.length) drift = true;
-      const shown = rows.map((r) => `${r.k} ${r.b ?? '—'} \u2192 ${r.v}`).join(', ');
-      console.log(`${s2.dataset.padEnd(48)}  ${shown}  ${worse.length ? 'REGRESSION (more work)' : unblessed.length ? 'NEW column (re-bless)' : less.length ? 'less work — re-bless to ratchet' : 'ok'}`);
+      const shown = cols.map((r) => `${r.k} ${r.b ?? '\u2014'} \u2192 ${r.v}`).join(', ');
+      console.log(`${s2.dataset.padEnd(48)}  ${shown}  ${worse.length ? 'REGRESSION (more work)' : unblessed.length ? 'NEW column (re-bless)' : less.length ? 'less work \u2014 re-bless to ratchet' : 'ok'}`);
     }
-    for (const name of Object.keys(base.memoDatasets ?? {})) {
-      if (!memoSummary.some((s2) => s2.dataset === name)) {
+    for (const name of Object.keys(blessed ?? {})) {
+      if (!rows.some((s2) => s2.dataset === name)) {
         drift = true;
         console.log(`${name.padEnd(48)}  MISSING (re-bless)`);
       }
     }
-  }
+  };
+  checkWork('META-MEMO CHECK \u00b7 work per keystroke vs committed baseline', memoSummary, base.memoDatasets);
+  checkWork('BOOT CHECK \u00b7 work at engine import vs committed baseline', bootSummary, base.bootDatasets);
 
   // THE CSS-CHECK TIER. Gates on WORK: the findings each row returns are deterministic, so a moved count is a behavior
   // change of the checks, to re-bless with the PR saying why.
@@ -3586,6 +3625,8 @@ async function main() {
   const filoT = await filoTier();
   // In-process (~1s), and blessed on its work count: the slide-metadata memo's HARD RULE #19 record.
   const memoT = await memoTier();
+  // Fresh processes (~2s), and blessed on its work counts: the engine's boot cost, HARD RULE #19 record.
+  const bootT = await bootTier();
   // In-process (~3s), and blessed on its work counts: Squadra's HARD RULE #19 record.
   const squadra = await squadraTier();
   // In-process (~10s), and blessed on its work counts: Segno's CSS trust levels' HARD RULE #19 record.
@@ -3605,7 +3646,7 @@ async function main() {
   if (wantBless) {
     blessBaseline(render.summary, render, {
       publicRecord,
-      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, calloutsSummary: callouts?.summary, cameraSummary: camera?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, themeSummary: themeT?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
+      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, calloutsSummary: callouts?.summary, cameraSummary: camera?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, themeSummary: themeT?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, bootSummary: bootT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
     });
   }
   if (wantCheck && lente?.t.skipped) {
@@ -3639,7 +3680,7 @@ async function main() {
     // Cost is paid only when something already looks red, so a green run is
     // unchanged. Noise is not correlated across passes; a real regression is.
     const pass1 = checkBaseline(render.summary, render, {
-      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, calloutsSummary: callouts?.summary, cameraSummary: camera?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, themeSummary: themeT?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
+      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, calloutsSummary: callouts?.summary, cameraSummary: camera?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, themeSummary: themeT?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, bootSummary: bootT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
     });
     if (pass1.regressedDatasets.length) {
       // ONLY THE RENDER TIER IS RE-MEASURED. `renderTier()` is what pass 2 runs, and it is

@@ -74,12 +74,13 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko a Webpage export whose the
 	expect(progress.some((l) => /load the theme: failed/.test(l)), 'the progress log names the stalled step').toBe(true);
 	expect(progress.some((l) => l.includes('render the deck: started')), 'nothing past the stalled step ran').toBe(false);
 	expect(exporterRequests, 'the exporter was never loaded').toEqual([]);
-	// The message says to try again, so the button must be free to press: enabled, and not under the toast at this box. At
-	// the toaster's old bottom-center place it was not: on a 390-wide phone the toast overlapped the button and a press
-	// missed, and at 820 it covered the label's start. ShareSheet raises its failures at the top.
+	// The message says to try again, so the button must be free to press: enabled, and not under the toast at this box.
+	// Before the sheet made room under its toasts it was not: on a 390-wide phone the toast overlapped the button and a
+	// press missed, and at 820 it covered the label's start. The toast keeps its place at the bottom (ui/sonner.tsx (5))
+	// and the sheet's rows end above it (ui/panel.tsx TOAST_ROOM).
 	const again = page.getByRole('button', { name: /Download webpage/ });
 	await expect(again).toBeEnabled();
-	await expect(toast).toHaveAttribute('data-y-position', 'top');
+	await expect(toast).toHaveAttribute('data-y-position', 'bottom');
 	const [b, t] = [await again.boundingBox(), await toast.boundingBox()];
 	expect(b && t, 'both boxes are on screen').toBeTruthy();
 	if (b && t) expect(t.y + t.height <= b.y || t.y >= b.y + b.height || t.x + t.width <= b.x || t.x >= b.x + b.width, 'the toast clears the button').toBe(true);

@@ -17,6 +17,7 @@
 const { parseBracketList } = require('@laticent/segno/read');
 const { readMetaField } = require('../../lib/core/meta-edit.mjs');
 const { slideClassValue } = require('../../lib/core/class-entries.mjs');
+const { writtenSlides } = require('./lente-views.mjs');
 const { readRecord, recordParts } = require('../../lib/core/meta-door.mjs');
 
 /** A record comment with its class-shaped fields (`layout`, `variant`, `class`, a register: what composes the class)
@@ -35,7 +36,7 @@ function withoutClassFields(comment) {
 
 /** A component sample, as `{ tokens, body }`: the class tokens it already carries and the slide below them. */
 function splitSample(md, name) {
-  const first = String(md || '').split(/\n---\s*\n/)[0];
+  const first = writtenSlides(String(md || ''))[0] ?? '';
   // The sample's class, a `_class` comment or a record (`@meta{layout=…}`), as the engine resolves it (`slideClassValue`);
   // the editor's reader (`readMetaField`) only finds the comment's span, so it comes out of the body whole.
   const value = slideClassValue(first);
