@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: flake-stage-guide
 state: working
-updated: 2026-12-20T14:42:38Z
+updated: 2026-12-20T15:07:04Z
 budget: 1 agent run (Opus)
 goal: Stage proportion spec stops timing out (F4)
 waits_on: none
@@ -16,7 +16,7 @@ unblocks: none
 ---
 
 ## Where it stands
-Root cause: F4. The reader ends at frame 1,375 of the 2,813 stepped, and each runFor is a traced round trip (the nightly traces every test). Fix: readToEnd steps in batches of 25 until Play is back on the last slide. Marks are byte-identical at batch 1 and 25. CI repeat=10 on ce15ea8 green (Stage 2.0 min, Present 3.2 min, before batching). Batching (33a20c2) needs local repeat/load plus CI.
+Root cause: F4. The reader ends at frame 1,375 of the 2,813 stepped, and each runFor is a traced round trip (the nightly traces every test). Fix: readToEnd steps in batches of 25 until Play is back on the last slide. Marks are byte-identical at batch 1 and 25. CI repeat=10 on ce15ea8 green (Stage 2.0 min, Present 3.2 min, before batching). Batched code: local 20/20 alone, 10/10 under load; CI repeat=10 on edc84e0 20/20 (Stage 1.0 min, Present 35 s). Checker round 2 comments applied. CI repeat=5 workers=4 pending, then grade and card.
 
 ## Open questions
 None.
