@@ -72,9 +72,9 @@ export function useLatch(on: boolean): boolean {
 	return ever || on;
 }
 
-/** How long `PanelSheet`'s enter animation runs (`ui/sheet.tsx`: `data-[state=open]:duration-500`). */
-export const SHEET_ENTER_MS = 500;
-/** How long its exit animation runs (`data-[state=closed]:duration-300`). */
+/** How long `PanelSheet`'s enter slide runs: `--dur-sheet` (`styles/tailwind.css`, engineering/motion.md §3). */
+export const SHEET_ENTER_MS = 400;
+/** How long its exit slide runs (`ui/sheet.tsx`: `data-[state=closed]:duration-300`). */
 export const SHEET_EXIT_MS = 300;
 
 function Rethrow({ error }: { error: unknown }): never {

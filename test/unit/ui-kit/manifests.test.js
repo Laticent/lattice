@@ -17,14 +17,14 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const UI = path.join(ROOT, 'docs/src/components/ui');
 
-/** The kit: 32 components and 2 helpers. Adding a file here means writing its manifest. */
+/** The kit: 32 components and 6 helpers. Adding a file here means writing its manifest. */
 const KIT = [
 	'badge', 'breadcrumb', 'button', 'card', 'checkbox', 'collapsible', 'command', 'dialog', 'dropdown-menu',
 	'fire-once-button', 'help-tip', 'input', 'kbd', 'label', 'pill-tabs', 'popover', 'radio-group', 'resizable',
 	'scroll-area', 'select', 'separator', 'sheet', 'slider', 'sonner', 'stack', 'switch', 'table', 'tabs',
 	'textarea', 'toggle-group', 'toolbar', 'tooltip',
 	// helpers
-	'keyboard-inset', 'tap-away', 'toast-reach', 'use-isomorphic-layout-effect',
+	'keyboard-inset', 'swipe-dismiss', 'swipe-dismiss-hook', 'tap-away', 'toast-reach', 'use-isomorphic-layout-effect',
 ];
 
 /** App-only: Studio chrome, or tied to app code. They stay out of the kit and carry no manifest. */

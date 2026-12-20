@@ -50,6 +50,19 @@ function build() {
     }
   }
   rows.sort((a, b) => a.component.localeCompare(b.component) || a.part.localeCompare(b.part));
+  // THE UNITS a narrator can name (`guideUnits`): the Guide stamps them on the shown slide and a
+  // ring on anything inside one encloses its painted parts, whole. Scoped per comma alternative, so
+  // `a, b` becomes `section.x a, section.x b` rather than scoping `a` alone.
+  const units = [];
+  for (const m of loadAll()) {
+    if (!Array.isArray(m.guideUnits)) continue;
+    for (const u of m.guideUnits) {
+      const row = { component: m.name, unit: u.unit, at: scopeEach(`section.${m.name}`, u.at) };
+      if (u.parts) row.parts = u.parts;
+      units.push(row);
+    }
+  }
+  units.sort((a, b) => a.component.localeCompare(b.component) || a.at.localeCompare(b.at));
   // THE GESTURES ride the same projection, keyed by the component name the slide's section
   // carries as a class. They ship as the archetypes once and each component's own block, not 71 merged
   // copies of the same selectors (which cost the player 13.6 KB, measured 2026-09-28). The Guide
@@ -75,6 +88,20 @@ function build() {
     'export const GUIDE_HANDLES: readonly GuideHandle[] = ' +
     JSON.stringify(rows, null, '\t') +
     ';\n\n' +
+    '/** One unit a narrator can name (`guideUnits`), and its parts. engineering/decisions/2026-12-18-guide-addressing.md §3. */\n' +
+    'export type GuideUnitRow = {\n' +
+    '\t/** The component that declared it. */\n' +
+    '\tcomponent: string;\n' +
+    '\t/** The vocabulary word: stat, item, step, card, eyebrow, heading, cell. */\n' +
+    '\tunit: string;\n' +
+    '\t/** The unit, already scoped to its own section. */\n' +
+    '\tat: string;\n' +
+    '\t/** Part name to selector, scoped within the unit. */\n' +
+    '\tparts?: Readonly<Record<string, string>>;\n' +
+    '};\n\n' +
+    'export const GUIDE_UNITS: readonly GuideUnitRow[] = ' +
+    JSON.stringify(units, null, '\t') +
+    ';\n\n' +
     '/** A component\'s gesture contract, merged (`mergeGesture`): the units a bound sentence names,\n' +
     ' *  and the key beat. engineering/decisions/2026-09-27-guide-storyboards.md §7. */\n' +
     'export type GuideScene = {\n' +
@@ -93,6 +120,24 @@ function build() {
     JSON.stringify(gestures) +
     ';\n'
   );
+}
+
+/** `scope` prefixed to each top-level comma alternative of `selector` (commas inside parentheses stay). */
+function scopeEach(scope, selector) {
+  const out = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < selector.length; i++) {
+    const c = selector[i];
+    if (c === '(') depth++;
+    else if (c === ')') depth--;
+    else if (c === ',' && depth === 0) {
+      out.push(selector.slice(start, i));
+      start = i + 1;
+    }
+  }
+  out.push(selector.slice(start));
+  return out.map((s) => `${scope} ${s.trim()}`).join(', ');
 }
 
 function main() {

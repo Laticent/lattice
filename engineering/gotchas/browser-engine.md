@@ -593,6 +593,16 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Removable when:** Playwright gains touch scrolling for WebKit, or the synthesized gesture is shown to work
   on a fresh page.
 
+## The same screenshot clip shoots a different strip in puppeteer and Playwright after a scroll
+
+- **Symptom:** a pixel test that scrolls an element into view and then shoots a clip around it finds the
+  right pixels in WebKit and Firefox (Playwright) and nothing, or the wrong strip, in Chromium (puppeteer).
+- **Cause:** puppeteer measures `screenshot({ clip })` from the document's top-left; Playwright measures it from
+  the viewport's. Before any scroll the two agree, so the bug shows only on content below the fold.
+- **Fix:** read `window.scrollX/Y` with the rect, and add it to the clip on puppeteer only.
+  `test/integration/export-nightly/guide-dot.test.js` (`misses(page, documentClip)`) does this.
+- **Removable when:** the test drives every engine through one library.
+
 ## A visited link never shows its `:visited` color in a headless capture
 
 - **Symptom:** a test or a render opens a page after visiting a link's target, and the link still shows its
@@ -606,3 +616,18 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Fix:** launch with `channel: 'chromium'` (new headless mode) in a `launchPersistentContext`. Click each link
   from the page under test, `goBack()`, then screenshot and read the pixel colors.
 - **Removable when:** Playwright's default headless mode paints `:visited`.
+
+## Two animations that end in one stalled frame fire `animationend` in either order
+
+- **Symptom:** an e2e that asserts one closing node outlives another (a sheet's 400 ms overlay hold
+  over its 300 ms box hold) passes alone and fails under 4 workers. A `MutationObserver` sees the
+  overlay leave first. WebKit does this often under load; Chromium does it now and then.
+- **Cause:** a long main-thread stall makes both animations fall due in one rendering step. The
+  engine dispatches both `animationend` events in that step, in an order it chooses, and each
+  Radix portal unmounts on its own event. Nothing is drawn between the two, so the user never sees
+  the order.
+- **Fix:** assert what the user sees: count frames with `requestAnimationFrame` and check that the
+  overlay never leaves in an earlier frame than the box (`docs/e2e/sheet-reversal.spec.ts`, "a
+  closing sheet stays until its slide ends"). Prove the check can fail by shortening the overlay's
+  hold below the box's. Seen on #4379, 2026-12-20.
+- **Removable when:** never; it follows from how browsers batch animation events.

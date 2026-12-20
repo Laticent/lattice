@@ -683,3 +683,57 @@ test('the alias marker follows the switch rule too: with-spine beats no-spine in
   assert.equal(parseLayout('40/60 no-spine with-spine').rule, true);
   assert.equal(parseLayout('40/60 no-spine').rule, false);
 });
+
+// ── A reference link in a pane resolves like one anywhere else (followups.d/4136, retired by this fix) ──
+// markdown-it gathers a deck's link reference definitions (`[x]: url`) into `env.references` while it parses the whole
+// deck. A pane's body is rendered on its own (lib/engine/index.js `renderPane`), and its source holds no definition,
+// because markdown-it emits no token for one, so the carve has nothing to copy. The pane's render and its head
+// (`paneHeadHtml`) therefore read the deck's definitions. Before that, a pane printed the brackets as text, wherever the
+// definition was written: in the same pane, before the panes, or on another slide.
+const REF_HREF = 'https://example.com/doc';
+// A kept link also carries its real address and the safe new-tab attributes (content-policy.js `linkSafeAttrs`), so the
+// count reads the address and the words, whatever attributes follow.
+const refLinks = (html, text) => (html.match(new RegExp(`<a href="${REF_HREF.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*>${text}</a>`, 'g')) || []).length;
+const rawRefs = (html) => (html.match(/\[[^\]<]*\]\[x\]/g) || []).length;
+const refDeck = (body, front = '') => `---\ntheme: indaco\n${front}---\n\n${body}\n`;
+const REF_PANES = (left) => `<!-- @meta{columns} -->\n\n# Panes\n\n### Left\n\n${left}\n\n### Right\n\nPlain text.`;
+
+test('a reference link renders its href outside a pane and inside one, from a definition anywhere in the deck', () => {
+  const placements = {
+    'on the pane slide, after the panes': `# Outside\n\nSee [out][x].\n\n---\n\n${REF_PANES('See [in][x].')}\n\n[x]: ${REF_HREF}`,
+    'in the same pane': `# Outside\n\nSee [out][x].\n\n---\n\n${REF_PANES(`See [in][x].\n\n[x]: ${REF_HREF}`)}`,
+    'on an earlier slide': `# Outside\n\nSee [out][x].\n\n[x]: ${REF_HREF}\n\n---\n\n${REF_PANES('See [in][x].')}`,
+    'on a later slide': `# Outside\n\nSee [out][x].\n\n---\n\n${REF_PANES('See [in][x].')}\n\n---\n\n# Notes\n\n[x]: ${REF_HREF}`,
+  };
+  for (const [where, body] of Object.entries(placements)) {
+    const html = render(refDeck(body));
+    assert.equal(refLinks(html, 'out'), 1, `outside a pane, definition ${where}`);
+    assert.equal(refLinks(html, 'in'), 1, `inside a pane, definition ${where}`);
+    assert.equal(rawRefs(html), 0, `no brackets left as text, definition ${where}`);
+  }
+});
+
+test("a pane's title reads the deck's definitions too, on the wide slide and on a split page", () => {
+  const body = `<!-- @meta{columns} -->\n\n# Panes\n\n### Read [the doc][x]\n\nBody [one][x].\n\n### Right\n\nPlain text.\n\n[x]: ${REF_HREF}`;
+  for (const front of ['', 'size: portrait\n']) {
+    const html = render(refDeck(body, front));
+    assert.equal(refLinks(html, 'the doc'), 1, `the pane title links (${front || 'wide'})`);
+    assert.equal(refLinks(html, 'one'), 1, `the pane body links (${front || 'wide'})`);
+    assert.equal(rawRefs(html), 0);
+  }
+});
+
+test('the first definition of a label wins inside a pane as it does on a slide', () => {
+  // markdown-it keeps the FIRST definition of a label in the deck; a pane's own render must not let a later one win.
+  const body = `# One\n\n[x]: ${REF_HREF}\n\nSee [out][x].\n\n---\n\n${REF_PANES('See [in][x].')}\n\n---\n\n# Two\n\n[x]: https://example.com/other`;
+  const html = render(refDeck(body));
+  assert.equal(refLinks(html, 'out'), 1);
+  assert.equal(refLinks(html, 'in'), 1);
+  assert.doesNotMatch(html, /example\.com\/other/);
+});
+
+test('an undefined label stays text in a pane, as on a slide: nothing is invented', () => {
+  const html = render(refDeck(REF_PANES('See [in][nope].')));
+  assert.match(html, /See \[in\]\[nope\]\./);
+  assert.doesNotMatch(html, /<a href=[^>]*>in<\/a>/);
+});

@@ -6,6 +6,7 @@
  */
 
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { describe, it } from 'node:test';
 import {
   addressOf,
@@ -149,6 +150,23 @@ describe('a composed slide reaches no further than its panes, and the approval b
     assert.equal(out.ok, true);
     assert.doesNotMatch(out.text, /b\.example/);
     assert.match(out.text, /\[x\]: https:\/\/a\.example\//);
+  });
+
+  it('a reference link in a composed pane binds its winning definition, and the reader file renders it as a link', () => {
+    // The pane's link now renders (test/unit/core/panes.test.js, the reference-link tests), so what it points at is part of what the
+    // owner approved: its definition lives on a slide outside the lens, and the cut carries it to the reader's file.
+    const pane = '<!-- @meta{columns} -->\n## Q3\n\n### A\n- a1\n\n### B\n- See [the report][x].';
+    const body = ['<!-- @meta{lens=recap} -->\n# Cover', pane, '# Notes\n\n[x]: https://a.example/report'];
+    const lens = LENS('[{ title: "C", panes: ["Q3 › A", "Q3 › B"], at: { after: "Cover" } }]');
+    const text = approved(lens, body);
+    assert.equal(status(text).status, 'ok');
+    assert.deepEqual(status(text.replace('https://a.example/report', 'https://b.example/report')), { status: 'unavailable', reason: 'drifted' }, 'a new target drifts it');
+    assert.equal(status(text.replace('# Notes', '# Notes, renamed')).status, 'ok', 'failing arm: an edit beside the definition does not');
+    const out = materialize(open(text), 'recap');
+    assert.equal(out.ok, true);
+    assert.match(out.text, /^\[x\]: <?https:\/\/a\.example\/report>?$/im, 'the cut carries the definition (its label as markdown-it normalizes it)');
+    const { createEngine } = createRequire(import.meta.url)('../../../lib/engine');
+    assert.match(createEngine().render(out.text).html, /<a href="https:\/\/a\.example\/report"[^>]*>the report<\/a>/);
   });
 
   it('an `at` address of three parts names no slide: never its first part', () => {
