@@ -11,7 +11,8 @@
  *     Fresh content always wins when online — a deploy needs no SW version bump.
  *     Query-stringed navigations are served but never cached: Cache Storage
  *     ignores Cache-Control, and the OpenRouter OAuth callback (?code=…) — or
- *     any future secret-bearing URL — must not be persisted to disk.
+ *     any future secret-bearing URL — must not be persisted to disk. The one
+ *     exception is `?deck=<id>` alone, stored under the bare path.
  *   • Content-hashed assets  cache-first — IMMUTABLE (the hash IS the version; a byte
  *     change ships under a NEW path). Two families: our /playground/v/<hash>/ bundle
  *     (engine, runtime, theme CSS, KaTeX, Mermaid) AND Astro's own /_astro/ build chunks
@@ -146,17 +147,18 @@ self.addEventListener('activate', (event) => {
  */
 async function put(cacheName, request, response) {
 	if (!response?.ok) return;
+	const url = typeof request === 'string' ? request : request.url;
 	const seq = ++putSeq;
-	putOrder.set(request.url, seq);
+	putOrder.set(url, seq);
 	try {
 		const cache = await caches.open(cacheName);
 		await cache.put(request, response);
 	} catch (e) {
 		// Nothing was stored (a quota error, say), so nothing will sweep it: drop its number here.
-		if (putOrder.get(request.url) === seq) putOrder.delete(request.url);
+		if (putOrder.get(url) === seq) putOrder.delete(url);
 		throw e;
 	}
-	return sweep(cacheName, { url: request.url, seq });
+	return sweep(cacheName, { url, seq });
 }
 
 // ONE SWEEP PER BURST OF PUTS, NOT ONE PER PUT. A cold load puts every asset it fetches: on a fresh
@@ -285,9 +287,13 @@ async function sweepEntries(cacheName, fresh) {
 async function networkFirst(event) {
 	try {
 		const response = await fetch(event.request);
-		// Never persist a query-stringed URL (see the header: OAuth ?code=…).
-		if (!new URL(event.request.url).search) {
-			event.waitUntil(put(PAGES, event.request, response.clone()));
+		// Never persist a query-stringed URL (see the header: OAuth ?code=…). `?deck=<id>` alone is the Studio tab's own deck
+		// (2026-12-20-studio-deck-in-the-url.md): the page is the same, so it is stored under the bare path, as a refresh of
+		// the offline copy. Skipping it would freeze that copy, since every Studio tab now carries the param.
+		const url = new URL(event.request.url);
+		const onlyDeck = /^\?deck=[^&]*$/.test(url.search);
+		if (!url.search || onlyDeck) {
+			event.waitUntil(put(PAGES, onlyDeck ? url.origin + url.pathname : event.request, response.clone()));
 		}
 		return response;
 	} catch {
