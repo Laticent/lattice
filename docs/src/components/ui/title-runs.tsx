@@ -53,7 +53,4 @@ function TitleRuns({
   )
 }
 
-/** Whether a title's runs carry any mark: a surface with nothing to style can keep its plain string. */
-const hasMarks = (runs: readonly TitleRun[] | null | undefined): boolean => !!runs?.some((r) => r.m?.length)
-
-export { hasMarks, TitleRuns }
+export { TitleRuns }

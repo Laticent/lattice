@@ -65,8 +65,8 @@ about 10 KB gzipped before P7 brings the inline pass onto that path anyway. Rais
 and nothing about runs needs it now.
 
 **Choice: extend the kernel's scanner to emit runs.** Segno is still the authority on what the answer is:
-`test/unit/core/slide-title-runs.test.js` checks the scanner's runs against Segno's, mark for mark, on every heading in
-the repository and on the conformance cases. The scanner never ships Segno, and Segno never ships in the lint. At P7, when
+`test/unit/core/title-runs.test.js` checks the scanner's runs against Segno's, mark for mark, on every heading in
+the repository and on 50,000 seeded random titles of inline syntax. The scanner never ships Segno, and Segno never ships in the lint. At P7, when
 a render path reads Segno's inline pass, the runs move onto it (`followups.d/`).
 
 ### What the 80 differences were
@@ -94,16 +94,28 @@ any line:
 - **Escapes** (`\*`) become literal text.
 - **Code spans** match a closing run of the same length, with markdown-it's backtick cache, so an unclosed run never
   rescans.
-- **Raw HTML** is read by a scan of markdown-it's tag grammar (recheck calls markdown-it's own tag pattern exponential). `u`, `sup`, `sub` and `mark` open and close marks; any other tag is
-  dropped. An autolink (`<https://…>`) shows its address.
+- **Raw HTML** is read by a scan of markdown-it's tag grammar (recheck calls markdown-it's own tag pattern
+  exponential). `u`, `sup`, `sub` and `mark` open and close marks; any other tag is dropped. An autolink
+  (`<https://…>`) shows its address.
 - **Links and images** use CommonMark's bracket stack: a `]` looks back to the nearest open `[`, and a link's words stay
-  while its address goes. An image gives its alt text, plain. A link closes the brackets before it, as CommonMark does.
+  while its address goes. An image gives its alt text, plain. A link closes the brackets before it, as CommonMark does,
+  by raising a floor on the stack rather than visiting each bracket.
+- **One delimiter list.** Every `*`, `_` and `~~` run goes into one list in source order. A link that closes pairs only
+  the delimiters since its `[`, then drops them, so each is paired once. (The first cut kept a list per bracket and
+  copied it up at each `]`: quadratic on `[*a ` repeated, and a stack overflow on `[` and 130,000 stars. The checker's
+  review found it; the linear test now counts the module's own steps, which a copy cannot hide from.)
 - **Emphasis** pairs `*` and `_` runs by the flanking rules, the rule of three and the openers' floor, so it never
   looks back past a floor twice. A pair of two is strong (dropped), a pair of one is `em`. `~~` pairs as strikethrough;
   a single `~` is text. Delimiters that never pair stay as text.
 - **Most titles skip all of it.** A title with none of `` * _ ~ ` < [ \ `` is one run, read without the scan.
 - **Cached on the raw string.** `clean` and `titleRuns` share one bounded cache, so the outline, the motion sheet and the
   lint read a title once.
+- **Line endings** are read as markdown-it reads them: `\r\n` and a lone `\r` are line breaks.
+
+**Entities stay as written**, as `clean` always read them: `## Alpha &amp; omega` is "Alpha &amp; omega" in `text`, while
+the slide draws "Alpha & omega". Decoding named entities needs markdown-it's entity table, which neither the lint core nor
+Segno carries; three headings in the repository have one. It is logged in `followups.d/` with the move to Segno, and the
+oracle reads entities raw on purpose so the two agree on everything else.
 
 **One difference from markdown-it, on purpose.** When markdown-it meets a `[`, it scans ahead for the label's `]`, and
 that scan leaves two caches set: its backtick cache and its "an HTML comment ran unterminated" flag. So in a title with
@@ -125,8 +137,8 @@ Same machine, cold (each pass salted past the cache), median of 31 passes:
 
 | Row | Before (`clean`, text only) | After (`titleForms`, text and runs) |
 |---|---|---|
-| 2,000 seeded titles, 1 in 10 marked | 3.6 to 4.3 ms | 3.3 to 5.1 ms |
-| one hostile 10,000-character title | 0.9 to 1.2 ms | 1.4 to 2.0 ms |
+| 2,000 seeded titles, 1 in 10 marked | 3.3 to 4.3 ms | 3.3 to 5.1 ms |
+| one hostile 10,000-character title | 0.9 to 1.2 ms | 0.6 to 2.0 ms |
 
 About 2 µs a title either way, and the cache makes every later read of the same title free. The bench's `titles` tier
 gates on work (titles, runs produced, titles that needed the full scan); `ms` and `p95` are the cost record.

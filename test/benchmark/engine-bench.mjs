@@ -1383,7 +1383,8 @@ async function composeUndoRows(deckText) {
 // 20,864 headings are), so the row never moves with the corpus; a salt per pass keeps each read out of the cache, so it
 // times the scan. The hostile row is one 10,000-character title of every opener, unclosed. GATED ON WORK: `runs` (runs
 // produced) and `scanned` (titles that needed the full scan; the rest are one plain run) are the same on every machine,
-// so a moved count is a behavior change to re-bless with the PR saying why. `ms` and `p95` are the cost record.
+// so a moved count is a behavior change to re-bless with the PR saying why; `steps` (the kernel's loop and pairing
+// steps) is the work a quadratic regression would multiply. `ms` and `p95` are the cost record.
 function seededTitles(n) {
   let seed = 20261220;
   const rnd = () => {
@@ -1422,17 +1423,15 @@ async function titlesTier() {
   const rows = [];
   const time = (name, titles, passes) => {
     let salt = 0;
+    // The kernel's own counters (`titleStats`): titles that took the full scan, and the steps its loops took.
+    const st = kernel.titleStats;
     const read = () => {
       const p = salt++;
+      const scans0 = st?.scans ?? 0;
+      const steps0 = st?.steps ?? 0;
       let runs = 0;
-      let scanned = 0;
-      for (const t of titles) {
-        const s = `${t} ${p}`;
-        const f = kernel.titleForms(s);
-        runs += f.runs.length;
-        if (/[*_~`<[\]\\]/.test(s)) scanned++;
-      }
-      return { runs, scanned };
+      for (const t of titles) runs += kernel.titleForms(`${t} ${p}`).runs.length;
+      return { runs, scanned: (st?.scans ?? 0) - scans0, steps: (st?.steps ?? 0) - steps0 };
     };
     const work = read();
     const times = [];
@@ -1446,6 +1445,7 @@ async function titlesTier() {
   };
   time('titles · 2,000 seeded titles, 1 in 10 marked', seededTitles(2000), 21);
   time('titles · one hostile 10k-character title', ['*_~`<[\\!<!--<?'.repeat(1000)], 21);
+  time('titles · one 10k-character nest of open brackets', ['[*a '.repeat(2500)], 21);
   console.log('\n=== TITLES · text and runs, cold ===');
   for (const r of rows) console.log(`${r.dataset.padEnd(48)}${JSON.stringify(r.work).padEnd(44)}${r.ms.toFixed(2).padStart(9)}${r.p95.toFixed(2).padStart(9)}`);
   return { summary: rows };

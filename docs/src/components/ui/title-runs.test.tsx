@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { hasMarks, TitleRuns } from './title-runs';
+import { TitleRuns } from './title-runs';
 
 // A title's styled words (engineering/decisions/2026-12-20-title-text-and-runs.md). The point of the component is that
 // a title's words are TEXT: the suite pins the fixed mark-to-element map, and that nothing on the path parses markup.
@@ -49,11 +49,6 @@ describe('TitleRuns', () => {
 		expect(render(<TitleRuns runs={null} fallback="Slide 4" />).container.textContent).toBe('Slide 4');
 	});
 
-	it('says whether a title has anything to style', () => {
-		expect(hasMarks([{ t: 'plain' }])).toBe(false);
-		expect(hasMarks([{ t: 'a' }, { t: 'b', m: ['em'] }])).toBe(true);
-		expect(hasMarks(null)).toBe(false);
-	});
 });
 
 // THE GATE for the runs' surfaces: runs reach the page only through TitleRuns, as text. A markup sink in the component

@@ -2,12 +2,12 @@
 // the "unknown component" detection (the engine of the inline-validation badge)
 // are property-testable without rendering anything.
 
-import type { TitleRun } from '@/components/ui/title-runs';
 import { type LensRegistry, lensPairs } from '@/lib/lente-host';
 import { slideClassDirectives } from '../../../lib/core/class-directive-scan.mjs';
 import { parsePaneMarker } from '../../../lib/core/meta-door.mjs';
 import { separatorRanges } from '../../../lib/core/slide-boundaries.mjs';
 import { slideTitles } from '../../../lib/core/slide-title.mjs';
+import type { TitleRun } from '../../../lib/core/title-runs.mjs';
 import { slideSourceHidden } from '../../../lib/diagnostics/slice-equivalence-core.mjs';
 
 // WHERE A SLIDE BEGINS — asked once, of the one module that knows.

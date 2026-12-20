@@ -122,8 +122,6 @@ test('slideTitles carries runs beside the plain text, for the slide and each pan
   assert.deepEqual(t.runs, [{ t: 'Revenue grew; ' }, { t: 'costs', m: ['em'] }, { t: ' grew faster' }]);
   assert.deepEqual(t.panes, ['The chart', 'Plain old']);
   assert.deepEqual(t.paneRuns, [[{ t: 'The ' }, { t: 'chart', m: ['em'] }], [{ t: 'Plain ' }, { t: 'old', m: ['s'] }]]);
-  assert.deepEqual(slideTitle.headingRuns('# *x*'), [{ t: 'x', m: ['em'] }]);
-  assert.equal(slideTitle.headingRuns('no heading'), null);
   const none = slideTitle.slideTitles('just words');
   assert.equal(none.title, null);
   assert.equal(none.runs, null);
@@ -179,7 +177,7 @@ test('Segno is the oracle: the same runs on 50,000 seeded random titles built fr
   assert.deepEqual(differ.slice(0, 5), [], `${differ.length} of ${checked} titles read differently from Segno`);
 });
 
-test('the scan is linear on hostile input: 10x the input costs about 10x the reads', () => {
+test('the scan is linear on hostile input: 10x the input costs about 10x the work', () => {
   const shapes = {
     stars: (n) => '*a '.repeat(n),
     unders: (n) => '_a '.repeat(n),
@@ -199,14 +197,31 @@ test('the scan is linear on hostile input: 10x the input costs about 10x the rea
     processing: (n) => '<?'.repeat(n),
     mixed: (n) => '*_~`<[\\'.repeat(n),
     strongEm: (n) => '**a*'.repeat(n),
+    // Brackets that never close over delimiters, and links under open brackets: a copy per bracket, or a walk over
+    // every open bracket per link, made these quadratic (the checker's review of the first cut).
+    bracketStars: (n) => '[*a '.repeat(n),
+    openThenStars: (n) => `${'['.repeat(n)}${'*a '.repeat(n)}`,
+    openThenLinks: (n) => `${'['.repeat(n)}${'[a](b)'.repeat(n)}`,
+    nestedImages: (n) => `${'![a'.repeat(n)}${'](x)'.repeat(n)}`,
   };
   // A salt per call keeps each string out of the cache, so the scan runs.
   let salt = 0;
-  const cost = (s) => charReads(() => kernel.titleRuns(`${s}${salt++}`));
-  const total = (c) => c.reads + c.scanned;
+  // The helpers' reads and searches, plus the module's own count of its loop steps, tokens and delimiters: the second
+  // sees the work no string search shows (test/helpers/work-count.js says what it cannot see).
+  const cost = (s) => {
+    const st = kernel.titleStats;
+    const before = st.steps + st.tokens + st.delims;
+    const c = charReads(() => kernel.titleRuns(`${s}${salt++}`));
+    return { ...c, own: st.steps + st.tokens + st.delims - before };
+  };
+  const total = (c) => c.reads + c.scanned + c.own;
   for (const [name, shape] of Object.entries(shapes)) {
     const small = total(cost(shape(1000)));
     const big = total(cost(shape(10000)));
     assert.ok(big < small * 20, `${name}: 1k cost ${small}, 10k cost ${big} (ratio ${(big / small).toFixed(1)})`);
   }
+});
+
+test('a deep nest of brackets neither throws nor recurses', () => {
+  assert.deepEqual(runs(`[${'*'.repeat(130000)}`), [{ t: `[${'*'.repeat(130000)}` }]);
 });
