@@ -61,7 +61,7 @@ So: the deck **body** is the only channel every host renders live from the open 
    ```
    ---
    marp: true
-   theme: indaco
+   palette: indaco
    ---
    <script type="application/lattice-settings">
    class: no-progress

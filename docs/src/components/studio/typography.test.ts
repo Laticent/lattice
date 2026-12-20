@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { deckTypography, TYPOGRAPHY_OPTIONS, withTypography } from './typography';
 
-const deck = (fm: string) => `---\ntheme: indaco\n${fm}---\n\n# Hi\n`;
+const deck = (fm: string) => `---\npalette: indaco\n${fm}---\n\n# Hi\n`;
 
 describe('Studio typography control', () => {
 	it('lists the four curated sets from the engine, classic first', () => {

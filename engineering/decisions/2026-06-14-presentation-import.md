@@ -69,7 +69,7 @@ not pixels:
    (`var(--token)`; HARD RULE #3). "Faithful theme" reduces to *emit ~40–60
    custom-property values* off a 4–6-hex brand axis
    (`--brand-canvas/-accent/-bright/-alt`) — a tiny JSON-shaped output. Contract:
-   `design/theming.md`; existing path: `lib/theme/ai.js` + Theme Studio.
+   `design/theming.md`; existing path: `lib/palette/ai.js` + Theme Studio.
 3. **Imported images vendor to `data:` URIs.** The render target is a `srcdoc`
    iframe with no base URL, so any picture pulled from a source deck is stored
    as an IndexedDB blob and inlined at render time — same rule as the
@@ -120,7 +120,7 @@ judgment calls.
 **Theme track — palette → tokens (small, one-shot).** Hand the model the
 extracted colours + the `design/theming.md` contract; get back the ~40–60
 semantic token assignments (role mapping + 12-step categorical ramp +
-dark-variant + chart palette) — the call `lib/theme/ai.js` already shapes.
+dark-variant + chart palette) — the call `lib/palette/ai.js` already shapes.
 Shrinkable further: map colour→role heuristically, use the model only to fill
 and balance the ramp. Then run the deterministic contrast audit + scaffold.
 
@@ -138,7 +138,7 @@ lint + contrast-audit → (theme exports / content opens in the Drawing Board).*
 ## Phasing
 
 1. **Theme track, PPTX + logo** — highest value, lowest risk, mostly wiring
-   existing parts (`jszip` extract → `lib/theme/ai.js` → Theme Studio).
+   existing parts (`jszip` extract → `lib/palette/ai.js` → Theme Studio).
 2. **Theme track, PDF + website URL** — adds `pdfjs-dist` and the (proxied)
    URL lane.
 3. **Content track, PPTX** — IR → catalog-constrained mapping → deck opens in
@@ -148,7 +148,7 @@ lint + contrast-audit → (theme exports / content opens in the Drawing Board).*
 
 ## Open questions
 
-- **Per-deck or global** for imported themes/assets — inherits from
+- **Per-deck or global** for imported palettes/assets — inherits from
   `2026-06-09-drawing-board-asset-import.md`; resolve together.
 - **Type fidelity** vs. Lattice's fixed 12-token type scale
   (`engineering/typography.md`) and the sandbox's webfont limits — likely match
@@ -160,7 +160,7 @@ lint + contrast-audit → (theme exports / content opens in the Drawing Board).*
 
 The hard infrastructure exists: client-side render (`lib/playground`), the
 model ladder + OpenRouter PKCE (`architect-model.js`), the theme-AI path
-(`lib/theme/ai.js` + Theme Studio), in-browser lint + contrast audit, the
+(`lib/palette/ai.js` + Theme Studio), in-browser lint + contrast audit, the
 machine catalog (`dist/docs/components.json`), and the asset-vendoring design.
 The new work is the **ingest parsers (deterministic)** and the
 **catalog-constrained component mapper** — not new rendering, not new theming

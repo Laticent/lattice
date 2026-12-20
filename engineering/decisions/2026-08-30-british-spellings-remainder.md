@@ -107,7 +107,7 @@ map region and a tautological test — all three caught by review, none by a gat
 | `docs/src/lib/intent-search.ts` | 2 | `organisation: 'organization'` is a synonym KEY an author might type. The second hit is the comment recording that an earlier sweep rewrote this key and made it unreachable |
 | `lib/components/chart/map/map.basemap.world*.json` | 2 | Generated basemaps carrying the OECD alias |
 | `tools/build-basemap.world.js` | 1 | The OECD's real legal name, `organisation for economic co-operation and development` |
-| `design/theming.md`, `lib/base/base.docs.md`, `lib/theme/cvd.js` | 3 | All cite the dated filename `engineering/decisions/2026-06-16-colour-blindness-accessibility.md` |
+| `design/theming.md`, `lib/base/base.docs.md`, `lib/palette/cvd.js` | 3 | All cite the dated filename `engineering/decisions/2026-06-16-colour-blindness-accessibility.md` |
 | `docs/src/lib/intent-search.test.ts` | 1 | Asserts that `prioritising` and `prioritizing` rank the same components |
 | `test/unit/parsing/resolve-headline.test.js` | 1 | A deliberate mention: "This used to be the British `centre`" |
 | `test/unit/export/html-player.test.js` | 1 | A deliberate mention: a one-word prose fix, `analogue` → its US form, moves the built artifact |

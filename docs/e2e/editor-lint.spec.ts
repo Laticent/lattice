@@ -82,7 +82,7 @@ test('an unknown component makes Fix-all actionable; validation-off clears it', 
 // phone layout has no "Fix all" control, as the arm above assumes too.
 // Its `_class: kpii` is OLD on purpose: the typo is fixed, then the comment is migrated, in one Fix all.
 const FIX_ALL_DECK = [
-	'---', 'theme: indaco', '---', '', '# Title', '', '---', '', '<!-- @meta{layout=cards-grid} -->', '', '## Bets', '',
+	'---', 'palette: indaco', '---', '', '# Title', '', '---', '', '<!-- @meta{layout=cards-grid} -->', '', '## Bets', '',
 	'```md', '- **Speed.** ship weekly', '```', '', '- **Speed.** ship weekly', '- **Reach.** two markets', '',
 	'---', '', '<!-- _class: kpii -->', '', '## Numbers', '',
 ].join('\n');
@@ -108,7 +108,7 @@ test('@webkit-tablet @gecko Fix all fixes every live line in one click and leave
 // (engineering/decisions/2026-11-20-four-notes.md §5). Lint says so once (`plain-comment-notes`), and its fix
 // runs the whole-deck migration, so "Fix all" turns the old notes into `@note{…}` in one click.
 const OLD_NOTES_DECK = [
-	'---', 'theme: indaco', '---', '', '# Title', '', '<!-- Open on the drop. -->', '', '---', '', '## Two', '',
+	'---', 'palette: indaco', '---', '', '# Title', '', '<!-- Open on the drop. -->', '', '---', '', '## Two', '',
 	'<!-- Pause before the number. -->', '', '<!-- say: The pipeline holds. -->', '',
 ].join('\n');
 
@@ -131,7 +131,7 @@ test('@webkit-tablet @gecko Fix all migrates a deck whose speaker notes are plai
 // `<!-- {…} -->` record as `@meta`. One press of "Fix all" converts the deck, the same text
 // `lattice migrate meta` writes, and the slides render as before.
 const LEGACY_DECK = [
-	'---', 'theme: indaco', '---', '', '<!-- _class: title -->', '', '# Q3 review', '', '---', '',
+	'---', 'palette: indaco', '---', '', '<!-- _class: title -->', '', '# Q3 review', '', '---', '',
 	'<!-- _class: cards-grid -->', '<!-- _footer: Board, Q3 -->', '', '## Three bets', '', '- Reach', '  - two markets', '- Margin', '  - four points', '- Speed', '  - half the cycle', '',
 	'---', '', '<!-- {layout=kpi} -->', '', '## Revenue', '', '- $4.2M', '  - up 12%', '',
 ].join('\n');
@@ -161,7 +161,7 @@ test('@webkit-tablet @gecko Fix all converts an old directive-comment deck to @m
 // lint, so 501 inline-title cards on one slide need 501 passes and the last is refused (`max-passes`).
 // Run from the command palette, which every width offers (the phone layout has no "Fix all" button).
 const REFUSED_DECK = [
-	'---', 'theme: indaco', '---', '', '# Title', '', '---', '', '<!-- @meta{layout=cards-grid} -->', '', '## Bets', '',
+	'---', 'palette: indaco', '---', '', '# Title', '', '---', '', '<!-- @meta{layout=cards-grid} -->', '', '## Bets', '',
 	...Array.from({ length: 501 }, (_, i) => `- **Bet ${i}.** body ${i}`),
 	'',
 ].join('\n');
@@ -320,7 +320,7 @@ test('@webkit-tablet @gecko switching to Compose while Fix all runs writes nothi
 // live CodeMirror view which document position sits under it, and report that line. A test
 // that asked the DOM which line element contains the span would be asserting on the same
 // structure it is trying to check.
-const PLACEMENT_DECK = ['---', 'theme: indaco', 'FLUID: ture', '---', '', '# Placement', '', 'Body copy.', ''].join('\n');
+const PLACEMENT_DECK = ['---', 'palette: indaco', 'FLUID: ture', '---', '', '# Placement', '', 'Body copy.', ''].join('\n');
 
 /** The warning underline covering `needle` — never `.first()`, which follows whichever
  *  finding sorted earliest the moment a second rule fires on the deck. */
@@ -405,7 +405,7 @@ test('@smoke @phone-smoke @crosswidth @webkit-phone a bad render-target value un
 // YAML shows `fluid` nested under that key;
 // the export reads it as the register and ships the fluid viewer, outvoting the top-level
 // `fluid: false` two lines down.
-const NESTED_DECK = ['---', 'theme: indaco', 'export:', '  fluid: "true"', 'fluid: false', '---', '', '# Nested', '', 'Body copy.', ''].join('\n');
+const NESTED_DECK = ['---', 'palette: indaco', 'export:', '  fluid: "true"', 'fluid: false', '---', '', '# Nested', '', 'Body copy.', ''].join('\n');
 
 test('@crosswidth @webkit-phone a nested render-target key warns on the nested line', async ({ page }, testInfo) => {
 	await setEditorContent(page, NESTED_DECK);
@@ -430,7 +430,7 @@ test('@crosswidth @webkit-phone a nested render-target key warns on the nested l
 // `npm run lint:deck` and nothing in the Studio, while the editor autocompleted the right one.
 // The unit test in editor-diagnostics.test.ts proves every register's rule fires through the
 // builder; this arm proves the running Studio paints one — the surface an author sees.
-const REGISTER_DECK = ['---', 'theme: indaco', 'fit: tirm', '---', '', '# Fit', '', 'Body copy.', ''].join('\n');
+const REGISTER_DECK = ['---', 'palette: indaco', 'fit: tirm', '---', '', '# Fit', '', 'Body copy.', ''].join('\n');
 
 test('a mistyped register value (`fit: tirm`) underlines its front-matter line', async ({ page }, testInfo) => {
 	await setEditorContent(page, REGISTER_DECK);

@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Deck settings · one rule everywhere"
 footer: "Lattice · switches"

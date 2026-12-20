@@ -21,7 +21,7 @@ vi.mock('./font-embed.js', () => ({ previewFontFaceCss: () => '' }));
 import { renderMarkdown } from '../lib/render-engine';
 import { clearDeckMemo, clearSliceCache, createSingleSlideRenderer } from './single-slide-render';
 
-const opts = { themeBase: 'https://x/themes/', runtimeUrl: 'https://x/rt.js' };
+const opts = { themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' };
 
 type Host = HTMLElement & { __latticeRestyleSig?: string; __latticePendingLoad?: boolean; __latticeWriteGen?: number; __latticeStaleRewrites?: number };
 

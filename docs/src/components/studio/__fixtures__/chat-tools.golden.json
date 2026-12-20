@@ -58,7 +58,7 @@
 			"find_text",
 			"replace_text",
 			"check_deck",
-			"set_theme",
+			"set_palette",
 			"set_finish",
 			"chart_from_data",
 			"create_deck",
@@ -76,7 +76,7 @@
 			"find_text",
 			"replace_text",
 			"check_deck",
-			"set_theme",
+			"set_palette",
 			"set_finish",
 			"chart_from_data",
 			"create_deck",
@@ -97,7 +97,7 @@
 			"find_text",
 			"replace_text",
 			"check_deck",
-			"set_theme",
+			"set_palette",
 			"set_finish",
 			"chart_from_data",
 			"render_slide",
@@ -116,7 +116,7 @@
 			"find_text",
 			"replace_text",
 			"check_deck",
-			"set_theme",
+			"set_palette",
 			"set_finish",
 			"chart_from_data",
 			"render_slide",
@@ -138,7 +138,7 @@
 			"find_text",
 			"replace_text",
 			"check_deck",
-			"set_theme",
+			"set_palette",
 			"set_finish",
 			"chart_from_data",
 			"create_deck",
@@ -156,7 +156,7 @@
 			"find_text",
 			"replace_text",
 			"check_deck",
-			"set_theme",
+			"set_palette",
 			"set_finish",
 			"chart_from_data",
 			"create_deck",
@@ -177,7 +177,7 @@
 			"find_text",
 			"replace_text",
 			"check_deck",
-			"set_theme",
+			"set_palette",
 			"set_finish",
 			"chart_from_data",
 			"render_slide",
@@ -196,7 +196,7 @@
 			"find_text",
 			"replace_text",
 			"check_deck",
-			"set_theme",
+			"set_palette",
 			"set_finish",
 			"chart_from_data",
 			"render_slide",
@@ -241,7 +241,7 @@
 					"properties": {
 						"key": {
 							"type": "string",
-							"description": "The key, e.g. finish, mode, theme, venue."
+							"description": "The key, e.g. finish, mode, palette, venue."
 						}
 					},
 					"required": [
@@ -676,11 +676,11 @@
 				}
 			}
 		},
-		"set_theme": {
+		"set_palette": {
 			"type": "function",
 			"function": {
-				"name": "set_theme",
-				"description": "Change the deck's theme (its palette) on the draft. Same as setting the `theme:` front-matter key.",
+				"name": "set_palette",
+				"description": "Change the deck's palette (its colors) on the draft. Same as setting the `palette:` front-matter key.",
 				"parameters": {
 					"type": "object",
 					"properties": {
@@ -885,7 +885,7 @@
 		"find_text": "read",
 		"replace_text": "draft",
 		"check_deck": "read",
-		"set_theme": "draft",
+		"set_palette": "draft",
 		"set_finish": "draft",
 		"chart_from_data": "draft",
 		"render_slide": "read",
@@ -901,8 +901,8 @@
 		"replace_text",
 		"set_finish",
 		"set_front_matter",
-		"set_terms",
-		"set_theme"
+		"set_palette",
+		"set_terms"
 	],
 	"activity": {
 		"read_component": "Reading a component…",
@@ -916,7 +916,7 @@
 		"find_text": "Searching the deck…",
 		"replace_text": "Replacing words…",
 		"check_deck": "Checking the deck…",
-		"set_theme": "Changing the theme…",
+		"set_palette": "Changing the palette…",
 		"set_finish": "Changing the finish…",
 		"chart_from_data": "Building a chart…",
 		"render_slide": "Looking at the slide…",

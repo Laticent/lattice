@@ -28,11 +28,11 @@ const ROOT = path.join(__dirname, '..', '..', '..');
 
 // Keys this comparison cannot ask the section about, each for a reason:
 //   class   has its own gate (class-directive-scan.test.js): the engine also merges the deck class in.
-//   theme   is deck-only and picks the stylesheet; the engine writes no per-slide attribute for it.
+//   palette is deck-only and picks the stylesheet; its per-slide stamp keeps marp-core's name, `data-theme`.
 //   pagination (and Marp's `paginate`) is no slide directive: the engine derives `data-paginate` from front matter's
 //           `pagination:`, the `no-pagination` / `with-pagination` classes and the component manifest, and ignores
 //           a comment (test/unit/engine/directive-scope.test.js pins that). The scan resolves no value.
-const SKIPPED_KEYS = new Set(['class', 'theme', 'paginate', 'pagination']);
+const SKIPPED_KEYS = new Set(['class', 'palette', 'paginate', 'pagination']);
 
 const htmlUnescape = (s) => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 
@@ -43,7 +43,7 @@ describe('scanMetaSource ≡ the engine, over the committed corpus, for every ap
       let src;
       try { src = fs.readFileSync(path.join(ROOT, rel), 'utf8'); } catch { return null; }
       const fm = src.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n/);
-      if (!fm || !/^\s*(marp|theme|split):/m.test(fm[1])) return null;
+      if (!fm || !/^\s*(marp|palette|split):/m.test(fm[1])) return null;
       // A directive comment, or a record (the corpus is records since the meta sweep, slice D).
       if (!/<!--\s*(?:_?[A-Za-z]+\s*(:|-->)|@meta\{)/.test(src)) return null;
       return { rel, src };
@@ -133,7 +133,7 @@ describe('scanMetaSource ≡ the engine, for the keys no committed deck exercise
       slides.push(KEYS.map((k) => `<!-- _${k}: ${VAL[k][(i + 1) % 3]} -->`).join('\n') + `\n\n# Spot ${i}`);
       slides.push(`# Inherits ${i}`);
     }
-    const src = `---\nmarp: true\ntheme: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
+    const src = `---\nmarp: true\npalette: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
     const html = createEngine().render(src, undefined, { preview: true }).html;
     const sections = [...html.matchAll(/<section\b([^>]*)>/g)].map((m) => m[1]);
     const scanned = scanMetaSource(src).slides.slice(2);

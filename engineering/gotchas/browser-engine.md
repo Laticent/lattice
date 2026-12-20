@@ -11,7 +11,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   Both were attributed to a Chromium engine quirk in the "Marp for VS
   Code" extension's bundled webview browser, and gated project-wide via
   HARD RULE #12 (`checkThemeHasSelectors` in `tools/check-ownership.js`,
-  scoped to `themes/*.css`).
+  scoped to `palettes/*.css`).
 - **Why retired:** re-tested empirically against a real, current Chromium
   build (131.0.6778.204 — the same one `lattice.js`/CLI/docs
   playground render with) — both forms behaved exactly per spec, 5/5

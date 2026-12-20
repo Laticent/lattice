@@ -8,7 +8,7 @@
       "description": "Use when reviewing a deck for accessibility: contrast, alt text and @alt notes, reading order, color as the only signal, type size, captions and motion.",
       "kind": "operate",
       "studio": true,
-      "tokens": 3636
+      "tokens": 3637
     },
     {
       "name": "before-after",
@@ -44,7 +44,7 @@
       "description": "Use when rendering, exporting, sharing or checking a finished deck from a terminal: PDF, PowerPoint, images, player, handouts.",
       "kind": "operate",
       "studio": false,
-      "tokens": 3634
+      "tokens": 3636
     },
     {
       "name": "component-showcase",
@@ -71,7 +71,7 @@
       "description": "Use when writing a whole deck from a blank file: narrative arc, front matter, picking layouts, the 10/10 bar and the ship checklist.",
       "kind": "make",
       "studio": true,
-      "tokens": 3394
+      "tokens": 3396
     },
     {
       "name": "diagram",
@@ -89,7 +89,7 @@
       "description": "Use when editing or restructuring a deck that already exists: find its argument, reorder, split or merge slides, keep the author's voice and change only what was asked.",
       "kind": "operate",
       "studio": true,
-      "tokens": 3382
+      "tokens": 3383
     },
     {
       "name": "fact-check",
@@ -116,7 +116,7 @@
       "description": "Use when turning lint, Coach or overflow findings into fixes: reading `lattice lint` output, the common rule ids and their fixes, and fitting a slide without shrinking type.",
       "kind": "operate",
       "studio": true,
-      "tokens": 3907
+      "tokens": 3909
     },
     {
       "name": "import",
@@ -125,7 +125,7 @@
       "description": "Use when bringing outside content into Lattice: pasted Markdown, a Marp deck, a PowerPoint or PDF, then cleaning the result into the house deck shape.",
       "kind": "operate",
       "studio": false,
-      "tokens": 3713
+      "tokens": 3715
     },
     {
       "name": "lens",
@@ -161,7 +161,7 @@
       "description": "Use when changing how a deck looks without changing what it says: theme, color mode, preset, finish, mode, registers, per-slide modifiers, or a better-fitting layout.",
       "kind": "operate",
       "studio": true,
-      "tokens": 3287
+      "tokens": 3291
     },
     {
       "name": "review-slides",
@@ -188,16 +188,16 @@
       "description": "Use when working in Lattice Studio or answering how to: its panels, keyboard verbs, where decks are stored, and what the Studio chat can and cannot do.",
       "kind": "operate",
       "studio": true,
-      "tokens": 5708
+      "tokens": 5709
     },
     {
       "name": "theme",
       "file": "design/skills/theme.md",
       "title": "Create a theme",
-      "description": "Use when creating a new palette (`themes/<name>/<name>.css`): the token contract, AA contrast, categorical colors and both modes.",
+      "description": "Use when creating a new palette (`palettes/<name>/<name>.css`): the token contract, AA contrast, categorical colors and both modes.",
       "kind": "make",
       "studio": true,
-      "tokens": 5802
+      "tokens": 5808
     },
     {
       "name": "typography",

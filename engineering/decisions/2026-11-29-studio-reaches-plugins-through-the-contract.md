@@ -324,7 +324,7 @@ Inline syntax is the most exposed shape: it runs on every slide, over prose anyo
 
 **Amended 2026-12-04 (§0):** S5 keeps size and faces. The color half below lands on #3562, where the owner chose "Mermaid derives its colors from core tokens"; S5 reads what #3562 ships rather than building a second color path.
 
-**`lib/theme/voice.js`**, beside #3663's `lib/theme/contract.js`. It holds the roles a library sees, as data, in **two halves that resolve differently**.
+**`lib/palette/voice.js`**, beside #3663's `lib/palette/contract.js`. It holds the roles a library sees, as data, in **two halves that resolve differently**.
 
 **Color: read by token, validated against the contract.**
 
@@ -567,7 +567,7 @@ was built:
    Mermaid's and keeps naming tokens. What changed is WHO READS them: both readers are the host's now (point 3), so no
    plugin reads a token itself. §5's `catLabel(n)` pair (`cat-on-fill` on `cat-{n}-fill`) named tokens #3562 renamed;
    no adapter needs it, so it is not in the voice.
-2. **`lib/theme/voice.js`.** Color roles `text`, `heading`, `muted`, `label`, `error`, each an `{ink, ground}` pair, held
+2. **`lib/palette/voice.js`.** Color roles `text`, `heading`, `muted`, `label`, `error`, each an `{ink, ground}` pair, held
    inside `contractPairs()` by `test/unit/theme/voice.test.js` (the error ink is `--warn` on `--bg`, as §5 drew it: the
    ink every plugin error surface already uses). Faces `body` and `mono`, read by token. Not `label` yet: the sketch
    finish re-points `--font-label` on `sketch-headings` slides too, and the CLI's offline reader re-points only for a
@@ -575,11 +575,11 @@ was built:
    roles `label` (`--fs-meta`), `title` (`--fs-body-compact`), `key` and `value` (`--fs-body`), each within a pixel of
    the literal it replaced; `textPx` derives the px from `lib/typography/scale.js` (the source of every `--fs-*`
    value), not a second table. `resolveVoice(read)` reports `resolved`, `pending` or `missing` as §5 drew it.
-3. **The host builds it, and the reader moved.** A plugin may not import `lib/theme` (tools/structure.js keeps it in
+3. **The host builds it, and the reader moved.** A plugin may not import `lib/palette` (tools/structure.js keeps it in
    its folder), so `lib/plugins/host-voice.js` builds the voice for each host and hands it over as `ctx.voice`: the
    bake's (`bakeVoice`, over `readScopeToken`), the runtime pass's (`browserVoice`, over the live section), and a
    hydrate's type half (`typeVoiceOf`, self-contained so the CLI export page can serialize it). Mermaid's browser
-   reader moved unchanged from the pass (`openSectionReader`) to `lib/theme/voice-reader.js`, with `srgbToRgba` and
+   reader moved unchanged from the pass (`openSectionReader`) to `lib/palette/voice-reader.js`, with `srgbToRgba` and
    `writtenSide`. §5 said the browser side would use `ctx.token`; that reader cannot resolve `light-dark()` to the
    spelling Mermaid needs, so the probe reader moved instead.
 4. **Size: the slide's own `--fs-*`, from one table.** §5 named `ctx.textScale`, and the first build took the chart

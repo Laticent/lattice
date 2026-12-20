@@ -1,7 +1,7 @@
 ---
 marp: true
 size: portrait
-theme: indaco
+palette: indaco
 ---
 
 <!-- @meta{layout=team-profile, class=sides} -->

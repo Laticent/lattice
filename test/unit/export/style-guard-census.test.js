@@ -99,7 +99,7 @@ const CENSUS = {
 	'docs/src/components/studio/export/deck-export.js': {
 		guards: 1,
 		why:
-			'exportMarp — a saved library theme written as themes/<name>.css in the Marp bundle, which the ' +
+			'exportMarp — a saved library theme written as palettes/<name>.css in the Marp bundle, which the ' +
 			"recipient's Marp wraps in a <style>. (The Markdown export embeds nothing since 2026-11-16.)",
 	},
 	'lib/layout/bridge.js': {

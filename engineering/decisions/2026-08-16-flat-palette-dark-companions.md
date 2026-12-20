@@ -7,7 +7,7 @@ summary: ONE of at least three prerequisites for #1527 — it removes the flat-o
 
 **2026-08-16 · branch `claude/flat-palette-dark-companions-fk0djy` · #1640 item 1**
 
-**Area:** `themes/*.css`, `lib/base/base.tokens.css`
+**Area:** `palettes/*.css`, `lib/base/base.tokens.css`
 
 ## Why this exists
 
@@ -66,7 +66,7 @@ move in total (`--on-accent-soft` reads `--accent` and does not). It is
 structurally the same shape, and it is excluded on purpose rather than by oversight:
 #1640 item 3 already measured it as an IMPROVEMENT under the flip (white on carbone's
 bright lime → its curated near-black, 12.15:1 where base's white was 1.59:1 — NOT the
-10.95:1 that `themes/carbone.css:83` annotates, which is `--accent` on `--bg`). It
+10.95:1 that `palettes/carbone.css:83` annotates, which is `--accent` on `--bg`). It
 survives here because the sweep's
 first filter was "does the DARK value move", and carbone's flat override happens to
 equal base's dark arm — so it moves only in LIGHT, which is why it is an improvement
@@ -85,7 +85,7 @@ The first cut wrote that dark accent out as a hand-copied literal,
 `light-dark(var(--brand-accent), #82C8E5)`. Adversarial review killed it, and the
 objection is worth recording because it generalizes: **ten new hexes whose correctness
 depends on a hand-maintained equality that no gate checks.** `tools/new-theme.js`
-scaffolds a new palette from `themes/indaco.css` verbatim, so every future palette would
+scaffolds a new palette from `palettes/indaco.css` verbatim, so every future palette would
 have started life with indaco's blue anchoring its ramp, 40 lines from the `--accent`
 the author actually edits, with `word-cloud spectrum` the only surface that reveals the
 error. That is the #1181 shape exactly — a distant re-tune breaking a surface through a
@@ -94,7 +94,7 @@ duplicated value.
 What ships is the form that has no literal to drift:
 
 ```css
-/* themes/indaco.css */
+/* palettes/indaco.css */
 --seq-500: var(--accent);   /* was: var(--brand-accent) */
 ```
 
@@ -249,7 +249,7 @@ and produced no change at all.
 `test/unit/palette/paired-token-parity.test.js` fails any palette that overrides a base
 `light-dark()` pair with a flat value. It resolves both sides through the merged map —
 base's declaration evaluated through the PALETTE's leaves, which is what catches the
-`var(--accent)` indirection a text comparison misses. Validated by reverting `themes/`:
+`var(--accent)` indirection a text comparison misses. Validated by reverting `palettes/`:
 it reports exactly the 26 palette files the browser sweep found, and zero after.
 
 Exempt: a genuinely single-canvas palette (carbone). A `-dark` wrapper is NOT exempt
@@ -306,7 +306,7 @@ measurement. Same for the flat `--diagram-critical` in each a11y palette.
   controls — both counts appear in earlier drafts of this note and 31 / 1612 is current.
 - `node --test test/unit/palette/cvd-palette.test.js` — 8 pass (was 4; both arms now)
 - `node --test test/unit/palette/paired-token-parity.test.js` — 31 pass; 26 failures when
-  `themes/` is reverted to `origin/main`
+  `palettes/` is reverted to `origin/main`
 - Gallery PDFs rebuilt and compared page-by-page at 60 and 150 dpi: pixel-identical
 - Every consumer of the status trio measured on a dark section through the real composed
   engine sheet, `main` vs branch — checklist rows and discs, verdict-grid badges and

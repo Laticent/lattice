@@ -96,7 +96,7 @@ const FOLDERS = {
   'lib/': 'The engine source. Every folder is listed below.',
   'spec/': 'The hand-written specs: Lattice-Flavored Markdown, the Diagnostic Protocol, the Lattice Timing Track.',
   'test/': 'Unit and integration tests, fixtures and committed baselines. Every folder is listed below.',
-  'themes/': 'The palettes: one folder per theme, each supplying the color tokens.',
+  'palettes/': 'The palettes: one folder per theme, each supplying the color tokens.',
   'kit/': 'The Marp kit: a sample deck and its VS Code extension.',
   'packages/': 'The engine\'s publish folder `packages/lattice/`: its package.json (name, version, exports, dependencies). `npm pack` there stages the shipped files in first.',
   // lib/ folders that hold no code the import graph sees (CSS, images, a README)

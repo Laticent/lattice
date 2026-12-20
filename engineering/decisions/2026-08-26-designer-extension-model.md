@@ -22,7 +22,7 @@ summary: >
   WARNING, and the warning is the valuable half because under engine-first the injection
   changes no pixel on the CLI — it buys portability to the Marp and standalone paths.
   Guardrails WARN AND COACH rather than block, per #29's split, and most of the machinery
-  already exists unwired (`gateThemeCss` in `lib/theme/gate.js`, `cvd-audit --themes-dir`).
+  already exists unwired (`gateThemeCss` in `lib/palette/gate.js`, `cvd-audit --themes-dir`).
   The FOURTH axis — how many caller CSS slots and what each means — is deliberately left
   OPEN with four candidates and their tradeoffs, because it is the one choice that cannot
   be reversed cheaply once a CLI surface ships. The note itself proposes no code; the
@@ -34,7 +34,7 @@ tags: [cli, theming, css, cascade, extensibility, designer, export]
 
 # The designer extension model (2026-08-26)
 
-**Area:** `lattice-emulator.js`, `lib/engine/css.js`, `lib/theme/*`, the CLI surface
+**Area:** `lattice-emulator.js`, `lib/engine/css.js`, `lib/palette/*`, the CLI surface
 **Prompted by:** the #1804 cascade flip, and a finding from #1739 that did not travel with it
 
 ---
@@ -50,7 +50,7 @@ part of §2's "no door" claim have drifted. A fact-check against `main` at `ad12
   sheet, a caller's `--css` sheet included, as the base `lattice`, and `ThemeStore.cssFor` →
   `composeCss` builds the sheet. Engine and theme now share one kernel (half of §5's
   obligation 1), but no caller overlay comes after the theme chain.
-- **The §1 bug persists, for a new reason.** Re-run on `main` (CLI HTML export, `theme: indaco`,
+- **The §1 bug persists, for a new reason.** Re-run on `main` (CLI HTML export, `palette: indaco`,
   a `--css` sheet with `:root { --accent: #FF00FF }`): the caller's `--accent` lands about 660
   bytes before indaco's, under the same selector, with no warning. The cause is now base-first
   splicing, not concatenation order. Checked by byte order in the output file, not by computed
@@ -78,7 +78,7 @@ part of §2's "no door" claim have drifted. A fact-check against `main` at `ad12
   `Fabricate.tsx` is gone. Line numbers moved: `THEME_IMPORT_RE` and `composeCss` are at
   `lib/engine/css.js:62` and `:621`, `resolveThemeImports` and `cssFor` at
   `lib/engine/themes.js:166` and `:206`, and the Mermaid var reader at `lattice.js:1896`. A
-  palette name now resolves to `themes/<name>/<name>.css` and falls back to installed packages.
+  palette name now resolves to `palettes/<name>/<name>.css` and falls back to installed packages.
   An unknown `theme:` in front matter renders in the default with a warning; an unknown
   `--palette` still exits 1.
 - **One attribution.** §6 quotes "authors can do what they want" as #29's own words. The split is
@@ -126,7 +126,7 @@ lost when the work re-lands in another is invisible to every gate we have.**
 
 Real Chromium, computed values off `document.documentElement`, on the CLI HTML export
 path. Fixture: `mytheme.css` containing `@import 'lattice'; :root { --accent: #FF00FF;
---text-body: #123456 }`, passed as `--css`, against a deck declaring `theme: indaco`.
+--text-body: #123456 }`, passed as `--css`, against a deck declaring `palette: indaco`.
 
 | | `--accent` | `--text-body` |
 |---|---|---|
@@ -177,7 +177,7 @@ Chromium, this working tree) confirms a **Theme faculty exists** under Craft to 
 scope, offering "Choose deck theme" and "Choose finish". It does NOT confirm the
 hand-editable **CSS view** — that claim rests on #1839/#1841's changelog fragments
 (*"the stylesheet you edit IS the theme"*) and on `gateThemeCss` existing in
-`lib/theme/gate.js` and being imported by `docs/src/components/studio/Fabricate.tsx`,
+`lib/palette/gate.js` and being imported by `docs/src/components/studio/Fabricate.tsx`,
 not on reaching the editor by clicking. A route or a precondition I did not find may
 gate it.
 
@@ -313,7 +313,7 @@ Most of the machinery exists and is simply unwired from the CLI:
 |---|---|
 | `gateThemeCss` — safety, contract conformance, import allowlist | exists, shared kernel, used by the Studio, **not wired to the CLI** |
 | `cvd-audit.js --themes-dir` | exists, already accepts an external directory |
-| `contrast-audit` / `checkHljsContrast` | exist, hard-scoped to `themes/` — need a path argument |
+| `contrast-audit` / `checkHljsContrast` | exist, hard-scoped to `palettes/` — need a path argument |
 | anything checking a caller's component / finish / motion rules | **missing** |
 
 An overlay lint must be a **thinner and different** thing than the engine gates. HARD RULE #3
@@ -346,7 +346,7 @@ No code changes. The behavior described in §1 is shipping on `main` today: a ca
 `--css` sheet is silently outranked by the palette. That is deliberate for now — the scope
 chosen for this pass was the decision record alone — but it means anyone passing `--css` with
 token overrides between #1804 and the implementation gets no warning, and the workaround is
-`:root:root` or writing into the package's `themes/` directory.
+`:root:root` or writing into the package's `palettes/` directory.
 
 Also not verified here: whether PPTX and the exported HTML player show the same inversion. They
 share the `${css}` document shell with the HTML path by construction, so the same-code-path

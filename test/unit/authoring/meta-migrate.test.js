@@ -17,7 +17,7 @@ const load = async () => {
     raw: m,
   };
 };
-const FM = '---\ntheme: indaco\n---\n\n';
+const FM = '---\npalette: indaco\n---\n\n';
 const COMPONENTS = new Set(['cards', 'kpi']);
 
 test('a directive comment becomes a `@meta` record on the same line', async () => {

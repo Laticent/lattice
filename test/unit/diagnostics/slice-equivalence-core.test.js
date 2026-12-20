@@ -47,7 +47,7 @@ test('splitSlides pairs a `~~~` fence too', () => {
 });
 
 test('frontMatterOf returns the block verbatim, or empty', () => {
-  assert.equal(core.frontMatterOf('---\ntheme: lattice\n---\n# Hi'), '---\ntheme: lattice\n---\n');
+  assert.equal(core.frontMatterOf('---\npalette: lattice\n---\n# Hi'), '---\npalette: lattice\n---\n');
   assert.equal(core.frontMatterOf('# Hi'), '');
 });
 
@@ -870,9 +870,9 @@ test('positionIsTrustworthy refuses a panes deck in every marker spelling, and a
 test('needsPaneMap: a deck whose panes are written as records needs the map, as one written in comments does', () => {
   // The sweep (tools/slice-equivalence.mjs) asked its own `_pane:` regex, so a records deck went unmapped and every
   // slide was refused a position it could have had.
-  const two = (m) => `---\ntheme: indaco\n---\n\n<!-- @meta{layout=columns} -->\n\n${m('list')}\n### A\n\n- a\n\n${m('list')}\n### B\n\n- b\n`;
+  const two = (m) => `---\npalette: indaco\n---\n\n<!-- @meta{layout=columns} -->\n\n${m('list')}\n### A\n\n- a\n\n${m('list')}\n### B\n\n- b\n`;
   assert.equal(core.needsPaneMap(two((p) => `<!-- _pane: ${p} -->`)), true);
   assert.equal(core.needsPaneMap(two((p) => `<!-- {pane=${p}} -->`)), true);
   assert.equal(core.needsPaneMap('<!-- @meta{layout=columns} -->\n\n## A\n'), true);
-  assert.equal(core.needsPaneMap('---\ntheme: indaco\n---\n\n<!-- @meta{layout=cards} -->\n\n## A\n'), false);
+  assert.equal(core.needsPaneMap('---\npalette: indaco\n---\n\n<!-- @meta{layout=cards} -->\n\n## A\n'), false);
 });

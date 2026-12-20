@@ -1,5 +1,5 @@
 /**
- * Unit: lib/theme/serialize.js — derived token map → themes/<name>/<name>.css text.
+ * Unit: lib/palette/serialize.js — derived token map → palettes/<name>/<name>.css text.
  *
  * Proves the emitted CSS (1) names a valid @theme directive, (2) imports the
  * engine, (3) parses back through the SAME parser the contrast gate uses, and
@@ -10,10 +10,10 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { deriveTheme, requiredTokenList } = require('../../../lib/theme/derive.js');
-const { serializeTheme, themeAsset } = require('../../../lib/theme/serialize.js');
-const { auditVars } = require('../../../lib/theme/contrast.js');
-const { STARTERS } = require('../../../lib/theme/starters.js');
+const { deriveTheme, requiredTokenList } = require('../../../lib/palette/derive.js');
+const { serializeTheme, themeAsset } = require('../../../lib/palette/serialize.js');
+const { auditVars } = require('../../../lib/palette/contrast.js');
+const { STARTERS } = require('../../../lib/palette/starters.js');
 
 // Same parser shape as test/unit/palette/contrast.test.js (light-dark aware),
 // widened to accept `_` in token names (hljs-built_in).

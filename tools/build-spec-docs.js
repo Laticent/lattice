@@ -92,7 +92,7 @@ const SPECS = [
       'The normative specification for a Lattice palette: what a palette file holds, the tokens it must declare, the ramps and contrast rules it must meet, and what a reader must refuse.',
     intro:
       'New to palettes? The [token tour](/craft/themes/tokens/) teaches the same tokens in plain words. The reference ' +
-      'implementation is `lib/theme/` in the Lattice repository.',
+      'implementation is `lib/palette/` in the Lattice repository.',
   },
   {
     source: 'spec/LPM-1.0.md',

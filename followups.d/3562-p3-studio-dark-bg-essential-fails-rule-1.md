@@ -18,7 +18,7 @@ source: https://github.com/Laticent/lattice/pull/3562
                    validateEssentials accepts any hex, and Foundry runs the gate only on a
                    hand-edited theme (Foundry.tsx ~443), so the author never sees it. Measured
                    in node, not seen in the Studio.
-       where     — lib/theme/derive.js validateEssentials; docs/src/components/studio/Foundry.tsx.
+       where     — lib/palette/derive.js validateEssentials; docs/src/components/studio/Foundry.tsx.
        done when — a derived theme that fails §4.3 shows its findings before Save, or the form
                    refuses a dark bg essential with a plain reason.
        evidence  — a Studio screenshot of the warning on a dark-bg essential.

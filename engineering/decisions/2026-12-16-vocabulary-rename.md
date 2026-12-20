@@ -73,7 +73,7 @@ so every file in the tree uses the new words.
 - `themes/` → `palettes/`; `themes/<name>/<name>.css` → `palettes/<name>/<name>.css`; package export
   `@laticent/lattice/themes/<name>.theme.css` → `@laticent/lattice/palettes/<name>.palette.css`
   (`dist/palettes/` already uses the word).
-- `lib/core/deck-settings.js` (`key: 'theme'`, label "Theme", `themeNames`, rule `unknown-theme`),
+- `lib/core/deck-settings.js` (`key: 'theme'`, label "Theme", `paletteNames`, rule `unknown-palette`),
   `lib/core/resolve-palette.js`, `lib/core/front-matter-key.js`, the runtime, the Studio pickers,
   Foundry's saved palettes and their storage keys.
 - **A palette name left under `theme:`** is a lint error with a `--fix` that rewrites it (palette and
@@ -258,6 +258,35 @@ Recorded verbatim on #4273 with their event ids.
    first answer. Under the new term map a layout is how a slide is built, which is what this key
    picks for the cover. The rename script has no cover rule, `cover` → `cover-layout` stays in
    `lib/authoring/retired-deck-keys.js`, and `2026-11-23-cover-layout.md` is unchanged.
+
+### 6.1 Calls made while doing R4 (open to the owner on the card)
+
+- **The minified palettes ship in `dist/palettes-min/`.** `dist/palettes/` already holds the
+  flattened palettes that `tools/build-default-bundle.js` writes (and the package exports), and
+  `tools/build-css.js` rewrites its own folder wholesale, so the two cannot share one folder.
+  `dist/themes/` is gone.
+- **The deck fact `deck.theme` keeps its name for now.** It reads `palette:` already. Its name is
+  locked for good (`lib/core/deck-facts.lock.json`): renaming it retires the row at a new catalog
+  version and leaves a tombstone. Once R6 lands, "theme" means the whole look, so the name misleads.
+  Owner decision: retire it for `deck.palette` at catalog version 2, or keep it.
+- **The package kind and the Studio asset kind stay `theme`** in R4 (`lattice packages list --type
+  theme`, the package store's `theme/` folder, a saved Studio asset's `kind: 'theme'`). They are
+  stored on users' disks and in browser storage, and R6 makes `theme` the whole look, so R6 decides
+  them with the preset rename.
+- **The Marp bridge maps the key both ways now, not in R5.** The bundle writes the deck's
+  `palette:` as Marp's `theme:` on the same line (Marp picks its theme only from `theme:`), and the
+  fold reads it back as `palette:` on that line, the way `pagination:` ↔ `paginate:` already works
+  (`lib/export/bundle-front-matter.js`, `lib/core/settings-block-fold.js`). Without it a bundle
+  would open in VS Code with the wrong colors. R5 keeps the stale-key lint and the Studio fix.
+- **The rendered section keeps `data-theme` / `--theme`.** It is marp-core's stamp, and
+  `lib/base/base.modifiers.css` and every exported artifact key on it. Renaming it changes exported
+  bytes, which needs the owner's sign-off with dark and light renders. Owner decision: keep it, or
+  rename it to `data-palette` in its own export change.
+- **The Marp bundle's folder of Marp themes is `palettes/`.** It holds the deck's palettes as Marp
+  themes. Owner decision: keep `palettes/`, or call it `themes/` because Marp reads it as themes.
+- **CI path filters and one hook follow the folder.** `.github/workflows/{ci,docs,docs-preview,publish-kits}.yml`
+  watch `palettes/**` where they watched `themes/**`, and `lefthook.yml`'s `^themes/` reads `^palettes/`. Without
+  it a palette change would skip the jobs that test it. Owner sign-off: these are CI and hook edits.
 
 ## 7. Risks
 

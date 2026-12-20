@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · Spectrum keys"
 footer: "spectrum: solid left thick · card-spectrum: solid thick · trim-spectrum: mono"

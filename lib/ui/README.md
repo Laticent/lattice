@@ -47,7 +47,7 @@ Two checks, one for each way the two hosts can come apart.
    - The table below lists every Radix data attribute and `--radix-*` property each `ui/` component
      keys on (next section).
 2. **The two renders must match** (`docs/e2e/control-parity.spec.ts`, `@smoke`, so it runs on
-   every PR that touches `docs/`, `lib/` or `themes/`: a Radix bump, a player change, a layer change). The spec exports `examples/player-controls.md` with this
+   every PR that touches `docs/`, `lib/` or `palettes/`: a Radix bump, a player change, a layer change). The spec exports `examples/player-controls.md` with this
    repo's CLI and opens the real Studio components on `/proto/controls/` in the same palette. In
    light and dark, it pixel-compares a ghost button, a pressed button, an outline icon button, a
    keyboard-focused button (ring and outline), a toolbar and an open menu with a highlighted row,

@@ -305,7 +305,7 @@ not logged as follow-ups):
   Measured by rendering the quadrant gallery: **0 of 8 labels overlap any
   `.quadrant-tint`**. `cornerPositions` moved them outside the plot box. So
   `.quadrant-label` is `bearsText: false`.
-- **`themes/a11y-base.css:391-396` textures `.chart-key-swatch[data-cat]` inside
+- **`palettes/a11y-base.css:391-396` textures `.chart-key-swatch[data-cat]` inside
   `section.scatter` and `section.slope`.** Neither member calls
   `buildSvgLegend`. Those selector arms match nothing.
 

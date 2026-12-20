@@ -4,7 +4,7 @@
  *
  * The player's policy is `font-src data:`, so a face whose every source is another URL can only
  * fail. The CLI's deck sheet names its faces `url(fonts/…)`, which `assemblePlayer` always
- * stripped; the Studio's names them `url(/playground/v/<hash>/themes/fonts/…)`, which it did not.
+ * stripped; the Studio's names them `url(/playground/v/<hash>/palettes/fonts/…)`, which it did not.
  * Shipped, those dead faces put `error` entries in `document.fonts`, made Chromium pick a broken
  * exact weight over a working merged range (the #2728 toolbar regression), and blocked the
  * identical-file font merge in every Studio export. One rule now covers both hosts.
@@ -24,7 +24,7 @@ test('stripUnloadableFontFaces drops a face whose every source is a non-data URL
 	];
 	const drop = [
 		face('CliRelative', "url('fonts/playfair-400.woff2')"),
-		face('StudioAbsolute', 'url(/playground/v/1a96cd309b82/themes/fonts/outfit-400.woff2)format("woff2")'),
+		face('StudioAbsolute', 'url(/playground/v/1a96cd309b82/palettes/fonts/outfit-400.woff2)format("woff2")'),
 		face('Remote', 'url("https://example.com/x.woff2")'),
 	];
 	const css = `a{color:red}${drop[0]}${keep[0]}${drop[1]}${keep[1]}${drop[2]}${keep[2]}b{color:blue}`;
@@ -35,7 +35,7 @@ test('an assembled player keeps no @font-face outside the embedded block, from e
 	const docHtml = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Faces</title>
 <style id="lattice-embedded-fonts">@font-face{font-family:Outfit;font-weight:400;src:url(data:font/woff2;base64,AA)}</style>
-<style>${face('Outfit', 'url(fonts/outfit-400.woff2)')}${face('Outfit', 'url(/playground/v/1a96cd309b82/themes/fonts/outfit-400.woff2)format("woff2")')}section[data-lattice-slide]{font-family:Outfit}</style>
+<style>${face('Outfit', 'url(fonts/outfit-400.woff2)')}${face('Outfit', 'url(/playground/v/1a96cd309b82/palettes/fonts/outfit-400.woff2)format("woff2")')}section[data-lattice-slide]{font-family:Outfit}</style>
 </head><body><section data-lattice-slide="1" id="1"><h1>Faces</h1></section></body></html>`;
 	const { html } = await buildPlayerHtml({ docHtml, source: '# Faces\n', now: 0 });
 	for (const [, attrs, body] of html.matchAll(/<style([^>]*)>([\s\S]*?)<\/style>/gi)) {

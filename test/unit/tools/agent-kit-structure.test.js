@@ -155,7 +155,7 @@ test('agent kit structure', { skip }, async (t) => {
 
 	await t.test('all three generator canons ship', () => {
 		const doc = fs.readFileSync(path.join(KIT, 'reference', 'studio-prompts.md'), 'utf8');
-		const { THEME_CANON } = require(path.join(ROOT, 'lib', 'theme', 'ai.js'));
+		const { THEME_CANON } = require(path.join(ROOT, 'lib', 'palette', 'ai.js'));
 		const { COMPONENT_CANON } = require(path.join(ROOT, 'lib', 'layout', 'ai.js'));
 		assert.ok(doc.includes(String(THEME_CANON).trim()), 'THEME_CANON missing or altered');
 		assert.ok(doc.includes(String(COMPONENT_CANON).trim()), 'COMPONENT_CANON missing or altered');
@@ -204,7 +204,7 @@ test('agent kit structure', { skip }, async (t) => {
 		const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-slot-'));
 		const deck = path.join(tmp, 'd.md');
 		// `#` where agenda reads `##`: a slot-contract error. (A `-` list was the fixture until W2 made either marker valid.)
-		fs.writeFileSync(deck, ['---', 'theme: cuoio', '---', '', '<!-- @meta{layout=agenda} -->', '', '# What we cover', '', '1. Pipeline', '2. Hiring', ''].join('\n'));
+		fs.writeFileSync(deck, ['---', 'palette: cuoio', '---', '', '<!-- @meta{layout=agenda} -->', '', '# What we cover', '', '1. Pipeline', '2. Hiring', ''].join('\n'));
 		const out = execFileSync(process.execPath, [path.join(KIT, 'review', 'check.mjs'), deck, '--json'], { encoding: 'utf8' });
 		fs.rmSync(tmp, { recursive: true, force: true });
 		const rules = JSON.parse(out).files[0].findings.map((f) => f.rule);
@@ -220,7 +220,7 @@ test('agent kit structure', { skip }, async (t) => {
 		const deck = path.join(tmp, 'd.md');
 		fs.writeFileSync(
 			deck,
-			['---', 'theme: cuoio', '---', '', '## Next Steps', '', '- Continue monitoring', ''].join('\n'),
+			['---', 'palette: cuoio', '---', '', '## Next Steps', '', '- Continue monitoring', ''].join('\n'),
 		);
 		// A SECOND deck, whose heading carries a period qualifier. `## Q2 Results` is
 		// the deck canon's own worked example of a bad heading and the checker used
@@ -228,7 +228,7 @@ test('agent kit structure', { skip }, async (t) => {
 		const dated = path.join(tmp, 'q.md');
 		fs.writeFileSync(
 			dated,
-			['---', 'theme: cuoio', '---', '', '## Q2 Results', '', '- Continue monitoring', ''].join('\n'),
+			['---', 'palette: cuoio', '---', '', '## Q2 Results', '', '- Continue monitoring', ''].join('\n'),
 		);
 		const out = execFileSync(process.execPath, [check, deck, dated, '--json'], { encoding: 'utf8' });
 		const report = JSON.parse(out);
@@ -578,7 +578,7 @@ test('agent kit structure', { skip }, async (t) => {
 		const readme = fs.readFileSync(path.join(KIT, 'authoring', 'README.md'), 'utf8');
 		assert.match(readme, /pagination:\s*true/, 'the authoring README never shows front matter');
 		assert.doesNotMatch(readme, /marp:\s*true/, 'the authoring README teaches Marp front matter (2026-11-17-agent-pack.md)');
-		assert.match(readme, /theme:/, 'the authoring README never shows how to pick a theme');
+		assert.match(readme, /palette:/, 'the authoring README never shows how to pick a palette');
 		assert.match(readme, /modifiers\.md/, 'the authoring README never points at the modifier catalog');
 	});
 
@@ -722,15 +722,15 @@ test('agent kit structure', { skip }, async (t) => {
 	 * Every theme a generated deck or skeleton names has to be a palette Lattice ships.
 	 * This test used to pin the three palettes the Marp kit registers, because the kit's
 	 * render route was marp-cli. It is now `npx @laticent/lattice`, which knows every
-	 * palette under themes/ (2026-11-17-agent-pack.md §4.2).
+	 * palette under palettes/ (2026-11-17-agent-pack.md §4.2).
 	 */
 	await t.test('no generated file names a theme Lattice does not ship', () => {
-		const shipped = new Set(fs.readdirSync(path.join(ROOT, 'themes')).flatMap((d) => [d, `${d}-dark`]));
+		const shipped = new Set(fs.readdirSync(path.join(ROOT, 'palettes')).flatMap((d) => [d, `${d}-dark`]));
 		const offenders = [];
 		for (const rel of kitMarkdown()) {
 			if (rel.startsWith('skills/') || rel.startsWith('library/')) continue; // verbatim copies
-			for (const m of readKit(rel).matchAll(/^theme:\s*([a-z0-9-]+)\s*$/gm)) {
-				if (!shipped.has(m[1])) offenders.push(`${rel}: theme: ${m[1]}`);
+			for (const m of readKit(rel).matchAll(/^palette:\s*([a-z0-9-]+)\s*$/gm)) {
+				if (!shipped.has(m[1])) offenders.push(`${rel}: palette: ${m[1]}`);
 			}
 		}
 		assert.deepEqual(offenders, [], 'A generated deck or skeleton names a theme Lattice does not ship; the render stops with "unknown palette".');
@@ -898,7 +898,7 @@ test('agent kit structure', { skip }, async (t) => {
 		assert.ok(tokens <= 990, `start.md is ${tokens} o200k tokens, over its 990 budget (1,500 on Claude's count)`);
 		const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, 'packages', 'lattice', 'package.json'), 'utf8'));
 		assert.ok(start.startsWith(`# Write a Lattice deck (engine ${version})\n`), 'start.md names the engine version it describes');
-		assert.match(start, new RegExp(`^theme: ${require('../../../lib/core/default-palette').DEFAULT_PALETTE}$`, 'm'), 'start.md teaches the default palette');
+		assert.match(start, new RegExp(`^palette: ${require('../../../lib/core/default-palette').DEFAULT_PALETTE}$`, 'm'), 'start.md teaches the default palette');
 		assert.doesNotMatch(start, /^marp:/m);
 		assert.doesNotMatch(start, /_class/, 'start.md teaches the slide record, not the retired directive');
 		assert.match(start, /`<!-- @meta\{NAME\} -->`/);
@@ -1005,7 +1005,7 @@ test('agent kit structure', { skip }, async (t) => {
 		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-pack-'));
 		try {
 			const deck = path.join(dir, 'skeletons.md');
-			fs.writeFileSync(deck, `---\ntheme: indaco\npagination: true\n---\n\n${blocks.join('\n\n---\n\n')}\n`);
+			fs.writeFileSync(deck, `---\npalette: indaco\npagination: true\n---\n\n${blocks.join('\n\n---\n\n')}\n`);
 			const startFile = path.join(dir, 'start-deck.md');
 			fs.writeFileSync(startFile, `${startDeck}\n`);
 			const examples = fs.readdirSync(path.join(KIT, 'examples')).filter((f) => f.endsWith('.md')).map((f) => path.join(KIT, 'examples', f));

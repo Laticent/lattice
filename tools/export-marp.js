@@ -18,8 +18,8 @@
  *                            level; producer choices, not deck front matter)
  *     lattice.css          — the palette-blind engine stylesheet (minified)
  *     fonts/*.woff2        — every face lattice.css's @font-face srcs point at
- *     themes/<palette>.css — the deck's palette (+ -dark) and every palette either extends
- *                            (paletteClosure, from THEME_EDGES), minified (from dist/themes/)
+ *     palettes/<palette>.css — the deck's palette (+ -dark) and every palette either extends
+ *                            (paletteClosure, from THEME_EDGES), minified (from dist/palettes-min/)
  *     lattice-runtime-min.js,
  *     mermaid-v11-min.js   — render diagrams + components when opened as HTML
  *     .vscode/settings.json — registers the themes for the Marp VS Code preview
@@ -109,7 +109,7 @@ function die(msg) { console.error(`export-marp: ${msg}`); process.exit(1); }
  * defeats outright, so a deck saved by Notepad or PowerShell `>` exported to a Marp bundle
  * carrying the DEFAULT palette's theme files while its own front matter declared another —
  * #1349 recurring one file over, at the ninth ingest. Measured on a `theme: cuoio` deck:
- * before, the bundle shipped `themes/indaco*.css`; after, `themes/cuoio*.css`, and the
+ * before, the bundle shipped `palettes/indaco*.css`; after, `palettes/cuoio*.css`, and the
  * bundle is otherwise identical to the same deck's LF twin.
  *
  * `\r\n?` covers Windows CRLF and classic-Mac lone CR at identical cost; a reader-style
@@ -129,8 +129,8 @@ function readDeckSource(deckPath) {
  * `lattice` is not a theme edge — it ships as lattice.css via STATIC_ASSETS.
  */
 function paletteClosure(palette) {
-  const { themeChain } = require('../lib/theme/chain.mjs');
-  const { THEME_EDGES } = require('../lib/theme/edges.generated.mjs');
+  const { themeChain } = require('../lib/palette/chain.mjs');
+  const { THEME_EDGES } = require('../lib/palette/edges.generated.mjs');
   const out = [];
   for (const root of [palette, `${palette}-dark`]) {
     for (const name of themeChain(root, THEME_EDGES)) if (!out.includes(name)) out.push(name);
@@ -141,16 +141,18 @@ function paletteClosure(palette) {
 /**
  * Read the deck's palette from its front matter, or null — through the shared top-level reader the
  * CLI and the engine use (`topLevelRegisterValue`), so a preset that recommends a
- * `theme:` (engineering/decisions/2026-11-20-deck-preset-study.md §5 D1) picks the palette the bundle
- * ships, and a trailing YAML comment (`theme: cuoio  # brand`) no longer drops the deck to the default
+ * `palette:` (engineering/decisions/2026-11-20-deck-preset-study.md §5 D1) picks the palette the bundle
+ * ships, and a trailing YAML comment (`palette: cuoio  # brand`) no longer drops the deck to the default
  * while the engine renders `cuoio`.
  */
 function readTheme(src) {
+  // A bundle deck being re-exported carries its palette as Marp's `theme:`: fold it back first, as the engine reads it.
+  src = require('../lib/core/settings-block-fold').foldSettingsBlock(src);
   // The `^---\r?\n` anchor is deliberate: it reads the deck as `readDeckSource` hands it, so the
   // ingest boundary stays the one place a BOM or a lone CR is folded (test/unit/core/line-endings.test.js).
   const m = src.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n/);
   if (!m) return null;
-  const t = require('../lib/core/front-matter-key').topLevelRegisterValue(m[1].replace(/\r$/gm, ''), 'theme');
+  const t = require('../lib/core/front-matter-key').topLevelRegisterValue(m[1].replace(/\r$/gm, ''), 'palette');
   return t && /^[A-Za-z0-9_-]+$/.test(t) ? t : null;
 }
 
@@ -557,23 +559,23 @@ function main(argv) {
     console.log('  the deck\'s HTML could not be separated from what runs, so the bundle shows ALL of it as text. Remove the raw HTML and export again.');
   }
 
-  // 3) the deck's palette (+ -dark) under themes/, MINIFIED (from dist/themes/),
+  // 3) the deck's palette (+ -dark) under palettes/, MINIFIED (from dist/palettes-min/),
   //    under the readable `<palette>.css` name marp/VS Code register by @theme —
   //    AND every palette either one extends, transitively. The recipient's Marp
   //    resolves `@import 'parent'` against its own theme set, so a missing ancestor
   //    renders the deck without its colors (atelier-dark → atelier; a11y-deuteranopia
   //    → a11y-base → onyx). The chain comes from the declared graph (THEME_EDGES,
-  //    lib/theme/chain.mjs), the same one the Studio's producer walks.
+  //    lib/palette/chain.mjs), the same one the Studio's producer walks.
   const themeFiles = paletteClosure(palette).map((n) => `${n}.css`);
   const bundledThemes = [];
   for (const f of themeFiles) {
-    const min = path.join(ROOT, 'dist', 'themes', f.replace(/\.css$/, '-min.css'));
-    if (fs.existsSync(min)) { copyCssInto(min, path.join(dest, 'themes', f)); bundledThemes.push(`themes/${f}`); }
+    const min = path.join(ROOT, 'dist', 'palettes-min', f.replace(/\.css$/, '-min.css'));
+    if (fs.existsSync(min)) { copyCssInto(min, path.join(dest, 'palettes', f)); bundledThemes.push(`palettes/${f}`); }
   }
   // The deck's OWN palette must ship, not just a parent of it: a palette declared in the
   // graph but missing from a stale dist/ would otherwise ship only its ancestor, and Marp
   // would fall back to its default theme without a word (the Studio producer throws here too).
-  if (!bundledThemes.includes(`themes/${palette}.css`)) die(`unknown palette '${palette}' — no dist/themes/${palette}-min.css (run \`npm run build\`)`);
+  if (!bundledThemes.includes(`palettes/${palette}.css`)) die(`unknown palette '${palette}' — no dist/palettes-min/${palette}-min.css (run \`npm run build\`)`);
   const themesList = ['lattice.css', ...bundledThemes];
 
   // 4) the shared static assets — minified stylesheet (→ lattice.css), runtime,

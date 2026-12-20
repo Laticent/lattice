@@ -183,7 +183,7 @@ the result, end on the decision":
 ```markdown
 ---
 size: 4k
-theme: indaco
+palette: indaco
 pagination: true
 header: "Northwind Clinics · Ops review"
 ---
@@ -289,7 +289,7 @@ The rota holds every day but Monday, and winter adds a fifth more walk-ins.
 - **The new voice.** Contractions removed, jargon added, numbers reformatted
   from "$190k" to "USD 190,000". Fix: match the author's style, not yours.
 - **The front-matter drive-by.** You "cleaned up" `header:` or switched
-  `theme:` during a content edit. Fix: front matter changes only when asked.
+  `palette:` during a content edit. Fix: front matter changes only when asked.
 
 ---
 

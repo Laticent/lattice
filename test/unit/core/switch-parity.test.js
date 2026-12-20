@@ -31,7 +31,7 @@ const section = (md) => createEngine().render(md).html.match(/<section\b[^>]*>[\
   .replace(/<lat-pane class="[^"]*"/g, '<lat-pane')
   // Attribute ORDER follows which directives the slide wrote; parity is about the values.
   .replace(/<(section|div)\b([^>]*)>/g, (_, tag, attrs) => `<${tag} ${(attrs.match(/[\w:-]+="[^"]*"/g) || []).sort().join(' ')}>`);
-const deck = (deckClass, slide) => `---\ntheme: indaco${deckClass ? `\nclass: ${deckClass}` : ''}\n---\n\n${slide}`;
+const deck = (deckClass, slide) => `---\npalette: indaco${deckClass ? `\nclass: ${deckClass}` : ''}\n---\n\n${slide}`;
 
 for (const [kind, body] of Object.entries(BODIES)) {
   test(`every switch: a deck-wide no-X renders as the slide's own, and a slide's with-X beats it (${kind} slide)`, () => {

@@ -85,7 +85,7 @@ const SURFACES = [
 		kind: 'local',
 		match: (f) =>
 			['lattice.js', 'package.json', 'packages/lattice/package.json', 'package-lock.json', '.github/workflows/ci.yml'].includes(f) ||
-			(/^(lib|themes|tools|test|assets\/fonts|examples|exemplars|kit)\//.test(f) && !f.endsWith('.docs.md')),
+			(/^(lib|palettes|tools|test|assets\/fonts|examples|exemplars|kit)\//.test(f) && !f.endsWith('.docs.md')),
 		// The venue ratchet is a blocking queue leg of its own (`integration-venue`), so it travels with the slice.
 		command:
 			'tools/wait-for.sh --job integration --timeout 3600 -- npm run test:integration:pr && tools/wait-for.sh --job venue --timeout 1800 -- npm run --silent check:venue-conformance -- --strict && tools/wait-for.sh --job regress --timeout 3600 -- npm run regress',
@@ -94,7 +94,7 @@ const SURFACES = [
 	{
 		surface: 'visual taste: demo deck, light and dark',
 		kind: 'local',
-		match: (f) => /^(lib\/components|lib\/base|themes)\/.*\.css$/.test(f),
+		match: (f) => /^(lib\/components|lib\/base|palettes)\/.*\.css$/.test(f),
 		command: 'npm run preview   # then SendUserFile the PNGs; the owner spot-checks taste only',
 		why: 'the one visual check that may go to the owner, with the artifact attached',
 	},

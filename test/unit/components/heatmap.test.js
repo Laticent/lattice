@@ -146,7 +146,7 @@ describe('heatmap — the quantized ramp', () => {
   // The value IS printed on the fill here, which the chart family otherwise
   // refuses. What buys the exception is quantizing: five chosen stops, each
   // carrying an ink solved against the fill that stop actually paints (the
-  // theme's `--seq-N` / `--on-seq-N`, built by lib/theme/ramps.js). These arms
+  // theme's `--seq-N` / `--on-seq-N`, built by lib/palette/ramps.js). These arms
   // hold the CONTRACT the kernel and the stylesheet share, because an ink is only
   // correct for the fill it was solved against, so a step that means one thing in
   // the kernel and another in CSS is a silent contrast failure.

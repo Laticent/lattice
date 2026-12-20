@@ -77,7 +77,7 @@ Measured on the built Studio with the SAME deck pasted twice:
 | | slide 1 renders | `paginate: true` |
 |---|---|---|
 | clean | `One / body` | pagination mark painted |
-| BOM | `theme: indaco paginate: true` — the YAML, set as the slide | no mark; the directive was never read |
+| BOM | `palette: indaco paginate: true` — the YAML, set as the slide | no mark; the directive was never read |
 
 It then persisted and survived a reload, so this was durable corruption of the author's source
 rather than a transient paint, and it would ride into every export.

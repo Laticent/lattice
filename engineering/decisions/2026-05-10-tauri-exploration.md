@@ -90,7 +90,7 @@ Direct from authoring intent (May 2026):
   color-scheme stays independent of the deck palette.
 - **Brand theming.** Users author their own palettes from brand
   colors with live iterative preview, producing portable
-  `themes/<brand>.css` files.
+  `palettes/<brand>.css` files.
 - **Extensions & connectors.** Public plugin API. First-party
   features (PDF export, Mermaid, Anthropic, etc.) ship as extensions
   through the same API third parties will use. Connectors share
@@ -408,7 +408,7 @@ Constraints the desktop shell must absorb:
   source. PPTX is the one format that genuinely needs a Node sidecar
   in v1.x — but via PNG-per-slide + `pptxgenjs` assembly, not Marp.
   All other formats are achievable from inside the WebView.
-- **11+ palettes** already in `themes/`. Any palette-contract
+- **11+ palettes** already in `palettes/`. Any palette-contract
   extension we add has to apply to all of them.
 - **Slides are 1280×720.** PNG export at `--image-scale 3` (3840×2160).
 - **Two galleries** (`examples/gallery.md`, `examples/mermaid-gallery.md`)
@@ -730,7 +730,7 @@ folder onto the app icon.
 
 - Tree render, expand/collapse, file-type icons (deck / theme /
   image / mermaid)
-- Click `.md` → editor; click `.css` in `themes/` → ThemeStudio if
+- Click `.md` → editor; click `.css` in `palettes/` → ThemeStudio if
   it passes the palette-contract check, else plain text (v1 can
   simplify to plain text only — ThemeStudio integration is v1.x
   polish)
@@ -966,7 +966,7 @@ beats single file because we'll want more than just settings:
 ├── settings.json        # main settings
 ├── extensions.json      # recommended extensions for this workspace
 ├── snippets/            # workspace-scoped slide snippets
-└── themes/              # workspace-scoped palettes
+└── palettes/              # workspace-scoped palettes
 ```
 
 #### User config — the other half
@@ -989,7 +989,7 @@ additions:
 ├── settings.json          # user-tier settings
 ├── keybindings.json       # custom keyboard shortcuts
 ├── snippets/              # user-level snippets
-├── themes/                # user-authored themes (not tied to a workspace)
+├── palettes/                # user-authored themes (not tied to a workspace)
 ├── extensions/            # installed extensions (actual code)
 └── state/
     ├── recent-workspaces.json
@@ -1351,7 +1351,7 @@ properties.
 | App chrome | Toolbar, panels, dialogs, focus states | Synthetic mock screen |
 | Contrast matrix | WCAG AA result for every text-on-surface pair | Token-pair derivation |
 
-**Output.** A real `themes/<brand>.css` file — same shape as built-in
+**Output.** A real `palettes/<brand>.css` file — same shape as built-in
 palettes. Themes authored in the app are **portable**: drop the file
 into a CLI Lattice install and it works. No proprietary lock-in.
 

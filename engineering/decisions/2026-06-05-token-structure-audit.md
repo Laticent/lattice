@@ -7,7 +7,7 @@ summary: Splits the overloaded decorative --text-muted token into independent co
 
 **Date:** 2026-06-05
 **Status:** implemented (phase 1)
-**Scope:** `lib/base/`, `themes/*.css`, `tools/contrast-audit.js`,
+**Scope:** `lib/base/`, `palettes/*.css`, `tools/contrast-audit.js`,
 `tools/check-ownership.js`, `lib/base/base.docs.md`, `design/theming.md`
 
 ## Symptom

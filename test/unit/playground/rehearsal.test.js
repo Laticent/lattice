@@ -26,7 +26,7 @@ const DECK = [
 describe('parseSlides', () => {
   test('splits on --- and drops front matter', async () => {
     const { parseSlides } = await load();
-    const withFm = '---\ntheme: x\n---\n\n# A\n\n---\n\n# B';
+    const withFm = '---\npalette: x\n---\n\n# A\n\n---\n\n# B';
     assert.equal(parseSlides(withFm).length, 2);
   });
 });

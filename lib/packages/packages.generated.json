@@ -12,7 +12,7 @@
     {
       "type": "theme",
       "name": "a11y-achromatopsia",
-      "path": "themes/a11y-achromatopsia",
+      "path": "palettes/a11y-achromatopsia",
       "roles": [
         "css",
         "manifest.json"
@@ -21,7 +21,7 @@
     {
       "type": "theme",
       "name": "a11y-base",
-      "path": "themes/a11y-base",
+      "path": "palettes/a11y-base",
       "roles": [
         "css",
         "manifest.json"
@@ -30,7 +30,7 @@
     {
       "type": "theme",
       "name": "a11y-deuteranopia",
-      "path": "themes/a11y-deuteranopia",
+      "path": "palettes/a11y-deuteranopia",
       "roles": [
         "css",
         "manifest.json"
@@ -39,7 +39,7 @@
     {
       "type": "theme",
       "name": "a11y-protanopia",
-      "path": "themes/a11y-protanopia",
+      "path": "palettes/a11y-protanopia",
       "roles": [
         "css",
         "manifest.json"
@@ -48,7 +48,7 @@
     {
       "type": "theme",
       "name": "a11y-tritanopia",
-      "path": "themes/a11y-tritanopia",
+      "path": "palettes/a11y-tritanopia",
       "roles": [
         "css",
         "manifest.json"
@@ -57,7 +57,7 @@
     {
       "type": "theme",
       "name": "ardesia",
-      "path": "themes/ardesia",
+      "path": "palettes/ardesia",
       "roles": [
         "css",
         "manifest.json"
@@ -66,7 +66,7 @@
     {
       "type": "theme",
       "name": "ardesia-dark",
-      "path": "themes/ardesia-dark",
+      "path": "palettes/ardesia-dark",
       "roles": [
         "css",
         "manifest.json"
@@ -75,7 +75,7 @@
     {
       "type": "theme",
       "name": "atelier",
-      "path": "themes/atelier",
+      "path": "palettes/atelier",
       "roles": [
         "css",
         "manifest.json"
@@ -84,7 +84,7 @@
     {
       "type": "theme",
       "name": "atelier-dark",
-      "path": "themes/atelier-dark",
+      "path": "palettes/atelier-dark",
       "roles": [
         "css",
         "manifest.json"
@@ -93,7 +93,7 @@
     {
       "type": "theme",
       "name": "brina",
-      "path": "themes/brina",
+      "path": "palettes/brina",
       "roles": [
         "css",
         "manifest.json"
@@ -102,7 +102,7 @@
     {
       "type": "theme",
       "name": "brina-dark",
-      "path": "themes/brina-dark",
+      "path": "palettes/brina-dark",
       "roles": [
         "css",
         "manifest.json"
@@ -111,7 +111,7 @@
     {
       "type": "theme",
       "name": "burgundy",
-      "path": "themes/burgundy",
+      "path": "palettes/burgundy",
       "roles": [
         "css",
         "manifest.json"
@@ -120,7 +120,7 @@
     {
       "type": "theme",
       "name": "burgundy-dark",
-      "path": "themes/burgundy-dark",
+      "path": "palettes/burgundy-dark",
       "roles": [
         "css",
         "manifest.json"
@@ -129,7 +129,7 @@
     {
       "type": "theme",
       "name": "carbone",
-      "path": "themes/carbone",
+      "path": "palettes/carbone",
       "roles": [
         "css",
         "manifest.json"
@@ -138,7 +138,7 @@
     {
       "type": "theme",
       "name": "carbone-dark",
-      "path": "themes/carbone-dark",
+      "path": "palettes/carbone-dark",
       "roles": [
         "css",
         "manifest.json"
@@ -147,7 +147,7 @@
     {
       "type": "theme",
       "name": "carta",
-      "path": "themes/carta",
+      "path": "palettes/carta",
       "roles": [
         "css",
         "manifest.json"
@@ -156,7 +156,7 @@
     {
       "type": "theme",
       "name": "carta-dark",
-      "path": "themes/carta-dark",
+      "path": "palettes/carta-dark",
       "roles": [
         "css",
         "manifest.json"
@@ -165,7 +165,7 @@
     {
       "type": "theme",
       "name": "concrete",
-      "path": "themes/concrete",
+      "path": "palettes/concrete",
       "roles": [
         "css",
         "manifest.json"
@@ -174,7 +174,7 @@
     {
       "type": "theme",
       "name": "concrete-dark",
-      "path": "themes/concrete-dark",
+      "path": "palettes/concrete-dark",
       "roles": [
         "css",
         "manifest.json"
@@ -183,7 +183,7 @@
     {
       "type": "theme",
       "name": "crepuscolo",
-      "path": "themes/crepuscolo",
+      "path": "palettes/crepuscolo",
       "roles": [
         "css",
         "manifest.json"
@@ -192,7 +192,7 @@
     {
       "type": "theme",
       "name": "crepuscolo-dark",
-      "path": "themes/crepuscolo-dark",
+      "path": "palettes/crepuscolo-dark",
       "roles": [
         "css",
         "manifest.json"
@@ -201,7 +201,7 @@
     {
       "type": "theme",
       "name": "cuoio",
-      "path": "themes/cuoio",
+      "path": "palettes/cuoio",
       "roles": [
         "css",
         "manifest.json"
@@ -210,7 +210,7 @@
     {
       "type": "theme",
       "name": "cuoio-dark",
-      "path": "themes/cuoio-dark",
+      "path": "palettes/cuoio-dark",
       "roles": [
         "css",
         "manifest.json"
@@ -219,7 +219,7 @@
     {
       "type": "theme",
       "name": "indaco",
-      "path": "themes/indaco",
+      "path": "palettes/indaco",
       "roles": [
         "css",
         "manifest.json"
@@ -228,7 +228,7 @@
     {
       "type": "theme",
       "name": "indaco-dark",
-      "path": "themes/indaco-dark",
+      "path": "palettes/indaco-dark",
       "roles": [
         "css",
         "manifest.json"
@@ -237,7 +237,7 @@
     {
       "type": "theme",
       "name": "laguna",
-      "path": "themes/laguna",
+      "path": "palettes/laguna",
       "roles": [
         "css",
         "manifest.json"
@@ -246,7 +246,7 @@
     {
       "type": "theme",
       "name": "laguna-dark",
-      "path": "themes/laguna-dark",
+      "path": "palettes/laguna-dark",
       "roles": [
         "css",
         "manifest.json"
@@ -255,7 +255,7 @@
     {
       "type": "theme",
       "name": "magnolia",
-      "path": "themes/magnolia",
+      "path": "palettes/magnolia",
       "roles": [
         "css",
         "manifest.json"
@@ -264,7 +264,7 @@
     {
       "type": "theme",
       "name": "magnolia-dark",
-      "path": "themes/magnolia-dark",
+      "path": "palettes/magnolia-dark",
       "roles": [
         "css",
         "manifest.json"
@@ -273,7 +273,7 @@
     {
       "type": "theme",
       "name": "mustard",
-      "path": "themes/mustard",
+      "path": "palettes/mustard",
       "roles": [
         "css",
         "manifest.json"
@@ -282,7 +282,7 @@
     {
       "type": "theme",
       "name": "mustard-dark",
-      "path": "themes/mustard-dark",
+      "path": "palettes/mustard-dark",
       "roles": [
         "css",
         "manifest.json"
@@ -291,7 +291,7 @@
     {
       "type": "theme",
       "name": "onyx",
-      "path": "themes/onyx",
+      "path": "palettes/onyx",
       "roles": [
         "css",
         "manifest.json"
@@ -300,7 +300,7 @@
     {
       "type": "theme",
       "name": "onyx-dark",
-      "path": "themes/onyx-dark",
+      "path": "palettes/onyx-dark",
       "roles": [
         "css",
         "manifest.json"

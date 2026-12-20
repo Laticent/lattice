@@ -26,7 +26,7 @@ test('resolveGlossaryMode: only explicit `glossary: auto` opts in', () => {
   assert.equal(resolveGlossaryMode(fm('glossary: auto')), 'auto');
   assert.equal(resolveGlossaryMode(fm('glossary: "auto"')), 'auto');
   assert.equal(resolveGlossaryMode(fm('glossary: off')), 'off');
-  assert.equal(resolveGlossaryMode(fm('theme: indaco')), 'off'); // absent → off
+  assert.equal(resolveGlossaryMode(fm('palette: indaco')), 'off'); // absent → off
   assert.equal(resolveGlossaryMode('# no front matter'), 'off');
 });
 
@@ -84,7 +84,7 @@ test('appendAutoGlossary: no-op without the trigger, or with the trigger but no 
   assert.equal(appendAutoGlossary(noTrigger), noTrigger); // no `glossary: auto`
   const noDefs = fm('glossary: auto\nterms:\n  GTM: go to market'); // expansion-only
   assert.equal(appendAutoGlossary(noDefs), noDefs); // nothing to define → no slide
-  const noRegistry = fm('glossary: auto\ntheme: indaco');
+  const noRegistry = fm('glossary: auto\npalette: indaco');
   assert.equal(appendAutoGlossary(noRegistry), noRegistry);
 });
 
@@ -97,7 +97,7 @@ test('appendAutoGlossary: bad input is safe', () => {
 // them through this one function, and only that shape is.
 test('autoGlossarySections: 1 when a slide is appended, 0 otherwise', () => {
   assert.equal(autoGlossarySections(fm(REGISTRY)), 1);
-  assert.equal(autoGlossarySections(fm('theme: indaco')), 0);
+  assert.equal(autoGlossarySections(fm('palette: indaco')), 0);
   // `glossary: auto` with no defined term appends nothing, so there is nothing to trim.
   assert.equal(autoGlossarySections(fm('glossary: auto')), 0);
 });
@@ -111,7 +111,7 @@ test('withoutAutoGlossary: drops exactly the trailing glossary entry, and only t
   // Two over is not the glossary (an autosplit, say): left for the caller's own guard.
   assert.deepEqual(withoutAutoGlossary(['a', 'b', 'c'], 1, md), ['a', 'b', 'c']);
   // No glossary appended: a one-over list is not trimmed.
-  assert.deepEqual(withoutAutoGlossary(['a', 'b'], 1, fm('theme: indaco')), ['a', 'b']);
+  assert.deepEqual(withoutAutoGlossary(['a', 'b'], 1, fm('palette: indaco')), ['a', 'b']);
   assert.equal(withoutAutoGlossary(undefined, 1, md), undefined);
 });
 

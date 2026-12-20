@@ -102,7 +102,7 @@ gap stays a human (or a calibrated judge) gate.**
 
 **Contrast repair (claim 6).** Red team: unsound (naive "darken" is backwards for a
 dark-ink theme, and the constraint system is coupled). Checker: sound and shipping —
-`ensureContrast` (`lib/theme/color.js`) is a real OKLCH lightness search with
+`ensureContrast` (`lib/palette/color.js`) is a real OKLCH lightness search with
 per-canvas direction, repairing both modes. **Munger broke the tie:** the mechanism
 exists but (a) is wired to the ink ramp, **not** the categorical fills (no
 `cat-*-fill` is passed to it), (b) a naive per-slot repair across 12 hues
@@ -115,7 +115,7 @@ set-aware, currently-unbuilt problem — not the easy win claimed.
 **Does the loop exist (claims 2/4).** Red team: the *deck-authoring* Studio flow is
 human-click-Apply (true — and a deliberate honesty contract: the model never owns
 correctness). Checker: the *theme* and *component* generation pipelines
-(`lib/theme/ai.js`, `lib/layout/ai.js`, `tools/component-gen-eval.mjs`) are already
+(`lib/palette/ai.js`, `lib/layout/ai.js`, `tools/component-gen-eval.mjs`) are already
 automated propose→gate→repair loops (also true). → **The pattern is proven twice;
 automating the deck-fix loop is net-new, and must keep model rewrites human-Apply**
 (auto-applying *mechanical* fixes is fine; auto-applying *model* rewrites breaks the
@@ -197,7 +197,7 @@ Killed / deferred, with reason:
 `lib/authoring/lint-core.js` (autofixes 301/320/336, `applyAllFixes` 408) ·
 `lib/components/index.js` (fs-bound `validate()`) ·
 `tools/check-ownership.js` (`checkCatContrast` ~2002, `checkSkillFreshness` ~2065) ·
-`lib/theme/ai.js` · `lib/theme/derive.js` · `lib/theme/color.js` (`ensureContrast` ~247) ·
+`lib/palette/ai.js` · `lib/palette/derive.js` · `lib/palette/color.js` (`ensureContrast` ~247) ·
 `lib/layout/ai.js` · `lib/layout/gate.js` · `tools/component-gen-eval.mjs` ·
 `docs/src/playground/architect-model.js` (BYOK OAuth) ·
 `docs/src/components/studio/architect.ts` (the `SYSTEM` prompt, the per-finding fix flow).

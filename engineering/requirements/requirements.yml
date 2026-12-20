@@ -180,7 +180,7 @@ requirements:
   # ------------------------------------------------------------------ FR-RND
   - id: FR-RND-001
     title: A deck with no palette uses the default
-    guarantee: "A deck that names no palette uses the default. When several sources name one, the first found wins: the command-line flag, then the `LATTICE_PALETTE` variable, then the deck's `theme:` setting (or its preset's)."
+    guarantee: "A deck that names no palette uses the default. When several sources name one, the first found wins: the command-line flag, then the `LATTICE_PALETTE` variable, then the deck's `palette:` setting (or its preset's)."
     value: "Default palette: `cuoio`"
     tests:
       - file: test/unit/palette/default-palette.test.js
@@ -193,11 +193,11 @@ requirements:
   - id: FR-RND-002
     title: Every brand palette comes in light and dark
     guarantee: Each brand palette ships a light and a dark version. Four more palettes, one for each kind of color blindness, fix the light scheme, so a deck's dark setting doesn't change them. The HTML player's light and dark toggle still does.
-    value: "{{count:themes/*-dark/*.css}} brand palettes in light and dark, plus 4 color-blind palettes"
+    value: "{{count:palettes/*-dark/*.css}} brand palettes in light and dark, plus 4 color-blind palettes"
     tests:
       - file: test/unit/palette/theme-contract.test.js
         name: there are themes to score, and the contract is not empty
-    sources: [themes/README.md]
+    sources: [palettes/README.md]
   - id: FR-RND-003
     title: The command line and the Studio pack the same player
     guarantee: The command line and the Studio build the self-contained HTML player with one shared packer, so the same input gives the same bytes from either, in Chromium. The two still render slides separately, and those renders are not byte-identical.

@@ -53,7 +53,7 @@ const SPLIT_FIRST = 7;
 const TONE = 11;
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 footer: "Q3 operating review"
 finish: strata

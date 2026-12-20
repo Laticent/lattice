@@ -100,43 +100,43 @@ test.describe('Markdown on the Compose clipboard', () => {
 	// The owner's ruling (2026-11-16): a pasted deck's front matter is respected. Its keys replace the deck's; a key only the
 	// deck has stays.
 	test("a pasted deck's settings are applied, key by key, and the Studio names them", async ({ page }) => {
-		await openDeckInCompose(page, `---\ntheme: indaco\ntitle: Kickoff\n---\n\n${DECK}`);
+		await openDeckInCompose(page, `---\npalette: indaco\ntitle: Kickoff\n---\n\n${DECK}`);
 		await caretAfter(page, 'Where we start.');
-		await paste(page, { 'text/plain': `---\ntheme: cuoio\npagination: true\n---\n\n${PASTE}` });
+		await paste(page, { 'text/plain': `---\npalette: cuoio\npagination: true\n---\n\n${PASTE}` });
 		await expect.poll(() => savedDeck(page)).toContain('<!-- @meta{layout=big-number} -->');
 		const saved = await savedDeck(page);
-		expect(saved.startsWith('---\ntheme: cuoio\ntitle: Kickoff\npagination: true\n---')).toBe(true);
+		expect(saved.startsWith('---\npalette: cuoio\ntitle: Kickoff\npagination: true\n---')).toBe(true);
 		expect(saved).not.toContain('indaco');
 		await expectNotice(page, 'Applied the pasted deck');
 		// One undo takes back the settings and the slides together.
 		await page.locator('.cs-host .ProseMirror').focus();
 		await page.keyboard.press('ControlOrMeta+z');
-		await expect.poll(() => savedDeck(page)).toContain('theme: indaco');
+		await expect.poll(() => savedDeck(page)).toContain('palette: indaco');
 		expect(await savedDeck(page)).not.toContain('big-number');
 	});
 
 	// Slides copied from the middle of a deck start at a break. That `---` names no setting, so it is a break, and every
 	// slide lands; read as front matter, the first slide vanished (the checker on #3234).
 	test('slides copied from the middle of a deck, starting at a break, all land', async ({ page }) => {
-		await openDeckInCompose(page, `---\ntheme: indaco\n---\n\n${DECK}`);
+		await openDeckInCompose(page, `---\npalette: indaco\n---\n\n${DECK}`);
 		await caretAfter(page, 'Where we start.');
 		await paste(page, { 'text/plain': '---\n\n# Slide A\n\n---\n\n# Slide B\n' });
 		await expect.poll(() => savedDeck(page)).toContain('# Slide B');
 		const saved = await savedDeck(page);
 		expect(saved).toContain('# Slide A');
-		expect(saved.startsWith('---\ntheme: indaco\n---')).toBe(true);
+		expect(saved.startsWith('---\npalette: indaco\n---')).toBe(true);
 		await expect(page.locator('.cs-slide')).toHaveCount(3);
 	});
 
 	// The card's grader on #3234: "Goal:" is an ordinary slide line and names no deck setting, so the first slide is a
 	// slide, and the deck's settings are untouched.
 	test('a first slide with a "Goal:" line lands as a slide, and the deck settings stay as they were', async ({ page }) => {
-		await openDeckInCompose(page, `---\ntheme: indaco\npagination: true\n---\n\n${DECK}`);
+		await openDeckInCompose(page, `---\npalette: indaco\npagination: true\n---\n\n${DECK}`);
 		await caretAfter(page, 'Where we start.');
 		await paste(page, { 'text/plain': '---\n\n# Plan\n\nGoal: ship Q3\n\n---\n\n# Next\n' });
 		await expect.poll(() => savedDeck(page)).toContain('# Next');
 		const saved = await savedDeck(page);
-		expect(saved.startsWith('---\ntheme: indaco\npagination: true\n---\n')).toBe(true);
+		expect(saved.startsWith('---\npalette: indaco\npagination: true\n---\n')).toBe(true);
 		expect(saved).toContain('# Plan\n\nGoal: ship Q3');
 		await expect(page.locator('.cs-slide')).toHaveCount(3);
 	});

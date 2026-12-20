@@ -35,7 +35,7 @@ Items 2 (gallery gating), 3 (motion art's remote references), 4 (the streaming i
 (escaped selectors), 12 (the workspace restore), 13 (the resolver rule's test), 14 (relative
 scripts), 15 (the workspace backup's size caps), 16 (the unreadable scene's key) and 17 (the
 parse cost of what the caps admit, and the export warning), 18 (a malformed `workspace.json`),
-11 (remote images) and 7 (the theme schema's `type`/`format`: `themes/theme.schema.json:24,30`,
+11 (remote images) and 7 (the theme schema's `type`/`format`: `palettes/theme.schema.json:24,30`,
 done 2026-10-07) are fixed, and item 6 is declined; the decision note's §10 says how and why.
 The numbers are kept so a reference to item 5 still means item 5.
 

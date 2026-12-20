@@ -40,5 +40,5 @@ description: Use when setting up or extending a design system's tokens on any me
 Lattice ships four color-vision palettes as variants of one palette: deuteranopia and protanopia
 (red-green), tritanopia (blue-yellow) and achromatopsia (separates series by lightness alone).
 
-Sources: `design/theming.md`, `lib/base/base.tokens.css`, `themes/indaco/indaco.css`,
+Sources: `design/theming.md`, `lib/base/base.tokens.css`, `palettes/indaco/indaco.css`,
 `engineering/decisions/2026-06-11-universal-token-system.md`.

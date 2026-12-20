@@ -73,7 +73,7 @@ const { definedPlaneTokens } = require('../../../tools/check-ownership.js');
 //     no stacking context at all before the plane model.
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Running Header"
 footer: "Footer Text"
@@ -114,7 +114,7 @@ Body copy that gives the stage real height to distribute.
 // the canvas plane, and the point here is the three-child stack, not their interaction.
 const IMAGE_DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 footer: "Footer Text"
 ---

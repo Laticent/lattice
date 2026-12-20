@@ -128,7 +128,7 @@ describe('what a renderer is handed', () => {
 });
 
 describe('the inline door: `@kind{…}` spans (2026-10-14-plugin-inline-door.md §4.4)', () => {
-  const md = '---\ntheme: indaco\n---\n\n## One\n\n- Build `@gantt-bar{Design, 2}` then `@gantt-bar{Ship, 3}`\n- Escaped `\\@gantt-bar{x}`, prose `@gantt-bar{a} b`, a mention `@ada`\n\n```gantt\nA 1\n```\n\n```md\n`@gantt-bar{in a fence}`\n```\n\n---\n\n<!-- @meta{class=tally} -->\n\n## Claimed\n\n- `@gantt-bar{C}`\n';
+  const md = '---\npalette: indaco\n---\n\n## One\n\n- Build `@gantt-bar{Design, 2}` then `@gantt-bar{Ship, 3}`\n- Escaped `\\@gantt-bar{x}`, prose `@gantt-bar{a} b`, a mention `@ada`\n\n```gantt\nA 1\n```\n\n```md\n`@gantt-bar{in a fence}`\n```\n\n---\n\n<!-- @meta{class=tally} -->\n\n## Claimed\n\n- `@gantt-bar{C}`\n';
   const fences = new Map([['gantt', 'gantt-plugin']]);
   const kinds = new Map([['gantt-bar', 'gantt-plugin']]);
   const slides = { names: ['tally'], engineClaims: ENGINE_CLAIMS };
@@ -169,7 +169,7 @@ describe('the inline door: `@kind{…}` spans (2026-10-14-plugin-inline-door.md 
     const out = render(md, substituteFences(fences, new Map(), new Map([['gantt-plugin', 'sha']]), { ...slides, kinds }));
     assert.match(out, /Escaped <code data-lat-escaped="">@gantt-bar\{x\}<\/code>/);
     // A deck whose only span is an escape still gets the second render's finish.
-    const only = '---\ntheme: indaco\n---\n\n## E\n\n- `\\@gantt-bar{x}`\n';
+    const only = '---\npalette: indaco\n---\n\n## E\n\n- `\\@gantt-bar{x}`\n';
     const c2 = captureFences(fences, { ...slides, kinds });
     render(only, c2);
     assert.deepEqual([c2.claims.length, c2.escapes], [0, 1]);
@@ -188,7 +188,7 @@ describe('the inline door: `@kind{…}` spans (2026-10-14-plugin-inline-door.md 
   });
 
   test('a span past the cap is reported, not claimed', () => {
-    const long = `---\ntheme: indaco\n---\n\n## L\n\n- \`@gantt-bar{${'x'.repeat(MAX_INLINE_CHARS)}}\`\n`;
+    const long = `---\npalette: indaco\n---\n\n## L\n\n- \`@gantt-bar{${'x'.repeat(MAX_INLINE_CHARS)}}\`\n`;
     const cap = captureFences(fences, { ...slides, kinds });
     render(long, cap);
     assert.equal(cap.claims.length, 0);
@@ -206,7 +206,7 @@ describe('the inline door: `@kind{…}` spans (2026-10-14-plugin-inline-door.md 
 });
 
 describe('through the real engine: capture, then substitute', () => {
-  const md = '---\ntheme: indaco\n---\n\n## One\n\n```gantt\nA 1\n```\n\n---\n\n## Two\n\n```js\nconst x = 1;\n```\n\n```gantt\nB <2>\n```\n\n---\n\n<!-- @meta{class=tally} -->\n\n## Claimed\n\n```gantt\nC 3\n```\n';
+  const md = '---\npalette: indaco\n---\n\n## One\n\n```gantt\nA 1\n```\n\n---\n\n## Two\n\n```js\nconst x = 1;\n```\n\n```gantt\nB <2>\n```\n\n---\n\n<!-- @meta{class=tally} -->\n\n## Claimed\n\n```gantt\nC 3\n```\n';
   const fences = new Map([['gantt', 'gantt-plugin']]);
   const slides = { names: ['tally'], engineClaims: ENGINE_CLAIMS };
   const render = (src, door) => engine.createEngine().render(src, 'indaco', { codeFences: door }).html;
@@ -253,7 +253,7 @@ describe('through the real engine: capture, then substitute', () => {
 
   test('the door leaves a fence’s text plain, so a grammar that knows the name cannot decide whether the plugin draws it', () => {
     // `tex` is a highlight.js language: with a grammar, a body with TeX in it came back as <span>s and was skipped.
-    const src = '---\ntheme: indaco\n---\n\n## T\n\n```tex\n\\frac{a}{b} % c\n```\n\n```tex\nplain\n```\n';
+    const src = '---\npalette: indaco\n---\n\n## T\n\n```tex\n\\frac{a}{b} % c\n```\n\n```tex\nplain\n```\n';
     const none = captureFences(new Map(), slides);
     assert.match(render(src, none), /hljs-/, 'without the door, the grammar colors the first block');
     const cap = captureFences(new Map([['tex', 'tex-plugin']]), slides);
@@ -266,7 +266,7 @@ describe('through the real engine: capture, then substitute', () => {
     // `team-profile` and the charts rebuild from their bullets. Each reader now masks `[data-lattice-plugin]` subtrees
     // (`maskPluginSubtrees`), held by `checkSlideTextAddressReaders`, so the door draws everywhere (spec/LPM.md §10).
     for (const classes of ['closing qr', 'divider qr', 'team-profile', 'kanban', 'cycle', 'logo-wall', 'scene', 'premise', 'video']) {
-      const src = `---\ntheme: indaco\n---\n\n<!-- @meta{class=${classes}} -->\n\n## Slide\n\n- https://example.com/author\n- Second\n\n\`\`\`gantt\nx\n\`\`\`\n`;
+      const src = `---\npalette: indaco\n---\n\n<!-- @meta{class=${classes}} -->\n\n## Slide\n\n- https://example.com/author\n- Second\n\n\`\`\`gantt\nx\n\`\`\`\n`;
       const cap = captureFences(fences, slides);
       render(src, cap);
       assert.equal(cap.claims.length, 1, `${classes}: the fence is the plugin's`);
@@ -278,7 +278,7 @@ describe('through the real engine: capture, then substitute', () => {
     // Not a shadow: `renderCard` replaces the slide with the card built from its field bullets, and a plain ```js block
     // is dropped the same way. The door finds nothing to claim and says nothing.
     for (const classes of ['contact', 'wifi']) {
-      const src = `---\ntheme: indaco\n---\n\n<!-- @meta{class=${classes}} -->\n\n## Slide\n\n- Ada \`name\`\n- Net \`ssid\`\n\n\`\`\`gantt\nx\n\`\`\`\n`;
+      const src = `---\npalette: indaco\n---\n\n<!-- @meta{class=${classes}} -->\n\n## Slide\n\n- Ada \`name\`\n- Net \`ssid\`\n\n\`\`\`gantt\nx\n\`\`\`\n`;
       const cap = captureFences(fences, slides);
       const html = render(src, cap);
       assert.equal(cap.claims.length, 0, classes);
@@ -288,7 +288,7 @@ describe('through the real engine: capture, then substitute', () => {
 
   test('a raw <section> nested in a slide no longer denies it: the readers mask plugin output wherever it sits', () => {
     for (const tag of ['<section class="video">', '<section class=contact>', '<section>']) {
-      const src = `---\ntheme: indaco\n---\n\n## A\n\n${tag}\n\n\`\`\`gantt\nSECRET\n\`\`\`\n\n</section>\n`;
+      const src = `---\npalette: indaco\n---\n\n## A\n\n${tag}\n\n\`\`\`gantt\nSECRET\n\`\`\`\n\n</section>\n`;
       const cap = captureFences(fences, slides);
       render(src, cap);
       assert.equal(cap.claims.length, 1, `${JSON.stringify(tag)}: claimed`);
@@ -301,7 +301,7 @@ describe('through the real engine: capture, then substitute', () => {
     // literal in a `data-label` beside the span it drew, and a code block quoting the syntax is the author's.
     const { fenceCaptureNotes } = await import('../../../lib/packages/code-door-fence.mjs');
     const kinds = new Map([['tag', 'tag-plugin']]);
-    const src = (cls) => `---\ntheme: indaco\n---\n\n<!-- @meta{class=${cls}} -->\n\n## T\n\n- Alpha \`@tag{hot}\`: 60\n- Beta: 40\n\n\`\`\`js\n@tag{quoted}\n\`\`\`\n`;
+    const src = (cls) => `---\npalette: indaco\n---\n\n<!-- @meta{class=${cls}} -->\n\n## T\n\n- Alpha \`@tag{hot}\`: 60\n- Beta: 40\n\n\`\`\`js\n@tag{quoted}\n\`\`\`\n`;
     for (const [cls, drawn, warned] of [['piechart', 0, 1], ['funnel', 0, 1], ['kanban', 1, 0], ['content', 1, 0]]) {
       const cap = captureFences(new Map(), { ...slides, kinds });
       render(src(cls), cap);
@@ -314,7 +314,7 @@ describe('through the real engine: capture, then substitute', () => {
 
   test('an ordinary slide, a layout class and a modifier get their fences drawn', () => {
     for (const classes of ['content', 'closing', 'split-panel', 'dark', 'content dark']) {
-      const src = `---\ntheme: indaco\n---\n\n<!-- @meta{class=${classes}} -->\n\n## Slide\n\n\`\`\`gantt\nx\n\`\`\`\n`;
+      const src = `---\npalette: indaco\n---\n\n<!-- @meta{class=${classes}} -->\n\n## Slide\n\n\`\`\`gantt\nx\n\`\`\`\n`;
       const cap = captureFences(fences, slides);
       render(src, cap);
       assert.equal(cap.claims.length, 1, `${classes}: claimed`);
@@ -322,7 +322,7 @@ describe('through the real engine: capture, then substitute', () => {
   });
 
   test('two panes of one slide, each with a fence, get two ids; the same text twice gets two', () => {
-    const src = '---\ntheme: indaco\n---\n\n## Host\n\n<!-- @meta{panes=50/50} -->\n<!-- @meta{pane=bullets} -->\n\n```gantt\nsame\n```\n\n<!-- @meta{pane=bullets} -->\n\n```gantt\nsame\n```\n';
+    const src = '---\npalette: indaco\n---\n\n## Host\n\n<!-- @meta{panes=50/50} -->\n<!-- @meta{pane=bullets} -->\n\n```gantt\nsame\n```\n\n<!-- @meta{pane=bullets} -->\n\n```gantt\nsame\n```\n';
     const cap = captureFences(fences, slides);
     render(src, cap);
     assert.equal(cap.claims.length, 2);
@@ -336,7 +336,7 @@ describe('through the real engine: capture, then substitute', () => {
   });
 
   test('a fence too long to hand over is named and stays a code block', () => {
-    const big = `---\ntheme: indaco\n---\n\n## Big\n\n\`\`\`gantt\n${'x'.repeat(MAX_FENCE_CHARS + 1)}\n\`\`\`\n`;
+    const big = `---\npalette: indaco\n---\n\n## Big\n\n\`\`\`gantt\n${'x'.repeat(MAX_FENCE_CHARS + 1)}\n\`\`\`\n`;
     const cap = captureFences(fences, slides);
     render(big, cap);
     assert.equal(cap.claims.length, 0);
@@ -345,7 +345,7 @@ describe('through the real engine: capture, then substitute', () => {
 
   test('a fence whose text would end its own block in HTML round-trips exactly', () => {
     const nasty = '</code></pre><script>alert(1)</script>&amp;&lt;';
-    const src = `---\ntheme: indaco\n---\n\n## Nasty\n\n\`\`\`\`gantt\n${nasty}\n\`\`\`\`\n`;
+    const src = `---\npalette: indaco\n---\n\n## Nasty\n\n\`\`\`\`gantt\n${nasty}\n\`\`\`\`\n`;
     const cap = captureFences(fences, slides);
     render(src, cap);
     assert.equal(cap.claims.length, 1);
@@ -582,7 +582,7 @@ describe('the CLI door refuses a plugin whose fence is a code language', () => {
     const { renderWithCodePackages } = require('../../../lib/cli/code-door.js');
     const warn = [];
     const e = engine.createEngine();
-    const md = '---\ntheme: indaco\n---\n\n## P\n\n```python\nprint(1)\n```\n';
+    const md = '---\npalette: indaco\n---\n\n## P\n\n```python\nprint(1)\n```\n';
     const r = renderWithCodePackages((hook, more) => e.render(md, 'indaco', { codePackages: hook, ...more }), { packages: [], plugins: [{ name: 'py-plugin', fence: 'python', code: 'function render(){return "<p>x</p>"}\nexport { render as default };' }], warn: (l) => warn.push(l) });
     assert.ok(warn.some((l) => /plugin py-plugin is not run: `python` is a code language the engine highlights/.test(l)), warn.join('\n'));
     assert.match(r.rendered.html, /hljs/, 'the block is still highlighted');

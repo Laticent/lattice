@@ -54,7 +54,7 @@ workspace root: npm scripts, `devDependencies`, `workspaces` and `overrides`.
 `packages/lattice/package.json` carries every field the engine publishes
 (`name`, `version`, `bin`, `main`, `exports`, `files`, `dependencies`,
 `optionalDependencies`, `engines`, `license` and the metadata), and nothing
-else of the source moved: `lattice.js`, `lib/`, `themes/` and the docs stay at
+else of the source moved: `lattice.js`, `lib/`, `palettes/` and the docs stay at
 the root. Its `prepack` runs `npm run build` at the root, then
 `tools/stage-engine-package.js`, which hard-links every `files` entry (and the
 `design/README.md` npm adds from a packed folder) into `packages/lattice/`;
@@ -80,11 +80,11 @@ the root's `$puppeteer` override needs a root dependency of the same range
   `test/integration/export/installed-package.test.js` fails if a
   `require` or `import` of the root does not return. Consumers reach the
   engine's other surfaces through named subpaths (`/css`,
-  `/runtime`, `/themes/<name>.css`, `/themes/<name>.theme.css`, `/themes/<name>.manifest.json` and
+  `/runtime`, `/themes/<name>.css`, `/themes/<name>.palette.css`, `/themes/<name>.manifest.json` and
   `/components.json`). The root is the only engine path. There
   is deliberately no `./lib/*` or `./dist/*` wildcard: a wildcard makes
   every internal file public API.
-- **`files`** — the allowlist. Ships engine source, `dist/`, `themes/`,
+- **`files`** — the allowlist. Ships engine source, `dist/`, `palettes/`,
   and the authoring docs (`design/skill.md`, `design/design-system.md`,
   `design/skills/`). PDFs and `*.gallery.md` are excluded via negation —
   they're regression baselines and reviewer deliverables, kept in git but
@@ -355,7 +355,7 @@ tracked-only and deterministic per commit. Contents (full showcase):
   per-bucket, and integration gallery PDF the component reference links
   to (~140), so `dist/docs/components.md` resolves its
   `../../lib/components/…` links inside the unzipped tree.
-- `themes/` — all palette files.
+- `palettes/` — all palette files.
 - `examples/` — showcase decks + their PDFs.
 - `design/skill.md`, `design/design-system.md`, `README.md`, `LICENSE`,
   `CHANGELOG.md`.

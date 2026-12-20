@@ -116,7 +116,7 @@ Turning Markdown into slides.
 
 #### <span id="fr-rnd-001">FR-RND-001</span> A deck with no palette uses the default
 
-A deck that names no palette uses the default. When several sources name one, the first found wins: the command-line flag, then the `LATTICE_PALETTE` variable, then the deck's `theme:` setting (or its preset's).
+A deck that names no palette uses the default. When several sources name one, the first found wins: the command-line flag, then the `LATTICE_PALETTE` variable, then the deck's `palette:` setting (or its preset's).
 
 - **Value:** Default palette: `cuoio`
 - **Enforced:** Gated
@@ -128,7 +128,7 @@ Each brand palette ships a light and a dark version. Four more palettes, one for
 
 - **Value:** 14 brand palettes in light and dark, plus 4 color-blind palettes
 - **Enforced:** Gated
-- **Evidence:** Test (`unit` job): [theme-contract.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/palette/theme-contract.test.js); Source: [README.md](https://github.com/Laticent/lattice/blob/main/themes/README.md)
+- **Evidence:** Test (`unit` job): [theme-contract.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/palette/theme-contract.test.js); Source: [README.md](https://github.com/Laticent/lattice/blob/main/palettes/README.md)
 
 #### <span id="fr-rnd-003">FR-RND-003</span> The command line and the Studio pack the same player
 

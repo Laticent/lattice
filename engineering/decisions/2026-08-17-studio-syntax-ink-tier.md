@@ -85,7 +85,7 @@ solved tier is the answer, not a direct read.
 | `number` | `--hljs-number` | Likewise. |
 
 **Solved, then repelled** (`deriveSyntaxInks`). Step 1 is the shared recipe from
-`lib/theme/cat-ink.js` — `solveInk`, hue and chroma held, lightness bisected until the value
+`lib/palette/cat-ink.js` — `solveInk`, hue and chroma held, lightness bisected until the value
 clears AA + margin against BOTH `--bg` and `--bg-alt`. Step 2 is the part `--cat-N-ink` does
 not need: a slide's categorical inks only have to be tellable from *each other*, but an
 editor tier lands among colors it does not control and cannot move — `--text-heading` for
@@ -542,7 +542,7 @@ defense was contradicted by the branch's own generated output.
 
 **The red team found four real holes**, all in code written after the first checker: the `--only`
 typo printing PASS on zero comparisons; a non-hex seed taking down the whole docs-token build with
-`not a hex color: …` naming nothing (the exact failure `lib/theme/cat-ink.js` documents as the
+`not a hex color: …` naming nothing (the exact failure `lib/palette/cat-ink.js` documents as the
 reason for its own null-check); `checkAnimaColorVocabulary` bypassed by a spread or a template
 literal — which would admit this change's own docs-only tier into the scene vocabulary, the #1688
 defect returning through the gate written to stop it; and the same gate false-firing on a

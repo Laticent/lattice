@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · spectrum placement"
 footer: "Placement never moves the slide"

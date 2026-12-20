@@ -1202,7 +1202,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   `plugin/unknown-plugin` and `plugin/used-not-loaded`; `lint:deck` warns `unknown-plugin` (with a
   one-click fix inside any spelling of the list); the Studio's deck settings gained a Plugins tab.
   **Evidence.** Engine byte identity: all 424 tracked decks under `examples/`, `exemplars/`,
-  `design/`, `themes/`, `lib/components/`, `lib/plugins/` and the baseline decks hash the same
+  `design/`, `palettes/`, `lib/components/`, `lib/plugins/` and the baseline decks hash the same
   (`html`, `css`, size, diagnostics) on `main` and the branch; the same sweep with
   `defaults: []` changes 5, so it can fail. The Studio tab driven at 1440, 820 and 390 px
   (`docs/e2e/plugins-tab.spec.ts`), and a Studio PDF export of a deck listing

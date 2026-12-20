@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: carbone
+palette: carbone
 finish: strata
 pagination: true
 header: "Lattice · split panels · a header long enough to reach the seam"

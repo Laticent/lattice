@@ -128,7 +128,7 @@ describe('screenshot', () => {
   test('integration: emulator HTML sidecar contains expected palette declaration', { timeout: TIMEOUT }, () => {
     const { html } = renderFixture();
     const text = fs.readFileSync(html, 'utf8');
-    // Fixture declares `theme: indaco`. The deck sheet is the engine's composed flat sheet,
+    // Fixture declares `palette: indaco`. The deck sheet is the engine's composed flat sheet,
     // which strips the palette's `/* @theme` banner, so its start mark names the palette.
     assert.equal(readStartMark(text)?.theme, 'indaco');
     // And the layout engine is inside it: a token only the base declares resolves in it.

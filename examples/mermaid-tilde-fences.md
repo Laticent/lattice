@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · Tilde fences"
 meta: "Tilde fences · a ~~~mermaid block draws its diagram on both paths"

@@ -32,7 +32,7 @@ Derive these dynamically every run; never trust a number you remember.
   aggregate over every manifest is the line two concurrent PRs cannot both be
   right about, #1594). The 14 buckets live under
   `lib/components/`.
-- **Themes / palettes** — `themes/*.css` (each base palette + its `-dark`
+- **Themes / palettes** — `palettes/*.css` (each base palette + its `-dark`
   pair; note standalone palettes like `carbone`). Registration in
   `lib/engine/themes.js` (the owned theme registry — `marp.config.js` was
   deleted in the P4 marp-cli retirement and no longer exists).
@@ -85,8 +85,8 @@ node -e "console.log(require('./dist/docs/components.json').components.length)"
 grep -rnoE "[0-9]+ ?(components?|layouts?)" CLAUDE.md README.md AGENTS.md design/ engineering/ docs/src
 
 # Themes / palettes
-ls themes/*.css | grep -v dark | wc -l        # base palettes
-ls themes/*.css | wc -l                        # incl. -dark pairs + standalones
+ls palettes/*.css | grep -v dark | wc -l        # base palettes
+ls palettes/*.css | wc -l                        # incl. -dark pairs + standalones
 grep -rnoE "[0-9]+ ?(themes?|palettes?)" README.md CLAUDE.md design/ docs/src
 
 # Scripts users are told to run vs scripts that exist
@@ -134,7 +134,7 @@ asserting it.
    from development.md, an export absent from the README/integration docs.
 6. **Drifted examples** — sample code, slot syntax, or class names in docs
    that would fail the deck linter or render wrong (e.g. inline
-   `- **Title.** body` on a card-style layout, a `theme:` not in `themeSet`,
+   `- **Title.** body` on a card-style layout, a `palette:` not in `themeSet`,
    a renamed `--fs-*` token).
 7. **Orientation rot** — pointers in CLAUDE.md / AGENTS.md / design-system
    "read these first" lists that reference moved, merged, or deleted docs.

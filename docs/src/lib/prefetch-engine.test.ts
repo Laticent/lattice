@@ -162,7 +162,7 @@ describe('warmEngine — intent path (jsdom default signals)', () => {
 });
 
 describe('warmPlayground — the first Playground visit, from the home page', () => {
-	const urls = { bake: '/v/h/newcomer/light/', themes: ['/v/h/themes/lattice.css', '/v/h/themes/cuoio.css'] };
+	const urls = { bake: '/v/h/newcomer/light/', themes: ['/v/h/palettes/lattice.css', '/v/h/palettes/cuoio.css'] };
 	const wide = () => {
 		window.matchMedia = ((query: string) => ({ matches: query.includes('min-width'), media: query }) as MediaQueryList) as typeof window.matchMedia;
 	};

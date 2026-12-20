@@ -60,10 +60,10 @@ import { everySlideHidden } from '../../../../../lib/diagnostics/slice-equivalen
 // A DEFAULT import, destructured below: a CommonJS leaf, served in dev by the shim that emits
 // only `export default` (docs/src/plugins/vite-cjs-lib-dev.mjs).
 import emojiFacesCore from '../../../../../lib/fonts/emoji-faces.js';
+import { themeChain } from '../../../../../lib/palette/chain.mjs';
+import { THEME_EDGES } from '../../../../../lib/palette/edges.generated.mjs';
 import { STUDIO_FIGURES } from '../../../../../lib/plugins/figures.generated.mjs';
 import { PENDING_FIGURES, releaseFigure } from '../../../../../lib/plugins/host-browser.mjs';
-import { themeChain } from '../../../../../lib/theme/chain.mjs';
-import { THEME_EDGES } from '../../../../../lib/theme/edges.generated.mjs';
 import { captureShellFor, writeIntoCaptureShell } from '../../../lib/capture-shell-open.js';
 import { exportInFlight } from '../../../lib/device-lite.js';
 import { writeSrcdoc } from '../../../lib/srcdoc-write.js';
@@ -279,13 +279,13 @@ function bleedInkHost(dir, source) {
 // palette CSS, then zip + download. The bundle spec (templates + the asset
 // manifest) and the split baker come from the playground engine
 // (window.LatticePlayground.loadMarp()), shared with the CLI so the two can't drift.
-// `themeBase` is the hashed `…/playground/v/<hash>/themes/` URL the Drawing Board
+// `themeBase` is the hashed `…/playground/v/<hash>/palettes/` URL the Drawing Board
 // already fetches palettes from; the static assets sit beside it under export/.
 /**
  * @param {string} source deck markdown
  * @param {string} name deck name (slugged for every path in the bundle)
  * @param {string} palette theme name
- * @param {string} themeBase hashed `…/playground/v/<hash>/themes/` URL
+ * @param {string} themeBase hashed `…/playground/v/<hash>/palettes/` URL
  * @param {{includeAgent?: boolean, version?: string,
  *          overflowMarker?: 'author'|'reader'|'off', pluginsOff?: string[],
  *          extraTheme?: {name: string, css: string},
@@ -348,7 +348,7 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 	// (lib/export/marp-bundle.js `withImageRecordsAsMarp`). A cached bundle from before the image plugin has none to rewrite.
 	if (typeof marp.withImageRecordsAsMarp === 'function') source = marp.withImageRecordsAsMarp(source, pluginsOff);
 	const samplePaths = new Map();
-	const samplesBase = themeBase.replace(/themes\/$/, 'samples/');
+	const samplesBase = themeBase.replace(/palettes\/$/, 'samples/');
 	await Promise.all(sampleAssetNames(source).map(async (sample) => {
 		try {
 			const r = await fetch(samplesBase + sample);
@@ -438,7 +438,7 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 	// deck's theme wasn't a served built-in, so a deck in a saved theme shipped in
 	// indaco without a word (2026-09-23-portable-packages.md §1). A theme we can't
 	// bundle now fails the export with its name.
-	const exportBase = themeBase.replace(/themes\/$/, 'export/');
+	const exportBase = themeBase.replace(/palettes\/$/, 'export/');
 	const bundledThemes = [];
 	{
 		// Bundle the palette, its -dark companion, AND the transitive theme-name
@@ -451,8 +451,8 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 			// #22 — a saved theme is user- or model-authored CSS, and the recipient's Marp
 			// wraps this file in a `<style>`; a `</style>` inside it would end that element.
 			const css = marpScopableCss(sanitizeStyleText(String(saved.css)));
-			dir.file(`themes/${chosen}.css`, css);
-			bundledThemes.push(`themes/${chosen}.css`);
+			dir.file(`palettes/${chosen}.css`, css);
+			bundledThemes.push(`palettes/${chosen}.css`);
 			seen.add(`${chosen}.css`);
 			// A saved theme may extend a shipped one by name; its parents are served files.
 			for (const dep of await importedThemeNames(css)) if (dep !== 'lattice') queue.push(`${dep}.css`);
@@ -469,8 +469,8 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 			// Through marpScopableCss like every stylesheet in the bundle — a palette
 			// can lead a rule with the same dual-surface `:is(section.x, figure.x)` head
 			// marp-core's scoper cannot handle.
-			dir.file(`themes/${tf}`, marpScopableCss(text));
-			bundledThemes.push(`themes/${tf}`);
+			dir.file(`palettes/${tf}`, marpScopableCss(text));
+			bundledThemes.push(`palettes/${tf}`);
 			// Bundle the whole declared chain: the recipient runs real Marp, which
 			// resolves `@import 'parent'` against its own theme set, so every ancestor
 			// has to be in the bundle or the palette renders stripped on their machine.
@@ -479,7 +479,7 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 			}
 		}
 	}
-	if (!bundledThemes.includes(`themes/${chosen}.css`)) {
+	if (!bundledThemes.includes(`palettes/${chosen}.css`)) {
 		throw new Error(`Theme “${chosen}” couldn't be bundled — it isn't a shipped theme or one in your library.`);
 	}
 

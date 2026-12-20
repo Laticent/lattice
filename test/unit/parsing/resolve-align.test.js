@@ -144,7 +144,7 @@ describe('resolve-align', () => {
     const md = '---\nmarp: true\nalign: bottom right\n---\n\n# H\n\n`align: not-this` in body\n';
     assert.equal(readFrontMatterAlign(md), 'bottom right');
     assert.deepEqual(alignClassesFromSource(md), ['align-bottom', 'align-right']);
-    assert.equal(readFrontMatterAlign('---\ntheme: carta\n---\n'), null);
+    assert.equal(readFrontMatterAlign('---\npalette: carta\n---\n'), null);
     assert.equal(readFrontMatterAlign(''), null);
   });
 

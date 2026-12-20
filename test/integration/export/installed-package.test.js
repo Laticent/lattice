@@ -86,7 +86,7 @@ describe('export: an installed @laticent/lattice renders with only what it decla
     }
     fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'consumer', private: true }));
     fs.writeFileSync(deck(), [
-      '---\ntheme: indaco\n---',
+      '---\npalette: indaco\n---',
       '## Revenue grew\n\n- EMEA leads\n- APAC holds',
       '## A formula\n\n$$ \\sigma(x) = \\frac{1}{1 + e^{-x}} $$',
       '## A diagram\n\n```mermaid\nflowchart LR\n  A --> B\n```',
@@ -127,22 +127,22 @@ describe('export: an installed @laticent/lattice renders with only what it decla
     assert.equal(r.status, 0, `require('@laticent/lattice') failed:\n${r.stderr}`);
   });
 
-  // 1.0 ships one name per thing (#3776): the root is the engine, `themes/` the palettes,
+  // 1.0 ships one name per thing (#3776): the root is the engine, `palettes/` the palettes,
   // `components.json` the catalog. The duplicate and leaked paths must not resolve.
   test('the retired subpaths are not exported (failing arm of the export map)', { timeout: TIMEOUT }, () => {
-    for (const spec of ['@laticent/lattice/engine', '@laticent/lattice/palette/cuoio.css', '@laticent/lattice/dist/lattice-emoji.css', '@laticent/lattice/dist/docs/components.json', '@laticent/lattice/themes/README.md']) {
+    for (const spec of ['@laticent/lattice/engine', '@laticent/lattice/palette/cuoio.css', '@laticent/lattice/dist/lattice-emoji.css', '@laticent/lattice/dist/docs/components.json', '@laticent/lattice/palettes/README.md']) {
       const r = nodeIn(`require.resolve(${JSON.stringify(spec)})`);
       assert.notEqual(r.status, 0, `${spec} still resolves`);
       assert.match(r.stderr, /ERR_PACKAGE_PATH_NOT_EXPORTED/, spec);
     }
-    for (const spec of ['@laticent/lattice/themes/cuoio.css', '@laticent/lattice/themes/cuoio.slides.css', '@laticent/lattice/themes/cuoio.theme.css', '@laticent/lattice/themes/cuoio.manifest.json', '@laticent/lattice/components.json']) {
+    for (const spec of ['@laticent/lattice/palettes/cuoio.css', '@laticent/lattice/palettes/cuoio.slides.css', '@laticent/lattice/palettes/cuoio.palette.css', '@laticent/lattice/palettes/cuoio.manifest.json', '@laticent/lattice/components.json']) {
       const r = nodeIn(`require.resolve(${JSON.stringify(spec)})`);
       assert.equal(r.status, 0, `${spec} does not resolve:\n${r.stderr}`);
     }
   });
 
   // The themes guide's Node recipe ("Using a palette in a web app"), run on the tarball: register the engine and
-  // the theme files, render a dark slide. Registering the token-only `themes/<name>.css` instead composed 11 KB with
+  // the theme files, render a dark slide. Registering the token-only `palettes/<name>.css` instead composed 11 KB with
   // no component CSS and no error (the #3806 checker's finding), so this asserts the engine CSS is in the output.
   test("the themes guide's addThemes recipe renders with the engine's CSS", { timeout: TIMEOUT }, () => {
     const r = spawnSync(process.execPath, ['--input-type=module', '-e', [
@@ -153,8 +153,8 @@ describe('export: an installed @laticent/lattice renders with only what it decla
       "const read = (spec) => fs.readFileSync(require.resolve(spec), 'utf8');",
       "engine.addThemes([",
       "  { name: 'lattice', css: read('@laticent/lattice/css') },",
-      "  { name: 'cuoio', css: read('@laticent/lattice/themes/cuoio.theme.css') },",
-      "  { name: 'cuoio-dark', css: read('@laticent/lattice/themes/cuoio-dark.theme.css') },",
+      "  { name: 'cuoio', css: read('@laticent/lattice/palettes/cuoio.palette.css') },",
+      "  { name: 'cuoio-dark', css: read('@laticent/lattice/palettes/cuoio-dark.palette.css') },",
       "]);",
       "const { css } = engine.render('# Hello', 'cuoio-dark');",
       "process.stdout.write(String(css.length));",

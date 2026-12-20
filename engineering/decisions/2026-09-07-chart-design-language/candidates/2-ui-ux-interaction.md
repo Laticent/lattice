@@ -134,7 +134,7 @@ The stops make it concrete. The pie and the quadrant emit the **same** three sto
 
 **Three further arguments nobody has put, one per surface the language must hold on:**
 
-- **Print and a11y already flatten it.** `themes/a11y-base.css` and `lib/base/base.print-textures.css` both set `section.piechart .wedge:nth-of-type(6n+1) { fill: url(#latt-a11y-chart-tex-1) !important; }`. A `<pattern>` fill *replaces* the gradient. So the dome is already absent from the a11y theme and from every board printout — the finish the deck ships on screen is not the finish the board reads on paper. A design language whose top-line finish survives on exactly two of the four required surfaces is not one finish, it is two.
+- **Print and a11y already flatten it.** `palettes/a11y-base.css` and `lib/base/base.print-textures.css` both set `section.piechart .wedge:nth-of-type(6n+1) { fill: url(#latt-a11y-chart-tex-1) !important; }`. A `<pattern>` fill *replaces* the gradient. So the dome is already absent from the a11y theme and from every board printout — the finish the deck ships on screen is not the finish the board reads on paper. A design language whose top-line finish survives on exactly two of the four required surfaces is not one finish, it is two.
 - **The dome is a false area cue on the two members that encode area.** A pie encodes share as angle and reads as area; the dome darkens the rim, which is where a wedge is widest, so a wedge appears to weigh more than its angle. Adding a shading cue that co-varies with the perceived magnitude of the encoding channel is the one gradient you must never draw.
 - **The quadrant's dome is centered on the worst possible point.** Its `<radialGradient>` is `cx=splitX cy=splitY`, radius to the farthest corner, "so every region's outer corner reaches the rich end of the gradient." The corners are where the extreme performers sit — the whole reason to draw a 2×2. The backdrop is loudest exactly where the data matters most. This is the sharpest statement of the figure/ground inversion in the brief, and it is in the source.
 
@@ -419,7 +419,7 @@ Texture is a channel for **areas**. A 6 px scatter dot cannot hold a hatch, and 
 
 | Condition | Channel | Mechanism (all exist) |
 |---|---|---|
-| Filled mark, area above the texture floor | **texture** | `data-cat="N"` → `url(#latt-a11y-chart-tex-N)` in `themes/a11y-base.css` + `lib/base/base.print-textures.css` |
+| Filled mark, area above the texture floor | **texture** | `data-cat="N"` → `url(#latt-a11y-chart-tex-N)` in `palettes/a11y-base.css` + `lib/base/base.print-textures.css` |
 | Stroked series mark | **dash pattern** | `data-series="N"` → `stroke-dasharray` in the same two files |
 | Semantic / status mark | **shape + word** | the `.chart-status::before` glyph set, plus the pill's own text label |
 | Filled mark **below** the texture floor | **direct label** | the mark names itself; §6 already requires this when a mark can hold text |
@@ -431,7 +431,7 @@ The fourth row is what keeps this proposal from inventing a token family. A mark
 
 **This is the brief's general rule and it was unanswered:** *"a redundant channel that is narrower than the channel it backs up is not redundancy — it is a silent merge… its width has to be declared against the categorical cycle's width and gated."*
 
-Measured: the categorical palette is **8 wide**; the a11y/print chart texture wiring is **6 wide** — `nth-of-type(6n+…)` at `themes/a11y-base.css:279–298` and `lib/base/base.print-textures.css:67–85`. So **categories 7 and 8 silently wear the textures of 1 and 2**, while `tex-7` and `tex-8` sit emitted and unused. The pie's documented ceiling is 11 slices; `matrix-grid.docs.md` confirms it colors up to eight rows. On the gallery's 3–5 categories none of this is visible, which is exactly why it was missed.
+Measured: the categorical palette is **8 wide**; the a11y/print chart texture wiring is **6 wide** — `nth-of-type(6n+…)` at `palettes/a11y-base.css:279–298` and `lib/base/base.print-textures.css:67–85`. So **categories 7 and 8 silently wear the textures of 1 and 2**, while `tex-7` and `tex-8` sit emitted and unused. The pie's documented ceiling is 11 slices; `matrix-grid.docs.md` confirms it colors up to eight rows. On the gallery's 3–5 categories none of this is visible, which is exactly why it was missed.
 
 > **The rule: the non-color channel's declared width equals the categorical cycle's width, and a gate compares them.** Widen the `Nn+` cycle in both texture files from 6 to 8, and add a test asserting the cycle length against the count of `--chart-cat-1..8` so the two cannot drift apart again.
 
@@ -498,7 +498,7 @@ Deliberately **not** proposed: a grid-weight token (grid strokes are viewBox use
 
 **Members that gain behavior without changing a painted pixel: seven.** line (unconditional hit band), kanban, matrix-grid, roadmap (marks + reveal + CSS build — the latter two conditional on §8.5's table grammar), progress and timeline-list (CSS build only), map (`data-cat`). `data-mark`, `data-label`, `data-value` and `data-anima-role` are invisible attributes; `<template class="chart-detail">` renders nothing.
 
-**Shared files touched:** `chart-family.css` (the five tokens, the four mark states, the reference-region ladder, radius), `_chart-family/svg-legend.js` (the key-row `<g>`, plus five members migrating onto it), `_chart-family/mark-detail.js` (unchanged API, new callers), `docs/src/playground/chart-interact.js` (gate, enter/exit focus model, filter-based dim, tilt removal, cross-light, `data-chart-root`), `docs/src/lib/chart-anima.ts` (the choreography map), `themes/a11y-base.css` + `lib/base/base.print-textures.css` (cycle 6→8, plus map), and a new build sheet in the shape of `lib/base/base.build.css`.
+**Shared files touched:** `chart-family.css` (the five tokens, the four mark states, the reference-region ladder, radius), `_chart-family/svg-legend.js` (the key-row `<g>`, plus five members migrating onto it), `_chart-family/mark-detail.js` (unchanged API, new callers), `docs/src/playground/chart-interact.js` (gate, enter/exit focus model, filter-based dim, tilt removal, cross-light, `data-chart-root`), `docs/src/lib/chart-anima.ts` (the choreography map), `palettes/a11y-base.css` + `lib/base/base.print-textures.css` (cycle 6→8, plus map), and a new build sheet in the shape of `lib/base/base.build.css`.
 
 **Gallery churn.** The changed members' `<name>.gallery.{light,dark}.pdf`, plus `chart.gallery.{light,dark}.pdf`, plus any `examples/*.pdf` carrying them. HARD RULE #8 keeps gallery graduation in a separate post-review commit. Exported SVG bytes change for every keyed chart even where the PDF pixels do not.
 

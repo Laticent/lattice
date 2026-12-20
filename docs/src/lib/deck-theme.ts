@@ -1,16 +1,16 @@
-// Deck theme independence — the deck's own `theme:` front matter is authoritative;
+// Deck theme independence — the deck's own `palette:` front matter is authoritative;
 // the site palette is only a fallback for a deck that declares none.
 //
 // WHY THIS EXISTS
 // Every docs preview surface used to read the site's `<html data-palette/-mode>`
 // and hand it to the engine as an EXPLICIT theme, which overrides the deck's own
-// `theme:` directive (lib/engine/index.js render(): `if (theme) globalBase.theme =
+// `palette:` directive (lib/engine/index.js render(): `if (theme) globalBase.theme =
 // theme`). So a themed deck rendered in whatever palette the website chrome
 // happened to be on, and flipping the website palette re-styled a deck that had
 // pinned its own — the two were fused into one global attribute. This pure helper
 // splits them back into the two independent axes the user actually wants:
 //
-//   • PALETTE — the deck's `theme:` wins when present; the site palette is the
+//   • PALETTE — the deck's `palette:` wins when present; the site palette is the
 //     fallback for an un-themed deck. Changing the website palette never touches a
 //     self-themed deck; a deck's theme never touches the website chrome.
 //   • MODE (light/dark) — a SHARED axis: the site's light/dark drives a deck that
@@ -20,7 +20,7 @@
 //     the site mode.
 //
 // A deck's PRESET recommends a palette and a color mode too (engineering/decisions/
-// 2026-11-20-deck-preset-study.md §5 D1): an absent `theme:` / `color-mode:` reads as the
+// 2026-11-20-deck-preset-study.md §5 D1): an absent `palette:` / `color-mode:` reads as the
 // preset's, exactly as the engine reads it (lib/core/front-matter-key.js
 // `topLevelRegisterValue`), so the preview renders the palette the export does. The preset
 // TABLE is the engine's, imported (HARD RULE #15); the rule that applies it is mirrored here.
@@ -34,28 +34,31 @@
 /** The raw leading `---\n…\n---` front-matter block body, or '' when absent.
  *  CRLF-tolerant, matching lib/engine/directives.js parseFrontMatter. */
 import frontMatterKey from '../../../lib/core/front-matter-key.js';
+import settingsBlockFold from '../../../lib/core/settings-block-fold.js';
 
 /** The engine's preset lookup, through a DEFAULT import: front-matter-key.js is CommonJS outside the
  *  docs root, and Rollup resolves a default import off it, not named ones (deck-preset.ts does the same). */
+const FOLD = settingsBlockFold as unknown as { foldSettingsBlock: (source: string) => string };
 const PRESETS = frontMatterKey as unknown as { presetValue: (name: string, key: string) => string | null; frontMatterScalar: (raw: string) => string };
 
 function frontMatterBody(source: string): string {
-	const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(String(source ?? ''));
+	// A Marp bundle carries its palette as Marp's `theme:` and the rest in a settings block: read it folded, as the engine does.
+	const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(FOLD.foldSettingsBlock(String(source ?? '')));
 	return m ? m[1] : '';
 }
 
 
-/** The deck's own `theme:` directive value, trimmed, or null when it declares none.
+/** The deck's own `palette:` directive value, trimmed, or null when it declares none.
  *  Reads only the leading front-matter block (a deck-level global, like the engine),
  *  and only a TOP-LEVEL key: the engine's `parseFrontMatter` anchors at column 0 (#2050),
- *  so a `theme:` nested under another block is not the deck's palette. */
+ *  so a `palette:` nested under another block is not the deck's palette. */
 export function deckThemeName(source: string): string | null {
-	return ownThemeName(source) ?? presetRecommends(source, 'theme');
+	return ownThemeName(source) ?? presetRecommends(source, 'palette');
 }
 
-/** The `theme:` the deck itself WRITES (top-level), or null — no preset fallback. */
+/** The `palette:` the deck itself WRITES (top-level), or null — no preset fallback. */
 function ownThemeName(source: string): string | null {
-	const m = lastLine(/^theme[ \t]*:[ \t]*(.*)$/gm, frontMatterBody(source));
+	const m = lastLine(/^palette[ \t]*:[ \t]*(.*)$/gm, frontMatterBody(source));
 	if (!m) return null;
 	const v = scalar(m[1]).trim();
 	return v || null;
@@ -119,7 +122,7 @@ export type ResolvedDeckTheme = {
 	/** The deck's authored `color-mode:` value, or null. `system`/`inherited` don't PIN
 	 *  a light/dark side (the section tokens follow the OS / host); the drawer reflects it. */
 	colorMode: ColorMode | null;
-	/** The palette came from the deck's own `theme:`, not the site fallback. */
+	/** The palette came from the deck's own `palette:`, not the site fallback. */
 	fromDeck: boolean;
 };
 
@@ -132,7 +135,7 @@ export function pinnedMode(r: ResolvedDeckTheme): 'light' | 'dark' | undefined {
 /**
  * Resolve the palette + mode a deck should render with, given the current site
  * (website) palette + mode. `isKnownTheme(name)` gates whether a deck's declared
- * `theme:` is honored — an unknown/misspelled name falls through to the site
+ * `palette:` is honored — an unknown/misspelled name falls through to the site
  * palette (the deck-config drawer already surfaces the "unknown theme" note), so a
  * typo never blanks the preview with a 404 theme fetch. `name` is passed BOTH bare
  * and with any `-dark` stripped, so a caller can accept either form.

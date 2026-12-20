@@ -505,7 +505,7 @@ for GA" from the one audience that can adopt today. Instead:
   this page's honesty bar is its whole personality.
 - From: `Every palette ships a dark variant. Switch the whole deck in one
   line.` To: `Nearly every palette pairs a dark variant — carbone is
-  dark-native. Switch the whole deck in one line.` Why: `themes/` has no
+  dark-native. Switch the whole deck in one line.` Why: `palettes/` has no
   `carbone-dark.css`; the README already hedges this correctly ("most with a
   paired dark-canvas variant") and the features page shouldn't overclaim
   what the README doesn't (checker catch).

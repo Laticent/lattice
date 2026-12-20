@@ -397,7 +397,7 @@ doesn't backtrack.
 
 Lattice's 8 categorical tokens are stable engine identifiers — but
 the *actual rendered colors* are theme-dependent and the token names
-are not honest color claims. Survey (`themes/*.css`):
+are not honest color claims. Survey (`palettes/*.css`):
 
 - `--cat-blue` is sky blue on `indaco`, **deep red** on `burgundy`,
   **green** on `carbone`, **olive** on `mustard`, **mauve** on

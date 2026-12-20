@@ -58,7 +58,7 @@ function deck() {
       slides.push(`<!-- @meta{class=obligation-matrix${v} ${style}} -->\n\n## ${style || 'default'} matrix${v}\n\n| R | A | B | C | D | E | F |\n| --- | :-: | :-: | :-: | :-: | :-: | :-: |\n| X | ${cells} |`);
     }
   }
-  return `---\ntheme: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
+  return `---\npalette: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
 }
 
 /** Runs in the page: one row per drawn check (and per icon pill), with its geometry. */

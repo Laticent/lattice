@@ -42,7 +42,7 @@ function cssFiles(dir) {
   return out;
 }
 const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '');
-const ENGINE_CSS = [...cssFiles(path.join(ROOT, 'lib')), ...cssFiles(path.join(ROOT, 'themes'))];
+const ENGINE_CSS = [...cssFiles(path.join(ROOT, 'lib')), ...cssFiles(path.join(ROOT, 'palettes'))];
 
 test('every @container lattice query is one of the three text-room thresholds', () => {
   const bad = [];

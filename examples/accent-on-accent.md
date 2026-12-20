@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 4K
-theme: atelier-dark
+palette: atelier-dark
 pagination: true
 header: "Lattice · Accent foreground contrast"
 ---

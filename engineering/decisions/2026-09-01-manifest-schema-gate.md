@@ -32,7 +32,7 @@ summary: >
   is now checked in both directions, and the corpus is pinned by fingerprint as well as
   by size.
   Schemas stay beside their manifests (the relative `$schema` link is what gives editors
-  inline completion). themes/theme.schema.json moved draft-07 -> 2020-12.
+  inline completion). palettes/theme.schema.json moved draft-07 -> 2020-12.
 ---
 
 # One JSON-Schema gate over every manifest family
@@ -40,7 +40,7 @@ summary: >
 **Date:** 2026-09-01
 **Status:** landed
 **Touches:** `tools/manifest-schemas.js` (new), `tools/check-ownership.js`,
-`lib/components/manifest.schema.json`, `themes/theme.schema.json`,
+`lib/components/manifest.schema.json`, `palettes/theme.schema.json`,
 `test/unit/tools/manifest-schemas.test.js`,
 `test/unit/tools/manifest-schema-equivalence.test.js`
 
@@ -59,7 +59,7 @@ schema beside it, all five declaring `additionalProperties: false`:
 | Family | Files | Schema |
 |---|---|---|
 | component | 61 | `lib/components/manifest.schema.json` |
-| theme | 33 | `themes/theme.schema.json` |
+| theme | 33 | `palettes/theme.schema.json` |
 | form frame | 12 | `lib/forms/schema/frame.schema.json` |
 | form cell | 10 | `lib/forms/schema/cell.schema.json` |
 | form tile | 15 | `lib/forms/schema/tile.schema.json` |
@@ -207,7 +207,7 @@ Inside `checkManifestSchemas` in `tools/check-ownership.js`, which
 no CI step, and no git hook was added** — a deliberate constraint, since the
 cost of a new gate is paid by every future PR.
 
-`themes/theme.schema.json` also moved from draft-07 to 2020-12 so one validator
+`palettes/theme.schema.json` also moved from draft-07 to 2020-12 so one validator
 compiles all five without special-casing one.
 
 ## What the adversarial trio changed
@@ -419,7 +419,7 @@ three new divergences, all of the same species as the bug it repaired.
   both the sweep and the lister skipping it, nothing checked it. Dot-directories
   are now skipped at the ROOT only, which is where `.claude/worktrees/` lives.
 - **A `_` filter on flat-family FILES** had no basis: `listThemeManifests` filters
-  on the extension alone. The lister excluded `themes/_wip.manifest.json` while the
+  on the extension alone. The lister excluded `palettes/_wip.manifest.json` while the
   sweep still saw it, manufacturing a guaranteed "no schema family covers" error
   for a theme every other theme gate reads.
 

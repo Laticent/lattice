@@ -175,7 +175,7 @@ triplet: the slide's paper on a light face, white on a dark one), and the rings 
 the same intensity as the chart beside it (`engineering/decisions/2026-10-24-status-is-one-system.md`).
 
 **Each theme's status set is its own.** The hues are the theme's own status inks (`--pass` …), each held to its band
-(`HUE_BAND` in `lib/theme/chart-solids.js`): warn a burnt orange (an amber deep enough for white text turns brown),
+(`HUE_BAND` in `lib/palette/chart-solids.js`): warn a burnt orange (an amber deep enough for white text turns brown),
 fail a crimson, pass short of teal, info in the cyan band. Pass and fail lean 20% toward the theme's accent, at most
 18 degrees, so a leather palette's green is olive-sage and a frost palette's red a cool rose; warn does not lean.
 Saturation follows the theme's own categories, held to 0.75-1.2 of typical. Done sits a step deeper than the
@@ -196,7 +196,7 @@ protanopia and achromatopsia. A brand palette is held to that record (`test/fixt
 **The `a11y-*` palettes are the answer for a colorblind reader, and they share one design.** On the light face they
 follow the scheme above. On the dark face the deep band under white is too narrow for three statuses a colorblind
 reader can tell apart (achromatopsia needs 0.22 of lightness; the band holds 0.10), so every chart fill there, a
-category or a status, is BRIGHT under a near-black ink (`DARK_INK` in `lib/theme/chart-solids.js`): still one ink per
+category or a status, is BRIGHT under a near-black ink (`DARK_INK` in `lib/palette/chart-solids.js`): still one ink per
 slide, and the bright band holds 0.3. A ring is always the status color at the opposite lightness to its fill, so
 there it is deep. Every `a11y-*` trio clears its own condition's floor outright, in both modes and both intensities
 (`cvd-trio-floor.test.js`).
@@ -209,8 +209,8 @@ red near-black and green near-white. A later cut gave charts a third set, an EDG
 lightness, so 568 of 672 brand-theme pairs fell under the colorblind floor (the slide inks: 142), and it made a
 deck say each status in two text colors. Charts now paint lines and text in the slide ink.
 
-`tools/curate-chart-solids.js` seeds the values with the solvers in `lib/theme/chart-solids.js`
-(`solveStatusSet` for the status set), the same ones the Studio's generator (`lib/theme/derive.js`) calls: it keeps
+`tools/curate-chart-solids.js` seeds the values with the solvers in `lib/palette/chart-solids.js`
+(`solveStatusSet` for the status set), the same ones the Studio's generator (`lib/palette/derive.js`) calls: it keeps
 each seed's hue, moves lightness (and chroma only down, where the gamut runs out), and writes every solid, signal
 and ink. It is not part of the build, so a hand-tuned seed
 stays tuned as long as it clears the gates. A gray category keeps its light-face order on the dark face (a deeper
@@ -430,7 +430,7 @@ measurement, and most undo a defect a render or the adversarial review found:
 - **A heatmap value takes its step's curated ink, under every finish.** It used to pick black or white from its cell
   through relative color (a luminance switch, never worse than 4.58:1), because a finish mixed a fill the theme had
   never seen. Since a finish only moves a step (above), the value's ink is the theme's `--on-seq-M` for the step it
-  lands on: 4.5:1 always, 7:1 wherever the fill allows (lib/theme/ramps.js `inkOn`), and nothing waits on relative
+  lands on: 4.5:1 always, 7:1 wherever the fill allows (lib/palette/ramps.js `inkOn`), and nothing waits on relative
   color. The luminance switch still serves the marks a finish does mix (a hub-spoke icon, a tower share).
 - **A text-bearing mark** (the manifest's `bears`) wears the tier the family curates for text, and
   its text is `--text-heading` under every finish. The chart family has one curated text pair that

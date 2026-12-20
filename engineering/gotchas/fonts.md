@@ -207,7 +207,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Cause:** The look hands the camera only the faces its slide draws (`buildFamilyFontCss`, PR #3240). The camera
   then removes a page `@font-face` rule only when the host repeats its exact key (`withoutDuplicateFaces`: family,
   weight, style, stretch, range), and it keeps every face of a family named anywhere in a font stack
-  (`familiesDrawnBy`). The capture frame declares each vendored face twice, once from the theme (`themes/fonts/`) and
+  (`familiesDrawnBy`). The capture frame declares each vendored face twice, once from the theme (`palettes/fonts/`) and
   once from the preview sheet (`/_astro/`). So every other weight of each drawn family stayed in the sheet, twice, and
   was fetched and base64'd for a picture that never draws it. An export hands over the whole block, which repeats
   every key, so it never met this.

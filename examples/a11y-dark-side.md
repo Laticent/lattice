@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: a11y-deuteranopia
+palette: a11y-deuteranopia
 pagination: true
 header: "Lattice · accessibility in dark"
 ---

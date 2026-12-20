@@ -15,7 +15,7 @@ const RAIL = '[data-map-rail]';
 // `fit: heal`: this deck needs the COUNT-based split (one row a page); measuring is the default
 // (lib/core/resolve-fit.js fitPacks) and keeps a short list whole.
 const SPLIT = `---
-theme: indaco
+palette: indaco
 size: portrait
 fit: heal
 ---

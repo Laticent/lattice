@@ -73,7 +73,7 @@ test('SETTINGS: a settings block with other keys still marks them', { skip }, as
 });
 
 test('LIVE: VS Code saves venue: phone, the marker goes; saved without it, the marker comes back', { skip }, async () => {
-  let saved = '---\nmarp: true\ntheme: indaco\nvenue: phone\n---\n# T\n';
+  let saved = '---\nmarp: true\npalette: indaco\nvenue: phone\n---\n# T\n';
   const fetchImpl = async () => ({ ok: true, text: async () => saved });
   const head = '<base href="https://file+.vscode-resource.vscode-cdn.net/ws/deck.md">'
     + '<meta id="vscode-markdown-preview-data" data-settings="{}">';
@@ -81,7 +81,7 @@ test('LIVE: VS Code saves venue: phone, the marker goes; saved without it, the m
   await w.clock.advance(300);
   assert.deepEqual(state(w), ['A listing:-:venue-phone', 'Split page:-:venue-phone', 'Plain:-:venue-phone'],
     'the deck said phone, so no slide keeps laptop');
-  saved = '---\nmarp: true\ntheme: indaco\n---\n# T\n';
+  saved = '---\nmarp: true\npalette: indaco\n---\n# T\n';
   await w.clock.advance(1400);
   assert.deepEqual(state(w), ['A listing:keeps:-', 'Split page:keeps:-', 'Plain:-:-'], 'the marker is derived again');
   closeQuietly(w);

@@ -223,7 +223,7 @@ export function robotsTxt({ site, index }) {
 		// those fetches too. The longer rule wins, so this keeps them reachable.
 		'Allow: /playground/v/',
 		// Pages name Playground build folders in their embedded JSON (`themeBase`, `bakeBase`:
-		// `themes/`, `newcomer/`, `studio-newcomer/`, `home-bake/`), and Google tries them as links.
+		// `palettes/`, `newcomer/`, `studio-newcomer/`, `home-bake/`), and Google tries them as links.
 		// A folder has no page, so each one is a 404, and every deploy's new hash adds more (Search
 		// Console listed 13 on 2026-12-05). This rule matches only a URL that ends in a slash (`$`),
 		// so every file inside stays allowed: it is longer than the Allow above, so it wins only

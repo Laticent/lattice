@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 header: 'Q3 Board Review'
 footer: 'Confidential · Lattice'
 ---

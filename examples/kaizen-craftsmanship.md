@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 4k
-theme: ardesia
+palette: ardesia
 pagination: true
 terms:
   PDSA: { expansion: "plan, do, study, act" }

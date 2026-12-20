@@ -29,7 +29,7 @@ const OWNERS = new Set([
 // A write or a selector of the bare name (never `data-step-at`, `data-steps`, `data-step-kind`, …).
 const USE = /data-step(?![\w-])\s*=|['"`]data-step['"`]|\[data-step(?![\w-])|\bdataset\.step\b/;
 
-const files = execFileSync('git', ['ls-files', '--', 'lib', 'docs/src', 'themes'], { cwd: ROOT, encoding: 'utf8' })
+const files = execFileSync('git', ['ls-files', '--', 'lib', 'docs/src', 'palettes'], { cwd: ROOT, encoding: 'utf8' })
   .split('\n')
   .filter((f) => /\.(m?js|cjs|tsx?|css)$/.test(f) && !/\.test\.|generated|\/dist\//.test(f))
   // The index lists a file deleted in the working tree until the deletion is committed; it holds nothing to scan.

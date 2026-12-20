@@ -28,7 +28,7 @@ const { splitSections, removeTags } = require('@laticent/ordito');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 size: portrait
 ---

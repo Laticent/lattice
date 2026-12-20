@@ -22,7 +22,7 @@ import { PooledThumbFace, PreviewPool } from '../studio/preview-pool';
 type Kind = 'mermaid' | 'math' | 'plot' | 'slide';
 type Strategy = 'eager' | 'pool' | 'bake' | 'bake-img';
 
-const FM = '---\ntheme: indaco\n---\n\n';
+const FM = '---\npalette: indaco\n---\n\n';
 
 const BODY: Record<Kind, (i: number) => string> = {
 	mermaid: (i) => `<!-- @meta{diagram} -->\n\n## Figure ${i}\n\n\`\`\`mermaid\nflowchart LR\n  A["Raw ${i}"] --> B["Classify"]\n  B --> C["Score"]\n  C --> D["Decision"]\n  D -.->|retro| B\n  B --> E["Archive"]\n  E --> F["Report"]\n\`\`\`\n`,

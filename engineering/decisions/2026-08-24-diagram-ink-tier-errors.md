@@ -25,7 +25,7 @@ summary: >
 
 **2026-08-24 · #1348 (three of four pairs closed)**
 
-**Area:** `lib/core/mermaid-theme-map.js`, `themes/cuoio.css`,
+**Area:** `lib/core/mermaid-theme-map.js`, `palettes/cuoio.css`,
 `test/unit/palette/diagram-ink-contrast.test.js`
 
 ## The shape, stated once

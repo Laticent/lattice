@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 size: standard
 pagination: true
 header: "Lattice · collage"

@@ -7,7 +7,7 @@ const SHOT = require('node:os').tmpdir(); // screenshots stay out of the evidenc
   await p.goto('http://localhost:4321/studio/', { waitUntil: 'domcontentloaded' });
   await p.locator('.cm-content').first().waitFor({ timeout: 90000 });
   // A 60-slide deck, so the strip must window its tiles.
-  const deck = '---\ntheme: indaco\n---\n\n' + Array.from({ length: 60 }, (_, i) => `# Slide ${i + 1}\n\nBody ${i + 1}.`).join('\n\n---\n\n') + '\n';
+  const deck = '---\npalette: indaco\n---\n\n' + Array.from({ length: 60 }, (_, i) => `# Slide ${i + 1}\n\nBody ${i + 1}.`).join('\n\n---\n\n') + '\n';
   await p.locator('.cm-content').first().click();
   await p.keyboard.press('ControlOrMeta+A'); await p.keyboard.press('Delete');
   await p.keyboard.insertText(deck);

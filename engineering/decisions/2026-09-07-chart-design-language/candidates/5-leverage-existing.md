@@ -35,7 +35,7 @@ paint the tree already ships.
 
 The reference implementation already ships: **`bullet` paints all three
 registers on one chart** — a band wash (BACKDROP), a solid measure (MARK), a
-target tick and ink edge (INK). `themes/a11y-base.css` says why in its own words:
+target tick and ink edge (INK). `palettes/a11y-base.css` says why in its own words:
 *"Its three layers are separated by VALUE, not hue — a light band wash, a solid
 measure bar, a dark target tick — and value is exactly what survives grayscale."*
 The language is bullet, generalized.
@@ -519,7 +519,7 @@ even though no chart pixel moves.
 ## Q7 — The non-color channel: the mechanism is settled; coverage and WIDTH are the gaps
 
 The channel exists (`--cat-N-texture`, `2026-07-16-universal-texture-channel.md`)
-and `themes/a11y-base.css` and `lib/base/base.print-textures.css` agree with each
+and `palettes/a11y-base.css` and `lib/base/base.print-textures.css` agree with each
 other. Two gaps, and the second is the one the brief generalized into a rule.
 
 **Rule N1 — coverage: the family's emitter contract.** Every categorical mark

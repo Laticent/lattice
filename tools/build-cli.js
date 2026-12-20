@@ -20,7 +20,7 @@
  * the consumer's node_modules, exactly as the loose source does.
  *
  * Path resolution: the source uses a package-root walk (PKG_ROOT) rather
- * than __dirname for themes/, dist/lattice.css, and node_modules/.bin, so
+ * than __dirname for palettes/, dist/lattice.css, and node_modules/.bin, so
  * the same code locates its assets whether it runs from the repo root or
  * from dist/. See lattice.js.
  *

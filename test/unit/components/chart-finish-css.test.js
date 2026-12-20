@@ -156,7 +156,7 @@ describe('chart-family.styles.generated.css', () => {
     const { resolveTokenExpr } = require('../../../lib/core/resolve-token-expr.js');
     const { relativeLuminance: lum, hexToRgb } = require('../../../lib/core/color.js');
     const relativeLuminance = (h) => lum(hexToRgb(h));
-    const palettes = fs.readdirSync(path.join(__dirname, '../../../themes')).filter((t) => t.startsWith('a11y-'));
+    const palettes = fs.readdirSync(path.join(__dirname, '../../../palettes')).filter((t) => t.startsWith('a11y-'));
     assert.ok(palettes.length >= 5, 'the a11y palettes');
     for (const theme of palettes) {
       const V = mergedVars(theme);
@@ -197,7 +197,7 @@ describe('chart-family.styles.generated.css', () => {
     const { contrastRatio } = require('../../../lib/core/color.js');
     const ink = criticalRule('risk-key-number');
     assert.equal(ink, 'var(--risk-critical-on-ink)', 'the plain rule reads the critical ink token');
-    const palettes = fs.readdirSync(path.join(__dirname, '../../../themes')).filter((t) => t.startsWith('a11y-'));
+    const palettes = fs.readdirSync(path.join(__dirname, '../../../palettes')).filter((t) => t.startsWith('a11y-'));
     for (const theme of palettes) {
       const V = mergedVars(theme);
       for (const dark of [false, true]) {

@@ -1,6 +1,6 @@
 ---
 size: card
-theme: cuoio
+palette: cuoio
 pagination: false
 spectrum: off
 ---

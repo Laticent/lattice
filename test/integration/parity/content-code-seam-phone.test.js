@@ -26,7 +26,7 @@ const ROOT = path.join(__dirname, '..', '..', '..');
 const TALL = ['deck · deck-wide-component [kpi]', 'names a COMPONENT deck-wide', 'It is ignored.', 'fix: Name the layout per slide', 'run with'];
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 size: square
 ---
 

@@ -37,8 +37,8 @@ comment under its title, which the site does not show:
 
 ```markdown
 <!-- spec-parts
-schema: themes/theme.schema.json
-reference: lib/theme/gate.js lib/theme/derive.js
+schema: palettes/theme.schema.json
+reference: lib/palette/gate.js lib/palette/derive.js
 tests: spec/conformance/palette/
 -->
 ```

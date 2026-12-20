@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 preset: editorial
 pagination: true
 header: "Lattice · closing qr dock"

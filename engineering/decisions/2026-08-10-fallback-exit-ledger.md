@@ -29,7 +29,7 @@ will erode.
 `checkNoSafeDefaultTokens` fires when a token shipped palettes declare has no engine default
 the read can reach and no fallback that resolves. It offers two exits:
 
-1. **Derive it** — add it to `REQUIRED_TOKENS` and write a derivation in `lib/theme/derive.js`.
+1. **Derive it** — add it to `REQUIRED_TOKENS` and write a derivation in `lib/palette/derive.js`.
    Costs an hour of color-algorithm work.
 2. **Give the read a fallback** — `var(--x, var(--something-safe))`. Costs ten seconds, is
    HARD-RULE-#3-legal, and **permanently removes the token from the gate's view**, because a

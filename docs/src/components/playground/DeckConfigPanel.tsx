@@ -125,7 +125,7 @@ export function DeckConfigPanel({
 		show(key) && selectRow(key, label, hint, [{ options: withUnknown(LOOK[key], fm[key]) }], fm[key], lookBaseline(preset, key));
 
 	// Theme: an un-pinned deck follows the site palette (`resolveDeckTheme`), so Auto names it
-	// and choosing Auto clears `theme:`. A name the deck carries that is not a palette shows
+	// and choosing Auto clears `palette:`. A name the deck carries that is not a palette shows
 	// as Auto with a note, which is what the renderer does with it.
 	const themeRow = () => {
 		const raw: string = fm.theme;
@@ -136,8 +136,8 @@ export function DeckConfigPanel({
 		const cvd = palettes.filter((p) => isA11yPalette(p)).map(option);
 		const groups: CatalogGroup[] = [{ options: brand }, ...(cvd.length ? [{ label: A11Y_GROUP_LABEL, options: cvd }] : [])];
 		return (
-			<React.Fragment key="theme">
-				{selectRow('theme', settingLabel('theme'), 'Palette for this deck. Auto follows the site; any other choice pins it and travels with the exported .md', groups, valid ? raw : '', '', {
+			<React.Fragment key="palette">
+				{selectRow('palette', settingLabel('palette'), 'Palette for this deck. Auto follows the site; any other choice pins it and travels with the exported .md', groups, valid ? raw : '', '', {
 					round: true,
 					// Auto FOLLOWS a preset's recommended palette (D1), so it names it.
 					autoLabel: fm.presetTheme && palettes.includes(fm.presetTheme) ? `${paletteLabel(fm.presetTheme)} (preset)` : site ? `follow the site (${paletteLabel(site)})` : 'follow the site',
@@ -165,8 +165,8 @@ export function DeckConfigPanel({
 				{note ?? 'These live in the deck’s front matter — managed for you, so the Markdown stays clean. They apply to the whole deck and travel with an exported .md.'}
 			</p>
 
-			{group('Look', ['theme', 'color-mode', 'preset', 'finish', 'headline-align', 'heading-rule', 'eyebrow', 'slide-corners', 'card-lift', 'drawing'])}
-			{show('theme') && palettes.length > 0 && themeRow()}
+			{group('Look', ['palette', 'color-mode', 'preset', 'finish', 'headline-align', 'heading-rule', 'eyebrow', 'slide-corners', 'card-lift', 'drawing'])}
+			{show('palette') && palettes.length > 0 && themeRow()}
 			{show('color-mode') &&
 				selectRow('color-mode', settingLabel('color-mode'), 'The mode the deck opens in everywhere — pin light/dark, follow the OS, or match the host', [{ options: withUnknown(COLOR_MODES, fm['color-mode']) }], fm['color-mode'], '', {
 					autoLabel: fm.presetColorMode ? `${COLOR_MODES.find((o) => o.value === fm.presetColorMode)?.label ?? fm.presetColorMode} (preset)` : "Theme's own",

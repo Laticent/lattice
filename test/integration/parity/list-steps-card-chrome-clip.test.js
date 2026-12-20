@@ -40,7 +40,7 @@ const { CLIP_CELL_SELECTOR, IGNORED_CLIP_SELECTOR, probeSectionOverflow } = requ
 // `size:` is omitted on purpose — hd (1280x720) is the default and the shortest
 // landscape stage, which is where the shear was reported.
 function deck(sample) {
-  return `---\nmarp: true\ntheme: indaco\n---\n\n${sample.trim()}\n`;
+  return `---\nmarp: true\npalette: indaco\n---\n\n${sample.trim()}\n`;
 }
 
 // Four steps whose bodies fill the cards to the last line at hd. Before the fix

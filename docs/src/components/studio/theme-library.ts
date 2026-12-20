@@ -16,7 +16,7 @@ import { RESERVED_THEME_NAMES, unreservedName } from '@/components/studio/librar
 
 // Loaded ON DEMAND (2026-08-17 loading audit §9.2). StudioShell imports this module
 // EAGERLY, and `theme-core.generated.js` is an esbuild __commonJS registry — importing
-// one export pulls all 7 `lib/theme/*` modules, so a static import here kept the whole
+// one export pulls all 7 `lib/palette/*` modules, so a static import here kept the whole
 // core on the cold path even after mastro.ts and component-library.ts were converted.
 // This was the THIRD eager importer; the first pass missed it and the changelog claimed
 // theme-core had come off the eager path when it had not. `themeAsset` is only called
@@ -33,7 +33,7 @@ export type StudioTheme = {
 	id: string;
 	name: string; // lowercase slug — the engine theme name
 	label: string; // human-facing name
-	css: string; // the serialized themes/*.css
+	css: string; // the serialized palettes/*.css
 	essentials: Record<string, string> | null; // the 10 picked colors (for re-editing)
 	/** The per-token nudges pinned on top of the derivation, and the categorical ramp
 	 *  it was derived through. Both are needed to REPRODUCE `css` from `essentials`;
@@ -85,7 +85,7 @@ function toStudioTheme(a: ThemeAssetRecord): StudioTheme {
  * `id` PINS THE RECORD, and is what makes editing a saved theme safe. Without it
  * the store finds the record to update by NAME — so renaming while editing looks
  * like a save and is really a create: the edited theme lands as a second record
- * and every deck saying `theme: <old name>` still points at the untouched first
+ * and every deck saying `palette: <old name>` still points at the untouched first
  * one. Pass the id you loaded and the same record is rewritten whatever the name
  * becomes. Omit it and the name-keyed behavior above is unchanged, which is what
  * every save-a-new-theme caller wants.
@@ -99,7 +99,7 @@ export async function saveStudioTheme(input: { id?: string; name: string; label:
 	// label slug, then a stamped form) when it isn't.
 	const wanted = /^[a-z][a-z0-9-]*$/.test(input.name) ? input.name : slugify(input.label) || `theme-${slugify(input.name) || 'studio'}`;
 	// A SHIPPED name is reserved: a saved `indaco` would re-skin every deck that says
-	// `theme: indaco`. The clash saves as `indaco-custom`, and the `@theme` directive is
+	// `palette: indaco`. The clash saves as `indaco-custom`, and the `@theme` directive is
 	// rewritten to match, for the invariant above. The caller compares the returned
 	// name with the one it asked for and says so.
 	const name = unreservedName(RESERVED_THEME_NAMES, wanted);

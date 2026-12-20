@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · Deck presets"
 meta: "Deck presets · four looks"
@@ -97,7 +97,7 @@ Every other line has at least 15% headroom. Line 3 has six, and the Q4 forecast 
 
 ```yaml
 ---
-theme: indaco
+palette: indaco
 preset: editorial
 heading-rule: none      # everything from Editorial except the heading rule
 ---

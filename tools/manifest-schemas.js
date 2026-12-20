@@ -94,9 +94,9 @@ const FAMILIES = Object.freeze([
   },
   {
     family: 'theme',
-    schema: 'themes/theme.schema.json',
-    dir: 'themes',
-    ext: '.manifest.json', // themes/<name>/<name>.manifest.json
+    schema: 'palettes/theme.schema.json',
+    dir: 'palettes',
+    ext: '.manifest.json', // palettes/<name>/<name>.manifest.json
   },
   {
     family: 'finish',
@@ -456,7 +456,7 @@ function checkFamily(errors, fam, { root = ROOT, dir = null, ajv = makeAjv() } =
 
   // A fixture dir stands in for the family's own directory. It may hold a manifest
   // loose (`probe.manifest.json`) or in its own folder (`probe/probe.manifest.json`,
-  // the shape a theme fixture copies from themes/), and both are read.
+  // the shape a theme fixture copies from palettes/), and both are read.
   const files = dir
     ? fs
         .readdirSync(dir, { withFileTypes: true })

@@ -94,7 +94,7 @@ the bare canvas in that mode*:
 Bucket A is a single palette, and the reason it shipped is a gate hole, not a curation
 oversight: **`theme-surface-aa` audits one mode per theme — the one the palette pins via
 `color-scheme`** (`tools/contrast-audit.js:68`, `:391`). carbone pins dark
-(`themes/carbone.css:70`), so its light arm has never been audited at all, and it resolves
+(`palettes/carbone.css:70`), so its light arm has never been audited at all, and it resolves
 `--pass` `#428555` at **3.90:1** and `--fail` `#a22525` at **2.34:1**.
 
 And carbone's light arm is a stranger surface than "light arm" suggests: **`--bg` is a flat
@@ -239,7 +239,7 @@ intact**, so what follows is the revised one.
 ### 8.1 K moves the state signal onto a channel that no palette clears — and no gate can see it
 
 Today the kpi pill carries its state as **ink at full saturation**. Inverted, it carries the
-state only as a *ground*. Measured over all 64 theme-modes with `lib/theme/cvd.js`, the minimum
+state only as a *ground*. Measured over all 64 theme-modes with `lib/palette/cvd.js`, the minimum
 pairwise separation the signal carries:
 
 | condition | floor | as INK (today) | as GROUND (after K), shallow stop | deep stop |
@@ -256,7 +256,7 @@ and `cvd-trio-floor.test.js` would stay byte-identical green because it scores *
 hexes** and K moves no token. That is the #1181 shape precisely, and HARD RULE #18 names it.
 
 **Why `.chart-status` gets away with what kpi cannot.** It ships a second, non-color channel:
-`themes/a11y-base.css:266-276` and `lib/base/base.print-textures.css:33-42` hang a `::before`
+`palettes/a11y-base.css:266-276` and `lib/base/base.print-textures.css:33-42` hang a `::before`
 glyph (✓ ! ✗ ◆ –) off `[data-s]`. The kpi pill has no `data-s` **and cannot have one** — its
 content is arbitrary author text and the color is assigned by row position
 (`kpi.docs.md:47`: "the engine never reads the pill text"). So K ports the color half of #1807's

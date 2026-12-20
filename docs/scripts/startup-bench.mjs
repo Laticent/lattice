@@ -83,7 +83,7 @@ const SAVED_TEMPLATES = [
 ];
 export function savedDeck() {
 	const slides = Array.from({ length: 40 }, (_, i) => SAVED_TEMPLATES[i % SAVED_TEMPLATES.length](i + 1));
-	return `---\ntheme: cuoio\ncolor-mode: light\n---\n\n${slides.join('\n\n---\n\n')}\n`;
+	return `---\npalette: cuoio\ncolor-mode: light\n---\n\n${slides.join('\n\n---\n\n')}\n`;
 }
 const savedHeading = (n) => /## (.+)/.exec(SAVED_TEMPLATES[(n - 1) % SAVED_TEMPLATES.length](n))[1];
 const DECKS = {

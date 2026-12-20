@@ -42,7 +42,7 @@ const RUNTIME_SRC = fs.readFileSync(
 
 const FRONT_MATTER = [
   '---',
-  'theme: indaco',
+  'palette: indaco',
   'color-mode: dark',
   'logo: "./acme-logo.svg"',
   'meta: "Q3 2026 | Confidential"',
@@ -68,7 +68,7 @@ const RAW_UNCLASSED_SECTION =
 /** Front matter with an arbitrary deck-wide `class:` value. */
 const frontMatterWithClass = (cls) => [
   '---',
-  'theme: indaco',
+  'palette: indaco',
   ...(cls ? [`class: ${cls}`] : []),
   '---',
   '',
@@ -291,7 +291,7 @@ describe('runtime front-matter re-fire — logo/meta/class survive a live-edit D
   // own `_class: dark` Marp already stamped. Removing by value would take both.
   test('a slide keeps its own color pin when the deck names the same token', async () => {
     const OWN = '<section class="content dark"><h2>Title</h2><p>Body.</p></section>';
-    const fm = ['---', 'theme: indaco', 'color-mode: light', 'class: dark', '---', '', '## Title', ''].join('\n');
+    const fm = ['---', 'palette: indaco', 'color-mode: light', 'class: dark', '---', '', '## Title', ''].join('\n');
     const dom = new JSDOM(
       `<!DOCTYPE html><html><head></head><body>${OWN}${frontMatterBlock(fm)}</body></html>`,
       { url: 'file:///tmp/deck.html', runScripts: 'dangerously', pretendToBeVisual: true },
@@ -329,7 +329,7 @@ describe('runtime front-matter re-fire — logo/meta/class survive a live-edit D
 // section. What this guards is that the wiring survives refactors in CI.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const THEMES = path.join(__dirname, '..', '..', '..', 'themes');
+const THEMES = path.join(__dirname, '..', '..', '..', 'palettes');
 const themeCss = (n) => fs.readFileSync(path.join(THEMES, n, `${n}.css`), 'utf8');
 // base.print-textures.css ships inside the engine sheet on every surface, and is
 // what makes `latt-a11y-tex` present for EVERY theme — the sentinel the runtime
@@ -366,7 +366,7 @@ describe('runtime texture <defs> — narrowed to the sets the document reference
     }, 'indaco declares no texture channel — only print\'s a11y refs survive');
   });
 
-  test('a live `theme:` edit re-derives the defs, and reverses cleanly', async () => {
+  test('a live `palette:` edit re-derives the defs, and reverses cleanly', async () => {
     const { document, settle } = await bootTextures(
       `<!DOCTYPE html><html><head><style id="theme">${inlinedSheet('indaco')}</style></head><body>${RAW_SECTION}</body></html>`,
     );

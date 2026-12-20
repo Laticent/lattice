@@ -99,7 +99,7 @@ For each scale (content, heading, display):
 
 ## 4 — Audit findings
 
-### 4.1 Current usage counts (from `lib/` + `themes/`)
+### 4.1 Current usage counts (from `lib/` + `palettes/`)
 
 | Token | cqi | px @ HD | # uses |
 |---|---|---|---|

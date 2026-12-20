@@ -63,7 +63,7 @@ numbers, the measured table, the arm that proves it can fail.*
    of a feature demo colocated with its docs and sample asset.
 2. Keep the deck small — title slide, one slide per surface the work
    changes, closing. Six to ten slides is the comfortable cap.
-3. Use the same front matter as the galleries (`marp: true`, `theme:
+3. Use the same front matter as the galleries (`marp: true`, `palette:
    indaco`, `pagination: true`, a deck-scoped `header:`).
 4. Author the slides as you would any boardroom deck — the eyebrow
    above the heading, the heading itself, the demo, and a one-line
@@ -163,7 +163,7 @@ reviewers can open the live build:
 **Only include it when the diff actually changes the site.** Cloudflare
 rebuilds a preview for every PR, but it only differs from production when
 the PR touches a path the docs deploy rebuilds from — `docs/`, `dist/`,
-`themes/`, or `lib/` (the same trigger set as
+`palettes/`, or `lib/` (the same trigger set as
 `.github/workflows/docs.yml`). A PR that touches none of those (tests,
 `engineering/` docs, CI config) doesn't change the rendered site, so the
 link is noise — omit it.

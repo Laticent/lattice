@@ -3,13 +3,13 @@
 // THE RECIPE A VITE USER FOLLOWS, run through Vite itself (followups.d/2568-p3-theme-css-plain-import-in-vite.md).
 //
 //     import '@laticent/lattice/css';
-//     import '@laticent/lattice/themes/<name>.css';
+//     import '@laticent/lattice/palettes/<name>.css';
 //
 // The published theme file cannot be imported this way: its first rule is Marp's `@import 'lattice'`,
 // which Vite's CSS pipeline reads as a file path. So the package publishes each palette's tokens with
 // the imports resolved (tools/build-default-bundle.js writes dist/palettes/), and this test builds the
 // recipe through the package's real `exports` map (packages/lattice/package.json), from a scratch
-// node_modules package that links the repo's dist/ and themes/.
+// node_modules package that links the repo's dist/ and palettes/.
 //
 // It lives in the docs suite because this is the one suite with Vite installed, and the CI job that
 // runs it (docs-build) builds the root `dist/` first. The plain theme import is asserted to FAIL as
@@ -28,11 +28,11 @@ beforeAll(() => {
 	if (!fs.existsSync(path.join(REPO, 'dist/palettes/cuoio.css'))) throw new Error('dist/palettes/ is missing: run `npm run build` at the repo root first');
 	dir = fs.mkdtempSync(path.join(os.tmpdir(), 'palette-vite-'));
 	// The package: the engine's published manifest (packages/lattice/package.json, whose `exports`
-	// map is what a consumer resolves through) beside links to the repo's dist/ and themes/.
+	// map is what a consumer resolves through) beside links to the repo's dist/ and palettes/.
 	const pkg = path.join(dir, 'node_modules/@laticent/lattice');
 	fs.mkdirSync(pkg, { recursive: true });
 	fs.copyFileSync(path.join(REPO, 'packages/lattice/package.json'), path.join(pkg, 'package.json'));
-	for (const d of ['dist', 'themes']) fs.symlinkSync(path.join(REPO, d), path.join(pkg, d), 'junction');
+	for (const d of ['dist', 'palettes']) fs.symlinkSync(path.join(REPO, d), path.join(pkg, d), 'junction');
 	fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
 });
 afterAll(() => {
@@ -53,7 +53,7 @@ async function buildCss(name: string, imports: string[]): Promise<string> {
 
 /** The first custom property a theme file declares, as Vite's minifier writes it. */
 function firstToken(theme: string): string {
-	const css = fs.readFileSync(path.join(REPO, 'themes', theme, `${theme}.css`), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+	const css = fs.readFileSync(path.join(REPO, 'palettes', theme, `${theme}.css`), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 	const m = /(--[a-z0-9-]+)\s*:\s*(#[0-9A-Fa-f]{3,8})\s*;/.exec(css);
 	if (!m) throw new Error(`${theme} declares no hex token to look for`);
 	// The minifier writes a doubled-pair hex in its short form (#777777 -> #777), so spell it that way too.
@@ -71,8 +71,8 @@ describe('a published palette imports cleanly in Vite', () => {
 		['cuoio', 'cuoio', 'a base palette'],
 		['cuoio-dark', 'cuoio', 'a dark variant, whose tokens come from the base it imports'],
 		['a11y-achromatopsia', 'a11y-achromatopsia', 'the deepest chain: a11y-achromatopsia -> a11y-base -> onyx'],
-	])('engine + themes/%s builds, and carries the engine and %s’s tokens (%s)', async (theme, source) => {
-		const css = await buildCss(theme, ['@laticent/lattice/css', `@laticent/lattice/themes/${theme}.css`]);
+	])('engine + palettes/%s builds, and carries the engine and %s’s tokens (%s)', async (theme, source) => {
+		const css = await buildCss(theme, ['@laticent/lattice/css', `@laticent/lattice/palettes/${theme}.css`]);
 		expect(css.replace(/\s/g, '').toLowerCase()).toContain(firstToken(source));
 		// The engine came with it: a component rule and its self-hosted fonts.
 		expect(css).toMatch(/section\.title/);
@@ -81,14 +81,14 @@ describe('a published palette imports cleanly in Vite', () => {
 	}, 60_000);
 
 	it('a dark variant pins the dark canvas after its base declares the light one', async () => {
-		const css = (await buildCss('dark-pin', ['@laticent/lattice/css', '@laticent/lattice/themes/cuoio-dark.css'])).replace(/\s/g, '');
+		const css = (await buildCss('dark-pin', ['@laticent/lattice/css', '@laticent/lattice/palettes/cuoio-dark.css'])).replace(/\s/g, '');
 		const light = css.lastIndexOf('color-scheme:light');
 		const dark = css.lastIndexOf('color-scheme:dark');
 		expect(dark).toBeGreaterThan(light);
 	}, 60_000);
 
 	it('the packed slide pair builds: scoped to the slide, with the fonts and no import left', async () => {
-		const css = await buildCss('packed', ['@laticent/lattice/slides.css', '@laticent/lattice/themes/cuoio-dark.slides.css']);
+		const css = await buildCss('packed', ['@laticent/lattice/slides.css', '@laticent/lattice/palettes/cuoio-dark.slides.css']);
 		// Scoped to a slide, not :root, so a second palette can sit beside it on one page.
 		expect(css).toMatch(/article\.lattice/);
 		expect(css.replace(/\s/g, '').toLowerCase()).toContain(firstToken('cuoio'));
@@ -101,7 +101,7 @@ describe('a published palette imports cleanly in Vite', () => {
 	it('a light packed palette keeps its light-dark() colors through the minifier', async () => {
 		// lightningcss lowers light-dark() to a toggle that color-scheme must set on the slide. When it did not, a
 		// token read `#f2f5fa#002847` and the slide drew white cards (19 of 51 slides matched the CLI in indaco).
-		const css = await buildCss('packed-light', ['@laticent/lattice/slides.css', '@laticent/lattice/themes/indaco.slides.css']);
+		const css = await buildCss('packed-light', ['@laticent/lattice/slides.css', '@laticent/lattice/palettes/indaco.slides.css']);
 		expect(css).toMatch(/article\.lattice>:where\(section\):not\(\[[^\]]*root\]\)\{[^}]*--lightningcss-light:initial[^}]*color-scheme:light[^}]*--brand-canvas/);
 	}, 60_000);
 });

@@ -408,7 +408,7 @@ direction that matters. `lib/tokens/contracts.js`:
 - **`GRAPHICAL_FLOOR = 3`** — WCAG 1.4.11 non-text contrast. The floor a
   `-mark` / `-border` / `-stroke` clears.
 
-`lib/theme/cat-ink.js` solves `--chart-cat-N-ink` to **4.65:1**, a deliberate
+`lib/palette/cat-ink.js` solves `--chart-cat-N-ink` to **4.65:1**, a deliberate
 0.15 margin so a later regeneration cannot land under 4.5.
 
 A single 4:1 floor would be worse at both ends: it fails AA for text, and it

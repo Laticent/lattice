@@ -36,7 +36,7 @@ summary: >
 
 **2026-08-17 · branch `claude/seq-base-anchor-headroom` · follows #1697 / #1724**
 
-**Area:** `lib/theme/derive.js`, `lib/theme/serialize.js`,
+**Area:** `lib/palette/derive.js`, `lib/palette/serialize.js`,
 `test/unit/palette/token-parity.test.js`, `tools/theme-scorecard.js`,
 `tools/new-theme.js`, `lib/base/base.tokens.css`
 
@@ -58,7 +58,7 @@ on a near-black canvas; with the poles flipped, `--seq-600..900` climb toward
 white *from a value already there*.
 
 Nothing prevented that. `--seq-500` was in neither `REQUIRED_TOKENS`
-(`lib/theme/derive.js`) nor the token-parity contract, so **the Studio's own
+(`lib/palette/derive.js`) nor the token-parity contract, so **the Studio's own
 generator was the concrete case**: every theme it produced shipped anchorless and
 resolved the fallback.
 
@@ -139,7 +139,7 @@ is told to do.
 
 Eight Studio-generated seeds spanning the hue wheel plus an achromatic brand
 (`#2A5DB0`, `#3A3A3A`, `#8C6A18`, `#0F766E`, `#B3261E`, `#6D28D9`, `#4D7C0F`,
-`#BE185D`), serialized to `themes/`, resolved in real Chromium under **the
+`#BE185D`), serialized to `palettes/`, resolved in real Chromium under **the
 engine's own cascade order** — the surface a Studio-generated theme actually
 lives on. Before is the same generator with the anchor line removed, i.e. the
 base fallback. The four stops are the ones `word-cloud spectrum` paints:
@@ -207,7 +207,7 @@ fix that reaches it is the one in the base — which needs the evaluator work ab
 `base.tokens.css` now states both cases at the declaration, rather than describing
 the fallback as merely something "every theme should set deliberately."
 
-**`themes/burgundy.css` carried the same stale duplicated comment as indaco**, and
+**`palettes/burgundy.css` carried the same stale duplicated comment as indaco**, and
 it is fixed here rather than logged: the diff's own cleanup is the deletion of that
 construction, so a second copy of it is on this path (HARD RULE #18). Those two were
 the only occurrences in the corpus.

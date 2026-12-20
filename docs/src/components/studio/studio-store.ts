@@ -346,7 +346,7 @@ export function loadSource(id: string): string | null {
 	// A deck's stored bytes are author text arriving from outside the running app: written by
 	// an older build, by a hand-edited `localStorage`, or by any import path that reached the
 	// store without passing the file-open door. A leading U+FEFF there defeats the `^---`
-	// front-matter anchor, so the block renders AS the first slide with `theme:`/`size:`/
+	// front-matter anchor, so the block renders AS the first slide with `palette:`/`size:`/
 	// `paginate:` ignored — measured on the built Studio.
 	//
 	// IT HAS TO BE HERE rather than in the editor, and that is worth stating because the fix

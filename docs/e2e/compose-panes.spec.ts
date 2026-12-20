@@ -11,7 +11,7 @@ import { expect, gotoStudio, persistedSource, pressNotice, setEditorContent, tes
 const COMPOSE = 'Compose — rich editor';
 
 const DECK = [
-	'---', 'marp: true', 'theme: indaco', '---', '',
+	'---', 'marp: true', 'palette: indaco', '---', '',
 	'<!-- @meta{layout=columns, class=ratio-60-40} -->', '', '## Services outgrew licenses.', '',
 	'<!-- @meta{pane=bar} -->', '### Revenue by line', '', '- Licenses `42`', '- Services `47`', '',
 	'### What changed', '', '- Services crossed licenses', '- Training folded in', '',

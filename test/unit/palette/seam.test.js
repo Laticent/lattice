@@ -2,7 +2,7 @@
  * The seam gate: every text ink a component writes is a pair the theme contract promises as text.
  *
  * tools/check-seam.js classes every text rule in every component and plugin stylesheet against
- * lib/theme/contract.js. A RATCHET: today's violations are frozen in seam.baseline.json; a new one
+ * lib/palette/contract.js. A RATCHET: today's violations are frozen in seam.baseline.json; a new one
  * fails, and so does a frozen entry that no longer occurs. A ground the static read cannot see is
  * `ground-unknown`, never a pass: it goes to the component matrix as a rendered cell.
  *
@@ -221,7 +221,7 @@ describe('seam gate: the recorded escapes fail on their pre-fix CSS', () => {
         color:var(--fail); background:var(--fail-bg); padding:0 0.234375cqi; border-radius:var(--radius-sm);
         opacity:0.85;
       }`);
-    // Since PR B of the golden-kernel line the contract PROMISES the insertion's pair (lib/theme/contract.js
+    // Since PR B of the golden-kernel line the contract PROMISES the insertion's pair (lib/palette/contract.js
     // TINT_PAIRS), so the seam reads it as a contract pair, and the escape's arm is the theme-alone gate: a
     // palette whose `pass` on `pass-bg` drops below 4.5:1 fails there (theme-contract.test.js, "#1640's
     // insertion"). The deletion's 0.85 opacity composites ink and band together: a rendered cell.

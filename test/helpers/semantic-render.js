@@ -76,7 +76,7 @@ function deckFromSample(sample, opts = {}) {
  */
 function deckFromSamples(samples, { palette = 'indaco' } = {}) {
   const body = samples.map((s) => String(s).trim()).join('\n\n---\n\n');
-  return `---\nmarp: true\ntheme: ${palette}\nform: on\n---\n\n${body}\n`;
+  return `---\nmarp: true\npalette: ${palette}\nform: on\n---\n\n${body}\n`;
 }
 
 /**

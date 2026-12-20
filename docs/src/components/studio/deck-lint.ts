@@ -63,7 +63,7 @@ export function studioVocabSets(lintVocab: LintVocab, extra: { names?: readonly 
 	}
 	// A palette the author saved is a theme this deck can name; the lint vocab carries only the shipped ones.
 	const palettes = extra.palettes ?? [];
-	if (palettes.length) sets.themeNames = [...(sets.themeNames || []), ...palettes];
+	if (palettes.length) sets.paletteNames = [...(sets.paletteNames || []), ...palettes];
 	return sets;
 }
 

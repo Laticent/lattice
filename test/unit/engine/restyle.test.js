@@ -19,15 +19,15 @@ const playground = require('../../../lib/playground/index.js').default;
 
 const ROOT = path.resolve(__dirname, '../../..');
 const LAYOUT = fs.existsSync(path.join(ROOT, 'dist/lattice-min.css')) ? fs.readFileSync(path.join(ROOT, 'dist/lattice-min.css'), 'utf8') : null;
-const PALETTE = fs.existsSync(path.join(ROOT, 'dist/themes/indaco-min.css')) ? fs.readFileSync(path.join(ROOT, 'dist/themes/indaco-min.css'), 'utf8') : null;
+const PALETTE = fs.existsSync(path.join(ROOT, 'dist/palettes-min/indaco-min.css')) ? fs.readFileSync(path.join(ROOT, 'dist/palettes-min/indaco-min.css'), 'utf8') : null;
 const skip = !LAYOUT || !PALETTE ? 'dist is not built' : false;
 
 const SMALL = ':root{--x:1}section{color:red}';
-const DECK = '---\ntheme: indaco\n---\n\n# One\n\n---\n\n<!-- _class: cols-2 -->\n\n## Two\n\n- a\n- b\n';
-const PANES = '---\ntheme: indaco\n---\n\n<!-- _class: panes -->\n\n## Panes\n\n<lat-pane>\n\nleft\n\n</lat-pane>\n\n<lat-pane>\n\nright\n\n</lat-pane>\n';
+const DECK = '---\npalette: indaco\n---\n\n# One\n\n---\n\n<!-- _class: cols-2 -->\n\n## Two\n\n- a\n- b\n';
+const PANES = '---\npalette: indaco\n---\n\n<!-- _class: panes -->\n\n## Panes\n\n<lat-pane>\n\nleft\n\n</lat-pane>\n\n<lat-pane>\n\nright\n\n</lat-pane>\n';
 // Panes holding components (a table, a list), as test/unit/core/pane-preview-sheet.test.js writes them: the deck the
 // stable pane sheet widens for.
-const COMPONENT_PANES = ['---', 'theme: indaco', '---', '', '<!-- @meta{layout=columns} -->', '', '## Two panes', '', '<!-- @meta{pane=table} -->', '', '| A | B |', '|---|---|', '| 1 | 2 |', '', '<!-- @meta{pane=list} -->', '', '- One', '- Two', ''].join('\n');
+const COMPONENT_PANES = ['---', 'palette: indaco', '---', '', '<!-- @meta{layout=columns} -->', '', '## Two panes', '', '<!-- @meta{pane=table} -->', '', '| A | B |', '|---|---|', '| 1 | 2 |', '', '<!-- @meta{pane=list} -->', '', '- One', '- Two', ''].join('\n');
 
 function freshEngine(base) {
   const engine = latticeEngine.createEngine({});

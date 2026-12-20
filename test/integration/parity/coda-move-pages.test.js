@@ -24,7 +24,7 @@ const { splitSections, removeTags } = require('@laticent/ordito');
 const ROOT = path.join(__dirname, '..', '..', '..');
 
 const NOPAG = `---
-theme: indaco
+palette: indaco
 pagination: false
 size: portrait
 ---
@@ -56,7 +56,7 @@ section .cell-coda
 `;
 
 const CHART = `---
-theme: indaco
+palette: indaco
 pagination: true
 size: portrait
 ---

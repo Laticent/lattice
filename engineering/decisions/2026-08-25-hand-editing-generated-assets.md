@@ -28,7 +28,7 @@ these are what the corpus actually says. Everything else here held.
 |---|---|---|
 | `serializeTheme` needs a **`:root:root` status-trio mirror** | **Dead — and now a gate failure.** #1826 landed after this note and retired the duplicates; `checkStatusTrioParity` no longer exists. Its replacement `checkPackedRootReach` fails a custom property declared at BOTH `:root` and `:root:root`: **3 errors per theme with the mirror, 0 without.** One producer change, not two | `tools/check-ownership.js:1523`, `2026-08-24-status-trio-single-root.md` |
 | Precondition 5 — Studio themes "could not be graduated without failing `build:check`" | **False now.** A generated theme runs `checkPackedRootReach` clean. Plain `:root` is exactly right post-#1527 | measured on `serializeTheme` output |
-| **47** distinct non-contract custom properties | **48** | `themeRecordView` over `themes/` |
+| **47** distinct non-contract custom properties | **48** | `themeRecordView` over `palettes/` |
 | **15 of 32** declare one inside a root block | **19 of 32** — all at plain `:root`. The four `a11y-*` variants were missed; they carry `--hljs-params` / `--hljs-tag` | ” |
 | `@import` is the whole token content of **18 of 32** | **13 of 32** — the `*-dark` wrappers only. 18 is `32 importers − 14 self-contained`, and that subtraction double-counts: the four `a11y-*` variants both import *and* declare 19 tokens of their own | ” |
 
@@ -43,10 +43,10 @@ for the wrong reason*.
 
 | This note says | Measured | Where |
 |---|---|---|
-| `gateCss`'s `no-hex` fires **118–200** times on each of the 19 palettes | **22–194.** The four `a11y-*` variants sit at 22 (they declare only a status trio); `carbone` at 147 is the lowest real palette, `cuoio` at 194 the highest | `findHexLiterals` over `themes/` |
-| `scope` fires **6–39** times each | **1–41**, and only after fixing the walker — see the row below | `findUnscopedSelectors` over `themes/` |
+| `gateCss`'s `no-hex` fires **118–200** times on each of the 19 palettes | **22–194.** The four `a11y-*` variants sit at 22 (they declare only a status trio); `carbone` at 147 is the lowest real palette, `cuoio` at 194 the highest | `findHexLiterals` over `palettes/` |
+| `scope` fires **6–39** times each | **1–41**, and only after fixing the walker — see the row below | `findUnscopedSelectors` over `palettes/` |
 | — (not claimed) | **`findUnscopedSelectors` was returning 0 findings for the four `a11y-*` variants**, i.e. it was not measuring what the note reported. `eachRule` never reset its selector chunk at a `;`, so a `;`-terminated top-level at-rule stayed glued to the rule after it: `@import 'a11y-base';\n:root {…}` read as ONE head starting with `@` and was discarded, selector and all. Exactly one rule after every such at-rule was invisible. Fixed in this change, along with the `partScoped` blindness the fix exposed (a `.name` spelled inside a quoted attribute value was reading as scoping) | `lib/layout/gate.js` |
-| — (not claimed) | **`--on-accent-soft` and `--accent-soft-body` are declared by ZERO of the 14 self-contained palettes.** They are in `REQUIRED_TOKENS` because `deriveTheme` solves them for contrast, but `lib/base/base.tokens.css:682-683` defaults both — so a `REQUIRED_TOKENS` conformance rung run as an error fails two thirds of the catalog for writing correct CSS. They warn instead, off an enumerated allowlist the test re-derives from the corpus | `themeRecordView` over `themes/` |
+| — (not claimed) | **`--on-accent-soft` and `--accent-soft-body` are declared by ZERO of the 14 self-contained palettes.** They are in `REQUIRED_TOKENS` because `deriveTheme` solves them for contrast, but `lib/base/base.tokens.css:682-683` defaults both — so a `REQUIRED_TOKENS` conformance rung run as an error fails two thirds of the catalog for writing correct CSS. They warn instead, off an enumerated allowlist the test re-derives from the corpus | `themeRecordView` over `palettes/` |
 
 Confirmed unchanged: all 32 rejected by `gateCss`; exactly **3** files carry
 non-root rules (`a11y-base`, `concrete`, `onyx`). *(The note's "the 13 `*-dark`
@@ -110,7 +110,7 @@ keeping:
   matches raw bytes case-sensitively, so `@import '\61 rdesia'` survives resolution
   even though `ardesia` is registered — and the browser, which decodes, then
   fetches `./ardesia`. Reading the target the resolver's way here would have
-  re-opened exactly the hole `lib/theme/gate.js` closed, one layer down. This is
+  re-opened exactly the hole `lib/palette/gate.js` closed, one layer down. This is
   the same "detect with the semantics of the thing that will EXECUTE the CSS,
   judge with the semantics of the thing that will CONSUME it" rule as the second
   correction above, applied in the direction where the hoist is what hands the
@@ -136,7 +136,7 @@ keeping:
 Scope stayed narrow on purpose: it drops a dangling NAME and does not judge a real
 URL. `@import url(…)` and quoted paths hoist exactly as before, because a theme
 author may legitimately want one and the engine is not the security boundary for
-it — `lib/theme/gate.js` is, and it rejects both outright for hand-edited theme
+it — `lib/palette/gate.js` is, and it rejects both outright for hand-edited theme
 CSS. Measured: all 32 shipped themes compose byte-identically across the change
 (SHA-256 over `cssFor(name, size)` for every theme at two sizes).
 
@@ -229,16 +229,16 @@ measurements are below, because they are what constrains the design.
 ### Why the flat map fails
 
 `serializeTheme` is a **projection onto 107 names, not a bijection.** `rootBlock`
-(`lib/theme/serialize.js:74-79`) walks a fixed name list — the `REQUIRED_TOKENS`
+(`lib/palette/serialize.js:74-79`) walks a fixed name list — the `REQUIRED_TOKENS`
 sections at `serialize.js:112-120` — so any key outside that list is never
 visited. `parse` then `serialize` silently deletes it.
 
-Measured over `themes/`:
+Measured over `palettes/`:
 
 | | |
 |---|---|
 | `REQUIRED_TOKENS` names (what the emitter can write) | **107** |
-| distinct custom properties in `themes/` outside that list | ~~47~~ → **48** |
+| distinct custom properties in `palettes/` outside that list | ~~47~~ → **48** |
 | themes declaring ≥1 of them | **19 of 32** |
 | themes declaring ≥1 *inside a root block* (what a parser eats) | ~~15~~ → **19 of 32** |
 
@@ -246,7 +246,7 @@ The dropped names are not decoration: `--chart-catN-ink` ×8, the `--diagram-*`
 state family, `--cat-N-texture` ×12 (the categorical texture channel,
 `engineering/textures.md`), `--hljs-params` / `--hljs-tag`, `--seq-500`.
 
-**And the failure cascades.** `themes/indaco.css:173` declares
+**And the failure cascades.** `palettes/indaco.css:173` declares
 
 ```css
 --spectrum: linear-gradient(90deg, var(--brand-canvas) 0%,
@@ -271,11 +271,11 @@ slot per name and cannot hold "this value, at two selectors." *(The example this
 paragraph used — the status trio declared twice — is gone: #1826 retired the
 duplicates and `checkPackedRootReach` now fails them, so `checkStatusTrioParity`
 no longer exists. The argument survives on a narrower case that still ships:
-`themes/a11y-base.css:89` pins `color-scheme` at `:root:root` as well as `:root`.
+`palettes/a11y-base.css:89` pins `color-scheme` at `:root:root` as well as `:root`.
 The record is keyed by (selector, name) so the shape is representable at all.)*
 
 **`color-scheme` is not a token.** It appears under a root selector in **28 of 32**
-themes. `themes/ardesia-dark.css` is, in its entirety:
+themes. `palettes/ardesia-dark.css` is, in its entirety:
 
 ```css
 @import 'ardesia';
@@ -436,7 +436,7 @@ Every code surface opens on a **template**, never an empty box:
 
 - **Theme** — every `REQUIRED_TOKENS` name present in `serializeTheme`'s section
   order, at plain `:root` and nowhere else, so the template is a theme that would
-  pass `checkPackedRootReach` if it were graduated to `themes/`. *(This called for
+  pass `checkPackedRootReach` if it were graduated to `palettes/`. *(This called for
   a `:root:root` mirror; adding one is what would now fail the gate — see the
   correction at the top.)*
 - **Component** — ships already (`STARTER_CSS` / `STARTER_SKELETON` /
@@ -485,7 +485,7 @@ outright**. Write it as an allowlist, not a relaxation.
 
 ### `auditBoth` fails open on non-hex color
 
-`isHex` (`lib/theme/contrast.js:51`) is `#rgb` / `#rrggbb` only. A non-hex
+`isHex` (`lib/palette/contrast.js:51`) is `#rgb` / `#rrggbb` only. A non-hex
 operand yields `status: 'skipped'`, and `auditVars`'s verdict counts `skipped` as
 neither failure nor missing. Measured: a 107-token map of `oklch(50% 0.1 250)`
 returns **`ok: true`**. The pickers only ever emit hex, so this was never
@@ -499,7 +499,7 @@ outcome not available.
 
 If the parser uses css-tree (already a dependency via `player-prune.js`), it
 becomes a HARD RULE #22 third-arm sink: any CSS serializer normalizes `<\/style`
-back into a live terminator, and `themes/a11y-base.css:234-241` is exactly the
+back into a live terminator, and `palettes/a11y-base.css:234-241` is exactly the
 `content: "…"` shape that carries it. `checkCssTreeRewrapSinks`
 (`tools/check-ownership.js:5583`) discovers sinks by matching
 `prunePlayer(Css|FontFaces)\s*\(`, so a new `csstree.generate()` site matches

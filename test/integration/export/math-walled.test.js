@@ -53,7 +53,7 @@ const typeset = (src, displayMode) =>
 let baseline = null;
 function launchesWithoutMath() {
   if (baseline === null) {
-    const { r } = exportHtml('---\ntheme: indaco\n---\n\n## No math\n\nPlain prose only.\n');
+    const { r } = exportHtml('---\npalette: indaco\n---\n\n## No math\n\nPlain prose only.\n');
     assert.equal(r.status, 0, r.stderr);
     baseline = Number(/LAUNCHES=(\d+)/.exec(r.stderr)?.[1]);
     assert.ok(baseline >= 1, `the probe counted ${baseline} launches for a plain export: it is not counting`);
@@ -63,7 +63,7 @@ function launchesWithoutMath() {
 const assertMathAddsNoBrowser = (stderr) => assert.match(stderr, new RegExp(`KATEX_IN_PROCESS=false LAUNCHES=${launchesWithoutMath()}\\b`));
 
 test('PARITY and OUT: the CLI typesets behind the wall, byte for byte as KaTeX in Node, and never loads KaTeX itself', { timeout: TIMEOUT }, () => {
-  const { r, html } = exportHtml("---\ntheme: indaco\n---\n\n## Math\n\nInline $f'(x) = 2x$ and display:\n\n$$\\int_0^1 x^2\\,dx = \\frac{1}{3}$$\n\nBroken: $\\frac{1}{$\n");
+  const { r, html } = exportHtml("---\npalette: indaco\n---\n\n## Math\n\nInline $f'(x) = 2x$ and display:\n\n$$\\int_0^1 x^2\\,dx = \\frac{1}{3}$$\n\nBroken: $\\frac{1}{$\n");
   assert.equal(r.status, 0, r.stderr);
   assertMathAddsNoBrowser(r.stderr);
   const katex = require('../../../lib/plugins/math/vendor/katex/katex.min.js');
@@ -75,7 +75,7 @@ test('PARITY and OUT: the CLI typesets behind the wall, byte for byte as KaTeX i
 });
 
 test('OUT: a deck whose only math is a ~~~math fence is typeset behind the wall too', { timeout: TIMEOUT }, () => {
-  const { r, html } = exportHtml('---\ntheme: indaco\n---\n\n## Tilde\n\n~~~math\n\\frac{1}{3}\n~~~\n');
+  const { r, html } = exportHtml('---\npalette: indaco\n---\n\n## Tilde\n\n~~~math\n\\frac{1}{3}\n~~~\n');
   assert.equal(r.status, 0, r.stderr);
   assertMathAddsNoBrowser(r.stderr);
   assert.ok(html.includes(typeset('\\frac{1}{3}', true)));

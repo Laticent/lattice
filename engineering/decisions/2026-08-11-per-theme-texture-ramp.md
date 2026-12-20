@@ -108,7 +108,7 @@ is the mistake that produced two wrong published counts in #1527:
 
 **`carbone` is not "mode-invariant", and calling it that hid a real defect.** An
 earlier draft grouped it with the a11y family under that word. It is wrong:
-`themes/carbone.css` carries **39** `light-dark()` declarations. What it lacks is a
+`palettes/carbone.css` carries **39** `light-dark()` declarations. What it lacks is a
 `light-dark()` pair on `--cat-N-fill` specifically — a different thing, and the
 reason its set is `static` is that, not mode-invariance.
 

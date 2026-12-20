@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 color-mode: dark
 pagination: true
 header: "Lattice · dark player tokens"

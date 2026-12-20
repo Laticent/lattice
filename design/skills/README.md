@@ -44,7 +44,7 @@ skill. The others are authorable end-to-end from the file.
 | [`finish`](./finish.md) | Use when creating or choosing a finish: backdrop — the layered, palette-blind atmosphere painted behind slide content. | 4.0k |
 | [`lens`](./lens.md) | Use when defining a reader lens (Lente): an approved subset of a deck's slides, projected for another audience without editing it. | 6.0k |
 | [`speaker-notes`](./speaker-notes.md) | Use when writing a slide's notes (@note, @say, @alt, @handout) or review comments, or when reviewing a deck against the notes rubric. | 4.8k |
-| [`theme`](./theme.md) | Use when creating a new palette (`themes/<name>/<name>.css`): the token contract, AA contrast, categorical colors and both modes. | 5.8k |
+| [`theme`](./theme.md) | Use when creating a new palette (`palettes/<name>/<name>.css`): the token contract, AA contrast, categorical colors and both modes. | 5.8k |
 
 ### Work on a deck you already have
 
@@ -101,7 +101,7 @@ all of them:
 ## Non-negotiables that cut across all eight
 
 - **Palette-blind.** Layout and finish CSS never hardcodes a color — every color
-  is `var(--token)` or `color-mix()` of one. Only `themes/*.css` and
+  is `var(--token)` or `color-mix()` of one. Only `palettes/*.css` and
   `*.tokens.css` hold hex. (HARD RULE #3.)
 - **Never hand-edit generated files.** `dist/**`, every `<name>.docs.md`, every
   `<name>.gallery.md`, and the snippets are generated. Edit the source (the

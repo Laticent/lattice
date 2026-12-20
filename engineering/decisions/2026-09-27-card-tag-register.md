@@ -39,7 +39,7 @@ because the space reserved above the body is sized for one (rendered, §2.3.2).
 
 ## 2. Audit — every card marker in the tree
 
-Two read-only scouts swept all 13 buckets, `lib/base` and `themes/`. A **card tag** here
+Two read-only scouts swept all 13 buckets, `lib/base` and `palettes/`. A **card tag** here
 means a short label that names or numbers one card among its siblings. The table shows
 what qualifies.
 

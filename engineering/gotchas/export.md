@@ -627,7 +627,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   belief that `FRONT_MATTER_BLOCK`'s close fence always carries the last body line's terminator
   so `body` can never end with one. It can: the close group is a single `\r?\n---`, so an
   author's BLANK LINE before the fence leaves that newline inside `body`. A deck with **no
-  `say:` key at all** then came back a byte shorter — `themes/palette-audit.md`, shipped
+  `say:` key at all** then came back a byte shorter — `palettes/palette-audit.md`, shipped
   here, was the measured case — and a deck with an EMPTY front matter lost the whole fence.
   Neither changes the render, so the fidelity guard cannot see either, and the envelope's
   "verbatim source for lossless re-import" quietly was not. A source with no top-level

@@ -33,7 +33,7 @@ afterEach(() => {
 	localStorage.clear();
 });
 
-const options = { themeBase: '/themes/', engineUrl: '/e.js', runtimeUrl: '/r.js' } as never;
+const options = { themeBase: '/palettes/', engineUrl: '/e.js', runtimeUrl: '/r.js' } as never;
 const CATALOG_URL = '/studio/component-catalog.json';
 
 describe('StudioShell — the catalog waits for the first slide', () => {

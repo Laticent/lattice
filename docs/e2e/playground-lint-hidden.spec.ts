@@ -12,7 +12,7 @@ import { requestsFlushed, schedulerDrained } from './barriers';
 
 const SOURCE_KEY = 'lattice-docs-pg-source';
 // `kpii` is one character off `kpi`: an unknown component, so the lint has a finding to underline.
-const DECK = '---\ntheme: cuoio\n---\n\n<!-- @meta{class=kpii} -->\n\n# Stray slide\n';
+const DECK = '---\npalette: cuoio\n---\n\n<!-- @meta{class=kpii} -->\n\n# Stray slide\n';
 const LINT_CORE = /\/esm\/lint\.js(\?|$)/;
 
 test.beforeEach(async ({ page }) => {

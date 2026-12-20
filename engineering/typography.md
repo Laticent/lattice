@@ -331,7 +331,7 @@ emulator paths):
 - **Follows the roles, through the design voice** (rendered to SVG by its own library, since 2026-12-05):
   **Mermaid diagrams.** Mermaid bakes its text size into the SVG (`themeVariables`), so CSS
   cannot scale it after the fact. The size it is handed is a ROLE, not a literal: the design
-  voice (`lib/theme/voice.js`) turns each text role into px as the role's coefficient at the
+  voice (`lib/palette/voice.js`) turns each text role into px as the role's coefficient at the
   shape's reference width (`lib/typography/scale.js`) × `--fs-scale` × the role's venue lift,
   the product the slide's own `--fs-*` token computes. The step comes from
   `lib/typography/venue-type.js`, the one table of what a venue and a deck shape do to type: the
@@ -857,7 +857,7 @@ together:
 | `lattice-symbols-mono` | Lattice Symbols Mono | JetBrains Mono | Greek, punctuation, scripts, currency, arrows, math, technical, box drawing, block elements, geometric, dingbats |
 
 The blocks are the ones the shipped decks use (measured over `examples/`, `exemplars/`, `design/`,
-`themes/` and the galleries), taken whole so a neighbor is covered too. A slice leaves out what every
+`palettes/` and the galleries), taken whole so a neighbor is covered too. A slice leaves out what every
 text face already draws, and every character that is emoji by default (`Emoji_Presentation`), so ⚡ and
 ✅ stay color emoji. A character followed by U+FE0F also draws as emoji: Chrome prefers the color face
 for it.

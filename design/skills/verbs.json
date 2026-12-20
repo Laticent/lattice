@@ -75,8 +75,8 @@
       "verb": "list the palettes",
       "cli": "lattice packages list --type theme",
       "match": "lattice packages list --type theme\\b",
-      "studio": "the theme list in your instructions and the `set_theme` tool",
-      "repo": "ls themes/"
+      "studio": "the theme list in your instructions and the `set_palette` tool",
+      "repo": "ls palettes/"
     }
   ]
 }

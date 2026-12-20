@@ -5,7 +5,7 @@ last-updated: 2026-06-16
 companion:
   - ./2026-06-16-colour-blindness-accessibility.md
   - ../../design/theming.md
-  - ../../lib/theme/cvd.js
+  - ../../lib/palette/cvd.js
   - ../../tools/cvd-audit.js
 ---
 
@@ -19,7 +19,7 @@ companion:
 > `data-a11y` scoping, the `accessibility:` / `LATTICE_ACCESSIBILITY` activation, and
 > `resolve-accessibility.js` described in the body are **removed** — the texture
 > `<defs>` simply emit on every render and each a11y theme references them via the
-> shared `themes/a11y-base.css`. See the parent ADR's top-of-file update note.
+> shared `palettes/a11y-base.css`. See the parent ADR's top-of-file update note.
 
 **Symptom / finding.** The parent decision (`2026-06-16-colour-blindness-accessibility.md`)
 planned curated CVD palettes as v1, with redundant encoding (patterns/markers)
@@ -76,7 +76,7 @@ four** types — the three dichromacies (colour + texture) and achromatopsia
 ships in the formal `lattice.css`, and no existing theme is touched.** Each
 `a11y-*` palette `@import`s `indaco` for the neutral base, overrides the status
 tokens, and **inlines its own glyph + texture CSS** (the rules are identical
-across the four, but inlined rather than shared via a partial — a `themes/`
+across the four, but inlined rather than shared via a partial — a `palettes/`
 partial would have no `@theme` name to resolve and would trip the "every palette
 is a full sheet" engine contracts). Because that CSS is part of the *palette*
 and only loads when an `a11y-*` theme is the active one, its rules apply to the

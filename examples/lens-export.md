@@ -1,10 +1,10 @@
 ---
-theme: indaco
+palette: indaco
 size: 16:9
 pagination: true
 header: "Lattice · Reader views"
 lenses:
-  board: { label: For the board, base: all, approved: "sha256v2:db2d4df7b902e0606fde25065c5fc6989d6fee271ab4900efdf7824737f0fbf1" }
+  board: { label: For the board, base: all, approved: "sha256v2:90ed1e0f72cebf7e7046d57c528fc46920335c3a6e880be62951a7ea02877e04" }
 ---
 
 <!-- @meta{layout=title} -->

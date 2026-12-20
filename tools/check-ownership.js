@@ -47,12 +47,12 @@
  *   node tools/check-ownership.js --json     # machine-readable report
  *
  * Pure-ish: reads the manifests, the transformer registry, the component
- * CSS files, and themes/. No writes. Wired into `npm run build` and the
+ * CSS files, and palettes/. No writes. Wired into `npm run build` and the
  * pre-commit hook.
  */
 
 const fs = require('node:fs');
-const { themeEntries, themePath } = require('../lib/theme/files.js');
+const { themeEntries, themePath } = require('../lib/palette/files.js');
 const path = require('node:path');
 // A repo-relative path with forward slashes on every platform: the allowlists and messages below are written with `/`,
 // and `path.relative` returns backslashes on Windows (where it made every sanction look stale, so `npm run build` aborted there).
@@ -151,7 +151,7 @@ const { GLYPH_UPPER, GLYPH_UPPER_FONTS } = require('../lib/plugins/chart-family/
 
 const ROOT = path.join(__dirname, '..');
 const COMPONENTS_DIR = path.join(ROOT, 'lib', 'components');
-const THEMES_DIR = path.join(ROOT, 'themes');
+const THEMES_DIR = path.join(ROOT, 'palettes');
 const LIB_DIR = path.join(ROOT, 'lib');
 const SKILLS_DIR = path.join(ROOT, 'design', 'skills');
 // Layout-specific variants are styled in two places: a component's own
@@ -243,7 +243,7 @@ const SINGLETON_TAGS = new Set([
   'donut',      // piechart — the donut idiom
   'spider',     // radar — the spider/radar idiom
   'tag-cloud',  // word-cloud — the tag-cloud idiom
-  'themes',     // word-cloud — recurring themes/terms
+  'themes',     // word-cloud — recurring palettes/terms
   'definition', // glossary — term definitions
   'states',     // state-chart — state machine states
   'section-break', // divider — section-boundary idiom (was shared with subtopic, merged into divider.light 2026-06-07)
@@ -584,7 +584,7 @@ function parseThemeTokens(css) {
 
 // ── Theme manifests: the ONE scope declaration ─────────────────────────────
 //
-// `themes/<name>/<name>.manifest.json` declares a palette's IDENTITY and ROLE — never a
+// `palettes/<name>/<name>.manifest.json` declares a palette's IDENTITY and ROLE — never a
 // token name and never a token value. That split is the whole design: the manifest
 // owns SCOPE (which themes a rule applies to), the code owns CONTRACT (what the
 // rule requires). A manifest that listed tokens would be a second copy of the CSS,
@@ -613,12 +613,12 @@ function listThemeManifests(themesDir = THEMES_DIR) {
     try {
       m = JSON.parse(fs.readFileSync(p, 'utf8'));
     } catch (e) {
-      throw new Error(`themes/${stem}/${file} is not valid JSON: ${e.message}`);
+      throw new Error(`palettes/${stem}/${file} is not valid JSON: ${e.message}`);
     }
     // `null`, an array, or a scalar all parse fine and then blow up as a raw TypeError
     // in whichever gate touches them first. Fail here, where the message names the file.
     if (m === null || typeof m !== 'object' || Array.isArray(m)) {
-      throw new Error(`themes/${stem}/${file} must be a JSON object (got ${Array.isArray(m) ? 'an array' : String(m === null ? 'null' : typeof m)}).`);
+      throw new Error(`palettes/${stem}/${file} must be a JSON object (got ${Array.isArray(m) ? 'an array' : String(m === null ? 'null' : typeof m)}).`);
     }
     out.set(file.replace(/\.manifest\.json$/, ''), m);
   }
@@ -671,7 +671,7 @@ const FACE_TOKENS = ['bg', 'bg-alt', 'text-body', 'text-heading', 'border', 'acc
  *
  * A pin narrows the palette to one face. A default does not — carbone ships a `dark`
  * default and is dark-only for a different reason: it declares FLAT surface hexes and
- * opts out of `light-dark()` switching entirely (`themes/carbone/carbone.css` says so in its
+ * opts out of `light-dark()` switching entirely (`palettes/carbone/carbone.css` says so in its
  * own header), so there is no second face to resolve.
  */
 function themeRootScheme(cssText) {
@@ -741,7 +741,7 @@ function themeActualModes(name, files, manifests, seen = new Set()) {
 }
 
 /**
- * G1 — BIJECTION. Every `themes/*.css` has a manifest and every manifest has a file,
+ * G1 — BIJECTION. Every `palettes/*.css` has a manifest and every manifest has a file,
  * and the manifest's `name` matches its filename.
  *
  * This is the gate none of the eight previous theme enumerations could have. `carta`
@@ -755,21 +755,21 @@ function checkThemeManifestCoverage(errors, themesDir = THEMES_DIR) {
   for (const name of files.keys()) {
     if (!manifests.has(name)) {
       errors.push(
-        `themes/${name}/${name}.css has no manifest. Every theme declares its identity and role in ` +
-        `themes/${name}/${name}.manifest.json (schema: themes/theme.schema.json) — that declaration is ` +
+        `palettes/${name}/${name}.css has no manifest. Every theme declares its identity and role in ` +
+        `palettes/${name}/${name}.manifest.json (schema: palettes/theme.schema.json) — that declaration is ` +
         'what every theme gate reads its scope from, so an undeclared palette is an ungated one.',
       );
     }
   }
   for (const [name, m] of manifests) {
     if (!files.has(name)) {
-      errors.push(`themes/${name}/${name}.manifest.json has no themes/${name}/${name}.css. Delete the stale manifest or add the palette.`);
+      errors.push(`palettes/${name}/${name}.manifest.json has no palettes/${name}/${name}.css. Delete the stale manifest or add the palette.`);
       continue;
     }
     if (m.name !== name) {
       errors.push(
-        `themes/${name}/${name}.manifest.json declares name "${m.name}" but its filename says "${name}". ` +
-        'The name IS the identifier a deck\'s `theme:` resolves to, so the two cannot disagree.',
+        `palettes/${name}/${name}.manifest.json declares name "${m.name}" but its filename says "${name}". ` +
+        'The name IS the identifier a deck\'s `palette:` resolves to, so the two cannot disagree.',
       );
     }
   }
@@ -778,11 +778,11 @@ function checkThemeManifestCoverage(errors, themesDir = THEMES_DIR) {
 /**
  * G1b — THE MANIFEST MATCHES ITS SCHEMA.
  *
- * `themes/theme.schema.json` is the field reference, and until this gate existed it was
+ * `palettes/theme.schema.json` is the field reference, and until this gate existed it was
  * decoration: nothing in the repo runs a JSON-Schema validator, so a manifest could
  * omit a required field, misspell an enum value, or carry an unknown key and every gate
  * stayed green. That is not a wash against the hand-maintained lists this replaced — it
- * is worse. Deleting `tier` from `themes/indaco/indaco.manifest.json` drops the DEFAULT palette
+ * is worse. Deleting `tier` from `palettes/indaco/indaco.manifest.json` drops the DEFAULT palette
  * out of `CURATED`, out of `BUILTIN_PALETTES`, out of the picker, and `StudioShell` then
  * resets every visitor sitting on it — all from one absent JSON field, where the old
  * breakage needed a visible name deleted from an array in a reviewed diff.
@@ -923,7 +923,7 @@ function checkThemeRoles(errors, themesDir = THEMES_DIR) {
 // A palette's name exists in three places — the manifest's `name` field, the
 // filename, and the `@theme` directive in the CSS — and until 2026-08-16 NOTHING
 // bound them. `checkThemeRoles` keys by filename and never reads `@theme` at all,
-// so `themes/foo/foo.css` declaring `@theme bar` would pass every gate and register
+// so `palettes/foo/foo.css` declaring `@theme bar` would pass every gate and register
 // under a name nobody expects. All 32 palettes agreed by discipline alone, and
 // design/skills/theme.md already told authors the directive "MUST match the
 // filename" — a promise the machine did not keep.
@@ -935,10 +935,10 @@ function checkThemeRoles(errors, themesDir = THEMES_DIR) {
 //
 // Why `@theme` stays in the source CSS at all, when `@size` did not: the source
 // file is the Marp theme the Marp kit and the Export-to-Marp bundle carry (minified, as
-// `dist/themes/<name>-min.css`), and Marpit THROWS without the
+// `dist/palettes-min/<name>-min.css`), and Marpit THROWS without the
 // directive — where a missing `@size` merely degraded to the default box. Identity
 // has to travel with the bytes; geometry did not. The package also exports the source file as
-// `@laticent/lattice/themes/<name>.theme.css` (#3776), the form `addThemes` registers.
+// `@laticent/lattice/palettes/<name>.palette.css` (#3776), the form `addThemes` registers.
 // See engineering/decisions/2026-08-16-theme-identity-ownership.md.
 const THEME_DIRECTIVE_RE = /@theme\s+([A-Za-z0-9_-]+)/;
 function checkThemeIdentity(errors, themesDir = THEMES_DIR) {
@@ -949,15 +949,15 @@ function checkThemeIdentity(errors, themesDir = THEMES_DIR) {
     const declared = THEME_DIRECTIVE_RE.exec(cssText)?.[1];
     if (!declared) {
       errors.push(
-        `themes/${fileName}/${fileName}.css declares no \`@theme\`. The file is a published export ` +
-        `(\`@laticent/lattice/themes/${fileName}.css\`) that README.md calls a Marp theme file, and ` +
+        `palettes/${fileName}/${fileName}.css declares no \`@theme\`. The file is a published export ` +
+        `(\`@laticent/lattice/palettes/${fileName}.css\`) that README.md calls a Marp theme file, and ` +
         `Marp throws without the directive. Add \`/* @theme ${fileName} */\` as the first line.`,
       );
       continue;
     }
     if (declared !== fileName) {
       errors.push(
-        `themes/${fileName}/${fileName}.css declares \`@theme ${declared}\` — the filename says "${fileName}". ` +
+        `palettes/${fileName}/${fileName}.css declares \`@theme ${declared}\` — the filename says "${fileName}". ` +
         `A theme registers under the name in the directive, so these disagreeing means the palette ` +
         `loads under a name no picker, manifest, or \`@import\` refers to. Make them match.`,
       );
@@ -965,14 +965,14 @@ function checkThemeIdentity(errors, themesDir = THEMES_DIR) {
     const m = manifests.get(fileName);
     if (m && m.name !== undefined && m.name !== fileName) {
       errors.push(
-        `themes/${fileName}/${fileName}.manifest.json declares \`"name": "${m.name}"\` — the filename says ` +
+        `palettes/${fileName}/${fileName}.manifest.json declares \`"name": "${m.name}"\` — the filename says ` +
         `"${fileName}". The manifest OWNS the theme's name; the filename and \`@theme\` are ` +
         `projections of it, so all three have to agree.`,
       );
     }
   }
 
-  // The engine base is not in themes/, but it is registered by name like any other
+  // The engine base is not in palettes/, but it is registered by name like any other
   // theme (`@import 'lattice'` resolves against it), so its directive is load-bearing too.
   const baseCss = fs.readFileSync(path.join(ROOT, 'lib', '_theme.css'), 'utf8');
   const baseName = THEME_DIRECTIVE_RE.exec(baseCss)?.[1];
@@ -1380,7 +1380,7 @@ function checkThemeModes(errors, themesDir = THEMES_DIR) {
       if (got !== expected) {
         errors.push(
           `theme "${name}" declares darkCounterpart ${got === null ? 'null' : `"${got}"`} but ` +
-          `${expected === null ? `themes/${name}-dark/${name}-dark.css does not exist` : `themes/${expected}/${expected}.css does`}. ` +
+          `${expected === null ? `palettes/${name}-dark/${name}-dark.css does not exist` : `palettes/${expected}/${expected}.css does`}. ` +
           'The counterpart is declared rather than inferred from the filename so this cannot drift.',
         );
       }
@@ -1603,7 +1603,7 @@ const RETIRED_TOKEN_NAMES = new Set(TOKEN_CROSSWALK.map((p) => `--${p.old}`));
  * selector that is `(:root){2,}` and nothing else, or a comma-separated list with such a
  * part in it. It deliberately does NOT judge `:root.print` / `:root[data-x]` (conditional
  * overrides, a different contract) or `:root :root` (a descendant, inert everywhere and a
- * shape nothing here writes). Two known holes, neither reachable by anything in `themes/`
+ * shape nothing here writes). Two known holes, neither reachable by anything in `palettes/`
  * today and both left rather than papered over: a `:root` nested inside an `@media` /
  * `@supports` block counts as an unconditional plain declaration, and a `{` or `}` inside
  * a declaration value (a `url()`, a quoted string) desyncs the brace scan for that block.
@@ -1696,14 +1696,14 @@ function rootDeclSites(css) {
 // live-tree call passes nothing. Without it the error paths were untestable, and the first
 // cut of their test asserted an empty array nothing wrote to — a test that read as coverage
 // and certified the gate instead of exercising it.
-function checkPackedRootReach(errors, dir = path.join(ROOT, 'themes')) {
+function checkPackedRootReach(errors, dir = path.join(ROOT, 'palettes')) {
   if (!fs.existsSync(dir)) return;
   for (const f of themeEntries(dir).filter((x) => x.endsWith('.css')).sort()) {
     const { plain, overSpecific } = rootDeclSites(fs.readFileSync(themePath(dir, f), 'utf8'));
     for (const [tok, sel] of overSpecific) {
       if (plain.has(tok)) {
         errors.push(
-          `themes/${f}: ${tok} is declared at BOTH \`:root\` and \`${sel}\`. The second is dead `
+          `palettes/${f}: ${tok} is declared at BOTH \`:root\` and \`${sel}\`. The second is dead `
           + 'weight since #1527 flipped the export concat — plain `:root` now wins the CLI '
           + 'export on source order and packs onto the slide everywhere else. Drop the '
           + `\`${sel}\` copy; two declarations that must be hand-kept in sync is how a palette `
@@ -1712,7 +1712,7 @@ function checkPackedRootReach(errors, dir = path.join(ROOT, 'themes')) {
         continue;
       }
       errors.push(
-        `themes/${f}: ${tok} is declared ONLY at \`${sel}\`, so it is inert on every PACKED `
+        `palettes/${f}: ${tok} is declared ONLY at \`${sel}\`, so it is inert on every PACKED `
         + 'path — the Studio, the docs Playground, the Specimen and export-to-Marp all rewrite '
         + '`:root` onto the slide <section> and the repeated `:root` survives literally, where '
         + `it can never match. The slide falls back to the engine default. Declare ${tok} at `
@@ -2126,7 +2126,7 @@ const SECTION_BOX_ROOTS = [
   // A plugin's stylesheet is bundled with the rest: the chart frame (the chart family plugin's
   // `styles`) holds 70 `section.chart-frame` rules.
   path.join(LIB_DIR, 'plugins'),
-  path.join(ROOT, 'themes'),
+  path.join(ROOT, 'palettes'),
 ];
 
 /**
@@ -2290,7 +2290,7 @@ function checkSectionBoxOwnership(errors) {
 //
 // Until 2026-08-16 the registry lived in a `/* @theme … */` comment that the
 // engine regexed back out — a round trip that cost 33 byte-identical copies
-// across `themes/*.css` + `lib/_theme.css`, a 34th in the Theme Studio
+// across `palettes/*.css` + `lib/_theme.css`, a 34th in the Theme Studio
 // serializer, and a names-only duplicate in the browser-safe linter, which
 // could not read a CSS comment at all. Geometry moved into a module every one
 // of those consumers imports, and `tools/build-css.js stampSizeDirectives()`
@@ -2307,7 +2307,7 @@ function checkSectionBoxOwnership(errors) {
 const SIZE_DECL_RE = /@size\s+[A-Za-z0-9:_-]+\s+\S+\s+\S+/;
 // Source roots that must be free of `@size` declarations. (Prose mentioning
 // "the mobile @size" in a comment is fine — the regex wants a full declaration.)
-const SIZE_FREE_ROOTS = ['themes', 'lib'];
+const SIZE_FREE_ROOTS = ['palettes', 'lib'];
 // Marp-facing artifacts that MUST carry the stamped table. `dist/marp-kit` is
 // built on demand (`npm run marp-kit:build`), so it is checked when present.
 const SIZE_STAMPED_ARTIFACTS = [
@@ -2336,13 +2336,13 @@ function checkSizeRegistryOwnership(errors) {
     }
   }
 
-  // Every dist/themes/*-min.css too — the Export-to-Marp bundle ships whichever
+  // Every dist/palettes-min/*-min.css too — the Export-to-Marp bundle ships whichever
   // palette the deck uses, so a stamp that only reached the base is a half-fix.
-  const distThemes = path.join(ROOT, 'dist', 'themes');
+  const distThemes = path.join(ROOT, 'dist', 'palettes-min');
   const artifacts = [...SIZE_STAMPED_ARTIFACTS];
   if (fs.existsSync(distThemes)) {
     for (const f of fs.readdirSync(distThemes).sort()) {
-      if (f.endsWith('-min.css')) artifacts.push(`dist/themes/${f}`);
+      if (f.endsWith('-min.css')) artifacts.push(`dist/palettes-min/${f}`);
     }
   }
   for (const rel of artifacts) {
@@ -2598,7 +2598,7 @@ function sectionOwnTokenLeaks(files) {
 // Wider than SECTION_BOX_ROOTS on purpose: `section.compact`'s spacing overrides live
 // in lib/shared and the scaffold's berths in lib/integrations, both outside the
 // section-BOX gate's roots — and both leaked. This gate walks all engine CSS.
-const SECTION_CQ_ROOTS = [LIB_DIR, path.join(ROOT, 'themes')];
+const SECTION_CQ_ROOTS = [LIB_DIR, path.join(ROOT, 'palettes')];
 
 function checkSectionCqAnchoring(errors) {
   const offenses = [];
@@ -2835,7 +2835,7 @@ const FINISH_LEGACY = 'legacy force against the chart finish, retired by the slo
 const UNPROVEN = 'legacy, never shown to be the only option: remove it, or justify it with evidence and move it to IMPORTANT_EXEMPT';
 const IMPORTANT_BUDGET = {
   'lib/plugins/chart-family/chart-family.styles.generated.css': { n: 513, why: FINISH_LEGACY },
-  'themes/a11y-base/a11y-base.css': { n: 53, why: `${FINISH_LEGACY}: its textures must beat the finish's paint` },
+  'palettes/a11y-base/a11y-base.css': { n: 53, why: `${FINISH_LEGACY}: its textures must beat the finish's paint` },
   'lib/base/base.print-textures.css': { n: 50, why: `${FINISH_LEGACY}: print textures must beat the finish's paint` },
   'lib/base/base.focus.css': { n: 5, why: `${FINISH_LEGACY}: the Guide's focus ring must beat the finish's stroke (#2905)` },
   'lib/base/base.modifiers.css': { n: 11, why: UNPROVEN },
@@ -3129,7 +3129,7 @@ function checkHandRolledPills(errors) {
 // component, and the role it picks still has one size per deck. The dense-cell step
 // (`--fs-body-compact` in tables and ledgers) is a role, not a modifier, for the same reason.
 //
-// KNOWN LIMITS (none present in lib/ or themes/ when this landed): a modifier applied to a
+// KNOWN LIMITS (none present in lib/ or palettes/ when this landed): a modifier applied to a
 // descendant rather than the rule's subject (`section.x .compact p`), `transform: scale()`, a
 // size alias written as a calc or with a fallback (`calc(var(--fs-body) * .8)`). Native CSS
 // nesting is not a limit: a nested source (build-css.js NESTED_SOURCES) is read flat, through
@@ -4103,7 +4103,7 @@ function checkCascadeLayers(errors) {
 // Two principled exemptions (NOT counted): (1) token-DEFINITION files (`*.tokens.css`) where
 // `--token: #hex` legitimately lives, and (2) hex that sits inside a `var(--token, …#hex…)`
 // FALLBACK — that IS "use `var(--token)`", with a default; the chart-family hue tokens
-// (`var(--cat-1, light-dark(#…, #…))`) are all of this form. `themes/*.css` are the
+// (`var(--cat-1, light-dark(#…, #…))`) are all of this form. `palettes/*.css` are the
 // palettes themselves (the hex source) and are out of scope entirely (lib/ only, like #20).
 const LAYOUT_HEX_BUDGET = 0;
 
@@ -4428,7 +4428,7 @@ function isGlyphDeck(rel, text) {
   if (rel.startsWith('engineering/decisions/')) return false; // a dated archive
   // Two halves, and each catches what the other misses. The ROOTS are the
   // linter's; the front-matter half then picks up a deck that lives outside them
-  // (test/fixtures/*, themes/palette-audit.md) and declares itself. A path list
+  // (test/fixtures/*, palettes/palette-audit.md) and declares itself. A path list
   // alone would also have swept in design/design-system.md and design/forms.md —
   // 79 glyphs of reference PROSE, not slides — which is why there is no
   // `design/` root here.
@@ -4462,7 +4462,7 @@ const SANCTIONED_GLYPH_DECKS = Object.freeze([
 // Each entry names the file and the measurement that settled it.
 const SANCTIONED_GLYPH_CHROME = Object.freeze([
   {
-    file: 'themes/a11y-base/a11y-base.css',
+    file: 'palettes/a11y-base/a11y-base.css',
     why: 'The GRAYSCALE-SAFE SHAPE CHANNEL for color-blind readers, and a mask cannot ' +
       'carry it. Three measured properties are load-bearing and all three are lost by a ' +
       'background-image: (1) `content: <string> / <alt>` with an EMPTY alt is the only ' +
@@ -4714,7 +4714,7 @@ function checkThemeTokenParity(errors) {
     if (missing.length) {
       errors.push(
         `theme "${p.name}" is missing ${missing.length} core token(s): ${missing.join(', ')}. ` +
-        `Every base palette must define the core surface tokens directly — define them in themes/${p.name}/${p.name}.css.`,
+        `Every base palette must define the core surface tokens directly — define them in palettes/${p.name}/${p.name}.css.`,
       );
     }
   }
@@ -4722,9 +4722,9 @@ function checkThemeTokenParity(errors) {
 
 // ── The NO-SAFE-DEFAULT contract (#1457) ──────────────────────────────────────
 //
-// `lib/theme/derive.js`'s REQUIRED_TOKENS is what the Studio's generator promises
+// `lib/palette/derive.js`'s REQUIRED_TOKENS is what the Studio's generator promises
 // to emit. It shipped 21 tokens short, and the shortfall was invisible to every
-// theme gate in this file for one structural reason: THEY ALL SCAN `themes/`, and
+// theme gate in this file for one structural reason: THEY ALL SCAN `palettes/`, and
 // a generated theme never lands there. It lands in a browser, in an asset bundle,
 // in someone's export.
 //
@@ -5131,7 +5131,7 @@ const SANCTIONED_FALLBACK_READS = [
     why:
       'a category\'s hue as TEXT on the slide. A palette that curates a chart cycle commits it (tools/derive-chart-cat-ink.js, ' +
       'AA on --bg and --bg-alt); one that does not (a Studio theme, an outside one) lands on --cat-N-text, the same job by the ' +
-      'same solver against the same two surfaces (tools/derive-cat-ink.js, lib/theme/derive.js), and since token system T4 ' +
+      'same solver against the same two surfaces (tools/derive-cat-ink.js, lib/palette/derive.js), and since token system T4 ' +
       '(#3562) the same hue (cat-ramps.test.js, one hue per slot). So the fallback carries the read\'s full 4.5:1 contract. ' +
       'It replaced a color-mix toward the heading ink (T5). T6 folds the two names into one.',
   })),
@@ -5318,14 +5318,14 @@ function checkNoSafeDefaultTokens(errors, { themesDir = THEMES_DIR, libDir = LIB
     return;
   }
 
-  const contract = new Set(require('../lib/theme/derive.js').requiredTokenList());
+  const contract = new Set(require('../lib/palette/derive.js').requiredTokenList());
   const missing = noSafeDefaultTokens({ themeTokens, rootDefaults, slideDefaults, mapDefaults, bareReads, contract });
   if (missing.length) {
     const shown = missing.slice(0, 6).map((t) => `--${t} (${bareReads.get(t)[0].where})`).join(', ');
     errors.push(
       `${missing.length} token(s) have NO SAFE DEFAULT — shipped palettes declare them, lib/ reads them with no ` +
       `var() fallback, and the engine declares no default those reads can reach — yet REQUIRED_TOKENS in ` +
-      `lib/theme/derive.js does not promise them: ${shown}${missing.length > 6 ? `, +${missing.length - 6} more` : ''}. ` +
+      `lib/palette/derive.js does not promise them: ${shown}${missing.length > 6 ? `, +${missing.length - 6} more` : ''}. ` +
       'A theme generated outside this repo (the Studio) therefore ships without them, and a miss does not degrade: ' +
       'the Mermaid map substitutes a black sentinel that renders, and a bare read inside a `background:` shorthand ' +
       'invalidates the whole declaration. Either derive the token in deriveTheme and add it to REQUIRED_TOKENS, or ' +
@@ -7149,7 +7149,7 @@ function diagramTokenClosure() {
   // alone lets a violation in `lib/**.css` pass on a stale tree. The bundle is kept in the
   // list because it also carries the base-layer defaults the closure walks through.
   const files = [path.join(ROOT, 'dist', 'lattice.css')];
-  const cssDirs = [path.join(ROOT, 'themes'), path.join(ROOT, 'lib')];
+  const cssDirs = [path.join(ROOT, 'palettes'), path.join(ROOT, 'lib')];
   const collect = (dir) => {
     if (!fs.existsSync(dir)) return;
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -7288,7 +7288,7 @@ const SANCTIONED_CLASS_ATTR_READS = [];
 // (lib/core/front-matter-key.js). The idiom below — strip a leading quote, strip a
 // trailing quote — is what a hand-rolled reader looks like, and every copy of it was a
 // reader that answered differently from the engine. The one that shipped:
-// `theme: cuoio  # brand` kept the comment as part of the palette name, so the deck
+// `palette: cuoio  # brand` kept the comment as part of the palette name, so the deck
 // silently fell back to the default while Export-to-Marp (real YAML) rendered cuoio.
 // Two decks from one source, which is #1416's whole failure class.
 //
@@ -7383,7 +7383,7 @@ function checkFrontMatterReaders(errors) {
         if (sanctioned.has(rel)) { flagged = true; break; }
         errors.push(
           `${rel}:${src.slice(0, m.index).split('\n').length} ${what}. That is how a reader ends `
-          + `up disagreeing with the engine — \`theme: cuoio  # brand\` resolved to no known `
+          + `up disagreeing with the engine — \`palette: cuoio  # brand\` resolved to no known `
           + `palette on the CLI/export path while the engine's own parse read \`cuoio\`. Read it `
           + `with ${fix} (lib/core/front-matter-key.js), or add this file to `
           + `SANCTIONED_FM_SCALAR_READERS in tools/check-ownership.js with the reason it cannot.`,
@@ -7471,7 +7471,7 @@ function checkFrontMatterReaders(errors) {
 const EOL_FOLD_IDIOM = /(?:\.replace(?:All)?\(\s*\/\\r\\n\?\/[gimsuy]*\s*,|\.split\(\s*\/\\r\\n\?\/[gimsuy]*\s*\))/g;
 // `.replace(/^\uFEFF/, …)` — the BOM strip that rides with it. A BOM is what Notepad,
 // PowerShell `>` and Visual Studio emit ALONGSIDE CRLF, and it defeats the same `^---` anchor:
-// a BOM'd deck declaring `theme: cuoio` exported in `indaco`, lost its `size:`, and rendered
+// a BOM'd deck declaring `palette: cuoio` exported in `indaco`, lost its `size:`, and rendered
 // its own front matter as a visible extra slide. It also diverged BY PATH — `Blob.text()`
 // strips a BOM during the UTF-8 decode, `fs.readFileSync(p, 'utf8')` does not — so the same
 // file rendered correctly in the Studio and wrong through the CLI.
@@ -7617,7 +7617,7 @@ const SANCTIONED_EOL_BOUNDARIES = [
     why: 'the deck read in main(). The TENTH ingest, and the one that proves arm 6 earns its '
        + 'place: it had no fold for the other five arms to inspect, so it was invisible to them '
        + 'while `frontmatterTheme` anchored on `/^---\\n/` — stricter than the reader #1349 was '
-       + 'about. A BOM\'d or Windows-saved `theme: cuoio` deck exported every chart SVG in the '
+       + 'about. A BOM\'d or Windows-saved `palette: cuoio` deck exported every chart SVG in the '
        + 'default palette.',
   },
   {
@@ -7790,7 +7790,7 @@ const SANCTIONED_EOL_NON_BOUNDARIES = [
     file: 'tools/chart-finish-reach.mjs',
     why: 'reads the REPO-COMMITTED `lib/components/chart/chart.gallery.md`, not author text. '
        + '`.gitattributes` guarantees LF in the working tree, and the one anchor it uses strips the '
-       + 'gallery\'s own front matter so a `theme:` / `color-mode:` block can be prepended; the deck '
+       + 'gallery\'s own front matter so a `palette:` / `color-mode:` block can be prepended; the deck '
        + 'it writes is rendered by the engine, which normalizes its own input. An on-demand '
        + 'diagnostic, so a CRLF-saved gallery would misreport its own run, never a deck.',
   },
@@ -8607,7 +8607,7 @@ function pluginMigrationCounts(root = ROOT) {
       if (/\.generated\.[cm]?[jt]s$/.test(rel) || /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(rel) || /(^|\/)dist\//.test(rel)) continue;
       if (!fs.existsSync(file)) continue;
       // Full-line `//` comments FIRST, then block comments: a line comment that quotes a glob
-      // (`// themes/*.css`) would otherwise open a "block" that swallows code up to the next
+      // (`// palettes/*.css`) would otherwise open a "block" that swallows code up to the next
       // `*/` (measured: it hid index.astro's URL from this count).
       const code = readCssSource(file).split('\n').map((l) => (/^\s*\/\//.test(l) ? '' : l)).join('\n').replace(/\/\*[\s\S]*?\*\//g, ' ');
       for (const m of code.matchAll(urlRe)) urlHits.push(`${rel}: ${m[0]}`);
@@ -8673,7 +8673,7 @@ function pluginMigrationCounts(root = ROOT) {
       `className\\s*(?:===?|!==?)\\s*["'\`](?:${alt})["'\`]`,
     ].join('|'), 'gm');
     const files = [];
-    for (const dir of ['lib', 'tools', 'themes', 'docs/src', 'docs/scripts']) listFilesByExt(path.join(root, dir), ['.js', '.mjs', '.cjs', '.ts', '.tsx', '.astro', '.css', '.json'], files);
+    for (const dir of ['lib', 'tools', 'palettes', 'docs/src', 'docs/scripts']) listFilesByExt(path.join(root, dir), ['.js', '.mjs', '.cjs', '.ts', '.tsx', '.astro', '.css', '.json'], files);
     files.push(path.join(root, 'lattice.js'));
     for (const file of files) {
       const rel = relPosix(root, file);
@@ -12718,7 +12718,7 @@ function checkDensityCoverage(manifests, errors) {
 //
 // SCOPE (be honest about what green means): this verifies enumerated counts + the
 // concept keywords WITHIN the design/skills/*.md files. It does NOT reach the
-// neighbor canon those skills point at (themes/README.md, the themes/*.css header
+// neighbor canon those skills point at (palettes/README.md, the palettes/*.css header
 // comments, the tools/new-theme.js stamped checklist, engineering/decisions/*) —
 // those are ungated and stay on human review. Green ≠ "the whole categorical canon
 // is fresh"; it means the gated skill facts are.
@@ -12997,13 +12997,13 @@ function catPrintOverlay(errors) {
 // hand-edited off the curve. Neither subsumes the other.)
 function checkCatInkDeclared(errors, themesDir = THEMES_DIR) {
   // SCOPE COMES FROM THE MANIFESTS when scanning the real themes dir. This used to
-  // `readdirSync` every `.css`, which meant any stray file in themes/ silently became
+  // `readdirSync` every `.css`, which meant any stray file in palettes/ silently became
   // a gate subject — an untracked scratch palette dropped there during an
   // investigation was reported as a broken THEME rather than as what it was. Scope is
   // declared now, so this gate speaks only about palettes the repo has declared, and a
   // stray file gets one accurate message from `checkThemeManifestCoverage` ("no
   // manifest") instead of a misleading one from here. It is still refused — dropping a
-  // probe palette into `themes/` fails the build, which is the correct answer for a
+  // probe palette into `palettes/` fails the build, which is the correct answer for a
   // directory every theme gate reads; use a scratch directory. (The `themesDir`
   // override keeps this callable against a
   // synthetic fixture directory, which is how the gate is unit-tested; a fixture dir
@@ -13040,7 +13040,7 @@ function checkCatInkDeclared(errors, themesDir = THEMES_DIR) {
  * at each consumer, which is order-independent and correct — but a per-site
  * convention with nothing enforcing it survives exactly as long as the next
  * author's memory. A theme built outside this repo (the Studio's Foundry path,
- * lib/theme/derive.js) declares marks and no inks, so a bare `var(--cat-N-text)`
+ * lib/palette/derive.js) declares marks and no inks, so a bare `var(--cat-N-text)`
  * there resolves to NOTHING and the property falls back to its inherited value:
  * that is the `.horizons` bug's exact shape, where every phase eyebrow collapsed
  * onto one flat --accent, silently, and only off-repo.
@@ -13774,7 +13774,7 @@ function declaredModel(frontmatter) {
 const SANCTIONED_LEGACY_USE_CASES = Object.freeze([
   'caption_asset', 'chart_from_data', 'check_deck', 'create_deck', 'edit_slides', 'find_text', 'list_assets',
   'preview_speech', 'read_component', 'read_front_matter', 'read_guide', 'read_slides', 'render_slide',
-  'replace_text', 'set_finish', 'set_front_matter', 'set_terms', 'set_theme', 'view_asset',
+  'replace_text', 'set_finish', 'set_front_matter', 'set_terms', 'set_palette', 'view_asset',
 ]);
 
 /** The longest `describe` text a new use case may carry: the "when not to use it" fits; an essay does not. */
@@ -14317,7 +14317,7 @@ function checkCssSyntax(errors) {
 //   • native CSS nesting (`section.foo { & td { … } }`) is NOT a hole: every
 //     nested source is listed in build-css.js NESTED_SOURCES and read flat through
 //     readCssSource, the same rules the build ships;
-//   • `themes/*.css`, which this gate does not walk;
+//   • `palettes/*.css`, which this gate does not walk;
 //   • a component the Studio GENERATES at runtime. lib/layout/ai.js tells the
 //     generator to style `section.<name> table/thead th/td` with `border-bottom`
 //     and says nothing about a zebra, so a generated component's table can take
@@ -14563,7 +14563,7 @@ const PDF_OWNERSHIP = [
     watcher: 'npm run regress (pixel, --scope decks) · test:integration (page-count assertions) · overflow:check',
   },
   {
-    test: (f) => f === 'themes/palette-audit.pdf' && hasSourceDeck(f),
+    test: (f) => f === 'palettes/palette-audit.pdf' && hasSourceDeck(f),
     what: "the theme designer's palette audit",
     producer: 'sibling .md, rendered by the nightly bless (tools/golden-bless.mjs via tools/build-staged-pdfs.js buildFor)',
     // Still outside the OVERFLOW corpus on purpose — a designer's sweep, not a shipped
@@ -15003,7 +15003,7 @@ const KNOWN_CONTRACT_DROPS = [
  * fallback chain is.
  *
  * `//` line comments are stripped from .js/.mjs first. Without that, a JSDoc line
- * in `lib/theme/derive.js` documenting the very pattern this gate polices
+ * in `lib/palette/derive.js` documenting the very pattern this gate polices
  * (`var(--cat-N-text, var(--cat-N-edge))`) is scanned as a real read, and the gate
  * reports a token named `--cat-N-text` that does not exist. `bareVarReads` strips
  * only `/* … *​/`, which is right for CSS and short for JS.
@@ -15085,7 +15085,7 @@ function ledgerContractProblems(rows = SANCTIONED_FALLBACK_READS) {
         `--${row.fallback} (${verdict.toRole}, ${verdict.to}:1) — the target is held to a WEAKER contract than ` +
         'the read needs. That is the --cat-N-text defect exactly: a value repaired to the graphical floor, ' +
         'then painted as label text. Point the fallback at a same-role token, or derive the token ' +
-        '(REQUIRED_TOKENS + lib/theme/derive.js).',
+        '(REQUIRED_TOKENS + lib/palette/derive.js).',
       );
     }
   }
@@ -15193,7 +15193,7 @@ function checkFallbackContracts(errors, libDir = LIB_DIR) {
 // RULE #11 makes role-based names canonical. Its own DECLARATION said the
 // opposite — every one of the fourteen palettes annotated the line "decorative /
 // de-emphasized — chrome, empty/skipped marks, glyphs; WCAG-exempt", and
-// `lib/theme/derive.js` said "Muted is DECORATIVE / WCAG-exempt — pass through, no
+// `lib/palette/derive.js` said "Muted is DECORATIVE / WCAG-exempt — pass through, no
 // repair."
 //
 // Measured, the value followed the comment and the READS followed the name: below
@@ -15227,10 +15227,10 @@ const MUTED_MARK_FLOOR = 3.0;
  * than. Measured across the split, 24 of 36 palette-modes lost separation and none gained
  * any — median −20.4%, worst cuoio/light at −80.8% (0.198 → 0.038).
  *
- * A floor alone therefore cannot express the contract. `lib/theme/cat-ink.js` learned the
+ * A floor alone therefore cannot express the contract. `lib/palette/cat-ink.js` learned the
  * same thing for the categorical ink tier and carries `MIN_DIST` for exactly this reason;
  * the muted tier shipped with the floor and not the ceiling, and an inversion pass found
- * that `lib/theme/derive.js` will manufacture `--text-muted` BYTE-IDENTICAL to
+ * that `lib/palette/derive.js` will manufacture `--text-muted` BYTE-IDENTICAL to
  * `--text-body` from plausible Studio essentials while every gate stays green.
  *
  * 0.030 rather than cat-ink's 0.035: cuoio/light ships at 0.0380 and this pins today's
@@ -15274,7 +15274,7 @@ function checkMutedTierFloors(errors, themesDir = THEMES_DIR) {
       const declaresMark = new RegExp(`^\\s*${mark}\\s*:`, 'm').test(own);
       if (declaresText && !declaresMark) {
         errors.push(
-          `themes/${name}/${name}.css declares ${text} but not ${mark}. A palette that authors the `
+          `palettes/${name}/${name}.css declares ${text} but not ${mark}. A palette that authors the `
           + 'muted TEXT tier owns the muted DECORATION tier too — without it, every engine read '
           + `of ${mark} is invalid at computed-value time on this palette and the rules, `
           + 'hairlines, grid lines and skipped marks it paints disappear (#1715).');
@@ -15292,10 +15292,10 @@ function checkMutedTierFloors(errors, themesDir = THEMES_DIR) {
       //
       // BOTH quiet tiers, not just muted. `--text-secondary` carries the same contract
       // ("secondary content, AA on both canvases"), is repaired against the same two
-      // surfaces a few lines apart in lib/theme/derive.js, and its committed worst is
+      // surfaces a few lines apart in lib/palette/derive.js, and its committed worst is
       // 0.0384 — 0.0004 from muted's 0.0380, i.e. the same value to within noise. It was
       // measured nowhere: #1776 gave the STUDIO meter the row and left the build-time
-      // gate over themes/ measuring muted alone, which is a population a Foundry
+      // gate over palettes/ measuring muted alone, which is a population a Foundry
       // theme never joins and a gate an author never sees, in opposite directions.
       const bodyForSep = catResolve(map, '--text-body', mode);
       for (const quiet of ['--text-muted', '--text-secondary']) {
@@ -15483,14 +15483,14 @@ const SYNTAX_SEP_FLOOR_MONOCHROMACY = 0.048;
 const SYNTAX_QUIET_PAIR = Object.freeze(['comment', 'punctuation']);
 
 function checkSyntaxSeparation(errors, themesDir = THEMES_DIR) {
-  const { simulate } = require('../lib/theme/cvd.js');
+  const { simulate } = require('../lib/palette/cvd.js');
   const { oklabDistance } = require('../lib/core/color.js');
   let compared = 0;
 
   for (const { theme, condition } of A11Y_SYNTAX_CONDITIONS) {
     const file = path.join(themesDir, theme, `${theme}.css`);
     if (!fs.existsSync(file)) {
-      errors.push(`checkSyntaxSeparation: themes/${theme}/${theme}.css is missing — the gate cannot run.`);
+      errors.push(`checkSyntaxSeparation: palettes/${theme}/${theme}.css is missing — the gate cannot run.`);
       continue;
     }
     // The EMITTED file, flattened through its @import chain — the same reader
@@ -15509,7 +15509,7 @@ function checkSyntaxSeparation(errors, themesDir = THEMES_DIR) {
     const missing = [...SYNTAX_ROLES, ...SYNTAX_DIFF_PAIR].filter((r) => !new RegExp(`--syntax-${r}\\s*:`).test(own));
     if (missing.length) {
       errors.push(
-        `themes/${theme}/${theme}.css declares no --syntax-${missing.join(', --syntax-')} of its own, so it `
+        `palettes/${theme}/${theme}.css declares no --syntax-${missing.join(', --syntax-')} of its own, so it `
         + "inherits onyx's syntax family through a11y-base — the red-green pair this palette "
         + 'exists to avoid (#1715).');
       continue;
@@ -15648,7 +15648,7 @@ function checkSyntaxSeparation(errors, themesDir = THEMES_DIR) {
 //
 /**
  * Custom properties the ENGINE itself declares — `lib/**.css`, `dist/**.css`,
- * `themes/**.css`. Deliberately NARROWER than `checkDanglingTokenReads`'s set,
+ * `palettes/**.css`. Deliberately NARROWER than `checkDanglingTokenReads`'s set,
  * for the `.astro`-prototype reason above; the same narrowing
  * `checkAnimaColorVocabulary` already makes, and shared with it (HARD RULE #15).
  *
@@ -15663,7 +15663,7 @@ function engineDeclaredTokens() {
   const files = [
     ...listFilesByExt(LIB_DIR, ['.css']),
     ...listFilesByExt(path.join(ROOT, 'dist'), ['.css']),
-    ...listFilesByExt(path.join(ROOT, 'themes'), ['.css']),
+    ...listFilesByExt(path.join(ROOT, 'palettes'), ['.css']),
   ];
   const into = new Set();
   for (const f of files) declaredCustomProps(fs.readFileSync(f, 'utf8'), into);
@@ -15986,8 +15986,8 @@ function checkRoleCards(errors) {
 // live in one HTML comment under its title, invisible on the site:
 //
 //   <!-- spec-parts
-//   schema: themes/theme.schema.json
-//   reference: lib/theme/gate.js lib/theme/derive.js
+//   schema: palettes/theme.schema.json
+//   reference: lib/palette/gate.js lib/palette/derive.js
 //   tests: spec/conformance/palette/
 //   -->
 //
@@ -16115,8 +16115,8 @@ const DIST_VERBATIM_COPIES = Object.freeze([
   { copy: 'dist/marp-kit/LICENSE', source: 'LICENSE', builder: 'tools/build-marp-kit.js' },
   { copy: 'dist/marp-kit/LICENSE-EXCEPTIONS', source: 'LICENSE-EXCEPTIONS', builder: 'tools/build-marp-kit.js' },
   { copy: 'dist/marp-kit/Sample-Deck.md', source: 'kit/Sample-Deck.md', builder: 'tools/build-marp-kit.js' },
-  { copy: 'dist/marp-kit/cuoio.css', source: 'themes/cuoio/cuoio.css', builder: 'tools/build-marp-kit.js' },
-  { copy: 'dist/marp-kit/cuoio-dark.css', source: 'themes/cuoio-dark/cuoio-dark.css', builder: 'tools/build-marp-kit.js' },
+  { copy: 'dist/marp-kit/cuoio.css', source: 'palettes/cuoio/cuoio.css', builder: 'tools/build-marp-kit.js' },
+  { copy: 'dist/marp-kit/cuoio-dark.css', source: 'palettes/cuoio-dark/cuoio-dark.css', builder: 'tools/build-marp-kit.js' },
   // The kit's Mermaid is the mermaid plugin's own copy (payload.vendored), shipped under the kit's name.
   { copy: 'dist/marp-kit/mermaid-v11-min.js', source: 'lib/plugins/mermaid/vendor/mermaid.min.js', builder: 'tools/build-marp-kit.js' },
 ]);
@@ -16854,7 +16854,7 @@ function checkAnimaColorVocabulary(errors) {
  * ITS FLOORS ARE PINNED LITERALS, NOT IMPORTS — and that is the whole reason it can bite.
  * The first cut reused `CAT_TEXT_FLOOR` (4.5) and `CAT_INK_COLLAPSE_DIST` (0.010) while the
  * recipe targets AA + 0.15 = 4.65 and `MIN_DIST` = 0.035. Measured: dropping `MARGIN` to 0
- * in `lib/theme/cat-ink.js` emits 4.5005:1 and the gate PASSED; weakening `MIN_DIST` from
+ * in `lib/palette/cat-ink.js` emits 4.5005:1 and the gate PASSED; weakening `MIN_DIST` from
  * 0.035 to 0.011 emitted 0.0110 and the gate PASSED. So it tolerated a 3.2x weakening of
  * the separation target and the complete removal of the contrast margin, while its own
  * comment advertised both as bites. Importing the constants would be worse still — lower

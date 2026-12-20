@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: cuoio
+palette: cuoio
 size: hd
 ---
 

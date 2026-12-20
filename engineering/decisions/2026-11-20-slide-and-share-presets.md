@@ -187,7 +187,7 @@ const cards = (m) => `<!-- _class: cards-grid ${m} -->\n\n## The framework has t
 const big = (m) => `<!-- _class: big-number ${m} -->\n\n\`Six-month pilot\`\n\n- 14×\n  - Return on signal investment, measured as first-time-right decisions against the old baseline.\n`;
 for (const deck of ['classic', 'editorial']) {
   const slides = Object.values(P).flatMap((m) => [cards(m), big(m)]);
-  const fm = `---\ntheme: indaco\npreset: ${deck}\npaginate: true\nfooter: "Signal framework · Q3 review"\n---\n\n`;
+  const fm = `---\npalette: indaco\npreset: ${deck}\npaginate: true\nfooter: "Signal framework · Q3 review"\n---\n\n`;
   fs.writeFileSync(`deck-${deck}.md`, fm + slides.join('\n---\n\n'));
 }
 ```

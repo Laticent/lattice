@@ -28,7 +28,7 @@ const TITLE = (cls = '') => `<!-- @meta{class=title ${cls}} -->\n\n# A deck.\n\n
 const CONTENT = '## A content slide.\n\nWords.';
 const CLOSING = (cls = '') => `<!-- @meta{class=closing ${cls}} -->\n\n## Thank you.\n\nA closing line.`;
 const DIVIDER = '<!-- @meta{layout=divider} -->\n\n## Part two.';
-const deck = (fm, slides) => ['---', 'theme: indaco', ...fm, '---', '', slides.join('\n\n---\n\n')].join('\n');
+const deck = (fm, slides) => ['---', 'palette: indaco', ...fm, '---', '', slides.join('\n\n---\n\n')].join('\n');
 const classesOf = (fm, slides) => {
   const doc = new JSDOM(latticeEngine.createEngine().render(deck(fm, slides)).html).window.document;
   return [...doc.querySelectorAll('section')].map((s) => s.className.split(/\s+/).filter(Boolean));
@@ -39,7 +39,7 @@ test('kernel: `light` stamps cover-light; `inverse`, unknown and absent stamp no
   assert.deepEqual(coverClasses('  LIGHT '), ['cover-light']);
   assert.deepEqual(coverClasses('inverse'), [], 'the default is the absence of a token, so old decks stay byte-identical');
   assert.deepEqual(coverClasses('pale'), []);
-  assert.deepEqual(coverClassesFromFrontMatter('theme: indaco'), []);
+  assert.deepEqual(coverClassesFromFrontMatter('palette: indaco'), []);
   assert.deepEqual(coverClassesFromFrontMatter('cover-layout: light'), ['cover-light']);
   assert.deepEqual(COVER_REGISTER.TOKENS.slice(0, 2), ['cover-inverse', 'cover-light']);
 });

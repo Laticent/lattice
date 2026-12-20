@@ -1,6 +1,6 @@
 ---
 size: mobile
-theme: indaco
+palette: indaco
 pagination: true
 footer: "Charts on a phone page — nothing cut"
 ---

@@ -65,7 +65,7 @@ preview frame.
 Mutation-killed: deleting the `sanitizeStyleText` call in `single-slide-render.ts`, rebuilding
 the docs site, and re-running turns the spec red (`no escaped terminator anywhere`).
 
-**Channel 2** of the card — `lib/theme/serialize.js` interpolating `description`/`label` into
+**Channel 2** of the card — `lib/palette/serialize.js` interpolating `description`/`label` into
 a `/* … */` header — is guarded by `commentSafe` and covered by 30 unit tests including the
 per-field #1709 arms. That file's own docblock is already explicit that it does **not** make
 the sheet safe for a `<style>` element, and points at the frame guard for that. Both channels

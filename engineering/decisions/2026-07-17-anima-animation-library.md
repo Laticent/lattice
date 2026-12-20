@@ -96,7 +96,7 @@ Lattice already has a fabricated-asset model, and this slots straight into it. `
 `kind:'component'` assets are created/tuned in the Studio, saved to a shared local library that
 survives reload (`docs/src/playground/asset-store.js`), and shared as `.lattice-*.zip` bundles
 (`docs/src/components/studio/asset-bundle.ts`, `ASSET_FORMAT`). The theme bridge emits a
-`kind:'theme'` record (`lib/theme/serialize.js`); the component bridge a `kind:'component'` one
+`kind:'theme'` record (`lib/palette/serialize.js`); the component bridge a `kind:'component'` one
 (`lib/layout/scaffold.js`).
 
 **A scene is a new `kind:'scene'` asset on that same rail:**

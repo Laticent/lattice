@@ -23,7 +23,7 @@ const { splitSections } = require('@laticent/ordito');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 size: square
 ---
 

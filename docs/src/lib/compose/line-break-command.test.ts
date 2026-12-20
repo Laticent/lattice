@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { deckToDoc, docToDeck } from './deck-doc';
 import { insertLineBreak } from './line-break-command';
 
-const DECK = ['---', 'theme: indaco', '---', '', '## Title', '', 'alpha beta', '', '| a | b |', '|---|---|', '| 1 | 2 |', '', '```mermaid', 'graph LR', '```', ''].join('\n');
+const DECK = ['---', 'palette: indaco', '---', '', '## Title', '', 'alpha beta', '', '| a | b |', '|---|---|', '| 1 | 2 |', '', '```mermaid', 'graph LR', '```', ''].join('\n');
 
 /** The caret `offset` characters into the first text block whose whole text is `text` (a cell or heading) or starts with it. */
 function at(text: string, offset: number): EditorState {

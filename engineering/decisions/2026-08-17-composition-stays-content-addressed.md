@@ -86,7 +86,7 @@ not a decimal. (The often-quoted 2.27 ms figure is the scan over the 1 MB *base*
 base separately.)
 
 **(b) The one caller that could have needed the fallback does not use it.** Studio-authored
-themes are the concrete case §5 names. `lib/theme/serialize.js:59` emits exactly one import —
+themes are the concrete case §5 names. `lib/palette/serialize.js:59` emits exactly one import —
 `@import 'lattice';` — and never a sibling palette: a crafted theme is a full token map, so it
 is always a ROOT. The content path's sibling-import branch is therefore exercised today only by
 the 32 shipped palettes, every one of which the manifest already knows.
@@ -104,7 +104,7 @@ verification burden (4224 renders, per #1680 §8) would be paid to prove that no
 The thread left **two** content-side `@import` scanners alive, both deliberately, and nobody
 compared them. They disagree:
 
-| form | `lib/engine/themes.js:41` | `lib/theme/chain.mjs:113` |
+| form | `lib/engine/themes.js:41` | `lib/palette/chain.mjs:113` |
 |---|---|---|
 | `@import 'indaco';` | resolves | resolves |
 | `@import"indaco";` (minified) | resolves | resolves |
@@ -132,14 +132,14 @@ other.
    **by design**, because the store's contract is bytes, and that this is the terminal state
    rather than an unfinished edge.
 2. **Fix the divergence in §4** — one shared content-side import scanner, exported from
-   `lib/theme/chain.mjs` (already the home of `flattenCssImports`, already browser-safe and
+   `lib/palette/chain.mjs` (already the home of `flattenCssImports`, already browser-safe and
    fs-free) and consumed by `ThemeStore`. That genuinely removes a derivation site instead of
    adding one, and it is the change #1680's thesis actually implies.
 3. **Gate it.** A test that drives both consumers over the same table of `@import` forms — the
    table in §4 — so the next fix cannot reach one copy and miss the other. Per the thread's own
    hard-won lesson: a gate with no test is a claim.
 
-Estimated blast radius for (2): `lib/engine/themes.js` plus one export in `lib/theme/chain.mjs`
+Estimated blast radius for (2): `lib/engine/themes.js` plus one export in `lib/palette/chain.mjs`
 — a shared kernel, so maker-checker minimum under HARD RULE #25, with the 4224-render corpus
 comparison as the equivalence evidence.
 
@@ -271,7 +271,7 @@ place and what #1, #4 and #5 each demonstrated concretely.
   What is verified is the bundled store through the API that path calls.
 - **The narrowings are now enumerated in §6**, after a checker showed the "union minus one
   false positive" framing was false in five places.
-- **`lib/theme/serialize.js` still interpolates a Studio user's description into a CSS comment
+- **`lib/palette/serialize.js` still interpolates a Studio user's description into a CSS comment
   without escaping `*/`** — so a description containing those two characters closes the comment
   and everything after it becomes live CSS. Red team drove it to **script execution in a real
   Chromium** (`window.top.__PWNED` set) via the composed sheet's path into the same-origin,

@@ -20,7 +20,7 @@ const DENSE = (delivery: string) =>
 	[
 		'---',
 		'marp: true',
-		'theme: indaco',
+		'palette: indaco',
 		`delivery: ${delivery}`,
 		'---',
 		'',
@@ -190,7 +190,7 @@ test('the slide reads along only with the captions off: the caption already does
 // nothing; pausing hands the chart to the pointer, and the Guide's focus lifts.
 test('while the Guide plays the chart hover is off, and pausing hands the chart back', async ({ page }) => {
 	const deck = [
-		'---', 'marp: true', 'theme: indaco', 'delivery: restrained', '---', '',
+		'---', 'marp: true', 'palette: indaco', 'delivery: restrained', '---', '',
 		'<!-- @meta{layout=bar} -->', '', '## EMEA is where the quarter was won.', '',
 		'- North America `$4.1M`', '  - Flat on last year.',
 		'- LATAM `$1.2M`', '  - Two new logos.',
@@ -237,7 +237,7 @@ test('while the Guide plays the chart hover is off, and pausing hands the chart 
 // again must restore the focus on the sentence being read.
 test('pausing on a later sentence of a block and playing again brings the focus back', async ({ page }) => {
 	const deck = [
-		'---', 'marp: true', 'theme: indaco', 'delivery: restrained', '---', '',
+		'---', 'marp: true', 'palette: indaco', 'delivery: restrained', '---', '',
 		'## The quarter, line by line', '',
 		'- Hiring continued on plan across every team.',
 		'- ARR closed at $48.6M. It beat the forecast by four points, and the board noticed. Renewals carried most of the growth in the quarter.',

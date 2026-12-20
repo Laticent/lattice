@@ -274,7 +274,7 @@ them.
 ```
 lib/<X>.js              → SCRIPT_FOR_LIB[X]      (e.g. palette.js → test:palette)
 test/unit/<scope>/*     → test:<scope>
-themes/*.css            → test:palette
+palettes/*.css            → test:palette
 lib/conformance/*       → test:conformance
 lib/components/*        → test:components + test:conformance   (the component contract reads every folder)
 test/conformance/*      → test:conformance   (fixtures, debt ledger, card-row corpus)
@@ -329,7 +329,7 @@ inputs).
 **Hash inputs** (any change invalidates):
 - source `.md` content
 - `lattice.js`
-- `lattice.css` + every `themes/*.css`
+- `lattice.css` + every `palettes/*.css`
 - every `lib/*.js`
 - `lib/plugins/mermaid/vendor/mermaid.min.js` (the Mermaid plugin's own copy, which the CLI bake draws with)
 - `package-lock.json` (catches dependency upgrades)

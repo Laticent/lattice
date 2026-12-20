@@ -56,7 +56,7 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const ENGINE = () => read('dist/lattice-min.css');
 // Every palette is registered, as a hand-off registers every theme it ships: a palette `@import`s the one it extends
 // (cuoio-dark → cuoio), and Marp resolves that by name among the registered themes.
-const PALETTES = () => fs.readdirSync(path.join(ROOT, 'dist', 'themes')).filter((f) => f.endsWith('-min.css')).map((f) => read(`dist/themes/${f}`));
+const PALETTES = () => fs.readdirSync(path.join(ROOT, 'dist', 'palettes-min')).filter((f) => f.endsWith('-min.css')).map((f) => read(`dist/palettes-min/${f}`));
 
 /** One preview page as Marp for VS Code assembles it: its style, then the slides; the harness only sizes each slide. */
 function previewPage(deck, themes, href, MarpClass = Marp) {

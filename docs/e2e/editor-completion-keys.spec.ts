@@ -139,7 +139,7 @@ test('Ctrl-Space where a source answers but nothing matches the word also says s
 
 test('Ctrl-Space where something completes opens the menu and no note @crosswidth @webkit-phone @webkit-tablet @gecko', async ({ page }) => {
 	await gotoStudio(page);
-	await setEditorContent(page, '---\ntheme: ');
+	await setEditorContent(page, '---\npalette: ');
 	await page.keyboard.press('Control+Space');
 	await expect(menu(page).getByRole('option', { name: /^indaco/ })).toBeVisible();
 	await expect(hint(page)).toHaveCount(0);
@@ -159,7 +159,7 @@ test('Tab accepts a suggestion, and picking a key opens its values @crosswidth @
 	await expect(menu(page).getByRole('option', { name: /^indaco/ })).toBeVisible();
 	await page.keyboard.type('indac');
 	await acceptCompletion(page);
-	await expect(editorText(page)).toContainText('theme: indaco');
+	await expect(editorText(page)).toContainText('palette: indaco');
 	// With no menu open, completion does not take Tab: no suggestion is written, and the deck stays as it was.
 	await page.keyboard.press('Escape');
 	await expect(menu(page)).toHaveCount(0);
@@ -171,7 +171,7 @@ test('Tab accepts a suggestion, and picking a key opens its values @crosswidth @
 
 test('a front-matter key already set is not offered again @crosswidth @webkit-phone @gecko', async ({ page }) => {
 	await gotoStudio(page);
-	await setEditorContent(page, '---\ntheme: indaco\n');
+	await setEditorContent(page, '---\npalette: indaco\n');
 	await page.keyboard.press('Escape');
 	await appendToEditor(page, 't');
 	// The menu is open (the other `t…` keys are offered) before the absence is read, so the check cannot pass early.

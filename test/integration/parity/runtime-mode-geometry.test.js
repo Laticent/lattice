@@ -56,7 +56,7 @@ const GANTT_SECTION = `<section class="gantt"><h2>Plan</h2>
 </ul></li></ul></section>`;
 
 const deckFrontMatter = (lines) =>
-  ['---', 'theme: carta', ...lines, '---', '', '## Title', '', 'Body.', ''].join('\n');
+  ['---', 'palette: carta', ...lines, '---', '', '## Title', '', 'Body.', ''].join('\n');
 
 /** Tick count the ENGINE path produces for the same list — the parity reference. */
 const engineTicks = (hand) => {

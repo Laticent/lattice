@@ -10,7 +10,7 @@
  */
 
 const { test, describe } = require('node:test');
-const { themeEntries, themePath } = require('../../../lib/theme/files.js');
+const { themeEntries, themePath } = require('../../../lib/palette/files.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -161,7 +161,7 @@ describe('resolve-spectrum — trim CSS contract', () => {
   // never READ the raw `var(--spectrum)` for a structural accent — they read `--spectrum-structure`
   // (or `--spectrum-vertical`/`-end`/`-solid`, which are longer tokens the exact match below skips).
   test('no theme reads the raw `var(--spectrum)` for a structural accent (would defeat spectrum-trim)', () => {
-    const themesDir = path.join(__dirname, '../../../themes');
+    const themesDir = path.join(__dirname, '../../../palettes');
     const offenders = [];
     for (const f of themeEntries(themesDir)) {
       if (!f.endsWith('.css')) continue;

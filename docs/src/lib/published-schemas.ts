@@ -18,6 +18,6 @@ export const PUBLISHED_SCHEMAS: Readonly<Record<string, string>> = Object.freeze
 	'ltt-1.0.schema.json': 'docs/src/lib/battuta/ltt.schema.json',
 	'motion.manifest.schema.json': 'lib/motion/motion.schema.json',
 	'plugin.schema.json': 'lib/plugins/plugin.schema.json',
-	'theme.manifest.schema.json': 'themes/theme.schema.json',
+	'theme.manifest.schema.json': 'palettes/theme.schema.json',
 	'use-case.schema.json': 'lib/use-cases/use-case.schema.json',
 });

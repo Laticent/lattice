@@ -194,7 +194,7 @@ That is one new name instead of three, and it defers the resolver, the Studio co
 
 ## 6 · The a11y and print substitution, per finish
 
-The ladder is unchanged — position → direct label → value → shape/line-style → texture, texture last — and the mark channels are identical in all three: texture on AREA, dash on STROKE, shape on POINT, all keyed on `data-cat`, all widened **6 → 8** to match the palette (the engine emits `latt-a11y-chart-tex-1..8`; `themes/a11y-base.css` wires six via `6n+…` and `data-cat="0..5"`, so categories 7–8 silently wear 1–2 today).
+The ladder is unchanged — position → direct label → value → shape/line-style → texture, texture last — and the mark channels are identical in all three: texture on AREA, dash on STROKE, shape on POINT, all keyed on `data-cat`, all widened **6 → 8** to match the palette (the engine emits `latt-a11y-chart-tex-1..8`; `palettes/a11y-base.css` wires six via `6n+…` and `data-cat="0..5"`, so categories 7–8 silently wear 1–2 today).
 
 What differs per finish is what happens to the **ink** when hue is gone:
 

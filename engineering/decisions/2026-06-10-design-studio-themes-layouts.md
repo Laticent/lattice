@@ -136,7 +136,7 @@ produce an inconsistent 101-token soup.
 
 **Shipped as ONE box, not two.** This note originally specced *seed* and
 *refine* as separate touchpoints; the implementation collapsed them into a
-single `askMessages(current, prompt)` surface (`lib/theme/ai.js`). The author
+single `askMessages(current, prompt)` surface (`lib/palette/ai.js`). The author
 types either a description (originate) or a change (adjust); the current
 palette is always threaded as context, and the model infers which from the
 words — so "warm forest, formal register" returns a fresh essential set while
@@ -288,12 +288,12 @@ paths unless the asset travels with the deck (`CLAUDE.md` "three render
 paths must agree"). The asset note already owns this seam:
 
 - **Export bridge** (asset note §"The export bridge"): on PDF/`.md` export,
-  a theme asset writes its CSS to `themes/` + registers in `marp.config.js`
+  a theme asset writes its CSS to `palettes/` + registers in `marp.config.js`
   `themeSet` (the unregistered-theme-renders-palette-less gotcha applies); a
   `component` asset vendors its `styles.css` into the deck's self-contained
   form so all three engine paths resolve it.
 - **Graduation = the permanent path.** For anything destined for git/CI, a
-  studio theme becomes `themes/<name>.css` + `themeSet`; a local component
+  studio theme becomes `palettes/<name>.css` + `themeSet`; a local component
   becomes a `lib/components/<bucket>/<name>/` component — both via PR,
   through the existing gates (`check:ownership`, contrast, the integration
   tier, the visual spot-check). The studio lowers the cost of *originating*;
@@ -309,7 +309,7 @@ already specced above; this section adds the third:
 
 1. **Deck-bound** — materializes *into a deck* on export (the export bridge
    above; asset note §"export bridge"). Travels with a deck.
-2. **Repo-bound** — *graduates* to `themes/` or `lib/components/<bucket>/
+2. **Repo-bound** — *graduates* to `palettes/` or `lib/components/<bucket>/
    <name>/` via PR (above). Becomes first-class, every render path.
 3. **Standalone-portable** — leaves *on its own* as a shareable / backup-able
    artifact, to re-enter another user's Workbench library (or yours on
@@ -336,7 +336,7 @@ dusk-and-friends.latticepack        # a .zip
 │                       #   latticeVersion, previews, usage
 ├── pack.json          # machine index: schema, latticeVersion,
 │                       #   assets[] { kind, name, path, hash, provenance }
-├── themes/
+├── palettes/
 │   └── dusk.css       # bare palette CSS — also drops into any Marp/Lattice
 ├── components/
 │   └── inventory/                  # bucket — mirrors lib/components/<bucket>/
@@ -354,7 +354,7 @@ Why this exact shape:
 - **README-first** — opening the zip explains itself to a human before any
   tool touches it. The Figma-community feel: a readable resource, not just an
   installable blob.
-- **Repo-mirrored folders** — `themes/<name>.css` and
+- **Repo-mirrored folders** — `palettes/<name>.css` and
   `components/<bucket>/<name>/…` are the *same* paths the engine uses (minus
   the `lib/` prefix), so the **standalone-portable and repo-bound legs share
   one structure**: graduating a pack asset into a PR is a *copy*, not a
@@ -422,10 +422,10 @@ URL** for today, consistent with the Drawing Board's no-backend design.
 
 1. **Theme Studio — essentials + derivation + live preview + contrast
    meter.** ✅ **Shipped** (2026-06-11) as the docs-site `/workbench` page:
-   the pure core `lib/theme/` (color · derive · contrast · serialize ·
+   the pure core `lib/palette/` (color · derive · contrast · serialize ·
    starters), the essentials editor, the live specimen render via
    `window.LatticePlayground`, the per-pair contrast meter, and copy/download
-   of a droppable `themes/<name>.css`. Deterministic, no model (seed = the
+   of a droppable `palettes/<name>.css`. Deterministic, no model (seed = the
    starter library). Browser-scoped for now; the `kind:'theme'` asset write +
    the export/graduation bridge are the next slices (see "next" below).
    *This first ship proves the originate → derive → render loop on the
@@ -445,7 +445,7 @@ URL** for today, consistent with the Drawing Board's no-backend design.
 4. **Layout Studio — AI propose + refine.** Model drafts CSS + manifest;
    the gates of Phase 3 dispose. Same tooling-first split.
 5. **Graduation bridge.** "Export this studio asset as a repo PR" — theme →
-   `themes/` + `themeSet`; component → `lib/components/<bucket>/<name>/`
+   `palettes/` + `themeSet`; component → `lib/components/<bucket>/<name>/`
    scaffold. This is also the **only** path to transform-bearing components
    until their own design note lands.
 6. **Lattice Pack interchange (standalone-portable).** The `.latticepack`
@@ -475,7 +475,7 @@ deferred transform story.)
   (one of the 12) for the picker and for graduation. Infer from the
   manifest's `function`, or ask the author? Probably infer + let them
   override.
-- **Picker provenance UX** — how are *local* themes/components marked vs.
+- **Picker provenance UX** — how are *local* palettes/components marked vs.
   shipped ones in the author's pickers, and what happens to a deck that
   references a local asset the author later deletes? (Mirror the asset
   note's per-deck-binding rule: a missing local asset degrades visibly, not

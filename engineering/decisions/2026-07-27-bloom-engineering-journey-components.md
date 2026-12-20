@@ -567,7 +567,7 @@ the measured population entirely — the change is a visual no-op on 7 of the
 
 **A metric worth not repeating.** The checker's evidence for this was that
 min adjacent-slot ΔE sits under `oklabDistance`'s ~0.15 "just about
-distinct" mark (`lib/theme/color.js:206`). That number is real, but it does
+distinct" mark (`lib/palette/color.js:206`). That number is real, but it does
 not discriminate: it is under 0.15 for every theme in BOTH modes, including
 the light mode that visibly works. It is a worst-pair statistic over eight
 hues, so some adjacent pair is always close. Chroma separates the working

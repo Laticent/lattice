@@ -40,7 +40,7 @@
   /* Mood ramp — the theme's SEQUENTIAL RAMP at the odd steps, `--seq-1` (pain, faintest) to `--seq-9` (delight,
    * strongest), the five the heatmap paints, so two neighboring moods sit two steps apart (THEME 1.0 §4.1). Mood is a
    * scale, not a category set and not a status, so it takes one hue: three unrelated hues read as three categories,
-   * and a green-amber-red ramp would read as pass/warn/fail. The theme builds the ramp once (lib/theme/ramps.js),
+   * and a green-amber-red ramp would read as pass/warn/fail. The theme builds the ramp once (lib/palette/ramps.js),
    * so the journey reads five real colors instead of mixing its own. The faint end can sit
    * under 3:1 on purpose: a face's expression and the mood number carry the value, the color is the redundant cue. */
   --journey-mood-hue: var(--seq-9, light-dark(#1F60B8, #88A8D8));

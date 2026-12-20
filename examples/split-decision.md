@@ -1,6 +1,6 @@
 ---
 size: portrait
-theme: indaco
+palette: indaco
 pagination: true
 footer: "Auto-split — a decision, one option at a time"
 ---

@@ -274,11 +274,11 @@ describe('asset-bundle — a lattice-asset/1 zip still imports', () => {
 	it('reads a legacy theme + component bundle', async () => {
 		const { default: JSZip } = await import('jszip');
 		const zip = new JSZip();
-		zip.file('themes/harbor/harbor.css', theme.css);
+		zip.file('palettes/harbor/harbor.css', theme.css);
 		zip.file('components/callout/callout.css', comp.css);
 		zip.file('components/callout/callout.skeleton.md', comp.skeleton);
 		zip.file('manifest.json', JSON.stringify({ format: 'lattice-asset/1', kind: 'bundle', items: [
-			{ kind: 'theme', name: 'harbor', label: 'Harbor', essentials: theme.essentials, css: 'themes/harbor/harbor.css' },
+			{ kind: 'theme', name: 'harbor', label: 'Harbor', essentials: theme.essentials, css: 'palettes/harbor/harbor.css' },
 			{ kind: 'component', name: 'callout', bucket: 'statement', css: 'components/callout/callout.css', skeleton: 'components/callout/callout.skeleton.md' },
 		] }));
 		const round = await unpackBundle(await zip.generateAsync({ type: 'blob' }));
@@ -291,9 +291,9 @@ describe('asset-bundle — a lattice-asset/1 zip gets no looser a door', () => {
 	it('keeps only hex colors in a legacy theme\'s essentials (they reach inline styles on the Studio page)', async () => {
 		const { default: JSZip } = await import('jszip');
 		const zip = new JSZip();
-		zip.file('themes/harbor/harbor.css', theme.css);
+		zip.file('palettes/harbor/harbor.css', theme.css);
 		zip.file('manifest.json', JSON.stringify({ format: 'lattice-asset/1', kind: 'theme', items: [
-			{ kind: 'theme', name: 'harbor', label: 'Harbor', essentials: { accent: 'url(https://evil.example/b.png)', bg: '#ffffff' }, css: 'themes/harbor/harbor.css' },
+			{ kind: 'theme', name: 'harbor', label: 'Harbor', essentials: { accent: 'url(https://evil.example/b.png)', bg: '#ffffff' }, css: 'palettes/harbor/harbor.css' },
 		] }));
 		const round = await unpackBundle(await zip.generateAsync({ type: 'blob' }));
 		expect(round.themes[0].essentials).toEqual({ bg: '#ffffff' });

@@ -64,7 +64,7 @@ test('word-cloud: a <section quoted on an earlier slide leaves the cloud transfo
 test('engine: an image slide with a </section> quoted in its body keeps the comment whole', async () => {
   const engine = require('../../../lib/engine');
   const md = [
-    '---', 'theme: indaco', '---', '',
+    '---', 'palette: indaco', '---', '',
     '<!-- @meta{layout=image} -->', '',
     '![bg](photo.jpg)', '',
     '## Title', '',

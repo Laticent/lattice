@@ -128,7 +128,7 @@ run time.
 `lib/transformers/prose-projection.mjs` and `docs/src/.../deck-export.js`; CJS:
 `lib/export/image-set.js`, `lib/authoring/scorecard.js` and `tools/export-chart-svg.js` —
 and rollup cannot take named exports from a source-tree CommonJS file. One ESM consumer
-inside the docs bundle is enough to force the choice. That is the exact role `lib/theme/edges.generated.mjs` already fills: `require()`d from
+inside the docs bundle is enough to force the choice. That is the exact role `lib/palette/edges.generated.mjs` already fills: `require()`d from
 CJS on Node ≥ 22.12 (pinned in `package.json`), imported by relative path in the docs bundle.
 
 This is also the answer to a blocker `2026-09-01` had to leave open. It recorded the durable

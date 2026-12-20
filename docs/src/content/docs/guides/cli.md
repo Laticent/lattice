@@ -103,7 +103,7 @@ npx lattice deck.md story.png --size story
 
 ### Pick a palette
 
-The deck's front matter usually names its palette (`theme: cuoio`). To render
+The deck's front matter usually names its palette (`palette: cuoio`). To render
 the same deck in a different palette without editing it, name one on the
 command line:
 
@@ -124,7 +124,7 @@ npx lattice packages list --type theme
 ```
 
 A palette on the command line beats the `LATTICE_PALETTE` environment variable,
-which beats the deck's `theme:`. The default is `cuoio`.
+which beats the deck's `palette:`. The default is `cuoio`.
 
 ### Make a PowerPoint
 

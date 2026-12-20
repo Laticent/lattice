@@ -10,7 +10,7 @@
 // (so the Drawing Board's palette picker reads library themes, and deck export
 // materializes assets across all three render paths) is the next slice — the
 // export bridge — and gets its own design pass. Record SHAPES are the pure,
-// unit-tested repo core (themeAsset in lib/theme/serialize, componentAsset in
+// unit-tested repo core (themeAsset in lib/palette/serialize, componentAsset in
 // lib/layout/scaffold); this module only persists them.
 //
 // The connection and schema live in `asset-db.js`; see its header for why.
@@ -352,7 +352,7 @@ export async function getAsset(id) {
  * no-id path resolves against, so a restore is not allowed to break it.
  *
  * Refusing rather than auto-renaming is deliberate. The name is the DECK-FACING
- * identity (a deck says `theme: alpha`), and it must also match the `@theme` inside
+ * identity (a deck says `palette: alpha`), and it must also match the `@theme` inside
  * the stylesheet or the engine registers the theme under one name while the deck
  * renders by the other — a blank, unthemed slide. So both halves have to move
  * together, which is a rename, which is a decision only the person can make.

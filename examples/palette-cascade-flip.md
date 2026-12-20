@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · palette cascade (#1527)"
 ---
@@ -23,7 +23,7 @@ Every surface on this deck is painted from a token the exported PDF used to igno
 ## The engine sheet loads first, the palette last.
 
 - The order every theme declares
-  - Each `themes/*.css` opens with `@import 'lattice';`, which means the engine's rules come first and the theme's own win at equal specificity.
+  - Each `palettes/*.css` opens with `@import 'lattice';`, which means the engine's rules come first and the theme's own win at equal specificity.
 - The order three of four sites already used
   - The Mermaid token reader, `engine.addThemes` and the Studio's composed sheet. Only the export bundle disagreed.
 - What that cost

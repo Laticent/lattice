@@ -233,7 +233,7 @@ they are not equally bad.
 emits `@page { size: <slide-w> <slide-h>; margin: 0 }` plus a `@media print`
 block that forces one slide per page and `print-color-adjust: exact` (headless
 Chromium otherwise re-quantizes background fills, washing the palette out).
-Every theme `@size` (`themes/*.css` header) is landscape. So the CLI PDF is
+Every theme `@size` (`palettes/*.css` header) is landscape. So the CLI PDF is
 landscape, full-bleed, exact-colour, one-slide-per-page — the boardroom
 artifact. Keep it.
 
@@ -273,10 +273,10 @@ Everything below follows from those three.
 Lattice's colour model is a **token band selected by a mode**:
 
 - The screen model swaps a **light** and a **dark** band through CSS
-  `color-scheme` + `light-dark(L, D)` (`themes/indaco.css:94`). Author flips
+  `color-scheme` + `light-dark(L, D)` (`palettes/indaco.css:94`). Author flips
   whole-deck dark via `style: ":root{color-scheme:dark}"`.
 - `section.dark` (in `lattice.css`) remaps the *main* tokens to a `--dark-*`
-  band (`themes/indaco.css:170`) so the same layout structure reskins for a
+  band (`palettes/indaco.css:170`) so the same layout structure reskins for a
   dark canvas — cover/divider/closing.
 
 **A print band is the same move on a third axis.** Each theme declares a
@@ -328,7 +328,7 @@ on channels that survive grayscale:
 
 **Contrast guarantee extends to the band.** `test/unit/contrast.test.js`
 already asserts every text-bearing token clears WCAG AA against its surface
-(`themes/indaco.css:39`). The print band gets the same assertion against
+(`palettes/indaco.css:39`). The print band gets the same assertion against
 **white**, so "B&W-safe" is a *gated* claim, not a hope.
 
 ## Orientation — yes, we can "tell the printer," two honest mechanisms
@@ -379,7 +379,7 @@ defaults." ~half a day, no engine change.
 
 **Build B — the dedicated print band + paper-PDF export (the substantive
 piece).**
-1. Add a `--print-*` band to each theme (`themes/*.css`), mirroring the
+1. Add a `--print-*` band to each theme (`palettes/*.css`), mirroring the
    `--dark-*` band's structure.
 2. Add a `print` mode that remaps main tokens to `--print-*` — a `section`-level
    rule in `lattice.css` (sibling to `section.dark`) gated by an explicit

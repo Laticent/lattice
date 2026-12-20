@@ -83,7 +83,7 @@ for (const [label, bin] of CLIS) {
     test('a photo the deck names renders from the file, as its own bytes', { timeout: TIMEOUT }, async () => {
       const dir = tmp('photo');
       const home = tmp('home');
-      const file = await writeLattice(dir, { source: '---\ntheme: indaco\n---\n\n## A photo\n\n![A gradient](asset:pic)\n', media: photoMedia() });
+      const file = await writeLattice(dir, { source: '---\npalette: indaco\n---\n\n## A photo\n\n![A gradient](asset:pic)\n', media: photoMedia() });
       const out = path.join(dir, 'deck.pdf');
       const r = cli([file, out], home);
       assert.equal(r.status, 0, r.stderr);
@@ -99,7 +99,7 @@ for (const [label, bin] of CLIS) {
       fs.mkdirSync(installed, { recursive: true });
       for (const [f, b] of Object.entries(themeFiles('probe-brand', '#111111'))) fs.writeFileSync(path.join(installed, f), b);
       const before = filesUnder(home);
-      const file = await writeLattice(dir, { source: '---\ntheme: probe-brand\n---\n\n# Branded\n', packages: [{ type: 'theme', name: 'probe-brand', files: themeFiles('probe-brand', '#2d4ed8') }] });
+      const file = await writeLattice(dir, { source: '---\npalette: probe-brand\n---\n\n# Branded\n', packages: [{ type: 'theme', name: 'probe-brand', files: themeFiles('probe-brand', '#2d4ed8') }] });
       const out = path.join(dir, 'deck.html');
       const r = cli([file, out], home);
       assert.equal(r.status, 0, r.stderr);
@@ -117,7 +117,7 @@ for (const [label, bin] of CLIS) {
       const comp = path.join(home, 'packages', 'component', 'probe-box');
       fs.mkdirSync(comp, { recursive: true });
       for (const [f, b] of Object.entries(compFiles('probe-box', 'section.probe-box { outline: 7px solid var(--accent); }'))) fs.writeFileSync(path.join(comp, f), b);
-      const file = await writeLattice(dir, { source: '---\ntheme: indaco\n---\n\n<!-- @meta{class=probe-box} -->\n\n## Boxed\n' });
+      const file = await writeLattice(dir, { source: '---\npalette: indaco\n---\n\n<!-- @meta{class=probe-box} -->\n\n## Boxed\n' });
       const out = path.join(dir, 'deck.html');
       const r = cli([file, out], home);
       assert.equal(r.status, 0, r.stderr);
@@ -136,7 +136,7 @@ for (const [label, bin] of CLIS) {
       fs.mkdirSync(theme, { recursive: true });
       for (const [f, b] of Object.entries(themeFiles('probe-brand', '#111111'))) fs.writeFileSync(path.join(theme, f), b);
       const newer = (files) => Object.fromEntries(Object.entries(files).map(([f, b]) => [f, f.endsWith('.manifest.json') ? JSON.stringify({ ...JSON.parse(b), format: 99 }) : b]));
-      const compFile = await writeLattice(dir, { source: '---\ntheme: indaco\n---\n\n<!-- @meta{class=probe-box} -->\n\n## Boxed\n', packages: [{ type: 'component', name: 'probe-box', files: newer(compFiles('probe-box', 'section.probe-box { outline: 9px solid red; }')) }] });
+      const compFile = await writeLattice(dir, { source: '---\npalette: indaco\n---\n\n<!-- @meta{class=probe-box} -->\n\n## Boxed\n', packages: [{ type: 'component', name: 'probe-box', files: newer(compFiles('probe-box', 'section.probe-box { outline: 9px solid red; }')) }] });
       const out = path.join(dir, 'c.html');
       const r = cli([compFile, out], home);
       assert.equal(r.status, 0, r.stderr);
@@ -144,7 +144,7 @@ for (const [label, bin] of CLIS) {
       assert.doesNotMatch(r.stderr, /so its copy is used/, 'the note is only for a copy that is used');
       assert.doesNotMatch(fs.readFileSync(out, 'utf8'), /7px solid #111111/, 'the installed copy is not drawn in its place');
       fs.rmSync(path.join(dir, 'deck.lattice'));
-      const themeFile = await writeLattice(dir, { source: '---\ntheme: probe-brand\n---\n\n# Branded\n', packages: [{ type: 'theme', name: 'probe-brand', files: newer(themeFiles('probe-brand', '#2d4ed8')) }] });
+      const themeFile = await writeLattice(dir, { source: '---\npalette: probe-brand\n---\n\n# Branded\n', packages: [{ type: 'theme', name: 'probe-brand', files: newer(themeFiles('probe-brand', '#2d4ed8')) }] });
       const t = cli([themeFile, path.join(dir, 't.html')], home);
       assert.equal(t.status, 1);
       assert.match(t.stderr, /the \.lattice's theme probe-brand cannot be read: .*"format": 99/);
@@ -154,7 +154,7 @@ for (const [label, bin] of CLIS) {
     test('a code component in the file fails without consent and renders with --trust, writing nothing', { timeout: TIMEOUT }, async () => {
       const dir = tmp('code');
       const home = tmp('home');
-      const file = await writeLattice(dir, { source: '---\ntheme: indaco\n---\n\n<!-- @meta{class=ticker} -->\n\n## Stamped\n', packages: [{ type: 'component', name: 'ticker', files: codeFiles }] });
+      const file = await writeLattice(dir, { source: '---\npalette: indaco\n---\n\n<!-- @meta{class=ticker} -->\n\n## Stamped\n', packages: [{ type: 'component', name: 'ticker', files: codeFiles }] });
       const out = path.join(dir, 'deck.html');
       const refused = cli([file, out], home);
       assert.notEqual(refused.status, 0);
@@ -172,7 +172,7 @@ for (const [label, bin] of CLIS) {
       const dir = tmp('plugins');
       // A list the deck asks from, and broken: the CLI says so only if it FOUND the list.
       fs.writeFileSync(path.join(dir, 'lattice-plugins.json'), '{}');
-      const file = await writeLattice(dir, { source: '---\ntheme: indaco\nplugins: probe-npm-plugin\n---\n\n# Plugins\n' });
+      const file = await writeLattice(dir, { source: '---\npalette: indaco\nplugins: probe-npm-plugin\n---\n\n# Plugins\n' });
       const r = cli([file, path.join(dir, 'deck.html')], tmp('home'));
       assert.match(r.stderr, new RegExp(`${path.join(dir, 'lattice-plugins.json').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} has no "plugins" list`));
     });

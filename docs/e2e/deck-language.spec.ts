@@ -7,7 +7,7 @@ import { deckEditorText, expect, gotoStudio, isPhone, setEditorContent, test } f
 // name (ListItem under a BulletList, Blockquote), continues a list and a quote.
 
 const DECK = `---
-theme: indaco
+palette: indaco
 paginate: true
 ---
 

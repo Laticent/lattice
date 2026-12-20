@@ -46,7 +46,7 @@ had never been reachable from outside the docs site at all.
 **What was NOT lost, contrary to the premise this investigation started from:** no
 PDF has ever lived in `dist/`. All 365 tracked PDFs are untouched — `.gitignore`
 ignores `*.pdf` then negates `examples/`, `exemplars/`, `lib/`, `kit/`, `docs/`,
-`themes/` and `test/`.
+`palettes/` and `test/`.
 
 ## 2. The measurement that decided the route, and how it moved twice
 

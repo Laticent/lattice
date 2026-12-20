@@ -36,7 +36,7 @@ test('a docs/src/lib change owes screenshots too: it renders what the preview sh
 });
 
 test('a theme CSS change owes the integration tier and a light/dark look, not the owner', () => {
-  const plan = evidencePlan(['themes/indaco/indaco.css']);
+  const plan = evidencePlan(['palettes/indaco/indaco.css']);
   const s = plan.steps.map((x) => x.surface);
   assert.ok(s.some((x) => /PR render slice/.test(x)));
   assert.ok(s.some((x) => /light and dark/.test(x)));

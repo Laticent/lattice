@@ -2,7 +2,7 @@
 // Post a PR comment + before/after montage of the slides whose committed golden moved vs the base branch.
 //
 // SCOPE IS THE WHOLE CORPUS — both the 150 gallery goldens under `lib/` and the 201
-// deck goldens under `examples/`, `exemplars/`, `design/`, `themes/` and the CI
+// deck goldens under `examples/`, `exemplars/`, `design/`, `palettes/` and the CI
 // baseline. It covered only the gallery half until #1843, which is the §6a seam of
 // `2026-08-24-golden-corpus-re-bless.md`: the gate watched all 351, the reviewer's
 // before/after watched 150, and nothing said so. What counts as a golden now comes from

@@ -220,13 +220,13 @@ describe('deck-ops — edits only the slides involved', () => {
 	});
 
 	it("keeps the author's separators and spacing on every op", () => {
-		const src = '---\ntheme: indaco\n---\n\n# A\n\n***\n\n# B\n\n***\n\n# C\n';
+		const src = '---\npalette: indaco\n---\n\n# A\n\n***\n\n# B\n\n***\n\n# C\n';
 		for (const r of [moveSlide(src, 0, 2), deleteSlide(src, 1), duplicateSlide(src, 0), addSlideAfter(src, 2), replaceSlide(src, 1, '# B2')]) {
-			expect(r.source.startsWith('---\ntheme: indaco\n---\n\n')).toBe(true);
+			expect(r.source.startsWith('---\npalette: indaco\n---\n\n')).toBe(true);
 			expect(r.source).toContain('***');
 		}
-		expect(deleteSlide(src, 1).source).toBe('---\ntheme: indaco\n---\n\n# A\n\n***\n\n# C\n');
-		expect(replaceSlide(src, 1, '# B2').source).toBe('---\ntheme: indaco\n---\n\n# A\n\n***\n\n# B2\n\n***\n\n# C\n');
+		expect(deleteSlide(src, 1).source).toBe('---\npalette: indaco\n---\n\n# A\n\n***\n\n# C\n');
+		expect(replaceSlide(src, 1, '# B2').source).toBe('---\npalette: indaco\n---\n\n# A\n\n***\n\n# B2\n\n***\n\n# C\n');
 	});
 
 	it('reports where every slide went', () => {
@@ -255,7 +255,7 @@ describe('deck-ops — edits only the slides involved', () => {
 			const n = 1 + rnd(6);
 			const bodies = Array.from({ length: n }, (_, k) => (rnd(5) === 0 ? '' : `# S${k}\n\ntext ${k}`));
 			const sep = seps[rnd(seps.length)];
-			const src = (rnd(2) ? '---\ntheme: indaco\n---\n\n' : '') + bodies.join(sep) + (rnd(2) ? '\n' : '');
+			const src = (rnd(2) ? '---\npalette: indaco\n---\n\n' : '') + bodies.join(sep) + (rnd(2) ? '\n' : '');
 			const list = splitSlides(stripFrontMatter(src));
 			const a = rnd(list.length || 1);
 			const b = rnd(list.length || 1);
@@ -316,7 +316,7 @@ describe('deck-ops — compact separators and indented first lines', () => {
 	});
 
 	it('ends front matter on its own line before a first slide', () => {
-		expect(addSlideAfter('---\ntheme: x\n---', 0).source).toMatch(/^---\ntheme: x\n---\n/);
+		expect(addSlideAfter('---\npalette: x\n---', 0).source).toMatch(/^---\npalette: x\n---\n/);
 	});
 
 	it('agrees with the list edit on random compact and indented decks', () => {

@@ -92,7 +92,7 @@ describe('golden-affected — shared changes', () => {
     'lib/core/fit.js',
     'lib/base/base.tokens.css',
     'lib/engine/index.js',
-    'themes/indaco.css',
+    'palettes/indaco.css',
     'lattice.js',
     'package-lock.json',
     'tools/build-css.js',

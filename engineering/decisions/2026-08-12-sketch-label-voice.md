@@ -104,7 +104,7 @@ and re-pointed **only** in `base.sketch.css`. No theme overrides it. So on every
 non-sketch render the swap resolves to the identical font stack.
 
 Verified, not asserted: the full 117-slide gallery rendered before and after on
-`theme: mustard` produces HTML whose only differences are CSS comment text, the
+`palette: mustard` produces HTML whose only differences are CSS comment text, the
 `font-family` token names themselves, and the two `section.sketch` rules deleted
 below. **Zero slide-DOM change.** Overflow markers are identical across the pair
 (`clip-marked` 12, `fit-marked` 2, before and after), so the wider hand face

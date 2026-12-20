@@ -24,4 +24,4 @@ The command line and the Marp and Studio exports fell back to indaco, while the 
 
 - Command line, PDF and PowerPoint: cuoio.
 - Studio and Playground: cuoio.
-- A deck that names `theme: indaco` still renders in indaco.
+- A deck that names `palette: indaco` still renders in indaco.

@@ -19,14 +19,14 @@
 
 
 const fs   = require('fs');
-const { themeEntries } = require('../lib/theme/files.js');
+const { themeEntries } = require('../lib/palette/files.js');
 const path = require('path');
 
-const { themeChain } = require('../lib/theme/chain.mjs');
-const { THEME_EDGES } = require('../lib/theme/edges.generated.mjs');
+const { themeChain } = require('../lib/palette/chain.mjs');
+const { THEME_EDGES } = require('../lib/palette/edges.generated.mjs');
 
 const ROOT       = path.join(__dirname, '..');
-const THEMES_DIR = path.join(ROOT, 'themes');
+const THEMES_DIR = path.join(ROOT, 'palettes');
 
 // ── CSS loader ────────────────────────────────────────────────────────────
 //
@@ -189,9 +189,9 @@ function _wcagGrade(ratio) {
 
 // ── Audit definition ──────────────────────────────────────────────────────
 
-// The pair table moved to lib/theme/contract.js (the theme contract, read by the theme-alone and
+// The pair table moved to lib/palette/contract.js (the theme contract, read by the theme-alone and
 // seam gates). PAIRS keeps its name here for the CLI and its callers.
-const { SURFACE_PAIRS: PAIRS } = require('../lib/theme/contract.js');
+const { SURFACE_PAIRS: PAIRS } = require('../lib/palette/contract.js');
 
 // Every backdrop (bg) token in PAIRS resolves from a theme file (or its @import
 // chain). (The only NON-theme tokens are the on-dark-* ink FOREGROUNDS, resolved

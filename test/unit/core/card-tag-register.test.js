@@ -29,7 +29,7 @@ const { lintText } = require(path.join(ROOT, 'lib/authoring/lint.js'));
 
 const DECISION = '<!-- @meta{layout=decision} -->\n\n## One\n\n- Build\n  - Owns it.\n- Buy\n  - Rents it.';
 const deck = (fm, body) =>
-  ['---', 'theme: indaco', ...fm, '---', '', body || `${DECISION}\n\n---\n\n## Two\n\nMore prose.`].join('\n');
+  ['---', 'palette: indaco', ...fm, '---', '', body || `${DECISION}\n\n---\n\n## Two\n\nMore prose.`].join('\n');
 const classesOf = (fm, body) => {
   const doc = new JSDOM(latticeEngine.createEngine().render(deck(fm, body)).html).window.document;
   return [...doc.querySelectorAll('section')].map((s) => s.className.split(/\s+/).filter(Boolean));
@@ -54,7 +54,7 @@ test('kernel: unknown words stamp nothing; a second word on a filled axis is dro
   assert.deepEqual(p.unknown, ['huge']);
   assert.deepEqual(cardTagClasses('side'), [], 'no side placement (owner decision Q5)');
   assert.deepEqual(cardTagClasses(''), []);
-  assert.equal(readCardTag('theme: indaco'), null);
+  assert.equal(readCardTag('palette: indaco'), null);
 });
 
 test('kernel: every token sits on exactly one axis', () => {
@@ -117,7 +117,7 @@ test('lint: an unknown word and a doubled axis warn; a clean value is silent', (
 });
 
 test('lint: `card-tag-*` classes are a closed vocabulary', () => {
-  const unknown = (cls) => lintText(`---\ntheme: indaco\n---\n\n<!-- @meta{class=decision ${cls}} -->\n\n## A\n\n- B\n  - c\n`)
+  const unknown = (cls) => lintText(`---\npalette: indaco\n---\n\n<!-- @meta{class=decision ${cls}} -->\n\n## A\n\n- B\n  - c\n`)
     .filter((f) => f.rule === 'unknown-class').map((f) => f.classToken);
   assert.deepEqual(unknown('card-tag-neutral card-tag-large'), []);
   assert.deepEqual(unknown('card-tag-color card-tag-regular'), []);
@@ -150,7 +150,7 @@ test('lint: a comment-only value is silent (tag: and backdrop: alike)', () => {
 });
 
 test('lint: two words on one axis on a slide conflict; one word per axis is clean', () => {
-  const conflicts = (cls) => lintText(`---\ntheme: indaco\n---\n\n<!-- @meta{class=cards-grid ${cls}} -->\n\n## A\n\n1. B\n   - c\n`)
+  const conflicts = (cls) => lintText(`---\npalette: indaco\n---\n\n<!-- @meta{class=cards-grid ${cls}} -->\n\n## A\n\n1. B\n   - c\n`)
     .filter((f) => f.rule === 'conflicting-variants').map((f) => f.classToken);
   assert.deepEqual(conflicts('card-tag-neutral card-tag-bare'), ['card-tag-bare']);
   assert.deepEqual(conflicts('card-tag-small card-tag-large'), ['card-tag-large']);
@@ -261,7 +261,7 @@ test('runtime: stamps the tokens from a baked block, and evicts per axis', async
 
 /* ── tag-budget: a label fits one line of its tag, for the cards in its row ─────────── */
 
-const budgetDeck = (cls, labels, fm = []) => ['---', 'theme: indaco', ...fm, '---', '', `<!-- @meta{class=${cls}} -->`, '', '## A',
+const budgetDeck = (cls, labels, fm = []) => ['---', 'palette: indaco', ...fm, '---', '', `<!-- @meta{class=${cls}} -->`, '', '## A',
   '', ...labels.flatMap((l) => [`- ${l}`, '  - body']), ''].join('\n');
 const overBudget = (...args) => lintText(budgetDeck(...args)).filter((f) => f.rule === 'tag-budget');
 
@@ -291,26 +291,26 @@ test('lint: a band gets two lines; axis labels and other layouts are not tags', 
   assert.equal(overBudget('compare-prose axis', ['x'.repeat(60), 'y']).length, 0);
   assert.equal(overBudget('cards-grid', ['x'.repeat(60), 'y']).length, 0);
   // A list item with no body is not a tag.
-  assert.equal(lintText(['---', 'theme: indaco', '---', '', '<!-- @meta{layout=decision} -->', '', '## A', '',
+  assert.equal(lintText(['---', 'palette: indaco', '---', '', '<!-- @meta{layout=decision} -->', '', '## A', '',
     `- ${'x'.repeat(60)}`, '- y', ''].join('\n')).filter((f) => f.rule === 'tag-budget').length, 0);
 });
 
 test('lint: tag-budget reads what renders, not the raw source', () => {
   // A deck `class: decision` is refused by the engine, so a cards-grid slide is not a decision.
-  const refused = ['---', 'theme: indaco', 'class: decision', '---', '', '<!-- @meta{layout=cards-grid} -->', '', '## A', '',
+  const refused = ['---', 'palette: indaco', 'class: decision', '---', '', '<!-- @meta{layout=cards-grid} -->', '', '## A', '',
     `- ${'x'.repeat(60)}`, '  - body', '- y', '  - body', ''].join('\n');
   assert.equal(lintText(refused).filter((f) => f.rule === 'tag-budget').length, 0);
   // A link counts by its text.
   assert.equal(overBudget('decision', ['[Build](https://example.com/a/very/long/path/that/is/not/the/label)', 'y', 'z']).length, 0);
   // A lazy continuation line is prose, so the item lifts no tag.
-  const lazy = ['---', 'theme: indaco', '---', '', '<!-- @meta{layout=decision} -->', '', '## A', '',
+  const lazy = ['---', 'palette: indaco', '---', '', '<!-- @meta{layout=decision} -->', '', '## A', '',
     `- ${'x'.repeat(60)}`, '  continued prose', '- y', '  - body', ''].join('\n');
   assert.equal(lintText(lazy).filter((f) => f.rule === 'tag-budget').length, 0);
 });
 
 test('lint: tag-budget follows the label lift — continuation lines, tab indents, card-tag-small', () => {
   const { tagLineBudget } = require(path.join(ROOT, 'lib/authoring/lint-core.js'));
-  const deckOf = (body) => ['---', 'theme: indaco', '---', '', '<!-- @meta{layout=decision} -->', '', '## A', '', ...body, ''].join('\n');
+  const deckOf = (body) => ['---', 'palette: indaco', '---', '', '<!-- @meta{layout=decision} -->', '', '## A', '', ...body, ''].join('\n');
   const found = (body) => lintText(deckOf(body)).filter((f) => f.rule === 'tag-budget');
   // A lazy continuation line joins the label the engine lifts, so it counts.
   assert.equal(found(['- Short label', '  and a lazy continuation that runs long', '  - body', '- y', '  - body', '- z', '  - body']).length, 1);
@@ -318,7 +318,7 @@ test('lint: tag-budget follows the label lift — continuation lines, tab indent
   assert.equal(found([`- ${'x'.repeat(40)}`, '\t- body', '- y', '\t- body', '- z', '\t- body']).length, 1);
   // A small tag holds more: 33 / 0.85 = 38 characters with 3 cards.
   assert.equal(tagLineBudget(3, 0.85), 38);
-  const small = ['---', 'theme: indaco', '---', '', '<!-- @meta{layout=decision, class=card-tag-small} -->', '', '## A', '',
+  const small = ['---', 'palette: indaco', '---', '', '<!-- @meta{layout=decision, class=card-tag-small} -->', '', '## A', '',
     `- ${'x'.repeat(36)}`, '  - body', '- y', '  - body', '- z', '  - body', ''].join('\n');
   assert.equal(lintText(small).filter((f) => f.rule === 'tag-budget').length, 0);
 });
@@ -326,7 +326,7 @@ test('lint: tag-budget follows the label lift — continuation lines, tab indent
 // Failing arm: drop the `banner-tag` row from lint-core's renamed-class table and the finding loses its fix: the test fails.
 test('lint: the pre-1.0 banner-tag is an unknown-class error whose fix writes card-tag-band; capsule is clean', () => {
   const found = (cls, body = '- A\n  - b\n- B\n  - c') =>
-    lintText(`---\ntheme: indaco\n---\n\n<!-- @meta{class=${cls}} -->\n\n## A\n\n${body}\n`).filter((f) => f.classToken === 'banner-tag');
+    lintText(`---\npalette: indaco\n---\n\n<!-- @meta{class=${cls}} -->\n\n## A\n\n${body}\n`).filter((f) => f.classToken === 'banner-tag');
   const [f] = found('decision banner-tag');
   assert.equal(f.rule, 'unknown-class');
   assert.equal(f.severity, 'error');
@@ -360,14 +360,14 @@ test('lint: banner-tag beside card-tag-band is removed, not doubled', () => {
   const { applyAllFixes } = require(path.join(ROOT, 'lib/authoring/lint-core.js'));
   const { buildVocab } = require(path.join(ROOT, 'lib/authoring/lint'));
   for (const cls of ['banner-tag card-tag-band', 'card-tag-band banner-tag']) {
-    const out = applyAllFixes(`---\ntheme: indaco\n---\n\n<!-- @meta{layout=decision, class=${cls}} -->\n\n## A claim here.\n\n- A\n  - b\n- B\n  - c\n`, buildVocab());
+    const out = applyAllFixes(`---\npalette: indaco\n---\n\n<!-- @meta{layout=decision, class=${cls}} -->\n\n## A claim here.\n\n- A\n  - b\n- B\n  - c\n`, buildVocab());
     assert.match(out, /class=card-tag-band\}/, cls);
   }
   // Only the class list counts: a comment or another attribute that names the new word leaves the rename a rename.
-  const deck = (meta) => `---\ntheme: indaco\n---\n\n<!-- @meta{layout=decision, ${meta}} -->\n\n## A claim here.\n\n- A\n  - b\n- B\n  - c\n`;
+  const deck = (meta) => `---\npalette: indaco\n---\n\n<!-- @meta{layout=decision, ${meta}} -->\n\n## A claim here.\n\n- A\n  - b\n- B\n  - c\n`;
   assert.match(applyAllFixes(deck('class=compact banner-tag, footer="see card-tag-band"'), buildVocab()), /class=compact card-tag-band, footer=/);
   assert.match(applyAllFixes(deck('class=card-tag-band banner-tag, footer="x"'), buildVocab()), /class=card-tag-band, footer="x"/);
-  const fm = (cls) => applyAllFixes(`---\ntheme: indaco\nclass: ${cls}\n---\n\n## H.\n`, buildVocab());
+  const fm = (cls) => applyAllFixes(`---\npalette: indaco\nclass: ${cls}\n---\n\n## H.\n`, buildVocab());
   assert.match(fm('banner-tag # was card-tag-band'), /class: card-tag-band # was card-tag-band/);
   assert.match(fm('[card-tag-band, banner-tag]'), /class: \[card-tag-band\]/);
   assert.match(fm('[banner-tag, card-tag-band]'), /class: \[card-tag-band\]/);

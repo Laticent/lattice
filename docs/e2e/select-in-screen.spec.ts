@@ -37,7 +37,7 @@ for (const tag of ['@mobile', '@webkit-phone']) {
 // pointer already on its way to one. On Gecko, `stroke-options.spec.ts` lost its click on "Stroke" (the twelfth of
 // thirteen stamp shapes) that way: the press and the release landed on different rows and nothing was chosen. The
 // arrows now sit over the list (ui/select.tsx), so their coming and going moves no row. Counted in frames, not time.
-const STAMP_DECK = '---\nmarp: true\ntheme: indaco\n---\n\n# Stamps\n\n---\n\n<!-- @meta{class=draft} -->\n\n## A slide\n\nBody\n';
+const STAMP_DECK = '---\nmarp: true\npalette: indaco\n---\n\n# Stamps\n\n---\n\n<!-- @meta{class=draft} -->\n\n## A slide\n\nBody\n';
 
 for (const [label, width, height] of [
 	['desktop', 1440, 900],

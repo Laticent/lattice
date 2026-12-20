@@ -69,7 +69,7 @@ summary: >
 | #1410 `<strong>` renders dark-on-dark on the inverse tit | fixed | 461742289 (#1706): title.styles.css section.title declares color-scheme: dark with --surface-in |
 | #1460 `tools/contrast-audit.js:53` cannot see `--hljs-bu | obsolete | The --hljs-* family was renamed to --syntax-* with built_in to builtin (spec/PALETTE-1.0.md:175,  |
 | #1536 The chart categorical cycle has no curated ink — c | dupe(of I1574) | b6525cc7a (#1573) shipped the curated --chart-catN-ink and tools/derive-chart-cat-ink.js; the t |
-| #1562 A generated theme has no texture channel — `--cat- | dupe(of I1865) | lib/theme/derive.js has no texture output; I1865 asks for the same deriveTheme emission with fu |
+| #1562 A generated theme has no texture channel — `--cat- | dupe(of I1865) | lib/palette/derive.js has no texture output; I1865 asks for the same deriveTheme emission with fu |
 | #581 kpi: default layout overflows 4 rows under a two-l | obsolete | kpi.docs.md:50 now documents 3 as the allowance and says a 4th needs a one-line title; the done |
 | #1429 engine(overflow): move both marker registers to th | fixed | 1c398f27b (#2143) moved both markers into .marker-rail at the foot; decision 2026-09-08-marker- |
 | #1605 quadrant: one crowded slide sets the label size fo | fixed | df36705b9 (#2170) DOT_LABEL_LADDER quadrant.transform.js:181-199 per-slide sizing; 6990aba39 (# |

@@ -31,7 +31,7 @@ vi.mock('./deck-preview.js', async (importOriginal) => {
 import { renderMarkdown } from '../lib/render-engine';
 import { clearDeckMemo, clearSanitizeMemo, clearSliceCache, createSingleSlideRenderer } from './single-slide-render';
 
-const opts = { themeBase: 'https://x/themes/', runtimeUrl: 'https://x/rt.js' };
+const opts = { themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' };
 const engine = () => renderMarkdown as unknown as ReturnType<typeof vi.fn>;
 
 /** Two decks of EXACTLY equal length and equal slide count — same key, different content. */

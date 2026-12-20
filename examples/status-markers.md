@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 stamp-shape: seal
 status-shape: stripe
 pagination: true

@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: carta
+palette: carta
 pagination: true
 header: "Lattice · THEME 1.0 ramps"
 terms:

@@ -545,7 +545,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	// Built once. `useRef(createEngineBridge(...))` evaluated its argument on every render and
 	// threw the result away, so each commit of this surface built a bridge nobody used.
 	const engineRef = React.useRef<EngineBridge>(null as unknown as EngineBridge);
-	if (engineRef.current === null) engineRef.current = createEngineBridge(themeBase, runtimeUrl, engineUrl, palettes, { dagreUrl }, { stylesBase: themeBase.replace(/themes\/$/, 'styles/') });
+	if (engineRef.current === null) engineRef.current = createEngineBridge(themeBase, runtimeUrl, engineUrl, palettes, { dagreUrl }, { stylesBase: themeBase.replace(/palettes\/$/, 'styles/') });
 	const previewStateRef = React.useRef<PreviewState>({ frameSig: '', lastSections: null });
 	const timerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 

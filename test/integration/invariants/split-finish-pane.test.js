@@ -57,7 +57,7 @@ const OPTED_OUT = SLIDES.length * 2 + 1;
 
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 finish: strata
 ---
 
@@ -166,7 +166,7 @@ describe('split finish pane (real render)', () => {
     const { execFileSync } = require('node:child_process');
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'split-clear-pdf-'));
     const md = path.join(dir, 'clear.md');
-    fs.writeFileSync(md, `---\nmarp: true\ntheme: carbone\nfinish: halo\n---\n\n<!-- @meta{layout=split-panel, class=backdrop-clear} -->\n\n${BODY}\n\n---\n\n<!-- @meta{layout=split-compare, class=backdrop-clear} -->\n\n${COMPARE}\n`);
+    fs.writeFileSync(md, `---\nmarp: true\npalette: carbone\nfinish: halo\n---\n\n<!-- @meta{layout=split-panel, class=backdrop-clear} -->\n\n${BODY}\n\n---\n\n<!-- @meta{layout=split-compare, class=backdrop-clear} -->\n\n${COMPARE}\n`);
     const out = execFileSync(process.execPath, [path.join(__dirname, '../../../lattice.js'), md, path.join(dir, 'clear.pdf')], { encoding: 'utf8', env: { ...process.env, CHROME_PATH: resolveChrome() || '' } });
     const covered = out.split('\n').filter((l) => /slide \d+:.*\b\d+ covered\b/.test(l));
     assert.deepEqual(covered, [], `words were pushed into the photo as covered:\n${covered.join('\n')}`);

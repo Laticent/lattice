@@ -1,5 +1,5 @@
 ---
-theme: indaco
+palette: indaco
 drawing: sketch
 pagination: true
 header: "Lattice · panes"

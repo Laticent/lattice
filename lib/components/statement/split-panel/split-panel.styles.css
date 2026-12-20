@@ -549,7 +549,7 @@ section.split-panel > .cell-stage {
  * position. An explicitly authored `cat-N` is still honored as an override.
  *
  * `--cat-N-pale` is a pale tint in light mode and a deep saturated fill in
- * dark mode (themes/*.css). Text on it uses `--on-cat-pale`, the one ink the
+ * dark mode (palettes/*.css). Text on it uses `--on-cat-pale`, the one ink the
  * categorical contract guarantees against any fill — see the text rules below.
  *
  * The category carries into the SUPPORTING zone too, via `--panel-label-ink`
@@ -576,7 +576,7 @@ section.split-panel > .cell-stage {
  * the definition in lib/base/base.tokens.css. (#1263)
  *
  * ACCEPTED CONSEQUENCE — the panel and its labels carry DIFFERENT categorical hues
- * on most slots. A theme's fill and mark cycles are INDEPENDENT (themes/*.css: "two
+ * on most slots. A theme's fill and mark cycles are INDEPENDENT (palettes/*.css: "two
  * independent cycles") and need not share a hue per slot: on `indaco` light they
  * diverge on 6 of 8 (cat-5 by 118 degrees, cat-4 by 108, cat-2 by 77; only cat-1
  * and cat-6 agree), and on `cuoio` by up to 155. So a level slide reads as a cream
@@ -599,7 +599,7 @@ section.split-panel:is(.cat-1, .cat-2, .cat-3, .cat-4, .cat-5, .cat-6, .cat-7, .
 }
 /* EVERY text run on the tinted panel takes `--on-cat-pale` — the one ink the
  * categorical token contract guarantees against any `--cat-N-pale` (>=4.5:1,
- * gated by checkCatContrast; see the themes/*.css header and
+ * gated by checkCatContrast; see the palettes/*.css header and
  * engineering/decisions/2026-07-15-categorical-token-contract.md).
  *
  * This replaced a set of hand-picked tokens that MEASURED as AA failures on the

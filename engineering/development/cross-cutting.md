@@ -136,8 +136,8 @@ report-only. The nightly runs the whole matrix (about 31 minutes in CI, 48 on a 
 A `tint-*` or `mark-*` treatment is the same idea on a smaller scale: add it to
 `lib/base/treatments.js` with its CSS, or `unknown-treatment` calls it unknown.
 
-### Adding a new theme (`themes/<name>/<name>.css`)
-No script change needed — `affected-tests.js` routes `themes/*.css` to
+### Adding a new theme (`palettes/<name>/<name>.css`)
+No script change needed — `affected-tests.js` routes `palettes/*.css` to
 `test:palette` automatically. Just:
 1. Drop the file with the required tokens (see `theming.md`).
 2. `npm run test:palette` verifies WCAG contrast.

@@ -85,7 +85,7 @@ const PARTS = [
   { part: 'design/kit', layer: 0, match: (f) => f === 'design/kit/index.json', where: 'design/kit/index.json', about: 'The generated design-kit index the Studio chat lists the kit skills from.' },
   { part: 'lib/schemas', layer: 0, match: (f) => /^lib\/(?!plugins\/[^/]+\/).*\.schema\.json$/.test(f), where: 'lib/**/*.schema.json', about: 'The JSON Schemas for the engine\'s data formats, each kept beside the code that reads it.' },
   { part: 'lib/core', layer: 1, match: 'lib/core/', about: 'Pure transform kernels every render path shares: slide splitting, resolvers, list and section walkers, color.' },
-  { part: 'lib/theme', layer: 2, match: 'lib/theme/', about: 'Palette derivation and color math, behind the Studio Theme panel and the theme tools.' },
+  { part: 'lib/palette', layer: 2, match: 'lib/palette/', about: 'Palette derivation and color math, behind the Studio Theme panel and the theme tools.' },
   { part: 'lib/tokens', layer: 2, match: 'lib/tokens/', about: 'Token names: the permanent old-to-new rename table, and the contrast floor each token name implies.' },
   { part: 'lib/integrations', layer: 2, match: 'lib/integrations/', about: 'Config, CSS and docs for the libraries Lattice embeds: markdown-it, KaTeX, Mermaid, highlight.js.' },
   { part: 'lib/components', layer: 3, match: 'lib/components/', about: 'The component catalog: one folder per `_class:` layout, grouped in buckets. Pick one with `dist/docs/components.pick.md`.' },

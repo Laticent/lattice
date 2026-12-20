@@ -302,7 +302,7 @@ describe('backdrop provenance (the register over any finish)', () => {
 describe('marks provenance + override', () => {
 	const slide = '<!-- @meta{layout=bar} -->\n\n## Revenue';
 	it('off (not inheritable) when the deck sets no finish or names the default', () => {
-		expect(marksProvenance(slide, deck('theme: indaco', slide))).toMatchObject({ state: 'off', inheritable: false });
+		expect(marksProvenance(slide, deck('palette: indaco', slide))).toMatchObject({ state: 'off', inheritable: false });
 		expect(marksProvenance(slide, deck('chart-finish: pigment', slide))).toMatchObject({ state: 'off', inheritable: false });
 	});
 	it('a word that is not a finish reads as the default, as the engine renders it', () => {

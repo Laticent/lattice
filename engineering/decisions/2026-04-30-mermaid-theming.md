@@ -51,7 +51,7 @@ Two mechanisms work together:
 - Flowchart `mainBkg`, `clusterBkg`, `nodeBorder`
 - Quadrant chart fills and text colors
 
-### 2. `themeCSS` (gap-fills — `themes/*.css`)
+### 2. `themeCSS` (gap-fills — `palettes/*.css`)
 The `/* ===== MERMAID THEME CSS ===== */` section in each theme file overrides specific diagram types whose renderers do **not** read `themeVariables` for all properties:
 
 | Diagram | Why themeCSS needed |
@@ -127,7 +127,7 @@ test before committing the swap.
 
 ## `cuoio.css` Section-N Parity
 
-**Problem**: `themes/cuoio.css` had Kanban/Timeline section-N CSS overrides frozen at an older format:
+**Problem**: `palettes/cuoio.css` had Kanban/Timeline section-N CSS overrides frozen at an older format:
 - Only covered `section-1` through `section-4`
 - No `section-0` (Timeline uses `section-0` for its first period — it was unthemed)
 - No `section-5`
@@ -147,8 +147,8 @@ test before committing the swap.
 | File | Change |
 |------|--------|
 | `lattice-runtime.js` | `buildMermaidThemeVars()` reads from `section` element; sentinel guard added |
-| `themes/indaco.css` | Section-N expanded to 0..5, path/circle shapes, text overrides |
-| `themes/cuoio.css` | Section-N expanded to 0..5, path/circle shapes, text overrides (parity with indaco) |
+| `palettes/indaco.css` | Section-N expanded to 0..5, path/circle shapes, text overrides |
+| `palettes/cuoio.css` | Section-N expanded to 0..5, path/circle shapes, text overrides (parity with indaco) |
 | `examples/gallery.md` | CDN → local mermaid |
 | `examples/gallery.html` | Regenerated from gallery.md |
 | `examples/mermaid-gallery.md` | CDN → local mermaid |
@@ -165,7 +165,7 @@ Marp VS Code extension v3.4.1 uses `@marp-team/marp-core` v4.3.0 which **does no
 
 The `.vscode/settings.json` correctly registers both themes:
 ```json
-"markdown.marp.themes": ["themes/cuoio.css", "themes/indaco.css"]
+"markdown.marp.themes": ["palettes/cuoio.css", "palettes/indaco.css"]
 ```
 `lattice.css` is not listed separately because both themes import it via `@import 'lattice'`.
 

@@ -12,7 +12,7 @@ import { expect, gotoStudio, railButtons, test, typeDeck } from './studio-fixtur
 test.describe.configure({ timeout: 240_000 });
 
 const DECK = `---
-theme: indaco
+palette: indaco
 ---
 
 <!-- @meta{class=statement finish-loom} -->

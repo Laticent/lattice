@@ -32,7 +32,7 @@ const { isSurfaceRegisterToken } = require(path.join(ROOT, 'lib/core/surface-reg
 const PROBE = {
   label: 'Probe',
   desc: 'test only',
-  values: { theme: 'cuoio', 'color-mode': 'dark', drawing: 'sketch', 'chart-finish': 'etch', 'color-intensity': 'vivid', backdrop: '40 clear', 'heading-rule': 'short' },
+  values: { palette: 'cuoio', 'color-mode': 'dark', drawing: 'sketch', 'chart-finish': 'etch', 'color-intensity': 'vivid', backdrop: '40 clear', 'heading-rule': 'short' },
   tokens: { '--rule-w': '2px' },
 };
 const TABLE = { ...PRESETS, probe: PROBE };
@@ -46,27 +46,27 @@ const classesOf = (html) => [...new JSDOM(html).window.document.querySelectorAll
 
 test('kernel: an absent or empty top-level key reads as the preset; a written one wins; a nested one is not the key', () => {
   withProbe(() => {
-    assert.equal(topLevelRegisterValue('preset: probe', 'theme'), 'cuoio');
-    assert.equal(topLevelRegisterValue('preset: probe\ntheme:', 'theme'), 'cuoio', 'an empty key says nothing');
-    assert.equal(topLevelRegisterValue('preset: probe\ntheme: # todo', 'theme'), 'cuoio', 'a comment-only key says nothing');
-    assert.equal(topLevelRegisterValue('preset: probe\ntheme: indaco', 'theme'), 'indaco', 'the deck wins');
-    assert.equal(topLevelRegisterValue('preset: probe\nfoo:\n  theme: indaco', 'theme'), 'cuoio', 'a nested theme: is not the deck key');
-    assert.equal(topLevelRegisterValue('pptx:\n  preset: probe', 'theme'), null, 'a nested preset: drives nothing');
+    assert.equal(topLevelRegisterValue('preset: probe', 'palette'), 'cuoio');
+    assert.equal(topLevelRegisterValue('preset: probe\npalette:', 'palette'), 'cuoio', 'an empty key says nothing');
+    assert.equal(topLevelRegisterValue('preset: probe\npalette: # todo', 'palette'), 'cuoio', 'a comment-only key says nothing');
+    assert.equal(topLevelRegisterValue('preset: probe\npalette: indaco', 'palette'), 'indaco', 'the deck wins');
+    assert.equal(topLevelRegisterValue('preset: probe\nfoo:\n  palette: indaco', 'palette'), 'cuoio', 'a nested theme: is not the deck key');
+    assert.equal(topLevelRegisterValue('pptx:\n  preset: probe', 'palette'), null, 'a nested preset: drives nothing');
     assert.equal(topLevelRegisterValue('preset: probe', 'backdrop'), '40 clear', 'multi-word, verbatim');
     assert.equal(frontMatterValue('preset: probe', 'chart-finish'), 'etch', 'a loose key');
     // Control: the same reads with no preset.
-    assert.equal(topLevelRegisterValue('theme: indaco', 'theme'), 'indaco');
-    assert.equal(topLevelRegisterValue('heading-rule: short', 'theme'), null);
+    assert.equal(topLevelRegisterValue('palette: indaco', 'palette'), 'indaco');
+    assert.equal(topLevelRegisterValue('heading-rule: short', 'palette'), null);
     // A key outside the family reads exactly as the strict reader does.
     assert.equal(topLevelRegisterValue('preset: probe\nfooter:', 'footer'), '');
   });
   // The table is restored: outside the probe, `probe` is no preset.
-  assert.equal(topLevelRegisterValue('preset: probe', 'theme'), null);
+  assert.equal(topLevelRegisterValue('preset: probe', 'palette'), null);
 });
 
 test('kernel: a preset theme keeps its case; each chart-finish key the deck writes beats the preset on its own axis', () => {
-  withPresetTable({ ...TABLE, cased: { label: 'C', desc: '', values: { theme: 'NoirStudio' } } }, () => {
-    assert.equal(topLevelRegisterValue('preset: cased', 'theme'), 'NoirStudio');
+  withPresetTable({ ...TABLE, cased: { label: 'C', desc: '', values: { palette: 'NoirStudio' } } }, () => {
+    assert.equal(topLevelRegisterValue('preset: cased', 'palette'), 'NoirStudio');
   });
   withProbe(() => {
     assert.equal(chartFinishFromFrontMatter('preset: probe'), 'etch vivid');
@@ -82,7 +82,7 @@ test('kernel: the color mode yields to the deck\'s own key and a -dark theme, ne
     assert.equal(deckColorModeToken('preset: probe'), 'dark');
     assert.equal(readFrontMatterColorMode('---\npreset: probe\n---\n'), 'dark');
     assert.equal(deckColorModeToken('preset: probe\ncolor-mode: light'), 'color-light', 'the deck key wins');
-    assert.equal(deckColorModeToken('preset: probe\ntheme: cuoio-dark'), '', 'a -dark theme pins the scheme');
+    assert.equal(deckColorModeToken('preset: probe\npalette: cuoio-dark'), '', 'a -dark theme pins the scheme');
     // A color word in the deck-wide `class:` is pre-1.0 and never stamped, so it pins nothing: the preset applies.
     for (const t of ['dark', 'light', 'print', 'color-light', 'color-system', 'color-inherited']) {
       assert.equal(deckColorModeToken(`preset: probe\nclass: ${t} kpi`), 'dark', `class: ${t}`);
@@ -110,10 +110,10 @@ test('export + engine agree on the deck class under a recommended color mode (#1
 
 test('lint: a recommended theme is not reported as a line the deck wrote', () => {
   const { lintText } = require(path.join(ROOT, 'lib/authoring/lint'));
-  const unknownTheme = (md) => lintText(md, {}).filter((f) => f.rule === 'unknown-theme').length;
-  withPresetTable({ ...TABLE, saved: { label: 'S', desc: '', values: { theme: 'my-saved-palette' } } }, () => {
+  const unknownTheme = (md) => lintText(md, {}).filter((f) => f.rule === 'unknown-palette').length;
+  withPresetTable({ ...TABLE, saved: { label: 'S', desc: '', values: { palette: 'my-saved-palette' } } }, () => {
     assert.equal(unknownTheme(deck(['preset: saved'])), 0, 'the deck wrote no theme');
-    assert.equal(unknownTheme(deck(['preset: saved', 'theme: nosuchtheme'])), 1, 'control: a written typo is still reported');
+    assert.equal(unknownTheme(deck(['preset: saved', 'palette: nosuchtheme'])), 1, 'control: a written typo is still reported');
   });
 });
 
@@ -146,15 +146,15 @@ test('tokens: a value that breaks a house rule fails the build, not a slide', ()
 
 /* ── The engine (lib/engine + lib/integrations/markdown-it/plugins.js) ─────────────────── */
 
-test('engine: a preset theme renders the palette a written `theme:` does', () => {
+test('engine: a preset theme renders the palette a written `palette:` does', () => {
   const engine = latticeEngine.createEngine();
   // Two stand-in palettes, each marking its own CSS, so the assertion reads which one the engine picked.
   engine.addThemes(['/* @theme cuoio */\nsection { --probe-palette: cuoio; }', '/* @theme indaco */\nsection { --probe-palette: indaco; }']);
   const palette = (md) => (engine.render(md).css.match(/--probe-palette: (\w+)/) || [])[1] ?? null;
   withProbe(() => {
     assert.equal(palette(deck(['preset: probe'])), 'cuoio', 'the preset theme is the theme');
-    assert.equal(palette(deck(['preset: probe', 'theme: indaco'])), 'indaco', 'a written theme still wins');
-    assert.equal(palette(deck(['preset: probe'])), palette(deck(['theme: cuoio'])));
+    assert.equal(palette(deck(['preset: probe', 'palette: indaco'])), 'indaco', 'a written theme still wins');
+    assert.equal(palette(deck(['preset: probe'])), palette(deck(['palette: cuoio'])));
   });
   // Control: outside the probe the unknown preset recommends nothing.
   assert.equal(palette(deck(['preset: probe'])), null);
@@ -191,18 +191,18 @@ test('engine: the preset stamps its color mode, hand, marks, backdrop and token 
 test('cli + export: the palette pick and the Marp bundle take the preset theme', () => {
   withProbe(() => {
     assert.equal(resolvePalette({ md: deck(['preset: probe']), env: {} }).name, 'cuoio');
-    assert.equal(resolvePalette({ md: deck(['preset: probe', 'theme: indaco']), env: {} }).name, 'indaco');
+    assert.equal(resolvePalette({ md: deck(['preset: probe', 'palette: indaco']), env: {} }).name, 'indaco');
     assert.equal(resolvePalette({ md: deck(['preset: probe']), cliArg: 'indaco', env: {} }).name, 'indaco', 'the CLI argument still wins');
     assert.equal(readTheme(deck(['preset: probe'])), 'cuoio');
     const baked = withBundleFrontMatter(deck(['preset: probe']));
-    assert.match(baked, /^---\nmarp: true\ntheme: cuoio\n---\n/, 'Marp picks the theme, so the bundle writes it');
-    const own = withBundleFrontMatter(deck(['theme: indaco', 'preset: probe']));
+    assert.match(baked, /^---\nmarp: true\ntheme: cuoio\n---\n/, 'Marp picks the theme, so the bundle writes the palette as Marp\'s theme:');
+    const own = withBundleFrontMatter(deck(['palette: indaco', 'preset: probe']));
     assert.equal((own.match(/^theme:/gm) || []).length, 1, 'a written theme is kept, never doubled');
     assert.match(own, /^theme: indaco$/m);
   });
   // Control: no preset theme, no line.
   assert.doesNotMatch(withBundleFrontMatter(deck(['preset: editorial'])), /^theme:/m);
-  assert.equal(readTheme(deck(['theme: cuoio  # brand'])), 'cuoio', 'a trailing comment no longer drops the palette');
+  assert.equal(readTheme(deck(['palette: cuoio  # brand'])), 'cuoio', 'a trailing comment no longer drops the palette');
 });
 
 /* ── The browser runtime (lib/runtime), the export path's renderer ──────────────────────── */

@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco-dark
+palette: indaco-dark
 pagination: true
 header: "Lattice · Deck logo on a dark THEME"
 meta: "Deck logo · the theme is a canvas too"
@@ -13,7 +13,7 @@ logo: sample:logo-acme-mark.svg
 
 # A dark theme is a dark canvas
 
-This whole deck is `theme: indaco-dark` — a wrapper whose entire content is `color-scheme: dark` at the root. **No slide here carries a `dark` class.** Every mark you see still reads, because the engine reaches the canvas through the theme's own name.
+This whole deck is `palette: indaco-dark` — a wrapper whose entire content is `color-scheme: dark` at the root. **No slide here carries a `dark` class.** Every mark you see still reads, because the engine reaches the canvas through the theme's own name.
 
 ---
 

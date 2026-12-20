@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: concrete
+palette: concrete
 pagination: true
 header: "Lattice · Seam fixes"
 meta: "Seam fixes · OLD label, journey chips, kanban keyline"

@@ -62,9 +62,9 @@ test('returning to Compose restores the editor', async ({ page }) => {
 /**
  * THE SEPARATION ROW, on the real panel (HARD RULE #23).
  *
- * `lib/theme/contrast.js` grew a second predicate — an OKLab distance between two
+ * `lib/palette/contrast.js` grew a second predicate — an OKLab distance between two
  * INKS rather than a WCAG ratio against a canvas — because `checkMutedTierFloors`
- * measures that only over `themes/`, and a theme made in the Foundry never joins that
+ * measures that only over `palettes/`, and a theme made in the Foundry never joins that
  * population. The unit tests prove the predicate; only this proves the AUTHOR sees
  * it, which is the whole point of the change (#1715 §9).
  *
@@ -139,7 +139,7 @@ test('a hand-edited theme survives save → reopen, byte-identical apart from th
 
 	// 2. Edit it the way the pickers never could: a comment, and a token OUTSIDE the
 	//    107-name contract. A save that re-serialized from the token map would drop
-	//    both — the exact data loss `lib/theme/parse.js` exists to prevent.
+	//    both — the exact data loss `lib/palette/parse.js` exists to prevent.
 	const edited = `${generated.replace(/--accent:\s*[^;]+;/, '--accent: #4b2fd6;')}\n/* hand-written note */\n:root { --brand-bright: #4b2fd6; }\n`;
 	await page.getByRole('button', { name: 'CSS', exact: true }).click();
 	const cssBox = page.locator('.cm-content[aria-label="Theme CSS"]');
@@ -169,7 +169,7 @@ test('a hand-edited theme survives save → reopen, byte-identical apart from th
 });
 
 /**
- * THE BLOCKING RUNG, on the real preview frame. `lib/theme/gate.js` separates `ok`
+ * THE BLOCKING RUNG, on the real preview frame. `lib/palette/gate.js` separates `ok`
  * from `blocked` so a theme that merely fails the contract stays visible while a
  * theme that reaches OFF THE DEVICE is paused out of a same-origin frame holding the
  * user's OpenRouter key (HARD RULE #24). The unit tests prove the verdict; this

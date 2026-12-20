@@ -48,7 +48,7 @@ test.use({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
 const SOURCE_KEY = 'lattice-docs-pg-source';
 
 const DECK = `---
-theme: indaco
+palette: indaco
 ---
 
 <!-- @meta{class=list} -->

@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · Preset hooks"
 meta: "Preset hooks · rule weight, rail weight, card corner"

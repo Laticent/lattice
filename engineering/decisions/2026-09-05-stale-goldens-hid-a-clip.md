@@ -18,7 +18,7 @@ summary: >
   a CLI palette argument or an exported `LATTICE_PALETTE` outranks a deck's own `theme:` and
   nothing reports the substitution. Two things are recorded and not fixed:
   #2059's changelog claim that "the default already fits" is false for one deck in 289,
-  and `themes/palette-audit` page 2 now has its intro paragraph occluded by the note panel
+  and `palettes/palette-audit` page 2 now has its intro paragraph occluded by the note panel
   (that deck was already clipping on both sides of the refresh).
 ---
 
@@ -103,7 +103,7 @@ one it does not fit is a hand-curated long-runner whose content did not change. 
 the 26cqi cap should widen — the name cap beside it is 34cqi — belongs to that
 component's owner, not to a golden refresh (HARD RULE #18, off-path).
 
-**`themes/palette-audit` page 2 occludes its intro paragraph.** The KEY INSIGHT panel
+**`palettes/palette-audit` page 2 occludes its intro paragraph.** The KEY INSIGHT panel
 now sits high enough to cover the paragraph above it; the paragraph's text is still in
 the PDF, under the panel. That deck carries a `Content clipped` stamp on pages 2 and 84
 in the OLD golden as well, so this is a pre-existing overflow in a hand-rolled audit
@@ -115,7 +115,7 @@ not in the overflow baseline, because it is not in that tool's corpus.
 `examples/accent-on-accent` was the corpus's largest pixel mover — 100% of the worst page,
 with a word-identical text layer, which is the signature of a page that repainted rather
 than reflowed. **The committed golden was rendered with the wrong palette.** The deck
-declares `theme: atelier-dark`; the golden was `indaco`, the engine default.
+declares `palette: atelier-dark`; the golden was `indaco`, the engine default.
 
 Measured, because "it looks like a different theme" is not a finding. Rendering the deck
 at three palettes and pixel-diffing each against the OLD golden:
@@ -139,8 +139,8 @@ at three palettes and pixel-diffing each against the OLD golden:
   is a description of what the `accent-on-accent` golden was.
 - The producer honors front matter: `tools/build-staged-pdfs.js:148` spawns
   `[EMULATOR, src, out]` with no palette argument.
-- Nothing was missing at bless time. `themes/atelier-dark.css`, its manifest edge in
-  `lib/theme/edges.generated.mjs`, the deck and the golden were all added in the SAME
+- Nothing was missing at bless time. `palettes/atelier-dark.css`, its manifest edge in
+  `lib/palette/edges.generated.mjs`, the deck and the golden were all added in the SAME
   commit (#1983), and the edge is present in that commit's tree.
 - The render is deterministic today: two fresh renders are byte-identical to each other
   AND to the blessed golden, and both honor `atelier-dark`.
@@ -170,10 +170,10 @@ grepped for the engine's own `Content clipped` tag. Nine clipped slides, five ar
 | `examples/overflow-fix-me` | 2, 3, 5 | DELIBERATE — the deck exists to demonstrate overflow |
 | `examples/marker-corner` | 3, 4 | DELIBERATE — *"this deck renders the collision"*, and documents the clip tab itself |
 | `premise.gallery` (light + dark) | 3 | DELIBERATE — footer reads *"Stress test — Eight rows — the categorical palette's ceiling"* |
-| `themes/palette-audit` | 2, 84 | **REAL, and fixed here** |
+| `palettes/palette-audit` | 2, 84 | **REAL, and fixed here** |
 
 **The one genuinely broken artifact is the one no fit gate watches.** `overflow:check` reported
-the corpus clean at 0 above a baseline of 7 — correctly, because `themes/palette-audit.md` is not
+the corpus clean at 0 above a baseline of 7 — correctly, because `palettes/palette-audit.md` is not
 in its corpus. Two instruments, and the artifact outside both of them is where the defect was.
 That is the #1279 lesson landing a third time: the set of committed artifacts drifting from the
 set any gate knows about IS the defect.

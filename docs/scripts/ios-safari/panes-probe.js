@@ -196,11 +196,11 @@ async function latticePanesProbe() {
 						const hits = all.filter((e) => re.test(e.name));
 						if (!hits.length) return `${label} ${full ? 'not seen (list full)' : 'not listed'}`;
 						return hits
-							.map((e) => `${label === 'theme' ? e.name.replace(/^.*\/themes\//, '') : label} ${Math.round(e.duration)} ms ${e.responseStatus ?? '?'}`)
+							.map((e) => `${label === 'theme' ? e.name.replace(/^.*\/palettes\//, '') : label} ${Math.round(e.duration)} ms ${e.responseStatus ?? '?'}`)
 							.join(', ');
 					};
 					return [
-						gate('theme', /\/playground\/v\/[^/]+\/themes\/[^/]+\.css/),
+						gate('theme', /\/playground\/v\/[^/]+\/palettes\/[^/]+\.css/),
 						...['pane-run', 'measured-split', 'split-page-pick', 'remote-ref', 'image-size-memo', 'preview-image-scale'].map((n) => gate(n, new RegExp(`/_astro/${n}\\.[^/]*\\.js`))),
 					].join(', ');
 				} catch {

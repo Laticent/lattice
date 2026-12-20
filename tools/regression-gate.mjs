@@ -37,7 +37,7 @@
 //
 // TWO SCOPES (#1379). `galleries` is the light/dark pairs under lib/ described above.
 // `decks` is every OTHER committed PDF with a sibling deck — examples/, exemplars/,
-// design/, themes/, the CI baseline — 185 artifacts that had no watcher reading their
+// design/, palettes/, the CI baseline — 185 artifacts that had no watcher reading their
 // bytes at all. Default is BOTH, because a gate that silently covers a third of the
 // committed corpus is the defect this one exists to catch.
 //
@@ -231,7 +231,7 @@ function renderFresh(galleryMd, theme) {
 //
 // The invocation MUST match the producers' exactly — `build-staged-pdfs.js` (the
 // pre-commit hook) and `build-exemplar-pdfs.js` both run `[EMULATOR, src, out]` with no
-// CSS path and no palette argument, so the deck's own `theme:` front matter decides.
+// CSS path and no palette argument, so the deck's own `palette:` front matter decides.
 // Passing `THEME_CSS`/`indaco` the way the gallery path does would override the deck's
 // theme and false-fail every deck that names another one.
 function renderFreshDeck(md) {
@@ -754,7 +754,7 @@ async function main() {
     if (scopeIdx < 0 && !json) {
       process.stdout.write(
         'NOTE: --bless defaults to GALLERIES. The deck scope (examples/, exemplars/, design/, ' +
-          'themes/, the CI baseline) was NOT touched.\n' +
+          'palettes/, the CI baseline) was NOT touched.\n' +
           '      If your change moves them too: node tools/regression-gate.mjs --scope decks --bless\n',
       );
     }

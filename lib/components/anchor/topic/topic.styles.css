@@ -58,7 +58,7 @@ section.topic {
    * and lowered none; the light arm is untouched. Sampled on slide 5 of
    * examples/topic-layout-highlight.md at 1280x720: band (960,500), lit tab
    * (960,600), shelf (300,640). To re-derive: render this component's deck once per
-   * file in `themes/`, then sample a pixel in each band. RENDER, never parse the
+   * file in `palettes/`, then sample a pixel in each band. RENDER, never parse the
    * theme CSS: the tokens are indirected through `var()` and resolved by
    * `light-dark()`, so a static read returns the wrong arm — an earlier attempt at
    * exactly that reported both bands as #ffffff on all fourteen dark palettes and

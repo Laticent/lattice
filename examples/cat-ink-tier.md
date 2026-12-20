@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: atelier
+palette: atelier
 pagination: true
 header: "Lattice · Categorical ink"
 meta: "Categorical ink · --cat-N-ink"

@@ -3,7 +3,7 @@ status: shipped
 summary: >
   A palette's name lived in three places — the manifest's `name`, the filename, and the
   `@theme` directive — and NOTHING bound them: `checkThemeRoles` keys by filename and never
-  read the directive, so `themes/foo.css` declaring `@theme bar` would pass every gate and
+  read the directive, so `palettes/foo.css` declaring `@theme bar` would pass every gate and
   register under a name nobody expects. Worse, the engine SEARCHED for identity it was
   already being handed: every registration site in the gated roots holds the name and
   discarded it, leaving `ThemeStore.add` to regex it back out of a 1.5 MB sheet —
@@ -12,7 +12,7 @@ summary: >
   takes identity as an argument, the legacy `add(css)` survives for the published API with
   its scan bounded to the file header, and a nameless registration throws instead of
   returning a `false` nobody checked. `@theme` stays in source CSS — unlike `@size` — because
-  `@laticent/lattice/themes/<name>.css` is a published export README.md documents as a Marp
+  `@laticent/lattice/palettes/<name>.css` is a published export README.md documents as a Marp
   theme file. Verified later against real marp-cli: without the directive it does not throw —
   it WARNS and renders the deck completely unstyled at exit 0, a silent failure, which makes
   the case for keeping the directive stronger still (§1).
@@ -39,7 +39,7 @@ engine. It had no business in a stylesheet.
 
 **`@theme` is IDENTITY, and identity travels with content.** Two hard constraints:
 
-- **`@laticent/lattice/themes/<name>.css` is a published package export**, and `README.md`
+- **`@laticent/lattice/palettes/<name>.css` is a published package export**, and `README.md`
   documents it as *"a Marp theme file"*. Without the directive the palette does not register.
   **Verified against real marp-cli 4.5.0 / marp-core 4.4.0 on 2026-08-16** (this note
   originally said "Marpit throws", taken from its documented behavior rather than observed —
@@ -55,7 +55,7 @@ engine. It had no business in a stylesheet.
   So it is a **silent** failure in a documented integration, not a loud one, which
   strengthens rather than weakens the case for keeping the directive. A missing `@size`
   merely degraded a deck to the default box.
-- **`themes/indaco-dark.css` is literally `@import 'indaco'; :root{…}`** — CSS referencing
+- **`palettes/indaco-dark.css` is literally `@import 'indaco'; :root{…}`** — CSS referencing
   another theme BY NAME (`THEME_NAME_IMPORT_RE`). Strip the directive from source and that
   import points at a name appearing nowhere in the source tree.
 
@@ -72,7 +72,7 @@ had the name:
 | `docs/src/lib/theme-fetch.ts:157,171` | `name` — the parameter of the enclosing `register(name)` |
 | `docs/src/components/studio/share-export.ts:63` | `extra.name` (`ExtraTheme = { name, css }`), returned on the next line |
 | `docs/src/lib/single-slide-render.ts:800` | `extra.name`, used eight lines later |
-| `lattice-emulator.js:1605` | `paletteName` — `palettePath` is `themes/${paletteName}.css` |
+| `lattice-emulator.js:1605` | `paletteName` — `palettePath` is `palettes/${paletteName}.css` |
 | `tools/emulator-engine-parity.mjs:47` | the `palette` variable |
 
 `theme-fetch.ts:157` is the whole argument in one line:

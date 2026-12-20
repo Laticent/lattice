@@ -323,7 +323,7 @@ list, the backlog, and the share cap. That is **841 of 3888 runs (21.6%)**.
 
 The red team turned it into two working attacks, both green on every gate in the repo:
 
-1. **Soften the token.** One line in `themes/indaco.css` put **297 runs at 1.17:1** — wifi
+1. **Soften the token.** One line in `palettes/indaco.css` put **297 runs at 1.17:1** — wifi
    field labels and logo-wall captions visibly gone from the render. `npm test`,
    `build:check`, the palette suite and this gate all passed.
 2. **Adopt the token.** No theme edit at all: point a component's ink at `--text-muted`

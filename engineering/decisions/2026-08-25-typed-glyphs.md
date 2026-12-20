@@ -97,7 +97,7 @@ wearing punctuation's clothes.
 
 ## 4. The a11y finding — why two files are exempt, not converted
 
-`themes/a11y-base.css` and `lib/base/base.print-textures.css` set status glyphs through
+`palettes/a11y-base.css` and `lib/base/base.print-textures.css` set status glyphs through
 `content:`. The obvious reading is that they re-implement `--mark-check` by hand. That reading
 is wrong, and the docblock above those rules already carried the measurements:
 
@@ -198,7 +198,7 @@ artifacts whose purpose is to be re-read without re-derivation:
 | 4 | **`note-warn`'s label color was inert.** Its `:not()` chain copied three of the base KEY-INSIGHT rule's seven, so the base won and the label stayed accent while only the triangle turned warn — and `base.docs.md` asserted both were warn. The short chain also let `note-warn` reach layouts the callout deliberately excludes. | The chain now mirrors the base rule exactly. Measured over `getComputedStyle`: label and mark are both `rgb(138, 93, 0)`. |
 | 5 | **Four counts did not reproduce.** | Re-measured against `origin/main` with the shipped kernel and corrected everywhere: **182 glyphs across 39 decks** (not 198/~45 — an earlier draft's broader scope), **18 `content:` occurrences across 10 stylesheets** (not 16), **10 mask tokens** (not 14 — two had no consumer and were dropped, which is what "every one with a live consumer" is supposed to mean). |
 | 6 | **`matrix-grid` does not decode `[/]`,** and its markers are positional, not statuses — but three places said it did, including the linter's own coaching, which would have told an author to write a marker that renders as literal `[/]`. | Split into `STATE_CELL_TOKENS` and `POSITIONAL_CELL_TOKENS`, with its own message naming the three markers it really takes. |
-| 7 | **Coverage gaps.** `•` was on neither list while `◦` `●` `○` were rows; `➔` and `➤` are arrows the engine's own `AUTHORED_ARROW_RE` already strips; `☒` and `✖` are siblings of rows. | All five added, and the six typed `•` in `themes/palette-audit.md` converted to a real list. The gate's comment now says what "zero" means: zero of the CURATED table. |
+| 7 | **Coverage gaps.** `•` was on neither list while `◦` `●` `○` were rows; `➔` and `➤` are arrows the engine's own `AUTHORED_ARROW_RE` already strips; `☒` and `✖` are siblings of rows. | All five added, and the six typed `•` in `palettes/palette-audit.md` converted to a real list. The gate's comment now says what "zero" means: zero of the CURATED table. |
 | 8 | **`state-cells` leaked onto `obligation-matrix`** (color only) when both classes were set. | Scoped `:not(.obligation-matrix):not(.matrix-grid)`. |
 | 9 | Dead `EMOJI_VS` export; a front-matter glyph reported as "slide 0"; a `--content:` custom property scanned as the `content` property. | Removed; `Math.max(1, …)`; a `(?<![\w-])` guard. |
 

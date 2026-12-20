@@ -45,7 +45,7 @@ function renderedSections(deck) {
  * unreadable. `positionIsTrustworthy` refuses on that mechanism separately.
  */
 function agreesWithRender(body, label, { split = 'rule' } = {}) {
-	const deck = `---\ntheme: indaco\nsplit: ${split}\n---\n\n${body}`;
+	const deck = `---\npalette: indaco\nsplit: ${split}\n---\n\n${body}`;
 	const chunks = splitSlideChunks(body).chunks.length;
 	const sections = renderedSections(deck);
 	assert.equal(chunks, sections, `${label}: split into ${chunks} chunks where the engine renders ${sections} sections\n--- deck ---\n${body}\n---`);

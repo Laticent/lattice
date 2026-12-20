@@ -168,7 +168,7 @@ The bundle's own README still says it cannot confirm whether the scripts run
 **The blank Mermaid is a harness result, not a confirmed product defect.** It reproduces in a
 headless code-server here (twice in September, once on 2026-10-15). In the owner's real VS Code,
 with the same bundle (the three script tags, `lattice.css` and the palette registered as
-`markdown.marp.themes`, `theme: indaco`) at *Disable*, Mermaid draws. A 0 px width is what
+`markdown.marp.themes`, `palette: indaco`) at *Disable*, Mermaid draws. A 0 px width is what
 Mermaid produces when it measures text in a frame that is not being painted, which a headless
 webview can be; the gotcha entry also records that the diagrams drew when
 `bierner.markdown-mermaid` was installed. Unconfirmed either way.
@@ -243,7 +243,7 @@ by hand.
 zero `!important`: the remaining ones defeat inline styles that Mermaid and KaTeX emit, which
 layers cannot reach. So the benefit is not fewer `!important`. It is the **specificity tax**:
 rules that win only because someone raised their selector or relied on file order. Counted over
-the 147 non-token CSS files in `lib/` and `themes/` (2026-10-15):
+the 147 non-token CSS files in `lib/` and `palettes/` (2026-10-15):
 
 | Measure | Count |
 |---|---|

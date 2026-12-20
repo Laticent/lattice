@@ -13,7 +13,7 @@ const assert = require('node:assert/strict');
 const core = require('../../../lib/authoring/lint-core.js');
 
 const { findMetaCommentIssues } = core;
-const deck = (...slides) => `---\ntheme: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
+const deck = (...slides) => `---\npalette: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
 const META_RULES = new Set(['meta-opener-bare', 'meta-not-own-line', 'meta-in-html-block', 'meta-block-in-container', 'legacy-directive-comment']);
 const rules = (src, vocab) => findMetaCommentIssues(src, vocab).map((f) => `${f.slide}:${f.rule}`);
 // Through the whole linter too, so the rule is proven wired into `lintTextWith`.

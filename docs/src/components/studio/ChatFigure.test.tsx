@@ -14,7 +14,7 @@ vi.mock('./preview-pool', () => ({
 	},
 }));
 
-const ctx: ChatFigureRender = { options: { themeBase: '', runtimeUrl: '', engineUrl: '' }, palette: 'indaco', mode: 'dark', frontMatter: '---\ntheme: indaco\n---\n\n' };
+const ctx: ChatFigureRender = { options: { themeBase: '', runtimeUrl: '', engineUrl: '' }, palette: 'indaco', mode: 'dark', frontMatter: '---\npalette: indaco\n---\n\n' };
 
 afterEach(() => {
 	cleanup();

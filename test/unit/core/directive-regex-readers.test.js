@@ -40,7 +40,7 @@ const ROOT = path.join(__dirname, '..', '..', '..');
 
 // The directive keys of the vocabulary (lib/core/meta-keys.mjs KNOWN_KEYS) plus the pane marker names. Written out, not
 // imported, so a key dropped from the vocabulary does not silently shrink what this test looks for.
-const KEYS = 'theme|paginate|header|footer|hide|class|backgroundColor|backgroundImage|backgroundPosition|backgroundRepeat|backgroundSize|color|size|style|lang|logo|focus|focusStyle|focusSteps|build|debug|lens|track|pane|panes';
+const KEYS = 'palette|paginate|header|footer|hide|class|backgroundColor|backgroundImage|backgroundPosition|backgroundRepeat|backgroundSize|color|size|style|lang|logo|focus|focusStyle|focusSteps|build|debug|lens|track|pane|panes';
 /** `_class:`, `_?class\s*:`, `_(?:header|footer)[ \t]*:` … : a spot key, then a colon later in the pattern. */
 const SPOT = new RegExp(String.raw`_(?:\\?\?|\?)?\(?(?:\?:)?(?:[A-Za-z|]*\|)?(?:${KEYS})(?![A-Za-z])[^/]*:`);
 /** After `<!--`: `_` then a key group, a character class or a capture (`_?(?:build|focusSteps)\b`, `_[A-Za-z][\w-]*`). */

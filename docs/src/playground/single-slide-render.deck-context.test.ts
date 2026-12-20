@@ -29,7 +29,7 @@ vi.mock('./font-embed.js', () => ({ previewFontFaceCss: () => '' }));
 import { renderMarkdown } from '../lib/render-engine';
 import { clearDeckMemo, clearSliceCache, createSingleSlideRenderer, DECK_DERIVED_FACTS, deckDerivedFactsFor } from './single-slide-render';
 
-const opts = { themeBase: 'https://x/themes/', runtimeUrl: 'https://x/rt.js' };
+const opts = { themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' };
 
 // The markdown these cases pass must actually NEED deck context, or the gate in renderInto
 // correctly declines to render the deck at all (see needsDeckContext): a deck with no `paginate`,
@@ -483,7 +483,7 @@ describe('whole-deck memo boundedness', () => {
 // panels. It survived the original gate only because the reported deck also paginates.
 describe('deck-context gate — split-panel proof runs', () => {
 	const proofDeck = (extra = '') =>
-		`---\ntheme: indaco${extra}\n---\n\n<!-- @meta{layout=split-panel, class=proof} -->\n\n## One.\n\n---\n\n<!-- @meta{layout=split-panel, class=proof} -->\n\n## Two.`;
+		`---\npalette: indaco${extra}\n---\n\n<!-- @meta{layout=split-panel, class=proof} -->\n\n## One.\n\n---\n\n<!-- @meta{layout=split-panel, class=proof} -->\n\n## Two.`;
 
 	it('renders the DECK for a proof run with NO paginate', async () => {
 		const r = createSingleSlideRenderer(opts);

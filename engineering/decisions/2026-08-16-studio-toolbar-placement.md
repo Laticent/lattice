@@ -165,7 +165,7 @@ inside it.
 
 `text-muted-foreground` → `--text-muted`, which every theme documents as
 *"decorative / de-emphasized — chrome, empty/skipped marks, glyphs;
-WCAG-exempt"* (`themes/cuoio.css:108`). It was carrying load-bearing labels:
+WCAG-exempt"* (`palettes/cuoio.css:108`). It was carrying load-bearing labels:
 
 | Element | Before | After |
 |---|---|---|

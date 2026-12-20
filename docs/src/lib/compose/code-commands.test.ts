@@ -25,7 +25,7 @@ import { deckFenceTags } from './fence-catalog';
 
 const DECK = [
 	'---',
-	'theme: indaco',
+	'palette: indaco',
 	'---',
 	'',
 	'<!-- @meta{layout=diagram} -->',

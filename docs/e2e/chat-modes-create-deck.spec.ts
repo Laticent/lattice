@@ -12,7 +12,7 @@ import { checkpointLabels, expect, expectNotice, gotoStudio, openChatAtWidth, te
 const MODELS = [{ id: 'test/model', name: 'Test Model', context_length: 100000, pricing: { prompt: '0.000003', completion: '0.000015' }, architecture: { input_modalities: ['text'] }, top_provider: { max_completion_tokens: 8000 } }];
 const sse = (frames: unknown[]) => `${frames.map((f) => `data: ${JSON.stringify(f)}\n\n`).join('')}data: [DONE]\n\n`;
 const USAGE = { prompt_tokens: 10, completion_tokens: 10, total_tokens: 20, cost: 0.01 };
-const NEW_DECK = '---\ntheme: cuoio\n---\n\n# Board update\n\n---\n\n## Revenue grew forty percent\n\nThe plan held.\n\n---\n\n## The ask\n\nApprove the hire.\n';
+const NEW_DECK = '---\npalette: cuoio\n---\n\n# Board update\n\n---\n\n## Revenue grew forty percent\n\nThe plan held.\n\n---\n\n## The ask\n\nApprove the hire.\n';
 
 type Body = { messages: { role: string; content: unknown }[]; tools?: { function: { name: string } }[] };
 const text = (c: unknown): string => (typeof c === 'string' ? c : Array.isArray(c) ? c.map((p) => (p && typeof p === 'object' && 'text' in p ? String((p as { text: unknown }).text) : '')).join('') : '');

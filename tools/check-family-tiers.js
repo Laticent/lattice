@@ -70,7 +70,7 @@ const ROOT = process.cwd();
 // Without the stats probe, decision and matrix-2x2 now expect the same thing at
 // wide and square, so the harness would pass even with the stamp broken.
 const DECK = `---
-theme: indaco
+palette: indaco
 ---
 
 <!-- @meta{class=decision} -->
@@ -236,7 +236,7 @@ function deckSource(size, bodies) {
   // `--no-split` flag at the call site below rather than with a line in the deck. Without
   // it the sweep would paginate, the 1:1 page↔slide mapping would break, and the record
   // would quietly start measuring something else entirely.
-  return `---\nmarp: true\ntheme: indaco\nsize: ${size}\npagination: true\n---\n\n`
+  return `---\nmarp: true\npalette: indaco\nsize: ${size}\npagination: true\n---\n\n`
     + bodies.join('\n\n---\n\n') + '\n';
 }
 
@@ -1053,7 +1053,7 @@ async function presetReport() {
   for (const s of SIZES) {
     const src = path.join(ROOT, '.scratch', `preset-${s.size}.md`);
     fs.mkdirSync(path.dirname(src), { recursive: true });
-    fs.writeFileSync(src, `---\nmarp: true\ntheme: indaco\nsize: ${s.size}\n---\n\n${PRESET_DECK}`);
+    fs.writeFileSync(src, `---\nmarp: true\npalette: indaco\nsize: ${s.size}\n---\n\n${PRESET_DECK}`);
     const base = path.join(os.tmpdir(), `preset-${s.size}-${process.pid}`);
     execFileSync(process.execPath, [path.join(ROOT, 'lattice.js'), src, `${base}.pdf`, 'indaco', '-q', '--keep-html', '--size', 'deck'],
       { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], timeout: 600000 });
@@ -1111,7 +1111,7 @@ const PRESETS_ONLY = process.argv.includes('--presets');
     // undeclared ordering dependency that the new nightly workflow step would
     // have inherited.
     fs.mkdirSync(path.dirname(src), { recursive: true });
-    fs.writeFileSync(src, `---\nsize: ${s.size}\ntheme: indaco\n---\n\n` + DECK.split('---\ntheme: indaco\n---\n\n')[1]);
+    fs.writeFileSync(src, `---\nsize: ${s.size}\npalette: indaco\n---\n\n` + DECK.split('---\npalette: indaco\n---\n\n')[1]);
     const base = path.join(os.tmpdir(), `vf-${s.size}-${process.pid}`);
     // `--no-split`, like the oracle sweep. Since the split became STRUCTURAL (2026-09-01,
     // `splitDoc` in lib/core/auto-split.js), an enrolled multi-member slide at a non-`wide`

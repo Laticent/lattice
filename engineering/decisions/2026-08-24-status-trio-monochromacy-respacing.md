@@ -25,7 +25,7 @@ builds-on: 2026-08-23-measurement-primitives-reach-the-reader.md
 
 **2026-08-24 · branch `claude/measurement-primitives-followup-vkpqab`**
 
-**Area:** `themes/*.css`, `lib/theme/derive.js`, `lib/components/chart/_chart-family/`,
+**Area:** `palettes/*.css`, `lib/palette/derive.js`, `lib/components/chart/_chart-family/`,
 `tools/check-ownership.js`, `tools/bless-palette-baselines.js`, `tools/cvd-audit.js`
 
 ## 1. What #1776 left on the table, and the fork

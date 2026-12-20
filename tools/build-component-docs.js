@@ -820,7 +820,7 @@ ${m.description}`,
 function renderGallery(m) {
   const frontMatter = `---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · ${m.name}"
 ---`;

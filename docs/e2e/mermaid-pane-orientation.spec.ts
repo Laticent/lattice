@@ -9,7 +9,7 @@ import { expect, gotoStudio, livePreview, setEditorContent, test } from './studi
 // test/unit/runtime/mermaid-pane-orientation.test.js; this is the real preview.
 const DECK = [
 	'---',
-	'theme: indaco',
+	'palette: indaco',
 	'---',
 	'',
 	'## In a tall pane, the same flow runs down the page.',

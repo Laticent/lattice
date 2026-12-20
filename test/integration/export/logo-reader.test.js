@@ -21,7 +21,7 @@ test('the reader article carries no tint svg and names no logo word as a slide l
   const md = path.join(dir, 'deck.md');
   const out = path.join(dir, 'deck.html');
   fs.writeFileSync(md, [
-    '---', 'marp: true', 'theme: indaco', 'logo: lattice top-left accent', '---', '',
+    '---', 'marp: true', 'palette: indaco', 'logo: lattice top-left accent', '---', '',
     '<!-- @meta{layout=title} -->', '', '# Cover', '', '---', '', '## A plain slide', '',
     'Some words.', '', '---', '', '<!-- @meta{class=no-logo} -->', '', '## No mark here', '', 'More words.', '',
   ].join('\n'));

@@ -37,7 +37,7 @@ const RENDER_IRRELEVANT = [
 
 // Paths outside lib/ that DO change renders, for every gallery.
 const SHARED_OUTSIDE_LIB = [
-  /^themes\//,
+  /^palettes\//,
   /^lattice\.js$/,
   /^mermaid-v11-min\.js$/,
   /^package(-lock)?\.json$/, // a dependency bump can move every render

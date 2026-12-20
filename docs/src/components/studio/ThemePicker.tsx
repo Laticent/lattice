@@ -17,7 +17,7 @@ import type { CatalogGroup } from './CatalogSelect';
 // importers (StudioShell, PaletteControls, …) are unaffected. A Foundry theme is
 // NOT here — it has no on-disk CSS and renders via extraTheme.
 // PALETTE_DOTS comes from the same module now: both the grouping and each palette's
-// swatch are generated from themes/*.manifest.json, so the pair cannot drift. They
+// swatch are generated from palettes/*.manifest.json, so the pair cannot drift. They
 // used to be two hand-kept lists here and in ./palettes, reconciled only by a test.
 import { A11Y_THEMES, BUILTIN_PALETTES, CURATED, MORE_THEMES, PALETTE_DOTS } from './palettes';
 

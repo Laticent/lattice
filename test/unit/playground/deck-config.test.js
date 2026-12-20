@@ -47,7 +47,7 @@ describe('readFrontMatter', () => {
 
   test('parses theme, and theme alone does not count as "configured"', async () => {
     const { readFrontMatter } = await import(MOD);
-    const fm = readFrontMatter('---\nmarp: true\ntheme: cuoio\n---\n\n# Deck\n');
+    const fm = readFrontMatter('---\nmarp: true\npalette: cuoio\n---\n\n# Deck\n');
     assert.equal(fm.theme, 'cuoio');
     assert.equal(fm.configured, false, 'theme is ubiquitous under full sync — not a bespoke-setup signal');
   });
@@ -345,21 +345,21 @@ describe('writeFrontMatter', () => {
 
   test('theme writes right after marp, and updates in place (no duplicate)', async () => {
     const { writeFrontMatter } = await import(MOD);
-    let src = writeFrontMatter(CLEAN, 'theme', 'indaco');
-    assert.ok(/^---\nmarp: true\ntheme: indaco\n---\n/.test(src), 'theme leads the block after marp');
+    let src = writeFrontMatter(CLEAN, 'palette', 'indaco');
+    assert.ok(/^---\nmarp: true\npalette: indaco\n---\n/.test(src), 'theme leads the block after marp');
     src = writeFrontMatter(src, 'pagination', false);
-    src = writeFrontMatter(src, 'theme', 'cuoio'); // switch palette
-    assert.equal((src.match(/theme:/g) || []).length, 1, 'no duplicate theme key');
-    assert.ok(src.includes('theme: cuoio'));
+    src = writeFrontMatter(src, 'palette', 'cuoio'); // switch palette
+    assert.equal((src.match(/palette:/g) || []).length, 1, 'no duplicate palette key');
+    assert.ok(src.includes('palette: cuoio'));
     assert.ok(src.includes('pagination: false'));
   });
 
   test('clearing theme ("") drops just the theme key', async () => {
     const { writeFrontMatter } = await import(MOD);
-    let src = writeFrontMatter(CLEAN, 'theme', 'indaco');
+    let src = writeFrontMatter(CLEAN, 'palette', 'indaco');
     src = writeFrontMatter(src, 'pagination', false);
-    src = writeFrontMatter(src, 'theme', '');
-    assert.ok(!src.includes('theme:'));
+    src = writeFrontMatter(src, 'palette', '');
+    assert.ok(!src.includes('palette:'));
     assert.ok(src.includes('pagination: false'));
   });
 
@@ -367,8 +367,8 @@ describe('writeFrontMatter', () => {
     // Validity is enforced at PROPAGATION (the controller), not here — a typo
     // stays in the deck so the author can fix it; it just isn't applied live.
     const { writeFrontMatter } = await import(MOD);
-    const src = writeFrontMatter(CLEAN, 'theme', 'totally-made-up');
-    assert.ok(src.includes('theme: totally-made-up'));
+    const src = writeFrontMatter(CLEAN, 'palette', 'totally-made-up');
+    assert.ok(src.includes('palette: totally-made-up'));
   });
 });
 
@@ -387,8 +387,8 @@ describe('PRESET_OPTIONS (the preset picker rows)', () => {
 });
 
 describe('a deck preset (preset:) sets the baseline for finish and lift', () => {
-  const ED = '---\nmarp: true\ntheme: indaco\npreset: editorial\n---\n\n# Hi\n';
-  const PLAIN = '---\nmarp: true\ntheme: indaco\n---\n\n# Hi\n';
+  const ED = '---\nmarp: true\npalette: indaco\npreset: editorial\n---\n\n# Hi\n';
+  const PLAIN = '---\nmarp: true\npalette: indaco\n---\n\n# Hi\n';
 
   test('the sheet shows the backdrop and lift the preset gives', async () => {
     const { readFrontMatter } = await import(MOD);
@@ -413,8 +413,8 @@ describe('a deck preset (preset:) sets the baseline for finish and lift', () => 
 });
 
 describe('the look registers (preset:, headline-align:, heading-rule:, eyebrow:, slide-corners:, venue:)', () => {
-  const PLAIN = '---\nmarp: true\ntheme: indaco\n---\n\n# Hi\n';
-  const ED = '---\nmarp: true\ntheme: indaco\npreset: editorial\n---\n\n# Hi\n';
+  const PLAIN = '---\nmarp: true\npalette: indaco\n---\n\n# Hi\n';
+  const ED = '---\nmarp: true\npalette: indaco\npreset: editorial\n---\n\n# Hi\n';
 
   test('each row reads what the deck resolves to — its own value, else its preset’s', async () => {
     const { readFrontMatter } = await import(MOD);
@@ -446,10 +446,10 @@ describe('the look registers (preset:, headline-align:, heading-rule:, eyebrow:,
     let src = writeFrontMatter(PLAIN, 'venue', 'hall');
     src = writeFrontMatter(src, 'heading-rule', 'none');
     src = writeFrontMatter(src, 'eyebrow', 'dot');
-    assert.match(src, /theme: indaco\nheading-rule: none\neyebrow: dot\nvenue: hall\n/);
+    assert.match(src, /palette: indaco\nheading-rule: none\neyebrow: dot\nvenue: hall\n/);
     // Minimal's own rule is `none`, so under it the line is redundant and goes; the rest stay.
     src = writeFrontMatter(src, 'preset', 'minimal');
-    assert.match(src, /theme: indaco\npreset: minimal\neyebrow: dot\nvenue: hall\n/);
+    assert.match(src, /palette: indaco\npreset: minimal\neyebrow: dot\nvenue: hall\n/);
     assert.equal((await import(MOD)).readFrontMatter(src)['heading-rule'], 'none');
   });
 });

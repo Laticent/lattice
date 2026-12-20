@@ -90,7 +90,7 @@
     { "key": "color-intensity", "groups": ["color-intensity"] },
     { "key": "logo", "groups": ["logo"] },
     { "key": "progress-track", "groups": ["progress-track"] },
-    { "key": "theme", "groups": [], "why": "Loads a stylesheet; it stamps no class word." },
+    { "key": "palette", "groups": [], "why": "Loads a stylesheet; it stamps no class word." },
     { "key": "size", "groups": [], "why": "Sets the canvas box; the engine reads it, no class word." },
     { "key": "split", "groups": [], "why": "Tells a `divider` how to split; the divider reads it, no class word on other slides." },
     { "key": "glossary", "groups": [], "why": "Lists terms the glossary layout reads; no class word." },

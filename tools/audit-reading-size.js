@@ -102,7 +102,7 @@ function probeDeck(m) {
       roster.push({ variant: v, venue });
     }
   }
-  return { src: `---\ntheme: indaco\n---\n\n${slides.join('\n---\n\n')}`, roster };
+  return { src: `---\npalette: indaco\n---\n\n${slides.join('\n---\n\n')}`, roster };
 }
 
 function render(src, tag, assetDir, size) {

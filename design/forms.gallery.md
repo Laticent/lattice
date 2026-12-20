@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: crepuscolo
+palette: crepuscolo
 pagination: true
 header: "Lattice · Form"
 footer: "Laticent · The composition model"

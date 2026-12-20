@@ -491,7 +491,7 @@ A register is a front-matter key. It stamps its value as class words on every sl
 | `color-intensity:` | `color-intensity` |  |
 | `logo:` | `logo` |  |
 | `progress-track:` | `progress-track` |  |
-| `theme:` | — | Loads a stylesheet; it stamps no class word. |
+| `palette:` | — | Loads a stylesheet; it stamps no class word. |
 | `size:` | — | Sets the canvas box; the engine reads it, no class word. |
 | `split:` | — | Tells a `divider` how to split; the divider reads it, no class word on other slides. |
 | `glossary:` | — | Lists terms the glossary layout reads; no class word. |

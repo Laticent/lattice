@@ -232,7 +232,7 @@ project; both containers encode the same shape:
   finds it by id, decodes, hydrates. Rendered slides + player are ignored on
   import.
 - **`.lattice` zip:** the manifest is **`manifest.json` at the root**; large
-  blobs (`assets/`, `themes/*.css`) may live as *files* the manifest points to,
+  blobs (`assets/`, `palettes/*.css`) may live as *files* the manifest points to,
   to keep the zip lean.
 
 Import collapses to **detect container → extract manifest → `hydrate()`** — one

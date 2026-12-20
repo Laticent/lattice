@@ -77,7 +77,7 @@ const SPELLINGS = ['frontmatter', 'global'];
 
 /** One deck source for a row of the table. */
 function build({ cm, deck, slide, spelling }) {
-  const fm = ['---', 'marp: true', 'theme: indaco', 'split: rule'];
+  const fm = ['---', 'marp: true', 'palette: indaco', 'split: rule'];
   if (cm) fm.push(`color-mode: ${cm}`);
   if (deck && spelling === 'frontmatter') fm.push(`class: ${deck}`);
   fm.push('---', '');
@@ -206,7 +206,7 @@ describe('the color register table — color-mode: × class: × _class: × --pri
     const classOf = (src) => (engine.render(src).html.match(/<section[^>]*\sclass="([^"]*)"/) || [])[1] || '';
 
     test('R1 · a slide keeps its own component when the deck-wide register names one too', () => {
-      const src = ['---', 'marp: true', 'theme: indaco', 'class: kpi', '---', '',
+      const src = ['---', 'marp: true', 'palette: indaco', 'class: kpi', '---', '',
         '<!-- @meta{layout=kpi} -->', '', '## S', '', 'text', ''].join('\n');
       const cls = classOf(src).split(/\s+/);
       assert.ok(cls.includes('kpi'), `the slide's own component survives, got "${cls.join(' ')}"`);
@@ -222,7 +222,7 @@ describe('the color register table — color-mode: × class: × _class: × --pri
       // Before, the value was unreadable, `class: print` won by default, and the
       // regression was a print canvas with light-baked ink. Now light wins on BOTH
       // halves. Either way the two must not split, which is what this asserts.
-      const src = ['---', 'marp: true', 'theme: indaco', 'color-mode: light  # migrated 2026-08',
+      const src = ['---', 'marp: true', 'palette: indaco', 'color-mode: light  # migrated 2026-08',
         'class: print', '---', '', '## S', '', 'text', ''].join('\n');
       const cls = classOf(src).split(/\s+/);
       const fence = (src.match(/^---[\s\S]*?\n---/) || [''])[0];
@@ -234,7 +234,7 @@ describe('the color register table — color-mode: × class: × _class: × --pri
     });
 
     test('R3 · the print flag reaches the canvas on a deck that sets `color-mode:`', () => {
-      const src = withPrintColorMode(['---', 'marp: true', 'theme: indaco', 'color-mode: dark',
+      const src = withPrintColorMode(['---', 'marp: true', 'palette: indaco', 'color-mode: dark',
         '---', '', '## S', '', 'text', ''].join('\n'));
       const cls = classOf(src).split(/\s+/);
       assert.ok(cls.includes('print'), `got "${cls.join(' ')}"`);
@@ -243,7 +243,7 @@ describe('the color register table — color-mode: × class: × _class: × --pri
     });
 
     test('R4 · a mid-deck global `<!-- @meta{class="…", carry} -->` is never deleted', () => {
-      const src = ['---', 'marp: true', 'theme: indaco', 'color-mode: light', 'class: dark',
+      const src = ['---', 'marp: true', 'palette: indaco', 'color-mode: light', 'class: dark',
         '---', '', '## A', '', '---', '', '<!-- @meta{class=dark, carry} -->', '', '## B', '', 'text', ''].join('\n');
       const all = [...engine.render(src).html.matchAll(/<section[^>]*\sclass="([^"]*)"/g)]
         .map((m) => m[1].split(/\s+/));

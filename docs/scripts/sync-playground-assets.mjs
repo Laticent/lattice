@@ -6,9 +6,9 @@
 //        bundle marp-vscode preview uses. We stage the MINIFIED build: the
 //        preview fetches it over the wire, where size matters; the readable
 //        dist/lattice-runtime.js stays the devtools/debug artifact. ~1.5MB→300KB.)
-//   - dist/lattice-min.css      → public/playground/v/<hash>/themes/lattice.css
+//   - dist/lattice-min.css      → public/playground/v/<hash>/palettes/lattice.css
 //       (the @theme lattice engine; minified for the same reason. ~727KB→362KB.)
-//   - dist/themes/<name>-min.css → public/playground/v/<hash>/themes/<name>.css
+//   - dist/palettes-min/<name>-min.css → public/playground/v/<hash>/palettes/<name>.css
 //       (the per-palette token files, fetched + registered by the playground
 //        engine to render in the chosen palette. We stage the MINIFIED build —
 //        the same one the Export-to-Marp bundle ships — under the unversioned
@@ -25,7 +25,7 @@
 //                               → public/playground/v/<hash>/lattice-katex.js
 //
 // The staged DEST names are unversioned-of-content on purpose (lattice-runtime.js,
-// themes/lattice.css): the fetch sites (runtimeUrl / themeBase) are unchanged, so
+// palettes/lattice.css): the fetch sites (runtimeUrl / themeBase) are unchanged, so
 // swapping the SOURCE to the minified build is invisible to every consumer — only
 // the bytes (and thus the content hash) change. The minified variants are built by
 // the same `npm run build` (build-runtime.js emits both; lattice-min.css via the
@@ -60,7 +60,7 @@ const repoRoot = join(here, '..', '..');
 const libraryPath = (name) => createRequire(import.meta.url)(join(repoRoot, 'lib', 'core', 'payload-path.js')).payloadPath(name, repoRoot);
 // Per-palette themes: the MINIFIED dist build (same bytes the Export-to-Marp
 // bundle ships), staged under the readable <name>.css dest.
-const distThemesDir = join(repoRoot, 'dist', 'themes');
+const distThemesDir = join(repoRoot, 'dist', 'palettes-min');
 // Preview-fetched engine CSS + runtime: stage the MINIFIED builds (the readable
 // dist/lattice.css + dist/lattice-runtime.js remain the debug artifacts).
 const latticeCss = join(repoRoot, 'dist', 'lattice-min.css');
@@ -111,12 +111,12 @@ const assets = [
   // derives each URL from the engine's by the same file name.
   ...Object.keys(createRequire(import.meta.url)(join(repoRoot, 'lib', 'plugins', 'data.generated.js')).DATA_LOADERS)
     .map((name) => [`lattice-plugin-${name}.js`, join(pgDir, `lattice-plugin-${name}.js`)]),
-  ['themes/lattice.css', latticeCss],
+  ['palettes/lattice.css', latticeCss],
 ];
 for (const file of readdirSync(distThemesDir)) {
   if (file.endsWith('-min.css')) {
     const dest = file.replace(/-min\.css$/, '.css');
-    assets.push([`themes/${dest}`, join(distThemesDir, file)]);
+    assets.push([`palettes/${dest}`, join(distThemesDir, file)]);
   }
 }
 // lattice.css's @font-face block references each face by a co-located relative
@@ -127,8 +127,8 @@ for (const file of readdirSync(distThemesDir)) {
 // render.ts inlines it into a srcdoc iframe with no base URL of its own, so it
 // resolved against the PARENT page instead — e.g. /studio/fonts/… — Studio,
 // Workbench, and Playground alike; #876). Stage the SAME text faces and emoji slices
-// (excluding KaTeX's, staged separately below) under themes/fonts/, co-located
-// with themes/lattice.css exactly like the KaTeX pattern already does — and
+// (excluding KaTeX's, staged separately below) under palettes/fonts/, co-located
+// with palettes/lattice.css exactly like the KaTeX pattern already does — and
 // theme-fetch.ts now rewrites the relative ref to an absolute URL before the
 // CSS text is handed to the engine, so it survives being inlined ANYWHERE, not
 // just a same-directory fetch.
@@ -143,7 +143,7 @@ const { ICON_FACES } = createRequire(import.meta.url)(join(repoRoot, 'lib', 'fon
 const { SYMBOL_SLICES } = createRequire(import.meta.url)(join(repoRoot, 'lib', 'fonts', 'symbol-faces.js'));
 const distFontsDir = join(repoRoot, 'dist', 'fonts');
 for (const { file } of [...TEXT_FACES, ...SYMBOL_SLICES, ...EMOJI_SLICES, ...ICON_FACES]) {
-  assets.push([`themes/fonts/${file}.woff2`, join(distFontsDir, `${file}.woff2`)]);
+  assets.push([`palettes/fonts/${file}.woff2`, join(distFontsDir, `${file}.woff2`)]);
 }
 // On-demand highlight.js grammars — one file per language, plus the manifest of aliases
 // and embedded grammars (tools/build-hljs-languages.js). Staged into the same hashed dir
@@ -347,14 +347,14 @@ generated.push(['styles/floor.css', floorCss]);
 // lattice.css with its font URLs tokenized once, here, so the page swaps in its themeBase with a string
 // replace instead of tokenizing ~560 KB on every visit (theme-font-urls.mjs; #3644 findings).
 const preparedBase = prepareThemeFontUrls(readFileSync(latticeCss, 'utf8'));
-generated.push(['themes/' + PREPARED_THEME_FILE, preparedBase]);
+generated.push(['palettes/' + PREPARED_THEME_FILE, preparedBase]);
 // …and the default deck's whole preview sheet, composed by the engine's own ThemeStore from exactly what the
 // Studio would register at runtime: the base with KaTeX's faces stripped (theme-fetch.ts `latticeCssFor`) and
 // the staged palette. The engine uses it for a default first slide instead of composing one (lib/engine/index.js).
 {
   const { ThemeStore } = createRequire(import.meta.url)('../../lib/engine/themes.js');
   const previewSheet = composePreviewSheet(ThemeStore, preparedBase, readFileSync(join(distThemesDir, 'cuoio-min.css'), 'utf8'));
-  generated.push(['themes/' + PREPARED_PREVIEW_FILE, previewSheet]);
+  generated.push(['palettes/' + PREPARED_PREVIEW_FILE, previewSheet]);
 }
 // The preview frames' agents (fit, font gate, link guard, the Stage's transport) as one same-origin
 // file beside the runtime. A frame inherits its page's script policy, which allows no inline script,

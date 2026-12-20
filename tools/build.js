@@ -172,7 +172,7 @@ const STEPS = [
   // bundle time). The stage catalog is the single source of the stage-cell
   // classification the masthead kernel reads (stage-cell classification, step A).
   { label: 'stage catalog (lib/forms/cell/masthead)', script: 'build-stage-catalog.js' },
-  // The palette picker's groups + swatches, baked from themes/*.manifest.json — the
+  // The palette picker's groups + swatches, baked from palettes/*.manifest.json — the
   // docs bundle can't fs-load 32 manifests at runtime.
   { label: 'theme catalog (docs studio palettes)', script: 'build-theme-catalog.js' },
   // The Studio chat's tool catalog, compiled from lib/use-cases/*/*.use-case.json (one manifest per
@@ -317,9 +317,9 @@ const STEPS = [
   // Curated categorical on-canvas ink — regenerates the --cat-N-text block in each
   // palette from that palette's own mark cycle (hue + chroma held, lightness solved
   // for AA). Reads theme SOURCE only, so it is order-independent; it must simply run
-  // before anything that copies themes/ into dist/.
-  { label: 'categorical on-canvas ink (themes/*.css)', script: 'derive-cat-ink.js' },
-  { label: 'chart categorical ink (themes/*.css)', script: 'derive-chart-cat-ink.js' },
+  // before anything that copies palettes/ into dist/.
+  { label: 'categorical on-canvas ink (palettes/*.css)', script: 'derive-cat-ink.js' },
+  { label: 'chart categorical ink (palettes/*.css)', script: 'derive-chart-cat-ink.js' },
   // The deck lint ruleset's stamps (2026-11-13-squadra-replaces-lint-core.md §3.4): every rule in
   // lib/authoring/rules/ compiled strictly against its fixtures, and the digests the browser's
   // `@laticent/squadra/runtime` checks written to verified.generated.json. AFTER the Squadra dist and the
@@ -368,7 +368,7 @@ const STEPS = [
   // Last — it indexes the finished dist/ folder, so every other artifact
   // must already be (re)written before it runs.
   // The copy-and-go Marp kit. Runs LATE: it copies dist/lattice-min.css,
-  // dist/themes/, dist/lattice-runtime-min.js and dist/fonts/, so every one of
+  // dist/palettes-min/, dist/lattice-runtime-min.js and dist/fonts/, so every one of
   // those must already be fresh. Before dist README, which indexes dist/.
   // The verbatim MIT + OFL texts every Marp shipper copies (#1354). Reads assets/licenses/
   // only; it sits here because the kit below copies it.
@@ -378,7 +378,7 @@ const STEPS = [
   { label: 'Marp-prepared stylesheet (dist/lattice-marp-min.css)', script: 'build-marp-sheet.js', uncommitted: true },
   // The Lattice stylesheet as Marp for VS Code shapes it (packed by marp-core, a devDependency of this step only), linked by a
   // Marp deck so the VS Code preview stops re-processing 1.1 MB of theme on every keystroke. Reads dist/lattice-min.css and
-  // dist/themes/, so after them; before the kit and the bundle, which ship it.
+  // dist/palettes-min/, so after them; before the kit and the bundle, which ship it.
   { label: 'VS Code-shaped stylesheet (dist/lattice-vscode-min.css)', script: 'build-marp-vscode-css.js', uncommitted: true },
   { label: 'marp kit (dist/marp-kit)', script: 'build-marp-kit.js', uncommitted: true },
   // Reads the docs-portal / forms / concepts output, so it must follow them.

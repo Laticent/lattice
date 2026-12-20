@@ -24,7 +24,7 @@ const FENCE = [
   [/^tools\/lib\/golden-[^/]+$/, 'a measuring tool'],
   [/^tools\/lib\/fence\.js$/, 'the fence itself'],
   // The golden-kernel line (T3).
-  [/^lib\/theme\/contract\.js$/, 'the theme contract'],
+  [/^lib\/palette\/contract\.js$/, 'the palette contract'],
   [/^test\/unit\/palette\/theme-contract\.baseline\.json$/, 'accepted theme-contract misses'],
   [/^test\/unit\/palette\/seam\.baseline\.json$/, 'accepted seam violations'],
   // The component matrix (C1): the setting classes prune what renders, and the probe record says

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Run the theme contract's shared test cases (spec/conformance/palette/) against the reference
- * implementation: gateThemeCss (lib/theme/gate.js) for a theme file, and themes/theme.schema.json
+ * implementation: gateThemeCss (lib/palette/gate.js) for a theme file, and palettes/theme.schema.json
  * for a manifest. The cases are the shared part, written against spec/PALETTE-1.0.md; this file is
  * OUR adapter, and spec/conformance/palette/README.md is the format.
  *
@@ -36,7 +36,7 @@ let validateManifest;
 function manifestValidator() {
   if (!validateManifest) {
     const Ajv2020 = require('ajv/dist/2020').default;
-    const schema = JSON.parse(fs.readFileSync(path.join(ROOT, 'themes', 'theme.schema.json'), 'utf8'));
+    const schema = JSON.parse(fs.readFileSync(path.join(ROOT, 'palettes', 'theme.schema.json'), 'utf8'));
     validateManifest = new Ajv2020({ allErrors: true, strict: false }).compile(schema);
   }
   return validateManifest;
@@ -45,7 +45,7 @@ function manifestValidator() {
 /** What the reference implementation concludes about one case, in the case's own terms. */
 function observe(c) {
   if (c.kind === 'manifest') return { valid: manifestValidator()(c.manifest) };
-  const { gateThemeCss } = require('../lib/theme/gate.js');
+  const { gateThemeCss } = require('../lib/palette/gate.js');
   // `parents` maps a theme name a case imports to the case file that holds its CSS, so a composing case can be
   // measured against what it inherits; a name it does not map is out of reach (spec/PALETTE-1.0.md §4.3).
   const parentCss = (name) => (c.parents?.[name] ? fs.readFileSync(path.join(CASES_DIR, `${c.parents[name]}.css`), 'utf8') : null);

@@ -1,5 +1,5 @@
 ---
-theme: ardesia
+palette: ardesia
 ---
 
 <!-- @meta{kpi, class=attention} -->

@@ -23,7 +23,7 @@ users, Source view, the [command line](/guides/cli/) and agents.
 
 ```markdown
 ---
-theme: indaco       # palette (see Themes & palettes)
+palette: indaco       # palette (see Themes & palettes)
 pagination: true
 header: "Quarterly Review"
 ---
@@ -52,7 +52,7 @@ One-line subtitle that frames the deck.
 
 Three things to notice:
 
-1. **Front matter** selects the palette (`theme:`), the deck's finish
+1. **Front matter** selects the palette (`palette:`), the deck's finish
    (`finish:`), and global chrome (`pagination`, `header`, `footer`).
 2. **Headings** separate slides by default — each `##` starts a new one (and a
    `---` still works too). Set `split: rule` for separators-only (see The
@@ -183,7 +183,7 @@ separators to remember:
 
 ```markdown
 ---
-theme: indaco
+palette: indaco
 ---
 
 # Deck title          ← the lead slide
@@ -220,12 +220,12 @@ falling back to the default.
 ## The `drawing:` key — a hand-drawn deck
 
 A deck's **mode** is how the content itself is drawn — its type-and-geometry
-hand — separate from its palette (`theme:`) and its backdrop (`finish:`). Set it
+hand — separate from its palette (`palette:`) and its backdrop (`finish:`). Set it
 once in front matter and every slide inherits it:
 
 ```markdown
 ---
-theme: carta        # palette — still owns the colors
+palette: carta        # palette — still owns the colors
 drawing: sketch      # rendering hand — the whole-deck mode
 ---
 ```
@@ -257,7 +257,7 @@ the deck vocabulary as you type, from the same catalog the component reference
 and the linter use. Every suggestion is deterministic and offline;
 `Ctrl-Space` summons any of them on demand.
 
-- **`theme:` in front matter** — the registered palette names. An unknown one
+- **`palette:` in front matter** — the registered palette names. An unknown one
   renders an unstyled white deck, so the name stays valid.
 - **`finish:` in front matter** — the backdrop-register names (`none`, `atrium`
   … `gallery`), the same set the linter validates, so a typo can't slip through.
@@ -289,7 +289,7 @@ and the linter use. Every suggestion is deterministic and offline;
 By default the popup opens **the moment your cursor enters a slide record
 (`<!-- @meta{…} -->`)**, before you type anything — so the component list is right there, and
 picking a component then pressing space cascades straight into its modifiers. Deck
-directives (`theme:`, `finish:`, fence languages, …) stay quiet until you type or
+directives (`palette:`, `finish:`, fence languages, …) stay quiet until you type or
 press `Ctrl-Space`, so front matter doesn't pop a menu in your face.
 
 ## Inline validation — issues underlined as you type
@@ -405,9 +405,9 @@ values persist across refreshes and travel with an exported `.md`. A deck with
 nothing configured carries no front matter at all.
 
 **Theme is one value in three places.** The top-bar palette picker, the Deck
-setup drawer's theme select, and the editor's `theme:` line are kept in sync:
+setup drawer's theme select, and the editor's `palette:` line are kept in sync:
 pick a palette in either control and it's written into the deck (and the
-preview + page recolor); type a valid `theme:` in the editor and the picker
+preview + page recolor); type a valid `palette:` in the editor and the picker
 follows. Only a registered palette is applied — a typo stays in your source so
 you can fix it, but the deck keeps rendering in the last valid palette rather
 than going unstyled, and the drawer flags it.

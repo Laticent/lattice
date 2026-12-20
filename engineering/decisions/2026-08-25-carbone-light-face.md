@@ -7,7 +7,7 @@ summary: >
   FOURTEEN strays — the status trio and its dependents — carrying light arms tuned for an
   off-white canvas the palette never presented, which is why `--fail` read 2.34:1 and twelve
   `carbone|light|*` entries sat in KNOWN_SUB_THRESHOLD. Carbone is curated a real light face
-  and takes the house two-file shape, so `theme: carbone` now resolves LIGHT (breaking) and
+  and takes the house two-file shape, so `palette: carbone` now resolves LIGHT (breaking) and
   `carbone-dark` carries the byte-identical graphite values. The electric lime is 1.47:1 on
   an off-white canvas and cannot carry text, so `--accent`'s light arm holds the SAME hue at
   95% of the chroma and 60% of the lightness (#037829, 5.24:1); the bright value stays the
@@ -272,7 +272,7 @@ token diff into a measurement. The two that differ are the deck's two
 `<!-- _class: divider light -->` slides, and they differ because the modifier now WORKS --
 see the changelog fragment, which called this out before the render confirmed it.
 
-Goldens and example PDFs that resolve `theme: carbone` will re-render LIGHT after this
+Goldens and example PDFs that resolve `palette: carbone` will re-render LIGHT after this
 change. They are re-blessed as part of the same change; any that are not are a defect.
 
 ## 9 · The mark-vs-ink trap, and the over-scoped fix that made it worse
@@ -306,7 +306,7 @@ stroke, a disc ring or a shape fill — 3:1 surfaces the mark values already cle
 
 Moving all five cost something real. Lightness was carrying the group's separation under a
 red-blind simulation, and pushing every arm down by a similar amount removed it. Measured
-with `lib/theme/cvd.js`:
+with `lib/palette/cvd.js`:
 
 | protanopia | `pass` | `warn` | ΔEok |
 |---|---|---|---|

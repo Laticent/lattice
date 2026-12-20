@@ -201,7 +201,7 @@ component's `<name>.styles.css`. Generic universals stay shared.
    property-setting rules migrate.
 3. **Specificity-bump hacks (§13).** Already addressed in Phase 3.5;
    this phase assumes `@layer` is activated everywhere.
-4. **Theme files.** `themes/*.css` define tokens. Components must
+4. **Theme files.** `palettes/*.css` define tokens. Components must
    reference (`var(--token)`) but never define (`--token: …`).
    **Mitigation:** lint rule or grep check on component CSS files.
 

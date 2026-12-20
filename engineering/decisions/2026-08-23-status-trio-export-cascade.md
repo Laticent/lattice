@@ -26,7 +26,7 @@ builds-on: 2026-08-18-status-trio-own-hue-tints.md, 2026-08-19-palette-swap-swee
 
 **2026-08-23 · #1698 (second pass)**
 
-**Area:** `themes/*.css` (18), `tools/composed-contrast.js`,
+**Area:** `palettes/*.css` (18), `tools/composed-contrast.js`,
 `tools/check-slide-contrast.js`, `tools/check-ownership.js`,
 `tools/build-docs-portal.js`, `test/integration/invariants/palette-sweep.test.js`,
 `test/unit/palette/cvd-trio-floor.test.js`
@@ -44,7 +44,7 @@ Three readings, taken on a real export of `test/integration/baseline-decks/galle
 | | |
 |---|---|
 | `getComputedStyle(:root)['--pass']`, palette `indaco` | `light-dark(#2D6A3F, #4ADE80)` |
-| `themes/indaco.css:130` declares | `light-dark(#276305, #6FCC4D)` |
+| `palettes/indaco.css:130` declares | `light-dark(#276305, #6FCC4D)` |
 | `<ins>` ink painted, on indaco / concrete / atelier / mustard alike | `rgb(45,106,63)` = `#2D6A3F` |
 
 `lattice-emulator.js:806` composes `paletteCSS + '\n' + layoutCSS`. Both files declare
@@ -64,13 +64,13 @@ What is new is what it did to *this* slice's two gates:
 
 They were measuring different documents. Their agreement about the size of the debt —
 108 analytic pairs against 113 rendered runs — was arithmetic coincidence, and it read
-as corroboration. A re-tune of `themes/*.css` would have closed the first number and
+as corroboration. A re-tune of `palettes/*.css` would have closed the first number and
 moved the second by nothing at all.
 
 ## 2. The fix needs BOTH selector forms, and finding that out cost a round
 
 `:root:root` is (0,2,0) and beats the bundle's (0,1,0) whatever the source order.
-`themes/ardesia.css:328` (and atelier, concrete, onyx) already reach for it, with the
+`palettes/ardesia.css:328` (and atelier, concrete, onyx) already reach for it, with the
 reason written out in the file:
 
 > `:root:root`, NOT `:root`, and that is load-bearing. The export path concatenates

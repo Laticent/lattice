@@ -186,7 +186,7 @@ The first of these that is set wins:
 
 1. The palette on the command line (`-p`, or the positional argument)
 2. The `LATTICE_PALETTE` environment variable
-3. The deck's `theme:` front-matter key
+3. The deck's `palette:` front-matter key
 4. The default palette, `cuoio`
 
 List the palettes you can name with `npx lattice packages list --type theme`.
@@ -434,7 +434,7 @@ serves the candidates. cmd.exe has no programmable completion.
 
 ## Environment variables
 
-- `LATTICE_PALETTE`: the palette, below the command line and above the deck's `theme:`.
+- `LATTICE_PALETTE`: the palette, below the command line and above the deck's `palette:`.
 - `LATTICE_OVERFLOW_MARKER`: the standing `--overflow-marker` level (`reader` or `author`; `off` is per render only).
 - `LATTICE_KEEP_HTML`: `1` keeps the `<output>.html` sidecar beside a non-HTML export, same as `--keep-html`.
 - `LATTICE_CSS_TRIM`: `off` keeps the whole stylesheet in a plain `.html` export, for tools that read or swap the full sheet.
@@ -459,4 +459,4 @@ These run from a clone of the repository, not from the installed package.
 | `npm run lint:deck -- <deck.md …>` | Check decks for authoring mistakes, with no browser. `--strict`, `--fix`, `--json`. Exits `1` on an error, `2` on a usage error |
 | `node tools/new-slide.js <layout>` | Print a working skeleton of a layout. `--list` shows them all. The same skeletons and list as `lattice layouts skeleton` and `lattice layouts` |
 | `npm run export:marp -- <deck.md> <out.zip> [palette]` | Write a self-contained bundle that renders with `marp-cli` |
-| `npm run new:theme -- <name>` | Start a new palette: `themes/<name>/<name>.css`, its `<name>-dark.css` twin and their manifests |
+| `npm run new:theme -- <name>` | Start a new palette: `palettes/<name>/<name>.css`, its `<name>-dark.css` twin and their manifests |

@@ -808,8 +808,8 @@ included) and the remainder sliced from `body` (BOM stripped), so the slice star
 character late:
 
 ```
-IN   "<BOM>---\ntheme: cuoio\n---\n# Title\n\nBody\n"
-OUT  "<BOM>---\ntheme: cuoio\nprofile: teaching\n---\n Title\n\nBody\n"
+IN   "<BOM>---\npalette: cuoio\n---\n# Title\n\nBody\n"
+OUT  "<BOM>---\npalette: cuoio\nprofile: teaching\n---\n Title\n\nBody\n"
 ```
 
 The `#` is gone — an H1 silently demoted to a paragraph. With a class directive on that line

@@ -69,7 +69,7 @@ export const DECKS: StudioDeck[] = [
 		id: 'q3-board',
 		title: 'Q3 Board Review',
 		slides: [
-			`---\ntheme: ardesia\nfinish: ledger\nvenue: huddle\nbackdrop: clear\n---\n\n<!-- @meta{title, class=backdrop-open} -->\n\n# Q3 Board Review\n\n\`Alder Systems · Board · October 2026\`\n\nAhead of plan on revenue. Behind on churn. One ask.`,
+			`---\npalette: ardesia\nfinish: ledger\nvenue: huddle\nbackdrop: clear\n---\n\n<!-- @meta{title, class=backdrop-open} -->\n\n# Q3 Board Review\n\n\`Alder Systems · Board · October 2026\`\n\nAhead of plan on revenue. Behind on churn. One ask.`,
 			// `attention` puts the off-plan metric in the hero tile in warn color: a kpi row's pill
 			// color comes from its position, never its words, so the miss leads.
 			`<!-- @meta{kpi, class=attention} -->\n\n\`Q3 2026 · against plan\`\n\n## Revenue ahead. Churn is the number to watch.\n\n1. 2.4%\n   - Quarterly logo churn\n   - target under 2.0% \`{At risk}\`\n2. $11.7M\n   - Revenue\n   - plan $11.1M · +5% \`{On plan}\`\n3. 118%\n   - Net revenue retention\n   - target 115% \`{On plan}\``,
@@ -88,7 +88,7 @@ export const DECKS: StudioDeck[] = [
 		id: 'product-strategy',
 		title: 'FY27 Product Strategy',
 		slides: [
-			`---\ntheme: laguna\nfinish: atrium\nvenue: huddle\nbackdrop: clear\n---\n\n<!-- @meta{title, class=backdrop-open} -->\n\n# FY27 Product Strategy\n\n\`Alder Systems · Product · Plan for FY27\`\n\nFix activation first. Then grow from the customers we have.`,
+			`---\npalette: laguna\nfinish: atrium\nvenue: huddle\nbackdrop: clear\n---\n\n<!-- @meta{title, class=backdrop-open} -->\n\n# FY27 Product Strategy\n\n\`Alder Systems · Product · Plan for FY27\`\n\nFix activation first. Then grow from the customers we have.`,
 			`<!-- @meta{big-number, class=backdrop-spot-tr} -->\n\n\`The one metric\`\n\n- 50%\n  - of trials activate within 14 days by December 2027, up from 39%.\n\nGuided setup brings five points. Templates and import bring six.`,
 			// Groups map to quadrants in order (top-left, top-right, bottom-left, bottom-right);
 			// each point's {effort, lift} must fall in its group's quadrant around the 5/5 split.
@@ -111,7 +111,7 @@ export const DECKS: StudioDeck[] = [
 		id: 'getting-started',
 		title: 'Your first deck, in the Studio.',
 		slides: [
-			`---\ntheme: cuoio\nfinish: gallery\ncover-layout: poster\nvenue: huddle\npagination: true\nprofile: teaching\nheader: "Getting started · Lattice Studio"\n---\n\n<!-- @meta{title} -->\n\n# Your first deck, in the Studio.\n\n\`Getting started\`\n\nA walk through the Studio, from the first open to a shared deck, and the keys that make it quick.`,
+			`---\npalette: cuoio\nfinish: gallery\ncover-layout: poster\nvenue: huddle\npagination: true\nprofile: teaching\nheader: "Getting started · Lattice Studio"\n---\n\n<!-- @meta{title} -->\n\n# Your first deck, in the Studio.\n\n\`Getting started\`\n\nA walk through the Studio, from the first open to a shared deck, and the keys that make it quick.`,
 			`<!-- @meta{collage} -->\n\n\`The tour\`\n\n## Seven stops take you from a blank page to the room.\n\nOpen, write, add, style, check, present, share. Every picture in this deck is the real Studio.\n\n- ![The layout menu open on a slide](/studio-samples/getting-started/layout-menu.jpg) \`hero\`\n- ![The palette menu](/studio-samples/getting-started/palette-menu.jpg)\n- ![The Coach panel](/studio-samples/getting-started/coach-panel.jpg)\n- ![The Share sheet](/studio-samples/getting-started/share-sheet.jpg)\n- ![The keyboard shortcuts list](/studio-samples/getting-started/keys-dialog.jpg)`,
 			`<!-- @meta{image, class=full-bleed image-card-bottom image-card-band} -->\n\n\`Step 1 · Open\`\n\n## A deck is waiting the moment you open the Studio.\n\nNo Lattice account and nothing to install. The editor sits on the left, the live slide on the right.\n\n![The Studio on first open: the editor beside the live preview of the Welcome deck](/studio-samples/getting-started/write.jpg)\n\n\`@callout{[{The editor, x=1-45.5, y=12-60}, {The live slide, x=47-99, y=25-77}]}\``,
 			`<!-- @meta{image, class=split} -->\n\n\`Step 2 · Write\`\n\n## Each slide's layout is one click away.\n\nClick the layout name above a slide. Its looks and the layouts that fit the same words open in place, and your text stays put.\n\n![The layout menu open on a list-steps slide, with its looks and alternative layouts](/studio-samples/getting-started/layout-menu.jpg)\n\n\`@callout{[{The layout name, x=34.7-66.9, y=4.4-10.3}, {Its looks, x=3-90, y=33.3-75.5, snap}]}\``,

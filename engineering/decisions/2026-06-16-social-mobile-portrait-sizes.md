@@ -150,7 +150,7 @@ reflow ships `examples/social-grid.md`.
 
 | Area | Change |
 | --- | --- |
-| `lib/_theme.css` / `lib/theme/serialize.js` | Add the 4 `@size` + aliases to the `@theme` block |
+| `lib/_theme.css` / `lib/palette/serialize.js` | Add the 4 `@size` + aliases to the `@theme` block |
 | `lattice-emulator.js` | Delete `SLIDE_SIZES`; resolve via `engine` `resolveSize` |
 | `lib/engine/css.js` | `orientationFor` / `orientationCss`; `composeCss` appends the orientation block |
 | `lib/runtime/index.js` | Same stamp per section (preview parity) |
@@ -165,7 +165,7 @@ reflow ships `examples/social-grid.md`.
 
 ```yaml
 ---
-theme: indaco
+palette: indaco
 size: story        # or square | portrait | mobile | 9:16 | 4:5 | 1:1
 ---
 ```

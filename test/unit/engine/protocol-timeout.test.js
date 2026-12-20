@@ -3,7 +3,7 @@
  *
  * Puppeteer's own per-call limit (`protocolTimeout`) is 180 s. `composePdfInPage` runs
  * the whole shared PDF writer inside ONE `page.evaluate`, with its own watchdog of
- * slides x 4 s. On a deck big enough to compose in more than 180 s (themes/palette-audit.md,
+ * slides x 4 s. On a deck big enough to compose in more than 180 s (palettes/palette-audit.md,
  * 151 slides, ~4 minutes) puppeteer's limit fired first, the writer was abandoned and
  * Chrome printed the deck instead: Type 3 fonts, a different PDF. Whether that happened
  * depended on machine speed, so one commit rendered two ways in the nightly golden bless.

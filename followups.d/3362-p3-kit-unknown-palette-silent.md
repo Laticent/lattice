@@ -14,11 +14,11 @@ source: https://github.com/Laticent/lattice/pull/3362
 ```text
   P3 · [no ticket] warn, or ship, when a kit deck names an unknown palette
        why now   — dist/marp-kit registers cuoio and cuoio-dark only. A deck with
-                   `theme: indaco`, rendered with `marp --pdf` and the kit's
+                   `palette: indaco`, rendered with `marp --pdf` and the kit's
                    marp.config.cjs, came out as plain Marp default styling on all 41
                    slides, with no warning (measured 2026-11-20). The README's "If the
                    slides look plain" list does not name this cause.
        done when — either the kit ships every palette, or the runtime/README names
-                   the unknown-theme cause, and a render of `theme: indaco` in the kit
+                   the unknown-palette cause, and a render of `palette: indaco` in the kit
                    shows the fix.
 ```

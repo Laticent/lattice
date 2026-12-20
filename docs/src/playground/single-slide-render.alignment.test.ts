@@ -162,7 +162,7 @@ describe('a lone authored chunk is not necessarily one section (#1551)', () => {
 		// one is a setext underline under `header: "…"`, which is why the keys render as an
 		// `<h2>` and why the count shifts by one rather than two.
 		const src =
-			'---\ntheme: indaco\npagination: true\n---\n\n---\nmarp: true\ntheme: indaco\npagination: true\nheader: "Pasted deck"\n---\n\n<!-- @meta{layout=quadrant} -->\n\n## A quadrant that should be reachable.\n\n- Fast\n- Slow\n\n---\n\n## An ordinary second slide.\n\nBody text.\n';
+			'---\npalette: indaco\npagination: true\n---\n\n---\nmarp: true\npalette: indaco\npagination: true\nheader: "Pasted deck"\n---\n\n<!-- @meta{layout=quadrant} -->\n\n## A quadrant that should be reachable.\n\n- Fast\n- Slow\n\n---\n\n## An ordinary second slide.\n\nBody text.\n';
 		const { fm, slides } = deckDoc(src);
 
 		// What the fallback actually renders is `frontMatter + chunk` — the deck's own front
@@ -185,7 +185,7 @@ describe('a lone authored chunk is not necessarily one section (#1551)', () => {
 	it('an ORDINARY chunk still renders as exactly one section, so the guard stays quiet', () => {
 		// The guard must not fire on the common case, or it converts a working preview into an
 		// error banner. Every authored chunk of a well-formed deck is one section.
-		const src = '---\ntheme: indaco\npagination: true\n---\n\n## One\n\nBody.\n\n---\n\n## Two\n\nBody.\n';
+		const src = '---\npalette: indaco\npagination: true\n---\n\n## One\n\nBody.\n\n---\n\n## Two\n\nBody.\n';
 		const { fm, slides } = deckDoc(src);
 		expect(slides.length).toBe(2);
 		for (const chunk of slides) {
@@ -209,7 +209,7 @@ describe('a legitimate 1→N chunk must never be refused (#1551 over-fire)', () 
 		// `hr` separators, so this deck is 1 slide to the caller and 3 to the engine. This
 		// is the shape `examples/split-headings.md` markets ("write the outline, skip the
 		// separators"), which the refusing guard turned into an error card.
-		const src = '---\ntheme: indaco\npagination: true\n---\n\n# Title\n\nLead.\n\n## One\n\nBody.\n\n## Two\n\nMore body.\n';
+		const src = '---\npalette: indaco\npagination: true\n---\n\n# Title\n\nLead.\n\n## One\n\nBody.\n\n## Two\n\nMore body.\n';
 		const { fm, slides } = deckDoc(src);
 		expect(slides.length).toBe(1);
 		expect(sectionCount(engine.render(fm + slides[0], 'lattice').html)).toBeGreaterThan(1);
@@ -217,7 +217,7 @@ describe('a legitimate 1→N chunk must never be refused (#1551 over-fire)', () 
 	});
 
 	it('a `_focusSteps` chunk expands, and is still a legitimate slide', () => {
-		const src = '---\ntheme: indaco\npagination: true\n---\n\n<!-- @meta{layout=content} -->\n<!-- @meta{focus-steps=2} -->\n\n## Focused\n\n- one\n- two\n';
+		const src = '---\npalette: indaco\npagination: true\n---\n\n<!-- @meta{layout=content} -->\n<!-- @meta{focus-steps=2} -->\n\n## Focused\n\n- one\n- two\n';
 		const { fm, slides } = deckDoc(src);
 		expect(slides.length).toBe(1);
 		// Whatever the expansion count is, the caller still believes it is one slide.
@@ -231,7 +231,7 @@ describe('counting sections structurally, not textually (#1551)', () => {
 		// The first cut tallied `/<section\b/g` over raw HTML, so an author writing
 		// `<!-- <section> not real -->` scored 2 against 1 real section and had a working
 		// slide refused. `sectionsOf` walks open/close pairs and is not fooled.
-		const src = '---\ntheme: indaco\n---\n\n## Slide\n\n<!-- <section> not real -->\n\nBody.\n';
+		const src = '---\npalette: indaco\n---\n\n## Slide\n\n<!-- <section> not real -->\n\nBody.\n';
 		const { fm, slides } = deckDoc(src);
 		const html = engine.render(fm + slides[0], 'lattice').html;
 		// The naive tally no longer over-counts this one: the engine renames the section tag inside

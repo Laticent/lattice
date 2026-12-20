@@ -26,7 +26,7 @@ function deckFor(name, size){
     const body=e.variantBodies?.[v]||e.body;
     slides.push(`<!-- _class: ${name} ${v} -->\n<!-- _footer: "${name} · ${v}" -->\n\n${body}`);
   }
-  return `---\nsize: ${size}\ntheme: indaco\npaginate: true\nfooter: "${name}"\n---\n\n`+slides.join('\n\n---\n\n')+'\n';
+  return `---\nsize: ${size}\npalette: indaco\npaginate: true\nfooter: "${name}"\n---\n\n`+slides.join('\n\n---\n\n')+'\n';
 }
 
 let n=0;

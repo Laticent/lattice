@@ -256,7 +256,7 @@ describe('makeDataSource — per-component gate (surface D)', () => {
 describe('inFrontMatter — front-matter detection (Tier 1)', () => {
 	test('true inside the opening YAML block, false past the closing fence', async () => {
 		const { inFrontMatter } = await load();
-		const lines = ['---', 'marp: true', 'theme: indaco', '---', '', '<!-- @meta{layout=title} -->'];
+		const lines = ['---', 'marp: true', 'palette: indaco', '---', '', '<!-- @meta{layout=title} -->'];
 		assert.equal(inFrontMatter(getter(lines), 1), false); // the opening fence line itself
 		assert.equal(inFrontMatter(getter(lines), 3), true); // the theme: line
 		assert.equal(inFrontMatter(getter(lines), 6), false); // body, past the close
@@ -264,22 +264,22 @@ describe('inFrontMatter — front-matter detection (Tier 1)', () => {
 
 	test('false when the document does not open with a fence', async () => {
 		const { inFrontMatter } = await load();
-		const lines = ['# just a heading', 'theme: not-front-matter'];
+		const lines = ['# just a heading', 'palette: not-front-matter'];
 		assert.equal(inFrontMatter(getter(lines), 2), false);
 	});
 
 	test('an unterminated block (mid-typing) still counts', async () => {
 		const { inFrontMatter } = await load();
-		const lines = ['---', 'theme: ind'];
+		const lines = ['---', 'palette: ind'];
 		assert.equal(inFrontMatter(getter(lines), 2), true);
 	});
 });
 
 describe('themeValuePosition — the theme: value slot (Tier 1)', () => {
-	test('captures the partial after `theme:`', async () => {
+	test('captures the partial after `palette:`', async () => {
 		const { themeValuePosition } = await load();
-		assert.deepEqual(themeValuePosition('theme: ind'), { from: 'theme: '.length, typed: 'ind' });
-		assert.deepEqual(themeValuePosition('theme: '), { from: 'theme: '.length, typed: '' });
+		assert.deepEqual(themeValuePosition('palette: ind'), { from: 'palette: '.length, typed: 'ind' });
+		assert.deepEqual(themeValuePosition('palette: '), { from: 'palette: '.length, typed: '' });
 	});
 
 	test('null on non-theme lines or once a value + trailing content exists', async () => {
@@ -299,7 +299,7 @@ describe('finishValuePosition — the finish: register slot (Tier 1)', () => {
 
 	test('null on non-finish lines', async () => {
 		const { finishValuePosition } = await load();
-		assert.equal(finishValuePosition('theme: indaco'), null);
+		assert.equal(finishValuePosition('palette: indaco'), null);
 		assert.equal(finishValuePosition('pagination: true'), null);
 	});
 });
@@ -324,7 +324,7 @@ describe('sizeValuePosition — the size: value slot (Tier 1)', () => {
 
 	test('null on non-size lines', async () => {
 		const { sizeValuePosition } = await load();
-		assert.equal(sizeValuePosition('theme: indaco'), null);
+		assert.equal(sizeValuePosition('palette: indaco'), null);
 		assert.equal(sizeValuePosition('split: rule'), null);
 	});
 });
@@ -477,8 +477,8 @@ describe('typeaheadContext — proactive popup entry classification', () => {
 
 	test('front-matter value lines classify by key (gated by inFrontMatter)', async () => {
 		const { typeaheadContext } = await load();
-		const lines = ['---', 'theme: ', 'finish: ', 'form: ', 'split: ', 'autosplit: '];
-		assert.equal(typeaheadContext(getter(lines), 2, 'theme: '), 'theme');
+		const lines = ['---', 'palette: ', 'finish: ', 'form: ', 'split: ', 'autosplit: '];
+		assert.equal(typeaheadContext(getter(lines), 2, 'palette: '), 'theme');
 		assert.equal(typeaheadContext(getter(lines), 3, 'finish: '), 'finish');
 		// `form:` is retired and classifies as nothing — no popup opens on it.
 		assert.equal(typeaheadContext(getter(lines), 4, 'form: '), null);
@@ -487,10 +487,10 @@ describe('typeaheadContext — proactive popup entry classification', () => {
 		// anchored at ^, so the `auto` prefix keeps the two distinct.
 	});
 
-	test('a `theme:` line OUTSIDE front matter is not a context (no false open in body)', async () => {
+	test('a `palette:` line OUTSIDE front matter is not a context (no false open in body)', async () => {
 		const { typeaheadContext } = await load();
-		const lines = ['# Heading', 'theme: foo']; // no opening --- fence → not front matter
-		assert.equal(typeaheadContext(getter(lines), 2, 'theme: '), null);
+		const lines = ['# Heading', 'palette: foo']; // no opening --- fence → not front matter
+		assert.equal(typeaheadContext(getter(lines), 2, 'palette: '), null);
 	});
 
 	test('plain prose is no context', async () => {

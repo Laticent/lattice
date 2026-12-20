@@ -255,7 +255,7 @@ import DemoBar from '../../../components/catalog/DemoBar.astro';
 			// ── The document, and the one history every writer shares ────────────────
 			const DOC = `---
 title: Field notes
-theme: indaco
+palette: indaco
 size: 16
 numbers: off
 ---
@@ -323,7 +323,7 @@ Move the sensors up the bank, and check them after every storm.
 			const sizeOut = $('#sizeOut');
 			const numSw = $('#numSw');
 			const name = (v: string) => v.charAt(0).toUpperCase() + v.slice(1);
-			themeSel.addEventListener('change', () => write(setFm(shown, 'theme', themeSel.value), `Theme → ${name(themeSel.value)}`, 'settings'));
+			themeSel.addEventListener('change', () => write(setFm(shown, 'palette', themeSel.value), `Theme → ${name(themeSel.value)}`, 'settings'));
 			numSw.addEventListener('click', () => {
 				const on = fm(shown, 'numbers') !== 'on';
 				write(setFm(shown, 'numbers', on ? 'on' : 'off'), on ? 'Page numbers on' : 'Page numbers off', 'settings');
@@ -470,7 +470,7 @@ Move the sensors up the bank, and check them after every storm.
 					src.setSelectionRange(Math.min(sel, shown.length), Math.min(sel, shown.length));
 				}
 				$('#editorMeta').textContent = `${shown.length.toLocaleString()} chars`;
-				themeSel.value = fm(shown, 'theme') || 'cuoio';
+				themeSel.value = fm(shown, 'palette') || 'cuoio';
 				sizeIn.value = fm(shown, 'size') || '16';
 				sizeOut.textContent = `${sizeIn.value}px`;
 				numSw.setAttribute('aria-checked', String(fm(shown, 'numbers') === 'on'));

@@ -103,12 +103,12 @@ comment header disagrees with the rest of the file.
 ## 4. The copies
 
 The identical 14-line table appears in **33 hand-maintained files**: all 32
-`themes/*.css` plus `lib/_theme.css`. Verified byte-identical (one hash across
+`palettes/*.css` plus `lib/_theme.css`. Verified byte-identical (one hash across
 the extracted `@size` lines). Three further copies are partial or derived:
 
 | Copy | Shape | Why it exists |
 |---|---|---|
-| `lib/theme/serialize.js:17` `SIZE_BLOCK` | full table, hardcoded in JS | stamps the header into every Theme Studio-generated theme |
+| `lib/palette/serialize.js:17` `SIZE_BLOCK` | full table, hardcoded in JS | stamps the header into every Theme Studio-generated theme |
 | `lib/authoring/lint-core.js:157` `SIZE_FAMILY_FALLBACK` | names + family, JS | lint-core is fs-free and browser-safe (HARD RULE #7), so it **cannot read a CSS comment** |
 | `docs/src/playground/deck-sizes.js` `SIZE_OPTIONS` | curated subset + labels | the deck-config size picker |
 
@@ -127,7 +127,7 @@ guard a hand-written list against `lib/_theme.css`; against a registry it can be
 a projection, and the drift guard becomes structural.
 
 **The per-theme tables are already dead weight.** Verified: stripping every
-`@size` line out of `themes/burgundy.css` yields identical geometry for
+`@size` line out of `palettes/burgundy.css` yields identical geometry for
 `hd` / `square` / `story` / `mobile` / default, because `resolveSize` falls back
 theme → base and the base declares the same table. Thirty-two files carry a
 block that changes nothing.
@@ -215,10 +215,10 @@ The test: **what must a consumer know without running the engine?**
    callers are the gate and the tests, both reading a Marp-facing *artifact*.
    `ThemeStore.geometryFor()` stopped inlining a theme's imports (~1 MB) to read
    a comment; its `name` parameter is kept and ignored.
-3. **The `@size` block is gone from all 32 `themes/*.css` and `lib/_theme.css`.**
-   `@theme` stays. (`themes/cuoio.css` also lost a stray trailing-whitespace
+3. **The `@size` block is gone from all 32 `palettes/*.css` and `lib/_theme.css`.**
+   `@theme` stays. (`palettes/cuoio.css` also lost a stray trailing-whitespace
    comment line that made its header differ from every other palette's.)
-4. **`lib/theme/serialize.js`** no longer stamps `SIZE_BLOCK` into generated
+4. **`lib/palette/serialize.js`** no longer stamps `SIZE_BLOCK` into generated
    themes.
 5. **`lib/authoring/lint-core.js`** imports the registry; `SIZE_FAMILY_FALLBACK`
    and the `vocab.sizes` injection (plus `buildSizeVocab()`, its memo, and the

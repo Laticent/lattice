@@ -97,7 +97,7 @@ write the record inside an HTML comment: `<!-- @meta{NAME} -->`.
 
 ```markdown
 ---
-theme: indaco
+palette: indaco
 pagination: true
 ---
 

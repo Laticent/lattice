@@ -1,7 +1,7 @@
 // OPENING A `.lattice` NEVER CHANGES YOUR LIBRARY (portable-packages §4; the adversarial trio
 // on PR #2336 found the opposite). A stranger's project carrying a theme named `brand` used to
 // REPLACE your saved `brand` in place, re-skinning every other deck of yours that said
-// `theme: brand` — with nothing but a toast after the fact.
+// `palette: brand` — with nothing but a toast after the fact.
 //
 // `importParsedBundle(…, { keepMine: true })` is the `.lattice` door: an identical item is
 // skipped, a different one is saved under a free name, and the opened deck is pointed at it
@@ -38,7 +38,7 @@ describe('importParsedBundle — keepMine (opening a .lattice)', () => {
 		expect(shelf.find((x) => x.name === 'brand-2')?.css).toMatch(/@theme brand-2/);
 		expect(shelf.find((x) => x.name === 'brand-2')?.css).toMatch(/#ff0000/);
 		expect(t.renames).toEqual([{ kind: 'theme', from: 'brand', to: 'brand-2', why: 'yours' }]);
-		expect(applyImportRenames('---\ntheme: brand\n---\n\n# Hi\n', t.renames)).toMatch(/^theme: brand-2$/m);
+		expect(applyImportRenames('---\npalette: brand\n---\n\n# Hi\n', t.renames)).toMatch(/^palette: brand-2$/m);
 	});
 
 	it('writes nothing when the carried item is identical to yours', async () => {

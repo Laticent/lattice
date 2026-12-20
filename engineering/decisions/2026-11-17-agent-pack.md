@@ -3,7 +3,7 @@ status: in-progress
 summary: >
   An agent that arrives at lattice.style could find nine overlapping descriptions of how to write a
   deck, and the one built for agents (the dist-kits agent kit) taught Lattice as Marp: `marp: true`,
-  `theme: cuoio`, three runtime `<script>` tags, and the sentence "A Lattice deck is a Marp deck first."
+  `palette: cuoio`, three runtime `<script>` tags, and the sentence "A Lattice deck is a Marp deck first."
   That happened because the kit promised no install, Lattice was not on npm, and marp-cli was the only
   renderer left. This note replaces the nine with one generated agent pack served from lattice.style
   (`/llms.txt` → `/agents/start.md` → one file per layout → craft guides), mirrored to dist-kits. Lattice
@@ -32,7 +32,7 @@ and craft excellent decks.
 | `/llms.txt` | site | 1.9 KB | Names the kit in one sentence, then lists `/components.md` under Reference |
 | `/components.md` | site | **695 KB, ~170k tokens** | The obvious link for picking a layout, and it fills most of an agent's context |
 | `.md` copies of docs pages | site | 4–25 KB each | 18 of 23 internal links point at the HTML page, not the copy (`/guides/cli/` is 226 KB of HTML; its copy is 20 KB) |
-| `paste/*.md` (three sizes) | dist-kits | 3–8.8 KB | Good content; starts every deck with `marp: true` and `theme: cuoio` |
+| `paste/*.md` (three sizes) | dist-kits | 3–8.8 KB | Good content; starts every deck with `marp: true` and `palette: cuoio` |
 | `authoring/` (canon, rules, modifiers, primer) | dist-kits | 4–99 KB | `README.md` §"Three things that will bite you" is all Marp |
 | `components/*.md` | dist-kits | 3–20 KB each | The best per-layout material we have |
 | `upload/` (10 bundles) | dist-kits | 51–338 KB | The same material, rebundled |
@@ -52,7 +52,7 @@ Three causes, in order of weight.
    `2026-08-30-agent-kit-and-dist-kits.md` measured `registry.npmjs.org/@laticent%2Flattice` as
    "Not found". The only renderer left was marp-cli plus the Marp kit, so `tools/build-agent-kit.mjs`
    built every deck shape around it. `2026-09-05-agent-kit-by-destination.md` §3 then moved the kit
-   from `theme: indaco` to `theme: cuoio` because the Marp kit registers only `lattice`, `cuoio` and
+   from `palette: indaco` to `palette: cuoio` because the Marp kit registers only `lattice`, `cuoio` and
    `cuoio-dark`. Each step was locally correct; together they made Marp the default identity.
 2. **The Marp audit sorts by file.** `tools/marp-inventory.mjs` puts a whole file in one class.
    `build-agent-kit.mjs` legitimately documents export-to-Marp, so all 54 of its mentions land in
@@ -100,7 +100,7 @@ capacity, skeleton), so neither can disagree with the rest of the pack. The full
 
 ### 4.2 Lattice is the renderer
 
-- Front matter is Lattice's: `theme: indaco` and `paginate: true`. No `marp: true`.
+- Front matter is Lattice's: `palette: indaco` and `paginate: true`. No `marp: true`.
 - Render: `npx @laticent/lattice deck.md deck.pdf`, or open the file in the Studio at
   lattice.style/studio for a destination that cannot run a command (a Claude Project, a GPT, a Gem).
 - Check: the bundled `review/check.mjs`, which is code, not a model.

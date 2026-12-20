@@ -142,7 +142,7 @@ function parseArgs(argv) {
 // to each is a warm cache hit and the first is cold — the two cases have completely
 // different costs and averaging them hides both.
 const DECK = `---
-theme: lattice
+palette: lattice
 palette: indaco
 ---
 
@@ -212,7 +212,7 @@ const DECK_ONE = DECK.slice(0, DECK.indexOf('---\n\n## A second plain slide')) +
 // point: the author who opens this deck is not looking at a diagram, and the question is
 // whether they still wait for one.
 const MOUNT_HEAD = `---
-theme: lattice
+palette: lattice
 palette: indaco
 ---
 

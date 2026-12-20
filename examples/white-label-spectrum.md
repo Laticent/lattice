@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 spectrum: solid
 pagination: true
 header: "Lattice · white-label"

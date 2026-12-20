@@ -387,7 +387,7 @@ export function makeStudioCompletion(
 	//   modifiers — the universal/base modifier tokens valid on any slide (`dark`,
 	//     `light`, `numbered`, `quiet`, `tone-*`, …), from the shared lint vocabulary
 	//     so they can't drift; offered on a record's class value and the deck-wide `class:` value.
-	//   palettes  — theme names (built-in + saved), offered as `theme:` FM values.
+	//   palettes  — palette names (built-in + saved), offered as `palette:` FM values.
 	//   registers — key → accepted values for every fixed-vocabulary FM key
 	//     (`registerValueLists(lintVocab)`), offered on a top-level `key:` line.
 	//   vocab     — the lint vocab's modifier registry; drives the positional
@@ -409,8 +409,8 @@ export function makeStudioCompletion(
 	// `light`, and the rest of the cross-component vocabulary. Deduped + sorted so
 	// the menu is stable regardless of the source order.
 	const modifierOptions: Completion[] = [...new Set(opts.modifiers || [])].sort().map((m) => ({ label: m, type: 'keyword', detail: 'modifier' }));
-	// The `theme:` front-matter VALUE vocabulary — the palettes a deck can name.
-	const paletteOptions: Completion[] = (opts.palettes || []).map((p) => ({ label: p, type: 'constant', detail: 'theme' }));
+	// The `palette:` front-matter VALUE vocabulary — the palettes a deck can name.
+	const paletteOptions: Completion[] = (opts.palettes || []).map((p) => ({ label: p, type: 'constant', detail: 'palette' }));
 	const registerOptions: Record<string, Completion[]> = Object.fromEntries(
 		Object.entries(opts.registers || {}).map(([key, values]) => [key, values.map((v) => ({ label: v, type: 'constant', detail: key }))]),
 	);
@@ -426,7 +426,7 @@ export function makeStudioCompletion(
 		key === 'lang' ||
 		key === 'ai-lang' ||
 		key === 'pace' ||
-		(key === 'theme' && paletteOptions.length > 0) ||
+		(key === 'palette' && paletteOptions.length > 0) ||
 		(key === 'finish' && finishOptions.length > 0) ||
 		(key === 'class' && (modifierOptions.length > 0 || classFinishOptions.length > 0));
 
@@ -478,8 +478,8 @@ export function makeStudioCompletion(
 			return { from: word ? word.from : context.pos, options: [...deckWide, ...classFinishOptions], validFor: /^[\w-]*$/ };
 		}
 
-		// 1c. The `theme:` front-matter VALUE — the deck's own palette.
-		if (paletteOptions.length && /^[ \t]*theme:[ \t]*[\w-]*$/.test(before) && inFrontMatter(context.state.doc.toString(), context.pos)) {
+		// 1c. The `palette:` front-matter VALUE — the deck's own palette.
+		if (paletteOptions.length && /^[ \t]*palette:[ \t]*[\w-]*$/.test(before) && inFrontMatter(context.state.doc.toString(), context.pos)) {
 			const word = context.matchBefore(/[\w-]*/);
 			return { from: word ? word.from : context.pos, options: paletteOptions, validFor: /^[\w-]*$/ };
 		}

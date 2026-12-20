@@ -45,7 +45,7 @@ async function measure(browser, m, family, register) {
       keys.push([venue, n]);
     }
   }
-  const { html, dir } = await render(`---\ntheme: indaco\n---\n\n${slides.join('\n---\n\n')}`, `${m.name}-${family}`, path.join(ROOT, 'lib/components', manifestBucket(m), m.name), SIZE_ALIAS[family]);
+  const { html, dir } = await render(`---\npalette: indaco\n---\n\n${slides.join('\n---\n\n')}`, `${m.name}-${family}`, path.join(ROOT, 'lib/components', manifestBucket(m), m.name), SIZE_ALIAS[family]);
   const page = await browser.newPage();
   try {
     await page.goto(`file://${html}`, { waitUntil: 'networkidle0', timeout: 300000 });

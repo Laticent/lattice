@@ -102,7 +102,7 @@ test("each set face's baseline sits where the default faces' does, so a row that
   assert.equal(faceMetricsDecl(TEXT_FACES.find((f) => f.family === 'Newsreader')), 'ascent-override:98%;descent-override:26%;');
 });
 
-const deck = (fm) => `---\nmarp: true\ntheme: indaco\n${fm}---\n\n# Title\n\nBody text.\n`;
+const deck = (fm) => `---\nmarp: true\npalette: indaco\n${fm}---\n\n# Title\n\nBody text.\n`;
 const rules = (fm) => lintText(deck(fm)).filter((f) => /typography|unknown-key/.test(f.rule));
 
 test('lint: an unknown set, a `type:` key and a style block that re-points a set face', () => {

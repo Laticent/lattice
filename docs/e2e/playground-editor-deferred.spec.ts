@@ -12,7 +12,7 @@ import { schedulerDrained } from './barriers';
  */
 
 const SOURCE_KEY = 'lattice-docs-pg-source';
-const DECK = '---\ntheme: cuoio\n---\n\n# Saved draft title\n\n---\n\n# Second slide\n';
+const DECK = '---\npalette: cuoio\n---\n\n# Saved draft title\n\n---\n\n# Second slide\n';
 
 test.beforeEach(async ({ page }) => {
 	await page.addInitScript(
@@ -87,7 +87,7 @@ test('@crosswidth a key pressed with the caret scrolled out of the rendered line
 	// CodeMirror renders the lines near the viewport. With the caret on line 1 and the editor scrolled far
 	// past them, its own ArrowDown stepped from the viewport (line 23 on an 8-slide deck); editor.js steps by
 	// the document's lines from the caret when the caret is not drawn.
-	const long = ['---', 'theme: cuoio', '---', ''];
+	const long = ['---', 'palette: cuoio', '---', ''];
 	for (let i = 1; i <= 40; i++) long.push(`# Slide ${i} title`, '', '- point', '', '---', '');
 	await page.addInitScript(([key, src]) => localStorage.setItem(key as string, src as string), [SOURCE_KEY, long.join('\n')]);
 	await page.goto('/playground/?view=edit', { waitUntil: 'domcontentloaded' });

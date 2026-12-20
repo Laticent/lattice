@@ -23,7 +23,7 @@ const { lintText } = require(path.join(ROOT, 'lib/authoring/lint.js'));
 const { frontMatterBlock } = require(path.join(ROOT, 'lib/core/deck-front-matter.js'));
 const { bootRuntime } = require('../../helpers/runtime-boot');
 
-const deck = (fm, body) => ['---', 'theme: indaco', ...fm, '---', '', body].join('\n');
+const deck = (fm, body) => ['---', 'palette: indaco', ...fm, '---', '', body].join('\n');
 const TWO = '## One\n\nA `~{1 2 3}` spark.\n\n---\n\n<!-- @meta{class=spark-framed} -->\n\n## Two\n\nAnother `~{1 2 3}`.';
 const classesOf = (fm, body) => {
   const doc = new JSDOM(latticeEngine.createEngine().render(deck(fm, body)).html).window.document;

@@ -17,7 +17,7 @@ const { assertLinearRegexes } = require('../../helpers/regex-trace');
 
 const { splitTopLevel } = require('../../../lib/authoring/slide-split');
 const { EXCLUDE_MIRRORS_SHELL } = require('../../helpers/generated-mirrors.js');
-const FM = '---\nmarp: true\ntheme: indaco\n---\n\n';
+const FM = '---\nmarp: true\npalette: indaco\n---\n\n';
 // A fixed, manifest-independent vocab — every component name used below so the
 // unknown-class rule (rule 1) doesn't add noise to the targeted assertions.
 const vocab = {
@@ -63,20 +63,20 @@ describe('lint-core: message accuracy (2026-10-06 checker findings)', () => {
   const one = (src, rule) => lintText(src).find((f) => f.rule === rule);
 
   test('label-set-unbound names the components that have a key as one sentence', () => {
-    const f = one('---\ntheme: indaco\n---\n\n<!-- @meta{layout=content} -->\n\n## U\n\n`[{[x], Met}]`\n', 'label-set-unbound');
+    const f = one('---\npalette: indaco\n---\n\n<!-- @meta{layout=content} -->\n\n## U\n\n`[{[x], Met}]`\n', 'label-set-unbound');
     assert.ok(f);
     assert.match(f.fix, /^Delete it\. (No component has a key\.|Only \S+ has a key\.|Only .+ and \S+ have a key\.)$/);
     assert.doesNotMatch(f.fix, /those are|that is|no component does/);
   });
 
   test('spark-literal keeps the instruction after the diagnosis', () => {
-    const src = (span) => `---\ntheme: indaco\n---\n\n## H\n\nA \`${span}\` here.\n`;
+    const src = (span) => `---\npalette: indaco\n---\n\n## H\n\nA \`${span}\` here.\n`;
     assert.match(one(src('~{1,200}'), 'spark-literal').fix, /No units, commas or currency signs/);
     assert.match(one(src('~{5}'), 'spark-literal').fix, /Write a series of two or more/);
   });
 
   test('an unknown class or pane modifier is not claimed to do nothing — deck CSS may style it', () => {
-    const cls = one('---\ntheme: indaco\n---\n\n<!-- @meta{layout=content, class=heroic} -->\n\n## H\n', 'unknown-class');
+    const cls = one('---\npalette: indaco\n---\n\n<!-- @meta{layout=content, class=heroic} -->\n\n## H\n', 'unknown-class');
     assert.ok(cls);
     assert.doesNotMatch(cls.message, /does nothing/);
     const pane = lintText('<!-- @meta{layout=columns} -->\n\n## T\n\n<!-- @meta{pane=list zzz} -->\n### A\n\n- a\n\n<!-- @meta{pane=content} -->\n### B\n\ny\n')
@@ -86,7 +86,7 @@ describe('lint-core: message accuracy (2026-10-06 checker findings)', () => {
   });
 
   test('unterminated-comment scopes the leak to exports that carry the deck source', () => {
-    const f = one('---\ntheme: indaco\n---\n\n## H\n\n<!-- open\n', 'unterminated-comment');
+    const f = one('---\npalette: indaco\n---\n\n## H\n\n<!-- open\n', 'unterminated-comment');
     assert.match(f.message, /export that includes the deck's source/);
   });
 });
@@ -135,7 +135,7 @@ describe('lint-core: the capacity budget speaks, and autosplit is retired', () =
     capacity: { checklist: { axis: 'item', sweet: 6, soft: 8, hard: 9 } },
   };
   const overflowDeck = (fmExtra = '') =>
-    `---\nmarp: true\ntheme: indaco\n${fmExtra}---\n\n<!-- @meta{layout=checklist} -->\n\n## H\n\n` +
+    `---\nmarp: true\npalette: indaco\n${fmExtra}---\n\n<!-- @meta{layout=checklist} -->\n\n## H\n\n` +
     `${Array.from({ length: 14 }, (_, i) => `- [ ] item ${i + 1}`).join('\n')}\n`;
 
   // WHICH terminal an over-`hard` slide gets is a question about the BOX, because the SPLIT
@@ -216,7 +216,7 @@ describe('lint-core: note-key-retired', () => {
   test('each retired comment key is an error that names its note, on the right slide', () => {
     const cases = [['say', '@say'], ['caption', '@say'], ['describe', '@alt'], ['reader', '@handout']];
     for (const [key, note] of cases) {
-      const f = retired(`---\ntheme: indaco\n---\n\n# One\n\n---\n\n# Two\n\n<!-- ${key}: The old line. -->\n`);
+      const f = retired(`---\npalette: indaco\n---\n\n# One\n\n---\n\n# Two\n\n<!-- ${key}: The old line. -->\n`);
       assert.equal(f.length, 1, key);
       assert.equal(f[0].severity, 'error', key);
       assert.equal(f[0].slide, 2, key);
@@ -235,7 +235,7 @@ describe('lint-core: note-key-retired', () => {
 
   test('a front-matter say: or captions: map is an error that names @say', () => {
     for (const key of ['say', 'captions']) {
-      const f = retired(`---\ntheme: indaco\n${key}:\n  1: The old map.\n---\n\n# One\n`);
+      const f = retired(`---\npalette: indaco\n${key}:\n  1: The old map.\n---\n\n# One\n`);
       assert.equal(f.length, 1, key);
       assert.equal(f[0].severity, 'error', key);
       assert.equal(f[0].classToken, key, key);
@@ -258,7 +258,7 @@ describe('lint-core: note-key-retired', () => {
 
   test('the four notes, a nested map key, and the old syntax quoted in code are all clean', () => {
     const src = [
-      '---', 'theme: indaco', 'speaker:', '  say: nested, a different key', '---', '',
+      '---', 'palette: indaco', 'speaker:', '  say: nested, a different key', '---', '',
       '# One', '', '<!-- @say{The new line.} -->', '<!-- @note{Mine.} -->', '<!-- @alt{A chart.} -->', '<!-- @handout{Later.} -->', '',
       'Write `<!-- say: … -->` no more.', '',
       '```markdown', '<!-- describe: a fenced sample -->', '```', '',
@@ -744,7 +744,7 @@ describe('lint-core: auto-fix', () => {
   test('a typo\'d front-matter REGISTER value is one-click fixable too', () => {
     // The register validators all report the same shape (a value + the list it should
     // have come from) and could only ever offer prose. This is the shared arm.
-    const src = '---\nmarp: true\ntheme: indaco\nfinish: atrum\n---\n\n# T\n';
+    const src = '---\nmarp: true\npalette: indaco\nfinish: atrum\n---\n\n# T\n';
     const v = { ...vocab, finishNames: ['none', 'atrium', 'halo', 'loom'] };
     const f = core.lintTextWith(src, v).find((x) => x.rule === 'unknown-finish');
     assert.equal(f.autofixable, true);
@@ -776,7 +776,7 @@ describe('lint-core: auto-fix', () => {
     // `sketch` is a MODE, not a finish (the message says so). A suggestion engine that
     // reached for the nearest thing regardless would offer to rewrite it to an unrelated
     // register; `nearestRegion`'s length-scaled bound is what stops that.
-    const src = '---\nmarp: true\ntheme: indaco\nfinish: sketch\n---\n\n# T\n';
+    const src = '---\nmarp: true\npalette: indaco\nfinish: sketch\n---\n\n# T\n';
     const v = { ...vocab, finishNames: ['none', 'atrium', 'halo', 'loom', 'gallery'] };
     const f = core.lintTextWith(src, v).find((x) => x.rule === 'unknown-finish');
     assert.equal(f.autofixable, undefined);
@@ -850,7 +850,7 @@ describe('lint-core: focus directive grammar (rule 11)', () => {
     assert.equal(ruleFor(slide('<!-- @meta{build=none} -->\n<!-- @meta{focus-steps="item 1 | item 2"} -->'), 'one-stepping-directive'), undefined);
     // The bare spelling sets its own slide too (a slide-only key), and a deck-wide `build:` counts (red team #2).
     assert.ok(ruleFor(slide('<!-- @meta{build} -->\n<!-- @meta{focus-steps="item 1 | item 2"} -->'), 'one-stepping-directive'));
-    assert.ok(ruleFor(`---\ntheme: indaco\nbuild: rows\n---\n\n<!-- @meta{layout=cards-grid} -->\n<!-- @meta{focus-steps="item 1 | item 2"} -->\n\n## Head\n\n- A\n  - a\n- B\n  - b\n`, 'one-stepping-directive'));
+    assert.ok(ruleFor(`---\npalette: indaco\nbuild: rows\n---\n\n<!-- @meta{layout=cards-grid} -->\n<!-- @meta{focus-steps="item 1 | item 2"} -->\n\n## Head\n\n- A\n  - a\n- B\n  - b\n`, 'one-stepping-directive'));
   });
 });
 
@@ -933,7 +933,7 @@ describe('lint-core: capacity rule', () => {
     assert.equal(capRule(itemsSlide(8), 'capacity-crowd'), undefined);
   });
   test('past hard at PORTRAIT → the engine splits it, and nothing is reported', () => {
-    const portrait = itemsSlide(8).replace('theme: indaco\n', 'theme: indaco\nsize: portrait\n');
+    const portrait = itemsSlide(8).replace('palette: indaco\n', 'palette: indaco\nsize: portrait\n');
     assert.equal(core.lintTextWith(portrait, capVocab).filter((f) => f.rule.startsWith('capacity')).length, 0);
   });
   test('table layout counts the row axis', () => {
@@ -1073,7 +1073,7 @@ describe('lint-core: a deck finish on a bookend is not a finding', () => {
   // own presets, which put a finish behind the title slide on purpose.
   test('a title under a deck-wide finish lints clean', () => {
     const vocab = { names: new Set(['title']), modifiers: new Set(['silent']), finishNames: ['none', 'nimbus'] };
-    const src = '---\nmarp: true\ntheme: indaco\nfinish: nimbus\n---\n\n<!-- @meta{layout=title, class=silent} -->\n\n# H\n';
+    const src = '---\nmarp: true\npalette: indaco\nfinish: nimbus\n---\n\n<!-- @meta{layout=title, class=silent} -->\n\n# H\n';
     assert.equal(core.lintTextWith(src, vocab).find((f) => /bookend/.test(f.rule)), undefined);
   });
 });
@@ -1835,7 +1835,7 @@ describe('lint-core: web-image (rule 12d, security spine S1)', () => {
 
   test('silent on what is not a web image: links, code, comments, local and embedded pictures, other front matter', () => {
     const src = [
-      `---\nmarp: true\ntheme: indaco\ndescription: "![x](https://fm.example/a.png)"\n---\n`,
+      `---\nmarp: true\npalette: indaco\ndescription: "![x](https://fm.example/a.png)"\n---\n`,
       '[a link](https://example.com/page) and `![code](https://code.example/a.png)`',
       '',
       `${F}md\n![fenced](https://fence.example/a.png)\n${F}`,
@@ -1851,7 +1851,7 @@ describe('lint-core: web-image (rule 12d, security spine S1)', () => {
   });
 
   test('flags a web image in the chrome: front-matter header or footer, or a slide\'s directive comment', () => {
-    const src = `---\nmarp: true\ntheme: indaco\nfooter: "![f](https://foot.example/a.png)"\n---\n\n# A\n\n---\n\n<!-- @meta{header=\"![h](//head.example/b.png)\"} -->\n\n# B\n`;
+    const src = `---\nmarp: true\npalette: indaco\nfooter: "![f](https://foot.example/a.png)"\n---\n\n# A\n\n---\n\n<!-- @meta{header=\"![h](//head.example/b.png)\"} -->\n\n# B\n`;
     assert.deepEqual(all(src).map((f) => [f.slide, f.line]), [
       [0, 'footer: "![f](https://foot.example/a.png)"'],
       [2, '<!-- @meta{header="![h](//head.example/b.png)"} -->'],
@@ -1864,7 +1864,7 @@ describe('lint-core: web-image (rule 12d, security spine S1)', () => {
     const { blockWebImages } = require('../../../lib/core/remote-ref.js');
     // The chrome cases are the engine's own rules: a reference never resolves in a header (chrome renders with no
     // references), and a directive comment inside a paragraph sets nothing.
-    const src = `---\nmarp: true\ntheme: indaco\nheader: "![h](https://g.example/5.png)"\n---\n\n## A\n\n![a](https://a.example/1.png) ![b](//b.example/2.png) [link](https://c.example/)\n\n![rel](x.png) ![d](data:image/gif;base64,R0lGOD)\n\n---\n\n![bg](https://e.example/3.jpg)\n\n![r][ref]\n\n<!-- @meta{footer=\"![x][ref]\"} -->\n\nText <!-- @meta{footer=\"![y](https://i.example/7.png)\"} --> here.\n\n[ref]: HTTP://F.example/4.png\n`;
+    const src = `---\nmarp: true\npalette: indaco\nheader: "![h](https://g.example/5.png)"\n---\n\n## A\n\n![a](https://a.example/1.png) ![b](//b.example/2.png) [link](https://c.example/)\n\n![rel](x.png) ![d](data:image/gif;base64,R0lGOD)\n\n---\n\n![bg](https://e.example/3.jpg)\n\n![r][ref]\n\n<!-- @meta{footer=\"![x][ref]\"} -->\n\nText <!-- @meta{footer=\"![y](https://i.example/7.png)\"} --> here.\n\n[ref]: HTTP://F.example/4.png\n`;
     const { blocked } = blockWebImages(engine.render(src, 'indaco').html, []);
     // Compared as ADDRESSES, each once: the render draws the front-matter header on each slide, and lint reports its one
     // line once. The address is read back from the finding's own line (or, for a reference, from its definition).
@@ -2832,7 +2832,7 @@ describe('lint-core: rules read the slides the engine cuts, findings keep the au
   // rendered slide and takes its lead-in `_class` with it. Every rule reads that slide;
   // every finding still names the `---` chunk, because `applyFix`, the Studio rail and the
   // per-finding AI edit all index chunks.
-  const TWO = (fm = '') => `---\ntheme: indaco\n${fm}---\n\n## A\n\n- **One.** body text\n\n`
+  const TWO = (fm = '') => `---\npalette: indaco\n${fm}---\n\n## A\n\n- **One.** body text\n\n`
     + '## B\n\n<!-- @meta{layout=cards-grid} -->\n\n- **Two.** body text\n\n---\n\n'
     + '## C\n\n<!-- @meta{layout=cards-grid} -->\n\n- **Three.** body text\n';
   const inline = (src) => core.lintTextWith(src, vocab).filter((f) => f.rule === 'card-style-inline-title')
@@ -2862,7 +2862,7 @@ describe('lint-core: rules read the slides the engine cuts, findings keep the au
   test('two slides of one chunk carrying the SAME line: the fix and the finding stay on the right one', () => {
     // The checker's case: a plain slide and a cards-grid slide share a line verbatim. The
     // finding says where its slide starts (`chunkLine`), and `applyFix` looks from there.
-    const dup = '---\ntheme: indaco\n---\n\n## A\n\n- **Same.** body\n\n<!-- @meta{layout=cards-grid} -->\n\n## B\n\n- **Same.** body\n';
+    const dup = '---\npalette: indaco\n---\n\n## A\n\n- **Same.** body\n\n<!-- @meta{layout=cards-grid} -->\n\n## B\n\n- **Same.** body\n';
     const [f] = core.lintTextWith(dup, vocab).filter((x) => x.rule === 'card-style-inline-title');
     assert.equal(f.slide, 1);
     assert.equal(f.chunkLine, 5, 'the lead-in `_class` line, where the engine opens slide B');
@@ -2872,7 +2872,7 @@ describe('lint-core: rules read the slides the engine cuts, findings keep the au
   });
 
   test('the split is the ENGINE\'s: shapes a line mirror misreads', () => {
-    const FMI = '---\ntheme: indaco\n---\n\n';
+    const FMI = '---\npalette: indaco\n---\n\n';
     const lines = (src) => inline(src).map(([, line]) => line);
     // A heading inside an HTML block is not a heading: one slide, and its class governs it.
     assert.deepEqual(lines(`${FMI}<!-- @meta{layout=cards-grid} -->\n\n# A\n\n<div>\n## B\n</div>\n\n- **One.** body\n`), ['- **One.** body']);
@@ -2936,7 +2936,7 @@ describe('lint-core: list-modifier-inert', () => {
 // `splitTopLevel` drops it and its separator line; the line walk `applyFix` uses merges both into
 // slide one. A fix there must still land on its line, and a later fix must still apply.
 describe('--fix on a deck whose body opens with a separator', () => {
-  const FM = '---\ntheme: indaco\n---\n\n';
+  const FM = '---\npalette: indaco\n---\n\n';
   const gantt = (t) => `<!-- @meta{layout=gantt} -->\n\n## ${t}\n\n- Phase\n  - ${t}X \`Q1->Q2\`\n`;
   for (const sep of ['---', '***', '___']) {
     for (const [label, head] of [['with front matter', FM], ['without front matter', '']]) {

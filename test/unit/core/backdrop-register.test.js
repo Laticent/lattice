@@ -28,7 +28,7 @@ const {
 const { lintText } = require(path.join(ROOT, 'lib/authoring/lint.js'));
 
 const deck = (fm, body) =>
-  ['---', 'theme: indaco', ...fm, '---', '', body || '# Deck\n\nSome prose.\n\n---\n\n## Two\n\nMore prose.'].join('\n');
+  ['---', 'palette: indaco', ...fm, '---', '', body || '# Deck\n\nSome prose.\n\n---\n\n## Two\n\nMore prose.'].join('\n');
 const classesOf = (fm, body) => {
   const doc = new JSDOM(latticeEngine.createEngine().render(deck(fm, body)).html).window.document;
   return [...doc.querySelectorAll('section')].map((s) => s.className.split(/\s+/).filter(Boolean));
@@ -174,12 +174,12 @@ test('css: the veil steps clear of the overflow QA ring', () => {
 });
 
 test('lint: `backdrop-*` classes are a closed vocabulary; `no-backdrop` is renamed to `no-finish`', () => {
-  const unknown = (cls) => lintText(`---\ntheme: indaco\nfinish: atrium\n---\n\n<!-- @meta{class=${cls}} -->\n\n## A\n\nBody.\n`)
+  const unknown = (cls) => lintText(`---\npalette: indaco\nfinish: atrium\n---\n\n<!-- @meta{class=${cls}} -->\n\n## A\n\nBody.\n`)
     .filter((f) => f.rule === 'unknown-class').map((f) => f.classToken);
   assert.deepEqual(unknown('backdrop-50 backdrop-spot-x'), ['backdrop-50', 'backdrop-spot-x']);
   assert.deepEqual(unknown('backdrop-40 backdrop-clear'), []);
   // Failing arm: drop the `no-backdrop` row from lint-core's renamed-class table and the fix is gone.
-  const old = lintText(`---\ntheme: indaco\nfinish: atrium\n---\n\n<!-- @meta{class=no-backdrop} -->\n\n## A\n\nBody.\n`).find((f) => f.classToken === 'no-backdrop');
+  const old = lintText(`---\npalette: indaco\nfinish: atrium\n---\n\n<!-- @meta{class=no-backdrop} -->\n\n## A\n\nBody.\n`).find((f) => f.classToken === 'no-backdrop');
   assert.equal(old?.rule, 'unknown-class');
   assert.equal(old?.autofixable, true);
   assert.match(old?.message ?? '', /no-finish/);
@@ -295,7 +295,7 @@ test('generator: a frame edge writes the keyline color and the outer inset', () 
 });
 
 test('kernel and lint agree: a YAML flow list renders, and only a trailing % is dropped', () => {
-  const warn = (v) => lintText(`---\ntheme: indaco\nbackdrop: ${v}\n---\n\n## A\n\nB\n`).filter((f) => f.rule === 'unknown-backdrop').length;
+  const warn = (v) => lintText(`---\npalette: indaco\nbackdrop: ${v}\n---\n\n## A\n\nB\n`).filter((f) => f.rule === 'unknown-backdrop').length;
   assert.deepEqual(backdropClasses('[40, clear]'), ['backdrop-40', 'backdrop-clear']);
   assert.equal(warn('[40, clear]'), 0);
   assert.deepEqual(backdropClasses('[60%, open]'), ['backdrop-60', 'backdrop-open']);

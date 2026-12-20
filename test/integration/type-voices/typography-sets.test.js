@@ -43,8 +43,8 @@ const TOOL = path.join(ROOT, 'tools', 'type-voice-audit.mjs');
 
 // The palette themes: a theme folder with its own stylesheet, minus the `-dark` twins (the
 // `--mode dark` run covers them) and the a11y simulation themes, which are not palettes.
-const THEMES = fs.readdirSync(path.join(ROOT, 'themes'))
-  .filter((d) => fs.existsSync(path.join(ROOT, 'themes', d, `${d}.css`)))
+const THEMES = fs.readdirSync(path.join(ROOT, 'palettes'))
+  .filter((d) => fs.existsSync(path.join(ROOT, 'palettes', d, `${d}.css`)))
   .filter((d) => !d.endsWith('-dark') && !d.startsWith('a11y-'));
 const MODES = ['light', 'dark'];
 const POOL = Math.max(2, Math.min(6, os.availableParallelism?.() ?? 4));

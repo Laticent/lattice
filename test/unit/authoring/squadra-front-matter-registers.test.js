@@ -70,7 +70,7 @@ describe('the front-matter register family', () => {
 
   test('a bundle deck\'s settings block is front matter, as the engine and lint-core read it', () => {
     const block = (top, inBlock) => `---\nmarp: true\n${top}\n---\n<script type="application/lattice-settings">\n${inBlock}\n</script>\n\n# A\n`;
-    for (const src of [block('theme: indaco', 'finish: atriumm'), block('theme: indaco', 'finish: atriumm').replace(/\n/g, '\r\n')]) {
+    for (const src of [block('palette: indaco', 'finish: atriumm'), block('palette: indaco', 'finish: atriumm').replace(/\n/g, '\r\n')]) {
       const found = lintDeck(src, { vocab }).filter((f) => f.rule === 'deck/unknown-finish');
       assert.equal(found.length, 1);
       assert.equal(found[0].location.slide, 0);

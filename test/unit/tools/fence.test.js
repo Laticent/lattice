@@ -11,7 +11,7 @@ const edit = (p, { added = [1], removed = [] } = {}) => ({ oldPath: p, newPath: 
 const none = () => '';
 
 test('the golden-kernel records are fenced, and so is the fence', () => {
-  for (const p of ['lib/theme/contract.js', 'test/unit/palette/seam.baseline.json', 'test/unit/palette/theme-contract.baseline.json', 'tools/check-seam.js', 'tools/lib/fence.js']) {
+  for (const p of ['lib/palette/contract.js', 'test/unit/palette/seam.baseline.json', 'test/unit/palette/theme-contract.baseline.json', 'tools/check-seam.js', 'tools/lib/fence.js']) {
     assert.deepEqual(fenceHits([edit(p)], none).map((h) => h.path), [p], p);
   }
 });

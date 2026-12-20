@@ -229,8 +229,8 @@ jobs:
   # integration pipeline, and prose (README, design/, engineering/, *.md) runs
   # only the always-on lint and unit. Decks count as code (they affect rendering) and live inside
   # the listed roots — examples/, plus the gallery/baseline .md under lib/ and
-  # test/. An engine change (lib/, themes/, dist/, …) sets BOTH, because the
-  # docs build also reads the engine (loadAll + staged dist/ + themes/).
+  # test/. An engine change (lib/, palettes/, dist/, …) sets BOTH, because the
+  # docs build also reads the engine (loadAll + staged dist/ + palettes/).
   changes:
     # Runs only on a build signal (the `pull_request` trigger's note); otherwise every tier skips and the gate fails.
     if: github.event_name == 'merge_group' || (!github.event.pull_request.draft && (contains(fromJSON('["opened", "reopened", "ready_for_review"]'), github.event.action) || (github.event.action == 'labeled' && github.event.label.name == 'ci:run') || (github.event.action == 'synchronize' && (startsWith(github.head_ref, 'dependabot/') || startsWith(github.head_ref, 'release/') || github.head_ref == 'chore/backlog-sync' || github.head_ref == 'chore/golden-bless')) || (github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'ci:run'))))
@@ -294,7 +294,7 @@ jobs:
               - 'lib/**'
               - 'tools/**'
               - 'test/**'
-              - 'themes/**'
+              - 'palettes/**'
               # assets/fonts/** is a real build input (tools/build-css.js ASSET_FONTS,
               # tools/check-fonts.js) and was previously reached ONLY via 'dist/**':
               # a font change forced a dist/fonts + dist/*.css rebuild into the PR,
@@ -324,7 +324,7 @@ jobs:
             docs:
               - 'docs/**'
               - 'assets/fonts/**' # same reason as `code` above — dist/** no longer matches
-              - 'themes/**'
+              - 'palettes/**'
               - 'lib/**'
               # The exemplar decks are staged into the docs build; keep an
               # exemplars-only change re-running the docs job.

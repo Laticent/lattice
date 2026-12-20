@@ -88,7 +88,7 @@ explicitly:
 - **L2** — one component's `.styles.css` / `.transform.js` / `.gallery.md`
   (`preview.js:126`) → that component's gallery **plus every deck that uses the
   component** (`decksUsingComponent`, `preview.js:159`).
-- **L3 (full)** — shared `lib/_*.css`, `themes/`, `lattice-emulator.js`,
+- **L3 (full)** — shared `lib/_*.css`, `palettes/`, `lattice-emulator.js`,
   `dist/lattice.css`, `marp.config.js`, the chart-family, the cross-cutting
   `lib/*.js` transforms (`preview.js:106`). **Any one of these fans out to every
   gallery.**
@@ -105,7 +105,7 @@ when in doubt, run everything.
 | One component `.styles.css` / `.transform.js` | ✅ that component's gallery + decks using it | L2 already computes this set |
 | One `examples/<deck>.md` | ✅ that deck | L1 |
 | Shared `lib/_*.css`, `lattice.css`, token edits | ❌ **MUST be full** | fans out to all 65 galleries (L3) |
-| `themes/*` | ❌ **MUST be full** | every slide repalettes (L3) |
+| `palettes/*` | ❌ **MUST be full** | every slide repalettes (L3) |
 | `lattice-emulator.js` / `marp.config.js` / chart-family / `lib/*.js` transforms | ❌ **MUST be full** | the render path itself changed (L3) |
 | `package.json` scripts | ❌ **MUST be full** | the emulator bundle inlines it (`lefthook.yml:77`); a version/script edit re-stales the bundle and can move every render |
 | Unknown `lib/` file | ❌ **default full** | L0–L3 fails closed (`preview.js:211`) |

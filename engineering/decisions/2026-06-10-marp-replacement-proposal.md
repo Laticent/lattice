@@ -184,7 +184,7 @@ Decomposed into what we'd have to own:
   family, split-panels, roadmap, journey, word-cloud) already abstracted
   across all three paths via `applyAllToHtml` / `applyAllToSection` /
   `applyAllToDom`.
-- **`lattice.css` + `themes/*.css`** — the entire visual contract. Unchanged
+- **`lattice.css` + `palettes/*.css`** — the entire visual contract. Unchanged
   by definition: the engine's job is to emit the same `<section>` HTML the
   CSS already targets.
 

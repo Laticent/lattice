@@ -30,7 +30,7 @@ test('every component skeleton and variant sample lints with no errors or warnin
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skeletons-'));
   try {
     const deck = path.join(dir, 'skeletons.md');
-    fs.writeFileSync(deck, `---\ntheme: indaco\n---\n\n${shapes.map((s) => s.text.trim()).join('\n\n---\n\n')}\n`);
+    fs.writeFileSync(deck, `---\npalette: indaco\n---\n\n${shapes.map((s) => s.text.trim()).join('\n\n---\n\n')}\n`);
     let out;
     try {
       out = execFileSync(process.execPath, [path.join(ROOT, 'tools', 'lint-deck.js'), '--json', deck], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
@@ -66,7 +66,7 @@ test('every example in the universal references lints with no errors', () => {
         if (!/@meta\{/.test(m[1])) continue;
         const line = text.slice(0, m.index).split('\n').length;
         const deck = path.join(dir, `${f}-L${line}.md`);
-        fs.writeFileSync(deck, `${/^---\n/.test(m[1]) ? '' : '---\ntheme: indaco\n---\n\n'}${m[1]}\n`);
+        fs.writeFileSync(deck, `${/^---\n/.test(m[1]) ? '' : '---\npalette: indaco\n---\n\n'}${m[1]}\n`);
         decks.push(deck);
       }
     }

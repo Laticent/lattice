@@ -48,7 +48,7 @@ A slide's look is a stack of independent choices, and each has one home:
 
 | Choice | What it controls | Where you set it |
 |---|---|---|
-| **Palette** | every color | `theme:` (`cuoio` is the default; `<name>-dark` variants exist) |
+| **Palette** | every color | `palette:` (`cuoio` is the default; `<name>-dark` variants exist) |
 | **Canvas** | light or dark | `color-mode:` `light` · `dark` · `system` · `inherited` · `print` |
 | **Look preset** | several registers at once | `preset:` `classic` · `editorial` · `brand` · `minimal` |
 | **Backdrop** | atmosphere behind content | `finish:` `none` · `atrium` · `meridian` · `strata` · `halo` · `ledger` · `nimbus` · `loom` · `savile` · `gallery` |
@@ -58,7 +58,7 @@ A slide's look is a stack of independent choices, and each has one home:
 | **Layout** | the slide's shape | the component in `<!-- @meta{layout=name} -->` |
 | **Slide exceptions** | one slide differs | modifiers in that slide's `@meta{class=…}` |
 
-They compose: `theme: cuoio` + `color-mode: dark` + `finish: atrium` +
+They compose: `palette: cuoio` + `color-mode: dark` + `finish: atrium` +
 `drawing: sketch` is a hand-drawn dark deck on a glow backdrop in the cuoio
 palette.
 
@@ -82,8 +82,8 @@ for that slide.
 <!-- /repo-only -->
   `lattice lint` warns on a key that is not there
   (`unknown-key`) and on a value outside a register's list (`unknown-finish`,
-  `unknown-drawing`, `unknown-preset`, `unknown-color-mode`, `unknown-theme`, …).
-- **Palettes**: `lattice packages list --type theme`. The lint message for `unknown-theme` lists
+  `unknown-drawing`, `unknown-preset`, `unknown-color-mode`, `unknown-palette`, …).
+- **Palettes**: `lattice packages list --type theme`. The lint message for `unknown-palette` lists
   every valid name.
 - **Register reference**: `lattice layouts docs registers` — every register,
   its values and default.
@@ -107,7 +107,7 @@ for that slide.
    projector", "on-brand for Harbor", "a sketch feel for a workshop".
 
 2. **Pick the deck-level keys that deliver it**, cheapest first:
-   - Palette → `theme:`.
+   - Palette → `palette:`.
    - Light or dark → `color-mode:`. (The Studio's "Switch light / dark mode"
      command changes the Studio's own display preference, not the deck file;
      only a deck set to follow the site — `color-mode: inherited`, "Match
@@ -143,7 +143,7 @@ Deck-level restyle — the content below the front matter did not change:
 ```yaml
 ---
 size: 4k
-theme: cuoio
+palette: cuoio
 color-mode: dark
 preset: editorial
 venue: conference
@@ -187,7 +187,7 @@ A full restyled deck (lint-clean):
 ```markdown
 ---
 size: 4k
-theme: cuoio
+palette: cuoio
 color-mode: dark
 preset: editorial
 venue: conference
@@ -269,7 +269,7 @@ We recommend a monthly cap before renewals open in March.
   once, and drop the per-slide tokens.
 - `finish: atriumm` — warned as `unknown-finish`, renders no backdrop. Fix the
   spelling; the warning lists the valid names.
-- `theme: gaia` carried over from another tool — `unknown-theme`. The CLI warns
+- `theme: gaia` carried over from another tool — `unknown-palette`. The CLI warns
   "theme not found: gaia; rendering with the default theme, cuoio" and renders in
   cuoio. Pick a name the warning lists.
 - `drawing: dark` — `drawing:` is the hand (`clean`, `sketch`, `sketch-headings`),
@@ -315,7 +315,7 @@ We recommend a monthly cap before renewals open in March.
    that has no claim. Fix the content with the `edit-deck` skill first.
 7. **Raising the type size to fill space.** `scale-*` and `venue:` exist for
    the room, not for a sparse slide.
-8. **Editing a theme's CSS to restyle one deck.** Pick a different `theme:`, or
+8. **Editing a theme's CSS to restyle one deck.** Pick a different `palette:`, or
    build a palette with the `theme` skill. Never hand-edit `dist/`.
 
 ---

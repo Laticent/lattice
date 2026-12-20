@@ -32,7 +32,7 @@ summary: >
 `test/integration/invariants/palette-sweep.test.js`,
 `test/integration/invariants/contrast-exemptions.js` (new, shared),
 `tools/check-slide-contrast.js` (probe fix), `tools/contrast-audit.js` (two new pairs, two
-exports), `themes/mustard.css`, `lib/components/chart/journey/journey.styles.css`,
+exports), `palettes/mustard.css`, `lib/components/chart/journey/journey.styles.css`,
 `.github/workflows/integration-nightly.yml`.
 **Related:** `2026-08-19-website-accessibility-gate.md` (the same "analytic gates cannot see a
 cascade" lesson, on the website), `slide-contrast.test.js` (owns rendered-DOM policy on three

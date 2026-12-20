@@ -437,7 +437,7 @@ how the design error below was caught.
 ### One generator straddled the boundary, and the boundary was wrong
 
 `build-theme-catalog.js` writes **both** `docs/src/lib/theme-catalog.generated.ts`
-(then bot-owned) and `lib/theme/edges.generated.mjs` (PR-owned). Such a step can
+(then bot-owned) and `lib/palette/edges.generated.mjs` (PR-owned). Such a step can
 be neither skipped (it stops checking a PR-owned file) nor kept (every theme
 change must commit a file the gate rejects). The resolution was that the
 *boundary* was too greedy: that catalog is ~42 bytes per line of ordinary

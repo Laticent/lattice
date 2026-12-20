@@ -1,5 +1,5 @@
 /**
- * Unit: lib/theme/ai.js — the Theme Studio AI tier's pure pieces.
+ * Unit: lib/palette/ai.js — the Theme Studio AI tier's pure pieces.
  *
  * The model only PROPOSES; this layer turns a (possibly messy) reply into a
  * valid essential set, and the deterministic derivation disposes. Tested
@@ -10,10 +10,10 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { askMessages, coerceEssentials } = require('../../../lib/theme/ai.js');
-const { deriveTheme, ESSENTIAL_KEYS, RAMP_STRATEGIES } = require('../../../lib/theme/derive.js');
-const { auditBoth } = require('../../../lib/theme/contrast.js');
-const { STARTERS } = require('../../../lib/theme/starters.js');
+const { askMessages, coerceEssentials } = require('../../../lib/palette/ai.js');
+const { deriveTheme, ESSENTIAL_KEYS, RAMP_STRATEGIES } = require('../../../lib/palette/derive.js');
+const { auditBoth } = require('../../../lib/palette/contrast.js');
+const { STARTERS } = require('../../../lib/palette/starters.js');
 
 const FALLBACK = STARTERS[0].essentials;
 

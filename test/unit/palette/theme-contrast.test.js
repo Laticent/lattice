@@ -1,5 +1,5 @@
 /**
- * Unit: lib/theme/contrast.js — the Workbench's contrast meter / auditor.
+ * Unit: lib/palette/contrast.js — the Workbench's contrast meter / auditor.
  * Verifies it resolves light-dark()/var() per mode, reports pass/fail/missing,
  * and that `meter()` reports the WCAG tiers a live UI paints.
  *
@@ -15,9 +15,9 @@ const assert = require('node:assert/strict');
 
 const {
   resolveVars, readableHex, auditVars, auditBoth, meter, separationPairs, SEPARATION_FLOOR,
-} = require('../../../lib/theme/contrast.js');
-const { deriveTheme, requiredTokenList } = require('../../../lib/theme/derive.js');
-const { STARTERS } = require('../../../lib/theme/starters.js');
+} = require('../../../lib/palette/contrast.js');
+const { deriveTheme, requiredTokenList } = require('../../../lib/palette/derive.js');
+const { STARTERS } = require('../../../lib/palette/starters.js');
 
 /**
  * The ink trio every separation row stands on. Hand-built fixtures below carry it
@@ -91,7 +91,7 @@ describe('theme-contrast', () => {
   //
   // A DIFFERENT PREDICATE from every other row: an OKLab distance between two
   // INKS, with no canvas in it. It exists because `checkMutedTierFloors` measures
-  // this only over `themes/` — a population a Foundry-made theme never joins
+  // this only over `palettes/` — a population a Foundry-made theme never joins
   // — while this module is the meter the Studio actually shows.
   describe('separation rows', () => {
     const withInks = (over = {}) => ({

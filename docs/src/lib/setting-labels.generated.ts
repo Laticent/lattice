@@ -6,7 +6,7 @@
 export const SETTING_LABELS: Readonly<Record<string, { label: string; axes?: Readonly<Record<string, string>> }>> = {
 	"title": {"label":"Title"},
 	"lfm": {"label":"LFM Version"},
-	"theme": {"label":"Theme"},
+	"palette": {"label":"Palette"},
 	"author": {"label":"Author"},
 	"lang": {"label":"Language"},
 	"ai-lang": {"label":"AI Language"},

@@ -135,7 +135,7 @@ The budgets live in `lib/authoring/deck-profiles.js`.
 | `capacity-overflow` | warning | more items than the component holds | The `fix:` line's escalation target, or split. |
 | `capacity-scale` | warning | too much for the `venue:` / `scale-*` size | Split, or pick the venue that matches the room. |
 | `unknown-class` | warning | a `layout=` or `class=` word the engine doesn't know | Check the spelling; renamed classes name the new one. |
-| `unknown-finish` / `unknown-drawing` / `unknown-theme` / `unknown-key` | warning | a front-matter value or key the deck ignores | Use a value the message lists, or delete the line. |
+| `unknown-finish` / `unknown-drawing` / `unknown-palette` / `unknown-key` | warning | a front-matter value or key the deck ignores | Use a value the message lists, or delete the line. |
 | `pagination-comment-retired` | warning | `<!-- paginate: … -->` does nothing | `no-pagination` in the slide's `@meta{class=…}`. |
 | `legacy-directive-comment` / `meta-opener-bare` | error | an old settings comment (`<!-- _class: x -->`, `<!-- footer: Q3 -->`, `<!-- _pane: bar -->`, `<!-- stress-slide -->`) or a bare `<!-- {…} -->` record; the engine no longer reads either | `--fix` (or `lattice migrate meta deck.md`) rewrites the whole deck as `<!-- @meta{…} -->` records. |
 | `title-missing` | warning | a slide with no heading, or a pane with no `###`, and no `title` in its record | Write the title into the record: `@meta{…, title=…}` (never drawn). The `fix:` line carries a guess from the slide's words; check it before you write it. Fix all and `--fix` leave it. |
@@ -169,7 +169,7 @@ the rule's id in quotes (`'<id>'`) to read the check itself.
 ```markdown
 ---
 size: 4k
-theme: indaco
+palette: indaco
 finish: atriumm
 pagination: true
 header: "Field service · Q3 update"
@@ -216,7 +216,7 @@ the headings and the cut were judgment. The deck is lint-clean:
 ```markdown
 ---
 size: 4k
-theme: indaco
+palette: indaco
 finish: atrium
 pagination: true
 header: "Field service · Q3 update"

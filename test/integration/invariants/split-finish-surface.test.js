@@ -65,7 +65,7 @@ const LEGACY_MASKED_CSS = 'section.finish-legacymask { --fin-texture: none; --fi
 
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 finish: strata
 ---
 

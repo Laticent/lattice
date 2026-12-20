@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · Table outer edge"
 meta: "Table outer edge · the last row draws no rule"

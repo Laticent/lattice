@@ -17,7 +17,7 @@ import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 // was dropped by design, as a repeat (`alreadyThanks`) — the spec had been red since it landed.
 const DECK = [
 	'---',
-	'theme: indaco',
+	'palette: indaco',
 	'greeting: "{greeting}, and welcome to the review."',
 	'closing: "Thank you. Questions are welcome."',
 	'---',

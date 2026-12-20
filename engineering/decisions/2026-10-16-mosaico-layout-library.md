@@ -518,7 +518,7 @@ The fix sits in the host, not in Mosaico: packing a wall takes under 0.1 ms, so 
 nothing. The runtime keeps one aspect per mark URL for the life of the document; the Studio patches slides inside
 one resident frame (`patchSlideBody`), so a revisit stamps in the same task, before its first paint. A failed
 fetch or a non-OK response is forgotten, so it is retried. `docs/public/_headers` gives the folders
-`sync-playground-assets.mjs` hashes (`samples/`, `themes/`, `esm/`) a year's immutable cache on the previews;
+`sync-playground-assets.mjs` hashes (`samples/`, `palettes/`, `esm/`) a year's immutable cache on the previews;
 `newcomer/` is baked into the same folder later from inputs outside the hash, so it is left out. GitHub Pages
 ignores the file and keeps sending `max-age=600`.
 

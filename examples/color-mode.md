@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: cuoio
+palette: cuoio
 pagination: true
 color-mode: dark
 footer: "Laticent · color mode"
@@ -54,7 +54,7 @@ The next slide carries no per-slide pin, so it falls back to the deck-wide `dark
 
 ## The palette is the deck's too.
 
-This deck is `theme: cuoio`, not the website's palette. Change the site theme all you like — a deck that names its own theme keeps it. A deck that names none simply adopts whatever the website is set to.
+This deck is `palette: cuoio`, not the website's palette. Change the site theme all you like — a deck that names its own theme keeps it. A deck that names none simply adopts whatever the website is set to.
 
 ---
 

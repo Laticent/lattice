@@ -37,7 +37,7 @@ test('the record renders what `lattice migrate meta` makes of the old comment', 
   const { migrateMetaSource } = require('../../../lib/authoring/meta-migrate.mjs');
   const { META_MIGRATE_KIT } = require('../../../lib/core/meta-scan.mjs');
   const engine = createEngine();
-  const deck = (c) => `---\ntheme: indaco\n---\n\n${c}\n\n## T\n\n- a\n  - b\n`;
+  const deck = (c) => `---\npalette: indaco\n---\n\n${c}\n\n## T\n\n- a\n  - b\n`;
   for (const cls of ['cards-grid', 'cards-grid dark compact', 'dark cards-grid', 'stats', 'title silent', 'my-local-card']) {
     // Since the cut the old comment sets nothing; the migration is the path, so the record must render what it writes.
     const a = engine.render(migrateMetaSource(deck(`<!-- _class: ${cls} -->`), { kit: META_MIGRATE_KIT }).source);

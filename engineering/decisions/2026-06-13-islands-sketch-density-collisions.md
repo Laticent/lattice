@@ -11,7 +11,7 @@ the M2 follow-ons (exact-berth fade, footer↔section-label column) remain open.
 Originally filed 2026-06-13. Found while auditing
 `examples/gallery-jargon.md` ("the jargon gallery") under the Drawing-Board
 A/B settings a user actually runs: **`finish: sketch` + `islands: on` + 4K +
-`theme: crepuscolo`**. Sibling context: `2026-06-11-islands.md` (the islands
+`palette: crepuscolo`**. Sibling context: `2026-06-11-islands.md` (the islands
 model) and `2026-06-11-sketch-finish.md` (the finish register).
 
 ## TL;DR

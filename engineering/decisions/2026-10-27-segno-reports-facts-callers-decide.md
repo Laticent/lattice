@@ -678,7 +678,7 @@ with a regex, so `u\72l(https://…)` survived the prune.
 - **The trace.** The sheet is `render.flatCss`: the engine's flat pack plus the deck's theme (`extraTheme`) and the
   Studio's local components (`extraCss`). An imported theme is a file an attacker can write, so author-controlled CSS
   does reach this function. Two layers stand in front of it. `saveStudioTheme` refuses a theme whose CSS reaches off
-  the device (`lib/theme/gate.js`, which reads escapes and refuses `u\72l(https://…)`). Then
+  the device (`lib/palette/gate.js`, which reads escapes and refuses `u\72l(https://…)`). Then
   `article-projection.ts` runs `blockWebCss` (remote-ref.js, which reads with `cssRefSpans`) on `flatCss` before the
   prune, so a web address the reader has not allowed is already the hatch. What reached the regex was an address on
   an origin the reader allowed, or on the site's own origin (`withOwnOrigin`). The prune drops every remote

@@ -100,7 +100,7 @@ describe('author text is used as written, never as a replacement pattern', () =>
   ]) {
     test(`a \`_class:\` token on ${name} (${cls})`, async () => {
       const { render } = require('../../../lib/engine/index.js');
-      await readsAsWritten(async (t) => (await render(`---\ntheme: indaco\n---\n\n<!-- @meta{class=${cls} ${t}} -->\n\n${body}`)).html, { text: TOKEN, at: cls });
+      await readsAsWritten(async (t) => (await render(`---\npalette: indaco\n---\n\n<!-- @meta{class=${cls} ${t}} -->\n\n${body}`)).html, { text: TOKEN, at: cls });
     });
   }
 
@@ -117,7 +117,7 @@ describe('author text is used as written, never as a replacement pattern', () =>
     const { sparkFitFindings } = require('../../../lib/authoring/lint-core.js');
     await readsAsWritten((t) => {
       const spark = `~{1 3 2, label: "${t}", lg}`;
-      const [f] = sparkFitFindings(`---\ntheme: indaco\n---\n\n- \`${spark}\`\n`, [{ src: spark, why: 'wide', to: 'sm', over: 10 }]);
+      const [f] = sparkFitFindings(`---\npalette: indaco\n---\n\n- \`${spark}\`\n`, [{ src: spark, why: 'wide', to: 'sm', over: 10 }]);
       assert.ok(f?.replace, 'no autofix was offered');
       return f.replace.to;
       // A backtick would end the code span the spark sits in, so `$\`` cannot appear in one.

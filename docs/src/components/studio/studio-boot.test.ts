@@ -27,7 +27,7 @@ describe('studio-boot', () => {
 	});
 
 	it('starts the engine, the base theme and the runtime prefetch when the page names them', async () => {
-		seed('{"engineUrl":"/p/esm/engine.js","themeBase":"/p/themes/","runtimeUrl":"/p/lattice-runtime.js"}');
+		seed('{"engineUrl":"/p/esm/engine.js","themeBase":"/p/palettes/","runtimeUrl":"/p/lattice-runtime.js"}');
 		await import('./studio-boot');
 		expect(ensureEngine).toHaveBeenCalledWith('/p/esm/engine.js');
 		expect(fetchTheme).toHaveBeenCalledWith('lattice');
@@ -42,7 +42,7 @@ describe('studio-boot', () => {
 			preparePreviewCss.mockClear();
 			document.documentElement.dataset.palette = 'cuoio';
 			document.documentElement.dataset.mode = mode;
-			seed('{"engineUrl":"/p/esm/engine.js","themeBase":"/p/themes/"}');
+			seed('{"engineUrl":"/p/esm/engine.js","themeBase":"/p/palettes/"}');
 			await import('./studio-boot');
 			expect(preparePreviewCss, mode).toHaveBeenCalledTimes(1);
 			expect(fetchTheme, mode).not.toHaveBeenCalled();
@@ -52,7 +52,7 @@ describe('studio-boot', () => {
 	it('warms lattice.css for any other palette', async () => {
 		document.documentElement.dataset.palette = 'indaco';
 		document.documentElement.dataset.mode = 'dark';
-		seed('{"engineUrl":"/p/esm/engine.js","themeBase":"/p/themes/"}');
+		seed('{"engineUrl":"/p/esm/engine.js","themeBase":"/p/palettes/"}');
 		await import('./studio-boot');
 		expect(preparePreviewCss).not.toHaveBeenCalled();
 		expect(fetchTheme).toHaveBeenCalledWith('lattice');

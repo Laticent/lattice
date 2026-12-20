@@ -422,7 +422,7 @@ and a red nightly is a defect to triage, not a background condition.
 ## 8. Off-path defects found, logged not fixed (HARD RULE #18)
 
 - **A bare `# h1` on a default `form` slide renders white-on-white.** `base.elements.css` sets
-  `color: var(--text-display)`; `themes/indaco.css` defines it as `#FFFFFF` for dark surfaces. A
+  `color: var(--text-display)`; `palettes/indaco.css` defines it as `#FFFFFF` for dark surfaces. A
   title slide silently loses its title. Confirmed independent of this work through the untouched
   export path.
 - **`docs/scripts/frame-bench.mjs` silently measures nothing** in the default posture — it focuses

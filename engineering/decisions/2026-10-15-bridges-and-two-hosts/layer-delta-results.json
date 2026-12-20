@@ -1173,57 +1173,57 @@
     "propertyFlips": 18
    },
    {
-    "key": "--border | lib/base/base.modifiers.css → themes/indaco",
+    "key": "--border | lib/base/base.modifiers.css → palettes/indaco",
     "elements": 16,
     "propertyFlips": 16
    },
    {
-    "key": "--text-body | lib/base/base.modifiers.css → themes/indaco",
+    "key": "--text-body | lib/base/base.modifiers.css → palettes/indaco",
     "elements": 16,
     "propertyFlips": 16
    },
    {
-    "key": "--syntax-markup | lib/base/base.modifiers.css → themes/indaco",
+    "key": "--syntax-markup | lib/base/base.modifiers.css → palettes/indaco",
     "elements": 16,
     "propertyFlips": 16
    },
    {
-    "key": "--syntax-string | lib/base/base.modifiers.css → themes/indaco",
+    "key": "--syntax-string | lib/base/base.modifiers.css → palettes/indaco",
     "elements": 16,
     "propertyFlips": 16
    },
    {
-    "key": "--chart-cat8-ink | lib/base/base.modifiers.css → themes/indaco",
+    "key": "--chart-cat8-ink | lib/base/base.modifiers.css → palettes/indaco",
     "elements": 16,
     "propertyFlips": 16
    },
    {
-    "key": "--bg | lib/base/base.modifiers.css → themes/indaco",
+    "key": "--bg | lib/base/base.modifiers.css → palettes/indaco",
     "elements": 16,
     "propertyFlips": 16
    },
    {
-    "key": "--diagram-active-mark | lib/base/base.modifiers.css → themes/indaco",
+    "key": "--diagram-active-mark | lib/base/base.modifiers.css → palettes/indaco",
     "elements": 16,
     "propertyFlips": 16
    },
    {
-    "key": "--text-display | lib/base/base.modifiers.css → themes/indaco",
+    "key": "--text-display | lib/base/base.modifiers.css → palettes/indaco",
     "elements": 16,
     "propertyFlips": 16
    },
    {
-    "key": "--cat-5-mark | lib/base/base.modifiers.css → themes/indaco",
+    "key": "--cat-5-mark | lib/base/base.modifiers.css → palettes/indaco",
     "elements": 16,
     "propertyFlips": 16
    },
    {
-    "key": "--chart-cat3 | lib/base/base.modifiers.css → themes/indaco",
+    "key": "--chart-cat3 | lib/base/base.modifiers.css → palettes/indaco",
     "elements": 16,
     "propertyFlips": 16
    },
    {
-    "key": "--cat-4-fill | lib/base/base.modifiers.css → themes/indaco",
+    "key": "--cat-4-fill | lib/base/base.modifiers.css → palettes/indaco",
     "elements": 16,
     "propertyFlips": 16
    }
@@ -1320,7 +1320,7 @@
     "propertyFlips": 22
    },
    {
-    "key": "lib/base/base.modifiers.css → themes/indaco",
+    "key": "lib/base/base.modifiers.css → palettes/indaco",
     "elements": 16,
     "propertyFlips": 1744
    },
@@ -1870,7 +1870,7 @@
     22
    ],
    [
-    "themes/indaco",
+    "palettes/indaco",
     16
    ],
    [

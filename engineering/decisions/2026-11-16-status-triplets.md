@@ -4,7 +4,7 @@ summary: >
   Each brand theme now curates its status colors. On the LIGHT face it curates a triplet per status: a deep fill, the
   slide's paper as the ink on it, and the fill as its own edge, each fill clearing 4.5:1 against every surface a status
   mark sits on, so it reads at the back of a lit hall (`npm run check:glance`). On the DARK face a status is a chart
-  solid like the categories beside it, solved the way lib/theme/chart-solids.js solves it, with the theme's own hues and
+  solid like the categories beside it, solved the way lib/palette/chart-solids.js solves it, with the theme's own hues and
   palette strength: the one ink, an edge in the status ink, and the established dark order. The owner picked that over
   back-row reach on dark so a status chart and a category chart read as one design language. The trio keeps at least
   half of its recorded colorblind separation; the a11y palettes keep their tokens. Amends 2026-10-24-status-is-one-system.md.
@@ -43,7 +43,7 @@ The dark face did not need a new design. The system already had one, and the fir
 way: 2026-10-24-status-is-one-system.md §3 records that under the one ink a dark fill "tops out near 0.18 luminance"
 and cannot clear 3:1 against a tinted row, which is why a status mark wears a rim in its status ink; the token ledger
 (2026-10-24-chart-color-token-ledger.md §3) makes a category and a status one concept, the SOLID, with one bar; and
-lib/theme/chart-solids.js places each status at a fixed position across the dark band (`DARK_SPREAD`: at risk at the
+lib/palette/chart-solids.js places each status at a fixed position across the dark band (`DARK_SPREAD`: at risk at the
 white bar, done at the slide's limit, blocked between and the most saturated), an order the owner kept when the finish
 review asked (2026-10-28-finish-invariant.md §5, item 3). Holding dark fills to 4.5:1 off every surface threw all three
 away, and an URGENCY rule added for the glowing fills then fought the established order and squeezed the trio, which is
@@ -360,7 +360,7 @@ mustard; URGENCY answered the first on the light face, and the dark face now fol
 
 ## 7. Follow-ups
 
-- The Studio's theme generator (`lib/theme/derive.js`) still derives the one-ink pair, so a generated theme keeps the
+- The Studio's theme generator (`lib/palette/derive.js`) still derives the one-ink pair, so a generated theme keeps the
   one ink on both faces: correct and readable, but not the light-face triplet. `followups.d/3232-p2-derive-status-triplets.md`.
 - Fixed 2026-11-21 (the owner's call, #3360 D2 A): carbone's first category was its electric green, so an unstatused
   mark read close to on-track (light 0.075, dark 0.053 OKLab from the on-track solid, `--pass-mark`, under

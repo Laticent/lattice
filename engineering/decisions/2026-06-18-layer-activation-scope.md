@@ -150,7 +150,7 @@ assembly of all three paths and corrected this doc's framing:
   `runtime:1074`); (4) the emulator `@page`/`body`/sizing literals
   (`lattice-emulator.js:1268-1271`); (5) `marpSystemCss` `:1043-1057` (note its
   `aside.lattice-notes{display:none !important}` — another `!important` outside
-  base.variants); (6) palette `themes/*.css` (injected raw); (7) author
+  base.variants); (6) palette `palettes/*.css` (injected raw); (7) author
   `style:` `globalStyle` (`:1274`, unlayered by nature).
 
 **Stage 2 — coordinated full layering. ⛔ BLOCKED by R-PATH (see risk register).**

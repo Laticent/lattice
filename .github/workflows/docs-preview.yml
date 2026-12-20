@@ -23,7 +23,7 @@ on:
     paths:
       - 'docs/**'
       - 'dist/**'
-      - 'themes/**'
+      - 'palettes/**'
       - 'lib/**'
       # The core builders write the Studio's bundled cores, so a builder-only change reshapes the site (#4208).
       - 'tools/build-*-core.js'

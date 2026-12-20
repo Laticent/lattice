@@ -18,7 +18,7 @@ One envelope, three shapes — single theme, single component, or a mixed bundle
 ```
 <slug>.lattice-theme.zip      manifest.json · <slug>.css · <slug>-showcase.pdf · README.md
 <slug>.lattice-component.zip  manifest.json · <slug>.css · <slug>.skeleton.md · README.md
-lattice-assets.zip            manifest.json · themes/<slug>/… · components/<slug>/… · README.md
+lattice-assets.zip            manifest.json · palettes/<slug>/… · components/<slug>/… · README.md
 ```
 
 `manifest.json` is `{ format: "lattice-asset/1", kind: "theme"|"component"|"bundle",

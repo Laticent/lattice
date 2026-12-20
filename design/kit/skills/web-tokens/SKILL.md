@@ -42,4 +42,4 @@ in both modes (`design-color`), the accent pairs first.
 .button-primary { background: var(--accent); color: var(--on-accent); }
 ```
 
-Sources: `design/theming.md`, `themes/indaco/indaco.css`.
+Sources: `design/theming.md`, `palettes/indaco/indaco.css`.

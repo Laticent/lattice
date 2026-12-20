@@ -159,7 +159,7 @@ So the honest residue is narrow:
   datum, read as intensity while length carries the number.
 
 **The one argument that survives independently is parity, and it is worth stating.**
-`themes/a11y-base.css` and `lib/base/base.print-textures.css` replace the fill outright:
+`palettes/a11y-base.css` and `lib/base/base.print-textures.css` replace the fill outright:
 `fill: url(#latt-a11y-chart-tex-N) !important` — a `<pattern>`. On an a11y theme and in
 print, nine members are already pattern-filled, so the wash is not the family's finish
 there. That argues the language must **hold under substitution** — the a11y render should
@@ -496,7 +496,7 @@ is byte-identical.
 
 ### The channel is at its ceiling, and that is the real Q7 defect
 
-The mechanism is *not* done. `themes/a11y-base.css` and `lib/base/base.print-textures.css`
+The mechanism is *not* done. `palettes/a11y-base.css` and `lib/base/base.print-textures.css`
 wire `nth-of-type(6n+1 … 6n+6)` — **six patterns** — while the engine emits
 `latt-a11y-chart-tex-1..8` and the categorical cycle is `--chart-cat1..8` (a11y's own ramp
 runs `#2e2e2e` → `#929292`, eight steps). **Categories 7 and 8 silently wear the textures of

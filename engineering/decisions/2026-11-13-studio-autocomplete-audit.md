@@ -87,7 +87,7 @@ matrix below is the record.
 - **Accepting a front-matter key does not open its value menu.** Picking `theme` writes `theme: ` and stops; the author
   has to type a letter before the palettes appear. The apply should call `startCompletion` when the key has a value
   list.
-- **Keys already set are offered again.** With `theme: indaco` in the front matter, typing `them` offers `theme`.
+- **Keys already set are offered again.** With `palette: indaco` in the front matter, typing `them` offers `theme`.
 - **Tab does not accept.** Only Enter does. Tab writes nothing (the Studio leaves Tab to focus movement), so a
   VS Code-trained hand gets no result.
 - **A silent Ctrl-Space.** When no source applies, nothing tells the author that the key worked.

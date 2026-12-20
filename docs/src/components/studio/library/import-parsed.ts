@@ -14,7 +14,7 @@
 //     saved under a FREE name. The caller rewrites the opened deck to that name
 //     (`renames`), so the deck renders what its author sent and every other deck keeps
 //     rendering yours. Before this, a stranger's `.lattice` carrying `brand` silently
-//     re-skinned every deck of yours that said `theme: brand`.
+//     re-skinned every deck of yours that said `palette: brand`.
 
 import type { ParsedBundle } from '../asset-bundle';
 import { type ImportRename, renameAssetInSource } from '../asset-rename';
@@ -238,7 +238,7 @@ export async function importParsedBundle(parsed: ParsedBundle, opts: { keepMine?
  * The renames a workspace BACKUP's saved assets will take on restore, for the backed-up decks
  * to follow. A backup made before shipped names and engine classes were reserved can hold a
  * saved `indaco` or `finish`; the save stores it as `<name>-custom`, and a deck still saying
- * `theme: indaco` would quietly render the shipped theme instead. Lives here, loaded by
+ * `palette: indaco` would quietly render the shipped theme instead. Lives here, loaded by
  * `import()`, because the restore is rare and the Studio's eager bundle has a byte budget.
  */
 export async function backupRenames(parsed: ParsedBundle): Promise<ImportRename[]> {

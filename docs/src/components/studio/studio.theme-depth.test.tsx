@@ -229,7 +229,7 @@ describe('Studio — Foundry Theme Studio depth', () => {
 
 			// A hand edit the pickers could never produce: a comment, and a token that
 			// is NOT in the 107-name contract. Re-serializing from the token map would
-			// drop both — that is precisely the data loss `lib/theme/parse.js` exists
+			// drop both — that is precisely the data loss `lib/palette/parse.js` exists
 			// to prevent, and it would arrive here at the Save button.
 			const edited = `${box.value}\n/* hand-written note */\n:root { --brand-bright: #4b2fd6; }\n`;
 			fireEvent.change(box, { target: { value: edited } });

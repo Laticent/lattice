@@ -92,7 +92,7 @@ export const NEVER_PATHS = [
   // export and fonts
   /^lib\/(export|cli|fonts)\//,
   // visual surfaces: these wait for the owner's eyes
-  /^lib\/(components|base|plugins|finishes|tokens|theme|typography|layout|forms|motion|shared|exemplars|samples)\//,
+  /^lib\/(components|base|plugins|finishes|tokens|palette|typography|layout|forms|motion|shared|exemplars|samples)\//,
   /\.css$/,
   /\.(png|jpe?g|webp|gif|svg|pdf|pptx|woff2?|ttf|otf)$/i,
   /(^|\/)package(-lock)?\.json$/,

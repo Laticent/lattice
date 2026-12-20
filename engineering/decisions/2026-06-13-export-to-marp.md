@@ -22,7 +22,7 @@ summary: Export to Marp — a portable, Marp-native deck bundle with baked split
 > original Q1 shipped BOTH a zero-install bundled emulator AND a marp-cli config.
 > The bundle no longer ships the emulator: its use case is rendering with **Marp**
 > (marp-cli or the VS Code extension), and Lattice's role is to provide the deck,
-> the minified palette CSS (`lattice.css` + `themes/`), the browser runtime, and
+> the minified palette CSS (`lattice.css` + `palettes/`), the browser runtime, and
 > Mermaid. Rationale: bundling our whole Node CLI to render a *Marp* artifact was
 > off-axis and heavy; a recipient who wants Marp should get a clean Marp bundle.
 > Changes: (a) `STATIC_ASSETS` drops `dist/lattice-emulator.js`; `lattice.css`
@@ -107,7 +107,7 @@ serve both honestly.
 ```
 my-deck.zip
 ├── my-deck.md            # splits baked to ---, asset paths localized, diagrams pre-baked
-├── themes/
+├── palettes/
 │   ├── lattice.css       # the palette-blind engine stylesheet (dist/lattice.css)
 │   ├── <palette>.css      # the deck's theme + its -dark variant
 ├── assets/               # every local image/diagram the deck references (SVG for baked diagrams)
@@ -122,7 +122,7 @@ third-party files require, added 2026-11-06 for #1354.)*
 **README quick start (two tiers):**
 - **Full fidelity:** `npm install && npx marp my-deck.md --config-file marp.config.cjs -o my-deck.pdf`
 - **Quick preview:** open `my-deck.md` in VS Code with the Marp extension after
-  pointing `markdown.marp.themes` at `themes/lattice.css` + `themes/<palette>.css`
+  pointing `markdown.marp.themes` at `palettes/lattice.css` + `palettes/<palette>.css`
   — slides split correctly and are styled; rich component slides show simplified.
 
 ## 5. The export pipeline
@@ -142,7 +142,7 @@ source + resolved palette, emits the bundle. Steps:
    emulator already does this for PDF) and embed/reference them, so even stock
    tools show the diagram rather than a raw fence.
 4. **Package themes.** Copy `dist/lattice.css` + the deck's palette (and `-dark`)
-   into `themes/`; write the `@theme`/`markdown.marp.themes` guidance.
+   into `palettes/`; write the `@theme`/`markdown.marp.themes` guidance.
 5. **Emit config + manifest.** A portable `marp.config.cjs` (the Lattice engine
    — likely the existing bundled `dist/lattice-emulator.js` surface, or a slim
    config that `require`s the published `@laticent/lattice` package) +

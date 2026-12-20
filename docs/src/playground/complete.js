@@ -43,12 +43,12 @@ const TOKEN = /^[\w-]*$/;
 const SPLIT_OPTIONS = SPLIT_VALUES.map((v) => ({ label: v, type: 'constant', detail: 'split' }));
 const SIZE_OPTIONS = SIZE_VALUES.map((v) => ({ label: v, type: 'constant', detail: 'size' }));
 
-// Completes the registered theme names after `theme:` in the deck's front
+// Completes the registered theme names after `palette:` in the deck's front
 // matter. A theme not in the registered set renders unstyled (white,
 // no tokens) — a documented gotcha this prevents at the keystroke.
 function themeSource(themes) {
 	if (!themes?.length) return () => null;
-	const options = themes.map((t) => ({ label: t, type: 'constant', detail: 'theme' }));
+	const options = themes.map((t) => ({ label: t, type: 'constant', detail: 'palette' }));
 	return (context) => {
 		const doc = context.state.doc;
 		const line = doc.lineAt(context.pos);

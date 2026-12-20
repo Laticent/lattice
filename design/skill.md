@@ -52,7 +52,7 @@ code highlighting) — no DPI knob to turn. PNG export rasterizes through Chromi
 the `lattice` CLI emits 3840×2160 PNGs (3× the 1280×720 slide) by default.
 
 **Mode 3 — the `lattice` CLI (`lattice.js`, the default):** the owned
-engine — no marp needed. `lattice.css` is auto-resolved; the deck's `theme:` front
+engine — no marp needed. `lattice.css` is auto-resolved; the deck's `palette:` front
 matter selects the palette; the OUTPUT EXTENSION picks the format.
 ```bash
 npx @laticent/lattice examples/gallery-jargon.md output.pdf
@@ -68,7 +68,7 @@ npx @laticent/lattice -o output.pdf -p cuoio examples/gallery-jargon.md
 ```
 Always name the scope: the unscoped `lattice` package on npm is an unrelated project.
 
-Palette resolution precedence: CLI flag > positional palette > `LATTICE_PALETTE` env > deck front matter `theme:` > default `cuoio`. Run `npx @laticent/lattice --help` for the full reference. Exit codes: `0` success, `1` usage/file/render error.
+Palette resolution precedence: CLI flag > positional palette > `LATTICE_PALETTE` env > deck front matter `palette:` > default `cuoio`. Run `npx @laticent/lattice --help` for the full reference. Exit codes: `0` success, `1` usage/file/render error.
 
 The 2nd positional accepts either an output path or a `.css` path; if it ends in `.css` the CLI treats it as a custom layout CSS and shifts the remaining args right (backward-compat with the old 3-arg form).
 
@@ -88,7 +88,7 @@ in the settings block, because Marp drops the front-matter key.
 | Whole deck dark (or light) | `color-mode: dark` (or `color-mode: light`) |
 | Follow the viewer's OS preference | `color-mode: system` |
 | Adopt the host (site toggle / reader's OS) | `color-mode: inherited` |
-| Whole deck dark, simplest theme swap | `theme: cuoio-dark` (or `indaco-dark`) |
+| Whole deck dark, simplest theme swap | `palette: cuoio-dark` (or `indaco-dark`) |
 | One slide dark on a light deck | `<!-- @meta{class=dark} -->` on that slide |
 
 `color-mode:` is the one deck-wide color setting; a color word in the deck-wide `class:`
@@ -342,7 +342,7 @@ node tools/screenshot-slides.js .scratch/peek/deck.html .scratch/peek h2:card-ta
 mkdir -p .scratch/peek
 npx @laticent/lattice deck.md .scratch/peek/deck.pdf
 tools/rasterize-for-review.sh .scratch/peek/deck.pdf --overview
-# Front matter `theme:` selects the palette. Outputs are .scratch/peek/p-NN.png.
+# Front matter `palette:` selects the palette. Outputs are .scratch/peek/p-NN.png.
 ```
 
 `screenshot-slides.js` 4th arg is `scale` — defaults to **3** (retina/projection-quality 3840×2160, matching the `lattice` CLI's 3× export). Pass `1` for fast smoke-tests where pixel quality doesn't matter. Run `node tools/screenshot-slides.js --help` for all options. Exit codes: `0` success, `1` HTML missing or selector matched no slide, `2` selector syntax error. Named-flag form: `--html PATH --out DIR --selector EXPR --scale N --quiet` — positional still works.

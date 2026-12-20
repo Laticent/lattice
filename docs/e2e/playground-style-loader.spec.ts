@@ -93,8 +93,8 @@ async function settledSheetLength(frame: Frame): Promise<number> {
 // The page fetches the whole sheet as the build-prepared copy of `lattice.css` (theme-font-urls.mjs), and falls back to
 // `lattice.css` itself only when that copy is missing or unprepared (theme-fetch.test.ts covers the fallback). "Never
 // the whole file" counts both; "the whole sheet was fetched" names the one the default path loads.
-const WHOLE_SHEET = `themes/${PREPARED_THEME_FILE}`;
-const WHOLE_SHEETS = [WHOLE_SHEET, 'themes/lattice.css'];
+const WHOLE_SHEET = `palettes/${PREPARED_THEME_FILE}`;
+const WHOLE_SHEETS = [WHOLE_SHEET, 'palettes/lattice.css'];
 const VERSIONED = /\/playground\/v\/[^/]+\//;
 /** A request's path under the Playground's versioned asset root, when it is a style module, the index or a whole sheet. */
 function styleAsset(url: string): string | undefined {

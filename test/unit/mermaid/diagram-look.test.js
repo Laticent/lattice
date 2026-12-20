@@ -16,7 +16,7 @@
  */
 
 const { test, describe } = require('node:test');
-const { themeEntries, themePath } = require('../../../lib/theme/files.js');
+const { themeEntries, themePath } = require('../../../lib/palette/files.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -30,7 +30,7 @@ const {
 const { DRAWING_REGISTER, drawsByHand } = require('../../../lib/core/resolve-drawing');
 
 const REPO = path.join(__dirname, '..', '..', '..');
-const THEMES = path.join(REPO, 'themes');
+const THEMES = path.join(REPO, 'palettes');
 
 // THE EMULATOR'S REAL SLICE. The Mermaid bake (`mermaid.bake.js`) passes
 // `source.match(/^---\r?\n[\s\S]*?\r?\n---/)[0]`, which ENDS at the closing `---`
@@ -42,7 +42,7 @@ const fmNl = (body) => `${fm(body)}\n`;
 
 describe('resolveDiagramLook — rule 3, inherit the deck', () => {
   test('a plain deck bakes classic', () => {
-    assert.equal(resolveDiagramLook({ frontMatter: fm('theme: carta'), slideClass: 'diagram' }), 'classic');
+    assert.equal(resolveDiagramLook({ frontMatter: fm('palette: carta'), slideClass: 'diagram' }), 'classic');
   });
 
   test('`drawing: sketch` bakes hand-drawn', () => {
@@ -74,7 +74,7 @@ describe('resolveDiagramLook — rule 3, inherit the deck', () => {
 describe('resolveDiagramLook — rule 2, the slide owns its look', () => {
   test('`_class: sketch` reaches a diagram on an otherwise plain deck', () => {
     assert.equal(
-      resolveDiagramLook({ frontMatter: fm('theme: carta'), slideClass: 'diagram sketch' }),
+      resolveDiagramLook({ frontMatter: fm('palette: carta'), slideClass: 'diagram sketch' }),
       'handDrawn',
     );
   });
@@ -107,7 +107,7 @@ describe('resolveDiagramLook — rule 1, the texture channel outranks the finish
   test('a texture palette bakes classic even when the SLIDE pins sketch itself', () => {
     // Rule 1 is checked before rule 2 precisely so a per-slide pin cannot reach past it.
     assert.equal(
-      resolveDiagramLook({ frontMatter: fm('theme: a11y-base'), slideClass: 'diagram sketch', paletteUsesTexture: true }),
+      resolveDiagramLook({ frontMatter: fm('palette: a11y-base'), slideClass: 'diagram sketch', paletteUsesTexture: true }),
       'classic',
     );
   });
@@ -148,7 +148,7 @@ describe('deckWantsHandDrawn', () => {
   test('reads the deck half on its own', () => {
     assert.equal(deckWantsHandDrawn(fm('drawing: sketch')), true);
     assert.equal(deckWantsHandDrawn(fm('class: sketch')), true);
-    assert.equal(deckWantsHandDrawn(fm('theme: carta')), false);
+    assert.equal(deckWantsHandDrawn(fm('palette: carta')), false);
     assert.equal(deckWantsHandDrawn(''), false);
   });
 });
@@ -188,7 +188,7 @@ describe('resolveDiagramLook — the PRINT band is a texture band for every them
 
   test('print outranks a per-slide sketch pin', () => {
     assert.equal(
-      resolveDiagramLook({ frontMatter: fm('theme: carta'), slideClass: 'diagram sketch', band: 'print' }),
+      resolveDiagramLook({ frontMatter: fm('palette: carta'), slideClass: 'diagram sketch', band: 'print' }),
       'classic',
     );
   });
@@ -231,13 +231,13 @@ describe('resolveDiagramLook — sketch-headings is a hand signal (one class sin
   // so the class on its own draws the shapes by hand. Its TYPE stays clean.
   test('the token alone turns the hand on, deck-wide or per slide', () => {
     assert.equal(resolveDiagramLook({ frontMatter: fm('class: sketch-headings'), slideClass: 'diagram' }), 'handDrawn');
-    assert.equal(resolveDiagramLook({ frontMatter: fm('theme: carta'), slideClass: 'sketch-headings' }), 'handDrawn');
+    assert.equal(resolveDiagramLook({ frontMatter: fm('palette: carta'), slideClass: 'sketch-headings' }), 'handDrawn');
     assert.equal(resolveDiagramLook({ frontMatter: fm('drawing: sketch-headings'), slideClass: 'diagram' }), 'handDrawn');
   });
 
   test('but its body type stays clean', () => {
     assert.equal(resolveDiagramHandType({ frontMatter: fm('drawing: sketch-headings'), slideClass: 'diagram' }), false);
-    assert.equal(resolveDiagramHandType({ frontMatter: fm('theme: carta'), slideClass: 'sketch-headings' }), false);
+    assert.equal(resolveDiagramHandType({ frontMatter: fm('palette: carta'), slideClass: 'sketch-headings' }), false);
     assert.equal(resolveDiagramHandType({ frontMatter: fm('drawing: sketch'), slideClass: 'diagram' }), true);
   });
 });

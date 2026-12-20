@@ -444,12 +444,12 @@ export function inFrontMatter(getLine, lineNo) {
 	return true;
 }
 
-// The cursor's position on a `theme:` front-matter line, for theme-name
-// completion: the text before the cursor must be `theme:` then an optional
+// The cursor's position on a `palette:` front-matter line, for theme-name
+// completion: the text before the cursor must be `palette:` then an optional
 // partial value (no trailing content). Returns `{ from, typed }` (from = the
 // column where the value starts) or null.
 export function themeValuePosition(before) {
-	const m = before.match(/^(\s*theme:\s*)(\S*)$/);
+	const m = before.match(/^(\s*palette:\s*)(\S*)$/);
 	if (!m) return null;
 	return { from: m[1].length, typed: m[2] };
 }

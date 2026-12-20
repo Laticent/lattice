@@ -9,7 +9,7 @@ summary: A Windows-authored deck exported in the WRONG PALETTE because one front
 
 ## The bug
 
-A Windows-authored deck declaring `theme: cuoio` exported **entirely in the default palette**,
+A Windows-authored deck declaring `palette: cuoio` exported **entirely in the default palette**,
 silently. `lib/core/resolve-palette.js` was the one front-matter reader of ~55 whose regex lacked
 `\r?`, and the CLI (`lattice.js`, then `lattice-emulator.js`) calls it on raw file text *outside* the engine's `render()`, so
 nothing downstream could rescue it.
@@ -96,7 +96,7 @@ transaction).
 
 **The BOM is worse than the CRLF.** A UTF-8 BOM is what Notepad, PowerShell `>` / `Out-File` and
 Visual Studio emit *alongside* CRLF, and it defeats the same `^---` anchor. Measured: a BOM'd deck
-declaring `theme: cuoio` exported in `indaco`, lost its `size:`, and rendered its own front matter
+declaring `palette: cuoio` exported in `indaco`, lost its `size:`, and rendered its own front matter
 as a visible extra slide. It also diverged **by path** — `Blob.text()` strips a BOM during the
 UTF-8 decode, `fs.readFileSync(p, 'utf8')` does not — so the same file rendered correctly in the
 Studio and wrong through the CLI.

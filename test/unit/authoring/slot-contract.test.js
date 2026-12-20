@@ -21,7 +21,7 @@ const { ownClassOf } = require('../../helpers/slide-class.js');
 
 const vocab = buildVocab();
 const manifests = loadAll().filter((m) => m.slots);
-const FM = '---\ntheme: indaco\n---\n\n';
+const FM = '---\npalette: indaco\n---\n\n';
 const contractFindings = (md) => lintText(FM + md, { vocab }).filter((f) => f.rule === 'slot-contract');
 const inertFindings = (md) => lintText(FM + md, { vocab }).filter((f) => f.rule === 'variant-inert');
 

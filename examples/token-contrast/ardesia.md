@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 16:9
-theme: ardesia
+palette: ardesia
 pagination: true
 footer: "Ardesia · secondary + label tiers, light & dark"
 ---

@@ -42,7 +42,7 @@ describe('rawtext-close: `</name >` ends a RAWTEXT block before a slide separato
   }
 
   test('the issue repro (lens tags, front matter) renders three slides', () => {
-    const md = '---\nmarp: true\ntheme: indaco\n---\n<!-- _lens: brief -->\n\n# Board summary\n\n---\n\n# Withheld internal slide\n\n<style>\nsection { color: red; }\n</style >\n\n---\n<!-- _lens: brief -->\n\n# The ask\n\nApprove the budget.\n';
+    const md = '---\nmarp: true\npalette: indaco\n---\n<!-- _lens: brief -->\n\n# Board summary\n\n---\n\n# Withheld internal slide\n\n<style>\nsection { color: red; }\n</style >\n\n---\n<!-- _lens: brief -->\n\n# The ask\n\nApprove the budget.\n';
     assert.equal(sections(md), 3);
   });
 

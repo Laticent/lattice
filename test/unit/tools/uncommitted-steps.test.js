@@ -163,7 +163,7 @@ const EXPECTED_UNCOMMITTED = new Set([
 // instead of shipping.
 const EXPECTED_PR_OWNED = new Set([
   'build-stage-catalog.js', // lib/forms/cell/masthead
-  'build-theme-catalog.js', // lib/theme/edges.generated.mjs AND the palette catalog
+  'build-theme-catalog.js', // lib/palette/edges.generated.mjs AND the palette catalog
   'build-use-cases.js', // chat-tools.generated.ts + chat-tool-tiers.generated.ts, compiled from lib/use-cases manifests
   // Re-measured 2026-10-07: its whole write set is lib/packages/packages.generated.json,
   // lib/finishes/presets.generated.js, lib/motion/scenes.generated.js,
@@ -234,8 +234,8 @@ const EXPECTED_PR_OWNED = new Set([
   // Measured 2026-09-24: its whole write set is docs/src/lib/battuta/ltt.schema.json, which git
   // tracks — it is the generated half of guardrail G1, and build:check must compare it.
   'build-ltt-schema.js', // docs/src/lib/battuta
-  'derive-cat-ink.js', // themes/*.css
-  'derive-chart-cat-ink.js', // themes/*.css
+  'derive-cat-ink.js', // palettes/*.css
+  'derive-chart-cat-ink.js', // palettes/*.css
   'build-split-treatments.js', // engineering/decisions/*.md
 ]);
 
@@ -321,12 +321,12 @@ test('built-not-committed build steps', async (t) => {
 
   await t.test('the theme catalog is PR-owned, and so is its sibling output', () => {
     // build-theme-catalog.js writes docs/src/lib/theme-catalog.generated.ts AND
-    // lib/theme/edges.generated.mjs. It is the one generator whose outputs
+    // lib/palette/edges.generated.mjs. It is the one generator whose outputs
     // straddled the boundary; the catalog was pulled back to PR-owned so the step
     // is wholly PR-owned. Re-adding the catalog to the built-not-committed paths recreates
     // a step that can be neither skipped nor kept.
     assert.equal(isIgnored('docs/src/lib/theme-catalog.generated.ts'), false);
-    assert.equal(isIgnored('lib/theme/edges.generated.mjs'), false);
+    assert.equal(isIgnored('lib/palette/edges.generated.mjs'), false);
     // And the sanity check in the other direction: the bundles ARE ignored.
     assert.equal(isIgnored('dist/lattice.js'), true);
     assert.equal(isIgnored('docs/public/playground/lattice-playground.js'), true);

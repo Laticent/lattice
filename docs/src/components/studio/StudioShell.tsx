@@ -3012,12 +3012,12 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// that way regardless of the site mode. This is the deck-scoped sibling of the website mode
 	// toggle — it writes front matter, saved with the deck. Resolution precedence lives in
 	// @/lib/deck-theme.
-	// The deck's raw `theme:` (may be a `-dark` variant on an imported deck) and its
+	// The deck's raw `palette:` (may be a `-dark` variant on an imported deck) and its
 	// base palette (darkness lives on the `class:` axis, not the theme name, in the UI).
-	const deckThemeRaw = deckScalar(source, 'theme');
+	const deckThemeRaw = deckScalar(source, 'palette');
 	// What Auto renders when the deck's preset recommends a palette or a mode (D1,
 	// engineering/decisions/2026-11-20-deck-preset-study.md): Auto FOLLOWS the preset, and its label says so.
-	const presetTheme = presetRecommendation(source, 'theme');
+	const presetTheme = presetRecommendation(source, 'palette');
 	const presetColorMode = presetRecommendation(source, 'color-mode');
 	const deckThemeBase = deckThemeRaw.replace(/-dark$/, '');
 	// The deck's first-class `color-mode:` value — light/dark PIN a side, `system` follows
@@ -3035,8 +3035,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		settingsWrite(`Color mode → ${value === 'default' ? 'Theme default' : value}`, (s) => {
 			// `color-mode:` is the single home for deck color mode. Normalize a `-dark` theme name
 			// to its base, so the theme name can never disagree with the key.
-			const t = (getFrontMatter(s, 'theme') || '').trim();
-			const normalized = /-dark$/.test(t) ? writeFrontMatterLine(s, 'theme', t.replace(/-dark$/, '')) : s;
+			const t = (getFrontMatter(s, 'palette') || '').trim();
+			const normalized = /-dark$/.test(t) ? writeFrontMatterLine(s, 'palette', t.replace(/-dark$/, '')) : s;
 			return writeFrontMatterLine(normalized, 'color-mode', value === 'default' ? null : value);
 		});
 	// Icon + label for the current color-mode value (shared by the trigger + the menu).
@@ -3050,9 +3050,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	};
 	// The DECK's own THEME (front matter), independent of the website palette. The
 	// prominent/topbar picker is the WEBSITE theme; this Inspector control is the
-	// deck's — 'automatic' (no `theme:`) means the deck adopts the website theme.
+	// deck's — 'automatic' (no `palette:`) means the deck adopts the website theme.
 	const setDeckTheme = (name: string | null) =>
-		settingsWrite(name ? `Theme → ${name}` : 'Theme → Automatic', (s) => {
+		settingsWrite(name ? `Palette → ${name}` : 'Palette → Automatic', (s) => {
 			let out = s;
 			// Preserve dark encoded in an OUTGOING `-dark` theme name (import edge) as a
 			// `color-mode: dark` pin before we replace the theme, unless the deck already pins
@@ -3060,10 +3060,10 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			// The menu only offers base names, so `name` itself is never `-dark`.
 			//
 			// It writes the KEY, `color-mode:`, the single home for deck color mode.
-			const cur = (getFrontMatter(s, 'theme') || '').trim();
+			const cur = (getFrontMatter(s, 'palette') || '').trim();
 			const hasCanvasPin = !!(getFrontMatter(s, 'color-mode') || '').trim();
 			if (/-dark$/.test(cur) && !hasCanvasPin) out = writeFrontMatterLine(out, 'color-mode', 'dark');
-			return writeFrontMatterLine(out, 'theme', name);
+			return writeFrontMatterLine(out, 'palette', name);
 		});
 	// …and WRITE to it (the editor + every export update in lock-step).
 	const finish = registerValue(source, 'finish');
@@ -3295,7 +3295,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// The `_class:` CLASS vocabulary — every finish as its `finish-<x>` class (built-ins
 	// gain the prefix here; saved finishes already carry it).
 	const editorFinishClasses = React.useMemo(() => [...builtinFinishNames.map((b) => `finish-${b}`), ...savedFinishTokens], [builtinFinishNames, savedFinishTokens]);
-	// The `theme:` front-matter VALUE vocabulary — the built-in palettes + the user's
+	// The `palette:` front-matter VALUE vocabulary — the built-in palettes + the user's
 	// saved (Foundry) themes, so the editor completes a deck's own theme name.
 	const editorPalettes = React.useMemo(() => [...BUILTIN_PALETTES, ...renderThemes.map((t) => t.name)], [renderThemes]);
 	// FIX ALL AND ITS COUNT IN COMPOSE. The Source editor lints inside CodeMirror and owns both there; Compose
@@ -3796,7 +3796,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			const refused = photoNote.refused.length ? `Not added: ${photoNote.refused.map((r) => `${r.name} (${r.why})`).join('; ')}.` : undefined;
 			notify(photoNote.got ? `Added ${photoNote.got} ${photoNote.got === 1 ? 'photo' : 'photos'} from the file to your Library.` : 'No photos were added to your Library.', { description: refused });
 		};
-		// The saved themes/components/finishes the deck was exported with ride in the
+		// The saved palettes/components/finishes the deck was exported with ride in the
 		// file as package folders (portable-packages §4). They go through the SAME funnel
 		// as a Library import — same gates, same `-custom` rename, same refusals — so a
 		// `.lattice` file is never a side door around them. Two differences, both because
@@ -5176,8 +5176,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 
 	// ── Deck theme independence ──────────────────────────────────────────────
 	// The top-bar/Inspector palette picker is the WEBSITE theme — it tints the
-	// Studio chrome and any deck that declares no `theme:` of its own. A deck that
-	// DOES carry `theme:` front matter owns its palette: it renders in that theme
+	// Studio chrome and any deck that declares no `palette:` of its own. A deck that
+	// DOES carry `palette:` front matter owns its palette: it renders in that theme
 	// regardless of the website picker, and flipping the picker never restyles it.
 	// Mode (light/dark) stays a shared axis, except an explicit deck-dark pin
 	// (`color-mode:`, a `-dark` theme) wins over the site mode. resolveDeckTheme
@@ -5224,7 +5224,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const deckPackages = React.useMemo(() => {
 		// Only a theme the deck NAMES: an un-themed deck previews in the site picker's theme,
 		// which the file must not carry as if the deck depended on it.
-		const named = getFrontMatter(source, 'theme');
+		const named = getFrontMatter(source, 'palette');
 		const themeName = named && ownPreview.extraTheme?.name === named ? named : undefined;
 		const usedComps = new Set(usedLocalComponents.map((c) => c.name));
 		return {
@@ -7522,7 +7522,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// The six controls the BASIC tier shows, as elements rather than inline JSX, so the Basic
 	// list and their home sections render the SAME control — one source for each (HARD RULE #15).
 	const themeField = (
-		<Field setting="theme" desc="This deck's color palette." find="theme palette colors brand" help={<>Pinning a theme saves it <strong>with the deck</strong>, so it survives a change to the website theme and travels into every export. <strong>Auto</strong> (the link icon) follows the website theme instead.</>}>
+		<Field setting="palette" desc="This deck's color palette." find="theme palette colors brand" help={<>Pinning a theme saves it <strong>with the deck</strong>, so it survives a change to the website theme and travels into every export. <strong>Auto</strong> (the link icon) follows the website theme instead.</>}>
 			<CatalogSelect
 				ariaLabel="Choose deck theme"
 				swatchShape="round"
@@ -7533,7 +7533,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				// word — the same shape every auto head in both scopes now uses. It is
 				// safe to be this long again because the control owns a fixed half of
 				// its row and truncates (SETTING_ROW); it used to widen the whole row.
-				groups={[{ options: [{ value: AUTO_VALUE, label: autoHeadLabel(presetAutoLabel(source, 'theme', paletteLabel(palette), paletteLabel, (n) => BUILTIN_PALETTES.includes(n) || savedThemes.some((t) => t.name === n))), icon: <AutoIcon />, title: presetTheme && (BUILTIN_PALETTES.includes(presetTheme) || savedThemes.some((t) => t.name === presetTheme)) ? `Automatic — the preset's palette, ${paletteLabel(presetTheme)}. Pick another theme to override it.` : 'Automatic — follow the website theme (no theme pinned to the deck).' }] }, ...themeSelectGroups(savedMenu)]}
+				groups={[{ options: [{ value: AUTO_VALUE, label: autoHeadLabel(presetAutoLabel(source, 'palette', paletteLabel(palette), paletteLabel, (n) => BUILTIN_PALETTES.includes(n) || savedThemes.some((t) => t.name === n))), icon: <AutoIcon />, title: presetTheme && (BUILTIN_PALETTES.includes(presetTheme) || savedThemes.some((t) => t.name === presetTheme)) ? `Automatic — the preset's palette, ${paletteLabel(presetTheme)}. Pick another theme to override it.` : 'Automatic — follow the website theme (no theme pinned to the deck).' }] }, ...themeSelectGroups(savedMenu)]}
 			/>
 		</Field>
 	);

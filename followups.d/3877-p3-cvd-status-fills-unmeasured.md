@@ -12,9 +12,9 @@ source: https://github.com/Laticent/lattice/pull/3877
 # Nothing checks that a color-blind theme keeps its status fills apart
 
 why now   — THEME §4.1 says a theme built for a color-vision deficiency MUST keep its status fills apart for
-            that condition. The theme gate (`lib/theme/gate.js`, `CORE_CONTRAST_RULES`) measures contrast
+            that condition. The theme gate (`lib/palette/gate.js`, `CORE_CONTRAST_RULES`) measures contrast
             against the page, not how far apart the fills stay under a simulated deficiency, so an `a11y`
             theme can break the rule and still pass.
-where     — `lib/theme/gate.js`; the manifest's `cvd` field names the condition to simulate.
+where     — `lib/palette/gate.js`; the manifest's `cvd` field names the condition to simulate.
 done when — the gate simulates the theme's `cvd` condition, reports two status fills that fall too close, and a
             shared case in `spec/conformance/palette/` fails on a theme that breaks it.

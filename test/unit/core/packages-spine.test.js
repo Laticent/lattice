@@ -159,15 +159,15 @@ describe('readPackage — lenient (import) and writePackage', () => {
     assert.deepEqual(Object.keys(m), ['name', 'type', 'format', 'function']);
   });
 
-  test('a shipped theme, exported through the spine, is still a valid themes/ manifest (phase 5)', () => {
+  test('a shipped theme, exported through the spine, is still a valid palettes/ manifest (phase 5)', () => {
     // writePackage stamps `type` and `format` on every package. Until the theme schema
     // declared them, `additionalProperties: false` rejected the stamped manifest, so a theme
-    // that left the repo in a zip could not come back into themes/ as it was written.
+    // that left the repo in a zip could not come back into palettes/ as it was written.
     const { makeAjv } = require('../../../tools/manifest-schemas.js');
     const root = path.resolve(__dirname, '../../..');
-    const validate = makeAjv().compile(JSON.parse(fs.readFileSync(path.join(root, 'themes/theme.schema.json'), 'utf8')));
+    const validate = makeAjv().compile(JSON.parse(fs.readFileSync(path.join(root, 'palettes/theme.schema.json'), 'utf8')));
     for (const name of ['indaco', 'indaco-dark']) {
-      const dir = path.join(root, 'themes', name);
+      const dir = path.join(root, 'palettes', name);
       const files = Object.fromEntries(fs.readdirSync(dir).map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8')]));
       const r = readPackage(files, { type: 'theme', strict: true });
       assert.equal(r.ok, true, r.errors.join('\n'));
@@ -179,14 +179,14 @@ describe('readPackage — lenient (import) and writePackage', () => {
       assert.deepEqual(written, JSON.parse(files[`${name}.manifest.json`]));
     }
     // THE FAILING ARMS: another type, or another format, is refused by the schema itself.
-    const indaco = JSON.parse(fs.readFileSync(path.join(root, 'themes/indaco/indaco.manifest.json'), 'utf8'));
+    const indaco = JSON.parse(fs.readFileSync(path.join(root, 'palettes/indaco/indaco.manifest.json'), 'utf8'));
     assert.equal(validate({ ...indaco, type: 'finish' }), false);
     assert.equal(validate({ ...indaco, format: 2 }), false);
   });
 });
 
 describe('registry', () => {
-  const index = buildIndex([{ pkg: readPackage(themeFiles('indaco'), { type: 'theme' }).pkg, path: 'themes/indaco' }]);
+  const index = buildIndex([{ pkg: readPackage(themeFiles('indaco'), { type: 'theme' }).pkg, path: 'palettes/indaco' }]);
 
   test('a user package under a shipped name is registered as <name>-custom (§3.7)', () => {
     const reg = createRegistry(index);
@@ -220,8 +220,8 @@ describe('the build walk and the identity gate', () => {
       for (const [f, v] of Object.entries(files)) fs.writeFileSync(path.join(root, rel, f), v ?? '');
     };
     write('lib/components/statement/probe-card', componentFiles());
-    write('themes/harbor', themeFiles('harbor'));
-    write('themes', { 'README.md': '# not a package file' });
+    write('palettes/harbor', themeFiles('harbor'));
+    write('palettes', { 'README.md': '# not a package file' });
     return root;
   }
 
@@ -229,7 +229,7 @@ describe('the build walk and the identity gate', () => {
     const root = fixtureRepo();
     const found = discoverPackages({ root });
     assert.deepEqual(found.map((f) => [f.type, f.path, f.result.ok]), [
-      ['theme', 'themes/harbor', true],
+      ['theme', 'palettes/harbor', true],
       ['component', 'lib/components/statement/probe-card', true],
     ]);
   });

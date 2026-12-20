@@ -103,7 +103,7 @@ For 4K output:
 
 ```yaml
 ---
-theme: indaco
+palette: indaco
 size: 4K
 ---
 ```

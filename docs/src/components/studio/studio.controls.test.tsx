@@ -260,7 +260,7 @@ describe('Studio — every top-bar control responds', () => {
 		// three trio lenses independently found that setting a Deck name shredded a real deck's
 		// block. Drive a deck that HAS front matter, or this test proves nothing.
 		const user = await setup();
-		const rich = ['---', '# author note — keep me', 'theme: indaco', '_class: lead', 'style: |', '  section { color: red; }', 'tags: [alpha, beta]', '---', '', '<!-- @meta{layout=title} -->', '', '# Q4', '', 'body'].join('\n');
+		const rich = ['---', '# author note — keep me', 'palette: indaco', '_class: lead', 'style: |', '  section { color: red; }', 'tags: [alpha, beta]', '---', '', '<!-- @meta{layout=title} -->', '', '# Q4', '', 'body'].join('\n');
 		const editor = screen.getByLabelText('Deck source');
 		await user.click(editor);
 		await user.paste(rich);
@@ -845,11 +845,11 @@ describe('Studio — Inspector controls respond', () => {
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		const sitePaletteBefore = document.documentElement.getAttribute('data-palette');
 		// The Look group's grouped theme dropdown (Automatic / Curated / AA / More)
-		// now writes the DECK's own `theme:` front matter — the website palette (the
+		// now writes the DECK's own `palette:` front matter — the website palette (the
 		// chrome's `data-palette`) is untouched.
 		await user.click(await within(await findSection('Look')).findByRole('combobox', { name: 'Choose deck theme' }));
 		await user.click(await within(await findPopup('listbox')).findByRole('option', { name: /^Cuoio/ }));
-		expect(screen.getByLabelText('Deck source').textContent).toMatch(/theme:\s*cuoio/);
+		expect(screen.getByLabelText('Deck source').textContent).toMatch(/palette:\s*cuoio/);
 		expect(document.documentElement.getAttribute('data-palette')).toBe(sitePaletteBefore);
 	});
 
@@ -859,7 +859,7 @@ describe('Studio — Inspector controls respond', () => {
 		await user.click(await within(await findSection('Look')).findByRole('combobox', { name: 'Choose deck theme' }));
 		// An a11y/CVD palette is selectable and pins to the deck.
 		await user.click(await within(await findPopup('listbox')).findByRole('option', { name: /Deuteranopia/ }));
-		expect(screen.getByLabelText('Deck source').textContent).toMatch(/theme:\s*a11y-deuteranopia/);
+		expect(screen.getByLabelText('Deck source').textContent).toMatch(/palette:\s*a11y-deuteranopia/);
 	});
 
 	it('the Inspector deck-theme "Auto" clears the deck theme (follows the site)', async () => {
@@ -867,11 +867,11 @@ describe('Studio — Inspector controls respond', () => {
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		await user.click(await within(await findSection('Look')).findByRole('combobox', { name: 'Choose deck theme' }));
 		await user.click(await within(await findPopup('listbox')).findByRole('option', { name: /^Cuoio/ }));
-		expect(screen.getByLabelText('Deck source').textContent).toMatch(/theme:\s*cuoio/);
+		expect(screen.getByLabelText('Deck source').textContent).toMatch(/palette:\s*cuoio/);
 		await user.click(await within(await findSection('Look')).findByRole('combobox', { name: 'Choose deck theme' }));
 		// The compact auto row reads "Auto" now (was "Automatic — match site").
 		await user.click(await within(await findPopup('listbox')).findByRole('option', { name: /Auto/ }));
-		expect(screen.getByLabelText('Deck source').textContent).not.toMatch(/theme:\s*cuoio/);
+		expect(screen.getByLabelText('Deck source').textContent).not.toMatch(/palette:\s*cuoio/);
 	});
 
 	it('the top-bar control toggles light / dark mode', async () => {
@@ -1054,7 +1054,7 @@ describe('Studio — Inspector controls respond', () => {
 	// WIRING: that the real drawer controls call the lossless writer, on a real deck that
 	// has something to lose. #1254's control test was vacuous in exactly this way — it drove
 	// a deck with NO front matter, the one input where a whole-block rebuild destroys nothing.
-	const RICH_DECK = ['---', '# legal signed off on this footer', 'theme: indaco', '_class: lead', 'style: |', '  section.title h1 { color: red; }', 'tags: [alpha, beta]', '---', '', '<!-- @meta{layout=title} -->', '', '# Q4', '', 'body'].join('\n');
+	const RICH_DECK = ['---', '# legal signed off on this footer', 'palette: indaco', '_class: lead', 'style: |', '  section.title h1 { color: red; }', 'tags: [alpha, beta]', '---', '', '<!-- @meta{layout=title} -->', '', '# Q4', '', 'body'].join('\n');
 
 	/** Assert the deck source still carries every construct `parseFm`'s grammar cannot model. */
 	function expectFrontMatterIntact(label: string) {
@@ -1082,8 +1082,8 @@ describe('Studio — Inspector controls respond', () => {
 		expectFrontMatterIntact('Size');
 	});
 
-	it('the deck-theme dropdown SPLICES the existing theme: line, in place', async () => {
-		// `theme:` is the one key this deck already carries, so it exercises the splice path
+	it('the deck-theme dropdown SPLICES the existing palette: line, in place', async () => {
+		// `palette:` is the one key this deck already carries, so it exercises the splice path
 		// (the others insert). The whole-block rebuild also REORDERED the survivors, pushing
 		// the edited key to the end — so the position is part of the claim, not decoration.
 		const user = await setup();
@@ -1091,13 +1091,13 @@ describe('Studio — Inspector controls respond', () => {
 		await user.click(await within(await findSection('Look')).findByRole('combobox', { name: 'Choose deck theme' }));
 		await user.click(await within(await findPopup('listbox')).findByRole('option', { name: /^Cuoio/ }));
 		const src = screen.getByLabelText('Deck source').textContent ?? '';
-		expect(src).toMatch(/theme:\s*cuoio/);
+		expect(src).toMatch(/palette:\s*cuoio/);
 		expectFrontMatterIntact('Deck theme');
 		// …and it stayed where the author put it — first key in the block, ahead of `_class:`
 		// and the block scalar. (`textContent` on the editor drops the line breaks, so this
 		// asserts ORDER by offset rather than by line index.)
-		expect(src.indexOf('theme: cuoio')).toBeLessThan(src.indexOf('_class: lead'));
-		expect(src.indexOf('theme: cuoio')).toBeLessThan(src.indexOf('tags: [alpha, beta]'));
+		expect(src.indexOf('palette: cuoio')).toBeLessThan(src.indexOf('_class: lead'));
+		expect(src.indexOf('palette: cuoio')).toBeLessThan(src.indexOf('tags: [alpha, beta]'));
 	});
 
 	it('the Header field preserves front matter it did not come to change', async () => {

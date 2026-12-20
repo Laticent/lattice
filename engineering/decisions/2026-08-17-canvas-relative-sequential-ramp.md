@@ -7,7 +7,7 @@ summary: The sequential ramp derived 600-900 toward BLACK on every canvas, so on
 
 **2026-08-17 · branch `claude/seq-ramp-canvas-aware-ei9n55` · #1697**
 
-**Area:** `lib/base/base.tokens.css`, `lib/base/base.modifiers.css`, `themes/*.css`,
+**Area:** `lib/base/base.tokens.css`, `lib/base/base.modifiers.css`, `palettes/*.css`,
 `lib/components/chart/word-cloud/word-cloud.transform.js`, `tools/composed-contrast.js`
 (and `engineering/gotchas/css.md`)
 
@@ -217,7 +217,7 @@ is the fallback for any palette that declares none — a Studio-generated theme,
 `tools/new-theme.js` scaffold before its anchor is curated, a consumer palette.
 That reproduces exactly the collapse this note argues against (contrast is fine,
 since the poles live in the base; separation is the 1.08–1.90:1 span above), and
-nothing gates it: `--seq-500` is not in `lib/theme/derive.js`'s `REQUIRED_TOKENS`
+nothing gates it: `--seq-500` is not in `lib/palette/derive.js`'s `REQUIRED_TOKENS`
 nor in the scorecard's 91-token contract.
 
 > **Resolved 2026-08-17.** Both halves of that last sentence are now false —

@@ -156,7 +156,7 @@ test('a compare slide keeps its eyebrow and heading OUT of the column flow', () 
   //
   // NOT a claim about WebKit. This asserts the STRUCTURE the fix rests on and runs on
   // every PR; the raster spec remains the only oracle for the browser behavior itself.
-  const fm = '---\ntheme: indaco\nheader: A\nfooter: B\npagination: true\nmeta: M\n---\n\n'
+  const fm = '---\npalette: indaco\nheader: A\nfooter: B\npagination: true\nmeta: M\n---\n\n'
     + '<!-- _class: divider -->\n\n# S\n\n---\n\n';
   // The sample writes the record in either form (`@meta{math, …}` or `@meta{layout=math, …}`, LFM §2.3); a replace that
   // misses would leave no eyebrow and the test would pass for nothing, so it must hit.

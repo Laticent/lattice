@@ -121,15 +121,15 @@ async function bundle(): Promise<JSZip> {
 	return JSZip.loadAsync(await arrayBuffer(blobs[0]));
 }
 
-const BASE = 'https://site/playground/v/abc/themes/';
+const BASE = 'https://site/playground/v/abc/palettes/';
 const SAVED = { name: 'brand', css: "/* @theme brand */\n@import 'lattice';\n:root{--accent:#123456}" };
 
 describe('exportMarp — the bundle carries a saved theme', () => {
 	it('writes the saved theme’s own CSS instead of falling back to indaco', async () => {
 		await exportMarp('---\ntheme: brand\n---\n\n# Hi', 'deck', 'brand', BASE, { includeAgent: false, extraTheme: SAVED });
 		const zip = await bundle();
-		expect(await zip.file('deck/themes/brand.css')?.async('string')).toContain('--accent:#123456');
-		expect(zip.file('deck/themes/indaco.css')).toBeNull();
+		expect(await zip.file('deck/palettes/brand.css')?.async('string')).toContain('--accent:#123456');
+		expect(zip.file('deck/palettes/indaco.css')).toBeNull();
 		expect(await zip.file('deck/README.md')?.async('string')).toBe('palette: brand');
 	});
 
@@ -137,14 +137,14 @@ describe('exportMarp — the bundle carries a saved theme', () => {
 		const child = { name: 'brand', css: "/* @theme brand */\n@import 'indaco';\n:root{--accent:#123456}" };
 		await exportMarp('# Hi', 'deck', 'brand', BASE, { includeAgent: false, extraTheme: child });
 		const zip = await bundle();
-		expect(zip.file('deck/themes/brand.css')).not.toBeNull();
-		expect(zip.file('deck/themes/indaco.css')).not.toBeNull();
+		expect(zip.file('deck/palettes/brand.css')).not.toBeNull();
+		expect(zip.file('deck/palettes/indaco.css')).not.toBeNull();
 	});
 
 	it('guards the saved theme against a `</style>` break-out (#22)', async () => {
 		const hostile = { name: 'brand', css: "/* @theme brand */\n:root{--x:'</style><img src=x>'}" };
 		await exportMarp('# Hi', 'deck', 'brand', BASE, { includeAgent: false, extraTheme: hostile });
-		const css = await (await bundle()).file('deck/themes/brand.css')?.async('string');
+		const css = await (await bundle()).file('deck/palettes/brand.css')?.async('string');
 		expect(css).not.toMatch(/<\/style/i);
 	});
 
@@ -154,7 +154,7 @@ describe('exportMarp — the bundle carries a saved theme', () => {
 		await exportMarp('---\ntheme: brand\n---\n\n# Hi', 'deck', 'brand', BASE, { includeAgent: false, extraTheme: SAVED });
 		const zip = await bundle();
 		const settings = JSON.parse((await zip.file('deck/.vscode/settings.json')?.async('string')) ?? '{}');
-		expect(settings.themes).toEqual(['lattice.css', 'themes/brand.css']);
+		expect(settings.themes).toEqual(['lattice.css', 'palettes/brand.css']);
 		expect(await zip.file('deck/deck.md')?.async('string')).not.toContain('lattice-vscode.css');
 		expect(zip.file('deck/lattice-vscode.css')).toBeNull();
 		expect(zip.file('deck/.vscode/themes/lattice.css')).toBeNull(); // the engine's built stub is not shipped either
@@ -163,8 +163,8 @@ describe('exportMarp — the bundle carries a saved theme', () => {
 	it('still fetches a shipped theme, with its dark companion', async () => {
 		await exportMarp('# Hi', 'deck', 'indaco', BASE, { includeAgent: false });
 		const zip = await bundle();
-		expect(zip.file('deck/themes/indaco.css')).not.toBeNull();
-		expect(zip.file('deck/themes/indaco-dark.css')).not.toBeNull();
+		expect(zip.file('deck/palettes/indaco.css')).not.toBeNull();
+		expect(zip.file('deck/palettes/indaco-dark.css')).not.toBeNull();
 	});
 
 	it('fails with the theme’s name when it can’t bundle it, and downloads nothing', async () => {
@@ -187,8 +187,8 @@ describe('exportMarp — the bundle carries a saved theme', () => {
 	it('ignores a saved theme whose name isn’t the palette being exported', async () => {
 		await exportMarp('# Hi', 'deck', 'indaco', BASE, { includeAgent: false, extraTheme: SAVED });
 		const zip = await bundle();
-		expect(zip.file('deck/themes/brand.css')).toBeNull();
-		expect(zip.file('deck/themes/indaco.css')).not.toBeNull();
+		expect(zip.file('deck/palettes/brand.css')).toBeNull();
+		expect(zip.file('deck/palettes/indaco.css')).not.toBeNull();
 	});
 });
 

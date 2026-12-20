@@ -43,16 +43,16 @@ describe('PluginsSettings', () => {
 	});
 
 	it('writes the plugin into the deck front matter, keeping what was there', () => {
-		const h = harness('---\ntheme: indaco\n---\n\n# Hi\n');
+		const h = harness('---\npalette: indaco\n---\n\n# Hi\n');
 		fireEvent.click(screen.getByRole('checkbox', { name: /List Mermaid diagrams in this deck/ }));
-		expect(h.written()).toBe('---\ntheme: indaco\nplugins: [mermaid]\n---\n\n# Hi\n');
+		expect(h.written()).toBe('---\npalette: indaco\nplugins: [mermaid]\n---\n\n# Hi\n');
 		expect(h.label()).toBe('Plugins → list mermaid');
 	});
 
 	it('removes the key when the last listed plugin is unlisted', () => {
-		const h = harness('---\ntheme: indaco\nplugins: [math]\n---\n\n# Hi\n');
+		const h = harness('---\npalette: indaco\nplugins: [math]\n---\n\n# Hi\n');
 		fireEvent.click(screen.getByRole('checkbox', { name: /List Math in this deck/ }));
-		expect(h.written()).toBe('---\ntheme: indaco\n---\n\n# Hi\n');
+		expect(h.written()).toBe('---\npalette: indaco\n---\n\n# Hi\n');
 	});
 
 	it('flags a listed name no plugin has, and removes it', () => {

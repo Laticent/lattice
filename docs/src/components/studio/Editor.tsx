@@ -144,8 +144,8 @@ function docString(doc: Text): string {
 // Studio, pasting the SAME deck with and without the BOM:
 //
 //   clean  slide 1 renders `One / body`, with pagination marks
-//   BOM    slide 1 renders `theme: indaco paginate: true` — the front matter itself,
-//          set as the slide, with `theme:`, `size:` and `paginate:` all ignored
+//   BOM    slide 1 renders `palette: indaco paginate: true` — the front matter itself,
+//          set as the slide, with `palette:`, `size:` and `paginate:` all ignored
 //
 // and it persisted and survived a reload, so the corruption was durable rather than a
 // transient paint. Front matter is not front matter when a BOM precedes it: the block
@@ -520,8 +520,8 @@ export const Editor = React.forwardRef<EditorHandle, {
 	/** `_class:` slide-level CLASS vocabulary — every finish as its `finish-<x>`
 	 *  class. Drives the `_class:`-line completion only (not lint). */
 	completionFinishClasses?: string[];
-	/** `theme:` front-matter VALUE vocabulary — the palettes a deck can name
-	 *  (built-in + saved). Drives the `theme:`-value completion only. */
+	/** `palette:` front-matter VALUE vocabulary — the palettes a deck can name
+	 *  (built-in + saved). Drives the `palette:`-value completion only. */
 	completionPalettes?: string[];
 	/** The `_class:` completion's modifier registry (groups, surfaces, exclusive axes),
 	 *  fetched after hydration (src/pages/studio/modifier-vocab.json.ts). Absent → the

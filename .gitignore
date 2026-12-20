@@ -34,7 +34,7 @@ tokenization/
 !kit/*.pdf
 !test/integration/baseline-decks/*.pdf
 !docs/*.pdf
-!themes/*.pdf
+!palettes/*.pdf
 
 # esbuild check tempfiles — produced next to the bundles by
 # `npm run runtime:check` / `cli:check`. The scripts clean up on
@@ -90,11 +90,11 @@ lib/plugins/**/.regr-*
 examples/**/.regr-*
 exemplars/**/.regr-*
 design/.regr-*
-themes/.regr-*
+palettes/.regr-*
 test/integration/baseline-decks/.regr-*
 
 # emulator render sidecars next to the palette-audit deck
-themes/*.html
+palettes/*.html
 
 # Agent isolation worktrees (transient; auto-cleaned)
 .claude/worktrees/
@@ -183,13 +183,13 @@ platform-suite-artifacts/
 /test-results/
 
 # The engine's publish folder: only its manifest is source. `tools/stage-engine-package.js` stages
-# lattice.js, lib/, dist/, themes/ and the shipped docs here for `npm pack`, and removes them after.
+# lattice.js, lib/, dist/, palettes/ and the shipped docs here for `npm pack`, and removes them after.
 # Listed one by one, not `/packages/lattice/*`: a blanket ignore hides the folder from Biome too
 # (the lint-coverage probe). test/unit/tools/stage-engine-package.test.js keeps this list in step.
 /packages/lattice/lattice.js
 /packages/lattice/dist/
 /packages/lattice/lib/
-/packages/lattice/themes/
+/packages/lattice/palettes/
 /packages/lattice/design/
 /packages/lattice/README.md
 /packages/lattice/LICENSE

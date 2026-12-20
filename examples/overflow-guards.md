@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 fit: trim
 header: "Lattice · fit: trim"

@@ -1,7 +1,7 @@
 // Renaming a saved asset, propagated into the decks that use it.
 //
 // WHY THIS EXISTS. A saved asset is referenced by NAME, and the name is the wiring,
-// not a label: a deck says `theme: midnight` in its front matter, `<!-- _class:
+// not a label: a deck says `palette: midnight` in its front matter, `<!-- _class:
 // finish-velvet -->` on a slide, `<!-- _class: scorecard -->` for a component. Rename
 // the asset and every one of those references points at something that no longer
 // exists — the deck renders unstyled, the linter reports an unknown component, and
@@ -74,9 +74,9 @@ export function renameAssetInSource(source: string, kind: RenamableKind, from: s
 	let out = text;
 	let hits = 0;
 
-	// Deck-wide front matter: `theme:` for a theme, `finish:` for a finish. A
+	// Deck-wide front matter: `palette:` for a theme, `finish:` for a finish. A
 	// component is never a deck-wide key.
-	const fmKey = kind === 'theme' ? 'theme' : kind === 'finish' ? 'finish' : null;
+	const fmKey = kind === 'theme' ? 'palette' : kind === 'finish' ? 'finish' : null;
 	if (fmKey && getFrontMatter(out, fmKey)?.trim() === from) {
 		out = writeFrontMatterLine(out, fmKey, to);
 		hits += 1;

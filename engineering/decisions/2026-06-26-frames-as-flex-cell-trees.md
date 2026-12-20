@@ -326,7 +326,7 @@ methodology bug caught in review.
 
 ```sh
 export CHROME_PATH=$(ls /root/.cache/puppeteer/chrome/linux-*/chrome-linux64/chrome | head -1)
-FM='---\nmarp: true\ntheme: cuoio\npaginate: true\nheader: "X"\nfooter: "Y"\nmeta: "Z"\nform: standard\n---'
+FM='---\nmarp: true\npalette: cuoio\npaginate: true\nheader: "X"\nfooter: "Y"\nmeta: "Z"\nform: standard\n---'
 # 1. Author ONE deck body with deliberately UNEVEN cell content (1-line vs 3-line) — see C.
 # 2. grid.md = FM + body as-is.  3. flex.md = FM + body + a <style> applying the §A recipe,
 #    with the layout class DOUBLED for specificity (e.g. section.matrix-2x2.matrix-2x2 > ul {…}).

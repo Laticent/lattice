@@ -44,7 +44,7 @@ describe('theme-library — graceful degradation', () => {
 });
 
 // A shipped name is reserved (2026-09-23-portable-packages.md §3.7). Before this, a
-// theme saved as `indaco` re-skinned every deck in the workspace saying `theme: indaco`.
+// theme saved as `indaco` re-skinned every deck in the workspace saying `palette: indaco`.
 describe('theme-library — a shipped name saves as <name>-custom', () => {
 	const css = "/* @theme indaco */\n@import 'lattice';\n:root{--accent:#123456}";
 

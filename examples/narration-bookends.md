@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 footer: "Laticent · narration bookends"
 greeting: "{greeting}, and welcome to a short tour of narration bookends."

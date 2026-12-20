@@ -54,7 +54,7 @@ function renderAt(markdown, key, level) {
   if (!fs.existsSync(html)) throw new Error(`emulator produced no HTML sidecar for ${key}`);
   return html;
 }
-const deck = (body) => `---\nmarp: true\ntheme: indaco\n---\n\n${body.trim()}\n`;
+const deck = (body) => `---\nmarp: true\npalette: indaco\n---\n\n${body.trim()}\n`;
 // The same deck with an ordinary, over-long running footer — the shape that made the
 // reader pill paint an opaque capsule across the confidentiality line it was reporting.
 // 211 characters — the shape 2026-07-27-footer-band-allocation.md measures as its worked
@@ -62,7 +62,7 @@ const deck = (body) => `---\nmarp: true\ntheme: indaco\n---\n\n${body.trim()}\n`
 // Long enough that the landscape band, which takes ~119, truncates it beyond argument —
 // a marginal fixture would make the assertions below pass for the wrong reason.
 const FOOTER_TEXT = 'CONFIDENTIAL — this document is provided solely to the named recipient and may not be copied, distributed, disclosed or otherwise made available to any other party without the prior written consent of the issuer';
-const deckWithFooter = (body) => `---\nmarp: true\ntheme: indaco\nfooter: "${FOOTER_TEXT}"\n---\n\n${body.trim()}\n`;
+const deckWithFooter = (body) => `---\nmarp: true\npalette: indaco\nfooter: "${FOOTER_TEXT}"\n---\n\n${body.trim()}\n`;
 
 // An ellipsed label. The section fits, the cell fits; only the <strong> loses text —
 // and it has no element children, which is the shape that made this case unreachable
@@ -350,9 +350,9 @@ describe('the reader SEES the content-clipped pill (real export, computed style)
   // assertion would pass for the wrong reason.
   const LOGO_SRC = path.join(ROOT, 'test', 'fixtures', 'acme-logo.svg');
   const deckWithLogo = (body) =>
-    `---\nmarp: true\ntheme: indaco\nlogo: ${LOGO_SRC}\n---\n\n${body.trim()}\n`;
+    `---\nmarp: true\npalette: indaco\nlogo: ${LOGO_SRC}\n---\n\n${body.trim()}\n`;
   const deckWithBrandLogo = (body) =>
-    `---\nmarp: true\ntheme: indaco\nlogo: ${LOGO_SRC} brand plate\n---\n\n${body.trim()}\n`;
+    `---\nmarp: true\npalette: indaco\nlogo: ${LOGO_SRC} brand plate\n---\n\n${body.trim()}\n`;
 
   async function corners(cls, key, build = deck) {
     const html = renderAt(build(CORNER(cls)), key, 'author');
@@ -462,7 +462,7 @@ describe('the reader SEES the content-clipped pill (real export, computed style)
     // one, a repositioned one, or none. That is what replaced `--corner-logo-reserve`.
     const ref = await corners('content', 'capsule-logo-none');
     const moved = (body) =>
-      `---\nmarp: true\ntheme: indaco\nlogo: ${LOGO_SRC} bottom-center\n---\n\n${body.trim()}\n`;
+      `---\nmarp: true\npalette: indaco\nlogo: ${LOGO_SRC} bottom-center\n---\n\n${body.trim()}\n`;
     for (const [cls, key, build] of [
       ['content', 'capsule-logo-plain', deckWithLogo],
       ['content confidential', 'capsule-logo-stamp', deckWithLogo],
@@ -515,7 +515,7 @@ describe('the reader SEES the content-clipped pill (real export, computed style)
       // `venue: laptop` on the narrow presets: a slide read in a hand drops its footer text (handheld
       // chrome, fit-everywhere-model.md §24), so the running footer this sweep guards prints on a narrow
       // deck only at laptop or a room venue, which is where the pill could still cross it.
-      const fm = `---\nmarp: true\ntheme: indaco\n${size ? `size: ${size}\nvenue: laptop\n` : ''}footer: "${FOOTER_TEXT}"\n---\n\n`;
+      const fm = `---\nmarp: true\npalette: indaco\n${size ? `size: ${size}\nvenue: laptop\n` : ''}footer: "${FOOTER_TEXT}"\n---\n\n`;
       const html = renderAt(fm + ELLIPSIS.trim() + '\n', `preset-${name}`);
       const page = await browser.newPage();
       const settled = await trackPageWork(page);

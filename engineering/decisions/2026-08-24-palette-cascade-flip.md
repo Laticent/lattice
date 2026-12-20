@@ -34,7 +34,7 @@ builds-on: 2026-08-11-palette-concat-signoff.md
 **2026-08-24 · #1527 · branch `claude/status-trio-monochromacy-respacing-s7jzuq`**
 
 **Area:** `lattice-emulator.js`, `lib/core/export-shell-marks.js`, `tools/palette-sweep.js`,
-`tools/check-ownership.js`, `tools/composed-contrast.js`, `themes/*.css`,
+`tools/check-ownership.js`, `tools/composed-contrast.js`, `palettes/*.css`,
 `lib/base/base.tokens.css`
 
 ## 1. What actually changed
@@ -272,7 +272,7 @@ checker, not by this branch.
 Its one regressing configuration is `carbone` at `color-mode: light`, where the stamp goes
 **7.43:1 → 2.60:1** (carbone's near-black `#0E0E10` on `--fail`'s light arm `#A22525`, where
 the engine's white used to paint). **It is not a blocker, for a reason the repo wrote down in
-advance rather than one invented here:** `themes/carbone.manifest.json` declares
+advance rather than one invented here:** `palettes/carbone.manifest.json` declares
 `modes: ["dark"]` and its note says an author needing a light carbone "should pick a different
 palette rather than override color-scheme"; `paired-token-parity.test.js` exempts carbone's
 flat `--on-accent` explicitly, records that `section.light` DOES reach past its pin, and

@@ -15,12 +15,12 @@ const path = require('node:path');
 
 /**
  * Evaluate the generated config the way a recipient's marp-cli does — from a
- * real bundle-shaped directory, since the config readdir's `themes/` at load.
+ * real bundle-shaped directory, since the config readdir's `palettes/` at load.
  */
 function requireGeneratedConfig(src) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'marp-bundle-test-'));
-  fs.mkdirSync(path.join(dir, 'themes'));
-  fs.writeFileSync(path.join(dir, 'themes', 'indaco.css'), '/* */');
+  fs.mkdirSync(path.join(dir, 'palettes'));
+  fs.writeFileSync(path.join(dir, 'palettes', 'indaco.css'), '/* */');
   fs.writeFileSync(path.join(dir, 'lattice.css'), '/* */');
   const file = path.join(dir, 'marp.config.cjs');
   fs.writeFileSync(file, src);
@@ -168,7 +168,7 @@ describe('marp-bundle spec', () => {
     );
   });
 
-  test('marp.config.cjs builds a themeSet from root lattice.css + themes/', () => {
+  test('marp.config.cjs builds a themeSet from root lattice.css + palettes/', () => {
     assert.match(MARP_CONFIG_CJS, /themeSet/);
     assert.match(MARP_CONFIG_CJS, /allowLocalFiles/);
     // lattice.css is registered from the bundle ROOT (not dist/), since the
@@ -195,9 +195,9 @@ describe('marp-bundle spec', () => {
   });
 
   test('vscodeSettings registers the bundled themes for Marp VS Code', () => {
-    const s = vscodeSettings(['lattice.css', 'themes/indaco.css', 'themes/indaco-dark.css']);
+    const s = vscodeSettings(['lattice.css', 'palettes/indaco.css', 'palettes/indaco-dark.css']);
     const parsed = JSON.parse(s);
-    assert.deepEqual(parsed['markdown.marp.themes'], ['lattice.css', 'themes/indaco.css', 'themes/indaco-dark.css']);
+    assert.deepEqual(parsed['markdown.marp.themes'], ['lattice.css', 'palettes/indaco.css', 'palettes/indaco-dark.css']);
     // Mirrors marp.config.cjs's html:true — the extension also escapes raw HTML
     // by default, which printed the runtime <script> tags across the preview.
     assert.equal(parsed['markdown.marp.html'], 'all');
@@ -241,7 +241,7 @@ describe('marp-bundle spec', () => {
   // fresh marp-cli install (the comment on `readme`). These pin the steps and the facts a
   // newcomer depends on, in the words VS Code itself shows.
   test('readme walks VS Code step by step, in the order that works', () => {
-    const r = readme({ name: 'demo', palette: 'indaco', themes: ['lattice.css', 'themes/indaco.css'] });
+    const r = readme({ name: 'demo', palette: 'indaco', themes: ['lattice.css', 'palettes/indaco.css'] });
     const steps = ['**Open this folder.**', '**Trust the folder.**', '**Install Marp for VS Code.**', '**Open the deck.**', '**Open the preview.**', "**Turn on the deck's scripts (required).**", '**Export.**'];
     let at = -1;
     for (const step of steps) {

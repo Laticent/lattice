@@ -7,7 +7,7 @@ import { CHROME, expect, expectNotice, gotoStudio, notices, persistedSource, pre
 // the Studio's own setting, so Filo's Undo never reached it. Now each Apply raises one toast, named for what it applied,
 // with Undo.
 
-const DECK = ['---', 'theme: indaco', '---', '', '# One', '', 'A slide.', ''].join('\n');
+const DECK = ['---', 'palette: indaco', '---', '', '# One', '', 'A slide.', ''].join('\n');
 
 async function saveInFoundry(page: Page, tab: 'Finish' | 'Theme', label: string) {
 	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();

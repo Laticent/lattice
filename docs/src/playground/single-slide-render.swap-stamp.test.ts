@@ -25,7 +25,7 @@ vi.mock('./font-embed.js', () => ({ previewFontFaceCss: () => '' }));
 import { renderMarkdown } from '../lib/render-engine';
 import { clearDeckMemo, clearSanitizeMemo, clearSliceCache, createSingleSlideRenderer } from './single-slide-render';
 
-const opts = { themeBase: 'https://x/themes/', runtimeUrl: 'https://x/rt.js' };
+const opts = { themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' };
 const engine = () => renderMarkdown as unknown as ReturnType<typeof vi.fn>;
 
 const slide = (word: string, n: number) => `# ${word} ${n}\n\nBody copy for ${word} slide ${n}.\n`;

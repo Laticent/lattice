@@ -87,7 +87,7 @@ Vocabulary 2 is invisible to vocabulary 1's parser, and **more invisible than it
 `KNOWN_DIRECTIVES` filters only what gets applied as a section attribute. Reproduced:
 
 ```js
-parseFrontMatter('---\ntheme: indaco\ncolor-mode: dark\nspectrum-edge: left\nfoo: bar\n---')
+parseFrontMatter('---\npalette: indaco\ncolor-mode: dark\nspectrum-edge: left\nfoo: bar\n---')
 → { theme: 'indaco', foo: 'bar' }        // color-mode and spectrum-edge are GONE
 ```
 
@@ -101,7 +101,7 @@ certify a deck full of unregistered hyphenated keys as clean.
 `spectrum:` is not a "directive" by the engine's own definition, yet:
 
 ```
-render('---\ntheme: indaco\nspectrum: off\nstamp: dot\n---\n\n# T')
+render('---\npalette: indaco\nspectrum: off\nstamp: dot\n---\n\n# T')
   base       →  <section id="1" class="content form">
   with keys  →  <section id="1" class="stamp-dot spectrum-off content form">
 ```

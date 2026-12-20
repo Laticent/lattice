@@ -13,23 +13,23 @@ const fm = (body: string, deck = '# Deck') => `---\n${body}\n---\n\n${deck}`;
 
 describe('deckThemeName', () => {
 	it('reads the deck theme from front matter', () => {
-		expect(deckThemeName(fm('theme: cuoio'))).toBe('cuoio');
+		expect(deckThemeName(fm('palette: cuoio'))).toBe('cuoio');
 	});
 	it('unquotes a quoted value', () => {
-		expect(deckThemeName(fm('theme: "cuoio-dark"'))).toBe('cuoio-dark');
+		expect(deckThemeName(fm('palette: "cuoio-dark"'))).toBe('cuoio-dark');
 	});
 	it('is null when the deck declares none', () => {
 		expect(deckThemeName(fm('size: 16:9'))).toBeNull();
 		expect(deckThemeName('# No front matter')).toBeNull();
 	});
-	it('only reads the leading block, not a `theme:` in the body', () => {
-		expect(deckThemeName('# Deck\n\ntheme: cuoio')).toBeNull();
+	it('only reads the leading block, not a `palette:` in the body', () => {
+		expect(deckThemeName('# Deck\n\npalette: cuoio')).toBeNull();
 	});
 });
 
 describe('resolveDeckTheme — palette independence', () => {
 	it('deck theme wins over the site palette', () => {
-		const r = resolveDeckTheme(fm('theme: cuoio'), { sitePalette: 'indaco', siteMode: 'light', isKnownTheme });
+		const r = resolveDeckTheme(fm('palette: cuoio'), { sitePalette: 'indaco', siteMode: 'light', isKnownTheme });
 		expect(r.palette).toBe('cuoio');
 		expect(r.fromDeck).toBe(true);
 	});
@@ -41,13 +41,13 @@ describe('resolveDeckTheme — palette independence', () => {
 	});
 
 	it('an unknown deck theme falls back to the site palette (no 404)', () => {
-		const r = resolveDeckTheme(fm('theme: typo-theme'), { sitePalette: 'indaco', siteMode: 'light', isKnownTheme });
+		const r = resolveDeckTheme(fm('palette: typo-theme'), { sitePalette: 'indaco', siteMode: 'light', isKnownTheme });
 		expect(r.palette).toBe('indaco');
 		expect(r.fromDeck).toBe(false);
 	});
 
 	it('honors a saved (non-builtin but registered) theme name', () => {
-		const r = resolveDeckTheme(fm('theme: my-brand'), { sitePalette: 'indaco', siteMode: 'light', isKnownTheme });
+		const r = resolveDeckTheme(fm('palette: my-brand'), { sitePalette: 'indaco', siteMode: 'light', isKnownTheme });
 		expect(r.palette).toBe('my-brand');
 		expect(r.fromDeck).toBe(true);
 	});
@@ -57,7 +57,7 @@ describe('resolveDeckTheme — palette independence', () => {
 		// so stripping `-dark` would 404 `noir.css`. The exact name must survive so the
 		// Studio memo finds it and passes its CSS as extraTheme.
 		const known2 = (n: string) => n === 'noir-dark';
-		const r = resolveDeckTheme(fm('theme: noir-dark'), { sitePalette: 'indaco', siteMode: 'light', isKnownTheme: known2 });
+		const r = resolveDeckTheme(fm('palette: noir-dark'), { sitePalette: 'indaco', siteMode: 'light', isKnownTheme: known2 });
 		expect(r.palette).toBe('noir-dark'); // NOT stripped to "noir"
 		expect(r.fromDeck).toBe(true);
 		expect(r.pinnedDark).toBe(true);
@@ -66,16 +66,16 @@ describe('resolveDeckTheme — palette independence', () => {
 
 describe('resolveDeckTheme — mode is a shared axis, deck-dark pins win', () => {
 	it('an un-pinned deck follows the site mode', () => {
-		const light = resolveDeckTheme(fm('theme: cuoio'), { sitePalette: 'indaco', siteMode: 'light', isKnownTheme });
+		const light = resolveDeckTheme(fm('palette: cuoio'), { sitePalette: 'indaco', siteMode: 'light', isKnownTheme });
 		expect(light.mode).toBe('light');
 		expect(light.pinnedDark).toBe(false);
-		const dark = resolveDeckTheme(fm('theme: cuoio'), { sitePalette: 'indaco', siteMode: 'dark', isKnownTheme });
+		const dark = resolveDeckTheme(fm('palette: cuoio'), { sitePalette: 'indaco', siteMode: 'dark', isKnownTheme });
 		expect(dark.mode).toBe('dark');
 		expect(dark.pinnedDark).toBe(false);
 	});
 
 	it('a `-dark` deck theme pins dark and ignores a light site', () => {
-		const r = resolveDeckTheme(fm('theme: cuoio-dark'), { sitePalette: 'indaco', siteMode: 'light', isKnownTheme });
+		const r = resolveDeckTheme(fm('palette: cuoio-dark'), { sitePalette: 'indaco', siteMode: 'light', isKnownTheme });
 		expect(r.palette).toBe('cuoio'); // base palette; mode carries the dark
 		expect(r.mode).toBe('dark');
 		expect(r.pinnedDark).toBe(true);
@@ -102,12 +102,12 @@ describe('resolveDeckTheme — mode is a shared axis, deck-dark pins win', () =>
 	});
 
 	it('an un-pinned deck yields no forced mode (follows the site)', () => {
-		const r = resolveDeckTheme(fm('theme: cuoio'), { sitePalette: 'indaco', siteMode: 'dark', isKnownTheme });
+		const r = resolveDeckTheme(fm('palette: cuoio'), { sitePalette: 'indaco', siteMode: 'dark', isKnownTheme });
 		expect(pinnedMode(r)).toBeUndefined();
 	});
 
 	it('deck theme + `color-mode: dark` → themed AND dark-pinned', () => {
-		const r = resolveDeckTheme(fm('theme: cuoio\ncolor-mode: dark'), { sitePalette: 'indaco', siteMode: 'light', isKnownTheme });
+		const r = resolveDeckTheme(fm('palette: cuoio\ncolor-mode: dark'), { sitePalette: 'indaco', siteMode: 'light', isKnownTheme });
 		expect(r.palette).toBe('cuoio');
 		expect(r.mode).toBe('dark');
 		expect(r.pinnedDark).toBe(true);
@@ -165,7 +165,7 @@ describe('resolveDeckTheme — the first-class color-mode: key', () => {
 	});
 
 	it('`color-mode:` overrides a `-dark` theme (explicit system defers to the viewer)', () => {
-		const r = resolveDeckTheme(fm('theme: cuoio-dark\ncolor-mode: system'), { sitePalette: 'indaco', siteMode: 'light', isKnownTheme });
+		const r = resolveDeckTheme(fm('palette: cuoio-dark\ncolor-mode: system'), { sitePalette: 'indaco', siteMode: 'light', isKnownTheme });
 		expect(r.palette).toBe('cuoio');
 		expect(r.pinnedDark).toBe(false);
 		expect(r.colorMode).toBe('system');
@@ -182,7 +182,7 @@ describe('resolveDeckTheme — the first-class color-mode: key', () => {
 	});
 
 	it('an INDENTED `class:` is not the deck register either', () => {
-		const r = resolveDeckTheme(fm('style: |\n  class: dark\ntheme: indaco'), { sitePalette: 'laguna', siteMode: 'light', isKnownTheme });
+		const r = resolveDeckTheme(fm('style: |\n  class: dark\npalette: indaco'), { sitePalette: 'laguna', siteMode: 'light', isKnownTheme });
 		expect(r.pinnedDark).toBe(false);
 		expect(r.colorMode).toBe(null);
 	});
@@ -192,7 +192,7 @@ describe('resolveDeckTheme — the first-class color-mode: key', () => {
 // color mode. No shipped preset sets either yet, so these arms run on a probe preset.
 
 describe('resolveDeckTheme — a preset recommendation (P0)', () => {
-	const PROBE = { label: 'Probe', desc: '', values: { theme: 'cuoio', 'color-mode': 'dark' } };
+	const PROBE = { label: 'Probe', desc: '', values: { palette: 'cuoio', 'color-mode': 'dark' } };
 	const withProbe = <T,>(f: () => T): T => withPresetTable({ ...PRESETS, probe: PROBE }, f);
 	const site = { sitePalette: 'indaco', siteMode: 'light' as const, isKnownTheme };
 
@@ -208,17 +208,17 @@ describe('resolveDeckTheme — a preset recommendation (P0)', () => {
 
 	it('a key the deck writes, or a -dark theme, wins over the recommendation; a class word does not', () => {
 		withProbe(() => {
-			expect(resolveDeckTheme(fm('preset: probe\ntheme: laguna\ncolor-mode: light'), site)).toMatchObject({ palette: 'laguna', mode: 'light' });
+			expect(resolveDeckTheme(fm('preset: probe\npalette: laguna\ncolor-mode: light'), site)).toMatchObject({ palette: 'laguna', mode: 'light' });
 			expect(resolveDeckTheme(fm('preset: probe\nclass: light'), site)).toMatchObject({ mode: 'dark', colorMode: 'dark' });
-			expect(resolveDeckTheme(fm('preset: probe\ntheme: cuoio-dark'), site)).toMatchObject({ mode: 'dark', pinnedDark: true, colorMode: null });
+			expect(resolveDeckTheme(fm('preset: probe\npalette: cuoio-dark'), site)).toMatchObject({ mode: 'dark', pinnedDark: true, colorMode: null });
 		});
 	});
 });
 
 describe('deckThemeName — the engine scalar rule', () => {
 	it('reads a quoted value with a trailing comment as the engine does', () => {
-		expect(deckThemeName(fm('theme: "cuoio" # brand'))).toBe('cuoio');
-		expect(deckThemeName(fm('theme: cuoio  # brand'))).toBe('cuoio');
-		expect(deckThemeName(fm('theme: # todo'))).toBe(null);
+		expect(deckThemeName(fm('palette: "cuoio" # brand'))).toBe('cuoio');
+		expect(deckThemeName(fm('palette: cuoio  # brand'))).toBe('cuoio');
+		expect(deckThemeName(fm('palette: # todo'))).toBe(null);
 	});
 });

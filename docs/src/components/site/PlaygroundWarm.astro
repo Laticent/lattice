@@ -22,7 +22,7 @@ const pg = assetBase();
 // the app only asks for one that exists (playground-engine.ts `hasTheme`), and neither should this.
 let darkPalettes: string[] = [];
 try {
-	darkPalettes = readdirSync(join(process.cwd(), 'public', pg, 'themes'))
+	darkPalettes = readdirSync(join(process.cwd(), 'public', pg, 'palettes'))
 		.filter((f) => f.endsWith('-dark.css'))
 		.map((f) => f.slice(0, -'-dark.css'.length));
 } catch {
@@ -31,7 +31,7 @@ try {
 const cfg = {
 	urls: {
 		bakeBase: joinBase(base, pg + 'newcomer/'),
-		themeBase: joinBase(base, pg + 'themes/'),
+		themeBase: joinBase(base, pg + 'palettes/'),
 	},
 	bakePalette: 'cuoio',
 	darkPalettes,

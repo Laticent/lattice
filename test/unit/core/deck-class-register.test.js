@@ -73,8 +73,8 @@ describe('deck-class register — the export boundary', () => {
   });
 
   test('a register with nothing admitted loses its line, not just its value', () => {
-    const out = withSanitizedDeckClass(deck(['marp: true', 'class: kpi', 'theme: indaco']));
-    assert.match(out, /^---\nmarp: true\ntheme: indaco\n---\n/);
+    const out = withSanitizedDeckClass(deck(['marp: true', 'class: kpi', 'palette: indaco']));
+    assert.match(out, /^---\nmarp: true\npalette: indaco\n---\n/);
     assert.ok(!/class:/.test(out.split('---')[1]), 'no bare `class:` invites re-adding the refused token');
   });
 
@@ -112,7 +112,7 @@ describe('deck-class register — the export boundary', () => {
   test('a deck with nothing to change comes back byte-identical', () => {
     for (const src of [
       deck(['marp: true', 'class: no-note']),
-      deck(['marp: true', 'theme: indaco']),
+      deck(['marp: true', 'palette: indaco']),
       '# No front matter at all\n',
       '',
     ]) {
@@ -247,7 +247,7 @@ describe('the print flag writes the register that wins', () => {
   test('it REPLACES an existing `color-mode:` — the whole point of the change', () => {
     // Merging `print` into `class:` (what this used to do) made the flag a no-op on
     // any deck that set `color-mode:`, because `color-mode:` supersedes the alias.
-    const out = withPrintColorMode('---\nmarp: true\ncolor-mode: dark\ntheme: indaco\n---\n\n## S\n');
+    const out = withPrintColorMode('---\nmarp: true\ncolor-mode: dark\npalette: indaco\n---\n\n## S\n');
     assert.match(out, /color-mode: print/);
     assert.ok(!/color-mode: dark/.test(out));
     assert.equal(deckColorModeToken(out.split('---')[1]), 'print');
@@ -346,7 +346,7 @@ describe('color-mode-parse-parity — the linter and the resolver read the regis
       // matter at all.
       for (const bom of ['', '﻿']) {
         {
-          const src = `${bom}---\ntheme: cuoio\n${line}\n---\n\n# Slide\n`;
+          const src = `${bom}---\npalette: cuoio\n${line}\n---\n\n# Slide\n`;
           const label = `${JSON.stringify(line)}${bom ? ' (BOM)' : ''}`;
 
           const token = deckColorModeToken(frontMatterBody(src));
@@ -401,7 +401,7 @@ describe('color-mode-parse-parity — the linter and the resolver read the regis
     // Parity is not just about the VALUE parse. The resolver reads column 0, so a
     // linter that still read `^[ \t]*` would warn about a nested key nothing
     // resolves — and stay silent about a real one it had already consumed.
-    const nested = '---\ntheme: cuoio\nfoo:\n  color-mode: darrk\n---\n\n# S\n';
+    const nested = '---\npalette: cuoio\nfoo:\n  color-mode: darrk\n---\n\n# S\n';
     assert.equal(deckColorModeToken(frontMatterBody(nested)), '');
     assert.equal(findUnknownColorMode(nested, COLOR_MODE_NAMES).length, 0,
       'a nested key is not the deck register, so there is nothing to warn about');
@@ -414,7 +414,7 @@ describe('color-mode-parse-parity — the linter and the resolver read the regis
 
   test('every known register name is quiet, and `colorModeClass` agrees the name is known', () => {
     for (const name of COLOR_MODE_NAMES) {
-      const src = `---\ntheme: cuoio\ncolor-mode: ${name}\n---\n\n# S\n`;
+      const src = `---\npalette: cuoio\ncolor-mode: ${name}\n---\n\n# S\n`;
       assert.equal(findUnknownColorMode(src, COLOR_MODE_NAMES).length, 0, name);
       assert.equal(typeof colorModeClass(name), 'string', name);
     }

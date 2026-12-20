@@ -84,7 +84,7 @@ thing). A group may split into two PRs if a sub-item balloons.
 - ✅ **Unify** the save/share model across themes + components — one Library with a
   consistent apply/insert · share · delete flow. *(#54 — shipped)*
 - ✅ **Zip-share contract** — the `lattice-asset/1` envelope (manifest + css +
-  theme `showcase.pdf` + README; bundle = `themes/`/`components/`), reconciled with
+  theme `showcase.pdf` + README; bundle = `palettes/`/`components/`), reconciled with
   the `.lattice` deck format. `engineering/decisions/2026-06-29-lattice-asset-share.md`.
   *(#55 — shipped)*
 - ✅ A **unified Library** drawer to browse/search/filter/apply/insert/share/delete

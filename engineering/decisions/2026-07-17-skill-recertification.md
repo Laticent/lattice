@@ -53,7 +53,7 @@ canvas modes. theme.md still taught the retired model:
   dark ink now measures **3.10:1** on the dark jewel fill — below the 4.5:1 AA floor —
   and **fails `checkCatContrast`**. The skill taught a recipe the gate rejects: a broken
   recipe is worse than none.
-- "**copy the rank-1 proposal from `themes/palette-audit.md`; you inherit the tiers for
+- "**copy the rank-1 proposal from `palettes/palette-audit.md`; you inherit the tiers for
   free**" — retired. The three-layer values were regenerated per theme by a deterministic
   recipe; the `new:theme` scaffold copies indaco's correct block verbatim.
 - The **`--cat-N-texture` adoption channel** (#1028/#1030) was **absent** — a monochrome
@@ -144,24 +144,24 @@ were folded into this PR rather than deferred, so the whole categorical story is
   the fixed-non-flipping-ink recipe. Rewrote it to the real contract (`--cat-N-fill/-mark`,
   the flipping inks + three-layer contract, `--chart-cat1..8`, `--scheme-dark-*`). Verified:
   scaffolding a theme now stamps the correct checklist and the result passes `checkCatContrast`.
-- **`themes/indaco.css` header "Design contract" comment** — rewrote the retired "L≈83/L≈60
+- **`palettes/indaco.css` header "Design contract" comment** — rewrote the retired "L≈83/L≈60
   band / `--diagram-band-*`" item to the three-layer flipping cycle; fixed a stale test path.
   (Token *values* were already correct — only the comment was stale.)
 - **`lib/base/base.tokens.css`** — rewrote the "non-flipping dark text … Brand-triad rank-1
   proposal" comment to the three-layer flipping model; `npm run build` regenerated the
   comment into `dist/lattice.css` / `dist/lattice-default.css` (comment-only, no token bytes).
-- **`themes/README.md`** — rewrote the categorical model wall-to-wall (the anatomy box, the
+- **`palettes/README.md`** — rewrote the categorical model wall-to-wall (the anatomy box, the
   "categorical contrast contract" diagram, the dark-mode section's false "fixed hex because
   the fill stays pale" claim, the recipe step, and the triage entry that gave the now-*wrong*
   "pin to a fixed dark hex" fix) and corrected the retired `--dark-*` → `--scheme-dark-*` naming.
-- **`themes/palette-audit.md`** — superseded banner on the categorical proposals.
+- **`palettes/palette-audit.md`** — superseded banner on the categorical proposals.
 
 **Still deferred (genuinely off-path):**
 - **`engineering/decisions/2026-06-10-design-studio-themes-layouts.md`** mentions L≈87/L≈32 —
   left as-is: a dated decision record captures a point-in-time decision, superseded by #1022,
   per the house convention that living contracts move to the canonical doc while decision docs
   record history.
-- A broader `themes/README.md` / `indaco.css` token-name audit beyond the categorical model
+- A broader `palettes/README.md` / `indaco.css` token-name audit beyond the categorical model
   (e.g. `--diagram-state-critical` / `--diagram-error-bg` naming in a header comment) is out of
   this categorical re-certification's scope.
 

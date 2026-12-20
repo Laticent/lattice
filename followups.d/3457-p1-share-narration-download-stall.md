@@ -50,12 +50,12 @@ shipped   — `shareHtmlPlayer` runs every wait from its start through the playe
             which a trace keeps. `e2e/share-export-step-bound.spec.ts` pins the error; `share-export.test.ts` pins the
             bound.
 measured  — each wait held back in turn on gecko, the narrated 30-slide deck, 40 s after the click:
-            - the theme-step request `themes/lattice.css`, held from page load: NO download, NO `deck-export` request,
+            - the theme-step request `palettes/lattice.css`, held from page load: NO download, NO `deck-export` request,
               NO capture document, no speech request. That is the nightly trace's shape. The Studio's preview never
               needs that file (it draws from the style loader's subset). The export asks for the whole sheet, and in a
               quiet sandbox the page's idle backstop has usually fetched it before the click. Holding it only from the
               click changed nothing, because it was already cached.
-            - `themes/indaco.css` from the click: no effect (cached before the click).
+            - `palettes/indaco.css` from the click: no effect (cached before the click).
             - `deck-export`, `font-embed`, `player-core` chunks from the click: NO download, but `deck-export` WAS
               requested, which is not the nightly's shape.
             - `font-embed` and `player-core` load at +30–80 ms after the click from the Studio's warm queue
@@ -72,7 +72,7 @@ two renders — switching narration audio on starts the panel's quote, a full de
             render is the one that stalls. No lock or shared single-flight between the two was found in
             render-engine.ts, theme-fetch.ts, ensure-charts.ts or the code-package door.
 nightly   — re-read 2026-11-27 (artifact studio-e2e-45159654897-shard-2, the gecko trace of the failing "Retry-After
-            exposed" arm, by HTTP range reads): `themes/lattice.css` answered 200 in 62 ms, 3.3 s BEFORE the click, and
+            exposed" arm, by HTTP range reads): `palettes/lattice.css` answered 200 in 62 ms, 3.3 s BEFORE the click, and
             NO request of any kind was left open. After the click the only requests are the quote's `font-embed` and
             `player-core`, then the Studio's idle warm queue at +3.2 s. So the held-back `lattice.css` reproduces the
             shape, not the cause. Nothing on the export's path made a request: the stall is an await with no network

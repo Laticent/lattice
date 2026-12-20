@@ -211,7 +211,7 @@ feature:
   export. It runs in the nightly render tier, not per-PR CI — four full emulator
   sweeps are too slow for the fast lane.
 - **`checkCssSyntax`** (`tools/check-ownership.js`) — every stylesheet under
-  `lib/` and `themes/` must parse without an esbuild warning. Not strictly a
+  `lib/` and `palettes/` must parse without an esbuild warning. Not strictly a
   family gate, but found the same way: driving the real Marp export surfaced
   `Cannot register theme CSS: lattice.css`, traced to a mangled comment in
   `radar.styles.css` that had swallowed a rule. esbuild warned about it, and the

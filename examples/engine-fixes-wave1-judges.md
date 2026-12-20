@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Northwind Freight · FY2026 board review"
 footer: "Confidential · prepared for the board"

@@ -7,7 +7,7 @@ import { paletteLabel } from '@/lib/palette-label';
 import { CHROME_CHANGE_EVENT, cycleModePref, DEFAULT_PALETTE, MODE_KEY, MODE_PREF_ATTR, type Mode, type ModePref, PALETTE_KEY, setPalette, syncFromStorage, watchSystemMode } from '@/lib/site-chrome';
 
 // The Drawing Board's deck-theme-writing chrome bus (present ONLY on that route).
-// When it exists, a pick WRITES the deck's `theme:` front matter (authoring) and
+// When it exists, a pick WRITES the deck's `palette:` front matter (authoring) and
 // the controller mirrors it back via `db-chrome-sync`; elsewhere a pick just sets
 // the site palette via site-chrome.ts. Same component, context-aware behavior.
 type ChromeBus = {
@@ -45,7 +45,7 @@ function seeded(attr: string, allowed: readonly string[], fallback: string): str
  * themes). It never owns first paint — the pre-paint <head> script does.
  *
  * Behavior is context-aware via the Drawing Board chrome bus (window.__dbChrome):
- *   - Drawing Board: picking writes the deck's `theme:` (authoring); state is
+ *   - Drawing Board: picking writes the deck's `palette:` (authoring); state is
  *     pulled from the bus and pushed by `db-chrome-ready` / `db-chrome-sync`.
  *   - Everywhere else: picking sets the site palette (data-palette + localStorage)
  *     via site-chrome.ts; state syncs from storage + cross-tab `storage` events.

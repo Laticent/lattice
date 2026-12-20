@@ -5,10 +5,10 @@ summary: >
   authoring skills (design/skills/*.md) FEED the product AI generator ("Fabricate"), or
   stay a separate channel? Investigating against source reframed the question. There are
   not two channels but SEVERAL independent renderings of one body of design canon: the
-  shipped themes (themes/*.css), the skills (design/skills/), and — the ones nobody was
-  watching — the product AI's OWN prompts (THEME_CANON in lib/theme/ai.js, COMPONENT_CANON
+  shipped themes (palettes/*.css), the skills (design/skills/), and — the ones nobody was
+  watching — the product AI's OWN prompts (THEME_CANON in lib/palette/ai.js, COMPONENT_CANON
   in lib/layout/ai.js, FINISH_SYSTEM in architect.ts) plus the deriveTheme derivation
-  (lib/theme/derive.js). The recert work (#1032, #1084) fixed the skills + themes/*.css to
+  (lib/palette/derive.js). The recert work (#1032, #1084) fixed the skills + palettes/*.css to
   the #1022 three-layer categorical contract, but the PRODUCT path never migrated, and it
   has drifted in TWO confirmed places: (1) deriveTheme + THEME_CANON still encode the
   retired two-tier, non-flipping, fixed-ink model — measured, every categorical mark on a
@@ -58,11 +58,11 @@ reframed the question. This doc leads with what the code shows, then the model.
 ## The reframe — one canon, several renderings, and the product's drifted worst (silently)
 
 The premise was "two sources of truth: the skill and Fabricate's theme knowledge (generated from
-`lib/theme`)." That is not what the code shows. Fabricate does **not** read the skills (verified:
+`lib/palette`)." That is not what the code shows. Fabricate does **not** read the skills (verified:
 no runtime path reads `design/skills/`; only the freshness gate and the npm `files` allowlist
 touch them). It grounds on its OWN hand-written prompts:
 
-- **`THEME_CANON` + `ASK_SYSTEM`** — `lib/theme/ai.js:41-76`, bundled into `theme-core.generated.js`,
+- **`THEME_CANON` + `ASK_SYSTEM`** — `lib/palette/ai.js:41-76`, bundled into `theme-core.generated.js`,
   fed as `generateTheme`'s system turn (~630-token turn; `THEME_CANON` ≈ 205 of them).
 - **`COMPONENT_CANON` + 5 worked examples** — `lib/layout/ai.js:42-430`, ~7,900-token turn to
   `generateComponent`.
@@ -73,22 +73,22 @@ touch them). It grounds on its OWN hand-written prompts:
 
 So one body of canon (the categorical contract, the finish vocabulary, the `function.form` matrix,
 the margin rule, HARD RULE #5, the token names/counts) is rendered several times, independently
-maintained: `themes/*.css`, `design/skills/*.md`, and the product prompts + `derive.js`. The only
+maintained: `palettes/*.css`, `design/skills/*.md`, and the product prompts + `derive.js`. The only
 machine link is `checkSkillFreshness` pinning the *skills'* counts to source — nothing cross-checks
 the **product prompts** against source. And two of them have drifted.
 
 ### Drift #1 — the theme categorical contract (measured, systematic)
 
-#1022 + the recert work (#1032, #1084) moved `themes/*.css` and the skills to the **three-layer
+#1022 + the recert work (#1032, #1084) moved `palettes/*.css` and the skills to the **three-layer
 flipping** contract (mark-vs-bg ≥ 3:1, ink-vs-fill ≥ 4.5:1, fill ≠ mark; `cat-on-fill` flips with
 the scheme). **The product theme path never got the memo:**
 
-- `THEME_CANON` (`lib/theme/ai.js:46-48`) still tells the model categoricals are "12 PALE fills
+- `THEME_CANON` (`lib/palette/ai.js:46-48`) still tells the model categoricals are "12 PALE fills
   (L≈0.9) and 12 DEEP marks (L≈0.45)" — the retired two-tier heuristic.
-- `deriveTheme` (`lib/theme/derive.js:41-42, 262-276`) emits **non-flipping single-value**
+- `deriveTheme` (`lib/palette/derive.js:41-42, 262-276`) emits **non-flipping single-value**
   `cat-N-fill`/`cat-N-mark` (no `light-dark()` wrapper) and a **fixed dark** `cat-on-fill`, citing
   a `theming.md` passage #1032 has since rewritten to the opposite contract. `git log` confirms
-  `lib/theme` was untouched in the #1022 window.
+  `lib/palette` was untouched in the #1022 window.
 
 Measured — `deriveTheme` on the indaco worked-example essentials, and swept:
 
@@ -106,10 +106,10 @@ starters, **all 12 marks fall in the ~2.0-2.9:1 band** on the dark canvas (worst
 NOT unguarded — it is guarded **against the retired contract**. `test/unit/palette/theme-derive.test.js`
 audits `deriveTheme` output in both modes via `auditBoth` and passes **green**; the live Studio
 Fabricate UI calls `auditBoth(…, {level:'full'})` and paints a **green "WCAG report"** — while
-shipping 2.69 marks. The reason: `auditBoth`/`contractPairs` (`lib/theme/contrast.js`) only checks
+shipping 2.69 marks. The reason: `auditBoth`/`contractPairs` (`lib/palette/contrast.js`) only checks
 **text pairs** (`cat-N-fill`↔`cat-on-fill`, `cat-N-mark`↔`cat-on-mark`); there is **no `mark`↔`bg`
 graphical pair anywhere in the derive path**. The 3:1 edge floor exists only in `checkCatContrast`,
-which scans `themes/*.css` and never calls `deriveTheme`. So the blind spot is a *predicate* gap,
+which scans `palettes/*.css` and never calls `deriveTheme`. So the blind spot is a *predicate* gap,
 and it is blessed green today by both the unit test and the shipped UI — a sharper problem than
 "nothing catches it."
 

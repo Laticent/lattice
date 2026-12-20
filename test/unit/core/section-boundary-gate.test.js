@@ -34,7 +34,7 @@ describe('the lock: a `divider light` opens a section in every reader', () => {
 		slide('divider dark numbered', '# Two'),
 		'## Body three',
 	];
-	const src = `---\ntheme: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
+	const src = `---\npalette: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
 	const NAMES = ['One', 'A closer look', 'Two'];
 
 	it('the agenda fill lists all three dividers', () => {
@@ -163,7 +163,7 @@ describe('the gate: no section boundary is decided outside the rule', () => {
 // Lente outline on 2026-12-18, event 9c99e86f, "we want the sound solution").
 describe('a hidden divider opens no section, in Lente as in the engine', () => {
 	const slide = (meta, body) => `<!-- @meta{${meta}} -->\n\n${body}`;
-	const deck = (...slides) => `---\ntheme: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
+	const deck = (...slides) => `---\npalette: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
 
 	it('the rule: a hidden divider opens none', () => {
 		assert.equal(opensSection('divider', { hidden: true }), false);

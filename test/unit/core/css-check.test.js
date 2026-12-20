@@ -197,8 +197,8 @@ describe('checkCss — the work caps hold at every level', () => {
 });
 
 describe('checkCss — the shipped corpus', () => {
-  const files = execFileSync('git', ['ls-files', 'themes/*.css', 'lib/*.css'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n');
-  test('every tracked sheet under themes/ and lib/ passes at trusted', () => {
+  const files = execFileSync('git', ['ls-files', 'palettes/*.css', 'lib/*.css'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n');
+  test('every tracked sheet under palettes/ and lib/ passes at trusted', () => {
     assert.ok(files.length >= 160, `the corpus is ${files.length} sheets`);
     const refused = files.filter((f) => !checkCss(fs.readFileSync(path.join(ROOT, f), 'utf8'), { trust: 'trusted' }).ok);
     assert.deepEqual(refused, []);

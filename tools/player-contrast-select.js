@@ -17,7 +17,7 @@
  * THE RULE IS CONSERVATIVE BY CONSTRUCTION. A changed path is classified by the first match of:
  *   1. a known non-render path (docs, tests, notes, CI config, examples) → selects nothing;
  *   2. a file under a gallery's own directory → that gallery;
- *   3. a theme (`themes/<name>/`) → the galleries whose `theme:` is that theme or its dark/light
+ *   3. a theme (`palettes/<name>/`) → the galleries whose `palette:` is that theme or its dark/light
  *      partner (the player toggles between the pair, so both are scored);
  *   4. ANYTHING ELSE → every gallery.
  * An unclassified path costs a full sweep; it can never cost a missed regression. That
@@ -117,7 +117,7 @@ function sampleExamples(root = ROOT, n = 40) {
 	const rest = [];
 	for (const f of decks) {
 		const h = head(f);
-		const theme = [...h.matchAll(/^theme[ \t]*:[ \t]*['"]?([\w-]+)/gm)].pop()?.[1] || DEFAULT_PALETTE;
+		const theme = [...h.matchAll(/^palette[ \t]*:[ \t]*['"]?([\w-]+)/gm)].pop()?.[1] || DEFAULT_PALETTE;
 		// `indaco` here is the theme most examples DECLARE (376 of 413), not the default palette: the
 		// sample keeps every deck in a rarer theme, and fills the rest from the common one.
 		if (theme !== 'indaco' || /^(?:finish|mode):/m.test(h)) chosen.add(f);

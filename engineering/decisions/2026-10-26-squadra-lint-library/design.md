@@ -1203,7 +1203,7 @@ One file at the project root, read by the Node host. The core never reads it; th
   "rulesets": ["lib/authoring/rules", "tools/rules/repo"],
   "languages": {
     "lattice-deck": ["examples/**/*.md", "**/*.gallery.md", "test/integration/baseline-decks/*.md"],
-    "css": ["lib/**/*.css", "themes/**/*.css"]
+    "css": ["lib/**/*.css", "palettes/**/*.css"]
   },
   "ignore": [
     { "glob": "dist/**", "class": "build-output" },

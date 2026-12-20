@@ -298,7 +298,7 @@ one table an author would consult is stale.
 
 ### Accessibility + print — 9 of 21 covered
 
-`themes/a11y-base.css` and `lib/base/base.print-textures.css` texture the same
+`palettes/a11y-base.css` and `lib/base/base.print-textures.css` texture the same
 nine members: bar, funnel, line, piechart, radar, scatter, slope, stacked-bar,
 waterfall. The two surfaces agree with each other — the gap is that **twelve
 members have no non-color channel at all**.

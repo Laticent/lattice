@@ -60,14 +60,14 @@ Import the Markdown language from its subpath. Make one parser per configuration
 import { BlockParser, deckModel, updateDeckModel } from '@laticent/segno-languages/markdown';
 
 const parser = new BlockParser();
-let model = deckModel('---\ntheme: indaco\n---\n\n# One\n\n---\n\n# Two\n', { parser });
+let model = deckModel('---\npalette: indaco\n---\n\n# One\n\n---\n\n# Two\n', { parser });
 
 model.text.slice(0, model.bodyStart); // the front matter block
 model.slides.length;                  // 2
 model.boundaries;                     // Int32Array [3]: the body line of each slide break
 
 // After a keystroke, only the edited slide is parsed again.
-model = updateDeckModel(model, '---\ntheme: indaco\n---\n\n# One!\n\n---\n\n# Two\n');
+model = updateDeckModel(model, '---\npalette: indaco\n---\n\n# One!\n\n---\n\n# Two\n');
 ```
 
 Every view on the model is built on its first read, so a reader that wants only the breaks never pays for the rest:

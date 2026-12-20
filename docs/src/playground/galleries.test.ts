@@ -14,7 +14,7 @@ import { slideCount } from './galleries.mjs';
 const slides = (n: number) => Array.from({ length: n }, (_, i) => `<!-- @meta{class=x} -->\n\n# Slide ${i + 1}`);
 
 function frontMatterDeck(n: number) {
-  const fm = ['---', 'marp: true', 'theme: indaco', '---'].join('\n');
+  const fm = ['---', 'marp: true', 'palette: indaco', '---'].join('\n');
   return `${fm}\n\n${slides(n).join('\n\n---\n\n')}`;
 }
 

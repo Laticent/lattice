@@ -53,7 +53,7 @@ function strictComponents() {
 // `form: off` for the component-isolation invariants); the stage Cell is a Form
 // composition, so it only materializes under Form-ON.
 function formDeck(sample, palette = 'indaco') {
-  return `---\nmarp: true\ntheme: ${palette}\n---\n\n${String(sample).trim()}\n`;
+  return `---\nmarp: true\npalette: ${palette}\n---\n\n${String(sample).trim()}\n`;
 }
 
 // Every strict frame declares the `stage` Cell (frame manifests all list

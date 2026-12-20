@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 16:9
-theme: indaco
+palette: indaco
 pagination: true
 header: "chart-finish · color-intensity"
 ---

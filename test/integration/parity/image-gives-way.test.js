@@ -28,7 +28,7 @@ const ROOT = path.join(__dirname, '..', '..', '..');
 // The three slides are the ones the export diff found (examples/sample-images.md 3, gallery.md 37 and 56).
 const deck = (venue) => `---
 marp: true
-theme: indaco
+palette: indaco
 size: square
 ${venue ? `venue: ${venue}\n` : ''}---
 

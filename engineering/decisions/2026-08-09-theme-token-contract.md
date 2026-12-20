@@ -12,7 +12,7 @@ summary: >
   have scaffolded over. The fix is a manifest that copies the RIGHT half of the
   component-manifest pattern: component manifests declare what KIND of thing a
   component is and gates prove it against the code; they do not enumerate its CSS
-  properties. So `themes/<name>.manifest.json` declares IDENTITY and ROLE — role,
+  properties. So `palettes/<name>.manifest.json` declares IDENTITY and ROLE — role,
   family, tier/order/swatch, modes, darkCounterpart, cvd — and carries NO token names
   and NO token values. The rule: THE MANIFEST OWNS SCOPE, THE CODE OWNS CONTRACT. Four
   gates prove every declaration against the CSS. Separately and still open: the
@@ -26,7 +26,7 @@ summary: >
   and the CSS is NOT generated. Manifest-as-input was re-opened and refused a SECOND
   time, on measurement rather than on prerequisites — `deriveTheme` fails an identity
   test on 13 of 14 shipped palettes, the accent hue alone drives 56 of its 83 tokens,
-  and the LLM-authoring case it rested on already ships in `lib/theme/ai.js` with no
+  and the LLM-authoring case it rested on already ships in `lib/palette/ai.js` with no
   manifest involved (§4 Q1).
 ---
 
@@ -53,12 +53,12 @@ the loosest governs the human's — backwards from where mistakes actually come 
 | `CONTRACT` | `test/unit/palette/token-parity.test.js` | **95** |
 | `checkCatInkDeclared` | `tools/check-ownership.js` | **+12** |
 | `checkThemeTokenParity` | `tools/check-ownership.js` | 10 (a subset of the 95) |
-| **`REQUIRED_TOKENS`** | **`lib/theme/derive.js`** — *the generator* | **83** |
+| **`REQUIRED_TOKENS`** | **`lib/palette/derive.js`** — *the generator* | **83** |
 
 A hand-authored palette is held to **107** gated tokens; the generator to **83**.
 `REQUIRED_THEME_TOKENS` (10) is the smallest of several gates, not "the human
 contract". Serialize a theme through `deriveTheme` → `serializeTheme`, drop it in
-`themes/`, and it fails the repo's own hand-theme gates on **27 tokens**.
+`palettes/`, and it fails the repo's own hand-theme gates on **27 tokens**.
 
 Two further corrections to the issue and to my own first pass, both caught by the
 fact-checker: the issue's "~232 tokens each" is wrong (real palettes declare
@@ -110,7 +110,7 @@ not a token one.
 
 ## 3. What shipped
 
-**`themes/<name>.manifest.json`, one per theme file, under `themes/theme.schema.json`.**
+**`palettes/<name>.manifest.json`, one per theme file, under `palettes/theme.schema.json`.**
 It declares `role` · `extends` · `family` · `tier` · `order` · `modes` ·
 `darkCounterpart` · `swatch` · `cvd` · `note`. **No token names, no token values.**
 
@@ -162,7 +162,7 @@ Studio picker's groups and swatches into `docs/src/components/studio/palettes.ge
 (the docs bundle cannot `fs`-load 32 manifests), gated by `theme-catalog:check`.
 
 **What it fixed, concretely:** `carta` is now covered by all four palette suites and
-`new:theme` refuses it; a stray `.css` in `themes/` gets one accurate message
+`new:theme` refuses it; a stray `.css` in `palettes/` gets one accurate message
 ("no manifest") instead of being adopted as a gate subject and reported as a broken
 theme; `#1302`'s carbone question has a machine-readable, gated answer; and the picker's
 two hand-kept lists became one generated file.
@@ -223,12 +223,12 @@ structured input. Both are reasonable and both were **refused on measurement**:
 - **`serializeTheme` structurally cannot emit 18 of the 32 theme files** — it hardcodes
   `:where(:root) { color-scheme: light; }`, so no `-dark` wrapper (which needs a `:root`
   *pin*) and no `a11y-*` file (which needs `:root:root`) is expressible.
-- **The prose is 61% of the artifact.** `themes/*.css` is 5,050 lines, 3,069 of them
+- **The prose is 61% of the artifact.** `palettes/*.css` is 5,050 lines, 3,069 of them
   comments — measured contrast ratios, third-party attribution, why a hex is that hex,
   the specificity warning in `a11y-base.css` that exists because the bug already
   happened. JSON has nowhere to put that.
 - **The LLM argument does not need a manifest, because it already ships.**
-  `lib/theme/ai.js` already takes structured JSON from a model (ten essentials + a
+  `lib/palette/ai.js` already takes structured JSON from a model (ten essentials + a
   ramp-strategy enum), validates and repairs it deterministically, derives the full
   contract with AA repair, and serializes droppable CSS. Routing that through a
   committed manifest adds a second artifact to keep in sync, not a capability.
@@ -265,7 +265,7 @@ changes who *declares* what. Nothing couples them.
 
 **The manifest does not fix #1411, and #1411 is a class.** The generator omits engine
 tokens that have **no safe default**, and no gate can see it because a Studio theme
-never lands in `themes/`. Three instances ship today: the 12 `--cat-N-ink`, the 6
+never lands in `palettes/`. Three instances ship today: the 12 `--cat-N-ink`, the 6
 `--c-*` containment tokens, and `--spectrum`.
 
 Measured on the real render CLI to PNG bytes:
@@ -299,7 +299,7 @@ browser-facing throw driven by a user's ramp choice.
 > **CLOSED (2026-08-10) — `2026-08-10-no-safe-default-token-contract.md`.** Three
 > corrections that record leaves behind. (1) The solve was **extracted, not ported**:
 > a second copy of a 150-line OKLCH search is what HARD RULE #1 exists to stop, so it
-> lives in `lib/theme/cat-ink.js` and both generators import it. (2) The throw risk is
+> lives in `lib/palette/cat-ink.js` and both generators import it. (2) The throw risk is
 > settled by making the failure policy the **caller's parameter** — the committed
 > generator still throws, the browser one degrades and reports. (3) §5's ink-arm
 > correction above is itself too generous to the generator: sweeping the four starters

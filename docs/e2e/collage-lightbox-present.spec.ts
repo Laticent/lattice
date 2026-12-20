@@ -23,7 +23,7 @@ import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 
 const FUNNEL = `---
 marp: true
-theme: indaco
+palette: indaco
 ---
 
 <!-- @meta{class=funnel} -->

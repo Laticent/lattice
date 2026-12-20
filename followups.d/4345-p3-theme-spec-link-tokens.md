@@ -18,7 +18,7 @@ source: https://github.com/Laticent/lattice/pull/4345
                    list them, so a reader that follows only the spec does not know they exist.
                    Adding an optional token is a minor spec bump (§8) and changes a canonical doc,
                    so it waits on the owner.
-       where     — spec/PALETTE-1.0.md §4.1 and §8; themes/theme.schema.json if it lists tokens
+       where     — spec/PALETTE-1.0.md §4.1 and §8; palettes/theme.schema.json if it lists tokens
        done when — both tokens are listed as optional, with the owner's rule (±15° of the brand
                    hue, ΔE ≥ 0.045 from the status colors, underline) and the spec version bumped
 ```

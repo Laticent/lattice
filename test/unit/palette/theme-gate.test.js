@@ -1,5 +1,5 @@
 /**
- * Unit: lib/theme/gate.js — the deterministic gate for hand-edited theme CSS.
+ * Unit: lib/palette/gate.js — the deterministic gate for hand-edited theme CSS.
  *
  * This is the rung that stands between an author's typing and a SAME-ORIGIN,
  * un-sandboxed preview frame holding the user's BYOK OpenRouter key (HARD RULE
@@ -17,21 +17,21 @@
  */
 
 const { test, describe } = require('node:test');
-const { themeEntries, themePath } = require('../../../lib/theme/files.js');
+const { themeEntries, themePath } = require('../../../lib/palette/files.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { gateThemeCss, BASE_THEME, ENGINE_THEME_IMPORT_RE, ENGINE_DEFAULTED_TOKENS, CORE_CONTRAST_RULES } = require('../../../lib/theme/gate.js');
+const { gateThemeCss, BASE_THEME, ENGINE_THEME_IMPORT_RE, ENGINE_DEFAULTED_TOKENS, CORE_CONTRAST_RULES } = require('../../../lib/palette/gate.js');
 const { findCssImports } = require('../../../lib/core/css-scan.js');
 const { THEME_NAME_IMPORT_RE } = require('../../../lib/engine/themes.js');
-const { parseTheme, themeRecordView } = require('../../../lib/theme/parse.js');
-const { deriveTheme, requiredTokenList, REQUIRED_TOKENS } = require('../../../lib/theme/derive.js');
-const { serializeTheme } = require('../../../lib/theme/serialize.js');
-const { STARTERS, getStarter } = require('../../../lib/theme/starters.js');
+const { parseTheme, themeRecordView } = require('../../../lib/palette/parse.js');
+const { deriveTheme, requiredTokenList, REQUIRED_TOKENS } = require('../../../lib/palette/derive.js');
+const { serializeTheme } = require('../../../lib/palette/serialize.js');
+const { STARTERS, getStarter } = require('../../../lib/palette/starters.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const THEMES_DIR = path.join(ROOT, 'themes');
+const THEMES_DIR = path.join(ROOT, 'palettes');
 const THEME_FILES = themeEntries(THEMES_DIR).filter(f => f.endsWith('.css')).sort();
 const readTheme = f => fs.readFileSync(themePath(THEMES_DIR, f), 'utf8');
 /** The live registry a Studio host would pass: every shipped palette + the base. */
@@ -103,7 +103,7 @@ describe('theme gate — the shipped corpus', () => {
   });
 
   test('a composing theme is never indicted for the tokens it INHERITS', () => {
-    // themes/ardesia-dark/ardesia-dark.css is, in its entirety, `@import 'ardesia';` plus a
+    // palettes/ardesia-dark/ardesia-dark.css is, in its entirety, `@import 'ardesia';` plus a
     // `color-scheme: dark` root block. It declares 0 of the 107 contract tokens and
     // is completely correct; a conformance rung that ran over it would report ~107
     // phantom errors against a shipped file.
@@ -177,7 +177,7 @@ describe('theme gate — the @import allowlist, reject case by reject case', () 
   test('a quoted target that is not a bare theme name', () => {
     rejects("@import 'https://evil.example/x.css';", 'quoted absolute URL');
     rejects("@import './sibling.css';", 'quoted relative path');
-    rejects("@import 'themes/ardesia/ardesia.css';", 'quoted path that contains a real theme name');
+    rejects("@import 'palettes/ardesia/ardesia.css';", 'quoted path that contains a real theme name');
     rejects("@import '';", 'empty target');
   });
 

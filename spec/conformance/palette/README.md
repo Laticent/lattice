@@ -33,11 +33,11 @@ written against [`spec/PALETTE-1.0.md`](../../PALETTE-1.0.md), not against Latti
 ## A manifest case
 
 `<name>.manifest-case.json` holds a `manifest` and `expect.valid`: whether it validates against
-[`themes/theme.schema.json`](../../../themes/theme.schema.json).
+[`palettes/theme.schema.json`](../../../palettes/theme.schema.json).
 
 ## Running them
 
 `node tools/palette-conformance.js` runs every case against the reference implementation
-(`gateThemeCss` in `lib/theme/gate.js`, and the schema). The unit tier runs the same cases in
+(`gateThemeCss` in `lib/palette/gate.js`, and the schema). The unit tier runs the same cases in
 `test/unit/spec/palette-conformance.test.js`, with a failing arm, and holds the token table in
 §4.1 to the code.

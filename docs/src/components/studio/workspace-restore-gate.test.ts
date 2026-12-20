@@ -33,7 +33,7 @@ beforeEach(async () => {
 });
 
 async function hostileBackup(): Promise<Blob> {
-	saveSource('deck-aaa', '---\ntheme: brand\n---\n\n# Quarterly plan\n\nHello.');
+	saveSource('deck-aaa', '---\npalette: brand\n---\n\n# Quarterly plan\n\nHello.');
 	const state = exportStudioState();
 	state.index.push({ id: 'deck-aaa', title: 'Quarterly plan', builtin: false });
 	importStudioState(state, T0);

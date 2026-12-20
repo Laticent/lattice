@@ -27,7 +27,7 @@ builds-on: 2026-08-23-status-trio-export-cascade.md, 2026-08-24-palette-cascade-
 
 **2026-08-24 · #1797 · #1807 · branch `claude/palette-contrast-sweep-osvq2v`**
 
-**Area:** `themes/*.css` (18), `lib/components/chart/_chart-family/chart-family.css`,
+**Area:** `palettes/*.css` (18), `lib/components/chart/_chart-family/chart-family.css`,
 `tools/check-ownership.js`, `tools/composed-contrast.js`,
 `test/unit/cli/check-ownership.test.js`,
 `test/integration/export/palette-cascade-order.test.js`, `design/skills/theme.md`
@@ -350,7 +350,7 @@ caught it; comparing the two computed gradients showed them identical when they 
 |---|---|---|
 | palettes declaring the trio twice | 18 | **0** |
 | lines of duplicated declaration + docblock removed | — | **~500** |
-| `:root:root` custom-property BLOCKS in `themes/` | 22 | **0** |
+| `:root:root` custom-property BLOCKS in `palettes/` | 22 | **0** |
 | — remaining `:root:root` uses | — | **1**, `a11y-base`'s `color-scheme` pin (which gains its plain-`:root` twin here — §3a) |
 | `composed-contrast` — cascade regressions | 0 *(vacuous for the trio)* | **0** *(and load-bearing again)* |
 | `composed-contrast` — pairs below bar | 85 of 2304 | **66 of 2624** |

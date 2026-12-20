@@ -17,10 +17,10 @@ import { cn } from '@/lib/utils';
 import { BUCKETS, CSS_ONLY_SUBSTANCES, FORMS, FUNCTIONS, gateCss, NAME_RE, scaffoldFiles, skeletonInvokes, validateManifest } from '@/playground/layout-core.generated.js';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
 // The REAL theme engine — same maths as the Node tooling + the WCAG gate
-// (lib/theme/*, bundled browser-safe). deriveTheme → the full no-safe-default
+// (lib/palette/*, bundled browser-safe). deriveTheme → the full no-safe-default
 // contract (~100 tokens, contrast-repaired — the exact count is
 // `requiredTokenList().length`, deliberately not restated here), auditBoth →
-// live WCAG report, serializeTheme → a real themes/*.css.
+// live WCAG report, serializeTheme → a real palettes/*.css.
 import { auditBoth, contrastRatio, deriveTheme, gateThemeCss, parseTheme, renameThemeDirective, resolveVars, STARTERS, serializeTheme, themeTokenMap, validateEssentials } from '@/playground/theme-core.generated.js';
 import { auditMeterRows, isUnchecked } from './audit-meter';
 import { CodeField } from './CodeField';
@@ -376,7 +376,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 	// The saved record this session is EDITING, so Save updates it instead of
 	// creating a second theme. `theme-library.ts` keys on the id for exactly this
 	// reason: without it a rename is a create, and every deck saying
-	// `theme: <old name>` keeps pointing at the untouched original.
+	// `palette: <old name>` keeps pointing at the untouched original.
 	const [editingId, setEditingId] = React.useState<string | null>(null);
 	// The component tab's twin of `editingId`. It did not exist until components became
 	// reopenable, and its absence was a live defect rather than a missing feature: the
@@ -438,7 +438,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 		}
 	}, [handCss, core, overrides, themeName, themeDesc, rampStrategy]);
 
-	// The theme CSS gate (lib/theme/gate.js), live beside the editor. It is NOT
+	// The theme CSS gate (lib/palette/gate.js), live beside the editor. It is NOT
 	// `gateCss` — that one rejects all 32 shipped palettes, because a palette IS hex
 	// literals at `:root` and is unscoped on purpose.
 	//
@@ -666,7 +666,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 		? 'Describe this theme — one line, stamped into the export header & README.'
 		: 'Describe this component — one line, saved to its manifest.';
 
-	// Export: a theme → one real `themes/<slug>.css`; a component → the three
+	// Export: a theme → one real `palettes/<slug>.css`; a component → the three
 	// engine files a graduation PR drops into `lib/components/…` (same shape the
 	// engine uses), so both tabs "hand off real, drop-in files".
 	const canExport = tab === 'theme' ? !!derived.css : compNameOk;
@@ -675,7 +675,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 			// Same rule as Save: a hand-edited theme exports the author's own bytes.
 			// Re-serializing from the map would hand back a reformatted file with every
 			// comment and every non-contract token dropped — which is exactly the
-			// data loss `lib/theme/parse.js` exists to prevent, reintroduced at the
+			// data loss `lib/palette/parse.js` exists to prevent, reintroduced at the
 			// download button.
 			const css = handEdited
 				? renameThemeDirective(derived.css, themeSlug)
@@ -751,7 +751,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 				const essentials = handEdited ? essentialsFromMap(derived.map as Record<string, string>, core) : core;
 				// `id` is what makes this an UPDATE. Without it the store keys on the
 				// name, so editing-then-renaming creates a second theme and leaves every
-				// deck that says `theme: <old name>` pointing at the untouched original.
+				// deck that says `palette: <old name>` pointing at the untouched original.
 				// `overrides` / `rampStrategy` ride along for the first time here: they
 				// are what a re-derivation would need, and no production caller had ever
 				// persisted them.
@@ -1713,7 +1713,7 @@ function PairRow({ icon, label, ratio }: { icon: React.ReactNode; label: string;
 // distance between two INKS — `--text-muted` / `--text-secondary` against `--text-body`
 // — and it has no ratio and no WCAG tier, so it renders its dE and an OK/FAIL grade
 // rather than a fabricated `4.5 : 1` and an `AA` badge that would be claiming a
-// conformance level for a measurement WCAG does not define. See lib/theme/contrast.js.
+// conformance level for a measurement WCAG does not define. See lib/palette/contrast.js.
 //
 // THE HEADING MOVED FOR THE SAME REASON. It read "WCAG audit / AA verified", and `ok`
 // now folds in the separation rows — so a palette whose contrast is entirely clean and
@@ -1731,7 +1731,7 @@ function PairRow({ icon, label, ratio }: { icon: React.ReactNode; label: string;
 /**
  * The theme gate's findings, beside the CSS editor.
  *
- * THE BLOCKED BANNER IS THE LOAD-BEARING PART. `lib/theme/gate.js` separates `ok`
+ * THE BLOCKED BANNER IS THE LOAD-BEARING PART. `lib/palette/gate.js` separates `ok`
  * from `blocked` on purpose: a theme missing a contract token is wrong and still
  * renders, so it stays in the preview while the author fixes it, but a finding on
  * the SAFETY rung — a remote `url()`, an `@import` the engine cannot resolve —

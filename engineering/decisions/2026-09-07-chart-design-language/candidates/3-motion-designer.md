@@ -673,7 +673,7 @@ since `role="img"` prunes the subtree.
 ## 9. Q7 — The non-color channel
 
 **The channel exists; the wiring is hand-written per member, which is why coverage is 9/21.**
-`themes/a11y-base.css` and `lib/base/base.print-textures.css` both point `--cat-N-texture` at
+`palettes/a11y-base.css` and `lib/base/base.print-textures.css` both point `--cat-N-texture` at
 the literal a11y pattern set — but the chart rules that *consume* it name each member's own
 mark class with `nth-of-type` selectors (`section.piechart .wedge:nth-of-type(6n+1)`,
 `section.funnel .funnel-band:nth-of-type(6n+1)`, …). Adding a member means editing both files
@@ -796,7 +796,7 @@ frame/mark split; 5 HTML members gain a build; line's eligibility stops dependin
 tooltips, and word-cloud and journey gain eligibility. **None of this changes a rendered still.**
 
 **Files touched:** `chart-family.css` (tokens, `.cart-*`), ~14 member transforms/styles,
-`themes/a11y-base.css` and `lib/base/base.print-textures.css` (24 `nth-of-type` → one 8-wide
+`palettes/a11y-base.css` and `lib/base/base.print-textures.css` (24 `nth-of-type` → one 8-wide
 `data-cat` set), `chart-anima.ts`, `anima-host-sel.ts`, `svg-paint.ts`, `types.ts`,
 `vocabulary.ts`, `registry-svg.ts`, one new `backends/dom-marks.ts`.
 

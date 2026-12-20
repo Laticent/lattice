@@ -1,4 +1,4 @@
-// Theme Studio kernel (lib/theme/*, bundled): the model PROPOSES an essential set
+// Theme Studio kernel (lib/palette/*, bundled): the model PROPOSES an essential set
 // + a ramp strategy via askMessages; deriveTheme fans it into the full ~80-token
 // contract (AA-repaired both modes); auditBoth confirms. The model never authors
 // the derived tokens — so the delivered palette is always AA-clean.
@@ -585,7 +585,7 @@ export async function generateDescription(slideSource: string, deckLang?: string
 }
 
 // ── Theme Studio: "Describe a look" ────────────────────────────────────────
-// The shape auditBoth returns (lib/theme/contrast.js): an overall verdict plus a
+// The shape auditBoth returns (lib/palette/contrast.js): an overall verdict plus a
 // per-canvas breakdown the inspector renders.
 export type ThemeAudit = {
 	ok: boolean;

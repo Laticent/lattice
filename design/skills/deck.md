@@ -54,7 +54,7 @@ three of them directly:
 - **Substance** = *what you write.* Plain markdown — headings, paragraphs, nested
   lists, inline-code "pills." The engine turns the shape of your markdown into the
   rendered slide.
-- **Finish** = *how it feels.* Set once in front matter: `theme:` (palette),
+- **Finish** = *how it feels.* Set once in front matter: `palette:` (palette),
   `drawing:` (typographic hand), `finish:` (backdrop). See the `finish` and
   `theme` skills.
 
@@ -91,12 +91,12 @@ about Form directly — the component already selected it.
    ```yaml
    ---
    size: 4k
-   theme: indaco
+   palette: indaco
    pagination: true
    header: "Meridian Freight · Board update"
    ---
    ```
-   `theme:` defaults to `cuoio` if omitted. Add `finish:` / `drawing:` only
+   `palette:` defaults to `cuoio` if omitted. Add `finish:` / `drawing:` only
    deliberately (see the finish/theme skills). A typo'd register value
    (`finish: atriumm`) silently renders the baseline — the linter catches it.
 

@@ -6,7 +6,7 @@ rendered by Marp — the copy-and-go kit, marp-cli, the VS Code preview — Marp
 these keys from the front matter; put them in a settings block,
 `<script type="application/lattice-settings">`, directly under it. The runtime reads
 the block, so it needs the runtime to run. `dist/marp-kit/README.md` has the recipe.) They are
-`theme:`'s siblings — `theme:` picks the palette, these pick the rendering hand,
+`palette:`'s siblings — `palette:` picks the palette, these pick the rendering hand,
 the backdrop, the divider, the marker shape, the accent, the heading rule, the
 kicker, whether inline code draws pills and marks, the framing alignment, the card
 elevation, where a card row puts its spare height, and the slide's own corner.
@@ -99,7 +99,7 @@ built from those alone left four identical title slides.
 
 ```yaml
 ---
-theme: indaco
+palette: indaco
 preset: editorial
 heading-rule: none          # everything from Editorial except the heading rule
 ---
@@ -112,11 +112,11 @@ reader answers with the preset's value, and `preset:` itself is read top-level o
 `class=` overrides work unchanged (`no-finish` keeps a slide clean), and the CLI, the export
 and the Studio agree by construction.
 
-**A preset may also recommend** `theme:` (the palette), `color-mode:`, `drawing:` (the rendering
+**A preset may also recommend** `palette:` (the palette), `color-mode:`, `drawing:` (the rendering
 hand), `chart-finish:`, `color-intensity:` and `backdrop:`. None of the four shipped presets does yet; the presets that
 use them arrive with the deck-preset work
 (`engineering/decisions/2026-11-20-deck-preset-study.md`). A recommendation is weaker than
-anything the author writes: the deck's own key wins, a `-dark` theme keeps its color mode, and the Studio never removes your `theme:` or
+anything the author writes: the deck's own key wins, a `-dark` theme keeps its color mode, and the Studio never removes your `palette:` or
 `color-mode:` when you pick a preset or press Reset. In the Studio and the Playground, **Auto**
 follows the preset's recommendation and says so (`Auto — Cuoio (preset)`); pick another value to
 override it. Export to Marp writes a recommended
@@ -138,7 +138,7 @@ panel, with a count of the keys that differ from the chosen preset and a Reset. 
 
 `drawing:` is the **deck-wide rendering-mode selector** — a Lattice front-matter
 extension (Marpit has no native key) that names the whole-deck hand in one
-readable token, orthogonal to `theme:` (palette) and `finish:` (backdrop). It
+readable token, orthogonal to `palette:` (palette) and `finish:` (backdrop). It
 resolves to the same CSS classes you'd otherwise hand-spell on `class:`, and
 **composes** with any per-slide `class=` (the same append-not-replace semantic
 as the deck-wide `class:` key), so `drawing: sketch` + `<!-- @meta{cards-grid} -->`
@@ -274,7 +274,7 @@ asymmetry above already commits us to.
 ## The `finish:` front-matter register (backdrop)
 
 `finish:` is the sibling **backdrop selector** — the palette-blind gradient layer
-stack painted *behind* content. It composes with `drawing:` and `theme:`
+stack painted *behind* content. It composes with `drawing:` and `palette:`
 (`drawing: sketch` + `finish: atrium` = a hand-drawn deck on an atrium backdrop).
 `none` is the baseline (omitting the key renders it); a typo is caught as
 `unknown-finish`.
@@ -924,7 +924,7 @@ What every set shares:
 
 ```yaml
 ---
-theme: indaco
+palette: indaco
 typography: editorial
 ---
 ```
@@ -1043,7 +1043,7 @@ and so does one that names a word that is not a finish (`unknown-chart-finish` c
 
 ```markdown
 ---
-theme: indaco
+palette: indaco
 chart-finish: tone
 ---
 ```

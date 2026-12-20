@@ -106,7 +106,7 @@ describe('markdown-it-plugins', () => {
   test('deckClassPropagate: no-op when front matter has no `class:` directive', () => {
     const m = makeHost(plugins.deckClassPropagate);
     const md = [
-      '---', 'theme: indaco', '---', '',
+      '---', 'palette: indaco', '---', '',
       '<!-- @meta{layout=title} -->',
       '# Title',
     ].join('\n');
@@ -987,7 +987,7 @@ describe('markdown-it-plugins', () => {
 
   test('applyDeckLogoToHtml: no-op when front matter has no `logo:` directive', () => {
     const html = '<section id="1" data-lattice-slide="1"></section>';
-    const md = '---\ntheme: indaco\n---\n';
+    const md = '---\npalette: indaco\n---\n';
     const out = plugins.applyDeckLogoToHtml(html, md);
     assert.equal(out, html);
   });

@@ -25,7 +25,7 @@ A note on naming: this library was called the **Background Library** before 2026
 **Deck-wide (front-matter `class:`):**
 ```yaml
 ---
-theme: indaco
+palette: indaco
 class: tint-corner at-tl
 ---
 ```

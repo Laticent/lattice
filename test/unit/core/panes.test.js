@@ -1,5 +1,5 @@
 const test = require('node:test');
-const { themeEntries, themePath } = require('../../../lib/theme/files.js');
+const { themeEntries, themePath } = require('../../../lib/palette/files.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -11,7 +11,7 @@ const ROOT = path.join(__dirname, '../../..');
 
 function engine() {
   const e = createEngine();
-  const dir = path.join(ROOT, 'themes');
+  const dir = path.join(ROOT, 'palettes');
   e.addThemes([
     { name: 'lattice', css: fs.readFileSync(path.join(ROOT, 'dist/lattice.css'), 'utf8') },
     ...themeEntries(dir).filter((f) => f.endsWith('.css'))
@@ -247,7 +247,7 @@ test('widening a deck\'s sheet never changes what a NORMAL slide matches (every 
     });
     return out;
   };
-  const sheets = ['dist/lattice.css', ...themeEntries(path.join(ROOT, 'themes')).filter((f) => f.endsWith('.css')).map((f) => path.relative(ROOT, themePath(path.join(ROOT, 'themes'), f)))];
+  const sheets = ['dist/lattice.css', ...themeEntries(path.join(ROOT, 'palettes')).filter((f) => f.endsWith('.css')).map((f) => path.relative(ROOT, themePath(path.join(ROOT, 'palettes'), f)))];
   for (const f of sheets) {
     const raw = fs.readFileSync(path.join(ROOT, f), 'utf8');
     assert.deepEqual(rules(widenForPanes(raw), true), rules(raw, false), f);
@@ -301,7 +301,7 @@ test('an engine keeps a bounded number of pane-scoped sheets', () => {
 });
 
 test('theme rules keyed to a component reach a pane (the a11y texture channel)', () => {
-  const css = engine().render(`---\ntheme: a11y-deuteranopia\n---\n\n## T\n\n<!-- @meta{pane=piechart} -->\n\n- A \`60%\`\n- B \`40%\`\n\n<!-- @meta{pane=list} -->\n\n- x\n`).css;
+  const css = engine().render(`---\npalette: a11y-deuteranopia\n---\n\n## T\n\n<!-- @meta{pane=piechart} -->\n\n- A \`60%\`\n- B \`40%\`\n\n<!-- @meta{pane=list} -->\n\n- x\n`).css;
   assert.match(css, /lat-pane\.piechart[^{]*wedge/);
 });
 
@@ -590,7 +590,7 @@ test('widenStyleBlocks widens a document\'s <style> blocks and re-sanitizes what
 test('an installed package component\'s CSS, embedded in the deck, reaches a pane of it', () => {
   const { embedComponentsInMarkdown } = require('../../../lib/layout/bridge.js');
   const deck = embedComponentsInMarkdown(
-    '---\ntheme: indaco\n---\n\n## T\n\n<!-- @meta{pane=my-card} -->\n\n- one\n- two\n\n<!-- @meta{pane=list} -->\n\n- x\n',
+    '---\npalette: indaco\n---\n\n## T\n\n<!-- @meta{pane=my-card} -->\n\n- one\n- two\n\n<!-- @meta{pane=list} -->\n\n- x\n',
     [{ name: 'my-card', css: 'section.my-card li { letter-spacing: 1px; }' }],
   );
   const html = render(deck);

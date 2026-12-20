@@ -120,7 +120,7 @@ describe('refuseImportedComponent', () => {
 		const css = 'section.w .a{color:var(--accent)}';
 		expect(await refuseImportedComponent(css, 'w', '---\nx: "![](https://evil.example/fm.png)"\n---\n\n<!-- @meta{class=w} -->\n')).not.toBeNull();
 		expect((await refuseImportedComponent(css, 'w', '---\nstyle: "section{color:red}"\n---\n\n<!-- @meta{class=w} -->\n'))?.why).toMatch(/style:/);
-		expect(await refuseImportedComponent(css, 'w', '---\nmarp: true\ntheme: indaco\nprofile: teaching\nheader: "Lattice · w"\n---\n\n<!-- @meta{class=w} -->\n')).toBeNull();
+		expect(await refuseImportedComponent(css, 'w', '---\nmarp: true\npalette: indaco\nprofile: teaching\nheader: "Lattice · w"\n---\n\n<!-- @meta{class=w} -->\n')).toBeNull();
 	});
 
 	it('refuses a sample slide that carries script, whichever attribute names its source', async () => {

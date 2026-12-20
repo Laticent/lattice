@@ -399,7 +399,7 @@ describe('fence-aware slide boundaries', () => {
     // scanner's single-slot "reason", so any earlier note masked the fence and the edit applied
     // (`ok: true`, two sections in and one out, red team). It reads the text now.
     const { applyEditChecked } = await load();
-    const deck = '---\ntheme: indaco\n---\n\n# One\n\nBody one.\n\n---\n\n# Two\n\nBody two.\n';
+    const deck = '---\npalette: indaco\n---\n\n# One\n\nBody one.\n\n---\n\n# Two\n\nBody two.\n';
     for (const body of ['# T\n\n```mermaid\ngraph TD\n', '# T\n\n- ```js\n\n```mermaid\ngraph TD\n']) {
       const r = applyEditChecked(deck, { action: 'replace', slide: 1, body });
       assert.equal(r.ok, false, `should refuse: ${JSON.stringify(body)}`);
@@ -542,10 +542,10 @@ describe('edit protocol — what the trio found', () => {
 
   test('deleting the last remaining slide leaves the FRONT MATTER intact', async () => {
     const { applyEditChecked } = await load();
-    const deck = '---\ntheme: indaco\npagination: true\n---\n\n# Only\n';
+    const deck = '---\npalette: indaco\npagination: true\n---\n\n# Only\n';
     const r = applyEditChecked(deck, { action: 'delete', slide: 1 });
     assert.equal(r.ok, true);
-    assert.match(r.source, /^---\ntheme: indaco\npagination: true\n---/); // used to eat the closing ---
+    assert.match(r.source, /^---\npalette: indaco\npagination: true\n---/); // used to eat the closing ---
     assert.doesNotMatch(r.source, /# Only/);
   });
 

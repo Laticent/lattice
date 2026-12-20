@@ -266,7 +266,7 @@ so both are satisfiable at once — the exemption traded away legibility to buy 
 hierarchy it never had to spend anything on.
 
 So all 110 were repaired. Each was lifted through `ensureContrast`
-(`lib/theme/color.js` — OKLCH, hue and chroma held, first step that clears), which
+(`lib/palette/color.js` — OKLCH, hue and chroma held, first step that clears), which
 is the *minimum* movement that reaches the floor: they land at 4.5–4.7:1, not at
 body-text contrast. That collapsed to **23 declaration sites across 14 files**,
 because `onyx.css` alone supplies the values 28 theme-modes inherit.
@@ -342,7 +342,7 @@ palette `dist/lattice.css` ships: what a deck renders with before any theme is
 chosen, and what the regression gate itself renders every golden with. **It was the
 most-read sub-AA value in the repo.**
 
-`checkHljsContrast` could not see it. The gate scanned `themes/` and its own
+`checkHljsContrast` could not see it. The gate scanned `palettes/` and its own
 comment excused the omission — *"a palette that declares no syntax colors of its
 own inherits the base's, which the base is responsible for"* — but nothing made the
 base responsible. The gate now scans `lattice` first and not optionally. Verified
@@ -398,7 +398,7 @@ prerequisite is genuinely met rather than asserted.
 
 **Two more things the checker caught, both real:**
 
-- `lib/theme/derive.js` still held generated `--hljs-*` to **3:1**, with a comment
+- `lib/palette/derive.js` still held generated `--hljs-*` to **3:1**, with a comment
   calling syntax highlighting "decorative" — the exact argument §7a spends forty
   lines refuting. Every theme the Studio generated shipped comments at ~3.1:1: the
   defect being *manufactured downstream* while the committed palettes were repaired.

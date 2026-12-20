@@ -91,7 +91,7 @@ are in the layout sheet for every deck, so a hue-carried palette still ships the
 a11y sets it will need if a slide takes `.print`.
 
 **The runtime's injection is deck-DEPENDENT and therefore re-fires.** It rides
-`runAllContentTransforms()`, so a `theme:` edit in a live preview re-derives the
+`runAllContentTransforms()`, so a `palette:` edit in a live preview re-derives the
 defs instead of leaving the new theme's `--cat-N-texture` refs dangling. Only the
 docs-site builders (`docs/src/playground/deck-preview.js`) still call
 `texturePatternDefs()` bare: they build the preview document at module scope with

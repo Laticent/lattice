@@ -406,7 +406,7 @@ stale: a plugin named `split` could write `data-split-mods` (`lib/base/base.vari
 reached `data-build-at`, `focus` reached `data-focus-style`, and any plugin's `state` field collided with the settle
 protocol's `data-<plugin>-state`. Plugin `a` with field `b-c` and plugin `a-b` with field `c` also wrote one attribute.
 A host-owned prefix that nothing in the tree reads, with `--` before the field, closes both by construction; a unit test
-fails if anything in `lib/`, `themes/` or `docs/src/` starts reading the prefix. The owner may veto the spelling; the
+fails if anything in `lib/`, `palettes/` or `docs/src/` starts reading the prefix. The owner may veto the spelling; the
 place is unchanged.
 
 At run time the worker sends `{ html, data }` across the frame as one string (`RETURN_ENVELOPE`). Each door, the CLI

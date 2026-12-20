@@ -23,7 +23,7 @@ const { deckPrintBand: printBandFromColorMode } = require('../../../lib/core/res
 const { COLOR_MODE_TOKENS } = require('../../../lib/core/color-mode');
 
 /** Build a front-matter block from `key: value` lines. */
-const fmOf = (...lines) => `---\n${['marp: true', 'theme: indaco', ...lines].join('\n')}\n---`;
+const fmOf = (...lines) => `---\n${['marp: true', 'palette: indaco', ...lines].join('\n')}\n---`;
 
 /** The deck-wide dark color mode. A `class: dark` word is pre-1.0 and bakes nothing (below). */
 const DECK_DARK_SPELLINGS = [

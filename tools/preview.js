@@ -60,7 +60,7 @@ const EMULATOR = path.join(ROOT, 'lattice.js');
 // the mermaid integration showcase (mermaid.gallery.md →
 // lib/integrations/mermaid/), the design-system slide demo
 // (design-system.gallery.md → design/), and the palette-audit theme-
-// designer's deck (palette-audit.md → themes/) are intentionally
+// designer's deck (palette-audit.md → palettes/) are intentionally
 // NOT here — each lives with its owner, and its integration test
 // or documentation reference picks it up directly.
 const ALL_DECKS = Object.freeze([
@@ -114,7 +114,7 @@ const PATTERNS = Object.freeze({
   // Full diff triggers — shared CSS, theme, both render paths.
   fullDiff: [
     /^lib\/_(legacy|scaffold|universal|semi-universal|base|root|theme|diagram-overrides)\.css$/,
-    /^themes\//,
+    /^palettes\//,
     /^lattice\.js$/,
     /^dist\/lattice-runtime\.js$/,
     /^lib\/plugins\/chart-family\/chart-family\.dispatch\.js$/,
@@ -509,7 +509,7 @@ function watchMode(deck) {
     src,
     path.join(ROOT, 'lib'),
     path.join(ROOT, 'dist', 'lattice.css'),
-    path.join(ROOT, 'themes'),
+    path.join(ROOT, 'palettes'),
   ];
 
   for (const target of watchTargets) {

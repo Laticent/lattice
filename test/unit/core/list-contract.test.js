@@ -136,7 +136,7 @@ describe('every component that reads a list declares its contract', () => {
   //       (a list reached through an `li` is one level deeper);
   //   (c) a one-marker list never reaches its items by a descendant combinator (`ol li` reaches nested items).
   // Found by review of #3330 (list-steps and agenda drew a nested `1.` as STEP cards and ledger rows).
-  // Every tracked stylesheet under lib/ and themes/ is read, and a selector counts for every layout
+  // Every tracked stylesheet under lib/ and palettes/ is read, and a selector counts for every layout
   // whose class it names.
   const SCOPE = ':where(.cell-stage > *)';
   /** Split a stylesheet into normalized selectors, comments dropped, commas inside brackets kept. */
@@ -201,7 +201,7 @@ describe('every component that reads a list declares its contract', () => {
     const fs = require('node:fs');
     const path = require('node:path');
     const ROOT = path.join(__dirname, '..', '..', '..');
-    const files = execSync('git ls-files "lib/**/*.css" "themes/**/*.css"', { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
+    const files = execSync('git ls-files "lib/**/*.css" "palettes/**/*.css"', { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
     assert.ok(files.length > 100, `read ${files.length} stylesheets`);
     const names = new Set(Object.keys(CATALOG));
     const all = files.flatMap((f) => cssSelectors(fs.readFileSync(path.join(ROOT, f), 'utf8')).map((sel) => ({ f, sel })));

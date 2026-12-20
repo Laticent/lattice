@@ -27,7 +27,7 @@ const GANTT = `<!-- @meta{layout=gantt} -->
 
 GA also needs SOC 2 sign-off, expected 20 November.`;
 const LIST = '<!-- @meta{layout=list} -->\n\n## A short list fits.\n\n- One\n- Two';
-const FM = '---\ntheme: indaco\nheader: "Header"\nfooter: "Footer"\npagination: true\n---\n\n';
+const FM = '---\npalette: indaco\nheader: "Header"\nfooter: "Footer"\npagination: true\n---\n\n';
 
 describe('fit-grace renders and checks', { skip: skipWithoutChrome(resolveChrome()) }, () => {
   const deck = `${FM}${LIST}\n\n---\n\n${GANTT}\n`;
@@ -78,7 +78,7 @@ ${Array.from({ length: 8 }, (_, i) => `- Finding ${i + 1}\n  - A short body line
 
 describe('fit-grace answers the export, not a render the author never got', { skip: skipWithoutChrome(resolveChrome()) }, () => {
   test('a slide the engine split cleanly at 9:16 is not named', () => {
-    const fm = '---\ntheme: indaco\nsize: 9:16\nheader: "Header"\nfooter: "Footer"\npagination: true\n---\n\n';
+    const fm = '---\npalette: indaco\nsize: 9:16\nheader: "Header"\nfooter: "Footer"\npagination: true\n---\n\n';
     assert.deepEqual(plan(`${fm}${CARDS8}\n`).clipped, []);
   });
   // In both spellings: a `carry` record (what the meta sweep writes) and Marp's bare `class:` comment (a kit deck).

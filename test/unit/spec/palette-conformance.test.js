@@ -6,8 +6,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { listCases, runCase } = require('../../../tools/palette-conformance.js');
-const { REQUIRED_TOKENS } = require('../../../lib/theme/derive.js');
-const { ENGINE_DEFAULTED_TOKENS, FALLBACK_ONLY_TOKENS, CORE_CONTRAST_RULES } = require('../../../lib/theme/gate.js');
+const { REQUIRED_TOKENS } = require('../../../lib/palette/derive.js');
+const { ENGINE_DEFAULTED_TOKENS, FALLBACK_ONLY_TOKENS, CORE_CONTRAST_RULES } = require('../../../lib/palette/gate.js');
 
 const cases = listCases();
 

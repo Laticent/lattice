@@ -24,7 +24,7 @@ done when — On `split`, the text column and the picture panel never overlap, w
 verify    — Render this deck in cuoio and cuoio-dark and look: no text under the picture.
 
     ---
-    theme: cuoio
+    palette: cuoio
     venue: huddle
     ---
 

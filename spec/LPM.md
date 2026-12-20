@@ -869,7 +869,7 @@ highlight.js language or alias, and at most 64 characters.
   allowlist includes neither. Additive: no api 1 plugin changes
   (engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md §3.3, §3.4, §8.6).
 - **0.16-draft, the design voice (2026-12-05).** The host hands every library adapter its type and color as
-  `ctx.voice` (lib/plugins/host-voice.js over lib/theme/voice.js): to a pass, `voice(section)` with the section's
+  `ctx.voice` (lib/plugins/host-voice.js over lib/palette/voice.js): to a pass, `voice(section)` with the section's
   reader open (§4.3); to a bake, `voice(scope)` and `voiceOver(palette, hand, at)`, and `slideAt` gains `family`,
   `venue` and `scale`, where the slide's type sits as the cascade resolves it (§4.5); to a hydrate, the type half (§5.2). A voice holds color roles as `{ink, ground}` pairs the palette contract
   promises, faces read by token, and text roles named by their `--fs-*` role whose px is what the slide's own token

@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 cover-layout: light
 pagination: true
 footer: "Lattice · cover register"

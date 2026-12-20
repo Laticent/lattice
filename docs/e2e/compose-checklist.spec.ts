@@ -8,7 +8,7 @@ import { expect, gotoStudio, persistedSource, setEditorContent, test } from './s
 const COMPOSE = 'Compose — rich editor';
 
 const DECK = [
-	'---', 'marp: true', 'theme: indaco', '---', '',
+	'---', 'marp: true', 'palette: indaco', '---', '',
 	'<!-- @meta{layout=checklist} -->', '', '## Launch gates.', '',
 	'- [x] Security review', '- [ ] Legal sign-off', '- [!] Pricing', '- [?] Date', '- [-] Docs', '- [/] Translations', '',
 ].join('\n');
@@ -63,7 +63,7 @@ test('@smoke @phone-smoke @crosswidth @gecko @webkit-tablet @webkit-phone a clic
 });
 
 const MIXED = [
-	'---', 'marp: true', 'theme: indaco', '---', '',
+	'---', 'marp: true', 'palette: indaco', '---', '',
 	'## A content slide.', '', '- [x] plain bullet', '- [ ] another', '',
 	'---', '',
 	'<!-- @meta{layout=checklist} -->', '', '## Launch gates.', '', '- [x] Security review', '- [ ] Legal sign-off', '',
@@ -85,7 +85,7 @@ test('@crosswidth @gecko @webkit-tablet only a slide whose layout draws markers 
 // The engine stamps a checklist's top-level items only, and badges a verdict-grid or pricing slide's nested items only;
 // it reads every class token, so a modifier before the component still counts (checker finding on #2882).
 const DEPTH = [
-	'---', 'marp: true', 'theme: indaco', '---', '',
+	'---', 'marp: true', 'palette: indaco', '---', '',
 	'<!-- @meta{class=compact checklist} -->', '', '## Gates.', '', '- [x] Top item', '  - [ ] Nested item', '',
 	'---', '',
 	'<!-- @meta{layout=verdict-grid} -->', '', '## Verdicts.', '', '- [x] Card title', '  - [x] Nested badge', '',

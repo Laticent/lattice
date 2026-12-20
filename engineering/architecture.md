@@ -30,7 +30,7 @@ and inlines the SVG into the slide HTML before the PDF render.
 **Theme injection.** Mermaid's theming requires a `%%{init}%%` directive
 inside each fenced block. Doing that manually in every diagram is
 tedious. Lattice injects the directive automatically based on the
-active palette (loaded from `themes/<n>.css`), so deck authors write
+active palette (loaded from `palettes/<n>.css`), so deck authors write
 plain Mermaid without theme prefixes.
 
 The engine's HTML structure — the `<section>` wrapper, the
@@ -46,7 +46,7 @@ works against Lattice output, not why the engine exists.
 ```text
 deck.md  ─┐
           │
-themes/   │
+palettes/   │
   indaco. │
   css   ──┼─→  parsePaletteVars()  ──→  resolveMermaidThemeVars()
           │              │                       │
@@ -162,7 +162,7 @@ The build path produces canonical PDFs. The runtime path produces live
 HTML preview in editors that support Marp (VS Code, etc.). Both consume
 the same palette file. Both produce visually equivalent output.
 
-A theme author edits one file (`themes/<n>.css`); both paths update.
+A theme author edits one file (`palettes/<n>.css`); both paths update.
 The structural mapping (`MERMAID_VAR_MAP`) lives ONCE, in
 `lib/plugins/mermaid/shared/mermaid-theme-map.js`, and each path supplies only a `readToken` —
 `getComputedStyle` in the browser, offline token resolution in Node. It used to
@@ -331,7 +331,7 @@ enforced" without the concept map itself turning into engineering prose.
 | **Function** | `function` field on every component manifest + the validator; the families live in `dist/docs/components.json`. |
 | **Form** | `form` field + the `lib/forms/` catalog (Frame/Cell/Tile manifests + integrity gates); the Frame types live in `dist/docs/forms.json`. |
 | **Substance** | `substance` field + the per-substance render kernel; the sources (prose · structure · series · graph, plus `mixed`) live in `components.json`. |
-| **Finish** | palette tokens (`themes/*.css`) + the variant tiers (`lib/base/base.variants.css` + per-component `.styles.css`). |
+| **Finish** | palette tokens (`palettes/*.css`) + the variant tiers (`lib/base/base.variants.css` + per-component `.styles.css`). |
 
 (`design-system.md` §3/§4/§5/§6.5 own these axes; the table is the cross-cutting index.)
 
@@ -465,7 +465,7 @@ The renderer expects this layout relative to its own location:
 
 ```text
 lattice.js
-themes/
+palettes/
   cuoio.css      (default palette; or whatever palette is named)
   indaco.css
 lattice.css      (passed as argv[2])
@@ -494,8 +494,8 @@ for the item, holding `<name>.manifest.json` plus role files (`<name>.styles.css
 Themes and components are discovered through `fs.js`: `loadAll`, the theme catalog,
 `listThemeManifests`/`listThemeFiles` and `checkPackageIdentity` all share it, and
 `tools/build-packages-index.js` writes `lib/packages/packages.generated.json` from it.
-Themes are folders, `themes/<name>/<name>.css` beside `<name>.manifest.json` (the `folder` layout,
-phase 5 of the note); `lib/theme/files.js` is the helper the tools and tests list them with.
+Themes are folders, `palettes/<name>/<name>.css` beside `<name>.manifest.json` (the `folder` layout,
+phase 5 of the note); `lib/palette/files.js` is the helper the tools and tests list them with.
 
 ## Plugins: capabilities as packages
 
@@ -541,7 +541,7 @@ references. See [skill.md](../design/skill.md) for the existing layouts and
 their authoring contracts.
 
 If a layout needs new color tokens (not just rearrangements of
-existing ones), add them to `themes/indaco/indaco.css` (and any other palette)
+existing ones), add them to `palettes/indaco/indaco.css` (and any other palette)
 with semantic names
 that describe the role rather than the appearance. `--accent-soft`
 beats `--pale-blue-bg` because the role survives a palette swap.

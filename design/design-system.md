@@ -84,7 +84,7 @@ The four layers also correspond to **the four audiences** Lattice serves:
 | Function    | Deck authors          | choosing which component to use     |
 | Form        | Layout designers      | `lattice.css` layout blocks         |
 | Substance   | Engine maintainers    | `lib/*.js` post-processors, Mermaid |
-| Finish      | Theme designers       | `themes/*.css`, modifier rules      |
+| Finish      | Theme designers       | `palettes/*.css`, modifier rules      |
 
 ---
 
@@ -109,7 +109,7 @@ its own front-matter key — no single key does two jobs:**
 
 | Register (human) | Key | What it sets |
 |---|---|---|
-| **Theme** | `theme:` | the palette (color) |
+| **Theme** | `palette:` | the palette (color) |
 | **Mode** | `drawing:` | the rendering *mode* — the typographic hand: `clean` (clean default) / `sketch` / `sketch-headings` |
 | **Backdrop** | `finish:` | the layer stack painted *behind* content: `none` / `atrium` … `gallery` |
 
@@ -129,7 +129,7 @@ backdrops), each its own front-matter key, palette-blind, defaulting to today's 
 The accent registers are documented for authors in `lib/base/base.registers.docs.md`; design in
 `engineering/decisions/2026-07-15-accent-finish-consolidation.md`.
 
-They compose: `theme: indaco` + `drawing: sketch` + `finish: atrium` is a
+They compose: `palette: indaco` + `drawing: sketch` + `finish: atrium` is a
 hand-drawn deck in indaco's blue on an atrium backdrop. *(The key is `drawing:`,
 not `style:` — Marp already owns `style:` for inline-CSS injection — and the
 Finish axis's human word is just "Finish.")*
@@ -801,7 +801,7 @@ reads the old `<!-- _class: cards-grid -->` comment: it is a lint error, and
 
 ### 8.2 Theme designers — Finish ownership
 
-Unchanged. Edit `themes/<name>/<name>.css`. Stay palette-blind: roles, not
+Unchanged. Edit `palettes/<name>/<name>.css`. Stay palette-blind: roles, not
 colors. See `design.md` §1.3 and `design/theming.md`.
 
 ### 8.3 Layout designers — adding a new component

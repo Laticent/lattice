@@ -118,7 +118,7 @@ const data: PlaygroundData = {
 	lenses,
 	galleryGroups,
 	galleriesBase: '/galleries/',
-	themeBase: '/themes/',
+	themeBase: '/palettes/',
 	runtimeUrl: '/runtime.js',
 	// engineUrl is read off data but absent from the published type; cast covers it.
 	palettes: ['indaco'],

@@ -19,7 +19,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { PAIRS, PAIRS_1_0, SPLITS, flipTheme, splitTheme, flip } = require('../../../lib/tokens/crosswalk');
-const { gateThemeCss } = require('../../../lib/theme/gate');
+const { gateThemeCss } = require('../../../lib/palette/gate');
 
 describe('crosswalk transforms', () => {
   test('flipTheme renames a definition and a reference', () => {
@@ -85,7 +85,7 @@ describe('crosswalk — a theme written before THEME 1.0 migrates and conforms',
   });
 
   // What a rename cannot give a pre-1.0 theme: the ramps' four new steps each, the two "no data" fills and the text tiers, which THEME 1.0
-  // BUILDS (tools/curate-chart-solids.js --ramps, lib/theme/ramps.js) rather than renames. A migrated theme conforms
+  // BUILDS (tools/curate-chart-solids.js --ramps, lib/palette/ramps.js) rather than renames. A migrated theme conforms
   // once it is curated; until then the gate names exactly these, and nothing else.
   const GROWTH = [
     ...[6, 7, 8, 9].flatMap((n) => [`seq-${n}`, `on-seq-${n}`, `div-${n}`, `on-div-${n}`]),

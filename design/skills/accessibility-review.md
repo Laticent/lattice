@@ -76,10 +76,10 @@ reading the deck alone. An accessibility review mostly checks `@alt` and uses `@
 - **Contrast of a rendered deck:** `node tools/check-slide-contrast.js deck.html`,
   run on an HTML render. On demand, not a gate.
 <!-- /repo-only -->
-- **CVD themes:** `theme: a11y-deuteranopia`, `a11y-protanopia`, `a11y-tritanopia`,
+- **CVD themes:** `palette: a11y-deuteranopia`, `a11y-protanopia`, `a11y-tritanopia`,
   `a11y-achromatopsia`.
 <!-- repo-only -->
-- **CVD shared base:** `themes/a11y-base/a11y-base.css`.
+- **CVD shared base:** `palettes/a11y-base/a11y-base.css`.
 <!-- /repo-only -->
 - **Texture channel:** the `--cat-N-texture` tokens.
 <!-- repo-only -->
@@ -184,7 +184,7 @@ The second lane opens when the floor resurfacing finishes in October.
 
 ```yaml
 ---
-theme: a11y-deuteranopia   # or a11y-protanopia | a11y-tritanopia | a11y-achromatopsia
+palette: a11y-deuteranopia   # or a11y-protanopia | a11y-tritanopia | a11y-achromatopsia
 venue: conference          # laptop (default) | huddle | conference | hall
 ---
 ```

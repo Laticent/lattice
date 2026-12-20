@@ -668,7 +668,7 @@ owe nothing here. See
   so the browser reports it as a CORS error. The frame cannot load Mermaid, the draw host gives the
   kind back, and the page loads its own copy and draws every diagram again.
 - **Fix:** `docs/src/plugins/vite-draw-frame-cors.mjs` tells the guard that a request for the frame's
-  own folders (`frames/`, `themes/fonts/`, `katex/fonts/`) is same-origin. Astro puts its guard at the
+  own folders (`frames/`, `palettes/fonts/`, `katex/fonts/`) is same-origin. Astro puts its guard at the
   front of the middleware stack in a post hook, so ours goes in front of it from a later post hook.
   Every other path still meets the guard. `vite-draw-frame-cors.test.ts` drives Astro's real guard and
   fails if a request for the frame is refused again.

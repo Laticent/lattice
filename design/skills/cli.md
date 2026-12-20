@@ -88,7 +88,7 @@ downloads and runs someone else's code. In a clone of this repository, run `node
    is the cheap place to catch a mistake.
 2. **Pick the output from what the recipient will do with it.** Use the table in
    the 10/10 bar. When nobody said, render a `.pdf`.
-3. **Pick the palette.** The deck's `theme:` applies unless you override it with
+3. **Pick the palette.** The deck's `palette:` applies unless you override it with
    `-p <name>`. Check a name with `npx @laticent/lattice packages list --type theme`.
 4. **Render.** Copy the matching line from the contract below.
 5. **Read the whole terminal output.** Treat each of these as a failure even when
@@ -197,7 +197,7 @@ In a checkout, `npx @laticent/lattice packages new plugin demo-plot` scaffolds `
 <!-- /repo-only -->
 
 Palette precedence, highest first: the command line (`-p` or the positional
-palette), then `LATTICE_PALETTE`, then the deck's `theme:`, then `indaco`.
+palette), then `LATTICE_PALETTE`, then the deck's `palette:`, then `indaco`.
 
 ## What good looks like / What bad looks like
 
@@ -248,7 +248,7 @@ npx @laticent/lattice deck.md slides.zip --image-format webp --image-size 1x --n
 | Forgetting that each render writes `<output>.html` | Stray files in the output folder | Expect it, or render `.html` on purpose |
 | Sharing a player or PDF without `--strip-notes` | Speaker notes reach the recipient | Add `--strip-notes` to anything you send |
 | Adding `--embed-source` to "be helpful" | The whole source, notes included, ships in the PDF | Add it only on request, with `--strip-notes` |
-| Passing `-p` to fix a typo in the deck's `theme:` | This render is right; the next one is not | Fix `theme:` in the deck |
+| Passing `-p` to fix a typo in the deck's `palette:` | This render is right; the next one is not | Fix `palette:` in the deck |
 | Treating exit 0 as "done" | A clipped slide ships with a "Content clipped" tag | Read the output; fix every `OVERFLOW` |
 | Reaching for `--raster` or `--paper` by default | Text stops being selectable | Use them only for a viewer that needs it, or for paper |
 | Expecting a web image to load | It renders as a placeholder | `--allow-remote`, or a local copy |

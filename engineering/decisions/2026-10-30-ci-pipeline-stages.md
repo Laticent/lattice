@@ -102,7 +102,7 @@ PR stage when it catches often, and moves when it catches rarely:
 | Studio smoke (`studio-smoke`) | about 7, 43% flaky, advisory | n/a: advisory | **stays on PR**, advisory, for engine and site changes until the Studio nightly is green; then site changes only |
 | golden before/after comment (`golden-diff`) | none: it posts a comment for the reviewer | n/a | **stays on PR when a visual path changes** |
 
-"The site changes" has to include engine changes: the site bundles `lib/` and `themes/`, so the `docs` path filter
+"The site changes" has to include engine changes: the site bundles `lib/` and `palettes/`, so the `docs` path filter
 already matches them, and an engine change can trip the route budget. So the PR stage for an engine change is:
 static checks, unit, the site build, Studio smoke and the golden comment. Only the render tier leaves.
 

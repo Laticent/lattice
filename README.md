@@ -75,7 +75,7 @@ and what the name means — is at
   (cool indigo) are the canonical pair, alongside `ardesia`, `atelier`,
   `brina`, `burgundy`, `carbone`, `carta`, `concrete`, `crepuscolo`,
   `laguna`, `magnolia`, `mustard`, and `onyx` — most with a paired dark-canvas
-  variant. Authors pick one in front matter (`theme: indaco`). Each
+  variant. Authors pick one in front matter (`palette: indaco`). Each
   supplies pale fills, saturated brand borders, and dark ink; saturated
   red is reserved for alarm states. A test checks each palette's text colors
   against WCAG AA on every change, on the slide and on cards. Each night, the
@@ -152,11 +152,11 @@ The package also exposes these named entry points:
 | — | `dist/lattice-dagre-min.js` | the graph-layout engine for a state chart that BRANCHES. Load it *before* the runtime. Its absence is silent on the slide — the chart draws its branches as skips on the reading-order grid a chain uses |
 | `@laticent/lattice/css` | `dist/lattice.css` | the engine bundle — **palette-blind** (components only, no color tokens) |
 | `@laticent/lattice/css/min` | `dist/lattice-min.css` | minified engine bundle (Marp `@theme`/`@size` directives preserved) |
-| `@laticent/lattice/themes/<name>.css` | `dist/palettes/<name>.css` | one theme's **tokens**, imports resolved, for a bundler (Vite, webpack) or your own UI. Not a slide renderer on its own: to show slides, use `render()` from `@laticent/lattice`, or the packed pair below (see the themes guide) |
-| `@laticent/lattice/slides.css` | `dist/slides.css` | the **packed slide form**: the engine scaffold and CSS scoped to `article.lattice > section`, plus the 16:9 slide box. Link it with one `themes/<name>.slides.css`, around the markup `render()` returns. 16:9 only, no panes (use `render()`'s own `css` for those) |
-| `@laticent/lattice/themes/<name>.slides.css` | `dist/palettes/<name>.slides.css` | one theme's tokens moved from `:root` onto every slide, so a theme swap is a different second `<link>` with no second render |
-| `@laticent/lattice/themes/<name>.theme.css` | `themes/<name>/<name>.css` | one theme's **theme file**: `@theme <name>` and `@import 'lattice'`. Register it with `addThemes` (or a Marp theme set); a bundler stops on its import |
-| `@laticent/lattice/themes/<name>.manifest.json` | `themes/<name>/<name>.manifest.json` | one theme's manifest: its name, role, tier and modes |
+| `@laticent/lattice/palettes/<name>.css` | `dist/palettes/<name>.css` | one theme's **tokens**, imports resolved, for a bundler (Vite, webpack) or your own UI. Not a slide renderer on its own: to show slides, use `render()` from `@laticent/lattice`, or the packed pair below (see the themes guide) |
+| `@laticent/lattice/slides.css` | `dist/slides.css` | the **packed slide form**: the engine scaffold and CSS scoped to `article.lattice > section`, plus the 16:9 slide box. Link it with one `palettes/<name>.slides.css`, around the markup `render()` returns. 16:9 only, no panes (use `render()`'s own `css` for those) |
+| `@laticent/lattice/palettes/<name>.slides.css` | `dist/palettes/<name>.slides.css` | one theme's tokens moved from `:root` onto every slide, so a theme swap is a different second `<link>` with no second render |
+| `@laticent/lattice/palettes/<name>.palette.css` | `palettes/<name>/<name>.css` | one theme's **theme file**: `@theme <name>` and `@import 'lattice'`. Register it with `addThemes` (or a Marp theme set); a bundler stops on its import |
+| `@laticent/lattice/palettes/<name>.manifest.json` | `palettes/<name>/<name>.manifest.json` | one theme's manifest: its name, role, tier and modes |
 | `@laticent/lattice/components.json` | `dist/docs/components.json` | the machine record of every component: slots, skeletons, variants, capacity |
 | `lattice` bin (not an import path) | `dist/lattice.js` | the bundled CLI renderer / PDF exporter (`npx lattice deck.md out.pdf`). Run it; don't `require` it — it reads the process's arguments and exits. `dist/lattice-min.js` is its minified twin, shipped in the tarball and the release zip but not exported |
 
@@ -167,7 +167,7 @@ debugging (the CLI/runtime carry source maps; the CSS keeps comments) and
 the `-min` files for production / CDN delivery.
 
 **The default theme is cuoio** (warm leather/cream). In a deck,
-`theme: cuoio` selects it; with no theme chosen, decks render against the
+`palette: cuoio` selects it; with no theme chosen, decks render against the
 engine's neutral built-in tokens. Outside Marp, the flattened default
 loads as one stylesheet with no theme set, for your own UI or a page you
 style yourself:
@@ -180,10 +180,10 @@ To show slides, render them with `render()` from `@laticent/lattice`
 instead; the note below says why.
 
 > **The theme stylesheets are tokens, not slide renderers.** A theme file
-> (`themes/<name>.theme.css`) declares `@theme <name>` and pulls the engine in
+> (`palettes/<name>.palette.css`) declares `@theme <name>` and pulls the engine in
 > with `@import 'lattice'`, which only the engine and a Marp theme set resolve.
 > The flattened `dist/lattice-default.css` and each
-> `@laticent/lattice/themes/<name>.css` resolve that import at build time,
+> `@laticent/lattice/palettes/<name>.css` resolve that import at build time,
 > so they load in a browser or a bundler without error. **They are not slide
 > renderers.** Neither sizes the slide, and their tokens resolve once on the
 > page root, so a `dark` slide keeps the light canvas: measured against the
@@ -194,7 +194,7 @@ instead; the note below says why.
 > (`docs/src/content/docs/guides/themes.md`, "Using a palette in a web app").
 
 The published tarball ships only what these entry points need — engine
-source, `dist/`, `themes/`, and the authoring docs. Regression-baseline
+source, `dist/`, `palettes/`, and the authoring docs. Regression-baseline
 PDFs and per-bucket galleries stay in git but are excluded from the
 package.
 
@@ -206,7 +206,7 @@ package.
 |---|---|
 | `render(markdown, theme?)` | Renders a deck. Returns `{ html, css, width, height }`: the slides, the stylesheet each one needs, and the slide box in px |
 | `geometry(markdown, theme?)` | The slide box `{ width, height }` in px that `render()` would use, without rendering: for a host that fits slides to a screen |
-| `addThemes(entries)` | Registers palettes, each `{ name, css }`, so a deck can name them in `theme:` |
+| `addThemes(entries)` | Registers palettes, each `{ name, css }`, so a deck can name them in `palette:` |
 | `hasTheme(name)` | Whether a palette of that name is registered |
 | `languages` | The code-highlighting languages the engine knows (`has`, `list`), shared by every engine |
 | `createEngine(opts?)` | A fresh engine with its own palettes, for a host that needs two at once. The other names are the default engine's |
@@ -303,7 +303,7 @@ Re-rendering it after an engine or palette change should produce visually
 equivalent output; it's the regression check for the project.
 
 For other delivery formats from the same source, just change the output
-extension — the deck's `theme:` front matter selects the palette:
+extension — the deck's `palette:` front matter selects the palette:
 
 ```sh
 npx lattice deck.md deck.pptx   # PowerPoint (image slides)
@@ -320,11 +320,11 @@ assembly) lives in [engineering/pipeline.md](engineering/pipeline.md).
 
 ## Use a different palette
 
-Set `theme:` in your deck's front matter:
+Set `palette:` in your deck's front matter:
 
 ```yaml
 ---
-theme: cuoio    # warm leather (default)
+palette: cuoio    # warm leather (default)
 ---
 ```
 
@@ -332,7 +332,7 @@ or
 
 ```yaml
 ---
-theme: cuoio    # warm leather
+palette: cuoio    # warm leather
 ---
 ```
 
@@ -342,8 +342,8 @@ For CLI builds, the active palette can also be overridden positionally:
 npx lattice deck.md out.pdf <palette-name>
 ```
 
-The third positional argument names a file in `themes/`. The default is
-`indaco`. To author a new palette, copy `themes/indaco/indaco.css`, change its
+The third positional argument names a file in `palettes/`. The default is
+`indaco`. To author a new palette, copy `palettes/indaco/indaco.css`, change its
 `@theme` directive to your name, and edit the tokens. See
 [design/theming.md](design/theming.md) for the variable contract and the per-diagram
 Mermaid override surface.
@@ -428,7 +428,7 @@ lattice/
 │                         #   (lattice.css, the runtime and CLI bundles, docs/).
 │                         #   Regenerate: npm run build · index: dist/README.md
 ├── lib/                  # engine source: core kernels, transformers, components/, theme/, forms/
-├── themes/               # palettes (each light theme + a paired dark variant)
+├── palettes/               # palettes (each light theme + a paired dark variant)
 ├── examples/             # the galleries + per-feature demo decks (PDFs committed by the nightly bless)
 ├── docs/                 # the public documentation site (separate Astro package)
 ├── engineering/          # internal engineering references (+ decisions/ — design/ADR notes)

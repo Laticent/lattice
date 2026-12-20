@@ -658,7 +658,7 @@ If I had to pick the order to ship this, it is roughly:
 
 - **Per-slide custom CSS.** Lattice's whole point is that authoring lives in markdown. The moment authors reach for a `<style>` block, the system has failed.
 - **JavaScript-driven layouts.** The post-processor stays a build-time transformation. Runtime JS is reserved for things that genuinely need it (Mermaid).
-- **Theming knobs as modifiers.** `dark` is an emphasis tier, not a theme choice. Multi-theme support stays at the palette layer (`themes/<name>.css`); modifiers do not pretend to be palettes.
+- **Theming knobs as modifiers.** `dark` is an emphasis tier, not a theme choice. Multi-theme support stays at the palette layer (`palettes/<name>.css`); modifiers do not pretend to be palettes.
 - **Modifier inheritance / cascading rules.** A modifier either applies to a layout or it does not. No silent cascading. If a modifier should work on a parent class of layouts, declare it on each one explicitly. The manifest enforces this.
 
 ---

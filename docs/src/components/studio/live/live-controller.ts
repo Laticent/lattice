@@ -116,7 +116,7 @@ const VERDICTS_KEPT = 64;
 const RECORD_NOTES_KEPT = 100;
 const COMPONENT_NOTE_EVERY_MS = 30_000;
 /** Whether the deck's front matter names a theme of its own (then the session's look does not apply). */
-const deckNamesTheme = (source: string): boolean => /^theme:[ \t]*\S/m.test(/^---\r?\n([\s\S]*?)\r?\n---/.exec(source)?.[1] ?? '');
+const deckNamesTheme = (source: string): boolean => /^palette:[ \t]*\S/m.test(/^---\r?\n([\s\S]*?)\r?\n---/.exec(source)?.[1] ?? '');
 /** What `HostSave.sealed` opens to. Chat is in here because people paste things into chat. */
 type HostSealed = { secret: string; tokens: TokenEntry[]; chat?: ChatLine[]; cmts?: SessionComment[]; sids?: Array<[sid: string, owner: string]>; succession?: Succession; selfToken?: string; shared?: string[]; lookTheme?: LiveTheme };
 const toB64 = (u: Uint8Array) => {

@@ -77,7 +77,7 @@ Example front matter and slide:
 
 ```md
 ---
-theme: indaco
+palette: indaco
 typography: editorial
 venue: conference
 ---

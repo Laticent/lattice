@@ -74,7 +74,7 @@ const GROUPS = [
       + 'variant carries its base), for a bundler or your own UI, since a bundler cannot resolve the Marp '
       + 'theme file\'s `@import \'lattice\'`; it is not a slide renderer. `<name>.slides.css` is the same '
       + 'tokens scoped to each slide, the second half of the packed slide form (with `slides.css`).',
-    consume: '`import \'@laticent/lattice/themes/<name>.css\';` · `import \'@laticent/lattice/themes/<name>.slides.css\';`',
+    consume: '`import \'@laticent/lattice/palettes/<name>.css\';` · `import \'@laticent/lattice/palettes/<name>.slides.css\';`',
   },
   {
     prefix: 'engineering/',

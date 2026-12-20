@@ -28,7 +28,7 @@ One front-matter line: the file, then the words that style it.
 ```yaml
 ---
 marp: true
-theme: indaco
+palette: indaco
 logo: sample:logo-acme-mark.svg bottom-center accent-ink lg   # the file (a path, a URL, or a built-in name), then optional words
 ---
 ```

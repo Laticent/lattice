@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 16:9
-theme: laguna-dark
+palette: laguna-dark
 pagination: true
 header: "Dark diagram fills"
 ---

@@ -67,7 +67,7 @@ describe('resolve-color-mode', () => {
   });
 
   test('readFrontMatterColorMode extracts the value from the front-matter block only', () => {
-    const md = '---\nmarp: true\ntheme: carta\ncolor-mode: system\n---\n\n# H\n\n`color-mode: not-this` in body\n';
+    const md = '---\nmarp: true\npalette: carta\ncolor-mode: system\n---\n\n# H\n\n`color-mode: not-this` in body\n';
     assert.equal(readFrontMatterColorMode(md), 'system');
     assert.equal(colorModeClassFromSource(md), 'color-system');
   });
@@ -75,7 +75,7 @@ describe('resolve-color-mode', () => {
   test('readFrontMatterColorMode accepts quotes and returns null when absent', () => {
     assert.equal(readFrontMatterColorMode('---\ncolor-mode: "inherited"\n---\n'), 'inherited');
     assert.equal(readFrontMatterColorMode("---\ncolor-mode: 'dark'\n---\n"), 'dark');
-    assert.equal(readFrontMatterColorMode('---\ntheme: carta\n---\n'), null);
+    assert.equal(readFrontMatterColorMode('---\npalette: carta\n---\n'), null);
     assert.equal(readFrontMatterColorMode(''), null);
   });
 

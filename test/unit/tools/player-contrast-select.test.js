@@ -23,10 +23,10 @@ test('a change under a component selects that gallery only', () => {
 });
 
 test('a theme selects the galleries on it and on its dark or light partner', () => {
-	assert.deepEqual(pick(['themes/indaco/indaco.css']).length, 2);
-	assert.deepEqual(pick(['themes/indaco-dark/indaco-dark.css']).length, 2, 'the player toggles between the pair, so both are scored');
-	assert.deepEqual(pick(['themes/cuoio/cuoio.css']), ['lib/components/statement/quote/quote.gallery.md']);
-	assert.deepEqual(pick(['themes/mustard/mustard.css']), [], 'no gallery is on mustard');
+	assert.deepEqual(pick(['palettes/indaco/indaco.css']).length, 2);
+	assert.deepEqual(pick(['palettes/indaco-dark/indaco-dark.css']).length, 2, 'the player toggles between the pair, so both are scored');
+	assert.deepEqual(pick(['palettes/cuoio/cuoio.css']), ['lib/components/statement/quote/quote.gallery.md']);
+	assert.deepEqual(pick(['palettes/mustard/mustard.css']), [], 'no gallery is on mustard');
 });
 
 test('an unclassified path selects EVERY gallery — the default is the safe direction', () => {
@@ -36,7 +36,7 @@ test('an unclassified path selects EVERY gallery — the default is the safe dir
 });
 
 test('paths that cannot change a player select nothing', () => {
-	for (const p of ['docs/src/x.astro', 'engineering/workflow.md', 'test/unit/a.test.js', 'changelog.d/a.fixed.md', 'followups.d/a.md', 'examples/a.md', '.github/workflows/ci.yml', 'README.md', 'lib/authoring/README.md', 'lib/plugins/chart-family/kinds/bar/bar.docs.md', 'tools/check-ownership.js', 'tools/script-docs/x.md', 'lib/conformance/run.js', 'lib/playground/index.js', 'themes/README.md', 'backlog.d/1.md']) {
+	for (const p of ['docs/src/x.astro', 'engineering/workflow.md', 'test/unit/a.test.js', 'changelog.d/a.fixed.md', 'followups.d/a.md', 'examples/a.md', '.github/workflows/ci.yml', 'README.md', 'lib/authoring/README.md', 'lib/plugins/chart-family/kinds/bar/bar.docs.md', 'tools/check-ownership.js', 'tools/script-docs/x.md', 'lib/conformance/run.js', 'lib/playground/index.js', 'palettes/README.md', 'backlog.d/1.md']) {
 		assert.deepEqual(pick([p]), [], `${p} must select nothing`);
 	}
 });
@@ -67,7 +67,7 @@ test('the examples sample is deterministic, keeps every non-indaco and finish/mo
 	const { DEFAULT_PALETTE } = require('../../../lib/core/default-palette');
 	const rarer = fsx.readdirSync('examples').filter((f) => f.endsWith('.md') && f !== 'README.md').filter((f) => {
 		const h = fsx.readFileSync(`examples/${f}`, 'utf8').split(/\r\n?|\n/).slice(0, 25).join('\n');
-		const theme = [...h.matchAll(/^theme[ \t]*:[ \t]*['"]?([\w-]+)/gm)].pop()?.[1] || DEFAULT_PALETTE;
+		const theme = [...h.matchAll(/^palette[ \t]*:[ \t]*['"]?([\w-]+)/gm)].pop()?.[1] || DEFAULT_PALETTE;
 		return theme !== 'indaco' || /^(?:finish|mode):/m.test(h);
 	});
 	for (const f of rarer) assert.ok(a.includes(`examples/${f}`), `every rarer-theme deck is in: ${f}`);
@@ -75,5 +75,5 @@ test('the examples sample is deterministic, keeps every non-indaco and finish/mo
 	assert.equal(new Set(a).size, a.length, 'no deck twice');
 	assert.ok(a.every((f) => /^examples\/[^/]+\.md$/.test(f)));
 	assert.ok(a.includes('examples/accent-on-accent.md') || a.length > 0);
-	assert.ok(a.some((f) => /theme: cuoio/.test(require('node:fs').readFileSync(f, 'utf8').slice(0, 300))), 'a non-default theme is always in');
+	assert.ok(a.some((f) => /palette: cuoio/.test(require('node:fs').readFileSync(f, 'utf8').slice(0, 300))), 'a non-default theme is always in');
 });

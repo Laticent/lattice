@@ -30,7 +30,7 @@ describe('the plugins: import list — reader', () => {
     ['a column-0 block sequence', 'plugins:\n- math\n- mermaid'],
   ]) {
     it(`reads ${label}`, () => {
-      assert.deepEqual(deckPluginList(`---\ntheme: indaco\n${fm}\nsize: 4:3\n---\n\n# Hi\n`), ['math', 'mermaid']);
+      assert.deepEqual(deckPluginList(`---\npalette: indaco\n${fm}\nsize: 4:3\n---\n\n# Hi\n`), ['math', 'mermaid']);
     });
   }
 
@@ -47,29 +47,29 @@ describe('the plugins: import list — reader', () => {
 
 describe('the plugins: import list — writer', () => {
   it('adds the key to existing front matter, and front matter to a deck with none', () => {
-    assert.equal(writeDeckPlugins('---\ntheme: indaco\n---\n\n# Hi\n', ['math']), '---\ntheme: indaco\nplugins: [math]\n---\n\n# Hi\n');
+    assert.equal(writeDeckPlugins('---\npalette: indaco\n---\n\n# Hi\n', ['math']), '---\npalette: indaco\nplugins: [math]\n---\n\n# Hi\n');
     assert.equal(writeDeckPlugins('# Hi\n', ['math', 'mermaid']), '---\nplugins: [math, mermaid]\n---\n\n# Hi\n');
   });
 
   it('replaces any spelling with one line, block-sequence items included', () => {
-    const src = '---\nplugins:\n  - math\n  - anima\n\ntheme: indaco\n---\n# Hi\n';
-    assert.equal(writeDeckPlugins(src, ['math']), '---\nplugins: [math]\n\ntheme: indaco\n---\n# Hi\n');
+    const src = '---\nplugins:\n  - math\n  - anima\n\npalette: indaco\n---\n# Hi\n';
+    assert.equal(writeDeckPlugins(src, ['math']), '---\nplugins: [math]\n\npalette: indaco\n---\n# Hi\n');
   });
 
   it('removes the key — and the front matter when nothing else is in it', () => {
-    assert.equal(writeDeckPlugins('---\ntheme: indaco\nplugins: [math]\n---\n# Hi\n', []), '---\ntheme: indaco\n---\n# Hi\n');
-    assert.equal(writeDeckPlugins('---\nplugins: [math]\ntheme: indaco\n---\n# Hi\n', []), '---\ntheme: indaco\n---\n# Hi\n');
+    assert.equal(writeDeckPlugins('---\npalette: indaco\nplugins: [math]\n---\n# Hi\n', []), '---\npalette: indaco\n---\n# Hi\n');
+    assert.equal(writeDeckPlugins('---\nplugins: [math]\npalette: indaco\n---\n# Hi\n', []), '---\npalette: indaco\n---\n# Hi\n');
     assert.equal(writeDeckPlugins('---\nplugins: [math]\n---\n# Hi\n', []), '# Hi\n');
     assert.equal(writeDeckPlugins('# Hi\n', []), '# Hi\n');
   });
 
   it("keeps a CRLF deck's line endings", () => {
-    assert.equal(writeDeckPlugins('---\r\ntheme: indaco\r\n---\r\n# Hi\r\n', ['math']), '---\r\ntheme: indaco\r\nplugins: [math]\r\n---\r\n# Hi\r\n');
+    assert.equal(writeDeckPlugins('---\r\npalette: indaco\r\n---\r\n# Hi\r\n', ['math']), '---\r\npalette: indaco\r\nplugins: [math]\r\n---\r\n# Hi\r\n');
   });
 
   it('round-trips through the reader', () => {
     for (const list of [['math'], ['anima', 'function-plot', 'math', 'mermaid'], []]) {
-      assert.deepEqual(deckPluginList(writeDeckPlugins('---\ntheme: indaco\n---\n# Hi\n', list)), list);
+      assert.deepEqual(deckPluginList(writeDeckPlugins('---\npalette: indaco\n---\n# Hi\n', list)), list);
     }
   });
 });
@@ -83,10 +83,10 @@ describe('the plugins: register — every YAML spelling, and no orphaned lines (
     ['a null', 'plugins: ~', []],
   ]) {
     it(`reads ${label}, and the writer replaces every line of it`, () => {
-      const src = `---\ntheme: cuoio\n${fm}\ntitle: x\n---\n\n# Hi\n`;
+      const src = `---\npalette: cuoio\n${fm}\ntitle: x\n---\n\n# Hi\n`;
       assert.deepEqual(deckPluginList(src), list);
-      assert.equal(writeDeckPlugins(src, ['anima']), '---\ntheme: cuoio\nplugins: [anima]\ntitle: x\n---\n\n# Hi\n');
-      assert.equal(writeDeckPlugins(src, []), '---\ntheme: cuoio\ntitle: x\n---\n\n# Hi\n');
+      assert.equal(writeDeckPlugins(src, ['anima']), '---\npalette: cuoio\nplugins: [anima]\ntitle: x\n---\n\n# Hi\n');
+      assert.equal(writeDeckPlugins(src, []), '---\npalette: cuoio\ntitle: x\n---\n\n# Hi\n');
     });
   }
 
@@ -230,8 +230,8 @@ describe('admission on the render paths', () => {
 
   it('a deck that lists a default plugin renders byte-identical to one that does not', () => {
     const e = createEngine();
-    const plain = e.render(`---\ntheme: indaco\n---\n\n${MATH}`);
-    const listed = e.render(`---\ntheme: indaco\nplugins: [math, mermaid]\n---\n\n${MATH}`);
+    const plain = e.render(`---\npalette: indaco\n---\n\n${MATH}`);
+    const listed = e.render(`---\npalette: indaco\nplugins: [math, mermaid]\n---\n\n${MATH}`);
     assert.equal(listed.html, plain.html);
     assert.equal(listed.css, plain.css);
     assert.equal(listed.diagnostics, undefined);

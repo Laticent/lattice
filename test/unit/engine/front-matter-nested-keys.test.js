@@ -16,9 +16,9 @@ const LENS = '  footer: { label: "Footer view", base: none, approved: "sha256:16
 
 describe('parseFrontMatter: a nested key is not a directive (#2050)', () => {
   test('the issue repro: a lens named `footer` sets no footer directive', () => {
-    const { directives } = parseFrontMatter(fm(['marp: true', 'theme: indaco', 'lenses:', LENS]));
+    const { directives } = parseFrontMatter(fm(['marp: true', 'palette: indaco', 'lenses:', LENS]));
     assert.equal(directives.footer, undefined);
-    assert.equal(directives.theme, 'indaco');
+    assert.equal(directives.palette, 'indaco');
   });
 
   test('a nested key AFTER a real directive does not clobber it', () => {
@@ -36,9 +36,9 @@ describe('parseFrontMatter: a nested key is not a directive (#2050)', () => {
   });
 
   test('the render stamps no data-footer from a nested key', () => {
-    const html = createEngine().render(fm(['marp: true', 'theme: indaco', 'lenses:', LENS]), {}).html;
+    const html = createEngine().render(fm(['marp: true', 'palette: indaco', 'lenses:', LENS]), {}).html;
     assert.doesNotMatch(html, /data-footer=/);
-    const kept = createEngine().render(fm(['theme: indaco', 'footer: Real footer', 'lenses:', LENS]), {}).html;
+    const kept = createEngine().render(fm(['palette: indaco', 'footer: Real footer', 'lenses:', LENS]), {}).html;
     assert.match(kept, /data-footer="Real footer"/);
   });
 });
@@ -49,7 +49,7 @@ describe('a repeated top-level key reads as its LAST line everywhere, and lint w
   const core = require('../../../lib/authoring/lint-core');
 
   test('the engine and the shared reader agree on the last line, and on `key :`', () => {
-    for (const lines of [['theme: cuoio', 'theme: indaco'], ['size: 16:9', 'size : story'], ['class: kpi', 'foo:', '  class: x', 'class: dark']]) {
+    for (const lines of [['palette: cuoio', 'palette: indaco'], ['size: 16:9', 'size : story'], ['class: kpi', 'foo:', '  class: x', 'class: dark']]) {
       const key = lines[0].split(':')[0].trim();
       const engine = parseFrontMatter(fm(lines)).directives[key];
       assert.equal(topLevelFrontMatterValue(lines.join('\n'), key), engine, lines.join(' / '));
@@ -73,13 +73,13 @@ describe('a repeated top-level key reads as its LAST line everywhere, and lint w
   });
 
   test('`duplicate-key` warns on each EARLIER line and names the line that wins', () => {
-    const src = fm(['theme: cuoio', 'class: kpi', 'theme: indaco', 'style: |', '  theme: not-a-key', 'theme : carbone']);
+    const src = fm(['palette: cuoio', 'class: kpi', 'palette: indaco', 'style: |', '  theme: not-a-key', 'palette : carbone']);
     const found = core.lintTextWith(src, {}).filter((f) => f.rule === 'duplicate-key');
-    assert.deepEqual(found.map((f) => f.line), ['theme: cuoio', 'theme: indaco']);
-    assert.match(found[0].message, /the last wins: `theme : carbone`/);
+    assert.deepEqual(found.map((f) => f.line), ['palette: cuoio', 'palette: indaco']);
+    assert.match(found[0].message, /the last wins: `palette : carbone`/);
     assert.ok(found.every((f) => f.severity === 'warning' && f.slide === 0));
     // One line per key is clean, and a nested key is not a repeat.
-    assert.equal(core.lintTextWith(fm(['theme: indaco', 'lenses:', '  theme: x']), {}).filter((f) => f.rule === 'duplicate-key').length, 0);
+    assert.equal(core.lintTextWith(fm(['palette: indaco', 'lenses:', '  theme: x']), {}).filter((f) => f.rule === 'duplicate-key').length, 0);
   });
 
   test('every value check reads the line that wins: `unknown-drawing` on a live `zzz`, nothing on a dead `bogus`', () => {
@@ -87,7 +87,7 @@ describe('a repeated top-level key reads as its LAST line everywhere, and lint w
     // live `drawing: zzz` went unreported while the deck silently fell back.
     const { lintText, buildVocab } = require('../../../lib/authoring/lint');
     const vocab = buildVocab();
-    const rules = (lines) => lintText(fm(['theme: indaco', ...lines]), { vocab }).filter((f) => f.slide === 0).map((f) => `${f.rule}:${f.classToken}`);
+    const rules = (lines) => lintText(fm(['palette: indaco', ...lines]), { vocab }).filter((f) => f.slide === 0).map((f) => `${f.rule}:${f.classToken}`);
     assert.ok(rules(['drawing: sketch', 'drawing: zzz']).includes('unknown-drawing:zzz'));
     assert.ok(!rules(['finish: bogus', 'finish: halo']).some((r) => r.startsWith('unknown-finish')));
   });
@@ -107,7 +107,7 @@ describe('a repeated top-level key reads as its LAST line everywhere, and lint w
   test('backdrop: and tag: checks read the line that wins', () => {
     const { lintText, buildVocab } = require('../../../lib/authoring/lint');
     const vocab = buildVocab();
-    const rules = (lines) => lintText(fm(['theme: indaco', ...lines]), { vocab }).filter((f) => f.slide === 0).map((f) => f.rule);
+    const rules = (lines) => lintText(fm(['palette: indaco', ...lines]), { vocab }).filter((f) => f.slide === 0).map((f) => f.rule);
     assert.ok(rules(['backdrop: 40', 'backdrop: bogus']).includes('unknown-backdrop'));
     assert.ok(!rules(['backdrop: bogus', 'backdrop: 40']).includes('unknown-backdrop'));
   });
@@ -133,12 +133,12 @@ describe('a repeated top-level key reads as its LAST line everywhere, and lint w
 describe('a repeated key: every writer and stripper acts on EVERY top-level line (#3050, D1)', () => {
   const core = require('../../../lib/authoring/lint-core');
   const REPEATS = {
-    'inline then block': '---\nplugins: [a]\ntheme: x\nplugins:\n  - b\n  - c\n---\n\n# A\n',
+    'inline then block': '---\nplugins: [a]\npalette: x\nplugins:\n  - b\n  - c\n---\n\n# A\n',
     'adjacent lines': '---\nplugins: [a]\nplugins: [b]\n---\n\n# A\n',
-    'empty last line': '---\nplugins: [a]\nplugins:\ntheme: x\n---\n\n# A\n',
-    'spaced colon': '---\nplugins: [a]\ntheme: x\nplugins : [b]\n---\n\n# A\n',
-    CRLF: '---\r\nplugins: [a]\r\ntheme: x\r\nplugins: [b]\r\n---\r\n\r\n# A\r\n',
-    BOM: '\uFEFF---\nplugins: [a]\ntheme: x\nplugins: [b]\n---\n\n# A\n',
+    'empty last line': '---\nplugins: [a]\nplugins:\npalette: x\n---\n\n# A\n',
+    'spaced colon': '---\nplugins: [a]\npalette: x\nplugins : [b]\n---\n\n# A\n',
+    CRLF: '---\r\nplugins: [a]\r\npalette: x\r\nplugins: [b]\r\n---\r\n\r\n# A\r\n',
+    BOM: '\uFEFF---\nplugins: [a]\npalette: x\nplugins: [b]\n---\n\n# A\n',
   };
   for (const [name, deck] of Object.entries(REPEATS)) {
     test(`writeDeckPlugins, ${name}: clearing leaves no list, and a write leaves one line`, async () => {
@@ -186,13 +186,13 @@ describe('a repeated key: every writer and stripper acts on EVERY top-level line
 
   test('the unknown-plugin fix edits the live line, and the fit finding quotes a top-level line', () => {
     const { applyFix } = require('../../../lib/authoring/lint-core');
-    const deck = fm(['plugins: [mermiad]', 'theme: indaco', 'plugins: [mermiad, pills]']);
+    const deck = fm(['plugins: [mermiad]', 'palette: indaco', 'plugins: [mermiad, pills]']);
     const f = core.lintTextWith(deck, {}).find((x) => x.rule === 'unknown-plugin');
     assert.ok(f, 'unknown-plugin fires');
     assert.equal(f.line, 'plugins: [mermiad, pills]');
-    assert.match(applyFix(deck, f), /plugins: \[mermiad\]\ntheme: indaco\nplugins: \[mermaid, pills\]/);
+    assert.match(applyFix(deck, f), /plugins: \[mermiad\]\npalette: indaco\nplugins: \[mermaid, pills\]/);
     // Identical dead and live lines: `chunkLine` starts the fix at the live one.
-    for (const twin of [fm(['plugins: [mermiad]', 'plugins: [mermiad]']), fm(['plugins:', '  - mermiad', 'theme: x', 'plugins:', '  - mermiad'])]) {
+    for (const twin of [fm(['plugins: [mermiad]', 'plugins: [mermiad]']), fm(['plugins:', '  - mermiad', 'palette: x', 'plugins:', '  - mermiad'])]) {
       const t = core.lintTextWith(twin, {}).find((x) => x.rule === 'unknown-plugin');
       const fixed = applyFix(twin, t);
       assert.ok(fixed.indexOf('mermiad') < fixed.indexOf('mermaid') && fixed.includes('mermaid'), fixed);

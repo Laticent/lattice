@@ -17,7 +17,7 @@ a projector.
 why now   — the cut is shipped on every conference and hall deck. A theme with a lighter muted
             ink than `indaco` could drop its chrome below 4.5:1 contrast at the smaller size.
 where     — `--chrome-fs` in `lib/typography/emit.js`; `--venue-chrome-cut` in
-            `lib/base/base.modifiers.css`; the chrome contrast per theme in `themes/*/`.
+            `lib/base/base.modifiers.css`; the chrome contrast per theme in `palettes/*/`.
 done when — chrome ink measures 4.5:1 or better against the slide ground at conference and
             hall in all 14 palettes, light and dark, and the PPTX chrome matches the PDF.
 evidence  — a contrast table per palette from the rendered deck, plus

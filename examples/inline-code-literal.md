@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 inline-code: literal
 header: "Lattice · `{DEMO}` and `[x]` stay text up here too"

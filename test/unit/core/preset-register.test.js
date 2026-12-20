@@ -38,13 +38,13 @@ const VOCAB = {
   typography: TYPOGRAPHY_NAMES,
 };
 
-const deck = (fm) => ['---', 'theme: indaco', ...fm, '---', '', '# Cover', '', '---', '', '## Second', '', 'Body.'].join('\n');
+const deck = (fm) => ['---', 'palette: indaco', ...fm, '---', '', '# Cover', '', '---', '', '## Second', '', 'Body.'].join('\n');
 const render = (fm) => latticeEngine.createEngine().render(deck(fm)).html;
 const sectionClasses = (html) => [...new JSDOM(html).window.document.querySelectorAll('section')]
   .map((s) => new Set((s.getAttribute('class') || '').split(/\s+/).filter(Boolean)));
 
 // The RECOMMENDATION keys (D1, engineering/decisions/2026-11-20-deck-preset-study.md): each is checked by
-// its own register's parser, because two take more than one word and `theme` names a palette file.
+// its own register's parser, because two take more than one word and `palette` names a palette file.
 const { COLOR_MODE_NAMES } = require(path.join(ROOT, 'lib/core/resolve-color-mode.js'));
 const { DRAWING_NAMES } = require(path.join(ROOT, 'lib/core/resolve-drawing.js'));
 const { parseChartFinish, CHART_FINISH_DEFAULT, COLOR_INTENSITIES, COLOR_INTENSITY_DEFAULT } = require(path.join(ROOT, 'lib/core/resolve-chart-finish.js'));
@@ -52,7 +52,7 @@ const { parseBackdrop } = require(path.join(ROOT, 'lib/core/resolve-backdrop.js'
 const fs = require('node:fs');
 const clean = (p) => p.unknown.length === 0 && p.duplicate.length === 0;
 const ACCEPTS = {
-  theme: (v) => v === '' || fs.existsSync(path.join(ROOT, 'themes', v, `${v}.css`)),
+  palette: (v) => v === '' || fs.existsSync(path.join(ROOT, 'palettes', v, `${v}.css`)),
   'color-mode': (v) => v === '' || COLOR_MODE_NAMES.includes(v),
   drawing: (v) => DRAWING_NAMES.includes(v),
   'chart-finish': (v) => { const p = parseChartFinish(v); return clean(p) && !p.intensity; },
@@ -85,13 +85,13 @@ test('every value a preset sets is one its register accepts, and every default i
   assert.ok(ACCEPTS['chart-finish']('tone ink') && !ACCEPTS['chart-finish']('etch bogus') && !ACCEPTS['chart-finish']('etch vivid'));
   assert.ok(ACCEPTS['color-intensity']('vivid') && !ACCEPTS['color-intensity']('tone'));
   assert.ok(ACCEPTS.backdrop('40 clear') && !ACCEPTS.backdrop('loud'));
-  assert.ok(ACCEPTS.theme('cuoio') && !ACCEPTS.theme('nope'));
+  assert.ok(ACCEPTS.palette('cuoio') && !ACCEPTS.palette('nope'));
   assert.ok(ACCEPTS.spectrum('solid left thick') && !ACCEPTS.spectrum('on') && !ACCEPTS.spectrum('left right'));
 });
 
 test('an absent preset key reads as the preset value; an explicit key wins', () => {
   // Control: without a preset, the key is simply absent.
-  assert.equal(frontMatterName('theme: indaco', 'heading-rule'), null);
+  assert.equal(frontMatterName('palette: indaco', 'heading-rule'), null);
   assert.equal(frontMatterName('preset: editorial', 'heading-rule'), 'short');
   assert.equal(frontMatterName('preset: editorial\nheading-rule: auto', 'heading-rule'), 'auto');
   // A trailing comment and quoting read through the one shared scalar rule.

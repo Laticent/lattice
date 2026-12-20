@@ -38,7 +38,7 @@ acceptance deck from the card:
 ```markdown
 ---
 # legal signed off on this footer
-theme: indaco
+palette: indaco
 _class: lead
 style: |
   section.title h1 { color: red; }
@@ -52,7 +52,7 @@ setting a **Header** produced:
 
 ```
 ---
-theme: indaco
+palette: indaco
 style: "|"
 tags: "[alpha, beta]"
 header: "Acme — Q3"

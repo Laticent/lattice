@@ -148,7 +148,7 @@ with more history (`git fetch --unshallow`) before trusting it for a real
 decision. The tool skips a shallow clone's boundary commits (`.git/shallow`): git shows
 each one adding the whole tree, and before 2026-12-13 its 12,966 files overflowed the pair map and
 crashed `npm run quality`. A pair coupling with its own *generated* twin (e.g. a
-`lib/theme/*.js` source file and its `docs/src/playground/theme-core.
+`lib/palette/*.js` source file and its `docs/src/playground/theme-core.
 generated.js` bundle) is healthy, expected coupling, not a smell — read the
 list with that in mind rather than flagging every high pair as a problem.
 
@@ -170,7 +170,7 @@ not everything jscpd finds is a refactor candidate.
 
 **Dead exports/files** (`knip`, `knip.jsonc`) needed explicit `entry` points
 for anything only reachable through a *generated* string entry rather than a
-real file import — several browser-bundle cores (`lib/theme`, `lib/layout`,
+real file import — several browser-bundle cores (`lib/palette`, `lib/layout`,
 `lib/authoring`, `lib/exemplars`, `lib/plugins/chart-family/shared`,
 `lib/core`) are esbuild-bundled from a template-literal entry point
 (`tools/build-theme-core.js` and siblings), which static analysis can't

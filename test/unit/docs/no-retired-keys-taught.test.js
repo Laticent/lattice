@@ -109,7 +109,7 @@ const retiredCache = new Map();
 /** The retired spelling a comment uses (`_class`, `footer`, `_pane`), or null when the engine reads it or it is no setting. */
 function retiredComment(comment) {
   if (!retiredCache.has(comment)) {
-    const deck = `---\ntheme: indaco\n---\n\n${comment}\n\n## A title that makes a claim.\n`;
+    const deck = `---\npalette: indaco\n---\n\n${comment}\n\n## A title that makes a claim.\n`;
     const f = lintCore.lintTextWith(deck, LINT_VOCAB).find((x) => x.rule === 'legacy-directive-comment' || x.rule === 'pagination-comment-retired');
     const body = commentBody(comment);
     retiredCache.set(comment, f ? f.classToken || body.split(/[\s:]/)[0] : null);
@@ -285,7 +285,7 @@ test('the retired set is read from the linter\'s pre-1.0 list and includes pagin
 });
 
 test('the scanner finds a retired key in front matter, a fenced block, a template string and inline', () => {
-  const deck = '---\ntheme: indaco\npaginate: true\n---\n\n## Slide\n\n---\n\nsay: not front matter\n';
+  const deck = '---\npalette: indaco\npaginate: true\n---\n\n## Slide\n\n---\n\nsay: not front matter\n';
   assert.deepEqual(retiredKeys(deck), [{ line: 3, key: 'paginate', shape: 'front-matter' }]);
   const fenced = 'Start with:\n\n```yaml\n---\nsize: 4k\nfonts: used\n---\n```\n';
   assert.deepEqual(retiredKeys(fenced), [{ line: 6, key: 'fonts', shape: 'front-matter' }]);

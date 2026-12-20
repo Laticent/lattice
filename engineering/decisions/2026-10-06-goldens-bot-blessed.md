@@ -166,7 +166,7 @@ PR's diff can affect":
 |---|---|
 | A deck's markdown | That deck |
 | `lib/components/<bucket>/<name>/**` | That component's gallery, plus its bucket gallery |
-| Anything shared (`lib/core`, `lib/base`, `lib/engine`, `themes/`, the CSS build) | Every gallery. Decks wait for the nightly bless. |
+| Anything shared (`lib/core`, `lib/base`, `lib/engine`, `palettes/`, the CSS build) | Every gallery. Decks wait for the nightly bless. |
 | Nothing render-relevant | Nothing |
 
 For each rendered golden, CI pixel-diffs the fresh head render against the base branch's
@@ -352,7 +352,7 @@ What the week shows:
   4. *A first-time component gallery.* The collage gallery (#2635, #2658) was in neither
      PR's marker. Step 3 shows a PR's new DECK, but not its new gallery, so every new
      component makes one night wait for a person.
-- **`themes/palette-audit.pdf` did not render the same way twice, and the cause is found.**
+- **`palettes/palette-audit.pdf` did not render the same way twice, and the cause is found.**
   It flipped between two states, unchanged or exactly 6.58% moved: two bless runs on `6592eaa`
   saw one each, and so did 10-10 and 10-11 on `3bea7eb`. Every page moved by about 4.5%, in
   the tiny monospace text only. The two states are two different PDFs. `lattice.js` composes

@@ -35,7 +35,7 @@ note exists to close. Keep it, and edit it when an owner moves.
 | Layer | Owns | Does not own |
 |---|---|---|
 | **Engine** | The token *vocabulary* — which role names exist, what each means, and the layouts that consume them | Any concrete color. `lattice.css` carries no literal (HARD RULE #3) |
-| **Theme** (`themes/*.css`) | The *values* behind those names, per mode | The names. A theme cannot invent a role or rename one (HARD RULE #11) |
+| **Theme** (`palettes/*.css`) | The *values* behind those names, per mode | The names. A theme cannot invent a role or rename one (HARD RULE #11) |
 | **Deck** | *Which* theme and *which* mode — `theme:` and `color-mode:` in front matter | Anything below that. A deck picks a palette; it does not author one |
 | **Consumer** (docs site · Studio · export) | Its own chrome, and the choice it offers a user | The deck's declared palette or mode, and the vocabulary |
 
@@ -74,7 +74,7 @@ The boundary is decided. The work *inside* it is not, and this note is worth
 nothing if it reads as an all-clear. Open at the time of writing:
 
 - **#1411** — `--cat-N-ink` is absent from the derived-theme contract in
-  `lib/theme/derive.js`, so the Studio's own contrast meter can read green on a
+  `lib/palette/derive.js`, so the Studio's own contrast meter can read green on a
   sub-AA ink. The universal tier got its ink (#1263, shipped); the *generated* tier
   did not. That gap is the sharpest live instance of the asymmetry #1450 is about.
 - **The deferred seed derivation** from `2026-07-15-categorical-token-contract.md` —

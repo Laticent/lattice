@@ -682,7 +682,7 @@ a duplicate of #2205. #2240, filed by this note, is not in the table at all.
 | [#867](https://github.com/Laticent/lattice/issues/867) | low | chart | chart(state-chart): consolidate the third private list-walker variant onto the shared kernel |
 | [#1061](https://github.com/Laticent/lattice/issues/1061) | low | engine | anima: design a fit-for-purpose animation component (lead vs supporting actor) |
 | [#1460](https://github.com/Laticent/lattice/issues/1460) | low | theming | `tools/contrast-audit.js:53` cannot see `--hljs-built_in` — its token regex excludes underscores |
-| [#1908](https://github.com/Laticent/lattice/issues/1908) | low | theming | `themes/palette-audit.md` still presents carbone as a dark-only palette |
+| [#1908](https://github.com/Laticent/lattice/issues/1908) | low | theming | `palettes/palette-audit.md` still presents carbone as a dark-only palette |
 | [#1925](https://github.com/Laticent/lattice/issues/1925) | low | theming | The print band's `--seq-pole-*` pin is inert on the export path — latent since #1891 removed the only literal poles |
 | [#1947](https://github.com/Laticent/lattice/issues/1947) | low | chart | anima: quadrant / radar / map share the fixed gradient plumbing but were never verified on their own surfaces |
 | [#1973](https://github.com/Laticent/lattice/issues/1973) | — | diagram | Expose categorical tokens as Mermaid-consumable node classes, so `:::` can pin an entity's color |

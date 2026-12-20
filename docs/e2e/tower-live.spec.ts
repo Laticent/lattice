@@ -15,7 +15,7 @@ const SOURCE_KEY = 'lattice-docs-pg-source';
 
 const TOWER = `---
 marp: true
-theme: indaco
+palette: indaco
 delivery: expressive
 ---
 

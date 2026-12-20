@@ -191,7 +191,7 @@ first-party capabilities. We own that cost rather than imply it away.
 
 The canon that grounds the model to emit an **exceptional** manifest + CSS + skeleton +
 DSL. The independent assessor's key point: the theme AI worked because `THEME_CANON`
-(`lib/theme/ai.js`) is *concrete* (exact token counts, L≈0.9/0.45 numbers, a literal
+(`lib/palette/ai.js`) is *concrete* (exact token counts, L≈0.9/0.45 numbers, a literal
 worked `indaco`), plus `coerceEssentials` to forgive a sloppy model. So the **worked
 examples are the make-or-break deliverable**, and a **`coerce`/repair layer** (reject
 unknown ops, drop unsafe attrs, snap to schema) is required, not optional. Sections:
@@ -294,4 +294,4 @@ knowledge-file wiring (§10) are the next slices, now that the parity risk is re
   `lib/core/auto-split.js` (slide-count mutation), `lib/components/chart/_chart-family/`
   (codegen).
 - Architecture boundary: `engineering/architecture.md` ("JS does exactly four things").
-- Theme-canon precedent: `lib/theme/ai.js` (`THEME_CANON`), `2026-06-29-studio-theme-ai.md`.
+- Theme-canon precedent: `lib/palette/ai.js` (`THEME_CANON`), `2026-06-29-studio-theme-ai.md`.

@@ -272,7 +272,7 @@
       "cohesion": 0
     },
     {
-      "part": "lib/theme",
+      "part": "lib/palette",
       "layer": 2,
       "files": 14,
       "lines": 3959,

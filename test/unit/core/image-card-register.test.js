@@ -21,7 +21,7 @@ const { TOKENS: IMAGE_CARD_TOKENS, parse: parseImageCard, read: readImageCard, t
 const { lintText } = require(path.join(ROOT, 'lib/authoring/lint.js'));
 
 const IMAGE = (cls = '') => `<!-- @meta{class=image full-bleed ${cls}} -->\n\n## A photo.\n\nWords.\n\n![bg](sample:photo-wide.svg)`;
-const deck = (fm, slides) => ['---', 'theme: indaco', ...fm, '---', '', slides.join('\n\n---\n\n')].join('\n');
+const deck = (fm, slides) => ['---', 'palette: indaco', ...fm, '---', '', slides.join('\n\n---\n\n')].join('\n');
 const classesOf = (fm, slides) => {
   const doc = new JSDOM(latticeEngine.createEngine().render(deck(fm, slides)).html).window.document;
   return [...doc.querySelectorAll('section')].map((s) => s.className.split(/\s+/).filter(Boolean));
@@ -67,7 +67,7 @@ test('kernel: a deck `regular` stamps nothing; unknown and doubled words are rep
   assert.deepEqual(p.duplicate, ['top', 'solid']);
   assert.deepEqual(p.unknown, ['huge']);
   assert.deepEqual(imageCardClasses(''), []);
-  assert.equal(readImageCard('theme: indaco\nimage: https://example.test/og.png'), null, 'Marp `image:` is not this key');
+  assert.equal(readImageCard('palette: indaco\nimage: https://example.test/og.png'), null, 'Marp `image:` is not this key');
   assert.equal(readImageCard('image-card: top-right'), 'top-right');
 });
 

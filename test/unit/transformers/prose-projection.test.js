@@ -1654,7 +1654,7 @@ test('a math slide narrates its equation once, not once in MathML and again in r
 // either component and speech read the eyebrow AFTER the heading.
 async function renderedSections(md) {
 	const engine = require('../../../lib/engine');
-	const { html } = await engine.render(`---\ntheme: indaco\n---\n\n${md}`);
+	const { html } = await engine.render(`---\npalette: indaco\n---\n\n${md}`);
 	return [...new JSDOM(`<body>${html}</body>`).window.document.querySelectorAll('article > section')];
 }
 
@@ -1870,7 +1870,7 @@ test('a panes slide: the chart pane re-hosts as a chart-frame figure, the list p
 	const engine = require('../../../lib/engine');
 	const { sectionsOf } = require('../../../lib/diagnostics/slice-equivalence-core.mjs');
 	const src = [
-		'---', 'theme: indaco', '---', '',
+		'---', 'palette: indaco', '---', '',
 		'## Revenue by region.', '', '<!-- @meta{panes=55/45} -->', '<!-- @meta{pane=bar} -->', '',
 		'- EMEA `42`', '- APAC `28`', '', '<!-- @meta{pane=list} -->', '', '- Americas leads', '- APAC is flat', '',
 		'> The mix shift is structural.', '',
@@ -1893,7 +1893,7 @@ test('a panes slide keeps DOM order: an intro the host keeps above the panes sta
 	// while narration still read it first.
 	const engine = require('../../../lib/engine');
 	const { sectionsOf } = require('../../../lib/diagnostics/slice-equivalence-core.mjs');
-	const src = ['---', 'theme: indaco', '---', '', '## Lede order.', '', 'This intro paragraph comes before the panes.', '',
+	const src = ['---', 'palette: indaco', '---', '', '## Lede order.', '', 'This intro paragraph comes before the panes.', '',
 		'<!-- @meta{pane=list} -->', '', '- alpha item', '', '<!-- @meta{pane=bar} -->', '', '- A `3`', '- B `5`', ''].join('\n');
 	const { articleHtml } = project(sections(sectionsOf(engine.render(src, '').html).join('')));
 	const at = (s) => articleHtml.indexOf(s);
@@ -2048,7 +2048,7 @@ test("coda: an author's inline .cell-coda span does not hide the real coda", asy
 test('coda: a panes slide prints its key insight once, after the panes', () => {
 	const engine = require('../../../lib/engine');
 	const { sectionsOf } = require('../../../lib/diagnostics/slice-equivalence-core.mjs');
-	const src = ['---', 'theme: indaco', '---', '', '## Two views.', '',
+	const src = ['---', 'palette: indaco', '---', '', '## Two views.', '',
 		'<!-- @meta{pane=list} -->', '', '- alpha item', '', '<!-- @meta{pane=list} -->', '', '- beta item', '', '> The pane insight.', ''].join('\n');
 	const { articleHtml } = project(sections(sectionsOf(engine.render(src, '').html).join('')));
 	assert.equal(articleHtml.split('The pane insight.').length - 1, 1, articleHtml);

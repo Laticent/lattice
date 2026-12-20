@@ -72,7 +72,7 @@ describe('resolve-stamp-shape', () => {
   });
 
   test('readFrontMatterStampShape extracts the value from the front-matter block only', () => {
-    const md = '---\nmarp: true\ntheme: carta\nstamp-shape: seal\n---\n\n# H\n\n`stamp-shape: not-this` in body\n';
+    const md = '---\nmarp: true\npalette: carta\nstamp-shape: seal\n---\n\n# H\n\n`stamp-shape: not-this` in body\n';
     assert.equal(readFrontMatterStampShape(md), 'seal');
     assert.equal(stampShapeClassFromSource(md), 'stamp-shape-seal');
   });
@@ -80,7 +80,7 @@ describe('resolve-stamp-shape', () => {
   test('readFrontMatterStampShape accepts quotes and returns null when absent', () => {
     assert.equal(readFrontMatterStampShape('---\nstamp-shape: "notch"\n---\n'), 'notch');
     assert.equal(readFrontMatterStampShape("---\nstamp-shape: 'pill'\n---\n"), 'pill');
-    assert.equal(readFrontMatterStampShape('---\ntheme: carta\n---\n'), null);
+    assert.equal(readFrontMatterStampShape('---\npalette: carta\n---\n'), null);
     assert.equal(readFrontMatterStampShape(''), null);
   });
 

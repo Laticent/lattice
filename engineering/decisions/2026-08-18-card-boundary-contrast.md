@@ -47,8 +47,8 @@ accessibility palette passed by a factor of six.
 Both regimes are authored deliberately, and each says so in the value:
 
 ```css
-themes/onyx.css:58    --border: light-dark(#1A1A1A, …);  /* heavy black border light-mode */
-themes/indaco.css:90  --border: light-dark(#E4EAF2, …);  /* hairline rule */
+palettes/onyx.css:58    --border: light-dark(#1A1A1A, …);  /* heavy black border light-mode */
+palettes/indaco.css:90  --border: light-dark(#E4EAF2, …);  /* hairline rule */
 ```
 
 So this was never drift in the sense `--diagram-stroke` was. It was two intentions,

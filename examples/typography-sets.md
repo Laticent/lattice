@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Northwind · Type sets"
 meta: "Q3 2026 · Design"

@@ -91,7 +91,7 @@ flip code ownership, freeze, then retire.**
 | Route | `/drawing-board/` | `/workbench/` | `/studio/` (nav badge still says "Preview") |
 | Tech | vanilla JS controllers on `window.__db*`, ~9,300 lines under `docs/src/playground/` | React island wrapping two vanilla studio kernels | React/TS island, `docs/src/components/studio/`, unit + e2e tested |
 | Deck store | IndexedDB `lattice-drawing-board` (decks, revisions, chats, messages) | — | localStorage `lattice-studio-*` (decks, checkpoints, chat, settings) |
-| Asset library | IndexedDB `lattice-workbench` (shared) | same store | same store — **zero migration needed for saved themes/components/finishes** |
+| Asset library | IndexedDB `lattice-workbench` (shared) | same store | same store — **zero migration needed for saved palettes/components/finishes** |
 | e2e coverage | none | none | ~30 Playwright specs (desktop/tablet/mobile) |
 | Deck review | engine `reviewCore` scorecard + findings | — | `lint.ts scoreDeck` — a 3-check heuristic (⚠ drift, §2.1) |
 
@@ -413,7 +413,7 @@ carry it; if the freeze must hold past a quarter, revisit.
   IndexedDB is its own later decision — noted, not scoped here.
 - **Chat threads:** not migrated (different store shape, low value). Stated
   plainly in the deprecation banner.
-- **Library assets (themes/components/finishes):** already shared
+- **Library assets (palettes/components/finishes):** already shared
   (`lattice-workbench`) — zero work, zero risk.
 - **Revisions:** only the latest source imports; the revision history stays in
   IndexedDB untouched (recoverable by hand if ever asked).

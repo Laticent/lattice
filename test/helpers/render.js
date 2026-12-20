@@ -13,7 +13,7 @@
  * Cache key inputs (any change invalidates):
  *   - source .md content
  *   - lattice.js
- *   - lattice.css + all themes/*.css
+ *   - lattice.css + all palettes/*.css
  *   - all lib/**"/"*.js AND lib/**"/"*.css, RECURSIVELY. This listed `lib/*.js` one level deep
  *     until 2026-07-27, which matched ZERO files — nothing .js sits at the top of lib/ — so the
  *     key never changed when the engine did, and a local run could pass against a render made
@@ -113,7 +113,7 @@ function emulatorCacheKey(mdPath, palette) {
     // autosplit registry, so a `capacity` or `fits` edit changes the render while touching no JS
     // and no CSS — the same invisible-staleness bug as the one-level walk above.
     ...listFiles(path.join(ROOT, 'lib'), '.json'),
-    ...listFiles(path.join(ROOT, 'themes'), '.css'),
+    ...listFiles(path.join(ROOT, 'palettes'), '.css'),
   ].sort());
   h.update(palette);
   h.update('\0');

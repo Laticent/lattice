@@ -91,12 +91,12 @@ describe('deck facts: setting(key) and raw (§2.1)', () => {
     assert.deepEqual(deckSetting('narration-voice: ana', 'narration-voice'), { unknown: true, catalog: CATALOG_VERSION });
   });
   it('the last column-0 line of a key wins, as the engine reads it', () => {
-    assert.deepEqual(deckSetting('theme: a\n  theme: nested\ntheme: b', 'theme'), { value: { declared: 'b', raw: 'b' } });
+    assert.deepEqual(deckSetting('palette: a\n  palette: nested\npalette: b', 'palette'), { value: { declared: 'b', raw: 'b' } });
   });
   it('raw keeps every top-level key as written, unknown ones too, and __proto__ is plain data', () => {
-    const raw = deckRaw('narration-voice: ana\n__proto__: x\nconstructor: y\ntheme: "cuoio"');
+    const raw = deckRaw('narration-voice: ana\n__proto__: x\nconstructor: y\npalette: "cuoio"');
     assert.equal(Object.getPrototypeOf(raw), null);
-    assert.deepEqual(Object.entries(raw), [['narration-voice', 'ana'], ['__proto__', 'x'], ['constructor', 'y'], ['theme', '"cuoio"']]);
+    assert.deepEqual(Object.entries(raw), [['narration-voice', 'ana'], ['__proto__', 'x'], ['constructor', 'y'], ['palette', '"cuoio"']]);
     assert.equal(Object.isFrozen(raw), true);
   });
 });
@@ -109,7 +109,7 @@ describe('deck facts: the named deck facts (§2.1)', () => {
   });
   it('color mode, theme and lang resolve through the engine readers, presets included', () => {
     assert.deepEqual(deckFact('color-mode: dark', 'deck.colorMode'), { value: { declared: 'dark', effective: 'dark' } });
-    assert.deepEqual(deckFact('theme: cuoio', 'deck.theme'), { value: { declared: 'cuoio', effective: 'cuoio' } });
+    assert.deepEqual(deckFact('palette: cuoio', 'deck.theme'), { value: { declared: 'cuoio', effective: 'cuoio' } });
     assert.deepEqual(deckFact('lang: FR', 'deck.lang'), { value: { declared: 'FR', effective: 'fr' } });
     assert.deepEqual(deckFact('', 'deck.lang'), { value: { declared: null, effective: 'en' } });
   });
@@ -123,7 +123,7 @@ describe('deck facts: the named deck facts (§2.1)', () => {
   });
   it('every answer is plain data that survives structured clone and canonical JSON', () => {
     for (const { name } of CATALOG) {
-      const a = deckFact('size: 4K\ntheme: cuoio\nplugins: [x]\nlenses:\n  e: { label: "E", base: none }', name);
+      const a = deckFact('size: 4K\npalette: cuoio\nplugins: [x]\nlenses:\n  e: { label: "E", base: none }', name);
       assert.deepEqual(structuredClone(a), a, name);
       assert.deepEqual(JSON.parse(canonicalJson(a)), a, name);
     }
@@ -446,7 +446,7 @@ describe('deck facts: the host API and its watchers (§4, §4.1)', () => {
     assert.deepEqual(facts.get('slides.written'), { value: 1 });
     assert.deepEqual(facts.get('deck.narrationVoice'), { unknown: true, catalog: CATALOG_VERSION });
     assert.deepEqual(facts.get('uses', { component: 'content' }), { value: true });
-    assert.deepEqual(facts.setting('theme'), { absent: true });
+    assert.deepEqual(facts.setting('palette'), { absent: true });
     const s = facts.slide(facts.doc.units[0].id);
     assert.deepEqual(s.component, { unrecognized: true, raw: 'timeline-v2' });
     assert.deepEqual(s.title, { value: 'A' });

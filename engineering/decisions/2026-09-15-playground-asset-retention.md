@@ -81,19 +81,19 @@ dirs present under public/playground/v/ after the deploy:  3aa59a241df8
 
 | asset (under `playground/v/<hash>/`) | hash A after deploy | hash B after deploy |
 |---|---|---|
-| `themes/crepuscolo.css` | **404** | 200 |
-| `themes/lattice.css` | **404** | 200 |
+| `palettes/crepuscolo.css` | **404** | 200 |
+| `palettes/lattice.css` | **404** | 200 |
 | `lattice-runtime.js` | **404** | 200 |
 | `lattice-playground.js` | **404** | 200 |
 | `lattice-katex.js` | **404** | 200 |
-| `themes/fonts/caveat-400.woff2` | **404** | 200 |
+| `palettes/fonts/caveat-400.woff2` | **404** | 200 |
 
 Every asset under the previous hash is gone. Before the deploy, the same six probes
-under hash A returned 200 (`themes/fonts/` was probed once with a wrong filename and
+under hash A returned 200 (`palettes/fonts/` was probed once with a wrong filename and
 re-probed with a real one).
 
 **Scale, measured on the current tree:** one hash directory is **12 MB / 437 files**;
-its `themes/` subtree alone is **1.6 MB / 51 files**.
+its `palettes/` subtree alone is **1.6 MB / 51 files**.
 
 ## What is NOT wrong
 

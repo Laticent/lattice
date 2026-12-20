@@ -86,7 +86,7 @@ test('a host that re-renders with a CHANGED settings block is followed (Marp for
 });
 
 test('VS Code preview: a class typed at the TOP lands once saved, and leaves again once saved', { skip }, async () => {
-  let saved = '---\nmarp: true\ntheme: indaco\nprogress-track: on\nclass: no-progress\n---\n# T\n';
+  let saved = '---\nmarp: true\npalette: indaco\nprogress-track: on\nclass: no-progress\n---\n# T\n';
   const fetchImpl = async () => ({ ok: true, text: async () => saved });
   // The two things VS Code's Markdown preview writes that the runtime keys on.
   const head = '<base href="https://file+.vscode-resource.vscode-cdn.net/ws/deck.md">'
@@ -96,7 +96,7 @@ test('VS Code preview: a class typed at the TOP lands once saved, and leaves aga
   assert.deepEqual(rails(w), ['Plain:-', 'Own class:-', 'Opted back in:rail', 'Later:-'],
     'the saved top class reaches the slides Marp\'s `_class` rule would have skipped');
   // Saved WITHOUT the line. VS Code does not re-render on a save, so the watcher has to see it.
-  saved = '---\nmarp: true\ntheme: indaco\nprogress-track: on\n---\n# T\n';
+  saved = '---\nmarp: true\npalette: indaco\nprogress-track: on\n---\n# T\n';
   await w.clock.advance(1400);
   assert.deepEqual(rails(w), ['Plain:rail', 'Own class:rail', 'Opted back in:rail', 'Later:rail']);
   // Only the runtime's OWN token is taken back: the slide's class list is otherwise intact.

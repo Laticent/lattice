@@ -10,14 +10,14 @@ const { reviewText, isLabelHeading } = require('../../../lib/authoring/review-co
 const { scoreDeck } = require('../../../lib/authoring/scorecard');
 const { resolveProfile, withProfile, declaredProfile, PROFILES } = require('../../../lib/authoring/deck-profiles');
 
-const FM = '---\nmarp: true\ntheme: indaco\n---\n\n';
+const FM = '---\nmarp: true\npalette: indaco\n---\n\n';
 // Declares the profile whose budget the rules below are being measured against, rather
 // than relying on the default. It used to say `profile: boardroom` — a profile this change
 // REMOVED — so both tests using it silently exercised the invalid-declaration path while
 // their comment claimed they were exercising the tightest budget. They passed only because
 // the fallback, `general`, happens to carry the same 70 words / 14-word heading. A textbook
 // pass-for-an-unrelated-reason, and it survived three review passes.
-const FM_BOARD = '---\nmarp: true\ntheme: indaco\nprofile: general\n---\n\n';
+const FM_BOARD = '---\nmarp: true\npalette: indaco\nprofile: general\n---\n\n';
 const bucketOf = (n) => ({ kpi: 'evidence', stats: 'evidence', radar: 'chart', piechart: 'chart', gantt: 'chart' }[n] || 'statement');
 const ruleOf = (findings, rule) => findings.find((f) => f.rule === rule);
 
@@ -587,16 +587,16 @@ describe('deck-profiles: declared-only resolution', () => {
     const round = (src, name) => declaredProfile(withProfile(src, name));
 
     test('inserts into existing front matter', () => {
-      const out = withProfile('---\nmarp: true\ntheme: indaco\n---\n\n# Hello\n', 'teaching');
+      const out = withProfile('---\nmarp: true\npalette: indaco\n---\n\n# Hello\n', 'teaching');
       assert.equal(declaredProfile(out), 'teaching');
-      assert.match(out, /^---\nmarp: true\ntheme: indaco\nprofile: teaching\n---\n/);
+      assert.match(out, /^---\nmarp: true\npalette: indaco\nprofile: teaching\n---\n/);
     });
 
     test('replaces an existing declaration in place, without duplicating it', () => {
-      const out = withProfile('---\nmarp: true\nprofile: general\ntheme: indaco\n---\n\n# Hello\n', 'mission');
+      const out = withProfile('---\nmarp: true\nprofile: general\npalette: indaco\n---\n\n# Hello\n', 'mission');
       assert.equal(declaredProfile(out), 'mission');
       assert.equal(out.match(/^profile:/gm)?.length, 1, 'exactly one profile line');
-      assert.match(out, /profile: mission\ntheme: indaco/, 'and it keeps its position');
+      assert.match(out, /profile: mission\npalette: indaco/, 'and it keeps its position');
     });
 
     test('creates front matter when the deck has none', () => {
@@ -661,12 +661,12 @@ describe('deck-profiles: declared-only resolution', () => {
     // engineering/decisions/2026-08-04-line-endings-lf-boundaries.md exists to prevent, from
     // a function whose own docblock promises to preserve them.
     test('takes line endings from the front matter, not from a stray CRLF in the prose', () => {
-      const out = withProfile('---\ntheme: x\n---\n\n# T\r\nmore\n', 'teaching');
+      const out = withProfile('---\npalette: x\n---\n\n# T\r\nmore\n', 'teaching');
       const fm = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(\r?\n|$)/.exec(out)[0];
       assert.ok(!/\r/.test(fm), `an LF front matter must stay LF, got ${JSON.stringify(fm)}`);
       assert.equal(declaredProfile(out), 'teaching');
       // and the converse: a CRLF front matter with a stray LF in the prose stays CRLF
-      const crlf = withProfile('---\r\ntheme: x\r\n---\r\n\r\n# T\nmore\r\n', 'teaching');
+      const crlf = withProfile('---\r\npalette: x\r\n---\r\n\r\n# T\nmore\r\n', 'teaching');
       const crlfFm = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(\r?\n|$)/.exec(crlf)[0];
       assert.ok(/\r\n/.test(crlfFm), 'a CRLF front matter must stay CRLF');
     });

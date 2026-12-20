@@ -176,7 +176,7 @@ test('BITES: an unregistered manifest family, and a `$schema` pointing at the wr
   try {
     // A minimal but REAL root: the small families copied whole, components stubbed
     // with one genuine manifest so every family is non-empty.
-    for (const d of ['themes', 'lib/forms', 'lib/finishes', 'lib/motion', 'lib/plugins', 'lib/use-cases']) fs.cpSync(path.join(ROOT, d), path.join(tmp, d), { recursive: true });
+    for (const d of ['palettes', 'lib/forms', 'lib/finishes', 'lib/motion', 'lib/plugins', 'lib/use-cases']) fs.cpSync(path.join(ROOT, d), path.join(tmp, d), { recursive: true });
     fs.mkdirSync(path.join(tmp, 'lib/base'), { recursive: true });
     for (const f of ['base.manifest.json', 'base.manifest.schema.json']) fs.copyFileSync(path.join(ROOT, 'lib/base', f), path.join(tmp, 'lib/base', f));
     fs.mkdirSync(path.join(tmp, 'lib/components/anchor/title'), { recursive: true });
@@ -374,23 +374,23 @@ test('the swept filename set is DERIVED from the registry, not hardcoded', () =>
 
 test('BITES: a `$schema` that is absolute, or missing entirely', () => {
   // `http://json-schema.org/draft-07/schema#` is the likeliest wrong paste — it is
-  // what themes/theme.schema.json itself carried until this change — and an editor
+  // what palettes/theme.schema.json itself carried until this change — and an editor
   // following it gets the META-schema, not the theme contract.
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-ref-'));
   try {
-    fs.cpSync(path.join(ROOT, 'themes'), path.join(tmp, 'themes'), { recursive: true });
+    fs.cpSync(path.join(ROOT, 'palettes'), path.join(tmp, 'palettes'), { recursive: true });
     for (const [label, mutate, pattern] of [
       ['absolute', (j) => { j.$schema = 'http://json-schema.org/draft-07/schema#'; }, /an absolute URL/],
       ['missing', (j) => { delete j.$schema; }, /declares no `\$schema`/],
     ]) {
-      const p = path.join(tmp, 'themes/indaco/indaco.manifest.json');
+      const p = path.join(tmp, 'palettes/indaco/indaco.manifest.json');
       const j = JSON.parse(fs.readFileSync(p, 'utf8'));
       mutate(j);
       fs.writeFileSync(p, JSON.stringify(j, null, 2));
       const errors = [];
       checkFamily(errors, family('theme'), { root: tmp });
       assert.ok(errors.some((e) => pattern.test(e)), `${label}: got ${JSON.stringify(errors)}`);
-      fs.copyFileSync(path.join(ROOT, 'themes/indaco/indaco.manifest.json'), p);
+      fs.copyFileSync(path.join(ROOT, 'palettes/indaco/indaco.manifest.json'), p);
     }
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
@@ -430,7 +430,7 @@ test('a failing `if`/`else` arm reports the missing field ONCE', () => {
   // a regression. The schema's one conditional requires `extends` of every theme that is not a `base` (its `base`
   // arm requires nothing since THEME 1.0 moved the picker fields out of the contract), so the probe is a dark variant
   // without one.
-  const noExtends = read('themes/indaco-dark/indaco-dark.manifest.json');
+  const noExtends = read('palettes/indaco-dark/indaco-dark.manifest.json');
   delete noExtends.extends;
   const errors = biteWith('theme', 'probe.manifest.json', noExtends);
   assert.equal(errors.length, 1, `expected one line, got ${JSON.stringify(errors)}`);
@@ -493,8 +493,8 @@ test('a nested dot-directory is NOT skipped — loadAll does not skip one either
   }
 });
 
-test('a parked `themes/_name/` folder is skipped by the schema lister AND by listThemeManifests', () => {
-  // Themes were the one flat family, and a parked `themes/_wip.manifest.json` was a theme
+test('a parked `palettes/_name/` folder is skipped by the schema lister AND by listThemeManifests', () => {
+  // Themes were the one flat family, and a parked `palettes/_wip.manifest.json` was a theme
   // every theme gate read, so the lister had to claim it too. Since themes moved into
   // folders (portable-packages phase 5), both walks skip a `_` folder, as every other
   // package walk does: the two must still agree, or the sweep reports a manifest no
@@ -502,14 +502,14 @@ test('a parked `themes/_name/` folder is skipped by the schema lister AND by lis
   const { listThemeManifests } = require('../../../tools/check-ownership.js');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-parked-'));
   try {
-    fs.cpSync(path.join(ROOT, 'themes'), path.join(tmp, 'themes'), { recursive: true });
-    fs.mkdirSync(path.join(tmp, 'themes/_parked'));
-    fs.copyFileSync(path.join(ROOT, 'themes/indaco/indaco.manifest.json'), path.join(tmp, 'themes/_parked/_parked.manifest.json'));
+    fs.cpSync(path.join(ROOT, 'palettes'), path.join(tmp, 'palettes'), { recursive: true });
+    fs.mkdirSync(path.join(tmp, 'palettes/_parked'));
+    fs.copyFileSync(path.join(ROOT, 'palettes/indaco/indaco.manifest.json'), path.join(tmp, 'palettes/_parked/_parked.manifest.json'));
     const claimed = listFamilyManifests(family('theme'), tmp);
-    assert.ok(claimed.includes('themes/indaco/indaco.manifest.json'), 'the lister reads the folders');
+    assert.ok(claimed.includes('palettes/indaco/indaco.manifest.json'), 'the lister reads the folders');
     assert.ok(!claimed.some((f) => f.includes('_parked')), 'the lister skips the parked folder');
     assert.ok(!listAllManifests(tmp).some((f) => f.includes('_parked')), 'and so does the sweep');
-    assert.ok(!listThemeManifests(path.join(tmp, 'themes')).has('_parked'), 'and so does listThemeManifests');
+    assert.ok(!listThemeManifests(path.join(tmp, 'palettes')).has('_parked'), 'and so does listThemeManifests');
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

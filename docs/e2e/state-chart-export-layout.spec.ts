@@ -39,7 +39,7 @@ import { expect, gotoStudio, SHARE_EXPORTS, setEditorContent, test } from './stu
 const BRANCHING_DECK = [
 	'---',
 	'marp: true',
-	'theme: indaco',
+	'palette: indaco',
 	'---',
 	'',
 	// `tb` pinned: the assertion reads rows, and a top-to-bottom fan-out shares one.

@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 4K
-theme: crepuscolo
+palette: crepuscolo
 pagination: true
 header: "Lattice · Decision Framework Gallery"
 logo: lattice

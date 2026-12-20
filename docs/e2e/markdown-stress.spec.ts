@@ -597,7 +597,7 @@ async function revealEditor(page: Page): Promise<void> {
 // heading instead. Measured on the pre-fix build with the SAME deck pasted twice:
 //
 //   clean  slide 1 renders `One body`, and the deck's `pagination: true` paints its mark
-//   BOM    slide 1 renders `theme: indaco paginate: true` — the YAML itself, set as the
+//   BOM    slide 1 renders `palette: indaco paginate: true` — the YAML itself, set as the
 //          slide — and no pagination mark, because `paginate:` was never read
 //
 // It then persisted and survived a reload, so this was durable corruption of the author's
@@ -605,7 +605,7 @@ async function revealEditor(page: Page): Promise<void> {
 // exact defect class (#1349/#1388) and lists the boundaries that guard against it; the
 // Studio's file-open door was on that list and its PASTE door was not.
 test('@smoke a pasted BOM never reaches the deck source', async ({ page }) => {
-	const DECK = '---\ntheme: indaco\npagination: true\n---\n\n# One\n\nbody\n\n---\n\n# Two\n';
+	const DECK = '---\npalette: indaco\npagination: true\n---\n\n# One\n\nbody\n\n---\n\n# Two\n';
 	await pasteDeck(page, BOM + DECK);
 
 	// 1. The document is canonical.
@@ -615,7 +615,7 @@ test('@smoke a pasted BOM never reaches the deck source', async ({ page }) => {
 	await expect(railButtons(page)).toHaveCount(2);
 	await railClick(page, 0);
 	await expect.poll(() => paintedText(page)).toContain('One');
-	expect(await paintedText(page), 'the front matter must not be set as the slide').not.toContain('theme:');
+	expect(await paintedText(page), 'the front matter must not be set as the slide').not.toContain('palette:');
 	// 3. And what persists — the thing a reload and every export read — is canonical too.
 	await expect.poll(() => persistedDeck(page)).toBe(DECK);
 	// 4. And ⌘Z cannot put it back. `undo` dispatches with `filter: false`, so no transaction
@@ -638,7 +638,7 @@ test('@smoke a pasted BOM never reaches the deck source', async ({ page }) => {
 // and this is the arm that fails without the seed-time strip.
 test('a deck already STORED with a BOM opens canonical', async ({ page }) => {
 	test.setTimeout(120_000); // two first paints
-	const DECK = '---\ntheme: indaco\npagination: true\n---\n\n# One\n\nbody\n\n---\n\n# Two\n';
+	const DECK = '---\npalette: indaco\npagination: true\n---\n\n# One\n\nbody\n\n---\n\n# Two\n';
 	await setDeck(page, DECK);
 	await expect.poll(() => persistedDeck(page)).toBe(DECK);
 
@@ -663,7 +663,7 @@ test('a deck already STORED with a BOM opens canonical', async ({ page }) => {
 	// POLLED. The preview repaints asynchronously after a reload, so a single read here is a
 	// race — and it read stale content once, which sent an earlier pass chasing a defect that
 	// was not there.
-	await expect.poll(() => paintedText(page), { message: 'the front matter was set as the slide' }).not.toContain('theme:');
+	await expect.poll(() => paintedText(page), { message: 'the front matter was set as the slide' }).not.toContain('palette:');
 });
 
 // The other half of the same canonicalization contract, and it is a claim about a
@@ -937,7 +937,7 @@ test('a randomized walk over the markdown-pane ops holds the structural invarian
 	// Payloads an author really pastes, plus the two that carry the ingest hazards.
 	const PAYLOADS = [
 		'hello\r\nworld\r\n',
-		`${BOM}---\ntheme: cuoio\n---\n\n# Pasted deck\n`,
+		`${BOM}---\npalette: cuoio\n---\n\n# Pasted deck\n`,
 		`${'x'.repeat(900)}\n`,
 		'\n\n---\n\n<!-- @meta{class=statement} -->\n\n# Pasted slide\n',
 		'| a | b |\n|---|---|\n| 1 | 2 |\n',
@@ -1001,7 +1001,7 @@ test('a randomized walk over the markdown-pane ops holds the structural invarian
 		async frontMatter() {
 			await focusEditor(page);
 			await page.keyboard.press('ControlOrMeta+Home');
-			await page.keyboard.type(pick(['---\ntheme: cuoio\n---\n', 'pagination: true\n', '---\n']));
+			await page.keyboard.type(pick(['---\npalette: cuoio\n---\n', 'pagination: true\n', '---\n']));
 		},
 		async dropSeparator() {
 			// Delete a `---` line, merging two slides. The direction no spec covered: every
@@ -1151,7 +1151,7 @@ test('a randomized walk over the markdown-pane ops holds the structural invarian
 // store and not the other would have gone unnoticed.
 test('the deck source survives a reload byte for byte', async ({ page }) => {
 	test.setTimeout(120_000); // two first paints
-	const DECK = '---\ntheme: indaco\n---\n\n<!-- @meta{layout=kpi} -->\n\n# One\n\n- 42\n  - answers\n\n---\n\n# Two\n\n| a | b |\n|---|---|\n| 1 | 2 |\n';
+	const DECK = '---\npalette: indaco\n---\n\n<!-- @meta{layout=kpi} -->\n\n# One\n\n- 42\n  - answers\n\n---\n\n# Two\n\n| a | b |\n|---|---|\n| 1 | 2 |\n';
 	await setDeck(page, DECK);
 	await expect.poll(() => persistedDeck(page)).toBe(DECK);
 	await expect(railButtons(page)).toHaveCount(2);

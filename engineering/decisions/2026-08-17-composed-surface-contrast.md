@@ -8,7 +8,7 @@ summary: The SECOND #1527 prerequisite — a palette's curated value being worse
 **2026-08-17 · branch `claude/palette-contrast-gate-fmjyfd` · #1640 items 1–2 follow-up**
 
 **Area:** `tools/composed-contrast.js`, `tools/check-slide-contrast.js`,
-`lib/components/comparison/redline/redline.styles.css`, `themes/*.css`,
+`lib/components/comparison/redline/redline.styles.css`, `palettes/*.css`,
 `lib/base/base.tokens.css`
 
 ## Why this exists
@@ -146,7 +146,7 @@ declares them as the same literal (carta, carbone).
 
 The first cut moved each arm alone, along the OKLab lightness axis, by the
 smallest step that cleared its band. Measured afterwards through the repo's own
-`lib/theme/cvd.js` against an `origin/main` worktree, that broke something
+`lib/palette/cvd.js` against an `origin/main` worktree, that broke something
 distant: **48 pairs lost deficiency separation and 21 ended below the 0.15
 collapse floor.** The worst was magnolia's, caused by a −14° hue rotation added to
 clear the band without closing on `--warn` in normal vision:
@@ -230,7 +230,7 @@ first, then the group alpha, ink and background together.
 
 **What it resolves.** `dist/lattice.css`'s `:root` defaults with the palette chain's
 `:root` on top, evaluated by `lib/core/resolve-token-expr` and chained by
-`lib/theme/chain.mjs` + the generated manifest edges — the canonical theme graph,
+`lib/palette/chain.mjs` + the generated manifest edges — the canonical theme graph,
 not a fourth `@import` regex (`2026-08-16-manifest-is-the-theme-contract.md` is
 explicit that no stylesheet is parsed to discover it). `:root` blocks are matched by
 whole compound, so `dist/lattice.css`'s `:root[data-lattice-view="fluid"] body { … }`
@@ -255,7 +255,7 @@ contains no `opacity`" pattern — a decoy selector, an ancestor, a sibling rule
 the check is now "no fractional `opacity` in `redline.styles.css` at all". All four
 attack shapes are caught. An unresolvable token is a failure, not a skip.
 
-**Validated by reverting the fix.** With `themes/` and `redline.styles.css` reset to
+**Validated by reverting the fix.** With `palettes/` and `redline.styles.css` reset to
 `origin/main` and the gate left in place, it reports the measured set — the cascade
 regressions, the sub-bar pairs, **and** a catalog-evidence error naming the re-added
 opacity, i.e. it flags both the values and the fact that its own model no longer

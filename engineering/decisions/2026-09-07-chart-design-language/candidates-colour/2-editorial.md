@@ -46,8 +46,8 @@ working slots (the gate exempts 7–8), pairing each slot with the next (1↔2 �
 5↔6) and reporting the **minimum** adjacent distance per row.
 
 **The axis is one theme FILE per row, not "palette × canvas".** In this repo a
-dark scheme is usually its own file (`themes/ardesia-dark.css`,
-`themes/brina-dark.css`), so the twelve rows below are twelve theme files, named
+dark scheme is usually its own file (`palettes/ardesia-dark.css`,
+`palettes/brina-dark.css`), so the twelve rows below are twelve theme files, named
 in full. Twelve rows, twelve files — every count in this section is derived from
 this table and nothing else.
 
@@ -66,7 +66,7 @@ this table and nothing else.
 | **`a11y-achromatopsia.css` (light)** | **0.069** | **0.055** | **0.015** |
 | **`a11y-achromatopsia.css` (dark scheme)** | **0.069** | **0.057** | **0.027** |
 
-**This table is a sample, not the tree.** `themes/` carries 15 palette families;
+**This table is a sample, not the tree.** `palettes/` carries 15 palette families;
 these twelve rows were chosen to span the range and include the worst case. The
 resolution script is committed beside this design as
 `engineering/decisions/2026-09-07-chart-design-language/measure-tiers.mjs`, takes
@@ -210,7 +210,7 @@ One ladder, weakest to strongest: `grid` → `rule` → `tick` → `label` → `
 as incoherence are worth restating accurately, because the fix differs:
 
 - **`gantt`'s tick is `var(--text-label)`, not `var(--accent)`.** In indaco
-  `--text-label` *is* `var(--brand-accent)` (`themes/indaco.css` line 96), which
+  `--text-label` *is* `var(--brand-accent)` (`palettes/indaco.css` line 96), which
   is why it measured `#006fa8`. The defect is real and the fix is the ladder's
   tick rung; there is no rogue accent reference to delete.
 - **`bar`'s zero rule is not bar's.** `.cart-zero` is family chrome for every
@@ -491,7 +491,7 @@ The redundant channel each member owes — position → direct label → value �
 shape or line-style → **texture, last** — is correctness, so it does not move
 with the paper.
 
-**The texture channel needs no work.** `themes/a11y-base.css` wires
+**The texture channel needs no work.** `palettes/a11y-base.css` wires
 `--cat-1-texture` … `--cat-9-texture`, and `lib/base/base.print-textures.css`
 points nine slots at `#latt-a11y-tex-1 … -9` (and defines twelve). There is no
 six-wide cycle and no 7/8-wears-1/2 merge. An earlier draft claimed both; it was
@@ -701,7 +701,7 @@ paid. Given that, default to the reference practice rather than to inertia.
   proportions against the neutral rung, and the presence measure on `survey`'s
   dark outline. The `chart-finish: survey` recommendation for print and a11y
   decks is provisional on the third.
-- **The tier table is a 12-file sample, not the tree.** `themes/` carries 15
+- **The tier table is a 12-file sample, not the tree.** `palettes/` carries 15
   palette families. The script is committed; widening the sample is cheap and the
   three conclusions should be re-derived, not restated, if it is.
 - **`survey`'s drawn area is the risk to check on the render.** A 24% body at

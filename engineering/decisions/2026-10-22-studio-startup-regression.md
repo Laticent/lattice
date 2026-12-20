@@ -174,7 +174,7 @@ this adds what the regression and Lighthouse show.
 The owner asked whether the browser can fetch many files at once without one bundle. It can: HTTP/2 already
 multiplexes every request on one connection, and `<link rel="modulepreload">` starts a module before the code that
 imports it runs. The Studio's HTML had 122 such hints and none for the engine. A component in `studio.astro` added
-`modulepreload` for `esm/engine.js`, a `preload` for `themes/lattice.css`, and an inline script that read
+`modulepreload` for `esm/engine.js`, a `preload` for `palettes/lattice.css`, and an inline script that read
 `esm/chunks.json` and preloaded the engine's 37 chunks. Measured on PR #2870's head, back to back on one machine:
 
 | Build | Phone first slide, median of 5 | Lighthouse score | LCP | TBT |

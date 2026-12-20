@@ -234,7 +234,7 @@ Slots 7 and 8 remain untested by observation, as they were after #2148.
 
 ## What this does not do
 
-It does not implement a finish. `grep -rn "chart-finish" lib/ themes/` still
+It does not implement a finish. `grep -rn "chart-finish" lib/ palettes/` still
 returns nothing, and `--mark-retreat` — how far a finish may pull a body back —
 is still designed rather than built. What changed is that the numbers it will be
 built on are now declared, gated, and re-measured off a render, instead of being

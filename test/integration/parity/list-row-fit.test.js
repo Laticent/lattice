@@ -40,7 +40,7 @@ function resolveChrome() {
   return undefined;
 }
 
-const deck = (front, body) => `---\nmarp: true\ntheme: indaco\n${front}---\n\n${body.trim()}\n`;
+const deck = (front, body) => `---\nmarp: true\npalette: indaco\n${front}---\n\n${body.trim()}\n`;
 
 // Long enough to wrap at the one reading size (--fs-body, 2026-09-29); at the old 21pt
 // --fs-message rows a shorter line wrapped already.

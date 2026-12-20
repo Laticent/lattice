@@ -502,7 +502,7 @@ slices, S4 then S6a-c, renders to the owner once before the last merge. What S4 
 **Why the force is there.** `tools/build-chart-finish-css.js` does not target kinds. Its shared rules paint any mark
 that carries the mark contract (`data-hue`, `data-encodes`, `data-paint`) with `!important` on `fill`, `stroke`,
 `stroke-width` and `vector-effect` (558 in all), at specificity (0,1,1) on purpose so an accessibility texture
-(`!important`, (0,3,1) and up, in `themes/a11y-base`) still wins. The force beats two things: a pie wedge's inline
+(`!important`, (0,3,1) and up, in `palettes/a11y-base`) still wins. The force beats two things: a pie wedge's inline
 `style="fill:url(#…)"` (`piechart.transform.js:146`, `:150`), and member rules that outrank (0,1,1), such as a bar's
 `:is(section.bar, figure.chart-frame) .bar-mark--div[data-div="N"] { fill: var(--div-N) }`.
 
@@ -566,7 +566,7 @@ data-viz gallery, at mark edges, with no black mark. `css-gate` prints the prope
   finish sheet sets only custom properties on a placed mark; every class-free fill rule keyed to an encoding a placed
   mark carries excludes it; each placed mark has one member rule that sets `fill`. Stroke width stays layered on
   purpose (the family hairline rule, then the member). Accessibility and print textures still paint with `!important`
-  and win; `themes/a11y-base`'s `section.piechart .wedge:nth-of-type(…)` ties the placing rule's specificity, so they
+  and win; `palettes/a11y-base`'s `section.piechart .wedge:nth-of-type(…)` ties the placing rule's specificity, so they
   are the line's exit debt, not a second setter.
 - **The gallery in every palette**: **done.** `css-gate --palettes --pixels` against `f13cbd7a5`, all 35 checks
   (screen and print, then each palette on screen, the five a11y palettes included): full-page pixels the same on all
@@ -582,7 +582,7 @@ data-viz gallery, at mark edges, with no black mark. `css-gate` prints the prope
   and S4 shows no change above it. Parse is flat (7.1 to 7.3 ms; the pruned sheet keeps 246 rules against 245). S4
   claims no speed win: it is a correctness and upkeep slice, and not slower within what this machine resolves.
 - **The line's exit** names the `!important` that exists only to beat a finish outside chart-family:
-  `lib/base/base.focus.css` (#2905), `themes/a11y-base`, `lib/base/base.print-textures.css`.
+  `lib/base/base.focus.css` (#2905), `palettes/a11y-base`, `lib/base/base.print-textures.css`.
 
 ## 10. Owner decisions (2026-12-05)
 

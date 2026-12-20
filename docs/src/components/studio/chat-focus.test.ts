@@ -13,7 +13,7 @@ beforeAll(async () => {
 	initChatAgent(chatAgentDeps());
 });
 
-const DECK = '---\ntheme: indaco\n---\n\n# Opening claim\n\n---\n\n## Revenue grew 40%\n\nThe numbers.\n\n---\n\n## The ask\n\nApprove the plan.\n';
+const DECK = '---\npalette: indaco\n---\n\n# Opening claim\n\n---\n\n## Revenue grew 40%\n\nThe numbers.\n\n---\n\n## The ask\n\nApprove the plan.\n';
 
 describe('the chat hears where the author is', () => {
 	it('names the focused slide and the caret line in the brief', () => {

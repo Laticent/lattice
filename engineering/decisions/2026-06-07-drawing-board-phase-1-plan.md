@@ -164,7 +164,7 @@ risk-driven.
 ## Cross-cutting (confirmed against the repo)
 
 - **Build/deploy already accommodates this.** `.github/workflows/docs.yml`
-  deploys on `docs/**`, `dist/**`, `themes/**`, `lib/**`, `marp.config.js`;
+  deploys on `docs/**`, `dist/**`, `palettes/**`, `lib/**`, `marp.config.js`;
   `docs/scripts/sync-playground-assets.mjs` stages the engine + themes into
   `public/playground/` at build time. A new route — plus a staged linter bundle if
   the esbuild fallback is taken — rides this with **no CI changes**.

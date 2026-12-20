@@ -12,7 +12,7 @@
  */
 
 const { test, describe } = require('node:test');
-const { themeEntries, themePath } = require('../../../lib/theme/files.js');
+const { themeEntries, themePath } = require('../../../lib/palette/files.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -25,8 +25,8 @@ const ROOT = path.join(__dirname, '..', '..', '..');
 
 // Stub themes keyed by @theme name — enough for the structural HTML contract
 // (real palettes @import 'lattice'; the page/bundler resolves that, not the
-// engine). One per palette so the `theme:` directive resolves in both engines.
-const THEME_NAMES = ['lattice', ...themeEntries(path.join(ROOT, 'themes'))
+// engine). One per palette so the `palette:` directive resolves in both engines.
+const THEME_NAMES = ['lattice', ...themeEntries(path.join(ROOT, 'palettes'))
   .filter((f) => f.endsWith('.css'))
   .map((f) => f.replace(/\.css$/, ''))];
 const THEME_CSS = THEME_NAMES.map((n) => `/* @theme ${n} */\nsection{}`);
@@ -210,8 +210,10 @@ describe('lattice-engine: contract', () => {
     eng.addThemes(['/* @theme indaco */\nsection{}']);
     assert.equal(eng.hasTheme('indaco'), true);
     // Unregistered theme is not applied as a section attr (marp-core parity).
-    const { html } = eng.render('<!-- @meta{theme=ghost, carry} -->\n\n# A\n', 'ghost');
-    assert.doesNotMatch(html, /--theme:ghost/);
+    const { html } = eng.render('---\npalette: ghost\n---\n\n# A\n', 'ghost');
+    assert.doesNotMatch(html, /data-theme|--theme:/);
+    // The failing arm: a registered palette is stamped, under marp-core's name.
+    assert.match(eng.render('---\npalette: indaco\n---\n\n# A\n').html, /data-theme="indaco"/);
   });
 
   test('cssFor is memoized per (theme, size) and re-registration invalidates it', () => {
@@ -423,7 +425,7 @@ describe('lattice-engine: css emission (P1.1)', () => {
   // lib/engine/themes.js resolveThemeImports.
   test('every real *-dark theme resolves its base import to a full sheet', () => {
     const eng = createEngine();
-    const themeDir = path.join(ROOT, 'themes');
+    const themeDir = path.join(ROOT, 'palettes');
     const files = themeEntries(themeDir).filter((f) => f.endsWith('.css'));
     for (const f of files) eng.addThemes([fs.readFileSync(themePath(themeDir, f), 'utf8')]);
     eng.addThemes([fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8')]);
@@ -440,13 +442,13 @@ describe('lattice-engine: css emission (P1.1)', () => {
   });
 
   // Regression (marp purge, #363): the playground / Drawing Board fetch the
-  // MINIFIED dist palettes (dist/themes/<name>-min.css), whose base import has no
+  // MINIFIED dist palettes (dist/palettes-min/<name>-min.css), whose base import has no
   // space (`@import"lattice"`). When THEME_IMPORT_RE required `\s+`, every palette
   // collapsed to scaffold-only CSS (~7 KB) and slides rendered unstyled in every
   // browser surface. Sweep the real minified bytes so this can't regress.
   test('every minified dist palette inlines the base (the playground fetch path)', () => {
     const eng = createEngine();
-    const distThemeDir = path.join(ROOT, 'dist', 'themes');
+    const distThemeDir = path.join(ROOT, 'dist', 'palettes-min');
     const mins = fs.readdirSync(distThemeDir).filter((f) => f.endsWith('-min.css'));
     assert.ok(mins.length >= 20, `expected the full minified palette set, got ${mins.length}`);
     eng.addThemes([fs.readFileSync(path.join(ROOT, 'dist', 'lattice-min.css'), 'utf8')]);
@@ -523,7 +525,7 @@ describe('lattice-engine: css emission (P1.1)', () => {
 // so the assertions stand on their own.)
 describe('lattice-engine: CSS-pack (load-bearing rules)', () => {
   const LATTICE = fs.readFileSync(path.join(ROOT, 'dist/lattice.css'), 'utf8');
-  const PALETTE = fs.readFileSync(path.join(ROOT, 'themes/indaco/indaco.css'), 'utf8');
+  const PALETTE = fs.readFileSync(path.join(ROOT, 'palettes/indaco/indaco.css'), 'utf8');
   const enginePack = composeCss({ themeCss: PALETTE, baseLatticeCss: LATTICE });
   const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
   // The selector block that declares the first match of `re` (e.g. a token).

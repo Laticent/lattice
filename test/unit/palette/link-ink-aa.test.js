@@ -3,7 +3,7 @@
  * engineering/decisions/2026-06-08-inline-code-contrast.md, addendum 2026-12-18; the owner's events 76de4e43 and 21b4db0f).
  *
  * `section a` reads `--link`, and `--link-visited` once visited (lib/base/base.elements.css). Every shipped palette curates
- * both for light and dark (themes/<name>/<name>.css). This file holds them to the owner's bar:
+ * both for light and dark (palettes/<name>/<name>.css). This file holds them to the owner's bar:
  *   1. AA. In every theme, light and dark, each color clears 4.5:1 on the canvas, the card (`--bg-alt`) and the
  *      accent-soft panel, and on the dark side also on `--bg-inverse`, the dark bookend panel (title, divider, closing),
  *      which flips to the dark scheme.

@@ -806,7 +806,7 @@ does the rest. Since #3666 S5 both readers are the HOST's, handed to the plugin 
 tools/check-ownership.js), and `test/integration/voice/voice-reader-parity.test.js` runs both real
 readers on every theme, light and dark.
 
-**The type comes from the design voice** (lib/theme/voice.js, since 2026-12-05). The map's
+**The type comes from the design voice** (lib/palette/voice.js, since 2026-12-05). The map's
 `fontFamily` is the voice's body face, and its four sizes are text roles, not px literals:
 
 | Mermaid key | Voice role | `--fs-*` role | Laptop (1280 px) | Hall | Square (phone) | Story (phone) | Was |
@@ -821,7 +821,7 @@ the labels bigger"; 2026-12-08: "always fill the height"). A diagram fills its b
 size times its scale: at 15 px, the diagrams that shrink to fit (ER, class, ishikawa, C4) printed at 8-13.5 px.
 Four changes, all measured on the 25-type audit deck at 1280 px:
 
-- **The label role is `node`** (`--fs-body-compact`, lib/theme/voice.js), not `label`: ER 13.5 → 15.4 px, class
+- **The label role is `node`** (`--fs-body-compact`, lib/palette/voice.js), not `label`: ER 13.5 → 15.4 px, class
   16 → 18, ishikawa 11.5 → 13.7, radar 14.6 → 17.4. `label` (`--fs-meta`) stays for axis ticks and function-plot.
 - **The fill, with no upscale cap.** The slide's fill rule sets the svg to the box's full height, or its full width
   when the full height would overflow it. Two caps were tried and dropped on 2026-12-08: 2 × the natural size in labels
@@ -931,7 +931,7 @@ family sat at exactly 1.00:1.
 **The fix was a re-curation, not a re-architecture, and `cuoio` is why.** It already
 passed with a flat literal, because `#8B7E6D` is a genuine mid-tone that clears both
 of its canvases (3.71:1 light, 4.74:1 dark) — where indaco's `#1F4A6E` banked 9.28:1
-on light it had no use for and collapsed to 1.85:1 on dark. `lib/theme/derive.js` had
+on light it had no use for and collapsed to 1.85:1 on dark. `lib/palette/derive.js` had
 the right rule all along (`withChroma(withLightness(e.accent, 0.5), 0.09)` — lightness
 0.5, a mid-tone); the hand-authored palettes were the drift. Twelve were retuned; only
 `concrete` needed a `light-dark()` pair, because its light canvas is a mid-gray
@@ -1247,7 +1247,7 @@ deck's palette.
 
 **The stand-down has to be all-or-nothing, and that is why it is a stand-down rather
 than a merge.** The engine sets essentially every Mermaid theme variable, so a
-half-hearted version — sending our variables and letting your `theme:` sit on top —
+half-hearted version — sending our variables and letting your `palette:` sit on top —
 would leave the pin doing almost nothing, because ours would win for every key we set.
 Measured with `theme: forest` on an indaco deck: standing down gives cluster `#cdffb2`
 and node `#cde498` (forest's own), where sending the palette anyway gives `#E8F0F7` /
@@ -1278,7 +1278,7 @@ re-measured under the new transport:
   `#E8F0F7`. The stand-down reads the `%%{init}%%` spelling only. Use the directive
   form to opt out.
 
-**The stand-down is still export-path-only** — a `theme:` pin exports stock and
+**The stand-down is still export-path-only** — a `palette:` pin exports stock and
 previews on-theme. That gap is unchanged by #1674 and is not a transport problem: the
 runtime configures Mermaid once per RUN of diagrams sharing a palette and renders the
 run's fences concurrently against that one global config, so standing down for a single
@@ -1448,7 +1448,7 @@ scheme was baked into every diagram in the deck: a light first slide gave slide 
 `_class: dark` diagram light ink on a dark chip. That was the last surviving
 instance of the #1326 bug class — chip is per-section CSS, ink is baked, and the two
 were describing different slides. The reader now takes the section as a parameter
-(`openVoiceReader(win, scopeEl)`, lib/theme/voice-reader.js, which the runtime hands the pass as
+(`openVoiceReader(win, scopeEl)`, lib/palette/voice-reader.js, which the runtime hands the pass as
 `ctx.voice(section)` since #3666 S5), which is all it takes: passing the right element in *is*
 the fix, because inheritance already does the resolving.
 

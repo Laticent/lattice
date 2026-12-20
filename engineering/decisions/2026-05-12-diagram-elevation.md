@@ -269,9 +269,9 @@ straight to the whole-cycle move:
 
 Token changes:
 
-- `themes/indaco.css` — all 12 `--diagram-band-N` values deepened
+- `palettes/indaco.css` — all 12 `--diagram-band-N` values deepened
   while preserving hue.
-- `themes/cuoio.css` — same treatment for the cream/parchment ladder.
+- `palettes/cuoio.css` — same treatment for the cream/parchment ladder.
 - `design/theming.md` — "Pale band, L≈90" updated to "Tinted band, L≈83";
   contrast claim updated from 13:1+ to 10:1+.
 

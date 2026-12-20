@@ -10,11 +10,11 @@ without touching a single component.
 
 ## Selecting a palette
 
-Set `theme:` in the deck's front matter:
+Set `palette:` in the deck's front matter:
 
 ```yaml
 ---
-theme: cuoio    # warm leather (default)
+palette: cuoio    # warm leather (default)
 ---
 ```
 
@@ -37,11 +37,11 @@ tokens, light or dark.
 
 ## Using a palette in a web app
 
-Each theme ships in three forms. `@laticent/lattice/themes/indaco.theme.css` is
+Each theme ships in three forms. `@laticent/lattice/palettes/indaco.palette.css` is
 the **theme file**: it names itself with `@theme indaco` and pulls the engine in
 with `@import 'lattice'`, which only the engine and Marp's theme set resolve, so
-a bundler stops on it. `themes/indaco.css` is the same palette's tokens with
-every import resolved, for a bundler; `themes/indaco.slides.css` scopes those
+a bundler stops on it. `palettes/indaco.css` is the same palette's tokens with
+every import resolved, for a bundler; `palettes/indaco.slides.css` scopes those
 tokens to each slide.
 
 What to import depends on what the page does.
@@ -62,8 +62,8 @@ const read = (spec) => fs.readFileSync(require.resolve(spec), 'utf8');
 
 engine.addThemes([
   { name: 'lattice', css: read('@laticent/lattice/css') },
-  { name: 'cuoio', css: read('@laticent/lattice/themes/cuoio.theme.css') },
-  { name: 'cuoio-dark', css: read('@laticent/lattice/themes/cuoio-dark.theme.css') },
+  { name: 'cuoio', css: read('@laticent/lattice/palettes/cuoio.palette.css') },
+  { name: 'cuoio-dark', css: read('@laticent/lattice/palettes/cuoio-dark.palette.css') },
 ]);
 const { html, css } = engine.render(markdown, 'cuoio-dark');
 // Put `css` in a <style> and `html` in the page. For a dark palette, give the
@@ -77,11 +77,11 @@ browser paints a white canvas, which shows through the slide's top rule.
 
 **To use a palette's tokens in your own UI, import the palette.** Every shipped
 theme has a palette of the same name, dark variants included: the theme's
-tokens with its imports resolved, so `themes/cuoio-dark.css` carries cuoio's
+tokens with its imports resolved, so `palettes/cuoio-dark.css` carries cuoio's
 tokens and then the dark canvas pin. It imports cleanly in Vite and webpack:
 
 ```js
-import '@laticent/lattice/themes/indaco.css';
+import '@laticent/lattice/palettes/indaco.css';
 ```
 
 Importing the engine's CSS beside it (`@laticent/lattice/css`) also builds, but
@@ -96,7 +96,7 @@ second import, with no second render:
 
 ```js
 import '@laticent/lattice/slides.css';
-import '@laticent/lattice/themes/cuoio-dark.slides.css';
+import '@laticent/lattice/palettes/cuoio-dark.slides.css';
 ```
 
 Linked from `dist/` and built through Vite 8.2.2, the pair drew the same 51
@@ -119,7 +119,7 @@ a fixed sheet). For `size: story` or any other canvas, or for panes, use
 ## Authoring a new palette
 
 A palette is a pure token-declaration job — no per-palette layout CSS.
-Copy `themes/indaco/indaco.css` to `themes/<name>/<name>.css`, change the `@theme`
+Copy `palettes/indaco/indaco.css` to `palettes/<name>/<name>.css`, change the `@theme`
 directive, and edit the tokens. Layouts that rely on a missing token
 fall back to the engine's defaults, which makes gaps easy to spot during
 development. Diagram theming comes for free: palette-blind per-diagram

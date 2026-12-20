@@ -42,7 +42,7 @@ const {
 } = require('../../../lib/core/overflow-probe');
 
 function formDeck(sample) {
-  return `---\nmarp: true\ntheme: indaco\n---\n\n${sample.trim()}\n`;
+  return `---\nmarp: true\npalette: indaco\n---\n\n${sample.trim()}\n`;
 }
 
 // A fitting SVG chart (self-scaling): a small pie with four slices.

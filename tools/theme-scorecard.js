@@ -26,11 +26,11 @@
  */
 
 const fs = require('node:fs');
-const { themeEntries, themePath } = require('../lib/theme/files.js');
+const { themeEntries, themePath } = require('../lib/palette/files.js');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
-const THEMES_DIR = path.join(ROOT, 'themes');
+const THEMES_DIR = path.join(ROOT, 'palettes');
 const DIST = path.join(ROOT, 'dist', 'lattice.css');
 
 // SCOPE COMES FROM THE MANIFESTS. The hardcoded array this replaces named 13 themes

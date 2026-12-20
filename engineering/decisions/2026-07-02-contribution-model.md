@@ -35,7 +35,7 @@ standing in CONTRIBUTING.
   multi-copyright-holder community property.
 - **B — Sole-authored core + author-owned periphery.** Core accepts outside
   code only by arrangement (trivial DCO fixes, or paid/commissioned work with
-  an explicit license grant). Community builds themes/plugins they own
+  an explicit license grant). Community builds palettes/plugins they own
   outright and may sell anywhere; a marketplace is a possible later community
   feature, not a revenue plan.
 - **C — FLA (FSFE Fiduciary License Agreement).** Contributors grant rights;
@@ -141,7 +141,7 @@ and B→A remains walkable later, while A→B does not.
    the LICENSE-EXCEPTIONS permissions*, larger work discussed first
    (possibly paid).
 2. **Before the first outside patch:** publish the one-page "ownership and
-   money" policy — contributors keep copyright; themes/plugins are theirs to
+   money" policy — contributors keep copyright; palettes/plugins are theirs to
    sell anywhere (the `lattice-theme-foo` carve-out already in
    TRADEMARKS.md); "by arrangement" means an explicit paid license grant for
    anything that ships in a commercially licensed artifact; plus a

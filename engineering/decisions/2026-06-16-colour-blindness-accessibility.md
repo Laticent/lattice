@@ -16,10 +16,10 @@ companion:
 > **overrode** the theme: an `accessibility:` front-matter key / `LATTICE_ACCESSIBILITY`
 > env / Drawing Board workspace control, resolved by `lib/core/resolve-accessibility.js`,
 > which won the palette name-resolution chain. **That layer is removed.** The four
-> `a11y-<type>` palettes are now plain, selectable themes (`theme: a11y-deuteranopia`,
+> `a11y-<type>` palettes are now plain, selectable themes (`palette: a11y-deuteranopia`,
 > same chain as any theme; grouped under "Accessibility" in the picker), and
 > **mode-invariant** — fixed palettes that ignore the light/dark toggle — sharing a
-> `themes/a11y-base.css` foundation; the four `a11y-*-dark.css` files and the resolver
+> `palettes/a11y-base.css` foundation; the four `a11y-*-dark.css` files and the resolver
 > are deleted. The redundant-encoding mechanism (textures/glyphs/line-styles) is
 > unchanged; only its *activation* changed (pick the theme, no override), and the
 > texture `<defs>` now emit on every render (no `/^a11y-/` gate). An accessibility need
@@ -74,7 +74,7 @@ name-resolution problem.**
 
 | Surface | How it gets the palette | Accessibility seam |
 |---|---|---|
-| Emulator (PDF) | name → `themes/<name>.css`, inlined into `<style>`; precedence CLI > env > front-matter > default (`lib/core/resolve-palette.js`) | `resolve-accessibility.js` returns the CVD palette name in place of `theme:` |
+| Emulator (PDF) | name → `palettes/<name>.css`, inlined into `<style>`; precedence CLI > env > front-matter > default (`lib/core/resolve-palette.js`) | `resolve-accessibility.js` returns the CVD palette name in place of `theme:` |
 | Drawing Board · Present · Practice | each reads `data-palette` + `data-mode` off `<html>`, fetches `themeBase + name + '.css'`, calls `PG.render(src, name)`; persisted in `localStorage` (`lattice-docs-palette` / `-mode`) | a new `data-a11y` attribute + `lattice-docs-a11y` key, consulted **before** `data-palette` |
 | VS Code / runtime | theme file loaded by the host; `lattice-runtime.js` reads computed values via `getComputedStyle()` | inherits whatever palette resolved upstream |
 
@@ -90,7 +90,7 @@ cascade to debug; resolving by name reuses the one we have.
    `accessibility:`, the resolved theme. Output: the active palette name
    (the CVD palette when accessibility is on, else the theme). Pure, fs-free,
    shareable — same discipline as `resolve-palette.js`.
-2. **The palettes** — `themes/a11y-deuteranopia.css`, `-protanopia.css`,
+2. **The palettes** — `palettes/a11y-deuteranopia.css`, `-protanopia.css`,
    `-tritanopia.css`, each with a `-dark` sibling. **6 files in v1** (3 ×
    light/dark), mirroring the `indaco` / `indaco-dark` pattern so they inherit
    every theme gate. They are authored as ordinary palettes per
@@ -118,7 +118,7 @@ There is **no CVD simulation anywhere in the repo**, and
 *actually separate under a deficiency* by eye — that is precisely the
 perceptual judgement CVD destroys. So the build order is:
 
-1. **Add CVD simulation** (Brettel-1997 or Machado-2009) to `lib/theme/`,
+1. **Add CVD simulation** (Brettel-1997 or Machado-2009) to `lib/palette/`,
    which already houses `color.js` / `contrast.js` / `derive.js`.
 2. **Add a CVD audit + regression gate** — a sibling to
    `tools/contrast-audit.js` / `contrast.test.js` that simulates each
@@ -154,7 +154,7 @@ phase-2 redundant encoding exists to break.
 
 ## Build sequence
 
-1. CVD simulation in `lib/theme/` + the audit gate + regression test *(the
+1. CVD simulation in `lib/palette/` + the audit gate + regression test *(the
    read-only prerequisite — gives per-slot collapse data before any palette
    exists)*.
 2. `resolve-accessibility.js` + the front-matter `accessibility:` parse +

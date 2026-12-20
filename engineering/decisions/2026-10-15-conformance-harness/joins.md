@@ -14,7 +14,7 @@ a derived subset; **hand** = a hand-written list or fixture; **none** = nothing 
 
 | # | Axis | Values | Source of truth (file:line) | Notes |
 |---|---|---|---|---|
-| A1 | Theme (palette file) | 33 files = 14 light/dark pairs + 5 a11y light-only | `lib/theme/files.js:28` `themeEntries()` over `themes/` | `-dark` files are 14-line `@import` + `color-scheme: dark` (`themes/indaco-dark/indaco-dark.css`). So the real palette axis is 19, and dark is a second axis |
+| A1 | Theme (palette file) | 33 files = 14 light/dark pairs + 5 a11y light-only | `lib/palette/files.js:28` `themeEntries()` over `palettes/` | `-dark` files are 14-line `@import` + `color-scheme: dark` (`palettes/indaco-dark/indaco-dark.css`). So the real palette axis is 19, and dark is a second axis |
 | A2 | Color mode | 4: light, dark, system, inherited | `lib/core/resolve-color-mode.js:44` `COLOR_MODE_REGISTER` | Also per-slide `dark`/`light`/`print`/`color-light`/`color-system` modifiers. Dark has two implementations: a `-dark` theme file and `section.dark` over a light theme |
 | A3 | Finish | 9 (+ none = 10) | `lib/finishes/presets.generated.js:7` `FINISH_PRESETS` | `backdrop:` restrains it: 5 strengths + 11 masks (`lib/core/resolve-backdrop.js:37-44`) |
 | A4 | Size / aspect | 8 distinct canvases (16 names with aliases) | `lib/engine/sizes.js:44` `SIZES` | `mobile-landscape` adds `wideFactor` scaling (`sizes.js` ~90) |
@@ -98,7 +98,7 @@ NIGHTLY = `test:integration:nightly` or `integration-nightly.yml`; DEMAND = on-d
 7. **Component x WebKit.** #2303 charts and #2326 mermaid labels paint a third of a font-size high in Safari; three example decks still fail a second WebKit defect; per-PR gates are Chromium-only.
 8. **Component x Export-to-Marp.** A flowchart deck exported 13 slides as 14 pages (#1325, `marp-kit-render.test.js:1-12`); 11 constructs unmirrored.
 9. **Component x size mobile-landscape (wideFactor).** No rendered test at 1560x720; families oracle covers hd, square, portrait, story, mobile only.
-10. **Component x size family x theme/dark.** Family conformance pinned to `theme: indaco` light (`check-family-tiers.js:229`).
+10. **Component x size family x theme/dark.** Family conformance pinned to `palette: indaco` light (`check-family-tiers.js:229`).
 11. **Component x editable PPTX/ODP.** Text boxes from one preview deck; no per-component text-extraction check.
 12. **Variant x contrast.** `list-steps converge` 3.01:1 (doc §3, prose); variants are absent from gallery.md.
 13. **Chart x chart-finish x theme.** etching/tone source-tested only; no-black-paint 3/33 themes.

@@ -136,7 +136,7 @@ test('every path, old name and new, must be under an allowed root and outside ev
     'lattice.js',
     'docs/package.json',
     'docs/src/components/studio/Studio.tsx',
-    'themes/indaco/indaco.css',
+    'palettes/indaco/indaco.css',
     'examples/fix.md',
     'engineering/workflow.md',
     'engineering/workflow/merging.md',

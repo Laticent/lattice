@@ -50,7 +50,7 @@ under AGPL-3.0-only.
 Everything in this repository that is not listed above or under "CC-BY-4.0" below is licensed
 under the [GNU Affero General Public License, version 3 only](LICENSE). That includes:
 
-- the engine: `lib/`, `themes/`, the CLI (`lattice.js`), and the npm package `@laticent/lattice`
+- the engine: `lib/`, `palettes/`, the CLI (`lattice.js`), and the npm package `@laticent/lattice`
   (`packages/lattice/`);
 - the plugins in `lib/plugins/`;
 - Lattice Studio, the docs site and the Playground (`docs/`, outside the library folders above);

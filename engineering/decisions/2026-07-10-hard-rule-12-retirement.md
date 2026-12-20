@@ -13,7 +13,7 @@ this," the premise itself got tested rather than taken on faith.
 
 ## What the rule claimed
 
-`themes/*.css` could not use `:not(:has(…))` / `:is(:has(…))` because,
+`palettes/*.css` could not use `:not(:has(…))` / `:is(:has(…))` because,
 per two `engineering/gotchas.md` entries (`e0fe9b1d`, `5a98bc66`):
 
 > "The Chromium build embedded in some Marp preview / Electron versions
@@ -52,7 +52,7 @@ when: Verified across all Marp / Electron versions Lattice supports."**
 ## Why retire rather than build a workaround
 
 The rule was already narrow — only the `:not()`/`:is()`-wrapped compound
-forms, only in `themes/*.css` (component/base CSS uses `:has()` freely,
+forms, only in `palettes/*.css` (component/base CSS uses `:has()` freely,
 compound forms included, and nothing in any theme file has ever used either
 banned form — the ban cost nothing to keep and nothing to remove). Given
 real evidence the underlying premise doesn't reproduce, and no corroborating

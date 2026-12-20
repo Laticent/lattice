@@ -6,7 +6,7 @@ import { expect, gotoStudio, openChatAtWidth, test } from './studio-fixture';
 //
 // The model is MOCKED, not spent (HARD RULE #24). render_slide renders a draft slide with the export's own capture and
 // sends it to the model as a picture: the spec saves that picture so a reviewer can see what the model saw.
-// chart_from_data and set_theme stage on the draft like any edit, and land on Apply.
+// chart_from_data and set_palette stage on the draft like any edit, and land on Apply.
 
 const MODELS = [{ id: 'test/model', name: 'Test Model', context_length: 100000, pricing: { prompt: '0.000003', completion: '0.000015' }, architecture: { input_modalities: ['text', 'image'] }, top_provider: { max_completion_tokens: 8000 } }];
 const sse = (frames: unknown[]) => `${frames.map((f) => `data: ${JSON.stringify(f)}\n\n`).join('')}data: [DONE]\n\n`;
@@ -103,16 +103,16 @@ test('chart_from_data stages a chart slide that lands on Apply @crosswidth', asy
 	await page.screenshot({ path: test.info().outputPath('chart-from-data-1440.png') });
 });
 
-test('set_theme stages the theme change, from the Studio\'s own theme list @crosswidth', async ({ page }) => {
+test('set_palette stages the theme change, from the Studio\'s own theme list @crosswidth', async ({ page }) => {
 	test.setTimeout(90_000);
 	await page.setViewportSize({ width: 1440, height: 900 });
-	const bodies = await mockModel(page, [toolCall('set_theme', { name: 'cuoio' }), say('Switched the theme to cuoio.')]);
+	const bodies = await mockModel(page, [toolCall('set_palette', { name: 'cuoio' }), say('Switched the theme to cuoio.')]);
 	await gotoStudio(page);
 	await openChatAtWidth(page, 1440);
 	await send(page, 'use the cuoio theme');
 	await page.getByRole('button', { name: /^Apply( all)?$/ }).click({ timeout: 30_000 });
 	await expect.poll(async () => (await storedSources(page)).some((v) => /^---[\s\S]*theme: cuoio/.test(v))).toBe(true);
 	// The theme list the model was offered is the Studio's own.
-	const def = bodies[0].tools?.find((t) => t.function.name === 'set_theme') as unknown as { function: { parameters: { properties: { name: { enum: string[] } } } } };
+	const def = bodies[0].tools?.find((t) => t.function.name === 'set_palette') as unknown as { function: { parameters: { properties: { name: { enum: string[] } } } } };
 	expect(def.function.parameters.properties.name.enum).toContain('cuoio');
 });

@@ -49,7 +49,7 @@ const { CLIP_CELL_SELECTOR, IGNORED_CLIP_SELECTOR, probeSectionOverflow } = requ
 // resolution, so 4k shears the same proportion and `standard` (4:3) often does not
 // reproduce at all.
 function deck(sample) {
-  return `---\nmarp: true\ntheme: indaco\n---\n\n${sample.trim()}\n`;
+  return `---\nmarp: true\npalette: indaco\n---\n\n${sample.trim()}\n`;
 }
 
 

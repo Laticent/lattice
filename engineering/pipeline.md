@@ -189,7 +189,7 @@ more — it's grown considerably past a bare PDF exporter).
 Installed via npm, the same binary is `lattice`, or `lat` for short; with no install, `npx @laticent/lattice`.
 
 **Palette resolution** (highest wins): CLI positional/`--palette` flag →
-`LATTICE_PALETTE` env → the deck's own front-matter `theme:` → default
+`LATTICE_PALETTE` env → the deck's own front-matter `palette:` → default
 `indaco`.
 
 **Switching a plugin off for one run:** `--disable-plugin mermaid,math` (repeatable) hands one

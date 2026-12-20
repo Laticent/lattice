@@ -13,7 +13,7 @@ const { loadAll } = require('../../../lib/components');
 
 const vocab = buildVocab(loadAll(path.join(__dirname, '../../../lib/components')));
 
-const deck = (...slides) => `---\ntheme: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
+const deck = (...slides) => `---\npalette: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
 
 test('a divider straight after a divider warns, on the second one', () => {
   const f = findEmptySections(deck('<!-- @meta{layout=divider, class=numbered} -->\n## One', '<!-- @meta{layout=divider, class=light} -->\n## Two', '## A slide\n\nBody.'));

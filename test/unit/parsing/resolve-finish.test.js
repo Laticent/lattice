@@ -89,7 +89,7 @@ describe('resolve-finish', () => {
   });
 
   test('readFrontMatterFinish extracts the value from the front-matter block only', () => {
-    const md = '---\nmarp: true\ntheme: carta\nfinish: atrium\n---\n\n# H\n\n`finish: not-this` in body\n';
+    const md = '---\nmarp: true\npalette: carta\nfinish: atrium\n---\n\n# H\n\n`finish: not-this` in body\n';
     assert.equal(readFrontMatterFinish(md), 'atrium');
     assert.equal(finishClassesFromSource(md), 'finish finish-atrium');
   });
@@ -152,7 +152,7 @@ describe('resolve-finish', () => {
   test('readFrontMatterFinish accepts quotes and returns null when absent', () => {
     assert.equal(readFrontMatterFinish('---\nfinish: "meridian"\n---\n'), 'meridian');
     assert.equal(readFrontMatterFinish("---\nfinish: 'none'\n---\n"), 'none');
-    assert.equal(readFrontMatterFinish('---\ntheme: carta\n---\n'), null);
+    assert.equal(readFrontMatterFinish('---\npalette: carta\n---\n'), null);
     assert.equal(readFrontMatterFinish(''), null);
     assert.equal(readFrontMatterFinish('# no front matter'), null);
   });

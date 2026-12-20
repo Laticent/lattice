@@ -5,7 +5,7 @@
 import type { Page } from '@playwright/test';
 import { CHROME, expect, gotoStudio, isPhone, persistedSource, setEditorContent, studioUndo, test } from './studio-fixture';
 
-const DECK = ['---', 'marp: true', 'theme: indaco', '---', '', '## Pilot results', '', '- The pilot ran six weeks.', '- The pilot paid back.', '', '---', '', '## Next', '', '- Scale the pilot.', ''].join('\n');
+const DECK = ['---', 'marp: true', 'palette: indaco', '---', '', '## Pilot results', '', '- The pilot ran six weeks.', '- The pilot paid back.', '', '---', '', '## Next', '', '- Scale the pilot.', ''].join('\n');
 
 async function deckSource(page: Page): Promise<string> {
 	const raw = await persistedSource(page);

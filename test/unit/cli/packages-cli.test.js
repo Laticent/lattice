@@ -435,7 +435,7 @@ describe('lattice packages', () => {
 describe('installed components in a deck (lib/cli/package-render.js)', () => {
   const { embedInstalledComponents } = require('../../../lib/cli/package-render.js');
   const { embedComponentsInMarkdown } = require('../../../lib/layout/bridge.js');
-  const deck = '---\ntheme: indaco\n---\n\n<!-- @meta{class=zeta} -->\n\n## Z\n\n---\n\n<!-- @meta{class=yota} -->\n\n## Y\n';
+  const deck = '---\npalette: indaco\n---\n\n<!-- @meta{class=zeta} -->\n\n## Z\n\n---\n\n<!-- @meta{class=yota} -->\n\n## Y\n';
 
   test('embeds the installed component the deck uses', () => {
     const r = embedInstalledComponents(deck, [{ name: 'zeta', css: 'section.zeta { outline: 7px solid lime; }' }], []);
@@ -476,7 +476,7 @@ describe('usedFinishNames: the saved finishes a deck uses (LATTICE-FILE-1.0 §4)
 describe('the render path', () => {
   test('a deck naming a theme that is neither shipped nor installed renders in cuoio, with a warning that names the install command (PALETTE-1.0 §2)', () => {
     const dir = tmp('deck');
-    fs.writeFileSync(path.join(dir, 'deck.md'), '---\ntheme: probe-missing\n---\n\n# Hi\n');
+    fs.writeFileSync(path.join(dir, 'deck.md'), '---\npalette: probe-missing\n---\n\n# Hi\n');
     const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.join(dir, 'deck.md'), path.join(dir, 'out.html'), '--packages', tmp('store')], { encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stderr, /warning: theme not found: probe-missing; rendering with the default theme, cuoio/);
@@ -503,7 +503,7 @@ describe('the render path', () => {
     const listed = await run(['list', '--type', 'theme', '--packages', store]);
     assert.match(listed.text, /theme\s+indaco\s+installed {2}\(hidden by the shipped theme of this name; re-add it to install as indaco-custom\)/);
     const deck = path.join(tmp('deck'), 'deck.md');
-    fs.writeFileSync(deck, '---\ntheme: indaco\n---\n\n# Hi\n');
+    fs.writeFileSync(deck, '---\npalette: indaco\n---\n\n# Hi\n');
     // A browser that isn't there ends the run right after the theme is resolved.
     const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), deck, deck.replace(/md$/, 'pdf'), '--packages', store], { encoding: 'utf8', env: { ...process.env, CHROME_PATH: '/nonexistent/chrome', PUPPETEER_EXECUTABLE_PATH: '/nonexistent/chrome' } });
     assert.match(r.stderr, /warning: "indaco" is a theme Lattice ships, so the installed package of that name is not used/);

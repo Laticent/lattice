@@ -11,10 +11,10 @@ canonical flip specified as an executable plan (§11) · **groups 1–5 FLIPPED 
 canonical (issue #337): group 1 sequential = PR #339, groups 2–5 = the
 follow-on PR; the engine + all 14 themes now declare only the new names. Closeout
 remains — post-flip token-tier lint, HARD RULE #11 flip, toggle inversion.**
-**Scope:** `lib/base/base.tokens.css`, `themes/*.css`, the three render-path
+**Scope:** `lib/base/base.tokens.css`, `palettes/*.css`, the three render-path
 Mermaid bridges (`lattice-emulator.js`, `lib/runtime/index.js`,
-`marp.config.js`), `lib/theme/derive.js`, the gates
-(`tools/check-ownership.js`, `lib/theme/contrast.js`), and the token docs
+`marp.config.js`), `lib/palette/derive.js`, the gates
+(`tools/check-ownership.js`, `lib/palette/contrast.js`), and the token docs
 (`design/theming.md`, `CLAUDE.md`).
 
 > This note is to the **colour / universal** token layer what
@@ -39,7 +39,7 @@ room to scale.
 
 | # | Problem | Evidence |
 |---|---|---|
-| **P1** | **`-light`/`-dark` is overloaded three ways.** `--c1-light` is a *pale fill* (a TIER); `--dark-bg` is *dark color-scheme*; `light-dark()` is the CSS function. So `--c1-light` is **not** "light-mode c1" — and it *holds* a `light-dark()` pair. | `themes/indaco.css:226` (`--c1-light: light-dark(#BCD5EC, #006398)`) vs `:170` (`--dark-bg`) |
+| **P1** | **`-light`/`-dark` is overloaded three ways.** `--c1-light` is a *pale fill* (a TIER); `--dark-bg` is *dark color-scheme*; `light-dark()` is the CSS function. So `--c1-light` is **not** "light-mode c1" — and it *holds* a `light-dark()` pair. | `palettes/indaco.css:226` (`--c1-light: light-dark(#BCD5EC, #006398)`) vs `:170` (`--dark-bg`) |
 | **P2** | **`--c-` is a junk drawer** — categorical, semantic, structural, ink, surface, accent all share one prefix. | `--c1-light`, `--c-warm-light`, `--c-stroke`, `--c-ink-light`, `--c-container`, `--c-accent-warm` |
 | **P3** | **Three parallel categorical systems.** engine `--c1..12-light/dark` (12); chart `--chart-cat1..8` → `--cat1-hue/fill/ink` (8); sequential `--scale-50..900` (10). | `base.tokens.css`, `chart-family.css:119`, `:289` |
 | **P4** | **Three parallel status systems.** `--pass/warn/fail`; `--chart-state-*` → `--state-*-hue/fill/ink`; `--c-warm/cool/alarm/mark/note`. Same meanings, three vocabularies. | `base.tokens.css:207`, `chart-family.css:180`, `theming.md:274` |
@@ -153,7 +153,7 @@ The contrast contract is **preserved by construction**, not by re-tuning:
   New names alias to the old tokens (`--cat-1-fill: var(--c1-light)`), so the
   *resolved hex is byte-identical*. All 14 palettes keep their hand-audited,
   inline-annotated AA ratios; no swatch moves.
-- The gate (`lib/theme/contrast.js`, `test/unit/palette/*`) keys on the
+- The gate (`lib/palette/contrast.js`, `test/unit/palette/*`) keys on the
   current source names and stays green untouched during phase 1; when a later
   phase flips canonical-ity, the gate's pair names move **in the same commit**
   (the atomicity rule — aliases satisfy name-parity but not the contrast-pair
@@ -214,7 +214,7 @@ Mirrors the typography template, with the maker–checker corrections folded in:
 
 - `lib/core/resolve-token-expr.js` — the recursive offline evaluator
   (`var()`+fallback · `light-dark()` · `color-mix()` oklab/srgb · cycle
-  guard), reusing `lib/theme/color.js` (share, never duplicate). Replaces the
+  guard), reusing `lib/palette/color.js` (share, never duplicate). Replaces the
   emulator's order-dependent two-pass resolver.
 - `lib/base/base.tokens.css` — the `--cat-N-fill/mark` + `--cat-on-fill/mark`
   vocabulary, aliased new→old (palette-blind, so all 14 themes inherit it;
@@ -368,13 +368,13 @@ phase 4 — clear, short, no magic):
    `color-scheme`, so they need no edit.
 2. **Sweep every *consumer* of that group's old names → new, in the same
    commit:** `lib/integrations/mermaid/mermaid.css` SVG-override rules, the chart
-   / diagram transforms, component CSS, `lib/theme/derive.js`
+   / diagram transforms, component CSS, `lib/palette/derive.js`
    (`REQUIRED_TOKENS` + `ESSENTIAL_KEYS`), and any JS string sites not already on
    the new names. (The emulator `MERMAID_VAR_MAP` + `lib/runtime/index.js` are
    **already** on the new names since phase 1 — they need no move.)
 3. **Move the asserting gates in lockstep** (checker-F9 atomicity — aliases do
    not satisfy a contrast-pair assertion across the `derive.js` flip):
-   `lib/theme/contrast.js` `LIGHT_PAIRS` / `DEEP_PAIRS` / the alarm pair switch
+   `lib/palette/contrast.js` `LIGHT_PAIRS` / `DEEP_PAIRS` / the alarm pair switch
    to the new names; remove the group from `crosswalk.js` `PAIRS` (it is no
    longer "old"); its names already live in
    `universal-token-vocabulary.test.js`, which stays green.

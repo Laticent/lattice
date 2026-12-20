@@ -35,13 +35,13 @@ PR #1160 (merged 2026-07-22) set it, and the gate holds it:
 ## What the gate covers today
 
 The audit reads one mode per theme file: the one the file pins with `color-scheme`
-(`tools/contrast-audit.js`). Each palette ships a light file and a `-dark` twin (`themes/carbone/`
-and `themes/carbone-dark/`, for example), so both modes are gated. The exception is the five
+(`tools/contrast-audit.js`). Each palette ships a light file and a `-dark` twin (`palettes/carbone/`
+and `palettes/carbone-dark/`, for example), so both modes are gated. The exception is the five
 accessibility palettes (`a11y-base` and the four color-blindness ones): they have no dark file, so
 only their light side is gated. Issue #1878 tracks that. Its first example, carbone's light arm,
 was fixed by #1302 and #1891, and carbone is now AA in both modes.
 
 ## Where it lives
 
-`themes/<name>/<name>.css` (the tokens), `tools/contrast-audit.js`, `test/unit/palette/theme-surface-aa.test.js`,
+`palettes/<name>/<name>.css` (the tokens), `tools/contrast-audit.js`, `test/unit/palette/theme-surface-aa.test.js`,
 `../gotchas/css.md` (the #1160 entry), `../../design/theming.md`.

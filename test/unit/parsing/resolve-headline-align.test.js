@@ -60,7 +60,7 @@ describe('resolve-headline-align', () => {
     assert.equal(readFrontMatterHeadlineAlign(md), 'left');
     assert.equal(headlineAlignClassFromSource(md), 'headline-align-left');
     assert.equal(readFrontMatterHeadlineAlign('---\nheadline-align: "left"\n---\n'), 'left');
-    assert.equal(readFrontMatterHeadlineAlign('---\ntheme: carta\n---\n'), null);
+    assert.equal(readFrontMatterHeadlineAlign('---\npalette: carta\n---\n'), null);
     assert.equal(readFrontMatterHeadlineAlign(''), null);
   });
 

@@ -209,7 +209,7 @@ function buildDeck(m, probe, family) {
       roster.push({ variant: row.variant, venue });
     }
   }
-  return { src: `---\ntheme: indaco\n---\n\n${slides.join('\n---\n\n')}`, roster };
+  return { src: `---\npalette: indaco\n---\n\n${slides.join('\n---\n\n')}`, roster };
 }
 
 /**
@@ -232,7 +232,7 @@ function buildBudgetDeck(m, family) {
       roster.push({ variant, venue });
     }
   }
-  return { src: slides.length ? `---\ntheme: indaco\n---\n\n${slides.join('\n---\n\n')}` : '', roster };
+  return { src: slides.length ? `---\npalette: indaco\n---\n\n${slides.join('\n---\n\n')}` : '', roster };
 }
 
 async function checkComponent(browser, m, family, probe) {

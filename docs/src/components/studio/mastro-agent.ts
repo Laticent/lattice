@@ -307,7 +307,7 @@ export function buildAgentSystem(opts: { canon: string; catalog: AgentComponent[
 		canon,
 		`COMPONENTS — each is a NAME for \`<!-- @meta{NAME} -->\`. read_component gives the skeleton, variants and budget.\n${index}`,
 		`FRONT MATTER — deck-level keys in the leading \`---\` block. read_front_matter gives a key's values and behavior.\n${fm}`,
-		`THEMES (\`theme:\`): ${opts.themes.join(', ')}`,
+		`PALETTES (\`palette:\`): ${opts.themes.join(', ')}`,
 		`FINISHES (\`finish:\`): ${finishes}`,
 		`GUIDES (read_guide topic):\n${guides}`,
 		'SHOWING THINGS IN THE CHAT — the chat draws these fences as figures, so use one to explain, compare or preview without touching the deck: ```mermaid (a diagram), ```math (TeX), ```functionplot (the plot\'s JSON), and ```lattice (ONE slide\'s Markdown, drawn in the deck\'s theme). Tables, numbered lists and quotes render too. A figure in a reply is not an edit: to change the deck, use edit_slides. Keep each figure small.',
@@ -446,7 +446,7 @@ export function createToolbox(opts: {
 	attachedVideos?: ReadonlySet<string>;
 	/** The chat mode (chat-actions.ts). Every call is gated on it here, whatever the request carried. */
 	mode?: ChatMode;
-	/** The theme and finish names set_theme / set_finish accept. */
+	/** The theme and finish names set_palette / set_finish accept. */
 	themes?: readonly string[];
 	finishes?: readonly string[];
 	/** Render one slide of a draft to an image (draft-fit.ts renderDraftSlide). Absent → render_slide declines. */
@@ -1057,10 +1057,10 @@ export function createToolbox(opts: {
 		return `Queued a new deck, ${JSON.stringify(title)} (${slides.length} slide${slides.length === 1 ? '' : 's'}), for the author to confirm. It does not exist yet and the open deck is unchanged: tell the author it is ready to confirm below, never that it was created.${check}`;
 	}
 
-	/** set_theme / set_finish: a front-matter write, but only to a name the Studio ships. */
-	function setLook(key: 'theme' | 'finish', nameRaw: unknown): string | null {
+	/** set_palette / set_finish: a front-matter write, but only to a name the Studio ships. */
+	function setLook(key: 'palette' | 'finish', nameRaw: unknown): string | null {
 		const name = String(nameRaw ?? '').trim();
-		const known = key === 'theme' ? (opts.themes ?? []) : ['none', ...(opts.finishes ?? [])];
+		const known = key === 'palette' ? (opts.themes ?? []) : ['none', ...(opts.finishes ?? [])];
 		if (!known.includes(name)) return refuse(`There is no ${key} called ${JSON.stringify(name)}. Choose one of: ${known.join(', ')}.`);
 		return null;
 	}
@@ -1104,7 +1104,7 @@ export function createToolbox(opts: {
 	// THE CHAT AS A USE-CASE HOST (lib/use-cases/dispatch.mjs). The dispatcher gates, parses and, for a
 	// deck edit, resets the verdict and runs the check; the handlers below are the calls the old switch
 	// made, kept here under the use-case gate's legacy list until each becomes a pure kernel.
-	const look = (key: 'theme' | 'finish', nameRaw: unknown) => {
+	const look = (key: 'palette' | 'finish', nameRaw: unknown) => {
 		const bad = setLook(key, nameRaw);
 		// An unknown name changed nothing, so its refusal carries no check (as before the dispatcher).
 		if (bad != null) return { text: bad, check: false as const };
@@ -1129,7 +1129,7 @@ export function createToolbox(opts: {
 		preview_speech: (a) => previewSpeech(a.text, a.from ?? a.slide, a.to),
 		check_deck: () => checkDeck(),
 		create_deck: (a) => createDeck(a.title, a.markdown),
-		set_theme: (a) => look('theme', a.name),
+		set_palette: (a) => look('palette', a.name),
 		set_finish: (a) => look('finish', a.name),
 		chart_from_data: (a) => chartFromData(a),
 		render_slide: (a) => renderSlide(a.slide),

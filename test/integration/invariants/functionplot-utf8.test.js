@@ -17,7 +17,7 @@ const os = require('node:os');
 const { spawnSync } = require('node:child_process');
 const { ROOT } = require('../../helpers/render');
 
-const DECK = '---\ntheme: indaco\n---\n\n# A plot with a superscript\n\n' +
+const DECK = '---\npalette: indaco\n---\n\n# A plot with a superscript\n\n' +
   'The next slide draws a parabola and labels its axis with a superscript two.\n\n---\n\n' +
   '## The square\n\n```functionplot\n{\n  "data": [{ "fn": "x^2" }],\n' +
   '  "xAxis": { "domain": [-3, 3], "label": "x" },\n  "yAxis": { "domain": [0, 9], "label": "x²" },\n' +

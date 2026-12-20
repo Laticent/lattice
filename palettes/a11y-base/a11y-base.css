@@ -1,0 +1,530 @@
+/* @theme a11y-base
+ *
+ * Lattice · Accessibility base — shared foundation for the a11y-* CVD themes
+ * ════════════════════════════════════════════════════════════════════════════
+ * Carries a `@theme a11y-base` directive ONLY so the engine can register it as
+ * an import target (lib/engine/themes.js keys themes by @theme name) — it is NOT
+ * meant to be picked directly and is excluded from the theme picker. A shared
+ * partial the four
+ * color-vision-deficiency palettes @import. It carries everything identical
+ * across them so each a11y-<type>.css is just its @theme header + the one bit
+ * that genuinely differs — the status trio (pass/warn/fail), recoloured off the
+ * axis that type collapses.
+ *
+ * The a11y palettes are FIRST-CLASS THEMES: you pick `palette: a11y-deuteranopia`
+ * in deck config exactly like `palette: indaco`. There is no override resolver,
+ * no workspace axis, no `accessibility:` directive — an accessibility need is
+ * expressed by choosing the theme, full stop.
+ *
+ * BOTH SCHEMES. An a11y deck follows the viewer's light/dark choice like any other
+ * theme: every color is a `light-dark()` pair (owner's call, 2026-12-12; it used to
+ * pin `color-scheme: light`, and the player's toggle flipped it anyway, so Mermaid
+ * labels vanished on dark — engineering/decisions/2026-12-12-a11y-dark-side.md).
+ * The LIGHT side is unchanged, value for value. The DARK side is onyx's: this
+ * palette is onyx's grayscale ramp, so the categorical tier flips exactly as onyx's
+ * does (pale light chips become deep-gray chips, deep marks become pale ones), and
+ * its two inks flip with it. A grayscale ramp separates by lightness alone, which
+ * survives every color-vision deficiency, so the dark side needs no new CVD tuning;
+ * the hued status trio was already paired and measured per deficiency in each
+ * a11y-<type>.css.
+ *
+ * Redundant encoding (engineering/decisions/2026-06-16-cvd-redundant-encoding.md):
+ * color alone separates only ~1–2 categories under dichromacy, so the heavy
+ * lifting is the non-color channels below — categorical TEXTURE patterns,
+ * status GLYPHS, and per-series LINE-STYLES. The texture <pattern> <defs> these
+ * fills reference (`url(#latt-a11y-dual-tex-N)`, both schemes) are emitted by the engine on every
+ * render (lib/core/accessibility-textures.js) — the one engine seam; same-
+ * document paint-server refs, so they resolve everywhere including WebKit.
+ */
+
+@import 'onyx';
+
+:root {
+  /* Links: violet, the one hue clear of all five palettes' status colors (ΔE(OKLab) 0.100 at the closest in light, 0.107 in dark), so a link
+   * never reads as a pass, warn, fail or info mark to a color-vision-deficient reader. AA on bg, bg-alt, accent-soft and
+   * the dark panel in every a11y variant; the visited color is darker (light) or dimmer (dark), not only another hue. */
+  --link:         light-dark(#7b5aae, #b897f1); /* L 4.71 · D 6.86 */
+  --link-visited: light-dark(#763b72, #b777b1); /* L 6.98 · D 4.93 */
+
+  /* Categorical INK — flips with the chips. Light: #000000 on the pale chips, the
+   * value this palette always rendered (5.77:1 on the darkest, #868686). Dark: #FFFFFF
+   * on the deep-gray chips (5.49:1 on the palest, #696969). A literal pair, not onyx's
+   * `var(--text-heading)`, so the light side stays exactly #000000 whatever the heading
+   * ink becomes. */
+  --on-cat-pale: light-dark(#000000, #FFFFFF);
+
+  /* Categorical MARK ink — flips one tier over. Light: #FFFFFF on the deep marks
+   * (5.49:1 on the palest, #696969). Dark: #000000 on the pale marks (5.77:1 on the
+   * darkest, #868686). It reaches the gitgraph branch labels, and the categorical
+   * corner tags on `compare-prose` and `roadmap`. */
+  --on-cat-edge: light-dark(#FFFFFF, #000000);
+
+  /* Categorical cycle — a grayscale value ramp, onyx's, in both schemes: pale
+   * chips under deep marks on light, deep-gray chips under pale marks on dark. Every
+   * dark mark clears the 3:1 graphical floor on #000 (#868686, the darkest, 5.77:1).
+   * The approved textures overlay the chips to carry the distinction lightness
+   * alone cannot beyond ~6 steps. */
+  --cat-1-pale:  light-dark(#e8e8e8, #2e2e2e);
+  --cat-2-pale:  light-dark(#dedede, #333333);
+  --cat-3-pale:  light-dark(#d5d5d5, #383838);
+  --cat-4-pale:  light-dark(#cccccc, #3d3d3d);
+  --cat-5-pale:  light-dark(#c3c3c3, #424242);
+  --cat-6-pale:  light-dark(#bababa, #484848);
+  --cat-7-pale:  light-dark(#b1b1b1, #4d4d4d);
+  --cat-8-pale:  light-dark(#a8a8a8, #525252);
+  --cat-9-pale:  light-dark(#a0a0a0, #585858);
+  --cat-10-pale: light-dark(#979797, #5d5d5d);
+  --cat-11-pale: light-dark(#8e8e8e, #636363);
+  --cat-12-pale: light-dark(#868686, #696969);
+  --cat-1-edge:  light-dark(#2e2e2e, #e8e8e8);
+  --cat-2-edge:  light-dark(#333333, #dedede);
+  --cat-3-edge:  light-dark(#383838, #d5d5d5);
+  --cat-4-edge:  light-dark(#3d3d3d, #cccccc);
+  --cat-5-edge:  light-dark(#424242, #c3c3c3);
+  --cat-6-edge:  light-dark(#484848, #bababa);
+  --cat-7-edge:  light-dark(#4d4d4d, #b1b1b1);
+  --cat-8-edge:  light-dark(#525252, #a8a8a8);
+  --cat-9-edge:  light-dark(#585858, #a0a0a0);
+  --cat-10-edge: light-dark(#5d5d5d, #979797);
+  --cat-11-edge: light-dark(#636363, #8e8e8e);
+  --cat-12-edge: light-dark(#696969, #868686);
+
+  /* ── CATEGORICAL ON-CANVAS INK — generated by tools/derive-cat-ink.js ──
+   * The categorical hue as TEXT on --bg / --bg-alt, one per slot. Same hue and
+   * chroma as --cat-N-edge; lightness solved until it clears AA on both slide
+   * surfaces. Do not hand-edit: re-run the generator after re-hueing a mark.
+   * Gated by checkCatContrast (layer 4) on light, dark and the print band. */
+  --cat-1-text:   light-dark(#2E2E2E, #E8E8E8);
+  --cat-2-text:   light-dark(#333333, #DEDEDE);
+  --cat-3-text:   light-dark(#383838, #D5D5D5);
+  --cat-4-text:   light-dark(#3D3D3D, #CCCCCC);
+  --cat-5-text:   light-dark(#424242, #C3C3C3);
+  --cat-6-text:   light-dark(#484848, #BABABA);
+  --cat-7-text:   light-dark(#4D4D4D, #B1B1B1);
+  --cat-8-text:   light-dark(#525252, #A8A8A8);
+  --cat-9-text:   light-dark(#585858, #A0A0A0);
+  --cat-10-text:  light-dark(#5D5D5D, #979797);
+  --cat-11-text:  light-dark(#636363, #8E8E8E);
+  --cat-12-text:  light-dark(#696969, #868686);
+  /* ── end categorical on-canvas ink ── */
+
+
+  /* Chart-family spectrum — a value ramp, PAIRED for the dark-slide seam.
+   *
+   * It used to be eight fixed grays, on the same claim the header made about the
+   * categorical ramp: that a fixed value "reads on either canvas". Measured, it
+   * does not. A `_class: dark` slide sets color-scheme on the SECTION, which the
+   * `:root` scheme pin this palette had then could not reach (#1323), so the canvas flipped to
+   * #000 while a fixed gray stays put — and four of the eight slots then sit under
+   * the 3:1 graphical floor against it: 1.55, 1.87, 2.30 and 2.86:1. On a world
+   * map that is a basemap nobody can see; on a bar chart it is bars nobody can see.
+   *
+   * This is the SAME seam, one tier down, that `--on-cat-edge` above records
+   * fixing — at the same worst-case ratio, 1.55:1. That fix pinned the ink and
+   * left the mark, because the ramp was believed not to need pairing.
+   *
+   * The dark arm MIRRORS the light one rather than inventing a tolerance: each
+   * slot's contrast against #000 reproduces its light-arm contrast against #FFF
+   * to within 0.035 (13.58->13.62, 11.20->11.18, ... 3.11->3.09), so slot 1 stays
+   * the most prominent and the palette ships the same margin at the quiet end
+   * that it already ships on light. The light arm is byte-identical, so every
+   * existing a11y deck renders exactly as before and this confines the change to
+   * the dark-slide case it fixes — the same containment argument --on-cat-edge
+   * makes above.
+   *
+   * Gated by test/unit/palette/chart-contrast.test.js, whose a11y arm asserts
+   * rule 1 ("marks clear the canvas") on BOTH modes. Rule 2 (adjacent-slot
+   * distinctness) stays deliberately waived here: under CVD the texture patterns
+   * carry category, which is this palette's whole design. */
+  --cat-1: light-dark(#2E2E2E, #C4C4C4);
+  --cat-2: light-dark(#3B3B3B, #B3B3B3);
+  --cat-3: light-dark(#484848, #A5A5A5);
+  --cat-4: light-dark(#565656, #A5A5A5);
+  --cat-5: light-dark(#575757, #A5A5A5);
+  --cat-6: light-dark(#575757, #A5A5A5);
+  --cat-7: light-dark(#585858, #A5A5A5);
+  --cat-8: light-dark(#585858, #A5A5A5);
+  --cat-9: light-dark(#585858, #A5A5A5);
+  --cat-10: light-dark(#575757, #A5A5A5);
+  --cat-11: light-dark(#585858, #A5A5A5);
+  --cat-12: light-dark(#585858, #A5A5A5);
+  --on-mark: light-dark(#FFFFFF, #1A1A1A);
+  --on-cat: light-dark(#FFFFFF, #1A1A1A);
+  --pass-mark: light-dark(#2B492D, #8CAE8D);
+  --pass-mark-vivid: var(--pass-mark);
+  --warn-mark: light-dark(#854A00, #DD9653);
+  --warn-mark-vivid: var(--warn-mark);
+  --fail-mark: light-dark(#9E0011, #FF7F74);
+  /* The risk matrix's critical key number on the dark band where relative color is missing: black clears every a11y
+   * palette's dark critical band (4.75-5.33:1), where the one curated ink sits at 2.97-4.42:1. base.tokens.css reads it
+   * into --risk-critical-on-ink. */
+  --risk-critical-step-ink: #000000;
+  --fail-mark-vivid: var(--fail-mark);
+  --info-mark: light-dark(#125E82, #68ADD4);
+  --info-mark-vivid: var(--info-mark);
+  --mute-mark: light-dark(#544F54, #B5AEB5);
+  --warn-signal: light-dark(#EAA000, #6F4A00);
+  --fail-signal: light-dark(#FD746A, #A0181B);
+  /* What a chip on a solid steps toward: away from the ink (state-chart's chip ground). */
+  --on-mark-shade: light-dark(#000000, #FFFFFF);
+  /* THE STATUS TRIPLET (engineering/decisions/2026-11-16-status-triplets.md) is a BRAND theme's. This palette extends
+   * onyx, which curates one, so it puts the pre-triplet pair back for itself and every condition below it: the one ink on
+   * every status fill and a border in the status's slide ink, so its colorblind-curated fills keep their own edges. */
+  --on-pass-mark: var(--on-mark); --on-warn-mark: var(--on-mark); --on-fail-mark: var(--on-mark); --on-info-mark: var(--on-mark); --on-mute-mark: var(--on-mark);
+  --pass-edge: var(--pass); --warn-edge: var(--warn); --fail-edge: var(--fail); --info-edge: var(--info); --mute-edge: var(--mute);
+  --pass-vivid-edge: var(--pass-edge); --warn-vivid-edge: var(--warn-edge); --fail-vivid-edge: var(--fail-edge); --info-vivid-edge: var(--info-edge);
+  --status-shade-mark: var(--on-mark-shade);
+  --cat-neutral: light-dark(#575757, #A5A5A5);
+
+  /* ── CHART CATEGORICAL INK — generated by tools/derive-chart-cat-ink.js ──
+   * The chart categorical hue as TEXT on --bg / --bg-alt, one per slot. Same hue
+   * and chroma as --cat-N; lightness solved until it clears AA on both slide
+   * surfaces. Read via --chart-cat-N-ink in the chart family, which falls back to
+   * its own derivation for a palette with no chart cycle. Do not hand-edit: re-run
+   * the generator after re-hueing a seed. Gated by `derive-chart-cat-ink.js --check` (inside build:check). */
+  --chart-cat1-ink: light-dark(#2E2E2E, #C4C4C4);
+  --chart-cat2-ink: light-dark(#3B3B3B, #B3B3B3);
+  --chart-cat3-ink: light-dark(#484848, #A5A5A5);
+  --chart-cat4-ink: light-dark(#565656, #A5A5A5);
+  --chart-cat5-ink: light-dark(#575757, #A5A5A5);
+  --chart-cat6-ink: light-dark(#575757, #A5A5A5);
+  --chart-cat7-ink: light-dark(#585858, #A5A5A5);
+  --chart-cat8-ink: light-dark(#585858, #A5A5A5);
+  --chart-cat9-ink: light-dark(#585858, #A5A5A5);
+  --chart-cat10-ink: light-dark(#575757, #A5A5A5);
+  --chart-cat11-ink: light-dark(#585858, #A5A5A5);
+  --chart-cat12-ink: light-dark(#585858, #A5A5A5);
+  /* ── end chart categorical ink ── */
+
+  /* ── RAMPS — curated by tools/curate-chart-solids.js ──
+   * Nine steps each, a color and the ink on it, and four text tiers (THEME 1.0 §4.1; token note §9.12), built by
+   * lib/palette/ramps.js. --seq-N: near the page to deep; the heatmap paints 1, 3, 5, 7, 9. --div-N: 1 and 9 the
+   * two ends (--fail-mark and --pass-mark), 5 the neutral middle. --seq-empty / --div-empty: each ramp's "no data" fill.
+   * --seq-text-N: the ramp hue as words on the page.
+   * Do not hand-edit: re-run `node tools/curate-chart-solids.js --ramps`; test/unit/palette/ramps.test.js gates it. */
+  --seq-1: light-dark(#CDCDCD, #212121);
+  --on-seq-1: light-dark(#000000, #FFFFFF);
+  --seq-2: light-dark(#BBBBBB, #333333);
+  --on-seq-2: light-dark(#000000, #FFFFFF);
+  --seq-3: light-dark(#AAAAAA, #474747);
+  --on-seq-3: light-dark(#000000, #FFFFFF);
+  --seq-4: light-dark(#989898, #5C5C5C);
+  --on-seq-4: light-dark(#000000, #FFFFFF);
+  --seq-5: light-dark(#878787, #727272);
+  --on-seq-5: light-dark(#000000, #FFFFFF);
+  --seq-6: light-dark(#777777, #898989);
+  --on-seq-6: light-dark(#000000, #000000);
+  --seq-7: light-dark(#676767, #A0A0A0);
+  --on-seq-7: light-dark(#FFFFFF, #000000);
+  --seq-8: light-dark(#575757, #B8B8B8);
+  --on-seq-8: light-dark(#FFFFFF, #000000);
+  --seq-9: light-dark(#484848, #D1D1D1);
+  --on-seq-9: light-dark(#FFFFFF, #000000);
+  --div-1: light-dark(#841618, #FFBFB7);
+  --on-div-1: light-dark(#FFFFFF, #000000);
+  --div-2: light-dark(#B62A29, #F7796E);
+  --on-div-2: light-dark(#FFFFFF, #000000);
+  --div-3: light-dark(#DA564E, #C35049);
+  --on-div-3: light-dark(#000000, #FFFFFF);
+  --div-4: light-dark(#EC8B81, #833732);
+  --on-div-4: light-dark(#000000, #FFFFFF);
+  --div-5: light-dark(#CDCDCD, #2E2E2E);
+  --on-div-5: light-dark(#000000, #FFFFFF);
+  --div-6: light-dark(#89B88B, #335E36);
+  --on-div-6: light-dark(#000000, #FFFFFF);
+  --div-7: light-dark(#57995D, #4A8C50);
+  --on-div-7: light-dark(#000000, #000000);
+  --div-8: light-dark(#31783A, #72B876);
+  --on-div-8: light-dark(#FFFFFF, #000000);
+  --div-9: light-dark(#1E5525, #A8E3AB);
+  --on-div-9: light-dark(#FFFFFF, #000000);
+  --seq-empty: light-dark(#E6E6E6, #040404);
+  --div-empty: light-dark(#E6E6E6, #161616);
+  --seq-text-1: light-dark(#6F6F6F, #848484);
+  --seq-text-2: light-dark(#595959, #9C9C9C);
+  --seq-text-3: light-dark(#434343, #B5B5B5);
+  --seq-text-4: light-dark(#2E2E2E, #CECECE);
+  /* ── end ramps ── */
+
+  /* ── Categorical TEXTURE — adopt the universal channel ─────────────────
+   * CVD viewers can distinguish only ~1-2 categories by color, so opt into the
+   * literal a11y texture set. The canonical mermaid.css / chart rules paint
+   * var(--cat-N-texture, …), so these tokens texture EVERY categorical diagram
+   * (mindmap, pie, kanban, timeline, treemap, …) at once — replacing the former
+   * per-selector wiring, and fixing mindmaps (which the old .section-N rules lost
+   * to mermaid.css on specificity). Chart-family (--chart-cat wedges/funnel/radar)
+   * keeps its own wiring below. See
+   * engineering/decisions/2026-07-16-universal-texture-channel.md. */
+  --cat-1-texture: url(#latt-a11y-dual-tex-1);
+  --cat-2-texture: url(#latt-a11y-dual-tex-2);
+  --cat-3-texture: url(#latt-a11y-dual-tex-3);
+  --cat-4-texture: url(#latt-a11y-dual-tex-4);
+  --cat-5-texture: url(#latt-a11y-dual-tex-5);
+  --cat-6-texture: url(#latt-a11y-dual-tex-6);
+  --cat-7-texture: url(#latt-a11y-dual-tex-7);
+  --cat-8-texture: url(#latt-a11y-dual-tex-8);
+  --cat-9-texture: url(#latt-a11y-dual-tex-9);
+  --cat-10-texture: url(#latt-a11y-dual-tex-10);
+  --cat-11-texture: url(#latt-a11y-dual-tex-11);
+  --cat-12-texture: url(#latt-a11y-dual-tex-12);
+
+  /* Native-chart textures (pie, funnel, bars, …), routed through a token so a pinned slide can
+   * swap the set: both schemes at the page; the dark side on a dark slide; the literal light set on
+   * a light or printed slide (print's own rules name it too, lib/base/base.print-textures.css). */
+  --a11y-chart-tex-1: url(#latt-a11y-dual-chart-tex-1);
+  --a11y-chart-tex-2: url(#latt-a11y-dual-chart-tex-2);
+  --a11y-chart-tex-3: url(#latt-a11y-dual-chart-tex-3);
+  --a11y-chart-tex-4: url(#latt-a11y-dual-chart-tex-4);
+  --a11y-chart-tex-5: url(#latt-a11y-dual-chart-tex-5);
+  --a11y-chart-tex-6: url(#latt-a11y-dual-chart-tex-6);
+  --a11y-chart-tex-7: url(#latt-a11y-dual-chart-tex-7);
+  --a11y-chart-tex-8: url(#latt-a11y-dual-chart-tex-8);
+}
+
+/* (The texture <defs> no longer read any token — they paint LITERAL grayscale
+ * hex, self-contained, because resolving a var at the page-level defs proved
+ * fragile on real iOS Safari. See lib/core/accessibility-textures.js. The ramps
+ * here remain the source those literals mirror.) */
+
+/* ── Redundant encoding ─────────────────────────────────────────────────────
+ * Status GLYPHS + categorical TEXTURE references + per-series LINE-STYLES. */
+/* The ` / ""` on each `content` is the ALT TEXT, and it is load-bearing: it is
+ * what keeps the glyph OUT of the accessibility tree. The glyph is a redundant
+ * VISUAL channel — it restates, in shape, the status word the element already
+ * spells out — so announcing it turns "on-track" into "check mark on-track" for
+ * the one user who gains nothing from the shape.
+ *
+ * These rules used to carry `speak: never`, and BOTH halves of that were broken
+ * (#1320). `never` is the CSS Speech Level 1 spelling, outside the CSS 2.1 aural
+ * grammar Chromium implements, so the declaration was dropped at parse time. And
+ * the spelling Chromium DOES parse would not have helped: `speak` has no effect
+ * on the accessibility tree in any current engine. Measured here, on this repo's
+ * Chromium, over the real accessibility tree (CDP `Accessibility.getFullAXTree`,
+ * which exposes generated content as its own node — a name-only probe reports a
+ * false pass):
+ *
+ *   content: "\2713\00a0";  speak: never   →  StaticText:"✓ " | StaticText:"on-track"
+ *   content: "\2713\00a0";  speak: none    →  StaticText:"✓ " | StaticText:"on-track"
+ *   content: "\2713\00a0" / ""             →  StaticText:"on-track"
+ *
+ * So the tempting one-word fix (`never` → `none`) turns a gate green and changes
+ * nothing for a screen-reader user. Alt text is the mechanism that actually
+ * works, and unlike a background-image it keeps the glyph sized with the type.
+ * An empty string means "expose nothing", which is exactly the intent.
+ *
+ * EACH GLYPH IS DECLARED TWICE, and the pair is load-bearing — do not "simplify"
+ * it to the second line. `content: <string> / <alt>` is far younger than a bare
+ * `content: <string>` (Chromium ~77, WebKit only in Safari 17.4), and an engine
+ * that does not parse the alt form does not ignore the alt — the VALUE is
+ * outside the property's grammar, so the WHOLE declaration is dropped and the
+ * glyph vanishes. On these two stylesheets that would delete the grayscale-safe
+ * shape channel for precisely the users it exists for. Declaring the plain form
+ * first and the alt form second is the cross-engine pair idiom this repo already
+ * sanctions (tools/check-css-values.js, shape 1): an old engine keeps the plain
+ * glyph (painted and announced — the behavior that shipped for years), a current
+ * one takes the alt and stops announcing it. The exported HTML lands on engines
+ * we do not gate, and the `css:values` oracle IS Chromium, so it is structurally
+ * blind to this and cannot warn us. */
+section .chart-status[data-s="on-track"]::before,
+section .chart-status[data-s="done"]::before,
+section .chart-status[data-s="live"]::before { content: "\2713\00a0"; content: "\2713\00a0" / ""; }
+section .chart-status[data-s="at-risk"]::before,
+section .chart-status[data-s="warn"]::before { content: "\0021\00a0"; content: "\0021\00a0" / ""; }
+section .chart-status[data-s="blocked"]::before,
+section .chart-status[data-s="fail"]::before { content: "\2717\00a0"; content: "\2717\00a0" / ""; }
+section .chart-status[data-s="pilot"]::before,
+section .chart-status[data-s="decision"]::before { content: "\25C6\00a0"; content: "\25C6\00a0" / ""; }
+section .chart-status[data-s="deferred"]::before { content: "\2013\00a0"; content: "\2013\00a0" / ""; }
+section .chart-status::before { font-weight: 700; }
+/* Native chart-family (SVG) — texture the categorical fills (chart-cat set,
+ * which paints --chart-cat-N-fill so value + legend stay matched). */
+section.piechart .wedge:nth-of-type(6n+1) { fill: var(--a11y-chart-tex-1) !important; }
+section.piechart .wedge:nth-of-type(6n+2) { fill: var(--a11y-chart-tex-2) !important; }
+section.piechart .wedge:nth-of-type(6n+3) { fill: var(--a11y-chart-tex-3) !important; }
+section.piechart .wedge:nth-of-type(6n+4) { fill: var(--a11y-chart-tex-4) !important; }
+section.piechart .wedge:nth-of-type(6n+5) { fill: var(--a11y-chart-tex-5) !important; }
+section.piechart .wedge:nth-of-type(6n)   { fill: var(--a11y-chart-tex-6) !important; }
+/* Legend swatches carry the SAME texture as their wedge (data-hue = the 1-based
+ * slot from the chart-family legend), so the key matches by pattern, not just value. */
+section.piechart .chart-key-swatch[data-hue="1"] { fill: var(--a11y-chart-tex-1) !important; }
+section.piechart .chart-key-swatch[data-hue="2"] { fill: var(--a11y-chart-tex-2) !important; }
+section.piechart .chart-key-swatch[data-hue="3"] { fill: var(--a11y-chart-tex-3) !important; }
+section.piechart .chart-key-swatch[data-hue="4"] { fill: var(--a11y-chart-tex-4) !important; }
+section.piechart .chart-key-swatch[data-hue="5"] { fill: var(--a11y-chart-tex-5) !important; }
+section.piechart .chart-key-swatch[data-hue="6"] { fill: var(--a11y-chart-tex-6) !important; }
+/* tower: each reinsurer's share and its key swatch take the slot's texture, so a
+ * reinsurer's line still reads up the program without hue. The share figure sits ON the
+ * segment, so over a texture it takes heading ink with a canvas halo instead of the
+ * fill-derived ink, which was solved against a flat color, not a pattern. The Open
+ * segment and the retention are outlines with no fill, so they need nothing. */
+:is(section.tower, figure.chart-frame) :is(.tower-share, .chart-key-swatch)[data-hue="1"] { fill: var(--a11y-chart-tex-1) !important; }
+:is(section.tower, figure.chart-frame) :is(.tower-share, .chart-key-swatch)[data-hue="2"] { fill: var(--a11y-chart-tex-2) !important; }
+:is(section.tower, figure.chart-frame) :is(.tower-share, .chart-key-swatch)[data-hue="3"] { fill: var(--a11y-chart-tex-3) !important; }
+:is(section.tower, figure.chart-frame) :is(.tower-share, .chart-key-swatch)[data-hue="4"] { fill: var(--a11y-chart-tex-4) !important; }
+:is(section.tower, figure.chart-frame) :is(.tower-share, .chart-key-swatch)[data-hue="5"] { fill: var(--a11y-chart-tex-5) !important; }
+:is(section.tower, figure.chart-frame) :is(.tower-share, .chart-key-swatch)[data-hue="6"] { fill: var(--a11y-chart-tex-6) !important; }
+:is(section.tower, figure.chart-frame) .tower-share-value { fill: var(--text-heading) !important; stroke: var(--bg); stroke-width: 1.8; paint-order: stroke fill; stroke-linejoin: round; }
+
+/* hub-spoke: only a GROUPED satellite (or a tiered branch and its leaves) carries a
+ * `data-hue`, so only those take a texture, keyed like the pie's swatches so a disc
+ * and its key swatch match by pattern. Neutral satellites stay one solid gray (one hue,
+ * one texture — spend-rules.md §1c), and the hub and the connectors carry none: the hub
+ * carries text, and a connector is presence, not a category. */
+section.hub-spoke :is(.hub-spoke-node, .hub-spoke-leaf, .chart-key-swatch)[data-hue="1"] { fill: var(--a11y-chart-tex-1) !important; }
+section.hub-spoke :is(.hub-spoke-node, .hub-spoke-leaf, .chart-key-swatch)[data-hue="2"] { fill: var(--a11y-chart-tex-2) !important; }
+section.hub-spoke :is(.hub-spoke-node, .hub-spoke-leaf, .chart-key-swatch)[data-hue="3"] { fill: var(--a11y-chart-tex-3) !important; }
+section.hub-spoke :is(.hub-spoke-node, .hub-spoke-leaf, .chart-key-swatch)[data-hue="4"] { fill: var(--a11y-chart-tex-4) !important; }
+section.hub-spoke :is(.hub-spoke-node, .hub-spoke-leaf, .chart-key-swatch)[data-hue="5"] { fill: var(--a11y-chart-tex-5) !important; }
+section.hub-spoke :is(.hub-spoke-node, .hub-spoke-leaf, .chart-key-swatch)[data-hue="6"] { fill: var(--a11y-chart-tex-6) !important; }
+/* funnel is ONE hue, so it is one texture. The hue count IS the texture count
+ * (engineering/decisions/2026-09-07-chart-design-language/spend-rules.md §1c):
+ * six patterns across the bands would claim six categories in grayscale while
+ * the color channel says one. Slot 1, matching a single-series bar. */
+section.funnel .funnel-band { fill: var(--a11y-chart-tex-1) !important; }
+/* ── The Cartesian members (bar, stacked-bar, line, waterfall, scatter, slope,
+ * bullet) ──────────────────────────────────────────────────────────────────
+ * Seven charts landed together against one substrate, so unlike the members
+ * above they share ONE attribute convention rather than seven hook shapes:
+ *   · every categorical FILLED mark carries `data-hue="1..6"` — the same 1-based
+ *     slot the shared legend swatch already uses, so a mark and its key entry
+ *     texture identically for free;
+ *   · every STROKED series mark carries `data-series="0..5"`;
+ *   · a semantic mark carries `data-s`.
+ * That is why this block is ten rules instead of seventy.
+ * See engineering/decisions/2026-09-06-cartesian-chart-expansion.md. */
+:is(section.bar, figure.chart-frame) .bar-mark[data-hue="1"],
+:is(section.stacked-bar, figure.chart-frame) .sbar-seg[data-hue="1"],
+:is(section.line, figure.chart-frame) :is(.line-area, .line-band)[data-hue="1"],
+:is(section.scatter, figure.chart-frame) :is(.scatter-dot, .scatter-bubble, .scatter-size-ring)[data-hue="1"] { fill: var(--a11y-chart-tex-1) !important; }
+:is(section.bar, figure.chart-frame) .bar-mark[data-hue="2"],
+:is(section.stacked-bar, figure.chart-frame) .sbar-seg[data-hue="2"],
+:is(section.line, figure.chart-frame) :is(.line-area, .line-band)[data-hue="2"] { fill: var(--a11y-chart-tex-2) !important; }
+:is(section.bar, figure.chart-frame) .bar-mark[data-hue="3"],
+:is(section.stacked-bar, figure.chart-frame) .sbar-seg[data-hue="3"],
+:is(section.line, figure.chart-frame) :is(.line-area, .line-band)[data-hue="3"] { fill: var(--a11y-chart-tex-3) !important; }
+:is(section.bar, figure.chart-frame) .bar-mark[data-hue="4"],
+:is(section.stacked-bar, figure.chart-frame) .sbar-seg[data-hue="4"],
+:is(section.line, figure.chart-frame) :is(.line-area, .line-band)[data-hue="4"] { fill: var(--a11y-chart-tex-4) !important; }
+:is(section.bar, figure.chart-frame) .bar-mark[data-hue="5"],
+:is(section.stacked-bar, figure.chart-frame) .sbar-seg[data-hue="5"],
+:is(section.line, figure.chart-frame) :is(.line-area, .line-band)[data-hue="5"] { fill: var(--a11y-chart-tex-5) !important; }
+:is(section.bar, figure.chart-frame) .bar-mark[data-hue="6"],
+:is(section.stacked-bar, figure.chart-frame) .sbar-seg[data-hue="6"],
+:is(section.line, figure.chart-frame) :is(.line-area, .line-band)[data-hue="6"] { fill: var(--a11y-chart-tex-6) !important; }
+
+/* The WATERFALL is semantic, not categorical: its three registers are direction
+ * and reference, so they take the first three textures by MEANING. Direction
+ * also rides the geometry and the printed sign, so texture is the third channel
+ * here rather than the only one. */
+:is(section.waterfall, figure.chart-frame) .waterfall-bar[data-s="up"] { fill: var(--a11y-chart-tex-1) !important; }
+:is(section.waterfall, figure.chart-frame) .waterfall-bar[data-s="down"] { fill: var(--a11y-chart-tex-3) !important; }
+:is(section.waterfall, figure.chart-frame) .waterfall-bar[data-s="total"] { fill: var(--a11y-chart-tex-5) !important; }
+
+/* Line-style variation — the STROKED series marks. Grayscale collapses six
+ * overlapping strokes to one gray, so the dash pattern is what carries the
+ * distinction hue cannot. The `line` chart needs its endpoint dot to match its
+ * own line, which is why the dot is in the same rule as the path. */
+:is(section.line, figure.chart-frame) :is(.line-path, .line-dot)[data-series="0"],
+:is(section.ep-curve, figure.chart-frame) .ep-path[data-series="0"],
+:is(section.slope, figure.chart-frame) :is(.slope-line, .slope-bar)[data-series="0"],
+:is(section.scatter, figure.chart-frame) .scatter-trend[data-series="0"] { stroke-dasharray: none !important; }
+:is(section.line, figure.chart-frame) :is(.line-path, .line-dot)[data-series="1"],
+:is(section.ep-curve, figure.chart-frame) .ep-path[data-series="1"],
+:is(section.slope, figure.chart-frame) :is(.slope-line, .slope-bar)[data-series="1"] { stroke-dasharray: 7 4 !important; }
+:is(section.line, figure.chart-frame) :is(.line-path, .line-dot)[data-series="2"],
+:is(section.ep-curve, figure.chart-frame) .ep-path[data-series="2"],
+:is(section.slope, figure.chart-frame) :is(.slope-line, .slope-bar)[data-series="2"] { stroke-dasharray: 1.5 3.5 !important; stroke-linecap: round; }
+:is(section.line, figure.chart-frame) :is(.line-path, .line-dot)[data-series="3"],
+:is(section.ep-curve, figure.chart-frame) .ep-path[data-series="3"],
+:is(section.slope, figure.chart-frame) :is(.slope-line, .slope-bar)[data-series="3"] { stroke-dasharray: 9 3 2 3 !important; }
+:is(section.line, figure.chart-frame) :is(.line-path, .line-dot)[data-series="4"],
+:is(section.slope, figure.chart-frame) :is(.slope-line, .slope-bar)[data-series="4"] { stroke-dasharray: 4 3 !important; }
+:is(section.line, figure.chart-frame) :is(.line-path, .line-dot)[data-series="5"],
+:is(section.slope, figure.chart-frame) :is(.slope-line, .slope-bar)[data-series="5"] { stroke-dasharray: 11 4 1 4 !important; }
+
+/* The KEY swatches carry the same texture as the marks they name. The Cartesian
+ * members emit `data-hue` on their legend rows (svg-legend.js), so one rule per
+ * slot covers every member that shows a key — and without it the bars carried
+ * six distinct textures while the key carried six flat grays, which on the one
+ * palette whose whole job is the non-color channel makes the key unusable. */
+/* WHY scatter AND slope ARE NOT ON THIS LIST. Neither builds a keyed legend, so
+ * a `.chart-key-swatch` arm for them matches nothing: scatter never calls
+ * keySvg, and slope's only mention of it is a comment saying it draws
+ * its two-entry key in its own coordinate system instead. Both arms were carried
+ * here for years, dead. */
+:is(section.bar, section.stacked-bar, section.line, figure.chart-frame) .chart-key-swatch[data-hue="1"] { fill: var(--a11y-chart-tex-1) !important; }
+:is(section.bar, section.stacked-bar, section.line, figure.chart-frame) .chart-key-swatch[data-hue="2"] { fill: var(--a11y-chart-tex-2) !important; }
+:is(section.bar, section.stacked-bar, section.line, figure.chart-frame) .chart-key-swatch[data-hue="3"] { fill: var(--a11y-chart-tex-3) !important; }
+:is(section.bar, section.stacked-bar, section.line, figure.chart-frame) .chart-key-swatch[data-hue="4"] { fill: var(--a11y-chart-tex-4) !important; }
+:is(section.bar, section.stacked-bar, section.line, figure.chart-frame) .chart-key-swatch[data-hue="5"] { fill: var(--a11y-chart-tex-5) !important; }
+:is(section.bar, section.stacked-bar, section.line, figure.chart-frame) .chart-key-swatch[data-hue="6"] { fill: var(--a11y-chart-tex-6) !important; }
+
+/* BULLET is deliberately untextured. Its three layers are separated by VALUE,
+ * not hue — a light band wash, a solid measure bar, a dark target tick — and
+ * value is exactly what survives grayscale. Texturing the band would fight the
+ * measure bar that has to read against it. */
+
+/* Line-style variation — multi-series line charts (radar). Overlapping series
+ * are grayscale here, so a distinct stroke-dasharray per series carries the
+ * distinction color can't: solid / dashed / dotted / dash-dot / … */
+section.radar .radar-poly[data-series="0"] { stroke-dasharray: none !important; }
+section.radar .radar-poly[data-series="1"] { stroke-dasharray: 7 4 !important; }
+section.radar .radar-poly[data-series="2"] { stroke-dasharray: 1.5 3.5 !important; stroke-linecap: round; }
+section.radar .radar-poly[data-series="3"] { stroke-dasharray: 9 3 2 3 !important; }
+section.radar .radar-poly[data-series="4"] { stroke-dasharray: 4 3 !important; }
+section.radar .radar-poly[data-series="5"] { stroke-dasharray: 11 4 1 4 !important; }
+
+/* ── TEXTURE CHANNEL UNDER A PINNED SCHEME ──
+ * The :root textures above are scheme-AWARE (`latt-a11y-dual-tex`): they resolve
+ * color-scheme at the page, which a per-slide pin (`_class: dark` / `light`) on the
+ * SECTION cannot reach (#1323). So a pinned slide points the channel at a set with
+ * the polarity baked in. A DARK slide inherits onyx's `section.dark` pin
+ * (`latt-onyx-tex-dark`): the same deep-gray fills under the same #f5f5f5 ink as
+ * this palette's dark side, so it needs no rule here. A LIGHT slide must not take
+ * onyx's light set, whose ink (#8a8a8a) is not this palette's (#1a1a1a), so this
+ * rule re-asserts the literal a11y light set.
+ *
+ * The selector must MATCH onyx's pins compound-for-compound — same classes, same
+ * `:not()`s — or it loses on specificity before source order is ever consulted. That
+ * is not hypothetical: when onyx's pins briefly carried an extra `:not()` this rule
+ * did not, and lost. texture-polarity.test.js resolves the real cascade (specificity
+ * first, source order as tie-break) and fails if they drift apart. */
+section.dark:not(.print) {
+  --a11y-chart-tex-1: url(#latt-a11y-chart-tex-dark-1);
+  --a11y-chart-tex-2: url(#latt-a11y-chart-tex-dark-2);
+  --a11y-chart-tex-3: url(#latt-a11y-chart-tex-dark-3);
+  --a11y-chart-tex-4: url(#latt-a11y-chart-tex-dark-4);
+  --a11y-chart-tex-5: url(#latt-a11y-chart-tex-dark-5);
+  --a11y-chart-tex-6: url(#latt-a11y-chart-tex-dark-6);
+  --a11y-chart-tex-7: url(#latt-a11y-chart-tex-dark-7);
+  --a11y-chart-tex-8: url(#latt-a11y-chart-tex-dark-8);
+}
+
+section.print,
+section.light:not(.print),
+section.color-light:not(.print) {
+  --a11y-chart-tex-1: url(#latt-a11y-chart-tex-1);
+  --a11y-chart-tex-2: url(#latt-a11y-chart-tex-2);
+  --a11y-chart-tex-3: url(#latt-a11y-chart-tex-3);
+  --a11y-chart-tex-4: url(#latt-a11y-chart-tex-4);
+  --a11y-chart-tex-5: url(#latt-a11y-chart-tex-5);
+  --a11y-chart-tex-6: url(#latt-a11y-chart-tex-6);
+  --a11y-chart-tex-7: url(#latt-a11y-chart-tex-7);
+  --a11y-chart-tex-8: url(#latt-a11y-chart-tex-8);
+}
+
+section.light:not(.print),
+section.color-light:not(.print) {
+  --cat-1-texture: url(#latt-a11y-tex-1);
+  --cat-2-texture: url(#latt-a11y-tex-2);
+  --cat-3-texture: url(#latt-a11y-tex-3);
+  --cat-4-texture: url(#latt-a11y-tex-4);
+  --cat-5-texture: url(#latt-a11y-tex-5);
+  --cat-6-texture: url(#latt-a11y-tex-6);
+  --cat-7-texture: url(#latt-a11y-tex-7);
+  --cat-8-texture: url(#latt-a11y-tex-8);
+  --cat-9-texture: url(#latt-a11y-tex-9);
+  --cat-10-texture: url(#latt-a11y-tex-10);
+  --cat-11-texture: url(#latt-a11y-tex-11);
+  --cat-12-texture: url(#latt-a11y-tex-12);
+}

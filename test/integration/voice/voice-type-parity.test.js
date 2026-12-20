@@ -95,7 +95,7 @@ describe('the voice\'s type equals the slide\'s own --fs-* tokens on every shape
     test(`size: ${size}, every deck venue: browser, CLI and the cascade agree`, { skip: skipWithoutChrome(CHROME) }, async () => {
       const engine = require('../../../lib/engine');
       const { composeCss } = require('../../../lib/engine/css.js');
-      const themeCss = fs.readFileSync(path.join(ROOT, 'themes', 'indaco', 'indaco.css'), 'utf8');
+      const themeCss = fs.readFileSync(path.join(ROOT, 'palettes', 'indaco', 'indaco.css'), 'utf8');
       const mismatches = [];
       let measured = 0;
       for (const [venue, deckClass] of DECK_VENUES.flatMap((v) => DECK_CLASSES.map((c) => [v, c]))) {

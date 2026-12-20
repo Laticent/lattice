@@ -80,7 +80,7 @@ assets/, design/, engineering/, examples/, exemplars/) aimed at a junior
 engineer: what the folder is, key files, who consumes it, the canonical
 doc it defers to, and the gotcha most likely to bite (browser-bundle
 purity, generated files, the `node --test` glob form, …). Skipped where a
-good README already exists (themes/, lib/theme/), where it's generated
+good README already exists (palettes/, lib/palette/), where it's generated
 (dist/), and per-component folders (each has `<name>.docs.md`).
 
 ## Verification (surfaces + artifacts)

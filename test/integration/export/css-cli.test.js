@@ -13,7 +13,7 @@ import { deckCss, pageStyles } from '../../../lib/cli/css.mjs';
 const ROOT = path.resolve(import.meta.dirname, '../../..');
 const DECK = path.join(ROOT, 'test/fixtures/facts/decks/settings-and-lenses.md');
 const CLI = path.join(ROOT, 'lib/cli/css.mjs');
-const ACCENT = /--accent:\s*light-dark\(var\(--brand-accent\),\s*(#[0-9A-Fa-f]{6})\)/.exec(fs.readFileSync(path.join(ROOT, 'themes/cuoio/cuoio.css'), 'utf8'))[1];
+const ACCENT = /--accent:\s*light-dark\(var\(--brand-accent\),\s*(#[0-9A-Fa-f]{6})\)/.exec(fs.readFileSync(path.join(ROOT, 'palettes/cuoio/cuoio.css'), 'utf8'))[1];
 
 describe('lattice css: the exact sheet of a deck (§5)', () => {
   const pruned = deckCss(DECK);

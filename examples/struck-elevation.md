@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 card-lift: on
 header: "Lattice · Struck elevation"

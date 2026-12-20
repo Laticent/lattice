@@ -8,7 +8,7 @@ import { isPhone, persistedSource, waitForStudioPaint } from './studio-fixture';
 // separator, a `_class` under an eyebrow line, and the deck's trailing newline.
 const DECK = [
 	'---',
-	'theme: indaco',
+	'palette: indaco',
 	'---',
 	'',
 	'`Q3 review`',

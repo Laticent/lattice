@@ -335,17 +335,17 @@ describe('makeStudioCompletion', () => {
 		expect(done('Body class: no', 14)).toEqual([]);
 	});
 
-	it('completes theme: VALUES from the palette vocabulary', () => {
+	it('completes palette: VALUES from the palette vocabulary', () => {
 		const withThemes = makeStudioCompletion(COMPS, [], [], { palettes: ['indaco', 'cuoio', 'cuoio-dark', 'my-brand'] });
 		const done = (doc: string, pos = doc.length) => {
 			const r = withThemes(new CompletionContext(EditorState.create({ doc }), pos, true));
 			return r ? r.options.map((o) => o.label) : [];
 		};
-		expect(done('---\ntheme: ')).toContain('cuoio');
-		expect(done('---\ntheme: cuoio-d')).toContain('cuoio-dark');
-		expect(done('---\ntheme: my')).toContain('my-brand');
-		// Only on a theme: line inside the block, never in prose.
-		expect(done('Just prose theme: in', 20)).toEqual([]);
+		expect(done('---\npalette: ')).toContain('cuoio');
+		expect(done('---\npalette: cuoio-d')).toContain('cuoio-dark');
+		expect(done('---\npalette: my')).toContain('my-brand');
+		// Only on a palette: line inside the block, never in prose.
+		expect(done('Just prose palette: in', 20)).toEqual([]);
 	});
 
 	it('completes lang: VALUES from the supported document languages', () => {
@@ -468,8 +468,8 @@ describe('front-matter registers — keys and values', () => {
 	// vocabulary. It must be wired for value completion or named here as handled by its
 	// own branch, so a register can't ship with values the editor never offers.
 	it('every register value list in the lint vocab is wired for completion', () => {
-		// finish, pace and theme complete from their own sources (built-in + saved finishes, the pace catalog, built-in + saved palettes).
-		const HANDLED_ELSEWHERE = new Set(['finishNames', 'paceNames', 'themeNames']);
+		// finish, pace and palette complete from their own sources (built-in + saved finishes, the pace catalog, built-in + saved palettes).
+		const HANDLED_ELSEWHERE = new Set(['finishNames', 'paceNames', 'paletteNames']);
 		const wired = new Set(Object.values(VOCAB_VALUE_FIELDS));
 		const unwired = Object.keys(vocab).filter((f) => f.endsWith('Names') && !wired.has(f) && !HANDLED_ELSEWHERE.has(f));
 		expect(unwired, 'add these to VOCAB_VALUE_FIELDS (or HANDLED_ELSEWHERE with a reason)').toEqual([]);
@@ -765,13 +765,13 @@ describe('altFromAssetName / inCollageSlide', () => {
 		expect(altFromAssetName('---')).toBe('Photo');
 	});
 	it('finds the slide’s own _class and stops at the slide break', () => {
-		const lines = ['---', 'theme: x', '---', '<!-- @meta{layout=collage} -->', '', '- a', '---', '- b'];
+		const lines = ['---', 'palette: x', '---', '<!-- @meta{layout=collage} -->', '', '- a', '---', '- b'];
 		const at = (n: number) => inCollageSlide((i) => lines[i - 1], n);
 		expect(at(6)).toBe(true);
 		expect(at(8)).toBe(false);
 	});
 	it('reads a slide record the same way (`@meta{layout=collage}`)', () => {
-		const lines = ['---', 'theme: x', '---', '<!-- @meta{layout=collage} -->', '', '- a', '---', '- b'];
+		const lines = ['---', 'palette: x', '---', '<!-- @meta{layout=collage} -->', '', '- a', '---', '- b'];
 		const at = (n: number) => inCollageSlide((i) => lines[i - 1], n);
 		expect(at(6)).toBe(true);
 		expect(at(8)).toBe(false);
@@ -933,22 +933,22 @@ describe('studioCompletionSources ⇄ the Playground (one shared list)', () => {
 describe('front-matter keys already set', () => {
 	const lines = (doc: string) => doc.split('\n');
 	it('reads the top-level keys of the leading block, skipping the line being typed', () => {
-		const doc = '---\ntheme: indaco\nbackdrop:\n  strength: 0.5\nthe\n---\n\nfooter: not front matter';
+		const doc = '---\npalette: indaco\nbackdrop:\n  strength: 0.5\npal\n---\n\nfooter: not front matter';
 		const l = lines(doc);
-		expect([...frontMatterKeysSet((n) => l[n - 1], l.length, 5)]).toEqual(['theme', 'backdrop']);
+		expect([...frontMatterKeysSet((n) => l[n - 1], l.length, 5)]).toEqual(['palette', 'backdrop']);
 	});
 	it('reads nothing without a leading block', () => {
-		const l = lines('# Title\ntheme: x');
+		const l = lines('# Title\npalette: x');
 		expect(frontMatterKeysSet((n) => l[n - 1], l.length, 0).size).toBe(0);
 	});
 	it('a key already set is not offered, and the others still are', () => {
-		const offered = labels(complete('---\ntheme: indaco\nthe'));
-		expect(offered).not.toContain('theme');
-		expect(labels(complete('---\nthe'))).toContain('theme');
+		const offered = labels(complete('---\npalette: indaco\npal'));
+		expect(offered).not.toContain('palette');
+		expect(labels(complete('---\npal'))).toContain('palette');
 	});
 	it('the key being retyped on its own line is still offered', () => {
-		const doc = '---\nthem\n---';
-		expect(labels(complete(doc, '---\nthem'.length))).toContain('theme');
+		const doc = '---\npalet\n---';
+		expect(labels(complete(doc, '---\npalet'.length))).toContain('palette');
 	});
 });
 
@@ -1005,7 +1005,7 @@ describe('termFieldCompletion', () => {
 	it('stays closed on a term line, under another key, and outside the block', () => {
 		expect(at('---\nterms:\n  Derb|\n---')).toBeNull();
 		expect(at('---\nsay:\n  1:\n    pro|\n---')).toBeNull();
-		expect(at('---\ntheme: indaco\n|\n---')).toBeNull();
+		expect(at('---\npalette: indaco\n|\n---')).toBeNull();
 	});
 });
 

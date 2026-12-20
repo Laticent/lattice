@@ -86,7 +86,7 @@ import { expect, gotoStudio, livePreview, railButtons, setEditorContent, test } 
  *  because `.compare` switches to 3 columns on a third h3 and the fix has to hold
  *  for both. */
 const DECK = `---
-theme: indaco
+palette: indaco
 pagination: true
 ---
 

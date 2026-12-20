@@ -284,7 +284,7 @@ describe('html-player export — speaker notes + --strip-notes (P3d)', () => {
 	const NOTE_B = 'Land the Q3 revenue figure before moving on.';
 	// NOTE_A is a speaker note; NOTE_B a plain comment, which reaches no channel but rides in the source like a code
 	// comment (engineering/decisions/2026-11-20-four-notes.md N3, N5). `--strip-notes` takes both.
-	const DECK = ['---', 'theme: indaco', '---', '', '# One', '', `<!-- @note{${NOTE_A}} -->`, '', 'Body A.', '', '---', '', '# Two', '', `<!-- ${NOTE_B} -->`, '', 'Body B.', ''].join('\n');
+	const DECK = ['---', 'palette: indaco', '---', '', '# One', '', `<!-- @note{${NOTE_A}} -->`, '', 'Body A.', '', '---', '', '# Two', '', `<!-- ${NOTE_B} -->`, '', 'Body B.', ''].join('\n');
 
 	function renderPlayer(strip) {
 		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-notes-'));
@@ -372,7 +372,7 @@ describe('html-player export — captions + --strip-say (orthogonal to --strip-n
 	// Slide 3 carries a note and NO say line — the shape the leak lived in. Its line in the RETIRED front-matter `say:`
 	// map (MAPCAP, engineering/decisions/2026-11-20-four-notes.md N6) must not narrate either: the map is not read.
 	const DECK = [
-		'---', 'theme: indaco', 'say:', '  3: MAPCAP the retired map line', '---', '',
+		'---', 'palette: indaco', 'say:', '  3: MAPCAP the retired map line', '---', '',
 		'# One', '', '<!-- @say{FRONTCAP the first say line} -->', '<!-- @note{NOTEONE the first note} -->', '', 'BODYONE the first body.', '',
 		'---', '', '# Two', '', '<!-- @say{INLINECAP the second say line} -->', '<!-- @note{NOTETWO the second note} -->', '', 'BODYTWO the second body.', '',
 		'---', '', '# Three', '', '<!-- @note{NOTETHREE the third note} -->', '', 'BODYTHREE the third body.', '',
@@ -842,7 +842,7 @@ describe('html-player export — a MULTI-LINE note on a CHART slide (the leak th
 	// `funnel` narrates through `narrateFunnel` → `speakLeftover`, the path that reads
 	// raw markdown. The note is multi-line, as the Studio's note editor writes one.
 	const DECK = [
-		'---', 'theme: indaco', '---', '',
+		'---', 'palette: indaco', '---', '',
 		'# Cover', '', 'Opening body text for the cover slide.', '',
 		'---', '<!-- @meta{layout=funnel} -->', '# Signup funnel', '',
 		'<!-- @note{', 'PRIVATELEAK churn is forty percent and legal has not cleared it', '} -->', '',

@@ -19,7 +19,7 @@ const assert = require('node:assert/strict');
 const latticeEngine = require('../../../lib/engine');
 const { slideClassSpans, slideClassAt, slideIndexAt } = require('../../../lib/core/slide-class-spans');
 
-const FM = '---\nmarp: true\ntheme: onyx\n---\n';
+const FM = '---\nmarp: true\npalette: onyx\n---\n';
 const deck = (body) => FM + body;
 
 const engine = latticeEngine.createEngine();
@@ -148,7 +148,7 @@ describe('slideClassSpans — a directive belongs to its own slide', () => {
     // The heading is the first block of the NEW slide, unlike an `hr`, which belongs to
     // neither neighbor. Treating the two alike shifts every directive one slide over.
     const src = [
-      '---', 'marp: true', 'theme: onyx', 'split: headings', '---', '',
+      '---', 'marp: true', 'palette: onyx', 'split: headings', '---', '',
       '## First', '', '<!-- @meta{class=dark} -->', '', '@MARK', '',
       '## Second', '', '@MARK', '',
     ].join('\n');
@@ -276,7 +276,7 @@ describe('slideClassSpans — the class in force, not the class written nearest'
     // equation — including the next `_class:` lookup — shifted one slide over.
     // Live in the corpus at `lib/components/math/math/math.gallery.md`.
     const src = [
-      '---', 'marp: true', 'theme: onyx', 'split: headings', '---', '',
+      '---', 'marp: true', 'palette: onyx', 'split: headings', '---', '',
       '<!-- @meta{layout=math, class=dark} -->', '', '## Factorize.', '',
       '$$', 'A', '=', 'LU', '$$', '',
       '@MARK', '',
@@ -338,7 +338,7 @@ describe('slideClassSpans — the slide COUNT the engine actually renders', () =
   test('front matter with no body at all is not a slide of raw YAML', () => {
     // The front-matter regex has to make its trailing newline optional, as
     // `parseFrontMatter` does — requiring it leaves the closing `---` in the body.
-    for (const src of ['---\nmarp: true\ntheme: onyx\n---', '---\nmarp: true\ntheme: onyx\n---\n']) {
+    for (const src of ['---\nmarp: true\npalette: onyx\n---', '---\nmarp: true\npalette: onyx\n---\n']) {
       assert.equal(sectionClasses(src).length, slideClassSpans(src).spans.length,
         `slide count must match the render for ${JSON.stringify(src.slice(-8))}`);
     }

@@ -22,7 +22,7 @@ treat this map as nearly complete rather than a census.
 
 ## 1. Color science and perception
 
-No color library. The kernel is `lib/core/color.js` and `lib/theme/cvd.js`.
+No color library. The kernel is `lib/core/color.js` and `lib/palette/cvd.js`.
 
 | Idea | Where | What is worth knowing |
 |---|---|---|
@@ -30,10 +30,10 @@ No color library. The kernel is `lib/core/color.js` and `lib/theme/cvd.js`.
 | OKLab and OKLCH (Ottosson 2020) | `color.js` (`hexToOklab`, `oklabToLinearRgb`, `oklabDistance`) | Both directions through the cone-response (LMS) matrix. Hue, chroma and lightness edits all happen here. |
 | Gamut mapping | `color.js` (`oklchToHex`) | Bisects chroma 24 times at fixed lightness and hue, the CSS Color 4 idea. |
 | Contrast repair | `color.js` (`ensureContrast`) | Walks OKLCH lightness only, so a repaired color keeps its hue. |
-| Two-surface ink solver | `lib/theme/cat-ink.js` (`solveInk`, `feasibleRange`) | A category's text ink is solved to 4.65:1 (AA plus a 0.15 margin) on both slide surfaces; marks themselves sit at the 3:1 graphical floor. A second pass restores OKLab separation the solve destroyed, measured relative to what the palette already had. |
-| Color-vision deficiency simulation (Machado, Oliveira and Fernandes 2009) | `lib/theme/cvd.js` | Applied in **linear** RGB; the header explains why most web simulators get this wrong. Total color blindness is modeled as equal-luminance gray. |
-| Perceptual distance floors | `lib/theme/contrast.js`, `tools/cvd-audit.js`, `tools/chart-mark-separation.js`, `checkSyntaxSeparation` and `checkMutedTierFloors` in `tools/check-ownership.js` | Every distance is Euclidean OKLab. Charts also check that a mark's own gradient never spreads wider than its gap to the next category. |
-| Palette generation by hue strategy | `lib/theme/derive.js` | Spectrum, analogous, triad, complementary and brand-mono. Brand-mono adds lightness spread because chroma alone collapses to about two distinct colors. |
+| Two-surface ink solver | `lib/palette/cat-ink.js` (`solveInk`, `feasibleRange`) | A category's text ink is solved to 4.65:1 (AA plus a 0.15 margin) on both slide surfaces; marks themselves sit at the 3:1 graphical floor. A second pass restores OKLab separation the solve destroyed, measured relative to what the palette already had. |
+| Color-vision deficiency simulation (Machado, Oliveira and Fernandes 2009) | `lib/palette/cvd.js` | Applied in **linear** RGB; the header explains why most web simulators get this wrong. Total color blindness is modeled as equal-luminance gray. |
+| Perceptual distance floors | `lib/palette/contrast.js`, `tools/cvd-audit.js`, `tools/chart-mark-separation.js`, `checkSyntaxSeparation` and `checkMutedTierFloors` in `tools/check-ownership.js` | Every distance is Euclidean OKLab. Charts also check that a mark's own gradient never spreads wider than its gap to the next category. |
+| Palette generation by hue strategy | `lib/palette/derive.js` | Spectrum, analogous, triad, complementary and brand-mono. Brand-mono adds lightness spread because chroma alone collapses to about two distinct colors. |
 | Color math in CSS | `tools/build-chart-finish-css.js`, `lib/plugins/mermaid/mermaid.styles.css`, `lib/base/base.tokens.css` | A branch-free black/white switch (`clamp()` on OKLCH `l`, a hand-built `contrast-color()`); the `none` channel in `color-mix`; sequential ramps whose poles flip with `color-scheme`. |
 | Texture as a second category channel | `lib/core/accessibility-textures.js`, `lib/core/texture-ramp.js` | Twelve 8×8 SVG pattern tiles for color-blind readers and grayscale print. |
 | Contrast on rendered pixels | `tools/check-slide-contrast.js`, `tools/check-player-contrast.js`, `tools/chart-contrast-solve.js` | Glyphs are hidden and the backdrop read back. The compositing model documents its own known error (#1717). |

@@ -47,7 +47,7 @@ function store(n) {
 
 const deckDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-bench-deck-'));
 const deck = path.join(deckDir, 'deck.md');
-fs.writeFileSync(deck, '---\ntheme: indaco\n---\n\n# One slide\n\nA paragraph.\n\n---\n\n<!-- @meta{class=bench-pkg-0} -->\n\n## Two\n');
+fs.writeFileSync(deck, '---\npalette: indaco\n---\n\n# One slide\n\nA paragraph.\n\n---\n\n<!-- @meta{class=bench-pkg-0} -->\n\n## Two\n');
 
 const homes = Object.fromEntries(COUNTS.map((n) => [n, store(n)]));
 // Interleaved: each round renders every tree and count once, so machine drift lands on every arm alike.

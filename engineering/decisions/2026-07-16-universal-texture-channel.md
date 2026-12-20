@@ -29,9 +29,9 @@ different pattern set:
 
 | Site | Set |
 |---|---|
-| `themes/a11y-base.css` (CVD) | literal `latt-a11y-tex-*` |
-| `themes/onyx.css` (monochrome) | scheme-aware `latt-onyx-tex-*` |
-| `themes/concrete.css` (near-mono) | scheme-aware `latt-concrete-tex-*` |
+| `palettes/a11y-base.css` (CVD) | literal `latt-a11y-tex-*` |
+| `palettes/onyx.css` (monochrome) | scheme-aware `latt-onyx-tex-*` |
+| `palettes/concrete.css` (near-mono) | scheme-aware `latt-concrete-tex-*` |
 | `base.print-textures.css` (B&W print) | literal `latt-a11y-tex-*` |
 
 ~150 lines of duplicated `.section-N` / `.pieCircle` rules that must stay in sync,

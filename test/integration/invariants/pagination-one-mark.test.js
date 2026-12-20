@@ -70,7 +70,7 @@ function resolveChrome() {
 // (`chrome.pagination: false`), and this suite asks every frame kind to paint one.
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 footer: "Footer Text"
 ---

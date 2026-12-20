@@ -105,7 +105,7 @@ And every one of the fourteen palettes annotated the same line:
                                            empty/skipped marks, glyphs; WCAG-exempt */
 ```
 
-with `lib/theme/derive.js` agreeing in the generator: *"Muted is DECORATIVE / WCAG-exempt —
+with `lib/palette/derive.js` agreeing in the generator: *"Muted is DECORATIVE / WCAG-exempt —
 pass through, no repair."*
 
 **The value followed the comment. The reads followed the name.** Below AA on 44 of 72
@@ -156,12 +156,12 @@ confined to the sites that actually need AA.
 
 ### What was measured, and what it cost
 
-The 24 hand-authored palette values are solved with `solveInk` (`lib/theme/cat-ink.js`), so
+The 24 hand-authored palette values are solved with `solveInk` (`lib/palette/cat-ink.js`), so
 hue and chroma are held and the move is the minimum lightness change — the same recipe the
 categorical ink tier uses (HARD RULE #1).
 
 **That is NOT true of the Studio's generator, and an earlier draft of this paragraph said it
-was.** `lib/theme/derive.js` repairs the tier with bare `ensureContrast`, which walks to the
+was.** `lib/palette/derive.js` repairs the tier with bare `ensureContrast`, which walks to the
 AA boundary rather than making a minimum move — so the one path that ships to users unattended
 got the solver WITHOUT `MIN_DIST`. See §8.
 
@@ -223,7 +223,7 @@ fix them here rather than log them.
 
 ### Three things the split had to repair rather than merely move
 
-- **`lib/theme/derive.js`** — the Studio's generator emitted the same unrepaired muted for
+- **`lib/palette/derive.js`** — the Studio's generator emitted the same unrepaired muted for
   every theme a user creates, so the defect was being manufactured downstream. It now derives
   both tiers with the two floors.
 - **`lib/layout/ai.js`** — the component-generation prompt taught models `--text-muted` for
@@ -344,7 +344,7 @@ flips the concatenation order. That is still worth shipping, and `checkHljsSepar
 it either way; but "the deck renders green strings in a PDF" was wrong and the corrected
 statement is narrower.
 
-**`lib/theme/cvd.js` gained an ACHROMATOPSIA arm**, because measuring this needed a primitive
+**`lib/palette/cvd.js` gained an ACHROMATOPSIA arm**, because measuring this needed a primitive
 that did not exist. It is a monochromacy, not a dichromacy, so it stays OUT of `CVD_TYPES` —
 that list is the three Machado matrices and a unit test
 pins it as exactly three — and lands in a new `SIMULATED_TYPES`. There is no matrix because it
@@ -425,7 +425,7 @@ returns, so every hop was skipped and the gate reported a clean tree on a tree t
 ### `checkMutedTierFloors` — each half against its own floor
 
 4.5 for `--text-muted`, 3.0 for `--muted-mark`, over every palette file in both modes.
-**Pinned literals**, not imported from `lib/theme/color.js` and deliberately not reusing
+**Pinned literals**, not imported from `lib/palette/color.js` and deliberately not reusing
 `CAT_TEXT_FLOOR` — #1720 §5's finding is that a gate taking its floor from the thing it
 measures cannot fail when that thing moves. **Fails closed** on a value it cannot resolve:
 `catContrast` returns null on an unreadable value, and `null < 4.5` is TRUE in JS while
@@ -607,7 +607,7 @@ the `--text-secondary` alternative and reported that the split beats it (median 
 0.1898 vs 0.1155; the split is no worse on 33 of 36), and it declined to manufacture an
 objection to the `--muted-mark` name. What it did break is the claims defending the design.
 
-**The finding that would have shipped broken.** `lib/theme/derive.js` — the Studio's theme
+**The finding that would have shipped broken.** `lib/palette/derive.js` — the Studio's theme
 factory, run on user- and model-supplied essentials — repairs `--text-muted` with a FLOOR and
 no ceiling. Measured, HEAD vs `origin/main`, same inputs:
 
@@ -669,7 +669,7 @@ that resolve to literals). The shape of both claims held; the magnitudes are cor
   to disappear from a PDF will not find them.
 - **The separation ceiling covers COMMITTED palettes, not `deriveTheme`'s output.** A theme a
   user fabricates in the Studio from a palette with no room can still emit `--text-muted`
-  equal to `--text-body`, and nothing surfaces it: `lib/theme/contrast.js` — the meter the
+  equal to `--text-body`, and nothing surfaces it: `lib/palette/contrast.js` — the meter the
   Studio actually shows — has no separation concept at all (no `oklabDistance` import). Wiring
   a separation row into that meter is the real repair and is its own change.
   **DONE — `2026-08-23-measurement-primitives-reach-the-reader.md` §2.** The meter carries
@@ -680,7 +680,7 @@ that resolve to literals). The shape of both claims held; the magnitudes are cor
   the token's value, not its use sites; the three the checker found were caught by reading,
   not by a gate. A use-site classifier is what `lib/tokens/contracts.js` argues against
   building, so this stays a review property.
-- **`tools/cvd-audit.js` still has no achromatopsia arm.** `lib/theme/cvd.js` can now simulate
+- **`tools/cvd-audit.js` still has no achromatopsia arm.** `lib/palette/cvd.js` can now simulate
   it and `checkHljsSeparation` uses it, but wiring it through the audit's own CLI and its
   categorical/status groups is a separate pass.
   **DONE — `2026-08-23-measurement-primitives-reach-the-reader.md` §3.** The audit loops

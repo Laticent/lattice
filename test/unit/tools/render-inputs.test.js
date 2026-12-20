@@ -12,7 +12,7 @@
  * it has to hold at once:
  *
  *   · too NARROW — miss `.css` / engine `.js`, and the original blind spot is back.
- *   · too WIDE — sweep in theme `.manifest.json`, `*.docs.md` or `themes/palette-audit.pdf`
+ *   · too WIDE — sweep in theme `.manifest.json`, `*.docs.md` or `palettes/palette-audit.pdf`
  *     and every check goes red on changes that move no pixel. A gate whose red is usually
  *     noise gets ignored, which is worse than the hole it closed. A component's own
  *     `*.gallery.md` is excluded for a different reason: it is that PDF's deck source,
@@ -36,7 +36,7 @@ describe('render-inputs: isRenderInput', () => {
     for (const p of [
       'lib/base/base.tokens.css',
       'lib/components/statement/split-panel/split-panel.styles.css',
-      'themes/indaco/indaco.css',
+      'palettes/indaco/indaco.css',
       'dist/lattice.css',
     ]) assert.equal(isRenderInput(p), true, `${p} should count`);
   });
@@ -52,8 +52,8 @@ describe('render-inputs: isRenderInput', () => {
 
   test('ignores files that change without changing a pixel', () => {
     for (const p of [
-      'themes/indaco/indaco.manifest.json',
-      'themes/palette-audit.pdf',
+      'palettes/indaco/indaco.manifest.json',
+      'palettes/palette-audit.pdf',
       'lib/base/base.docs.md',
       'lib/components/evidence/kpi/kpi.docs.md',
       'lib/components/evidence/kpi/kpi.gallery.light.pdf',
@@ -82,7 +82,7 @@ describe('render-inputs: git query', () => {
   });
 
   test('the changed set is NOT scoped to the render-input roots', () => {
-    // The git query used to carry `-- lib/ themes/ dist/ lattice.js`, which made
+    // The git query used to carry `-- lib/ palettes/ dist/ lattice.js`, which made
     // `paths` unable to hold an artifact that lives anywhere else. That broke
     // `stalenessAgainstInputs`' "this PDF was already rebuilt in this tree" arm for the
     // showcase gallery, whose PDFs render into `examples/`: the arm could never fire, so

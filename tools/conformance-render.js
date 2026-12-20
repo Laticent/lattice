@@ -140,7 +140,7 @@ function buildMatrixDeck(files) {
   // `size: 4k` is the canvas the shared contrast exemptions are calibrated to (a watermark counts as
   // decoration at fs >= 200, which a 1280 px hd canvas never reaches) and the one palette-sweep's
   // gallery deck uses; the galleries ship at hd, and cqi units keep layout the same across sizes.
-  const md = `---\nmarp: true\nsize: 4k\ntheme: indaco\nform: on\npagination: true\n---\n\n${parts.join('\n\n---\n\n')}\n`;
+  const md = `---\nmarp: true\nsize: 4k\npalette: indaco\nform: on\npagination: true\n---\n\n${parts.join('\n\n---\n\n')}\n`;
   return { md, headers };
 }
 
@@ -598,7 +598,7 @@ function galleryCells(only = null) {
 
 /** Front matter for a profile at a size: the reference theme unless the profile names one. */
 function profileFrontMatter(fm, size) {
-  const lines = { theme: 'indaco', size, ...fm };
+  const lines = { palette: 'indaco', size, ...fm };
   return `---\n${Object.entries(lines).map(([k, v]) => `${k}: ${v}`).join('\n')}\n---\n`;
 }
 
@@ -833,10 +833,10 @@ function compareGeometry(ref, got) {
   return { verdict: 'grows', why: sameShape ? null : 'boxes appeared or vanished' };
 }
 
-/** The palette a cell deck renders in: its own `theme:` (the CLI argument outranks it, so it must say the same). */
+/** The palette a cell deck renders in: its own `palette:` (the CLI argument outranks it, so it must say the same). */
 function deckTheme(md) {
   const fm = md.match(/^---\n([\s\S]*?)\n---/);
-  return (fm?.[1].match(/^theme:\s*(\S+)/m) || [null, 'indaco'])[1];
+  return (fm?.[1].match(/^palette:\s*(\S+)/m) || [null, 'indaco'])[1];
 }
 
 /**
@@ -887,7 +887,7 @@ function renderCellDeck(md, tag, { noSplit = false, timeout = 600000 } = {}) {
   fs.writeFileSync(src, md);
   return new Promise((resolve, reject) => {
     // `--size deck`: the deck's own `size:` decides, as in calibrate-core's renderProbe. The palette
-    // argument outranks a deck's `theme:` (resolve-palette), so it is the profile's own theme, never a
+    // argument outranks a deck's `palette:` (resolve-palette), so it is the profile's own theme, never a
     // fixed one: passing `indaco` rendered the second reference theme as indaco.
     const args = [path.join(ROOT, 'lattice.js'), src, out, deckTheme(md), '-q', '--size', 'deck', ...(noSplit ? ['--no-split'] : [])];
     // The engine's machine-readable fit verdict (LATTICE_FIT_REPORT, the one reader the export keeps
@@ -1020,9 +1020,9 @@ async function probeSettings(opts = {}) {
     if (r.isDefault) continue;
     const mover = r.class === 'slot-moving' || r.class === 'non-monotone';
     // The other 31 themes are paint: the sweep scores them, and no setting probe needs them.
-    if (r.key === 'theme' && !ms.REFERENCE_THEMES.includes(r.value)) continue;
+    if (r.key === 'palette' && !ms.REFERENCE_THEMES.includes(r.value)) continue;
     for (const fam of families) {
-      if (fam === 'wide' || mover || (r.key === 'theme' && ms.REFERENCE_THEMES.includes(r.value))) {
+      if (fam === 'wide' || mover || (r.key === 'palette' && ms.REFERENCE_THEMES.includes(r.value))) {
         jobsList.push({ fam, base: 'reference', fm: { [r.key]: r.value }, tag: `${r.key}=${r.value}`, row: r });
       }
     }
@@ -1086,7 +1086,7 @@ async function probeSettings(opts = {}) {
       const verdicts = verdictsOf(j.fam, bases.get(`${j.fam}|${j.base}`), got);
       const reached = reachedBy(verdicts);
       const mover = j.row.class === 'slot-moving' || j.row.class === 'non-monotone';
-      const isTheme = j.row.key === 'theme';
+      const isTheme = j.row.key === 'palette';
       if (mover || isTheme) reach[j.fam][j.base === 'reference' ? `reference+${j.tag}` : j.tag] = reached;
       if (j.base === 'reference' && j.fam === 'wide') {
         const want = EXPECT[j.row.class];
@@ -1502,10 +1502,10 @@ function judgePages(row, expected) {
  * sample (tools/lib/modifier-probe.js), the setting classes, and the probe's own render and judgment
  * code. The reach record carries the digest it was probed at; a plan from a record with another
  * digest is stale and prunes nothing. All of lib/, not a list of folders: a list missed lib/fonts,
- * lib/export and lib/theme (#3674's checker), and a stale record fails closed, so over-hashing
+ * lib/export and lib/palette (#3674's checker), and a stale record fails closed, so over-hashing
  * costs a re-probe while under-hashing prunes on a dead measurement.
  */
-const REFERENCE_THEME_DIRS = () => require('./lib/matrix-settings').REFERENCE_THEMES.map((t) => `themes/${t}`);
+const REFERENCE_THEME_DIRS = () => require('./lib/matrix-settings').REFERENCE_THEMES.map((t) => `palettes/${t}`);
 
 function matrixInputsDigest() {
   const crypto = require('node:crypto');
@@ -1595,7 +1595,7 @@ function planMatrix(reachRecord, { only = null } = {}) {
       // probed, a stale record) runs the profile unpruned. Only a recorded list prunes.
       const known = (k) => (reach && Array.isArray(reach[k]) && !stale ? reach[k] : null);
       let comps = null;
-      if (p.id === 'reference-a11y') comps = known('reference+theme=a11y-base');
+      if (p.id === 'reference-a11y') comps = known('reference+palette=a11y-base');
       else if (p.id === 'max-room') comps = known('max-room');
       else if (p.base === 'reference' && p.mover) comps = known(p.id);
       else if (p.mover) comps = known(p.id); // its reach measured against max-room itself

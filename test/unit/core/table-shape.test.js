@@ -217,7 +217,7 @@ test('applyToDom is idempotent and honors the slide override', () => {
 test('the engine stamps the same verdicts on a rendered deck, on any slide', () => {
   const { createEngine } = require('../../../lib/engine');
   const deck = [
-    '---', 'theme: indaco', '---', '', '## Three tables', '',
+    '---', 'palette: indaco', '---', '', '## Three tables', '',
     '| Name | Role | Location |', '|---|---|---|', '| Ada | Lead | Lagos |', '| Priya | Director | Bengaluru |', '',
     '| Spec | Value |', '|---|---|', '| Power | 180 W |', '| Size | 1U |', '',
     '| Criterion | Plan A | Plan B | Plan C |', '|---|---|---|---|', '| Price per seat | $12 | $24 | $48 |', '| Single sign-on | No | Yes | Yes |', '| Support | Email | Chat | Phone |',
@@ -275,7 +275,7 @@ test('the shipped detector keeps its bake-off result', () => {
 // ── panes, raw HTML and row headers (the checker's findings) ────────────────
 
 const PANE_DECK = (hostClass, marker = '') => [
-  '---', 'theme: indaco', '---', '', `<!-- @meta{class=columns ratio-30-70 ${hostClass}} -->`, '', '## Two panes', '',
+  '---', 'palette: indaco', '---', '', `<!-- @meta{class=columns ratio-30-70 ${hostClass}} -->`, '', '## Two panes', '',
   marker, '### The team', '', '| Name | Role | City |', '|---|---|---|', '| Ada | Lead | Lagos |', '| Priya | Director | Pune |', '',
   '### Notes', '', 'A paragraph.',
 ].join('\n');
@@ -311,7 +311,7 @@ test('a th in a body row is a row header, not a column header', () => {
 test('a raw <table> keeps its shape on the engine path and in the mirror alike', () => {
   const { createEngine } = require('../../../lib/engine');
   const { RAW_REFLOW_ATTR } = require('../../../lib/core/table-shape.js');
-  const deck = ['---', 'theme: indaco', '---', '', '## Raw', '',
+  const deck = ['---', 'palette: indaco', '---', '', '## Raw', '',
     '<table><tr><th>Name</th><th>Role</th><th>City</th></tr><tr><td>Ada</td><td>Lead</td><td>Lagos</td></tr><tr><td>Priya</td><td>Director</td><td>Pune</td></tr></table>'].join('\n');
   const doc = new JSDOM(createEngine().render(deck).html).window.document;
   const section = doc.querySelector('section');
@@ -331,7 +331,7 @@ test('the mirror judges only the tables reflow can apply to, never a figure\'s o
 
 test('glossary declares its own narrow layout on both paths, and its range pill still reads the table', () => {
   const { createEngine } = require('../../../lib/engine');
-  const deck = ['---', 'theme: indaco', '---', '', '<!-- @meta{layout=glossary} -->', '', '## Terms', '',
+  const deck = ['---', 'palette: indaco', '---', '', '<!-- @meta{layout=glossary} -->', '', '## Terms', '',
     '- **Alpha**', '  - The first letter.', '- **Omega**', '  - The last letter.'].join('\n');
   const doc = new JSDOM(createEngine().render(deck).html).window.document;
   const t = doc.querySelector('table.glossary-terms');
@@ -394,7 +394,7 @@ test('splitAlign takes markdown\'s text-align out of a style and keeps the rest'
   assert.deepEqual(splitAlign(null), { align: null, rest: '' });
 });
 
-const ALIGNED = ['---', 'theme: indaco', '---', '', '## T', '',
+const ALIGNED = ['---', 'palette: indaco', '---', '', '## T', '',
   '| Regime | Notice | Retention |', '|---|:---:|---:|', '| GDPR | yes | no |', '| CCPA | no | yes |', '| LGPD | yes | yes |'].join('\n');
 
 test('a card table carries its label column and data-lat-align instead of an inline text-align, on both paths', () => {

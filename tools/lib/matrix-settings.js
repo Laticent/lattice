@@ -13,8 +13,8 @@
  * reaches are written to `test/conformance/matrix-reach.json`, which prunes the profiles.
  *
  * The classes:
- *   reference     the matrix's own axes: `theme` (indaco, plus a11y-base as the second reference
- *                 theme, §3 "Not moved") and `size` (the four size families).
+ *   reference     the matrix's own axes: `palette` (indaco, plus a11y-base as the second reference
+ *                 palette, §3 "Not moved") and `size` (the four size families).
  *   legibility    paint only. The render must leave every cell's geometry unchanged; contrast is
  *                 the palette sweep's and the seam gate's job.
  *   adds-room     each value only adds room (bigger type, a taller tag, an extra line). The render
@@ -48,7 +48,7 @@ const SIZE_FAMILIES = Object.freeze({ wide: '16:9', square: 'square', tall: 'por
  * @type {Readonly<Record<string, {class: SettingClass, why: string, worst?: string, values?: Record<string, SettingClass>}>>}
  */
 const SETTINGS = Object.freeze({
-  theme: { class: 'reference', why: 'palette-blind layouts; indaco and a11y-base are the reference themes, the sweep scores all 33 for contrast' },
+  palette: { class: 'reference', why: 'palette-blind layouts; indaco and a11y-base are the reference themes, the sweep scores all 33 for contrast' },
   size: { class: 'reference', why: 'the size family is a matrix axis: one deck per profile × family' },
   venue: { class: 'adds-room', worst: 'hall', why: 'hall sets 1.5× type (labels about 1.95×); each venue only scales type up' },
   typography: { class: 'non-monotone', why: 'classic is widest, condensed tallest (recorded metrics): no one set is worst' },
@@ -210,7 +210,7 @@ function profiles() {
   const room = maxRoom();
   const out = [
     { id: 'reference', base: 'reference', fm: {}, mover: null },
-    { id: 'reference-a11y', base: 'reference', fm: { theme: 'a11y-base' }, mover: null },
+    { id: 'reference-a11y', base: 'reference', fm: { palette: 'a11y-base' }, mover: null },
     { id: 'max-room', base: 'max-room', fm: room, mover: null },
   ];
   const vocab = new Map(vocabulary().map((e) => [e.key, e]));

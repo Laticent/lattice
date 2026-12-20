@@ -4,7 +4,7 @@
  * promises, at the bar its use implies.
  *
  * Layouts are palette-blind. The theme-alone gate (test/unit/palette/theme-contract.test.js) proves
- * every theme meets every pair in lib/theme/contract.js. That makes every theme × component safe only
+ * every theme meets every pair in lib/palette/contract.js. That makes every theme × component safe only
  * if every component paints with promised pairs, and nothing checked that: every legibility escape on
  * record was a component pairing tokens no theme promised while every token gate stayed green
  * (engineering/decisions/2026-11-29-check-the-seam.md §4). This is that check, statically, over every
@@ -86,7 +86,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const postcss = require('postcss');
-const { contractPairs } = require('../lib/theme/contract.js');
+const { contractPairs } = require('../lib/palette/contract.js');
 
 const ROOT = path.join(__dirname, '..');
 const SHEET_DIRS = ['lib/components', 'lib/plugins'];
@@ -207,13 +207,13 @@ function soleVar(value) {
  */
 function baseAliases(root = ROOT) {
   const out = new Map();
-  const themeSheets = fs.readdirSync(path.join(root, 'themes'), { withFileTypes: true })
-    .filter((e) => e.isDirectory()).map((e) => `themes/${e.name}/${e.name}.css`)
+  const themeSheets = fs.readdirSync(path.join(root, 'palettes'), { withFileTypes: true })
+    .filter((e) => e.isDirectory()).map((e) => `palettes/${e.name}/${e.name}.css`)
     .filter((f) => fs.existsSync(path.join(root, f)));
   const baseSheets = fs.readdirSync(path.join(root, BASE_DIR)).filter((n) => n.endsWith('.css')).map((n) => `${BASE_DIR}/${n}`);
   // Themes first: a theme-defined token is global and keeps its real value (null), never a lib/base alias.
   for (const f of [...themeSheets.sort(), ...baseSheets.sort()]) {
-    const isTheme = f.startsWith('themes/');
+    const isTheme = f.startsWith('palettes/');
     postcss.parse(fs.readFileSync(path.join(root, f), 'utf8')).walkRules((rule) => {
       if (!rule.selectors.some((s) => s.trim() === ':root')) return;
       rule.walkDecls(/^--/, (d) => {

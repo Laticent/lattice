@@ -93,7 +93,7 @@ describe('the CLI writes the ink before its page renders (lib/export/bleed-ink-s
 
 describe('Export-to-Marp writes the ink into the slide\'s own class (lib/export/marp-bleed-ink.js)', () => {
   const md = [
-    '---', 'theme: indaco', '---', '',
+    '---', 'palette: indaco', '---', '',
     '<!-- _class: content bleed -->', '## A', '', '![bg](assets/p.jpg)', '', '---', '',
     '<!-- _class: content dark bleed -->', '## B', '', '![bg](assets/q.jpg)', '', '---', '',
     '<!-- class: content bleed -->', '## C', '', '![bg](assets/r.jpg)', '',

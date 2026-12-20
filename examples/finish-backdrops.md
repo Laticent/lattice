@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 finish: atrium
 pagination: true
 header: "Lattice · finishes"
@@ -66,7 +66,7 @@ opts out with `no-finish`.
 
 ## The finish is a register, not per-slide markup.
 
-`finish:` names the whole-deck surface in one token — orthogonal to `theme:`,
+`finish:` names the whole-deck surface in one token — orthogonal to `palette:`,
 which still owns the palette. The engine reads it once and paints the layered
 finish behind every slide, so you never repeat a class.
 

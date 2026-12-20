@@ -8,7 +8,7 @@
 //     workspace.json    the Studio store snapshot (decks/checkpoints/chats/settings)
 //     decks/<slug>.md   a readable copy of every deck — the backup stays useful
 //                       even opened by hand, with no Lattice at all
-//     library.zip       the saved themes/components/finishes, as a NESTED
+//     library.zip       the saved palettes/components/finishes, as a NESTED
 //                       library bundle (package folders since 2026-09) — restore feeds it straight back
 //                       through unpackBundle, zero new parsing code
 //     refdocs.json      the Library's reference docs (kind:'refdoc' records —
@@ -529,7 +529,7 @@ export async function restoreWorkspace(file: Blob, now: number): Promise<Restore
 	}
 
 	// A backup made before shipped names were reserved can hold a saved `indaco`. The save
-	// below stores it as `indaco-custom`, so the backed-up decks that said `theme: indaco`
+	// below stores it as `indaco-custom`, so the backed-up decks that said `palette: indaco`
 	// are pointed at that name before they are restored — or they would quietly render the
 	// shipped theme instead of the one they were made with.
 	// Only the items that passed the gate: a refused `indaco` is not saved as `indaco-custom`,

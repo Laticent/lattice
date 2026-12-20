@@ -8,12 +8,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createEngine } = require('../../../lib/engine');
-const { themeEntries, themePath } = require('../../../lib/theme/files.js');
+const { themeEntries, themePath } = require('../../../lib/palette/files.js');
 
 const ROOT = path.join(__dirname, '../../..');
 function engine() {
   const e = createEngine();
-  const dir = path.join(ROOT, 'themes');
+  const dir = path.join(ROOT, 'palettes');
   e.addThemes([
     { name: 'lattice', css: fs.readFileSync(path.join(ROOT, 'dist/lattice.css'), 'utf8') },
     ...themeEntries(dir).filter((f) => f.endsWith('.css'))
@@ -23,7 +23,7 @@ function engine() {
 }
 
 const slide = (a, b) => [
-  '---', 'theme: indaco', '---', '',
+  '---', 'palette: indaco', '---', '',
   '<!-- @meta{layout=columns} -->', '', '## Two panes', '',
   `<!-- @meta{pane=${a}} -->`, '', ...(a === 'table' ? ['| A | B |', '|---|---|', '| 1 | 2 |'] : ['- One `1`', '- Two `2`']), '',
   `<!-- @meta{pane=${b}} -->`, '', ...(b === 'table' ? ['| A | B |', '|---|---|', '| 1 | 2 |'] : ['- One `1`', '- Two `2`']), '',
@@ -52,6 +52,6 @@ test('without the option the sheet is for exactly the slide\'s own panes, previe
 
 test('a deck without panes keeps the plain sheet when the option is set', () => {
   const e = engine();
-  const md = '---\ntheme: indaco\n---\n\n## Plain\n\n- one\n- two\n';
+  const md = '---\npalette: indaco\n---\n\n## Plain\n\n- one\n- two\n';
   assert.equal(e.render(md, 'indaco', stable).css, e.render(md, 'indaco').css);
 });

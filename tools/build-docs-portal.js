@@ -31,7 +31,7 @@
  *
  * It also still resolves the palette tokens (paletteCss / listBasePalettes)
  * that tools/build-landing-tokens.js consumes — one place that turns
- * themes/<name>/<name>.css into concrete {light, dark} token blocks.
+ * palettes/<name>/<name>.css into concrete {light, dark} token blocks.
  *
  * The manifest is the single source of truth — the same fields the
  * per-component docs.md generator (tools/build-component-docs.js) reads,
@@ -50,7 +50,7 @@
  */
 
 const fs = require('node:fs');
-const { themeEntries } = require('../lib/theme/files.js');
+const { themeEntries } = require('../lib/palette/files.js');
 const path = require('node:path');
 const { componentDir, loadAll, groupByBucket, BUCKETS, manifestBucket } = require('../lib/components');
 const {
@@ -124,10 +124,10 @@ const { BUCKET_BLURBS } = require('./build-bucket-galleries');
 const { renderDocs } = require('./build-component-docs');
 const { venuePickCell } = require('./lib/venue-capacity');
 const { ORIENTATION_TO_FAMILIES, FAMILY_NAMES } = require('../lib/adaptive/families');
-const { themeChain } = require('../lib/theme/chain.mjs');
-const { THEME_EDGES } = require('../lib/theme/edges.generated.mjs');
+const { themeChain } = require('../lib/palette/chain.mjs');
+const { THEME_EDGES } = require('../lib/palette/edges.generated.mjs');
 const { hexToOklch, oklabDistance, withLightness } = require('../lib/core/color.js');
-const { solveInk, bestEffortInk, feasibleRange, MIN_DIST } = require('../lib/theme/cat-ink.js');
+const { solveInk, bestEffortInk, feasibleRange, MIN_DIST } = require('../lib/palette/cat-ink.js');
 
 // The capacity entry and cell, and the one-sentence purpose, are the layout catalog's
 // (lib/components/catalog.js), so this pick list and `lattice layouts` state the same budget.
@@ -158,7 +158,7 @@ function familiesFor(m) {
 
 const ROOT = path.join(__dirname, '..');
 const COMPONENTS_DIR = path.join(ROOT, 'lib', 'components');
-const THEMES_DIR = path.join(ROOT, 'themes');
+const THEMES_DIR = path.join(ROOT, 'palettes');
 const DOCS_DIR = path.join(ROOT, 'dist', 'docs');
 const MD_FILE = path.join(DOCS_DIR, 'components.md');
 const JSON_FILE = path.join(DOCS_DIR, 'components.json');
@@ -238,7 +238,7 @@ const PORTAL_OPTIONAL_TOKENS = ['spectrum-solid', 'spectrum-vertical'];
 // to read as TEXT on the EDITOR canvas (`--bg` / `--bg-alt`) rather than on the slide's
 // dark code panel. Derived here, not declared by any palette — the same shape the
 // status FILL tokens below already use, and the same recipe as `--cat-N-text`
-// (`lib/theme/cat-ink.js`: hold hue and chroma, move lightness by binary search until
+// (`lib/palette/cat-ink.js`: hold hue and chroma, move lightness by binary search until
 // it clears AA on both surfaces).
 //
 // WHY A NEW TIER AND NOT `--syntax-*` DIRECTLY. `--syntax-*` ARE the repo's real code-token
@@ -711,7 +711,7 @@ function resolvePalettes() {
       // solve is hex-only, and without this the value travels into `hexToOklch` and surfaces as
       // `not a hex color: color-mix(in oklab, …)` from deep inside lib/core/color.js — naming
       // nothing, and taking the WHOLE docs token sheet (and therefore `build:check`) down with it.
-      // That is precisely the failure `lib/theme/cat-ink.js` documents as the thing its own
+      // That is precisely the failure `lib/palette/cat-ink.js` documents as the thing its own
       // null-check exists to prevent, and the status-fill block above already guards the same way
       // for the same reason. Non-hex token values are a live shape here: the generated sheet
       // already carries `color-mix(...)` for the `--cat-*` family.

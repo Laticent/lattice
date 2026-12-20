@@ -10,7 +10,7 @@ summary: Surface-aware contrast contract for the inline-code chip, plus the cros
 **Scope:** `lib/base/base.elements.css` (the `section code` chip rule),
 `lib/base/base.tokens.css` (new `--code-inline-*` token seam),
 `lib/base/base.modifiers.css` (per-surface ink rebinds + the pill arm),
-all 13 `themes/*.css` (curated chip ink), and
+all 13 `palettes/*.css` (curated chip ink), and
 `lib/transformers/pill-tag.js` + registry (the pill over-match fix — the one
 non-CSS part). The chip/contrast work is CSS-only; the pill fix adds a shared
 transformer across all three render paths.

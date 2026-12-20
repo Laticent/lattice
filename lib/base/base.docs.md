@@ -1255,7 +1255,7 @@ palette is the blessed pairing.
 
 ```yaml
 ---
-theme: carta      # paper + ink; any palette works
+palette: carta      # paper + ink; any palette works
 drawing: sketch     # deck-wide rendering mode — propagates to every slide
 ---
 ```
@@ -1711,7 +1711,7 @@ gave it (`docs/src/lib/deck-theme.ts`), and that name may legitimately end in
 `-dark` without the palette being dark — or be a genuinely dark palette named
 without the suffix. Either way the mark is derived from the name rather than
 from the ground, and no gate can see it, because the theme does not exist until
-someone makes one. The equality above is a property of `themes/`, not of the
+someone makes one. The equality above is a property of `palettes/`, not of the
 selector. Reading the declared ROLE instead of the name would close it, and
 `checkThemeOwnership` is what currently prevents that: a `variant-dark` wrapper
 "only pins the canvas", so it may not declare the token itself.
@@ -1944,7 +1944,7 @@ themes** — pick one exactly like any theme:
 
 ```yaml
 ---
-theme: a11y-deuteranopia   # or a11y-protanopia | a11y-tritanopia | a11y-achromatopsia
+palette: a11y-deuteranopia   # or a11y-protanopia | a11y-tritanopia | a11y-achromatopsia
 ---
 ```
 
@@ -1956,7 +1956,7 @@ theme**.
 The four follow the light/dark toggle like any theme: the light side is the
 original palette, value for value, and the dark side flips the grayscale ramp the
 way onyx's does (deep-gray chips under pale marks), with the status trio paired
-and CVD-tuned on both canvases. They share `themes/a11y-base/a11y-base.css` (the
+and CVD-tuned on both canvases. They share `palettes/a11y-base/a11y-base.css` (the
 texture wiring + grayscale categorical ramp); each theme file adds only its **status trio**
 (`pass`/`warn`/`fail`, moved off that deficiency's confusion axis). The texture
 `<pattern>` `<defs>` the fills reference are emitted by the engine on every

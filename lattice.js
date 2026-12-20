@@ -36,7 +36,7 @@
  */
 
 const fs            = require('fs');
-const { themeEntries } = require('./lib/theme/files.js');
+const { themeEntries } = require('./lib/palette/files.js');
 const path          = require('path');
 const { pathToFileURL, fileURLToPath } = require('node:url');
 const { pkgRootFrom, engineManifestPath } = require('./lib/core/pkg-root');
@@ -78,7 +78,7 @@ function inlineLogoMarkSvg(html, baseFileUrl, confine) {
   });
 }
 
-// Package root for sibling-asset lookups (themes/, dist/lattice.css, dist/fonts/,
+// Package root for sibling-asset lookups (palettes/, dist/lattice.css, dist/fonts/,
 // the Mermaid render worker). This file runs from two locations: as repo-root
 // source (tests, `node lattice.js`) where __dirname IS the root,
 // and as the bundled dist/lattice.js (the published `bin`) where
@@ -130,11 +130,11 @@ const { DEFAULT_PALETTE } = require('./lib/core/default-palette');
 
 function listAvailablePalettes() {
   try {
-    return themeEntries(path.join(PKG_ROOT, 'themes'))
+    return themeEntries(path.join(PKG_ROOT, 'palettes'))
       .filter(f => f.endsWith('.css'))
       .map(f => f.replace('.css', ''))
       .join(', ');
-  } catch (_e) { return '(themes/ not readable)'; }
+  } catch (_e) { return '(palettes/ not readable)'; }
 }
 
 // The export log's "approximated" clause: what an editable export drew as the nearest thing an
@@ -439,7 +439,7 @@ SPEAKER NOTES
 PALETTE RESOLUTION (highest precedence first)
   1. CLI palette positional argument
   2. LATTICE_PALETTE environment variable
-  3. Deck front-matter \`theme:\` directive
+  3. Deck front-matter \`palette:\` directive
   4. Default '${DEFAULT_PALETTE}'
 
   Available palettes: ${listAvailablePalettes()}
@@ -1403,7 +1403,7 @@ if (EXPORT_CANVAS.cost4k && !flags.quiet) {
 // being forced onto a canvas it was never tuned for, and applyImageModePalette warns.
 function hasDarkCompanion(name) {
   const base = String(name).replace(/-dark$/, '');
-  return fs.existsSync(path.join(PKG_ROOT, 'themes', `${base}-dark`, `${base}-dark.css`));
+  return fs.existsSync(path.join(PKG_ROOT, 'palettes', `${base}-dark`, `${base}-dark.css`));
 }
 function forcedColorMode() {
   if (WANT_PRINT) return 'print';
@@ -1508,8 +1508,8 @@ if (v1Slides.length) {
 // be unit-tested in isolation; see test/unit/palette-resolution.test.js.
 const { resolvePalette, readFrontMatterTheme } = require('./lib/core/resolve-palette');
 // THE theme graph, from the manifests — never re-derived from the stylesheets.
-const { themeChain, flattenCssImports } = require('./lib/theme/chain.mjs');
-const { THEME_EDGES } = require('./lib/theme/edges.generated.mjs');
+const { themeChain, flattenCssImports } = require('./lib/palette/chain.mjs');
+const { THEME_EDGES } = require('./lib/palette/edges.generated.mjs');
 // Whether the palette carries the texture channel — one of the export services the plugin bakes
 // read (`bakeServices` below). The diagram band, look and walk themselves moved with Mermaid's
 // bake into lib/plugins/mermaid/mermaid.bake.js (plugin-system phase D).
@@ -1601,7 +1601,7 @@ function applyImageModePalette(name) {
   if (IMAGE_SET_OPTS.mode === 'dark') {
     const dark = `${base}-dark`;
     if (hasDarkCompanion(base)) return dark;
-    console.warn(`  ⚠ --image-mode dark: no dark companion 'themes/${dark}/${dark}.css' — rendering '${base}' as-is.`);
+    console.warn(`  ⚠ --image-mode dark: no dark companion 'palettes/${dark}/${dark}.css' — rendering '${base}' as-is.`);
     return base;
   }
   return name;
@@ -1623,18 +1623,18 @@ try {
   console.error(`error: ${e?.message ?? e}`);
   process.exit(1);
 }
-// The a11y-* palettes are first-class themes (pick `theme: a11y-deuteranopia`
+// The a11y-* palettes are first-class themes (pick `palette: a11y-deuteranopia`
 // like any theme). Their categorical fills reference texture <pattern> <defs>
 // — SVG markup CSS can't hold — so the engine emits those <defs> per page.
 // WHICH sets it emits is decided once the document's CSS exists, down at the
 // <body> assembly; see the injection site.
 const { texturePatternDefs, texturePrefixesReferencedIn } = require('./lib/core/accessibility-textures');
-const THEMES_DIR   = path.join(PKG_ROOT, 'themes');
+const THEMES_DIR   = path.join(PKG_ROOT, 'palettes');
 let palettePath = path.join(THEMES_DIR, paletteName, `${paletteName}.css`);
 // An INSTALLED theme package (`lattice packages add`) is the second place a theme name
 // resolves — after the shipped themes, never instead of them, so an installed package can
 // never shadow a shipped name (the store renames a clash to <name>-custom on add anyway).
-// A name found nowhere is never silent. Named by the deck (`theme:`), it renders in the default theme with a
+// A name found nowhere is never silent. Named by the deck (`palette:`), it renders in the default theme with a
 // warning that names the install command (PALETTE-1.0 §2 and LFM-1.0 §4.2: a renderer MUST render an unknown theme
 // with cuoio and MUST NOT refuse the deck; owner's pick on #3877). Named by the person running the command
 // (`--palette`, the positional argument, LATTICE_PALETTE), it fails with the name and that command, as before.
@@ -1693,7 +1693,7 @@ if (installedTheme) {
     process.exit(1);
   }
 }
-// THE theme chain, from the manifest. `themes/<name>/<name>.manifest.json` declares the
+// THE theme chain, from the manifest. `palettes/<name>/<name>.manifest.json` declares the
 // parent as `extends`; the CSS also says `@import 'parent'`, but that copy is
 // MARP's — Lattice reads the manifest and never parses the stylesheet for it.
 //
@@ -1711,7 +1711,7 @@ const themeChainFor = (name) => themeChain(name, THEME_EDGES);
 const paletteChain = installedTheme ? [paletteName] : themeChainFor(paletteName);
 // Parallel to paletteChain (the engine registers them pairwise): shipped files, then the installed leaf.
 const paletteFiles = paletteChain.map((n) => (installedTheme && n === paletteName ? path.join(installedTheme.dir, `${n}.css`) : path.join(THEMES_DIR, n, `${n}.css`)));
-if (installedTheme && !flags.quiet) console.log(FROM_FILE(installedTheme) ? `  theme: ${paletteName} (from the .lattice)` : `  theme: ${paletteName} (installed package, ${installedTheme.dir})`);
+if (installedTheme && !flags.quiet) console.log(FROM_FILE(installedTheme) ? `  palette: ${paletteName} (from the .lattice)` : `  palette: ${paletteName} (installed package, ${installedTheme.dir})`);
 if (FROM_FILE(installedTheme)) noteFileWins('theme', paletteName);
 
 const paletteCSS = paletteFiles.map((f) => readFileOrDie(f, `palette '${path.basename(f, '.css')}'`)).join('\n');
@@ -1870,7 +1870,7 @@ const CLI_THEMES = cliThemeStore(deckSheetLayout, paletteChain.map((n, i) => ({
 //     front matter that the marpit engine parses fine — so the engine stamped `data-family="tall"`
 //     for `size: story` while this file saw NO front matter at all, defaulted to `hd`, and
 //     rendered tall-family CSS into a 1280x720 landscape page with the content clipped. Every
-//     other directive (`theme:`, `color-mode:`, `style:`, `fluid:`) was silently dropped with it.
+//     other directive (`palette:`, `color-mode:`, `style:`, `fluid:`) was silently dropped with it.
 //   · A trailing YAML comment. `size: story # phone` is legal YAML and the value is `story`, but
 //     a `$`-anchored value pattern rejects the whole line and falls back to `hd`, while lint's
 //     prefix-matching copy accepted it — so lint promised a split the engine would not perform.
@@ -1949,7 +1949,7 @@ try {
 // The map names which Mermaid theme variable corresponds to which CSS custom
 // property in the active palette. The CSS variables hold the actual hex values;
 // the map is structural and unchanging across palettes, so adding a palette
-// means declaring the same custom properties in themes/<n>.css — never editing
+// means declaring the same custom properties in palettes/<n>.css — never editing
 // the map.
 //
 // The `%%{init}%%` reconciliation kernel (#1311) — how the engine palette and an
@@ -2580,7 +2580,7 @@ function warnThemeDoesNotTravel(what) {
   // A `.lattice` output is not themed at all (it renders nothing), and a shipped theme is never carried in one, so the
   // warning says only what is true either way: the flag does not change the deck the file carries.
   const themed = what === '.lattice' ? `${how} does not change the deck this .lattice carries, which` : `this export is themed ${paletteName} by ${how}, but the embedded deck`;
-  console.warn(`  ⚠ ${what}: ${themed} re-opens in ${reopensIn}. To make ${paletteName} travel, put \`theme: ${paletteName}\` in the deck's front matter.`);
+  console.warn(`  ⚠ ${what}: ${themed} re-opens in ${reopensIn}. To make ${paletteName} travel, put \`palette: ${paletteName}\` in the deck's front matter.`);
 }
 // Self-contained HTML PLAYER (2026-07-07-html-lattice-player.md): rewrite the .html
 // sidecar into a portable, offline, three-view player (Present · Read·Slides ·
@@ -2828,7 +2828,7 @@ function engineSlides(deckSource = rawMd) {
   // was the only path that lost it. See the semantic-html ADR §17.11.
   const engine = latticeEngine.createEngine({ mathOutput: 'htmlAndMathml', plugins: { disabled: [...PLUGIN_HOST.disabled], ...(PLUGIN_HOST.defaults ? { defaults: [...PLUGIN_HOST.defaults] } : {}) } });
   // Both names are passed wherever they are known. The PALETTE's always is
-  // (`palettePath` is `themes/<paletteName>.css`). The LAYOUT CSS's is known on the
+  // (`palettePath` is `palettes/<paletteName>.css`). The LAYOUT CSS's is known on the
   // DEFAULT path — it is `dist/lattice.css`, which is `lattice`, the name every
   // palette's `@import 'lattice'` resolves against — and only genuinely unknown when
   // `--css` / a positional `.css` substitutes a caller's own engine stylesheet. The
@@ -2842,7 +2842,7 @@ function engineSlides(deckSource = rawMd) {
   // unnoticed because this file discards `rendered.css` and inlines its own
   // `paletteCSS` — but any caller using the engine's composed output from a
   // CLI-shaped setup got an unstyled deck. The chain comes from the manifests
-  // (lib/theme/chain.mjs); no stylesheet is parsed to find it.
+  // (lib/palette/chain.mjs); no stylesheet is parsed to find it.
   registerCliThemes(engine);
   // The engine draws a slide's placed photo as the lattice-bg panel (CSS background) and resolves deck-relative URLs
   // against `baseUrl` below.
@@ -3396,7 +3396,7 @@ const slidesWithMeta2 = packInlineStyles(highlightedSlides.join('\n'));
 // acceptance test #1332 set for the inversion above: "a correct fix should let us
 // DELETE the reconciliation devices, not accumulate more."
 //
-// What it did: the texture polarity pins in themes/{onyx,concrete,a11y-base}.css are
+// What it did: the texture polarity pins in palettes/{onyx,concrete,a11y-base}.css are
 // valid exactly where a diagram's ink is baked PER SLIDE, and this attribute was what
 // said so. It had to exist because the two render paths disagreed about granularity —
 // this one baked per slide, the runtime baked ONCE from the first section — so the
@@ -5717,7 +5717,7 @@ async function renderBody(browser, g, closeBrowser) {
         if (lookMode !== 'print') {
           const base = paletteName.replace(/-dark$/, '');
           const targetName = lookMode === 'dark' ? `${base}-dark` : base;
-          const targetPath = path.join(PKG_ROOT, 'themes', targetName, `${targetName}.css`);
+          const targetPath = path.join(PKG_ROOT, 'palettes', targetName, `${targetName}.css`);
           if (fs.existsSync(targetPath)) {
             lookPaletteCss = themeChainFor(targetName)
               .map((n) => readFileOrDie(path.join(THEMES_DIR, n, `${n}.css`), 'svg-look palette'))
@@ -5732,7 +5732,7 @@ async function renderBody(browser, g, closeBrowser) {
             // Can't honor the look (no companion theme) — coerce to `inherit` so the baked canvas
             // + manifest describe what actually renders (the slide look), not a lie. Warn even
             // under --quiet: the artifact differs from what was asked for. (Mirrors the Studio.)
-            console.warn(`  ⚠ --svg-background ${lookMode}: no 'themes/${targetName}/${targetName}.css' — exporting SVGs in the slide look ('inherit').`);
+            console.warn(`  ⚠ --svg-background ${lookMode}: no 'palettes/${targetName}/${targetName}.css' — exporting SVGs in the slide look ('inherit').`);
             effectiveSvgBackground = 'inherit';
             lookApplied = false;
           }

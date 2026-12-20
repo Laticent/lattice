@@ -58,7 +58,7 @@
  *
  * ROWS ON TODAY'S PRESETS. The four shipped presets set no palette or mode, so their own and house
  * rows render the same deck. That is by the spec, and it stops being redundant the moment a wave's
- * presets carry `theme:` (D1); `--rows own,flip` halves the cost for a run on shipped presets only.
+ * presets carry `palette:` (D1); `--rows own,flip` halves the cost for a run on shipped presets only.
  *
  * OUTPUT  <out>/summary.json (machine-readable), <out>/summary.md (the table for a PR body),
  *         <out>/<name>/<row>/{deck.md, deck.pdf, deck.NNN.png}, and the contact sheets
@@ -78,7 +78,7 @@ const ROOT = path.join(__dirname, '..');
 const CLI = path.join(ROOT, 'dist', 'lattice.js');
 const CORPUS = path.join(ROOT, 'test', 'fixtures', 'preset-corpus.md');
 const ROWS = ['own', 'flip', 'house'];
-const HOUSE = { theme: 'indaco', 'color-mode': 'light' };
+const HOUSE = { palette: 'indaco', 'color-mode': 'light' };
 const TEXT_FLOOR = 4.5;
 const MARK_FLOOR = 3;
 // The bookends are where presets differ most (the study's §8 V4), and cards-grid is the dense
@@ -157,7 +157,7 @@ function rowValues(recipe, row) {
   // An unset color-mode means "the theme's own scheme" (front-matter-key.js), and every shipped
   // `*-dark` theme is dark by default; a legacy `class: dark` pins dark too. Missing either made
   // the flip row of a dark-default recipe render the same mode as own.
-  const theme = recipe.values.theme || (preset && presetValue(preset, 'theme')) || '';
+  const theme = recipe.values.palette || (preset && presetValue(preset, 'palette')) || '';
   const ownMode = recipe.values['color-mode'] || (preset && presetValue(preset, 'color-mode'))
     || (/-dark$/.test(theme) || /(^|\s)dark(\s|$)/.test(recipe.values.class || '') ? 'dark' : 'light');
   if (row === 'own') return { ...recipe.values };
@@ -399,10 +399,10 @@ function MARK_PROBE(idx, marks) {
 }
 
 function jank(ownValues) {
-  const fm = Object.entries(ownValues).filter(([k]) => k !== 'theme').flatMap(([k, v]) => ['--front-matter', `${k}: ${v}`]);
-  // check-jank writes `theme: indaco` unless told otherwise, which would override a preset's own palette.
+  const fm = Object.entries(ownValues).filter(([k]) => k !== 'palette').flatMap(([k, v]) => ['--front-matter', `${k}: ${v}`]);
+  // check-jank writes `palette: indaco` unless told otherwise, which would override a preset's own palette.
   const { presetValue } = require(path.join(ROOT, 'lib', 'core', 'front-matter-key.js'));
-  const ownTheme = ownValues.theme || (ownValues.preset && presetValue(ownValues.preset, 'theme'));
+  const ownTheme = ownValues.palette || (ownValues.preset && presetValue(ownValues.preset, 'palette'));
   const theme = ownTheme ? ['--theme', ownTheme] : [];
   const chrome = JANK_CHROME.flatMap((kv) => ['--front-matter', kv]);
   return JANK.map(({ component, axis, anchor }) => {

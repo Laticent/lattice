@@ -10,7 +10,7 @@ import { CHROME, expect, expectNotice, gotoStudio, livePreview, setEditorContent
 //   2. The Marp bundle looked for a saved theme among the site's shipped themes,
 //      found nothing, and shipped the deck in `indaco` without a word.
 //   3. A theme saved under a shipped name (`indaco`) re-skinned every deck that
-//      says `theme: indaco`.
+//      says `palette: indaco`.
 //
 // The unit suites pin each function. This drives the path a person uses: Foundry
 // saves into the real IndexedDB store, the real Share sheet runs the real exporters,
@@ -88,9 +88,9 @@ test('the Markdown export is the bare source and names what it leaves out; the M
 	const { default: JSZip } = await import('jszip');
 	const zip = await JSZip.loadAsync(fs.readFileSync(await download(page, 'marp')));
 	const names = Object.keys(zip.files);
-	const theme = names.find((n) => n.endsWith(`/themes/${THEME}.css`));
-	expect(theme, `the Marp bundle carries themes/${THEME}.css (had: ${names.filter((n) => n.includes('themes/')).join(', ')})`).toBeTruthy();
-	expect(names.some((n) => n.endsWith('/themes/indaco.css')), 'no silent indaco fallback').toBe(false);
+	const theme = names.find((n) => n.endsWith(`/palettes/${THEME}.css`));
+	expect(theme, `the Marp bundle carries palettes/${THEME}.css (had: ${names.filter((n) => n.includes('palettes/')).join(', ')})`).toBeTruthy();
+	expect(names.some((n) => n.endsWith('/palettes/indaco.css')), 'no silent indaco fallback').toBe(false);
 	const deck = names.find((n) => /\/[^/]+\.md$/.test(n) && !/README|AGENTS/.test(n));
 	expect(await zip.file(deck ?? '')?.async('string'), 'the Marp deck embeds the saved component').toContain(`section.${COMPONENT} h2`);
 });

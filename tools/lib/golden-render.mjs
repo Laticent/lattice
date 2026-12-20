@@ -125,7 +125,7 @@ export function renderGallery(root, galleryMd, theme) {
 //
 // The invocation MUST match the producers' exactly — `build-staged-pdfs.js` (the
 // pre-commit hook) and `build-exemplar-pdfs.js` both run `[EMULATOR, src, out, '--size', 'deck']` with no
-// CSS path and no palette argument, so the deck's own `theme:` front matter decides.
+// CSS path and no palette argument, so the deck's own `palette:` front matter decides.
 // Passing a theme CSS / palette the way the gallery path does would override the deck's
 // theme and false-fail every deck that names another one.
 export function renderDeck(root, md) {

@@ -182,7 +182,7 @@ semantics, not select a list of color palettes."**
 - `indaco`: every branch a distinct categorical hue. ✅
 - `ardesia`: the whole 12-color cycle collapses to near-identical grays — categories
   indistinguishable. ❌ (Renders in `/tmp` during the investigation; reproduce with a `mindmap`
-  under `theme: ardesia` vs `theme: indaco`.)
+  under `palette: ardesia` vs `palette: indaco`.)
 
 **Scope note — what is NOT affected:** native charts use a *separate* palette
 (`--chart-cat1..8` → derived `--chart-cat-N-fill/-ink`) and are fine. Plain flowcharts use the
@@ -269,7 +269,7 @@ a mindmap in the same theme read as one palette (they diverge today).
 - **Check adjacent slots among the first N** (chart-family checks the first 6; past ~6 categories
   perceptual distinction collapses anyway — Wong 2011 — so the cycle should *consolidate*, and the
   gate should say so rather than demand 12 distinct hues).
-- **Both canvas modes.** Reuse `oklabDistance` from `lib/theme/color.js` (already exists) and the
+- **Both canvas modes.** Reuse `oklabDistance` from `lib/palette/color.js` (already exists) and the
   `parsePaletteVars` light/dark resolver from `contrast.test.js`.
 - **Run over every base theme**, not `['indaco','cuoio']` — closing the coverage gap the red-team
   review flagged is half the value here.
@@ -330,7 +330,7 @@ This is a human-pick design doc; nothing is implemented.
 
 #1536 took the **ink** half of Track 4: `--chart-cat1-ink … --chart-cat8-ink` are now
 generated per palette by `tools/derive-chart-cat-ink.js` and committed next to the
-`--chart-catN` cycle, calling the SAME `solveInkArm` from `lib/theme/cat-ink.js` that
+`--chart-catN` cycle, calling the SAME `solveInkArm` from `lib/palette/cat-ink.js` that
 `derive-cat-ink.js` and the Studio's browser generator use. Track 4's "no drift" clause is
 satisfied by sharing the solver rather than a CSS partial — the partial would still have
 been two copies of the *values*; one solver is one copy of the *recipe*.
@@ -394,7 +394,7 @@ silently stopped following it.
    inside an otherwise grayscale grid — and that reaches the PDF export path. The
    `--cat-N-ink` tier had already hit this and carries a comment about it twelve lines
    above the chart remap; the fix is the same eight lines.
-2. **Themes with no committed ink.** `lib/theme/derive.js` emits `--chart-catN` for
+2. **Themes with no committed ink.** `lib/palette/derive.js` emits `--chart-catN` for
    Studio-generated themes but not the ink, so they fall through to the fallback — which,
    with the safety mix deleted, was the bare graphical value painted as text at the 3:1
    floor. Against the repo's committed theme sampler: 167 of 200 generated themes below

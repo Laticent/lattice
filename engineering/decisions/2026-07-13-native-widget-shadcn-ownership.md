@@ -69,7 +69,7 @@ Because it's `inline`, a palette/mode switch on `<html>` re-resolves every token
 with zero JS. Two deliberate escapes are computed on `:root` (not aliased):
 `--lx-ui-accent` = `color-mix(in oklab, var(--bg-alt), var(--accent) 14%)` (the
 hover/active surface — a direct alias would be invisible on dark palettes) and
-`--lx-ui-destructive` (a hand-picked, WCAG-checked red ramp; `themes/` has no
+`--lx-ui-destructive` (a hand-picked, WCAG-checked red ramp; `palettes/` has no
 destructive token because danger is hue-universal). A **new** component that uses
 existing semantic tokens themes automatically; one needing a new color adds one
 alias line to `@theme inline` (or an `--lx-ui-*` helper first if palette-blind).

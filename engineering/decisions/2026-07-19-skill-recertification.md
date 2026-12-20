@@ -134,18 +134,18 @@ runtime code reads `design/skills/` into a prompt; the only references are the r
 packaging (`tools/build-release-zip.js`) and the freshness gate. Fabricate builds its model
 context from a **different** set of sources — the hardcoded system prompts in
 `docs/src/components/studio/architect.ts`, the **generated** cores
-(`docs/src/playground/theme-core.generated.js` built from `lib/theme/*` by
+(`docs/src/playground/theme-core.generated.js` built from `lib/palette/*` by
 `tools/build-theme-core.js`, and `layout-core.generated.js` from `lib/components/*`), the
 component catalog, and any **user-supplied** reference doc — not the repo's canonical docs.
 
 **Implication.** The skills are a parallel authoring-knowledge channel aimed at an in-repo
 agent (or human) authoring by hand. Their drift does not degrade Fabricate output directly,
 so this is correctness/maintenance work, not a prod fix. The real divergence risk is
-**two-sources-of-truth**: Fabricate's theme knowledge is *generated* from `lib/theme`, but
+**two-sources-of-truth**: Fabricate's theme knowledge is *generated* from `lib/palette`, but
 theme.md is hand-written — which is exactly how the #1022 palette recolor regenerated the
 Fabricate core automatically while theme.md silently rotted until #1032. The mitigation is
 the one both this pass and #1032 already apply: **anchor every skill to the ENGINE it
-describes** (`lib/theme`, `lib/components`, the canonical docs the cores are generated from),
+describes** (`lib/palette`, `lib/components`, the canonical docs the cores are generated from),
 so both channels stay in agreement.
 
 **Open question (not decided here — a genuine fork for the owner).** Should the skills also

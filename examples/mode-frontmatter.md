@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: carta
+palette: carta
 drawing: sketch
 pagination: true
 ---
@@ -18,10 +18,7 @@ mode. A **finish** backdrop can layer on top — they're separate axes now.
 
 ## Mode is the rendering hand — separate from the backdrop.
 
-`drawing:` names the whole-deck *hand* in a single token — how the content itself
-is drawn. It's orthogonal to `theme:` (the palette) and to `finish:` (the
-backdrop painted behind). The engine reads it once and appends the mapped
-classes to every slide, so you never repeat `sketch` per slide.
+`drawing:` names the whole-deck *hand* in a single token — how the content itself is drawn. It's orthogonal to `palette:` (the colors) and to `finish:` (the backdrop painted behind). The engine reads it once and appends the mapped classes to every slide, so you never repeat `sketch` per slide.
 
 - Boardroom
   - The clean baseline — omit the key and you get it.

@@ -124,7 +124,7 @@ of these followed:
 5. **Verify visually.** Render the chart bucket gallery in the theme, light
    **and** dark, and read the dark canvas hardest — that is where warm-hue mud
    and value-collapse hide. Set the override hooks at `:root` in
-   `themes/<name>/<name>.css`; the mechanical token tables live in `design/theming.md`.
+   `palettes/<name>/<name>.css`; the mechanical token tables live in `design/theming.md`.
 
 A theme is "curated to standard" when its charts read as *its own* palette on
 both canvases and clear the assessment — same as the three exemplars.
@@ -155,6 +155,6 @@ current pie/quadrant — is the reference baseline that variant would toggle off
   the full assessment procedure (the *how*).
 - `chart-family.styles.css` — the `--catN-*` / `--state-*` token definitions and the
   canvas-aware fallback spectrum (the *defaults*).
-- `themes/palette-audit.md` — ranked candidate values per theme.
-- `themes/cuoio/cuoio.css`, `themes/onyx/onyx.css`, `themes/indaco/indaco.css` — the three
+- `palettes/palette-audit.md` — ranked candidate values per theme.
+- `palettes/cuoio/cuoio.css`, `palettes/onyx/onyx.css`, `palettes/indaco/indaco.css` — the three
   curations in source.

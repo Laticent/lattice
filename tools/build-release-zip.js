@@ -55,7 +55,7 @@ const LICENSE_FILES = ['LICENSE', 'LICENSE-EXCEPTIONS', 'LICENSING.md', 'TRADEMA
 
 const PATHSPECS = [
   'lib',                   // engine deps + per-component css/docs/manifests + gallery PDFs
-  'themes',                // all palette files
+  'palettes',              // all palette files
   'examples',              // showcase decks + their PDFs
   'design/skill.md',       // authoring contract
   'design/design-system.md',

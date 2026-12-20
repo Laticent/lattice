@@ -128,7 +128,7 @@ section.redline ins, section.redline :is(p) ins {
 /* A deletion's WORDS are --text-heading; the strike and the tint carry the red. --fail on its own
  * --fail-bg tint was 3.91:1 on concrete, and the tint moves with the ink, so no palette re-tune can fix
  * it. --text-heading on the tint is 8.16:1 worst on every theme and mode, and the contract promises it
- * (lib/theme/contract.js TINT_PAIRS; engineering/decisions/2026-11-29-check-the-seam.md §6, PR B). */
+ * (lib/palette/contract.js TINT_PAIRS; engineering/decisions/2026-11-29-check-the-seam.md §6, PR B). */
 section.redline del, section.redline s {
   text-decoration:line-through;
   text-decoration-thickness:2px;

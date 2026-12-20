@@ -150,10 +150,10 @@ for (const f of process.argv.slice(2)) {
     continue;
   }
 
-  // lib/theme/* — the Theme Studio deterministic core (color math, token
+  // lib/palette/* — the Theme Studio deterministic core (color math, token
   // derivation, serialization, contrast audit, starters). Palette-shaped;
   // covered by the theme-*.test.js files under test/unit/palette/.
-  if (rel.startsWith('lib/theme/') && rel.endsWith('.js')) {
+  if (rel.startsWith('lib/palette/') && rel.endsWith('.js')) {
     scripts.add('test:palette');
     continue;
   }
@@ -189,8 +189,8 @@ for (const f of process.argv.slice(2)) {
   // test/helpers/* or test/fixtures/* — affect multiple test files. Run all.
   if (rel.startsWith('test/')) { runAll = true; break; }
 
-  // themes/*.css → palette tests
-  if (rel.startsWith('themes/') && rel.endsWith('.css')) {
+  // palettes/*.css → palette tests
+  if (rel.startsWith('palettes/') && rel.endsWith('.css')) {
     scripts.add('test:palette');
     continue;
   }

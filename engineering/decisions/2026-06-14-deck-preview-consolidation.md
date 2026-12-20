@@ -116,4 +116,4 @@ leave it; it is not the duplication.
   practice, focus, a real export) at desktop/tablet/mobile; pixel-compare
   before/after — **byte-identical render output is the goal** (behaviour-preserving).
 - Maker-checker (inspection + assessment) on each non-trivial diff.
-- No `lib/`, `themes/`, `dist/` change (engine untouched).
+- No `lib/`, `palettes/`, `dist/` change (engine untouched).

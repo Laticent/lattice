@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { frontMatterName, PRESETS, withPresetTable } from '../../../../lib/core/front-matter-key.js';
 import { AUTHOR_KEYS, applyPreset, clearPresetOverrides, deckScalar, PRESET_ENTRIES, PRESET_KEYS, PRESET_NAMES, PRESET_SAMPLE, presetAutoLabel, presetChanges, presetOf, presetRecommendation, presetSampleDeck, registerValue, writeRegister } from './deck-preset';
 
-const deck = (...fm: string[]) => ['---', 'theme: indaco', ...fm, '---', '', '# Hi'].join('\n');
+const deck = (...fm: string[]) => ['---', 'palette: indaco', ...fm, '---', '', '# Hi'].join('\n');
 const fmOf = (src: string) => src.split('---')[1];
 
 describe('deck-preset — the Studio agrees with the engine about a preset', () => {
@@ -81,11 +81,11 @@ describe('deck-preset — the Studio agrees with the engine about a preset', () 
 
 
 	it('a picker tile renders the deck in its own theme and mode, at 16:9, showing the pure preset', () => {
-		const fm = '---\ntheme: cuoio\ncolor-mode: dark\nsize: 4k\npreset: brand\nheading-rule: none\nfinish: halo\n---';
+		const fm = '---\npalette: cuoio\ncolor-mode: dark\nsize: 4k\npreset: brand\nheading-rule: none\nfinish: halo\n---';
 		const tile = presetSampleDeck(fm, 'editorial');
 		const head = tile.split('\n---\n')[0];
 		// The deck's theme and mode ride along, so the tile looks like THIS deck…
-		for (const kept of ['theme: cuoio', 'color-mode: dark']) expect(head).toContain(kept);
+		for (const kept of ['palette: cuoio', 'color-mode: dark']) expect(head).toContain(kept);
 		// …but not its size: every tile box is 16:9, and a portrait deck would crop the cards away.
 		expect(head).not.toContain('size:');
 		// …the preset is the tile's, and the author's overrides are gone, so it shows the look itself.
@@ -108,7 +108,7 @@ describe('deck-preset — Reset never reaches into a `style: |` block (followups
 
 // P0 of engineering/decisions/2026-11-20-deck-preset-study.md: a preset RECOMMENDS `theme`, `color-mode`, `mode`,
 // `chart-finish`, `color-intensity` and `backdrop` (D1). No shipped preset sets them yet, so the arms below run on a probe preset.
-const PROBE = { label: 'Probe', desc: 'test only', values: { theme: 'cuoio', 'color-mode': 'dark', 'chart-finish': 'tone ink', 'color-intensity': 'vivid', backdrop: '40 clear', rule: 'short' } };
+const PROBE = { label: 'Probe', desc: 'test only', values: { palette: 'cuoio', 'color-mode': 'dark', 'chart-finish': 'tone ink', 'color-intensity': 'vivid', backdrop: '40 clear', rule: 'short' } };
 const withProbe = <T,>(fn: () => T): T => withPresetTable({ ...PRESETS, probe: PROBE }, fn);
 const bare = (...fm: string[]) => ['---', ...fm, '---', '', '# Hi'].join('\n');
 
@@ -117,7 +117,7 @@ describe('deck-preset — the recommendation keys (P0)', () => {
 		expect(registerValue(bare('chart-finish: tone ink'), 'chart-finish')).toBe('tone ink');
 		expect(registerValue(bare('chart-finish: "tone  Ink"  # house'), 'chart-finish')).toBe('tone ink');
 		expect(registerValue(bare('backdrop: 40 clear'), 'backdrop')).toBe('40 clear');
-		expect(registerValue(bare('theme: NoirStudio'), 'theme')).toBe('NoirStudio');
+		expect(registerValue(bare('palette: NoirStudio'), 'palette')).toBe('NoirStudio');
 		// Control: a single-word key still reads as the bare, lower-cased name it always did.
 		expect(registerValue(bare('heading-rule: Short'), 'heading-rule')).toBe('short');
 		// A top-level key nested under another block is not the deck's key.
@@ -127,12 +127,12 @@ describe('deck-preset — the recommendation keys (P0)', () => {
 	it('shows the preset recommendation until the deck writes its own', () => {
 		withProbe(() => {
 			const src = bare('preset: probe');
-			expect(registerValue(src, 'theme')).toBe('cuoio');
+			expect(registerValue(src, 'palette')).toBe('cuoio');
 			expect(registerValue(src, 'color-mode')).toBe('dark');
 			expect(registerValue(src, 'chart-finish')).toBe('tone ink');
 			expect(registerValue(src, 'color-intensity')).toBe('vivid');
 			expect(registerValue(src, 'backdrop')).toBe('40 clear');
-			expect(registerValue(bare('preset: probe', 'theme: indaco'), 'theme')).toBe('indaco');
+			expect(registerValue(bare('preset: probe', 'palette: indaco'), 'palette')).toBe('indaco');
 			expect(registerValue(bare('preset: probe', 'chart-finish: etch'), 'chart-finish')).toBe('etch');
 			// The retired `marks:` speaks for nothing, as in the engine.
 			expect(registerValue(bare('preset: probe', 'marks: pigment'), 'chart-finish')).toBe('tone ink');
@@ -141,54 +141,54 @@ describe('deck-preset — the recommendation keys (P0)', () => {
 
 	it('names what Auto follows: the recommendation, only while the deck leaves the key to the preset', () => {
 		withProbe(() => {
-			expect(presetRecommendation(bare('preset: probe'), 'theme')).toBe('cuoio');
+			expect(presetRecommendation(bare('preset: probe'), 'palette')).toBe('cuoio');
 			expect(presetRecommendation(bare('preset: probe'), 'color-mode')).toBe('dark');
-			expect(presetRecommendation(bare('preset: probe', 'theme: indaco'), 'theme')).toBe(null);
+			expect(presetRecommendation(bare('preset: probe', 'palette: indaco'), 'palette')).toBe(null);
 			// A pre-1.0 color word in `class:` pins nothing: the engine ignores it, so the recommendation applies.
 			expect(presetRecommendation(bare('preset: probe', 'class: color-system'), 'color-mode')).toBe('dark');
-			expect(presetRecommendation(bare('preset: probe', 'theme: cuoio-dark'), 'color-mode')).toBe(null);
-			expect(presetRecommendation(bare('foo:', '  preset: probe'), 'theme')).toBe(null);
+			expect(presetRecommendation(bare('preset: probe', 'palette: cuoio-dark'), 'color-mode')).toBe(null);
+			expect(presetRecommendation(bare('foo:', '  preset: probe'), 'palette')).toBe(null);
 		});
-		expect(presetRecommendation(bare('preset: editorial'), 'theme')).toBe(null);
+		expect(presetRecommendation(bare('preset: editorial'), 'palette')).toBe(null);
 		// A quoted empty value, a comment-only value and a trailing comment read as the engine reads them.
 		withProbe(() => {
-			expect(presetRecommendation(bare('preset: probe', 'theme: ""'), 'theme')).toBe('cuoio');
+			expect(presetRecommendation(bare('preset: probe', 'palette: ""'), 'palette')).toBe('cuoio');
 			expect(presetRecommendation(bare('preset: probe', 'color-mode: # todo'), 'color-mode')).toBe('dark');
-			expect(presetRecommendation(bare('preset: probe', 'theme: indaco # brand'), 'theme')).toBe(null);
+			expect(presetRecommendation(bare('preset: probe', 'palette: indaco # brand'), 'palette')).toBe(null);
 		});
 	});
 
 	it('the drawer Auto head reads `<label> (preset)` while the recommendation applies', () => {
 		const cap = (v: string) => v[0].toUpperCase() + v.slice(1);
 		withProbe(() => {
-			expect(presetAutoLabel(bare('preset: probe'), 'theme', 'Indaco', cap)).toBe('Cuoio (preset)');
+			expect(presetAutoLabel(bare('preset: probe'), 'palette', 'Indaco', cap)).toBe('Cuoio (preset)');
 			expect(presetAutoLabel(bare('preset: probe'), 'color-mode', "Theme's own", cap)).toBe('Dark (preset)');
 			// A pre-1.0 `class: dark` pins nothing (the engine ignores it), so the recommendation still applies.
 			expect(presetAutoLabel(bare('preset: probe', 'class: dark'), 'color-mode', "Theme's own", cap)).toBe('Dark (preset)');
-			expect(presetAutoLabel(bare('preset: probe', 'theme: indaco-dark'), 'color-mode', "Theme's own", cap)).toBe("Theme's own");
+			expect(presetAutoLabel(bare('preset: probe', 'palette: indaco-dark'), 'color-mode', "Theme's own", cap)).toBe("Theme's own");
 		});
-		expect(presetAutoLabel(bare('theme: cuoio'), 'theme', 'Indaco', cap)).toBe('Indaco');
+		expect(presetAutoLabel(bare('palette: cuoio'), 'palette', 'Indaco', cap)).toBe('Indaco');
 		// A palette this host cannot render is not named: the preview falls back to the site's.
 		withProbe(() => {
-			expect(presetAutoLabel(bare('preset: probe'), 'theme', 'Indaco', cap, (n) => n !== 'cuoio')).toBe('Indaco');
+			expect(presetAutoLabel(bare('preset: probe'), 'palette', 'Indaco', cap, (n) => n !== 'cuoio')).toBe('Indaco');
 		});
 	});
 
 	it('Reset and the drift count never touch the author theme or color mode', () => {
-		expect(AUTHOR_KEYS).toEqual(['theme', 'color-mode']);
+		expect(AUTHOR_KEYS).toEqual(['palette', 'color-mode']);
 		withProbe(() => {
-			const src = bare('preset: probe', 'theme: indaco', 'color-mode: light', 'chart-finish: etch', 'heading-rule: none');
+			const src = bare('preset: probe', 'palette: indaco', 'color-mode: light', 'chart-finish: etch', 'heading-rule: none');
 			expect(presetChanges(src)).toEqual(['heading-rule', 'chart-finish']);
-			expect(clearPresetOverrides(src)).toBe(bare('preset: probe', 'theme: indaco', 'color-mode: light'));
+			expect(clearPresetOverrides(src)).toBe(bare('preset: probe', 'palette: indaco', 'color-mode: light'));
 		});
 		// Control: with no preset at all, Reset still keeps them.
-		expect(clearPresetOverrides(bare('theme: indaco', 'color-mode: dark', 'heading-rule: none'))).toBe(bare('theme: indaco', 'color-mode: dark'));
+		expect(clearPresetOverrides(bare('palette: indaco', 'color-mode: dark', 'heading-rule: none'))).toBe(bare('palette: indaco', 'color-mode: dark'));
 	});
 
 	it('a picker tile keeps the deck theme and color mode, and drops every other override', () => {
-		const fm = '---\ntheme: indaco\ncolor-mode: dark\nchart-finish: tone\nbackdrop: 80\n---';
+		const fm = '---\npalette: indaco\ncolor-mode: dark\nchart-finish: tone\nbackdrop: 80\n---';
 		const tile = presetSampleDeck(fm, 'editorial');
-		expect(tile).toContain('theme: indaco');
+		expect(tile).toContain('palette: indaco');
 		expect(tile).toContain('color-mode: dark');
 		expect(tile).not.toContain('chart-finish:');
 		expect(tile).not.toContain('backdrop:');
@@ -197,12 +197,12 @@ describe('deck-preset — the recommendation keys (P0)', () => {
 
 describe('deckScalar — the deck panel reads a key the way the engine does', () => {
 	it('cuts quotes and a trailing comment, reads a comment-only value as empty, ignores an indented line', () => {
-		expect(deckScalar(bare('theme: cuoio  # brand'), 'theme')).toBe('cuoio');
-		expect(deckScalar(bare('theme: "NoirStudio"'), 'theme')).toBe('NoirStudio');
-		expect(deckScalar(bare('theme: # todo'), 'theme')).toBe('');
+		expect(deckScalar(bare('palette: cuoio  # brand'), 'palette')).toBe('cuoio');
+		expect(deckScalar(bare('palette: "NoirStudio"'), 'palette')).toBe('NoirStudio');
+		expect(deckScalar(bare('palette: # todo'), 'palette')).toBe('');
 		expect(deckScalar(bare('class: lead # dark later'), 'class')).toBe('lead');
-		expect(deckScalar(bare('foo:', '  theme: cuoio'), 'theme')).toBe('');
-		expect(deckScalar(bare(), 'theme')).toBe('');
+		expect(deckScalar(bare('foo:', '  palette: cuoio'), 'palette')).toBe('');
+		expect(deckScalar(bare(), 'palette')).toBe('');
 	});
 });
 

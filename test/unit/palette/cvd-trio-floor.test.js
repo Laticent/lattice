@@ -42,7 +42,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const { simulate, SIMULATED_TYPES, ACHROMATOPSIA } = require('../../../lib/theme/cvd.js');
+const { simulate, SIMULATED_TYPES, ACHROMATOPSIA } = require('../../../lib/palette/cvd.js');
 const { oklabDistance } = require('../../../lib/core/color.js');
 const { resolveTokenExpr } = require('../../../lib/core/resolve-token-expr.js');
 const { mergedVars, listAllThemes } = require('../../../tools/composed-contrast.js');
@@ -67,7 +67,7 @@ const collapseFloor = (type) => COLLAPSE_BY_TYPE[type] ?? COLLAPSE_DEFAULT;
 const EROSION_TOLERANCE = 0.002;
 const TRIO = ['pass', 'warn', 'fail'];
 /**
- * All FOUR conditions, from `lib/theme/cvd.js` rather than re-listed, so this table
+ * All FOUR conditions, from `lib/palette/cvd.js` rather than re-listed, so this table
  * cannot silently stop covering one. The monochromacy arm was added when the trio was
  * respaced to clear its floor on all 32 palettes; before that, 162 of its 192 pairs
  * sat under 0.11 and nothing measured them.

@@ -31,7 +31,7 @@
  */
 
 const { test, describe } = require('node:test');
-const { themeEntries, themePath, themeTarget } = require('../../../lib/theme/files.js');
+const { themeEntries, themePath, themeTarget } = require('../../../lib/palette/files.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -43,7 +43,7 @@ const {
 } = require('../../../tools/check-ownership.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const THEMES = path.join(ROOT, 'themes');
+const THEMES = path.join(ROOT, 'palettes');
 const FLOOR = 4.5;
 
 /** A theme's tokens with its `@import` chain flattened — base first, then the theme. */
@@ -87,7 +87,7 @@ function tokens(css) {
 }
 
 /**
- * A full copy of `themes/` with ONE declaration rewritten to its own theme's
+ * A full copy of `palettes/` with ONE declaration rewritten to its own theme's
  * `--code-bg` — contrast 1.00:1, invisible, and guaranteed to fail whatever the
  * panel's lightness is. A fixed hex cannot do that job: near-white fails on a light
  * panel and sails through on a dark one, so half the tokens would be "tested"

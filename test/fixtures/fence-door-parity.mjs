@@ -26,7 +26,7 @@ const fence = (body) => `\`\`\`gantt\n${body}\n\`\`\`\n`;
  * shadows a slide: the code stays the author's link, and the attacker's address stays text inside the plugin's root.
  */
 export const DECK = [
-  '---\ntheme: indaco\nplugins: [gantt-plugin]\n---\n',
+  '---\npalette: indaco\nplugins: [gantt-plugin]\n---\n',
   `## Plan\n\n${fence('Design 1 < 2\nBuild 3')}`,
   '## Code\n\n```js\nconst x = 1;\n```\n',
   `<!-- @meta{layout=closing, class=qr} -->\n\n## Clip\n\n- https://example.com/v\n\n${fence('https://attacker.test/q')}`,

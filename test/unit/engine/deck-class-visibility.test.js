@@ -49,7 +49,7 @@ function sections(markdown) {
   return tags.map((tag, i) => ({ tag, cls: readClassAttr(tag).split(/\s+/).filter(Boolean), body: bodies[i] }));
 }
 
-const deck = (fm, slides) => ['---', 'marp: true', 'theme: indaco', ...fm, '---', '', slides].join('\n');
+const deck = (fm, slides) => ['---', 'marp: true', 'palette: indaco', ...fm, '---', '', slides].join('\n');
 
 describe('deck-class visibility — the resolved class list, not the `_class:` payload', () => {
   test('a deck-wide `class:` token lands on a slide that names its own `_class:`', () => {

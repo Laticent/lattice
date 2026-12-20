@@ -3,7 +3,7 @@
  * per-generator canons together (Win 5, closing the authoring-canon unification).
  *
  * Each product generator is grounded by exactly ONE authoring canon:
- *   theme     → lib/theme/ai.js   THEME_CANON
+ *   theme     → lib/palette/ai.js   THEME_CANON
  *   component → lib/layout/ai.js  COMPONENT_CANON
  *   deck      → lib/authoring/deck-canon.js  DECK_CANON (+ DECK_CANON_SHORT on-device)
  *   finish    → docs FINISH_SYSTEM (covered by finish-system-vocab.test.ts; docs runner)
@@ -19,10 +19,10 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { THEME_CANON } = require('../../../lib/theme/ai.js');
+const { THEME_CANON } = require('../../../lib/palette/ai.js');
 const { COMPONENT_CANON } = require('../../../lib/layout/ai.js');
 const { DECK_CANON, DECK_CANON_SHORT } = require('../../../lib/authoring/deck-canon.js');
-const { CATEGORICAL_COUNT } = require('../../../lib/theme/derive.js');
+const { CATEGORICAL_COUNT } = require('../../../lib/palette/derive.js');
 
 // The generator → canon registry: exactly one substantive canon per generator.
 const CANONS = {

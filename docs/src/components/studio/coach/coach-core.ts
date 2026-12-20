@@ -77,8 +77,8 @@ export async function assessDeck(source: string, lintVocab: unknown, components:
 		for (const n of extraNames) if (n) vocab.names.add(n);
 		if (extraFinishes.length) vocab.finishNames = [...(vocab.finishNames || []), ...extraFinishes];
 		// A saved theme is a theme this deck can name; the page vocab carries only the shipped ones,
-		// so without these `unknown-theme` would dock the Craft score of a deck on a saved theme.
-		if (extraThemes.length) vocab.themeNames = [...(vocab.themeNames || []), ...extraThemes];
+		// so without these `unknown-palette` would dock the Craft score of a deck on a saved theme.
+		if (extraThemes.length) vocab.paletteNames = [...(vocab.paletteNames || []), ...extraThemes];
 	}
 	try {
 		// Loaded on the first assessment, which waits for the first slide: off the Studio's startup path.

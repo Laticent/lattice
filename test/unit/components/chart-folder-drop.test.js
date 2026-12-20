@@ -174,7 +174,7 @@ test('a chart added by folder-drop alone', async (t) => {
     // lift, the lot. This is the surface a deck actually goes through.
     const { render } = require(path.join(SCRATCH, 'lib', 'engine'));
     const md = [
-      '---', 'theme: indaco', '---', '',
+      '---', 'palette: indaco', '---', '',
       `<!-- @meta{class=${DROP_NAME}} -->`, '',
       '## Tempo', '', '- Verse `4`', '- Chorus `8`', '',
     ].join('\n');

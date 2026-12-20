@@ -14,7 +14,7 @@ summary: >
   SLIDES but only 26% of real DECKS, which turns the small-model design from "a shortlist"
   into "a shortlist plus a named fallback". Also fixes a live cross-kit defect found by
   rendering a generated example and looking at it — the kit told every model to write
-  `theme: indaco`, which the Marp kit published beside it cannot resolve, so the deck
+  `palette: indaco`, which the Marp kit published beside it cannot resolve, so the deck
   rendered unstyled with no error.
 companion:
   - ./2026-08-30-agent-kit-and-dist-kits.md
@@ -94,7 +94,7 @@ small one cannot.
 
 ## 3. The cross-kit defect, and why only rendering found it
 
-The kit's generated front matter said `theme: indaco` — the engine's own default.
+The kit's generated front matter said `palette: indaco` — the engine's own default.
 The Marp kit published beside it on the same branch registers `lattice`, `cuoio`
 and `cuoio-dark` and nothing else, and Marp resolves a palette **by name** through
 its theme set. So the kit told every model to write a theme that the only

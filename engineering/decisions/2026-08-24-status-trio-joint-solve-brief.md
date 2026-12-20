@@ -61,10 +61,10 @@ The machinery to call is already exported:
 
 - `tools/composed-contrast.js` — `mergedVars(theme)`, `evalSurface(vars, surface, isDark)`,
   `SURFACES`, `listAllThemes()`, `MODES`, `KNOWN_SUB_THRESHOLD`, `DEGRADE_TOLERANCE`.
-- `lib/theme/cvd.js` — `simulate(hex, type)`, `SIMULATED_TYPES` (4 conditions: the three Machado
+- `lib/palette/cvd.js` — `simulate(hex, type)`, `SIMULATED_TYPES` (4 conditions: the three Machado
   dichromacies plus achromatopsia, which is luminance re-encoded as neutral gray rather than a
   matrix).
-- `lib/theme/color.js` — `hexToOklch` / `oklchToHex` (which binary-searches chroma down to stay
+- `lib/palette/color.js` — `hexToOklch` / `oklchToHex` (which binary-searches chroma down to stay
   in gamut, preserving L and h), `withLightness`, `oklabDistance`, `contrastRatio`, `mix`.
 - `lib/core/resolve-token-expr.js` — `resolveTokenExpr`, the engine's own evaluator. Use it; a
   re-implementation is a third model.

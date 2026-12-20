@@ -124,7 +124,7 @@ the encoded URI per asset and only re-encode on change.
 ### Theme — `addThemes`, the hook already exists
 
 `PG.addThemes([cssText])` + `PG.hasTheme(name)` already register palettes
-(`live-render.js` fetches `themes/<name>.css` and registers them). An
+(`live-render.js` fetches `palettes/<name>.css` and registers them). An
 imported theme is just CSS text registered the same way; the deck's
 `theme:` front-matter names it. **Validate against the token contract**
 (`design/theming.md`) on import — a theme missing tokens renders
@@ -213,7 +213,7 @@ never live-reference), so two options:
 So: **the in-browser representation (IndexedDB + `data:` resolution) and the
 engine representation (vendored sidecar + relative paths) are one capability
 with two faces, and export is the converter.** Themes export by writing the
-CSS to `themes/` and registering it in `marp.config.js` `themeSet` (the
+CSS to `palettes/` and registering it in `marp.config.js` `themeSet` (the
 gotcha: an unregistered theme renders palette-less); images/datasets export
 by baking or vendoring per above.
 

@@ -10,7 +10,7 @@
  * the three cannot disagree. Record: engineering/decisions/2026-10-15-conformance-harness.md §9
  * phase 1.
  *
- * Two keys stay open on purpose. `theme:` and `finish:` also accept a theme or finish the author
+ * Two keys stay open on purpose. `palette:` and `finish:` also accept a palette or finish the author
  * installed or saved, which no build-time list can know, so their known values are `examples`, not
  * an `enum`. An unknown KEY is refused (`additionalProperties: false`): that is the point of the
  * file, and lint:deck reports the same thing as a warning (`unknown-key`).
@@ -32,7 +32,7 @@ const { SIZES } = require('../lib/core/sizes');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'dist', 'schemas', 'front-matter.schema.json');
-const OPEN_VALUES = new Set(['theme', 'finish']);
+const OPEN_VALUES = new Set(['palette', 'finish']);
 const KINDS = new Set(['register', 'axis', 'flag', 'text', 'number', 'path', 'css', 'list', 'map', 'directive', 'marp']);
 
 /**

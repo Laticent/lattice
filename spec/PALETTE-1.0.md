@@ -1,8 +1,8 @@
 # The Lattice palette contract — spec 1.0
 
 <!-- spec-parts
-schema: themes/theme.schema.json
-reference: lib/theme/gate.js lib/theme/derive.js lib/tokens/contracts.js
+schema: palettes/theme.schema.json
+reference: lib/palette/gate.js lib/palette/derive.js lib/tokens/contracts.js
 tests: spec/conformance/palette/ tools/palette-conformance.js
 -->
 
@@ -27,8 +27,8 @@ only when, they appear in all capitals, as shown here.
 | Part | Where it lives |
 |---|---|
 | Document | this file |
-| Schema | [`themes/theme.schema.json`](../themes/theme.schema.json), for the manifest (§5) |
-| Reference implementation | `gateThemeCss` in `lib/theme/gate.js` (the token, contrast and safety checks); `deriveTheme` in `lib/theme/derive.js` (a full palette from ten colors); the token list, `REQUIRED_TOKENS` in the same file; the contrast floors, `lib/tokens/contracts.js` |
+| Schema | [`palettes/theme.schema.json`](../palettes/theme.schema.json), for the manifest (§5) |
+| Reference implementation | `gateThemeCss` in `lib/palette/gate.js` (the token, contrast and safety checks); `deriveTheme` in `lib/palette/derive.js` (a full palette from ten colors); the token list, `REQUIRED_TOKENS` in the same file; the contrast floors, `lib/tokens/contracts.js` |
 | Shared test cases | [`spec/conformance/palette/`](./conformance/palette/README.md) |
 
 ## 2. How a deck names a palette
@@ -227,7 +227,7 @@ at 4.5:1, and `--cat-N-text` reads at 4.5:1 on `--bg` and `--bg-alt`.
 
 A palette MAY carry a manifest, `<name>.manifest.json`, beside its CSS. The manifest says what the CSS cannot: the palette's
 role, its family, which faces it has and where a picker lists it. It MUST NOT carry token names or
-values; those live in the CSS only. The schema is [`themes/theme.schema.json`](../themes/theme.schema.json).
+values; those live in the CSS only. The schema is [`palettes/theme.schema.json`](../palettes/theme.schema.json).
 
 | Field | Required | Meaning |
 |---|---|---|

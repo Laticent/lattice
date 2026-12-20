@@ -155,7 +155,7 @@ source).
   dependency of this bet, never the reverse; the import-boundary gate enforces it).
 - **Generalizes** `2026-07-04-accessible-descriptions.md` — the author-owned/AI-accelerated/human-confirmed
   model, and reads its objective `describe:` channel as the non-suppressible factual floor (§3).
-- **Reuses** the one AI kernel (`architect.ts` + `lib/layout/ai.js` / `lib/theme/ai.js` pattern + the
+- **Reuses** the one AI kernel (`architect.ts` + `lib/layout/ai.js` / `lib/palette/ai.js` pattern + the
   budget gate) and the rehearsal planner's two-tier discipline (`drawing-board-rehearsal.js`) — as prior
   art, not foundation.
 

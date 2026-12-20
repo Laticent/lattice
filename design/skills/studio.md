@@ -257,7 +257,7 @@ allows is each manifest's `tier`.
 | `read_front_matter` | Reads how one front-matter key works |
 | `read_guide` | Reads a skill or guide (this file is one) |
 | `create_deck` | Drafts a whole new deck; the author sees its title and outline and confirms before it exists |
-| `set_theme` / `set_finish` | Stage a theme or finish change, from the Studio's own list only |
+| `set_palette` / `set_finish` | Stage a theme or finish change, from the Studio's own list only |
 | `chart_from_data` | Stages a new bar, line, pie or stacked-bar slide from numbers; refuses a value that is not one number |
 | `render_slide` | Looks at one slide of the draft, drawn the way export draws it; offered only to a model that takes pictures, at most 3 per turn |
 | `suggest_feedback` | Tells the person to type `/feedback` when they want to write to the Lattice team. It opens nothing and sends nothing; `/feedback` opens the feedback popup, which they review and post on GitHub themselves |
@@ -281,7 +281,7 @@ A starter deck to paste into "New deck" (lint-clean):
 ```markdown
 ---
 size: 4k
-theme: laguna
+palette: laguna
 pagination: true
 header: "Trailhead · Launch plan"
 ---

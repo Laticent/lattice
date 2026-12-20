@@ -192,11 +192,11 @@ describe('--reopenable (CLI)', () => {
   test('-p on a deck that names another theme warns, naming both themes and the fix', { timeout: TIMEOUT }, () => {
     const r = exportDeck(path.join(tmp(), 'deck.pdf'), ['-q', '-p', 'indaco']);
     assert.match(r.stderr, /--reopenable: this export is themed indaco by -p indaco, but the embedded deck re-opens in the default theme, cuoio/);
-    assert.match(r.stderr, /put `theme: indaco` in the deck's front matter/);
+    assert.match(r.stderr, /put `palette: indaco` in the deck's front matter/);
   });
 
   test('-p is silent when the deck already names that theme', { timeout: TIMEOUT }, () => {
-    const deck = DECK.replace('title: Halcyon quarterly', 'title: Halcyon quarterly\ntheme: indaco');
+    const deck = DECK.replace('title: Halcyon quarterly', 'title: Halcyon quarterly\npalette: indaco');
     const r = exportDeck(path.join(tmp(), 'deck.pptx'), ['-q', '-p', 'indaco'], {}, deck);
     assert.doesNotMatch(r.stderr, /--reopenable:/);
   });

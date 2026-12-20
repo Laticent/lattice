@@ -9,7 +9,7 @@ import { fenceRecord, setFenceRecord } from './code-record';
 import { deckToDoc, docToDeck } from './deck-doc';
 
 // No final newline: `docToDeck` writes none (the Studio keeps the file's own ending through `emitDeck`).
-const deck = (body: string) => `---\ntheme: indaco\n---\n\n## Code\n\n${body}\n\nAfter.`;
+const deck = (body: string) => `---\npalette: indaco\n---\n\n## Code\n\n${body}\n\nAfter.`;
 const FENCE = '```ts\nconst a = 1;\nlet b = 2;\n```';
 
 function caretInFence(source: string): EditorState {

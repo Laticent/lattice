@@ -1,5 +1,5 @@
 ---
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · panes"
 footer: "Panes — two components, one slide"

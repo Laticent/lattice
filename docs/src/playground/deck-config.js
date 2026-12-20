@@ -1,5 +1,6 @@
 import frontMatterKey from '../../../lib/core/front-matter-key.js';
 import { paginateOn } from '../../../lib/core/meta-keys.mjs';
+import settingsBlockFold from '../../../lib/core/settings-block-fold.js';
 
 // What `key` resolves to under the deck's `preset:` when the deck does not write it — the
 // engine's own table (lib/core/front-matter-key.js), so a preset's backdrop or card lift reads
@@ -32,15 +33,15 @@ export const lookBaseline = (preset, key) => frontMatterKey.presetEffective(Stri
 // The managed fields and their "default" (omitted) value. A field at its default
 // is dropped from the block, so a pristine deck carries no front matter at all.
 const FIELD_DEFAULTS = {
-  // `theme` is the deck's palette — the one value the top-bar picker, the
-  // sheet's Theme row, and the editor all reflect (full three-way sync). It's
+  // `palette` is the deck's palette — the one value the top-bar picker, the
+  // sheet's Palette row, and the editor all reflect (full three-way sync). It's
   // written explicitly into the deck (transparent, portable) rather than forced
   // on at render time. Validity is enforced where it's PROPAGATED (the
   // controller only syncs a registered palette), not here — writeFrontMatter
   // never scrubs a hand-typed value out of the author's source.
-  theme: '',
+  palette: '',
   // (Accessibility / color-vision-deficiency is no longer a separate front-matter
-  // key — the a11y-* palettes are plain themes now, written through `theme:` like
+  // key — the a11y-* palettes are plain themes now, written through `palette:` like
   // any other. There is no `accessibility:` axis.)
   // `finish` is the deck-wide BACKDROP register (lib/core/resolve-finish.js):
   // '' / 'none' is the baseline (omitted), 'atrium' … 'gallery' opt in a backdrop.
@@ -121,7 +122,7 @@ export const PRESET_OPTIONS = frontMatterKey.PRESET_NAMES.map((name) => ({
 }));
 // Emit order for known keys; any unmanaged keys we preserved trail in their
 // original order. `marp` leads (it's what tells marp-cli to render the deck).
-const EMIT_ORDER = ['marp', 'theme', 'preset', 'drawing', 'color-mode', 'finish', 'headline-align', 'heading-rule', 'eyebrow', 'slide-corners', 'split', 'glossary', 'card-lift', 'size', 'venue', 'pagination', 'header', 'footer', 'class', 'validate', 'lang'];
+const EMIT_ORDER = ['marp', 'palette', 'preset', 'drawing', 'color-mode', 'finish', 'headline-align', 'heading-rule', 'eyebrow', 'slide-corners', 'split', 'glossary', 'card-lift', 'size', 'venue', 'pagination', 'header', 'footer', 'class', 'validate', 'lang'];
 
 const TRUEY = /^(true|yes|on|1)$/i;
 const FALSEY = /^(false|no|off|0)$/i;
@@ -178,14 +179,15 @@ function splitFrontMatter(source) {
 // controls ("some of which are filled in"). pagination is surfaced as a boolean;
 // everything else as a trimmed string with sensible defaults.
 export function readFrontMatter(source) {
-  const { entries, present } = splitFrontMatter(source);
+  // A Marp bundle's palette is Marp's `theme:` and its other keys sit in a settings block: read it folded, as the engine does.
+  const { entries, present } = splitFrontMatter(settingsBlockFold.foldSettingsBlock(source));
   const map = {};
   // Nested-block entries (`{ block: [...] }`, e.g. finish-override:) are preserved
   // verbatim, not form-managed — keep them out of the scalar map's stringly view.
   for (const [k, v] of entries) if (!(v?.block)) map[k] = stripQuotes(v);
   return {
     // Theme, color mode and class read as the ENGINE reads them (`scalarOf`): a comment is not a value.
-    theme: scalarOf(entries, 'theme'),
+    theme: scalarOf(entries, 'palette'),
     // A preset may RECOMMEND a hand (engineering/decisions/2026-11-20-deck-preset-study.md §5 D1); like every
     // look row, the row shows what renders.
     drawing: map.drawing || (lookBaseline(map.preset, 'drawing') === 'clean' ? '' : lookBaseline(map.preset, 'drawing')),
@@ -195,7 +197,7 @@ export function readFrontMatter(source) {
     // scheme the deck pins with a `-dark` theme, as lib/core/resolve-color-mode.js does.
     // Read through the engine's scalar rule (`scalarOf`), not `map`: `map` keeps a trailing comment and reads a
     // comment-only value as written, and the label must agree with what the engine renders.
-    presetTheme: scalarOf(entries, 'theme') ? '' : presetRecommends(scalarOf(entries, 'preset'), 'theme'),
+    presetTheme: scalarOf(entries, 'palette') ? '' : presetRecommends(scalarOf(entries, 'preset'), 'palette'),
     presetColorMode: scalarOf(entries, 'color-mode') || darkThemePin(entries) ? '' : presetRecommends(scalarOf(entries, 'preset'), 'color-mode'),
     // A preset's backdrop reads as the current value; `none` stays the empty baseline.
     finish: map.finish || (lookBaseline(map.preset, 'finish') === 'none' ? '' : lookBaseline(map.preset, 'finish')),
@@ -220,11 +222,11 @@ export function readFrontMatter(source) {
     eyebrow: (map.eyebrow || lookBaseline(map.preset, 'eyebrow')).trim().toLowerCase(),
     'slide-corners': (map['slide-corners'] || lookBaseline(map.preset, 'slide-corners')).trim().toLowerCase(),
     venue: (map.venue || '').trim().toLowerCase(),
-    // Whether the deck carries any NON-THEME managed front matter — drives the
-    // trigger's "configured" cue. `theme` is excluded: with full sync nearly
+    // Whether the deck carries any NON-PALETTE managed front matter — drives the
+    // trigger's "configured" cue. `palette` is excluded: with full sync nearly
     // every deck has one, so it isn't a signal of bespoke setup.
     configured: present &&
-      MANAGED.some((k) => k !== 'theme' && map[k] != null && map[k] !== '' && !isDefault(k, map[k])),
+      MANAGED.some((k) => k !== 'palette' && map[k] != null && map[k] !== '' && !isDefault(k, map[k])),
   };
 }
 
@@ -232,7 +234,7 @@ export function readFrontMatter(source) {
 // (lib/core/resolve-color-mode.js `deckColorModeValue`). A color word in the deck-wide `class:` is the pre-1.0 form
 // and pins nothing: the engine ignores it.
 function darkThemePin(entries) {
-  return /-dark$/.test(scalarOf(entries, 'theme'));
+  return /-dark$/.test(scalarOf(entries, 'palette'));
 }
 
 // A flat key's value as the ENGINE reads it (lib/core/front-matter-key.js `frontMatterScalar`): quotes and a

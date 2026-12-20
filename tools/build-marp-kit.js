@@ -94,7 +94,7 @@ const { DEFAULT_PALETTE: THEME } = require('../lib/core/default-palette');
  * UNMINIFIED_PAIRS adds a readable counterpart beside each Lattice-authored
  * minified file, `to` matching the minified name minus `-min`. `dist/lattice.css`
  * and `dist/lattice-runtime.js` are the same build's unminified output;
- * `themes/${THEME}/${THEME}.css` is not a `dist/` build output at all but the tracked
+ * `palettes/${THEME}/${THEME}.css` is not a `dist/` build output at all but the tracked
  * SOURCE the minifier reads — reusing it (rather than adding an unminified
  * theme build) means one less thing for the theme pipeline to produce. Nothing
  * here is wired into marp.config.cjs / .vscode/settings.json — see the
@@ -103,8 +103,8 @@ const { DEFAULT_PALETTE: THEME } = require('../lib/core/default-palette');
 const UNMINIFIED_PAIRS = [
   { from: 'dist/lattice.css', to: 'lattice.css' },
   { from: 'dist/lattice-runtime.js', to: 'lattice-runtime.js' },
-  { from: `themes/${THEME}/${THEME}.css`, to: `${THEME}.css` },
-  { from: `themes/${THEME}-dark/${THEME}-dark.css`, to: `${THEME}-dark.css` },
+  { from: `palettes/${THEME}/${THEME}.css`, to: `${THEME}.css` },
+  { from: `palettes/${THEME}-dark/${THEME}-dark.css`, to: `${THEME}-dark.css` },
 ];
 
 const ASSETS = [
@@ -114,8 +114,8 @@ const ASSETS = [
   // kit registers.
   ...STATIC_ASSETS.filter(({ to }) => !VSCODE_ONLY_ASSETS.includes(to))
     .map(({ from, to }) => ({ from, to: from.startsWith('dist/') ? path.basename(from) : to })),
-  { from: `dist/themes/${THEME}-min.css`, to: `${THEME}-min.css` },
-  { from: `dist/themes/${THEME}-dark-min.css`, to: `${THEME}-dark-min.css` },
+  { from: `dist/palettes-min/${THEME}-min.css`, to: `${THEME}-min.css` },
+  { from: `dist/palettes-min/${THEME}-dark-min.css`, to: `${THEME}-dark-min.css` },
   ...UNMINIFIED_PAIRS,
   // The stylesheet as the VS Code preview shapes it (tools/build-marp-vscode-css.js): the deck links it, so the preview stops
   // re-processing the 1.1 MB theme on every keystroke. marp-cli does not use it (its selectors match nothing there).
@@ -132,8 +132,8 @@ const ASSETS = [
  */
 const VSCODE_THEMES = [
   { from: 'dist/lattice-vscode-stub.css', to: '.vscode/themes/lattice.css', built: true },
-  { from: `dist/themes/${THEME}-min.css`, to: `.vscode/themes/${THEME}.css` },
-  { from: `dist/themes/${THEME}-dark-min.css`, to: `.vscode/themes/${THEME}-dark.css` },
+  { from: `dist/palettes-min/${THEME}-min.css`, to: `.vscode/themes/${THEME}.css` },
+  { from: `dist/palettes-min/${THEME}-dark-min.css`, to: `.vscode/themes/${THEME}-dark.css` },
 ];
 
 /**

@@ -13,7 +13,7 @@ import { expect, gotoStudio, livePreview, setEditorContent, test } from './studi
 
 const FONT = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../assets/fonts/playfair-400.woff2')).toString('base64');
 const deck = `---
-theme: indaco
+palette: indaco
 ---
 
 ## Labels

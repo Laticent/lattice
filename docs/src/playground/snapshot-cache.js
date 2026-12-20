@@ -392,7 +392,7 @@ export function captureFromFrame(frame, meta) {
 		if (!html || !css) return null;
 		// The engine's @font-face use relative `url(fonts/…)`, which would resolve
 		// against `/studio/` (→ 404) when the snapshot is replayed into the top
-		// document. Rewrite to the absolute served themes/ base so the replayed slide
+		// document. Rewrite to the absolute served palettes/ base so the replayed slide
 		// uses the real faces (same fix as the build-time front-A shell).
 		if (meta.themeUrlBase) css = rewriteCssUrls(css, (raw) => (raw.startsWith('fonts/') ? meta.themeUrlBase + raw : undefined));
 		// The stylesheet channel of the same chokepoint (#22) — see the header. Applied AFTER

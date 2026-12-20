@@ -430,7 +430,7 @@
   "body": [
    [
     "theme",
-    "`lib/theme/ai.js` `askMessages`",
+    "`lib/palette/ai.js` `askMessages`",
     "`coerceEssentials` → `deriveTheme` → `auditBoth`",
     "`test/unit/palette/theme-ai.test.js`",
     "no — \"Tested end-to-end with a fake model reply\""
@@ -2263,7 +2263,7 @@
    ],
    [
     "**Manifest**",
-    "`themes/<name>/<name>.manifest.json` — the palette's identity. No colors except one swatch for the picker."
+    "`palettes/<name>/<name>.manifest.json` — the palette's identity. No colors except one swatch for the picker."
    ]
   ]
  },
@@ -2396,7 +2396,7 @@
    [
     "**Theme**",
     "Every color in the deck",
-    "`themes/<name>/<name>.css` — a list of colors"
+    "`palettes/<name>/<name>.css` — a list of colors"
    ],
    [
     "**Component**",
@@ -3710,7 +3710,7 @@
   "body": [
    [
     "`LATTICE_PALETTE`",
-    "The palette, below the command line and above the deck's `theme:`"
+    "The palette, below the command line and above the deck's `palette:`"
    ],
    [
     "`LATTICE_OVERFLOW_MARKER`",
@@ -3780,7 +3780,7 @@
    ],
    [
     "`npm run new:theme -- <name>`",
-    "Start a new palette: `themes/<name>/<name>.css`, its `<name>-dark.css` twin and their manifests"
+    "Start a new palette: `palettes/<name>/<name>.css`, its `<name>-dark.css` twin and their manifests"
    ]
   ]
  },
@@ -4567,7 +4567,7 @@
     "`unknown-<setting>`",
     "warning",
     "✓",
-    "A family: one ID per key whose value list the deck-settings table holds (`lib/core/deck-settings.js`, `generic: true`): `unknown-theme`, `unknown-size`, `unknown-motion`, `unknown-motion-style`, `unknown-motion-speed`, `unknown-player-motion`, `unknown-glossary`, `unknown-logo-finish` (an axis register: a word outside the vocabulary, or two words on one axis). A value the key's reader does not accept; the deck uses the default (for `theme:`, the command line refuses it)."
+    "A family: one ID per key whose value list the deck-settings table holds (`lib/core/deck-settings.js`, `generic: true`): `unknown-palette`, `unknown-size`, `unknown-motion`, `unknown-motion-style`, `unknown-motion-speed`, `unknown-player-motion`, `unknown-glossary`, `unknown-logo-finish` (an axis register: a word outside the vocabulary, or two words on one axis). A value the key's reader does not accept; the deck uses the default (for `palette:`, the command line refuses it)."
    ],
    [
     "`unknown-key`",
@@ -9502,11 +9502,11 @@
    ],
    [
     "Schema",
-    "[`themes/theme.schema.json`](../themes/theme.schema.json), for the manifest (§5)"
+    "[`palettes/theme.schema.json`](../palettes/theme.schema.json), for the manifest (§5)"
    ],
    [
     "Reference implementation",
-    "`gateThemeCss` in `lib/theme/gate.js` (the conformance and safety checks); `deriveTheme` in `lib/theme/derive.js` (a full theme from ten colors); the token list, `REQUIRED_TOKENS` in the same file"
+    "`gateThemeCss` in `lib/palette/gate.js` (the conformance and safety checks); `deriveTheme` in `lib/palette/derive.js` (a full theme from ten colors); the token list, `REQUIRED_TOKENS` in the same file"
    ],
    [
     "Shared test cases",

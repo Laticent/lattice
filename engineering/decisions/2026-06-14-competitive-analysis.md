@@ -58,7 +58,7 @@ claim "users widely demand git-diffable decks".
 ## 2. What Lattice actually is (grounding — be honest about warts)
 
 Sourced from the repo (README.md, CLAUDE.md, AGENTS.md, design/, engineering/,
-CHANGELOG.md, dist/docs/components.json, themes/).
+CHANGELOG.md, dist/docs/components.json, palettes/).
 
 - **Input/output:** Marp-flavored Markdown → PDF (vector, selectable text), PPTX, PNG (2×),
   HTML. README claims every format is **pixel-identical** to the others (README.md:201).

@@ -18,7 +18,7 @@
 const KINDS = [
 	['export', (f) => /^lib\/export\//.test(f) && !/\.generated\./.test(f)],
 	['slide layout', (f) => /^lib\/(components|layout|forms)\//.test(f) || (/^lib\/base\/.*\.css$/.test(f) && !/base\.tokens\.css$/.test(f)) || f === 'lattice.css'],
-	['theme token', (f) => /^themes\//.test(f) || /^lib\/(tokens|theme)\//.test(f) || /^lib\/base\/base\.tokens\.css$/.test(f)],
+	['theme token', (f) => /^palettes\//.test(f) || /^lib\/(tokens|theme)\//.test(f) || /^lib\/base\/base\.tokens\.css$/.test(f)],
 	['finish', (f) => /^lib\/finishes\//.test(f)],
 	['chart / diagram', (f) => /^lib\/plugins\//.test(f)],
 	['engine', (f) => /^lib\/(engine|core|runtime|integrations|transformers|typography|motion|adaptive)\//.test(f) || f === 'lattice.js'],

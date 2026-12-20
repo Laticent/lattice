@@ -123,7 +123,7 @@ function classify(file) {
   // same card (#1279). It is a ~90-slide sweep, so it is slow to rebuild; that cost
   // lands only when its own markdown is staged, which is the same deal every
   // exemplar already has.
-  if (file === 'themes/palette-audit.md') return { kind: 'deck', src: file, out: 'themes/palette-audit.pdf' };
+  if (file === 'palettes/palette-audit.md') return { kind: 'deck', src: file, out: 'palettes/palette-audit.pdf' };
 
   // A hand-authored gallery OUTSIDE lib/components that still ships committed
   // goldens (build-bucket-galleries.js EXTRA_GALLERIES — today lib/base/_logo).

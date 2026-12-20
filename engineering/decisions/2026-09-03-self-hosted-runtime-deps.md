@@ -191,7 +191,7 @@ runtime dependency of ours:
   reference in one of its output paths. Logged, not fixed here.
 - **`fonts.gstatic.com` / `fonts.googleapis.com` in `sw.js`** — `cacheFirst` /
   `staleWhileRevalidate` *hostname branches*, i.e. the service worker reacting to such a
-  request, not making one. **Verified vestigial**: nothing under `themes/`, `lib/`,
+  request, not making one. **Verified vestigial**: nothing under `palettes/`, `lib/`,
   `docs/public/playground/` or any built HTML references Google Fonts, because
   the emoji font was vendored at build time (`fetch-emoji-font.js`, since retired). Dead code, pre-existing and off the path of
   this change, so logged rather than pulled into the diff (HARD RULE #18).

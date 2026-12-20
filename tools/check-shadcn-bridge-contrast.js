@@ -23,7 +23,7 @@
  *
  * Distinct from tools/contrast-audit.js (which audits the *theme* token pairs
  * used in slides/Mermaid): this gate validates the *website* shadcn-bridge
- * mappings in docs/src/styles/tailwind.css, not themes/.
+ * mappings in docs/src/styles/tailwind.css, not palettes/.
  */
 
 const fs = require('node:fs');
@@ -99,7 +99,7 @@ function main() {
 		// surface), not a bridge-derived token. The bridge maps shadcn's muted
 		// onto the palette's existing muted tone, so a low ratio there is the
 		// theme's intentional choice — out of the bridge's scope to police
-		// (themes/ is off-limits). Report it as a warning; never fail on it.
+		// (palettes/ is off-limits). Report it as a warning; never fail on it.
 		const checks = [
 			['primary btn (on-accent/accent)', t('--on-accent'), t('--accent'), AA, false],
 			['accent hover text (heading/lx-ui-accent)', t('--text-heading'), lxAccent, AA, false],

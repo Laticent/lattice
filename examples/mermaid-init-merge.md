@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · mermaid init directives"
 ---
@@ -104,7 +104,7 @@ flowchart TB
 
 ## The engine goes underneath you, not instead of you.
 
-Its directive is emitted ahead of yours, and Mermaid merges init directives in source order with the later one winning. So you get the key you named; every key you did not name keeps the deck's palette. Only a `theme:` other than `base` reads as an opt-out.
+Its directive is emitted ahead of yours, and Mermaid merges init directives in source order with the later one winning. So you get the key you named; every key you did not name keeps the deck's palette. Only a `palette:` other than `base` reads as an opt-out.
 
 ---
 

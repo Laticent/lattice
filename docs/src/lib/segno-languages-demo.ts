@@ -10,7 +10,7 @@ import { BlockParser, type DeckModel, deckModel, deckModelStats, updateDeckModel
 // A short deck with three `---` lines that are NOT slide breaks: two inside a fence and one
 // under a line of text, where CommonMark reads it as a heading underline.
 export const SAMPLE = `---
-theme: indaco
+palette: indaco
 pagination: true
 ---
 

@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 color-mode: dark
 logo: sample:logo-acme-mark.svg bottom-center title
 meta: Export fidelity · Marp bundle

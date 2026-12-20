@@ -50,8 +50,8 @@ pins layered on top:
 
 There is deliberately no "pin light-only-theme" beyond the canvas: a themed deck's
 *palette* is pinned while its *mode* still follows the site unless the deck pins that
-too. The two axes are orthogonal — `theme: cuoio` in a dark site renders `cuoio-dark`;
-`theme: cuoio-dark` (or `theme: cuoio` + `class: dark`) is dark everywhere.
+too. The two axes are orthogonal — `palette: cuoio` in a dark site renders `cuoio-dark`;
+`palette: cuoio-dark` (or `palette: cuoio` + `class: dark`) is dark everywhere.
 
 ## Implementation
 

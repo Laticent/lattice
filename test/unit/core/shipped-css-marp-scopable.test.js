@@ -22,7 +22,7 @@
  */
 
 const { test, describe } = require('node:test');
-const { themeEntries, themePath } = require('../../../lib/theme/files.js');
+const { themeEntries, themePath } = require('../../../lib/palette/files.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -36,7 +36,7 @@ function shippedStylesheets() {
   const files = ['lattice.css', 'lattice-min.css', 'lattice-default.css', 'lattice-default-min.css']
     .map((f) => path.join(DIST, f))
     .filter((p) => fs.existsSync(p));
-  const themes = path.join(DIST, 'themes');
+  const themes = path.join(DIST, 'palettes-min');
   if (fs.existsSync(themes)) {
     for (const f of themeEntries(themes)) {
       if (f.endsWith('.css')) files.push(themePath(themes, f));

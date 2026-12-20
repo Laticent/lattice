@@ -3139,7 +3139,7 @@ describe('check-ownership: checkCommittedPdfs (#1279)', () => {
 describe('theme manifest gates', () => {
   const fixture = (files) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'theme-manifest-'));
-    // One folder per theme, as themes/ is laid out (themes/<name>/<name>.css).
+    // One folder per theme, as palettes/ is laid out (palettes/<name>/<name>.css).
     for (const [name, body] of Object.entries(files)) {
       const folder = path.join(dir, name.replace(/\.(?:manifest\.json|css)$/, ''));
       fs.mkdirSync(folder, { recursive: true });
@@ -3161,7 +3161,7 @@ describe('theme manifest gates', () => {
       checkThemeManifestCoverage(errors, dir);
       assert.equal(errors.length, 2);
       assert.ok(errors.some((e) => /probe\.css has no manifest/.test(e)));
-      assert.ok(errors.some((e) => /ghost\.manifest\.json has no themes\/ghost\/ghost\.css/.test(e)));
+      assert.ok(errors.some((e) => /ghost\.manifest\.json has no palettes\/ghost\/ghost\.css/.test(e)));
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   });
 
@@ -3256,7 +3256,7 @@ describe('theme manifest gates', () => {
     try {
       const errors = [];
       checkThemeModes(errors, phantom);
-      assert.ok(errors.some((e) => /themes\/probe-dark\/probe-dark\.css does not exist/.test(e)));
+      assert.ok(errors.some((e) => /palettes\/probe-dark\/probe-dark\.css does not exist/.test(e)));
     } finally { fs.rmSync(phantom, { recursive: true, force: true }); }
   });
 
@@ -4268,7 +4268,7 @@ describe('check-ownership: checkPackedRootReach (#1797 / the single-root trio)',
   test('a token declared ONLY above plain `:root` is the #1797 defect and is REPORTED', () => {
     // An earlier cut of this test asserted `errors.length === 0` on an array nothing wrote
     // to, under a name claiming the error path was covered. It exercised the parser and
-    // certified the gate. `checkPackedRootReach` reads themes/ on disk, so the error path
+    // certified the gate. `checkPackedRootReach` reads palettes/ on disk, so the error path
     // is driven here by pointing ROOT's themes dir at a fixture.
     const dir = fixture({ 'probe.css': ':root:root { --panel-edge-mark: red }' });
     try {
@@ -4334,7 +4334,7 @@ describe('check-ownership: checkPackedRootReach (#1797 / the single-root trio)',
     // pin is gone and must not come back unannounced.
     const { overSpecific } = rootDeclSites(':root:root { color-scheme: light; }');
     assert.deepEqual([...overSpecific.keys()], [], 'the gate must not judge color-scheme');
-    const src = fsx.readFileSync(pathx.join(__dirname, '..', '..', '..', 'themes', 'a11y-base', 'a11y-base.css'), 'utf8');
+    const src = fsx.readFileSync(pathx.join(__dirname, '..', '..', '..', 'palettes', 'a11y-base', 'a11y-base.css'), 'utf8');
     assert.doesNotMatch(src, /^:root(?::root)? \{ color-scheme: light; \}$/m,
       'a11y-base has a dark side now; a scheme pin would freeze it light again');
   });

@@ -93,7 +93,7 @@ the workflow it's built for.)
    unused exports (after excluding `mermaid-v11.min.js`, a vendored asset
    that isn't source). Read this as a genuinely clean result, not a
    configuration gap: entries were deliberately set up for every
-   synthetic-string-entry bundle (`lib/theme`, `lib/layout`,
+   synthetic-string-entry bundle (`lib/palette`, `lib/layout`,
    `lib/authoring`, `lib/exemplars`, `lib/components/chart/_chart-family`,
    `lib/core`) so those directories' real reachability (through
    `tools/build-*-core.js`'s template-literal entry point, which static

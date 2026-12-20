@@ -57,7 +57,7 @@ text ink and its background in the same rule
 **Blind spots of the census, stated.** It reads only `color` and background declared in the **same rule**: 84 of 585 `color: var()` rules. The other 501 inherit their ground from markup, 123 SVG text rules ink with `fill` over a sibling shape, and inline or JS-set inks (journey `--actor-color`, KaTeX's `--warn`, code-copy, reveal, Mermaid theme variables) never appear in CSS. So a static gate can prove a pair, but not the absence of one; every pair it cannot resolve has to be rendered.
 
 **Contract fix.**
-- One machine-readable contract (`lib/theme/contract.js`): every promised (ink, ground, bar)
+- One machine-readable contract (`lib/palette/contract.js`): every promised (ink, ground, bar)
   triple. The four token gates read it.
 - Every local ink token declares which promised pair it derives from.
 - The seam gate fails on any rule whose (ink, ground) is not in the contract.
@@ -66,7 +66,7 @@ text ink and its background in the same rule
 
 **Themes are clean, except one family.**
 - `a11y-base` and the four a11y themes that import it add glyph text (`content:`) and
-  `font-weight: 700` to every `.chart-status::before` (`themes/a11y-base/a11y-base.css:347-355`),
+  `font-weight: 700` to every `.chart-status::before` (`palettes/a11y-base/a11y-base.css:347-355`),
   which widens every status chip.
 - Every other theme property is a color.
 - Light and dark mode are legibility only; finishes paint an absolute `.backdrop` and are
@@ -168,10 +168,10 @@ below says what it **deletes**.
   workflow's outcome, so it is the owner's call.
 
 **Session T, PR A: contract and seam, no visual change, no export sign-off**
-1. **T1 `lib/theme/contract.js` + the theme-alone gate** over all 33 themes × 2 modes.
+1. **T1 `lib/palette/contract.js` + the theme-alone gate** over all 33 themes × 2 modes.
    - It deletes the duplicated pair tables in `contrast-audit` and the palette tests.
    - Exit: the same pass and fail set as today, with the diff attached. **As built (2026-11-29):**
-     `lib/theme/contract.js` (a commented module, so the rationale moved with the table), and
+     `lib/palette/contract.js` (a commented module, so the rationale moved with the table), and
      contrast-audit's output byte-identical. The new gate also scores the dark face contrast-audit
      never scored. That found 45 a11y dark-face misses, frozen as a ratchet baseline
      (`followups.d/3655-p2-a11y-dark-cat-marks.md`; retired 2026-12-12, when the a11y palettes got a dark side).

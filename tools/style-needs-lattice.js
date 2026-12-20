@@ -178,7 +178,7 @@ async function impliesFor(built, root = ROOT) {
   const engine = latticeEngine.createEngine({});
   engine.addThemes([
     { name: 'lattice', css: fs.readFileSync(path.join(root, 'dist/lattice-min.css'), 'utf8') },
-    { name: 'indaco', css: fs.readFileSync(path.join(root, 'dist/themes/indaco-min.css'), 'utf8') },
+    { name: 'indaco', css: fs.readFileSync(path.join(root, 'dist/palettes-min/indaco-min.css'), 'utf8') },
   ]);
   const floor = new Set(built.floor);
   built.index.forEach((m, i) => {

@@ -37,7 +37,7 @@ test('injectDark darkens a record slide and leaves a footer-only record alone', 
 
 test('the failing arm: a comment-only dark pass leaves a record slide light', () => {
   const engine = createEngine();
-  const deck = '---\ntheme: indaco\n---\n\n<!-- @meta{layout=title, class=silent} -->\n\n# T\n';
+  const deck = '---\npalette: indaco\n---\n\n<!-- @meta{layout=title, class=silent} -->\n\n# T\n';
   const commentOnly = (md) => md.replace(/<!--\s*_class:\s*([^>]+?)\s*-->/g, (w, c) => `<!-- _class: ${c} dark -->`);
   const lit = engine.render(commentOnly(deck)).html;
   const dark = engine.render(injectDark(deck)).html;

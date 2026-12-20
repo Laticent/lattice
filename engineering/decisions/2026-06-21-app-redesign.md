@@ -54,7 +54,7 @@ internal migration."
 
 **Carry-over constraints from the shadcn migration (still binding):**
 
-- **No engine touch.** No PR under this effort edits `lib/`, `themes/`, or
+- **No engine touch.** No PR under this effort edits `lib/`, `palettes/`, or
   `dist/`. The slide engine and `lattice.css` are untouched; this is *chrome and
   app IA only*.
 - **Docs-site changes get NO `CHANGELOG.md` entry** — the changelog drives the
@@ -907,7 +907,7 @@ amend it:
 - **V-3 — Tabs imply peers; the intents are a pipeline.** Compose→Present→Fabricate
   is a lifecycle, not parallel sections you bounce between.
 - **V-4 — Fabricate isn't a deck mode.** Compose/Present are about *a deck*;
-  Fabricate is about *themes/components* (no deck). v2's deck-context row sits,
+  Fabricate is about *palettes/components* (no deck). v2's deck-context row sits,
   contradictorily, under a non-deck tab.
 - **V-5 — Two metaphors for one control:** top tabs on desktop, bottom bar on
   mobile — the switch relocates top↔bottom across devices.

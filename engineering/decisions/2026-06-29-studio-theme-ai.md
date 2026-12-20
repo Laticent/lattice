@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: The Theme Studio gains an AI front door that delivers a COMPLETE, AA-verified palette so a user never has to tweak a color by hand. The model proposes only the 10 author-facing essentials PLUS a named categorical-ramp strategy (analogous / triad / brand-mono / complementary / spectrum); the deterministic kernel (lib/theme/derive.js) fans those into the full ~80-token contract in OKLCH, repairing every gate-checked pair to WCAG AA in both canvas modes before returning. So "the AI gives the full set, AA-verified" is delivered by derive's existing ensureContrast repair, not by asking the model to hand-author 100 values. The model is fed distilled canon (the themes README lightness contract + indaco as a worked example) so its essentials anticipate the OKLCH derivation. Colors stay hex + light-dark() on the wire (matching the 13 shipped themes); the engine already works in OKLCH internally, so no color-space migration is needed. The UI is the V4 "Pro Inspector" (token tree · live 3-specimen canvas · per-token light/dark inspector with that pair's WCAG), with the AI as a slim command-bar front door + refine chips — the honesty contract ("a fail is shown, never bypassed") now governs the optional manual-override path, while the AI's own output is always all-green.
+summary: The Theme Studio gains an AI front door that delivers a COMPLETE, AA-verified palette so a user never has to tweak a color by hand. The model proposes only the 10 author-facing essentials PLUS a named categorical-ramp strategy (analogous / triad / brand-mono / complementary / spectrum); the deterministic kernel (lib/palette/derive.js) fans those into the full ~80-token contract in OKLCH, repairing every gate-checked pair to WCAG AA in both canvas modes before returning. So "the AI gives the full set, AA-verified" is delivered by derive's existing ensureContrast repair, not by asking the model to hand-author 100 values. The model is fed distilled canon (the themes README lightness contract + indaco as a worked example) so its essentials anticipate the OKLCH derivation. Colors stay hex + light-dark() on the wire (matching the 13 shipped themes); the engine already works in OKLCH internally, so no color-space migration is needed. The UI is the V4 "Pro Inspector" (token tree · live 3-specimen canvas · per-token light/dark inspector with that pair's WCAG), with the AI as a slim command-bar front door + refine chips — the honesty contract ("a fail is shown, never bypassed") now governs the optional manual-override path, while the AI's own output is always all-green.
 ---
 
 # Theme Studio AI — a full, AA-verified palette with zero required tweaks
@@ -20,18 +20,18 @@ the color-space and how much latitude the model gets.
 
 ## What already exists (so we reuse, not reinvent — HARD RULE #1, #15)
 
-- **`lib/theme/derive.js`** — `deriveTheme(essentials)` turns the 10 essentials
+- **`lib/palette/derive.js`** — `deriveTheme(essentials)` turns the 10 essentials
   into the full ~80-token contract and **repairs every gate-checked pair to AA
   in both canvas modes** via `ensureContrast`. The AA-verified guarantee is
   already the kernel's behavior, not something to bolt on.
-- **`lib/theme/color.js`** — a full **OKLCH ↔ sRGB** stack (`hexToOklch`,
+- **`lib/palette/color.js`** — a full **OKLCH ↔ sRGB** stack (`hexToOklch`,
   `oklchToHex`, `withLightness`, `withChroma`, `rotateHue`, `mix` in oklab). The
   engine *already works perceptually*; the lightness contract (`cat-N-fill`
   L≈0.9, `cat-N-mark` L≈0.45) is placed in OKLCH today.
-- **`lib/theme/ai.js`** — `ASK_SYSTEM` / `askMessages(current, prompt)` /
+- **`lib/palette/ai.js`** — `ASK_SYSTEM` / `askMessages(current, prompt)` /
   `coerceEssentials(raw, fallback)`. The model already only ever PROPOSES an
   essential set; the deterministic core disposes.
-- **`lib/theme/contrast.js`** — `auditBoth(vars)` runs the WCAG audit.
+- **`lib/palette/contrast.js`** — `auditBoth(vars)` runs the WCAG audit.
 - **`Fabricate.tsx`** — the live theme studio (3 iframe specimens, 10 essentials,
   the 12-role light/dark contract, the data-viz band tray, the WCAG audit).
 

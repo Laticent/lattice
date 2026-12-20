@@ -418,7 +418,7 @@ which is the kind of failure `sample.md` is there to make visible.
 one that makes the kit self-demonstrating. It must be a *well-formed, working*
 deck, not a stub:
 
-- **front matter** carrying what Marp needs (`marp: true`, `theme: cuoio`,
+- **front matter** carrying what Marp needs (`marp: true`, `palette: cuoio`,
   `paginate`, `size`) — the seven-key Marp-legal subset, not LFM's seventeen;
 - **explicit `<script>` imports** for the runtime *and* every third-party
   resource it depends on (`mermaid-v11.min.js`), because a recipient copying

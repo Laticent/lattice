@@ -2,7 +2,7 @@
 //
 // A saved theme or component is found BY NAME, and the Studio checks the saved shelf
 // before the shipped set. So a theme saved as `indaco` re-skinned every deck in the
-// workspace that says `theme: indaco`, and a component saved as `kpi` restyled every
+// workspace that says `palette: indaco`, and a component saved as `kpi` restyled every
 // shipped `kpi` slide in any deck that also used it. Finishes already had this guard
 // (`RESERVED_FINISH_NAMES`, `safeSaveSlug`); themes and components did not.
 //

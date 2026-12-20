@@ -25,7 +25,7 @@ const { rowValues, deckFor, readRecipe } = require(path.join(ROOT, 'tools', 'pre
 
 const BUCKETS = ['anchor', 'statement', 'inventory', 'comparison', 'progression', 'evidence', 'imagery',
   'chart', 'diagram', 'math', 'code', 'legal', 'connect', 'arrangement'];
-const LOOK_KEYS = ['theme', 'color-mode', 'preset', 'finish', 'backdrop', 'typography', 'chart-finish', 'color-intensity', 'mode',
+const LOOK_KEYS = ['palette', 'color-mode', 'preset', 'finish', 'backdrop', 'typography', 'chart-finish', 'color-intensity', 'mode',
   'spectrum', 'heading-rule', 'eyebrow', 'headline-align', 'card-lift', 'slide-corners', 'class', 'style'];
 
 /** The bucket a `_class` (or `_pane`) component lives in, from where its directory is. */
@@ -78,15 +78,15 @@ test('the corpus front matter carries no look key, so the recipe is the only var
 });
 
 test('own is the recipe, flip inverts the mode, house is indaco light whatever the recipe says', () => {
-  const recipe = { name: 'x', values: { preset: 'editorial', theme: 'cuoio', 'color-mode': 'dark' } };
+  const recipe = { name: 'x', values: { preset: 'editorial', palette: 'cuoio', 'color-mode': 'dark' } };
   assert.deepEqual(rowValues(recipe, 'own'), recipe.values);
   assert.equal(rowValues(recipe, 'flip')['color-mode'], 'light');
-  assert.equal(rowValues(recipe, 'flip').theme, 'cuoio');
-  assert.deepEqual(rowValues(recipe, 'house'), { preset: 'editorial', theme: 'indaco', 'color-mode': 'light' });
+  assert.equal(rowValues(recipe, 'flip').palette, 'cuoio');
+  assert.deepEqual(rowValues(recipe, 'house'), { preset: 'editorial', palette: 'indaco', 'color-mode': 'light' });
   // a recipe that names no mode is light, so its flip is dark
   assert.equal(rowValues({ name: 'y', values: { preset: 'classic' } }, 'flip')['color-mode'], 'dark');
   // a `-dark` theme with no color-mode is dark by default, so its flip is LIGHT (it used to stay dark)
-  assert.equal(rowValues({ name: 'z', values: { theme: 'cuoio-dark' } }, 'flip')['color-mode'], 'light');
+  assert.equal(rowValues({ name: 'z', values: { palette: 'cuoio-dark' } }, 'flip')['color-mode'], 'light');
   // so is a deck pinned dark the legacy way
   assert.equal(rowValues({ name: 'w', values: { class: 'dark' } }, 'flip')['color-mode'], 'light');
 });
@@ -103,10 +103,10 @@ test('the recipe lands in the front matter and the slides are untouched', () => 
 test('a recipe file reads key: value lines, ignores comments, and survives a BOM, CRLF and quotes', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'preset-gate-'));
   const file = path.join(dir, 'earnings.yml');
-  fs.writeFileSync(file, '\uFEFF# a candidate\r\npreset: editorial\r\nchart-finish: tone   # one ink\r\n\r\ntheme: "cuoio"\r\naccent: #0a3\r\n');
+  fs.writeFileSync(file, '\uFEFF# a candidate\r\npreset: editorial\r\nchart-finish: tone   # one ink\r\n\r\npalette: "cuoio"\r\naccent: #0a3\r\n');
   try {
     // BOM and CRLF folded, quotes dropped, and a `#` value is not mistaken for a comment
-    assert.deepEqual(readRecipe(file), { name: 'earnings', values: { preset: 'editorial', 'chart-finish': 'tone', theme: 'cuoio', accent: '#0a3' } });
+    assert.deepEqual(readRecipe(file), { name: 'earnings', values: { preset: 'editorial', 'chart-finish': 'tone', palette: 'cuoio', accent: '#0a3' } });
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

@@ -135,7 +135,7 @@ shipped; fixed in PR #2960 by capping the light-slide card wash at 8% under ever
 | vivid | light | +0.072 (0.068 to 0.072) | +0.077 (0.062 to 0.099) | -1.44 (-1.56 to -0.79) | 0 of 14 |
 | vivid | dark | +0.066 (0.053 to 0.075) | +0.085 (0.066 to 0.121) | +0.40 (+0.28 to +0.58) | 14 of 14 |
 
-The solver (`STATUS_BAR` / `DARK_SPREAD` in `lib/theme/chart-solids.js`) puts done deepest so that "a settled status
+The solver (`STATUS_BAR` / `DARK_SPREAD` in `lib/palette/chart-solids.js`) puts done deepest so that "a settled status
 is the quietest mark on the slide". On a dark slide, deepest IS quietest, and the exceptions stand 0.4 further off the
 slide with more chroma: the red is louder on purpose, in every brand theme. On a light slide the same order runs the
 other way (deepest is the most contrast against white), and the chroma gap is what keeps red from reading quieter.
@@ -164,6 +164,6 @@ and the line chart was already at 2.6; the word cloud takes (a); item 2 as the 8
    **Recommendation: the cap, now, in its own PR**; pigment keeps its accent bar and no tint, recorded as the exception.
 3. **Leave the dark status hierarchy as it is**, and record in `chart-styling.md` §3 that red reading louder than
    green on a dark slide is the solver's order, not a defect. If the owner wants the light face to match ("exceptions
-   louder" on both), that is a solver change in `lib/theme/chart-solids.js`, its own PR with the CVD floor re-run.
+   louder" on both), that is a solver change in `lib/palette/chart-solids.js`, its own PR with the CVD floor re-run.
 4. **Settle the remaining sub-9 text-bearing charts by level, not by rule** (tone flowchart and progress 8.5, risk-matrix
    7.5, bullet 8). §3 shows nothing structural blocks them; a level change is a taste call the blind scorers can grade.

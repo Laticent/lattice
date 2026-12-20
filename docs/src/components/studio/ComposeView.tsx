@@ -4073,7 +4073,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	// THE PILL SHEET — the engine's pill rules and the deck's tokens, copied from the live preview
 	// frame (lib/compose/pill-sheet.ts), so a pill is drawn here as the slide draws it. It is rebuilt
 	// when what it was built from changes: the site palette or mode, the preview frame reloading, or
-	// the deck's own front matter (a `theme:` edit restyles the preview without touching either of
+	// the deck's own front matter (a `palette:` edit restyles the preview without touching either of
 	// those). `syncPillSheet` is cheap when nothing changed, so every trigger just asks.
 	const syncSheetRef = React.useRef<() => void>(() => {});
 	React.useEffect(() => {

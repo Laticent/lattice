@@ -255,7 +255,7 @@ By primary language: {"json":22,"css":36,"js":37,"other":9}
 |---|---|---|---|---|---|---|
 | `checkVariantDeclaration` | R | R | N | VARIANT_DECL_IGNORE (allowlist, no stale check) | json | manifest variants vs CSS root modifiers + transform dispatch tokens |
 | `checkTagClustering` | R | R | N | SINGLETON_TAGS (no stale check; unused vocab terms ARE reported) | json | tag usage counted across all manifests |
-| `checkThemeManifestCoverage` | R | R | - | none | json | themes/*.css <-> manifest bijection |
+| `checkThemeManifestCoverage` | R | R | - | none | json | palettes/*.css <-> manifest bijection |
 | `checkThemeManifestShape` | D | D | - | none | json | manifest vs theme.schema.json via ajv; already declarative |
 | `checkThemeRoles` | R | C | - | none | json | manifest role vs the CSS's @import and token count |
 | `checkThemeIdentity` | R | D | - | none | css | filename vs `@theme` directive vs manifest name |

@@ -29,7 +29,7 @@ hard to change. they must great and built on solid principles too."
 ## 1. The answer
 
 Freeze the smallest set of tokens a theme must give and derive the rest. The engine already works this way for
-generated themes: `deriveTheme` (`lib/theme/derive.js`) takes **10 starting colors** (`ESSENTIAL_KEYS`: canvas,
+generated themes: `deriveTheme` (`lib/palette/derive.js`) takes **10 starting colors** (`ESSENTIAL_KEYS`: canvas,
 alternate canvas, heading ink, body ink, muted ink, accent, soft accent, pass, warn, fail) and returns **132**
 tokens, the same count THEME 1.0 names. So THEME 1.0's core is those 10 seeds, under names that pass the principles
 in §3. Every derived token is listed with its recipe and marked experimental: a theme MAY override one, but 1.0 does
@@ -38,8 +38,8 @@ not promise its name. The full audit and rename of the derived tokens lands in a
 
 ## 2. What is there today (measured, `main` at `90a387d4`)
 
-A throwaway script, not committed: it collects every custom property declared in `themes/**/*.css`, then counts
-the `var(--…)` reads of each in `lib/`, `docs/src/` and `themes/`, and the mentions of each name anywhere in the
+A throwaway script, not committed: it collects every custom property declared in `palettes/**/*.css`, then counts
+the `var(--…)` reads of each in `lib/`, `docs/src/` and `palettes/`, and the mentions of each name anywhere in the
 tree. The seed counts below are `grep -rlE -- '--<name>([^a-z0-9-]|$)'` over the same directories.
 
 | Measure | Value |
@@ -135,7 +135,7 @@ gate, and that promise is already true in the code. The rest can be designed pro
 
 ## 6. Verification B owes
 
-- `deriveTheme` from the 10 seeds alone passes `lib/theme/gate.js` for every shipped theme's seeds, in both modes.
+- `deriveTheme` from the 10 seeds alone passes `lib/palette/gate.js` for every shipped theme's seeds, in both modes.
   The 2026-08-09 contract note measured a generated theme failing the hand-theme gate on 27 tokens; that number is
   re-measured first, and closing it is part of B.
 - The second "unused" pass (§2) before the spec lists anything as unread.
@@ -164,7 +164,7 @@ The chart solids are curated too: `tools/curate-chart-solids.js` runs the solver
 resulting hex values, so a reviewer sees each one.
 
 **The renderers compute.** CSS formulas that make a new color from others (`color-mix` of two colors, or
-`oklch(from …)`), counted by line across `lib/` and `themes/`:
+`oklch(from …)`), counted by line across `lib/` and `palettes/`:
 
 | Where | Mixes of two colors | See-through washes of one color |
 |---|---|---|
@@ -253,7 +253,7 @@ explicitly.
   tier per category is 12 more picks per mode), or the plugin keeps a formula for the gap.
 - **Contrast is the cost nobody sees.** Today's formulas exist mostly to guarantee contrast (the mindmap's 3:1, the
   chart ink's 7:1). An alias guarantees nothing; the gate has to check every plugin token against its surface in
-  every theme, so `lib/theme/gate.js` grows from theme tokens to plugin tokens.
+  every theme, so `lib/palette/gate.js` grows from theme tokens to plugin tokens.
 
 ### 7.6 Chart category colors, and what the model does to the token count (2026-11-27)
 
@@ -335,7 +335,7 @@ So 31 tokens per theme (14 + 11 + 6) leave the theme for two plugins, and 27 cha
 and ramp jobs.
 
 **(b) How a plugin finds the current theme's file.** Recommended: at BUILD time. The plugin declares
-`contributes.themes: { "indaco": "themes/indaco.css", …, "default": "themes/default.css" }` in its manifest;
+`contributes.themes: { "indaco": "palettes/indaco.css", …, "default": "palettes/default.css" }` in its manifest;
 `tools/build-css.js` already writes one file per theme (`dist/themes/<name>-min.css`) and appends each plugin's file
 for that theme to it. Every render path (preview, PDF, PPTX, the player, the Marp export) already loads the theme's
 file, so the plugin's colors arrive with no runtime lookup and no second code path (HARD RULE #1). A `-dark` theme that
@@ -349,7 +349,7 @@ browser half fetches its file by theme name) is rejected: the CLI export has no 
 | Option | What happens | Cost |
 |---|---|---|
 | A. The plugin's `default` file, built only from core roles (recommended) | the plugin looks on-brand in any theme that picks the core, just not hand-tuned | each plugin writes one default; a theme stays complete |
-| B. The theme package ships the plugin's file (`themes/acme/plugins/mermaid.css`) | a theme author tunes a plugin they care about | optional, on top of A |
+| B. The theme package ships the plugin's file (`palettes/acme/plugins/mermaid.css`) | a theme author tunes a plugin they care about | optional, on top of A |
 | C. No file, no colors | the plugin falls back to its library's own colors (Mermaid's stock look) | off-brand; this is today's failure, made official |
 
 A plus B: the default keeps every theme working, and a theme or a plugin author may tune.
@@ -373,7 +373,7 @@ a solver and reviewed, like the chart solids. `--seq-500` folds into the sequent
 The total stays near 170 per theme. The spec freezes the theme file's core only, about 144 names, and a plugin's
 file versions with its plugin.
 
-**(f) Who checks contrast.** Today `lib/theme/gate.js` checks theme tokens. Under the model, the core gate checks
+**(f) Who checks contrast.** Today `lib/palette/gate.js` checks theme tokens. Under the model, the core gate checks
 the core roles in every theme. Each plugin declares its contrast pairs in its manifest (which of its colors sits on
 which, and the floor: 4.5:1 for text, 3:1 for lines), and the build runs the same checker over every plugin file for
 every theme, the default included. A plugin that declares no pairs is not checked, and the theme gallery says so. That
@@ -426,7 +426,7 @@ read core roles and may define names under its own prefix (`--mermaid-…`, `--c
 highlighting's 14 colors and Mermaid's 17 leave the theme files for those plugins' files.
 
 **A theme the plugin has no file for:** the plugin's `default` file, written from core roles; a theme package MAY ship
-its own file for a plugin (`themes/<theme>/plugins/<plugin>.css`), which wins; and the build and the theme gallery
+its own file for a plugin (`palettes/<theme>/plugins/<plugin>.css`), which wins; and the build and the theme gallery
 WARN, naming the plugin and the theme, whenever a plugin falls back to its default.
 
 **Contrast:** each plugin declares its pairs in its manifest (which of its colors sits on which, and the floor). The
@@ -623,7 +623,7 @@ The choices T4 made, so the sign-off round can check them against the values.
   lightness move to clear 4.55:1. In achromatopsia the two ends differ only in lightness; that palette's diverging
   reading rests on the labels.
 - **The Studio's generator** emits the same: twelve chart solids on the twelve cycle hues (it had spaced 8 and 12
-  separately) and both ramps, from the shared `lib/theme/chart-solids.js`.
+  separately) and both ramps, from the shared `lib/palette/chart-solids.js`.
 - **Found for T6:** `--chart-catN-ink` and `--cat-N-ink` are one job (the category's hue as text on the slide), and with
   one hue per slot they now hold near-equal values. names.md maps `--chart-catN-ink` to `--on-cat-N` (ink on the
   strong color), which is not what it is: it is text on the page. T6 folds the two into one text token.
@@ -723,7 +723,7 @@ loads later and wins. Names follow `names.md` line 85.
 - **The critText fix.** Mermaid has no rule for a critical bar's label, so it fell through to `.taskText` and the
   pale-bar ink. A rule in `mermaid.styles.css` paints it `--on-mark`, and one with an id's specificity
   (`:is(svg, #lattice-no-id)`) puts any state label set outside its bar back on `--text-heading`.
-- **The contract rows.** `lib/theme/contract.js` gains `--on-mark` on `--warn-mark`, `--mute-mark` and `--fail-mark`
+- **The contract rows.** `lib/palette/contract.js` gains `--on-mark` on `--warn-mark`, `--mute-mark` and `--fail-mark`
   (worst 4.60:1, warn dark) and `--mermaid-on-ticket` on `--mermaid-ticket`. The two containment pairs move to
   `TINT_PAIRS`, composited over `--bg`, with `under` stacking the container wash beneath the sub-container's.
   `diagram-ink-contrast.test.js` judges `taskTextDarkColor` on all three state bars, and
@@ -808,8 +808,8 @@ colors come only from theme tokens; no render-time color math** (spec §4.1).
 
 - **Nine steps,** ColorBrewer's ceiling for a classed scale (Brewer and Harrower, 2003). `--seq-1..9`, `--div-1..9` (5
   the neutral middle), a "no data" fill per ramp (`--seq-empty`, `--div-empty`), and four text tiers `--seq-text-1..4`.
-- **One algorithm, every palette** (`lib/theme/ramps.js`; `tools/curate-chart-solids.js --ramps` is the one place it runs
-  for a shipped palette and commits the hex; `lib/theme/derive.js` runs it for a generated theme). Held as properties by
+- **One algorithm, every palette** (`lib/palette/ramps.js`; `tools/curate-chart-solids.js --ramps` is the one place it runs
+  for a shipped palette and commits the hex; `lib/palette/derive.js` runs it for a generated theme). Held as properties by
   `test/unit/palette/ramps.test.js`, each with a failing arm: L strictly monotone and evenly spaced, near the page to
   deep (light) or near the dark page to bright (dark), in the ramp hue (`--ramp-hue`, else `--cat-1`), chroma on one
   arc (`chromaArc`) capped at C 0.16 and reduced, never clipped, at the sRGB edge; neighbors 0.04 OKLab apart; step 1

@@ -71,8 +71,8 @@ describe('repo package → zip → Studio → zip yields identical files', () =>
 	});
 
 	it('a theme (manifest, css)', async () => {
-		// A theme is a folder, themes/indaco/ (portable-packages phase 5), like every other kind.
-		const first = repoPackage('theme', 'themes/indaco', 'probe-indaco');
+		// A theme is a folder, palettes/indaco/ (portable-packages phase 5), like every other kind.
+		const first = repoPackage('theme', 'palettes/indaco', 'probe-indaco');
 		const parsed = await unpackBundle(await zipFolder('probe-indaco', first));
 		const t = parsed.themes[0];
 		const saved = await saveStudioTheme({ name: t.name, label: t.label, essentials: t.essentials ?? {}, css: t.css, pkg: t.pkg });

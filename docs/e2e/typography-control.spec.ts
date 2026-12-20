@@ -8,7 +8,7 @@ import { expect, gotoStudio, openDeckSettingsAt, persistedSource, setEditorConte
 // Each width saves a screenshot of the open control under .scratch/shots/ for the PR's evidence.
 
 const deck = (fm = '') =>
-	`---\nmarp: true\ntheme: indaco\n${fm}header: "Type sets"\n---\n\n` + '`Revenue · Part two`\n\n## Three segments carried the quarter\n\n- Enterprise grew 18%\n- Mid-market held flat\n';
+	`---\nmarp: true\npalette: indaco\n${fm}header: "Type sets"\n---\n\n` + '`Revenue · Part two`\n\n## Three segments carried the quarter\n\n- Enterprise grew 18%\n- Mid-market held flat\n';
 const live = (page: import('@playwright/test').Page) => page.frameLocator('[aria-label="Live deck preview"] iframe.live');
 
 // The tablet and phone cases also run on real WebKit (iPad, iPhone): `@crosswidth` keeps them on desktop too. The

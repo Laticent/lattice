@@ -43,7 +43,7 @@ describe('referencedComponents — detection', () => {
   });
 
   test('reads a deck-wide class: from front matter', () => {
-    const src = '---\ntheme: indaco\nclass: corner-stat\n---\n\n# A';
+    const src = '---\npalette: indaco\nclass: corner-stat\n---\n\n# A';
     assert.deepEqual(referencedComponents(src, LIB), ['corner-stat']);
   });
 
@@ -64,10 +64,10 @@ describe('embedComponentsInMarkdown — embedding', () => {
   ];
 
   test('places blocks after front matter, keeping the directive', () => {
-    const src = '---\ntheme: indaco\n---\n\n<!-- _class: split-ledger -->\n\n# Hi';
+    const src = '---\npalette: indaco\n---\n\n<!-- _class: split-ledger -->\n\n# Hi';
     const out = embedComponentsInMarkdown(src, COMPS);
     const fmEnd = out.indexOf('---', 3) + 3;
-    assert.ok(out.startsWith('---\ntheme: indaco\n---'), 'front matter preserved');
+    assert.ok(out.startsWith('---\npalette: indaco\n---'), 'front matter preserved');
     assert.ok(out.indexOf('<style>') > fmEnd, 'style block sits after front matter');
     assert.ok(out.includes('section.split-ledger'), 'component css embedded');
     assert.ok(out.includes('# Hi'), 'body preserved');

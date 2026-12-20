@@ -17,18 +17,18 @@ describe('preview-component — faithful assembly', () => {
 
   test('buildDeck wraps a bare skeleton in deck front-matter', () => {
     const deck = buildDeck('<!-- _class: cards -->\n\n## H\n', { theme: 'indaco' });
-    assert.match(deck, /^---\nmarp: true\ntheme: indaco\npagination: true\n---\n/);
+    assert.match(deck, /^---\nmarp: true\npalette: indaco\npagination: true\n---\n/);
     assert.match(deck, /<!-- _class: cards -->/);
   });
 
   test('buildDeck strips a skeleton\'s own front-matter (no double front-matter)', () => {
-    const deck = buildDeck('---\nmarp: true\ntheme: other\n---\n\n<!-- _class: cards -->\n\n## H\n', { theme: 'indaco' });
+    const deck = buildDeck('---\nmarp: true\npalette: other\n---\n\n<!-- _class: cards -->\n\n## H\n', { theme: 'indaco' });
     assert.equal((deck.match(/^---$/gm) || []).length, 2, 'exactly one front-matter block');
-    assert.match(deck, /theme: indaco/);
-    assert.doesNotMatch(deck, /theme: other/);
+    assert.match(deck, /palette: indaco/);
+    assert.doesNotMatch(deck, /palette: other/);
   });
 
   test('buildDeck defaults the theme', () => {
-    assert.match(buildDeck('<!-- _class: x -->'), /theme: indaco/);
+    assert.match(buildDeck('<!-- _class: x -->'), /palette: indaco/);
   });
 });

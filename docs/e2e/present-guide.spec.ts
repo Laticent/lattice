@@ -192,7 +192,7 @@ test('with nothing on the slide to point at, the cursor hides and the real point
 		[
 			'---',
 			'marp: true',
-			'theme: indaco',
+			'palette: indaco',
 			'---',
 			'',
 			'<!-- @meta{class=statement} -->',
@@ -246,7 +246,7 @@ test('with nothing on the slide to point at, the cursor hides and the real point
 const SLIDE_WITH_ONE_PARAGRAPH = [
 	'---',
 	'marp: true',
-	'theme: indaco',
+	'palette: indaco',
 	'delivery: expressive',
 	'---',
 	'',
@@ -346,7 +346,7 @@ test('the vocabulary varies with what is named: words are underlined, a chart\'s
 		[
 			'---',
 			'marp: true',
-			'theme: indaco',
+			'palette: indaco',
 			// Expressive inks every act; the other presets spark the element instead.
 			'delivery: expressive',
 			'---',

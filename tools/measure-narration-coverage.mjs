@@ -43,7 +43,7 @@ for (const m of manifests) {
 }
 
 const deckPath = path.join(out, 'all-components.md');
-fs.writeFileSync(deckPath, ['---\ntheme: indaco\n---\n', ...slides.map((s) => `${s.source}\n`)].join('\n---\n\n'));
+fs.writeFileSync(deckPath, ['---\npalette: indaco\n---\n', ...slides.map((s) => `${s.source}\n`)].join('\n---\n\n'));
 process.stdout.write(`${slides.length} components -> ${deckPath}\n`);
 if (process.argv.includes('--deck-only')) process.exit(0);
 

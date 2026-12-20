@@ -66,7 +66,7 @@ slides don't carry a dek): the body should not crowd the title rule. A flat
 tighten would fix the dek case and regress every title-only case. `:has()`
 scopes the tighten to exactly the slides that have a leading subtitle. Plain
 `:has()` in engine component CSS is allowed — HARD RULE #12 bans only the
-`:not(:has())` / `:is(:has())` compound forms, and only in `themes/`.
+`:not(:has())` / `:is(:has())` compound forms, and only in `palettes/`.
 
 ## Blast radius
 

@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: carta
+palette: carta
 pagination: true
 class: sketch
 header: "Lattice · sketch finish"
@@ -23,7 +23,7 @@ The `sketch` finish swaps Lattice into a hand-drawn skin — felt-tip headings, 
 
 ## Form, not color.
 
-Turn it on once with `class: sketch` in the front matter and it propagates to every slide. Every stroke is drawn in a palette token, so swapping `theme: carta` for `theme: indaco` recolours the whole sketch in blue without touching a layout.
+Turn it on once with `class: sketch` in the front matter and it propagates to every slide. Every stroke is drawn in a palette token, so swapping `palette: carta` for `palette: indaco` recolors the whole sketch in blue without touching a layout.
 
 ---
 

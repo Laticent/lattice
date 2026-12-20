@@ -16,7 +16,7 @@ source: https://github.com/Laticent/lattice/pull/3779
        why now   — The owner (2026-12-03): these five ship in the `lattice` plugin too, and a
                    person using them outside this repository must be able to build a theme or a
                    component and bring it into Lattice. Today they assume the repo (lib/components/,
-                   themes/) and stop at a file in the tree.
+                   palettes/) and stop at a file in the tree.
        where     — design/skills/{component,chart-component,component-showcase,theme,finish}.md;
                    the package format in engineering/decisions/2026-09-23-portable-packages.md
        done when — each skill ends with the steps that build a portable package outside the repo,

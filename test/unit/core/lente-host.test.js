@@ -34,7 +34,7 @@ const FIXTURES = {
   // Lente's F13 (engineering/decisions/2026-12-11-lente-deck-state-machine.md §11): two dividers, one hidden, a divider
   // class set by `carry`, and slides before the first. A carried class that ends the run closes it; a `light` divider opens a
   // section like any divider (the one rule, lib/core/section-boundary.mjs; the owner, 2026-12-18, events 38b5ea5a and 2a27495f).
-  "F13-sections.md": "---\ntheme: lattice\n---\n\n# Cover\n\n---\n\n# Agenda\n\n---\n\n<!-- @meta{layout=divider, hide} -->\n\n# Backstage\n\n---\n\n# Rehearsal notes\n\n---\n\n<!-- @meta{class=divider, carry} -->\n\n# Results\n\n---\n\n<!-- @meta{class=content, carry} -->\n\n# Revenue\n\n---\n\n<!-- @meta{layout=divider, variant=light} -->\n\n# A closer look\n\n---\n\n```md\n<!-- @meta{layout=divider} -->\n```\n\n# Code, not a divider\n",
+  "F13-sections.md": "---\npalette: lattice\n---\n\n# Cover\n\n---\n\n# Agenda\n\n---\n\n<!-- @meta{layout=divider, hide} -->\n\n# Backstage\n\n---\n\n# Rehearsal notes\n\n---\n\n<!-- @meta{class=divider, carry} -->\n\n# Results\n\n---\n\n<!-- @meta{class=content, carry} -->\n\n# Revenue\n\n---\n\n<!-- @meta{layout=divider, variant=light} -->\n\n# A closer look\n\n---\n\n```md\n<!-- @meta{layout=divider} -->\n```\n\n# Code, not a divider\n",
 };
 const fixture = (name) => FIXTURES[name];
 const texts = (doc) => doc.units.map((_, i) => doc.unitText(i).trim());

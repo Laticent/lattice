@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · Backdrop keep-outs"
 footer: "Q3 operating review · Board pack"

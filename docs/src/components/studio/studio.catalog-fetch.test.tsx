@@ -25,7 +25,7 @@ vi.mock('@/components/DeckPreview', () => ({
 	default: ({ 'aria-label': label }: { 'aria-label'?: string }) => <div data-testid="deck-preview">{label}</div>,
 }));
 
-const options = { themeBase: '/themes/', engineUrl: '/e.js', runtimeUrl: '/r.js' } as never;
+const options = { themeBase: '/palettes/', engineUrl: '/e.js', runtimeUrl: '/r.js' } as never;
 const CATALOG_URL = '/studio/component-catalog.json';
 
 /** One catalog entry, trimmed to the fields the shell actually reads. */

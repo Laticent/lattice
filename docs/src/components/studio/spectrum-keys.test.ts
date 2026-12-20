@@ -62,7 +62,7 @@ describe('reading and writing one axis', () => {
 	});
 
 	it('the deck panel writes one line and the row reads back what renders', () => {
-		let src = '---\ntheme: indaco\n---\n\n## A\n';
+		let src = '---\npalette: indaco\n---\n\n## A\n';
 		src = writeSpectrumAxis(src, 'spectrum', 'edge', 'left');
 		src = writeSpectrumAxis(src, 'spectrum', 'weight', 'thick');
 		expect(src).toMatch(/^spectrum: "?left thick"?$/m);

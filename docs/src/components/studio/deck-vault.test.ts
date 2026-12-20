@@ -21,7 +21,7 @@ const mem = installMemoryStorage();
 const INDEX = 'lattice-studio-deck-index';
 /** A fresh channel name per test, so two tests' tabs never hear each other. */
 let channels = 0;
-const deckA = '---\ntheme: cuoio\n---\n# Alpha\n\n- one\n- two\n';
+const deckA = '---\npalette: cuoio\n---\n# Alpha\n\n- one\n- two\n';
 const deckB = '# Beta\n\n- three\n';
 let vault: VaultHandle;
 const text = async (path: string) => (await vault.read(path)).text();

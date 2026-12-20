@@ -8,7 +8,7 @@ summary: A user reported indaco's dark bookends and split rails reading washed o
 **2026-08-11 · PR on `claude/indeco-contrast-issues-yuj6px`**
 
 **Area:** `lib/base/base.tokens.css`, `lib/base/base.modifiers.css`,
-`lib/components/statement/split-panel/`, `themes/indaco.css`, `themes/cuoio.css`,
+`lib/components/statement/split-panel/`, `palettes/indaco.css`, `palettes/cuoio.css`,
 `tools/check-slide-contrast.js`, `tools/contrast-audit.js`
 
 ## The report
@@ -138,7 +138,7 @@ describe the wrong surface.) The curation targets the canvas, not this panel.
 had already articulated this exact failure — *"The cycle it derives from is
 hand-curated per theme; its ink was not, and it showed"* — and its recipe is: hold
 hue and chroma, move only lightness, solve against the real surface. Applied here
-via `ensureContrast` (`lib/theme/color.js`), seeded from `#ADC1CE` (the hex 68%
+via `ensureContrast` (`lib/palette/color.js`), seeded from `#ADC1CE` (the hex 68%
 white composites to over `#003D66`, i.e. the color already on screen):
 
     indaco  --on-dark-secondary  #ADC1CE 6.08:1  →  #BDD1DE 7.17:1

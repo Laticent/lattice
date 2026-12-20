@@ -206,7 +206,7 @@ One member-shaped exception stays: a mark too small to hit is not addressable �
 
 ## 7. The non-color channel — one channel, a width rule, and a re-diagnosis
 
-**The channel:** `--chart-cat-{1..N}-texture`, consumed by the shared fill recipe as `fill: var(--chart-cat-N-texture, var(--chart-cat-N-fill))`. This mirrors what `--cat-N-texture` already does for categorical Mermaid and what `base.print-textures.css` already does for print. The chart family never adopted it, which is why its coverage is **45 hand-written `!important` rules in `themes/a11y-base.css` and 42 more in `base.print-textures.css`**.
+**The channel:** `--chart-cat-{1..N}-texture`, consumed by the shared fill recipe as `fill: var(--chart-cat-N-texture, var(--chart-cat-N-fill))`. This mirrors what `--cat-N-texture` already does for categorical Mermaid and what `base.print-textures.css` already does for print. The chart family never adopted it, which is why its coverage is **45 hand-written `!important` rules in `palettes/a11y-base.css` and 42 more in `base.print-textures.css`**.
 
 **Killing the dome is what makes the channel possible — the load-bearing dependency between §1 and §7.** SVG `fill` cannot take a CSS gradient, so pie and quadrant emit `style="fill:url(#grad)"`, an inline style that outranks any non-`!important` rule. A *flat* fill is a plain `var()`, so the channel resolves in the normal cascade. The `!important` arms race is a symptom of the gradient, not of accessibility.
 
@@ -317,7 +317,7 @@ Benefit column: **D** = fixes a reading defect · **U** = uniformity only.
 
 - `test/unit/components/cartesian.test.js` reads `chart-family.css` and fails when the `FS` table drifts. Any type change moves both.
 - `test/unit/palette/chart-contrast.test.js` and `design/theming.md`'s procedure both score "each chart's deep gradient stop". That stop stops existing for pie and quadrant. Both need rewriting, and `chart-family.style.md` § Fill finish — which records the flat variant as *held* — needs replacing with the decision (and with Option B recorded as the scored runner-up).
-- `themes/a11y-base.css` (45 rules) and `base.print-textures.css` (42 rules) collapse into one recipe. **Highest-risk slice**, because `texture-polarity.test.js` gates a specificity lockstep between onyx's polarity pins and the a11y re-assertion, and that pairing has broken once.
+- `palettes/a11y-base.css` (45 rules) and `base.print-textures.css` (42 rules) collapse into one recipe. **Highest-risk slice**, because `texture-polarity.test.js` gates a specificity lockstep between onyx's polarity pins and the a11y re-assertion, and that pairing has broken once.
 - `docs/src/lib/chart-anima.ts`'s `ChartRole` union widens; the `roles` array shape is read by tests, and the CSS build does not populate it for the five HTML members (§5).
 - Pixel baselines, `check-chart-fit`, `check-chart-responsiveness`, `npm run scorecard`.
 - `chart-family.docs.md` § "Motion + mark-detail support, by member" is already stale (it lists none of the eight Cartesian members) and is replaced by the manifest declaration plus a `check-render-nature` sibling gate.

@@ -9,7 +9,7 @@ own install and `npm run build`: never a published package, CDN copy, foreign `d
 install or build fails, **stop and say so first**; report no numbers.
 
 **The visual contract is `lattice.css`.** Layouts are palette-blind: every color is a `var(--token)`;
-themes (`themes/<name>/<name>.css`) supply the tokens.
+themes (`palettes/<name>/<name>.css`) supply the tokens.
 
 This file is an **index**. Each line is the operative rule plus a pointer; the full text and the
 rationale live in the pointed-to doc, and **the pointed-to text is binding**. Read it before

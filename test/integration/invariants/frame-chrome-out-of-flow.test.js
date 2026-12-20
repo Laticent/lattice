@@ -67,7 +67,7 @@ const { renderHtml } = require('../../helpers/semantic-render');
 // .scratch/invariant-decks/, hence the climb to the repo's own asset.
 const DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 header: "Running Header"
 footer: "Footer Text"
 logo: sample:logo-acme-mark.svg
@@ -128,7 +128,7 @@ const PAIRS = [
 // loudly rather than passing vacuously if that ever stops being true.
 const RAIL_DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 size: portrait
 autosplit: on
 finish: atrium
@@ -252,7 +252,7 @@ describe('frame chrome stays out of flow under a slide finish (real render)', ()
 // component was fine.
 const SWEEP_DECK = `---
 marp: true
-theme: indaco
+palette: indaco
 header: "Sweep"
 footer: "Sweep"
 pagination: true

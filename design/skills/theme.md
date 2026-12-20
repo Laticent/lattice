@@ -1,6 +1,6 @@
 ---
 name: theme
-description: "Use when creating a new palette (`themes/<name>/<name>.css`): the token contract, AA contrast, categorical colors and both modes."
+description: "Use when creating a new palette (`palettes/<name>/<name>.css`): the token contract, AA contrast, categorical colors and both modes."
 kind: make
 studio: true
 ---
@@ -9,12 +9,12 @@ studio: true
 
 Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 
-> Author a new palette (`themes/<name>/<name>.css`) that recolors every deck, holds WCAG
+> Author a new palette (`palettes/<name>/<name>.css`) that recolors every deck, holds WCAG
 > AA everywhere text bears, and reads like ink on paper — not a rainbow.
 
 **Read this when** you are asked to create a brand palette, a color scheme, or a
-new theme. **You'll produce** two files: `themes/<name>/<name>.css` (the palette) and
-`themes/<name>-dark/<name>-dark.css` (a 3-line dark wrapper).
+new theme. **You'll produce** two files: `palettes/<name>/<name>.css` (the palette) and
+`palettes/<name>-dark/<name>-dark.css` (a 3-line dark wrapper).
 
 ---
 
@@ -70,18 +70,18 @@ A theme is one CSS file that declares **CSS custom properties (tokens) only** an
 
 ## Where it lives
 
-- **Files**: `themes/<name>/<name>.css` + `themes/<name>-dark/<name>-dark.css`.
+- **Files**: `palettes/<name>/<name>.css` + `palettes/<name>-dark/<name>-dark.css`.
 - **The engine token layer** you inherit from: `lib/base/base.tokens.css` (the one
   `*.tokens.css` file — the sanctioned home for `--token:#hex`).
-- **The reference themes** to copy from: `themes/indaco/indaco.css` (cool) and
-  `themes/cuoio/cuoio.css` (warm, the default) — their `--cat-*` **values** are the current three-layer
+- **The reference themes** to copy from: `palettes/indaco/indaco.css` (cool) and
+  `palettes/cuoio/cuoio.css` (warm, the default) — their `--cat-*` **values** are the current three-layer
   cycle, so copy them freely.
 - **⚠️ Two stale neighbors — trust this skill's model over them.** `indaco.css`'s own
   header comment and the `TODO(palette)` checklist the scaffold stamps still describe
   the *retired* "L≈83/L≈60 band" model, the fixed-non-flipping ink, and retired token
   names (`--diagram-band-*`, `--cat-blue`, `--chart-1..6`, `--dark-*`). The token
   **values** they carry are correct; their **explanatory prose** is not — follow the
-  three-layer recipe below, not those comments. `themes/palette-audit.md` scored its
+  three-layer recipe below, not those comments. `palettes/palette-audit.md` scored its
   categorical proposals under the retired model — **do not copy its `--cat-*` values**;
   it stays valid only for the separate chart palette.
 - **Commands**:
@@ -90,7 +90,7 @@ A theme is one CSS file that declares **CSS custom properties (tokens) only** an
     its stale prose), and stamps the `<name>-dark.css` wrapper.
   - `npx @laticent/lattice test/integration/baseline-decks/gallery.md /tmp/x.pdf
     -p <name>` — render a broad component gallery in your palette (`-p`/`--palette`
-    overrides the deck's `theme:`).
+    overrides the deck's `palette:`).
   - `npx @laticent/lattice examples/diagram-narration.md /tmp/x.pdf -p <name>` —
     verify Mermaid diagram colors.
   - `node tools/contrast-audit.js`, `node tools/cvd-audit.js` — contrast tooling.
@@ -145,7 +145,7 @@ A theme is one CSS file that declares **CSS custom properties (tokens) only** an
    so that one field is what enrolls your theme in the full 122-token contract. There is no list
    to edit there. Add the theme's two stylesheets to `.vscode/settings.json` under
    `markdown.marp.themes`, which is still a hand list. The theme contract
-   (`lib/theme/contract.js`) needs no edit either: `test/unit/palette/theme-contract.test.js`
+   (`lib/palette/contract.js`) needs no edit either: `test/unit/palette/theme-contract.test.js`
    scores every pair in it on every theme it finds, in both modes.
 5. Run `node --test test/unit/palette/*.test.js`.
 
@@ -153,7 +153,7 @@ A theme is one CSS file that declares **CSS custom properties (tokens) only** an
 
 ## The contract / skeleton
 
-A base palette's spine (from `themes/indaco/indaco.css`):
+A base palette's spine (from `palettes/indaco/indaco.css`):
 
 ```css
 /* @theme verdigris */          /* MUST match the filename — and it is the ONLY
@@ -359,7 +359,7 @@ The **dark variant in full** — this is the whole file:
 
 ## Canonical sources
 
-- `themes/README.md` — theme anatomy, declaration order, dark-variant mechanics.
+- `palettes/README.md` — theme anatomy, declaration order, dark-variant mechanics.
 - `design/theming.md` — the full variable contract, the Mermaid palette contract,
   the categorical cycle, the chart-family palette, CVD palettes.
 - `engineering/textures.md` — the categorical `--cat-N-texture` adoption channel

@@ -25,13 +25,13 @@ import { expect, gotoStudio, railButtons, setEditorContent, test } from './studi
 // the thing under test is what lands in the frame.
 
 const PASTED_BELOW_FRONT_MATTER = `---
-theme: indaco
+palette: indaco
 pagination: true
 ---
 
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Pasted deck"
 ---

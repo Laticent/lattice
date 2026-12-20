@@ -52,7 +52,7 @@ cadence and most of the pain goes with it — no new artifact class, no deletion
 | `lib/components/**/*.gallery.{light,dark}.pdf` | 150 | 1,602 | 58.3 MiB |
 | `exemplars/` | 45 | — | — |
 | `examples` + `exemplars` combined | 203 | 2,095 | 73 MB |
-| misc (`design/`, `themes/`, `test/`, `dist/marp-kit`, `engineering/`) | 6 | — | — |
+| misc (`design/`, `palettes/`, `test/`, `dist/marp-kit`, `engineering/`) | 6 | — | — |
 | **Total** | **359** | **4,033** | **~146 MB — 75.9% of the tracked tree** |
 
 198 deck sources carry a committed PDF (201 today). Note the gate covers **122**
@@ -273,7 +273,7 @@ gate any per-PR use.
 ## 7. Who owns what — corrected
 
 Almost every layer already blesses its own contract, cheaply and in text. A bad
-`--brand-canvas` in `themes/indaco.css` is rejected in **4.6 s**, naming 30 failing
+`--brand-canvas` in `palettes/indaco.css` is rejected in **4.6 s**, naming 30 failing
 token pairs with measured ratios and a prescribed OKLCH fix, with zero PDFs
 rendered. `palette:bless` writes keyed, ratchet-only baselines. `tools/check-ownership.js`
 holds **70** such gates and runs in **6.6 s**.

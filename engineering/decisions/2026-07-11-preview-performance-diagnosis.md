@@ -275,7 +275,7 @@ lazily so a miss degrades to the graceful null; `onFirstRender` now fires on the
 dismissed over a still-blank live frame; the first-time gate was widened to the app's own
 returning-user test (`deck-index` OR any `src-` key OR `settings.onboarded`) so an edited
 newcomer no longer gets a stale-welcome flash; the kept `@font-face` `url(fonts/…)` refs
-(which 404'd at `/studio/`) are rewritten to the absolute themes/ base so the SSG slide
+(which 404'd at `/studio/`) are rewritten to the absolute palettes/ base so the SSG slide
 uses the real faces; and the decorative overlay is `pointer-events:none` from the start.
 
 ### B. FRAME — stop re-parsing everything on every write (front-end + engine)

@@ -1145,7 +1145,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   `style: ":root{color-scheme:dark}"` came out white (the export copies only `--*` properties onto the
   slide, so the author's dark stays on `<html>`). Rule: **never put `color-scheme` on the slide from a
   root rule.** Dark themes and `section.dark` set it on the slide on purpose, with their own selector.
-- **Guard:** `test/unit/engine/css-scope.test.js` packs every `lib/` and `themes/` stylesheet and
+- **Guard:** `test/unit/engine/css-scope.test.js` packs every `lib/` and `palettes/` stylesheet and
   fails on any packed selector that puts a `section` type selector below the slide compound
   (`nestsSlide`: a structural parse of compounds and combinators; `:where()`/`:is()` arms followed,
   `:not()`/`:has()` not). It catches `:where(section.x) .a`, `:where(.a) > section.x`, `.x section.x`,

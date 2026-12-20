@@ -12,7 +12,7 @@
 
 :is(section.map, figure.chart-frame) .map-figure {
   /* The land an unnamed region takes: the sequential ramp's "no data" fill, `--seq-empty` (16% of the muted mark over
-   * the page, curated by tools/curate-chart-solids.js). Every --seq-N clears it by 1.25:1 (lib/theme/ramps.js), so
+   * the page, curated by tools/curate-chart-solids.js). Every --seq-N clears it by 1.25:1 (lib/palette/ramps.js), so
    * the faintest class never sinks into the land. A diverging map's land is `--div-empty` (the rule below). */
   --map-base: var(--seq-empty, light-dark(#E6E7EA, #020203));
   /* THE RAMP'S EDGE INK, for the one finish that draws a region's edge in it (etch): the first category's ink unless
@@ -104,7 +104,7 @@
  * diverging step table, which never crosses the middle (chart-family.styles.generated.css).
  *
  * A region at the center (`--div-5`) and a region with no row (`--div-empty`, dotted) are two fills and two edges:
- * the middle stands 1.25:1 off the empty land (lib/theme/ramps.js). */
+ * the middle stands 1.25:1 off the empty land (lib/palette/ramps.js). */
 :is(section.map, figure.chart-frame) .map-region--div[data-div="1"] { fill: var(--div-1); }
 :is(section.map, figure.chart-frame) .map-region--div[data-div="2"] { fill: var(--div-2); }
 :is(section.map, figure.chart-frame) .map-region--div[data-div="3"] { fill: var(--div-3); }

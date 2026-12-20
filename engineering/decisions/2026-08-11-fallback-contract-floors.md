@@ -45,7 +45,7 @@ depends on the human noticing.
 
 ## 2. Where the contract lives: the token's own name
 
-The issue's open question was where to put a contract — `lib/theme/derive.js`,
+The issue's open question was where to put a contract — `lib/palette/derive.js`,
 the manifest schema, or a new table — with the constraint that it be **one
 source, not a second hand-kept list**.
 
@@ -105,7 +105,7 @@ cannot disagree about what a fallback chain is:
 
 *Two earlier drafts of this table were wrong, and both are recorded rather than swapped.* The first published **555 / 299 / 79**. Those are the pre-strip
 figures: the first probe was written before the gate learned to strip `//` line
-comments from `.js`, so it counted a JSDoc line in `lib/theme/derive.js`
+comments from `.js`, so it counted a JSDoc line in `lib/palette/derive.js`
 documenting this very pattern (`var(--cat-N-ink, var(--cat-N-mark))`) as a real
 read of a token named `--cat-N-ink`. Recorded rather than silently swapped:
 `2026-08-10-fallback-exit-ledger.md` §2 makes exactly this point about exactly

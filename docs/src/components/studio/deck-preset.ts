@@ -43,14 +43,14 @@ export const PRESET_KEYS: readonly string[] = ENGINE.PRESET_KEYS;
  * choice the look picker must not undo. So these never count as drift from the preset, Reset never
  * clears them, and a picker tile keeps them — the tile shows the preset in the deck's own palette.
  */
-export const AUTHOR_KEYS: readonly string[] = ['theme', 'color-mode'];
+export const AUTHOR_KEYS: readonly string[] = ['palette', 'color-mode'];
 
 /** Keys the engine reads at COLUMN 0 only (`topLevelRegisterValue`): an indented line is someone else's key. */
-const TOP_LEVEL_KEYS = new Set(['theme', 'color-mode', 'backdrop']);
+const TOP_LEVEL_KEYS = new Set(['palette', 'color-mode', 'backdrop']);
 /** Keys whose value is more than one word (`chart-finish: tone ink`, `backdrop: 40 clear`): read whole, not as a bare name. */
 const MULTI_WORD_KEYS = new Set(['chart-finish', 'backdrop', 'spectrum', 'card-spectrum', 'trim-spectrum']);
 /** Keys read case-sensitively: a saved palette is matched by its name as written. */
-const CASE_KEPT_KEYS = new Set(['theme']);
+const CASE_KEPT_KEYS = new Set(['palette']);
 export const PRESET_NAMES: readonly string[] = ENGINE.PRESET_NAMES;
 /** The preset a deck with no `preset:` key is on — the house default, named. */
 export const DEFAULT_PRESET = 'classic';
@@ -85,7 +85,7 @@ export function presetRecommendation(source: string, key: string): string | null
 	if (ownValue(source, key) !== undefined) return null;
 	if (key === 'color-mode') {
 		// A color word in the deck-wide `class:` is the pre-1.0 form: the engine ignores it, so it pins nothing.
-		if (/-dark$/.test(ownValue(source, 'theme') ?? '')) return null;
+		if (/-dark$/.test(ownValue(source, 'palette') ?? '')) return null;
 	}
 	const span = frontMatterKeySpan(source, 'preset');
 	if (!span || span.indent) return null;
@@ -113,7 +113,7 @@ export function presetAutoLabel(
 /**
  * A TOP-LEVEL key's value as the ENGINE reads it (lib/core/front-matter-key.js `topLevelFrontMatterValue` +
  * `frontMatterScalar`): quotes and a trailing comment cut, a comment-only value '', an indented line ignored.
- * The deck panel's Theme, Color mode and class reads go through this, so `theme: # todo` or
+ * The deck panel's Theme, Color mode and class reads go through this, so `palette: # todo` or
  * `class: lead # dark later` shows what renders rather than the comment.
  */
 export function deckScalar(source: string, key: string): string {
@@ -145,7 +145,7 @@ function ownValue(source: string, key: string): string | undefined {
 	if (!span || (span.indent && TOP_LEVEL_KEYS.has(key))) return undefined;
 	const line = source.slice(span.start, span.end);
 	const raw = line.slice(line.indexOf(':') + 1).trim();
-	// Empty as the ENGINE reads it: no value, a comment only, or a quoted empty string (`theme: ""`), which
+	// Empty as the ENGINE reads it: no value, a comment only, or a quoted empty string (`palette: ""`), which
 	// `frontMatterScalar` also reads as '' — so the preset applies, in the render and here alike.
 	if (raw === '' || raw.startsWith('#') || ENGINE.frontMatterScalar(raw).trim() === '') return undefined;
 	// A multi-word value through the engine's own scalar rule (quotes, a trailing comment), its words
@@ -232,7 +232,7 @@ export const PRESET_SAMPLE = `
  * The sample deck for preset `name`'s tile: the deck's OWN front matter — so the tile renders in
  * the deck's theme and color mode — with `preset:` set to `name` and every preset-family key the
  * author wrote removed, so each tile shows the preset rather than the author's overrides of it.
- * The author's `theme:` and `color-mode:` stay (`AUTHOR_KEYS`, through `clearPresetOverrides`): they
+ * The author's `palette:` and `color-mode:` stay (`AUTHOR_KEYS`, through `clearPresetOverrides`): they
  * beat a preset's recommendation on the real deck too, so the tile shows what a pick would render.
  * `size:` is dropped too: every tile box is 16:9 and the frame scales by width, so a portrait or
  * square deck would show only the top of the sample, cutting off the cards it was chosen for.

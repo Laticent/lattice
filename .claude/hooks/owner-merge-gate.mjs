@@ -1358,7 +1358,7 @@ export const AFK_NEVER = [
   /^CLAUDE\.md$/,
   /sanitize/i,
   // Visual surfaces and dependencies, as merge-eligible's NEVER_PATHS lists them (owner, 2026-12-06).
-  /^lib\/(components|base|plugins|finishes|tokens|theme|typography|layout|forms|motion|shared|exemplars|samples)\//,
+  /^lib\/(components|base|plugins|finishes|tokens|palette|typography|layout|forms|motion|shared|exemplars|samples)\//,
   /\.css$/i,
   /\.(png|jpe?g|webp|gif|svg|pdf|pptx|woff2?|ttf|otf)$/i,
   /(^|\/)package(-lock)?\.json$/i,

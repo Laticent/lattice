@@ -368,7 +368,7 @@ driven on this branch rather than argued from a proxy.
 | Studio — Present | The Present button, same session | Full-bleed render keeps endpoint labels, ticks and the crossing legible |
 | Accessibility tree | Chromium CDP `Accessibility.getFullAXTree` | All seven expose a correct name and a description carrying the real numbers — and it caught "down 1 points", which no unit arm could |
 | Print texture channel | `color-mode: print` render of the demo deck | Series separate by hatch, not hue |
-| CVD texture channel | The deck rendered under `theme: a11y-deuteranopia` | The waterfall's three registers survive total loss of color as three distinct textures: diagonal hatch for the rise, horizontal for falls, dot grid for anchors |
+| CVD texture channel | The deck rendered under `palette: a11y-deuteranopia` | The waterfall's three registers survive total loss of color as three distinct textures: diagonal hatch for the rise, horizontal for falls, dot grid for anchors |
 
 **What `golden-diff`'s "42 slides changed" actually means, checked rather than
 assumed.** The chart BUCKET gallery (`lib/components/chart/chart.gallery.md`) is

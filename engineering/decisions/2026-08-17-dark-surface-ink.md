@@ -120,7 +120,7 @@ the `--cat-N-ink` defect exactly — a value repaired to the graphical floor and
 then painted as label text.
 
 **Decision: derive it.** `code-inline-fg` joins `REQUIRED_TOKENS` in the `ink`
-group and is derived in `lib/theme/derive.js`, repaired against **both**
+group and is derived in `lib/palette/derive.js`, repaired against **both**
 canvases:
 
 ```js

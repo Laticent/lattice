@@ -291,7 +291,7 @@ to this change:
   PowerPoint.
 - The kit flags both split slides because the running footer is truncated in the narrow dark panel (the
   Lattice PDF truncates it too and does not flag it); a footer-width question, not the coda.
-- A kit deck that names a palette the kit does not ship (`theme: indaco`) renders unstyled with no
+- A kit deck that names a palette the kit does not ship (`palette: indaco`) renders unstyled with no
   warning.
 
 Not reached: a real VS Code (its download host is blocked here), real PowerPoint or Keynote, and the

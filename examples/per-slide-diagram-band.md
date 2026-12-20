@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: onyx
+palette: onyx
 pagination: true
 header: "Lattice · per-slide diagram band"
 footer: "Feature deck"

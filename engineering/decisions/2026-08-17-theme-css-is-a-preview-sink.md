@@ -30,7 +30,7 @@ summary: >
 
 ## 1. What was reported, and why it is not the whole defect
 
-#1709, logged off-path by #1696's red-team lens, reads: `lib/theme/serialize.js`
+#1709, logged off-path by #1696's red-team lens, reads: `lib/palette/serialize.js`
 interpolates a Studio `description` into a `/* … */` header without escaping the
 terminator, so two characters end the comment and the remainder is live CSS in a sheet
 that composes straight into a same-origin, un-sandboxed preview frame. The prescribed
@@ -98,7 +98,7 @@ other cannot see.
 
 **Surface:** the built docs site served from `docs/dist`, driven in Chromium 131 through
 `window.LatticePlayground` — the shipped Rollup/esbuild bundles, the documented public API,
-the real `lib/theme/serialize.js` output, and the preview document assembled exactly as
+the real `lib/palette/serialize.js` output, and the preview document assembled exactly as
 `single-slide-render.ts` assembles it. Same probe, same payload, two builds:
 
 | | **PRE-FIX** (`main`) | **POST-FIX** |
@@ -234,7 +234,7 @@ unknown `https://` one does.
 
 ## 6. `flattenCssImports` — the other half, and the module move it forced
 
-`lib/theme/chain.mjs:106` still carried the naive `replace(/\/\*[\s\S]*?\*\//g, '')` — the
+`lib/palette/chain.mjs:106` still carried the naive `replace(/\/\*[\s\S]*?\*\//g, '')` — the
 exact strip #1696 removed from the engine store, one level down, in the one path whose input
 is caller-supplied by construction (`lattice-emulator.js --css`). It cannot tell an opener
 from the same two characters inside a string, so `content: "/*"` followed by `@import
@@ -367,7 +367,7 @@ strings, and embedded all three raw:
 
 | source | supplied by | reached the frame |
 |---|---|---|
-| the palette chain (`themes/<name>.css`) | `-p` / front matter; a Studio-saved theme is model-populated | yes |
+| the palette chain (`palettes/<name>.css`) | `-p` / front matter; a Studio-saved theme is model-populated | yes |
 | the `--css` layout sheet | the caller, by construction — it is a file path argument | yes |
 | the deck's front-matter `style:` block | **the deck author** | yes |
 

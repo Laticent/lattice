@@ -77,10 +77,10 @@ const pg = assetBase();
 // seed the sheet starts later, from studio-boot.ts, and a first visit's slide on Fast 4G came 1.5 s later (8.1 s
 // against 6.7 s, 12 boots each). Written tight: the page's raw HTML sits at its route-budget ceiling.
 // `credentials` is left out because 'same-origin' is fetch's default.
-const STUDIO_BAKE = { base: url(pg + 'studio-newcomer/'), sheet: '../themes/' + PREPARED_PREVIEW_FILE, palette: 'cuoio', deck: 'welcome' };
+const STUDIO_BAKE = { base: url(pg + 'studio-newcomer/'), sheet: '../palettes/' + PREPARED_PREVIEW_FILE, palette: 'cuoio', deck: 'welcome' };
 
 const options = {
-	themeBase: url(pg + 'themes/'),
+	themeBase: url(pg + 'palettes/'),
 	runtimeUrl: url(pg + 'lattice-runtime.js'),
 	engineUrl: url(engineAsset()),
 	// No Mermaid URL: the diagram library is the Mermaid plugin's payload, staged beside

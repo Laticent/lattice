@@ -130,7 +130,9 @@
         "\"function\": \"layout\"": "\"function\": \"arrangement\"",
         "\"bucket\": \"layout\"": "\"bucket\": \"arrangement\""
       },
-      "exclude": ["docs/src/lib/discovery.mjs"],
+      "exclude": [
+        "docs/src/lib/discovery.mjs"
+      ],
       "note": "discovery.mjs keeps the old /components/layout/ routes as MOVED_ROUTES keys: they are the redirects.",
       "retired": true
     },
@@ -164,9 +166,16 @@
         "lib/export/marp-*",
         "examples/marp-*",
         "**/*marp*.test.*",
-        "**/*marp*.spec.*"
+        "**/*marp*.spec.*",
+        "tools/vscode-harness/kit-deck.mjs",
+        "lib/export/bundle-front-matter.js",
+        "lib/core/settings-block-fold.js",
+        "test/unit/core/deck-front-matter-settings.test.js",
+        "test/unit/core/deck-front-matter.test.js",
+        "test/unit/core/preset-plumbing.test.js",
+        "docs/src/lib/deck-theme.bundle.test.ts"
       ],
-      "note": "YAML lines in md/mdx/yml, and a deck inside a code string (after a quote, a backtick or an escaped \\n). Never a code object key ({ theme: 'x' }): its readers are code, renamed with the identifiers. Never the Marp bridge's files: Marp's theme: stays theirs (R5 maps it)."
+      "note": "YAML lines in md/mdx/yml, and a deck inside a code string (after a quote, a backtick or an escaped \\n). Never a code object key ({ theme: 'x' }): its readers are code, renamed with the identifiers. Never the Marp bridge's files: Marp's theme: stays theirs (R5 maps it). The Marp bridge's own files and tests are excluded: the bridge writes the deck's palette: as Marp's theme: and folds it back (lib/export/bundle-front-matter.js, lib/core/settings-block-fold.js), so their theme: lines are Marp's. tools/vscode-harness/kit-deck.mjs writes a plain Marp kit deck."
     },
     {
       "id": "palette-paths",
@@ -188,13 +197,13 @@
       "id": "palette-path-refs",
       "slice": "R4",
       "kind": "regex",
-      "pattern": "(?<![\\w./@~-])themes/|(?<=(?<![\\w.-])\\.\\.?/)themes/|(?<=@laticent/lattice/)themes/|\\.theme\\.css\\b",
+      "pattern": "(?<![\\w./@~-])themes/(?!\\))|(?<=(?<![\\w.-])\\.\\.?/)themes/|(?<=@laticent/lattice/)themes/|\\.theme\\.css\\b",
       "map": {
         "themes/": "palettes/",
         ".theme.css": ".palette.css"
       },
       "retired": true,
-      "note": "Only the palettes folder itself: bare themes/, ./themes/ and ../themes/, and the package export @laticent/lattice/themes/. Never a docs route (craft/themes/, guides/themes/), a URL in a test, Studio storage, or Marp's .vscode/themes/."
+      "note": "Only the palettes folder itself: bare themes/, ./themes/ and ../themes/, and the package export @laticent/lattice/themes/. Never a docs route (craft/themes/, guides/themes/), a URL in a test, Studio storage, or Marp's .vscode/themes/. Never the end of a regex literal (/^Search decks, themes/)."
     },
     {
       "id": "palette-code-paths",

@@ -58,7 +58,7 @@ wrapper to scaffold-only CSS"* — and the emulator's copy never received the fi
 fixed in one of the places it existed.
 
 **Be precise about the severity: that divergence was LATENT, not live.** The emulator only
-ever reads `themes/*.css`, which are all source-form with the space; the minified form is
+ever reads `palettes/*.css`, which are all source-form with the space; the minified form is
 served only to the browser, where the docs resolver handled it. So no shipped render was
 wrong. What the divergence demonstrates is that a fix applied to one copy does not reach
 the others — the standing cost of duplicated derivation, not a fire.
@@ -163,11 +163,11 @@ source file is itself a published export.
 
 **One pure resolver, two bindings** (the `lint-core` / `lint.js` shape, HARD RULE #7):
 
-- `lib/theme/chain.mjs` — PURE, fs-free, browser-safe. `themeChain(name, edges)` walks a
+- `lib/palette/chain.mjs` — PURE, fs-free, browser-safe. `themeChain(name, edges)` walks a
   `{ name → extends }` map and returns the ordered chain **parent-first**, so a child's
   `:root` overrides its parent at equal specificity (the order `loadPaletteWithImports`
   produces today). Cycles and unknown names terminate rather than throw.
-- `lib/theme/edges.generated.mjs` — the `{ name → extends }` map, baked from every manifest
+- `lib/palette/edges.generated.mjs` — the `{ name → extends }` map, baked from every manifest
   by `tools/build-theme-catalog.js`. Every runtime imports this ONE file: the CLI, the unit
   suite, and the browser bundle. It deliberately does not live in the docs catalog — that
   home is unreachable from Node, which is exactly how a second copy would start. (The
@@ -205,7 +205,7 @@ note claimed the opposite; see §3.
 - **Studio-authored themes are unaffected** — they register via `addThemes([{name, css}])`
   with no file and no manifest. The manifest drives *discovery of on-disk themes*, not
   registration in general.
-- **The published `themes/*.css` Marp export is unaffected** — the directives stay.
+- **The published `palettes/*.css` Marp export is unaffected** — the directives stay.
 - **Chain depth is 2 at most.** 18 of 32 declare `extends`; the deepest are the four
   `a11y-*` palettes (`a11y-deuteranopia` → `a11y-base` → `onyx`). This is a walk, not a
   graph problem.
@@ -331,5 +331,5 @@ Replacing the emulator's layout-CSS read with a plain `readFileOrDie` dropped th
 an imported sheet's tokens vanished from the render. The justification in the code ("the
 layout sheet never carries a theme-name import") was true of the default `dist/lattice.css`
 and false of the input the flag exists to accept. Fixed with `flattenCssImports` in
-`lib/theme/chain.mjs` — one named helper, `\s*` so it handles the minified form, for the one
+`lib/palette/chain.mjs` — one named helper, `\s*` so it handles the minified form, for the one
 input that has no manifest and never will.

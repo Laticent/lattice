@@ -24,7 +24,7 @@ describe('chunkStartLines', () => {
 	});
 
 	it('skips a front-matter block so slide 1 is the first real slide', () => {
-		const src = '---\ntheme: indaco\n---\n\n# A\n\n---\n\n# B\n';
+		const src = '---\npalette: indaco\n---\n\n# A\n\n---\n\n# B\n';
 		const starts = chunkStartLines(src);
 		expect(starts[1]).toBe(4); // first content line after the closing `---`
 		expect(starts[2]).toBe(8); // line after the slide separator
@@ -109,7 +109,7 @@ describe('buildVocabSets', () => {
 			packedNames: packVocabNames(live),
 			slotContract: live.slotContract,
 		});
-		const deck = '---\ntheme: indaco\n---\n\n<!-- @meta{layout=agenda} -->\n\n# A\n\n1. one\n2. two\n\n---\n\n<!-- @meta{layout=cards-grid, class=numbered} -->\n\n## B\n\n1. x\n   - y\n\n---\n\n<!-- @meta{layout=kpi, class=gallery} -->\n\n## C\n\n1. 3\n   - x\n';
+		const deck = '---\npalette: indaco\n---\n\n<!-- @meta{layout=agenda} -->\n\n# A\n\n1. one\n2. two\n\n---\n\n<!-- @meta{layout=cards-grid, class=numbered} -->\n\n## B\n\n1. x\n   - y\n\n---\n\n<!-- @meta{layout=kpi, class=gallery} -->\n\n## C\n\n1. 3\n   - x\n';
 		const rules = (v: unknown) => lintTextWith(deck, v).map((f: { rule: string; slide: number }) => `${f.slide} ${f.rule}`).filter((r: string) => /slot-contract|variant-inert|foreign-variant/.test(r)).sort();
 		expect(rules(buildVocabSets(shipped))).toEqual(['1 slot-contract', '2 variant-inert', '3 foreign-variant']);
 		expect(rules(buildVocabSets(shipped))).toEqual(rules(live));

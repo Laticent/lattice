@@ -17,7 +17,7 @@ converts between them:
 
 | Kind | In the repo | In the Studio (IndexedDB record) | In an exported `.zip` |
 |---|---|---|---|
-| Theme | flat `themes/<name>.css` + `<name>.manifest.json`; four separate folder walks read it | CSS + `essentials` | `<name>.css` + an envelope `manifest.json`; no theme manifest |
+| Theme | flat `palettes/<name>.css` + `<name>.manifest.json`; four separate folder walks read it | CSS + `essentials` | `<name>.css` + an envelope `manifest.json`; no theme manifest |
 | Component | `lib/components/<bucket>/<name>/` with `.manifest.json`, `.styles.css`, `.docs.md`, `.gallery.md`; `loadAll` walks it | manifest fields + CSS + skeleton | `<name>.css` + `<name>.skeleton.md` + envelope — the repo's file names differ |
 | Finish | a hand-kept row in `FINISH_REGISTER`, hand CSS in the shared `base.finish.css`, a hand-kept mirror in `finish-catalog.ts`, and a *second* hand-kept copy as a recipe in `PRESET_RECIPES` | recipe + generated CSS | `<name>.finish.css` + `<name>.recipe.json` + envelope |
 | Motion | none — examples live inline in decks | spec + poster + art (`kind:'scene'`) | `<name>.scene.json` + SVGs + envelope |
@@ -32,10 +32,10 @@ The consequences are concrete, and each was confirmed in source:
 - **The CLI can't use anything made in the Studio.** It reads themes only from its
   own install folder (`lattice-emulator.js:938`), and a component or finish reaches
   it only as CSS pasted into the deck. The theme zip's README tells the user to
-  "drop `<name>.css` into a deck's `themes/`"; the CLI has no such lookup.
+  "drop `<name>.css` into a deck's `palettes/`"; the CLI has no such lookup.
 - **A saved theme can hijack a shipped one.** `saveStudioTheme` accepts any valid
   slug, and `StudioShell.tsx:2945` checks saved themes first, so a theme saved as
-  `indaco` re-skins every deck in the workspace that says `theme: indaco`. Finishes
+  `indaco` re-skins every deck in the workspace that says `palette: indaco`. Finishes
   guard against this (`RESERVED_FINISH_NAMES`); themes, components and motion don't.
 - **Registration is four different chores.** A theme is a file drop plus a
   rebuild. A component is a folder plus a rebuild. A finish is four hand edits in
@@ -105,7 +105,7 @@ files, and which gate each file passes. Adding a kind means adding a row.
 
 | Type | Repo root | Required files | Optional files |
 |---|---|---|---|
-| `theme` | `themes/` | `manifest.json`, `.css` | `.essentials.json` (the Studio's inputs, so a theme reopens for editing) |
+| `theme` | `palettes/` | `manifest.json`, `.css` | `.essentials.json` (the Studio's inputs, so a theme reopens for editing) |
 | `component` | `lib/components/<bucket>/` | `manifest.json`, `.styles.css`, `.gallery.md` | `.docs.md`; `.transform.js`, which makes it a **code package** (§3.5) |
 | `finish` | `lib/finishes/` (new) | `manifest.json`, `.recipe.json` | none. The CSS is generated from the recipe (§3.6) |
 | `motion` | `lib/motion/` (new) | `manifest.json`, `.scene.json`, `.poster.svg` | `.art.svg` |
@@ -363,11 +363,11 @@ Each phase ships on its own and leaves the tree green.
 1. **Identity: the manifest's `name`.** Filenames and folder names are checked
    copies, and import rewrites them from the manifest. This extends the 2026-08-16
    theme rule to every kind.
-2. **Themes move into `themes/<name>/` folders**, like every other kind. Measured
-   cost: 67 non-test source files reference a theme path (`grep -rlE "themes/[${a-z'\"\` ]|'themes'|\"themes\""`
+2. **Themes move into `palettes/<name>/` folders**, like every other kind. Measured
+   cost: 67 non-test source files reference a theme path (`grep -rlE "palettes/[${a-z'\"\` ]|'themes'|\"themes\""`
    over `lib tools docs/src lattice-emulator.js build-css.js`, `.js/.mjs/.ts/.tsx/.astro`,
-   tests excluded; counting tests, JSON, YAML and shell raises it to about 150). The published `./themes/*.css`
-   import path survives through an `exports` remap to `./themes/*/*.css`.
+   tests excluded; counting tests, JSON, YAML and shell raises it to about 150). The published `./palettes/*.css`
+   import path survives through an `exports` remap to `./palettes/*/*.css`.
    Scheduled for phase 5.
 3. **The CLI keeps user packages in a user-global `~/.lattice`**, not a
    project-local folder. §6 records the reproducibility cost and what pays it down.
@@ -416,13 +416,13 @@ it is the record of what was wrong.
   schema's exact mutation corpus and requires every property to be carried by a
   shipped theme, so the fields land in phase 5, when every theme manifest is rewritten
   into its folder anyway. Until then a Studio-exported theme's stamped manifest is a
-  valid package but not yet a valid `themes/` manifest; phase 3 or 5 strips or accepts
+  valid package but not yet a valid `palettes/` manifest; phase 3 or 5 strips or accepts
   the two fields.
   Writing the failing arm of the identity gate found a real gap: a renamed component
   folder didn't fail anything, it vanished, because the walk only looked for
   `<folder>/<folder>.manifest.json`. `loadAll` had the same blind spot. The walk now
   lists a folder's lone manifest whatever its prefix, and the strict read names the
-  mismatch. The rest of the tool walks over `themes/` (contrast audits, the scorecard,
+  mismatch. The rest of the tool walks over `palettes/` (contrast audits, the scorecard,
   the docs portal) still read the folder directly; phase 5 moves them onto the spine
   when themes become folders.
 - **Phase 2, finishes become packages: done, pending the owner's export sign-off.**
@@ -537,7 +537,7 @@ it is the record of what was wrong.
   digit (the Studio has always saved "2024 Launch" as `2024-launch`); a theme or
   component name, used bare as a `@theme` or a class, may not. The motion
   `poster.svg` is optional, because the Studio has always allowed a scene without one. The `@theme` helpers moved out of
-  `parse.js` into `lib/theme/directive.js` (re-exported, API unchanged), so the spine's
+  `parse.js` into `lib/palette/directive.js` (re-exported, API unchanged), so the spine's
   browser bundle is 15.7 KB instead of 63 KB.
 - **Phase 4, the CLI's packages: done.** `lattice packages list | add | check | export
   | remove` (`lib/packages/cli.js`, dispatched from `lattice-emulator.js` before any
@@ -883,35 +883,35 @@ it is the record of what was wrong.
   pre-split backup lacks them). A refusal names the file and the field ("`chats` should be an
   object of chat histories by deck, but it is null") and says nothing was changed.
 - **Phase 5, themes into folders: done (2026-10-06); the motion library is not started.** Every
-  shipped theme is now `themes/<name>/<name>.css` beside `themes/<name>/<name>.manifest.json`, one
+  shipped theme is now `palettes/<name>/<name>.css` beside `palettes/<name>/<name>.manifest.json`, one
   folder per theme like every other kind, and `kinds.js` gives themes the `folder` layout. The one
   blocker recorded in `followups.d/2314-p4-themes-into-folders.md`, an external desktop wrapper
   that might read flat theme paths off disk, is gone: #2552 records that the desktop app is built in
-  this repository and does not exist yet, so no embedder outside the repo reads `themes/`.
-  - **The published path still resolves.** `package.json` `exports` maps `./themes/*.css` to
-    `./themes/*/*.css` and `./themes/*.manifest.json` to `./themes/*/*.manifest.json`, beside
-    `./themes/*`. Node ranks pattern keys by specificity, not by their order in the file (the
+  this repository and does not exist yet, so no embedder outside the repo reads `palettes/`.
+  - **The published path still resolves.** `package.json` `exports` maps `./palettes/*.css` to
+    `./palettes/*/*.css` and `./palettes/*.manifest.json` to `./palettes/*/*.manifest.json`, beside
+    `./palettes/*`. Node ranks pattern keys by specificity, not by their order in the file (the
     checker reordered them in a packed consumer and every subpath resolved the same), so the order
     is only for reading; the followup's "the more specific pattern has to come first" was wrong. Measured from a packed tarball on Node
-    22.22: `@laticent/lattice/themes/indaco.css` resolves to `themes/indaco/indaco.css`, the
-    manifest likewise, and `themes/theme.schema.json` and `themes/README.md` through `./themes/*`.
-    A pattern holds one `*`, so the folder path `@laticent/lattice/themes/indaco/indaco.css` does
+    22.22: `@laticent/lattice/palettes/indaco.css` resolves to `palettes/indaco/indaco.css`, the
+    manifest likewise, and `palettes/theme.schema.json` and `palettes/README.md` through `./palettes/*`.
+    A pattern holds one `*`, so the folder path `@laticent/lattice/palettes/indaco/indaco.css` does
     NOT resolve through `exports`; the flat name is the published one. A consumer that read
-    `node_modules/@laticent/lattice/themes/<name>.css` off disk must read the folder path now, and
+    `node_modules/@laticent/lattice/palettes/<name>.css` off disk must read the folder path now, and
     so must a CDN's raw file URL (unpkg, jsDelivr), which ignores `exports`.
-  - **A parked `themes/_name/` folder is skipped** by the gates and the builds, as every package
-    walk skips `_` folders. A flat `themes/_wip.css` used to be read by the theme gates; a deck
+  - **A parked `palettes/_name/` folder is skipped** by the gates and the builds, as every package
+    walk skips `_` folders. A flat `palettes/_wip.css` used to be read by the theme gates; a deck
     can still name `theme: _wip` and the CLI renders it, ungated, as it renders any folder it finds.
-  - **Outputs stay flat.** `dist/themes/<name>-min.css`, the Marp export's `themes/<name>.css`, the
+  - **Outputs stay flat.** `dist/palettes-min/<name>-min.css`, the Marp export's `palettes/<name>.css`, the
     Marp kit and the docs site's `…/playground/v/<hash>/themes/<name>.css` are build outputs and
     keep their layout: a Marp user still registers one folder of theme files.
   - **One walk.** `lib/packages/fs.js` `listFolderPackages` replaces `listFlatPackages` for the
-    theme gates in `check-ownership.js`. The tools and tests that listed `themes/` themselves go
-    through `lib/theme/files.js`: `themeEntries` keeps the old flat listing's shape (base names,
+    theme gates in `check-ownership.js`. The tools and tests that listed `palettes/` themselves go
+    through `lib/palette/files.js`: `themeEntries` keeps the old flat listing's shape (base names,
     loose files included) and `themePath` maps a base name back to its folder, so each walk changed
     in two calls, not in its logic. `themeTarget` writes a test's mutated copy of the corpus in the
     folder shape. The manifest-schema sweep reads the theme family as folders (the flat branch is
-    gone, and a parked `themes/_name/` is skipped by both walks), and each theme manifest's
+    gone, and a parked `palettes/_name/` is skipped by both walks), and each theme manifest's
     `$schema` is now `../theme.schema.json`.
   - **Why the tests were trusted after the move.** The walks that found nothing after the move
     FAILED rather than passing empty: the suite asserts "saw 0" in a dozen places (the theme set,
@@ -922,10 +922,10 @@ it is the record of what was wrong.
     library. See the next entry.
 - **Phase 5, the rest: done (2026-10-07).** Phase 5 is complete.
   - **The theme schema takes `type` and `format`** (trio follow-up 7, done; ticked 2026-12-11).
-    `themes/theme.schema.json` declares
+    `palettes/theme.schema.json` declares
     `"type": "theme"` and `"format": 1`, optional as in the component schema, and all 33 shipped
     manifests carry both (`new:theme` writes them). A theme the Studio or `lattice packages export`
-    writes is now a valid `themes/` manifest as written; `packages-spine.test.js` round-trips
+    writes is now a valid `palettes/` manifest as written; `packages-spine.test.js` round-trips
     `indaco` and `indaco-dark` through `writePackage` and validates the result. The two fields are
     one-value `enum`s, not `const`s: `manifest-schema-equivalence.test.js` holds the schema to the
     retired walker, which checks `enum` and has no `const` arm, so a `const` would have widened the
@@ -954,7 +954,7 @@ it is the record of what was wrong.
     are insert-only: no select, Share or Delete, and they never count toward the Library's
     total, so an empty shelf still reads as empty on the All tab.
 - **A palette a bundler can import: done (2026-10-07).** Found while proving the folder move
-  resolves through Vite (#2568): `import '@laticent/lattice/themes/cuoio.css'` fails in Vite 8.2.2
+  resolves through Vite (#2568): `import '@laticent/lattice/palettes/cuoio.css'` fails in Vite 8.2.2
   with `[postcss] ENOENT: no such file or directory, open 'lattice'`, on the folder layout and the
   old flat one alike, because the theme's first rule is Marp's `@import 'lattice'`. The fix
   publishes a second form rather than changing the theme file, which Marp still reads by name.
@@ -1069,7 +1069,7 @@ it is the record of what was wrong.
     The CLI's own renders did not move: 102 gallery slides and the 10 status-marker slides are
     pixel-identical before and after the fix, with no fuzz.
     `test/unit/css/border-image-none-shorthand.test.js` keeps the shorthand out of `lib/` and
-    `themes/`, and `engineering/gotchas/css.md` has the symptom.
+    `palettes/`, and `engineering/gotchas/css.md` has the symptom.
   - **Status.** Decided 2026-10-13 (p13): **(a), published.** The owner's reason is the product goal,
     not a named consumer: Lattice should be universal and hassle free, so an embedder gets live palette
     swap without running the engine. The recommendation had been (b) unless a consumer needed the swap.

@@ -93,15 +93,15 @@
  */
 
 const fs   = require('fs');
-const { themeEntries } = require('../lib/theme/files.js');
+const { themeEntries } = require('../lib/palette/files.js');
 const path = require('path');
 const { resolveTokenExpr } = require('../lib/core/resolve-token-expr.js');
 const { contrastRatio, hexToRgb, rgbToHex } = require('../lib/core/color.js');
-const { themeChain } = require('../lib/theme/chain.mjs');
-const { THEME_EDGES } = require('../lib/theme/edges.generated.mjs');
+const { themeChain } = require('../lib/palette/chain.mjs');
+const { THEME_EDGES } = require('../lib/palette/edges.generated.mjs');
 
 const ROOT       = path.join(__dirname, '..');
-const THEMES_DIR = path.join(ROOT, 'themes');
+const THEMES_DIR = path.join(ROOT, 'palettes');
 const BUNDLE     = path.join(ROOT, 'dist', 'lattice.css');
 
 // ── Surface catalog ─────────────────────────────────────────────────────────
@@ -365,7 +365,7 @@ const SURFACES = [
   },
   // ── word-cloud gradient · the theme's text tiers as word fills ──
   // The four tiers the gradient paints, keyed off weight (>=4.5 / >=3.5 / >=2.5 / >=1.5): `--seq-text-4` … `-1`, the
-  // ramp hue as words (lib/theme/ramps.js `textTiers`, THEME 1.0 §4.1). Text, so 4.5:1 on the canvas: the >=1.5 tier
+  // ramp hue as words (lib/palette/ramps.js `textTiers`, THEME 1.0 §4.1). Text, so 4.5:1 on the canvas: the >=1.5 tier
   // can set below the 18.66px large-text threshold (`sizeFromWeight` reaches 18.2px), so it owes the full AA bar.
   // test/unit/palette/ramps.test.js holds the rest (bg-alt, the top tier at 7:1, the order).
   ...['4', '3', '2', '1'].map((tier) => ({
@@ -718,7 +718,7 @@ const SURFACES = [
 // Ratios are floored to 2dp; DEGRADE_TOLERANCE absorbs the last digit.
 //
 // A NEW PALETTE WILL LAND HERE. `tools/new-theme.js` scaffolds from
-// `themes/indaco/indaco.css`, which carries two of these rows, so a fresh palette starts
+// `palettes/indaco/indaco.css`, which carries two of these rows, so a fresh palette starts
 // with two new keys and this gate goes red. That is the gate working: either
 // re-tune the two arms it names, or add the rows with the tracking issue in the
 // commit message. Do not delete the check.
@@ -781,7 +781,7 @@ function stripComments(css) { return css.replace(/\/\*[\s\S]*?\*\//g, ''); }
  * qualifiers, with no combinator.
  *
  * At-rules are entered rather than skipped, so a `:root` inside `@media`/`@supports`
- * is still read; none exists in `themes/` today, and silently dropping one later
+ * is still read; none exists in `palettes/` today, and silently dropping one later
  * would be the "skipped pair reads as a pass" failure this gate exists to avoid.
  */
 const ROOT_COMPOUND = /^(?::root|:root:root|:where\(:root\))(?:\[[^\]]*\]|:(?!:)[a-z-]+(?:\([^()]*\))?)*$/i;
@@ -793,7 +793,7 @@ const ROOT_COMPOUND = /^(?::root|:root:root|:where\(:root\))(?:\[[^\]]*\]|:(?!:)
  * specificity the engine default wins on source order and the palette's value is
  * silently discarded in the rendered PDF (#1527). `:root:root` is (0,2,0) and beats
  * the bundle's (0,1,0) whatever the order — which is exactly why four palettes
- * already reach `--panel-edge-mark` that way (themes/ardesia/ardesia.css, atelier, concrete,
+ * already reach `--panel-edge-mark` that way (palettes/ardesia/ardesia.css, atelier, concrete,
  * onyx; 2026-08-18-split-frame-edge-ownership.md) and why the status trios reach
  * `--pass` / `--warn` / `--fail` that way as of #1698.
  *
@@ -821,7 +821,7 @@ function rootSpecificity(compound) {
   // `:where()` contributes ZERO — but only for what is INSIDE it. `:where(:root):root` is
   // (0,1,0), not 0, so the test is the whole compound rather than its prefix; the prefix
   // form scored that selector 0 and would have ranked a real override below a plain
-  // `:root`. Nothing in `themes/` writes it today; a scorer that is wrong only on the
+  // `:root`. Nothing in `palettes/` writes it today; a scorer that is wrong only on the
   // shapes nobody uses yet is a trap for whoever uses one first.
   // `:where()` contributes ZERO, so its contents come out before anything is counted.
   // That is one rule rather than two special cases, and it gets every shape right:
@@ -905,7 +905,7 @@ function parseRootVars(css, into = { vars: {}, spec: {} }) {
 /**
  * A palette's chain, PARENT FIRST — the order a child overrides in.
  *
- * Delegated to `lib/theme/chain.mjs` + the generated manifest edges, which is the
+ * Delegated to `lib/palette/chain.mjs` + the generated manifest edges, which is the
  * canonical theme graph (2026-08-16-manifest-is-the-theme-contract.md). That note
  * is explicit that no stylesheet is parsed to discover it, and it records exactly
  * the drift a fresh `@import` regex reproduces: a `\s+`-anchored pattern misses a

@@ -17,7 +17,7 @@ const ROOT = join(__dirname, '../../../..');
 const req = createRequire(import.meta.url);
 const { lintText, buildVocab } = req(join(ROOT, 'lib/authoring/lint.js'));
 const vocab = buildVocab();
-const FM = '---\ntheme: cuoio\n---\n\n';
+const FM = '---\npalette: cuoio\n---\n\n';
 type Finding = { rule: string; severity: string; classToken?: string; message: string };
 const problems = (md: string): string[] =>
 	(lintText(FM + md, { vocab }) as Finding[]).filter((f) => f.severity === 'error' || f.severity === 'warning').map((f) => `${f.rule}: ${f.message}`);

@@ -18,12 +18,12 @@ const { frontMatterBlockOf, chunkBoundaryLines } = require('../../../lib/core/sl
 const slice = (src, from, to) => src.slice(from, to);
 
 test('the island: block end, YAML span and key spans in source offsets', () => {
-  const src = '---\ntheme: cuoio  # brand\n  nested : x\nempty:\n---\n# A\n';
+  const src = '---\npalette: cuoio  # brand\n  nested : x\nempty:\n---\n# A\n';
   const fm = frontMatterIsland(src);
   assert.equal(fm.end, src.indexOf('# A'));
   assert.equal(slice(src, fm.yamlFrom, fm.yamlTo), fm.yaml);
   assert.deepEqual(fm.keys.map((k) => [k.name, k.indent, slice(src, k.nameFrom, k.nameTo), slice(src, k.valueFrom, k.valueTo)]), [
-    ['theme', '', 'theme', 'cuoio  # brand'],
+    ['palette', '', 'palette', 'cuoio  # brand'],
     ['nested', '  ', 'nested', 'x'],
     ['empty', '', 'empty', ''],
   ]);
@@ -76,7 +76,7 @@ test('raw CRLF `---` then `---` is no front matter, as the engine reads it after
 
 test('the plugin admission reads a lone-CR front matter line by line, as the island finds it', () => {
   const { deckPluginList, deckClassTokens, writeDeckPlugins } = require('../../../lib/core/deck-plugins.mjs');
-  const src = '---\rtheme: x\rplugins: [mermaid]\rclass: kpi\r---\r# A\r';
+  const src = '---\rpalette: x\rplugins: [mermaid]\rclass: kpi\r---\r# A\r';
   assert.deepEqual(deckPluginList(src), ['mermaid']);
   assert.deepEqual(deckClassTokens(src), ['kpi']);
   assert.equal(writeDeckPlugins(src, ['mermaid', 'math']), src.replace('[mermaid]', '[mermaid, math]'));
@@ -85,8 +85,8 @@ test('the plugin admission reads a lone-CR front matter line by line, as the isl
 test('the plugin writer keeps an LF deck LF when its prose holds a stray CR (independent check, 2026-11-16)', () => {
   const { writeDeckPlugins } = require('../../../lib/core/deck-plugins.mjs');
   assert.equal(
-    writeDeckPlugins('---\ntheme: indaco\nmode: x\n---\n\n# Slide\n\nText with a stray \r here\n', ['mermaid']),
-    '---\ntheme: indaco\nmode: x\nplugins: [mermaid]\n---\n\n# Slide\n\nText with a stray \r here\n',
+    writeDeckPlugins('---\npalette: indaco\nmode: x\n---\n\n# Slide\n\nText with a stray \r here\n', ['mermaid']),
+    '---\npalette: indaco\nmode: x\nplugins: [mermaid]\n---\n\n# Slide\n\nText with a stray \r here\n',
   );
   assert.equal(writeDeckPlugins('# Slide\n\nText \r here\n', ['mermaid']), '---\nplugins: [mermaid]\n---\n\n# Slide\n\nText \r here\n');
 });
@@ -207,7 +207,7 @@ function rng(seed) {
   };
 }
 
-const KEYS = ['theme', 'class', 'mode', 'color-mode', 'footer', 'style', 'card-lift', 'a.b', '$x', 'preset', '1x'];
+const KEYS = ['palette', 'class', 'mode', 'color-mode', 'footer', 'style', 'card-lift', 'a.b', '$x', 'preset', '1x'];
 /**
  * Keys main's loose reader could not pick a line for: it read the key back out of its own regex with
  * `[A-Za-z_][\w-]*`, which stops at a `.` or `$` and fails on a leading digit (then the FIRST match at any indent
@@ -268,13 +268,13 @@ test('differential: the island readers equal the regexes they replaced on 4,000 
 test('lattice-deck: an fm-key per key line, with name and value parts in source offsets, and deck.settings', () => {
   const { latticeDeck } = require('../../../lib/authoring/squadra/lattice-deck.js');
   // A BOM and CRLF: S0 strips and folds them, and every span still indexes the author's text.
-  const src = '﻿---\r\ntheme: cuoio  # brand\r\nstyle: |\r\n  color: red\r\nfoo:\r\n  footer: nested\r\nclass: kpi\r\nclass: dark\r\n---\r\n\r\n# A\r\n';
+  const src = '﻿---\r\npalette: cuoio  # brand\r\nstyle: |\r\n  color: red\r\nfoo:\r\n  footer: nested\r\nclass: kpi\r\nclass: dark\r\n---\r\n\r\n# A\r\n';
   const { tree } = latticeDeck.parse({ text: src });
   const fm = tree.kids.find((k) => k.kind === 'front-matter');
   assert.deepEqual(
     fm.kids.map((k) => [k.kind, k.attrs.name, src.slice(k.parts.name.from, k.parts.name.to), src.slice(k.parts.value.from, k.parts.value.to), k.attrs.value, k.attrs.top]),
     [
-      ['fm-key', 'theme', 'theme', 'cuoio  # brand', 'cuoio', true],
+      ['fm-key', 'palette', 'palette', 'cuoio  # brand', 'cuoio', true],
       ['fm-key', 'style', 'style', '|', '|', true],
       ['fm-key', 'foo', 'foo', '', '', true],
       ['fm-key', 'footer', 'footer', 'nested', 'nested', false],
@@ -283,7 +283,7 @@ test('lattice-deck: an fm-key per key line, with name and value parts in source 
     ],
   );
   const settings = latticeDeck.facts['deck.settings'](tree);
-  assert.deepEqual([...settings.keys()], ['theme', 'style', 'foo', 'class']);
+  assert.deepEqual([...settings.keys()], ['palette', 'style', 'foo', 'class']);
   assert.equal(settings.get('class').attrs.value, 'dark', 'a repeated key: the last line wins (#3050, D1)');
   assert.equal(latticeDeck.facts['deck.settings'](latticeDeck.parse({ text: '# No front matter\n' }).tree).size, 0);
   assert.ok(latticeDeck.kinds.includes('fm-key'));

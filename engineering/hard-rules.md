@@ -69,7 +69,7 @@ anchors). Both are binding; the split tells you *where the enforcement lives*.
   escape ("live with the feature implementation") RELOCATES a code-level feature's demo;
   it never excused one. Judge the surface a human sees, not the directory the diff lands
   in (a mechanical `lib/` ⇒ deck rule would have flagged 15 of the 40 commits ending at
-  `4c9075c`: 21 touched `lib/` or `themes/`, 6 shipped a deck).
+  `4c9075c`: 21 touched `lib/` or `palettes/`, 6 shipped a deck).
   **Non-visual work still owes its EVIDENCE in the PR body** — the before/after numbers,
   the measured table, the arm that proves the thing can fail. *(discipline — no automated
   gate; the test is whether a reviewer can see the change without checking out the
@@ -567,7 +567,7 @@ lint/test catches a violation, *discipline* = no automated gate, so it's on you)
   what it buys. The neighbors still bind: #3 (no hex), #4 (the type tokens), #20 (no `margin`), #26 (no partial
   `@layer`).
   *(partly gated: `checkImportantBudget` in `tools/check-ownership.js`, via `build:check`, holds `!important` in
-  `lib/` and `themes/` to a per-file ratchet that only falls (a file not listed holds none; a file under its budget
+  `lib/` and `palettes/` to a per-file ratchet that only falls (a file not listed holds none; a file under its budget
   fails until the budget is lowered), and fails any listed file, exempt or budgeted, that carries no written reason). Bars 1, 3, 4 and 5 are the PR's evidence, graded by the card's checker (#28); the
   further gates are proposed in css-architecture §6.)*
 

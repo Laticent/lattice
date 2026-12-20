@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 4K
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · team-profile"
 ---

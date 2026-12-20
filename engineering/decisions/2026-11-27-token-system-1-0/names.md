@@ -65,8 +65,8 @@ command center.
 |---|---|---|---|
 | `--chart-catN` (12; slots 9–12 added in T4) | `--cat-N` | CORE, done T6 | the STRONG color, for marks, bars and boxes (THEME 1.0 §4.3, Rule 1) |
 | `--cat-N-fill` (12) | `--cat-N-pale` | CORE, done T6 | the PALE color, behind text only (§8.2, THEME 1.0 §4.3, Rule 2); "fill" says how it is used, not what it is |
-| `--cat-N-mark` (12) | `--cat-N-edge` | CORE, done T6 | a mark that stands 3:1 off the page under `--cat-on-mark` (`FAMILIES` in `lib/theme/contract.js`): deep under a light ink on the light face, light under a dark ink on the dark face |
-| `--cat-N-ink` (12), `--chart-catN-ink` (8) | `--cat-N-text` | CORE; `--cat-N-ink` done T6, `--chart-catN-ink` **held** (token note §9.12: it does not hold the values `--cat-N-ink` holds, so folding it moves the chart labels; the owner decides) | the category's hue as text on the page, 4.5:1 on `--bg` and `--bg-alt` (`FAMILIES`; `lib/theme/cat-ink.js`). Since T4 the two hold near-equal values, so they fold into one (§9.9) |
+| `--cat-N-mark` (12) | `--cat-N-edge` | CORE, done T6 | a mark that stands 3:1 off the page under `--cat-on-mark` (`FAMILIES` in `lib/palette/contract.js`): deep under a light ink on the light face, light under a dark ink on the dark face |
+| `--cat-N-ink` (12), `--chart-catN-ink` (8) | `--cat-N-text` | CORE; `--cat-N-ink` done T6, `--chart-catN-ink` **held** (token note §9.12: it does not hold the values `--cat-N-ink` holds, so folding it moves the chart labels; the owner decides) | the category's hue as text on the page, 4.5:1 on `--bg` and `--bg-alt` (`FAMILIES`; `lib/palette/cat-ink.js`). Since T4 the two hold near-equal values, so they fold into one (§9.9) |
 | `--on-mark` | `--on-cat` (new), `--on-mark` (kept) | CORE | done T6, a SPLIT (owner, 2026-12-04): `--on-cat` is the ink on the category solids and the neutral, required, Rule 1's ink; `--on-mark` stays the ink on the status solids. Every theme declares `--on-cat` at its `--on-mark` value |
 | `--cat-on-fill` | `--on-cat-pale` | CORE, done T6 | the ink on every pale color |
 | `--cat-on-mark` | `--on-cat-edge` | CORE, done T6 | the ink on every edge mark |
@@ -76,7 +76,7 @@ command center.
 
 | Today | 1.0 | Goes to | Why |
 |---|---|---|---|
-| `--heatmap-stepN` (percentages), `--heatmap-stepN-ink` | `--seq-N`, `--on-seq-N` (N 1–9) | CORE, done (token note §9.12, ramps): dropped; the heatmap paints `--seq-1`, `-3`, `-5`, `-7`, `-9`, and the finishes map a step to a step | real colors, built by one algorithm (lib/theme/ramps.js) |
+| `--heatmap-stepN` (percentages), `--heatmap-stepN-ink` | `--seq-N`, `--on-seq-N` (N 1–9) | CORE, done (token note §9.12, ramps): dropped; the heatmap paints `--seq-1`, `-3`, `-5`, `-7`, `-9`, and the finishes map a step to a step | real colors, built by one algorithm (lib/palette/ramps.js) |
 | `--seq-500` | `--seq-text-1` | CORE, done (token note §9.12, ramps): the word cloud's text tiers are `--seq-text-1..4`, built with the ramp | text on the page is its own job |
 | `--seq-50` … `--seq-900` (base-derived), `--seq-pole-low` `--seq-pole-high` | — | dropped (token note §9.12, ramps) | no component computes a ramp color |
 | `--ramp-hue` `--ramp-ink` | unchanged | helpers: the algorithm's input hue (`--ramp-hue`) and etch's ramp edge (`--ramp-ink`) | |

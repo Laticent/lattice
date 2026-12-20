@@ -73,7 +73,7 @@ front matter and render structurally-correct slides with no colors.
 Useful for verifying palette `var()` fallback behavior; not used in
 production.
 
-The palette themes (`themes/indaco/indaco.css`, `themes/cuoio/cuoio.css`, and 20+
+The palette themes (`palettes/indaco/indaco.css`, `palettes/cuoio/cuoio.css`, and 20+
 more) each:
 1. Declare their own `@theme <name>` directive at the top.
 2. Declare their own `@size` directives (Marp doesn't propagate these
@@ -85,7 +85,7 @@ more) each:
 The chain:
 
 ```
-themes/indaco/indaco.css   declares @theme indaco; imports 'lattice' (which is registered as lattice.css)
+palettes/indaco/indaco.css   declares @theme indaco; imports 'lattice' (which is registered as lattice.css)
                                                   ↓
 lattice.css         (bundled output) declares @theme lattice via lib/_theme.css
                                                   ↓
@@ -97,7 +97,7 @@ lattice.css         (bundled output) declares @theme lattice via lib/_theme.css
 
 Marp registers `lattice.css` and all the palette themes via
 the engine's theme set. Authors pick a palette via
-front-matter `theme:` directive.
+front-matter `palette:` directive.
 
 ---
 
@@ -135,7 +135,7 @@ integration docs.
 
 - `lib/_theme.css` — the `@theme lattice` declaration that turns the
   bundle into a registered Marp theme.
-- `themes/README.md` — palette authoring contract.
+- `palettes/README.md` — palette authoring contract.
 - `design/theming.md` — how palettes map their tokens onto Lattice's
   structural surface.
 - (the BYO marp-cli config has been retired — the owned engine is the only render path)

@@ -2,16 +2,16 @@
 status: shipped
 summary: >
   A Studio-generated theme painted solid black Mermaid subgraph boxes and lost the
-  canvas of every dark/divider slide in the real export, because lib/theme/derive.js's
+  canvas of every dark/divider slide in the real export, because lib/palette/derive.js's
   REQUIRED_TOKENS omitted tokens the engine reads with NO SAFE DEFAULT — no :root
   default in the base layer and no var() fallback at the read — and no gate could see
-  it, since every theme gate scans themes/ and a generated theme never lands there.
+  it, since every theme gate scans palettes/ and a generated theme never lands there.
   Fixed by deriving the three missing families (12 --cat-N-ink, 6 --c-* containment,
   --spectrum/-vertical/-end; 83 → 104 tokens) and, more importantly, by replacing the
   hand-kept list with a COMPUTED obligation: checkNoSafeDefaultTokens derives the set
   from the shipped palettes' vocabulary, the engine's :root declarations, and the
   fallback-free reads in lib/**, so the next such token is caught by the machine. The
-  ink solve moved out of tools/derive-cat-ink.js into lib/theme/cat-ink.js and is now
+  ink solve moved out of tools/derive-cat-ink.js into lib/palette/cat-ink.js and is now
   shared, with the failure policy as the caller's parameter: the committed generator
   throws, the browser-facing one degrades and reports. Two corrections to #1457's own
   numbers, both measured: the ink arm IS a shipping contrast defect for generated
@@ -32,7 +32,7 @@ was off that PR's path (HARD RULE #18).
 ## 1. What actually shipped, on the real export path
 
 Generated a theme exactly as the Studio does — `deriveTheme(essentials)` →
-`serializeTheme()` — dropped it in `themes/`, and rendered committed decks through
+`serializeTheme()` — dropped it in `palettes/`, and rendered committed decks through
 `node lattice-emulator.js` to PNG in Chromium 131. Two distinct failures, one of
 which was not in the issue.
 
@@ -130,7 +130,7 @@ was one short before it was even written down.
 
 `REQUIRED_TOKENS` is what the Studio's generator promises to emit. It shipped 21 tokens
 short, and every theme gate in `tools/check-ownership.js` was blind to it for one
-structural reason: **they all scan `themes/`**, and a generated theme never lands there.
+structural reason: **they all scan `palettes/`**, and a generated theme never lands there.
 It lands in a browser, in an asset bundle, in someone's export.
 
 The three families, and what a miss does:
@@ -173,7 +173,7 @@ failures **0**, worst `--cat-N-ink` on canvas **4.68:1** (floor 4.5).
 
 **(b) The ink solve is shared, not copied.** `solveInk` / `feasibleRange` /
 `armCollapsed` / `separateArm` moved from `tools/derive-cat-ink.js` into
-`lib/theme/cat-ink.js` (pure, fs-free, browser-bundlable). #1457 proposed *porting* them
+`lib/palette/cat-ink.js` (pure, fs-free, browser-bundlable). #1457 proposed *porting* them
 into `derive.js`; copying 150 lines of two-pole OKLCH search into a second caller is
 what HARD RULE #1 exists to stop. The tool re-exports `solveInk` so its tests keep their
 import path, and `derive-cat-ink --check` reports all 15 palettes byte-identical after
@@ -332,7 +332,7 @@ the code did not actually make good on.**
   `--spectrum-quiet` case now written up in §4(d). A gate with no allowlist has to be
   *right*, because there is no relief valve.
 - **"It degrades and reports" had no reporter.** `deriveTheme` drops the solver's
-  `degraded[]`, and `lib/theme/contrast.js` carried no `--cat-N-ink` pair at all, so the
+  `degraded[]`, and `lib/palette/contrast.js` carried no `--cat-N-ink` pair at all, so the
   whole non-strict policy reported a best-effort ink to nobody. The audit now carries a
   `categorical-ink` row per slot per surface; on a straddling canvas it reports all 12.
 - **The headline test bit by 0.03:1.** Mutating the tier away entirely failed it on ONE
@@ -345,7 +345,7 @@ step-widening loop **has never fired** in 20,000 random canvases (its comment no
 so instead of selling it as a check), and the anti-collapse guard's "18 of 4224" figures
 are true of the shipped palettes and *not* of the derived path — 4 in 2,000 derived
 themes keep an ink pair below the collapse floor on a `brand-mono` ramp, which is now
-stated in `lib/theme/cat-ink.js` as a known limit of a lightness-only guard rather than
+stated in `lib/palette/cat-ink.js` as a known limit of a lightness-only guard rather than
 implied away.
 
 The checker also verified what held: 8,000 differential trials proving the extraction

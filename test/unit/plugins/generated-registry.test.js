@@ -43,7 +43,7 @@ describe('the generated registries on a multi-plugin tree', () => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-plugin-tree-'));
     // What the build's component walk loads, and the host whose order the test compares against.
     fs.cpSync(path.join(ROOT, 'lib/packages'), path.join(root, 'lib/packages'), { recursive: true });
-    fs.cpSync(path.join(ROOT, 'lib/theme'), path.join(root, 'lib/theme'), { recursive: true });
+    fs.cpSync(path.join(ROOT, 'lib/palette'), path.join(root, 'lib/palette'), { recursive: true });
     fs.mkdirSync(path.join(root, 'lib/components'), { recursive: true });
     fs.copyFileSync(path.join(ROOT, 'lib/components/manifest.schema.json'), path.join(root, 'lib/components/manifest.schema.json'));
     fs.mkdirSync(path.join(root, 'lib/plugins'), { recursive: true });
@@ -136,7 +136,7 @@ describe('the build refuses a fence a code language owns', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-plugin-reserved-'));
     try {
       fs.cpSync(path.join(ROOT, 'lib/packages'), path.join(root, 'lib/packages'), { recursive: true });
-      fs.cpSync(path.join(ROOT, 'lib/theme'), path.join(root, 'lib/theme'), { recursive: true });
+      fs.cpSync(path.join(ROOT, 'lib/palette'), path.join(root, 'lib/palette'), { recursive: true });
       fs.mkdirSync(path.join(root, 'lib/components'), { recursive: true });
       fs.copyFileSync(path.join(ROOT, 'lib/components/manifest.schema.json'), path.join(root, 'lib/components/manifest.schema.json'));
       const dir = path.join(root, 'lib/plugins/jsonish');

@@ -18,7 +18,7 @@ const path = require('node:path');
 
 const { COMPONENT_CANON, askComponentMessages } = require('../../../lib/layout/ai.js');
 const { FUNCTIONS, FORMS, BUCKETS, CSS_ONLY_SUBSTANCES } = require('../../../lib/layout/gate.js');
-const { CATEGORICAL_COUNT } = require('../../../lib/theme/derive.js');
+const { CATEGORICAL_COUNT } = require('../../../lib/palette/derive.js');
 
 const word = s => new RegExp(`\\b${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`);
 

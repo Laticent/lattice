@@ -88,7 +88,7 @@ const DECKS = [{ file: path.join(ROOT, 'lib', 'components', 'chart', 'chart.gall
 // GRAPHICAL inks at the 3:1 floor (WCAG 1.4.11) — dots, strokes, borders. The
 // moment one of them carries type on the canvas it is a text ink and needs 4.5,
 // and nothing else in the tree checks that: `checkCatContrast` reads the
-// engine-wide `--cat-*` tokens from themes/, never the chart palette derived in
+// engine-wide `--cat-*` tokens from palettes/, never the chart palette derived in
 // chart-family.styles.css. That gap shipped a quadrant name at 3.04:1 on `concrete`
 // light, down from 10.56:1.
 //
@@ -143,7 +143,7 @@ async function collectBlacks() {
     for (const deck of DECKS) {
       const src = fs.readFileSync(deck.file, 'utf8');
       for (const theme of THEMES) {
-        const themeCss = fs.readFileSync(path.join(ROOT, 'themes', theme, `${theme}.css`), 'utf8');
+        const themeCss = fs.readFileSync(path.join(ROOT, 'palettes', theme, `${theme}.css`), 'utf8');
         const out = engine.render(src, theme, { preview: true });
         // THE PRODUCTION SURFACE: the scoped stylesheet a browser host loads,
         // not the unscoped emulator/PDF CSS.
@@ -450,7 +450,7 @@ async function collectCopies({ flatPack = true, themes = THEMES, schemes = SCHEM
     for (const deck of DECKS) {
       const src = fs.readFileSync(deck.file, 'utf8');
       for (const theme of themes) {
-        const themeCss = fs.readFileSync(path.join(ROOT, 'themes', theme, `${theme}.css`), 'utf8');
+        const themeCss = fs.readFileSync(path.join(ROOT, 'palettes', theme, `${theme}.css`), 'utf8');
         const out = engine.render(src, theme, { preview: true });
         // Stamp every element inside every slide, then build the article from the
         // stamped slides: each figure is a clone, so it carries its twin's stamp.

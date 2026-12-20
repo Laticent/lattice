@@ -824,7 +824,7 @@ test('themeDualMode reads DERIVED tokens from :root only — a component-local o
 	// `--fs-*` scale on size classes. Scanning the WHOLE sheet lifted those onto every slide
 	// at (0,7,1), outranking the rules they were read from: `_class: card-lift-off` got the card-lift-on
 	// card's shadow back, and a pill border recolored to a categorical mark. Measured on
-	// dist/lattice.css + themes/indaco/indaco.css, 281 of 435 candidate tokens were affected.
+	// dist/lattice.css + palettes/indaco/indaco.css, 281 of 435 candidate tokens were affected.
 	const css = [
 		':root{--text-heading:light-dark(#0A1628,#FFFFFF);--on-cat-pale:var(--text-heading)}',
 		'section.card-lift-on{--elevation-card:var(--text-heading)}',
@@ -867,7 +867,7 @@ const tmpSvg = path.join(os.tmpdir(), `lp-test-${process.pid}.svg`);
 fs.writeFileSync(tmpSvg, '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4"/></svg>');
 const imgUrl = pathToFileURL(tmpSvg).href;
 
-const source = '---\ntheme: indaco\n---\n\n# Deck\n\nA `code` span and a <!-- note -->.\n';
+const source = '---\npalette: indaco\n---\n\n# Deck\n\nA `code` span and a <!-- note -->.\n';
 
 // A minimal emulator-style cleanDocHtml: embedded-fonts style, a stray file:// KaTeX
 // link (no math → should be dropped), two slides (one carrying a hostile onerror +
@@ -895,11 +895,11 @@ test('produces a self-contained file — no file:// survives', async () => {
 // browser-driven player-no-js integration test because it needs no render, and an export
 // there costs integration-tier minutes.
 test('a deck-wide color-mode ships no no-JS moon; other decks do', async () => {
-	const pinned = (await buildPlayerHtml({ docHtml, source: '---\ntheme: indaco\ncolor-mode: dark\n---\n\n# A\n', now: 0 })).html;
+	const pinned = (await buildPlayerHtml({ docHtml, source: '---\npalette: indaco\ncolor-mode: dark\n---\n\n# A\n', now: 0 })).html;
 	assert.doesNotMatch(pinned, /id="lp-nj-flip"/, 'no checkbox: only the script can restamp the section class');
 	assert.doesNotMatch(pinned, /for="lp-nj-flip"/, 'and no label for it');
 	assert.match(pinned, /id="lp-nj-present"/, 'the view controls still ship');
-	const plain = (await buildPlayerHtml({ docHtml, source: '---\ntheme: indaco\n---\n\n# A\n', now: 0 })).html;
+	const plain = (await buildPlayerHtml({ docHtml, source: '---\npalette: indaco\n---\n\n# A\n', now: 0 })).html;
 	assert.match(plain, /id="lp-nj-flip"/, 'a deck with no deck-wide mode gets the checkbox');
 	assert.match(plain, /for="lp-nj-flip"/, 'and its label');
 });
@@ -1597,7 +1597,7 @@ test('the assembled player is byte-for-byte stable (frozen-artifact golden)', as
 <section data-lattice-slide="1" id="1" class="title"><h1>Golden deck</h1><aside class="lattice-notes" hidden data-slide="1">A note.</aside><p>Body.</p></section>
 <section data-lattice-slide="2" id="2" class="content"><h2>Two</h2><ul><li>a</li></ul></section>
 </body></html>`;
-	const goldenSource = '---\ntheme: indaco\n---\n\n# Golden deck\n\nBody.\n';
+	const goldenSource = '---\npalette: indaco\n---\n\n# Golden deck\n\nBody.\n';
 	const { html } = await buildPlayerHtml({ docHtml: goldenDoc, source: goldenSource, title: 'Golden', now: 0, build: 'GOLDEN', playerVersion: 'GOLDEN' });
 	const sha = crypto.createHash('sha256').update(html, 'utf8').digest('hex');
 	// Re-blessed for the US-English sweep (2026-08-30). The player inlines its own
@@ -1929,7 +1929,10 @@ test('the assembled player is byte-for-byte stable (frozen-artifact golden)', as
 	// On phones the pill keeps a fixed size (icon and chevron, icon alone under 340px), the title keeps a floor above
 	// 440px, and fullscreen also listens for webkitfullscreenchange (the second maker-checker review).
 	// The CSP hash moves with the script.
-	assert.equal(sha, '007298f5f1a86f5bf2c252210c5f1d95d7ea9273043bd1ea907cc400259d37f2', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
+	// Re-blessed for the palette rename (R4, engineering/decisions/2026-12-16-vocabulary-rename.md): the fixture's own
+	// source now says `palette: indaco` where it used the retired key, and the player embeds the source. Checked: the same
+	// assembler on the old source still gives the old sha; the player code moved nothing.
+	assert.equal(sha, 'c223c29e250855bc7ad3a397c0ae3ed065b16acd1c455a4388bb64146b084f49', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
 });
 
 test('generic article-table chrome is scoped away from chart re-hosts (.lp-chart)', async () => {
@@ -2208,7 +2211,7 @@ const NARRATION_NO_CAPTIONS = { ...NARRATION, captions: false };
 const NARRATION_NO_AUDIO = { voice: null, slides: NARRATION.slides.map((s) => ({ ...s, clips: [] })) };
 
 async function narratedPlayer(extra = {}) {
-	return buildPlayerHtml({ docHtml: NARRATION_DOC, source: '---\ntheme: indaco\n---\n\n# One\n', title: 'Spoken', now: 0, narration: NARRATION, ...extra });
+	return buildPlayerHtml({ docHtml: NARRATION_DOC, source: '---\npalette: indaco\n---\n\n# One\n', title: 'Spoken', now: 0, narration: NARRATION, ...extra });
 }
 
 /** The embedded LTT, unpacked, and each audio block's clip list, keyed by block index. */
@@ -2826,7 +2829,7 @@ test('narration: the deck’s own pace is baked into the holds, because the play
 	const deliberate = await holdOf('---\npace: deliberate\n---\n\n# One\n');
 	assert.equal(deliberate.segments[1].hold, 4000, 'the author’s declared rhythm travels');
 	assert.equal(deliberate.inputs.deckPace, 'deliberate');
-	const plain = await holdOf('---\ntheme: indaco\n---\n\n# One\n');
+	const plain = await holdOf('---\npalette: indaco\n---\n\n# One\n');
 	assert.equal(plain.segments[1].hold, 2600, 'and an undeclared deck gets `natural`');
 	assert.equal('deckPace' in plain.inputs, false, 'with no deckPace claimed for it');
 	const typo = await holdOf('---\npace: delibrate\n---\n\n# One\n');

@@ -54,7 +54,7 @@ const { spawnSync } = require('node:child_process');
 const { PLANTED, attempts, markupVectors, stylesheetVectors, canarySource } = require('../../fixtures/npm-plugin-canary.js');
 const { openListener } = require('../../helpers/request-log.js');
 
-const DECK = '---\ntheme: indaco\n---\n\n## Canary\n\n```canary\nrender me\n```\n';
+const DECK = '---\npalette: indaco\n---\n\n## Canary\n\n```canary\nrender me\n```\n';
 const CHROME = process.env.CHROME_PATH || undefined;
 
 // Two listeners. The walled runs log to `main`. A WITNESS runs the same attempts with no walls, after the walled run,
@@ -379,7 +379,7 @@ describe('npm-plugin canary: a hostile plugin reaches nothing', () => {
       fs.writeFileSync(path.join(dir, `${name}.manifest.json`), JSON.stringify({ name, type: 'component', format: 1 }));
       fs.writeFileSync(path.join(dir, `${name}.styles.css`), stylesheetVectors(main.H)[v](name));
       fs.writeFileSync(path.join(dir, `${name}.gallery.md`), `<!-- @meta{class=${name}} -->\n\n## ${name}\n`);
-      fs.writeFileSync(path.join(store, 'deck.md'), `---\ntheme: indaco\n---\n\n<!-- @meta{class=${name}} -->\n\n## Sheet\n`);
+      fs.writeFileSync(path.join(store, 'deck.md'), `---\npalette: indaco\n---\n\n<!-- @meta{class=${name}} -->\n\n## Sheet\n`);
       const out = path.join(store, 'deck.html');
       const r = spawnSync(process.execPath, [path.join(__dirname, '../../../lattice.js'), path.join(store, 'deck.md'), out], { encoding: 'utf8', timeout: TIMEOUT, env: { ...process.env, LATTICE_HOME: store } });
       const html = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : '';
@@ -454,7 +454,7 @@ describe('npm-plugin canary: a hostile plugin reaches nothing', () => {
     const plugins = [...Object.keys(vectors), 'twice'].map((v) => ({ name: `dr-${v}`, fence: `dr${v}`, code, returns })).concat({ name: 'dr-capped', fence: 'drcapped', code: big, returns }, { name: 'dr-slots', fence: 'drslots', code, returns });
     for (const p of plugins) grantTrust('plugin', p.name, pluginDigest(p.code, p.fence, [], returns), { layer: null });
     const block = (fence, body) => `\`\`\`\`${fence}\n${body}\n\`\`\`\``;
-    const deck = `---\ntheme: indaco\nplugins: [${plugins.map((p) => p.name).join(', ')}]\n---\n\n${Object.entries(vectors)
+    const deck = `---\npalette: indaco\nplugins: [${plugins.map((p) => p.name).join(', ')}]\n---\n\n${Object.entries(vectors)
       .map(([v, data]) => `## ${v}\n\n${block(`dr${v}`, JSON.stringify({ html: `<p>MARK-${v}</p>`, data }))}`)
       .join('\n\n---\n\n')}\n\n---\n\n## twice\n\n${block('drtwice', JSON.stringify({ html: '<p>MARK-twice-1</p>', data: { status: 'ok' } }))}\n\n${block('drtwice', JSON.stringify({ html: '<p>MARK-twice-2</p>', data: { status: 'late' } }))}\n\n---\n\n## slots\n\n${block('drslots', JSON.stringify({ html: '<p id="s" title="${note}">SLOT ${status} ${note} ${n} ${done} ${nope}</p><div>${summary}</div>', data: { status: 'late', note: 'a < b "q"', n: 3, done: true, summary: '**b**' } }))}\n\n---\n\n## capped\n\n${[{ status: 'ok' }, { note: 'one' }, { status: 'evil' }].map((d) => block('drcapped', JSON.stringify(d))).join('\n\n')}\n`;
     const e = engine.createEngine();

@@ -56,7 +56,7 @@ const asJson = args.includes('--json');
 
 const PROBE = `---
 marp: true
-theme: ${theme}
+palette: ${theme}
 color-mode: ${mode}
 ${typography ? `typography: ${typography}\n` : ''}pagination: true
 header: "Northwind · Board review"

@@ -88,7 +88,7 @@ test('saving a version records a checkpoint', async ({ page }) => {
  */
 const MOTION_DECK = [
 	'---',
-	'theme: indaco',
+	'palette: indaco',
 	'motion: on',
 	'motion-style: rise',
 	'motion-speed: slow',

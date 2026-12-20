@@ -15,7 +15,7 @@ nothing.
 
 - **`changes`** — classifies the diff (`dorny/paths-filter`). `code` is
   true when any changed file is under the filter's path list (`lib/`,
-  `tools/`, `test/`, `themes/`, `examples/`, `exemplars/`, `package.json`,
+  `tools/`, `test/`, `palettes/`, `examples/`, `exemplars/`, `package.json`,
   … — the list in `ci.yml` is canonical); decks under those roots count as
   code. **A prose- or docs-only change runs lint and unit only** —
   `integration` is skipped.

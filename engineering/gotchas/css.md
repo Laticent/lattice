@@ -528,8 +528,8 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   pair resolve. So a dark slide got the engine default's navy canvas instead of black:
   measured `rgb(0,29,51)` in the harness against `rgb(0,0,0)` from a real render — a whole
   palette's dark canvas wrong, from one missing link. Walk the chain recursively from the
-  SOURCE `themes/*.css` (or use `lib/theme/chain.mjs`), never a hand-written special case;
-  `themes/*.manifest.json` `extends` says the same thing if you would rather read data.
+  SOURCE `palettes/*.css` (or use `lib/palette/chain.mjs`), never a hand-written special case;
+  `palettes/*.manifest.json` `extends` says the same thing if you would rather read data.
 - **`PORTAL_TOKENS` is a coverage gate; `PORTAL_OPTIONAL_TOKENS` is not.** `resolveToken`
   throws if ANY base palette lacks a `PORTAL_TOKENS` entry, so a family joins only once all 18
   palettes declare it (the a11y palettes through onyx). A token only *some* palettes declare by
@@ -639,8 +639,8 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Mitigation:** Wrap defaults in `:where(:root) { … }` to give them
   specificity (0,0,0), so any plain `:root` author override wins
   regardless of source order. Used in
-  [themes/cuoio/cuoio.css:64](../themes/cuoio/cuoio.css#L64) and
-  [themes/indaco/indaco.css:58](../themes/indaco/indaco.css#L58).
+  [palettes/cuoio/cuoio.css:64](../palettes/cuoio/cuoio.css#L64) and
+  [palettes/indaco/indaco.css:58](../palettes/indaco/indaco.css#L58).
 - **Triggered by:** Any author-overridable default.
 - **Removable when:** Never — this is the correct CSS pattern.
 
@@ -752,7 +752,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   `CSS.supports(prop, value)` for any value you have not used before. Here the
   correct reset is `text-wrap: wrap` (mode `wrap`, style `auto`).
   There is a gate for it: `npm run css:values` asks the rendering engine
-  (`CSS.supports`) about every value in `lib/**` and `themes/**` and fails on any
+  (`CSS.supports`) about every value in `lib/**` and `palettes/**` and fails on any
   it would drop, with a `SANCTIONED` allowlist for deliberate cross-engine pairs.
   It is **on-demand, not in `build:check`** — that gate is contractually
   render-free and its CI job has no browser — so run it when you touch CSS.
@@ -951,7 +951,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   "complete" the reset with all five longhands in one rule: lightningcss merges those back into
   the same empty shorthand.
   `test/unit/css/border-image-none-shorthand.test.js` fails on an all-default shorthand (or a
-  five-longhand rule) in `lib/` or `themes/`. `tools/palette-slide-parity.js --bundled` measures a bundler's output
+  five-longhand rule) in `lib/` or `palettes/`. `tools/palette-slide-parity.js --bundled` measures a bundler's output
   against the CLI when a new minifier is suspected.
 
 ## A CSS or HTML scanner calls a stylesheet clean, and the browser fetches a URL from it

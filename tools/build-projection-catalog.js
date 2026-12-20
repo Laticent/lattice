@@ -28,7 +28,7 @@
  * `fs`-load 69 manifests at run time. Emitted as ESM because the consumers straddle
  * both module systems — three are ESM in docs/src, three are CJS in lib/ — and
  * rollup cannot take named exports from a source-tree CommonJS file. That is the
- * exact shape lib/theme/edges.generated.mjs already ships in: `require()`d from CJS
+ * exact shape lib/palette/edges.generated.mjs already ships in: `require()`d from CJS
  * on Node >= 22.12 (package.json pins it), imported by relative path in the docs
  * bundle. The chart registry could NOT take this route, because it emits
  * `require()` calls into CJS transform modules; a pure data catalog has no such tie.
@@ -103,7 +103,7 @@ function build() {
 // twelve names and none of which went red when a chart was missing from it.
 //
 // ESM so both module systems can reach it: CJS \`require()\`s it on Node >= 22.12, the
-// docs bundles import it by relative path. Same shape as lib/theme/edges.generated.mjs.
+// docs bundles import it by relative path. Same shape as lib/palette/edges.generated.mjs.
 // See engineering/decisions/2026-09-13-projected-rosters.md.
 
 /** name → its declared projection block. The whole record; the sets below are views. */

@@ -10,7 +10,7 @@ import { expect, gotoStudio, isPhone, railButtons, setEditorContent, test, typeD
 // because the thing under test is what the presented frame paints (HARD RULE #23).
 
 const DECK = `---
-theme: indaco
+palette: indaco
 pagination: true
 ---
 

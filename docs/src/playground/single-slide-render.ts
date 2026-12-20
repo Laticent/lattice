@@ -1182,7 +1182,7 @@ export const __absolutizeUrlsForTest = absolutizeUrls;
 /**
  * THE MODE RULE: the one rule a dark palette adds to its light twin, as the engine scopes `:root`.
  *
- * Every `themes/*-dark` is `@import '<base>'; :root { color-scheme: dark; }`, so the Studio's mode button, which
+ * Every `palettes/*-dark` is `@import '<base>'; :root { color-scheme: dark; }`, so the Studio's mode button, which
  * renders `<palette>-dark`, gets back the same ~1.5 MB sheet plus this one rule (and two more blank lines). Shared
  * whole, that new sheet is a new url, and the frame re-parsed all of it: 252 ms a toggle at 4x CPU, against 38 ms
  * when the theme was an inline swap (docs/scripts/frame-bench.mjs, 2026-12-06). Split, the sheet is the light

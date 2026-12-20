@@ -151,7 +151,7 @@ the `marp: true` key do not carry over either. `lattice lint` names each one.
    ```yaml
    ---
    size: 4k
-   theme: indaco
+   palette: indaco
    pagination: true
    header: "Short deck name · Audience"
    ---
@@ -162,7 +162,7 @@ the `marp: true` key do not carry over either. `lattice lint` names each one.
 
    | Rule | Source of it | Fix |
    |---|---|---|
-   | `unknown-theme` | `theme: gaia` / `default` | a Lattice palette name from the message |
+   | `unknown-palette` | `theme: gaia` / `default` | a Lattice palette name from the message |
    | `legacy-directive-comment` | every `<!-- _class: … -->`, `<!-- _footer: … -->` or other directive comment | `lattice migrate meta deck.md`, or `--fix`: each becomes a `<!-- @meta{…} -->` record |
    | `pagination-comment-retired` | `<!-- paginate: false -->` / `<!-- _paginate: … -->` | `no-pagination` in the slide's `@meta{class=…}` |
    | `image-marp-keyword` | any `![bg …](…)` line | `--fix`: Markdown's picture, `![A name](…)`, with the slide's `image` (`mirror` for left) or `bleed`; then name the photo |
@@ -211,7 +211,7 @@ title subtitle:
 ```markdown
 ---
 size: 4k
-theme: indaco
+palette: indaco
 pagination: true
 header: "Onboarding plan · Engineering"
 ---
@@ -297,7 +297,7 @@ four and the buddy detail.
 - [ ] Ingest route matches the source format; a foreign PPTX/PDF was rebuilt
       from text, not "imported".
 - [ ] LF endings, no BOM.
-- [ ] Front matter is Lattice's: a real `theme:`, `size: 4k`, `pagination`,
+- [ ] Front matter is Lattice's: a real `palette:`, `size: 4k`, `pagination`,
       `header`.
 - [ ] Every slide has a `<!-- @meta{…} -->` record and a claim-heading.
 - [ ] Every point from the source is on a slide or in a speaker note.

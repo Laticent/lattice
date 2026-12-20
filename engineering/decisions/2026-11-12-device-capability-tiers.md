@@ -465,7 +465,7 @@ versions and how to update, and it looks like the site, not like an error page.
   one." On screens 980 px and wider the slide sits beside the words, so the card fits 1440 x 900 without scrolling.
   Rejected: A (the same card without the slide), which shows less of what the reader is missing, and C (a full editorial
   page with a slideshow), which costs the most and has the most to break in an old browser. To re-render the slide after
-  the hero changes: `lattice <deck>.md <out>.png` on the hero source with `theme: cuoio` and `color-mode: light|dark`, then
+  the hero changes: `lattice <deck>.md <out>.png` on the hero source with `palette: cuoio` and `color-mode: light|dark`, then
   `convert <png> -resize 1120x -strip -interlace JPEG -quality 82 <jpg>`.
 - **Semantic and readable (owner's ask, same day).** The notice is an `alertdialog` (`aria-modal`), named by its `h1`
   and described by its lead, so a screen reader announces both as it opens. Inside, an `article` holds a `header` (eyebrow,

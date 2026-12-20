@@ -67,7 +67,7 @@ describe('robotsTxt', () => {
 			return !hits.length || hits[0].kind === 'Allow';
 		};
 		for (const path of [
-			'/playground/v/0e339376edfc/themes/',
+			'/playground/v/0e339376edfc/palettes/',
 			'/playground/v/f2ea58ec9f09/newcomer/',
 			'/playground/v/f2ea58ec9f09/studio-newcomer/',
 			'/playground/v/f2ea58ec9f09/home-bake/',
@@ -79,8 +79,8 @@ describe('robotsTxt', () => {
 			'/',
 			'/playground/',
 			'/playground/?c=table&view=read',
-			'/playground/v/0e339376edfc/themes/cuoio.css',
-			'/playground/v/0e339376edfc/themes/fonts/inter.woff2',
+			'/playground/v/0e339376edfc/palettes/cuoio.css',
+			'/playground/v/0e339376edfc/palettes/fonts/inter.woff2',
 			'/playground/v/f2ea58ec9f09/newcomer/light/index.html',
 			'/playground/v/f2ea58ec9f09/newcomer/light/',
 			'/playground/v/f2ea58ec9f09/newcomer/dark/',

@@ -1,7 +1,7 @@
 ---
 marp: true
 size: 4K
-theme: cuoio
+palette: cuoio
 pagination: true
 header: "Lattice · Chart family coverage"
 ---

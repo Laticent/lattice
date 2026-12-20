@@ -458,7 +458,7 @@ behind the one before it only where it reads that one's output.
   bullet) that drew a nested or quoted `1.` list as the layout's own cards or rows. They are scoped
   to the stage's own list (`ol:where(.cell-stage > *)`, no added specificity). A swap probe cannot
   see a level no gallery writes, so test/unit/core/list-contract.test.js reads every tracked
-  stylesheet under `lib/` and `themes/` and counts a selector for each layout its section compound
+  stylesheet under `lib/` and `palettes/` and counts a selector for each layout its section compound
   names. It fails on:
   - a one-marker selector below the manifest's `depths` (a list reached through an `li` counts one
     deeper);

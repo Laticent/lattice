@@ -2877,7 +2877,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "THEME_SCAN_CHARS = 4096 in lib/engine/themes.js:36, lib/theme/directive.js:68, lib/theme/gate.js:148; no >4096 fixture",
+  "evidence": "THEME_SCAN_CHARS = 4096 in lib/engine/themes.js:36, lib/palette/directive.js:68, lib/palette/gate.js:148; no >4096 fixture",
   "why": "The bound is undocumented and now copied three times; a fixture and a stated contract would pin it.",
   "question": null
  },
@@ -5799,7 +5799,7 @@
   "effort": "M",
   "risk": "med",
   "agentReady": "no",
-  "evidence": "themes/a11y-base/a11y-base.css:145 --cat-N-mark is flat (light-only) while a per-slide _class: dark still reaches the section",
+  "evidence": "palettes/a11y-base/a11y-base.css:145 --cat-N-mark is flat (light-only) while a per-slide _class: dark still reaches the section",
   "why": "Unverified here. It belongs to the a11y dark-seam cluster with I1615 and I1685."
  },
  {
@@ -5851,7 +5851,7 @@
   "effort": "M",
   "risk": "med",
   "agentReady": "yes",
-  "evidence": "lib/theme/derive.js has no texture output; I1865 asks for the same deriveTheme emission with fuller criteria",
+  "evidence": "lib/palette/derive.js has no texture output; I1865 asks for the same deriveTheme emission with fuller criteria",
   "why": "Same defect as I1865, which has the better spec."
  },
  {
@@ -5903,7 +5903,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "themes/a11y-deuteranopia/a11y-deuteranopia.css:61-68: the status trio is light-dark() but --chart-state-* and --diagram-critical are flat hexes",
+  "evidence": "palettes/a11y-deuteranopia/a11y-deuteranopia.css:61-68: the status trio is light-dark() but --chart-state-* and --diagram-critical are flat hexes",
   "why": "Still live and small: pair the flat tokens the way the trio is paired."
  },
  {
@@ -5994,7 +5994,7 @@
   "effort": "L",
   "risk": "med",
   "agentReady": "yes",
-  "evidence": "lib/theme/derive.js has no texture output; lib/core/texture-ramp.js has no production callers",
+  "evidence": "lib/palette/derive.js has no texture output; lib/core/texture-ramp.js has no production callers",
   "why": "Still live. Wait on I1864 per the cluster order."
  },
  {
@@ -6020,7 +6020,7 @@
   "effort": "M",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "tools/cvd-audit.js and lib/theme/cvd.js have no --chart-state-* group",
+  "evidence": "tools/cvd-audit.js and lib/palette/cvd.js have no --chart-state-* group",
   "why": "A real protanopia collapse already slipped past this gap once."
  },
  {
@@ -6046,7 +6046,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "themes/palette-audit.md:299 still shows carbone bg #1A1A1C (dark face only)",
+  "evidence": "palettes/palette-audit.md:299 still shows carbone bg #1A1A1C (dark face only)",
   "why": "Still stale. A doc deck refresh."
  },
  {
@@ -6072,7 +6072,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "lib/theme/derive.js:265 validateEssentials has no lightness check on bg/bgAlt",
+  "evidence": "lib/palette/derive.js:265 validateEssentials has no lightness check on bg/bgAlt",
   "why": "Still live and small. An input guard plus one test."
  },
  {
@@ -6157,7 +6157,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "themes/indaco/indaco.css:262,264 dark fills are #006D60 and #006A79, still both teal",
+  "evidence": "palettes/indaco/indaco.css:262,264 dark fills are #006D60 and #006A79, still both teal",
   "why": "Still live. A palette tweak with gates to check it."
  },
  {

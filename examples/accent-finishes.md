@@ -1,6 +1,6 @@
 ---
 marp: true
-theme: indaco
+palette: indaco
 pagination: true
 header: "Lattice · Accent finishes"
 meta: "Accent finishes · spectrum / rule / eyebrow"

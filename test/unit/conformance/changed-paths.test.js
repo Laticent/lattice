@@ -7,7 +7,7 @@ test('classifyPath: one answer for a component file, a theme, prose, a shared sh
 	assert.deepEqual(classifyPath('lib/components/inventory/actors/actors.styles.css'), { kind: 'component', name: 'actors' });
 	assert.deepEqual(classifyPath('lib/components/inventory/actors/actors.gallery.md'), { kind: 'component', name: 'actors' });
 	assert.deepEqual(classifyPath('lib/components/actors/actors.manifest.json'), { kind: 'component', name: 'actors' }, 'flat layout');
-	assert.deepEqual(classifyPath('themes/indaco/indaco.css'), { kind: 'theme', name: 'indaco' });
+	assert.deepEqual(classifyPath('palettes/indaco/indaco.css'), { kind: 'theme', name: 'indaco' });
 	assert.deepEqual(classifyPath('lib/components/inventory/actors/actors.docs.md'), { kind: 'non-render' }, 'prose cannot change a render');
 	assert.deepEqual(classifyPath('engineering/decisions/x.md'), { kind: 'non-render' });
 	assert.deepEqual(classifyPath('lib/plugins/chart-family/chart-family.styles.generated.css'), { kind: 'other' }, 'a shared folder is nobody\'s component');
@@ -25,13 +25,13 @@ test('matrixScope: how deep the after-merge matrix runs (check-the-seam §6 C3)'
 	const refs = ['indaco', 'a11y-base'];
 	assert.deepEqual(matrixScope([], refs), { scope: 'none', components: [] }, 'an empty diff runs nothing');
 	assert.deepEqual(matrixScope(['engineering/decisions/x.md', 'docs/src/a.ts', ''], refs), { scope: 'none', components: [] }, 'prose and the site run nothing');
-	assert.deepEqual(matrixScope(['themes/onyx/onyx.css'], refs), { scope: 'none', components: [] }, 'the matrix never renders another theme');
+	assert.deepEqual(matrixScope(['palettes/onyx/onyx.css'], refs), { scope: 'none', components: [] }, 'the matrix never renders another theme');
 	assert.deepEqual(
 		matrixScope(['lib/components/inventory/actors/actors.styles.css', 'lib/plugins/chart-family/kinds/journey/journey.styles.css', 'lib/components/inventory/actors/actors.docs.md'], refs),
 		{ scope: 'local', components: ['actors', 'journey'] },
 		'component folders run those components, sorted; their prose is ignored',
 	);
-	for (const p of ['lib/core/resolve-align.js', 'lattice.js', 'tools/build-css.js', 'themes/indaco/indaco.css', 'themes/a11y-base/a11y-base.css',
+	for (const p of ['lib/core/resolve-align.js', 'lattice.js', 'tools/build-css.js', 'palettes/indaco/indaco.css', 'palettes/a11y-base/a11y-base.css',
 		'tools/conformance-render.js', 'tools/lib/matrix-settings.js', 'tools/lib/modifier-probe.js', 'test/conformance/matrix-pages.json',
 		'tools/check-venue-conformance.js', 'docs/src/lib/ordito/src/close.ts']) {
 		assert.deepEqual(matrixScope([p], refs), { scope: 'shared', components: [] }, p);
