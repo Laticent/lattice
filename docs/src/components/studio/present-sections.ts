@@ -8,11 +8,14 @@
 import { readMetaField } from '../../../../lib/core/meta-edit.mjs';
 import { opensSection } from '../../../../lib/core/section-boundary.mjs';
 import { slideTitles } from '../../../../lib/core/slide-title.mjs';
+import type { TitleRun } from '../ui/title-runs';
 
 /** One contiguous run of slides. `start` is the 0-based index of its first slide in the
- *  presented set; `count` is how many slides it spans; `name` is its heading ('' = flat). */
+ *  presented set; `count` is how many slides it spans; `name` is its heading ('' = flat), the plain text every
+ *  label and aria string reads; `runs` is the same heading with its marks, for the rail to draw (empty when the
+ *  section is nameless or named "Section N"). */
 
-export type DeckSection = { name: string; start: number; count: number };
+export type DeckSection = { name: string; start: number; count: number; runs?: readonly TitleRun[] };
 
 
 /**
@@ -30,8 +33,11 @@ export function isSectionBoundary(md: string): boolean {
 	return opensSection(value.trim());
 }
 
-/** A slide's title, by Lente's rule (lib/core/slide-title.mjs `slideTitles`). */
-const headingOf = (md: string): string => slideTitles(String(md ?? '')).title ?? '';
+/** A slide's title in both forms, by Lente's rule (lib/core/slide-title.mjs `slideTitles`). */
+const headingOf = (md: string): { text: string; runs: readonly TitleRun[] } => {
+	const t = slideTitles(String(md ?? ''));
+	return { text: t.title ?? '', runs: t.title ? (t.runs ?? []) : [] };
+};
 
 /**
  * Group a presented slide set into sections by its `divider` boundary slides.
@@ -61,7 +67,8 @@ export function sectionsFromSlides(slides: string[]): DeckSection[] {
 			out.push({ name: '', start, count: end - start });
 		} else {
 			sectionNo++;
-			out.push({ name: headingOf(slides[start]) || `Section ${sectionNo}`, start, count: end - start });
+			const h = headingOf(slides[start]);
+			out.push(h.text ? { name: h.text, start, count: end - start, runs: h.runs } : { name: `Section ${sectionNo}`, start, count: end - start });
 		}
 	}
 	return out;

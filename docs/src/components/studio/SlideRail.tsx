@@ -23,7 +23,8 @@ import { useFocus } from '@/lib/fuoco/react';
 import { cn } from '@/lib/utils';
 import { wheelSideways } from '@/lib/wheel-sideways';
 import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence-core.mjs';
-import { slideClass, slideClasses, slideTitle } from '../../lib/deck-lint';
+import { slideClass, slideClasses, slideTitleForms } from '../../lib/deck-lint';
+import { type TitleRun, TitleRuns } from '../ui/title-runs';
 import { type LiveColor, liveColor } from './live/live-model';
 import { liftToastsOver } from './toast-lift';
 
@@ -31,7 +32,7 @@ import { liftToastsOver } from './toast-lift';
 // deck's own slides, so a cap far above any real deck only ever trips on a deck switch.
 const LABEL_CAP = 4096;
 const classLabels = new Map<string, string>();
-const titleLabels = new Map<string, string>();
+const titleLabels = new Map<string, { text: string; runs: readonly TitleRun[] }>();
 const hiddenFlags = new Map<string, boolean>();
 function cached<T>(map: Map<string, T>, text: string, derive: (t: string) => T): T {
 	let v = map.get(text);
@@ -77,7 +78,7 @@ export const SlideRail = React.memo(function SlideRail({ hub, index, view, readL
 		return slideClasses(texts);
 	}, [index, readLabels]);
 	const pills = React.useMemo(() => {
-		const out: Array<{ unit: number; section: number; flat: number; n: number; label: string; aria: string; hidden: boolean }> = [];
+		const out: Array<{ unit: number; section: number; flat: number; n: number; label: string; runs: readonly TitleRun[] | null; aria: string; hidden: boolean }> = [];
 		let n = 0;
 		for (const c of view) {
 			const ch = index.units[c];
@@ -85,7 +86,8 @@ export const SlideRail = React.memo(function SlideRail({ hub, index, view, readL
 			for (let k = 0; k < ch.parts.length; k++) {
 				n++;
 				const text = partText(index, c, k);
-				const title = cached(titleLabels, text, slideTitle);
+				const forms = cached(titleLabels, text, slideTitleForms);
+				const title = forms.text;
 				const cls = deckClasses[flatPart(index, c, k)] ?? cached(classLabels, text, slideClass);
 				const label = readLabels ? title || `Slide ${n}` : cls;
 				// A hidden slide (`@meta{hide}`) keeps its place in the strip, the editor's order, and says it is hidden: the
@@ -95,7 +97,8 @@ export const SlideRail = React.memo(function SlideRail({ hub, index, view, readL
 				const hidden = cached(hiddenFlags, unitText(index, c), slideSourceHidden);
 				const name = `Slide ${n}${hidden ? ', hidden' : ''}`;
 				const aria = readLabels ? `${name}${title ? ` — ${title}` : ''}` : `${name} — ${cls}`;
-				out.push({ unit: c, section: k, flat: flatPart(index, c, k), n, label, aria, hidden });
+				// The title's marks, drawn by TitleRuns; the label and aria strings keep the plain words.
+				out.push({ unit: c, section: k, flat: flatPart(index, c, k), n, label, runs: readLabels && title ? forms.runs : null, aria, hidden });
 			}
 		}
 		return out;
@@ -235,7 +238,7 @@ export const SlideRail = React.memo(function SlideRail({ hub, index, view, readL
 						className="flex shrink-0 select-none items-center gap-1.5 rounded-[7px] px-2.5 py-1.5 text-left [-webkit-touch-callout:none] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)]"
 					>
 						<span className={cn('grid size-[18px] shrink-0 place-items-center rounded-md font-mono text-[10px] font-bold', on ? 'bg-primary text-primary-foreground' : 'bg-card text-muted-foreground')}>{p.hidden ? <EyeOff aria-hidden className="size-3" data-strip-hidden="" /> : p.n}</span>{' '}
-						<span className={cn('text-[11px]', readLabels ? 'max-w-[18ch] truncate font-sans font-medium' : 'font-mono', on ? 'text-[var(--accent)]' : 'text-muted-foreground', p.hidden && 'line-through decoration-1 opacity-70')}>{p.label}</span>
+						<span className={cn('text-[11px]', readLabels ? 'max-w-[18ch] truncate font-sans font-medium' : 'font-mono', on ? 'text-[var(--accent)]' : 'text-muted-foreground', p.hidden && 'line-through decoration-1 opacity-70')}>{p.runs ? <TitleRuns runs={p.runs} fallback={p.label} /> : p.label}</span>
 						{/* Live presence: who else is on this slide (§5.3). Decorative — the Live panel lists it in words. */}
 						{people && people.length > 0 && (
 							<span aria-hidden className="flex -space-x-1">
