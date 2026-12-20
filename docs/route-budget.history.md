@@ -6,6 +6,25 @@ A PR may add up to 2KB of eager JS per route over `main` while the route stays a
 
 <!-- resets: newest first, below this line -->
 
+### 2026-12-20 — raise the studio lint and getting-started engine ceilings again, by hand, for PR 4352, at the owner's direction
+
+Owner OK 2026-12-20, relayed by the command center (event 52801b73-d6c0-423d-95da-73912ce8cec7): "Raise PR (Recommended)", whose option read "A small separate PR raises the limits (lint +768 B, engine +384 B) with the measurements; #4352 stays as written." Chosen over trimming PR 4352 or holding it.
+
+Why again: the 2026-12-18 raise (PR 4355) covered PR 4352, but later merges to `main` spent that room before PR 4352 merged.
+
+Measured on PR 4352 with `main` a391a40d merged in (head e4210899), with the docs build's own `check-route-budget.mjs --measure`:
+- studio lintCoreGz: 197,035 B, 417 B over the 196,618 ceiling;
+- getting-started engineJsGz: 357,992 B, 83 B over the 357,909 ceiling.
+
+The raise leaves about 350 B (lint) and 300 B (engine) of room for `main`'s next merges. Ceilings after this raise: lintCoreGz 197,386 (+768 B), engineJsGz 358,293 (+384 B).
+
+Written by hand, as the 2026-12-18 entries were, so only the two ceilings move; both soft targets stay.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| studio | lintCoreGz | 177055 | 177055 | +0 | 197386 |
+| getting-started | engineJsGz | 310700 | 310700 | +0 | 358293 |
+
 ### 2026-12-18 — raise the studio lint and getting-started engine ceilings, by hand, for PRs 4352 and 4353, at the owner's direction
 
 Owner OK 2026-12-18, relayed by the command center (event 8b1aa7c1-614d-4fac-9d4c-d78fd885b735): "Raise both by 1.5 KB (Rec.)", for PR 4352's deck-link hardening, chosen over dropping its two link lint rules or redesigning the engine's link rule. Later the same day, relayed the same way (event 3cdc9682-d570-411a-9076-15b5aa1e6cfa): "Grow #4355 to cover both (Rec.)", so this one raise also carries PR 4353's markdown-it 14.3.4 port.

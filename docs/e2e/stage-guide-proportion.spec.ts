@@ -1,5 +1,5 @@
-import { FRAME_MS, pauseFrames, stepFrame } from './frame-clock';
-import { GUIDE_DECK, marksOf, proportionMisses, recordMarks } from './guide-marks';
+import { pauseFrames } from './frame-clock';
+import { GUIDE_DECK, marksOf, proportionMisses, readToEnd, recordMarks } from './guide-marks';
 import { enterPresent, expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 
 // THE GUIDE'S MARKS IN PROPORTION, on Present's Stage window: the surface the ROOM sees (owner, 2026-12-18: "Size of
@@ -10,7 +10,7 @@ import { enterPresent, expect, gotoStudio, setEditorContent, test } from './stud
 // fitted to the window by a transform, so the unit is that section's painted width over its layout width
 // (`slideScale`). The console stays at 1440 x 900 and the Stage window is sized like a projector, a laptop and a
 // phone. Each mark must keep its gesture, place and stroke as a share of the slide, no ring or box may cut a word,
-// and the hand must be 28 x max(unit, 0.6) px. The context's clock is fake and stepped one frame at a time (HARD RULE
+// and the hand must be 28 x max(unit, 0.6) px. The context's clock is fake and stepped frame by frame (HARD RULE
 // #32); the popup shares it, so the console's reader and the Stage's ink move on the same virtual time.
 
 test.describe.configure({ timeout: 300_000 });
@@ -56,8 +56,8 @@ test('Stage: every Guide mark keeps its gesture, place, stroke and hand at any S
 		await expect(dialog.getByText('1 / 2')).toBeVisible();
 		await pauseFrames(page);
 		await recordMarks(stage, 'stage');
-		await dialog.getByRole('button', { name: 'Play the presentation' }).click();
-		for (let i = 0; i < Math.ceil(45_000 / FRAME_MS); i++) await stepFrame(page);
+		// Both slides are read in about 22 s of virtual time; step until the reader is done (`readToEnd`).
+		await readToEnd(page, dialog);
 		runs.push({ size: `Stage ${w}x${h}`, marks: await marksOf(stage) });
 		await ctx.close();
 	}

@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lattice.style/schemas/ui.manifest.schema.json",
+  "title": "ui kit component manifest",
+  "description": "One file per ui kit component or helper (docs/src/components/ui/<name>.manifest.json), shaped like a deck layout's manifest. `exports`, `dependencies`, `cssVars` and `themeColors` are read from the source and held to it by test/unit/ui-kit/manifests.test.js; the rest is written by hand.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "name", "kind", "purpose", "whenToUse", "exports", "dependencies", "cssVars", "themeColors", "a11y", "states"],
+  "properties": {
+    "$schema": { "const": "./ui.manifest.schema.json" },
+    "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "The file's base name: button for button.tsx." },
+    "kind": { "enum": ["component", "helper"], "description": "A component draws something; a helper is a hook or a layer other kit components use." },
+    "purpose": { "type": "string", "minLength": 20, "description": "One or two sentences: what it is and the job it does." },
+    "whenToUse": { "type": "array", "$ref": "#/$defs/notes", "minItems": 1 },
+    "antiPatterns": { "$ref": "#/$defs/notes" },
+    "related": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "when"],
+        "properties": { "name": { "type": "string" }, "when": { "type": "string" } }
+      }
+    },
+    "exports": { "$ref": "#/$defs/names", "description": "Every name the file exports, values and types, sorted." },
+    "dependencies": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["npm", "ui"],
+      "properties": {
+        "npm": { "$ref": "#/$defs/names", "description": "npm packages the file imports, sorted." },
+        "ui": { "$ref": "#/$defs/names", "description": "Sibling ui files the file imports, sorted." }
+      }
+    },
+    "cssVars": { "$ref": "#/$defs/names", "description": "CSS custom properties the file names, read or set, sorted. Tailwind's --tw-* and Radix's --radix-* are left out." },
+    "themeColors": { "$ref": "#/$defs/names", "description": "Bridge colors its Tailwind classes use (bg-primary → primary), sorted. A host theme maps each in tokens.css." },
+    "props": {
+      "type": "array",
+      "description": "The props a caller sets on the main export, beyond the element or Radix props it passes through.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "type", "description"],
+        "properties": {
+          "name": { "type": "string" },
+          "type": { "type": "string" },
+          "default": { "type": "string" },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "a11y": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "keyboard"],
+      "properties": {
+        "role": { "type": "string", "description": "The ARIA role or native element a screen reader meets." },
+        "keyboard": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["keys", "action"],
+            "properties": { "keys": { "type": "string" }, "action": { "type": "string" } }
+          }
+        },
+        "notes": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "states": { "type": "array", "items": { "type": "string" }, "description": "The states it draws: hover, focus-visible, checked, disabled, open …" },
+    "motion": { "type": "string", "description": "How it moves, if it does." }
+  },
+  "$defs": {
+    "names": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "body"],
+        "properties": { "title": { "type": "string" }, "body": { "type": "string" } }
+      }
+    }
+  }
+}

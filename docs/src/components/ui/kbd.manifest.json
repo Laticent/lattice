@@ -1,0 +1,50 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "kbd",
+  "kind": "component",
+  "purpose": "A keyboard key drawn as a small keycap, alone or grouped into a shortcut.",
+  "whenToUse": [
+    {
+      "title": "A shortcut hint",
+      "body": "Beside a menu item or in help text: ⌘ K."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "A status or tag",
+      "body": "Use Badge."
+    }
+  ],
+  "related": [
+    {
+      "name": "badge",
+      "when": "for a status"
+    }
+  ],
+  "exports": [
+    "Kbd",
+    "KbdGroup"
+  ],
+  "dependencies": {
+    "npm": [
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [],
+  "themeColors": [
+    "border",
+    "muted",
+    "muted-foreground"
+  ],
+  "a11y": {
+    "role": "none: a native <kbd>",
+    "keyboard": [],
+    "notes": [
+      "A screen reader reads its text; spell out symbols nearby when they matter."
+    ]
+  },
+  "states": [
+    "default"
+  ]
+}

@@ -61,6 +61,14 @@ describe('hasLossyConstruct — detects what Compose cannot round-trip', () => {
 	it('fires on a footnote reference', () => {
 		expect(hasLossyConstruct('A claim.[^1]\n\n[^1]: the source')).toBe(true);
 	});
+	it('fires on a link reference definition, which the round trip would drop (2875-p7, case 1)', () => {
+		expect(hasLossyConstruct('## Where\n\n- notes\n\n[q3]: https://example.com/q3')).toBe(true);
+		expect(hasLossyConstruct('   [q3]: https://example.com/q3')).toBe(true);
+		// Failing arms: a reference LINK alone, a code-indented line and a bracket in prose are not definitions.
+		expect(hasLossyConstruct('See [the report][q3].')).toBe(false);
+		expect(hasLossyConstruct('    [q3]: indented four is code')).toBe(false);
+		expect(hasLossyConstruct('A [bracket]: in prose')).toBe(false);
+	});
 
 	it('does NOT fire on plain prose, headings, lists, blockquotes', () => {
 		expect(hasLossyConstruct('# Title\n\n`Eyebrow`\n\n- one\n- two\n\n> insight')).toBe(false);

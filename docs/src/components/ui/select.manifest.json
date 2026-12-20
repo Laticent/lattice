@@ -1,0 +1,137 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "select",
+  "kind": "component",
+  "purpose": "Picks one value from a list that opens over the page, showing the chosen value on its trigger: Radix Select.",
+  "whenToUse": [
+    {
+      "title": "One value from many",
+      "body": "A form field with six or more options, or where space is short."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "A few options that should be compared",
+      "body": "Use RadioGroup so all show at once."
+    },
+    {
+      "title": "Actions",
+      "body": "Use DropdownMenu."
+    }
+  ],
+  "related": [
+    {
+      "name": "radio-group",
+      "when": "for a few visible options"
+    },
+    {
+      "name": "command",
+      "when": "for a long list with search"
+    },
+    {
+      "name": "dropdown-menu",
+      "when": "for actions"
+    }
+  ],
+  "exports": [
+    "Select",
+    "SelectContent",
+    "SelectGroup",
+    "SelectItem",
+    "SelectLabel",
+    "SelectScrollDownButton",
+    "SelectScrollUpButton",
+    "SelectSeparator",
+    "SelectTrigger",
+    "SelectValue"
+  ],
+  "dependencies": {
+    "npm": [
+      "lucide-react",
+      "radix-ui",
+      "react"
+    ],
+    "ui": [
+      "tap-away"
+    ]
+  },
+  "cssVars": [
+    "--z-popup"
+  ],
+  "themeColors": [
+    "accent",
+    "accent-foreground",
+    "border",
+    "destructive",
+    "input",
+    "muted-foreground",
+    "popover",
+    "popover-foreground",
+    "ring"
+  ],
+  "props": [
+    {
+      "name": "value / onValueChange (Select)",
+      "type": "string / (value: string) => void",
+      "description": "The chosen value."
+    },
+    {
+      "name": "value (SelectItem)",
+      "type": "string",
+      "description": "Each option's value. Required."
+    },
+    {
+      "name": "placeholder (SelectValue)",
+      "type": "string",
+      "description": "Shown on the trigger before a choice."
+    },
+    {
+      "name": "id, aria-invalid (SelectTrigger)",
+      "type": "string, boolean",
+      "description": "Put the id a Label points at on the trigger."
+    },
+    {
+      "name": "size (SelectTrigger)",
+      "type": "\"sm\" | \"default\"",
+      "default": "default",
+      "description": "Trigger height."
+    }
+  ],
+  "a11y": {
+    "role": "combobox (the trigger) with a listbox of options",
+    "keyboard": [
+      {
+        "keys": "Enter / Space / Arrow keys",
+        "action": "open it from the trigger"
+      },
+      {
+        "keys": "Arrow Up / Arrow Down",
+        "action": "move between options"
+      },
+      {
+        "keys": "Enter",
+        "action": "choose"
+      },
+      {
+        "keys": "Escape",
+        "action": "close without choosing"
+      },
+      {
+        "keys": "a letter",
+        "action": "jumps to an option"
+      }
+    ],
+    "notes": [
+      "A tap outside closes it on touch too, through TapAway."
+    ]
+  },
+  "states": [
+    "closed",
+    "open",
+    "option highlighted",
+    "option checked",
+    "disabled",
+    "aria-invalid"
+  ],
+  "motion": "The list fades and zooms from 95%."
+}

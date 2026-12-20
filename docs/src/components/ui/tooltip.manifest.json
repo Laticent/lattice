@@ -1,0 +1,107 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "tooltip",
+  "kind": "component",
+  "purpose": "A short hint beside a control: Tip wraps a trigger, opens on hover or keyboard focus, and adds the hint to the control's description. It does not name the control: an icon-only button still needs an aria-label.",
+  "whenToUse": [
+    {
+      "title": "A hint on an icon-only control",
+      "body": "Give the button an aria-label, then wrap it in Tip with the same words, or the name and a shortcut (\"Save (⌘S)\"). A hint that only repeats the name is not announced twice."
+    },
+    {
+      "title": "No provider needed",
+      "body": "Every Tooltip renders its own TooltipProvider (200 ms delay). Set delayDuration on Tip to change it."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Help that must work on touch",
+      "body": "A tooltip does not open on tap. Use HelpTip."
+    },
+    {
+      "title": "Long text",
+      "body": "Keep it to a few words."
+    }
+  ],
+  "related": [
+    {
+      "name": "help-tip",
+      "when": "for a paragraph that also opens on tap"
+    },
+    {
+      "name": "button",
+      "when": "the usual trigger"
+    }
+  ],
+  "exports": [
+    "Tip",
+    "Tooltip",
+    "TooltipContent",
+    "TooltipProvider",
+    "TooltipTrigger",
+    "describedPart"
+  ],
+  "dependencies": {
+    "npm": [
+      "radix-ui",
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [
+    "--z-popup"
+  ],
+  "themeColors": [
+    "popover",
+    "popover-foreground"
+  ],
+  "props": [
+    {
+      "name": "label (Tip)",
+      "type": "ReactNode",
+      "description": "The hint."
+    },
+    {
+      "name": "alsoDescribedBy (Tip)",
+      "type": "string",
+      "description": "Another element that also describes the trigger, kept beside the hint."
+    },
+    {
+      "name": "side / align / sideOffset / delayDuration (Tip)",
+      "type": "Radix placement and delay",
+      "default": "top / center / 6 / 200",
+      "description": "Where and when it opens."
+    },
+    {
+      "name": "forceOpen (Tip)",
+      "type": "boolean",
+      "default": "false",
+      "description": "Holds the hint open whatever the hover or focus, to say a state every pointer must see."
+    }
+  ],
+  "a11y": {
+    "role": "tooltip, linked by aria-describedby",
+    "keyboard": [
+      {
+        "keys": "Tab (keyboard focus)",
+        "action": "opens it"
+      },
+      {
+        "keys": "Escape",
+        "action": "closes it"
+      }
+    ],
+    "notes": [
+      "It opens on keyboard focus, not on pointer presses: focus a surface hands back after a tap opens nothing; after Escape, the launcher's hint does open.",
+      "A hint that only repeats the button's name is not added as a description.",
+      "A focus-opened hint lets the pointer through, so it never eats a tap.",
+      "It draws above toasts (--z-popup)."
+    ]
+  },
+  "states": [
+    "closed",
+    "open",
+    "instant-open"
+  ],
+  "motion": "Fades and zooms from 95%, sliding from the trigger side."
+}

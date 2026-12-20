@@ -169,6 +169,97 @@
 	--dur-toast: 400ms;
 }
 
+/* THE EXIT HOLD (engineering/motion.md rule 8). A sheet slides with a CSS transition, so a reopen mid-close turns around
+ * from where it is. Radix's Presence keeps a closing node mounted only until its ANIMATION ends and never waits for a
+ * transition, so the closing sheet and its overlay also run this keyframe, which changes nothing on screen, for as long
+ * as their exit transition. */
+/* ── UI MOTION RULES (engineering/motion.md §4) ─────────────────────────────────────────────────────────────────────
+ * The shared surfaces' motion lives here, not in class strings: one place to read the contract, and no motion bytes in
+ * every route's eager JS (docs/route-budget.json). Unlayered, so they beat tw-animate's layered utilities; a caller's
+ * `!` utility (panel.tsx NO_ENTER) still beats them. */
+
+/* Sheets (`sheetBox`, ui/sheet.tsx) slide on a transition, so a reversal turns around from where it is (rule 8), and
+ * enter from @starting-style. Radix unmounts a closing node when its ANIMATION ends, so the closed state also runs
+ * `lx-hold` for as long as the exit. `data-swiping`: a finger is dragging it (ui/swipe-dismiss.ts). */
+.lx-sheet {
+	transition: translate var(--dur-sheet) var(--ease-drawer), opacity var(--dur-sheet) var(--ease-drawer);
+}
+.lx-sheet[data-state="closed"] {
+	transition-duration: 300ms;
+	animation: lx-hold 300ms;
+}
+.lx-sheet[data-swiping] {
+	transition: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.lx-sheet-right[data-state="closed"] { translate: 100% 0; }
+	.lx-sheet-left[data-state="closed"] { translate: -100% 0; }
+	.lx-sheet-top[data-state="closed"] { translate: 0 -100%; }
+	.lx-sheet-bottom[data-state="closed"] { translate: 0 100%; }
+	@starting-style {
+		.lx-sheet-right { translate: 100% 0; }
+		.lx-sheet-left { translate: -100% 0; }
+		.lx-sheet-top { translate: 0 -100%; }
+		.lx-sheet-bottom { translate: 0 100%; }
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.lx-sheet[data-state="closed"] { opacity: 0; }
+	@starting-style {
+		.lx-sheet { opacity: 0; }
+	}
+}
+
+/* A sheet's dimming fades in 150 ms and leaves in 400 ms, after its box (rule 9). */
+.lx-scrim {
+	transition: opacity 150ms var(--ease-out);
+}
+.lx-scrim[data-state="closed"] {
+	opacity: 0;
+	transition-duration: 400ms;
+	animation: lx-hold 400ms;
+}
+@starting-style {
+	.lx-scrim { opacity: 0; }
+}
+
+/* Keyframe overlays keep tw-animate's enter/exit and take their timing here: menus, popovers and selects 200 ms in and
+ * 150 ms out, dialogs 250/200, tooltips 150/100 (a tip enters on Radix's `delayed-open`; the next in a run is
+ * `instant-open` and appears at once). All on --ease-out. */
+.lx-menu-motion,
+.lx-dialog-motion,
+.lx-tip-motion {
+	--tw-ease: var(--ease-out);
+}
+.lx-menu-motion[data-state="open"] { --tw-duration: var(--dur-menu); }
+.lx-menu-motion[data-state="closed"] { --tw-duration: 150ms; }
+.lx-dialog-motion[data-state="open"] { --tw-duration: var(--dur-dialog); }
+.lx-dialog-motion[data-state="closed"] { --tw-duration: 200ms; }
+.lx-tip-motion[data-state="delayed-open"] { --tw-duration: var(--dur-tip); }
+.lx-tip-motion[data-state="closed"] { --tw-duration: 100ms; }
+
+/* Reduced motion for the keyframe overlays (rule 11): tw-animate's zoom and slide read these variables, so zeroing them
+ * keeps the fade and drops the movement. */
+@media (prefers-reduced-motion: reduce) {
+	.lx-menu-motion,
+	.lx-dialog-motion,
+	.lx-tip-motion {
+		--tw-enter-scale: 1;
+		--tw-exit-scale: 1;
+		--tw-enter-translate-x: 0;
+		--tw-enter-translate-y: 0;
+		--tw-exit-translate-x: 0;
+		--tw-exit-translate-y: 0;
+		--tw-enter-blur: 0;
+		--tw-exit-blur: 0;
+	}
+}
+
+@keyframes lx-hold {
+	from { visibility: visible; }
+	to { visibility: visible; }
+}
+
 /* ── Scoped baseline for shadcn islands (replaces global Preflight) ──────────
  * Every React island mounts inside `.lx-ui`. Give just that subtree the
  * box-sizing + border defaults shadcn components assume, plus form-control

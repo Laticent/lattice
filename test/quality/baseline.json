@@ -6,7 +6,7 @@
   "metrics": {
     "circularDependencies": 0,
     "boundaryViolations": 0,
-    "duplicatedPercent": 1.53,
+    "duplicatedPercent": 1.52,
     "duplicateClones": 468,
     "deadFiles": 0,
     "deadExports": 0,
@@ -116,8 +116,8 @@
       "hubModules": 15
     },
     "tests": {
-      "clones": 2563,
-      "duplicatedLines": 45471,
+      "clones": 2564,
+      "duplicatedLines": 45485,
       "complexOver15": 83,
       "worstComplexity": 277,
       "cycles": 0,
@@ -367,7 +367,7 @@
     "docs/src/components/studio/present-guide.ts::guideCueIn#0": 16,
     "docs/src/components/studio/present-guide.ts::hasOwnBoundary#0": 17,
     "docs/src/components/studio/present-guide.ts::looseIndex#0": 15,
-    "docs/src/components/studio/present-guide.ts::markerBox#0": 26,
+    "docs/src/components/studio/present-guide.ts::markerBox#0": 24,
     "docs/src/components/studio/present-guide.ts::salience#0": 16,
     "docs/src/components/studio/present-guide.ts::spelledAmounts#0": 18,
     "docs/src/components/studio/present-guide.ts::wordRangeIn#0": 23,
@@ -1132,7 +1132,7 @@
     "lib/core/track-spec.js::parseTrackSpec#0": 15,
     "lib/core/web-ref-readers.js::decodeEntitiesMapped#0": 18,
     "lib/core/word-cloud-facts.js::summarizeCloud#0": 22,
-    "lib/diagnostics/slice-equivalence-core.mjs::classifyDivergence#0": 18,
+    "lib/diagnostics/slice-equivalence-core.mjs::classifyDivergence#0": 17,
     "lib/diagnostics/slice-equivalence-core.mjs::positionIsTrustworthy#0": 15,
     "lib/diagnostics/slice-equivalence-core.mjs::synthesizePrelude#0": 15,
     "lib/engine/index.js::render#0": 17,

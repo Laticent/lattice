@@ -77,8 +77,8 @@ const ROOT = path.resolve(__dirname, '..');
  * nobody checks, which is how forms stayed unchecked in the first place.
  *
  * `dir` is scanned one level deep for a folder per artifact (`<name>/<name><ext>`),
- * or two for a `nested` family. Themes were the one flat family until they moved into
- * folders (portable-packages phase 5).
+ * or two for a `nested` family, or read directly for a `flat` one (`<dir>/<name><ext>`, the ui kit's
+ * manifests beside their components).
  *
  * NOTE the cell extension. Cells are `<name>.cell.json`, NOT `.manifest.json`.
  * A `*.manifest.json` glob silently misses all ten of them.
@@ -147,6 +147,15 @@ const FAMILIES = Object.freeze([
     schema: 'lib/use-cases/use-case.schema.json',
     dir: 'lib/use-cases',
     ext: '.use-case.json', // lib/use-cases/<id>/<id>.use-case.json (engineering/decisions/2026-11-17-use-case-layer.md §3)
+  },
+  {
+    family: 'ui kit',
+    schema: 'docs/src/components/ui/ui.manifest.schema.json',
+    dir: 'docs/src/components/ui',
+    ext: '.manifest.json',
+    // Flat: each manifest sits beside its component (ui/button.tsx, ui/button.manifest.json), not in a
+    // folder of its own. test/unit/ui-kit/manifests.test.js holds the code-read fields to the source.
+    flat: true,
   },
 ]);
 
@@ -251,6 +260,8 @@ function listFamilyManifests(fam, root = ROOT) {
   // <dir>/<name>/<name><ext>, or <dir>/<bucket>/<name>/<name><ext> when nested.
   const leaves = fam.files
     ? [...fam.files]
+    : fam.flat
+    ? fs.readdirSync(base).filter((f) => f.endsWith(fam.ext)).map((f) => `${fam.dir}/${f}`)
     : fam.nested
     ? subdirs(base).flatMap((b) =>
         subdirs(path.join(base, b)).flatMap((d) => [
