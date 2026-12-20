@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: pinch-on-chart
 state: working
-updated: 2026-12-20T22:10:28Z
+updated: 2026-12-20T22:15:12Z
 budget: 1 agent run (Opus checker)
 goal: pinch with a finger on a chart zooms
 waits_on: none
