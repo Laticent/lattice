@@ -186,22 +186,24 @@ Each manifest's `a11y.keyboard` lists the keys that component answers. In short:
 
 ## Phones
 
-Every claim here is checked in WebKit only (Playwright's iPhone profile), not yet on a real iPhone.
+Each claim says where it was checked: in WebKit only (Playwright's iPhone profile), or on a real iPhone.
 
 - **Inputs are 16px below 768px.** `input` and `textarea` use `text-base md:text-sm`, because iPhone
   Safari zooms the page when a field under 16px takes focus. A `text-sm` or `text-xs` you add wins
   through `tailwind-merge` and brings the zoom back; use `md:text-sm` if you want smaller text on wide
-  screens only.
+  screens only. Checked in WebKit only.
 - **The software keyboard.** `useKeyboardInset(true)` (from `keyboard-inset`) publishes three variables
   on `<html>` while it is on: `--kb`, the keyboard's height; `--vvh`, the visible height; and `--vv-top`,
   where the visible area starts. Size a bottom panel from `--vvh` and lift it by `--kb`; `100dvh` still
   runs behind the keyboard on iOS. The kit's `sheet` does not lift above the keyboard yet, so keep a
-  field in a bottom `sheet` near its top.
+  field in a bottom `sheet` near its top. Checked in WebKit only, with a simulated keyboard.
 - **Tap targets are 44px on a phone.** Most controls are 36px tall (`h-9`); `dialog`'s close button is
   the one that grows to 44px on a coarse pointer by itself. For a control a thumb taps often, add
-  `pointer-coarse:min-h-11` (and `pointer-coarse:min-w-11` on an icon button).
+  `pointer-coarse:min-h-11` (and `pointer-coarse:min-w-11` on an icon button). Checked in WebKit only.
 - **Never put needed information in a `Tip`.** A tap does not open a tooltip. Name icon-only buttons with
-  `aria-label` and put the help a phone user needs in `help-tip`, which opens on a tap.
+  `aria-label` and put the help a phone user needs in `help-tip`, which opens on a tap. Checked on a
+  real iPhone, upright, 2026-12-20: a tap on a `Tip` button acts with no tooltip, and a tap on a
+  `help-tip` opens its help.
 - **One breakpoint: 768px (`md:`).** Below it, swap a `dialog` for a bottom `sheet`
   (`side="bottom"`) and a side-by-side split for a tap-through list with a Back button. Read it in
   React with `matchMedia("(max-width: 767px)")`; the kit has no hook for it yet.
