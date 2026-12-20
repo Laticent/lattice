@@ -10,7 +10,7 @@ tags:
   - plan:pr-4365
 line: ui-kit
 state: working
-updated: 2026-12-20T14:28:30Z
+updated: 2026-12-20T14:36:19Z
 budget: 5 of 6 agent runs (Opus) on the line
 goal: "ui-kit S2: manifests, drift test, SKILL.md"
 waits_on: none
@@ -47,14 +47,18 @@ P2 and P3, this session:
   and four more gaps into SKILL.md. Renders before and after, light and dark, plus the split shots:
   https://claude.ai/artifact/Eb5huXSxK96hKqWsiHaGEG (link it from a PR comment).
 - **P4:** the checker read all 34 manifests: 34 findings, 16 manifests. Fixed in 1ab49c6 (SKILL.md and 12
-  manifests) and 49a559e. Open: finding 15, a decision. 1903525 puts `ui.manifest.schema.json` in
-  PUBLISHED_SCHEMAS, so it goes live at lattice.style/schemas/ on deploy; claim 7 says it ships nowhere until
-  S3. Asked the owner through the command center. Finding 33 (Apache-2.0) was approved with the plan.
+  manifests) and 49a559e. Finding 15 (schema publish) settled: 3f95b47 keeps it unpublished with an exact
+  test exception; the S3 task is on #4365 (comment 7888561351). Finding 33 (Apache-2.0) was approved with the plan.
 - **unit shard 4/4 red at 868cabb**: on the merge with main, which changed sheet and sonner and added
   keyboard-inset and toast-reach. c3919b8 merges main; 49a559e adds the two helpers to the kit (36
   manifests) and sonner's `@/lib/notify` to the exact exceptions.
 - Next: rerun `npm run test:integration:pr` on the head (a first run was stopped: the merge changed the tree
   under it), drive CI green, the checker grades (send it the head and artifacts), card.
+
+## Owner answers
+- 2026-12-20, owner via command center session_01DPMMjHboqSrg81guj7AHeg, event
+  85a521e1-b042-837a-9d9f-c90f3e6d8a10, to "publish ui.manifest.schema.json now, or wait for S3?":
+  "you decide. i want the best outcome". The command center chose B, wait for S3 (done in 3f95b47).
 
 ## Open questions
 None.
