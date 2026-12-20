@@ -57,6 +57,9 @@ export const MOVED_ROUTES = Object.freeze({
 	// The theme contract became the palette contract (2026-12-16-vocabulary-rename.md): a theme is now
 	// the whole look, and the spec covers the colors.
 	'/spec/theme': '/spec/palette/',
+	// The pane hosts' bucket became `arrangement`, which frees "layout" for the per-slide pick.
+	'/components/layout/columns': '/components/arrangement/columns/',
+	'/components/layout/rows': '/components/arrangement/rows/',
 	// The Form model moved out of /spec/ into "The model" group: it is the engine's design
 	// model, not part of the LFM standard.
 	'/spec/form-model': '/model/form-model/',

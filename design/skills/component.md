@@ -86,8 +86,8 @@ A component is self-contained in `lib/components/<bucket>/<name>/`:
 ```
 
 The 14 buckets: `anchor, statement, inventory, comparison, progression, evidence,
-imagery, chart, diagram, math, code, legal, connect, layout`. Seven match the function
-families; `layout` holds the host components (`columns`, `rows`, function `layout`);
+imagery, chart, diagram, math, code, legal, connect, arrangement`. Seven match the function
+families; `arrangement` holds the host components (`columns`, `rows`, function `arrangement`);
 the rest are substance- or domain-defined.
 
 - **Commands**: `npm run new:component -- <name> --bucket <b> --function <f>

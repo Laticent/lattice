@@ -203,7 +203,7 @@ long pane title renders fine. The docs still advise a short label.)* The smaller
 
 ### 2.6 `columns` and `rows` are host components (ruling, 2026-09-29)
 
-They live in `lib/components/layout/` with a manifest, a docs page and a gallery like every other
+They live in `lib/components/arrangement/` with a manifest, a docs page and a gallery like every other
 component, so every list built from the manifests — the docs site, `components.json`, the agent's
 pick list, the AI primer, the pickers, lint's vocabulary — has them without a special case. What
 makes them special is one manifest field, `hosts: "panes"`: the body is two other components.

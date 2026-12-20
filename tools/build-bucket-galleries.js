@@ -50,6 +50,7 @@ const BUCKET_BLURBS = Object.freeze({
   statement:   'Statement — one declarative claim per slide.',
   inventory:   'Inventory — parallel sets of related items.',
   connect:     'Connect — cards the room can scan: join the network, save the speaker.',
+  arrangement: 'Arrangement — two components on one slide, side by side or stacked.',
   comparison:  'Comparison — how two or more options differ.',
   progression: 'Progression — ordered movement through stages or time.',
   evidence:    'Evidence — data that supports the argument.',

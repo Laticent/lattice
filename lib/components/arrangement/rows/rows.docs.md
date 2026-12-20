@@ -2,7 +2,7 @@
 
 > Two components stacked on one slide, one above the other.
 
-**Function** layout · **Form** split · **Substance** mixed
+**Function** arrangement · **Form** split · **Substance** mixed
 
 **Tags** `overview` · `summary` · `dashboard` · `status`
 
@@ -83,7 +83,7 @@ Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) com
 
 ## Related components
 
-- [`columns`](../../layout/columns/columns.docs.md) — the two components read better side by side
+- [`columns`](../../arrangement/columns/columns.docs.md) — the two components read better side by side
 - [`cards-stack`](../../inventory/cards-stack/cards-stack.docs.md) — three or more parallel items, stacked
 - [`split-panel`](../../statement/split-panel/split-panel.docs.md) — one featured element beside supporting points
 

@@ -1418,10 +1418,10 @@ by hand. One line per component: enough to CHOOSE one, and nothing more.
 \`grep 'item:.*/8/'\`), pick a component, then open its
 \`lib/components/<bucket>/<name>/<name>.docs.md\` for slots, skeleton, variants and
 anti-patterns — HARD RULE #6 requires that before you write the slide. Tools that need
-the full machine record read \`components.json\`; this file is not a substitute for it.
+the full machine record read \`components.json\`; this file does not replace it.
 
-**Two components on one slide: \`columns\` or \`rows\`.** They are HOST components (bucket
-\`layout\`): their body is two other components. Write \`<!-- @meta{columns, class=ratio-60-40} -->\` (side
+**Two components on one slide: \`columns\` or \`rows\`.** They are HOSTS (bucket
+\`arrangement\`): their body is two other components. Write \`<!-- @meta{columns, class=ratio-60-40} -->\` (side
 by side) or \`<!-- @meta{rows} -->\` (stacked) and start each pane with \`<!-- @meta{pane=<component>} -->\` and a \`### title\` (a short label), as a slide one
 heading level down; a pane with no marker is \`content\`. Pick each pane's component from
 this table; \`lib/base/base.docs.md\` § "Two components on one slide — pane layouts" is the

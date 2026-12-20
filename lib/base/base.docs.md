@@ -112,7 +112,7 @@ subtitle, Key Insight, below-note, header, footer and page number; only the body
   `@meta{rows, class=ratio-35-65}` (`layout=columns` is the long form). The ratio
   is a class word like any other, so it takes a dash, never a slash: `60/40` is not a valid CSS
   class name, sets no ratio, and `lattice lint` gives the rewrite. They are components
-  like any other (`lib/components/layout/`), of a special kind: a HOST, whose body is two other
+  like any other (`lib/components/arrangement/`), of a special kind: a HOST, whose body is two other
   components (manifest `hosts: panes`). The ratio and `no-spine` are its modifiers; other words
   in the same `class=` (`dark`) apply to the slide as they always do. A second component named
   in the host's `class=` is ignored — each pane names its own.

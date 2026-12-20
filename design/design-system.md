@@ -100,7 +100,7 @@ system register and speaks in the human register.
 | System (spine) | Human (surface) | The author's question | The author's verb |
 |---|---|---|---|
 | **Function** | **Purpose** | "what's the point of this slide?" | *(rarely changed — it's the intent)* |
-| **Form** | **Layout** | "how is it laid out?" | "show it as cards / steps / a list" |
+| **Form** | **Frame** | "how is it laid out?" | "show it as cards / steps / a list" |
 | **Substance** | **Content** | "what goes on it?" | "write / paste this" |
 | **Finish** | **Finish** | "what should it feel like?" | "make it formal / sketchy / dark" |
 
@@ -179,7 +179,7 @@ independently — so the surfaces can't drift apart.
 | **Evidence**   | data that supports the argument                    | `stats`, `kpi`, `chart-family` (progress, piechart, timeline-list), `radar`, `quadrant`, `word-cloud`, `diagram`, `code` |
 | **Imagery**    | a visual that carries its own meaning              | `image` |
 
-A manifest's `function` can also be **`layout`**, which is not an eighth
+A manifest's `function` can also be **`arrangement`**, which is not an eighth
 audience function: it marks a HOST component (`hosts: "panes"` —
 `columns`, `rows`) whose body is two other components, each with its own
 function. The host does nothing by itself; its panes do the work.
@@ -193,7 +193,7 @@ The audience-function taxonomy organizes the catalog and the docs. On
 **disk**, components are grouped slightly differently: seven function
 buckets plus six substance- or domain-defined buckets (`chart`,
 `diagram`, `math`, `code`, `legal`, `connect`) that colocate components
-sharing a renderer kernel or domain vocabulary, and `layout`, the host
+sharing a renderer kernel or domain vocabulary, and `arrangement`, the host
 components' bucket and function. The `function` field on
 every manifest is unchanged; the disk grouping is reflected in an optional
 `bucket` field. For 39 of the 80 components `bucket === function` (measured 2026-11-11
@@ -866,8 +866,8 @@ lib/components/inventory/cards-grid/
 
 Components live under one of fourteen buckets. Seven match the audience-
 function families from §3; six are substance- or domain-defined
-exceptions introduced for maintenance colocation; and `layout` holds the
-host components, whose `function` is `layout` too:
+exceptions introduced for maintenance colocation; and `arrangement` holds the
+host components, whose `function` is `arrangement` too:
 
 | Bucket       | Count | Origin |
 |--------------|-------|--------|
@@ -884,7 +884,7 @@ host components, whose `function` is `layout` too:
 | `code`       | 2     | substance = syntax-highlighted source (function stays evidence for code, comparison for compare-code) |
 | `legal`      | 6     | domain = legal (function spans 5 families) |
 | `connect`    | 2     | substance = scannable handoff details, `contact` and `wifi` (function stays statement) |
-| `layout`     | 2     | function = layout: the host components `columns` and `rows` (§3) |
+| `arrangement` | 2    | function = arrangement: the host components `columns` and `rows` (§3) |
 
 For 38 of the 73 components `bucket === function`. The 35 divergent
 components declare their `bucket` explicitly in the manifest; their

@@ -36,7 +36,7 @@ Frame produces, and it *receives* Finish.
 graph TD
   subgraph AXES["The four axes — every slide is a stack of four orthogonal decisions"]
     FUNC["Function — Purpose<br/>what's the point?"]
-    FORM["Form — Layout<br/>how is it composed?"]
+    FORM["Form — Frame<br/>how is it composed?"]
     SUBS["Substance — Content<br/>what fills it?"]
     FIN["Finish<br/>what should it feel like?<br/>theme · style · finish"]
   end
@@ -86,7 +86,7 @@ another's.
 | Axis | Human word | The question | Owned by |
 |---|---|---|---|
 | **Function** | Purpose | what's the point of this slide? | deck authors |
-| **Form** | Layout | how is it composed? | layout designers |
+| **Form** | Frame | how is it composed? | layout designers |
 | **Substance** | Content | what fills it? | engine maintainers |
 | **Finish** | Finish | what should it feel like? | theme designers |
 

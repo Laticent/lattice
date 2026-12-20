@@ -24,7 +24,7 @@ const CORPUS = path.join(ROOT, 'test', 'fixtures', 'preset-corpus.md');
 const { rowValues, deckFor, readRecipe } = require(path.join(ROOT, 'tools', 'preset-gate.js'));
 
 const BUCKETS = ['anchor', 'statement', 'inventory', 'comparison', 'progression', 'evidence', 'imagery',
-  'chart', 'diagram', 'math', 'code', 'legal', 'connect', 'layout'];
+  'chart', 'diagram', 'math', 'code', 'legal', 'connect', 'arrangement'];
 const LOOK_KEYS = ['theme', 'color-mode', 'preset', 'finish', 'backdrop', 'typography', 'chart-finish', 'color-intensity', 'mode',
   'spectrum', 'heading-rule', 'eyebrow', 'headline-align', 'card-lift', 'slide-corners', 'class', 'style'];
 

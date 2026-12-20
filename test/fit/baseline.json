@@ -234,6 +234,147 @@
       "lost": 0
     }
   },
+  "lib/components/arrangement/columns/columns.gallery.md": {
+    "portrait@hall": {
+      "clip": 1,
+      "unreadable": 0,
+      "lost": 0
+    },
+    "portrait@laptop": {
+      "clip": 0,
+      "unreadable": 0,
+      "lost": 1
+    },
+    "square@hall": {
+      "clip": 0,
+      "unreadable": 0,
+      "lost": 1
+    },
+    "square@laptop": {
+      "clip": 0,
+      "unreadable": 0,
+      "lost": 1
+    },
+    "story@hall": {
+      "clip": 1,
+      "unreadable": 0,
+      "lost": 0
+    },
+    "story@laptop": {
+      "clip": 0,
+      "unreadable": 0,
+      "lost": 1
+    },
+    "portrait@phone": {
+      "clip": 0,
+      "unreadable": 0,
+      "lost": 0
+    },
+    "square@phone": {
+      "clip": 0,
+      "unreadable": 0,
+      "lost": 0
+    },
+    "story@phone": {
+      "clip": 0,
+      "unreadable": 0,
+      "lost": 0
+    }
+  },
+  "lib/components/arrangement/arrangement.gallery.md": {
+    "portrait@hall": {
+      "clip": 0,
+      "unreadable": 0,
+      "lost": 1
+    },
+    "portrait@laptop": {
+      "clip": 0,
+      "unreadable": 0,
+      "lost": 1
+    },
+    "square@hall": {
+      "clip": 0,
+      "unreadable": 0,
+      "lost": 1
+    },
+    "square@laptop": {
+      "clip": 0,
+      "unreadable": 0,
+      "lost": 1
+    },
+    "story@hall": {
+      "clip": 0,
+      "unreadable": 0,
+      "lost": 1
+    },
+    "story@laptop": {
+      "clip": 0,
+      "unreadable": 0,
+      "lost": 1
+    },
+    "portrait@phone": {
+      "clip": 0,
+      "unreadable": 0,
+      "lost": 0
+    },
+    "square@phone": {
+      "clip": 0,
+      "unreadable": 0,
+      "lost": 0
+    },
+    "story@phone": {
+      "clip": 0,
+      "unreadable": 0,
+      "lost": 0
+    }
+  },
+  "lib/components/arrangement/rows/rows.gallery.md": {
+    "portrait@hall": {
+      "clip": 2,
+      "unreadable": 0,
+      "lost": 4
+    },
+    "portrait@laptop": {
+      "clip": 0,
+      "unreadable": 0,
+      "lost": 5
+    },
+    "square@hall": {
+      "clip": 0,
+      "unreadable": 0,
+      "lost": 5
+    },
+    "square@laptop": {
+      "clip": 0,
+      "unreadable": 0,
+      "lost": 5
+    },
+    "story@hall": {
+      "clip": 0,
+      "unreadable": 0,
+      "lost": 4
+    },
+    "story@laptop": {
+      "clip": 0,
+      "unreadable": 0,
+      "lost": 5
+    },
+    "portrait@phone": {
+      "clip": 0,
+      "unreadable": 0,
+      "lost": 0
+    },
+    "square@phone": {
+      "clip": 0,
+      "unreadable": 0,
+      "lost": 0
+    },
+    "story@phone": {
+      "clip": 0,
+      "unreadable": 0,
+      "lost": 0
+    }
+  },
   "lib/components/chart/chart.gallery.md": {
     "portrait@hall": {
       "clip": 6,
@@ -2090,147 +2231,6 @@
     },
     "square@phone": {
       "clip": 1,
-      "unreadable": 0,
-      "lost": 0
-    },
-    "story@phone": {
-      "clip": 0,
-      "unreadable": 0,
-      "lost": 0
-    }
-  },
-  "lib/components/layout/columns/columns.gallery.md": {
-    "portrait@hall": {
-      "clip": 1,
-      "unreadable": 0,
-      "lost": 0
-    },
-    "portrait@laptop": {
-      "clip": 0,
-      "unreadable": 0,
-      "lost": 1
-    },
-    "square@hall": {
-      "clip": 0,
-      "unreadable": 0,
-      "lost": 1
-    },
-    "square@laptop": {
-      "clip": 0,
-      "unreadable": 0,
-      "lost": 1
-    },
-    "story@hall": {
-      "clip": 1,
-      "unreadable": 0,
-      "lost": 0
-    },
-    "story@laptop": {
-      "clip": 0,
-      "unreadable": 0,
-      "lost": 1
-    },
-    "portrait@phone": {
-      "clip": 0,
-      "unreadable": 0,
-      "lost": 0
-    },
-    "square@phone": {
-      "clip": 0,
-      "unreadable": 0,
-      "lost": 0
-    },
-    "story@phone": {
-      "clip": 0,
-      "unreadable": 0,
-      "lost": 0
-    }
-  },
-  "lib/components/layout/layout.gallery.md": {
-    "portrait@hall": {
-      "clip": 0,
-      "unreadable": 0,
-      "lost": 1
-    },
-    "portrait@laptop": {
-      "clip": 0,
-      "unreadable": 0,
-      "lost": 1
-    },
-    "square@hall": {
-      "clip": 0,
-      "unreadable": 0,
-      "lost": 1
-    },
-    "square@laptop": {
-      "clip": 0,
-      "unreadable": 0,
-      "lost": 1
-    },
-    "story@hall": {
-      "clip": 0,
-      "unreadable": 0,
-      "lost": 1
-    },
-    "story@laptop": {
-      "clip": 0,
-      "unreadable": 0,
-      "lost": 1
-    },
-    "portrait@phone": {
-      "clip": 0,
-      "unreadable": 0,
-      "lost": 0
-    },
-    "square@phone": {
-      "clip": 0,
-      "unreadable": 0,
-      "lost": 0
-    },
-    "story@phone": {
-      "clip": 0,
-      "unreadable": 0,
-      "lost": 0
-    }
-  },
-  "lib/components/layout/rows/rows.gallery.md": {
-    "portrait@hall": {
-      "clip": 2,
-      "unreadable": 0,
-      "lost": 4
-    },
-    "portrait@laptop": {
-      "clip": 0,
-      "unreadable": 0,
-      "lost": 5
-    },
-    "square@hall": {
-      "clip": 0,
-      "unreadable": 0,
-      "lost": 5
-    },
-    "square@laptop": {
-      "clip": 0,
-      "unreadable": 0,
-      "lost": 5
-    },
-    "story@hall": {
-      "clip": 0,
-      "unreadable": 0,
-      "lost": 4
-    },
-    "story@laptop": {
-      "clip": 0,
-      "unreadable": 0,
-      "lost": 5
-    },
-    "portrait@phone": {
-      "clip": 0,
-      "unreadable": 0,
-      "lost": 0
-    },
-    "square@phone": {
-      "clip": 0,
       "unreadable": 0,
       "lost": 0
     },

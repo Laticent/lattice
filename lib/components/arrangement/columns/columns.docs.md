@@ -2,7 +2,7 @@
 
 > Two components side by side on one slide, at a ratio you choose.
 
-**Function** layout · **Form** split · **Substance** mixed
+**Function** arrangement · **Form** split · **Substance** mixed
 
 **Tags** `contrast` · `transformation` · `overview` · `summary`
 
@@ -85,7 +85,7 @@ Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) com
 
 ## Related components
 
-- [`rows`](../../layout/rows/rows.docs.md) — the two components are wide and read better stacked
+- [`rows`](../../arrangement/rows/rows.docs.md) — the two components are wide and read better stacked
 - [`split-panel`](../../statement/split-panel/split-panel.docs.md) — one featured element beside supporting points, not two components
 - [`split-compare`](../../comparison/split-compare/split-compare.docs.md) — two options and a recommendation
 - [`compare-prose`](../../comparison/compare-prose/compare-prose.docs.md) — two or three co-equal options in prose

@@ -32,9 +32,9 @@ Every component lives in one:
 
 `anchor` · `statement` · `inventory` · `comparison` · `progression` ·
 `evidence` · `imagery` · `chart` · `diagram` · `math` · `code` · `legal` ·
-`connect` · `layout`
+`connect` · `arrangement`
 
-Seven mirror the Function axis; `layout` holds the host components
+Seven mirror the Function axis; `arrangement` holds the host components
 (`columns`, `rows`), whose body is two other components; the rest are
 defined by what the author writes or by the domain.
 

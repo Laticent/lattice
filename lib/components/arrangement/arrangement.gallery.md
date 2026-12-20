@@ -1,15 +1,15 @@
 <!-- @meta{title, class=silent} -->
 
-# layout
+# arrangement
 
 `2 components`
 
-layout
+Arrangement — two components on one slide, side by side or stacked.
 
 
 ---
 
-<!-- @meta{columns, class=ratio-60-40, footer=columns · layout survey} -->
+<!-- @meta{columns, class=ratio-60-40, footer=columns · arrangement survey} -->
 
 `Q3 review`
 
@@ -33,7 +33,7 @@ layout
 
 ---
 
-<!-- @meta{rows, footer=rows · layout survey} -->
+<!-- @meta{rows, footer=rows · arrangement survey} -->
 
 ## Hiring kept pace with the plan through Q3.
 

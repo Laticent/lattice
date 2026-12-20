@@ -51,9 +51,9 @@
         "progression",
         "evidence",
         "imagery",
-        "layout"
+        "arrangement"
       ],
-      "description": "Audience-function family the component belongs to (what the viewer leaves knowing). One of the seven taxonomies in design/design-system.md §3, or `layout` for a component that HOSTS other components (`hosts`) and does nothing by itself: its panes do the work (`columns`, `rows`)."
+      "description": "Audience-function family the component belongs to (what the viewer leaves knowing). One of the seven taxonomies in design/design-system.md §3, or `arrangement` for a component that HOSTS other components (`hosts`) and does nothing by itself: its panes do the work (`columns`, `rows`)."
     },
     "bucket": {
       "enum": [
@@ -70,9 +70,9 @@
         "code",
         "legal",
         "connect",
-        "layout"
+        "arrangement"
       ],
-      "description": "Disk-layout bucket the component lives in under lib/components/<bucket>/<name>/. Defaults to the value of `function` when absent. Four substance-defined buckets (`chart` for data visualizations, `diagram` for topological visuals, `math` for typeset equations, `code` for syntax-highlighted source) and one domain-defined bucket (`legal` for legal-family components) override the function value when colocation aids maintenance — each substance bucket describes a category of rendered content, not the library that happens to render it today. `layout` holds the components that host other components (`hosts`), and matches their function. See design/design-system.md §9."
+      "description": "Disk-layout bucket the component lives in under lib/components/<bucket>/<name>/. Defaults to the value of `function` when absent. Four substance-defined buckets (`chart` for data visualizations, `diagram` for topological visuals, `math` for typeset equations, `code` for syntax-highlighted source) and one domain-defined bucket (`legal` for legal-family components) override the function value when colocation aids maintenance — each substance bucket describes a category of rendered content, not the library that happens to render it today. `arrangement` holds the components that host other components (`hosts`), and matches their function. See design/design-system.md §9."
     },
     "galleryAuthored": {
       "type": "boolean",

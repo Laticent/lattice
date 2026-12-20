@@ -9,7 +9,7 @@ header: "Lattice · columns"
 
 # columns
 
-`Layout · Split · Mixed`
+`Arrangement · Split · Mixed`
 
 Two components side by side on one slide, at a ratio you choose.
 

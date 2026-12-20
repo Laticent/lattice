@@ -159,7 +159,7 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 | Investigation notes | grep `dist/engineering/decisions/`, or `grep -rln <term> engineering/decisions/` |
 
 Buckets: anchor, statement, inventory, comparison, progression, evidence, imagery, chart, diagram, math,
-code, legal, connect, layout.
+code, legal, connect, arrangement.
 
 ## Cloud sandbox, build and gates
 

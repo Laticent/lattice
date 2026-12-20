@@ -225,7 +225,7 @@ multi-file refactor).
 |---|---|---|
 | R1 | This record, accepted; the script, its rule map and the dry-run report | tool |
 | R2 | Specs: the spec text, `THEME-1.0` → `PALETTE-1.0`, `spec/conformance/`, the 1.0 registry | script + hand |
-| R3 | Free "layout": the bucket → `arrangement`, the Form word → Frame | script |
+| R3 | Free "layout": the bucket → `arrangement` (folder, `function` and `bucket` enums, the picker group), the Form word → Frame, redirects for `/components/layout/{columns,rows}/` | script + hand |
 | R4 | Palette: `theme:` → `palette:`, `themes/` → `palettes/`, exports, settings, Studio, Foundry | script + hand |
 | R5 | Stale-key lint rule with `--fix`, Studio fix on open, Marp bridge mapping both ways | hand |
 | R6 | Theme: `preset:` → `theme:`, default palette per theme, "built-in finish" | script + hand |

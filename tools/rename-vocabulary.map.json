@@ -123,12 +123,15 @@
       "id": "arrangement-refs",
       "slice": "R3",
       "kind": "regex",
-      "pattern": "\\bcomponents/layout/|\"(function|bucket)\": \"layout\"",
+      "pattern": "\\bcomponents/layout/(?:layout\\.gallery)?|\"(function|bucket)\": \"layout\"",
       "map": {
+        "components/layout/layout.gallery": "components/arrangement/arrangement.gallery",
         "components/layout/": "components/arrangement/",
         "\"function\": \"layout\"": "\"function\": \"arrangement\"",
         "\"bucket\": \"layout\"": "\"bucket\": \"arrangement\""
       },
+      "exclude": ["docs/src/lib/discovery.mjs"],
+      "note": "discovery.mjs keeps the old /components/layout/ routes as MOVED_ROUTES keys: they are the redirects.",
       "retired": true
     },
     {

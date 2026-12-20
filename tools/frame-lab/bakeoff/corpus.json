@@ -8454,7 +8454,7 @@
  {
   "id": "T196",
   "src": "deck",
-  "file": "lib/components/layout/rows/rows.gallery.md",
+  "file": "lib/components/arrangement/rows/rows.gallery.md",
   "line": 75,
   "cls": "rows ratio-45-55",
   "head": [

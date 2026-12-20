@@ -458,7 +458,7 @@
     {
       "type": "component",
       "name": "columns",
-      "path": "lib/components/layout/columns",
+      "path": "lib/components/arrangement/columns",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -1008,7 +1008,7 @@
     {
       "type": "component",
       "name": "rows",
-      "path": "lib/components/layout/rows",
+      "path": "lib/components/arrangement/rows",
       "roles": [
         "docs.md",
         "gallery.md",

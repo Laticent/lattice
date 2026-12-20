@@ -9,7 +9,7 @@ header: "Lattice · rows"
 
 # rows
 
-`Layout · Split · Mixed`
+`Arrangement · Split · Mixed`
 
 Two components stacked on one slide, one above the other.
 

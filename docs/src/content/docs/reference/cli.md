@@ -306,7 +306,7 @@ npx lattice layouts docs <name>
 
 | Option | What it does |
 |---|---|
-| `--function <f>` | List one function only: `anchor`, `statement`, `inventory`, `comparison`, `progression`, `evidence`, `imagery` or `layout` |
+| `--function <f>` | List one function only: `anchor`, `statement`, `inventory`, `comparison`, `progression`, `evidence`, `imagery` or `arrangement` |
 | `--charts` | List only the chart kinds |
 | `--no-charts` | Leave the chart kinds out (give one of the two) |
 | `--json` | One record per layout: `name`, `function`, `bucket`, `chart`, `capacity`, `escalateTo`, `purpose` and `docs`, the path of its docs file in the package |

@@ -43,14 +43,14 @@ export type { PickerItem } from './SlidePickerTile';
 // used this name when the type lived in InsertComponent.tsx.
 export type ComponentEntry = PickerItem;
 
-// `layout` is the pane layouts' own group (docs/src/lib/families.mjs FUNCTION_ORDER says why).
-const FUNCTION_ORDER = ['anchor', 'statement', 'inventory', 'comparison', 'progression', 'evidence', 'imagery', 'layout'];
+// `arrangement` is the pane hosts' own group (docs/src/lib/families.mjs FUNCTION_ORDER says why).
+const FUNCTION_ORDER = ['anchor', 'statement', 'inventory', 'comparison', 'progression', 'evidence', 'imagery', 'arrangement'];
 // Which family pills fold into "More ▾" first when the row runs out of room: least used first.
 // Measured over the 387 decks in examples/ and exemplars/ (3,146 slides with a `_class:`) on
 // 2026-11-23: anchor 25%, evidence 22%, statement 17%, inventory 14%, progression 9%,
-// comparison 8%, imagery 3%, layout 2%. The pills that stay keep FUNCTION_ORDER, the order of
+// comparison 8%, imagery 3%, arrangement 2%. The pills that stay keep FUNCTION_ORDER, the order of
 // the bands below them; usage decides only who leaves.
-const FOLD_FIRST = ['layout', 'imagery', 'comparison', 'progression', 'inventory', 'statement', 'evidence', 'anchor'];
+const FOLD_FIRST = ['arrangement', 'imagery', 'comparison', 'progression', 'inventory', 'statement', 'evidence', 'anchor'];
 // Module constants, so PillTabs' measuring effect does not re-run on every render of the gallery.
 const PILLS_ONE_ROW = { hideFirst: FOLD_FIRST };
 // While a phone types, the sheet answers to the keyboard (panel.tsx MOBILE_HEIGHT) and has

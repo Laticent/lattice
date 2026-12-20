@@ -67,7 +67,7 @@ Each component has a contract: which headings, lists, and slots it expects,
 and what it's for. The components are organized into fourteen buckets by the
 job they do — anchor, statement, inventory, comparison, progression,
 evidence, imagery, plus the substance buckets (chart, diagram, math,
-code, connect), the legal domain set, and `layout`, the hosts that put two
+code, connect), the legal domain set, and `arrangement`, the hosts that put two
 components on one slide (`columns`, `rows`).
 
 The fastest way to choose is the **[component reference](/components/)**:
