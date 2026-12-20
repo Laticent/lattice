@@ -126,8 +126,9 @@ const classWords = (s: string) => [...new Set(s.split(/\s+/).filter(Boolean))].s
 /**
  * Was `section` drawn from THIS slide's settings? The engine stamps the exact class payload on the section
  * (`data-class`) and the theme (`data-theme`). The classes must match as a whole set: a subset check let a frame drawn
- * before `attention` was removed pass, and Compose stored its warn color (the checker, 2026-12-20). The theme must match
- * when the deck names one (`theme`, null when it names none), whatever mode the engine resolved it for. A frame without `data-class` (an older engine) falls back
+ * before `attention` was removed pass, and Compose stored its warn color (the checker, 2026-12-20). The theme must be the
+ * palette the preview renders next (`theme`, null to skip), whatever mode the engine resolved it for: a frame a hidden
+ * preview kept from before a `theme:` line changed or went away is not read. A frame without `data-class` (an older engine) falls back
  * to carrying every named class.
  */
 export function drawnFromSettings(section: Element, payload: string, theme: string | null): boolean {

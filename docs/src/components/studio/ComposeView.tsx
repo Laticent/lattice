@@ -39,13 +39,13 @@ import { applySlideLayout, layoutBlocker, restoreSlide, type SlideLayoutChoice, 
 import { stripCellSpans, tabToNextCellOrAddRow } from '@/lib/compose/table-commands';
 import { isBlankDeck } from '@/lib/deck-empty';
 import { type CarriedColumn, lineOffsetIn, plainColumnOf, plainColumnOfCarried, plainLine, rawColumnFor } from '@/lib/deck-outline/caret-line';
-import { deckThemeName } from '@/lib/deck-theme';
 import { ensurePluginData } from '@/lib/ensure-plugin-data';
 import type { FindTarget } from '@/lib/find-types';
 import { notify } from '@/lib/notify';
 import { altFromAssetName } from '@/lib/photo-alt';
 import { pastEndRoom } from '@/lib/quick-scroll';
 import type { ReadingLayout } from '@/lib/reading-follow';
+import { getPalette } from '@/lib/site-chrome';
 import { hasFinePointer } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
 import { holdAcrossWidth, pickAnchor, type WidthAnchor } from '@/lib/width-anchor';
@@ -4673,6 +4673,9 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	/** A slide's settings, and the deck's front matter, as one string: the part of a shape that is not the pills. */
 	const settingsOf = (doc: PMNode, slide: PMNode) => JSON.stringify([doc.attrs.frontMatter ?? '', slide.attrs.directives ?? []]);
 	/** Does this slide's layout color its pills from context (pill-sheet.ts `contextClasses`)? */
+	/** The palette the preview renders next: the one its host forces (the deck's theme, a live session's look), else the
+	 *  site's. A hidden preview's frame may still hold the old one (a `theme:` line changed or removed in Source). */
+	const wantedPalette = (frame: HTMLIFrameElement | null) => frame?.closest('[data-palette-wanted]')?.getAttribute('data-palette-wanted') || getPalette();
 	/** Which pills carry their own color (`{Watch, c2}`): a frame drawn before the author added or removed one differs. */
 	const ownColors = (pills: readonly Element[]) => pills.map((p) => p.getAttribute('data-c') ?? '').join('|');
 	/** Every class the slide's settings name (`kpi attention`): the last settings comment that sets a class wins, as on the slide. */
@@ -4742,7 +4745,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		// …and those rows must say what Compose's say, drawn from the slide's classes and theme: that ties the read to what the frame
 		// drew. `editSeq` alone counted a render started before an edit as drawn after it, and trusted any frame at mount.
 		if (rowTexts(section, framePills) !== rowTexts(dom, pills) || ownColors(framePills) !== ownColors(pills)) return;
-		if (!drawnFromSettings(section, slideClassesOf(doc.child(at)), deckThemeName((doc.attrs.frontMatter as string) || ''))) return;
+		if (!drawnFromSettings(section, slideClassesOf(doc.child(at)), wantedPalette(frame))) return;
 		// Only a layout that colors pills from context is remembered: any other slide's pills need nothing, and keeping
 		// their reads would crowd a seen kpi slide out of the bounded memo and back to the pending chip.
 		if (!colorsFromContext(doc.child(at))) return;
