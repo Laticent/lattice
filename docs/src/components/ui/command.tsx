@@ -169,9 +169,11 @@ function CommandSeparator({
   ...props
 }: React.ComponentProps<typeof CommandPrimitive.Separator>) {
   return (
+    // Full width by being a block child of the list, which has no side padding. A `-mx-1` used
+    // to overhang it 4px each side into the list's `overflow-x-hidden`, which clipped it back.
     <CommandPrimitive.Separator
       data-slot="command-separator"
-      className={cn("-mx-1 h-px bg-border", className)}
+      className={cn("h-px bg-border", className)}
       {...props}
     />
   )
@@ -210,10 +212,12 @@ function CommandShortcut({
   ...props
 }: React.ComponentProps<"span">) {
   return (
+    // Pushed to the row's end by taking the free space and right-aligning its text, not by
+    // `ml-auto`: the kit spaces with gap and padding only. The text lands where it did.
     <span
       data-slot="command-shortcut"
       className={cn(
-        "ml-auto text-xs tracking-widest text-muted-foreground",
+        "grow text-right text-xs tracking-widest text-muted-foreground",
         className
       )}
       {...props}
