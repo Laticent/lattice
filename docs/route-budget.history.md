@@ -6,6 +6,20 @@ A PR may add up to 2KB of eager JS per route over `main` while the route stays a
 
 <!-- resets: newest first, below this line -->
 
+### 2026-12-20 — raise the getting-started engineJsGz ceiling by 512 B (358,293 → 358,805), by hand, for PR 4352, at the owner's direction
+
+Owner OK 2026-12-20, relayed by the command center (event 9c911737-450d-40ab-bc31-925c04629cd4): "Raise 512 B (Recommended)", to "#4352 (links in exported decks) is about 160–260 bytes over the engine's size limit in CI. Raise the engine limit by 512 bytes in a separate small PR, as #4407 did for the linter? That leaves about 300 bytes of room." Chosen over trimming PR 4352.
+
+Why again: PR 4401's raise was measured on a `main` without PR 4353 (markdown-it 14.3.4), whose engine growth PR 4355 had already budgeted. With both on `main`, PR 4352 no longer fits.
+
+Measured by PR 4352's CI docs-build at b8b6eaca, merged with `main` 6ffd529e (merge ref 099c7fc): getting-started engineJsGz 350.1 KB against the 349.9 KB (358,293 B) ceiling, about 160–260 B over. The studio lintCoreGz overage in the same run is covered by PR 4407's raise to 200,748 (merged at d3191b8).
+
+Written by hand, as the earlier raises were, so only the ceiling moves; the soft target stays.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| getting-started | engineJsGz | 310700 | 310700 | +0 | 358805 |
+
 ### 2026-12-20 — raise the studio lint ceiling, by hand, for PR 4405 (styled titles) and PR 4352, at the owner's direction
 
 Owner OK 2026-12-20, typed in the command center (event 15daf5da-b9cd-4324-8ae1-da0e397e49a7): "raise", answering the ❓ card on PR 4405, whose recommended option read "raise it in its own PR"; the command center's question offered "a small separate PR lifts the cap by about 2.1 KB, sized after #4352 lands, since #4352 also uses this file and has only 28 bytes of room left". Chosen over giving the bytes back (a second title reader for the lint, or waiting for the Segno switch). The command center's sizing: the measured need plus PR 4352's use, no spare headroom; PR 4352 has not landed, so this is sized against `main` and re-measured at merge.
