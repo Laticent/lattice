@@ -23,6 +23,10 @@
     {
       "name": "popover",
       "when": "for a small non-modal panel"
+    },
+    {
+      "name": "swipe-dismiss-hook",
+      "when": "a bottom sheet closes on a swipe down"
     }
   ],
   "exports": [
@@ -45,7 +49,8 @@
     ],
     "ui": [
       "focus-return",
-      "persistent-surface"
+      "persistent-surface",
+      "swipe-dismiss-hook"
     ]
   },
   "cssVars": [
@@ -101,5 +106,5 @@
     "open",
     "closed"
   ],
-  "motion": "Slides in from its edge over a fading overlay; the overlay leaves last."
+  "motion": "Slides in from its edge on a transition that turns around if reversed mid-slide, over a fading overlay that leaves last. A bottom sheet closes on a swipe down from its header. Under reduced motion it fades."
 }

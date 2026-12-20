@@ -1318,3 +1318,19 @@ requests that touch `desktop/`. It is advisory, so the `ci` gate stays green, bu
   tracked file.
 - **Fix:** run `npm run build` after any merge of `main`, then commit.
 - **Removable when:** the kit builder builds the theme CSS it reads, or the test does.
+
+## A commit fails in `affected-tests` with ENOENT on a file you deleted
+
+- **Symptom:** `git commit` fails in the pre-commit `affected-tests` hook. About ten corpus tests
+  ("every committed Markdown file splits into the same slides both ways", "THE COMMITTED CORPUS IS
+  CLEAN", the inline-code table) each throw `ENOENT: no such file or directory, open
+  '<repo>/<path>.md'`. The path is a file you deleted on disk but did not stage, and it may not even
+  be part of the commit.
+- **Cause:** the corpus tests list files with `git ls-files`, which reads the index, then open each one
+  from the working tree. A file still in the index but gone from disk is listed and cannot be read.
+  Lefthook stashes unstaged changes during the hook, but a deletion of a tracked file survives that.
+  Seen on #4379, 2026-12-20, with a `followups.d/` note removed by `rm` ahead of the commit that closes it.
+- **Fix:** stage the deletion in the commit it belongs to (`git rm`), or restore the file
+  (`git checkout -- <path>`) until then. Don't edit files while a commit's hooks run: lefthook has
+  stashed the unstaged ones.
+- **Removable when:** the corpus tests skip index entries missing from disk, or list from the tree.
