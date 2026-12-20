@@ -274,6 +274,13 @@ describe('rowTexts', () => {
 		expect(textsIn(engine)).not.toBe(textsIn(compose.replace('churn', 'churned')));
 	});
 
+	it('keeps a literal less-than as text, before inline HTML too', () => {
+		const engine = `<ol><li>2.4%<ul><li>churn x &lt; y <span>logo</span> next ${pill('At risk')}</li></ul></li></ol>`;
+		const compose = `<ol><li>2.4%<ul><li>churn x &lt; y &lt;span&gt;logo&lt;/span&gt; next ${pill('At risk')}</li></ul></li></ol>`;
+		expect(textsIn(engine)).toBe(textsIn(compose));
+		expect(textsIn(engine)).toContain('churnx<ylogonext');
+	});
+
 	it('agrees across an engine that splits a row into blocks without spaces', () => {
 		const engine = `<div class="wrap"><ol><li><div class="v">2.4%</div><ul><li><span>Quarterly logo churn</span>${pill('At risk')}${pill('Watch')}</li></ul></li><li><div class="v">$11.7M</div><ul><li>plan ${pill('On plan')}</li></ul></li></ol></div>`;
 		expect(textsIn(engine)).toBe(textsIn(before));

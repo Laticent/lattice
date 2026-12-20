@@ -114,13 +114,15 @@ function rowSays(n: Element | null): string {
 		}
 	};
 	walk(n);
-	// A comparison key, never markup: drop each `<…>` run and all whitespace, one character at a time.
+	// A comparison key, never markup: drop each `<…>` run and all whitespace, one character at a time. A run starts only
+	// where HTML would start a tag (`<` then a letter, `/` or `!`), so a literal `x < y` stays text on both sides.
 	let key = '';
 	let inTag = false;
-	for (const ch of out) {
-		if (ch === '<') inTag = true;
-		else if (ch === '>' && inTag) inTag = false;
-		else if (!inTag && !/\s/.test(ch)) key += ch;
+	for (let i = 0; i < out.length; i++) {
+		const ch = out[i];
+		if (!inTag && ch === '<' && /[A-Za-z/!]/.test(out[i + 1] ?? '')) inTag = true;
+		else if (inTag) inTag = ch !== '>';
+		else if (!/\s/.test(ch)) key += ch;
 	}
 	return key;
 }
