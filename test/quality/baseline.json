@@ -117,15 +117,15 @@
     },
     "tests": {
       "clones": 2564,
-      "duplicatedLines": 45498,
+      "duplicatedLines": 45499,
       "complexOver15": 83,
       "worstComplexity": 277,
       "cycles": 0,
       "hubModules": 0
     },
     "tools": {
-      "clones": 377,
-      "duplicatedLines": 7317,
+      "clones": 376,
+      "duplicatedLines": 7285,
       "complexOver15": 403,
       "worstComplexity": 105,
       "cycles": 0,
