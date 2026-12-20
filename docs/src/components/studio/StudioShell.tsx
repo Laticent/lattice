@@ -83,6 +83,7 @@ import { settingLabel } from '../../lib/setting-label';
 import { canEditClass, getClassTokens } from '../../lib/slide-directives';
 import { hoverCodeCopyAt, tapCodeCopyAt } from '../../playground/code-copy-host.js';
 import { hoverCollageAt, tapCollageAt } from '../../playground/collage-host.js';
+import { linkLabelAt, tapLinkAt } from '../../playground/link-host.js';
 import { tapVideoAt } from '../../playground/video-overlay.js';
 import { type AgendaAxis, agendaLabel, agendaOptions, agendaValue, parseAgenda } from './agenda';
 import { estimateUsd } from './ai-cost';
@@ -5269,6 +5270,15 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		if (v >= 0) goToSlide(v, { origin: 'live' });
 		else notify('That slide is hidden by the current reader view.');
 	};
+	// A slide link tapped in the preview (`#3`, the slide's page number, which is its section id): the deck moves there.
+	// An id that names no slide number (a heading inside a slide) moves nothing; the preview holds one slide at a time.
+	// The preview holder's tap handler (link-host.js `tapLinkAt`) calls it.
+	const slideLinkRef = React.useRef<(id: string) => void>(() => {});
+	slideLinkRef.current = (id: string) => {
+		if (!/^\d+$/.test(id) || Number(id) < 1) return;
+		const v = viewChunks.indexOf(Number(id) - 1);
+		if (v >= 0) goToSlide(v, { focus: false });
+	};
 	// This browser's own records the deck uses, as a live session shares them (only what the host
 	// shares ever leaves; §6 rule 6). Components travel by name only.
 	// The same object while nothing in it changed: `deckPackages` is rebuilt on every keystroke, and the
@@ -5920,6 +5930,9 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// The deck's shape family: a square, tall or strip deck reads at the `phone` venue by default (venue.ts).
 	const deckFamily = familyForAspect(previewRatioValue);
 	const [previewPaneSize, setPreviewPaneSize] = React.useState<{ w: number; h: number } | null>(null);
+	// A press-and-hold on a link in the preview shows its real address here (link-host.js `linkLabelAt`): the frame
+	// takes no pointer events, so the browser's own link preview never sees the link. Holder-relative position.
+	const [linkTip, setLinkTip] = React.useState<{ x: number; y: number; text: string } | null>(null);
 	const previewHolderRoRef = React.useRef<ResizeObserver | null>(null);
 	// The zoom controller rides the SAME callback ref as the observer, and for the
 	// same reason spelled out above: the holder is not a stable node, so a `[]`-dep
@@ -6066,7 +6079,42 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			if (!frame) return;
 			const dragged = collageDragged(pressAt, e.clientX, e.clientY);
 			pressAt = null; // a click with no press of its own (a script's) is never a drag
-			if (tapVideoAt(frame, e.clientX, e.clientY) || (!dragged && (tapCodeCopyAt(frame, e.clientX, e.clientY) || tapCollageAt(frame, e.clientX, e.clientY)))) e.preventDefault();
+			if (tapVideoAt(frame, e.clientX, e.clientY) || (!dragged && (tapCodeCopyAt(frame, e.clientX, e.clientY) || tapCollageAt(frame, e.clientX, e.clientY) || tapLinkAt(frame, e.clientX, e.clientY, (id) => slideLinkRef.current(id))))) e.preventDefault();
+		};
+		// A PRESS-AND-HOLD ON A LINK shows its real address (owner decision 2026-12-18: on hover and long-press). The
+		// frame takes no touches, so the browser's own link preview never sees the link: the holder times the press and
+		// hit-tests it into the frame. A press that moves past the tap slop, or a second finger (a pinch), is not a hold.
+		let holdTimer = 0;
+		let holdAt: { x: number; y: number } | null = null;
+		let tipTimer = 0;
+		const endHold = () => {
+			if (holdTimer) window.clearTimeout(holdTimer);
+			holdTimer = 0;
+			holdAt = null;
+		};
+		const onHoldStart = (e: PointerEvent) => {
+			if (e.pointerType === 'mouse') return;
+			if (holdTimer || !e.isPrimary) return endHold(); // a second finger: a pinch, not a hold
+			holdAt = { x: e.clientX, y: e.clientY };
+			holdTimer = window.setTimeout(() => {
+				holdTimer = 0;
+				const at = holdAt;
+				const frame = previewBoxRef.current?.querySelector<HTMLIFrameElement>('iframe.live');
+				const text = at && frame ? linkLabelAt(frame, at.x, at.y) : '';
+				if (!at || !text) return;
+				const r = holder.getBoundingClientRect();
+				setLinkTip({ x: at.x - r.left, y: at.y - r.top, text });
+				if (tipTimer) window.clearTimeout(tipTimer);
+				tipTimer = window.setTimeout(() => setLinkTip(null), 4000);
+			}, 450);
+		};
+		const onHoldMove = (e: PointerEvent) => {
+			if (holdAt && Math.hypot(e.clientX - holdAt.x, e.clientY - holdAt.y) > 10) endHold();
+		};
+		const onHoldEnd = () => endHold();
+		// The system's own long-press menu would cover the address; the shell has nothing to offer there.
+		const onMenu = (e: Event) => {
+			if (e.target === holder || previewBoxRef.current?.contains(e.target as Node)) e.preventDefault();
 		};
 		// A POINTER OVER A COPY BUTTON. `:hover` cannot reach the frame either, so a code block's copy
 		// buttons stayed at rest and their tooltips never showed (followups.d/2710-p3); the host marks
@@ -6147,12 +6195,24 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			holder.style.cursor = '';
 		};
 		holder.addEventListener('pointerdown', onPress, true);
+		holder.addEventListener('pointerdown', onHoldStart, true);
+		holder.addEventListener('pointermove', onHoldMove, true);
+		holder.addEventListener('pointerup', onHoldEnd, true);
+		holder.addEventListener('pointercancel', onHoldEnd, true);
+		holder.addEventListener('contextmenu', onMenu);
 		holder.addEventListener('click', onTap);
 		holder.addEventListener('pointermove', onHover);
 		holder.addEventListener('pointerleave', onLeave);
 		previewTapOffRef.current = () => {
 			rehoverRef.current = null;
 			holder.removeEventListener('pointerdown', onPress, true);
+			holder.removeEventListener('pointerdown', onHoldStart, true);
+			holder.removeEventListener('pointermove', onHoldMove, true);
+			holder.removeEventListener('pointerup', onHoldEnd, true);
+			holder.removeEventListener('pointercancel', onHoldEnd, true);
+			holder.removeEventListener('contextmenu', onMenu);
+			endHold();
+			if (tipTimer) window.clearTimeout(tipTimer);
 			holder.removeEventListener('click', onTap);
 			holder.removeEventListener('pointermove', onHover);
 			holder.removeEventListener('pointerleave', onLeave);
@@ -8724,7 +8784,14 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			    NOT as React props, whose synthetic touch/wheel listeners are passive and
 			    so cannot preventDefault the browser's own page zoom. The card's aspect
 			    ratio follows the deck's selected Size, not a fixed 16:9. */}
-			<div ref={previewHolderRef} className={cn('relative flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden', landscapePhone ? 'bg-muted px-0 py-3' : 'bg-card p-4 sm:p-5')}>
+			<div ref={previewHolderRef} className={cn('relative flex min-h-0 min-w-0 flex-1 select-none items-center justify-center overflow-hidden [-webkit-touch-callout:none]', landscapePhone ? 'bg-muted px-0 py-3' : 'bg-card p-4 sm:p-5')}>
+				{linkTip && (
+					// The link's real address, from a press-and-hold (the `slideLinkRef` note above). The tooltip's own look
+					// (ui/tooltip.tsx), set above the finger so the finger does not cover it.
+					<div role="status" data-link-tip className="pointer-events-none absolute z-(--z-popup) max-w-[min(16rem,80%)] -translate-x-1/2 -translate-y-full break-all rounded-md border bg-popover px-2 py-1 text-[12px] font-medium text-popover-foreground shadow-md" style={{ left: linkTip.x, top: linkTip.y - 16 }}>
+						{linkTip.text}
+					</div>
+				)}
 				<PreviewOverlays where="pane" chatDraft={chatDraft} lensFile={lensFile} source={source} chatSheet={mobile} fileSheet={compact} render={overlayRender} frameStyle={overlayFrame} onCloseChat={closeChatDraft} onCloseFile={closeLensFile} />
 				{/* pointer-events-none so a swipe over the slide (an engine iframe, which
 				    would otherwise swallow the touch) reaches the swipe container. The debug
