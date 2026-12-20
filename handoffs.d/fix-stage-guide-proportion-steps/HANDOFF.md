@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: flake-stage-guide
 state: working
-updated: 2026-12-20T14:05:06Z
+updated: 2026-12-20T14:42:38Z
 budget: 1 agent run (Opus)
 goal: Stage proportion spec stops timing out (F4)
 waits_on: none
@@ -16,7 +16,7 @@ unblocks: none
 ---
 
 ## Where it stands
-Root cause measured: F4, not a hang (reader ends at frame 1,375 of 2,813 stepped). Fix committed (ce15ea8): `readToEnd` in docs/e2e/guide-marks.ts, used by both proportion specs. Three failing arms proven locally. Local repeat/load and the CI #34 dispatch (studio-e2e-nightly, spec + repeat) are running; draft PR #4400.
+Root cause: F4. The reader ends at frame 1,375 of the 2,813 stepped, and each runFor is a traced round trip (the nightly traces every test). Fix: readToEnd steps in batches of 25 until Play is back on the last slide. Marks are byte-identical at batch 1 and 25. CI repeat=10 on ce15ea8 green (Stage 2.0 min, Present 3.2 min, before batching). Batching (33a20c2) needs local repeat/load plus CI.
 
 ## Open questions
 None.
