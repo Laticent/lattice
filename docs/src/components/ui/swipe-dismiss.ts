@@ -96,25 +96,34 @@ export function attachSwipeDismiss(el: HTMLElement, dismiss: { current: () => vo
 			if (decision === 'dismiss' && matchMedia('(prefers-reduced-motion: reduce)').matches) {
 				// Dropped when the exit hold ends (`lx-hold`), the moment the sheet is hidden or unmounted, never on a timer:
 				// a stalled frame let a timer land before the fade had drawn, and the sheet slid back up.
-				// A reopen inside the hold cancels it instead (`animationcancel`): the position goes then too, with translate
-				// out of the transition for that frame, so the sheet does not slide up as it fades back in.
+				// A reopen inside the hold cancels it instead: the position goes then too, with translate out of the transition
+				// for that frame, so the sheet does not slide up as it fades back in. The reopen is read from `data-state`, not
+				// only from `animationcancel`: a reopen before the hold's first frame starts no animation, so none is cancelled.
+				const reopened = () => {
+					stop();
+					el.style.transitionProperty = 'opacity';
+					el.style.translate = '';
+					requestAnimationFrame(() => {
+						el.style.transitionProperty = '';
+					});
+				};
 				const gone = (e: AnimationEvent) => {
 					if (e.target !== el || e.animationName !== 'lx-hold') return;
+					if (e.type === 'animationcancel') return reopened();
 					stop();
-					if (e.type === 'animationcancel') {
-						el.style.transitionProperty = 'opacity';
-						el.style.translate = '';
-						requestAnimationFrame(() => {
-							el.style.transitionProperty = '';
-						});
-					} else el.style.translate = '';
+					el.style.translate = '';
 				};
+				const watch = new MutationObserver(() => {
+					if (el.dataset.state === 'open') reopened();
+				});
 				const stop = () => {
+					watch.disconnect();
 					el.removeEventListener('animationend', gone);
 					el.removeEventListener('animationcancel', gone);
 				};
 				el.addEventListener('animationend', gone);
 				el.addEventListener('animationcancel', gone);
+				watch.observe(el, { attributes: true, attributeFilter: ['data-state'] });
 				listeners.push(stop);
 				return;
 			}

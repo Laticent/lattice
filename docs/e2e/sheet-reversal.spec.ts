@@ -78,10 +78,15 @@ test.describe('a sheet reverses mid-slide', () => {
 		await expect(sheet).toHaveCount(0); // no OPEN sheet left
 		const seen = await handle?.evaluate(async (el, scrim) => {
 			let last = 0;
-			// Read the overlay at the instant the box leaves the page, not at the next frame (a loaded box can stall frames).
-			let overlayAtRemoval: boolean | null = null;
+			// The frame each node left the page in. Rule 9 is about frames: the overlay is never gone in a frame before the
+			// box. When a stalled frame ends both holds at once, the engine picks which `animationend` runs first, and that
+			// order inside one frame is never drawn, so the test does not read it.
+			let frame = 0;
+			let boxGone = -1;
+			let overlayGone = scrim?.isConnected ? -1 : 0;
 			const watch = new MutationObserver(() => {
-				if (!el.isConnected && overlayAtRemoval === null) overlayAtRemoval = scrim?.isConnected ?? false;
+				if (!el.isConnected && boxGone < 0) boxGone = frame;
+				if (scrim && !scrim.isConnected && overlayGone < 0) overlayGone = frame;
 			});
 			watch.observe(document.body, { childList: true, subtree: true });
 			while (el.isConnected) {
@@ -90,16 +95,15 @@ test.describe('a sheet reverses mid-slide', () => {
 				const part = (v: string, size: number) => (v.endsWith('%') ? Math.abs(parseFloat(v)) : (Math.abs(parseFloat(v)) / size) * 100);
 				last = Math.max(part(x, (el as HTMLElement).offsetWidth), part(y, (el as HTMLElement).offsetHeight));
 				await new Promise<void>((r) => requestAnimationFrame(() => r()));
+				frame++;
 			}
 			watch.disconnect();
-			return { last, overlayStill: overlayAtRemoval };
+			return { last, overlayFirst: overlayGone >= 0 && overlayGone < boxGone };
 		}, overlay);
 		// Unmounted only once it had slid (nearly) all the way out...
 		expect(seen?.last).toBeGreaterThan(95);
-		// ...and the overlay was still there when it went (motion.md rule 9: the overlay leaves last). Chromium only: on a
-		// loaded box WebKit has ended the overlay's 400 ms hold before the box's 300 ms one when both fell due in one stalled
-		// frame (followups.d/4379-p2-sheet-overlay-order-webkit.md), so the order is not something WebKit guarantees here.
-		if (info.project.name !== 'webkit-phone') expect(seen?.overlayStill).toBe(true);
+		// ...and the overlay did not leave in an earlier frame than the box (motion.md rule 9: the overlay leaves last).
+		expect(seen?.overlayFirst).toBe(false);
 		await expect(page.getByRole('dialog')).toHaveCount(0);
 	});
 
