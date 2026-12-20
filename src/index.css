@@ -1,1 +1,46 @@
 @import "tailwindcss";
+@import "./tokens.css";
+
+/* Palette roles (SKILL.md "Theme it"): a slate neutral with a cobalt accent. */
+:root {
+  color-scheme: light;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --bg: #ffffff;
+  --bg-alt: #f5f6f8;
+  --text-heading: #0e1525;
+  --text-body: #273043;
+  --text-muted: #5d6576;
+  --accent: #2c56c9;
+  --accent-soft: #e7edfb;
+  --on-accent: #ffffff;
+  --border: #e1e4ea;
+  --fail: #c42b25;
+  --fail-mark: #c42b25;
+  --on-fail-mark: #ffffff;
+  --info: #2c56c9;
+}
+
+:root[data-mode="dark"] {
+  color-scheme: dark;
+  --bg: #0e1014;
+  --bg-alt: #171a20;
+  --text-heading: #f2f4f7;
+  --text-body: #d3d7de;
+  --text-muted: #9aa1ad;
+  --accent: #86a4ff;
+  --accent-soft: #1b2440;
+  --on-accent: #0a1024;
+  --border: #2a2f39;
+  --fail: #ff7a72;
+  --fail-mark: #d93d37;
+  --on-fail-mark: #ffffff;
+  --info: #86a4ff;
+}
+
+/* The kit does not paint the page; without this, overscroll and the area outside #root stay white in dark. */
+html,
+body {
+  background: var(--bg);
+  color: var(--text-body);
+  font-family: var(--font-body);
+}

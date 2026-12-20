@@ -1,0 +1,379 @@
+/* tokens.css — PROTOTYPE for the Lattice ui kit (assembled for inbox round 1 from docs/src/styles/tailwind.css,
+ * 2026-12-20). Import it after Tailwind:  @import "tailwindcss";  @import "./tokens.css";
+ * It holds the control layer (--ctl-*), the z scale (--z-*), the bridge from Tailwind theme colors to the
+ * palette roles you set, the motion tokens, and the reset scoped to .lx-ui. You set the palette roles. */
+@import 'tw-animate-css';
+
+@custom-variant dark (&:where([data-mode='dark'], [data-mode='dark'] *));
+
+/* ── The control layer ── */
+/* lib/ui/controls.tokens.css — THE ONE SOURCE for how a UI control looks.
+ *
+ * Read by both hosts, never copied:
+ *   - the Studio (docs/src/styles/tailwind.css imports this file; the Tailwind theme and the
+ *     ui/ components' classes read these names), and
+ *   - the exported player (tools/build-controls.js inlines these values into
+ *     lib/ui/controls.generated.mjs, which lib/export/player-core.mjs embeds).
+ *
+ * Palette-blind: every color is derived from a palette role (--bg, --bg-alt, --border, --accent,
+ * --on-accent, --text-*), which the theme supplies. Geometry, type and motion are structural and
+ * live here as plain values. Each value is the one the Studio shipped before this layer existed
+ * (Tailwind 4 defaults plus our `--radius`), so the Studio renders byte-for-byte as it did.
+ *
+ * A value this file owns may not be written anywhere else in Studio ui/ or player control CSS:
+ * `checkControlLayer` in tools/check-ownership.js fails the build if it is. Contract, the Radix
+ * attributes the styles depend on and the drift check: lib/ui/README.md. */
+:root {
+	/* Geometry. --ctl-space is Tailwind's spacing unit; sizes are whole steps of it. */
+	--ctl-space: 0.25rem;
+	--ctl-radius: 0.5rem;
+	--ctl-radius-sm: calc(var(--ctl-radius) - 4px);
+	--ctl-radius-md: calc(var(--ctl-radius) - 2px);
+	--ctl-radius-lg: var(--ctl-radius);
+	--ctl-radius-xl: calc(var(--ctl-radius) + 4px);
+	--ctl-radius-full: 9999px;
+	--ctl-h: calc(var(--ctl-space) * 9);
+	--ctl-h-xs: calc(var(--ctl-space) * 6);
+	--ctl-h-sm: calc(var(--ctl-space) * 8);
+	--ctl-h-lg: calc(var(--ctl-space) * 10);
+	--ctl-pad-x: calc(var(--ctl-space) * 4);
+	--ctl-pad-x-xs: calc(var(--ctl-space) * 2);
+	--ctl-pad-x-sm: calc(var(--ctl-space) * 3);
+	--ctl-pad-x-lg: calc(var(--ctl-space) * 6);
+	/* Inline padding when a button leads with an icon (Studio's `has-[>svg]:px-*`). */
+	--ctl-pad-x-icon: calc(var(--ctl-space) * 3);
+	--ctl-pad-x-icon-xs: calc(var(--ctl-space) * 1.5);
+	--ctl-pad-x-icon-sm: calc(var(--ctl-space) * 2.5);
+	--ctl-pad-x-icon-lg: calc(var(--ctl-space) * 4);
+	--ctl-gap: calc(var(--ctl-space) * 2);
+	--ctl-gap-xs: calc(var(--ctl-space) * 1);
+	--ctl-gap-sm: calc(var(--ctl-space) * 1.5);
+	--ctl-icon: calc(var(--ctl-space) * 4);
+	--ctl-icon-xs: calc(var(--ctl-space) * 3);
+	/* A menu row's check or radio indicator box, and the radio's dot. */
+	--ctl-indicator: calc(var(--ctl-space) * 3.5);
+	--ctl-indicator-dot: calc(var(--ctl-space) * 2);
+
+	/* Type. The face is the engine's body face; at :root it is always the house sans (a deck's
+	 * typography set re-points it only on a slide `section`). */
+	--ctl-font: var(--font-body);
+	--ctl-font-size: 0.875rem;
+	--ctl-line-height: calc(1.25 / 0.875);
+	--ctl-font-size-xs: 0.75rem;
+	--ctl-line-height-xs: calc(1 / 0.75);
+	--ctl-font-weight: 500;
+
+	/* Color roles, derived from the palette. */
+	--ctl-ink: var(--text-body);
+	--ctl-ink-strong: var(--text-heading);
+	--ctl-ink-muted: var(--text-muted);
+	/* The hover / highlighted surface: a step off the card that stays distinct in dark palettes,
+	 * where a soft accent would collapse onto the surface. */
+	--ctl-hover: color-mix(in oklab, var(--bg-alt), var(--accent) 14%);
+	/* Dark mode takes the hover surface at half strength (Studio's `dark:hover:bg-accent/50`). */
+	--ctl-hover-dim: color-mix(in oklab, var(--ctl-hover) 50%, transparent);
+	--ctl-fill: var(--accent);
+	--ctl-on-fill: var(--on-accent);
+	--ctl-fill-hover: color-mix(in oklab, var(--accent) 90%, transparent);
+	--ctl-line: var(--border);
+	--ctl-surface: var(--bg);
+	--ctl-surface-alt: var(--bg-alt);
+	--ctl-surface-alt-hover: color-mix(in oklab, var(--bg-alt) 80%, transparent);
+	/* The outline button's wash in dark mode, and its hover (Studio's `dark:bg-input/30`, `/50`). */
+	--ctl-wash: color-mix(in oklab, var(--border) 30%, transparent);
+	--ctl-wash-hover: color-mix(in oklab, var(--border) 50%, transparent);
+
+	/* Focus: a 3px ring of the accent at half strength, the edge itself in full accent, and around it the
+	 * site's keyboard outline (docs/src/styles/native-widgets.css reads these two), 2px wide and 2px out. */
+	--ctl-ring-width: 3px;
+	--ctl-ring: color-mix(in oklab, var(--accent) 50%, transparent);
+	--ctl-ring-edge: var(--accent);
+	--ctl-focus-width: 2px;
+	--ctl-focus-offset: 2px;
+
+	/* Depth. Neutral black at low alpha reads on every palette, light or dark; the same
+	 * discipline as the engine's shadows (palette-blind by construction, not by token). */
+	--ctl-shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+	--ctl-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+	--ctl-shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+
+	/* State. */
+	--ctl-disabled-opacity: 0.5;
+	--ctl-duration: 150ms;
+	--ctl-ease: cubic-bezier(0.4, 0, 0.2, 1);
+
+	/* Menu: the panel and its rows. */
+	--ctl-menu-pad: calc(var(--ctl-space) * 1);
+	--ctl-menu-min-w: 8rem;
+	--ctl-item-pad-y: calc(var(--ctl-space) * 1.5);
+	--ctl-item-pad-x: calc(var(--ctl-space) * 2);
+	--ctl-item-inset: calc(var(--ctl-space) * 8);
+
+	/* Toolbar: a row of controls with a rule under it. */
+	--ctl-bar-gap: calc(var(--ctl-space) * 1);
+	--ctl-bar-pad-x: calc(var(--ctl-space) * 2.5);
+	--ctl-bar-pad-y: calc(var(--ctl-space) * 1.5);
+	/* The player's bar: frosted, so a slide scrolling under it in the no-JS floor stays faintly legible. */
+	--ctl-bar-glass: color-mix(in srgb, var(--bg) 86%, transparent);
+	/* The player's progress line along the bar's bottom edge: the share of the deck reached, in the accent. */
+	--ctl-progress: var(--accent);
+}
+
+
+/* ── Bridge helpers (computed / palette-blind values) ───────────────────────
+ * These live OUTSIDE the Lattice token namespace on purpose: we never redefine
+ * a Lattice token name (that would clobber the brand color or self-reference). */
+:root {
+	/* shadcn's `--accent` is a HOVER/ACTIVE surface (Command rows, ghost
+	 * buttons, Select items) — NOT the brand. Compute a surface guaranteed
+	 * distinct from the card even in dark palettes, where --accent-soft
+	 * collapses onto the surface. */
+	--lx-ui-accent: var(--ctl-hover);
+	/* Compose's gold: the accent with a fifth of the heading ink, so its word clears AA on the bar AND on the
+	 * selected chip in every palette and mode (measured: 5.23:1 at worst, laguna light; plain --accent fell to
+	 * 4.08:1 on the chip). In a monochrome palette --accent IS the ink, so this stays the ink. */
+	--lx-compose: color-mix(in oklab, var(--accent) 80%, var(--text-heading));
+	/* Structural, palette-blind (same discipline as shadows); owned by the control layer. */
+	--radius: var(--ctl-radius);
+	/* On-screen keyboard height, published by useKeyboardInset (ui/panel.tsx) while a
+	   mobile sheet is open. Declared here so every consumer can write `var(--kb)` with
+	   no fallback: `var(--kb,0px)` as a Tailwind arbitrary value has to escape a comma
+	   inside the class selector, and that is exactly where it silently failed to
+	   generate for one surface (the command palette stayed pinned under the keyboard
+	   while every other sheet lifted clear). One declaration, no commas, no escaping. */
+	--kb: 0px;
+	/* The z scale for portaled surfaces, lowest first. A modal (dialog, sheet) dims the page; the
+	   tap-away layer sits just under an open list and closes it on a tap; every popup (menu, select,
+	   popover, tooltip) sits one above Sonner's toaster (z-index 999999999), so a toast never covers
+	   what the reader is acting on. ui/sonner.tsx LAYERING has the history. */
+	--z-tap-away: 49;
+	--z-modal: 50;
+	--z-popup: 1000000000;
+	/* The VISUAL viewport height — what the user can actually see — published by
+	   useKeyboardInset (ui/panel.tsx) while a mobile sheet is open. `100dvh` is the
+	   fallback and is right whenever no browser chrome is overlaying: they differ only
+	   when iOS Safari has the keyboard up, which is exactly the case a sheet has to get
+	   right. Same no-comma discipline as --kb above. */
+	--vvh: 100dvh;
+	/* How far the toasts reach up from the bottom of the window, published by the toaster while one stands there
+	   (ui/toast-reach.ts); an open sheet pads its bottom by it (ui/panel.tsx TOAST_ROOM). Same no-comma discipline. */
+	--toast-reach: 0px;
+	/* Where the visible area starts in the layout viewport, published with --kb and --vvh by useKeyboardInset
+	   (ui/keyboard-inset.ts); a phone's top-center toast stands under it while the keyboard is up. Same no-comma
+	   discipline. */
+	--vv-top: 0px;
+}
+
+/* ── The map: shadcn semantic color tokens → Lattice palette tokens ──────────
+ * `inline` keeps each utility pointing at the live var(), so a palette/mode
+ * switch on <html> re-resolves the Lattice token → re-themes the component.
+ * Collisions handled deliberately: shadcn `--accent` → computed hover surface
+ * (brand goes to `--primary`); shadcn `--border` ≡ Lattice `--border` → direct. */
+@theme inline {
+	--color-background: var(--bg);
+	--color-foreground: var(--text-body);
+	--color-card: var(--bg-alt);
+	--color-card-foreground: var(--text-body);
+	--color-popover: var(--bg);
+	--color-popover-foreground: var(--text-body);
+
+	--color-primary: var(--accent);
+	--color-primary-foreground: var(--on-accent);
+	--color-secondary: var(--bg-alt);
+	--color-secondary-foreground: var(--text-heading);
+	--color-muted: var(--bg-alt);
+	--color-muted-foreground: var(--text-muted);
+
+	--color-accent: var(--lx-ui-accent);
+	--color-accent-foreground: var(--text-heading);
+	/* Destructive IS the theme's blocked status, in its two tiers: `--fail` is the ink that reads on
+	 * the canvas (an error line, a red border, a focus ring), and `--fail-mark` under `--on-fail-mark`
+	 * is the filled pill each theme curates (2026-11-16-status-triplets.md). Every palette ships both,
+	 * per mode; the site invents no red of its own. */
+	/* The engine's on-dark ink (generated from lib/base/base.tokens.css), for text on a dark panel. */
+	--color-on-dark: var(--on-bg-inverse);
+
+	--color-destructive: var(--fail);
+	--color-destructive-mark: var(--fail-mark);
+	--color-destructive-foreground: var(--on-fail-mark);
+
+	--color-border: var(--border);
+	--color-input: var(--border);
+	--color-ring: var(--ctl-ring-edge);
+
+	/* Charts reuse the palette's own 8 curated categorical hues. */
+	--color-chart-1: var(--cat-1);
+	--color-chart-2: var(--cat-2);
+	--color-chart-3: var(--cat-3);
+	--color-chart-4: var(--cat-4);
+	--color-chart-5: var(--cat-5);
+
+	--color-sidebar: var(--bg-alt);
+	--color-sidebar-foreground: var(--text-body);
+	--color-sidebar-primary: var(--accent);
+	--color-sidebar-primary-foreground: var(--on-accent);
+	--color-sidebar-accent: var(--lx-ui-accent);
+	--color-sidebar-accent-foreground: var(--text-heading);
+	--color-sidebar-border: var(--border);
+	--color-sidebar-ring: var(--accent);
+
+	/* Radius and control type come from the shared control layer (lib/ui/controls.tokens.css). */
+	--radius-sm: var(--ctl-radius-sm);
+	--radius-md: var(--ctl-radius-md);
+	--radius-lg: var(--ctl-radius-lg);
+	--radius-xl: var(--ctl-radius-xl);
+	--text-sm: var(--ctl-font-size);
+	--text-sm--line-height: var(--ctl-line-height);
+	--text-xs: var(--ctl-font-size-xs);
+	--text-xs--line-height: var(--ctl-line-height-xs);
+	--font-weight-medium: var(--ctl-font-weight);
+
+	/* The body face, as the engine declares it (generated into lattice-tokens.generated.css). No
+	 * `--font-mono` here: that IS the generated token's name, and the unlayered generated `:root`
+	 * already beats Tailwind's theme-layer default, so `font-mono` resolves to the engine stack. */
+	--font-sans: var(--font-body);
+}
+
+/* Tailwind's spacing unit is the control layer's (lib/ui/controls.tokens.css), so every `h-8`, `px-3`, `gap-2`
+ * reads it. NOT `inline`: utilities keep the short `var(--spacing)`, and only this one declaration names the token. */
+@theme {
+	--spacing: var(--ctl-space);
+}
+
+/* UI motion tokens: the one source for how Studio and docs chrome moves (engineering/motion.md §3).
+ * The three curves replace Tailwind's own, so every `ease-out` / `ease-in-out` class reads them, and
+ * `ease-drawer` is new. `static` emits every token even before a utility uses it, so a `var(--dur-*)`
+ * in plain CSS or an inline style always resolves. The curves come from Emil Kowalski's skills (MIT). */
+@theme static {
+	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+	--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+	--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+	--dur-press: 120ms;
+	--dur-tip: 150ms;
+	--dur-menu: 200ms;
+	--dur-dialog: 250ms;
+	--dur-sheet: 400ms;
+	--dur-toast: 400ms;
+}
+
+@layer base {
+	/* Preflight parity for BLOCK TEXT. The kit spaces with gap and padding only, so the browser's
+	 * default margins and paddings on these elements are noise it never asked for. They came out
+	 * of Settings first (2026-12-12-studio-settings-ia.md): without global Preflight a <p> kept
+	 * its 1em margin and a <fieldset> its own, so the gap under a heading measured 8, 16 or 20px
+	 * by what followed it. A fresh agent then built a panel whose fieldsets sat 16px in from the
+	 * rest (the legend's side padding and the fieldset's own). Zeroed for the whole island now,
+	 * in base: above the browser, below every utility, so `p-4` or `mb-2` on one still wins. */
+	.lx-ui :where(h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd, hr, fieldset, legend) {
+		margin: 0;
+		padding: 0;
+	}
+	.lx-ui,
+	.lx-ui *,
+	.lx-ui *::before,
+	.lx-ui *::after {
+		box-sizing: border-box;
+		border-width: 0;
+		border-style: solid;
+		border-color: var(--border);
+	}
+	.lx-ui button,
+	.lx-ui input,
+	.lx-ui select,
+	.lx-ui textarea {
+		font: inherit;
+		color: inherit;
+		letter-spacing: inherit;
+		/* Preflight parity: zero the UA control padding/margin shadcn assumes is
+		 * already gone. Omitting this let the browser's default button padding
+		 * (~1px 6px) survive on the Radix Switch <button>, shoving the thumb's
+		 * travel frame 6px right (it parked off-center off / overhung the cap on).
+		 * Controls that set explicit padding (Button, Input, …) override this;
+		 * this only bites controls whose geometry assumes a zero baseline. */
+		margin: 0;
+		padding: 0;
+	}
+	.lx-ui button {
+		background: none;
+		cursor: pointer;
+	}
+	/* Preflight parity for LISTS. Reported from a real iPhone: the Speech tab's lexicon
+	 * and acronym rows sat ~40px in from the panel's left edge, wasting a tenth of a
+	 * 390px screen — because a bare <ul> keeps the UA's `padding-inline-start: 40px`
+	 * and its bullets. Tailwind's Preflight zeroes both; this scoped reset stands in for
+	 * Preflight and had not.
+	 *
+	 * At the RESET, not the call site: a structural <ul> is the natural markup for a row
+	 * list and every author who reaches for it inherits the indent. LensesPanel already
+	 * carries `list-none pl-0` on its own lists — a per-call-site workaround that
+	 * predates this rule and is now redundant, which is the shape of the bug. */
+	.lx-ui ul,
+	.lx-ui ol {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	/* Preflight parity for TABLES. A separated table never paints a row's border, so
+	 * ui/table.tsx's `border-b` row rules computed as `1px solid` and drew nothing. Every
+	 * hand-written island table already said `border-collapse`; the reset now says it once. */
+	.lx-ui table {
+		border-collapse: collapse;
+		text-indent: 0;
+	}
+	/* A control's LABEL is not prose. Reported from a real iPhone: press-and-hold a
+	 * Studio drawer row and iOS SELECTS the word ("Library") and raises the
+	 * Copy / Look Up callout instead of the row reading as pressed — the long press
+	 * is answered by the text engine, not the button.
+	 *
+	 * WHY IT WAS MISSING — and it is NOT "Preflight would have covered it": Tailwind's
+	 * Preflight sets no `user-select` at all (checked in v4.3.1). Nothing anywhere set
+	 * it. shadcn's own primitives each carry the `select-none` UTILITY per component
+	 * (ui/command.tsx, ui/dropdown-menu.tsx, ui/select.tsx), which covers exactly the
+	 * components that opted in — and the bug landed on a HAND-ROLLED <button>
+	 * (StudioDrawer.tsx:91, :128) that no per-component convention reaches. Hand-rolled
+	 * controls are the norm here, so the baseline is the right altitude: it catches
+	 * every future one for free.
+	 *
+	 * `.lx-ui button` is the arm that fixes the report — an attribute selector does not
+	 * match an IMPLICIT role, so `[role='button']` (which matches nothing authored in
+	 * this repo) could never have reached those rows. Do not "tidy away" the element
+	 * selector. The other `[role]` arms DO match live nodes — cmdk renders
+	 * `<div role="option">` (34 in the Studio command palette), and there are
+	 * `role="tab"` buttons on the landing page — but those already ship `select-none`
+	 * from shadcn, so the arms are cheap defense-in-depth, not today's coverage.
+	 * (Radix's DropdownMenu rows are `role="menuitem"` divs but sit OUTSIDE `.lx-ui`:
+	 * ui/dropdown-menu.tsx is the one portal wrapper that doesn't add the class, so
+	 * that arm cannot reach them at all — tracked separately.)
+	 *
+	 * SCOPE, measured: controls inside an `.lx-ui` island, on EVERY surface and at
+	 * every width — ~205 nodes in the Studio on a phone. It is not touch-only and
+	 * not Studio-only. Prose stays selectable: the editor, chat transcript, code
+	 * blocks, panel bodies, inputs, and sheet headings (a drawer's <h2> still selects).
+	 * One case sits on the line and is accepted deliberately: the Studio slide rail's
+	 * buttons are labeled with the DECK's own slide titles, so that author prose is
+	 * now unselectable in the rail — it stays selectable in the editor, which is where
+	 * anyone would copy it from. Surfaces outside `.lx-ui` are untouched (the Drawing
+	 * Board's tab bars, the landing CTAs — anchors, where iOS's link action sheet is
+	 * wanted — and the site header menu).
+	 *
+	 * Kept OUT of the `.lx-ui button` rule above on purpose: that one also sets
+	 * `background: none`, so merging them would either strip the backgrounds of the
+	 * `[role]` arms or force dropping those arms entirely. */
+	.lx-ui button,
+	.lx-ui [role='button'],
+	.lx-ui [role='menuitem'],
+	.lx-ui [role='tab'],
+	.lx-ui [role='option'] {
+		-webkit-user-select: none;
+		user-select: none;
+		-webkit-touch-callout: none;
+	}
+	.lx-ui svg {
+		display: block;
+	}
+}
+
+/* A tooltip that must not catch the pointer (ui/tooltip.tsx). */
+[data-radix-popper-content-wrapper]:has(> .lx-tip-passthrough) {
+	pointer-events: none;
+}
