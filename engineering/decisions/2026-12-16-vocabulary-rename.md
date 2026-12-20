@@ -126,7 +126,8 @@ Order matters: free the word first.
 
 "The four axes" (75 mentions in 52 files) → "the four decisions": Purpose · Layout · Content · Theme.
 `design/concepts.md` is rewritten around them. The manifest fields follow (owner, 2026-12-20, §6
-item 2): `function` → `purpose`, `form` → `frame`, `substance` → `content`.
+item 2): the prose `purpose` folds into `whenToUse` as its lead line, then `function` → `purpose`,
+`form` → `frame`, `substance` → `content`.
 
 ### 3.6 The specs (`spec/`), first
 
@@ -216,10 +217,11 @@ Recorded verbatim on #4273 with their event ids.
 2. **The manifest fields: rename them in this PR.** "Rename in this PR", on the option: prose field
    `purpose` → `description`, then `function` → `purpose`, `form` → `frame`, `substance` → `content`,
    in all 52 layout manifests and the code that reads them, by the rename script. This reverses the
-   earlier recommendation to keep them. **One collision is still open:** every manifest already has
-   a `description` field with different text (`columns`: "Two components side by side…"), so the
-   prose `purpose` (a one-line "Use when…") needs another home before `function` can take its name.
-   The options, as put to the owner, are on #4273.
+   earlier recommendation to keep them. **The collision, settled:** every manifest already has a
+   `description` field with different text, so the prose `purpose` (a one-line "Use when…") could not
+   move there. Owner, 2026-12-20: "Fold into whenToUse". It becomes the lead line of `whenToUse`, the
+   field that answers the same question, and `function` takes the name `purpose`. The generated
+   `<name>.docs.md` changes shape; slides do not change.
 3. **Shared labels: yes, the same week.** "Yes, same week": `area:components`, `area:theme`,
    `area:theming`, `themes` and the issue template's dropdown take the new words when the rename
    lands.
