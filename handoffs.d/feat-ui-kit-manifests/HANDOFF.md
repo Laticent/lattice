@@ -10,8 +10,8 @@ tags:
   - plan:pr-4365
 line: ui-kit
 state: working
-updated: 2026-12-20T13:23:59Z
-budget: 3 of 6 agent runs (Opus) on the line
+updated: 2026-12-20T14:28:30Z
+budget: 5 of 6 agent runs (Opus) on the line
 goal: "ui-kit S2: manifests, drift test, SKILL.md"
 waits_on: none
 unblocks: "S3: the kit build and its Pages site"
@@ -36,6 +36,25 @@ P1 reds at 86e51f8, fixed in this session:
   baseline", run in a worktree outside the repo: one under `.scratch/` is gitignored and zeroes the areas).
   Read the next CI run's lint first.
 - Kirk's PR body draft and skill-test files were in kirk's scratchpad and did not come across.
+
+P2 and P3, this session:
+- **Claim 4:** split.spec 7/7 desktop + mobile, `--retries 0` (needed cdn.playwright.dev, which the owner
+  allowed on the Default environment, 2026-12-20). The 1440px drag: x 662 → 461 → 461 after reload, 0 page
+  errors. Running: split.spec on all six width and touch projects plus webkit-phone, webkit-tablet and
+  gecko, and `npm run test:integration:pr`.
+- **Claim 6:** a third fresh agent built the panel from SKILL.md + manifests (20 gaps, several caused by the
+  prompt asking for what the docs rule out). Its render showed fieldsets 16px in; 33f1925 folds that
+  and four more gaps into SKILL.md. Renders before and after, light and dark, plus the split shots:
+  https://claude.ai/artifact/Eb5huXSxK96hKqWsiHaGEG (link it from a PR comment).
+- **P4:** the checker read all 34 manifests: 34 findings, 16 manifests. Fixed in 1ab49c6 (SKILL.md and 12
+  manifests) and 49a559e. Open: finding 15, a decision. 1903525 puts `ui.manifest.schema.json` in
+  PUBLISHED_SCHEMAS, so it goes live at lattice.style/schemas/ on deploy; claim 7 says it ships nowhere until
+  S3. Asked the owner through the command center. Finding 33 (Apache-2.0) was approved with the plan.
+- **unit shard 4/4 red at 868cabb**: on the merge with main, which changed sheet and sonner and added
+  keyboard-inset and toast-reach. c3919b8 merges main; 49a559e adds the two helpers to the kit (36
+  manifests) and sonner's `@/lib/notify` to the exact exceptions.
+- Next: rerun `npm run test:integration:pr` on the head (a first run was stopped: the merge changed the tree
+  under it), drive CI green, the checker grades (send it the head and artifacts), card.
 
 ## Open questions
 None.
@@ -76,6 +95,8 @@ None.
   classes, and restructures persistent-surface. S3 waits for it.
 - **The commit helper in the scratchpad** now stops on a failed hook. Its first version did not, and a chain of
   commits ran on after a failure.
+- **After a merge of main, run `npm run build` before committing.** The kit builder reads gitignored
+  built CSS (`dist/themes/*.css`); stale, it fails marp-kit.test.js "dist/marp-kit/cuoio.css is stale".
 
 ## Do not
 - Push to a branch another session holds (HARD RULE #31).
