@@ -6,9 +6,9 @@ pr: 4400
 role: worker
 desk: none
 tags: []
-line: flake-stage-guide-proportion
+line: flake-stage-guide
 state: working
-updated: 2026-12-20T14:03:09Z
+updated: 2026-12-20T14:05:06Z
 budget: 1 agent run (Opus)
 goal: Stage proportion spec stops timing out (F4)
 waits_on: none
