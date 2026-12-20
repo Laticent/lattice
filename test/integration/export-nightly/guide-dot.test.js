@@ -20,14 +20,13 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const esbuild = require('esbuild');
 const { PNG } = require('pngjs');
 const { BUILD_OPTIONS } = require('../../../tools/build-guide-player.js');
+const { ROOT, tmpFile } = require('../../helpers/render');
 
-const ROOT = path.join(__dirname, '..', '..', '..');
 const FIXTURE = path.join(ROOT, 'test', 'fixtures', 'guide-dot.md');
 const DOCS_PLAYWRIGHT = path.join(ROOT, 'docs', 'node_modules', 'playwright');
 /** How far the ring's center may sit from the dot's, in CSS px at 21.4 px type: the measured worst
@@ -47,7 +46,8 @@ let decks;
 let guideJs;
 let pwError = null;
 before(async () => {
-	dir = fs.mkdtempSync(path.join(os.tmpdir(), 'guide-dot-'));
+	dir = tmpFile('-guide-dot');
+	fs.mkdirSync(dir);
 	decks = [];
 	for (const palette of ['indaco', 'cuoio-dark']) {
 		const out = path.join(dir, `${palette}.html`);

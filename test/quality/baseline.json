@@ -116,8 +116,8 @@
       "hubModules": 15
     },
     "tests": {
-      "clones": 2564,
-      "duplicatedLines": 45502,
+      "clones": 2565,
+      "duplicatedLines": 45513,
       "complexOver15": 83,
       "worstComplexity": 277,
       "cycles": 0,

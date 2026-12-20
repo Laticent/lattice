@@ -1,0 +1,65 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "tap-away",
+  "kind": "helper",
+  "purpose": "A transparent full-screen layer under an open list that closes it on a tap, because WebKit sends no event for a tap on blank space.",
+  "whenToUse": [
+    {
+      "title": "Inside a popup primitive",
+      "body": "Select and DropdownMenu render it while open; a new list-style popup should too."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "As a modal backdrop",
+      "body": "It does not dim or trap focus; use Dialog."
+    }
+  ],
+  "related": [
+    {
+      "name": "select",
+      "when": "uses it"
+    },
+    {
+      "name": "dropdown-menu",
+      "when": "uses it"
+    }
+  ],
+  "exports": [
+    "TapAway",
+    "useOpenState"
+  ],
+  "dependencies": {
+    "npm": [
+      "react",
+      "react-dom"
+    ],
+    "ui": []
+  },
+  "cssVars": [
+    "--z-tap-away"
+  ],
+  "themeColors": [],
+  "props": [
+    {
+      "name": "onTap (TapAway)",
+      "type": "() => void",
+      "description": "Called on pointerdown; the next click is swallowed."
+    },
+    {
+      "name": "useOpenState(open, defaultOpen, onOpenChange)",
+      "type": "hook",
+      "description": "Returns [open, setOpen] for a primitive that may be controlled or not."
+    }
+  ],
+  "a11y": {
+    "role": "none (aria-hidden)",
+    "keyboard": [],
+    "notes": [
+      "It sits at --z-tap-away, just under the popup it closes."
+    ]
+  },
+  "states": [
+    "mounted while a list is open"
+  ]
+}

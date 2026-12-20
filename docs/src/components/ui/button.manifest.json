@@ -1,0 +1,126 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "button",
+  "kind": "component",
+  "purpose": "The press target for every action: a filled primary, quieter secondary and outline forms, a ghost for toolbars, and a link look.",
+  "whenToUse": [
+    {
+      "title": "An action",
+      "body": "Anything that does something when pressed. Pick the variant by weight: one default per view, secondary or outline beside it, ghost in a dense bar."
+    },
+    {
+      "title": "An icon-only control",
+      "body": "Use an icon size (icon-sm in a dense header, icon elsewhere) and give it an aria-label. Wrap it in Tip to show that name as a hint on hover and keyboard focus."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "A button that navigates",
+      "body": "Use a link, or asChild with an <a>, so it opens in a new tab and reads as a link."
+    },
+    {
+      "title": "Two default buttons side by side",
+      "body": "The filled look marks the one primary action. A second one splits attention; make it outline, or secondary off a card."
+    },
+    {
+      "title": "secondary on a card",
+      "body": "secondary fills with the card's own color (both are --bg-alt), so on a Card it reads as plain text. Use outline there."
+    }
+  ],
+  "related": [
+    {
+      "name": "fire-once-button",
+      "when": "when a double press must not run the action twice"
+    },
+    {
+      "name": "toggle-group",
+      "when": "for a set of on and off options"
+    },
+    {
+      "name": "toolbar",
+      "when": "to group ghost buttons in a bar"
+    }
+  ],
+  "exports": [
+    "Button",
+    "buttonVariants"
+  ],
+  "dependencies": {
+    "npm": [
+      "class-variance-authority",
+      "radix-ui",
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [
+    "--ctl-disabled-opacity",
+    "--ctl-fill-hover",
+    "--ctl-hover-dim",
+    "--ctl-ring",
+    "--ctl-ring-width",
+    "--ctl-shadow-xs",
+    "--ctl-surface-alt-hover",
+    "--ctl-wash",
+    "--ctl-wash-hover"
+  ],
+  "themeColors": [
+    "accent",
+    "accent-foreground",
+    "background",
+    "destructive",
+    "destructive-foreground",
+    "destructive-mark",
+    "input",
+    "primary",
+    "primary-foreground",
+    "ring",
+    "secondary",
+    "secondary-foreground"
+  ],
+  "props": [
+    {
+      "name": "variant",
+      "type": "\"default\" | \"destructive\" | \"outline\" | \"secondary\" | \"ghost\" | \"link\"",
+      "default": "default",
+      "description": "Its weight."
+    },
+    {
+      "name": "size",
+      "type": "\"default\" | \"xs\" | \"sm\" | \"lg\" | \"icon\" | \"icon-xs\" | \"icon-sm\" | \"icon-lg\"",
+      "default": "default",
+      "description": "Height and padding, from the control layer (--ctl-h*, --ctl-pad-x*)."
+    },
+    {
+      "name": "asChild",
+      "type": "boolean",
+      "default": "false",
+      "description": "Render the child element with the button look."
+    }
+  ],
+  "a11y": {
+    "role": "button (a native <button>)",
+    "keyboard": [
+      {
+        "keys": "Enter / Space",
+        "action": "press it"
+      },
+      {
+        "keys": "Tab",
+        "action": "moves focus to it"
+      }
+    ],
+    "notes": [
+      "The focus ring is the control layer halo: --ctl-ring-width of --ctl-ring.",
+      "Disabled uses the native attribute, so it is skipped by Tab and announced as dimmed."
+    ]
+  },
+  "states": [
+    "default",
+    "hover",
+    "focus-visible",
+    "disabled",
+    "aria-invalid"
+  ],
+  "motion": "Colors and shadow transition on hover (transition-all)."
+}

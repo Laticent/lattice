@@ -1314,3 +1314,28 @@ requests that touch `desktop/`. It is advisory, so the `ci` gate stays green, bu
   state at an arbitrary moment (still shown).
 - **Removable when:** the sandbox's runs reproduce what CI's runners do, or the nightly reports per-test failure
   bodies a session can read without dispatching.
+
+## A pushed head's `ci` fails at once: "head not built: a push does not run CI (#3656)"
+
+- **Symptom:** you edit the PR body (or the title) after a push and before `ci:run`. A `CI` run starts, every job
+  skips, and the `ci` gate fails with `head not built: a push does not run CI (#3656). Add the ci:run label`.
+  Seen on #4378 (2026-12-20) at 528dc0d.
+- **Cause:** an `edited` event starts the `pull_request` workflow. With no `ci:run` for this head the jobs skip,
+  and the gate reports the head as unbuilt.
+- **How to tell:** the failed run's jobs all read `skipped`, and the gate's last lines name #3656.
+- **Fix:** add `ci:run`; that run is the head's verdict. To avoid it, edit the body before the push, or after
+  adding `ci:run` once that run has finished.
+- **Removable when:** the gate ignores `edited` events, or a push runs CI.
+
+## After a merge of `main`, pre-commit fails "dist/marp-kit/<theme>.css is stale"
+
+- **Symptom:** the first commit after merging `main` fails `test/unit/tools/marp-kit.test.js` with
+  `dist/marp-kit/cuoio.css is stale`, though `git status` shows no change under `dist/`. The test passes when run
+  again later in the same tree. Seen on #4378 (2026-12-20), after `main` brought a cuoio color change (#4345).
+- **Cause:** the kit builder (`tools/build-marp-kit.js`) reads built theme CSS under `dist/` that git ignores
+  (`dist/themes/*.css`). The merge updated the committed kit but not your local build, so the builder's output
+  and the committed copy disagree. It is not a flaky test.
+- **How to tell:** `git check-ignore -v dist/themes/cuoio.css` names `.gitignore`, and `npm run build` changes no
+  tracked file.
+- **Fix:** run `npm run build` after any merge of `main`, then commit.
+- **Removable when:** the kit builder builds the theme CSS it reads, or the test does.
