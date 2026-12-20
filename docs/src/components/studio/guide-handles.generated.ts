@@ -95,6 +95,48 @@ export const GUIDE_HANDLES: readonly GuideHandle[] = [
 	}
 ];
 
+/** One unit a narrator can name (`guideUnits`), and its parts. engineering/decisions/2026-12-18-guide-addressing.md §3. */
+export type GuideUnitRow = {
+	/** The component that declared it. */
+	component: string;
+	/** The vocabulary word: stat, item, step, card, eyebrow, heading, cell. */
+	unit: string;
+	/** The unit, already scoped to its own section. */
+	at: string;
+	/** Part name to selector, scoped within the unit. */
+	parts?: Readonly<Record<string, string>>;
+};
+
+export const GUIDE_UNITS: readonly GuideUnitRow[] = [
+	{
+		"component": "agenda",
+		"unit": "item",
+		"at": "section.agenda .cell-stage > ol > li, section.agenda .cell-stage > ul > li",
+		"parts": {
+			"title": ":scope > .agenda-title",
+			"page": ":scope > .agenda-page"
+		}
+	},
+	{
+		"component": "divider",
+		"unit": "eyebrow",
+		"at": "section.divider p:has(> code:only-child):has(+ h1), section.divider p:has(> code:only-child):has(+ h2)",
+		"parts": {
+			"label": ":scope > code"
+		}
+	},
+	{
+		"component": "kpi",
+		"unit": "stat",
+		"at": "section.kpi .cell-stage > ol > li, section.kpi .cell-stage > ul > li",
+		"parts": {
+			"value": ":scope > .lat-label",
+			"label": ":scope > ul > li:first-child, :scope > ol > li:first-child",
+			"note": ":scope > ul > li:nth-child(n+2), :scope > ol > li:nth-child(n+2)"
+		}
+	}
+];
+
 /** A component's gesture contract, merged (`mergeGesture`): the units a bound sentence names,
  *  and the key beat. engineering/decisions/2026-09-27-guide-storyboards.md §7. */
 export type GuideScene = {
