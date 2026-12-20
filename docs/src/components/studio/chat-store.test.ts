@@ -126,6 +126,18 @@ describe('chat-store: storage', () => {
 		expect(await stored('d')).toEqual(['asked before the upgrade']);
 	});
 
+	it('a save starts its transaction at once: a page that goes away right after two quick saves keeps both', async () => {
+		await store.hydrateChat('d');
+		const v0 = store.readChat('d');
+		const q = msg('question');
+		void store.writeChat('d', [...v0, q], v0);
+		void store.addReply('d', q.id, msg('reply', 'assistant'));
+		// The page goes away now: nothing queued in JavaScript runs any more, only transactions already made.
+		store.__resetChatStoreForTests({ backend: 'idb' });
+		await store.hydrateChat('d');
+		expect(texts(store.readChat('d'))).toEqual(['question', 'reply']);
+	});
+
 	it('a repeated save changes nothing, and the cap keeps the newest 60', async () => {
 		await store.hydrateChat('d');
 		const base = store.readChat('d');

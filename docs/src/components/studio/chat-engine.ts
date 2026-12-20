@@ -69,8 +69,8 @@ type Deck = {
 	revive: boolean;
 	/** Loaded only for a backup or the stats: released when that is done. */
 	bulk: boolean;
-	saving: Promise<boolean> | null;
-	queued: Promise<boolean> | null;
+	/** Saves of this deck still in flight. */
+	saving: number;
 };
 
 let backend: Backend = typeof indexedDB === 'undefined' ? 'local' : 'idb';
@@ -322,7 +322,7 @@ function notify(deckId: string): void {
 function makeDeck(doc: YNS.Doc, deckId: string, opts: { failed?: boolean; clears: number; bulk?: boolean }): Deck {
 	const arr = chatDoc.messagesOf(doc);
 	const cache = new WeakMap<MessageMap, ChatMessage>();
-	const d: Deck = { doc, arr, view: [], cache, failed: !!opts.failed, clears: opts.clears, revive: false, bulk: !!opts.bulk, saving: null, queued: null };
+	const d: Deck = { doc, arr, view: [], cache, failed: !!opts.failed, clears: opts.clears, revive: false, bulk: !!opts.bulk, saving: 0 };
 	const rebuild = () => {
 		d.view = chatDoc.viewOf(arr, cache);
 		views.add(d.view);
@@ -478,7 +478,12 @@ function mergeLocalKeys(Ym: Yjs, doc: YNS.Doc, legacyRaw: string | null, docRaw:
 
 // ── Save ────────────────────────────────────────────────────────────────────
 
-/** Store the deck's document, one write at a time per deck; a write asked for while one runs waits and covers both. */
+/**
+ * Store the deck's document, starting its transaction AT ONCE. Each save reads what is stored, applies it and writes the
+ * whole merged state, so saves need no queue of their own: IndexedDB runs readwrite transactions on one store in the
+ * order they were made, and a later save carries everything an earlier one did. A save held back behind another was
+ * lost when the page reloaded before its turn (a reply shown and never stored; chat-photos.spec.ts caught it).
+ */
 function persist(deckId: string): Promise<boolean> {
 	const d = decks.get(deckId);
 	if (!d) return Promise.resolve(false);
@@ -486,17 +491,8 @@ function persist(deckId: string): Promise<boolean> {
 		report({ deckId, error: new Error('the stored chat could not be read'), kind: 'save' });
 		return Promise.resolve(false);
 	}
-	if (d.queued) return d.queued;
-	const prev = d.saving ?? Promise.resolve(true);
-	const run = prev
-		.catch(() => true)
-		.then(() => {
-			d.queued = null;
-			return persistNow(deckId, d);
-		});
-	d.queued = run;
-	d.saving = run;
-	return track(run);
+	d.saving++;
+	return track(persistNow(deckId, d).finally(() => d.saving--));
 }
 
 async function persistNow(deckId: string, d: Deck): Promise<boolean> {
@@ -647,7 +643,7 @@ export async function hydrateAllChats(): Promise<void> {
 /** Let go of the documents `hydrateAllChats` loaded only for itself (no panel, no write since). */
 export function releaseBulkChats(): void {
 	for (const [id, d] of decks) {
-		if (!d.bulk || d.saving || hooks.hasListeners(id)) continue;
+		if (!d.bulk || d.saving > 0 || hooks.hasListeners(id)) continue;
 		decks.delete(id);
 		d.doc.destroy();
 	}
