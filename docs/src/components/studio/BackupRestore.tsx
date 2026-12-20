@@ -3,7 +3,7 @@ import * as React from 'react';
 import { notify } from '@/lib/notify';
 import { saveReportsItself } from './download';
 import { decksLiveLine } from './storage-copy';
-import { lastBackupAt, markBackupTaken } from './studio-store';
+import { holdShellWrites, lastBackupAt, markBackupTaken, releaseShellWrites } from './studio-store';
 import { DEGRADED_TOAST_MS } from './toast-duration';
 import type { PackReport } from './workspace-backup';
 import { downloadBlob, isEvictionProneBrowser, stashRestoreReport, storageSummary, WORKSPACE_ZIP_NAME } from './workspace-backup-meta';
@@ -74,6 +74,9 @@ export function BackupRestore({ open, busy, onBusyChange, disabled = false, chil
 	};
 	const restoreBackup = async (file: File) => {
 		setBusy('restore');
+		// From here to the reload this tab's deck is stale: the open editor's writes are held, after one flush so the
+		// restore compares against the newest edits (studio-store.ts `holdShellWrites`). A failed restore lets them go.
+		holdShellWrites();
 		try {
 			const { restoreWorkspace } = await import('./workspace-backup');
 			const s = await restoreWorkspace(file, Date.now());
@@ -94,6 +97,7 @@ export function BackupRestore({ open, busy, onBusyChange, disabled = false, chil
 			notify(`${done} Reloading…`, notRestored ? { description: notRestored } : undefined);
 			setTimeout(() => window.location.reload(), 1100);
 		} catch (e) {
+			releaseShellWrites();
 			notify(`Restore failed: ${(e as Error)?.message || 'not a workspace backup'}`, { tone: 'error' });
 			setBusy(null);
 		}
