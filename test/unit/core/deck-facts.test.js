@@ -438,6 +438,59 @@ describe('deck facts: the host API and its watchers (§4, §4.1)', () => {
       assert.deepEqual(recordsFor(doc), want, `edit ${k}`);
     }
   });
+  // The stepped folds (a typed key steps the last answer by the records that changed) against the whole folds a freshly
+  // opened Doc computes, after each of 400 random edits: typing inside a slide, hiding and showing one, changing its
+  // component, and adding and removing slides (the edits that fold whole).
+  const STEPPED = ['slides.written', 'slides.shown', 'words.written', 'words.shown', 'components', 'talkMinutes'];
+  it('the stepped folds equal the whole folds after every one of 400 random edits', () => {
+    let seed = 11;
+    const rnd = (n) => ((seed = (seed * 1103515245 + 12345) % 2147483648) % n);
+    const pieces = ['<!-- @meta{kpi} -->\n\n## K\n\n- one two', '# Plain\n\nsome words here', '<!-- @meta{closing, hide} -->\n\n# End\n', '## H\n\nleft\n\n## H2\n\nright'];
+    const facts = createDeckFacts(openDeck(`---\nsize: hd\n---\n\n${pieces.join('\n\n---\n\n')}\n`));
+    facts.watch(STEPPED, {}, () => {});
+    let stepped = 0;
+    for (let k = 0; k < 400; k++) {
+      const t = facts.doc.text;
+      const units = facts.doc.units;
+      const u = units[rnd(units.length)];
+      const body = t.slice(u.start, u.end);
+      const op = rnd(7);
+      let next;
+      if (op <= 1) next = `${t.slice(0, u.end - 1)}${rnd(2) ? ' word' : 'x'}${t.slice(u.end - 1)}`; // type in a slide
+      else if (op === 2) next = t.slice(0, u.start) + (body.includes('hide') ? body.replace(/, hide|hide, |\{hide\}/, (m) => (m === '{hide}' ? '{}' : '')) : body.includes('@meta{') ? body.replace('@meta{', '@meta{hide, ') : `<!-- @meta{hide} -->\n\n${body}`) + t.slice(u.end);
+      else if (op === 3) next = t.slice(0, u.start) + (body.includes('kpi') ? body.replace('kpi', 'closing') : body.replace('closing', 'kpi')) + t.slice(u.end);
+      else if (op === 4) next = `${t.slice(0, u.end)}\n\n---\n\n${pieces[rnd(pieces.length)]}\n${t.slice(u.end)}`; // a new slide
+      else if (op === 5 && units.length > 2) next = t.slice(0, u.start) + t.slice(Math.min(t.length, u.end + 1)); // cut a slide's text
+      else next = `${t.slice(0, u.end - 1)}  ${t.slice(u.end - 1)}`;
+      const { doc, change } = facts.doc.type(next);
+      facts.advance(doc, change);
+      const whole = openDeck(doc.text);
+      for (const name of STEPPED) assert.deepEqual(derivedFact(doc, name), derivedFact(whole, name), `edit ${k} (op ${op}): ${name}`);
+      if (change.slides.edited.length && !change.slides.added.length && !change.slides.removed.length && !change.context.changed) stepped++;
+    }
+    assert.ok(stepped > 150, `most edits took the stepped path (${stepped})`);
+  });
+  it('FAILING ARM: a stepped fold that ignores a hidden slide is caught by the whole fold', () => {
+    const facts = createDeckFacts(openDeck('# A\n\none two\n\n---\n\n# B\n\nthree\n'));
+    facts.watch(['words.shown'], {}, () => {});
+    const t = facts.doc.text;
+    const at = t.indexOf('# B');
+    const { doc, change } = facts.doc.type(`${t.slice(0, at)}<!-- @meta{hide} -->\n\n${t.slice(at)}`);
+    facts.advance(doc, change);
+    const whole = derivedFact(openDeck(doc.text), 'words.shown').value;
+    assert.equal(derivedFact(doc, 'words.shown').value, whole);
+    // The step that forgets `hidden` (words, not shown words) reads a different number: the differential above would fail.
+    assert.notEqual(derivedFact(doc, 'words.written').value, whole);
+  });
+  it('a stepped fold that moved nothing hands back the same answer object, so a watcher skips it unserialized', () => {
+    const facts = createDeckFacts(openDeck('---\nsize: hd\n---\n\n# A\n\none two\n\n---\n\n# B\n\nthree\n'));
+    facts.watch(['components', 'deck.size', 'slides.shown'], {}, () => {});
+    const before = ['components', 'deck.size', 'slides.shown'].map((n) => facts.get(n));
+    const t = facts.doc.text;
+    const { doc, change } = facts.doc.type(`${t.slice(0, -1)} four\n`);
+    facts.advance(doc, change);
+    assert.deepEqual(['components', 'deck.size', 'slides.shown'].map((n) => facts.get(n) === before.shift()), [true, true, true]);
+  });
   it('cssModules is never watched on the typing path', () => {
     assert.throws(() => createDeckFacts(openDeck(SRC)).watch(['cssModules'], {}, () => {}), /never watched on the typing path/);
   });
