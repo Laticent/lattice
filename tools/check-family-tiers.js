@@ -52,6 +52,7 @@
  */
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const { classEntries } = require('../lib/core/class-entries.mjs');
+const { writtenSlides } = require('./lib/lente-views.mjs');
 const { execFileSync, spawnSync } = require('node:child_process');
 const { resolveChrome } = require('./lib/resolve-chrome');
 const ROOT = process.cwd();
@@ -207,14 +208,14 @@ let CANDIDATE_CACHE = null;
 function galleryCandidates(c) {
   if (!CANDIDATE_CACHE) {
     CANDIDATE_CACHE = new Map();
-    const { componentDir, loadAll, manifestBucket } = require('../lib/components');
+    const { componentDir, loadAll } = require('../lib/components');
     const gallery = fs.readFileSync(path.join(ROOT, 'test', 'integration', 'baseline-decks', 'gallery.md'), 'utf8');
-    const baseline = gallery.split(/^---\s*$/m).map((s) => ({ s, tokens: classTokens(s) }));
+    const baseline = writtenSlides(gallery).map((s) => ({ s, tokens: classTokens(s) }));
     for (const m of loadAll()) {
       const own = [];
       const p = path.join(componentDir(m, path.join(ROOT, 'lib', 'components')), `${m.name}.gallery.md`);
       if (fs.existsSync(p)) {
-        for (const s of fs.readFileSync(p, 'utf8').split(/^---\s*$/m)) {
+        for (const s of writtenSlides(fs.readFileSync(p, 'utf8'))) {
           const tokens = classTokens(s);
           // `title` slides are the gallery's own chapter headings, not the component.
           if (tokens.has(m.name) && !tokens.has('title')) own.push({ s, tokens });

@@ -20,6 +20,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { chromium } from '../docs/node_modules/@playwright/test/index.mjs'; // the docs workspace owns Playwright
+import { pageSlides } from './lib/lente-views.mjs';
 
 const require = createRequire(import.meta.url);
 const { buildPlayerHtml } = require('../lib/export/html-player.js');
@@ -270,10 +271,8 @@ execFileSync(process.execPath, ['lattice.js', DEMO, demoOut, '--quiet', '--keep-
 const demoSource = (await import('node:fs')).readFileSync(DEMO, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
 const demoDoc = (await import('node:fs')).readFileSync(`${demoOut}.html`, 'utf8');
 // One inline say line per slide is how this deck is authored; the Studio resolves the same text
-// through its narration ladder, where an inline caption is the first rung.
-const demoSlides = demoSource
-  .replace(/^---\n[\s\S]*?\n---\n/, '')
-  .split(/\n---\n/)
+// through its narration ladder, where an inline caption is the first rung. One entry per page the player counts.
+const demoSlides = pageSlides(demoSource)
   // `say:` since the read-as rename; `caption:` is the older spelling. The verifier ran nowhere
   // when the deck moved, so it read no lines, exported a silent deck and timed out (#1501).
   .map((md) => /<!--\s*(?:say|caption):\s*([\s\S]*?)\s*-->/.exec(md)?.[1] ?? '');

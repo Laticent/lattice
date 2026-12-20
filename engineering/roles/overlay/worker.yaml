@@ -1,0 +1,132 @@
+# The worker's role card, Lattice overlay: the commands and the binding rule for each core row
+# (tools/cabina/core/roles/worker.yaml), plus Lattice-only rows. A row's words are appended to the core's;
+# the overlay never changes or drops a core row. `npm run role-cards` builds engineering/roles/worker.md;
+# `npm run role-cards -- --stamp` after you re-read a changed rule.
+role: worker
+intro: >-
+  In Lattice the change request is a PR, the main line is `main`, the claim is the baton and the record is
+  the PR's living comment. CLAUDE.md, loaded for every session, holds the hard rules and the quality bar.
+
+who:
+  - id: one-line
+    text: One feature, one branch, one PR; never a stacked PR chain. Only the baton holder pushes.
+    rule: [engineering/hard-rules.md §#17, engineering/hard-rules.md §#31]
+  - id: never-asks-owner
+    rule: engineering/workflow/communication.md §Questions to the owner
+  - id: quiet
+    rule: engineering/workflow/communication.md §Status
+
+do:
+  - id: start
+    do: >-
+      `git switch -c <prefix>/<kebab-name> origin/main` (prefixes `feat/`, `fix/`, `chore/`, `docs/`), then
+      `npm run baton -- take <branch>`: exit 0 is yours, 1 is held by another (stop and read its living
+      record), 3 is a failed check (fix and rerun). Every commit carries `Relay-Actor:` (`npm run relay --
+      trailer`) and `Claude-Session:` trailers, and an `area(scope): short summary` subject.
+    rule: [engineering/workflow/relay.md §Relay, engineering/hard-rules.md §#13, engineering/workflow/relay.md §Branch naming]
+  - id: proof-plan
+    do: >-
+      The PR body's `## Proof plan` table is `| # | Claim | Surface | Ceiling |` (surfaces: `unit`,
+      `browser`, `live`, `review`, `macOS`, `Windows`, `iPhone`, `iPad`, `Android phone`, `Android tablet`,
+      `post-merge`, `person`). `npm run evidence` names the diff's kinds of work and prints the plan pre-filled
+      from their profiles: start from it. A diff that spans kinds takes the union of their proofs, the
+      strictest ceiling, and one `Interaction: A × B:` claim per pair of kinds. The review line is
+      `Plan reviewed by: checker …`. Open the draft PR with it at the first push.
+    rule: engineering/workflow/pre-merge-card.md §Proof plan first
+  - id: task-meter
+    after: proof-plan
+    when: you start, and after each task you finish
+    do: >-
+      Keep your task meter: `set_session_tags` with `task:<done>/<total>` and `task-next:<a few words>`,
+      removing the old pair in the same call (two `task:` tags read as a conflict); `/progress` reads it.
+    rule: engineering/workflow/fleet.md §🛰️ Fleet board
+  - id: pick-up
+    do: >-
+      `npm run pickup -- <branch>` prints its handoff and baton. Free means `baton: released` at the tip,
+      the holder archived (`take <branch> --sessions <file>`), or the owner's word (`--override` typed here,
+      `--relay` from the command center). A ready or queued PR is parked first (`npm run pr:park -- <N>`); a
+      branch parked at the merge gate is not takeable unless the owner reopens it or the queue ejected it.
+      Add the handoff's `CLAIMS` tags in the same step.
+    rule: engineering/workflow/relay.md §Relay
+  - id: checkpoint
+    do: >-
+      `npm run handoff -- init` once, then `npm run checkpoint` (it commits `handoffs.d/<slug>/HANDOFF.md`,
+      pushes and posts the living record). Open the PR as a draft at the first push. Sign from
+      `LATTICE_ACTOR`. Before anything long, costly or waiting means the integration tier, an agent, a
+      platform dispatch, a large refactor step, `AskUserQuestion` or the merge gate.
+    rule: [engineering/workflow/relay.md §Relay, engineering/hard-rules.md §#35]
+  - id: rejected-push
+    do: '`npm run baton -- status`, then `npm run baton -- rescue` (it pushes your commits to `relay-rescue/<branch>/<session>` and notes it on the PR). Then stop.'
+    rule: engineering/workflow/relay.md §Relay
+  - id: conflict
+    do: >-
+      On your own branch, rebase an open PR only when it CONFLICTS with `main`, as `npm run queue:precheck`
+      decides; never because it is behind, never from a watch.
+    rule: [engineering/hard-rules.md §#16, engineering/hard-rules.md §#31]
+  - id: open-change
+    do: >-
+      One PR per line of work, one commit per item, a changeset for every user-visible change. Subscribe to
+      its activity. A doubtful check: `engineering/gotchas/ci.md` first. A red test you caused is yours to fix
+      at its root; one you did not is a 🧱 line.
+    rule: [engineering/workflow/branches.md §Batch a session's slices, engineering/hard-rules.md §#33]
+  - id: card
+    do: >-
+      The spec is `engineering/workflow/pre-merge-card.md` §🚦 Pre-merge card, read in full: a card built from
+      a summary misses the parts that do the work. `npm run evidence`, run every `local` row before the first
+      grade; spawn one `checker` (Opus) for the code review, then give it the diff, the proof plan and the
+      artifacts, not your grade; `SendMessage` the same checker to grade and for each round. The card names
+      it in `code_review` and `graded_by`, and carries `first_grade` and `plan:` rows. Then `npm run handoff -- close` and commit the removal (`queue:precheck` refuses
+      while `handoffs.d/` is there); when `npm run queue:precheck` exits 0, `npm run card` posts the 🚦 card
+      on the PR.
+    rule: [engineering/workflow/pre-merge-card.md §🚦 Pre-merge card, engineering/workflow/pre-merge-card.md §Proof plan first, engineering/workflow/pre-merge-card.md §The raise loop, engineering/workflow/pre-merge-card.md §Who grades, engineering/hard-rules.md §#28]
+  - id: card-ready
+    do: 'The line is `card ready #N <sha>`.'
+    rule: engineering/workflow/communication.md §Status
+  - id: blocker
+    do: The line is the one `🧱 blocker` line with its five fields.
+    rule: [engineering/workflow/communication.md §Status, engineering/workflow/fleet.md §Desks]
+  - id: decision
+    do: >-
+      Search with `grep -rln -i '<subject>' engineering/decisions/ engineering/owner-profile.md` (and the
+      line's living record or plan issue); `npm run card` requires `earlier_calls` (`searched`, and each call's
+      `date`, `said` verbatim and `where`, with `reverses: true` on one the recommendation would undo). The ❓
+      decision card goes fenced on the PR; the line is `ask #N`.
+    rule:
+      - engineering/workflow/decision-card.md §❓ Decision card
+      - engineering/workflow/decision-card.md §Earlier calls
+      - engineering/workflow/communication.md §Status
+  - id: relayed-word
+    do: >-
+      The line is `[owner, via command center <id> event <uuid>] <words>`. Save the raw `get_event` and
+      `list_sessions(mine:true, limit:100)` results, then `npm run baton -- take <branch> --relay '<line>'
+      --event <file> --sessions <file>`; it passes only if every check holds.
+    rule:
+      - engineering/workflow/relay.md §The owner's word, relayed
+      - engineering/workflow/relay.md §Relay
+  - id: rotate
+    do: >-
+      `npm run self-check -- <your get_session output> --calls-left <n>`. On ROTATE, `npm run handoff -- rotate`,
+      then `create_session` (same environment and repository, the branch as `source_revision`, your `line:`,
+      `pr:` and `origin:` tags, a prompt naming the PR and the living comment), swap your `pr:N` tag for
+      `handed:N`, and send `rotated #N → <new session id>`. After the read-back, `npm run self-check` reads
+      ARCHIVE for the `handed:N` PR; then `npm run baton -- release` if you pushed, `done` plus the output of
+      `npm run done-check`, and `archive_session` on your own id.
+    rule: [engineering/workflow/relay.md §Session rotation, engineering/workflow/communication.md §Status, engineering/workflow/fleet.md §Desks]
+  - id: stop
+    do: '`npm run handoff -- <usage|gate|rotate|done|person>`: a checkpoint, then `npm run baton -- release` with that reason. Only a session waiting on an owner''s answer keeps the baton.'
+    rule: engineering/workflow/relay.md §Relay
+  - id: merged
+    do: >-
+      Sync local `main`; the 📋 standup and 🎯 brief go fenced on the PR, one line in chat. `npm run self-check`
+      on your own `get_session`; on ARCHIVE send `done` plus the output of `npm run done-check`, then
+      `archive_session` on your own id.
+    rule: [engineering/workflow/post-merge.md §Post-merge standup, engineering/workflow/communication.md §Status, engineering/workflow/fleet.md §Desks]
+
+never:
+  - id: no-merge
+    rule: [engineering/workflow/relay.md §Relay, engineering/hard-rules.md §#31]
+  - id: no-foreign-push
+    text: "The report is `git log --format='%h %s' --grep='session_<your id>' origin/main..origin/<branch>`."
+    rule: [engineering/hard-rules.md §#31, engineering/workflow/relay.md §Relay]
+  - id: no-chatter
+    rule: engineering/workflow/communication.md §Status

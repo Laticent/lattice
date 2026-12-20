@@ -129,3 +129,26 @@ precise). Tagging is generous — it does not check the parent is an `<li>` —
 because the universal selector still gates on `… > li > code`, so a stray tagged
 node is inert. This is the conflation the "interpreted inline code" proposal can
 now build on safely.
+
+## Addendum (2026-12-18): links get their own roles, and the islands rebind them
+
+No `a` was styled, so a link took the browser's own blue: 1.20:1 on the split-panel rail as exported, and 1.60–1.83:1
+on a dark slide after the player's scheme toggle (the retired follow-up 3517, measured again on `examples/link-color.md`).
+The owner chose curated per-palette link colors with distinct visited and unvisited colors (events 76de4e43, 21b4db0f),
+then set the rule (5541a69c, b94172bb): each within ±15° of the brand hue, ΔE(OKLab) ≥ 0.045 from pass, warn, fail,
+info and mute, plus the underline. The colors are hand-picked per palette, not derived from the accent (6c19ff34).
+
+- Two role tokens, `--link` and `--link-visited` (base.tokens.css defaults: `--code-inline`, and that mixed toward
+  `--text-body`), curated in each of the 14 palettes and in `a11y-base` (a violet clear of all five a11y palettes' status
+  colors). `section a` reads them (base.elements.css); `:visited` is written bare, since a browser never matches it
+  inside `:where()`, `:is()` or `:not()`.
+- The chip's islands are the link's islands too: each rule here that rebinds `--code-inline` selects `:is(code, a)` and
+  sets `--link` and `--link-visited` to that ink (on a single-ink field, visited and unvisited share it; the underline
+  marks the link). The five component fills that ink prose in `--on-accent` (inventory's takeaway band, list-steps'
+  chevron and converge labels, pricing's badge, redline's note marker) and image text do the same, which fixes the chip
+  there too. A redline insertion or deletion hands links its own ink (`--pass`, `--text-heading`): the theme link fell
+  to 4.07–4.44:1 on those status tints. In print the accent covers are de-flooded to the light `--bg-inverse`, so their island skips `.print` and
+  the print band's ink applies.
+- Measured: `test/unit/palette/link-ink-aa.test.js` (every theme and mode: AA on canvas, card, accent-soft and the dark
+  panel; visited lightness ≥ 0.06 apart; ≥ 0.045 ΔE(OKLab) from every status color; within ±15° of the brand hue in each mode); `tools/check-player-contrast.js` on the
+  demo deck in every base palette and an a11y one as `color-mode: system`: 0 below AA, as exported and after the toggle.
