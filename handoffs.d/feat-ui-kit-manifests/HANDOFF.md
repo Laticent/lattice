@@ -1,6 +1,6 @@
 ---
 title: 🧰 UI kit
-owner: James Tiberius Kirk · session_015KSkL7YP3TGVH4SiijbdsK
+owner: unsigned (LATTICE_ACTOR not set) · session_01DPMMjJdz6JiW2TQVQ4xzKm
 branch: feat/ui-kit-manifests
 pr: 4378
 role: worker
@@ -9,9 +9,8 @@ tags:
   - line:ui-kit
   - plan:pr-4365
 line: ui-kit
-state: handed off
-reason: usage
-updated: 2026-12-19T13:58:36Z
+state: working
+updated: 2026-12-20T13:15:41Z
 budget: 3 of 6 agent runs (Opus) on the line
 goal: "ui-kit S2: manifests, drift test, SKILL.md"
 waits_on: none
