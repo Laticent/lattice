@@ -362,6 +362,13 @@ compaction stays offered while the view right after the compaction is on screen.
   merged with what another tab put there first. When that is refused too, traces are cut to 3, then 0, **on a copy**
   *(trio: one refusal must not delete traces from the thread in every tab)*. The next load merges the key and removes
   it while it still holds what was read. Without IndexedDB at all, the key is the store.
+- **Growth, measured** *(trio)*: every page load is a new Yjs client, and the state keeps a little for each. 1,000
+  sessions of chatting into the cap store 144 KB for 60 messages (30 K characters as JSON), about 100 B a session. The
+  record of deleted ids keeps its newest 1,000 (`CHAT_GONE_KEEP`): unbounded, it reached 1,940 entries.
+  `chat-doc.growth.test.ts` fails past 192 KB or past the bound.
+- **A save in flight when the page goes away** (a reload right after a reply lands) is written to the fallback key on
+  `pagehide`, synchronously, since the transaction reads before it writes and the page can end in between; the next
+  load merges it in.
 - **A read that fails** gives the deck an in-memory document: the panel works, saves are refused, the author is told
   once.
 - **The restore keeps "only where this browser has none"** for a deck that already exists *(trio: the earlier plan to
