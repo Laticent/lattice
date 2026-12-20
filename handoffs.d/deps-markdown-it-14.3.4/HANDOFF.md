@@ -1,15 +1,14 @@
 ---
 title: markdown-it 14.3.4 port
-owner: James Tiberius Kirk · session_015KSkL5xK95yxfTgpxb2N1w
+owner: unsigned (LATTICE_ACTOR not set) · session_01DPMMjE8JnU6mez7H6XN9Yp
 branch: deps/markdown-it-14.3.4
 pr: 4353
 role: worker
 desk: none
 tags: []
 line: markdown-it-14-3-4
-state: handed off
-reason: usage
-updated: 2026-12-19T13:49:25Z
+state: working
+updated: 2026-12-20T13:16:30Z
 budget: 1 agent run (Opus)
 goal: markdown-it 14.3.4 everywhere, its parse changes ported
 waits_on: none
