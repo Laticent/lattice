@@ -34,7 +34,10 @@
       "react",
       "sonner"
     ],
-    "ui": []
+    "ui": [
+      "keyboard-inset",
+      "toast-reach"
+    ]
   },
   "cssVars": [
     "--accent",
@@ -44,12 +47,16 @@
     "--border-radius",
     "--fail",
     "--info",
+    "--lift",
     "--normal-bg",
     "--normal-border",
     "--normal-text",
+    "--offset",
     "--on-accent",
     "--text-heading",
-    "--text-muted"
+    "--text-muted",
+    "--vv-top",
+    "--y"
   ],
   "themeColors": [],
   "props": [
@@ -68,7 +75,8 @@
       }
     ],
     "notes": [
-      "An open menu or popup draws above toasts (--z-popup above the toaster)."
+      "An open menu or popup draws above toasts (--z-popup above the toaster).",
+      "Its theme and surface follow data-mode on <html>: set data-mode=\"dark\" for dark toasts."
     ]
   },
   "states": [
@@ -77,7 +85,9 @@
     "leaving",
     "success",
     "error",
-    "info"
+    "info",
+    "warning",
+    "loading"
   ],
-  "motion": "Toasts slide in and stack; Sonner owns the motion."
+  "motion": "Toasts slide in and stay expanded, one above another, not stacked; Sonner owns the motion."
 }
