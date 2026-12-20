@@ -1,6 +1,6 @@
 ---
 title: 🗄️ Storage B1 · boot cache per tab
-owner: James Tiberius Kirk · session_015KSkL4wTGws3aJo7cv4Cuq
+owner: unsigned (LATTICE_ACTOR not set) · session_01DPMMjDx9bVLA3RXqUByJDN
 branch: claude/boot-cache-per-deck
 pr: 4381
 role: worker
@@ -11,10 +11,9 @@ tags:
   - line:storage-vault
   - plan:issue-3581
 line: storage-vault
-state: handed off
-reason: usage
+state: working
 checkpoint: 90% (kirk)
-updated: 2026-12-19T13:52:37Z
+updated: 2026-12-20T14:26:49Z
 budget: 1 checker agent (Opus), which also grades
 goal: the raise round the owner approved on 4381, then card ready
 waits_on: none
