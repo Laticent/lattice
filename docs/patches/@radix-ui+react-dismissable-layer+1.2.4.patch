@@ -1,8 +1,18 @@
 diff --git a/node_modules/@radix-ui/react-dismissable-layer/dist/index.js b/node_modules/@radix-ui/react-dismissable-layer/dist/index.js
-index ae0f6d0..71c24c7 100644
+index ae0f6d0..4fca97e 100644
 --- a/node_modules/@radix-ui/react-dismissable-layer/dist/index.js
 +++ b/node_modules/@radix-ui/react-dismissable-layer/dist/index.js
-@@ -125,11 +125,18 @@ var DismissableLayer = /* @__PURE__ */ React.forwardRef(
+@@ -51,6 +51,9 @@ var CONTEXT_UPDATE = "dismissableLayer.update";
+ var POINTER_DOWN_OUTSIDE = "dismissableLayer.pointerDownOutside";
+ var FOCUS_OUTSIDE = "dismissableLayer.focusOutside";
+ var originalBodyPointerEvents;
++// lattice: one Escape is answered by one layer. Every layer listens, in mount order, and a reopened modal moves up the
++// stack without moving its listener, so the layer under it could otherwise see itself on top once the first unmounts.
++var handledEscapes = /* @__PURE__ */ new WeakSet();
+ var DismissableLayerContext = React.createContext({
+   layers: /* @__PURE__ */ new Set(),
+   layersWithOutsidePointerEventsDisabled: /* @__PURE__ */ new Set(),
+@@ -125,11 +128,19 @@ var DismissableLayer = /* @__PURE__ */ React.forwardRef(
        onInteractOutside?.(event);
        if (!event.defaultPrevented) onDismiss?.();
      }, ownerDocument);
@@ -16,13 +26,14 @@ index ae0f6d0..71c24c7 100644
          return;
        }
 +      const self = nodeRef.current;
-+      if (!self || Array.from(context.layers).pop() !== self) {
++      if (handledEscapes.has(event) || !self || Array.from(context.layers).pop() !== self) {
 +        return;
 +      }
++      handledEscapes.add(event);
        if (event.isComposing || event.keyCode === 229) {
          return;
        }
-@@ -140,12 +147,9 @@ var DismissableLayer = /* @__PURE__ */ React.forwardRef(
+@@ -140,12 +151,9 @@ var DismissableLayer = /* @__PURE__ */ React.forwardRef(
        }
      });
      React.useEffect(() => {
@@ -36,7 +47,7 @@ index ae0f6d0..71c24c7 100644
      React.useEffect(() => {
        if (!node) return;
        if (disableOutsidePointerEvents) {
-@@ -155,6 +159,9 @@ var DismissableLayer = /* @__PURE__ */ React.forwardRef(
+@@ -155,6 +163,9 @@ var DismissableLayer = /* @__PURE__ */ React.forwardRef(
          }
          context.layersWithOutsidePointerEventsDisabled.add(node);
        }
@@ -47,10 +58,20 @@ index ae0f6d0..71c24c7 100644
        dispatchUpdate();
        return () => {
 diff --git a/node_modules/@radix-ui/react-dismissable-layer/dist/index.mjs b/node_modules/@radix-ui/react-dismissable-layer/dist/index.mjs
-index d1b11c3..ade5534 100644
+index d1b11c3..5458d81 100644
 --- a/node_modules/@radix-ui/react-dismissable-layer/dist/index.mjs
 +++ b/node_modules/@radix-ui/react-dismissable-layer/dist/index.mjs
-@@ -87,11 +87,18 @@ var DismissableLayer = /* @__PURE__ */ React.forwardRef(
+@@ -13,6 +13,9 @@ var CONTEXT_UPDATE = "dismissableLayer.update";
+ var POINTER_DOWN_OUTSIDE = "dismissableLayer.pointerDownOutside";
+ var FOCUS_OUTSIDE = "dismissableLayer.focusOutside";
+ var originalBodyPointerEvents;
++// lattice: one Escape is answered by one layer. Every layer listens, in mount order, and a reopened modal moves up the
++// stack without moving its listener, so the layer under it could otherwise see itself on top once the first unmounts.
++var handledEscapes = /* @__PURE__ */ new WeakSet();
+ var DismissableLayerContext = React.createContext({
+   layers: /* @__PURE__ */ new Set(),
+   layersWithOutsidePointerEventsDisabled: /* @__PURE__ */ new Set(),
+@@ -87,11 +90,19 @@ var DismissableLayer = /* @__PURE__ */ React.forwardRef(
        onInteractOutside?.(event);
        if (!event.defaultPrevented) onDismiss?.();
      }, ownerDocument);
@@ -64,13 +85,14 @@ index d1b11c3..ade5534 100644
          return;
        }
 +      const self = nodeRef.current;
-+      if (!self || Array.from(context.layers).pop() !== self) {
++      if (handledEscapes.has(event) || !self || Array.from(context.layers).pop() !== self) {
 +        return;
 +      }
++      handledEscapes.add(event);
        if (event.isComposing || event.keyCode === 229) {
          return;
        }
-@@ -102,12 +109,9 @@ var DismissableLayer = /* @__PURE__ */ React.forwardRef(
+@@ -102,12 +113,9 @@ var DismissableLayer = /* @__PURE__ */ React.forwardRef(
        }
      });
      React.useEffect(() => {
@@ -84,7 +106,7 @@ index d1b11c3..ade5534 100644
      React.useEffect(() => {
        if (!node) return;
        if (disableOutsidePointerEvents) {
-@@ -117,6 +121,9 @@ var DismissableLayer = /* @__PURE__ */ React.forwardRef(
+@@ -117,6 +125,9 @@ var DismissableLayer = /* @__PURE__ */ React.forwardRef(
          }
          context.layersWithOutsidePointerEventsDisabled.add(node);
        }

@@ -37,8 +37,9 @@ for (const when of ['settled', 'early'] as const) {
 	test(`an Escape the moment the Menu comes back from the Library closes it (${when}) @mobile @webkit-phone`, async ({ page }) => {
 		await gotoStudio(page);
 		// `early` holds the Menu's exit open, so it is still leaving when the Library hands back, however loaded the
-		// machine is: its exit is about 0.4 s, and a loaded runner can spend that before the next step.
-		if (when === 'early') await page.addStyleTag({ content: '[role="dialog"][data-state="closed"] { animation-duration: 3s !important; }' });
+		// machine is: its exit is about 0.4 s, and a loaded runner can spend that before the next step. 8 s leaves the 15 s
+		// expect timeout room for the closing dialogs to finish.
+		if (when === 'early') await page.addStyleTag({ content: '[role="dialog"][data-state="closed"] { animation-duration: 8s !important; }' });
 		await page.getByRole('button', { name: CHROME.moreControls, exact: true }).click();
 		await page.getByRole('button', { name: /^Library/ }).click();
 		const library = page.getByRole('dialog', { name: 'Library' });
