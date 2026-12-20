@@ -491,6 +491,52 @@ describe('deck facts: the host API and its watchers (§4, §4.1)', () => {
     facts.advance(doc, change);
     assert.deepEqual(['components', 'deck.size', 'slides.shown'].map((n) => facts.get(n) === before.shift()), [true, true, true]);
   });
+  it('the stepped folds hold on the edits that keep the slide count: a move, a hide, a component, the front matter, a lens', () => {
+    const SRC2 = '---\nsize: hd\nlenses:\n  exec: { label: "Exec", base: none }\n---\n\n<!-- @meta{kpi, lens=exec} -->\n\n## K\n\none two\n\n---\n\n# Plain\n\nthree four five\n\n---\n\n<!-- @meta{closing} -->\n\n# End\n';
+    const facts = createDeckFacts(openDeck(SRC2));
+    facts.watch(STEPPED, {}, () => {});
+    facts.watch(['slides.shown', 'components'], { lens: 'exec' }, () => {});
+    const check = (label) => {
+      const whole = openDeck(facts.doc.text);
+      for (const name of STEPPED) assert.deepEqual(derivedFact(facts.doc, name), derivedFact(whole, name), `${label}: ${name}`);
+      for (const name of ['slides.shown', 'components']) assert.deepEqual(derivedFact(facts.doc, name, { lens: 'exec' }), derivedFact(whole, name, { lens: 'exec' }), `${label}: ${name} (lens)`);
+    };
+    const swap = (t) => {
+      const [front, ...slides] = t.split('\n\n---\n\n');
+      return [front, slides[1], slides[0], ...slides.slice(2)].join('\n\n---\n\n');
+    };
+    step(facts, swap);
+    check('two slides swapped, same count');
+    step(facts, (t) => t.replace('# Plain', '<!-- @meta{hide} -->\n\n# Plain'));
+    check('a slide hidden');
+    step(facts, (t) => t.replace('closing', 'kpi'));
+    check('a component changed');
+    step(facts, (t) => t.replace('size: hd', 'size: square'));
+    check('the front matter changed');
+    step(facts, (t) => t.replace('# Plain', '<!-- @meta{lens=exec} -->\n\n# Plain'));
+    check('a slide joined the lens');
+  });
+  it('a revision\'s records are read once: a second read is the same array, not a whole fold', () => {
+    const facts = createDeckFacts(openDeck(SRC));
+    facts.watch(['words.shown'], {}, () => {});
+    step(facts, (t) => t.replace('words here', 'words here now'));
+    const before = factsStats.records;
+    const a = recordsFor(facts.doc);
+    const b = recordsFor(facts.doc);
+    assert.equal(factsStats.records, before, 'no slide was read again');
+    assert.deepEqual(a, b);
+  });
+  it('a remembered answer is frozen all the way down: a reader cannot change what the next reader gets', () => {
+    const facts = createDeckFacts(openDeck(SRC));
+    for (const a of [facts.get('components'), facts.get('deck.size'), facts.get('words.shown')]) {
+      assert.ok(Object.isFrozen(a));
+      for (const v of Object.values(a)) if (v && typeof v === 'object') assert.ok(Object.isFrozen(v));
+    }
+    assert.throws(() => {
+      'use strict';
+      facts.get('components').value.push('x');
+    }, TypeError);
+  });
   it('cssModules is never watched on the typing path', () => {
     assert.throws(() => createDeckFacts(openDeck(SRC)).watch(['cssModules'], {}, () => {}), /never watched on the typing path/);
   });
