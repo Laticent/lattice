@@ -43,7 +43,7 @@ import { type PresentLens, presentationPairs } from '../../lib/deck-lint';
 import { exitFullscreen, fullscreenSupported, isFullscreen, toggleFullscreen, watchFullscreen } from '../../lib/fullscreen';
 import { attachPreviewZoom, type PreviewZoomHandle } from '../../lib/preview-zoom';
 import { useLandscapePhone } from '../../lib/use-breakpoint';
-import { SLIDE_SEP, usePanePages } from './deck-ops';
+import { SLIDE_SEP } from './deck-ops';
 import { createGuideConductor, guideStageTheme } from './guide-conductor';
 import { LENSES, LensPicker, lensEntriesFrom } from './lens-picker';
 import { WakeKeeper } from './live/live-wake';
@@ -492,7 +492,13 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// lib/core/meta-door.mjs `parsePaneMarker` reads (`_pane:`, the `pane:` alias, a record) and an
 	// outline-form `columns` / `rows` slide. A local `<!-- pane:` regex here missed `_pane:` and the record.
 	const hasPaneMarker = React.useMemo(() => set.some(mayHavePaneSlides), [set]);
-	const paneMod = usePanePages(hasPaneMarker);
+	const [paneMod, setPaneMod] = React.useState<typeof import('./pane-pages') | null>(null);
+	React.useEffect(() => {
+		if (!hasPaneMarker || paneMod) return;
+		let live = true;
+		import('./pane-pages').then((m) => { if (live) setPaneMod(m); }).catch(() => {});
+		return () => { live = false; };
+	}, [hasPaneMarker, paneMod]);
 	const paneCounts = React.useMemo(() => (paneMod ? paneMod.paneSplitCounts(set, frontMatter + set.join(SLIDE_SEP)) : undefined), [paneMod, set, frontMatter]);
 	const pages = Math.max(1, paneCounts?.[clamped] ?? 1);
 	const page = pageAt.idx === clamped && pageAt.slide === cur ? Math.min(pageAt.page, pages - 1) : 0;

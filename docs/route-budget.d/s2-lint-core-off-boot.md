@@ -1,4 +1,4 @@
-studio: +20
+studio: +32
 
 The Studio stops evaluating the 256 KB lint core on the main thread at boot (engineering/decisions/2026-12-19-studio-lighthouse.md §S2).
 Eager JS grows 20 B gz (637,954 to 637,974): StudioShell's pane-map effect and ComposeView's title field now name
@@ -11,3 +11,8 @@ lintCoreGz +714 B (194,637 to 195,351), the interop wrappers for the three modul
 the main thread, and only the idle panel warm-up (Share, Slide settings) evaluates the page's copy, once the Studio is
 idle. The kernels' entry adds about 7.7 KB raw beyond the engine's chunks. Measured with the gate's own `measure()`
 on main b8479a44 and on this branch.
+
+After main was merged in (2026-12-20), the route-budget gate measured this PR at +32 B against the new main: the same
+two pane-map loaders as above, now next to main's later changes. Sharing the two loaders as one hook cost 270 B more
+(643,907 against 643,637, measured locally), so they stay inline, and test/quality/baseline.json carries their 2
+duplicated lines (studio duplicatedLines 1997 to 1999).

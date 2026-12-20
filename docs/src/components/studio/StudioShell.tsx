@@ -107,7 +107,7 @@ import { listStudioComponents, type StudioComponent } from './component-library'
 import { DeckRenameField } from './DeckRenameField';
 import { BACKDROP_MASKS, BACKDROP_STRENGTHS, backdropDeckValue, CARD_TAG_AXES, type CardTagAxis, cardTagDeckValue, deckBackdrop, deckCardTag, deckImageCard, type ImageCardAxis, imageCardDeckValue, imageCardWords } from './deck-axes';
 import { useDeckFileDrop } from './deck-drop';
-import { deleteTargetName, flatOfSlide, isHiddenAt, renderedCount, replaceSlide, type SlideAt, usePanePages } from './deck-ops';
+import { deleteTargetName, flatOfSlide, isHiddenAt, renderedCount, replaceSlide, type SlideAt } from './deck-ops';
 import { applyPreset, clearPresetOverrides, deckScalar, PRESET_ENTRIES, presetAutoLabel, presetBaseline, presetChanges, presetOf, presetRecommendation, registerValue, writeRegister, writeSpectrumAxis } from './deck-preset';
 import { keysDiffer, revertKeys, touchedKeys } from './deck-reset';
 import { deckHitsFor } from './deck-search-palette';
@@ -2082,8 +2082,19 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// Until it lands, a panes deck previews as it did before the map existed (the slide alone,
 	// fail-closed) — one render at most.
 	const hasPaneMarker = mayHavePaneSlides(source);
-	// A failed load is retried on the next deck (`deck.id`); never the lint core (deck-ops.ts usePanePages).
-	const paneMod = usePanePages(hasPaneMarker, deck.id);
+	const [paneMod, setPaneMod] = React.useState<typeof import('./pane-pages') | null>(null);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `deck.id` is a retry trigger, not a value the body reads.
+	React.useEffect(() => {
+		if (!hasPaneMarker || paneMod) return;
+		let live = true;
+		// A failed load (a network blip, a chunk a deploy rotated away) is retried on the next deck,
+		// not left null for the rest of the session: `deck.id` is a dependency for that reason.
+		// Never the lint core: pane-pages.ts reads the split rule from its own small module (lib/authoring/pane-split.mjs).
+		// Loading the core here put its 256 KB on the main thread at every panes deck's boot, the welcome deck's included
+		// (engineering/decisions/2026-12-19-studio-lighthouse.md, task 4).
+		import('./pane-pages').then((m) => { if (live) setPaneMod(m); }).catch(() => {});
+		return () => { live = false; };
+	}, [hasPaneMarker, paneMod, deck.id]);
 	const usedLocalComponents = React.useMemo(() => {
 		if (!localComponents.length) return [];
 		// A component used only in a pane counts: its CSS must reach the pane (pane-pages.ts).
