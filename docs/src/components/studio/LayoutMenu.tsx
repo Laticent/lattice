@@ -87,7 +87,7 @@ export function LayoutMenu(props: LayoutMenuProps) {
 			onOpenChange={(o) => !o && onClose()}
 			// A menu, not a page-blocking dialog: no dimming. The backdrop is still there, so a click away closes it.
 			overlayClassName="bg-transparent"
-			className="fixed left-[var(--lm-left,50%)] top-[var(--lm-top,30%)] z-50 flex max-h-[var(--lm-max,70vh)] w-[min(23rem,92vw)] flex-col overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0"
+			className="fixed left-[var(--lm-left,50%)] top-[var(--lm-top,30%)] z-50 flex max-h-[var(--lm-max,70vh)] w-[min(23rem,92vw)] flex-col overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md lx-menu-motion data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0"
 		>
 			<Placed anchor={anchor} open={open} slideNumber={props.slideNumber}>
 				{body}

@@ -1,0 +1,57 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "swipe-dismiss-hook",
+  "kind": "helper",
+  "purpose": "useSwipeDismiss: wires swipe-to-close onto a sheet box, loading the gesture code on first use so a page that never opens a phone sheet never downloads it.",
+  "whenToUse": [
+    {
+      "title": "A sheet that comes from the bottom on a phone",
+      "body": "SheetContent uses it for side=\"bottom\"; a new bottom surface should too."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Importing swipe-dismiss directly",
+      "body": "That puts the gesture code in the page's first load."
+    }
+  ],
+  "related": [
+    {
+      "name": "swipe-dismiss",
+      "when": "the gesture it loads"
+    },
+    {
+      "name": "sheet",
+      "when": "uses it"
+    }
+  ],
+  "exports": [
+    "useSwipeDismiss"
+  ],
+  "dependencies": {
+    "npm": [
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [],
+  "themeColors": [],
+  "props": [
+    {
+      "name": "useSwipeDismiss(el, enabled, onDismiss)",
+      "type": "hook",
+      "description": "Attaches the gesture while enabled; the box gets data-swipe-ready once wired."
+    }
+  ],
+  "a11y": {
+    "role": "none",
+    "keyboard": [],
+    "notes": [
+      "The gesture adds a way to close; Escape, the close button and the scrim still work."
+    ]
+  },
+  "states": [
+    "loading",
+    "ready (data-swipe-ready)"
+  ]
+}
