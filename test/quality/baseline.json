@@ -6,7 +6,7 @@
   "metrics": {
     "circularDependencies": 0,
     "boundaryViolations": 0,
-    "duplicatedPercent": 1.53,
+    "duplicatedPercent": 1.52,
     "duplicateClones": 468,
     "deadFiles": 0,
     "deadExports": 0,
@@ -117,15 +117,15 @@
     },
     "tests": {
       "clones": 2564,
-      "duplicatedLines": 45501,
+      "duplicatedLines": 45502,
       "complexOver15": 83,
       "worstComplexity": 277,
       "cycles": 0,
       "hubModules": 0
     },
     "tools": {
-      "clones": 377,
-      "duplicatedLines": 7317,
+      "clones": 376,
+      "duplicatedLines": 7285,
       "complexOver15": 403,
       "worstComplexity": 105,
       "cycles": 0,
