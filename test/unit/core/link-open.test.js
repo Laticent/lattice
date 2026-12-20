@@ -62,3 +62,32 @@ test('a right click is never a link click', async () => {
   assert.equal(p.click('#w', { button: 2 }), false);
   assert.deepEqual(p.opened, []);
 });
+
+test('a slide link asks for the id as the predicate read it: a tab, LF or CR deleted, the ends trimmed', async () => {
+  const p = await page('<a id="s" href=" #intro&#9;duction &#10;">s</a>');
+  assert.equal(p.click('#s'), true);
+  assert.deepEqual(p.slides, ['introduction']);
+});
+
+test('a preview scrolls a slide link to the slide with that id, else to the slide holding it, as the player does', async () => {
+  const { JSDOM } = await import('jsdom');
+  const { linkGuardAgent } = await import('../../../lib/core/frame-agents.mjs');
+  const dom = new JSDOM(
+    '<!doctype html><body><section data-lattice-slide id="one"><a id="go-two" href="#two">2</a><a id="go-h" href="#deep">h</a><a id="go-x" href="#nowhere">x</a></section><section data-lattice-slide id="two"><h2 id="deep">Deep</h2></section><div id="nowhere"></div></body>',
+    { runScripts: 'outside-only' },
+  );
+  const win = dom.window;
+  const scrolled = [];
+  win.HTMLElement.prototype.scrollIntoView = function () {
+    scrolled.push(this.id);
+  };
+  // jsdom has no CSS.escape, which every browser does; the ids here need no escaping.
+  win.CSS = win.CSS || {};
+  win.CSS.escape = win.CSS.escape || ((v) => v);
+  win.eval(linkGuardAgent());
+  const click = (sel) => win.document.querySelector(sel).dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
+  click('#go-two');
+  click('#go-h');
+  click('#go-x');
+  assert.deepEqual(scrolled, ['two', 'two'], 'an id outside every slide moves nothing');
+});

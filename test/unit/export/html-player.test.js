@@ -1935,8 +1935,10 @@ test('the assembled player is byte-for-byte stable (frozen-artifact golden)', as
 	// link (#id) moves the deck to its slide. A click inside an address-less `<a>` nested in a link is the outer link's
 	// (`__latLinkOf`), and an https address must parse as a URL. Script text only, and the CSP hash with it; the
 	// golden fixture holds no link, so no markup or CSS moves. Recomputed when `linkHrefKind` was split into two
-	// nested helpers (the quality gate's complexity bound): the same answers, new script text.
-	assert.equal(sha, '580aaf914f8ecb0a10c04f55a232288e63e5b1e9e6f16dc5853c4f956a774420', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
+	// nested helpers (the quality gate's complexity bound): the same answers, new script text. Recomputed 2026-12-20
+	// (checker review): a slide link's id is read as `linkHrefKind` reads the address (a tab, LF or CR deleted, the
+	// ends trimmed). Script text and the CSP hash only.
+	assert.equal(sha, '187352a1f08b76c531ac539695b0589d2bb2bf08ea1e384ea713d071142616ff', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
 });
 
 test('generic article-table chrome is scoped away from chart re-hosts (.lp-chart)', async () => {

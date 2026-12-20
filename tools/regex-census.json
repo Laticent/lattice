@@ -632,7 +632,7 @@
       "why": "recheck cannot model it: look-ahead assertion"
     },
     "/<(?![/a-z])/i": "safe",
-    "/<(?:a|area)[\\s/>]/i": "safe",
+    "/<(?:a|area|svg|foreignobject)[\\s/>]/i": "safe",
     "/<(?:img|image)\\b(?:\"[^\"]*\"|'[^']*'|[^'\">])*>/gi": "polynomial",
     "/<(?:polygon|rect|path|circle|ellipse|line|polyline|g|text)\\b[^>]*\\sdata-anima-role=/": "polynomial",
     "/<(?:p|ul|ol|div|table|blockquote|pre)\\b/i": "safe",

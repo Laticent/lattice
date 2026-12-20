@@ -53,3 +53,26 @@ test('the slide sanitizer puts the real address on a raw HTML link, over an auth
   assert.equal(titleOf(html, 'mail'), 'team@example.com');
   assert.equal(titleOf(html, 'jump'), 'Top', 'a slide jump keeps its own title: it never leaves the deck');
 });
+
+test('an SVG link shows its address through a <title> child, the same from the engine and the slide sanitizer', async () => {
+  const mod = await import('../../../lib/core/sanitize-slide-html.mjs');
+  const DOMPurify = (await import('dompurify')).default;
+  const { JSDOM } = await import('jsdom');
+  const win = new JSDOM('').window;
+  const sani = mod.createSlideSanitizer(DOMPurify, win);
+  const svg = '<svg viewBox="0 0 10 10"><a href="https://bücher.example/a" title="Your bank"><rect width="5" height="5"/></a><a href="#2"><rect/></a><foreignObject><a href="https://html.example/">h</a></foreignObject></svg>';
+  // The engine reads the SVG as inline HTML, which markdown-it cuts into one token per tag; the sanitizer reads a DOM.
+  const fromEngine = engine.render(`# Links\n\n${svg}\n`).html;
+  const fromSanitizer = sani(`<p>${svg}</p>`);
+  for (const [path, html] of [['engine', fromEngine], ['sanitizer', fromSanitizer]]) {
+    const doc = new win.DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
+    const [web, jump] = [...doc.querySelectorAll('svg > a')];
+    assert.equal(web.firstElementChild?.localName, 'title', `${path}: the SVG link's first child is its <title>`);
+    assert.equal(web.firstElementChild.textContent, 'https://xn--bcher-kva.example/a', `${path}: the <title> names the real address`);
+    assert.equal(web.querySelectorAll('title').length, 1, `${path}: one <title>`);
+    assert.equal(jump.querySelector('title'), null, `${path}: a slide jump never leaves the deck, so it names no address`);
+    const inner = [...doc.querySelectorAll('a')].find((a) => a.namespaceURI === 'http://www.w3.org/1999/xhtml');
+    if (inner) assert.equal(inner.getAttribute('title'), 'https://html.example/', `${path}: an HTML link inside foreignObject keeps the title attribute`);
+    else assert.equal(path, 'sanitizer', 'only the sanitizer may drop foreignObject (DOMPurify does)');
+  }
+});
