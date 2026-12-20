@@ -113,3 +113,21 @@ test('globs: ** crosses folders, * stays in one', async () => {
   assert.ok(globToRegExp('backlog.d/**').test('backlog.d/x/y.md'));
   assert.ok(!globToRegExp('lib/*.js').test('lib/a/b.js'));
 });
+
+test('a line marked rename-vocabulary: keep is neither renamed nor counted', async () => {
+  const { apply, census, loadMap, KEEP } = await load();
+  const dir = tree();
+  const kept = read(dir, 'test/kept.js');
+  assert.ok(kept.includes(`theme: indaco\\n---\\n# A\\n'; // ${KEEP}`), 'the fixture holds a marked stale key');
+  const hits = census(dir, loadMap(), { only: 'palette-key' })[0].list;
+  assert.ok(!hits.some((h) => h.startsWith('test/kept.js')), 'not counted');
+  apply(dir, loadMap());
+  assert.equal(read(dir, 'test/kept.js'), kept, 'not renamed');
+});
+
+test('--check names every kept line, so the marker never hides one silently', async () => {
+  const { census, loadMap } = await load();
+  const dir = tree();
+  const entry = census(dir, loadMap()).find((e) => e.id === 'palette-key');
+  assert.deepEqual(entry.kept, ['test/kept.js:9']);
+});

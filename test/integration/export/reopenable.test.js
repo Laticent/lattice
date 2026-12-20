@@ -191,7 +191,7 @@ describe('--reopenable (CLI)', () => {
   // arms run: a warning that fired on every `-p` would pass the first and fail the second.
   test('-p on a deck that names another theme warns, naming both themes and the fix', { timeout: TIMEOUT }, () => {
     const r = exportDeck(path.join(tmp(), 'deck.pdf'), ['-q', '-p', 'indaco']);
-    assert.match(r.stderr, /--reopenable: this export is themed indaco by -p indaco, but the embedded deck re-opens in the default theme, cuoio/);
+    assert.match(r.stderr, /--reopenable: this export is in indaco by -p indaco, but the embedded deck re-opens in the default palette, cuoio/);
     assert.match(r.stderr, /put `palette: indaco` in the deck's front matter/);
   });
 

@@ -37,7 +37,7 @@ is getting text into Markdown and then shaping it.
 - **Lint-clean**: zero errors and zero warnings.
 
 Mediocre looks like: a pasted document where every `##` became a slide titled
-"Background", a Marp deck that still says `theme: gaia`, or a PowerPoint
+"Background", a Marp deck that still picks Marp's theme with the old key (`theme: gaia`), or a PowerPoint
 "import" that is really a screenshot per slide.
 
 ---
@@ -162,7 +162,7 @@ the `marp: true` key do not carry over either. `lattice lint` names each one.
 
    | Rule | Source of it | Fix |
    |---|---|---|
-   | `unknown-palette` | `theme: gaia` / `default` | a Lattice palette name from the message |
+   | `key-renamed`, then `unknown-palette` | the old key `theme:` (`theme: gaia` / `default`) | `--fix` writes `palette:`; then a Lattice palette name from the message |
    | `legacy-directive-comment` | every `<!-- _class: … -->`, `<!-- _footer: … -->` or other directive comment | `lattice migrate meta deck.md`, or `--fix`: each becomes a `<!-- @meta{…} -->` record |
    | `pagination-comment-retired` | `<!-- paginate: false -->` / `<!-- _paginate: … -->` | `no-pagination` in the slide's `@meta{class=…}` |
    | `image-marp-keyword` | any `![bg …](…)` line | `--fix`: Markdown's picture, `![A name](…)`, with the slide's `image` (`mirror` for left) or `bleed`; then name the photo |
@@ -283,7 +283,7 @@ four and the buddy detail.
   tool will open. It will be refused. Fix: say so, and rebuild from its text.
 - **Screenshots as slides.** Pasting a picture of each old slide. Nothing is
   searchable, lintable or restylable. Fix: rebuild from text.
-- **Marp leftovers.** `theme: gaia`, `<!-- _paginate: false -->`, `![bg
+- **Marp leftovers.** The old key `theme:` (`theme: gaia`), `<!-- _paginate: false -->`, `![bg
   left:30%]` still in the file. Fix: the table in step 4.
 - **A slide with 140 words.** A pasted paragraph left whole. Fix: one claim on
   the slide, the rest in a speaker note.

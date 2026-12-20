@@ -105,6 +105,17 @@ export function compile(rule, sets, file = '') {
   return { re, replace: (m) => m.replace(new RegExp(rule.pattern), rule.replace) };
 }
 
+/** The marker that keeps one line as written: a test or a doc that shows a retired word on purpose (the stale-key
+ *  lint's own fixtures). It sits on the same line, in a comment. Neither --apply nor --check touches that line. */
+export const KEEP = 'rename-vocabulary: keep';
+
+/** Whether the line holding `index` in `src` carries the KEEP marker. */
+function keptAt(src, index) {
+  const start = src.lastIndexOf('\n', index - 1) + 1;
+  const end = src.indexOf('\n', index);
+  return src.slice(start, end < 0 ? src.length : end).includes(KEEP);
+}
+
 function ruleApplies(rule, file) {
   if (rule.include && !matchesAny(file, rule.include)) return false;
   if (rule.exclude && matchesAny(file, rule.exclude)) return false;
@@ -121,7 +132,7 @@ export function census(root, map, { only } = {}) {
   const report = [];
   for (const rule of map.rules) {
     if (only && rule.id !== only) continue;
-    const entry = { id: rule.id, slice: rule.slice, kind: rule.kind, retired: !!rule.retired, hits: 0, files: 0, byTop: {}, distinct: {}, list: [] };
+    const entry = { id: rule.id, slice: rule.slice, kind: rule.kind, retired: !!rule.retired, hits: 0, files: 0, byTop: {}, distinct: {}, list: [], kept: [] };
     if (rule.kind === 'path') {
       for (const [from] of rule.moves) {
         const n = from.endsWith('/') ? listAll(root, from).length : fs.existsSync(path.join(root, from)) ? 1 : 0;
@@ -138,6 +149,10 @@ export function census(root, map, { only } = {}) {
       const src = fs.readFileSync(path.join(root, file), 'utf8');
       let n = 0;
       for (const m of src.matchAll(re)) {
+        if (keptAt(src, m.index)) {
+          entry.kept.push(`${file}:${src.slice(0, m.index).split('\n').length}`);
+          continue;
+        }
         n++;
         if (rule.distinct) entry.distinct[m[0]] = (entry.distinct[m[0]] ?? 0) + 1;
         if (only) entry.list.push(`${file}:${src.slice(0, m.index).split('\n').length}: ${m[0].trim()}`);
@@ -207,7 +222,11 @@ export function apply(root, map, { slice } = {}) {
     for (const rule of rules) {
       if (rule.kind === 'path' || !ruleApplies(rule, file)) continue;
       const { re, replace } = compile(rule, sets, file);
-      out = out.replace(re, replace);
+      const text = out;
+      out = out.replace(re, (...args) => {
+        const at = args.findLast((a) => typeof a === 'number');
+        return keptAt(text, at) ? args[0] : replace(...args);
+      });
     }
     if (out !== src) {
       fs.writeFileSync(full, out);
@@ -259,6 +278,10 @@ function main(argv) {
   }
   if (argv.includes('--check')) {
     const left = check(root, map);
+    // A kept line is visible, never silent: every --check names each line the KEEP marker holds back.
+    for (const e of census(root, map).filter((r) => r.retired && r.kept.length)) {
+      console.log(`kept: ${e.id} (${e.slice}) ${e.kept.length} line(s) marked "${KEEP}": ${e.kept.join(', ')}`);
+    }
     for (const e of left) console.log(`retired: ${e.id} (${e.slice}) still matches ${e.hits} times in ${e.files} files`);
     if (!left.length) console.log('rename-vocabulary: no retired word left');
     return left.length ? 1 : 0;

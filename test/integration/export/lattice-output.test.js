@@ -140,7 +140,7 @@ for (const [label, bin] of CLIS) {
       const r = cli([path.join(dir, 'deck.md'), out, '-p', 'indaco'], tmp('home'), NO_BROWSER);
       assert.equal(r.status, 0, r.stderr);
       assert.ok(fs.existsSync(out), 'written into a folder that did not exist');
-      assert.match(r.stderr, /\.lattice: -p indaco does not change the deck this \.lattice carries, which re-opens in the default theme, cuoio/);
+      assert.match(r.stderr, /\.lattice: -p indaco does not change the deck this \.lattice carries, which re-opens in the default palette, cuoio/);
     });
 
     test('a .lattice output carries a deck whose size this CLI does not know, and says nothing about a browser', { timeout: TIMEOUT }, async () => {

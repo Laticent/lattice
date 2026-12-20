@@ -227,7 +227,7 @@ multi-file refactor).
 | R2 | Specs: the spec text, `THEME-1.0` → `PALETTE-1.0`, `spec/conformance/`, the 1.0 registry | script + hand |
 | R3 | Free "layout": the bucket → `arrangement` (folder, `function` and `bucket` enums, the picker group), the Form word → Frame, redirects for `/components/layout/{columns,rows}/` | script + hand |
 | R4 | Palette: `theme:` → `palette:`, `themes/` → `palettes/`, exports, settings, Studio, Foundry | script + hand |
-| R5 | Stale-key lint rule with `--fix`, Studio fix on open, Marp bridge mapping both ways | hand |
+| R5 | Stale-key lint rule with `--fix` (a `key-renamed` row), Studio fix on open (the Marp bridge moved into R4) | hand |
 | R6 | Theme: `preset:` → `theme:`, default palette per theme, "built-in finish" | script + hand |
 | R7 | Finish: `backdrop:` → `finish:` axes, `backdrop-*` → `finish-*`, the finish layer | script + hand |
 | R8 | Layout: `lib/components/` → `lib/layouts/`, identifiers, manifest fields, catalogs, routes with redirects, skills | script + hand |
@@ -287,6 +287,28 @@ Recorded verbatim on #4273 with their event ids.
 - **CI path filters and one hook follow the folder.** `.github/workflows/{ci,docs,docs-preview,publish-kits}.yml`
   watch `palettes/**` where they watched `themes/**`, and `lefthook.yml`'s `^themes/` reads `^palettes/`. Without
   it a palette change would skip the jobs that test it. Owner sign-off: these are CI and hook edits.
+
+### 6.2 How R5 works
+
+- **One rewrite, two callers.** `renameStalePaletteKey` (`lib/core/settings-block-fold.js`, beside `paletteBack`, its twin for a bundle) renames a deck's `theme:` to `palette:` in place
+  (value and comment kept), or drops it when the deck also sets `palette:`. The lint's `key-renamed` row
+  (`['theme', 'palette']` in `KEY_RENAMES`) gives the same deck; `test/unit/core/stale-palette-key.test.js` holds
+  the two equal. A Marp bundle is left alone: its `theme:` is Marp's, and the fold reads it back.
+- **Studio fixes on arrival, not on read.** One effect in `StudioShell.tsx` runs when a deck arrives: the first text,
+  a deck opened from any door (`LOAD`), a checkpoint restored. It writes the fix as one named, undoable edit ("Rename
+  theme: to palette:") through the commit path. It never runs on typing, a settings row, an AI apply or an undo, so an
+  author who undoes it keeps `theme:` until the deck is opened again. A live session's text comes from its peers, so
+  only the participant who opened the deck fixes it. Rewriting at each storage read instead would have made the
+  vault's sync document see an edit nobody made.
+- **A plain Marp deck opened in the Studio becomes a Lattice deck.** Its `theme:` is rewritten to `palette:`, the
+  bridge's import rule (§3.1); exporting it to Marp writes `theme:` again. The kit's `kit/Sample-Deck.md` is a Marp
+  deck, so `lint:deck` reports it when it is linted by hand; no gate lints `kit/`.
+- **Until R6 the row rewrites any `theme:` value**, not only palette names: `theme:` means nothing yet, and
+  `palette: gaia` then gets `unknown-palette`, which names the fix.
+- **R6 narrows the row.** Once `theme:` names the whole look, the row and the rewrite act only on a palette name
+  (palette and theme names never overlap).
+- **The script keeps marked lines.** A line that carries `rename-vocabulary: keep` (a stale-key fixture) is neither
+  renamed nor counted by `--check`, and `--check` names every kept line, so the marker never hides one silently.
 
 ## 7. Risks
 

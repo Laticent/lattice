@@ -145,7 +145,7 @@ Full table, the eyebrow and chart voices: `lib/base/base.registers.docs.md` § `
 
 ```yaml
 ---
-theme: uncover
+palette: cuoio
 pagination: true
 html: true
 header: "Deck Title or Brand"

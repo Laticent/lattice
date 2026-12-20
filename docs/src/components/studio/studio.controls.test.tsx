@@ -422,6 +422,27 @@ describe('Studio — every top-bar control responds', () => {
 		await waitFor(() => expect(railCount()).toBe(start + 1));
 	});
 
+	it('a deck that still says theme: opens as palette:, as one edit an undo takes back (vocabulary rename §3.1)', async () => {
+		// Stored by an older build: the engine reads only `palette:`, so the deck would render with no palette.
+		localStorage.setItem('lattice-studio-src-q3-board', JSON.stringify('---\ntheme: indaco\n---\n\n# Q3\n\n---\n\n## Detail')); // rename-vocabulary: keep
+		const user = await setup();
+		// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle.
+		const view = () => (document.querySelector('.cm-content') as any)?.cmTile?.root?.view;
+		const doc = () => String(view()?.state.doc.toString() ?? '');
+		await waitFor(() => expect(doc()).toMatch(/^---\npalette: indaco\n---/), { timeout: 5000 });
+		expect(doc()).not.toMatch(/^theme:/m);
+		// The author's undo is theirs: the fix does not come back on its own (an undo bumps the same epoch a load does).
+		view().focus();
+		await user.keyboard('{Control>}z{/Control}');
+		await waitFor(() => expect(doc()).toMatch(/^---\ntheme: indaco\n---/)); // rename-vocabulary: keep
+		// Nor on the next replacement that is not a load: a settings row writes the deck, and `theme:` stays the author's.
+		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
+		await clickSection(user, 'Chrome');
+		await user.click(await within(await findSection('Chrome')).findByRole('switch', { name: 'Pagination' }));
+		await waitFor(() => expect(doc()).toMatch(/^pagination: false$/m));
+		expect(doc()).toMatch(/^theme: indaco$/m); // rename-vocabulary: keep
+	});
+
 	it('after typing elsewhere the strip’s Undo goes away, and ⌘Z walks back the typing, then the delete (one history)', async () => {
 		const user = await setup();
 		const railCount = () => document.querySelector('nav[aria-label="Slide navigator"]')?.querySelectorAll('button[data-unit]').length ?? 0;

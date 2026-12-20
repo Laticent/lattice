@@ -1658,7 +1658,7 @@ function noteFileWins(type, name) {
   console.error(require('./lib/cli/package-gate.js').printableLine(`note: the .lattice carries the ${type} ${name}, so its copy is used instead of the installed one`));
 }
 if (!fs.existsSync(palettePath) && !installedTheme && paletteSource === 'front-matter') {
-  console.error(`warning: theme not found: ${paletteName}; rendering with the default theme, ${DEFAULT_PALETTE}`);
+  console.error(`warning: palette not found: ${paletteName}; rendering with the default palette, ${DEFAULT_PALETTE}`);
   console.error(`         (looked in ${palettePath} and in the package store ${path.join(PACKAGES_ROOT, 'theme', paletteName)})`);
   console.error(`         to install a theme made in the Studio: lattice packages add ${paletteName}.lattice-theme.zip`);
   paletteName = applyImageModePalette(DEFAULT_PALETTE);
@@ -2576,10 +2576,10 @@ function warnThemeDoesNotTravel(what) {
   const declared = readFrontMatterTheme(md);
   if ((declared ?? DEFAULT_PALETTE) === paletteName) return;
   const how = paletteSource === 'cli' ? `-p ${paletteName}` : `LATTICE_PALETTE=${paletteName}`;
-  const reopensIn = declared ? `its own theme, ${declared}` : `the default theme, ${DEFAULT_PALETTE}, because the deck names none`;
+  const reopensIn = declared ? `its own palette, ${declared}` : `the default palette, ${DEFAULT_PALETTE}, because the deck names none`;
   // A `.lattice` output is not themed at all (it renders nothing), and a shipped theme is never carried in one, so the
   // warning says only what is true either way: the flag does not change the deck the file carries.
-  const themed = what === '.lattice' ? `${how} does not change the deck this .lattice carries, which` : `this export is themed ${paletteName} by ${how}, but the embedded deck`;
+  const themed = what === '.lattice' ? `${how} does not change the deck this .lattice carries, which` : `this export is in ${paletteName} by ${how}, but the embedded deck`;
   console.warn(`  ⚠ ${what}: ${themed} re-opens in ${reopensIn}. To make ${paletteName} travel, put \`palette: ${paletteName}\` in the deck's front matter.`);
 }
 // Self-contained HTML PLAYER (2026-07-07-html-lattice-player.md): rewrite the .html

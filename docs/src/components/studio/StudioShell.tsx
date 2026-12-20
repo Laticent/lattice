@@ -73,6 +73,7 @@ import { type SingleSlideOptions, setCalloutGrid, suspendScaleObservers } from '
 import { onToursEnabledChange, toursEnabled } from '@/playground/tour-prefs.js';
 import { collageDragged } from '../../../../lib/core/collage-tap.mjs';
 import { paginateOn } from '../../../../lib/core/meta-keys.mjs';
+import settingsBlockFold from '../../../../lib/core/settings-block-fold.js';
 import { isBlankDeck } from '../../lib/deck-empty';
 import { type PresentLens, slideTitle, splitSlides, unknownComponents, usedComponents } from '../../lib/deck-lint';
 import { activeDrawing, DRAWINGS } from '../../lib/drawing-catalog';
@@ -802,6 +803,21 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const closeGroupRef = React.useRef<() => void>(() => {});
 	const filoDropRef = React.useRef<(id: string) => void>(() => {});
 	// ── filo:commit-path end ─────────────────────────────────────────────────
+	// A deck that still picks its colors with `theme:` (the key's name before the vocabulary rename) renders with no
+	// palette, so the Studio rewrites it to `palette:` when the deck ARRIVES: the first text, a deck opened from any door
+	// (`LOAD`) and a checkpoint restored. Never on typing, a settings row or an AI apply, and never on an undo: an author
+	// who undoes the fix keeps `theme:` until the deck is opened again. A live session's text comes from its peers
+	// (`setSourceRemote`, no epoch), so only the participant who opened the deck fixes it. It is the lint fix's rewrite
+	// (lib/core/settings-block-fold.js `renameStalePaletteKey`), made as one named, undoable edit through the commit path,
+	// so every store (local, vault, live) saves it as it saves any edit (engineering/decisions/2026-12-16-vocabulary-rename.md §6.2).
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `sourceEpoch` is the trigger (one bump per replacement); the text is read from `sourceRef`, which a pending transition cannot leave stale.
+	React.useEffect(() => {
+		const intent = intentRef.current;
+		if (intent && intent.kind !== 'load' && intent.origin !== 'restore') return;
+		const text = sourceRef.current;
+		const next = (settingsBlockFold as { renameStalePaletteKey: (s: string) => string }).renameStalePaletteKey(text);
+		if (next !== text) setSource(next, { label: 'Rename theme: to palette:', origin: 'lint' });
+	}, [sourceEpoch, setSource]);
 	// Live (2026-10-20 note §7.5): a tour in a session plays on a PRACTICE deck. `source` then holds the
 	// practice text, so the editor, preview and lint all show it, while `real` keeps the shared deck's text:
 	// what the session sees, what remote edits update, and what any save writes. The session's records are

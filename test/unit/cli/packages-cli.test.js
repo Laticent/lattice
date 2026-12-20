@@ -479,7 +479,7 @@ describe('the render path', () => {
     fs.writeFileSync(path.join(dir, 'deck.md'), '---\npalette: probe-missing\n---\n\n# Hi\n');
     const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.join(dir, 'deck.md'), path.join(dir, 'out.html'), '--packages', tmp('store')], { encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
-    assert.match(r.stderr, /warning: theme not found: probe-missing; rendering with the default theme, cuoio/);
+    assert.match(r.stderr, /warning: palette not found: probe-missing; rendering with the default palette, cuoio/);
     assert.match(r.stderr, /lattice packages add probe-missing\.lattice-theme\.zip/);
     assert.match(fs.readFileSync(path.join(dir, 'out.html'), 'utf8'), /data-theme="cuoio"/);
   });
