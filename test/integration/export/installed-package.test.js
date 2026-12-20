@@ -72,7 +72,7 @@ const INTERNAL_FLEET = [
   /^engineering\//,
   /^(handoffs|followups)\.d\//,
   /^\.claude\//,
-  /(^|\/)cabina\//,
+  /(^|\/)cabina\//, // at any depth on purpose: Cabina is the fleet's kit wherever it sits
 ];
 const internalFleetPaths = (files) => files.filter((f) => INTERNAL_FLEET.some((re) => re.test(f)));
 
@@ -134,6 +134,7 @@ describe('export: an installed @laticent/lattice renders with only what it decla
     assert.deepEqual(internalFleetPaths(['dist/command-center-kit/README.md', 'dist/lattice.js']), ['dist/command-center-kit/README.md']);
     assert.ok(engineFiles.includes('dist/lattice.js'), 'the packed list is empty or wrong, so this check would pass vacuously');
     // Every pattern names a path the repository really has, so a mistyped one cannot pass silently.
+    // The dist/ patterns need a full build (CI builds first). When the kit build leaves this repo, drop its pattern.
     const repo = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\n')
       .concat(fs.readdirSync(path.join(ROOT, 'dist'), { recursive: true }).map((f) => `dist/${f.split(path.sep).join('/')}`));
     for (const re of INTERNAL_FLEET) assert.ok(repo.some((f) => re.test(f)), `${re} matches no path in the repository`);
