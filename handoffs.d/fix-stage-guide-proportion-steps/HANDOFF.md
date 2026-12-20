@@ -8,9 +8,9 @@ desk: none
 tags: []
 line: fix-stage-guide-proportion-steps
 state: working
-updated: 2026-12-20T13:59:17Z
+updated: 2026-12-20T14:01:11Z
 budget: 1 agent run (Opus)
-goal: "stage-guide-proportion stops timing out in the nightly (F4: step until the reader ends, not a flat 45 s)"
+goal: Stage proportion spec stops timing out (F4)
 waits_on: none
 unblocks: none
 ---
@@ -24,14 +24,14 @@ None.
 ## Next steps, in order
 1. **P1 · #34 evidence into the PR body**
    - why: HARD RULE #34
-   - where: PR #4400 body, RESULT_ALONE / RESULT_LOAD / RESULT_CI placeholders
-   - done when: local repeat=10 alone, repeat=5 at 4 workers + hogs, and CI dispatches (repeat=10; repeat=5 workers=4) are green
+   - where: PR #4400 body placeholders
+   - done when: local and CI repeat/load runs are green
    - evidence: run URLs and pass counts
    - verify: gh api runs for workflow 305985064 on this branch
 2. **P2 · checker code review + card**
    - why: #28
    - where: PR #4400
-   - done when: npm run card posts the 🚦 card; command center gets `card ready #4400 <sha>`; flake desk gets root cause + PR link
+   - done when: 🚦 card posted; desks told
    - evidence: card on PR
    - verify: PR comments
 
