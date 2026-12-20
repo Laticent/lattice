@@ -30,20 +30,29 @@ checked against the code; the rest is written by hand.
    `@/components/ui/tooltip`.
 2. **Install the packages** their manifests list under `dependencies.npm`: usually `radix-ui`,
    `class-variance-authority`, `lucide-react`, plus `cmdk`, `sonner` and `react-resizable-panels`
-   for the components that use them. You need React 19, Tailwind v4 and `tw-animate-css`: it supplies
-   the `animate-in`, `fade-*`, `zoom-*` and `slide-in-from-*` classes every manifest's `motion` relies on.
+   for the components that use them (`react-resizable-panels` at v4 or later). You need React 19,
+   Tailwind v4 and `tw-animate-css`: it supplies the `animate-in`, `fade-*`, `zoom-*` and
+   `slide-in-from-*` classes every manifest's `motion` relies on. `tokens.css` imports it for you.
 3. **Import `tokens.css`** after Tailwind. It holds the control layer (`--ctl-*`: sizes, radii,
    rings), the z scale (`--z-*`), the bridge from Tailwind theme colors to palette roles, and a
    reset scoped to `.lx-ui`. The reset stands in for Tailwind's Preflight: inside `.lx-ui`, headings,
    paragraphs, lists, `figure`, `blockquote`, `dl`, `dd`, `hr`, `fieldset` and `legend` have no margin
    or padding, and controls inherit the page font. Your layouts look the same with or without Preflight.
+   It also retunes Tailwind for the kit: the spacing unit is the control layer's (`--ctl-space`), so
+   `p-4` and `gap-2` follow it, and `text-sm` and `text-xs` are the control sizes. It does not paint
+   the page: give `html, body` the background, text color and font yourself
+   (`background: var(--bg); color: var(--text-body); font-family: var(--font-body)`), or the edges
+   stay white in dark mode.
 4. **Put `class="lx-ui"` on the root** of every React tree that renders kit components: your app's
    root, or the element you mount a React island into on a page that is not a kit app. The page that
    mounts the tree adds it, never a component or panel you write. The kit's portaled surfaces (dialog,
    sheet, popover, tooltip, toaster) add it to their own portal; select and dropdown-menu portals sit
    outside it. The reset applies only inside it, so the rest of your page keeps its own styles.
 5. **Turn on dark mode with `data-mode="dark"` on `<html>`.** The `dark:` classes and the toaster's theme
-   key on it, not on a `.dark` class or `prefers-color-scheme`.
+   key on it, not on a `.dark` class or `prefers-color-scheme`. To follow the system and remember a
+   choice without a flash, set it in an inline script in `<head>`, before the app renders: read your
+   saved choice (inside `try`, since storage can throw), else
+   `matchMedia("(prefers-color-scheme: dark)").matches`, then set the attribute.
 
 ## Theme it
 
@@ -57,11 +66,15 @@ Set these palette roles on `:root` (or on any ancestor), once for light and once
 | `--border` | rules, field borders, dividers |
 | `--fail`, `--fail-mark`, `--on-fail-mark` | errors and destructive actions |
 | `--info` | informational toasts |
-| `--font-body` | the toolbar's typeface; other controls inherit the page font |
+| `--font-body` | the controls' typeface (`--ctl-font`) and Tailwind's `font-sans`: set it |
+| `--on-bg-inverse` | text on a dark fill in either mode (Tailwind `text-on-dark`) |
 
 For anything you draw yourself, use the Tailwind colors bridged to these roles, not
 `text-[var(--text-muted)]`: `text-foreground`, `text-muted-foreground`, `bg-card`, `border-border`,
-`bg-primary` with `text-primary-foreground`, and `text-destructive`.
+`bg-primary` with `text-primary-foreground`, and `text-destructive`. Two have no bridged color yet:
+use `text-[var(--text-heading)]` for strong headings and `bg-[var(--accent-soft)]` for the brand's
+pale wash. **`bg-accent` is not your `--accent`:** in Tailwind's naming it is the hover surface (rows,
+ghost buttons); the brand fill is `bg-primary`.
 
 Every component derives the rest: hover surfaces, focus rings and disabled dimming come from the
 control layer, which mixes these roles. Charts that use the `chart-*` colors also read `--cat-1` to
@@ -181,5 +194,8 @@ Every claim here is checked in WebKit only (Playwright's iPhone profile), not ye
   `pointer-coarse:min-h-11` (and `pointer-coarse:min-w-11` on an icon button).
 - **Never put needed information in a `Tip`.** A tap does not open a tooltip. Name icon-only buttons with
   `aria-label` and put the help a phone user needs in `help-tip`, which opens on a tap.
+- **One breakpoint: 768px (`md:`).** Below it, swap a `dialog` for a bottom `sheet`
+  (`side="bottom"`) and a side-by-side split for a tap-through list with a Back button. Read it in
+  React with `matchMedia("(max-width: 767px)")`; the kit has no hook for it yet.
 - **One layout from 360px up.** Wrap the page in `container` (16px gutter on a phone), use `grid` with
   `min` for card galleries, and `stack` with `wrap` for rows of chips, so nothing scrolls sideways.

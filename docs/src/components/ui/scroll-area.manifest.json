@@ -13,6 +13,10 @@
     {
       "title": "The whole page",
       "body": "Let the page scroll natively."
+    },
+    {
+      "title": "truncate or line-clamp inside it, as is",
+      "body": "Radix wraps the content in a display:table box, which grows to fit the longest line, so truncate never cuts and rows run past the edge. Until the kit fixes it, add [&_[data-slot=scroll-area-viewport]>div]:block! to the ScrollArea."
     }
   ],
   "related": [
