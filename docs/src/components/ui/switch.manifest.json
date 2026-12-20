@@ -1,0 +1,74 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "switch",
+  "kind": "component",
+  "purpose": "An on or off setting that takes effect at once, drawn as a track and a sliding thumb: Radix Switch.",
+  "whenToUse": [
+    {
+      "title": "A setting applied immediately",
+      "body": "Turning a feature on or off with no save step."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "A choice confirmed later",
+      "body": "Inside a form with a submit button, use Checkbox."
+    }
+  ],
+  "related": [
+    {
+      "name": "checkbox",
+      "when": "for a choice confirmed later"
+    },
+    {
+      "name": "label",
+      "when": "to name it"
+    }
+  ],
+  "exports": [
+    "Switch"
+  ],
+  "dependencies": {
+    "npm": [
+      "radix-ui",
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [
+    "--ctl-focus-offset",
+    "--ctl-focus-width"
+  ],
+  "themeColors": [
+    "background",
+    "border",
+    "primary",
+    "ring"
+  ],
+  "props": [
+    {
+      "name": "checked / onCheckedChange",
+      "type": "boolean / (checked: boolean) => void",
+      "description": "The state."
+    }
+  ],
+  "a11y": {
+    "role": "switch",
+    "keyboard": [
+      {
+        "keys": "Space / Enter",
+        "action": "toggles it"
+      }
+    ],
+    "notes": [
+      "Name it with a Label or aria-label."
+    ]
+  },
+  "states": [
+    "on",
+    "off",
+    "focus-visible",
+    "disabled"
+  ],
+  "motion": "The thumb slides and the track color transitions."
+}

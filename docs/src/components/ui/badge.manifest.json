@@ -1,0 +1,97 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "badge",
+  "kind": "component",
+  "purpose": "A small pill that labels or counts something: a status, a category, a number beside a name.",
+  "whenToUse": [
+    {
+      "title": "A short status or tag",
+      "body": "One or two words that classify the thing beside it: Draft, New, 3 errors. Use variant to set its weight."
+    },
+    {
+      "title": "A link styled as a tag",
+      "body": "Pass asChild with an <a> to make the whole pill a link; the hover and focus styles apply only then."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "A badge as a button",
+      "body": "A badge does not take presses. Use Button with size xs for an action."
+    },
+    {
+      "title": "Sentences in a badge",
+      "body": "It does not wrap. Anything longer than a few words belongs in body text or a Tooltip."
+    }
+  ],
+  "related": [
+    {
+      "name": "kbd",
+      "when": "to show a key, not a status"
+    },
+    {
+      "name": "button",
+      "when": "when it should act"
+    }
+  ],
+  "exports": [
+    "Badge",
+    "badgeVariants"
+  ],
+  "dependencies": {
+    "npm": [
+      "class-variance-authority",
+      "radix-ui",
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [
+    "--accent"
+  ],
+  "themeColors": [
+    "accent",
+    "accent-foreground",
+    "border",
+    "destructive",
+    "destructive-foreground",
+    "destructive-mark",
+    "foreground",
+    "primary",
+    "primary-foreground",
+    "ring",
+    "secondary",
+    "secondary-foreground"
+  ],
+  "props": [
+    {
+      "name": "variant",
+      "type": "\"default\" | \"secondary\" | \"destructive\" | \"outline\" | \"ghost\" | \"link\" | \"preview\"",
+      "default": "default",
+      "description": "Its weight. preview marks a surface that works but is not finished."
+    },
+    {
+      "name": "asChild",
+      "type": "boolean",
+      "default": "false",
+      "description": "Render the child element (an <a>) with the badge look."
+    }
+  ],
+  "a11y": {
+    "role": "none: a <span>, or the element passed with asChild",
+    "keyboard": [
+      {
+        "keys": "Tab",
+        "action": "reaches it only when asChild renders a link"
+      }
+    ],
+    "notes": [
+      "Its text is read as part of the surrounding content; give a count badge a label nearby or aria-label on the parent."
+    ]
+  },
+  "states": [
+    "default",
+    "hover (link only)",
+    "focus-visible (link only)",
+    "aria-invalid"
+  ]
+}

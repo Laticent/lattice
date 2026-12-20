@@ -1,0 +1,107 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "toggle-group",
+  "kind": "component",
+  "purpose": "A set of pressable buttons where one or several stay on: a segmented control, chips, or unstyled for the caller to draw.",
+  "whenToUse": [
+    {
+      "title": "A mode switch",
+      "body": "segment for two to four modes in a framed row: Cloud or On-device, Left, Center or Right."
+    },
+    {
+      "title": "Filters",
+      "body": "chip with type=\"multiple\" for filters that can be on together."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "A form value with a label",
+      "body": "Use RadioGroup, which reads as a form choice."
+    }
+  ],
+  "related": [
+    {
+      "name": "radio-group",
+      "when": "for a form choice"
+    },
+    {
+      "name": "pill-tabs",
+      "when": "to switch views"
+    }
+  ],
+  "exports": [
+    "ToggleGroup",
+    "ToggleGroupItem",
+    "toggleGroupItemVariants",
+    "toggleGroupVariants"
+  ],
+  "dependencies": {
+    "npm": [
+      "class-variance-authority",
+      "radix-ui",
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [
+    "--accent",
+    "--accent-soft",
+    "--ctl-disabled-opacity",
+    "--ctl-font-size-xs",
+    "--text-heading"
+  ],
+  "themeColors": [
+    "border",
+    "muted-foreground",
+    "primary",
+    "primary-foreground",
+    "ring"
+  ],
+  "props": [
+    {
+      "name": "variant (group and items)",
+      "type": "\"plain\" | \"segment\" | \"chip\"",
+      "default": "plain",
+      "description": "Give the group and its items the same variant."
+    },
+    {
+      "name": "type (ToggleGroup)",
+      "type": "\"single\" | \"multiple\"",
+      "description": "One on, or several."
+    },
+    {
+      "name": "value / onValueChange (ToggleGroup)",
+      "type": "string (single) or string[] (multiple)",
+      "description": "The pressed items. With single, onValueChange passes \"\" when the on item is pressed again: ignore it to keep one on."
+    },
+    {
+      "name": "aria-label (ToggleGroup)",
+      "type": "string",
+      "description": "Names the group."
+    }
+  ],
+  "a11y": {
+    "role": "radiogroup of radio items with type=\"single\"; toolbar of toggle buttons with type=\"multiple\" (Radix)",
+    "keyboard": [
+      {
+        "keys": "Arrow keys",
+        "action": "move between items"
+      },
+      {
+        "keys": "Space / Enter",
+        "action": "press the focused item"
+      },
+      {
+        "keys": "Tab",
+        "action": "enters the group"
+      }
+    ],
+    "notes": []
+  },
+  "states": [
+    "on",
+    "off",
+    "focus-visible",
+    "disabled"
+  ]
+}

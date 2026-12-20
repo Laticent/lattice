@@ -1,0 +1,62 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "stack",
+  "kind": "component",
+  "purpose": "A flex column spaced by gap: the one way to space a column of things without margins.",
+  "whenToUse": [
+    {
+      "title": "A column of fields or blocks",
+      "body": "A form, a list of settings rows, a card body."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Margins on children",
+      "body": "Spacing by margin collapses unpredictably without a global reset; use Stack."
+    },
+    {
+      "title": "A row",
+      "body": "Stack is a column only. For a row, use a flex row with gap (flex items-center gap-2)."
+    }
+  ],
+  "related": [
+    {
+      "name": "card",
+      "when": "which a Stack often fills"
+    }
+  ],
+  "exports": [
+    "Stack",
+    "StackGap"
+  ],
+  "dependencies": {
+    "npm": [
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [],
+  "themeColors": [],
+  "props": [
+    {
+      "name": "gap",
+      "type": "StackGap: \"0.5\" | \"1\" | \"1.5\" | \"2\" | \"3\" | \"4\" | \"6\"",
+      "default": "2",
+      "description": "The Tailwind gap step (2 is 0.5rem). StackGap is exported for typing."
+    },
+    {
+      "name": "as",
+      "type": "\"div\" | \"section\" | \"ul\" | \"ol\" | \"fieldset\"",
+      "default": "div",
+      "description": "The element it renders."
+    }
+  ],
+  "a11y": {
+    "role": "none, or the element passed with as",
+    "keyboard": [],
+    "notes": []
+  },
+  "states": [
+    "default"
+  ]
+}
