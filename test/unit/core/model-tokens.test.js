@@ -154,6 +154,39 @@ test('references a caller filled in `env.references` win, and resolve labels the
 	for (const src of ['[x]', '[x]: /doc\n\n[x] [y]\n\n[y]: /why', '- ![x]']) assert.equal(compare(md, src, env), null, src);
 });
 
+test('the markdown-it 14.3.4 changes hold through the adapter: the reference budget, tag whitespace, the cell budget in env', () => {
+	// A reference link or image costs its href and title, from one budget for the document (max(100,000, its length)):
+	// one that costs more than is left stays text. The cost is the NORMALIZED href, so `é` costs six. Whitespace inside an
+	// inline tag is the spec's. A table leaves `env.tableCellBudget` behind, which markdown-it's env holds too.
+	const long = `/${'u'.repeat(60000)}`;
+	const wide = (rows) => `${'|a'.repeat(5001)}|\n${'|-'.repeat(5001)}|\n${'|x|\n'.repeat(rows)}`;
+	const cases = [
+		`[r]: ${long}\n\n[r] and [r]`,
+		`[r]: ${long} "title"\n\n[r]\n\n# [r]\n\n- [r]`,
+		`[r]: ${long}\n\n[![r]][r] ![r]`,
+		`[r]: /${'é'.repeat(20000)}\n\n[r] [r]`,
+		`[s]: /short\n[r]: ${long}\n\n${'[s] '.repeat(50)}[r] [r]`,
+		'x <a\u00a0b> y <a\tb\n c="1"> z </a\f> w </a\t>',
+		`${wide(12)}\n${wide(12)}`,
+		`[s]: /s\n\n${wide(2)}`,
+		`${wide(2)}\n[s]: /s\n\n[s]`,
+	];
+	for (const src of cases) assert.equal(compare(md, src), null, JSON.stringify(src.slice(0, 50)));
+	assert.equal(compare(md, '[x] [x] [x]', { references: { X: { href: `/${'p'.repeat(40000)}`, title: '' } } }), null, 'prefilled');
+	assert.equal(compare(md, `${wide(1)}`, { tableCellBudget: 3000 }), null, 'a budget the env already holds');
+	// The engine path: `md.parse` with the parse swapped renders the same and leaves the same env, on a document that
+	// cannot spend the budget (the model's own leaves stand, and their spending is counted) as on ones that can.
+	for (const src of ['[s]: /short "t"\n\n[s] and ![s]\n\n# [s]', ...cases.slice(0, 5)]) {
+		const env1 = {};
+		const env2 = {};
+		assert.equal(md.renderer.render(parseFromModel(md, src, env2), md.options, env2), md.renderer.render(md.parse(src, env1), md.options, env1));
+		assert.deepEqual(env2, env1);
+	}
+	// The failing arm: the budget bites here, so a port that never spends it would differ.
+	const env = {};
+	assert.equal((md.render(cases[0], env).match(/<a /g) ?? []).length, 1);
+});
+
 // The package once shipped a CommonJS copy beside its ES build, so `require` and `import` loaded two
 // instances, each with its own scratch, and this test drove an update through one copy with a parser
 // from the other. The libraries are ES modules only since 2026-11-23 (first-npm-release §9): both

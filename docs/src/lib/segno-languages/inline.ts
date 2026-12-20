@@ -2,7 +2,7 @@
  * S2, the inline pass, for CommonMark as Lattice configures markdown-it (`commonmark` preset, `html: true`,
  * `strikethrough` enabled, plugin inline rules installed where their anchors say). It reads one leaf's text
  * (a paragraph's, a heading's, a table cell's) and writes a flat tape of inline records instead of markdown-it's
- * `Token` objects. The rules are markdown-it 14.3.3's, line for line, so the structure matches it by construction,
+ * `Token` objects. The rules are markdown-it 14.3.4's, line for line, so the structure matches it by construction,
  * and the corpus differential (test/unit/core/deck-model-inline.test.js) holds the claim to every deck.
  *
  * Ported from markdown-it (https://github.com/markdown-it/markdown-it), MIT licence, Copyright (c) 2014
@@ -200,6 +200,19 @@ export interface InlineParserOptions {
 	 * is decoded for numeric references only and judged by the same protocol rule.
 	 */
 	linkOk?: (rawDestination: string) => boolean;
+}
+
+/**
+ * markdown-it 14.3.4's `env.referenceBudget`, for a caller that parses a whole document's leaves in order: `left`, what
+ * remains (markdown-it starts it at `max(100000, src.length)`), and each reference's cost (its normalized href's length
+ * plus its title's), by its index in the `refs` table. A parse spends from it as markdown-it does. Without one a
+ * reference link always resolves, which differs from markdown-it only on a document whose reference links expand to
+ * more than the budget; the tape holds a reference's index, never its expansion, so it cannot grow that way itself.
+ * `cost` must hold an entry for every index the `refs` table maps to.
+ */
+export interface ReferenceBudget {
+	left: number;
+	readonly cost: ArrayLike<number>;
 }
 
 /** One leaf's inline parse. */
@@ -418,6 +431,7 @@ class State implements InlineState {
 	src = '';
 	readonly p: InlineParser;
 	refs: ReadonlyMap<string, number> | null = null;
+	budget: ReferenceBudget | null = null;
 	pos = 0;
 	posMax = 0;
 	level = 0;
@@ -446,9 +460,10 @@ class State implements InlineState {
 	}
 
 	/** Ready for a parse of `src`. A state is reused (the parser keeps one per nesting depth), so nothing survives. */
-	reset(src: string, refs: ReadonlyMap<string, number> | null): void {
+	reset(src: string, refs: ReadonlyMap<string, number> | null, budget: ReferenceBudget | null): void {
 		this.src = src;
 		this.refs = refs;
+		this.budget = budget;
 		this.pos = 0;
 		this.posMax = src.length;
 		this.level = 0;
@@ -831,6 +846,22 @@ function skipLinkSpace(src: string, pos: number, max: number): number {
 	return pos;
 }
 
+/**
+ * The reference a label names, as an index into the deck's table, or undefined: unknown, or (markdown-it 14.3.4's
+ * reference budget) dearer than what is left. A reference link or image costs its reference's href and title length,
+ * from one budget for the whole document, so repeated references to a long URL cannot make the output quadratic. A
+ * silent try checks and spends nothing.
+ */
+function resolveRef(state: State, label: string, silent: boolean): number | undefined {
+	const found = (state.refs as ReadonlyMap<string, number>).get(normalizeReference(label));
+	const budget = state.budget;
+	if (found === undefined || budget === null) return found;
+	const cost = budget.cost[found];
+	if (cost > budget.left) return undefined;
+	if (!silent) budget.left -= cost;
+	return found;
+}
+
 function link(state: State, silent: boolean): boolean {
 	const src = state.src;
 	if (src.charCodeAt(state.pos) !== 0x5b) return false;
@@ -883,7 +914,7 @@ function link(state: State, silent: boolean): boolean {
 			pos = labelEnd + 1;
 		}
 		if (!label) label = src.slice(labelStart, labelEnd);
-		const found = state.refs.get(normalizeReference(label));
+		const found = resolveRef(state, label, silent);
 		if (found === undefined) {
 			state.pos = oldPos;
 			return false;
@@ -958,7 +989,7 @@ function image(state: State, silent: boolean): boolean {
 			pos = labelEnd + 1;
 		}
 		if (!label) label = src.slice(labelStart, labelEnd);
-		const found = state.refs.get(normalizeReference(label));
+		const found = resolveRef(state, label, silent);
 		if (found === undefined) {
 			state.pos = oldPos;
 			return false;
@@ -968,7 +999,7 @@ function image(state: State, silent: boolean): boolean {
 	}
 	if (!silent) {
 		// markdown-it parses the label as a document of its own (a fresh state over the label's text).
-		const child = state.p.parseAt(src.slice(labelStart, labelEnd), state.refs, labelStart);
+		const child = state.p.parseAt(src.slice(labelStart, labelEnd), state.refs, labelStart, state.budget);
 		if (state.children === NO_CHILDREN) state.children = [];
 		const ci = state.children.length;
 		state.children.push(child);
@@ -1051,9 +1082,11 @@ function htmlOpenCloseTagRe(): RegExp {
 	const single_quoted = "'[^']*'";
 	const double_quoted = '"[^"]*"';
 	const attr_value = `(?:${unquoted}|${single_quoted}|${double_quoted})`;
-	const attribute = `(?:\\s+${attr_name}(?:\\s*=\\s*${attr_value})?)`;
-	const open_tag = `<[A-Za-z][A-Za-z0-9\\-]*${attribute}*\\s*\\/?>`;
-	const close_tag = '<\\/[A-Za-z][A-Za-z0-9\\-]*\\s*>';
+	// markdown-it 14.3.4: the spec's whitespace inside a tag (space, tab, line ending), not `\\s`.
+	const ws = '[ \\t\\n\\r]';
+	const attribute = `(?:${ws}+${attr_name}(?:${ws}*=${ws}*${attr_value})?)`;
+	const open_tag = `<[A-Za-z][A-Za-z0-9\\-]*${attribute}*${ws}*\\/?>`;
+	const close_tag = `<\\/[A-Za-z][A-Za-z0-9\\-]*${ws}*>`;
 	htmlTagRe = new RegExp(`(?:${open_tag}|${close_tag})`, 'y');
 	return htmlTagRe;
 }
@@ -1419,16 +1452,16 @@ export class InlineParser {
 	 * index in the caller's reference table; null when the deck defines none (markdown-it's `env.references`
 	 * undefined, which a reference link reads the same way as a label it cannot find).
 	 */
-	parse(src: string, refs: ReadonlyMap<string, number> | null = null): InlineTape {
-		return this.parseAt(src, refs, 0);
+	parse(src: string, refs: ReadonlyMap<string, number> | null = null, budget: ReferenceBudget | null = null): InlineTape {
+		return this.parseAt(src, refs, 0, budget);
 	}
 
 	/** @internal */
-	parseAt(src: string, refs: ReadonlyMap<string, number> | null, base: number): InlineTape {
+	parseAt(src: string, refs: ReadonlyMap<string, number> | null, base: number, budget: ReferenceBudget | null = null): InlineTape {
 		// One state per nesting depth (an image's alt text parses inside its parent's parse), reused across parses.
 		const depth = this.depth++;
 		const state = (this.pool[depth] ??= new State(this));
-		state.reset(src, refs);
+		state.reset(src, refs, budget);
 		try {
 			tokenize(state);
 			postProcess(state);
@@ -1447,6 +1480,7 @@ export class InlineParser {
 			// Hold no leaf text past the parse (a pooled state outlives it).
 			state.src = '';
 			state.refs = null;
+			state.budget = null;
 			return out;
 		} finally {
 			this.depth--;
