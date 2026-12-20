@@ -1501,21 +1501,18 @@ export const DECKS_CLEARED_EVENT = 'lattice:decks-cleared';
 // 1.1 s after it says so (BackupRestore.tsx). The open editor still holds the deck it had before; a keystroke in that
 // window saved it over the deck the restore had just written in place, so the reload booted the old deck plus the
 // keystroke and the restored one was gone, with no sign (restore-window-keystroke.spec.ts, every engine, 2026-12-20).
-// The shell's writes (the deck's text, the boot pointer, the saved slide, a label) are held from the restore's start,
-// after one flush so the restore compares against the newest edits, until the reload; a restore that fails lets them go.
-// Held in the store, not by blocking input: every path a write can take (a key, a paste, a menu, the `pagehide`
-// flush) passes `shellWritesHeld()`, and nothing the person does in the window can reach storage.
+// So the shell's writes of a deck (its text, the boot pointer, the saved slide, a label) are held from the moment the
+// restore starts writing decks (`restoreWorkspace`, just before `importStudioState`) until the reload, after one flush so
+// the restore compares against the newest edits. Before that moment nothing is held: an edit made while the backup is
+// still being read is saved, and the restore keeps it beside the backup's copy. The hold is never released: once decks
+// are written this tab's view of them is stale, so a restore that fails after that point reloads too.
 let shellWritesHeldFlag = false;
-/** Flush the open deck's pending save, then hold every shell write until `releaseShellWrites` or the page goes. */
+/** Flush the open deck's pending save, then hold the shell's deck writes until the page goes. */
 export function holdShellWrites(): void {
 	requestSourceFlush();
 	shellWritesHeldFlag = true;
 }
-/** Let the shell write again: the restore that held its writes failed, and this tab's state is still its own. */
-export function releaseShellWrites(): void {
-	shellWritesHeldFlag = false;
-}
-/** True while a restore holds the shell's writes. */
+/** True once a restore has started writing decks: this tab's in-memory deck is stale until the reload. */
 export function shellWritesHeld(): boolean {
 	return shellWritesHeldFlag;
 }

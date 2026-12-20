@@ -2880,7 +2880,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		{
 			const active = loadTabDeck();
 			const line = hub.get().line;
-			if (active && active.deckId === deck.id && line) saveActiveDeck(active.deckId, active.slideIndex, line, caretColumnNowRef.current());
+			if (active && active.deckId === deck.id && line && !writesStopped()) saveActiveDeck(active.deckId, active.slideIndex, line, caretColumnNowRef.current());
 		}
 		// The LATEST text: the last keystrokes may not have reached `source` (or the autosave effect) yet.
 		const latest = sourceRef.current;
@@ -2891,7 +2891,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			if (autosaveTimer.current !== null) { clearTimeout(autosaveTimer.current); autosaveTimer.current = null; }
 			saveSourceGuarded(deck.id, latest);
 		}
-	}, [deck.id, saveSourceGuarded, hub]);
+	}, [deck.id, saveSourceGuarded, hub, writesStopped]);
 	const flushNowRef = React.useRef(flushActiveDeck);
 	flushNowRef.current = flushActiveDeck;
 	// The backup path (workspace-backup.packWorkspace → requestSourceFlush) asks
