@@ -1,6 +1,6 @@
 ---
 title: 〰️ Compose pill fill
-owner: James Tiberius Kirk · session_015KSkL4MrSr3QXbUP8ttrBQ
+owner: unsigned (LATTICE_ACTOR not set) · session_01DPMMjJBSRAnpoNKM6ufUiq
 branch: claude/compose-kpi-pill-fill
 pr: 4383
 role: worker
@@ -10,10 +10,9 @@ tags:
   - kpi
   - pills
 line: kpi-pill-fill
-state: handed off
-reason: usage
+state: working
 checkpoint: 90% (kirk)
-updated: 2026-12-19T14:25:38Z
+updated: 2026-12-20T13:57:40Z
 budget: 7 agent runs (Opus)
 goal: kpi pills in Compose wear the slide's colors
 waits_on: none
@@ -21,10 +20,10 @@ unblocks: none
 ---
 
 ## Where it stands
-- PR #4383, head `b613533`. Compose reads kpi pill colors off the live preview, keyed by slide shape. A gray chip shows until a slide is seen.
-- A read counts only when the preview drew after Compose's last real edit (`editSeq`/`frameSeq`). Silent passes don't count; a rebuild (Source or another tab) does.
-- Local runs on `b613533` under load: kpi tests and the hidden-preview test 104/104 (desktop, webkit-phone, mobile). The hidden-preview e2e runs on mobile only (iOS Enter harness limit, noted in the spec).
-- CI: `ci:run` must be added for `b613533` (the last label landed on the checkpoint head).
+- PR #4383, head `88db5a2`. Taken over 2026-12-20 (owner's word relayed by the command center, event 878ac8e1).
+- A fresh checker reviewed the final code: the edit counter alone let a stale frame through (a render in flight at an edit, a Compose mount after a Source edit, a frame on the other slide) and a remembered paint covered an author's own pill color. Fixed in 88db5a2: a read also needs each pill's rows to say the same text and the section to carry the slide's classes; `data-c` pills never take a context color; the frame-load timer is cleared on unmount.
+- New e2e (Source edit while the preview is hidden, then Compose): red without the check (2/2), green after. kpi + hidden + Source e2e 84/84 under load (desktop, webkit-phone, mobile, --workers=4 --repeat-each=6); compose-fidelity + compose-pill-editor 41/41; units 3676/3676; tsc and lint clean.
+- Renders looked at: desktop 1440 and WebKit 390, light and dark: Compose pills match the slide.
 
 ## Open questions
 None. The owner funded one review round past the cap (event f3172c16); that round is the claim-5 review, and its finding is now fixed.
@@ -36,7 +35,7 @@ None. The owner funded one review round past the cap (event f3172c16); that roun
    - done when: card reposted on the head; card ready sent
    - evidence: the hidden-preview phone e2e, red without the counter
    - verify: `npm run card -- --check`
-   - steps: ci:run + CI green; claim-5 checker regrades; PR body (claim 5 basis: edit counter; iPhone shot from an earlier build; resync door has no e2e)
+   - steps: ci:run + CI green on 88db5a2; same checker grades; PR body updated (claim 5 basis: row text + class check, Source-door e2e)
 
 ## Gotchas met
 - A push does not run CI here: add the `ci:run` label for each head.
