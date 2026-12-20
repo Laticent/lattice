@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: in-progress
 summary: >
   One word per concept, one concept per word. A deck is Layouts × Content × Theme; a theme is
   Palette + Typography + Finish + Details. `theme:` becomes `palette:`, `preset:` becomes `theme:`,
@@ -119,8 +119,9 @@ Order matters: free the word first.
 4. Skills and agent docs: `lattice-component` → `lattice-layout`, `lattice-component-showcase` →
    `lattice-layout-showcase`, `lattice-chart-component` → `lattice-chart-kind`, `design/skills/*.md`,
    `.claude/skills/`, `AGENTS.md`, `CLAUDE.md`.
-5. `cover-layout:` → `cover:` (owner, 2026-12-20): it picks the cover's composition, which is a
-   variant of one layout, not a layout.
+5. `cover-layout:` stays (owner, 2026-12-20, §6 item 4). It picks how the cover slide is built,
+   which is what "layout" now means, and it keeps the 2026-11-27 rename of `cover:` to
+   `cover-layout:` (`2026-11-23-cover-layout.md` §8) and its entry in `retired-deck-keys.js`.
 
 ### 3.5 The four decisions
 
@@ -170,6 +171,23 @@ the rest), so no rule reads another's output. The script:
 - `--check` exits non-zero on any retired word outside the skip list. A branch that merges `main`
   runs the script instead of resolving conflicts by hand.
 
+**What the first run showed** (R1, 2026-12-20; the full table is in the PR body). The applied
+rules cover the keys, classes and paths: `theme:` with a palette value 2,301 times in 1,275 files
+(decks inside JS strings and line arrays included; code object keys and Marp's own files excluded),
+the palettes folder 1,116, `lib/components` and the catalog names 2,705, `backdrop-<word>` 314.
+The census rules are larger and are not blind replaces: "component" 27,908 times in 3,845 files,
+code identifiers with the stem theme 15,906 (349 distinct forms, including Mermaid's
+`themeVariables` and Marp's `ThemeSet`, which stay), "backdrop" 3,144 (the finish layer and its
+`--backdrop-*` custom properties, renamed to `--finish-*` together), prose "theme" 7,827. Code that
+reaches a moved folder by a relative path or by path segments is counted too (629 for the layouts
+folder, 262 for the palettes folder) and renamed by hand with its readers.
+
+**A slice's rules are final only when they pass on a copy.** The R1 checker applied every rule in a
+scratch clone: 349 test files failed, because references the rules cannot see (relative requires,
+`path.join` segments, generated names) were left behind. So each slice turns its census into exact
+rules, applies them in a scratch copy, and lands them only when `npm run build`, `npm test` and the
+pixel gate pass there.
+
 **Hand-written work** (not search and replace) is kept to the parts that change behavior: the
 finish key's two new axes, a theme's default palette, the stale-key lint rule and its fix, the Studio
 fix on open, the bridge mapping, and the site redirects.
@@ -204,7 +222,7 @@ multi-file refactor).
 | R5 | Stale-key lint rule with `--fix`, Studio fix on open, Marp bridge mapping both ways | hand |
 | R6 | Theme: `preset:` → `theme:`, default palette per theme, "built-in finish" | script + hand |
 | R7 | Finish: `backdrop:` → `finish:` axes, `backdrop-*` → `finish-*`, the finish layer | script + hand |
-| R8 | Layout: `lib/components/` → `lib/layouts/`, identifiers, manifest fields, `cover:`, catalogs, routes with redirects, skills | script + hand |
+| R8 | Layout: `lib/components/` → `lib/layouts/`, identifiers, manifest fields, catalogs, routes with redirects, skills | script + hand |
 | R9 | Prose: the four decisions, `design/concepts.md`, every doc, the site, decision records, `AGENTS.md`, `CLAUDE.md`; one changeset | script + review |
 | R10 | The CI `--check` step; evidence: regression run, gate output, screenshots, Marp renders | gate + proof |
 
@@ -225,7 +243,13 @@ Recorded verbatim on #4273 with their event ids.
 3. **Shared labels: yes, the same week.** "Yes, same week": `area:components`, `area:theme`,
    `area:theming`, `themes` and the issue template's dropdown take the new words when the rename
    lands.
-4. **`cover-layout:` → `cover:`: yes.** "Yes, cover:" (§3.4 step 5 is decided).
+4. **`cover-layout:` stays.** The owner first answered "Yes, cover:" (event `34948556`), to a
+   question that left out the 2026-11-27 history: on that date the owner retired `cover:` for
+   `cover-layout:` under the rule "the thing, then the attribute". Asked again with that history,
+   the owner answered "Keep cover-layout: (Recommended)" (event `e93c048c`), which replaces the
+   first answer. Under the new term map a layout is how a slide is built, which is what this key
+   picks for the cover. The rename script has no cover rule, `cover` → `cover-layout` stays in
+   `lib/authoring/retired-deck-keys.js`, and `2026-11-23-cover-layout.md` is unchanged.
 
 ## 7. Risks
 

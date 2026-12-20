@@ -1,0 +1,401 @@
+{
+  "$comment": "The vocabulary rename's rules (engineering/decisions/2026-12-16-vocabulary-rename.md, #4273). Rules run in this order, so none reads another's output. kind: frontmatter-value (a `key: <value>` pair, only when the value is in `values`), regex (exact pattern), path (git mv of a file or folder prefix), census (counted and listed, never applied: needs a hand or a reviewed pass). retired: --check fails while the pattern still matches. Every pattern is idempotent: its replacement never matches it again. Dated file names (YYYY-MM-DD-...) are never rewritten inside a reference: the record keeps its name. History that must stay verbatim (the pre-release changelog archive, pending changesets and fragments, release notes, the published-routes record, this rename's own record) is skipped; R9 reviews the release notes by hand. A slice's rules are final only when --apply of that slice passes npm run build, npm test and the pixel gate in a scratch copy.",
+  "skip": [
+    "**/CHANGELOG.md",
+    "backlog.d/**",
+    "dist/**",
+    "**/node_modules/**",
+    "**/package-lock.json",
+    "tools/rename-vocabulary.mjs",
+    "tools/rename-vocabulary.map.json",
+    "test/unit/tools/rename-vocabulary.test.js",
+    "test/fixtures/rename-vocabulary/**",
+    "changelog/**",
+    ".changeset/**",
+    "changelog.d/**",
+    "release-notes/**",
+    "docs/src/lib/published-routes.txt",
+    "engineering/decisions/2026-12-16-vocabulary-rename.md"
+  ],
+  "text": [
+    "md",
+    "mdx",
+    "js",
+    "mjs",
+    "cjs",
+    "ts",
+    "tsx",
+    "astro",
+    "json",
+    "css",
+    "yml",
+    "yaml",
+    "html",
+    "txt",
+    "sh",
+    "toml",
+    "rs",
+    "jsonc",
+    "py",
+    "csv",
+    "code-snippets"
+  ],
+  "sets": {
+    "palettes": "themes/*/ (the folder names)",
+    "themes": [
+      "classic",
+      "editorial",
+      "brand",
+      "minimal"
+    ]
+  },
+  "rules": [
+    {
+      "id": "spec-palette-paths",
+      "slice": "R2",
+      "kind": "path",
+      "moves": [
+        [
+          "spec/THEME-1.0.md",
+          "spec/PALETTE-1.0.md"
+        ],
+        [
+          "spec/conformance/theme/",
+          "spec/conformance/palette/"
+        ],
+        [
+          "test/unit/spec/theme-conformance.test.js",
+          "test/unit/spec/palette-conformance.test.js"
+        ],
+        [
+          "tools/theme-conformance.js",
+          "tools/palette-conformance.js"
+        ]
+      ]
+    },
+    {
+      "id": "spec-palette-refs",
+      "slice": "R2",
+      "kind": "regex",
+      "pattern": "\\bTHEME-1\\.0\\b|\\bconformance/theme/|(?<!\\d{4}-\\d{2}-\\d{2}-[\\w-]*)\\btheme-conformance\\b",
+      "map": {
+        "THEME-1.0": "PALETTE-1.0",
+        "conformance/theme/": "conformance/palette/",
+        "theme-conformance": "palette-conformance"
+      },
+      "retired": true
+    },
+    {
+      "id": "spec-registry",
+      "slice": "R2",
+      "kind": "census",
+      "note": "spec/conformance/registry/1.0.json: theme changes meaning, palette is added, preset and backdrop are removed (cover-layout stays). reserved.json and tombstones.json stay empty (decision record §3.6).",
+      "pattern": "\"(theme|preset|backdrop)\"",
+      "include": [
+        "spec/conformance/registry/**"
+      ]
+    },
+    {
+      "id": "arrangement-path",
+      "slice": "R3",
+      "kind": "path",
+      "moves": [
+        [
+          "lib/components/layout/",
+          "lib/components/arrangement/"
+        ],
+        [
+          "lib/components/arrangement/layout.gallery.md",
+          "lib/components/arrangement/arrangement.gallery.md"
+        ],
+        [
+          "lib/components/arrangement/layout.gallery.light.pdf",
+          "lib/components/arrangement/arrangement.gallery.light.pdf"
+        ],
+        [
+          "lib/components/arrangement/layout.gallery.dark.pdf",
+          "lib/components/arrangement/arrangement.gallery.dark.pdf"
+        ]
+      ],
+      "note": "The bucket's own gallery takes the bucket's name (tools/build-bucket-galleries.js reads <bucket>.gallery.md). The schema's bucket enum value \"layout\" is changed by hand in R3 (arrangement-code)."
+    },
+    {
+      "id": "arrangement-refs",
+      "slice": "R3",
+      "kind": "regex",
+      "pattern": "\\bcomponents/layout/|\"(function|bucket)\": \"layout\"",
+      "map": {
+        "components/layout/": "components/arrangement/",
+        "\"function\": \"layout\"": "\"function\": \"arrangement\"",
+        "\"bucket\": \"layout\"": "\"bucket\": \"arrangement\""
+      },
+      "retired": true
+    },
+    {
+      "id": "arrangement-code",
+      "slice": "R3",
+      "kind": "census",
+      "note": "Code that names the bucket or function `layout` as a string, and the Form axis's human word Layout. Each becomes `arrangement` or Frame by hand.",
+      "pattern": "['\"`]layout['\"`]|Form — Layout|\\*\\*Form\\*\\* \\| Layout",
+      "include": [
+        "lib/**",
+        "tools/**",
+        "docs/src/**",
+        "design/**",
+        "spec/**",
+        "test/**"
+      ]
+    },
+    {
+      "id": "palette-key",
+      "slice": "R4",
+      "kind": "frontmatter-value",
+      "key": "theme",
+      "to": "palette",
+      "values": "palettes",
+      "retired": true,
+      "exclude": [
+        "kit/**",
+        "tools/build-marp-kit.js",
+        "tools/export-marp.js",
+        "lib/export/marp-*",
+        "examples/marp-*",
+        "**/*marp*.test.*",
+        "**/*marp*.spec.*"
+      ],
+      "note": "YAML lines in md/mdx/yml, and a deck inside a code string (after a quote, a backtick or an escaped \\n). Never a code object key ({ theme: 'x' }): its readers are code, renamed with the identifiers. Never the Marp bridge's files: Marp's theme: stays theirs (R5 maps it)."
+    },
+    {
+      "id": "palette-paths",
+      "slice": "R4",
+      "kind": "path",
+      "moves": [
+        [
+          "themes/",
+          "palettes/"
+        ]
+      ]
+    },
+    {
+      "id": "palette-path-refs",
+      "slice": "R4",
+      "kind": "regex",
+      "pattern": "(?<![\\w./@~-])themes/|(?<=(?<![\\w.-])\\.\\.?/)themes/|(?<=@laticent/lattice/)themes/|\\.theme\\.css\\b",
+      "map": {
+        "themes/": "palettes/",
+        ".theme.css": ".palette.css"
+      },
+      "retired": true,
+      "note": "Only the palettes folder itself: bare themes/, ./themes/ and ../themes/, and the package export @laticent/lattice/themes/. Never a docs route (craft/themes/, guides/themes/), a URL in a test, Studio storage, or Marp's .vscode/themes/."
+    },
+    {
+      "id": "palette-code-paths",
+      "slice": "R4",
+      "kind": "census",
+      "note": "Code that builds the palettes path from segments (path.join(ROOT, 'themes')), and dist/themes/, whose writer (tools/build-css.js) and readers move together. Renamed by hand in R4.",
+      "pattern": "['\"`]themes['\"`]|\\bdist/themes\\b",
+      "ext": [
+        "js",
+        "mjs",
+        "cjs",
+        "ts",
+        "tsx",
+        "astro"
+      ]
+    },
+    {
+      "id": "palette-identifiers",
+      "slice": "R4",
+      "kind": "census",
+      "note": "Every code identifier that holds the stem theme. Each one is decided in R4 (palette, or kept where it is Marp's or the site's own word, e.g. ThemeSet) and its exact rename added here.",
+      "pattern": "\\b\\w*[tT]heme\\w*\\b",
+      "include": [
+        "lib/**",
+        "tools/**",
+        "docs/src/**",
+        "desktop/**",
+        "test/**",
+        "spec/**"
+      ],
+      "ext": [
+        "js",
+        "mjs",
+        "cjs",
+        "ts",
+        "tsx",
+        "astro",
+        "rs"
+      ],
+      "distinct": true
+    },
+    {
+      "id": "theme-key",
+      "slice": "R6",
+      "kind": "frontmatter-value",
+      "key": "preset",
+      "to": "theme",
+      "values": "themes",
+      "retired": true,
+      "exclude": [
+        "kit/**",
+        "tools/build-marp-kit.js",
+        "tools/export-marp.js",
+        "lib/export/marp-*",
+        "examples/marp-*",
+        "**/*marp*.test.*",
+        "**/*marp*.spec.*"
+      ]
+    },
+    {
+      "id": "theme-class",
+      "slice": "R6",
+      "kind": "regex",
+      "pattern": "\\bpreset-(classic|editorial|brand|minimal)\\b",
+      "replace": "theme-$1",
+      "retired": true
+    },
+    {
+      "id": "theme-identifiers",
+      "slice": "R6",
+      "kind": "census",
+      "note": "Code identifiers that hold the stem preset: the deck theme (becomes theme) or a built-in finish (becomes built-in finish). Each decided in R6.",
+      "pattern": "\\b\\w*[pP]reset\\w*\\b",
+      "include": [
+        "lib/**",
+        "tools/**",
+        "docs/src/**",
+        "desktop/**",
+        "test/**"
+      ],
+      "ext": [
+        "js",
+        "mjs",
+        "cjs",
+        "ts",
+        "tsx",
+        "astro",
+        "rs"
+      ],
+      "distinct": true
+    },
+    {
+      "id": "finish-key-merge",
+      "slice": "R7",
+      "kind": "census",
+      "note": "A `backdrop:` line merges into the deck's `finish:` line as its strength and mask axes. Hand-applied by the R7 transform, which needs both lines.",
+      "pattern": "^backdrop:.*$",
+      "ext": [
+        "md",
+        "mdx"
+      ]
+    },
+    {
+      "id": "finish-class",
+      "slice": "R7",
+      "kind": "regex",
+      "pattern": "(?<![\\w-])backdrop-(20|40|60|80|full|clear-footer|clear-hero|clear|open|spot-(?:tl|tr|bl|br|t|l|c|r|b))\\b",
+      "replace": "finish-$1",
+      "retired": true,
+      "note": "Lands in the same commit as the hand change to the class generator (lib/core/resolve-backdrop.js makeRegister('backdrop') → the finish key's axes), or the selectors and the emitted classes disagree."
+    },
+    {
+      "id": "finish-layer",
+      "slice": "R7",
+      "kind": "census",
+      "note": "The engine's paint layer and every other backdrop word, minus the platform's own (backdrop-filter, ::backdrop). Becomes the finish layer in R7. Includes the custom properties (--backdrop-*, --fin-backdrop-*), renamed together to --finish-* so the token family stays one name.",
+      "pattern": "(?<!::)\\b[bB]ackdrops?\\b(?!-filter)",
+      "distinct": false
+    },
+    {
+      "id": "layout-paths",
+      "slice": "R8",
+      "kind": "path",
+      "moves": [
+        [
+          "lib/components/",
+          "lib/layouts/"
+        ]
+      ]
+    },
+    {
+      "id": "layout-path-refs",
+      "slice": "R8",
+      "kind": "regex",
+      "pattern": "(?<!\\d{4}-\\d{2}-\\d{2}-[\\w-]*)\\blib/components\\b|(?<![\\w-])components\\.(json|pick\\.md)\\b",
+      "map": {
+        "lib/components": "lib/layouts",
+        "components.json": "layouts.json",
+        "components.pick.md": "layouts.pick.md"
+      },
+      "retired": true
+    },
+    {
+      "id": "layout-code-paths",
+      "slice": "R8",
+      "kind": "census",
+      "note": "Relative and segmented references to the layouts folder (require('../components/...'), './lib/components', path.join(ROOT, 'lib', 'components')). Renamed by hand in R8; npm test proves each resolves.",
+      "pattern": "\\.\\./components\\b|\\./lib/components\\b|['\"`]components['\"`]",
+      "ext": [
+        "js",
+        "mjs",
+        "cjs",
+        "ts",
+        "tsx",
+        "astro",
+        "json"
+      ]
+    },
+    {
+      "id": "manifest-fields",
+      "slice": "R8",
+      "kind": "census",
+      "note": "Layout manifests: the prose purpose folds into whenToUse as its lead line, then function → purpose, form → frame, substance → content (owner, 2026-12-20). The R8 transform rewrites each manifest as JSON, never by regex.",
+      "pattern": "\"(purpose|function|form|substance)\":",
+      "include": [
+        "lib/components/**/*.manifest.json",
+        "lib/components/manifest.schema.json"
+      ]
+    },
+    {
+      "id": "layout-word",
+      "slice": "R8",
+      "kind": "census",
+      "note": "The word component. Becomes layout except where it names a UI component (docs/src/components/, React, Astro, web components) or the platform (encodeURIComponent). The R8 rule list is built from this census.",
+      "pattern": "\\b[cC]omponents?\\b|\\b\\w*[cC]omponent\\w*\\b",
+      "distinct": true
+    },
+    {
+      "id": "four-decisions",
+      "slice": "R9",
+      "kind": "census",
+      "pattern": "\\b([Ff])our axes\\b|\\b([Ff])our-axis\\b",
+      "note": "Reviewed, not replaced: \"four axes\" also names the board's label taxonomy (.github/scripts/triage.js, CI workflows) and the card-tag register's axes, which keep their words."
+    },
+    {
+      "id": "prose-theme",
+      "slice": "R9",
+      "kind": "census",
+      "note": "Prose theme meaning colors becomes palette. Semantic: theme stays a live word (the whole look), so this is a reviewed pass, not a blind replace.",
+      "pattern": "\\b[tT]hemes?\\b",
+      "ext": [
+        "md",
+        "mdx"
+      ]
+    },
+    {
+      "id": "prose-preset",
+      "slice": "R9",
+      "kind": "census",
+      "note": "Prose preset becomes theme (the deck look) or built-in finish. Reviewed pass.",
+      "pattern": "\\b[pP]resets?\\b",
+      "ext": [
+        "md",
+        "mdx"
+      ]
+    }
+  ],
+  "textNames": [
+    ".gitignore",
+    "_headers"
+  ]
+}
