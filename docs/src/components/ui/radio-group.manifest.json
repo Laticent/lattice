@@ -1,0 +1,116 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "radio-group",
+  "kind": "component",
+  "purpose": "One choice from a few options, as chips, as classic radio circles, or unstyled for the caller to draw.",
+  "whenToUse": [
+    {
+      "title": "A few exclusive options, all visible",
+      "body": "Two to five choices the reader should compare at a glance."
+    },
+    {
+      "title": "Choose the look by variant",
+      "body": "chip for compact rounded options, radio for the classic circle with a label beside it, plain to style your own rows."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Many options",
+      "body": "Past about six, use Select."
+    },
+    {
+      "title": "An action",
+      "body": "Options choose a value; use Button for an action."
+    }
+  ],
+  "related": [
+    {
+      "name": "toggle-group",
+      "when": "for pressed buttons rather than a form value"
+    },
+    {
+      "name": "select",
+      "when": "for many options"
+    },
+    {
+      "name": "checkbox",
+      "when": "when several may be on"
+    }
+  ],
+  "exports": [
+    "RadioGroup",
+    "RadioGroupItem",
+    "radioGroupItemVariants"
+  ],
+  "dependencies": {
+    "npm": [
+      "class-variance-authority",
+      "radix-ui",
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [
+    "--accent",
+    "--accent-soft",
+    "--ctl-disabled-opacity",
+    "--ctl-font-size-xs",
+    "--ctl-indicator",
+    "--ctl-indicator-dot",
+    "--ctl-ring",
+    "--ctl-ring-width",
+    "--text-heading"
+  ],
+  "themeColors": [
+    "background",
+    "border",
+    "muted-foreground",
+    "ring"
+  ],
+  "props": [
+    {
+      "name": "variant (RadioGroupItem)",
+      "type": "\"plain\" | \"chip\" | \"radio\"",
+      "default": "plain",
+      "description": "Set on each item; the group takes none. plain draws only focus and disabled; chip and radio are full looks."
+    },
+    {
+      "name": "value / onValueChange (RadioGroup)",
+      "type": "string / (value: string) => void",
+      "description": "The chosen value."
+    },
+    {
+      "name": "aria-label (RadioGroup)",
+      "type": "string",
+      "description": "Names the group, or use aria-labelledby on a visible heading."
+    },
+    {
+      "name": "className (RadioGroup)",
+      "type": "string",
+      "description": "It is a flex row: add flex-wrap gap-1.5 for chips, gap-4 for radios, or flex-col."
+    }
+  ],
+  "a11y": {
+    "role": "radiogroup with radio items",
+    "keyboard": [
+      {
+        "keys": "Arrow keys",
+        "action": "move to and choose the next or previous option"
+      },
+      {
+        "keys": "Tab",
+        "action": "enters on the chosen option"
+      }
+    ],
+    "notes": [
+      "A chip or plain item's children are its visible text and name.",
+      "A radio-variant item has no room for text: its children become a visually hidden name. Show the label beside it with a Label (htmlFor)."
+    ]
+  },
+  "states": [
+    "checked",
+    "unchecked",
+    "focus-visible",
+    "disabled"
+  ]
+}

@@ -322,6 +322,7 @@
     "test:release": "node --test --test-reporter=dot 'test/unit/release/*.test.js'",
     "test:theme": "node --test --test-reporter=dot 'test/unit/theme/*.test.js'",
     "test:tokens": "node --test --test-reporter=dot 'test/unit/tokens/*.test.js'",
+    "test:ui-kit": "node --test --test-reporter=dot 'test/unit/ui-kit/*.test.js'",
     "test:runtime": "node --test --test-reporter=dot 'test/unit/runtime/*.test.js'",
     "test:diagnostics": "node --test --test-reporter=dot 'test/unit/diagnostics/*.test.js'",
     "test:tools": "node --test --test-reporter=dot 'test/unit/tools/*.test.js'",
