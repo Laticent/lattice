@@ -243,6 +243,38 @@ describe('a read that was out while the person typed does not roll the editor ba
 });
 
 describe('a move that leaves decks behind says why (#33)', () => {
+	// deck-vault.spec.ts "pre-slice-3" (:148 then) failed once in moved(): the key stayed with no record of why. Each way
+	// a deck stays in its key now names itself in the warning, so the next red explains itself.
+	it.each([
+		['its key changed during the move (a save landed)', (id: string, text: string) => {
+			mem.set(SRC_PREFIX + id, JSON.stringify(`${text}- typed meanwhile\n`));
+			return text;
+		}],
+		['the vault read back different text', (_id: string, text: string) => `${text}- not what was written\n`],
+		['the vault read back nothing', () => null],
+		['the vault write failed: disk gone', () => {
+			throw new Error('disk gone');
+		}],
+	] as const)('names the cause when a deck stays in its key: %s', async (cause, moveIn) => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const real = DeckVault.prototype.moveIn;
+		DeckVault.prototype.moveIn = async function (this: DeckVault, id: string, text: string) {
+			if (id !== 'deck-a') return real.call(this, id, text);
+			await real.call(this, id, text);
+			return moveIn(id, text) as string | null;
+		};
+		try {
+			seedLegacy();
+			const r = await moveDecksIntoVault({ pack: pack('today') });
+			expect(r).toMatchObject({ moved: 1, failed: 1, reasons: [`deck-a: ${cause}`] });
+			expect(mem.has(SRC_PREFIX + 'deck-a')).toBe(true); // the key still wins every read
+			expect(warn.mock.calls.filter(([m]) => String(m).includes('deck move left decks'))).toEqual([[expect.stringContaining(`1 failed, 1 moved: deck-a: ${cause}`)]]);
+		} finally {
+			DeckVault.prototype.moveIn = real;
+			warn.mockRestore();
+		}
+	});
+
 	it('warns once with the reason when it stops or a deck fails, and stays quiet when every deck moves', async () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 		try {
@@ -255,7 +287,7 @@ describe('a move that leaves decks behind says why (#33)', () => {
 			mem.set(SRC_PREFIX + 'deck-a', '{not json');
 			mem.set(INDEX, JSON.stringify([{ id: 'deck-a', title: 'A', builtin: false }]));
 			expect(await moveDecksIntoVault({ pack: pack('again') })).toMatchObject({ failed: 1 });
-			expect(warn.mock.calls.filter(([m]) => String(m).includes('deck move left decks'))).toEqual([[expect.stringContaining('1 failed, 0 moved')]]);
+			expect(warn.mock.calls.filter(([m]) => String(m).includes('deck move left decks'))).toEqual([[expect.stringContaining('1 failed, 0 moved: deck-a: its key does not hold a deck')]]);
 		} finally {
 			warn.mockRestore();
 		}

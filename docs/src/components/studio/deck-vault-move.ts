@@ -54,6 +54,8 @@ export type DeckMoveReport = {
 	moved: number;
 	/** Decks whose copy did not read back the same, or that were saved to during the move; tried again next start. */
 	failed: number;
+	/** Why each failed deck stayed in its key, one line each (`<id>: <cause>`), so a failure names its path (#33). */
+	reasons?: string[];
 	/** Why the backup step stopped the move (`stopped: 'backup-failed'`): the error, as one line. */
 	cause?: string;
 };
@@ -95,8 +97,14 @@ async function refreshBackup(vault: NonNullable<Awaited<ReturnType<typeof studio
 /** A move that left any deck in its key says why, once: every such exit is otherwise silent until the next start, so
  *  a failure (an e2e run under load, a person's console) names its path (#33, deck-vault.spec.ts "pre-slice-3"). */
 function warnIfShort(r: DeckMoveReport): DeckMoveReport {
-	if (r.stopped || r.failed) console.warn(`lattice: the deck move left decks in localStorage (${r.stopped ? `stopped: ${r.stopped}${r.cause ? `: ${r.cause}` : ''}` : `${r.failed} failed, ${r.moved} moved`}); it tries again next start`);
+	const why = r.reasons?.length ? `: ${r.reasons.slice(0, 3).join('; ')}${r.reasons.length > 3 ? `; and ${r.reasons.length - 3} more` : ''}` : '';
+	if (r.stopped || r.failed) console.warn(`lattice: the deck move left decks in localStorage (${r.stopped ? `stopped: ${r.stopped}${r.cause ? `: ${r.cause}` : ''}` : `${r.failed} failed, ${r.moved} moved${why}`}); it tries again next start`);
 	return r;
+}
+/** Count a deck that stayed in its key, with why. */
+function fail(report: DeckMoveReport, id: string, cause: string): void {
+	report.failed++;
+	(report.reasons ??= []).push(`${id}: ${cause}`);
 }
 
 export function moveDecksIntoVault(deps: DeckMoveDeps = {}): Promise<DeckMoveReport> {
@@ -145,15 +153,16 @@ export function moveDecksIntoVault(deps: DeckMoveDeps = {}): Promise<DeckMoveRep
 					if (typeof parsed !== 'string') throw new Error('not a deck');
 					text = normalizeSourceText(parsed);
 				} catch {
-					report.failed++; // a corrupt key stays where it is; the Studio reads it as it always has
+					fail(report, id, 'its key does not hold a deck'); // a corrupt key stays where it is; the Studio reads it as it always has
 					continue;
 				}
 				try {
 					const back = await dv.moveIn(id, text);
-					if (back === text && takeDeckIntoVault(id, raw, text)) report.moved++;
-					else report.failed++;
-				} catch {
-					report.failed++;
+					if (back !== text) fail(report, id, back === null ? 'the vault read back nothing' : 'the vault read back different text');
+					else if (!takeDeckIntoVault(id, raw, text)) fail(report, id, 'its key changed during the move (a save landed)');
+					else report.moved++;
+				} catch (err) {
+					fail(report, id, `the vault write failed: ${causeOf(err)}`);
 				}
 			}
 			ls.set(ATTEMPT_KEY, null);
