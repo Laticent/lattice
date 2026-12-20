@@ -301,7 +301,22 @@ function broadcast(msg: Msg): void {
 		/* a closed channel costs another tab only a stale view until its next load */
 	}
 }
+/**
+ * A save still in flight when the page goes away (a reload right after a reply lands) is aborted with the page: its
+ * transaction reads, merges, then writes, and the page can end in between. So on `pagehide` every deck with a save in
+ * flight is written, synchronously, to its localStorage fallback key, which outlives the page; the next load merges
+ * it in and removes it, as for any fallback write.
+ */
+let flushing = false;
+function flushOnLeave(): void {
+	if (flushing || typeof addEventListener !== 'function') return;
+	flushing = true;
+	addEventListener('pagehide', () => {
+		for (const [id, d] of decks) if (d.saving > 0 && !d.failed) lsPersist(id, d);
+	});
+}
 function listen(): void {
+	flushOnLeave();
 	if (channel || typeof BroadcastChannel === 'undefined') return;
 	channel = new BroadcastChannel(CHANNEL);
 	channel.onmessage = (ev: MessageEvent<Msg>) => {

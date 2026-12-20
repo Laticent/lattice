@@ -138,6 +138,17 @@ describe('chat-store: storage', () => {
 		expect(texts(store.readChat('d'))).toEqual(['question', 'reply']);
 	});
 
+	it('a save still in flight when the page goes away is kept in the fallback key, and the next load takes it in', async () => {
+		await store.hydrateChat('d');
+		const v0 = store.readChat('d');
+		const saving = store.writeChat('d', [...v0, msg('sent just before a reload')], v0);
+		dispatchEvent(new Event('pagehide')); // the save's transaction has not committed yet
+		expect(localStorage.getItem(CHAT_DOC_PREFIX + 'd'), 'nothing outlived the page').not.toBeNull();
+		await saving;
+		expect(await stored('d')).toEqual(['sent just before a reload']);
+		expect(localStorage.getItem(CHAT_DOC_PREFIX + 'd')).toBeNull(); // taken in, then removed
+	});
+
 	it('a repeated save changes nothing, and the cap keeps the newest 60', async () => {
 		await store.hydrateChat('d');
 		const base = store.readChat('d');
