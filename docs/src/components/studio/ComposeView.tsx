@@ -45,7 +45,6 @@ import { notify } from '@/lib/notify';
 import { altFromAssetName } from '@/lib/photo-alt';
 import { pastEndRoom } from '@/lib/quick-scroll';
 import type { ReadingLayout } from '@/lib/reading-follow';
-import { getPalette } from '@/lib/site-chrome';
 import { hasFinePointer } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
 import { holdAcrossWidth, pickAnchor, type WidthAnchor } from '@/lib/width-anchor';
@@ -4674,8 +4673,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	const settingsOf = (doc: PMNode, slide: PMNode) => JSON.stringify([doc.attrs.frontMatter ?? '', slide.attrs.directives ?? []]);
 	/** Does this slide's layout color its pills from context (pill-sheet.ts `contextClasses`)? */
 	/** The palette the preview renders next: the one its host forces (the deck's theme, a live session's look), else the
-	 *  site's. A hidden preview's frame may still hold the old one (a `theme:` line changed or removed in Source). */
-	const wantedPalette = (frame: HTMLIFrameElement | null) => frame?.closest('[data-palette-wanted]')?.getAttribute('data-palette-wanted') || getPalette();
+	 *  site's (`<html data-palette>`; none, no theme check). A hidden preview's frame may still hold the old one (a `theme:` line changed or removed in Source). */
+	const wantedPalette = (frame: HTMLIFrameElement | null) => frame?.closest('[data-palette-wanted]')?.getAttribute('data-palette-wanted') || document.documentElement.getAttribute('data-palette');
 	/** Which pills carry their own color (`{Watch, c2}`): a frame drawn before the author added or removed one differs. */
 	const ownColors = (pills: readonly Element[]) => pills.map((p) => p.getAttribute('data-c') ?? '').join('|');
 	/** Every class the slide's settings name (`kpi attention`): the last settings comment that sets a class wins, as on the slide. */

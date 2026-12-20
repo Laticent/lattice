@@ -114,7 +114,15 @@ function rowSays(n: Element | null): string {
 		}
 	};
 	walk(n);
-	return out.replace(/<[^<>]*>/g, '').replace(/\s+/g, '');
+	// A comparison key, never markup: drop each `<…>` run and all whitespace, one character at a time.
+	let key = '';
+	let inTag = false;
+	for (const ch of out) {
+		if (ch === '<') inTag = true;
+		else if (ch === '>' && inTag) inTag = false;
+		else if (!inTag && !/\s/.test(ch)) key += ch;
+	}
+	return key;
 }
 
 /** A theme without its mode: the engine stamps the palette it resolved for the mode (`ardesia` draws as `ardesia-dark`). */
