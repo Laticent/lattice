@@ -118,7 +118,8 @@ for (const tag of ['', ' @gecko', ' @webkit-tablet']) test.describe(`chat storag
 		const held = new Promise<void>((r) => {
 			release = r;
 		});
-		await mockModel(context, (body) => (body.includes('slow question from a') ? held : undefined));
+		// Only A's own request waits: B's and C's later requests carry A's question in their history too.
+		await mockModel(context, (body) => (body.includes('slow question from a') && !body.includes('quick question from b') ? held : undefined));
 		const tabs: Page[] = [];
 		for (let i = 0; i < 3; i++) {
 			const p = await context.newPage();

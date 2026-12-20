@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: shipped
 summary: Chat threads will merge across tabs with a CRDT, and the owner chose Yjs (2026-11-12) (already a dependency, the live sessions' model) over a library of our own. Each tab's author and AI are separate writers, so a save today is last-writer-wins and can drop another tab's messages. A bake-off (§10) against Accordo, a zero-dependency list CRDT written for it, passed both on a 4,500-session property gate after four independent audits of Accordo (the first three found defects in its merge; the fourth found none there, and its last round is unaudited). Accordo opens a fresh thread 1.5–3.4x faster in browsers, uses half the heap and split fewer replies from their questions; Yjs stores an aged thread 8.6x smaller, a gap of encoding that Accordo has not closed. Yjs costs about 23 KB gz in lazily loaded chat code and nothing at boot. It retires #3138's fingerprint and merge apparatus. Decks are out of scope.
 ---
 
@@ -151,7 +151,7 @@ With it goes Yjs's roughly 23 KB gz in the chat's lazily loaded code (it never r
 
 Accordo is kept in reserve, not thrown away (the owner, 2026-11-12). It stays in `experiments/accordo/` with its gate,
 mutants and benches, and `followups.d/3147-p2-accordo-next-round.md` records what its next round needs and when to pick it
-up. The Yjs build is `followups.d/3147-p1-yjs-chat-store.md`.
+up. The Yjs build is §11 (it was `followups.d/3147-p1-yjs-chat-store.md`).
 
 ## 8. Plan, once chosen
 
