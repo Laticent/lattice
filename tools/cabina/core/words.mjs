@@ -155,6 +155,36 @@ const STOP_WORD = /\b(?:do\s*n[o']?t|don'?t|dont|stop|hold|cancel|wait|pause|hal
  * every approval before it.
  */
 const OPENS_WITH_STOP = /^\s*(?:(?:actually|ok|okay|please|wait|no)[\s,!.]+)?(?:stop|hold|wait|pause|halt|abort|freeze|cancel|no|nope|nah|not\s+yet|don'?t|do\s+not|hang\s+on|hold\s+(?:up|on|off|it|everything|all)|scratch\s+that|never\s*mind|nvm)\b/i;
+/**
+ * A "don't" is talk, not a stop, only when its next word is a talk verb and its sentence never talks
+ * about merging (owner, 2026-12-20: the pick "Merge-gate \"don't\" bug"): "don't forget to update the
+ * docs", "don't worry about it", "tests that don't need the toast". Every other "don't" reads as before,
+ * a stop: "don't", "don't merge", "don't push it through", "don't let it in", "don't forget: no merging
+ * until the docs are in". The list is short on purpose; a verb missing from it holds.
+ */
+const NEGATION = /^(?:do\s*n[o']?t|don'?t|dont)$/i;
+const TALK_AFTER_DONT = /^\s+(?:forget|worry|bother|mind|care|know|understand|need|come|feel|stress|panic|sweat|hesitate|remember|like|mean|blame|apologi[sz]e|overthink|fret|expect|settle|give\s+me)\b/i;
+/**
+ * Talk about merging: a merge verb in any form, the queue, arming, a revert, `afk`, or a PR number. A stop
+ * in a message that says any of these is about a merge by its own words ("stop the merge", "hold, #N
+ * broke main"), so it is never a bare stop (owner, 2026-12-18, event a062120f).
+ */
+const MERGE_TALK = /\b(?:merg\w*|ship(?:s|ped|ping)?|land(?:s|ed|ing)?|queue[ds]?|arm(?:s|ed|ing)?|revert\w*|afk)\b|#?\d{3,}(?![\d-])/i;
+/** Whether the stop word `word`, followed by `after`, is a "don't" about something else (talk). PURE. */
+const talkDont = (word, after) => NEGATION.test(word) && TALK_AFTER_DONT.test(after) && !MERGE_TALK.test(after.split(/[.!?\n]/)[0]);
+/** Where the first stop word (`re`) in `s` sits, a talk "don't" left out; -1 when there is none. PURE. */
+function stopAt(re, s) {
+  for (const m of s.matchAll(new RegExp(re.source, 'gi'))) if (!talkDont(m[0], s.slice(m.index + m[0].length))) return m.index;
+  return -1;
+}
+/** An opening "don't" after a lead that is not itself a stop ("please don't…", "ok, don't…"). */
+const OPENS_WITH_DONT = /^\s*(?:(?:actually|ok|okay|please)[\s,!.]+)?(do\s*n[o']?t|don'?t|dont)\b/i;
+/** Whether a message opens with a stop: `OPENS_WITH_STOP`, less an opening talk "don't". PURE. */
+function opensWith(t) {
+  if (!OPENS_WITH_STOP.test(t)) return false;
+  const d = OPENS_WITH_DONT.exec(t);
+  return !d || !talkDont(d[1], t.slice(d[0].length));
+}
 /** "stop all merges", "hold everything", "don't merge anything": every approval, whatever PR it also names. */
 const STOP_ALL = /\b(?:all|everything|anything|every\s+merge)\b/i;
 /** "… except #N" / "… but #N": PRs a stop leaves approved. */
@@ -178,7 +208,7 @@ export function revocations(text) {
   // An opening stop whose first clause names no PR ("stop merging, #M broke main") stops everything;
   // "stop #N" names what it stops.
   const firstClause = t.split(/[,;:.!?\n]/)[0];
-  if (OPENS_WITH_STOP.test(t) && !GROUP.test(firstClause) && !PR_NUMBERS(firstClause).length && !namedPrs(t).size && !groupApprovals(t).length) {
+  if (opensWith(t) && !GROUP.test(firstClause) && !PR_NUMBERS(firstClause).length && !namedPrs(t).size && !groupApprovals(t).length) {
     out.all = true;
     const keep = KEEP.exec(t);
     if (keep) for (const n of PR_NUMBERS(keep[1])) out.keep.add(n);
@@ -186,7 +216,7 @@ export function revocations(text) {
   const ends = [-1, ...[...t.matchAll(SENTENCE_END)].map((m) => m.index), t.length];
   for (let i = 0; i + 1 < ends.length; i++) {
     const sentence = t.slice(ends[i] + 1, ends[i + 1]);
-    const at = sentence.search(STOP_WORD);
+    const at = stopAt(STOP_WORD, sentence);
     if (at < 0) continue;
     // Only what follows the stop word: "merge #N, it does not touch the engine" stops nothing.
     const rest = sentence.slice(at);
@@ -208,7 +238,7 @@ export function revocations(text) {
   if (!namedPrs(t).size && !groupApprovals(t).length) {
     for (let i = 0; i + 1 < ends.length; i++) {
       const sentence = t.slice(ends[i] + 1, ends[i + 1]);
-      const strong = CLEAR_STOP.test(sentence);
+      const strong = stopAt(CLEAR_STOP, sentence) >= 0;
       const nums = PR_NUMBERS(sentence);
       if (nums.length && (strong || /\b(?:skip|drop|leave|exclude|pull)\b/i.test(sentence))) {
         const keep = KEEP.exec(sentence);
@@ -246,6 +276,7 @@ export function stopClass(sentence) {
   for (const m of sentence.matchAll(re)) {
     const before = sentence.slice(0, m.index);
     const after = sentence.slice(m.index + m[0].length);
+    if (talkDont(m[0], after)) continue;
     if (STOP_NAMED_BEFORE.test(before) || STOP_NAMED_NOUN.test(after)) continue;
     if (STOP_LISTED_BEFORE.test(before) && STOP_LISTED_AFTER.test(after)) {
       // "say cancel or apply" names two choices; every other listed shape may be a real stop, so ask.
@@ -278,14 +309,8 @@ function keepBorderlineIfAlone(out, text) {
   if (r.all || r.group || r.prs.size) delete out.borderline;
 }
 
-/**
- * Talk about merging: a merge verb in any form, the queue, arming, a revert, `afk`, or a PR number. A stop
- * in a message that says any of these is about a merge by its own words ("stop the merge", "hold, #N
- * broke main"), so it is never a bare stop (owner, 2026-12-18, event a062120f).
- */
-const MERGE_TALK = /\b(?:merg\w*|ship(?:s|ped|ping)?|land(?:s|ed|ing)?|queue[ds]?|arm(?:s|ed|ing)?|revert\w*|afk)\b|#?\d{3,}(?![\d-])/i;
 /** Whether a message opens with a stop (`OPENS_WITH_STOP`: "stop!", "hold on", "wait, …"), quoted text left out. PURE. */
-export const opensWithStop = (text) => OPENS_WITH_STOP.test(unquoted(clean(text)));
+export const opensWithStop = (text) => opensWith(unquoted(clean(text)));
 /** Whether a text talks about merging (MERGE_TALK), quoted text left out. PURE. */
 export const mergeTalk = (text) => MERGE_TALK.test(unquoted(clean(text)));
 
@@ -305,7 +330,7 @@ export function bareStop(text) {
   const sentences = [];
   for (let i = 0; i + 1 < ends.length; i++) {
     const s = t.slice(ends[i] + 1, ends[i + 1]).trim();
-    if (s && (CLEAR_STOP.test(s) || OPENS_WITH_STOP.test(s) || STOP_WORD.test(s))) sentences.push(s);
+    if (s && (stopAt(CLEAR_STOP, s) >= 0 || opensWith(s) || stopAt(STOP_WORD, s) >= 0)) sentences.push(s);
   }
   return sentences.length ? sentences : [t.trim()];
 }
@@ -313,7 +338,7 @@ export function bareStop(text) {
 /** A clear stop anywhere in a sentence (not a bare "not" or "no", which ordinary speech is full of). */
 const CLEAR_STOP = /\b(?:stop|hold|wait|pause|halt|cancel|abort|freeze|not\s+(?:yet|ready|now)|hang\s+on|scratch\s+that|nvm|never\s*mind|don'?t|do\s+not)\b/i;
 /** Whether a sentence holds a clear stop word at all (`stopClass` then says how it reads). PURE. */
-export const hasClearStop = (sentence) => CLEAR_STOP.test(String(sentence));
+export const hasClearStop = (sentence) => stopAt(CLEAR_STOP, String(sentence)) >= 0;
 
 /**
  * What an answer to a question stops, as `revocations` shapes it: { all, group, prs, keep } (owner,
