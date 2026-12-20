@@ -61,6 +61,7 @@ async function pair(devices: { a: import('@playwright/test').BrowserContext; b: 
 	await b.evaluate((id) => {
 		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: id, slideIndex: 0 }));
 		sessionStorage.removeItem('lattice-studio-tab-deck'); // a seed is a new tab's state: no deck of its own (open-deck-per-tab)
+		history.replaceState(history.state, '', location.pathname + location.hash); // nor an address naming one (?deck=, 2026-12-20-studio-deck-in-the-url.md)
 	}, ID);
 	await b.reload();
 	await waitForStudioPaint(b);

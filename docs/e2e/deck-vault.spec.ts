@@ -30,6 +30,7 @@ async function seedLegacyDeck(page: Page): Promise<void> {
 			localStorage.setItem(`lattice-studio-src-${id}`, JSON.stringify(deck));
 			localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: id, slideIndex: 0 }));
 			sessionStorage.removeItem('lattice-studio-tab-deck'); // a seed is a new tab's state: no deck of its own (open-deck-per-tab)
+			history.replaceState(history.state, '', location.pathname + location.hash); // nor an address naming one (?deck=, 2026-12-20-studio-deck-in-the-url.md)
 		},
 		{ id: ID, deck: DECK },
 	);
