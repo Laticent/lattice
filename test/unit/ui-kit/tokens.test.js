@@ -101,7 +101,8 @@ describe('the bridge carries the colors an app reaches for', () => {
 	};
 	test('each maps to its palette role', () => {
 		const block = /@theme\s+inline\s*\{([\s\S]*?)\n\}/.exec(code(read(path.join(KIT, 'tokens.css'))))[1];
-		for (const [name, value] of Object.entries(WANT)) assert.match(block, new RegExp(`${name}:\\s*${value.replace(/[()]/g, '\\$&')};`), `${name} should be ${value}`);
+		const declared = new Map([...block.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+		for (const [name, value] of Object.entries(WANT)) assert.equal(declared.get(name), value, `${name} should be ${value}`);
 	});
 });
 

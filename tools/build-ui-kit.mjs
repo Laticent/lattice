@@ -219,13 +219,19 @@ function guideHtml() {
 	const src = parseFrontMatter(fs.readFileSync(path.join(KIT_SRC, 'SKILL.md'), 'utf8')).body;
 	// A table that scrolls sideways on a phone is a region a keyboard can reach and scroll (axe: scrollable-region-focusable).
 	// Each is named by the heading it sits under, so two regions never share a name (axe: landmark-unique).
+	// The names come from markdown-it's own tokens (the heading's source text, backticks dropped), taken in order as the
+	// rendered headings go by, so no HTML is parsed or stripped here.
+	const names = md
+		.parse(src, {})
+		.flatMap((t, i, all) => (t.type === 'heading_open' && (t.tag === 'h2' || t.tag === 'h3') ? [all[i + 1].content.replace(/`/g, '')] : []));
+	let next = 0;
 	let heading = 'Guide';
 	const seen = new Map();
 	return md
 		.render(src)
-		.replace(/<h[23][^>]*>([\s\S]*?)<\/h[23]>|<table>/g, (m, text) => {
-			if (text !== undefined) {
-				heading = text.replace(/<[^>]+>/g, '');
+		.replace(/<h[23][^>]*>|<table>/g, (m) => {
+			if (m !== '<table>') {
+				heading = names[next++] ?? heading;
 				return m;
 			}
 			const n = (seen.get(heading) ?? 0) + 1;
