@@ -123,10 +123,30 @@ test('hovering a deck row in the switcher shows its trash in place, and the row 
 	await expect(trash).toBeHidden();
 	const rowBefore = await row.boundingBox();
 	const menuBefore = await menu.boundingBox();
+	// At rest, a deck row is as tall as a menu row with no trash: the hidden trash reserves no room.
+	expect(rowBefore?.height).toBe((await page.getByRole('menuitem', { name: 'New deck' }).boundingBox())?.height);
 	await row.hover();
 	await expect(trash).toBeVisible();
 	expect(await row.boundingBox()).toEqual(rowBefore);
 	expect(await menu.boundingBox()).toEqual(menuBefore);
+	// The row is named by its title and slide count, never by the trash it now shows.
+	await expect(row).toHaveAccessibleName(/^Q3 Board Review \d+ slides?$/);
+});
+
+// The keyboard: the highlight keeps the slide count (the trash is a mouse's and a finger's), and Delete deletes the
+// highlighted deck, with Undo on the notice as for the trash.
+test('the keyboard highlight keeps a deck row as it is, and Delete deletes the highlighted deck', async ({ page }) => {
+	await gotoStudio(page);
+	await deckSwitcher(page).click();
+	const row = page.getByRole('menuitem').filter({ hasText: 'Q3 Board Review' }).first();
+	await expect(row).toBeVisible();
+	await row.focus();
+	await expect(row).toHaveAttribute('data-highlighted', '');
+	await expect(page.getByRole('button', { name: 'Delete Q3 Board Review' })).toBeHidden();
+	await expect(row).toHaveAccessibleName(/^Q3 Board Review \d+ slides?$/);
+	await page.keyboard.press('Delete');
+	expect((await expectNotice(page, /^Deleted/)).message).toBe('Deleted “Q3 Board Review”.');
+	await expect(page.getByRole('menuitem').filter({ hasText: 'Q3 Board Review' })).toHaveCount(0);
 });
 
 // A touch screen has no hover, so the trash shows on every deck row there, and a real tap deletes; Undo on the notice brings

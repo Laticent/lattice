@@ -122,7 +122,7 @@ export const BAR_SEGMENT = 'h-[26px]';
 // The word "Slide" drops when the PANE is narrow (`@[30rem]`, a container query: a phone, or a
 // splitter dragged in), leaving "5 / 7". The full words stay in the accessibility tree (`SlideCount`),
 // so a screen reader still says "Slide 5 / 7", and so do the tests that find the counter by its text.
-const TOUCH_HIT = 'relative pointer-coarse:after:absolute pointer-coarse:after:-inset-y-[9.4px] pointer-coarse:after:inset-x-0 pointer-coarse:after:content-[""] min-[700px]:pointer-coarse:after:-inset-y-1.5';
+export const TOUCH_HIT = 'relative pointer-coarse:after:absolute pointer-coarse:after:-inset-y-[9.4px] pointer-coarse:after:inset-x-0 pointer-coarse:after:content-[""] min-[700px]:pointer-coarse:after:-inset-y-1.5';
 const PILL_H = 'h-[calc(1lh_+_0.25rem_+_2px)] min-[700px]:h-8';
 // The arrows sit INSIDE the pill's 1px border, so each is 2px shorter than the pill; their hit area reaches 1px
 // further each way than the toggle's to land on the same 44px (23.2 + 2 x 10.4 on a phone, 30 + 2 x 7 above).

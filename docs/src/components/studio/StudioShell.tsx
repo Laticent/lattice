@@ -96,7 +96,7 @@ import type { ChatApplyOpts, ChatDraft } from './change-card-types';
 import { activeChartFinish, CHART_FINISHES, DEFAULT_CHART_FINISH } from './chart-finish-catalog';
 import { chartFinishValue, deckChartFinish } from './chart-finish-value';
 import { onCheckpointsChanged, onCheckpointWriteError } from './checkpoint-store';
-import { ActivityRail, type AssistantPaneId, BAR_CONTROL, BAR_RULE, BarIcon, ComposeSkeleton, DECK_META_SLOT, EDIT_FIT, EDIT_FIT_LEVELS, EDIT_MODE_LABEL, EDIT_MODES, EditModeToggle, EditorSkeleton, HOME_HREF, isAssistantPane, isSettingsPane, PANE_NAME, PANE_RAIL_LABEL, PostureDial, type SettingsPaneId, SlideCount, SlideNavigator, type StudioPaneId } from './chrome-parts';
+import { ActivityRail, type AssistantPaneId, BAR_CONTROL, BAR_RULE, BarIcon, ComposeSkeleton, DECK_META_SLOT, EDIT_FIT, EDIT_FIT_LEVELS, EDIT_MODE_LABEL, EDIT_MODES, EditModeToggle, EditorSkeleton, HOME_HREF, isAssistantPane, isSettingsPane, PANE_NAME, PANE_RAIL_LABEL, PostureDial, type SettingsPaneId, SlideCount, SlideNavigator, type StudioPaneId, TOUCH_HIT } from './chrome-parts';
 import { activeClaim, CLAIMS } from './claim-catalog';
 import type { CoachAssessment, CoachCard, DeckScorecard } from './coach/coach-core';
 import type { FindingFixState } from './coach/FindingCard';
@@ -9100,22 +9100,47 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			<DropdownMenuContent align="start" className="w-72" onCloseAutoFocus={(e) => { if (!keepMenuFocusRef.current) return; keepMenuFocusRef.current = false; e.preventDefault(); }}>
 				<DropdownMenuLabel className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Switch deck</DropdownMenuLabel>
 				{deckList.map((d) => (
-					<DropdownMenuItem key={d.id} onSelect={() => pickDeck(d)} className="group">
+					// Named by its title and slide count, never by the trash inside it: a menu item takes a visible button's label
+					// into its name, so a hovered row read "Q3 Board Review Delete Q3 Board Review" (the checker, 2026-12-21).
+					// Delete or Backspace deletes the highlighted deck, the keyboard's way to the trash (Radix keeps Tab out of a
+					// menu, so the button itself is not reachable by keyboard); Undo is on the notice, as for the trash.
+					<DropdownMenuItem
+						key={d.id}
+						onSelect={() => pickDeck(d)}
+						className="group"
+						aria-labelledby={`deck-row-${d.id} deck-row-${d.id}-meta`}
+						aria-keyshortcuts={decks.length > 1 ? 'Delete' : undefined}
+						onKeyDown={(e) => {
+							if (decks.length < 2 || (e.key !== 'Delete' && e.key !== 'Backspace')) return;
+							e.preventDefault();
+							removeDeck(d.id);
+						}}
+					>
 						<span className={cn('size-2 rounded-full', d.id === deck.id ? 'bg-[var(--accent)]' : 'bg-primary')} />
-						<span className="truncate font-semibold text-[var(--text-heading)]">{d.title}</span>
+						<span id={`deck-row-${d.id}`} className="truncate font-semibold text-[var(--text-heading)]">{d.title}</span>
 						{/* shrink-0: the title beside this is the flexible one (it truncates). Without
 						    it a long deck name squeezes the meta until `7 slides` wraps to two lines
 						    and the row grows — visible the moment a deck is named by a long heading. */}
-						{/* The slide count and the trash share ONE grid cell (justify-items-end), and hover or the keyboard's highlight
-						    swaps their `visibility`, never `display`: the cell keeps the size of the larger of the two, so the row
-						    neither widens nor grows when the trash appears. Swapping `display` resized the row and moved the menu
-						    under the pointer (owner, 2026-12-21). A touch screen has no hover, so there the two sit side by side and the
-						    trash always shows, with a tap-sized target; one tap deletes and the notice's Undo brings it back, as for a
-						    Library photo (owner's pick A, 2026-12-21). */}
-						<span className="ml-auto grid shrink-0 items-center justify-items-end pointer-coarse:flex pointer-coarse:gap-1">
-							<span className="col-start-1 row-start-1 font-mono text-[11px] text-muted-foreground not-pointer-coarse:group-hover:invisible not-pointer-coarse:group-data-[highlighted]:invisible">{d.id === deck.id ? slideCountLabel(deckPageCount(deckIndex)) : <DeckSwitcherMeta id={d.id} />}</span>
+						{/* With a mouse, the trash shows over the slide count on hover: it is positioned out of the flow, so it takes no
+						    room and the row keeps its size, and the count only turns `invisible`. Swapping them with `display` grew
+						    the row from 32 to 37 px and moved the menu under the pointer (owner, 2026-12-21). A touch screen has no
+						    hover, so there the trash always shows beside the count, 44 px wide with a transparent hit area as tall
+						    as the row (`TOUCH_HIT`); one tap deletes and the notice's Undo brings the deck back, as for a Library
+						    photo (owner's pick A, 2026-12-21). */}
+						<span className="relative ml-auto flex shrink-0 items-center gap-1">
+							<span id={`deck-row-${d.id}-meta`} className="font-mono text-[11px] text-muted-foreground not-pointer-coarse:group-hover:invisible">{d.id === deck.id ? slideCountLabel(deckPageCount(deckIndex)) : <DeckSwitcherMeta id={d.id} />}</span>
 							{decks.length > 1 && (
-								<button type="button" aria-label={`Delete ${d.title}`} className="col-start-1 row-start-1 rounded p-0.5 text-muted-foreground hover:text-[var(--fail,#b3261e)] pointer-coarse:p-1.5 not-pointer-coarse:invisible not-pointer-coarse:group-hover:visible not-pointer-coarse:group-data-[highlighted]:visible" onClick={(e) => { e.preventDefault(); e.stopPropagation(); removeDeck(d.id); }}><Trash2 className="size-3.5" /></button>
+								<button
+									type="button"
+									aria-label={`Delete ${d.title}`}
+									className={cn(
+										'rounded p-0.5 text-muted-foreground hover:text-[var(--fail,#b3261e)]',
+										TOUCH_HIT,
+										'not-pointer-coarse:invisible not-pointer-coarse:absolute not-pointer-coarse:top-1/2 not-pointer-coarse:right-0 not-pointer-coarse:-translate-y-1/2 not-pointer-coarse:group-hover:visible',
+										'pointer-coarse:grid pointer-coarse:w-11 pointer-coarse:place-items-center pointer-coarse:after:-inset-y-2 min-[700px]:pointer-coarse:after:-inset-y-2',
+									)}
+									onClick={(e) => { e.preventDefault(); e.stopPropagation(); removeDeck(d.id); }}
+								><Trash2 className="size-3.5" /></button>
 							)}
 						</span>
 					</DropdownMenuItem>
