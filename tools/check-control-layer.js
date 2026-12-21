@@ -15,7 +15,7 @@
  *   3. the Studio components that draw these controls (ui/button.tsx, dropdown-menu.tsx,
  *      toolbar.tsx): no arbitrary-value class with a literal, and no Tailwind scale class for an
  *      owned value (shadow, ring width, opacity);
- *   4. the Studio's Tailwind bridge (docs/src/styles/tailwind.css): imports the tokens and maps each
+ *   4. the kit's Tailwind bridge (docs/src/components/ui/tokens.css, which styles/tailwind.css imports): imports the tokens and maps each
  *      owned theme key to its token, with no literal of its own;
  *   5. lib/ui/README.md's table of the Radix attributes each ui/ component keys on, kept exact;
  *   6. the site's keyboard focus outline (docs/src/styles/native-widgets.css) reads the layer's tokens.
@@ -156,18 +156,18 @@ const TAILWIND_MAP = {
 	'--text-xs--line-height': '--ctl-line-height-xs',
 	'--font-weight-medium': '--ctl-font-weight',
 };
-/** 4. The Studio's Tailwind bridge. */
+/** 4. The kit's Tailwind bridge (docs/src/components/ui/tokens.css). */
 function tailwindProblems(css) {
 	const problems = [];
 	const text = stripComments(css);
-	if (!/@import\s+['"][./]*lib\/ui\/controls\.tokens\.css['"]/.test(text)) problems.push('docs/src/styles/tailwind.css: does not import lib/ui/controls.tokens.css');
+	if (!/@import\s+['"][./]*lib\/ui\/controls\.tokens\.css['"]/.test(text)) problems.push('docs/src/components/ui/tokens.css: does not import lib/ui/controls.tokens.css');
 	// Every custom-property declaration, by name, from one fixed pattern (no regex built from a key).
 	const declared = new Map();
 	for (const m of text.matchAll(/(?:^|[\s;{])(--[a-z0-9-]+)\s*:\s*([^;]+);/g)) declared.set(m[1], [...(declared.get(m[1]) || []), m[2].trim()]);
 	for (const [key, token] of Object.entries(TAILWIND_MAP)) {
 		const seen = declared.get(key) || [];
-		if (!seen.length) problems.push(`docs/src/styles/tailwind.css: ${key} is not mapped; set it to var(${token})`);
-		for (const v of seen) if (v !== `var(${token})`) problems.push(`docs/src/styles/tailwind.css: ${key}: ${v}; the control layer owns it, so it must read var(${token})`);
+		if (!seen.length) problems.push(`docs/src/components/ui/tokens.css: ${key} is not mapped; set it to var(${token})`);
+		for (const v of seen) if (v !== `var(${token})`) problems.push(`docs/src/components/ui/tokens.css: ${key}: ${v}; the control layer owns it, so it must read var(${token})`);
 	}
 	return problems;
 }

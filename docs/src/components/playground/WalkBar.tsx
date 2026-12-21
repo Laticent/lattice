@@ -1,12 +1,12 @@
 import type * as React from 'react';
 import { liftToastsOver } from '@/components/studio/toast-lift';
-import { PHONE_QUERY } from '@/lib/notify';
+import { TOAST_PHONE_QUERY } from '@/components/ui/toast-reach';
 
 /** On a phone the bar lifts the Playground's toasts over itself (studio/toast-lift.ts): it is the bottom of the screen,
  *  and a phone's toast spans the width. Wider, its buttons sit at the left, clear of a bottom-right toast, and a lift
  *  would only push the toast over the slide. Hidden (Edit), it has no size and lifts nothing. Module-level, so the ref
  *  is stable and registers once per mount. */
-const liftToasts = (el: HTMLElement | null) => (el ? liftToastsOver(el, el, { when: PHONE_QUERY }) : undefined);
+const liftToasts = (el: HTMLElement | null) => (el ? liftToastsOver(el, el, { when: TOAST_PHONE_QUERY }) : undefined);
 
 /**
  * The Explore surface's Walk bar (2026-07-06 simplification): Prev / "N / M" /

@@ -156,6 +156,9 @@ const EXPECTED_UNCOMMITTED = new Set([
   // Measured 2026-12-18 (touch a marker, run it alone, `find -newer`): its whole write set is
   // dist/engineering/contracts.md. An index, also `validates`.
   'build-contracts.js',
+  // Measured 2026-12-21 (touch a marker, run it alone, `find -newer`): its whole write set is dist/ui-kit/, under the
+  // ignored dist/. tools/build-kit-repos.mjs reads it in the publish workflow.
+  'build-ui-kit.mjs',
 ]);
 
 // Generators that write PR-owned artifacts. Listed explicitly, so that tagging

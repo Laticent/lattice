@@ -157,9 +157,6 @@ function closeRecord(id: NoticeHandle): void {
  *  closed — see trap 2 in the header. Exported for tests. */
 export const NOTICE_ID_PREFIX = { status: 'lx-status', action: 'lx-action', sticky: 'lx-sticky' } as const;
 
-/** Sonner's own phone breakpoint: at or under it a toast spans the width (ui/sonner.tsx (5)). */
-export const PHONE_QUERY = '(max-width: 600px)';
-
 /** A transient confirmation's dwell. */
 export const STATUS_DURATION = 2600;
 

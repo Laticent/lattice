@@ -35,6 +35,7 @@
  *  12. authoring-core bundle   tools/build-authoring-core.js  (docs site Mastro/Coach core)
  *   -  skill index           tools/skill-index.js (design/skills/index.json, README table, .claude/skills)
  *   -  design kit            tools/build-design-kit.mjs (design/kit/skills, design/kit/index.json, dist/design-kit)
+ *   -  ui kit                tools/build-ui-kit.mjs (dist/ui-kit)
  *   -  command-center kit    tools/build-command-center-kit.mjs (validates engineering/kit, writes dist/command-center-kit)
  *   -  owner merge gate      tools/build-merge-gate.mjs (inlines tools/cabina into .claude/hooks/owner-merge-gate.mjs)
  *  13. capability index        tools/build-capabilities.js (dist/engineering/capabilities.md)
@@ -194,6 +195,9 @@ const STEPS = [
   // The design kit: design/kit/src → committed design/kit/skills (the Studio chat reads them) and
   // dist/design-kit (published to Laticent/skills as plugins/design). --check gates only the committed half.
   { label: 'design kit (design/kit/skills, dist/design-kit)', script: 'build-design-kit.mjs' },
+  // dist/ui-kit (published to Laticent/kits as ui/ by build-kit-repos.mjs): the kit's tokens.css, assembled from
+  // the one source the site runs (docs/src/components/ui/tokens.css). Before the kit-repos step reads dist/.
+  { label: 'ui kit (dist/ui-kit)', script: 'build-ui-kit.mjs', uncommitted: true },
   // The command-center kit: engineering/kit (the agentic process as a project-agnostic plugin) →
   // dist/command-center-kit. --check validates the source: no leaks of this repo, budgets, links.
   { label: 'command-center kit (engineering/kit, dist/command-center-kit)', script: 'build-command-center-kit.mjs' },

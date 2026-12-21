@@ -17,33 +17,28 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const UI = path.join(ROOT, 'docs/src/components/ui');
 
-/** The kit: 35 components and 6 helpers. Adding a file here means writing its manifest. */
+/** The kit: 36 components and 8 helpers. Adding a file here means writing its manifest. */
 const KIT = [
 	'badge', 'breadcrumb', 'button', 'card', 'checkbox', 'collapsible', 'command', 'container', 'dialog', 'dropdown-menu',
-	'fire-once-button', 'grid', 'help-tip', 'input', 'kbd', 'label', 'pill-tabs', 'popover', 'radio-group', 'resizable',
+	'fire-once-button', 'grid', 'help-tip', 'input', 'kbd', 'label', 'persistent-surface', 'pill-tabs', 'popover', 'radio-group', 'resizable',
 	'scroll-area', 'select', 'separator', 'sheet', 'slider', 'sonner', 'stack', 'switch', 'table', 'tabs',
 	'textarea', 'title-runs', 'toggle-group', 'toolbar', 'tooltip',
 	// helpers
-	'keyboard-inset', 'swipe-dismiss', 'swipe-dismiss-hook', 'tap-away', 'toast-reach', 'use-isomorphic-layout-effect',
+	'focus-return', 'keep-mounted', 'keyboard-inset', 'swipe-dismiss', 'swipe-dismiss-hook', 'tap-away', 'toast-reach', 'use-isomorphic-layout-effect',
 ];
 
 /** App-only: Studio chrome, or tied to app code. They stay out of the kit and carry no manifest. */
 const APP_ONLY = [
-	'focus-return', 'keep-mounted', 'panel', 'panel-actions', 'persistent-surface', 'quick-scroll',
+	'panel', 'panel-actions', 'quick-scroll',
 	'resizable-split-panel', 'settings-view', 'split-storage', 'use-resizable-split',
 ];
 
 /**
- * Kit files that still import app-only files, or app code under @/lib (sonner reads the phone query from
- * @/lib/notify). Each closes in S3 of the ui-kit plan, after the Motion
- * contract's next PR restructures persistent-surface.tsx and the sheet box. Exact: a new entry fails
- * the test, and so does an entry the code no longer needs.
+ * Kit files that import app-only files or app code under @/lib. None: the kit stands alone (ui-kit slice 4 closed
+ * the last three: persistent-surface, focus-return and keep-mounted joined the kit, and sonner's phone query moved
+ * to ui/toast-reach.ts). Kept as an exact, empty list so a new entry is a visible, reviewed change.
  */
-const EXCEPTIONS = {
-	dialog: ['persistent-surface'],
-	sheet: ['focus-return', 'persistent-surface'],
-	sonner: ['@/lib/notify'],
-};
+const EXCEPTIONS = {};
 
 let facts;
 let bridge;
@@ -59,7 +54,7 @@ const manifestOf = (name) => JSON.parse(fs.readFileSync(path.join(UI, `${name}.m
 before(async () => {
 	const mod = await import(path.join(ROOT, 'tools/ui-kit-facts.mjs'));
 	facts = mod.factsOf;
-	bridge = mod.bridgeColors(fs.readFileSync(path.join(ROOT, 'docs/src/styles/tailwind.css'), 'utf8'));
+	bridge = mod.bridgeColors(fs.readFileSync(path.join(ROOT, 'docs/src/components/ui/tokens.css'), 'utf8'));
 });
 
 describe('ui kit: membership', () => {

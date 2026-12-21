@@ -1,0 +1,79 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "focus-return",
+  "kind": "helper",
+  "purpose": "Where focus goes when a dialog or sheet closes: back to the element and caret it came from, or, on a touch screen where that would raise the keyboard, to the control that opened it.",
+  "whenToUse": [
+    {
+      "title": "A surface of your own that opens over the page",
+      "body": "Read caretWithin and tappedLauncher when it opens; call returnFocus, or focusLauncher where raisesTouchKeyboard says the hand-back would raise a keyboard, when it closes. Dialog, sheet and persistent-surface already do this."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Calling element.focus() on close",
+      "body": "On a phone, focusing a text field raises the software keyboard, and a plain focus() loses the caret position the reader left."
+    }
+  ],
+  "related": [
+    {
+      "name": "sheet",
+      "when": "uses it on close"
+    },
+    {
+      "name": "persistent-surface",
+      "when": "uses it on close"
+    }
+  ],
+  "exports": [
+    "Caret",
+    "FOCUS_RETURN",
+    "caretWithin",
+    "focusLauncher",
+    "raisesTouchKeyboard",
+    "resetLastInput",
+    "returnFocus",
+    "tappedLauncher"
+  ],
+  "dependencies": {
+    "npm": [],
+    "ui": []
+  },
+  "cssVars": [],
+  "themeColors": [],
+  "props": [
+    {
+      "name": "raisesTouchKeyboard(el)",
+      "type": "function",
+      "description": "True when el is editable text and the pointer is coarse: handing focus back would raise a software keyboard."
+    },
+    {
+      "name": "tappedLauncher()",
+      "type": "function",
+      "description": "The control the last tap landed on, read when a surface opens."
+    },
+    {
+      "name": "focusLauncher(launcher)",
+      "type": "function",
+      "description": "Focuses the launcher if it is still in the page; false when it is gone."
+    },
+    {
+      "name": "caretWithin(el)",
+      "type": "function",
+      "description": "The caret inside el, kept up to date while the surface is open; stop() ends the watch."
+    },
+    {
+      "name": "returnFocus(el, caret)",
+      "type": "function",
+      "description": "Focuses el and puts the caret back where it was."
+    }
+  ],
+  "a11y": {
+    "role": "none",
+    "keyboard": [],
+    "notes": [
+      "A keyboard user gets focus back where they left it, caret included; a close made from a hardware keyboard always hands back, since no software keyboard rises."
+    ]
+  },
+  "states": []
+}

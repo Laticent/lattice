@@ -1,0 +1,22 @@
+/* block-text.css — the kit's block-text reset, which only the kit loads for now.
+ *
+ * The kit's build appends it to the published tokens.css (tools/build-ui-kit.mjs), so an app outside the
+ * site gets it with the rest of the kit's stylesheet. The site does NOT import it (below).
+ *
+ * WHY THE KIT ZEROES BLOCK TEXT. The kit spaces with gap and padding only, so the browser's default
+ * margins and paddings on these elements are noise it never asked for. A fresh agent building with
+ * the kit put a <fieldset> and its <legend> in a Stack and got them 16px in from everything else:
+ * the browser's fieldset padding and legend side padding, which Tailwind's Preflight would have
+ * removed and the site's reset did not. With this rule a kit layout looks the same with or without
+ * Preflight. In base: above the browser, below every utility, so `p-4` or `pb-2` on one still wins.
+ *
+ * WHY THE SITE DOES NOT LOAD IT YET. About 300 Studio paragraphs and fieldsets lean on the browser's
+ * spacing; under this rule the inspector's notes lose 11px and four panels' intros 10 to 13px. The
+ * owner chose the kit only, for now (2026-12-20, event 4320319b); the Studio sweep is
+ * followups.d/4402-p1-studio-full-reset-sweep.md. */
+@layer base {
+	.lx-ui :where(h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd, hr, fieldset, legend) {
+		margin: 0;
+		padding: 0;
+	}
+}

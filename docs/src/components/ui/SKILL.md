@@ -43,10 +43,9 @@ checked against the code; the rest is written by hand.
    the page: give `html, body` the background, text color and font yourself
    (`background: var(--bg); color: var(--text-body); font-family: var(--font-body)`), or the edges
    stay white in dark mode.
-   **Status:** the kit's build assembles `tokens.css` (the plan's slice 4). In this repository today,
-   `components/ui/tokens.css` holds only the block-text reset; the control layer, z scale, bridge,
-   motion tokens and the rest of the reset are in the site's `styles/tailwind.css`, which an app
-   outside the site has to copy until that build lands.
+   It is one file: the kit's build inlines the control layer and adds the block-text reset. In this
+   repository its source is `components/ui/tokens.css`, which the site imports too, so the Studio runs
+   the same stylesheet the kit ships.
 4. **Put `class="lx-ui"` on the root** of every React tree that renders kit components: your app's
    root, or the element you mount a React island into on a page that is not a kit app. The page that
    mounts the tree adds it, never a component or panel you write. The kit's portaled surfaces (dialog,
@@ -103,6 +102,7 @@ control layer, which mixes these roles. Charts that use the `chart-*` colors als
 | Several actions behind one button | `dropdown-menu` | `select` |
 | A short task that needs an answer | `dialog` (`alert` to confirm a destructive step) | a toast |
 | A longer task beside the page | `sheet` | `dialog` |
+| A modal of live previews that must survive close and reopen | `persistent-surface` (with `keep-mounted`'s helpers) | `dialog` kept open with CSS |
 | Content beside a control | `popover` | `dialog` |
 | A hint on an icon-only control | `tooltip` (`Tip`), plus `aria-label` on the button | `help-tip` |
 | A paragraph of help beside a label | `help-tip` | `tooltip` |

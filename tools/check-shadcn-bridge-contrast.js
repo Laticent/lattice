@@ -3,7 +3,7 @@
 /**
  * Contrast gate for the shadcn ↔ Lattice token bridge.
  *
- * The bridge (docs/src/styles/tailwind.css) maps shadcn's semantic color
+ * The bridge (docs/src/components/ui/tokens.css) maps shadcn's semantic color
  * tokens onto the Lattice palette tokens. One mapping is DERIVED, not a direct
  * alias, so it needs validating per palette/mode forever (not "reviewed once"):
  *   • shadcn `--accent` (hover/active surface) = mix(bg-alt → accent, 14% oklab)
@@ -15,7 +15,7 @@
  *
  * This reads the SAME generated token file the site themes from
  * (docs/src/styles/lattice-tokens.generated.css) and the bridge's own
- * constants (parsed out of tailwind.css, so there is one source of truth), and
+ * constants (parsed out of components/ui/tokens.css, so there is one source of truth), and
  * fails the build if any pair regresses below its WCAG floor. Reuses the exact
  * WCAG + OKLab math in lib/core/color.js (HARD RULE 15 — don't reinvent).
  *
@@ -23,7 +23,7 @@
  *
  * Distinct from tools/contrast-audit.js (which audits the *theme* token pairs
  * used in slides/Mermaid): this gate validates the *website* shadcn-bridge
- * mappings in docs/src/styles/tailwind.css, not themes/.
+ * mappings in docs/src/components/ui/tokens.css, not themes/.
  */
 
 const fs = require('node:fs');
@@ -32,9 +32,9 @@ const { contrastRatio, mix, hexToOklab } = require('../lib/core/color.js');
 
 const ROOT = path.join(__dirname, '..');
 const TOKENS = path.join(ROOT, 'docs/src/styles/lattice-tokens.generated.css');
-const BRIDGE = path.join(ROOT, 'docs/src/styles/tailwind.css');
+const BRIDGE = path.join(ROOT, 'docs/src/components/ui/tokens.css');
 
-// Must match the formula in tailwind.css: --lx-ui-accent.
+// Must match the formula in components/ui/tokens.css: --lx-ui-accent.
 const ACCENT_MIX = 0.14;
 // WCAG floors.
 const AA = 4.5; // normal text
@@ -87,7 +87,7 @@ function main() {
 	const tokensCss = fs.readFileSync(TOKENS, 'utf8');
 	const bridgeCss = fs.readFileSync(BRIDGE, 'utf8');
 	const palettes = parsePalettes(tokensCss);
-	const failures = checkDestructiveMapping(bridgeCss).map((m) => `tailwind.css: ${m}`);
+	const failures = checkDestructiveMapping(bridgeCss).map((m) => `components/ui/tokens.css: ${m}`);
 	const warnings = [];
 	const rows = [];
 
@@ -188,7 +188,7 @@ function main() {
 	if (failed) {
 		console.error('\n✗ bridge contrast failures:');
 		for (const f of failures) console.error(`  • ${f}`);
-		console.error('\nFix the bridge mapping or the palette-blind ramp in docs/src/styles/tailwind.css.');
+		console.error('\nFix the bridge mapping or the palette-blind ramp in docs/src/components/ui/tokens.css.');
 		process.exit(1);
 	}
 	console.log(`\n✓ every bridge-derived/critical pair meets its WCAG floor in all ${new Set(palettes.map((p) => p.palette)).size} palettes (light + dark).`);

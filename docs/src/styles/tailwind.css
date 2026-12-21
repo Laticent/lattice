@@ -23,312 +23,33 @@
 
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
-@import 'tw-animate-css';
-/* The shared control layer (lib/ui/README.md): the one source for how a button, menu or toolbar
- * looks, read here and by the exported player. Unlayered, like the palette tokens. Values it owns are
- * mapped into the theme below and read by ui/button.tsx, ui/dropdown-menu.tsx and ui/toolbar.tsx; the
- * `checkControlLayer` gate fails if a literal for one of them appears here or in those files. */
-@import '../../../lib/ui/controls.tokens.css';
+/* The ui kit's stylesheet (components/ui/tokens.css): tw-animate-css, the control layer, the dark variant, the
+ * bridge, the theme map, the motion tokens and rules, the `.lx-ui` reset. One source: the kit's build publishes
+ * the same file, so the site runs what the kit ships. What follows here is the site's own. */
+@import '../components/ui/tokens.css';
 
-/* Dark mode follows the site's attribute, not a `.dark` class. */
-@custom-variant dark (&:where([data-mode='dark'], [data-mode='dark'] *));
-
-/* ── Bridge helpers (computed / palette-blind values) ───────────────────────
- * These live OUTSIDE the Lattice token namespace on purpose: we never redefine
- * a Lattice token name (that would clobber the brand color or self-reference). */
 :root {
-	/* shadcn's `--accent` is a HOVER/ACTIVE surface (Command rows, ghost
-	 * buttons, Select items) — NOT the brand. Compute a surface guaranteed
-	 * distinct from the card even in dark palettes, where --accent-soft
-	 * collapses onto the surface. */
-	--lx-ui-accent: var(--ctl-hover);
 	/* Compose's gold: the accent with a fifth of the heading ink, so its word clears AA on the bar AND on the
 	 * selected chip in every palette and mode (measured: 5.23:1 at worst, laguna light; plain --accent fell to
 	 * 4.08:1 on the chip). In a monochrome palette --accent IS the ink, so this stays the ink. */
 	--lx-compose: color-mix(in oklab, var(--accent) 80%, var(--text-heading));
-	/* Structural, palette-blind (same discipline as shadows); owned by the control layer. */
-	--radius: var(--ctl-radius);
-	/* On-screen keyboard height, published by useKeyboardInset (ui/panel.tsx) while a
-	   mobile sheet is open. Declared here so every consumer can write `var(--kb)` with
-	   no fallback: `var(--kb,0px)` as a Tailwind arbitrary value has to escape a comma
-	   inside the class selector, and that is exactly where it silently failed to
-	   generate for one surface (the command palette stayed pinned under the keyboard
-	   while every other sheet lifted clear). One declaration, no commas, no escaping. */
-	--kb: 0px;
-	/* The z scale for portaled surfaces, lowest first. A modal (dialog, sheet) dims the page; the
-	   tap-away layer sits just under an open list and closes it on a tap; every popup (menu, select,
-	   popover, tooltip) sits one above Sonner's toaster (z-index 999999999), so a toast never covers
-	   what the reader is acting on. ui/sonner.tsx LAYERING has the history. */
-	--z-tap-away: 49;
-	--z-modal: 50;
-	--z-popup: 1000000000;
-	/* The VISUAL viewport height — what the user can actually see — published by
-	   useKeyboardInset (ui/panel.tsx) while a mobile sheet is open. `100dvh` is the
-	   fallback and is right whenever no browser chrome is overlaying: they differ only
-	   when iOS Safari has the keyboard up, which is exactly the case a sheet has to get
-	   right. Same no-comma discipline as --kb above. */
-	--vvh: 100dvh;
-	/* How far the toasts reach up from the bottom of the window, published by the toaster while one stands there
-	   (ui/toast-reach.ts); an open sheet pads its bottom by it (ui/panel.tsx TOAST_ROOM). Same no-comma discipline. */
-	--toast-reach: 0px;
-	/* Where the visible area starts in the layout viewport, published with --kb and --vvh by useKeyboardInset
-	   (ui/keyboard-inset.ts); a phone's top-center toast stands under it while the keyboard is up. Same no-comma
-	   discipline. */
-	--vv-top: 0px;
 }
 
-/* ── The map: shadcn semantic color tokens → Lattice palette tokens ──────────
- * `inline` keeps each utility pointing at the live var(), so a palette/mode
- * switch on <html> re-resolves the Lattice token → re-themes the component.
- * Collisions handled deliberately: shadcn `--accent` → computed hover surface
- * (brand goes to `--primary`); shadcn `--border` ≡ Lattice `--border` → direct. */
-@theme inline {
-	--color-background: var(--bg);
-	--color-foreground: var(--text-body);
-	--color-card: var(--bg-alt);
-	--color-card-foreground: var(--text-body);
-	--color-popover: var(--bg);
-	--color-popover-foreground: var(--text-body);
-
-	--color-primary: var(--accent);
-	--color-primary-foreground: var(--on-accent);
-	--color-secondary: var(--bg-alt);
-	--color-secondary-foreground: var(--text-heading);
-	--color-muted: var(--bg-alt);
-	--color-muted-foreground: var(--text-muted);
-
-	--color-accent: var(--lx-ui-accent);
-	--color-accent-foreground: var(--text-heading);
-	/* Destructive IS the theme's blocked status, in its two tiers: `--fail` is the ink that reads on
-	 * the canvas (an error line, a red border, a focus ring), and `--fail-mark` under `--on-fail-mark`
-	 * is the filled pill each theme curates (2026-11-16-status-triplets.md). Every palette ships both,
-	 * per mode; the site invents no red of its own. */
-	/* The engine's on-dark ink (generated from lib/base/base.tokens.css), for text on a dark panel. */
-	--color-on-dark: var(--on-bg-inverse);
-
-	--color-destructive: var(--fail);
-	--color-destructive-mark: var(--fail-mark);
-	--color-destructive-foreground: var(--on-fail-mark);
-
-	--color-border: var(--border);
-	--color-input: var(--border);
-	--color-ring: var(--ctl-ring-edge);
-
-	/* Charts reuse the palette's own 8 curated categorical hues. */
-	--color-chart-1: var(--cat-1);
-	--color-chart-2: var(--cat-2);
-	--color-chart-3: var(--cat-3);
-	--color-chart-4: var(--cat-4);
-	--color-chart-5: var(--cat-5);
-
-	--color-sidebar: var(--bg-alt);
-	--color-sidebar-foreground: var(--text-body);
-	--color-sidebar-primary: var(--accent);
-	--color-sidebar-primary-foreground: var(--on-accent);
-	--color-sidebar-accent: var(--lx-ui-accent);
-	--color-sidebar-accent-foreground: var(--text-heading);
-	--color-sidebar-border: var(--border);
-	--color-sidebar-ring: var(--accent);
-
-	/* Radius and control type come from the shared control layer (lib/ui/controls.tokens.css). */
-	--radius-sm: var(--ctl-radius-sm);
-	--radius-md: var(--ctl-radius-md);
-	--radius-lg: var(--ctl-radius-lg);
-	--radius-xl: var(--ctl-radius-xl);
-	--text-sm: var(--ctl-font-size);
-	--text-sm--line-height: var(--ctl-line-height);
-	--text-xs: var(--ctl-font-size-xs);
-	--text-xs--line-height: var(--ctl-line-height-xs);
-	--font-weight-medium: var(--ctl-font-weight);
-
-	/* The body face, as the engine declares it (generated into lattice-tokens.generated.css). No
-	 * `--font-mono` here: that IS the generated token's name, and the unlayered generated `:root`
-	 * already beats Tailwind's theme-layer default, so `font-mono` resolves to the engine stack. */
-	--font-sans: var(--font-body);
-}
-
-/* Tailwind's spacing unit is the control layer's (lib/ui/controls.tokens.css), so every `h-8`, `px-3`, `gap-2`
- * reads it. NOT `inline`: utilities keep the short `var(--spacing)`, and only this one declaration names the token. */
-@theme {
-	--spacing: var(--ctl-space);
-}
-
-/* UI motion tokens: the one source for how Studio and docs chrome moves (engineering/motion.md §3).
- * The three curves replace Tailwind's own, so every `ease-out` / `ease-in-out` class reads them, and
- * `ease-drawer` is new. `static` emits every token even before a utility uses it, so a `var(--dur-*)`
- * in plain CSS or an inline style always resolves. The curves come from Emil Kowalski's skills (MIT). */
-@theme static {
-	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-	--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-	--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-	--dur-press: 120ms;
-	--dur-tip: 150ms;
-	--dur-menu: 200ms;
-	--dur-dialog: 250ms;
-	--dur-sheet: 400ms;
-	--dur-toast: 400ms;
-}
-
-/* THE EXIT HOLD (engineering/motion.md rule 8). A sheet slides with a CSS transition, so a reopen mid-close turns around
- * from where it is. Radix's Presence keeps a closing node mounted only until its ANIMATION ends and never waits for a
- * transition, so the closing sheet and its overlay also run this keyframe, which changes nothing on screen, for as long
- * as their exit transition. */
-/* ── UI MOTION RULES (engineering/motion.md §4) ─────────────────────────────────────────────────────────────────────
- * The shared surfaces' motion lives here, not in class strings: one place to read the contract, and no motion bytes in
- * every route's eager JS (docs/route-budget.json). Unlayered, so they beat tw-animate's layered utilities; a caller's
- * `!` utility (panel.tsx NO_ENTER) still beats them. */
-
-/* Sheets (`sheetBox`, ui/sheet.tsx) slide on a transition, so a reversal turns around from where it is (rule 8), and
- * enter from @starting-style. Radix unmounts a closing node when its ANIMATION ends, so the closed state also runs
- * `lx-hold` for as long as the exit. `data-swiping`: a finger is dragging it (ui/swipe-dismiss.ts). */
-.lx-sheet {
-	transition: translate var(--dur-sheet) var(--ease-drawer), opacity var(--dur-sheet) var(--ease-drawer);
-}
-.lx-sheet[data-state="closed"] {
-	transition-duration: 300ms;
-	animation: lx-hold 300ms;
-}
-.lx-sheet[data-swiping] {
-	transition: none;
-}
-@media (prefers-reduced-motion: no-preference) {
-	.lx-sheet-right[data-state="closed"] { translate: 100% 0; }
-	.lx-sheet-left[data-state="closed"] { translate: -100% 0; }
-	.lx-sheet-top[data-state="closed"] { translate: 0 -100%; }
-	.lx-sheet-bottom[data-state="closed"] { translate: 0 100%; }
-	@starting-style {
-		.lx-sheet-right { translate: 100% 0; }
-		.lx-sheet-left { translate: -100% 0; }
-		.lx-sheet-top { translate: 0 -100%; }
-		.lx-sheet-bottom { translate: 0 100%; }
-	}
-}
-@media (prefers-reduced-motion: reduce) {
-	.lx-sheet[data-state="closed"] { opacity: 0; }
-	@starting-style {
-		.lx-sheet { opacity: 0; }
-	}
-}
-
-/* A sheet's dimming fades in 150 ms and leaves in 400 ms, after its box (rule 9). */
-.lx-scrim {
-	transition: opacity 150ms var(--ease-out);
-}
-.lx-scrim[data-state="closed"] {
-	opacity: 0;
-	transition-duration: 400ms;
-	animation: lx-hold 400ms;
-}
-@starting-style {
-	.lx-scrim { opacity: 0; }
-}
-
-/* Keyframe overlays keep tw-animate's enter/exit and take their timing here: menus, popovers and selects 200 ms in and
- * 150 ms out, dialogs 250/200, tooltips 150/100 (a tip enters on Radix's `delayed-open`; the next in a run is
- * `instant-open` and appears at once). All on --ease-out. */
-.lx-menu-motion,
-.lx-dialog-motion,
-.lx-tip-motion {
-	--tw-ease: var(--ease-out);
-}
-.lx-menu-motion[data-state="open"] { --tw-duration: var(--dur-menu); }
-.lx-menu-motion[data-state="closed"] { --tw-duration: 150ms; }
-.lx-dialog-motion[data-state="open"] { --tw-duration: var(--dur-dialog); }
-.lx-dialog-motion[data-state="closed"] { --tw-duration: 200ms; }
-.lx-tip-motion[data-state="delayed-open"] { --tw-duration: var(--dur-tip); }
-.lx-tip-motion[data-state="closed"] { --tw-duration: 100ms; }
-
-/* Reduced motion for the keyframe overlays (rule 11): tw-animate's zoom and slide read these variables, so zeroing them
- * keeps the fade and drops the movement. */
-@media (prefers-reduced-motion: reduce) {
-	.lx-menu-motion,
-	.lx-dialog-motion,
-	.lx-tip-motion {
-		--tw-enter-scale: 1;
-		--tw-exit-scale: 1;
-		--tw-enter-translate-x: 0;
-		--tw-enter-translate-y: 0;
-		--tw-exit-translate-x: 0;
-		--tw-exit-translate-y: 0;
-		--tw-enter-blur: 0;
-		--tw-exit-blur: 0;
-	}
-}
-
-@keyframes lx-hold {
-	from { visibility: visible; }
-	to { visibility: visible; }
-}
-
-/* ── Scoped baseline for shadcn islands (replaces global Preflight) ──────────
- * Every React island mounts inside `.lx-ui`. Give just that subtree the
- * box-sizing + border defaults shadcn components assume, plus form-control
- * inheritance — without touching the rest of the page. */
+/* The site's additions to the kit's `.lx-ui` baseline: the Settings-only block-text rule and the chat
+ * transcript's markdown. After the kit's reset, so in the same base layer they read as they did beside it. */
 @layer base {
 	/* Settings spaces itself with gap and padding only. Without global Preflight a <p> keeps the
 	 * browser's 1em margin and a <fieldset> its own, so the gap under a heading came out 8, 16 or
 	 * 20px by what followed it. Cleared here, in base: above the browser, below every utility.
 	 * 2026-12-12-studio-settings-ia.md.
 	 *
-	 * Settings only, on purpose. The kit's own reset (components/ui/tokens.css) zeroes block text
+	 * Settings only, on purpose. The kit's block-text reset (components/ui/block-text.css) zeroes block text
 	 * across `.lx-ui`, but about 300 Studio paragraphs and fieldsets still lean on the browser's
 	 * spacing, so the site keeps this narrow rule until they are swept (owner, 2026-12-20, event
 	 * 4320319b: "Kit only for now"; followups.d/4402-p1-studio-full-reset-sweep.md). */
 	.lx-ui [data-settings-body] :where(p),
 	.lx-ui [data-settings-body] :where(fieldset) {
 		margin: 0;
-	}
-	.lx-ui,
-	.lx-ui *,
-	.lx-ui *::before,
-	.lx-ui *::after {
-		box-sizing: border-box;
-		border-width: 0;
-		border-style: solid;
-		border-color: var(--border);
-	}
-	.lx-ui button,
-	.lx-ui input,
-	.lx-ui select,
-	.lx-ui textarea {
-		font: inherit;
-		color: inherit;
-		letter-spacing: inherit;
-		/* Preflight parity: zero the UA control padding/margin shadcn assumes is
-		 * already gone. Omitting this let the browser's default button padding
-		 * (~1px 6px) survive on the Radix Switch <button>, shoving the thumb's
-		 * travel frame 6px right (it parked off-center off / overhung the cap on).
-		 * Controls that set explicit padding (Button, Input, …) override this;
-		 * this only bites controls whose geometry assumes a zero baseline. */
-		margin: 0;
-		padding: 0;
-	}
-	.lx-ui button {
-		background: none;
-		cursor: pointer;
-	}
-	/* Preflight parity for LISTS. Reported from a real iPhone: the Speech tab's lexicon
-	 * and acronym rows sat ~40px in from the panel's left edge, wasting a tenth of a
-	 * 390px screen — because a bare <ul> keeps the UA's `padding-inline-start: 40px`
-	 * and its bullets. Tailwind's Preflight zeroes both; this scoped reset stands in for
-	 * Preflight and had not.
-	 *
-	 * At the RESET, not the call site: a structural <ul> is the natural markup for a row
-	 * list and every author who reaches for it inherits the indent. LensesPanel already
-	 * carries `list-none pl-0` on its own lists — a per-call-site workaround that
-	 * predates this rule and is now redundant, which is the shape of the bug. */
-	.lx-ui ul,
-	.lx-ui ol {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
-	/* Preflight parity for TABLES. A separated table never paints a row's border, so
-	 * ui/table.tsx's `border-b` row rules computed as `1px solid` and drew nothing. Every
-	 * hand-written island table already said `border-collapse`; the reset now says it once. */
-	.lx-ui table {
-		border-collapse: collapse;
-		text-indent: 0;
 	}
 	/* …but a PROSE list IS a list. `cm-md-list` is what chat-markdown.ts emits for a
 	 * bullet or numbered list in a Mastro reply — real prose, where the marker
@@ -401,57 +122,6 @@
 	}
 	.lx-ui .cm-md-table .cm-al-r {
 		text-align: end;
-	}
-	/* A control's LABEL is not prose. Reported from a real iPhone: press-and-hold a
-	 * Studio drawer row and iOS SELECTS the word ("Library") and raises the
-	 * Copy / Look Up callout instead of the row reading as pressed — the long press
-	 * is answered by the text engine, not the button.
-	 *
-	 * WHY IT WAS MISSING — and it is NOT "Preflight would have covered it": Tailwind's
-	 * Preflight sets no `user-select` at all (checked in v4.3.1). Nothing anywhere set
-	 * it. shadcn's own primitives each carry the `select-none` UTILITY per component
-	 * (ui/command.tsx, ui/dropdown-menu.tsx, ui/select.tsx), which covers exactly the
-	 * components that opted in — and the bug landed on a HAND-ROLLED <button>
-	 * (StudioDrawer.tsx:91, :128) that no per-component convention reaches. Hand-rolled
-	 * controls are the norm here, so the baseline is the right altitude: it catches
-	 * every future one for free.
-	 *
-	 * `.lx-ui button` is the arm that fixes the report — an attribute selector does not
-	 * match an IMPLICIT role, so `[role='button']` (which matches nothing authored in
-	 * this repo) could never have reached those rows. Do not "tidy away" the element
-	 * selector. The other `[role]` arms DO match live nodes — cmdk renders
-	 * `<div role="option">` (34 in the Studio command palette), and there are
-	 * `role="tab"` buttons on the landing page — but those already ship `select-none`
-	 * from shadcn, so the arms are cheap defense-in-depth, not today's coverage.
-	 * (Radix's DropdownMenu rows are `role="menuitem"` divs but sit OUTSIDE `.lx-ui`:
-	 * ui/dropdown-menu.tsx is the one portal wrapper that doesn't add the class, so
-	 * that arm cannot reach them at all — tracked separately.)
-	 *
-	 * SCOPE, measured: controls inside an `.lx-ui` island, on EVERY surface and at
-	 * every width — ~205 nodes in the Studio on a phone. It is not touch-only and
-	 * not Studio-only. Prose stays selectable: the editor, chat transcript, code
-	 * blocks, panel bodies, inputs, and sheet headings (a drawer's <h2> still selects).
-	 * One case sits on the line and is accepted deliberately: the Studio slide rail's
-	 * buttons are labeled with the DECK's own slide titles, so that author prose is
-	 * now unselectable in the rail — it stays selectable in the editor, which is where
-	 * anyone would copy it from. Surfaces outside `.lx-ui` are untouched (the Drawing
-	 * Board's tab bars, the landing CTAs — anchors, where iOS's link action sheet is
-	 * wanted — and the site header menu).
-	 *
-	 * Kept OUT of the `.lx-ui button` rule above on purpose: that one also sets
-	 * `background: none`, so merging them would either strip the backgrounds of the
-	 * `[role]` arms or force dropping those arms entirely. */
-	.lx-ui button,
-	.lx-ui [role='button'],
-	.lx-ui [role='menuitem'],
-	.lx-ui [role='tab'],
-	.lx-ui [role='option'] {
-		-webkit-user-select: none;
-		user-select: none;
-		-webkit-touch-callout: none;
-	}
-	.lx-ui svg {
-		display: block;
 	}
 }
 
@@ -529,15 +199,6 @@
 	border-radius: 4px;
 }
 
-/* A HINT THAT KEYBOARD FOCUS OPENED LETS THE POINTER THROUGH, WRAPPER AND ALL (ui/tooltip.tsx `viaFocus`).
- * `Tip` marks such a hint `lx-tip-passthrough` + `pointer-events-none`, but Radix renders it inside its own
- * positioning div, `[data-radix-popper-content-wrapper]`, which keeps `pointer-events:auto`: the hint was
- * see-through and the box around it was not, so on a phone the Chat launcher's hint still took the tap
- * meant for Workspace settings (e2e/model-spine.spec.ts on `mobile`). The same fix as the chart card's
- * (chart-interact.css). `:has()` scopes it to that one hint; every other popover keeps its pointer. */
-[data-radix-popper-content-wrapper]:has(> .lx-tip-passthrough) {
-	pointer-events: none;
-}
 
 /* THE EDIT BAR'S STEPS (chrome-parts.tsx EDIT_FIT; useRowFit sets `data-fit` on the row, studio.astro on the pre-paint
  * shell's). `data-out="N"` leaves the row from step N on, into the More menu; `data-in="1"` (the issue pill's short label)
