@@ -24,16 +24,16 @@ None.
 ## Next steps, in order
 1. **P1 · fix the checker's findings, then its card grade**
    - why: #28, one checker reviews and grades
-   - where: docs/src/components/studio/{trash-list.ts,DeletedList.tsx,studio-store.ts,deck-shelf-io.ts}
-   - done when: findings fixed, CI green, screenshots at 1440/820/390 from the preview
-   - evidence: e2e studio-deleted.spec.ts (6 new), unit trash-list/deck-vault tests
-   - verify: E2E_PREBUILT=1 npx playwright test e2e/studio-deleted.spec.ts after npm run build:e2e
-2. **P2 · followups.d note for the Library's own staged deletes**
-   - why: out of scope here, logged per #18
-   - where: followups.d/4457-p3-library-staged-in-deleted.md
-   - done when: committed
-   - evidence: the file
-   - verify: ls followups.d
+   - where: docs/src/components/studio/
+   - done when: findings fixed, CI green
+   - evidence: e2e studio-deleted.spec.ts
+   - verify: the e2e spec, 3 engines
+2. **P2 · screenshots at 1440, 820, 390 from the preview**
+   - why: claim 7
+   - where: the preview
+   - done when: on the card
+   - evidence: the shots
+   - verify: look at them
 
 ## Gotchas met
 - build:e2e takes ~8 min; reuse it with E2E_PREBUILT=1.
