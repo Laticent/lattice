@@ -11,7 +11,7 @@ tags:
   - origin:command-center
 line: refactor-4277
 state: working
-updated: 2026-12-21T14:03:11Z
+updated: 2026-12-21T14:19:20Z
 budget: 1 agent run (Opus), checker a3629b127c7b5d7f8, of 1–2
 goal: CLI vector PDF step into lib/export/cli-pdf.js
 waits_on: none
@@ -19,7 +19,7 @@ unblocks: none
 ---
 
 ## Where it stands
-Code done; PR #4440 ready. Byte matrix 30/30 identical (source and bundle), unit + 78 export integration tests green, checker reviewed plan and code. CI lint failed on the quality ratchet (composePdfInPage moved file); baseline blessed in e198597.
+Rebased on main 3981a610 (real conflict in test/quality/baseline.json, #16); baseline re-blessed in 1500ca38. The 5 new main commits touch no lattice.js, lib/ or build script, so the byte matrix still holds. Waiting on CI, then the card.
 
 ## Open questions
 None.
