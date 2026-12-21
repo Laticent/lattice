@@ -105,7 +105,9 @@ async function readThrough(page: import('@playwright/test').Page, deck: string):
 			ink = await watchInk(page);
 		},
 	});
-	for (let i = 0; i < READ_FRAMES; i++) await stepFrame(page);
+	// 25 frames a call: each call is a traced round trip in the nightly, and the watchers read one window frame by frame
+	// inside a batch (frame-clock.ts `stepFrame`).
+	for (let i = 0; i < Math.ceil(READ_FRAMES / 25); i++) await stepFrame(page, 25);
 	return { lit: await foci(), bursts: await ink() };
 }
 
