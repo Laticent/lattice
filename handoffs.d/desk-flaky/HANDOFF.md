@@ -13,7 +13,7 @@ tags:
 line: desk-flaky
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-21T02:10:33Z
+updated: 2026-12-21T02:13:26Z
 budget: 12-20 2 sessions; 12-21 1 of 4
 goal: every red or flaky test on main has one owner and a root fix
 waits_on: none
