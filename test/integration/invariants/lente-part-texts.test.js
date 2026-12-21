@@ -17,13 +17,12 @@
  * Integration tier: it reads every committed deck (about 3 s). No clock, no network (HARD RULE #32).
  */
 
+const { ROOT } = require('../../helpers/decks.js');
+const { execFileSync } = require('node:child_process');
 const { test, describe, before } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
-
-const ROOT = path.join(__dirname, '..', '..', '..');
+const fs = require('node:fs');
 const { splitSourceToSections } = require(path.join(ROOT, 'test/helpers/engine-section-sources.js'));
 
 let partTexts;
