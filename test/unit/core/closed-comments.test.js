@@ -156,9 +156,10 @@ describe('the skeleton readers answer as the regexes they replaced (seeded diffe
 });
 
 describe('the boundary parser stays linear on unclosed comments (HARD RULE #22)', () => {
-  const { splitSourceToSections } = require(path.join(ROOT, 'lib/core/section-source-split.js'));
+  const { splitSourceToSections } = require(path.join(ROOT, 'test/helpers/engine-section-sources.js'));
 
-  test('splitSourceToSections — a full md.parse on the CLI export path — stays linear', () => {
+  // The oracle runs `bakeSplits` and the deck model's body pass, both on the CLI's render path, over the whole deck.
+  test('bakeSplits and the body model, through the section oracle, stay linear', () => {
     // This was a full `md.parse`: on markdown-it 14.1.1 with no guard, 273 KB of `a <!--` lines took 32.8 s. It
     // now runs the deck model's own block pass (lib/core/deck-model.mjs), where `a <!--` never opens an HTML block,
     // so no mutant of today's path reaches this input and the test is a sentinel: it reads 10 characters per
