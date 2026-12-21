@@ -173,7 +173,7 @@ export function PhotoFormatDialog({ files, onCancel, onConfirm }: { files: File[
 									{!unavailable ? (
 										<span aria-hidden className="block h-1 overflow-hidden rounded-full bg-border/60">
 											{b !== null ? (
-												<span className={cn('block h-full rounded-full transition-[width] duration-300', picked ? 'bg-[var(--accent)]' : 'bg-muted-foreground/40')} style={{ width: `${Math.max(3, Math.round((b / widest) * 100))}%` }} />
+												<span className={cn('block h-full rounded-full transition-transform duration-300 ease-in-out motion-reduce:transition-none', picked ? 'bg-[var(--accent)]' : 'bg-muted-foreground/40')} style={{ transform: `translateX(${Math.max(3, Math.round((b / widest) * 100)) - 100}%)` }} />
 											) : null}
 										</span>
 									) : null}

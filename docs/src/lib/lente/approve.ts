@@ -33,7 +33,7 @@ import type { CutComposed, Doc } from './doc.js';
 import { flat, lineageOf, memberTags, normalizeUnit, revisionMemo, unitMemo, unitReader } from './doc.js';
 import { sha256Hex } from './hash.js';
 import { approvalHash, memberOf } from './project.js';
-import { FULL_LENS_ID, type LensDef, type LensProjection, type LensSlide } from './types.js';
+import { FULL_LENS_ID, isAuthorSideLens, type LensDef, type LensProjection, type LensSlide } from './types.js';
 
 export const APPROVAL_V2 = 'sha256v2:';
 
@@ -46,7 +46,8 @@ export function usesV2Fields(lens: LensDef): boolean {
  *  included (they leave at read, as in the array path). `full` is every unit. An unknown lens has none. */
 export function lensMembers<S>(doc: Doc<S>, lensId: string, def?: LensDef): number[] {
 	const all = doc.units.map((_, i) => i);
-	if (lensId === FULL_LENS_ID) return all;
+	// `full`, and the built-in `author` and `chat` (§3.5), hold every unit; hidden ones leave at read, except for those two.
+	if (lensId === FULL_LENS_ID || isAuthorSideLens(lensId)) return all;
 	const lens = def ?? doc.registry.lenses.find((l) => l.id === lensId);
 	if (!lens) return [];
 	let members: number[];
@@ -256,6 +257,8 @@ export function docLensEligibility<S>(doc: Doc<S>, lensId: string): LensProjecti
 }
 
 function eligibilityOf<S>(doc: Doc<S>, lensId: string): LensProjection {
+	// `author` and `chat` are never a reader's (§3.5): fail closed, as a lens the author hid from readers does.
+	if (isAuthorSideLens(lensId)) return { status: 'unavailable', reason: 'hidden' };
 	const lens = doc.registry.lenses.find((l) => l.id === lensId);
 	if (!lens) return { status: 'unavailable', reason: 'unknown' };
 	// Built on first read and kept: a reader that needs only the indices (./materialize.ts `lensKeep`, which reads

@@ -28,7 +28,7 @@ import { sha256Hex } from './hash.js';
 import { normalizeText, normalizeUnit } from './normalize.js';
 import { parseLensRegistry } from './registry.js';
 import { type LensTagCarrier, parseTagsWith } from './tags.js';
-import { FULL_LENS_ID, type LensDef, type LensLayout, type LensRegistry, type SlideTags } from './types.js';
+import { FULL_LENS_ID, isAuthorSideLens, type LensDef, type LensLayout, type LensRegistry, type SlideTags } from './types.js';
 
 export { normalizeUnit };
 
@@ -977,7 +977,8 @@ function changeOf<S>(a: DocImpl<S>, b: DocImpl<S>, slides: Change['slides'], typ
 export type Page = { readonly slide: SlideId; readonly part: number; readonly piece: number; readonly number: number };
 
 export interface PagesOptions {
-	/** Only this lens's members, in author order (a `single` lens: its first). Absent or `full`: every unit. */
+	/** Only this lens's members, in author order (a `single` lens: its first). Absent or `full`: every unit. `author` or
+	 *  `chat` (built in, §3.5): every unit, hidden ones included. */
 	lens?: LensId;
 	/** How many pieces a unit's last part splits into at the size the caller renders (Lattice: a panes slide the engine
 	 *  splits on a square, tall, story or mobile deck, or one whose panes do not fit). Absent: 1, every unit whole. The
@@ -993,15 +994,15 @@ export interface PagesOptions {
  */
 export function pages<S>(doc: Doc<S>, o: PagesOptions = {}): Page[] {
 	const out: Page[] = [];
-	const lensId = o.lens;
-	const lens = lensId && lensId !== FULL_LENS_ID ? doc.registry.lenses.find((l) => l.id === lensId) : undefined;
-	if (lensId && lensId !== FULL_LENS_ID && !lens) return out;
+	const which = pagesLens(doc, o.lens);
+	if (!which) return out;
+	const { lens, withHidden } = which;
 	const renders = doc.adapter.source.renders;
 	for (let i = 0; i < doc.units.length; i++) {
 		if (lens && !memberTags(doc.tags(i), lens)) continue;
 		const u = doc.units[i];
 		if (renders && !renders(doc.state, i)) continue;
-		if (doc.hidden(i)) {
+		if (doc.hidden(i) && !withHidden) {
 			if (lens?.single) break;
 			continue;
 		}
@@ -1013,6 +1014,16 @@ export function pages<S>(doc: Doc<S>, o: PagesOptions = {}): Page[] {
 		if (lens?.single) break;
 	}
 	return out;
+}
+
+/** Which units `pages` reads for `lensId`: the registry lens whose members it keeps (none: every unit), and whether hidden
+ *  units count; null for a lens the document does not have. `author` and `chat` keep hidden units (§3.5): the author
+ *  edits them, and the chat may read and address them. */
+function pagesLens<S>(doc: Doc<S>, lensId: LensId | undefined): { lens?: LensDef; withHidden: boolean } | null {
+	const withHidden = isAuthorSideLens(lensId);
+	if (!lensId || lensId === FULL_LENS_ID || withHidden) return { withHidden };
+	const lens = doc.registry.lenses.find((l) => l.id === lensId);
+	return lens ? { lens, withHidden } : null;
 }
 
 /** Where one page of a render comes from: part `part` of unit `slide`, piece `piece` of it (spine §7, `pageOf`). */

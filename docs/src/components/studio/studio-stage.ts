@@ -6,7 +6,7 @@
 // render + the vendored fonts + KaTeX/Mermaid/a11y assets) the way
 // single-slide-render.ts does for the in-page preview.
 
-import { resolveTokenColor, stageChromeDecls } from '@/components/studio/present/stage-chrome.js';
+import { resolveTokenColor, stageChromeDecls, stageMotionDecls } from '@/components/studio/present/stage-chrome.js';
 import { buildStageDoc } from '@/components/studio/present/stage-window.js';
 import { A11Y_DEFS } from '@/playground/deck-preview.js';
 import { currentPaletteMode, type SingleSlideOptions } from '@/playground/single-slide-render';
@@ -73,7 +73,7 @@ export async function buildStageDocument(options: SingleSlideOptions, source: st
 		// …and the chrome's palette, resolved HERE because this is the one place that
 		// knows the letterbox. Baked into the document rather than painted after it
 		// opens, so the caption crawl is never rendered against unset tokens.
-		chromeDecls: stageChromeDecls(hexRgb(bg), resolveTokenColor(document.documentElement, '--accent')),
+		chromeDecls: stageChromeDecls(hexRgb(bg), resolveTokenColor(document.documentElement, '--accent')) + stageMotionDecls(document.documentElement),
 		// Echoed in the document's own unload beat, so the console can recognize its
 		// goodbye when `e.source` no longer identifies it (see createStageController).
 		token,
