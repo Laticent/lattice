@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Page, Route } from '@playwright/test';
 import { addPhoto, closeLibrary, openLibraryImages } from './library-fixture';
 import { appendToEditor, CHROME, deckEditorText, deckSwitcher, expect, expectNotice, gotoStudio, isPhone, openStudioMenu, pressNotice, test } from './studio-fixture';
 import { vaultRecords } from './vault-index';
@@ -343,15 +343,14 @@ test.describe('a deck in Deleted at once @crosswidth @webkit-phone @gecko', () =
 		expect(await trashPaths(page)).toEqual([]);
 	});
 
-	// A first visit on an iPhone read the vault for over 35 s in the iOS Simulator (#4457). A built-in deleted then had its
-	// Undo window end before the read did, and its purge, not yet knowing the vault would take its text, ended it for good.
-	// The vault's lock, held from the page's first script, keeps that read from finishing here.
-	test('a built-in deleted before the vault is first read still reaches Deleted, and Restore brings it back', async ({ page }) => {
+	// A first visit on an iPhone read the vault for over 35 s in the iOS Simulator (#4457): a built-in deleted then was left
+	// out of Deleted, and its purge, run before the shelf knew the vault would take its text, ended it for good. Holding
+	// back the vault engine's code (deck-vault, which the first read builds on) makes that read slow here.
+	test('a built-in deleted before the vault is first read is in Deleted at once, and its text reaches the Trash', async ({ page }) => {
 		await decksInVault(page);
-		await page.addInitScript(() => {
-			void navigator.locks.request('lattice-vault', { mode: 'exclusive' }, () => new Promise<void>((let_go) => {
-				(window as unknown as { letVaultGo: () => void }).letVaultGo = let_go;
-			}));
+		const held: Route[] = [];
+		await page.route(/\/_astro\/deck-vault\.[^/]+\.js$/, (route) => {
+			held.push(route);
 		});
 		await gotoStudio(page);
 		await deckSwitcher(page).click();
@@ -360,16 +359,17 @@ test.describe('a deck in Deleted at once @crosswidth @webkit-phone @gecko', () =
 		await page.locator('button[aria-label="Delete Q3 Board Review"]').dispatchEvent('click');
 		await expectNotice(page, /^Deleted “Q3 Board Review”/);
 		await closeMenu(page);
+		expect(held.length).toBeGreaterThan(0); // the first read is still out
+
+		await openDeletedFromSwitcher(page);
+		await expect(deletedRow(page, 'Q3 Board Review')).toHaveAttribute('data-staged', '');
 		await page.clock.runFor(8000); // the Undo window ends while the vault is still unread
 		await page.clock.resume(); // flaky-ok: time runs again after the stopped window; every step after waits on a signal
+		await expect(deletedRow(page, 'Q3 Board Review')).toBeVisible();
 
-		await page.evaluate(() => (window as unknown as { letVaultGo: () => void }).letVaultGo());
+		for (const r of held.splice(0)) await r.continue();
+		await page.unroute(/\/_astro\/deck-vault\.[^/]+\.js$/);
 		await expect.poll(() => trashPaths(page), { timeout: 30_000 }).toContain('Decks/q3-board.md');
-		await openDeletedFromSwitcher(page);
-		const row = deletedRow(page, 'Q3 Board Review');
-		await row.getByRole('button', { name: 'Restore “Q3 Board Review”' }).click();
-		await expectNotice(page, 'Restored “Q3 Board Review”');
-		await deckSwitcher(page).click();
-		await expect(page.getByRole('menuitem').filter({ hasText: 'Q3 Board Review' }).first()).toBeVisible();
+		await expect(deletedRow(page, 'Q3 Board Review')).toBeVisible();
 	});
 });
