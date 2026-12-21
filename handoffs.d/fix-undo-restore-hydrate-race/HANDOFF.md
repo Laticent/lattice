@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: undo-restore-flake
 state: working
-updated: 2026-12-21T14:09:14Z
+updated: 2026-12-21T14:27:19Z
 budget: 1 agent run (Opus)
 goal: fix the studio-deleted Undo flake at its root
 waits_on: none
@@ -16,7 +16,7 @@ unblocks: none
 ---
 
 ## Where it stands
-50af2d46: the fix (hydrate skips staged ids), unit test, new forcing e2e, changeset. Draft PR #4442. Failing arm red on main (desktop, gecko); green with the fix. Repeat-green and under-load runs in progress; a low-effort checker is reviewing the proof plan.
+Fix, unit test, forcing e2e and changeset pushed on #4442. Failing arms red on main; branch green: 32/32 on 4 projects, 40/40 under load, unit 10/10 and 5/5 under load. Ghost deck shown to lose typed text on main. Next: ready for review, CI, checker code review and grade, card.
 
 ## Open questions
 None.
