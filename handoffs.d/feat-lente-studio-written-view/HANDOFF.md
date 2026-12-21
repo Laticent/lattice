@@ -9,7 +9,7 @@ tags:
   - line:lente-code-complete
 line: lente-code-complete
 state: working
-updated: 2026-12-21T16:27:20Z
+updated: 2026-12-21T16:49:26Z
 budget: 1 agent run (Opus), one checker reused for PR 3 and PR 4
 goal: Lente PR 3, the Studio reads Lente's written slides
 waits_on: none
@@ -17,7 +17,7 @@ unblocks: Lente PR 4 (panes through pages)
 ---
 
 ## Where it stands
-Commits: b9e4ebbd BOM fix (closes 4433-p3), 3a66d2ca the written view (census 9 → 4), a101d15b F2 lint test, ecfbea72 and c6495325 the checker's splice fixes (replace never merges slides; delete keeps untouched bytes and the next slide's indent; CRLF). Checker reviewed plan and code; the re-review's one blocker is fixed. Evidence: deck-lint and coach output 0 diffs on 4,582 files; splice differs from main only on the named shapes plus blank lines; docs vitest 880 files green; e2e smoke desktop 218 passed; studio eager JS 632.6 KB gz (ceiling 635.4). A ❓ card on #4448 asks the owner about followups.d/2874-p3 (default 21:00 UTC: its own PR after PR 3).
+Commits: b9e4ebbd BOM fix (closes 4433-p3), 3a66d2ca the written view (census 9 → 4), a101d15b F2 lint test, ecfbea72 and c6495325 the checker's splice fixes, 10fc99d8 the complexity refactor (quality ratchet) (replace never merges slides; delete keeps untouched bytes and the next slide's indent; CRLF). Checker reviewed plan and code; the re-review's one blocker is fixed. Evidence: deck-lint and coach output 0 diffs on 4,582 files; splice differs from main only on the named shapes plus blank lines; docs vitest 880 files green; e2e smoke desktop 218 passed; studio eager JS 632.6 KB gz (ceiling 635.4). A ❓ card on #4448 asks the owner about followups.d/2874-p3 (default 21:00 UTC: its own PR after PR 3).
 
 ## Open questions
 None.
