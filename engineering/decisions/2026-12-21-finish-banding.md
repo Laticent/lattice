@@ -80,7 +80,23 @@ the browser's CSS gradient. So **the browser does not smooth the fade on that ma
 smoothed fixes it. Screenshots could not show this: the chat delivers them as WebP, and WebP alone took a smooth
 render's step ripple from 0.06 to 0.34-0.38 levels, the same as every one of the owner's screenshots.
 
-Not yet known: whether the original rings were in Firefox or in Lattice Studio Desktop (WebView2, Chromium).
+The original rings were in Lattice Studio, Firefox, presenting with Stage, full screen.
+
+The owner's `about:support` (Firefox 160, Windows 10 1703) traces the whole pipeline:
+
+| Step | What the machine reports | Can it add or remove steps? |
+|---|---|---|
+| Drawing the CSS glow | WebRender on the GPU: NVIDIA Quadro M1200 through Direct3D 11 / ANGLE (the Intel HD 630 is idle) | **Yes: the suspect** |
+| Compositing | WebRender Layer Compositor (DirectComposition); no hardware stretching | No: copies pixels |
+| Color management | the display profile is plain sRGB IEC 61966-2.1, so the correction is identity | No |
+| Output | 1920×1080 @ 60 Hz, SDR, `RGB_FULL_G22_NONE_P709` (8-bit sRGB), DPR 1.25 | No: 8 bits in, 8 bits out |
+| Panel | not reported (it could be 6-bit with dithering) | ruled out by the test below |
+
+Version 3's fine dither crosses every step after the drawing and reaches the eye intact, and the owner sees it as
+smooth. So compositing, color management, output and panel carry 8-bit pixels faithfully. The steps in version 1 are
+made **before** that, when Firefox's WebRender draws the CSS gradient into 8-bit pixels without dithering. A glow that
+arrives as finished, dithered pixels bypasses that one step, in any browser. The machine also has what a painter needs:
+WebGL 2 with float textures, and accelerated Canvas 2D.
 
 Cost of painting it ourselves, measured on the test page's plain-JS painter (headless Chromium, software): 250 ms at
 1536×864 @1.25, 280 ms at 1080p, 1.4 s at 4K per full repaint. Too slow as written; a GPU (WebGL) fragment painter with
