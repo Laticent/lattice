@@ -12,9 +12,9 @@ tags:
   - origin:command-center
 line: desk-flaky
 state: working
-checkpoint: 25% (picard)
-updated: 2026-12-21T02:14:51Z
-budget: 12-20 2 sessions; 12-21 1 of 4
+checkpoint: 50% (picard)
+updated: 2026-12-21T16:08:58Z
+budget: 12-21 4 of 4 sessions (full)
 goal: every red or flaky test on main has one owner and a root fix
 waits_on: none
 unblocks: a green merge queue for every desk
@@ -71,6 +71,14 @@ Lente bench rows (followups 4351-p1, 4382-p1): owned by session_01DPMMjEDDToCs6N
 Watch (witness claims, no artifact): compose-layout-button:85 [gecko], 1x on #4353's branch under full-suite load; undo-switch-race:52 [gecko], 1x on #4381's branch, 40/40 on the branch and on main. Failure body: the boot slot held the restored deck without the keystroke after 15 s. Not red: present-guide, present-beat and present-delivery step one runFor per frame under trace.
 Still unowned from 12-19: tools/verify-narrated-player.mjs times out at #lp-play on main. Draft #4393 (phone-sheet, paused session) did not go red in the 12-20 nightly.
 
+12-21 16:10Z, 52% checkpoint.
+Verified on main by Studio nightly 50798911860 (eb72800): stage-guide 35.5 s, present-guide, library-deck-import all green.
+Merged 12-21, checked on main: #4425 f826956 (iPhone first visit: sw.js cold module fetches no longer wait behind cache writes; simulator main 1/3 red, fix 9/9 green, owner "ok 4425" on a real iPhone), #4424 afb4213 (lint-coverage gate probes in a temp mirror; marp-slide-only ENOENT), #4444 e840e3a, #4445 293ff91, #4446 1296a9c (the 3 test-only reds of the 12-21 nightly).
+Open: #4442 (ghost deck after Undo on a restore, product, card HIGH at 1c20499; structural cap: natural race 0/66, a gecko nightly after merge lifts it), waiting on the owner's merge word. Session session_01DPMMjJKBk4a5rhwbdBM7Md.
+Owner's question pending via the command center: shards 5/6 hit the 45-min Studio E2E step cap while passing; #4440's docs-test hit its 20-min cap on a slow runner (npm ci 6m vs 1m). A CI decision (cap/split) or a slow-spec census by the optimization desk.
+macOS today: 4 diagnosis + 12 on the owner's grant (b9025db6) + 1 lint harness during the hold (reported to the command center).
+Rejected as not flakes: player-host-parity (#4403's own fixture rename, re-blessed there); #4440 docs-test cancel (slow runner).
+
 ## Owner's word
 - 2026-12-18, command-center event 930135cb-df6d-4ab8-80fb-2e46b3b75cbe, on diag/first-render-repeat: "Fold notes, then delete (Recommended)". Fold commits 443e522, ca29e93 and e82e38e into followups.d/3368-p1, then delete the branch. The same event also covered "run the macOS iPhone suites" (command center, 12-18).
 
@@ -88,28 +96,31 @@ Still unowned from 12-19: tools/verify-narrated-player.mjs times out at #lp-play
 - 2026-12-20, command-center event 96e8e4b7-7822-84bb-a9b2-78befa0371b7: LATTICE_ACTOR=picard. Sign new commits, comments and cards.
 - 2026-12-20, command-center event 878ac8e1-156b-494d-8a21-39b1ba0b220c: "Start the flake desk".
 
+- 2026-12-21, command-center event b9025db6-0e80-4d16-be88-820d3df9370d: "12 runs is fine. didn't we solve this kind of problem before?" (macOS for #4425).
+- 2026-12-21, desk event 2a62a556-d3dd-8175-b9de-05a718bfd700: "ok 4425" (real-iPhone first visit on the preview).
+
 ## Open questions
 None of the desk's own.
 
 ## Next steps, in order
-1. **P1 · Read the 12-21 Studio nightly on main**
-   - why: proves #4399 #4400 #4404 #4406 #4409 on main
-   - where: Studio E2E nightly, about 10:20Z
-   - done when: the fixed specs are green; any new red has one owner
+1. **P1 · Read the 12-22 Studio nightly**
+   - why: proves #4444 #4445 #4446 on main
+   - where: Studio E2E nightly on main
+   - done when: those specs green; new reds owned
    - evidence: run URL
-   - verify: the 12:30Z reminder
-2. **P1 · Drive the iPhone chat-storage red to a root fix**
-   - why: red on main; maybe a user-facing iPhone bug
-   - where: draft #4422
-   - done when: fix merged and the iPhone suite green on main
-   - evidence: the suite run on main
-   - verify: platform-suites run on main
-3. **P2 · Hold the witness claims**
-   - why: two gecko reds with no trace
-   - where: compose-layout-button:85, undo-switch-race:52
-   - done when: the next red is traced and owned
-   - evidence: the trace from that red
-   - verify: nightlies and session reports
+   - verify: the 12-22 13:00Z reminder
+2. **P1 · Land #4442 and check gecko**
+   - why: product fix for a ghost deck
+   - where: #4442, then the gecko nightly
+   - done when: merged and studio-deleted green
+   - evidence: the nightly run
+   - verify: git log origin/main
+3. **P2 · Shard and docs-test timeouts**
+   - why: the suite grew into its CI caps
+   - where: the owner's answer via the command center
+   - done when: decided and routed
+   - evidence: the owner's word
+   - verify: the next nightly's shard times
 
 ## Gotchas met
 - create_session works from this desk with tags flaky-test, origin:desk-flaky and claim:test (12-18). A desk:flaky tag on a child is refused by desk-guard.
