@@ -28,10 +28,21 @@ export type StyleCheck = {
 	digest: string | null;
 };
 
-/** The frame's document: the stylesheet and the sections, sanitized, at the deck's slide size. */
-function frameDoc(deck: CheckDeck, width: number): string {
+/** The text of every `<style>` a slide carries. The engine leaves a deck's own `<style>` blocks in the slide markup (a
+ *  rule like `section:nth-of-type(4) p`, #2053's case), and the markup sanitizer drops `<style>` elements, so they are
+ *  read out here, by a parse that runs nothing, and reach the frame through the style sanitizer instead (#22). */
+function slideStyles(sections: string[], parse: DOMParser): string {
+	const out: string[] = [];
+	for (const s of sections) for (const el of parse.parseFromString(s, 'text/html').querySelectorAll('style')) out.push(el.textContent ?? '');
+	return out.join('\n');
+}
+
+/** The frame's document: the stylesheet, the slides' own style blocks and the sections, each sanitized, at the deck's
+ *  slide size. */
+function frameDoc(deck: CheckDeck, width: number, parse: DOMParser): string {
 	const slides = deck.sections.map((s) => sanitizeSlideHtml(s)).join('\n');
-	return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${sanitizeStyleText(deck.css)}</style></head><body style="margin:0;width:${width}px"><main id="deck">${slides}</main></body></html>`;
+	const css = sanitizeStyleText(`${deck.css}\n${slideStyles(deck.sections, parse)}`);
+	return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${css}</style></head><body style="margin:0;width:${width}px"><main id="deck">${slides}</main></body></html>`;
 }
 
 /** Read `indices` of `deck` in a hidden, laid-out, script-less frame, then remove it. */
@@ -44,7 +55,7 @@ async function readInFrame(deck: CheckDeck, indices: number[], width: number, ho
 	frame.style.cssText = `position:fixed;left:-100000px;top:0;width:${width}px;height:800px;border:0;visibility:hidden;pointer-events:none`;
 	try {
 		const loaded = new Promise<void>((resolve) => frame.addEventListener('load', () => resolve(), { once: true }));
-		writeSrcdoc(frame, frameDoc(deck, width), host);
+		writeSrcdoc(frame, frameDoc(deck, width, new DOMParser()), host);
 		await loaded;
 		const doc = frame.contentDocument;
 		if (!doc) throw new Error('the check frame has no document');

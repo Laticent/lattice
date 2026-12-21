@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: shipped
 summary: >
   Lente becomes the deck's state machine: one incremental object per open deck that holds its outline (sections,
   written slides, parts, panes), its source pages and every lens cut from them, and hands out either the deck with its
@@ -920,10 +920,21 @@ marker, `data-lat-section`); on a 38-slide and a 232-slide deck every kept slide
 2.2 s at 232, against exports of 15 s and 72 s, over the 1 s the desk aimed for, so "every export or at approval only"
 went to the owner (#4137 issuecomment-7677472576), who chose every export (command center event cf1cab73).
 
-**Not built yet: approve with differences shown.** Approval v2 (slice 6) carries the `styles` field, but writes it as
-none: the Studio does not yet run this check in its preview, so it cannot show the author a difference to accept. Until
-it does, `--lens` refuses an export on any difference, and the author's way out is to select the slide by a class.
-Follow-up: `followups.d/4137-p2-approve-with-style-differences.md`.
+**Built: approve with differences shown (2026-12-21, the Lente plan's PR 8).** The comparison moved to
+`lib/core/lens-drift.mjs`, one source for the CLI (lens-guard.js, its Puppeteer host) and the Studio (two hidden,
+script-less frames, markup through `sanitizeSlideHtml`, CSS through `sanitizeStyleText`). The Lenses panel's Check styles
+lists each kept slide that looks different, and Approve after a check records the differences' digest in the lens's
+`styles:` (only when the check ran on the deck as it stands; an edit clears it). The pre-image's last slot is that digest
+or null, so a lens approved with none hashes as it always did, and editing `styles:` by hand drifts the approval.
+`--lens` exports when the differences it finds have the approved digest, and refuses any other, naming both digests.
+
+The digest binds what a reader sees, not the machine: each entry is the lens page, the element's ordinal in its slide,
+the element, the field and its two values, with a box size reduced to zero area or not (pixels depend on fonts; a
+collapse to nothing hides content). So an approved resize does not cover a later collapse, and two `<p>` on one slide
+stay apart. The Studio's sheet and the CLI's are built by different paths; where they still disagree, the CLI refuses
+(fail closed). The check compares display, visibility, opacity, box size and pseudo-element content, not color, clip,
+transform or font size: white-on-white text passes it, as before. And it reads slides laid out as the HTML export lays
+them out, which a PDF does not always match (`followups.d/4137-p2-lens-check-page-differs-from-pdf.md`).
 
 **A bound.** The check runs where the CLI renders. A `.lattice` output (`lattice deck.md lens.lattice --lens brief`) is
 source, not a render, so the check cannot run on it, and a deck whose CSS selects by position could restyle a slide when
