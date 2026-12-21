@@ -113,14 +113,15 @@ test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 		const row = deletedRow(page, 'Locked deck');
 		await expect(row).toBeVisible();
 
-		// Another tab in the middle of a write: it holds the vault's lock shared, as a save does, so this tab's reads go on
-		// and the Restore, which needs it to itself, waits. On iOS a tab that went to the background mid-write keeps it so.
+		// Another tab holds the vault's lock to itself, as its Trash purge or blob sweep does (and a shared hold does as much
+		// once any tab queues for it alone: later requests wait behind that one). On iOS a tab that goes to the background
+		// in the middle of one is suspended with the lock and keeps it until it is opened again.
 		const other = await page.context().newPage();
 		await gotoStudio(other);
 		await other.evaluate(
 			() =>
 				new Promise<void>((held) => {
-					void navigator.locks.request('lattice-vault', { mode: 'shared' }, () => {
+					void navigator.locks.request('lattice-vault', { mode: 'exclusive' }, () => {
 						held();
 						return new Promise<void>((let_go) => {
 							(window as unknown as { letGo: () => void }).letGo = let_go;
