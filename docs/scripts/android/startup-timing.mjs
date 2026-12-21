@@ -66,8 +66,9 @@ async function input(page) {
 				requestAnimationFrame(tick);
 			}),
 		{ title: DECK.next, slideIndex: DECK.slideIndex + 1 },
-	);
-	await btn.tap();
+	).catch((e) => ({ downAt: null, clearAt: null, why: `page gone: ${String(e.message || e).slice(0, 120)}` }));
+	// A tap, and a mouse click when the context has no touch: either way one pointerdown.
+	await btn.tap().catch(() => btn.click());
 	const r = await watch;
 	if (r.clearAt == null || r.downAt == null) return { outcome: 'timeout', waitingOn: r.why ?? 'no pointerdown' };
 	return { outcome: 'ok', inputToClearMs: Math.round(r.clearAt - r.downAt) };
@@ -79,6 +80,8 @@ for (let round = 0; round < RUNS; round++) {
 	for (const arm of arms) {
 		const page = await ctx.newPage();
 		const rec = { arm: arm.label, round };
+		page.on('crash', () => (rec.crashed = true));
+		page.on('close', () => (rec.closedAt ??= Date.now()));
 		try {
 			await cold(page);
 			await page.goto(arm.url, { waitUntil: 'commit' });
@@ -87,9 +90,11 @@ for (let round = 0; round < RUNS; round++) {
 			Object.assign(rec, { outcome: s.timedOut ? 'timeout' : 'ok', marks: s.marks, waitingOn: s.timedOut ? s.why : null });
 			if (!s.timedOut) rec.input = await input(page);
 		} catch (e) {
-			Object.assign(rec, { outcome: 'error', waitingOn: String(e.message || e).slice(0, 200) });
+			if (!rec.marks) Object.assign(rec, { outcome: 'error', waitingOn: String(e.message || e).slice(0, 200) });
+			else rec.input = { outcome: 'error', why: String(e.message || e).slice(0, 200) };
 		}
-		await page.close();
+		await page.close().catch(() => {});
+		delete rec.closedAt;
 		records.push(rec);
 		process.stderr.write(`round ${round + 1}/${RUNS} ${arm.label}: clear ${rec.marks?.clear ?? '-'} workspace ${rec.marks?.workspace ?? '-'} input ${rec.input?.inputToClearMs ?? rec.input?.outcome ?? '-'}\n`);
 	}
