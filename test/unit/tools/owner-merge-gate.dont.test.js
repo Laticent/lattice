@@ -130,3 +130,57 @@ test('"don\'t forget to update the docs" after "merge #3810" leaves #3810 approv
   assert.notEqual(arm("don't merge"), '', '"don\'t merge" still takes it back');
   assert.notEqual(arm("don't"), '', 'a bare "don\'t" still takes it back');
 });
+
+// An unclear stop holds and is put to the owner at once (owner, 2026-12-21, event 4808e17c: "we should use
+// to the question tool to ask for immediate clarification"): "I said no" and "don't need it".
+test('an unclear stop ("I said no", "don\'t need it") holds and names its sentence for the owner', () => {
+  const UNCLEAR = [
+    ['I said no', 'all', 'I said no'],
+    ['I said no to that', 'all', 'I said no to that'],
+    ['i said no.', 'all', 'i said no'],
+    ["don't need it", 'all', "don't need it"],
+    ["dont need this one", 'all', 'dont need this one'],
+    ["#4405? don't need it", 'all', "don't need it"],
+    ["don't need it, merge 4410", 'all', "don't need it, merge 4410"],
+    ["merge #4410. don't need it", 'all', "don't need it"],
+    ["don't need them", 'group', "don't need them"],
+  ];
+  for (const [text, want, sentence] of UNCLEAR) {
+    const r = g.revocations(text);
+    assert.equal(reading(text), want, text);
+    assert.deepEqual(r.unclear, [sentence], `${text}: named for the owner`);
+  }
+  // Not unclear: talk, or a clear stop beside it (then it is a plain stop).
+  for (const text of ["tests that don't need to test toast", 'the test said no errors', "don't need to rush the docs", 'the linter said no', 'CI said no, so I fixed it', 'he said no']) {
+    assert.equal(g.revocations(text).unclear, undefined, text);
+  }
+  assert.equal(g.revocations("don't need it. stop.").unclear, undefined, 'a clear stop beside it is a plain stop');
+  assert.equal(reading("don't need it. stop."), 'all');
+  // Beside a stop of one PR, that stop keeps its reach: nothing is widened and nothing is asked (checker).
+  for (const text of ['hold #4400. I said no', "hold #4400. don't need it", "stop #4400. we don't need it"]) {
+    assert.equal(reading(text), '#4400', text);
+    assert.equal(g.revocations(text).unclear, undefined, text);
+  }
+  // "I said no merges" is a plain stop of every merge.
+  for (const text of ['I said no merges', 'I said no merging today']) {
+    assert.equal(reading(text), 'all', text);
+    assert.equal(g.revocations(text).unclear, undefined, text);
+  }
+});
+
+test('the gate refuses an unclear stop with "ask the owner now", and a later merge word clears it', () => {
+  const at = (min) => new Date(Date.parse('2026-12-21T10:00:00.000Z') + min * 60_000).toISOString();
+  const typed = (text, min, uuid = `t${min}`) => ({ type: 'user', origin: { kind: 'human' }, timestamp: at(min), uuid, message: { content: text } });
+  const pushedAt = () => Date.parse(at(0)) - 60_000;
+  const arm = (rows, words) => g.armDecision({ rows, pr: 3810, words, pushedAt, now: Date.parse(at(9)) });
+  for (const later of ['I said no', "don't need it", "don't need it, merge 4410"]) {
+    assert.equal(arm([typed('merge #3810', 0, 'w'), typed(later, 1)], ['w']), `held: unclear stop, ask the owner now: "${later}"`, later);
+  }
+  // A merge word and an unclear stop in one message: held, never merged on a guess.
+  assert.equal(arm([typed("merge #3810. don't need it", 0, 'w')], ['w']), `held: unclear stop, ask the owner now: "don't need it"`);
+  // A revert held by an unclear stop is asked about too.
+  const revert = g.armDecision({ rows: [typed('revert #3810', 0, 'r'), typed('I said no', 1)], pr: 3810, words: ['r'], kind: 'revert', pushedAt, now: Date.parse(at(9)) });
+  assert.match(revert, /held: unclear stop, ask the owner now: "I said no"/);
+  // The owner's answer, a new merge word, approves again.
+  assert.equal(arm([typed('merge #3810', 0, 'w'), typed('I said no', 1), typed('merge #3810', 2, 'w2')], ['w2']), '');
+});

@@ -166,6 +166,20 @@
        arm-batch never call the model, so they stay replayable; AI never approves a merge;
      - **stop**, which holds: anything else (`hey stop`, `put a hold on it`, `I think cancel might be best`).
      A message is borderline only when nothing else in it stops.
+     **An unclear stop is asked about at once** (owner, 2026-12-21, event `4808e17c`: "we should use to
+     the question tool to ask for immediate clarification"). `I said no`, `I said no to that` and
+     `don't need it` (also with `this`, `that`, `them`, `this one`) may stop a merge or may be talk, so
+     they neither stop it outright
+     nor pass as talk: they hold, in any message, even one that also says `merge #N` (`don't need it,
+     merge 4410`, `merge #4410. don't need it`), and arm-batch and the gate refuse with
+     `held: unclear stop, ask the owner now: "<sentence>"` (`UNCLEAR_STOP` in
+     tools/cabina/core/words.mjs). The command center puts one AskUserQuestion to the owner the same turn,
+     "Did you mean to stop the merge of #N?", with `merge #N` and `stop #N` options; the answer decides,
+     and the reader is skipped. A revert is held and asked about the same way. A message is unclear only
+     when nothing else in it stops; then the other stop keeps its own reach (`hold #N. I said no` holds
+     #N only). Someone else's no (`the linter said no`) is talk; `I said no merges` is a plain stop. Like
+     any stop of every merge, an unclear stop ends `afk`. It does not dequeue a PR already queued, so the
+     question goes out the same turn.
      An answer to a question is the owner's answer to that question only (owner, 2026-12-12, event
      `50f93592`: "the goal is to stop only the prs i say hold. everything else have their own answer").
      Only a merge pick merges: any other answer to a merge question (one that offers a `merge #N`

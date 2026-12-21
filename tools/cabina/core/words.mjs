@@ -263,9 +263,46 @@ export function revocations(text) {
       }
     }
   }
+  // "I said no merges", "no more merging": a stop of every merge, whatever else the message says.
+  for (let i = 0; i + 1 < ends.length; i++) if (NO_MERGES.test(t.slice(ends[i] + 1, ends[i + 1]))) out.all = true;
   if (out.borderline) keepBorderlineIfAlone(out, t);
+  // An unclear stop holds and is put to the owner at once, whatever else the message approves. When
+  // something else in the message stops, that stop keeps its own reach and nothing is asked.
+  const unclear = [];
+  let unclearGroup = false;
+  for (let i = 0; i + 1 < ends.length; i++) {
+    const sentence = t.slice(ends[i] + 1, ends[i + 1]);
+    if (!UNCLEAR_STOP.test(sentence)) continue;
+    unclear.push(sentence.trim());
+    if (GROUP.test(sentence)) unclearGroup = true;
+  }
+  if (unclear.length && !stopsBeside(t, unclear)) {
+    out.unclear = unclear;
+    if (unclearGroup) out.group = true;
+    else out.all = true;
+  }
   return out;
 }
+
+/**
+ * An unclear stop: words that may stop a merge or may be talk, which the owner wants asked about at once
+ * (owner, 2026-12-21, event 4808e17c: "we should use to the question tool to ask for immediate
+ * clarification"). "I said no", "I said no to that" and "don't need it" ("#4405? don't need it", "don't need it, merge
+ * 4410"). Someone else's no ("the linter said no") is talk. A message is unclear only when nothing else in it
+ * stops; then the other stop keeps its own reach ("hold #N. I said no" holds #N only).
+ * It holds like a stop and names its sentence in `unclear`, so the gate refuses with "ask the owner now"
+ * and the command center asks the owner in a question, never the reader. PURE.
+ */
+const UNCLEAR_STOP = /\b(?:do\s*n[o']?t|don'?t|dont)\s+need\s+(?:it|this|that|them|these|those|'?em)(?:\s+(?:one|ones|anymore|now))?\s*(?:$|[,;:!?\n—–-])|\bi\s+said\s+no(?:\s+to\s+(?:it|this|that|them))?\s*(?:$|[,;:!?\n—–-])/i;
+/** Whether `text` stops anything once its unclear `sentences` are taken out. PURE. */
+function stopsBeside(text, sentences) {
+  let rest = text;
+  for (const u of sentences) rest = rest.replace(u, ' ');
+  const r = revocations(rest);
+  return r.all || r.group || r.prs.size > 0;
+}
+/** "I said no merges", "no more merging today": a plain stop of every merge. */
+const NO_MERGES = /\bno\s+(?:more\s+)?merg(?:es|ing)\b/i;
 
 /**
  * How a clear stop in a sentence that names no PR reads: 'stop', 'talk' or 'borderline' (owner's pick A,
@@ -336,7 +373,7 @@ export const mergeTalk = (text) => MERGE_TALK.test(unquoted(clean(text)));
 export function bareStop(text) {
   const t = unquoted(clean(text));
   const r = revocations(text);
-  if (!r.all || r.group || r.prs.size || r.keep.size || r.borderline || MERGE_TALK.test(t)) return [];
+  if (!r.all || r.group || r.prs.size || r.keep.size || r.borderline || r.unclear || MERGE_TALK.test(t)) return [];
   const ends = [-1, ...[...t.matchAll(SENTENCE_END)].map((m) => m.index), t.length];
   const sentences = [];
   for (let i = 0; i + 1 < ends.length; i++) {

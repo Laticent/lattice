@@ -757,9 +757,46 @@ function revocations(text) {
       }
     }
   }
+  // "I said no merges", "no more merging": a stop of every merge, whatever else the message says.
+  for (let i = 0; i + 1 < ends.length; i++) if (NO_MERGES.test(t.slice(ends[i] + 1, ends[i + 1]))) out.all = true;
   if (out.borderline) keepBorderlineIfAlone(out, t);
+  // An unclear stop holds and is put to the owner at once, whatever else the message approves. When
+  // something else in the message stops, that stop keeps its own reach and nothing is asked.
+  const unclear = [];
+  let unclearGroup = false;
+  for (let i = 0; i + 1 < ends.length; i++) {
+    const sentence = t.slice(ends[i] + 1, ends[i + 1]);
+    if (!UNCLEAR_STOP.test(sentence)) continue;
+    unclear.push(sentence.trim());
+    if (GROUP.test(sentence)) unclearGroup = true;
+  }
+  if (unclear.length && !stopsBeside(t, unclear)) {
+    out.unclear = unclear;
+    if (unclearGroup) out.group = true;
+    else out.all = true;
+  }
   return out;
 }
+
+/**
+ * An unclear stop: words that may stop a merge or may be talk, which the owner wants asked about at once
+ * (owner, 2026-12-21, event 4808e17c: "we should use to the question tool to ask for immediate
+ * clarification"). "I said no", "I said no to that" and "don't need it" ("#4405? don't need it", "don't need it, merge
+ * 4410"). Someone else's no ("the linter said no") is talk. A message is unclear only when nothing else in it
+ * stops; then the other stop keeps its own reach ("hold #N. I said no" holds #N only).
+ * It holds like a stop and names its sentence in `unclear`, so the gate refuses with "ask the owner now"
+ * and the command center asks the owner in a question, never the reader. PURE.
+ */
+const UNCLEAR_STOP = /\b(?:do\s*n[o']?t|don'?t|dont)\s+need\s+(?:it|this|that|them|these|those|'?em)(?:\s+(?:one|ones|anymore|now))?\s*(?:$|[,;:!?\n—–-])|\bi\s+said\s+no(?:\s+to\s+(?:it|this|that|them))?\s*(?:$|[,;:!?\n—–-])/i;
+/** Whether `text` stops anything once its unclear `sentences` are taken out. PURE. */
+function stopsBeside(text, sentences) {
+  let rest = text;
+  for (const u of sentences) rest = rest.replace(u, ' ');
+  const r = revocations(rest);
+  return r.all || r.group || r.prs.size > 0;
+}
+/** "I said no merges", "no more merging today": a plain stop of every merge. */
+const NO_MERGES = /\bno\s+(?:more\s+)?merg(?:es|ing)\b/i;
 
 /**
  * How a clear stop in a sentence that names no PR reads: 'stop', 'talk' or 'borderline' (owner's pick A,
@@ -830,7 +867,7 @@ const mergeTalk = (text) => MERGE_TALK.test(unquoted(clean(text)));
 function bareStop(text) {
   const t = unquoted(clean(text));
   const r = revocations(text);
-  if (!r.all || r.group || r.prs.size || r.keep.size || r.borderline || MERGE_TALK.test(t)) return [];
+  if (!r.all || r.group || r.prs.size || r.keep.size || r.borderline || r.unclear || MERGE_TALK.test(t)) return [];
   const ends = [-1, ...[...t.matchAll(SENTENCE_END)].map((m) => m.index), t.length];
   const sentences = [];
   for (let i = 0; i + 1 < ends.length; i++) {
@@ -1058,7 +1095,7 @@ function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever, afkHou
       }
       // A stop of every merge that holds outright (not one held for the reader) clears every arm before it.
       const r = o.stop || (o.typed ? revocations(o.text) : null);
-      if (r?.all && !r.borderline && !(o.msgAt <= cleared)) cleared = o.msgAt;
+      if (r?.all && !r.borderline && !r.unclear && !(o.msgAt <= cleared)) cleared = o.msgAt;
     });
   }
 
@@ -1222,6 +1259,11 @@ function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever, afkHou
    * or ''. A borderline stop holds like any stop; this names it so the owner is asked, not guessed at.
    */
   function borderlineHold(rows, pr) {
+    return lastStop(rows, pr)?.borderline?.[0] || '';
+  }
+
+  /** The owner's latest stop that reaches #pr (`revocations`' shape), or null. PURE. */
+  function lastStop(rows, pr) {
     const questions = mergeQuestions(rows);
     let last = null;
     for (const o of ownerTexts(rows)) {
@@ -1229,14 +1271,27 @@ function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever, afkHou
       const r = o.stop || revocations(o.text);
       if (stopHits(r, pr, questions.filter((x) => !(x.at > o.msgAt)).at(-1))) last = r;
     }
-    return last?.borderline?.[0] || '';
+    return last;
+  }
+
+  /**
+   * Why #pr is held for the owner to clarify, or '': an unclear stop ("I said no", "don't need it") is
+   * asked at once in a question (owner, 2026-12-21, event 4808e17c); a borderline one goes to the reader.
+   */
+  function heldFor(rows, pr) {
+    const last = lastStop(rows, pr);
+    if (last?.unclear?.[0]) return `held: unclear stop, ask the owner now: "${last.unclear[0]}"`;
+    if (last?.borderline?.[0]) return `held: borderline stop word, ask the owner: "${last.borderline[0]}"`;
+    return '';
   }
 
   /** Why the owner's named words do not approve #pr: a borderline hold names its sentence. */
   function notApproved(rows, pr, words, kind, withHint) {
     // A stop the owner has since overridden with a new word is no hold to ask about: name the live word.
-    const held = kind === 'merge' && !approvals(rows, pr).length ? borderlineHold(rows, pr) : '';
-    if (held) return withHint(`held: borderline stop word, ask the owner: "${held}"`);
+    // A revert is held for an unclear stop too (asked at once); the borderline reader reads merges only.
+    const found = !approvals(rows, pr, kind).length ? heldFor(rows, pr) : '';
+    const held = kind === 'merge' || found.startsWith('held: unclear') ? found : '';
+    if (held) return withHint(held);
     return withHint(`the owner's word ${words.join(', ')} does not ${kind === 'revert' ? 'revert' : 'approve'} #${pr}, or a later stop took it back`);
   }
 
@@ -1244,8 +1299,8 @@ function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever, afkHou
   function wordRefusal(rows, repo, pr, pushedAt) {
     const at = approvedAt(rows, pr);
     if (at === null) {
-      const held = borderlineHold(rows, pr);
-      if (held) return `held: borderline stop word, ask the owner: "${held}"`;
+      const held = heldFor(rows, pr);
+      if (held) return held;
       return `the owner has not said "merge #${pr}" in this session, or stopped it since`;
     }
     if (Number.isNaN(at)) return `the owner's "merge #${pr}" has no time in the transcript, so its head cannot be checked; ask again`;
