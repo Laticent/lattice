@@ -1,5 +1,5 @@
 ---
-title: 🗂️ Refactor ·
+title: 🗂️ Refactor · plan 4277, then the save path 4278
 owner: John Luke Picard · session_01DPMMjHeFgKHPoTsZwH8hvu
 branch: chore/studio-local-save
 pr: 4435
@@ -9,7 +9,7 @@ tags:
   - line:refactor-4277
 line: refactor-4277
 state: working
-updated: 2026-12-21T12:26:19Z
+updated: 2026-12-21T12:28:03Z
 budget: 2 agent runs (Opus) so far on this PR; trio (3) and the card grade to come
 goal: Move the open deck's local save out of StudioShell.tsx unchanged (#4278)
 waits_on: none
@@ -29,7 +29,7 @@ None.
    - where: docs/e2e (list in the PR's claim 4), projects desktop, gecko, webkit-tablet
    - done when: all green on the three engines
    - evidence: the Playwright summary lines
-   - verify: `cd docs && npx playwright test <specs> --project=desktop --trace off`
+   - verify: `cd docs && npx playwright test e2e/decks.spec.ts e2e/deck-vault.spec.ts --project=desktop --trace off`
 2. **P2 · Adversarial trio, then one checker for review and grade**
    - why: the save path loses work if wrong (CLAUDE.md MAKER-CHECKER)
    - where: the diff of #4435
