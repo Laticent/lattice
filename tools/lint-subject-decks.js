@@ -46,6 +46,11 @@ const SANCTIONED_SUBJECT_DECKS = Object.freeze([
     rule: 'title-missing',
     why: 'the demo deck for slide and pane titles (engineering/decisions/2026-12-11-lente-deck-state-machine.md §3.4): its untitled big number, quote and pane show the warning, its guess and the Studio\'s title field with Done, so the warning is the point',
   },
+  {
+    file: 'examples/title-runs.md',
+    rule: 'title-marks',
+    why: 'the demo deck for a title\'s runs (engineering/decisions/2026-12-20-title-text-and-runs.md): its "launch moves" slide shows that a strikethrough carries over to the Studio\'s lists of titles, so the struck word is the point',
+  },
   // `empty-section` (two dividers in a row) became a warning on 2026-11-08
   // (engineering/decisions/2026-11-08-anchor-chrome.md). These decks stack dividers on purpose:
   {

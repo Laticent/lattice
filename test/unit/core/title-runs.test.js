@@ -22,6 +22,12 @@ test.before(async () => {
 });
 
 const runs = (s) => kernel.titleRuns(s);
+/** Whether the kernel reads `s` as Segno does: the same runs, and the same bold and strikethrough pairs (`title-marks`). */
+const agrees = (s) => {
+  const f = kernel.titleForms(s);
+  const p = oracle.segnoPairs(s);
+  return JSON.stringify(f.runs) === JSON.stringify(oracle.segnoRuns(s)) && f.bold === p.bold && f.strike === p.strike;
+};
 
 /**
  * markdown-it's link-label lookahead leaves two caches set (its backtick cache and `skipHtmlSpecial`): with an unclosed
@@ -56,6 +62,20 @@ test('bold is dropped and its words stay; bold italic keeps only the italic', ()
   assert.deepEqual(runs('**Revenue** grew'), [{ t: 'Revenue grew' }]);
   assert.deepEqual(runs('__Revenue__ grew'), [{ t: 'Revenue grew' }]);
   assert.deepEqual(runs('***all***'), [{ t: 'all', m: ['em'] }]);
+});
+
+test('bold and strike report whether the source pairs `**`/`__` or `~~`, for the title-marks lint', () => {
+  const pairs = (s) => {
+    const f = kernel.titleForms(s);
+    return [f.bold, f.strike];
+  };
+  assert.deepEqual(pairs('Revenue **grew**'), [true, false]);
+  assert.deepEqual(pairs('Revenue __grew__'), [true, false]);
+  assert.deepEqual(pairs('***both***'), [true, false]);
+  assert.deepEqual(pairs('Churn ~~8%~~ 5%'), [false, true]);
+  assert.deepEqual(pairs('**a** ~~b~~'), [true, true]);
+  // Not a pair: in code, escaped, unclosed, a single tilde, or plain.
+  for (const s of ['`**x**`', '\\*\\*x\\*\\*', '**open', 'a ~b~', '*italic*', 'Plain']) assert.deepEqual(pairs(s), [false, false], s);
 });
 
 test('marks nest, and a run lists them in a fixed order', () => {
@@ -152,7 +172,7 @@ function repoHeadings() {
 test('Segno is the oracle: the same runs on every heading in the repository', () => {
   const heads = repoHeadings();
   assert.ok(heads.length > 1000, `expected the repository's headings, found ${heads.length}`);
-  const differ = heads.filter((h) => !lookaheadLeak(h) && JSON.stringify(runs(h)) !== JSON.stringify(oracle.segnoRuns(h)));
+  const differ = heads.filter((h) => !lookaheadLeak(h) && !agrees(h));
   assert.deepEqual(differ.slice(0, 5), [], `${differ.length} heading(s) read differently from Segno`);
 });
 
@@ -176,7 +196,7 @@ test('Segno is the oracle: the same runs on 50,000 seeded random titles built fr
     for (let k = 0; k < len; k++) s += parts[Math.floor(rnd() * parts.length)];
     if (lookaheadLeak(s)) continue;
     checked++;
-    if (JSON.stringify(runs(s)) !== JSON.stringify(oracle.segnoRuns(s))) differ.push(s);
+    if (!agrees(s)) differ.push(s);
   }
   assert.equal(checked, 50000);
   assert.deepEqual(differ.slice(0, 5), [], `${differ.length} of ${checked} titles read differently from Segno`);
