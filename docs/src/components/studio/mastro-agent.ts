@@ -44,7 +44,7 @@ const { proseWordCount } = proseWords;
 type Edits = typeof import('@/components/studio/ai/mastro-edits.js');
 type Knowledge = typeof import('@/lib/mastro-knowledge.js');
 type FM = typeof import('../../lib/front-matter');
-export type KernelDeps = Pick<Edits, 'applyEditChecked' | 'diffLines' | 'sliceSlide' | 'slideCount' | 'splitTopLevel'> &
+export type KernelDeps = Pick<Edits, 'applyEditChecked' | 'diffLines' | 'sliceSlide'> &
 	Pick<Knowledge, 'AUTHORING_RULES' | 'layoutBlock'> &
 	Pick<FM, 'getFrontMatter' | 'innerFrontMatter' | 'writeFrontMatterLine' | 'frontMatterBlockText' | 'setFrontMatterTerms'> & {
 		/** Does this backtick span's text render as Lattice syntax (a pill, an icon…)? The engine's own reader, from authoring-core. */

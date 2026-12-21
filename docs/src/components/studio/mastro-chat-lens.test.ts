@@ -1,22 +1,21 @@
 // @vitest-environment node
 // The chat reads Lente's built-in `chat` lens (engineering/decisions/2026-12-11-lente-deck-state-machine.md §3.5; the
 // Lente plan's PR 7): `deckSlides` is every written slide, hidden ones included, by its written place, from one Doc it
-// advances source to source. It must give the slides and numbers the kernel split gave (lib/core/slide-boundaries.mjs,
-// through ./ai/mastro-edits.js), so no slide the chat names moves.
+// advances source to source. It must give the slides and numbers the chat's splice uses (./ai/mastro-edits.js
+// `slideTexts`, Lente's written slides, #4448), so the slide the chat names is the slide its edit lands on.
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { slideCount, splitTopLevel } from './ai/mastro-edits.js';
+import { slideTexts } from './ai/mastro-edits.js';
 import { deckSlides } from './mastro-agent';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../../..');
 
-/** The kernel split the chat read before: the last `slideCount` top-level chunks, a blank deck none. */
-function kernelSlides(source: string): string[] {
-	const all = splitTopLevel(source) as string[];
-	const out = all.slice(all.length - (slideCount(source) as number)).map((s) => s.trim());
+/** The slides the chat's splice numbers: Lente's written slides, a blank deck none. */
+function spliceSlides(source: string): string[] {
+	const out = slideTexts(source) as string[];
 	return out.every((s) => !s) ? [] : out;
 }
 
@@ -37,23 +36,23 @@ function decks(): [string, string][] {
 
 describe('the chat reads the `chat` lens', () => {
 	const all = decks();
-	it('reads the slides the kernel split read, on every deck in examples/ and the baseline decks', () => {
+	it('reads the slides the splice numbers, on every deck in examples/ and the baseline decks', () => {
 		expect(all.length).toBeGreaterThan(100);
-		for (const [path, text] of all) expect(deckSlides(text), path).toEqual(kernelSlides(text));
+		for (const [path, text] of all) expect(deckSlides(text), path).toEqual(spliceSlides(text));
 	});
 
 	it('one Doc carried across edits and across unrelated decks reads what a fresh read does', () => {
 		// Alternate decks and edit each, so the held Doc is advanced over every kind of jump.
 		const sample = all.filter((_, i) => i % 7 === 0).slice(0, 30);
 		for (const [path, text] of sample) {
-			for (const t of [text, `${text}\n\n---\n\n# Added`, text.replace(/\n---\n/, '\n'), '', text]) expect(deckSlides(t), path).toEqual(kernelSlides(t));
+			for (const t of [text, `${text}\n\n---\n\n# Added`, text.replace(/\n---\n/, '\n'), '', text]) expect(deckSlides(t), path).toEqual(spliceSlides(t));
 		}
 	});
 
-	it('a lead chunk of link definitions is no slide, as the kernel split read it (the checker on PR 7)', () => {
+	it('a lead chunk of link definitions is slide 1, as the splice numbers it, so an edit to slide 2 lands on `# One`', () => {
 		for (const t of ['[a]: https://x.com\n\n---\n\n# One [a]\n\n---\n\n# Two\n', '---\ntitle: T\n---\n\n[a]: https://x.com\n\n---\n\n# One [a]\n\n---\n\n# Two\n']) {
-			expect(deckSlides(t)).toEqual(kernelSlides(t));
-			expect(deckSlides(t)).toEqual(['# One [a]', '# Two']);
+			expect(deckSlides(t)).toEqual(spliceSlides(t));
+			expect(deckSlides(t)).toEqual(['[a]: https://x.com', '# One [a]', '# Two']);
 		}
 	});
 

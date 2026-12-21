@@ -116,8 +116,8 @@
       "hubModules": 15
     },
     "tests": {
-      "clones": 2556,
-      "duplicatedLines": 45369,
+      "clones": 2555,
+      "duplicatedLines": 45344,
       "complexOver15": 83,
       "worstComplexity": 277,
       "cycles": 0,
@@ -211,7 +211,7 @@
     "docs/src/components/studio/ai/direct-providers.js::anthropicComplete#0": 37,
     "docs/src/components/studio/ai/direct-providers.js::openaiComplete#0": 41,
     "docs/src/components/studio/ai/direct-providers.js::toAnthropicBody#0": 27,
-    "docs/src/components/studio/ai/mastro-edits.js::applyEditChecked#0": 35,
+    "docs/src/components/studio/ai/mastro-edits.js::applyEditChecked#0": 28,
     "docs/src/components/studio/ai/mastro-edits.js::parseEdits#0": 18,
     "docs/src/components/studio/ai/mastro-model.js::complete#3": 76,
     "docs/src/components/studio/ai/mastro-model.js::complete#5": 24,

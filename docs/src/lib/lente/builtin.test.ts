@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { approvalHashV2, docLensEligibility, lensMembers } from './approve.js';
-import { cut, FENCE } from './course-cut.fixture.js';
+import { courseSource } from './course-cut.fixture.js';
 import { type DocAdapter, openDoc, pages } from './doc.js';
 import { lensKeep, materialize } from './materialize.js';
 import { parseLensRegistry, upsertLensRegistry } from './registry.js';
@@ -16,11 +16,7 @@ import { unknownLensTokens } from './validate.js';
 const lensLine: LensTagCarrier = { read: (src) => /^lens:[ \t]*(.*)$/m.exec(src)?.[1].trim() ?? null, write: (src) => src };
 const course: DocAdapter<null> = {
 	kinds: { group: 'module', unit: 'lesson', part: 'section', piece: 'exercise' },
-	source: {
-		open: (text) => ({ state: null, units: cut(text) }),
-		update: (_p, text) => ({ state: null, kind: 'rebuild', units: cut(text) }),
-		frontMatter: (_s, text) => FENCE.exec(text)?.[1] ?? '',
-	},
+	source: courseSource,
 	rules: { tags: lensLine, hidden: (t) => /^hidden$/m.test(t) },
 	cut: { cut: (doc, keep) => keep.map((i) => doc.unitText(i).trim()).join('\n====\n') },
 };
