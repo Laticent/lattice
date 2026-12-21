@@ -1,6 +1,6 @@
 ---
 title: 🧪 Flake Desk
-owner: James Tiberius Kirk · session_015KSkL7ncoXnq7hbcPCLUFw
+owner: John Luke Picard · session_01DPMMjFe7C6zbE4qbR8qAgG
 branch: desk/flaky
 pr: 4178
 role: desk
@@ -11,11 +11,10 @@ tags:
   - area:ci
   - origin:command-center
 line: desk-flaky
-state: handed off
-reason: usage
-checkpoint: 90% (kirk)
-updated: 2026-12-19T13:53:05Z
-budget: 6 of 5 fix sessions started 12-18 (owner words 02efc077, 3cb8e04a)
+state: working
+checkpoint: 25% (picard)
+updated: 2026-12-21T02:10:33Z
+budget: 12-20 2 sessions; 12-21 1 of 4
 goal: every red or flaky test on main has one owner and a root fix
 waits_on: none
 unblocks: a green merge queue for every desk
@@ -58,6 +57,20 @@ New unowned, for after the reset: `node tools/verify-narrated-player.mjs` fails 
 Deferred followups: 3452-p1, 3368-p1 (+diag notes; the owner deletes the branch), 2456-p3, #4206, branch-prune push-negotiation noise, 4390-p1 (two press sites).
 Watch: pill139, raster83, compose-stress581 (1x each); gecko exit and stroke-options (traces on); the iOS fill-stage first-touch hold; shard 7 timeout; branch-prune ENOTEMPTY after 92b5dd4.
 
+12-20 13:10Z, restored by session_01DPMMjFe7C6zbE4qbR8qAgG (picard) on the owner's pick "Start the flake desk" (command center event 878ac8e1-156b-494d-8a21-39b1ba0b220c). Took the baton 12-21 at 169c913.
+Census of 8 PRs the command center routed (#4338 #4346 #4352 #4353 #4378 #4381 #4394 #4324): none of their reds was a flake. Each was the PR's own change (route-budget bytes, a schema $id, a quality row, a markdown-it pin) or a CI gate (head not built, path filter cancelled). Reported to the command center with job log lines.
+Studio nightly 50612956391 (5c2aa1a) had 2 reds; both are now fixed on main, along with 3 more found while fixing:
+- library-deck-import:161 phone toast: stale test after #4328. #4399 d8580d4.
+- stage-guide-proportion:24 + present-guide-proportion: F4, one runFor per frame under trace. #4400 3368e3d.
+- library-deck-import:281/:289 webkit-phone: product bug, Radix DismissableLayer sent Escape to a stale layer. A patch-package patch. #4404 bf6ab1d.
+- library-deck-import:277/:285: F3, waited for 'load' before a delayed reload. #4406 6ffd529.
+- restore window data loss, found from #4406: a keystroke before the reload overwrote the restored deck. #4409 d70bb7a.
+Both 12-20 fix sessions are archived. Dependabot closed #4346 itself (superseded by #4408, the deps lane).
+12-21 01:45Z: ios-safari-chat-storage-iphone is red on main (799d3b0, run 50706085020); "no lattice-studio-active after 150 s". Owner: session_01DPMMjEDd25TpvDX1tNUSFG (claim:test:ios-safari-chat-storage-iphone). #4381 is not in #4417's red head fac59bf, so it is not the lone cause. Interim lead: the hub's focus stays -1 on the simulator, so the pointer is never written. Diagnostic draft #4422; 1 macOS runner used so far. If it is a real iPhone bug (a tab never saves its open deck), tell the command center at once.
+Lente bench rows (followups 4351-p1, 4382-p1): owned by session_01DPMMjEDDToCs6NoYGGoVpp on fix/lente-bench-noise. Start no second fix.
+Watch (witness claims, no artifact): compose-layout-button:85 [gecko], 1x on #4353's branch under full-suite load; undo-switch-race:52 [gecko], 1x on #4381's branch, 40/40 on the branch and on main. Failure body: the boot slot held the restored deck without the keystroke after 15 s. Not red: present-guide, present-beat and present-delivery step one runFor per frame under trace.
+Still unowned from 12-19: tools/verify-narrated-player.mjs times out at #lp-play on main. Draft #4393 (phone-sheet, paused session) did not go red in the 12-20 nightly.
+
 ## Owner's word
 - 2026-12-18, command-center event 930135cb-df6d-4ab8-80fb-2e46b3b75cbe, on diag/first-render-repeat: "Fold notes, then delete (Recommended)". Fold commits 443e522, ca29e93 and e82e38e into followups.d/3368-p1, then delete the branch. The same event also covered "run the macOS iPhone suites" (command center, 12-18).
 
@@ -72,28 +85,31 @@ Watch: pill139, raster83, compose-stress581 (1x each); gecko exit and stroke-opt
 - 2026-12-19 ~02:19Z, relayed by the guide session (event id not given): #4368, the Guide declared-handle export change, "Not yet" on the export sign-off, no reason given. Held: no merge ask. present-guide-handles stays red on main until it's signed off.
 - 2026-12-19 by ~04:45Z, relayed by the guide session: the owner signed off on #4368's export change, replacing the earlier "Not yet". #4368 continues to its card.
 
+- 2026-12-20, command-center event 96e8e4b7-7822-84bb-a9b2-78befa0371b7: LATTICE_ACTOR=picard. Sign new commits, comments and cards.
+- 2026-12-20, command-center event 878ac8e1-156b-494d-8a21-39b1ba0b220c: "Start the flake desk".
+
 ## Open questions
 None of the desk's own.
 
 ## Next steps, in order
-1. **P1 · Drive the open fix PRs to merge**
-   - why: each holds a red or flaky test
-   - where: #4358 #4362 #4367 #4368 #4369 #4373
-   - done when: each merged or closed with evidence
-   - evidence: the commit on origin/main, claims released
-   - verify: git log origin/main
-2. **P1 · Check the 06:40Z perf-nightly and the next Studio nightly**
-   - why: proves #4351 and the 12-18/19 fixes on main
-   - where: workflow runs on main
-   - done when: engine-perf under 45 min; fixed specs green
-   - evidence: run URLs
-   - verify: the reminder trig_01E1K4uSoyTLBgaLoSpEcs8L
-3. **P2 · 12-20: red tests only while usage is past 75%**
-   - why: the owner's priority is Lente, Storage, Cabina
-   - where: the 12-20 reminder list
-   - done when: reds owned; non-red followups deferred
-   - evidence: claim tags
-   - verify: list_sessions children
+1. **P1 · Read the 12-21 Studio nightly on main**
+   - why: proves #4399 #4400 #4404 #4406 #4409 on main
+   - where: Studio E2E nightly, about 10:20Z
+   - done when: the fixed specs are green; any new red has one owner
+   - evidence: run URL
+   - verify: reminder trig_01TXBo7T44e2G2d3MwDaxrfu (12:30Z)
+2. **P1 · Drive the iPhone chat-storage red to a root fix**
+   - why: red on main; maybe a user-facing iPhone bug
+   - where: session_01DPMMjEDd25TpvDX1tNUSFG, draft #4422
+   - done when: fix merged and the iPhone suite green on main
+   - evidence: the suite run on main
+   - verify: platform-suites run on main
+3. **P2 · Hold the witness claims**
+   - why: two gecko reds with no trace
+   - where: compose-layout-button:85, undo-switch-race:52
+   - done when: the next red is traced and owned
+   - evidence: the trace from that red
+   - verify: nightlies and session reports
 
 ## Gotchas met
 - create_session works from this desk with tags flaky-test, origin:desk-flaky and claim:test (12-18). A desk:flaky tag on a child is refused by desk-guard.
