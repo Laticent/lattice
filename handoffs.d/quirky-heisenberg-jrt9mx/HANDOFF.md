@@ -9,7 +9,7 @@ tags:
   - area:vocabulary
 line: vocabulary-rename
 state: working
-updated: 2026-12-21T11:58:00Z
+updated: 2026-12-21T19:31:47Z
 budget: 6 agent runs (Opus)
 goal: Vocabulary rename R1–R10 (plan 2026-12-16-vocabulary-rename.md)
 waits_on: none
