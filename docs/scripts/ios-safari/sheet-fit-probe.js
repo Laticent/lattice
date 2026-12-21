@@ -23,14 +23,16 @@ async function latticeSheetFitProbe(step) {
 		const go = (k) => (k <= 0 ? r() : requestAnimationFrame(() => go(k - 1)));
 		go(n);
 	});
+	/** The first truthy `test()`, checked once a frame, or a timeout naming `what`. */
 	const until = async (what, test, ms = 20000) => {
-		const t0 = performance.now();
-		for (;;) {
-			const v = test();
-			if (v) return v;
-			if (performance.now() - t0 > ms) throw new Error(`timed out waiting for ${what}`);
+		const deadline = performance.now() + ms;
+		let found = test();
+		while (!found && performance.now() < deadline) {
 			await frames(1);
+			found = test();
 		}
+		if (!found) throw new Error(`timed out waiting for ${what}`);
+		return found;
 	};
 	const sheet = () => document.querySelector('[data-proof=sheet]');
 	const field = () => document.querySelector('[data-proof=field]');
