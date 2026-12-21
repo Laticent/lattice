@@ -561,7 +561,7 @@ five runs' p95 over 1,000 keys:
 | `eligible(lens)` after a key (0.2 / 1 ms) | 10.2 / 72.4 ms | 0.06-0.09 / 0.11-0.16 ms |
 | `lens(id)` after a key (0.2 / 0.5 ms) | 9.7 / 63.8 ms | 0.06-0.10 / 0.12-0.24 ms |
 | `pages(lens)` (0.2 / 1 ms) | 0.20 / 3.7 ms | 0.01-0.03 / 0.14-0.29 ms |
-| `materialize(id)`, read at the median (5 / 30 ms) | 10.8 / 92.9 ms | 1.8-2.3 / 17.5-19.4 ms |
+| `materialize(id)`, read at the median (5 / 30 ms) | 10.8 / 92.9 ms (at p95) | 1.8-2.3 / 17.5-19.4 ms (at the median) |
 
 `materialize` reads the median of five runs' medians over 30 calls, not their p95: at p95 the collector's pauses put it at
 4.6 to 5.5 ms at 100 slides, around its 5 ms gate, while the typical call takes about 1.8 ms. The owner chose the median,
