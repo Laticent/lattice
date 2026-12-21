@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: deleted-at-once
 state: working
-updated: 2026-12-21T22:13:57Z
+updated: 2026-12-21T22:38:55Z
 budget: 2 agent runs (Opus)
 goal: Deleted undoes a delete at once (Pentimento §5)
 waits_on: none
