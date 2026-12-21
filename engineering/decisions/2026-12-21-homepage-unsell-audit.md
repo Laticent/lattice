@@ -94,8 +94,8 @@ Challenger profiles: [Challenger Inc.](https://challengerinc.com/challenger-sell
 doi:10.1086/660807 ([Stanford GSB summary](https://gsb.stanford.edu/insights/positive-effect-negative-information)).
 Edelman–LinkedIn 2025: [report page](https://www.edelman.com/expertise/business-marketing/2025-b2b-thought-leadership-report),
 pp. 2, 11–12, 28. JOLT figures: [Challenger Inc.](https://challengerinc.com/losing-to-customer-indecision/).
-Williams et al. 1993, doi:10.1007/BF01044684: the authors' own abstract (via OpenAlex) confirms row 6
-word for word in substance: in two mock trials, 257 and 148 students, "stealing thunder significantly
+Williams et al. 1993, doi:10.1007/BF01044684: the authors' own abstract (via OpenAlex) confirms row 6:
+in two mock trials, 257 and 148 students, "stealing thunder significantly
 reduced the impact of the negative information", through "enhanced credibility". Aronson et al. 1966,
 doi:10.3758/BF03342263: row 7 rests on the paper's own sentences as quoted by search ("The pratfall
 had the effect of increasing the liking … for the person of superior ability while the same pratfall
