@@ -30,14 +30,14 @@ lint, render, narration and export to the same pages; every budget in the 12-11 
 | Slice | Status | Evidence |
 |---|---|---|
 | Spine 1 / 12-11 #1: the `Doc`, ids, `buildDeckIndex` as its adapter | DONE | #4077; `docs/src/lib/lente/doc.ts`, `lib/core/lente-host.mjs` |
-| Spine 5 / 12-11 #2: `applyOps` on slides (replace, insert, delete, move, copy, hide, show) | DONE | #4119; `docs/src/lib/lente/apply.ts:40-47` |
+| Spine 5 / 12-11 #2: `applyOps` on slides (replace, insert, delete, move, copy, hide, show) | DONE | #4119; `docs/src/lib/lente/apply.ts:41-47` |
 | Spine 2 / 12-11 #3: counts read Lente's views | PARTIAL | the deck chip, coach and deck-ops counts read `buildDeckIndex` (#4119). `docs/src/playground/galleries.mjs:98-101` still counts `^---` with its own regex (a splitter the 12-11 census missed) |
-| Spine 3: written-slide splitters, one front-matter definition | PARTIAL | `splitTopLevel`, `fmChunks`, `deckFrontMatter` in `lib/core/slide-boundaries.mjs` (#4071); review, slice-equivalence, mastro-agent, mastro-edits delegate. `docs/src/lib/deck-lint.ts:49` `splitSlides` still chunks on its own (kernel separators, its own leading-chunk rule); coach (`coach-core.ts:143`) and narration (`narration-projection.ts:115`) read it. `tier-filter.splitDeck` keeps its cut by design |
-| Spine 4: pages for narration, rehearsal, share | PARTIAL | rehearsal reads `pages()` (`rehearsal.js:72`). `lib/core/section-source-split.js` still cuts (only `tools/chart-authoring-census.mjs` and `tools/chart-list-vs-table-bakeoff.mjs` call it); `share-export.ts:107` reads kernel chunks, not a view |
+| Spine 3: written-slide splitters, one front-matter definition | PARTIAL | `splitTopLevel`, `fmChunks`, `deckFrontMatter` in `lib/core/slide-boundaries.mjs` (#4071); review, slice-equivalence, mastro-agent, mastro-edits delegate. `docs/src/lib/deck-lint.ts:48` `splitSlides` still chunks on its own (kernel separators, its own leading-chunk rule); coach (`coach-core.ts:143`) and narration (`narration-projection.ts:115`) read it. `tier-filter.splitDeck` keeps its cut by design |
+| Spine 4: pages for narration, rehearsal, share | PARTIAL | rehearsal reads `pages()` (`rehearsal.js:72`). `lib/core/section-source-split.js` still cuts (no product caller: two tools, `tools/chart-authoring-census.mjs` and `tools/chart-list-vs-table-bakeoff.mjs`, and six tests, among them `deck-ops.test.ts`, `deck-outline.test.ts` and `chart-narration-export-parity.test.js`); `share-export.ts:107` reads kernel chunks, not a view |
 | Spine 6: render readers and dev tools | PARTIAL | `tools/` read Lente's views (#4388, `tools/lib/lente-views.mjs`). `pane-pages.ts`, `foldPaneSplits` (`narration-projection.ts:152`) and `paneCounts` (`docs/src/playground/single-slide-render.ts:1955-1985`) remain; `slideCountOf` (`rendered-index.ts:85`) reads stamps, not `pageOf` |
 | 12-11 #4: `materialize`, `--lens` | DONE | #4137; `docs/src/lib/lente/materialize.ts:42`, `lib/export/lens-guard.js` |
 | 12-11 #5: titles, outline, `title-missing` | DONE | #4071, #4394; `doc.outline()` |
-| 12-11 #5: section and pane ops | NOT STARTED | `Op` has `slide.*` kinds only (`apply.ts:40-47`) |
+| 12-11 #5: section and pane ops | NOT STARTED | `Op` has `slide.*` kinds only (`apply.ts:41-47`) |
 | 12-11 #6: approval v2 and migration | DONE, one field open | #4137, `approve.ts`; `styles` written as none (`followups.d/4137-p2-approve-with-style-differences.md`) |
 | 12-11 #7: Fuoco follows Lente | DONE | #4136 |
 | 12-11 #8: `handOver`, the player's lens picker | DONE | #4137; `lib/export/lens-handover.js` |
@@ -63,7 +63,7 @@ deck themselves**; one more splitter the census missed (galleries) does too:
 
 | Still cuts | Where | Retired by |
 |---|---|---|
-| `splitSlides` (Studio lint), and coach `splitSlides` through it (two §11 rows) | `docs/src/lib/deck-lint.ts:49`, `coach-core.ts:143` | PR 3 |
+| `splitSlides` (Studio lint), and coach `splitSlides` through it (two §11 rows) | `docs/src/lib/deck-lint.ts:48`, `coach-core.ts:143` | PR 3 |
 | `splitSourceToSections` | `lib/core/section-source-split.js:59` | PR 2 |
 | `foldPaneSplits` | `narration-projection.ts:152` | PR 4 |
 | `pane-pages.ts`, `paneCounts` | `pane-pages.ts`, `docs/src/playground/single-slide-render.ts:1955-1985` | PR 4 |
@@ -78,7 +78,7 @@ Kept on purpose, with their reasons recorded: `tier-filter.splitDeck` (4 KB brow
 | PR | Work | Size | Touches | Review | Bench (#19) | Export bytes | Visible / devices |
 |---|---|---|---|---|---|---|---|
 | 1 | **Agreement test and splitter census**: one integration test on the §6 deck (split headings, panes, hidden) at `wide` and `portrait`: lint, engine shown numbers, CLI narration, PDF pages and `pages()` agree; `pageOf` round-trips every stamp (F11, F12). A census test that counts deck cutters outside Lente and fails on a new one. Arms that disagree today land with the PR that fixes them | M, ~4 h | `test/` only | checker | none | none | none |
-| 2 | **Retire the small cutters**: `splitSourceToSections` (move its two tool callers to `lente-views`, delete it) and the gallery count; `golden-bless` already reads the kernel | S, ~2 h | `lib/core`, `tools/`, `docs/src/playground` | checker (lib/core) | none | none | none |
+| 2 | **Retire the small cutters**: `splitSourceToSections` (move its two tool callers to `lente-views` and its test callers to `pages()`, delete it) and the gallery count; `golden-bless` already reads the kernel | S, ~2 h | `lib/core`, `tools/`, `docs/src/playground` | checker (lib/core) | none | none | none |
 | 3 | **The Studio's written view**: `deck-lint.splitSlides` becomes a reader of Lente's written view that keeps the leading link-definition chunk; coach and narration follow; fold in `followups.d/2874-p3` (lint ignores heading splits) | M, ~4 h | `docs/src/lib`, `lib/core/lente-host.mjs` | checker (lib/core) | Studio route bytes | none | none; lint output byte-identical on the corpus |
 | 4 | **Panes through `pages()`**: delete `pane-pages.ts`, `foldPaneSplits`, `paneCounts`; `slideCountOf` through `pageOf`; the preview's "N pages, more if a slide overflows" label (§6); `hiddenAuthoredSlides` onto the view | L, ~7 h | Studio preview, narration, `lib/core/lente-host.mjs` | checker (lib/core) | Studio route; `pages` row | **likely**: narration of a split panes slide in the player. If bytes move, STOP for the owner's dark and light renders | label is visible: demo deck, 1440/820/390 px; desktop WebKit UNVERIFIED unless the 📱 desk runs it |
 | 5 | **Bench rows** for `eligible(lens)`, `lens(id)`, `pages(lens)`, `materialize` at 100 and 1,000 slides, gated per §7; read the first perf-nightly | S, ~2 h | `test/benchmark/` | checker | bless the baseline | none | none |
@@ -124,3 +124,45 @@ Earlier calls searched: `engineering/decisions/2026-12-11-lente-deck-state-machi
    and the palette's existing verbs. A drag-a-section UI is its own visible feature with its own demo and proofs.
 3. **The old lens issues #964, #982, #983.** **Recommendation:** leave all three out of this line. #964 and #983 are
    the lens suggester's, #982 is the AI voice rewrite; none blocks code complete.
+
+## 5. Vocabulary: the rename in flight (#4403)
+
+The owner, 2026-12-21 (command center event 6f83ae0e): "we need to make sure the lente work is aware of terminology
+rename work". #4403 renames the product's words; its contract is `engineering/decisions/2026-12-16-vocabulary-rename.md`
+§1 and §2 on its branch.
+
+**Every new name, field, API, doc line, fixture and test name in PRs 1 to 8 uses the new terms:**
+
+| Old | New |
+|---|---|
+| component (the per-slide pick) | **layout** |
+| deck key `preset:` | **`theme:`**, the whole look |
+| deck key `theme:` (the colors) | **`palette:`** |
+| `backdrop:` | **`finish: <name> <strength> <mask>`** |
+| layout (the bucket) | **arrangement** |
+
+A deck fixture that writes `theme:` meaning colors breaks after #4403 lands, and its R10 `rename-vocabulary --check`
+step fails on `preset:`, `backdrop:` and `theme:` used as a palette. Lente's own words (lens, view, page, part, piece,
+section, pane) are not in the map and stay.
+
+**Who renames what (never both).** #4403 owns every old term already in the tree: the fixture keys in
+`docs/src/lib/lente/doc.test.ts`, `registry.test.ts`, the deck-outline and deck-ops tests, and the Lente deck-facts note;
+its R9 rewords about eight comments in `docs/src/lib/lente/*.ts`. A Lente PR that edits one of those lines first writes
+the new word, and #4403 skips it. A Lente PR never sweeps old terms it does not otherwise touch.
+
+**Files both lines touch**, from #4403's file list on 2026-12-21:
+
+| Lente PR | Shared with #4403 |
+|---|---|
+| 1 | none (new test files) |
+| 2 | `deck-ops.test.ts`, `deck-outline.test.ts` |
+| 3 | `coach-core.ts`, `coach-core.test.ts` |
+| 4 | `docs/src/playground/single-slide-render.ts` and its tests, `rendered-index.test.ts`, `share-export.test.ts` |
+| 5 | none |
+| 6 | `test/unit/core/lente-host.test.js` |
+| 7 | `mastro-agent.ts` and its tests, `registry.test.ts` |
+| 8 | `test/integration/export/lens-export.test.js`, `test/unit/core/lente-approve.test.js` |
+
+**Order, agreed with the rename session on 2026-12-21:** whichever PR is ready lands first; the other merges `main` in
+(#16 on a real conflict only, #31 on a shared branch). No PR waits on the other and none stacks (#17). The overlaps are
+fixture-key and comment swaps.
