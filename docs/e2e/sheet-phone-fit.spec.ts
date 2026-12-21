@@ -4,6 +4,7 @@ import { expect, type Page, test } from '@playwright/test';
 //
 // /proto/sheet/ mounts the kit's SheetContent with one text field as its last row and nothing from the Studio's panel
 // around it, so the kit's own box is what is measured (the panel lifts itself, so a Studio field cannot show this).
+// The owner checks the same page on a real iPhone, on the PR preview (#4421, claim 13).
 // A real keyboard cannot be raised here, and neither can the iOS Simulator raise one (engineering/gotchas/
 // studio-playground.md), so the keyboard is a 336px visual-viewport inset, the height round 1's compose field sat behind;
 // `useKeyboardInset` reads it as iOS reports it. This is WebKit and Chromium with a phone's viewport and touch, NOT an iPhone.
@@ -43,7 +44,9 @@ const box = (page: Page, sel: string) =>
 
 test.describe('a plain kit bottom sheet on a phone @mobile @webkit-phone', () => {
 	test('spans the width and leaves a band of the page above it', async ({ page }) => {
-		await openSheet(page, '?tall');
+		// No field focused: the cap that holds when nothing is typed (the sheet otherwise focuses its field on open).
+		await openSheet(page, '?tall&nofocus');
+		await expect(page.locator('[data-proof=field]')).not.toBeFocused();
 		const width = await page.evaluate(() => window.innerWidth);
 		const height = await page.evaluate(() => window.innerHeight);
 		// The sheet slides up as it opens: measure once it stands on the bottom edge.
