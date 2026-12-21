@@ -90,7 +90,6 @@ function motionHits(rel, raw) {
  * the entry at 0) when a change removes hits; never raise one.
  */
 const MOTION_BUDGET = {
-  'docs/src/components/landing/sections.tsx': 1,
   'docs/src/components/studio/Joystick.tsx': 2,
   'docs/src/components/studio/OnDeviceTier.tsx': 2,
   'docs/src/components/studio/PhotoFormatDialog.tsx': 1,
@@ -105,12 +104,6 @@ const MOTION_BUDGET = {
   'docs/src/components/ui/dialog.tsx': 1,
   'docs/src/components/ui/persistent-surface.tsx': 1,
   'docs/src/components/ui/tabs.tsx': 1,
-  'docs/src/pages/comparison.astro': 4,
-  'docs/src/pages/features.astro': 3,
-  'docs/src/pages/libraries/fluido/index.astro': 1,
-  'docs/src/pages/libraries/mosaico/index.astro': 1,
-  'docs/src/styles/chart-interact.css': 1,
-  'docs/src/styles/landing.css': 3,
   'lib/ui/controls.css': 1,
 };
 

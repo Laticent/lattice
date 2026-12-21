@@ -462,7 +462,7 @@ export function WaitlistForm() {
 				<input type="hidden" name="embed" value="1" />
 				<button
 					type="submit"
-					className="flex-none rounded-md bg-primary px-3.5 py-2 text-[13.5px] font-semibold shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
+					className="flex-none rounded-md bg-primary px-3.5 py-2 text-[13.5px] font-semibold shadow-sm transition-[translate,box-shadow] ease-out motion-safe:hover:-translate-y-0.5 hover:shadow-md"
 					style={{ color: 'var(--on-accent)' }}
 				>
 					Email me
