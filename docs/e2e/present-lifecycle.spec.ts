@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, gotoStudio, railButtons, setEditorContent, test } from './studio-fixture';
+import { expect, gotoStudio, railButtons, setEditorContent, test, writeDeck } from './studio-fixture';
 
 // ONE PRESENT LIFECYCLE, FROM EVERY DOOR (docs/src/components/studio/present/use-present-place.ts, #4277 rank 3).
 //
@@ -49,9 +49,7 @@ for (const door of DOORS) {
 		// `@crosswidth` keeps this on desktop beside the `@webkit-tablet` run; the phone width has its own test below.
 		test.skip(info.project.name === 'mobile', 'the phone opens Present from its bar: the phone bar test');
 		await page.setViewportSize({ width: door.width, height: 900 });
-		await gotoStudio(page);
-		await setEditorContent(page, DECK);
-		await expect.poll(() => railButtons(page).count(), { timeout: 30_000 }).toBe(4);
+		await writeDeck(page, DECK, 4);
 
 		// First open: on the slide being edited.
 		await railButtons(page).nth(2).click();

@@ -1094,6 +1094,13 @@ export function slideCount(page: Page): Promise<number> {
 	return railButtons(page).count();
 }
 
+/** A fresh Studio holding `deck`, once its rail shows all `slides` of it: the start of a spec that picks a slide. */
+export async function writeDeck(page: Page, deck: string, slides: number): Promise<void> {
+	await gotoStudio(page);
+	await setEditorContent(page, deck);
+	await expect.poll(() => railButtons(page).count(), { timeout: 30_000 }).toBe(slides);
+}
+
 /**
  * Open the Deck inspector via the always-visible scope rail (`CHROME.deckScope`).
  * Centralized so a rename of that control is a one-line fix in `CHROME` above,
