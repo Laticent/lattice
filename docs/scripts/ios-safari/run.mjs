@@ -2212,6 +2212,24 @@ async function runLinkTapProbe(id) {
 	let doing = 'reading the user agent';
 	try {
 		result.ua = await wd('POST', `/session/${id}/execute/sync`, { script: 'return navigator.userAgent', args: [] }, { timeoutMs: 30000 });
+		// CONTROLS for the press-and-hold (reported, never judged): the same hold on a plain link in the top page, and on one
+		// in a bare srcdoc frame with no Lattice code. The owner's iPhone selected text on a hold in the preview (2026-12-21);
+		// these say whether a frame alone does that in Safari, or something in the preview does.
+		doing = 'the press-and-hold controls';
+		step(doing);
+		await wd('POST', `/session/${id}/url`, { url: `${BASE}/404-link-control` }, { timeoutMs: 120000 });
+		const ctrlLink = '<p style="font:28px/1.6 sans-serif;padding:40px 24px"><a href="https://example.com/docs" target="_blank" rel="noopener noreferrer">A web page</a></p>';
+		const at = await wd('POST', `/session/${id}/execute/async`, { script: `const done = arguments[arguments.length - 1]; document.body.innerHTML = ${JSON.stringify(ctrlLink)} + '<iframe id="cf" style="width:100%;height:240px;border:0" srcdoc=' + JSON.stringify(${JSON.stringify(ctrlLink)}) + '></iframe>'; const f = document.getElementById('cf'); const go = () => { const a = document.querySelector('a').getBoundingClientRect(); const fr = f.getBoundingClientRect(); const b = f.contentDocument.querySelector('a').getBoundingClientRect(); done({ top: { x: Math.round(a.left + 30), y: Math.round(a.top + a.height / 2) }, frame: { x: Math.round(fr.left + b.left + 30), y: Math.round(fr.top + b.top + b.height / 2) } }); }; f.contentDocument?.querySelector('a') ? go() : f.addEventListener('load', go);`, args: [] }, { timeoutMs: 30000 });
+		await press(at.top.x, at.top.y, 1500);
+		await sleep(1500);
+		d.shot('0a-control-top-hold');
+		await wd('POST', `/session/${id}/url`, { url: `${BASE}/404-link-control?f` }, { timeoutMs: 120000 });
+		const at2 = await wd('POST', `/session/${id}/execute/async`, { script: `const done = arguments[arguments.length - 1]; document.body.innerHTML = '<iframe id="cf" style="width:100%;height:240px;border:0" srcdoc=' + JSON.stringify(${JSON.stringify(ctrlLink)}) + '></iframe>'; const f = document.getElementById('cf'); const go = () => { const fr = f.getBoundingClientRect(); const b = f.contentDocument.querySelector('a').getBoundingClientRect(); done({ x: Math.round(fr.left + b.left + 30), y: Math.round(fr.top + b.top + b.height / 2) }); }; f.contentDocument?.querySelector('a') ? go() : f.addEventListener('load', go);`, args: [] }, { timeoutMs: 30000 });
+		await press(at2.x, at2.y, 1500);
+		await sleep(1500);
+		d.shot('0b-control-frame-hold');
+		result.controls = { top: at.top, frame: at2 };
+
 		doing = 'loading the Playground and opening Explore';
 		step(doing);
 		const ready = await prepare(1);
