@@ -10,9 +10,9 @@ tags:
   - plan:pr-4365
 line: ui-kit
 state: working
-updated: 2026-12-21T01:56:29Z
+updated: 2026-12-21T01:57:46Z
 budget: 1 agent run (Opus); the line has 3 left of its 10, slice 4 plans all 3
-goal: "ui-kit slice 4: whole tokens.css, the nine round-1 fixes, kit build, Pages site, schema, settings window, ☰ menu, keyboard-safe sheet; inbox round 2 as the test"
+goal: "ui-kit slice 4: whole kit, built and published"
 waits_on: none
 unblocks: the typography slice, then slice 5, then the showcase inbox
 ---
@@ -28,8 +28,8 @@ unblocks: the typography slice, then slice 5, then the showcase inbox
 
 ## Next steps, in order
 1. **P1 · the whole tokens.css, and close EXCEPTIONS**
-   - why: kit apps need the whole stylesheet and no app-only imports
-   - where: docs/src/components/ui/tokens.css, from docs/src/styles/tailwind.css; test/unit/ui-kit/
+   - why: outside apps need it whole
+   - where: ui/tokens.css, ui-kit tests
    - done when: plan rows 1 to 4
    - evidence: unit tests with failing arms; a bare outside app; the site diff
    - verify: one checker, then the card
