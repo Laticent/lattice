@@ -757,6 +757,16 @@ function revocations(text) {
       }
     }
   }
+  readAsks(out, t, ends);
+  return out;
+}
+
+/**
+ * The asks in a message, after its stops are read: "I said no merges" (a plain stop of every merge), a
+ * borderline stop (`stopClass`) and an unclear stop (`UNCLEAR_STOP`). Each holds only when nothing else
+ * in the message stops, and neither cancels the other. Sets them on `out`, in place. PURE.
+ */
+function readAsks(out, t, ends) {
   // "I said no merges", "no more merging": a stop of every merge, whatever else the message says.
   for (let i = 0; i + 1 < ends.length; i++) if (NO_MERGES.test(t.slice(ends[i] + 1, ends[i + 1]))) out.all = true;
   // An unclear stop holds and is put to the owner at once, whatever else the message approves. When
@@ -777,7 +787,6 @@ function revocations(text) {
     if (unclearGroup) out.group = true;
     else out.all = true;
   }
-  return out;
 }
 
 /**
