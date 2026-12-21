@@ -16,7 +16,7 @@ unblocks: none
 ---
 
 ## Where it stands
-Owner's ring test (Windows 10, Firefox, 1920x1080 at 125%): version 3, the pre-smoothed glow, looks best in light and dark. The original rings were in Lattice Studio, Firefox, presenting with Stage, full screen. So Firefox does not smooth the CSS glow there, and a glow painted already smoothed fixes it. The plain-JS painter costs 250 ms per repaint at 1080p (too slow); a WebGL painter is estimated at a few ms. The owner's about:support (WebRender on NVIDIA via D3D11, sRGB identity profile, 8-bit SDR output) places the steps in Firefox's gradient drawing; recorded in the decision note on #4437. Chrome on the same laptop rings the same, so the fix keys on the screen, not the browser.
+Owner's ring test (Windows 10, Firefox, 1920x1080 at 125%): version 3, the pre-smoothed glow, looks best in light and dark. The original rings were in Lattice Studio, Firefox, presenting with Stage, full screen. So Firefox does not smooth the CSS glow there, and a glow painted already smoothed fixes it. The plain-JS painter costs 250 ms per repaint at 1080p (too slow); a WebGL painter is estimated at a few ms. The owner's about:support (WebRender on NVIDIA via D3D11, sRGB identity profile, 8-bit SDR output) places the steps in Firefox's gradient drawing; recorded in the decision note on #4437. Chrome on the same laptop rings the same, so the fix keys on the screen, not the browser. GPU painter prototype: 45 ms/1080p, 137 ms/4K on SwiftShader (worst case).
 
 ## Open questions
 None.

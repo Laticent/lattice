@@ -106,6 +106,14 @@ Cost of painting it ourselves, measured on the test page's plain-JS painter (hea
 1536×864 @1.25, 280 ms at 1080p, 1.4 s at 4K per full repaint. Too slow as written; a GPU (WebGL) fragment painter with
 an ordered or blue-noise dither would be a few milliseconds (estimate, not measured).
 
+**A GPU painter, prototyped** (`.scratch/banding/gl.html`, not committed): one WebGL fragment shader draws the four
+blooms with a per-pixel triangular dither. Measured in this sandbox, where WebGL runs on SwiftShader, a CPU emulation
+of a GPU (the worst case): **45 ms per paint at 1080p, 137 ms at 4K**. On a real GPU the same shader is a fraction of
+a millisecond to a few milliseconds (estimate, unmeasured). A software GL renderer is therefore a reason to keep the
+CSS glow, like the lite tier. The paint runs once per slide shown (and on a resize or a mode change), never per frame;
+a painted slide is a static bitmap after that, about 8 MB at 1080p and 33 MB at 4K, so only the shown and next slides
+should hold one.
+
 ## 7. Next
 
 One look on the owner's laptop, in Present, full screen, at a test page with four strips:
