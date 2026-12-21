@@ -9487,7 +9487,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			    The cinema morph (iPhone landscape) shows NO header — the slide is the whole
 			    screen. Every other width/stop keeps this one. */}
 			{!landscapePhone && (
-			<header className={cn('flex h-[54px] shrink-0 items-center gap-1.5 border-b border-border bg-[color-mix(in_srgb,var(--bg)_92%,transparent)] px-2.5 transition-[max-height,opacity,transform] duration-200 ease-out',
+			<header className={cn('flex h-[54px] shrink-0 items-center gap-1.5 border-b border-border bg-[color-mix(in_srgb,var(--bg)_92%,transparent)] px-2.5 transition-[opacity,translate] duration-200 ease-out',
 				// THE CLIP LIFTS WHILE SEARCH IS OPEN — one of the TWO clips the inline dropdown
 				// has to clear, and the less interesting one. `overflow-x-auto` is this row's
 				// overflow survival valve (#1381), and `overflow-x: auto` computes
@@ -9843,7 +9843,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					    each break this flex row, so `m-0 p-0 min-w-0 border-x-0 border-t-0` take
 					    them off and leave only the `border-b` this bar actually wants. (`m-0` is
 					    a bare reset — it adds no space, so HARD RULE #20 is satisfied.) */}
-					<fieldset aria-label="Deck actions" className={cn('m-0 flex min-w-0 shrink-0 items-stretch border-x-0 border-t-0 border-b border-border bg-card p-0 transition-[max-height,opacity,transform,padding] duration-200 ease-out', chromeCollapsed && 'pointer-events-none max-h-0 -translate-y-1 overflow-hidden border-b-0 opacity-0')}>
+					<fieldset aria-label="Deck actions" className={cn('m-0 flex min-w-0 shrink-0 items-stretch border-x-0 border-t-0 border-b border-border bg-card p-0 transition-[opacity,translate] duration-200 ease-out', chromeCollapsed && 'pointer-events-none max-h-0 -translate-y-1 overflow-hidden border-b-0 opacity-0')}>
 						{/* Compose first (2026-11-10-compose-first.md); both cells come from EDIT_MODES, the list the header
 						    toggle and the pre-paint shell read. The issue badge rides the mode in use: that is where they get fixed. */}
 						{EDIT_MODES.map((m) => (

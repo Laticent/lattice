@@ -49,17 +49,37 @@ function packedFiles(dir) {
   return json[0].files.map((f) => f.path);
 }
 
+/** Copy what `npm pack` ships from `srcDir` into `destDir`; returns the packed paths. */
 function copyPackage(srcDir, destDir) {
-  for (const rel of packedFiles(srcDir)) {
+  const files = packedFiles(srcDir);
+  for (const rel of files) {
     const to = path.join(destDir, rel);
     fs.mkdirSync(path.dirname(to), { recursive: true });
     fs.copyFileSync(path.join(srcDir, rel), to);
   }
+  return files;
 }
+
+/**
+ * Paths of the fleet's own process that must never reach npm. The command-center kit is bound
+ * for its own Laticent/cabina repository (tools/build-kit-repos.mjs), and the 1.0 readiness
+ * refresh (#4410) found 59 of its files in the tarball. The rest are the fleet's working folders:
+ * not shipped today, named so a new `files` entry cannot start shipping them.
+ */
+const INTERNAL_FLEET = [
+  /^dist\/command-center-kit\//,
+  /^dist\/engineering\//,
+  /^engineering\//,
+  /^(handoffs|followups)\.d\//,
+  /^\.claude\//,
+  /(^|\/)cabina\//, // at any depth on purpose: Cabina is the fleet's kit wherever it sits
+];
+const internalFleetPaths = (files) => files.filter((f) => INTERNAL_FLEET.some((re) => re.test(f)));
 
 describe('export: an installed @laticent/lattice renders with only what it declares', () => {
   let dir;
   let nm;
+  let engineFiles;
   const deck = () => path.join(dir, 'deck.md');
 
   before(() => {
@@ -71,7 +91,7 @@ describe('export: an installed @laticent/lattice renders with only what it decla
     fs.mkdirSync(staged);
     fs.copyFileSync(stager.MANIFEST, path.join(staged, 'package.json'));
     stager.stage(stager.stagedEntries(), staged);
-    copyPackage(staged, path.join(nm, '@laticent', 'lattice'));
+    engineFiles = copyPackage(staged, path.join(nm, '@laticent', 'lattice'));
     fs.rmSync(staged, { recursive: true, force: true });
     for (const lib of LIBS) {
       copyPackage(path.dirname(require.resolve(`${lib}/package.json`, { paths: [ROOT] })), path.join(nm, lib));
@@ -108,6 +128,18 @@ describe('export: an installed @laticent/lattice renders with only what it decla
     [path.join(nm, '@laticent', 'lattice', PKG.bin.lattice), deck(), path.join(dir, out), '--quiet'],
     { cwd: dir, encoding: 'utf8', env: { ...process.env }, timeout: TIMEOUT },
   );
+
+  test('the tarball ships no internal fleet path', { timeout: TIMEOUT }, () => {
+    // The probe proves the filter can fail: a real kit path is caught, an engine path is not.
+    assert.deepEqual(internalFleetPaths(['dist/command-center-kit/README.md', 'dist/lattice.js']), ['dist/command-center-kit/README.md']);
+    assert.ok(engineFiles.includes('dist/lattice.js'), 'the packed list is empty or wrong, so this check would pass vacuously');
+    // Every pattern names a path the repository really has, so a mistyped one cannot pass silently.
+    // The dist/ patterns need a full build (CI builds first). When the kit build leaves this repo, drop its pattern.
+    const repo = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\n')
+      .concat(fs.readdirSync(path.join(ROOT, 'dist'), { recursive: true }).map((f) => `dist/${f.split(path.sep).join('/')}`));
+    for (const re of INTERNAL_FLEET) assert.ok(repo.some((f) => re.test(f)), `${re} matches no path in the repository`);
+    assert.deepEqual(internalFleetPaths(engineFiles), [], 'internal fleet files are in the npm tarball: add a negated entry to packages/lattice/package.json "files"');
+  });
 
   test('the harness hides what the package does not declare', { timeout: TIMEOUT }, () => {
     const r = nodeIn("require.resolve('lefthook', { paths: [require.resolve('@laticent/lattice/package.json')] })");

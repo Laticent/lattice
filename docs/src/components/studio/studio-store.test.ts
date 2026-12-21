@@ -1009,9 +1009,21 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 	// EACH TAB HAS ITS OWN OPEN DECK. `lattice-studio-active` is the deck last used in ANY tab; this tab's own deck lives
 	// in sessionStorage. Another tab is modeled by writing the shared key directly. Each case loads the store afresh:
 	// the deck a page booted on and a refused sessionStorage are per page, so they must not leak between cases.
+	// A fresh module is a new page in a new tab, whose address names no deck yet (studio-store setUrlDeck).
 	const freshStore = async () => {
+		history.replaceState(null, '', location.pathname);
 		vi.resetModules();
 		return import('./studio-store');
+	};
+
+	/** A fresh page with decks A and B, booted on A. */
+	const bootedOnA = async () => {
+		const st = await freshStore();
+		const a = st.createDeck('A');
+		const b = st.createDeck('B');
+		st.saveActiveDeck(a.id, 0);
+		st.loadBootDeck();
+		return { st, a, b };
 	};
 
 	it('another tab moving the shared key does not change which deck this tab has open', async () => {
@@ -1055,6 +1067,106 @@ describe('studio-store — last-active deck (boot where you left off)', () => {
 		st.clearAllDecks();
 		expect(st.loadTabDeck()).toBeNull();
 		expect(st.loadActiveDeck()).toBeNull();
+	});
+
+	it('a tab Safari restored without its sessionStorage boots the deck its address names, not the last used', async () => {
+		const st = await freshStore();
+		const mine = st.createDeck('Mine');
+		const theirs = st.createDeck('Theirs');
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: theirs.id, slideIndex: 4 }));
+		sessionStorage.clear();
+		history.replaceState(null, '', `${location.pathname}?deck=${mine.id}`);
+		expect(st.loadBootDeck().id).toBe(mine.id);
+		expect(st.loadBootSlide(), 'an id alone opens at the first slide').toBe(0);
+		expect(st.openDeckId()).toBe(mine.id);
+	});
+
+	it('a deck switched while a panel’s history entry was current stays named after Back closes the panel', async () => {
+		const { st, b } = await bootedOnA();
+		history.pushState({ overlay: 1 }, ''); // a panel opens (overlay-back.ts): its entry copies `?deck=A`
+		st.saveActiveDeck(b.id, 0); // a deck made or opened from the panel
+		const back = new Promise<void>((done) => addEventListener('popstate', () => done(), { once: true }));
+		history.back(); // the panel closes
+		await back; // the store's listener, added when it loaded, ran before this one
+		expect(st.urlDeckId(), 'the restored entry names the deck open now').toBe(b.id);
+		expect(st.openDeckId()).toBe(b.id);
+	});
+
+	it('a bookmark opened in a tab whose sessionStorage names another deck makes the bookmarked deck this tab’s', async () => {
+		const st = await freshStore();
+		const a = st.createDeck('A');
+		const b = st.createDeck('B');
+		sessionStorage.setItem('lattice-studio-tab-deck', JSON.stringify({ deckId: a.id, slideIndex: 3 }));
+		history.replaceState(null, '', `${location.pathname}?deck=${b.id}`);
+		expect(st.loadBootDeck().id).toBe(b.id);
+		expect(st.openDeckId(), 'the tab record follows the deck that opened').toBe(b.id);
+		expect(JSON.parse(sessionStorage.getItem('lattice-studio-tab-deck') ?? 'null')?.deckId).toBe(b.id);
+	});
+
+	it('a save records the deck’s size beside its title, for a pre-paint with no copy of the text', async () => {
+		const st = await freshStore();
+		const sq = st.createDeck('Square');
+		st.saveSource(sq.id, '---\nsize: square\n---\n# Square\n');
+		const plain = st.createDeck('Plain');
+		st.saveSource(plain.id, '# Plain\n');
+		const mirror = JSON.parse(localStorage.getItem('lattice-studio-list-titles') ?? '{}');
+		expect(mirror[sq.id]?.[2]).toBe('square');
+		expect(mirror[plain.id]?.length, 'no size: two fields, as before').toBe(2);
+	});
+
+	it('a mirror entry written before the size field learns the size when its deck is opened', async () => {
+		const { st } = await bootedOnA();
+		const v = st.createDeck('V');
+		const text = '---\nsize: square\n---\n# V\n';
+		st.shelfInternals.shelf.set(v.id, { text, base: text });
+		st.shelfInternals.markVault(v.id, true);
+		st.shelfInternals.recordListTitles({ [v.id]: [JSON.stringify(text).length, 'V'] }); // an older build's two fields
+		st.saveActiveDeck(v.id, 0);
+		expect(JSON.parse(localStorage.getItem('lattice-studio-list-titles') ?? '{}')[v.id]).toEqual([JSON.stringify(text).length, 'V', 'square']);
+	});
+
+	it('a malformed id, or one this device does not have, is no deck: the address never hands its own text on', async () => {
+		const st = await freshStore();
+		const mine = st.createDeck('Mine');
+		for (const bad of ['__proto__', 'constructor', '../x', 'Deck A', `${mine.id}&x`, 'x'.repeat(70)]) {
+			history.replaceState(null, '', `${location.pathname}?deck=${encodeURIComponent(bad)}`);
+			expect(st.urlDeckId(), bad).toBeUndefined();
+		}
+		history.replaceState(null, '', `${location.pathname}?deck=${mine.id}`);
+		expect(st.urlDeckId()).toBe(mine.id);
+	});
+
+	it('the address borrows the slide from a record that names the same deck', async () => {
+		const st = await freshStore();
+		const mine = st.createDeck('Mine');
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: mine.id, slideIndex: 2 }));
+		sessionStorage.clear();
+		history.replaceState(null, '', `${location.pathname}?deck=${mine.id}`);
+		expect(st.loadBootSlide()).toBe(2);
+	});
+
+	it('an unknown or deleted deck in the address falls back, and the address then names the deck that opened', async () => {
+		const st = await freshStore();
+		const last = st.createDeck('Last');
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: last.id, slideIndex: 0 }));
+		sessionStorage.clear();
+		history.replaceState(null, '', `${location.pathname}?deck=deck-gone&lesson=intro#notes`);
+		expect(st.loadBootDeck().id).toBe(last.id);
+		expect(st.urlDeckId()).toBe(last.id);
+		expect(location.search, 'other params stay').toContain('lesson=intro');
+		expect(location.hash).toBe('#notes');
+		expect(st.openDeckId()).toBe(last.id);
+	});
+
+	it('switching decks points the address at the new deck and keeps history.state; deleting it drops the param', async () => {
+		const { st, b } = await bootedOnA();
+		history.replaceState({ overlay: 1 }, '', location.href);
+		st.saveActiveDeck(b.id, 1);
+		expect(st.urlDeckId()).toBe(b.id);
+		expect(history.state, 'replaceState keeps the overlay marker').toEqual({ overlay: 1 });
+		st.deleteDeck(b.id);
+		expect(st.urlDeckId()).toBeUndefined();
+		expect(st.openDeckId()).toBeUndefined();
 	});
 
 	it("this tab's open deck, deleted, leaves no deck open here: never the deck the page booted on", async () => {

@@ -18,12 +18,13 @@ function loadSw() {
 		open: async (n: string) => {
 			if (!stores.has(n)) stores.set(n, new Map());
 			const s = stores.get(n)!;
-			return { put: async (r: { url: string }, v: Res) => void s.set(r.url, v), keys: async () => [...s.keys()].map((url) => ({ url })), delete: async (r: { url: string }) => s.delete(r.url), match: async (r: { url: string }) => s.get(r.url) };
+			return { put: async (r: string | { url: string }, v: Res) => void s.set(typeof r === 'string' ? r : r.url, v), keys: async () => [...s.keys()].map((url) => ({ url })), delete: async (r: { url: string }) => s.delete(r.url), match: async (r: { url: string }) => s.get(r.url) };
 		},
 		keys: async () => [...stores.keys()],
 		delete: async (n: string) => stores.delete(n),
-		match: async (r: string | { url: string }) => {
-			const url = typeof r === 'string' ? r : r.url;
+		match: async (r: string | { url: string }, o?: { ignoreSearch?: boolean }) => {
+			const raw = typeof r === 'string' ? r : r.url;
+			const url = o?.ignoreSearch ? raw.replace(/\?.*$/, '') : raw;
 			for (const s of stores.values()) if (s.has(url)) return s.get(url);
 			return undefined;
 		},
@@ -38,15 +39,15 @@ function loadSw() {
 	const handlers: Record<string, (e: unknown) => void> = {};
 	const self = { location: { origin: ORIGIN }, addEventListener: (t: string, f: (e: unknown) => void) => void (handlers[t] = f), skipWaiting: () => {}, clients: { claim: () => {} } };
 	new Function('self', 'caches', 'fetch', 'Response', SW_SRC)(self, caches, fetch, { error: () => res('ERROR', false) });
-	const get = async (path: string): Promise<Res> => {
+	const get = async (path: string, mode = 'cors'): Promise<Res> => {
 		let responded: Promise<Res> | undefined;
 		const waits: unknown[] = [];
-		handlers.fetch({ request: { url: ORIGIN + path, method: 'GET', mode: 'cors', cache: 'default', headers: { has: () => false } }, respondWith: (p: Promise<Res>) => (responded = p), waitUntil: (p: unknown) => waits.push(p) });
+		handlers.fetch({ request: { url: ORIGIN + path, method: 'GET', mode, cache: 'default', headers: { has: () => false } }, respondWith: (p: Promise<Res>) => (responded = p), waitUntil: (p: unknown) => waits.push(p) });
 		const out = await responded!;
 		await Promise.all(waits.map((p) => Promise.resolve(p).catch(() => {})));
 		return out;
 	};
-	return { get, net };
+	return { get, net, stores };
 }
 
 describe('sw.js: the Studio catalog is network-first', () => {
@@ -82,5 +83,26 @@ describe('sw.js: the Studio catalog is network-first', () => {
 		sw.net.deploy = 'v2';
 		expect((await sw.get('/lattice/studio/component-catalog.json')).body).toBe('v2');
 		expect((await sw.get('/logo.svg')).body).toBe('v1'); // the cached copy now; the refreshed one next time
+	});
+});
+
+describe('sw.js: a Studio address that names only its deck refreshes the offline page', () => {
+	const pages = (sw: ReturnType<typeof loadSw>) => [...sw.stores.entries()].filter(([n]) => n.includes('pages')).flatMap(([, m]) => [...m.keys()]);
+
+	it('?deck=<id> alone is stored under the bare path, and offline any deck gets it', async () => {
+		const sw = loadSw();
+		await sw.get('/studio/?deck=deck-a1', 'navigate');
+		expect(pages(sw)).toEqual([`${ORIGIN}/studio/`]);
+		sw.net.deploy = 'v2';
+		await sw.get('/studio/?deck=deck-b2', 'navigate');
+		sw.net.offline = true;
+		expect((await sw.get('/studio/?deck=deck-c3', 'navigate')).body, 'the copy follows the deploy').toBe('v2');
+	});
+
+	it('any other query is never stored (the OAuth ?code= callback)', async () => {
+		const sw = loadSw();
+		await sw.get('/studio/?code=secret', 'navigate');
+		await sw.get('/studio/?deck=deck-a1&code=secret', 'navigate');
+		expect(pages(sw)).toEqual([]);
 	});
 });

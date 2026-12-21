@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { sliceSlide, slideCount } from '@/components/studio/ai/mastro-edits.js';
 import { getFrontMatter } from '../../lib/front-matter';
-import { applyRows, cardHistoryLabel, type RowState, reconcile, rowName, rowStates, toldLine, toldNote, undoRows } from './change-card';
+import { applyRows, cardHistoryLabel, type RowState, reconcile, rowDetailRuns, rowName, rowStates, toldLine, toldNote, undoRows } from './change-card';
 import { applyProposedEditsChecked } from './mastro';
 import type { ChatProposal } from './studio-store';
 
@@ -106,6 +106,16 @@ describe('the card words', () => {
 	it('names rows by slide and title', () => {
 		expect(rowName(EDITS[0])).toEqual({ lead: 'Slide 2', detail: 'Revenue → Revenue grew 40%' });
 		expect(rowName(EDITS[2])).toEqual({ lead: 'New slide', detail: 'The ask · after slide 4' });
+	});
+	it('draws a row\'s titles with their marks, and the runs read exactly as the plain detail', () => {
+		// engineering/decisions/2026-12-20-title-text-and-runs.md: the card draws runs; every string reader keeps `rowName`.
+		const styled = prop({ action: 'replace', slide: 2, body: '## Revenue grew *40%*\n\nUp.' });
+		expect(rowName(styled).detail).toBe('Revenue → Revenue grew 40%');
+		expect(rowDetailRuns(styled)).toEqual([{ t: 'Revenue' }, { t: ' → ' }, { t: 'Revenue grew ' }, { t: '40%', m: ['em'] }]);
+		const ins = prop({ action: 'insert', slide: 4, body: '## The `ask`\n\nTwo hires.' });
+		expect(rowName(ins).detail).toBe('The ask · after slide 4');
+		expect(rowDetailRuns(ins)).toEqual([{ t: 'The ' }, { t: 'ask', m: ['code'] }, { t: ' · ' }, { t: 'after slide 4' }]);
+		for (const e of [...EDITS, styled, ins]) expect(rowDetailRuns(e).map((r) => r.t).join('')).toBe(rowName(e).detail);
 	});
 	it('labels the one History entry with the time, the ask and the count', () => {
 		const at = new Date(2026, 10, 19, 10, 42);

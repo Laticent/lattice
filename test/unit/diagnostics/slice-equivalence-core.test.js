@@ -444,6 +444,13 @@ test('classifyDivergence names a watermark-glyph difference', () => {
   assert.equal(core.classifyDivergence('<section><div class="tile-watermark">1</div></section>', '<section></section>'), 'watermark glyph');
 });
 
+test('classifyDivergence names a reference link whose definition is on another slide', () => {
+  const want = '<section><p>See <a href="https://example.com/q3">the report</a>.</p></section>';
+  assert.equal(core.classifyDivergence('<section><p>See [the report][q3].</p></section>', want), 'link reference definition (no deck context)');
+  // Failing arm: brackets as text with the same links on both sides is not this cause.
+  assert.equal(core.classifyDivergence('<section><p>[a][b] x</p></section>', '<section><p>[a][b] y</p></section>'), 'unclassified');
+});
+
 test('classifyDivergence admits when it does not know', () => {
   assert.equal(core.classifyDivergence('<section><p>a</p></section>', '<section><p>b</p></section>'), 'unclassified');
 });

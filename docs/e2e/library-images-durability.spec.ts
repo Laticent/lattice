@@ -2,8 +2,9 @@ import fs from 'node:fs';
 import type { Page } from '@playwright/test';
 import JSZip from 'jszip';
 import { addPhoto, closeLibrary, openLibraryImages } from './library-fixture';
-import { closeSettings, expect, expectNotice, gotoStudio, keepNotices, keptNotices, openSettings, pressNotice, setEditorContent, settingsSection, test, waitForStudioPaint } from './studio-fixture';
+import { closeSettings, expect, expectNotice, gotoStudio, keepNotices, openSettings, pressNotice, setEditorContent, settingsSection, test, waitForStudioPaint } from './studio-fixture';
 import { liveVaultRecord } from './vault-index';
+import { restoreAndReload } from './workspace-restore';
 
 // A Library photo has to SURVIVE: a backup carries it, a restore puts it back where it was, the storage
 // line counts it, and deleting a deck takes its private photos with it
@@ -135,13 +136,10 @@ test('a backup carries the photos and a restore puts them back where they were @
 	await closeLibrary(page);
 
 	// Restore from the file we just downloaded.
-	// A successful restore reloads the page: wait for the new document, armed before the restore starts. `gotoStudio`'s
-	// own DOMContentLoaded has fired, so the only one left to arrive is the reload's.
+	// A successful restore reloads the page: `restoreAndReload` waits for the new document (e2e/workspace-restore.ts).
 	await openWorkspaceData(page);
-	const reloaded = page.waitForEvent('domcontentloaded', { timeout: 60_000 });
-	await page.getByLabel('Restore a workspace backup').setInputFiles(backupPath);
-	await reloaded;
-	expect((await keptNotices(page)).find((t) => t.includes('Workspace restored'))).toContain('2 photos');
+	const said = await restoreAndReload(page, () => page.getByLabel('Restore a workspace backup').setInputFiles(backupPath), 60_000);
+	expect(said.find((t) => t.includes('Workspace restored'))).toContain('2 photos');
 
 	await expect.poll(async () => (await shelf(page)).map((r) => r.name), { timeout: 30_000 }).toEqual(['keep-deck', 'keep-shared']);
 	const after = await shelf(page);

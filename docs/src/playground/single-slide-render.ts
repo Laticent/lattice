@@ -771,6 +771,17 @@ export const DECK_DERIVED_FACTS: ReadonlyArray<{
 			}),
 	},
 	{
+		// markdown-it gathers every link reference definition (`[q3]: https://…`) from the WHOLE deck, and a
+		// reference link (`[the report][q3]`) on any slide, a pane's included, resolves against them. A slice holds only its
+		// own slide, so a definition written on another slide is not there, and the preview printed the brackets as text
+		// where the export drew a link (the checker on the pane reference-link fix). A definition-shaped line anywhere,
+		// code included, takes the whole-deck render: over-triggering is the cheap direction, and decks that define
+		// links are rare (two tracked Markdown files did on 2026-12-18).
+		fact: 'link reference definition',
+		why: 'a reference link resolves against definitions gathered from the whole deck, so a slice loses any written on another slide',
+		probes: [/^ {0,3}\[[^\]\n]+\]:[ \t]*\S/m],
+	},
+	{
 		fact: 'glossary: auto',
 		why: 'appends a derived appendix slide built from terms across the whole deck, changing the slide count',
 		probes: [/^\s*glossary\s*:\s*auto\b/m],

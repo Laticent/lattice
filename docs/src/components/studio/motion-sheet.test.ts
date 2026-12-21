@@ -24,6 +24,12 @@ describe('target discovery', () => {
 		expect(readTargets(deck('palette: indaco', funnel()))[0].title).toBe('Where deals stall');
 	});
 
+	it('keeps the heading\'s marks for the row to draw, and its plain text for the label', () => {
+		const t = readTargets(deck('palette: indaco', funnel().replace('## Where deals stall', '## Where deals *stall*')))[0];
+		expect(t.title).toBe('Where deals stall');
+		expect(t.titleRuns).toEqual([{ t: 'Where deals ' }, { t: 'stall', m: ['em'] }]);
+	});
+
 	it('reports a component that renders but emits no motion roles', () => {
 		const t = readTargets(deck('motion: on', '<!-- @meta{layout=word-cloud} -->\n\n## Themes\n\n- alpha `4`\n- beta `2`'))[0];
 		expect(t.verdict).toBe('no-roles');

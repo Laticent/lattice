@@ -1375,6 +1375,76 @@ async function composeUndoRows(deckText) {
   }
 }
 
+// ── TITLES TIER (a title's text and runs, lib/core/title-runs.mjs) ─────────────────────────────────────────────
+//
+// Every slide title and pane heading is read into its plain text and its runs (engineering/decisions/
+// 2026-12-20-title-text-and-runs.md): the lint, the outline, Present's section list, the motion sheet and the change card
+// all read it. The titles are a fixed, seeded mix (nine in ten plain words, one in ten with marks, as the repository's
+// 20,864 headings are), so the row never moves with the corpus; a salt per pass keeps each read out of the cache, so it
+// times the scan. The hostile row is one 10,000-character title of every opener, unclosed. GATED ON WORK: `runs` (runs
+// produced) and `scanned` (titles that needed the full scan; the rest are one plain run) are the same on every machine,
+// so a moved count is a behavior change to re-bless with the PR saying why; `steps` (the kernel's loop and pairing
+// steps) is the work a quadratic regression would multiply. `ms` and `p95` are the cost record.
+function seededTitles(n) {
+  let seed = 20261220;
+  const rnd = () => {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    seed >>>= 0;
+    return seed / 4294967296;
+  };
+  const words = ['Revenue', 'grew', 'costs', 'faster', 'than', 'planned', 'the', 'pipeline', 'shipped', 'in', 'Q3', 'margin', 'held', 'at', '40%', 'churn', 'fell', 'by', 'half'];
+  const marks = [(w) => `*${w}*`, (w) => `~~${w}~~`, (w) => `\`${w}\``, (w) => `<u>${w}</u>`, (w) => `**${w}**`, (w) => `[${w}](https://x.test)`, (w) => `H<sub>${w}</sub>`];
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const len = 4 + Math.floor(rnd() * 8);
+    const ws = [];
+    for (let k = 0; k < len; k++) ws.push(words[Math.floor(rnd() * words.length)]);
+    if (rnd() < 0.1) {
+      const at = Math.floor(rnd() * ws.length);
+      ws[at] = marks[Math.floor(rnd() * marks.length)](ws[at]);
+    }
+    out.push(ws.join(' '));
+  }
+  return out;
+}
+async function titlesTier() {
+  let kernel;
+  try {
+    kernel = await import('../../lib/core/title-runs.mjs');
+  } catch {
+    kernel = null;
+  }
+  if (!kernel?.titleForms) {
+    console.log('\n=== TITLES · not comparable (no title runs in this tree) ===');
+    return null;
+  }
+  const rows = [];
+  const time = (name, titles, passes) => {
+    let salt = 0;
+    // The kernel's own counters (`titleStats`): titles that took the full scan, and the steps its loops took.
+    const st = kernel.titleStats;
+    const read = () => {
+      const p = salt++;
+      const scans0 = st?.scans ?? 0;
+      const steps0 = st?.steps ?? 0;
+      let runs = 0;
+      for (const t of titles) runs += kernel.titleForms(`${t} ${p}`).runs.length;
+      return { runs, scanned: (st?.scans ?? 0) - scans0, steps: (st?.steps ?? 0) - steps0 };
+    };
+    const work = read();
+    // The filo tier's timer: three warm passes, then the median and p95 of `passes`.
+    rows.push({ dataset: name, work: { titles: titles.length, ...work }, ...timeRuns(passes, read) });
+  };
+  time('titles · 2,000 seeded titles, 1 in 10 marked', seededTitles(2000), 21);
+  time('titles · one hostile 10k-character title', ['*_~`<[\\!<!--<?'.repeat(1000)], 21);
+  time('titles · one 10k-character nest of open brackets', ['[*a '.repeat(2500)], 21);
+  console.log('\n=== TITLES · text and runs, cold ===');
+  for (const r of rows) console.log(`${r.dataset.padEnd(48)}${JSON.stringify(r.work).padEnd(44)}${r.ms.toFixed(2).padStart(9)}${r.p95.toFixed(2).padStart(9)}`);
+  return { summary: rows };
+}
+
 // ── META-MEMO TIER (the slide-metadata memo on a deck of phone photos) ─────────────────
 //
 // The Studio reads every slide's metadata on every render (`readMetaField`, `readRecord`), through the memo in
@@ -2531,7 +2601,7 @@ async function publicRenderRecord(render) {
  *   transposition away from blessing the sweep rows into `printDatasets`.
  */
 function blessBaseline(summary, render, opts = {}) {
-  const { publicRecord, printSummary = null, sweepSummary = null, cliSummary = null, exportSummary = null, editSummary = null, flowchartSummary = null, calloutsSummary = null, cameraSummary = null, collageSummary = null, splitSummary = null, themeSummary = null, filoSummary = null, memoSummary = null, bootSummary = null, squadraSummary = null, cssCheckSummary = null, inlineSummary = null, inlineSkipped = null } = opts;
+  const { publicRecord, printSummary = null, sweepSummary = null, cliSummary = null, exportSummary = null, editSummary = null, flowchartSummary = null, calloutsSummary = null, cameraSummary = null, collageSummary = null, splitSummary = null, themeSummary = null, filoSummary = null, memoSummary = null, titlesSummary, bootSummary = null, squadraSummary = null, cssCheckSummary = null, inlineSummary = null, inlineSkipped = null } = opts;
   // A bless restamps `blessedOn` (the render tier always runs), and `tierRows` would carry the prior
   // inline rows forward under that new stamp. `checkInlineRows` gates on the fingerprint alone, so
   // those rows would then gate a machine they were never measured on. Refuse instead.
@@ -2652,6 +2722,8 @@ function blessBaseline(summary, render, opts = {}) {
   // THE META-MEMO TIER BLESSES ITS WORK COUNT; `ms` is commentary.
   const memoOut = tierRows(memoSummary?.length ? memoSummary : null, 'memoDatasets', (s) => ({ ...s.work, ms: round2(s.ms), p95: round2(s.p95) }));
   // THE BOOT TIER BLESSES ITS WORK COUNTS; `ms` is the cost record, as in the meta-memo tier.
+  // THE TITLES TIER BLESSES ITS WORK COUNTS; `ms` is the cost record, as in the meta-memo tier.
+  const titlesOut = tierRows(titlesSummary, 'titlesDatasets', (s) => ({ ...s.work, ms: round2(s.ms), p95: round2(s.p95) }));
   const bootOut = tierRows(bootSummary?.length ? bootSummary : null, 'bootDatasets', (s) => ({ ...s.work, ms: round2(s.ms), p95: round2(s.p95) }));
   // THE SQUADRA TIER BLESSES ITS WORK COUNTS; `ms` is the cost record, as in the split tier.
   // THE CSS-CHECK TIER BLESSES ITS WORK COUNT; `ms` and `p95` are the cost record, as in the split tier.
@@ -2741,6 +2813,8 @@ function blessBaseline(summary, render, opts = {}) {
     ...(filoOut ? { filoDatasets: filoOut } : {}),
     // The slide-metadata memo on a deck of phone photos: characters copied per keystroke gated. Blessed on every bless.
     ...(memoOut ? { memoDatasets: memoOut } : {}),
+    // undefined when the tier never ran and the baseline has none: JSON leaves the key out.
+    titlesDatasets: titlesOut,
     // Loading the engine: modules evaluated and Intl formatters built at import gated, timings recorded. Blessed on every bless.
     ...(bootOut ? { bootDatasets: bootOut } : {}),
     // Squadra: the fix driver's passes and fixes, hostile-input ops, compile cost. Blessed on every bless.
@@ -2756,7 +2830,7 @@ function blessBaseline(summary, render, opts = {}) {
   const tierCounts = [
     [summary, 'render'], [printSummary, 'print'], [sweepSummary, 'sweep'], [cliSummary, 'cli'], [exportSummary, 'export'],
     [editSummary, 'edit'], [flowchartSummary, 'flowchart'], [calloutsSummary, 'picture callouts'], [cameraSummary, 'slide camera'],
-    [collageSummary, 'collage'], [splitSummary, 'split'], [themeSummary, 'theme'], [filoSummary, 'filo'], [memoSummary, 'meta-memo'],
+    [collageSummary, 'collage'], [splitSummary, 'split'], [themeSummary, 'theme'], [filoSummary, 'filo'], [memoSummary, 'meta-memo'], [titlesSummary, 'titles'],
     [bootSummary, 'boot'], [squadraSummary, 'squadra'], [cssCheckSummary, 'css-check'], [inlineSummary, 'inline'],
   ];
   const wrote = tierCounts.filter(([rows], i) => i === 0 || rows?.length).map(([rows, name]) => `${rows.length} ${name}`);
@@ -3322,6 +3396,7 @@ function checkBaseline(summary, render, opts = {}) {
     }
   };
   checkWork('META-MEMO CHECK \u00b7 work per keystroke vs committed baseline', memoSummary, base.memoDatasets);
+  checkWork('TITLES CHECK \u00b7 work per pass vs committed baseline', opts.titlesSummary, base.titlesDatasets);
   checkWork('BOOT CHECK \u00b7 work at engine import vs committed baseline', bootSummary, base.bootDatasets);
 
   // THE CSS-CHECK TIER. Gates on WORK: the findings each row returns are deterministic, so a moved count is a behavior
@@ -3625,6 +3700,8 @@ async function main() {
   const filoT = await filoTier();
   // In-process (~1s), and blessed on its work count: the slide-metadata memo's HARD RULE #19 record.
   const memoT = await memoTier();
+  // In-process (~1s), and blessed on its work counts: a title's text and runs, HARD RULE #19 record.
+  const titlesT = await titlesTier();
   // Fresh processes (~2s), and blessed on its work counts: the engine's boot cost, HARD RULE #19 record.
   const bootT = await bootTier();
   // In-process (~3s), and blessed on its work counts: Squadra's HARD RULE #19 record.
@@ -3646,7 +3723,7 @@ async function main() {
   if (wantBless) {
     blessBaseline(render.summary, render, {
       publicRecord,
-      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, calloutsSummary: callouts?.summary, cameraSummary: camera?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, themeSummary: themeT?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, bootSummary: bootT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
+      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, calloutsSummary: callouts?.summary, cameraSummary: camera?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, themeSummary: themeT?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, titlesSummary: titlesT?.summary, bootSummary: bootT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
     });
   }
   if (wantCheck && lente?.t.skipped) {
@@ -3680,7 +3757,7 @@ async function main() {
     // Cost is paid only when something already looks red, so a green run is
     // unchanged. Noise is not correlated across passes; a real regression is.
     const pass1 = checkBaseline(render.summary, render, {
-      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, calloutsSummary: callouts?.summary, cameraSummary: camera?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, themeSummary: themeT?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, bootSummary: bootT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
+      printSummary: print?.summary, sweepSummary: sweep?.summary, cliSummary: cli?.summary, exportSummary: exp?.summary, editSummary: edit?.summary, flowchartSummary: flow?.summary, calloutsSummary: callouts?.summary, cameraSummary: camera?.summary, collageSummary: collage?.summary, splitSummary: split?.summary, themeSummary: themeT?.summary, filoSummary: filoT?.summary, memoSummary: memoT?.summary, titlesSummary: titlesT?.summary, bootSummary: bootT?.summary, squadraSummary: squadra?.summary, cssCheckSummary: cssCheck?.summary, inlineSummary: inline.summary, inlineSkipped: inline.skipped,
     });
     if (pass1.regressedDatasets.length) {
       // ONLY THE RENDER TIER IS RE-MEASURED. `renderTier()` is what pass 2 runs, and it is

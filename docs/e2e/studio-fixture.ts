@@ -945,6 +945,18 @@ function isWaitTimeout(e: unknown): e is Error {
 	return e instanceof Error && (e.name === 'TimeoutError' || /Timeout:\s*\d+ms/.test(e.message));
 }
 
+/** Reload `page` as a new tab whose last used deck is `deckId`: no deck of its own in sessionStorage (open-deck-per-tab),
+ *  and no address naming one (`?deck=`, 2026-12-20-studio-deck-in-the-url.md). A seed that wrote storage ends with it. */
+export async function reloadAsNewTab(page: Page, deckId: string): Promise<void> {
+	await page.evaluate((id) => {
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: id, slideIndex: 0 }));
+		sessionStorage.removeItem('lattice-studio-tab-deck');
+		history.replaceState(history.state, '', location.pathname + location.hash);
+	}, deckId);
+	await page.reload();
+	await waitForStudioPaint(page);
+}
+
 /**
  * Wait until the Studio has painted the pane it shows. Usually that is the live
  * preview, and the signal is a non-empty `.lattice` in it: the engine only paints

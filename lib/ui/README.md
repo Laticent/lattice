@@ -89,7 +89,10 @@ attached. A bump PR checks:
 Each row lists what a component's classes select on. `checkControlLayer` fails when a component
 that imports `radix-ui` or an `@radix-ui/*` package keys on an attribute its row does not list, or a row lists one the
 component no longer uses. The **Pixel-checked** column marks the components the parity spec renders.
-Attributes Radix does not set (`data-slot`, `data-variant`, `data-size`, `data-inset`) are ours and
+The shared surfaces' motion keys on Radix's `data-state` in CSS, not in these files: `docs/src/styles/tailwind.css`'s
+UI MOTION RULES (`lx-sheet`, `lx-scrim`: `open`/`closed`; `lx-menu-motion`, `lx-dialog-motion`: `open`/`closed`;
+`lx-tip-motion`: `delayed-open`/`closed`). A Radix bump checks those too.
+Attributes Radix does not set (`data-slot`, `data-variant`, `data-size`, `data-inset`, `data-swiping`) are ours and
 appear for completeness.
 
 | Component | Attributes and properties | Pixel-checked |
@@ -97,9 +100,9 @@ appear for completeness.
 | `dropdown-menu.tsx` | `data-[highlighted]` (row highlight), `data-[disabled]`, `data-[state=open]`, `data-[state=closed]`, `data-[side=top]`, `data-[side=right]`, `data-[side=bottom]`, `data-[side=left]`, `data-[inset]`, `data-[variant=destructive]`, `--radix-dropdown-menu-content-available-height`, `--radix-dropdown-menu-content-transform-origin` | yes |
 | `select.tsx` | `data-[state=open]`, `data-[state=closed]`, `data-[side=top]`, `data-[side=right]`, `data-[side=bottom]`, `data-[side=left]`, `data-[disabled]`, `data-[placeholder]`, `data-[size=default]`, `data-[size=sm]`, `data-[slot=select-value]`, `--radix-select-content-available-height`, `--radix-select-content-transform-origin`, `--radix-select-trigger-height`, `--radix-select-trigger-width` | no |
 | `popover.tsx` | `data-[state=open]`, `data-[state=closed]`, `data-[side=top]`, `data-[side=right]`, `data-[side=bottom]`, `data-[side=left]`, `--radix-popover-content-transform-origin` | no |
-| `tooltip.tsx` | `data-[state=open]`, `data-[state=closed]`, `data-[side=top]`, `data-[side=right]`, `data-[side=bottom]`, `data-[side=left]`, `--radix-tooltip-content-transform-origin` | no |
+| `tooltip.tsx` | `data-[state=delayed-open]`, `data-[state=closed]`, `data-[side=top]`, `data-[side=right]`, `data-[side=bottom]`, `data-[side=left]`, `--radix-tooltip-content-transform-origin` | no |
 | `dialog.tsx` | `data-[state=open]`, `data-[state=closed]` | no |
-| `sheet.tsx` | `data-[state=open]`, `data-[state=closed]` | no |
+| `sheet.tsx` | `data-[state=open]` | no |
 | `persistent-surface.tsx` | `data-[state=closed]`, `data-[hidden]` | no |
 | `tabs.tsx` | `data-[state=active]`, `data-[orientation=horizontal]`, `data-[orientation=vertical]`, `data-[variant=default]`, `data-[variant=line]` | no |
 | `switch.tsx` | `data-[state=checked]`, `data-[state=unchecked]` | no |

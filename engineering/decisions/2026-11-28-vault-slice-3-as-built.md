@@ -45,7 +45,9 @@ notice.
    `deck-shelf-io.ts` (hydration, each deck's ordered write queue, the move's hand-overs), and the shell's side is in
    `deck-shelf-shell.ts`. Both of those load on first use, to keep the Studio's eager bundle small. Every deck read
    stays synchronous, and vault decks live in memory:
-   - **The boot deck** comes from `lattice-studio-boot-src` before the first paint (at most 512 KB, storage desk D3).
+   - **The boot deck** comes from a boot slot before the first paint (at most 512 KB, storage desk D3): the tab's own
+     (`lattice-studio-tab-boot-src`, sessionStorage) on a reload, else the shared `lattice-studio-boot-src`, which holds
+     the deck last used, for a new tab. See "Each tab's own boot text" below.
    - **Every other deck** loads when `decksReady()` reads the vault, just after the first paint.
    - **The index** carries a `vault` mark per deck, and the vault rebuilds the marks, the list titles and the boot cache
      (design §8).
@@ -85,11 +87,71 @@ tab's open deck is deleted, it answers "no deck open" until the tab records the 
 |---|---|
 | this tab's open deck | `heardDeck` (live merge and merge base); the shell's caret save on leaving; the voice panel's deck language |
 | boot: this tab's deck, else the deck last used | `loadBootDeck`, `loadBootSlide`, `loadBootCaret`; `studio.astro`'s caption and ratio seeds; `paintSavedSlide` |
-| the deck last used in any tab | the boot cache (`writeBootCache` callers); the newcomer bake check; storage stats; delete and clear-all, which clear this tab's copy too |
+| the deck last used in any tab | the shared boot slot; the newcomer bake check; storage stats; delete and clear-all, which clear this tab's copy too |
+| this tab's open deck, for its next reload | this tab's boot slot (below) |
 
 `docs/e2e/open-deck-per-tab.spec.ts` holds it on Chromium, WebKit and Gecko: the three-tab loss (red on the old build),
 a control with no switch, a switch in tab B leaving tab A's typing in A's deck, a new tab opening the deck last used, and
 a reload keeping its own deck after another tab switched (red on the old build).
+
+### Each tab's own boot text (2026-12-19)
+
+The shared boot slot follows the deck last used, so once each tab kept its own deck, a reload of tab A after tab C
+switched found no text for A's deck. The reload waited for the vault, a square or portrait deck painted 16:9 and then
+snapped, and an edit whose save the reload cut off was lost: the vault never got it, and no cache held it
+(`followups.d/4344-p1`, now deleted).
+
+Each tab now also caches its own deck in sessionStorage, `lattice-studio-tab-boot-src`, in the same shape as the shared
+slot (`{ id, text, base }`). `writeBootCache(id)` decides by role and size:
+- **The deck last used** goes in the shared slot, as before.
+- **This tab's deck, when another tab's deck is the last used,** goes in the tab's slot.
+- **A deck in both roles** (the usual case) also goes in the tab's slot when it is 64 KB or less (`TAB_SLOT_EAGER_MAX`),
+  or when the shared write was refused. A bigger one goes in the shared slot alone, and the tab's slot is cleared.
+- **When another tab moves the last-used key off this tab's deck,** this tab hears it (the `storage` event,
+  `heardActive`) and copies its open deck's text from memory into its own slot, with the base it last put in the shared
+  slot. It copies nothing when the slot already holds that text. The key changes on every slide and caret move, so
+  only a change of deck counts.
+- **Any other deck** is not cached. So a tab that hears another tab's save no longer moves the shared slot onto its
+  own deck. The pre-paint read (`studio.astro`), `seedBoot` and the replay in `hydrate` take the tab's slot first and
+the shared slot after. For a deck both slots hold, the tab's slot wins, because that text was typed in this tab.
+
+- **Bounded.** One slot per tab, at most 512 KB like the shared one. It lives in the tab's own sessionStorage, not the
+  origin's localStorage, and goes when the tab closes.
+- **Deleted decks.** A purge or clear-all drops the slot in the tab that deletes. Another tab's slot for a deleted deck
+  is never read: a slot seeds the shelf only for a deck the index marks as a vault deck, and the pre-paint reads it only
+  for a deck the index lists. The tab's next deck switch overwrites it.
+- **A duplicated tab** gets a copy of the slot, as the browser copies sessionStorage. If a save is in flight when the tab
+  is duplicated, the copy can replay the same edit onto the same base. A new tab opening the deck last used through the
+  shared slot has the same race on main, so this adds a trigger, not a new kind of defect.
+- **A tab iOS Safari restores** has no sessionStorage, so neither its own deck record nor its slot survives. Its address
+  does: since 2026-12-20 the tab's deck rides in `/studio/?deck=<id>`, and boot reads it first
+  (`2026-12-20-studio-deck-in-the-url.md`). An edit whose save Safari's kill cut off is still lost.
+- **Cost, and why the size split.** A sessionStorage write of a big deck is slow on Chromium. Measured in the sandbox's
+  Chromium (median of 40, a fresh value each time): about 0.1 ms at 20 KB, 0.4 ms at 100 KB, and 6 to 12 ms at 400 KB,
+  against 0.5 ms for localStorage at 400 KB. Writing both slots on every save would add that to each autosave pause on a
+  big deck. So a small deck is written to both slots on every save, which is cheap. A big deck's tab copies it once,
+  when another tab switches. Only this tab writes its slot, so the slot is parsed once per page and then kept in memory.
+- **A big deck in a tab frozen mid-save (closed 2026-12-19, the raise round on #4381).** A tab the browser freezes or
+  discards hears no `storage` event. So when the page is hidden, frozen or unloaded (`visibilitychange` to hidden in
+  every engine, `freeze` in Chromium, `pagehide`), `onLeave` writes the open deck to the tab's own slot whatever its
+  size. That is one write per hide, skipped when the slot already holds the text. Every engine reports the hide before
+  it freezes or discards a tab, so a frozen tab's edit is kept for a deck of any size. A tab killed outright, with no
+  hide first (a crash), still depends on the eager write, which covers decks of 64 KB or less.
+- **Why not one key per deck in localStorage.** It would need a least-recently-used bound, and no tab knows which decks
+  the other tabs have open, so the bound could evict a live tab's unsaved text. The per-tab slot needs no eviction.
+
+Held by `docs/e2e/boot-cache-per-tab.spec.ts` on Chromium, WebKit and Gecko. Tab C holds the vault's lock, so tab A's
+save cannot land, and A reloads. A paints square at once and shows its edit, and once the lock goes, the replayed save
+lands. A second arm types while A's deck is still the last used, then C switches and A reloads. Both arms are red on
+the old build. A third, Chromium only, models a discarded tab. CDP freezes tab A mid-save,
+A's sessionStorage is copied at that moment, and a fresh page restored with it boots after C's switch. It must show
+the edit. A reload of the frozen page itself would not model a discard: Chromium queues the `storage` event and runs it
+when the page wakes to unload. The third arm runs twice, once for a deck of 64 KB or less and once for a bigger one. It
+dispatches the hide first: headless Chromium keeps every page visible, so `visibilitychange` is dispatched with
+`visibilityState` reading hidden.
+Both runs are red on the base build. `boot-cache-per-tab.test.ts` covers the slot's bound, the size cap,
+deletes, the hide-time write, a refused sessionStorage, the tab slot winning over the shared one for the same deck, and the
+hand-off of a deck switched away from mid-save.
 
 ## The guard: a save before the shelf has the deck (storage desk must-fix)
 
@@ -187,7 +249,8 @@ tab's deck save, so the last save wins.
   the next move takes it in as a replacing save. This is main's last-save-wins. Driven: `deck-vault.spec.ts` "a
   pre-slice-3 tab that writes the old key" on Chromium, Linux WebKit and Gecko, and its unit twin, which goes red
   if the vault's text wins the read or the move skips the key.
-- **One boot cache per origin (2b).** A save that a reload cut off survives in the boot cache. But if another tab
+- **One boot cache per origin (2b).** A save that a reload cut off survives in the boot cache (since 2026-12-19, in the
+  tab's own slot too, so another tab's switch no longer drops it). But if another tab
   saves the same deck before this tab reopens, the cache's base no longer matches and the other tab's text wins
   ("lets the vault win when another tab saved after the cache's base"). On main, tab B's save replaces tab A's
   edit even when A's save was NOT cut off ("on main's storage, tab B's later save replaces tab A's edit"), and in

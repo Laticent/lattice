@@ -608,6 +608,25 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 			(function () {
 				var r = document.documentElement;
 				r.setAttribute('data-ssr-shell', 'on');
+				// This tab's deck record, read as studio-store's bootCandidates reads it: the deck the address names
+				// (`?deck=<id>`, which iOS Safari restores with the tab when sessionStorage is gone) when this device has it,
+				// with the slide of a record that names the same deck; else this tab's own record; else the deck last used.
+				var tabAct = function () {
+					var own = null, last = null, q = '';
+					try { q = new URLSearchParams(location.search).get('deck') || ''; } catch (eQ) {}
+					try { own = JSON.parse(sessionStorage.getItem('lattice-studio-tab-deck') || 'null'); } catch (eT) {}
+					last = JSON.parse(localStorage.getItem('lattice-studio-active') || 'null');
+					if (q && /^[a-z0-9][a-z0-9-]{0,63}$/.test(q)) { // the deck-id shape studio-store checks (DECK_ID_SHAPE)
+						var qIdx = null, qIds = [];
+						try { qIdx = JSON.parse(localStorage.getItem('lattice-studio-deck-index') || 'null'); } catch (eI) {} // corrupt: the built-ins, as the store reads it
+						if (qIdx && qIdx.length) { for (var qi = 0; qi < qIdx.length; qi++) qIds.push(qIdx[qi] && qIdx[qi].id); }
+						else qIds = Object.keys(DECK_CAPTIONS);
+						if (qIds.indexOf(q) !== -1) return own && own.deckId === q ? own : last && last.deckId === q ? last : { deckId: q, slideIndex: 0 };
+					}
+					return own || last;
+				};
+				// The address's other params: `?deck=` alone names this tab's own deck, so it is no query (a lesson, a shared deck).
+				var otherQuery = location.search.replace(/(^|[?&])deck=[^&]*/, '').replace(/^[?&]+/, '');
 				try{var T=/^(full|lite|unsupported)$/,dt=new URLSearchParams(location.search).get('tier');if(!T.test(dt))dt=localStorage.getItem('lattice-device-tier');if(T.test(dt))r.setAttribute('data-device-tier',dt)}catch(e){}
 				// Declared and DEFAULTED before the storage reads below, because the geometry seed
 				// closes over it: if a blocked-storage throw skipped the assignment, `rr` would be
@@ -638,8 +657,8 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 					// retired. A query or hash (a lesson, a shared deck) is handled by the script after the
 					// footer skeleton, which runs even when storage is blocked and this never does.
 					try {
-						// This tab's own deck first (a reload stays on it), else the deck last used in any tab: as loadBootDeck does.
-						var cAct = JSON.parse((function () { try { var t = sessionStorage.getItem('lattice-studio-tab-deck'); if (t) return t; } catch (eT) {} return localStorage.getItem('lattice-studio-active'); })() || 'null');
+						// The deck the address names, else this tab's own, else the deck last used in any tab: as loadBootDeck does (tabAct).
+						var cAct = tabAct();
 						var cDid = cAct && typeof cAct.deckId === 'string' ? cAct.deckId : '';
 						var cIdx = JSON.parse(localStorage.getItem('lattice-studio-deck-index') || 'null');
 						var cIds = [];
@@ -656,7 +675,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 					try {
 						var bconn = navigator.connection || {};
 						var bslow = bconn.saveData === true || /^(slow-2g|2g|3g)$/.test(bconn.effectiveType || '');
-						if (!bslow && !location.search && !location.hash && palette === STUDIO_BAKE.palette && localStorage.getItem('lattice-studio-active') === null && localStorage.getItem('lattice-studio-deck-index') === null && localStorage.getItem('lattice-studio-src-' + STUDIO_BAKE.deck) === null) {
+						if (!bslow && !otherQuery && !location.hash && palette === STUDIO_BAKE.palette && localStorage.getItem('lattice-studio-active') === null && localStorage.getItem('lattice-studio-deck-index') === null && localStorage.getItem('lattice-studio-src-' + STUDIO_BAKE.deck) === null) {
 							var bf=function(u,k){return fetch(STUDIO_BAKE.base+u,{priority:'high'}).then(function(r){return r.ok?r[k]():null}).catch(function(){return null})};window.__studioBake=bf(mode+'.json','json');window.__studioPreparedSheet=bf(STUDIO_BAKE.sheet,'text');
 						}
 					} catch (e8) {}
@@ -667,7 +686,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 					// falling back to the engine's own 16:9 only when a deck names no size).
 					var bootBlank = false, bootPane = '';
 					try {
-						var act = JSON.parse((function () { try { var t = sessionStorage.getItem('lattice-studio-tab-deck'); if (t) return t; } catch (eT) {} return localStorage.getItem('lattice-studio-active'); })() || 'null');
+						var act = tabAct();
 						var did = act && act.deckId;
 						// `?new=1` (the home page's "Start a deck", the app icon's "New deck"): the app boots on a new, empty deck it
 						// makes before its first render (studio-store newDeckFromQuery), so the shell draws that deck, not the last one.
@@ -698,8 +717,9 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 						}
 						if (did) {
 							var edited = localStorage.getItem('lattice-studio-src-' + did);
-							// A deck in the storage vault (vault slice 3): its text is in the boot cache (studio-store BOOT_SRC_LS) when it is the deck last used.
-							if (!edited) { try { var bsc = JSON.parse(localStorage.getItem('lattice-studio-boot-src') || 'null'); if (bsc && bsc.id === did && typeof bsc.text === 'string') edited = JSON.stringify(bsc.text); } catch (e9) { edited = null; } }
+							// A deck in the storage vault (vault slice 3): its text is in this tab's boot slot (studio-store TAB_BOOT_SRC_SS) when it
+							// is this tab's deck and still listed (another tab may have deleted it), else in the shared one (BOOT_SRC_LS) when it is the deck last used.
+							if (!edited) { try { var bsc = null; try { bsc = JSON.parse(sessionStorage.getItem('lattice-studio-tab-boot-src') || 'null'); } catch (eS) {} var bix = JSON.parse(localStorage.getItem('lattice-studio-deck-index') || 'null'), bin = false; if (bix && bix.length) for (var bi = 0; bi < bix.length; bi++) if (bix[bi] && bix[bi].id === did) bin = true; if (!bsc || bsc.id !== did || !bin) bsc = JSON.parse(localStorage.getItem('lattice-studio-boot-src') || 'null'); if (bsc && bsc.id === did && typeof bsc.text === 'string') edited = JSON.stringify(bsc.text); } catch (e9) { edited = null; } }
 							var sz = '';
 							if (edited) {
 								// studio-store persists edited source via write() = JSON.stringify(source), so the raw value
@@ -714,6 +734,9 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 								while (fm && (sx = sre.exec(fm[1]))) sm = sx;
 								if (sm) sz = sm[1].replace(/^['"]|['"]$/g, '').trim();
 							}
+							// No copy of the deck's text (a tab iOS Safari restored from its address, with no sessionStorage): the size its
+							// last save recorded in the list-title mirror (studio-store listEntry), so the slide paints in its own shape.
+							if (!edited) { try { var lt = JSON.parse(localStorage.getItem('lattice-studio-list-titles') || 'null'); if (lt && lt[did] && typeof lt[did][2] === 'string') sz = lt[did][2]; } catch (e12) {} }
 							// A reload of the same deck returns to the pane the author left (boot-pane.ts PHONE_PANE_KEY).
 							try { var pp = JSON.parse(localStorage.getItem(PHONE_PANE_KEY) || 'null'); if (pp && pp.deck === did && (pp.pane === 'edit' || pp.pane === 'preview')) bootPane = pp.pane; } catch (e11) {}
 							if (sz && Object.prototype.hasOwnProperty.call(SIZE_RATIO, sz)) rr = SIZE_RATIO[sz];
@@ -1123,7 +1146,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 			<div class="ssr-band ssr-startgrid"><EmptyDeckStartSkeleton /></div>
 			<div class="ssr-band ssr-panehdr"><StudioPreviewBarSkeleton /></div>
 			<div class="ssr-band ssr-paneftr"><StudioPreviewFooterSkeleton caption={DECK_CAPTIONS[firstDeck.id] ?? ''} /></div>
-			<script is:inline>(function(){var r=document.documentElement;if(location.search||location.hash){r.setAttribute("data-ssr-caption-unknown","");return;}var v=r.getAttribute("data-ssr-caption");if(!v)return;var t=document.querySelectorAll(".ssr-deck-caption");for(var i=0;i<t.length;i++)t[i].textContent=v;})();</script>
+			<script is:inline>(function(){var r=document.documentElement;if(location.search.replace(/(^|[?&])deck=[^&]*/,"").replace(/^[?&]+/,"")||location.hash){r.setAttribute("data-ssr-caption-unknown","");return;}var v=r.getAttribute("data-ssr-caption");if(!v)return;var t=document.querySelectorAll(".ssr-deck-caption");for(var i=0;i<t.length;i++)t[i].textContent=v;})();</script>
 			<div class="ssr-stage">
 				<div class="ssr-slidebox" id="ssr-slidebox">
 					<span class="nacre-loader" aria-hidden="true">

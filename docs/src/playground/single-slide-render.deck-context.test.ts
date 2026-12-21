@@ -371,6 +371,20 @@ describe('deck-context gate (needsDeckContext)', () => {
 		expect(seen[0]).toBe(deck);
 	});
 
+	it('renders the DECK when a slide defines a link reference — a link on another slide resolves against it', async () => {
+		// markdown-it gathers definitions from the whole deck; a slice of slide 1 alone would print `[the report][q3]` as
+		// text. The failing arm: a deck with a reference LINK and no definition keeps the slice (nothing to gather).
+		const r = createSingleSlideRenderer(opts);
+		const host = mountHost();
+		const seen = recordRenders();
+		const deck = 'See [the report][q3].\n\n---\n\n# Notes\n\n[q3]: https://example.com/q3';
+		await r.renderInto(host, deck, false, undefined, undefined, undefined, undefined, { slideIndex: 0, slideCount: 2, slideMarkdown: 'THE SLICE' });
+		expect(seen[0]).toBe(deck);
+		expect(deckDerivedFactsFor('See [the report][q3].\n\n---\n\n# Notes\n\nNo definitions here.')).toEqual([]);
+		expect(deckDerivedFactsFor('# A\n\n   [q3]: https://example.com/q3')).toContain('link reference definition');
+		expect(deckDerivedFactsFor('# A\n\n    [q3]: indented four is code, not a definition')).toEqual([]);
+	});
+
 	it('keeps the SLICE for a hand-written agenda, and an empty one whose only list line is in a note still takes the DECK', async () => {
 		const r = createSingleSlideRenderer(opts);
 		const written = '<!-- @meta{layout=agenda} -->\n\n## Agenda\n\n1. Mine\n2. Ours\n\n---\n\nbody';
@@ -605,6 +619,7 @@ describe('deck-derived fact registry', () => {
 			'ambiguous divider count',
 			'auto-filled agenda',
 			'glossary: auto',
+			'link reference definition',
 			'running-global directive',
 			'slide expander (1→N)',
 			'split-panel proof run',
@@ -623,6 +638,7 @@ describe('deck-derived fact registry', () => {
 			'---\nclass: split-panel proof\n---\n\nbody',
 			'<!-- @meta{class=dark, carry} -->\n\nbody',
 			'<!-- @meta{layout=split-panel, class=proof} -->\n\nbody',
+			'See [the report][q3].\n\n[q3]: https://example.com/q3',
 		];
 		for (const f of DECK_DERIVED_FACTS) {
 			if (!f.probes.length) continue; // predicate-only facts are covered behaviorally

@@ -61,6 +61,7 @@
     "!dist/marp-kit/",
     "!dist/agent-kit/",
     "!dist/design-kit/",
+    "!dist/command-center-kit/",
     "!dist/engineering/"
   ],
   "scripts": {

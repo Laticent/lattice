@@ -479,6 +479,11 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   Deleting the lockfile re-floats every version in it (233 top-level versions, 25 of them direct
   dependencies, when #1491's earlier astro attempt tried it). The surgical path moved one
   transitive dev-only version across 2,848 dependency edges.
+- **Even the surgical path can churn the root lock when the sandbox's npm is older than the one
+  that wrote it.** npm 10.9.9 (the cloud sandbox, 2026-12-18) dropped every platform package's
+  `libc` field and rewrote unrelated `dev` flags and pins on a one-package `npm update`. For a
+  one-package move, edit `package-lock.json` by hand (copy the entry, drop a now-hoisted nested
+  copy) and prove it with `npm ls --package-lock-only --all` and `npm ci`, as #4353 did for markdown-it.
 - **Check the whole change is inert before shipping it.** The useful measure is not the node diff
   — relocating a package changes many keys — but the **resolved version per dependency edge**: for
   every (consumer, dependency name) pair, which version does it get, before and after. #1491's fix
@@ -1275,6 +1280,27 @@ requests that touch `desktop/`. It is advisory, so the `ci` gate stays green, bu
   than a long timer, so a red stage costs seconds, not the job's 30-minute limit
   (`journeys-probe.js` `journeysPdf`; run 49471234539 was cancelled at that limit).
 
+## `npm run build` fails on `_lint-teeth-probe-<id>` files after a killed run
+
+- **Symptom:** after a container restart or a killed `npm run lint` or `npm test`, `npm run build` stops with
+  "`_lint-teeth-probe-<id>.js` is not a plugin file" and finish-preset errors for packages that do exist.
+- **Cause:** the lint-teeth check writes probe files into many folders (plugins, finishes, `docs/e2e`,
+  `docs/public`) and deletes them when it finishes. A killed run never deletes them, and plugin and finish
+  discovery reject any file that is not theirs.
+- **Fix:** delete exactly the untracked files with that run's id:
+  `git ls-files --others --exclude-standard | grep '_lint-teeth-probe-<id>' | xargs -d '\n' rm -f`, then rebuild.
+  Never a broader pattern: a probe id is the only safe match.
+- **Removable when:** the probe writes into a temporary copy, or cleans up on start as well as on exit.
+
+## `npm run checkpoint -- --help` runs a checkpoint, and some tools treat `--help` as a run
+
+- **Symptom:** asking for a tool's usage commits, pushes, or starts a long run.
+- **Cause:** `tools/handoff.js checkpoint` and `tools/regression-gate.mjs` have no `--help` flag and ignore unknown
+  flags, so `--help` runs them. A checkpoint commits the handoff and pushes; a regress run renders the corpus.
+- **Fix:** read the tool's header comment or its argument parsing (`grep -n argv <tool>`) for its usage, and
+  never pass `--help` to a tool that can commit, push or render.
+- **Removable when:** both tools reject unknown flags with their usage.
+
 ## A Studio e2e flake fails on CI's runners and never in the sandbox, even with the CPU throttled
 
 - **Symptom:** a load-only e2e red fails in the nightly or on another session's runs, but passes every local run,
@@ -1318,3 +1344,19 @@ requests that touch `desktop/`. It is advisory, so the `ci` gate stays green, bu
   tracked file.
 - **Fix:** run `npm run build` after any merge of `main`, then commit.
 - **Removable when:** the kit builder builds the theme CSS it reads, or the test does.
+
+## A commit fails in `affected-tests` with ENOENT on a file you deleted
+
+- **Symptom:** `git commit` fails in the pre-commit `affected-tests` hook. About ten corpus tests
+  ("every committed Markdown file splits into the same slides both ways", "THE COMMITTED CORPUS IS
+  CLEAN", the inline-code table) each throw `ENOENT: no such file or directory, open
+  '<repo>/<path>.md'`. The path is a file you deleted on disk but did not stage, and it may not even
+  be part of the commit.
+- **Cause:** the corpus tests list files with `git ls-files`, which reads the index, then open each one
+  from the working tree. A file still in the index but gone from disk is listed and cannot be read.
+  Lefthook stashes unstaged changes during the hook, but a deletion of a tracked file survives that.
+  Seen on #4379, 2026-12-20, with a `followups.d/` note removed by `rm` ahead of the commit that closes it.
+- **Fix:** stage the deletion in the commit it belongs to (`git rm`), or restore the file
+  (`git checkout -- <path>`) until then. Don't edit files while a commit's hooks run: lefthook has
+  stashed the unstaged ones.
+- **Removable when:** the corpus tests skip index entries missing from disk, or list from the tree.

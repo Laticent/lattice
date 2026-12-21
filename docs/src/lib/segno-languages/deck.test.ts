@@ -28,6 +28,29 @@ describe('hostile input', () => {
 	});
 });
 
+describe('a full parse walks the table spending once', () => {
+	// Claim 9 of #4353: a deck of many slides with short table rows records spending entries every slide, and
+	// splitting the parse into slides read every entry for every slide (4,000 slides: quadratic, 127 ms). Counted, not
+	// timed (HARD RULE #32): `deckModelStats.cellVisits` counts each entry the split reads.
+	const deck = (n: number) => Array.from({ length: n }, (_, i) => `| a | b | c |\n| - | - | - |\n| ${i} |\n| x |`).join('\n\n---\n\n');
+	const visitsFor = (n: number) => {
+		const before = deckModelStats.cellVisits;
+		const m = deckModel(deck(n), { parser });
+		const entries = m.segs.reduce((sum, g) => sum + (g.cells ? g.cells.length / 2 : 0), 0);
+		return { visits: deckModelStats.cellVisits - before, entries, slides: m.segs.length };
+	};
+	it('reads each entry once, so the walk grows with the deck, not with its square', () => {
+		const small = visitsFor(1000);
+		const large = visitsFor(2000);
+		expect(small.slides).toBe(1000);
+		expect(small.entries).toBe(3000); // a slide's header and its two short rows each record one
+		expect(large.entries).toBe(6000);
+		expect(small.visits, 'each entry read once').toBe(small.entries);
+		expect(large.visits, 'each entry read once').toBe(large.entries);
+		expect(large.visits / small.visits, 'twice the slides, twice the reads').toBe(2); // 4x when every slide rescans
+	});
+});
+
 describe('a token\'s per-kind number survives the push that grows the tape', () => {
 	// `releaseScratch` returns the shared tape to 1,024 tokens, so each parse below grows it six times, at token
 	// indices 1,024 x 2^k. A prefix of 0 to 5 one-token blocks (indented code) moves which token of the repeated unit

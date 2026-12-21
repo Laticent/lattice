@@ -115,7 +115,13 @@ async function main() {
   if (!silent) console.log(`[build-guide-player] wrote ${path.relative(ROOT, OUT_FILE)} (${(out.length / 1024).toFixed(1)} KB).`);
 }
 
-main().catch((err) => {
-  console.error('[build-guide-player]', err);
-  process.exit(1);
-});
+// The options are shared with test/integration/export-nightly/guide-dot.test.js, which bundles the
+// Guide's `markerBox` from the same sources to check it against each engine's painted dot.
+module.exports = { BUILD_OPTIONS };
+
+if (require.main === module) {
+  main().catch((err) => {
+    console.error('[build-guide-player]', err);
+    process.exit(1);
+  });
+}

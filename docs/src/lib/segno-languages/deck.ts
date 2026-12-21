@@ -9,13 +9,15 @@
  * INCREMENTAL. A top-level thematic break closes every container, so the block state just after one is
  * empty. `updateDeckModel` re-parses from the last break above the edit and stops at the first break
  * below it that the old parse also had (shifted by the edit), then splices: a keystroke inside one slide
- * re-reads that slide. Two things fall back to a full parse: an edit in the front matter, and any update
+ * re-reads that slide. Three things fall back to a full parse: an edit in the front matter; any update
  * where a forward-scanning block rule (`scansAhead`, math's `$$`) was tried above the point the old parse
- * is reused from, in either parse. Such a rule reads past the break the re-parse starts from, and math's
- * "no closer ahead" memo carries its answer from one slide into the next, so neither can be spliced.
+ * is reused from, in either parse; and a deck whose tables autocomplete more empty cells than markdown-it's
+ * whole-document budget allows (`TABLE_CELL_BUDGET`). Such a rule reads past the break the re-parse starts
+ * from, math's "no closer ahead" memo carries its answer from one slide into the next, and a spent budget cuts
+ * a later slide's table short, so none of them can be spliced.
  */
 
-import { type BlockParser, type BlockTape, F_HIDDEN, KIND, type Recorder, type RecordingState, STRIDE, T_AUX, T_FLAGS, T_KIND, T_L0, T_L1, T_LEVEL, T_NEST } from './block.js';
+import { type BlockParser, type BlockTape, F_HIDDEN, KIND, type Recorder, type RecordingState, STRIDE, T_AUX, T_FLAGS, T_KIND, T_L0, T_L1, T_LEVEL, T_NEST, TABLE_CELL_BUDGET } from './block.js';
 import type { InlineParser } from './inline.js';
 
 /** The engine's front matter (lib/engine/directives.js `parseFrontMatter`), on S0 text. */
@@ -38,6 +40,11 @@ export interface DeckModelOptions {
 	 * every leaf: `detailedModel` (model-inline.ts) sets it and keeps the result, so no second parse is needed.
 	 */
 	detail?: (state: RecordingState) => Recorder;
+	/**
+	 * The table cell budget a parse starts with: markdown-it's `env.tableCellBudget` when the caller's env already
+	 * holds one, else `TABLE_CELL_BUDGET` (block.ts).
+	 */
+	tableCellBudget?: number;
 }
 
 /** An authored slide: the body lines between two top-level breaks. */
@@ -107,7 +114,7 @@ export function spanHolds(a: string, b: string, span: EditSpan): EditSpan | null
 export type Side = { tag?: string; content?: string; info?: string; markup?: string; meta?: unknown };
 
 /** How the last updates went, for tests and the benchmark. */
-export const deckModelStats = { full: 0, incremental: 0, reparsedLines: 0, fullLines: 0, fullDecks: 0 };
+export const deckModelStats = { full: 0, incremental: 0, reparsedLines: 0, fullLines: 0, fullDecks: 0, cellVisits: 0 };
 
 /**
  * One authored slide's share of the tape, as it was written. A segment never changes after it is made;
@@ -139,6 +146,10 @@ interface Segment {
 	readonly forward: readonly number[] | null;
 	/** The line (as written) in this slide after whose `scansAhead` try the parse first held a memo, or -1. */
 	readonly memo: number;
+	/** The table rule's spending in this slide, as `BlockTape.cells` holds it (lines as written), or null for none. */
+	readonly cells: readonly number[] | null;
+	/** The empty cells this slide's tables autocompleted: the sum of `cells`' counts. */
+	readonly spent: number;
 }
 
 /**
@@ -146,7 +157,7 @@ interface Segment {
  * `bm`/`em` are indexed so that line `L` of the parse is entry `L - bmBase`. `lineTo`: one past the last
  * line the parse covers.
  */
-function segmentsOf(tape: Int32Array, length: number, side: ReadonlyMap<number, Side>, forward: readonly number[], memoAt: number, bm: Int32Array, em: Int32Array, bmBase: number, lineFrom: number, lineTo: number): Segment[] {
+function segmentsOf(tape: Int32Array, length: number, side: ReadonlyMap<number, Side>, forward: readonly number[], memoAt: number, cells: readonly number[], bm: Int32Array, em: Int32Array, bmBase: number, lineFrom: number, lineTo: number): Segment[] {
 	const out: Segment[] = [];
 	let tok = 0;
 	let line = lineFrom;
@@ -154,6 +165,11 @@ function segmentsOf(tape: Int32Array, length: number, side: ReadonlyMap<number, 
 	// segment cost a detail parse of the gallery a fifth of its time: a detail parse records many).
 	const keys = side.size ? [...side.keys()].sort((a, b) => a - b) : [];
 	let k = 0;
+	// The table spending, in line order as the parse recorded it, walked once the same way: a deck of many slides with
+	// short table rows records thousands, and scanning them all per slide made a full parse quadratic.
+	let c = 0;
+	// Each table entry the walk reads, so a test can count the walk instead of timing it (HARD RULE #32).
+	let visits = 0;
 	const make = (end: number, nextLine: number, closed: boolean) => {
 		let sideHere: Map<number, Side> | null = null;
 		for (; k < keys.length && keys[k] < end; k++) {
@@ -164,7 +180,14 @@ function segmentsOf(tape: Int32Array, length: number, side: ReadonlyMap<number, 
 		let fwd: number[] | null = null;
 		for (const f of forward) if (f >= line && (f < nextLine || !closed)) (fwd ??= []).push(f);
 		const memo = memoAt >= line && (memoAt < nextLine || !closed) ? memoAt : -1;
-		out.push({ tape, t0: tok, length: end - tok, line0: line, lines: n, bm, em, b0: line - bmBase, off0: bm[Math.min(line, lineTo) - bmBase], closed, side: sideHere, forward: fwd, memo });
+		let cellsHere: number[] | null = null;
+		let spent = 0;
+		for (; c < cells.length && (cells[c] < nextLine || !closed); c += 2) {
+			visits++;
+			(cellsHere ??= []).push(cells[c], cells[c + 1]);
+			spent += cells[c + 1];
+		}
+		out.push({ tape, t0: tok, length: end - tok, line0: line, lines: n, bm, em, b0: line - bmBase, off0: bm[Math.min(line, lineTo) - bmBase], closed, side: sideHere, forward: fwd, memo, cells: cellsHere, spent });
 		tok = end;
 		line = nextLine;
 	};
@@ -173,6 +196,7 @@ function segmentsOf(tape: Int32Array, length: number, side: ReadonlyMap<number, 
 		if (tape[at + T_KIND] === KIND.hr && tape[at + T_LEVEL] === 0) make(i + 1, tape[at + T_L0] + 1, true);
 	}
 	make(length, Math.max(line, lineTo), false);
+	deckModelStats.cellVisits += visits;
 	return out;
 }
 
@@ -210,6 +234,11 @@ export class DeckModel {
 	readonly segLine: Int32Array;
 	readonly segOff: Int32Array;
 	readonly segTok: Int32Array;
+	/**
+	 * @internal Whether a table ended early because the deck's cell budget ran out. Then an earlier slide's tables
+	 * decide where a later slide's table ends, so an update parses the whole deck (`updateDeckModel`).
+	 */
+	readonly capped: boolean;
 
 	private _blocks?: BlockTape;
 	private _boundaries?: Int32Array;
@@ -224,6 +253,7 @@ export class DeckModel {
 		this.lines = lines;
 		this.segs = segs;
 		this.options = options;
+		this.capped = flat ? flat.capAt >= 0 : false;
 		const n = segs.length;
 		this.segLine = new Int32Array(n + 1);
 		this.segOff = new Int32Array(n + 1);
@@ -257,6 +287,7 @@ export class DeckModel {
 			const eMarks = new Int32Array(this.lines + 1);
 			const side = new Map<number, Side>();
 			const forward: number[] = [];
+			const cells: number[] = [];
 			let memoAt = -1;
 			for (let i = 0; i < this.segs.length; i++) {
 				const g = this.segs[i];
@@ -278,10 +309,11 @@ export class DeckModel {
 				if (g.side) for (const [k, v] of g.side) side.set(this.segTok[i] + k, v);
 				if (g.forward) for (const f of g.forward) forward.push(f + dl);
 				if (memoAt < 0 && g.memo >= 0) memoAt = g.memo + dl;
+				pushShifted(cells, g.cells, dl);
 			}
 			bMarks[this.lines] = this.body.length;
 			eMarks[this.lines] = this.body.length;
-			this._blocks = { src: this.body, kinds: this.options.parser.kinds, tape, length, lines: this.lines, bMarks, eMarks, side, forward, memoAt };
+			this._blocks = { src: this.body, kinds: this.options.parser.kinds, tape, length, lines: this.lines, bMarks, eMarks, side, forward, memoAt, cells, capAt: -1 };
 		}
 		return this._blocks;
 	}
@@ -519,8 +551,8 @@ export function deckModel(source: string, options: DeckModelOptions): DeckModel 
 	const src = typeof source === 'string' ? source : '';
 	const text = options.raw ? src : ingest(src);
 	const bodyStart = frontMatterEnd(text, options);
-	const flat = options.parser.parse(text.slice(bodyStart), 0, options.detail);
-	const segs = segmentsOf(flat.tape, flat.length, flat.side, flat.forward, flat.memoAt, flat.bMarks, flat.eMarks, 0, 0, flat.lines);
+	const flat = options.parser.parse(text.slice(bodyStart), 0, options.detail, cellBudgetOf(options));
+	const segs = segmentsOf(flat.tape, flat.length, flat.side, flat.forward, flat.memoAt, flat.cells, flat.bMarks, flat.eMarks, 0, 0, flat.lines);
 	// What the parse from nothing read: its lines, and whether it held more than one slide (a deck, not a slide's chunk).
 	deckModelStats.fullLines += flat.lines;
 	if (segs.length > 1) deckModelStats.fullDecks++;
@@ -604,7 +636,8 @@ export function updateDeckModel(prev: DeckModel, next: string, span?: EditSpan):
 		const i = segmentOf(prev.segLine, nSegs, old);
 		return i > e && prev.segLine[i] === old && prev.segs[i - 1].closed;
 	};
-	const parsed = options.parser.parseFrom(body, totalLines, restartLine, stopAt);
+	const cellBudget = cellBudgetOf(options);
+	const parsed = options.parser.parseFrom(body, totalLines, restartLine, stopAt, cellBudget);
 	// Where the parse stopped: the old segment whose closing break it matched; reuse everything after it.
 	let reuseFrom = nSegs;
 	let parsedTo = totalLines;
@@ -617,20 +650,49 @@ export function updateDeckModel(prev: DeckModel, next: string, span?: EditSpan):
 	// The re-parsed lines' index, copied out of the scratch once for all the fresh segments.
 	const bm = sc.bMarks.slice(restartLine, parsedTo + 1);
 	const em = sc.eMarks.slice(restartLine, parsedTo + 1);
-	// A forward-scanning rule's memo (math's "no closer ahead") carries a decision from one slide into the next, so the
-	// splice is exact only where none is held: not at the restart and not at the reused tail's start in the old parse
-	// (the tail was read without one), and not at the stop in this one (the tail must be read without one again). A try
-	// that held no memo read no line past the block it opened (`memoHeld`'s contract, block.ts), and such a block ends
-	// before the next top-level break, so it cannot reach the edit from above or the tail from the re-read slides.
-	for (let i = 0; i < reuseFrom && i < nSegs; i++) if (prev.segs[i].memo >= 0) return full();
-	if (parsed.memoAt >= 0 && parsed.memoAt < parsedTo) return full();
-	const fresh = segmentsOf(parsed.tape, parsed.length, parsed.side, parsed.forward, parsed.memoAt, bm, em, restartLine, restartLine, parsedTo);
+	const fresh = segmentsOf(parsed.tape, parsed.length, parsed.side, parsed.forward, parsed.memoAt, parsed.cells, bm, em, restartLine, restartLine, parsedTo);
 	// A stopped parse ends on a break, which leaves an empty open segment after it: drop it.
 	if (parsed.stopped) fresh.pop();
 	const segs = [...prev.segs.slice(0, r), ...fresh, ...prev.segs.slice(reuseFrom)];
+	if (!spliceExact(prev, parsed, segs, reuseFrom, parsedTo, cellBudget)) return full();
 	deckModelStats.incremental++;
 	deckModelStats.reparsedLines += parsedTo - restartLine;
 	return new DeckModel(source, text, bodyStart, totalLines, segs, options);
+}
+
+/** Append (line, count) pairs to `out`, each line shifted by `dl`. */
+function pushShifted(out: number[], pairs: readonly number[] | null, dl: number): void {
+	if (pairs) for (let c = 0; c < pairs.length; c += 2) out.push(pairs[c] + dl, pairs[c + 1]);
+}
+
+/** The table cell budget a parse of this deck starts with. */
+export function cellBudgetOf(options: DeckModelOptions): number {
+	return options.tableCellBudget ?? TABLE_CELL_BUDGET;
+}
+
+/**
+ * Whether the spliced segments (the old slides above the restart, the re-parsed ones, the old tail from `reuseFrom`)
+ * are what a parse from nothing gives.
+ *
+ * A forward-scanning rule's memo (math's "no closer ahead") carries a decision from one slide into the next, so the
+ * splice is exact only where none is held: not at the restart and not at the reused tail's start in the old parse
+ * (the tail was read without one), and not at the stop in this one (the tail must be read without one again). A try
+ * that held no memo read no line past the block it opened (`memoHeld`'s contract, block.ts), and such a block ends
+ * before the next top-level break, so it cannot reach the edit from above or the tail from the re-read slides.
+ *
+ * The table cell budget is the whole deck's, so a slide's tables can end where they do because of an earlier slide's.
+ * The splice is exact only while the budget never ran out: then no row anywhere was cut short, each slide's spending
+ * is its own, and a deck that spends no more than the budget in all cuts none short either. (`parsed.capAt` is also
+ * covered by the total, since a row cut short under the whole budget stays cut under any smaller one; it is checked so
+ * that an incremental model is never capped.)
+ */
+function spliceExact(prev: DeckModel, parsed: { memoAt: number; capAt: number }, segs: readonly Segment[], reuseFrom: number, parsedTo: number, cellBudget: number): boolean {
+	for (let i = 0; i < reuseFrom && i < prev.segs.length; i++) if (prev.segs[i].memo >= 0) return false;
+	if (parsed.memoAt >= 0 && parsed.memoAt < parsedTo) return false;
+	if (prev.capped || parsed.capAt >= 0) return false;
+	let spent = 0;
+	for (const g of segs) spent += g.spent;
+	return spent <= cellBudget;
 }
 
 /** The body line holding a body offset, in `m`. */
