@@ -9,9 +9,9 @@ tags:
   - line:lente-code-complete
 line: lente-code-complete
 state: working
-updated: 2026-12-21T15:31:47Z
+updated: 2026-12-21T15:33:42Z
 budget: 1 agent run (Opus), one checker reused for PR 3 and PR 4
-goal: Lente PR 3, the Studio's slide list, lint, coach and chat read Lente's written slides
+goal: Lente PR 3, the Studio reads Lente's written slides
 waits_on: none
 unblocks: Lente PR 4 (panes through pages)
 ---
@@ -27,14 +27,14 @@ None.
    - why: the plan's claims need artifacts before the card
    - where: PR #4448
    - done when: every plan row has evidence, checker graded, card posted
-   - evidence: corpus proof script (scratchpad corpus-proof.mjs, copy into the PR body), route budget from a docs build, e2e smoke at desktop
+   - evidence: route bytes, e2e smoke, the corpus proof
    - verify: `npm run queue:precheck`, then `npm run card`
 2. **P2 · PR 4, panes through pages()**
    - why: the last four census cutters
    - where: new branch from main after PR 3
    - done when: census at 0 cuts; pageOf KNOWN check is an equality
    - evidence: agreement test, demo deck, 1440/820/390 screenshots
-   - verify: same checker; export bytes may move: owner's dark and light sign-off
+   - verify: same checker; owner signs off moved export bytes
 
 ## Gotchas met
 - A pre-commit hook reads the working tree: to split one file's changes across commits, stash the rest (`git stash push --keep-index --include-untracked`) first, or the hook tests a half-staged tree.
