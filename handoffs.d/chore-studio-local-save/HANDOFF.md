@@ -9,7 +9,7 @@ tags:
   - line:refactor-4277
 line: refactor-4277
 state: working
-updated: 2026-12-21T12:31:33Z
+updated: 2026-12-21T12:37:21Z
 budget: 2 agent runs (Opus) so far on this PR; trio (3) and the card grade to come
 goal: Move the deck save out of StudioShell
 waits_on: none
@@ -17,8 +17,8 @@ unblocks: the next save-path fix reads one 181-line file
 ---
 
 ## Where it stands
-Commit 9b29196ef: `use-local-save.ts` holds the save, autosave, flush, page-exit and reload flush. 12 new unit tests
-with 8 failing arms, 20/20 repeats, 5/5 under load. 210/210 existing vitest. Pre-push gates green. Draft PR #4435.
+Commits 9b29196ef and 1c6a6d7d2: the hook, 15 unit tests, 10 failing arms. Trio done (red-team, inversion,
+checker): no behavior change found; inversion's asks done. Browser suites running after a clean build.
 
 ## Open questions
 None.
