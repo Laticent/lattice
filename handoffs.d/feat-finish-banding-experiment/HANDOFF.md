@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: banding
 state: working
-updated: 2026-12-21T18:11:44Z
+updated: 2026-12-21T19:59:59Z
 budget: 1 agent run (Opus, checker)
 goal: no glow rings on 1x laptops
 waits_on: the owner's pick of a fix (via the command center)
