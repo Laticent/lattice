@@ -110,6 +110,7 @@ afterEach(() => {
 	}
 	// The store's per-page tab state (the deck this page booted on), where a test loaded the store (studio-store.ts).
 	(globalThis as { __latticeResetTabDeck?: () => void }).__latticeResetTabDeck?.();
+	(globalThis as { __latticeResetShellWrites?: () => void }).__latticeResetShellWrites?.();
 });
 
 // EVERY FILE DRAINS ITS LAZY IMPORTS BEFORE IT ENDS. A test that opens the Studio's first-slide gate starts imports it
