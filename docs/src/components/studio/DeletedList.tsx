@@ -299,10 +299,19 @@ async function undoRestore(item: DeletedItem, deps: TrashDeps, onUndoDeck?: (id:
 /** The library's locks: the vault's (lib/vault/core `VAULT_LOCK`) and a deck's (deck-vault `withDeckLock`). */
 const LIBRARY_LOCK = /^lattice-(vault$|vault:|deck-doc:)/;
 const LOCK_WAIT_MS = 3000;
-/** True while an action has run past LOCK_WAIT_MS and a library lock is asked for and not granted. Another tab holds it:
- *  on iOS, a tab that went to the background in the middle of a write is suspended with its lock, and keeps it until it
- *  is opened again (the owner's "it hangs on restore", 2026-12-21). The action then waits, so it says why, and what frees
- *  it; it finishes by itself the moment the lock is let go. */
+let selfP: Promise<string | undefined> | null = null;
+/** This tab's Web Locks client id: read off a lock only this tab holds, for the moment it holds it. */
+function selfClientId(locks: LockManager): Promise<string | undefined> {
+	selfP ??= (async () => {
+		const name = `lattice-self-${Math.random().toString(36).slice(2)}`;
+		return locks.request(name, async () => (await locks.query()).held?.find((l) => l.name === name)?.clientId).catch(() => undefined);
+	})();
+	return selfP;
+}
+/** True while an action has run past LOCK_WAIT_MS and waits for a library lock another tab holds: a tab busy with a
+ *  long write, or perhaps one a phone suspended in the background mid-write (the owner's "it hangs on restore",
+ *  2026-12-21; not reproduced in the iOS Simulator, #4457). The action says why it waits and what frees it, and
+ *  finishes by itself the moment the lock is let go. */
 function useLockWait(active: boolean): boolean {
 	const [waiting, setWaiting] = React.useState(false);
 	React.useEffect(() => {
@@ -314,7 +323,12 @@ function useLockWait(active: boolean): boolean {
 		const look = async () => {
 			const q = await locks.query().catch(() => null);
 			if (!live) return;
-			setWaiting(!!q?.pending?.some((l) => LIBRARY_LOCK.test(l.name ?? '')));
+			// Only another tab's hold: this tab asks for a library lock that a different tab holds. A lock this tab holds
+			// itself (its own first read, slow on an iPhone) is not "another tab". `query` lists the whole origin's locks.
+			const self = await selfClientId(locks);
+			if (!live) return;
+			const asked = new Set((q?.pending ?? []).filter((l) => l.clientId === self && LIBRARY_LOCK.test(l.name ?? '')).map((l) => l.name));
+			setWaiting(!!self && !!q?.held?.some((l) => asked.has(l.name) && l.clientId !== self));
 			timer = window.setTimeout(look, 1000);
 		};
 		timer = window.setTimeout(look, LOCK_WAIT_MS);

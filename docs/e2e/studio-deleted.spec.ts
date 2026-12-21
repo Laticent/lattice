@@ -60,6 +60,30 @@ async function stopClock(page: Page) {
 }
 
 /** The decks inside their delete's Undo window (studio-store `stageDeckDelete`), by id. */
+/** Open the Studio, delete the built-in Q3 Board Review from the switcher with the page's clock stopped, and close the menu. */
+async function deleteQ3WithClockStopped(page: Page) {
+	await gotoStudio(page);
+	await deckSwitcher(page).click();
+	await expect(page.getByRole('menuitem').filter({ hasText: 'Q3 Board Review' }).first()).toBeVisible();
+	await stopClock(page);
+	await page.locator('button[aria-label="Delete Q3 Board Review"]').dispatchEvent('click');
+	await expectNotice(page, /^Deleted “Q3 Board Review”/);
+	await closeMenu(page);
+}
+/** Hold the vault's lock to itself in `p` until `window.letGo()`. */
+function holdVaultLock(p: Page): Promise<void> {
+	return p.evaluate(
+		() =>
+			new Promise<void>((held) => {
+				void navigator.locks.request('lattice-vault', { mode: 'exclusive' }, () => {
+					held();
+					return new Promise<void>((let_go) => {
+						(window as unknown as { letGo: () => void }).letGo = let_go;
+					});
+				});
+			}),
+	);
+}
 function stagedIds(page: Page): Promise<string[]> {
 	return page.evaluate(() => (JSON.parse(localStorage.getItem('lattice-studio-staged-deletes') ?? '[]') as { entry: { id: string } }[]).map((s) => s.entry.id));
 }
@@ -114,21 +138,11 @@ test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 		await expect(row).toBeVisible();
 
 		// Another tab holds the vault's lock to itself, as its Trash purge or blob sweep does (and a shared hold does as much
-		// once any tab queues for it alone: later requests wait behind that one). On iOS a tab that goes to the background
-		// in the middle of one is suspended with the lock and keeps it until it is opened again.
+		// once any tab queues for it alone: later requests wait behind that one). A phone may suspend a background tab in
+		// the middle of one; the iOS Simulator did not (#4457).
 		const other = await page.context().newPage();
 		await gotoStudio(other);
-		await other.evaluate(
-			() =>
-				new Promise<void>((held) => {
-					void navigator.locks.request('lattice-vault', { mode: 'exclusive' }, () => {
-						held();
-						return new Promise<void>((let_go) => {
-							(window as unknown as { letGo: () => void }).letGo = let_go;
-						});
-					});
-				}),
-		);
+		await holdVaultLock(other);
 
 		await row.getByRole('button', { name: 'Restore “Locked deck”' }).click();
 		await expect(row.getByRole('button', { name: 'Restore “Locked deck”' })).toHaveText('Restoring…');
@@ -138,6 +152,24 @@ test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 		await expectNotice(page, 'Restored “Locked deck”');
 		await expect(row).toHaveCount(0);
 		await other.close();
+	});
+
+	// The line names another tab only when one holds the lock. This tab's own hold (its own first read, slow on an
+	// iPhone) shows no such line: the checker's finding on #4457.
+	test('Restore that waits on a lock this same tab holds does not blame another tab', async ({ page }) => {
+		await deleteNewVaultDeck(page, 'Self locked deck', 'my own lock');
+		await openDeletedFromSwitcher(page);
+		const row = deletedRow(page, 'Self locked deck');
+		await expect(row).toBeVisible();
+		await holdVaultLock(page);
+		await row.getByRole('button', { name: 'Restore “Self locked deck”' }).click();
+		await expect(row.getByRole('button', { name: 'Restore “Self locked deck”' })).toHaveText('Restoring…');
+		await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).pending?.some((l) => l.name === 'lattice-vault'))).toBe(true);
+		// flaky-ok: a window with no line in it; the hook looks first at 3 s and then each second, so 4.5 s spans two looks.
+		await page.waitForTimeout(4500);
+		await expect(row.getByRole('status')).toHaveCount(0);
+		await page.evaluate(() => (window as unknown as { letGo: () => void }).letGo());
+		await expectNotice(page, 'Restored “Self locked deck”');
 	});
 
 	test('Undo on a restore deletes the deck again the usual way, and History opens on History after a visit to Deleted', async ({ page }) => {
@@ -314,13 +346,7 @@ test.describe('a deck in Deleted at once @crosswidth @webkit-phone @gecko', () =
 	// Trash. Its text goes there now, and Restore brings it back like any deck.
 	test('a deleted built-in deck waits in Deleted past its Undo window, and Restore brings it back', async ({ page }) => {
 		await decksInVault(page);
-		await gotoStudio(page);
-		await deckSwitcher(page).click();
-		await expect(page.getByRole('menuitem').filter({ hasText: 'Q3 Board Review' }).first()).toBeVisible();
-		await stopClock(page);
-		await page.locator('button[aria-label="Delete Q3 Board Review"]').dispatchEvent('click');
-		await expectNotice(page, /^Deleted “Q3 Board Review”/);
-		await closeMenu(page);
+		await deleteQ3WithClockStopped(page);
 
 		await openDeletedFromSwitcher(page);
 		await expect(deletedRow(page, 'Q3 Board Review')).toContainText(/Deck · Deleted just now · 7 days left/);
@@ -352,13 +378,7 @@ test.describe('a deck in Deleted at once @crosswidth @webkit-phone @gecko', () =
 		await page.route(/\/_astro\/deck-vault\.[^/]+\.js$/, (route) => {
 			held.push(route);
 		});
-		await gotoStudio(page);
-		await deckSwitcher(page).click();
-		await expect(page.getByRole('menuitem').filter({ hasText: 'Q3 Board Review' }).first()).toBeVisible();
-		await stopClock(page);
-		await page.locator('button[aria-label="Delete Q3 Board Review"]').dispatchEvent('click');
-		await expectNotice(page, /^Deleted “Q3 Board Review”/);
-		await closeMenu(page);
+		await deleteQ3WithClockStopped(page);
 		expect(held.length).toBeGreaterThan(0); // the first read is still out
 
 		await openDeletedFromSwitcher(page);
