@@ -10,7 +10,8 @@
  *
  *   key → editor       keydown (the event's own timestamp, so input queueing counts) to CodeMirror's DOM write;
  *   key → patch        keydown to the preview frame's first DOM change for that key (the 24 ms point);
- *   key → settled      keydown to the frame's last DOM change for that key (after the runtime's trailing pass);
+ *   key → runtime pass keydown to the frame's last DOM change within 250 ms of the patch (the runtime's 150 ms debounce, then its pass);
+ *   key → settled      keydown to the frame's last DOM change before the next key (later runtime waves included);
  *   key → next frame   keydown to the first animation frame after the patch (about when it is painted);
  *   event timing       the browser's own Event Timing duration for the key (Chromium and Firefox only).
  *
@@ -80,16 +81,20 @@ export const STAGES = [
   ['lente re-index (type, outline)', (s) => /lib\/lente\/|lente-host|deck-outline|@laticent\/lente/.test(s)],
   ['fuoco hub', (s) => /lib\/fuoco\//.test(s)],
   ['filo undo commit', (s) => /studio-filo|lib\/filo|\/filo\//.test(s)],
-  ['editor (CodeMirror)', (s) => /@codemirror|@lezer|codemirror|components\/studio\/Editor\.tsx|segno/.test(s)],
+  // Segno's deck model is re-derived by many readers (the boundary memo), not only the editor.
+  ['deck model re-derive (Segno, shared)', (s) => /segno/.test(s)],
+  ['editor (CodeMirror)', (s) => /@codemirror|@lezer|codemirror|components\/studio\/Editor\.tsx/.test(s)],
+  ['slide rail', (s) => /SlideRail|deck-lint\.ts|StudioMap/.test(s)],
   ['sanitize', (s) => /purify|sanitiz/i.test(s)],
   ['engine render', (s) => /lattice-playground|playground-engine|lib\/engine\/|markdown-it|katex/.test(s)],
   ['preview render bridge', (s) => /single-slide-render|DeckPreview|frame-scheduler|render-metrics|playground\//.test(s)],
   ['frame runtime', (s) => /lib\/runtime\/|lattice-runtime/.test(s)],
   ['autosave', (s) => /studio-store|use-local-save|deck-vault|vault|yjs|idb/i.test(s)],
-  ['lint / coach (main thread)', (s) => /lint|coach/i.test(s)],
+  ['lint / coach (main thread)', (s) => /lint-client|lint-worker|\/lint\/|coach/i.test(s)],
   ['react', (s) => /react-dom|node_modules\/scheduler|node_modules\/react\//.test(s)],
   ['studio shell (memos, rail, panes)', (s) => /components\/studio|StudioShell|SlideRail|StudioIsland|deck-lint|components\//.test(s)],
-  ['lib helpers', (s) => /lib\/core\/|docs\/src\/lib\/|\/src\/lib\//.test(s)],
+  // Shared helpers (lib/core, docs/src/lib) belong to the stage that called them: pass through to the caller.
+  ['', (s) => /lib\/core\/|docs\/src\/lib\/|\/src\/lib\/|^lib\//.test(s)],
 ];
 /** Leaf first: the first frame that a rule claims names the stage (pass-through frames defer to their caller). */
 const stageOf = (stack) => {
@@ -123,7 +128,7 @@ await page.addInitScript(() => {
   let lastSample = null;
   window.addEventListener('keydown', (e) => { if (R.rec) R.keys.push({ t: e.timeStamp, seen: now(), key: e.key }); }, true);
   try {
-    new PerformanceObserver((l) => { for (const e of l.getEntries()) if (R.rec && e.interactionId) R.ev.push({ t: e.startTime, d: e.duration, name: e.name }); })
+    new PerformanceObserver((l) => { for (const e of l.getEntries()) if (R.rec && /^key|^input|^beforeinput/.test(e.name)) R.ev.push({ t: e.startTime, d: e.duration, name: e.name }); })
       .observe({ type: 'event', buffered: true, durationThreshold: 16 });
   } catch {}
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (R.rec) R.lt.push({ t: e.startTime, d: e.duration }); }).observe({ type: 'longtask' }); } catch {}
@@ -135,7 +140,18 @@ await page.addInitScript(() => {
     let d = null; try { d = fr?.contentDocument; } catch {}
     if (d && d !== frDoc) {
       frObs?.disconnect(); frDoc = d;
-      frObs = new MutationObserver(() => { if (R.rec) R.fr.push(now()); });
+      // Each change records how many letters the shown slide holds, so a key's patch is the first change that shows
+      // that key's letter, even when it lands after the next key (typing pace at 1,000 slides).
+      frObs = new MutationObserver(() => { if (R.rec) {
+          // Visible text only: the runtime adds and removes <style> elements in the body, whose CSS text is not the slide's.
+          let n = 0;
+          const walk = frDoc.createTreeWalker(frDoc.body || frDoc, NodeFilter.SHOW_TEXT);
+          for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+            const tag = node.parentNode?.nodeName;
+            if (tag !== 'STYLE' && tag !== 'style' && tag !== 'SCRIPT') n += node.data.replace(/\s/g, '').length;
+          }
+          R.fr.push({ t: now(), n });
+        } });
       frObs.observe(d, { subtree: true, childList: true, characterData: true, attributes: true });
     }
   };
@@ -208,7 +224,8 @@ async function scenario(gap, profiled) {
     __censusCalibrate();
     return t0;
   }) : 0;
-  const text = 'abcdefghij klmnopqrst uvwxyz ';
+  // Words, so the line wraps as prose does (one long word overflowed the slide); space keys are left out of the stats.
+  const text = 'and the margin held ';
   for (let i = 0; i < KEYS; i++) { await page.keyboard.type(text[i % text.length]); await page.waitForTimeout(gap); }
   await page.waitForTimeout(600);
   const profile = profiled ? (await cdp.send('Profiler.stop')).profile : null;
@@ -220,17 +237,46 @@ async function scenario(gap, profiled) {
 function perKey(rec, horizon) {
   const out = [];
   const { keys } = rec;
+  // The letters the slide held before the first key: the last change seen before it, else the first change's count
+  // less one (the first change is the first key's).
+  const before = rec.fr.filter((x) => x.t < keys[0]?.t);
+  const base = before.length ? before.at(-1).n : (rec.fr[0]?.n ?? 1) - 1;
+  // A space shows no new letter (and markdown drops a trailing one), so a space key has no patch to match: it is left out.
+  let letters = 0;
+  const patches = keys.map((k) => {
+    if (!/^\S$/.test(k.key)) return undefined;
+    letters++;
+    return rec.fr.find((x) => x.t > k.t && x.n >= base + letters);
+  });
   for (let i = 0; i < keys.length; i++) {
     const t = keys[i].t;
     const end = keys[i + 1]?.t ?? t + horizon;
-    const inWin = (a) => a.filter((x) => x > t && x < end);
-    const cm = inWin(rec.cm), fr = inWin(rec.fr);
-    const patch = fr[0];
+    const cm = rec.cm.filter((x) => x > t && x < end);
+    const patch = patches[i]?.t;
+    // The key's work ends at the next key's patch or the next key itself, whichever is first: the frame takes one small
+    // write as a new key arrives, before that key's patch, and it belongs to the new key.
+    const until = Math.min(patches[i + 1]?.t ?? Number.POSITIVE_INFINITY, end);
+    const settled = patch !== undefined ? (rec.fr.filter((x) => x.t >= patch && x.t < until).at(-1)?.t ?? patch) : undefined;
     const nextFrame = patch !== undefined ? rec.raf.find((x) => x > patch) : undefined;
-    const ev = rec.ev.filter((e) => Math.abs(e.t - t) < 4).reduce((m, e) => Math.max(m, e.d), NaN);
-    const rs = rec.rs.find((x) => x.t > t && x.t < end) || {};
-    out.push({ t, editor: cm[0] - t, patch: patch - t, settled: fr.at(-1) - t, frame: nextFrame - t, event: ev, seenLag: keys[i].seen - t,
-      engine: rs.engineMs, sanitize: rs.sanitizeMs, renderTotal: rs.totalMs, writePath: rs.writePath, coalesced: rs.coalesced });
+    // The runtime's first pass: its trailing 150 ms debounce, then the content transforms (the 2026-10-23 note's 175 ms).
+    const pass = patch !== undefined ? rec.fr.filter((x) => x.t >= patch && x.t < Math.min(until, patch + 250)).at(-1)?.t : undefined;
+    const ev = rec.ev.filter((e) => Math.abs(e.t - t) < 4).reduce((m, e) => Math.max(m, e.d), Number.NaN);
+    const rs = (patch !== undefined && rec.rs.find((x) => x.t >= patch - 1 && x.t < until)) || {};
+    out.push({
+      t,
+      editor: cm[0] - t,
+      patch: patch - t,
+      settled: settled - t,
+      runtimePass: pass - t,
+      frame: nextFrame - t,
+      event: ev,
+      seenLag: keys[i].seen - t,
+      engine: rs.engineMs,
+      sanitize: rs.sanitizeMs,
+      renderTotal: rs.totalMs,
+      writePath: rs.writePath,
+      coalesced: rs.coalesced,
+    });
   }
   return out;
 }
@@ -262,6 +308,8 @@ async function resolver() {
   };
 }
 
+const norm = (src) => src.replace(/^(\.\.\/)+src\//, 'docs/src/').replace(/^(\.\.\/)+lib\//, 'lib/').replace(/^.*?(docs\/src|lib|node_modules)\//, '$1/');
+
 async function split(profile, cal, keys) {
   const resolve = await resolver();
   const byId = new Map(profile.nodes.map((n) => [n.id, n]));
@@ -292,6 +340,7 @@ async function split(profile, cal, keys) {
   const perKeyStages = keys.map(() => ({ pre: {}, post: {} }));
   const hot = {};
   const files = {};
+  const incl = {};
   for (let i = 0; i < profile.samples.length; i++) {
     const at = times[i] / 1000 - offset;
     const dt = (times[i + 1] !== undefined ? times[i + 1] - times[i] : 100) / 1000;
@@ -299,7 +348,8 @@ async function split(profile, cal, keys) {
     for (let j = keys.length - 1; j >= 0; j--) if (keys[j].t <= at) { k = j; break; }
     if (k < 0) continue;
     const key = keys[k];
-    const endPre = Number.isFinite(key.patch) ? key.t + key.patch : key.t + 50;
+    if (!Number.isFinite(key.patch)) continue; // a space key, or a key whose patch never came: no window to split
+    const endPre = key.t + key.patch;
     const endPost = Number.isFinite(key.settled) ? key.t + key.settled : endPre;
     if (at > endPost + 1) continue;
     const st = await stackOf(profile.samples[i]);
@@ -313,9 +363,18 @@ async function split(profile, cal, keys) {
       hot[where] = (hot[where] || 0) + dt;
       const file = leaf?.src ? leaf.src.replace(/^.*?(docs\/src|lib|node_modules)\//, '$1/') : leaf?.fn || '?';
       files[file] = (files[file] || 0) + dt;
+      // Inclusive time per app function (our own source, not node_modules): each distinct function on the stack once.
+      const seen = new Set();
+      for (const f of st) {
+        if (!f.src || /node_modules|^https?:|^\(/.test(f.src) || /^\(/.test(f.fn || '')) continue;
+        const w = `${norm(f.src)}:${f.line} ${f.fn || '(anon)'}`;
+        if (seen.has(w)) continue;
+        seen.add(w);
+        incl[w] = (incl[w] || 0) + dt;
+      }
     }
   }
-  return { perKeyStages, hot, files };
+  return { perKeyStages, hot, files, incl };
 }
 
 function summarize(name, rows, stages) {
@@ -323,6 +382,7 @@ function summarize(name, rows, stages) {
     'key → editor': stat(rows.map((r) => r.editor)),
     'key → patch': stat(rows.map((r) => r.patch)),
     'key → next frame': stat(rows.map((r) => r.frame)),
+    'key → runtime pass': stat(rows.map((r) => r.runtimePass)),
     'key → settled': stat(rows.map((r) => r.settled)),
     'event timing': stat(rows.map((r) => r.event)),
     'keydown seen lag': stat(rows.map((r) => r.seenLag)),
@@ -336,6 +396,8 @@ function summarize(name, rows, stages) {
   console.log(`  render paths: ${JSON.stringify(paths)}`);
   for (const [k, v] of Object.entries(lat)) console.log(`  ${k.padEnd(18)} p50 ${String(v.p50).padStart(6)} · p95 ${String(v.p95).padStart(6)} ms (n=${v.n})`);
   if (stages) {
+    stages.perKeyStages = stages.perKeyStages.filter((_, i) => Number.isFinite(rows[i].patch));
+    const nk = stages.perKeyStages.length;
     for (const bucket of ['pre', 'post']) {
       const names = new Set(stages.perKeyStages.flatMap((s) => Object.keys(s[bucket])));
       const tbl = {};
@@ -347,12 +409,16 @@ function summarize(name, rows, stages) {
     }
     const hot = Object.entries(stages.hot).sort((a, b) => b[1] - a[1]).slice(0, 25);
     console.log('  hottest frames, key → patch (ms per key, all keys):');
-    for (const [w, ms] of hot.slice(0, 12)) console.log(`    ${(ms / rows.length).toFixed(2).padStart(6)}  ${w}`);
-    out.hot = Object.fromEntries(hot.map(([w, ms]) => [w, r1(ms / rows.length * 100) / 100]));
+    for (const [w, ms] of hot.slice(0, 12)) console.log(`    ${(ms / nk).toFixed(2).padStart(6)}  ${w}`);
+    out.hot = Object.fromEntries(hot.map(([w, ms]) => [w, r1((ms / nk) * 100) / 100]));
     const files = Object.entries(stages.files).sort((a, b) => b[1] - a[1]).slice(0, 20);
     console.log('  hottest files (self time), key → patch (ms per key):');
-    for (const [w, ms] of files.slice(0, 12)) console.log(`    ${(ms / rows.length).toFixed(2).padStart(6)}  ${w}`);
-    out.files = Object.fromEntries(files.map(([w, ms]) => [w, r1(ms / rows.length * 100) / 100]));
+    for (const [w, ms] of files.slice(0, 12)) console.log(`    ${(ms / nk).toFixed(2).padStart(6)}  ${w}`);
+    out.files = Object.fromEntries(files.map(([w, ms]) => [w, r1((ms / nk) * 100) / 100]));
+    const incl = Object.entries(stages.incl).sort((a, b) => b[1] - a[1]).slice(0, 40);
+    console.log('  our functions, inclusive time, key → patch (ms per key):');
+    for (const [w, ms] of incl.slice(0, 25)) console.log(`    ${(ms / nk).toFixed(2).padStart(6)}  ${w}`);
+    out.inclusive = Object.fromEntries(incl.map(([w, ms]) => [w, r1((ms / nk) * 100) / 100]));
   }
   return out;
 }
@@ -370,9 +436,14 @@ for (const [name, gap, profiled] of RUNS) {
   const { rec, profile, cal } = await scenario(gap, profiled);
   const rows = perKey(rec, gap + 600);
   const stages = profile ? await split(profile, cal, rows) : null;
+  if (profile) {
+    fs.mkdirSync(path.join(ROOT, '.scratch', 'typing-census'), { recursive: true });
+    fs.writeFileSync(path.join(ROOT, '.scratch', 'typing-census', `${LABEL}.cpuprofile`), JSON.stringify(profile));
+  }
   if (profile && !stages) console.warn('warning: the calibration mark was not sampled; no stage split');
   RESULTS.scenarios[name] = summarize(name, rows, stages);
   RESULTS.scenarios[name].longTasks = { count: rec.lt.length, totalMs: r1(rec.lt.reduce((s, x) => s + x.d, 0)) };
+  RESULTS.scenarios[name].raw = { keys: rec.keys, cm: rec.cm, fr: rec.fr, rs: rec.rs, cal };
   RESULTS.scenarios[name].rows = rows.map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === 'number' ? r1(v) : v])));
 }
 RESULTS.heapEndMB = r1(await heap());
