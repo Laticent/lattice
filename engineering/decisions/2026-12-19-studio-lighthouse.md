@@ -143,6 +143,48 @@ The owner's calls, not built:
   (`2026-10-23-studio-boot-order.md` §4 item 3 says measure again before deciding). It stays a note until a slice
   needs it.
 
+## S2: the lint core off the boot path (task 4)
+
+The plan's S2. Task 4 was not one door but four, each hidden behind the one before: a fix for any one alone moved
+nothing, because the next door loaded the core anyway. Found with CDP request initiators on a cold mobile load, patching
+each door out of the built JS in turn, plus a checker's read of the code:
+
+| # | Door | When | Now |
+|---|---|---|---|
+| 1 | StudioShell's pane-map effect (the welcome deck has a panes slide) | ~2.4 s | `pane-pages.ts` reads `lib/authoring/pane-split.mjs` |
+| 2 | ComposeView's "Title · not shown" suggestion | ~3.9 s | synchronous, from `lib/authoring/title-guess.mjs` |
+| 3 | Compose's Fix-all count (`deck-lint.lintCounts`), a whole-deck lint on the main thread | first slide + 1 s + idle | the lint worker (`compose-count` lane); the page core only when no worker can run |
+| 4 | ComposeView's pill-editor kernels (`inlineEditors`) | mount | `esm/inline-editors.js`, its own ESM entry |
+
+The moved code is the lint core's own: lint-core.js and slide-titles.js re-export the same functions, so `lattice lint`,
+the pane map and the title field cannot drift (HARD RULES #1 and #7; `test/unit/authoring/boot-light-modules.test.js`).
+Door 4 is the big one: the kernels need almost nothing the engine has not already loaded (7.7 KB raw beyond the
+engine's closure, against 564 KB for `esm/lint.js`), and `tools/build-playground.js` now refuses an `inline-editors`
+entry that reaches lint-core.js.
+
+A fifth door stays, by design: the idle panel warm-up (`studio-panels.ts`) evaluates the core for Share and Slide
+settings once the Studio is idle, so those panels still open on their first frame. It costs about 50 ms of blocking.
+
+**Measured** (sandbox, mobile, 4x CPU, HTTP/2, base `main` b8479a44 and head alternated, order flipped each round):
+
+| Instrument | Base | Head |
+|---|---|---|
+| Longtask blocking, Playwright, median of 8 | 2,020 ms (1,837 to 2,939) | 1,808 ms (1,691 to 2,321) |
+| Lighthouse 13.6 TBT, median of 10 | 2,150 ms | 2,045 ms |
+| Lighthouse perf / FCP / LCP / SI, medians of 10 | 70 / 1.36 s / 1.36 s / 3.81 s | 70 / 1.36 s / 1.36 s / 3.62 s |
+| perf:startup first slide clear, p50 of 16 | 4.86 s (4.72 to 5.02) | 4.65 s (4.53 to 4.79) |
+| perf:startup wire, medians | 2,184 KiB, 319 requests | 1,989 KiB, 309 requests |
+| perf:startup first input (Next slide to clear), median of 16 | 451 ms | 476 ms |
+
+The host was noisier than in the first measurement (Lighthouse `benchmarkIndex` 1,349 to 2,564), so the Lighthouse rows
+show no regression but do not resolve the gain on their own; the longtask harness does. The first input is 25 ms
+slower (permutation p of about 0.007). Two mechanisms were tested and ruled out: the panel warm-up (a build without it
+read 0.63 s) and a colder JIT from moving the count to the worker (the count back on the main thread read 0.90 s). The
+cause is open.
+
+Bytes, from the route-budget gate's own `measure()`: studio eagerJsGz 637,954 to 637,974 B, engineJsGz 707,029 to
+708,271 B, lintCoreGz 194,637 to 195,351 B (`docs/route-budget.d/s2-lint-core-off-boot.md`).
+
 ## Not measured
 
 - A real phone, WebKit, and the owner's machine.

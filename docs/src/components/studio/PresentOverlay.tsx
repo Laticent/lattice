@@ -526,7 +526,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	React.useEffect(() => {
 		if (!hasPaneMarker || paneMod) return;
 		let live = true;
-		Promise.all([import('./pane-pages'), import('@/playground/authoring-door.js').then((door) => door.loadAuthoring())]).then(([m]) => { if (live) setPaneMod(m); }).catch(() => {});
+		import('./pane-pages').then((m) => { if (live) setPaneMod(m); }).catch(() => {});
 		return () => { live = false; };
 	}, [hasPaneMarker, paneMod]);
 	const paneCounts = React.useMemo(() => (paneMod ? paneMod.paneSplitCounts(set, frontMatter + set.join(SLIDE_SEP)) : undefined), [paneMod, set, frontMatter]);
@@ -2569,6 +2569,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// dense slide mid-talk turned it instead.
 	// Contract: engineering/decisions/2026-08-10-preview-pinch-zoom.md.
 	const backdropRef = React.useRef<HTMLDivElement>(null);
+	const cardShown = !unavailable;
 	const zoomRef = React.useRef<PreviewZoomHandle | null>(null);
 	// The badge's EXISTENCE is state; its NUMBER is a direct DOM write. A pinch
 	// samples at pointer rate, so a numeric `useState` re-rendered this whole
@@ -2613,6 +2614,11 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			// The overview owns navigation by tap while it is open, and zooming the
 			// slide behind it would be invisible anyway.
 			inert: () => navRef.current.overviewOpen,
+			// The gesture layer sits UNDER the slide card, and a chart's detail hit-surface rides the card
+			// (`pointer-events:auto`), so a finger, a wheel or a middle button over a chart never reached the
+			// layer: a pinch half on a chart turned the slide, and one wholly on it did nothing. The card is
+			// the slide, so it takes every verb too.
+			alsoOwns: cardShown ? cardRef.current : null,
 		});
 		zoomRef.current = handle;
 		return () => {
@@ -2621,7 +2627,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		};
 		// `paintZoomBadge` is `useCallback([])` — stable, so this still attaches once
 		// per open rather than re-binding (and dropping) an in-flight gesture.
-	}, [open, paintZoomBadge]);
+	// `cardShown`: the card renders only while the lens is available, so a lens flip re-attaches to the new card.
+	}, [open, paintZoomBadge, cardShown]);
 	// Zoom belongs to the slide being read, not to the deck — and never survives the
 	// talk: leaving Present at 3× would hand the next session a cropped first slide.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: these ARE the triggers; the handle is a ref.
