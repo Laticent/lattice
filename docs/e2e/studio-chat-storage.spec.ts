@@ -66,6 +66,15 @@ for (const tag of ['', ' @gecko', ' @webkit-tablet']) test.describe(`chat storag
 			await route.fulfill({ status: 200, contentType: 'text/event-stream', body: sse(frames) });
 		});
 	}
+	// The mock holds each reply whose request body matches until the returned release() is called.
+	async function holdReplies(ctx: BrowserContext, matches: (body: string) => boolean): Promise<() => void> {
+		let release: () => void = () => {};
+		const held = new Promise<void>((r) => {
+			release = r;
+		});
+		await mockModel(ctx, (body) => (matches(body) ? held : undefined));
+		return () => release();
+	}
 	const width = (p: Page) => p.viewportSize()?.width ?? 1440;
 	const send = async (page: Page, text: string) => {
 		await page.getByRole('textbox', { name: 'Message Mastro' }).fill(text);
@@ -139,12 +148,8 @@ for (const tag of ['', ' @gecko', ' @webkit-tablet']) test.describe(`chat storag
 
 	test('three tabs: a reply streams in one while another asks and a third regenerates; all agree', async ({ context }) => {
 		test.setTimeout(180_000);
-		let release: () => void = () => {};
-		const held = new Promise<void>((r) => {
-			release = r;
-		});
 		// Only A's own request waits: B's and C's later requests carry A's question in their history too.
-		await mockModel(context, (body) => (body.includes('slow question from a') && !body.includes('quick question from b') ? held : undefined));
+		const release = await holdReplies(context, (body) => body.includes('slow question from a') && !body.includes('quick question from b'));
 		const tabs: Page[] = [];
 		for (let i = 0; i < 3; i++) {
 			const p = await context.newPage();
@@ -207,11 +212,7 @@ for (const tag of ['', ' @gecko', ' @webkit-tablet']) test.describe(`chat storag
 	test('an edit applied while a reply streams stays applied, and edits the deck once', async ({ context, page }) => {
 		test.setTimeout(120_000);
 		// The reply is held open until the test releases it: Apply is clicked while it is still arriving.
-		let release: () => void = () => {};
-		const held = new Promise<void>((r) => {
-			release = r;
-		});
-		await mockModel(context, (body) => (body.includes('and one more thing?') ? held : undefined));
+		const release = await holdReplies(context, (body) => body.includes('and one more thing?'));
 		await gotoStudio(page);
 		const deckId = (await activeDeck(page)) as string;
 		// An earlier turn whose reply proposed inserting a slide, left by an older build in its localStorage key.
