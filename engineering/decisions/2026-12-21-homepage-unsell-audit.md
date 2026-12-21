@@ -223,7 +223,7 @@ moving a comparison:
 Otherwise A stays. Of B's two lines, a line that no B reader mentions, and that moves no measure, is
 cut before B ships. Five readers per page is a small test: it can catch a clear failure, not a fine
 difference, which is why a tie keeps A. If only five readers can be found, all five read B cold, and
-B must meet the same fixed thresholds.
+B must meet the fixed thresholds alone; measure 1's "no fewer than on A" then drops, since no one read A.
 **Every item is a proposal for the owner to approve.** None is built, and none changes exported
 bytes, so none needs the dark and light export sign-off. This note needs no changeset: a decision
 note is not user-visible. Item 1 will need one when it is built.
