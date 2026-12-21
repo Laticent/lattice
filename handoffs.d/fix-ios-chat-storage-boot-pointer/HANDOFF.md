@@ -8,12 +8,12 @@ desk: none
 tags:
   - claim:test:ios-safari-chat-storage-iphone
   - origin:desk-flaky
-line: fix-ios-chat-storage-boot-pointer
+line: ios-chat-storage-boot
 state: working
-updated: 2026-12-21T02:08:21Z
+updated: 2026-12-21T02:10:19Z
 budget: 0 agent runs (Opus)
-goal: find and fix at the root why ios-safari-chat-storage-iphone never sees lattice-studio-active (main 799d3b0, run 50706085020)
-waits_on: warm harness run 50711851629 on
+goal: fix why the iPhone chat-storage suite never sees lattice-studio-active
+waits_on: warm harness run 50711851629 on PR 4422
 unblocks: the flake desk (session_01DPMMjFe7C6zbE4qbR8qAgG)
 ---
 
@@ -28,8 +28,8 @@ None for the owner yet.
 
 ## Next steps, in order
 1. **P1 · read the boot state on the iPhone simulator**
-   - why: says whether the hub focus stays -1, writes are held, or the view is empty at mount
-   - where: `/harness suite ios-safari-chat-storage-iphone` on #4422
+   - why: is the hub focus -1, writes held, or the view empty?
+   - where: the iPhone suite, on the warm harness
    - done when: a red run's step detail shows `boot.renders`
    - evidence: the harness reply on #4422
    - verify: read the step detail
