@@ -200,8 +200,8 @@ pane, byte for byte. Two cases refuse: a `###`-started pane with an eyebrow pill
 place, where the pill would read as the slide's subtitle (give it a marker and it can); and the older `panes:` alias is
 never edited, because there only the second pane's closing insight belongs to the slide. The plan named the pane ops "insert, delete, move"; a Lattice panes slide holds exactly two
 panes (a third folds into the second), so there is nothing to insert or delete, and a move is the swap. The three section ops
-are benched but not gated: a section that carries settings re-reads every slide after it
-(`test/benchmark/lente-bench.mjs`); the two pane ops are gated at §7's `apply()` one-op budget.
+are benched but not gated: they run past §7's one-region budget, for a reason still open
+(`followups.d/4436-p2-section-op-cost.md`); the two pane ops are gated at §7's `apply()` one-op budget.
 
 ```
             editor keystroke                         palette / rail / chat / CLI

@@ -31,14 +31,15 @@
 // a copy of it, then a delete of that copy (the two timed apart, as two rows); a two-pane slide inserted at the middle
 // (untimed) swapped again and again; and its second pane replaced with one of three bodies in turn.
 //
-// The three SECTION rows are REPORTED, not gated. The gallery's dividers carry settings (a `carry` header and footer), so
-// moving, copying or deleting a section changes what the slides after it inherit, and the adapter re-reads each of them
-// (lib/core/lente-host.mjs `settle`): not §7's "one region re-read". Five runs here on 2026-12-21: `section.move` 1.1 to
-// 3.6 ms at 100 slides and 24 to 31 at 1,000; `section.copy` 0.8 to 3.5 and 4.7 to 6.1 (a copy made while the section
-// sits first re-reads the whole deck). The row's `section.delete` read at most 0.5 and 4.8 ms, but it deletes a fresh
-// copy whose settings match the slide before it; the checker deleted a deck's FIRST section in 6.2 to 18.3 ms at about
-// 1,000 slides, so a gate on the easy case would pass while the hard one fails. The speed work all three join waits on
-// the owner's answer on #4429. The two pane rows are gated: at most 0.7 and 4.5 ms across the five runs.
+// The three SECTION rows are REPORTED, not gated: they run past §7's "one region re-read", and why is not known yet
+// (followups.d/4436-p2-section-op-cost.md). It is not carried settings (the gallery has no `carry` record), not the
+// deck's repeats (distinct slides are as slow), and not the re-cut (two local edits, measured); a profile puts the time in
+// the adapter's settings re-read (lib/core/lente-host.mjs `settingsFrom`, `modelSettings`) and the record memo. Five runs
+// here on 2026-12-21: `section.move` 1.1 to 3.6 ms at 100 slides and 24 to 31 at 1,000 (moving toward the end is about
+// three times moving toward the front); `section.copy` 0.8 to 3.5 and 4.7 to 6.1. The row's `section.delete` read at most
+// 0.5 and 4.8 ms, but it deletes a fresh copy; the checker deleted a deck's FIRST section in 6.2 to 18.3 ms at about 1,000
+// slides, so a gate on the easy case would pass while the hard one fails. The two pane rows are gated: at most 0.7 and
+// 4.5 ms across the five runs.
 //
 //   node test/benchmark/lente-bench.mjs            # the group alone, with its verdict (exit 1 over budget)
 //   node test/benchmark/lente-bench.mjs --json     # the same, plus a LENTE-TIER result line; the caller gives the verdict
