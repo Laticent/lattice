@@ -91,6 +91,21 @@ async function latticeSheetFitProbe(step) {
 		check('stands on the visible bottom', Math.abs(r.bottom - v.bottom) <= 2, `bottom ${r.bottom}, visible bottom ${v.bottom}`);
 		check('spans the width', r.left === 0 && Math.abs(r.right - innerWidth) <= 1, `${r.left}–${r.right} of ${innerWidth}`);
 	};
+	/** What every open shares: no field focused, the page held (pinned only where it scrolls), the backdrop covering. */
+	const openChecks = (scrim) => {
+		check('nothing typed into on open: the keyboard waits for a tap', !typing(), document.activeElement?.getAttribute('data-slot') || document.activeElement?.tagName);
+		held('open');
+		check(scrolls ? 'the long page is pinned' : 'a page that cannot scroll is left alone (no pin)', pinned() === scrolls, getComputedStyle(document.body).position);
+		scrimCovers(scrim);
+	};
+	const focusChecks = async (slot, box) => {
+		const field = q(`[data-proof=${slot}]`);
+		field.focus();
+		await until('the field to take focus', () => document.activeElement === field);
+		await still(box);
+		oneRing(field);
+		held('focus');
+	};
 	const openWith = async (opener, box) => {
 		const button = await until('the hydrated opener', () => q(`[data-proof=${opener}][data-ready]`), 60000);
 		// A tap, as a person opens it: a touch pointerdown, then the click. (A bare click would leave the probe's own Escape
@@ -101,8 +116,8 @@ async function latticeSheetFitProbe(step) {
 		await still(box);
 		if (scrolls) await until('the page pin (it loads on demand)', pinned, 5000).catch(() => {});
 	};
-	try {
-		if (step === 'prepare') {
+	const STEPS = {
+		async prepare() {
 			if (scrolls) {
 				window.scrollTo(0, 600);
 				await until('the scroll', () => Math.abs(scrollY - 600) <= 1);
@@ -110,66 +125,62 @@ async function latticeSheetFitProbe(step) {
 			await frames(5);
 			Object.assign(state, { scrollY, refTop: ref(), innerHeight });
 			check('ready', true, `scrollY ${scrollY}, row at ${state.refTop}, innerHeight ${innerHeight}, page scrolls: ${scrolls}`);
-		} else if (step === 'open' || step === 'reopen') {
+		},
+		async open() {
 			await openWith('open-sheet', drawer);
 			const r = rect(drawer());
 			result.geometry = { drawer: r, visible: visible(), innerHeight, scrollY };
-			check('nothing typed into on open: the keyboard waits for a tap', !typing(), document.activeElement?.getAttribute('data-slot') || document.activeElement?.tagName);
-			held('open');
-			check(scrolls ? 'the long page is pinned' : 'a page that cannot scroll is left alone (no pin)', pinned() === scrolls, getComputedStyle(document.body).position);
-			scrimCovers('sheet-overlay');
+			openChecks('sheet-overlay');
 			drawerChecks(r);
 			check('rounded top corners', parseFloat(getComputedStyle(drawer()).borderTopLeftRadius) >= 12, getComputedStyle(drawer()).borderTopLeftRadius);
-			if (step === 'open') state.first = r;
-			else check('lands where it did the first time', ['top', 'bottom', 'left', 'right'].every((k) => Math.abs(r[k] - state.first[k]) <= 1), `${JSON.stringify(r)} vs ${JSON.stringify(state.first)}`);
-		} else if (step === 'focus') {
-			const field = q('[data-proof=field]');
-			field.focus();
-			await until('the field to take focus', () => document.activeElement === field);
-			await still(drawer);
+			return r;
+		},
+		async reopen() {
+			const r = await STEPS.open();
+			check('lands where it did the first time', ['top', 'bottom', 'left', 'right'].every((k) => Math.abs(r[k] - state.first[k]) <= 1), `${JSON.stringify(r)} vs ${JSON.stringify(state.first)}`);
+		},
+		async focus() {
+			await focusChecks('field', drawer);
 			result.geometry = { drawer: rect(drawer()), visible: visible() };
-			oneRing(field);
-			held('focus');
 			drawerChecks(rect(drawer()));
-		} else if (step === 'blur') {
+		},
+		async blur() {
 			q('[data-proof=field]').blur();
 			await still(drawer);
 			drawerChecks(rect(drawer()));
-		} else if (step === 'close' || step === 'dialog-close') {
+		},
+		async close() {
 			pressEscape();
 			await until('the box to close', () => !drawer() && !dialog());
 			await until('the page to come back', () => !pinned() && Math.abs(scrollY - state.scrollY) <= 1, 5000).catch(() => {});
 			check('the page is back where it was', Math.abs(scrollY - state.scrollY) <= 1 && Math.abs(ref() - state.refTop) <= 1, `scrollY ${scrollY} (was ${state.scrollY}), row at ${ref()}`);
 			check('unpinned', !pinned(), getComputedStyle(document.body).position);
-		} else if (step === 'swipe-target') {
+		},
+		async 'swipe-target'() {
 			const r = rect(drawer());
 			result.point = { x: Math.round((r.left + r.right) / 2), y: Math.round(r.top + 20) };
 			check('a point on the drawer to drag from', true, JSON.stringify(result.point));
-		} else if (step === 'swiped') {
-			await until('the drawer to close after the drag', () => !drawer(), 5000)
-				.then(() => check('a downward swipe closes the drawer', true))
-				.catch(() => check('a downward swipe closes the drawer', false, 'still open 5 s after the drag'));
-		} else if (step === 'dialog-open') {
+		},
+		async swiped() {
+			const closed = await until('the drawer to close after the drag', () => !drawer(), 5000).then(() => true, () => false);
+			check('a downward swipe closes the drawer', closed, closed ? '' : 'still open 5 s after the drag');
+		},
+		async 'dialog-open'() {
 			await openWith('open-dialog', dialog);
 			const r = rect(dialog());
 			const v = visible();
 			result.geometry = { dialog: r, visible: v, innerHeight, scrollY };
-			check('nothing typed into on open: the keyboard waits for a tap', !typing(), document.activeElement?.getAttribute('data-slot') || document.activeElement?.tagName);
-			held('open');
-			check(scrolls ? 'the long page is pinned' : 'a page that cannot scroll is left alone (no pin)', pinned() === scrolls, getComputedStyle(document.body).position);
-			scrimCovers('dialog-overlay');
+			openChecks('dialog-overlay');
 			check('a card centered in the visible area', Math.abs(r.top - v.top - (v.bottom - r.bottom)) <= 2, `${r.top - v.top} above, ${v.bottom - r.bottom} below`);
 			check('16px from the sides', Math.abs(r.left - 16) <= 1 && Math.abs(innerWidth - r.right - 16) <= 1, `${r.left} / ${innerWidth - r.right}`);
-		} else if (step === 'dialog-focus') {
-			const field = q('[data-proof=dialog-field]');
-			field.focus();
-			await until('the field to take focus', () => document.activeElement === field);
-			await still(dialog);
-			oneRing(field);
-			held('focus');
-		} else {
-			throw new Error(`unknown step ${step}`);
-		}
+		},
+		'dialog-focus': () => focusChecks('dialog-field', dialog),
+		'dialog-close': () => STEPS.close(),
+	};
+	try {
+		if (!STEPS[step]) throw new Error(`unknown step ${step}`);
+		const r = await STEPS[step]();
+		if (step === 'open') state.first = r;
 		result.ok = result.steps.every((s) => s.pass);
 	} catch (e) {
 		result.error = String(e);

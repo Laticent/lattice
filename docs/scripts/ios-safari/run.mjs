@@ -1524,13 +1524,7 @@ function probeDriver(id, source) {
 		await wd('POST', `/session/${id}/element/${ref}/click`, {});
 	};
 	const touchTap = (x, y) => wd('POST', `/session/${id}/actions`, { actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, x, y }, { type: 'pointerDown', button: 0 }, { type: 'pointerUp', button: 0 }] }] }).then(() => wd('DELETE', `/session/${id}/actions`).catch(() => {}));
-	const shot = (name) => {
-		try {
-			execFileSync('xcrun', ['simctl', 'io', UDID, 'screenshot', path.join(OUT, `${PROBE}-${LABEL}-${name}.png`)], { timeout: 30000, stdio: 'ignore' });
-		} catch (e) {
-			console.log(`${LABEL}: no ${name} screenshot (${e.message})`);
-		}
-	};
+	const shot = deviceShot;
 	const switchTo = (handle) => wd('POST', `/session/${id}/window`, { handle });
 	return { id, call, elementClick, touchTap, shot, switchTo };
 }
@@ -2102,6 +2096,15 @@ async function runNarratedExportProbe(id) {
  * The storage vault on real Mobile Safari (PROBE=vault, vault-probe.js): write through the vault's OPFS worker on
  * /proto/vault/, reload for real, read every file back. Run it with the warm harness or by hand; it has no suite entry.
  */
+/** A whole-device screenshot (Safari's toolbar shows), named `${PROBE}-${LABEL}-${name}.png`; a failure is logged, not thrown. */
+function deviceShot(name) {
+	try {
+		execFileSync('xcrun', ['simctl', 'io', UDID, 'screenshot', path.join(OUT, `${PROBE}-${LABEL}-${name}.png`)], { timeout: 30000, stdio: 'ignore' });
+	} catch (e) {
+		console.log(`${LABEL}: no ${name} screenshot (${String(e.message).slice(0, 120)})`);
+	}
+}
+
 /**
  * The kit's phone drawer and dialog on real Mobile Safari (PROBE=sheet-fit, sheet-fit-probe.js, #4421): on /proto/sheet-page/
  * (a long page) and /proto/sheet/ (a page that cannot scroll, like the Studio's), each step's checks are the probe's, with a
@@ -2123,13 +2126,6 @@ async function runSheetFitProbe(id) {
 		});
 		await wd('DELETE', `/session/${id}/actions`).catch(() => {});
 	};
-	const shot = (name) => {
-		try {
-			execFileSync('xcrun', ['simctl', 'io', UDID, 'screenshot', path.join(OUT, `${PROBE}-${LABEL}-${name}.png`)], { timeout: 30000, stdio: 'ignore' });
-		} catch (e) {
-			console.log(`${LABEL}: screenshot ${name} failed (${String(e.message).slice(0, 120)})`);
-		}
-	};
 	const steps = [];
 	const geometry = {};
 	let ok = true;
@@ -2141,7 +2137,7 @@ async function runSheetFitProbe(id) {
 			const r = await call(stepName);
 			steps.push(...(r.steps || []));
 			if (r.geometry) geometry[`${slug}-${stepName}`] = r.geometry;
-			if (/open|focus/.test(stepName)) shot(`${slug}-${stepName}`);
+			if (/open|focus/.test(stepName)) deviceShot(`${slug}-${stepName}`);
 			if (r.point) await drag(r.point, 320).catch((e) => steps.push({ name: `${page} swipe: the touch drag ran`, pass: false, detail: String(e).slice(0, 200) }));
 			console.log(`${LABEL}: sheet-fit ${slug} ${stepName} ${r.ok ? 'ok' : 'FAIL'} ${JSON.stringify(r.geometry || r.point || '')}`);
 			if (!r.ok) {
