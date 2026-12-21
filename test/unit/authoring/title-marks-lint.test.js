@@ -52,6 +52,11 @@ test("a pane's ### warns on its own line", () => {
   assert.equal(f[0].replaceLine, '### By region');
 });
 
+test('a heading an unterminated comment hides never warns; a comment opened inside a fence hides nothing', () => {
+  assert.deepEqual(lint(deck('Body.\n\n<!-- open\n\n## **Hidden**')), []);
+  assert.equal(lint(deck('```\n<!--\n```\n\n## **Shown**')).length, 1);
+});
+
 test('italic, code, an escape, an unclosed run, a body line or a fenced heading never warn', () => {
   const quiet = ['## Most deals stall at *legal review*', '## Set `**x**` once', '## Two \\*\\*stars\\*\\*', '## A **lone run', '## Title\n\nBody with **bold** and ~~strike~~.', '```md\n## **Not** a heading\n```'];
   for (const s of quiet) assert.deepEqual(lint(deck(s)), [], s);
@@ -62,6 +67,13 @@ test('a fix that would change the words is not offered: the warning stays, for a
   const f = lint(deck('## `__init__` **runs** first'));
   assert.equal(f.length, 1);
   assert.equal(f[0].autofixable, undefined);
+  // An address, an attribute or a comment hides its text from the title's words, so the fix would rewrite it unseen
+  // (the checker's review).
+  for (const h of ['## See [docs](https://x.com/a__b__c) **now**', '## ![a](img/x__y__z.png) **now**', '## [a][x__y__] **now**', '## <span title="a__b__c">x</span> **now**', '## **Bold** <!-- a**b -->']) {
+    const g = lint(deck(h));
+    assert.equal(g.length, 1, h);
+    assert.equal(g[0].autofixable, undefined, h);
+  }
   // A setext heading spans lines, so its line is never rewritten.
   assert.equal(lint(deck('Revenue **grew**\n================'))[0].autofixable, undefined);
 });
