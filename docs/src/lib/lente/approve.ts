@@ -111,6 +111,56 @@ export function resolvedLayout<S>(doc: Doc<S>, lens: LensDef): { size: string | 
 type Parts = { readonly head: string; readonly kept: number[]; readonly members: string[]; readonly record: unknown; readonly ctxHash: string; readonly composed: unknown[] };
 const sameParts = (a: Parts, b: Parts) => a.head === b.head && a.members.length === b.members.length && a.members.every((m, k) => m === b.members[k]);
 
+type Ctx = { readonly context: string; readonly hash: string; readonly layout: { size?: string; split?: string } };
+
+/** The deck's context for approval v2 (its settings without the registry, and what the host adds), with its hash and the
+ *  deck's own layout: once per revision, and the hash reused when the context is the revision before's. */
+function contextOf<S>(doc: Doc<S>): Ctx {
+	const rm = revisionMemo(doc);
+	const had = rm.get('v2:context') as Ctx | undefined;
+	if (had) return had;
+	const rules = doc.adapter.rules;
+	const front = doc.adapter.source.frontMatter?.(doc.state, doc.text) ?? '';
+	const settings = settingsWithoutLenses(front);
+	const context = rules.context ? rules.context(settings, doc.text, unitReader(doc)) : settings;
+	const prev = lineageOf(doc)?.memo.get('v2:context') as Ctx | undefined;
+	const ctx: Ctx = { context, hash: prev && prev.context === context ? prev.hash : sha256Hex(context), layout: rules.layout?.(front) ?? {} };
+	rm.set('v2:context', ctx);
+	return ctx;
+}
+
+/** Unit `i`'s slide hash: its normalized text with what earlier units pass into it, remembered on its record beside those
+ *  inputs (the record keeps its memo only while its text holds, so the text needs no check; the inputs do). */
+function slideHash<S>(doc: Doc<S>, i: number): string {
+	const units = unitReader(doc);
+	const inputs = doc.adapter.rules.inputs?.(i, units.text, doc.units.length, undefined, units) ?? '';
+	const memo = unitMemo(doc, i);
+	const hit = memo.get('v2') as { inputs: string; hash: string } | undefined;
+	if (hit && hit.inputs === inputs) return hit.hash;
+	const hash = sha256Hex(JSON.stringify([normalizeUnit(doc.unitText(i)).trim(), inputs]));
+	// A flat copy: a host's inputs can be a view of the deck text, which the memo would keep alive.
+	memo.set('v2', { inputs: flat(inputs), hash });
+	return hash;
+}
+
+/** The members' slide hashes. After a key inside units, when the host says no other unit's inputs moved and the members
+ *  are the same units as the revision before's (`was`), only the edited members can hash differently. */
+function memberHashes<S>(doc: Doc<S>, kept: number[], was: Parts | undefined): string[] {
+	const lin = lineageOf(doc);
+	const same = lin && was && was.kept.length === kept.length && was.kept.every((i, k) => i === kept[k]);
+	if (!lin || !was || !same || !doc.adapter.rules.inputsStable?.(unitReader(doc))) return kept.map((i) => slideHash(doc, i));
+	const members = was.members.slice();
+	const edited = new Set(lin.edited);
+	for (let k = 0; k < kept.length; k++) if (edited.has(kept[k])) members[k] = slideHash(doc, kept[k]);
+	return members;
+}
+
+/** Every reader-affecting field of `lens`, with its layout resolved against the deck's own (§4.1). */
+function recordOf(lens: LensDef, deck: { size?: string; split?: string }) {
+	const layout = { size: lens.layout?.size ?? deck.size ?? null, split: lens.layout?.split ?? deck.split ?? null };
+	return { base: lens.base, single: !!lens.single, select: lens.select ?? null, compose: lens.compose ?? null, layout };
+}
+
 /** `lensId`'s v2 pre-image parts over `doc` (`def`: as `approvalHashV2` takes it), remembered per revision for the
  *  document's own record, and derived from the last revision's after a key inside units. */
 function preimage<S>(doc: Doc<S>, lensId: string, def?: LensDef): { own: boolean; parts: Parts } {
@@ -120,49 +170,13 @@ function preimage<S>(doc: Doc<S>, lensId: string, def?: LensDef): { own: boolean
 	const rm = revisionMemo(doc);
 	const key = `v2pre:${lensId}`;
 	if (isOwn && rm.has(key)) return { own: true, parts: rm.get(key) as Parts };
-	const rules = doc.adapter.rules;
-	const units = unitReader(doc);
-	type Ctx = { context: string; hash: string; layout: { size?: string; split?: string } };
-	let ctx = rm.get('v2:context') as Ctx | undefined;
-	if (!ctx) {
-		const front = doc.adapter.source.frontMatter?.(doc.state, doc.text) ?? '';
-		const settings = settingsWithoutLenses(front);
-		const context = rules.context ? rules.context(settings, doc.text, units) : settings;
-		// The same context as the revision before has the same hash.
-		const prev = lineageOf(doc)?.memo.get('v2:context') as Ctx | undefined;
-		ctx = { context, hash: prev && prev.context === context ? prev.hash : sha256Hex(context), layout: rules.layout?.(front) ?? {} };
-		rm.set('v2:context', ctx);
-	}
-	const deck = ctx.layout;
-	const record = lens
-		? { base: lens.base, single: !!lens.single, select: lens.select ?? null, compose: lens.compose ?? null, layout: { size: lens.layout?.size ?? deck.size ?? null, split: lens.layout?.split ?? deck.split ?? null } }
-		: null;
-	const text = units.text;
+	const ctx = contextOf(doc);
+	const record = lens ? recordOf(lens, ctx.layout) : null;
 	const kept = lensMembers(doc, lensId, lens);
-	const digest = (i: number) => {
-		const inputs = rules.inputs?.(i, text, doc.units.length, undefined, units) ?? '';
-		// The unit's record carries its memo only while its text holds, so the text needs no check; the inputs do.
-		const memo = unitMemo(doc, i);
-		const hit = memo.get('v2') as { inputs: string; hash: string } | undefined;
-		if (hit && hit.inputs === inputs) return hit.hash;
-		const hash = sha256Hex(JSON.stringify([normalizeUnit(doc.unitText(i)).trim(), inputs]));
-		// A flat copy: a host's inputs can be a view of the deck text, which the memo would keep alive.
-		memo.set('v2', { inputs: flat(inputs), hash });
-		return hash;
-	};
-	// After a key inside units, when the host says no other unit's inputs moved and the members are the same units, only
-	// the edited members can hash differently: the rest are the last revision's.
-	const lin = lineageOf(doc);
-	const was = lin?.memo.get(key) as Parts | undefined;
-	let members: string[];
-	if (lin && was && was.kept.length === kept.length && was.kept.every((i, k) => i === kept[k]) && rules.inputsStable?.(units)) {
-		members = was.members.slice();
-		const edited = new Set(lin.edited);
-		for (let k = 0; k < kept.length; k++) if (edited.has(kept[k])) members[k] = digest(kept[k]);
-	} else members = kept.map(digest);
+	const members = memberHashes(doc, kept, lineageOf(doc)?.memo.get(key) as Parts | undefined);
 	// A compose that does not resolve hashes as unresolved: the lens reads `broken` before its hash is ever compared.
 	const plan = lens?.compose ? composePlan(doc, lens) : null;
-	const bound = plan ? (plan.ok ? composedBound(doc, plan.slides, kept, text) : ['unresolved', plan.detail]) : [];
+	const bound = plan ? (plan.ok ? composedBound(doc, plan.slides, kept, unitReader(doc).text) : ['unresolved', plan.detail]) : [];
 	// Parts outlive their revision (`v2Holds` carries them), and a composed pane's source is a view of the deck text: a JSON
 	// round trip makes fresh strings, the same values.
 	const composed = bound.length ? (JSON.parse(JSON.stringify(bound)) as unknown[]) : bound;

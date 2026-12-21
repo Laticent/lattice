@@ -456,6 +456,13 @@ export function revisionMemo<S>(doc: Doc<S>): Map<string, unknown> {
 	return m;
 }
 
+/** An edit inside units, one for one (the same count, the span within the run it re-read): `b` may derive its answers from
+ *  `a`'s (§7), so it keeps `a`'s revision memo. `I` is `a`'s re-read run, `n` how many units replaced it, from `lo`. */
+function leaveLineage<S>(a: Doc<S>, b: Doc<S>, I: readonly DocUnit[], n: number, lo: number, edit: EditSpan): void {
+	if (!I.length || I.length !== n || edit.from < I[0].from || edit.toA > I[I.length - 1].end) return;
+	lineages.set(b, { memo: revisionMemo(a), edited: Array.from({ length: n }, (_, k) => lo + k) });
+}
+
 /** The revision's lineage, or null (`UnitReader.previous`). */
 export function lineageOf<S>(doc: Doc<S>): Lineage | null {
 	return lineages.get(doc) ?? null;
@@ -464,6 +471,21 @@ export function lineageOf<S>(doc: Doc<S>): Lineage | null {
 /** A copy of `s` that shares no storage with it: prepending makes a rope, and slicing a rope flattens it. A unit's text is
  *  a view of the whole deck, so a memo that kept it would keep every revision's deck alive (#4416). */
 export const flat = (s: string): string => ` ${s}`.slice(1);
+
+/** `u` holds the same text as `old`: it takes everything read from that text (fingerprint, memo, tags, hidden state,
+ *  outline entry), so none of it is read again. `advance` carries a unit an edit shifted; `applyOps` one it moved. */
+function carryUnit(old: DocUnit, u: DocUnit): void {
+	const f = fingerprints.get(old);
+	if (f !== undefined) fingerprints.set(u, f);
+	const m = unitMemos.get(old);
+	if (m !== undefined) unitMemos.set(u, m);
+	const t = tagsOf.get(old);
+	if (t !== undefined) tagsOf.set(u, t);
+	const h = hiddenOf.get(old);
+	if (h !== undefined) hiddenOf.set(u, h);
+	const o = unitOutlines.get(old);
+	if (o !== undefined) unitOutlines.set(u, o);
+}
 
 /** Unit `i`'s memo. */
 export function unitMemo<S>(doc: Doc<S>, i: number): Map<string, unknown> {
@@ -729,16 +751,7 @@ class DocImpl<S> implements Doc<S> {
 				if (d === 0) units[w++] = u;
 				else {
 					const moved: DocUnit = { id: u.id, from: u.from + d, start: u.start + d, end: u.end + d, parts: u.parts, opens: u.opens };
-					const f = fingerprints.get(u); // same text, same fingerprint: carried, never re-hashed
-					if (f !== undefined) fingerprints.set(moved, f);
-					const m = unitMemos.get(u);
-					if (m !== undefined) unitMemos.set(moved, m);
-					const t = tagsOf.get(u);
-					if (t !== undefined) tagsOf.set(moved, t);
-					const h = hiddenOf.get(u);
-					if (h !== undefined) hiddenOf.set(moved, h);
-					const o = unitOutlines.get(u); // same text, same outline entry
-					if (o !== undefined) unitOutlines.set(moved, o);
+					carryUnit(u, moved); // same text: fingerprint, hidden state, outline entry, tags and memo carried, never re-read
 					units[w++] = moved;
 				}
 			}
@@ -757,10 +770,7 @@ class DocImpl<S> implements Doc<S> {
 		// derives no group list.
 		let groupsSame = up.kind === 'splice' && I.length === mid.length;
 		for (let k = 0; groupsSame && k < I.length; k++) groupsSame = I[k].opens === mid[k].opens && (!I[k].opens || I[k].id === mid[k].id);
-		// An edit inside units, one for one: a reader may derive this revision's answers from the last one's (§7).
-		if (up.kind === 'splice' && I.length && I.length === mid.length && edit.from >= I[0].from && edit.toA <= I[I.length - 1].end) {
-			lineages.set(doc, { memo: revisionMemo(this), edited: mid.map((_, k) => lo + k) });
-		}
+		if (up.kind === 'splice') leaveLineage(this, doc, I, mid.length, lo, edit);
 		return { doc, change: changeOf(this, doc, slidesChanged(this, doc, I, mid, lo), true, lo, groupsSame) };
 	}
 
@@ -796,16 +806,7 @@ export const docCore = {
 	},
 	/** `u` holds the same text as `old` at a new place: it carries `old`'s fingerprint, hidden state and outline entry. */
 	carry(old: DocUnit, u: DocUnit): void {
-		const f = fingerprints.get(old);
-		if (f !== undefined) fingerprints.set(u, f);
-		const m = unitMemos.get(old);
-		if (m !== undefined) unitMemos.set(u, m);
-		const t = tagsOf.get(old);
-		if (t !== undefined) tagsOf.set(u, t);
-		const h = hiddenOf.get(old);
-		if (h !== undefined) hiddenOf.set(u, h);
-		const o = unitOutlines.get(old); // same text, same outline entry, as `advance` carries it
-		if (o !== undefined) unitOutlines.set(u, o);
+		carryUnit(old, u);
 	},
 	/** The change from `a` to `b`, reading only the run that changed (`I` old, `mid` new, both starting at `lo`). */
 	change<S>(a: DocCore<S>, b: DocCore<S>, I: readonly DocUnit[], mid: readonly DocUnit[], lo: number): Change {
