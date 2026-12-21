@@ -474,7 +474,7 @@ planes**, and `z` is which one a noun lives on. The model has always said so; as
 
 | Plane | Token | z | Who lives here |
 |---|---|---|---|
-| **0 canvas** | `--z-canvas` | −2 | the sheet: the `image` layout's photo panel, the finish `.backdrop` field |
+| **0 canvas** | `--z-canvas` | −2 | the sheet: the `image` layout's photo panel, the finish `.finish-layer` field |
 | **1 atmosphere** | `--z-atmosphere` | −1 | decoration *behind the words*: the watermark ghost, oversized ghost numerals, a photo scrim, pale quote glyphs |
 | **2 content** | `--z-content` | 0 | the `stage` Cell, everything the author wrote, and the deck logo |
 | **3 chrome** | `--z-chrome` | 30 | the masthead and footer bands and their Tiles: header, footer, kicker, title, meta, status, progress, pagination |

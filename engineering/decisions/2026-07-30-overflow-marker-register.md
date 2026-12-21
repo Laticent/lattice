@@ -334,7 +334,7 @@ fixed rather than filed (HARD RULE #18). It now reads **"Content clipped"**, and
    sweep returns), which survives whatever stamps `.overflow` afterwards.
 
 Red team also falsified a claim this change shipped in three places — *"the marker
-never changes the layout"*. `base.finish.css`'s `section.finish > *:not(.backdrop)`
+never changes the layout"*. `base.finish.css`'s `section.finish > *:not(.finish-layer)`
 sets `position: relative` at equal specificity from a later file and won, so on a
 `finish:` deck the "corner flag" rendered as a full-width in-flow band that cost a
 line of copy (measured `x:64 y:593 w:1152 h:23 position:relative`). The reader rule

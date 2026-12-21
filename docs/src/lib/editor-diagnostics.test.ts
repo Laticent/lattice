@@ -78,7 +78,8 @@ describe('buildVocabSets', () => {
 		expect(lists.length).toBeGreaterThanOrEqual(21);
 		// The front-matter key each list validates: camelCase → kebab-case, with the two
 		// SHAPE registers named for the key rather than the style.
-		const keyFor = (list: string) => ({ stampShapeNames: 'stamp-shape', statusShapeNames: 'status-shape', pluginNames: 'plugins' })[list] ?? list.replace(/Names$/, '').replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+		// `finishAxisNames` are the strength and mask words on the `finish:` line, so a bad one draws `unknown-finish`.
+		const keyFor = (list: string) => ({ stampShapeNames: 'stamp-shape', statusShapeNames: 'status-shape', pluginNames: 'plugins', finishAxisNames: 'finish' })[list] ?? list.replace(/Names$/, '').replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 		// `plugins:` predates the `unknown-<key>` convention: its rule is the singular `unknown-plugin`.
 		const ruleFor = (key: string) => ({ plugins: 'unknown-plugin' })[key] ?? `unknown-${key}`;
 		const silent = lists.filter((list) => {
@@ -92,6 +93,10 @@ describe('buildVocabSets', () => {
 			return !lintTextWith(deck, sets).some((f: { rule: string }) => f.rule === ruleFor(keyFor(list)));
 		});
 		expect(silent, `a bad value on these registers draws no warning in the Studio: ${silent.join(', ')}`).toEqual([]);
+		// …and a GOOD strength and mask stay quiet: without `finishAxisNames` the Studio would call `40` a misspelled finish.
+		const axes = live.finishAxes as { strength: string[]; mask: string[] };
+		const finish = `${(live.finishNames as string[]).find((n) => n !== 'none')} ${axes.strength[0]} ${axes.mask[0]}`;
+		expect(lintTextWith(`---\nfinish: ${finish}\n---\n\n# A\n`, sets).filter((f: { rule: string }) => f.rule === 'unknown-finish')).toEqual([]);
 	});
 
 	// The slot contract rides the vocabulary as one packed string, not lint-core's bundle. Take it

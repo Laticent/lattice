@@ -18,7 +18,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createEngine } = require('../../../lib/engine');
 const { engineThemes } = require('../../../lib/engine/test-seams.js');
-const { applyBackdropToHtml } = require('../../../lib/integrations/markdown-it/plugins');
+const { applyFinishLayerToHtml } = require('../../../lib/integrations/markdown-it/plugins');
 const { composeCss, parseSizes, scaffold, orientationFor, orientationCss } = require('../../../lib/engine/css');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
@@ -637,50 +637,50 @@ describe('lattice-engine: CSS-pack (load-bearing rules)', () => {
   });
 });
 
-// The .backdrop wrapper (the backdrop layer that hosts the finish compositor).
+// The .finish-layer wrapper (the backdrop layer that hosts the finish compositor).
 // engineering/decisions/2026-07-01-finish-restraint-controls.md (#669).
 describe('backdrop layer', () => {
-  test('injects .backdrop as a direct child of a finish section', () => {
+  test('injects .finish-layer as a direct child of a finish section', () => {
     const { html } = makeEngine().render('---\nfinish: atrium\n---\n\n# A\n', 'lattice');
-    assert.match(html, /<section\b[^>]*\bfinish\b[^>]*>\s*<div class="backdrop"/);
+    assert.match(html, /<section\b[^>]*\bfinish\b[^>]*>\s*<div class="finish-layer"/);
   });
 
-  test('image + finish: .backdrop survives applyImageStructure as a sibling BEFORE .image-text (not buried in it)', () => {
-    // Finding 1 regression guard: applyBackdropToHtml must run AFTER
-    // applyImageStructure, else wrapImageText folds .backdrop into .image-text and
-    // `section.finish > .backdrop` stops matching → the finish drops in export.
+  test('image + finish: .finish-layer survives applyImageStructure as a sibling BEFORE .image-text (not buried in it)', () => {
+    // Finding 1 regression guard: applyFinishLayerToHtml must run AFTER
+    // applyImageStructure, else wrapImageText folds .finish-layer into .image-text and
+    // `section.finish > .finish-layer` stops matching → the finish drops in export.
     const md = '---\nfinish: atrium\n---\n\n<!-- @meta{layout=image} -->\n\n![alt](pic.png)\n\n## Caption text here\n';
     const { html } = makeEngine().render(md, 'lattice');
-    const bd = html.indexOf('class="backdrop"');
+    const bd = html.indexOf('class="finish-layer"');
     const it = html.indexOf('class="image-text"');
-    assert.ok(bd > -1, 'a .backdrop wrapper is injected on the image+finish slide');
-    assert.ok(it === -1 || bd < it, 'the .backdrop is a sibling BEFORE .image-text, not buried inside it');
+    assert.ok(bd > -1, 'a .finish-layer wrapper is injected on the image+finish slide');
+    assert.ok(it === -1 || bd < it, 'the .finish-layer is a sibling BEFORE .image-text, not buried inside it');
   });
 
   test('backdrop restraint is BAKED into the finish CSS — the wrapper carries no deck-level stamp', () => {
     // Retired: a top-level `backdrop:` map (strength / clearance) no longer stamps an
-    // inline var or a `backdrop-clear` class. Backdrop is a baked finish layer now
-    // (--fin-backdrop-*), tuned by the deck through the Studio `finish-override:` map.
+    // inline var or a `finish-clear` class. Backdrop is a baked finish layer now
+    // (--fin-*), tuned by the deck through the Studio `finish-override:` map.
     const html = makeEngine().render('---\nfinish: atrium\nbackdrop:\n  strength: 0.4\n  clearance: on\n---\n\n# A\n', 'lattice').html;
-    assert.match(html, /<div class="backdrop" aria-hidden/, 'the wrapper is injected without an inline style');
-    assert.doesNotMatch(html, /--backdrop-strength/, 'no deck-level strength var is stamped');
-    assert.doesNotMatch(html, /\bbackdrop-clear\b/, 'no deck-level clearance class is stamped');
+    assert.match(html, /<div class="finish-layer" aria-hidden/, 'the wrapper is injected without an inline style');
+    assert.doesNotMatch(html, /--finish-strength/, 'no deck-level strength var is stamped');
+    assert.doesNotMatch(html, /\bfinish-clear\b/, 'no deck-level clearance class is stamped');
   });
 
-  test('a PER-SLIDE finish class renders on its own — implies `finish` + injects .backdrop (no deck-wide finish:)', () => {
+  test('a PER-SLIDE finish class renders on its own — implies `finish` + injects .finish-layer (no deck-wide finish:)', () => {
     // The reported gap: `<!-- @meta{layout=title, class=finish-atrium} -->` with NO deck-wide
     // `finish:` must activate the backdrop on that slide by itself.
     const { html } = makeEngine().render('<!-- @meta{layout=title, class=finish-atrium} -->\n\n# A\n', 'lattice');
     assert.match(html, /class="[^"]*\bfinish-atrium\b[^"]*"/, 'the variant class is present');
     assert.match(html, /class="[^"]*\bfinish\b[^"]*"/, 'the bare `finish` compositor class is implied');
-    assert.match(html, /<section\b[^>]*\bfinish\b[^>]*>\s*<div class="backdrop"/, 'a .backdrop wrapper is injected');
+    assert.match(html, /<section\b[^>]*\bfinish\b[^>]*>\s*<div class="finish-layer"/, 'a .finish-layer wrapper is injected');
   });
 
-  test('applyBackdropToHtml is idempotent — re-processing rendered HTML (the emulator) does not double-inject', () => {
+  test('applyFinishLayerToHtml is idempotent — re-processing rendered HTML (the emulator) does not double-inject', () => {
     const once = makeEngine().render('<!-- @meta{layout=title, class=finish-atrium} -->\n\n# A\n', 'lattice').html;
-    const twice = applyBackdropToHtml(once, '');
-    const count = (s) => (s.match(/class="backdrop"/g) || []).length;
-    assert.equal(count(twice), count(once), 'no second .backdrop on re-processing');
+    const twice = applyFinishLayerToHtml(once, '');
+    const count = (s) => (s.match(/class="finish-layer"/g) || []).length;
+    assert.equal(count(twice), count(once), 'no second .finish-layer on re-processing');
     // the bare `finish` class isn't re-added — the section carries exactly one.
     const cls = twice.match(/<section\b[^>]*\sclass="([^"]*)"/)[1];
     assert.equal(cls.split(/\s+/).filter((t) => t === 'finish').length, 1, 'exactly one bare `finish` token');

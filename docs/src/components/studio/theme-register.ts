@@ -1,4 +1,4 @@
-// The Studio side of the `theme:` register — a named look that sets the backdrop, alignment and accent
+// The Studio side of the `theme:` register — a named look that sets the finish, alignment and accent
 // family at once (lib/core/resolve-theme.js, and the table in lib/core/front-matter-key.js).
 //
 // The ENGINE resolves a theme; this file only has to agree with it. Three things the deck
@@ -21,6 +21,7 @@
 
 import frontMatterKey from '../../../../lib/core/front-matter-key.js';
 import { frontMatterKeySpan, getFrontMatterName, writeFrontMatterLine } from '../../lib/front-matter';
+import { type FinishWords, finishLineValue, finishWords } from './deck-axes';
 import { isSpectrumKey, mergeSpectrum, type SpectrumAxis, type SpectrumKey, spectrumRenders, writeSpectrumWord } from './spectrum-keys';
 
 type ThemeTable = Record<string, { label: string; desc: string; values: Record<string, string> }>;
@@ -47,9 +48,9 @@ export const THEME_KEYS: readonly string[] = ENGINE.THEME_KEYS;
 export const AUTHOR_KEYS: readonly string[] = ['palette', 'color-mode'];
 
 /** Keys the engine reads at COLUMN 0 only (`topLevelRegisterValue`): an indented line is someone else's key. */
-const TOP_LEVEL_KEYS = new Set(['palette', 'color-mode', 'backdrop']);
-/** Keys whose value is more than one word (`chart-finish: tone ink`, `backdrop: 40 clear`): read whole, not as a bare name. */
-const MULTI_WORD_KEYS = new Set(['chart-finish', 'backdrop', 'spectrum', 'card-spectrum', 'trim-spectrum']);
+const TOP_LEVEL_KEYS = new Set(['palette', 'color-mode']);
+/** Keys whose value is more than one word (`chart-finish: tone ink`, `finish: atrium 40 clear`): read whole, not as a bare name. */
+const MULTI_WORD_KEYS = new Set(['chart-finish', 'finish', 'spectrum', 'card-spectrum', 'trim-spectrum']);
 /** Keys read case-sensitively: a saved palette is matched by its name as written. */
 const CASE_KEPT_KEYS = new Set(['palette']);
 export const THEME_NAMES: readonly string[] = ENGINE.THEME_NAMES;
@@ -163,8 +164,34 @@ export function registerValue(source: string, key: string): string {
 	// A spectrum key merges PER AXIS: the deck's own word on an axis wins, and an axis it leaves empty takes
 	// the theme's (lib/core/resolve-spectrum.js `mergedValue`).
 	if (isSpectrumKey(key)) return mergeSpectrum(key, own, ENGINE.themeValue(themeOf(source), key)) || ENGINE.THEME_DEFAULTS[key] || '';
+	// `finish:` merges PER AXIS too (lib/core/resolve-finish.js `resolveFinish`): `finish: 40` on Editorial
+	// keeps the theme's ledger. A word on no axis reads as a misspelled name, so the theme's name stays out.
+	if (key === 'finish' && own) return finishLineValue(mergedFinish(own, themeBaseline(source, key))) || ENGINE.THEME_DEFAULTS[key] || '';
 	if (own === undefined) return themeBaseline(source, key);
 	return own || ENGINE.THEME_DEFAULTS[key] || '';
+}
+
+function mergedFinish(own: string, theme: string): FinishWords {
+	const o = finishWords(own);
+	const t = finishWords(theme);
+	return { name: o.name ?? t.name, strength: o.strength ?? t.strength, mask: o.mask ?? t.mask };
+}
+
+/** The finish NAME the deck renders (`finish: atrium 40` → `atrium`): its own name, else its theme's, else `none`. */
+export function deckFinishName(source: string): string {
+	return finishWords(registerValue(source, 'finish')).name ?? 'none';
+}
+
+/** Set one word of the deck's `finish:` line (its name, strength or mask; null clears it), keeping the other
+ *  axes. A word the theme already gives on that axis is left out, and the key goes once nothing is left. */
+export function writeFinishWord(source: string, axis: keyof FinishWords, word: string | null): string {
+	const own = finishWords(ownValue(source, 'finish'));
+	const theme = finishWords(themeBaseline(source, 'finish'));
+	const next: FinishWords = { ...own, [axis]: word || undefined };
+	for (const a of ['name', 'strength', 'mask'] as const) if (next[a] && next[a] === theme[a]) next[a] = undefined;
+	// `none` is the engine default: say it only to turn a theme's finish off.
+	if (next.name === 'none' && !theme.name) next.name = undefined;
+	return writeFrontMatterLine(source, 'finish', finishLineValue(next));
 }
 
 /** Write `key`, or clear it when `value` is what the theme already gives. */

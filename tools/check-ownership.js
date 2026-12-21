@@ -1057,7 +1057,12 @@ function checkFinishPackages(errors, { root = ROOT, css = FINISH_CSS } = {}) {
   }
   // A hand-written preset rule OUTSIDE the region would follow or precede the generated one and
   // silently win or lose by source order; the region's own --check cannot see it.
+  // The strength and mask axis words (`finish-40`, `finish-clear`, `finish-spot-tl`) share the
+  // `finish-` prefix but are axis tokens, not presets: no finish may take their names
+  // (finish-axes.js `RESERVED_FINISH_AXIS_WORDS`), so their hand-written rules are not presets.
+  const { RESERVED_FINISH_AXIS_WORDS } = require('../lib/finishes/finish-axes.js');
   for (const name of new Set(outside)) {
+    if (RESERVED_FINISH_AXIS_WORDS.includes(name)) continue;
     errors.push(`${rel} has a hand-written \`section.finish-${name} {\` rule outside the generated region. A shipped finish's look lives in lib/finishes/${name}/${name}.recipe.json; change the recipe (or the generator) instead.`);
   }
 }
@@ -3660,7 +3665,7 @@ function checkStageInsetOwnership(errors) {
 // Planes deleted the blanket rule, so the list and its gate went with it.
 //
 // A PARTING LESSON FROM ITS REMOVAL, which is why check 1 strips comments first: that
-// gate located its subject with `css.indexOf('section.finish > *:not(.backdrop, :where(')`
+// gate located its subject with `css.indexOf('section.finish > *:not(.finish-layer, :where(')`
 // on the RAW file. When the rule was deleted and quoted in the comment explaining the
 // deletion, the gate found the quote, parsed the comment as its exclusion list, and
 // passed — certifying a rule that no longer existed, which is precisely the outcome its
@@ -15680,7 +15685,7 @@ function bareName(t) { return String(t).replace(/^--/, ''); }
  * never asserted by a ledger entry that nothing re-checks.
  *
  *   1. `--x:` inside a JS/TS template literal (generated CSS text) — how
- *      `--fin-backdrop-mask-opaque` is set, by `lib/finishes/finish-generate.js`.
+ *      `--fin-mask-opaque` is set, by `lib/finishes/finish-generate.js`.
  *   2. `setProperty('--x', …)` — how `--stat-emphasis` and `--safe-bottom` are set.
  *   3. `['--x', value]` PAIR ARRAYS — how `plugins.js` emits the five `--logo-*`
  *      placement tokens into an inline `style`. `declaredCustomProps` does not

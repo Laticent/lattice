@@ -117,7 +117,7 @@ already there, not added to it, and no `margin` is involved (HARD RULE #20).
    border, so a border could only shrink the photo or panel. Round 1 and 2 dropped their side and bottom
    bars. That broke "every component supports spectrum", so round 3 replaced it: the engine, the splitter
    and the runtime append `<i class="slide-bar">` (lib/core/slide-bar.js, the pattern of the finish
-   `.backdrop`), an absolutely positioned strip (on the chrome plane here; round 6 moved it to `--z-spectrum`). It takes no room and paints above the
+   `.finish-layer`), an absolutely positioned strip (on the chrome plane here; round 6 moved it to `--z-spectrum`). It takes no room and paints above the
    art. They still show no top bar by default; a placement, `spectrum: solid|duo|mono`, `accent` or
    `tone-edge` asks for one, and the split frames keep their own ribbon. Two lists name the frames, the JS
    one (`lib/core/bleed-frames.js`) and the CSS `:not(...)` on the placement rules; a unit test pins them.

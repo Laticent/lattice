@@ -1,12 +1,12 @@
-// A finish's backdrop as drawing (lib/core/pdf-compose/backdrop.mjs): the pure half, which turns the computed CSS of the
-// `.backdrop` layers into primitives. The reader and the writer around it run in a page; test/integration/export/
+// A finish's backdrop as drawing (lib/core/pdf-compose/finish-layer.mjs): the pure half, which turns the computed CSS of the
+// `.finish-layer` layers into primitives. The reader and the writer around it run in a page; test/integration/export/
 // pdf-backdrop-vector.test.js renders real decks through the CLI. engineering/decisions/2026-11-20-backdrop-gradient-fidelity.md.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
 let bd, compose;
 test.before(async () => {
-	bd = await import('../../../lib/core/pdf-compose/backdrop.mjs');
+	bd = await import('../../../lib/core/pdf-compose/finish-layer.mjs');
 	compose = await import('../../../lib/core/pdf-compose/compose.mjs');
 });
 
@@ -66,7 +66,7 @@ test('radialRadii: explicit sizes, and CSS extent keywords for a circle and an e
 });
 
 test('a repeating texture becomes stripes of one color, never a ramp; a ramp in it is refused', () => {
-	const weave = bd.backdropPrims({ stack: [{ image: 'repeating-linear-gradient(45deg, color(srgb 0 0.4 0.6 / 0.09) 0px, color(srgb 0 0.4 0.6 / 0.09) 1px, rgba(0, 0, 0, 0) 1px, rgba(0, 0, 0, 0) 34px)', size: 'auto', position: '0% 0%', repeat: 'repeat' }], box: BOX, bg: WHITE });
+	const weave = bd.finishLayerPrims({ stack: [{ image: 'repeating-linear-gradient(45deg, color(srgb 0 0.4 0.6 / 0.09) 0px, color(srgb 0 0.4 0.6 / 0.09) 1px, rgba(0, 0, 0, 0) 1px, rgba(0, 0, 0, 0) 34px)', size: 'auto', position: '0% 0%', repeat: 'repeat' }], box: BOX, bg: WHITE });
 	assert.equal(weave.prims.length, 1);
 	const [f] = weave.prims;
 	assert.equal(f.kind, 'fill');
@@ -74,23 +74,23 @@ test('a repeating texture becomes stripes of one color, never a ramp; a ramp in 
 	const stripes = f.path.filter(([cmd]) => cmd === 'M').length;
 	const span = 1280 * Math.SQRT1_2 + 716 * Math.SQRT1_2;
 	assert.ok(stripes >= Math.floor(span / 34) && stripes <= Math.ceil(span / 34) + 2, `one stripe a period across the box: ${stripes}`);
-	const ramp = bd.backdropPrims({ stack: [{ image: 'repeating-linear-gradient(rgb(0, 0, 0) 0px, rgb(255, 255, 255) 10px)', size: 'auto', position: '0% 0%', repeat: 'repeat' }], box: BOX, bg: WHITE });
+	const ramp = bd.finishLayerPrims({ stack: [{ image: 'repeating-linear-gradient(rgb(0, 0, 0) 0px, rgb(255, 255, 255) 10px)', size: 'auto', position: '0% 0%', repeat: 'repeat' }], box: BOX, bg: WHITE });
 	assert.equal(ramp.refuse, 'backdrop-texture-ramp');
 });
 
 test('rings and dots: a repeating radial is rings to the far corner, a small tiled radial is one disk a tile', () => {
-	const rings = bd.backdropPrims({ stack: [{ image: 'repeating-radial-gradient(circle at 50% 42%, rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 56px, color(srgb 0 0.4 0.6 / 0.08) 56px, color(srgb 0 0.4 0.6 / 0.08) 57px)', size: 'auto', position: '0% 0%', repeat: 'repeat' }], box: BOX, bg: WHITE });
+	const rings = bd.finishLayerPrims({ stack: [{ image: 'repeating-radial-gradient(circle at 50% 42%, rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 56px, color(srgb 0 0.4 0.6 / 0.08) 56px, color(srgb 0 0.4 0.6 / 0.08) 57px)', size: 'auto', position: '0% 0%', repeat: 'repeat' }], box: BOX, bg: WHITE });
 	const far = Math.hypot(640, 716 * 0.58);
 	const outlines = rings.prims[0].path.filter(([cmd]) => cmd === 'M').length;
 	assert.equal(outlines, 2 * (Math.floor((far - 56) / 57) + 1), 'an outer and an inner ellipse for each ring that reaches the box');
-	const dots = bd.backdropPrims({ stack: [{ image: 'radial-gradient(color(srgb 0 0.4 0.6 / 0.15) 0px, color(srgb 0 0.4 0.6 / 0.15) 1.3px, rgba(0, 0, 0, 0) 1.7px)', size: '26px 26px', position: '0% 0%', repeat: 'repeat' }], box: BOX, bg: WHITE });
+	const dots = bd.finishLayerPrims({ stack: [{ image: 'radial-gradient(color(srgb 0 0.4 0.6 / 0.15) 0px, color(srgb 0 0.4 0.6 / 0.15) 1.3px, rgba(0, 0, 0, 0) 1.7px)', size: '26px 26px', position: '0% 0%', repeat: 'repeat' }], box: BOX, bg: WHITE });
 	assert.equal(dots.prims[0].path.filter(([cmd]) => cmd === 'M').length, Math.ceil(1280 / 26) * Math.ceil(716 / 26));
-	const blob = bd.backdropPrims({ stack: [{ image: 'radial-gradient(rgb(0, 0, 0) 0px, rgba(0, 0, 0, 0) 10px)', size: '26px 26px', position: '0% 0%', repeat: 'repeat' }], box: BOX, bg: WHITE });
+	const blob = bd.finishLayerPrims({ stack: [{ image: 'radial-gradient(rgb(0, 0, 0) 0px, rgba(0, 0, 0, 0) 10px)', size: '26px 26px', position: '0% 0%', repeat: 'repeat' }], box: BOX, bg: WHITE });
 	assert.equal(blob.refuse, 'backdrop-tile', 'a soft blob in a small tile is not a dot texture: it stays in the photo');
 });
 
 test('the glows under the first texture are one opaque picture blended onto the slide color', () => {
-	const got = bd.backdropPrims({ stack: [{
+	const got = bd.finishLayerPrims({ stack: [{
 		image: `repeating-linear-gradient(0deg, color(srgb 0 0.4 0.6 / 0.09) 0px, color(srgb 0 0.4 0.6 / 0.09) 1px, rgba(0, 0, 0, 0) 1px, rgba(0, 0, 0, 0) 38px), radial-gradient(120% 90% at 100% 0%, ${ACCENT} 0%, rgba(0, 0, 0, 0) 60%)`,
 		size: 'auto, cover', position: '0% 0%, 0% 0%', repeat: 'repeat, no-repeat',
 	}], box: BOX, bg: WHITE });
@@ -108,7 +108,7 @@ test('the glows under the first texture are one opaque picture blended onto the 
 
 test('fades of one color above a texture merge into one opacity map; the clear panel is the product of its ramps', () => {
 	const ramp = (dir) => `linear-gradient(${dir}rgba(0, 0, 0, 0) 0px, rgb(0, 0, 0) 128px, rgb(0, 0, 0) calc(100% - 128px), rgba(0, 0, 0, 0) 100%)`;
-	const got = bd.backdropPrims({ stack: [
+	const got = bd.finishLayerPrims({ stack: [
 		{ image: 'repeating-linear-gradient(rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 39px, color(srgb 0 0.4 0.6 / 0.1) 39px, color(srgb 0 0.4 0.6 / 0.1) 40px)', size: 'auto', position: '0% 0%', repeat: 'repeat' },
 		{ image: 'linear-gradient(rgb(30, 26, 21), rgb(30, 26, 21))', size: 'calc(100% + 256px) calc(100% + 256px)', position: '-128px -128px', repeat: 'no-repeat', box: [120, 232, 1096, 256], clip: [0, 0, 1280, 716],
 			mask: { image: `${ramp('to right, ')}, ${ramp('')}`, size: 'calc(100% + 256px) calc(100% + 256px), calc(100% + 256px) calc(100% + 256px)', position: '-128px -128px, -128px -128px', repeat: 'no-repeat, no-repeat', composite: 'intersect, intersect', box: [120, 232, 1096, 256] } },
@@ -124,7 +124,7 @@ test('fades of one color above a texture merge into one opacity map; the clear p
 	assert.equal(m.clip[1], 232 - 128, 'the map starts where the bleed does, above the panel');
 	assert.ok(at(640, 105) <= 4, 'and its first row is all but clear');
 	// Two same-colored fades in a row are one map: 1 - (1 - a1)(1 - a2), not two layers.
-	const twin = bd.backdropPrims({ stack: [
+	const twin = bd.finishLayerPrims({ stack: [
 		{ image: 'repeating-linear-gradient(rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 39px, rgb(1, 2, 3) 39px, rgb(1, 2, 3) 40px)', size: 'auto', position: '0% 0%', repeat: 'repeat' },
 		{ image: 'radial-gradient(50% 50% at 25% 50%, rgba(9, 9, 9, 0.5) 0%, rgba(9, 9, 9, 0) 100%), radial-gradient(50% 50% at 75% 50%, rgba(9, 9, 9, 0.5) 0%, rgba(9, 9, 9, 0) 100%)', size: 'cover, cover', position: '0% 0%, 0% 0%', repeat: 'no-repeat, no-repeat' },
 	], box: BOX, bg: WHITE });
@@ -133,8 +133,8 @@ test('fades of one color above a texture merge into one opacity map; the clear p
 
 test('a radial glow is clipped to the ring where it still paints; a vignette has its empty middle cut out', () => {
 	const glow = bd.layerPrims(bd.parseLayer(`radial-gradient(60% 60% at 12% 18%, ${ACCENT} 0%, rgba(0, 0, 0, 0) 60%)`), BOX, BOX, false);
-	// Through backdropPrims (which trims), as an upper layer so it is not flattened: a fill below it.
-	const got = bd.backdropPrims({ stack: [
+	// Through finishLayerPrims (which trims), as an upper layer so it is not flattened: a fill below it.
+	const got = bd.finishLayerPrims({ stack: [
 		{ image: 'repeating-linear-gradient(rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 39px, rgb(1, 2, 3) 39px, rgb(1, 2, 3) 40px)', size: 'auto', position: '0% 0%', repeat: 'repeat' },
 		{ image: `radial-gradient(60% 60% at 12% 18%, ${ACCENT} 0%, rgba(0, 0, 0, 0) 60%)`, size: 'cover', position: '0% 0%', repeat: 'no-repeat' },
 	], box: BOX, bg: WHITE });
@@ -143,7 +143,7 @@ test('a radial glow is clipped to the ring where it still paints; a vignette has
 	near(map.clip[2], 0.12 * 1280 + rx, 1, `trimmed to the glow's reach, no further and no less`);
 	assert.equal(glow.prims[0].clip[2], 1280, 'untrimmed, it would cover the box');
 	// A vignette: clear inside 62% of its radius, ink outside it. The middle is cut out (`hole`), and the map reads zero there.
-	const vig = bd.backdropPrims({ stack: [
+	const vig = bd.finishLayerPrims({ stack: [
 		{ image: 'repeating-linear-gradient(rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 39px, rgb(1, 2, 3) 39px, rgb(1, 2, 3) 40px)', size: 'auto', position: '0% 0%', repeat: 'repeat' },
 		{ image: 'radial-gradient(78% 78%, rgba(9, 9, 9, 0) 62%, rgba(9, 9, 9, 0.3) 100%)', size: 'cover', position: '0% 0%', repeat: 'no-repeat' },
 	], box: BOX, bg: WHITE }).prims.find((p) => p.kind === 'alphamap');
@@ -167,7 +167,7 @@ test('inkBoxes: a mostly empty photo keeps only the boxes that hold ink', () => 
 test('a spotlight scrim (transparent in its window, opaque slide color outside it) is never trimmed away', () => {
 	// The opaque slide color is "nothing" only for the bottom glow, which is blended onto that color. Above a texture, the
 	// scrim's opaque canvas covers the finish outside the window; trimming it as empty printed the rings everywhere but there.
-	const got = bd.backdropPrims({ stack: [
+	const got = bd.finishLayerPrims({ stack: [
 		{ image: 'repeating-radial-gradient(circle at 50% 42%, rgba(0, 0, 0, 0) 0px, rgba(0, 0, 0, 0) 56px, rgb(1, 2, 3) 56px, rgb(1, 2, 3) 57px)', size: 'auto', position: '0% 0%', repeat: 'repeat' },
 		{ image: 'radial-gradient(30% 30% at 78% 26%, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.5) 50%, rgb(255, 255, 255) 70%)', size: 'cover', position: '0% 0%', repeat: 'no-repeat', box: BOX, clip: BOX },
 	], box: BOX, bg: WHITE });
@@ -181,16 +181,16 @@ test('a spotlight scrim (transparent in its window, opaque slide color outside i
 test('a wide-gamut color is clipped as the screen clips it, never wrapped or thrown', () => {
 	const c = bd.parseColor('color(srgb -0.369865 0.785229 1.6 / 0.09)');
 	assert.deepEqual(c.c.map(Math.round), [0, 200, 255]);
-	const got = bd.backdropPrims({ stack: [{ image: 'linear-gradient(color(srgb -0.37 0.785 -0.23), color(srgb -0.37 0.785 -0.23))', size: 'cover', position: '0% 0%', repeat: 'no-repeat' }], box: BOX, bg: WHITE });
+	const got = bd.finishLayerPrims({ stack: [{ image: 'linear-gradient(color(srgb -0.37 0.785 -0.23), color(srgb -0.37 0.785 -0.23))', size: 'cover', position: '0% 0%', repeat: 'no-repeat' }], box: BOX, bg: WHITE });
 	assert.deepEqual([...got.prims[0].data.slice(0, 3)], [0, 200, 0], 'the glow picture holds the clipped color, not 162, 200, 197');
 });
 
 test('a hard edge or a strip is not blurred into the quarter-resolution picture', () => {
 	// strata's thin bar along the top: a strip of the box, so it stays a vector shading of its own.
-	const strip = bd.backdropPrims({ stack: [{ image: 'linear-gradient(90deg, rgb(0, 111, 168) 0%, rgba(0, 111, 168, 0.35) 55%, rgba(0, 0, 0, 0) 100%)', size: '100% 3.5712px', position: '0% 0%', repeat: 'no-repeat' }], box: BOX, bg: WHITE });
+	const strip = bd.finishLayerPrims({ stack: [{ image: 'linear-gradient(90deg, rgb(0, 111, 168) 0%, rgba(0, 111, 168, 0.35) 55%, rgba(0, 0, 0, 0) 100%)', size: '100% 3.5712px', position: '0% 0%', repeat: 'no-repeat' }], box: BOX, bg: WHITE });
 	assert.deepEqual(strip.prims.map((p) => p.kind), ['shade']);
 	// A band with hard stops across the whole box: also a shading, whose edges are exact.
-	const band = bd.backdropPrims({ stack: [{ image: 'linear-gradient(rgb(255, 0, 0) 0px, rgb(255, 0, 0) 6px, rgba(0, 0, 0, 0) 6px)', size: 'cover', position: '0% 0%', repeat: 'no-repeat' }], box: BOX, bg: WHITE });
+	const band = bd.finishLayerPrims({ stack: [{ image: 'linear-gradient(rgb(255, 0, 0) 0px, rgb(255, 0, 0) 6px, rgba(0, 0, 0, 0) 6px)', size: 'cover', position: '0% 0%', repeat: 'no-repeat' }], box: BOX, bg: WHITE });
 	assert.deepEqual(band.prims.map((p) => p.kind), ['shade']);
 });
 
@@ -201,7 +201,7 @@ test('rings that start far out are counted from where the loop starts: the cap h
 		const c = i % 2 ? 'rgba(0, 0, 0, 0)' : 'rgb(1, 2, 3)';
 		return `${c} ${3000 + i / 10}px, ${c} ${3000 + (i + 1) / 10}px`;
 	}).join(', ');
-	const got = bd.backdropPrims({ stack: [{ image: `repeating-radial-gradient(circle at 50% 50%, ${stops})`, size: 'auto', position: '0% 0%', repeat: 'repeat' }], box: BOX, bg: WHITE });
+	const got = bd.finishLayerPrims({ stack: [{ image: `repeating-radial-gradient(circle at 50% 50%, ${stops})`, size: 'auto', position: '0% 0%', repeat: 'repeat' }], box: BOX, bg: WHITE });
 	assert.equal(got.refuse, 'backdrop-too-many-bands');
 });
 
@@ -213,7 +213,7 @@ test('pngHasAlpha: only an RGBA or gray-alpha PNG is a transparent photo', () =>
 });
 
 test("the section's own strip (a hairline) goes above the glow picture, so the glows still flatten", () => {
-	const got = bd.backdropPrims({ stack: [
+	const got = bd.finishLayerPrims({ stack: [
 		{ image: 'linear-gradient(90deg, rgb(10, 20, 30), rgb(40, 50, 60))', size: '100% 1px', position: '0% 0%', repeat: 'no-repeat', box: BOX, clip: BOX, section: true },
 		{ image: `radial-gradient(120% 90% at 100% 0%, ${ACCENT} 0%, rgba(0, 0, 0, 0) 60%)`, size: 'cover', position: '0% 0%', repeat: 'no-repeat' },
 	], box: BOX, bg: WHITE });

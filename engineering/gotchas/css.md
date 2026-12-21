@@ -311,7 +311,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   a deck that declared one value. In the worst case the logo left the frame entirely and
   reported as slide overflow, which sent the diagnosis chasing a typography token.
 - **Cause:** `base.finish.css` lifted content above the finish backdrop with
-  `section.finish > *:not(.backdrop) { position: relative; z-index: 2 }`. Only the
+  `section.finish > *:not(.finish-layer) { position: relative; z-index: 2 }`. Only the
   z-index was the intent — `position: relative` is just how a STATIC child earns one. On a
   child that positions ITSELF it is destructive twice: `top`/`left` stop meaning "inset
   from the frame" and start meaning "offset from wherever I landed in flow", AND the
@@ -327,7 +327,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   own plane, so nothing has to be pushed off the backdrop and no rule reaches across a
   section's children to set `position` at all. The list and its gate went with it.
 - **The "simplification" that used to be forbidden here is now what ships.**
-  `.backdrop { z-index: var(--z-canvas) }` — sinking the backdrop instead of lifting
+  `.finish-layer { z-index: var(--z-canvas) }` — sinking the backdrop instead of lifting
   everything else — was built, rendered and rejected in 2026-08, because a Lattice `section`
   did not reliably form a stacking context (`isolation` computed `auto` on `math` and
   `title`), so the backdrop escaped behind the section's own opaque background. That note
@@ -878,18 +878,18 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   flat canvas. On the same slides a long running header or footer fades out partway across,
   and on `split-compare` it prints over the option cards.
 - **Cause:** two different things that share one surface. (1) The finish is painted on a
-  `.backdrop` child at a NEGATIVE z-index (base.finish.css), so any in-flow box with a
+  `.finish-layer` child at a NEGATIVE z-index (base.finish.css), so any in-flow box with a
   background paints over it. A full-slide inverse field (`title`, `divider`, `closing`,
   `topic`) is handled by re-pointing `--fin-canvas`, which repaints the finish on that color.
   A HALF field cannot use that trick, because one backdrop has one canvas. (2) `section header`
   / `section footer` are absolute across the whole slide, and the split frames ink them for
   the panel they START on, so the part past the seam is panel ink on canvas.
 - **Fix, as shipped:** the finish shows on BOTH sides (owner). The supporting side (the cards)
-  has no fill, so the slide's `.backdrop` shows under it, and the feature panel is finished like
+  has no fill, so the slide's `.finish-layer` shows under it, and the feature panel is finished like
   an anchor slide: it keeps its solid field and paints its OWN copy of the finish. The generators
   re-declare every finish on the split panels too (`finish-generate.js` `FINISH_SURFACES`), so
   the panel's `--fin-canvas` re-mixes each layer for its field, and the panel paints
-  `--fin-surface-image` (base.finish.css § FINISH SURFACES) as its background. `backdrop: clear`
+  `--fin-surface-image` (base.finish.css § FINISH SURFACES) as its background. The `clear` mask (`finish: atrium clear`)
   clears behind the content on both sides: the slide's layer on the supporting zone's content box
   (`--_clear-box`, since a split section has no padding to size it), the panel's on its own
   blurred `::before`. (A frosted veil, a finish on the panel only, and a 90% pane over one

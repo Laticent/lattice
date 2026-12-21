@@ -131,3 +131,21 @@ test('--check names every kept line, so the marker never hides one silently', as
   const entry = census(dir, loadMap()).find((e) => e.id === 'palette-key');
   assert.deepEqual(entry.kept, ['test/kept.js:9']);
 });
+
+test('a finish named for a strength or mask word stops R7 and fails --check', async () => {
+  const { apply, finishNameCollisions, loadMap } = await load();
+  const dir = tree();
+  assert.deepEqual(finishNameCollisions(dir, loadMap()), [], 'the fixture names no such finish');
+  fs.mkdirSync(path.join(dir, 'lib', 'finishes', 'clear'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'lib', 'finishes', 'atrium'), { recursive: true });
+  assert.deepEqual(finishNameCollisions(dir, loadMap()), ['clear']);
+  assert.throws(() => apply(dir, loadMap(), { slice: 'R7' }), /finish package\(s\) named for a strength or mask word: clear/);
+  assert.doesNotThrow(() => apply(dir, loadMap(), { slice: 'R4' }), 'another slice is not held up');
+});
+
+test('the axis words the script reserves are the engine\'s own', async () => {
+  const { loadMap } = await load();
+  const { FINISH_STRENGTH_NAMES, FINISH_MASK_NAMES } = require('../../../lib/finishes/finish-axes.js');
+  const words = loadMap().rules.find((r) => r.id === 'finish-class').axisWords;
+  assert.deepEqual([...words].sort(), [...FINISH_STRENGTH_NAMES, ...FINISH_MASK_NAMES].sort());
+});

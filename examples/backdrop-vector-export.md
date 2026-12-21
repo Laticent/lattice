@@ -49,9 +49,9 @@ The dot grid, the corner mark and the bar along the top are drawn as shapes.
 
 ---
 
-<!-- @meta{class=statement finish-atrium backdrop-clear dark} -->
+<!-- @meta{class=statement finish-atrium finish-clear dark} -->
 
-`backdrop: clear`
+`finish: atrium clear`
 
 ## The clear panel fades without a seam.
 
@@ -59,9 +59,9 @@ Its edge is one smooth falloff on each side, multiplied at the corners.
 
 ---
 
-<!-- @meta{class=statement finish-halo backdrop-spot-tr} -->
+<!-- @meta{class=statement finish-halo finish-spot-tr} -->
 
-`backdrop: spot-tr`
+`finish: halo spot-tr`
 
 ## A spotlight hides the rings outside its window.
 

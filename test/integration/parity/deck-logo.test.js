@@ -53,7 +53,7 @@ describe('deck-logo', () => {
       assert.match(s.inner, /aria-hidden="true"/,
         `slide ${s.id} logo should be aria-hidden`);
       // EXACTLY ONE. The first-child assertion above cannot see a duplicate — a second
-      // mark injected behind the finish `.backdrop` wrapper still leaves a `.deck-logo`
+      // mark injected behind the finish `.finish-layer` wrapper still leaves a `.deck-logo`
       // in first position, so the deck rendered green while slide 4 carried two stacked
       // logos at ~0.70 composite opacity. Count, don't just look at the front.
       assert.equal((s.inner.match(/class="deck-logo/g) || []).length, 1,
@@ -61,6 +61,6 @@ describe('deck-logo', () => {
     }
     // And the finish slide really is one — otherwise the case above is untested and the
     // whole fixture reverts to the shape that missed the duplicate.
-    assert.match(bodies[3].inner, /<div class="backdrop"/, 'slide 4 must be a finish slide, with its backdrop wrapper');
+    assert.match(bodies[3].inner, /<div class="finish-layer"/, 'slide 4 must be a finish slide, with its backdrop wrapper');
   });
 });

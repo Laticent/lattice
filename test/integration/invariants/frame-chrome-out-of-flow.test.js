@@ -14,7 +14,7 @@
  * WHY IT WAS WRITTEN. `finish:` did exactly that, and it shipped. To put its content
  * above the backdrop layer, `base.finish.css` declared
  *
- *     section.finish > *:not(.backdrop) { position: relative; z-index: 2; }
+ *     section.finish > *:not(.finish-layer) { position: relative; z-index: 2; }
  *
  * — where only the `z-index` was ever the intent. `position: relative` is merely how
  * a STATIC child earns a z-index, but it is not inert on a child that positions
@@ -361,7 +361,7 @@ describe('DERIVED: a finish changes NO direct child\'s position, on any layout (
       for (const s of document.querySelectorAll('section')) {
         const kids = [...s.children];
         const had = s.classList.contains('finish');
-        // `.backdrop` is the finish's own layer: it is injected only on finish sections and
+        // `.finish-layer` is the finish's own layer: it is injected only on finish sections and
         // IS meant to be positioned by that rule, so it is the one legitimate difference.
         if (!had) s.classList.add('finish');
         const withFinish = kids.map((k) => getComputedStyle(k).position);
@@ -370,7 +370,7 @@ describe('DERIVED: a finish changes NO direct child\'s position, on any layout (
         if (had) s.classList.add('finish');
         kids.forEach((k, i) => {
           if (withFinish[i] === without[i]) return;
-          if (k.classList.contains('backdrop')) return;
+          if (k.classList.contains('finish-layer')) return;
           // `static → relative` is the rule DOING ITS JOB: a static child has to become
           // positioned before a z-index applies to it, and `relative` costs a static box
           // nothing — it neither moves nor changes what space it takes. The violation is

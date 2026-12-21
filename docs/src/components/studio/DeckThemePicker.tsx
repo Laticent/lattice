@@ -54,7 +54,7 @@ export const DeckThemePicker = React.memo(function DeckThemePicker({
 }) {
 	const current = THEME_ENTRIES.find((e) => e.name === value) ?? THEME_ENTRIES[0];
 	const samples = React.useMemo(() => Object.fromEntries(THEME_ENTRIES.map((e) => [e.name, themeSampleDeck(frontMatter, e.name)])), [frontMatter]);
-	const desc = drift ? `${drift} ${drift === 1 ? 'setting differs' : 'settings differ'} from ${current.label}.` : 'A named look: alignment, backdrop, bar, rules and cards.';
+	const desc = drift ? `${drift} ${drift === 1 ? 'setting differs' : 'settings differ'} from ${current.label}.` : 'A named look: alignment, finish, bar, rules and cards.';
 	const hit = useSettingsHit(settingLabel('theme'), desc, 'look style template starting point');
 	if (!hit) return null;
 	return (
@@ -62,7 +62,7 @@ export const DeckThemePicker = React.memo(function DeckThemePicker({
 			<span className="text-[12.5px] text-foreground">
 				{settingLabel('theme')}
 				<HelpTip label={`More about ${settingLabel('theme')}`}>
-					Sets the default palette and eleven look settings at once — the backdrop, headline alignment, brand bar, card rails, trim, heading rule, eyebrow, card lift and corners. <strong>Classic</strong> is the house default. Change any of those settings afterwards and it overrides the theme; a palette you chose, the header, footer and logo are never touched.
+					Sets the default palette and eleven look settings at once — the finish, headline alignment, brand bar, card rails, trim, heading rule, eyebrow, card lift and corners. <strong>Classic</strong> is the house default. Change any of those settings afterwards and it overrides the theme; a palette you chose, the header, footer and logo are never touched.
 				</HelpTip>
 			</span>
 			<RadioGroup aria-label="Choose theme" value={current.name} onValueChange={onValueChange} className="mt-1.5 grid grid-cols-2 gap-2">

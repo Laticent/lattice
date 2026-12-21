@@ -65,6 +65,6 @@ test('the default rail and the glow ring match the split-page semantic; the styl
 
 test('the finish backdrop inset matches the split-page semantic too', () => {
   const fin = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'lib', 'base', 'base.finish.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  const sel = fin.match(/section:is\([^{]*\)\.finish > \.backdrop \{/)?.[0] ?? '';
+  const sel = fin.match(/section:is\([^{]*\)\.finish > \.finish-layer \{/)?.[0] ?? '';
   assert.match(sel, /\[data-split-mods~="tone-warn"\]/);
 });

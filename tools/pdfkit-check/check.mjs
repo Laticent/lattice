@@ -27,7 +27,7 @@ import path from 'node:path';
  *   4. reported only, to tell a fault in the drawing from one in how PDFKit shows any picture: where the worst tile is, with
  *      both colors there and the slide's mean signed difference per channel (a color-management shift moves every tile the
  *      same way; a dropped mask moves one region); and a CONTROL arm, the same deck with the backdrop refused (a zero blur on
- *      `.backdrop`, which `readBackdrop` refuses as `backdrop-effect` and which paints the same), so the writer photographs
+ *      `.finish-layer`, which `readFinishLayer` refuses as `backdrop-effect` and which paints the same), so the writer photographs
  *      it whole as it did before the backdrop was drawn.
  * It fails when any tile of the drawn page is more than MAX_REGRESSION levels further from the screen than the control's.
  * Evidence goes to
@@ -96,7 +96,7 @@ try {
 		fs.copyFileSync(pdf, path.join(dir, `${slug}.pdf`));
 		// The control: the same deck, its backdrop photographed whole (refused by a zero blur, which paints the same).
 		const control = path.join(path.dirname(path.join(ROOT, deck)), `.${slug}-photo-control.md`), controlPdf = path.join(tmp, `${slug}-photo.pdf`);
-		fs.writeFileSync(control, `${fs.readFileSync(path.join(ROOT, deck), 'utf8')}\n\n<style>\nsection > .backdrop { backdrop-filter: blur(0px); }\n</style>\n`);
+		fs.writeFileSync(control, `${fs.readFileSync(path.join(ROOT, deck), 'utf8')}\n\n<style>\nsection > .finish-layer { backdrop-filter: blur(0px); }\n</style>\n`);
 		try {
 			execFileSync(process.execPath, [path.join(ROOT, 'lattice.js'), control, controlPdf, '--quiet'], { cwd: ROOT, stdio: 'inherit' });
 		} finally {

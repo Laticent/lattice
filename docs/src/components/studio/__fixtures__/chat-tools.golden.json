@@ -705,7 +705,7 @@
 			"type": "function",
 			"function": {
 				"name": "set_finish",
-				"description": "Change the deck's finish (the backdrop behind every slide) on the draft; \"none\" removes it. Same as setting `finish:`. read_guide finish first if unsure.",
+				"description": "Change the deck's finish (the backdrop behind every slide) on the draft; \"none\" removes it. Same as naming it on `finish:`; the strength and mask words on that line stay. read_guide finish first if unsure.",
 				"parameters": {
 					"type": "object",
 					"properties": {

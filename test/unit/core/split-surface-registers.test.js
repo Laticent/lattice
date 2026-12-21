@@ -9,7 +9,7 @@
  *
  * Three things have to hold for a finish to survive a split, and each is pinned here:
  *   1. the register TOKENS ride across the class swap (lib/core/surface-registers.js);
- *   2. the page gets a `.backdrop` wrapper, which the compositor draws on — a re-authored page
+ *   2. the page gets a `.finish-layer` wrapper, which the compositor draws on — a re-authored page
  *      is built from the masthead, not the source's children, so it arrives without one;
  *   3. the wrapper lands AFTER a deck logo, which is every render path's first child.
  */
@@ -20,7 +20,7 @@ const assert = require('node:assert/strict');
 const { isSurfaceRegisterToken } = require('../../../lib/core/surface-registers');
 const { roleOpenTag } = require('../../../lib/core/split-envelope');
 const { splitDoc } = require('../../../lib/core/auto-split');
-const { applyBackdropToHtml } = require('../../../lib/core/backdrop');
+const { applyFinishLayerToHtml } = require('../../../lib/core/finish-layer');
 const { DRAWING_TOKENS } = require('../../../lib/core/resolve-drawing');
 const { STAMP_SHAPE_TOKENS } = require('../../../lib/core/resolve-stamp-shape');
 const { STATUS_SHAPE_TOKENS } = require('../../../lib/core/resolve-status-shape');
@@ -38,7 +38,7 @@ const { COLOR_MODE_TOKENS } = require('../../../lib/core/color-mode');
 
 const classOf = (tag) => (tag.match(/\sclass="([^"]*)"/) || ['', ''])[1].split(/\s+/);
 const modsOf = (tag) => ((tag.match(/\sdata-split-mods="([^"]*)"/) || ['', ''])[1] || '').split(/\s+/).filter(Boolean);
-const BACKDROP = '<div class="backdrop" aria-hidden="true"><i class="backdrop-mask"></i></div>';
+const BACKDROP = '<div class="finish-layer" aria-hidden="true"><i class="finish-layer-mask"></i></div>';
 
 describe('core: which registers ride a split page', () => {
   // Read off each register's OWN list, so a value added to a register is covered without an
@@ -103,29 +103,29 @@ describe('core: the backdrop wrapper', () => {
   const LOGO = '<img class="deck-logo" src="l.svg" alt="" aria-hidden="true">';
 
   test('lands first on a finish section, and not at all on a plain one', () => {
-    assert.equal(applyBackdropToHtml('<section class="a finish"><p>x</p></section>'), `<section class="a finish">${BACKDROP}<p>x</p></section>`);
-    assert.equal(applyBackdropToHtml('<section class="a"><p>x</p></section>'), '<section class="a"><p>x</p></section>');
+    assert.equal(applyFinishLayerToHtml('<section class="a finish"><p>x</p></section>'), `<section class="a finish">${BACKDROP}<p>x</p></section>`);
+    assert.equal(applyFinishLayerToHtml('<section class="a"><p>x</p></section>'), '<section class="a"><p>x</p></section>');
   });
 
   test('lands AFTER a leading deck logo, so the logo stays the first child', () => {
-    const out = applyBackdropToHtml(`<section class="a finish">${LOGO}<p>x</p></section>`);
+    const out = applyFinishLayerToHtml(`<section class="a finish">${LOGO}<p>x</p></section>`);
     assert.equal(out, `<section class="a finish">${LOGO}${BACKDROP}<p>x</p></section>`);
   });
 
   test('is idempotent with and without a logo — no second wrapper', () => {
     for (const s of [`<section class="a finish">${BACKDROP}<p>x</p></section>`, `<section class="a finish">${LOGO}${BACKDROP}<p>x</p></section>`]) {
-      assert.equal(applyBackdropToHtml(s), s);
+      assert.equal(applyFinishLayerToHtml(s), s);
     }
   });
 
   test('whitespace between the tag, the logo and the wrapper does not read as unwrapped', () => {
     for (const s of [`<section class="a finish">\n${BACKDROP}<p>x</p></section>`, `<section class="a finish">\n${LOGO}\n${BACKDROP}<p>x</p></section>`]) {
-      assert.equal(applyBackdropToHtml(s), s);
+      assert.equal(applyFinishLayerToHtml(s), s);
     }
   });
 
   test('a preset alone implies the compositor class', () => {
-    assert.match(applyBackdropToHtml('<section class="a finish-atrium"><p></p></section>'), /class="a finish-atrium finish"><div class="backdrop"/);
+    assert.match(applyFinishLayerToHtml('<section class="a finish-atrium"><p></p></section>'), /class="a finish-atrium finish"><div class="finish-layer"/);
   });
 });
 
@@ -142,7 +142,7 @@ describe('core: a split run of a finish deck is finished on EVERY page', () => {
     for (const p of pages) {
       const open = p.match(/^<section\b[^>]*>/)[0];
       assert.ok(classOf(open).includes('finish-atrium'), `no finish: ${open}`);
-      assert.equal((p.match(/class="backdrop"/g) || []).length, 1, `backdrop count on ${open}`);
+      assert.equal((p.match(/class="finish-layer"/g) || []).length, 1, `backdrop count on ${open}`);
       assert.ok(p.slice(open.length).startsWith(BACKDROP), `the wrapper is not the first child: ${open}`);
     }
     assert.match(pages[0], /data-split-role="cover"/);
@@ -150,6 +150,6 @@ describe('core: a split run of a finish deck is finished on EVERY page', () => {
 
   test('a deck with no finish gets no wrapper — the re-application is not a stamp', () => {
     const plain = splitDoc(`<section data-lattice-slide="1" class="cards form"><h2>T</h2>${list(3)}</section>`, cap).html;
-    assert.ok(!/class="backdrop"/.test(plain));
+    assert.ok(!/class="finish-layer"/.test(plain));
   });
 });

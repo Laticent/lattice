@@ -3,7 +3,7 @@
  *
  * The shared writer used to leave the backdrop in the slide's photo, taken at 1x and usually stored as JPEG, which cut a
  * faint glow into 8x8 blocks and color patches (engineering/decisions/2026-11-20-backdrop-gradient-fidelity.md). Now
- * read-slide.mjs `readBackdrop` and backdrop.mjs draw it: the glows as one computed picture blended onto the slide color,
+ * read-slide.mjs `readFinishLayer` and finish-layer.mjs draw it: the glows as one computed picture blended onto the slide color,
  * textures as paths, fades above them as opacity maps; the photo over it keeps only what is left, cut to its inked parts.
  *
  * The checks, on test/fixtures/pdf-backdrop-vector.md (one slide per backdrop shape):
@@ -17,7 +17,7 @@
  *   4. the `frame` keyline (gallery's inset box-shadow ring) is still there, as a sharp line, and a half-strength backdrop
  *      does not dim it (the section's ring is outside the backdrop's group).
  *
- * FALSIFIABLE: with `readBackdrop` returning null (the backdrop back in the photo), checks 1 and 2 fail (six full-slide
+ * FALSIFIABLE: with `readFinishLayer` returning null (the backdrop back in the photo), checks 1 and 2 fail (six full-slide
  * photos). With the trim treating any opaque slide color as empty, check 3 reads the rings (8 to 15 levels).
  * Needs Chromium and poppler (pdftoppm).
  */
@@ -115,7 +115,7 @@ test("a spotlight's scrim hides the finish outside its window", { timeout: 120_0
 
 test("the frame finish keeps its keyline, sharp, and at full strength under a half-strength backdrop", { timeout: 120_000 }, () => {
   renderOnce();
-  // Slide 7 is gallery at `--backdrop-opacity: 0.5`: the backdrop's opacity is not the section's, so its keyline and its
+  // Slide 7 is gallery at `--finish-opacity: 0.5`: the backdrop's opacity is not the section's, so its keyline and its
   // white mat are exactly slide 1's (drawn piece by piece, the strength once dimmed the keyline and tinted the mat).
   const one = raster(1, 96), seven = raster(7, 96);
   for (const x of [5, 12, 15, 16, 17]) assert.deepEqual(at(seven, x, 360), at(one, x, 360), `the frame at x ${x}, half strength against full`);

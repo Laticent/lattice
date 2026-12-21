@@ -469,11 +469,11 @@ inset ring) are drawn with the finish's backdrop, below; when the backdrop stays
 they, and they stay soft at 4K.
 
 **A finish's backdrop is drawn, not photographed.** A finish paints its glow and its texture as CSS
-gradient layers on the slide's `.backdrop` (`lib/base/base.finish.css` § COMPOSITOR). Left in the
+gradient layers on the slide's `.finish-layer` (`lib/base/base.finish.css` § COMPOSITOR). Left in the
 1x photo, usually a JPEG, a faint glow came out in 8x8 blocks with color patches, the "dithering"
 the owner reported, and those photos were 81% of a finish deck's bytes
-(`engineering/decisions/2026-11-20-backdrop-gradient-fidelity.md`). The reader (`readBackdrop`,
-`read-slide.mjs`) reads the backdrop's computed layers, and `backdrop.mjs` turns them into drawing:
+(`engineering/decisions/2026-11-20-backdrop-gradient-fidelity.md`). The reader (`readFinishLayer`,
+`read-slide.mjs`) reads the backdrop's computed layers, and `finish-layer.mjs` turns them into drawing:
 
 - every glow under the first texture becomes **one opaque picture**, blended onto the slide's color and
   computed from the gradients' own math at a quarter of the slide's resolution (no dither, no JPEG,
@@ -498,7 +498,7 @@ slide whose page number and title are drawn as text often has no photo at all. A
 the finish's SCREEN face, the look the Studio shows, unless something of the finish stays in the photo,
 which keeps the export face throughout. `--chrome-pdf` still prints the export face.
 
-A group opacity (`backdrop: 40` without a mask, `--backdrop-opacity`, a Foundry finish's baked
+A group opacity (`finish: atrium 40` without a mask, `--finish-opacity`, a Foundry finish's baked
 strength) is applied piece by piece: exact for the glow picture, within a level for a texture or fade
 over it. The section's own rings keep full strength, as on screen.
 
@@ -506,7 +506,7 @@ What keeps the backdrop in the photo, named in `LATTICE_PDF_REPORT` as `backdrop
 an ancestor (`backdrop-effect`, `backdrop-transform`, a rounded slide `backdrop-radius`), a blurred
 inset shadow under it (`backdrop-under-shadow`), anything painted under its plane, a flex or grid item
 with a lower `z-index` included (`backdrop-under`, `backdrop-plane`), a see-through slide, a gradient
-form `backdrop.mjs` does not read (`backdrop-color`, `backdrop-tile`, `backdrop-texture-ramp`,
+form `finish-layer.mjs` does not read (`backdrop-color`, `backdrop-tile`, `backdrop-texture-ramp`,
 `backdrop-too-many-bands`, …), and, behind a group opacity, anything of it that would stay in the photo
 or a section layer the glow picture would dim (`backdrop-group`). Two more are decided once the photo
 is taken: a camera that returned no transparent PNG (`backdrop-camera`: a JPEG-only camera, a host's
@@ -517,7 +517,7 @@ the quarter-resolution picture: it draws as its own shading. A wide-gamut color 
 screen clips it. `LATTICE_PDF_REPORT` also carries `backdrops: { vector, screenFace }`.
 Measured on three of the owner's decks: 455 to 193 KB, 4.4 MB and 5.4 MB unchanged (photographs);
 PDFium draws them in 0.48, 0.51 and 3.43 s against 0.39, 0.42 and 1.88 s before.
-`test/integration/export/pdf-backdrop-vector.test.js`, `test/unit/core/pdf-compose-backdrop.test.js`.
+`test/integration/export/pdf-backdrop-vector.test.js`, `test/unit/core/pdf-compose-finish-layer.test.js`.
 
 **A check is drawn, not photographed.** A check (`.lat-state`, a matrix or state-cells `.state`, a
 checklist row's `li.state`) is a circle painted by box-shadow rings with a `--mark-*` mask over it, so

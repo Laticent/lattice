@@ -103,7 +103,7 @@ So the build is shaped by draw cost as much as by looks. Measured per full page 
 | 1x1 color over a quarter-resolution opacity map | 0.025 s | 0.077 s | 0.050 s | 0.058 s |
 | soft-mask group (poppler rasterizes a page-sized bitmap each) | — | ~0.22 s | — | — |
 
-What the writer does now (`lib/core/pdf-compose/backdrop.mjs`, `read-slide.mjs` `readBackdrop`,
+What the writer does now (`lib/core/pdf-compose/finish-layer.mjs`, `read-slide.mjs` `readBackdrop`,
 `engineering/pipeline.md` §4a0):
 
 - **Glows under the first texture: one opaque picture**, blended onto the slide color in JS from the

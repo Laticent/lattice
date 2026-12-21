@@ -4,15 +4,14 @@ palette: indaco
 pagination: true
 header: "Lattice · Backdrop keep-outs"
 footer: "Q3 operating review · Board pack"
-finish: strata
-backdrop: clear-hero
+finish: strata clear-hero
 ---
 
 <!-- @meta{layout=title} -->
 
 # Keep the pattern off the chrome
 
-`backdrop: clear-hero · deck-wide`
+`finish: strata clear-hero · deck-wide`
 
 The strata dots run behind the words and step aside for the footer and the hero number.
 
@@ -29,9 +28,9 @@ Strata is a dot finish. `clear` empties the whole content box, which throws the 
 
 ---
 
-<!-- @meta{class=backdrop-open} -->
+<!-- @meta{class=finish-open} -->
 
-`backdrop-open · for contrast`
+`finish-open · for contrast`
 
 ## Without a keep-out, the dots run under the footer.
 
@@ -50,7 +49,7 @@ The keep-outs exist for that edge.
 
 ---
 
-<!-- @meta{layout=big-number, class=backdrop-clear-footer, title=clear-footer · for contrast} -->
+<!-- @meta{layout=big-number, class=finish-clear-footer, title=clear-footer · for contrast} -->
 
 `clear-footer · for contrast`
 
@@ -72,9 +71,9 @@ The keep-outs exist for that edge.
 
 ---
 
-<!-- @meta{class=backdrop-clear} -->
+<!-- @meta{class=finish-clear} -->
 
-`backdrop-clear · unchanged`
+`finish-clear · unchanged`
 
 ## `clear` still empties the whole content box.
 

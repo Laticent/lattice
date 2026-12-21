@@ -50,7 +50,7 @@ and `cards-stats-actors-kpi`:
   pseudo-elements, its decorative layer and **every descendant of that layer**), so slides that
   draw the same thing are photographed once. The first version left out the layer's
   descendants. The independent check found it on `examples/backdrop-register.md`, where the
-  mask inside `.backdrop` changes with the slide's classes: slide 3 got slide 2's background and
+  mask inside `.finish-layer` changes with the slide's classes: slide 3 got slide 2's background and
   lost its grid and glow (20.6% of pixels wrong). With descendants in the key, that deck gets 9
   backgrounds and slide 3 matches Chrome. The shortcut gave byte-identical output on the five
   decks measured, which was not enough to prove it, so it is tested against a descendant-only

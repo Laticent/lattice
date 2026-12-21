@@ -1,5 +1,5 @@
 /**
- * BACKDROP KEEP-OUTS: `backdrop: clear-footer` and `clear-hero` (lib/core/resolve-backdrop.js,
+ * BACKDROP KEEP-OUTS: `backdrop: clear-footer` and `clear-hero` (lib/core/resolve-finish.js,
  * lib/base/base.finish.css § THE KEEP-OUTS). A pattern finish keeps running behind the content
  * and steps aside for the footer band, and on a big-number slide for the hero stack too.
  *
@@ -11,7 +11,7 @@
  * It also exports the hero slide to PDF and reads the writer's report. The first draft painted
  * the hero clear as a pseudo on the stack, and the PDF writer read it as painting OVER the number,
  * so the number and its caption left the text layer ("15 covered"). The clear now lives in
- * `.backdrop`, and no word may be covered.
+ * `.finish-layer`, and no word may be covered.
  *
  * FALSIFIABLE: on main `clear-footer` and `clear-hero` stamp nothing (unknown words), the clear
  * layer is off, and every keep-out assertion below fails.
@@ -35,19 +35,19 @@ const COMPARE = '`Decision`\n\n## Two options.\n\nContext.\n\n- A\n  - x\n- B\n 
 
 // [class list, body]
 const SLIDES = [
-  ['backdrop-clear-footer', CONTENT],
-  ['backdrop-clear-hero', CONTENT],
-  ['big-number backdrop-clear-hero', HERO],
-  ['big-number backdrop-clear-footer', HERO],
-  ['backdrop-clear', CONTENT],
-  ['backdrop-open', CONTENT],
+  ['finish-clear-footer', CONTENT],
+  ['finish-clear-hero', CONTENT],
+  ['big-number finish-clear-hero', HERO],
+  ['big-number finish-clear-footer', HERO],
+  ['finish-clear', CONTENT],
+  ['finish-open', CONTENT],
   // Split slides restate the clear layer's box for `clear`; the keep-outs must win over it.
-  ['split-panel backdrop-clear-footer', SPLIT],
-  ['split-panel metric backdrop-clear-footer', METRIC],
-  ['split-panel mirror backdrop-clear-hero', SPLIT],
-  ['split-compare backdrop-clear-footer', COMPARE],
-  // A tone slide's 8px rail sits under `.backdrop`; the band must stop at the mask's edge.
-  ['tone-pass backdrop-clear-footer', CONTENT],
+  ['split-panel finish-clear-footer', SPLIT],
+  ['split-panel metric finish-clear-footer', METRIC],
+  ['split-panel mirror finish-clear-hero', SPLIT],
+  ['split-compare finish-clear-footer', COMPARE],
+  // A tone slide's 8px rail sits under `.finish-layer`; the band must stop at the mask's edge.
+  ['tone-pass finish-clear-footer', CONTENT],
 ];
 const SPLIT_FIRST = 7;
 const TONE = 11;
@@ -84,7 +84,7 @@ describe('backdrop keep-outs (real render)', { skip: skipWithoutChrome(CHROME) }
     const ox = sr.left + px(ss.borderLeftWidth);
     const oy = sr.top + px(ss.borderTopWidth);
     const box = (r) => r && { l: r.left - ox, r: r.right - ox, t: r.top - oy, b: r.bottom - oy };
-    const mask = sec.querySelector(':scope > .backdrop > .backdrop-mask');
+    const mask = sec.querySelector(':scope > .finish-layer > .finish-layer-mask');
     const ms = getComputedStyle(mask, '::before');
     const mr = mask.getBoundingClientRect();
     // Positioned insets compute to used px: the layer's content box is the mask's box minus the
@@ -134,7 +134,7 @@ describe('backdrop keep-outs (real render)', { skip: skipWithoutChrome(CHROME) }
 
   test('clear-footer: the clear layer covers the footer band to the slide edge, and no more', async () => {
     const m = await read(1);
-    assert.ok(m.cls.split(' ').includes('backdrop-clear-footer'), m.cls);
+    assert.ok(m.cls.split(' ').includes('finish-clear-footer'), m.cls);
     assert.ok(m.clear, 'the clear layer is off');
     assert.ok(m.footer, 'the slide drew no footer band');
     assert.ok(contains(m.clear, m.footer), `clear ${fmt(m.clear)} misses the footer band ${fmt(m.footer)}`);

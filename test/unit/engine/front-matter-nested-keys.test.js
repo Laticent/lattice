@@ -104,12 +104,12 @@ describe('a repeated top-level key reads as its LAST line everywhere, and lint w
     assert.match(found[0].message, /the last wins\./);
   });
 
-  test('backdrop: and tag: checks read the line that wins', () => {
+  test('finish: checks read the line that wins', () => {
     const { lintText, buildVocab } = require('../../../lib/authoring/lint');
     const vocab = buildVocab();
     const rules = (lines) => lintText(fm(['palette: indaco', ...lines]), { vocab }).filter((f) => f.slide === 0).map((f) => f.rule);
-    assert.ok(rules(['backdrop: 40', 'backdrop: bogus']).includes('unknown-backdrop'));
-    assert.ok(!rules(['backdrop: bogus', 'backdrop: 40']).includes('unknown-backdrop'));
+    assert.ok(rules(['finish: atrium 40', 'finish: atrium bogus']).includes('unknown-finish'));
+    assert.ok(!rules(['finish: atrium bogus', 'finish: atrium 40']).includes('unknown-finish'));
   });
 
   test('a key named after an Object.prototype member does not crash the walk', () => {

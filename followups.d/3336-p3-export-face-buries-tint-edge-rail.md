@@ -12,7 +12,7 @@ source: https://github.com/Laticent/lattice/pull/3336
 # A finish's export face hides the slide's own `tint-edge` rail
 
 why now   — A finish's export face ends its bottom glow on solid canvas (base.finish.css, THE BOTTOM-LAYER RULE), and the
-            `.backdrop` paints over the section's own background, so a `divider tint-edge` rail under a finish vanishes from
+            `.finish-layer` paints over the section's own background, so a `divider tint-edge` rail under a finish vanishes from
             the export. Measured on an owner deck: the rail pixel read rgb(39, 32, 22) in the PDF against rgb(166, 98, 124)
             on screen. A slide with no finish keeps it. The vector backdrop draws the SCREEN face, so the rail is back
             wherever the backdrop is drawn; it is still lost on a slide whose backdrop stays in the photo (a `backdrop-*`

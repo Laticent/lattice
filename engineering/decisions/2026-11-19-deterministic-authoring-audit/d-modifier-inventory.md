@@ -108,7 +108,7 @@ Contradictions:
 
 343 tokens; 183 hit literally; 160 do not. Of the 160, most are documented as a PATTERN or elsewhere:
 image (41) / video (41) / icon (9) / avatar (5) -> plugin docs (lib/plugins/*/…docs.md; image/video finish grid
-not spelled out); backdrop-spot-* (9) and backdrop-60 -> registers doc :304 as `backdrop-spot-<pos>`;
+not spelled out); backdrop-spot-* (9) and finish-60 -> registers doc :304 as `backdrop-spot-<pos>`;
 logo-* (20) -> registers doc §logo-finish as axis words. Genuinely undocumented in any base doc or reference page
 (checked by grep across *.md): motion group (9: `with-motion` … `motion-fast`; only `chart-anima` at base.docs.md:41);
 frame `fill-center` `fill-anchor` `fill-optical` `footer-inset` (only stage.css + a decision note);
@@ -249,22 +249,22 @@ Columns: token · group · in legacy UNIVERSAL_GROUPS? · first `section.X` in l
 | `fit-trim` | fit |  |  |  | yes |
 | `guards-strict` | fit |  |  |  | yes |
 | `guards-loose` | fit |  |  |  | yes |
-| `backdrop-20` | backdrop |  | lib/base/base.finish.css:1040 |  | yes |
-| `backdrop-40` | backdrop |  | lib/base/base.finish.css:1041 |  | yes |
-| `backdrop-60` | backdrop |  | lib/base/base.finish.css:1042 |  |  |
-| `backdrop-80` | backdrop |  | lib/base/base.finish.css:1043 |  | yes |
-| `backdrop-full` | backdrop |  | lib/base/base.finish.css:1044 |  | yes |
-| `backdrop-clear` | backdrop |  | lib/base/base.finish.css:1054 |  | yes |
-| `backdrop-open` | backdrop |  | lib/base/base.finish.css:1047 |  | yes |
-| `backdrop-spot-tl` | backdrop |  | lib/base/base.finish.css:1073 |  |  |
-| `backdrop-spot-t` | backdrop |  | lib/base/base.finish.css:1074 |  |  |
-| `backdrop-spot-tr` | backdrop |  | lib/base/base.finish.css:1075 |  |  |
-| `backdrop-spot-l` | backdrop |  | lib/base/base.finish.css:1076 |  |  |
-| `backdrop-spot-c` | backdrop |  | lib/base/base.finish.css:1077 |  |  |
-| `backdrop-spot-r` | backdrop |  | lib/base/base.finish.css:1078 |  |  |
-| `backdrop-spot-bl` | backdrop |  | lib/base/base.finish.css:1079 |  |  |
-| `backdrop-spot-b` | backdrop |  | lib/base/base.finish.css:1080 |  |  |
-| `backdrop-spot-br` | backdrop |  | lib/base/base.finish.css:1081 |  |  |
+| `finish-20` | backdrop |  | lib/base/base.finish.css:1040 |  | yes |
+| `finish-40` | backdrop |  | lib/base/base.finish.css:1041 |  | yes |
+| `finish-60` | backdrop |  | lib/base/base.finish.css:1042 |  |  |
+| `finish-80` | backdrop |  | lib/base/base.finish.css:1043 |  | yes |
+| `finish-full` | backdrop |  | lib/base/base.finish.css:1044 |  | yes |
+| `finish-clear` | backdrop |  | lib/base/base.finish.css:1054 |  | yes |
+| `finish-open` | backdrop |  | lib/base/base.finish.css:1047 |  | yes |
+| `finish-spot-tl` | backdrop |  | lib/base/base.finish.css:1073 |  |  |
+| `finish-spot-t` | backdrop |  | lib/base/base.finish.css:1074 |  |  |
+| `finish-spot-tr` | backdrop |  | lib/base/base.finish.css:1075 |  |  |
+| `finish-spot-l` | backdrop |  | lib/base/base.finish.css:1076 |  |  |
+| `finish-spot-c` | backdrop |  | lib/base/base.finish.css:1077 |  |  |
+| `finish-spot-r` | backdrop |  | lib/base/base.finish.css:1078 |  |  |
+| `finish-spot-bl` | backdrop |  | lib/base/base.finish.css:1079 |  |  |
+| `finish-spot-b` | backdrop |  | lib/base/base.finish.css:1080 |  |  |
+| `finish-spot-br` | backdrop |  | lib/base/base.finish.css:1081 |  |  |
 | `tag-color` | card-tag |  |  |  | yes |
 | `tag-plain` | card-tag |  | lib/base/base.card-tag.css:191 |  | yes |
 | `tag-bare` | card-tag |  | lib/base/base.card-tag.css:201 |  | yes |

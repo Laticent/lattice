@@ -469,8 +469,8 @@ text before reaching the emitter).
 Two defects survived the maker's own testing, both found by the independent
 checker required here (HARD RULE #25), both reproduced before being accepted.
 
-**The rebuild dropped the finish backdrop.** `injectBackdrops()` runs at the TOP
-of a pass (inside `applyCachedDeckClass`), and the `.backdrop` wrapper is the
+**The rebuild dropped the finish backdrop.** `injectFinishLayers()` runs at the TOP
+of a pass (inside `applyCachedDeckClass`), and the `.finish-layer` wrapper is the
 section's FIRST CHILD rather than part of any transform's output — so a rebuild
 writing `innerHTML` later in the same pass took it with it, and nothing restored
 it until the MutationObserver's 150 ms debounce brought the next pass around. A

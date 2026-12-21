@@ -528,7 +528,7 @@ describe('export-formats', () => {
     });
     assert.equal(r.status, 0, `emulator failed: ${r.stderr}`);
     assert.match(r.stdout, /PDF writer: \d+ words/, `the shared writer must run, not fall back to Chrome:\n${r.stdout}`);
-    // The finish pages (1 and 3) draw their backdrop (read-slide.mjs `readBackdrop`): no slide-sized photo, and the glow
+    // The finish pages (1 and 3) draw their backdrop (read-slide.mjs `readFinishLayer`): no slide-sized photo, and the glow
     // as one opaque quarter-resolution picture with no soft mask. The opted-out page keeps its one opaque 1x photo.
     const rows = pdfImageRows(out);
     const cols = rows.map((row) => row.trim().split(/\s+/));
@@ -786,7 +786,7 @@ describe('export-formats', () => {
   test('a spotlight backdrop fades softly in the PDF (the hard-arc bug this writer began from)', () => {
     const dir = tmpDir();
     const src = path.join(dir, 'spot.md');
-    fs.writeFileSync(src, '---\npalette: cuoio\nfinish: nimbus\nbackdrop: "full spot-tr"\n---\n\n## A spotlight slide\n\nText.\n');
+    fs.writeFileSync(src, '---\npalette: cuoio\nfinish: nimbus full spot-tr\n---\n\n## A spotlight slide\n\nText.\n');
     // The largest step between neighboring pixels below the heading, right of center, where
     // the spotlight's edge crosses: a soft fade moves a level or two, a drawn arc jumps.
     const maxStep = (pdf) => {

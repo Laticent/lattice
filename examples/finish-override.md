@@ -17,22 +17,22 @@ section.finish.finish-recede {
   --fin-edge:radial-gradient(78% 78% at 50% 50%, transparent 60%, color-mix(in srgb, var(--text-heading) 10%, transparent) 100%);
   --fin-edge-position:center;
   --fin-edge-size:cover;
-  --fin-backdrop-mask: var(--backdrop-clear-mask);
-  --fin-backdrop-mask-opaque: var(--backdrop-clear-mask-opaque);
+  --fin-mask: var(--finish-clear-mask);
+  --fin-mask-opaque: var(--finish-clear-mask-opaque);
 }
 @media print {
   section.finish.finish-recede {
   --fin-wash:none;
   --fin-texture:repeating-linear-gradient(0deg, color-mix(in srgb, var(--accent) 6%, var(--bg)) 0 1px, transparent 1px 34px), repeating-linear-gradient(90deg, color-mix(in srgb, var(--accent) 6%, var(--bg)) 0 1px, transparent 1px 34px);
   --fin-edge:radial-gradient(78% 78% at 50% 50%, var(--bg) 62%, color-mix(in srgb, var(--text-heading) 8%, var(--bg)) 100%);
-  --fin-backdrop-mask: var(--fin-backdrop-mask-opaque, none);
+  --fin-mask: var(--fin-mask-opaque, none);
   }
 }
 section.finish.finish-recede.lattice-exporting {
   --fin-wash:none;
   --fin-texture:repeating-linear-gradient(0deg, color-mix(in srgb, var(--accent) 6%, var(--bg)) 0 1px, transparent 1px 34px), repeating-linear-gradient(90deg, color-mix(in srgb, var(--accent) 6%, var(--bg)) 0 1px, transparent 1px 34px);
   --fin-edge:radial-gradient(78% 78% at 50% 50%, var(--bg) 62%, color-mix(in srgb, var(--text-heading) 8%, var(--bg)) 100%);
-  --fin-backdrop-mask: var(--fin-backdrop-mask-opaque, none);
+  --fin-mask: var(--fin-mask-opaque, none);
 }
 section.finish.finish-beam {
   --fin-wash:linear-gradient(118deg, color-mix(in srgb, var(--accent) 15%, transparent) 0%, transparent 42%, color-mix(in srgb, var(--accent) 10%, transparent) 100%);
@@ -42,22 +42,22 @@ section.finish.finish-beam {
   --fin-mark:none;
   --fin-mark-text:"";
   --fin-edge:none;
-  --fin-backdrop-mask: radial-gradient(ellipse 40% 40% at 74% 34%, transparent 42%, var(--bg) 96%);
-  --fin-backdrop-mask-opaque: radial-gradient(ellipse 40% 40% at 74% 34%, transparent 70%, var(--bg) 70%);
+  --fin-mask: radial-gradient(ellipse 40% 40% at 74% 34%, transparent 42%, var(--bg) 96%);
+  --fin-mask-opaque: radial-gradient(ellipse 40% 40% at 74% 34%, transparent 70%, var(--bg) 70%);
 }
 @media print {
   section.finish.finish-beam {
   --fin-wash:linear-gradient(118deg, color-mix(in srgb, var(--accent) 12%, var(--bg)) 0%, var(--bg) 42%, color-mix(in srgb, var(--accent) 7%, var(--bg)) 100%);
   --fin-texture:radial-gradient(color-mix(in srgb, var(--accent) 8%, var(--bg)) 0 1.3px, transparent 1.7px);
   --fin-edge:none;
-  --fin-backdrop-mask: var(--fin-backdrop-mask-opaque, none);
+  --fin-mask: var(--fin-mask-opaque, none);
   }
 }
 section.finish.finish-beam.lattice-exporting {
   --fin-wash:linear-gradient(118deg, color-mix(in srgb, var(--accent) 12%, var(--bg)) 0%, var(--bg) 42%, color-mix(in srgb, var(--accent) 7%, var(--bg)) 100%);
   --fin-texture:radial-gradient(color-mix(in srgb, var(--accent) 8%, var(--bg)) 0 1.3px, transparent 1.7px);
   --fin-edge:none;
-  --fin-backdrop-mask: var(--fin-backdrop-mask-opaque, none);
+  --fin-mask: var(--fin-mask-opaque, none);
 }
 </style>
 

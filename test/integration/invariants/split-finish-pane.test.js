@@ -62,7 +62,7 @@ finish: strata
 ---
 
 ${[...SLIDES.map(([cls, body]) => `<!-- @meta{class=${cls}} -->\n\n${body}`),
-  ...SLIDES.map(([cls, body]) => `<!-- @meta{class=${cls} backdrop-clear} -->\n\n${body}`),
+  ...SLIDES.map(([cls, body]) => `<!-- @meta{class=${cls} finish-clear} -->\n\n${body}`),
   `<!-- @meta{layout=split-panel, class=no-finish} -->\n\n${BODY}`].join('\n\n---\n\n')}
 `;
 
@@ -91,7 +91,7 @@ describe('split finish pane (real render)', () => {
       t: zr.top + px(zs.paddingTop), b: zr.bottom - px(zs.paddingBottom),
     };
     // The clear layer's content box: its border box minus its own padding.
-    const mask = sec.querySelector(':scope > .backdrop > .backdrop-mask');
+    const mask = sec.querySelector(':scope > .finish-layer > .finish-layer-mask');
     const ms = getComputedStyle(mask, '::before');
     const mr = mask.getBoundingClientRect();
     // Positioned insets compute to used px, so the box is the mask's box minus insets and padding.
@@ -105,7 +105,7 @@ describe('split finish pane (real render)', () => {
       cls: sec.className,
       paneBg: getComputedStyle(pane).backgroundColor,
       zoneBg: zs.backgroundColor,
-      mark: getComputedStyle(sec.querySelector(':scope > .backdrop'), '::before').content,
+      mark: getComputedStyle(sec.querySelector(':scope > .finish-layer'), '::before').content,
       zoneContent,
       pane: box(pane.getBoundingClientRect()),
       clear,
@@ -130,7 +130,7 @@ describe('split finish pane (real render)', () => {
       assert.equal(m.mark, 'none', `${cls}: the finish's corner mark is drawn on a split slide, which has no frame margin for it`);
     });
 
-    test(`${cls} backdrop-clear: the panel's blurred clear layer stays inside the panel`, async () => {
+    test(`${cls} finish-clear: the panel's blurred clear layer stays inside the panel`, async () => {
       // The blur spreads the panel's fill past its edge; an unclipped layer smeared the dark field
       // into the supporting zone as a gray band (split-compare's rail does not clip; 0.72 mean
       // luminance next to the rail before the fix, 1.00 after).
@@ -150,7 +150,7 @@ describe('split finish pane (real render)', () => {
       assert.ok(mean > 0.85, `${cls}: the panel's field bleeds past its edge into the supporting zone (mean luminance ${mean.toFixed(2)})`);
     });
 
-    test(`${cls} backdrop-clear: clears behind the cards' content, not the whole slide`, async () => {
+    test(`${cls} finish-clear: clears behind the cards' content, not the whole slide`, async () => {
       const m = await read(SLIDES.length + i + 1, paneSel, zoneSel);
       if (cls.includes('pullquote')) return;
       assert.ok(m.clear, `${cls}: the clear layer is off`);
@@ -166,7 +166,7 @@ describe('split finish pane (real render)', () => {
     const { execFileSync } = require('node:child_process');
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'split-clear-pdf-'));
     const md = path.join(dir, 'clear.md');
-    fs.writeFileSync(md, `---\nmarp: true\npalette: carbone\nfinish: halo\n---\n\n<!-- @meta{layout=split-panel, class=backdrop-clear} -->\n\n${BODY}\n\n---\n\n<!-- @meta{layout=split-compare, class=backdrop-clear} -->\n\n${COMPARE}\n`);
+    fs.writeFileSync(md, `---\nmarp: true\npalette: carbone\nfinish: halo\n---\n\n<!-- @meta{layout=split-panel, class=finish-clear} -->\n\n${BODY}\n\n---\n\n<!-- @meta{layout=split-compare, class=finish-clear} -->\n\n${COMPARE}\n`);
     const out = execFileSync(process.execPath, [path.join(__dirname, '../../../lattice.js'), md, path.join(dir, 'clear.pdf')], { encoding: 'utf8', env: { ...process.env, CHROME_PATH: resolveChrome() || '' } });
     const covered = out.split('\n').filter((l) => /slide \d+:.*\b\d+ covered\b/.test(l));
     assert.deepEqual(covered, [], `words were pushed into the photo as covered:\n${covered.join('\n')}`);

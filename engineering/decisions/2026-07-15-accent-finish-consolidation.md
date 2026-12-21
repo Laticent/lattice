@@ -83,7 +83,7 @@ the repo already ships eight times (`finish:`, `mode:`, `spectrum:`, `stamp:`,
   now, so no existing deck moves a pixel).
 
 Crucially — **unlike the backdrop finish, these need no DOM injection.** No
-`.backdrop` div, no compositor. They toggle custom properties and pseudo-elements
+`.finish-layer` div, no compositor. They toggle custom properties and pseudo-elements
 on chrome that already exists (the section edge, the masthead hairline, the
 eyebrow `<code>`). That makes them cheap and low-blast-radius.
 

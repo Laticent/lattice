@@ -61,7 +61,7 @@ const LEGACY_CSS = 'section.finish-legacy { --fin-texture: radial-gradient(color
 // The same, with a BAKED spotlight and clearance, the shape a Foundry finish had before surfaces.
 // Its masks are declared on the section, mixed for the light canvas; a panel that inherited them
 // painted itself white in the PDF, under its white text (found by the #2457 checker).
-const LEGACY_MASKED_CSS = 'section.finish-legacymask { --fin-texture: none; --fin-wash: none; --fin-texture-opaque: none; --fin-wash-opaque: none; --fin-backdrop-mask: radial-gradient(ellipse 30% 30% at 50% 50%, transparent 42%, var(--fin-canvas, var(--bg)) 96%); --fin-backdrop-mask-opaque: radial-gradient(ellipse 30% 30% at 50% 50%, transparent 70%, var(--fin-canvas, var(--bg)) 70%); --fin-backdrop-clear-scrim: var(--backdrop-clear-fill); --fin-backdrop-veil-weight: 1; }';
+const LEGACY_MASKED_CSS = 'section.finish-legacymask { --fin-texture: none; --fin-wash: none; --fin-texture-opaque: none; --fin-wash-opaque: none; --fin-mask: radial-gradient(ellipse 30% 30% at 50% 50%, transparent 42%, var(--fin-canvas, var(--bg)) 96%); --fin-mask-opaque: radial-gradient(ellipse 30% 30% at 50% 50%, transparent 70%, var(--fin-canvas, var(--bg)) 70%); --fin-clear-scrim: var(--finish-clear-fill); --fin-veil-weight: 1; }';
 
 const DECK = `---
 marp: true
@@ -75,7 +75,7 @@ ${[...SLIDES.map(([cls, body]) => `<!-- @meta{class=${cls}} -->\n\n${body}`),
   `<!-- @meta{layout=split-panel, class=finish-legacy} -->\n\n${BODY}`,
   `<!-- @meta{layout=split-panel, class=no-finish} -->\n\n${BODY}`,
   `<!-- @meta{layout=split-panel, class=finish-legacymask} -->\n\n${BODY}`,
-  `<!-- @meta{layout=split-panel, class=backdrop-clear} -->\n\n${BODY}`].join('\n\n---\n\n')}
+  `<!-- @meta{layout=split-panel, class=finish-clear} -->\n\n${BODY}`].join('\n\n---\n\n')}
 `;
 
 describe('split finish surface (real render)', () => {
@@ -114,7 +114,7 @@ describe('split finish surface (real render)', () => {
       panelCanvas,
       deckCanvas,
       supportBg: getComputedStyle(s).backgroundColor,
-      mark: getComputedStyle(sec.querySelector(':scope > .backdrop'), '::before').content,
+      mark: getComputedStyle(sec.querySelector(':scope > .finish-layer'), '::before').content,
     };
   }, { n, featureSel, supportSel });
 
@@ -162,7 +162,7 @@ describe('split finish surface (real render)', () => {
 
   test('clear behind content clears both sides: the slide layer and the panel\'s own, mixed for the panel', async () => {
     const m = await read(CLEARED, '.panel-left', '.panel-right');
-    assert.ok(m.cls.includes('backdrop-clear'), m.cls);
+    assert.ok(m.cls.includes('finish-clear'), m.cls);
     // The panel keeps its finish in its margins and paints its own clear layer over it,
     // filled with ITS canvas (a dark fill on a dark panel, not the light deck canvas).
     assert.match(m.featureImage, /radial-gradient/, `the panel lost its finish under clear: ${m.featureImage.slice(0, 160)}`);
@@ -181,7 +181,7 @@ describe('split finish surface (real render)', () => {
     assert.equal(panelClear.canvas, panelClear.bg, 'the clear fill is not the panel field');
     assert.match(panelClear.filter, /blur/, 'the panel clear layer has a hard edge');
     const clearLayer = await page.evaluate((n) => {
-      const mask = document.querySelector(`section[data-lattice-slide="${n}"] > .backdrop > .backdrop-mask`);
+      const mask = document.querySelector(`section[data-lattice-slide="${n}"] > .finish-layer > .finish-layer-mask`);
       return getComputedStyle(mask, '::before').backgroundImage;
     }, CLEARED);
     assert.notEqual(clearLayer, 'none', 'the slide-level clear layer is off, so the supporting side is not cleared');

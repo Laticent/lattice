@@ -234,7 +234,7 @@ asset *mark* writes the shipped `logo:` directives. The only genuinely new
 authoring token is a class for *parametric covers*, and it **cannot be `cover`**
 — that name is a registered chart-family variant guarded by 16 `:not(.cover)`
 rules in `chart-family.css`. **Decided: `backdrop`** — verified free (no
-`.backdrop` class/modifier exists; the CSS `backdrop-filter` property and
+`.finish-layer` class/modifier exists; the CSS `backdrop-filter` property and
 `::backdrop` pseudo are not class-name collisions). It is the per-slide keyword
 for a full-bleed parametric background, and reads plainly for authors (`bleed`,
 the print term, was rejected as jargon).

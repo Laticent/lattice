@@ -200,11 +200,11 @@ section.split-compare.finish:not(.no-finish, .print) .compare-left {
   background-repeat: var(--fin-surface-repeat);
 }
 /* No slide-level mark: a split slide has no frame margin for it (split-panel.styles.css). */
-section.split-compare.finish > .backdrop::before { content: none; }
+section.split-compare.finish > .finish-layer::before { content: none; }
 /* CLEAR BEHIND CONTENT on both sides, as split-panel does (split-panel.styles.css): the slide's
  * clear layer on the options zone's content box (padding sp-lg sp-xl sp-xl sp-lg), and the rail's
  * own blurred layer on its content box, over its finish and under its text. */
-section.split-compare.finish:not([data-orientation="portrait"]):not([data-orientation="square"]) > .backdrop > .backdrop-mask::before {
+section.split-compare.finish:not([data-orientation="portrait"]):not([data-orientation="square"]) > .finish-layer > .finish-layer-mask::before {
   padding: var(--sp-lg) var(--sp-xl) var(--sp-xl) calc(var(--_panel-outer) + var(--sp-lg));
 }
 section.split-compare.finish:not(.no-finish, .print) .compare-left { isolation: isolate; }
@@ -220,24 +220,24 @@ section.split-compare.finish:not(.no-finish, .print) .compare-left::before {
   background-image: var(--fin-surface-clear, none);
   background-origin: content-box;
   background-repeat: no-repeat;
-  background-position: calc(var(--backdrop-clear-bleed) * -1) calc(var(--backdrop-clear-bleed) * -1);
-  background-size: calc(100% + 2 * var(--backdrop-clear-bleed)) calc(100% + 2 * var(--backdrop-clear-bleed));
+  background-position: calc(var(--finish-clear-bleed) * -1) calc(var(--finish-clear-bleed) * -1);
+  background-size: calc(100% + 2 * var(--finish-clear-bleed)) calc(100% + 2 * var(--finish-clear-bleed));
   filter: var(--fin-surface-clear-filter, none);
   /* The blur spreads the fill past the panel's edge, and split-compare's rail does not clip:
    * the dark field smeared a band into the options zone. Clip the layer to the panel's box. */
   clip-path: inset(0);
 }
 section.split-compare.finish.lattice-exporting .compare-left::before {
-  -webkit-mask-image: linear-gradient(to right, var(--backdrop-clear-ramp)), linear-gradient(to bottom, var(--backdrop-clear-ramp));
-  mask-image: linear-gradient(to right, var(--backdrop-clear-ramp)), linear-gradient(to bottom, var(--backdrop-clear-ramp));
+  -webkit-mask-image: linear-gradient(to right, var(--finish-clear-ramp)), linear-gradient(to bottom, var(--finish-clear-ramp));
+  mask-image: linear-gradient(to right, var(--finish-clear-ramp)), linear-gradient(to bottom, var(--finish-clear-ramp));
   -webkit-mask-composite: source-in;
   mask-composite: intersect;
   -webkit-mask-origin: content-box;
   mask-origin: content-box;
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
-  -webkit-mask-position: calc(var(--backdrop-clear-fade) * -1) calc(var(--backdrop-clear-fade) * -1);
-  mask-position: calc(var(--backdrop-clear-fade) * -1) calc(var(--backdrop-clear-fade) * -1);
-  -webkit-mask-size: calc(100% + 2 * var(--backdrop-clear-fade)) calc(100% + 2 * var(--backdrop-clear-fade));
-  mask-size: calc(100% + 2 * var(--backdrop-clear-fade)) calc(100% + 2 * var(--backdrop-clear-fade));
+  -webkit-mask-position: calc(var(--finish-clear-fade) * -1) calc(var(--finish-clear-fade) * -1);
+  mask-position: calc(var(--finish-clear-fade) * -1) calc(var(--finish-clear-fade) * -1);
+  -webkit-mask-size: calc(100% + 2 * var(--finish-clear-fade)) calc(100% + 2 * var(--finish-clear-fade));
+  mask-size: calc(100% + 2 * var(--finish-clear-fade)) calc(100% + 2 * var(--finish-clear-fade));
 }

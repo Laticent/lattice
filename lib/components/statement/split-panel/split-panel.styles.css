@@ -906,12 +906,12 @@ section.split-panel.steps:not(.mirror):not([data-orientation="portrait"]):has(> 
  * The owner's call on #2457: the feature panel KEEPS its field (dark stays dark) and carries the
  * finish, and the supporting side has no background, so the slide's own finish shows through it
  * exactly as on an ordinary slide. The panel is finished the way an anchor slide is: its own
- * field, the finish mixed for it, and `backdrop: clear` behind its content. (A frosted `--bg-alt`
+ * field, the finish mixed for it, and `finish: <name> clear` behind its content. (A frosted `--bg-alt`
  * veil over the whole slide, a finish on the panel only, and a 90% pane over one continuous
  * finish all shipped on this PR first and were turned down; the pane washed the field toward
  * the canvas, carbone's near-black to charcoal, and showed a tenth of the finish.)
  *
- *   1. The SECTION is an ordinary finish slide: `.backdrop` is mixed for the deck canvas.
+ *   1. The SECTION is an ordinary finish slide: `.finish-layer` is mixed for the deck canvas.
  *   2. The supporting side stops painting its `--bg`, so that finish shows through it. Its
  *      spectrum ribbon is an image, not the fill, and stays.
  *   3. The feature panel keeps its field color and names it `--fin-canvas`. base.finish.css
@@ -960,10 +960,10 @@ section.split-panel.finish:not(.no-finish, .print).metric.mirror .panel-right {
 }
 /* The finish's MARK (strata's corner tick, meridian's ghost numeral) is placed in the frame
  * margin of an ordinary slide. A split slide has no frame margin (its padding is 0, which is why
- * `backdrop: clear` empties it), so the mark landed on the supporting zone's content: strata's
+ * `finish: <name> clear` empties it), so the mark landed on the supporting zone's content: strata's
  * tick sat on the first card's corner of a split-compare. The panels carry the texture and wash;
  * the mark is left off. */
-section.split-panel.finish > .backdrop::before { content: none; }
+section.split-panel.finish > .finish-layer::before { content: none; }
 
 /* CLEAR BEHIND CONTENT on both sides, as on an anchor slide.
  * THE SUPPORTING SIDE is the slide's own clear layer. base.finish.css sizes it from the section's
@@ -980,15 +980,15 @@ section.split-panel.finish > .backdrop::before { content: none; }
  * `::before` for its opening quote, so its panel keeps the finish under `clear`. */
 section.split-panel.finish { --_clear-box: var(--sp-xl) var(--sp-xl) var(--sp-xl) calc(var(--_panel-outer) + var(--sp-lg)); }
 section.split-panel.finish.mirror { --_clear-box: var(--sp-xl) calc(var(--_panel-outer) + var(--sp-xl)) var(--sp-xl) var(--sp-lg); }
-section.split-panel.finish:not([data-orientation="portrait"]):not([data-orientation="square"]) > .backdrop > .backdrop-mask::before {
+section.split-panel.finish:not([data-orientation="portrait"]):not([data-orientation="square"]) > .finish-layer > .finish-layer-mask::before {
   padding: var(--_clear-box);
 }
-section.split-panel.finish.metric:not([data-orientation="portrait"]):not([data-orientation="square"]) > .backdrop > .backdrop-mask::before {
+section.split-panel.finish.metric:not([data-orientation="portrait"]):not([data-orientation="square"]) > .finish-layer > .finish-layer-mask::before {
   inset: var(--sp-xl) auto var(--sp-xl) var(--sp-lg);
   width: var(--_panel-used);
   padding: 0;
 }
-section.split-panel.finish.metric.mirror:not([data-orientation="portrait"]):not([data-orientation="square"]) > .backdrop > .backdrop-mask::before {
+section.split-panel.finish.metric.mirror:not([data-orientation="portrait"]):not([data-orientation="square"]) > .finish-layer > .finish-layer-mask::before {
   inset: var(--sp-xl) var(--sp-lg) var(--sp-xl) auto;
 }
 section.split-panel.finish:not(.no-finish, .print):not(.metric):not(.pullquote) .panel-left,
@@ -1011,8 +1011,8 @@ section.split-panel.finish:not(.no-finish, .print).metric .panel-right::before {
   background-image: var(--fin-surface-clear, none);
   background-origin: content-box;
   background-repeat: no-repeat;
-  background-position: calc(var(--backdrop-clear-bleed) * -1) calc(var(--backdrop-clear-bleed) * -1);
-  background-size: calc(100% + 2 * var(--backdrop-clear-bleed)) calc(100% + 2 * var(--backdrop-clear-bleed));
+  background-position: calc(var(--finish-clear-bleed) * -1) calc(var(--finish-clear-bleed) * -1);
+  background-size: calc(100% + 2 * var(--finish-clear-bleed)) calc(100% + 2 * var(--finish-clear-bleed));
   filter: var(--fin-surface-clear-filter, none);
   /* The blur spreads the fill past the panel's edge, and split-compare's rail does not clip:
    * the dark field smeared a band into the options zone. Clip the layer to the panel's box. */
@@ -1022,16 +1022,16 @@ section.split-panel.finish:not(.no-finish, .print).metric .panel-right::before {
  * html-to-image draws the blur over a dot texture as stripes). The panel's layer does the same. */
 section.split-panel.finish.lattice-exporting:not(.metric):not(.pullquote) .panel-left::before,
 section.split-panel.finish.lattice-exporting.metric .panel-right::before {
-  -webkit-mask-image: linear-gradient(to right, var(--backdrop-clear-ramp)), linear-gradient(to bottom, var(--backdrop-clear-ramp));
-  mask-image: linear-gradient(to right, var(--backdrop-clear-ramp)), linear-gradient(to bottom, var(--backdrop-clear-ramp));
+  -webkit-mask-image: linear-gradient(to right, var(--finish-clear-ramp)), linear-gradient(to bottom, var(--finish-clear-ramp));
+  mask-image: linear-gradient(to right, var(--finish-clear-ramp)), linear-gradient(to bottom, var(--finish-clear-ramp));
   -webkit-mask-composite: source-in;
   mask-composite: intersect;
   -webkit-mask-origin: content-box;
   mask-origin: content-box;
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
-  -webkit-mask-position: calc(var(--backdrop-clear-fade) * -1) calc(var(--backdrop-clear-fade) * -1);
-  mask-position: calc(var(--backdrop-clear-fade) * -1) calc(var(--backdrop-clear-fade) * -1);
-  -webkit-mask-size: calc(100% + 2 * var(--backdrop-clear-fade)) calc(100% + 2 * var(--backdrop-clear-fade));
-  mask-size: calc(100% + 2 * var(--backdrop-clear-fade)) calc(100% + 2 * var(--backdrop-clear-fade));
+  -webkit-mask-position: calc(var(--finish-clear-fade) * -1) calc(var(--finish-clear-fade) * -1);
+  mask-position: calc(var(--finish-clear-fade) * -1) calc(var(--finish-clear-fade) * -1);
+  -webkit-mask-size: calc(100% + 2 * var(--finish-clear-fade)) calc(100% + 2 * var(--finish-clear-fade));
+  mask-size: calc(100% + 2 * var(--finish-clear-fade)) calc(100% + 2 * var(--finish-clear-fade));
 }

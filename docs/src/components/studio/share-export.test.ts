@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import { describe, expect, it, vi } from 'vitest';
 import { embedFinishInMarkdown, marpExportNote, withoutStampNonce } from './share-export';
 
@@ -30,6 +31,20 @@ describe('embedFinishInMarkdown', () => {
 		// recipient's register can't resolve (would trip unknown-finish), and the
 		// class + embedded CSS already render it.
 		expect(out).not.toMatch(/^finish:\s*finish-shu/m);
+	});
+
+	it('strips only the NAME: the strength and mask on the same finish: line still reach the recipient', () => {
+		// Failing arm: delete the whole line (`writeFrontMatterLine(…, 'finish', null)`) and the recipient's deck renders
+		// the finish unrestrained: no finish-40, no finish-clear.
+		const require = createRequire(import.meta.url);
+		const { finishAxisClassesFromFrontMatter } = require('../../../../lib/core/resolve-finish.js');
+		const out = embedFinishInMarkdown('---\npalette: indaco\nfinish: finish-shu 40 clear\n---\n\n# Hi\n', 'finish finish-shu', CSS);
+		expect(out).toMatch(/^finish: "?40 clear"?$/m);
+		expect(out).not.toMatch(/finish-shu 40/);
+		const fm = out.split('\n---\n')[0].replace(/^---\n/, '');
+		expect(finishAxisClassesFromFrontMatter(fm)).toEqual(['finish-40', 'finish-clear']);
+		// A line that is all name goes whole.
+		expect(embedFinishInMarkdown('---\nfinish: finish-shu\n---\n\n# Hi\n', 'finish finish-shu', CSS)).not.toMatch(/^finish:/m);
 	});
 
 	it('does not corrupt the sender\u2019s front matter on the way out (#1256)', () => {

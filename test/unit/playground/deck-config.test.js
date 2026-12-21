@@ -464,3 +464,22 @@ describe('switching theme keeps the author’s own look values', () => {
     assert.equal(readFrontMatter(out)['headline-align'], 'left');
   });
 });
+
+describe('the finish line reads as the engine reads it', () => {
+  const { parseFinish } = require('../../../lib/core/resolve-finish.js');
+  // Every shape the engine's split takes: a flow list, a trailing comment, quotes, a `%`, upper case.
+  const VALUES = ['[atrium, 40]', 'halo 60 # quiet', '"nimbus clear"', 'atrium 40%,spot-tr', 'LEDGER Open'];
+  test('the Finish row names what the engine names, and a write keeps the engine\'s strength and mask', async () => {
+    // Failing arm: split on spaces and commas only (the hand split this replaced) and `[atrium,` is the name,
+    // `# quiet` a word, and the flow list loses its strength.
+    const { readFrontMatter, writeFrontMatter } = await import(MOD);
+    for (const v of VALUES) {
+      const engine = parseFinish(v.replace(/\s#.*$/, '').replace(/^"|"$/g, ''));
+      const src = `---\nmarp: true\nfinish: ${v}\n---\n\n# D\n`;
+      assert.equal(readFrontMatter(src).finish, engine.name, v);
+      const out = writeFrontMatter(src, 'finish', 'gallery');
+      const line = out.match(/^finish: (.*)$/m)?.[1] ?? '';
+      assert.deepEqual(parseFinish(line.replace(/^"|"$/g, '')), { ...engine, name: 'gallery' }, `${v} → ${line}`);
+    }
+  });
+});

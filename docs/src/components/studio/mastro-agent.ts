@@ -35,6 +35,7 @@ import { type AgentAssets, type AssetInfo, cleanCaption, listAssetsView, MAX_VIE
 import { type ChatAction, type ChatMode, CREATE_DECK_MAX_CHARS, CREATE_DECK_TITLE_MAX, DEFAULT_CHAT_MODE, outlineTitle, RENDER_SLIDE_MAX_PER_TURN, toolAllowed, toolsForMode, visibleTitle } from './chat-actions';
 import { buildChartSlide, CHART_KINDS } from './chat-chart';
 import { type ChatToolVars, chatToolCatalog, DECK_EDIT_TOOLS, USE_CASES } from './chat-tools.generated';
+import { finishLineValue, finishWords } from './deck-axes';
 // Types only: a value import would make plugin-checks.ts a chunk shared with this lazy agent, out of the Studio island's.
 import type { PluginCheck } from './plugin-checks';
 
@@ -1109,7 +1110,10 @@ export function createToolbox(opts: {
 		// An unknown name changed nothing, so its refusal carries no check (as before the dispatcher).
 		if (bad != null) return { text: bad, check: false as const };
 		const name = String(nameRaw ?? '').trim();
-		return writeKey(key, name === 'none' ? null : name);
+		if (key !== 'finish' || name === 'none') return writeKey(key, name === 'none' ? null : name);
+		// `finish:` holds the name, then a strength and a mask (`finish: atrium 40 clear`): the tool picks the name only.
+		const { strength, mask } = finishWords(getFrontMatter(draft, 'finish'));
+		return writeKey(key, finishLineValue({ name, strength, mask }));
 	};
 	type Args = Record<string, unknown>;
 	const handlers: Record<string, (a: Args) => string | { text: string; check: false } | Promise<string>> = {

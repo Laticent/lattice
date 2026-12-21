@@ -98,7 +98,7 @@ tried against a split panel, whose left half is a positioned child that reaches 
 
 | Layer | Result |
 |---|---|
-| inset `box-shadow` on the section | under ALL content — covered by the panel, an image slide's `.lattice-bg`, a finish `.backdrop` |
+| inset `box-shadow` on the section | under ALL content — covered by the panel, an image slide's `.lattice-bg`, a finish `.finish-layer` |
 | `outline` on the section, inset | painted before positioned descendants — measured, the panel covered it completely (made red to be sure) |
 | **a child element** above content | **visible on every layout** |
 

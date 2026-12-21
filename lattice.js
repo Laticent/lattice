@@ -3383,7 +3383,7 @@ const highlightedSlides = slidesWithNotes.map(s => applyHighlighting(s));
 // the injector dead on the canonical render path, so `logo:` produced nothing in the
 // Studio, the playground and every live preview. The engine's pass selects slides with
 // the shared section walker now, so it does the work inside engine.render — and this
-// second pass became a DUPLICATE. It was not a harmless one: `applyBackdropToHtml` puts
+// second pass became a DUPLICATE. It was not a harmless one: `applyFinishLayerToHtml` puts
 // the finish wrapper ahead of the mark, so the re-run's first-child guard missed and
 // stacked a second logo on every finish slide of a logo deck.
 //
@@ -6615,7 +6615,7 @@ async function composePdfInPage(g, page) {
       // THE FACE: the export face (`.lattice-exporting`), the one the Studio photographs too.
       // NOT print media: the print face still draws a spotlight's hard 70% ellipse (#2400
       // softened it in the export face only), and a hard arc across the slide is the very
-      // defect this work began from — measured on the owner's `backdrop: "full spot-tr"` deck.
+      // defect this work began from — measured on the owner's `full spot-tr` deck (the old key, now the `finish:` line's strength and mask).
       for (const s of secs) s.classList.add('lattice-exporting');
       const unb64 = (b64) => {
         const b = atob(b64);

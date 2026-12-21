@@ -44,7 +44,7 @@ slide.
 
 ## Mental model — the layer stack
 
-A finish paints on a `.backdrop` wrapper that the engine injects as the first child
+A finish paints on a `.finish-layer` wrapper that the engine injects as the first child
 of every finish section. The compositor blends up to **four backdrop layers**
 beneath the content, bottom to top:
 
@@ -52,7 +52,7 @@ beneath the content, bottom to top:
 |---|---|---|---|
 | z1 | **wash** — ambient color field | `--fin-wash` | corner-glow, duotone, spotlight, mesh |
 | z2 | **texture** — a pattern | `--fin-texture` | grid, dots, hatch, contour, pinstripe, lattice |
-| z3 | **mark** — a placed emblem (`.backdrop::before`) | `--fin-mark` | monogram, rings, tick, ghost numeral |
+| z3 | **mark** — a placed emblem (`.finish-layer::before`) | `--fin-mark` | monogram, rings, tick, ghost numeral |
 | z4 | **edge** — vignette / frame | `--fin-edge` / `--fin-frame` | vignette, fold, margin rule, keyline |
 | z5 | content | — | painted above every layer, untouched |
 
@@ -62,8 +62,8 @@ beneath the content, bottom to top:
 > with a pattern in place of hue. Same word, different mechanism and prefix — a
 > finish never touches `--cat-*`, and a theme never touches `--fin-*`.
 
-The wash and texture ride the `.backdrop`'s `background-image`; the mark rides
-`.backdrop::before`; the vignette rides `.backdrop::after`, but a full keyline
+The wash and texture ride the `.finish-layer`'s `background-image`; the mark rides
+`.finish-layer::before`; the vignette rides `.finish-layer::after`, but a full keyline
 **frame** must be stacked inset box-shadows via `--fin-frame` — the *section*'s
 `::after` is reserved for the pagination marker (see the skeleton). Set
 `--fin-frame-mark` to the keyline's color as well: the section's shadow paints
@@ -226,9 +226,9 @@ with `<!-- @meta{class=no-finish} -->`.
   clean, no gray cloud.
 - Titles and dense chart slides opt out with `no-finish`.
 - A pattern texture (grid, dots, ruled lines) never runs under the footer text, the
-  page number or a hero number: the deck sets `backdrop: clear-footer`, or
-  `clear-hero` when it has `big-number` slides (`lib/base/base.registers.docs.md`,
-  the backdrop table). `clear` would throw the pattern away with the content box.
+  page number or a hero number: the deck's `finish:` line takes the mask `clear-footer`
+  (`finish: grid clear-footer`), or `clear-hero` when it has `big-number` slides
+  (`lib/base/base.registers.docs.md`, the strength and mask table). `clear` would throw the pattern away with the content box.
 
 ---
 

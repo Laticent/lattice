@@ -12,6 +12,7 @@ import type { PackageCarry } from '@/components/studio/library/package-carry';
 // A DEFAULT import: the built-in finishes module is CommonJS, and the docs dev server only interops
 // a default import off a CommonJS leaf (docs/src/plugins/vite-cjs-lib-dev.mjs).
 import builtinFinishes from '../../../../lib/finishes/builtin-finishes.generated.js';
+import finishAxes from '../../../../lib/finishes/finish-axes.js';
 import { coerceRecipe, type FinishRecipe, generateFinishCss } from './finish-generate';
 
 const { BUILTIN_FINISHES } = builtinFinishes;
@@ -72,6 +73,9 @@ export const RESERVED_FINISH_NAMES: ReadonlySet<string> = new Set([
 	// every built-in finish, from the finish packages (lib/finishes/) — no longer retyped here
 	...BUILTIN_FINISHES.map((p) => p.name),
 	'clean', 'sketch', 'sketch-headings', 'none', 'preview', // register + engine reserved
+	// the `finish:` key's strength and mask words (and the paint layer's class): a finish named `clear` would share the
+	// `finish-clear` class with the mask (lib/finishes/finish-axes.js)
+	...(finishAxes as { RESERVED_FINISH_AXIS_WORDS: readonly string[] }).RESERVED_FINISH_AXIS_WORDS,
 ]);
 
 /** Turn arbitrary text into a valid finish slug, or '' when nothing usable remains. */

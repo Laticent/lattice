@@ -30,6 +30,7 @@ import { pluginAssets, pluginAssetsUsed } from '../../../../lib/plugins/plugin-a
 import { getFrontMatter, mergeClassTokens, stripFrontMatter, withColorModeCanvas, writeFrontMatterLine } from '../../lib/front-matter';
 import { samplesBaseFor } from '../../lib/samples-base';
 import type { StudioComponent } from './component-library';
+import { finishLineValue, finishWords } from './deck-axes';
 import { assetOpts, buildDeckRender, type DeckRender, type ExtraTheme, ensureReady, ensureTheme, type PG, type StepBound, withoutStampNonce } from './deck-render';
 import { exportSourceFor } from './export/images-override.js';
 import type { StudioFinish } from './finish-library';
@@ -1024,6 +1025,12 @@ export async function renderThemeShowcase(options: SingleSlideOptions, theme: { 
  * No-op when the deck references no saved finish. Pure string surgery — the user's
  * editable source stays untouched (this is applied only to the exported copy).
  */
+/** A `finish:` value with its name dropped: its strength and mask words, or null when it carries neither. */
+function finishAxesLine(value: string | null | undefined): string | null {
+	const { strength, mask } = finishWords(value);
+	return finishLineValue({ strength, mask });
+}
+
 export function embedFinishInMarkdown(source: string, finishClass?: string, finishCss?: string): string {
 	if (!finishCss) return source;
 	// Deck-wide saved finish: merge its `finish finish-<slug>` class into `class:` AND
@@ -1036,7 +1043,9 @@ export function embedFinishInMarkdown(source: string, finishClass?: string, fini
 	// OUTBOUND path, so a whole-block rebuild here shipped the recipient a corrupted `.md` —
 	// the sender's YAML comments, `_class:`, `style: |` body and flow sequences deleted from a
 	// copy they never see, with no Undo on the far side (#1256).
-	const classed = finishClass ? writeFrontMatterLine(mergeClassTokens(source, finishClass), 'finish', null) : source;
+	// The strip takes the NAME word only: the strength and mask on the same line (`finish: finish-myslug 40 clear`) are
+	// words every engine reads, so they stay, and the line goes only when nothing is left on it.
+	const classed = finishClass ? writeFrontMatterLine(mergeClassTokens(source, finishClass), 'finish', finishAxesLine(getFrontMatter(source, 'finish'))) : source;
 	// #22 stylesheet channel — a SAVED FINISH is user- or model-authored CSS, and this
 	// splices it into a `<style>` in the markdown handed to a RECIPIENT. A `</style>` in it
 	// would end the element on their machine.

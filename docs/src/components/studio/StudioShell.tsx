@@ -74,6 +74,7 @@ import { onToursEnabledChange, toursEnabled } from '@/playground/tour-prefs.js';
 import { collageDragged } from '../../../../lib/core/collage-tap.mjs';
 import { paginateOn } from '../../../../lib/core/meta-keys.mjs';
 import settingsBlockFold from '../../../../lib/core/settings-block-fold.js';
+import finishKeyMerge from '../../../../lib/finishes/finish-key-merge.js';
 import { isBlankDeck } from '../../lib/deck-empty';
 import { type PresentLens, slideTitle, splitSlides, unknownComponents, usedComponents } from '../../lib/deck-lint';
 import { activeDrawing, DRAWINGS } from '../../lib/drawing-catalog';
@@ -107,7 +108,7 @@ import { rankFindings } from './coach/rank';
 import { listStudioComponents, type StudioComponent } from './component-library';
 import { DeckRenameField } from './DeckRenameField';
 import { DeckThemePicker } from './DeckThemePicker';
-import { BACKDROP_MASKS, BACKDROP_STRENGTHS, backdropDeckValue, CARD_TAG_AXES, type CardTagAxis, cardTagDeckValue, deckBackdrop, deckCardTag, deckImageCard, type ImageCardAxis, imageCardDeckValue, imageCardWords } from './deck-axes';
+import { CARD_TAG_AXES, type CardTagAxis, cardTagDeckValue, deckCardTag, deckFinishAxes, deckImageCard, FINISH_MASKS, FINISH_STRENGTHS, finishWords, type ImageCardAxis, imageCardDeckValue, imageCardWords } from './deck-axes';
 import { useDeckFileDrop } from './deck-drop';
 import { deleteTargetName, flatOfSlide, isHiddenAt, renderedCount, replaceSlide, type SlideAt } from './deck-ops';
 import { keysDiffer, revertKeys, touchedKeys } from './deck-reset';
@@ -184,7 +185,7 @@ import { activeSlideCorners, SLIDE_CORNERS } from './slide-corners-catalog';
 import { deckCaption, sizeRatio } from './slide-size';
 import { hasDrawnFence } from './slide-thumb';
 import type { StudioMenuRowId } from './studio-menu';
-import { applyDeckTheme, clearThemeOverrides, deckScalar, registerValue, THEME_ENTRIES, themeAutoLabel, themeBaseline, themeChanges, themeOf, themeRecommendation, writeRegister, writeSpectrumAxis } from './theme-register';
+import { applyDeckTheme, clearThemeOverrides, deckFinishName, deckScalar, registerValue, THEME_ENTRIES, themeAutoLabel, themeBaseline, themeChanges, themeOf, themeRecommendation, writeFinishWord, writeRegister, writeSpectrumAxis } from './theme-register';
 import { LIFTED_MOBILE_OFFSET, LIFTED_OFFSET } from './toast-lift';
 import { lensStart, lensViewChunks, useLensEditorSample } from './use-lens-view';
 
@@ -818,8 +819,14 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		const intent = intentRef.current;
 		if (intent && intent.kind !== 'load' && intent.origin !== 'restore') return;
 		const text = sourceRef.current;
-		const next = (settingsBlockFold as { renameStalePaletteKey: (s: string, names?: readonly string[]) => string }).renameStalePaletteKey(text, knownPalettesRef.current);
-		if (next !== text) setSource(next, { label: 'Rename theme: to palette:', origin: 'lint' });
+		const fold = settingsBlockFold as { renameStalePaletteKey: (s: string, names?: readonly string[]) => string; settingsBlockAt: (s: string) => unknown; EXPORT_MARK: string };
+		const renamed = fold.renameStalePaletteKey(text, knownPalettesRef.current);
+		// The old `backdrop:` key the same way: its strength and mask words move onto `finish:` (one planner with the
+		// lint's `key-renamed` fix, lib/finishes/finish-key-merge.js). A Marp bundle's settings block is left whole.
+		const bundle = renamed.includes(fold.EXPORT_MARK) || !!fold.settingsBlockAt(renamed);
+		const next = bundle ? renamed : (finishKeyMerge as { foldRetiredBackdropKey: (s: string) => string }).foldRetiredBackdropKey(renamed);
+		const label = renamed === text ? 'Fold backdrop: into finish:' : next === renamed ? 'Rename theme: to palette:' : 'Rename theme: to palette: and fold backdrop: into finish:';
+		if (next !== text) setSource(next, { label, origin: 'lint' });
 	}, [sourceEpoch, setSource]);
 	// Live (2026-10-20 note §7.5): a tour in a session plays on a PRACTICE deck. `source` then holds the
 	// practice text, so the editor, preview and lint all show it, while `real` keeps the shared deck's text:
@@ -3088,17 +3095,18 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			return writeFrontMatterLine(out, 'palette', name);
 		});
 	// …and WRITE to it (the editor + every export update in lock-step).
-	const finish = registerValue(source, 'finish');
-	// A finish's backdrop is BAKED into its CSS (a 5th finish layer, generateFinishCss →
-	// `--fin-backdrop-*`), so applying a finish just sets `finish:` — nothing is stamped.
-	// The deck author OVERRIDES any baked layer — backdrop strength/clearance included —
+	// The finish NAME the deck renders (`finish: atrium 40 clear` → `atrium`); its strength and mask are rows of their own.
+	const finish = deckFinishName(source);
+	// A finish's strength and mask are BAKED into its CSS (a 5th finish layer, generateFinishCss →
+	// `--fin-*`), so applying a finish just sets the name on the `finish:` line — nothing is stamped.
+	// The deck author OVERRIDES any baked layer — strength and clearance included —
 	// through the single `finish-override:` front-matter map, which deep-merges into the
 	// finish's recipe and regenerates its CSS (see `finishExtraCss`).
-	const setFinish = (value: string) => settingsWrite(`Finish → ${value}`, (s) => writeRegister(s, 'finish', value));
+	const setFinish = (value: string) => settingsWrite(`Finish → ${value}`, (s) => writeFinishWord(s, 'name', value));
 	// The Library's Apply: the same write, its toast named for the finish, with Undo (settingsWrite's shared Undo slot).
 	const applyLibraryFinish = (name: string, label = `finish-${name}`) => {
 		const value = `finish-${name}`;
-		settingsWrite(`Finish → ${value}`, (s) => writeRegister(s, 'finish', value), { toast: `Applied ${label}.` });
+		settingsWrite(`Finish → ${value}`, (s) => writeFinishWord(s, 'name', value), { toast: `Applied ${label}.` });
 	};
 	// The `drawing:` axis (how the slides are drawn — clean / sketch / sketch-headings), a sibling of finish.
 	const drawing = getFrontMatter(source, 'drawing') || 'clean';
@@ -3512,13 +3520,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const deckType = deckTypography(source);
 	const setDeckType = (value: string) => settingsWrite(`Typography → ${TYPOGRAPHY_OPTIONS.find((o) => o.value === value)?.label ?? value}`, (s) => withTypography(s, value));
 	const togglePageNumbers = () => settingsWrite(pageNumbers ? 'Pagination off' : 'Pagination on', (s) => writeFrontMatterLine(s, 'pagination', pageNumbers ? 'false' : null));
-	// Backdrop — the deck `backdrop:` register (lib/core/resolve-backdrop.js): restraint over
-	// whatever finish is applied, written as ONE line holding up to two words (strength, mask).
-	const deckBd = deckBackdrop(source);
-	const setDeckBackdrop = (axis: 'strength' | 'mask', v: string) => {
-		const next = { ...deckBd, [axis]: v === AUTO_VALUE ? undefined : v };
-		settingsWrite('Backdrop', (s) => writeFrontMatterLine(s, 'backdrop', backdropDeckValue(next.strength, next.mask)));
-	};
+	// Finish strength and mask — the second and third words of the deck's `finish:` line (lib/core/resolve-finish.js):
+	// restraint over whatever finish is applied. Each row writes its own word and keeps the line's others.
+	const deckFinishAxis = deckFinishAxes(source);
+	const setDeckFinishAxis = (axis: 'strength' | 'mask', v: string) =>
+		settingsWrite(axis === 'strength' ? 'Finish strength' : 'Finish mask', (s) => writeFinishWord(s, axis, v === AUTO_VALUE ? null : v));
 	// Card tags — the deck `card-tag:` register (lib/core/resolve-card-tag.js): ONE line holding up to
 	// four words (color, size, placement, alignment). Auto on an axis leaves its word out.
 	const deckTag = deckCardTag(source);
@@ -7522,7 +7528,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// grouped view renders one, so the bodies can no longer be six `deckTab === …`
 	// conditionals inline. `keywords` are the words a person would type to find the
 	// SECTION (not its rows): matching one shows the section entire.
-	// THEME — a named look that sets the backdrop, alignment and accent family at once (`theme:`,
+	// THEME — a named look that sets the finish, alignment and accent family at once (`theme:`,
 	// lib/core/resolve-theme.js). Picking one only switches `theme:` and keeps every key the
 	// author wrote (the picker selects on arrow-key focus, so a pick must be harmless). Any key
 	// that still differs shows as "2 changes" with a Reset, so a theme never silently stops
@@ -7650,13 +7656,16 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					    from Finish (the backdrop). The two compose. Front-matter key `drawing:`. */}
 					<CatalogSelect ariaLabel={`Choose ${settingLabel('drawing').toLowerCase()}`} className="w-full" {...autoField(activeDrawing(drawing).name, 'clean', setDrawing, [{ options: catalogOptions(DRAWINGS) }])} />
 				</Field>
-				<Field setting="finish" desc="A backdrop behind every slide." find="finish background texture gradient grain wash" help={<>A palette-blind layer stack — a soft gradient, wash or grain — painted behind the content. It follows whatever palette the deck is on, so it never fights the theme. Tune one in Foundry to save your own.</>}>
+				{/* The deck's `finish:` line — ONE key, three words (name, strength, mask), so one group of three rows
+				    (a row of three selects does not fit the half-row control column). */}
+				<KeyGroup setting="finish" find="finish background texture gradient grain wash strength mask restraint dim fade opacity clear spotlight window">
+				<Field setting="finish" axis="name" desc="A finish behind every slide." find="finish background texture gradient grain wash" help={<>A palette-blind layer stack — a soft gradient, wash or grain — painted behind the content. It follows whatever palette the deck is on, so it never fights the theme. Tune one in Foundry to save your own.</>}>
 					<CatalogSelect
 						ariaLabel="Choose finish"
 						className="w-full"
 						{...autoField(
 							activeSavedFinish ? `finish-${activeSavedFinish.name}` : activeFinish(finish).name,
-							activeFinish(themeBaseline(source, 'finish')).name,
+							activeFinish(finishWords(themeBaseline(source, 'finish')).name).name,
 							setFinish,
 							finishSelectGroups({
 								heads: [{ value: 'none', label: 'None', swatch: finishSwatchFor('none') }],
@@ -7667,29 +7676,28 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					/>
 				</Field>
 				{finish !== 'none' && (
-					<KeyGroup setting="backdrop" find="backdrop restraint dim fade opacity mask clear spotlight window">
-						{/* The deck `backdrop:` register — ONE line, two halves, so two rows of one
-						    control each (a pair of selects does not fit the half-row control column). */}
-						<Field setting="backdrop" axis="strength" desc="How strongly the finish shows." find="backdrop strength backdrop restraint dim fade opacity" help={<>Dims the finish on every slide without changing it. <strong>Finish's own</strong> keeps whatever the finish was designed with. Written as <code>backdrop: 40</code>; a slide can override it in its own settings.</>}>
+					<>
+						<Field setting="finish" axis="strength" desc="How strongly the finish shows." find="finish strength restraint dim fade opacity" help={<>Dims the finish on every slide without changing it. <strong>Finish's own</strong> keeps whatever the finish was designed with. Written as <code>finish: atrium 40</code>; a slide can override it in its own settings.</>}>
 							<CatalogSelect
-								ariaLabel="Backdrop strength"
-								value={deckBd.strength ?? AUTO_VALUE}
-								onValueChange={(v) => setDeckBackdrop('strength', v)}
+								ariaLabel="Finish strength"
+								value={deckFinishAxis.strength ?? AUTO_VALUE}
+								onValueChange={(v) => setDeckFinishAxis('strength', v)}
 								className="w-full"
-								groups={withAutoHead([{ options: BACKDROP_STRENGTHS.map((n) => ({ value: n, label: n === 'full' ? '100%' : `${n}%` })) }], { label: "Finish's own" })}
+								groups={withAutoHead([{ options: FINISH_STRENGTHS.map((n) => ({ value: n, label: n === 'full' ? '100%' : `${n}%` })) }], { label: "Finish's own" })}
 							/>
 						</Field>
-						<Field setting="backdrop" axis="mask" desc="Where the finish shows." find="backdrop mask backdrop clear spotlight window mask" help={<><strong>Clear behind</strong> keeps the words on clean canvas, so the finish reads at the margins. A <strong>Window</strong> shows it in one spot only. <strong>No mask</strong> discards a finish's own clearance. Written as <code>backdrop: clear</code>.</>}>
+						<Field setting="finish" axis="mask" desc="Where the finish shows." find="finish mask clear spotlight window" help={<><strong>Clear behind</strong> keeps the words on clean canvas, so the finish reads at the margins. A <strong>Window</strong> shows it in one spot only. <strong>No mask</strong> discards a finish's own clearance. Written as <code>finish: atrium clear</code>.</>}>
 							<CatalogSelect
-								ariaLabel="Backdrop mask"
-								value={deckBd.mask ?? AUTO_VALUE}
-								onValueChange={(v) => setDeckBackdrop('mask', v)}
+								ariaLabel="Finish mask"
+								value={deckFinishAxis.mask ?? AUTO_VALUE}
+								onValueChange={(v) => setDeckFinishAxis('mask', v)}
 								className="w-full"
-								groups={withAutoHead([{ options: BACKDROP_MASKS.map((m) => ({ value: m, label: m === 'clear' ? 'Clear behind' : m === 'open' ? 'No mask' : m === 'clear-footer' ? 'Clear the footer' : m === 'clear-hero' ? 'Clear footer and hero' : `Window ${m.slice(5).toUpperCase()}` })) }], { label: "Finish's own" })}
+								groups={withAutoHead([{ options: FINISH_MASKS.map((m) => ({ value: m, label: m === 'clear' ? 'Clear behind' : m === 'open' ? 'No mask' : m === 'clear-footer' ? 'Clear the footer' : m === 'clear-hero' ? 'Clear footer and hero' : `Window ${m.slice(5).toUpperCase()}` })) }], { label: "Finish's own" })}
 							/>
 						</Field>
-					</KeyGroup>
+					</>
 				)}
+				</KeyGroup>
 				{savedFinishes.length > 0 && (
 					<SettingsBlock terms="manage saved finishes backdrop delete" className="mt-2 space-y-0.5">
 						<div className="mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-muted-foreground/80">Manage saved finishes</div>
@@ -10413,7 +10421,7 @@ function TabNote({ children }: { children: React.ReactNode }) {
 // and empties it cleanly when a search filters every row away.
 // engineering/decisions/2026-09-26-deck-presets-and-settings-tiers.md.
 // A key that takes one word per axis and has no value of its own (`card-tag:`, `align:`,
-// `backdrop:`, `image-card:`, `agenda:`): ONE row names the key, and its axis rows sit indented
+// `finish:`, `image-card:`, `agenda:`): ONE row names the key, and its axis rows sit indented
 // under it, each named by its axis alone ("Card Tags" → Color, Size, Placement, Text). A key that
 // does have its own value (`spectrum:`, `progress-track:`, `logo:`) keeps that control as the first
 // row and indents its axes the same way, so every key with axes reads in one shape (§D3).

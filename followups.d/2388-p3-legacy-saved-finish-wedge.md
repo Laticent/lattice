@@ -21,7 +21,7 @@ remains is a hand-copied or exported pre-#2388 finish rule inside a deck, printe
   P3 · [no ticket] Legacy baked dim + mask → poppler wedge, on --chrome-pdf only.
        why now   — only reachable through --chrome-pdf (the fallback and comparison printer) with
                    a deck that embeds a pre-#2388 finish rule. Measured 2026-09-28 on a legacy
-                   finish (baked strength 0.5 + `--backdrop-clear-mask`): pdftoppm at 40 dpi
+                   finish (baked strength 0.5 + `--finish-clear-mask`): pdftoppm at 40 dpi
                    shows the dark wedge on --chrome-pdf and a clean page on the default writer.
        where     — lib/base/base.finish.css § BACKDROP REGISTER; poppler's handling of a hard
                    mask inside an opacity group.

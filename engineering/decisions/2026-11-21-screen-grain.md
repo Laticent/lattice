@@ -19,7 +19,7 @@ exported player, `finish-nimbus dark` at 2x, one color runs a median **6 px (p90
 
 ## 2. What was built and measured
 
-A faint noise tile (`--backdrop-grain`) on the finish's mask layer, switched off in every capture
+A faint noise tile (`--finish-grain`) on the finish's mask layer, switched off in every capture
 (export face, print, the slide camera's clones, the native screenshot fallbacks, the video), so no
 export carried it.
 

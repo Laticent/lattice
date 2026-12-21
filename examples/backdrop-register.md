@@ -3,8 +3,7 @@ marp: true
 palette: indaco
 pagination: true
 header: "Lattice · Backdrop register"
-finish: atrium
-backdrop: 60 clear
+finish: atrium 60 clear
 ---
 
 <style>
@@ -20,10 +19,10 @@ section.finish.finish-graph {
   --fin-texture-opaque: repeating-linear-gradient(0deg, color-mix(in srgb, var(--field-accent, var(--accent)) 22%, var(--fin-canvas)) 0 1px, transparent 1px 30px), repeating-linear-gradient(90deg, color-mix(in srgb, var(--field-accent, var(--accent)) 22%, var(--fin-canvas)) 0 1px, transparent 1px 30px);
   --fin-mark-opaque: none;
   --fin-edge-opaque: none;
-  --fin-backdrop-strength: 0.60;
-  --fin-backdrop-clear-scrim: var(--backdrop-clear-fill);
-  --fin-backdrop-veil-weight: 1;
-  --fin-backdrop-dim-scrim: var(--backdrop-veil-fill);
+  --fin-strength: 0.60;
+  --fin-clear-scrim: var(--finish-clear-fill);
+  --fin-veil-weight: 1;
+  --fin-dim-scrim: var(--finish-veil-fill);
 }
 @media print {
   section.finish.finish-graph {
@@ -39,7 +38,7 @@ section.finish.finish-graph.lattice-exporting {
 
 # Restrain any finish
 
-`backdrop: 60 clear · deck-wide`
+`finish: atrium 60 clear · deck-wide`
 
 The atrium finish at 60%, cleared behind the words, on a dark bookend.
 
@@ -49,15 +48,15 @@ The atrium finish at 60%, cleared behind the words, on a dark bookend.
 
 ## One line tames the whole deck.
 
-`backdrop: 60 clear` dims atrium to 60% and clears it from behind the content on every slide. Atrium is built in, so until now it had no restraint control.
+`finish: atrium 60 clear` dims atrium to 60% and clears it from behind the content on every slide. Atrium is built in, so until now it had no restraint control.
 
 The finish still frames the slide at the margins.
 
 ---
 
-<!-- @meta{class=backdrop-full backdrop-open} -->
+<!-- @meta{class=finish-full finish-open} -->
 
-`backdrop-full backdrop-open`
+`finish-full finish-open`
 
 ## For contrast: atrium at full strength.
 
@@ -73,9 +72,9 @@ This slide opts out of both deck values: full strength, no mask. The glow and gr
 
 ---
 
-<!-- @meta{class=backdrop-full} -->
+<!-- @meta{class=finish-full} -->
 
-`backdrop-full · deck mask kept`
+`finish-full · deck mask kept`
 
 ## A slide overrides one axis at a time.
 
@@ -83,9 +82,9 @@ This slide sets only its strength. It keeps the deck's `clear`, so atrium return
 
 ---
 
-<!-- @meta{class=backdrop-spot-tr} -->
+<!-- @meta{class=finish-spot-tr} -->
 
-`backdrop-spot-tr`
+`finish-spot-tr`
 
 ## Or show the finish in a single window.
 
@@ -93,9 +92,9 @@ This slide sets only its strength. It keeps the deck's `clear`, so atrium return
 
 ---
 
-<!-- @meta{class=finish-graph backdrop-40 backdrop-spot-bl} -->
+<!-- @meta{class=finish-graph finish-40 finish-spot-bl} -->
 
-`finish-graph · backdrop-40 backdrop-spot-bl`
+`finish-graph · finish-40 finish-spot-bl`
 
 ## Both axes compose on one slide.
 
@@ -103,19 +102,19 @@ The graph grid at 40%, shown only in the bottom-left corner. The words sit on cl
 
 ---
 
-<!-- @meta{class=finish-graph backdrop-full backdrop-open} -->
+<!-- @meta{class=finish-graph finish-full finish-open} -->
 
-`finish-graph · backdrop-full backdrop-open`
+`finish-graph · finish-full finish-open`
 
 ## A Foundry finish bakes its own mask.
 
-The **graph** finish bakes 60% strength and a clearance. Here `backdrop-full backdrop-open` discards both, and the grid runs right through the text.
+The **graph** finish bakes 60% strength and a clearance. Here `finish-full finish-open` discards both, and the grid runs right through the text.
 
 ---
 
-<!-- @meta{class=finish-graph backdrop-spot-c} -->
+<!-- @meta{class=finish-graph finish-spot-c} -->
 
-`finish-graph · backdrop-spot-c`
+`finish-graph · finish-spot-c`
 
 ## A mask keeps the finish's own dim.
 
@@ -127,6 +126,6 @@ Graph bakes 60% strength and a clearance. `spot-c` swaps only the mask for a cen
 
 ## Any finish, any slide.
 
-`backdrop: 20–80 · clear · spot-* · open · full`
+`finish: <name> 20–80 · clear · spot-* · open · full`
 
 Restraint for built-in and Foundry finishes, deck-wide or per slide.

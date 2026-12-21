@@ -8,18 +8,20 @@ const { buildSchema, checkLayoutFieldNames } = require('../../../tools/build-fro
 const validate = new Ajv({ allErrors: true, strict: false }).compile(buildSchema());
 
 test('a deck using registers, flags, a map and a plugin register validates', () => {
-  const ok = validate({ marp: true, palette: 'cuoio', size: '4K', finish: 'halo', backdrop: 40, 'card-tag': 'neutral band center', 'card-lift': 'on', pagination: true, terms: { SQL: 'sequel' }, icon: 'bare', plugins: ['icons'] });
+  const ok = validate({ marp: true, palette: 'cuoio', size: '4K', finish: 'halo 40 clear', 'card-tag': 'neutral band center', 'card-lift': 'on', pagination: true, terms: { SQL: 'sequel' }, icon: 'bare', plugins: ['icons'] });
   assert.ok(ok, JSON.stringify(validate.errors));
 });
 
 test('each probe is refused', () => {
-  for (const bad of [{ finsh: 'halo' }, { palettee: 'x' }, { size: 'huge' }, { 'card-lift': 'maybe' }, { 'card-tag': 'neutral sideways' }]) {
+  for (const bad of [{ finsh: 'halo' }, { palettee: 'x' }, { size: 'huge' }, { 'card-lift': 'maybe' }, { 'card-tag': 'neutral sideways' }, { backdrop: 40 }, { finish: 'halo 40 clear extra' }]) { // rename-vocabulary: keep
     assert.equal(validate(bad), false, JSON.stringify(bad));
   }
 });
 
 test('palette: and finish: stay open for installed and saved ones, as the readers are', () => {
   assert.ok(validate({ palette: 'my-brand', finish: 'finish-my-saved' }));
+  assert.ok(validate({ finish: 'finish-my-saved 40 clear' }), 'a saved finish takes a strength and a mask too');
+  assert.ok(validate({ finish: 40 }), 'YAML reads a lone strength as a number');
 });
 
 // LFM 1.0 §2.1 and spec/EXTENDING-1.0.md §3–§4: the schema is the settings registry. A prefixed key belongs to a

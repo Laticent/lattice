@@ -70,6 +70,8 @@ function propertyFor(row, lists) {
       return { ...base, enum: row.key === 'size' ? [...names] : [...new Set(names.map((n) => String(n).toLowerCase()))] };
     case 'axis': {
       if (!names?.length) throw new Error(`${row.key}: an axis register with no words`);
+      // `finish:` names a finish the author may have saved, then its strength and mask: up to three open words.
+      if (OPEN_VALUES.has(row.key)) return { ...base, type: ['string', 'number'], pattern: '^\\s*(?:[A-Za-z0-9_%-]+(?:[\\s,]+|$)){1,3}$', examples: [...names] };
       const word = names.map((n) => String(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
       return { ...base, type: ['string', 'number'], pattern: `^\\s*(?:(?:${word})(?:[\\s,]+|$))+$`, examples: [...names] };
     }

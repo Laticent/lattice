@@ -176,7 +176,7 @@ export function DeckConfigPanel({
 				selectRow(
 					'theme',
 					settingLabel('theme'),
-					'A named look — sets the backdrop, alignment, heading rule, eyebrow, lift and corners. Any row below overrides it',
+					'A named look — sets the finish, alignment, heading rule, eyebrow, lift and corners. Any row below overrides it',
 					[{ options: THEME_OPTIONS.map((p: { name: string; label: string; finish: string }) => ({ value: p.name, label: p.label, swatch: activeFinish(p.finish).swatch })) }],
 					fm.theme,
 					'classic',

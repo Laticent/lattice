@@ -196,7 +196,7 @@ picture for such a slide without shooting its layers. Without that the 35-slide 
 The logo (`img.deck-logo`) used to be treated three ways on one deck: its own picture on a quiet slide, merged into the picture of
 whatever it overlapped (a photo panel, a title band, the list markers) on a slide with a finish, and baked into the whole-slide
 picture in the Studio on a slide that reads its backdrop. The merging had one cause beyond the logo: a finish's own full-slide layers
-(`.backdrop::after`, `.backdrop-mask`) counted as foreground picture content, spanned the slide and joined every picture on it into
+(`.finish-layer::after`, `.finish-layer-mask`) counted as foreground picture content, spanned the slide and joined every picture on it into
 one cluster. Now the finish's decorative layer is left out of the foreground items (the background capture draws it), and the logo is
 read apart (`readSlide(..., { logo: true })` reports it in `ReadResult.logo`), hidden from the background, foreground and whole-slide
 shots (`splitSlide` modes `foreground`, `nologo`), and shot alone over transparency (`splitSlide(section, 'logo')`) into one picture

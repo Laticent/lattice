@@ -8,7 +8,7 @@ import { CHART_FINISH_AXES } from '../../lib/chart-finish-words';
 import { FRONT_MATTER_KEYS, OFFERED_SETTINGS } from '../../lib/front-matter-keys';
 import { AGENDA_AXIS_ORDER, agendaWords } from './agenda';
 import { ALIGN_HORIZONTAL, ALIGN_VERTICAL } from './align-catalog';
-import { BACKDROP_MASKS, BACKDROP_STRENGTHS, CARD_TAG_AXES, IMAGE_CARD_AXIS_ORDER, imageCardWords } from './deck-axes';
+import { CARD_TAG_AXES, FINISH_MASKS, FINISH_STRENGTHS, IMAGE_CARD_AXIS_ORDER, imageCardWords } from './deck-axes';
 import { LOGO_AXIS_ORDER, logoWordsOf } from './logo-words';
 import { PROGRESS_TRACK_AXIS_ORDER, progressTrackWords } from './progress-track';
 import { SPECTRUM_KEY_AXES } from './spectrum-keys';
@@ -69,13 +69,14 @@ const PACE_OPTIONS: Completion[] = PACE_NAMES.map((n: string) => ({ label: n, ty
 // below the Studio, so the docs reference page reads the same lists without importing the editor.
 export { registerValueLists, VOCAB_VALUE_FIELDS } from '../../lib/front-matter-values';
 
-// The keys that take one word per axis on ONE line (`card-tag:`, `backdrop:`, `image-card:`, the plugin
+// The keys that take one word per axis on ONE line (`card-tag:`, `finish:`, `image-card:`, the plugin
 // registers), so completion offers a second word after the first.
 const AXIS_KEYS = new Set(OFFERED_SETTINGS.filter((r) => r.kind === 'axis').map((r) => r.key));
 // The axes of the registers the Studio mirrors (deck-axes.ts and spectrum-keys.ts, each pinned to its kernel
 // by a test). A key not listed still completes, without the filled-axis filter.
 const REGISTER_AXES: Record<string, readonly (readonly string[])[]> = {
-	backdrop: [BACKDROP_STRENGTHS, BACKDROP_MASKS],
+	// `finish:`'s name axis is open (built-in and saved finishes): step 3 fills it, and these two filter it.
+	finish: [FINISH_STRENGTHS, FINISH_MASKS],
 	'card-tag': Object.values(CARD_TAG_AXES),
 	'image-card': IMAGE_CARD_AXIS_ORDER.map(imageCardWords),
 	logo: LOGO_AXIS_ORDER.map(logoWordsOf),
@@ -401,6 +402,10 @@ export function makeStudioCompletion(
 	// `atrium`; the engine adds the prefix) PLUS the user's saved finishes, which
 	// carry their `finish-<slug>` prefix so the deck names them consistently.
 	const finishOptions: Completion[] = finishValues.map((f) => ({ label: f, type: 'constant', detail: 'finish' }));
+	const finishAxisOptions: Completion[] = [
+		...FINISH_STRENGTHS.map((w) => ({ label: w, type: 'constant', detail: 'finish strength' })),
+		...FINISH_MASKS.map((w) => ({ label: w, type: 'constant', detail: 'finish mask' })),
+	];
 	// The slide-level CLASS vocabulary — every finish as its `finish-<x>`
 	// class (`@meta{closing, class=finish-brand}`). Built-ins gain the prefix upstream;
 	// saved finishes already carry it. Offered alongside the component names.
@@ -522,10 +527,18 @@ export function makeStudioCompletion(
 		// 2. A fence's language is a shared source (context-sources.js `fenceLanguageSource`), which loads the plugin
 		// registry on first use.
 
-		// 3. Finish register value on a `finish:` line — built-ins + saved finishes.
-		if (finishOptions.length && /^[ \t]*finish:[ \t]*[\w-]*$/.test(before) && inFrontMatter(context.state.doc.toString(), context.pos)) {
+		// 3. Finish register value on a `finish:` line — built-ins + saved finishes, then a strength and a mask
+		// (`finish: atrium 40 clear`): one word per axis, so a filled axis drops out of the next word's menu.
+		const finishLine = /^[ \t]*finish:[ \t]*((?:[\w-]+[ \t,]+)*)[\w-]*$/.exec(before);
+		if (finishOptions.length && finishLine && inFrontMatter(context.state.doc.toString(), context.pos)) {
+			const written = finishLine[1].toLowerCase().split(/[\s,]+/).filter(Boolean);
+			const axisWords: readonly string[] = [...FINISH_STRENGTHS, ...FINISH_MASKS];
+			const named = written.some((w) => !axisWords.includes(w));
+			const keep = new Set(nextAxisWords('finish', finishLine[1], axisWords));
+			const options = [...(named ? [] : finishOptions), ...finishAxisOptions.filter((o) => keep.has(o.label))];
+			if (!options.length) return null;
 			const word = context.matchBefore(/[\w-]*/);
-			return { from: word ? word.from : context.pos, options: finishOptions, validFor: /^[\w-]*$/ };
+			return { from: word ? word.from : context.pos, options, validFor: /^[\w-]*$/ };
 		}
 
 		// 4. Front-matter directive key, at column 0 inside the `---` block. An indented line is an entry of a nested

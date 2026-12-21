@@ -16,9 +16,9 @@
  *
  * THOSE ARE LAYER NUMBERS, NOT z-index VALUES — they used to read `z1`…`z5`, which is
  * actively misleading now that this file also names real planes. L1/L2 are comma-separated
- * `background-image` slots on `.backdrop` and carry no z-index at all; L3/L4 are its two
+ * `background-image` slots on `.finish-layer` and carry no z-index at all; L3/L4 are its two
  * pseudos at `z-index: 0` and `1`, and the clearance mask sits above both at `2`. All of
- * that is the LOCAL 0–9 band, contained because `.backdrop` is a stacking context in its
+ * that is the LOCAL 0–9 band, contained because `.finish-layer` is a stacking context in its
  * own right (`position: absolute` + `z-index: var(--z-canvas)`). The whole stack therefore
  * rides the canvas plane as ONE unit — which is what makes sinking it below the content
  * flow safe. L5 "content" is not part of this stack at all: it is the slide's own content,
@@ -110,19 +110,19 @@
  */
 
 /* ── COMPOSITOR ───────────────────────────────────────────────────────
- * The finish is composited onto a dedicated `.backdrop` wrapper — the FIRST
+ * The finish is composited onto a dedicated `.finish-layer` wrapper — the FIRST
  * child of every finish section, injected by all three render paths
- * (applyBackdropToHtml + the runtime/emulator DOM mirrors). Hosting the whole
+ * (applyFinishLayerToHtml + the runtime/emulator DOM mirrors). Hosting the whole
  * finish on ONE layer lets a single `opacity` (backdrop STRENGTH) and the
- * `.backdrop-mask` overlay (clearance / spotlight) address wash+texture+mark+edge
+ * `.finish-layer-mask` overlay (clearance / spotlight) address wash+texture+mark+edge
  * together — and moves the mark/edge off the section pseudos, freeing
  * `section::after` for the paginator. Presets still set `--fin-*` on the SECTION;
- * `.backdrop` inherits them, so the preset bodies + the opaque flip are unchanged.
+ * `.finish-layer` inherits them, so the preset bodies + the opaque flip are unchanged.
  * ONE rule assembles texture + wash into background-image (texture first =
  * visually on top of the wash) and lines up the auxiliary background props.
  * An unset slot defaults to a no-op so a preset only declares what it uses.
  * (engineering/decisions/2026-07-01-finish-restraint-controls.md, slice 1.) */
-section.finish > .backdrop {
+section.finish > .finish-layer {
   position: absolute;
   inset: 0;
   /* The CANVAS plane — the sheet itself. Everything else on the slide has a plane of
@@ -141,13 +141,13 @@ section.finish > .backdrop {
   z-index: var(--z-canvas);
   pointer-events: none;
   /* STRENGTH — one uniform dial over the whole finish: the register's step
-   * (`--backdrop-strength-opacity`), else the finish's BAKED `--fin-backdrop-strength`
+   * (`--finish-strength-opacity`), else the finish's BAKED `--fin-strength`
    * (generateFinishCss, which `finish-override:` regenerates), else 1. It is drawn as this
    * group opacity ONLY when no mask is on; with a mask the veil weight is 1, the opacity
    * computes to 1 and the same strength draws as a flat veil in the mask layer instead
-   * (§ BACKDROP REGISTER below says why). `--backdrop-opacity` is the hard override
+   * (§ FINISH STRENGTH AND MASK below says why). `--finish-opacity` is the hard override
    * `no-finish` uses. */
-  opacity: var(--backdrop-opacity, calc(1 - (1 - var(--backdrop-strength-opacity, var(--fin-backdrop-strength, 1))) * (1 - var(--backdrop-veil-weight, var(--fin-backdrop-veil-weight, 0)))));
+  opacity: var(--finish-opacity, calc(1 - (1 - var(--finish-strength-opacity, var(--fin-strength, 1))) * (1 - var(--finish-veil-weight, var(--fin-veil-weight, 0)))));
   background-image: var(--fin-texture, none), var(--fin-wash, none);
   background-size: var(--fin-size, auto);
   background-position: var(--fin-position, top left);
@@ -179,7 +179,7 @@ section.finish.overflow[data-lattice-overflow-marker="reader"],
 section.finish.overflow[data-lattice-overflow-marker="off"] {
   /* Compose the TONE rail (base.variants.css `--tone-rail`) ahead of the finish frame
      on the SECTION box-shadow — a section shadow prints reliably in the vector PDF
-     (an inset shadow on the absolutely-positioned `.backdrop` does NOT). Both fall
+     (an inset shadow on the absolutely-positioned `.finish-layer` does NOT). Both fall
      back to a no-op `0 0 transparent` (never `none`, invalid inside a shadow list).
      The rail would otherwise sit BEHIND the backdrop wash and be occluded — so the
      tone rule below insets the backdrop by the rail's width, letting the rail show
@@ -190,14 +190,14 @@ section.finish.overflow[data-lattice-overflow-marker="off"] {
 /* On a `tone-* finish-*` slide, recede the backdrop wash from the left edge by the
    8px rail width so the section's tone rail reads cleanly beside the finish (not
    occluded by it). No effect on non-tone finish slides. */
-section:is(.tone-pass, .tone-warn, .tone-fail, .tone-skip, [data-split-mods~="tone-pass"], [data-split-mods~="tone-warn"], [data-split-mods~="tone-fail"], [data-split-mods~="tone-skip"]).finish > .backdrop {
+section:is(.tone-pass, .tone-warn, .tone-fail, .tone-skip, [data-split-mods~="tone-pass"], [data-split-mods~="tone-warn"], [data-split-mods~="tone-fail"], [data-split-mods~="tone-skip"]).finish > .finish-layer {
   left: 8px;
 }
 
 /* z3 — the MARK pseudo. A full-inset layer behind content; the preset fills
  * --fin-mark (a gradient) and/or --fin-mark-text (the ghost numeral glyph).
  * Always under content (z0); mirrors base.treatments.css mark ordering. */
-section.finish > .backdrop::before {
+section.finish > .finish-layer::before {
   content: var(--fin-mark-text, "");
   position: absolute;
   inset: 0;
@@ -233,7 +233,7 @@ section.finish > .backdrop::before {
  * preset fills --fin-edge (a gradient). Above the mark, below content.
  * (No box-shadow vignette — an inset shadow's rgba alpha grays in the PDF the
  * same way; an opaque radial-edge gradient is the PDF-safe vignette.) */
-section.finish > .backdrop::after {
+section.finish > .finish-layer::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -245,18 +245,18 @@ section.finish > .backdrop::after {
   background-size: var(--fin-edge-size, auto);
 }
 
-/* The MASK overlay — topmost inside `.backdrop`, ABOVE the mark (z0) + edge (z1)
+/* The MASK overlay — topmost inside `.finish-layer`, ABOVE the mark (z0) + edge (z1)
  * pseudos, so the clearance / spotlight controls cover the WHOLE finish (no
  * ghost-mark leak). Paints `var(--fin-canvas)` where the finish should be hidden; default
- * `none` = no mask. Reads the finish's BAKED `--fin-backdrop-mask` (generateFinishCss
- * emits it as `var(--backdrop-clear-mask)` when the finish's clearance is on). */
-section.finish > .backdrop > .backdrop-mask {
+ * `none` = no mask. Reads the finish's BAKED `--fin-mask` (generateFinishCss
+ * emits it as `var(--finish-clear-mask)` when the finish's clearance is on). */
+section.finish > .finish-layer > .finish-layer-mask {
   position: absolute;
   inset: 0;
   z-index: 2;
-  /* Two layers: the SHAPE (clearance / spotlight — the register's `--backdrop-scrim` first,
+  /* Two layers: the SHAPE (clearance / spotlight — the register's `--finish-scrim` first,
    * then the finish's baked mask) over the register's flat strength VEIL. */
-  background-image: var(--backdrop-scrim, var(--fin-backdrop-mask, none)), var(--backdrop-dim-scrim, var(--fin-backdrop-dim-scrim, none));
+  background-image: var(--finish-scrim, var(--fin-mask, none)), var(--finish-dim-scrim, var(--fin-dim-scrim, none));
 }
 
 /* CLEAR BEHIND CONTENT — the frame's CONTENT BOX (masthead + stage) is clean canvas; the
@@ -265,15 +265,15 @@ section.finish > .backdrop > .backdrop-mask {
  * outright and only faded the finish behind the edges of the body text.
  *
  * WHERE THE BOX COMES FROM: the section's own padding IS the frame margin (`--frame-y`,
- * `--frame-x`, `--footer-reserve`, or whatever a layout sets), and `.backdrop` covers the
- * section's padding box. So `.backdrop` and the mask inherit that padding, and the mask's
+ * `--frame-x`, `--footer-reserve`, or whatever a layout sets), and `.finish-layer` covers the
+ * section's padding box. So `.finish-layer` and the mask inherit that padding, and the mask's
  * `::before` inherits it once more: its CONTENT box is the section's content box, on every
  * layout, with no geometry restated here. Padding moves no finish layer — the wash and
  * texture paint from the padding box and the mark/edge pseudos are `inset: 0` — so this is
  * inert until the clear layer is switched on.
  *
  * THE EDGE: soft on every surface, the Studio and the exports alike. The solid layer extends
- * `--backdrop-clear-bleed` past the content box and is blurred by `--backdrop-clear-blur`
+ * `--finish-clear-bleed` past the content box and is blurred by `--finish-clear-blur`
  * (2 standard deviations inside the bleed), so the content box stays ≥97.7% canvas at its very
  * edge and 100% inside, and the fade runs across the whole margin. It is deliberately WIDE: at
  * 1.5cqi / 0.6cqi the fade was ~20px and the clear area read as a panel with a border (owner
@@ -285,49 +285,49 @@ section.finish > .backdrop > .backdrop-mask {
  * drops in Apple PDFKit (gotchas/export.md) and nine abutting gradient tiles seam at the
  * corners in poppler and Ghostscript. Never set the filter to `blur(0px)` either: Chromium
  * still rasterizes the page for it and poppler draws a gray hairline round the content box. */
-section.finish > .backdrop,
-section.finish > .backdrop > .backdrop-mask {
+section.finish > .finish-layer,
+section.finish > .finish-layer > .finish-layer-mask {
   padding: inherit;
 }
 section.finish {
-  --backdrop-clear-bleed: calc(var(--_sec-1cqi, 1cqi) * 5);
-  --backdrop-clear-blur: calc(var(--_sec-1cqi, 1cqi) * 2.5);
-  --backdrop-clear-filter: blur(var(--backdrop-clear-blur));
+  --finish-clear-bleed: calc(var(--_sec-1cqi, 1cqi) * 5);
+  --finish-clear-blur: calc(var(--_sec-1cqi, 1cqi) * 2.5);
+  --finish-clear-filter: blur(var(--finish-clear-blur));
   /* The fill a clear layer paints; a fabricated finish's baked clearance names it too. */
-  --backdrop-clear-fill: linear-gradient(var(--fin-canvas), var(--fin-canvas));
+  --finish-clear-fill: linear-gradient(var(--fin-canvas), var(--fin-canvas));
 }
-section.finish > .backdrop > .backdrop-mask::before {
+section.finish > .finish-layer > .finish-layer-mask::before {
   content: "";
   position: absolute;
   inset: 0;
   padding: inherit;
   /* The register's clear first, then a fabricated finish's baked one; `none` = off. */
-  background-image: var(--backdrop-clear-scrim, var(--fin-backdrop-clear-scrim, none));
+  background-image: var(--finish-clear-scrim, var(--fin-clear-scrim, none));
   background-origin: content-box;
   background-repeat: no-repeat;
-  background-position: calc(var(--backdrop-clear-bleed) * -1) calc(var(--backdrop-clear-bleed) * -1);
-  background-size: calc(100% + 2 * var(--backdrop-clear-bleed)) calc(100% + 2 * var(--backdrop-clear-bleed));
-  filter: var(--backdrop-clear-filter, none);
+  background-position: calc(var(--finish-clear-bleed) * -1) calc(var(--finish-clear-bleed) * -1);
+  background-size: calc(100% + 2 * var(--finish-clear-bleed)) calc(100% + 2 * var(--finish-clear-bleed));
+  filter: var(--finish-clear-filter, none);
 }
-/* A tone slide insets `.backdrop` by the 8px rail (below), which would push the content box
+/* A tone slide insets `.finish-layer` by the 8px rail (below), which would push the content box
  * 8px right of the real one; the clear layer steps back by the same 8px. */
-section:is(.tone-pass, .tone-warn, .tone-fail, .tone-skip, [data-split-mods~="tone-pass"], [data-split-mods~="tone-warn"], [data-split-mods~="tone-fail"], [data-split-mods~="tone-skip"]).finish > .backdrop > .backdrop-mask::before {
+section:is(.tone-pass, .tone-warn, .tone-fail, .tone-skip, [data-split-mods~="tone-pass"], [data-split-mods~="tone-warn"], [data-split-mods~="tone-fail"], [data-split-mods~="tone-skip"]).finish > .finish-layer > .finish-layer-mask::before {
   left: -8px;
 }
 
 /* z4 — THE FRAME KEYLINE, ON TOP. A `frame` edge draws its keyline twice. The section's inset
  * box-shadow (`--fin-frame`, above) paints UNDER every finish layer: the section is a stacking
- * context and `.backdrop` sits at a negative z-index inside it. On screen the layers are mostly
+ * context and `.finish-layer` sits at a negative z-index inside it. On screen the layers are mostly
  * transparent, so the line shows; an export face's wash ends on solid canvas and covered it, so
  * every export (the CLI's PDF, the Studio's images, PDF and PPTX) lost the frame. This second
  * copy is a ring on the mask's `::after`, which paints after the mask's own layers (the veil,
  * the clear layer), so the keyline sits on top in every face, where Fabricate's "EDGE z4" puts
- * it. ON PURPOSE the `backdrop:` register does not restrain it: a strength step, a spotlight and
+ * it. ON PURPOSE the `finish:` strength and mask do not restrain it: a strength step, a spotlight and
  * `clear` dim or hide the finish's layers but leave the keyline crisp. It sits at the slide's
  * edge, outside the content, so it never muddles the words; restraint is for what is behind them. The same band as the shadow's keyline: 1.1 to 1.32 section-cqi in from the edge, outside
  * the header and footer chrome (it used to sit at 2.6, through the header). With no
  * frame, `--fin-frame-mark` is unset and the ring is transparent. (backdrop-register.md §4.10) */
-section.finish > .backdrop > .backdrop-mask::after {
+section.finish > .finish-layer > .finish-layer-mask::after {
   content: "";
   position: absolute;
   /* The ring's inner edge: an OUTER spread shadow of the keyline's width, drawn from here
@@ -340,13 +340,13 @@ section.finish > .backdrop > .backdrop-mask::after {
 }
 /* The mask is inset on a tone slide (8px, the rail) and where the overflow ring is drawn (4px);
  * the keyline steps back by the same amount so it stays where the section's frame is. */
-section:is(.tone-pass, .tone-warn, .tone-fail, .tone-skip, [data-split-mods~="tone-pass"], [data-split-mods~="tone-warn"], [data-split-mods~="tone-fail"], [data-split-mods~="tone-skip"]).finish > .backdrop > .backdrop-mask::after {
+section:is(.tone-pass, .tone-warn, .tone-fail, .tone-skip, [data-split-mods~="tone-pass"], [data-split-mods~="tone-warn"], [data-split-mods~="tone-fail"], [data-split-mods~="tone-skip"]).finish > .finish-layer > .finish-layer-mask::after {
   left: calc(1.32 * var(--_sec-1cqi, 1cqi) - 8px);
 }
-section.finish.overflow:not([data-lattice-overflow-marker="reader"]):not([data-lattice-overflow-marker="off"]) > .backdrop > .backdrop-mask::after {
+section.finish.overflow:not([data-lattice-overflow-marker="reader"]):not([data-lattice-overflow-marker="off"]) > .finish-layer > .finish-layer-mask::after {
   inset: calc(1.32 * var(--_sec-1cqi, 1cqi) - 4px);
 }
-section.finish.overflow:not([data-lattice-overflow-marker="reader"]):not([data-lattice-overflow-marker="off"]):is(.tone-pass, .tone-warn, .tone-fail, .tone-skip, [data-split-mods~="tone-pass"], [data-split-mods~="tone-warn"], [data-split-mods~="tone-fail"], [data-split-mods~="tone-skip"]) > .backdrop > .backdrop-mask::after {
+section.finish.overflow:not([data-lattice-overflow-marker="reader"]):not([data-lattice-overflow-marker="off"]):is(.tone-pass, .tone-warn, .tone-fail, .tone-skip, [data-split-mods~="tone-pass"], [data-split-mods~="tone-warn"], [data-split-mods~="tone-fail"], [data-split-mods~="tone-skip"]) > .finish-layer > .finish-layer-mask::after {
   left: calc(1.32 * var(--_sec-1cqi, 1cqi) - 12px);
 }
 /* THE OVERFLOW TAG STANDS CLEAR OF THE KEYLINE. The marker rail (base.modifiers.css) fills the
@@ -365,8 +365,8 @@ section.finish.clip-marked > .marker-rail {
 }
 
 /* LEGACY CLEARANCE ELLIPSE — kept ONLY for fabricated finishes saved before 2026-09-26, whose
- * generated CSS names `var(--backdrop-clear-mask)`; they keep it until re-saved. New saves and
- * the `backdrop:` register use the content-box clear above. The original note follows.
+ * generated CSS names `var(--finish-clear-mask)`; they keep it until re-saved. New saves and
+ * the `finish:` mask use the content-box clear above. The original note follows.
  *
  * CLEARANCE — recede the finish behind the content box. The mask paints `var(--fin-canvas)`
  * over the central content area and is transparent toward the margins, so the finish
@@ -377,11 +377,11 @@ section.finish.clip-marked > .marker-rail {
  * grays in the vector PDF).
  *
  * The mask SHAPE is defined once here and referenced by a finish's baked clearance
- * (generateFinishCss emits `--fin-backdrop-mask: var(--backdrop-clear-mask)`), so the
+ * (generateFinishCss emits `--fin-mask: var(--finish-clear-mask)`), so the
  * gradient lives in one place; the export flip below swaps to the hard `-opaque` mirror. */
 section.finish {
-  --backdrop-clear-mask: radial-gradient(ellipse 90% 84% at 50% 45%, var(--fin-canvas) 44%, transparent 88%);
-  --backdrop-clear-mask-opaque: radial-gradient(ellipse 84% 78% at 50% 45%, var(--fin-canvas) 64%, transparent 64%);
+  --finish-clear-mask: radial-gradient(ellipse 90% 84% at 50% 45%, var(--fin-canvas) 44%, transparent 88%);
+  --finish-clear-mask-opaque: radial-gradient(ellipse 84% 78% at 50% 45%, var(--fin-canvas) 64%, transparent 64%);
 }
 
 /* ── --fin-canvas: THE SURFACE THIS FINISH IS PAINTED ON (#1656) ───────
@@ -700,9 +700,9 @@ section.print[data-split-role="cover"] {
 /* ── WHAT USED TO BE HERE, and what removed it ────────────────────────────────
  * Two rules and a gated exclusion list:
  *
- *   section.finish > *:not(.backdrop) { z-index: 2 }
+ *   section.finish > *:not(.finish-layer) { z-index: 2 }
  *   section.finish > :is(header, footer) { z-index: 3 }
- *   section.finish > *:not(.backdrop, :where(header, footer, img.deck-logo,
+ *   section.finish > *:not(.finish-layer, :where(header, footer, img.deck-logo,
  *     .illegible-tab, .lat-split-rail, .lattice-bg)) { position: relative }
  *
  * The middle one arrived last (#1646) and is the clearest argument for the plane model:
@@ -1004,7 +1004,7 @@ section.finish-gallery :is(.panel-left, .panel-right, .compare-left) {
     --fin-texture: var(--fin-texture-opaque, none);
     --fin-mark: var(--fin-mark-opaque, none);
     --fin-edge: var(--fin-edge-opaque, none);
-    --fin-backdrop-mask: var(--fin-backdrop-mask-opaque, none);
+    --fin-mask: var(--fin-mask-opaque, none);
   }
 }
 section.finish.lattice-exporting,
@@ -1016,12 +1016,12 @@ section.finish.lattice-exporting :is(.panel-left, .panel-right, .compare-left) {
 }
 /* ── END GENERATED EXPORT FLIP ── */
 
-/* ── BACKDROP REGISTER — restraint over ANY finish ─────────────────────
- * `backdrop: 40 clear` (deck) or `_class: backdrop-40 backdrop-clear` (slide) — stamped by
- * lib/core/resolve-backdrop.js. Each class sets the `--backdrop-opacity` / `--backdrop-scrim` namespace the compositor above
- * reads BEFORE the finish's baked `--fin-backdrop-*`, so slide > deck > finish holds for a
+/* ── FINISH STRENGTH AND MASK — restraint over ANY finish ────────────────
+ * `finish: atrium 40 clear` (deck) or `_class: finish-40 finish-clear` (slide) — stamped by
+ * lib/core/resolve-finish.js. Each class sets the `--finish-opacity` / `--finish-scrim` namespace the compositor above
+ * reads BEFORE the finish's baked `--fin-*`, so slide > deck > finish holds for a
  * built-in preset and a fabricated one alike. Inert on a slide without a finish: nothing
- * outside `section.finish > .backdrop` reads these. Values are fixed steps and anchors, never
+ * outside `section.finish > .finish-layer` reads these. Values are fixed steps and anchors, never
  * author text (HARD RULE #22). (engineering/decisions/2026-09-26-backdrop-register.md.)
  *
  * STRENGTH: TWO DRAWINGS, AND WHICH ONE EACH CASE GETS. Poppler (Evince, Okular, pdftoppm)
@@ -1033,35 +1033,35 @@ section.finish.lattice-exporting :is(.panel-left, .panel-right, .compare-left) {
  *   pixel math on a flat canvas — survives a mask. It seams the other way round: clean at
  *   thumbnail zoom, faint seams at 100 dpi. It adds a transparency object to its page.
  * No drawing is seam-free in poppler; PDFium and Ghostscript draw neither. So the wedge
- * decides: `--backdrop-veil-weight` is 1 (the veil) for every register STEP — a deck's
- * `backdrop: 40` can sit over any finish, including one saved with an old baked mask this CSS
+ * decides: `--finish-veil-weight` is 1 (the veil) for every register STEP — a deck's
+ * `finish: <name> 40` can sit over any finish, including one saved with an old baked mask this CSS
  * cannot see — and for a register mask class or a mask Fabricate baked (which emits
- * `--fin-backdrop-veil-weight: 1`). Only a finish's own baked strength with no mask keeps
+ * `--fin-veil-weight: 1`). Only a finish's own baked strength with no mask keeps
  * plain opacity, exactly as before the register, so a deck that never names it exports the
  * same bytes. `open` forces 0: it removes every mask. `full` is 100%, where both are moot. */
 section.finish {
-  --backdrop-veil-fill: linear-gradient(color-mix(in srgb, var(--fin-canvas) calc(100% - var(--backdrop-strength-opacity, var(--fin-backdrop-strength, 1)) * 100%), transparent) 0 0);
+  --finish-veil-fill: linear-gradient(color-mix(in srgb, var(--fin-canvas) calc(100% - var(--finish-strength-opacity, var(--fin-strength, 1)) * 100%), transparent) 0 0);
 }
-section.backdrop-20 { --backdrop-strength-opacity: 0.2; --backdrop-veil-weight: 1; --backdrop-dim-scrim: var(--backdrop-veil-fill); }
-section.backdrop-40 { --backdrop-strength-opacity: 0.4; --backdrop-veil-weight: 1; --backdrop-dim-scrim: var(--backdrop-veil-fill); }
-section.backdrop-60 { --backdrop-strength-opacity: 0.6; --backdrop-veil-weight: 1; --backdrop-dim-scrim: var(--backdrop-veil-fill); }
-section.backdrop-80 { --backdrop-strength-opacity: 0.8; --backdrop-veil-weight: 1; --backdrop-dim-scrim: var(--backdrop-veil-fill); }
-section.backdrop-full { --backdrop-strength-opacity: 1; }
+section.finish-20 { --finish-strength-opacity: 0.2; --finish-veil-weight: 1; --finish-dim-scrim: var(--finish-veil-fill); }
+section.finish-40 { --finish-strength-opacity: 0.4; --finish-veil-weight: 1; --finish-dim-scrim: var(--finish-veil-fill); }
+section.finish-60 { --finish-strength-opacity: 0.6; --finish-veil-weight: 1; --finish-dim-scrim: var(--finish-veil-fill); }
+section.finish-80 { --finish-strength-opacity: 0.8; --finish-veil-weight: 1; --finish-dim-scrim: var(--finish-veil-fill); }
+section.finish-full { --finish-strength-opacity: 1; }
 /* `open` discards a baked clearance or spotlight. `clear` switches on the content-box layer
  * and drops any baked shape (a finish's own spotlight or legacy ellipse): one mask at a time. */
-section.backdrop-open {
-  --backdrop-scrim: none;
-  --backdrop-scrim-opaque: none;
-  --backdrop-clear-scrim: none;
-  --backdrop-veil-weight: 0;
-  --backdrop-dim-scrim: none;
+section.finish-open {
+  --finish-scrim: none;
+  --finish-scrim-opaque: none;
+  --finish-clear-scrim: none;
+  --finish-veil-weight: 0;
+  --finish-dim-scrim: none;
 }
-section.backdrop-clear {
-  --backdrop-scrim: none;
-  --backdrop-scrim-opaque: none;
-  --backdrop-clear-scrim: var(--backdrop-clear-fill);
-  --backdrop-veil-weight: 1;
-  --backdrop-dim-scrim: var(--backdrop-veil-fill);
+section.finish-clear {
+  --finish-scrim: none;
+  --finish-scrim-opaque: none;
+  --finish-clear-scrim: var(--finish-clear-fill);
+  --finish-veil-weight: 1;
+  --finish-dim-scrim: var(--finish-veil-fill);
 }
 /* THE KEEP-OUTS — `clear-footer` and `clear-hero`. `clear` empties the whole content box, which
  * is right for a wash and wrong for a pattern: a grid, halftone or ruled finish exists to run
@@ -1081,7 +1081,7 @@ section.backdrop-clear {
  * ONE RECTANGLE, IN THE BACKDROP. The CLI PDF's camera keeps any text an element paints over in
  * the photo, and it reads a pseudo on the hero stack as painting over the number, even at a
  * negative z-index: a first draft drew the hero clear there and the number left the PDF's text
- * layer. Kept in `.backdrop`, the clear is background the camera photographs, and the words stay
+ * layer. Kept in `.finish-layer`, the clear is background the camera photographs, and the words stay
  * vector. One rectangle also keeps the Studio raster's two-axis mask (keyed on the layer's
  * content box) exact, where two rectangles would need two masks.
  *
@@ -1091,31 +1091,31 @@ section.backdrop-clear {
  * edge; the padding carries the box two bleeds past the slide on those three sides, and a
  * `clip-path` cuts it back to the mask's own box AFTER the blur (clip follows filter). So the
  * only soft edge is the top one, and the layer never reaches past the mask: unclipped, it washed
- * out a tone slide's 8px rail, which sits under `.backdrop` beside the inset mask (the checker,
+ * out a tone slide's 8px rail, which sits under `.finish-layer` beside the inset mask (the checker,
  * 2026-11-20). The band's height is the footer Cell's: it hugs `--frame-inset-b` and its one row
  * is `--chrome-fs * 1.6` (lib/forms/cell/stage/stage.css, `.cell-footer` grid-template-rows). It
  * clears the band whether or not a slide draws its footer, so the pattern's lower edge holds still
  * from slide to slide. It covers a finish MARK in that band too (atrium's left rule stops above the
  * footer), as `clear` covers one in the content box; the section's own `spectrum-edge:` bar is not
  * a finish layer and is untouched. */
-section.backdrop-clear-footer,
-section.backdrop-clear-hero {
-  --backdrop-scrim: none;
-  --backdrop-scrim-opaque: none;
-  --backdrop-clear-scrim: var(--backdrop-clear-fill);
-  --backdrop-veil-weight: 1;
-  --backdrop-dim-scrim: var(--backdrop-veil-fill);
+section.finish-clear-footer,
+section.finish-clear-hero {
+  --finish-scrim: none;
+  --finish-scrim-opaque: none;
+  --finish-clear-scrim: var(--finish-clear-fill);
+  --finish-veil-weight: 1;
+  --finish-dim-scrim: var(--finish-veil-fill);
 }
-section.finish:is(.backdrop-clear-footer, .backdrop-clear-hero) > .backdrop > .backdrop-mask::before {
+section.finish:is(.finish-clear-footer, .finish-clear-hero) > .finish-layer > .finish-layer-mask::before {
   box-sizing: content-box;
   top: auto;
-  right: calc(var(--backdrop-clear-bleed) * -2);
-  bottom: calc(var(--backdrop-clear-bleed) * -2);
-  left: calc(var(--backdrop-clear-bleed) * -2);
+  right: calc(var(--finish-clear-bleed) * -2);
+  bottom: calc(var(--finish-clear-bleed) * -2);
+  left: calc(var(--finish-clear-bleed) * -2);
   width: auto;
   height: calc(var(--frame-inset-b) + var(--chrome-fs) * 1.6);
-  padding: var(--backdrop-clear-bleed) calc(var(--backdrop-clear-bleed) * 2) calc(var(--backdrop-clear-bleed) * 2);
-  clip-path: inset(0 calc(var(--backdrop-clear-bleed) * 2) calc(var(--backdrop-clear-bleed) * 2));
+  padding: var(--finish-clear-bleed) calc(var(--finish-clear-bleed) * 2) calc(var(--finish-clear-bleed) * 2);
+  clip-path: inset(0 calc(var(--finish-clear-bleed) * 2) calc(var(--finish-clear-bleed) * 2));
 }
 /* SPLIT SLIDES restate the clear layer's box for `clear` (split-panel.styles.css,
  * split-compare.styles.css: the supporting zone's content box, at up to 0,8,2), and their
@@ -1132,41 +1132,41 @@ section.finish:is(.backdrop-clear-footer, .backdrop-clear-hero) > .backdrop > .b
  * there and so does the slide-level copy above; the panel's band still holds, since the panel ends
  * at the slide's bottom edge in every orientation. `pullquote` draws its opening quote on that pseudo, so its panel keeps
  * the finish under a keep-out, as it does under `clear`. */
-section.finish[class]:is(.split-panel, .split-compare):is(.backdrop-clear-footer, .backdrop-clear-hero):not([data-orientation="portrait"]):not([data-orientation="square"]) > .backdrop > .backdrop-mask::before {
+section.finish[class]:is(.split-panel, .split-compare):is(.finish-clear-footer, .finish-clear-hero):not([data-orientation="portrait"]):not([data-orientation="square"]) > .finish-layer > .finish-layer-mask::before {
   top: auto;
-  right: calc(var(--backdrop-clear-bleed) * -2);
-  bottom: calc(var(--backdrop-clear-bleed) * -2);
-  left: calc(var(--backdrop-clear-bleed) * -2);
+  right: calc(var(--finish-clear-bleed) * -2);
+  bottom: calc(var(--finish-clear-bleed) * -2);
+  left: calc(var(--finish-clear-bleed) * -2);
   width: auto;
-  padding: var(--backdrop-clear-bleed) calc(var(--backdrop-clear-bleed) * 2) calc(var(--backdrop-clear-bleed) * 2);
+  padding: var(--finish-clear-bleed) calc(var(--finish-clear-bleed) * 2) calc(var(--finish-clear-bleed) * 2);
 }
-section.finish:is(.backdrop-clear-footer, .backdrop-clear-hero) :is(.panel-left, .panel-right, .compare-left) {
-  --fin-surface-clear: var(--backdrop-clear-fill);
-  --fin-surface-clear-filter: var(--backdrop-clear-filter, none);
+section.finish:is(.finish-clear-footer, .finish-clear-hero) :is(.panel-left, .panel-right, .compare-left) {
+  --fin-surface-clear: var(--finish-clear-fill);
+  --fin-surface-clear-filter: var(--finish-clear-filter, none);
 }
-section.finish[class].split-panel:not(.metric):not(.pullquote):is(.backdrop-clear-footer, .backdrop-clear-hero) .panel-left::before,
-section.finish[class].split-panel.metric:is(.backdrop-clear-footer, .backdrop-clear-hero) .panel-right::before,
-section.finish[class].split-compare:is(.backdrop-clear-footer, .backdrop-clear-hero) .compare-left::before {
+section.finish[class].split-panel:not(.metric):not(.pullquote):is(.finish-clear-footer, .finish-clear-hero) .panel-left::before,
+section.finish[class].split-panel.metric:is(.finish-clear-footer, .finish-clear-hero) .panel-right::before,
+section.finish[class].split-compare:is(.finish-clear-footer, .finish-clear-hero) .compare-left::before {
   box-sizing: border-box;
   top: auto;
   right: 0;
   bottom: 0;
   left: 0;
-  height: calc(var(--frame-inset-b) + var(--chrome-fs) * 1.6 + var(--backdrop-clear-bleed));
+  height: calc(var(--frame-inset-b) + var(--chrome-fs) * 1.6 + var(--finish-clear-bleed));
   padding: 0;
   background-origin: border-box;
   background-position: 0 0;
   background-size: 100% 100%;
-  box-shadow: 0 calc(var(--backdrop-clear-bleed) * 2) 0 calc(var(--backdrop-clear-bleed) * 2) var(--fin-canvas);
-  clip-path: inset(calc(var(--backdrop-clear-bleed) * -2) 0 0 0);
+  box-shadow: 0 calc(var(--finish-clear-bleed) * 2) 0 calc(var(--finish-clear-bleed) * 2) var(--fin-canvas);
+  clip-path: inset(calc(var(--finish-clear-bleed) * -2) 0 0 0);
 }
 /* The Studio raster turns the blur off; the panel band's top edge fades through a one-axis mask over
  * the bleed instead (the split CSS's two-axis ramp would also fade the band's sides and bottom). */
-section.finish[class].lattice-exporting.split-panel:not(.metric):not(.pullquote):is(.backdrop-clear-footer, .backdrop-clear-hero) .panel-left::before,
-section.finish[class].lattice-exporting.split-panel.metric:is(.backdrop-clear-footer, .backdrop-clear-hero) .panel-right::before,
-section.finish[class].lattice-exporting.split-compare:is(.backdrop-clear-footer, .backdrop-clear-hero) .compare-left::before {
-  -webkit-mask-image: linear-gradient(to bottom, transparent, black var(--backdrop-clear-bleed));
-  mask-image: linear-gradient(to bottom, transparent, black var(--backdrop-clear-bleed));
+section.finish[class].lattice-exporting.split-panel:not(.metric):not(.pullquote):is(.finish-clear-footer, .finish-clear-hero) .panel-left::before,
+section.finish[class].lattice-exporting.split-panel.metric:is(.finish-clear-footer, .finish-clear-hero) .panel-right::before,
+section.finish[class].lattice-exporting.split-compare:is(.finish-clear-footer, .finish-clear-hero) .compare-left::before {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black var(--finish-clear-bleed));
+  mask-image: linear-gradient(to bottom, transparent, black var(--finish-clear-bleed));
   -webkit-mask-composite: source-over;
   mask-composite: add;
   -webkit-mask-origin: border-box;
@@ -1178,7 +1178,7 @@ section.finish[class].lattice-exporting.split-compare:is(.backdrop-clear-footer,
 }
 /* The hero arm: the top edge is the content box's (the section's own top padding, inherited
  * as `clear` does), and the bottom stays the slide's. */
-section.finish.backdrop-clear-hero.big-number > .backdrop > .backdrop-mask::before {
+section.finish.finish-clear-hero.big-number > .finish-layer > .finish-layer-mask::before {
   top: 0;
   height: auto;
   padding-top: inherit;
@@ -1186,31 +1186,31 @@ section.finish.backdrop-clear-hero.big-number > .backdrop > .backdrop-mask::befo
 /* SPOTLIGHT at one of nine anchors — the same two-face window Fabricate bakes
  * (finish-generate.ts `spotlightMask`): transparent inside = finish shown, the canvas
  * outside = finish hidden; RICH feathers, OPAQUE is one hard stop for the vector PDF. Only
- * the centre moves, so the shape is written once and each anchor sets `--backdrop-spot-position`. */
-section:is(.backdrop-spot-tl, .backdrop-spot-t, .backdrop-spot-tr, .backdrop-spot-l, .backdrop-spot-c,
-  .backdrop-spot-r, .backdrop-spot-bl, .backdrop-spot-b, .backdrop-spot-br) {
-  --backdrop-scrim: radial-gradient(ellipse 44% 44% at var(--backdrop-spot-position), transparent 42%, var(--fin-canvas) 96%);
-  --backdrop-scrim-opaque: radial-gradient(ellipse 44% 44% at var(--backdrop-spot-position), transparent 70%, var(--fin-canvas) 70%);
-  --backdrop-clear-scrim: none; /* a spotlight replaces a baked clearance */
-  --backdrop-veil-weight: 1;
-  --backdrop-dim-scrim: var(--backdrop-veil-fill);
+ * the centre moves, so the shape is written once and each anchor sets `--finish-spot-position`. */
+section:is(.finish-spot-tl, .finish-spot-t, .finish-spot-tr, .finish-spot-l, .finish-spot-c,
+  .finish-spot-r, .finish-spot-bl, .finish-spot-b, .finish-spot-br) {
+  --finish-scrim: radial-gradient(ellipse 44% 44% at var(--finish-spot-position), transparent 42%, var(--fin-canvas) 96%);
+  --finish-scrim-opaque: radial-gradient(ellipse 44% 44% at var(--finish-spot-position), transparent 70%, var(--fin-canvas) 70%);
+  --finish-clear-scrim: none; /* a spotlight replaces a baked clearance */
+  --finish-veil-weight: 1;
+  --finish-dim-scrim: var(--finish-veil-fill);
 }
-section.backdrop-spot-tl { --backdrop-spot-position: 22% 26%; }
-section.backdrop-spot-t { --backdrop-spot-position: 50% 22%; }
-section.backdrop-spot-tr { --backdrop-spot-position: 78% 26%; }
-section.backdrop-spot-l { --backdrop-spot-position: 20% 50%; }
-section.backdrop-spot-c { --backdrop-spot-position: 50% 50%; }
-section.backdrop-spot-r { --backdrop-spot-position: 80% 50%; }
-section.backdrop-spot-bl { --backdrop-spot-position: 22% 74%; }
-section.backdrop-spot-b { --backdrop-spot-position: 50% 78%; }
-section.backdrop-spot-br { --backdrop-spot-position: 78% 74%; }
+section.finish-spot-tl { --finish-spot-position: 22% 26%; }
+section.finish-spot-t { --finish-spot-position: 50% 22%; }
+section.finish-spot-tr { --finish-spot-position: 78% 26%; }
+section.finish-spot-l { --finish-spot-position: 20% 50%; }
+section.finish-spot-c { --finish-spot-position: 50% 50%; }
+section.finish-spot-r { --finish-spot-position: 80% 50%; }
+section.finish-spot-bl { --finish-spot-position: 22% 74%; }
+section.finish-spot-b { --finish-spot-position: 50% 78%; }
+section.finish-spot-br { --finish-spot-position: 78% 74%; }
 /* The register's EXPORT FLIP — the same two guards as the finish's own, and AFTER the class
  * rules above so it wins at equal specificity. With no backdrop class on the slide,
- * `--backdrop-scrim-opaque` is undefined, so `--backdrop-scrim` becomes invalid at computed-value time and
+ * `--finish-scrim-opaque` is undefined, so `--finish-scrim` becomes invalid at computed-value time and
  * the compositor's `var()` falls through to the finish's baked mask — a deck that never
  * names the register renders exactly as before. */
 @media print {
-  section.finish { --backdrop-scrim: var(--backdrop-scrim-opaque); }
+  section.finish { --finish-scrim: var(--finish-scrim-opaque); }
 }
 /* THE STUDIO RASTER (`.lattice-exporting`, html-to-image) is pixels, so it takes neither
  * vector-PDF compromise. It keeps a spotlight's FEATHERED screen scrim (a transparent-to-canvas
@@ -1221,44 +1221,44 @@ section.backdrop-spot-br { --backdrop-spot-position: 78% 74%; }
  * viewer sees it. The mask is the same two-axis falloff the blur makes (bleed 5cqi, sigma
  * 2.5cqi), sampled at seven stops per side. */
 section.finish.lattice-exporting {
-  --backdrop-clear-filter: none;
-  --backdrop-clear-fade: calc(var(--_sec-1cqi, 1cqi) * 10);
-  --backdrop-clear-bleed: var(--backdrop-clear-fade);
-  --backdrop-clear-ramp:
-    rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.115) calc(var(--backdrop-clear-fade) * 0.2),
-    rgb(0 0 0 / 0.345) calc(var(--backdrop-clear-fade) * 0.4), rgb(0 0 0 / 0.5) calc(var(--backdrop-clear-fade) * 0.5),
-    rgb(0 0 0 / 0.655) calc(var(--backdrop-clear-fade) * 0.6), rgb(0 0 0 / 0.885) calc(var(--backdrop-clear-fade) * 0.8),
-    rgb(0 0 0) var(--backdrop-clear-fade), rgb(0 0 0) calc(100% - var(--backdrop-clear-fade)),
-    rgb(0 0 0 / 0.885) calc(100% - var(--backdrop-clear-fade) * 0.8), rgb(0 0 0 / 0.655) calc(100% - var(--backdrop-clear-fade) * 0.6),
-    rgb(0 0 0 / 0.5) calc(100% - var(--backdrop-clear-fade) * 0.5), rgb(0 0 0 / 0.345) calc(100% - var(--backdrop-clear-fade) * 0.4),
-    rgb(0 0 0 / 0.115) calc(100% - var(--backdrop-clear-fade) * 0.2), rgb(0 0 0 / 0) 100%;
+  --finish-clear-filter: none;
+  --finish-clear-fade: calc(var(--_sec-1cqi, 1cqi) * 10);
+  --finish-clear-bleed: var(--finish-clear-fade);
+  --finish-clear-ramp:
+    rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.115) calc(var(--finish-clear-fade) * 0.2),
+    rgb(0 0 0 / 0.345) calc(var(--finish-clear-fade) * 0.4), rgb(0 0 0 / 0.5) calc(var(--finish-clear-fade) * 0.5),
+    rgb(0 0 0 / 0.655) calc(var(--finish-clear-fade) * 0.6), rgb(0 0 0 / 0.885) calc(var(--finish-clear-fade) * 0.8),
+    rgb(0 0 0) var(--finish-clear-fade), rgb(0 0 0) calc(100% - var(--finish-clear-fade)),
+    rgb(0 0 0 / 0.885) calc(100% - var(--finish-clear-fade) * 0.8), rgb(0 0 0 / 0.655) calc(100% - var(--finish-clear-fade) * 0.6),
+    rgb(0 0 0 / 0.5) calc(100% - var(--finish-clear-fade) * 0.5), rgb(0 0 0 / 0.345) calc(100% - var(--finish-clear-fade) * 0.4),
+    rgb(0 0 0 / 0.115) calc(100% - var(--finish-clear-fade) * 0.2), rgb(0 0 0 / 0) 100%;
 }
-section.finish.lattice-exporting > .backdrop > .backdrop-mask::before {
-  -webkit-mask-image: linear-gradient(to right, var(--backdrop-clear-ramp)), linear-gradient(to bottom, var(--backdrop-clear-ramp));
-  mask-image: linear-gradient(to right, var(--backdrop-clear-ramp)), linear-gradient(to bottom, var(--backdrop-clear-ramp));
+section.finish.lattice-exporting > .finish-layer > .finish-layer-mask::before {
+  -webkit-mask-image: linear-gradient(to right, var(--finish-clear-ramp)), linear-gradient(to bottom, var(--finish-clear-ramp));
+  mask-image: linear-gradient(to right, var(--finish-clear-ramp)), linear-gradient(to bottom, var(--finish-clear-ramp));
   -webkit-mask-composite: source-in;
   mask-composite: intersect;
   -webkit-mask-origin: content-box;
   mask-origin: content-box;
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
-  -webkit-mask-position: calc(var(--backdrop-clear-fade) * -1) calc(var(--backdrop-clear-fade) * -1);
-  mask-position: calc(var(--backdrop-clear-fade) * -1) calc(var(--backdrop-clear-fade) * -1);
-  -webkit-mask-size: calc(100% + 2 * var(--backdrop-clear-fade)) calc(100% + 2 * var(--backdrop-clear-fade));
-  mask-size: calc(100% + 2 * var(--backdrop-clear-fade)) calc(100% + 2 * var(--backdrop-clear-fade));
+  -webkit-mask-position: calc(var(--finish-clear-fade) * -1) calc(var(--finish-clear-fade) * -1);
+  mask-position: calc(var(--finish-clear-fade) * -1) calc(var(--finish-clear-fade) * -1);
+  -webkit-mask-size: calc(100% + 2 * var(--finish-clear-fade)) calc(100% + 2 * var(--finish-clear-fade));
+  mask-size: calc(100% + 2 * var(--finish-clear-fade)) calc(100% + 2 * var(--finish-clear-fade));
 }
 
-/* The overflow QA ring is an inset box-shadow on the SECTION, under `.backdrop`. The finish
+/* The overflow QA ring is an inset box-shadow on the SECTION, under `.finish-layer`. The finish
  * layers leave the edge alone, but the register's veil covers the whole slide and would fade
  * the ring to pink. Where the ring is drawn, the mask layer steps in by the ring's 4px. */
-section.finish.overflow:not([data-lattice-overflow-marker="reader"]):not([data-lattice-overflow-marker="off"]) > .backdrop > .backdrop-mask {
+section.finish.overflow:not([data-lattice-overflow-marker="reader"]):not([data-lattice-overflow-marker="off"]) > .finish-layer > .finish-layer-mask {
   inset: 4px;
 }
 
 /* ── FINISH SURFACES — a panel that paints its own copy of the finish ───────────────────
  * A split slide keeps a feature panel on its own field (dark, accent, a category tint), and the
  * finish is painted there as well as on the slide around it. The panel cannot be a window onto
- * `.backdrop`: that layer is mixed for the section's canvas, and a finish mixed for a light canvas
+ * `.finish-layer`: that layer is mixed for the section's canvas, and a finish mixed for a light canvas
  * reads wrong on a dark panel (the opaque export face ends on solid light canvas and would paint
  * the panel light). So the finish is re-declared ON the panel (finish-generate.js
  * `FINISH_SURFACES`), where the panel's own `--fin-canvas` is in scope, and the panel paints it as
@@ -1269,10 +1269,10 @@ section.finish.overflow:not([data-lattice-overflow-marker="reader"]):not([data-l
  *   1. STRENGTH, as the flat veil (the register's step, else the finish's baked strength). A
  *      background cannot take group opacity, and the veil is the same pixel math.
  *   2. The finish's BAKED mask (a Fabricate spotlight), re-mixed for the panel by the generator.
- *      The register's `open` blanks it through `--backdrop-scrim: none`.
+ *      The register's `open` blanks it through `--finish-scrim: none`.
  *   3. The texture and wash — `--fin-surface-layers`, which only a current generator emits. A
  *      finish written before surfaces existed leaves it undefined, and the panel keeps its field.
- * The mark and edge are slide-level (the `.backdrop` pseudos) and stay there, once per slide.
+ * The mark and edge are slide-level (the `.finish-layer` pseudos) and stay there, once per slide.
  *
  * CLEAR BEHIND CONTENT clears behind the content on BOTH sides, as on an anchor slide (owner,
  * #2457). The supporting side is the slide's own clear layer, placed on that zone's content box by
@@ -1295,34 +1295,34 @@ section.finish.overflow:not([data-lattice-overflow-marker="reader"]):not([data-l
  * so the old `:where(section.finish) :is(…)` packed to a section inside a section and was dead in
  * the Studio and Playground preview (#2705 follow-up; the guard is test/unit/engine/css-scope). */
 section.finish :where(.panel-left, .panel-right, .compare-left) {
-  --fin-backdrop-mask: none;
-  --fin-backdrop-mask-opaque: none;
-  --fin-backdrop-clear-scrim: none;
+  --fin-mask: none;
+  --fin-mask-opaque: none;
+  --fin-clear-scrim: none;
   --fin-surface-clear-filter: none;
 }
 section.finish :is(.panel-left, .panel-right, .compare-left) {
-  --backdrop-clear-fill: linear-gradient(var(--fin-canvas), var(--fin-canvas));
-  --fin-surface-clear: var(--fin-backdrop-clear-scrim, none);
+  --finish-clear-fill: linear-gradient(var(--fin-canvas), var(--fin-canvas));
+  --fin-surface-clear: var(--fin-clear-scrim, none);
   --fin-surface-image:
-    linear-gradient(color-mix(in srgb, var(--fin-canvas) calc(100% - var(--backdrop-strength-opacity, var(--fin-backdrop-strength, 1)) * 100%), transparent) 0 0),
-    var(--backdrop-scrim, var(--fin-backdrop-mask, none)),
+    linear-gradient(color-mix(in srgb, var(--fin-canvas) calc(100% - var(--finish-strength-opacity, var(--fin-strength, 1)) * 100%), transparent) 0 0),
+    var(--finish-scrim, var(--fin-mask, none)),
     var(--fin-surface-layers, none);
   --fin-surface-size: 100% 100%, 100% 100%, var(--fin-size, auto);
   --fin-surface-position: top left, top left, var(--fin-position, top left);
   --fin-surface-repeat: no-repeat, no-repeat, var(--fin-repeat, repeat);
 }
-section.backdrop-clear.finish :is(.panel-left, .panel-right, .compare-left) {
-  --fin-surface-clear: var(--backdrop-clear-fill);
-  --fin-surface-clear-filter: var(--backdrop-clear-filter, none);
+section.finish-clear.finish :is(.panel-left, .panel-right, .compare-left) {
+  --fin-surface-clear: var(--finish-clear-fill);
+  --fin-surface-clear-filter: var(--finish-clear-filter, none);
 }
-section:is(.backdrop-spot-tl, .backdrop-spot-t, .backdrop-spot-tr, .backdrop-spot-l,
-  .backdrop-spot-c, .backdrop-spot-r, .backdrop-spot-bl, .backdrop-spot-b, .backdrop-spot-br).finish[class] :is(.panel-left, .panel-right, .compare-left) {
+section:is(.finish-spot-tl, .finish-spot-t, .finish-spot-tr, .finish-spot-l,
+  .finish-spot-c, .finish-spot-r, .finish-spot-bl, .finish-spot-b, .finish-spot-br).finish[class] :is(.panel-left, .panel-right, .compare-left) {
   --fin-surface-image: none;
   --fin-surface-clear: none;
   --fin-surface-clear-filter: none;
 }
 /* `[class]` lifts these over a Fabricate finish's own surface rule (0,4,1), which a deck loads later. */
-section.backdrop-open.finish[class] :is(.panel-left, .panel-right, .compare-left) {
+section.finish-open.finish[class] :is(.panel-left, .panel-right, .compare-left) {
   --fin-surface-clear: none;
   --fin-surface-clear-filter: none;
 }
@@ -1330,7 +1330,7 @@ section.backdrop-open.finish[class] :is(.panel-left, .panel-right, .compare-left
 /* ── PRINT MODE carries no finish ─────────────────────────────────────
  * `color-mode: print` is the black-and-white handout, and a finish on paper is ink with
  * nothing to say: a gray grid in every margin, a gray glow, a heavy margin bar (owner,
- * 2026-09-27). So `section.print` zeroes every finish layer and every `backdrop:` register
+ * 2026-09-27). So `section.print` zeroes every finish layer and every `finish:` strength and mask
  * layer, on screen and in every export. Unlike the opt-out below it leaves the section's own
  * `background-image` and `box-shadow` alone: print draws a tone slide's rail in that shadow
  * list, and `--fin-frame` stays a valid list entry for the same reason. The `[class]` lifts it
@@ -1347,16 +1347,16 @@ section.print.finish[class] {
   --fin-edge-opaque: none;
   --fin-frame: 0 0 transparent;
   --fin-frame-mark: transparent;
-  --fin-backdrop-mask: none;
-  --fin-backdrop-mask-opaque: none;
-  --backdrop-scrim: none;
-  --backdrop-scrim-opaque: none;
-  --backdrop-dim-scrim: none;
-  --fin-backdrop-dim-scrim: none;
-  --backdrop-opacity: 1;
-  --backdrop-clear-scrim: none;
-  --fin-backdrop-clear-scrim: none;
-  --backdrop-clear-filter: none;
+  --fin-mask: none;
+  --fin-mask-opaque: none;
+  --finish-scrim: none;
+  --finish-scrim-opaque: none;
+  --finish-dim-scrim: none;
+  --fin-dim-scrim: none;
+  --finish-opacity: 1;
+  --finish-clear-scrim: none;
+  --fin-clear-scrim: none;
+  --finish-clear-filter: none;
 }
 
 /* ── Per-slide opt-out ────────────────────────────────────────────────
@@ -1383,18 +1383,18 @@ section.no-finish {
    * broke it anyway, and nothing noticed until the css:values var() pass. */
   --fin-frame: 0 0 transparent;
   --fin-frame-mark: transparent; /* clear the inset keyline frame too */
-  /* …and the `backdrop:` register's layers, which a deck-wide `backdrop: clear` still stamps
+  /* …and the strength and mask layers, which a deck-wide `finish: <name> clear` still stamps
    * here: without these the opted-out slide painted the clearance ellipse and the veil over a
    * bare canvas (a hairline on every `no-finish` bookend in the PDF). This rule follows the
    * register's export flips at equal specificity, so it wins in print too. */
-  --backdrop-scrim: none;
-  --backdrop-scrim-opaque: none;
-  --backdrop-dim-scrim: none;
-  --fin-backdrop-dim-scrim: none;
-  --backdrop-opacity: 1;
-  --backdrop-clear-scrim: none;
-  --fin-backdrop-clear-scrim: none;
-  --backdrop-clear-filter: none;
+  --finish-scrim: none;
+  --finish-scrim-opaque: none;
+  --finish-dim-scrim: none;
+  --fin-dim-scrim: none;
+  --finish-opacity: 1;
+  --finish-clear-scrim: none;
+  --fin-clear-scrim: none;
+  --finish-clear-filter: none;
   background-image: none;
   box-shadow: none;
 }

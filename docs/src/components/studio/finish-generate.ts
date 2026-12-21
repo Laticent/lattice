@@ -54,9 +54,9 @@ export type FinishRecipe = {
 	mark: { type: MarkType; placement: Placement; glyph?: string; x?: number; y?: number; scale?: number; angle?: number; anchor?: 'corner'; inset?: number };
 	edge: { type: EdgeType; intensity: number; rich?: { intensity?: number; reach?: number } };
 	// The BAKED backdrop layer, the finish's FIFTH (strength 0–1, clearance, or a spotlight
-	// window), emitted as `--fin-backdrop-*` tokens. A deck overrides it, and any other layer,
+	// window), emitted as `--fin-*` tokens. A deck overrides it, and any other layer,
 	// through the `finish-override:` front-matter map (see `mergeFinishOverride`). Clearance and
-	// spotlight are two shapes of the one `.backdrop-mask` overlay; spotlight wins if both are set.
+	// spotlight are two shapes of the one `.finish-layer-mask` overlay; spotlight wins if both are set.
 	backdrop?: { strength?: number; clearance?: boolean; spotlight?: { x: number; y: number; radius: number } };
 };
 

@@ -153,7 +153,7 @@ taste. A `<div>` earns promotion only when a native element carries its **role**
 > | **leave `<div>`** | a **presentational** box: a layout cell, a backdrop, a scrim, a positioning wrapper | none — correct as-is | — |
 
 The rubric's most important row is the last one. `.cell-stage` (the body cell),
-`.backdrop`, `.image-scrim`, `.lattice-bg`, the split-panel columns — these are
+`.finish-layer`, `.image-scrim`, `.lattice-bg`, the split-panel columns — these are
 **presentational** boxes. They stay `<div>` (the genuinely-decorative ones also get
 `aria-hidden` — but **never** a box that holds authored text; see §8-#4 and the
 `.image-text` trap, §10-I1). Promoting the presentational boxes would manufacture
@@ -236,7 +236,7 @@ correct, leave it."** The structural model this table realizes is §4A.
 | chart figure wrappers `.funnel-figure`, `.quadrant-figure`, `.radar-figure`, `.state-chart-figure`, `.functionplot`, … | 13 `*.transform.js`, `plugins.js:969` | **→ `<figure>` + `<figcaption>`** — a chart is the textbook `<figure>`. Its own late commit (§7): UA-margin, a JS-selector hazard, and export-byte cost. |
 | liftable leaf cards (comparison / inventory cards that stand alone) | component transforms | **→ `<article>` — scoped.** A card that is independently meaningful is `article #2` (§4A). **Not** every `<li>`: over-articling floods the AT rotor exactly as over-sectioning does (restraint, §3). |
 | `.cell-stage` (body cell) | `masthead-lift.js:63` | **Leave `<div>`.** Presentational layout cell; the probe keys on its *class*. Promoting adds a nameless region. |
-| `.backdrop`, `.image-scrim`, `.lattice-bg` | plugins / scrim / bg-image | **Leave `<div>` + `aria-hidden="true"`.** Pure decoration; `.image-scrim`/`.backdrop` are already hidden today. |
+| `.finish-layer`, `.image-scrim`, `.lattice-bg` | plugins / scrim / bg-image | **Leave `<div>` + `aria-hidden="true"`.** Pure decoration; `.image-scrim`/`.finish-layer` are already hidden today. |
 | **`.image-text`** | `lib/core/bg-image.js:150` | **Leave `<div>`, and NEVER `aria-hidden`** — it holds the author's `<h2>`/`<p>` on every image slide (§10-I1, the caught regression). |
 | split-panel columns `.panel-left/.panel-right` | `split-panels.js` | **Leave `<div>`.** Two columns of one comparison aren't two landmarks; the *content* inside carries its own semantics. (Alternative named-regions considered and rejected, §10-R-Fork-C.) |
 | carousel card `.ct-card` | `carousel.js:329` | **Keep `<article>`.** Already correct — the first instance of `article #2`. |
@@ -301,7 +301,7 @@ DOCUMENT  (export shell, or the app host page)
 │       │          └─ running footer · progress rail · <span class="lat-pagination">
 │       └─ <section data-lattice-slide> … next slide …
 │
-(z-plane surface Tiles — .backdrop / .image-scrim / .lattice-bg / atmosphere —
+(z-plane surface Tiles — .finish-layer / .image-scrim / .lattice-bg / atmosphere —
  sit behind content as <div aria-hidden="true">, out of the accessibility tree)
 ```
 
@@ -476,7 +476,7 @@ first draft stated these as prose only; that was itself a #18 violation.
    the "promote only if named is gameable" gap (§10-I1-noise).
 4. **`aria-hidden` only decoration — never content.** **Gate:** a
    `checkAriaHiddenAllowlist` in `check-ownership.js` failing on any `aria-hidden`
-   class outside `SANCTIONED_ARIA_HIDDEN = {.backdrop, .image-scrim, .lattice-bg}`.
+   class outside `SANCTIONED_ARIA_HIDDEN = {.finish-layer, .image-scrim, .lattice-bg}`.
    `.image-text` (and any prose wrapper) is barred — this is the caught regression
    (§10-I1). Also: don't add redundant native roles (`role="main"` on `<main>`).
 5. **No nested bare `<section>` with a colliding class.** A raw `<section class="x">`
@@ -601,7 +601,7 @@ deck). The whole diff is export-bytes-changing, so it merges only after your sig
   footer-cell emitter; reconcile the running `header:`/`footer:` directive
   (`slides.js:210,216`) so it folds into the Cell — **one `<header>`/`<footer>` per
   slide** (§8-#8).
-- Decorative `aria-hidden` (allowlisted only): `plugins.js` (`.backdrop`),
+- Decorative `aria-hidden` (allowlisted only): `plugins.js` (`.finish-layer`),
   `lib/core/bg-image.js` (`.lattice-bg` — **not** `.image-text`); `.image-scrim`
   already hidden. Add `checkAriaHiddenAllowlist` + `SANCTIONED_ARIA_HIDDEN` to
   `tools/check-ownership.js`.
@@ -1076,7 +1076,7 @@ landing the gates first.
 
 ### 17.4 Correction 1 — the `aria-hidden` allowlist (§8-#4) is unimplementable as written
 
-§8-#4 specified a gate keyed on `SANCTIONED_ARIA_HIDDEN = {.backdrop, .image-scrim,
+§8-#4 specified a gate keyed on `SANCTIONED_ARIA_HIDDEN = {.finish-layer, .image-scrim,
 .lattice-bg}`. **Reality: `aria-hidden` appears at 65 source sites and 160 rendered
 nodes**, and the overwhelming majority are *correct* — SVG grid groups, legend
 swatches, decorative dots and rails. A three-class allowlist would fail on ~157

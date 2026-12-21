@@ -419,6 +419,12 @@ register that takes one word per axis (`finish:`, `card-tag:`, `spark:`, `icon:`
 it knows and ignore the rest, so `card-tag: corner foot` places tags in the corner. Either way, an L2
 tool SHOULD report an unknown word, or a second word for one axis.
 
+**`finish:`** takes up to three words, one per axis: the finish's name, a strength (`20`, `40`, `60`, `80`, `full`)
+and a mask (`clear`, `open`, `clear-footer`, `clear-hero`, or a window `spot-tl` … `spot-br`), so `finish: atrium 40
+clear` draws atrium at 40% behind a clear panel. An axis the deck leaves out MUST fall back to the theme's word on that
+axis, then the default, so `finish: 40` under a theme that sets a finish dims that finish. A word on no axis reads as a
+finish name the renderer does not know, so it MUST draw no finish. A finish MUST NOT be named for a strength or mask word.
+
 **An unknown palette** MUST render with the default palette, `cuoio`. A renderer MUST NOT refuse a deck over its
 `palette:` value, and an L2 tool SHOULD report the unknown value as a warning.
 

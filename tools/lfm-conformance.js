@@ -23,6 +23,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const MarkdownIt = require('markdown-it');
+const { RESERVED_FINISH_AXIS_WORDS } = require('../lib/finishes/finish-axes.js');
 
 const ROOT = path.join(__dirname, '..');
 const CASES_DIR = path.join(ROOT, 'spec', 'conformance', 'lfm');
@@ -161,7 +162,9 @@ function l1(source) {
   const sections = [...doc.querySelectorAll('article.lattice > section')];
   const sources = slideSources(source, sections.length);
   const first = sections[0];
-  const finish = first ? ([...first.classList].find((c) => c.startsWith('finish-')) || 'finish-none').slice('finish-'.length) : 'none';
+  // The finish NAME: a `finish-<word>` class that is not a strength or mask token (`finish-40`, `finish-clear`).
+  const isName = (c) => c.startsWith('finish-') && !RESERVED_FINISH_AXIS_WORDS.includes(c.slice('finish-'.length));
+  const finish = first ? ([...first.classList].find(isName) || 'finish-none').slice('finish-'.length) : 'none';
   const logo = first?.querySelector(':scope > img.deck-logo')?.getAttribute('src') ?? null;
   return {
     deck: {

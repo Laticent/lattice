@@ -172,6 +172,13 @@ describe('set_palette, set_finish, chart_from_data and render_slide', () => {
 		expect(tb.draft).not.toContain('finish:');
 	});
 
+	it('set_finish picks the name and keeps the strength and mask on the line', async () => {
+		// Failing arm: write the name alone (the whole line) and `40 clear` is lost.
+		const tb = createToolbox({ source: DECK.replace('---\n', '---\nfinish: atrium 40 clear\n'), catalog: [], frontMatterKeys: [], library, mode: 'review', themes: ['indaco'], finishes: ['grain', 'atrium'], canSee: async () => true });
+		await tb.run('set_finish', JSON.stringify({ name: 'grain' }));
+		expect(tb.draft.replace(/"/g, '')).toContain('finish: grain 40 clear');
+	});
+
 	it('chart_from_data inserts a chart slide in the documented shape', async () => {
 		const tb = look();
 		await tb.run('chart_from_data', JSON.stringify({ after: 1, kind: 'bar', heading: 'EMEA leads the year', rows: [{ label: 'EMEA', value: '$4.2M' }, { label: 'APAC', value: '$3.1M' }, { label: 'Americas', value: '2,900,000' }] }));

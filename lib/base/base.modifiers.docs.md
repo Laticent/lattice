@@ -232,14 +232,14 @@ Acts on: the slide. Pick one.
 
 - `fit-report` · `fit-heal` · `fit-trim`
 
-### Backdrop — `backdrop`
+### Finish strength and mask — `finish-axes`
 
-The finish backdrop's strength and mask.
+The finish's strength and mask (`finish: atrium 40 clear`), for one slide.
 
 Acts on: the slide.
 
-- one of `backdrop-20` · `backdrop-40` · `backdrop-60` · `backdrop-80` · `backdrop-full`
-- one of `backdrop-clear` · `backdrop-open` · `backdrop-spot-tl` · `backdrop-spot-t` · `backdrop-spot-tr` · `backdrop-spot-l` · `backdrop-spot-c` · `backdrop-spot-r` · `backdrop-spot-bl` · `backdrop-spot-b` · `backdrop-spot-br` · `backdrop-clear-footer` · `backdrop-clear-hero`
+- one of `finish-20` · `finish-40` · `finish-60` · `finish-80` · `finish-full`
+- one of `finish-clear` · `finish-open` · `finish-spot-tl` · `finish-spot-t` · `finish-spot-tr` · `finish-spot-l` · `finish-spot-c` · `finish-spot-r` · `finish-spot-bl` · `finish-spot-b` · `finish-spot-br` · `finish-clear-footer` · `finish-clear-hero`
 
 ### Card tag — `card-tag`
 
@@ -425,7 +425,7 @@ Acts on: the slide.
 
 ### Switches — `switches`
 
-The switches no other group holds: the pane spine, the finish, its backdrop, and the treatments back on.
+The switches no other group holds: the pane spine, the finish, and the treatments back on.
 
 Acts on: the slide.
 
@@ -484,7 +484,7 @@ A register is a front-matter key. It stamps its value as class words on every sl
 | `motion:` | `motion` |  |
 | `motion-style:` | `motion` |  |
 | `motion-speed:` | `motion` |  |
-| `backdrop:` | `backdrop` |  |
+| `finish:` | `finish-axes` |  |
 | `card-tag:` | `card-tag` |  |
 | `agenda:` | `agenda` |  |
 | `chart-finish:` | `chart-finish`, `chart-finish-source` |  |
@@ -497,7 +497,6 @@ A register is a front-matter key. It stamps its value as class words on every sl
 | `glossary:` | — | Lists terms the glossary layout reads; no class word. |
 | `theme:` | — | Expands to the registers it bundles; it has no words of its own. |
 | `color-mode:` | — | Stamps the engine's `color-*` classes, which an author never types; a slide uses `dark` or `light` (mood). |
-| `finish:` | — | Stamps `finish finish-<name>`, an open vocabulary: a saved finish is any name. |
 | `image-card:` | — | Stamps the image card's classes, which the image-card register owns (lib/core/resolve-image-card.js). |
 | `cover-layout:` | — | Stamps `cover-*` on title and closing slides only, which the cover-layout register owns (lib/core/resolve-cover-layout.js). |
 | `player-motion:` | — | Read by the player, not stamped on a slide. |

@@ -210,8 +210,21 @@ function move(root, from, to) {
   return files.length;
 }
 
+/**
+ * The finish packages (`lib/finishes/<name>/`) named for a strength or mask word. `finish-40` is an axis class once
+ * R7 lands, so a finish called `40` would draw as a strength. The words are the `finish-class` rule's `axisWords`.
+ */
+export function finishNameCollisions(root, map) {
+  const words = new Set(map.rules.find((r) => r.id === 'finish-class')?.axisWords ?? []);
+  const dir = path.join(root, 'lib', 'finishes');
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).filter((d) => words.has(d) && fs.statSync(path.join(dir, d)).isDirectory());
+}
+
 /** Apply every non-census rule (or one slice's), content first, then paths. Returns the change count. */
 export function apply(root, map, { slice } = {}) {
+  const clash = !slice || slice === 'R7' ? finishNameCollisions(root, map) : [];
+  if (clash.length) throw new Error(`rename-vocabulary: finish package(s) named for a strength or mask word: ${clash.join(', ')}. Rename the finish before R7.`);
   const sets = resolveSets(map, root);
   const rules = map.rules.filter((r) => r.kind !== 'census' && (!slice || r.slice === slice));
   let changes = 0;
@@ -283,8 +296,10 @@ function main(argv) {
       console.log(`kept: ${e.id} (${e.slice}) ${e.kept.length} line(s) marked "${KEEP}": ${e.kept.join(', ')}`);
     }
     for (const e of left) console.log(`retired: ${e.id} (${e.slice}) still matches ${e.hits} times in ${e.files} files`);
-    if (!left.length) console.log('rename-vocabulary: no retired word left');
-    return left.length ? 1 : 0;
+    const clash = finishNameCollisions(root, map);
+    for (const name of clash) console.log(`collision: lib/finishes/${name}/ is named for a finish strength or mask word`);
+    if (!left.length && !clash.length) console.log('rename-vocabulary: no retired word left');
+    return left.length || clash.length ? 1 : 0;
   }
   const only = arg('--list');
   const report = census(root, map, { only });

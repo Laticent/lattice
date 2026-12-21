@@ -469,7 +469,8 @@ describe('front-matter registers — keys and values', () => {
 	// own branch, so a register can't ship with values the editor never offers.
 	it('every register value list in the lint vocab is wired for completion', () => {
 		// finish, pace and palette complete from their own sources (built-in + saved finishes, the pace catalog, built-in + saved palettes).
-		const HANDLED_ELSEWHERE = new Set(['finishNames', 'paceNames', 'paletteNames']);
+		// finishAxisNames are the strength and mask words on the same `finish:` line, completed after the name.
+		const HANDLED_ELSEWHERE = new Set(['finishNames', 'finishAxisNames', 'paceNames', 'paletteNames']);
 		const wired = new Set(Object.values(VOCAB_VALUE_FIELDS));
 		const unwired = Object.keys(vocab).filter((f) => f.endsWith('Names') && !wired.has(f) && !HANDLED_ELSEWHERE.has(f));
 		expect(unwired, 'add these to VOCAB_VALUE_FIELDS (or HANDLED_ELSEWHERE with a reason)').toEqual([]);

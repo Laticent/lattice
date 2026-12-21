@@ -42,7 +42,7 @@
  *   --json             machine-readable result
  *   --advisory         always exit 0 once it has measured (the default exits 1 on any shift)
  *
- * NOT MEASURED: the `finish:` backdrop (`.backdrop`). It fills the area the bar leaves, because a layer
+ * NOT MEASURED: the `finish:` backdrop (`.finish-layer`). It fills the area the bar leaves, because a layer
  * that reached under the bar would paint over it, so its edge differs by the bar's strip by design.
  *
  * EXIT. 0 = nothing moved. 1 = something moved. 2 = it could not measure (no Chromium, a

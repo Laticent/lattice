@@ -18,7 +18,7 @@ source: https://github.com/Laticent/lattice/pull/3336
                    decision note's test deck is 3.1 MB in picture mode (15 pictures of
                    108–423 KB) and 2.2 MB with --editable (12 backgrounds of 19–487 KB).
        where     — lib/export (the .pptx and .odp writers), reusing the backdrop model in
-                   lib/core/pdf-compose/backdrop.mjs; draw it as a layout background with
+                   lib/core/pdf-compose/finish-layer.mjs; draw it as a layout background with
                    <a:gradFill> (and the ODF equivalent).
        done when — a PR draws the backdrop natively, the owner signs off on dark and light
                    renders, and PowerPoint, Keynote and LibreOffice open it.

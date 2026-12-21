@@ -176,7 +176,7 @@ exists and means the spectrum duo partner, so the new tokens stay clear of it.
 One deck key, several one-word axes. **Each word belongs to exactly one axis**, so the
 order does not matter and the parser needs no keys. Per slide, the same words take a
 `tag-` prefix, and a slide's word on one axis replaces the deck's word **on that axis
-only**, exactly as `backdrop:` does (`lib/core/resolve-backdrop.js`).
+only**, exactly as `backdrop:` does (`lib/core/resolve-finish.js`).
 
 ```markdown
 ---
@@ -304,7 +304,7 @@ one short item at conference and hall, re-measured with `tools/calibrate-capacit
 ## 5. Surfaces
 
 - **Engine:** `lib/core/resolve-card-tag.js` (the resolver, modeled on
-  `resolve-backdrop.js`), the element emission in `lib/integrations/markdown-it/plugins.js`
+  `resolve-finish.js`), the element emission in `lib/integrations/markdown-it/plugins.js`
   and `lib/runtime/index.js` (next to the slot-label lift), and the measure pass.
 - **CSS:** `lib/base/base.card-tag.css`. The copies in cards-grid, cards-stack,
   compare-prose, decision, split-compare and list-steps are deleted.

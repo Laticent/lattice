@@ -678,7 +678,7 @@ function assignCells(pages, cells) {
  */
 const GEOMETRY_PAGE = () => {
   const r2 = (n) => Math.round(n * 2) / 2;
-  const CHROME = 'header, footer, style, script, .backdrop, [data-lattice-chrome], [data-lattice-berth], .lattice-pagination, [data-lattice-pagination], .fit-berth, .fit-tab';
+  const CHROME = 'header, footer, style, script, .finish-layer, [data-lattice-chrome], [data-lattice-berth], .lattice-pagination, [data-lattice-pagination], .fit-berth, .fit-tab';
   return [...document.querySelectorAll('section[data-lattice-slide]')].map((s) => {
     const sr = s.getBoundingClientRect();
     const boxes = [];

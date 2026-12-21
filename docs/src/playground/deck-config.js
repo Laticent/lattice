@@ -1,6 +1,7 @@
 import frontMatterKey from '../../../lib/core/front-matter-key.js';
 import { paginateOn } from '../../../lib/core/meta-keys.mjs';
 import settingsBlockFold from '../../../lib/core/settings-block-fold.js';
+import finishAxes from '../../../lib/finishes/finish-axes.js';
 
 // What `key` resolves to under the deck's `theme:` when the deck does not write it — the
 // engine's own table (lib/core/front-matter-key.js), so a theme's backdrop or card lift reads
@@ -200,7 +201,8 @@ export function readFrontMatter(source) {
     themePalette: scalarOf(entries, 'palette') ? '' : themeRecommends(scalarOf(entries, 'theme'), 'palette'),
     themeColorMode: scalarOf(entries, 'color-mode') || darkThemePin(entries) ? '' : themeRecommends(scalarOf(entries, 'theme'), 'color-mode'),
     // A theme's backdrop reads as the current value; `none` stays the empty baseline.
-    finish: map.finish || (lookBaseline(map.theme, 'finish') === 'none' ? '' : lookBaseline(map.theme, 'finish')),
+    // The NAME the deck renders: its own, else its theme's (an axis-only line keeps the theme's name, as the engine does).
+    finish: finishNameOf(map.finish) || (lookBaseline(map.theme, 'finish') === 'none' ? '' : lookBaseline(map.theme, 'finish')),
     split: (map.split || 'headings').trim().toLowerCase() === 'rule' ? 'rule' : 'headings',
     // `glossary` is binary — on when the deck opts in with `glossary: auto`.
     glossary: (map.glossary || '').trim().toLowerCase() === 'auto',
@@ -277,6 +279,24 @@ function isDefault(key, value) {
   return (value == null ? '' : String(value)) === FIELD_DEFAULTS[key];
 }
 
+// The `finish:` line holds a name, then a strength and a mask (`finish: atrium 40 clear`; lib/core/resolve-finish.js).
+// The panel's one Finish select picks the NAME; the strength and mask words the author typed ride along unchanged.
+// Both read the value as the engine does: the scalar rule (a trailing comment and the quotes off; a comment-only value
+// says nothing), then the engine's own split (lib/finishes/finish-axes.js `splitFinishValue`: commas, a flow list's brackets, a `%`).
+const finishAxesOf = (value) => {
+  const scalar = frontMatterKey.frontMatterScalar(value == null ? '' : String(value));
+  return finishAxes.splitFinishValue(scalar.startsWith('#') ? '' : scalar);
+};
+/** The NAME word of a `finish:` value ('' when it names none). */
+export function finishNameOf(value) {
+  return finishAxesOf(value).name;
+}
+/** The strength and mask words of a `finish:` value, in that order, each at most once. */
+const finishAxisWordsOf = (value) => {
+  const { strength, mask } = finishAxesOf(value);
+  return [strength, mask].filter(Boolean);
+};
+
 // Coerce a control's value into the canonical front-matter string, or null when
 // it's at its default (and should be omitted). `value` is a boolean for
 // pagination, a string otherwise.
@@ -295,7 +315,14 @@ function normalize(key, value, theme) {
   const v = (value == null ? '' : String(value)).trim();
   // none = backdrop baseline → omit (same no-class render as no key at all).
   // Under a theme with a backdrop, `none` is the override that gets written.
-  if (key === 'finish') { const f = v.toLowerCase(); return f === '' || f === lookBaseline(theme, 'finish') ? null : f; }
+  if (key === 'finish') {
+    const name = finishNameOf(v);
+    const axes = finishAxisWordsOf(v);
+    // The theme's own name is left out (it falls back per axis); `none` is written only to turn a theme's finish off.
+    const keepName = name && name !== lookBaseline(theme, 'finish') && !(name === 'none' && lookBaseline(theme, 'finish') === 'none');
+    const f = [keepName ? name : '', ...axes].filter(Boolean).join(' ');
+    return f || null;
+  }
   // clean = drawing baseline → omit. Under a theme that recommends another hand, the theme's
   // hand is the baseline and `clean` is the override that gets written — the rule the look rows follow.
   if (key === 'drawing') { const s = v.toLowerCase(); return s === '' || s === lookBaseline(theme, 'drawing') ? null : s; }
@@ -362,8 +389,10 @@ export function writeFrontMatter(source, key, value) {
     }
   }
 
-  // Apply the incoming change (null = clear → at default). Every managed field is flat.
-  const norm = normalize(key, value, theme);
+  // Apply the incoming change (null = clear → at default). Every managed field is flat. The Finish select sets
+  // the name only, so the strength and mask words already on the line are kept.
+  const incoming = key === 'finish' ? [finishNameOf(value), ...finishAxisWordsOf(managed.get('finish'))].filter(Boolean).join(' ') : value;
+  const norm = normalize(key, incoming, theme);
   if (norm == null) managed.delete(key);
   else managed.set(key, norm);
 

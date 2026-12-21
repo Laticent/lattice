@@ -18,11 +18,11 @@ import { settingLabelEntries } from '../../../lib/setting-label';
  */
 export const FOCUS_ROWS = [
 	'accent', 'agenda', 'agenda-pages', 'agenda-style', 'ai-lang', 'align', 'align-horizontal', 'author',
-	'align-vertical', 'backdrop', 'backdrop-mask', 'backdrop-strength', 'canvas', 'card-lift', 'card-spectrum',
+	'align-vertical', 'canvas', 'card-lift', 'card-spectrum',
 	'card-spectrum-edge', 'card-spectrum-weight', 'card-tag', 'card-tag-align', 'card-tag-color',
 	'card-tag-placement', 'card-tag-size', 'chart-finish', 'claim', 'class', 'clean-slide', 'color-mode',
 	'compact', 'corners', 'debug', 'deck-name', 'default-slide-class', 'delivery', 'drawing', 'eyebrow',
-	'finish', 'fit', 'footer', 'glossary', 'header', 'heading-rule', 'headline', 'headline-align',
+	'finish', 'finish-mask', 'finish-name', 'finish-strength', 'fit', 'footer', 'glossary', 'header', 'heading-rule', 'headline', 'headline-align',
 	'headline-alignment', 'hide-footer', 'hide-header', 'hide-logo', 'hide-page-number', 'hide-rail',
 	'image-card', 'image-card-backing', 'image-card-density', 'image-card-ink', 'image-card-placement',
 	'image-card-shape', 'image-card-size', 'inline-code', 'inline-validation', 'lang', 'logo', 'logo-color',

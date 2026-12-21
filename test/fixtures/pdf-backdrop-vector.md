@@ -13,7 +13,7 @@ pagination: true
 <style>
 section.finish-meridian.ghost { --fin-mark-text: "Q3"; }
 /* Slide 7 only: a group opacity. */
-section:nth-of-type(7) { --backdrop-opacity: 0.5; }
+section:nth-of-type(7) { --finish-opacity: 0.5; }
 </style>
 
 <!-- @meta{class=statement finish-gallery} -->
@@ -40,7 +40,7 @@ Four soft blooms and an edge vignette.
 
 ---
 
-<!-- @meta{class=statement finish-atrium backdrop-clear} -->
+<!-- @meta{class=statement finish-atrium finish-clear} -->
 
 ## A clear panel.
 
@@ -48,7 +48,7 @@ The grid and the glow fade out behind the words.
 
 ---
 
-<!-- @meta{class=statement finish-halo backdrop-spot-tr} -->
+<!-- @meta{class=statement finish-halo finish-spot-tr} -->
 
 ## A spotlight.
 

@@ -167,8 +167,8 @@ test('the engine flip and a saved finish’s flip are both the EXPORT_FACES tabl
     for (const s of gen.LAYER_SLOTS) assert.notEqual(slot(rich, `${s}-opaque`), null, `${s}-opaque mirror`);
   }
   // The targets differ in one slot, on purpose: the raster keeps a spotlight's feathered mask.
-  assert.ok(gen.exportFlipDecls('print').some((d) => d.startsWith('--fin-backdrop-mask:')));
-  assert.ok(!gen.exportFlipDecls('raster').some((d) => d.startsWith('--fin-backdrop-mask:')));
+  assert.ok(gen.exportFlipDecls('print').some((d) => d.startsWith('--fin-mask:')));
+  assert.ok(!gen.exportFlipDecls('raster').some((d) => d.startsWith('--fin-mask:')));
   assert.deepEqual(Object.keys(gen.EXPORT_FACES), ['print', 'raster']);
 
   // The SELECTORS matter as much as the list. Both flips reach the finish surfaces (split panels

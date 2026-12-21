@@ -2807,7 +2807,7 @@ section.illegible {
    position:absolute, so neither segment can perturb the
    height math the watcher itself is measuring — but that held for `.overflow-tab` alone
    until 2026-08-04, because it asserts `!important` and this rule does not. This one ties
-   `section.finish > *:not(.backdrop)` at (0,2,1) and LOST on source order (base.finish.css
+   `section.finish > *:not(.finish-layer)` at (0,2,1) and LOST on source order (base.finish.css
    is bundled after this file), so on a `finish:` deck it was dragged into flow and did
    perturb exactly the height math above. That blanket rule NO LONGER EXISTS — the plane
    model deleted it along with its `:where()` exclusion list, because a sunk backdrop needs
@@ -2951,7 +2951,7 @@ section:not(.illegible) > .marker-rail > .illegible-tab { display: none; }
  * left the top-right was the stamp and the author's mark, and neither reaches here. */
 section.fit-marked > .fixme-tab {
   /* `!important` for the same reason the overflow tab asserts it:
-   * `base.finish.css` used to carry a blanket `section.finish > *:not(.backdrop)` setting
+   * `base.finish.css` used to carry a blanket `section.finish > *:not(.finish-layer)` setting
    * `position: relative` at the same (0,2,1) specificity from a later file, and an in-flow
    * "corner tag" is a full-width band that pushes content down — i.e. the marker consuming
    * the stage height it is reporting on. That rule is gone (the plane model deleted it);
@@ -4467,7 +4467,7 @@ section.form.lat-split-cards.lat-split-cards > .lat-split-note > .below-note > p
    one property covers every placement with no per-edge repaint to keep in step.
 
    Everything else on the slide is already inside the clip for free: `section` is
-   `overflow: hidden`, so a full-bleed `image` backdrop, the finish `.backdrop`
+   `overflow: hidden`, so a full-bleed `image` backdrop, the finish `.finish-layer`
    layer, and the divider's background rail are all clipped to the same shape
    without a rule of their own.
 

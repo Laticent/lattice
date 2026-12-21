@@ -21,6 +21,7 @@ const {
   sectionIsFinish,
   normalizeSectionFinishClasses,
 } = require('../../../lib/core/resolve-finish');
+const { FINISH_AXIS_TOKENS } = require('../../../lib/core/resolve-finish');
 
 describe('resolve-finish', () => {
   test('finish is BACKDROP-only — the rendering mode (boardroom/sketch) moved to `style:`', () => {
@@ -119,8 +120,9 @@ describe('resolve-finish', () => {
       assert.ok(defined.has(cls), `finish maps to .${cls} but base.finish.css has no rule`);
     }
     // Every defined class must be reachable from a finish, EXCEPT the documented
-    // per-slide-only escape `no-finish` (not a deck finish).
-    const escapes = new Set(['no-finish']);
+    // per-slide-only escape `no-finish` (not a deck finish) and the strength and mask
+    // classes (`finish-40`, `finish-clear`), which tune whatever finish is applied.
+    const escapes = new Set(['no-finish', ...FINISH_AXIS_TOKENS]);
     for (const cls of defined) {
       if (escapes.has(cls)) continue;
       assert.ok(registered.has(cls), `.${cls} defined but unreachable from any finish (rot)`);

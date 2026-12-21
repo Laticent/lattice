@@ -497,7 +497,7 @@ string concatenation, inline `style=` in every transformer directory, and `git l
 | `--stat-emphasis` | RUNTIME-SET | `lib/engine/css.js:469` + `lib/runtime/index.js:2102`, portrait/square only — and the reads are co-gated on `[data-orientation]` |
 | `--safe-bottom` | RUNTIME-SET | same mirrored pair, `css.js:460` / `index.js:2099` |
 | `--lat-split-offset` | RUNTIME-SET | `lib/core/auto-split.js:252-255`, spliced into a per-section inline `style` |
-| `--fin-backdrop-mask-opaque` | RUNTIME-SET | `finish-generate.ts:630,633` as generated CSS text; no built-in preset writes it, and the `none` fallback is the correct un-masked rendering |
+| `--fin-mask-opaque` | RUNTIME-SET | `finish-generate.ts:630,633` as generated CSS text; no built-in preset writes it, and the `none` fallback is the correct un-masked rendering |
 | **`--ink`** | **PHANTOM-WITH-FALLBACK** | **none, anywhere, ever** — `git log -S"--ink:" -- lib themes` is empty |
 
 `--ink` is real. It is read four times in `lib/base/base.finish.css` (598, 604, 692, 698) as

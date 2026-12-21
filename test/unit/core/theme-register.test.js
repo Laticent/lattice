@@ -29,7 +29,6 @@ const { TYPOGRAPHY_NAMES } = require(path.join(ROOT, 'lib/core/resolve-typograph
 const { SPECTRUM_REGISTER, CARD_SPECTRUM_REGISTER, TRIM_SPECTRUM_REGISTER } = require(path.join(ROOT, 'lib/core/resolve-spectrum.js'));
 
 const VOCAB = {
-  finish: FINISH_NAMES,
   'heading-rule': HEADING_RULE_NAMES,
   eyebrow: EYEBROW_NAMES,
   'headline-align': HEADLINE_ALIGN_NAMES,
@@ -48,7 +47,7 @@ const sectionClasses = (html) => [...new JSDOM(html).window.document.querySelect
 const { COLOR_MODE_NAMES } = require(path.join(ROOT, 'lib/core/resolve-color-mode.js'));
 const { DRAWING_NAMES } = require(path.join(ROOT, 'lib/core/resolve-drawing.js'));
 const { parseChartFinish, CHART_FINISH_DEFAULT, COLOR_INTENSITIES, COLOR_INTENSITY_DEFAULT } = require(path.join(ROOT, 'lib/core/resolve-chart-finish.js'));
-const { parseBackdrop } = require(path.join(ROOT, 'lib/core/resolve-backdrop.js'));
+const { parseFinish } = require(path.join(ROOT, 'lib/core/resolve-finish.js'));
 const fs = require('node:fs');
 const clean = (p) => p.unknown.length === 0 && p.duplicate.length === 0;
 const ACCEPTS = {
@@ -57,7 +56,8 @@ const ACCEPTS = {
   drawing: (v) => DRAWING_NAMES.includes(v),
   'chart-finish': (v) => { const p = parseChartFinish(v); return clean(p) && !p.intensity; },
   'color-intensity': (v) => COLOR_INTENSITIES.includes(v),
-  backdrop: (v) => v === '' || clean(parseBackdrop(v)),
+  // `finish:` takes a name, then a strength and a mask (lib/core/resolve-finish.js), each word on its axis.
+  finish: (v) => clean(parseFinish(v)) && (!parseFinish(v).name || FINISH_NAMES.includes(parseFinish(v).name)),
   // The spectrum keys take one word per axis (lib/core/resolve-spectrum.js).
   spectrum: (v) => v !== '' && clean(SPECTRUM_REGISTER.parse(v)),
   'card-spectrum': (v) => v !== '' && clean(CARD_SPECTRUM_REGISTER.parse(v)),
@@ -84,7 +84,7 @@ test('every value a theme sets is one its register accepts, and every default is
   // A recommendation key is written by an author too; this pins the vocabulary the arms above read.
   assert.ok(ACCEPTS['chart-finish']('tone ink') && !ACCEPTS['chart-finish']('etch bogus') && !ACCEPTS['chart-finish']('etch vivid'));
   assert.ok(ACCEPTS['color-intensity']('vivid') && !ACCEPTS['color-intensity']('tone'));
-  assert.ok(ACCEPTS.backdrop('40 clear') && !ACCEPTS.backdrop('loud'));
+  assert.ok(ACCEPTS.finish('none') && ACCEPTS.finish('ledger 40 clear') && ACCEPTS.finish('40') && !ACCEPTS.finish('ledger loud') && !ACCEPTS.finish('ledger halo'));
   assert.ok(ACCEPTS.palette('cuoio') && !ACCEPTS.palette('nope'));
   assert.ok(ACCEPTS.spectrum('solid left thick') && !ACCEPTS.spectrum('on') && !ACCEPTS.spectrum('left right'));
 });
@@ -98,7 +98,7 @@ test('an absent theme key reads as the theme value; an explicit key wins', () =>
   assert.equal(frontMatterValue('theme: "brand"  # client look', 'spectrum'), 'solid');
   // Case-insensitive theme name, like every other register's lint.
   assert.equal(frontMatterName('theme: Minimal', 'slide-corners'), 'rounded');
-  // The backdrop is in the family; the rendering hand and the frame claim are not.
+  // The finish is in the family; the rendering hand and the frame claim are not.
   assert.equal(frontMatterName('theme: brand', 'finish'), 'strata');
   assert.equal(frontMatterName('theme: brand\nfinish: none', 'finish'), 'none');
   assert.equal(frontMatterName('theme: brand', 'mode'), null);

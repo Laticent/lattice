@@ -211,8 +211,8 @@ Three changes close it. Each one applies this note's rule from the other side:
    `lib/core/surface-registers.js` builds the list from each register's own tokens.
    `claim:` and `cards:` stay behind because they compose a layout, and they reach the
    page as `data-split-mods`.
-2. **`splitDoc` re-injects the `.backdrop` wrapper** on the pages it re-authors. The
-   injector moved to `lib/core/backdrop.js` so the splitter can call it without a
+2. **`splitDoc` re-injects the `.finish-layer` wrapper** on the pages it re-authors. The
+   injector moved to `lib/core/finish-layer.js` so the splitter can call it without a
    require cycle. It now also lands after a leading deck logo.
 3. **A frame that paints the field names the ink that reads on it.** Every preset drew
    in `var(--accent)`, which is accent on accent on these six covers. The backdrop was

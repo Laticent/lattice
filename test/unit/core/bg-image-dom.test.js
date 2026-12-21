@@ -61,16 +61,16 @@ describe('image text panel — applyToDom', () => {
   // neither element exists yet when it runs. In the runtime both do.
   test('the scrim and the backdrop stay siblings, not folded into the panel', () => {
     const doc = dom(
-      `<div class="backdrop" aria-hidden="true"><i class="backdrop-mask"></i></div>`
+      `<div class="finish-layer" aria-hidden="true"><i class="finish-layer-mask"></i></div>`
       + `${BG}<div class="image-scrim" aria-hidden="true"></div>${PROSE}`,
       'image statement finish',
     );
     bgImage.wrapImageTextToDom(doc);
     const section = doc.querySelector('section.image');
-    assert.ok(section.querySelector(':scope > .backdrop'), 'backdrop stays a direct child');
+    assert.ok(section.querySelector(':scope > .finish-layer'), 'backdrop stays a direct child');
     assert.ok(section.querySelector(':scope > .image-scrim'), 'scrim stays a direct child');
-    assert.equal(section.querySelector('.image-text .backdrop'), null,
-      'folding the backdrop in would break section.finish > .backdrop');
+    assert.equal(section.querySelector('.image-text .finish-layer'), null,
+      'folding the backdrop in would break section.finish > .finish-layer');
     assert.equal(section.querySelector('.image-text .image-scrim'), null);
   });
 

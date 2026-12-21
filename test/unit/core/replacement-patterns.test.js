@@ -89,7 +89,7 @@ describe('author text is used as written, never as a replacement pattern', () =>
   });
 
   // An author's `_class:` tokens reach the section's class attribute through four more sites
-  // (chart-family.js, split-panels.js, backdrop.js, carousel.js). There a `$\`` pasted the tag's
+  // (chart-family.js, split-panels.js, finish-layer.js, carousel.js). There a `$\`` pasted the tag's
   // own prefix, `"` included, into `class="…"`, so the rest of the token became an attribute of
   // its own (`_class: piechart x$\`onmouseover=…`). Rendered through the engine, as a deck is.
   const TOKEN = `QZ${PATTERNS.join('')}QQ`;

@@ -1517,7 +1517,7 @@ lat-pane {
 @property --z-spectrum   { syntax: "<integer>"; inherits: true; initial-value: 110; }
 
 :root, section {
-  --z-canvas:       -2;  /* the sheet: the finish .backdrop field, the .lattice-bg photo
+  --z-canvas:       -2;  /* the sheet: the finish .finish-layer field, the .lattice-bg photo
                           * panel — everything that IS the surface being printed on */
   --z-atmosphere:   -1;  /* decoration BEHIND the words: the watermark ghost, oversized
                           * ghost numerals, a photo scrim, pale quote glyphs */

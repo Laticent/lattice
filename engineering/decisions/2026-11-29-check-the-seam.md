@@ -69,7 +69,7 @@ text ink and its background in the same rule
   `font-weight: 700` to every `.chart-status::before` (`palettes/a11y-base/a11y-base.css:347-355`),
   which widens every status chip.
 - Every other theme property is a color.
-- Light and dark mode are legibility only; finishes paint an absolute `.backdrop` and are
+- Light and dark mode are legibility only; finishes paint an absolute `.finish-layer` and are
   legibility only.
 - **Not moved (revised, §8).** The glyphs are sanctioned under HARD RULE #29
   (`SANCTIONED_GLYPH_CHROME`), and a11y-base also paints 41 texture fills and stroke patterns into

@@ -102,9 +102,9 @@ Header budget, the finish on the panel, and the footer split-compare used to dro
 
 ---
 
-<!-- @meta{layout=split-panel, class=backdrop-clear} -->
+<!-- @meta{layout=split-panel, class=finish-clear} -->
 
-`backdrop: clear`
+`finish: strata clear`
 
 ## Clear works on both sides.
 

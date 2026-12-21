@@ -20,7 +20,7 @@ Found while verifying #2388 through the Studio's image export; not caused by it.
                    finishes are not installed") renders the finish in the CLI PDF but shows
                    NOTHING in the Studio preview or its Images (.zip) export.
        where     — the Studio preview frame: the slide gets `finish-<slug> finish` and the
-                   `.backdrop` wrapper, but no `<style>` in the frame contains the slug, so
+                   `.finish-layer` wrapper, but no `<style>` in the frame contains the slug, so
                    the wrapper's background resolves to `none, none`. Likely the Studio only
                    injects SAVED finishes' CSS (StudioShell.tsx, the usedSavedFinishes memo)
                    and does not carry the deck's own <style> for an unknown slug.

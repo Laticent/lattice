@@ -351,6 +351,10 @@ describe('finish packages', () => {
     assert.match(outside[0], /hand-written `section\.finish-velvet \{` rule outside the generated region/);
     assert.match(check(`/* ── BEGIN GENERATED FINISH PRESETS */\n${rule}${rule}/* ── END GENERATED FINISH PRESETS ── */\n`)[0], /2 `section\.finish-velvet \{` rules in its generated region/);
     assert.match(check(rule)[0], /lost its generated-region markers/);
+    // A strength or mask class (`finish-40`, `finish-clear`) shares the prefix but is no preset: its hand-written rule
+    // is the axis's own. Failing arm: drop the RESERVED_FINISH_AXIS_WORDS skip in check-ownership.js and these fail.
+    const region = `/* ── BEGIN GENERATED FINISH PRESETS */\n${rule}/* ── END GENERATED FINISH PRESETS ── */\n`;
+    assert.deepEqual(check(`${region}section.finish-40 {\n}\nsection.finish-clear {\n}\nsection.finish-spot-tr {\n}\n`), []);
   });
 });
 

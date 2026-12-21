@@ -20,7 +20,9 @@ describe('the front-matter register family', () => {
       assert.ok(ORDERED.has(row.vocab), `${row.vocab} keeps its order`);
       assert.deepEqual(bridged[row.vocab], [...vocab[row.vocab]], row.vocab);
     }
-    assert.deepEqual([...ORDERED].sort(), ROWS.map((r) => r.vocab).sort(), 'ORDERED lists exactly the rows\' lists');
+    // `finish:` is its own rule (unknown-finish.js: a name, then a strength and a mask), reading two lists.
+    for (const list of ['finishNames', 'finishAxisNames']) assert.deepEqual(bridged[list], [...vocab[list]], list);
+    assert.deepEqual([...ORDERED].sort(), [...ROWS.map((r) => r.vocab), 'finishNames', 'finishAxisNames'].sort(), 'ORDERED lists exactly the rows\' lists and the finish rule\'s');
   });
 
   test('every rule id is `deck/` + its lint-core rule, and lint-core reports that rule on the same typo', () => {
@@ -42,7 +44,7 @@ describe('the front-matter register family', () => {
       assert.equal(src.slice(found[0].span.from, found[0].span.to), typo);
       assert.match(found[0].hint, new RegExp(names[0]));
     }
-    assert.equal(rules.length, ROWS.length);
+    assert.equal(rules.length, ROWS.length + 1, 'the rows, and the finish rule');
   });
 
   test('the did-you-mean takes the first name at the best distance, so the order decides a tie', () => {
@@ -59,15 +61,22 @@ describe('the front-matter register family', () => {
   });
 
   test('a bare register reads its value past a trailing comment, as the engine does (lint-core did not)', () => {
-    const src = deck('finish: hallo  # note');
-    assert.deepEqual(lintText(src, vocab).filter((f) => f.rule === 'unknown-finish'), []);
-    const found = lintDeck(src, { vocab });
-    assert.deepEqual(found.map((f) => f.rule), ['deck/unknown-finish']);
-    assert.equal(fixDeck(src, { vocab }).text, deck('finish: halo  # note'));
+    const src = deck('drawing: sketchy  # note');
+    assert.deepEqual(lintText(src, vocab).filter((f) => f.rule === 'unknown-drawing'), []);
+    assert.deepEqual(lintDeck(src, { vocab }).map((f) => f.rule), ['deck/unknown-drawing']);
+    assert.equal(fixDeck(src, { vocab }).text, deck('drawing: sketch  # note'));
+    // `finish:` reads past it in both now: the two share one reading (rules/front-matter/finish-words.js).
+    const fin = deck('finish: hallo  # note');
+    assert.deepEqual(lintText(fin, vocab).filter((f) => f.rule === 'unknown-finish').map((f) => f.classToken), ['hallo']);
+    assert.deepEqual(lintDeck(fin, { vocab }).map((f) => f.rule), ['deck/unknown-finish']);
+    assert.equal(fixDeck(fin, { vocab }).text, deck('finish: halo  # note'));
     // Mismatched quotes: the engine reads no name and keeps the default; lint-core named the word, and so does the port.
     assert.deepEqual(lintDeck(deck(`drawing: "sketchy'`), { vocab }).map((f) => f.rule), ['deck/unknown-drawing']);
     // A value that is not a bare name still reads as none.
-    assert.deepEqual(lintDeck(deck('finish: two words'), { vocab }), []);
+    assert.deepEqual(lintDeck(deck('drawing: two words'), { vocab }), []);
+    // `finish:` takes three words, so each word it does not know is its own finding.
+    assert.deepEqual(lintDeck(deck('finish: atrium 40 clear'), { vocab }), []);
+    assert.deepEqual(lintDeck(deck('finish: atrium 40 clearr'), { vocab }).map((f) => f.rule), ['deck/unknown-finish']);
   });
 
   test('`key :` is the key, and an indented line stands in only for a loose register', () => {
@@ -132,8 +141,24 @@ describe('the front-matter register family', () => {
         }
       }
     }
+    // `finish:` is its own rule since it took a strength and a mask (2026-12-16-vocabulary-rename.md): the same
+    // table, with axis words for its several-words shape, and the same two lists lint-core reads.
+    const fin = { typo: 'atriumm', known: 'atrium', upper: 'ATRIUM', dq: '"atriumm"', sq: "'atriumm'", mixq: '"atriumm\'', comment: 'atriumm  # c', words: 'atrium 40 clear', axisTypo: 'atrium 40 clearr', doubled: 'atrium 40 60', empty: '', hash: '# c' };
+    for (const [vn, v] of Object.entries(fin)) {
+      for (const [ln, layout] of Object.entries(layouts)) {
+        const src = layout(`finish: ${v}`.trimEnd(), 'atrium');
+        const mine = lintDeck(src, { vocab }).filter((f) => f.rule === 'deck/unknown-finish').map(key);
+        if (ln === 'blockBody') {
+          assert.deepEqual(mine, [], `unknown-finish ${vn}/${ln}: a block scalar's body is never read`);
+          continue;
+        }
+        const theirs = lintText(src, vocab).filter((f) => f.rule === 'unknown-finish').map(key);
+        assert.deepEqual(mine.sort(), theirs.sort(), `unknown-finish ${vn}/${ln}`);
+        compared++;
+      }
+    }
     // 1344 since the five spectrum rows left for the axis-register checker (2026-11-21-spectrum-keys.md); 1272 since
-    // `cards:` retired for `align:` (whose words the axis-register family checks).
+    // `cards:` retired for `align:` (whose words the axis-register family checks); 1296 since `finish:` left the rows.
     assert.ok(compared > 1250, `compared ${compared}`);
   });
 });

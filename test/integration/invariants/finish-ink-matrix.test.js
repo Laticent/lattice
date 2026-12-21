@@ -90,7 +90,7 @@ describe('--field-accent reads against --fin-canvas on every accent-field cover,
       const html =
         `<style>${css}\n${bundle}</style><article class="lattice">` +
         all.map(({ cls, attrs }, i) =>
-          `<section id="s${i}" class="${cls} finish finish-atrium"${attrs}><div class="backdrop"></div>` +
+          `<section id="s${i}" class="${cls} finish finish-atrium"${attrs}><div class="finish-layer"></div>` +
           `<span id="c${i}" style="background-color:var(--fin-canvas);display:block;width:4px;height:4px"></span>` +
           `<span id="k${i}" style="background-color:var(--field-accent);display:block;width:4px;height:4px"></span>` +
           `<span id="b${i}" style="background-image:var(--sp-fill-solid-h);display:block;width:4px;height:4px"></span></section>`,

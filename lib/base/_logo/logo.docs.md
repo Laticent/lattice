@@ -137,7 +137,7 @@ serves every render path and the emulator's second call is gone.
 **The mark is the section's first child, and that is load-bearing for the injectors, not
 for the CSS.** `applyDeckLogoToHtml` therefore runs LAST of the section-level chrome
 injectors — after `applyImageStructure` (which would otherwise fold the mark into
-`.image-text`) and after `applyBackdropToHtml` (whose finish wrapper would otherwise sit
+`.image-text`) and after `applyFinishLayerToHtml` (whose finish wrapper would otherwise sit
 in front of it). The first draft of this change ran it first and identified "already has
 a mark" by position, which on a `finish` slide is exactly where the backdrop wrapper
 lands: the emulator's second pass looked, saw a backdrop, and stacked a SECOND logo at

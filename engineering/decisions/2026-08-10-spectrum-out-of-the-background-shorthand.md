@@ -115,7 +115,7 @@ it — but it had to be checked rather than assumed.
 **The first draft of this section checked it by hand and got it wrong twice**, which is
 worth recording because the conclusion was right and the reasoning was not. It listed six
 competing rules and claimed (a) every rule setting `background` on these selectors uses the
-shorthand and (b) the finish layer paints only on a `section.finish > .backdrop` child and
+shorthand and (b) the finish layer paints only on a `section.finish > .finish-layer` child and
 so never competed. An independent checker refuted both: three rules set a **`background-image`
 longhand** directly on the section — `base.finish.css`'s `section.finish-none,
 section.backdrop-none` and `base.treatments.css`'s `tint-*`/`mark-*` rule — and the first of

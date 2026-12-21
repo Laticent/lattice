@@ -63,7 +63,7 @@ describe('--fin-canvas resolves to the painted surface, on every bookend × canv
       cases
         .map(
           (cls, i) =>
-            `<section id="s${i}" class="${cls} finish finish-atrium"><div class="backdrop"></div>` +
+            `<section id="s${i}" class="${cls} finish finish-atrium"><div class="finish-layer"></div>` +
             `<span id="p${i}" style="background-color:var(--fin-canvas);display:block;width:4px;height:4px"></span></section>`,
         )
         .join('') +
@@ -936,7 +936,7 @@ describe('--fin-canvas follows the painted surface across every modifier the bun
             .map(
               ({ cls, child, attr }, j) =>
                 `<section id="x${j}" class="${cls} finish finish-atrium"${attr ? ` ${attr}` : ''}>` +
-                `<div class="backdrop"></div>${child}` +
+                `<div class="finish-layer"></div>${child}` +
                 `<span id="y${j}" style="background-color:var(--fin-canvas);display:block;width:4px;height:4px"></span></section>`,
             )
             .join('') +

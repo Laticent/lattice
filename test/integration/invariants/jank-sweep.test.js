@@ -226,7 +226,7 @@ describe('check-jank measures what it claims to measure', { skip: skipWithoutChr
   });
 
   test('a deck finish is the page behind the slide, not ink that swallows every step', () => {
-    // A `finish:` injects a full-bleed `div.backdrop` into every section. Read as ink, it
+    // A `finish:` injects a full-bleed `div.finish-layer` into every section. Read as ink, it
     // pinned the ink box to the whole slide on every step, so a heading growing from one
     // line to five moved nothing and every verdict was vacuous: the preset judging gate
     // (tools/preset-gate.js) could not sweep any preset that sets a finish.

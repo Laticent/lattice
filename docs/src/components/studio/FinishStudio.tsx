@@ -109,7 +109,7 @@ export function FinishStudio({
 	const [exporting, setExporting] = React.useState(false);
 	// The BAKED backdrop layer — the finish's FIFTH layer (2026-07-01 decision doc,
 	// revised): `strength` (0–1) + `clearance` live on the recipe and are EMITTED into the
-	// generated CSS as `--fin-backdrop-*` (generateFinishCss → backdropSlots), exactly like
+	// generated CSS as `--fin-*` (generateFinishCss → backdropSlots), exactly like
 	// wash / texture / mark / edge. The specimen previews the finish AT its baked backdrop
 	// (WYSIWYG) straight from `previewCss` — no separate injection. A deck author later
 	// overrides it through `finish-override:` (StudioShell). A full/absent value = no baked

@@ -137,7 +137,7 @@ const runRuntimeFetched = async (fmLines) => {
   // between the runtime's callbacks — every state a frame could paint — where a
   // 10 ms poll on the real clock saw only the states its ticks happened to hit.
   const section = document.querySelector('section.gantt');
-  const hasBackdrop = () => section.querySelectorAll(':scope > .backdrop').length;
+  const hasBackdrop = () => section.querySelectorAll(':scope > .finish-layer').length;
   const wantsBackdrop = () => section.className.split(/\s+/).includes('finish');
   let backdropGap = false;
   // Only meaningful once the chart exists and the finish register has landed —
@@ -282,9 +282,9 @@ describe('runtime mode-geometry parity — the FETCH FALLBACK converges too (#16
   });
 
   test('a rebuilt chart still has its finish backdrop by the end of the pass', async () => {
-    // The rebuild writes `innerHTML`, and the `.backdrop` wrapper is the
+    // The rebuild writes `innerHTML`, and the `.finish-layer` wrapper is the
     // section's first child rather than part of the transform's own output — so
-    // it goes with the write. `injectBackdrops` runs at the TOP of a pass, which
+    // it goes with the write. `injectFinishLayers` runs at the TOP of a pass, which
     // meant nothing restored it until the MutationObserver's 150ms debounce
     // brought the next pass round, and the finish popped in late on chart slides
     // only. Found by the checker on this diff; the fix re-injects after the
@@ -306,7 +306,7 @@ describe('runtime mode-geometry parity — the FETCH FALLBACK converges too (#16
   // silently go from one transform pass to two with the whole suite still
   // green. The property the record calls "the whole design" was unguarded; this
   // is the guard. Counts DISTINCT `.chart-body` element identities rather than
-  // insertions — `injectBackdrops` re-parents nodes, so a naive insertion count
+  // insertions — `injectFinishLayers` re-parents nodes, so a naive insertion count
   // reads high.
   test('the instrumentation anchor still exists — otherwise the two tests below count nothing', () => {
     assert.ok(RUNTIME_SRC.includes(PASS_ANCHOR), `${PASS_ANCHOR} not found in the shipped bundle`);

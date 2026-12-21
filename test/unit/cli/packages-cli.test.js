@@ -490,6 +490,9 @@ describe('usedFinishNames: the saved finishes a deck uses (LATTICE-FILE-1.0 §4)
     assert.deepEqual([...usedFinishNames('---\nfinish: mine\n---\n# A\n')], ['mine']);
     assert.deepEqual([...usedFinishNames(`---\nfinish: ${shipped}\n---\n# A\n`)], []);
     assert.deepEqual([...usedFinishNames('# A\n')], []);
+    // A strength or mask names no finish: neither the deck line's nor a slide's (failing arm: drop the
+    // isFinishAxisToken skip and `40`, `clear` and `spot-tr` are listed as saved finishes to carry).
+    assert.deepEqual([...usedFinishNames('---\nfinish: finish-mine 40 clear\n---\n\n<!-- @meta{class=finish-60 finish-spot-tr finish-two} -->\n# A\n')].sort(), ['mine', 'two']);
   });
 });
 

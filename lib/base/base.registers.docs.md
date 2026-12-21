@@ -36,8 +36,7 @@ model, see `design/concepts.md`.
 |---|---|---|
 | [`theme:`](#the-theme-front-matter-register-a-named-look) | A named look that sets the backdrop, alignment and accent registers below at once | `classic` |
 | [`drawing:`](#the-drawing-front-matter-register-rendering-mode) | The deck's rendering hand — clean, sketch, sketch-headings | `clean` |
-| [`finish:`](#the-finish-front-matter-register-backdrop) | The palette-blind backdrop layer painted behind content | `none` |
-| [`backdrop:`](#restraining-a-finish--backdrop) | Dims or masks whatever finish is applied, deck-wide or per slide | *(none)* |
+| [`finish:`](#the-finish-front-matter-register-backdrop) | The palette-blind backdrop layer painted behind content, then its [strength and mask](#restraining-a-finish--strength-and-mask-on-finish) | `none` |
 | [`split:`](#the-split-front-matter-divider) | How the deck is divided into slides | `headings` (and `---`) |
 | [`stamp-shape:` / `status-shape:`](#the-stamp-shape--status-shape-front-matter-registers-marker-shape) | The marker shape and its tone | *(none)* |
 | [`spectrum:` / `card-spectrum:` / `trim-spectrum:`](#the-spectrum-keys-spectrum-card-spectrum-and-trim-spectrum) | The stripe on the slide edge and on each card (style, edge, weight), and the accent on the structure | *(none)* |
@@ -113,7 +112,7 @@ reader answers with the theme's value, and `theme:` itself is read top-level onl
 and the Studio agree by construction.
 
 **A theme may also recommend** `palette:` (the palette), `color-mode:`, `drawing:` (the rendering
-hand), `chart-finish:`, `color-intensity:` and `backdrop:`. Each of the four shipped themes names `palette: cuoio`, the
+hand), `chart-finish:` and `color-intensity:`. Each of the four shipped themes names `palette: cuoio`, the
 house default, so a deck renders in the same palette with or without its theme; the other recommendations arrive with the
 deck-theme work (`engineering/decisions/2026-11-20-deck-preset-study.md`). A recommendation is weaker than
 anything the author writes: the deck's own key wins, a `-dark` palette keeps its color mode, and the Studio never removes your `palette:` or
@@ -305,11 +304,11 @@ one member per page — or a carousel's re-authored pages), the splitter replace
 page's layout class. The canvas axis and the deck's **surface registers** survive that
 swap as classes: `finish`/`finish-*`/`no-finish`, `drawing:`, `stamp-shape:`/`status-shape:`, every
 `spectrum*` register, `slide-corners:`, `fit:`, `heading-rule:`, `eyebrow:`, `inline-code:`,
-`headline-align:`, `card-lift:` and `backdrop:`. Two registers stay behind, because they describe how ONE
+`headline-align:` and `card-lift:` (a finish's strength and mask ride with `finish-*`). Two registers stay behind, because they describe how ONE
 layout composes and the cover is a different layout: `claim:` and `align:`. They reach
 the page as `data-split-mods` like any other authored modifier. The list lives in
 `lib/core/surface-registers.js`, built from each register's own token list. The split
-re-injects the `.backdrop` wrapper on the pages it builds, so a cover really paints its
+re-injects the `.finish-layer` wrapper on the pages it builds, so a cover really paints its
 finish (#2305).
 
 **On an accent-field cover the finish draws in the cover's own ink.** Every built-in finish
@@ -343,45 +342,48 @@ interpolate toward transparent-black → a gray cloud (the browser hides it, the
 PDF does not). Patterns are therefore uniform and faint (thin opaque lines with
 `transparent` gaps), not directionally faded.
 
-### Restraining a finish — `backdrop:`
+### Restraining a finish — strength and mask on `finish:`
 
-A finish can overpower the words on a slide. `backdrop:` pulls **any** finish back, built-in
-or made in the Foundry, without changing the finish itself. It takes up to two words, one per axis:
+A finish can overpower the words on a slide. The second and third words of `finish:` pull **any**
+finish back, built-in or made in the Foundry, without changing the finish itself. `finish:` takes up
+to three words, one per axis: the finish's name, a strength and a mask (`finish: atrium 40 clear`).
+An axis the deck leaves out falls back to the theme's word on that axis, then the default, so
+`finish: 40` under Editorial dims its ledger. No finish may be named for a strength or mask word.
 
 | Axis | Deck value | Per-slide class | Effect |
 |---|---|---|---|
-| Strength | `20` `40` `60` `80` | `backdrop-20` … `backdrop-80` | The whole finish at that opacity |
-| Strength | `full` | `backdrop-full` | Full strength, discarding a finish's own baked dim |
-| Mask | `clear` | `backdrop-clear` | The frame's content box (eyebrow, heading and body) is clean canvas; the finish reads only in the margin, fading in softly on screen and in the PDF, HTML and image exports alike. On a `split-panel` or `split-compare` slide it clears behind the content of the side with the cards |
-| Mask | `spot-tl` `spot-t` `spot-tr` `spot-l` `spot-c` `spot-r` `spot-bl` `spot-b` `spot-br` | `backdrop-spot-<pos>` | The finish shows in one window at that anchor, and nowhere else |
-| Mask | `open` | `backdrop-open` | No mask, discarding a finish's own baked clearance or spotlight |
-| Mask | `clear-footer` | `backdrop-clear-footer` | A keep-out for a pattern finish (a grid, dots, ruled lines). The finish keeps running behind the content and steps aside only for the footer band: the footer text, the section rail and the page number sit on clean canvas, and the pattern fades back in above them. The band clears whether or not a slide draws its footer, so the pattern's lower edge holds still |
-| Mask | `clear-hero` | `backdrop-clear-hero` | `clear-footer`, and on a `big-number` slide the content box as well, so the pattern never runs under the hero number. Elsewhere it is `clear-footer`, so one deck line serves a whole patterned deck |
+| Strength | `20` `40` `60` `80` | `finish-20` … `finish-80` | The whole finish at that opacity |
+| Strength | `full` | `finish-full` | Full strength, discarding a finish's own baked dim |
+| Mask | `clear` | `finish-clear` | The frame's content box (eyebrow, heading and body) is clean canvas; the finish reads only in the margin, fading in softly on screen and in the PDF, HTML and image exports alike. On a `split-panel` or `split-compare` slide it clears behind the content of the side with the cards |
+| Mask | `spot-tl` `spot-t` `spot-tr` `spot-l` `spot-c` `spot-r` `spot-bl` `spot-b` `spot-br` | `finish-spot-<pos>` | The finish shows in one window at that anchor, and nowhere else |
+| Mask | `open` | `finish-open` | No mask, discarding a finish's own baked clearance or spotlight |
+| Mask | `clear-footer` | `finish-clear-footer` | A keep-out for a pattern finish (a grid, dots, ruled lines). The finish keeps running behind the content and steps aside only for the footer band: the footer text, the section rail and the page number sit on clean canvas, and the pattern fades back in above them. The band clears whether or not a slide draws its footer, so the pattern's lower edge holds still |
+| Mask | `clear-hero` | `finish-clear-hero` | `clear-footer`, and on a `big-number` slide the content box as well, so the pattern never runs under the hero number. Elsewhere it is `clear-footer`, so one deck line serves a whole patterned deck |
 
 ```markdown
 ---
-finish: atrium
-backdrop: 40 clear
+finish: atrium 40 clear
 ---
 
-<!-- @meta{class=backdrop-full} -->
+<!-- @meta{class=finish-full} -->
 ```
 
-The deck line stamps `backdrop-40 backdrop-clear` on every slide. The slide above keeps the
+The deck line stamps `finish-40 finish-clear` on every slide. The slide above keeps the
 deck's `clear` and replaces only its strength. A slide's token on one axis evicts the deck's
 token on that axis and leaves the other alone.
 
-**Most specific wins:** a slide class, then the deck's `backdrop:`, then the value a
+**Most specific wins:** a slide class, then the deck's `finish:` word on that axis, then the value a
 Foundry finish baked in (and `finish-override:` still tunes that baked value).
-`backdrop:` is inert on a slide without a finish; `no-finish` is still how a slide drops the
+A strength or mask is inert on a slide without a finish; `no-finish` is still how a slide drops the
 finish entirely. The values are fixed steps and anchors on purpose: a class cannot carry a
 free number without an inline style. Bake an exact value into a finish in Foundry instead.
-An unknown word, or a second word on one axis, is flagged as `unknown-backdrop`. The old
-multi-line `backdrop:` map form is retired and earns `retired-backdrop-key`. Kernel:
-`lib/core/resolve-backdrop.js`; CSS: `lib/base/base.finish.css` § BACKDROP REGISTER; record:
+An unknown word, or a second word on one axis, is flagged as `unknown-finish`. Before the
+vocabulary rename the two axes had a key of their own; `lattice lint --fix` and the Studio move the
+old key's words onto `finish:` (`key-renamed`). Kernel:
+`lib/core/resolve-finish.js`; CSS: `lib/base/base.finish.css` § BACKDROP REGISTER; record:
 `engineering/decisions/2026-09-26-backdrop-register.md`.
 
-Both registers are **open** (`lib/core/resolve-finish.js` for backdrops,
+Both registers are **open** (`lib/core/resolve-finish.js` for finishes,
 `lib/core/resolve-drawing.js` for the mode) and read by all three render paths.
 An unrecognized value (e.g. `finish: atriumm` or `drawing: sketchh`) resolves to no
 classes — so it would silently ship the baseline — which is why `npm run

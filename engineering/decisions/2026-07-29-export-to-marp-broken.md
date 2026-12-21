@@ -523,12 +523,12 @@ The lift runs after localization, so the URL it embeds is the bundle's own
 doesn't carry would have been the same class of defect as the un-localized `logo:`.
 
 The DOM mirror needs two keep-outs the string version does not: `.image-scrim` and
-`.backdrop`. Both are ordering artifacts rather than a difference of intent — on the
+`.finish-layer`. Both are ordering artifacts rather than a difference of intent — on the
 engine path the scrim is injected AFTER the fold and the backdrop after that, so
 neither can be present; in the runtime the registry's scrim adapter and
-`injectBackdrops()` both run BEFORE it. Folding the backdrop in would bury it and
-break `section.finish > .backdrop`, which is precisely the hazard the engine avoids
-by ordering alone (see the comment on `applyBackdropToHtml` in lib/engine/index.js).
+`injectFinishLayers()` both run BEFORE it. Folding the backdrop in would bury it and
+break `section.finish > .finish-layer`, which is precisely the hazard the engine avoids
+by ordering alone (see the comment on `applyFinishLayerToHtml` in lib/engine/index.js).
 
 **And a count that was wrong the whole time.** `marp-independence.md`, the
 `gotchas.md` register row, and the exporter header all said "six enumerated

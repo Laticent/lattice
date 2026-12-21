@@ -313,7 +313,8 @@
       "pattern": "(?<![\\w-])backdrop-(20|40|60|80|full|clear-footer|clear-hero|clear|open|spot-(?:tl|tr|bl|br|t|l|c|r|b))\\b",
       "replace": "finish-$1",
       "retired": true,
-      "note": "Lands in the same commit as the hand change to the class generator (lib/core/resolve-backdrop.js makeRegister('backdrop') → the finish key's axes), or the selectors and the emitted classes disagree."
+      "axisWords": ["20", "40", "60", "80", "full", "clear", "open", "spot-tl", "spot-t", "spot-tr", "spot-l", "spot-c", "spot-r", "spot-bl", "spot-b", "spot-br", "clear-footer", "clear-hero"],
+      "note": "Landed with the class generator's move (lib/core/resolve-backdrop.js makeRegister('backdrop') → the finish key's strength and mask, lib/core/resolve-finish.js). `finish-40` now names an axis, so no finish package may take one of `axisWords` as its name: --apply refuses the slice and --check fails while one does (`finishNameCollisions`)."
     },
     {
       "id": "finish-layer",

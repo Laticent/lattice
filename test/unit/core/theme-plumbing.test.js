@@ -1,6 +1,6 @@
 /**
  * THEME PLUMBING (P0) — the keys a theme RECOMMENDS (`palette`, `color-mode`, `mode`, `chart-finish`, `color-intensity`,
- * `backdrop`) and the theme TOKENS, wired through every path before any theme sets them.
+ * a finish's strength and mask) and the theme TOKENS, wired through every path before any theme sets them.
  * engineering/decisions/2026-11-20-deck-preset-study.md §5 D1 and D10, §8 Phase 0.
  *
  * No shipped theme sets these keys yet (they arrive in the later waves), so every arm runs on a
@@ -22,7 +22,8 @@ const { topLevelRegisterValue, frontMatterValue, withThemeTable, DECK_THEMES } =
 const { themeTokenClass, themeTokenClassFromFrontMatter, themeTokensCss, themeTokenProblem } = require(path.join(ROOT, 'lib/core/resolve-theme.js'));
 const { resolvePalette } = require(path.join(ROOT, 'lib/core/resolve-palette.js'));
 const { deckColorModeToken, readFrontMatterColorMode } = require(path.join(ROOT, 'lib/core/resolve-color-mode.js'));
-const { backdropClassesFromFrontMatter, readBackdrop } = require(path.join(ROOT, 'lib/core/resolve-backdrop.js'));
+const { finishAxisClassesFromFrontMatter, finishClassesFromFrontMatter, isFinishAxisToken } = require(path.join(ROOT, 'lib/core/resolve-finish.js'));
+const { ownFrontMatterValue } = fmk;
 const { chartFinishFromFrontMatter } = require(path.join(ROOT, 'lib/core/resolve-chart-finish.js'));
 const { withBundleFrontMatter } = require(path.join(ROOT, 'lib/export/bundle-front-matter.js'));
 const { readTheme } = require(path.join(ROOT, 'tools/export-marp.js'));
@@ -32,7 +33,7 @@ const { isSurfaceRegisterToken } = require(path.join(ROOT, 'lib/core/surface-reg
 const PROBE = {
   label: 'Probe',
   desc: 'test only',
-  values: { palette: 'cuoio', 'color-mode': 'dark', drawing: 'sketch', 'chart-finish': 'etch', 'color-intensity': 'vivid', backdrop: '40 clear', 'heading-rule': 'short' },
+  values: { palette: 'cuoio', 'color-mode': 'dark', drawing: 'sketch', 'chart-finish': 'etch', 'color-intensity': 'vivid', finish: 'atrium 40 clear', 'heading-rule': 'short' },
   tokens: { '--rule-w': '2px' },
 };
 const TABLE = { ...DECK_THEMES, probe: PROBE };
@@ -52,7 +53,7 @@ test('kernel: an absent or empty top-level key reads as the theme; a written one
     assert.equal(topLevelRegisterValue('theme: probe\npalette: indaco', 'palette'), 'indaco', 'the deck wins');
     assert.equal(topLevelRegisterValue('theme: probe\nfoo:\n  palette: indaco', 'palette'), 'cuoio', 'a nested theme: is not the deck key');
     assert.equal(topLevelRegisterValue('pptx:\n  theme: probe', 'palette'), null, 'a nested theme: drives nothing');
-    assert.equal(topLevelRegisterValue('theme: probe', 'backdrop'), '40 clear', 'multi-word, verbatim');
+    assert.equal(frontMatterValue('theme: probe', 'finish'), 'atrium 40 clear', 'multi-word, verbatim');
     assert.equal(frontMatterValue('theme: probe', 'chart-finish'), 'etch', 'a loose key');
     // Control: the same reads with no theme.
     assert.equal(topLevelRegisterValue('palette: indaco', 'palette'), 'indaco');
@@ -91,11 +92,12 @@ test('kernel: the color mode yields to the deck\'s own key and a -dark theme, ne
   assert.equal(deckColorModeToken('class: light'), '', 'control');
 });
 
-test('kernel: the backdrop render read takes the theme; the what-did-the-deck-write read does not', () => {
+test('kernel: the finish render read takes the theme per axis; the what-did-the-deck-write read does not', () => {
   withProbe(() => {
-    assert.deepEqual(backdropClassesFromFrontMatter('theme: probe'), ['backdrop-40', 'backdrop-clear']);
-    assert.deepEqual(backdropClassesFromFrontMatter('theme: probe\nbackdrop: 80'), ['backdrop-80']);
-    assert.equal(readBackdrop('theme: probe'), null, 'the linter-facing read sees only what the deck wrote');
+    assert.deepEqual(finishAxisClassesFromFrontMatter('theme: probe'), ['finish-40', 'finish-clear']);
+    // The deck's strength wins on its axis; the theme keeps the name and the mask.
+    assert.deepEqual(finishClassesFromFrontMatter('theme: probe\nfinish: 80'), ['finish', 'finish-atrium', 'finish-80', 'finish-clear']);
+    assert.equal(ownFrontMatterValue('theme: probe', 'finish'), null, 'the linter-facing read sees only what the deck wrote');
   });
 });
 
@@ -160,20 +162,20 @@ test('engine: the palette a theme names renders the palette a written `palette:`
   assert.equal(palette(deck(['theme: probe'])), null);
 });
 
-test('engine: the theme stamps its color mode, hand, marks, backdrop and token class on every slide', () => {
+test('engine: the theme stamps its color mode, hand, marks, finish and token class on every slide', () => {
   const engine = latticeEngine.createEngine();
   withProbe(() => {
     for (const cls of classesOf(engine.render(deck(['theme: probe'])).html)) {
-      for (const t of ['dark', 'sketch', 'chart-finish-etch', 'color-intensity-vivid', 'backdrop-40', 'backdrop-clear', 'theme-probe', 'heading-rule-short']) {
+      for (const t of ['dark', 'sketch', 'chart-finish-etch', 'color-intensity-vivid', 'finish-40', 'finish-clear', 'theme-probe', 'heading-rule-short']) {
         assert.ok(cls.includes(t), `${t} in ${cls.join(' ')}`);
       }
     }
     // Every key the deck writes wins over its recommendation.
-    const own = classesOf(engine.render(deck(['theme: probe', 'color-mode: light', 'drawing: clean', 'chart-finish: pigment', 'color-intensity: muted', 'backdrop: 80'])).html);
+    const own = classesOf(engine.render(deck(['theme: probe', 'color-mode: light', 'drawing: clean', 'chart-finish: pigment', 'color-intensity: muted', 'finish: 80'])).html);
     for (const cls of own) {
       assert.ok(cls.includes('color-light') && !cls.includes('dark'), cls.join(' '));
-      assert.ok(!cls.includes('sketch') && !cls.includes('chart-finish-etch') && !cls.includes('backdrop-40'), cls.join(' '));
-      assert.ok(cls.includes('backdrop-80'), cls.join(' '));
+      assert.ok(!cls.includes('sketch') && !cls.includes('chart-finish-etch') && !cls.includes('finish-40'), cls.join(' '));
+      assert.ok(cls.includes('finish-80') && cls.includes('finish-clear') && cls.includes('finish-atrium'), `the theme keeps the other axes: ${cls.join(' ')}`);
     }
     // A pre-1.0 `class: light` is refused: the theme's color mode applies (lint moves the word to `color-mode:`).
     for (const cls of classesOf(engine.render(deck(['theme: probe', 'class: light'])).html)) {
@@ -182,7 +184,7 @@ test('engine: the theme stamps its color mode, hand, marks, backdrop and token c
   });
   // Control: the shipped themes stamp none of it.
   for (const cls of classesOf(engine.render(deck(['theme: editorial'])).html)) {
-    assert.ok(!cls.some((t) => t.startsWith('theme-') || t === 'dark' || t === 'sketch' || t.startsWith('backdrop-')), cls.join(' '));
+    assert.ok(!cls.some((t) => t.startsWith('theme-') || t === 'dark' || t === 'sketch' || isFinishAxisToken(t)), cls.join(' '));
   }
 });
 
@@ -234,12 +236,12 @@ function runtimeWithProbe(deckSource, markup) {
   return new Promise((r) => setTimeout(() => r(dom.window.document), 1000));
 }
 
-test('runtime: stamps the theme color mode, backdrop and token class from a baked block', async () => {
+test('runtime: stamps the theme color mode, finish and token class from a baked block', async () => {
   const markup = '<section class="content"><h2>One</h2></section>';
   const on = await runtimeWithProbe(deck(['theme: probe']), markup);
   const cls = on.querySelector('section').className.split(/\s+/);
-  for (const t of ['dark', 'backdrop-40', 'backdrop-clear', 'theme-probe', 'heading-rule-short']) assert.ok(cls.includes(t), `${t} in ${cls.join(' ')}`);
+  for (const t of ['dark', 'finish-atrium', 'finish-40', 'finish-clear', 'theme-probe', 'heading-rule-short']) assert.ok(cls.includes(t), `${t} in ${cls.join(' ')}`);
   const off = await runtimeWithProbe(deck(['theme: editorial']), markup);
   const offCls = off.querySelector('section').className;
-  assert.ok(!/\b(dark|theme-|backdrop-)/.test(offCls), `control: ${offCls}`);
+  assert.ok(!/\b(dark|theme-|finish-40|finish-clear)\b/.test(offCls), `control: ${offCls}`);
 });

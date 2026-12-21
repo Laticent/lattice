@@ -56,7 +56,7 @@ describe('finish-generate', () => {
 	const exportFace = (css: string): string =>
 		[...screenBlock(css).matchAll(/(--fin-[a-z-]+)-opaque:([^;]*);/g)].map((m) => `${m[1]}:${m[2]};`).join('\n');
 	// A CSS mask PROPERTY (`mask:`, `mask-image:`, `-webkit-mask-*:`), which PDFKit drops. The
-	// `--fin-backdrop-mask` custom property is a background layer, not a mask, so it is allowed.
+	// `--fin-mask` custom property is a background layer, not a mask, so it is allowed.
 	const MASK_PROPERTY = /(^|[\s;{])(-webkit-)?mask(-[a-z]+)?\s*:/i;
 	// Pull one slot's value out of a rule (e.g. `--fin-wash`). The slot value runs to
 	// the terminating `;` (color-mix has no `;` inside it).
@@ -189,27 +189,29 @@ describe('finish-generate', () => {
 		expect(coerceRecipe({ backdrop: { spotlight: '' } }).backdrop).toBeUndefined();
 	});
 
-	it('BAKES the backdrop layer into the generated CSS as deck-overridable --fin-backdrop-* tokens', () => {
+	it('BAKES the backdrop layer into the generated CSS as deck-overridable --fin-* tokens', () => {
+		// The baked paint-layer tokens (`--fin-backdrop-*` before the finish rename); `--fin-canvas` and the rest are not these.
+		const BAKED_FINISH_LAYER = /--fin-(?:strength|mask|mask-opaque|veil-weight|clear-scrim|dim-scrim)\b/;
 		const css = generateFinishCss('x', coerceRecipe({ backdrop: { strength: 0.5, clearance: true } }));
-		expect(css).toMatch(/--fin-backdrop-strength:\s*0\.50/); // baked strength
+		expect(css).toMatch(/--fin-strength:\s*0\.50/); // baked strength
 		// clearance switches on the shared content-box layer (base.finish.css), not the old ellipse
-		expect(css).toMatch(/--fin-backdrop-clear-scrim:\s*var\(--backdrop-clear-fill\)/);
-		expect(css).not.toMatch(/--backdrop-clear-mask/);
+		expect(css).toMatch(/--fin-clear-scrim:\s*var\(--finish-clear-fill\)/);
+		expect(css).not.toMatch(/--finish-clear-mask/);
 		// only the baked axes appear
 		const strengthOnly = generateFinishCss('x', coerceRecipe({ backdrop: { strength: 0.5 } }));
-		expect(strengthOnly).toMatch(/--fin-backdrop-strength/);
-		expect(screenBlock(strengthOnly)).not.toMatch(/--fin-backdrop-mask/);
+		expect(strengthOnly).toMatch(/--fin-strength/);
+		expect(screenBlock(strengthOnly)).not.toMatch(/--fin-mask/);
 		// a baked mask switches strength to the veil (poppler wedge); strength alone stays opacity
-		expect(css).toMatch(/--fin-backdrop-veil-weight:\s*1/);
-		expect(css).toMatch(/--fin-backdrop-dim-scrim:\s*var\(--backdrop-veil-fill\)/);
-		expect(strengthOnly).not.toMatch(/--fin-backdrop-veil-weight/);
+		expect(css).toMatch(/--fin-veil-weight:\s*1/);
+		expect(css).toMatch(/--fin-dim-scrim:\s*var\(--finish-veil-fill\)/);
+		expect(strengthOnly).not.toMatch(/--fin-veil-weight/);
 		const spotOnly = generateFinishCss('x', coerceRecipe({ backdrop: { spotlight: { x: 50, y: 50, radius: 30 } } }));
-		expect(spotOnly).toMatch(/--fin-backdrop-veil-weight:\s*1/);
+		expect(spotOnly).toMatch(/--fin-veil-weight:\s*1/);
 		// a plain finish (no baked backdrop) bakes none (its print flip still names the mask slot;
 		// with no mirror declared it resolves to `none`)
-		expect(screenBlock(generateFinishCss('x', coerceRecipe({ wash: { type: 'grid' } })))).not.toMatch(/--fin-backdrop/);
+		expect(screenBlock(generateFinishCss('x', coerceRecipe({ wash: { type: 'grid' } })))).not.toMatch(BAKED_FINISH_LAYER);
 		// full strength (=1) is the default → not baked
-		expect(screenBlock(generateFinishCss('x', coerceRecipe({ backdrop: { strength: 1 } })))).not.toMatch(/--fin-backdrop/);
+		expect(screenBlock(generateFinishCss('x', coerceRecipe({ backdrop: { strength: 1 } })))).not.toMatch(BAKED_FINISH_LAYER);
 	});
 
 	it('re-points a baked SPOTLIGHT mask to its opaque mirror for print only; the Studio raster keeps the feather', () => {
@@ -219,27 +221,27 @@ describe('finish-generate', () => {
 		// EXPORT_FACES table the engine's flip is written from, so it names the mask slot for every
 		// finish. A finish with no spotlight declares no mirror, so the flip resolves to `none`,
 		// as the engine flip did for it before. A baked CLEARANCE is a separate layer
-		// (`--fin-backdrop-clear-scrim`) whose export face lives in base.finish.css.
+		// (`--fin-clear-scrim`) whose export face lives in base.finish.css.
 		const css = generateFinishCss('x', coerceRecipe({ backdrop: { spotlight: { x: 50, y: 50, radius: 30 } } }));
 		const print = css.slice(css.indexOf('@media print'), css.indexOf(':where('));
-		expect(print).toMatch(/--fin-backdrop-mask:\s*var\(--fin-backdrop-mask-opaque,\s*none\)/); // @media print
+		expect(print).toMatch(/--fin-mask:\s*var\(--fin-mask-opaque,\s*none\)/); // @media print
 		// The Studio raster (html-to-image) draws the feathered radial cleanly; the hard mirror
 		// printed a solid-edged window in every Studio download (backdrop-register.md §4.8).
 		const exporting = css.slice(css.indexOf(':where('));
-		expect(exporting).not.toMatch(/--fin-backdrop-mask/); // .lattice-exporting
+		expect(exporting).not.toMatch(/--fin-mask/); // .lattice-exporting
 		// a clearance or a plain finish bakes no mask and no mirror
-		expect(screenBlock(generateFinishCss('x', coerceRecipe({ backdrop: { clearance: true } })))).not.toMatch(/--fin-backdrop-mask/);
-		expect(screenBlock(generateFinishCss('x', coerceRecipe({ wash: { type: 'grid' } })))).not.toMatch(/--fin-backdrop-mask/);
+		expect(screenBlock(generateFinishCss('x', coerceRecipe({ backdrop: { clearance: true } })))).not.toMatch(/--fin-mask/);
+		expect(screenBlock(generateFinishCss('x', coerceRecipe({ wash: { type: 'grid' } })))).not.toMatch(/--fin-mask/);
 	});
 
 	it('BAKES a spotlight window mask (rich feather + opaque hard mirror), taking precedence over clearance', () => {
 		const css = generateFinishCss('x', coerceRecipe({ backdrop: { clearance: true, spotlight: { x: 70, y: 35, radius: 38 } } }));
 		// the reveal window is emitted with clamped coords, NOT the clearance shared shape
-		expect(css).toMatch(/--fin-backdrop-mask:\s*radial-gradient\(ellipse 38% 38% at 70% 35%, transparent 42%, var\(--fin-canvas, var\(--bg\)\) 96%\)/);
-		expect(css).toMatch(/--fin-backdrop-mask-opaque:\s*radial-gradient\(ellipse 38% 38% at 70% 35%, transparent 70%, var\(--fin-canvas, var\(--bg\)\) 70%\)/);
-		expect(css).not.toMatch(/--backdrop-clear-mask/); // spotlight won — clearance shape not used
+		expect(css).toMatch(/--fin-mask:\s*radial-gradient\(ellipse 38% 38% at 70% 35%, transparent 42%, var\(--fin-canvas, var\(--bg\)\) 96%\)/);
+		expect(css).toMatch(/--fin-mask-opaque:\s*radial-gradient\(ellipse 38% 38% at 70% 35%, transparent 70%, var\(--fin-canvas, var\(--bg\)\) 70%\)/);
+		expect(css).not.toMatch(/--finish-clear-mask/); // spotlight won — clearance shape not used
 		// only the print rule flips the spotlight mask to its hard mirror; the Studio raster keeps the feather
-		expect((css.match(/--fin-backdrop-mask:\s*var\(--fin-backdrop-mask-opaque, none\)/g) || []).length).toBe(1);
+		expect((css.match(/--fin-mask:\s*var\(--fin-mask-opaque, none\)/g) || []).length).toBe(1);
 	});
 
 	it('mergeFinishOverride swaps a baked clearance for a deck spotlight (triple string)', () => {
@@ -266,7 +268,7 @@ describe('finish-generate', () => {
 		// an empty override is a no-op
 		expect(mergeFinishOverride(base, {})).toEqual(base);
 		// regenerating with the merged recipe reflects the override in the baked tokens
-		expect(screenBlock(generateFinishCss('x', mergeFinishOverride(base, { backdrop: { clearance: 'off' } })))).not.toMatch(/--fin-backdrop-(mask|clear-scrim)/);
+		expect(screenBlock(generateFinishCss('x', mergeFinishOverride(base, { backdrop: { clearance: 'off' } })))).not.toMatch(/--fin-(mask|clear-scrim)/);
 	});
 
 	it('generateSwatch returns a usable background string for every built-in finish', () => {

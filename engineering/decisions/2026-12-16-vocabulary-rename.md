@@ -356,6 +356,36 @@ Recorded verbatim on #4273 with their event ids.
   `dist/lattice.css` bytes), and unrelated presets (size, motion, pace, ELK, Lighthouse).
 - **The lint gate's code did not change.** The deck-facts lock was re-baselined (52 names, catalog 1).
 
+### 6.5 Calls made while doing R7 (open to the owner on the card)
+
+- **A baked finish's variables are `--fin-*`, not `--finish-*`.** The engine's own layer now owns `--finish-*`, so
+  the two would collide. A saved finish's CSS from before the rename, pasted into a deck, loses its baked strength
+  and mask; that is the clean break.
+- **An unknown word on `finish:` is a misspelled name**, so the name gets no theme fallback and lint says
+  `unknown-finish`. A known strength or mask word with no name still takes the name from the theme.
+- **Lint and the Studio share one word merge** (`mergeFinishWords` in `lib/finishes/finish-key-merge.js`) and keep
+  their own line handling; a test holds `--fix` output equal to the Studio's fold. One shared line planner, as in
+  R6, cannot load through the dev server's one-level `require`.
+- **A finish may not be named for an axis word.** `finish-generate`, the finish schema, `packages add` and the
+  Studio's finish library append `-custom`, as the reserved theme names do.
+- **Only the last `backdrop:` line moves.** The engine read only the last one, so earlier lines are deleted, not
+  merged: `backdrop: 20 clear` then `backdrop: 60` becomes `finish: <name> 60`, as it rendered.
+- **An old per-slide `backdrop-<word>` class is renamed by lint `--fix`**, as earlier class renames were. A
+  `finish-<x>` that looks like an axis word but is not one (`finish-50`, `finish-spot-x`) is flagged with a near miss.
+  In the CLI, which cannot see Studio-saved finishes, a saved finish named like `clear-sky` used on one slide is
+  flagged too; deck-wide `finish:` is not affected.
+- **A Marp bundle of a deck with a saved finish keeps the strength and mask** and drops only the saved name.
+- **The playground keeps one Finish select (the name)** and keeps the strength and mask words when it changes. It
+  reads the line with the engine's own parse.
+- **Not migrated, and it breaks:** a Studio finish saved before R7 under an axis word (`clear`, `full`, `layer`, a
+  number) now collides with that axis. On one slide it stops painting; deck-wide in the Studio it also gets the
+  axis's own effect (the `clear` mask); a package `finish/clear` installs as `clear-custom`. New saves get `-custom`.
+  Rename the saved finish to fix it. Lattice is not GA, so the break is left as is.
+- **Kept as `backdrop`:** the nested `finish-override:` recipe key and Foundry's `recipe.backdrop` (a different key),
+  pdf-compose's report reasons (`backdrop-mask-*`) and its `report.backdrops` field (outside readers parse them),
+  the retired alias rows, platform words (`backdrop-filter`, `::backdrop`), and file names, which R9 renames.
+- **Pixel check:** 14 decks; 10 byte-identical, and the 4 converted demo decks differ only in text that quotes the key.
+
 ## 7. Risks
 
 - **Every open branch conflicts** (the owner chose normal flow, no freeze). The script is the

@@ -390,7 +390,7 @@ reversible:
 
 So the finish's isomorphic pair is **Fields ⇄ recipe JSON**, not Fields ⇄ CSS.
 The generated CSS gets a **read-only** view with copy/export: the export path
-reads the recipe (`--fin-backdrop-*` slots, the opaque mirrors), so hand-edited
+reads the recipe (`--fin-*` slots, the opaque mirrors), so hand-edited
 finish CSS detaches from the artifact the PDF and PPTX actually render.
 
 `coerceRecipe(input: unknown)` (`finish-generate.ts:218`) is the validator — with

@@ -154,7 +154,7 @@ is made:
 
 | Token | z | What lives here |
 |---|---|---|
-| `--z-canvas` | **−2** | the sheet: the `.lattice-bg` photo panel, the finish `.backdrop` field |
+| `--z-canvas` | **−2** | the sheet: the `.lattice-bg` photo panel, the finish `.finish-layer` field |
 | `--z-atmosphere` | **−1** | decorative depth: the watermark ghost, oversized ghost numerals, the photo scrim, pale quote glyphs |
 | `--z-content` | 0 | the stage and everything the author wrote |
 | `--z-chrome` | 30 | header, footer, pagination, meta, status, kicker, title, the progress rail. NOT the deck logo, which is content-plane — see § The wash that was a rasterizer |
@@ -287,11 +287,11 @@ The finish exclusion list. With planes and a guaranteed per-section context,
 `base.finish.css` becomes:
 
 ```css
-section.finish > .backdrop { z-index: var(--z-canvas); }
+section.finish > .finish-layer { z-index: var(--z-canvas); }
 ```
 
 and that is all — no blanket rule over every child, no
-`:not(.backdrop, :where(header, footer, img.deck-logo, .illegible-tab, .lat-split-rail, .lattice-bg))`,
+`:not(.finish-layer, :where(header, footer, img.deck-logo, .illegible-tab, .lat-split-rail, .lattice-bg))`,
 no `checkFinishChromeExclusions` gate to keep the list from rotting, no
 `position: relative` dragged onto chrome that positions itself. The 2026-08-04
 note's rejected alternative works once its stated precondition is met, and this
@@ -304,7 +304,7 @@ each other — and planes do not solve adjacency.
 plainly.** Before this change, every non-backdrop child of a `finish:` section sat at
 `z-index: 2`, so a new element added there landed *among* content and had to out-number
 it to cover anything. After it, content sits at `auto` and floats above a backdrop sunk
-to −2 — which means a new element placed inside the `section` but outside `.backdrop`,
+to −2 — which means a new element placed inside the `section` but outside `.finish-layer`,
 carrying any positive z-index at all, paints **above** the words rather than tying with
 them. That is the correct behavior for chrome and the wrong behavior for a decorative
 layer, and the difference is no longer visible in the number: `z-index: 2` used to read
@@ -312,7 +312,7 @@ layer, and the difference is no longer visible in the number: `z-index: 2` used 
 
 So a decorative layer added at section level belongs on `--z-canvas` or
 `--z-atmosphere`, not on a small positive number — and if it needs to sit inside the
-finish's own stack rather than the slide's, it belongs inside `.backdrop`, whose local
+finish's own stack rather than the slide's, it belongs inside `.finish-layer`, whose local
 band 0–2 is contained. `checkZPlanes` will reject the bare integer either way, but the
 gate only says *don't*; this paragraph is the *why*. The live case is the `--surface`
 token sketched in #1662 — a token declared by whichever rule paints the background,
@@ -321,7 +321,7 @@ nothing here blocks it; the note is only that it must not assume finish content 
 carries a z-index of its own.
 
 **One deletion nearly went wrong, and it is the note's own best cautionary tale.** The
-removed gate located its subject with `css.indexOf('section.finish > *:not(.backdrop,
+removed gate located its subject with `css.indexOf('section.finish > *:not(.finish-layer,
 :where(')` on the **raw** file. The comment written to explain the deletion quotes the
 deleted rule verbatim — so the gate found the quote, parsed the comment as its exclusion
 list, and passed. It certified a rule that no longer existed, which is precisely what its
@@ -347,7 +347,7 @@ Verified on real renders (HARD RULE #23), not inferred:
 
 - **The watermark inversion is fixed.** Under `finish: savile`, before and after, every
   box on the slide is identical to the pixel — `header`, `footer`, `.cell-stage`,
-  `.cell-footer`, `.backdrop` and the ghost all at the same coordinates and sizes. What
+  `.cell-footer`, `.finish-layer` and the ghost all at the same coordinates and sizes. What
   changed is the z values, and that the pinstripes no longer rule across the numeral.
 - **The stage stopped being dragged into flow.** `.cell-stage` computed
   `position: relative` on a finish deck and computes `static` now — the destructive

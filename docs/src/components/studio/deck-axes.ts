@@ -1,39 +1,50 @@
-// The deck-level axis tables the Studio reads at startup: `backdrop:`, `card-tag:` and `image-card:`, their
+// The deck-level axis tables the Studio reads at startup: `finish:`, `card-tag:` and `image-card:`, their
 // deck-line readers and writers, and the image-card class helpers the photo tools use. Split out of
 // slide-provenance.ts so the Studio's first load does not carry the slide drawer's provenance code:
 // slide-provenance.ts is imported eagerly only through these, and SlideContext (lazy) takes the rest.
 // slide-provenance.ts re-exports everything here, so its importers are unchanged.
 
+import finishAxes from '../../../../lib/finishes/finish-axes.js';
 import { getFrontMatter } from '../../lib/front-matter';
 import { getClassTokens, setClassTokens } from '../../lib/slide-directives';
 
-// ── backdrop (restraint over any finish) ─────────────────────────────────────────────────────
-// Mirrors lib/core/resolve-backdrop.js, which the docs build cannot import (CJS). Two axes on
-// ONE deck line (`backdrop: 40 clear`), each overridden per slide by its own `backdrop-*` token;
-// a slide token evicts the deck's on that axis only.
-export const BACKDROP_STRENGTHS = ['20', '40', '60', '80', 'full'] as const;
-export const BACKDROP_SPOTS = ['tl', 't', 'tr', 'l', 'c', 'r', 'bl', 'b', 'br'] as const;
-// Order mirrors lib/core/resolve-backdrop.js BACKDROP_MASK_NAMES: the keep-outs come last.
-export const BACKDROP_MASKS = ['clear', 'open', ...BACKDROP_SPOTS.map((p) => `spot-${p}`), 'clear-footer', 'clear-hero'] as const;
-export type BackdropAxis = 'strength' | 'mask';
-export const backdropValues = (axis: BackdropAxis): readonly string[] => (axis === 'strength' ? BACKDROP_STRENGTHS : BACKDROP_MASKS);
+// ── finish (name, strength, mask) ────────────────────────────────────────────────────────────
+// The engine's own lists (lib/finishes/finish-axes.js, a CommonJS leaf read through a default import, as
+// finish-library.ts does). Three axes on ONE deck line (`finish: atrium 40 clear`): the finish's name, then its
+// strength and mask, each overridden per slide by its own token (`finish-<name>`, `finish-40`, `finish-clear`); a slide
+// token evicts the deck's on that axis only.
+const AXES = finishAxes as unknown as {
+	FINISH_STRENGTH_NAMES: readonly string[];
+	FINISH_MASK_NAMES: readonly string[];
+	splitFinishValue: (value: string) => { name: string; strength: string; mask: string };
+};
+export const FINISH_STRENGTHS: readonly string[] = AXES.FINISH_STRENGTH_NAMES;
+// The keep-outs come last, as the engine orders them.
+export const FINISH_MASKS: readonly string[] = AXES.FINISH_MASK_NAMES;
+export type FinishAxis = 'strength' | 'mask';
+export const finishAxisValues = (axis: FinishAxis): readonly string[] => (axis === 'strength' ? FINISH_STRENGTHS : FINISH_MASKS);
 
-/** The deck's `backdrop:` value split onto its two axes (first recognized word per axis). */
-export function deckBackdrop(source: string): { strength?: string; mask?: string } {
-	const raw = (getFrontMatter(source, 'backdrop') || '').replace(/\s#.*$/, '').trim().toLowerCase();
-	const out: { strength?: string; mask?: string } = {};
-	for (const w of raw.split(/[\s,]+/).filter(Boolean)) {
-		const word = w.endsWith('%') ? w.slice(0, -1) : w;
-		if (!out.strength && (BACKDROP_STRENGTHS as readonly string[]).includes(word)) out.strength = word;
-		else if (!out.mask && (BACKDROP_MASKS as readonly string[]).includes(word)) out.mask = word;
-	}
-	return out;
+export type FinishWords = { name?: string; strength?: string; mask?: string };
+
+/** A `finish:` value split onto its three axes: the first strength, the first mask, and the first other word (the name).
+ *  Split by the engine's own reader (lib/finishes/finish-axes.js `splitFinishValue`: spaces, commas, a flow list's
+ *  brackets, a `%` after a strength), after a trailing comment comes off. */
+export function finishWords(value: string | null | undefined): FinishWords {
+	const scalar = String(value ?? '').replace(/(^|\s)#.*$/, '');
+	const { name, strength, mask } = AXES.splitFinishValue(scalar);
+	return { ...(name ? { name } : {}), ...(strength ? { strength } : {}), ...(mask ? { mask } : {}) };
 }
 
-/** Write the deck line from its two axes; both empty removes the key. */
-export function backdropDeckValue(strength?: string | null, mask?: string | null): string | null {
-	const v = [strength, mask].filter(Boolean).join(' ');
+/** The deck line from its three axes, name first; every axis empty removes the key. */
+export function finishLineValue(words: FinishWords): string | null {
+	const v = [words.name, words.strength, words.mask].filter(Boolean).join(' ');
 	return v || null;
+}
+
+/** The strength and mask the deck's own `finish:` line writes (not its theme's): each overridden per slide. */
+export function deckFinishAxes(source: string): { strength?: string; mask?: string } {
+	const { strength, mask } = finishWords(getFrontMatter(source, 'finish'));
+	return { ...(strength ? { strength } : {}), ...(mask ? { mask } : {}) };
 }
 
 // ── card tag (the `card-tag:` register) ──────────────────────────────────────────────────────────

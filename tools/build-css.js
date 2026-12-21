@@ -193,7 +193,7 @@ const TREATMENTS_SOURCE = 'lib/base/base.treatments.css';
 // register or per-slide via `_class: finish finish-<name>`. Bundled after
 // treatments; the base `finish` class carries its own compositor (independent of
 // the tint/mark slots). See base.finish.css.
-const BACKDROPS_SOURCE = 'lib/base/base.finish.css';
+const FINISH_CSS_SOURCE = 'lib/base/base.finish.css';
 // Focus & highlighting — the `.lat-focus` / `.lat-recede` treatment contract
 // (content-aware default by axis + spotlight/ring/list-fill variants), keyed on
 // the tags the focus resolver (lib/transformers/focus.js) stamps. Palette-blind
@@ -679,11 +679,11 @@ function assemble() {
     parts.push(`/* === ${TREATMENTS_SOURCE} === */`);
     parts.push(treatments);
   }
-  const backdrops = readIfExists(BACKDROPS_SOURCE);
-  if (backdrops) {
-    mark('base:finish', BACKDROPS_SOURCE);
-    parts.push(`/* === ${BACKDROPS_SOURCE} === */`);
-    parts.push(backdrops);
+  const finishCss = readIfExists(FINISH_CSS_SOURCE);
+  if (finishCss) {
+    mark('base:finish', FINISH_CSS_SOURCE);
+    parts.push(`/* === ${FINISH_CSS_SOURCE} === */`);
+    parts.push(finishCss);
   }
   const focus = readIfExists(FOCUS_SOURCE);
   if (focus) {

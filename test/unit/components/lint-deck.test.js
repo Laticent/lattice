@@ -392,16 +392,17 @@ describe('deck linter', () => {
     assert.equal(lintText(src, { vocab }).filter((x) => x.rule === 'unknown-finish').length, 0);
   });
 
-  test('warns that a top-level `backdrop:` block is retired (migrate to finish-override:)', () => {
-    // Retired: backdrop is a baked finish layer now; a top-level `backdrop:` map silently
-    // no-ops, so it earns one migration warning (not per-axis validation).
-    const bad = lintText('---\npalette: indaco\nfinish: atrium\nbackdrop:\n  strength: 0.4\n  clearance: on\n---\n\n## H.\n', { vocab });
-    const retired = bad.filter((x) => x.rule === 'retired-backdrop-key');
-    assert.equal(retired.length, 1, 'exactly one migration warning for the block');
-    assert.equal(retired[0].classToken, 'backdrop');
-    // a `backdrop:` NESTED under finish-override: is the supported form → no warning
-    const ok = lintText('---\npalette: indaco\nfinish: atrium\nfinish-override:\n  backdrop:\n    strength: 0.4\n---\n\n## H.\n', { vocab });
-    assert.equal(ok.filter((x) => /backdrop/.test(x.rule)).length, 0);
+  test('reports the old `backdrop:` key, even as a map, under the key-renamed rule', () => { // rename-vocabulary: keep
+    // The old key's strength and mask moved onto `finish:`. Its map form (a pre-1.0 shape) holds no word to move, so it is
+    // reported with no fix: one finding for the block, never one per child.
+    const bad = lintText('---\npalette: indaco\nfinish: atrium\nbackdrop:\n  strength: 0.4\n  clearance: on\n---\n\n## H.\n', { vocab }); // rename-vocabulary: keep
+    const renamed = bad.filter((x) => x.rule === 'key-renamed');
+    assert.equal(renamed.length, 1, 'exactly one finding for the block');
+    assert.equal(renamed[0].classToken, 'backdrop'); // rename-vocabulary: keep
+    assert.notEqual(renamed[0].autofixable, true);
+    // a `backdrop:` NESTED under finish-override: is the supported form → no finding
+    const ok = lintText('---\npalette: indaco\nfinish: atrium\nfinish-override:\n  backdrop:\n    strength: 0.4\n---\n\n## H.\n', { vocab }); // rename-vocabulary: keep
+    assert.equal(ok.filter((x) => x.rule === 'key-renamed' || /backdrop/.test(x.rule)).length, 0);
   });
 
   test('warns about `form: off`, the one retired `form:` value that changes the render', () => {

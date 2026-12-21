@@ -275,3 +275,20 @@ test('a palette named like a theme stays the palette through export and fold: th
     assert.equal(withBundleFrontMatter(compact), out, 'and a re-export is byte-identical');
   }
 });
+
+test('a finish with a name, a strength and a mask travels in the settings block and folds back unchanged', () => {
+  const src = '---\npalette: indaco\nfinish: atrium 40 clear\n---\n\n# A\n\nBody\n';
+  const bundle = withBundleFrontMatter(src);
+  // The key is Lattice's: it rides in the block, whole, never on Marp's top.
+  assert.ok(!/^finish:/m.test(readFrontMatterBlock(bundle)), 'not on top');
+  assert.match(bundle, /<script type="application\/lattice-settings">[^<]*^finish: atrium 40 clear$/m);
+  const fm = readFrontMatterBlock(foldSettingsBlock(bundle));
+  assert.match(fm, /^finish: atrium 40 clear$/m);
+  // And the CLI renders the folded deck with all three words, as it renders the source.
+  const { createEngine } = require('../../../lib/engine');
+  const cls = (md) => new JSDOM(createEngine().render(md).html).window.document.querySelector('section').className.split(/\s+/);
+  for (const c of ['finish-atrium', 'finish-40', 'finish-clear']) {
+    assert.ok(cls(foldSettingsBlock(bundle)).includes(c), c);
+    assert.ok(cls(bundle).includes(c), `the bundle itself: ${c}`);
+  }
+});
