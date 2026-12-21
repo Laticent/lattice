@@ -33,7 +33,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { resolveChrome } = require('./lib/resolve-chrome');
-const { loadAll, manifestBucket } = require('../lib/components');
+const { loadAll, manifestBucket } = require('../lib/layouts');
 
 const ROOT = path.join(__dirname, '..');
 const args = process.argv.slice(2);
@@ -184,10 +184,10 @@ const nearestRole = (px, rolepx) => {
   return best;
 };
 
-async function measureComponent(browser, m) {
+async function measureLayout(browser, m) {
   const { src, roster } = probeDeck(m);
   if (!roster.length) return [];
-  const { html, dir } = await render(src, m.name, path.join(ROOT, 'lib/components', manifestBucket(m), m.name));
+  const { html, dir } = await render(src, m.name, path.join(ROOT, 'lib/layouts', manifestBucket(m), m.name));
   const page = await browser.newPage();
   try {
     await page.goto(`file://${html}`, { waitUntil: 'networkidle0', timeout: 180000 });
@@ -233,7 +233,7 @@ async function main() {
     await Promise.all(Array.from({ length: jobs }, async () => {
       while (queue.length) {
         const m = queue.shift();
-        try { rows.push(...await measureComponent(browser, m)); }
+        try { rows.push(...await measureLayout(browser, m)); }
         catch (e) { rows.push({ component: m.name, error: String(e.message || e).split('\n')[0] }); }
       }
     }));

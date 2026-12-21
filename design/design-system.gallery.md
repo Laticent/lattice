@@ -120,7 +120,7 @@ Function · Form · Substance · Finish. Authored in short names, organized in f
 
 <!-- @meta{layout=cards-stack} -->
 
-## Each layout ships a manifest at `lib/components/<bucket>/<name>/<name>.manifest.json`.
+## Each layout ships a manifest at `lib/layouts/<bucket>/<name>/<name>.manifest.json`.
 
 - Single source of truth.
   - name, function, form, substance, purpose, variants, slots, skeleton. The pipeline is unchanged — manifests are metadata.
@@ -167,7 +167,7 @@ Function · Form · Substance · Finish. Authored in short names, organized in f
 ## What ships on this branch.
 
 - [x] Spec — `design/design-system.md` with the four-layer model and component contract.
-- [x] Manifests — 80 components: 52 in `lib/components/<bucket>/<name>/<name>.manifest.json` and 28 chart kinds in `lib/plugins/chart-family/kinds/<name>/<name>.manifest.json`, schema validator, loader.
+- [x] Manifests — 80 components: 52 in `lib/layouts/<bucket>/<name>/<name>.manifest.json` and 28 chart kinds in `lib/plugins/chart-family/kinds/<name>/<name>.manifest.json`, schema validator, loader.
 - [x] Scaffolder — `tools/new-slide.js` with `--list` and component-name modes.
 - [x] VS Code snippets — `.vscode/lattice.code-snippets` generated and committed.
 - [x] CLAUDE.md pointer — design-system.md at the top of "Read these first".

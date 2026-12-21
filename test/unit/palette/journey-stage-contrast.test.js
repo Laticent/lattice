@@ -76,7 +76,7 @@ function tokenMap(css) {
 }
 
 /** The component's own `:root` block — the stage tokens are declared there, not by a palette. */
-function componentRoot() {
+function layoutRoot() {
   const at = CSS.indexOf(':root {');
   assert.notEqual(at, -1, 'journey.styles.css has no :root block');
   return tokenMap(CSS.slice(at, CSS.indexOf('\n}', at)));
@@ -155,7 +155,7 @@ describe('journey stage labels clear AA on the stage ribbon they sit on', () => 
     const printAt = CSS.indexOf('section.print.journey {');
     assert.notEqual(printAt, -1, 'could not find the section.print.journey block');
     const printBlock = CSS.slice(printAt, CSS.indexOf('\n}', printAt));
-    const root = componentRoot();
+    const root = layoutRoot();
     const print = tokenMap(printBlock);
     for (const tok of ['journey-stage-bg', 'journey-stage-fg']) {
       assert.ok(root[tok], `--${tok} is not declared at :root`);
@@ -171,13 +171,13 @@ describe('journey stage labels clear AA on the stage ribbon they sit on', () => 
     // changes with it — the assertion should be re-argued, not silently re-passed.
     // Token system T5 (#3562): a 32% see-through wash of the inverse surface over the slide, where it was 30% of it
     // mixed into --bg-alt. Still canvas-derived, so the canvas-derived ink below still belongs on it.
-    assert.equal(componentRoot()['journey-stage-bg'],
+    assert.equal(layoutRoot()['journey-stage-bg'],
       'color-mix(in srgb, var(--bg-inverse) 32%, transparent)',
       'the stage fill recipe changed — re-derive which ink tier belongs on it (#1702)');
   });
 
   test(`stage label ink clears ${AA}:1 on every palette, both schemes`, () => {
-    const root = componentRoot();
+    const root = layoutRoot();
     const inkExpr = root['journey-stage-fg'];
     const bgExpr = root['journey-stage-bg'];
     assert.ok(inkExpr && bgExpr, 'the stage token pair is not declared at :root');

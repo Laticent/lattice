@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
 import { getClassTokens } from '../../lib/slide-directives';
 import { PooledThumbFace, PreviewPool } from './preview-pool';
-import { applyVariant, componentLooks, type VariantAxis, variantActive, variantNoop } from './slide-variants';
+import { applyVariant, layoutLooks, type VariantAxis, variantActive, variantNoop } from './slide-variants';
 
 // Reshape — recast the CURRENT slide to a different variant look (the edit-mode
 // sibling of Insert). A variant is just a class token, so this previews the user's
@@ -56,7 +56,7 @@ export function ReshapePicker({ chunk, variants, axes, variantAxes, variantRequi
 	// photo is megabytes of text.
 	const classTokens = React.useMemo(() => getClassTokens(chunk), [chunk]);
 	const component = classTokens[0] ?? '';
-	const looks = React.useMemo(() => componentLooks(variants, axes, variantAxes), [variants, axes, variantAxes]);
+	const looks = React.useMemo(() => layoutLooks(variants, axes, variantAxes), [variants, axes, variantAxes]);
 
 	return (
 		<Popover open={open} onOpenChange={setOpen}>
@@ -109,7 +109,7 @@ export function ReshapePicker({ chunk, variants, axes, variantAxes, variantRequi
 	);
 }
 
-type Look = ReturnType<typeof componentLooks>[number];
+type Look = ReturnType<typeof layoutLooks>[number];
 
 function ReshapeLooks({ chunk, classTokens, looks, variants, axes, variantAxes, variantRequires, options, frontMatter, paletteOverride, extraTheme, modeOverride, extraCss, onPick }: { chunk: string; classTokens: string[]; looks: Look[]; variants: string[]; axes: Record<string, readonly string[]>; variantAxes: readonly VariantAxis[]; variantRequires: Readonly<Record<string, readonly string[]>>; options: SingleSlideOptions; frontMatter?: string; paletteOverride?: string; extraTheme?: { name: string; css: string }; modeOverride?: 'light' | 'dark'; extraCss?: string; onPick: (token: string) => void }) {
 	const tokens = React.useMemo(() => new Set(classTokens), [classTokens]);

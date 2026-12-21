@@ -21,7 +21,7 @@ deferred: off-path — equation numbering is math layout, not the style loader; 
                    `contain: style`, or a counter-reset on a wrapper). main's sheet renders the
                    same slide pixel-identically, so this predates 3722.
        where     — lib/plugins/math/math.styles.css, the math layout and section containment
-                   (grep -rn "contain:" lib/base lib/components/math).
+                   (grep -rn "contain:" lib/base lib/layouts/math).
        done when — two numbered equations on one slide read (1) and (2), the number sits in its
                    own column, and a gallery or fixture slide pins it.
        evidence  — a render of that slide before and after.

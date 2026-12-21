@@ -88,7 +88,7 @@ const PARTS = [
   { part: 'lib/palette', layer: 2, match: 'lib/palette/', about: 'Palette derivation and color math, behind the Studio Theme panel and the theme tools.' },
   { part: 'lib/tokens', layer: 2, match: 'lib/tokens/', about: 'Token names: the permanent old-to-new rename table, and the contrast floor each token name implies.' },
   { part: 'lib/integrations', layer: 2, match: 'lib/integrations/', about: 'Config, CSS and docs for the libraries Lattice embeds: markdown-it, KaTeX, Mermaid, highlight.js.' },
-  { part: 'lib/components', layer: 3, match: 'lib/components/', about: 'The component catalog: one folder per `_class:` layout, grouped in buckets. Pick one with `dist/docs/components.pick.md`.' },
+  { part: 'lib/layouts', layer: 3, match: 'lib/layouts/', about: 'The component catalog: one folder per `_class:` layout, grouped in buckets. Pick one with `dist/docs/layouts.pick.md`.' },
   { part: 'lib/forms', layer: 3, match: 'lib/forms/', about: 'The Form model (Frame + Cell + Tile), one folder per noun.' },
   { part: 'lib/layout', layer: 3, match: 'lib/layout/', about: 'The deterministic gates and scaffolds a proposed layout must pass in the Studio.' },
   // The package FORMAT: how a component, theme, finish or plugin folder is read, written and

@@ -1,6 +1,6 @@
 /**
  * Integration: on a phone, a table split into cards caps each card's label column at 40%, so a long label wraps and
- * the value keeps the rest of the card (lib/components/comparison/table/table.styles.css; owner, 2026-11-16, "fix
+ * the value keeps the rest of the card (lib/layouts/comparison/table/table.styles.css; owner, 2026-11-16, "fix
  * all"; fit-everywhere-model.md §25). The label column was `max-content`, and a label as long as "PREFER THIS NATIVE
  * COMPONENT" left the value a sliver whose words ran past the slide (diagram.gallery.md 21). Case, on the real CLI
  * export at square:

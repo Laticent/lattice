@@ -11,8 +11,8 @@ import { type CatalogItem, makeSearchIndex, rankedHitsFor } from './component-se
 
 const require = createRequire(import.meta.url);
 const ROOT = join(process.cwd(), '..');
-const manifest = require(join(ROOT, 'dist/docs/components.json')) as { components: (CatalogItem & { searchTerms?: string[] })[] };
-const catalog: CatalogItem[] = manifest.components.map((c) => ({ ...c, family: '', familyLabel: '', tags: c.tags ?? [], variants: c.variants ?? [], searchTerms: c.searchTerms ?? [] }));
+const manifest = require(join(ROOT, 'dist/docs/layouts.json')) as { layouts: (CatalogItem & { searchTerms?: string[] })[] };
+const catalog: CatalogItem[] = manifest.layouts.map((c) => ({ ...c, family: '', familyLabel: '', tags: c.tags ?? [], variants: c.variants ?? [], searchTerms: c.searchTerms ?? [] }));
 const index = makeSearchIndex(catalog);
 const load = (f: string) => require(join(ROOT, 'tools/intent-bakeoff', f)) as [string, string[]][];
 
@@ -31,7 +31,7 @@ function score(cases: [string, string[]][]) {
 
 describe('search by meaning: the everyday-words floor', () => {
 	it('every component carries searchTerms (a unit test requires them on every in-tree manifest too)', () => {
-		expect(manifest.components.filter((c) => !c.searchTerms?.length).map((c) => c.name)).toEqual([]);
+		expect(manifest.layouts.filter((c) => !c.searchTerms?.length).map((c) => c.name)).toEqual([]);
 	});
 
 	it('the tuning set: an everyday word finds a right component (measured 90.7% top-1, 100% top-3)', () => {

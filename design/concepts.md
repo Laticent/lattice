@@ -25,7 +25,7 @@ one-line restatement that links down.
 
 Everything else is which concept owns which decision, and how the two sentences
 connect. The connector is the **component**: a component *is-a* Function, it
-*selects* a Frame (its `form:` value), it *binds* Substance into the Cells that
+*selects* a Frame (its `frame:` value), it *binds* Substance into the Cells that
 Frame produces, and it *receives* Finish.
 
 ---
@@ -229,5 +229,5 @@ lives in `engineering/architecture.md` (*The concept model in code*).
 - `dist/docs/concepts.json` — the machine-readable encoding of *this* map (nodes
   + typed edges), generated from `lib/concepts/concepts.json` and drift-gated
   against the catalogs below.
-- `dist/docs/components.json`, `dist/docs/forms.json` — the machine catalogs the
+- `dist/docs/layouts.json`, `dist/docs/forms.json` — the machine catalogs the
   lattice is navigated through.

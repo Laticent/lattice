@@ -22,7 +22,7 @@ test('§0c treatment table', async (t) => {
   await t.test('places every component in the live catalog', () => {
     const { rows, errors } = collect();
     assert.deepStrictEqual(errors, [], 'a component with no treatment is a placement decision nobody made');
-    const catalog = require(path.join(ROOT, 'lib', 'components')).loadAll();
+    const catalog = require(path.join(ROOT, 'lib', 'layouts')).loadAll();
     assert.strictEqual(rows.length, catalog.length,
       'the table must cover the catalog exactly — the hand-maintained version claimed 59 against 61');
   });

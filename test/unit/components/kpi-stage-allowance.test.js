@@ -44,7 +44,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const KPI_CSS = path.join(ROOT, 'lib', 'components', 'evidence', 'kpi', 'kpi.styles.css');
+const KPI_CSS = path.join(ROOT, 'lib', 'layouts', 'evidence', 'kpi', 'kpi.styles.css');
 
 /**
  * Comments stripped (so prose about `minmax(0, 1fr)` never trips a declaration check)

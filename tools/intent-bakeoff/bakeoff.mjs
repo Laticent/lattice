@@ -23,17 +23,17 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
 const DEV = process.argv.includes('--dev');
 
-const catalogRaw = JSON.parse(readFileSync(join(ROOT, 'dist/docs/components.json'), 'utf8')).components;
+const catalogRaw = JSON.parse(readFileSync(join(ROOT, 'dist/docs/layouts.json'), 'utf8')).layouts;
 const CATALOG = catalogRaw.map((c) => ({
 	name: c.name,
 	bucket: c.bucket,
-	function: c.function || '',
-	form: c.form || '',
-	substance: c.substance || '',
+	purpose: c.purpose || '',
+	frame: c.frame || '',
+	content: c.content || '',
 	family: '',
 	familyLabel: '',
 	description: c.description || '',
-	purpose: c.purpose || '',
+	lead: c.lead || '',
 	tags: Array.isArray(c.tags) ? c.tags : [],
 	searchTerms: Array.isArray(c.searchTerms) ? c.searchTerms : [],
 }));
@@ -83,7 +83,7 @@ try {
 	console.error('The "before this change" row needs Fuse: run `npm --prefix tools/search-bakeoff/libs install` first.');
 	throw err;
 }
-const hay = (c) => `${c.name} ${c.tags.join(' ')} ${c.bucket} ${c.function} ${c.substance} ${c.description}`.toLowerCase();
+const hay = (c) => `${c.name} ${c.tags.join(' ')} ${c.bucket} ${c.purpose} ${c.content} ${c.description}`.toLowerCase();
 const fuse = new Fuse(CATALOG, {
 	keys: [
 		{ name: 'name', weight: 0.55 },
@@ -110,11 +110,11 @@ const RANKERS = {
 const FIELDS = (c) => ({
 	name: c.name.replace(/-/g, ' '),
 	tags: c.tags.join(' ').replace(/-/g, ' '),
-	facets: `${c.function} ${c.bucket} ${c.form} ${c.substance}`,
+	facets: `${c.purpose} ${c.bucket} ${c.frame} ${c.content}`,
 	description: c.description,
-	purpose: c.purpose,
+	lead: c.lead,
 });
-const WEIGHTS = { name: 3, tags: 2.2, facets: 1, description: 1.4, purpose: 1 };
+const WEIGHTS = { name: 3, tags: 2.2, facets: 1, description: 1.4, lead: 1 };
 try {
 	const [{ default: winkNLP }, { default: model }, { default: bayes }, { default: winkBm25 }] = await Promise.all([
 		import('wink-nlp'),
@@ -136,7 +136,7 @@ try {
 	nb.defineConfig({ considerOnlyPresence: true, smoothingFactor: 0.5 });
 	for (const c of CATALOG) {
 		const f = FIELDS(c);
-		nb.learn(`${f.name} ${f.name} ${f.name} ${f.tags} ${f.tags} ${f.facets} ${f.description} ${f.purpose}`, c.name);
+		nb.learn(`${f.name} ${f.name} ${f.name} ${f.tags} ${f.tags} ${f.facets} ${f.description} ${f.lead}`, c.name);
 	}
 	nb.consolidate();
 	RANKERS['wink naive Bayes'] = (q) => {

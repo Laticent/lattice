@@ -8,7 +8,7 @@ summary: A user reported indaco's dark bookends and split rails reading washed o
 **2026-08-11 · PR on `claude/indeco-contrast-issues-yuj6px`**
 
 **Area:** `lib/base/base.tokens.css`, `lib/base/base.modifiers.css`,
-`lib/components/statement/split-panel/`, `palettes/indaco.css`, `palettes/cuoio.css`,
+`lib/layouts/statement/split-panel/`, `palettes/indaco.css`, `palettes/cuoio.css`,
 `tools/check-slide-contrast.js`, `tools/contrast-audit.js`
 
 ## The report

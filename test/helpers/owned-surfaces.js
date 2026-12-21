@@ -7,7 +7,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
-const { componentDir } = require('../../lib/components');
+const { layoutDir } = require('../../lib/layouts');
 const engine = require('../../lib/engine');
 
 /** The same deck asked for the portrait canvas.
@@ -27,7 +27,7 @@ function asPortrait(src) {
 /** Every surface the component itself ships, at both canvas orientations. */
 function ownedSurfaces(m) {
 	const out = [m.sample, m.stressDoc?.sample].filter(Boolean);
-	const gallery = path.join(componentDir(m), `${m.name}.gallery.md`);
+	const gallery = path.join(layoutDir(m), `${m.name}.gallery.md`);
 	if (fs.existsSync(gallery)) out.push(fs.readFileSync(gallery, 'utf8'));
 	return [...out, ...out.map(asPortrait)];
 }

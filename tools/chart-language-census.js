@@ -52,7 +52,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const REPO = path.resolve(__dirname, '..');
-const DEFAULT_DECK = path.join(REPO, 'lib/components/chart/chart.gallery.md');
+const DEFAULT_DECK = path.join(REPO, 'lib/layouts/chart/chart.gallery.md');
 
 function parseArgs(argv) {
   const out = { deck: DEFAULT_DECK, theme: null, json: null, check: false };
@@ -131,7 +131,7 @@ const TEXT_ROLES = [
  * census's source of truth for what a mark IS — see the comment at `markSel`.
  */
 function declaredMarks() {
-  const { loadAll } = require(path.join(REPO, 'lib/components'));
+  const { loadAll } = require(path.join(REPO, 'lib/layouts'));
   const byMember = new Map();
   for (const m of loadAll()) {
     if (m.kernel && Array.isArray(m.kernel.marks)) byMember.set(m.name, m.kernel.marks);

@@ -81,7 +81,7 @@ Target: under ~8K tokens, against ~27K today, with the static half cached.
 
 | Tool | What it does | Backed by |
 |---|---|---|
-| `read_component(name)` | The full authoring doc, skeleton, variants and budget for one layout | the agent-kit component pages (`dist/agent-kit/components/*.md`, generated from `lib/components/**/*.docs.md`) |
+| `read_component(name)` | The full authoring doc, skeleton, variants and budget for one layout | the agent-kit component pages (`dist/agent-kit/components/*.md`, generated from `lib/layouts/**/*.docs.md`) |
 | `read_guide(topic)` | A skill or register doc: `deck`, `finish`, `theme`, `lens`, `speaker-notes`, or one front-matter register | `design/skills/*.md`, one section of `base.registers.docs.md` |
 | `read_slides(range)` | The exact source of the slides it needs | the live deck |
 | `edit_slides(edits[])` | Replace / insert / delete slides | the existing `applyEditChecked` — structured JSON, no fence parsing |

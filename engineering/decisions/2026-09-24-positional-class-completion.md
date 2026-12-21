@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: "The Studio's `_class:` autocomplete offered every component, every finish and all 139 universal modifiers at every position on the line. It now completes by position, like a shell: the first word is a component, and every later word is only what that component accepts. Which universal modifiers a component accepts is decided by SURFACE, not by a list: each modifier group names the slide part it acts on, lib/components/surfaces.js derives which parts each component has, and a render proof (check:modifier-effects) measures what actually changes and overrides the derivation. The slide's own content and usage counts from the example decks rank the menu. Two list-based designs (exclude-lists, opt-in lists) were built or proposed and rejected because they make 71 manifests keep modifier lists in sync."
+summary: "The Studio's `_class:` autocomplete offered every component, every finish and all 139 universal modifiers at every position on the line. It now completes by position, like a shell: the first word is a component, and every later word is only what that component accepts. Which universal modifiers a component accepts is decided by SURFACE, not by a list: each modifier group names the slide part it acts on, lib/layouts/surfaces.js derives which parts each component has, and a render proof (check:modifier-effects) measures what actually changes and overrides the derivation. The slide's own content and usage counts from the example decks rank the menu. Two list-based designs (exclude-lists, opt-in lists) were built or proposed and rejected because they make 71 manifests keep modifier lists in sync."
 ---
 
 # Positional `_class:` completion (2026-09-24)
@@ -34,12 +34,12 @@ writing nothing.
 **Surface.** The owner's framing was the key: a modifier like `dark` or `silent`
 acts on the slide, so it works everywhere; a modifier like `table-fill` acts on a
 part only some components have. So every group in `MODIFIER_GROUPS`
-(lib/components/index.js) names the surface it acts on — `slide`, `heading`,
+(lib/layouts/index.js) names the surface it acts on — `slide`, `heading`,
 `eyebrow`, `table`, `card-row`, `card-surface`, `card-rail`, `chart-marks`,
 `key-insight`, `below-note`, `insight-label` — and a modifier is offered only where
 its surface exists. "Universal" and "shared" are results of that rule, not labels.
 
-**Derivation, then proof.** `lib/components/surfaces.js` derives each component's
+**Derivation, then proof.** `lib/layouts/surfaces.js` derives each component's
 surfaces from facts that already exist: slot selectors and the component's own
 sample for heading/eyebrow/table, the manifest's `cards` field for `card-row`
 (resolve-cards.js governs nothing else), the stylesheets that read
@@ -144,5 +144,5 @@ paint (`cursor`, `transition`, …).
 **Update, 2026-12-06 (#3876).** `card-row` is retired as a probed surface. Since the unified align
 register (`2026-11-06-unified-align.md`) the align words act on every slide, so `surfaceOf` reads the
 group as `slide`, no token targets a card row, and the render proof could never measure one: the 27
-components whose measurement claimed it had drifted. `lib/components/surfaces.js` no longer derives it,
+components whose measurement claimed it had drifted. `lib/layouts/surfaces.js` no longer derives it,
 `tools/check-modifier-effects.js` no longer probes it, and the oracle was re-blessed without it.

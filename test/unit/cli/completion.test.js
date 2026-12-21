@@ -156,8 +156,8 @@ describe('drift: Tab offers every option the CLI accepts', () => {
     assert.ok(!offered(['layouts', 'skeleton'], 'plugin/').size, 'skeleton offers plugins');
     assert.ok(offered(['layouts', 'docs'], 'plugin/').has('plugin/mermaid'));
     assert.ok(offered(['layouts', 'docs'], '').has('registers'));
-    assert.ok(offered(['layouts', '--function'], '').has('comparison'));
-    assert.ok(offered(['layouts'], '--function=comp').has('--function=comparison'));
+    assert.ok(offered(['layouts', '--purpose'], '').has('comparison'));
+    assert.ok(offered(['layouts'], '--purpose=comp').has('--purpose=comparison'));
     // --charts and --no-charts exclude each other.
     assert.ok(!offered(['layouts', 'list', '--charts'], '-').has('--no-charts'), 'offers --no-charts after --charts');
     // One name only: nothing after it.

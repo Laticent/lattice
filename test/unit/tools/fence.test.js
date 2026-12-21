@@ -19,7 +19,7 @@ test('the golden-kernel records are fenced, and so is the fence', () => {
 test('the 16 Nov paths are fenced; an ordinary source file is not', () => {
   const paths = ['test/oracle/x.json', 'docs/route-budget.json', 'exceptions.d/a.md', 'tools/regression-gate.mjs', 'tools/lib/golden-set.mjs'];
   assert.equal(fenceHits(paths.map((p) => edit(p)), none).length, paths.length);
-  assert.deepEqual(fenceHits([edit('lib/components/anchor/title/title.styles.css'), edit('tools/card.js')], none), []);
+  assert.deepEqual(fenceHits([edit('lib/layouts/anchor/title/title.styles.css'), edit('tools/card.js')], none), []);
   assert.ok(FENCE.length >= 10);
 });
 

@@ -145,11 +145,11 @@ requirements:
   - id: FR-AUTH-002
     title: Slides use a fixed catalog of layouts
     guarantee: Each slide picks a layout (a component) or a chart type from a fixed catalog. Every sample of every component passes the linter.
-    value: "{{count:lib/components/*/*/*.manifest.json}} components and {{count:lib/plugins/chart-family/kinds/*/*.manifest.json}} chart types"
+    value: "{{count:lib/layouts/*/*/*.manifest.json}} components and {{count:lib/plugins/chart-family/kinds/*/*.manifest.json}} chart types"
     tests:
       - file: test/unit/components/skeletons-lint-clean.test.js
         name: every component skeleton and variant sample lints with no errors or warnings
-    sources: [lib/components]
+    sources: [lib/layouts]
   - id: FR-AUTH-003
     title: The linter reports in one published format
     guarantee: The linter reports its findings in one published format, so editors and other tools can show them.

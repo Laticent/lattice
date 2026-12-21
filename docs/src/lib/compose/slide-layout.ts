@@ -41,7 +41,7 @@ export function slideBodyRange(slide: PMNode): { from: number; to: number } {
 }
 
 /** The component a slide holds now: its first class token, or `content`. */
-export function slideComponent(slide: PMNode): string {
+export function slideLayout(slide: PMNode): string {
 	return slideClassTokens((slide.attrs.directives as string[]) || [])[0] || 'content';
 }
 
@@ -60,7 +60,7 @@ export function slideFit(slide: PMNode, needs: PaneNeeds, doc: Document): (cls: 
 	const { from, to } = slideBodyRange(slide);
 	const nodes: PMNode[] = [];
 	for (let k = from; k < to; k++) if (slide.child(k).type.name !== 'comment') nodes.push(slide.child(k));
-	return bodyFit(slide, nodes, slideComponent(slide), needs, doc);
+	return bodyFit(slide, nodes, slideLayout(slide), needs, doc);
 }
 
 export type SlideLayoutChoice = {

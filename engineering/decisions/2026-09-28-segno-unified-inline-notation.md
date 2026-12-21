@@ -247,7 +247,7 @@ built, § Phase 3 as built: list text).
 
 **Package shape, as its siblings are:** `docs/src/lib/segno/` — `README.md`, `package.json`
 (`@laticent/segno`), TypeScript source, zero dependencies, a `dist/` with CJS and ESM that `lib/`
-consumes, the way `lib/components/chart/flowchart/` consumes Trama.
+consumes, the way `lib/layouts/chart/flowchart/` consumes Trama.
 
 **Acceptance, from the bake-off harness:** the notation grammar must read every migrated shipped span
 correctly; per-span time must stay within 1.5x of today's kernels on the real corpus; and every shape

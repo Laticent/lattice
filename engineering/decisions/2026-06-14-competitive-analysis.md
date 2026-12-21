@@ -58,13 +58,13 @@ claim "users widely demand git-diffable decks".
 ## 2. What Lattice actually is (grounding — be honest about warts)
 
 Sourced from the repo (README.md, CLAUDE.md, AGENTS.md, design/, engineering/,
-CHANGELOG.md, dist/docs/components.json, palettes/).
+CHANGELOG.md, dist/docs/layouts.json, palettes/).
 
 - **Input/output:** Marp-flavored Markdown → PDF (vector, selectable text), PPTX, PNG (2×),
   HTML. README claims every format is **pixel-identical** to the others (README.md:201).
 - **Component system:** **53 components / 12 buckets** (anchor, statement, inventory,
   comparison, progression, evidence, imagery, chart, diagram, math, code, legal). Source:
-  `dist/docs/components.json`, `lib/components/`.
+  `dist/docs/layouts.json`, `lib/layouts/`.
 - **Themes:** **14 palettes** (each with a dark variant): indaco, cuoio, ardesia, atelier,
   brina, burgundy, carbone, carta, concrete, crepuscolo, laguna, magnolia, mustard, onyx.
 - **Token system:** every colour via `var(--token)`; palette-blind layouts; WCAG-AA verified
@@ -73,7 +73,7 @@ CHANGELOG.md, dist/docs/components.json, palettes/).
   (CHANGELOG `## Removed`, `-42M` install, zero `@marp-team` imports); semantic-invariant
   suite covers 53/53 components (engineering/marp-independence.md §6); reported 3–5× faster
   render than marp-core (§3).
-- **Agent-authorable:** machine catalog (`dist/docs/components.json`), shared deterministic
+- **Agent-authorable:** machine catalog (`dist/docs/layouts.json`), shared deterministic
   linter (`lib/authoring/lint-core.js`), `AGENTS.md` authoring contract.
 - **License:** MIT. Runs offline/on-device. Can export a Marp-compatible bundle.
 
@@ -386,8 +386,8 @@ Where this addendum and the June body disagree, the addendum is current.
 
 - **Lattice engine counts:** the June body says 53 components / 12 buckets; as of
   v1.0.0+ the engine ships **56 components / 13 buckets** (the `connect` bucket
-  landed after the survey; counts verified against `lib/components/` and
-  `dist/docs/components.json`).
+  landed after the survey; counts verified against `lib/layouts/` and
+  `dist/docs/layouts.json`).
 - **Gamma sizing:** the June body's ~50M users is superseded — **$2.1B valuation,
   ~70M users** (Series B coverage, Nov 2025; TechCrunch/Reuters reporting).
 - **Copilot adoption:** paid Copilot seats estimated at roughly **3% of eligible

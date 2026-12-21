@@ -106,10 +106,10 @@ const PATTERNS = Object.freeze({
     // Tools are infrastructure unless they're the renderer (covered by fullDiff).
     /^tools\//,
     // Component metadata only affects scaffolder/snippets, not rendering.
-    /^lib\/components\/index\.js$/,
-    /^lib\/components\/manifest\.schema\.json$/,
-    /^lib\/components\/(?:[a-z][a-z0-9-]*\/)?[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*\.manifest\.json$/,
-    /^lib\/components\/(?:[a-z][a-z0-9-]*\/)?[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*\.docs\.md$/,
+    /^lib\/layouts\/index\.js$/,
+    /^lib\/layouts\/manifest\.schema\.json$/,
+    /^lib\/layouts\/(?:[a-z][a-z0-9-]*\/)?[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*\.manifest\.json$/,
+    /^lib\/layouts\/(?:[a-z][a-z0-9-]*\/)?[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*\.docs\.md$/,
   ],
   // Full diff triggers — shared CSS, theme, both render paths.
   fullDiff: [
@@ -129,12 +129,12 @@ const PATTERNS = Object.freeze({
   // Component-scoped triggers — affect that component's per-component
   // gallery + every top-level deck that uses the component. The
   // (?:[a-z][a-z0-9-]*\/)? prefix tolerates the bucket-nested layout
-  // (`lib/components/<bucket>/<name>/...`) without losing match in
-  // the flat layout (`lib/components/<name>/...`).
-  componentCss: /^lib\/components\/(?:[a-z][a-z0-9-]*\/)?([a-z][a-z0-9-]*)\/\1\.styles\.css$/,
-  componentTransform: /^lib\/components\/(?:[a-z][a-z0-9-]*\/)?([a-z][a-z0-9-]*)\/\1\.transform\.js$/,
+  // (`lib/layouts/<bucket>/<name>/...`) without losing match in
+  // the flat layout (`lib/layouts/<name>/...`).
+  layoutCss: /^lib\/layouts\/(?:[a-z][a-z0-9-]*\/)?([a-z][a-z0-9-]*)\/\1\.styles\.css$/,
+  layoutTransform: /^lib\/layouts\/(?:[a-z][a-z0-9-]*\/)?([a-z][a-z0-9-]*)\/\1\.transform\.js$/,
   // Per-component gallery.md change — rebuild that component's gallery only.
-  componentGallery: /^lib\/components\/(?:[a-z][a-z0-9-]*\/)?([a-z][a-z0-9-]*)\/\1\.gallery\.md$/,
+  layoutGallery: /^lib\/layouts\/(?:[a-z][a-z0-9-]*\/)?([a-z][a-z0-9-]*)\/\1\.gallery\.md$/,
   // Deck source — that deck only.
   deckSource: /^examples\/([a-z][a-z0-9-]*)\.md$/,
 });
@@ -164,9 +164,9 @@ function gitChangedFiles() {
   }
 }
 
-function decksUsingComponent(componentName) {
+function decksUsingLayout(layoutName) {
   // The words of every spot class the engine reads, comment or record (`@meta{layout=…}`): one shared reader.
-  const word = new RegExp(`\\b${componentName.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}\\b`);
+  const word = new RegExp(`\\b${layoutName.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}\\b`);
   const hits = [];
   for (const deck of ALL_DECKS) {
     const src = path.join(ROOT, 'examples', `${deck}.md`);
@@ -203,17 +203,17 @@ function detectScope(changes, override) {
     };
   }
 
-  const affectedComponents = new Set();
+  const affectedLayouts = new Set();
   const affectedDecks = new Set();
 
   for (const f of visual) {
     let matched = false;
-    const cssM = f.match(PATTERNS.componentCss);
-    if (cssM) { affectedComponents.add(cssM[1]); matched = true; }
-    const jsM = f.match(PATTERNS.componentTransform);
-    if (jsM) { affectedComponents.add(jsM[1]); matched = true; }
-    const galleryM = f.match(PATTERNS.componentGallery);
-    if (galleryM) { affectedComponents.add(galleryM[1]); matched = true; }
+    const cssM = f.match(PATTERNS.layoutCss);
+    if (cssM) { affectedLayouts.add(cssM[1]); matched = true; }
+    const jsM = f.match(PATTERNS.layoutTransform);
+    if (jsM) { affectedLayouts.add(jsM[1]); matched = true; }
+    const galleryM = f.match(PATTERNS.layoutGallery);
+    if (galleryM) { affectedLayouts.add(galleryM[1]); matched = true; }
     const deckM = f.match(PATTERNS.deckSource);
     if (deckM) { affectedDecks.add(deckM[1]); matched = true; }
     if (!matched) {
@@ -229,17 +229,17 @@ function detectScope(changes, override) {
   // Component CSS / transform → rebuild every deck using that component.
   // The per-component gallery is implicit: it's the canonical demo deck
   // for that component, so callers can rebuild <name>.gallery.pdf
-  // directly from the affectedComponents set.
-  for (const c of affectedComponents) {
-    for (const d of decksUsingComponent(c)) affectedDecks.add(d);
+  // directly from the affectedLayouts set.
+  for (const c of affectedLayouts) {
+    for (const d of decksUsingLayout(c)) affectedDecks.add(d);
   }
 
-  if (affectedComponents.size > 0) {
+  if (affectedLayouts.size > 0) {
     return {
       level: 'L2',
       decks: [...affectedDecks].sort(),
-      components: [...affectedComponents].sort(),
-      reason: `component(s) changed: ${[...affectedComponents].sort().join(', ')}`,
+      components: [...affectedLayouts].sort(),
+      reason: `component(s) changed: ${[...affectedLayouts].sort().join(', ')}`,
     };
   }
 
@@ -577,7 +577,7 @@ module.exports = {
   PATTERNS,
   SCOPE_LEVELS,
   detectScope,
-  decksUsingComponent,
+  decksUsingLayout,
   pageDeltaNote,
   parseAeCount,
   imgDims,

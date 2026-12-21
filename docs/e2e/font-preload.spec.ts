@@ -83,7 +83,7 @@ test('@smoke every font the Studio preloads is one its stylesheet actually reque
  *
  * THE TWO ROUTES BELOW ARE NOT A SAMPLE — they are the two mount points. The site has two
  * <head> surfaces and neither covers the other: `site/ResourceHints.astro` for the standalone
- * routes (`/`, `/studio/`, `/components/`) and `ThemeProvider.astro` for the Starlight docs
+ * routes (`/`, `/studio/`, `/layouts/`) and `ThemeProvider.astro` for the Starlight docs
  * zone, which is a `components:` override in astro.config.mjs and never renders ResourceHints.
  * `site/FontPreloads.astro` is mounted from both. Dropping either mount is exactly the shape of
  * the original defect, so one route per surface is what this asserts.
@@ -132,7 +132,7 @@ for (const [route, surface] of [
 for (const route of [
 	'/overview/',
 	'/guides/authoring/',
-	'/components/comparison/verdict-grid/',
+	'/layouts/comparison/verdict-grid/',
 	'/libraries/',
 	'/libraries/suono/learn/',
 	'/plugins/math/',

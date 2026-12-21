@@ -37,7 +37,7 @@ const ROOT = path.resolve(__dirname, '../../..');
 const SOURCES = [
   { kind: 'markdown', specs: ['design'], keep: /\.md$/ },
   { kind: 'markdown', specs: ['docs/src/content'], keep: /\.mdx?$/ },
-  { kind: 'markdown', specs: ['lib/base', 'lib/components', 'lib/plugins/chart-family/kinds'], keep: /\.docs\.md$/ },
+  { kind: 'markdown', specs: ['lib/base', 'lib/layouts', 'lib/plugins/chart-family/kinds'], keep: /\.docs\.md$/ },
   { kind: 'markdown', specs: ['.claude/skills'], keep: /^\.claude\/skills\/lattice-[^/]+\/SKILL\.md$/ },
   { kind: 'chat', specs: ['lib/use-cases'], keep: /\.use-case\.json$/ },
   { kind: 'text', specs: ['docs/src/lib/discovery.mjs'], keep: /discovery\.mjs$/ },
@@ -45,29 +45,17 @@ const SOURCES = [
 
 /** path → { why, keys: { key: count } }: the mentions no cue can excuse. */
 const SANCTIONED = {
-  'design/skills/component.md': {
-    why: "`form:` here is a component manifest's Frame field, not the retired deck key",
-    keys: { form: 2 },
-  },
-  'design/skills/chart-component.md': {
-    why: "`form: canvas` is a chart manifest's Frame field, not the retired deck key",
-    keys: { form: 1 },
-  },
   'design/forms.md': {
-    why: "`form:` is mostly a component manifest's Frame field, the subject of the doc; two mentions (:5, :780) say the deck key is gone",
-    keys: { form: 6 },
-  },
-  'design/concepts.md': {
-    why: "`form:` here is a component manifest's Frame field, not the retired deck key",
-    keys: { form: 1 },
+    why: 'two mentions (:5, :780) say the retired `form:` deck key is gone; the manifest field is `frame:` since R8',
+    keys: { form: 2 },
   },
   'lib/base/base.registers.docs.md': {
     why: 'the raw-Marp section: Marpit itself reads `_class:`, and a deck exported to Marp must list the register token in it',
     keys: { _class: 4 },
   },
   'design/design-system.md': {
-    why: "`form:` here is a component manifest's Frame field, not the retired deck key; `_class` is the Marp kit's own comment form, where the VS Code completion works",
-    keys: { form: 1, _class: 1 },
+    why: "`_class` is the Marp kit's own comment form, where the VS Code completion works",
+    keys: { _class: 1 },
   },
   'design/skills/import.md': {
     why: 'a check-list item that says no Marp directive comment (`<!-- _class: … -->`) is left in an imported deck',

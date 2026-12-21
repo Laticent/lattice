@@ -3,15 +3,15 @@ status: shipped
 summary: The shipped gantt was a categorical chart — bars snapped to discrete quarter/month columns, tokens sniffed loosely (a typo became silent garbage), no real dates, no milestones, no dependencies. Decision — keep the nested-list construct (least change for change-averse authors) but make the inline-code tokens typed + validated and move to a continuous time scale. A span is `START..END` (bar) or a single point (milestone); `..` is the only delimiter (retired `→ / – / ->`); tokens add `after:` (dependency, validated not drawn) and `milestone`; time points are ISO dates / quarters / months on one continuous axis (dates OR ordinals, not both); axis auto-derives, eyebrow overrides + opt-in `today` line. Chosen over a GFM-table contract (bigger departure for the target audience). Hard replace, no back-compat.
 last-updated: 2026-06-21
 companion:
-  - ../../lib/components/chart/_chart-family/chart-family.js
-  - ../../lib/components/chart/gantt/gantt.styles.css
+  - ../../lib/layouts/chart/_chart-family/chart-family.js
+  - ../../lib/layouts/chart/gantt/gantt.styles.css
   - ../../lib/authoring/lint-core.js
 ---
 
 # Gantt component redesign — typed list, continuous time, validated tokens
 
-**Date** 2026-06-21 · **Status** accepted · **Area** `lib/components/chart/gantt`,
-`lib/components/chart/_chart-family/chart-family.js`, `lib/authoring/lint-core.js`
+**Date** 2026-06-21 · **Status** accepted · **Area** `lib/layouts/chart/gantt`,
+`lib/layouts/chart/_chart-family/chart-family.js`, `lib/authoring/lint-core.js`
 
 ## Problem
 

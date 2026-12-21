@@ -1,5 +1,5 @@
 // Presentation grouping for the component reference. The engine's disk buckets
-// (lib/components/<bucket>/<name>/) group by Function — what a slide DOES for
+// (lib/layouts/<bucket>/<name>/) group by Function — what a slide DOES for
 // the audience — which scatters look-alikes (every split-* lands in a different
 // bucket; "charts" is only the narrow chart/ bucket). For BROWSING, a
 // shape/material taxonomy reads more intuitively. This is a presentation lens
@@ -39,7 +39,7 @@ export const FAMILY_DEFS = [
 	// Math is its OWN family, not a lodger in "Code & math". It is a distinct
 	// substance — `substance: prose` with a typeset equation as the argument, against
 	// code's `snippet` — it is its own engine bucket, its own URL space
-	// (/components/math/math) and its own gallery, and it is the only component whose
+	// (/layouts/math/math) and its own gallery, and it is the only component whose
 	// body is rendered by a third-party typesetter (KaTeX; MathJax on the Marp
 	// surface). Sharing a heading with code made it the smaller half of someone
 	// else's family on the one surface where a reader browses by shape.
@@ -81,13 +81,18 @@ export function familyOf(name, bucket) {
 	return NAME_TO_FAMILY.get(name) || (bucket ? BUCKET_FALLBACK.get(bucket) : undefined) || 'other';
 }
 
-// Function lens (the 7 audience-functions, then `arrangement`) + Substance lens orders,
+// Purpose lens (the 7 audience purposes, then `arrangement`) + Content lens orders,
 // mirrored to the client. Labels are Title Case. `arrangement` is the pane hosts'
-// function (`columns`, `rows`): they do nothing by themselves — their panes do the
+// purpose (`columns`, `rows`): they do nothing by themselves — their panes do the
 // work — so they get a group of their own (owner ruling, 2026-09-29).
-const FUNCTION_ORDER = ['anchor', 'statement', 'inventory', 'comparison', 'progression', 'evidence', 'imagery', 'arrangement'];
-const SUBSTANCE_ORDER = ['prose', 'structure', 'series', 'graph', 'mixed'];
+const PURPOSE_ORDER = ['anchor', 'statement', 'inventory', 'comparison', 'progression', 'evidence', 'imagery', 'arrangement'];
+const CONTENT_ORDER = ['prose', 'structure', 'series', 'graph', 'mixed'];
 const tc = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+/** A manifest's lead line: its untitled first `whenToUse` entry (lib/layouts `layoutLead`), or ''. */
+const leadOf = (m) => {
+	const first = Array.isArray(m.whenToUse) ? m.whenToUse[0] : null;
+	return first && first.title === undefined ? first.body || '' : '';
+};
 
 /**
  * Build the flat catalog the nav + index browse from.
@@ -102,16 +107,16 @@ export function buildCatalog(manifests, bucketOf) {
 			return {
 				name: m.name,
 				bucket: bucketOf(m),
-				function: m.function,
-				substance: m.substance,
-				form: m.form,
+				purpose: m.purpose,
+				content: m.content,
+				frame: m.frame,
 				family,
 				familyLabel: labelOf.get(family) || 'Other',
 				description: m.description || '',
 				// Carried for the intent ranker (intent-search.ts), not for browse: the
-				// manifest's "use this when…" prose is the second-strongest match signal
+				// manifest's "use this when…" lead line is the second-strongest match signal
 				// after `description`, and nothing else on the client has it.
-				purpose: m.purpose || '',
+				lead: leadOf(m),
 				tags: Array.isArray(m.tags) ? m.tags : [],
 				// The everyday words an author types (2026-11-23-search-by-meaning.md); the shared search core indexes them.
 				searchTerms: Array.isArray(m.searchTerms) ? m.searchTerms : [],
@@ -124,8 +129,8 @@ export function buildCatalog(manifests, bucketOf) {
 export function buildLenses() {
 	return [
 		{ id: 'family', label: 'Family', field: 'family', order: FAMILY_DEFS.map((d) => ({ key: d.key, label: d.label })) },
-		{ id: 'function', label: 'Function', field: 'function', order: FUNCTION_ORDER.map((k) => ({ key: k, label: tc(k) })) },
-		{ id: 'substance', label: 'Substance', field: 'substance', order: SUBSTANCE_ORDER.map((k) => ({ key: k, label: tc(k) })) },
+		{ id: 'purpose', label: 'Purpose', field: 'purpose', order: PURPOSE_ORDER.map((k) => ({ key: k, label: tc(k) })) },
+		{ id: 'content', label: 'Content', field: 'content', order: CONTENT_ORDER.map((k) => ({ key: k, label: tc(k) })) },
 		{ id: 'az', label: 'A–Z', field: null, order: null },
 	];
 }

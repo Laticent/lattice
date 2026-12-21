@@ -8,7 +8,7 @@
  * systems each encoded one fact about how a component's rendered visual travels off
  * the slide — and FOUR of them held the identical twelve names:
  *
- *   CHART_TOKEN_COMPONENTS   lib/transformers/prose-projection.mjs
+ *   CHART_TOKEN_LAYOUTS   lib/transformers/prose-projection.mjs
  *   KEYED_CHART_LAYOUTS      lib/export/image-set.js
  *   CLEAN_SVG_LAYOUTS        docs/src/components/studio/export/deck-export.js
  *   KEYED                    tools/export-chart-svg.js  (inside a page.evaluate,
@@ -34,7 +34,7 @@
  * `require()` calls into CJS transform modules; a pure data catalog has no such tie.
  *
  * WHAT IS DERIVED HERE AND WHAT IS DECLARED. The generator derives the SETS
- * (`MEDIA_COMPONENTS` is every declared figure except `flow`, and so on) so the rule
+ * (`MEDIA_LAYOUTS` is every declared figure except `flow`, and so on) so the rule
  * lives in one place and every consumer reads a name rather than re-deriving it. It
  * derives NOTHING about a component from another manifest field: an earlier
  * motion-sheet.ts keyed on the `render` enum and got two backwards — `diagram`
@@ -49,7 +49,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { loadAll } = require('../lib/components');
+const { loadAll } = require('../lib/layouts');
 
 const argv = process.argv.slice(2);
 const check = argv.includes('--check');
@@ -62,14 +62,14 @@ const rootFlag = argv.indexOf('--root');
 // into it and runs the real generators there. A claim that a drop needs no central edit
 // is worth nothing unless something actually drops one.
 const ROOT = rootFlag >= 0 ? path.resolve(argv[rootFlag + 1]) : path.join(__dirname, '..');
-const COMPONENTS_DIR = path.join(ROOT, 'lib', 'components');
+const LAYOUTS_DIR = path.join(ROOT, 'lib', 'layouts');
 const OUT_FILE = path.join(ROOT, 'lib', 'core', 'projection-catalog.generated.mjs');
 
 const list = (names) => names.map((n) => `\t${JSON.stringify(n)},`).join('\n');
 
 function build() {
   const projections = {};
-  for (const m of loadAll(COMPONENTS_DIR)) {
+  for (const m of loadAll(LAYOUTS_DIR)) {
     if (!m.projection) continue;
     projections[m.name] = m.projection;
   }
@@ -117,22 +117,22 @@ ${list(svg)}
 ]);
 
 /** HTML+CSS flow-height layouts (\`cqi\` only): re-host the whole .chart-body. */
-export const FLOW_CHART_COMPONENTS = /* @__PURE__ */ Object.freeze([
+export const FLOW_CHART_LAYOUTS = /* @__PURE__ */ Object.freeze([
 ${list(flow)}
 ]);
 
 /** Absolutely-positioned / \`cqi\`-sized: needs a BOUNDED box to re-host. */
-export const SPATIAL_BOUNDED_COMPONENTS = /* @__PURE__ */ Object.freeze([
+export const SPATIAL_BOUNDED_LAYOUTS = /* @__PURE__ */ Object.freeze([
 ${list(spatial)}
 ]);
 
 /** A static re-host cannot reconstruct these; they keep the honest placeholder. */
-export const SPATIAL_PLACEHOLDER_COMPONENTS = /* @__PURE__ */ Object.freeze([
+export const SPATIAL_PLACEHOLDER_LAYOUTS = /* @__PURE__ */ Object.freeze([
 ${list(placeholder)}
 ]);
 
 /** Every component with a re-hostable visual except the flow layouts (own branch, first). */
-export const MEDIA_COMPONENTS = /* @__PURE__ */ Object.freeze([
+export const MEDIA_LAYOUTS = /* @__PURE__ */ Object.freeze([
 ${list(media)}
 ]);
 

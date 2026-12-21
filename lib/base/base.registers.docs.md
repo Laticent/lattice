@@ -1003,7 +1003,7 @@ If your back row is farther from the screen than the band assumes (for example, 
 people and a small TV), pick the next venue up.
 
 Each component's `.docs.md` prints how many elements it holds at each venue (its
-"**By venue**" line), and `dist/docs/components.pick.md` has the same numbers in a
+"**By venue**" line), and `dist/docs/layouts.pick.md` has the same numbers in a
 `by venue` column — pick for the room before you write.
 
 **A venue is a fixed setting, like desktop zoom.** Every slide renders at the venue's
@@ -1408,7 +1408,7 @@ Not `image:`: that key is Marp's Open Graph image URL, which Lattice accepts and
 
 In the Studio: Deck settings → **Image**, one control per axis (backing is a slider with the four names as chips); on an image slide, the slide
 inspector's **Image** tab shows the same five controls, each defaulting to the deck's value.
-Full catalog of the classes: `lib/components/imagery/image/image.docs.md`.
+Full catalog of the classes: `lib/layouts/imagery/image/image.docs.md`.
 
 ## The `cover-layout:` front-matter register (the front and back cover)
 

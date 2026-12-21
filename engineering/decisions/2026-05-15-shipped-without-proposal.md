@@ -109,7 +109,7 @@ flow from the catalogues — the catalogues had no prior entry for it.
 ### `map` — choropleth / highlight basemap (the `spatial` form)
 
 - **Canonical reference.**
-  [`lib/components/chart/map/map.docs.md`](../../lib/components/chart/map/map.docs.md)
+  [`lib/layouts/chart/map/map.docs.md`](../../lib/layouts/chart/map/map.docs.md)
   (component docs — `templates.md` is retired).
 - **Companion deck.** `examples/map.md` (+ `.pdf`).
 - **Design note.** [2026-06-09-map-spatial-form-spec.md](2026-06-09-map-spatial-form-spec.md)
@@ -128,7 +128,7 @@ flow from the catalogues — the catalogues had no prior entry for it.
 ### `logo-wall` — grid of customer / partner / funder logos
 
 - **Canonical reference.**
-  [`lib/components/inventory/logo-wall/logo-wall.docs.md`](../../lib/components/inventory/logo-wall/logo-wall.docs.md).
+  [`lib/layouts/inventory/logo-wall/logo-wall.docs.md`](../../lib/layouts/inventory/logo-wall/logo-wall.docs.md).
 - **Companion deck.** `examples/logo-wall.md` (+ `.pdf`).
 - **Design note.** None. Shipped 2026-06-09 (#111) in the industry-coverage
   pass alongside `pricing` and `funnel`.
@@ -140,7 +140,7 @@ flow from the catalogues — the catalogues had no prior entry for it.
 ### `pricing` — side-by-side plan tiers
 
 - **Canonical reference.**
-  [`lib/components/comparison/pricing/pricing.docs.md`](../../lib/components/comparison/pricing/pricing.docs.md).
+  [`lib/layouts/comparison/pricing/pricing.docs.md`](../../lib/layouts/comparison/pricing/pricing.docs.md).
 - **Companion deck.** `examples/pricing.md` (+ `.pdf`).
 - **Design note.** None. Shipped 2026-06-09 (#111) in the industry-coverage
   pass alongside `logo-wall` and `funnel`.

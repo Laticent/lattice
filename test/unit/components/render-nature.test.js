@@ -19,10 +19,10 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { loadAll, manifestBucket } = require('../../../lib/components');
+const { loadAll, manifestBucket } = require('../../../lib/layouts');
 const { checkRenderNature, RENDER_NATURES, RENDER_BUCKETS, RENDER_NOTE_MIN } = require('../../../tools/check-ownership');
-const { classify, mergeCounts, vizComponents } = require('../../../tools/check-render-nature');
-const SCHEMA = require('../../../lib/components/manifest.schema.json');
+const { classify, mergeCounts, vizLayouts } = require('../../../tools/check-render-nature');
+const SCHEMA = require('../../../lib/layouts/manifest.schema.json');
 
 const viz = () => loadAll().filter((m) => RENDER_BUCKETS.has(manifestBucket(m)));
 
@@ -181,14 +181,14 @@ describe('render nature — the classification rule', () => {
 describe('render nature — the derivation can actually reach every declaration', () => {
   test('each visualization has its own gallery for the browser gate to render', () => {
     const fs = require('node:fs');
-    const missing = vizComponents().filter((c) => !fs.existsSync(c.deck)).map((c) => c.name);
+    const missing = vizLayouts().filter((c) => !fs.existsSync(c.deck)).map((c) => c.name);
     assert.deepEqual(missing, [],
       `these components declare render but have no gallery to derive it from: ${missing.join(', ')}`);
   });
 
   test('the derivation covers exactly the components the coverage gate requires', () => {
     assert.deepEqual(
-      vizComponents().map((c) => c.name).sort(),
+      vizLayouts().map((c) => c.name).sort(),
       viz().map((m) => m.name).sort(),
     );
   });

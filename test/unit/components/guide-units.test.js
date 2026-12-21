@@ -16,7 +16,7 @@
 
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 const { catalogArray, ownSections } = require('../../helpers/owned-surfaces');
 
 

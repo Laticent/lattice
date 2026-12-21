@@ -22,7 +22,7 @@ import { followReader, type ReadingLayout } from '@/lib/reading-follow';
 import type { SparkFitReport } from '@/lib/spark-fit';
 import { completionKeys, completionLoading as completionLoadingFacet, hasPendingAsk } from '@/playground/completion-keys.js';
 import { lintCoreNow, loadLintCore, studioVocabSets, type VocabSets } from './deck-lint';
-import { type AssetChoice, type CompletionComponent, type CompletionVocab, frontMatterKeyAt, type InlineNext, makeAssetCompletion, makeStudioCompletion, positionCompletionInfo, registerValueLists, studioCompletionSources, withLazyInlineCore } from './editor-complete';
+import { type AssetChoice, type CompletionLayout, type CompletionVocab, frontMatterKeyAt, type InlineNext, makeAssetCompletion, makeStudioCompletion, positionCompletionInfo, registerValueLists, studioCompletionSources, withLazyInlineCore } from './editor-complete';
 import { largeInsert } from './editor-large-insert';
 import { payloadFold } from './editor-payload-fold';
 import { editorTheme, studioHighlight } from './editor-theme';
@@ -232,7 +232,7 @@ function makeLinter(known: Set<string>, report?: (view: EditorView, findings: Ar
 			}
 		}
 		// Every finding this fallback produces carries its own Quick fix, so all of them are
-		// fixable — which is what the pre-existing `unknownComponents` gate assumed too.
+		// fixable — which is what the pre-existing `unknownLayouts` gate assumed too.
 		// Reporting keeps the two lint paths saying the same thing to the shell.
 		report?.(view, out.map(() => ({ autofixable: true })));
 		return onceDiagnostics(out);
@@ -503,9 +503,9 @@ export const Editor = React.forwardRef<EditorHandle, {
 	/** Every change to the document, with what changed when the editor knows it (an author's edit
 	 *  or a command; not the `value` sync, whose text the shell already holds). */
 	onChange: (next: string, change?: EditorChange) => void;
-	knownComponents?: string[];
+	knownLayouts?: string[];
 	/** The component catalog, for autocomplete (name/bucket/description). */
-	completionComponents?: CompletionComponent[];
+	completionLayouts?: CompletionLayout[];
 	/** Reads the Library photos the open deck may name, for `asset:` completion. Called on the first image
 	 *  reference typed, never at start-up. */
 	completionAssets?: () => Promise<AssetChoice[]>;
@@ -534,7 +534,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 	lintVocab?: any;
 	/** Saved local-component names (Component Studio). Folded into the real lint-core
 	 *  vocabulary so a `.<name>` you authored isn't flagged "unknown component". */
-	extraComponentNames?: string[];
+	extraLayoutNames?: string[];
 	/** The focus hub (docs/src/lib/fuoco). The editor reports its text and caret to it, and
 	 *  reveals the slide whenever another pane navigates. It is the editor's only sync channel:
 	 *  no slide index or caret text leaves it any other way. */
@@ -564,7 +564,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 	 *  count for a surface that is no longer mounted.
 	 *
 	 *  It exists because the two numbers are DIFFERENT and the shell could not tell them
-	 *  apart: it gated "Fix all issues" on its own `unknownComponents` count, which is
+	 *  apart: it gated "Fix all issues" on its own `unknownLayouts` count, which is
 	 *  neither the set the linter underlines nor the set `applyAllFixes` can repair. */
 	onLintCounts?: (counts: { total: number; fixable: number } | null) => void;
 	/** Fired only on a genuine USER edit (typing/paste/delete) — NOT on the
@@ -588,7 +588,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 	 *  browser's own Studio write (a strip op) reaching the editor through the session. Either only maps the caret. */
 	collab?: { extension: Extension; key: string; readOnly: boolean; seed: () => string; isPeer?: (tr: Transaction) => boolean } | null;
 	className?: string;
-}>(function Editor({ value, onFind, onView, onChange, knownComponents = [], completionComponents = [], completionAssets, completionSamples, completionLoading = false, completionFinishValues = [], completionFinishClasses = [], completionPalettes = [], completionVocab = null, lintVocab, extraComponentNames, focusHub = null, focusOnMount, caretColumn, onSelectionChange, isStaleEcho, onUserEdit, onLintCounts, measuredSparks = null, measuredPhoto = null, docKey, collab = null, latestValue, className }, ref) {
+}>(function Editor({ value, onFind, onView, onChange, knownLayouts = [], completionLayouts = [], completionAssets, completionSamples, completionLoading = false, completionFinishValues = [], completionFinishClasses = [], completionPalettes = [], completionVocab = null, lintVocab, extraLayoutNames, focusHub = null, focusOnMount, caretColumn, onSelectionChange, isStaleEcho, onUserEdit, onLintCounts, measuredSparks = null, measuredPhoto = null, docKey, collab = null, latestValue, className }, ref) {
 	const hostRef = React.useRef<HTMLDivElement>(null);
 	const viewRef = React.useRef<EditorView | null>(null);
 	// A Fix all is running (it awaits its passes, lint-core `fixAllDetailed` with a pause): a second press waits for it.
@@ -660,15 +660,15 @@ export const Editor = React.forwardRef<EditorHandle, {
 	}, []);
 	const lastHasSelRef = React.useRef(false);
 	const [failed, setFailed] = React.useState(false);
-	const known = React.useMemo(() => new Set(knownComponents), [knownComponents]);
+	const known = React.useMemo(() => new Set(knownLayouts), [knownLayouts]);
 	// Real grammar lint when a vocabulary is supplied; otherwise the unknown-
 	// component-only fallback (keeps tests + vocab-less surfaces working).
 	const useRealLint = !!lintVocab?.names;
 	// Stable join keys so the memo only rebuilds when a SET changes (not identity).
-	const extraNamesKey = (extraComponentNames || []).join(',');
+	const extraNamesKey = (extraLayoutNames || []).join(',');
 	const finishKey = (completionFinishValues || []).join(',');
 	const classKey = (completionFinishClasses || []).join(',');
-	const compsKey = (completionComponents || []).map((c) => c.name).join(',');
+	const compsKey = (completionLayouts || []).map((c) => c.name).join(',');
 	const paletteKey = (completionPalettes || []).join(',');
 	// Universal/base modifiers (`dark`, `light`, `numbered`, …) for the `_class:` /
 	// `class:` completion, from the SAME lint vocabulary the linter validates against
@@ -683,7 +683,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 	const vocabSets = React.useMemo(() => {
 		if (!useRealLint) return null;
 		// One builder for both editors' passes (deck-lint.ts): saved components, finishes and palettes are known names.
-		return studioVocabSets(lintVocab, { names: extraComponentNames, finishValues: completionFinishValues, palettes: completionPalettes });
+		return studioVocabSets(lintVocab, { names: extraLayoutNames, finishValues: completionFinishValues, palettes: completionPalettes });
 	}, [lintVocab, useRealLint, extraNamesKey, finishKey, paletteKey, pluginsVersion]);
 
 	// FIX ALL, for the toolbar (every rule) and for a lint card's "Fix all N in this deck" (`only`, one rule): every
@@ -744,7 +744,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 	const measuredPhotoRef = React.useRef(measuredPhoto);
 	measuredPhotoRef.current = measuredPhoto;
 	const buildAutocomplete = () => [
-		autocompletion({ override: studioCompletionSources(withLazyInlineCore(makeStudioCompletion(completionComponents, completionFinishValues, completionFinishClasses, { modifiers: completionModifiers, palettes: completionPalettes, registers: completionRegisters, vocab: completionVocab, inlineNext }), () => lintCoreNow() !== null, loadLintCore), makeAssetCompletion(() => assetsRef.current?.() ?? [], () => samplesRef.current?.() ?? []), completionComponents, completionRegisters), activateOnTyping: true, icons: false, maxRenderedOptions: 300, addToOptions: [iconPreviewOption], defaultKeymap: false, positionInfo: positionCompletionInfo }),
+		autocompletion({ override: studioCompletionSources(withLazyInlineCore(makeStudioCompletion(completionLayouts, completionFinishValues, completionFinishClasses, { modifiers: completionModifiers, palettes: completionPalettes, registers: completionRegisters, vocab: completionVocab, inlineNext }), () => lintCoreNow() !== null, loadLintCore), makeAssetCompletion(() => assetsRef.current?.() ?? [], () => samplesRef.current?.() ?? []), completionLayouts, completionRegisters), activateOnTyping: true, icons: false, maxRenderedOptions: 300, addToOptions: [iconPreviewOption], defaultKeymap: false, positionInfo: positionCompletionInfo }),
 		// The completion keys (Ctrl-Space, Option-Esc on macOS, Tab to accept) and the "No suggestions here" note, shared
 		// with CodeField and the Playground (completion-keys.js).
 		completionKeys(),

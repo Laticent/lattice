@@ -193,7 +193,7 @@ const EXPECTED_OFF = Object.freeze([
 test('every table in every shipped deck resolves as the design says', (t) => {
   // The measurement the design rests on, re-run rather than quoted, over the
   // four roots the docblock names — `examples/`, `exemplars/`,
-  // `test/integration/baseline-decks/` and `lib/components/`. Widen the scope
+  // `test/integration/baseline-decks/` and `lib/layouts/`. Widen the scope
   // and the totals move, which is why the scope is part of the claim.
   //
   // Both arms are asserted. Every table resolves ON except the demo tables
@@ -203,7 +203,7 @@ test('every table in every shipped deck resolves as the design says', (t) => {
   // It deliberately does NOT assert a total — decks come and go, and pinning
   // the count would make this test a chore rather than a guard.
   const files = execSync(
-    "find examples exemplars test/integration/baseline-decks lib/components -name '*.md'",
+    "find examples exemplars test/integration/baseline-decks lib/layouts -name '*.md'",
     { cwd: ROOT, encoding: 'utf8' },
   ).split('\n').filter(Boolean);
 

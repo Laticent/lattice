@@ -47,7 +47,7 @@ const path = require('node:path');
 const puppeteer = require('puppeteer');
 const { renderHtml, deckFromSample, deckFromSamples, ROOT } = require('../../helpers/semantic-render');
 const { LAYER3, TRANSFORM } = require('./component-invariants.layer3');
-const { componentCorpusRoots } = require('../../../lib/packages/fs.js');
+const { layoutCorpusRoots } = require('../../../lib/packages/fs.js');
 // The overflow oracle comes from the shared kernel, never a local comparison
 // (HARD RULE #1). PROBE_SRC is the function's own source, exported for verbatim
 // injection into a page.evaluate context — the same string the emulator's inline
@@ -70,7 +70,7 @@ function resolveChrome() {
 }
 
 /** Every component manifest, sorted, optionally filtered by INV_ONLY=name,name. */
-function allComponents() {
+function allLayouts() {
   const out = [];
   const walk = (dir) => {
     for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -80,7 +80,7 @@ function allComponents() {
     }
   };
   // Every component root, the plugins' kinds (the chart kinds) included.
-  for (const root of componentCorpusRoots(path.join(ROOT, 'lib', 'components'))) walk(root);
+  for (const root of layoutCorpusRoots(path.join(ROOT, 'lib', 'layouts'))) walk(root);
   let mans = out.sort().map((f) => JSON.parse(fs.readFileSync(f, 'utf8')));
   const only = (process.env.INV_ONLY || '').split(',').map((s) => s.trim()).filter(Boolean);
   if (only.length) mans = mans.filter((m) => only.includes(m.name));
@@ -91,7 +91,7 @@ function allComponents() {
 const slideSel = (n) => `section[data-lattice-slide="${n}"]`;
 // Mermaid samples (chart + diagram buckets) spawn mmdc per diagram — give them room.
 const MERMAID = new Set(['chart', 'diagram']);
-const renderTimeout = (m) => (MERMAID.has(m.function) || MERMAID.has(m.bucket) ? 240000 : 60000);
+const renderTimeout = (m) => (MERMAID.has(m.purpose) || MERMAID.has(m.bucket) ? 240000 : 60000);
 
 /**
  * Locate each sample's own section in the BATCHED deck.
@@ -186,14 +186,14 @@ function worstHeadingContrast(slideSelector) {
   return Number.isFinite(worst) ? worst : null;
 }
 
-const COMPONENTS = allComponents();
-// The chart kinds live in their plugin (lib/plugins/chart-family/kinds/), not under lib/components:
+const LAYOUTS = allLayouts();
+// The chart kinds live in their plugin (lib/plugins/chart-family/kinds/), not under lib/layouts:
 // a walk of the bucket tree alone drops them with nothing failing.
-if (!process.env.INV_ONLY && !COMPONENTS.some((m) => m.name === 'gantt')) throw new Error('allComponents() misses the plugin kinds (gantt)');
+if (!process.env.INV_ONLY && !LAYOUTS.some((m) => m.name === 'gantt')) throw new Error('allLayouts() misses the plugin kinds (gantt)');
 // One deck, one slide per component. Rendering them one deck apiece cost a Chromium
 // launch + navigation + PDF encode PER COMPONENT — ~150s against 8.7s batched
 // (engineering/decisions/2026-08-18-inspection-oracle-catalog.md §5, lever A).
-const BATCH_TIMEOUT = Math.max(...COMPONENTS.map(renderTimeout), 60000);
+const BATCH_TIMEOUT = Math.max(...LAYOUTS.map(renderTimeout), 60000);
 
 describe('component semantic invariants (assert meaning, not pixels)', () => {
   let browser;
@@ -210,7 +210,7 @@ describe('component semantic invariants (assert meaning, not pixels)', () => {
       args: ['--no-sandbox', '--disable-setuid-sandbox'],
     });
 
-    const html = renderHtml(deckFromSamples(COMPONENTS.map((m) => m.sample)), {
+    const html = renderHtml(deckFromSamples(LAYOUTS.map((m) => m.sample)), {
       key: '_all-components',
       timeout: BATCH_TIMEOUT,
     });
@@ -225,8 +225,8 @@ describe('component semantic invariants (assert meaning, not pixels)', () => {
     // blocked Google-Fonts <link> can't hang it.
     await settleFonts(batchPage);
 
-    const slides = await batchPage.evaluate(slideIndexByClass, COMPONENTS.map((m) => m.name));
-    for (const [i, m] of COMPONENTS.entries()) {
+    const slides = await batchPage.evaluate(slideIndexByClass, LAYOUTS.map((m) => m.name));
+    for (const [i, m] of LAYOUTS.entries()) {
       if (slides[i] != null) { view.set(m.name, { page: batchPage, slide: slides[i] }); continue; }
       // FALL BACK, never skip. A component the ordered walk cannot place still owes its
       // invariants, so it gets the old one-deck-per-component treatment. This costs a
@@ -264,8 +264,8 @@ describe('component semantic invariants (assert meaning, not pixels)', () => {
     }
   });
 
-  for (const m of COMPONENTS) {
-    describe(`${m.function}/${m.name}`, () => {
+  for (const m of LAYOUTS) {
+    describe(`${m.purpose}/${m.name}`, () => {
       /** Resolved in the suite-level `before`; read fresh inside each test. */
       const at = () => {
         const v = view.get(m.name);

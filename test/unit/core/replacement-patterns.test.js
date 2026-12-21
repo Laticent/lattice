@@ -46,12 +46,12 @@ describe('author text is used as written, never as a replacement pattern', () =>
   });
 
   test('QR code: the label in aria-label and <title>', async () => {
-    const { qrSvg } = require('../../../lib/components/connect/_qr-card/qr.js');
+    const { qrSvg } = require('../../../lib/layouts/connect/_qr-card/qr.js');
     await readsAsWritten((t) => qrSvg('https://example.com', { label: t }), { at: 'aria-label and <title>' });
   });
 
   test('QR card: the caption figure placed in a split panel', async () => {
-    const { renderSection } = require('../../../lib/components/connect/_qr-card/qr-general.transform.js');
+    const { renderSection } = require('../../../lib/layouts/connect/_qr-card/qr-general.transform.js');
     await readsAsWritten((t) => renderSection(
       '<div class="panel-left"><h2>Title</h2></div><div class="panel-right"><p>Right</p></div>'
       + `<ul><li>https://example.com <code>qr</code></li><li>${asHtml(t)} <code>caption</code></li></ul>`,

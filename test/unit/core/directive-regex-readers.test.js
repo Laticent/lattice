@@ -140,7 +140,7 @@ const ALLOWED = [
   ['lib/export/marp-bundle-math.js', 1, 'internal', "a Marp bundle pass after `recordsToComments`: escapes math in the header and footer comments Marp reads"],
   ['lib/packages/rename.js', 1, 'writer', "rewrites a class token in place inside a package gallery's comment; records are rewritten beside it, in their class-shaped fields only"],
   ['lib/plugins/image/shared/image-migrate.js', 1, 'writer', "the `![bg]` migration's class-comment rewrite (`classLineWith`); slices B and C move lint fixes to the record"],
-  ['tools/build-component-docs.js', 1, 'writer', "finds the sample's lead line, a record or an old class comment, to add a footer or a modifier to it; slice C writes the added settings as records, and the corpus sweep (slice D) retires the old comment"],
+  ['tools/build-layout-docs.js', 1, 'writer', "finds the sample's lead line, a record or an old class comment, to add a footer or a modifier to it; slice C writes the added settings as records, and the corpus sweep (slice D) retires the old comment"],
   ['tools/check-jank.js', 1, 'guard', "the `_key:` comment arm of `carriesSetting`, which carries a manifest sample's non-class settings into the sweep; its record arm reads through meta-door `recordParts` and `readRecord` beside it"],
   ['tools/lint-deck.js', 2, 'guard', "strips pane comments from the narration approximation for acronym discovery; a record is stripped whole beside them"],
   ['tools/measure-pane-fit.js', 1, 'guard', "strips every settings line from the probe body: the `_key:` comment arm, with the record arm beside it through meta-door `isRecordOpener`"],

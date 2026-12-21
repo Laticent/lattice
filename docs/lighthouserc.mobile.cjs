@@ -32,7 +32,7 @@ module.exports = {
 			startServerReadyPattern: 'localhost:4399',
 			url: [
 				'http://localhost:4399/',
-				'http://localhost:4399/components/',
+				'http://localhost:4399/layouts/',
 				'http://localhost:4399/playground/',
 				'http://localhost:4399/getting-started/',
 				'http://localhost:4399/studio/',

@@ -208,9 +208,9 @@ describe('deck linter', () => {
     assert.equal(half.autofixable, true);
   });
 
-  test('warns when the deck-wide `class:` names a COMPONENT — every slide would be that layout', () => {
+  test('warns when the deck-wide `class:` names a LAYOUT — every slide would be that layout', () => {
     const found = lintText('---\npalette: indaco\nclass: kpi no-note\n---\n\n## H.\n', { vocab })
-      .filter((x) => x.rule === 'deck-wide-component');
+      .filter((x) => x.rule === 'deck-wide-layout');
     assert.equal(found.length, 1, 'only the component token is flagged, not the modifier');
     assert.equal(found[0].severity, 'warning');
     assert.equal(found[0].classToken, 'kpi');
@@ -221,11 +221,11 @@ describe('deck linter', () => {
       '---\npalette: indaco\n---\n\n<!-- @meta{layout=kpi} -->\n\n## H.\n',
       '---\npalette: indaco\n---\n\n<!-- @meta{layout=kpi, carry} -->\n\n## H.\n',
     ]) {
-      assert.equal(lintText(src, { vocab }).filter((x) => x.rule === 'deck-wide-component').length, 0, src);
+      assert.equal(lintText(src, { vocab }).filter((x) => x.rule === 'deck-wide-layout').length, 0, src);
     }
     // And a deck with neither problem says nothing at all.
     assert.equal(lintText('---\npalette: indaco\nclass: no-note\n---\n\n## H.\n', { vocab })
-      .filter((x) => x.rule === 'deck-wide-component').length, 0);
+      .filter((x) => x.rule === 'deck-wide-layout').length, 0);
   });
 
   // The checker on #3873: a settings block is read too; an empty or comment-only key is unset, so no fix writes a second
@@ -248,7 +248,7 @@ describe('deck linter', () => {
   test('`class: print` is the same pre-1.0 color word, and never a deck-wide component', () => {
     const found = lintText('---\npalette: indaco\ncolor-mode: dark\nclass: print\n---\n\n## H.\n', { vocab });
     assert.equal(found.find((x) => x.rule === 'deck-class-color-mode')?.classToken, 'print');
-    assert.equal(found.filter((x) => x.rule === 'deck-wide-component').length, 0);
+    assert.equal(found.filter((x) => x.rule === 'deck-wide-layout').length, 0);
   });
 
   test('warns on an unrecognized `stamp-shape:` (state-marker shape) value; accepts the shapes', () => {

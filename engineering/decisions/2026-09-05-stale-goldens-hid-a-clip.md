@@ -27,7 +27,7 @@ summary: >
 **2026-09-05 · branch `claude/stale-goldens-regressions-ikwu5c`**
 
 **Area:** the committed golden corpus, `examples/gallery-jargon.md`,
-`lib/components/inventory/list-tabular`
+`lib/layouts/inventory/list-tabular`
 
 ## 1. What was stale, and why
 
@@ -179,7 +179,7 @@ That is the #1279 lesson landing a third time: the set of committed artifacts dr
 set any gate knows about IS the defect.
 
 Both broken slides were the same authoring error. `_class: title` carries an h1, an optional
-inline-code eyebrow and an optional subtitle — `lib/components/anchor/title/title.docs.md` lists
+inline-code eyebrow and an optional subtitle — `lib/layouts/anchor/title/title.docs.md` lists
 exactly three slots and none of them is a blockquote. Slide 1 handed it a six-line Key Insight,
 which the layout had nowhere to put, so the panel occluded the lede and auto-split cut what was
 left. The scoring slide handed the same layout three paragraphs, a six-item list and a trailing

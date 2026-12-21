@@ -81,7 +81,7 @@ the root's `$puppeteer` override needs a root dependency of the same range
   `require` or `import` of the root does not return. Consumers reach the
   engine's other surfaces through named subpaths (`/css`,
   `/runtime`, `/themes/<name>.css`, `/themes/<name>.palette.css`, `/themes/<name>.manifest.json` and
-  `/components.json`). The root is the only engine path. There
+  `/layouts.json`). The root is the only engine path. There
   is deliberately no `./lib/*` or `./dist/*` wildcard: a wildcard makes
   every internal file public API.
 - **`files`** — the allowlist. Ships engine source, `dist/`, `palettes/`,
@@ -357,8 +357,8 @@ tracked-only and deterministic per commit. Contents (full showcase):
 - `lib/` — the owned-engine source (transformers, core,
   component transforms, integrations) **and** every per-component,
   per-bucket, and integration gallery PDF the component reference links
-  to (~140), so `dist/docs/components.md` resolves its
-  `../../lib/components/…` links inside the unzipped tree.
+  to (~140), so `dist/docs/layouts.md` resolves its
+  `../../lib/layouts/…` links inside the unzipped tree.
 - `palettes/` — all palette files.
 - `examples/` — showcase decks + their PDFs.
 - `design/skill.md`, `design/design-system.md`, `README.md`, `LICENSE`,

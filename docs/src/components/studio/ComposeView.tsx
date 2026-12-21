@@ -35,7 +35,7 @@ import { contextClasses, liveFrame, pillSheetReady, releasePillSheet, syncPillSh
 import { pointerFocusCaret } from '@/lib/compose/pointer-focus-caret';
 import { activeRegister, applicableRegisters, applyRegister, type Reg, type SlideBlocks, type SlideHeadings, } from '@/lib/compose/registers';
 import { selectionSpansSlides, selectSlideThenDeck, touchesLockedSlide } from '@/lib/compose/selection-commands';
-import { applySlideLayout, layoutBlocker, restoreSlide, type SlideLayoutChoice, slideComponent, slideFit, slideStarter } from '@/lib/compose/slide-layout';
+import { applySlideLayout, layoutBlocker, restoreSlide, type SlideLayoutChoice, slideFit, slideLayout, slideStarter } from '@/lib/compose/slide-layout';
 import { stripCellSpans, tabToNextCellOrAddRow } from '@/lib/compose/table-commands';
 import { isBlankDeck } from '@/lib/deck-empty';
 import { type CarriedColumn, lineOffsetIn, plainColumnOf, plainColumnOfCarried, plainLine, rawColumnFor } from '@/lib/deck-outline/caret-line';
@@ -800,7 +800,7 @@ const TITLE_PAUSE_MS = 500;
 const titleless: { names: ReadonlySet<string> } = { names: new Set() };
 const SLIDE_HEADING_SLOT = /^\s*h[12](?:\s*,\s*h[1-6])*\s*$/;
 /** The components of `catalog` that draw no slide title. */
-export function titlelessComponents(catalog: readonly PaneCatalogRow[]): Set<string> {
+export function titlelessLayouts(catalog: readonly PaneCatalogRow[]): Set<string> {
 	const out = new Set<string>();
 	for (const c of catalog) {
 		if (!c.name) continue;
@@ -853,7 +853,7 @@ const recordedTitle = (slide: PMNode) => String(readMetaField(((slide.attrs.dire
 /** The fill rule's suggestion for `slide`, slide number `n`, or null while the lint core loads (it is 256 KB). */
 function suggestedTitle(slide: PMNode, n: number): string | null {
 	if (!titleCore) return null;
-	const layout = slideComponent(slide);
+	const layout = slideLayout(slide);
 	// A pane slide's suggestion comes from its own text above the panes, never a pane's (lib/authoring/slide-titles.js).
 	const info = slidePanes(slide);
 	let text = slide;
@@ -1005,7 +1005,7 @@ function slideTitlePlugin() {
 					// A slide whose component draws a title takes it as a typed `##`, in place, and shows no field unless it already
 					// holds a recorded title, or the author is editing that title now. So a blank deck's first letter moves nothing
 					// (docs/e2e/compose-empty-deck.spec.ts), and clearing the words keeps the field under the caret.
-					if (!titleless.names.has(slideComponent(slide)) && !recordedTitle(slide) && titleEditing.index !== index) return;
+					if (!titleless.names.has(slideLayout(slide)) && !recordedTitle(slide) && titleEditing.index !== index) return;
 					decos.push(Decoration.widget(slidePos + 1, (view, getPos) => slideTitleField(view, getPos), { side: -1, key: 'slide-title', stopEvent: () => true, ignoreSelection: true }));
 				});
 				return DecorationSet.create(state.doc, decos);
@@ -1475,7 +1475,7 @@ class SlideView {
 	}
 	/** Name the slide's component on both buttons, and disable them on a slide Compose cannot rewrite. */
 	private syncLayout() {
-		const cls = slideComponent(this.node);
+		const cls = slideLayout(this.node);
 		const shown = cls;
 		const blocked = layoutBlocker(this.node);
 		const sig = `${shown}|${blocked}|${!!this.openLayout}`;
@@ -3670,7 +3670,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			if (!v || index < 0 || index >= v.state.doc.childCount) return null;
 			const slide = v.state.doc.child(index);
 			if (layoutBlocker(slide)) return null;
-			return { current: slideComponent(slide), fit: slideFit(slide, paneNeedsRef.current, document), original: slide };
+			return { current: slideLayout(slide), fit: slideFit(slide, paneNeedsRef.current, document), original: slide };
 		},
 		applyLayout(index: number, choice: { tokens: string[]; skeleton: string | null }) {
 			const v = viewRef.current;
@@ -3952,7 +3952,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	const paneNeeds = React.useMemo(() => paneNeedsFrom(paneCatalog || []), [paneCatalog]);
 	// Which components draw no title, for the "Title · not shown" field; the fields are drawn again when the catalog arrives.
 	React.useEffect(() => {
-		titleless.names = titlelessComponents(paneCatalog || []);
+		titleless.names = titlelessLayouts(paneCatalog || []);
 		const v = viewRef.current;
 		if (v && !v.isDestroyed) v.dispatch(v.state.tr.setMeta(slideTitleKey, 'catalog'));
 	}, [paneCatalog]);

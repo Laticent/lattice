@@ -94,7 +94,7 @@ const SURFACES = [
 	{
 		surface: 'visual taste: demo deck, light and dark',
 		kind: 'local',
-		match: (f) => /^(lib\/components|lib\/base|palettes)\/.*\.css$/.test(f),
+		match: (f) => /^(lib\/layouts|lib\/base|palettes)\/.*\.css$/.test(f),
 		command: 'npm run preview   # then SendUserFile the PNGs; the owner spot-checks taste only',
 		why: 'the one visual check that may go to the owner, with the artifact attached',
 	},

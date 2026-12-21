@@ -10,10 +10,10 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 
 const ss = require('../../../lib/engine/structural-split');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 const { createEngine } = require('../../../lib/engine');
 
-const CAPACITY = ss.splitCapacityFrom(loadAll(path.join(__dirname, '..', '..', '..', 'lib', 'components')));
+const CAPACITY = ss.splitCapacityFrom(loadAll(path.join(__dirname, '..', '..', '..', 'lib', 'layouts')));
 const engine = createEngine();
 
 const DECK = (size) => `---

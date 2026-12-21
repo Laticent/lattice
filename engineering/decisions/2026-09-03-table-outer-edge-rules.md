@@ -120,7 +120,7 @@ rule cleared leaves the column verticals dangling past the final row and the las
 with no floor: worse than the 9px it would fix.
 
 Its collision is real and stays open. The fix belongs to `.chart-caption`'s clearance in
-`lib/components/chart/_chart-family/chart-family.css`, which is every chart component's
+`lib/layouts/chart/_chart-family/chart-family.css`, which is every chart component's
 caption, not table-edge styling — off the path of this change under HARD RULE #18, recorded
 here rather than pulled into the diff.
 

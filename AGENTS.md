@@ -43,35 +43,35 @@ pick list** — the other two are bigger and answer later questions.
 > path in tokens. The Studio chat's own authoring primer is `authoring/primer.md`
 > there, and `review/check.mjs` is a runnable, self-contained deck checker.
 
-- **`dist/docs/components.pick.md`** — **the one to read when choosing.** One line
+- **`dist/docs/layouts.pick.md`** — **the one to read when choosing.** One line
   per component: axes, **search tags**, **`capacity`**, its escalation target, and a
   one-line purpose. The whole 80-component catalog is ~6k tokens, so you can hold all
   of it, and one line per component means `grep -i comparison` returns rows rather
   than a walk through a 95k-token JSON document.
-- **`dist/docs/components.json`** — the full machine record: slots, authoring
+- **`dist/docs/layouts.json`** — the full machine record: slots, authoring
   skeleton, effective variants, **`density`** (how many WORDS each element gets
   before it overflows), `whenToUse` / `antiPatterns` / `related` prose, and the
   controlled vocabularies. This is what TOOLS read (the Studio's picker, deck export,
   the playground). **Don't load it to choose a component** — that is what the pick
   list is for, and the per-component detail you need after choosing is in that
   component's own `.docs.md` (HARD RULE #6).
-- **`dist/docs/components.md`** — human-readable, the browsable edition (the
+- **`dist/docs/layouts.md`** — human-readable, the browsable edition (the
   docs-site component pages) adds a live filter by name, description, or tag, plus a
   live preview and an in-browser editor.
 
 **Selecting by intent.** Each component carries 3–5 search tags — the
 *searcher's* vocabulary (e.g. `swimlane`, `board-deck`, `percentage`,
 `prioritize`). Match the author's intent words to tags in
-`components.pick.md`, then confirm with the shortlisted component's `whenToUse` /
-`antiPatterns` — in its `.docs.md`, or in `components.json` if you want several at
+`layouts.pick.md`, then confirm with the shortlisted component's `whenToUse` /
+`antiPatterns` — in its `.docs.md`, or in `layouts.json` if you want several at
 once. Don't pick from memory; the catalog is the source of truth.
 
 **Count first, then filter by capacity.** A component overflows when you pour
 more elements into it than it holds — the single most common authoring slip.
 Before committing to a layout, **count your content** (how many items / rows
 / columns / code lines) and check the component's **`capacity`** in
-`components.pick.md` (the `capacity` column is `axis:sweet/soft/hard`, with its
-escalation target beside it; `components.json` carries the same as
+`layouts.pick.md` (the `capacity` column is `axis:sweet/soft/hard`, with its
+escalation target beside it; `layouts.json` carries the same as
 `{ axis, sweet, soft, hard, escalateTo }`). `sweet` is the
 ideal count; past `soft` it crowds; past `hard` it overflows. If your count
 exceeds `hard`, **don't pick that component** — use one of its `escalateTo`
@@ -95,15 +95,15 @@ See `engineering/decisions/2026-06-30-prose-density-budget.md`.
 
 ## Once you've picked one — read its agent contract
 
-`components.pick.md` is for *picking* and `components.json` is the full machine
+`layouts.pick.md` is for *picking* and `layouts.json` is the full machine
 record behind it; each component's generated
-`lib/components/<bucket>/<name>/<name>.docs.md` (a chart kind's:
+`lib/layouts/<bucket>/<name>/<name>.docs.md` (a chart kind's:
 `lib/plugins/chart-family/kinds/<name>/<name>.docs.md`) is for *authoring inside* the
 one you picked (HARD RULE #6 in `CLAUDE.md`: open it before writing or editing
 that slide). Its `## Agent contract` section, right after the header, is the
 dense, scannable part — read it before the narrative below. In order, it
 carries: the same `capacity`/`density` budgets already summarized above,
-the **Slots** table you already see in `components.json`, then three
+the **Slots** table you already see in `layouts.json`, then three
 subsections that only appear where the manifest declares them:
 
 - **Variant decision rule** — for components with more than one variant, the
@@ -159,7 +159,7 @@ edit deck.md  →  npm run lint:deck -- deck.md  →  fix  →  render
   under it; a `math theorem` card's label is its `### heading`. A bold lead on a
   structural layout is a `bold-lead` warning that `lint:deck --fix` rewrites.
 - **Title slides:** `title silent` + a backtick-wrapped `` `eyebrow` `` +
-  a plain subtitle paragraph. See `components.json` → `title`.
+  a plain subtitle paragraph. See `layouts.json` → `title`.
 - **No hand-editing generated files** (`dist/**`, `<name>.docs.md`,
   `<name>.gallery.md`, the snippets file). Edit the manifest and regenerate.
 - **Tags, slots, and skeletons come from the catalog**, not from training

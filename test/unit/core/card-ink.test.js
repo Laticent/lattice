@@ -34,7 +34,7 @@ test('painted levels: pinned to the register, and a level with no CSS rule sets 
   const k = await load();
   const { BACKING_LEVELS } = require(path.join(ROOT, 'lib/core/resolve-image-card.js'));
   assert.deepEqual([...k.PAINTED_LEVELS], BACKING_LEVELS, 'the policy and the register list the same levels');
-  const css = fs.readFileSync(path.join(ROOT, 'lib/components/imagery/image/image.styles.css'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'lib/layouts/imagery/image/image.styles.css'), 'utf8');
   for (const n of k.PAINTED_LEVELS) assert.ok(css.includes(`.image-card-${n} {`), `image-card-${n} is painted`);
   assert.equal(k.backingPercent(['image-card-05']), null, 'a zero-padded level matches no rule');
   assert.equal(k.backingPercent(['image-card-080']), null);
@@ -102,7 +102,7 @@ test('coverSourceRect maps a panel box to photo pixels', async () => {
 
 test('the fills and inks restated here are the ones image.styles.css paints', async () => {
   const k = await load();
-  const css = fs.readFileSync(path.join(ROOT, 'lib/components/imagery/image/image.styles.css'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'lib/layouts/imagery/image/image.styles.css'), 'utf8');
   const rgb = ([r, g, b]) => `rgb(${r} ${g} ${b})`;
   for (const ink of ['light', 'dark']) {
     const block = css.slice(css.indexOf(`.image-card-${ink} {`));

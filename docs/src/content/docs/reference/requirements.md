@@ -76,7 +76,7 @@ Each slide picks a layout (a component) or a chart type from a fixed catalog. Ev
 
 - **Value:** 52 components and 28 chart types
 - **Enforced:** Gated
-- **Evidence:** Test (`unit` job): [skeletons-lint-clean.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/components/skeletons-lint-clean.test.js); Source: [components](https://github.com/Laticent/lattice/blob/main/lib/components)
+- **Evidence:** Test (`unit` job): [skeletons-lint-clean.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/components/skeletons-lint-clean.test.js); Source: [layouts](https://github.com/Laticent/lattice/blob/main/lib/layouts)
 
 #### <span id="fr-auth-003">FR-AUTH-003</span> The linter reports in one published format
 

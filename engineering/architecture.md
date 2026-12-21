@@ -180,8 +180,8 @@ versa:
 
 | Role | Coupled to | Home |
 |------|-----------|------|
-| **Component transform** | one component's CSS/manifest | `lib/components/<bucket>/<name>/<name>.transform.js` (roadmap, journey, word-cloud, the chart layouts) |
-| **Bucket-family transform** | one bucket | `lib/components/<bucket>/_<bucket>-family/` (`_chart-family`) |
+| **Component transform** | one component's CSS/manifest | `lib/layouts/<bucket>/<name>/<name>.transform.js` (roadmap, journey, word-cloud, the chart layouts) |
+| **Bucket-family transform** | one bucket | `lib/layouts/<bucket>/_<bucket>-family/` (`_chart-family`) |
 | **Workspace library** | nothing in Lattice — spin-off-able, gated by a boundary check | `docs/src/lib/<name>/` (Cadenza, LTT, Lente, Suono, Vetrina, **Calco**, the office-export library behind `.odp` and editable `.pptx`: `2026-10-06-calco-office-export-library.md`, and **Trama**, the graph-chart layout library the flowchart, the state chart and hub-spoke draw through: `2026-09-27-trama-graph-chart-library.md`, and for its radial kernel `2026-10-05-trama-radial-layout.md`) |
 | **Structural primitive** | nothing — any component opts in | `lib/core/` (coda, split-panels, below-note, slot-label-lift, match-section, resolve-palette, html-lists, section-walk) |
 | **Registry + render adapters** | the wiring across render paths | `lib/transformers/` |
@@ -312,7 +312,7 @@ Two consequences worth keeping in mind:
   So "adding a Tile is a folder" is real; "adding a new spatial Frame type" is not —
   the composition-axis `form` enum — the manifest FIELD, twelve values, not the
   twelve-Frame catalog — is still closed at twelve (mirrored in `lib/forms/index.js`,
-  `lib/components/index.js`, and `lib/components/manifest.schema.json`), so a thirteenth
+  `lib/layouts/index.js`, and `lib/layouts/manifest.schema.json`), so a thirteenth
   axis value is a multi-file change.
 
 ## The concept model in code
@@ -328,9 +328,9 @@ enforced" without the concept map itself turning into engineering prose.
 
 | Axis | Encoded / enforced by |
 |---|---|
-| **Function** | `function` field on every component manifest + the validator; the families live in `dist/docs/components.json`. |
+| **Function** | `function` field on every component manifest + the validator; the families live in `dist/docs/layouts.json`. |
 | **Form** | `form` field + the `lib/forms/` catalog (Frame/Cell/Tile manifests + integrity gates); the Frame types live in `dist/docs/forms.json`. |
-| **Substance** | `substance` field + the per-substance render kernel; the sources (prose · structure · series · graph, plus `mixed`) live in `components.json`. |
+| **Substance** | `substance` field + the per-substance render kernel; the sources (prose · structure · series · graph, plus `mixed`) live in `layouts.json`. |
 | **Finish** | palette tokens (`palettes/*.css`) + the variant tiers (`lib/base/base.variants.css` + per-component `.styles.css`). |
 
 (`design-system.md` §3/§4/§5/§6.5 own these axes; the table is the cross-cutting index.)
@@ -355,11 +355,11 @@ enforced" without the concept map itself turning into engineering prose.
 **The concept ontology + drift gate.** The cross-level relationship graph itself
 is encoded as `lib/concepts/concepts.json` (nodes + typed edges) and projected to
 `dist/docs/concepts.json` by `tools/build-concepts.js` (`npm run docs:concepts`),
-beside `components.json` / `forms.json`. A **two-tier drift gate**
+beside `layouts.json` / `forms.json`. A **two-tier drift gate**
 (`docs:concepts:check`, run by `build:check` at pre-push + CI) keeps it honest:
 
 - **Nodes** — every concept's claimed catalog vocabulary must resolve in the live
-  `lib/components` / `lib/forms`, and the model's **counts are derived** from those
+  `lib/layouts` / `lib/forms`, and the model's **counts are derived** from those
   catalogs (never hand-typed), so the map can't claim a vocabulary or count the
   engine doesn't ship.
 - **Structural backbone edges** — every load-bearing relationship must be honored

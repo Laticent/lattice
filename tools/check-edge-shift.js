@@ -119,10 +119,10 @@ const spectrumLine = (placement) => `spectrum: ${placement === 'off' ? `off ${WE
 // ── the deck ───────────────────────────────────────────────────────────────────────────────
 
 /** Every component manifest that carries a slide to render, in catalog order. */
-function componentNames() {
+function layoutNames() {
   // Every component (`loadAll`: the buckets AND the plugins' kinds, where the chart kinds live), by
   // bucket then name.
-  const { loadAll, manifestBucket } = require('../lib/components');
+  const { loadAll, manifestBucket } = require('../lib/layouts');
   return loadAll()
     .filter((m) => m.skeleton || m.sample)
     .sort((a, b) => manifestBucket(a).localeCompare(manifestBucket(b)) || a.name.localeCompare(b.name))
@@ -169,7 +169,7 @@ function slideList() {
     return [...classes.map((c) => ({ label: `.${c}`, cls: `content ${c}`, body: STAMP_BODY })), { ...FIXED[0], probe: true }];
   }
   const wanted = opts.has('components') ? opts.get('components').split(',').map((s) => s.trim()) : null;
-  let names = wanted || componentNames();
+  let names = wanted || layoutNames();
   if (wanted) for (const n of wanted) if (!findManifest(n)) die(`no manifest for '${n}'.`);
   names = names.slice(0, LIMIT);
   const slides = [];

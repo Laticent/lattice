@@ -50,7 +50,7 @@ describe('checkCss — the options', () => {
   });
 
   test('the component name grammar is the manifest schema\'s', () => {
-    const schema = require('../../../lib/components/manifest.schema.json');
+    const schema = require('../../../lib/layouts/manifest.schema.json');
     assert.equal(NAME_RE.source, schema.properties.name.pattern);
   });
 

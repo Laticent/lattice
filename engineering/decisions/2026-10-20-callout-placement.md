@@ -232,7 +232,7 @@ Seventeen charts now read `@callout`; the heatmap was the first. Each takes `for
 `lib/plugins/callout/callout.docs.md`), rings the mark, puts a numbered marker on or beside it, and sets the
 words in a lane beside the figure or under it by the § 5 rule.
 
-**One layer, three ways in.** `lib/components/chart/_chart-family/callout-layer.js` holds what the heatmap
+**One layer, three ways in.** `lib/layouts/chart/_chart-family/callout-layer.js` holds what the heatmap
 proved: lift the paragraphs, tie notes to marks, size the lane, score the layouts at the slide's real shape
 (item 2 of § 5, now `data-aspect`), and describe the notes. A chart whose geometry it keeps hands the layer boxes
 (`bar`, `line`, `histogram`, `waterfall`, `bullet`, `scatter`, `slope`, `tower`, `ep-curve`, `piechart`, `funnel`,

@@ -65,7 +65,7 @@ so it asks a different question and keeps its own scan.
 be the comfortable version. `lib/core/chart-narration.js:49` re-spells the
 spot-only pattern to pick a chart's narration phrase, so a run of chart slides
 declared once with a mid-deck global narrates as nothing where the spot form
-narrates fully — verified against `lib/components/chart/funnel/funnel.gallery.md`.
+narrates fully — verified against `lib/layouts/chart/funnel/funnel.gallery.md`.
 It is pre-existing and sits on the EXPORT narration path rather than on an
 authoring surface, which is why it is logged rather than swept here; it is not,
 however, in `docs/src`, and the residual list said it was.

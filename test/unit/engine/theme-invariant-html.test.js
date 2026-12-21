@@ -34,10 +34,10 @@ addThemes(THEMES.map((name) => ({ name, css: fs.readFileSync(path.join(ROOT, 'pa
 const DECKS = [
 	'test/integration/baseline-decks/gallery.md',
 	'examples/pricing.md',
-	'lib/components/chart/chart.gallery.md',
-	'lib/components/diagram/diagram/diagram.gallery.md',
-	'lib/components/imagery/image/image.gallery.md',
-	'lib/components/statement/split-panel/split-panel.gallery.md',
+	'lib/layouts/chart/chart.gallery.md',
+	'lib/layouts/diagram/diagram/diagram.gallery.md',
+	'lib/layouts/imagery/image/image.gallery.md',
+	'lib/layouts/statement/split-panel/split-panel.gallery.md',
 ];
 
 // A path that does not exist would otherwise "pass" as a per-deck ENOENT nobody reads as coverage.

@@ -481,7 +481,7 @@ a duplicate of #2205. #2240, filed by this note, is not in the table at all.
 | [#1902](https://github.com/Laticent/lattice/issues/1902) | high | infra | Nothing gates who addresses .cell-coda — six CSS families drifted silently when the cell moved |
 | [#1069](https://github.com/Laticent/lattice/issues/1069) | medium | infra | lint: proseWordCount counts fenced-code content as prose (wall-of-text false positive on decks with code/anima blocks) |
 | [#1270](https://github.com/Laticent/lattice/issues/1270) | medium | infra | Differential single-slide-vs-full-deck invariant test — the GATE half is what remains |
-| [#1364](https://github.com/Laticent/lattice/issues/1364) | medium | infra | check-lint-coverage writes probe files into lib/components/, breaking any render running at the same time |
+| [#1364](https://github.com/Laticent/lattice/issues/1364) | medium | infra | check-lint-coverage writes probe files into lib/layouts/, breaking any render running at the same time |
 | [#1550](https://github.com/Laticent/lattice/issues/1550) | medium | engine | `coverWindow`'s balanced-chunking fix is unguarded — reverting it passes 5773 tests |
 | [#1601](https://github.com/Laticent/lattice/issues/1601) | medium | infra | export: nothing detects a player-only defect — the PDF is right, the webpage is wrong, and no gate compares them |
 | [#1623](https://github.com/Laticent/lattice/issues/1623) | medium | infra | A theme color change stales committed artifacts three hops deep, and no per-PR gate sees it |
@@ -495,7 +495,7 @@ a duplicate of #2205. #2240, filed by this note, is not in the table at all.
 | [#1915](https://github.com/Laticent/lattice/issues/1915) | low | infra | test(nightly): prove the e2e-ai rolling-issue alarm end-to-end in Actions — it has only ever been run locally |
 | [#1946](https://github.com/Laticent/lattice/issues/1946) | low | infra | test(e2e): nothing exercises the `defaultFontSize` axis — the `minfont` project sets `minimumFontSize` only |
 | [#1949](https://github.com/Laticent/lattice/issues/1949) | low | infra | examples: other hand-drawn-diagram decks may carry the same golden staleness — the sweep was deliberately deferred and never taken |
-| [#2010](https://github.com/Laticent/lattice/issues/2010) | — | — | test(infra): check-lint-coverage's JSON probe lands in lib/components/, so a concurrent render throws "Invalid manifest" |
+| [#2010](https://github.com/Laticent/lattice/issues/2010) | — | — | test(infra): check-lint-coverage's JSON probe lands in lib/layouts/, so a concurrent render throws "Invalid manifest" |
 | [#2041](https://github.com/Laticent/lattice/issues/2041) | — | — | Intermittent ENOENT: the lint-teeth probe races every tree walk that reads what it enumerated |
 | [#2053](https://github.com/Laticent/lattice/issues/2053) | — | — | lens: CSS that selects a slide by position is unchecked by the cross-slide guard |
 | [#2137](https://github.com/Laticent/lattice/issues/2137) | — | — | positionIsTrustworthy refuses any deck whose display math has a lone `=` or `-` continuation line |

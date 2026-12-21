@@ -10,7 +10,7 @@ import { appendToEditor, CHROME, expect, expectNotice, gotoStudio, noNotice, not
 // findings as of #2064 — the batch the author can already see underlined — and a name too far
 // from any real component gets a finding with no Quick fix, so the button correctly stays
 // disabled over it. This constant used to be `zzznotacomponent`, which pinned the older gate
-// (`unknownComponents`), where the button was offered and then did nothing. `kpii` is one
+// (`unknownLayouts`), where the button was offered and then did nothing. `kpii` is one
 // character off `kpi`, so it carries a Quick fix and Fix-all has something to do.
 const UNKNOWN_SLIDE = '\n\n---\n\n<!-- @meta{class=kpii} -->\n\n# Stray slide\n';
 // The exact name: the issue-count button beside it now reads "1 issue: … Fix all swaps it for …",

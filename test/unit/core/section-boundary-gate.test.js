@@ -18,7 +18,7 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { opensSection } from '../../../lib/core/section-boundary.mjs';
 
-const SECTION_COMPONENT = 'divider';
+const SECTION_LAYOUT = 'divider';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -66,7 +66,7 @@ describe('the lock: a `divider light` opens a section in every reader', () => {
 describe('the blindness: the rule reads what the slide is, never how it looks', () => {
 	const { modifiers, variants } = require('../../../lib/core/component-variants.generated.js');
 	const LOOKS = new Set([...modifiers, ...Object.values(variants).flat(), 'light', 'dark', 'color-light', 'color-dark']);
-	LOOKS.delete(SECTION_COMPONENT);
+	LOOKS.delete(SECTION_LAYOUT);
 
 	it('a divider opens a section whatever look word rides with it', () => {
 		for (const w of LOOKS) {
@@ -108,7 +108,7 @@ const NAMES_DIVIDER = new RegExp(
 const NOT_A_BOUNDARY = [
 	['docs/src/components/studio/present/rehearsal.js', "if (comp === 'divider') return 'section';", "a pacing ROLE for rehearsal coaching (a short hinge), not a section count"],
 	['docs/src/lib/calco/pptx.ts', "layout.look === 'divider'", 'the PowerPoint layout type (`secHead`) for a divider-looking layout; no section list'],
-	['docs/src/lib/lente/suggest.ts', "info.form === 'divider'", "a lens-membership heuristic: the Evidence lens drops anchor slides; it decides membership, not boundaries"],
+	['docs/src/lib/lente/suggest.ts', "info.frame === 'divider'", "a lens-membership heuristic: the Evidence lens drops anchor slides; it decides membership, not boundaries"],
 	['lib/authoring/review-core.js', "comp === 'divider' && tokens.includes('numbered')", "a heading-length check on the numbered divider's mark band, a layout concern"],
 	['lib/export/player-core.mjs', "{ cls: '.divider', unless: ':not(.light)' }", "the player's force-dark color selector: how a divider looks, not whether it opens a section"],
 	['lib/transformers/qr-general.js', 'section.divider.qr', 'the QR card selector for a divider that carries a code'],

@@ -28,8 +28,8 @@ test('every content area is a width container named lat-cards (and lattice), on 
 const names = ['cards-grid', 'verdict-grid', 'pricing', 'stats', 'statute-stack', 'decision', 'list-steps',
   'compare-prose', 'team-profile', 'cards-stack', 'q-and-a', 'inventory', 'kpi'];
 const fileFor = (name) => {
-  const hit = fs.readdirSync(path.join(ROOT, 'lib/components'))
-    .map((b) => path.join(ROOT, 'lib/components', b, name, `${name}.styles.css`))
+  const hit = fs.readdirSync(path.join(ROOT, 'lib/layouts'))
+    .map((b) => path.join(ROOT, 'lib/layouts', b, name, `${name}.styles.css`))
     .find((f) => fs.existsSync(f));
   assert.ok(hit, `${name} has a styles file`);
   return fs.readFileSync(hit, 'utf8');

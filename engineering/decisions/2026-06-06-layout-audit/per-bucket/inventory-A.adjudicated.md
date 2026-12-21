@@ -26,9 +26,9 @@ Pages viewed: light p1–p7 (all), detail bottom crops p2 and p5, dark p3 (via o
 Revised scores: Styling 5 | Aesthetics 7 | Readability 7 | Doc-align 7 | DS 9 | Consistency 8 | **Overall 6/10** — POLISH
 
 Top fixes:
-  1. `lib/components/inventory/actors/actors.styles.css` line 27: Change `justify-content:center` to `justify-content:flex-start`. This is a correctness failure, not a style preference. The vertical centering on short lists can be re-introduced with `@media` or a min-height guard if desired.
-  2. `lib/components/inventory/actors/actors.gallery.md`: Replace the 5-row default page with a 3-row or 4-row example as the hero slide. Move 5-row to a "stress test" slide with the `compact` modifier applied.
-  3. `lib/components/inventory/actors/actors.docs.md` anatomy: Add explicit note "maximum 4 actors at standard size; use `compact` for 5–6".
+  1. `lib/layouts/inventory/actors/actors.styles.css` line 27: Change `justify-content:center` to `justify-content:flex-start`. This is a correctness failure, not a style preference. The vertical centering on short lists can be re-introduced with `@media` or a min-height guard if desired.
+  2. `lib/layouts/inventory/actors/actors.gallery.md`: Replace the 5-row default page with a 3-row or 4-row example as the hero slide. Move 5-row to a "stress test" slide with the `compact` modifier applied.
+  3. `lib/layouts/inventory/actors/actors.docs.md` anatomy: Add explicit note "maximum 4 actors at standard size; use `compact` for 5–6".
 
 ---
 
@@ -49,8 +49,8 @@ Pages viewed: light p1–p13 (all), dark p4, p5
 Revised scores: Styling 9 | Aesthetics 7 | Readability 8 | Doc-align 9 | DS 9 | Consistency 9 | **Overall 8/10** — KEEP
 
 Top fixes:
-  1. `lib/components/inventory/agenda/agenda.styles.css` line 71: Consider raising past-row opacity from `0.4` to `0.45` in dark contexts — the three-state (past/active/future) distinction flattens significantly in dark mode at 0.4 (confirmed on dark p5).
-  2. `lib/components/inventory/agenda/agenda.gallery.md`: Add an eyebrow slot example to at least one progress variant page.
+  1. `lib/layouts/inventory/agenda/agenda.styles.css` line 71: Consider raising past-row opacity from `0.4` to `0.45` in dark contexts — the three-state (past/active/future) distinction flattens significantly in dark mode at 0.4 (confirmed on dark p5).
+  2. `lib/layouts/inventory/agenda/agenda.gallery.md`: Add an eyebrow slot example to at least one progress variant page.
 
 ---
 
@@ -64,15 +64,15 @@ Pages viewed: light p1–p11 (all via overview), dark p7; independent re-check o
 - Doc-align: CONFIRM at 9. The `insight` slot gap is real — no gallery page demonstrates it.
 - DS: CONFIRM. Static findings note confirms `#fff` fallback in `var(--on-accent, var(--on-dark-primary, #fff))` in the numbered badge rule — this is a palette-blindness minor violation consistent with the static findings report (affects cards-grid, cards-side, cards-stack identically — family-wide issue).
 - Consistency: CONFIRM at 9. Identical badge recipe, radius, gutter across all three cards-* components.
-- MISSED: **`#fff` hex literal in numbered badge** (`lib/components/inventory/cards-grid/cards-grid.styles.css`, in the `::before` counter rule). Confirmed by static-findings.md: "cards-grid(×3)" listed under hex-in-rule pattern. The maker did not flag this as a DS violation. It's in the static findings and should be in the component report.
+- MISSED: **`#fff` hex literal in numbered badge** (`lib/layouts/inventory/cards-grid/cards-grid.styles.css`, in the `::before` counter rule). Confirmed by static-findings.md: "cards-grid(×3)" listed under hex-in-rule pattern. The maker did not flag this as a DS violation. It's in the static findings and should be in the component report.
 - Redundancy: KEEP — CONFIRM.
 
 Revised scores: Styling 8 | Aesthetics 8 | Readability 8 | Doc-align 8 | DS 8 | Consistency 9 | **Overall 8/10** — KEEP (downgrade by 1 for DS hex violation)
 
 Top fixes:
-  1. `lib/components/inventory/cards-grid/cards-grid.styles.css`: Replace `var(--on-accent, var(--on-dark-primary, #fff))` with a token-only fallback chain (standardize with sibling components per static-findings recommendation).
-  2. `lib/components/inventory/cards-grid/cards-grid.gallery.md`: Add a slide demonstrating the `insight` (blockquote) slot.
-  3. `lib/components/inventory/cards-grid/cards-grid.gallery.md`: Add a `four compact` example.
+  1. `lib/layouts/inventory/cards-grid/cards-grid.styles.css`: Replace `var(--on-accent, var(--on-dark-primary, #fff))` with a token-only fallback chain (standardize with sibling components per static-findings recommendation).
+  2. `lib/layouts/inventory/cards-grid/cards-grid.gallery.md`: Add a slide demonstrating the `insight` (blockquote) slot.
+  3. `lib/layouts/inventory/cards-grid/cards-grid.gallery.md`: Add a `four compact` example.
 
 ---
 
@@ -91,8 +91,8 @@ Pages viewed: light p1–p8 (all), dark p4
 Revised scores: Styling 8 | Aesthetics 8 | Readability 8 | Doc-align 9 | DS 8 | Consistency 9 | **Overall 8/10** — KEEP
 
 Top fixes:
-  1. `lib/components/inventory/cards-side/cards-side.styles.css` lines 98–100: Align the `:not(:has(.cards-grid-inner))` fallback path with the intentional native-path behavior (remove `grid-auto-rows:1fr`) OR change the native path to match the fallback (add `grid-auto-rows:1fr` to lines 19–23). Currently the two non-post-processed paths contradict each other. If equal-height is the intent, set it on the native path too and update the CSS comment.
-  2. `lib/components/inventory/cards-side/cards-side.styles.css` lines 79, 91, 137: Replace `#fff` in `var(--on-accent, var(--on-dark-primary, #fff))` with a design-token floor (consistent with family-wide standardization).
+  1. `lib/layouts/inventory/cards-side/cards-side.styles.css` lines 98–100: Align the `:not(:has(.cards-grid-inner))` fallback path with the intentional native-path behavior (remove `grid-auto-rows:1fr`) OR change the native path to match the fallback (add `grid-auto-rows:1fr` to lines 19–23). Currently the two non-post-processed paths contradict each other. If equal-height is the intent, set it on the native path too and update the CSS comment.
+  2. `lib/layouts/inventory/cards-side/cards-side.styles.css` lines 79, 91, 137: Replace `#fff` in `var(--on-accent, var(--on-dark-primary, #fff))` with a design-token floor (consistent with family-wide standardization).
 
 ---
 
@@ -112,8 +112,8 @@ Pages viewed: light p1–p10 (all), dark p6
 Revised scores: Styling 9 | Aesthetics 9 | Readability 8 | Doc-align 8 | DS 8 | Consistency 9 | **Overall 9/10** — KEEP
 
 Top fixes:
-  1. `lib/components/inventory/cards-stack/cards-stack.docs.md` §horizontal variant line 67: Correct from "left-aligned title column with the body to its right" to "equal-width columns laid out in a single row — each card occupies the same horizontal space." Exact quote of the broken doc confirmed.
-  2. `lib/components/inventory/cards-stack/cards-stack.styles.css`: Replace `#fff` literal in numbered badge rule (same fix as siblings — family-wide standardization).
+  1. `lib/layouts/inventory/cards-stack/cards-stack.docs.md` §horizontal variant line 67: Correct from "left-aligned title column with the body to its right" to "equal-width columns laid out in a single row — each card occupies the same horizontal space." Exact quote of the broken doc confirmed.
+  2. `lib/layouts/inventory/cards-stack/cards-stack.styles.css`: Replace `#fff` literal in numbered badge rule (same fix as siblings — family-wide standardization).
 
 ---
 
@@ -132,8 +132,8 @@ Pages viewed: light p1–p7 (all), detail bottom crop p2, accent p5, dark p3
 Revised scores: Styling 9 | Aesthetics 9 | Readability 9 | Doc-align 8 | DS 9 | Consistency 8 | **Overall 9/10** — KEEP
 
 Top fixes:
-  1. `lib/components/inventory/checklist/checklist.styles.css` line 39: Change `justify-content:center` to `justify-content:flex-start` as preventive hardening — the risk is real at 8 items even if 7 fits.
-  2. `lib/components/inventory/checklist/checklist.docs.md` anatomy block: Add the `[/]` (skip) row to the ASCII anatomy diagram.
+  1. `lib/layouts/inventory/checklist/checklist.styles.css` line 39: Change `justify-content:center` to `justify-content:flex-start` as preventive hardening — the risk is real at 8 items even if 7 fits.
+  2. `lib/layouts/inventory/checklist/checklist.docs.md` anatomy block: Add the `[/]` (skip) row to the ASCII anatomy diagram.
 
 ---
 

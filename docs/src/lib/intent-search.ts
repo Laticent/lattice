@@ -37,12 +37,12 @@ import { americanize, withinDistance } from './search-words';
 
 /** How much each manifest field counts toward a match. Measured by ablation:
  *  `description` is load-bearing (removing it costs ~15 points of top-1 accuracy),
- *  `purpose` is second (~7 points of recall on real prose), and `tags`/`facets`
+ *  `lead` is second (~7 points of recall on real prose), and `tags`/`facets`
  *  contribute within noise — they are kept at low weight because they cost nothing
  *  and they are the only signal for a component whose prose is terse. */
 // `terms` is the manifest's `searchTerms`: the everyday words an author types (2026-11-23-search-by-meaning.md).
 // Tag weight, because like tags it is a short, curated list where every word is meant as a handle.
-const WEIGHTS = { name: 3, tags: 2.2, terms: 2.2, facets: 1, description: 1.4, purpose: 1 } as const;
+const WEIGHTS = { name: 3, tags: 2.2, terms: 2.2, facets: 1, description: 1.4, lead: 1 } as const;
 type Field = keyof typeof WEIGHTS;
 
 /** Words that carry no intent. Deliberately includes the verbs an author wraps a
@@ -128,9 +128,9 @@ function fieldsOf(it: CatalogItem): Record<Field, string> {
 		name: it.name.replace(/-/g, ' '),
 		tags: [...(it.tags ?? []), ...(it.variants ?? [])].join(' ').replace(/-/g, ' '),
 		terms: (it.searchTerms ?? []).join(' ').replace(/-/g, ' '),
-		facets: `${it.function} ${it.bucket} ${it.form} ${it.substance} ${it.familyLabel}`,
+		facets: `${it.purpose} ${it.bucket} ${it.frame} ${it.content} ${it.familyLabel}`,
 		description: it.description ?? '',
-		purpose: it.purpose ?? '',
+		lead: it.lead ?? '',
 	};
 }
 

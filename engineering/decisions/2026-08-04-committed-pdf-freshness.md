@@ -67,7 +67,7 @@ answers exactly this question — "does the committed PDF still match a fresh re
 for the gallery goldens. Its corpus walk was rooted at `lib/`. Widening it to the other
 185 artifacts adds no new tool, no new artifact class, and no new concept
 (HARD RULE #15). It is the same widening `#1279` itself performed when the walk moved
-from `lib/components` to `lib/`, one directory further out.
+from `lib/layouts` to `lib/`, one directory further out.
 
 ### The corpus is derived, never hand-listed
 

@@ -2,7 +2,7 @@
 
 > Native 2×2 scatter chart — items plotted on two continuous axes.
 
-**Function** evidence · **Form** scatter · **Substance** series
+**Purpose** evidence · **Frame** scatter · **Content** series
 
 **Drawn with** `svg` — Axes, cell tints, bubbles, trails and every label — including the corner names that sit outside the plot — are one `<svg>`. Points are placed by value on two axes, and the placement engine that keeps labels off each other and off the marks needs all of it in one coordinate system. A name the engine had to move away from its own dot is joined back to it by a hairline leader, because on a crowded plot "beside" stops meaning "nearest" — and a quadrant has no axis, no value pill and no other channel to say which dot a name belongs to.
 
@@ -240,11 +240,11 @@ Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) com
 
 ## Related components
 
-- [`matrix-2x2`](../../../../components/comparison/matrix-2x2/matrix-2x2.docs.md) — the 2×2 is categorical, not coordinate-based
+- [`matrix-2x2`](../../../../layouts/comparison/matrix-2x2/matrix-2x2.docs.md) — the 2×2 is categorical, not coordinate-based
 - [`radar`](../radar/radar.docs.md) — items rated across more than two criteria
 - [`progress`](../progress/progress.docs.md) — percent-complete on a single axis
 - [`piechart`](../piechart/piechart.docs.md) — part-to-whole, not bivariate position
-- [`verdict-grid`](../../../../components/comparison/verdict-grid/verdict-grid.docs.md) — comparing options against shared categorical criteria
+- [`verdict-grid`](../../../../layouts/comparison/verdict-grid/verdict-grid.docs.md) — comparing options against shared categorical criteria
 
 ## Demo deck
 

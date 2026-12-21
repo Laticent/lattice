@@ -121,7 +121,7 @@ for (const [label, bin] of CLIS) {
       const out = path.join(dir, 'deck.html');
       const r = cli([file, out], home);
       assert.equal(r.status, 0, r.stderr);
-      assert.match(r.stdout, /components: probe-box \(installed packages\)/);
+      assert.match(r.stdout, /layouts: probe-box \(installed packages\)/);
       assert.match(fs.readFileSync(out, 'utf8'), /section\.probe-box \{ outline: 7px solid var\(--accent\); \}/, 'the installed component is embedded');
     });
 
@@ -140,7 +140,7 @@ for (const [label, bin] of CLIS) {
       const out = path.join(dir, 'c.html');
       const r = cli([compFile, out], home);
       assert.equal(r.status, 0, r.stderr);
-      assert.match(r.stderr, /the \.lattice's component probe-box cannot be read and is not used: .*"format": 99/);
+      assert.match(r.stderr, /the \.lattice's layout probe-box cannot be read and is not used: .*"format": 99/);
       assert.doesNotMatch(r.stderr, /so its copy is used/, 'the note is only for a copy that is used');
       assert.doesNotMatch(fs.readFileSync(out, 'utf8'), /7px solid #111111/, 'the installed copy is not drawn in its place');
       fs.rmSync(path.join(dir, 'deck.lattice'));
@@ -163,7 +163,7 @@ for (const [label, bin] of CLIS) {
       const trusted = cli([file, out, '--trust'], home);
       assert.equal(trusted.status, 0, trusted.stderr);
       assert.match(trusted.stdout, /--trust: the code in the component ticker runs for this render only/);
-      assert.match(trusted.stdout, /components: ticker \(from the \.lattice\)/);
+      assert.match(trusted.stdout, /layouts: ticker \(from the \.lattice\)/);
       assert.match(fs.readFileSync(out, 'utf8'), /<section[^>]*class="[^"]*\bticker-drawn\b/, 'the transform drew the slide');
       assert.deepEqual(filesUnder(home), [], 'no approval and no package is written to the user home');
     });

@@ -47,7 +47,7 @@ function main() {
   const args = parseArgs(process.argv.slice(2));
   // The bucket's components from the loaded catalog: `loadAll` walks the bucket folders AND the
   // plugins' kinds, so `--bucket chart` reaches the chart kinds that live in their plugin.
-  const { loadAll, groupByBucket } = require('../lib/components');
+  const { loadAll, groupByBucket } = require('../lib/layouts');
   const members = groupByBucket(loadAll())[args.bucket];
   if (!members) {
     console.error(`build-stress-deck: no such bucket — ${args.bucket}`);

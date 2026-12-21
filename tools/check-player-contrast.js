@@ -70,7 +70,7 @@
  * ~16s to export and ~8s to audit, and the pipeline half is already gated per-PR by the
  * real-surface test in `test/integration/export/html-player.test.js`.
  *
- * THE CORPUS IS THE 75 COMPONENT GALLERIES (`lib/components/<bucket>/<name>/<name>.gallery.md`),
+ * THE CORPUS IS THE 75 COMPONENT GALLERIES (`lib/layouts/<bucket>/<name>/<name>.gallery.md`),
  * not `examples/` (owner ruling 2026-10-16). `--concurrency N|auto` audits N decks at once, each
  * worker with its own browser; results are reported in input order. A sweep over a SUBSET of
  * the baseline's decks (the nightly audits only what changed, `tools/player-contrast-select.js`)

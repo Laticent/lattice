@@ -13,7 +13,7 @@ import { SearchControls } from './SearchControls';
  * stay in sync.
  *
  * All hrefs go through joinBase(base, …): Astro's rehype base-link rewrite does
- * NOT touch React island links, so a bare /components/… would 404 under the
+ * NOT touch React island links, so a bare /layouts/… would 404 under the
  * /lattice GitHub Pages base.
  */
 export function ComponentIndexIsland({
@@ -27,7 +27,7 @@ export function ComponentIndexIsland({
 }) {
 	const { query, lens: lensId } = useBrowserStore();
 	const index = React.useMemo(() => makeSearchIndex(catalog), [catalog]);
-	const href = (it: CatalogItem) => joinBase(base, `components/${it.bucket}/${it.name}/`);
+	const href = (it: CatalogItem) => joinBase(base, `layouts/${it.bucket}/${it.name}/`);
 
 	React.useEffect(() => {
 		rehydrateFromStorage();
@@ -43,13 +43,13 @@ export function ComponentIndexIsland({
 	return (
 		<div className="lx-ui">
 			<header className="mb-7">
-				<p className="m-0 mb-2 font-mono text-[11px] uppercase tracking-widest text-primary">Component reference</p>
+				<p className="m-0 mb-2 font-mono text-[11px] uppercase tracking-widest text-primary">Layout reference</p>
 				<h1 className="m-0 text-[clamp(28px,4.5vw,44px)] font-semibold leading-tight tracking-tight text-[var(--text-heading)]">
 					Every layout, one click from a live preview.
 				</h1>
 				<p className="m-0 mt-3 max-w-[60ch] text-[17px] text-foreground">
-					{catalog.length} components. Search by name, tag, or what it does — or regroup the set by family,
-					function, or A–Z. Open any one for a live preview you can switch to its source and edit, in the palette you choose up top.
+					{catalog.length} layouts. Search by name, tag, or what it does — or regroup the set by family,
+					purpose, or A–Z. Open any one for a live preview you can switch to its source and edit, in the palette you choose up top.
 				</p>
 				<div className="mt-5">
 					<SearchControls query={query} lens={lensId} lenses={lenses} count={count} size="lg" />
@@ -64,7 +64,7 @@ export function ComponentIndexIsland({
 						))}
 					</div>
 				) : (
-					<p className="mt-7 text-muted-foreground">No components match that search.</p>
+					<p className="mt-7 text-muted-foreground">No layouts match that search.</p>
 				)
 			) : (
 				groupBy(catalog, lens).map((g) => (

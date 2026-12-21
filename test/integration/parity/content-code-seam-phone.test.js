@@ -23,7 +23,7 @@ const { spawnSync } = require('node:child_process');
 const { splitSections, removeTags } = require('@laticent/ordito');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const TALL = ['deck · deck-wide-component [kpi]', 'names a COMPONENT deck-wide', 'It is ignored.', 'fix: Name the layout per slide', 'run with'];
+const TALL = ['deck · deck-wide-layout [kpi]', 'names a LAYOUT deck-wide', 'It is ignored.', 'fix: Name the layout per slide', 'run with'];
 const DECK = `---
 marp: true
 palette: indaco
@@ -52,8 +52,8 @@ Each line's \`+\` or \`-\` sets its band; the rest of the line is colored as Pyt
 ## A refused token is a warning, not a shrug.
 
 \`\`\`text
-⚠ deck · deck-wide-component [kpi]
-    \`class: kpi\` names a COMPONENT deck-wide — every slide would be a kpi
+⚠ deck · deck-wide-layout [kpi]
+    \`class: kpi\` names a LAYOUT deck-wide — every slide would be a kpi
     slide. It is ignored.
     fix: Name the layout per slide with \`<!-- @meta{class=kpi} -->\`, or once for a
          run with \`<!-- @meta{class=kpi, carry} -->\`.

@@ -521,7 +521,7 @@ third slash) rather than by the grammar the arm names, so a loosened
 escapes at the sink; the new arm drives the pass with a hostile DOM and goes red on
 all fourteen payloads against the pre-fix build. **No #22 gate can see this sink** —
 they scope to `lib/runtime`, `docs/src` and the export roots, and this is
-`lib/components`.
+`lib/layouts`.
 
 **The one a green census hid.** `.state-edge-arrow` reads `--edge-tint`, declared
 on `.state-edge-group` — and `startMarker` emits an arrowhead into

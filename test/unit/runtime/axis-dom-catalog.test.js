@@ -16,7 +16,7 @@
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 const engine = require('../../../lib/engine');
 const catalog = require('../../../lib/runtime/axis-dom-catalog.generated.js');
 const { domItemElements, domRowElements } = require('../../../lib/core/collections');

@@ -16,7 +16,7 @@ why now   — `node tools/calibrate-capacity.js --all --pane side|stack` on clea
             lint that warns an author past a pane budget therefore stays quiet on a list pane that
             clips. Found while re-measuring the chart budgets; not caused by that PR, which touches
             neither component.
-where     — lib/components/inventory/list/list.manifest.json and lib/components/code/code/code.manifest.json (`pane.budget`); or the
+where     — lib/layouts/inventory/list/list.manifest.json and lib/layouts/code/code/code.manifest.json (`pane.budget`); or the
             list/code pane layout, if the ceilings fell because of a regression rather than a
             stale budget — bisect before lowering.
 done when — the calibration reports every declared pane budget within its measured ceiling, and

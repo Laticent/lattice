@@ -55,16 +55,16 @@ describe('LayoutStudio — controlled component body', () => {
 	it('hides the preview when the name is invalid', () => {
 		render(<LayoutStudio options={options} name="" css={STARTER_CSS} skeleton={STARTER_SKELETON} onCss={noop} onSkeleton={noop} findings={[{ level: 'error', rule: 'name', message: 'lowercase slug required' }]} nameOk={false} />);
 		expect(screen.queryByTestId('dp')).toBeNull();
-		expect(screen.getByText(/Name your component to preview/i)).toBeInTheDocument();
+		expect(screen.getByText(/Name your layout to preview/i)).toBeInTheDocument();
 	});
 
 	it('reports CSS and skeleton edits to the parent', () => {
 		const onCss = vi.fn();
 		const onSkeleton = vi.fn();
 		render(<LayoutStudio options={options} name="callout" css={STARTER_CSS} skeleton={STARTER_SKELETON} onCss={onCss} onSkeleton={onSkeleton} findings={[]} nameOk />);
-		fireEvent.change(screen.getByLabelText('Component CSS'), { target: { value: 'section.callout{color:var(--accent)}' } });
+		fireEvent.change(screen.getByLabelText('Layout CSS'), { target: { value: 'section.callout{color:var(--accent)}' } });
 		expect(onCss).toHaveBeenCalledWith('section.callout{color:var(--accent)}');
-		fireEvent.change(screen.getByLabelText('Component skeleton'), { target: { value: '<!-- @meta{class=callout} -->' } });
+		fireEvent.change(screen.getByLabelText('Layout skeleton'), { target: { value: '<!-- @meta{class=callout} -->' } });
 		expect(onSkeleton).toHaveBeenCalledWith('<!-- @meta{class=callout} -->');
 	});
 });

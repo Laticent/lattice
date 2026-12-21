@@ -49,7 +49,7 @@
  * A ROW WITH NO PROBE IS A GAP, NOT A PASS. `AWAITING_PROBE` lists the rows
  * that have no comparison yet, each with the reason, and the test fails on a
  * stale entry — a row that has since gained a probe, or that no longer claims
- * `mirrored`. The list can only shrink; it holds only `componentSpectrum`
+ * `mirrored`. The list can only shrink; it holds only `layoutSpectrum`
  * while no shipped component answers `spectrum`. That is the difference between this and the assertion it
  * replaces, which certified all ten rows and verified none.
  */
@@ -170,7 +170,7 @@ const marked = (sel) => (doc) =>
   });
 
 /** The component tokens on a section — the answer a component-resolution row claims. */
-const COMPONENT_NAMES = new Set(require(path.join(ROOT, 'lib/core/resolve-component')).COMPONENT_NAMES);
+const LAYOUT_NAMES = new Set(require(path.join(ROOT, 'lib/core/resolve-component')).LAYOUT_NAMES);
 const { bootRuntime } = require('../../helpers/runtime-boot');
 
 /**
@@ -727,7 +727,7 @@ const PROBES = {
     minMatch: /\.$/,
   },
 
-  defaultComponent: {
+  defaultLayout: {
     min: 1,
     section: '',
     // A slide naming no component at all. The default is resolved from the deck's
@@ -737,7 +737,7 @@ const PROBES = {
     frontMatter: ['---', 'theme: indaco', '---', '', '## Title', '', 'Body.', ''].join('\n'),
     probe: (doc) =>
       [...doc.querySelectorAll('section')].map((sec) =>
-        [...sec.classList].filter((c) => COMPONENT_NAMES.has(c)).sort().join(' '),
+        [...sec.classList].filter((c) => LAYOUT_NAMES.has(c)).sort().join(' '),
       ),
   },
 
@@ -772,8 +772,8 @@ const AWAITING_PROBE = {
   // test/unit/core/component-spectrum.test.js), but the shipped catalog is empty: no component
   // opts out yet, so a render has nothing to compare. Add the probe with the first opt-out, and
   // drop this entry in the same change.
-  componentSpectrum: 'no shipped component has a `spectrum` answer yet; the shared kernel is unit-tested',
-  // Holds only `componentSpectrum` (above) and the mechanism stays. Every other `mirrored` row now renders through both
+  layoutSpectrum: 'no shipped component has a `spectrum` answer yet; the shared kernel is unit-tested',
+  // Holds only `layoutSpectrum` (above) and the mechanism stays. Every other `mirrored` row now renders through both
   // paths and compare. The three that were listed here were listed because a first
   // pass believed them un-probeable, and all three reasons were wrong: the two
   // deck-level registers just needed the front-matter fetch the harness now

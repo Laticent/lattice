@@ -170,7 +170,7 @@ function hubSpokeDeck(tieredCopies) {
 
 const datasets = [
   { name: 'normal (jargon)', src: jargon, theme: 'crepuscolo' },
-  { name: 'charts', src: readFileSync(join(ROOT, 'lib/components/chart/chart.gallery.md'), 'utf8'), theme: 'indaco' },
+  { name: 'charts', src: readFileSync(join(ROOT, 'lib/layouts/chart/chart.gallery.md'), 'utf8'), theme: 'indaco' },
   // The COMPONENT gallery (16 sections, all 8 variants), not the bucket survey
   // (2 sections) — the bucket holds one component, so the survey carries almost
   // no math. Math is the engine's most render-expensive substance by a wide
@@ -178,7 +178,7 @@ const datasets = [
   // ~60% of THAT is not typesetting but carrying the emitted markup through the
   // pipeline's whole-document passes (one matrix expands to ~13KB of HTML).
   // Without this row the two dominant costs of a math deck are invisible.
-  { name: 'math', src: readFileSync(join(ROOT, 'lib/components/math/math/math.gallery.md'), 'utf8'), theme: 'indaco' },
+  { name: 'math', src: readFileSync(join(ROOT, 'lib/layouts/math/math/math.gallery.md'), 'utf8'), theme: 'indaco' },
   { name: 'stress (jargon x6)', src: stressDeck(6), theme: 'crepuscolo' },
   // hub-spoke's own path: the radial kernel (Trama's radialLayoutKernel), the text fit and
   // the label wrap run on every slide. The component gallery covers every variant once;
@@ -349,7 +349,7 @@ function overflowingDeck(slides) {
 
 const sweepDatasets = [
   { name: 'normal (jargon)', src: jargon, theme: 'crepuscolo' },
-  { name: 'charts', src: readFileSync(join(ROOT, 'lib/components/chart/chart.gallery.md'), 'utf8'), theme: 'indaco' },
+  { name: 'charts', src: readFileSync(join(ROOT, 'lib/layouts/chart/chart.gallery.md'), 'utf8'), theme: 'indaco' },
   { name: 'overflowing (x40)', src: overflowingDeck(40), theme: 'indaco' },
 ];
 for (const d of sweepDatasets) registerTheme(d.theme);
@@ -916,7 +916,7 @@ const COLLAGE_BUDGET_MS = 16;
 async function collageTier() {
   const { createRequire } = await import('node:module');
   const req = createRequire(import.meta.url);
-  const packPath = join(ROOT, 'lib/components/imagery/collage/collage.pack.js');
+  const packPath = join(ROOT, 'lib/layouts/imagery/collage/collage.pack.js');
   const libPath = join(ROOT, 'docs/src/lib/mosaico/dist/index.mjs');
   if (!existsSync(packPath) || !existsSync(libPath)) {
     console.log('\n=== COLLAGE PACK \u00b7 not comparable (no @laticent/mosaico in this tree) ===');
@@ -1016,9 +1016,9 @@ async function splitTier() {
     return { summary: [] };
   }
   const ss = req(join(ROOT, 'lib/engine/structural-split.js'));
-  const { loadAll } = req(join(ROOT, 'lib/components/index.js'));
+  const { loadAll } = req(join(ROOT, 'lib/layouts/index.js'));
   const { createEngine } = req(join(ROOT, 'lib/engine/index.js'));
-  const capacity = ss.splitCapacityFrom(loadAll(join(ROOT, 'lib/components')));
+  const capacity = ss.splitCapacityFrom(loadAll(join(ROOT, 'lib/layouts')));
   const engine = createEngine();
   const src = readFileSync(join(ROOT, 'test/integration/baseline-decks/gallery.md'), 'utf8').replace(/\r\n?/g, '\n');
   const summary = [];
@@ -2319,7 +2319,7 @@ async function diagramTier() {
 
   // The real gallery's fences, which is what the 92%-of-render-time figure was measured
   // on — not a synthetic diagram that would understate a real deck's layout cost.
-  const gallery = readFileSync(join(REPO, 'lib/components/diagram/diagram.gallery.md'), 'utf8');
+  const gallery = readFileSync(join(REPO, 'lib/layouts/diagram/diagram.gallery.md'), 'utf8');
   const fences = [...gallery.matchAll(/```mermaid\n([\s\S]*?)```/g)].map((m) => m[1].trim());
   const vars = { fontFamily: "'Outfit', system-ui, sans-serif", fontSize: '14px' };
 

@@ -222,7 +222,7 @@ for (const [dest, src] of collectGalleryAssets(repoRoot)) assets.push([dest, src
 // fetch them and zip the SAME bundle the CLI produces. Sourced from the shared
 // manifest (lib/export/marp-bundle.js) so the two paths can't drift.
 const { STATIC_ASSETS, AGENT_ASSETS, MARP_SHEET, fontAssetsFor } = createRequire(import.meta.url)(join(repoRoot, 'lib', 'export', 'marp-bundle.js'));
-// The static render assets AND the agent-kit catalog (components.json) — both
+// The static render assets AND the agent-kit catalog (layouts.json) — both
 // staged flat under export/ so the in-browser producer fetches them by basename,
 // the same way the CLI reads them from disk.
 for (const { from } of [...STATIC_ASSETS, ...AGENT_ASSETS]) {
@@ -316,10 +316,10 @@ for (const [, src] of assets) {
 // order cannot fork between the reader and the committed galleries. Generated
 // content (not copied files), hashed alongside the file assets so a prose
 // change to any gallery slide changes the bytes → the hash → the URL.
-const componentRequire = createRequire(import.meta.url);
-const { loadAll } = componentRequire(join(repoRoot, 'lib', 'components', 'index.js'));
-const { galleryPlan } = componentRequire(join(repoRoot, 'tools', 'build-component-docs.js'));
-const { buildLatticeIndex } = componentRequire(join(repoRoot, 'tools', 'style-needs-lattice.js'));
+const layoutRequire = createRequire(import.meta.url);
+const { loadAll } = layoutRequire(join(repoRoot, 'lib', 'layouts', 'index.js'));
+const { galleryPlan } = layoutRequire(join(repoRoot, 'tools', 'build-layout-docs.js'));
+const { buildLatticeIndex } = layoutRequire(join(repoRoot, 'tools', 'style-needs-lattice.js'));
 const generated = loadAll().map((m) => [
   `plans/${m.name}.json`,
   JSON.stringify({ name: m.name, slides: galleryPlan(m) }),
@@ -402,7 +402,7 @@ generated.push(['styles/needs.json', JSON.stringify({ ...styleIndex, floorFile: 
 // small index of slug, title and slide count. Fetched on demand (the index when the sheet
 // first opens, a deck when chosen), so the route's eager payload does not carry 270 decks.
 // Hashed with the rest, so editing a deck changes the URL it is served from.
-const engine = componentRequire(join(repoRoot, 'lib', 'engine'));
+const engine = layoutRequire(join(repoRoot, 'lib', 'engine'));
 const exampleDecks = loadExampleDecks(repoRoot, (src) => {
   try {
     return (engine.render(src).html.match(/<section\b/g) || []).length;

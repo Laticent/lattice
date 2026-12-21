@@ -13,7 +13,7 @@
  *  rules from (lib/engine/index.js `paneCss.paneClasses`: a component AND its modifiers, since
  *  `section.list.takeaway …` reaches a pane only when `takeaway` is on one) — sorted, as one
  *  string, or ''. */
-export function paneComponentsSig(sections) {
+export function paneLayoutsSig(sections) {
 	const names = new Set();
 	for (const sec of sections) {
 		if (sec.indexOf('<lat-pane') === -1) continue;

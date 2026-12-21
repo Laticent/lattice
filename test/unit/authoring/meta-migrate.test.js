@@ -18,11 +18,11 @@ const load = async () => {
   };
 };
 const FM = '---\npalette: indaco\n---\n\n';
-const COMPONENTS = new Set(['cards', 'kpi']);
+const LAYOUTS = new Set(['cards', 'kpi']);
 
 test('a directive comment becomes a `@meta` record on the same line', async () => {
   const { migrateMetaSource } = await load();
-  const r = migrateMetaSource(`${FM}<!-- _class: cards dark -->\n\n# A\n`, { components: COMPONENTS });
+  const r = migrateMetaSource(`${FM}<!-- _class: cards dark -->\n\n# A\n`, { components: LAYOUTS });
   assert.equal(r.source, `${FM}<!-- @meta{layout=cards, class=dark} -->\n\n# A\n`);
   assert.equal(r.converted, 1);
   assert.equal(r.respelled, 0);
@@ -86,7 +86,7 @@ test('mergeAdjacentRecords merges a slide\'s consecutive records into one `@meta
 test('migrateMetaDeck: both passes, a BOM and CRLF kept, and a deck with nothing to migrate comes back byte for byte', async () => {
   const { migrateMetaDeck } = await load();
   const src = `﻿${FM}<!-- _class: kpi -->\n<!-- _footer: Q3 -->\n\n# A\n`.replace(/\n/g, '\r\n');
-  const r = migrateMetaDeck(src, { components: COMPONENTS });
+  const r = migrateMetaDeck(src, { components: LAYOUTS });
   assert.equal(r.text, `﻿${FM}<!-- @meta{kpi, footer=Q3} -->\n\n\n# A\n`.replace(/\n/g, '\r\n'));
   assert.deepEqual([r.converted, r.merged], [2, 1]);
   const clean = `${FM}<!-- @meta{layout=kpi} -->\r\n# A\n`;
@@ -102,6 +102,6 @@ test('`lattice migrate meta` writes the kernel\'s text', async () => {
   const { migrateDeckText } = await import('../../../lib/cli/migrate-meta.mjs');
   const { migrateMetaDeck } = await load();
   const src = `${FM}<!-- _class: cards -->\n<!-- {footer=Q3} -->\n\n# A\n`;
-  assert.equal(migrateDeckText(src, COMPONENTS).text, migrateMetaDeck(src, { components: COMPONENTS }).text);
-  assert.equal(migrateDeckText(src, COMPONENTS).text, `${FM}<!-- @meta{layout=cards, footer=Q3} -->\n\n\n# A\n`);
+  assert.equal(migrateDeckText(src, LAYOUTS).text, migrateMetaDeck(src, { components: LAYOUTS }).text);
+  assert.equal(migrateDeckText(src, LAYOUTS).text, `${FM}<!-- @meta{layout=cards, footer=Q3} -->\n\n\n# A\n`);
 });

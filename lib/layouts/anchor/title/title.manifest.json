@@ -1,0 +1,194 @@
+{
+  "$schema": "../../manifest.schema.json",
+  "name": "title",
+  "adapt": {
+    "mode": "native",
+    "priority": [
+      "heading",
+      "subtitle",
+      "eyebrow"
+    ]
+  },
+  "purpose": "anchor",
+  "frame": "bookend",
+  "chrome": { "pagination": false, "header": false },
+  "coda": { "claims": ["blockquote", "trailing-paragraph"] },
+  "split": {
+    "strategy": "title-lede",
+    "note": "A title whose lede overflows the page (measured, so only a title that does not fit) keeps its eyebrow and title on the cover and gives its lede paragraphs a page of their own after it, on the same canvas (owner, 2026-11-15; fit-everywhere-model.md §25). A title that fits never splits. lib/core/carousel.js title-lede."
+  },
+  "content": "prose",
+  "tags": [
+    "pitch",
+    "board-deck",
+    "showcase",
+    "kickoff"
+  ],
+  "searchTerms": ["title", "cover", "intro", "opening", "first slide"],
+  "description": "Opening slide. Dark canvas, centered, no chrome.",
+  "variants": [
+    "spectrum",
+    "cover-masthead",
+    "cover-ledger",
+    "cover-column",
+    "cover-label",
+    "cover-stage",
+    "cover-frame",
+    "cover-poster"
+  ],
+  "variantAxes": [
+    {
+      "label": "Composition",
+      "exclusive": true,
+      "members": [
+        "cover-masthead",
+        "cover-ledger",
+        "cover-column",
+        "cover-label",
+        "cover-stage",
+        "cover-frame",
+        "cover-poster"
+      ]
+    }
+  ],
+  "slots": {
+    "heading": {
+      "selector": "h1",
+      "match": { "kind": "heading", "level": 1 },
+      "required": true,
+      "description": "Deck title. Capped at `--measure-bookend-heading` (16em ≈ 33 characters) so a long title composes as a block rather than a full-width banner; `text-wrap: balance` evens the lines. Override the token in front-matter `style:` — never hand-break with `<br>`."
+    },
+    "eyebrow": {
+      "selector": "p > code",
+      "match": { "kind": "code-line" },
+      "required": false,
+      "description": "Optional category label rendered above the h1 (authored as an inline-code paragraph immediately after the h1; flex `order` lifts it above)."
+    },
+    "subtitle": {
+      "selector": "p",
+      "match": { "kind": "paragraph" },
+      "required": false,
+      "description": "Optional plain-paragraph subtitle below the h1. Uncapped — title's subtitle is a single tagline, unlike closing's, which takes `--measure-bookend-lede`."
+    }
+  },
+  "skeleton": "<!-- @meta{title} -->\n\n# Deck title goes here\n\n`Category · Date or audience`\n\nOne-line subtitle that frames the deck.\n",
+  "anatomyBlock": "T1-title-bookend",
+  "sample": "<!-- @meta{title, class=silent} -->\n\n# The title slide opens on the dark canvas.\n\n`anchor · title · the deck's first breath`\n\nOne heading, an eyebrow, one line of context — centered, chrome-free, quickly gone.\n",
+  "whenToUse": [
+    {
+      "body": "First slide of every deck. Sets the topic and the visual tone. Drops the running header and the page number, and keeps the deck's footer, its standing note (a \"Confidential\" or a copyright), by the anchor-chrome rule (engineering/decisions/2026-11-08-anchor-chrome.md). `silent` drops every band in one token. On a phone, a title whose lede runs past the page splits: the cover keeps the eyebrow, the title and the deck's footer, and the lede (with anything authored after it) takes one page of its own on the same canvas; a lede longer than that page still clips, and the export says so. A title that fits never splits (engineering/decisions/2026-10-28-fit-everywhere-model.md §25). Add `spectrum` when the deck itself is built on a multi-step color story (a level system, a spectrum of stages) worth echoing here. The deck's `cover-layout: light` register repaints the front and back cover together on the deck's light canvas, in both color modes (`cover-light`; a slide opts out with `cover-inverse`). `light` alone sets a scheme and keeps the dark panel (lib/base/base.registers.docs.md § cover). Seven cover compositions (`cover-masthead`, `cover-ledger`, `cover-column`, `cover-label`, `cover-stage`, `cover-frame`, `cover-poster`) set how the heading block sits; the deck writes one with the same register's second word (`cover-layout: light column`) so both covers match, and `cover-centered` keeps one slide centered. A `cover-stage` or `cover-poster` heading holds about 60 characters; a longer one grows down from the top of the frame and overflows at the foot."
+    },
+    {
+      "title": "First slide of every deck",
+      "body": "Sets topic, audience, and visual tone in one glance. The dark canvas anchors the deck visually so subsequent slides feel like a continuous document."
+    },
+    {
+      "title": "Brand or section bookends",
+      "body": "Pair with `divider` (mid-deck section breaks) and `closing` (the final slide) for the full anchor trio. All three share the dark-bookend treatment."
+    },
+    {
+      "title": "Pitch and proposal openings",
+      "body": "When the audience needs the headline and the framing line before any data. The subtitle paragraph is where the framing line goes."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Mid-deck statements",
+      "body": "Use `big-number` or `content` for emphatic statements inside a deck. Reaching for the title chrome mid-deck breaks the bookend signal."
+    },
+    {
+      "title": "Multi-line h1",
+      "body": "Keep the h1 to one editorial line. The layout is centered and large — two-line titles get cramped and lose impact."
+    },
+    {
+      "title": "Header or footer overrides",
+      "body": "Don't blank the footer with an empty `footer=\"\"` in a title slide's record. The footer is the deck's standing note (a \"Confidential\", a copyright), and a cover is where a reader most expects it. Drop it on purpose with `no-footer`, or every band with `silent`."
+    }
+  ],
+  "related": [
+    {
+      "name": "divider",
+      "when": "mid-deck section breaks — same dark-bookend chrome"
+    },
+    {
+      "name": "closing",
+      "when": "the final slide — closes the bookend pair"
+    }
+  ],
+  "commonMistakes": [
+    {
+      "mistake": "Eyebrow written as bold or plain text instead of inline code, e.g. `**Category · Date**`.",
+      "fix": "Wrap the eyebrow paragraph in backticks. The eyebrow CSS matches `h1 + p:has(> code:only-child)`; without the code span the paragraph falls through to the general subtitle rule instead — it still renders styled, just as a second subtitle line, not the eyebrow lifted above the h1."
+    },
+    {
+      "mistake": "The subtitle paragraph is authored before the eyebrow paragraph instead of after it.",
+      "fix": "The eyebrow match is an immediate-next-ELEMENT-sibling selector (`h1 + p:has(> code:only-child)`) — it only counts element siblings, so an HTML comment between the h1 and the eyebrow is harmless, but another paragraph is not. Keep the source order heading → eyebrow → subtitle."
+    },
+    {
+      "mistake": "Inline emphasis (`**bold**`, `_italic_`) inside the h1 itself.",
+      "fix": "Keep the h1 to plain text. The centered, oversized type already carries full weight — nested emphasis at that scale reads as noise, not emphasis."
+    },
+    {
+      "mistake": "Trying to author the spectrum bar as a markdown `---`/`***` rule instead of the `spectrum` class.",
+      "fix": "Every top-level `hr` token in a slide body is the slide separator (it splits the deck into a new slide) — there is no way to hand-author a literal rule element here. Add the `spectrum` class instead; the bar is CSS-generated."
+    },
+    {"mistake": "A `> …` key insight or a below-note on this slide.", "fix": "Anchors take no closing beat (2026-11-20): a `> …` here is not drawn as a Key Insight panel, and `lattice lint` flags it (`block-unsupported`). Put the takeaway on the content slide it sums up."}
+  ],
+  "variantDocs": {
+    "spectrum": {
+      "label": "spectrum",
+      "summary": "A generated gradient bar below the subtitle, in the theme's own six-step palette.",
+      "sample": "<!-- @meta{title, class=silent spectrum} -->\n\n# A deck built on a color-coded spectrum.\n\n`Six stages, six colors`\n\nThe title echoes the same six-step story the deck's own components carry.\n"
+    },
+    "cover-masthead": {
+      "label": "cover-masthead",
+      "summary": "A heavy rule over the title, set left.",
+      "sample": "<!-- @meta{title, class=silent cover-masthead} -->\n\n# The cover composes as a masthead.\n\n`anchor · title · cover-masthead`\n\nThe heading sits under a heavy rule as wide as its measure.\n"
+    },
+    "cover-ledger": {
+      "label": "cover-ledger",
+      "summary": "A small-caps title over a double rule.",
+      "sample": "<!-- @meta{title, class=silent cover-ledger} -->\n\n# The cover composes as a ledger.\n\n`anchor · title · cover-ledger`\n\nSmall capitals over a double rule, centered.\n"
+    },
+    "cover-column": {
+      "label": "cover-column",
+      "summary": "An accent column at the right edge, the title set left.",
+      "sample": "<!-- @meta{title, class=silent cover-column} -->\n\n# The cover composes as a column.\n\n`anchor · title · cover-column`\n\nThe accent column runs between the header and footer bands.\n"
+    },
+    "cover-label": {
+      "label": "cover-label",
+      "summary": "A gallery wall label: a smaller title low on the left under a hairline.",
+      "sample": "<!-- @meta{title, class=silent cover-label} -->\n\n# The cover composes as a label.\n\n`anchor · title · cover-label`\n\nA quiet caption sits under the hairline, the way a museum labels a work.\n"
+    },
+    "cover-stage": {
+      "label": "cover-stage",
+      "summary": "A stage-size centered title.",
+      "sample": "<!-- @meta{title, class=silent cover-stage} -->\n\n# Built for the back row.\n\n`anchor · title · cover-stage`\n\nOne short line, sized for the back of the hall.\n"
+    },
+    "cover-frame": {
+      "label": "cover-frame",
+      "summary": "The title boxed in a keyline.",
+      "sample": "<!-- @meta{title, class=silent cover-frame} -->\n\n# The cover composes as a frame.\n\n`anchor · title · cover-frame`\n\nThe keyline follows the deck's rule weight.\n"
+    },
+    "cover-poster": {
+      "label": "cover-poster",
+      "summary": "A giant title set left.",
+      "sample": "<!-- @meta{title, class=silent cover-poster} -->\n\n# Say it loud.\n\n`anchor · title · cover-poster`\n\nA poster headline, heavy, tight and set left.\n"
+    }
+  },
+  "specimenVoice": true,
+  "excludes": [
+    "accent",
+    "compact"
+  ],
+  "pane": {
+    "side": false,
+    "stack": false
+  },
+  "venueCapacity": {
+    "none": "A bookend: one heading and a line or two, with no repeated element to count."
+  },
+  "gesture": {
+    "archetype": "statement"
+  }
+}

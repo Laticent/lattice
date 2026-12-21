@@ -67,7 +67,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   register refuses: a COMPONENT name (it would claim every slide's layout, and collide
   with the ones naming their own) or a color word (`dark`, `light`, `print`; a deck's color is
   `color-mode:`). Both are filtered where the register is read and reported by the deck linter
-  (`deck-wide-component`, `deck-class-color-mode`); see `lib/core/deck-class-register.js`.
+  (`deck-wide-layout`, `deck-class-color-mode`); see `lib/core/deck-class-register.js`.
 - **Removable when:** Never — Marpit's spec won't change. Could be
   retired if all decks moved to `theme: <name>-dark` or `style:` for
   whole-deck modifiers, but the directive is a real convenience.

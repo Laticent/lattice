@@ -144,7 +144,7 @@ type FitDoc = {
 	tagWords: Set<string>;
 	when: { stems: Set<string>; title: string }[];
 	anti: { stems: Set<string>; title: string }[];
-	/** Description/purpose stems — kept only to feed the shared IDF table. */
+	/** Description/lead stems — kept only to feed the shared IDF table. */
 	lexical: Set<string>;
 };
 
@@ -173,7 +173,7 @@ export function buildFitIndex(items: FitCatalogItem[], opts: { excludeKey?: stri
 			tagWords: new Set(stemsOf(contentWords((item.tags ?? []).join(' ').replace(/-/g, ' ')))),
 			when: notes('whenToUse'),
 			anti: notes('antiPatterns'),
-			lexical: new Set(stemsOf(contentWords(`${item.description ?? ''} ${item.purpose ?? ''} ${item.form} ${item.substance}`))),
+			lexical: new Set(stemsOf(contentWords(`${item.description ?? ''} ${item.lead ?? ''} ${item.frame} ${item.content}`))),
 		};
 	});
 
@@ -295,7 +295,7 @@ export function fitFeatures(index: FitIndex, query: string): Map<string, FitFeat
 		const against = best(d.anti);
 		const margin = forIt.score - against.score;
 
-		const fn = task.functions.size && d.item.function && task.functions.has(d.item.function) ? 1 : 0;
+		const fn = task.functions.size && d.item.purpose && task.functions.has(d.item.purpose) ? 1 : 0;
 
 		let capFit = 0;
 		let capSoft = 0;
@@ -362,7 +362,7 @@ export function scoreFit(index: FitIndex, query: string, weights: FitWeights = W
 		add('tag', f.labels.tag, weights.tag * f.tag);
 		add('when', f.labels.when, weights.when * f.when);
 		add('anti', f.labels.anti, weights.anti * f.anti);
-		add('function', `${d.item.function} layout`, weights.fn * f.fn);
+		add('function', `${d.item.purpose} layout`, weights.fn * f.fn);
 		add('capacity', f.labels.cap, weights.capacityFit * f.capFit + weights.capacitySoft * f.capSoft + weights.capacityHard * f.capHard);
 		add('lexical', 'matches its description', weights.lexical * f.lexical);
 		if (raw > 0) hits.push({ name: d.item.name, fit: squash(raw), raw, reasons: reasons.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)) });

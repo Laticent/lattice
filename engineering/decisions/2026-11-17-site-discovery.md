@@ -53,7 +53,7 @@ Measured on `docs/dist` from `main` (`5c4be2f`), 220 HTML files:
   only Cloudflare reads. `robots.txt` still answers `Disallow: /` for a build `deploy-env.mjs` calls a
   preview, which covers a future Cloudflare-built preview.
 - **`/llms.txt`** is an 11-link router (1,629 bytes) to the pages an agent needs to write a deck, plus the
-  agent kit on the `dist-kits` branch. It points at `/components.md`, the whole component reference as plain
+  agent kit on the `dist-kits` branch. It points at `/layouts.md`, the whole component reference as plain
   Markdown, which the site already built.
 - **Two prototypes and the offline page now say `noindex`.** `/proto/anima/` and `/proto/css3d-pie/` were
   the only `/proto/` routes without it; `/offline/` is the service worker's fallback.
@@ -274,7 +274,7 @@ Measured on `docs/dist` from `main` (`5c4be2f`), 220 HTML files:
     copies; and the component copies kept 472 repo-relative links that 404 on the site.
     `rebaseLinks` now resolves each against its source file (another component's doc becomes its
     `.md` copy; anything else becomes the file on GitHub), and `--check` fails a relative link
-    left in prose. The same fix went into `sync-portal.mjs`: the long-served `/components.md` had
+    left in prose. The same fix went into `sync-portal.mjs`: the long-served `/layouts.md` had
     about 160 dead links of the same kind.
 
 - **A social card** (`docs/public/og/lattice.png`, 1200×630 PNG, 93 KB), drawn by

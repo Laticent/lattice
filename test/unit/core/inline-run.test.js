@@ -364,7 +364,7 @@ describe('inline-run — the manifest-driven transformer', () => {
           if (m.inlineRun) declared[m.name] = m.inlineRun.depths;
         }
       }
-    })(path.join(__dirname, '../../../lib/components'));
+    })(path.join(__dirname, '../../../lib/layouts'));
     assert.deepEqual(Object.fromEntries(Object.entries(catalog).map(([n, r]) => [n, r.depths])), declared);
     for (const [name, row] of Object.entries(catalog)) {
       assert.ok(Array.isArray(row.depths) && row.depths.length, `${name} has depths`);

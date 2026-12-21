@@ -21,7 +21,7 @@ palettes without a single slide breaking.
 ## Before you start
 
 **Themes and components are files you add.** Drop a `.css` file in `palettes/`,
-or a folder in `lib/components/`, and the engine picks it up — you are adding
+or a folder in `lib/layouts/`, and the engine picks it up — you are adding
 to it, not changing it.
 
 **A finish is different, and the finishes track says so where it matters.** A
@@ -30,7 +30,7 @@ engine code, plus an entry in the docs site's own catalog. It is two small
 edits, but they are edits to files you did not create.
 
 **All three tracks assume a checkout and a terminal.** Every "build your first
-X" page opens with a command — `npm run new:theme`, `npm run new:component` —
+X" page opens with a command — `npm run new:theme`, `npm run new:layout` —
 that runs inside a clone of the repo. If you do not have one,
 [Getting started](/getting-started/) sets it up in a few minutes.
 
@@ -47,7 +47,7 @@ brand's colors. Themes are the easiest of the three: a theme is a list of
 colors and nothing else, and you can get a usable one in about fifteen
 minutes.
 
-**[Component anatomy →](/craft/components/anatomy/)** if the sixty-one
+**[Layout anatomy →](/craft/components/anatomy/)** if the sixty-one
 shipped layouts cannot express the slide you have in mind. This is the one
 that needs CSS you write yourself, though usually less than you expect.
 

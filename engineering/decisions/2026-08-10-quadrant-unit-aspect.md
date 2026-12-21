@@ -7,8 +7,8 @@ summary: #680 said the quadrant "renders tiny — roughly a quarter of the avail
 
 **Date:** 2026-08-10
 **Status:** SHIPPED
-**Scope:** `lib/components/chart/quadrant/quadrant.transform.js` (`FS`, `LW.item`),
-`lib/components/chart/quadrant/quadrant.styles.css` (the mirrored font sizes).
+**Scope:** `lib/layouts/chart/quadrant/quadrant.transform.js` (`FS`, `LW.item`),
+`lib/layouts/chart/quadrant/quadrant.styles.css` (the mirrored font sizes).
 No geometry change. `dist/` regenerated.
 **Predecessor:** `2026-07-04-chart-container-fill-sizing.md` §4, which fixed how
 every SVG chart is *sized* and named the aspect question as the composition

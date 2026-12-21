@@ -70,7 +70,7 @@ test('kernel: a slide\'s own composition (or cover-centered) evicts the deck\'s 
 
 test('manifests: title and closing declare exactly the seven compositions as variants, in one exclusive axis', () => {
   for (const name of ['title', 'closing']) {
-    const m = JSON.parse(fs.readFileSync(path.join(ROOT, `lib/components/anchor/${name}/${name}.manifest.json`), 'utf8'));
+    const m = JSON.parse(fs.readFileSync(path.join(ROOT, `lib/layouts/anchor/${name}/${name}.manifest.json`), 'utf8'));
     assert.deepEqual(m.variants.filter((v) => v.startsWith('cover-')), COVER_COMPOSITION_CLASSES, name);
     const axis = (m.variantAxes || []).find((a) => a.label === 'Composition');
     assert.ok(axis?.exclusive, `${name} declares the exclusive Composition axis`);
@@ -96,7 +96,7 @@ test('lint: a composition word is known on the register and as a slide class', (
 
 test('css: every composition is scoped to its own component, and the size changes are role tokens', () => {
   for (const name of ['title', 'closing']) {
-    const css = fs.readFileSync(path.join(ROOT, `lib/components/anchor/${name}/${name}.styles.css`), 'utf8');
+    const css = fs.readFileSync(path.join(ROOT, `lib/layouts/anchor/${name}/${name}.styles.css`), 'utf8');
     for (const v of COVER_COMPOSITION_CLASSES) assert.ok(css.includes(`section.${name}.${v}`), `${name} styles ${v}`);
     const sizes = [...css.matchAll(/section\.\w+\.cover-[a-z]+[^{]*\{[^}]*font-size:\s*([^;]+);/g)].map((m) => m[1].trim());
     assert.ok(sizes.length >= 3, `${name}: stage, poster and label set a size`);

@@ -150,7 +150,7 @@ enums-from-source** is the pattern that held; the theme/finish prompts just neve
    one document at two lengths. The shared **falsifiable** facts are a few hundred tokens; the
    rest of each artifact is audience-specific pedagogy.
 3. **Delivery.** Inlined (skills), retrieved (deck path — but today only for component dedup, not
-   canon), bundled-from-source (the cores), derived (manifests → `components.json`, already
+   canon), bundled-from-source (the cores), derived (manifests → `layouts.json`, already
    single-sourced).
 
 ## Candidate models

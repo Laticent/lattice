@@ -1,7 +1,7 @@
 /**
  * Gate: a generated bucket gallery's source .md can't go stale.
  *
- * Each generated bucket gallery (lib/components/<bucket>/<bucket>.gallery.md) is what
+ * Each generated bucket gallery (lib/layouts/<bucket>/<bucket>.gallery.md) is what
  * composeBucketGallery() writes from the live manifests (tools/build-bucket-galleries.js).
  * Comparing the two is pure and render-free, so it runs here, in `npm test`, and blocks
  * every PR. It used to run only in the nightly integration tier
@@ -18,7 +18,7 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { loadAll, groupByBucket, BUCKETS } = require('../../../lib/components');
+const { loadAll, groupByBucket, BUCKETS } = require('../../../lib/layouts');
 const {
   composeBucketGallery,
   bucketGalleryMarkdownPath,

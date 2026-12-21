@@ -15,7 +15,7 @@ const ROOT = path.resolve(import.meta.dirname, '../..');
 
 /** A repo component written by the spine as `probe-content` (a shipped name would import as -custom). */
 async function probeZip(): Promise<Buffer> {
-	const dir = path.join(ROOT, 'lib/components/statement/content');
+	const dir = path.join(ROOT, 'lib/layouts/statement/content');
 	const files: Record<string, string> = {};
 	for (const f of ['content.manifest.json', 'content.styles.css', 'content.gallery.md', 'content.docs.md']) files[f] = fs.readFileSync(path.join(dir, f), 'utf8');
 	const r = spine.readPackage(files, { type: 'component', strict: true });

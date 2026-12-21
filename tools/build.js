@@ -5,7 +5,7 @@
  * collision gate.
  *
  * Before this script the build was a loose bag of npm scripts
- * (css:build, runtime:build, snippets:build, docs:components,
+ * (css:build, runtime:build, snippets:build, docs:layouts,
  * docs:portal), each invoked by hand and each with its own --check
  * twin. Nothing ran them together or in a guaranteed order, and nothing
  * proved the separately-built single-canonical files didn't clobber each
@@ -22,8 +22,8 @@
  *   3. lattice-runtime.js     tools/build-runtime.js
  *   4. lattice.js    tools/build-cli.js    (bundled CLI bin)
  *   5. VS Code snippets       tools/build-snippets.js
- *   6. per-component docs      tools/build-component-docs.js
- *   7. canonical doc portal    tools/build-docs-portal.js (components.md/.json)
+ *   6. per-component docs      tools/build-layout-docs.js
+ *   7. canonical doc portal    tools/build-docs-portal.js (layouts.md/.json)
  *   7b. forms catalog          tools/build-forms.js       (dist/docs/forms.json)
  *   7c. concepts catalog       tools/build-concepts.js    (dist/docs/concepts.json)
  *   8. landing tokens          tools/build-landing-tokens.js  (docs site palette CSS)
@@ -254,8 +254,8 @@ const STEPS = [
   // engineering/decisions/2026-09-27-studio-export-one-engine.md.
   { label: 'PDF writer bundle (dist/lattice-pdf-compose-min.js)', script: 'build-pdf-compose.js', uncommitted: true },
   { label: 'VS Code snippets', script: 'build-snippets.js' },
-  { label: 'per-component docs', script: 'build-component-docs.js' },
-  { label: 'doc portal (components.md/.json)', script: 'build-docs-portal.js', uncommitted: true },
+  { label: 'per-component docs', script: 'build-layout-docs.js' },
+  { label: 'doc portal (layouts.md/.json)', script: 'build-docs-portal.js', uncommitted: true },
   { label: 'forms catalog (dist/docs/forms.json)', script: 'build-forms.js', uncommitted: true },
   { label: 'concepts catalog (dist/docs/concepts.json)', script: 'build-concepts.js', uncommitted: true },
   { label: 'landing tokens (docs site)', script: 'build-landing-tokens.js' },

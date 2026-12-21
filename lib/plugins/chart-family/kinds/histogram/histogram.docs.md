@@ -2,7 +2,7 @@
 
 > One quantity cut into bands that join end to end: each bar is as wide as its band and its area is the band's share, with an optional log axis for bands that widen toward the tail.
 
-**Function** evidence · **Form** canvas · **Substance** series
+**Purpose** evidence · **Frame** canvas · **Content** series
 
 **Drawn with** `svg` — The bands, their values, the edge ticks and the axis captions are one `<svg>`. A band is as wide as its range on the x axis and as tall as its value per unit of range, so its area is its value; bands of one width draw exactly as a gapless bar chart would.
 

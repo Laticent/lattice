@@ -1,12 +1,12 @@
 {
-  "$schema": "../../../../components/manifest.schema.json",
+  "$schema": "../../../../layouts/manifest.schema.json",
   "name": "waterfall",
   "focusAxes": [
     "mark"
   ],
-  "function": "progression",
-  "form": "canvas",
-  "substance": "series",
+  "purpose": "progression",
+  "frame": "canvas",
+  "content": "series",
   "render": "svg",
   "renderNote": "The bars, the connectors that carry the running total between them, the value axis and every printed delta are one `<svg>`. A waterfall is an arithmetic claim before it is a picture — each bar starts exactly where the previous one ended — so the whole walk has to be solved in one coordinate system rather than assembled from boxes that happen to line up.",
   "kernel": {
@@ -48,7 +48,6 @@
     "lower-is-better"
   ],
   "description": "A bridge from one total to another through signed contributions, each bar starting where the last one ended.",
-  "purpose": "Use for a variance walk — budget to actual, an EBITDA bridge, price/volume/mix, a headcount reconciliation. Increases and decreases take the semantic pass/fail hues and float; totals anchor to zero in a neutral third register; a dashed connector carries the running total across each gap so the geometry does the arithmetic.",
   "lists": "neutral",
   "slots": {
     "title": {
@@ -83,6 +82,9 @@
     "sample": "<!-- @meta{waterfall} -->\n\n## The quarter we went negative and came back.\n\n- Opening cash `2.4M`\n- Sales `+3.1M`\n- Payroll `-2.9M`\n- Tax bill `-4.2M`\n- Trough `-1.6M` `total`\n- Credit line `+5.0M`\n- Working capital `-0.9M`\n- Closing cash `2.5M`\n"
   },
   "whenToUse": [
+    {
+      "body": "Use for a variance walk — budget to actual, an EBITDA bridge, price/volume/mix, a headcount reconciliation. Increases and decreases take the semantic pass/fail hues and float; totals anchor to zero in a neutral third register; a dashed connector carries the running total across each gap so the geometry does the arithmetic."
+    },
     {
       "title": "The story is how a number MOVED",
       "body": "A waterfall earns its shape when the audience already knows the opening and closing figures and needs to see which contributions got you from one to the other. Budget to actual, an EBITDA walk, price/volume/mix, headcount in to headcount out. If the bars do not sum to anything, you want `bar`."

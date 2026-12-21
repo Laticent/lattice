@@ -4,7 +4,7 @@ description: Capacity, density, and the escalation target — the three numbers 
 ---
 
 import CraftLab from '../../../../components/craft/CraftLab.astro';
-import { CSS_CUSTOM_COMPONENT, SLIDE_CUSTOM_COMPONENT } from '../../../../components/craft/samples.ts';
+import { CSS_CUSTOM_LAYOUT, SLIDE_CUSTOM_LAYOUT } from '../../../../components/craft/samples.ts';
 
 Every layout has a point where it stops working. A card grid reads at
 three; at eight it is a wall. Nothing in the CSS prevents the eighth card:
@@ -60,8 +60,8 @@ write down where that was.
 <CraftLab
 	label="Find the ceiling yourself"
 	kind="css"
-	css={CSS_CUSTOM_COMPONENT}
-	markdown={SLIDE_CUSTOM_COMPONENT}
+	css={CSS_CUSTOM_LAYOUT}
+	markdown={SLIDE_CUSTOM_LAYOUT}
 	editMarkdown
 	size="tall"
 	hint="On the Slide tab, keep adding reasons. The count where it first feels crowded is your soft limit; one before unusable is your hard limit. Now double the length of every reason and run it again — the same slide fails several items earlier."
@@ -102,5 +102,5 @@ targeting and leave wide out.
 
 ## Next
 
-[Ship your component](/craft/components/checklist/) — the files, the gates,
+[Ship your layout](/craft/components/checklist/) — the files, the gates,
 and what to check before you push.

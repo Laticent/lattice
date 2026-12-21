@@ -854,7 +854,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 												className="w-full"
 												groups={inheritGroups(
 													[{ options: CARD_TAG_AXES[row.axis].map((w) => ({ value: w, label: cardTagOptionLabel(w), icon: tagGlyph(row.axis, w) })) }],
-													p.deckValue ? { value: p.deckValue } : { label: "Component's own" },
+													p.deckValue ? { value: p.deckValue } : { label: "Layout's own" },
 												)}
 											/>
 										</Row>
@@ -1174,7 +1174,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 							<Row label="Eyebrow" hint={eyebrowProv.state === 'inherited' ? 'from deck' : undefined} desc="The mark on this slide's kicker." help={<>The kicker is the small mono-caps line above the heading. This is the mark that leads it — a dot, bar, arrow, underline, or plain.</>}>
 								<Picker ariaLabel="Eyebrow" value={eyebrowOpt.value} onChange={onEyebrow} groups={eyebrowOpt.groups} />
 							</Row>
-							<Row label="Headline alignment" hint={headlineProv.state === 'inherited' ? 'from deck' : undefined} desc="Auto, or pin left / center / right." help={<>Aligns this slide's whole framing cluster together — eyebrow, heading, rule, subtitle, note, key insight, caption. <strong>Auto</strong> keeps the component's own default.</>}>
+							<Row label="Headline alignment" hint={headlineProv.state === 'inherited' ? 'from deck' : undefined} desc="Auto, or pin left / center / right." help={<>Aligns this slide's whole framing cluster together — eyebrow, heading, rule, subtitle, note, key insight, caption. <strong>Auto</strong> keeps the layout's own default.</>}>
 								<Picker ariaLabel="Headline alignment" value={headlineOpt.value} onChange={onHeadline} groups={headlineOpt.groups} />
 							</Row>
 						</div>

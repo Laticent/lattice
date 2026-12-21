@@ -19,7 +19,7 @@ reference:
     href: https://github.com/Laticent/lattice/blob/main/engineering/mermaid.md
     note: Theming, motion, orientation and every diagram type, in depth.
   - label: The diagram slide
-    href: /components/diagram/diagram/
+    href: /layouts/diagram/diagram/
     note: The slide layout built around one diagram.
   - label: Mermaid's own syntax
     href: https://mermaid.js.org/intro/

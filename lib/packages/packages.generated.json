@@ -309,7 +309,7 @@
     {
       "type": "component",
       "name": "actors",
-      "path": "lib/components/inventory/actors",
+      "path": "lib/layouts/inventory/actors",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -320,7 +320,7 @@
     {
       "type": "component",
       "name": "agenda",
-      "path": "lib/components/inventory/agenda",
+      "path": "lib/layouts/inventory/agenda",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -331,7 +331,7 @@
     {
       "type": "component",
       "name": "authority-chain",
-      "path": "lib/components/legal/authority-chain",
+      "path": "lib/layouts/legal/authority-chain",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -355,7 +355,7 @@
     {
       "type": "component",
       "name": "big-number",
-      "path": "lib/components/statement/big-number",
+      "path": "lib/layouts/statement/big-number",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -379,7 +379,7 @@
     {
       "type": "component",
       "name": "cards-grid",
-      "path": "lib/components/inventory/cards-grid",
+      "path": "lib/layouts/inventory/cards-grid",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -390,7 +390,7 @@
     {
       "type": "component",
       "name": "cards-stack",
-      "path": "lib/components/inventory/cards-stack",
+      "path": "lib/layouts/inventory/cards-stack",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -401,7 +401,7 @@
     {
       "type": "component",
       "name": "checklist",
-      "path": "lib/components/inventory/checklist",
+      "path": "lib/layouts/inventory/checklist",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -412,7 +412,7 @@
     {
       "type": "component",
       "name": "citation-card",
-      "path": "lib/components/legal/citation-card",
+      "path": "lib/layouts/legal/citation-card",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -423,7 +423,7 @@
     {
       "type": "component",
       "name": "closing",
-      "path": "lib/components/anchor/closing",
+      "path": "lib/layouts/anchor/closing",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -434,7 +434,7 @@
     {
       "type": "component",
       "name": "code",
-      "path": "lib/components/code/code",
+      "path": "lib/layouts/code/code",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -445,7 +445,7 @@
     {
       "type": "component",
       "name": "collage",
-      "path": "lib/components/imagery/collage",
+      "path": "lib/layouts/imagery/collage",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -458,7 +458,7 @@
     {
       "type": "component",
       "name": "columns",
-      "path": "lib/components/arrangement/columns",
+      "path": "lib/layouts/arrangement/columns",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -469,7 +469,7 @@
     {
       "type": "component",
       "name": "compare-code",
-      "path": "lib/components/code/compare-code",
+      "path": "lib/layouts/code/compare-code",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -482,7 +482,7 @@
     {
       "type": "component",
       "name": "compare-prose",
-      "path": "lib/components/comparison/compare-prose",
+      "path": "lib/layouts/comparison/compare-prose",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -493,7 +493,7 @@
     {
       "type": "component",
       "name": "contact",
-      "path": "lib/components/connect/contact",
+      "path": "lib/layouts/connect/contact",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -506,7 +506,7 @@
     {
       "type": "component",
       "name": "content",
-      "path": "lib/components/statement/content",
+      "path": "lib/layouts/statement/content",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -517,7 +517,7 @@
     {
       "type": "component",
       "name": "cycle",
-      "path": "lib/components/progression/cycle",
+      "path": "lib/layouts/progression/cycle",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -530,7 +530,7 @@
     {
       "type": "component",
       "name": "decision",
-      "path": "lib/components/comparison/decision",
+      "path": "lib/layouts/comparison/decision",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -541,7 +541,7 @@
     {
       "type": "component",
       "name": "diagram",
-      "path": "lib/components/diagram/diagram",
+      "path": "lib/layouts/diagram/diagram",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -552,7 +552,7 @@
     {
       "type": "component",
       "name": "divider",
-      "path": "lib/components/anchor/divider",
+      "path": "lib/layouts/anchor/divider",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -615,7 +615,7 @@
     {
       "type": "component",
       "name": "gift-card",
-      "path": "lib/components/connect/gift-card",
+      "path": "lib/layouts/connect/gift-card",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -628,7 +628,7 @@
     {
       "type": "component",
       "name": "glossary",
-      "path": "lib/components/inventory/glossary",
+      "path": "lib/layouts/inventory/glossary",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -678,7 +678,7 @@
     {
       "type": "component",
       "name": "image",
-      "path": "lib/components/imagery/image",
+      "path": "lib/layouts/imagery/image",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -689,7 +689,7 @@
     {
       "type": "component",
       "name": "inventory",
-      "path": "lib/components/inventory/inventory",
+      "path": "lib/layouts/inventory/inventory",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -726,7 +726,7 @@
     {
       "type": "component",
       "name": "kpi",
-      "path": "lib/components/evidence/kpi",
+      "path": "lib/layouts/evidence/kpi",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -750,7 +750,7 @@
     {
       "type": "component",
       "name": "list",
-      "path": "lib/components/inventory/list",
+      "path": "lib/layouts/inventory/list",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -761,7 +761,7 @@
     {
       "type": "component",
       "name": "list-steps",
-      "path": "lib/components/progression/list-steps",
+      "path": "lib/layouts/progression/list-steps",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -772,7 +772,7 @@
     {
       "type": "component",
       "name": "list-tabular",
-      "path": "lib/components/inventory/list-tabular",
+      "path": "lib/layouts/inventory/list-tabular",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -783,7 +783,7 @@
     {
       "type": "component",
       "name": "logo-wall",
-      "path": "lib/components/inventory/logo-wall",
+      "path": "lib/layouts/inventory/logo-wall",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -807,7 +807,7 @@
     {
       "type": "component",
       "name": "math",
-      "path": "lib/components/math/math",
+      "path": "lib/layouts/math/math",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -818,7 +818,7 @@
     {
       "type": "component",
       "name": "matrix-2x2",
-      "path": "lib/components/comparison/matrix-2x2",
+      "path": "lib/layouts/comparison/matrix-2x2",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -842,7 +842,7 @@
     {
       "type": "component",
       "name": "obligation-matrix",
-      "path": "lib/components/legal/obligation-matrix",
+      "path": "lib/layouts/legal/obligation-matrix",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -866,7 +866,7 @@
     {
       "type": "component",
       "name": "policy-recommendation",
-      "path": "lib/components/legal/policy-recommendation",
+      "path": "lib/layouts/legal/policy-recommendation",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -877,7 +877,7 @@
     {
       "type": "component",
       "name": "premise",
-      "path": "lib/components/statement/premise",
+      "path": "lib/layouts/statement/premise",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -888,7 +888,7 @@
     {
       "type": "component",
       "name": "pricing",
-      "path": "lib/components/comparison/pricing",
+      "path": "lib/layouts/comparison/pricing",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -912,7 +912,7 @@
     {
       "type": "component",
       "name": "q-and-a",
-      "path": "lib/components/inventory/q-and-a",
+      "path": "lib/layouts/inventory/q-and-a",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -936,7 +936,7 @@
     {
       "type": "component",
       "name": "quote",
-      "path": "lib/components/statement/quote",
+      "path": "lib/layouts/statement/quote",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -960,7 +960,7 @@
     {
       "type": "component",
       "name": "redline",
-      "path": "lib/components/comparison/redline",
+      "path": "lib/layouts/comparison/redline",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -971,7 +971,7 @@
     {
       "type": "component",
       "name": "regulatory-update",
-      "path": "lib/components/legal/regulatory-update",
+      "path": "lib/layouts/legal/regulatory-update",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -1008,7 +1008,7 @@
     {
       "type": "component",
       "name": "rows",
-      "path": "lib/components/arrangement/rows",
+      "path": "lib/layouts/arrangement/rows",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -1032,7 +1032,7 @@
     {
       "type": "component",
       "name": "scene",
-      "path": "lib/components/imagery/scene",
+      "path": "lib/layouts/imagery/scene",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -1058,7 +1058,7 @@
     {
       "type": "component",
       "name": "split-compare",
-      "path": "lib/components/comparison/split-compare",
+      "path": "lib/layouts/comparison/split-compare",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -1069,7 +1069,7 @@
     {
       "type": "component",
       "name": "split-panel",
-      "path": "lib/components/statement/split-panel",
+      "path": "lib/layouts/statement/split-panel",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -1106,7 +1106,7 @@
     {
       "type": "component",
       "name": "stats",
-      "path": "lib/components/evidence/stats",
+      "path": "lib/layouts/evidence/stats",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -1117,7 +1117,7 @@
     {
       "type": "component",
       "name": "statute-stack",
-      "path": "lib/components/legal/statute-stack",
+      "path": "lib/layouts/legal/statute-stack",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -1128,7 +1128,7 @@
     {
       "type": "component",
       "name": "table",
-      "path": "lib/components/comparison/table",
+      "path": "lib/layouts/comparison/table",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -1139,7 +1139,7 @@
     {
       "type": "component",
       "name": "team-profile",
-      "path": "lib/components/inventory/team-profile",
+      "path": "lib/layouts/inventory/team-profile",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -1165,7 +1165,7 @@
     {
       "type": "component",
       "name": "title",
-      "path": "lib/components/anchor/title",
+      "path": "lib/layouts/anchor/title",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -1176,7 +1176,7 @@
     {
       "type": "component",
       "name": "topic",
-      "path": "lib/components/anchor/topic",
+      "path": "lib/layouts/anchor/topic",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -1200,7 +1200,7 @@
     {
       "type": "component",
       "name": "verdict-grid",
-      "path": "lib/components/comparison/verdict-grid",
+      "path": "lib/layouts/comparison/verdict-grid",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -1211,7 +1211,7 @@
     {
       "type": "component",
       "name": "video",
-      "path": "lib/components/imagery/video",
+      "path": "lib/layouts/imagery/video",
       "roles": [
         "docs.md",
         "gallery.md",
@@ -1237,7 +1237,7 @@
     {
       "type": "component",
       "name": "wifi",
-      "path": "lib/components/connect/wifi",
+      "path": "lib/layouts/connect/wifi",
       "roles": [
         "docs.md",
         "gallery.md",

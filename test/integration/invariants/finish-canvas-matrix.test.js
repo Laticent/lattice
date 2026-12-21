@@ -42,7 +42,7 @@ const ROOT = path.join(__dirname, '..', '..', '..');
 // scheme registers are listed so a dark deck's light cover is measured too.
 const MODIFIERS = ['', 'dark', 'light', 'print', 'color-light', 'color-system', 'cover-light', 'cover-light dark', 'cover-light print', 'cover-light color-system'];
 // The three inverse bookends plus an ordinary prose control that must never move.
-const COMPONENTS = ['title', 'closing', 'divider', 'content'];
+const LAYOUTS = ['title', 'closing', 'divider', 'content'];
 
 let browser;
 let page;
@@ -54,7 +54,7 @@ describe('--fin-canvas resolves to the painted surface, on every bookend × canv
     const bundle = fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8');
     const theme = fs.readFileSync(path.join(ROOT, 'palettes', 'indaco', 'indaco.css'), 'utf8');
     const cases = [];
-    for (const c of COMPONENTS) for (const m of MODIFIERS) cases.push(m ? `${c} ${m}` : c);
+    for (const c of LAYOUTS) for (const m of MODIFIERS) cases.push(m ? `${c} ${m}` : c);
     // Each section gets a PROBE painted `var(--fin-canvas)`. Comparing the probe's
     // computed color to the section's own background is the whole assertion — it needs
     // no knowledge of which token either side resolved through.
@@ -86,7 +86,7 @@ describe('--fin-canvas resolves to the painted surface, on every bookend × canv
         })),
       page.__cases,
     );
-    assert.equal(rows.length, COMPONENTS.length * MODIFIERS.length, 'every case rendered');
+    assert.equal(rows.length, LAYOUTS.length * MODIFIERS.length, 'every case rendered');
     const mismatches = rows.filter((r) => r.surface !== r.canvas);
     assert.deepEqual(
       mismatches,

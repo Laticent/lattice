@@ -590,7 +590,7 @@ path resolves `--hljs-keyword` to `#E39B00` on `a11y-deuteranopia`. So a consume
 `engine.render().css` DOES get the new syntax families today; it is the emulator-driven export
 that does not.
 
-**Stale claims elsewhere in the tree**, all repaired: `design/skills/theme.md` — the canonical
+**Stale claims elsewhere in the tree**, all repaired: `design/skills/palette.md` — the canonical
 "author a theme from scratch" doc — still taught `--text-muted` as "chrome only / WCAG-exempt"
 and would have manufactured the retired contract into every new theme, the same argument that
 justified fixing `derive.js` and `ai.js` and a third instance nobody had noticed. Plus the

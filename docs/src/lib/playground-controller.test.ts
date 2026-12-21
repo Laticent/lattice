@@ -6,10 +6,10 @@
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import defaultPaletteCore from '../../../lib/core/default-palette.js';
 import {
-	adjacentComponent,
+	adjacentLayout,
 	type Catalog,
 	classTokenLine,
-	detectComponent,
+	detectLayout,
 	fingerprint,
 	isPristine,
 	loadClassReader,
@@ -19,7 +19,7 @@ import {
 	readHandoff,
 	readingSlideIndex,
 	readPlan,
-	resolveComponent,
+	resolveLayout,
 	resolvePlanStep,
 	resolveStartupView,
 	sanitizePalette,
@@ -89,17 +89,17 @@ describe('handoff payload (invariant I4)', () => {
 	});
 });
 
-describe('resolveComponent — the unknown-key fallback (invariant I5)', () => {
+describe('resolveLayout — the unknown-key fallback (invariant I5)', () => {
 	test('a live catalog name resolves to itself', () => {
-		expect(resolveComponent(CATALOG, 'kpi')).toEqual({ name: 'kpi', fallback: false });
+		expect(resolveLayout(CATALOG, 'kpi')).toEqual({ name: 'kpi', fallback: false });
 	});
 
 	test('a renamed/retired component falls back to the first catalog entry, flagged', () => {
-		expect(resolveComponent(CATALOG, 'retired-thing')).toEqual({ name: 'big-number', fallback: true });
+		expect(resolveLayout(CATALOG, 'retired-thing')).toEqual({ name: 'big-number', fallback: true });
 	});
 
 	test('no persisted pointer at all resolves silently', () => {
-		expect(resolveComponent(CATALOG, null)).toEqual({ name: 'big-number', fallback: false });
+		expect(resolveLayout(CATALOG, null)).toEqual({ name: 'big-number', fallback: false });
 	});
 });
 
@@ -128,7 +128,7 @@ describe('classTokenLine — the variant-sync discriminator', () => {
 
 	test('a slide record reads as the comment it replaces (`@meta{layout=kpi, class=lead}`)', () => {
 		expect(classTokenLine('<!-- @meta{layout=kpi, class=lead} -->\n\nbody')).toBe('kpi lead');
-		expect(detectComponent(CATALOG, '<!-- @meta{layout=kpi, class=lead} -->')).toEqual({ name: 'kpi', variant: 'lead' });
+		expect(detectLayout(CATALOG, '<!-- @meta{layout=kpi, class=lead} -->')).toEqual({ name: 'kpi', variant: 'lead' });
 	});
 
 	test('no class line reads as empty (the detached state)', () => {
@@ -144,13 +144,13 @@ describe('classTokenLine — the variant-sync discriminator', () => {
 	});
 });
 
-describe('detectComponent still anchors the draft state', () => {
+describe('detectLayout still anchors the draft state', () => {
 	test('detects component + variant from the first class line', () => {
-		expect(detectComponent(CATALOG, '<!-- @meta{layout=kpi, class=lead} -->')).toEqual({ name: 'kpi', variant: 'lead' });
+		expect(detectLayout(CATALOG, '<!-- @meta{layout=kpi, class=lead} -->')).toEqual({ name: 'kpi', variant: 'lead' });
 	});
 
 	test('returns null for a draft with no recognized component (the clear case)', () => {
-		expect(detectComponent(CATALOG, '## plain markdown, no class line')).toBeNull();
+		expect(detectLayout(CATALOG, '## plain markdown, no class line')).toBeNull();
 	});
 });
 
@@ -227,12 +227,12 @@ describe('URL scheme — parse and serialize', () => {
 });
 
 describe('walk helpers', () => {
-	test('adjacentComponent walks the picker order and stops at the ends', () => {
+	test('adjacentLayout walks the picker order and stops at the ends', () => {
 		const order = ['a', 'b', 'c'];
-		expect(adjacentComponent(order, 'a', 1)).toBe('b');
-		expect(adjacentComponent(order, 'c', 1)).toBeNull();
-		expect(adjacentComponent(order, 'a', -1)).toBeNull();
-		expect(adjacentComponent(order, 'zz', 1)).toBeNull();
+		expect(adjacentLayout(order, 'a', 1)).toBe('b');
+		expect(adjacentLayout(order, 'c', 1)).toBeNull();
+		expect(adjacentLayout(order, 'a', -1)).toBeNull();
+		expect(adjacentLayout(order, 'zz', 1)).toBeNull();
 	});
 
 	test('walk chips are full words, never single letters (§0.6)', () => {

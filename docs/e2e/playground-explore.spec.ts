@@ -67,7 +67,7 @@ test('@crosswidth flipping to Edit opens the deck markdown; back to Explore rend
 });
 
 test('@crosswidth the docs-reference deep link lands on the variant slide', async ({ page }) => {
-	await page.goto('/components/evidence/kpi/', { waitUntil: 'domcontentloaded' });
+	await page.goto('/layouts/evidence/kpi/', { waitUntil: 'domcontentloaded' });
 	const link = page.getByRole('link', { name: /Explore in Playground/ }).first();
 	await expect(link).toBeVisible();
 	await link.click();

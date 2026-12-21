@@ -2,7 +2,7 @@
 
 > Bars split into parts, so one chart carries both the total for each category and the mix inside it.
 
-**Function** evidence · **Form** canvas · **Substance** series
+**Purpose** evidence · **Frame** canvas · **Content** series
 
 **Drawn with** `svg` — Plot, stack and key are one `<svg>` in one viewBox. A stack is a cumulative geometry — every segment's position depends on the ones below it and on the value axis both bars share — so it has to be drawn in one coordinate system rather than assembled from boxes that happen to line up, and the key has to scale with the plot it names.
 

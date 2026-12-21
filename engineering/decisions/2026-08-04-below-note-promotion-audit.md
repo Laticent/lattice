@@ -28,7 +28,7 @@ const walk=(d,o=[])=>{for(const e of fs.readdirSync(d,{withFileTypes:true})){
   if(e.isDirectory()){if(!/node_modules|\.git|\.scratch|dist/.test(f))walk(f,o)}
   else if(/\.md\$/.test(e.name))o.push(f)}return o};
 const decks=[...walk('examples'),...walk('exemplars'),
-  ...walk('lib/components').filter(f=>/\.gallery\.md\$/.test(f)),
+  ...walk('lib/layouts').filter(f=>/\.gallery\.md\$/.test(f)),
   ...walk('design').filter(f=>/\.gallery\.md\$/.test(f)),
   ...walk('test/integration/baseline-decks')];
 for(const d of decks){ let h; try{h=String(render(fs.readFileSync(d,'utf8'),{}).html||'')}catch{continue}

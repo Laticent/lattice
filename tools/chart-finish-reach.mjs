@@ -62,7 +62,7 @@ const { CHART_FINISH_DEFAULT } = nodeRequire('../lib/core/resolve-chart-finish.j
 const { PROBE } = nodeRequire('./check-slide-contrast.js');
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const GALLERY = path.join(REPO, 'lib/components/chart/chart.gallery.md');
+const GALLERY = path.join(REPO, 'lib/layouts/chart/chart.gallery.md');
 // The unfinished heatmap contrast, FROZEN per theme and mode (see BASELINE below).
 const BASELINE_FILE = path.join(REPO, 'test/fixtures/chart-finish-baseline.json');
 const FINISHES = ['pigment', 'etch', 'tone'];

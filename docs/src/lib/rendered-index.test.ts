@@ -1,11 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { loadAll } from '../../../lib/components';
 import { appendAutoGlossary, autoGlossarySections } from '../../../lib/core/glossary-auto.mjs';
 import { separatorRanges } from '../../../lib/core/slide-boundaries.mjs';
 import { createEngine } from '../../../lib/engine';
 import structural from '../../../lib/engine/structural-split.js';
+import { loadAll } from '../../../lib/layouts';
 import { buildDeckIndex } from './deck-outline';
 import { buildRenderedIndex, flatOfPage, pageOfFlat, renderedIndexOf, sectionsPerPart, slideCountOf, stampsOf } from './rendered-index';
 
@@ -16,7 +16,7 @@ type Split = {
 const ss = structural as unknown as Split;
 const ROOT = path.resolve(__dirname, '../../..');
 const engine = createEngine() as { render: (md: string, theme: string, o: Record<string, unknown>) => { html: string; width: number; height: number } };
-const CAPACITY = ss.splitCapacityFrom(loadAll(path.join(ROOT, 'lib', 'components')));
+const CAPACITY = ss.splitCapacityFrom(loadAll(path.join(ROOT, 'lib', 'layouts')));
 
 /** The Playground's own order: render, then split for the preview at the deck's box, then read the stamps. */
 function pagesOf(md: string): { stamps: string[]; html: string } {

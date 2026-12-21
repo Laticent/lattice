@@ -65,7 +65,7 @@ record below stands as the rationale for that future move.
 
 ### Historical: Decision — Seed & Roles, locked (2026-07-15)
 
-> Surfaced while writing `design/skills/theme.md`: the skill's advice on `--cat-on-*`
+> Surfaced while writing `design/skills/palette.md`: the skill's advice on `--cat-on-*`
 > contradicted the shipped themes, and pulling that thread exposed a systemic issue in the
 > categorical token model. This doc is the "design before code" step for the fix.
 
@@ -226,7 +226,7 @@ themes; fix the 10 collapsed themes by hand.
 ### Model B — Derive the cycle from a hue set (generalize the chart-family model) — RECOMMENDED
 A theme declares only the **hues** (e.g. `--cat-1-hue … --cat-12-hue`, or reuses one hue vocabulary
 shared with charts). The engine derives the roles, exactly as chart-family already does today
-(`lib/components/chart/_chart-family/chart-family.css`):
+(`lib/layouts/chart/_chart-family/chart-family.css`):
 
 ```css
 --cat-N-fill:    light-dark(color-mix(in oklab, var(--cat-N-hue) 24%, var(--bg)),
@@ -294,7 +294,7 @@ implementation — the design question is settled; the per-theme classification 
 
 - **`design/theming.md`** — replace the hand-authored "Paired ink (non-flipping)" contract (which
   already contradicts every shipped theme) with the derive-from-hue model + the distinctness rule.
-- **`design/skills/theme.md`** — its current `--cat-on-*` guidance is wrong (it tells authors to
+- **`design/skills/palette.md`** — its current `--cat-on-*` guidance is wrong (it tells authors to
   hand-set inks and flags `var(--text-heading)` as bad, then says "copy indaco," which does the
   opposite). Under B the skill gets simpler: *declare hues; the engine derives the rest; the gate
   proves distinctness.* Remove the caveat entirely.

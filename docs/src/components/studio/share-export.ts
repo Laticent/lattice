@@ -95,7 +95,7 @@ export async function exportStep<T>(step: string, work: () => Promise<T>, clock:
 }
 
 /** A saved component the deck uses: its class name and its CSS. */
-export type LocalComponentCss = { name: string; css: string };
+export type LocalLayoutCss = { name: string; css: string };
 /** The saved Library records a deck uses — what a `.lattice` project carries along. */
 export type DeckPackages = { themes: StudioTheme[]; components: StudioComponent[]; finishes: StudioFinish[] };
 
@@ -1189,7 +1189,7 @@ export function marpExportNote(removed?: {
 /** The self-contained Marp ZIP bundle (renders anywhere). Resolves to a reason for the toast
  *  when the bundle dropped the deck's own executable HTML, which marp-cli would otherwise run on
  *  the recipient's machine (theme-css-is-a-preview-sink.md § 11). */
-export async function shareMarp(options: SingleSlideOptions, source: string, name: string, palette: string, finishClass?: string, finishCss?: string, overflowMarker?: OverflowMarker, extra?: ExtraTheme, components: ReadonlyArray<LocalComponentCss> = [], deckId?: string): Promise<string | undefined> {
+export async function shareMarp(options: SingleSlideOptions, source: string, name: string, palette: string, finishClass?: string, finishCss?: string, overflowMarker?: OverflowMarker, extra?: ExtraTheme, components: ReadonlyArray<LocalLayoutCss> = [], deckId?: string): Promise<string | undefined> {
 	await ensureReady(options); // PG.marp must be present
 	const { named, photos } = await photosBesideDeck(source, deckId);
 	const ex = await exporters();

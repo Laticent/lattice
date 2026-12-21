@@ -22,7 +22,7 @@
 // engineering/decisions/2026-10-06-goldens-bot-blessed.md §5.
 //
 // Usage:
-//   node tools/golden-bisect.mjs --from 6e7c7388 --to 978728bb examples/funnel.pdf lib/components/legal/legal.gallery.light.pdf
+//   node tools/golden-bisect.mjs --from 6e7c7388 --to 978728bb examples/funnel.pdf lib/layouts/legal/legal.gallery.light.pdf
 //   node tools/golden-bisect.mjs --from A --to B --goldens list.txt --jobs 3 --json
 //   (--old-ref / --new-ref read the two goldens from other refs, e.g. the bless branch for NEW)
 

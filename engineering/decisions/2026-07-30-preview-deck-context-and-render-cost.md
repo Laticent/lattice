@@ -431,7 +431,7 @@ and a red nightly is a defect to triage, not a background condition.
   the script itself still misleads.
 - **`docs/src/playground/preview-virtual.js` exports a dead `diffSections`** with no production
   consumer, and its header points at a controller that has since moved.
-- **`lib/components/chart/state-chart/state-chart.transform.js` mints `sc-node-fill-N` from a
+- **`lib/layouts/chart/state-chart/state-chart.transform.js` mints `sc-node-fill-N` from a
   counter scoped to the `applyToDom` CALL**, while its comment claims "unique per figure". Two
   `applyToDom` passes over one long-lived document can therefore both emit `sc-node-fill-1`. Not in
   the engine's HTML output and untouched by this work, so it was left alone rather than pulled into

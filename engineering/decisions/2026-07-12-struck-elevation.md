@@ -21,7 +21,7 @@ can't re-tint), so Material's canonical dark-mode answer — lighten the whole
 surface as it rises — was off the table. And whatever we ship must survive the
 **vector PDF export**, where a *blurred* box-shadow is exported as a soft-mask
 image that Apple PDFKit / Skia render as an opaque grey box (already documented
-at `lib/components/imagery/image/image.styles.css:43` and the `--state-*` note in
+at `lib/layouts/imagery/image/image.styles.css:43` and the `--state-*` note in
 `base.tokens.css`).
 
 ## Decision

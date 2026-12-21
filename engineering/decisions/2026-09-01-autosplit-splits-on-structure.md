@@ -518,7 +518,7 @@ change to the gate is a separate decision and is not made here.
   blockquotes — so on a redline slide with no optional why-list to terminate the backward walk,
   the whole trailing run (both passages AND the citation) was read as beats and moved to the
   closing page, leaving two body pages carrying nothing but a heading. It shipped on
-  `lib/components/legal/legal.gallery.md` slide 31 and no gate saw it: content was conserved, only
+  `lib/layouts/legal/legal.gallery.md` slide 31 and no gate saw it: content was conserved, only
   its placement was destroyed, and both redline fixtures happen to carry the why-list.
   **The claim is honored only where honoring it is safe, and that line is the interesting part.**
   A SOURCE-SLICE strategy (`redline-blocks`, `kanban-lanes`, `roadmap-horizons`) re-emits the

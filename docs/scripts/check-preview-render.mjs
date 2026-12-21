@@ -94,7 +94,7 @@ async function loadFirstGallery(page) {
 // the still-hidden Edit pane (zero-width) and stayed blank — the shared assertion
 // below (body[data-pane] reads "preview" and the frame is laid out, deck painted + scaled)
 // fails when the pick leaves you stranded in Edit.
-async function pickComponent(page) {
+async function pickLayout(page) {
 	await page.waitForSelector('#pg-template-trigger', { timeout: 20000 });
 	await page.click('#pg-template-trigger');
 	await page.waitForSelector('input[placeholder*="Search components"]', { timeout: 5000 });
@@ -212,7 +212,7 @@ async function main() {
 	// no hidden-pane render to guard.
 	const SCENARIOS = [
 		{ key: 'gallery', label: 'gallery load', load: loadFirstGallery, viewports: ['mobile', 'desktop'] },
-		{ key: 'pick', label: 'component pick', load: pickComponent, viewports: ['mobile'] },
+		{ key: 'pick', label: 'component pick', load: pickLayout, viewports: ['mobile'] },
 	];
 
 	for (const [bp, w, h] of VIEWPORTS) {

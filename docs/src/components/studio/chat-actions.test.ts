@@ -16,7 +16,7 @@ beforeAll(async () => {
 
 const DECK = '---\npalette: indaco\n---\n\n# Opening\n\n---\n\n## Second\n\nBody.\n';
 const NEW_DECK = '---\npalette: cuoio\n---\n\n# A new story\n\n---\n\n## The second point\n\nWords.\n';
-const library: AgentLibrary = { componentDoc: async () => null, guide: async () => null, registersDoc: async () => null, universalsDoc: async () => null };
+const library: AgentLibrary = { layoutDoc: async () => null, guide: async () => null, registersDoc: async () => null, universalsDoc: async () => null };
 const box = (mode: 'talk' | 'review' | 'auto', check?: Parameters<typeof createToolbox>[0]['check']) => createToolbox({ source: DECK, catalog: [], frontMatterKeys: [], library, mode, check });
 // Every tool, as the auto mode offers them with pictures and a Library (the tier filter is what the tests below check).
 const ALL = chatOfferedTools({ mode: 'auto', themes: ['indaco'], finishes: ['grain'], seesPictures: true, hasLibrary: true });

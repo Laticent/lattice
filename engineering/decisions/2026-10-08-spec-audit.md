@@ -61,7 +61,7 @@ that merely use it.
 | **LPM** (Lattice Plugin Model) | How a plugin and the host talk | `spec/LPM.md`, 0.5-draft, with a status and a change log (§12); not published while a draft; no owner named | `lib/plugins/plugin.schema.json` | the plugin host | ✓ §9 makes `<name>.fixtures.md` required, and `test/unit/plugins/conformance.test.js` runs all six plugins' cases; manifests are also schema-validated |
 | **LTT** (Lattice Timing Track) | Word-timing files | `engineering/ltt.md`, outside `spec/`, with a version and an owner but no status or change log; not published on the site | `ltt.schema.json`, generated, gated | `@laticent/ltt` | ✓ `docs/src/lib/ltt/conformance/*.json` |
 | **Theme contract** | The tokens a palette must supply | `design/theming.md`, prose, no version | `palettes/theme.schema.json` | build + engine | partial: contract tests such as `accent-contract.test.js` |
-| **Component manifest** | What a component declares | `design/design-system.md`, prose | `lib/components/manifest.schema.json` | build | our own manifests are validated in `build:check` |
+| **Component manifest** | What a component declares | `design/design-system.md`, prose | `lib/layouts/manifest.schema.json` | build | our own manifests are validated in `build:check` |
 | **Finish and motion manifests** | Data files for a finish or a motion | ✗ | `finish.schema.json`, `motion.schema.json` | engine | our own manifests are validated (`tools/manifest-schemas.js`) |
 | **Forms** (frame / cell / tile) | How a slide is composed | `design/forms.md` | `lib/forms/schema/*.schema.json` | engine | `frame-conformance.test.js` (integration) |
 | **Portable package shape** | One folder shape for themes, components, finishes, motion | a decision note only (`2026-09-23-portable-packages.md`) | per type, via the manifests above | build, CLI, Studio | ✗ |
@@ -82,7 +82,7 @@ Three observations:
   `laticent.github.io/lattice/schemas/…` for LTT, and `lattice.laticent.io/…` for the rest. This
   audit could not check whether any of them resolves (the sandbox's network policy refuses the
   host).
-- **Two more files arguably qualify**: `dist/docs/components.json` and `grammar.json`, which the
+- **Two more files arguably qualify**: `dist/docs/layouts.json` and `grammar.json`, which the
   `dist-kits` branch publishes "for tools". They are left out of the count because they are
   generated catalogs, not formats anyone writes.
 

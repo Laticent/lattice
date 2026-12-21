@@ -135,7 +135,7 @@ cluster** as a side effect, not a separate cleanup.
    resolve `![bg](relative)` against it.
 3. `lattice-emulator.js` — pass the deck directory as `baseUrl`; drop the
    `bg-image` + `image-scrim` requires and post-passes.
-4. `lib/components/imagery/image/image.styles.css` — rewrite for the
+4. `lib/layouts/imagery/image/image.styles.css` — rewrite for the
    CSS-background DOM; delete the now-unnecessary `!important` overrides.
 5. Retire `lib/core/bg-image.js`, `lib/transformers/image-scrim.js`, their
    registry entry, and `test/unit/core/bg-image.test.js`; add engine-level

@@ -176,7 +176,7 @@ its did-you-mean in the message only. A bare-title or otherwise ambiguous findin
 | `unknown-delivery` | warning | ✓ | A `delivery:` value the key does not take; the deck uses `restrained`. |
 | `unknown-pace` | warning | ✓ | A `pace:` value the key does not take; playback uses each viewer's own setting. |
 | `unknown-debug-facet` | warning | — | A word in a front-matter `debug:` value or a record's `debug` field that is not `off`, `on-hover`, `on-always` or `verbose`; the overlay falls back to on-hover. |
-| `deck-wide-component` | warning | — | A component named in the deck-wide `class:` register (every slide would become it). Ignored. |
+| `deck-wide-layout` | warning | — | A layout named in the deck-wide `class:` register (every slide would become it). Ignored. |
 | `bad-render-target-value` | warning | — | A render-target setting that is neither on nor off; the export treats it as off. |
 | `nested-render-target-key` | warning | — | An indented render-target key that the export still reads as the deck setting. |
 | `unknown-logo` | warning | ✓ | A `logo:` line reads its axis words at its two ends and the file between them. The rule flags a short last file part with no extension, which is usually a misspelled word a reader reads into the file name; a capitalized word at an end, which is usually part of a file name (`Brand Mark.svg`); or two words on one axis. A `data:` URI is never flagged. The fix offers the nearest word when one is close. |
@@ -331,7 +331,8 @@ literal text and is never reported.
 ## Retired rule IDs
 
 No rule emits these, and no new rule takes them (`spec/diagnostics.md` §3: an ID never changes meaning):
-`ledger-inline-title`, `lexicon-single-letter-key`, `tag-alias` (`banner-tag` is now an `unknown-class` rename).
+`ledger-inline-title`, `lexicon-single-letter-key`, `tag-alias` (`banner-tag` is now an `unknown-class` rename),
+`deck-wide-component` (renamed `deck-wide-layout` by the 2026-12 vocabulary rename, which retired the word component).
 
 ## Pre-1.0 migration rules — to be removed
 

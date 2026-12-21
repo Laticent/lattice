@@ -560,10 +560,10 @@ test('a split page carries the whole slide\'s spot directives, wherever they wer
 const paneCss = require('../../../lib/core/pane-css.js');
 const { scanWork } = require('../../helpers/work-count');
 
-test('paneComponents reads each real pane\'s component (its first class), not a quoted one', () => {
+test('paneLayouts reads each real pane\'s component (its first class), not a quoted one', () => {
   const html = '<lat-pane class="my-card form"></lat-pane><lat-pane class="list form"></lat-pane><!-- <lat-pane class="ghost form"> -->';
-  assert.deepEqual(paneCss.paneComponents(html), ['list', 'my-card']);
-  assert.deepEqual(paneCss.paneComponents('<section>no panes</section>'), []);
+  assert.deepEqual(paneCss.paneLayouts(html), ['list', 'my-card']);
+  assert.deepEqual(paneCss.paneLayouts('<section>no panes</section>'), []);
 });
 
 test('a package component\'s rule is twinned for its pane; a modifier every pane carries is not', () => {
@@ -588,8 +588,8 @@ test('widenStyleBlocks widens a document\'s <style> blocks and re-sanitizes what
 });
 
 test('an installed package component\'s CSS, embedded in the deck, reaches a pane of it', () => {
-  const { embedComponentsInMarkdown } = require('../../../lib/layout/bridge.js');
-  const deck = embedComponentsInMarkdown(
+  const { embedLayoutsInMarkdown } = require('../../../lib/layout/bridge.js');
+  const deck = embedLayoutsInMarkdown(
     '---\npalette: indaco\n---\n\n## T\n\n<!-- @meta{pane=my-card} -->\n\n- one\n- two\n\n<!-- @meta{pane=list} -->\n\n- x\n',
     [{ name: 'my-card', css: 'section.my-card li { letter-spacing: 1px; }' }],
   );
@@ -620,7 +620,7 @@ test('widenStyleBlocks is linear: 20k unclosed <style openers do not rescan the 
 });
 
 test('a modifier written as a pane\'s component is not a component (its slide rules stay off the pane)', () => {
-  assert.deepEqual(paneCss.paneComponents('<lat-pane class="print form"></lat-pane><lat-pane class="finish-halo form"></lat-pane><lat-pane class="my-card form"></lat-pane>'), ['my-card']);
+  assert.deepEqual(paneCss.paneLayouts('<lat-pane class="print form"></lat-pane><lat-pane class="finish-halo form"></lat-pane><lat-pane class="my-card form"></lat-pane>'), ['my-card']);
 });
 
 test('widenStyleBlocks slices the document it scans: a length-changing lower-case before a <style> costs nothing', () => {

@@ -26,7 +26,7 @@ a derived subset; **hand** = a hand-written list or fixture; **none** = nothing 
 | A10 | Surface (where rendered) | CLI export, docs Playground/Studio preview (DOMPurify `sanitizeSlideHtml`), VS Code Marp preview, exported player | `docs/src/lib/sanitize-slide-html.js`; `engineering/gotchas/vscode.md:27` | |
 | A11 | Browser engine | 3: Chromium, WebKit, Gecko | `docs/playwright.config.*` projects; `.github/workflows/webkit-baselines-nightly.yml` | Every PR render gate is headless Chromium |
 | A12 | Print / grayscale / texture | `print` modifier, `--print`, 12 `--cat-N-texture` | `lib/core/accessibility-textures.js`; `test/unit/core/accessibility-textures.test.js:196` | |
-| A13 | Lang / direction | `lang:` key (html lang + read-aloud). **No `dir`/RTL axis exists** | `docs/src/components/studio/front-matter-keys.ts:18` | Component CSS: 321 physical `left/right` declarations vs 33 logical (grep, `lib/components/**/*.css`) |
+| A13 | Lang / direction | `lang:` key (html lang + read-aloud). **No `dir`/RTL axis exists** | `docs/src/components/studio/front-matter-keys.ts:18` | Component CSS: 321 physical `left/right` declarations vs 33 logical (grep, `lib/layouts/**/*.css`) |
 | A14 | Lens (reader view) | per-deck `lenses:` defs, `_lens` tags | `docs/src/lib/lente/project.ts` | Prose claim: "changes which slides are shown, never their look" (`design/skills/lens.md`) |
 | A15 | Motion | `motion`, `motion-style`, `motion-speed`, `player-motion`; slide classes `motion-on`, `chart-anima` | `lib/core/resolve-motion.mjs:31,90` | No engine-side value list (design doc §3: `STATIC_VALUES`, docs-site only) |
 | A16 | Density / capacity | `density` (29 manifests), `capacity` (23), `adapt.capacity` (8), `venueCapacity` (75), `pane` budget (75) | `lib/runtime/axis-dom-catalog.generated.js` | |
@@ -34,7 +34,7 @@ a derived subset; **hand** = a hand-written list or fixture; **none** = nothing 
 | A18 | Reveal / build states | **No such axis**; the nearest are motion and the Guide's gesture (`gesture` on 75/75 manifests) | grep of `lib/core`, `lib/engine` for reveal/fragment: nothing | |
 | A19 | Speaker notes | present/absent × `--strip-notes`, `--notes`, `--notes-icon` | `lib/cli/options.js:67-74` | |
 | A20 | Deck registers | mode 3 tokens; stamp 13; tone-style 3; rule 5; eyebrow 5; headline 4; lift 2; cards 4; corners 2; chart-finish 3; tag 3×3×5×3; spectrum 5 + edge 5 (+card, card-edge, trim); inline-code 2; spark 2×3×2; fit 3 + guards 2; venue 4; preset | `lib/core/resolve-*.js` (lines in report); 68 front-matter keys in `front-matter-keys.ts` | |
-| A21 | Slide modifiers | 35 groups, 198 tokens | `lib/components/index.js:499` `MODIFIER_GROUPS` | |
+| A21 | Slide modifiers | 35 groups, 198 tokens | `lib/layouts/index.js:499` `MODIFIER_GROUPS` | |
 | A22 | Variant | 224 variants on 53 components | manifests | |
 | A23 | Plugins | 7; `--disable-plugin`, `--default-plugins` | `lib/plugins/registry.generated.js`; `lib/plugins/extension-points.generated.json` (1 point: chart `kernel`) | |
 | A24 | Install path | built-in vs installed package | `test/integration/export/installed-package(s).test.js` | |
@@ -143,7 +143,7 @@ Proposal:
 
 | Relationship | Clause | Existing oracle to reuse |
 |---|---|---|
-| Register R targets a surface S; component C has S | `component.register.<R>.honors` or declared `n/a` with reason | `modifier-effects.generated.json` (surfaces per component) + `lib/components/surfaces.js` |
+| Register R targets a surface S; component C has S | `component.register.<R>.honors` or declared `n/a` with reason | `modifier-effects.generated.json` (surfaces per component) + `lib/layouts/surfaces.js` |
 | Register R decorates the page | `register.<R>.split.rides` and `register.<R>.split.css-matches` (two clauses: token and selector) | `surface-registers.js`, `split-surface-registers.test.js` |
 | Finish F paints behind C | `finish.<F>.text-contrast` over every component, both schemes | `finish-ink-matrix` probe |
 | Theme T supplies tokens | `theme.<T>.dark-side.audited` (both branches of every `light-dark()`) | `contrast-audit.js` |

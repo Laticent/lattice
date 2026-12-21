@@ -14,7 +14,7 @@
 /* ── HEADING RULE (`heading-rule:`) ── the underline beneath a slide's heading ───────────────────
  * Governs the canonical heading underline: the `form` masthead hairline
  * (lib/forms/cell/masthead/masthead.css) and the split-panel right-column kicker rule
- * (lib/components/statement/split-panel/split-panel.styles.css). `auto` (the default, no
+ * (lib/layouts/statement/split-panel/split-panel.styles.css). `auto` (the default, no
  * class) leaves today's render untouched. A non-form slide with no underline is a graceful
  * no-op. */
 

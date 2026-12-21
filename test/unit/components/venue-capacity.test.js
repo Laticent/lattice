@@ -1,7 +1,7 @@
 /**
  * Unit: every component's budget per `venue:` lives in its manifest (`venueCapacity`), and the
  * three readers state the same numbers — lint-core (through venue-capacity.generated.js), the
- * component's `.docs.md`, and dist/docs/components.pick.md.
+ * component's `.docs.md`, and dist/docs/layouts.pick.md.
  * Record: engineering/decisions/2026-09-25-font-scale-fit.md, Amendment 2026-09-27.
  *
  * What is pinned, and why:
@@ -16,7 +16,7 @@
  */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 const core = require('../../../lib/authoring/lint-core');
 const generated = require('../../../lib/authoring/venue-capacity.generated.js');
 const { venueDocsLine, venuePickCell, hardCap, VENUES } = require('../../../tools/lib/venue-capacity.js');

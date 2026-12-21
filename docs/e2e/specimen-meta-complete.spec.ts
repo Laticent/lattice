@@ -9,7 +9,7 @@ import { acceptCompletion, watchMenuOpen } from './studio-fixture';
 // note §15): `<!-- @m` offers it, inside its braces the fields complete, and after `name=` a register's own words.
 
 async function openSpecimenSource(page: Page) {
-	await page.goto('/components/statement/big-number/', { waitUntil: 'load' });
+	await page.goto('/layouts/statement/big-number/', { waitUntil: 'load' });
 	await page.locator('.specimen-face-btn[data-face="source"]').first().click();
 	// The Specimen focuses its editor on mount (editor-selection-parity.spec.ts drives the same open).
 	await expect(page.locator('.specimen-editor-host .cm-editor.cm-focused')).toHaveCount(1, { timeout: 30_000 });

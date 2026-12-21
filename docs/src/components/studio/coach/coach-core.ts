@@ -29,7 +29,7 @@ export type CoachAssessment = {
 	findings: Finding[];
 };
 
-export type CoachComponent = { name: string; bucket?: string; density?: unknown };
+export type CoachLayout = { name: string; bucket?: string; density?: unknown };
 
 // biome-ignore lint/suspicious/noExplicitAny: authoring-core is an untyped generated bundle.
 let coreMod: any = null;
@@ -63,7 +63,7 @@ export function hasContent(src: string): boolean {
  *  Never throws into render. Runs in the Studio's lint worker (lint/lint-client.js), where it shares the editor's lint
  *  pass, and on the main thread where no worker can run. Resolves null when a newer assessment replaced this one before
  *  it started: its deck is already stale, and the caller drops it. */
-export async function assessDeck(source: string, lintVocab: unknown, components: CoachComponent[] = [], extraNames: string[] = [], extraFinishes: string[] = [], profileOverride?: string, extraThemes: string[] = [], lane: string | null = 'coach'): Promise<CoachAssessment | null> {
+export async function assessDeck(source: string, lintVocab: unknown, components: CoachLayout[] = [], extraNames: string[] = [], extraFinishes: string[] = [], profileOverride?: string, extraThemes: string[] = [], lane: string | null = 'coach'): Promise<CoachAssessment | null> {
 	const src = String(source ?? '');
 	if (!hasContent(src)) return { hasContent: false, scorecard: null, findings: [] };
 	const v = lintVocab as { names?: unknown } | null;

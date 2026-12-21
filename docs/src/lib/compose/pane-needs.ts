@@ -1,7 +1,7 @@
 // What each component needs to find in a pane's body to render it: its REQUIRED grammar slots, less
 // the heading (a pane's title is its `###`, never the slide's `##`), plus, for a chart, a number.
 // Built in the browser from the Studio's component catalog (`studio/component-catalog.json`, the
-// rows `lib/studio-catalog.mjs` builds from `dist/docs/components.json`), which carries each slot's
+// rows `lib/studio-catalog.mjs` builds from `dist/docs/layouts.json`), which carries each slot's
 // selector and each skeleton: the same generated grammar every other Compose map reads (HARD RULE
 // #1), fetched after the page rather than inlined into it, since only the pane gallery reads it.
 // Compose uses it to tell the author, before they choose, whether a component KEEPS a pane's text or starts it with an example
@@ -22,15 +22,15 @@ export type PaneNeeds = Record<string, PaneNeed>;
 
 type GrammarSlot = { selector?: string; required?: boolean };
 /** A grammar.json component, or a Studio catalog row: slots keyed by name, or listed. */
-type GrammarComponent = { name?: string; slots?: Record<string, GrammarSlot> | GrammarSlot[]; skeleton?: string; substance?: string };
-export type PaneCatalogRow = GrammarComponent;
+type GrammarLayout = { name?: string; slots?: Record<string, GrammarSlot> | GrammarSlot[]; skeleton?: string; content?: string };
+export type PaneCatalogRow = GrammarLayout;
 
 /** A selector that names only the slide's heading (`h2`, `h1, h2`), or something read off it
  *  (`h2 + p`): a pane has none of these, so they are not the body's to satisfy. */
 const HEADING_ONLY = /^h[1-6](?:\s*,\s*h[1-6])*$/;
 const OFF_HEADING = /\bh[1-6]\s*[+~]/;
 
-export function paneNeedsFrom(components: GrammarComponent[], substanceOf: Record<string, string> = {}): PaneNeeds {
+export function paneNeedsFrom(components: GrammarLayout[], substanceOf: Record<string, string> = {}): PaneNeeds {
 	const out: PaneNeeds = {};
 	for (const c of components) {
 		if (!c.name) continue;
@@ -38,7 +38,7 @@ export function paneNeedsFrom(components: GrammarComponent[], substanceOf: Recor
 			.filter((s) => s?.required && s.selector)
 			.map((s) => String(s.selector).trim())
 			.filter((sel) => !HEADING_ONLY.test(sel) && !OFF_HEADING.test(sel));
-		out[c.name] = { slots, numbers: (substanceOf[c.name] ?? c.substance) === 'series', marks: marksOf(c.skeleton || '') };
+		out[c.name] = { slots, numbers: (substanceOf[c.name] ?? c.content) === 'series', marks: marksOf(c.skeleton || '') };
 	}
 	return out;
 }

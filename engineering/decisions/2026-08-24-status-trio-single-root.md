@@ -27,10 +27,10 @@ builds-on: 2026-08-23-status-trio-export-cascade.md, 2026-08-24-palette-cascade-
 
 **2026-08-24 · #1797 · #1807 · branch `claude/palette-contrast-sweep-osvq2v`**
 
-**Area:** `palettes/*.css` (18), `lib/components/chart/_chart-family/chart-family.css`,
+**Area:** `palettes/*.css` (18), `lib/layouts/chart/_chart-family/chart-family.css`,
 `tools/check-ownership.js`, `tools/composed-contrast.js`,
 `test/unit/cli/check-ownership.test.js`,
-`test/integration/export/palette-cascade-order.test.js`, `design/skills/theme.md`
+`test/integration/export/palette-cascade-order.test.js`, `design/skills/palette.md`
 
 ---
 

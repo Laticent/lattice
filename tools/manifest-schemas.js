@@ -9,7 +9,7 @@
  * grew its OWN hand-written checker instead, and the three of them disagreed
  * about how much they checked:
  *
- *   · components — `validate()` in lib/components/index.js DERIVES its
+ *   · components — `validate()` in lib/layouts/index.js DERIVES its
  *     vocabularies from the schema and rejects unknown TOP-LEVEL keys. Real
  *     enforcement, but flat: it never descends into `adapt.capacity`, so three
  *     shipped manifests carried prose parked in undeclared nested fields for
@@ -86,10 +86,10 @@ const ROOT = path.resolve(__dirname, '..');
 const FAMILIES = Object.freeze([
   {
     family: 'component',
-    schema: 'lib/components/manifest.schema.json',
-    dir: 'lib/components',
+    schema: 'lib/layouts/manifest.schema.json',
+    dir: 'lib/layouts',
     ext: '.manifest.json',
-    nested: true, // lib/components/<bucket>/<name>/<name>.manifest.json
+    nested: true, // lib/layouts/<bucket>/<name>/<name>.manifest.json
     pluginKinds: true, // and lib/plugins/<plugin>/kinds/<name>/<name>.manifest.json (lib/packages/fs.js pluginKindFolders)
   },
   {
@@ -189,7 +189,7 @@ const SKIP_ANYWHERE = new Set(['node_modules', 'dist', 'test-results', 'coverage
  *     `.scratch`, `.vscode`. `.gitignore` reserves `.claude/worktrees/` for
  *     transient agent worktrees, and walking it made a single `git worktree add`
  *     fail `build:check` with one bogus error per manifest in the checkout.
- *     NOT skipped deeper, because `loadAll` (lib/components/index.js) skips only
+ *     NOT skipped deeper, because `loadAll` (lib/layouts/index.js) skips only
  *     `_` children of a bucket — so skipping a nested dot-directory in BOTH the
  *     sweep and the lister would let `anchor/.hidden/.hidden.manifest.json` load
  *     into the shipped catalog with nothing checking it. Trading a false positive
@@ -211,7 +211,7 @@ const isSkippedDir = (name, atRoot) => (atRoot && name.startsWith('.')) || name.
  *
  * `manifest.json` is listed separately because it is NOT a suffix match:
  * `'manifest.json'.endsWith('.manifest.json')` is false. `loadAll` still accepts
- * that pre-Phase-1 folder shape (lib/components/index.js), so without this entry
+ * that pre-Phase-1 folder shape (lib/layouts/index.js), so without this entry
  * a component could be loaded into the shipped catalog while slipping BOTH arms.
  */
 function sweptNames(families = FAMILIES) {

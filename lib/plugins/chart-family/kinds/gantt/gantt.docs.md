@@ -2,7 +2,7 @@
 
 > Gantt chart — task bars across a date axis.
 
-**Function** progression · **Form** timeline · **Substance** series
+**Purpose** progression · **Frame** timeline · **Content** series
 
 **Drawn with** `svg` — Bars, milestones, the date axis and every caption are one `<svg>`. A bar's start and length are positions on a shared time axis, so axis and bars must be solved together; CSS boxes would re-derive the same scale per row and drift.
 
@@ -98,7 +98,7 @@ Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) com
 
 - [`roadmap`](../roadmap/roadmap.docs.md) — phased grid of deliverables across workstreams without continuous spans
 - [`kanban`](../kanban/kanban.docs.md) — current state by stage rather than schedule by lane
-- [`list-steps`](../../../../components/progression/list-steps/list-steps.docs.md) — sequential process with descriptive steps, no parallel lanes
+- [`list-steps`](../../../../layouts/progression/list-steps/list-steps.docs.md) — sequential process with descriptive steps, no parallel lanes
 
 ## Demo deck
 

@@ -9,7 +9,7 @@ const { selectGalleries, readGalleries, sampleExamples, NON_RENDER } = require('
 const G = [
 	{ file: 'lib/plugins/chart-family/kinds/bar/bar.gallery.md', dir: 'lib/plugins/chart-family/kinds/bar/', theme: 'indaco' },
 	{ file: 'lib/plugins/chart-family/kinds/line/line.gallery.md', dir: 'lib/plugins/chart-family/kinds/line/', theme: 'indaco' },
-	{ file: 'lib/components/statement/quote/quote.gallery.md', dir: 'lib/components/statement/quote/', theme: 'cuoio' },
+	{ file: 'lib/layouts/statement/quote/quote.gallery.md', dir: 'lib/layouts/statement/quote/', theme: 'cuoio' },
 ];
 const pick = (changed, opts) => selectGalleries(changed, G, opts).files;
 
@@ -25,12 +25,12 @@ test('a change under a component selects that gallery only', () => {
 test('a theme selects the galleries on it and on its dark or light partner', () => {
 	assert.deepEqual(pick(['palettes/indaco/indaco.css']).length, 2);
 	assert.deepEqual(pick(['palettes/indaco-dark/indaco-dark.css']).length, 2, 'the player toggles between the pair, so both are scored');
-	assert.deepEqual(pick(['palettes/cuoio/cuoio.css']), ['lib/components/statement/quote/quote.gallery.md']);
+	assert.deepEqual(pick(['palettes/cuoio/cuoio.css']), ['lib/layouts/statement/quote/quote.gallery.md']);
 	assert.deepEqual(pick(['palettes/mustard/mustard.css']), [], 'no gallery is on mustard');
 });
 
 test('an unclassified path selects EVERY gallery — the default is the safe direction', () => {
-	for (const p of ['lib/core/anything.js', 'lib/base/base.treatments.css', 'lattice.js', 'package-lock.json', 'lib/samples/a.png', 'lib/authoring/lint-core.js', 'tools/check-player-contrast.js', 'tools/check-slide-contrast.js', 'tools/player-contrast-select.js', 'lib/components/chart/shared.css', 'tools/build-css.js', 'tools/build.js', 'tools/build-runtime.js', 'tools/build-plugin-registry.js', 'tools/build-stage-catalog.js']) {
+	for (const p of ['lib/core/anything.js', 'lib/base/base.treatments.css', 'lattice.js', 'package-lock.json', 'lib/samples/a.png', 'lib/authoring/lint-core.js', 'tools/check-player-contrast.js', 'tools/check-slide-contrast.js', 'tools/player-contrast-select.js', 'lib/layouts/chart/shared.css', 'tools/build-css.js', 'tools/build.js', 'tools/build-runtime.js', 'tools/build-plugin-registry.js', 'tools/build-stage-catalog.js']) {
 		assert.equal(pick([p]).length, 3, `${p} must select all`);
 	}
 });
@@ -52,7 +52,7 @@ test('one unclassified path among harmless ones still selects everything', () =>
 test('the real tree: 75 galleries, each owned by a directory that exists', () => {
 	const real = readGalleries();
 	assert.ok(real.length >= 75, `only ${real.length} galleries`);
-	for (const g of real) assert.match(g.file, /^lib\/(?:components\/[^/]+|plugins\/[^/]+\/kinds)\/([^/]+)\/\1\.gallery\.md$/);
+	for (const g of real) assert.match(g.file, /^lib\/(?:layouts\/[^/]+|plugins\/[^/]+\/kinds)\/([^/]+)\/\1\.gallery\.md$/);
 	assert.ok(real.every((g) => g.theme), 'every gallery resolves a theme (default: the default palette)');
 	assert.ok(NON_RENDER.length > 0);
 });

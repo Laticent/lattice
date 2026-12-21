@@ -2,7 +2,7 @@
 
 > A measure plotted across an ordered axis, so the movement is the read — one line or several, optionally filled, stacked, or stepped.
 
-**Function** evidence · **Form** canvas · **Substance** series
+**Purpose** evidence · **Frame** canvas · **Content** series
 
 **Drawn with** `svg` — The plot, the grid, the axis, every label and every series is one `<svg>`. A line is a claim about SHAPE — the reader compares the slope of one series against another and against the gridline behind both — so the marks and the scale they are read against have to live in one coordinate system, not in boxes that happen to line up.
 

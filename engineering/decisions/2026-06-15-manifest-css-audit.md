@@ -6,7 +6,7 @@ summary: Cross-checking all 52 component manifests against the CSS/transforms th
 # Manifest-vs-CSS audit — do the manifest claims match what the CSS does?
 
 **Date:** 2026-06-15
-**Scope:** All 52 component manifests (`lib/components/<bucket>/<name>/<name>.manifest.json`)
+**Scope:** All 52 component manifests (`lib/layouts/<bucket>/<name>/<name>.manifest.json`)
 cross-checked against the CSS/transforms that actually render them — each
 component's `<name>.styles.css`, the central `lib/base/*.css`, sibling
 `*.transform.js` files, the `lib/core/*` DOM emitters, and (for charts) the

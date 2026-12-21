@@ -1,0 +1,489 @@
+/* redline — comparison.canvas.prose
+ *
+ * Extracted from lib/_legacy.css in Phase 4 of the destination map.
+ * See lib/layouts/redline/redline.manifest.json for the component contract.
+ *
+ * STAGE CELL (flex cell-tree §6, 2026-06-26). redline is in STAGE_MIGRATED, so the
+ * masthead lift wraps its body (the blockquotes + annotation/rationale list — the
+ * eyebrow + h2 lift into the `.cell-masthead` band) into the frame's bounded
+ * `.cell-stage` cell. Every body rule below addresses `> .cell-stage > …`; the
+ * `.split` / `.three-col` read-across grids live ON the stage cell, so an
+ * over-stuffed diff clips at — and is REPORTED at — the stage edge (the overflow
+ * probe's `.cell-stage` selector), not silently inside a column.
+ *
+ * KEY-INSIGHT GATE. The central blockquote eyebrow rule in
+ * lib/base/base.modifiers.css excludes redline (`:not(.redline)`), so a
+ * redline never inherits the "KEY INSIGHT" label — bare/annotated redlines
+ * render a clean diff, and the `.split` / `.stacked` / `.three-col` variants'
+ * own OLD / NEW blockquote::before labels apply unopposed (no source-order
+ * race). The doubled-class selectors below (`.split.split`, …) are a legacy
+ * specificity bump from the _legacy.css split; with the gate in place they
+ * are no longer load-bearing, but are retained as harmless.
+ */
+
+/* ── REDLINE ──────────────────────────────────────────────────────────
+ * Textual diff. Uses <ins> / <del> HTML (or ~~md~~ for deletions).
+ *
+ * <!-- _class: redline -->
+ * `Cal. Civ. Code §1798.130 · amendment SB-362`
+ * > A business shall <del>provide</del> <ins>publish on its homepage</ins>
+ * > a clear and conspicuous link <ins>titled "Your Privacy Choices"</ins>
+ * > that enables a consumer to opt out…
+ *
+ * Variants: .split (old | new), .annotated (numbered margin notes),
+ * .stacked (old block atop new block), .three-col (old | new | rationale).
+ * ──────────────────────────────────────────────────────────────────── */
+section.redline > .cell-stage { display:flex; flex-direction:column; gap:var(--sp-sm); }
+/* A body code-only paragraph (the first lifts into the masthead as the kicker; this
+ * only matches a SECOND one left in the stage). */
+section.redline > .cell-stage > p:has(> code:only-child):not(:where([data-prose])) {
+  margin:0;
+  font-family:var(--font-label);
+  font-size:var(--fs-meta);
+  letter-spacing:0.04em;
+  color:var(--accent);
+}
+/* font-family:inherit is load-bearing, not tidy-up: the kicker font is named on the
+ * PARENT `<p>` above, but `section code` (base.elements.css) fonts this `<code>`
+ * itself in --font-mono, so without the inherit the kicker never actually wore the
+ * label voice. Invisible on a normal theme (--font-label defaults to var(--font-mono)),
+ * plainly wrong under `sketch`, where it left a machine-faced kicker over a
+ * hand-drawn clause box. Same fix in citation-card + regulatory-update. */
+section.redline > .cell-stage > p:has(> code:only-child):not(:where([data-prose])) > code {
+  background:none; border:none; padding:0; color:inherit; font-family:inherit;
+  /* The citation, never an eyebrow. On the page a split gives the why list (carousel.js `noteOwn`; owner,
+     2026-11-16) the citation is the stage's first paragraph, and the engine's eyebrow rule set its code large and
+     italic; every other page reads it at this size, upright. */
+  font-size:.85em; font-style:normal;
+}
+section.redline > .cell-stage > blockquote {
+  padding:var(--sp-md) var(--sp-lg);
+  background:var(--bg-alt);
+  border:1px solid var(--border);
+  border-left:4px solid var(--muted-mark);
+  border-radius:0 var(--radius-md) var(--radius-md) 0;
+  font-family:var(--font-display);
+  font-size:var(--fs-body);
+  line-height:var(--lh-relaxed);
+  color:var(--text-heading);
+  flex:1;
+}
+/* `min-height:0` on the PLAIN clause only (flex cell-tree §6, the fix list-steps and
+ * cards-stack carry). The clause is a flex item of `.cell-stage`, a bounded clipping
+ * cell, and a flex item's default `min-height:auto` floors it at its CONTENT height —
+ * so it refused to shrink into the cell that clips it. Measured at `size: hd` on one
+ * two-paragraph clause: a 429.28px box against its 406.28px share, 23px of the card's
+ * bottom border, its `--radius-md` corner and its `--muted-mark` left rail clipped away,
+ * with the deepest ink still 6.33px inside. Releasing the floor moves no ink (429.28 →
+ * 406.28, ink unchanged) and an overstuffed clause still spills and still rings.
+ *
+ * THE EXCLUSIONS ARE THE POINT, and both were measured doing damage rather than guessed
+ * at. `.stacked` renders TWO `flex:1` clauses, i.e. basis 0: released, they split the
+ * stage evenly REGARDLESS of content (192.42/228.75 → 199.14/199.14), the longer NEW
+ * clause escapes its own box and `inkPastClip` goes -6.44 → +0.28 — a fix that starts
+ * cutting words. `.annotated` is worse: its overrun belongs to the trailing annotation
+ * list, not to this box at all, so releasing the floor takes the stage hang to nothing
+ * and the probe SILENT while the clause's own `scrollHeight/clientHeight` reads 169/92
+ * — 77px of quoted text painting over the annotation list, inside the frame where the
+ * stage clip can no longer catch it. That is #1277's failure mode exactly (see
+ * kpi.styles.css). `.split` and `.three-col` set their own `min-height:0` below and are
+ * unaffected either way. */
+/* And only while the clause is the stage's LAST child. A plain redline may carry a gloss list
+ * after it ("Why this matters."); released, the clause shrank below its text on a phone square
+ * and painted 160px of the amendment over that gloss, the same #1277 failure `.annotated` is
+ * excluded for. Floored, the clause keeps its height and an overfull slide spills at the stage
+ * edge, where the probe reports it. */
+section.redline:not(.stacked):not(.annotated) > .cell-stage > blockquote:last-child { min-height:0; }
+section.redline > .cell-stage > blockquote > p { margin:0; }
+section.redline > .cell-stage > blockquote > p + p { padding-top:var(--sp-sm); }
+/* Insertions and deletions — ins/del HTML, also ~~md~~ which renders as s.
+ *
+ * NEITHER CARRIES AN `opacity`, AND THAT IS LOAD-BEARING. `<del>` used to render
+ * at `opacity:0.85` as a de-emphasis. CSS opacity renders the subtree to a buffer
+ * and composites the WHOLE buffer — the ink AND the --fail-bg band under it — at
+ * that alpha, so it pulls the ink toward the backdrop while the band it sits on
+ * barely moves. That band is a 12% tint OF --fail, so the background already moves
+ * with the ink and there is no headroom to spend: measured across the shipped
+ * palettes, this wash and the .stacked card's below held 82 composed runs under
+ * their bar (313 -> 231 with nothing else changed), and forced the curated hues
+ * that DID need re-tuning about twice as far off their design (carta's --fail
+ * wanted OKLab dL -0.090 with them, -0.048 without). base.tokens.css states
+ * the house rule for exactly this: "If you need a quieter label here, spend size
+ * or weight, not alpha." The strike-through, the --fail hue and the tinted band
+ * carry the de-emphasis on their own.
+ * See engineering/decisions/2026-08-17-composed-surface-contrast.md. */
+section.redline ins, section.redline :is(p) ins {
+  text-decoration:underline;
+  text-decoration-thickness:2px;
+  text-decoration-color:var(--pass);
+  color:var(--pass);
+  background:var(--pass-bg);
+  /* A link or chip inside an insertion takes the insertion's ink: the theme link fell to 4.26–4.44:1 on this tint. */
+  --code-inline: var(--pass); --link: var(--pass); --link-visited: var(--pass);
+  padding:0 0.234375cqi;
+  border-radius:var(--radius-sm);
+  font-style:normal;
+  font-weight:600;
+}
+/* A deletion's WORDS are --text-heading; the strike and the tint carry the red. --fail on its own
+ * --fail-bg tint was 3.91:1 on concrete, and the tint moves with the ink, so no palette re-tune can fix
+ * it. --text-heading on the tint is 8.16:1 worst on every theme and mode, and the contract promises it
+ * (lib/palette/contract.js TINT_PAIRS; engineering/decisions/2026-11-29-check-the-seam.md §6, PR B). */
+section.redline del, section.redline s {
+  text-decoration:line-through;
+  text-decoration-thickness:2px;
+  text-decoration-color:var(--fail);
+  color:var(--text-heading);
+  background:var(--fail-bg);
+  /* Likewise a deletion's: the theme link fell to 4.07–4.22:1 on this tint; --text-heading is 8.16:1 worst. */
+  --code-inline: var(--text-heading); --link: var(--text-heading); --link-visited: var(--text-heading);
+  padding:0 0.234375cqi;
+  border-radius:var(--radius-sm);
+}
+/* Annotation list — appears below the quote, gives reviewer plain-English
+ * rationale for each numbered delta in the text. */
+section.redline > .cell-stage > ol,
+section.redline > .cell-stage > ul {
+  list-style:none; padding:0;
+  display:flex; flex-direction:column; gap:var(--sp-xs);
+}
+section.redline > .cell-stage > :is(ol, ul) > li {
+  font-size:var(--fs-body);
+  color:var(--text-body);
+  line-height:var(--lh-snug);
+  padding-left:var(--sp-md);
+  border-left:2px solid var(--accent);
+}
+section.redline > .cell-stage > :is(ol, ul) > li::marker { content:''; }
+section.redline > .cell-stage > :is(ol, ul) > li > .lat-label {
+  display:inline-block;
+  font-family:var(--font-label);
+  font-size:var(--fs-meta);
+  font-weight:700;
+  letter-spacing:0.10em;
+  color:var(--accent);
+  padding-right:var(--sp-xs);
+}
+/* The read is nested under its label (`- Why this matters` then `  - what changes`) and runs
+ * inline after it, as the text after a `**bold**` label did before W3 (bold is emphasis, never
+ * structure). */
+section.redline > .cell-stage > :is(ol, ul) > li > :is(ul, ol) { display:inline; list-style:none; padding:0; margin:0; }
+section.redline > .cell-stage > :is(ol, ul) > li > :is(ul, ol) > li { display:inline; padding:0; margin:0; }
+section.redline > .cell-stage > :is(ol, ul) > li > :is(ul, ol) > li::before { content:none; }
+
+/* .split — two blockquotes side-by-side: old left, new right. The masthead band is
+ * a flex sibling ABOVE the stage now, so the grid is just the two cards (row 1) +
+ * the read-across note list (row 2, full width). */
+section.redline.split > .cell-stage { display:grid; grid-template-columns:1fr 1fr; column-gap:var(--sp-md); grid-template-rows:minmax(0, 1fr) auto; row-gap:var(--sp-sm); }
+/* Tighter leading in a two-column track, exactly as `.three-col` below already does
+ * for the same reason: a statute clause set at `--lh-relaxed` in a half-width card
+ * needs a line more than it gets. Without it the NEW column (always the longer of the
+ * pair — an amendment adds words) ran 31px past its own `overflow:hidden` and lost the
+ * closing phrase of the clause, "…their personal information." Silently: the blockquote
+ * is a clipping box no probe looked at until #1300 widened the set, and the CELL and
+ * the SECTION both fit. Found by that widening on this component's own gallery. */
+section.redline.split.split > .cell-stage > blockquote { min-width:0; min-height:0; overflow:hidden; line-height:var(--lh-snug); }
+section.redline.split.split > .cell-stage > blockquote:nth-of-type(1) {
+  grid-column:1; grid-row:1;
+  border-left-color:var(--fail);
+  background:color-mix(in srgb, var(--fail) 2%, var(--bg-alt));
+}
+section.redline.split.split > .cell-stage > blockquote:nth-of-type(1)::before {
+  content:'OLD';
+  display:block;
+  font-family:var(--font-label);
+  font-size:var(--fs-meta);
+  font-weight:700;
+  letter-spacing:0.12em;
+  color:var(--fail);
+  padding-bottom:var(--sp-xs);
+}
+section.redline.split.split > .cell-stage > blockquote:nth-of-type(2) {
+  grid-column:2; grid-row:1;
+  border-left-color:var(--pass);
+  background:color-mix(in srgb, var(--pass) 2%, var(--bg-alt));
+}
+section.redline.split.split > .cell-stage > blockquote:nth-of-type(2)::before {
+  content:'NEW';
+  display:block;
+  font-family:var(--font-label);
+  font-size:var(--fs-meta);
+  font-weight:700;
+  letter-spacing:0.12em;
+  color:var(--pass);
+  padding-bottom:var(--sp-xs);
+}
+section.redline.split > .cell-stage > :is(ol, ul) { grid-column:1 / -1; grid-row:2; }
+
+/* .annotated — single passage with numbered sup markers; annotations below. */
+/* sanctioned: a superscript footnote marker — stays raised + small (0.7em,
+ * vertical-align:super) rather than a centered inline-flex pill. It is the redline's own mark,
+ * so it states its type and shape and shares only the base radius scale. */
+section.redline.annotated > .cell-stage > blockquote sup {
+  display:inline-block;
+  background:var(--accent);
+  color:var(--on-accent);
+  font-family:var(--font-body);
+  font-size:0.7em;
+  font-weight:700;
+  padding:0 0.4em;
+  border-radius:var(--radius-full);
+  line-height:1.4;
+  vertical-align:super;
+  --code-inline: var(--on-accent); --link: var(--on-accent); --link-visited: var(--on-accent);
+}
+section.redline.annotated > .cell-stage > :is(ol, ul) {
+  counter-reset:rl var(--lat-split-offset, 0);
+  padding-top:var(--sp-md);
+}
+section.redline.annotated > .cell-stage > :is(ol, ul) > li {
+  counter-increment:rl;
+  position:relative;
+  padding-left:calc(var(--sp-lg) + var(--sp-xs));
+}
+/* sanctioned: positioned annotation counter, anchored to the list-row origin
+ * (absolute). Footnote weight (700) is kept; radius + font route to tokens. */
+section.redline.annotated > .cell-stage > :is(ol, ul) > li::before {
+  content:counter(rl);
+  position:absolute; left:0; top:0.156cqi;
+  display:inline-flex; align-items:center; justify-content:center;
+  background:var(--accent); color:var(--on-accent);
+  font-family:var(--font-body);
+  font-size:var(--fs-meta);
+  font-weight:700;
+  letter-spacing:0.04em;
+  padding:0 0.5em;
+  border-radius:var(--radius-full);
+  line-height:1.4;
+}
+
+/* .stacked — two blockquotes vertically: old on top (struck), new below.
+ * NO `opacity` on this card, for the reason spelled out at the ins/del rule above:
+ * a group opacity drags the ink and its own-hue card toward the backdrop together.
+ * At the 0.78 it used to carry, its OLD label was the BINDING constraint on six
+ * palettes' curated --fail — they cleared AA on every other redline surface and
+ * failed only through this wash. Measured on the render, indaco's struck clause
+ * here was 4.95:1 with both washes and is 6.34:1 without them, on the DEFAULT variant that
+ * every deck renders. The deepest stack — a <del> inside this card, which the CSS allows
+ * but no deck in the repo writes — went 3.21:1 to 5.85:1 on a probe deck built to reach it.
+ * The card is already tinted, bordered, struck and
+ * labeled "OLD — prior text"; the de-emphasis does not need a fifth channel. */
+/* The own-hue card is 2% (2026-11-30, down from 4%). At 4% the OLD label, --fail on its own card,
+ * measured 4.43:1 on concrete's dark face, rendered (conformance-render --seam); 2% lifts the worst
+ * theme to 4.54:1 and keeps the label red. Both cards move together so OLD and NEW stay level.
+ * History: the own-hue card was 4%, down from 5%. This is a CONSISTENCY fix, not a wash cut:
+ * the file already shipped four sites at 4% (`.split` / `.three-col`, :145/:160/:277/:292)
+ * against these four at 5%, for no recorded reason, and 5% was the deepest own-hue tint in
+ * the engine. Leveling them clears FOUR frozen sub-AA pairs on the dark arm —
+ * carta / laguna's `<del>` on the OLD card, which the deeper tint alone was holding under
+ * — and moves the band's own visibility by less than 0.02:1.
+ * Deliberately NOT changed: the palette-declared `--{pass,warn,fail}-bg` band. Halving it
+ * would clear four more pairs, all on `redline/del-on-old-card`, which the surface catalog
+ * flags `proactive: true` — no deck in the repo writes the markup that reaches it — and the
+ * catalog's own rule is that a surface nobody renders does not get to move a palette. It
+ * would also take carbone's band, curated deepest at 18% precisely because its canvas
+ * swallows a shallow wash, to 1.021:1 — no longer a band at all.
+ * engineering/decisions/2026-08-25-status-trio-joint-solve-model.md §8.3. */
+section.redline.stacked.stacked > .cell-stage > blockquote:nth-of-type(1) {
+  background:color-mix(in srgb, var(--fail) 2%, var(--bg-alt));
+  border-left-color:var(--fail);
+  text-decoration:line-through;
+  text-decoration-color:color-mix(in srgb, var(--fail) 40%, transparent);
+}
+section.redline.stacked.stacked > .cell-stage > blockquote:nth-of-type(1)::before {
+  content:'OLD — prior text';
+  display:block;
+  font-family:var(--font-label);
+  font-size:var(--fs-meta);
+  font-weight:700;
+  letter-spacing:0.12em;
+  color:var(--fail);
+  text-decoration:none;
+  padding-bottom:var(--sp-xs);
+}
+section.redline.stacked.stacked > .cell-stage > blockquote:nth-of-type(2) {
+  background:color-mix(in srgb, var(--pass) 2%, var(--bg-alt));
+  border-left-color:var(--pass);
+}
+section.redline.stacked.stacked > .cell-stage > blockquote:nth-of-type(2)::before {
+  content:'NEW · current';
+  display:block;
+  font-family:var(--font-label);
+  font-size:var(--fs-meta);
+  font-weight:700;
+  letter-spacing:0.12em;
+  color:var(--pass);
+  padding-bottom:var(--sp-xs);
+}
+
+/* .three-col — old | new | rationale columns. The author writes two
+ * blockquotes plus a list for the rationale column. With the masthead lifted to
+ * its own band, the stage grid is a single content row of three columns. */
+/* minmax(0,1fr) (not bare 1fr) caps the content row at its flex share so a
+ * long clause can't push the grid past the slide edge and clip mid-word;
+ * the blockquote guard below keeps overflow inside its own track. */
+/* OLD/NEW carry full clauses and need the width; WHY is a short pill stack that under-fills
+ * its track — so the diff columns are wider than the rationale (was 1/1/1.1, which starved
+ * OLD/NEW into extra wrapped lines and clipped the denser NEW card). (#569) */
+section.redline.three-col > .cell-stage { display:grid; grid-template-columns:1.15fr 1.15fr 0.85fr; column-gap:var(--sp-md); grid-template-rows:minmax(0, 1fr); row-gap:var(--sp-sm); }
+section.redline.three-col.three-col > .cell-stage > blockquote { min-width:0; min-height:0; overflow:hidden; }
+/* The three columns are narrow, so the cards read snug — not the default single-column
+ * `--lh-relaxed` — and carry tighter block padding. Both cards share one grid-row height
+ * (minmax(0,1fr)); the denser side (NEW) needs the reclaimed lines to seat without clipping
+ * its last line. (#569) */
+section.redline.three-col.three-col > .cell-stage > blockquote { line-height:var(--lh-snug); padding-block:var(--sp-sm); }
+section.redline.three-col.three-col > .cell-stage > blockquote:nth-of-type(1) {
+  grid-column:1; grid-row:1;
+  border-left-color:var(--fail);
+  background:color-mix(in srgb, var(--fail) 2%, var(--bg-alt));
+  font-size:var(--fs-body);
+}
+section.redline.three-col.three-col > .cell-stage > blockquote:nth-of-type(1)::before {
+  content:'OLD'; display:block;
+  font-family:var(--font-label);
+  font-size:var(--fs-meta);
+  font-weight:700;
+  letter-spacing:0.12em;
+  color:var(--fail);
+  padding-bottom:var(--sp-xs);
+}
+section.redline.three-col.three-col > .cell-stage > blockquote:nth-of-type(2) {
+  grid-column:2; grid-row:1;
+  border-left-color:var(--pass);
+  background:color-mix(in srgb, var(--pass) 2%, var(--bg-alt));
+  font-size:var(--fs-body);
+}
+section.redline.three-col.three-col > .cell-stage > blockquote:nth-of-type(2)::before {
+  content:'NEW'; display:block;
+  font-family:var(--font-label);
+  font-size:var(--fs-meta);
+  font-weight:700;
+  letter-spacing:0.12em;
+  color:var(--pass);
+  padding-bottom:var(--sp-xs);
+}
+section.redline.three-col > .cell-stage > :is(ol, ul) {
+  grid-column:3; grid-row:1;
+  align-self:stretch;
+}
+section.redline.three-col > .cell-stage > :is(ol, ul)::before {
+  content:'WHY';
+  display:block;
+  font-family:var(--font-label);
+  font-size:var(--fs-meta);
+  font-weight:700;
+  letter-spacing:0.12em;
+  color:var(--accent);
+  padding-bottom:var(--sp-xs);
+}
+
+
+/* ════════════════════════════════════════════════════════════════════════
+ * MODIFIERS — cross-cutting authorial intent flags
+ * ────────────────────────────────────────────────────────────────────────
+ * Modifiers compose with any layout. They redefine palette/spacing
+ * variables on the section element; layouts that read those variables
+ * via var() pick up the new values automatically. This keeps modifiers
+ * additive — no per-layout cascade edits required.
+ *
+ * Composition rules:
+ *   - Modifiers never collide with layouts; any modifier may pair with
+ *     any layout where the appendix matrix in references/proposals.md
+ *     marks it ● or ○.
+ *   - When two density modifiers are stacked (e.g. compact loose), the
+ *     last one in the source order wins, per normal cascade.
+ *   - Layout-specific modifiers (declared further below) compose with
+ *     cross-cutting modifiers.
+ *
+ * Reference: references/proposals.md §2 (modifier catalog), §4.5 (rollout).
+ * ════════════════════════════════════════════════════════════════════════ */
+
+/* ── PORTRAIT REFLOW — the COLLAPSE move (Fit Ladder) ──────────────────────
+ * The wide read-across variants (.split = old|new, .three-col = old|new|why) can't hold
+ * their columns legibly in a narrow box, so in a PORTRAIT box they COLLAPSE the STAGE grid
+ * to a single stacked column — OLD block, NEW block, (WHY list) in reading order. The
+ * per-block OLD/NEW labels + pass/fail tints carry over unchanged (they key off :nth-of-type,
+ * not the grid; grid-column/grid-row go inert under flex). Keyed on the static
+ * `data-orientation` stamp, NOT @container: the section IS the `lattice` query-container, so it
+ * can't restyle its OWN display via a container query (only descendants can) — a layout flipping
+ * its own box uses the [data-orientation] section-flip (spine §2.1, as split-panel / citation-card
+ * do). This is the static stamp, so it holds in the Persona-2 portrait EXPORT (no JS). Doubled
+ * classes + the attribute beat the grid rules' specificity. This is the portrait form that lets
+ * redline retire its landscape lock — the default/.annotated/.stacked variants were already
+ * vertical. See engineering/decisions/2026-06-25-retire-landscape-locks-portrait-everything.md. */
+section.redline.split.split[data-orientation="portrait"] > .cell-stage,
+section.redline.three-col.three-col[data-orientation="portrait"] > .cell-stage {
+  display:flex; flex-direction:column; gap:var(--sp-sm);
+}
+/* size each block to its content (the grid set flex/overflow guards for the columns);
+   a too-long stacked diff then overflows the slide honestly rather than clipping a block. */
+section.redline.split.split[data-orientation="portrait"] > .cell-stage > blockquote,
+section.redline.three-col.three-col[data-orientation="portrait"] > .cell-stage > blockquote {
+  flex:0 0 auto; overflow:visible;
+}
+section.redline.three-col.three-col[data-orientation="portrait"] > .cell-stage > :is(ol, ul) { align-self:stretch; }
+
+/* ── block-split slides (carousel.js redline-blocks) ──
+ * When the collapsed stack is still too tall, the splitter gives OLD and NEW their own slides.
+ * One block per slide means :nth-of-type can't carry the OLD/NEW identity, so it rides an
+ * explicit rl-old / rl-new class — these mirror the .stacked variant's tint + label. The
+ * slide drops .split/.three-col, so there is no nth-of-type rule to fight (no doubled class
+ * needed). Palette-blind (HARD #3). */
+section.redline > .cell-stage > blockquote.rl-old {
+  border-left-color:var(--fail);
+  background:color-mix(in srgb, var(--fail) 2%, var(--bg-alt));
+}
+section.redline > .cell-stage > blockquote.rl-old::before {
+  content:'OLD — prior text'; display:block;
+  font-family:var(--font-label); font-size:var(--fs-meta); font-weight:700;
+  letter-spacing:0.12em; color:var(--fail); padding-bottom:var(--sp-xs);
+}
+section.redline > .cell-stage > blockquote.rl-new {
+  border-left-color:var(--pass);
+  background:color-mix(in srgb, var(--pass) 2%, var(--bg-alt));
+}
+section.redline > .cell-stage > blockquote.rl-new::before {
+  content:'NEW · current'; display:block;
+  font-family:var(--font-label); font-size:var(--fs-meta); font-weight:700;
+  letter-spacing:0.12em; color:var(--pass); padding-bottom:var(--sp-xs);
+}
+
+/* ── Struck elevation (base.tokens.css --elevation-card) ── lift the cards; vertical
+ * berth (padding-block, never margin — #20) so the stage's overflow:clip doesn't
+ * shear the shadow. Shadow has no horizontal extent, so no horizontal berth. */
+section.redline > .cell-stage > blockquote {
+  box-shadow: var(--elevation-card);
+}
+section.redline > .cell-stage {
+  padding-block: var(--elevation-berth);
+}
+
+/* ── Width reflow — the same COLLAPSE, triggered by the box's width ────────
+ * The portrait rule above answers the deck's aspect. A narrow box of a wide deck (a narrow pane,
+ * a continuous host, a resizing live preview) kept the read-across grid and squeezed each column
+ * to a word per line. The stage carries the grid, so it cannot query itself; an UNNAMED query
+ * answers its nearest container: the slide on a full-width slide (about 60em on 16:9, never
+ * switches), the pane in a pane, the host's deck root in a continuous host. Old and new need about
+ * 15em each, so `.split` stacks below 32em and `.three-col`, with its rationale column, below 40em.
+ * While stacked the stage sets `--lat-narrow: 1`; on a slide the fit check
+ * (lib/core/table-reflow-fit.js) holds a stack that would overflow (`lat-reflow-held`), so a slide
+ * never comes out worse than the grid it had. Each block sizes to its content, as in portrait, so
+ * an overflowing stack is visible to that check instead of clipped inside a block.
+ * engineering/decisions/2026-11-03-responsive-tables.md §Side-by-side components. */
+@container (width < 32em) {
+  section.redline.split.split > .cell-stage:not(.lat-reflow-held) {
+    display:flex; flex-direction:column; gap:var(--sp-sm); --lat-narrow: 1;
+  }
+  section.redline.split.split > .cell-stage:not(.lat-reflow-held) > blockquote { flex:0 0 auto; overflow:visible; }
+}
+@container (width < 40em) {
+  section.redline.three-col.three-col > .cell-stage:not(.lat-reflow-held) {
+    display:flex; flex-direction:column; gap:var(--sp-sm); --lat-narrow: 1;
+  }
+  section.redline.three-col.three-col > .cell-stage:not(.lat-reflow-held) > blockquote { flex:0 0 auto; overflow:visible; }
+  section.redline.three-col.three-col > .cell-stage:not(.lat-reflow-held) > :is(ol, ul) { align-self:stretch; }
+}
+
+/* A split page's clause sizes to its own text. Each page carries part of the clause, and `flex:1`
+ * stretched the card to fill the stage, so a page holding one sentence showed a half-empty card. */
+section.redline.lat-split-native > .cell-stage > blockquote { flex:0 1 auto; }

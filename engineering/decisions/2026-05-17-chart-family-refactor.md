@@ -23,7 +23,7 @@ internals to align with the per-component-folder convention.
 
 Today, two of the seven chart-family members follow the per-component
 pattern (radar, quadrant — their kernels live in
-`lib/components/<name>/<name>.transform.js`) and five do not (progress,
+`lib/layouts/<name>/<name>.transform.js`) and five do not (progress,
 timeline-list, piechart, gantt, kanban — their kernels live as inline
 builder functions inside `chart-family.js`).
 
@@ -37,7 +37,7 @@ seven should be symmetric.
 ## Proposed end-state
 
 ```
-lib/components/
+lib/layouts/
   progress/
     progress.transform.js     — NEW: was buildProgressBars in chart-family.js
     progress.{manifest,styles.css,docs.md,gallery.{md,pdf}}

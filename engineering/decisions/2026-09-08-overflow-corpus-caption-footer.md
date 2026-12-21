@@ -74,7 +74,7 @@ PDFs downstream:
 
 1. **Drop the `— <summary>` suffix when it would not fit.** Loses nothing legible — the reader
    sees a clean label instead of a sentence cut mid-word — and the summary still ships in
-   `<name>.docs.md`, `components.json` and the docs site. **Recommended.** The budget has to be a
+   `<name>.docs.md`, `layouts.json` and the docs site. **Recommended.** The budget has to be a
    character count (the generator has no box), so it will also drop the suffix on a handful of
    footers that fit today.
 2. **Shorten the 29 summaries.** Rejected: they are load-bearing documentation, and amputating a

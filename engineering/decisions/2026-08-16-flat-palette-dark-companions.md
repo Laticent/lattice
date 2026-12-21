@@ -290,7 +290,7 @@ trio came from base and the chart states from the palette. On the ENGINE path bo
 the palette's own flat value, i.e. they AGREED, and after this change they disagree:
 one slide, two renderings of "fail". It is disclosed rather than fixed because the base
 declares no `:root` default for `--chart-state-*` (its pair lives in
-`lib/components/chart/_chart-family/chart-family.css` as a `var(…, light-dark(…))`
+`lib/layouts/chart/_chart-family/chart-family.css` as a `var(…, light-dark(…))`
 fallback), so it is neither a flat-over-pair case nor visible to the new gate — and
 pulling a differently-shaped defect into this diff is what #17 exists to prevent. It is
 the next `_class: dark` collapse in these files and wants its own slice, with the same

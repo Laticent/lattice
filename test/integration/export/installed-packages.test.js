@@ -66,10 +66,10 @@ describe('the CLI renders from the package store, and gates it', () => {
     const r = render(home, '---\npalette: probe-brand\n---\n\n<!-- @meta{class=probe-box} -->\n\n## Boxed\n');
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stdout, /palette: probe-brand \(installed package/);
-    assert.match(r.stdout, /components: probe-box \(installed packages\)/);
+    assert.match(r.stdout, /layouts: probe-box \(installed packages\)/);
     assert.match(r.html, /--accent:\s*#2d4ed8/i, 'the installed palette is in the document');
     assert.match(r.html, /section\.probe-box \{ outline: 7px solid var\(--accent\); \}/, 'the installed component is embedded');
-    assert.doesNotMatch(r.stderr, /no component "probe-box"/);
+    assert.doesNotMatch(r.stderr, /no layout "probe-box"/);
   });
 
   test('a theme placed in the store by hand that beacons is refused, and the render fails', { timeout: TIMEOUT }, () => {
@@ -86,16 +86,16 @@ describe('the CLI renders from the package store, and gates it', () => {
     place(path.join(home, 'packages'), 'component', 'beacon-box', compFiles('beacon-box', 'section.beacon-box { background: url(https://evil.invalid/b.png); }'));
     const r = render(home, '---\npalette: indaco\n---\n\n<!-- @meta{class=beacon-box} -->\n\n## B\n');
     assert.equal(r.status, 0, r.stderr);
-    assert.match(r.stderr, /the installed component beacon-box is refused/);
+    assert.match(r.stderr, /the installed layout beacon-box is refused/);
     assert.doesNotMatch(r.html, /evil\.invalid/);
   });
 
   test('a component the deck names that nobody has is reported, not rendered silently', { timeout: TIMEOUT }, () => {
     const r = render(tmp('home'), '---\npalette: indaco\n---\n\n<!-- @meta{class=probe-nowhere} -->\n\n## N\n\n---\n\n<!-- @meta{layout=kpi, class=finish finish-atrium} -->\n\n## K\n');
     assert.equal(r.status, 0, r.stderr);
-    assert.match(r.stderr, /no component "probe-nowhere"/);
+    assert.match(r.stderr, /no layout "probe-nowhere"/);
     assert.match(r.stderr, /lattice packages add probe-nowhere\.lattice-component\.zip/);
     // Shipped components and engine classes are never reported.
-    assert.doesNotMatch(r.stderr, /no component "(kpi|finish|finish-atrium)"/);
+    assert.doesNotMatch(r.stderr, /no layout "(kpi|finish|finish-atrium)"/);
   });
 });

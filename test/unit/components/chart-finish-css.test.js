@@ -16,7 +16,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const { build, F, STEP_TABLE, DIV_STEP_TABLE, RAMP_TEXT_INK, KANBAN_CODE_CAP, STATUS_MARKS, KEY_FOLLOWS, TONE, TONE_D } = require('../../../tools/build-chart-finish-css');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 
 const OUT = path.join(__dirname, '../../../lib/plugins/chart-family/chart-family.styles.generated.css');
 const css = build();
@@ -92,7 +92,7 @@ describe('chart-family.styles.generated.css', () => {
   // and it drifts from the other two. What differs between finishes is a value (`--finish-border`) or a rule in the
   // generator, which is the only file that may name one.
   test('no member or plugin stylesheet names a finish class', () => {
-    const roots = [path.join(__dirname, '../../../lib/components'), path.join(__dirname, '../../../lib/plugins')];
+    const roots = [path.join(__dirname, '../../../lib/layouts'), path.join(__dirname, '../../../lib/plugins')];
     const hits = [];
     const walk = (dir) => {
       for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

@@ -37,9 +37,9 @@ import ai from './ai.js';
 
 // gate (deterministic — model proposes, these dispose)
 export const {
-  FUNCTIONS, BUCKETS, FORMS, SUBSTANCES, CSS_ONLY_SUBSTANCES, NAME_RE,
+  PURPOSES, BUCKETS, FRAMES, CONTENTS, CSS_ONLY_CONTENTS, NAME_RE,
   findHexLiterals, findUnscopedSelectors, validateManifest,
-  skeletonInvokes, gateCss, gateComponent,
+  skeletonInvokes, gateCss, gateLayout,
 } = gate;
 // scaffold (clean draft → graduation files + asset record)
 export const {
@@ -50,13 +50,13 @@ export const {
 export const { STARTERS, getStarter } = starters;
 // bridge (local component → live render + export, across all three paths)
 export const {
-  referencedComponents, embedComponentsInMarkdown, stripEmbeddedComponents,
+  referencedLayouts, embedLayoutsInMarkdown, stripEmbeddedLayouts,
   collidesWithShipped,
 } = bridge;
 // ai (the model-proposes pieces — knowledge file + coerce + dedup ranking + audit)
 export const {
-  ASK_SYSTEM, COMPONENT_CANON, askComponentMessages, askRepairMessages, askDesignRefineMessages,
-  askComponentRefineMessages, coerceRefinement, coerceComponent, rankSimilar, auditComponentDesign, addScopePrefix,
+  ASK_SYSTEM, LAYOUT_CANON, askLayoutMessages, askRepairMessages, askDesignRefineMessages,
+  askLayoutRefineMessages, coerceRefinement, coerceLayout, rankSimilar, auditLayoutDesign, addScopePrefix,
 } = ai;
 `;
 

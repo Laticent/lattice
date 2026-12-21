@@ -651,7 +651,7 @@ describe('markdown-it-plugins', () => {
     // `meta:` like any other component. Asserted per variant, from the COMPONENT
     // MANIFEST rather than a hardcoded list, so a ninth variant is covered the day
     // it is declared rather than the day someone remembers this file.
-    const MANIFEST = require('../../../lib/components/math/math/math.manifest.json');
+    const MANIFEST = require('../../../lib/layouts/math/math/math.manifest.json');
     for (const variant of MANIFEST.variants) {
       // `decompose` is authored as the compound `math matrix decompose`.
       const cls = variant === 'decompose' ? 'math matrix decompose' : `math ${variant}`;

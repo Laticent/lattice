@@ -629,7 +629,7 @@ deck). The whole diff is export-bytes-changing, so it merges only after your sig
   where a card is independently meaningful; carousel already done.
 
 **Commit 4 — `<figure>`/`<figcaption>` for charts:**
-- The ~13 `lib/components/**/*.transform.js` figure wrappers + `plugins.js:969`
+- The ~13 `lib/layouts/**/*.transform.js` figure wrappers + `plugins.js:969`
   (`.functionplot`); co-located `margin:0` resets; the `div.functionplot` JS
   selectors (`runtime/index.js:1309`, `lattice-emulator.js:1406`) changed to
   class-only first; CSS-leak audit against `:is(…figure…)` + `base.fluid-view.css:58`.

@@ -49,7 +49,7 @@ A slide picks its Lattice component with a one-line comment:
 Because it is an HTML comment, it is **invisible everywhere else** — GitHub
 simply doesn't show it. To Lattice, it says "lay this slide out as a
 side-by-side comparison." You browse the available components in the
-[component reference](/components/); the comment is how you pick one.
+[layout reference](/layouts/); the comment is how you pick one.
 
 ### 2. The card shape
 

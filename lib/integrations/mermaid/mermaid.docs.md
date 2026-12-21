@@ -103,7 +103,7 @@ visual parity.
 
 ## See also
 
-- `lib/components/diagram/diagram.docs.md` — the `diagram` layout that
+- `lib/layouts/diagram/diagram.docs.md` — the `diagram` layout that
   hosts Mermaid in a slide container.
 - `design/theming.md` — palette token contract + Mermaid `themeVariables`
   mapping + per-diagram-type override catalog.

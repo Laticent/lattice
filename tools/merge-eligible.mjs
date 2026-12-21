@@ -92,7 +92,7 @@ export const NEVER_PATHS = [
   // export and fonts
   /^lib\/(export|cli|fonts)\//,
   // visual surfaces: these wait for the owner's eyes
-  /^lib\/(components|base|plugins|finishes|tokens|palette|typography|layout|forms|motion|shared|exemplars|samples)\//,
+  /^lib\/(layouts|base|plugins|finishes|tokens|palette|typography|layout|forms|motion|shared|exemplars|samples)\//,
   /\.css$/,
   /\.(png|jpe?g|webp|gif|svg|pdf|pptx|woff2?|ttf|otf)$/i,
   /(^|\/)package(-lock)?\.json$/,
@@ -136,7 +136,7 @@ export function isBreakingRecord(file, text) {
 /**
  * A path written plainly, as git writes one: ASCII letters, digits and `._/+@-` only, no `.` or
  * `..` segment, no empty segment, no leading `/`. Anything else could name a refused file another
- * way (`engineering//workflow.md`, `lib/x/../components/a.css`, a lookalike letter), so it is
+ * way (`engineering//workflow.md`, `lib/x/../layouts/a.css`, a lookalike letter), so it is
  * refused (seeded fuzz, 2026-11-29).
  */
 const PLAIN = /^(?!\/)(?!.*\/\/)(?!(?:.*\/)?\.{1,2}(?:\/|$))[A-Za-z0-9._+@/-]+$/;

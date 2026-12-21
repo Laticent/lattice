@@ -89,7 +89,7 @@ against source. Convergence, as later corrected by the second pass (§11):
 - **"The transform emits the spoken form once, both SVG and speech consume it."** Two parts, and only
   the first survives as an absolute:
   - **The manifest `transform` DSL is an unwired prototype** — *"PROTOTYPE: not yet wired into the render
-    pipeline"* (`manifest.schema.json:471`; confirmed unwired at `lib/components/index.js:431-433`, only
+    pipeline"* (`manifest.schema.json:471`; confirmed unwired at `lib/layouts/index.js:431-433`, only
     `validateTransform` runs at load). So there is no transform-output stage to tag with a spoken form.
     This kill stands.
   - **"No channel from rendered output to EITHER narrator" was too strong** (§11/F5). True for the
@@ -597,7 +597,7 @@ blocks browser egress) is UNVERIFIED for this change — the shared kernel guara
 identical to the CLI's, which IS verified.
 
 *Tracked follow-up (not in this change):* `niceCeil` now has a third copy (`radar.transform.js`,
-`quadrant.transform.js`, and the narrator kernel) — deliberate here (importing from `lib/components`
+`quadrant.transform.js`, and the narrator kernel) — deliberate here (importing from `lib/layouts`
 would invert the `lib/core` layering) and cross-checked only via the narrators' scale-expectation
 tests, not a byte-diff. The clean resolution is to hoist `niceCeil` into `lib/core` and have all three
 import it (the same #1 pattern the rest of this change applies); logged as off-path for its own branch

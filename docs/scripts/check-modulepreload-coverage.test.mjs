@@ -10,7 +10,7 @@ describe('findClientOnlyIslands', () => {
 	it('finds a client:only component and resolves its import to an absolute path', () => {
 		const source = ['---', "import FutureApp from '../components/future/FutureApp.tsx';", '---', '<html><body><FutureApp client:only="react" /></body></html>'].join('\n');
 		const islands = findClientOnlyIslands(source, '/repo/docs/src/pages/future.astro');
-		expect(islands).toEqual([{ componentName: 'FutureApp', sourcePath: '/repo/docs/src/components/future/FutureApp.tsx' }]);
+		expect(islands).toEqual([{ layoutName: 'FutureApp', sourcePath: '/repo/docs/src/components/future/FutureApp.tsx' }]);
 	});
 
 	it('ignores components hydrated with client:load / client:idle / client:visible', () => {
@@ -29,7 +29,7 @@ describe('findClientOnlyIslands', () => {
 		// "StudioShell" client:only should not also match a hypothetical "Studio" import.
 		const source = ['---', "import Studio from '../components/Studio.tsx';", "import StudioShell from '../components/studio/StudioShell.tsx';", '---', '<StudioShell client:only="react" />'].join('\n');
 		const islands = findClientOnlyIslands(source, '/repo/docs/src/pages/x.astro');
-		expect(islands.map((i) => i.componentName)).toEqual(['StudioShell']);
+		expect(islands.map((i) => i.layoutName)).toEqual(['StudioShell']);
 	});
 
 	it('dedupes a component used with client:only more than once in the same page', () => {
@@ -39,7 +39,7 @@ describe('findClientOnlyIslands', () => {
 
 	it('reports sourcePath: null when no matching import statement is found (unresolved, not silently skipped)', () => {
 		const source = ['---', '---', '<Mystery client:only="react" />'].join('\n');
-		expect(findClientOnlyIslands(source, '/repo/docs/src/pages/x.astro')).toEqual([{ componentName: 'Mystery', sourcePath: null }]);
+		expect(findClientOnlyIslands(source, '/repo/docs/src/pages/x.astro')).toEqual([{ layoutName: 'Mystery', sourcePath: null }]);
 	});
 
 	it('returns nothing for a page with no client:only usage at all', () => {

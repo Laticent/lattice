@@ -1,7 +1,7 @@
 # How to style a chart
 
 The contract for anyone — human or agent — changing how a chart *looks*. Creating
-a new chart member is a different job: that is `design/skills/chart-component.md`.
+a new chart member is a different job: that is `design/skills/chart-kind.md`.
 This is about paint, weight and spacing on the 21 members that exist.
 
 **One sentence: structure belongs to the family, color belongs to the palette and

@@ -125,9 +125,9 @@ const { EXTRA_NAMES, EXTRA_GALLERIES } = require('./build-bucket-galleries');
 const manifestSchemas = require('./manifest-schemas'); // the four manifest families + their JSON-Schema gate
 const { checkManifestSchemas } = manifestSchemas;
 const {
-  componentDir, loadAll, manifestBucket, BUCKETS,
+  layoutDir, loadAll, manifestBucket, BUCKETS,
   UNIVERSAL_VARIANTS, SEMI_UNIVERSAL_VARIANTS, TAGS, MODIFIER_GROUPS,
-} = require('../lib/components');
+} = require('../lib/layouts');
 const { TRANSFORMERS } = require('../lib/transformers/registry');
 const { PAIRS: TOKEN_CROSSWALK } = require('../lib/tokens/crosswalk');
 const { findHexLiterals } = require('../lib/layout/gate'); // HARD RULE #3 hex matcher (reused, not reinvented)
@@ -150,7 +150,7 @@ const { contractDrop, contractOf, SANCTIONED_TOKEN_CONTRACTS } = require('../lib
 const { GLYPH_UPPER, GLYPH_UPPER_FONTS } = require('../lib/plugins/chart-family/shared/svg-label');
 
 const ROOT = path.join(__dirname, '..');
-const COMPONENTS_DIR = path.join(ROOT, 'lib', 'components');
+const LAYOUTS_DIR = path.join(ROOT, 'lib', 'layouts');
 const THEMES_DIR = path.join(ROOT, 'palettes');
 const LIB_DIR = path.join(ROOT, 'lib');
 const SKILLS_DIR = path.join(ROOT, 'design', 'skills');
@@ -452,11 +452,11 @@ function cssRootModifierTokens(css, name) {
 }
 
 /** Locate a component's <name>.transform.js across the bucket-nested tree. */
-function componentTransformPath(m) {
+function layoutTransformPath(m) {
   const bucket = manifestBucket(m);
   const candidates = [
-    path.join(componentDir(m, COMPONENTS_DIR, bucket), `${m.name}.transform.js`),
-    path.join(COMPONENTS_DIR, m.name, `${m.name}.transform.js`),
+    path.join(layoutDir(m, LAYOUTS_DIR, bucket), `${m.name}.transform.js`),
+    path.join(LAYOUTS_DIR, m.name, `${m.name}.transform.js`),
   ];
   return candidates.find((p) => fs.existsSync(p)) || null;
 }
@@ -497,7 +497,7 @@ function checkVariantDeclaration(manifests, errors) {
     const ignore = VARIANT_DECL_IGNORE.get(m.name) || new Set();
     const implemented = new Set();
 
-    const cssPath = componentStylesPath(m);
+    const cssPath = layoutStylesPath(m);
     if (cssPath) {
       for (const t of cssRootModifierTokens(readCssSource(cssPath), m.name)) {
         implemented.add(t);
@@ -509,7 +509,7 @@ function checkVariantDeclaration(manifests, errors) {
     for (const t of cssRootModifierTokens(baseModifiersCss, m.name)) {
       implemented.add(t);
     }
-    const txPath = componentTransformPath(m);
+    const txPath = layoutTransformPath(m);
     if (txPath) {
       for (const t of transformModifierTokens(fs.readFileSync(txPath, 'utf8'))) {
         implemented.add(t);
@@ -568,7 +568,7 @@ function checkTagClustering(manifests, errors) {
   if (dead.length) {
     errors.push(
       `tag vocabulary term(s) used by no component: ${dead.sort().join(', ')}. ` +
-      `Dead vocabulary is search noise — assign each term to a component or remove it from TAG_GROUPS in lib/components/index.js.`,
+      `Dead vocabulary is search noise — assign each term to a component or remove it from TAG_GROUPS in lib/layouts/index.js.`,
     );
   }
 }
@@ -925,7 +925,7 @@ function checkThemeRoles(errors, themesDir = THEMES_DIR) {
 // bound them. `checkThemeRoles` keys by filename and never reads `@theme` at all,
 // so `palettes/foo/foo.css` declaring `@theme bar` would pass every gate and register
 // under a name nobody expects. All 32 palettes agreed by discipline alone, and
-// design/skills/theme.md already told authors the directive "MUST match the
+// design/skills/palette.md already told authors the directive "MUST match the
 // filename" — a promise the machine did not keep.
 //
 // THE MANIFEST OWNS THE NAME. It is already the single declaration of which
@@ -1433,7 +1433,7 @@ function checkLayoutOwnership(errors) {
   }
 }
 
-function checkComponentNames(manifests, errors) {
+function checkLayoutNames(manifests, errors) {
   const seen = new Map(); // name → bucket
   for (const m of manifests) {
     const bucket = manifestBucket(m);
@@ -1450,7 +1450,7 @@ function checkComponentNames(manifests, errors) {
 /**
  * Every `related` entry names a component that EXISTS.
  *
- * `checkManifest` (lib/components/index.js) validates a related entry's SHAPE — array,
+ * `checkManifest` (lib/layouts/index.js) validates a related entry's SHAPE — array,
  * non-empty `name`, non-empty `when` — and cannot check existence, because it sees one
  * manifest in isolation. Nothing else did, so `q-and-a` pointed at `faq` for months: a
  * name that was never a component in this repo (no files were ever deleted for it; the
@@ -1459,7 +1459,7 @@ function checkComponentNames(manifests, errors) {
  * A dangling name is not a cosmetic typo. `renderPickMd` filters unknown names off the
  * pick surface, which is why that one file stayed clean — but the relation still reaches
  * `<name>.docs.md` as a RELATIVE LINK (`../faq/faq.docs.md`, a 404), the gallery deck's
- * "See also" slide, and `dist/docs/components.json`, which ships into the playground
+ * "See also" slide, and `dist/docs/layouts.json`, which ships into the playground
  * bundle and every exported deck. HARD RULE #6 sends an author to `.docs.md` before they
  * write the slide, so the documentation was routing them to `_class: faq` and an
  * `unknown-class` lint error.
@@ -1477,7 +1477,7 @@ function checkRelatedTargets(manifests, errors) {
       errors.push(
         `${m.name}: related entry "${name}" is not a component. A dangling relation is ` +
         `rendered as a relative link in ${m.name}.docs.md (a 404), as a "See also" row in ` +
-        'the gallery, and in dist/docs/components.json — only the pick surface filters it. ' +
+        'the gallery, and in dist/docs/layouts.json — only the pick surface filters it. ' +
         'Point it at a real component or drop the entry, and fix any prose naming it too.',
       );
     }
@@ -1485,20 +1485,20 @@ function checkRelatedTargets(manifests, errors) {
 }
 
 /** Locate a component's <name>.styles.css across the bucket-nested tree. */
-function componentStylesPath(m) {
+function layoutStylesPath(m) {
   const bucket = manifestBucket(m);
   const candidates = [
-    path.join(componentDir(m, COMPONENTS_DIR, bucket), `${m.name}.styles.css`),
-    path.join(COMPONENTS_DIR, m.name, `${m.name}.styles.css`),
-    path.join(COMPONENTS_DIR, m.name, 'styles.css'),
+    path.join(layoutDir(m, LAYOUTS_DIR, bucket), `${m.name}.styles.css`),
+    path.join(LAYOUTS_DIR, m.name, `${m.name}.styles.css`),
+    path.join(LAYOUTS_DIR, m.name, 'styles.css'),
   ];
   return candidates.find((p) => fs.existsSync(p)) || null;
 }
 
-function checkComponentCss(manifests, errors) {
+function checkLayoutCss(manifests, errors) {
   const owners = new Map(); // normalized selector → Set<component name>
   for (const m of manifests) {
-    const cssPath = componentStylesPath(m);
+    const cssPath = layoutStylesPath(m);
     if (!cssPath) continue;
     const css = readCssSource(cssPath);
     const local = new Set();
@@ -1850,13 +1850,13 @@ const SANCTIONED_MONO_FONTS = [
        + 'inline-code still rides the label voice.',
   },
   {
-    file: 'lib/components/code/code/code.styles.css',
+    file: 'lib/layouts/code/code/code.styles.css',
     selector: 'pre > code',
     count: 1,
     why: 'fenced code block.',
   },
   {
-    file: 'lib/components/code/compare-code/compare-code.styles.css',
+    file: 'lib/layouts/code/compare-code/compare-code.styles.css',
     selector: 'pre > code',
     count: 2,
     why: 'the two fenced code blocks (split + block variants). The COLUMN LABELS above '
@@ -1884,7 +1884,7 @@ const SANCTIONED_MONO_FONTS = [
     why: 'mermaid source that has not rendered yet — still source, briefly visible.',
   },
   {
-    file: 'lib/components/math/math/math.styles.css',
+    file: 'lib/layouts/math/math/math.styles.css',
     selector: '.matrix',
     count: 1,
     why: 'the matrix variable column — a 4em mono grid whose alignment IS the layout.',
@@ -1902,7 +1902,7 @@ const SANCTIONED_MONO_FONTS = [
     why: 'quotes the author\'s own TeX back at them verbatim.',
   },
   {
-    file: 'lib/components/connect/wifi/wifi.styles.css',
+    file: 'lib/layouts/connect/wifi/wifi.styles.css',
     selector: '.qr-row dd.qr-mono',
     count: 1,
     why: 'the wifi SSID / password literal. A password must be transcribable without '
@@ -2016,7 +2016,7 @@ function checkLabelVoiceFont(errors) {
 // any declaration ALSO fails (so the allowlist can't rot). Adding a sanction requires a
 // PR justification, never a silent edit.
 //
-// 271 → 39 → 12 → 0: the component sweep (#551) cleared lib/components; the independent
+// 271 → 39 → 12 → 0: the component sweep (#551) cleared lib/layouts; the independent
 // slices + contract-tier retirement (#557, #563) cleared base.modifiers/chart-family/
 // forms/contracts; the stage-flow keystone (2026-06-27-stage-flow-no-margins.md) moved the
 // base typographic rhythm (h2–h6/p `margin-bottom`, the hr centering, the eyebrow / KEY-
@@ -2029,7 +2029,7 @@ const LAYOUT_MARGIN_BUDGET = 0;
 // the trimmed declaration value (post-`!important`-strip) to match.
 const SANCTIONED_MARGINS = [
   {
-    file: 'lib/components/inventory/checklist/checklist.styles.css',
+    file: 'lib/layouts/inventory/checklist/checklist.styles.css',
     value: 'auto',
     why: 'irreducible flex auto-push: shoves a row\'s trailing pill to the row end in a flex '
        + 'row whose label is an ANONYMOUS text run (it cannot take `flex:1`, and '
@@ -2123,9 +2123,9 @@ const SECTION_BOX_PROPS = [
 // documented second home for component variants (see checkVariantDeclaration,
 // which scans it for the same reason), and a theme is `packTheme`-scoped to the
 // same cascade position — both could set a section box and neither is under
-// lib/components.
+// lib/layouts.
 const SECTION_BOX_ROOTS = [
-  path.join(LIB_DIR, 'components'),
+  path.join(LIB_DIR, 'layouts'),
   path.join(LIB_DIR, 'base'),
   path.join(LIB_DIR, 'forms'),
   // A plugin's stylesheet is bundled with the rest: the chart frame (the chart family plugin's
@@ -2846,7 +2846,7 @@ const IMPORTANT_BUDGET = {
   'lib/base/base.modifiers.css': { n: 11, why: UNPROVEN },
   'lib/base/base.fluid-view.css': { n: 7, why: UNPROVEN },
   'lib/plugins/chart-family/chart-family.styles.css': { n: 4, why: UNPROVEN },
-  'lib/components/imagery/image/image.styles.css': { n: 1, why: UNPROVEN },
+  'lib/layouts/imagery/image/image.styles.css': { n: 1, why: UNPROVEN },
   'lib/plugins/callout/callout.styles.css': { n: 1, why: "overrides the Mermaid plugin's own `!important` legend ink (callout.styles.css, the note above it); only !important beats !important" },
 };
 
@@ -2934,41 +2934,41 @@ const SANCTIONED_READING_ROLE = [
   { file: 'lib/base/base.modifiers.css', role: 'message', count: 1, why: 'the eyebrow/subtitle line under a heading (label chrome, not reading text)' },
   { file: 'lib/base/base.modifiers.css', role: 'body-compact', count: 4, why: 'the note a split page carries under its cards (E7 support line)' },
   { file: 'lib/forms/cell/pane/pane.css', role: 'body-compact', count: 1, why: 'the subtitle line under a pane title (label chrome, like a slide subtitle)' },
-  { file: 'lib/components/anchor/closing/closing.styles.css', role: 'message', count: 2, why: 'E1 display component' },
-  { file: 'lib/components/anchor/divider/divider.styles.css', role: 'message', count: 1, why: 'E1 display component' },
-  { file: 'lib/components/anchor/title/title.styles.css', role: 'message', count: 1, why: 'E1 display component' },
-  { file: 'lib/components/anchor/topic/topic.styles.css', role: 'message', count: 2, why: 'E1 display component (lead line; `topic fact` headline)' },
-  { file: 'lib/components/anchor/topic/topic.styles.css', role: 'body-compact', count: 1, why: 'E1 display component: a tile track past six tiles steps its labels down' },
+  { file: 'lib/layouts/anchor/closing/closing.styles.css', role: 'message', count: 2, why: 'E1 display component' },
+  { file: 'lib/layouts/anchor/divider/divider.styles.css', role: 'message', count: 1, why: 'E1 display component' },
+  { file: 'lib/layouts/anchor/title/title.styles.css', role: 'message', count: 1, why: 'E1 display component' },
+  { file: 'lib/layouts/anchor/topic/topic.styles.css', role: 'message', count: 2, why: 'E1 display component (lead line; `topic fact` headline)' },
+  { file: 'lib/layouts/anchor/topic/topic.styles.css', role: 'body-compact', count: 1, why: 'E1 display component: a tile track past six tiles steps its labels down' },
   { file: 'lib/plugins/chart-family/kinds/flowchart/flowchart.styles.css', role: 'body-compact', count: 1, why: 'E4 chart text' },
   { file: 'lib/base/base.media.css', role: 'body-compact', count: 1, why: 'E4 callout labels on a picture, the chart callouts\' size (2026-12-09-image-callouts.md)' },
   { file: 'lib/plugins/chart-family/kinds/journey/journey.styles.css', role: 'body-compact', count: 3, why: 'E4 chart keys (legends)' },
   { file: 'lib/plugins/chart-family/kinds/matrix-grid/matrix-grid.styles.css', role: 'body-compact', count: 3, why: 'E4 chart text (grid cells are a chart, not a table)' },
   { file: 'lib/plugins/chart-family/kinds/roadmap/roadmap.styles.css', role: 'body-compact', count: 1, why: 'E4 chart key (the legend)' },
   { file: 'lib/plugins/chart-family/kinds/timeline-list/timeline-list.styles.css', role: 'body-compact', count: 1, why: 'E7 support line (a milestone\'s description under its --fs-body title)' },
-  { file: 'lib/components/code/code/code.styles.css', role: 'body-compact', count: 1, why: 'code keeps --fs-body-compact: a code line cannot wrap (owner, 2026-09-29)' },
+  { file: 'lib/layouts/code/code/code.styles.css', role: 'body-compact', count: 1, why: 'code keeps --fs-body-compact: a code line cannot wrap (owner, 2026-09-29)' },
   { file: 'lib/plugins/code/code.styles.css', role: 'body-compact', count: 1, why: 'the code panel every fence sits on reads at the code layout\'s own step: a code line cannot wrap (owner, 2026-09-29), and a block should read the same size on any slide (code-plugin note §5)' },
-  { file: 'lib/components/code/compare-code/compare-code.styles.css', role: 'body-compact', count: 2, why: 'code keeps --fs-body-compact (owner, 2026-09-29)' },
-  { file: 'lib/components/comparison/pricing/pricing.styles.css', role: 'message', count: 1, why: 'the tier name, a card title (features read at --fs-body)' },
-  { file: 'lib/components/comparison/table/table.styles.css', role: 'body-compact', count: 1, why: 'the field label in a table split into cards (label chrome)' },
-  { file: 'lib/components/connect/_qr-card/qr-general.css', role: 'body-compact', count: 1, why: 'E6 fixed card (a QR caption)' },
-  { file: 'lib/components/connect/contact/contact.styles.css', role: 'body-compact', count: 1, why: 'E6 fixed card' },
-  { file: 'lib/components/imagery/image/image.styles.css', role: 'message', count: 1, why: 'E2 display register (`image statement`)' },
-  { file: 'lib/components/imagery/scene/scene.styles.css', role: 'message', count: 2, why: 'E3 one lead caption; the live-preview play control' },
-  { file: 'lib/components/imagery/video/video.styles.css', role: 'message', count: 1, why: 'E3 one lead line (`video companion`)' },
-  { file: 'lib/components/inventory/agenda/agenda.styles.css', role: 'body-compact', count: 1, why: 'the time chip beside an agenda row (label chrome)' },
-  { file: 'lib/components/inventory/inventory/inventory.styles.css', role: 'message', count: 5, why: 'E3 one lead line: the callout band and pull line of each variant' },
-  { file: 'lib/components/inventory/list-tabular/list-tabular.styles.css', role: 'body-compact', count: 1, why: 'the `metric` pill (label chrome)' },
-  { file: 'lib/components/inventory/list/list.styles.css', role: 'body-compact', count: 1, why: 'E7 support line (a row\'s detail line)' },
-  { file: 'lib/components/inventory/q-and-a/q-and-a.styles.css', role: 'message', count: 1, why: 'E2 display register (`q-and-a solo`)' },
-  { file: 'lib/components/inventory/team-profile/team-profile.styles.css', role: 'body-compact', count: 1, why: 'the lead person\'s role line (E7 support line)' },
-  { file: 'lib/components/legal/obligation-matrix/obligation-matrix.styles.css', role: 'body-compact', count: 1, why: 'E5 label board' },
-  { file: 'lib/components/legal/policy-recommendation/policy-recommendation.styles.css', role: 'message', count: 2, why: 'E3 one lead line: the impact line and the quote' },
-  { file: 'lib/components/statement/big-number/big-number.styles.css', role: 'message', count: 1, why: 'E1 display component' },
-  { file: 'lib/components/statement/content/content.styles.css', role: 'body-compact', count: 1, why: 'E7 support line (sub-bullets)' },
-  { file: 'lib/components/statement/premise/premise.styles.css', role: 'message', count: 1, why: 'E3 one lead line (the premise lead)' },
-  { file: 'lib/components/statement/quote/quote.styles.css', role: 'message', count: 1, why: 'E1 display component' },
-  { file: 'lib/components/statement/split-panel/split-panel.styles.css', role: 'message', count: 3, why: 'E3 one lead line: the claim, its pull-quote cite and proof lead' },
-  { file: 'lib/components/statement/split-panel/split-panel.styles.css', role: 'body-compact', count: 1, why: 'E7 support line (`proof` / `capstone` supporting lines)' },
+  { file: 'lib/layouts/code/compare-code/compare-code.styles.css', role: 'body-compact', count: 2, why: 'code keeps --fs-body-compact (owner, 2026-09-29)' },
+  { file: 'lib/layouts/comparison/pricing/pricing.styles.css', role: 'message', count: 1, why: 'the tier name, a card title (features read at --fs-body)' },
+  { file: 'lib/layouts/comparison/table/table.styles.css', role: 'body-compact', count: 1, why: 'the field label in a table split into cards (label chrome)' },
+  { file: 'lib/layouts/connect/_qr-card/qr-general.css', role: 'body-compact', count: 1, why: 'E6 fixed card (a QR caption)' },
+  { file: 'lib/layouts/connect/contact/contact.styles.css', role: 'body-compact', count: 1, why: 'E6 fixed card' },
+  { file: 'lib/layouts/imagery/image/image.styles.css', role: 'message', count: 1, why: 'E2 display register (`image statement`)' },
+  { file: 'lib/layouts/imagery/scene/scene.styles.css', role: 'message', count: 2, why: 'E3 one lead caption; the live-preview play control' },
+  { file: 'lib/layouts/imagery/video/video.styles.css', role: 'message', count: 1, why: 'E3 one lead line (`video companion`)' },
+  { file: 'lib/layouts/inventory/agenda/agenda.styles.css', role: 'body-compact', count: 1, why: 'the time chip beside an agenda row (label chrome)' },
+  { file: 'lib/layouts/inventory/inventory/inventory.styles.css', role: 'message', count: 5, why: 'E3 one lead line: the callout band and pull line of each variant' },
+  { file: 'lib/layouts/inventory/list-tabular/list-tabular.styles.css', role: 'body-compact', count: 1, why: 'the `metric` pill (label chrome)' },
+  { file: 'lib/layouts/inventory/list/list.styles.css', role: 'body-compact', count: 1, why: 'E7 support line (a row\'s detail line)' },
+  { file: 'lib/layouts/inventory/q-and-a/q-and-a.styles.css', role: 'message', count: 1, why: 'E2 display register (`q-and-a solo`)' },
+  { file: 'lib/layouts/inventory/team-profile/team-profile.styles.css', role: 'body-compact', count: 1, why: 'the lead person\'s role line (E7 support line)' },
+  { file: 'lib/layouts/legal/obligation-matrix/obligation-matrix.styles.css', role: 'body-compact', count: 1, why: 'E5 label board' },
+  { file: 'lib/layouts/legal/policy-recommendation/policy-recommendation.styles.css', role: 'message', count: 2, why: 'E3 one lead line: the impact line and the quote' },
+  { file: 'lib/layouts/statement/big-number/big-number.styles.css', role: 'message', count: 1, why: 'E1 display component' },
+  { file: 'lib/layouts/statement/content/content.styles.css', role: 'body-compact', count: 1, why: 'E7 support line (sub-bullets)' },
+  { file: 'lib/layouts/statement/premise/premise.styles.css', role: 'message', count: 1, why: 'E3 one lead line (the premise lead)' },
+  { file: 'lib/layouts/statement/quote/quote.styles.css', role: 'message', count: 1, why: 'E1 display component' },
+  { file: 'lib/layouts/statement/split-panel/split-panel.styles.css', role: 'message', count: 3, why: 'E3 one lead line: the claim, its pull-quote cite and proof lead' },
+  { file: 'lib/layouts/statement/split-panel/split-panel.styles.css', role: 'body-compact', count: 1, why: 'E7 support line (`proof` / `capstone` supporting lines)' },
 ];
 const READING_ROLES = ['message', 'body-compact'];
 
@@ -3040,7 +3040,7 @@ function checkReadingRole(errors) {
 // ask the pill plugin for a pill holding a check.
 const SANCTIONED_PILL_READS = [
   {
-    file: 'lib/components/legal/statute-stack/statute-stack.styles.css',
+    file: 'lib/layouts/legal/statute-stack/statute-stack.styles.css',
     count: 1,
     // The header's line box must be exactly one pill tall, or a floated status pill sits off the
     // label's center (measured 1.5px high on a 16:9 card; 0.23px under the old flex row). The
@@ -3285,14 +3285,14 @@ function typeSizeContext() {
   return {
     components: new Set(manifests.map((m) => m.name)),
     ownVariants: new Map(manifests.map((m) => [m.name, new Set((m.variants || []).flatMap((v) => String(v).split(/\s+/)))])),
-    crossComponent: new Set(MODIFIER_GROUPS.filter((g) => g.name !== 'aliases').flatMap((g) => g.tokens)),
+    crossLayout: new Set(MODIFIER_GROUPS.filter((g) => g.name !== 'aliases').flatMap((g) => g.tokens)),
   };
 }
 
 /** The per-slide type-size changes in one stylesheet. Pure (css in, offenses out), so the
  * two arms are unit-tested on fixtures (test/unit/tools/type-size-modifiers.test.js). */
 function typeSizeOffensesIn(css, rel, ctx) {
-  const { components, ownVariants, crossComponent } = ctx;
+  const { components, ownVariants, crossLayout } = ctx;
   const isTokens = rel.endsWith('.tokens.css');
   const offenses = [];
   for (const rule of styleRulesWithDecls(css)) {
@@ -3311,7 +3311,7 @@ function typeSizeOffensesIn(css, rel, ctx) {
         const sizes = prop === 'font-size' || prop === 'font' || prop === 'zoom' || prop === 'scale'
           || (prop.startsWith('--') && (/-fs$|-font-size$/.test(prop) || /^var\(\s*--fs-[a-z0-9-]+\s*\)$/.test(value)));
         if (!sizes || isPseudoElement(selector)) continue;
-        for (const mod of classes.filter((c) => crossComponent.has(c) && !components.has(c))) {
+        for (const mod of classes.filter((c) => crossLayout.has(c) && !components.has(c))) {
           if (comps.some((c) => ownVariants.get(c)?.has(mod))) continue;
           offenses.push({ arm: 'B', file: rel, selector, modifier: mod, decl: `${prop}: ${value}` });
         }
@@ -3903,7 +3903,7 @@ const CANONICAL_LAYER_ORDER = [
 // `.katex*` class must carry its `mjx-container` counterpart.
 const SANCTIONED_KATEX_ONLY = [
   {
-    file: 'lib/components/math/math/math.styles.css',
+    file: 'lib/layouts/math/math/math.styles.css',
     selector: 'section.math:where([data-family="square"], [data-family="tall"], [data-family="strip"]) .katex-display > .katex',
     why:
       'KaTeX-only by design. It lifts KaTeX\'s own `white-space: nowrap` on display math so an equation '
@@ -3914,7 +3914,7 @@ const SANCTIONED_KATEX_ONLY = [
       + 'variant\'s `:is(.katex-display > .katex, mjx-container[display="true"] > svg)` rule.',
   },
   {
-    file: 'lib/components/math/math/math.styles.css',
+    file: 'lib/layouts/math/math/math.styles.css',
     selector: 'section.math.form.compare > .cell-stage .katex .katex-mathml',
     why:
       'KaTeX-only by design. This pins KaTeX\'s hidden MathML alternative out of the '
@@ -3995,7 +3995,7 @@ function checkMathRendererParity(errors) {
       + 'Lattice renders KaTeX, marp-core renders MathJax, so a rule naming only `.katex` / '
       + '`.katex-display` engages on one surface and silently does nothing on the other. Pair it: '
       + '`.katex-display` ↔ `mjx-container[display="true"]`, `.katex` ↔ `mjx-container` '
-      + '(see lib/components/math/math/math.styles.css). If a rule is deliberately KaTeX-only, '
+      + '(see lib/layouts/math/math/math.styles.css). If a rule is deliberately KaTeX-only, '
       + `add it to SANCTIONED_KATEX_ONLY in tools/check-ownership.js with the reason. Offending: ${top}.`,
     );
   }
@@ -5412,7 +5412,7 @@ function checkNoSafeDefaultTokens(errors, { themesDir = THEMES_DIR, libDir = LIB
 }
 
 // Derived from the manifest schema (the contract's source of truth) — was a hand-mirror.
-const ADAPT_MODES = new Set(require('../lib/components/manifest.schema.json').properties.adapt.properties.mode.enum);
+const ADAPT_MODES = new Set(require('../lib/layouts/manifest.schema.json').properties.adapt.properties.mode.enum);
 
 /**
  * Carousel strategies that RESHAPE a member for the box, and therefore count as
@@ -5524,13 +5524,13 @@ function checkAdaptDeclarations(manifests, errors) {
       );
       continue;
     }
-    const cssPath = componentStylesPath(m);
+    const cssPath = layoutStylesPath(m);
     // COMMENT-STRIPPED. Every one of these tests asks "does this stylesheet carry a
     // reflow RULE", and a `[data-family="tall"]` quoted in prose is not one — these
     // files are heavily commented, and several comments quote the idiom precisely
     // because it is the thing being explained. Raw text would let a component keep
     // its `reflow` promise on the strength of a code sample in a comment.
-    // `familyReflowingComponents` in check-family-tiers.js already did this; the two
+    // `familyReflowingLayouts` in check-family-tiers.js already did this; the two
     // gates were answering the same question different ways.
     const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '');
     let css = cssPath ? stripComments(readCssSource(cssPath)) : '';
@@ -5669,14 +5669,14 @@ function checkSolverIntentDeclared(manifests, errors) {
 // the ungated assertion this whole mechanism exists to prevent.
 //
 // See engineering/decisions/2026-07-27-render-nature-declaration.md.
-const RENDER_NATURES = new Set(require('../lib/components/manifest.schema.json').properties.render.enum);
+const RENDER_NATURES = new Set(require('../lib/layouts/manifest.schema.json').properties.render.enum);
 const RENDER_BUCKETS = new Set(['chart', 'diagram']);
 // The substance floor. Read from the schema so the two can never disagree — and
 // enforced HERE because nothing else enforces it: the manifest loader's only
 // schema-derived check is on key NAMES, so `"minLength": 40` was decoration
 // until this line existed. A floor is what actually kills the vacuous note; the
 // pattern below only catches the handful of phrasings that clear it by padding.
-const RENDER_NOTE_MIN = require('../lib/components/manifest.schema.json').properties.renderNote.minLength;
+const RENDER_NOTE_MIN = require('../lib/layouts/manifest.schema.json').properties.renderNote.minLength;
 // A note that only names its own enum value explains nothing.
 const EMPTY_NOTE = /^(it |this )?(component |layout )?(is |renders |renders as |draws |uses )?(pure |plain |all )?(svg|html|hybrid)\b[\s.]*$/i;
 
@@ -5756,7 +5756,7 @@ function checkRenderNature(manifests, errors) {
 // never a second hand-kept bucket list beside the loader's.
 const KERNEL_SLOT = require('../lib/plugins/extension-points.generated.json').kernel || null;
 const KERNEL_BUCKETS_GATED = new Set(KERNEL_SLOT ? [KERNEL_SLOT.bucket] : []);
-const kernelModuleRel = (bucket, name) => path.relative(ROOT, path.join(componentDir(name, COMPONENTS_DIR, bucket), `${name}.${KERNEL_SLOT.role}.js`));
+const kernelModuleRel = (bucket, name) => path.relative(ROOT, path.join(layoutDir(name, LAYOUTS_DIR, bucket), `${name}.${KERNEL_SLOT.role}.js`));
 
 function checkChartKernels(manifests, errors) {
   for (const m of manifests) {
@@ -6048,7 +6048,7 @@ const SANCTIONED_MARK_IDENTITY = [
   // collage names each tile by its photo's alt text, so a narrated sentence that opens with the alt
   // lands the Present Guide's pointer on that photo (projection: lib/transformers/prose-projection.mjs
   // `speakCollage`). It declares no value.
-  ['components/imagery/collage/collage.transform.js', true, false],
+  ['layouts/imagery/collage/collage.transform.js', true, false],
   ['plugins/chart-family/kinds/bar/bar.transform.js', true, true],
   ['plugins/chart-family/kinds/bullet/bullet.transform.js', true, true],
   // The shared category-axis emitter: a category's label names the column or row a data-series
@@ -6236,7 +6236,7 @@ function checkMarkIdentity(errors) {
 //
 // It was chart-only in the first cut, and a checker found the hole: drop a component
 // into `diagram/` or `imagery/` with no block and `build:check` passes, but the
-// component is absent from MEDIA_COMPONENTS and Read·Article hands it the generic
+// component is absent from MEDIA_LAYOUTS and Read·Article hands it the generic
 // projection instead of a captioned <figure>. That is the same silent capability loss
 // this whole change exists to end, one bucket over. `math` is here for the same reason
 // — its body is a typeset equation, which is a rendered visual by any reading.
@@ -6260,7 +6260,7 @@ function checkProjectionCoverage(manifests, errors) {
       `\`none\` if it genuinely has no static re-host. Without it the chart is absent from ` +
       `every projected catalog at once: black fills in the prose projection, no standalone ` +
       `SVG extraction, and a vector export that silently degrades to PNG. ` +
-      `See lib/components/manifest.schema.json \`projection\`.`);
+      `See lib/layouts/manifest.schema.json \`projection\`.`);
   }
 }
 
@@ -7673,7 +7673,7 @@ const SANCTIONED_EOL_BOUNDARIES = [
   },
   {
     file: 'lib/layout/ai.js',
-    why: 'coerceComponent — a generated component skeleton is markdown spliced into deck source, '
+    why: 'coerceLayout — a generated component skeleton is markdown spliced into deck source, '
        + 'so a trailing `\\r` arrives as part of a card title.',
   },
   {
@@ -7786,14 +7786,14 @@ const SANCTIONED_EOL_NON_BOUNDARIES = [
   },
   {
     file: 'tools/conformance-render.js',
-    why: 'reads REPO-COMMITTED, generated `lib/components/**/*.gallery.md`, not author text. '
+    why: 'reads REPO-COMMITTED, generated `lib/layouts/**/*.gallery.md`, not author text. '
        + '`.gitattributes` guarantees LF in the working tree, so the BOM/CR fold is tolerance for '
        + 'a locally CRLF-saved file; the front matter it strips is the gallery\'s own, and the '
        + 'deck it builds is rendered by the engine, which normalizes its own input.',
   },
   {
     file: 'tools/chart-finish-reach.mjs',
-    why: 'reads the REPO-COMMITTED `lib/components/chart/chart.gallery.md`, not author text. '
+    why: 'reads the REPO-COMMITTED `lib/layouts/chart/chart.gallery.md`, not author text. '
        + '`.gitattributes` guarantees LF in the working tree, and the one anchor it uses strips the '
        + 'gallery\'s own front matter so a `palette:` / `color-mode:` block can be prepended; the deck '
        + 'it writes is rendered by the engine, which normalizes its own input. An on-demand '
@@ -8748,12 +8748,12 @@ function checkPluginMigration(errors, budget = PLUGIN_MIGRATION_BUDGET, root = R
  * (`katex`), and its payload's global. Each name is counted in five spellings: as itself (`'mermaid'`, `data-lang=mermaid`,
  * `/anima/`), as a camelCase prefix (`katexUrl`), inside a camelCase word (`ensureKatex`, `bindAnima`), in
  * CONSTANT_CASE (`KATEX_VOCABULARY`) and in snake_case (`render_mermaid`, `function_plot`, #3666 S8). A name that is
- * also a component's (`math`, lib/components/math) is left out of the vocabulary: its compound spellings were measured
+ * also a component's (`math`, lib/layouts/math) is left out of the vocabulary: its compound spellings were measured
  * on 2026-12-06 and about one hit in nine named the component or MathML (`mathMemberSplit`, `htmlAndMathml`), so the
  * plugin is counted through the library it vendors (`katex`) instead.
  *
  * ENVELOPE. Not counted: a name right after a Markdown fence opener (```mermaid in a sample deck is authored content, not a
- * surface choosing a plugin), a name after `layout=` (that names a COMPONENT, lib/components/math, not the plugin), a
+ * surface choosing a plugin), a name after `layout=` (that names a COMPONENT, lib/layouts/math, not the plugin), a
  * capitalized name that is a JavaScript global (`Math.round`), and the catalog files below, whose job is to describe
  * plugins to people or to the model. Plugins whose names are ordinary words and that bring no fence or library (`code`,
  * `image`, `pills`, the inline kinds) are outside the vocabulary: no static count can tell `'image'` the media kind from
@@ -8795,10 +8795,10 @@ function studioPluginVocabulary(root = ROOT) {
       if (lib.global) names.add(lib.global);
     }
   }
-  // A name that is also a COMPONENT (`math`, lib/components/math) is ambiguous in text: `section.math` is the layout. It is
+  // A name that is also a COMPONENT (`math`, lib/layouts/math) is ambiguous in text: `section.math` is the layout. It is
   // left out; the plugin is still counted through its library's name (`katex`).
   const components = new Set();
-  const compRoot = path.join(root, 'lib', 'components');
+  const compRoot = path.join(root, 'lib', 'layouts');
   if (fs.existsSync(compRoot)) {
     for (const b of fs.readdirSync(compRoot, { withFileTypes: true })) {
       if (b.isDirectory()) for (const c of fs.readdirSync(path.join(compRoot, b.name), { withFileTypes: true })) if (c.isDirectory()) components.add(c.name);
@@ -8958,13 +8958,13 @@ function readStudioNamesBaseline(baselineFile = STUDIO_NAMES_BASELINE_FILE) {
 // and enforced by nothing until this gate (owner decision 1, 2026-10-18, after the cost was
 // measured: 33 ms as a regex, about 0.4 s parsed, against a 35 s build:check).
 //
-// It walks every source file under `lib/plugins`, `lib/components` and `lib/runtime`, parses it
+// It walks every source file under `lib/plugins`, `lib/layouts` and `lib/runtime`, parses it
 // with acorn, and fires on an identifier (a call, a read, or a property such as `window.fetch`) or an
 // exact string from PURITY_NAMES. A TRIPWIRE for an in-tree contributor adding `fetch` by accident,
 // not a defense: `globalThis['fe' + 'tch']` passes, and the note says so. A hit stays only with a
 // SANCTIONED_PURITY_HITS entry carrying its justification and the exact count, so a second use
 // beside a sanctioned one fires; an entry whose hit is gone fails as stale.
-const PURITY_ROOTS = ['lib/plugins', 'lib/components', 'lib/runtime'];
+const PURITY_ROOTS = ['lib/plugins', 'lib/layouts', 'lib/runtime'];
 const PURITY_NAMES = Object.freeze(['fetch', 'XMLHttpRequest', 'WebSocket', 'WebSocketStream', 'EventSource', 'WebTransport', 'RTCPeerConnection', 'importScripts', 'sendBeacon', 'localStorage', 'sessionStorage', 'indexedDB', 'OPEN_ROUTER_KEY', 'lattice-db-or-key']);
 /** The names above that a STRING is checked for (a key name is data, the others are code). */
 const PURITY_STRINGS = new Set(['OPEN_ROUTER_KEY', 'lattice-db-or-key']);
@@ -9286,7 +9286,7 @@ const SLIDE_TEXT_GUARD = /\bmaskPluginSubtrees\s*\(|closest\(\s*['"`](?:div|span
 
 const SANCTIONED_SLIDE_TEXT_ADDRESS_READERS = [
   {
-    file: 'lib/components/connect/_qr-card/qr-card.js',
+    file: 'lib/layouts/connect/_qr-card/qr-card.js',
     reads: ['li'],
     sinks: { 'qr': 1 },
     guards: 1,
@@ -9295,7 +9295,7 @@ const SANCTIONED_SLIDE_TEXT_ADDRESS_READERS = [
       '`parseFields` turns a `contact`/`wifi` slide\'s field bullets into a vCard or WIFI: payload, on the engine\'s HTML pass and again on the runtime\'s DOM pass (which hands it the live section\'s innerHTML, plugin output included). It reads them through `maskPluginSubtrees`, so a plugin\'s bullet is never a field. Pinned by test/unit/transformers/plugin-address-mask.test.js.',
   },
   {
-    file: 'lib/components/connect/_qr-card/qr-general.transform.js',
+    file: 'lib/layouts/connect/_qr-card/qr-general.transform.js',
     reads: ['li', 'regex'],
     sinks: { 'qr': 1 },
     guards: 1,
@@ -9304,7 +9304,7 @@ const SANCTIONED_SLIDE_TEXT_ADDRESS_READERS = [
       'The `qr` variant encodes the slide\'s link bullet. `renderSection` reads the bullets through `maskPluginSubtrees` (length-preserving, so its splice offsets still index the slide), on both the HTML pass and the runtime\'s DOM pass, so a plugin\'s link is never the payload. Pinned by test/unit/transformers/plugin-address-mask.test.js and the shared fence-door fixture.',
   },
   {
-    file: 'lib/components/imagery/collage/collage.transform.js',
+    file: 'lib/layouts/imagery/collage/collage.transform.js',
     reads: ['html', 'li', 'regex'],
     sinks: { 'set-attribute': 1 },
     guards: 1,
@@ -9313,7 +9313,7 @@ const SANCTIONED_SLIDE_TEXT_ADDRESS_READERS = [
       'The DOM half pins each photo\'s resolved `img.src` into its attribute before re-serializing the slide; it skips any `<img>` inside `[data-lattice-plugin]`. The rebuild itself only regroups the slide\'s own top-level list, and the address it carries is one the page already loads: it invents none.',
   },
   {
-    file: 'lib/components/imagery/video/video.transform.js',
+    file: 'lib/layouts/imagery/video/video.transform.js',
     reads: ['li'],
     sinks: { 'qr': 1 },
     guards: 1,
@@ -9322,7 +9322,7 @@ const SANCTIONED_SLIDE_TEXT_ADDRESS_READERS = [
       'The QR comes only from the figure the `video` plugin stamped from the author\'s `@video{…}` record (`data-lattice-media-url`, re-validated through `detectProvider`). `takeFigure` finds that figure through `maskPluginSubtrees`, so a figure inside plugin output is never the slide\'s, whatever pass order delivers it. The `<li` read only drops an emptied bullet. (The poster is the plugin\'s, resolved at parse time from the record, since 2026-11-10.)',
   },
   {
-    file: 'lib/components/inventory/team-profile/team-profile.transform.js',
+    file: 'lib/layouts/inventory/team-profile/team-profile.transform.js',
     reads: ['html', 'li', 'regex'],
     sinks: { 'attribute-template': 1, 'set-attribute': 1 },
     guards: 1,
@@ -9502,7 +9502,7 @@ function slideTextAddressCensus(root = ROOT) {
 const MEDIA_PART = /\.lat-media-(?:frame|pic|caption|title|desc|tone|finish)\b/;
 const SANCTIONED_MEDIA_REACH_INS = [];
 function checkMediaReachIns(errors, sanctions = SANCTIONED_MEDIA_REACH_INS, root = ROOT) {
-  const dir = path.join(root, 'lib', 'components');
+  const dir = path.join(root, 'lib', 'layouts');
   const files = [];
   const walk = (d) => {
     if (!fs.existsSync(d)) return;
@@ -9734,7 +9734,7 @@ const SANCTIONED_SPINE_READERS = Object.freeze([
   { file: 'lib/core/image-dimensions.js', shape: 'url-reader', count: 1, why: 'ENGINE-WRITTEN: the same `.lattice-bg` read as image-aspect.js, for the picture\'s dimensions.' },
   { file: 'lib/core/logo-wall-pack.js', shape: 'url-reader', count: 1, why: 'ENGINE-WRITTEN: reads the `--logo-mask:url(\'…\')` the logo-marks transformer wrote, to pack the wall.' },
   { file: 'lib/transformers/prose-projection.mjs', shape: 'url-reader', count: 1, why: 'ENGINE-WRITTEN: finds `url(#id)` fragment references, to follow a chart\'s own gradient ids; a fragment never fetches.' },
-  { file: 'lib/components/connect/_qr-card/qr-general.transform.js', shape: 'attr-reader', count: 1, why: 'ENGINE-WRITTEN: reads the `<a href>` markdown-it rendered from the card\'s own link, to draw it as a QR code; a link, never fetched.' },
+  { file: 'lib/layouts/connect/_qr-card/qr-general.transform.js', shape: 'attr-reader', count: 1, why: 'ENGINE-WRITTEN: reads the `<a href>` markdown-it rendered from the card\'s own link, to draw it as a QR code; a link, never fetched.' },
   { file: 'lib/core/payload-elision.js', shape: 'url-reader', count: 1, why: 'NOT A FETCH DECISION: `OPENER` asks whether a `data:` URI\'s base64 opens where a URL value does (`](`, `url(`, `=`), only to decide which runs the readers may skip and put back; a run it rejects is read whole. The web-image blocker (`blockWebImages`) does not consult it and reads every character (PR #3153).' },
   { file: 'lib/authoring/lint-core.js', shape: 'url-reader', count: 1, why: 'A PREFILTER: `findWebMarkup` skips a deck that holds no tag, no `url(`, no `style:` and no Mermaid fence; everything it lets through is read with `scanHtml` and `cssRefSpans`. A miss here would skip a deck that holds no such text.' },
   { file: 'lib/authoring/lint-core.js', shape: 'attr-reader', count: 1, why: 'LINT, NOT AN ADDRESS: `author-script-defers` tells an inline `<script>` from one with a `src`; it reads no address.' },
@@ -12729,7 +12729,7 @@ function checkDensityCoverage(manifests, errors) {
 // is fresh"; it means the gated skill facts are.
 // Count the categorical chart-hue slots the chart family actually declares
 // (`--chart-cat-N-hue:` declarations in chart-family.styles.css). This is the source of
-// chart-component.md's "`--cat-1..8`" claim. Returns null on a structural
+// chart-kind.md's "`--cat-1..8`" claim. Returns null on a structural
 // change so the caller can fail closed rather than silently miscount.
 function chartCatSlotCount() {
   const p = path.join(ROOT, 'lib', 'plugins', 'chart-family', 'chart-family.styles.css');
@@ -12790,35 +12790,35 @@ function skillFreshnessAssertions() {
       source: 'FINISH_REGISTER (lib/core/resolve-finish.js)',
     },
     {
-      file: 'component.md',
+      file: 'layout.md',
       marker: /The (\d+) buckets:/,
       actual: BUCKETS.length,
       what: 'bucket count',
-      source: 'BUCKETS (lib/components)',
+      source: 'BUCKETS (lib/layouts)',
     },
     {
-      file: 'component.md',
+      file: 'layout.md',
       marker: /Tier 1 Universal \((\d+)\)/,
       actual: universalCount,
       what: 'Tier-1 universal-variant count',
-      source: 'UNIVERSAL_VARIANTS (lib/components)',
+      source: 'UNIVERSAL_VARIANTS (lib/layouts)',
     },
     {
-      file: 'theme.md',
+      file: 'palette.md',
       marker: /(\d+) required core tokens/,
       actual: REQUIRED_THEME_TOKENS.length,
       what: 'required core-token count',
       source: 'REQUIRED_THEME_TOKENS',
     },
     {
-      file: 'theme.md',
+      file: 'palette.md',
       marker: /(\d+)-token contract/,   // every "N-token contract" phrasing must agree
       actual: contractCount,
       what: 'full per-theme token-contract count',
       source: 'CONTRACT (test/unit/palette/token-parity.test.js)',
     },
     {
-      file: 'chart-component.md',
+      file: 'chart-kind.md',
       marker: /--cat-1\.\.(\d+)/,
       actual: chartCats,
       what: 'chart categorical slot count',
@@ -14083,14 +14083,14 @@ function checkSkillFreshness(errors, dir = SKILLS_DIR) {
   }
   // Every required core token must be NAMED in theme.md, so a token rename can't
   // silently rot the theme skill's teaching (its skeleton + required-list teach them).
-  const themeFile = path.join(dir, 'theme.md');
+  const themeFile = path.join(dir, 'palette.md');
   if (fs.existsSync(themeFile)) {
     const themeSrc = fs.readFileSync(themeFile, 'utf8');
     const missing = REQUIRED_THEME_TOKENS.filter((t) => !themeSrc.includes(t));
     if (missing.length) {
       errors.push(
-        `design/skills/theme.md omits ${missing.length} required core token(s): ${missing.join(', ')}. ` +
-        `The theme skill must name every REQUIRED_THEME_TOKENS entry.`,
+        `design/skills/palette.md omits ${missing.length} required core token(s): ${missing.join(', ')}. ` +
+        `The palette skill must name every REQUIRED_THEME_TOKENS entry.`,
       );
     }
     // The categorical mental model drifted once already (2026-07 recolor #1022):
@@ -14112,7 +14112,7 @@ function checkSkillFreshness(errors, dir = SKILLS_DIR) {
     const droppedConcepts = conceptMarkers.filter((c) => !teaching.includes(c.needle));
     if (droppedConcepts.length) {
       errors.push(
-        `design/skills/theme.md no longer teaches ${droppedConcepts.length} load-bearing categorical ` +
+        `design/skills/palette.md no longer teaches ${droppedConcepts.length} load-bearing categorical ` +
         `concept(s): ${droppedConcepts.map((c) => `${c.what} [expected the string "${c.needle}"]`).join('; ')}. ` +
         `The theme skill must teach the current categorical model (three-layer contrast + texture channel), ` +
         `not the retired L≈87/L≈32 recipe.`,
@@ -14122,12 +14122,12 @@ function checkSkillFreshness(errors, dir = SKILLS_DIR) {
   // component.md taught `@layer components` (2026-07), but @layer is inert here and
   // a layered component rule LOSES to an unlayered base rule regardless of specificity
   // (engineering/cascade.md) — following it produced a component whose CSS silently lost
-  // the cascade. chart-component.md carried the SAME wrapper in its CSS skeleton (a chart
+  // the cascade. chart-kind.md carried the SAME wrapper in its CSS skeleton (a chart
   // IS a component; every shipped chart CSS — piechart, funnel, map — is unlayered), and
   // the original guard only covered component.md, so it survived the #1032 pass. Pin the
   // correction across BOTH CSS-authoring skills: neither may show an `@layer … {` block
   // wrapper in its CSS, and each must TEACH the unlayered convention (the word "unlayered").
-  const CSS_AUTHORING_SKILLS = ['component.md', 'chart-component.md'];
+  const CSS_AUTHORING_SKILLS = ['layout.md', 'chart-kind.md'];
   for (const skill of CSS_AUTHORING_SKILLS) {
     const f = path.join(dir, skill);
     if (!fs.existsSync(f)) continue;
@@ -14377,7 +14377,7 @@ function universalTableDenyEntries(guardCss) {
  * boundary above). `dirs.libDir` is injectable so the unit test can point the
  * scan at a fixture tree.
  */
-function universalTableClaims(componentNames, dirs = {}) {
+function universalTableClaims(layoutNames, dirs = {}) {
   const libDir = dirs.libDir || LIB_DIR;
   const guardCss = dirs.guardCss || UNIVERSAL_TABLE_CSS;
   const claims = new Map();
@@ -14389,7 +14389,7 @@ function universalTableClaims(componentNames, dirs = {}) {
       if (!subjectIsTableElement(sel)) continue;
       for (const m of sel.matchAll(/(?:section|figure)((?:\.[a-z][a-z0-9-]*)+)/g)) {
         const classes = m[1].split('.').filter(Boolean);
-        if (!classes.some((c) => componentNames.has(c))) continue;
+        if (!classes.some((c) => layoutNames.has(c))) continue;
         const key = classSetKey(classes);
         if (!claims.has(key)) claims.set(key, `${rel} — ${sel.trim()}`);
       }
@@ -14399,7 +14399,7 @@ function universalTableClaims(componentNames, dirs = {}) {
 }
 
 function checkUniversalTableGuard(manifests, errors, dirs = {}) {
-  const componentNames = new Set(manifests.map((m) => m.name));
+  const layoutNames = new Set(manifests.map((m) => m.name));
   const guardCssPath = dirs.guardCss || UNIVERSAL_TABLE_CSS;
   const perSelector = universalTableDenyEntries(stripComments(fs.readFileSync(guardCssPath, 'utf8')));
   const relGuard = relPosix(ROOT, guardCssPath);
@@ -14430,7 +14430,7 @@ function checkUniversalTableGuard(manifests, errors, dirs = {}) {
     );
   }
 
-  const claims = universalTableClaims(componentNames, { ...dirs, guardCss: guardCssPath });
+  const claims = universalTableClaims(layoutNames, { ...dirs, guardCss: guardCssPath });
   const asSet = (key) => new Set(key.split('.'));
 
   // 1. COVERAGE — every claim is denied by some entry whose classes it carries.
@@ -14524,12 +14524,12 @@ const PDF_OWNERSHIP = [
     // `lib/base/logo.gallery.dark.pdf` — files build-bucket-galleries would never write —
     // which is #1279's own defect one directory level away, under a green gate. The
     // gate has to assert the `producer:` field is true OF THIS FILE. (Red team.)
-    test: (f) => (/^lib\/(?:components\/.+|plugins\/[a-z0-9-]+\/kinds\/[a-z0-9-]+\/[a-z0-9-]+)\.gallery\.(light|dark)\.pdf$/.test(f)
+    test: (f) => (/^lib\/(?:layouts\/.+|plugins\/[a-z0-9-]+\/kinds\/[a-z0-9-]+\/[a-z0-9-]+)\.gallery\.(light|dark)\.pdf$/.test(f)
       && hasSourceDeck(f, f.replace(/\.(light|dark)\.pdf$/, '.md')))
       || EXTRA_NAMES.some((n) => f === `${relPosix(ROOT, EXTRA_GALLERIES[n])}/${n}.gallery.light.pdf`
         || f === `${relPosix(ROOT, EXTRA_GALLERIES[n])}/${n}.gallery.dark.pdf`),
     what: 'component (plugin kinds included), bucket and hand-authored galleries',
-    producer: 'tools/build-galleries.js · tools/build-bucket-galleries.js (EXTRA_GALLERIES covers the ones outside lib/components)',
+    producer: 'tools/build-galleries.js · tools/build-bucket-galleries.js (EXTRA_GALLERIES covers the ones outside lib/layouts)',
     watcher: 'build:galleries:check · build:bucket-galleries:check · npm run regress (pixel) · tools/golden-diff.mjs (PR montage) · overflow:check',
   },
   {
@@ -14592,7 +14592,7 @@ const PDF_OWNERSHIP = [
   {
     test: (f) => f.startsWith('examples/chart-theme-gallery/'),
     what: 'the chart bucket rendered under three curated chart palettes',
-    producer: 'by hand: lib/components/chart/chart.gallery.md re-rendered per theme (see that folder README)',
+    producer: 'by hand: lib/layouts/chart/chart.gallery.md re-rendered per theme (see that folder README)',
     watcher: null, // Its own README: "reviewer deliverables, not regression baselines."
     prCommitted: true,
   },
@@ -17026,8 +17026,8 @@ function run() {
   checkUniversalTableGuard(manifests, errors);
   checkTransformerNames(errors);
   checkLayoutOwnership(errors);
-  checkComponentNames(manifests, errors);
-  checkComponentCss(manifests, errors);
+  checkLayoutNames(manifests, errors);
+  checkLayoutCss(manifests, errors);
   checkRelatedTargets(manifests, errors);
   checkVariantDeclaration(manifests, errors);
   checkTagClustering(manifests, errors);

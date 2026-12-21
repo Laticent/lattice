@@ -86,7 +86,7 @@ contradictions** were each checked against the code; the owner table below says 
    video) drop **speaker notes** (HTML and PowerPoint), an annotation and an added figure;
    `contact` also drops its heading and eyebrow, and `contact`, `wifi` and `gift-card` drop the
    subtitle. None of it is declared, and lint says nothing.
-4. **The base manifest exists, but under another name.** `MODIFIER_GROUPS` (`lib/components/index.js:537`,
+4. **The base manifest exists, but under another name.** `MODIFIER_GROUPS` (`lib/layouts/index.js:537`,
    344 tokens) is the real registry. The docs point at `UNIVERSAL_GROUPS` (62 tokens), and four
    words ("universal variant", "base modifier", "modifier", "switch") name four overlapping sets.
 5. **One root cause under all four:** the contract lives in prose, and each layout re-implements
@@ -139,7 +139,7 @@ the rendered DOM, some neither. (b) `required` and the list type are prose. (c) 
 variants change the input shape. (d) Variants are a flat list, with no way to say "needs `takeaway`",
 "comes from the source, not the class" or "retired alias". (e) The shared half of every contract
 (eyebrow, subtitle, heading level, `tag-*`) lives in `base.docs.md`, outside every manifest, so the
-per-component surfaces an agent reads (`components.pick.md`, `<name>.docs.md`) show half a contract.
+per-component surfaces an agent reads (`layouts.pick.md`, `<name>.docs.md`) show half a contract.
 
 ## Finding 2 — list markers and bold
 
@@ -244,7 +244,7 @@ assumption, with no catalog for lint to read.
 
 ## Finding 4 — universals vs modifiers
 
-The machine-readable base manifest is `MODIFIER_GROUPS` (`lib/components/index.js:537`): 43
+The machine-readable base manifest is `MODIFIER_GROUPS` (`lib/layouts/index.js:537`): 43
 groups, 344 tokens (343 at the audit head `001c985`; this PR adds the `banner-tag` alias), each with the surface it acts on and its exclusions. The linter and the
 Studio's `_class:` completion both read it. Nothing calls it the base manifest, and the docs point
 elsewhere.
@@ -312,7 +312,7 @@ should work the same way.
 
 ## Why agents fail — the pattern across all four
 
-An agent authors from what it reads: `components.pick.md`, the component's `.docs.md`, the
+An agent authors from what it reads: `layouts.pick.md`, the component's `.docs.md`, the
 manifest, `base.docs.md`, a skill. Each of the four findings gives that agent a contract that is
 **incomplete** (the shared half lives elsewhere), **ambiguous** (`1.`, `**`, "universal" mean
 different things per layout) or **false** (`numbered`, `required`, the lens skill's
@@ -348,7 +348,7 @@ behind the one before it only where it reads that one's output.
 - Every slot has a structured `match` (`manifest.schema.json` `$defs.slotMatch`: `heading`,
   `list` with `depth` and `marker`, `blockquote`, `table`, `fence`, `math`, `paragraph`,
   `code-line`, `image`, `html`, `pane`; an array is any-of). `selector` stays as the hand-written
-  read-out the docs and `lib/components/surfaces.js` read; deriving it from `match` would drop
+  read-out the docs and `lib/layouts/surfaces.js` read; deriving it from `match` would drop
   the rendered-DOM detail those readers use. The three prose selectors on `state-chart` and the
   two that could not match (`content`, `quote`) were corrected.
 - **List markers come from the measurement** in `b-list-and-bold.md`, not from the selector: a
@@ -560,7 +560,7 @@ behind the one before it only where it reads that one's output.
 - `lib/base/base.manifest.json` (schema beside it, swept by `tools/manifest-schemas.js` as the
   `base` family) declares every modifier group: its order, label, summary, surface, axes and
   literal words. Where an engine resolver owns a word list, the manifest names it by `source`,
-  so no list lives in two places. `lib/components/index.js` builds `MODIFIER_GROUPS` from it;
+  so no list lives in two places. `lib/layouts/index.js` builds `MODIFIER_GROUPS` from it;
   `BASE_MODIFIERS`, `FRAME_MODIFIERS` and `ANIMATION_MODIFIERS` are read back from their groups.
   Every pre-existing group came out with the same words in the same order (diffed before and after, by the maker and again by the checker).
 - The 34 stray words are in it: three modes, seven switches, 16 treatments, eight `tint-at-*`.
@@ -596,7 +596,7 @@ moving `list-modifier-inert` onto `variantKinds`; and the CLAUDE.md HARD RULE #6
 
 - Generate, per component, the **whole** contract an agent needs in one place: slot shapes,
   `lists` mode, which universals it supports, its variants and their kinds, the legal modifiers.
-  `components.pick.md` links to it, and the Studio chat's canon interpolates it
+  `layouts.pick.md` links to it, and the Studio chat's canon interpolates it
   (`2026-07-19-authoring-canon-unification-plan.md`).
 - Measure the result: a fixed set of authoring prompts, run before and after, scored by
   `slot-contract` findings and rendered drops. "Deterministic" is a number, not a feeling.
@@ -618,7 +618,7 @@ The mechanisms, each tied to a workstream:
 
 - **D1 — One source, everything else generated** (W1, W5, W6). Each component manifest and the
   base manifest are the only hand-written contract. The lint rules, `MODIFIER_GROUPS`, the
-  reference half of `base.docs.md`, `<name>.docs.md`, `components.pick.md`, the contract card and
+  reference half of `base.docs.md`, `<name>.docs.md`, `layouts.pick.md`, the contract card and
   the Studio canon are all generated from them. A generated file cannot drift, and `build:check`
   already fails when one is stale. Retiring the duplicate registries (`UNIVERSAL_GROUPS`, the
   scattered token lists) removes the copies that drifted.
@@ -673,11 +673,11 @@ named job of one workstream, which fixes it in full before it merges (HARD RULE 
 | Four layouts reuse the subtitle position undeclared (redline, citation-card, regulatory-update as a citation; compare-code as a column label) | **W1** (a per-component slot the manifest declares) and **W4** (the `subtitle` entry says `claimed`) |
 | `image` and `scene` hide the deck header and footer in their own CSS; the manifest `chrome` field has no `footer` key to declare it, and `image`'s anatomy diagram draws both | **W4**: chrome is a declared universal (the schema gains `footer`), the declaration replaces the CSS, and the anatomy is generated from it |
 | `npm run check:modifier-effects` (run 2026-11-19, exit 1): the committed surface record (`lib/core/modifier-effects.generated.json`, which the Studio's `_class:` completion reads) disagreed with the render for 14 components | **This PR.** Each drift judged: (a) on gantt, radar, ep-curve and histogram the buggy probe reported eyebrow as inert (gantt and radar were already recorded with an eyebrow effect, so their record does not change; ep-curve and histogram now get theirs) because it took the chart's axis line (`` `[…]` ``) for an eyebrow and never placed a real one; rendered with a real eyebrow, `eyebrow-bar` draws its bar. The probe now asks the renderer's own parser (`parseBracketList`, as `lib/core/lift-bracket-span.js` does), lives in `tools/lib/modifier-probe.js`, and has a unit test that goes red with the old rule. Rendered: `eyebrow-bar` draws on `gantt` and `quadrant`. (b) agenda's `cards` variant was retired on 2026-11-08 and the record still listed it. (c) 8 components had no entry. (d) premise (heading) and video (eyebrow) moved from inert to an effect, and quadrant and scatter (eyebrow) through the probe fix; split-compare's `table` left the inert list without gaining an effect, so the record no longer claims anything about it: table modifiers now change a table injected into its sample, so `table` is no longer inert, but split-compare's anatomy has no table, so the check offers it nowhere either (`tools/check-modifier-effects.js`, the inert rule), which is the intended reading. The record is re-blessed from the fixed probe; D3 moves the check into a per-PR tier |
-| The agent kit (`dist-kits:agent/`, rebuilt and published on every merge that touches its inputs) calls its 62-token catalog (`authoring/modifiers.md`) the modifiers that work on every layout, with no opt-out | **This PR**: the page now says it lists the core set and points at `vocabularies.modifierGroups` in the kit's `reference/components.json` for the full list. **W5** generates the full catalog from the base manifest |
+| The agent kit (`dist-kits:agent/`, rebuilt and published on every merge that touches its inputs) calls its 62-token catalog (`authoring/modifiers.md`) the modifiers that work on every layout, with no opt-out | **This PR**: the page now says it lists the core set and points at `vocabularies.modifierGroups` in the kit's `reference/layouts.json` for the full list. **W5** generates the full catalog from the base manifest |
 | Every component guide (`<name>.docs.md`, generated by `tools/build-component-docs.js`, and so the website's component pages, their `.md` copies and the agent kit) said "This component accepts all universal variants", and linked a design-system anchor that no longer exists | **This PR**: the generated line names the surfaces whose modifiers have no effect on that layout, from the measured record (e.g. `contact`: eyebrow, heading, table), and links the current anchor. **W4** adds the coda, notes and media drops from the `universals` block |
-| The website's authoring guide (`/guides/authoring/`, indexed and served as `.md` to agents) linked `dist/docs/components.md` on GitHub, which is not committed, and said any component accepts universal modifiers, `numbered` among them | **This PR**: links the site's own `/components.md`, says nearly every component, drops `numbered`, names the posters and links the kit's catalog |
+| The website's authoring guide (`/guides/authoring/`, indexed and served as `.md` to agents) linked `dist/docs/layouts.md` on GitHub, which is not committed, and said any component accepts universal modifiers, `numbered` among them | **This PR**: links the site's own `/layouts.md`, says nearly every component, drops `numbered`, names the posters and links the kit's catalog |
 | The authoring guide describes `inventory` as "a bulleted list with bold leads"; `llms.txt` describes the component reference as listing each layout's slots | **W3** rewrites the inventory description with its bold-free form; **W1** makes the slots the page lists the executable ones |
-| `components.pick.md` contradicts itself on its length; `AGENTS.md` overstates what `lint:deck` catches | **This PR** |
+| `layouts.pick.md` contradicts itself on its length; `AGENTS.md` overstates what `lint:deck` catches | **This PR** |
 
 ## Settled with the owner (2026-11-19)
 

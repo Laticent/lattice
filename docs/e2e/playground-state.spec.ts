@@ -9,7 +9,7 @@ const HANDOFF_KEY = 'lattice-docs-pg-handoff';
 const SOURCE_KEY = 'lattice-docs-pg-source';
 const BACKUP_KEY = 'lattice-docs-pg-source-backup';
 const SEARCH_KEY = 'lattice-docs-pg-search';
-const COMPONENT_KEY = 'lattice-docs-pg-component';
+const LAYOUT_KEY = 'lattice-docs-pg-component';
 
 // The engine paint is irrelevant here; stub the heavy externals like
 // playground-paint.spec.ts does so state assertions aren't network-gated.
@@ -52,21 +52,21 @@ test('@crosswidth search and lens survive reopening the picker AND a reload', as
 	await gotoPlayground(page);
 
 	await page.locator('#pg-template-trigger').click();
-	await page.getByPlaceholder(/Search components/).fill('kpi');
+	await page.getByPlaceholder(/Search layouts/).fill('kpi');
 	await page.getByRole('option', { name: 'kpi', exact: true }).click();
 
 	// Reopen: the query is still there (selection did NOT clear it).
 	await page.locator('#pg-template-trigger').click();
-	await expect(page.getByPlaceholder(/Search components/)).toHaveValue('kpi');
+	await expect(page.getByPlaceholder(/Search layouts/)).toHaveValue('kpi');
 	await page.keyboard.press('Escape');
 
 	// Reload: still there — and the picked component is remembered too.
 	await page.reload({ waitUntil: 'domcontentloaded' });
 	await expect(page.locator('#pg-template-trigger')).toContainText('kpi');
 	await page.locator('#pg-template-trigger').click();
-	await expect(page.getByPlaceholder(/Search components/)).toHaveValue('kpi');
+	await expect(page.getByPlaceholder(/Search layouts/)).toHaveValue('kpi');
 	expect(await page.evaluate((k) => localStorage.getItem(k), SEARCH_KEY)).toBe('kpi');
-	expect(await page.evaluate((k) => localStorage.getItem(k), COMPONENT_KEY)).toBe('kpi');
+	expect(await page.evaluate((k) => localStorage.getItem(k), LAYOUT_KEY)).toBe('kpi');
 });
 
 // The pick is remembered when it is MADE, not when its plan lands. The plan fetch is held open here, so the label, the
@@ -85,10 +85,10 @@ test('@crosswidth a pick is remembered before its plan has landed', async ({ pag
 		await route.continue().catch(() => {}); // the page that asked has been reloaded by then
 	});
 	await page.locator('#pg-template-trigger').click();
-	await page.getByPlaceholder(/Search components/).fill('kpi');
+	await page.getByPlaceholder(/Search layouts/).fill('kpi');
 	await page.getByRole('option', { name: 'kpi', exact: true }).click();
 	await expect(page.locator('#pg-template-trigger')).toContainText('kpi');
-	expect(await page.evaluate((k) => localStorage.getItem(k), COMPONENT_KEY)).toBe('kpi');
+	expect(await page.evaluate((k) => localStorage.getItem(k), LAYOUT_KEY)).toBe('kpi');
 	// The address names the pick too, not the walk still on screen: at boot the address outranks the stored pointer.
 	await expect(page).toHaveURL(/[?&]c=kpi(&|$)/);
 	await expect(page).not.toHaveURL(/[?&]s=/);
@@ -107,7 +107,7 @@ test('@crosswidth a pick whose plan fails to load puts the previous component ba
 	// A pick that loads first, so the pointer the failed pick replaces is a known one.
 	const landed = page.waitForResponse((r) => /\/plans\/big-number\.json/.test(r.url()) && r.ok());
 	await page.locator('#pg-template-trigger').click();
-	await page.getByPlaceholder(/Search components/).fill('big-number');
+	await page.getByPlaceholder(/Search layouts/).fill('big-number');
 	await page.getByRole('option', { name: 'big-number', exact: true }).click();
 	await landed;
 	await expect(page).toHaveURL(/[?&]c=big-number(&|$)/);
@@ -117,10 +117,10 @@ test('@crosswidth a pick whose plan fails to load puts the previous component ba
 	await page.route(/\/plans\/kpi\.json/, (route) => route.fulfill({ status: 404, body: 'gone' }));
 	const failed = page.waitForResponse((r) => /\/plans\/kpi\.json/.test(r.url()) && r.status() === 404);
 	await page.locator('#pg-template-trigger').click();
-	await page.getByPlaceholder(/Search components/).fill('kpi');
+	await page.getByPlaceholder(/Search layouts/).fill('kpi');
 	await page.getByRole('option', { name: 'kpi', exact: true }).click();
 	await failed;
-	await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), COMPONENT_KEY)).toBe(before);
+	await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), LAYOUT_KEY)).toBe(before);
 	await expect(page.locator('#pg-template-trigger')).toHaveText(label);
 	await expect(page).not.toHaveURL(/[?&]c=kpi(&|$)/);
 
@@ -140,7 +140,7 @@ test('@crosswidth after a ?c= boot, a pick whose plan fails puts the address com
 				sessionStorage.setItem('seeded', '1');
 			}
 		} catch {}
-	}, COMPONENT_KEY);
+	}, LAYOUT_KEY);
 	// The boot's plan is held open, so the pick below is made before any walk is on screen.
 	let release = () => {};
 	const held = new Promise<void>((r) => {
@@ -159,10 +159,10 @@ test('@crosswidth after a ?c= boot, a pick whose plan fails puts the address com
 	await page.route(/\/plans\/kpi\.json/, (route) => route.fulfill({ status: 404, body: 'gone' }));
 	const failed = page.waitForResponse((r) => /\/plans\/kpi\.json/.test(r.url()) && r.status() === 404);
 	await page.locator('#pg-template-trigger').click();
-	await page.getByPlaceholder(/Search components/).fill('kpi');
+	await page.getByPlaceholder(/Search layouts/).fill('kpi');
 	await page.getByRole('option', { name: 'kpi', exact: true }).click();
 	await failed;
-	await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), COMPONENT_KEY)).toBe('big-number');
+	await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), LAYOUT_KEY)).toBe('big-number');
 	await expect(page.locator('#pg-template-trigger')).toContainText('big-number');
 	// The failed pick superseded the boot's walk, so nothing was on screen: the address component is walked again, and
 	// once its plan arrives it is the deck and the address keeps its `?c=` (it used to be stripped, Explore left empty).
@@ -178,7 +178,7 @@ test('@crosswidth with a gallery on screen, a failed pick behind a pick still lo
 	await gotoPlayground(page);
 	const landed = page.waitForResponse((r) => /\/plans\/big-number\.json/.test(r.url()) && r.ok());
 	await page.locator('#pg-template-trigger').click();
-	await page.getByPlaceholder(/Search components/).fill('big-number');
+	await page.getByPlaceholder(/Search layouts/).fill('big-number');
 	await page.getByRole('option', { name: 'big-number', exact: true }).click();
 	await landed;
 	await expect(page).toHaveURL(/[?&]c=big-number(&|$)/);
@@ -199,17 +199,17 @@ test('@crosswidth with a gallery on screen, a failed pick behind a pick still lo
 		await route.continue().catch(() => {});
 	});
 	await page.locator('#pg-template-trigger').click();
-	await page.getByPlaceholder(/Search components/).fill('kpi');
+	await page.getByPlaceholder(/Search layouts/).fill('kpi');
 	await page.getByRole('option', { name: 'kpi', exact: true }).click();
 	await asked;
-	await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), COMPONENT_KEY)).toBe('kpi');
+	await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), LAYOUT_KEY)).toBe('kpi');
 	await page.route(/\/plans\/cards-stack\.json/, (route) => route.fulfill({ status: 404, body: 'gone' }));
 	const failed = page.waitForResponse((r) => /\/plans\/cards-stack\.json/.test(r.url()) && r.status() === 404);
 	await page.locator('#pg-template-trigger').click();
-	await page.getByPlaceholder(/Search components/).fill('cards-stack');
+	await page.getByPlaceholder(/Search layouts/).fill('cards-stack');
 	await page.getByRole('option', { name: 'cards-stack', exact: true }).click();
 	await failed;
-	await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), COMPONENT_KEY)).toBe('big-number');
+	await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), LAYOUT_KEY)).toBe('big-number');
 	release();
 	await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
@@ -220,7 +220,7 @@ test('@crosswidth a failed pick behind a pick still loading puts back the compon
 	await gotoPlayground(page);
 	const landed = page.waitForResponse((r) => /\/plans\/big-number\.json/.test(r.url()) && r.ok());
 	await page.locator('#pg-template-trigger').click();
-	await page.getByPlaceholder(/Search components/).fill('big-number');
+	await page.getByPlaceholder(/Search layouts/).fill('big-number');
 	await page.getByRole('option', { name: 'big-number', exact: true }).click();
 	await landed;
 	await expect(page).toHaveURL(/[?&]c=big-number(&|$)/);
@@ -235,18 +235,18 @@ test('@crosswidth a failed pick behind a pick still loading puts back the compon
 		await route.continue().catch(() => {});
 	});
 	await page.locator('#pg-template-trigger').click();
-	await page.getByPlaceholder(/Search components/).fill('kpi');
+	await page.getByPlaceholder(/Search layouts/).fill('kpi');
 	await page.getByRole('option', { name: 'kpi', exact: true }).click();
 	await asked;
-	await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), COMPONENT_KEY)).toBe('kpi');
+	await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), LAYOUT_KEY)).toBe('kpi');
 	// cards-stack: a component no walk has loaded or prefetched (a walk caches its plan and its neighbors'), so it is fetched.
 	await page.route(/\/plans\/cards-stack\.json/, (route) => route.fulfill({ status: 404, body: 'gone' }));
 	const failed = page.waitForResponse((r) => /\/plans\/cards-stack\.json/.test(r.url()) && r.status() === 404);
 	await page.locator('#pg-template-trigger').click();
-	await page.getByPlaceholder(/Search components/).fill('cards-stack');
+	await page.getByPlaceholder(/Search layouts/).fill('cards-stack');
 	await page.getByRole('option', { name: 'cards-stack', exact: true }).click();
 	await failed;
-	await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), COMPONENT_KEY)).toBe('big-number');
+	await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), LAYOUT_KEY)).toBe('big-number');
 	await expect(page.locator('#pg-template-trigger')).toContainText('big-number');
 	release();
 	await page.unrouteAll({ behavior: 'ignoreErrors' });
@@ -269,7 +269,7 @@ test('@crosswidth a pick survives a reload that beats its plan fetch', async ({ 
 		held++;
 	});
 	await page.locator('#pg-template-trigger').click();
-	await page.getByPlaceholder(/Search components/).fill('kpi');
+	await page.getByPlaceholder(/Search layouts/).fill('kpi');
 	await page.getByRole('option', { name: 'kpi', exact: true }).click();
 	await expect.poll(() => held).toBeGreaterThan(0);
 	// The address bar names the pick, not the walk still on screen (order 2).
@@ -277,7 +277,7 @@ test('@crosswidth a pick survives a reload that beats its plan fetch', async ({ 
 
 	await page.reload({ waitUntil: 'domcontentloaded' });
 	await expect(page.locator('#pg-template-trigger')).toContainText('kpi');
-	expect(await page.evaluate((k) => localStorage.getItem(k), COMPONENT_KEY)).toBe('kpi');
+	expect(await page.evaluate((k) => localStorage.getItem(k), LAYOUT_KEY)).toBe('kpi');
 });
 
 test('@crosswidth a pick whose plan never arrives hands back to the component on screen', async ({ page }) => {
@@ -292,19 +292,19 @@ test('@crosswidth a pick whose plan never arrives hands back to the component on
 		answered++;
 	});
 	await page.locator('#pg-template-trigger').click();
-	await page.getByPlaceholder(/Search components/).fill('kpi');
+	await page.getByPlaceholder(/Search layouts/).fill('kpi');
 	await page.getByRole('option', { name: 'kpi', exact: true }).click();
 	await expect.poll(() => answered).toBeGreaterThan(0);
 
 	await expect(page.locator('#pg-template-trigger')).toContainText('actors');
-	await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), COMPONENT_KEY)).toBe('actors');
+	await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), LAYOUT_KEY)).toBe('actors');
 	await expect(page).toHaveURL(/[?&]c=actors(&|$)/);
 });
 
 test('@crosswidth the picker detaches honestly when the draft holds no recognized component', async ({ page }) => {
 	await gotoPlayground(page);
 	await page.locator('#pg-template-trigger').click();
-	await page.getByPlaceholder(/Search components/).fill('big-number');
+	await page.getByPlaceholder(/Search layouts/).fill('big-number');
 	await page.getByRole('option', { name: 'big-number', exact: true }).click();
 	await expect(page.locator('#pg-template-trigger')).toContainText('big-number');
 
@@ -392,7 +392,7 @@ test('@crosswidth a handoff over a dirty draft parks; Not now keeps it; Replace 
 test('@crosswidth Reset names its target and arm-confirms over a dirty draft', async ({ page }) => {
 	await gotoPlayground(page);
 	await page.locator('#pg-template-trigger').click();
-	await page.getByPlaceholder(/Search components/).fill('quote');
+	await page.getByPlaceholder(/Search layouts/).fill('quote');
 	await page.getByRole('option', { name: 'quote', exact: true }).click();
 	await typeInEditor(page, '<!-- @meta{layout=quote} -->\n\n> Edited beyond the sample.');
 

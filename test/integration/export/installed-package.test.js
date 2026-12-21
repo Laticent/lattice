@@ -160,14 +160,14 @@ describe('export: an installed @laticent/lattice renders with only what it decla
   });
 
   // 1.0 ships one name per thing (#3776): the root is the engine, `palettes/` the palettes,
-  // `components.json` the catalog. The duplicate and leaked paths must not resolve.
+  // `layouts.json` the catalog. The duplicate and leaked paths must not resolve.
   test('the retired subpaths are not exported (failing arm of the export map)', { timeout: TIMEOUT }, () => {
-    for (const spec of ['@laticent/lattice/engine', '@laticent/lattice/palette/cuoio.css', '@laticent/lattice/dist/lattice-emoji.css', '@laticent/lattice/dist/docs/components.json', '@laticent/lattice/palettes/README.md']) {
+    for (const spec of ['@laticent/lattice/engine', '@laticent/lattice/palette/cuoio.css', '@laticent/lattice/dist/lattice-emoji.css', '@laticent/lattice/dist/docs/layouts.json', '@laticent/lattice/palettes/README.md']) {
       const r = nodeIn(`require.resolve(${JSON.stringify(spec)})`);
       assert.notEqual(r.status, 0, `${spec} still resolves`);
       assert.match(r.stderr, /ERR_PACKAGE_PATH_NOT_EXPORTED/, spec);
     }
-    for (const spec of ['@laticent/lattice/palettes/cuoio.css', '@laticent/lattice/palettes/cuoio.slides.css', '@laticent/lattice/palettes/cuoio.palette.css', '@laticent/lattice/palettes/cuoio.manifest.json', '@laticent/lattice/components.json']) {
+    for (const spec of ['@laticent/lattice/palettes/cuoio.css', '@laticent/lattice/palettes/cuoio.slides.css', '@laticent/lattice/palettes/cuoio.palette.css', '@laticent/lattice/palettes/cuoio.manifest.json', '@laticent/lattice/layouts.json']) {
       const r = nodeIn(`require.resolve(${JSON.stringify(spec)})`);
       assert.equal(r.status, 0, `${spec} does not resolve:\n${r.stderr}`);
     }

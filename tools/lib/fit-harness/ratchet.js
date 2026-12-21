@@ -51,7 +51,7 @@ function tally(rows, expected = [], arm = 'structural') {
  *
  * A baseline cell this run never produced at all — its source was not walked — is NOT SCORED too
  * (`missing: true`). The loop used to cover only the run's own cells, so when the chart kinds
- * moved out of `lib/components` and the source walk lost them, 28 baseline sources went unscored
+ * moved out of `lib/layouts` and the source walk lost them, 28 baseline sources went unscored
  * every night with "no count rose". `inScope(src, cell)` names the baseline cells this run was
  * asked for (a `--only` or `--sizes` run asks for fewer); by default, all of them.
  */

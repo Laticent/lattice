@@ -17,14 +17,14 @@
 /** @type {Array<[string, (f: string) => boolean]>} */
 const KINDS = [
 	['export', (f) => /^lib\/export\//.test(f) && !/\.generated\./.test(f)],
-	['slide layout', (f) => /^lib\/(components|layout|forms)\//.test(f) || (/^lib\/base\/.*\.css$/.test(f) && !/base\.tokens\.css$/.test(f)) || f === 'lattice.css'],
+	['slide layout', (f) => /^lib\/(layouts|layout|forms)\//.test(f) || (/^lib\/base\/.*\.css$/.test(f) && !/base\.tokens\.css$/.test(f)) || f === 'lattice.css'],
 	['theme token', (f) => /^palettes\//.test(f) || /^lib\/(tokens|theme)\//.test(f) || /^lib\/base\/base\.tokens\.css$/.test(f)],
 	['finish', (f) => /^lib\/finishes\//.test(f)],
 	['chart / diagram', (f) => /^lib\/plugins\//.test(f)],
 	['engine', (f) => /^lib\/(engine|core|runtime|integrations|transformers|typography|motion|adaptive)\//.test(f) || f === 'lattice.js'],
 	['desktop', (f) => /^desktop\//.test(f)],
 	['studio ui', (f) => /^docs\/src\/(components\/(studio|playground|ui|catalog|craft|map-rail|model|proto)|lib|playground|styles)\//.test(f)],
-	['docs site', (f) => /^docs\/src\/(pages|content|components)\//.test(f)],
+	['docs site', (f) => /^docs\/src\/(pages|content|components)\//.test(f)],  // rename-vocabulary: keep (docs/src/components/ is the site's React UI)
 	['lint / authoring', (f) => /^lib\/authoring\//.test(f)],
 	['ci', (f) => /^\.github\//.test(f)],
 	['workflow tooling', (f) => /^(tools|\.claude)\//.test(f) || /^engineering\/(workflow|operating-mode|hard-rules|roles|fleet)/.test(f) || f === 'CLAUDE.md'],

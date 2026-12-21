@@ -35,7 +35,7 @@ symptom.
   split-panels, and masthead each pasted (~30 lines × 5; the masthead
   copy literally said "Mirrors the walker in lib/core/split-panels.js").
   Each `applyToRenderedHtml` is now a small match-and-transform callback.
-- `lib/components/chart/_chart-family/transform-utils.js` — the
+- `lib/layouts/chart/_chart-family/transform-utils.js` — the
   quadrant↔radar 71-line exact clone (escHtml, escAttr, stripTags,
   fmtNum, findOuterUL, splitTopLevelLI), now imported by both.
 
@@ -46,7 +46,7 @@ long ago; consolidating means behavior review, logged as follow-up).
 
 ### 3. Complexity (worst 209 → 51): validate() decomposed
 
-`lib/components/index.js`'s `validate()` — 507 lines, cyclomatic
+`lib/layouts/index.js`'s `validate()` — 507 lines, cyclomatic
 complexity 209, the single worst function in the codebase by 4× — is now
 a `MANIFEST_CHECKS` pipeline of 18 named single-concern checkers
 (`checkIdentity`, `checkTags`, `checkCapacity`, …) run in the original
@@ -138,7 +138,7 @@ commits; 616 non-merge commits with ≥2 source files). First full-history
 run exposed a tool defect — committed gallery PDFs (generated artifacts)
 dominated the pair list — fixed by excluding `*.pdf` / `*.generated.js`
 from the default scope. The cleaned signal's one standout: 
-`lib/components/index.js` ↔ `lib/components/manifest.schema.json`
+`lib/layouts/index.js` ↔ `lib/layouts/manifest.schema.json`
 co-change 21 times (37% confidence) — the validator and the JSON schema
 encode the manifest contract twice and are hand-synced. Logged as the
 next structural question (generate one from the other, or gate their
@@ -157,7 +157,7 @@ Ladder carousel recipe, 13 manifests, validated by NOTHING — plus
 `additionalProperties: false` promise was never enforced.
 
 What shipped: the schema trued up (+`split`/`families`/`dataCompletion`
-definitions); `lib/components/index.js` and `lib/layout/gate.js` now derive
+definitions); `lib/layouts/index.js` and `lib/layout/gate.js` now derive
 FUNCTIONS/BUCKETS/FORMS/SUBSTANCES/axes/name-pattern/allowed-key-sets from
 the schema (a JSON require — fs-free, esbuild-inlined for the browser);
 two new checkers enforce what the schema declares (`checkSplit` — closing
@@ -200,7 +200,7 @@ item):
   npm-shipped bundle resolved `loadAll()` against `<pkg>/dist/` (its own
   `__dirname`), which ships no manifests, so `SPLIT_CAP` was empty and
   `autosplit: on` did nothing for `npx lattice` users. Fixed: the emulator
-  resolves the manifest tree from `PKG_ROOT/lib/components` (correct in
+  resolves the manifest tree from `PKG_ROOT/lib/layouts` (correct in
   the repo AND the tarball), and an empty registry under `autosplit: on`
   now warns instead of staying silent. Verified on the REAL surface:
   `npm pack` → clean-room install → the installed CLI ran the measured

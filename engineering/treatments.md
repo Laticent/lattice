@@ -222,6 +222,6 @@ See `engineering/gotchas.md` → "Chromium PDF output of CSS mask-image renders 
 
 3. **No hex.** Every color goes through `var(--accent)` + `color-mix()`. Palette swap = treatment color swap automatically.
 
-4. **Divider layout + marks.** The `divider` rail rides the section background, not `::before` (`lib/components/anchor/divider/divider.styles.css`), so a mark's `::before` and the rail coexist. Two marks, or a mark and a state stamp, still share the singleton `::before`: the last rule wins.
+4. **Divider layout + marks.** The `divider` rail rides the section background, not `::before` (`lib/layouts/anchor/divider/divider.styles.css`), so a mark's `::before` and the rail coexist. Two marks, or a mark and a state stamp, still share the singleton `::before`: the last rule wins.
 
 5. **Placement-required tints.** `tint-corner` and `tint-edge` paint nothing without an `at-*` modifier. `lint:deck` reports it (`treatment-placement`).

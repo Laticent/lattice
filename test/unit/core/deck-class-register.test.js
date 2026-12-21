@@ -18,6 +18,7 @@ const {
   deckClassRefusal, deckClassTokens, deckClassValue, deckClassRefusals,
   deckClassTokensFromFrontMatter, deckClassRefusalsFromFrontMatter, withSanitizedDeckClass,
 } = require('../../../lib/core/deck-class-register');
+const { deckClassRefusalWarning } = require('../../../lib/cli/deck-class-warning');
 const {
   withPrintColorMode, withColorMode, deckPrintBand, deckColorModeToken, frontMatterBody,
 } = require('../../../lib/core/resolve-color-mode');
@@ -25,8 +26,8 @@ const { frontMatterScalar } = require('../../../lib/core/front-matter-key');
 
 describe('deck-class register — refusals', () => {
   test('a component name is refused', () => {
-    assert.equal(deckClassRefusal('kpi'), 'component');
-    assert.equal(deckClassRefusal('content'), 'component');
+    assert.equal(deckClassRefusal('kpi'), 'layout');
+    assert.equal(deckClassRefusal('content'), 'layout');
   });
 
   // Failing arm: admit the color axis in deckClassRefusal and every row fails.
@@ -44,9 +45,18 @@ describe('deck-class register — refusals', () => {
     assert.deepEqual(deckClassTokens('no-note kpi dark safe'), ['no-note', 'safe']);
     assert.equal(deckClassValue('no-note kpi dark safe'), 'no-note safe');
     assert.deepEqual(deckClassRefusals('no-note kpi dark safe'), [
-      { token: 'kpi', reason: 'component' },
+      { token: 'kpi', reason: 'layout' },
       { token: 'dark', reason: 'color-mode' },
     ]);
+  });
+
+  test('every reason the register returns has its own warning, and an unknown one throws', () => {
+    // The CLI branched on the reason string itself; when the reason was renamed, the layout
+    // refusal fell through to the color-mode advice. The warning now lives beside the reasons.
+    const [layout, color] = deckClassRefusals('kpi dark');
+    assert.match(deckClassRefusalWarning(layout), /`class: kpi` names a LAYOUT — it is ignored/);
+    assert.match(deckClassRefusalWarning(color), /`class: dark` is superseded by `color-mode:`/);
+    assert.throws(() => deckClassRefusalWarning({ token: 'kpi', reason: 'component' }), /unknown reason "component"/); // rename-vocabulary: keep
   });
 
   test('an empty / absent register is not an error', () => {

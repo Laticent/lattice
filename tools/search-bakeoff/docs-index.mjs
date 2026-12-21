@@ -5,7 +5,7 @@
 //   node tools/search-bakeoff/docs-index.mjs
 //
 // A hit's URL maps back to a graded id: `/guides/cli/` is `guides/cli`, a component page
-// `/components/<bucket>/<name>/` is `component/<name>`. A graded id the built site has no page for is
+// `/layouts/<bucket>/<name>/` is `component/<name>`. A graded id the built site has no page for is
 // listed, so a query cannot score low for a page that was never built.
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';

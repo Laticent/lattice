@@ -1,7 +1,7 @@
 /**
  * Every component's skeleton and every variant sample lints with zero errors and zero warnings.
  *
- * The skeleton is the one shape the docs, `components.json`, the agent pack's start.md and the
+ * The skeleton is the one shape the docs, `layouts.json`, the agent pack's start.md and the
  * kit's starter deck all copy. `list-steps` taught `1. Title — body` there until 2026-11-17, and
  * every copy rendered each step as one bold title with no body
  * (engineering/decisions/2026-11-17-agent-pack.md). Its lint rule (`list-steps-inline-body`)
@@ -16,7 +16,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const { loadAll } = require(path.join(ROOT, 'lib', 'components'));
+const { loadAll } = require(path.join(ROOT, 'lib', 'layouts'));
 
 test('every component skeleton and variant sample lints with no errors or warnings', () => {
   const shapes = [];

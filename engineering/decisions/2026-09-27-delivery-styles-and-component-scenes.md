@@ -296,7 +296,7 @@ Each step is one commit and stands on its own.
   suite pins it). 17 narrators bind; flowchart, Mermaid and tables do not yet
   (`followups.d/2415-p2-scene-gaps.md`).
 - **Scenes.** 22 chart manifests declare `scene: { units, key }` (schema in
-  `lib/components/manifest.schema.json`). A unit's `select` may be a list, united (a line's point
+  `lib/layouts/manifest.schema.json`). A unit's `select` may be a list, united (a line's point
   is its dot AND its own line), and may carry a `fallback` (radar `benchmark` folds every
   competitor into one envelope). The key rule takes an optional unit, `largest:series`, because a
   line's largest VALUE picked a point, not the series with the largest move (measured on the

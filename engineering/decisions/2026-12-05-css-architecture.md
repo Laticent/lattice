@@ -372,7 +372,7 @@ properties recalculated no slower than literal values (not reproduced here). S4 
 
   | Guard kind | Example | Fate |
   |---|---|---|
-  | Same-element collision | `section.stats` also matches `math stats` (`lib/components/evidence/stats/stats.styles.css:18-30`) | stays, or the classes are renamed apart |
+  | Same-element collision | `section.stats` also matches `math stats` (`lib/layouts/evidence/stats/stats.styles.css:18-30`) | stays, or the classes are renamed apart |
   | Pane boundary | `:not(lat-pane)` keeps a slide rule out of a split-panel's panes (`timeline-list.styles.css:188-234`, `lib/core/pane-css.js`) | stays |
   | Second surface | `figure` twin arms re-host a chart in the player's Article view (`lib/transformers/prose-projection.mjs:599`) | stays |
   | Marp escape | `:where(:not(* > .lat-never))` (§2.7) | stays |

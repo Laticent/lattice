@@ -3,8 +3,8 @@ status: in-progress
 summary: The chart family shares tokens, kernels and a frame and still reads as several authors — because the shared layer stops at COLOR. Census of what all 21 members actually paint (type register, fill finish, axis furniture, key model, interaction handles), and the brief for a single chart design language covering all 21 across cuoio / indaco / onyx / an a11y theme, light and dark, screen and print.
 last-updated: 2026-09-07
 companion:
-  - ../../lib/components/chart/_chart-family/chart-family.style.md
-  - ../../lib/components/chart/_chart-family/chart-family.docs.md
+  - ../../lib/layouts/chart/_chart-family/chart-family.style.md
+  - ../../lib/layouts/chart/_chart-family/chart-family.docs.md
   - 2026-08-09-color-theme-ownership.md
   - 2026-07-16-universal-texture-channel.md
 ---

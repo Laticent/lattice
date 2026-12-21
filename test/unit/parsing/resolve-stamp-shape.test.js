@@ -98,7 +98,7 @@ describe('resolve-stamp-shape', () => {
   // left spectrum rail must NOT use `::before` (it would erase the stamp on a
   // `divider confidential` slide). The rail rides the section BACKGROUND instead.
   test('the divider spectrum rail does not use ::before (keeps it free for state stamps)', () => {
-    const css = fs.readFileSync(path.join(__dirname, '../../../lib/components/anchor/divider/divider.styles.css'), 'utf8');
+    const css = fs.readFileSync(path.join(__dirname, '../../../lib/layouts/anchor/divider/divider.styles.css'), 'utf8');
     assert.ok(!/section\.divider::before/.test(css), 'divider must not paint its rail with ::before — it collides with the state-stamp ::before');
     // `background-image:`, not the `background:` shorthand this used to match. The rail was
     // hoisted out of the shorthand in #1528 so a theme missing --spectrum loses the RAIL and

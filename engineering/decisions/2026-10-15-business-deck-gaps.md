@@ -5,7 +5,7 @@ summary: An audit of the catalog against pitch, sales, board, marketing and rein
 
 # Business-deck gaps: what startups, sales and boards reach for that we lack
 
-**Scope**: the component catalog (`dist/docs/components.pick.md`, 75 rows) and the
+**Scope**: the component catalog (`dist/docs/layouts.pick.md`, 75 rows) and the
 plugin host (`lib/plugins/README.md`), read against the slides that pitch, sales,
 board, marketing and investor decks use. No code changes; this note proposes work.
 
@@ -233,7 +233,7 @@ ISO codes are the norm in reinsurance slips, so these charts silently fail to dr
 whole-value test is Segno's `NUMERIC` grammar (`docs/src/lib/segno`), which the charts,
 the narrator and every inline-code slot share, so the fix there has a wide blast radius
 and owes a checker (MAKER-CHECKER). The parse and the tick formatter both
-live in `lib/components/chart/_chart-family/cartesian.js` (`affixOf`, `axisFormatter`).
+live in `lib/layouts/chart/_chart-family/cartesian.js` (`affixOf`, `axisFormatter`).
 
 ### 7.4 The decided build, in order
 

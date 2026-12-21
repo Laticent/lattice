@@ -232,7 +232,7 @@ today would wrap. The recommendation is to keep code one step down, at
 - **Budgets re-measured** with `calibrate-capacity` for every component whose role moved.
   That covers its `byWords` rows, `list`'s `takeaway` and callout rows, `q-and-a compact`
   and `compare-code`'s line budget. They are written to the manifests' `venueCapacity`
-  and flow into the "By venue" lines, `components.pick.md` and `lint:deck`. Pane budgets
+  and flow into the "By venue" lines, `layouts.pick.md` and `lint:deck`. Pane budgets
   too (`calibrate-capacity --pane`): glossary side 12 → 5 and stacked 4 → 3, list-tabular
   side 7 → 6. `compare-code`'s column budget in `lint-core.js` is 47 (was 57). The §5.1
   table is the option simulation (the type scale patched); the numbers that shipped are

@@ -12,7 +12,7 @@ so everything downstream (CSS, transforms, export) is renderer-agnostic.
 - `themes.js` — the theme store.
 - `structural-split.js` — the pane and auto split, run above the masthead lift it applies.
   (KaTeX is the math plugin's, `lib/plugins/math/`; the QR encoder sits beside the QR card,
-  `lib/components/connect/_qr-card/qr.js`.)
+  `lib/layouts/connect/_qr-card/qr.js`.)
 - `background-image.js`, `render-guard.js`. (Video provider resolution moved to
   the shared registry `lib/core/video-providers.mjs`, which the docs site reads too.)
 

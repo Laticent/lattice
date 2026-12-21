@@ -306,4 +306,4 @@ one of the four above, none of which fails silently in the way the nine did.
 - [`2026-09-13-plugin-architecture.md`](2026-09-13-plugin-architecture.md) § Rollout Phase 1 — the sequence this is first in.
 - [`2026-09-01-manifest-driven-chart-dispatch.md`](2026-09-01-manifest-driven-chart-dispatch.md) § "What a folder drop does NOT get you" — where this debt was logged.
 - [`2026-08-16-manifest-is-the-theme-contract.md`](2026-08-16-manifest-is-the-theme-contract.md) — `edges.generated.mjs`, the dual-consumption precedent.
-- `design/skills/chart-component.md` § the roster checklist — shortened by this change.
+- `design/skills/chart-kind.md` § the roster checklist — shortened by this change.

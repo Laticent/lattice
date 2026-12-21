@@ -77,7 +77,7 @@ const { lintText, buildVocab } = require('../lib/authoring/lint');
 const { reviewText, isLabelHeading } = require('../lib/authoring/review-core');
 const { splitTopLevel } = require('../lib/authoring/slide-split');
 const { scoreDeck, CRAFT_WEIGHTS, STYLE_WEIGHTS } = require('../lib/authoring/scorecard');
-const { loadAll } = require('../lib/components');
+const { loadAll } = require('../lib/layouts');
 
 
 // The prefix depths each draft model cuts at. `--depths` overrides them, and it
@@ -149,7 +149,7 @@ function makeScorer() {
     process.stderr.write(`score:variance — WARNING: component manifests failed to load (${err.message}); `
       + 'bucket- and density-dependent review rules will not fire.\n');
   }
-  const bucketOf = (n) => { const m = byName.get(n); return m ? (m.bucket || m.function) : null; };
+  const bucketOf = (n) => { const m = byName.get(n); return m ? (m.bucket || m.purpose) : null; };
   const densityOf = (n) => byName.get(n)?.density || null;
 
   return function score(source, rel) {

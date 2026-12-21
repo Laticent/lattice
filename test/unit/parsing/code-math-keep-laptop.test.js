@@ -13,7 +13,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { render } = require('../../../lib/engine');
-const { laptopKeepingToken, LAPTOP_KEEPING_COMPONENTS, KEEPS_LAPTOP_CLASS } = require('../../../lib/core/resolve-venue');
+const { laptopKeepingToken, LAPTOP_KEEPING_LAYOUTS, KEEPS_LAPTOP_CLASS } = require('../../../lib/core/resolve-venue');
 const { isSurfaceRegisterToken: isSurfaceRegister } = require('../../../lib/core/surface-registers');
 
 const sections = (md) => [...render(md).html.matchAll(/<section[^>]*\sclass="([^"]*)"/g)].map((m) => m[1].split(/\s+/));
@@ -26,7 +26,7 @@ const COMPARE = '<!-- @meta{class=compare-code} -->\n\n## Before and after.\n\n`
 const PROSE = '## A plain slide.\n\nSome words.';
 
 test('the helper: a laptop-keeping component with no venue takes keeps-laptop, and nothing else does', () => {
-  assert.deepEqual([...LAPTOP_KEEPING_COMPONENTS].sort(), ['code', 'compare-code', 'math']);
+  assert.deepEqual([...LAPTOP_KEEPING_LAYOUTS].sort(), ['code', 'compare-code', 'math']);
   assert.equal(KEEPS_LAPTOP_CLASS, 'keeps-laptop');
   assert.equal(laptopKeepingToken(['code', 'chart-finish-pigment']), 'keeps-laptop');
   assert.equal(laptopKeepingToken('math dark'), 'keeps-laptop');

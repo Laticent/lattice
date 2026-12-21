@@ -27,9 +27,9 @@ work in the playground including gallery decks and the studio … all these imag
    `portrait-2.jpg`. No copy of any of them existed anywhere in the tree, so every inserted slide
    showed broken images. No gate looks at a skeleton's image targets.
 3. **The art lived in four places and was named four ways.** It sat in
-   `lib/components/imagery/image/`, `…/inventory/team-profile/`, `…/inventory/logo-wall/` and
+   `lib/layouts/imagery/image/`, `…/inventory/team-profile/`, `…/inventory/logo-wall/` and
    `lib/base/_logo/`, with byte-identical copies in `examples/assets/` and `examples/`. Decks
-   reached it as `ada.svg`, `team-profile/ada.svg`, `../lib/components/inventory/team-profile/ada.svg`
+   reached it as `ada.svg`, `team-profile/ada.svg`, `../lib/layouts/inventory/team-profile/ada.svg`
    and `assets/sample-photo-wide.svg`, depending on where the deck sat. The site staged it by
    walking every component folder for SVGs and mirroring gallery paths.
 4. **A `video` poster and a non-image `![bg]` never went through the resolver.** In a website

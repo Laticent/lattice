@@ -325,8 +325,8 @@ the emulator path and is unrelated to this gate.
 The gate work and the flip both landed:
 
 1. **`featured` + `compare-code` migrated** to the shared registry — kernels in
-   each component folder (`lib/components/imagery/featured/featured.transform.js`,
-   `lib/components/code/compare-code/compare-code.transform.js`) + adapters
+   each component folder (`lib/layouts/imagery/featured/featured.transform.js`,
+   `lib/layouts/code/compare-code/compare-code.transform.js`) + adapters
    (`lib/transformers/{featured,compare-code}.js`) with
    `applyToHtml`/`applyToSection`/`applyToDom`, the `.below-note` pattern. Fixes
    the engine path **and** marp-cli + the runtime (both rendered a plain `<ul>` /

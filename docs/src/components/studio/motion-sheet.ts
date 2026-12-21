@@ -92,7 +92,7 @@ export interface MotionTarget {
  * and emits NO role (its markup is third-party Mermaid), while `state-chart` is `render: hybrid`
  * and DOES emit one. Declaring SVG and being animatable are different properties.
  */
-export const ROLE_COMPONENTS = new Set(['funnel', 'gantt', 'map', 'piechart', 'quadrant', 'radar', 'state-chart']);
+export const ROLE_LAYOUTS = new Set(['funnel', 'gantt', 'map', 'piechart', 'quadrant', 'radar', 'state-chart']);
 
 /**
  * Components that render but emit no `data-anima-role`, so `chartToScene` finds no marks and
@@ -102,7 +102,7 @@ export const ROLE_COMPONENTS = new Set(['funnel', 'gantt', 'map', 'piechart', 'q
  * `render: hybrid` and its own manifest states the gap, with the fix named (emit the role on the
  * mood curve and the faces).
  */
-export const NO_ROLE_COMPONENTS = new Set(['word-cloud', 'diagram', 'journey']);
+export const NO_ROLE_LAYOUTS = new Set(['word-cloud', 'diagram', 'journey']);
 
 /**
  * Components whose marks the engine reveals SYNCHRONIZED under every style, not just `together`.
@@ -112,7 +112,7 @@ export const NO_ROLE_COMPONENTS = new Set(['word-cloud', 'diagram', 'journey']);
  * from an adversarial pass. So a pie is a single fade whatever the author picks, which means
  * flagging `together` on one would nag about a choice the engine overrides anyway.
  */
-export const SECTOR_COMPONENTS = new Set(['piechart']);
+export const SECTOR_LAYOUTS = new Set(['piechart']);
 
 /** Chrome the frame model wants animated eventually but which no painter can reach today — the
  *  rail is `<span class="dot">` per section with zero `<svg>`, and the deck logo is an `<img>`.
@@ -221,7 +221,7 @@ export function readTargets(source: string): MotionTarget[] {
 		// with `CHART_LAYOUTS.find(l => classTokens.includes(l))`, so `_class: dark funnel` is a
 		// funnel. Reading `tokens[0]` made any deck that puts a modifier first vanish from the
 		// sheet entirely — the worst failure for a surface whose promise is "every target".
-		const component = slideTokens.find((t) => ROLE_COMPONENTS.has(t) || NO_ROLE_COMPONENTS.has(t));
+		const component = slideTokens.find((t) => ROLE_LAYOUTS.has(t) || NO_ROLE_LAYOUTS.has(t));
 		if (!component) return;
 
 		// The engine APPENDS front-matter `class:` to every section, so a deck-level `no-motion`
@@ -286,7 +286,7 @@ export function readTargets(source: string): MotionTarget[] {
  * a chart can never reach. So the bar existed and nothing checked it.
  */
 export function judge(t: { component: string; play: boolean; style: ChartMotionStyle; marks: number | null }): { verdict: Verdict; note?: string } {
-	if (NO_ROLE_COMPONENTS.has(t.component)) {
+	if (NO_ROLE_LAYOUTS.has(t.component)) {
 		return { verdict: 'no-roles', note: `\`${t.component}\` emits no motion roles, so chart motion skips it however the register resolves. The fix is in the component, not the deck.` };
 	}
 	if (!t.play) return { verdict: 'still' };
@@ -301,7 +301,7 @@ export function judge(t: { component: string; play: boolean; style: ChartMotionS
 	// `together` here would nag about a choice that changes nothing, and NOT flagging `build` on
 	// the same chart would give two rows with identical rendered motion opposite verdicts. So the
 	// note is about the shape, carries no alarm, and never offers "turn it off".
-	if (SECTOR_COMPONENTS.has(t.component)) {
+	if (SECTOR_LAYOUTS.has(t.component)) {
 		return { verdict: 'carries', note: 'A disc reveals as one piece whatever the style says — the engine synchronizes sectors so the chart never reads as missing a slice.' };
 	}
 	if (t.style === 'together') {

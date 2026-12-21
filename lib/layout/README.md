@@ -3,7 +3,7 @@
 "Model proposes, deterministic gates dispose": the pure machinery behind
 AI-assisted, CSS-only local components in the Studio.
 
-- `gate.js` — `gateComponent()` plus `findHexLiterals` /
+- `gate.js` — `gateLayout()` plus `findHexLiterals` /
   `findUnscopedSelectors` (token-only + scoping gates; also reused by
   `tools/check-ownership.js` for HARD RULE #3).
 - `scaffold.js` — a validated draft → PR files / `.latticepack`.

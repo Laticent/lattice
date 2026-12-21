@@ -60,7 +60,7 @@
       }
     },
     "components": {
-      "html": "components/index.html",
+      "html": "layouts/index.html",
       "eagerJsGz": {
         "soft": 167908,
         "hard": 184139

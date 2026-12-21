@@ -42,7 +42,7 @@ const { NON_RENDER, classifyPath } = require('../lib/conformance/changed-paths')
 /** A gallery, as the selector sees it: file, owning directory, theme pair key. */
 function readGalleries(root = ROOT) {
 	const out = [];
-	const base = path.join(root, 'lib', 'components');
+	const base = path.join(root, 'lib', 'layouts');
 	for (const bucket of fs.readdirSync(base, { withFileTypes: true })) {
 		if (!bucket.isDirectory() || bucket.name.startsWith('_')) continue;
 		for (const comp of fs.readdirSync(path.join(base, bucket.name), { withFileTypes: true })) {
@@ -50,7 +50,7 @@ function readGalleries(root = ROOT) {
 			const file = path.join(base, bucket.name, comp.name, `${comp.name}.gallery.md`);
 			if (!fs.existsSync(file)) continue;
 			const theme = readFrontMatterTheme(fs.readFileSync(file, 'utf8')) || DEFAULT_PALETTE;
-			out.push({ file: path.relative(root, file).split(path.sep).join('/'), dir: `lib/components/${bucket.name}/${comp.name}/`, theme });
+			out.push({ file: path.relative(root, file).split(path.sep).join('/'), dir: `lib/layouts/${bucket.name}/${comp.name}/`, theme });
 		}
 	}
 	// A plugin's kinds keep their galleries beside them (lib/plugins/<plugin>/kinds/<name>/).

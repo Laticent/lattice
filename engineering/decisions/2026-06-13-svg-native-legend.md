@@ -14,8 +14,8 @@ pure-CSS 70/30 rail (`2026-06-11-chart-legend-system.md`).
 box-fit and demoted the legend to an honest **fixed** `--fs-body-compact` after
 proving that `cqh` in `font-size` does **not** track a container the way it does
 in layout properties (the key stayed put while the diagram scaled).
-**Files in scope (spike):** `lib/components/chart/_chart-family/chart-family.js`
-(pie legend emit), `lib/components/chart/_chart-family/chart-family.css` (retire
+**Files in scope (spike):** `lib/layouts/chart/_chart-family/chart-family.js`
+(pie legend emit), `lib/layouts/chart/_chart-family/chart-family.css` (retire
 the 70/30 grid + spine `::before` + legend flex *for piechart*), the two sibling
 render paths (`lattice-emulator.js` inline chart-family block,
 `dist/lattice-runtime.js` mirror) per HARD RULE 1.

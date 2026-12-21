@@ -208,7 +208,7 @@ figure pans, never the page.
   diagram whose floor fits the band is unchanged at desktop widths.
 
 Component contract, slots, and the anti-patterns:
-`lib/components/diagram/diagram/diagram.docs.md`.
+`lib/layouts/diagram/diagram/diagram.docs.md`.
 
 ### What the slide shows while the diagram is still coming
 
@@ -1353,7 +1353,7 @@ label paints about a third of a font-size high. `mermaid.css` fixes that with on
 sets `dominant-baseline: inherit` on every `g`, `a`, `text`, `tspan` and `textPath` in a
 mermaid root that carries no baseline attribute of its own. The rule names no mermaid class,
 so a mermaid upgrade cannot leave it behind. Check it with
-`node tools/audit-svg-baselines.mjs --deck lib/components/diagram/diagram.gallery.md`, which
+`node tools/audit-svg-baselines.mjs --deck lib/layouts/diagram/diagram.gallery.md`, which
 needs WebKit installed. Measurements and the reasoning:
 `engineering/decisions/2026-09-22-webkit-tspan-baseline.md` §8.
 
@@ -1565,7 +1565,7 @@ against a live chip that does not match it.
 |---|---|---|
 | the deck used a GLOBAL `<!-- class: X -->` | only the spot `_class` form was read; the bare form carries forward to the end of the deck | — (no committed deck uses the form) |
 | a directive was QUOTED as prose | a raw text scan can't tell `` `<!-- _class: kpi -->` `` in a bullet from a real one, and the last on a slide wins | `kit/Sample-Deck.md` (slide 3) |
-| a slide held a `$$…$$` equation | its LaTeX was parsed as Markdown, and a lone `=` line is a setext H1 — a boundary under `split: headings` | `lib/components/math/math/math.gallery.md` (16 sections, 17 spans) |
+| a slide held a `$$…$$` equation | its LaTeX was parsed as Markdown, and a lone `=` line is a setext H1 — a boundary under `split: headings` | `lib/layouts/math/math/math.gallery.md` (16 sections, 17 spans) |
 
 **Read that third column precisely.** It names where the RECONSTRUCTION diverged, not
 where a diagram came out wrong. Both live instances land on slides that carry no
@@ -1661,8 +1661,8 @@ Some types accept both. The rendered CSS class is determined by diagram type, no
 
 **Diagnostic recipe (when Mermaid adds a new diagram type).**
 
-1. Add a `title` directive to the diagram in `lib/components/diagram/diagram/diagram.gallery.md`.
-2. Build to HTML via `node lattice.js lib/components/diagram/diagram/diagram.gallery.md ...`.
+1. Add a `title` directive to the diagram in `lib/layouts/diagram/diagram/diagram.gallery.md`.
+2. Build to HTML via `node lattice.js lib/layouts/diagram/diagram/diagram.gallery.md ...`.
 3. Open the HTML in a browser so Mermaid renders the SVG client-side.
 4. Save the post-render DOM (DevTools → Elements → copy outerHTML on the `<svg>`).
 5. Grep for the title text string. Inspect the surrounding `<text>` element's `class` attribute.

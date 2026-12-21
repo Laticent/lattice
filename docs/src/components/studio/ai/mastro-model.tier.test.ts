@@ -28,7 +28,7 @@ describe('mastro-model — embed is worker-only (allowLoad + no main-thread fall
 
 	it('a COLD embedder with allowLoad:false returns null — the hot path never blocks', async () => {
 		// No injected backend and the worker not warm: allowLoad:false must return null
-		// immediately (dedupComponents then ranks lexically) — it only kicks a background
+		// immediately (dedupLayouts then ranks lexically) — it only kicks a background
 		// worker warm, never an awaited/main-thread load.
 		const m = makeModel();
 		expect(await m.embed(['a', 'b'], { allowLoad: false })).toBe(null);

@@ -129,7 +129,7 @@ The LSP insight: a *language's* completion knowledge is editor-agnostic; each
 editor only adapts it. Two layers:
 
 1. **Capability data — IDE-agnostic, manifest-documented.** It already is:
-   manifests → `dist/docs/components.json`, the machine catalog. Keep the
+   manifests → `dist/docs/layouts.json`, the machine catalog. Keep the
    completion vocabulary there so any editor (or agent) consumes one shipped
    file. The pure context detectors in `slide-context.js` are already
    CodeMirror-free and portable.
@@ -146,5 +146,5 @@ doc *is* the contract; the pure core stays portable so editor #2 is cheap.
 - The three moves above, each behind the parity gate and the existing build /
   `check:ownership` / unit + integration gates.
 - `families` and `dataCompletion` documented in the manifest field reference
-  (`lib/components/index.js` header) and validated.
+  (`lib/layouts/index.js` header) and validated.
 - CHANGELOG entry for the manifest fields (a shipped surface).

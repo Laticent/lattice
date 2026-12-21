@@ -145,7 +145,7 @@ below, and it survived one revision past the revert that fixed it.
 
 **The blast radius is far wider than the diff suggests, and the diff cannot show it.** `speakCoda`
 changes narration TEXT on **284 of 3402 slides, across 72 decks** — measured by rendering every
-committed deck under `examples/`, `test/integration/baseline-decks/` and `lib/components/` (329 decks)
+committed deck under `examples/`, `test/integration/baseline-decks/` and `lib/layouts/` (329 decks)
 through `lib/engine`, then running `projectDeckToSpeech` from `origin/main` and from this branch over
 the same sections and counting the slides whose text differs. Only **nine** `.vtt` files are committed
 (`git ls-files '*.vtt'`), so every other deck's captions change silently at export with no golden to

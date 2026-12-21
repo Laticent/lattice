@@ -92,7 +92,7 @@ chip.
 
 CSS in `chart-family.styles.css` styles the skeleton (header padding, body
 flex layout, status pill chrome). Per-component CSS in
-`lib/components/<chart-layout>/<chart-layout>.styles.css` styles the
+`lib/layouts/<chart-layout>/<chart-layout>.styles.css` styles the
 chart's interior.
 
 ---
@@ -466,7 +466,7 @@ of the word "chart", plus a fourth for the bucket folder; `design/design-system.
 §5.5 lays all four side by side.
 
 **A chart's DISPATCH AND FRAMING are a folder drop.** Create
-`lib/components/chart/<name>/` with a manifest carrying a `kernel` block and a
+`lib/layouts/chart/<name>/` with a manifest carrying a `kernel` block and a
 `<name>.transform.js` exporting `transformSection`, then `npm run build`. No
 edit to the dispatch, no array entry, no adapter, no figure-class
 alternation. `test/unit/components/chart-folder-drop.test.js` performs exactly
@@ -480,7 +480,7 @@ miss it — the accessible prose projection
 (`lib/export/image-set.js`, `tools/export-chart-svg.js`), the Studio export's
 clean-SVG list, the scorecard's data layouts (`lib/authoring/scorecard.js`) and
 the docs family picker (`docs/src/lib/families.mjs`). The checklist in
-`design/skills/chart-component.md` names them. Folding them into the manifest is
+`design/skills/chart-kind.md` names them. Folding them into the manifest is
 follow-up work, not something this change did.
 
 `roadmap` is the one member whose body is a `<table>` (or a transposed
@@ -968,7 +968,7 @@ See `engineering/decisions/2026-09-01-manifest-driven-chart-dispatch.md` (and
 
 ## See also
 
-- `lib/components/chart/{progress,timeline-list,piechart,gantt,kanban,radar,quadrant,state-chart,funnel,map,journey,word-cloud,roadmap,matrix-grid}/<name>.docs.md` — per-component contracts and variant catalogs.
+- `lib/layouts/chart/{progress,timeline-list,piechart,gantt,kanban,radar,quadrant,state-chart,funnel,map,journey,word-cloud,roadmap,matrix-grid}/<name>.docs.md` — per-component contracts and variant catalogs.
 - `lib/shared/shared.docs.md` — the contrast: small composable
   modifiers (`compact`, `loose`, `accent`) that compose with all
   layouts, not just chart components.

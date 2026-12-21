@@ -8,7 +8,7 @@
 
 import { deleteAsset, getAsset, listAssets, putAsset } from '@/components/studio/library/asset-store.js';
 import type { PackageCarry } from '@/components/studio/library/package-carry';
-import { renameComponentSelectors } from '@/components/studio/library/reserved-names';
+import { renameLayoutSelectors } from '@/components/studio/library/reserved-names';
 import { renameAssetInSource } from './asset-rename';
 
 // Loaded ON DEMAND (2026-08-17 loading audit §9.2). This module is reached eagerly
@@ -32,12 +32,12 @@ export type StudioComponent = {
 	/** The persisted manifest, minus the fields already hoisted above.
 	 *
 	 *  CARRIED, NOT DROPPED. `saveStudioComponent` has always persisted the FULL
-	 *  manifest — function, form, substance, tags, adapt, capacity, density — and this
+	 *  manifest — purpose, frame, content, tags, adapt, capacity, density — and this
 	 *  mapper used to discard every one of them on the way back out. Nothing noticed
 	 *  while the only reader was a card that shows a name and a bucket; it breaks the
 	 *  moment a component can be REOPENED for editing, because the faculty would seed
 	 *  from its own saved record and silently lose the author's whole contract. */
-	meta: ComponentMeta;
+	meta: LayoutMeta;
 	/** What an imported package carried that this record does not model (its full
 	 *  manifest, a `docs.md`), so exporting it again writes the same files. */
 	pkg?: PackageCarry;
@@ -52,16 +52,16 @@ export type StudioComponent = {
 type ComponentAssetRecord = { id: string; name: string; bucket?: string | null; text?: string; skeleton?: string; manifest?: Record<string, unknown>; pkg?: PackageCarry; addedAt?: number; origin?: 'imported' };
 
 /** The manifest fields worth carrying back, in the shape `saveStudioComponent` takes. */
-export function toMeta(manifest: Record<string, unknown> | undefined): ComponentMeta {
+export function toMeta(manifest: Record<string, unknown> | undefined): LayoutMeta {
 	const m = manifest || {};
-	const out: ComponentMeta = {};
-	for (const k of ['function', 'form', 'substance', 'bucket', 'description'] as const) {
+	const out: LayoutMeta = {};
+	for (const k of ['purpose', 'frame', 'content', 'bucket', 'description'] as const) {
 		if (typeof m[k] === 'string') out[k] = m[k] as string;
 	}
 	if (Array.isArray(m.tags)) out.tags = m.tags.filter((t): t is string => typeof t === 'string');
-	if (m.adapt && typeof m.adapt === 'object') out.adapt = m.adapt as ComponentMeta['adapt'];
-	if (m.capacity && typeof m.capacity === 'object') out.capacity = m.capacity as ComponentMeta['capacity'];
-	if (m.density && typeof m.density === 'object') out.density = m.density as ComponentMeta['density'];
+	if (m.adapt && typeof m.adapt === 'object') out.adapt = m.adapt as LayoutMeta['adapt'];
+	if (m.capacity && typeof m.capacity === 'object') out.capacity = m.capacity as LayoutMeta['capacity'];
+	if (m.density && typeof m.density === 'object') out.density = m.density as LayoutMeta['density'];
 	return out;
 }
 
@@ -70,10 +70,10 @@ function toStudioComponent(a: ComponentAssetRecord): StudioComponent {
 }
 
 /** The full component contract the Studio captures (manifest minus name/skeleton). */
-export type ComponentMeta = {
-	function?: string;
-	form?: string;
-	substance?: string;
+export type LayoutMeta = {
+	purpose?: string;
+	frame?: string;
+	content?: string;
 	bucket?: string;
 	tags?: string[];
 	description?: string;
@@ -96,7 +96,7 @@ export type ComponentMeta = {
  * Pass the id you loaded and the same record is rewritten whatever the name becomes.
  * Omit it and the name-keyed behavior above is unchanged.
  */
-export async function saveStudioComponent(input: { id?: string; name: string; css: string; skeleton: string; meta?: ComponentMeta; pkg?: PackageCarry; origin?: 'imported' }, opts?: { historyLabel?: string }): Promise<StudioComponent> {
+export async function saveStudioComponent(input: { id?: string; name: string; css: string; skeleton: string; meta?: LayoutMeta; pkg?: PackageCarry; origin?: 'imported' }, opts?: { historyLabel?: string }): Promise<StudioComponent> {
 	const meta = input.meta || {};
 	// A SHIPPED name is reserved: a saved `kpi` would restyle every shipped `kpi` slide
 	// in a deck that also used it. The clash saves as `kpi-custom`, with its selectors
@@ -104,12 +104,12 @@ export async function saveStudioComponent(input: { id?: string; name: string; cs
 	// its own slides. The caller compares the returned name with its own and says so.
 	// So is a class the ENGINE owns (`finish`, `print`, `dark`…): a component named `finish`
 	// would restyle every slide carrying a finish. Loaded here, not with the Studio.
-	const { unreservedComponentName } = await import('./library/reserved-classes');
-	const name = unreservedComponentName(input.name);
-	const css = name === input.name ? input.css : renameComponentSelectors(input.css, input.name, name);
+	const { unreservedLayoutName } = await import('./library/reserved-classes');
+	const name = unreservedLayoutName(input.name);
+	const css = name === input.name ? input.css : renameLayoutSelectors(input.css, input.name, name);
 	const skeleton = name === input.name ? input.skeleton : renameAssetInSource(input.skeleton, 'component', input.name, name).source;
 	const manifest: Record<string, unknown> = { name };
-	for (const k of ['function', 'form', 'substance', 'bucket', 'adapt', 'capacity', 'density'] as const) {
+	for (const k of ['purpose', 'frame', 'content', 'bucket', 'adapt', 'capacity', 'density'] as const) {
 		if (meta[k] != null) manifest[k] = meta[k];
 	}
 	if (Array.isArray(meta.tags) && meta.tags.length) manifest.tags = meta.tags;

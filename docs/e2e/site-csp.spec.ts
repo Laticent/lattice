@@ -89,7 +89,7 @@ async function watchViolations(page: Page) {
 // (Not Cadenza or Suono: csp.mjs holds them back by name until a change drives their on-device voices
 // under the policy. The Studio is below, driven through its exports.) The landing page is in the
 // every-page cell below, which walks every route that carries the policy.
-const REPRESENTATIVE = ['/getting-started/', '/comparison/', '/features/', '/plugins/math/learn/', '/libraries/lente/', '/offline/', '/components/chart/bar/', '/plugins/function-plot/', '/playground/'];
+const REPRESENTATIVE = ['/getting-started/', '/comparison/', '/features/', '/plugins/math/learn/', '/libraries/lente/', '/offline/', '/layouts/chart/bar/', '/plugins/function-plot/', '/playground/'];
 
 test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko a page of every kind loads under its strict CSP with no violation', async ({ page }) => {
 	const violations = await watchViolations(page);
@@ -365,7 +365,7 @@ test('every page that carries the CSP loads with no violation', async ({ page })
 // reader sees, then for no violation in any frame.
 test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko a component page’s slide preview renders under the CSP', async ({ page }) => {
 	const violations = await watchViolations(page);
-	await page.goto('/components/chart/bar/');
+	await page.goto('/layouts/chart/bar/');
 	await expect(page.locator(CSP_META)).toHaveCount(1);
 	// The fit agent reveals `.lattice` once it has scaled the slide and the faces are in.
 	const frame = page.frameLocator('iframe').first();
@@ -464,7 +464,7 @@ test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko the Playground live
 test.describe('under the service worker', () => {
 	test.use({ serviceWorkers: 'allow' });
 	test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko the preview pages load with no violation once the service worker controls them', async ({ page }) => {
-		const scriptSrc = /script-src ([^;]*)/.exec(fs.readFileSync(path.join(DIST, 'components', 'chart', 'bar', 'index.html'), 'utf8'))?.[1].split(' ') ?? [];
+		const scriptSrc = /script-src ([^;]*)/.exec(fs.readFileSync(path.join(DIST, 'layouts', 'chart', 'bar', 'index.html'), 'utf8'))?.[1].split(' ') ?? [];
 		const served = new URL(BASE_URL);
 		expect(
 			scriptSrc.filter((o) => o === served.origin || o === `${served.protocol}//${served.hostname}:*`),
@@ -474,7 +474,7 @@ test.describe('under the service worker', () => {
 		await page.goto('/getting-started/');
 		// A page is controlled only from the navigation after the worker activates, so wait for it, then walk.
 		await page.waitForFunction(() => navigator.serviceWorker.ready.then(() => true));
-		for (const route of ['/components/chart/bar/', '/plugins/function-plot/', '/playground/']) {
+		for (const route of ['/layouts/chart/bar/', '/plugins/function-plot/', '/playground/']) {
 			violations.clear();
 			await page.goto(route, { waitUntil: 'load' });
 			expect(await page.evaluate(() => !!navigator.serviceWorker.controller), `${route} is controlled`).toBe(true);

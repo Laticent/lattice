@@ -37,7 +37,7 @@ const core = (): PaneCore => authoring().lintCore as unknown as PaneCore;
  *  lib/core/meta-door.mjs `parsePaneMarker`, and only a record (`<!-- @meta{pane="…"} -->`) or the engine's internal
  *  comment counts: since the cut the door blanks an old `_pane:` / `pane:` comment, so it puts nothing in a pane
  *  (record note §15). The component is the value's first word unless it is `no-title`. */
-function markerComponent(line: string): string | null {
+function markerLayout(line: string): string | null {
 	const read = parsePaneMarker(line);
 	const pane = read?.spelling === 'record' || read?.spelling === 'internal' ? read.pane : null;
 	if (!pane) return null;
@@ -109,11 +109,11 @@ export function panePageOfCaret(chunk: string, deck: string, caretText: string):
 
 /** The components a deck puts in a pane (`<!-- _pane: X -->`, `<!-- {pane="X"} -->`), unique, in order. A saved component
  *  used ONLY in a pane is still used: its CSS has to reach the preview and the export, or the
- *  pane renders unstyled (lib/layout/bridge.js `referencedComponents` reads the same markers). */
-export function paneMarkerComponents(src: string): string[] {
+ *  pane renders unstyled (lib/layout/bridge.js `referencedLayouts` reads the same markers). */
+export function paneMarkerLayouts(src: string): string[] {
 	const out = new Set<string>();
 	for (const line of String(src ?? '').split('\n')) {
-		const cls = markerComponent(line);
+		const cls = markerLayout(line);
 		if (cls) out.add(cls);
 	}
 	return [...out];

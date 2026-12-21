@@ -112,12 +112,12 @@ export function classOptions(catalog) {
 // `vocab` is either the lint vocab (`{ modifierGroups, exclusiveAxes,
 // universalModifiers }`, from lib/authoring/lint.js buildVocab) or, for older
 // callers, a flat array of universal tokens. The group registry is
-// lib/components/index.js MODIFIER_GROUPS; a catalog entry carries the
+// lib/layouts/index.js MODIFIER_GROUPS; a catalog entry carries the
 // component's `variants`, `variantAxes`, `familyModifiers` and
 // `excludedModifiers` (manifest `excludes` + unhosted surfaces, computed at build).
 
 // The component a slide falls back to when it names none (#1292).
-const DEFAULT_COMPONENT = 'content';
+const DEFAULT_LAYOUT = 'content';
 
 const splitTokens = (v) => String(v).split(/\s+/).filter(Boolean);
 
@@ -129,7 +129,7 @@ const splitTokens = (v) => String(v).split(/\s+/).filter(Boolean);
 const RANK = { next: 0, variant: 1, family: 2, present: 4, group: 10, finish: 1000 };
 
 // The surfaces an author can add to any slide by writing them. Mirrors
-// CONTENT_SURFACES in lib/components/surfaces.js (pinned by the parity test).
+// CONTENT_SURFACES in lib/layouts/surfaces.js (pinned by the parity test).
 export const CONTENT_SURFACES = ['heading', 'eyebrow', 'table'];
 
 // What the slide being completed actually contains, as surface names. Reads the
@@ -210,7 +210,7 @@ function groupsOf(vocab) {
 	return [{ name: 'universal', label: 'universal', tokens: [...flat].flatMap(splitTokens), legacy: true }];
 }
 
-// The surface token `t` of group `g` acts on (lib/components/index.js surfaceOf).
+// The surface token `t` of group `g` acts on (lib/layouts/index.js surfaceOf).
 function surfaceOf(g, t) {
 	if (!g.surface) return 'slide';
 	if (typeof g.surface === 'string') return g.surface;
@@ -335,17 +335,17 @@ export function classTokenResult(spot, catalog, vocab, extra = {}) {
 	if (!spot) return { options: [], validFor: WORD };
 	const names = (catalog || []).map((c) => c.name);
 	if (spot.kind === 'class') {
-		const namesComponent = (text) => {
+		const namesLayout = (text) => {
 			const t = String(text || '').toLowerCase();
 			return !t || names.some((n) => n.includes(t));
 		};
-		if (!namesComponent(spot.typed)) {
-			return { options: modifierOptions(DEFAULT_COMPONENT, catalog, vocab, [], extra), validFor: (text) => WORD.test(text) && !namesComponent(text) };
+		if (!namesLayout(spot.typed)) {
+			return { options: modifierOptions(DEFAULT_LAYOUT, catalog, vocab, [], extra), validFor: (text) => WORD.test(text) && !namesLayout(text) };
 		}
-		return { options: classOptions(catalog), validFor: (text) => WORD.test(text) && namesComponent(text) };
+		return { options: classOptions(catalog), validFor: (text) => WORD.test(text) && namesLayout(text) };
 	}
 	if (names.includes(spot.name)) return { options: modifierOptions(spot.name, catalog, vocab, spot.present, extra), validFor: WORD };
-	return { options: modifierOptions(DEFAULT_COMPONENT, catalog, vocab, [spot.name, ...(spot.present || [])], extra), validFor: WORD };
+	return { options: modifierOptions(DEFAULT_LAYOUT, catalog, vocab, [spot.name, ...(spot.present || [])], extra), validFor: WORD };
 }
 
 // Which basemap a `map` slide uses. The world map is the DEFAULT; `us` (alias

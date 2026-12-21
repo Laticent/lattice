@@ -100,8 +100,8 @@ describe('slideTakesTable', () => {
 // layout we decided it did not belong on, and no test fails.
 describe('the curated list stays anchored to real components', () => {
 	it('every withheld name exists in the shipped manifest', () => {
-		const manifest = JSON.parse(readFileSync(join(process.cwd(), '..', 'dist/docs/components.json'), 'utf8')) as { components?: { name?: string }[] };
-		const known = new Set((manifest.components ?? []).map((c) => c.name));
+		const manifest = JSON.parse(readFileSync(join(process.cwd(), '..', 'dist/docs/layouts.json'), 'utf8')) as { layouts?: { name?: string }[] };
+		const known = new Set((manifest.layouts ?? []).map((c) => c.name));
 		expect(known.size).toBeGreaterThan(50); // the manifest actually loaded
 		const missing = TABLE_UNSUITED_NAMES.filter((n) => !known.has(n));
 		expect(missing, 'curated names that no longer match a component').toEqual([]);

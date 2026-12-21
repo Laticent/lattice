@@ -1,7 +1,7 @@
 /**
  * Unit tests for the `video` component: provider detection
  * (lib/core/video-providers.mjs), the transform kernel
- * (lib/components/imagery/video/video.transform.js), and the build-time oEmbed
+ * (lib/layouts/imagery/video/video.transform.js), and the build-time oEmbed
  * resolver (tools/fetch-video-oembed.js) with an injected fetcher (no network).
  *
  * Contract: the video PLUGIN (lib/plugins/video) draws a static <figure class="video-embed lat-media" data-lattice-media="video"> from the
@@ -16,7 +16,7 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { detectProvider } = require('../../../lib/core/video-providers.mjs');
-const video = require('../../../lib/components/imagery/video/video.transform');
+const video = require('../../../lib/layouts/imagery/video/video.transform');
 const plugin = require('../../../lib/plugins/video/video.inline.js');
 const { findTopLevelH2 } = require('@laticent/ordito');
 const { resolveOembed, videoUrlsFromDeck } = require('../../../tools/fetch-video-oembed');

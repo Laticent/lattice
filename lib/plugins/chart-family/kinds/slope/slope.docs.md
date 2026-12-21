@@ -2,7 +2,7 @@
 
 > Two labeled columns joined by one line per entity, so a change in ranking reads as a crossing.
 
-**Function** evidence · **Form** canvas · **Substance** series
+**Purpose** evidence · **Frame** canvas · **Content** series
 
 **Drawn with** `svg` — Lines, endpoint dots, entity names, both values, the leader lines and the two column headers are one `<svg>`. A slopegraph is a geometric claim — a change in ranking IS a crossing — so every element has to sit in one coordinate system rather than be assembled from boxes that happen to line up, and the de-collision pass that keeps two close names apart needs every label's box in those same units.
 
@@ -138,8 +138,8 @@ Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) com
 
 - [`line`](../line/line.docs.md) — three or more points in time — a trend rather than a before/after
 - [`bar`](../bar/bar.docs.md) — one point in time, comparing magnitudes across categories
-- [`stats`](../../../../components/evidence/stats/stats.docs.md) — a row of headline figures with no ranking relationship between them
-- [`big-number`](../../../../components/statement/big-number/big-number.docs.md) — one entity's change is the whole story
+- [`stats`](../../../../layouts/evidence/stats/stats.docs.md) — a row of headline figures with no ranking relationship between them
+- [`big-number`](../../../../layouts/statement/big-number/big-number.docs.md) — one entity's change is the whole story
 - [`piechart`](../piechart/piechart.docs.md) — the claim is share of a whole at one moment, not movement between two
 - [`progress`](../progress/progress.docs.md) — attainment against a target per metric, with no before state
 

@@ -101,7 +101,7 @@ What the search actually cost was **correctness**, in two ways:
 The name existed as the manifest's `name` field, the filename, and the directive.
 `checkThemeRoles` (`tools/check-ownership.js`) keys by filename and **never reads `@theme`
 at all**. All 32 palettes agreed — by discipline, not by machine — while
-`design/skills/theme.md` already told authors the directive "MUST match the filename," a
+`design/skills/palette.md` already told authors the directive "MUST match the filename," a
 promise nothing kept.
 
 ## 4. The model

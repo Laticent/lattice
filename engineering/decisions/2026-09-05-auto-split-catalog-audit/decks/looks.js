@@ -8,7 +8,7 @@ const WORK=process.env.ASAUDIT_WORK || path.join(ROOT,'.scratch','asaudit');
 const fs=require('fs');
 const { renderPage, diffPct }=require('./measure.js');
 const oracle=require(path.join(ROOT,'test/oracle/split-oracle.json')).components;
-const cat=require(path.join(ROOT,'dist/docs/components.json')).components;
+const cat=require(path.join(ROOT,'dist/docs/layouts.json')).components;
 const byName=Object.fromEntries(cat.map(c=>[c.name,c]));
 const PDF=path.join(WORK,'pdf'), TMP=path.join(WORK,'vtmp');
 fs.mkdirSync(TMP,{recursive:true});

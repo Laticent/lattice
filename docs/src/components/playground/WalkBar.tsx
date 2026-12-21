@@ -49,7 +49,7 @@ export function WalkBar(props: {
 }): React.ReactElement {
 	const { index, count, caption, baked, onPrev, onNext, nextLabel, prevDisabled, nextDisabled, notice, mapSlot } = props;
 	return (
-		<nav ref={liftToasts} id="pg-walk" className="pg-walk" aria-label="Component walkthrough" data-map={mapSlot?.on ? '' : undefined}>
+		<nav ref={liftToasts} id="pg-walk" className="pg-walk" aria-label="Layout walkthrough" data-map={mapSlot?.on ? '' : undefined}>
 			<div className="pg-walk-row">
 				<button type="button" className="pg-walk-step" onClick={onPrev} disabled={prevDisabled} aria-label="Prev, previous slide">
 					‹ Prev

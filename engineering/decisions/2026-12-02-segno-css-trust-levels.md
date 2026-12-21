@@ -86,7 +86,7 @@ checkCss(css, {
 | `gateThemeCss` (lib/palette/gate.js): author themes and hand-edited themes (Fabricate), theme imports, themes received in a live session, `lattice packages add`, the installed theme at every CLI render, and `tools/palette-conformance.js` | hostile | `checkCss(css, { trust: 'untrusted', component: null, allowImports })`. The token contract and the non-root-rule advisory stay in the theme gate. |
 | `lib/packages/import-gate.js` (`REFUSING_RULES`): not a reader; it decides which gate findings refuse an import: off-device and script findings, `theme-import` and `skeleton-remote` | hostile | **Unchanged by default.** Today a scope finding makes an imported sheet "worse but not dangerous" and does not refuse it. If imports ran the full `'untrusted'` set they would also refuse scope, shared names, `@page` and `@property`, so components that import cleanly today would be refused in the Studio, in `lattice packages add` and at render. Keeping today's behavior means filtering findings by `check` as it filters by rule now. Decided: unchanged (§ Decided with the owner, 4). |
 | Plugin CSS (`lattice.js`, `lib/cli/lint-deck.js`: `findCssExfil`, `pluginCssRefusal`) | hostile | the fetch and script rows of `'untrusted'`, as today. |
-| Shipped themes and components (`palettes/`, `lib/components/`, `lib/plugins/`) | ours | `'trusted'`. No gate runs on them today; this names what they would pass if one did. |
+| Shipped themes and components (`palettes/`, `lib/layouts/`, `lib/plugins/`) | ours | `'trusted'`. No gate runs on them today; this names what they would pass if one did. |
 | `sanitizeStyleText` | any | unchanged: the sink guard, called at every `<style>` write. |
 
 ## When the checks run, and what they cost

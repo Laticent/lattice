@@ -2,7 +2,7 @@ import { type Completion, type CompletionContext, type CompletionResult, type Co
 import { altFromAssetName } from '@/lib/photo-alt';
 import { PACE_NAMES } from '@/lib/resolve-pace';
 import { contextSources } from '@/playground/context-sources.js';
-import { DATA_SOURCE_COMPONENTS } from '@/playground/data-source-components.js';
+import { DATA_SOURCE_LAYOUTS } from '@/playground/data-source-components.js';
 import { deckSplit, recordCompletion, recordResult, slideBodyAfter, slideClassAt } from '@/playground/slide-context.js';
 import { CHART_FINISH_AXES } from '../../lib/chart-finish-words';
 import { FRONT_MATTER_KEYS, OFFERED_SETTINGS } from '../../lib/front-matter-keys';
@@ -22,7 +22,7 @@ import { STUDIO_LANGUAGES } from './studio-language';
 
 // `variants` onward are the per-component completion data the build-time catalog
 // carries (docs/src/lib/studio-catalog.mjs); a local component has none of them.
-export type CompletionComponent = {
+export type CompletionLayout = {
 	name: string;
 	bucket: string;
 	description: string;
@@ -381,7 +381,7 @@ export function withLazyInlineCore(
  * when nothing applies, so other sources (none, here) can take over.
  */
 export function makeStudioCompletion(
-	components: CompletionComponent[],
+	components: CompletionLayout[],
 	finishValues: string[] = [],
 	finishClasses: string[] = [],
 	// Opt-in vocabularies (existing callers omit → unchanged behavior):
@@ -628,7 +628,7 @@ const lazyDataSource: CompletionSource = (context) => {
 	const doc = context.state.doc;
 	const line = doc.lineAt(context.pos);
 	const info = slideClassAt((n: number) => doc.line(n).text, line.number);
-	if (!info || !DATA_SOURCE_COMPONENTS.includes(info.name)) return null;
+	if (!info || !DATA_SOURCE_LAYOUTS.includes(info.name)) return null;
 	return import('@/playground/data-sources.js').then(({ dataSources }) => {
 		if (context.aborted) return null;
 		for (const source of dataSources) {
@@ -650,7 +650,7 @@ export type FlowchartLoader = () => Promise<{ flowchartCompletions: (md: string)
 export function studioCompletionSources(
 	main: CompletionSource,
 	assets: CompletionSource,
-	catalog: CompletionComponent[] = [],
+	catalog: CompletionLayout[] = [],
 	registers: Record<string, string[]> = {},
 	loadFlowchart?: FlowchartLoader,
 ): CompletionSource[] {

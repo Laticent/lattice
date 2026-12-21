@@ -64,7 +64,7 @@ LumoSearch 1.0 (BM25F with trigram typo tolerance, first published April 2026) a
 - **decks**: 499 decks. 46 are from `exemplars/` (realistic decks by sector), 452 from `examples/` (feature demos,
   READMEs excluded) and one is the baseline gallery. The vault-scale test is ten copies of the same set: 4,990 decks.
 - **docs**: the 63 docs-site pages plus 52 component reference pages.
-- **catalog**: `dist/docs/components.json`.
+- **catalog**: `dist/docs/layouts.json`.
 
 Every document has the same fields: title (weight 3), headings (2), body (1).
 

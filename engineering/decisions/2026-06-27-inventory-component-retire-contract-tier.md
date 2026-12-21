@@ -20,7 +20,7 @@ swapped the look with one class. In practice it had exactly **one** member — t
 This left those four looks as a sibling tier that:
 
 - **No count or doc surfaced** — absent from the 52-component count, from
-  `dist/docs/components.json`, from the component reference, and from the playground
+  `dist/docs/layouts.json`, from the component reference, and from the playground
   autocomplete (only the lint vocab knew the class names).
 - **Broke under Form** (the default). Form wraps a migrated layout's body in
   `.cell-stage`, but the contract layouts weren't in the masthead kernel's registry,
@@ -36,7 +36,7 @@ a bucket + a Function, not a component).
 
 ## Decision
 
-Promote `inventory` to a **real component** (`lib/components/inventory/inventory/`,
+Promote `inventory` to a **real component** (`lib/layouts/inventory/inventory/`,
 the bucket-name == component-name pattern already used by `math/math`, `code/code`,
 `diagram/diagram`). The default look is the numbered **ledger**; `cards`, `timeline`,
 and `editorial` are manifest `variants`. Author `<!-- _class: inventory [variant] -->`.

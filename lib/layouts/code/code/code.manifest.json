@@ -1,0 +1,226 @@
+{
+  "$schema": "../../manifest.schema.json",
+  "name": "code",
+  "align": {
+    "default": "middle",
+    "withCoda": "fill"
+  },
+  "adapt": {
+    "mode": "native",
+    "priority": [
+      "title",
+      "code"
+    ]
+  },
+  "focusAxes": [
+    "line"
+  ],
+  "purpose": "evidence",
+  "bucket": "code",
+  "frame": "canvas",
+  "plugins": { "requires": ["code"] },
+  "content": "prose",
+  "stage": "flow",
+  "tags": [
+    "snippet",
+    "walkthrough",
+    "reference"
+  ],
+  "searchTerms": ["code", "programming", "snippet", "software", "script"],
+  "description": "Single fenced code block as the slide's centerpiece.",
+  "slots": {
+    "title": {
+      "selector": "h2",
+      "match": { "kind": "heading", "level": 2 },
+      "required": true,
+      "description": "Slide heading framing what the code shows."
+    },
+    "code": {
+      "selector": "pre > code",
+      "match": { "kind": "fence" },
+      "required": true,
+      "description": "Fenced code block — language tag drives syntax highlighting."
+    }
+  },
+  "skeleton": "<!-- @meta{code} -->\n\n## What the new endpoint looks like.\n\n```js\napp.post('/api/v2/auth', async (req, res) => {\n  const session = await issueSession(req.body);\n  res.json({ session });\n});\n```\n",
+  "anatomyBlock": "code-canvas",
+  "sample": "<!-- @meta{code} -->\n\n## One block, syntax lit, sized to be read from the back.\n\n```js\n// The code slide holds ONE idea — a function, not a file.\nfunction fitsOnASlide(block) {\n  const lines = block.split('\\n').length;\n  // Ten lines reads from the back row; fourteen is the wall.\n  return lines <= 10 ? 'readable' : lines <= 14 ? 'squinting' : 'split it';\n}\n```\n",
+  "stressDoc": {
+    "summary": "Fourteen lines — the wall for one block.",
+    "sample": "<!-- @meta{code} -->\n\n## Fourteen lines is the wall.\n\n```js\n// At the ceiling: every line still earns its place.\nfunction stressTheFrame(lines) {\n  const budget = 14;      // the hard wall\n  const readable = 10;    // the comfort line\n  if (lines <= readable) return 'fine';\n  if (lines > budget) return 'split it';\n  // Between comfort and the wall, trim:\n  //  - drop imports and boilerplate\n  //  - elide with ... what survives\n  //  - keep the line the talk is about\n  const keep = ['signature', 'branch'];\n  return keep.join(' + ');\n}\n// The frame does not scroll.\n```\n"
+  },
+  "whenToUse": [
+    {
+      "body": "Use when the code IS the slide — an API snippet, a config example, a migration. For comparing two versions, use compare-code."
+    },
+    {
+      "title": "The code is the argument",
+      "body": "When a single snippet answers the question on the slide — the shape of an API call, the surface of a config, the body of a migration. Authoring follows the snippet, not the other way around."
+    },
+    {
+      "title": "Language hint earns the highlight",
+      "body": "Always include the language tag on the fence (```js, ```python, ```sql). The highlighter only triggers when the language is named; without it the slide reads as undifferentiated mono."
+    },
+    {
+      "title": "Fourteen lines is the wall",
+      "body": "The pane holds fourteen lines at landscape and the block does not scroll, so a fifteenth is clipped rather than shrunk. Ten reads comfortably from the back row. Trim ruthlessly — keep imports out, elide bodies with `// ...`, and let the rest of the deck carry the surrounding context. (The number follows the type size: `code` reads at `--fs-body-compact`, one role above the deck's chrome. At `--fs-meta` the pane held sixteen. The step is not one ratio — it is +19.7% at landscape, +17.1% at square and +33.1% at portrait/reel, which is why the portrait budgets fall hardest.)"
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Comparing two versions",
+      "body": "If you need before/after, use compare-code — it gives both snippets parallel framing. code is for a single snippet doing one job."
+    },
+    {
+      "title": "Code-as-decoration",
+      "body": "A screenshot of an IDE or a snippet the audience cannot read defeats the layout. If the code is too long to legibly fit, the slide isn't a code slide — it's a content slide that talks about code."
+    },
+    {
+      "title": "No language hint",
+      "body": "A bare fence renders as undifferentiated mono. Always tag the language so the highlighter and the reviewer both know what they are looking at."
+    }
+  ],
+  "related": [
+    {
+      "name": "compare-code",
+      "when": "before/after snippet comparison"
+    },
+    {
+      "name": "diagram",
+      "when": "the architecture matters more than the code"
+    },
+    {
+      "name": "math",
+      "when": "the equation is the argument, not the implementation"
+    },
+    {
+      "name": "content",
+      "when": "code is one piece of a longer prose explanation"
+    }
+  ],
+  "commonMistakes": [
+    {
+      "mistake": "Fence tagged with the wrong language, e.g. ```js on a Python snippet.",
+      "fix": "Match the fence tag to the actual language exactly. The highlighter keys off the tag alone, not the code's content — a wrong tag mis-highlights every token."
+    },
+    {
+      "mistake": "Shebang, import block, or file-header boilerplate left in as padding before the interesting line.",
+      "fix": "Trim to the lines that carry the point — `whenToUse`/`stressDoc` put the hard wall at fourteen lines, MEASURED by rendering fences of increasing length and detecting the clip (438px pane, 28.67px line-height at landscape), not estimated. `code` declares no enforced capacity budget, so nothing gates this besides the clip itself. Cut scaffolding with `// ...` rather than spending the budget on it."
+    }
+  ],
+  "showcase": {
+    "featured": true
+  },
+  "specimenVoice": true,
+  "split": {
+    "strategy": "code-cards",
+    "axis": "line",
+    "perPage": 12,
+    "intro": "{n} parts",
+    "roles": [
+      "cover",
+      "body"
+    ],
+    "note": "Two seams, tried in order. More than one fenced block -> one <pre> per page, source-sliced so code.styles.css is reused whole. Exactly one block longer than `perPage` -> line-runs of that many lines, each continuation marked (cont.). Under the measured split (the default), the runs follow the measured plan instead: under an authored `venue: phone` every line wraps (at the phone default a code slide keeps laptop type and its narrow-canvas wrap, owner 2026-11-16, lib/core/resolve-venue.js `laptopKeepingToken`), so the split reads each line's height and a block that overflows splits between its lines however few it has (owner, 2026-11-13; fit-everywhere-model.md §23). The single-block case is the one that actually clips, because the canonical code slide IS one block. NO `capacity` BLOCK, DELIBERATELY. `capacity` is an authoring advisory with one consumer, `lattice lint`, and declaring one here is a separate decision about what authors are TOLD: the first version of this manifest carried the component's own documented numbers (8 sweet / 10 soft / 14 hard, from its docs' \"ten lines reads from the back row; fourteen is the wall\") and immediately warned `capacity-crowd` on two committed decks, which is a real finding and not this change's to make. The split reads `split.perPage` and needs no capacity at all. `perPage` is 12 because a SPLIT page also carries the run's heading, its k-of-N rail and its forward pointer: measured at portrait on a short-line listing, 13 lines is clean and 14 overflows, so 12 leaves one line for a heading that wraps to two. What no line cut can fix is a listing whose LINES are too long for the box -- that clips horizontally and rings, which is the honest terminal. Built 2026-09-13; the treatment had said 'PROPOSED' since the catalog was written."
+  },
+  "pane": {
+    "side": false,
+    "stack": 50,
+    "budget": {
+      "axis": "line",
+      "basis": "editorial",
+      "stack": {
+        "sweet": 6,
+        "hard": 8
+      },
+      "note": "Code lines at the code type size: a stacked band is short. Judgment: the calibration rig has no element builder for this component."
+    }
+  },
+  "venueCapacity": {
+    "axis": "line",
+    "at": "wide",
+    "lines": {
+      "bare": {
+        "laptop": 15,
+        "huddle": 12,
+        "conference": 9,
+        "hall": 8
+      },
+      "eyebrow": {
+        "laptop": 13,
+        "huddle": 11,
+        "conference": 8,
+        "hall": 7
+      },
+      "insight": {
+        "laptop": 11,
+        "huddle": 9,
+        "conference": 6,
+        "hall": 5
+      },
+      "eyebrowInsight": {
+        "laptop": 10,
+        "huddle": 8,
+        "conference": 5,
+        "hall": 4
+      },
+      "headed": {
+        "2": {
+          "bare": {
+            "laptop": 13,
+            "huddle": 11,
+            "conference": 8,
+            "hall": 6
+          },
+          "eyebrow": {
+            "laptop": 12,
+            "huddle": 9,
+            "conference": 7,
+            "hall": 5
+          },
+          "insight": {
+            "laptop": 9,
+            "huddle": 7,
+            "conference": 5,
+            "hall": 4
+          },
+          "eyebrowInsight": {
+            "laptop": 8,
+            "huddle": 6,
+            "conference": 4,
+            "hall": 2
+          }
+        },
+        "3": {
+          "bare": {
+            "laptop": 11,
+            "huddle": 9,
+            "conference": 6,
+            "hall": 5
+          },
+          "eyebrow": {
+            "laptop": 10,
+            "huddle": 8,
+            "conference": 5,
+            "hall": 4
+          },
+          "insight": {
+            "laptop": 8,
+            "huddle": 6,
+            "conference": 4,
+            "hall": 2
+          },
+          "eyebrowInsight": {
+            "laptop": 6,
+            "huddle": 4,
+            "conference": 2,
+            "hall": 1
+          }
+        }
+      }
+    }
+  },
+  "gesture": {
+    "archetype": "media"
+  }
+}

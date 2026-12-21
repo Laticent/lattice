@@ -2,7 +2,7 @@
 
 > A free-form flowchart: shapes, groups and lines, written as a list.
 
-**Function** progression · **Form** canvas · **Substance** graph
+**Purpose** progression · **Frame** canvas · **Content** graph
 
 **Drawn with** `hybrid` — Shapes, line labels and group titles are authored as a list and emitted as an HTML measuring harness; the browser pass measures it in the deck's own fonts, lays the chart out with Trama (the graph-chart library the state chart shares) and paints every mark into the `<svg>`. Once painted the harness leaves layout, so a drawn slide is SVG in practice; it is hybrid because the harness is what shows until the pass runs, or where it cannot.
 
@@ -160,8 +160,8 @@ Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) com
 ## Related components
 
 - [`state-chart`](../state-chart/state-chart.docs.md) — a finite-state machine: states, the events between them, a start and an end
-- [`diagram`](../../../../components/diagram/diagram/diagram.docs.md) — you need Mermaid's full grammar: sequence, class or entity diagrams, or a flowchart with subgraph directions and styles this grammar does not cover
-- [`list-steps`](../../../../components/progression/list-steps/list-steps.docs.md) — a linear procedure with no branching and no lines worth drawing
+- [`diagram`](../../../../layouts/diagram/diagram/diagram.docs.md) — you need Mermaid's full grammar: sequence, class or entity diagrams, or a flowchart with subgraph directions and styles this grammar does not cover
+- [`list-steps`](../../../../layouts/progression/list-steps/list-steps.docs.md) — a linear procedure with no branching and no lines worth drawing
 - [`roadmap`](../roadmap/roadmap.docs.md) — parallel workstreams across phases, where time is the axis
 
 ## Demo deck

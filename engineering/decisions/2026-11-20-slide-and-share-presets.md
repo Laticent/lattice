@@ -75,7 +75,7 @@ script under "Reproduce" below) lets the owner switch deck preset, slide layout 
   choosing a different one, which is still within this rule.
 - **Which layouts accept each token is still open.** Of the 16 tokens in §3.1, five are in
   `universalGroups` (`dark`, `silent`, `scale-l`, `scale-xl`, `no-treatment`) and one is in
-  `semiUniversalVariants` (`accent`), in `dist/docs/components.json` `vocabularies`. The other
+  `semiUniversalVariants` (`accent`), in `dist/docs/layouts.json` `vocabularies`. The other
   ten (`rule-accent`, `eyebrow-bar`, `flat`, `with-spectrum-card`, `spectrum-card-solid`,
   `tint-spotlight`, `tint-ambient`, `no-spectrum`, `no-finish`, `no-heading-rule`) are listed
   only in `modifierGroups` (rule, eyebrow, lift, card rail, decoration, switches). The build
@@ -87,7 +87,7 @@ script under "Reproduce" below) lets the owner switch deck preset, slide layout 
 
 | Option | What the source says | Buys | Costs |
 |---|---|---|---|
-| **A. A class token expanded in the shared kernel** (recommended) | `<!-- _class: cards-grid look-spotlight -->` | The slide remembers its look; "Spotlight · 1 change" is exact; the CLI, Studio and agents all read one word; matches `preset:` | An engine change: the class reader must expand `look-*` before every consumer sees the token list, and the lint vocabulary, Studio serializer and `components.json` must learn the family |
+| **A. A class token expanded in the shared kernel** (recommended) | `<!-- _class: cards-grid look-spotlight -->` | The slide remembers its look; "Spotlight · 1 change" is exact; the CLI, Studio and agents all read one word; matches `preset:` | An engine change: the class reader must expand `look-*` before every consumer sees the token list, and the lint vocabulary, Studio serializer and `layouts.json` must learn the family |
 | B. The Studio writes the tokens | `<!-- _class: cards-grid accent rule-accent with-spectrum-card … -->` | No engine change | The slide forgets which look it came from. Up to 7 tokens on the class line. The change count has to be guessed by matching, and is wrong after any hand edit. This is the option the owner rejected for decks in 2026-09-26 §2 |
 
 ### 3.4 How many looks (fork F2)
@@ -159,7 +159,7 @@ bridge.
 ## 7. What building it owes
 
 - **Slide looks (first PR).** The kernel expansion of `look-*` (HARD RULE #1: one place every
-  render path reads the class list through), the lint vocabulary and `components.json`, the
+  render path reads the class list through), the lint vocabulary and `layouts.json`, the
   Studio serializer and provenance (`slide-directives`, `slide-provenance.ts`) so a dial over a
   look counts as a change, the Basic tier's Look tiles on the shared preview pool, the docs
   (`lib/base/base.docs.md`, `design/skills/restyle-deck.md`, `design/skills/studio.md`), a

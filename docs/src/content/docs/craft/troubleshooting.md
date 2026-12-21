@@ -61,7 +61,7 @@ the selectors say, and the engine is unlayered. Remove the wrapper.
 **A heading will not take your styling.**
 The heading is not in the stage. It lives in the masthead Cell, which the
 engine owns — `> .cell-stage h2` matches nothing.
-[Component anatomy](/craft/components/anatomy/).
+[Layout anatomy](/craft/components/anatomy/).
 
 **Your rule works, but only on some slides.**
 Ten layouts compose as a sovereign Frame and have no `.cell-stage` element. If
@@ -108,7 +108,7 @@ declared a capacity without a `stressDoc`.
 
 **Your tags were rejected.**
 Three to five, each from the controlled vocabulary — `TAG_GROUPS` in
-`lib/components/index.js` — and each shared with at least one other
+`lib/layouts/index.js` — and each shared with at least one other
 component. An invented word fails at load; a real term nothing else uses
 fails the clustering gate. They also have to say something the axes do not:
 `["statement", "canvas"]` just repeats the manifest.

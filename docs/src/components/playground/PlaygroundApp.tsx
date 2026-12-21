@@ -23,17 +23,17 @@ import { createFrameScheduler } from '@/lib/frame-scheduler';
 import type { FocusHub } from '@/lib/fuoco/hub';
 import { notify, notifyAction, notifySticky } from '@/lib/notify';
 import {
-	adjacentComponent,
+	adjacentLayout,
 	BACKUP_KEY,
 	type Catalog,
-	COMPONENT_KEY,
 	classTokenLine,
-	detectComponent,
+	detectLayout,
 	FOCUS_KEY,
 	fingerprint,
 	HANDOFF_KEY,
 	INSERTED_HASH_KEY,
 	isPristine,
+	LAYOUT_KEY,
 	LENS_KEY,
 	loadClassReader,
 	MAP_KEY,
@@ -42,7 +42,7 @@ import {
 	readHandoff,
 	readingSlideIndex,
 	readPlan,
-	resolveComponent,
+	resolveLayout,
 	resolvePlanStep,
 	resolveStartupView,
 	SEARCH_KEY,
@@ -316,33 +316,33 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	const { catalog, components, lenses, galleryGroups, themeBase, runtimeUrl, engineUrl, dagreUrl, palettes, finishes, lintVocab: lintVocabProp, starter, plansBase, galleriesBase, bakeCaption } = data;
 	const lintVocab = React.useMemo(() => (typeof lintVocabProp === 'string' ? JSON.parse(lintVocabProp) : lintVocabProp), [lintVocabProp]);
 
-	// Two component states, one rule each (2026-07-05 decision §4): `draftComponent`
-	// is DERIVED — what detectComponent reads out of the live editor, possibly '' when
+	// Two component states, one rule each (2026-07-05 decision §4): `draftLayout`
+	// is DERIVED — what detectLayout reads out of the live editor, possibly '' when
 	// the draft holds no recognized component (the honest "detached" state the old
-	// `currentName` could never reach). `readerComponent` is the PERSISTED pointer —
+	// `currentName` could never reach). `readerLayout` is the PERSISTED pointer —
 	// it changes only on an explicit pick and survives reloads, so a pasted
 	// plain-markdown draft can never wipe the remembered component.
-	const [draftComponent, setDraftComponent] = React.useState('');
-	const [readerComponent, setReaderComponent] = React.useState(() => {
+	const [draftLayout, setDraftLayout] = React.useState('');
+	const [readerLayout, setReaderLayout] = React.useState(() => {
 		try {
-			return resolveComponent(catalog, localStorage.getItem(COMPONENT_KEY)).name;
+			return resolveLayout(catalog, localStorage.getItem(LAYOUT_KEY)).name;
 		} catch {
-			return resolveComponent(catalog, null).name;
+			return resolveLayout(catalog, null).name;
 		}
 	});
 	// The pointer as last written, for a pick to hand its walk: a pick writes the pointer before the plan loads, so a
 	// plan that fails to load puts back the one the pick replaced (`startWalk`'s `revertTo`).
-	const pointerRef = React.useRef(readerComponent);
+	const pointerRef = React.useRef(readerLayout);
 	// The component whose walk LANDED last (or the boot's): what a failed pick puts back. Not `pointerRef`, which an earlier
 	// pick still loading has already moved to a component nobody is reading, and not the walk on screen, which is a deck
 	// and names no component when a gallery is open.
-	const settledRef = React.useRef(readerComponent);
+	const settledRef = React.useRef(readerLayout);
 	/** Point the persisted pointer at `name`: the label the picker shows in Explore, and the key a reload reads. */
-	const rememberComponent = React.useCallback((name: string) => {
+	const rememberLayout = React.useCallback((name: string) => {
 		pointerRef.current = name;
-		setReaderComponent(name);
+		setReaderLayout(name);
 		try {
-			localStorage.setItem(COMPONENT_KEY, name);
+			localStorage.setItem(LAYOUT_KEY, name);
 		} catch {
 			/* private mode */
 		}
@@ -529,7 +529,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	// persisted pointer — the two never fight because only picks write the
 	// pointer. While EXPLORING, the walked component is the truth (the draft may
 	// hold something else entirely — it is not on screen).
-	const currentName = view === 'read' ? readerComponent : draftComponent || readerComponent;
+	const currentName = view === 'read' ? readerLayout : draftLayout || readerLayout;
 
 	const frameRef = React.useRef<HTMLIFrameElement>(null);
 	// Live in-preview chart detail: hover/tap a chart mark in the rendered preview to reveal its
@@ -1427,15 +1427,15 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	}, []);
 
 	// ── Picker sync (reflect what the editor holds — honestly) ──────────────────
-	// The clear case is real: detect→null empties draftComponent so the picker
+	// The clear case is real: detect→null empties draftLayout so the picker
 	// shows the truth instead of the last component it happened to see. It NEVER
 	// writes the persisted pointer. The Variant select snaps only when the
 	// `_class` token line actually changed — a keystroke in a body paragraph can
 	// no longer reset a user-chosen variant to 'default'.
 	const syncPickers = React.useCallback(() => {
 		const src = getSource();
-		const det = detectComponent(catalog, src);
-		setDraftComponent(det ? det.name : '');
+		const det = detectLayout(catalog, src);
+		setDraftLayout(det ? det.name : '');
 		const line = classTokenLine(src);
 		if (lastClassLineRef.current !== line) {
 			lastClassLineRef.current = line;
@@ -1633,7 +1633,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	// it blank until you manually toggle to Preview — and even then the reveal races
 	// a browser-dependent ResizeObserver (blank on iOS Safari). Auto-switching routes
 	// the pick through the same proven reveal path galleries already use.
-	const onPickComponent = React.useCallback(
+	const onPickLayout = React.useCallback(
 		(name: string) => {
 			if (!catalog[name]) return;
 			// A PICK IS A BROWSE ACTION, IN BOTH MODES — it shows you that component. Reported
@@ -1654,7 +1654,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			// "pick a component". That is a legibility win, not a preservation guarantee.
 			//
 			// WHY NOT LOAD THE GALLERY INTO THE EDITOR INSTEAD — that was tried first, and it
-			// fights the model rather than fitting it. `draftComponent` is DERIVED by detecting
+			// fights the model rather than fitting it. `draftLayout` is DERIVED by detecting
 			// the component from the source, and detection reads the first slide, which on a
 			// gallery is the gallery's own title slide. So the picker renamed itself "title",
 			// and applying the explicit pick last fixed it only until a reload re-derived the
@@ -1690,10 +1690,10 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			// What goes back is the component last SETTLED (`settledRef`), not the pointer as last written: an earlier pick
 			// whose plan has not landed already moved the pointer to a component nobody is reading.
 			const revertTo = settledRef.current;
-			rememberComponent(name);
+			rememberLayout(name);
 			void startWalkRef.current(name, null, { revertTo });
 		},
-		[catalog, split.expand, rememberComponent],
+		[catalog, split.expand, rememberLayout],
 	);
 
 	// Open a deck's source in Explore. Shared by the curated decks (looked up in the page's props)
@@ -1786,19 +1786,19 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	// Reset reads the DRAFT's component at click time; when the draft holds none
 	// (exactly the state the honest clear case creates) it falls back to the
 	// persisted pointer — named in the confirm, never a dead button (decision §4).
-	const resetTarget = draftComponent || readerComponent;
+	const resetTarget = draftLayout || readerLayout;
 	const onResetExample = React.useCallback(async () => {
 		// The draft's own component needs the class reader; without it the reset would fall back to the stored pointer.
 		await loadClassReader().catch(() => {});
-		const name = detectComponent(catalog, getSource())?.name || readerComponent;
+		const name = detectLayout(catalog, getSource())?.name || readerLayout;
 		if (!(name && catalog[name])) {
-			setStatusLine('Pick a component first.', true);
+			setStatusLine('Pick a layout first.', true);
 			return;
 		}
 		backupDraft(`Reset to the ${name} example`);
 		recordInsert(catalog[name].sample);
 		applyDeck(catalog[name].sample);
-	}, [catalog, getSource, readerComponent, applyDeck, setStatusLine, backupDraft, recordInsert]);
+	}, [catalog, getSource, readerLayout, applyDeck, setStatusLine, backupDraft, recordInsert]);
 
 	// Undo restores the parked draft (the toast's one-tap escape hatch).
 	const onUndoRestore = React.useCallback(() => {
@@ -2145,14 +2145,14 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			if (seq !== deckPickSeqRef.current) return false;
 			if (!plan) {
 				// A PICK THE SERVER SAID IS NOT THERE puts the pointer back. A pick wrote the pointer before its plan loaded
-				// (`onPickComponent`), so it goes back to the component last settled: a reload then opens it, and the picker
+				// (`onPickLayout`), so it goes back to the component last settled: a reload then opens it, and the picker
 				// names it. A newer pick already returned above, so this never undoes one. When NO walk is on screen (the pick
 				// came before the boot's own walk landed, and superseded it), that component is walked again, so the reader is
 				// not left with an empty Explore and an address that lost its `?c=`. ONLY on an answer (`planMissingRef`): a
 				// fetch that threw is most often the reload itself aborting it, and putting the pointer back then would write
 				// the old component as the page unloads, the very race the early write closes (playground-state.spec.ts, #3586).
 				if (revertTo !== undefined && revertTo !== name && planMissingRef.current.has(name)) {
-					rememberComponent(revertTo);
+					rememberLayout(revertTo);
 					if (walkRef.current === null) void startWalkRef.current(revertTo, null, { warm: viewRef.current !== 'read' });
 				}
 				// The designed 404 path: the staged tree was rewritten by a deploy while
@@ -2166,7 +2166,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				return false;
 			}
 			const planSource = plan.slides.map((s) => s.md).join('\n\n---\n\n');
-			rememberComponent(name);
+			rememberLayout(name);
 			settledRef.current = name;
 			// EXPLORE ENTERED BEFORE ANY WALK HAD LANDED shows what the editor holds when it is not the plan, the same
 			// answer `setViewMode` gives once a walk exists (its save-back). Without this the answer to one click on
@@ -2194,11 +2194,11 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			// warm-up and lands Explore itself (`setViewMode`).
 			if (viewRef.current === 'read' && !warm) freshRender();
 			// Prefetch the continuation so "Next component" never stalls.
-			const next = adjacentComponent(walkOrder, name, 1);
+			const next = adjacentLayout(walkOrder, name, 1);
 			if (next) void fetchPlan(next);
 			return true;
 		},
-		[fetchPlan, freshRender, walkOrder, getSource, rememberComponent],
+		[fetchPlan, freshRender, walkOrder, getSource, rememberLayout],
 	);
 	startWalkRef.current = startWalk;
 	const stepWalk = React.useCallback(
@@ -2227,20 +2227,20 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			// Off either end of a component plan: the continuous read crosses into
 			// the adjacent component (forward → its title; backward → its close).
 			if (w.kind === 'plan') {
-				const adj = adjacentComponent(walkOrder, w.plan.name, dir);
+				const adj = adjacentLayout(walkOrder, w.plan.name, dir);
 				if (adj) void startWalk(adj, dir === 1 ? null : 'LAST');
 			}
 		},
 		[scrollWalk, startWalk, walkOrder],
 	);
-	const jumpComponent = React.useCallback(
+	const jumpLayout = React.useCallback(
 		(dir: 1 | -1) => {
 			const w = walkRef.current;
-			const current = w?.kind === 'plan' ? w.plan.name : readerComponent;
-			const adj = adjacentComponent(walkOrder, current, dir);
+			const current = w?.kind === 'plan' ? w.plan.name : readerLayout;
+			const adj = adjacentLayout(walkOrder, current, dir);
 			if (adj) void startWalk(adj, null);
 		},
-		[readerComponent, startWalk, walkOrder],
+		[readerLayout, startWalk, walkOrder],
 	);
 	/** Whether the document the frame holds is already `source`: the last render wrote it, and a plan walk (a component
 	 *  gallery) is not a deck the frame was ever asked to hold. Then switching Edit and Explore needs no rewrite. */
@@ -2343,7 +2343,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 					if (walkRef.current) {
 						if (reusableFrame(exploreSourceRef.current, walkRef.current.kind)) void render(false);
 						else freshRender();
-					} else void startWalk(readerComponent, null, { keepEditedDraft: true });
+					} else void startWalk(readerLayout, null, { keepEditedDraft: true });
 				};
 				// Reveal the preview pane SYNCHRONOUSLY before the render measures the
 				// iframe (the mobile 0-width FIT trap — same ordering as applyDeck).
@@ -2412,7 +2412,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			// re-fit after layout so the filmstrip scales to the new box.
 			requestAnimationFrame(() => frameRef.current?.contentWindow?.__latticeFit?.());
 		},
-		[freshRender, render, reusableFrame, readerComponent, startWalk, backupDraft, getSource, setSource, coverPreview, settleRealign],
+		[freshRender, render, reusableFrame, readerLayout, startWalk, backupDraft, getSource, setSource, coverPreview, settleRealign],
 	);
 
 	// ── The one-shot handoff (all three external writers land here) ─────────────
@@ -2516,15 +2516,15 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 		// page whose seed did not run at all.
 		const boot = readBootHandoff();
 		if (boot !== null) hasHandoff = boot;
-		let target = readerComponent;
+		let target = readerLayout;
 		if (url.c) {
-			const r = resolveComponent(catalog, url.c);
+			const r = resolveLayout(catalog, url.c);
 			target = r.name;
 			// The address outranks the stored pointer at boot, so it is the pointer now: a pick whose plan then fails puts
 			// back the component the address opened, not the one storage held before.
 			pointerRef.current = r.name;
 			settledRef.current = r.name;
-			setReaderComponent(r.name);
+			setReaderLayout(r.name);
 			if (r.fallback) setWalkNotice(`“${url.c}” is not a component any more — showing ${r.name}.`);
 		}
 		const v = exploreAvailable ? resolveStartupView({ hasHandoff, savedView, urlView: url.view, source: src, insertedHash: ih }) : 'edit';
@@ -2629,14 +2629,14 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 		const write = () => {
 			const { pathname, hash, search } = window.location;
 			if (view === 'read' && walk?.kind === 'plan') {
-				// A PICK WHOSE PLAN IS STILL ON THE WIRE owns the address. The pick records `readerComponent` at once
+				// A PICK WHOSE PLAN IS STILL ON THE WIRE owns the address. The pick records `readerLayout` at once
 				// and flips to Explore, but `walk` is the previous component's plan until the new one lands, so this
 				// wrote `?c=<previous>` — and a reload in that window honored the URL over the stored pick and came back
 				// on the old component (playground-state.spec.ts at 390px under load). Name the pick, from its first
 				// slide; the landing re-runs this effect with the real position.
-				const pending = walk.plan.name !== readerComponent;
+				const pending = walk.plan.name !== readerLayout;
 				const s = pending ? null : (walk.plan.slides[walk.index]?.kind ?? null);
-				const c = pending ? readerComponent : walk.plan.name;
+				const c = pending ? readerLayout : walk.plan.name;
 				// `history.state` passes through: it holds the back controller's marker (overlay-back.ts STATE_KEY) while a
 				// sheet is open, and `null` wiped it, so a sheet opened just before this write lost its back entry's owner.
 				window.history.replaceState(window.history.state, '', pathname + withPlaygroundQuery(search, { c, view: 'read', s }) + hash);
@@ -2648,7 +2648,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 		};
 		const t = setTimeout(write, SCROLL_IDLE_MS);
 		return () => clearTimeout(t);
-	}, [view, walk, readerComponent]);
+	}, [view, walk, readerLayout]);
 
 	// The tour's mode hook: guided-tour steps declare the mode their target
 	// needs and revealStep dispatches `pg-set-view` (playground-tour.js).
@@ -2714,7 +2714,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				if (!dir) return;
 				e.preventDefault();
 				userInputAtRef.current = Date.now();
-				jumpComponent(dir as 1 | -1);
+				jumpLayout(dir as 1 | -1);
 				return;
 			}
 			const action = shellKeyAction(e, e.target as Element | null);
@@ -2726,7 +2726,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			else if (action === 'first') gotoIndex(0);
 			else if (action === 'last') gotoIndex(Number.MAX_SAFE_INTEGER);
 		},
-		[stepWalk, jumpComponent, gotoIndex],
+		[stepWalk, jumpLayout, gotoIndex],
 	);
 
 	/** One-finger horizontal flick → a step, via the kernel's rule. A gesture that ever
@@ -3180,8 +3180,8 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	const walkSlide = walk?.kind === 'plan' ? walk.plan.slides[walk.index] : null;
 	const stepValue = walkSlide?.kind ?? '';
 	const walkAtEnd = walk != null && walk.index >= walkCount - 1;
-	const walkNextComp = walk?.kind === 'plan' && walkAtEnd ? adjacentComponent(walkOrder, walk.plan.name, 1) : null;
-	const walkPrevComp = walk?.kind === 'plan' && walk.index === 0 ? adjacentComponent(walkOrder, walk.plan.name, -1) : null;
+	const walkNextComp = walk?.kind === 'plan' && walkAtEnd ? adjacentLayout(walkOrder, walk.plan.name, 1) : null;
+	const walkPrevComp = walk?.kind === 'plan' && walk.index === 0 ? adjacentLayout(walkOrder, walk.plan.name, -1) : null;
 	const onWalkChip = React.useCallback((key: string) => {
 		const w = walkRef.current;
 		if (w?.kind !== 'plan') return;
@@ -3306,12 +3306,12 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 							lenses={lenses}
 							current={currentName}
 							pending={!hydrated || !classReaderReady}
-							detached={!draftComponent}
+							detached={!draftLayout}
 							query={pickerQuery}
 							onQueryChange={onPickerQuery}
 							lensId={pickerLens}
 							onLensChange={onPickerLens}
-							onPick={onPickComponent}
+							onPick={onPickLayout}
 						/>
 					</div>
 					<div className="pg-picker pg-step-picker">

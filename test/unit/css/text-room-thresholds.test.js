@@ -89,13 +89,13 @@ test('the shared column tokens exist', () => {
 
 test('each tier-1 layout carries a text-room rule', () => {
   const TIER_1 = [
-    'lib/components/inventory/agenda/agenda.styles.css',
-    'lib/components/inventory/checklist/checklist.styles.css',
-    'lib/components/inventory/list/list.styles.css',
-    'lib/components/progression/list-steps/list-steps.styles.css',
-    'lib/components/legal/statute-stack/statute-stack.styles.css',
-    'lib/components/legal/regulatory-update/regulatory-update.styles.css',
-    'lib/components/legal/authority-chain/authority-chain.styles.css',
+    'lib/layouts/inventory/agenda/agenda.styles.css',
+    'lib/layouts/inventory/checklist/checklist.styles.css',
+    'lib/layouts/inventory/list/list.styles.css',
+    'lib/layouts/progression/list-steps/list-steps.styles.css',
+    'lib/layouts/legal/statute-stack/statute-stack.styles.css',
+    'lib/layouts/legal/regulatory-update/regulatory-update.styles.css',
+    'lib/layouts/legal/authority-chain/authority-chain.styles.css',
   ];
   const missing = TIER_1.filter((f) => !/@container\s+lattice\s*\(width </.test(stripComments(fs.readFileSync(path.join(ROOT, f), 'utf8'))));
   assert.deepEqual(missing, []);

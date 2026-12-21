@@ -586,7 +586,7 @@ slide; G is rejected on 116KB for what CSS does for free.
   regex against the shipped walker over every tracked `.md` file (48 of them carry a fence):
   identical spans and bodies everywhere except three DOCS that were substituting their own
   teaching examples — `engineering/mermaid.md`,
-  `lib/components/diagram/diagram/diagram.docs.md`, `changelog/pre-release-archive.md` — plus
+  `lib/layouts/diagram/diagram/diagram.docs.md`, `changelog/pre-release-archive.md` — plus
   the new demo deck. Backed by the direct check as well: `examples/a11y.md` exports a
   BYTE-IDENTICAL `.html` sidecar from a `git archive` of the merge-base against this branch.
 

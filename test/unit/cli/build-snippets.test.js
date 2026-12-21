@@ -16,7 +16,7 @@ const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { buildSnippets, serialize, OUT_FILE } = require('../../../tools/build-snippets');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 
 describe('build-snippets', () => {
   describe('buildSnippets', () => {
@@ -38,9 +38,9 @@ describe('build-snippets', () => {
     test('body is an array of strings, one per line, no trailing empty', () => {
       const m = {
         name: 'demo',
-        function: 'inventory',
-        form: 'grid',
-        substance: 'structure',
+        purpose: 'inventory',
+        frame: 'grid',
+        content: 'structure',
         description: 'demo',
         skeleton: 'line1\nline2\nline3\n',
       };
@@ -52,9 +52,9 @@ describe('build-snippets', () => {
     test('body preserves intentional blank lines inside the skeleton', () => {
       const m = {
         name: 'demo',
-        function: 'inventory',
-        form: 'grid',
-        substance: 'structure',
+        purpose: 'inventory',
+        frame: 'grid',
+        content: 'structure',
         description: 'demo',
         skeleton: '<!-- _class: demo -->\n\n## Heading.\n\n- One\n- Two\n',
       };
@@ -73,7 +73,7 @@ describe('build-snippets', () => {
     // skeletons inserted wrong (`$410M` became tab stop 410, `$0` the final cursor, `$y$` an empty variable). Every `$` and
     // `\\` is escaped now, so undoing VS Code's escaping gives back the manifest's skeleton exactly.
     test('every snippet inserts its skeleton exactly: no bare `$`, and unescaping gives the skeleton back', () => {
-      const manifests = require('../../../lib/components').loadAll();
+      const manifests = require('../../../lib/layouts').loadAll();
       const snippets = buildSnippets(manifests);
       for (const m of manifests) {
         const { body, scope } = snippets[`lattice: ${m.name}`];

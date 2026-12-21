@@ -14,7 +14,7 @@ import { CHROME, gotoStudio, livePreview, setEditorContent } from './studio-fixt
 // docs/src/components/studio/article-projection.ts). `check:render`'s reading pass guards the
 // same sheet on a bare page; this spec is the real surface, READ_ARTICLE_CSS and the app
 // around it included (HARD RULE #23).
-const GALLERY = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../lib/components/chart/chart.gallery.md'), 'utf8');
+const GALLERY = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../../lib/layouts/chart/chart.gallery.md'), 'utf8');
 /** The gallery's own title (its first `# ` heading), which the header's deck chip shows once the deck lands. */
 const GALLERY_TITLE = (GALLERY.match(/^# (.+)$/m)?.[1] ?? '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 

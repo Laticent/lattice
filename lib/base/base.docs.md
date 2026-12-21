@@ -112,7 +112,7 @@ subtitle, Key Insight, below-note, header, footer and page number; only the body
   `@meta{rows, class=ratio-35-65}` (`layout=columns` is the long form). The ratio
   is a class word like any other, so it takes a dash, never a slash: `60/40` is not a valid CSS
   class name, sets no ratio, and `lattice lint` gives the rewrite. They are components
-  like any other (`lib/components/arrangement/`), of a special kind: a HOST, whose body is two other
+  like any other (`lib/layouts/arrangement/`), of a special kind: a HOST, whose body is two other
   components (manifest `hosts: panes`). The ratio and `no-spine` are its modifiers; other words
   in the same `class=` (`dark`) apply to the slide as they always do. A second component named
   in the host's `class=` is ignored — each pane names its own.
@@ -164,7 +164,7 @@ subtitle, Key Insight, below-note, header, footer and page number; only the body
   `no-spine` to drop it (`<!-- @meta{columns, class=no-spine} -->`) — a photo pane's own edge
   usually separates it already.
 - **Which component can go in a pane, and at what share, is measured.** Each manifest's `pane`
-  field records the least share it reads at side by side and stacked (`dist/docs/components.json`
+  field records the least share it reads at side by side and stacked (`dist/docs/layouts.json`
   carries it). A table needs 35% side by side, a KPI row 65%, code only stacks, and a whole-slide
   frame (a title, a divider) never goes in a pane.
 - **A pairing that does not fit is never drawn.** If both panes fit the other direction at the same
@@ -419,7 +419,7 @@ overview keep the insight under the figure, and the chart is drawn for the room 
 for about 18 words.
 
 Don't derive the answer from that paragraph — read `authoring.blocks` in
-`dist/docs/components.json`, which is generated from the same predicate the RENDER
+`dist/docs/layouts.json`, which is generated from the same predicate the RENDER
 uses (`rendersBeat`, `lib/core/coda.js`), and which the deck lint's
 `block-unsupported` rule and Compose's grammar gutter also read (#1651).
 
@@ -482,7 +482,7 @@ The history of these lists — claims that protected selectors nothing emitted
 (`diagram`, `big-number`, `code`), and the ones that looked dead and were not
 (`matrix-grid`, `state-chart`) — is in
 `engineering/decisions/2026-09-01-universal-coda-registers.md`. Read
-`authoring.blocks` in `dist/docs/components.json` for the per-component answer
+`authoring.blocks` in `dist/docs/layouts.json` for the per-component answer
 rather than deriving it from either list here (#1651).
 
 **On Marp, both blocks need the runtime.** The coda is built by the same kernel in
@@ -598,7 +598,7 @@ annotation IS a below-note — the same trailing paragraph, in the same `.cell-c
 band, promoted by the same kernel under the same rule (it must follow a structural
 block). All the register does is style it differently when the paragraph's only
 content is an `_italic_` span. So there is one predicate, `rendersBeat`, and one
-answer: read `authoring.blocks` in `dist/docs/components.json` and if it lists
+answer: read `authoring.blocks` in `dist/docs/layouts.json` and if it lists
 `below-note`, the annotation works there too.
 
 This paragraph used to say something else, and the correction is worth keeping.
@@ -1889,7 +1889,7 @@ names its own layout — that is what makes `class: no-note` or `class: safe`
 useful. It is also why it may not name a component: `class: kpi` plus a slide's
 own `cards-grid` layout would leave two layouts on one section, with CSS source
 order picking the winner. A component name there is **ignored**, and the deck
-linter says so (`deck-wide-component`). Name the layout per slide, or once for a
+linter says so (`deck-wide-layout`). Name the layout per slide, or once for a
 run of them:
 
 ```markdown
@@ -2021,5 +2021,5 @@ always removed): `engineering/decisions/2026-10-12-library-media-assets.md` § E
   semi-universal, layout-specific) and the rules manifests follow.
 - `lib/shared/shared.docs.md` — the semi-universal modifiers
   (`compact`, `loose`, `accent`) that compose with most layouts.
-- `lib/components/<name>/<name>.docs.md` — per-component contracts
+- `lib/layouts/<name>/<name>.docs.md` — per-component contracts
   including layout-specific variants.

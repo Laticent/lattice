@@ -92,7 +92,7 @@ So the derivations moved down to `lib/core` and both surfaces read them:
 | `chart-values.js` | `_chart-family/cartesian.js` | none — a MOVE, so `lib/core` can parse a pill |
 
 `chart-values.js` is the one that was not optional. `lib/core` reaches into
-`lib/components` **nowhere** (measured: not one module), and `parseValue` carries
+`lib/layouts` **nowhere** (measured: not one module), and `parseValue` carries
 four sign spellings, a magnitude table and a separator rule written against real
 decks pasted out of French and German spreadsheets. A second copy in the narrator
 would have been a defect waiting to come back, so the parser moved down a layer and
@@ -588,7 +588,7 @@ bullet slides in the tree narrate identically before and after, and the refusal
 fires on none of them.
 
 *(An earlier draft said "one slide in the tree carries an indent this refuses, a
-`docs/public/components.md` fragment". A checker found that file is generated and
+`docs/public/layouts.md` fragment". A checker found that file is generated and
 untracked, and that it carries none of the refusal shapes. The real answer is
 stronger than the one that was written — the sentence was a guess dressed as a
 measurement, in a section about exactly that.)*

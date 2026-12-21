@@ -141,7 +141,7 @@ ADR is the historical record of the original plan; the live fact is B-only.
 ## 6. First-class Form — the `lib/forms/` manifest
 
 The model becomes a **single source of truth the engine reads**, generated
-beside `dist/docs/components.json` (reusing the component manifest
+beside `dist/docs/layouts.json` (reusing the component manifest
 infrastructure — HARD RULE 15):
 
 ```
@@ -263,7 +263,7 @@ never creates). Co-locating it is a pure relocation, mirroring the established
 **component** pattern exactly:
 
 - A **component** keeps its kernel co-located —
-  `lib/components/<bucket>/<name>/<name>.transform.js` (exports
+  `lib/layouts/<bucket>/<name>/<name>.transform.js` (exports
   `applyToRenderedHtml`) — and a thin registry adapter `lib/transformers/<name>.js`
   adds the DOM mirror + the `{name, selector, applyToHtml, applyToDom}` shape
   (see `featured.js`, `compare-code.js`). The masthead Cell was the one registry

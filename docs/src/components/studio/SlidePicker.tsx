@@ -12,7 +12,7 @@ import { NEW_SLIDE } from './deck-ops';
 import { SLIDE_PICKER_DIALOG, slidePickerTitle } from './panel-shells';
 import { PooledThumbFace, PreviewPool } from './preview-pool';
 import { type PickerItem, Tile, type TileFit } from './SlidePickerTile';
-import { componentLooks, lookSample } from './slide-variants';
+import { layoutLooks, lookSample } from './slide-variants';
 import { loadPickerView, loadSettings, type PickerView, SETTINGS_EVENT, savePickerView } from './studio-store';
 
 // The add-slide GALLERY — the canonical "insert a slide" surface, replacing the
@@ -39,16 +39,16 @@ import { loadPickerView, loadSettings, type PickerView, SETTINGS_EVENT, savePick
 
 export type { PickerItem } from './SlidePickerTile';
 
-// Back-compat alias: StudioShell's `insertComponents` and the editor completions
+// Back-compat alias: StudioShell's `insertLayouts` and the editor completions
 // used this name when the type lived in InsertComponent.tsx.
-export type ComponentEntry = PickerItem;
+export type LayoutEntry = PickerItem;
 
-// `arrangement` is the pane hosts' own group (docs/src/lib/families.mjs FUNCTION_ORDER says why).
-const FUNCTION_ORDER = ['anchor', 'statement', 'inventory', 'comparison', 'progression', 'evidence', 'imagery', 'arrangement'];
+// `arrangement` is the pane hosts' own group (docs/src/lib/families.mjs PURPOSE_ORDER says why).
+const PURPOSE_ORDER = ['anchor', 'statement', 'inventory', 'comparison', 'progression', 'evidence', 'imagery', 'arrangement'];
 // Which family pills fold into "More ▾" first when the row runs out of room: least used first.
 // Measured over the 387 decks in examples/ and exemplars/ (3,146 slides with a `_class:`) on
 // 2026-11-23: anchor 25%, evidence 22%, statement 17%, inventory 14%, progression 9%,
-// comparison 8%, imagery 3%, arrangement 2%. The pills that stay keep FUNCTION_ORDER, the order of
+// comparison 8%, imagery 3%, arrangement 2%. The pills that stay keep PURPOSE_ORDER, the order of
 // the bands below them; usage decides only who leaves.
 const FOLD_FIRST = ['arrangement', 'imagery', 'comparison', 'progression', 'inventory', 'statement', 'evidence', 'anchor'];
 // Module constants, so PillTabs' measuring effect does not re-run on every render of the gallery.
@@ -77,40 +77,40 @@ const tileKey = (bandKey: string, name: string) => (bandKey === 'blank' || bandK
 
 // The grouping lens for browse mode — Keynote-style bands by the purpose axis. Built
 // locally (not via families.mjs) so the picker carries no extra data dependency.
-const FUNCTION_LENS: Lens = {
-	id: 'function',
-	label: 'Function',
-	field: 'function',
-	order: FUNCTION_ORDER.map((k) => ({ key: k, label: cap(k) })),
+const PURPOSE_LENS: Lens = {
+	id: 'purpose',
+	label: 'Purpose',
+	field: 'purpose',
+	order: PURPOSE_ORDER.map((k) => ({ key: k, label: cap(k) })),
 };
 
 // component-search's hay()/subScore assume a full CatalogItem and call
-// `it.tags.join(' ')` — a local component (no components.json row) arrives with
-// tags/substance/form UNDEFINED and would throw or mis-group. Normalize EVERY item
+// `it.tags.join(' ')` — a local component (no layouts.json row) arrives with
+// tags/content/frame UNDEFINED and would throw or mis-group. Normalize EVERY item
 // (catalog and local) before it reaches the search core, filling safe defaults.
 function toCatalogItem(it: PickerItem): CatalogItem {
 	return {
 		name: it.name,
 		bucket: it.bucket || 'local',
-		function: it.function || (it.bucket === 'local' ? 'local' : ''),
-		form: it.form || '',
-		substance: it.substance || '',
+		purpose: it.purpose || (it.bucket === 'local' ? 'local' : ''),
+		frame: it.frame || '',
+		content: it.content || '',
 		family: '',
 		familyLabel: '',
 		description: it.description || '',
-		purpose: it.purpose || '',
+		lead: it.lead || '',
 		tags: it.tags ?? [],
 		searchTerms: it.searchTerms ?? [],
 		variants: it.variants ?? [],
 	};
 }
 
-const BLANK: PickerItem = { name: 'Blank', bucket: '', description: 'Start from an empty slide.', skeleton: NEW_SLIDE, purpose: 'A clean content slide — a heading and a line to replace.' };
+const BLANK: PickerItem = { name: 'Blank', bucket: '', description: 'Start from an empty slide.', skeleton: NEW_SLIDE, lead: 'A clean content slide — a heading and a line to replace.' };
 
 export type SlidePickerProps = {
 	open: boolean;
 	onOpenChange: (v: boolean) => void;
-	/** insertComponents from StudioShell — saved local components first, then the catalog. */
+	/** insertLayouts from StudioShell — saved local components first, then the catalog. */
 	items: PickerItem[];
 	options: SingleSlideOptions;
 	/** Deck front-matter, prepended to each preview for theme/size parity. */
@@ -151,7 +151,7 @@ function SlidePickerImpl({ open, onOpenChange, items, options, frontMatter, pale
 	const bp = useBreakpoint();
 	const compact = bp === 'mobile';
 	const [query, setQuery] = React.useState('');
-	const [facet, setFacet] = React.useState<string | null>(null); // single-select function filter
+	const [facet, setFacet] = React.useState<string | null>(null); // single-select purpose filter
 	const [detail, setDetail] = React.useState<PickerItem | null>(null);
 	const [expanded, setExpanded] = React.useState<string | null>(null); // component name whose looks are open
 	const searchRef = React.useRef<HTMLInputElement>(null);
@@ -194,8 +194,8 @@ function SlidePickerImpl({ open, onOpenChange, items, options, frontMatter, pale
 
 	const byName = React.useMemo(() => new Map(items.map((i) => [i.name, i])), [items]);
 	const catalogItems = React.useMemo(() => items.map(toCatalogItem), [items]);
-	// The distinct function values actually present, in canonical order — the filter chips.
-	const functions = React.useMemo(() => FUNCTION_ORDER.filter((f) => items.some((i) => i.function === f)), [items]);
+	// The distinct purpose values actually present, in canonical order — the filter chips.
+	const purposes = React.useMemo(() => PURPOSE_ORDER.filter((f) => items.some((i) => i.purpose === f)), [items]);
 
 	const q = query.trim().toLowerCase();
 	const searching = q.length >= 2;
@@ -203,7 +203,7 @@ function SlidePickerImpl({ open, onOpenChange, items, options, frontMatter, pale
 	// Compose FILTER → SEARCH → GROUP on the shared core. The spelling index is built over
 	// the FACET-FILTERED pool (not the whole catalog) so the fuzzy-typo fallback can't
 	// leak in results from other functions while a filter chip is active.
-	const pool = React.useMemo(() => (facet ? catalogItems.filter((c) => c.function === facet) : catalogItems), [catalogItems, facet]);
+	const pool = React.useMemo(() => (facet ? catalogItems.filter((c) => c.purpose === facet) : catalogItems), [catalogItems, facet]);
 	// The index is built over the WHOLE catalog and the facet filter is applied to the
 	// RESULTS, not the corpus. Indexing the filtered pool made `match` relative to whatever
 	// survived the chip, so a narrow pool manufactured a near-top runner-up for anything:
@@ -213,7 +213,7 @@ function SlidePickerImpl({ open, onOpenChange, items, options, frontMatter, pale
 	// pre-filter was there for (a fuzzy hit from another function still cannot appear).
 	const index = React.useMemo(() => makeSearchIndex(catalogItems), [catalogItems]);
 	const allHits = React.useMemo(() => rankedHitsFor(catalogItems, index, query, { intent: intentSearch }), [catalogItems, index, query, intentSearch]);
-	const hits = React.useMemo(() => (facet ? (allHits?.filter((h) => h.item.function === facet) ?? null) : allHits), [allHits, facet]);
+	const hits = React.useMemo(() => (facet ? (allHits?.filter((h) => h.item.purpose === facet) ?? null) : allHits), [allHits, facet]);
 	const ranked = React.useMemo(() => hits?.map((h) => h.item) ?? null, [hits]);
 	// Match strength by component name — rendered on the tile only when the natural-language
 	// pass produced the ordering (the exact and fuzzy passes have no comparable score).
@@ -256,14 +256,14 @@ function SlidePickerImpl({ open, onOpenChange, items, options, frontMatter, pale
 		return m;
 	}, [hits, q]);
 
-	// Browse-mode bands (no query): Blank · Recent · Your components · function bands.
+	// Browse-mode bands (no query): Blank · Recent · Your layouts · purpose bands.
 	const bands = React.useMemo(() => {
 		if (searching) return null;
 		const out: { key: string; label: string; items: PickerItem[] }[] = [];
 		if (pane) {
 			// Two bands, by what picking does to the pane: the ones that read it as it stands first,
 			// the pane's own component leading them, then the ones that start it with an example.
-			const ordered = groupBy(pool, FUNCTION_LENS).flatMap((g) => g.items.map((ci) => byName.get(ci.name)).filter((x): x is PickerItem => !!x));
+			const ordered = groupBy(pool, PURPOSE_LENS).flatMap((g) => g.items.map((ci) => byName.get(ci.name)).filter((x): x is PickerItem => !!x));
 			const current = ordered.filter((i) => i.name === pane.current);
 			const keeps = ordered.filter((i) => i.name !== pane.current && pane.fit[i.name] === 'keeps');
 			const fresh = ordered.filter((i) => i.name !== pane.current && pane.fit[i.name] !== 'keeps');
@@ -276,9 +276,9 @@ function SlidePickerImpl({ open, onOpenChange, items, options, frontMatter, pale
 			const recentItems = recent.map((n) => byName.get(n)).filter((x): x is PickerItem => !!x).slice(0, 6);
 			if (recentItems.length) out.push({ key: 'recent', label: 'Recent', items: recentItems });
 			const locals = items.filter((i) => i.bucket === 'local');
-			if (locals.length) out.push({ key: 'local', label: 'Your components', items: locals });
+			if (locals.length) out.push({ key: 'local', label: 'Your layouts', items: locals });
 		}
-		for (const g of groupBy(pool, FUNCTION_LENS)) {
+		for (const g of groupBy(pool, PURPOSE_LENS)) {
 			const mapped = g.items.map((ci) => byName.get(ci.name)).filter((x): x is PickerItem => !!x && x.bucket !== 'local');
 			if (mapped.length) out.push({ key: g.key, label: g.label, items: mapped });
 		}
@@ -302,7 +302,7 @@ function SlidePickerImpl({ open, onOpenChange, items, options, frontMatter, pale
 	}, [ranked, byName]);
 
 	const count = searching ? flat.length : facet ? pool.length : items.length;
-	const facetTabs = React.useMemo(() => [{ value: 'all', label: 'All' }, ...functions.map((f) => ({ value: f, label: cap(f) }))], [functions]);
+	const facetTabs = React.useMemo(() => [{ value: 'all', label: 'All' }, ...purposes.map((f) => ({ value: f, label: cap(f) }))], [purposes]);
 	// A component's variants that match the current query — the looks a variant-term
 	// search is surfacing under their parent (e.g. "insight" → quote's insight-* looks).
 	const matchedLooks = (it: PickerItem) => (searching ? (it.variants ?? []).filter((v) => v.toLowerCase().includes(q)) : []);
@@ -358,7 +358,7 @@ function SlidePickerImpl({ open, onOpenChange, items, options, frontMatter, pale
 			value={query}
 			onChange={setQuery}
 			onClear={() => setQuery('')}
-			placeholder={pane ? (compact ? 'Search components…' : `Search ${items.length} components that fit this pane — a name, or what it should show…`) : compact ? 'Search slides…' : intentSearch ? `Search ${items.length} slides — a name, or what you want to say…` : `Search ${items.length} slides — name, bucket, or what it's for…`}
+			placeholder={pane ? (compact ? 'Search layouts…' : `Search ${items.length} layouts that fit this pane — a name, or what it should show…`) : compact ? 'Search slides…' : intentSearch ? `Search ${items.length} slides — a name, or what you want to say…` : `Search ${items.length} slides — name, bucket, or what it's for…`}
 			label="Search slides"
 			className="flex-1"
 			// The desktop placeholder already carries the whole catalog's count; the read-out is for a
@@ -372,7 +372,7 @@ function SlidePickerImpl({ open, onOpenChange, items, options, frontMatter, pale
 		<>
 			{/* Desktop/tablet: search on top. A phone gets it in the dock instead. */}
 			{!compact && <div className="flex items-center gap-2 px-4 pt-3 sm:px-5">{searchField}</div>}
-			{functions.length > 0 && (
+			{purposes.length > 0 && (
 				/* `PillTabs`, not the bespoke `FilterChip` this used to render. Calling these
 				   "filters" made them look like a different KIND of control from the tabs in
 				   Settings, Workspace and the Library — but the behavior is single-select with
@@ -441,7 +441,7 @@ function SlidePickerImpl({ open, onOpenChange, items, options, frontMatter, pale
 				</PreviewPool>
 			</div>
 
-			{/* Detail rail — prose on demand (the highlighted slide's purpose). Hidden on a
+			{/* Detail rail — prose on demand (the highlighted slide's lead line). Hidden on a
 			    phone: `detail` is set by hover/focus, and a touch screen has no hover, so it
 			    sat there showing its static placeholder hint as a permanent 46px band —
 			    directly above the search dock, i.e. two stacked bars, one of them inert. */}
@@ -449,7 +449,7 @@ function SlidePickerImpl({ open, onOpenChange, items, options, frontMatter, pale
 				{detail ? (
 					<>
 						<span className="shrink-0 font-mono text-[12.5px] font-semibold text-[var(--text-heading)]">{detail.name}</span>
-						<span className="min-w-0 flex-1 truncate text-[12.5px] text-muted-foreground">{detail.purpose || detail.description}</span>
+						<span className="min-w-0 flex-1 truncate text-[12.5px] text-muted-foreground">{detail.lead || detail.description}</span>
 						{detail.bucket && detail.bucket !== 'local' && <span className="shrink-0 font-mono text-[10.5px] uppercase tracking-wide text-muted-foreground">{detail.bucket}</span>}
 					</>
 				) : (
@@ -539,7 +539,7 @@ function SlidePickerImpl({ open, onOpenChange, items, options, frontMatter, pale
 // mini-tile, windowed. Inserting one writes the variant's own documented slide (lookSample).
 function LooksPanel({ item, looksFilter, onInsertLook, options, frontMatter, paletteOverride, extraTheme, modeOverride }: { item: PickerItem; looksFilter?: string[]; onInsertLook: (it: PickerItem, token: string) => void; options: SingleSlideOptions; frontMatter?: string; paletteOverride?: string; extraTheme?: { name: string; css: string }; modeOverride?: 'light' | 'dark' }) {
 	const looks = React.useMemo(() => {
-		const all = componentLooks(item.variants);
+		const all = layoutLooks(item.variants);
 		if (looksFilter?.length) return all.filter((l) => l.token === '' || looksFilter.includes(l.token));
 		return all;
 	}, [item.variants, looksFilter]);

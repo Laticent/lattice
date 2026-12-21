@@ -31,7 +31,7 @@ None with the owner. The word for the whole look stays `theme` (event e8d63337).
    - done when: all gates and `--check` R2–R7 are clean
    - evidence: pixel check against R6
    - verify: one `checker` review, then commit signed picard and push
-2. **P2 · R8 `lib/components` → `lib/layouts`**, manifest fields, routes with redirects
+2. **P2 · R8 `lib/layouts` → `lib/layouts`**, manifest fields, routes with redirects
 3. **P3 · R9 prose, one changeset, release notes**
 4. **P4 · R10 CI `--check` step and evidence**, then the decision card and labels rename
 

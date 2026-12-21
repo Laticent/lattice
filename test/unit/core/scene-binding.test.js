@@ -23,7 +23,7 @@ const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const engine = require('../../../lib/engine');
 const { narrateChartScript } = require('../../../lib/core/chart-narration.js');
-const { componentDir, loadAll } = require('../../../lib/components');
+const { layoutDir, loadAll } = require('../../../lib/layouts');
 const { ARCHETYPES, gestureOf } = require('../../../lib/core/gesture.js');
 const { execSync } = require('node:child_process');
 const { ownClassOf } = require('../../helpers/slide-class.js');
@@ -58,7 +58,7 @@ const loose = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
  * unmarked roadmap bet), each of which would have left its slide dark.
  */
 function corpusDecks() {
-	const files = execSync("git ls-files 'lib/components/**/*.md' 'lib/plugins/*/kinds/**/*.md' 'examples/*.md' 'test/integration/baseline-decks/*.md'", { cwd: ROOT }).toString().trim().split('\n');
+	const files = execSync("git ls-files 'lib/layouts/**/*.md' 'lib/plugins/*/kinds/**/*.md' 'examples/*.md' 'test/integration/baseline-decks/*.md'", { cwd: ROOT }).toString().trim().split('\n');
 	return files.map((file) => {
 		const src = fs.readFileSync(path.join(ROOT, file), 'utf8');
 		const head = src.match(/^---\n[\s\S]*?\n---\n/);
@@ -192,7 +192,7 @@ test('every component\'s gesture finds its structure on every gallery slide', as
 	await eachWithParser(loadAll(), (m, dom) => {
 		const g = SCENES[m.name];
 		if (!g) return; // the declaration test above reports it
-		const dir = componentDir(m);
+		const dir = layoutDir(m);
 		const file = dir && path.join(dir, `${m.name}.gallery.md`);
 		if (!file || !fs.existsSync(file)) {
 			problems.push(`${m.name}: no gallery to check its structure against`);
@@ -226,7 +226,7 @@ test('every component\'s gesture finds its structure on every gallery slide', as
 });
 
 test('the manifest schema names exactly the archetypes the defaults define', () => {
-	const schema = require('../../../lib/components/manifest.schema.json');
+	const schema = require('../../../lib/layouts/manifest.schema.json');
 	const { ARCHETYPE_NAMES } = require('../../../lib/core/gesture.js');
 	assert.deepEqual([...schema.properties.gesture.properties.archetype.enum].sort(), [...ARCHETYPE_NAMES].sort());
 });

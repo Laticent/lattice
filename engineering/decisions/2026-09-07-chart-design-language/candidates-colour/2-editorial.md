@@ -641,7 +641,7 @@ the work is counted here.
 
 **What collapses.** There are **112 direct references to a numbered categorical
 slot** (`--chart-cat-N-{hue,ink,fill}`) across **19 files** in
-`lib/components/chart/`. The majority are 6- or 8-row rotations — funnel's six
+`lib/layouts/chart/`. The majority are 6- or 8-row rotations — funnel's six
 `nth-of-type` bands, piechart's six wedges, line's six series inks, stacked-bar's
 six names, timeline-list's six dots, matrix-grid's eight rows, quadrant's four
 cells — and they collapse into the one 8-row family block. A handful are

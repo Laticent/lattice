@@ -36,13 +36,13 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **What those seven actually clip, and why it was blessed rather than fixed:** the
   per-component gallery composes each variant's `<!-- _footer: -->` as
   `label · name variant — summary`, where `summary` is the variant's full
-  documentation sentence from the manifest (`tools/build-component-docs.js`). The
+  documentation sentence from the manifest (`tools/build-layout-docs.js`). The
   standard frame's footer is single-line chrome (`white-space: nowrap; overflow:
   hidden; text-overflow: ellipsis`), and 136 characters do not fit its 1187px. The
   ellipsis is the frame's designed answer for a long footer — `probeContentClipped`
   classifies it `chromeOnly` and `probeSectionOverflow` deliberately stopped counting
   it as geometric spill in `fa181c9` — and the summary ships in full in
-  `dist/docs/components.md`, the manifest and the docs site. **Shortening it is a
+  `dist/docs/layouts.md`, the manifest and the docs site. **Shortening it is a
   change to the GENERATOR**, which would regenerate 58 galleries and their committed
   light/dark PDFs, so it is its own pass (HARD RULE #18's off-path rule), not
   something to fold into a baseline bless.
@@ -455,7 +455,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   `align-content` gives each line its own height (`cards-grid`, `verdict-grid`,
   `pricing`), and actively harmful where the clamped box then centers its own content —
   it moves the overflow INSIDE the frame, where the stage clip can no longer catch it
-  and no gate can see it. `lib/components/evidence/kpi/kpi.styles.css` carries that
+  and no gate can see it. `lib/layouts/evidence/kpi/kpi.styles.css` carries that
   regression in full (#1277). Pair it with a `safe` alignment wherever the box centers.
   The measurement that decides it is the deepest INK versus the box: ink inside means
   chrome-only damage and the clamp is right; ink outside means the content genuinely

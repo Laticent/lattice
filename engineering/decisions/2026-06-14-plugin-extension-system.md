@@ -79,7 +79,7 @@ produced this note; key file:line anchors inline below.)
 
 - **The component manifest (#1)** is zero-registration and *projected*: one
   `*.manifest.json` is the single source for the machine catalog
-  (`dist/docs/components.json`), the LFM grammar (`grammar.json`), human docs,
+  (`dist/docs/layouts.json`), the LFM grammar (`grammar.json`), human docs,
   galleries, VS Code snippets, editor autocomplete, and the linter vocabulary.
   Adding a CSS-only component touches **no** central file.
 - **The transformer registry (#2)** is inversion-of-control: one ordered
@@ -89,7 +89,7 @@ produced this note; key file:line anchors inline below.)
 
 **The other four are the informality.** The sharpest example is the chart family
 (#3): a clean outer registry wrapping a **hard-coded `if/else if` switch**
-(`lib/components/chart/_chart-family/chart-family.js:633-730`) plus a layout
+(`lib/layouts/chart/_chart-family/chart-family.js:633-730`) plus a layout
 array (`:26`), a hand-`require` list (`:50-94`), and a body-class alternation
 regex that must name every figure class (`:735`). Adding one chart = **four
 hand-edits to one file** — the exact lock-step problem the outer registry was
@@ -135,7 +135,7 @@ the model must make *declared* rather than implicit:
    (mermaid/function-plot); and *none* (KaTeX vendors its own sheet).
 4. **Structure** — components are zero-registration; transforms and integrations
    are hand-wired; enums are frozen arrays duplicated between
-   `lib/components/index.js` and `manifest.schema.json`.
+   `lib/layouts/index.js` and `manifest.schema.json`.
 
 *(Two honesty bugs to fix in passing: `highlight-js.docs.md`'s token table has
 **two phantom rows** — `--hljs-name`, `--hljs-meta` — that aren't in the real
@@ -383,7 +383,7 @@ format is no exception). A major LPM bump obligates: a one-release alias window
 ### Performance — discovery is build-time-frozen
 
 Discovery is **not** a per-render cost. The loader runs at build time and freezes
-a generated registry (exactly as `dist/docs/components.json` is generated today);
+a generated registry (exactly as `dist/docs/layouts.json` is generated today);
 all three render paths consume the frozen registry, so the runtime/DOM path pays
 **zero** discovery or manifest-parse cost. "Zero-registration" describes the
 *authoring* experience, never a hot-path scan.
@@ -396,7 +396,7 @@ The *schema* is third-party-ready; the *loader* stays first-party for 1.0.
   versioned plugin API**), `deps: { "function-plot": "^1.25" }`, and
   `trust: "first-party"`. These fields exist now so nothing has to change shape
   later.
-- 1.0 discovery loads only first-party `lib/components/**`. A later phase adds
+- 1.0 discovery loads only first-party `lib/layouts/**`. A later phase adds
   `node_modules/lattice-plugin-*` discovery and an execution **sandbox** (the
   hard part: plugins run arbitrary code across three render paths, one of them
   headless Chromium). `trust` is the hook that gates it.
@@ -436,11 +436,11 @@ schema models both a uniform chart kernel *and* function-plot's
 `exec: browser-inflate` + `renderPaths: ["engine","runtime"]`, the model is
 proven across its real stress axes before anything freezes.
 1. Add the optional `render` block to `manifest.schema.json` + `validate()`
-   (`lib/components/index.js`) **together** — the schema is
+   (`lib/layouts/index.js`) **together** — the schema is
    `additionalProperties: false`, so a `render` block without the matching schema
    property is a *hard* validation failure that breaks every manifest load, not a
    silently-ignored field. Build a **build-time-frozen** registry from manifests
-   (`loadRenderContracts()`), generated like `components.json`.
+   (`loadRenderContracts()`), generated like `layouts.json`.
 2. **Ratify the adapter interface contract** (the section above) — the real
    deliverable. Replace chart-family's hard-coded switch/array/`bodyRE` with a
    generic dispatcher that calls each kernel's uniform `transformSection`
@@ -510,8 +510,8 @@ answered by the `order.phase` ladder — `deck` runs after `section`; the
 - Research basis: render-path map, transformer/chart-family map, component
   manifest contract, and the four-integration comparative profile (this
   session). Key anchors: `lib/transformers/registry.js`,
-  `lib/components/chart/_chart-family/chart-family.js:26-735`,
-  `lib/components/index.js`, `lib/integrations/markdown-it/plugins.js`,
+  `lib/layouts/chart/_chart-family/chart-family.js:26-735`,
+  `lib/layouts/index.js`, `lib/integrations/markdown-it/plugins.js`,
   `lib/engine/math.js`, `lib/runtime/index.js`.
 - Sibling standard: [`LFM 1.0`](../../spec/LFM-1.0.md) and its decision note
   [`2026-06-13-lfm-standard.md`](2026-06-13-lfm-standard.md) — same "profile,

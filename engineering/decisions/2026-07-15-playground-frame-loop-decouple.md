@@ -119,7 +119,7 @@ should-fix and two nits:
   readied (flash/thrash + a possible `previewState` mismatch). Fixed: `clearTimeout` before
   each re-arm, restoring one pending retry. (Startup-only, self-healing, but a real
   regression — closed.)
-- **off-path, logged (#18) — a stale path reference.** `lib/components/chart/_chart-family/
+- **off-path, logged (#18) — a stale path reference.** `lib/layouts/chart/_chart-family/
   mark-detail.js` has a JSDoc comment pointing at the old `drawing-board-chart-interact.js`
   path. It sits in `lib/` (bundled into `lattice-runtime.js` / `lattice-emulator.js`), so
   editing even a one-word comment trips the stale-`dist` gate and would force a full engine

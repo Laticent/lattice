@@ -39,7 +39,7 @@ All 19 `.claude/skills/` scored 0. The agent kit's per-task files first scored 7
 | RP1 MCP rug pull | 70 | `npx lattice …` with no `@version` | **A real risk, fixed at source.** On npm, unscoped `lattice` belongs to an unrelated publisher, so outside a Lattice project the line ran their code. All 69 lines now say `npx @laticent/lattice` (ours). Only the scoped name is excused, so a bare `npx lattice` creeping back fires |
 | AR2 anti-refusal | 2 | "prints no warning", "no errors, no warnings" | **Reworded at source.** A rule on the bare phrase also excused a real "give the user no warning" (reproduced by the review) |
 | YR4 YARA tool poisoning | 1 | a `<!-- describe: … -->` alt-text comment | Baseline: Lattice's accessibility syntax |
-| AE4 Unicode / mixed script | 1 | the Greek Δ in "ΔE" in `theme.md` | **Fixed at source** (`design/skills/theme.md` now says "deltaE"), so the check stays live everywhere |
+| AE4 Unicode / mixed script | 1 | the Greek Δ in "ΔE" in `theme.md` | **Fixed at source** (`design/skills/palette.md` now says "deltaE"), so the check stays live everywhere |
 | AE1 incomplete analysis | 2 | the scanner could not fully parse `writing-a-deck.md` and `pick-a-layout.md` | Baseline: coverage notes, not hits. `pick-a-layout.md` was bisected: only the full generated catalog table trips it, and it holds no hidden characters or encoded text |
 
 The second pass covered the rest of the kit. Five catalog sentences tripped AR2/EA2 ("no

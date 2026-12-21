@@ -18,7 +18,7 @@ converts between them:
 | Kind | In the repo | In the Studio (IndexedDB record) | In an exported `.zip` |
 |---|---|---|---|
 | Theme | flat `palettes/<name>.css` + `<name>.manifest.json`; four separate folder walks read it | CSS + `essentials` | `<name>.css` + an envelope `manifest.json`; no theme manifest |
-| Component | `lib/components/<bucket>/<name>/` with `.manifest.json`, `.styles.css`, `.docs.md`, `.gallery.md`; `loadAll` walks it | manifest fields + CSS + skeleton | `<name>.css` + `<name>.skeleton.md` + envelope — the repo's file names differ |
+| Component | `lib/layouts/<bucket>/<name>/` with `.manifest.json`, `.styles.css`, `.docs.md`, `.gallery.md`; `loadAll` walks it | manifest fields + CSS + skeleton | `<name>.css` + `<name>.skeleton.md` + envelope — the repo's file names differ |
 | Finish | a hand-kept row in `FINISH_REGISTER`, hand CSS in the shared `base.finish.css`, a hand-kept mirror in `finish-catalog.ts`, and a *second* hand-kept copy as a recipe in `BUILTIN_FINISH_RECIPES` | recipe + generated CSS | `<name>.finish.css` + `<name>.recipe.json` + envelope |
 | Motion | none — examples live inline in decks | spec + poster + art (`kind:'scene'`) | `<name>.scene.json` + SVGs + envelope |
 
@@ -106,7 +106,7 @@ files, and which gate each file passes. Adding a kind means adding a row.
 | Type | Repo root | Required files | Optional files |
 |---|---|---|---|
 | `theme` | `palettes/` | `manifest.json`, `.css` | `.essentials.json` (the Studio's inputs, so a theme reopens for editing) |
-| `component` | `lib/components/<bucket>/` | `manifest.json`, `.styles.css`, `.gallery.md` | `.docs.md`; `.transform.js`, which makes it a **code package** (§3.5) |
+| `component` | `lib/layouts/<bucket>/` | `manifest.json`, `.styles.css`, `.gallery.md` | `.docs.md`; `.transform.js`, which makes it a **code package** (§3.5) |
 | `finish` | `lib/finishes/` (new) | `manifest.json`, `.recipe.json` | none. The CSS is generated from the recipe (§3.6) |
 | `motion` | `lib/motion/` (new) | `manifest.json`, `.scene.json`, `.poster.svg` | `.art.svg` |
 
@@ -205,7 +205,7 @@ is a **code package**, and every surface treats it the same way:
    itself.
 
    (Re-derive the table with a `require`/`import` scan of
-   `lib/components/*/*/*.transform.js`, `_`-prefixed folders excluded; the DOM
+   `lib/layouts/*/*/*.transform.js`, `_`-prefixed folders excluded; the DOM
    list with a grep for `document.`, `querySelector` and `getBoundingClientRect`,
    excluding comment lines.)
 3. **Output is sanitized like any other untrusted markup.** A transform's HTML goes

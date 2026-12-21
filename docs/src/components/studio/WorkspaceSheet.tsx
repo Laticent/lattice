@@ -770,12 +770,12 @@ export function WorkspaceSheet({
 								)}
 							</div>
 							<div className="flex flex-col gap-2">
-								<GroupLabel icon={<Sparkles className="size-3.5" />}>Similar components</GroupLabel>
+								<GroupLabel icon={<Sparkles className="size-3.5" />}>Similar layouts</GroupLabel>
 									<label htmlFor="ws-dedup" className="flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
-										<Switch id="ws-dedup" aria-label="Suggest similar components" checked={dedup} onCheckedChange={(next) => { setDedup(next); writeDedupEnabled(next); }} />
+										<Switch id="ws-dedup" aria-label="Suggest similar layouts" checked={dedup} onCheckedChange={(next) => { setDedup(next); writeDedupEnabled(next); }} />
 										<span className="min-w-0">
-											<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Suggest similar components</span>
-											<span className="block text-[11px] text-muted-foreground">Before generating, surface near-duplicate components so you can reuse instead of adding another.</span>
+											<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">Suggest similar layouts</span>
+											<span className="block text-[11px] text-muted-foreground">Before generating, surface near-duplicate layouts so you can reuse instead of adding another.</span>
 										</span>
 									</label>
 							</div>
@@ -831,7 +831,7 @@ export function WorkspaceSheet({
 								ariaLabel="Workspace language"
 								onValueChange={(v) => { setLanguage(v); saveSettings({ language: v }); notify(`Workspace language: ${languageFor(v).label}.`); }}
 							/>
-							<p className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><SlidersHorizontal className="size-3" /> Both AI tiers — cloud and on-device — write in this language; component and theme names stay in English.</p>
+							<p className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><SlidersHorizontal className="size-3" /> Both AI tiers — cloud and on-device — write in this language; layout and theme names stay in English.</p>
 							</div>
 							<div className="flex flex-col gap-2">
 							<GroupLabel icon={<PencilLine className="size-3.5" />}>Starting mode</GroupLabel>
@@ -1210,7 +1210,7 @@ export function WorkspaceSheet({
 								<GovRow
 									icon={<FileBox className="size-4" />}
 									title="Library assets"
-									description="Saved themes, components, finishes, reference docs, and photos. Clearing this deletes your photos too."
+									description="Saved themes, layouts, finishes, reference docs, and photos. Clearing this deletes your photos too."
 									stat={gov ? `${gov.library.count} asset${gov.library.count === 1 ? '' : 's'}${gov.library.bytes ? ` · ${fmtBytes(gov.library.bytes)}` : ''}` : undefined}
 									armed={govArmed === 'library'}
 									busy={govBusy === 'library'}

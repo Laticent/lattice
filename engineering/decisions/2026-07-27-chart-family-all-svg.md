@@ -8,9 +8,9 @@ summary: The last two HTML labels in the chart family moved into their viewBoxes
 **Date:** 2026-07-27
 **Status:** Adopted
 **Closes:** #1202
-**Touches:** `lib/components/chart/_chart-family/svg-legend.js`,
-`lib/components/chart/word-cloud/{word-cloud.transform.js, word-cloud.styles.css}`,
-`lib/components/chart/radar/{radar.transform.js, radar.styles.css}`,
+**Touches:** `lib/layouts/chart/_chart-family/svg-legend.js`,
+`lib/layouts/chart/word-cloud/{word-cloud.transform.js, word-cloud.styles.css}`,
+`lib/layouts/chart/radar/{radar.transform.js, radar.styles.css}`,
 the radar + word-cloud manifests, `test/unit/components/svg-label-css-mirror.test.js`,
 `engineering/decisions/2026-06-13-svg-native-legend.md` (correction)
 

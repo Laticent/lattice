@@ -165,7 +165,7 @@ reversible, no re-author.
 
 **AI** — reasons in the system register, speaks in the human register:
 - Authors **Content** to the contract (loads slot schemas from
-  `dist/docs/components.json`).
+  `dist/docs/layouts.json`).
 - **"Show it differently" = swap the Layout token. Zero Content regeneration** —
   one class. Cheap, deterministic, safe.
 - **Picks the Layout** by matching Content semantics → `intent`.

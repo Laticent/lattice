@@ -2,7 +2,7 @@
 
 > A 5 × 5 likelihood × impact grid shaded by severity, with each risk as a numbered marker and a key that lists them worst first.
 
-**Function** evidence · **Form** canvas · **Substance** series
+**Purpose** evidence · **Frame** canvas · **Content** series
 
 **Drawn with** `svg` — The grid, the markers, the arrows and the key are one `<svg>`. A risk is placed by two whole numbers, so the grid is drawn in one coordinate system and the key reads its numbers off the same markers.
 
@@ -78,7 +78,7 @@ Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) com
 
 - [`heatmap`](../heatmap/heatmap.docs.md) — a grid of numbers shaded by value, not a register of named risks
 - [`quadrant`](../quadrant/quadrant.docs.md) — items placed on two continuous axes with four named zones
-- [`table`](../../../../components/comparison/table/table.docs.md) — the full register, with owners, controls and dates
+- [`table`](../../../../layouts/comparison/table/table.docs.md) — the full register, with owners, controls and dates
 
 ## Demo deck
 

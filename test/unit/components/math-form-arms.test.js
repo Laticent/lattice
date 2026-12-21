@@ -18,9 +18,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '../../..');
-const STYLES = path.join(ROOT, 'lib/components/math/math/math.styles.css');
+const STYLES = path.join(ROOT, 'lib/layouts/math/math/math.styles.css');
 const MANIFEST = JSON.parse(fs.readFileSync(
-  path.join(ROOT, 'lib/components/math/math/math.manifest.json'), 'utf8',
+  path.join(ROOT, 'lib/layouts/math/math/math.manifest.json'), 'utf8',
 ));
 const { render } = require('../../../lib/engine');
 

@@ -22,7 +22,7 @@ reference:
     href: https://github.com/Laticent/lattice/blob/main/examples/image-plugin.md
     note: Every seat, every frame and a finish, tone and size on each.
   - label: The image slide
-    href: https://github.com/Laticent/lattice/blob/main/lib/components/imagery/image/image.docs.md
+    href: https://github.com/Laticent/lattice/blob/main/lib/layouts/imagery/image/image.docs.md
     note: The slide class whose photo panel a record fills.
   - label: Why the address comes only from your record
     href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-16-media-plugins.md

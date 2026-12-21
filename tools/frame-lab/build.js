@@ -130,7 +130,7 @@ const SAMPLE_RE = /file:\/\/\/[^"')\s]*\/lib\/samples\/([\w.-]+)/g;
 
 /** Every component and chart-kind gallery, plus the table prototype deck. */
 function galleries() {
-  const files = execFileSync('git', ['ls-files', 'lib/components/*/*/*.gallery.md', 'lib/plugins/chart-family/kinds/*/*.gallery.md'], { cwd: ROOT, encoding: 'utf8' })
+  const files = execFileSync('git', ['ls-files', 'lib/layouts/*/*/*.gallery.md', 'lib/plugins/chart-family/kinds/*/*.gallery.md'], { cwd: ROOT, encoding: 'utf8' })
     .trim().split('\n').filter(Boolean);
   const list = files.map((rel) => ({
     rel,

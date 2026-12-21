@@ -37,7 +37,7 @@ To see the whole tree, I ran jscpd with the same thresholds (50 tokens, 5 lines)
 |---|---|---|---|---|---|---|
 | `lib/plugins` | engine | 128 | 2,168 | 63,259 | 3.4 | 122 (185 `checkOneToOne`) |
 | `lib/core` | engine | 90 | 1,661 | 81,789 | 2.0 | 241 (173 `readSlideInner`) |
-| `lib/components` (JS + CSS) | engine | 116 | 1,638 | 22,946 | 7.1 | — |
+| `lib/layouts` (JS + CSS) | engine | 116 | 1,638 | 22,946 | 7.1 | — |
 | `lib/authoring` | engine | 26 | 403 | 20,627 | 2.0 | 56 (61) |
 | `lib/export` | engine | 19 | 810 | 14,476 | 5.6 | 32 (58) |
 | `lib/runtime` | engine | 9 | 194 | 7,631 | 2.5 | 24 (63) |

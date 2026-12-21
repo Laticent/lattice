@@ -253,7 +253,7 @@ named follow-up.
   diff) both point the same way, and the golden churn is what they exist to
   prevent. Fix them in a change whose subject is the exemplars, where the golden
   rebuild is the expected diff rather than noise.
-- `reference/components.md` is a mechanical concatenation of the 61 component
+- `reference/layouts.md` is a mechanical concatenation of the 61 component
   files: 105,200 of its 106,194 tokens are a second copy, and the same prose ships
-  a third time inside `components.json`. About 46% of the kit is that triplication.
+  a third time inside `layouts.json`. About 46% of the kit is that triplication.
   Worth a decision on its own; not this change.

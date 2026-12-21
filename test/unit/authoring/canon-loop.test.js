@@ -4,7 +4,7 @@
  *
  * Each product generator is grounded by exactly ONE authoring canon:
  *   theme     → lib/palette/ai.js   THEME_CANON
- *   component → lib/layout/ai.js  COMPONENT_CANON
+ *   component → lib/layout/ai.js  LAYOUT_CANON
  *   deck      → lib/authoring/deck-canon.js  DECK_CANON (+ DECK_CANON_SHORT on-device)
  *   finish    → docs FINISH_SYSTEM (covered by finish-system-vocab.test.ts; docs runner)
  *
@@ -20,14 +20,14 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { THEME_CANON } = require('../../../lib/palette/ai.js');
-const { COMPONENT_CANON } = require('../../../lib/layout/ai.js');
+const { LAYOUT_CANON } = require('../../../lib/layout/ai.js');
 const { DECK_CANON, DECK_CANON_SHORT } = require('../../../lib/authoring/deck-canon.js');
 const { CATEGORICAL_COUNT } = require('../../../lib/palette/derive.js');
 
 // The generator → canon registry: exactly one substantive canon per generator.
 const CANONS = {
   theme: THEME_CANON,
-  component: COMPONENT_CANON,
+  component: LAYOUT_CANON,
   deck: DECK_CANON,
 };
 
@@ -57,6 +57,6 @@ describe('authoring-canon loop', () => {
     }
     // …and where a canon names the ramp's top slot, it is exactly the live count.
     assert.ok(THEME_CANON.includes(`${CATEGORICAL_COUNT} slots`), 'theme canon must state the live slot count');
-    assert.ok(COMPONENT_CANON.includes(`--cat-${CATEGORICAL_COUNT}-edge`), 'component canon must anchor the ramp at the live top slot');
+    assert.ok(LAYOUT_CANON.includes(`--cat-${CATEGORICAL_COUNT}-edge`), 'component canon must anchor the ramp at the live top slot');
   });
 });

@@ -28,10 +28,10 @@ const { resolveChrome, skipWithoutChrome } = require('../../helpers/chrome');
 const fs = require('node:fs');
 const path = require('node:path');
 const { renderHtml, ROOT } = require('../../helpers/semantic-render');
-const { componentCorpusRoots } = require('../../../lib/packages/fs.js');
+const { layoutCorpusRoots } = require('../../../lib/packages/fs.js');
 const { conformanceViolations, CELL_DOM_CLASS } = require('../../../lib/forms/frame-conformance');
 /** Every component manifest that opted into `conformance: "strict"`, sorted by name. */
-function strictComponents() {
+function strictLayouts() {
   const out = [];
   const walk = (dir) => {
     for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -41,7 +41,7 @@ function strictComponents() {
     }
   };
   // Every component root, the plugins' kinds (the chart kinds) included.
-  for (const root of componentCorpusRoots(path.join(ROOT, 'lib', 'components'))) walk(root);
+  for (const root of layoutCorpusRoots(path.join(ROOT, 'lib', 'layouts'))) walk(root);
   return out
     .sort()
     .map((f) => JSON.parse(fs.readFileSync(f, 'utf8')))
@@ -64,7 +64,7 @@ const EXPECTED_CELLS = ['stage'];
 
 describe('frame-conformance render gate (strict components materialize their cells)', () => {
   const chrome = resolveChrome();
-  const strict = strictComponents();
+  const strict = strictLayouts();
 
   if (!chrome) {
     test('needs Chromium', { skip: skipWithoutChrome(chrome) }, () => assert.fail('no Chromium on this runner: install it (test/helpers/chrome.js)'));

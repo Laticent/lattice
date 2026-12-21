@@ -585,7 +585,7 @@ The discipline: only promote to a layout when the markdown contract genuinely ch
 
 ### 4.1 The component manifest
 
-Every layout should be addressable from a single machine-readable source. I propose a `components.json` (or `components.yaml`) that declares the contract for every layout and modifier:
+Every layout should be addressable from a single machine-readable source. I propose a `layouts.json` (or `components.yaml`) that declares the contract for every layout and modifier:
 
 ```jsonc
 {
@@ -647,7 +647,7 @@ If I had to pick the order to ship this, it is roughly:
 4. **`cards-stack horizontal`** + **`cards-grid three`/`four`.** The "shape" modifiers — small surface, big payoff. — **Shipped.** All three confirmed in `templates.md` + galleries.
 5. **`mirror` everywhere.** Renames `image left` and extends to `featured`, `cards-side`, `split-panel`. — **Shipped.** `image mirror`, `split-panel mirror` confirmed in galleries; the global `mirror` cross-cutting alias was not adopted (each layout exposes `mirror` independently).
 6. **`numbered` on bookend layouts.** CSS-counter scoped per class; trivial implementation. — **Shipped.** `divider numbered` and `subtopic numbered` confirmed in galleries.
-7. **The component manifest + snippets.** Tooling. — **Open.** No `components.json`, no snippet pack.
+7. **The component manifest + snippets.** Tooling. — **Open.** No `layouts.json`, no snippet pack.
 8. **The linter.** Tooling. — **Open.** No `lattice-lint` CLI.
 9. **First wave of new layouts: `matrix-2x2`, `decision`, `before-after`, `principles`.** The four with clearest authoring demand from real decks. — **Shipped (4/4).** All four landed; see §3.1/§3.2/§3.5/§3.6 above.
 10. **Second wave: `roadmap`, `kpi`, `agenda`, `actors`, `tldr`.** Higher complexity, narrower fit. — **Shipped (5/5).** All five landed; `roadmap` and `kpi` got dedicated redesign notes for their modifier sets.

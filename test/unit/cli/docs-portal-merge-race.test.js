@@ -1,7 +1,7 @@
 /**
  * Unit: the docs-portal artifacts survive the merge queue's three-way merge (#1594).
  *
- * WHY THIS EXISTS. `dist/docs/components.md`, `components.json` and `grammar.json`
+ * WHY THIS EXISTS. `dist/docs/layouts.md`, `layouts.json` and `grammar.json`
  * are generated from EVERY component manifest, committed, and byte-gated by
  * `build:check`. That combination has a specific failure the merge queue turns
  * from an annoyance into a silent ejection:
@@ -55,7 +55,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 const {
   renderPortalMd, renderPortalJson, renderGrammarJson, renderPickMd,
 } = require('../../../tools/build-docs-portal.js');
@@ -75,10 +75,10 @@ const PAIRS = [
 ];
 
 const RENDERERS = [
-  ['dist/docs/components.md', renderPortalMd],
-  ['dist/docs/components.json', renderPortalJson],
+  ['dist/docs/layouts.md', renderPortalMd],
+  ['dist/docs/layouts.json', renderPortalJson],
   ['dist/docs/grammar.json', renderGrammarJson],
-  ['dist/docs/components.pick.md', renderPickMd],
+  ['dist/docs/layouts.pick.md', renderPickMd],
 ];
 
 for (const [X, Y] of PAIRS) {
@@ -132,11 +132,11 @@ describe(`docs-portal artifacts survive a concurrent-PR three-way merge — remo
       assert.notEqual(s.base, s.fresh, `${s.label}: removing two components changed nothing`);
     }
     // At least one artifact must reach the CLEAN branch, or this pair tests only the
-    // loud path. The `diagram` + `math` pair conflicts on components.md by design
+    // loud path. The `diagram` + `math` pair conflicts on layouts.md by design
     // (see the header) and still merges its JSON siblings cleanly.
     assert.ok(states.some((s) => !s.merged.includes('<<<<<<<')),
       'every artifact conflicted — this pair exercises none of the silent case');
-    const json = states.find((s) => s.label === 'dist/docs/components.json').fresh;
+    const json = states.find((s) => s.label === 'dist/docs/layouts.json').fresh;
     assert.ok(json.includes(`"name": "${X}"`), `${X} is in the full catalog`);
     assert.ok(json.includes(`"name": "${Y}"`), `${Y} is in the full catalog`);
   });

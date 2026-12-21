@@ -104,7 +104,7 @@ const CENSUS = {
 	},
 	'lib/layout/bridge.js': {
 		guards: 1,
-		why: 'componentBlock — model-authored component CSS spliced into markdown handed to a recipient.',
+		why: 'layoutBlock — model-authored component CSS spliced into markdown handed to a recipient.',
 	},
 	'docs/src/playground/deck-preview.js': {
 		guards: 2,

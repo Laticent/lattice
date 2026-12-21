@@ -19,10 +19,10 @@ reference:
     href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-15-code-plugin.md
     note: The measurements, the formatter bake-off and the decisions behind them.
   - label: The code slide
-    href: /components/code/code/
+    href: /layouts/code/code/
     note: A slide built around one block, and how many lines each room can read.
   - label: The compare-code slide
-    href: /components/code/compare-code/
+    href: /layouts/code/compare-code/
     note: Two versions side by side.
   - label: lattice fmt
     href: /reference/cli/

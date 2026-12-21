@@ -365,14 +365,14 @@
   ],
   "body": [
    [
-    "`lib/components/**/*.manifest.json` (61)",
+    "`lib/layouts/**/*.manifest.json` (61)",
     "19",
     "29",
     "18",
     "31"
    ],
    [
-    "`dist/docs/components.json` (61)",
+    "`dist/docs/layouts.json` (61)",
     "**21**",
     "29",
     "—",
@@ -437,8 +437,8 @@
    ],
    [
     "component",
-    "`lib/layout/ai.js` `askComponentMessages`",
-    "`coerceComponent` → `gateComponent`",
+    "`lib/layout/ai.js` `askLayoutMessages`",
+    "`coerceLayout` → `gateLayout`",
     "`test/unit/layout/component-ai.test.js`",
     "no"
    ],
@@ -893,7 +893,7 @@
   ],
   "body": [
    [
-    "`lib/components/inventory/list/list.gallery.{light,dark}.pdf`",
+    "`lib/layouts/inventory/list/list.gallery.{light,dark}.pdf`",
     "page 8, **3.09%** light / **3.07%** dark of pixels",
     "not a chart — `list.gallery.md` contains no chart component"
    ],
@@ -4618,7 +4618,7 @@
     "A word in a front-matter `debug:` value or a `<!-- _debug: -->` directive that the engine does not know; the overlay falls back to on-hover."
    ],
    [
-    "`deck-wide-component`",
+    "`deck-wide-layout`",
     "warning",
     "—",
     "A component named in the deck-wide `class:` register (every slide would become it), or a class `color-mode:` overrides. Ignored."
@@ -8342,7 +8342,7 @@
  {
   "id": "T193",
   "src": "deck",
-  "file": "lib/components/comparison/comparison.gallery.md",
+  "file": "lib/layouts/comparison/comparison.gallery.md",
   "line": 117,
   "cls": "table",
   "head": [
@@ -8371,7 +8371,7 @@
  {
   "id": "T194",
   "src": "deck",
-  "file": "lib/components/comparison/table/table.gallery.md",
+  "file": "lib/layouts/comparison/table/table.gallery.md",
   "line": 38,
   "cls": "table",
   "head": [
@@ -8425,7 +8425,7 @@
  {
   "id": "T195",
   "src": "deck",
-  "file": "lib/components/diagram/diagram.gallery.md",
+  "file": "lib/layouts/diagram/diagram.gallery.md",
   "line": 405,
   "cls": "table",
   "head": [
@@ -8454,7 +8454,7 @@
  {
   "id": "T196",
   "src": "deck",
-  "file": "lib/components/arrangement/rows/rows.gallery.md",
+  "file": "lib/layouts/arrangement/rows/rows.gallery.md",
   "line": 75,
   "cls": "rows ratio-45-55",
   "head": [

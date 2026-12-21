@@ -12,7 +12,7 @@
       "question": "what's the point of this slide?",
       "owner": "deck authors",
       "definition": "What the slide does for the audience — its intent. A classification, not a structure.",
-      "source": { "catalog": "components", "vocab": "FUNCTIONS" }
+      "source": { "catalog": "layouts", "vocab": "PURPOSES" }
     },
     {
       "id": "form",
@@ -23,7 +23,7 @@
       "question": "how is it composed?",
       "owner": "layout designers",
       "definition": "The spatial composition that holds the answer. The one axis whose answer is itself a composed structure, so the only one that decomposes into structural nouns.",
-      "source": { "catalog": "components", "vocab": "FORMS" }
+      "source": { "catalog": "layouts", "vocab": "FRAMES" }
     },
     {
       "id": "substance",
@@ -34,7 +34,7 @@
       "question": "what fills it?",
       "owner": "engine maintainers",
       "definition": "What the author authors. The engine's only plugin point; it fills Form's Cells.",
-      "source": { "catalog": "components", "vocab": "SUBSTANCES" }
+      "source": { "catalog": "layouts", "vocab": "CONTENTS" }
     },
     {
       "id": "finish",
@@ -77,14 +77,14 @@
       "level": 2,
       "system": "Component",
       "definition": "The join: it is-a Function, selects a Frame, binds Substance into the Cells that Frame produces, and receives Finish.",
-      "source": { "catalog": "components", "vocab": "components" }
+      "source": { "catalog": "layouts", "vocab": "layouts" }
     },
     {
       "id": "bucket",
       "kind": "grouping",
       "system": "Bucket",
       "definition": "The disk grouping of components — mostly one-to-one with Function; a few diverge to colocate a shared renderer or authoring vocabulary.",
-      "source": { "catalog": "components", "vocab": "BUCKETS" }
+      "source": { "catalog": "layouts", "vocab": "BUCKETS" }
     }
   ],
   "edges": [

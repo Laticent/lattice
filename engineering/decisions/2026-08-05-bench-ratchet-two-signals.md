@@ -115,7 +115,7 @@ nothing making anyone do it.
 
 The cause is worth naming because the issue asked for it. The baseline was created
 in `f60b364` (2026-07-29) with `slides: 14`, and at that same commit
-`lib/components/chart/chart.gallery.md` already rendered **15** — verified by
+`lib/layouts/chart/chart.gallery.md` already rendered **15** — verified by
 rendering the deck from a worktree at `f60b364`. The deck has not changed since
 (`git log` shows `f60b364` as its last touch). So the row was blessed against a
 14-slide render of that deck that corresponds to no committed state of `main`: a

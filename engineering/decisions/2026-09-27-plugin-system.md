@@ -77,10 +77,10 @@ Measured at `cb32dbf`. Footprints are `git grep -l` counts over tracked non-Mark
 | Piece | State | Role here |
 |---|---|---|
 | Package spine `lib/packages/` | shipped: `kinds.js` (4 kinds), `read.js`, `write.js`, `gate.js`, `import-gate.js`, CLI `list/add/check/export/remove`, `~/.lattice` store, `packages.generated.json` (33 themes, 71 components, 9 finishes) | **the delivery vehicle**; `plugin` is the fifth row |
-| Manifest-driven code dispatch | charts only: `KERNEL_BUCKETS = ['chart']` (`lib/components/index.js:934`), 23 kernels frozen into the committed `chart-registry.generated.js` | **the code-layer pattern** |
+| Manifest-driven code dispatch | charts only: `KERNEL_BUCKETS = ['chart']` (`lib/layouts/index.js:934`), 23 kernels frozen into the committed `chart-registry.generated.js` | **the code-layer pattern** |
 | Projection catalog | shipped: one `projection` block per component → `projection-catalog.generated.mjs`; `checkProjectionCoverage` fails a chart that forgets it | proof that "declare once, derive the rosters" works here |
 | Code sandbox + bundler | built, test-only: `lib/core/code-sandbox.js` (a locked Chromium page), `lib/packages/code-bundle.js` | the door a *zip* plugin's fence code could use (§9 decision 3) |
-| Transform DSL | built and reviewed; the manifest loader validates it (`lib/components/index.js:741`), no render path runs it | not a v1 contribution point (§4.3) |
+| Transform DSL | built and reviewed; the manifest loader validates it (`lib/layouts/index.js:741`), no render path runs it | not a v1 contribution point (§4.3) |
 | On-demand loaders | `ensure-katex.ts`, `ensure-hljs-language.ts`, `load-engine.ts` — one idiom three times | collapse into one host loader (§4.8) |
 
 ### 3.2 What is missing: a spine for code
@@ -191,7 +191,7 @@ slide class is a stage designed for equations — a legend, a derivation column,
 so it declares the plugin it is a stage for, in its own manifest:
 
 ```jsonc
-// lib/components/math/math/math.manifest.json
+// lib/layouts/math/math/math.manifest.json
 "plugins": { "requires": ["math"] }        // or "optional", for a component that works without
 ```
 
@@ -589,7 +589,7 @@ untouched. `lattice packages check <folder>` runs the schema, the resolver and t
 | **icons** | `inline` (the `^{…}` kind), `services` (`drawHtml`, `drawElement`, `known`, `whyUnknown`; callers: the pill's `icon=`, chart kernels next), `registers` (`icon:`), `data` (the curated Tabler drawings, loaded when used), `styles`; flowchart, state-chart and hub-spoke declare `optional: ["icons"]` in phase 2 | parse-time | — | the inline-code dispatcher's hand list (it is a table now). Design: `2026-09-29-inline-icons.md` § 6a; as built: § 12 |
 
 **#287 is not on this path.** The uniform `transformSection` adapter is a refactor inside
-`lib/components/chart/`. It needs no plugin system and can land first as its own PR; phase F then
+`lib/layouts/chart/`. It needs no plugin system and can land first as its own PR; phase F then
 only teaches the plugin registry to read chart kernels.
 
 ## 6. The pilots
@@ -1202,7 +1202,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   `plugin/unknown-plugin` and `plugin/used-not-loaded`; `lint:deck` warns `unknown-plugin` (with a
   one-click fix inside any spelling of the list); the Studio's deck settings gained a Plugins tab.
   **Evidence.** Engine byte identity: all 424 tracked decks under `examples/`, `exemplars/`,
-  `design/`, `palettes/`, `lib/components/`, `lib/plugins/` and the baseline decks hash the same
+  `design/`, `palettes/`, `lib/layouts/`, `lib/plugins/` and the baseline decks hash the same
   (`html`, `css`, size, diagnostics) on `main` and the branch; the same sweep with
   `defaults: []` changes 5, so it can fail. The Studio tab driven at 1440, 820 and 390 px
   (`docs/e2e/plugins-tab.spec.ts`), and a Studio PDF export of a deck listing
@@ -1287,7 +1287,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   `kernel` block its manifest already carried, so no chart manifest changed. The build writes the
   slot into `lib/plugins/extension-points.generated.json`, keyed by the block a filler declares, and
   the three hand-kept readers now read it: the component loader's `KERNEL_BUCKETS`
-  (`lib/components/index.js`), `check-ownership.js`'s `KERNEL_BUCKETS_GATED` and its module/export
+  (`lib/layouts/index.js`), `check-ownership.js`'s `KERNEL_BUCKETS_GATED` and its module/export
   conventions, and `tools/build-chart-registry.js`, which freezes the fills (and now the plugin's
   name) into the dispatch table. **Filling a slot is requiring the plugin**: the build merges every
   filler into `COMPONENT_PLUGINS`, so a chart class loads the family on a narrowed host, and a chart
@@ -1322,7 +1322,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   `checkPluginMigration` stays at 0 on every arm. Off-state: the CLI with `--disable-plugin
   chart-family` prints a bar slide as its list (rasterized and looked at).
   **Recorded, not built:** the family's dispatch and the chart-frame CSS still live in
-  `lib/components/chart/_chart-family/` and the CSS bundle, so the plugin folder holds no code yet;
+  `lib/layouts/chart/_chart-family/` and the CSS bundle, so the plugin folder holds no code yet;
   `stats.charts` in `docs/src/lib/single-slide-render.ts` counts a switched-off section (nothing
   reads it); a code package does not receive `pluginsOff`, so it cannot honor the switch (no export
   path uses code packages yet).
@@ -1391,7 +1391,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
 
 - **Phase F, the family's code.** The plugin folder now holds the family's code: the section dispatch
   and the chart frame are `lib/plugins/chart-family/chart-family.dispatch.js` (moved from
-  `lib/components/chart/_chart-family/chart-family.js`), the generated dispatch table is the plugin's
+  `lib/layouts/chart/_chart-family/chart-family.js`), the generated dispatch table is the plugin's
   `shared/chart-registry.generated.js` (`tools/build-chart-registry.js` writes it into whichever
   plugin offers the slot), and the chart-frame stylesheet is `chart-family.styles.css`, the plugin's
   `styles` contribution, whose 104 token reads the manifest's `tokens` lists (the resolver checks
@@ -1411,7 +1411,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   Mermaid's git-graph commit ids). The harness was mutation-proved first: one added declaration on
   a frame rule changes 49 elements of the line gallery. The chart gallery's CLI PDFs, light and
   dark, are pixel-identical to `main`'s (50 of 50 pages). Every test and tool that walked
-  `lib/components/chart/**` for CSS or JS — and so covered the frame sheet by accident of folder —
+  `lib/layouts/chart/**` for CSS or JS — and so covered the frame sheet by accident of folder —
   now names the plugin too (the tspan census, the responsiveness gate, the webkit inherit census).
   **Found by the tier 2 trio, and fixed.** (1) The RED TEAM drove the Guide's runtime states, which
   no static sweep can reach: `base.focus.css`'s focus and highlight rules (0,2,1)/(0,2,2) used to beat

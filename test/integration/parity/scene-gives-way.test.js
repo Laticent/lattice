@@ -1,6 +1,6 @@
 /**
  * Integration: a stacked `scene` (square and portrait) lets its picture give way to its text, down to 28% of the slide,
- * as the stacked `image` does (lib/components/imagery/scene/scene.styles.css; owner, 2026-11-16, "fix all";
+ * as the stacked `image` does (lib/layouts/imagery/scene/scene.styles.css; owner, 2026-11-16, "fix all";
  * fit-everywhere-model.md §25). The `split` band held 46% of the slide and the `clean` card its own full height, so at a
  * phone's x1.4 the paragraph under them ran past the slide (scene.md 4, anima-scene.md 5). Cases, on the real CLI
  * export at square:

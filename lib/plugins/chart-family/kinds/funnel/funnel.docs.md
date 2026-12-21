@@ -2,7 +2,7 @@
 
 > Tapering stages that show where a flow drops off, with the conversion rate between each.
 
-**Function** evidence · **Form** canvas · **Substance** series
+**Purpose** evidence · **Frame** canvas · **Content** series
 
 **Drawn with** `svg` — Bands, labels, values and the conversion percentages are all one `<svg>`. A funnel is a geometric claim — each band's width IS the conversion rate — so the taper has to be drawn in one coordinate system rather than assembled from boxes that happen to line up.
 
@@ -80,10 +80,10 @@ Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) com
 ## Related components
 
 - [`progress`](../progress/progress.docs.md) — independent metrics as labeled bars, not a narrowing pipeline
-- [`stats`](../../../../components/evidence/stats/stats.docs.md) — a row of headline figures with no drop-off relationship
+- [`stats`](../../../../layouts/evidence/stats/stats.docs.md) — a row of headline figures with no drop-off relationship
 - [`piechart`](../piechart/piechart.docs.md) — parts of a single whole rather than sequential stages
-- [`list-steps`](../../../../components/progression/list-steps/list-steps.docs.md) — the stages are a process to walk through, not values to compare
-- [`big-number`](../../../../components/statement/big-number/big-number.docs.md) — a single conversion rate is the whole story
+- [`list-steps`](../../../../layouts/progression/list-steps/list-steps.docs.md) — the stages are a process to walk through, not values to compare
+- [`big-number`](../../../../layouts/statement/big-number/big-number.docs.md) — a single conversion rate is the whole story
 
 ## Demo deck
 

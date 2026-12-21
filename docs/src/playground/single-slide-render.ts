@@ -29,7 +29,7 @@ import { pluginLibrariesFor } from '@/lib/ensure-plugin-libraries';
 import { analysisText } from '@/lib/payload-elision';
 import { pluginsUsed } from '@/lib/plugin-use';
 import { FACED_PLUGINS } from '@/lib/theme-font-urls.mjs';
-import { paneComponentsSig } from '@/playground/pane-sheet-sig.js';
+import { paneLayoutsSig } from '@/playground/pane-sheet-sig.js';
 import cssTokensLib from '../../../lib/core/css-tokens.js';
 import { agentTag, frameAgentsUrl } from '../../../lib/core/frame-agents.mjs';
 import { withoutAutoGlossary } from '../../../lib/core/glossary-auto.mjs';
@@ -2777,7 +2777,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				// sheet only when its bytes differ (`swapSharedSheet` returns null for the same href) and
 				// otherwise just rewrites the style and body in one task. Not in `restyleSig`: nothing about
 				// the frame box changes.
-				const paneSig = paneComponentsSig([out.html]);
+				const paneSig = paneLayoutsSig([out.html]);
 				const sig = `${theme}|${mode}|${geom.width}x${geom.height}|${drawn ? 'M' : ''}|${hashString(extraCss || '')}|${hashString(extra?.css || '')}|F:${themes.pluginFacesActive()}|W:${webSig}|P:${paneSig}`;
 				// IS THIS RENDER THE SAME SLIDE AS THE LAST ONE, EDITED? The one fact the frame
 				// cannot work out for itself, and the one `patchSlideBody` hands the runtime.

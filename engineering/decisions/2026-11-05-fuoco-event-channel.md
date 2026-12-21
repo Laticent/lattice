@@ -603,7 +603,7 @@ builds on the lie. **Rule:** `docs/src/lib/lattice-events.test.ts`, in the style
 - the count of entries with no consumer is a ratchet that may only fall;
 - no file in `docs/src/lib/fuoco/` contains a dotted event name, which `checkFuocoBoundary`
   (imports only) cannot see; the core's one reserved shape, `{ missed }` (§10.4), is not dotted.
-The human-readable catalog is generated from the map into `dist/`, like `components.pick.md`; once
+The human-readable catalog is generated from the map into `dist/`, like `layouts.pick.md`; once
 slice 1 lands, §5 here becomes the record of the design and the generated file the live list.
 
 **10.3 Hub integrity.** Demonstrated on the built hub (§8): a listener that throws escapes into an

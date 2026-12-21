@@ -345,7 +345,7 @@ no venue numbers at all.
 
 **The decision (taken, reversible).**
 
-- Each manifest carries `venueCapacity` (`lib/components/manifest.schema.json`), in one of
+- Each manifest carries `venueCapacity` (`lib/layouts/manifest.schema.json`), in one of
   three shapes: `byWords` — the element count at each venue (`laptop` / `huddle` /
   `conference` / `hall`), at each element length it was measured at (6 words, and the
   component's `density.soft`); `lines` — the `code` pane's line count, bare and under an
@@ -357,7 +357,7 @@ no venue numbers at all.
   lint loads the same module, so it needs no vocab handoff. `build:check` fails a stale file.
 - `tools/lib/venue-capacity.js` formats the budget for the two reading surfaces: a
   "**By venue**" line in every component's `.docs.md` (replacing "At a projection scale"),
-  and a `by venue` column in `dist/docs/components.pick.md`. `components.json` carries the
+  and a `by venue` column in `dist/docs/layouts.pick.md`. `layouts.json` carries the
   block as is.
 - `atLeast` marks a venue where the rig never saw the component overflow, so the number is
   the most it tried (kanban and timeline-list at laptop; roadmap at laptop and huddle). The

@@ -131,18 +131,18 @@ const BUNDLE     = path.join(ROOT, 'dist', 'lattice.css');
 // surface bounds them all -- but it also means the depth alone no longer IDENTIFIES a
 // site, so the card pins below are anchored to their selectors. (Before the levelling
 // this note said 5% "bounds" the 4% variants; that argument retired with the 5%.)
-const REDLINE = 'lib/components/comparison/redline/redline.styles.css';
+const REDLINE = 'lib/layouts/comparison/redline/redline.styles.css';
 const WORDCLOUD = 'lib/plugins/chart-family/kinds/word-cloud/word-cloud.transform.js';
-const POLICY = 'lib/components/legal/policy-recommendation/policy-recommendation.styles.css';
-const OBLIGATION = 'lib/components/legal/obligation-matrix/obligation-matrix.styles.css';
-const KPI = 'lib/components/evidence/kpi/kpi.styles.css';
-const SPLITPANEL = 'lib/components/statement/split-panel/split-panel.styles.css';
-const SPLITCOMPARE = 'lib/components/comparison/split-compare/split-compare.styles.css';
-const CHECKLIST = 'lib/components/inventory/checklist/checklist.styles.css';
+const POLICY = 'lib/layouts/legal/policy-recommendation/policy-recommendation.styles.css';
+const OBLIGATION = 'lib/layouts/legal/obligation-matrix/obligation-matrix.styles.css';
+const KPI = 'lib/layouts/evidence/kpi/kpi.styles.css';
+const SPLITPANEL = 'lib/layouts/statement/split-panel/split-panel.styles.css';
+const SPLITCOMPARE = 'lib/layouts/comparison/split-compare/split-compare.styles.css';
+const CHECKLIST = 'lib/layouts/inventory/checklist/checklist.styles.css';
 const CHARTFAMILY = 'lib/plugins/chart-family/chart-family.styles.css';
 const BASETOKENS = 'lib/base/base.tokens.css';
 const ROADMAP = 'lib/plugins/chart-family/kinds/roadmap/roadmap.styles.css';
-const REGUPDATE = 'lib/components/legal/regulatory-update/regulatory-update.styles.css';
+const REGUPDATE = 'lib/layouts/legal/regulatory-update/regulatory-update.styles.css';
 const KANBAN   = 'lib/plugins/chart-family/kinds/kanban/kanban.styles.css';
 const STATECHART = 'lib/plugins/chart-family/kinds/state-chart/state-chart.styles.css';
 const STATECHART_JS = 'lib/plugins/chart-family/kinds/state-chart/state-chart.layout.js';
@@ -1118,7 +1118,7 @@ const NO_GROUP_ALPHA = [REDLINE];
  * in three different ways — one let `\s*` backtrack to zero width so the lookahead
  * inspected a space; one missed `background-color` / `background-image`, which are
  * the likeliest spellings of a real repaint and a live house idiom (29 uses under
- * lib/components/); and one fired on `li:nth-child(1) > strong`, a DESCENDANT of
+ * lib/layouts/); and one fired on `li:nth-child(1) > strong`, a DESCENDANT of
  * the tile rather than the tile. Matching a CSS rule is a parse, so it parses.
  *
  * Repainting the tile is not forbidden — model it (change the surface's `base`) and

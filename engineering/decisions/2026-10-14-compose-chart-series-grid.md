@@ -12,7 +12,7 @@ The adversarial trio found four errors in the census below: radar is a nested li
 floor, not just two pills; and waterfall carries an optional `total`/`step` marker. Map is a one-field data list, not out of scope. Kept as the record of the first pass.
 
 Original status: note, written before any code. Source of every claim below: the `Slots` table of each
-`lib/components/chart/<name>/<name>.docs.md`. Nothing here was checked against the kernels yet;
+`lib/layouts/chart/<name>/<name>.docs.md`. Nothing here was checked against the kernels yet;
 the writer's tests will do that (see §4).
 
 Parent: `2026-10-13-compose-inline-notation-editors.md` §9 (phasing) and §12b (phase 2 as built).

@@ -5,8 +5,8 @@
  * transcription.
  *
  * WHY THIS EXISTS (#1734). `engineering/decisions/2026-08-17-component-pick-surface.md`
- * reports that the 3.8k `components.pick.md` reaches the same picks as the 95k
- * `components.json` at roughly a quarter of the context. Every number in that note
+ * reports that the 3.8k `layouts.pick.md` reaches the same picks as the 95k
+ * `layouts.json` at roughly a quarter of the context. Every number in that note
  * recomputes exactly from `pick-surface-agent-runs.json` — and that file is a HAND
  * TRANSCRIPTION of what eight subagents returned. Recomputing it verifies the arithmetic
  * and nothing about provenance. Under HARD RULE #23 the surface was "four Opus subagents"
@@ -123,8 +123,8 @@ const ROOT = join(HERE, '..', '..');
 // name the file the agent will actually see and the two conditions differ in exactly
 // one thing: which bytes are on the disk.
 const CONDITIONS = {
-  pick: { key: 'pick', surface: 'dist/docs/components.pick.md' },
-  full: { key: 'full', surface: 'dist/docs/components.json' },
+  pick: { key: 'pick', surface: 'dist/docs/layouts.pick.md' },
+  full: { key: 'full', surface: 'dist/docs/layouts.json' },
 };
 
 // EMPTY, and that is the fix rather than an oversight — see "HOW A SURFACE IS PINNED".

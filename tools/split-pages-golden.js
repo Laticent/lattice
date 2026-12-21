@@ -30,7 +30,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const ss = require('../lib/engine/structural-split');
-const { loadAll } = require('../lib/components');
+const { loadAll } = require('../lib/layouts');
 const { createEngine } = require('../lib/engine');
 
 const ROOT = path.join(__dirname, '..');
@@ -45,10 +45,10 @@ const ONLY = onlyAt >= 0 ? args[onlyAt + 1] : '';
 
 function galleries() {
   // Every component's gallery (`loadAll`: the buckets AND the plugins' kinds, where the chart kinds
-  // live), beside its manifest (`componentDir`), in path order.
-  const { componentDir } = require('../lib/components');
+  // live), beside its manifest (`layoutDir`), in path order.
+  const { layoutDir } = require('../lib/layouts');
   const comps = loadAll()
-    .map((m) => path.relative(ROOT, path.join(componentDir(m), `${m.name}.gallery.md`)))
+    .map((m) => path.relative(ROOT, path.join(layoutDir(m), `${m.name}.gallery.md`)))
     .filter((f) => fs.existsSync(path.join(ROOT, f)))
     .sort();
   return ['test/integration/baseline-decks/gallery.md', ...comps].filter((f) => !ONLY || f.includes(ONLY));
@@ -65,7 +65,7 @@ function atSize(md, size) {
 const hash = (s) => crypto.createHash('sha256').update(s).digest('hex').slice(0, 8);
 
 function sweep() {
-  const capacity = ss.splitCapacityFrom(loadAll(path.join(ROOT, 'lib', 'components')));
+  const capacity = ss.splitCapacityFrom(loadAll(path.join(ROOT, 'lib', 'layouts')));
   const engine = createEngine();
   const record = {};
   for (const file of galleries()) {

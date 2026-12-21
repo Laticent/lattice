@@ -8,7 +8,7 @@ import type { PickerView } from './studio-store';
 
 /** A slide the gallery can insert: a catalog component, a saved local component, or
  *  the synthetic Blank tile. A superset of the editor's completion shape, so it also
- *  feeds `Editor.completionComponents`. */
+ *  feeds `Editor.completionLayouts`. */
 export type PickerItem = {
 	name: string;
 	/** A plain-English name for the tile, where it differs from the class it writes: the pane
@@ -19,14 +19,14 @@ export type PickerItem = {
 	description: string;
 	skeleton: string;
 	/** Catalog facets (absent on local components). */
-	function?: string;
-	form?: string;
-	substance?: string;
+	purpose?: string;
+	frame?: string;
+	content?: string;
 	tags?: string[];
 	/** The everyday words an author types to find it (manifest `searchTerms`). */
 	searchTerms?: string[];
-	/** Detail-rail prose. */
-	purpose?: string;
+	/** Detail-rail prose: the lead line. */
+	lead?: string;
 	/** A local component's own CSS → preview `extraCss` so its tile renders STYLED. */
 	css?: string;
 	/** The component's variant tokens (the alternate LOOKS it offers). Each is a child
@@ -133,7 +133,7 @@ export function Tile({ item, options, frontMatter, paletteOverride, extraTheme, 
 	const isBlank = item.name === 'Blank';
 	const isList = view === 'list';
 	const verb = fit ? 'Use' : 'Insert';
-	const label = fit ? `Use ${item.label ?? item.name} in the ${(paneWhere || 'pane').toLowerCase()} — ${FIT_TEXT[fit].toLowerCase()}${item.purpose ? ` — ${item.purpose}` : ''}` : `Insert ${item.label ?? item.name}${matchLabel ? `, ${matchLabel.toLowerCase()}` : ''}${match != null ? `, ${Math.round(match * 100)}% as close a match as the top result` : ''}${item.purpose ? ` — ${item.purpose}` : item.description ? ` — ${item.description}` : ''}`;
+	const label = fit ? `Use ${item.label ?? item.name} in the ${(paneWhere || 'pane').toLowerCase()} — ${FIT_TEXT[fit].toLowerCase()}${item.lead ? ` — ${item.lead}` : ''}` : `Insert ${item.label ?? item.name}${matchLabel ? `, ${matchLabel.toLowerCase()}` : ''}${match != null ? `, ${Math.round(match * 100)}% as close a match as the top result` : ''}${item.purpose ? ` — ${item.purpose}` : item.description ? ` — ${item.description}` : ''}`;
 
 	// The preview face — identical in both views; only its box differs. The box carries no
 	// radius or border: the pool draws the slide frame, so the tile shows the deck's corner.
@@ -183,7 +183,7 @@ export function Tile({ item, options, frontMatter, paletteOverride, extraTheme, 
 					</span>
 					<span className="min-w-0 flex-1">
 						<span className="block truncate font-mono text-[12.5px] font-semibold text-[var(--text-heading)]">{item.label ?? item.name}</span>
-						<span className="mt-0.5 block truncate text-[12px] text-muted-foreground">{fit ? `${FIT_TEXT[fit]} · ` : ''}{item.purpose || item.description}</span>
+						<span className="mt-0.5 block truncate text-[12px] text-muted-foreground">{fit ? `${FIT_TEXT[fit]} · ` : ''}{item.lead || item.description}</span>
 					</span>
 				</button>
 				{meta}

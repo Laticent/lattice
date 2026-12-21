@@ -288,7 +288,7 @@ works visually. Those are this skill's human passes.
   (`a11y-*`)", §"Accessibility — tracked changes (`<ins>` / `<del>`)", §"Inline state
   marks", and the `scale-*` modifiers.
 - The `speaker-notes` skill — the four asides: `@note`, `@say`, `@alt`, `@handout`.
-- The `theme` skill — the AA contract every theme holds.
+- The `palette` skill — the AA contract every theme holds.
 - The `cli` skill — `--read`, `--captions`, `--strip-notes`, `--raster`.
 <!-- repo-only -->
 - `engineering/textures.md` — the texture channel and the `--cat-N-texture` tokens.

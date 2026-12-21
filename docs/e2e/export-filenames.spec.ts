@@ -174,7 +174,7 @@ test('@mobile @webkit-phone iOS, the tap still counts: a Foundry component expor
 	await gotoStudio(page);
 	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
 	await page.getByRole('menuitem', { name: /Foundry/ }).click();
-	await page.getByRole('button', { name: 'Component', exact: true }).click();
+	await page.getByRole('button', { name: 'Layout', exact: true }).click();
 	// Icon-only at phone width: its name comes from aria-label (it had none before this test).
 	await page.getByRole('button', { name: 'Export', exact: true }).click();
 	await expect

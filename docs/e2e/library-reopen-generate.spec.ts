@@ -25,9 +25,9 @@ import { CHROME, expect, expectNotice, gotoStudio, test } from './studio-fixture
  *  record under edit, because the defect is that it lands on that record. */
 const GENERATED = {
 	name: 'pricing-trio',
-	function: 'comparison',
-	form: 'panel',
-	substance: 'structure',
+	purpose: 'comparison',
+	frame: 'panel',
+	content: 'structure',
 	bucket: 'comparison',
 	// 3–5 entries, because `validateManifest` requires it — a shorter list leaves Save
 	// disabled on `manifest:tags` and the spec never reaches its assertion.
@@ -93,10 +93,10 @@ test('@smoke a generate after reopening a component does not overwrite the reope
 	// Save a component this spec owns.
 	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
 	await page.getByRole('menuitem', { name: /Foundry/ }).click();
-	await page.getByRole('button', { name: 'Component', exact: true }).click();
-	await page.getByRole('textbox', { name: 'Component name' }).fill('quarter-callout');
-	await retype(page, 'Component skeleton', '<!-- @meta{class=quarter-callout} -->\n\n## Revenue is up 24%\n\nGrowth.');
-	await retype(page, 'Component CSS', 'section.quarter-callout { display: grid; }\nsection.quarter-callout h2 { color: var(--accent); }');
+	await page.getByRole('button', { name: 'Layout', exact: true }).click();
+	await page.getByRole('textbox', { name: 'Layout name' }).fill('quarter-callout');
+	await retype(page, 'Layout skeleton', '<!-- @meta{class=quarter-callout} -->\n\n## Revenue is up 24%\n\nGrowth.');
+	await retype(page, 'Layout CSS', 'section.quarter-callout { display: grid; }\nsection.quarter-callout h2 { color: var(--accent); }');
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expectNotice(page, /Saved .*quarter-callout/);
 
@@ -104,15 +104,15 @@ test('@smoke a generate after reopening a component does not overwrite the reope
 	await page.getByRole('button', { name: /Back to Compose/ }).click();
 	await page.getByRole('button', { name: CHROME.library }).click();
 	await page.getByRole('button', { name: 'Edit .quarter-callout' }).click();
-	await expect(page.getByRole('textbox', { name: 'Component name' })).toHaveValue('quarter-callout');
+	await expect(page.getByRole('textbox', { name: 'Layout name' })).toHaveValue('quarter-callout');
 
 	// …then ask for something completely different.
-	const prompt = page.getByRole('textbox', { name: /describe a component/i });
+	const prompt = page.getByRole('textbox', { name: /describe a layout/i });
 	await expect(prompt, 'the component faculty should offer its generate field with a model connected').toBeVisible();
 	await prompt.fill('three pricing tiers side by side');
 	await prompt.press('Enter');
 
-	await expect(page.getByRole('textbox', { name: 'Component name' })).toHaveValue('pricing-trio', { timeout: 30_000 });
+	await expect(page.getByRole('textbox', { name: 'Layout name' })).toHaveValue('pricing-trio', { timeout: 30_000 });
 	expect(model.chatCalls(), 'the mocked endpoint should have been asked at least once').toBeGreaterThan(0);
 
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -145,13 +145,13 @@ test('@smoke Save clicked in the same tick a component generate lands still save
 
 	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
 	await page.getByRole('menuitem', { name: /Foundry/ }).click();
-	await page.getByRole('button', { name: 'Component', exact: true }).click();
+	await page.getByRole('button', { name: 'Layout', exact: true }).click();
 
 	// Arm the click before the generate: the first DOM change that shows the generated name clicks Save, once.
 	await page.evaluate((name) => {
 		const w = window as unknown as { __sameTickClick?: string };
 		const mo = new MutationObserver(() => {
-			const input = document.querySelector<HTMLInputElement>('input[aria-label="Component name"]');
+			const input = document.querySelector<HTMLInputElement>('input[aria-label="Layout name"]');
 			if (input?.value !== name) return;
 			mo.disconnect();
 			const save = [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Save' || b.textContent?.trim() === 'Saving…');
@@ -161,7 +161,7 @@ test('@smoke Save clicked in the same tick a component generate lands still save
 		mo.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
 	}, GENERATED.name);
 
-	const prompt = page.getByRole('textbox', { name: /describe a component/i });
+	const prompt = page.getByRole('textbox', { name: /describe a layout/i });
 	await prompt.fill('three pricing tiers side by side');
 	await prompt.press('Enter');
 

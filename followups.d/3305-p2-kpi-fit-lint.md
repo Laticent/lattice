@@ -19,7 +19,7 @@ where     — Measured on main's engine, 2026-11-19, `palette: indaco`, terse ro
               | `ops`        | clips        | fits   | clips        | fits   |
               | `attention`  | fits         | fits   | clips        | fits   |
               | `compliance` | fits         | fits   | clips        | clips  |
-            `lib/components/evidence/kpi/kpi.styles.css` (the grids), `kpi.manifest.json`
+            `lib/layouts/evidence/kpi/kpi.styles.css` (the grids), `kpi.manifest.json`
             (`capacity`, `surfaces`), and the lint fit rules in `lib/authoring/lint-core.js`.
 done when — Either the layout fits what its manifest allows, or the manifest's capacity and
             `surfaces` say what fits and `lint:deck` warns on the rest; then start.md's kpi

@@ -234,7 +234,7 @@ because a null result is only as strong as the scope of the search.
   only reads `design/skills/*.md`, so nothing stops it drifting again. #1459 already
   tracks the multiplication of these lists; this is one more instance of it, not a
   new problem, and it is not fixed here.
-- **`design/skills/theme.md:209` was missed on the first pass and the gate could not
+- **`design/skills/palette.md:209` was missed on the first pass and the gate could not
   see it.** The freshness check matches `/(\d+)-token contract/`, and that line read
   "95-token **per-theme** contract" — the intervening words defeat the marker. Both
   the number and the phrasing are fixed; the marker's fragility is not.

@@ -2,7 +2,7 @@
 
 > Actual against target inside a qualitative band — one dense row per KPI.
 
-**Function** evidence · **Form** canvas · **Substance** series
+**Purpose** evidence · **Frame** canvas · **Content** series
 
 **Drawn with** `svg` — One SVG because three of the four marks in a row share one scale: the target is a tick at a VALUE, the qualitative zones tile that same value axis, and the measure is read against both. HTML boxes can express one bar against an implicit 0-100 domain; they cannot put a threshold and a banded scale in the same coordinate system.
 
@@ -110,8 +110,8 @@ Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) com
 
 - [`progress`](../progress/progress.docs.md) — percent-complete with a status verdict and no target or range — HTML bars, so no marker and no band, but the row carries a status pill and a note the bullet has no room for
 - [`bar`](../bar/bar.docs.md) — magnitudes compared against each other rather than against a plan
-- [`big-number`](../../../../components/statement/big-number/big-number.docs.md) — one figure against its target is the entire slide
-- [`stats`](../../../../components/evidence/stats/stats.docs.md) — a row of independent headline metrics with no shared scale
+- [`big-number`](../../../../layouts/statement/big-number/big-number.docs.md) — one figure against its target is the entire slide
+- [`stats`](../../../../layouts/evidence/stats/stats.docs.md) — a row of independent headline metrics with no shared scale
 - [`gantt`](../gantt/gantt.docs.md) — the rows are time-bound work, not measures against a threshold
 
 ## Demo deck

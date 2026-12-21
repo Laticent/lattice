@@ -174,7 +174,7 @@ test('a component that inks prose on an accent fill or a status tint hands links
       }
     }
   };
-  walk(path.join(ROOT, 'lib/components'));
+  walk(path.join(ROOT, 'lib/layouts'));
   assert.deepEqual(missing, [], 'these leave the chip or links on the canvas ink over a colored field');
 });
 

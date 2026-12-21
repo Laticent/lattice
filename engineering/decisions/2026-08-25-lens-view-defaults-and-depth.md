@@ -170,7 +170,7 @@ A "deep dive variant" is not a sibling view next door. It is the same argument w
 which means it is *parented*, and it means going deeper must never take a slide away.
 
 That is the property that separates the shipped views into two families. Reading the rule table in
-`suggest.ts` against the component classifications in `dist/docs/components.json` — and now pinned by
+`suggest.ts` against the component classifications in `dist/docs/layouts.json` — and now pinned by
 `docs/src/components/studio/lens-containment.test.ts`, which asserts each relation below against
 those same two sources on every PR:
 

@@ -293,7 +293,7 @@ Run `--back` before you move a deck to a Lattice from before the four asides, wi
 The layout catalog, for writing a deck without a clone of the repository.
 
 ```sh wrap hangingIndent=4
-npx lattice layouts [list] [--function <f>] [--charts | --no-charts] [--json]
+npx lattice layouts [list] [--purpose <p>] [--charts | --no-charts] [--json]
 npx lattice layouts skeleton <name>
 npx lattice layouts docs <name>
 ```
@@ -306,10 +306,10 @@ npx lattice layouts docs <name>
 
 | Option | What it does |
 |---|---|
-| `--function <f>` | List one function only: `anchor`, `statement`, `inventory`, `comparison`, `progression`, `evidence`, `imagery` or `arrangement` |
+| `--purpose <p>` | List one purpose only: `anchor`, `statement`, `inventory`, `comparison`, `progression`, `evidence`, `imagery` or `arrangement` |
 | `--charts` | List only the chart kinds |
 | `--no-charts` | Leave the chart kinds out (give one of the two) |
-| `--json` | One record per layout: `name`, `function`, `bucket`, `chart`, `capacity`, `escalateTo`, `purpose` and `docs`, the path of its docs file in the package |
+| `--json` | One record per layout: `name`, `purpose`, `bucket`, `chart`, `capacity`, `escalateTo`, `lead` (what it is for) and `docs`, the path of its docs file in the package |
 
 Exit codes: 0 on success, 1 for a name no layout, plugin or base doc has (it
 suggests near names), 2 for a usage error.

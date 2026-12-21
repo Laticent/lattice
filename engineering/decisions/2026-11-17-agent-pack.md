@@ -29,15 +29,15 @@ and craft excellent decks.
 
 | Source | Where | Size | Problem |
 |---|---|---|---|
-| `/llms.txt` | site | 1.9 KB | Names the kit in one sentence, then lists `/components.md` under Reference |
-| `/components.md` | site | **695 KB, ~170k tokens** | The obvious link for picking a layout, and it fills most of an agent's context |
+| `/llms.txt` | site | 1.9 KB | Names the kit in one sentence, then lists `/layouts.md` under Reference |
+| `/layouts.md` | site | **695 KB, ~170k tokens** | The obvious link for picking a layout, and it fills most of an agent's context |
 | `.md` copies of docs pages | site | 4–25 KB each | 18 of 23 internal links point at the HTML page, not the copy (`/guides/cli/` is 226 KB of HTML; its copy is 20 KB) |
 | `paste/*.md` (three sizes) | dist-kits | 3–8.8 KB | Good content; starts every deck with `marp: true` and `palette: cuoio` |
 | `authoring/` (canon, rules, modifiers, primer) | dist-kits | 4–99 KB | `README.md` §"Three things that will bite you" is all Marp |
 | `components/*.md` | dist-kits | 3–20 KB each | The best per-layout material we have |
 | `upload/` (10 bundles) | dist-kits | 51–338 KB | The same material, rebundled |
 | `repo/` drop-ins, `plugin/` | dist-kits | small | Copies of the paste text |
-| `components.pick.md` | dist-kits only | 17 KB | The site does not serve it (404) |
+| `layouts.pick.md` | dist-kits only | 17 KB | The site does not serve it (404) |
 | `design/skills/`, `design/skill.md`, `AGENTS.md` | repo | 13 KB per skill | Not reachable from the site |
 | The Studio's system prompt | app | — | `DECK_CANON` plus the catalog (`docs/src/components/studio/chat-agent.ts:86`); the one agent context we exercise against real model output |
 
@@ -94,7 +94,7 @@ on the branch alike. The folders keep the kit's names rather than new ones (`lay
 | Export | `/agents/render/lattice-export-to-marp.md` | The one page that describes marp-cli | — |
 
 `start.md` and `layouts.md` write nothing twice. Each section is a file or a value the kit already
-builds (`DECK_CANON_SHORT`, the rules, the modifiers) or a field of `components.json` (purpose,
+builds (`DECK_CANON_SHORT`, the rules, the modifiers) or a field of `layouts.json` (purpose,
 capacity, skeleton), so neither can disagree with the rest of the pack. The full `DECK_CANON` is
 `authoring/deck-canon.md`, which `start.md` links.
 
@@ -131,7 +131,7 @@ In the kit build (`assertPack` in `tools/build-agent-kit.mjs`), so `npm run buil
 
 In `test/unit/tools/agent-kit-structure.test.js`:
 
-4. `layouts.md` (until 2026-11-27, `start.md`) names every layout in `components.json`, with its variants on its line, and every
+4. `layouts.md` (until 2026-11-27, `start.md`) names every layout in `layouts.json`, with its variants on its line, and every
    plugin that has a doc, which the pack also carries. The owner asked whether agents would know
    variants, budgets, modifiers and plugins: the first draft carried modifiers and budgets but
    listed no variant names and no plugin at all.
@@ -168,7 +168,7 @@ block. The cause was upstream of the kit: `list-steps.manifest.json`'s `skeleton
 `1. First step — a sentence describing what you do here.`, while the gallery and
 `lib/core/list-shapes.js` both say the canonical ledger shape is `1. Name` with an indented
 `- body`. The whole `1.` line is the step's title, so a dash-joined body renders as part of it.
-Every copy inherited it: the component's own docs, `components.json`, `start.md`, the starter
+Every copy inherited it: the component's own docs, `layouts.json`, `start.md`, the starter
 deck, and five example decks. No rule caught it, because `ledger-inline-title` only looks for
 `- **Title.** body`.
 
@@ -186,7 +186,7 @@ insight only in one rule's passing mention and the front-matter registers not at
 (`authoring/universal.md`, `authoring/registers.md`), and `start.md` §4 summarizes them from their
 own headings: each "Auto-detected authoring pattern" with its first sentence, and every register
 key. Each layout line also says when that layout takes no key insight or below-note, read from
-`authoring.blocks` in `components.json` (the same predicate the render uses). That brought
+`authoring.blocks` in `layouts.json` (the same predicate the render uses). That brought
 `start.md` to about 42,700 characters (~10.7k tokens), so its budget moved from 40,000 to 48,000.
 
 Shipping the universal reference surfaced two more teaching defects, both fixed at the source:

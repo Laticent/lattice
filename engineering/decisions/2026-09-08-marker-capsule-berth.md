@@ -52,7 +52,7 @@ The corner has four claimants and the engine owns the geometry of three. Every f
 answered *"how far must the marker drop to clear whatever is above it?"*, and that question
 has been answered wrong four times, each time silently:
 
-1. the reader pill was moved into the corner on a survey of `lib/components/**` that could
+1. the reader pill was moved into the corner on a survey of `lib/layouts/**` that could
    not see a base modifier — `stamp-notch` then swallowed it whole, a SILENT CLIP, the one
    outcome the register exists to prevent;
 2. the first de-collision pushed all 21 stamp CLASS NAMES by a fixed row, measured wrong on

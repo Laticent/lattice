@@ -1,11 +1,11 @@
 // The search-engine signals check-discovery.mjs holds on the built HTML, beyond "one of each tag"
 // (the 2026-12 SEO audit of lattice.style against Google's SEO Starter Guide):
-//   - a page's canonical names the page itself, never another URL (a canonical to /components/
+//   - a page's canonical names the page itself, never another URL (a canonical to /layouts/
 //     from a component page would tell Google to drop the component page);
 //   - no two indexable pages share a <title> or a meta description (two pages with one snippet
 //     read as one page twice);
 //   - the homepage carries a schema.org WebSite record, where Google reads the site name;
-//   - every component page is a real <a href> on /components/ in the HTML as served, so a crawler
+//   - every component page is a real <a href> on /layouts/ in the HTML as served, so a crawler
 //     reaches it without running a script.
 // Pages are parsed with the HTML parser home-agent-entry.mjs uses, so a tag inside a comment,
 // a <template> or a script string is not a tag. Each function returns a list of problems, [] when
@@ -86,5 +86,5 @@ export function siteSchemaProblems(html, origin) {
 export function catalogLinkProblems(html, routes) {
 	if (routes.length === 0) return ['found no component routes to check; the route filter in check-discovery.mjs matched nothing'];
 	const hrefs = new Set(selectAll('main a[href]', headOf(html)).map((a) => new URL(String(a.properties.href), 'https://x.invalid').pathname));
-	return routes.filter((r) => !hrefs.has(r)).map((r) => `its card on /components/ is not a plain <a href="${r}"> in <main>; a card must be a real link`);
+	return routes.filter((r) => !hrefs.has(r)).map((r) => `its card on /layouts/ is not a plain <a href="${r}"> in <main>; a card must be a real link`);
 }

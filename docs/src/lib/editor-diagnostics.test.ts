@@ -68,7 +68,7 @@ describe('buildVocabSets', () => {
 	// studio.astro ships it (packed, then unpacked by the island), and prove a bad value
 	// on each register's key draws that register's warning.
 	it('forwards every *Names register list, so each findUnknown* rule fires in the Studio', () => {
-		const { loadAll } = require('../../../lib/components/index.js');
+		const { loadAll } = require('../../../lib/layouts/index.js');
 		const { buildVocab } = require('../../../lib/authoring/lint.js');
 		const { lintTextWith } = require('../../../lib/authoring/lint-core.js');
 		const live = buildVocab(loadAll());
@@ -103,7 +103,7 @@ describe('buildVocabSets', () => {
 	// down the road studio.astro ships it (modifier lists packed, contract as-is) and prove the
 	// three contract rules fire in the Studio exactly as they do in `lint:deck`.
 	it('carries the slot contract, so slot-contract, variant-inert and foreign-variant fire in the Studio', () => {
-		const { loadAll } = require('../../../lib/components/index.js');
+		const { loadAll } = require('../../../lib/layouts/index.js');
 		const { buildVocab } = require('../../../lib/authoring/lint.js');
 		const { lintTextWith } = require('../../../lib/authoring/lint-core.js');
 		const live = buildVocab(loadAll());

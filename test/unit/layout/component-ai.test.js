@@ -3,7 +3,7 @@
  *
  * The model only PROPOSES; this layer shapes the reply into a gate-ready draft
  * (slugged name, enum-snapped axes, the one safe text fix) and detects a decline.
- * The deterministic gate (gateComponent) disposes — so the make-or-break test is
+ * The deterministic gate (gateLayout) disposes — so the make-or-break test is
  * that the WORKED EXAMPLES we teach the model are themselves gate-clean (teaching
  * the model from gate-failing CSS would be self-defeating).
  */
@@ -11,8 +11,8 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { ASK_SYSTEM, askComponentMessages, askRepairMessages, askDesignRefineMessages, askComponentRefineMessages, coerceRefinement, coerceComponent, rankSimilar, auditComponentDesign, addScopePrefix, MAX_CSS_BYTES } = require('../../../lib/layout/ai.js');
-const { gateComponent, gateCss, findUnscopedSelectors } = require('../../../lib/layout/gate.js');
+const { ASK_SYSTEM, askLayoutMessages, askRepairMessages, askDesignRefineMessages, askLayoutRefineMessages, coerceRefinement, coerceLayout, rankSimilar, auditLayoutDesign, addScopePrefix, MAX_CSS_BYTES } = require('../../../lib/layout/ai.js');
+const { gateLayout, gateCss, findUnscopedSelectors } = require('../../../lib/layout/gate.js');
 const { JSDOM } = require('jsdom');
 const { FAMILY_NAMES } = require('../../../lib/adaptive/families.js');
 
@@ -32,18 +32,18 @@ function matchesInStampedSlide(selector, family, sectionClass) {
 }
 
 describe('component-ai — prompt', () => {
-  test('askComponentMessages carries the canon, the output contract, and a worked example', () => {
-    const sys = askComponentMessages('a grid of capability cards').at(0).content;
+  test('askLayoutMessages carries the canon, the output contract, and a worked example', () => {
+    const sys = askLayoutMessages('a grid of capability cards').at(0).content;
     assert.match(sys, /cell-stage/, 'teaches the root');
     assert.match(sys, /margin/i, 'teaches the no-margin rule');
     assert.match(sys, /--fs-/, 'teaches the type tokens');
     assert.match(sys, /WORKED EXAMPLE/, 'includes a worked example');
     assert.match(sys, /"decline"/, 'documents the decline contract');
-    assert.equal(askComponentMessages('x').at(-1).content, 'x');
+    assert.equal(askLayoutMessages('x').at(-1).content, 'x');
   });
 
-  test('askComponentMessages threads dedup near-neighbors when present', () => {
-    const msgs = askComponentMessages('a roster', { similar: [{ name: 'actors', bucket: 'inventory', description: 'Roster of responsibilities.' }] });
+  test('askLayoutMessages threads dedup near-neighbors when present', () => {
+    const msgs = askLayoutMessages('a roster', { similar: [{ name: 'actors', bucket: 'inventory', description: 'Roster of responsibilities.' }] });
     assert.ok(msgs.some(m => m.role === 'assistant' && /actors/.test(m.content)), 'near-neighbors are threaded for reuse');
   });
 });
@@ -52,7 +52,7 @@ describe('component-ai — coerce', () => {
   const GOOD = {
     name: 'Verdict Grid!',
     description: 'A grid of verdict cards.',
-    function: 'inventory', form: 'grid', substance: 'structure', bucket: 'inventory',
+    purpose: 'inventory', frame: 'grid', content: 'structure', bucket: 'inventory',
     tags: ['cards', 'verdict', 'grid'],
     css: 'section.verdict-grid > .cell-stage { display:flex; gap:var(--sp-md); }\nsection.verdict-grid li { color:var(--text-body); font-size:var(--fs-body); }',
     skeleton: '<!-- @meta{layout=verdict-grid} -->\n\n## Verdicts\n\n- Ship it\n  - All gates green.',
@@ -60,24 +60,24 @@ describe('component-ai — coerce', () => {
 
   // LINE ENDINGS AT THE MODEL BOUNDARY. The skeleton is markdown that `addSlideAfter` splices
   // verbatim into deck source, and models DO emit CRLF — so a generated component otherwise
-  // produced a mixed-EOL deck that was persisted and shared out that way. `coerceComponent` is
+  // produced a mixed-EOL deck that was persisted and shared out that way. `coerceLayout` is
   // the funnel (`coerceRefinement` delegates to it), so it normalizes here rather than at each
   // caller. CSS is deliberately untouched: it is never spliced into markdown.
   test('normalizes a CRLF skeleton — CSS is deliberately left alone', () => {
     const cssCRLF = 'section.verdict-grid > .cell-stage {\r\n  display:flex;\r\n}';
-    const r = coerceComponent({ ...GOOD, skeleton: '<!-- @meta{layout=verdict-grid} -->\r\n\r\n## Verdicts\r\n\r\n- Ship it\r\n  - All gates green.', css: cssCRLF });
+    const r = coerceLayout({ ...GOOD, skeleton: '<!-- @meta{layout=verdict-grid} -->\r\n\r\n## Verdicts\r\n\r\n- Ship it\r\n  - All gates green.', css: cssCRLF });
     assert.equal(r.skeleton, '<!-- @meta{layout=verdict-grid} -->\n\n## Verdicts\n\n- Ship it\n  - All gates green.');
     assert.equal(/\r/.test(r.skeleton), false, 'no carriage return may reach deck source');
     assert.equal(r.css, cssCRLF, 'CSS endings are not the engine’s business — pinned so the asymmetry is deliberate');
   });
 
   test('a lone-CR skeleton is covered too, which a reader-style `\\r?\\n` could not be', () => {
-    const r = coerceComponent({ ...GOOD, skeleton: '<!-- @meta{layout=verdict-grid} -->\r\r## Verdicts\r\r- Ship it\r  - All gates green.' });
+    const r = coerceLayout({ ...GOOD, skeleton: '<!-- @meta{layout=verdict-grid} -->\r\r## Verdicts\r\r- Ship it\r  - All gates green.' });
     assert.equal(r.skeleton, '<!-- @meta{layout=verdict-grid} -->\n\n## Verdicts\n\n- Ship it\n  - All gates green.');
   });
 
   test('shapes a clean reply: slugged name, enum-snapped axes, adapt/capacity, ok', () => {
-    const r = coerceComponent({ ...GOOD, adapt: { mode: 'native' }, capacity: { sweet: 4, soft: 6, hard: 8 } });
+    const r = coerceLayout({ ...GOOD, adapt: { mode: 'native' }, capacity: { sweet: 4, soft: 6, hard: 8 } });
     assert.equal(r.ok, true);
     assert.equal(r.decline, null);
     assert.equal(r.manifest.name, 'verdict-grid', 'name is a valid slug');
@@ -88,45 +88,45 @@ describe('component-ai — coerce', () => {
   });
 
   test('captures a density block, snapping the axis to an item/row the counter measures', () => {
-    const r = coerceComponent({ ...GOOD, density: { axis: 'item', soft: 6, hard: 12 } });
+    const r = coerceLayout({ ...GOOD, density: { axis: 'item', soft: 6, hard: 12 } });
     assert.deepEqual(r.manifest.density, { axis: 'item', soft: 6, hard: 12 }, 'density captured');
     // col/cell/line aren't measured per-element — snap to the default `item`.
-    const snapped = coerceComponent({ ...GOOD, density: { axis: 'cell', soft: 4, hard: 8 } });
+    const snapped = coerceLayout({ ...GOOD, density: { axis: 'cell', soft: 4, hard: 8 } });
     assert.equal(snapped.manifest.density.axis, 'item', 'unmeasured axis snaps to item');
-    const rowAxis = coerceComponent({ ...GOOD, density: { axis: 'row', soft: 4, hard: 8 } });
+    const rowAxis = coerceLayout({ ...GOOD, density: { axis: 'row', soft: 4, hard: 8 } });
     assert.equal(rowAxis.manifest.density.axis, 'row', 'a table row axis is preserved');
     // A one-sided budget is meaningless + schema-invalid (both required) — drop it.
-    assert.equal(coerceComponent({ ...GOOD, density: { axis: 'item', soft: 6 } }).manifest.density, null, 'partial density (no hard) drops to null');
-    assert.equal(coerceComponent({ ...GOOD, density: { soft: 'x', hard: 12 } }).manifest.density, null, 'non-numeric soft drops to null');
+    assert.equal(coerceLayout({ ...GOOD, density: { axis: 'item', soft: 6 } }).manifest.density, null, 'partial density (no hard) drops to null');
+    assert.equal(coerceLayout({ ...GOOD, density: { soft: 'x', hard: 12 } }).manifest.density, null, 'non-numeric soft drops to null');
   });
 
   test('defaults adapt to native and capacity/density to null when the model omits them', () => {
-    const r = coerceComponent(GOOD);
+    const r = coerceLayout(GOOD);
     assert.equal(r.manifest.adapt.mode, 'native');
     assert.equal(r.manifest.capacity, null);
     assert.equal(r.manifest.density, null);
   });
 
   test('clamps tags to the gate ceiling (≤ 5) so a 6-tag reply can still pass', () => {
-    const r = coerceComponent({ ...GOOD, tags: ['a', 'b', 'c', 'd', 'e', 'f'] });
+    const r = coerceLayout({ ...GOOD, tags: ['a', 'b', 'c', 'd', 'e', 'f'] });
     assert.equal(r.manifest.tags.length, 5);
   });
 
   test('snaps an unknown axis to a safe default rather than failing', () => {
-    const r = coerceComponent({ ...GOOD, form: 'nonsense', substance: 'series' });
-    assert.equal(r.manifest.form, 'panel'); // unknown form → default
-    assert.equal(r.manifest.substance, 'structure'); // transform-bearing substance → CSS-only default
+    const r = coerceLayout({ ...GOOD, frame: 'nonsense', content: 'series' });
+    assert.equal(r.manifest.frame, 'panel'); // unknown frame → default
+    assert.equal(r.manifest.content, 'structure'); // transform-bearing substance → CSS-only default
   });
 
   test('parses a JSON string (incl. prose-wrapped) and an empty reply is not ok', () => {
-    assert.equal(coerceComponent(JSON.stringify(GOOD)).ok, true);
-    assert.equal(coerceComponent('Here you go:\n```json\n' + JSON.stringify(GOOD) + '\n```').ok, true);
-    assert.equal(coerceComponent('{}').ok, false);
-    assert.equal(coerceComponent('not json').ok, false);
+    assert.equal(coerceLayout(JSON.stringify(GOOD)).ok, true);
+    assert.equal(coerceLayout('Here you go:\n```json\n' + JSON.stringify(GOOD) + '\n```').ok, true);
+    assert.equal(coerceLayout('{}').ok, false);
+    assert.equal(coerceLayout('not json').ok, false);
   });
 
   test('detects a decline and routes it (never a fake component)', () => {
-    const r = coerceComponent({ decline: true, reason: 'A bar chart needs a transform.', route: 'chart', suggestion: 'use the chart bucket' });
+    const r = coerceLayout({ decline: true, reason: 'A bar chart needs a transform.', route: 'chart', suggestion: 'use the chart bucket' });
     assert.equal(r.ok, false);
     assert.equal(r.manifest, null);
     assert.equal(r.decline.route, 'chart');
@@ -134,7 +134,7 @@ describe('component-ai — coerce', () => {
   });
 
   test('applies the ONE safe fix: inline `- **Title.** body` → nested card form (#5)', () => {
-    const r = coerceComponent({ ...GOOD, skeleton: '<!-- @meta{layout=verdict-grid} -->\n\n## T\n\n- **Ship it.** All gates green.' });
+    const r = coerceLayout({ ...GOOD, skeleton: '<!-- @meta{layout=verdict-grid} -->\n\n## T\n\n- **Ship it.** All gates green.' });
     assert.ok(r.fixes.includes('card-nesting'));
     assert.match(r.skeleton, /- Ship it\n {2}- All gates green\./);
     assert.doesNotMatch(r.skeleton, /\*\*/);
@@ -161,14 +161,14 @@ describe('component-ai — the worked examples are gate-clean (make-or-break)', 
       '  > .cell-stage > ul > li { width:100%; }',
     ].join('\n'),
     manifest: {
-      name: 'capability-cards', function: 'inventory', form: 'grid', substance: 'structure', bucket: 'inventory',
+      name: 'capability-cards', purpose: 'inventory', frame: 'grid', content: 'structure', bucket: 'inventory',
       tags: ['cards', 'grid', 'capabilities'], description: 'A 2-up grid of capability cards.',
       skeleton: '<!-- @meta{layout=capability-cards} -->\n\n## What the platform does\n\n- Ingests any source\n  - CSV, API, or stream.',
     },
   };
 
-  test('worked example A (card grid) passes gateComponent — no hex, scoped, no margin, fs-token', () => {
-    const r = gateComponent(CARDS);
+  test('worked example A (card grid) passes gateLayout — no hex, scoped, no margin, fs-token', () => {
+    const r = gateLayout(CARDS);
     assert.equal(r.ok, true, JSON.stringify(r.errors));
   });
 
@@ -183,7 +183,7 @@ describe('component-ai — the worked examples are gate-clean (make-or-break)', 
       'section.owner-ledger > .cell-stage > ul > li > code { flex:0 0 auto; font-size:var(--fs-meta); color:var(--text-body); }',
       'section.owner-ledger > .cell-stage > ul > li > ul { flex:0 0 100%; list-style:none; padding:0; margin:0; font-size:var(--fs-body-compact); color:var(--text-body); }',
     ].join('\n'),
-    manifest: { name: 'owner-ledger', function: 'inventory', form: 'ledger', substance: 'structure', bucket: 'inventory', tags: ['ownership', 'roster', 'ledger'], description: 'A roster of responsibilities.', skeleton: '<!-- @meta{layout=owner-ledger} -->\n\n## Who owns what\n\n- Signal custody `Data lead`\n  - Owns intake quality.' },
+    manifest: { name: 'owner-ledger', purpose: 'inventory', frame: 'ledger', content: 'structure', bucket: 'inventory', tags: ['ownership', 'roster', 'ledger'], description: 'A roster of responsibilities.', skeleton: '<!-- @meta{layout=owner-ledger} -->\n\n## Who owns what\n\n- Signal custody `Data lead`\n  - Owns intake quality.' },
   };
   const REUSE = {
     css: [
@@ -195,13 +195,13 @@ describe('component-ai — the worked examples are gate-clean (make-or-break)', 
       'section.status-cards > .cell-stage > ul > li.fail { border-left-color:var(--fail); }',
       'section.status-cards.status-cards:where([data-family="square"], [data-family="tall"], [data-family="strip"]) > .cell-stage > ul > li { width:100%; }',
     ].join('\n'),
-    manifest: { name: 'status-cards', function: 'inventory', form: 'grid', substance: 'structure', bucket: 'inventory', tags: ['cards', 'status', 'grid'], description: 'Status-tagged capability cards.', skeleton: '<!-- @meta{layout=status-cards} -->\n\n## Capability status\n\n- Ingest pipeline\n- Scoring engine\n- Audit trail' },
+    manifest: { name: 'status-cards', purpose: 'inventory', frame: 'grid', content: 'structure', bucket: 'inventory', tags: ['cards', 'status', 'grid'], description: 'Status-tagged capability cards.', skeleton: '<!-- @meta{layout=status-cards} -->\n\n## Capability status\n\n- Ingest pipeline\n- Scoring engine\n- Audit trail' },
   };
-  test('worked example B (ledger) passes gateComponent', () => {
-    assert.equal(gateComponent(LEDGER).ok, true, JSON.stringify(gateComponent(LEDGER).errors));
+  test('worked example B (ledger) passes gateLayout', () => {
+    assert.equal(gateLayout(LEDGER).ok, true, JSON.stringify(gateLayout(LEDGER).errors));
   });
-  test('worked example C (reuse) passes gateComponent', () => {
-    assert.equal(gateComponent(REUSE).ok, true, JSON.stringify(gateComponent(REUSE).errors));
+  test('worked example C (reuse) passes gateLayout', () => {
+    assert.equal(gateLayout(REUSE).ok, true, JSON.stringify(gateLayout(REUSE).errors));
   });
 
   // Example D — the two-column comparison added after the §10 widening found the
@@ -213,10 +213,10 @@ describe('component-ai — the worked examples are gate-clean (make-or-break)', 
       'section.build-buy > .cell-stage > ul > li > ul { list-style:none; padding:var(--sp-sm) 0 0 0; margin:0; display:flex; flex-direction:column; gap:var(--sp-xs); font-size:var(--fs-body); font-weight:400; color:var(--text-body); }',
       'section.build-buy.build-buy:where([data-family="tall"], [data-family="strip"]) > .cell-stage > ul { grid-template-columns:1fr; }',
     ].join('\n'),
-    manifest: { name: 'build-buy', function: 'comparison', form: 'split', substance: 'structure', bucket: 'comparison', tags: ['comparison', 'two-column', 'tradeoff'], description: 'Two options side by side.', skeleton: '<!-- @meta{layout=build-buy} -->\n\n## Build vs buy\n\n- Build\n  - Full control\n- Buy\n  - Faster' },
+    manifest: { name: 'build-buy', purpose: 'comparison', frame: 'split', content: 'structure', bucket: 'comparison', tags: ['comparison', 'two-column', 'tradeoff'], description: 'Two options side by side.', skeleton: '<!-- @meta{layout=build-buy} -->\n\n## Build vs buy\n\n- Build\n  - Full control\n- Buy\n  - Faster' },
   };
-  test('worked example D (two-column comparison) passes gateComponent — grid + gap, no margin', () => {
-    assert.equal(gateComponent(COMPARE).ok, true, JSON.stringify(gateComponent(COMPARE).errors));
+  test('worked example D (two-column comparison) passes gateLayout — grid + gap, no margin', () => {
+    assert.equal(gateLayout(COMPARE).ok, true, JSON.stringify(gateLayout(COMPARE).errors));
   });
 
   describe('component-ai — the canon\'s family reflow actually fires', () => {
@@ -260,13 +260,13 @@ describe('component-ai — the worked examples are gate-clean (make-or-break)', 
       'section.plan-matrix tbody td:first-child { font-weight:600; color:var(--text-heading); }',
     ].join('\n'),
     manifest: {
-      name: 'plan-matrix', function: 'comparison', form: 'matrix', substance: 'structure', bucket: 'comparison',
+      name: 'plan-matrix', purpose: 'comparison', frame: 'matrix', content: 'structure', bucket: 'comparison',
       tags: ['comparison', 'table', 'matrix', 'pricing'], description: 'A feature matrix — features down rows, plans across columns.',
       skeleton: '<!-- @meta{layout=plan-matrix} -->\n\n## Plans at a glance\n\n| Feature | Starter | Team |\n| --- | --- | --- |\n| Seats | 3 | 25 |\n| SSO | — | Yes |',
     },
   };
-  test('worked example E (matrix table) passes gateComponent — native table, token-styled, pure-markdown skeleton', () => {
-    assert.equal(gateComponent(TABLE).ok, true, JSON.stringify(gateComponent(TABLE).errors));
+  test('worked example E (matrix table) passes gateLayout — native table, token-styled, pure-markdown skeleton', () => {
+    assert.equal(gateLayout(TABLE).ok, true, JSON.stringify(gateLayout(TABLE).errors));
   });
 
   // Example F — the TERMINAL/CONSOLE panel, added after a real generation came back
@@ -286,13 +286,13 @@ describe('component-ai — the worked examples are gate-clean (make-or-break)', 
       'section.status-console > .cell-stage > ul > li > code { padding:0 var(--sp-2xs); border:1px solid var(--pass); border-radius:var(--radius-sm); font-size:var(--fs-meta); color:var(--pass); }',
     ].join('\n'),
     manifest: {
-      name: 'status-console', function: 'inventory', form: 'panel', substance: 'structure', bucket: 'inventory',
+      name: 'status-console', purpose: 'inventory', frame: 'panel', content: 'structure', bucket: 'inventory',
       tags: ['console', 'status', 'terminal'], description: 'A dark diagnostic console — systems each with a status chip.',
       skeleton: '<!-- @meta{layout=status-console} -->\n\n`Starbase diagnostic`\n\n## System status\n\n- Warp core `NOMINAL`\n  - Dilithium levels at 94%',
     },
   };
-  test('worked example F (terminal console) passes gateComponent — INVERTED tokens, ZERO hex, no margin', () => {
-    assert.equal(gateComponent(TERMINAL).ok, true, JSON.stringify(gateComponent(TERMINAL).errors));
+  test('worked example F (terminal console) passes gateLayout — INVERTED tokens, ZERO hex, no margin', () => {
+    assert.equal(gateLayout(TERMINAL).ok, true, JSON.stringify(gateLayout(TERMINAL).errors));
   });
 
   // Prevention content must not silently vanish: the prompt carries the terminal
@@ -311,7 +311,7 @@ describe('component-ai — the worked examples are gate-clean (make-or-break)', 
 
 describe('component-ai — silent gate-repair prompt (askRepairMessages)', () => {
   const dirtyDraft = {
-    name: 'neon', description: 'A neon terminal.', function: 'inventory', form: 'panel', substance: 'structure',
+    name: 'neon', description: 'A neon terminal.', purpose: 'inventory', frame: 'panel', content: 'structure',
     bucket: 'inventory', tags: ['neon', 'terminal', 'status'], adapt: { mode: 'native' },
     capacity: { sweet: 1, soft: 1, hard: 1 }, density: null,
     css: 'section.neon > .cell-stage { color:#00ff00; margin:4px; }', skeleton: '<!-- @meta{layout=neon} -->\n\n## X\n\ntext',
@@ -348,7 +348,7 @@ describe('component-ai — silent gate-repair prompt (askRepairMessages)', () =>
 
 describe('component-ai — design self-refine (the effort dial)', () => {
   const draft = {
-    name: 'kpi-trio', description: 'Three KPIs.', function: 'statement', form: 'canvas', substance: 'structure',
+    name: 'kpi-trio', description: 'Three KPIs.', purpose: 'statement', frame: 'canvas', content: 'structure',
     bucket: 'statement', tags: ['kpi', 'stat', 'metric'], adapt: { mode: 'native' }, capacity: { sweet: 3, soft: 3, hard: 3 },
     density: null, css: 'section.kpi-trio > .cell-stage { display:flex; }', skeleton: '<!-- @meta{layout=kpi-trio} -->\n\n## Numbers\n\n- 100\n- 200',
   };
@@ -405,15 +405,15 @@ describe('component-ai — design self-refine (the effort dial)', () => {
   });
 });
 
-describe('component-ai — manual refine (askComponentRefineMessages)', () => {
+describe('component-ai — manual refine (askLayoutRefineMessages)', () => {
   const draft = {
-    name: 'kpi-trio', description: 'Three KPIs.', function: 'statement', form: 'canvas', substance: 'structure',
+    name: 'kpi-trio', description: 'Three KPIs.', purpose: 'statement', frame: 'canvas', content: 'structure',
     bucket: 'statement', tags: ['kpi', 'stat', 'metric'], adapt: { mode: 'native' }, capacity: { sweet: 3, soft: 3, hard: 3 },
     density: null, css: 'section.kpi-trio > .cell-stage { color:var(--text-body); }', skeleton: '<!-- @meta{layout=kpi-trio} -->\n\n## Numbers\n\n- 100\n- 200',
   };
 
   test('carries the current draft + the author instruction, and preserves the gate rules', () => {
-    const msgs = askComponentRefineMessages(draft, 'make the numbers bigger');
+    const msgs = askLayoutRefineMessages(draft, 'make the numbers bigger');
     assert.equal(msgs.length, 2);
     assert.equal(msgs[0].role, 'system');
     // The system turn preserves the component's identity + forbids gate-breaking.
@@ -429,8 +429,8 @@ describe('component-ai — manual refine (askComponentRefineMessages)', () => {
   });
 
   test('falls back to a generic nudge for an empty instruction; tolerates a junk draft', () => {
-    assert.match(askComponentRefineMessages(draft, '').at(-1).content, /Change to apply: Improve it\./);
-    assert.doesNotThrow(() => askComponentRefineMessages(null, null));
+    assert.match(askLayoutRefineMessages(draft, '').at(-1).content, /Change to apply: Improve it\./);
+    assert.doesNotThrow(() => askLayoutRefineMessages(null, null));
   });
 });
 
@@ -439,15 +439,15 @@ describe('component-ai — skeleton is pure markdown (no raw HTML; HARD RULE #22
   const base = {
     css: 'section.t > .cell-stage > ul { list-style:none; padding:0; margin:0; }',
     manifest: {
-      name: 't', function: 'inventory', form: 'stack', substance: 'structure', bucket: 'inventory',
+      name: 't', purpose: 'inventory', frame: 'stack', content: 'structure', bucket: 'inventory',
       tags: ['a', 'b', 'c'], description: 'A list.',
     },
   };
   const withSkel = skeleton => ({ ...base, manifest: { ...base.manifest, skeleton } });
-  const errs = skeleton => gateComponent(withSkel(skeleton)).errors.map(e => e.rule);
+  const errs = skeleton => gateLayout(withSkel(skeleton)).errors.map(e => e.rule);
 
   test('a clean pure-markdown skeleton (list + comment note) passes', () => {
-    const r = gateComponent(withSkel('<!-- @meta{layout=t} -->\n<!-- present slowly -->\n\n## X\n\n- One\n- Two'));
+    const r = gateLayout(withSkel('<!-- @meta{layout=t} -->\n<!-- present slowly -->\n\n## X\n\n- One\n- Two'));
     assert.equal(r.ok, true, JSON.stringify(r.errors));
   });
   test('a <script> tag is rejected', () => {
@@ -464,14 +464,14 @@ describe('component-ai — skeleton is pure markdown (no raw HTML; HARD RULE #22
     assert.ok(errs('<!-- @meta{layout=t} -->\n\n## X\n\n<img src=x onerror=alert(1)>').length > 0);
   });
   test('a tag SHOWN inside a code fence or inline span is allowed (it is escaped text)', () => {
-    assert.equal(gateComponent(withSkel('<!-- @meta{layout=t} -->\n\n## X\n\n```html\n<script>ok</script>\n```')).ok, true);
-    assert.equal(gateComponent(withSkel('<!-- @meta{layout=t} -->\n\n## X\n\n- Use `<br>` here')).ok, true);
+    assert.equal(gateLayout(withSkel('<!-- @meta{layout=t} -->\n\n## X\n\n```html\n<script>ok</script>\n```')).ok, true);
+    assert.equal(gateLayout(withSkel('<!-- @meta{layout=t} -->\n\n## X\n\n- Use `<br>` here')).ok, true);
   });
   test('prose with a "less than" comparison is NOT flagged (no space-glued tag)', () => {
-    assert.equal(gateComponent(withSkel('<!-- @meta{layout=t} -->\n\n## X\n\n- revenue < budget this year\n- a < b and c > d')).ok, true);
+    assert.equal(gateLayout(withSkel('<!-- @meta{layout=t} -->\n\n## X\n\n- revenue < budget this year\n- a < b and c > d')).ok, true);
   });
   test('a benign URL or email autolink is allowed (valid markdown, renders to <a>)', () => {
-    assert.equal(gateComponent(withSkel('<!-- @meta{layout=t} -->\n\n## X\n\n- See <https://example.com/p?q=1>\n- Mail <a@b.com>')).ok, true);
+    assert.equal(gateLayout(withSkel('<!-- @meta{layout=t} -->\n\n## X\n\n- See <https://example.com/p?q=1>\n- Mail <a@b.com>')).ok, true);
   });
   test('a javascript: autolink is still caught by the scheme rule', () => {
     assert.ok(errs('<!-- @meta{layout=t} -->\n\n## X\n\n- <javascript:alert(1)>').includes('skeleton-script'));
@@ -485,14 +485,14 @@ describe('component-ai — skeleton is pure markdown (no raw HTML; HARD RULE #22
     assert.ok(errs('<!-- @meta{layout=t} -->\n\n## X\n\n[click](javascript&colon;alert(1))').includes('skeleton-script'));
   });
   test('an entity-encoded < is escaped text, not a live tag — NOT flagged', () => {
-    assert.equal(gateComponent(withSkel('<!-- @meta{layout=t} -->\n\n## X\n\n- List &lt;int&gt; and 5 &lt; 10')).ok, true);
+    assert.equal(gateLayout(withSkel('<!-- @meta{layout=t} -->\n\n## X\n\n- List &lt;int&gt; and 5 &lt; 10')).ok, true);
   });
 });
 
 describe('component-ai — scope-prefix safe fix (§6, self-verifying)', () => {
   test('prefixes a bare selector so it stops leaking, and reports the fix', () => {
-    const r = coerceComponent({
-      name: 'leaky', function: 'inventory', form: 'grid', substance: 'structure', bucket: 'inventory', tags: ['a', 'b', 'c'],
+    const r = coerceLayout({
+      name: 'leaky', purpose: 'inventory', frame: 'grid', content: 'structure', bucket: 'inventory', tags: ['a', 'b', 'c'],
       description: 'd',
       css: 'section.leaky > .cell-stage { display:flex; }\nul { color:var(--text-body); }',
       skeleton: '<!-- @meta{layout=leaky} -->\n\n## T\n\n- a',
@@ -636,25 +636,25 @@ describe('component-ai — scope-prefix safe fix (§6, self-verifying)', () => {
 
 describe('component-ai — design audit (§6 adapt/capacity + §7 size cap)', () => {
   test('flags a missing adapt block and a missing capacity', () => {
-    const f = auditComponentDesign({ name: 'x' }, 'section.x{}');
+    const f = auditLayoutDesign({ name: 'x' }, 'section.x{}');
     assert.ok(f.some(x => x.rule === 'adapt'));
     assert.ok(f.some(x => x.rule === 'capacity'));
   });
   test('flags an incoherent capacity that does not climb (soft ≥ hard, or sweet > hard)', () => {
-    assert.ok(auditComponentDesign({ adapt: { mode: 'native' }, capacity: { soft: 8, hard: 6 } }, 'section.x{}').some(x => x.rule === 'capacity' && /climb/.test(x.message)));
-    assert.ok(auditComponentDesign({ adapt: { mode: 'native' }, capacity: { sweet: 9, hard: 8 } }, 'section.x{}').some(x => x.rule === 'capacity'));
+    assert.ok(auditLayoutDesign({ adapt: { mode: 'native' }, capacity: { soft: 8, hard: 6 } }, 'section.x{}').some(x => x.rule === 'capacity' && /climb/.test(x.message)));
+    assert.ok(auditLayoutDesign({ adapt: { mode: 'native' }, capacity: { sweet: 9, hard: 8 } }, 'section.x{}').some(x => x.rule === 'capacity'));
   });
   test('flags an incoherent density that does not climb (soft > hard)', () => {
-    const f = auditComponentDesign({ adapt: { mode: 'native' }, capacity: { sweet: 4, soft: 6, hard: 8 }, density: { axis: 'item', soft: 12, hard: 6 } }, 'section.x{}');
+    const f = auditLayoutDesign({ adapt: { mode: 'native' }, capacity: { sweet: 4, soft: 6, hard: 8 }, density: { axis: 'item', soft: 12, hard: 6 } }, 'section.x{}');
     assert.ok(f.some(x => x.rule === 'density' && /≤/.test(x.message)));
   });
   test('a coherent manifest with a small sheet audits clean', () => {
-    const f = auditComponentDesign({ adapt: { mode: 'native' }, capacity: { sweet: 4, soft: 6, hard: 8 }, density: { axis: 'item', soft: 6, hard: 12 } }, 'section.x{ color:var(--text-body) }');
+    const f = auditLayoutDesign({ adapt: { mode: 'native' }, capacity: { sweet: 4, soft: 6, hard: 8 }, density: { axis: 'item', soft: 6, hard: 12 } }, 'section.x{ color:var(--text-body) }');
     assert.equal(f.length, 0);
   });
   test('flags an oversized stylesheet (a smuggled data: payload)', () => {
     const big = 'section.x{ background:url("data:image/png;base64,' + 'A'.repeat(MAX_CSS_BYTES) + '") }';
-    const f = auditComponentDesign({ adapt: { mode: 'native' }, capacity: { sweet: 4, soft: 6, hard: 8 } }, big);
+    const f = auditLayoutDesign({ adapt: { mode: 'native' }, capacity: { sweet: 4, soft: 6, hard: 8 } }, big);
     assert.ok(f.some(x => x.rule === 'css-size' && x.level === 'error'));
   });
 });

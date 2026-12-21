@@ -1,5 +1,5 @@
 /**
- * Unit: the DERIVED `headlineDefault` field on every component in dist/docs/components.json
+ * Unit: the DERIVED `headlineDefault` field on every component in dist/docs/layouts.json
  * (tools/build-docs-portal.js `headlineDefault`). It reports what `headline-align: auto` resolves to for
  * each component — `left` or `center` — computed from the component's own CSS, NOT hand-authored.
  * A layout is `center` when it sets the shared `--headline-justify` axis to `center` as the fallback
@@ -9,11 +9,11 @@
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const components = require('../../../dist/docs/components.json').components;
+const components = require('../../../dist/docs/layouts.json').layouts;
 
 const byName = Object.fromEntries(components.map((c) => [c.name, c]));
 
-describe('components.json headlineDefault (derived)', () => {
+describe('layouts.json headlineDefault (derived)', () => {
   test('every component carries a left|center headlineDefault', () => {
     for (const c of components) {
       assert.ok(['left', 'center'].includes(c.headlineDefault), `${c.name}: ${c.headlineDefault}`);

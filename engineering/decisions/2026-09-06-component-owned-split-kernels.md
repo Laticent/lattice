@@ -100,7 +100,7 @@ rendering: a manifest `kernel` block, a build-time-frozen registry
 `<name>.transform.js` with entrypoint `transformSection`. *"A chart is a
 folder-drop and no central file names it."*
 
-`lib/components/index.js:669` fences it deliberately —
+`lib/layouts/index.js:669` fences it deliberately —
 `KERNEL_BUCKETS = ['chart']`, with the note that widening it *"is a Phase-2
 decision … not a silent one."*
 

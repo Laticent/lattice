@@ -24,8 +24,8 @@ MISSED by maker:
 - **MISSED: No dark-mode accent contrast check in the `accent` variant.** P5 (accent modifier) on the light gallery appears to use the same `--accent` number color on a white background — fine. But the dark+accent combo is not in the gallery and could produce low contrast if `--accent` maps to a light color in dark mode (accent-on-dark). Not a confirmed bug, but not covered by the gallery.
 
 Top fixes:
-  1. `lib/components/statement/big-number/big-number.styles.css`: Add a comment documenting the "compound metric" authoring pattern (unit prefix or delta suffix via nested span), or add a CSS rule for `.unit` / `.delta` sub-classes at a lower token size. This prevents authors from inventing their own inline formatting for `$48M ↑12%`-style metrics.
-  2. `lib/components/statement/big-number/big-number.gallery.md`: Add one slide showing a compound metric (e.g., `$48M` with a `+14%` delta) to demonstrate the expected authoring approach and expose any rendering gap.
+  1. `lib/layouts/statement/big-number/big-number.styles.css`: Add a comment documenting the "compound metric" authoring pattern (unit prefix or delta suffix via nested span), or add a CSS rule for `.unit` / `.delta` sub-classes at a lower token size. This prevents authors from inventing their own inline formatting for `$48M ↑12%`-style metrics.
+  2. `lib/layouts/statement/big-number/big-number.gallery.md`: Add one slide showing a compound metric (e.g., `$48M` with a `+14%` delta) to demonstrate the expected authoring approach and expose any rendering gap.
 
 ---
 
@@ -49,9 +49,9 @@ MISSED by maker:
 - **MISSED: h3 nested-heading rendering.** content.styles.css has a rule `section.content h3 { margin-bottom:0.3125cqi; }` suggesting h3 sub-heading is a supported pattern, but the gallery has no example of h3 usage and the docs.md Anatomy/Slots table does not mention it. Minor undocumented behavior.
 
 Top fixes:
-  1. `lib/components/statement/content/content.styles.css:11`: Change `justify-content:flex-start` to `justify-content:center`. This eliminates the dead lower half. Pair with visual spot-check after applying.
-  2. `lib/components/statement/content/content.styles.css`: Add `max-width: 72cqi` (or similar) to the `section.content p` and `section.content :is(ul, ol)` rules to prevent over-wide line lengths. This is a readability fix, not cosmetic.
-  3. `lib/components/statement/content/content.docs.md` (Anatomy and Slots): Document the `h3` sub-heading pattern currently handled in CSS but absent from docs.
+  1. `lib/layouts/statement/content/content.styles.css:11`: Change `justify-content:flex-start` to `justify-content:center`. This eliminates the dead lower half. Pair with visual spot-check after applying.
+  2. `lib/layouts/statement/content/content.styles.css`: Add `max-width: 72cqi` (or similar) to the `section.content p` and `section.content :is(ul, ol)` rules to prevent over-wide line lengths. This is a readability fix, not cosmetic.
+  3. `lib/layouts/statement/content/content.docs.md` (Anatomy and Slots): Document the `h3` sub-heading pattern currently handled in CSS but absent from docs.
 
 ---
 
@@ -72,10 +72,10 @@ MISSED by maker:
 - **MISSED: No `--fs-hero` or large display-size quote mark.** The opening/closing `"` glyphs use `var(--fs-h1)` (48pt). On the full canvas they appear relatively small as decorative marks. `--fs-emphasis` (30pt) would be too small; `--fs-h1` (48pt) is correct. However, the closing `"` glyph (::after) has `text-align:right` but it creates a visual awkwardness on long 2-line quotes where the `"` appears far below the quote text. Minor layout nit.
 
 Top fixes:
-  1. `lib/components/statement/quote/quote.styles.css:17`: Replace `rgba(0,0,0,0.07)` with `color-mix(in srgb, var(--text-body) 7%, transparent)` (maker's recommendation confirmed).
-  2. `lib/components/statement/quote/quote.styles.css:16`: Replace `border-radius:1.40625cqi` with `var(--radius-lg)` (verify token value first; if not matching, document as layout-specific size with a comment matching the split-statement watermark pattern).
-  3. `lib/components/statement/quote/quote.styles.css`: Reduce `padding-top:var(--sp-xl)` on the attribution `> p` to `var(--sp-md)` to close the visual gap between card and attribution.
-  4. `lib/components/statement/quote/quote.docs.md`: Document the `accent` modifier behavior (no card color change; only header/footer are accent-colored).
+  1. `lib/layouts/statement/quote/quote.styles.css:17`: Replace `rgba(0,0,0,0.07)` with `color-mix(in srgb, var(--text-body) 7%, transparent)` (maker's recommendation confirmed).
+  2. `lib/layouts/statement/quote/quote.styles.css:16`: Replace `border-radius:1.40625cqi` with `var(--radius-lg)` (verify token value first; if not matching, document as layout-specific size with a comment matching the split-statement watermark pattern).
+  3. `lib/layouts/statement/quote/quote.styles.css`: Reduce `padding-top:var(--sp-xl)` on the attribution `> p` to `var(--sp-md)` to close the visual gap between card and attribution.
+  4. `lib/layouts/statement/quote/quote.docs.md`: Document the `accent` modifier behavior (no card color change; only header/footer are accent-colored).
 
 ---
 
@@ -103,9 +103,9 @@ MISSED by maker:
 - **MISSED: Related component description for `split-list` is misleading.** The `split-brief.docs.md` Related section says: `split-list — the right side is a list of supporting points, not findings`. This implies findings and supporting points are categorically different, but both are bulleted lists. The actual differentiator is RIGHT PANEL CHROME (left-rule bars in split-brief vs rounded cards in split-list). The description should reflect the chrome/visual distinction, not an ambiguous content-type distinction.
 
 Top fixes:
-  1. `lib/components/statement/split-brief/split-brief.docs.md` anatomy block: Rewrite to show left dark panel (38%, heading + lede) AND right panel with left-rule findings list. Current anatomy is actively misleading.
-  2. `lib/components/statement/split-brief/split-brief.styles.css:18`: Consider replacing `justify-content:space-evenly` with `flex-start` + `gap:var(--sp-lg)` for more predictable spacing with variable finding counts.
-  3. `lib/components/statement/split-brief/split-brief.docs.md` Related: Clarify `split-list` vs `split-brief` distinction around right-panel chrome (cards vs left-rule bars), not ambiguous "findings vs points" language.
+  1. `lib/layouts/statement/split-brief/split-brief.docs.md` anatomy block: Rewrite to show left dark panel (38%, heading + lede) AND right panel with left-rule findings list. Current anatomy is actively misleading.
+  2. `lib/layouts/statement/split-brief/split-brief.styles.css:18`: Consider replacing `justify-content:space-evenly` with `flex-start` + `gap:var(--sp-lg)` for more predictable spacing with variable finding counts.
+  3. `lib/layouts/statement/split-brief/split-brief.docs.md` Related: Clarify `split-list` vs `split-brief` distinction around right-panel chrome (cards vs left-rule bars), not ambiguous "findings vs points" language.
 
 ---
 
@@ -128,10 +128,10 @@ MISSED by maker:
 - **MISSED: No gallery variant with an ordered list (numbered cards).** The CSS has extensive rules for `ol` and `ol > li::before` numbered counter styling (split-list.styles.css:29-38). The gallery only shows unordered lists. Authors need a numbered variant example to understand the numbered card pattern.
 
 Top fixes:
-  1. `lib/components/statement/split-list/split-list.manifest.json`: Fix the `related` description for `split-statement` — change "thesis + one big-number — quantitative version of split-list" to "the left carries a pull quote, not a thesis statement."
-  2. `lib/components/statement/split-list/split-list.manifest.json` + `split-list.docs.md`: Rename the `panel-eyebrow` slot to `right-rubric` or `section-rubric`. Update docs slot table to remove the parenthetical disambiguation.
-  3. `lib/components/statement/split-list/split-list.styles.css:32`: Remove the `#fff` hardcoded fallback: `var(--on-accent, var(--on-dark-primary, #fff))` → `var(--on-accent, var(--on-dark-primary))`.
-  4. `lib/components/statement/split-list/split-list.gallery.md`: Add a numbered-list variant slide to exercise the `ol` counter CSS.
+  1. `lib/layouts/statement/split-list/split-list.manifest.json`: Fix the `related` description for `split-statement` — change "thesis + one big-number — quantitative version of split-list" to "the left carries a pull quote, not a thesis statement."
+  2. `lib/layouts/statement/split-list/split-list.manifest.json` + `split-list.docs.md`: Rename the `panel-eyebrow` slot to `right-rubric` or `section-rubric`. Update docs slot table to remove the parenthetical disambiguation.
+  3. `lib/layouts/statement/split-list/split-list.styles.css:32`: Remove the `#fff` hardcoded fallback: `var(--on-accent, var(--on-dark-primary, #fff))` → `var(--on-accent, var(--on-dark-primary))`.
+  4. `lib/layouts/statement/split-list/split-list.gallery.md`: Add a numbered-list variant slide to exercise the `ol` counter CSS.
 
 ---
 
@@ -161,10 +161,10 @@ MISSED by maker:
 - **MISSED: No 2-implication or 1-implication gallery variant to show `space-evenly` failure mode.** Both split-brief and split-statement use `space-evenly` on their list. The gallery consistently uses 3 implications. A 2-implication example would expose the large-gap spacing issue the maker identified theoretically.
 
 Top fixes:
-  1. `lib/components/statement/split-statement/split-statement.docs.md` anatomy block: Complete rewrite. Replace the big-number-style anatomy with the correct layout: dark left panel (50%) with pull quote (italic, ~38pt) + attribution (`cite`), right panel with plain implications list (bold title + body, no card chrome). This is the highest-priority fix in the bucket.
-  2. `lib/components/statement/split-statement/split-statement.styles.css:22`: Add `overflow-wrap:break-word` and/or `max-width:100%` to the `cite` element rule so long attribution strings break cleanly rather than awkwardly wrapping mid-word.
-  3. `lib/components/statement/split-statement/split-statement.styles.css:25`: Consider `justify-content:flex-start; gap:var(--sp-lg)` for the right-side implications list (same robustness concern as split-brief). This is consistent with split-list's gap-based card spacing approach.
-  4. `lib/components/statement/split-statement/split-statement.gallery.md`: Add a 2-implication variant to test `space-evenly` edge case.
+  1. `lib/layouts/statement/split-statement/split-statement.docs.md` anatomy block: Complete rewrite. Replace the big-number-style anatomy with the correct layout: dark left panel (50%) with pull quote (italic, ~38pt) + attribution (`cite`), right panel with plain implications list (bold title + body, no card chrome). This is the highest-priority fix in the bucket.
+  2. `lib/layouts/statement/split-statement/split-statement.styles.css:22`: Add `overflow-wrap:break-word` and/or `max-width:100%` to the `cite` element rule so long attribution strings break cleanly rather than awkwardly wrapping mid-word.
+  3. `lib/layouts/statement/split-statement/split-statement.styles.css:25`: Consider `justify-content:flex-start; gap:var(--sp-lg)` for the right-side implications list (same robustness concern as split-brief). This is consistent with split-list's gap-based card spacing approach.
+  4. `lib/layouts/statement/split-statement/split-statement.gallery.md`: Add a 2-implication variant to test `space-evenly` edge case.
 
 ---
 

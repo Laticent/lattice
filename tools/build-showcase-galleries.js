@@ -21,7 +21,7 @@
  * one `manifest.sample` per component, so a single-component bucket makes a two-slide
  * deck — a cover and one equation — duplicating the bucket gallery that already exists
  * and earning nothing. The eight-variant survey is the COMPONENT gallery
- * (`lib/components/math/math/math.gallery.md`), which is where a variant walk belongs;
+ * (`lib/layouts/math/math/math.gallery.md`), which is where a variant walk belongs;
  * the hand-authored `examples/` deck is a demo, not a survey.
  *
  * Like the bucket galleries it is COMPOSED FROM THE LIVE MANIFEST SET (each
@@ -63,7 +63,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { loadAll, groupByBucket } = require('../lib/components');
+const { loadAll, groupByBucket } = require('../lib/layouts');
 const { injectDark, THEMES } = require('./build-galleries');
 const { composeGalleryMarkdown } = require('./build-bucket-galleries');
 const { stalenessAgainstInputs } = require('./lib/render-inputs');
@@ -101,7 +101,7 @@ function showcaseManifests(showcase, groups) {
 
 /** The component NAMES a showcase covers — the anti-staleness contract the unit gate
  *  checks, resolved from the showcase's OWN buckets (`data-viz` is charts only). */
-function showcaseComponentNames(id, groups = groupByBucket(loadAll())) {
+function showcaseLayoutNames(id, groups = groupByBucket(loadAll())) {
   const s = showcaseById(id);
   return s ? showcaseManifests(s, groups).map((m) => m.name) : [];
 }
@@ -275,4 +275,4 @@ if (require.main === module) {
   process.exit(main(process.argv.slice(2)));
 }
 
-module.exports = { SHOWCASES, showcaseComponentNames, galleryMarkdownPath, galleryPdfPath, composeShowcase, buildFreshness, main };
+module.exports = { SHOWCASES, showcaseLayoutNames, galleryMarkdownPath, galleryPdfPath, composeShowcase, buildFreshness, main };

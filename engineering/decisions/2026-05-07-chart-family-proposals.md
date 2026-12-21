@@ -293,7 +293,7 @@ A Kanban board is the natural cousin of `gantt`: top-level items are columns ins
 | `progress`  | no               | percentage to goal | horizontal bars                    |
 | `kanban`    | no               | n/a (status flow)  | columns × cards                    |
 
-Every cell shares the same primitives: ordered/unordered list, leading or trailing inline-code pills, optional sub-bullet for body. The linter rule for the family is one schema with five layout-specific slots — small enough to keep in `components.json` without it becoming a configuration sprawl.
+Every cell shares the same primitives: ordered/unordered list, leading or trailing inline-code pills, optional sub-bullet for body. The linter rule for the family is one schema with five layout-specific slots — small enough to keep in `layouts.json` without it becoming a configuration sprawl.
 
 ### 3.5 Build cost reality check
 
@@ -316,7 +316,7 @@ The discipline test for adding a layout is the one named in §1: _"only promote 
 ### 4.1 `funnel` — narrowing magnitude stages
 
 > **Shipped** (2026-06-09, #111). Canonical reference:
-> [`lib/components/chart/funnel/funnel.docs.md`](../../lib/components/chart/funnel/funnel.docs.md)
+> [`lib/layouts/chart/funnel/funnel.docs.md`](../../lib/layouts/chart/funnel/funnel.docs.md)
 > (component docs are ground truth now that `templates.md` is retired). The
 > shipped authoring shape is simpler than the sketch below: each `<li>` is
 > `Label \`value\``; the stage-to-stage conversion % is **always** computed and

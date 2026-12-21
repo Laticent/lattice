@@ -69,7 +69,7 @@ function layerFor(name, cur) {
   if (name === '(preamble)' || /_theme\.css|text-faces|base\.tokens|scale\.js/.test(name)) want = 'root';
   else if (/base\.elements/.test(name)) want = 'base';
   else if (/scaffold\.css/.test(name)) want = 'scaffold';
-  else if (/KaTeX|lib\/components\/|card-tag/.test(name)) want = 'components';
+  else if (/KaTeX|lib\/layouts\/|card-tag/.test(name)) want = 'components';
   else if (/modifiers|highlight-js|treatments|base\.finish|focus|base\.build|sketch|shared\.styles/.test(name)) want = 'semi-universal';
   else if (/variants|lib\/forms\/|accent-finish/.test(name)) want = 'universal';
   else want = 'diagram-overrides';

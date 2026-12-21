@@ -43,7 +43,7 @@ test('no PDF in the diff passes', async () => {
 
 test('the bless PR is exempt, by its branch in this repository', async () => {
   await load();
-  const rows = [{ status: 'M', path: 'lib/components/a/a.gallery.light.pdf' }];
+  const rows = [{ status: 'M', path: 'lib/layouts/a/a.gallery.light.pdf' }];
   assert.equal(m.judge(rows, { headRef: 'chore/golden-bless', sameRepo: true }).ok, true);
 });
 

@@ -15,7 +15,7 @@
  * Result: every word reads as bold, the slide looks ransom-note,
  * cards lose their visual hierarchy.
  *
- * The contract (see lib/components/inventory/cards-grid/cards-grid.docs.md
+ * The contract (see lib/layouts/inventory/cards-grid/cards-grid.docs.md
  * and friends): use the nested-list shape:
  *
  *   - Title
@@ -25,11 +25,11 @@
  * body. The CSS `li > ul > li` rule resets the body weight to 400.
  *
  * The validator helper `findInlineTitleBodyLine` in
- * lib/components/index.js already enforces this on `manifest.sample`
+ * lib/layouts/index.js already enforces this on `manifest.sample`
  * and `manifest.variantDocs[*].sample`. This test extends the same
  * check to:
  *   - every committed `examples/*.md` deck
- *   - every committed `lib/components/<bucket>/<bucket>.gallery.md`
+ *   - every committed `lib/layouts/<bucket>/<bucket>.gallery.md`
  *     bucket-survey deck
  *   - every committed `lib/integrations/<i>/<i>.gallery.md` integration
  *     showcase deck
@@ -39,19 +39,19 @@
  * style layout. The same line in a non-card-style slide is allowed.
  *
  * Adding a new card-style component? Add it to CARD_STYLE_LAYOUTS in
- * lib/components/index.js and this test picks it up automatically.
+ * lib/layouts/index.js and this test picks it up automatically.
  */
 
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { componentCorpusRoots } = require('../../../lib/packages/fs.js');
+const { layoutCorpusRoots } = require('../../../lib/packages/fs.js');
 const {
   CARD_STYLE_LAYOUTS,
   findInlineTitleBodyLine,
   findOrderedInlineTitleBodyLine,
-} = require('../../../lib/components');
+} = require('../../../lib/layouts');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const CARD_STYLE = new Set(CARD_STYLE_LAYOUTS);
@@ -101,21 +101,21 @@ describe('deck-authoring contract', () => {
   const examples = walkMarkdown(path.join(ROOT, 'examples'), '.md');
   const bucketGalleries = [];
   const integrationGalleries = walkMarkdown(path.join(ROOT, 'lib', 'integrations'), '.gallery.md');
-  // Per-bucket survey galleries live at lib/components/<bucket>/<bucket>.gallery.md
-  const componentsRoot = path.join(ROOT, 'lib', 'components');
-  if (fs.existsSync(componentsRoot)) {
-    for (const entry of fs.readdirSync(componentsRoot, { withFileTypes: true })) {
+  // Per-bucket survey galleries live at lib/layouts/<bucket>/<bucket>.gallery.md
+  const layoutsRoot = path.join(ROOT, 'lib', 'layouts');
+  if (fs.existsSync(layoutsRoot)) {
+    for (const entry of fs.readdirSync(layoutsRoot, { withFileTypes: true })) {
       if (!entry.isDirectory() || entry.name.startsWith('_')) continue;
-      const bucketGallery = path.join(componentsRoot, entry.name, `${entry.name}.gallery.md`);
+      const bucketGallery = path.join(layoutsRoot, entry.name, `${entry.name}.gallery.md`);
       if (fs.existsSync(bucketGallery)) bucketGalleries.push(bucketGallery);
     }
   }
   // Per-component galleries — every <name>.gallery.md beneath a bucket, and every plugin kind's
   // (the chart kinds live in lib/plugins/chart-family/kinds/).
-  const componentGalleries = componentCorpusRoots(componentsRoot).flatMap((r) => walkMarkdown(r, '.gallery.md'))
+  const layoutGalleries = layoutCorpusRoots(layoutsRoot).flatMap((r) => walkMarkdown(r, '.gallery.md'))
     .filter((p) => !bucketGalleries.includes(p));
 
-  const allDecks = [...examples, ...bucketGalleries, ...integrationGalleries, ...componentGalleries];
+  const allDecks = [...examples, ...bucketGalleries, ...integrationGalleries, ...layoutGalleries];
 
   test('CARD_STYLE_LAYOUTS is non-empty (sanity)', () => {
     assert.ok(CARD_STYLE_LAYOUTS.length > 0, 'CARD_STYLE_LAYOUTS export is empty');
@@ -123,7 +123,7 @@ describe('deck-authoring contract', () => {
 
   test(`found ${allDecks.length} markdown decks to scan (sanity)`, () => {
     assert.ok(allDecks.length > 0, 'no decks discovered — directory walk broken');
-    assert.ok(componentGalleries.some((p) => p.endsWith(path.join('kinds', 'gantt', 'gantt.gallery.md'))), 'the gallery walk misses the plugin kinds (gantt)');
+    assert.ok(layoutGalleries.some((p) => p.endsWith(path.join('kinds', 'gantt', 'gantt.gallery.md'))), 'the gallery walk misses the plugin kinds (gantt)');
   });
 
   for (const deckPath of allDecks) {
@@ -140,7 +140,7 @@ describe('deck-authoring contract', () => {
             `  - Title\n    - body text\n\n` +
             `First offense: slide #${offenses[0].slideIdx} class=${offenses[0].classToken}\n` +
             `    ${offenses[0].line}\n\n` +
-            `See lib/components/inventory/cards-grid/cards-grid.docs.md for the contract.`,
+            `See lib/layouts/inventory/cards-grid/cards-grid.docs.md for the contract.`,
       );
     });
   }

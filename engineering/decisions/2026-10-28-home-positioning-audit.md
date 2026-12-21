@@ -116,7 +116,7 @@ machinery the hero already uses.
 
 ## 6. The audience — organized by the room
 
-Each room lists layouts that exist today (checked against `lib/components/**`) and a
+Each room lists layouts that exist today (checked against `lib/layouts/**`) and a
 reason the sector is a real fit, drawn from facts the site already proves. No new claims.
 
 | Room | Who presents there | Layouts that exist today | Why it fits, from shipped facts |

@@ -184,7 +184,7 @@ The standard nine-register footprint, plus the seam retrofit:
 - **Lint:** `headline:` vocab + `unknown-headline` in `lib/authoring/lint-core.js`.
 - **CSS seam:** define `--headline-align` default at `:root`/section; retrofit the
   paint sites to read it — `lib/forms/cell/masthead/masthead.css`,
-  `lib/components/chart/_chart-family/chart-family.css`, the anchor styles
+  `lib/layouts/chart/_chart-family/chart-family.css`, the anchor styles
   (`title`/`closing`/`divider`), `lib/base/base.elements.css` (`hr`),
   `lib/base/base.modifiers.css` (key-insight, below-note), and the register
   classes in `lib/base/base.accent-finish.css`.
@@ -464,7 +464,7 @@ the same move.
 - **Schema** — a new manifest field, `"headline"` (values `left` | `center` |
   `right`). Omitted ⇒ the house default `left`, so only the components that
   *center* (or right-align) must declare it; the **effective** value is surfaced
-  for *every* component in `dist/docs/components.json` regardless, so it is fully
+  for *every* component in `dist/docs/layouts.json` regardless, so it is fully
   documented and discoverable.
 - **Generator** — `build-css.js` emits, per component with a non-default preset,
   `section.<name> { --headline-align: <preset>; --headline-justify: <mapped> }`
@@ -472,7 +472,7 @@ the same move.
   one source of truth; the scattered hand-written `text-align:center`s
   (`stats.styles.css`, the anchor frames, chart caption, …) are **deleted** and
   replaced by this.
-- **Docs / Studio / AI** — the effective preset flows to `components.json`, so the
+- **Docs / Studio / AI** — the effective preset flows to `layouts.json`, so the
   docs, `AGENTS.md`, and the Studio all see it. The Studio's `auto` state reads
   "preset: center — from the component" (provenance), so the author sees the
   default they'd be overriding.
@@ -613,7 +613,7 @@ the seam yet.
    (`diagram`) are preserved. This is the real fix for the `stats`-under-`auto`
    screenshot.
 3. **"Official / documented"** → **derive** the effective preset into
-   `dist/docs/components.json` (docs / Studio / `AGENTS.md`) *from* the CSS — a
+   `dist/docs/layouts.json` (docs / Studio / `AGENTS.md`) *from* the CSS — a
    read-only computed field, **not** a hand-authored, lossy manifest scalar.
 4. **`center` / `right`** stay deferred; if pursued, **prototype the masthead-bay
    redesign in isolation and trio *that* first** — it is the load-bearing risk.
@@ -810,7 +810,7 @@ The two deferred items, landed together (both finish the register).
   `:is(.head-center, .head-right)`. No new machinery — the "same box machinery as center" the earlier
   docs predicted. Verified: the whole cluster (eyebrow, heading, rule <hr>, key-insight) pins right;
   body keeps its own axis.
-- **`headlineDefault` in components.json** — a read-only, DERIVED field (tools/build-docs-portal.js
+- **`headlineDefault` in layouts.json** — a read-only, DERIVED field (tools/build-docs-portal.js
   `headlineDefault`) reporting what `headline: auto` resolves to per component: `left` | `center`.
   Computed from each component's own CSS (a `--headline-justify: center` fallback on the masthead-lede
   or the section root), NOT a hand-authored scalar — exactly the "derive, don't author" resolution the

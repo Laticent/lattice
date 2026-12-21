@@ -40,7 +40,7 @@
     "./palettes/*.css": "./dist/palettes/*.css",
     "./palettes/*.palette.css": "./palettes/*/*.css",
     "./palettes/*.manifest.json": "./palettes/*/*.manifest.json",
-    "./components.json": "./dist/docs/components.json",
+    "./layouts.json": "./dist/docs/layouts.json",
     "./package.json": "./package.json"
   },
   "files": [

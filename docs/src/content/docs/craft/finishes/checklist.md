@@ -87,6 +87,6 @@ Nothing on screen predicts it.
 
 - Pick the colors it will wear: [Theme anatomy](/craft/themes/anatomy/).
 - Arrange what sits on top of it:
-  [Component anatomy](/craft/components/anatomy/).
+  [Layout anatomy](/craft/components/anatomy/).
 - Build one from dropdowns and sliders instead: the [Studio](/studio/) has
   a finish workbench that writes this CSS for you.

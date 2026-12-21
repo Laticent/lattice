@@ -7,7 +7,7 @@
  * registers inside a promise continuation, so the first `runAllContentTransforms()`
  * pass read every section BEFORE its deck-wide tokens landed. The bootstrap comment
  * named that hazard and leaned on a later re-run to converge — but the re-run is
- * gated on `applyDefaultComponent()` reporting a change, so a deck whose slides all
+ * gated on `applyDefaultLayout()` reporting a change, so a deck whose slides all
  * name their own component never gets one, and chart-family's `chart-frame` guard
  * makes it a no-op for charts even when it fires.
  *
@@ -105,7 +105,7 @@ const runRuntime = async (fmLines) => {
  *
  * This is the path #1664's synchronous priming could not reach, and the one this
  * change exists for: it needs the re-run to actually FIRE (the old gate asked
- * `applyDefaultComponent()`, which is false for a deck whose slides name their
+ * `applyDefaultLayout()`, which is false for a deck whose slides name their
  * own component) and the chart to be REBUILDABLE once it does (the `chart-frame`
  * guard plus an `innerHTML` replacement had destroyed the authored list).
  */
@@ -260,7 +260,7 @@ describe('runtime mode-geometry parity — the FETCH FALLBACK converges too (#16
     assert.equal(r.ticks, engineTicks(true),
       `runtime built ${r.ticks} ticks, engine builds ${engineTicks(true)} — the axis was measured `
       + 'in a different face than the one painted. Two things have to hold for this to pass: the '
-      + 're-run must FIRE (the old gate asked applyDefaultComponent(), false for this deck), and '
+      + 're-run must FIRE (the old gate asked applyDefaultLayout(), false for this deck), and '
       + 'the chart must be REBUILDABLE once it does (chart-frame + innerHTML replacement had '
       + 'destroyed the authored list).');
   });

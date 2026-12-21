@@ -4,7 +4,7 @@ description: Colors are tokens, space is padding and gap, and everything hangs o
 ---
 
 import CraftLab from '../../../../components/craft/CraftLab.astro';
-import { CSS_CUSTOM_COMPONENT, SLIDE_CUSTOM_COMPONENT } from '../../../../components/craft/samples.ts';
+import { CSS_CUSTOM_LAYOUT, SLIDE_CUSTOM_LAYOUT } from '../../../../components/craft/samples.ts';
 
 Component CSS follows three rules. Each one looks like a style preference,
 and each one is load-bearing: break it and something stops working
@@ -75,13 +75,13 @@ are reaching into chrome that belongs to the deck, not to your layout.
 
 The heading is not in the stage either, and on the ten sovereign layouts there
 is no `.cell-stage` element to reach — their Frame declares the one Cell and the
-section box *is* it. See [Component anatomy](/craft/components/anatomy/) for both.
+section box *is* it. See [Layout anatomy](/craft/components/anatomy/) for both.
 
 <CraftLab
 	label="All three rules, in twenty lines"
 	kind="css"
-	css={CSS_CUSTOM_COMPONENT}
-	markdown={SLIDE_CUSTOM_COMPONENT}
+	css={CSS_CUSTOM_LAYOUT}
+	markdown={SLIDE_CUSTOM_LAYOUT}
 	editMarkdown
 	size="tall"
 	hint="Break rule 1 on purpose: replace var(--accent) with #C0392B, then switch palettes with the menu in the site header (it currently says Cuoio). The bars down the left of each reason stay red while everything around them moves — and nothing, anywhere, reports an error."

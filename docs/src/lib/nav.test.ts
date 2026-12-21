@@ -65,7 +65,7 @@ describe('nav model', () => {
 		const current = (path: string) => [...contentNav(url), ...catalogNav(url)].filter((l) => isCurrent(l, path, BASE)).map((l) => l.label);
 		// A Craft page about components is a docs page; a comparison layout is a layout.
 		expect(current('/lattice/craft/components/build-a-component/')).toEqual(['Docs']);
-		expect(current('/lattice/components/comparison/verdict-grid/')).toEqual(['Components']);
+		expect(current('/lattice/layouts/comparison/verdict-grid/')).toEqual(['Layouts']);
 		expect(current('/lattice/comparison/')).toEqual(['Comparison']);
 		expect(current('/lattice/')).toEqual([]);
 		// The same rule holds at the root base the site deploys under.

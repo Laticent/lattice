@@ -413,7 +413,7 @@ function render(rows, files, root = ROOT) {
     'their parent\'s line. To find a file or a symbol, grep: this map stops at folders.',
     '',
     'Other maps: docs by topic, the routing table in `CLAUDE.md`; scripts and tools,',
-    '`dist/engineering/capabilities.md`; components, `dist/docs/components.pick.md`; how a deck flows',
+    '`dist/engineering/capabilities.md`; components, `dist/docs/layouts.pick.md`; how a deck flows',
     'through the engine, `engineering/architecture.md`.',
   ];
   for (const scope of SCOPES) {

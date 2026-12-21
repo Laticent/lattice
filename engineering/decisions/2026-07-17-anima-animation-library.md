@@ -465,7 +465,7 @@ Stage 6 landed as a **split**, recorded so the deferred half is tracked work, no
   `asset-bundle.ts` / `asset-store.js`; extends the transform-bearing #618 DSL track (§9).
 - **Copies the library shape of** `2026-07-05-vetrina-walkthrough-library.md` and
   `2026-07-07-cadenza-caption-timeline.md`; **packages per** `2026-07-08-library-shape-*`.
-- **Mirrors the `image` component** (`lib/components/imagery/image/`) for the host + variants.
+- **Mirrors the `image` component** (`lib/layouts/imagery/image/`) for the host + variants.
 - **Applies** `2026-06-19-css-3d-charts-feasibility.md` §5 — vector-vs-raster / PDF-zoom is why
   `poster` requires `vector`, why **Zdog and Vivus are the canonical vector engines**, and why Three
   is present-only.

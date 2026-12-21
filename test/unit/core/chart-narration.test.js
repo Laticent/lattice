@@ -1662,9 +1662,9 @@ test('narrateJourneyMood: mirrors the transform’s clampMood, so it cannot stat
 // rewrites its sample fails HERE rather than shipping an unread narration.
 const fs = require('node:fs');
 const path = require('node:path');
-const { componentDir } = require('../../../lib/components');
+const { layoutDir } = require('../../../lib/layouts');
 function manifestSample(name) {
-  const file = path.join(componentDir(name), `${name}.manifest.json`);
+  const file = path.join(layoutDir(name), `${name}.manifest.json`);
   if (!fs.existsSync(file)) throw new Error(`no manifest for ${name}`);
   const m = JSON.parse(fs.readFileSync(file, 'utf8'));
   return String(m.sample || m.skeleton || '').trim();

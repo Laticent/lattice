@@ -1,0 +1,130 @@
+/* diagram — evidence.canvas.graph
+ *
+ * The slide is one big Mermaid diagram. The fenced ```mermaid block
+ * is pre-rendered to inline SVG at build time (mmdc) and inflated at
+ * runtime in the marp-vscode preview path. CSS here only handles the
+ * heading and the size of the SVG container; per-diagram theming
+ * lives in the DIAGRAM OVERRIDES section near the end of the bundle.
+ *
+ * diagram is a `conformance:"strict"` CANVAS (model-driven frame render §4/§6 —
+ * engineering/decisions/2026-07-15-model-driven-frame-render.md): under the Form
+ * the masthead kernel lifts the eyebrow + title into the masthead band (its h2
+ * still renders in masthead-lede) and wraps the remaining BODY — the Mermaid SVG,
+ * an optional leading dek `<p>`, and a trailing Key Insight `<blockquote>` — into
+ * the frame's declared `.cell-stage` cell. Every body selector therefore carries
+ * a `> .cell-stage >` arm beside the bare `section.diagram > …` arm: the wrapped
+ * (Form) arm styles the hoisted body; the direct-child arm preserves the UNWRAPPED
+ * slide (no masthead lift, no wrap), so an unwrapped diagram is untouched. That path
+ * is no longer reached by a `no-form` token — the token is retired and Form is
+ * unconditional — but a sovereign Frame still reaches it.
+ *
+ * See lib/layouts/diagram/diagram.manifest.json for the component contract.
+ */
+
+
+
+section.diagram { align-items:center; }
+/* The section centers its children so the Mermaid SVG sits centered — but that also
+   shrink-centers the masthead band, floating the title/eyebrow toward the middle
+   instead of the left margin every other component uses. Stretch the band full-width
+   so its title left-aligns (same override the Key Insight blockquote below needs). */
+section.diagram > .cell-masthead { align-self:stretch; }
+/* The declared stage cell (conformance:strict). The section centers its children,
+   so stretch the stage full-width (like the masthead band above) and re-seat the
+   center alignment INSIDE it so the Mermaid SVG stays centered — the dek and Key
+   Insight below each `align-self:stretch` back to full-width, exactly as they did
+   when they were direct section children under `align-items:center`. The stage owns
+   the inter-block gap the section used to (`section:has(> .cell-masthead)` sets it to
+   `--sp-sm`): re-seat that same `--sp-sm` inside the stage so the Mermaid↔Key-Insight
+   spacing is byte-identical to the pre-wrap direct-child layout. (The base
+   `.cell-stage` gap is `--sp-xs`; diagram's body rhythm was `--sp-sm`, so override it.)
+   A leading dek tightens the whole slide to `--sp-xs` below. Scoped to
+   `section.form.diagram` (not `section.diagram`) so the `gap` override OUT-specifies
+   the base `section.form > .cell-stage { gap:var(--sp-xs) }` — an equal-specificity
+   tie the base would otherwise win on source order. */
+section.form.diagram > .cell-stage { align-self:stretch; align-items:center; gap:var(--sp-sm); }
+section.form.diagram:has(> .cell-stage > p) > .cell-stage { gap:var(--sp-xs); }
+section.diagram h3 { padding-bottom:0.3125cqi; }
+section.diagram h2 { font-size:var(--fs-h3); padding-bottom:0.3125cqi; }
+section.diagram > p,
+section.diagram > .cell-stage > p { font-size:var(--fs-meta); line-height:var(--lh-snug); color:var(--text-secondary); margin-bottom:0; padding-bottom:var(--sp-sm); }
+/* Under the Form the eyebrow + title lift into the left-aligned masthead band, but
+   the dek <p> stays in the body (now inside `.cell-stage`) — and the centered stage
+   (align-items:center, mirroring the pre-wrap section) shrink-centers it (the same
+   trap the masthead band and the Key Insight blockquote hit), so it floats center
+   while the lifted title left-aligns. Stretch it full-width so its text aligns to the
+   title's left edge. Form-scoped: a non-Form diagram has no masthead lift and keeps
+   its centered title, so the dek must stay centered to match it. (Under the Form the
+   dek always hoists into `.cell-stage`, so only the `> .cell-stage > p` arm is live.) */
+/* The dek follows the headline-alignment seam (`headline-align:`). Left fallback preserves the
+ * 2026-07-04 form-left fix; `headline-align-left` pins it left with the title as one cluster. */
+section.form.diagram > .cell-stage > p { align-self:stretch; text-align:var(--headline-align, left); }
+/* Hug the title band when a subtitle leads — mirror of the chart-frame rule: the
+   masthead clearance is right below a bare title, too loose below a leading dek. The
+   `:has(> .cell-stage > p)` detects the now-hoisted leading dek. */
+section.form.diagram:has(> .cell-stage > p) > .cell-masthead { padding-bottom:var(--sp-xs); }
+section.form.diagram:has(> .cell-stage > p) { gap:var(--sp-xs); }
+
+/* THE OUTER INSET IS THE FRAME'S, ONCE (design/forms.md §6.1, #1598). This was
+   `width: calc(100cqi - 2 * var(--sp-2xl))` — a SECOND inset on top of the frame's
+   `--frame-x`, so the diagram sat 128px from the slide edge while its own Key
+   Insight blockquote and the masthead title above it sat at 64. Measured on the
+   real render: the diagram was the only thing on the slide out of line with the
+   title. `width: 100%` fills the box that already carries the inset — the
+   `.cell-stage` content box under the Form, the section content box on the
+   unwrapped path — so the mermaid box now shares one left edge with the title, the
+   dek and the Key Insight. Neither box needs stage padding: unlike a chart, a
+   diagram is a single self-scaling figure with prose siblings, and insetting it
+   further is what put it out of line.
+
+   The calc's stated reason — Mermaid's getBoundingClientRect() needs a concrete
+   value, because `width:100%` on a freshly-inserted flex child can resolve to 0
+   before the browser commits a layout pass — is NOT what a percentage against a
+   definite flex cell does: `.cell-stage` is a definite flex cell on a fixed-size
+   slide, so the percentage has a resolved basis before the child is measured.
+   MEASURED on the real emulator render of diagram.gallery.md (all 26 diagram
+   slides, headless Chromium) at landscape, portrait and square: every box resolves
+   to the full stage content width, none to 0.
+
+   The MARP-VSCODE WEBVIEW, which the same note was written for, is **UNVERIFIED**
+   (HARD RULE #23) — it cannot be driven from this sandbox, and it is NOT a retired
+   surface: the export-to-Marp bundle is rendered by that extension and ships this
+   CSS plus the browser runtime to it (lib/export/marp-bundle.js). Retest it there
+   and record the result rather than assuming either way; `max-width: 100%` below
+   is the wall if the ancestor ever is indeterminate.
+
+   `flex:1` (the pre-migration value, kept EXACTLY): the Mermaid SVG SELF-SCALES —
+   `mermaid.css` forces `.mermaid-svg svg { height:100% !important }` and the SVG's own
+   `preserveAspectRatio` letterboxes it — so it always fits its flex box, at ANY size.
+   Under the `conformance:strict` `.cell-stage` wrap this is why NO `flex:0 0 auto` self-size
+   pin is needed (contrast contact/wifi, whose FIXED-height cards CAN be shrunk-and-clipped):
+   a shrinkable diagram box does not LOSE content when squeezed, it SCALES it — so the stage's
+   `overflow:clip` never silently swallows a diagram, and the overflow-probe verdict is
+   identical to the pre-wrap direct-child render (proven: fitting → not-over, and a genuinely
+   over-tall body — e.g. a long Key Insight — → over, pre==post). §5 PROTECTED machinery,
+   task hazard #1 ("risk is LOW … flex fix if any"). */
+section.diagram [data-lattice-figure] { flex:1; width:100%; height:auto; max-width:100%; box-sizing:border-box; }
+
+/* Source <pre> in pending/error states occupies the same slot as the rendered
+ * diagram so the slide layout does not reflow when the diagram swaps in. */
+section.diagram > :is(pre, marp-pre):not([data-lattice-settle="rendered"]),
+section.diagram > .cell-stage > :is(pre, marp-pre):not([data-lattice-settle="rendered"]) {
+  flex:1; width:100%; max-width:100%; height:auto; min-height:0;
+}
+/* The trailing CODA band on diagram slides must stretch full-width to match the
+   layouts around it. section.diagram uses align-items:center (mirrored onto the stage
+   cell), which shrink-wraps a flex item on the cross axis. Per-component rather than a
+   default on the cell: `title`, `closing` and `divider` keep a CAPPED, CENTERED measure
+   by design, and a global stretch turned closing's centered pill into a full-width band
+   with its text optically off-center — measured 251.59px centered before, 1152px at
+   left 64 after. "Not full width" is not by itself a defect. */
+section.diagram > .cell-coda { align-self:stretch; }
+/* diagram re-tunes its SECTION gap to `--sp-xs` on the prose variant (see the
+   section rule above), so it restates the seam the coda cell subtracts — otherwise
+   the cell would subtract the frame's 16px default from a gap that is really 8px and
+   the band would sit 8px CLOSER to the body than on every other layout (a 16px seam
+   where the register change is 24px). The band is
+   a child of the section, not of the stage: the frame peels it out of the stage
+   wrap, so the seam it subtracts is the section's gap. The non-prose variant needs
+   no rule — its section gap is the frame default the coda cell already assumes. */
+section.form.diagram:has(> .cell-stage > p) { --coda-host-gap: var(--sp-xs); }

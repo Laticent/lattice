@@ -184,11 +184,11 @@
      "cat": "same-file",
      "n": 1,
      "W": {
-      "src": "lib/components/evidence/kpi/kpi.styles.css",
+      "src": "lib/layouts/evidence/kpi/kpi.styles.css",
       "sel": "section.kpi.kpi.kpi[data-cards=\"center\"] > .cell-stage > ol"
      },
      "X": {
-      "src": "lib/components/evidence/kpi/kpi.styles.css",
+      "src": "lib/layouts/evidence/kpi/kpi.styles.css",
       "sel": "section.kpi.kpi.kpi > .cell-stage > ol"
      }
     }
@@ -210,7 +210,7 @@
      "cat": "loser-in-later-layer",
      "n": 144,
      "W": {
-      "src": "lib/components/inventory/cards-grid/cards-grid.styles.css",
+      "src": "lib/layouts/inventory/cards-grid/cards-grid.styles.css",
       "sel": "section.cards-grid:not(:has(.cards-grid-inner)) > .cell-stage > ul > li > code"
      },
      "X": {
@@ -222,7 +222,7 @@
      "cat": "loser-in-later-layer",
      "n": 39,
      "W": {
-      "src": "lib/components/anchor/title/title.styles.css",
+      "src": "lib/layouts/anchor/title/title.styles.css",
       "sel": "section.title :is(h1, marp-h1) + p:has(> code:only-child):not(:where([data-prose])) > code"
      },
      "X": {
@@ -234,7 +234,7 @@
      "cat": "loser-in-later-layer",
      "n": 39,
      "W": {
-      "src": "lib/components/anchor/closing/closing.styles.css",
+      "src": "lib/layouts/anchor/closing/closing.styles.css",
       "sel": "section.closing :is(h2, marp-h2) + p:has(> code:only-child):not(:where([data-prose])) > code"
      },
      "X": {
@@ -246,7 +246,7 @@
      "cat": "loser-in-later-layer",
      "n": 30,
      "W": {
-      "src": "lib/components/code/compare-code/compare-code.styles.css",
+      "src": "lib/layouts/code/compare-code/compare-code.styles.css",
       "sel": "section.compare-code :is(pre, marp-pre)"
      },
      "X": {
@@ -258,7 +258,7 @@
      "cat": "loser-in-later-layer",
      "n": 28,
      "W": {
-      "src": "lib/components/inventory/actors/actors.styles.css",
+      "src": "lib/layouts/inventory/actors/actors.styles.css",
       "sel": "section.actors > .cell-stage > ul > li > code"
      },
      "X": {
@@ -282,7 +282,7 @@
      "cat": "loser-in-later-layer",
      "n": 15,
      "W": {
-      "src": "lib/components/code/code/code.styles.css",
+      "src": "lib/layouts/code/code/code.styles.css",
       "sel": "section.code :is(pre, marp-pre)"
      },
      "X": {
@@ -318,7 +318,7 @@
      "cat": "loser-in-later-layer",
      "n": 3,
      "W": {
-      "src": "lib/components/diagram/diagram/diagram.styles.css",
+      "src": "lib/layouts/diagram/diagram/diagram.styles.css",
       "sel": "section.diagram [data-lattice-figure]"
      },
      "X": {
@@ -330,11 +330,11 @@
      "cat": "same-file",
      "n": 3,
      "W": {
-      "src": "lib/components/comparison/decision/decision.styles.css",
+      "src": "lib/layouts/comparison/decision/decision.styles.css",
       "sel": "section.decision:where(:not(.compare-prose)) > .cell-stage > ul > li > ul"
      },
      "X": {
-      "src": "lib/components/comparison/decision/decision.styles.css",
+      "src": "lib/layouts/comparison/decision/decision.styles.css",
       "sel": "section.decision:where(:not(.compare-prose)) :is(ul,ol) > li > strong ~ *"
      }
     },
@@ -346,7 +346,7 @@
       "sel": "section.form > .cell-stage"
      },
      "X": {
-      "src": "lib/components/comparison/decision/decision.styles.css",
+      "src": "lib/layouts/comparison/decision/decision.styles.css",
       "sel": "section.decision:where(:not(.compare-prose)) > .cell-stage"
      }
     },
@@ -385,299 +385,299 @@
    "note": "A flip is a property whose winning rule differs between today (D) and layered (C) on one element. \"elements\" counts elements with at least one flip of that key.",
    "byPropertyFamilyAndFiles": [
     {
-     "key": "inset | lib/components/statement/split-panel/split-panel.styles.css → lib/base/base.modifiers.css",
+     "key": "inset | lib/layouts/statement/split-panel/split-panel.styles.css → lib/base/base.modifiers.css",
      "elements": 12,
      "propertyFlips": 12
     },
     {
-     "key": "color | lib/components/statement/split-panel/split-panel.styles.css → lib/base/base.modifiers.css",
+     "key": "color | lib/layouts/statement/split-panel/split-panel.styles.css → lib/base/base.modifiers.css",
      "elements": 6,
      "propertyFlips": 6
     },
     {
-     "key": "line-height | lib/components/statement/split-panel/split-panel.styles.css → lib/base/base.modifiers.css",
+     "key": "line-height | lib/layouts/statement/split-panel/split-panel.styles.css → lib/base/base.modifiers.css",
      "elements": 6,
      "propertyFlips": 6
     },
     {
-     "key": "stroke-width | lib/components/chart/hub-spoke/hub-spoke.styles.css → lib/plugins/chart-family/chart-family.styles.css",
+     "key": "stroke-width | lib/layouts/chart/hub-spoke/hub-spoke.styles.css → lib/plugins/chart-family/chart-family.styles.css",
      "elements": 5,
      "propertyFlips": 5
     },
     {
-     "key": "padding | lib/components/inventory/actors/actors.styles.css → lib/base/base.modifiers.css",
+     "key": "padding | lib/layouts/inventory/actors/actors.styles.css → lib/base/base.modifiers.css",
      "elements": 4,
      "propertyFlips": 16
     },
     {
-     "key": "padding | lib/components/statement/split-panel/split-panel.styles.css → lib/base/base.modifiers.css",
+     "key": "padding | lib/layouts/statement/split-panel/split-panel.styles.css → lib/base/base.modifiers.css",
      "elements": 2,
      "propertyFlips": 2
     },
     {
-     "key": "border-color | lib/components/statement/split-panel/split-panel.styles.css → lib/base/base.modifiers.css",
+     "key": "border-color | lib/layouts/statement/split-panel/split-panel.styles.css → lib/base/base.modifiers.css",
      "elements": 2,
      "propertyFlips": 8
     },
     {
-     "key": "border-color | lib/components/code/compare-code/compare-code.styles.css → lib/base/base.modifiers.css",
+     "key": "border-color | lib/layouts/code/compare-code/compare-code.styles.css → lib/base/base.modifiers.css",
      "elements": 2,
      "propertyFlips": 8
     },
     {
-     "key": "color | lib/components/code/compare-code/compare-code.styles.css → lib/base/base.modifiers.css",
+     "key": "color | lib/layouts/code/compare-code/compare-code.styles.css → lib/base/base.modifiers.css",
      "elements": 2,
      "propertyFlips": 2
     },
     {
-     "key": "letter-spacing | lib/components/code/compare-code/compare-code.styles.css → lib/base/base.modifiers.css",
+     "key": "letter-spacing | lib/layouts/code/compare-code/compare-code.styles.css → lib/base/base.modifiers.css",
      "elements": 2,
      "propertyFlips": 2
     },
     {
-     "key": "padding | lib/components/code/compare-code/compare-code.styles.css → lib/plugins/code/code.styles.css",
+     "key": "padding | lib/layouts/code/compare-code/compare-code.styles.css → lib/plugins/code/code.styles.css",
      "elements": 2,
      "propertyFlips": 2
     },
     {
-     "key": "stroke-width | lib/components/chart/state-chart/state-chart.styles.css → lib/plugins/chart-family/chart-family.styles.css",
+     "key": "stroke-width | lib/layouts/chart/state-chart/state-chart.styles.css → lib/plugins/chart-family/chart-family.styles.css",
      "elements": 2,
      "propertyFlips": 2
     },
     {
-     "key": "color | lib/components/comparison/split-compare/split-compare.styles.css → lib/base/base.modifiers.css",
+     "key": "color | lib/layouts/comparison/split-compare/split-compare.styles.css → lib/base/base.modifiers.css",
      "elements": 2,
      "propertyFlips": 2
     },
     {
-     "key": "inset | lib/components/comparison/split-compare/split-compare.styles.css → lib/base/base.modifiers.css",
+     "key": "inset | lib/layouts/comparison/split-compare/split-compare.styles.css → lib/base/base.modifiers.css",
      "elements": 2,
      "propertyFlips": 2
     },
     {
-     "key": "font-family | lib/components/anchor/title/title.styles.css → lib/base/base.modifiers.css",
+     "key": "font-family | lib/layouts/anchor/title/title.styles.css → lib/base/base.modifiers.css",
      "elements": 1,
      "propertyFlips": 1
     },
     {
-     "key": "font-size | lib/components/anchor/title/title.styles.css → lib/base/base.modifiers.css",
+     "key": "font-size | lib/layouts/anchor/title/title.styles.css → lib/base/base.modifiers.css",
      "elements": 1,
      "propertyFlips": 1
     },
     {
-     "key": "font-style | lib/components/anchor/title/title.styles.css → lib/base/base.modifiers.css",
+     "key": "font-style | lib/layouts/anchor/title/title.styles.css → lib/base/base.modifiers.css",
      "elements": 1,
      "propertyFlips": 1
     },
     {
-     "key": "font-weight | lib/components/anchor/title/title.styles.css → lib/base/base.modifiers.css",
+     "key": "font-weight | lib/layouts/anchor/title/title.styles.css → lib/base/base.modifiers.css",
      "elements": 1,
      "propertyFlips": 1
     },
     {
-     "key": "gap | lib/components/diagram/diagram/diagram.styles.css → lib/forms/cell/stage/stage.css",
+     "key": "gap | lib/layouts/diagram/diagram/diagram.styles.css → lib/forms/cell/stage/stage.css",
      "elements": 1,
      "propertyFlips": 2
     },
     {
-     "key": "align-items | lib/components/evidence/stats/stats.styles.css → lib/forms/cell/masthead-lede/masthead-lede.css",
+     "key": "align-items | lib/layouts/evidence/stats/stats.styles.css → lib/forms/cell/masthead-lede/masthead-lede.css",
      "elements": 1,
      "propertyFlips": 1
     },
     {
-     "key": "text-align | lib/components/evidence/stats/stats.styles.css → lib/forms/cell/masthead-lede/masthead-lede.css",
+     "key": "text-align | lib/layouts/evidence/stats/stats.styles.css → lib/forms/cell/masthead-lede/masthead-lede.css",
      "elements": 1,
      "propertyFlips": 1
     },
     {
-     "key": "align-items | lib/components/progression/list-steps/list-steps.styles.css → lib/forms/cell/masthead-lede/masthead-lede.css",
+     "key": "align-items | lib/layouts/progression/list-steps/list-steps.styles.css → lib/forms/cell/masthead-lede/masthead-lede.css",
      "elements": 1,
      "propertyFlips": 1
     },
     {
-     "key": "text-align | lib/components/progression/list-steps/list-steps.styles.css → lib/forms/cell/masthead-lede/masthead-lede.css",
+     "key": "text-align | lib/layouts/progression/list-steps/list-steps.styles.css → lib/forms/cell/masthead-lede/masthead-lede.css",
      "elements": 1,
      "propertyFlips": 1
     },
     {
-     "key": "font-family | lib/components/anchor/closing/closing.styles.css → lib/base/base.modifiers.css",
+     "key": "font-family | lib/layouts/anchor/closing/closing.styles.css → lib/base/base.modifiers.css",
      "elements": 1,
      "propertyFlips": 1
     },
     {
-     "key": "font-size | lib/components/anchor/closing/closing.styles.css → lib/base/base.modifiers.css",
+     "key": "font-size | lib/layouts/anchor/closing/closing.styles.css → lib/base/base.modifiers.css",
      "elements": 1,
      "propertyFlips": 1
     },
     {
-     "key": "font-style | lib/components/anchor/closing/closing.styles.css → lib/base/base.modifiers.css",
+     "key": "font-style | lib/layouts/anchor/closing/closing.styles.css → lib/base/base.modifiers.css",
      "elements": 1,
      "propertyFlips": 1
     },
     {
-     "key": "font-weight | lib/components/anchor/closing/closing.styles.css → lib/base/base.modifiers.css",
+     "key": "font-weight | lib/layouts/anchor/closing/closing.styles.css → lib/base/base.modifiers.css",
      "elements": 1,
      "propertyFlips": 1
     },
     {
-     "key": "padding | lib/components/code/code/code.styles.css → lib/plugins/code/code.styles.css",
+     "key": "padding | lib/layouts/code/code/code.styles.css → lib/plugins/code/code.styles.css",
      "elements": 1,
      "propertyFlips": 1
     },
     {
-     "key": "align-items | lib/components/chart/gantt/gantt.styles.css → lib/plugins/chart-family/chart-family.styles.css",
+     "key": "align-items | lib/layouts/chart/gantt/gantt.styles.css → lib/plugins/chart-family/chart-family.styles.css",
      "elements": 1,
      "propertyFlips": 1
     },
     {
-     "key": "align-items | lib/components/chart/kanban/kanban.styles.css → lib/plugins/chart-family/chart-family.styles.css",
+     "key": "align-items | lib/layouts/chart/kanban/kanban.styles.css → lib/plugins/chart-family/chart-family.styles.css",
      "elements": 1,
      "propertyFlips": 1
     },
     {
-     "key": "justify-content | lib/components/chart/kanban/kanban.styles.css → lib/plugins/chart-family/chart-family.styles.css",
+     "key": "justify-content | lib/layouts/chart/kanban/kanban.styles.css → lib/plugins/chart-family/chart-family.styles.css",
      "elements": 1,
      "propertyFlips": 1
     },
     {
-     "key": "align-items | lib/components/chart/progress/progress.styles.css → lib/plugins/chart-family/chart-family.styles.css",
+     "key": "align-items | lib/layouts/chart/progress/progress.styles.css → lib/plugins/chart-family/chart-family.styles.css",
      "elements": 1,
      "propertyFlips": 1
     },
     {
-     "key": "--chart-panel-y | lib/components/chart/timeline-list/timeline-list.styles.css → lib/plugins/chart-family/chart-family.styles.css",
+     "key": "--chart-panel-y | lib/layouts/chart/timeline-list/timeline-list.styles.css → lib/plugins/chart-family/chart-family.styles.css",
      "elements": 1,
      "propertyFlips": 1
     },
     {
-     "key": "justify-content | lib/components/chart/timeline-list/timeline-list.styles.css → lib/plugins/chart-family/chart-family.styles.css",
+     "key": "justify-content | lib/layouts/chart/timeline-list/timeline-list.styles.css → lib/plugins/chart-family/chart-family.styles.css",
      "elements": 1,
      "propertyFlips": 1
     },
     {
-     "key": "flex-basis | lib/components/chart/state-chart/state-chart.styles.css → lib/plugins/chart-family/chart-family.styles.css",
+     "key": "flex-basis | lib/layouts/chart/state-chart/state-chart.styles.css → lib/plugins/chart-family/chart-family.styles.css",
      "elements": 1,
      "propertyFlips": 1
     },
     {
-     "key": "justify-content | lib/components/chart/state-chart/state-chart.styles.css → lib/plugins/chart-family/chart-family.styles.css",
+     "key": "justify-content | lib/layouts/chart/state-chart/state-chart.styles.css → lib/plugins/chart-family/chart-family.styles.css",
      "elements": 1,
      "propertyFlips": 1
     },
     {
-     "key": "line-height | lib/components/comparison/split-compare/split-compare.styles.css → lib/base/base.modifiers.css",
+     "key": "line-height | lib/layouts/comparison/split-compare/split-compare.styles.css → lib/base/base.modifiers.css",
      "elements": 1,
      "propertyFlips": 1
     },
     {
-     "key": "padding | lib/components/legal/regulatory-update/regulatory-update.styles.css → lib/base/base.modifiers.css",
+     "key": "padding | lib/layouts/legal/regulatory-update/regulatory-update.styles.css → lib/base/base.modifiers.css",
      "elements": 1,
      "propertyFlips": 1
     },
     {
-     "key": "border-color | lib/components/legal/regulatory-update/regulatory-update.styles.css → lib/base/base.modifiers.css",
+     "key": "border-color | lib/layouts/legal/regulatory-update/regulatory-update.styles.css → lib/base/base.modifiers.css",
      "elements": 1,
      "propertyFlips": 4
     },
     {
-     "key": "color | lib/components/legal/regulatory-update/regulatory-update.styles.css → lib/base/base.modifiers.css",
+     "key": "color | lib/layouts/legal/regulatory-update/regulatory-update.styles.css → lib/base/base.modifiers.css",
      "elements": 1,
      "propertyFlips": 1
     }
    ],
    "byFilePair": [
     {
-     "key": "lib/components/statement/split-panel/split-panel.styles.css → lib/base/base.modifiers.css",
+     "key": "lib/layouts/statement/split-panel/split-panel.styles.css → lib/base/base.modifiers.css",
      "elements": 16,
      "propertyFlips": 34
     },
     {
-     "key": "lib/components/chart/hub-spoke/hub-spoke.styles.css → lib/plugins/chart-family/chart-family.styles.css",
+     "key": "lib/layouts/chart/hub-spoke/hub-spoke.styles.css → lib/plugins/chart-family/chart-family.styles.css",
      "elements": 5,
      "propertyFlips": 5
     },
     {
-     "key": "lib/components/inventory/actors/actors.styles.css → lib/base/base.modifiers.css",
+     "key": "lib/layouts/inventory/actors/actors.styles.css → lib/base/base.modifiers.css",
      "elements": 4,
      "propertyFlips": 16
     },
     {
-     "key": "lib/components/chart/state-chart/state-chart.styles.css → lib/plugins/chart-family/chart-family.styles.css",
+     "key": "lib/layouts/chart/state-chart/state-chart.styles.css → lib/plugins/chart-family/chart-family.styles.css",
      "elements": 3,
      "propertyFlips": 4
     },
     {
-     "key": "lib/components/code/compare-code/compare-code.styles.css → lib/base/base.modifiers.css",
+     "key": "lib/layouts/code/compare-code/compare-code.styles.css → lib/base/base.modifiers.css",
      "elements": 2,
      "propertyFlips": 12
     },
     {
-     "key": "lib/components/code/compare-code/compare-code.styles.css → lib/plugins/code/code.styles.css",
+     "key": "lib/layouts/code/compare-code/compare-code.styles.css → lib/plugins/code/code.styles.css",
      "elements": 2,
      "propertyFlips": 2
     },
     {
-     "key": "lib/components/chart/timeline-list/timeline-list.styles.css → lib/plugins/chart-family/chart-family.styles.css",
+     "key": "lib/layouts/chart/timeline-list/timeline-list.styles.css → lib/plugins/chart-family/chart-family.styles.css",
      "elements": 2,
      "propertyFlips": 2
     },
     {
-     "key": "lib/components/comparison/split-compare/split-compare.styles.css → lib/base/base.modifiers.css",
+     "key": "lib/layouts/comparison/split-compare/split-compare.styles.css → lib/base/base.modifiers.css",
      "elements": 2,
      "propertyFlips": 5
     },
     {
-     "key": "lib/components/legal/regulatory-update/regulatory-update.styles.css → lib/base/base.modifiers.css",
+     "key": "lib/layouts/legal/regulatory-update/regulatory-update.styles.css → lib/base/base.modifiers.css",
      "elements": 2,
      "propertyFlips": 6
     },
     {
-     "key": "lib/components/anchor/title/title.styles.css → lib/base/base.modifiers.css",
+     "key": "lib/layouts/anchor/title/title.styles.css → lib/base/base.modifiers.css",
      "elements": 1,
      "propertyFlips": 4
     },
     {
-     "key": "lib/components/diagram/diagram/diagram.styles.css → lib/forms/cell/stage/stage.css",
+     "key": "lib/layouts/diagram/diagram/diagram.styles.css → lib/forms/cell/stage/stage.css",
      "elements": 1,
      "propertyFlips": 2
     },
     {
-     "key": "lib/components/evidence/stats/stats.styles.css → lib/forms/cell/masthead-lede/masthead-lede.css",
+     "key": "lib/layouts/evidence/stats/stats.styles.css → lib/forms/cell/masthead-lede/masthead-lede.css",
      "elements": 1,
      "propertyFlips": 2
     },
     {
-     "key": "lib/components/progression/list-steps/list-steps.styles.css → lib/forms/cell/masthead-lede/masthead-lede.css",
+     "key": "lib/layouts/progression/list-steps/list-steps.styles.css → lib/forms/cell/masthead-lede/masthead-lede.css",
      "elements": 1,
      "propertyFlips": 2
     },
     {
-     "key": "lib/components/anchor/closing/closing.styles.css → lib/base/base.modifiers.css",
+     "key": "lib/layouts/anchor/closing/closing.styles.css → lib/base/base.modifiers.css",
      "elements": 1,
      "propertyFlips": 4
     },
     {
-     "key": "lib/components/code/code/code.styles.css → lib/plugins/code/code.styles.css",
+     "key": "lib/layouts/code/code/code.styles.css → lib/plugins/code/code.styles.css",
      "elements": 1,
      "propertyFlips": 1
     },
     {
-     "key": "lib/components/chart/gantt/gantt.styles.css → lib/plugins/chart-family/chart-family.styles.css",
+     "key": "lib/layouts/chart/gantt/gantt.styles.css → lib/plugins/chart-family/chart-family.styles.css",
      "elements": 1,
      "propertyFlips": 1
     },
     {
-     "key": "lib/components/chart/kanban/kanban.styles.css → lib/plugins/chart-family/chart-family.styles.css",
+     "key": "lib/layouts/chart/kanban/kanban.styles.css → lib/plugins/chart-family/chart-family.styles.css",
      "elements": 1,
      "propertyFlips": 2
     },
     {
-     "key": "lib/components/chart/progress/progress.styles.css → lib/plugins/chart-family/chart-family.styles.css",
+     "key": "lib/layouts/chart/progress/progress.styles.css → lib/plugins/chart-family/chart-family.styles.css",
      "elements": 1,
      "propertyFlips": 1
     },
     {
-     "key": "lib/components/math/math/math.styles.css → lib/forms/cell/stage/stage.css",
+     "key": "lib/layouts/math/math/math.styles.css → lib/forms/cell/stage/stage.css",
      "elements": 1,
      "propertyFlips": 3
     }
@@ -928,75 +928,75 @@
    ],
    "todayWinnerFile": [
     [
-     "lib/components/statement/split-panel/split-panel.styles.css",
+     "lib/layouts/statement/split-panel/split-panel.styles.css",
      16
     ],
     [
-     "lib/components/chart/hub-spoke/hub-spoke.styles.css",
+     "lib/layouts/chart/hub-spoke/hub-spoke.styles.css",
      5
     ],
     [
-     "lib/components/code/compare-code/compare-code.styles.css",
+     "lib/layouts/code/compare-code/compare-code.styles.css",
      4
     ],
     [
-     "lib/components/inventory/actors/actors.styles.css",
+     "lib/layouts/inventory/actors/actors.styles.css",
      4
     ],
     [
-     "lib/components/chart/state-chart/state-chart.styles.css",
+     "lib/layouts/chart/state-chart/state-chart.styles.css",
      3
     ],
     [
-     "lib/components/chart/timeline-list/timeline-list.styles.css",
+     "lib/layouts/chart/timeline-list/timeline-list.styles.css",
      2
     ],
     [
-     "lib/components/comparison/split-compare/split-compare.styles.css",
+     "lib/layouts/comparison/split-compare/split-compare.styles.css",
      2
     ],
     [
-     "lib/components/legal/regulatory-update/regulatory-update.styles.css",
+     "lib/layouts/legal/regulatory-update/regulatory-update.styles.css",
      2
     ],
     [
-     "lib/components/anchor/title/title.styles.css",
+     "lib/layouts/anchor/title/title.styles.css",
      1
     ],
     [
-     "lib/components/diagram/diagram/diagram.styles.css",
+     "lib/layouts/diagram/diagram/diagram.styles.css",
      1
     ],
     [
-     "lib/components/evidence/stats/stats.styles.css",
+     "lib/layouts/evidence/stats/stats.styles.css",
      1
     ],
     [
-     "lib/components/progression/list-steps/list-steps.styles.css",
+     "lib/layouts/progression/list-steps/list-steps.styles.css",
      1
     ],
     [
-     "lib/components/anchor/closing/closing.styles.css",
+     "lib/layouts/anchor/closing/closing.styles.css",
      1
     ],
     [
-     "lib/components/code/code/code.styles.css",
+     "lib/layouts/code/code/code.styles.css",
      1
     ],
     [
-     "lib/components/chart/gantt/gantt.styles.css",
+     "lib/layouts/chart/gantt/gantt.styles.css",
      1
     ],
     [
-     "lib/components/chart/kanban/kanban.styles.css",
+     "lib/layouts/chart/kanban/kanban.styles.css",
      1
     ],
     [
-     "lib/components/chart/progress/progress.styles.css",
+     "lib/layouts/chart/progress/progress.styles.css",
      1
     ],
     [
-     "lib/components/math/math/math.styles.css",
+     "lib/layouts/math/math/math.styles.css",
      1
     ]
    ],
@@ -1028,77 +1028,77 @@
   "note": "A flip is a property whose winning rule differs between today (D) and layered (C) on one element. \"elements\" counts elements with at least one flip of that key.",
   "byPropertyFamilyAndFiles": [
    {
-    "key": "font-size | lib/components/anchor/title/title.styles.css → lib/base/base.modifiers.css",
+    "key": "font-size | lib/layouts/anchor/title/title.styles.css → lib/base/base.modifiers.css",
     "elements": 190,
     "propertyFlips": 190
    },
    {
-    "key": "font-style | lib/components/anchor/title/title.styles.css → lib/base/base.modifiers.css",
+    "key": "font-style | lib/layouts/anchor/title/title.styles.css → lib/base/base.modifiers.css",
     "elements": 190,
     "propertyFlips": 190
    },
    {
-    "key": "font-weight | lib/components/anchor/title/title.styles.css → lib/base/base.modifiers.css",
+    "key": "font-weight | lib/layouts/anchor/title/title.styles.css → lib/base/base.modifiers.css",
     "elements": 190,
     "propertyFlips": 190
    },
    {
-    "key": "font-family | lib/components/anchor/title/title.styles.css → lib/base/base.modifiers.css",
+    "key": "font-family | lib/layouts/anchor/title/title.styles.css → lib/base/base.modifiers.css",
     "elements": 186,
     "propertyFlips": 186
    },
    {
-    "key": "gap | lib/components/diagram/diagram/diagram.styles.css → lib/forms/cell/stage/stage.css",
+    "key": "gap | lib/layouts/diagram/diagram/diagram.styles.css → lib/forms/cell/stage/stage.css",
     "elements": 137,
     "propertyFlips": 274
    },
    {
-    "key": "stroke-width | lib/components/chart/state-chart/state-chart.styles.css → lib/plugins/chart-family/chart-family.styles.css",
+    "key": "stroke-width | lib/layouts/chart/state-chart/state-chart.styles.css → lib/plugins/chart-family/chart-family.styles.css",
     "elements": 107,
     "propertyFlips": 107
    },
    {
-    "key": "border-radius | lib/components/imagery/collage/collage.styles.css → lib/base/base.modifiers.css",
+    "key": "border-radius | lib/layouts/imagery/collage/collage.styles.css → lib/base/base.modifiers.css",
     "elements": 62,
     "propertyFlips": 248
    },
    {
-    "key": "color | lib/components/statement/split-panel/split-panel.styles.css → lib/base/base.modifiers.css",
+    "key": "color | lib/layouts/statement/split-panel/split-panel.styles.css → lib/base/base.modifiers.css",
     "elements": 61,
     "propertyFlips": 61
    },
    {
-    "key": "font-family | lib/components/anchor/closing/closing.styles.css → lib/base/base.modifiers.css",
+    "key": "font-family | lib/layouts/anchor/closing/closing.styles.css → lib/base/base.modifiers.css",
     "elements": 60,
     "propertyFlips": 60
    },
    {
-    "key": "font-size | lib/components/anchor/closing/closing.styles.css → lib/base/base.modifiers.css",
+    "key": "font-size | lib/layouts/anchor/closing/closing.styles.css → lib/base/base.modifiers.css",
     "elements": 60,
     "propertyFlips": 60
    },
    {
-    "key": "font-style | lib/components/anchor/closing/closing.styles.css → lib/base/base.modifiers.css",
+    "key": "font-style | lib/layouts/anchor/closing/closing.styles.css → lib/base/base.modifiers.css",
     "elements": 60,
     "propertyFlips": 60
    },
    {
-    "key": "font-weight | lib/components/anchor/closing/closing.styles.css → lib/base/base.modifiers.css",
+    "key": "font-weight | lib/layouts/anchor/closing/closing.styles.css → lib/base/base.modifiers.css",
     "elements": 60,
     "propertyFlips": 60
    },
    {
-    "key": "flex-basis | lib/components/chart/state-chart/state-chart.styles.css → lib/plugins/chart-family/chart-family.styles.css",
+    "key": "flex-basis | lib/layouts/chart/state-chart/state-chart.styles.css → lib/plugins/chart-family/chart-family.styles.css",
     "elements": 54,
     "propertyFlips": 54
    },
    {
-    "key": "justify-content | lib/components/chart/state-chart/state-chart.styles.css → lib/plugins/chart-family/chart-family.styles.css",
+    "key": "justify-content | lib/layouts/chart/state-chart/state-chart.styles.css → lib/plugins/chart-family/chart-family.styles.css",
     "elements": 54,
     "propertyFlips": 54
    },
    {
-    "key": "inset | lib/components/statement/split-panel/split-panel.styles.css → lib/base/base.modifiers.css",
+    "key": "inset | lib/layouts/statement/split-panel/split-panel.styles.css → lib/base/base.modifiers.css",
     "elements": 51,
     "propertyFlips": 51
    },
@@ -1108,22 +1108,22 @@
     "propertyFlips": 45
    },
    {
-    "key": "padding | lib/components/code/code/code.styles.css → lib/plugins/code/code.styles.css",
+    "key": "padding | lib/layouts/code/code/code.styles.css → lib/plugins/code/code.styles.css",
     "elements": 30,
     "propertyFlips": 30
    },
    {
-    "key": "gap | lib/components/math/math/math.styles.css → lib/forms/cell/stage/stage.css",
+    "key": "gap | lib/layouts/math/math/math.styles.css → lib/forms/cell/stage/stage.css",
     "elements": 27,
     "propertyFlips": 51
    },
    {
-    "key": "line-height | lib/components/statement/split-panel/split-panel.styles.css → lib/base/base.modifiers.css",
+    "key": "line-height | lib/layouts/statement/split-panel/split-panel.styles.css → lib/base/base.modifiers.css",
     "elements": 26,
     "propertyFlips": 26
    },
    {
-    "key": "align-items | lib/components/chart/gantt/gantt.styles.css → lib/plugins/chart-family/chart-family.styles.css",
+    "key": "align-items | lib/layouts/chart/gantt/gantt.styles.css → lib/plugins/chart-family/chart-family.styles.css",
     "elements": 24,
     "propertyFlips": 24
    },
@@ -1133,42 +1133,42 @@
     "propertyFlips": 24
    },
    {
-    "key": "color | lib/components/comparison/split-compare/split-compare.styles.css → lib/base/base.modifiers.css",
+    "key": "color | lib/layouts/comparison/split-compare/split-compare.styles.css → lib/base/base.modifiers.css",
     "elements": 22,
     "propertyFlips": 22
    },
    {
-    "key": "align-items | lib/components/evidence/stats/stats.styles.css → lib/forms/cell/masthead-lede/masthead-lede.css",
+    "key": "align-items | lib/layouts/evidence/stats/stats.styles.css → lib/forms/cell/masthead-lede/masthead-lede.css",
     "elements": 21,
     "propertyFlips": 21
    },
    {
-    "key": "text-align | lib/components/evidence/stats/stats.styles.css → lib/forms/cell/masthead-lede/masthead-lede.css",
+    "key": "text-align | lib/layouts/evidence/stats/stats.styles.css → lib/forms/cell/masthead-lede/masthead-lede.css",
     "elements": 21,
     "propertyFlips": 21
    },
    {
-    "key": "padding | lib/components/anchor/topic/topic.styles.css → lib/base/base.modifiers.css",
+    "key": "padding | lib/layouts/anchor/topic/topic.styles.css → lib/base/base.modifiers.css",
     "elements": 21,
     "propertyFlips": 24
    },
    {
-    "key": "inset | lib/components/comparison/split-compare/split-compare.styles.css → lib/base/base.modifiers.css",
+    "key": "inset | lib/layouts/comparison/split-compare/split-compare.styles.css → lib/base/base.modifiers.css",
     "elements": 20,
     "propertyFlips": 20
    },
    {
-    "key": "display | lib/components/math/math/math.styles.css → lib/forms/cell/stage/stage.css",
+    "key": "display | lib/layouts/math/math/math.styles.css → lib/forms/cell/stage/stage.css",
     "elements": 20,
     "propertyFlips": 20
    },
    {
-    "key": "padding | lib/components/inventory/actors/actors.styles.css → lib/base/base.modifiers.css",
+    "key": "padding | lib/layouts/inventory/actors/actors.styles.css → lib/base/base.modifiers.css",
     "elements": 18,
     "propertyFlips": 72
    },
    {
-    "key": "fill | lib/components/chart/slope/slope.styles.css → lib/plugins/chart-family/chart-family.styles.css",
+    "key": "fill | lib/layouts/chart/slope/slope.styles.css → lib/plugins/chart-family/chart-family.styles.css",
     "elements": 18,
     "propertyFlips": 18
    },
@@ -1230,32 +1230,32 @@
   ],
   "byFilePair": [
    {
-    "key": "lib/components/anchor/title/title.styles.css → lib/base/base.modifiers.css",
+    "key": "lib/layouts/anchor/title/title.styles.css → lib/base/base.modifiers.css",
     "elements": 190,
     "propertyFlips": 756
    },
    {
-    "key": "lib/components/chart/state-chart/state-chart.styles.css → lib/plugins/chart-family/chart-family.styles.css",
+    "key": "lib/layouts/chart/state-chart/state-chart.styles.css → lib/plugins/chart-family/chart-family.styles.css",
     "elements": 161,
     "propertyFlips": 215
    },
    {
-    "key": "lib/components/diagram/diagram/diagram.styles.css → lib/forms/cell/stage/stage.css",
+    "key": "lib/layouts/diagram/diagram/diagram.styles.css → lib/forms/cell/stage/stage.css",
     "elements": 137,
     "propertyFlips": 274
    },
    {
-    "key": "lib/components/statement/split-panel/split-panel.styles.css → lib/base/base.modifiers.css",
+    "key": "lib/layouts/statement/split-panel/split-panel.styles.css → lib/base/base.modifiers.css",
     "elements": 83,
     "propertyFlips": 170
    },
    {
-    "key": "lib/components/imagery/collage/collage.styles.css → lib/base/base.modifiers.css",
+    "key": "lib/layouts/imagery/collage/collage.styles.css → lib/base/base.modifiers.css",
     "elements": 76,
     "propertyFlips": 276
    },
    {
-    "key": "lib/components/anchor/closing/closing.styles.css → lib/base/base.modifiers.css",
+    "key": "lib/layouts/anchor/closing/closing.styles.css → lib/base/base.modifiers.css",
     "elements": 72,
     "propertyFlips": 300
    },
@@ -1265,27 +1265,27 @@
     "propertyFlips": 45
    },
    {
-    "key": "lib/components/anchor/topic/topic.styles.css → lib/base/base.modifiers.css",
+    "key": "lib/layouts/anchor/topic/topic.styles.css → lib/base/base.modifiers.css",
     "elements": 38,
     "propertyFlips": 106
    },
    {
-    "key": "lib/components/code/code/code.styles.css → lib/plugins/code/code.styles.css",
+    "key": "lib/layouts/code/code/code.styles.css → lib/plugins/code/code.styles.css",
     "elements": 30,
     "propertyFlips": 30
    },
    {
-    "key": "lib/components/math/math/math.styles.css → lib/forms/cell/stage/stage.css",
+    "key": "lib/layouts/math/math/math.styles.css → lib/forms/cell/stage/stage.css",
     "elements": 27,
     "propertyFlips": 71
    },
    {
-    "key": "lib/components/chart/gantt/gantt.styles.css → lib/plugins/chart-family/chart-family.styles.css",
+    "key": "lib/layouts/chart/gantt/gantt.styles.css → lib/plugins/chart-family/chart-family.styles.css",
     "elements": 24,
     "propertyFlips": 24
    },
    {
-    "key": "lib/components/chart/timeline-list/timeline-list.styles.css → lib/plugins/chart-family/chart-family.styles.css",
+    "key": "lib/layouts/chart/timeline-list/timeline-list.styles.css → lib/plugins/chart-family/chart-family.styles.css",
     "elements": 24,
     "propertyFlips": 26
    },
@@ -1295,27 +1295,27 @@
     "propertyFlips": 24
    },
    {
-    "key": "lib/components/comparison/split-compare/split-compare.styles.css → lib/base/base.modifiers.css",
+    "key": "lib/layouts/comparison/split-compare/split-compare.styles.css → lib/base/base.modifiers.css",
     "elements": 22,
     "propertyFlips": 50
    },
    {
-    "key": "lib/components/evidence/stats/stats.styles.css → lib/forms/cell/masthead-lede/masthead-lede.css",
+    "key": "lib/layouts/evidence/stats/stats.styles.css → lib/forms/cell/masthead-lede/masthead-lede.css",
     "elements": 21,
     "propertyFlips": 42
    },
    {
-    "key": "lib/components/imagery/collage/collage.styles.css → lib/forms/cell/masthead/masthead.css",
+    "key": "lib/layouts/imagery/collage/collage.styles.css → lib/forms/cell/masthead/masthead.css",
     "elements": 19,
     "propertyFlips": 20
    },
    {
-    "key": "lib/components/inventory/actors/actors.styles.css → lib/base/base.modifiers.css",
+    "key": "lib/layouts/inventory/actors/actors.styles.css → lib/base/base.modifiers.css",
     "elements": 18,
     "propertyFlips": 80
    },
    {
-    "key": "lib/components/chart/slope/slope.styles.css → lib/plugins/chart-family/chart-family.styles.css",
+    "key": "lib/layouts/chart/slope/slope.styles.css → lib/plugins/chart-family/chart-family.styles.css",
     "elements": 18,
     "propertyFlips": 22
    },
@@ -1325,27 +1325,27 @@
     "propertyFlips": 1744
    },
    {
-    "key": "lib/components/chart/flowchart/flowchart.styles.css → lib/plugins/chart-family/chart-family.styles.css",
+    "key": "lib/layouts/chart/flowchart/flowchart.styles.css → lib/plugins/chart-family/chart-family.styles.css",
     "elements": 15,
     "propertyFlips": 30
    },
    {
-    "key": "lib/components/statement/split-panel/split-panel.styles.css → lib/base/base.finish.css",
+    "key": "lib/layouts/statement/split-panel/split-panel.styles.css → lib/base/base.finish.css",
     "elements": 15,
     "propertyFlips": 30
    },
    {
-    "key": "lib/components/chart/progress/progress.styles.css → lib/plugins/chart-family/chart-family.styles.css",
+    "key": "lib/layouts/chart/progress/progress.styles.css → lib/plugins/chart-family/chart-family.styles.css",
     "elements": 13,
     "propertyFlips": 13
    },
    {
-    "key": "lib/components/chart/hub-spoke/hub-spoke.styles.css → lib/plugins/chart-family/chart-family.styles.css",
+    "key": "lib/layouts/chart/hub-spoke/hub-spoke.styles.css → lib/plugins/chart-family/chart-family.styles.css",
     "elements": 12,
     "propertyFlips": 12
    },
    {
-    "key": "lib/components/progression/list-steps/list-steps.styles.css → lib/forms/cell/masthead-lede/masthead-lede.css",
+    "key": "lib/layouts/progression/list-steps/list-steps.styles.css → lib/forms/cell/masthead-lede/masthead-lede.css",
     "elements": 10,
     "propertyFlips": 20
    },
@@ -1355,12 +1355,12 @@
     "propertyFlips": 10
    },
    {
-    "key": "lib/components/code/compare-code/compare-code.styles.css → lib/base/base.modifiers.css",
+    "key": "lib/layouts/code/compare-code/compare-code.styles.css → lib/base/base.modifiers.css",
     "elements": 10,
     "propertyFlips": 60
    },
    {
-    "key": "lib/components/code/compare-code/compare-code.styles.css → lib/plugins/code/code.styles.css",
+    "key": "lib/layouts/code/compare-code/compare-code.styles.css → lib/plugins/code/code.styles.css",
     "elements": 10,
     "propertyFlips": 10
    },
@@ -1370,27 +1370,27 @@
     "propertyFlips": 9
    },
    {
-    "key": "lib/components/inventory/agenda/agenda.styles.css → lib/base/base.sketch.css",
+    "key": "lib/layouts/inventory/agenda/agenda.styles.css → lib/base/base.sketch.css",
     "elements": 9,
     "propertyFlips": 9
    },
    {
-    "key": "lib/components/legal/regulatory-update/regulatory-update.styles.css → lib/base/base.modifiers.css",
+    "key": "lib/layouts/legal/regulatory-update/regulatory-update.styles.css → lib/base/base.modifiers.css",
     "elements": 8,
     "propertyFlips": 24
    },
    {
-    "key": "lib/components/chart/kanban/kanban.styles.css → lib/plugins/chart-family/chart-family.styles.css",
+    "key": "lib/layouts/chart/kanban/kanban.styles.css → lib/plugins/chart-family/chart-family.styles.css",
     "elements": 8,
     "propertyFlips": 16
    },
    {
-    "key": "lib/components/diagram/diagram/diagram.styles.css → lib/forms/cell/masthead/masthead.css",
+    "key": "lib/layouts/diagram/diagram/diagram.styles.css → lib/forms/cell/masthead/masthead.css",
     "elements": 8,
     "propertyFlips": 12
    },
    {
-    "key": "lib/components/chart/matrix-grid/matrix-grid.styles.css → lib/plugins/chart-family/chart-family.styles.css",
+    "key": "lib/layouts/chart/matrix-grid/matrix-grid.styles.css → lib/plugins/chart-family/chart-family.styles.css",
     "elements": 6,
     "propertyFlips": 6
    },
@@ -1400,7 +1400,7 @@
     "propertyFlips": 6
    },
    {
-    "key": "lib/components/legal/citation-card/citation-card.styles.css → lib/forms/cell/stage/stage.css",
+    "key": "lib/layouts/legal/citation-card/citation-card.styles.css → lib/forms/cell/stage/stage.css",
     "elements": 5,
     "propertyFlips": 10
    },
@@ -1415,17 +1415,17 @@
     "propertyFlips": 10
    },
    {
-    "key": "lib/components/chart/word-cloud/word-cloud.styles.css → lib/plugins/chart-family/chart-family.styles.css",
+    "key": "lib/layouts/chart/word-cloud/word-cloud.styles.css → lib/plugins/chart-family/chart-family.styles.css",
     "elements": 5,
     "propertyFlips": 35
    },
    {
-    "key": "lib/components/imagery/collage/collage.styles.css → lib/forms/cell/stage/stage.css",
+    "key": "lib/layouts/imagery/collage/collage.styles.css → lib/forms/cell/stage/stage.css",
     "elements": 5,
     "propertyFlips": 15
    },
    {
-    "key": "lib/components/diagram/diagram/diagram.styles.css → lib/plugins/mermaid/mermaid.styles.css",
+    "key": "lib/layouts/diagram/diagram/diagram.styles.css → lib/plugins/mermaid/mermaid.styles.css",
     "elements": 5,
     "propertyFlips": 6
    }
@@ -1736,27 +1736,27 @@
   ],
   "todayWinnerFile": [
    [
-    "lib/components/anchor/title/title.styles.css",
+    "lib/layouts/anchor/title/title.styles.css",
     190
    ],
    [
-    "lib/components/chart/state-chart/state-chart.styles.css",
+    "lib/layouts/chart/state-chart/state-chart.styles.css",
     161
    ],
    [
-    "lib/components/diagram/diagram/diagram.styles.css",
+    "lib/layouts/diagram/diagram/diagram.styles.css",
     154
    ],
    [
-    "lib/components/imagery/collage/collage.styles.css",
+    "lib/layouts/imagery/collage/collage.styles.css",
     100
    ],
    [
-    "lib/components/statement/split-panel/split-panel.styles.css",
+    "lib/layouts/statement/split-panel/split-panel.styles.css",
     98
    ],
    [
-    "lib/components/anchor/closing/closing.styles.css",
+    "lib/layouts/anchor/closing/closing.styles.css",
     72
    ],
    [
@@ -1764,7 +1764,7 @@
     45
    ],
    [
-    "lib/components/anchor/topic/topic.styles.css",
+    "lib/layouts/anchor/topic/topic.styles.css",
     38
    ],
    [
@@ -1772,23 +1772,23 @@
     35
    ],
    [
-    "lib/components/code/code/code.styles.css",
+    "lib/layouts/code/code/code.styles.css",
     30
    ],
    [
-    "lib/components/math/math/math.styles.css",
+    "lib/layouts/math/math/math.styles.css",
     27
    ],
    [
-    "lib/components/comparison/split-compare/split-compare.styles.css",
+    "lib/layouts/comparison/split-compare/split-compare.styles.css",
     26
    ],
    [
-    "lib/components/chart/gantt/gantt.styles.css",
+    "lib/layouts/chart/gantt/gantt.styles.css",
     24
    ],
    [
-    "lib/components/chart/timeline-list/timeline-list.styles.css",
+    "lib/layouts/chart/timeline-list/timeline-list.styles.css",
     24
    ],
    [
@@ -1796,35 +1796,35 @@
     24
    ],
    [
-    "lib/components/evidence/stats/stats.styles.css",
+    "lib/layouts/evidence/stats/stats.styles.css",
     22
    ],
    [
-    "lib/components/code/compare-code/compare-code.styles.css",
+    "lib/layouts/code/compare-code/compare-code.styles.css",
     20
    ],
    [
-    "lib/components/inventory/actors/actors.styles.css",
+    "lib/layouts/inventory/actors/actors.styles.css",
     18
    ],
    [
-    "lib/components/chart/slope/slope.styles.css",
+    "lib/layouts/chart/slope/slope.styles.css",
     18
    ],
    [
-    "lib/components/chart/flowchart/flowchart.styles.css",
+    "lib/layouts/chart/flowchart/flowchart.styles.css",
     15
    ],
    [
-    "lib/components/chart/progress/progress.styles.css",
+    "lib/layouts/chart/progress/progress.styles.css",
     13
    ],
    [
-    "lib/components/progression/list-steps/list-steps.styles.css",
+    "lib/layouts/progression/list-steps/list-steps.styles.css",
     12
    ],
    [
-    "lib/components/chart/hub-spoke/hub-spoke.styles.css",
+    "lib/layouts/chart/hub-spoke/hub-spoke.styles.css",
     12
    ],
    [
@@ -1832,7 +1832,7 @@
     10
    ],
    [
-    "lib/components/inventory/agenda/agenda.styles.css",
+    "lib/layouts/inventory/agenda/agenda.styles.css",
     9
    ]
   ],
@@ -1936,7 +1936,7 @@
    "specDecided": [
     {
      "cat": "loser-in-later-layer",
-     "winnerFile": "lib/components/anchor/title/title.styles.css",
+     "winnerFile": "lib/layouts/anchor/title/title.styles.css",
      "loserFile": "lib/base/base.modifiers.css",
      "instances": 624
     },
@@ -1948,61 +1948,61 @@
     },
     {
      "cat": "loser-in-later-layer",
-     "winnerFile": "lib/components/anchor/closing/closing.styles.css",
+     "winnerFile": "lib/layouts/anchor/closing/closing.styles.css",
      "loserFile": "lib/base/base.modifiers.css",
      "instances": 273
     },
     {
      "cat": "loser-in-later-layer",
-     "winnerFile": "lib/components/diagram/diagram/diagram.styles.css",
+     "winnerFile": "lib/layouts/diagram/diagram/diagram.styles.css",
      "loserFile": "lib/forms/cell/stage/stage.css",
      "instances": 168
     },
     {
      "cat": "loser-in-later-layer",
-     "winnerFile": "lib/components/diagram/diagram/diagram.styles.css",
+     "winnerFile": "lib/layouts/diagram/diagram/diagram.styles.css",
      "loserFile": "lib/plugins/mermaid/mermaid.styles.css",
      "instances": 168
     },
     {
      "cat": "loser-in-later-layer",
-     "winnerFile": "lib/components/code/compare-code/compare-code.styles.css",
+     "winnerFile": "lib/layouts/code/compare-code/compare-code.styles.css",
      "loserFile": "lib/base/base.modifiers.css",
      "instances": 160
     },
     {
      "cat": "loser-in-later-layer",
-     "winnerFile": "lib/components/code/code/code.styles.css",
+     "winnerFile": "lib/layouts/code/code/code.styles.css",
      "loserFile": "lib/plugins/code/code.styles.css",
      "instances": 150
     },
     {
      "cat": "loser-in-later-layer",
-     "winnerFile": "lib/components/statement/split-panel/split-panel.styles.css",
+     "winnerFile": "lib/layouts/statement/split-panel/split-panel.styles.css",
      "loserFile": "lib/base/base.modifiers.css",
      "instances": 136
     },
     {
      "cat": "loser-in-later-layer",
-     "winnerFile": "lib/components/inventory/actors/actors.styles.css",
+     "winnerFile": "lib/layouts/inventory/actors/actors.styles.css",
      "loserFile": "lib/base/base.modifiers.css",
      "instances": 81
     },
     {
      "cat": "loser-in-later-layer",
-     "winnerFile": "lib/components/code/compare-code/compare-code.styles.css",
+     "winnerFile": "lib/layouts/code/compare-code/compare-code.styles.css",
      "loserFile": "lib/plugins/code/code.styles.css",
      "instances": 60
     },
     {
      "cat": "same-layer-other-file",
-     "winnerFile": "lib/components/comparison/compare-prose/compare-prose.styles.css",
+     "winnerFile": "lib/layouts/comparison/compare-prose/compare-prose.styles.css",
      "loserFile": "lib/base/base.card-tag.css",
      "instances": 52
     },
     {
      "cat": "loser-in-later-layer",
-     "winnerFile": "lib/components/legal/regulatory-update/regulatory-update.styles.css",
+     "winnerFile": "lib/layouts/legal/regulatory-update/regulatory-update.styles.css",
      "loserFile": "lib/base/base.modifiers.css",
      "instances": 33
     },
@@ -2014,43 +2014,43 @@
     },
     {
      "cat": "loser-in-later-layer",
-     "winnerFile": "lib/components/chart/state-chart/state-chart.styles.css",
+     "winnerFile": "lib/layouts/chart/state-chart/state-chart.styles.css",
      "loserFile": "lib/plugins/chart-family/chart-family.styles.css",
      "instances": 22
     },
     {
      "cat": "loser-in-later-layer",
-     "winnerFile": "lib/components/chart/word-cloud/word-cloud.styles.css",
+     "winnerFile": "lib/layouts/chart/word-cloud/word-cloud.styles.css",
      "loserFile": "lib/plugins/chart-family/chart-family.styles.css",
      "instances": 21
     },
     {
      "cat": "same-file",
-     "winnerFile": "lib/components/chart/matrix-grid/matrix-grid.styles.css",
-     "loserFile": "lib/components/chart/matrix-grid/matrix-grid.styles.css",
+     "winnerFile": "lib/layouts/chart/matrix-grid/matrix-grid.styles.css",
+     "loserFile": "lib/layouts/chart/matrix-grid/matrix-grid.styles.css",
      "instances": 15
     },
     {
      "cat": "same-layer-other-file",
-     "winnerFile": "lib/components/progression/list-steps/list-steps.styles.css",
+     "winnerFile": "lib/layouts/progression/list-steps/list-steps.styles.css",
      "loserFile": "lib/base/base.card-tag.css",
      "instances": 15
     },
     {
      "cat": "loser-in-later-layer",
-     "winnerFile": "lib/components/math/math/math.styles.css",
+     "winnerFile": "lib/layouts/math/math/math.styles.css",
      "loserFile": "lib/forms/cell/stage/stage.css",
      "instances": 14
     },
     {
      "cat": "same-file",
-     "winnerFile": "lib/components/comparison/decision/decision.styles.css",
-     "loserFile": "lib/components/comparison/decision/decision.styles.css",
+     "winnerFile": "lib/layouts/comparison/decision/decision.styles.css",
+     "loserFile": "lib/layouts/comparison/decision/decision.styles.css",
      "instances": 12
     },
     {
      "cat": "loser-in-later-layer",
-     "winnerFile": "lib/components/chart/timeline-list/timeline-list.styles.css",
+     "winnerFile": "lib/layouts/chart/timeline-list/timeline-list.styles.css",
      "loserFile": "lib/plugins/chart-family/chart-family.styles.css",
      "instances": 12
     },
@@ -2068,50 +2068,50 @@
     },
     {
      "cat": "loser-in-later-layer",
-     "winnerFile": "lib/components/chart/piechart/piechart.styles.css",
+     "winnerFile": "lib/layouts/chart/piechart/piechart.styles.css",
      "loserFile": "lib/plugins/chart-family/chart-family.styles.css",
      "instances": 10
     },
     {
      "cat": "loser-in-later-layer",
-     "winnerFile": "lib/components/legal/citation-card/citation-card.styles.css",
+     "winnerFile": "lib/layouts/legal/citation-card/citation-card.styles.css",
      "loserFile": "lib/forms/cell/stage/stage.css",
      "instances": 9
     },
     {
      "cat": "same-file",
-     "winnerFile": "lib/components/comparison/compare-prose/compare-prose.styles.css",
-     "loserFile": "lib/components/comparison/compare-prose/compare-prose.styles.css",
+     "winnerFile": "lib/layouts/comparison/compare-prose/compare-prose.styles.css",
+     "loserFile": "lib/layouts/comparison/compare-prose/compare-prose.styles.css",
      "instances": 8
     },
     {
      "cat": "same-file",
-     "winnerFile": "lib/components/legal/citation-card/citation-card.styles.css",
-     "loserFile": "lib/components/legal/citation-card/citation-card.styles.css",
+     "winnerFile": "lib/layouts/legal/citation-card/citation-card.styles.css",
+     "loserFile": "lib/layouts/legal/citation-card/citation-card.styles.css",
      "instances": 7
     },
     {
      "cat": "same-file",
-     "winnerFile": "lib/components/imagery/scene/scene.styles.css",
-     "loserFile": "lib/components/imagery/scene/scene.styles.css",
+     "winnerFile": "lib/layouts/imagery/scene/scene.styles.css",
+     "loserFile": "lib/layouts/imagery/scene/scene.styles.css",
      "instances": 6
     },
     {
      "cat": "loser-in-later-layer",
-     "winnerFile": "lib/components/inventory/team-profile/team-profile.styles.css",
+     "winnerFile": "lib/layouts/inventory/team-profile/team-profile.styles.css",
      "loserFile": "lib/forms/cell/stage/stage.css",
      "instances": 6
     },
     {
      "cat": "same-file",
-     "winnerFile": "lib/components/chart/gantt/gantt.styles.css",
-     "loserFile": "lib/components/chart/gantt/gantt.styles.css",
+     "winnerFile": "lib/layouts/chart/gantt/gantt.styles.css",
+     "loserFile": "lib/layouts/chart/gantt/gantt.styles.css",
      "instances": 6
     },
     {
      "cat": "same-file",
-     "winnerFile": "lib/components/chart/kanban/kanban.styles.css",
-     "loserFile": "lib/components/chart/kanban/kanban.styles.css",
+     "winnerFile": "lib/layouts/chart/kanban/kanban.styles.css",
+     "loserFile": "lib/layouts/chart/kanban/kanban.styles.css",
      "instances": 6
     },
     {
@@ -2128,69 +2128,69 @@
     },
     {
      "cat": "loser-in-later-layer",
-     "winnerFile": "lib/components/evidence/kpi/kpi.styles.css",
+     "winnerFile": "lib/layouts/evidence/kpi/kpi.styles.css",
      "loserFile": "lib/base/base.modifiers.css",
      "instances": 4
     },
     {
      "cat": "loser-in-later-layer",
-     "winnerFile": "lib/components/evidence/stats/stats.styles.css",
+     "winnerFile": "lib/layouts/evidence/stats/stats.styles.css",
      "loserFile": "lib/forms/cell/masthead-lede/masthead-lede.css",
      "instances": 4
     },
     {
      "cat": "loser-in-later-layer",
-     "winnerFile": "lib/components/evidence/stats/stats.styles.css",
+     "winnerFile": "lib/layouts/evidence/stats/stats.styles.css",
      "loserFile": "lib/forms/cell/stage/stage.css",
      "instances": 4
     },
     {
      "cat": "loser-in-later-layer",
-     "winnerFile": "lib/components/statement/content/content.styles.css",
+     "winnerFile": "lib/layouts/statement/content/content.styles.css",
      "loserFile": "lib/forms/cell/stage/stage.css",
      "instances": 4
     },
     {
      "cat": "loser-in-later-layer",
-     "winnerFile": "lib/components/inventory/agenda/agenda.styles.css",
+     "winnerFile": "lib/layouts/inventory/agenda/agenda.styles.css",
      "loserFile": "lib/base/base.sketch.css",
      "instances": 4
     },
     {
      "cat": "loser-in-later-layer",
-     "winnerFile": "lib/components/evidence/kpi/kpi.styles.css",
+     "winnerFile": "lib/layouts/evidence/kpi/kpi.styles.css",
      "loserFile": "lib/plugins/sparks/sparks.styles.css",
      "instances": 3
     },
     {
      "cat": "loser-in-later-layer",
-     "winnerFile": "lib/components/chart/progress/progress.styles.css",
+     "winnerFile": "lib/layouts/chart/progress/progress.styles.css",
      "loserFile": "lib/plugins/chart-family/chart-family.styles.css",
      "instances": 2
     },
     {
      "cat": "same-file",
-     "winnerFile": "lib/components/chart/state-chart/state-chart.styles.css",
-     "loserFile": "lib/components/chart/state-chart/state-chart.styles.css",
+     "winnerFile": "lib/layouts/chart/state-chart/state-chart.styles.css",
+     "loserFile": "lib/layouts/chart/state-chart/state-chart.styles.css",
      "instances": 2
     }
    ],
    "bumpNecessary": [
     {
      "cat": "same-file",
-     "winnerFile": "lib/components/statement/content/content.styles.css",
-     "loserFile": "lib/components/statement/content/content.styles.css",
+     "winnerFile": "lib/layouts/statement/content/content.styles.css",
+     "loserFile": "lib/layouts/statement/content/content.styles.css",
      "instances": 8
     },
     {
      "cat": "same-file",
-     "winnerFile": "lib/components/evidence/kpi/kpi.styles.css",
-     "loserFile": "lib/components/evidence/kpi/kpi.styles.css",
+     "winnerFile": "lib/layouts/evidence/kpi/kpi.styles.css",
+     "loserFile": "lib/layouts/evidence/kpi/kpi.styles.css",
      "instances": 6
     },
     {
      "cat": "loser-in-later-layer",
-     "winnerFile": "lib/components/statement/content/content.styles.css",
+     "winnerFile": "lib/layouts/statement/content/content.styles.css",
      "loserFile": "lib/forms/cell/stage/stage.css",
      "instances": 4
     }
@@ -2198,7 +2198,7 @@
    "loweringNecessary": [
     {
      "cat": "loser-in-later-layer",
-     "winnerFile": "lib/components/anchor/title/title.styles.css",
+     "winnerFile": "lib/layouts/anchor/title/title.styles.css",
      "loserFile": "lib/base/base.modifiers.css",
      "instances": 624
     },
@@ -2222,38 +2222,38 @@
     },
     {
      "cat": "loser-in-later-layer",
-     "winnerFile": "lib/components/anchor/closing/closing.styles.css",
+     "winnerFile": "lib/layouts/anchor/closing/closing.styles.css",
      "loserFile": "lib/base/base.modifiers.css",
      "instances": 273
     },
     {
      "cat": "loser-in-later-layer",
-     "winnerFile": "lib/components/diagram/diagram/diagram.styles.css",
+     "winnerFile": "lib/layouts/diagram/diagram/diagram.styles.css",
      "loserFile": "lib/plugins/mermaid/mermaid.styles.css",
      "instances": 168
     },
     {
      "cat": "loser-in-later-layer",
-     "winnerFile": "lib/components/code/code/code.styles.css",
+     "winnerFile": "lib/layouts/code/code/code.styles.css",
      "loserFile": "lib/plugins/code/code.styles.css",
      "instances": 150
     },
     {
      "cat": "loser-in-later-layer",
-     "winnerFile": "lib/components/inventory/actors/actors.styles.css",
+     "winnerFile": "lib/layouts/inventory/actors/actors.styles.css",
      "loserFile": "lib/base/base.modifiers.css",
      "instances": 81
     },
     {
      "cat": "loser-in-later-layer",
-     "winnerFile": "lib/components/code/compare-code/compare-code.styles.css",
+     "winnerFile": "lib/layouts/code/compare-code/compare-code.styles.css",
      "loserFile": "lib/plugins/code/code.styles.css",
      "instances": 60
     },
     {
      "cat": "same-file",
-     "winnerFile": "lib/components/comparison/decision/decision.styles.css",
-     "loserFile": "lib/components/comparison/decision/decision.styles.css",
+     "winnerFile": "lib/layouts/comparison/decision/decision.styles.css",
+     "loserFile": "lib/layouts/comparison/decision/decision.styles.css",
      "instances": 38
     },
     {
@@ -2270,20 +2270,20 @@
     },
     {
      "cat": "same-file",
-     "winnerFile": "lib/components/chart/bullet/bullet.styles.css",
-     "loserFile": "lib/components/chart/bullet/bullet.styles.css",
+     "winnerFile": "lib/layouts/chart/bullet/bullet.styles.css",
+     "loserFile": "lib/layouts/chart/bullet/bullet.styles.css",
      "instances": 16
     },
     {
      "cat": "loser-in-earlier-layer",
      "winnerFile": "lib/plugins/chart-family/chart-family.styles.css",
-     "loserFile": "lib/components/chart/bullet/bullet.styles.css",
+     "loserFile": "lib/layouts/chart/bullet/bullet.styles.css",
      "instances": 16
     },
     {
      "cat": "same-file",
-     "winnerFile": "lib/components/math/math/math.styles.css",
-     "loserFile": "lib/components/math/math/math.styles.css",
+     "winnerFile": "lib/layouts/math/math/math.styles.css",
+     "loserFile": "lib/layouts/math/math/math.styles.css",
      "instances": 13
     },
     {
@@ -2295,19 +2295,19 @@
     {
      "cat": "loser-in-earlier-layer",
      "winnerFile": "lib/forms/cell/stage/stage.css",
-     "loserFile": "lib/components/comparison/decision/decision.styles.css",
+     "loserFile": "lib/layouts/comparison/decision/decision.styles.css",
      "instances": 8
     },
     {
      "cat": "same-file",
-     "winnerFile": "lib/components/chart/matrix-grid/matrix-grid.styles.css",
-     "loserFile": "lib/components/chart/matrix-grid/matrix-grid.styles.css",
+     "winnerFile": "lib/layouts/chart/matrix-grid/matrix-grid.styles.css",
+     "loserFile": "lib/layouts/chart/matrix-grid/matrix-grid.styles.css",
      "instances": 5
     },
     {
      "cat": "same-file",
-     "winnerFile": "lib/components/evidence/kpi/kpi.styles.css",
-     "loserFile": "lib/components/evidence/kpi/kpi.styles.css",
+     "winnerFile": "lib/layouts/evidence/kpi/kpi.styles.css",
+     "loserFile": "lib/layouts/evidence/kpi/kpi.styles.css",
      "instances": 4
     },
     {

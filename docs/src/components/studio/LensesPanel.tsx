@@ -4,13 +4,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import {
 	approvalHash,
 	approvalHashV2,
-	type ComponentCatalog,
 	composePlan,
 	type Diagnostic,
 	type Doc,
 	FULL_LENS_ID,
 	followCompose,
 	isPristineInherited,
+	type LayoutCatalog,
 	type LensBase,
 	type LensDef,
 	type LensRegistry,
@@ -155,7 +155,7 @@ export function LensesPanel({
 	source: string;
 	slides: string[];
 	registry: LensRegistry;
-	catalog: ComponentCatalog;
+	catalog: LayoutCatalog;
 	activeLens: string;
 	/** The workspace default reader views in force (undefined when the setting is off) — lets the panel
 	 *  badge an untouched INHERITED starter as "Starter" so the author knows it's a workspace suggestion,

@@ -20,7 +20,7 @@ summary: Phase 2 of the content-capacity contract — make per-element word budg
 contract** (`2026-06-17-content-capacity-contract.md` §3.3, which named it and
 deferred it). Phase 1 (shipped) answers *"how many things fit"* — element COUNT
 per axis. This answers the question phase 1 left open: *"how many WORDS does each
-thing get."* The manifest schema (`lib/components/manifest.schema.json`) owns the
+thing get."* The manifest schema (`lib/layouts/manifest.schema.json`) owns the
 field shape; `lib/authoring/prose-budgets.js` owns the universal table;
 `lib/authoring/review-core.js` owns the enforcement; `design/editorial.md` owns
 the prose philosophy this encodes.
@@ -166,7 +166,7 @@ number.
    each` line (`docs/src/playground/architect-knowledge.js` `layoutBlock`), and the
    universal chrome limits ride in `AUTHORING_RULES` — so the generation/rewrite
    prompt itself carries the budget, addressing the cause, not just the symptom.
-   It is also in `dist/docs/components.json` + `AGENTS.md` for catalog readers.
+   It is also in `dist/docs/layouts.json` + `AGENTS.md` for catalog readers.
    *(See §9 — this was the load-bearing claim the red-team found inert as first
    shipped; it is now wired.)*
 2. **Enforcement (suggest), everywhere an author works.** A reviewer rule counts
@@ -244,7 +244,7 @@ expert target honest; it does not replace it.
 | 3 | **Universal table** — `lib/authoring/prose-budgets.js` (pure, browser-safe) + detectors; reconcile `long-heading`/`wall-of-text` to it | ✅ #629 |
 | 4 | **Seed pilot manifests** with `density`, `hard` evidence-clamped (`actors`, `cards-grid`, `list-steps` + the first backfill wave) | ✅ #629 |
 | 5 | **Reviewer rules** — per-element + universal `suggestion`s in `review-core.js` | ✅ #629 |
-| 6 | **Surfacing** — emit `density` into `components.json`; "Density" docs line; `AGENTS.md` "budget the words" note | ✅ #629 |
+| 6 | **Surfacing** — emit `density` into `layouts.json`; "Density" docs line; `AGENTS.md` "budget the words" note | ✅ #629 |
 | 7 | **Calibration tool** — `tools/calibrate-density.js` (render at increasing words, read overflow-probe) | ✅ #629 |
 | 8 | **Demo deck** — `examples/prose-density.md` (+ committed PDF) | ✅ #629 |
 | 9 | **Docs + changelog** — `design/design-system.md` density note; `CHANGELOG.md` | ✅ #629 |
@@ -299,7 +299,7 @@ was **inert and partly dishonest**. The corrections, all folded back:
   never read them. So the budget reached **neither** the generation prompt **nor**
   the review panel's `densityOf` (which is built from that same catalog) — it fired
   nowhere. (An earlier "verification" passed only because it hand-built `densityOf`
-  from `components.json`, not the production path.) **Fix:** `obCatalog` now carries
+  from `layouts.json`, not the production path.) **Fix:** `obCatalog` now carries
   both budgets; `layoutBlock` emits the `Budget:` line; `AUTHORING_RULES` carries the
   universal chrome limits.
 - **CLI/agent authors never saw it.** `tools/lint-deck.js` ran only `lint-core`.
@@ -336,7 +336,7 @@ was **inert and partly dishonest**. The corrections, all folded back:
 
 Schema validator + reviewer-rule unit coverage; `prose-budgets.js` unit tests;
 the reconciled `long-heading`/`wall-of-text` rules still green; `npm run lint`
-(exit 0), full unit suite, `build:check` (artifacts fresh — `components.json` +
+(exit 0), full unit suite, `build:check` (artifacts fresh — `layouts.json` +
 generated docs lines regenerated), and the integration tier all green; the "every
 committed deck lint-clean" gate green (confirms density lives in review-core, not
 lint — §3.5); maker-checker (inspection + assessment) folded in before commit.

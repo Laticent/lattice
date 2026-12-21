@@ -63,7 +63,7 @@ import { appendToEditor, expect, gotoStudio, setEditorContent, test, waitForStud
  */
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const GALLERY = readFileSync(join(REPO, 'lib/components/math/math/math.gallery.md'), 'utf8');
+const GALLERY = readFileSync(join(REPO, 'lib/layouts/math/math/math.gallery.md'), 'utf8');
 
 /**
  * The gallery's slides up to and including the `math compare` one

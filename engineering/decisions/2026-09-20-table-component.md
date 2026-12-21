@@ -10,7 +10,7 @@ summary: "`compare-table` becomes `table` — a hard rename with no alias, match
 An author who wants a table on a slide has no obvious way to find one. The
 component catalog offers `compare-table`, whose name says the table is for
 comparisons; the plain GFM table that any slide already renders has no name at
-all and **no row in `dist/docs/components.pick.md`**, the file an agent greps to
+all and **no row in `dist/docs/layouts.pick.md`**, the file an agent greps to
 choose a layout. So the discoverable thing is mis-named and the well-named thing
 is undiscoverable.
 
@@ -54,7 +54,7 @@ styles no `<table>` element at all.
 | Layer | Owns |
 |---|---|
 | `lib/base/base.elements.css` (universal treatment) | every table rule — width, padding, type, rails, hairlines, zebra, the three `--table-*` switches |
-| `lib/components/comparison/table/table.manifest.json` | capacity (`row`: 2/4/6/8), density, focus axes, `split.strategy: cover-cards`, `excludes` |
+| `lib/layouts/comparison/table/table.manifest.json` | capacity (`row`: 2/4/6/8), density, focus axes, `split.strategy: cover-cards`, `excludes` |
 | `table.styles.css` | the portrait card reshape only (`.ct-cards` / `.ct-card` — `div` subjects, not table subjects), plus section-subject custom-property defaults |
 
 This is not a way around `checkUniversalTableGuard`; it is the reason the gate
@@ -246,7 +246,7 @@ checker's finding about the first one.
 The checker also reported the 224-table corpus count as unreproducible. It is
 not: it re-derives exactly under the four roots the corpus test walks
 (`examples/`, `exemplars/`, `test/integration/baseline-decks/`,
-`lib/components/`). The fair half of that finding was that the docblock said
+`lib/layouts/`). The fair half of that finding was that the docblock said
 "every deck in the repo" without naming them, so it now names them.
 
 ## The raw-HTML arm, added and removed

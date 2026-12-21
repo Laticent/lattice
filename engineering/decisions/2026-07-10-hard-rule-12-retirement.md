@@ -95,7 +95,7 @@ predating this retirement and not re-examined here:
   "CLAUDE.md HARD RULE 12."
 - `lib/base/base.focus.css` — explicit tagging "so the banned-in-Marp-Chromium
   selectors (HARD RULE 12) never [fire]."
-- `lib/components/chart/_chart-family/chart-family.css` — not an avoidance
+- `lib/layouts/chart/_chart-family/chart-family.css` — not an avoidance
   itself (it already uses plain `:has()`/`:not()` freely), just documents the
   ban's precise scope; no change needed.
 

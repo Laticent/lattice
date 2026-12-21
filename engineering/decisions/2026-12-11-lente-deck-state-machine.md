@@ -89,7 +89,7 @@ Where they fall short:
 - **Panes have no identity.** A pane's slot is a hash of the whole source plus a counter (`lib/core/panes.js:161-169`,
   `:692`), there to stop forgery. Nothing can point at "the chart pane of slide 7".
 - **Sections are not a thing.** A divider marks a section for the room
-  (`lib/components/anchor/divider/divider.docs.md`), but no code groups slides under it.
+  (`lib/layouts/anchor/divider/divider.docs.md`), but no code groups slides under it.
 
 ## 2. The model
 

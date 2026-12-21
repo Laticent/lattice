@@ -1,26 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { paneComponentsSig } from './deck-render.js';
+import { paneLayoutsSig } from './deck-render.js';
 
 // The preview patches slides in place only while its content signature holds. The engine's sheet
 // carries a pane twin of each component shown in a pane, so the signature must change when a deck
 // gains a pane or a pane changes component — or the new pane renders with the old sheet.
-describe('paneComponentsSig', () => {
+describe('paneLayoutsSig', () => {
 	it('is empty for a deck with no pane', () => {
-		expect(paneComponentsSig(['<section class="content"><p>x</p></section>'])).toBe('');
+		expect(paneLayoutsSig(['<section class="content"><p>x</p></section>'])).toBe('');
 	});
 	it('names each component shown in a pane, once, sorted', () => {
 		const sec = '<section class="lat-pane-host"><lat-pane class="list form" data-pane="list"></lat-pane><lat-pane class="bar form chart-frame" data-pane="bar"></lat-pane></section>';
-		expect(paneComponentsSig([sec, sec])).toBe('bar,chart-frame,form,list');
+		expect(paneLayoutsSig([sec, sec])).toBe('bar,chart-frame,form,list');
 	});
 	it('changes when a pane gains a modifier, which reaches its own rules', () => {
-		expect(paneComponentsSig(['<lat-pane class="list form"></lat-pane>'])).not.toBe(paneComponentsSig(['<lat-pane class="list takeaway form"></lat-pane>']));
+		expect(paneLayoutsSig(['<lat-pane class="list form"></lat-pane>'])).not.toBe(paneLayoutsSig(['<lat-pane class="list takeaway form"></lat-pane>']));
 	});
 	it('never reads a data-class', () => {
-		expect(paneComponentsSig(['<lat-pane data-class="evil" class="list"></lat-pane>'])).toBe('list');
+		expect(paneLayoutsSig(['<lat-pane data-class="evil" class="list"></lat-pane>'])).toBe('list');
 	});
 	it('changes when a pane changes what it holds', () => {
 		const a = '<lat-pane class="list form"></lat-pane><lat-pane class="bar form"></lat-pane>';
 		const b = '<lat-pane class="table form"></lat-pane><lat-pane class="bar form"></lat-pane>';
-		expect(paneComponentsSig([a])).not.toBe(paneComponentsSig([b]));
+		expect(paneLayoutsSig([a])).not.toBe(paneLayoutsSig([b]));
 	});
 });

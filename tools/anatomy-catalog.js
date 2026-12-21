@@ -6,7 +6,7 @@
  * (the canonical ASCII geometry system). Several consumers need to resolve a
  * manifest's `anatomyBlock` id into the rendered ASCII block:
  *
- *   - tools/build-docs-portal.js  — the components.md reference
+ *   - tools/build-docs-portal.js  — the layouts.md reference
  *   - docs/src/components/ComponentDocs.astro — the per-component doc page
  *
  * Keeping the loader here (instead of inlined in each consumer) is what lets

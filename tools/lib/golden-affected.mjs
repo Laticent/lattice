@@ -7,8 +7,8 @@
 //
 //   a deck's markdown (with a committed sibling PDF)  → that deck golden
 //   a `*.gallery.md`                                  → that gallery, both moods
-//   lib/components/<bucket>/<name>/**                 → <name>'s gallery + <bucket>'s gallery
-//   lib/components/<bucket>/<shared, e.g. _x>/**       → every gallery in <bucket>
+//   lib/layouts/<bucket>/<name>/**                 → <name>'s gallery + <bucket>'s gallery
+//   lib/layouts/<bucket>/<shared, e.g. _x>/**       → every gallery in <bucket>
 //   anything shared (engine, CSS, themes, emulator,
 //     dependencies, the rest of lib/)                 → every gallery, bucket galleries first
 //     (a package.json edit confined to `scripts` and other inert keys is not a dependency
@@ -102,7 +102,7 @@ export function renderRelevantChanges(changed, readBase, readHead) {
 // about what a PR rendered can disagree with what it did.
 export const DEFAULT_RENDER_CAP = 40;
 
-const COMPONENT_RE = /^lib\/components\/([^/]+)\/([^/]+)\//;
+const LAYOUT_RE = /^lib\/layouts\/([^/]+)\/([^/]+)\//;
 // A plugin's kind (lib/plugins/<plugin>/kinds/<name>/…) and a plugin's shared kernel (…/shared/…).
 const KIND_RE = /^lib\/plugins\/([^/]+)\/kinds\/([^/]+)\//;
 const PLUGIN_SHARED_RE = /^lib\/plugins\/([^/]+)\/shared\//;
@@ -116,7 +116,7 @@ function kindBucket(plugin, name) {
     return null;
   }
 }
-const BUCKET_FILE_RE = /^lib\/components\/([^/]+)\/[^/]+$/;
+const BUCKET_FILE_RE = /^lib\/layouts\/([^/]+)\/[^/]+$/;
 
 /**
  * @param {string[]} changed   repo-relative paths the PR changed
@@ -143,8 +143,8 @@ export function affectedGoldens(changed, { galleries, deckGoldens, cap = DEFAULT
   const reasons = [];
   let shared = false;
 
-  const galleryOf = (bucket, name) => `lib/components/${bucket}/${name}/${name}.gallery.md`;
-  const bucketGallery = (bucket) => `lib/components/${bucket}/${bucket}.gallery.md`;
+  const galleryOf = (bucket, name) => `lib/layouts/${bucket}/${name}/${name}.gallery.md`;
+  const bucketGallery = (bucket) => `lib/layouts/${bucket}/${bucket}.gallery.md`;
   const add = (g) => { if (gallerySet.has(g)) wantGalleries.add(g); };
 
   for (const f of changed) {
@@ -164,12 +164,12 @@ export function affectedGoldens(changed, { galleries, deckGoldens, cap = DEFAULT
       if (pdf) { decks.add(pdf); newDecks.add(pdf); continue; }
     }
     if (f.endsWith('.pdf')) continue; // committed PDFs are golden-diff's other path
-    const comp = f.match(COMPONENT_RE);
+    const comp = f.match(LAYOUT_RE);
     if (comp) {
       const [, bucket, dir] = comp;
       if (dir.startsWith('_')) {
         // A bucket-shared directory (e.g. chart/_chart-family): every gallery in the bucket.
-        for (const g of galleries) if (g.startsWith(`lib/components/${bucket}/`)) add(g);
+        for (const g of galleries) if (g.startsWith(`lib/layouts/${bucket}/`)) add(g);
         reasons.push(`${f} is shared by the ${bucket} bucket`);
       } else {
         add(galleryOf(bucket, dir));
@@ -198,7 +198,7 @@ export function affectedGoldens(changed, { galleries, deckGoldens, cap = DEFAULT
     }
     const bucketFile = f.match(BUCKET_FILE_RE);
     if (bucketFile) {
-      for (const g of galleries) if (g.startsWith(`lib/components/${bucketFile[1]}/`)) add(g);
+      for (const g of galleries) if (g.startsWith(`lib/layouts/${bucketFile[1]}/`)) add(g);
       continue;
     }
     if (f.startsWith('lib/') || SHARED_OUTSIDE_LIB.some((re) => re.test(f))) {
@@ -211,7 +211,7 @@ export function affectedGoldens(changed, { galleries, deckGoldens, cap = DEFAULT
 
   // Bucket galleries first: each is one sample slide per component, so they cover the most
   // components per render. Then everything else, alphabetically.
-  const isBucket = (g) => /^lib\/components\/([^/]+)\/\1\.gallery\.md$/.test(g);
+  const isBucket = (g) => /^lib\/layouts\/([^/]+)\/\1\.gallery\.md$/.test(g);
   const ordered = [...wantGalleries].sort((a, b) => Number(isBucket(b)) - Number(isBucket(a)) || a.localeCompare(b));
   const perGallery = 2; // light + dark
   // New decks first, then the decks the PR edited, then galleries, then any edited decks still

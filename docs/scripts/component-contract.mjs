@@ -1,7 +1,7 @@
 // The agent contract on a component page's HTML, as check-discovery.mjs reads it (#3522, E2-S06).
 // A search-backed agent reads the page's static HTML and nothing else: robots.txt keeps the
 // Markdown copies out of search, and no script runs. So the budgets and slot facts the generator
-// writes into <name>.docs.md (`agentContractFacts` in tools/build-component-docs.js) must also be
+// writes into <name>.docs.md (`agentContractFacts` in tools/build-layout-docs.js) must also be
 // in the page's text as served. The page is parsed, not pattern-matched, and each fact is looked
 // for only where ComponentDocsView puts it: the budgets in `[data-agent-contract=budgets]`, each
 // slot's form in its own `[data-slot-row]`, the variant lines in `[data-agent-contract=slots]`.
@@ -46,7 +46,7 @@ export function plain(md) {
  * every slot's `Write` form and every variant line is in its own section's visible text. `facts`
  * is `agentContractFacts(manifest)`; `null` means the manifest has no contract to show.
  */
-export function componentContractProblems(html, facts) {
+export function layoutContractProblems(html, facts) {
 	if (!facts) return [];
 	const tree = fromHtml(html);
 	const text = (sel) => nodeText(select(sel, tree));

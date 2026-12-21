@@ -50,7 +50,7 @@ the render engine reads. Everything below serves that.
 ## What makes a Lattice table a Lattice table (the inventory we must preserve)
 
 From `spec/LFM-1.0.md` §3.2/§5.1/§6, `lib/integrations/markdown-it/plugins.js`
-(lines 634–1078), `lib/components/chart/roadmap/roadmap.transform.js`,
+(lines 634–1078), `lib/layouts/chart/roadmap/roadmap.transform.js`,
 `lib/core/below-note.js`, and the four table-component `.docs.md`/`.styles.css`:
 
 1. **The grid** is plain **GFM pipe tables** — cells, a header row, a `---`
@@ -343,6 +343,6 @@ is render-equivalent (matches how the engine itself parses).
 - Editor UI: `docs/src/components/studio/ComposeView.tsx`
 - LFM standard: `spec/LFM-1.0.md` §3.2 (state markers), §5.1 (non-GFM-clean), §6
 - Table transforms: `lib/integrations/markdown-it/plugins.js` (634–1078),
-  `lib/components/chart/roadmap/roadmap.transform.js`, `lib/core/below-note.js`
+  `lib/layouts/chart/roadmap/roadmap.transform.js`, `lib/core/below-note.js`
 - Table components: `compare-table`, `obligation-matrix`, `roadmap` `.docs.md` / `.styles.css`
 - Module to adopt: `prosemirror-tables` (schema nodes, `tableEditing`, row/col commands)

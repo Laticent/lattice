@@ -33,12 +33,12 @@ export const writeDedupEnabled = (on) => { try { localStorage.setItem(DEDUP_KEY,
 // The component-generation EFFORT dial (2026-07-19-component-effort-dial.md): how many
 // design self-refine rounds run after generation. The lever is effort, not spend —
 // low (today's one-shot) · medium (DEFAULT — one refine) · high · maximum. Persisted
-// per browser. The user-facing default lives HERE; `generateComponent`'s `?? 'low'` is
+// per browser. The user-facing default lives HERE; `generateLayout`'s `?? 'low'` is
 // only a programmatic fallback for a caller that passes no effort at all.
 const EFFORT_KEY = 'lattice-db-component-effort';
 const EFFORTS = ['low', 'medium', 'high', 'maximum'];
-export const readComponentEffort = () => { try { const v = localStorage.getItem(EFFORT_KEY); return EFFORTS.includes(v) ? v : 'medium'; } catch { return 'medium'; } };
-export const writeComponentEffort = (level) => { try { if (EFFORTS.includes(level)) localStorage.setItem(EFFORT_KEY, level); } catch { /* unavailable */ } };
+export const readLayoutEffort = () => { try { const v = localStorage.getItem(EFFORT_KEY); return EFFORTS.includes(v) ? v : 'medium'; } catch { return 'medium'; } };
+export const writeLayoutEffort = (level) => { try { if (EFFORTS.includes(level)) localStorage.setItem(EFFORT_KEY, level); } catch { /* unavailable */ } };
 
 // Per-Lattice spend tally — accumulated locally from each reply's authoritative
 // `usage.cost` (USD). All-time persists (localStorage); session resets per tab

@@ -18,7 +18,7 @@
  *
  * Note the assertion is on the ARTIFACT, not on the source. Authors keep writing
  * the readable dual-surface `:is(section.x, figure.x)` head in
- * lib/components/**.styles.css — that is the point of doing it at build time.
+ * lib/layouts/**.styles.css — that is the point of doing it at build time.
  */
 
 const { test, describe } = require('node:test');

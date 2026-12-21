@@ -542,7 +542,7 @@ tractable: the re-author has **one shape** for every component — cover ← mas
 slots, body ← the collection slot, closing ← trailing-note slots — so only the body
 iteration varies. The manifest exposes each
 component's structure as slot selectors (`slots.<slot>.selector` in the manifest
-and mirrored in `dist/docs/components.json`; e.g. `compare-table` →
+and mirrored in `dist/docs/layouts.json`; e.g. `compare-table` →
 `slots.table.selector: "table"`, `slots.title.selector: "h2"`). A single
 slot-driven re-author can replace the hand-parsers **for the flow layouts**, with
 two hard limits the trio surfaced:

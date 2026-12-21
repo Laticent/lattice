@@ -26,7 +26,7 @@ let an author *find the right layout* discards most of what it knows.
 
 ## What we verified (and what it overturned)
 
-Counts, per `lib/components/<bucket>/`:
+Counts, per `lib/layouts/<bucket>/`:
 
 | bucket | layouts | | bucket | layouts |
 |---|---|---|---|---|
@@ -59,7 +59,7 @@ from the opening premise, tested:
 ## The real diagnosis: the arrival model is built, then discarded
 
 The decisive finding is in the metadata plumbing. Lattice already has a **four-axis tag
-vocabulary** in `dist/docs/components.json`:
+vocabulary** in `dist/docs/layouts.json`:
 
 - **idiom** — `dashboard`, `scorecard`, `two-by-two`, `swimlane`, `org-chart`, `donut`, …
 - **occasion** — `board-deck`, `pitch`, `planning`, `compliance`, `contract`, `okr`, …
@@ -79,7 +79,7 @@ land a recommendation"), by **idiom** ("I want a scorecard"). The model is right
   tags as one undifferentiated blob (Fuse key `tags`, weight 0.25). There is no facet for
   occasion / material / task / idiom.
 - **The agent catalog has the same flat shape.** Agents author most decks off
-  `components.json` + `AGENTS.md`; they get the flat tag list too.
+  `layouts.json` + `AGENTS.md`; they get the flat tag list too.
 
 So the front door is effectively **Function-only**, and the rich multi-axis structure is
 inert. That — not over-supply — is why the catalog *feels* both crowded and hard to shop.
@@ -109,11 +109,11 @@ diagnosis.
 ### 1 — Re-axis tags, then surface them as facets (the highest-leverage move)
 The model exists; connect it. Change per-component tags from a flat `string[]` to an
 axis-keyed shape (`{ occasion: [...], material: [...], task: [...], idiom: [...] }`), carried
-through the manifest → `components.json` → docs site → agent catalog. Then:
+through the manifest → `layouts.json` → docs site → agent catalog. Then:
 - **Docs site:** add facet navigation — "shop by occasion / material / task" alongside the
   existing family/function/A–Z lenses. Extend the existing shadcn primitives and the shared
   search store (Hard Rule #15 — no per-surface widget fork).
-- **Agent catalog:** expose the axed tags in `components.json` and document the
+- **Agent catalog:** expose the axed tags in `layouts.json` and document the
   arrive-by-axis path in `AGENTS.md`, so agents shop the same way authors do.
 
 ### 2 — Consolidate the verdict cluster into one layout + variants
@@ -122,7 +122,7 @@ layout whose *shape* is a variant/modifier (two-up prose · scored matrix · rec
 card · bare verdict), not four sibling component names. One door, named for the job
 ("compare options and land a verdict"); the format is a modifier. This removes the
 selection ambiguity at its root rather than papering it with longer "when NOT to use"
-prose. Migration is mechanical (galleries, examples, tests, `components.json` rebuild) and
+prose. Migration is mechanical (galleries, examples, tests, `layouts.json` rebuild) and
 falls out of move #4's sweep.
 
 ### 3 — Targeted renames where the name buries the layout

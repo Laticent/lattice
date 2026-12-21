@@ -2,7 +2,7 @@
 
 > Date-stamped event list rendered as a horizontal spine — a dot per event with its date pill above and title, status pill, and body stacked below.
 
-**Function** evidence · **Form** timeline · **Substance** series
+**Purpose** evidence · **Frame** timeline · **Content** series
 
 **Drawn with** `html` — Entries stack as HTML rows against a CSS rule. The only geometry is the ordering, and document order already carries it; the bodies are paragraphs that need to wrap, so they stay HTML.
 
@@ -78,9 +78,9 @@ Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) com
 
 ## Related components
 
-- [`regulatory-update`](../../../../components/legal/regulatory-update/regulatory-update.docs.md) — the dated entries are regulatory changes and every row carries a citation
+- [`regulatory-update`](../../../../layouts/legal/regulatory-update/regulatory-update.docs.md) — the dated entries are regulatory changes and every row carries a citation
 - [`gantt`](../gantt/gantt.docs.md) — milestones occupy date ranges, not single moments
-- [`list-steps`](../../../../components/progression/list-steps/list-steps.docs.md) — the sequence has no dates, just an order
+- [`list-steps`](../../../../layouts/progression/list-steps/list-steps.docs.md) — the sequence has no dates, just an order
 - [`journey`](../journey/journey.docs.md) — stage-by-stage progress without calendar dates
 - [`roadmap`](../roadmap/roadmap.docs.md) — the timeline is forward-looking and bucketed by horizon
 - [`progress`](../progress/progress.docs.md) — the events are parallel workstreams with completion percentages

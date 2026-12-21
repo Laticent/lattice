@@ -135,7 +135,7 @@ Two rows move an existing meaning, and each needs a call in §8:
 
 - three in `lib/integrations/markdown-it/plugins.js`
 - three in `lib/runtime/index.js`
-- one in `lib/components/chart/roadmap/roadmap.transform.js`
+- one in `lib/layouts/chart/roadmap/roadmap.transform.js`
 - one in `lib/core/table-row-label.js`
 
 `lib/core/inline-pills.js` also has its own `RESERVED_MARKERS`. `state-marks.js` owns the

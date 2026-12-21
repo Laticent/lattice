@@ -79,8 +79,8 @@ const frontMatterWithClass = (cls) => [
 ].join('\n');
 
 /** Component tokens on the first slide — the assertion subject for the rule. */
-const componentsOn = (document) => {
-  const names = new Set(require('../../../lib/core/resolve-component').COMPONENT_NAMES);
+const layoutsOn = (document) => {
+  const names = new Set(require('../../../lib/core/resolve-component').LAYOUT_NAMES);
   return [...document.querySelector('section').classList].filter((c) => names.has(c));
 };
 
@@ -213,15 +213,15 @@ describe('runtime front-matter re-fire — logo/meta/class survive a live-edit D
     document.body.appendChild(scriptEl);
     await settle();
 
-    assert.deepEqual(componentsOn(document), ['content'], 'default component stamped on the first pass');
+    assert.deepEqual(layoutsOn(document), ['content'], 'default component stamped on the first pass');
 
     // The live edit: fresh, untransformed sections — un-classed again, exactly as the
     // webview delivers them.
     document.body.innerHTML = RAW_UNCLASSED_SECTION;
-    assert.deepEqual(componentsOn(document), [], 'sanity: the wipe actually removed the stamp');
+    assert.deepEqual(layoutsOn(document), [], 'sanity: the wipe actually removed the stamp');
 
     await settle();
-    assert.deepEqual(componentsOn(document), ['content'],
+    assert.deepEqual(layoutsOn(document), ['content'],
       're-stamped after the wipe — otherwise every render after the first is unstyled, which is #1292 itself');
 
     closeQuietly(window);
@@ -247,11 +247,11 @@ describe('runtime front-matter re-fire — logo/meta/class survive a live-edit D
     document.body.appendChild(scriptEl);
     await settle();
 
-    assert.deepEqual(componentsOn(document), ['content'], 'the deck-wide component is refused; the default applies');
+    assert.deepEqual(layoutsOn(document), ['content'], 'the deck-wide component is refused; the default applies');
 
     document.body.innerHTML = RAW_UNCLASSED_SECTION;
     await settle();
-    assert.deepEqual(componentsOn(document), ['content'], 'and still after a live-edit wipe');
+    assert.deepEqual(layoutsOn(document), ['content'], 'and still after a live-edit wipe');
 
     closeQuietly(window);
   });
@@ -282,7 +282,7 @@ describe('runtime front-matter re-fire — logo/meta/class survive a live-edit D
 
     const cls = [...document.querySelector('section').classList];
     assert.ok(cls.includes('kpi'), `the section keeps the component it named, got "${cls.join(' ')}"`);
-    assert.deepEqual(componentsOn(document), ['kpi'], 'and gains no second one');
+    assert.deepEqual(layoutsOn(document), ['kpi'], 'and gains no second one');
     assert.ok(cls.includes('no-note'), 'while an admitted deck token still propagates');
   });
 

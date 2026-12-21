@@ -23,7 +23,7 @@ src/lib/trama/LICENSE
 .astro/
 # portal copies staged from ../docs by scripts/sync-portal.mjs
 public/components.html
-public/components.md
+public/layouts.md
 public/agents/
 public/gallery.pdf
 public/examples/

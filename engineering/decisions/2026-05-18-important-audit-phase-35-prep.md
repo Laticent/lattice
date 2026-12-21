@@ -39,14 +39,14 @@ AND must stay unlayered for the cascade to keep working post-`@layer`.
 | Source | Count | What it overrides |
 |---|---|---|
 | `lib/integrations/mermaid/mermaid.css` | 169 | Mermaid SVG inline styles emitted by `mmdc` |
-| `lib/components/imagery/image/image.styles.css` | 55 | Marpit's `<img class="emoji">` catch-all + Marpit's `section img` rule |
-| `lib/components/progression/timeline/timeline.styles.css` | 25 | Mermaid `.timeline-node` SVG nodes (timeline component uses Mermaid) |
-| `lib/components/chart/kanban/kanban.styles.css` | 24 | Mermaid `.cluster` SVG nodes (kanban uses Mermaid) |
-| `lib/components/chart/radar/radar.styles.css` | 22 | SVG element fill/stroke on the radar polygons |
+| `lib/layouts/imagery/image/image.styles.css` | 55 | Marpit's `<img class="emoji">` catch-all + Marpit's `section img` rule |
+| `lib/layouts/progression/timeline/timeline.styles.css` | 25 | Mermaid `.timeline-node` SVG nodes (timeline component uses Mermaid) |
+| `lib/layouts/chart/kanban/kanban.styles.css` | 24 | Mermaid `.cluster` SVG nodes (kanban uses Mermaid) |
+| `lib/layouts/chart/radar/radar.styles.css` | 22 | SVG element fill/stroke on the radar polygons |
 | `lib/integrations/markdown-it/scaffold.css` | 16 | Marpit `<section>` / `<header>` / `<footer>` defaults |
-| `lib/components/evidence/math/math.styles.css` | 16 | KaTeX SVG inline-style attributes |
+| `lib/layouts/evidence/math/math.styles.css` | 16 | KaTeX SVG inline-style attributes |
 | `lib/integrations/highlight-js/highlight-js.css` | 2 | highlight.js inline styles |
-| `lib/components/imagery/featured/featured.styles.css` | 2 | image overrides |
+| `lib/layouts/imagery/featured/featured.styles.css` | 2 | image overrides |
 | **subtotal** | **331** | |
 
 These all override styles set BY EXTERNAL TOOLS at the inline-style
@@ -66,13 +66,13 @@ specificity — the `!important` becomes vestigial.
 | Source | Count | Examples |
 |---|---|---|
 | `lib/base/base.variants.css` | 14 | `section.archived::before { content: 'ARCHIVED' !important; font-family: var(--font-mono) !important; ... }` — state badges, currently use !important to win over per-component h2 styling |
-| `lib/components/progression/list-criteria/list-criteria.styles.css` | 2 | |
-| `lib/components/imagery/featured/featured.styles.css` | 2 (of the 2 above; recount) | |
+| `lib/layouts/progression/list-criteria/list-criteria.styles.css` | 2 | |
+| `lib/layouts/imagery/featured/featured.styles.css` | 2 (of the 2 above; recount) | |
 | `lib/base/base.modifiers.css` | 1 | |
-| `lib/components/anchor/title/title.styles.css` | 1 | |
-| `lib/components/chart/gantt/gantt.styles.css` | 1 | |
-| `lib/components/comparison/verdict-grid/verdict-grid.styles.css` | 1 | |
-| `lib/components/progression/list-steps/list-steps.styles.css` | 1 | |
+| `lib/layouts/anchor/title/title.styles.css` | 1 | |
+| `lib/layouts/chart/gantt/gantt.styles.css` | 1 | |
+| `lib/layouts/comparison/verdict-grid/verdict-grid.styles.css` | 1 | |
+| `lib/layouts/progression/list-steps/list-steps.styles.css` | 1 | |
 | **subtotal** | **21** | |
 
 The lion's share (14) is `base.variants.css` state markers. Those are
@@ -93,7 +93,7 @@ Layer-to-source mapping:
 | `base` | `lib/base/base.tokens.css` (lower in source: tokens defined first) |
 | `root` | `lib/base/base.elements.css` (semantic HTML defaults) |
 | `scaffold` | `lib/integrations/markdown-it/scaffold.css` — **STAY UNLAYERED** (library override) |
-| `components` | every `lib/components/<bucket>/<name>/<name>.styles.css` EXCEPT the 5 with library-override !importants (image, featured, math, timeline, kanban, radar) which stay unlayered |
+| `components` | every `lib/layouts/<bucket>/<name>/<name>.styles.css` EXCEPT the 5 with library-override !importants (image, featured, math, timeline, kanban, radar) which stay unlayered |
 | `components` | `lib/chart-family/chart-family.css` |
 | `components` | `lib/shared/shared.styles.css` |
 | `semi-universal` | `lib/base/base.modifiers.css` (compact, loose, accent, eyebrow, key insight) |

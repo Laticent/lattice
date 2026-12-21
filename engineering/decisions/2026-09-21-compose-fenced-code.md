@@ -79,12 +79,12 @@ serializer, or a lock to be lifted. Five things are missing, all of them chrome:
 ## What a Lattice fence is (the inventory to respect)
 
 Census over every shipped deck — `examples/*.md`,
-`test/integration/baseline-decks/*.md`, `lib/components/*/*/*.gallery.md` at
+`test/integration/baseline-decks/*.md`, `lib/layouts/*/*/*.gallery.md` at
 `651aa2b`; re-derive with
 
 ```
 grep -rhoE '^```[a-zA-Z0-9_+-]*' examples/*.md test/integration/baseline-decks/*.md \
-  lib/components/*/*/*.gallery.md | sort | uniq -c | sort -rn
+  lib/layouts/*/*/*.gallery.md | sort | uniq -c | sort -rn
 ```
 
 **214 fences, every one of them tagged.** By tag:

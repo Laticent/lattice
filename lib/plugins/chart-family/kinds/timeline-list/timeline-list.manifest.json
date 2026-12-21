@@ -1,5 +1,5 @@
 {
-  "$schema": "../../../../components/manifest.schema.json",
+  "$schema": "../../../../layouts/manifest.schema.json",
   "name": "timeline-list",
   "adapt": {
     "mode": "reflow",
@@ -14,10 +14,10 @@
     "intro": "Where the line starts",
     "note": "A list of milestones in date order. It splits only when it overflows, and a page holds as many milestones as fit: up to 4 without a measured plan, the measured count under `fit: pack`, spread so no page holds a lone milestone. Each page draws its own rail through its own dots, so a page reads as a stretch of the same line. Owner's direction 2026-11-06 (fit-everywhere-model.md \\u00a718); lib/core/carousel.js timeline-items."
   },
-  "function": "evidence",
+  "purpose": "evidence",
   "bucket": "chart",
-  "form": "timeline",
-  "substance": "series",
+  "frame": "timeline",
+  "content": "series",
   "render": "html",
   "renderNote": "Entries stack as HTML rows against a CSS rule. The only geometry is the ordering, and document order already carries it; the bodies are paragraphs that need to wrap, so they stay HTML.",
   "kernel": {
@@ -65,7 +65,6 @@
   ],
   "searchTerms": ["timeline", "history", "milestones", "dates", "events", "chronology"],
   "description": "Date-stamped event list rendered as a horizontal spine — a dot per event with its date pill above and title, status pill, and body stacked below.",
-  "purpose": "Use for milestone history or annotated timelines. Each event sits on a left-to-right spine: a dot with its date pill above it, then the title, an optional status pill, and a short body stacked beneath.",
   "excludes": [
     "claim-bleed"
   ],
@@ -102,6 +101,9 @@
     "sample": "<!-- @meta{timeline-list} -->\n\n`timeline-list · stress`\n\n## Six milestones is the line's honest length.\n\n1. `Y1 Q1` The opening milestone\n   - An entry at the hard budget carries one full clause and its consequence.\n2. `Y1 Q3` The second marker\n   - Twenty-four words is the ceiling; spend them on what changed, not context.\n3. `Y2 Q1` The midpoint\n   - The middle of a timeline is where attention sags — anchor it.\n4. `Y2 Q3` The fourth marker\n   - Entries shorten as the line descends.\n5. `Y3 Q1` The fifth marker\n   - The soft ceiling passed one entry ago.\n6. `Y3 Q3` The last marker\n   - Six is the stop; a seventh becomes a gantt.\n"
   },
   "whenToUse": [
+    {
+      "body": "Use for milestone history or annotated timelines. Each event sits on a left-to-right spine: a dot with its date pill above it, then the title, an optional status pill, and a short body stacked beneath."
+    },
     {
       "title": "Milestones in time",
       "body": "Project history, regulatory deadlines, deployment phases, incident post-mortems — anywhere the sequence is in calendar time and each entry needs a date, a verdict, and a sentence of body. The date pill anchors the spine."

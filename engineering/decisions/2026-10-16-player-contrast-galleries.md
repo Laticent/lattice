@@ -22,7 +22,7 @@ parallel inside the job.
 
 | Before | After |
 |---|---|
-| 280 decks in `examples/`, one at a time | the 75 galleries at `lib/components/<bucket>/<name>/<name>.gallery.md` |
+| 280 decks in `examples/`, one at a time | the 75 galleries at `lib/layouts/<bucket>/<name>/<name>.gallery.md` |
 | every deck every night | weekdays: the galleries a diff since the last green run could move; Sunday: all 75 |
 | `spawnSync` export, one browser | async export, `--concurrency N\|auto` workers, one browser each (`auto` = cores minus one, at most four) |
 | baseline keyed by 285 example findings | baseline keyed by 44 gallery findings, blessed from scratch |

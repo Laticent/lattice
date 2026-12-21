@@ -36,7 +36,7 @@ const { parseAeCount } = require('./preview');
 const GALLERIES = [
   'anchor/title/title', 'statement/big-number/big-number', 'inventory/cards-grid/cards-grid',
   'comparison/split-compare/split-compare', 'evidence/stats/stats', 'statement/quote/quote',
-].map((g) => path.join(ROOT, 'lib/components', `${g}.gallery.md`));
+].map((g) => path.join(ROOT, 'lib/layouts', `${g}.gallery.md`));
 
 function parseArgs(argv) {
   const opts = { decks: [], palettes: ['indaco', 'cuoio-dark'], arms: ['render', 'packed', 'pair'], out: path.join(ROOT, '.scratch/palette-slide-parity') };

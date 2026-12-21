@@ -2,7 +2,7 @@
 
 > Horizontal progress bars — one row per item, percentage filled.
 
-**Function** evidence · **Form** canvas · **Substance** series
+**Purpose** evidence · **Frame** canvas · **Content** series
 
 **Drawn with** `html` — Each bar is an HTML box whose width is its percentage. One number per row needs no shared coordinate system, and keeping the label as prose lets it wrap and stay selectable — an SVG bar would buy nothing but a text-wrapping problem.
 
@@ -75,10 +75,10 @@ Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) com
 
 ## Related components
 
-- [`kpi`](../../../../components/evidence/kpi/kpi.docs.md) — value + target + status tiles, not a single percent
-- [`stats`](../../../../components/evidence/stats/stats.docs.md) — independent headline metrics, no completion scale
+- [`kpi`](../../../../layouts/evidence/kpi/kpi.docs.md) — value + target + status tiles, not a single percent
+- [`stats`](../../../../layouts/evidence/stats/stats.docs.md) — independent headline metrics, no completion scale
 - [`gantt`](../gantt/gantt.docs.md) — the rows are time-bound and need a date axis
-- [`checklist`](../../../../components/inventory/checklist/checklist.docs.md) — binary done / not-done across a flat list
+- [`checklist`](../../../../layouts/inventory/checklist/checklist.docs.md) — binary done / not-done across a flat list
 - [`timeline-list`](../timeline-list/timeline-list.docs.md) — the workstreams complete in sequence, not in parallel
 
 ## Demo deck

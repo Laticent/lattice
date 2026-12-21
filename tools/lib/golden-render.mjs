@@ -30,7 +30,7 @@ export const FAIL_FRACTION_MERMAID = 0.01; // 1% — ~2× the observed cross-mac
 
 // Galleries in the chart or diagram bucket are the only ones whose content is
 // mmdc-rendered SVG, so they're the only ones that need the wider floor.
-const MERMAID_BUCKET_RE = /\/components\/(chart|diagram)\//;
+const MERMAID_BUCKET_RE = /\/layouts\/(chart|diagram)\//;
 export function failFractionForGallery(galleryMd) {
   return MERMAID_BUCKET_RE.test(galleryMd) ? FAIL_FRACTION_MERMAID : FAIL_FRACTION;
 }
@@ -49,7 +49,7 @@ export const THEMES = ['light', 'dark'];
 
 // Every *.gallery.md under <root>/lib — per-component galleries, per-bucket survey
 // galleries, and the hand-authored ones outside the components tree. Each has a committed
-// <base>.gallery.{light,dark}.pdf golden pair. Rooted at `lib`, not `lib/components`
+// <base>.gallery.{light,dark}.pdf golden pair. Rooted at `lib`, not `lib/layouts`
 // (#1279: lib/base/_logo's goldens went stale unwatched under the narrower walk).
 export function galleryDecks(root) {
   const out = [];

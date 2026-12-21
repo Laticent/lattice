@@ -1,8 +1,8 @@
 // Post-build step: give every `<astro-island>` a `uid` that does not depend on where the repo is
 // checked out.
 //
-// WHY. Astro names each island `uid = shorthash(componentUrl + html + props)`
-// (astro/dist/runtime/server/render/component.js), and at build time `componentUrl` is the
+// WHY. Astro names each island `uid = shorthash(layoutUrl + html + props)`
+// (astro/dist/runtime/server/render/component.js), and at build time `layoutUrl` is the
 // component's ABSOLUTE source path. shorthash is base-62 and variable-length, so the same commit
 // built in two folders writes uids of different LENGTHS, and every page's byte count moves by 1–3
 // bytes. measure-route-base.sh builds `main` in a fresh temp folder, so the route budget's

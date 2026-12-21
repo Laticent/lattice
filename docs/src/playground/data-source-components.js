@@ -4,4 +4,4 @@
 // gate it against (a) the manifests that declare `dataCompletion: true` and
 // (b) the registry wired in data-sources.js. Keep all three in step — the
 // parity test fails the build if they drift.
-export const DATA_SOURCE_COMPONENTS = ['map'];
+export const DATA_SOURCE_LAYOUTS = ['map'];

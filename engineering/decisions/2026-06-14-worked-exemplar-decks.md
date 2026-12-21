@@ -17,7 +17,7 @@ In the Drawing Board's **Drafting** mode you pick a presentation type (e.g.
 *Investor pitch*) and the Architect "builds the structure." What you actually
 get (`drawing-board-architect.js` → `assemble()`) is the archetype **spine** — an
 ordered list of slide *types* — with each slide filled by that component's
-catalog **`skeleton`**, which `lib/components/index.js:64` defines verbatim as
+catalog **`skeleton`**, which `lib/layouts/index.js:64` defines verbatim as
 *"a placeholder template."* The slides therefore each carry a *different
 imaginary topic*: a `kpi` about "$2.4B revenue," a `roadmap` about "H2 2026
 workstreams," a `big-number` about "92% of the audience." The result is a

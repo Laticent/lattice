@@ -64,6 +64,9 @@ export function buildFitCorpus(catalog) {
 
 	for (const c of catalog) {
 		for (const [i, entry] of (c.whenToUse ?? []).entries()) {
+			// The untitled first entry is the layout's lead line (the prose `purpose` field before the
+			// 2026-12 vocabulary rename), not a fit rule: it never joined this corpus.
+			if (i === 0 && entry.title === undefined) continue;
 			const query = phrase(entry);
 			if (query.length < 20) continue;
 			cases.push({

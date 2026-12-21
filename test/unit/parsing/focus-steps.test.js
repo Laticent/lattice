@@ -159,7 +159,7 @@ describe('a chart kernel that writes its own data attributes keeps them under a 
 describe('the red team\'s breaks stay fixed (2026-11-09)', () => {
   const ss = require('../../../lib/engine/structural-split');
   const { resolveSize } = require('../../../lib/engine/css');
-  const cap = ss.splitCapacityFrom(require('../../../lib/components').loadAll(require('node:path').join(__dirname, '../../../lib/components')));
+  const cap = ss.splitCapacityFrom(require('../../../lib/layouts').loadAll(require('node:path').join(__dirname, '../../../lib/layouts')));
   const split = (md) => {
     const g = resolveSize('portrait');
     return ss.structuralSplit(html(md), { deckSource: md, width: parseFloat(g.width), height: parseFloat(g.height), capacity: cap }).html;

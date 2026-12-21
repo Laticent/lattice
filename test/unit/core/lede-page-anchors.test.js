@@ -22,7 +22,7 @@ const assert = require('node:assert/strict');
 const { createEngine } = require('../../../lib/engine');
 const { splitSections } = require('@laticent/ordito');
 const { carouselize } = require('../../../lib/core/carousel');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 
 const slideOf = (cls, body) => {
   const { html } = createEngine().render(`---\npalette: indaco\n---\n\n<!-- @meta{class=${cls}} -->\n\n${body}\n`, 'indaco');

@@ -449,7 +449,7 @@ for (const scheme of ['dark', 'light'] as const) {
 const CHROME_SURFACES = [
 	{
 		name: 'specimen',
-		url: '/components/statement/big-number/',
+		url: '/layouts/statement/big-number/',
 		scope: '.specimen-editor-host ',
 		ring: true,
 		open: async (page: import('@playwright/test').Page) => {

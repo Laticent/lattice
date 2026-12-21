@@ -4,7 +4,7 @@ description: How plain markdown becomes the boxes your CSS styles, and the two c
 ---
 
 import CraftLab from '../../../../components/craft/CraftLab.astro';
-import { CSS_CUSTOM_COMPONENT, SLIDE_CUSTOM_COMPONENT } from '../../../../components/craft/samples.ts';
+import { CSS_CUSTOM_LAYOUT, SLIDE_CUSTOM_LAYOUT } from '../../../../components/craft/samples.ts';
 
 A component does not invent its own syntax. The author writes ordinary
 markdown — a heading, a list, a quote — and the component decides what each
@@ -93,8 +93,8 @@ which is the difference between describing a shape and drawing a picture.
 <CraftLab
 	label="Change the slide, not the CSS"
 	kind="css"
-	css={CSS_CUSTOM_COMPONENT}
-	markdown={SLIDE_CUSTOM_COMPONENT}
+	css={CSS_CUSTOM_LAYOUT}
+	markdown={SLIDE_CUSTOM_LAYOUT}
 	editMarkdown
 	size="tall"
 	hint="Add a fourth reason, then a fifth, then a sixth. The CSS never breaks; the slide just gets worse. Naming the point where that happens is what 'How much fits' is about."
@@ -115,4 +115,4 @@ layouts can be mixed in one deck without any of them fighting.
 ## Next
 
 Build one from an empty file:
-[Build your first component](/craft/components/first-component/).
+[Build your first layout](/craft/components/first-component/).

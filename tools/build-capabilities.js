@@ -8,7 +8,7 @@
  * their own benchmark harness without knowing `npm run bench` (tinybench)
  * existed; dozens of tools and scripts had no catalog, so agents reinvented
  * them.
- * Components never suffer this — they're cataloged (components.json) and
+ * Components never suffer this — they're cataloged (layouts.json) and
  * gated. This gives tools/scripts/frameworks the same treatment.
  *
  * Sources of truth that can't drift:
@@ -120,7 +120,7 @@ const TOOL_GROUP = {
   'build-runtime.js': 'Build / generate', 'build-cli.js': 'Build / generate', 'build-playground.js': 'Build / generate',
   'build-theme-core.js': 'Build / generate', 'build-layout-core.js': 'Build / generate', 'build-authoring-core.js': 'Build / generate',
   'build-exemplar-core.js': 'Build / generate',
-  'build-component-docs.js': 'Build / generate', 'build-docs-portal.js': 'Build / generate', 'build-concepts.js': 'Build / generate', 'build-dist-readme.js': 'Build / generate',
+  'build-layout-docs.js': 'Build / generate', 'build-docs-portal.js': 'Build / generate', 'build-concepts.js': 'Build / generate', 'build-dist-readme.js': 'Build / generate',
   'build-capabilities.js': 'Build / generate', 'build-landing-tokens.js': 'Build / generate', 'build-snippets.js': 'Build / generate',
   'build-galleries.js': 'Build / generate', 'build-bucket-galleries.js': 'Build / generate', 'build-basemap.js': 'Build / generate',
   'build-basemap.world.js': 'Build / generate', 'minify-css.js': 'Build / generate', 'anatomy-catalog.js': 'Build / generate',
@@ -142,7 +142,7 @@ const TOOL_GROUP = {
   // Release
   'release.js': 'Release', 'build-release-zip.js': 'Release', 'changelog.js': 'Release',
   // Scaffold
-  'new-component.js': 'Scaffold', 'new-theme.js': 'Scaffold', 'new-slide.js': 'Scaffold',
+  'new-layout.js': 'Scaffold', 'new-theme.js': 'Scaffold', 'new-slide.js': 'Scaffold',
   // Project queue
   'sync-backlog.js': 'Project queue', 'sync-labels.js': 'Project queue',
   // Misc

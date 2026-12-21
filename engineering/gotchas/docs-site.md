@@ -153,7 +153,7 @@ owe nothing here. See
   `npm run showcase:check` — before Astro even starts — naming one or two
   component·mood pairs. Nothing about the docs site was touched in the PR.
 - **Cause:** The landing showcase strip is rasterized from the **committed
-  component gallery PDFs** (`lib/components/<bucket>/<name>/<name>.gallery.<mood>.pdf`),
+  component gallery PDFs** (`lib/layouts/<bucket>/<name>/<name>.gallery.<mood>.pdf`),
   and `docs/scripts/showcase-sources.json` records each source PDF's sha256 at
   generation time. Re-blessing a gallery golden — which any engine or theme change
   that legitimately moves pixels has to do — changes that sha, so the WebPs are by

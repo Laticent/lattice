@@ -5,7 +5,7 @@ summary: >
   mandatory before every _class: slide, so it was the most-repeated read in the repo
   — while AGENTS.md itself said the file is only for PICKING and the authoring detail
   belongs in each component's docs.md. A one-line-per-component pick list (3.8k tokens)
-  now carries what a pick needs; components.json is untouched for the tools that read
+  now carries what a pick needs; layouts.json is untouched for the tools that read
   it. Third application of the index-tiering rule, and the one with the highest hit rate.
 ---
 
@@ -14,12 +14,12 @@ summary: >
 ## Symptom
 
 `2026-08-17-context-index-tiering.md` fixed the two most expensive *routed-to* reads
-and logged the bigger fish: `dist/docs/components.json` at **95,382 tokens**, which
+and logged the bigger fish: `dist/docs/layouts.json` at **95,382 tokens**, which
 both `CLAUDE.md` and `AGENTS.md` point agents at, with `AGENTS.md` describing it as
 "one read gives you every component's axes, search tags, slots, authoring skeleton…".
 
 **The prior state was not merely expensive — it was silently WRONG.**
-`components.json` is **11,437 lines**. A default 2,000-line read surfaces the
+`layouts.json` is **11,437 lines**. A default 2,000-line read surfaces the
 alphabetical front of the catalog and stops: `actors` … `code`, roughly a third of
 the 61. So an agent following the instruction to "load this to select a component"
 either paid for six paginated reads, or — far more likely — picked from whatever
@@ -36,8 +36,8 @@ something breaks.
 The sharpest evidence is that the repo already knew the shape of the answer.
 `AGENTS.md` says, verbatim:
 
-> `components.json` is for *picking*; each component's generated
-> `lib/components/<bucket>/<name>/<name>.docs.md` is for *authoring inside* the one
+> `layouts.json` is for *picking*; each component's generated
+> `lib/layouts/<bucket>/<name>/<name>.docs.md` is for *authoring inside* the one
 > you picked.
 
 The file it points at carries both. Choosing one of 61 components meant reading all 61
@@ -46,7 +46,7 @@ components' slots, skeletons, effective variants and anti-pattern prose.
 ## Cause
 
 Same as the two before it: **one artifact serving two jobs, sized for the larger one.**
-`components.json` is a faithful projection of the manifests — nothing in it is wrong or
+`layouts.json` is a faithful projection of the manifests — nothing in it is wrong or
 stale, and its `--check` gate has always held. It is simply the union of what a *tool*
 needs and what an *author* needs, read by an agent that needed neither in full.
 
@@ -77,13 +77,13 @@ What the narrower consumers read, verified: the Studio’s `SlidePicker.tsx` tak
 `variants`, `skeleton`; `lente/suggest.ts` takes `name`/`form`/`function`/`bucket`;
 `deck-export.js` does not parse the catalog at all — it fetches the file and drops the
 blob into the zip. The docs-site component pages render `whenToUse`/`antiPatterns` from
-the **manifests directly** (`lib/components/index.js` `loadAll()`), not from this file.
+the **manifests directly** (`lib/layouts/index.js` `loadAll()`), not from this file.
 And all 61 per-component `.docs.md` files carry Slots / When-to-use / Anti-patterns —
 the detail is already at L2, where #6 sends you.
 
 ## Fix
 
-A fourth projection from the same generator: **`dist/docs/components.pick.md`**, one
+A fourth projection from the same generator: **`dist/docs/layouts.pick.md`**, one
 line per component, **3,840 tokens** for the whole catalog — a **25x cut** on the
 mandated read.
 
@@ -111,7 +111,7 @@ shipping a pick surface that could not discriminate.
 requires counting content against it *before* committing to a component — a pick
 surface missing it would just add a hop.
 
-**`components.json` is untouched.** It is a projection that tools consume, not a
+**`layouts.json` is untouched.** It is a projection that tools consume, not a
 document to trim, and shrinking it would have risked the Studio for no gain. What
 changed is the routing: `AGENTS.md` and `CLAUDE.md` now send *picking* to the pick
 list and say plainly not to load the full catalog to choose.
@@ -166,7 +166,7 @@ better component), scored by the repo's own lexical ranker over two evidence set
 
 |  | top-1 | top-3 |
 |---|---|---|
-| FULL catalog (`components.json` prose) | 59.8% | 78.8% |
+| FULL catalog (`layouts.json` prose) | 59.8% | 78.8% |
 | PICK surface (a pick row's text) | **42.0%** | **62.1%** |
 | PICK + `whenToUse` titles | 42.0% | 63.3% |
 | PICK + first `whenToUse` sentence | 42.4% | 62.1% |
@@ -183,7 +183,7 @@ Two things keep it from being a verdict:
   single-shot ranking cannot model. The number is best read as the cost of the removed
   TEXT, which is the same fact the grep-recall note records, not as "agents pick worse".
 - **No shipped surface ranks over the pick list.** The Studio's component search indexes
-  `components.json`, which this change did not touch, so there is no production
+  `layouts.json`, which this change did not touch, so there is no production
   regression here to find.
 
 **The leakage trap is why the last two rows exist.** A corpus query is `title + body` of a
@@ -434,7 +434,7 @@ The 23 rows that DO carry one come from THREE places, and the third is the inter
 one — #1784 §1 flags a discrepancy between the manifests and the catalog without naming
 the mechanism, and the mechanism turns out to be two functions, not one:
 
-| where the budget comes from | count | reaches `components.json`? |
+| where the budget comes from | count | reaches `layouts.json`? |
 |---|---:|---|
 | a flat `capacity` in the manifest | 19 | yes |
 | `adapt.capacity.wide` via `capacityEntry()` (`tools/build-docs-portal.js:81`), stamped `family: 'wide'` | 2 — `kpi`, `list` | yes |
@@ -448,10 +448,10 @@ are bare (`matrix-2x2 → 4/4/4`, `split-compare → 2/2/2`).
 
 **So the two surfaces disagree in both directions, and 21 vs 23 is not drift.** An
 earlier version of this section said the count was "moving" — 21 published on
-2026-08-23 against 23 today — and that was wrong: `components.json` publishes 21 and
-`components.pick.md` renders 23 *right now*, simultaneously, and nothing about capacity
+2026-08-23 against 23 today — and that was wrong: `layouts.json` publishes 21 and
+`layouts.pick.md` renders 23 *right now*, simultaneously, and nothing about capacity
 has changed across the available history (no `capacity` line in
-`git diff 2da7444 HEAD -- 'lib/components/**/*.json'`, and `capacityCell()`'s axis-less
+`git diff 2da7444 HEAD -- 'lib/layouts/**/*.json'`, and `capacityCell()`'s axis-less
 arm was already there). It is a structural gap of exactly two components, not a
 timestamp. Refuted by a fact-checker pass over this very section, which is the point of
 running one.
@@ -463,7 +463,7 @@ rows. Filling the manifests fixes both surfaces at once; nothing here needs to c
 
 ## Deliberately not done
 
-- **`components.json` must NOT be pruned, and the first draft of this note was wrong to
+- **`layouts.json` must NOT be pruned, and the first draft of this note was wrong to
   call pruning “available and tempting”.** Two of the four heavy fields are load-bearing
   for the Studio (see the table above), `whenToUse`/`antiPatterns` feed the
   `tools/intent-bakeoff` evaluators, and the file is a published machine surface — the

@@ -1013,4 +1013,4 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   function in place of `round()` (#4376's checker): computed `background-image` was `none`.
 - **Fix:** guard the newer form with `@supports (width: round(down, 1px, 1px))` and keep the plain one
   outside it, or accept that an old renderer draws nothing and say so. The agenda's lit dot
-  (`lib/components/inventory/agenda/agenda.styles.css`) takes the second path.
+  (`lib/layouts/inventory/agenda/agenda.styles.css`) takes the second path.

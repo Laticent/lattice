@@ -37,7 +37,7 @@ gestures. The default render is a bare label: no background, no border, no icon.
 ### 3.1 Keys and labels
 
 21 components draw a key. They use 11 separate implementations: 4 shared builders and 7 private
-ones (command: per-symbol `grep -rln` over `lib/components` and `lib/core`, per-chart `grep -c`
+ones (command: per-symbol `grep -rln` over `lib/layouts` and `lib/core`, per-chart `grep -c`
 of each builder). Bullet, funnel and waterfall mention a legend only in comments.
 
 | Implementation | Components | Medium |
@@ -469,7 +469,7 @@ What shipped, and the four places it departs from the design above.
 | Diagnostic words | `lib/authoring/legend-messages.js` |
 | Mark slot | `lib/core/legend-mark.js` |
 | The two entry slots and the `legend` record | `lib/core/segno-slots.js` (`legend-entry`, `legend-keyed`, `legend`) |
-| SVG `anchored` emitter | `lib/components/chart/_chart-family/legend-svg.js` |
+| SVG `anchored` emitter | `lib/layouts/chart/_chart-family/legend-svg.js` |
 | The lift of a `@legend{…}` paragraph | `lib/core/lift-label-set.js` `liftLegends` |
 | Plugin shell (on by default, `legend:` register) | `lib/plugins/legend/` |
 | First reader | `heatmap` (`resolveCallouts`, `calloutLane`) |
@@ -593,7 +593,7 @@ one transcribed from roadmap's original `buildStatusLegend`.
 
 The nine SVG keys of the chart family (bar, stacked-bar, tower, piechart, map, quadrant, radar, the
 heatmap key and the line fallback) draw through `keySvg`, the legend's SVG emitter for the `key`
-layout. It lives in `lib/components/chart/_chart-family/legend-svg-key.js`, and `legend-svg.js`, home
+layout. It lives in `lib/layouts/chart/_chart-family/legend-svg-key.js`, and `legend-svg.js`, home
 of the `anchored` lane Wave 0 built, re-exports it, so the emitter has one front door. `buildSvgLegend`
 is gone from `svg-legend.js`.
 

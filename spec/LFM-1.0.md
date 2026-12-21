@@ -1,7 +1,7 @@
 # LFM 1.0 — Lattice-Flavored Markdown
 
 <!-- spec-parts
-schema: tools/build-docs-portal.js lib/components/index.js tools/build-front-matter-schema.js
+schema: tools/build-docs-portal.js lib/layouts/index.js tools/build-front-matter-schema.js
 reference: lib/engine/index.js lib/authoring/lint-core.js lib/core/meta-door.mjs lib/core/note-grammar.mjs docs/src/lib/segno/ docs/src/lib/lente/tags.ts
 tests: spec/conformance/lfm/ tools/lfm-conformance.js
 -->
@@ -381,15 +381,15 @@ layout's documentation are what a second implementation follows.
 A record's `layout` field names one **layout**, and its `class` field the **modifier** tokens (§2.3). The full list
 is generated, not enumerated here, so it cannot drift:
 
-- **Layout names** — `dist/docs/components.json` (`vocabularies.buckets` and
-  the per-component entries) and the human catalog `dist/docs/components.md`.
+- **Layout names** — `dist/docs/layouts.json` (`vocabularies.buckets` and
+  the per-component entries) and the human catalog `dist/docs/layouts.md`.
 - **Per-layout grammar** — `dist/docs/grammar.json`: for each layout, its
   layout name, its required and optional **slots** (CSS selector +
   description), its **skeleton**, the **fences/state-markers** it reads, and its
   **data slots** (`dataSlots`, §5.1 rule 4).
 - **Modifiers** — recognized by set membership or by a prefix family (`tint-`,
   `mark-`, `with-`, `no-`, …), plus the universal/semi-universal variant sets. The layout registry,
-  `dist/docs/components.json`, lists the prefixes in `vocabularies.modifierPrefixes`, the variant sets in
+  `dist/docs/layouts.json`, lists the prefixes in `vocabularies.modifierPrefixes`, the variant sets in
   `vocabularies.universalVariants` and `vocabularies.semiUniversalVariants`, and every modifier family in
   `vocabularies.modifierGroups`.
 
@@ -486,7 +486,7 @@ Four rules hold for every form:
 3. **Only inline code.** A renderer MUST NOT read a fenced or indented code block as notation,
    nor any span when the deck sets `inline-code: literal` (§4.2).
 4. **A chart's list and table are its data.** On a chart (a layout in the `chart` bucket of
-   `components.json`), the slide's list and table carry the chart's data at every depth, and every
+   `layouts.json`), the slide's list and table carry the chart's data at every depth, and every
    span of inline code in them is part of that data: a further value the chart reads, never inline
    notation. Such a span MUST NOT render as a pill, mark, spark or icon, even when it would parse
    as one: on a flowchart, `` - Start `{diamond, c2}` `` styles the node and draws no pill. A
@@ -582,7 +582,7 @@ only with the owner's consent. A reader MUST NOT read a deck written for an olde
 ([EXTENDING §8](./EXTENDING-1.0.md)).
 
 A new layout, modifier, register, record field or fence is a **registry** change, not a version of this document.
-The registries (`dist/docs/grammar.json`, `dist/docs/components.json`, `dist/schemas/front-matter.schema.json`) are
+The registries (`dist/docs/grammar.json`, `dist/docs/layouts.json`, `dist/schemas/front-matter.schema.json`) are
 published beside this document. Each MUST state its version and each entry its `since` ([EXTENDING §3](./EXTENDING-1.0.md)),
 and an entry 1.0 listed MUST be retired, never dropped, in a 1.x: `spec/conformance/registry/1.0.json` holds the names 1.0
 listed.
@@ -727,5 +727,5 @@ leaks up into the degraded view.
 ---
 
 *This prose is the stable contract. The registries it cites (`dist/docs/grammar.json`,
-`dist/docs/components.json`, `dist/schemas/front-matter.schema.json`) are the
+`dist/docs/layouts.json`, `dist/schemas/front-matter.schema.json`) are the
 always-current detail.*

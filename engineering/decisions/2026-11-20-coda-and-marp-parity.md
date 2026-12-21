@@ -198,7 +198,7 @@ The options as they were put follow, for the record.
 ## 6. Doc findings
 
 From an independent docs audit against the measurements above, two findings spot-checked
-(`examples/gallery.md` does not exist; `design/skills/chart-component.md:64-67` is as quoted).
+(`examples/gallery.md` does not exist; `design/skills/chart-kind.md:64-67` is as quoted).
 Each is fixed in the change that implements §5.
 
 **Tell an author something works that does not:**
@@ -209,7 +209,7 @@ Each is fixed in the change that implements §5.
 | `tools/build-marp-kit.js:390-392` → kit README | four of thirteen Sample-Deck slides need the runtime | at least five (`kpi` too) |
 | `tools/build-marp-kit.js:409` → kit README | "every purely-CSS layout … holds on all three" | almost no structured layout is purely CSS |
 | `tools/build-marp-kit.js:379-381`, `kit/Sample-Deck.md:77-83` | `class: dark` "stamps every slide" | a slide's `_class:` replaces it; every Sample-Deck slide sets one |
-| `design/skills/chart-component.md:64-67` | VS Code filters `<script>`, so charts bake into HTML | charts are drawn by the runtime, only at *Disable* |
+| `design/skills/chart-kind.md:64-67` | VS Code filters `<script>`, so charts bake into HTML | charts are drawn by the runtime, only at *Disable* |
 | `design/skill.md:36-41`, `:78-81` | the same `.md` works unchanged in the VS Code preview; `color-mode: dark` works there | needs the kit's link and scripts plus *Disable*; Lattice front-matter keys are dropped |
 
 **Stale or silent:**

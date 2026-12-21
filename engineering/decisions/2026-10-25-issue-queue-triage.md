@@ -58,7 +58,7 @@ summary: >
 | #1407 `section pre.hljs` / `section code.hljs` are dead  | fixed | 35379464 (#2710) deleted lib/integrations/highlight-js/highlight-js.css; no code.hljs rule left |
 | #1549 math: three variants centre the MASTHEAD with the  | fixed | stage-catalog.generated.js:47 math is canvas; math.styles.css:887,1034 center .cell-stage only |
 | #280 docs: fix phantom `--hljs-name`/`--hljs-meta` toke | obsolete | highlight-js.docs.md is gone; base.tokens.css:1512 says --hljs-* were renamed to --syntax-* on  |
-| #1945 docs(components): 54 of 59 components never got th | fixed | 22cbf0cb4 (#1196) backfilled agent-contract fields; all 79 lib/components/**/*.docs.md carry "# |
+| #1945 docs(components): 54 of 59 components never got th | fixed | 22cbf0cb4 (#1196) backfilled agent-contract fields; all 79 lib/layouts/**/*.docs.md carry "# |
 | #1966 spike(exemplars): the style judges are calibrated  | fixed | e6723bb99 (#1969) added engineering/decisions/2026-08-31-exemplar-quality-and-style-judges.md,  |
 | #290 test(infra): add a three-renderer transform-parity | obsolete | marp.config.js no longer exists; HARD RULE #1 retired Marp as a render path, so there are no lo |
 | #1437 Configure Release Pipeline | dupe(of F2595-p1-changesets-release-pipeline) | engineering/decisions/2026-10-07-first-npm-release.md §5 supersedes it; the body targets SlideW |

@@ -20,10 +20,10 @@
 //      to AGENT_ENTRY and each HOME_AGENT_LINKS tag, every target a built file.
 //   6. Every component page's static HTML carries its agent contract (#3522 E2-S06): the
 //      capacity, density and venue budgets, each slot's written form and each variant's slot
-//      change, as tools/build-component-docs.js writes them into <name>.docs.md.
+//      change, as tools/build-layout-docs.js writes them into <name>.docs.md.
 //   7. Search signals (search-signals.mjs): each indexable page's canonical names the page itself;
 //      no two indexable pages share a <title> or a description; the homepage carries a schema.org
-//      WebSite record; /components/ links every component page from its cards (<main>) with a plain <a href>.
+//      WebSite record; /layouts/ links every component page from its cards (<main>) with a plain <a href>.
 //   8. No published page goes missing: every route in src/lib/published-routes.txt is still
 //      built, or MOVED_ROUTES forwards it to a page that is. A new indexable page joins the
 //      ledger through `npm run routes:record` (this script with `--record`). No page source
@@ -41,7 +41,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isIndexable, LLMS_FULL_MAX_BYTES, LLMS_FULL_PARTS, LLMS_LINKS, llmsFullPart, MOVED_ROUTES, movedRouteProblems, OG_IMAGE, PUBLISHED_ROUTES_FILE, parsePublishedRoutes, recordPublishedRoutes, sourceRoute } from '../src/lib/discovery.mjs';
 import { contentSources, hasHistory, makeLastmod } from '../src/lib/lastmod.mjs';
-import { componentContractProblems } from './component-contract.mjs';
+import { layoutContractProblems } from './component-contract.mjs';
 import { describedbyProblems, homeAgentEntryProblems } from './home-agent-entry.mjs';
 import { catalogLinkProblems, duplicateSnippetProblems, selfCanonicalProblems, siteSchemaProblems } from './search-signals.mjs';
 
@@ -292,7 +292,7 @@ else {
 		if (!fs.existsSync(target)) fail(`llms.txt links ${p}, which was not built`);
 		// The agent pack (/agents/) is files staged from dist/agent-kit/, not pages with copies.
 		if (p.startsWith('/agents/')) continue;
-		const page = p.endsWith('.md') ? (p === '/components.md' ? '/components/' : `${p.slice(0, -3)}/`) : p;
+		const page = p.endsWith('.md') ? (p === '/layouts.md' ? '/layouts/' : `${p.slice(0, -3)}/`) : p;
 		if (page.endsWith('/') && !indexable.has(page)) fail(`llms.txt links ${p}, whose page ${page} is not indexable`);
 	}
 }
@@ -336,16 +336,16 @@ if (fs.existsSync(home)) {
 {
 	const require = createRequire(import.meta.url);
 	const REPO = path.join(HERE, '..', '..');
-	const { loadAll, manifestBucket } = require(path.join(REPO, 'lib/components/index.js'));
-	const { agentContractFacts } = require(path.join(REPO, 'tools/build-component-docs.js'));
+	const { loadAll, manifestBucket } = require(path.join(REPO, 'lib/layouts/index.js'));
+	const { agentContractFacts } = require(path.join(REPO, 'tools/build-layout-docs.js'));
 	for (const m of loadAll()) {
-		const route = `components/${manifestBucket(m)}/${m.name}/index.html`;
+		const route = `layouts/${manifestBucket(m)}/${m.name}/index.html`;
 		const file = path.join(DIST, route);
 		if (!fs.existsSync(file)) {
 			fail(`${route} is missing`);
 			continue;
 		}
-		for (const problem of componentContractProblems(fs.readFileSync(file, 'utf8'), agentContractFacts(m))) fail(`${route}: ${problem}`);
+		for (const problem of layoutContractProblems(fs.readFileSync(file, 'utf8'), agentContractFacts(m))) fail(`${route}: ${problem}`);
 	}
 }
 
@@ -355,9 +355,9 @@ if (fs.existsSync(home)) {
 	for (const [route, html] of indexableHtml) for (const p of selfCanonicalProblems(html, route, origin)) fail(p);
 	for (const p of duplicateSnippetProblems(indexableHtml)) fail(p);
 	if (indexableHtml.has('/')) for (const p of siteSchemaProblems(indexableHtml.get('/'), origin)) fail(`index.html: ${p}`);
-	const componentRoutes = [...indexable].filter((r) => /^\/components\/[^/]+\/[^/]+\/$/.test(r));
-	if (indexableHtml.has('/components/')) for (const p of catalogLinkProblems(indexableHtml.get('/components/'), componentRoutes)) fail(p);
-	else fail('/components/ was not built as an indexable page');
+	const layoutRoutes = [...indexable].filter((r) => /^\/layouts\/[^/]+\/[^/]+\/$/.test(r));
+	if (indexableHtml.has('/layouts/')) for (const p of catalogLinkProblems(indexableHtml.get('/layouts/'), layoutRoutes)) fail(p);
+	else fail('/layouts/ was not built as an indexable page');
 }
 
 // Every route the site's sources build, before Astro applies the redirects (movedRouteProblems
@@ -377,8 +377,8 @@ function pageSources() {
 		}
 	}
 	const require = createRequire(import.meta.url);
-	const { loadAll, manifestBucket } = require(path.join(HERE, '..', '..', 'lib/components/index.js'));
-	for (const m of loadAll()) out.add(`/components/${manifestBucket(m)}/${m.name}/`);
+	const { loadAll, manifestBucket } = require(path.join(HERE, '..', '..', 'lib/layouts/index.js'));
+	for (const m of loadAll()) out.add(`/layouts/${manifestBucket(m)}/${m.name}/`);
 	for (const kind of ['libraries', 'plugins']) {
 		for (const file of fs.readdirSync(path.join(DOCS, 'src/content/catalog', kind))) {
 			const slug = file.replace(/\.mdx?$/, '');

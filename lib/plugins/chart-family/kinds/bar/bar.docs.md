@@ -2,7 +2,7 @@
 
 > Bars from a zero baseline that compare magnitude across categories — as columns, rows, side-by-side groups, or signed off a centered zero.
 
-**Function** evidence · **Form** canvas · **Substance** series
+**Purpose** evidence · **Frame** canvas · **Content** series
 
 **Drawn with** `svg` — Bars, grid, axis, category labels and the printed values are one `<svg>`. A bar chart is a claim about LENGTH measured from a shared zero, so every mark and every label has to be placed in one coordinate system — assembled boxes would let the baseline drift and the comparison would quietly stop being true.
 
@@ -155,8 +155,8 @@ Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) com
 - [`progress`](../progress/progress.docs.md) — attainment against 100% rather than magnitude against each other
 - [`piechart`](../piechart/piechart.docs.md) — parts of a single whole, where the shares sum to one total
 - [`funnel`](../funnel/funnel.docs.md) — each stage is a subset of the one before and the drop-off is the story
-- [`stats`](../../../../components/evidence/stats/stats.docs.md) — a row of headline figures with no like-for-like comparison between them
-- [`big-number`](../../../../components/statement/big-number/big-number.docs.md) — one figure is the whole slide
+- [`stats`](../../../../layouts/evidence/stats/stats.docs.md) — a row of headline figures with no like-for-like comparison between them
+- [`big-number`](../../../../layouts/statement/big-number/big-number.docs.md) — one figure is the whole slide
 
 ## Demo deck
 

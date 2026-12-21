@@ -123,7 +123,7 @@ shipped contract).
 
 ## Sub-claims that failed verification
 
-- **A mechanism was mis-named:** `validate()` (`lib/components/index.js`) is **not**
+- **A mechanism was mis-named:** `validate()` (`lib/layouts/index.js`) is **not**
   browser-safe (`require('node:fs')`). The fs-free browser module is
   `lintTextWith` (`lib/authoring/lint-core.js`), which is *deliberately approximate*
   (`countPrimaryCollection` returns 0 when it can't see a collection). The gates that
@@ -139,7 +139,7 @@ shipped contract).
 - **The convergence signal is buggy:** "stop when finding count stops dropping"
   false-aborts legitimate multi-step fixes (fixing A routinely exposes B → net-zero
   delta). Use "target finding cleared + oscillation detection," not a raw count delta.
-- **The injected context is largely ungated:** `components.json` has **no** freshness
+- **The injected context is largely ungated:** `layouts.json` has **no** freshness
   gate; the Studio `SYSTEM` prompt (`architect.ts`) is hand-written prose paraphrasing
   lint rules with nothing tying it to them. Stale facts ship silently to every BYOK
   user — the one consumer that cannot cross-check.
@@ -185,7 +185,7 @@ Killed / deferred, with reason:
    until they merge.
 2. **Close the deck autofix loop** in the Studio around what already exists; inject
    the already-synthesized skill canon as the truthful context pack; **add a freshness
-   gate for `components.json` and the `SYSTEM` prompt** to plug the silent-drift hole
+   gate for `layouts.json` and the `SYSTEM` prompt** to plug the silent-drift hole
    at the BYOK consumer.
 3. **Own the ceiling gap explicitly.** The automated loop raises the floor; "killer"
    stays a human gate (or a genuinely calibrated judge). Stop promising the loop
@@ -195,7 +195,7 @@ Killed / deferred, with reason:
 
 `lib/authoring/scorecard.js` · `lib/authoring/review-core.js` ·
 `lib/authoring/lint-core.js` (autofixes 301/320/336, `applyAllFixes` 408) ·
-`lib/components/index.js` (fs-bound `validate()`) ·
+`lib/layouts/index.js` (fs-bound `validate()`) ·
 `tools/check-ownership.js` (`checkCatContrast` ~2002, `checkSkillFreshness` ~2065) ·
 `lib/palette/ai.js` · `lib/palette/derive.js` · `lib/palette/color.js` (`ensureContrast` ~247) ·
 `lib/layout/ai.js` · `lib/layout/gate.js` · `tools/component-gen-eval.mjs` ·

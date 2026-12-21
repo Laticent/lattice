@@ -13,7 +13,7 @@ const assert = require('node:assert/strict');
 const { charReads } = require('../../helpers/work-count');
 
 const { createEngine } = require('../../../lib/engine');
-const { COMPONENT_PLUGINS, componentPluginDiagnostics } = require('../../../lib/plugins/host');
+const { LAYOUT_PLUGINS, layoutPluginDiagnostics } = require('../../../lib/plugins/host');
 
 const MATH_SLIDE = '<!-- @meta{layout=math} -->\n\n## Energy\n\n$$\nE = mc^2\n$$\n';
 const CONTENT_SLIDE = '## Why the curve bends\n\n$$\n\\sigma(x) = \\frac{1}{1 + e^{-x}}\n$$\n';
@@ -25,7 +25,7 @@ describe('components depend on plugins', () => {
   });
 
   test('the math slide class declares the math plugin, and the registry carries it', () => {
-    assert.deepEqual(COMPONENT_PLUGINS.math, ['math']);
+    assert.deepEqual(LAYOUT_PLUGINS.math, ['math']);
   });
 
   test('no plugin names a component', () => {
@@ -65,15 +65,15 @@ describe('components depend on plugins', () => {
     ]) {
       // Work, not milliseconds (HARD RULE #32): about 4 reads per character today (charCodeAt, copies and searches).
       // A scan that looks for each opener's `>` from that opener reads hundreds of thousands per character here.
-      const { reads, scanned } = charReads(() => componentPluginDiagnostics(html, ['math']));
+      const { reads, scanned } = charReads(() => layoutPluginDiagnostics(html, ['math']));
       assert.ok(reads + scanned <= 16 * html.length, `read ${reads + scanned} characters for ${html.length}`);
     }
   });
 
   test('one diagnostic per component and plugin, however many slides use it', () => {
     const html = '<section data-form="2d" class="math feature"></section><section data-form="2d" id="x" class="math"></section>';
-    assert.equal(componentPluginDiagnostics(html, ['math']).length, 1);
-    assert.deepEqual(componentPluginDiagnostics(html, []), []);
+    assert.equal(layoutPluginDiagnostics(html, ['math']).length, 1);
+    assert.deepEqual(layoutPluginDiagnostics(html, []), []);
   });
 
   test('the chart family switched off: every chart slide shows its list, marked, and says why (phase F)', () => {

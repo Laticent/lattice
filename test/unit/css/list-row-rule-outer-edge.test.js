@@ -32,7 +32,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const COMPONENTS = path.join(__dirname, '../../../lib/components');
+const LAYOUTS = path.join(__dirname, '../../../lib/layouts');
 
 /** Every `selector { body }` pair in a stylesheet, comments already stripped by the regex. */
 function blocks(src) {
@@ -45,13 +45,13 @@ const STRUCTURAL = [/^section\.kpi\./];
 function offenders() {
   const found = [];
   const files = fs
-    .readdirSync(COMPONENTS, { withFileTypes: true })
+    .readdirSync(LAYOUTS, { withFileTypes: true })
     .filter((d) => d.isDirectory())
     .flatMap((bucket) =>
       fs
-        .readdirSync(path.join(COMPONENTS, bucket.name), { withFileTypes: true })
+        .readdirSync(path.join(LAYOUTS, bucket.name), { withFileTypes: true })
         .filter((d) => d.isDirectory())
-        .map((c) => path.join(COMPONENTS, bucket.name, c.name, `${c.name}.styles.css`)),
+        .map((c) => path.join(LAYOUTS, bucket.name, c.name, `${c.name}.styles.css`)),
     )
     .filter((f) => fs.existsSync(f));
 
@@ -126,7 +126,7 @@ describe('a ruled list draws its rule between rows, never as an outer edge', () 
       'progression/list-steps/list-steps': /\.ghost ol(?::where\(\.cell-stage > \*\))? > li \+ li \{\s*\n?\s*border-top:1px solid var\(--border\)/,
     };
     for (const [rel, re] of Object.entries(carries)) {
-      const src = fs.readFileSync(path.join(COMPONENTS, `${rel}.styles.css`), 'utf8');
+      const src = fs.readFileSync(path.join(LAYOUTS, `${rel}.styles.css`), 'utf8');
       assert.match(src, re, `${rel} no longer carries its row rule`);
     }
   });

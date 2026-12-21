@@ -2,7 +2,7 @@
  * NO PROSE LIST OF THE SOVEREIGN FRAMES MAY BE SHORT ONE.
  *
  * This repo has drifted that list three times, and the third time was the change whose
- * whole subject was the first two. `lib/components/manifest.schema.json` carried the
+ * whole subject was the first two. `lib/layouts/manifest.schema.json` carried the
  * warning "Do NOT re-derive this list by hand — it is the `exemptFromChrome: true` set,
  * and this sentence has already drifted once", and the edit correcting it omitted
  * `topic`. Two more copies were found by hand after that, then two more after THAT — a
@@ -43,7 +43,7 @@ const FILES = [
   'lib/integrations/markdown-it/plugins.js',
   'lib/authoring/lint-core.js',
   'lib/forms/form-default.js',
-  'lib/components/manifest.schema.json',
+  'lib/layouts/manifest.schema.json',
   'docs/src/content/docs/model/form-model.mdx',
   'docs/src/content/docs/craft/components/anatomy.mdx',
   'docs/src/content/docs/craft/components/css-rules.mdx',

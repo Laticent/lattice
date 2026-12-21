@@ -2,7 +2,7 @@
 
 > Spiral-packed word cloud — items sized by weight.
 
-**Function** evidence · **Form** canvas · **Substance** series
+**Purpose** evidence · **Frame** canvas · **Content** series
 
 **Drawn with** `svg` — The words are `<svg>` `<text>` — the packer places them at arbitrary sizes and angles, which CSS text flow cannot do — and since the 2026-07-27 conversion the `size = frequency` key and the spine share that same viewBox. Key and cloud used to scale by two different rules (`--fs-*` against the slide, the words against the svg box); now they are locked together at any size, and an export carries the legend that makes the words readable. The key stays `aria-hidden`: a screen reader gets the words themselves, not the A-ramp.
 
@@ -161,10 +161,10 @@ Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) com
 ## Related components
 
 - [`progress`](../progress/progress.docs.md) — the weights need precise visual comparison
-- [`stats`](../../../../components/evidence/stats/stats.docs.md) — the headline metrics are independent numbers, not a corpus
+- [`stats`](../../../../layouts/evidence/stats/stats.docs.md) — the headline metrics are independent numbers, not a corpus
 - [`piechart`](../piechart/piechart.docs.md) — the items are parts of a whole, not free-form themes
-- [`quote`](../../../../components/statement/quote/quote.docs.md) — the verbatim language matters more than the frequency
-- [`list`](../../../../components/inventory/list/list.docs.md) — single-line takeaways — the `takeaway` variant
+- [`quote`](../../../../layouts/statement/quote/quote.docs.md) — the verbatim language matters more than the frequency
+- [`list`](../../../../layouts/inventory/list/list.docs.md) — single-line takeaways — the `takeaway` variant
 
 ## Demo deck
 

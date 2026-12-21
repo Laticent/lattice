@@ -334,7 +334,7 @@ describe('which layouts get the door', () => {
 		const grammar = require('node:fs').existsSync(require('node:path').resolve(__dirname, '../../../../dist/docs/grammar.json'));
 		if (!grammar) return;
 		const g = JSON.parse(require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../../../../dist/docs/grammar.json'), 'utf8'));
-		const known = new Set((g.components as { name: string }[]).map((c) => c.name));
+		const known = new Set((g.layouts as { name: string }[]).map((c) => c.name));
 		expect(CODE_UNSUITED_NAMES.filter((n) => !known.has(n))).toEqual([]);
 	});
 });

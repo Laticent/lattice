@@ -461,7 +461,7 @@ draw: `flowchart-unknown-icon` (the plugin's own `whyUnknown`, so `icon=lambda` 
 refusal: the node would have no name.
 
 **How the drawing reaches the picture.** Both charts lay out in the browser from a measuring
-harness (Trama). `lib/components/chart/_chart-family/graph-icons.js` asks the host for `drawHtml`
+harness (Trama). `lib/layouts/chart/_chart-family/graph-icons.js` asks the host for `drawHtml`
 and puts the `<svg>` in the node's harness tile, before the name. The harness CSS places it (a row,
 or a column under `data-*-dir="tb"`), so the measured box holds both and the layout reserves the
 room. The adapters read each icon's box and the name's box relative to the tile's center, as the

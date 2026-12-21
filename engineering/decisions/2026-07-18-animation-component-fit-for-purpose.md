@@ -122,6 +122,6 @@ durable record that it is a **starting point**, and the direction the next itera
   component this note critiques and extends.
 - **Authoring modes:** same doc §3.1 — Director / Rig modes are how you *build* a scene;
   lead/supporting is how the built scene *presents*. Orthogonal, must compose.
-- **Reference component:** `lib/components/imagery/image/` — the adaptive layout scene
+- **Reference component:** `lib/layouts/imagery/image/` — the adaptive layout scene
   mirrors; the baseline's strengths (and the photo-shaped assumptions it inherits) come
   from here.

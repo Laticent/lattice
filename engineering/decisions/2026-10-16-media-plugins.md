@@ -58,7 +58,7 @@ paragraph (§4.11).
 A read-only map of the pipeline, with every claim below checked against the source on 2026-10-16.
 
 **Video is a slide layout, not something a slide can contain.** The only way to show a video is
-`<!-- _class: video -->` with the URL as a list bullet (`lib/components/imagery/video/video.transform.js:16-19`).
+`<!-- _class: video -->` with the URL as a list bullet (`lib/layouts/imagery/video/video.transform.js:16-19`).
 Only the first matching URL is used. Every output (HTML, PDF, PPTX, PNG) gets the same markup: a poster tile
 linked to the watch page, a play badge, "Watch on {label}" and, under `qr`, a QR code. Live playback exists only
 in the docs-site preview, where the parent page mounts an iframe over the poster (`docs/src/playground/video-overlay.js`).
@@ -335,7 +335,7 @@ and between them they cover everything a picture, a clip or a code needs to say.
 Every surface in the table above reads those two attributes rather than scraping the slide's text: narration, the
 Guide's figure unit, the tooltip, the notes page, the CLI's `--captions` file and any export. The prefix follows the
 hooks that exist today: `[data-lattice-desc]`, a component's own text alternative (journey's board,
-`lib/components/chart/journey/journey.transform.js:316`), which `describedText()` reads in `lib/transformers/prose-projection.mjs:736` along with
+`lib/layouts/chart/journey/journey.transform.js:316`), which `describedText()` reads in `lib/transformers/prose-projection.mjs:736` along with
 `.lattice-description`, the author's `describe:` pragma. Nothing ships a title attribute today, and narration's caption
 band comes from `say:` or the speech projection, not from an attribute. The prefix alone
 proves nothing about who wrote the attribute: the sanitizer keeps every `data-*`, and the trio's red team passed a forged

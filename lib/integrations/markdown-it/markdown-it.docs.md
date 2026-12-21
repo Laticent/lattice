@@ -92,7 +92,7 @@ lattice.css         (bundled output) declares @theme lattice via lib/_theme.css
                     contains all of: lib/base/, lib/shared/,
                                      lib/integrations/{mermaid,highlight-js,marp}/,
                                      lib/plugins/chart-family/chart-family.styles.css,
-                                     and every lib/components/<bucket>/<name>/<name>.styles.css
+                                     and every lib/layouts/<bucket>/<name>/<name>.styles.css
 ```
 
 Marp registers `lattice.css` and all the palette themes via

@@ -20,7 +20,7 @@ summary: >
 
 ## The problem, stated as a cost
 
-Adding a chart was four edits to `lib/components/chart/_chart-family/chart-family.js`:
+Adding a chart was four edits to `lib/layouts/chart/_chart-family/chart-family.js`:
 
 1. the `CHART_LAYOUTS` array,
 2. a `require` of the kernel,
@@ -57,7 +57,7 @@ that silently swallowed the slide, and a case typo threw from generated code and
 took the whole deck render down. A facility Phase 2 would have inherited and cited.
 
 **A generated registry.** `tools/build-chart-registry.js` reads those blocks and
-writes `lib/components/chart/_chart-family/chart-registry.generated.js` — static
+writes `lib/layouts/chart/_chart-family/chart-registry.generated.js` — static
 `require`s, the layout list, the figure classes, and the kernel entrypoints.
 `chart-family.js` reads that and nothing else; it now holds no chart name.
 
@@ -185,7 +185,7 @@ rosters until someone adds it, and not one of them goes red:
 | `docs/src/lib/families.mjs` | the chart never appears in the docs picker |
 
 These are pre-existing and off the path of this change (HARD RULE #18), so they are
-logged here and named in `design/skills/chart-component.md`'s checklist rather than
+logged here and named in `design/skills/chart-kind.md`'s checklist rather than
 pulled into the diff. Folding them into the manifest the way dispatch now is would
 be the right follow-up; the `kernel` block is the shape to extend.
 
@@ -237,4 +237,4 @@ decision, not a silent one.
 - `engineering/decisions/2026-06-14-plugin-extension-system.md` § Rollout Phase 1 — the governing model.
 - `engineering/decisions/2026-05-17-shared-transformer-registry.md` — the same move, one level up.
 - `engineering/decisions/2026-07-27-render-nature-declaration.md` — why `render` was already spoken for.
-- `lib/components/chart/_chart-family/chart-family.docs.md` — the kernel contract as an author reads it.
+- `lib/layouts/chart/_chart-family/chart-family.docs.md` — the kernel contract as an author reads it.

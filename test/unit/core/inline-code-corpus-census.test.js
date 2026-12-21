@@ -80,52 +80,52 @@ const DEMONSTRATES_THE_GRAMMAR = new Map([
  * and nothing else (engineering/decisions/2026-10-17-pills-plugin.md §4.3). The span dispatches
  * on purpose: it is the author asking for the pill. A deck earns a line by carrying one.
  */
-const USES_A_COMPONENT_PILL = new Map([
+const USES_A_LAYOUT_PILL = new Map([
   ['examples/dark-vivid-categorical-fills.md', 'roadmap: the `{Q2 2026}` phase pills are what the deck shows staying vivid on a dark slide (HARD RULE #9)'],
   ['examples/value-word-renames.md', 'kpi lead: each metric carries its delta as a pill'],
   ['examples/guide-addressing.md', 'kpi: each stat carries its status as a pill, part of the declared unit the Guide must enclose whole (#4324)'],
-  ['lib/components/inventory/cards-stack/cards-stack.gallery.md', 'cards-stack: a `{status}` pill on each card title'],
+  ['lib/layouts/inventory/cards-stack/cards-stack.gallery.md', 'cards-stack: a `{status}` pill on each card title'],
   ['examples/matrix-grid-rendering-jank.md', 'a cards-stack slide whose title row carries a `{fixed}` pill'],
   ['examples/prose-density.md', 'cards-grid: the word and line budgets, each a pill on its card title'],
   ['examples/getting-started.md', 'cards-grid: each Present card carries its keys (`{F · G}`) as a pill on its title'],
   ['examples/semantic-testing.md', 'a cards-grid reveal: a `[x]` or `[!]` mark on each card title shows which part of a test description is named and which is missing'],
   ['examples/semantic-testing-deep-dive.md', 'a cards-grid reveal: a `[x]` or `[!]` mark on each card title shows which part of a test description is named and which is missing'],
-  ['lib/components/inventory/logo-wall/logo-wall.gallery.md', 'logo-wall: a `{tier}` pill under each mark'],
-  ['lib/components/inventory/inventory.gallery.md', 'the inventory family gallery: its logo-wall slides carry a `{tier}` pill under each mark'],
+  ['lib/layouts/inventory/logo-wall/logo-wall.gallery.md', 'logo-wall: a `{tier}` pill under each mark'],
+  ['lib/layouts/inventory/inventory.gallery.md', 'the inventory family gallery: its logo-wall slides carry a `{tier}` pill under each mark'],
   ['examples/logo-wall.md', 'logo-wall: a `{tier}` pill under each mark'],
   ['examples/logo-wall-equal-weight.md', 'logo-wall: a `{tier}` pill under each mark'],
   ['examples/logo-wall-first-paint.md', 'logo-wall: a `{tier}` pill under each mark, on the captions slide'],
   ['examples/sample-images.md', 'a logo-wall slide: a `{tier}` pill under each mark'],
   ['examples/venue-budgets.md', 'a logo-wall slide: a `{tier}` pill under each mark'],
-  ['lib/components/legal/policy-recommendation/policy-recommendation.gallery.md', 'policy-recommendation: a `{source}` citation chip ends each evidence line'],
+  ['lib/layouts/legal/policy-recommendation/policy-recommendation.gallery.md', 'policy-recommendation: a `{source}` citation chip ends each evidence line'],
   ['examples/policy-recommendation.md', 'policy-recommendation: a `{source}` citation chip ends each evidence line'],
-  ['lib/components/inventory/list-tabular/list-tabular.gallery.md', 'list-tabular register: a `{tag}` pill ends each row'],
+  ['lib/layouts/inventory/list-tabular/list-tabular.gallery.md', 'list-tabular register: a `{tag}` pill ends each row'],
   ['examples/autosplit-coverage.md', 'a list-tabular register slide: a `{tag}` pill ends each row'],
   ['examples/list-tabular-responsive.md', 'a list-tabular register slide: a `{tag}` pill ends each row'],
   ['examples/sketch-ledger.md', 'a list-tabular register slide: a `{tag}` pill ends each row'],
-  ['lib/components/legal/regulatory-update/regulatory-update.gallery.md', 'regulatory-update: an `{Effective Feb 2026}` pill closes each row'],
-  ['lib/components/legal/legal.gallery.md', 'the legal family gallery: its regulatory-update slides close each row with a `{date}` pill'],
+  ['lib/layouts/legal/regulatory-update/regulatory-update.gallery.md', 'regulatory-update: an `{Effective Feb 2026}` pill closes each row'],
+  ['lib/layouts/legal/legal.gallery.md', 'the legal family gallery: its regulatory-update slides close each row with a `{date}` pill'],
   ['examples/adaptive-sweep.md', 'a regulatory-update slide: a `{date}` pill closes each row'],
   ['examples/cover-paginate.md', 'a regulatory-update slide: a `{date}` pill closes each row'],
   ['examples/reflow-legal.md', 'a regulatory-update slide: a `{date}` pill closes each row'],
-  ['lib/components/legal/statute-stack/statute-stack.gallery.md', 'statute-stack: a `{citation}` and a `{status}` pill on each jurisdiction card'],
+  ['lib/layouts/legal/statute-stack/statute-stack.gallery.md', 'statute-stack: a `{citation}` and a `{status}` pill on each jurisdiction card'],
   ['examples/cards-register-catalog.md', 'a statute-stack slide: a `{citation}` and a `{status}` pill on each jurisdiction card'],
   ['examples/typography-categories.md', 'a statute-stack slide: a `{citation}` and a `{status}` pill on each jurisdiction card'],
   ['lib/plugins/chart-family/kinds/roadmap/roadmap.gallery.md', 'roadmap: a `{Q2 2026}` pill on each phase header'],
-  ['lib/components/chart/chart.gallery.md', 'the chart family gallery: its roadmap slide carries a `{date}` pill on each phase header'],
+  ['lib/layouts/chart/chart.gallery.md', 'the chart family gallery: its roadmap slide carries a `{date}` pill on each phase header'],
   ['examples/chart-family-coverage.md', 'a roadmap slide: a `{date}` pill on each phase header'],
   ['examples/fluid-chart-redraw.md', 'a roadmap slide: a `{date}` pill on each phase header'],
   ['examples/data-viz-gallery.md', 'a roadmap slide: a `{date}` pill on each phase header'],
   ['examples/read-article-chart-paints.md', 'a roadmap slide: a `{date}` pill on each phase header'],
   ['examples/venue-marker-boxes.md', 'a roadmap slide: a `{date}` pill on each phase header'],
-  ['lib/components/inventory/actors/actors.gallery.md', 'actors: a `{name}` pill ends each responsibility row'],
+  ['lib/layouts/inventory/actors/actors.gallery.md', 'actors: a `{name}` pill ends each responsibility row'],
   ['examples/gallery-jargon.md', 'an actors slide: a `{name}` pill ends each responsibility row'],
   ['examples/portrait-prose-deboost.md', 'an actors slide: a `{name}` pill ends each responsibility row'],
   ['examples/sketch.md', 'an actors slide: a `{name}` pill ends each responsibility row'],
   ['examples/palette-cascade-flip.md', 'a checklist slide: a `{status}` pill ends a row'],
   ['examples/system-design-foundations.md', 'checklist slides: a `{status}` pill ends each threat row'],
-  ['lib/components/evidence/kpi/kpi.gallery.md', 'kpi: a `{status}` pill ends each tile row'],
-  ['lib/components/evidence/evidence.gallery.md', 'the evidence family gallery: its kpi slides end each tile row with a `{status}` pill'],
+  ['lib/layouts/evidence/kpi/kpi.gallery.md', 'kpi: a `{status}` pill ends each tile row'],
+  ['lib/layouts/evidence/evidence.gallery.md', 'the evidence family gallery: its kpi slides end each tile row with a `{status}` pill'],
   ['examples/adaptive-sizing.md', 'a kpi slide: a `{status}` pill ends each tile row'],
   ['examples/cards-stats-actors-kpi.md', 'a kpi slide: a `{status}` pill ends each tile row'],
   ['examples/fluid-box.md', 'a kpi slide: a `{status}` pill ends each tile row'],
@@ -144,8 +144,8 @@ const USES_A_COMPONENT_PILL = new Map([
   ['examples/video-title-in-card.md', 'video slides: the clip is one `@video{…}` record on its own line'],
   ['examples/video-plugin.md', 'the video plugin demo deck: every video slide is one `@video{…}` record on its own line'],
   ['examples/sample-images.md', 'a video slide: the clip is one `@video{…}` record on its own line'],
-  ['lib/components/imagery/video/video.gallery.md', 'the video gallery: every slide names its clip with a `@video{…}` record'],
-  ['lib/components/imagery/imagery.gallery.md', 'the imagery family gallery: its video slide names the clip with a `@video{…}` record'],
+  ['lib/layouts/imagery/video/video.gallery.md', 'the video gallery: every slide names its clip with a `@video{…}` record'],
+  ['lib/layouts/imagery/imagery.gallery.md', 'the imagery family gallery: its video slide names the clip with a `@video{…}` record'],
   ['examples/actors-dense-roster.md', 'actors: a `{name}` pill ends each responsibility row'],
   ['examples/fit-text-room.md', 'statute-stack bands: a `{citation}` and a `{status}` pill on each jurisdiction label'],
   ['examples/carousel-split.md', 'statute-stack bands: a `{citation}` and a `{status}` pill on each jurisdiction label'],
@@ -175,7 +175,7 @@ test('the only shipped deck whose inline code dispatches is the one demonstratin
   );
 
   const hits = spans.filter((s) => dispatches(s.text));
-  const stray = hits.filter((s) => !DEMONSTRATES_THE_GRAMMAR.has(s.file) && !USES_A_COMPONENT_PILL.has(s.file));
+  const stray = hits.filter((s) => !DEMONSTRATES_THE_GRAMMAR.has(s.file) && !USES_A_LAYOUT_PILL.has(s.file));
   assert.deepEqual(
     stray,
     [],
@@ -185,7 +185,7 @@ test('the only shipped deck whose inline code dispatches is the one demonstratin
       stray.map((s) => `  ${s.file}:${s.line}  \`${s.text}\``).join('\n') +
       '\nEscape it (`\\{LABEL}`, `\\[x]`) to keep the literal, set `inline-code: literal` ' +
       'in the deck front matter to turn the grammar off for the whole deck, or — if the ' +
-      'deck is teaching the grammar — add it to DEMONSTRATES_THE_GRAMMAR with its reason, or to USES_A_COMPONENT_PILL if the pill is the point of a component.',
+      'deck is teaching the grammar — add it to DEMONSTRATES_THE_GRAMMAR with its reason, or to USES_A_LAYOUT_PILL if the pill is the point of a component.',
   );
 
   // A STALE ALLOWLIST is the failure mode this kind of list always reaches: the deck is

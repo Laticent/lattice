@@ -11,7 +11,7 @@ summary: >
 
 **Date:** 2026-12-19 · **Decided by:** the owner, through the command center (events 9f5877ec, 22e21509) and in this
 session · **Code:** `lib/forms/tile/progress/progress.transform.js` (`agendaRailForm`, `withAgendaMarks`,
-`withAgendaLegend`), `lib/components/inventory/agenda/agenda.styles.css`, `lib/forms/tile/progress/progress.css`,
+`withAgendaLegend`), `lib/layouts/inventory/agenda/agenda.styles.css`, `lib/forms/tile/progress/progress.css`,
 `lib/core/agenda-autofill.js`, `lib/core/switches.mjs` · **Supersedes in part:** the agenda row of
 `2026-11-06-section-rail-placement.md` § The policy
 

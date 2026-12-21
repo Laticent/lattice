@@ -79,7 +79,7 @@ const SCHEMES = ['light', 'dark'];
 // it at build time, with INLINE `fill:#…`, so it is immune to the scoped-`var()`
 // #956 mechanism and is covered separately by test/integration/mermaid/). This
 // guard therefore targets exactly the surface where the #956 bug can occur.
-const DECKS = [{ file: path.join(ROOT, 'lib', 'components', 'chart', 'chart.gallery.md'), family: 'chart' }];
+const DECKS = [{ file: path.join(ROOT, 'lib', 'layouts', 'chart', 'chart.gallery.md'), family: 'chart' }];
 
 // TEXT that sits on the PAGE CANVAS rather than on a chart's own fill, and must
 // therefore clear WCAG AA (4.5:1) against it.

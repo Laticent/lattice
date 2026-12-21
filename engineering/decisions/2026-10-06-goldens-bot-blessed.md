@@ -165,7 +165,7 @@ PR's diff can affect":
 | The PR changes | Rendered |
 |---|---|
 | A deck's markdown | That deck |
-| `lib/components/<bucket>/<name>/**` | That component's gallery, plus its bucket gallery |
+| `lib/layouts/<bucket>/<name>/**` | That component's gallery, plus its bucket gallery |
 | Anything shared (`lib/core`, `lib/base`, `lib/engine`, `palettes/`, the CSS build) | Every gallery. Decks wait for the nightly bless. |
 | Nothing render-relevant | Nothing |
 
@@ -297,7 +297,7 @@ and the hook, because several things assumed every deck already had a committed 
   was not published is not counted as shown.
 - **Left as a documented edge:** a new component flagged for the docs landing-page
   showcase fails docs-build until its first bless, because the showcase image is cut from
-  the gallery PDF. Set the flag in a follow-up PR (`design/skills/component.md`).
+  the gallery PDF. Set the flag in a follow-up PR (`design/skills/layout.md`).
 
 **Step 4, the dry-run week as measured (2026-10-14).** Step 4 is **not switched on**, and
 the week cannot set the thresholds yet. These are the six nights since the first bless merged

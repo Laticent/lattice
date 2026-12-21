@@ -10,7 +10,7 @@ beforeAll(loadStudioPanels);
 
 // Slice: insert + render a SAVED LOCAL component. A component authored in the
 // Foundry Layout Studio (component-library, IndexedDB) must (1) appear in the
-// add-slide gallery under a "Your components" band, (2) insert its skeleton as a
+// add-slide gallery under a "Your layouts" band, (2) insert its skeleton as a
 // new slide, and (3) render styled — its `.<name>` CSS injected as `extraCss`
 // everywhere the deck renders (compose preview, Share exports, Present).
 
@@ -75,13 +75,13 @@ async function openAddSlide(user: ReturnType<typeof userEvent.setup>): Promise<v
 }
 
 describe('Studio — insert + render a saved local component', () => {
-	it('lists the saved local component in the add-slide gallery under Your components', async () => {
+	it('lists the saved local component in the add-slide gallery under Your layouts', async () => {
 		const user = setup();
 		await openAddSlide(user);
 		const dialog = await findPopup('dialog');
 		const d = within(dialog);
-		// Local components sit under a dedicated "Your components" band, previewed as a tile.
-		expect(await d.findByText('Your components')).toBeInTheDocument();
+		// Local components sit under a dedicated "Your layouts" band, previewed as a tile.
+		expect(await d.findByText('Your layouts')).toBeInTheDocument();
 		expect(d.getByText('mybox')).toBeInTheDocument();
 	});
 

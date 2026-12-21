@@ -5,7 +5,7 @@
  */
 const fs = require('node:fs');
 const path = require('node:path');
-const { componentCorpusRoots } = require('../../lib/packages/fs.js');
+const { layoutCorpusRoots } = require('../../lib/packages/fs.js');
 
 const ROOT = path.join(__dirname, '../..');
 
@@ -24,7 +24,7 @@ function markdownFiles(dir, out = []) {
 const corpusFiles = () => [
   ...markdownFiles(path.join(ROOT, 'examples')),
   ...markdownFiles(path.join(ROOT, 'test/integration/baseline-decks')),
-  ...componentCorpusRoots(path.join(ROOT, 'lib/components')).flatMap((r) => markdownFiles(r)),
+  ...layoutCorpusRoots(path.join(ROOT, 'lib/layouts')).flatMap((r) => markdownFiles(r)),
   ...markdownFiles(path.join(ROOT, 'design')),
 ];
 

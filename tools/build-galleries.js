@@ -3,7 +3,7 @@
  * Build per-component gallery PDFs in light and dark themes.
  *
  * Every enriched component has a generated <name>.gallery.md sibling
- * (produced by tools/build-component-docs.js). This tool renders each
+ * (produced by tools/build-layout-docs.js). This tool renders each
  * one twice:
  *
  *   <name>.gallery.light.pdf   — the source as authored
@@ -34,8 +34,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { loadAll } = require('../lib/components');
-const { targetPaths, isEnriched } = require('./build-component-docs');
+const { loadAll } = require('../lib/layouts');
+const { targetPaths, isEnriched } = require('./build-layout-docs');
 const { stalenessAgainstInputs } = require('./lib/render-inputs');
 
 const ROOT = path.join(__dirname, '..');

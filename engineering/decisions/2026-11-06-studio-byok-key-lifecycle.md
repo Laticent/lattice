@@ -535,7 +535,7 @@ that is left.
 
 `code-packages.spec.ts` already proves the same packages reach no network (about fifteen exits,
 against a real loopback server). Static, for in-tree plugin code: the purity gate in
-`tools/check-ownership.js` (`PURITY_NAMES`, over `lib/plugins`, `lib/components`, `lib/runtime`)
+`tools/check-ownership.js` (`PURITY_NAMES`, over `lib/plugins`, `lib/layouts`, `lib/runtime`)
 fires on `localStorage`, `fetch`, the key's name and the other network and storage names. It is
 a tripwire for an honest contributor, not a defense: a built name such as `globalThis['fe'+'tch']`
 passes it. The sandbox is the defense; the gate only keeps first-party code from drifting.

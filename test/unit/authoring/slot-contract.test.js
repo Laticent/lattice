@@ -11,7 +11,7 @@
 // engineering/decisions/2026-11-19-deterministic-authoring-audit.md, W1.
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 const { lintText, buildVocab } = require('../../../lib/authoring/lint');
 const { slideShape, slotProblems, unpackContract } = require('../../../lib/authoring/slot-contract');
 const { matches, slotText } = require('../../../lib/authoring/slot-contract-pack');

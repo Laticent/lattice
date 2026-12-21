@@ -31,7 +31,7 @@ counting the canonical pair — `ardesia`, `atelier`, `brina`,
 `burgundy`, `carbone`, `carta`, `concrete`, `crepuscolo`, `laguna`,
 `magnolia`, `mustard`, `onyx` — most with a paired dark
 canvas variant. You can preview every one of them live: open the
-**[component reference](/components/)** and pick a palette
+**[layout reference](/layouts/)** and pick a palette
 from the dropdown. The whole catalog re-renders in that palette's real
 tokens, light or dark.
 

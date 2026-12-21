@@ -102,9 +102,9 @@ The owner picked **A + B + C** with a **committed benchmark**. Built on branch `
 
 - **Benchmark first.** `tools/intent-bakeoff/queries-everyday.json` (75 queries, the tuning set) and
   `queries-everyday-heldout.json` (32 different words, never tuned on), wired into `npm run intent:bakeoff`.
-- **B — `searchTerms`** on all 80 manifests, defined in `lib/components/manifest.schema.json` (optional there, so the Studio's make-a-component gate does not
+- **B — `searchTerms`** on all 80 manifests, defined in `lib/layouts/manifest.schema.json` (optional there, so the Studio's make-a-component gate does not
   reject an author's component; a unit test requires them on every in-tree manifest), emitted into
-  `components.json`, and indexed by the meaning pass at tag weight (2.2, set before measuring, not tuned).
+  `layouts.json`, and indexed by the meaning pass at tag weight (2.2, set before measuring, not tuned).
 - **A — the pass order.** Three changes in `component-search.ts`, each measured on its own:
   - A confident spelling match wins outright only when it is a misspelled component **name**. That means
     within one slip for a short query and two for a longer one, a swapped pair counts as one slip, and the

@@ -428,7 +428,7 @@ describe('marp-bundle spec', () => {
   describe('agent kit', () => {
     test('AGENT_ASSETS carries the component catalog into agent/', () => {
       const byTo = Object.fromEntries(AGENT_ASSETS.map((a) => [a.to, a.from]));
-      assert.equal(byTo['agent/components.json'], 'dist/docs/components.json');
+      assert.equal(byTo['agent/layouts.json'], 'dist/docs/layouts.json');
       // The kit is catalog data only — no engine, no heavy runtime.
       assert.ok(!AGENT_ASSETS.some((a) => /emulator|runtime|\.js$/.test(a.from)));
     });
@@ -437,13 +437,13 @@ describe('marp-bundle spec', () => {
       const a = agentsMd({ name: 'q3-review', version: '1.2.3' });
       assert.match(a, /AGENTS\.md/);
       assert.match(a, /q3-review\.md/);            // points at THIS bundle's deck
-      assert.match(a, /agent\/components\.json/);   // and its own catalog path
+      assert.match(a, /agent\/layouts\.json/);   // and its own catalog path
       assert.match(a, /capacity/i);                 // teaches pick-by-capacity
       assert.match(a, /count first/i);
       assert.match(a, /frozen snapshot/i);
       assert.match(a, /Lattice 1\.2\.3/);           // provenance stamp
       // Bundle-tailored, NOT the repo's AGENTS.md: no repo-only tooling paths.
-      assert.doesNotMatch(a, /npm run lint:deck|dist\/docs\/components\.json/);
+      assert.doesNotMatch(a, /npm run lint:deck|dist\/docs\/layouts\.json/);
     });
 
     test('agentsMd omits the version stamp gracefully when unknown', () => {

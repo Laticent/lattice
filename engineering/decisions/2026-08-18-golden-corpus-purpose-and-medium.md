@@ -49,7 +49,7 @@ cadence and most of the pain goes with it — no new artifact class, no deletion
 | Class | Files | Pages | Bytes |
 |---|---:|---:|---:|
 | `examples/` | 158 | — | — |
-| `lib/components/**/*.gallery.{light,dark}.pdf` | 150 | 1,602 | 58.3 MiB |
+| `lib/layouts/**/*.gallery.{light,dark}.pdf` | 150 | 1,602 | 58.3 MiB |
 | `exemplars/` | 45 | — | — |
 | `examples` + `exemplars` combined | 203 | 2,095 | 73 MB |
 | misc (`design/`, `palettes/`, `test/`, `dist/marp-kit`, `engineering/`) | 6 | — | — |

@@ -73,7 +73,7 @@ describe('conformance: the deck-setting MEASUREMENT can produce a failing fact',
 
 describe('conformance: the component MEASUREMENT can produce failing facts', () => {
   // The fixtures state their facts by hand, so they prove the clauses. This builds a throwaway
-  // lib/components tree with one of every defect and proves measure() reads each one out of files.
+  // lib/layouts tree with one of every defect and proves measure() reads each one out of files.
   const fs = require('node:fs');
   const os = require('node:os');
   const path = require('node:path');
@@ -107,7 +107,7 @@ describe('conformance: the component MEASUREMENT can produce failing facts', () 
     assert.ok(b.capacityProblems.some((p) => p.includes('above capacity.hard')) && b.capacityProblems.some((p) => p.includes('nosuch-component')));
     assert.equal(b.physical, 0);
   });
-  test('a FLAT folder (lib/components/<name>/) is an instance too, and its shorthand is counted', () => {
+  test('a FLAT folder (lib/layouts/<name>/) is an instance too, and its shorthand is counted', () => {
     assert.equal(byName.get('zzflat').physical, 1);
     assert.equal(byName.get('zzflat').hasManifest, false);
   });

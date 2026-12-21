@@ -123,7 +123,7 @@ defect class is that you close it rather than trim it:
 - `lib/engine/index.js` · `lattice-emulator.js` — `\bclass=` + a greedy `[^>]*`, correct only
   because backtracking lands on the rightmost match
 - `lib/core/collections.js` · `lib/core/carousel.js` ·
-  `lib/components/chart/roadmap/roadmap.transform.js` ·
+  `lib/layouts/chart/roadmap/roadmap.transform.js` ·
   `docs/src/lib/single-slide-render.ts`
 
 `lib/core/section-walk.js` is NOT in that list — `mapSections` was already `\s`-guarded on
@@ -245,7 +245,7 @@ const {render}=require('./lib/engine');const fs=require('fs'),path=require('path
 const walk=(d,o=[])=>{for(const e of fs.readdirSync(d,{withFileTypes:true})){const f=path.join(d,e.name);
   if(e.isDirectory()){if(!/node_modules|\.git|\.scratch|dist/.test(f))walk(f,o)} else if(/\.md\$/.test(e.name))o.push(f)}return o};
 const decks=[...walk('examples'),...walk('exemplars'),
-  ...walk('lib/components').filter(f=>/\.gallery\.md\$/.test(f)),
+  ...walk('lib/layouts').filter(f=>/\.gallery\.md\$/.test(f)),
   ...walk('design').filter(f=>/\.gallery\.md\$/.test(f)),
   ...walk('test/integration/baseline-decks')].sort();
 const out={}; for(const d of decks){try{out[d]=String(render(fs.readFileSync(d,'utf8'),{}).html||'')}catch(e){out[d]='ERR '+e.message}}

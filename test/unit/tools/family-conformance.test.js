@@ -39,7 +39,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const {
-  classTokens, galleryCandidates, clipDeck, conformanceDeck, descopeFamily, familyReflowingComponents, SPLIT_ONLY_MARKER,
+  classTokens, galleryCandidates, clipDeck, conformanceDeck, descopeFamily, familyReflowingLayouts, SPLIT_ONLY_MARKER,
 } = require('../../../tools/check-family-tiers.js');
 
 const sig = (x) => [...x.tokens].sort().join('.');
@@ -117,7 +117,7 @@ describe('tools: the sweep rosters — what the two records are derived from', (
   test('the roster counts BOTH reflow mechanisms: the `data-family` stamp and a `@container lattice` query', () => {
     // #3131 moved kanban and roadmap from `[data-family]` rules to `@container lattice (width < 34em)`, and a roster
     // that read only the first dropped both as if they had stopped reflowing. journey has only ever used the second.
-    const roster = familyReflowingComponents();
+    const roster = familyReflowingLayouts();
     for (const c of ['kanban', 'roadmap', 'journey']) {
       assert.ok(roster.includes(c), `${c} reflows by a \`@container lattice\` query, so it is on the roster`);
     }
@@ -184,7 +184,7 @@ describe('tools: descopeFamily — the wide-baseline selector', () => {
     //
     // So assert the real stylesheets still use `:where`, over the actual component CSS
     // rather than over a fixture — a doc comment cannot fail, and this must.
-    const cssDir = path.join(__dirname, '..', '..', '..', 'lib', 'components');
+    const cssDir = path.join(__dirname, '..', '..', '..', 'lib', 'layouts');
     const offenders = [];
     const walk = (d) => {
       for (const e of fs.readdirSync(d, { withFileTypes: true })) {

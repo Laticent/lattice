@@ -21,7 +21,7 @@ summary: >
 ## The problem
 
 The add-slide gallery presents the 58 base components. Each component also carries
-**variants** — `effectiveVariants` in `dist/docs/components.json`, ~50 per component,
+**variants** — `effectiveVariants` in `dist/docs/layouts.json`, ~50 per component,
 **2,981** across the catalog (`insight-*`, `claim-*`, `dark`, `accent`, `tint-*`,
 `tone-*`, `scale-*`, `no-*`, status stamps like `draft`/`confidential`, …). Today the
 gallery ignores all of them: search doesn't match variant names, tiles show only the
@@ -56,7 +56,7 @@ them verbatim (HARD RULE #15):
   `effectiveVariants`. `effectiveVariants` also folds in the universal configuration every
   component accepts (`dark`, `no-header`, `insight-*`, `tone-*`, `compact`, …) — that is
   slide *settings* (the Inspector), not "variants of the component", so it stays out of
-  looks. To keep the Studio and the playground from ever disagreeing, `components.json`
+  looks. To keep the Studio and the playground from ever disagreeing, `layouts.json`
   now emits this filtered set at the source (`documentedVariants` in
   `tools/build-docs-portal.js`); every declared variant is documented today, so it is a
   no-op on current output that guards the future. 36 of 59 components carry real variants;

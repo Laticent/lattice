@@ -18,7 +18,7 @@ at 3x matched native 4K at 3840 px, 2026-11-20). What still differs is LINE WEIG
 
 - About 1,500 literal px lengths in the layout CSS (rules, borders, accents, texture stripe periods) do not scale with
   the canvas, so on HD they draw up to 3x heavier relative to the slide. Heaviest files: `lib/base/base.sketch.css`,
-  `lib/components/math/math.styles.css`, `lib/base/base.modifiers.css`, `lib/plugins/chart-family/chart-family.styles.css`.
+  `lib/layouts/math/math.styles.css`, `lib/base/base.modifiers.css`, `lib/plugins/chart-family/chart-family.styles.css`.
 - `clamp(px, cqi, cap)` weights hit their cap at 4K (`--chart-hairline`, `--chart-fill-accent`; gantt's accent in
   `gantt.transform.js`).
 - The overflow tolerance is 12 absolute px (`lib/core/overflow-probe.js` `FRAME_TOLERANCE`), so HD and 4K can disagree

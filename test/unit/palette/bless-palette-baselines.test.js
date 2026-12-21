@@ -252,7 +252,7 @@ describe('composed-contrast · the hero-tile repaint guard', () => {
 
   test('the shipped kpi sheet has no repaint', () => {
     const src = require('node:fs')
-      .readFileSync(require('node:path').join(__dirname, '..', '..', '..', 'lib/components/evidence/kpi/kpi.styles.css'), 'utf8')
+      .readFileSync(require('node:path').join(__dirname, '..', '..', '..', 'lib/layouts/evidence/kpi/kpi.styles.css'), 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '');
     assert.deepEqual(tileRepaints(src), []);
   });

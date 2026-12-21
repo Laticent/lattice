@@ -25,7 +25,7 @@ judgment on the last mile, not a guarantee of the ceiling.
 
 **Two of the creation skills can't finish from the file alone**, and say so: `lens.md`'s
 normal path runs through the Studio Lenses panel (the content hash is stamped by a
-human pressing Approve, not authored by hand), and `chart-component.md` defers the
+human pressing Approve, not authored by hand), and `chart-kind.md` defers the
 color method to the `dataviz`
 skill. The others are authorable end-to-end from the file.
 
@@ -37,14 +37,14 @@ skill. The others are authorable end-to-end from the file.
 
 | Skill | Use when… | ≈ tokens |
 |---|---|---|
-| [`chart-component`](./chart-component.md) | Use when adding a new chart kind to the chart family: manifest, pure SVG kernel, palette-blind chart CSS and the contrast contract. | 6.2k |
-| [`component-showcase`](./component-showcase.md) | Use when writing the gallery slides that teach one component: word budgets per slide form, sized before you render. | 2.1k |
-| [`component`](./component.md) | Use when adding a new layout to the catalog: manifest, palette-blind CSS, optional transform, generated docs. | 3.8k |
+| [`chart-kind`](./chart-kind.md) | Use when adding a new chart kind to the chart family: manifest, pure SVG kernel, palette-blind chart CSS and the contrast contract. | 6.2k |
 | [`deck`](./deck.md) | Use when writing a whole deck from a blank file: narrative arc, front matter, picking layouts, the 10/10 bar and the ship checklist. | 3.4k |
 | [`finish`](./finish.md) | Use when creating or choosing a finish: backdrop — the layered, palette-blind atmosphere painted behind slide content. | 4.0k |
+| [`layout-showcase`](./layout-showcase.md) | Use when writing the gallery slides that teach one layout: word budgets per slide form, sized before you render. | 2.1k |
+| [`layout`](./layout.md) | Use when adding a new layout to the catalog: manifest, palette-blind CSS, optional transform, generated docs. | 3.8k |
 | [`lens`](./lens.md) | Use when defining a reader lens (Lente): an approved subset of a deck's slides, projected for another audience without editing it. | 6.0k |
+| [`palette`](./palette.md) | Use when creating a new palette (`palettes/<name>/<name>.css`): the token contract, AA contrast, categorical colors and both modes. | 5.8k |
 | [`speaker-notes`](./speaker-notes.md) | Use when writing a slide's notes (@note, @say, @alt, @handout) or review comments, or when reviewing a deck against the notes rubric. | 4.8k |
-| [`theme`](./theme.md) | Use when creating a new palette (`palettes/<name>/<name>.css`): the token contract, AA contrast, categorical colors and both modes. | 5.8k |
 
 ### Work on a deck you already have
 

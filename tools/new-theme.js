@@ -74,7 +74,7 @@ function checklistBlock(name) {
  *                          inks FLIP too (--on-cat-pale: var(--text-heading)).
  *                          Holds the three-layer contract (mark-vs-bg >=3:1,
  *                          ink-vs-fill >=4.5:1, fill != mark) — checkCatContrast
- *                          gates it, both modes. See design/skills/theme.md.
+ *                          gates it, both modes. See design/skills/palette.md.
  *   5. Diagram colors    — none. The Mermaid plugin names its colors as
  *                          aliases of the roles above (--mermaid-*, in
  *                          lib/plugins/mermaid/mermaid.global.css); a theme

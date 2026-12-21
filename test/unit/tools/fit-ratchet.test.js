@@ -78,7 +78,7 @@ test('an unreadable page (crammed prose, no cut) is counted apart from clips', (
 });
 
 test('a baseline source this run never walked is NOT SCORED, never silently absent', () => {
-  // The chart kinds moved out of lib/components and the source walk lost them: their baseline
+  // The chart kinds moved out of lib/layouts and the source walk lost them: their baseline
   // entries produced no cells, and a compare over the run's own cells read "no count rose".
   const base = { 'a.md': { 'story@hall': { clip: 0, lost: 0 } }, 'gone.md': { 'story@hall': { clip: 1, lost: 0 } } };
   const r = compare(base, { 'a.md': { 'story@hall': { clip: 0, lost: 0 } } });

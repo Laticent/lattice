@@ -10,7 +10,7 @@
 // See engineering/decisions/2026-06-12-p4-regression-gate-retire-marp.md.
 //
 // The goldens are the committed gallery PDFs we already ship for human review
-// (lib/components/**/<name>.gallery.{light,dark}.pdf — 65 galleries × 2 moods).
+// (lib/layouts/**/<name>.gallery.{light,dark}.pdf — 65 galleries × 2 moods).
 // No new image tree. The gate renders each gallery FRESH through the emulator
 // (the same path build-galleries.js blesses with), rasterizes both the fresh
 // render and the committed golden to pixels, and diffs with a small AA
@@ -157,7 +157,7 @@ const failFractionFor = failFractionForGallery;
 // (build-bucket-galleries.js EXTRA_GALLERIES). Each has a committed
 // <base>.gallery.{light,dark}.pdf golden pair.
 //
-// The walk rooted at `lib/components` until 2026-08-03, which is how
+// The walk rooted at `lib/layouts` until 2026-08-03, which is how
 // lib/base/_logo's two committed goldens went stale unnoticed: no builder made
 // them, no pixel gate watched them, and the overflow ratchet's corpus did not
 // reach them either — three blind spots on one path (#1279).

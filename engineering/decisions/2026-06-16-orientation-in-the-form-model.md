@@ -70,7 +70,7 @@ Because adaptation is hand-written, the orientations a layout is *designed for*
 are a **fact to declare**, not derive — and the contract is **bidirectional**
 (a component can be landscape-only, portrait-only, or both). Add an
 **`orientation` support array** to each component manifest, surfaced into
-`dist/docs/components.json`:
+`dist/docs/layouts.json`:
 
 ```jsonc
 "orientation": ["landscape", "portrait"]   // both — the default
@@ -110,7 +110,7 @@ layout warns, and a landscape deck that uses a portrait-only layout warns.
    `--canvas-scale` lever. Ships now as the working implementation.
 2. **This ADR's increment (next PR)** — add the `orientation` field + schema,
    run the full-catalog portrait audit to populate it honestly, surface it in
-   `components.json`, and add the `lint:deck` warning. (Chosen scope:
+   `layouts.json`, and add the `lint:deck` warning. (Chosen scope:
    full-catalog audit + lint enforcement.)
 3. **Deferred** — Cell-level orientation reshape (chrome wireframe) as a discrete
    follow-up if/when the chrome needs more than `--canvas-scale` gives it; and the

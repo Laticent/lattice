@@ -170,7 +170,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   each generator's own `--check`, and some are deliberately weaker than a
   byte-diff. `build-decisions-index` asserts every note has one correctly-formatted
   row rather than comparing to a regeneration, which is what lets two decision-doc
-  PRs share the merge queue (#1547); `build-component-docs` checks an *authored*
+  PRs share the merge queue (#1547); `build-layout-docs` checks an *authored*
   `*.gallery.md` for existence only. Both were measured: reversing the index's sort
   and appending to an authored gallery each leave the gate green. Rebuilding the
   tree and git-diffing it would catch them and has already re-opened #1547 once.

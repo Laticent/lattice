@@ -72,7 +72,7 @@ export function bindKernel(d: KernelDeps): void {
 // ── Shapes ──────────────────────────────────────────────────────────────────
 
 /** One catalog entry, the subset the agent reads (studio-catalog.mjs builds the rest). */
-export type AgentComponent = { name: string; bucket?: string; summary?: string; description?: string; variants?: string[]; [k: string]: unknown };
+export type AgentLayout = { name: string; bucket?: string; summary?: string; description?: string; variants?: string[]; [k: string]: unknown };
 
 /** A finding from the deterministic review — same shape the Coach shows. */
 export type AgentFinding = { slide?: number; rule?: string; severity?: string; message: string };
@@ -94,7 +94,7 @@ export type DeckCheck = { findings: AgentFinding[]; checks?: PluginCheck[]; unch
 
 /** The doc loaders the read tools sit on. Each resolves to raw Markdown or null. */
 export type AgentLibrary = {
-	componentDoc(name: string): Promise<string | null>;
+	layoutDoc(name: string): Promise<string | null>;
 	guide(topic: string): Promise<string | null>;
 	registersDoc(): Promise<string | null>;
 	universalsDoc(): Promise<string | null>;
@@ -213,7 +213,7 @@ const CORE_SECTIONS = /^(agent contract|when to use|when not to use|authoring)$/
  * biggest thing an edit turn paid for: `kpi` alone is ~4K tokens, written to the cache and
  * re-read on every later round, and the variant examples are most of it.
  */
-export function componentCore(md: string, opts: { skeleton?: boolean } = {}): string {
+export function layoutCore(md: string, opts: { skeleton?: boolean } = {}): string {
 	const secs = mdSections(md);
 	const core = (h: string) => CORE_SECTIONS.test(h) && !(opts.skeleton && /^authoring$/i.test(h));
 	const keep = secs.filter((s) => !s.heading || core(s.heading));
@@ -278,8 +278,8 @@ export const CANON_CARD_LINE = '• CARD-style layouts nest';
 
 /** The always-on reference: the authoring contract, what exists, and where to read more.
  *  Byte-stable for a given catalog (the cache prefix). */
-export function buildAgentSystem(opts: { canon: string; catalog: AgentComponent[]; frontMatterKeys: { key: string; info: string; group?: string }[]; themes: string[]; finishes: { name: string; blurb?: string }[] }): string {
-	const byBucket = new Map<string, AgentComponent[]>();
+export function buildAgentSystem(opts: { canon: string; catalog: AgentLayout[]; frontMatterKeys: { key: string; info: string; group?: string }[]; themes: string[]; finishes: { name: string; blurb?: string }[] }): string {
+	const byBucket = new Map<string, AgentLayout[]>();
 	for (const c of opts.catalog) {
 		if (!c?.name) continue;
 		const b = String(c.bucket || 'other');
@@ -432,7 +432,7 @@ function findOpts(args: Record<string, unknown>): FindOptions {
 
 export function createToolbox(opts: {
 	source: string;
-	catalog: AgentComponent[];
+	catalog: AgentLayout[];
 	frontMatterKeys: { key: string; info: string }[];
 	library: AgentLibrary;
 	/** `fitScope`: the slides whose fit to measure (1-based) and the deck's slide count. Slides outside
@@ -480,7 +480,7 @@ export function createToolbox(opts: {
 		return msg;
 	};
 
-	async function readComponent(nameRaw: unknown, section?: unknown): Promise<string> {
+	async function readLayout(nameRaw: unknown, section?: unknown): Promise<string> {
 		// The model may paste a whole record (`<!-- @meta{cards-grid} -->`, `<!-- @meta{layout=cards-grid} -->`) or
 		// the old directive (`<!-- _class: cards -->`): take its first word.
 		const name = String(nameRaw ?? '').trim().replace(/^<!--\s*(?:_?class:|@meta\{\s*(?:layout\s*=\s*"?)?)\s*/, '').split(/[\s,"}]+/)[0].toLowerCase();
@@ -490,12 +490,12 @@ export function createToolbox(opts: {
 			return `No component named "${name}".${near.length ? ` Did you mean: ${near.join(', ')}?` : ''} The full list is in your system prompt.`;
 		}
 		note(`read about the ${entry.name.replace(/-/g, ' ')} layout`);
-		const doc = await opts.library.componentDoc(entry.name).catch(() => null);
+		const doc = await opts.library.layoutDoc(entry.name).catch(() => null);
 		if (section && doc) return docView(doc, String(section), `The ${entry.name} doc`);
 		const block = layoutBlock(entry) as string;
 		// The block above already carries the catalog's skeleton; the doc's Authoring section is
 		// the same example, so it is left out rather than sent twice.
-		return doc ? `${block}\n\n${componentCore(doc, { skeleton: !!entry.skeleton })}` : block;
+		return doc ? `${block}\n\n${layoutCore(doc, { skeleton: !!entry.skeleton })}` : block;
 	}
 
 	// ── Library assets ──
@@ -1117,7 +1117,7 @@ export function createToolbox(opts: {
 	};
 	type Args = Record<string, unknown>;
 	const handlers: Record<string, (a: Args) => string | { text: string; check: false } | Promise<string>> = {
-		read_component: (a) => readComponent(a.name, a.section),
+		read_component: (a) => readLayout(a.name, a.section),
 		read_front_matter: (a) => readFrontMatter(a.key),
 		read_guide: (a) => readGuide(a.topic, a.section),
 		read_slides: (a) => readSlides(a.from, a.to),

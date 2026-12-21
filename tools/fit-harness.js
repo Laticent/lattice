@@ -215,7 +215,7 @@ async function main() {
   const browser = await puppeteer.launch({ headless: true, executablePath, args: ['--no-sandbox'] });
   // Components whose manifest excludes `compact`: the clip rescue never applies to them.
   // Every component, the plugins' kinds included (`loadAll`).
-  const noCompact = require('../lib/components').loadAll().filter((m) => (m.excludes || []).includes('compact')).map((m) => m.name);
+  const noCompact = require('../lib/layouts').loadAll().filter((m) => (m.excludes || []).includes('compact')).map((m) => m.name);
   const cfg = { noCompact, verdictSrc: FIT_VERDICT_SRC, probeSrc: PROBE_SRC, ccSrc: CONTENT_CLIPPED_SRC, slidesSrc: DECK_SLIDES_SRC, clipSel: CLIP_CELL_SELECTOR, ignoreSel: IGNORED_CLIP_SELECTOR, bearerSel: IGNORED_BEARER_SELECTOR, tol: FRAME_TOLERANCE };
   const open = async (file) => {
     const p = await browser.newPage();

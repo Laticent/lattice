@@ -70,14 +70,14 @@ evidence, imagery, plus the substance buckets (chart, diagram, math,
 code, connect), the legal domain set, and `arrangement`, the hosts that put two
 components on one slide (`columns`, `rows`).
 
-The fastest way to choose is the **[component reference](/components/)**:
+The fastest way to choose is the **[layout reference](/layouts/)**:
 an interactive catalog of every component with its slots, variants, when to
 reach for it, and when not to — and you can preview the whole thing in
 any Lattice palette. The same content is also available as a single
-[Markdown document](/components.md). An AI agent should start from
+[Markdown document](/layouts.md). An AI agent should start from
 [`/agents/start.md`](/agents/start.md) instead: the short contract, in under
 1,500 tokens. [`/agents/layouts.md`](/agents/layouts.md) gives every layout in one
-line each, and `/agents/components/` has one Markdown file per layout.
+line each, and `/agents/layouts/` has one Markdown file per layout.
 
 ## Swappable renderings (variants)
 
@@ -513,7 +513,7 @@ chip, to bring it back. The command palette has both.
 - [Status and labels](/guides/status/) — state marks like `[x]` and `[!]`,
   `{LABEL}` pills and status words: which one to reach for, and where each works.
 - [Themes & palettes](/guides/themes/) — choose or author a palette.
-- [Component reference](/components/) — every component's
+- [Layout reference](/layouts/) — every layout's
   authoring contract.
 - [Studio](/studio/) — author a full deck in the browser
   (autocomplete, live linting, coaching, present, export).

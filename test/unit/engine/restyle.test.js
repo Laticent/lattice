@@ -27,7 +27,7 @@ const DECK = '---\npalette: indaco\n---\n\n# One\n\n---\n\n<!-- _class: cols-2 -
 const PANES = '---\npalette: indaco\n---\n\n<!-- _class: panes -->\n\n## Panes\n\n<lat-pane>\n\nleft\n\n</lat-pane>\n\n<lat-pane>\n\nright\n\n</lat-pane>\n';
 // Panes holding components (a table, a list), as test/unit/core/pane-preview-sheet.test.js writes them: the deck the
 // stable pane sheet widens for.
-const COMPONENT_PANES = ['---', 'palette: indaco', '---', '', '<!-- @meta{layout=columns} -->', '', '## Two panes', '', '<!-- @meta{pane=table} -->', '', '| A | B |', '|---|---|', '| 1 | 2 |', '', '<!-- @meta{pane=list} -->', '', '- One', '- Two', ''].join('\n');
+const LAYOUT_PANES = ['---', 'palette: indaco', '---', '', '<!-- @meta{layout=columns} -->', '', '## Two panes', '', '<!-- @meta{pane=table} -->', '', '| A | B |', '|---|---|', '| 1 | 2 |', '', '<!-- @meta{pane=list} -->', '', '- One', '- Two', ''].join('\n');
 
 function freshEngine(base) {
   const engine = latticeEngine.createEngine({});
@@ -53,10 +53,10 @@ describe('render().restyle()', { skip }, () => {
     // composes from the pane scope it widens (`paneCss.stablePaneScope`), not the deck's own panes. The hook must
     // recompose that same sheet.
     const engine = freshEngine(SMALL);
-    const first = engine.render(COMPONENT_PANES, 'indaco', { stablePaneSheet: true });
+    const first = engine.render(LAYOUT_PANES, 'indaco', { stablePaneSheet: true });
     engine.addThemes([{ name: 'lattice', css: LAYOUT }]);
-    const fresh = engine.render(COMPONENT_PANES, 'indaco', { stablePaneSheet: true }).css;
-    assert.notEqual(fresh, engine.render(COMPONENT_PANES, 'indaco').css, 'the option must change the sheet, or this case proves nothing');
+    const fresh = engine.render(LAYOUT_PANES, 'indaco', { stablePaneSheet: true }).css;
+    assert.notEqual(fresh, engine.render(LAYOUT_PANES, 'indaco').css, 'the option must change the sheet, or this case proves nothing');
     assert.equal(first.restyle(), fresh);
   });
 

@@ -95,7 +95,7 @@ function shown(log: Sample[]) {
 // The header is one component but three page families reach it three different ways (a
 // standalone route with its own head seed, the landing, and the component reference's
 // layout), and the defect showed up at a different time on each. So drive all three.
-for (const route of ['/', '/playground/', '/components/']) {
+for (const route of ['/', '/playground/', '/layouts/']) {
 	test(`the header's palette and mode controls show one value each on ${route}`, async ({ page }) => {
 		await throttle(page);
 		// Set the preferences the way the site does, then RELOAD — the reload is the experiment.

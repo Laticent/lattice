@@ -88,7 +88,7 @@ Each of these can be undone until the first publish, and none can be undone afte
 - **The `./lib/*` and `./dist/*` wildcard exports go.** At 1.0 every exported
   path is public API, and a wildcard exports every internal file. Nothing in
   the repo imports through them; the two `dist/` files that are referenced
-  (`lattice-emoji.css`, `docs/components.json`) get named exports.
+  (`lattice-emoji.css`, `docs/layouts.json`) get named exports.
 - **The Marp kit and the agent kit leave the npm tarball.** They ship on the
   `dist-kits` branch and in the release zip already. This removes about 22 MB
   unpacked.

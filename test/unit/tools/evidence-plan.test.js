@@ -77,7 +77,7 @@ test('the render slice follows ci.yml\'s code filter, since PR CI no longer runs
   for (const f of ['tools/build.js', 'test/integration/export/export-formats.test.js', 'examples/x.md', 'exemplars/a/b.md', 'kit/Sample-Deck.md', 'package-lock.json', '.github/workflows/ci.yml', 'assets/fonts/x.woff2', 'lib/runtime/index.js']) {
     assert.ok(owes(f), `${f} reaches the render slice in CI, so the plan owes it locally`);
   }
-  for (const f of ['docs/src/pages/index.astro', 'engineering/workflow.md', 'lib/components/anchor/x/x.docs.md', '.github/workflows/docs.yml']) {
+  for (const f of ['docs/src/pages/index.astro', 'engineering/workflow.md', 'lib/layouts/anchor/x/x.docs.md', '.github/workflows/docs.yml']) {
     assert.ok(!owes(f), `${f} never ran the render slice in CI`);
   }
 });

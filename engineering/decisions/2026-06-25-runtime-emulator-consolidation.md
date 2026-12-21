@@ -47,7 +47,7 @@ Both paths `require()` the *same files* for every transform that matters:
   (HARD RULE #1; `marp-independence.md` §"render path" table).
 - **Transform kernels**, each exposing **both** adapters in one file:
   - `lib/core/*` — split-panels, below-note, resolve-finish, … (structural primitives)
-  - `lib/components/<bucket>/<name>/<name>.transform.js` — roadmap, charts, compare-code, …
+  - `lib/layouts/<bucket>/<name>/<name>.transform.js` — roadmap, charts, compare-code, …
   - `lib/forms/tile/*` — `meta` / `progress` / `watermark`, self-contained Tiles (#356)
 - **The registry** — `lib/transformers/` — the wiring layer both consume through one interface.
 

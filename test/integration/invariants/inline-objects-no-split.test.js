@@ -62,13 +62,13 @@ function injectPills(markdown) {
 const SLOTS = Object.fromEntries(Object.entries(CATALOG).map(([name, row]) => [name, [...DEFAULT_SLOTS, ...(row.slots || [])]]));
 
 /** Runs in the page: every flex or grid host whose label would split, as `component | host | html`. */
-function findSplitHosts(slotsByComponent, defaults) {
+function findSplitHosts(slotsByLayout, defaults) {
   const BLOCKS = /^(UL|OL|P|DIV|TABLE|BLOCKQUOTE|PRE|FIGURE|HR|DL|SECTION|H[1-6])$/;
   const out = [];
   for (const sec of document.querySelectorAll('section')) {
     const tokens = (sec.getAttribute('class') || '').split(/\s+/);
-    const component = Object.keys(slotsByComponent).find((n) => tokens.includes(n));
-    const slots = component ? slotsByComponent[component] : defaults;
+    const component = Object.keys(slotsByLayout).find((n) => tokens.includes(n));
+    const slots = component ? slotsByLayout[component] : defaults;
     const isSlot = (n) => n.nodeType === 1 && slots.some((s) => n.matches(s));
     for (const el of sec.querySelectorAll('*')) {
       if (el.closest('svg,pre,code,[data-lattice-berth],[aria-hidden="true"],script,style')) continue;
@@ -100,13 +100,13 @@ function findSplitHosts(slotsByComponent, defaults) {
  * pill included, would leave one run per item and report no split. It is the agenda-column regression
  * (a trailing `code` pulled into the label, collapsing the layout), and only a real render shows it.
  */
-function findSwallowedSlots(slotsByComponent, defaults) {
+function findSwallowedSlots(slotsByLayout, defaults) {
   const out = [];
   for (const run of document.querySelectorAll('.lat-run')) {
     const sec = run.closest('section');
     const tokens = (sec?.getAttribute('class') || '').split(/\s+/);
-    const component = Object.keys(slotsByComponent).find((n) => tokens.includes(n));
-    const slots = component ? slotsByComponent[component] : defaults;
+    const component = Object.keys(slotsByLayout).find((n) => tokens.includes(n));
+    const slots = component ? slotsByLayout[component] : defaults;
     const isSlot = (n) => n.nodeType === 1 && slots.some((s) => n.matches(s));
     const kids = [...run.childNodes].filter((n) => !(n.nodeType === 3 && !n.nodeValue.trim()) && n.nodeType !== 8);
     const first = kids[0];
@@ -174,7 +174,7 @@ describe('inline objects never split a list item\'s label', { skip: skipWithoutC
 
   test('with the transformer: no flex or grid host holds a label next to an inline object', { timeout: TIMEOUT }, async () => {
     const found = await splitsIn(render('with', { withoutTransformer: false }));
-    assert.deepEqual(found.slice(0, 8), [], `${found.length} flex or grid host(s) split a label; a component that makes its list items flex or grid containers must declare \`inlineRun\` in its manifest (lib/components/manifest.schema.json)`);
+    assert.deepEqual(found.slice(0, 8), [], `${found.length} flex or grid host(s) split a label; a component that makes its list items flex or grid containers must declare \`inlineRun\` in its manifest (lib/layouts/manifest.schema.json)`);
   });
 
   test('with the transformer: no run swallowed a slot, and the transformer did wrap something', { timeout: TIMEOUT }, async () => {

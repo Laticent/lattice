@@ -74,7 +74,7 @@ asked for two changes (both confirmed via `AskUserQuestion`):
 
 1. **The matrix is a chart-family member, not a comparison-bucket table with
    its own palette.** It must dispatch through
-   `lib/components/chart/_chart-family/chart-family.js` and draw row color
+   `lib/layouts/chart/_chart-family/chart-family.js` and draw row color
    from the theme's chart categorical palette (`--chart-cat-N-hue`), the same
    tokens radar/piechart/quadrant use — never a hand-rolled or universal
    `--cat-N-mark` palette.
@@ -97,13 +97,13 @@ matrix-grid follows that precedent exactly.
 
 ## What shipped
 
-- `lib/components/statement/split-panel/` — `proof` modifier (CSS only; no
+- `lib/layouts/statement/split-panel/` — `proof` modifier (CSS only; no
   `lib/core/split-panels.js` changes needed for the DOM shape — though a real
   shared-kernel bug surfaced during maker-checker review: `extractFirstP`
   didn't bound its search before the next heading, so an omitted lede let the
   extractor mistake `proof`'s signal paragraph for the lede. Fixed in
   `lib/core/split-panels.js`).
-- `lib/components/chart/matrix-grid/` — a genuine chart-family component
+- `lib/layouts/chart/matrix-grid/` — a genuine chart-family component
   (moved from `comparison/`): manifest (`bucket: "chart"`, `adapt.mode:
   "reflow"` — every chart-bucket member inherits chart-family.css's
   box-local `@container … aspect-ratio` rule, so `"native"` isn't legal

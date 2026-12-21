@@ -227,18 +227,18 @@ content scale:
 
 | Form grammar (slide scale) | A component (content scale) |
 |---|---|
-| a **Frame** carves a box | a component's `form:` value (split, panel, grid…) carves its box |
+| a **Frame** carves a box | a layout's `frame:` value (split, panel, grid…) carves its box |
 | a **Cell** — a typed slot | a component's **slot** (`heading: h1`, `rows: …`) — *a typed slot* |
 | a **Tile** — sourced leaf content | the author's **markdown** filling each slot |
 
-Three exact correspondences: a component's **`form:` value is a Frame type** (the
+Three exact correspondences: a layout's **`frame:` value is a Frame type** (the
 twelve forms in `design/design-system.md` §4 *are* the Frame catalog — that doc
 already describes `grid` as "N **cells**…" and `panel` as "two **zones**"); a
 component's **slots are Cells**; and a component **renders into the slide's main
 Cell** (the `content` Tile, where the component DOM lands). In OOP terms it is
 **composition, not inheritance**:
 
-> **A component *selects a Frame and binds Substance into it.*** Its `form:` axis
+> **A component *selects a Frame and binds Substance into it.*** Its `frame:` axis
 > picks which Frame carves the box; its Substance (prose / structure / series /
 > graph) and Function fill and classify the Cells that Frame produces. A component
 > is therefore a Frame *plus* a substance-binding *plus* a function — it *has a*
@@ -765,7 +765,7 @@ color:
 |---|---|---|
 | Owned by | designer | designer |
 | Authored in | theme tooling | the Studio's Foundry tab (a future Frame studio, AI-assisted) |
-| Author action | *selects* a theme | *selects* a Frame (`form: <name>`) |
+| Author action | *selects* a theme | *selects* a Frame (`frame: <name>`) |
 | Supplies | color tokens | structure (the coordinate frame + Cells) |
 | Consumer is blind to it | layouts are palette-blind | Tiles are frame-blind |
 
@@ -1001,7 +1001,7 @@ an Open/Closed violation and a single-source-of-truth violation at once.
 
 The fix is to treat Form exactly like the component model: a **single source of
 truth the engine reads**, generated into a machine catalog beside
-`dist/docs/components.json`.
+`dist/docs/layouts.json`.
 
 ```
 lib/forms/

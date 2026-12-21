@@ -37,17 +37,17 @@ const LIMIT = process.argv.includes('--limit') ? Math.max(1, Number(arg('--limit
 // is indistinguishable from a refusal — the first run hit exactly that at 400.
 const MAX_TOK = 900;
 
-const raw = JSON.parse(readFileSync(join(ROOT, 'dist/docs/components.json'), 'utf8')).components;
+const raw = JSON.parse(readFileSync(join(ROOT, 'dist/docs/layouts.json'), 'utf8')).layouts;
 const CATALOG = raw.map((c) => ({
 	name: c.name,
 	bucket: c.bucket,
-	function: c.function || '',
-	form: c.form || '',
-	substance: c.substance || '',
+	purpose: c.purpose || '',
+	frame: c.frame || '',
+	content: c.content || '',
 	family: '',
 	familyLabel: '',
 	description: c.description || '',
-	purpose: c.purpose || '',
+	lead: c.lead || '',
 	tags: Array.isArray(c.tags) ? c.tags : [],
 	whenToUse: c.whenToUse ?? [],
 	antiPatterns: c.antiPatterns ?? [],
@@ -108,7 +108,7 @@ function candidateBlock(name, excludeKey) {
 	// The name stands ALONE on its line. The first cut wrote `- name (function)` and the
 	// model dutifully echoed "roadmap (progression)" back as the identifier, which then
 	// matched no candidate and was silently discarded — see the parse notes below.
-	return `- ${c.name}\n  role: ${c.function}\n  ${c.description}${cap}${notes(c.whenToUse, 'use when', 'whenToUse')}${notes(c.antiPatterns, 'do NOT use when', 'antiPatterns')}`;
+	return `- ${c.name}\n  role: ${c.purpose}\n  ${c.description}${cap}${notes(c.whenToUse, 'use when', 'whenToUse')}${notes(c.antiPatterns, 'do NOT use when', 'antiPatterns')}`;
 }
 
 const SYSTEM =

@@ -386,6 +386,36 @@ Recorded verbatim on #4273 with their event ids.
   the retired alias rows, platform words (`backdrop-filter`, `::backdrop`), and file names, which R9 renames.
 - **Pixel check:** 14 decks; 10 byte-identical, and the 4 converted demo decks differ only in text that quotes the key.
 
+### 6.6 Calls made while doing R8 (open to the owner on the card)
+
+- **The old prose `purpose` is now the first `whenToUse` entry, with no title.** The schema requires `body` on every
+  entry; `layoutLead(m)` reads it. A made-up title would add words nobody wrote.
+- **Kept as `component`, because renaming them changes a file format or a model contract:** the package type
+  token `component`, `.lattice-component.zip` and the `components/` folder inside asset bundles, the Studio asset
+  kind `'component'` and its type names, and the chat tool `read_component`. The owner may rename them in a later
+  change.
+- **Kept for other reasons:** the CSS cascade layer `@layer components` (renaming it changes exported bytes), the
+  route-budget key `components` (its history ledger is keyed by name; only its page path moved), the
+  `/craft/components/` routes (titles changed, URLs not), the `test:components` script and `test/unit/components/`
+  (one test requires a script per test folder, and a nightly workflow names the folder), React UI component names,
+  and platform words (`encodeURIComponent`).
+- **No forwarding for the agent files.** `/agents/components/*.md`, `/agents/reference/components.json` and
+  `/components.md` return 404. HTML pages redirect; the static host cannot redirect a `.md` or `.json` file.
+- **The published manifest schema moves to `layout.manifest.schema.json` with no stub** at the old URL.
+- **No conversion on read:** Studio layouts saved before R8 lose their purpose, frame and content; older
+  `.lattice-component.zip` packages fail validation; the lint rule `deck-wide-component` is now `deck-wide-layout`.
+- **Path-only gate edits, listed for the card:** the owner merge gate's visual-surface folder list (both sources and
+  the generated hook), `tools/quality-areas.js`, `.dependency-cruiser.cjs`, `tools/affected-tests.js`,
+  `tools/work-kinds.js`, `lefthook.yml` (a glob, plus a keep marker on a history comment), and the watched paths in
+  `.github/platform-suites.json`, `publish-kits.yml`, `studio-e2e-nightly.yml` and `webkit-baselines-nightly.yml`.
+  The checker found the merge gate had stopped holding `lib/layouts/**`; a test now requires every folder in that
+  list to exist.
+- **A new retired census rule, `layout-path-alternations`,** catches `components` inside a regex group, the shape
+  the plain path rule missed. At the base commit it finds 10 lines, one of them a real bug: the docs site stopped
+  warming the engine for layout pages.
+- **Pixel check:** the galleries regression gate matches the pre-R8 baseline on every render (status and worst
+  fraction equal).
+
 ## 7. Risks
 
 - **Every open branch conflicts** (the owner chose normal flow, no freeze). The script is the

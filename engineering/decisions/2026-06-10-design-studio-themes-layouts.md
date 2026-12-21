@@ -166,8 +166,8 @@ mechanism** — the studio is the producer; the asset system is the pipe.
 
 > **Term check (matches today's semantic, `design/design-system.md`).** The
 > codebase is *"organized as **components**"* — a component is the unit (the
-> manifest-bearing folder in `lib/components/<bucket>/<name>/`, the entry in
-> `components.json`). **"Layout" is the Form layer and the author-facing
+> manifest-bearing folder in `lib/layouts/<bucket>/<name>/`, the entry in
+> `layouts.json`). **"Layout" is the Form layer and the author-facing
 > verb** — *"each layout is a component," "the component name (the layout)"*
 > (`§6`). So in this note: **you design a *layout*; the asset you get is a
 > *component*** (`kind:'component'`). The CSS-only first reach is exactly
@@ -217,13 +217,13 @@ blob — so it can later graduate to the repo without re-authoring:
   bucket,                     // one of the 12, e.g. 'inventory'
   text,                       // palette-blind styles.css, scoped to .name
   manifest,                   // function/form/substance/tags/slots/skeleton —
-                              //   the same shape lib/components/*/*.manifest.json uses
+                              //   the same shape lib/layouts/*/*.manifest.json uses
   provenance:'studio',
   addedAt }
 ```
 
 The `manifest` is what lets the local component participate in the catalog the
-Architect and the editor already consume (`components.json`): completions,
+Architect and the editor already consume (`layouts.json`): completions,
 the skeleton inserter, when/anti-pattern prose. A studio-made component shows
 up in the author's own component picker beside the 58 shipped ones, marked
 **local**.
@@ -267,7 +267,7 @@ transform-bearing local components without repainting later:
   gate does.
 - The **graduation path is the bridge to transforms today.** A local
   component, because it already carries a manifest, can be **exported as a
-  component scaffold** — `lib/components/<bucket>/<name>/` with
+  component scaffold** — `lib/layouts/<bucket>/<name>/` with
   `manifest.json` + `styles.css` — for a PR. A component that *needs* a
   transform is authored there, where `transform.js` can be written, tested,
   and wired into all three render paths (`lib/transformers/` registry) under
@@ -294,7 +294,7 @@ paths must agree"). The asset note already owns this seam:
   form so all three engine paths resolve it.
 - **Graduation = the permanent path.** For anything destined for git/CI, a
   studio theme becomes `palettes/<name>.css` + `themeSet`; a local component
-  becomes a `lib/components/<bucket>/<name>/` component — both via PR,
+  becomes a `lib/layouts/<bucket>/<name>/` component — both via PR,
   through the existing gates (`check:ownership`, contrast, the integration
   tier, the visual spot-check). The studio lowers the cost of *originating*;
   graduation is how an origination becomes a shipped, every-path asset.
@@ -309,7 +309,7 @@ already specced above; this section adds the third:
 
 1. **Deck-bound** — materializes *into a deck* on export (the export bridge
    above; asset note §"export bridge"). Travels with a deck.
-2. **Repo-bound** — *graduates* to `palettes/` or `lib/components/<bucket>/
+2. **Repo-bound** — *graduates* to `palettes/` or `lib/layouts/<bucket>/
    <name>/` via PR (above). Becomes first-class, every render path.
 3. **Standalone-portable** — leaves *on its own* as a shareable / backup-able
    artifact, to re-enter another user's Workbench library (or yours on
@@ -339,7 +339,7 @@ dusk-and-friends.latticepack        # a .zip
 ├── palettes/
 │   └── dusk.css       # bare palette CSS — also drops into any Marp/Lattice
 ├── components/
-│   └── inventory/                  # bucket — mirrors lib/components/<bucket>/
+│   └── inventory/                  # bucket — mirrors lib/layouts/<bucket>/
 │       └── split-ledger/           #   …/<name>/ exactly as the engine lays it out
 │           ├── split-ledger.manifest.json
 │           ├── split-ledger.styles.css
@@ -445,7 +445,7 @@ URL** for today, consistent with the Drawing Board's no-backend design.
 4. **Layout Studio — AI propose + refine.** Model drafts CSS + manifest;
    the gates of Phase 3 dispose. Same tooling-first split.
 5. **Graduation bridge.** "Export this studio asset as a repo PR" — theme →
-   `palettes/` + `themeSet`; component → `lib/components/<bucket>/<name>/`
+   `palettes/` + `themeSet`; component → `lib/layouts/<bucket>/<name>/`
    scaffold. This is also the **only** path to transform-bearing components
    until their own design note lands.
 6. **Lattice Pack interchange (standalone-portable).** The `.latticepack`

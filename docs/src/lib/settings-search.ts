@@ -83,7 +83,7 @@ const MAX_TERMS = 12;
  *
  * An expansion is matched as a SUBSTRING of the row's words, and `|` separates
  * alternatives — so a multi-word alternative is a phrase. That precision is the point:
- * `font: 'type'` would also match "Flag unknown components as you type", while
+ * `font: 'type'` would also match "Flag unknown layouts as you type", while
  * `font: 'type scale'` reaches the row actually called Type scale.
  *
  * Keys are matched against the typed word AND its stem, so one entry covers "subtitle"

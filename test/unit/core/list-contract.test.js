@@ -8,7 +8,7 @@
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 const engine = require('../../../lib/engine');
 const CATALOG = require('../../../lib/core/list-contract.generated.js');
 const { listContractFor, normalizeListsDom } = require('../../../lib/core/list-contract');

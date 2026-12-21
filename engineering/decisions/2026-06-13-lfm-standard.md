@@ -106,9 +106,9 @@ manifests already encode each component's grammar in `slots` + `skeleton`. We
 separate hand-written field:
 
 - `tools/build-docs-portal.js` (which already loads every manifest and emits
-  `dist/docs/components.json`) gains a third output, `dist/docs/grammar.json`.
+  `dist/docs/layouts.json`) gains a third output, `dist/docs/grammar.json`.
 - One source (the manifests) → three projections: the **catalog**
-  (`components.json`), the **grammar** (`grammar.json`), and the **linter
+  (`layouts.json`), the **grammar** (`grammar.json`), and the **linter
   vocab** (`lib/authoring/lint.js`, built from the same manifests).
 - The freshness gate, ownership guard, and `dist/README.md` index extend
   automatically — no new build step, no new hand-maintained file.

@@ -20,7 +20,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const CSS = fs.readFileSync(
-  path.join(__dirname, '..', '..', '..', 'lib', 'components', 'inventory', 'list-tabular', 'list-tabular.styles.css'),
+  path.join(__dirname, '..', '..', '..', 'lib', 'layouts', 'inventory', 'list-tabular', 'list-tabular.styles.css'),
   'utf8',
 ).replace(/\/\*[\s\S]*?\*\//g, ''); // comments quote selectors; match only live rules
 

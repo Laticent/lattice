@@ -8,7 +8,7 @@ summary: The sequential ramp derived 600-900 toward BLACK on every canvas, so on
 **2026-08-17 · branch `claude/seq-ramp-canvas-aware-ei9n55` · #1697**
 
 **Area:** `lib/base/base.tokens.css`, `lib/base/base.modifiers.css`, `palettes/*.css`,
-`lib/components/chart/word-cloud/word-cloud.transform.js`, `tools/composed-contrast.js`
+`lib/layouts/chart/word-cloud/word-cloud.transform.js`, `tools/composed-contrast.js`
 (and `engineering/gotchas/css.md`)
 
 ## The defect

@@ -54,7 +54,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '../../..');
-const COMPONENTS = path.join(ROOT, 'lib/components');
+const LAYOUTS = path.join(ROOT, 'lib/layouts');
 const { pluginKindFolders } = require('../../../lib/packages/fs.js');
 
 /**
@@ -94,12 +94,12 @@ const NOT_AN_ORDINAL = new Map([
 
 /** Every component directory, as { name, dir }. */
 function components() {
-  return fs.readdirSync(COMPONENTS, { withFileTypes: true })
+  return fs.readdirSync(LAYOUTS, { withFileTypes: true })
     .filter((b) => b.isDirectory())
-    .flatMap((b) => fs.readdirSync(path.join(COMPONENTS, b.name), { withFileTypes: true })
+    .flatMap((b) => fs.readdirSync(path.join(LAYOUTS, b.name), { withFileTypes: true })
       .filter((c) => c.isDirectory())
-      .map((c) => ({ name: c.name, dir: path.join(COMPONENTS, b.name, c.name) })))
-    .concat(pluginKindFolders(COMPONENTS).map((k) => ({ name: k.name, dir: path.join(k.parent, k.name) })));
+      .map((c) => ({ name: c.name, dir: path.join(LAYOUTS, b.name, c.name) })))
+    .concat(pluginKindFolders(LAYOUTS).map((k) => ({ name: k.name, dir: path.join(k.parent, k.name) })));
 }
 
 /**

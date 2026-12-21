@@ -15,9 +15,9 @@ import { marksOf, paneNeedsFrom } from './pane-needs';
 
 const DIST = join(__dirname, '../../../../dist/docs');
 const grammar = JSON.parse(readFileSync(join(DIST, 'grammar.json'), 'utf8'));
-const catalog = JSON.parse(readFileSync(join(DIST, 'components.json'), 'utf8'));
-const NEEDS = paneNeedsFrom(grammar.components, Object.fromEntries(catalog.components.map((c: { name: string; substance?: string }) => [c.name, c.substance || ''])));
-const SKELETON = Object.fromEntries(grammar.components.map((c: { name: string; skeleton: string }) => [c.name, c.skeleton]));
+const catalog = JSON.parse(readFileSync(join(DIST, 'layouts.json'), 'utf8'));
+const NEEDS = paneNeedsFrom(grammar.layouts, Object.fromEntries(catalog.layouts.map((c: { name: string; content?: string }) => [c.name, c.content || ''])));
+const SKELETON = Object.fromEntries(grammar.layouts.map((c: { name: string; skeleton: string }) => [c.name, c.skeleton]));
 
 const SLIDE = [
 	'<!-- @meta{layout=columns} -->',

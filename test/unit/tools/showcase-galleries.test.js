@@ -24,9 +24,9 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { loadAll, groupByBucket } = require('../../../lib/components');
+const { loadAll, groupByBucket } = require('../../../lib/layouts');
 const {
-  SHOWCASES, composeShowcase, galleryMarkdownPath, showcaseComponentNames,
+  SHOWCASES, composeShowcase, galleryMarkdownPath, showcaseLayoutNames,
   buildFreshness,
 } = require('../../../tools/build-showcase-galleries');
 
@@ -65,7 +65,7 @@ describe('showcase galleries', () => {
   test('data-viz covers the full chart component set', () => {
     // Every chart component, the same surfaces the per-bucket family gallery covers,
     // in one consolidated deck.
-    const inDeck = new Set(showcaseComponentNames('data-viz', groups));
+    const inDeck = new Set(showcaseLayoutNames('data-viz', groups));
     assert.ok(inDeck.size >= 13, `expected the full chart set, got ${inDeck.size}`);
     // NOT math — and not because math has a showcase of its own. It has none, for the
     // reason asserted in the test above, and an earlier version of this line said the

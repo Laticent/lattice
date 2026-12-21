@@ -24,7 +24,7 @@ summary: Universal chart export with a tiered SVG plus in-browser PNG path, corr
 > additionally offers a headless (puppeteer) PNG for CLI/automation use.
 **Related:** the current "Chart SVG" export (`docs/src/playground/drawing-board-export.js`
 `exportChartsSvg` / `activeChartSvg`; CLI sibling `tools/export-chart-svg.js`;
-shared core `lib/components/chart/_chart-family/standalone-svg.js`).
+shared core `lib/layouts/chart/_chart-family/standalone-svg.js`).
 
 ---
 

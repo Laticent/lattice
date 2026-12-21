@@ -292,7 +292,7 @@ export const LIBRARY_KINDS: Partial<Record<LibrarySection, Array<{ value: Librar
 	design: [
 		{ value: 'design', label: 'All design' },
 		{ value: 'theme', label: 'Themes' },
-		{ value: 'component', label: 'Components' },
+		{ value: 'component', label: 'Layouts' },
 		{ value: 'finish', label: 'Finishes' },
 		{ value: 'motion', label: 'Motions' },
 	],

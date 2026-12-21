@@ -2,7 +2,7 @@
 
 > A reinsurance program as stacked layers, each written as its limit in excess of its attachment and split across the reinsurers who took a share of it.
 
-**Function** evidence · **Form** canvas · **Substance** series
+**Purpose** evidence · **Frame** canvas · **Content** series
 
 **Drawn with** `svg` — Layers, shares, figures and the key are one `<svg>`. Every layer is the same height, not drawn to scale: its size is printed beside it in the market's notation (`$40M xs $50M`) and each boundary carries its figure on the right edge, so a $40M bottom layer stays as readable as a $200M top one. Redrawn for a phone in the `--fluid` viewer, each layer's name and size print above its band instead of in a side column, the bars take the full width, and the key wraps in centered rows at the chart's label size.
 
@@ -83,7 +83,7 @@ Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) com
 
 - [`stacked-bar`](../stacked-bar/stacked-bar.docs.md) — the premium or cost of each layer, compared on a scale
 - [`waterfall`](../waterfall/waterfall.docs.md) — how a loss or a result walks from one total to another
-- [`table`](../../../../components/comparison/table/table.docs.md) — the full placement slip, with every line and every term
+- [`table`](../../../../layouts/comparison/table/table.docs.md) — the full placement slip, with every line and every term
 
 ## Demo deck
 

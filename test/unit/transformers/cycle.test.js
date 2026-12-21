@@ -1,5 +1,5 @@
 /**
- * Unit tests for the cycle connector transform (lib/components/progression/cycle/
+ * Unit tests for the cycle connector transform (lib/layouts/progression/cycle/
  * cycle.transform.js, wired by lib/transformers/cycle.js).
  *
  * The connector is a real `span.cycle-link` SVG between stages, not a `li::after`:

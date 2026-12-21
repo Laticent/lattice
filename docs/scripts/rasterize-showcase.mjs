@@ -6,7 +6,7 @@
 // it into the landing highlight reel — no edit here required.
 //
 // Source PDFs are the committed per-component galleries at
-// lib/components/<bucket>/<name>/<name>.gallery.{light,dark}.pdf. They are
+// lib/layouts/<bucket>/<name>/<name>.gallery.{light,dark}.pdf. They are
 // vector PDFs and not web-servable, so we rasterize the chosen page with
 // `pdftoppm` (poppler) then crop/compress with sharp to WebP, named
 // public/showcase/<name>.<mode>.webp.
@@ -40,25 +40,25 @@ import sharp from 'sharp';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, '..', '..');
-const componentsDir = join(repoRoot, 'lib', 'components');
+const layoutsDir = join(repoRoot, 'lib', 'layouts');
 const outDir = join(here, '..', 'public', 'showcase');
 
 const require = createRequire(import.meta.url);
-const { componentDir, loadAll, manifestBucket } = require(join(componentsDir, 'index.js'));
+const { layoutDir, loadAll, manifestBucket } = require(join(layoutsDir, 'index.js'));
 
 const MODES = ['light', 'dark'];
 const TARGET_WIDTH = 1600; // ~2x the on-page display width
 const RENDER_DPI = 200; // render high, downscale for crisp edges
 
 // Every component opted into the landing showcase (strip tiles + the hero).
-function showcaseComponents() {
+function showcaseLayouts() {
 	return loadAll()
 		.filter((m) => m.showcase && (m.showcase.featured || m.showcase.hero))
 		.sort((a, b) => a.name.localeCompare(b.name));
 }
 
 function srcPdf(m, mode) {
-	return join(componentDir(m, componentsDir), `${m.name}.gallery.${mode}.pdf`);
+	return join(layoutDir(m, layoutsDir), `${m.name}.gallery.${mode}.pdf`);
 }
 const outFile = (name, mode) => join(outDir, `${name}.${mode}.webp`);
 const SOURCES = join(here, 'showcase-sources.json');
@@ -80,7 +80,7 @@ function check() {
 	const sources = existsSync(SOURCES) ? JSON.parse(readFileSync(SOURCES, 'utf8')) : null;
 	if (!sources) stale.push(`${SOURCES.replace(`${repoRoot}/`, '')} missing`);
 	const expected = new Set();
-	for (const m of showcaseComponents()) {
+	for (const m of showcaseLayouts()) {
 		const page = m.showcase?.page || 2;
 		for (const mode of MODES) {
 			const key = `${m.name}.${mode}`;
@@ -122,7 +122,7 @@ async function build() {
 	const prior = existsSync(SOURCES) ? JSON.parse(readFileSync(SOURCES, 'utf8')) : {};
 	let wrote = 0;
 	let waiting = 0;
-	for (const m of showcaseComponents()) {
+	for (const m of showcaseLayouts()) {
 		const page = m.showcase?.page || 2;
 		for (const mode of MODES) {
 			const pdf = srcPdf(m, mode);

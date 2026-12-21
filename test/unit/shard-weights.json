@@ -697,7 +697,7 @@
   "test/unit/tools/audit-queue-dor.test.js": 0.3,
   "test/unit/tools/audit-queue-hygiene.test.js": 0.4,
   "test/unit/tools/branch-owner.test.js": 5.6,
-  "test/unit/tools/build-component-docs.test.js": 0.6,
+  "test/unit/tools/build-layout-docs.test.js": 0.6,
   "test/unit/tools/build-playground-determinism.test.js": 1.6,
   "test/unit/tools/build-workspace-lib.test.js": 4.1,
   "test/unit/tools/calibrate-core-parse.test.js": 0.3,

@@ -292,7 +292,7 @@
       "cohesion": 0
     },
     {
-      "part": "lib/components",
+      "part": "lib/layouts",
       "layer": 3,
       "files": 15,
       "lines": 4225,

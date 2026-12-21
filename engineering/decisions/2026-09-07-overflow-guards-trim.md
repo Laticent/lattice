@@ -417,7 +417,7 @@ it.
 
 ## 5. Coverage — what a text guard can never reach
 
-From a full census of all 69 components (`lib/components/*/*/*.styles.css`):
+From a full census of all 69 components (`lib/layouts/*/*/*.styles.css`):
 
 - **14 chart components carry their labels in SVG `<text>`** — bar, bullet,
   funnel, gantt, line, map, piechart, quadrant, radar, scatter, slope,

@@ -10,7 +10,7 @@
  *       Frame.suppresses → real Cells;
  *   (c) the manifest-derived SOVEREIGN_FRAMES equals the historical set;
  *   (d) dist/docs/forms.json is fresh (regenerating produces no diff) —
- *       mirrors the components.json freshness gate.
+ *       mirrors the layouts.json freshness gate.
  */
 
 const test = require('node:test');
@@ -118,7 +118,7 @@ test('(c) plugins.formToggleClass marks every historical sovereign Frame as one'
   // AND MATH IS NOT ONE OF THEM, at any variant. Asserted from the COMPONENT manifest
   // rather than a second hardcoded list, so a ninth variant is covered the day it is
   // declared. This is the arm that fails if the sovereign frame is ever put back.
-  const MATH = require('../../../lib/components/math/math/math.manifest.json');
+  const MATH = require('../../../lib/layouts/math/math/math.manifest.json');
   for (const variant of MATH.variants) {
     const cls = variant === 'decompose' ? 'math matrix decompose' : `math ${variant}`;
     assert.equal(plugins.formToggleClass(cls), `${cls} form`,

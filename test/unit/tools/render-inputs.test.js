@@ -35,7 +35,7 @@ describe('render-inputs: isRenderInput', () => {
   test('counts the stylesheets a render consumes', () => {
     for (const p of [
       'lib/base/base.tokens.css',
-      'lib/components/statement/split-panel/split-panel.styles.css',
+      'lib/layouts/statement/split-panel/split-panel.styles.css',
       'palettes/indaco/indaco.css',
       'dist/lattice.css',
     ]) assert.equal(isRenderInput(p), true, `${p} should count`);
@@ -55,14 +55,14 @@ describe('render-inputs: isRenderInput', () => {
       'palettes/indaco/indaco.manifest.json',
       'palettes/palette-audit.pdf',
       'lib/base/base.docs.md',
-      'lib/components/evidence/kpi/kpi.docs.md',
-      'lib/components/evidence/kpi/kpi.gallery.light.pdf',
+      'lib/layouts/evidence/kpi/kpi.docs.md',
+      'lib/layouts/evidence/kpi/kpi.gallery.light.pdf',
     ]) assert.equal(isRenderInput(p), false, `${p} should NOT count`);
   });
 
   test('excludes a gallery deck — it is the caller\'s direct comparison, not a shared input', () => {
-    assert.equal(isRenderInput('lib/components/evidence/kpi/kpi.gallery.md'), false);
-    assert.equal(isRenderInput('lib/components/legal/legal.gallery.md'), false);
+    assert.equal(isRenderInput('lib/layouts/evidence/kpi/kpi.gallery.md'), false);
+    assert.equal(isRenderInput('lib/layouts/legal/legal.gallery.md'), false);
   });
 
   test('ignores paths outside the render-input roots', () => {

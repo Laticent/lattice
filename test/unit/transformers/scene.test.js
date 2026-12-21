@@ -1,6 +1,6 @@
 /**
  * Unit tests for the `scene` component transform
- * (lib/components/imagery/scene/scene.transform.js).
+ * (lib/layouts/imagery/scene/scene.transform.js).
  *
  * Contract: `scene` is a faithful mirror of the adaptive `image` layout. A
  * `section.scene`'s COMPOSITION is RESOLVED from its inline poster `<svg>`'s aspect
@@ -15,7 +15,7 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 
-const scene = require('../../../lib/components/imagery/scene/scene.transform');
+const scene = require('../../../lib/layouts/imagery/scene/scene.transform');
 
 // Posters of known aspect → known bucket: wide (1.6), tall (0.68), pano (2.4), square (1).
 const POSTER = {

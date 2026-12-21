@@ -41,7 +41,7 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 const { BUILDERS, findManifest } = require('./lib/calibrate-core.js');
-const { componentDir, loadAll } = require('../lib/components');
+const { layoutDir, loadAll } = require('../lib/layouts');
 const { MARKER_CLASS } = require('../lib/core/checks-registry');
 
 // A state marker is chrome, not a word — every one of the six, not only GFM's two.
@@ -85,7 +85,7 @@ const mean = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : null);
 function gallerySlides(name) {
   const m = byName.get(name);
   if (!m) return [];
-  const p = path.join(componentDir(m, path.join(ROOT, 'lib', 'components')), `${name}.gallery.md`);
+  const p = path.join(layoutDir(m, path.join(ROOT, 'lib', 'layouts')), `${name}.gallery.md`);
   if (!fs.existsSync(p)) return [];
   // The class each slide sets (a `_class` comment or a record's `layout`/`class`), read through the shared reader; the word
   // test is the one the comment regex made (`_class:[^-]*\bname\b`: the name before any hyphen in the value).

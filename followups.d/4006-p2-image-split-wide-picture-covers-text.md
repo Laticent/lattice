@@ -4,7 +4,7 @@ priority: P2
 recorded: 2026-12-11
 area: engine
 severity: medium
-swimlane: lib/components/imagery/image/image.docs.md
+swimlane: lib/layouts/imagery/image/image.docs.md
 deferred: off-path — #4006 is an example deck; it moved its slide to `gallery`, and the fix is an engine layout change to exported bytes, which needs the owner's sign-off on dark and light renders
 ---
 
@@ -16,7 +16,7 @@ why now   — `<!-- @meta{image, class=split} -->` with a 16:9 picture gives the
             panel paints over the title and cuts it off. `lint:deck --strict` reports the slide clean, and the
             export prints no OVERFLOW line, so nothing warns the author. Found on #4006's getting-started deck,
             slide 8, which now uses `gallery`. It reproduces with the engine's own `sample:photo-wide.svg`.
-where     — lib/components/imagery/image/ (the `split` composition's column sizing), and the overflow and
+where     — lib/layouts/imagery/image/ (the `split` composition's column sizing), and the overflow and
             capacity checks that should see text under the picture panel.
 done when — On `split`, the text column and the picture panel never overlap, whatever the picture's aspect: the
             text wraps inside its column, or the composition refuses an aspect it cannot hold and lint names it.

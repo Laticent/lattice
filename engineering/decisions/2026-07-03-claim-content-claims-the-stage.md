@@ -388,12 +388,12 @@ slides" lint (§8) is warn-only or a soft gate.
 - **Frame mapping:** `lib/forms/frame/{standard,minimal}/*.manifest.json`,
   `lib/forms/schema/frame.schema.json`, `lib/forms/index.js` (`frameToggleSkip`).
 - **`bleed` safety opt-out:** the existing `excludes` mechanism (Tier-2 opt-out,
-  `lib/components/index.js` `SEMI_UNIVERSAL_VARIANTS` + per-manifest `excludes`)
+  `lib/layouts/index.js` `SEMI_UNIVERSAL_VARIANTS` + per-manifest `excludes`)
   — reused, not a new field.
 - **Vocab + lint guard rails:** `lib/authoring/lint-core.js`
   (`MODIFIER_PREFIXES`, `isKnownModifier`, the two new `claim` checks).
-- **Chart `cover` to absorb:** `lib/components/chart/_chart-family/chart-family.css:673-773`.
-- **Carve-out (do not touch):** `lib/components/imagery/image/image.styles.css`.
+- **Chart `cover` to absorb:** `lib/layouts/chart/_chart-family/chart-family.css:673-773`.
+- **Carve-out (do not touch):** `lib/layouts/imagery/image/image.styles.css`.
 - **Docs to update in the same change:** `design/concepts.md`, `design/forms.md`
   (§2.5 same-sweep), `design/design-system.md` (§6.5 modifier tiers),
   `CHANGELOG.md`.

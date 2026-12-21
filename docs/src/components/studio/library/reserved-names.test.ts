@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { RESERVED_COMPONENT_NAMES, RESERVED_PALETTE_NAMES, renameComponentSelectors, unreservedName } from './reserved-names';
+import { RESERVED_LAYOUT_NAMES, RESERVED_PALETTE_NAMES, renameLayoutSelectors, unreservedName } from './reserved-names';
 import { findNameClash } from './save-guard.js';
 
 describe('reserved-names — the shipped sets', () => {
@@ -8,7 +8,7 @@ describe('reserved-names — the shipped sets', () => {
 		for (const n of ['indaco', 'indaco-dark', 'a11y-base', 'lattice']) expect(RESERVED_PALETTE_NAMES.has(n), n).toBe(true);
 	});
 	it('reserves the shipped components', () => {
-		for (const n of ['kpi', 'content', 'verdict-grid']) expect(RESERVED_COMPONENT_NAMES.has(n), n).toBe(true);
+		for (const n of ['kpi', 'content', 'verdict-grid']) expect(RESERVED_LAYOUT_NAMES.has(n), n).toBe(true);
 	});
 	it('renames only a reserved name', () => {
 		expect(unreservedName(RESERVED_PALETTE_NAMES, 'indaco')).toBe('indaco-custom');
@@ -32,8 +32,8 @@ describe('reserved-names — the duplicate guard sees the name the store will us
 	});
 });
 
-describe('renameComponentSelectors', () => {
-	const r = (css: string) => renameComponentSelectors(css, 'kpi', 'kpi-custom');
+describe('renameLayoutSelectors', () => {
+	const r = (css: string) => renameLayoutSelectors(css, 'kpi', 'kpi-custom');
 	it('rewrites the class token, including inside :is() and :not()', () => {
 		expect(r('section.kpi h2, :is(.kpi) p, section:not(.kpi) li {}')).toBe('section.kpi-custom h2, :is(.kpi-custom) p, section:not(.kpi-custom) li {}');
 	});

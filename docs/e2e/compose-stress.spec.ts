@@ -528,7 +528,7 @@ test('inserting from the gallery puts the caret in the new slide', async ({ page
 });
 
 // ── Both pointer states of the insert reveal (@parity) ──────────────────────
-// `onInsertComponent` reveals the new slide with `focus: hasFinePointer()`, and that
+// `onInsertLayout` reveals the new slide with `focus: hasFinePointer()`, and that
 // ternary had never been driven on its FALSE side. It is not cosmetic: focusing the editor
 // on a touch device raises the software keyboard, which on a tablet covers half the screen
 // and has to be dismissed by hand — on every single insert. So on a coarse pointer the

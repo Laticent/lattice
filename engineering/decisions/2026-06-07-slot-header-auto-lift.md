@@ -8,7 +8,7 @@ summary: Makes slotLabelLift auto-generate slot headers so card-style layouts no
 **Date:** 2026-06-07
 **Status:** implemented (PR #72)
 **Scope:** `lib/core/slot-label-lift.js`, `lib/integrations/markdown-it/plugins.js`,
-`lib/runtime/index.js`, `lattice-emulator.js`, `lib/components/index.js`,
+`lib/runtime/index.js`, `lattice-emulator.js`, `lib/layouts/index.js`,
 `lib/authoring/lint.js`, plus the `timeline` / `list-criteria` / `actors` /
 `split-brief` / `split-metric` / `split-statement` manifests.
 
@@ -75,7 +75,7 @@ nothing says where the title ends, so it cannot be auto-resolved.
    north-star, not a requirement — tracked as opportunistic, not big-bang.
 
 5. **Guard what the lift can't rescue.** `findSplitBodylessItem` +
-   `SPLIT_SLOT_LAYOUTS` (`lib/components/index.js`) flag a split right-panel
+   `SPLIT_SLOT_LAYOUTS` (`lib/layouts/index.js`) flag a split right-panel
    item with no nested body — wired as an **error** in both the manifest
    validator and `npm run lint:deck` (`split-bodyless-item`). Three further
    **warnings** cover the by-element-type extraction footguns:
@@ -107,4 +107,4 @@ nothing says where the title ends, so it cannot be auto-resolved.
 - The lift kernel + its three sibling implementations:
   `lib/core/slot-label-lift.js` header comment.
 - Card-style sibling contract (the CSS-li-weight footgun + its validator):
-  `CARD_STYLE_LAYOUTS` in `lib/components/index.js`.
+  `CARD_STYLE_LAYOUTS` in `lib/layouts/index.js`.

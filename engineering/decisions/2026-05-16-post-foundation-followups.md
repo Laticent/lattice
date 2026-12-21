@@ -28,17 +28,17 @@ coherent batch without designing the order from scratch.
 
 ### 1.1  Delete stub READMEs
 
-- **What.** ~40 of the 57 `lib/components/<name>/README.md` files are
+- **What.** ~40 of the 57 `lib/layouts/<name>/README.md` files are
   stubs that just repeat the manifest description. Delete the
   empty ones; keep only the ones with genuine prose.
 - **Why.** Drops the component-folder file count ~14% with zero
   semantic loss. Manifest description is the single source of truth.
-- **Effort.** 1 hour. `grep -l "^Add prose here" lib/components/*/README.md`
+- **Effort.** 1 hour. `grep -l "^Add prose here" lib/layouts/*/README.md`
   then `git rm`.
 - **Risk.** None — manifests + example.md remain.
 - **Depends on.** Nothing.
 
-### 1.2  ~~Migrate `lib/journey.js` → `lib/components/journey/transform.js`~~ ✓ DONE
+### 1.2  ~~Migrate `lib/journey.js` → `lib/layouts/journey/transform.js`~~ ✓ DONE
 
 Shipped in commit `f3a6df0` during PR prep. `lib/` root no longer
 holds any per-component transforms; `chart-family.js` remains as
@@ -100,7 +100,7 @@ genuinely shared infrastructure.
 
 ### 2.2  `!important` audit
 
-- **What.** Catalog every `!important` in `lib/components/*/styles.css`
+- **What.** Catalog every `!important` in `lib/layouts/*/styles.css`
   and `lib/_*.css`. For each, decide: rewrite to a non-`!important`
   pattern, OR document why it must stay.
 - **Why.** Prerequisite for `@layer` activation (2.1). Also
@@ -126,7 +126,7 @@ genuinely shared infrastructure.
   -skip), and `chrome` (silent / no-header / no-footer / no-paginate)
   universal-variant *metadata* shipped in §6.5 but the matching CSS
   rules never landed. The classes are declared in
-  `lib/components/index.js` `UNIVERSAL_GROUPS` but render as no-ops.
+  `lib/layouts/index.js` `UNIVERSAL_GROUPS` but render as no-ops.
 - **Why.** Half-shipped feature. Authors who try `<!-- _class: content
   wip -->` get no visual signal.
 - **Effort.** 1 session — needs design (what should each variant look
@@ -301,8 +301,8 @@ all future component+modifier work.
 
 Today: both stay at `lib/` root because they're used by all three
 render paths. Moving them into component folders would require either:
-- A new "shared component" concept (e.g. `lib/components/_chart-family/`)
-- Or every renderer importing from `lib/components/<name>/transform.js`,
+- A new "shared component" concept (e.g. `lib/layouts/_chart-family/`)
+- Or every renderer importing from `lib/layouts/<name>/transform.js`,
   which feels inverted (renderers shouldn't depend on components).
 
 The current arrangement is fine; this question only matters if we

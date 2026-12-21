@@ -2,8 +2,8 @@ import { getClassTokens, setClassTokens, setGroupToken } from '../../lib/slide-d
 
 /**
  * A component's OWN classification of its declared variants (`variantAxes` in
- * `<name>.manifest.json`, validated in `lib/components/index.js`, carried through
- * `dist/docs/components.json`). This is the answer to "which looks are mutually
+ * `<name>.manifest.json`, validated in `lib/layouts/index.js`, carried through
+ * `dist/docs/layouts.json`). This is the answer to "which looks are mutually
  * exclusive and which stack" — `map` is `world` OR `us` for its Basemap, but
  * `highlight` / `robinson` / `grouped` are independent modifiers that combine.
  *
@@ -49,7 +49,7 @@ export function humanizeVariant(token: string): string {
  * settings. Each is tagged with any vocab exclusive axis it belongs to. Order is
  * preserved from the catalog; the caller windows the previews.
  */
-export function componentLooks(variants: string[] | undefined, axes: Record<string, readonly string[]> = {}, variantAxes: readonly VariantAxis[] = []): VariantLook[] {
+export function layoutLooks(variants: string[] | undefined, axes: Record<string, readonly string[]> = {}, variantAxes: readonly VariantAxis[] = []): VariantLook[] {
 	// Mirrors applyVariant's precedence: the component's own axes, then the vocab axes,
 	// then unclassified (which toggles). A look labeled exclusive here is one whose tile
 	// SWAPS; everything else turns off when you click it again.
@@ -134,7 +134,7 @@ export function variantSample(skeleton: string, token: string): string {
  *
  * EVERY parameter is REQUIRED, deliberately, with no defaults: they are what makes a
  * look exclusive, and a caller that omits one silently falls through to a weaker rule.
- * That is precisely how #1281 shipped — the apply path dropped `componentVariants`
+ * That is precisely how #1281 shipped — the apply path dropped `layoutVariants`
  * while the preview tiles passed it, so the tile and the committed slide disagreed.
  * Pass `{}` / `[]` explicitly when a caller genuinely has neither.
  *
@@ -145,8 +145,8 @@ export function variantSample(skeleton: string, token: string): string {
  * `variant-inert` flags. The list MARKER is not a class, and it no longer matters: `list` is marker-agnostic
  * since #3954, so `principles roman` counts over `-` and `1.` alike.
  */
-export function applyVariant(chunk: string, token: string, axes: Record<string, readonly string[]>, componentVariants: readonly string[], variantAxes: readonly VariantAxis[], variantRequires: Readonly<Record<string, readonly string[]>>): string {
-	const next = withoutOrphans(withRequired(resolve(chunk, token, axes, componentVariants, variantAxes), token, variantAxes, variantRequires), variantRequires);
+export function applyVariant(chunk: string, token: string, axes: Record<string, readonly string[]>, layoutVariants: readonly string[], variantAxes: readonly VariantAxis[], variantRequires: Readonly<Record<string, readonly string[]>>): string {
+	const next = withoutOrphans(withRequired(resolve(chunk, token, axes, layoutVariants, variantAxes), token, variantAxes, variantRequires), variantRequires);
 	// ONE guard for EVERY branch: if the tokens came back the same, hand back the ORIGINAL
 	// bytes. Both `setGroupToken` and the base-form rebuild remove-then-append, so a pick
 	// that changes nothing semantically would still rewrite `_class` — `map world highlight`
@@ -156,7 +156,7 @@ export function applyVariant(chunk: string, token: string, axes: Record<string, 
 	return sameTokens(chunk, next) ? chunk : next;
 }
 
-function resolve(chunk: string, token: string, axes: Record<string, readonly string[]>, componentVariants: readonly string[], variantAxes: readonly VariantAxis[]): string {
+function resolve(chunk: string, token: string, axes: Record<string, readonly string[]>, layoutVariants: readonly string[], variantAxes: readonly VariantAxis[]): string {
 	if (token) {
 		// 1. The component's own classification wins — it is the most specific thing we know.
 		const own = variantAxes.find((a) => a.members.includes(token));
@@ -172,7 +172,7 @@ function resolve(chunk: string, token: string, axes: Record<string, readonly str
 	// members — then put back the declared default of each exclusive axis. The vocab axes
 	// are deliberately NOT in the strip set: `scale-xl` / `no-period` / `tone-*` are the
 	// author's universal slide settings, and Reshape offers no tile to restore them.
-	const strip = new Set<string>([...componentVariants.flatMap(parts), ...variantAxes.flatMap((a) => a.members.flatMap(parts))]);
+	const strip = new Set<string>([...layoutVariants.flatMap(parts), ...variantAxes.flatMap((a) => a.members.flatMap(parts))]);
 	const kept = getClassTokens(chunk).filter((t) => !strip.has(t));
 	for (const a of variantAxes) if (a.exclusive && a.default) kept.push(...parts(a.default));
 	return setClassTokens(chunk, kept);
@@ -208,8 +208,8 @@ function sameTokens(a: string, b: string): boolean {
 /** Would picking this look leave the slide exactly as it is? (Drives the "Current" badge
  *  for the Default tile, whose click can otherwise restore an axis default and so is NOT
  *  a no-op even when no look is active.) */
-export function variantNoop(chunk: string, token: string, axes: Record<string, readonly string[]>, componentVariants: readonly string[], variantAxes: readonly VariantAxis[], variantRequires: Readonly<Record<string, readonly string[]>>): boolean {
-	return applyVariant(chunk, token, axes, componentVariants, variantAxes, variantRequires) === chunk;
+export function variantNoop(chunk: string, token: string, axes: Record<string, readonly string[]>, layoutVariants: readonly string[], variantAxes: readonly VariantAxis[], variantRequires: Readonly<Record<string, readonly string[]>>): boolean {
+	return applyVariant(chunk, token, axes, layoutVariants, variantAxes, variantRequires) === chunk;
 }
 
 /** Turn a look ON if any of its sub-tokens is missing, OFF when all are already present. */

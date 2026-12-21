@@ -20,7 +20,7 @@ numbers that actually decide are `-1` (watermark.css) and `0` (base.finish.css),
 picked years apart by two authors who each reasoned locally and correctly.
 
 The same trap has already been paid for once, in a different file. From
-`lib/components/legal/citation-card/citation-card.styles.css`:
+`lib/layouts/legal/citation-card/citation-card.styles.css`:
 
 ```css
 /* z-index:0 (was -1, which sank it behind the opaque canvas → invisible). */

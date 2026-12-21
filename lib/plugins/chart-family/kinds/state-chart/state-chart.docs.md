@@ -2,7 +2,7 @@
 
 > Native state machine diagram — states as a list, transitions as arrows to a state's name, on the flowchart's grammar.
 
-**Function** progression · **Form** timeline · **Substance** graph
+**Purpose** progression · **Frame** timeline · **Content** graph
 
 **Drawn with** `hybrid` — States are authored as a list and emitted as an HTML measuring harness (every state a tile with its badge, every transition label and composite title a box); the browser pass measures it in the deck's own fonts, lays the machine out with Trama, the graph-chart library the flowchart shares, and paints every mark into the `<svg>`. LAYOUT IS CHOSEN BY FIT: Trama scores its candidates against the real stage and keeps the one that sets the type largest. A CHAIN is laid out on a reading-order grid, one row or several that all run the same way, and needs no layout engine at all; a machine that branches, or has a composite state, is laid out by dagre unless a wrapped grid beats it by a clear margin. With no direction modifier both directions compete; `lr` or `tb` pins it. Lines are the router's elbows, which never cross a state; their labels sit on the line. Once painted the harness leaves layout, so a default slide is SVG in practice; the `inline` variant's rows stay HTML.
 
@@ -229,10 +229,10 @@ Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) com
 
 ## Related components
 
-- [`diagram`](../../../../components/diagram/diagram/diagram.docs.md) — the machine has hierarchical states, parallel regions, or guards that need Mermaid's full state-diagram grammar
+- [`diagram`](../../../../layouts/diagram/diagram/diagram.docs.md) — the machine has hierarchical states, parallel regions, or guards that need Mermaid's full state-diagram grammar
 - [`journey`](../journey/journey.docs.md) — the sequence is a user's path through tasks with mood / affect, not a system's discrete states
 - [`timeline-list`](../timeline-list/timeline-list.docs.md) — events are points in time rather than transitions between named states
-- [`list-steps`](../../../../components/progression/list-steps/list-steps.docs.md) — a linear procedure with no branching — state-chart is overkill if there are no choices to make
+- [`list-steps`](../../../../layouts/progression/list-steps/list-steps.docs.md) — a linear procedure with no branching — state-chart is overkill if there are no choices to make
 - [`roadmap`](../roadmap/roadmap.docs.md) — parallel workstreams across phases, not a single machine's transitions
 
 ## Demo deck

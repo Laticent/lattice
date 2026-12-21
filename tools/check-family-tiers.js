@@ -145,7 +145,7 @@ const BLESS = process.argv.includes('--bless');
  *  text-room `@container lattice (width < …)` query (base.elements.css), which is where a
  *  component's family rules moved to on 2026-10-29. Without the second, a component that moved
  *  would silently leave this roster. */
-function familyReflowingComponents() {
+function familyReflowingLayouts() {
   const out = new Set();
   const walk = (d) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
@@ -162,11 +162,11 @@ function familyReflowingComponents() {
     }
   };
   // Every component root, the plugins' kinds (the chart kinds) included.
-  for (const root of require('../lib/packages/fs.js').componentCorpusRoots(path.join(ROOT, 'lib', 'components'))) walk(root);
+  for (const root of require('../lib/packages/fs.js').layoutCorpusRoots(path.join(ROOT, 'lib', 'layouts'))) walk(root);
   // Real components only. `_chart-family` is a SHARED stylesheet directory, not a
   // component — it has no manifest and no slide, so rostering it was a phantom
   // entry the record then claimed coverage for.
-  const real = new Set(require('../lib/components').loadAll().map((m) => m.name));
+  const real = new Set(require('../lib/layouts').loadAll().map((m) => m.name));
   return [...out].filter((c) => real.has(c)).sort();
 }
 
@@ -208,12 +208,12 @@ let CANDIDATE_CACHE = null;
 function galleryCandidates(c) {
   if (!CANDIDATE_CACHE) {
     CANDIDATE_CACHE = new Map();
-    const { componentDir, loadAll } = require('../lib/components');
+    const { layoutDir, loadAll } = require('../lib/layouts');
     const gallery = fs.readFileSync(path.join(ROOT, 'test', 'integration', 'baseline-decks', 'gallery.md'), 'utf8');
     const baseline = writtenSlides(gallery).map((s) => ({ s, tokens: classTokens(s) }));
     for (const m of loadAll()) {
       const own = [];
-      const p = path.join(componentDir(m, path.join(ROOT, 'lib', 'components')), `${m.name}.gallery.md`);
+      const p = path.join(layoutDir(m, path.join(ROOT, 'lib', 'layouts')), `${m.name}.gallery.md`);
       if (fs.existsSync(p)) {
         for (const s of writtenSlides(fs.readFileSync(p, 'utf8'))) {
           const tokens = classTokens(s);
@@ -370,7 +370,7 @@ function clippedAt(size, comps) {
 }
 
 function overflowOracle() {
-  const comps = familyReflowingComponents();
+  const comps = familyReflowingLayouts();
   const fresh = {};
   for (const s of SIZES) fresh[s.size] = clippedAt(s.size, comps);
 
@@ -878,7 +878,7 @@ async function conformanceSweep(browser, comps) {
  * re-bless with the diff in front of you.
  */
 async function conformanceReport(browser) {
-  const comps = familyReflowingComponents();
+  const comps = familyReflowingLayouts();
   const { table, shortfall, ruleCount, probeCount } = await conformanceSweep(browser, comps);
   const sizes = Object.keys(table);
   const tally = {};
@@ -1013,7 +1013,7 @@ const CONFORMANCE_ONLY = process.argv.includes('--conformance');
 const IS_CLI = require.main === module;
 
 module.exports = {
-  classTokens, galleryCandidates, clipDeck, conformanceDeck, descopeFamily, familyReflowingComponents, SPLIT_ONLY_MARKER,
+  classTokens, galleryCandidates, clipDeck, conformanceDeck, descopeFamily, familyReflowingLayouts, SPLIT_ONLY_MARKER,
 };
 
 if (IS_CLI && process.argv.includes('--ladder')) process.exit(ladderReport());

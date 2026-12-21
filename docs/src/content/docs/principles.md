@@ -296,5 +296,5 @@ anyone hands you the room.
   the full four-layer model, in depth.
 - [Author decks](/guides/authoring/) — the component catalog and
   the authoring contract.
-- [Browse components](/components/) — every component, themable in
+- [Browse layouts](/layouts/) — every layout, themable in
   any palette.

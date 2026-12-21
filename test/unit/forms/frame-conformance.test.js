@@ -19,7 +19,7 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { componentCorpusRoots } = require('../../../lib/packages/fs.js');
+const { layoutCorpusRoots } = require('../../../lib/packages/fs.js');
 const {
   CELL_DOM_CLASS,
   materializingCells,
@@ -143,7 +143,7 @@ function allManifests() {
     }
   };
   // Every component root, the plugins' kinds (the chart kinds) included.
-  for (const root of componentCorpusRoots(path.join(ROOT, 'lib', 'components'))) walk(root);
+  for (const root of layoutCorpusRoots(path.join(ROOT, 'lib', 'layouts'))) walk(root);
   return out;
 }
 

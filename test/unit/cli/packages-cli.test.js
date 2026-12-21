@@ -368,7 +368,7 @@ describe('lattice packages', () => {
   test('export refuses a shipped code package', async () => {
     const r = await run(['export', 'component/state-chart', '--packages', tmp('store')]);
     assert.equal(r.code, 1);
-    assert.match(r.text, /shipped components are not exported as code packages/);
+    assert.match(r.text, /shipped layouts are not exported as code packages/);
   });
 
   test('check gates without installing', async () => {
@@ -453,19 +453,19 @@ describe('lattice packages', () => {
 });
 
 describe('installed components in a deck (lib/cli/package-render.js)', () => {
-  const { embedInstalledComponents } = require('../../../lib/cli/package-render.js');
-  const { embedComponentsInMarkdown } = require('../../../lib/layout/bridge.js');
+  const { embedInstalledLayouts } = require('../../../lib/cli/package-render.js');
+  const { embedLayoutsInMarkdown } = require('../../../lib/layout/bridge.js');
   const deck = '---\npalette: indaco\n---\n\n<!-- @meta{class=zeta} -->\n\n## Z\n\n---\n\n<!-- @meta{class=yota} -->\n\n## Y\n';
 
   test('embeds the installed component the deck uses', () => {
-    const r = embedInstalledComponents(deck, [{ name: 'zeta', css: 'section.zeta { outline: 7px solid lime; }' }], []);
+    const r = embedInstalledLayouts(deck, [{ name: 'zeta', css: 'section.zeta { outline: 7px solid lime; }' }], []);
     assert.deepEqual(r.used, ['zeta']);
     assert.match(r.source, /7px solid lime/);
   });
 
   test('keeps CSS the deck already carries, and the deck\'s copy of a component wins', () => {
-    const exported = embedComponentsInMarkdown(deck, [{ name: 'yota', css: 'section.yota { outline: 9px dashed red; }' }]);
-    const r = embedInstalledComponents(exported, [
+    const exported = embedLayoutsInMarkdown(deck, [{ name: 'yota', css: 'section.yota { outline: 9px dashed red; }' }]);
+    const r = embedInstalledLayouts(exported, [
       { name: 'zeta', css: 'section.zeta { outline: 7px solid lime; }' },
       { name: 'yota', css: 'section.yota { outline: 1px solid blue; }' },
     ], []);
@@ -476,7 +476,7 @@ describe('installed components in a deck (lib/cli/package-render.js)', () => {
   });
 
   test('a shipped name is never taken from the store', () => {
-    const r = embedInstalledComponents('<!-- @meta{layout=kpi} -->\n\n## K\n', [{ name: 'kpi', css: 'section.kpi { outline: 1px solid red; }' }], ['kpi']);
+    const r = embedInstalledLayouts('<!-- @meta{layout=kpi} -->\n\n## K\n', [{ name: 'kpi', css: 'section.kpi { outline: 1px solid red; }' }], ['kpi']);
     assert.deepEqual(r.used, []);
     assert.doesNotMatch(r.source, /outline/);
   });

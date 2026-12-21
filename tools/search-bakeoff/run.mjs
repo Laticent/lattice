@@ -4,7 +4,7 @@
 // Decision note: engineering/decisions/2026-12-12-search-library-bakeoff.md.
 //
 //   npm --prefix tools/search-bakeoff/libs install     (once: the pinned candidates)
-//   npm run build                                       (dist/docs/components.json)
+//   npm run build                                       (dist/docs/layouts.json)
 //   node --expose-gc tools/search-bakeoff/run.mjs [--json out.json]
 //
 // Relevance: NDCG@10 with gain 2^grade - 1, MRR@10 and hit@1. A document the graded set
@@ -66,16 +66,16 @@ async function shippedLadder() {
 		cwd: join(ROOT, 'docs'),
 	});
 	const cs = await import(pathToFileURL(out).href);
-	const items = readJson(join(ROOT, 'dist/docs/components.json')).components.map((c) => ({
+	const items = readJson(join(ROOT, 'dist/docs/layouts.json')).layouts.map((c) => ({
 		name: c.name,
 		bucket: c.bucket,
-		function: c.function || '',
-		form: c.form || '',
-		substance: c.substance || '',
+		purpose: c.purpose || '',
+		frame: c.frame || '',
+		content: c.content || '',
 		family: '',
 		familyLabel: '',
 		description: c.description || '',
-		purpose: c.purpose || '',
+		lead: c.lead || '',
 		tags: c.tags ?? [],
 		searchTerms: c.searchTerms ?? [],
 	}));

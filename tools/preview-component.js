@@ -16,7 +16,7 @@
  * Usage:
  *   node tools/preview-component.js <component.json> [--out <file.png>] [--theme <name>] [--palette dark]
  *     component.json = { "name": "...", "css": "...", "skeleton": "<!-- _class: name -->\n..." }
- *     (the exact shape lib/layout/ai.js coerceComponent / the Studio produces)
+ *     (the exact shape lib/layout/ai.js coerceLayout / the Studio produces)
  *
  *   # or pass the parts directly:
  *   node tools/preview-component.js --css comp.css --skeleton slide.md [--out ...] [--theme ...]
@@ -35,8 +35,8 @@ const LATTICE_CSS = path.join(ROOT, 'dist', 'lattice.css');
 const EMULATOR = path.join(ROOT, 'lattice.js');
 
 /** Faithful stylesheet: the bundled frame/tokens FIRST, then the component's scoped CSS. */
-function combineCss(latticeCss, componentCss) {
-  return `${latticeCss}\n\n/* ─── generated component (preview) ─── */\n${String(componentCss || '').trim()}\n`;
+function combineCss(latticeCss, layoutCss) {
+  return `${latticeCss}\n\n/* ─── generated component (preview) ─── */\n${String(layoutCss || '').trim()}\n`;
 }
 
 /** Wrap a bare skeleton in deck front-matter; strip any front-matter the skeleton already carries. */

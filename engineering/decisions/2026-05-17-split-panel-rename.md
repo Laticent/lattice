@@ -48,7 +48,7 @@ naming-by-right-panel-content.
 
 ## What the migration touched
 
-- Component folder: `lib/components/split-panel/` → `lib/components/split-list/`
+- Component folder: `lib/layouts/split-panel/` → `lib/layouts/split-list/`
 - 5 dotted files inside renamed in transit (`split-panel.{manifest.json,
   styles.css, docs.md, gallery.md, gallery.pdf}` → `split-list.*`)
 - Manifest `name`, `sample` `_class:` directives, and prose mentions
@@ -59,13 +59,13 @@ naming-by-right-panel-content.
 - Engine code: `lattice-emulator.js:1478` post-processor selector
   updated; `marp.config.js`'s `splitPanelCounter` plugin now matches
   `\bsplit-list\b` and emits `data-split-list-n="01"` attributes;
-  `lib/components/index.js` `CARD_STYLE_LAYOUTS` list updated
+  `lib/layouts/index.js` `CARD_STYLE_LAYOUTS` list updated
 - Test fixtures: `test/unit/parsing/marp-plugins.test.js` selectors
   and assertions updated
 - ASCII catalog: `T17-split-panel` → `T17-split-list` in
   `tools/ascii-preview.py`
 - Slide directives: every `<!-- _class: split-panel -->` across
-  `examples/`, `lib/components/*/gallery.md`, etc.
+  `examples/`, `lib/layouts/*/gallery.md`, etc.
 - Cross-references: `related[]` entries in `cards-side`, `split-brief`,
   `split-statement`, `split-steps` manifests
 - Documentation: `CLAUDE.md`, `README.md`, `engineering/architecture.md`,

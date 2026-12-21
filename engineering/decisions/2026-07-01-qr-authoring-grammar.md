@@ -28,7 +28,7 @@ QR splits by **payload structure**, which coincides with **specialization**:
 | Components | `wifi`, `contact` (shipped) | `closing qr` · `divider qr` · `split-panel qr` |
 
 The QR renderer (`lib/engine/qr.js`) and the parse/section kernel
-(`lib/components/connect/_qr-card/qr-card.js`) are **shared infrastructure** all
+(`lib/layouts/connect/_qr-card/qr-card.js`) are **shared infrastructure** all
 of these call. `wifi`/`contact` are not "qr variants"; they are components that
 *embed* the QR element, the way a slide embeds inline math.
 

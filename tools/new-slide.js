@@ -2,7 +2,7 @@
 /**
  * Slide-skeleton scaffolder.
  *
- * Reads `lib/components/<name>.json` manifests and emits the canonical
+ * Reads `lib/layouts/<name>.json` manifests and emits the canonical
  * markdown skeleton for any layout — copy-paste straight into a deck.
  *
  *   node tools/new-slide.js cards-grid       # emit skeleton to stdout
@@ -23,9 +23,9 @@
 
 
 
-// The catalog logic is lib/components/catalog.js, shared with the published `lattice layouts`
+// The catalog logic is lib/layouts/catalog.js, shared with the published `lattice layouts`
 // command, so this script and the CLI print the same list and the same skeletons (HARD RULE #1).
-const catalog = require('../lib/components/catalog');
+const catalog = require('../lib/layouts/catalog');
 
 function usage(stream) {
   const out = stream || process.stderr;

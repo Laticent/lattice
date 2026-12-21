@@ -146,12 +146,12 @@ describe('author CSS reaches a pane (extraCss)', () => {
 	const paneCss = require('../../../lib/core/pane-css.js') as {
 		widenForPanes: (css: string, classes: string[], components?: string[]) => string;
 		paneClasses: (html: string) => string[];
-		paneComponents: (html: string) => string[];
+		paneLayouts: (html: string) => string[];
 	};
 	// The playground bundle's `widenPaneCss`, built from the same kernel.
 	const widenPaneCss = (css: string, html: string) => {
 		const classes = paneCss.paneClasses(html);
-		return classes.length ? paneCss.widenForPanes(css, classes, paneCss.paneComponents(html)) : css;
+		return classes.length ? paneCss.widenForPanes(css, classes, paneCss.paneLayouts(html)) : css;
 	};
 	const PANED = `<article class="lattice">\n<section class="lat-pane-host"><div class="cell-stage"><lat-pane class="my-card form"><ul><li>a</li></ul></lat-pane></div></section>\n</article>`;
 

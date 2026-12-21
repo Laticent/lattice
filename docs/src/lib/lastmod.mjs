@@ -68,12 +68,12 @@ export function contentSources(pathname, repoRoot) {
 	const parts = pathname.split('/').filter(Boolean);
 
 	// The component index renders the whole catalog, so its content is every component.
-	if (parts[0] === 'components' && parts.length === 1) {
-		return ['docs/src/pages/components/index.astro', 'lib/components', 'lib/plugins/chart-family/kinds'];
+	if (parts[0] === 'layouts' && parts.length === 1) {
+		return ['docs/src/pages/layouts/index.astro', 'lib/layouts', 'lib/plugins/chart-family/kinds'];
 	}
-	if (parts[0] === 'components' && parts.length === 3) {
+	if (parts[0] === 'layouts' && parts.length === 3) {
 		const [, bucket, name] = parts;
-		const dir = first(`lib/components/${bucket}/${name}`, `lib/plugins/chart-family/kinds/${name}`);
+		const dir = first(`lib/layouts/${bucket}/${name}`, `lib/plugins/chart-family/kinds/${name}`);
 		// null, not []: an empty list is truthy, and the gate would read a missing folder as mapped.
 		return dir ? [dir] : null;
 	}

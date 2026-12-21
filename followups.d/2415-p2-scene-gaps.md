@@ -25,7 +25,7 @@ why now   — engineering/decisions/2026-09-27-delivery-styles-and-component-sce
               would bind them.
             - gantt lanes: a lane is its label only; stamp data-lane on its tasks so `enter lane`
               focuses the lane's bars.
-where     — lib/core/chart-narration.js (narrators), lib/components/<bucket>/<name>/*.manifest.json
+where     — lib/core/chart-narration.js (narrators), lib/layouts/<bucket>/<name>/*.manifest.json
             (`scene`), the renderers named above for the stamps.
 done when — each listed component has a scene, its gallery passes scene-binding.test.js, and its
             score is blessed in test/fixtures/delivery-scores/.

@@ -3,11 +3,11 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { loadAll, manifestBucket, componentDir } = require('../../../lib/components');
+const { loadAll, manifestBucket, layoutDir } = require('../../../lib/layouts');
 const { checkAdaptDeclarations, checkSolverIntentDeclared } = require('../../../tools/check-ownership');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const COMPONENTS = path.join(ROOT, 'lib', 'components');
+const LAYOUTS = path.join(ROOT, 'lib', 'layouts');
 const VALID = new Set(['reflow', 'native', 'single-orientation']);
 
 // Every component declares a valid adapt.mode — the contract is COMPLETE.
@@ -30,11 +30,11 @@ test('@container aspect-ratio CSS implies adapt.mode reflow', () => {
   for (const m of loadAll()) {
     const bucket = manifestBucket(m);
     const candidates = [
-      // `componentDir` finds a plugin kind's folder too (the chart kinds live in their plugin).
-      path.join(componentDir(m), `${m.name}.styles.css`),
-      path.join(COMPONENTS, bucket, m.name, `${m.name}.styles.css`),
-      path.join(COMPONENTS, m.name, `${m.name}.styles.css`),
-      path.join(COMPONENTS, m.name, 'styles.css'),
+      // `layoutDir` finds a plugin kind's folder too (the chart kinds live in their plugin).
+      path.join(layoutDir(m), `${m.name}.styles.css`),
+      path.join(LAYOUTS, bucket, m.name, `${m.name}.styles.css`),
+      path.join(LAYOUTS, m.name, `${m.name}.styles.css`),
+      path.join(LAYOUTS, m.name, 'styles.css'),
     ];
     const css = [...new Set(candidates)].filter(fs.existsSync).map((p) => fs.readFileSync(p, 'utf8')).join('\n');
     if (RE.test(css)) {

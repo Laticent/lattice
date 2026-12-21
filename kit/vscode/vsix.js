@@ -25,7 +25,7 @@ const FILE_NAME = `${ID}.vsix`;
 /** `{ name, summary, bucket }` per layout, sorted by name. */
 function layoutsOf(manifests) {
   return manifests
-    .map((m) => ({ name: m.name, summary: m.description || '', bucket: m.bucket || m.function || '' }))
+    .map((m) => ({ name: m.name, summary: m.description || '', bucket: m.bucket || m.purpose || '' }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -151,7 +151,7 @@ function zip(entries) {
 
 /** The `.vsix` bytes for these manifests (default: the whole catalog). */
 function buildVsix(manifests) {
-  return zip(vsixEntries(manifests || require('../../lib/components').loadAll()));
+  return zip(vsixEntries(manifests || require('../../lib/layouts').loadAll()));
 }
 
 module.exports = { buildVsix, vsixEntries, FILE_NAME };

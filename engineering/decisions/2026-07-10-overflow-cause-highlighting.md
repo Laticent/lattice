@@ -248,7 +248,7 @@ list falling one class short) can't recur silently now that both the
 overflow probe and the axis finder read one shared constant.
 
 **Architecture:**
-- `lib/components/manifest.schema.json` — `density.domSelector` (optional).
+- `lib/layouts/manifest.schema.json` — `density.domSelector` (optional).
 - `lib/core/collections.js` — `domItemElements`/`domRowElements`, extracted
   from `focus.js`'s inline DOM-path logic (HARD RULE #15) and generalized to
   accept either a `<section>` or an arbitrary descendant clip-cell as root,
@@ -468,7 +468,7 @@ including a same-day regression test for the fake-vs-real gap itself.
 cause the overflow (red team).** Every kanban card text field is CSS-
 truncated (`.kanban-title-text{-webkit-line-clamp:2}`,
 `.kanban-card-body{text-overflow:ellipsis}`,
-`lib/components/chart/kanban/kanban.styles.css`), so a card's word count is
+`lib/layouts/chart/kanban/kanban.styles.css`), so a card's word count is
 decoupled from its rendered height entirely — a genuinely overflowing
 kanban board is a CARD-COUNT problem (`capacity`, not `density`), which
 neither Case addresses. Case A was already correctly unaffected (kanban's

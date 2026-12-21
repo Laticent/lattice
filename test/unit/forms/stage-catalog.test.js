@@ -23,7 +23,7 @@ const kernel = require('../../../lib/forms/cell/masthead/masthead.transform.js')
 const catalog = require('../../../lib/forms/cell/masthead/stage-catalog.generated.js');
 const conformanceCatalog = require('../../../lib/forms/cell/masthead/conformance-catalog.generated.js');
 const { sovereignFrames } = require('../../../lib/forms');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 
 // The classification as it stood when the three inline Sets were retired
 // (2026-07-14). A change here must be intentional and reviewed.

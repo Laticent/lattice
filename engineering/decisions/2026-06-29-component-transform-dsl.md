@@ -270,7 +270,7 @@ knowledge-file wiring (§10) are the next slices, now that the parity risk is re
 - ~~The strict JSON schema for `match`/`do` + `manifest.schema.json` additions (now a
   **safety** requirement, §6.6, not just structure).~~ **Landed (12.1):** the manifest
   `transform` field is added to `manifest.schema.json` and, more importantly, the
-  **loader runs `validateTransform` at load** (`lib/components/index.js` `validate`) — so an
+  **loader runs `validateTransform` at load** (`lib/layouts/index.js` `validate`) — so an
   unsafe/malformed transform on any component (incl. a shared or AI-generated one) is refused
   at the manifest boundary, before it could reach a render path. A fuller per-op JSON schema
   can follow, but the imperative gate is the authoritative one (§6).
@@ -291,7 +291,7 @@ knowledge-file wiring (§10) are the next slices, now that the parity risk is re
   `lib/core/resolve-token-expr.js` (confirmed pure), `lib/core/bg-image.js`
   (`resolveAssetUrl` URL passthrough — the §6.2 reason), `lib/transformers/logo-marks.js`
   (`style=url()` — barred), `lib/forms/tile/progress/progress.transform.js` (deck-scoped),
-  `lib/core/auto-split.js` (slide-count mutation), `lib/components/chart/_chart-family/`
+  `lib/core/auto-split.js` (slide-count mutation), `lib/layouts/chart/_chart-family/`
   (codegen).
 - Architecture boundary: `engineering/architecture.md` ("JS does exactly four things").
 - Theme-canon precedent: `lib/palette/ai.js` (`THEME_CANON`), `2026-06-29-studio-theme-ai.md`.

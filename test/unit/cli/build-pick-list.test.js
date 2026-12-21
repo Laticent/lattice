@@ -1,5 +1,5 @@
 /**
- * Unit: the component PICK surface (dist/docs/components.pick.md), emitted by
+ * Unit: the component PICK surface (dist/docs/layouts.pick.md), emitted by
  * tools/build-docs-portal.js `renderPickMd` from the component manifests.
  *
  * This is the file HARD RULE #6's "before authoring any `_class:` slide" read lands
@@ -20,16 +20,16 @@
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const { renderPickMd } = require('../../../tools/build-docs-portal');
-const { loadAll, manifestBucket } = require('../../../lib/components');
+const { loadAll, manifestBucket } = require('../../../lib/layouts');
 
 const manifests = loadAll();
 const md = renderPickMd(manifests);
-const dataRows = md.split('\n').filter((l) => l.startsWith('| ') && !/^\|\s*component\s*\|/.test(l) && !/^\|-/.test(l));
+const dataRows = md.split('\n').filter((l) => l.startsWith('| ') && !/^\|\s*layout\s*\|/.test(l) && !/^\|-/.test(l));
 // Split on UNESCAPED pipes only — an escaped `\|` is cell content, not a delimiter.
 const cells = (row) => row.split(/(?<!\\)\|/).slice(1, -1).map((c) => c.trim());
 const rowFor = (name) => dataRows.find((r) => cells(r)[0] === name);
 
-describe('components.pick.md', () => {
+describe('layouts.pick.md', () => {
   test('one row per component, exactly once', () => {
     assert.equal(dataRows.length, manifests.length, `${manifests.length} manifests, ${dataRows.length} rows`);
     const names = dataRows.map((r) => cells(r)[0]);
@@ -41,7 +41,7 @@ describe('components.pick.md', () => {
     for (const m of manifests) {
       const c = cells(rowFor(m.name));
       assert.equal(c[1], manifestBucket(m), `${m.name}: wrong bucket`);
-      assert.equal(c[2], `${m.form}/${m.function}/${m.substance}`, `${m.name}: wrong axes`);
+      assert.equal(c[2], `${m.frame}/${m.purpose}/${m.content}`, `${m.name}: wrong axes`);
     }
   });
 
@@ -116,11 +116,11 @@ describe('components.pick.md', () => {
   });
 
   // Bucket order is the taxonomy's narrative sequence (anchor → statement → inventory → …),
-  // the same order CLAUDE.md, components.md and the docs site read in. Alphabetical would
+  // the same order CLAUDE.md, layouts.md and the docs site read in. Alphabetical would
   // scramble it on the one surface an agent reads top to bottom, and a checker mutation
   // that reversed the sort survived the suite.
   test('rows follow the canonical bucket order, then name', () => {
-    const { BUCKETS } = require('../../../lib/components');
+    const { BUCKETS } = require('../../../lib/layouts');
     const rank = new Map(BUCKETS.map((b, i) => [b, i]));
     const seen = dataRows.map((r) => cells(r)).map((c) => [rank.get(c[1]), c[0]]);
     for (let i = 1; i < seen.length; i += 1) {
@@ -231,8 +231,8 @@ describe('components.pick.md', () => {
     const MarkdownIt = require('markdown-it');
     const md = new MarkdownIt();
     const renderedPurpose = (purpose) => {
-      const table = renderPickMd([{ ...manifests[0], name: 'esc-test', purpose, tags: ['x'] }]);
-      const html = md.render(table.slice(table.indexOf('| component')));
+      const table = renderPickMd([{ ...manifests[0], name: 'esc-test', whenToUse: [{ body: purpose }], tags: ['x'] }]);
+      const html = md.render(table.slice(table.indexOf('| layout')));
       const tds = [...html.matchAll(/<td>(.*?)<\/td>/gs)].map((m) => m[1]);
       return { count: tds.length, purpose: tds[tds.length - 1] };
     };
@@ -261,7 +261,7 @@ describe('components.pick.md', () => {
   });
 
   // The whole justification for this projection is that it is cheap to read. A rough
-  // 4 chars/token puts the ceiling near 6k tokens — well under components.json's 95k,
+  // 4 chars/token puts the ceiling near 6k tokens — well under layouts.json's 95k,
   // and a tripwire if a future field turns the pick list back into a document.
   test('the catalog stays small enough to read in one go', () => {
     assert.ok(md.length < 24_000, `pick list is ${md.length} chars — it is becoming a document, not an index`);
@@ -281,7 +281,7 @@ describe('components.pick.md', () => {
 
   test('it points at the per-component docs for authoring, per HARD RULE #6', () => {
     assert.match(md, /\.docs\.md/);
-    assert.match(md, /components\.json/, 'it should say what the full record is for');
+    assert.match(md, /layouts\.json/, 'it should say what the full record is for');
   });
 });
 
@@ -290,9 +290,9 @@ describe('components.pick.md', () => {
 describe('a component\'s plugins, projected', () => {
   const { renderPortalJson } = require('../../../tools/build-docs-portal');
   const json = JSON.parse(renderPortalJson(manifests));
-  const entry = (name) => json.components.find((c) => c.name === name);
+  const entry = (name) => json.layouts.find((c) => c.name === name);
 
-  test('every declared plugins block reaches components.json — and only a declared one', () => {
+  test('every declared plugins block reaches layouts.json — and only a declared one', () => {
     const declared = manifests.filter((m) => m.plugins?.requires?.length || m.plugins?.optional?.length);
     assert.ok(declared.length > 0, 'expected a component that declares plugins (guard against a vacuous pass)');
     for (const m of manifests) {

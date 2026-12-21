@@ -510,7 +510,7 @@ describe('masthead-lift — stage-wrap eligibility', () => {
     // from the manifest source of truth (so a new component is classified, never
     // silently wrapped). STAGE_MIGRATED only grows within that set as components
     // are codemodded — it never contains a name that isn't a real component.
-    const { loadAll } = require('../../../lib/components');
+    const { loadAll } = require('../../../lib/layouts');
     const manifest = new Set(loadAll().map((m) => m.name));
     const all = kernel.ALL_LAYOUTS;
     assert.deepEqual([...manifest].filter((n) => !all.has(n)), [], 'ALL_LAYOUTS missing a manifest layout');

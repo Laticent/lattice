@@ -4,7 +4,7 @@
  *
  * grammar.json is the machine-readable per-component grammar for LFM
  * (Lattice-Flavored Markdown) — see spec/LFM-1.0.md and spec/diagnostics.md.
- * It is a third projection of the same manifest source as components.json, so
+ * It is a third projection of the same manifest source as layouts.json, so
  * these tests lock the projection's contract and its agreement with the
  * manifests it is generated from.
  *
@@ -13,7 +13,7 @@
  *   2. One entry per manifest; classToken === name.
  *   3. requiredSlots are exactly the slots flagged `required: true`, and are a
  *      subset of the component's slot keys.
- *   4. stateMarkerComponents are real component names, and readsStateMarkers is
+ *   4. stateMarkerLayouts are real component names, and readsStateMarkers is
  *      true for exactly those components.
  *   5. The four universal state markers are present with their gfm flag — the
  *      degradation contract LFM 1.0 §5.1 hinges on.
@@ -27,12 +27,12 @@ const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { renderGrammarJson, GRAMMAR_FILE } = require('../../../tools/build-docs-portal');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 
 describe('LFM grammar.json projection', () => {
   const manifests = loadAll();
   const doc = JSON.parse(renderGrammarJson(manifests));
-  const byName = new Map(doc.components.map((c) => [c.name, c]));
+  const byName = new Map(doc.layouts.map((c) => [c.name, c]));
 
   test('declares the LFM spec id and the fence sub-languages', () => {
     assert.equal(doc.spec, 'LFM 1.0');
@@ -70,14 +70,14 @@ describe('LFM grammar.json projection', () => {
     // No `count` field — an aggregate over every manifest is the one value two
     // concurrent PRs cannot both be right about (#1594). The array's own length is.
     assert.equal('count' in doc, false, 'grammar.json must carry no aggregate `count` — see #1594');
-    assert.equal(doc.components.length, manifests.length);
-    for (const c of doc.components) {
+    assert.equal(doc.layouts.length, manifests.length);
+    for (const c of doc.layouts) {
       assert.equal(c.classToken, c.name, `${c.name} classToken matches its name`);
     }
   });
 
   test('requiredSlots are exactly the slots flagged required, and a subset of slot keys', () => {
-    for (const c of doc.components) {
+    for (const c of doc.layouts) {
       const slotKeys = Object.keys(c.slots || {});
       const expectedRequired = slotKeys.filter((k) => c.slots[k] && c.slots[k].required === true);
       assert.deepEqual(
@@ -91,25 +91,25 @@ describe('LFM grammar.json projection', () => {
     }
   });
 
-  test('stateMarkerComponents are real components, and readsStateMarkers matches', () => {
-    const stateSet = new Set(doc.stateMarkerComponents);
-    for (const name of doc.stateMarkerComponents) {
+  test('stateMarkerLayouts are real components, and readsStateMarkers matches', () => {
+    const stateSet = new Set(doc.stateMarkerLayouts);
+    for (const name of doc.stateMarkerLayouts) {
       assert.ok(byName.has(name), `state-marker component '${name}' exists in the catalog`);
     }
-    for (const c of doc.components) {
+    for (const c of doc.layouts) {
       assert.equal(
         c.readsStateMarkers,
         stateSet.has(c.name),
-        `${c.name}.readsStateMarkers agrees with stateMarkerComponents`,
+        `${c.name}.readsStateMarkers agrees with stateMarkerLayouts`,
       );
     }
   });
 
   test('dataSlots name exactly the components that own their list rows (LFM 1.0 §5.1 rule 4)', () => {
     const { LIST_ROW_OWNERS } = require('../../../lib/core/resolve-inline-code');
-    const declared = doc.components.filter((c) => c.dataSlots.length).map((c) => c.name).sort();
+    const declared = doc.layouts.filter((c) => c.dataSlots.length).map((c) => c.name).sort();
     assert.deepEqual(declared, [...LIST_ROW_OWNERS].sort());
-    for (const c of doc.components) for (const s of c.dataSlots) assert.equal(s.sits, 'list-rows', `${c.name}.${s.name}`);
+    for (const c of doc.layouts) for (const s of c.dataSlots) assert.equal(s.sits, 'list-rows', `${c.name}.${s.name}`);
     assert.deepEqual(byName.get('hub-spoke').dataSlots, [{ name: 'style', sits: 'list-rows', rowDepth: { default: 2, tiered: 3 } }]);
   });
 

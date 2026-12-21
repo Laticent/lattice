@@ -55,7 +55,7 @@ what ships today. Read it for *why anime.js*; read this for *what motion is*.
 
 **Superseding these notes leaves 37 citations pointing at them, and that is intended.** They are
 cited as design-of-record from **21 files outside the decisions folder** — module headers across
-`docs/src/lib/anima/**`, `lib/components/imagery/scene/scene.transform.js`, the Studio surfaces, and
+`docs/src/lib/anima/**`, `lib/layouts/imagery/scene/scene.transform.js`, the Studio surfaces, and
 `tools/check-ownership.js`, where a gate names 2026-07-17 as its rationale. Those citations are not
 broken by the supersession: each note now opens with a banner naming what it got wrong and pointing
 here, which is precisely what the repo's `superseded` status is for — the note survives as the

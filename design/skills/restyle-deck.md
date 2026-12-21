@@ -19,7 +19,7 @@ changed front-matter block and, where needed, changed `<!-- @meta{…} -->` reco
 The text of every slide is untouched.
 
 To change what the deck says, use the `edit-deck` skill. To build a new palette or
-backdrop, use the `theme` or `finish` skill.
+backdrop, use the `palette` or `finish` skill.
 
 ---
 
@@ -316,7 +316,7 @@ We recommend a monthly cap before renewals open in March.
 7. **Raising the type size to fill space.** `scale-*` and `venue:` exist for
    the room, not for a sparse slide.
 8. **Editing a theme's CSS to restyle one deck.** Pick a different `palette:`, or
-   build a palette with the `theme` skill. Never hand-edit `dist/`.
+   build a palette with the `palette` skill. Never hand-edit `dist/`.
 
 ---
 
@@ -333,5 +333,5 @@ We recommend a monthly cap before renewals open in March.
   themes work the way they do.
 <!-- /repo-only -->
 - `lattice layouts` — choosing a component for a layout swap.
-- The `finish` and `theme` skills — creating a new backdrop
+- The `finish` and `palette` skills — creating a new backdrop
   or palette.

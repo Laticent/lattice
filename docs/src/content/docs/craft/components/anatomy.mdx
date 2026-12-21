@@ -1,10 +1,10 @@
 ---
-title: Component anatomy
+title: Layout anatomy
 description: What a Lattice component is, the three nouns it is built from, and the one place its CSS attaches.
 ---
 
 import CraftLab from '../../../../components/craft/CraftLab.astro';
-import { CSS_CUSTOM_COMPONENT, SLIDE_CUSTOM_COMPONENT } from '../../../../components/craft/samples.ts';
+import { CSS_CUSTOM_LAYOUT, SLIDE_CUSTOM_LAYOUT } from '../../../../components/craft/samples.ts';
 
 A component is **a named arrangement you put on one slide**. You write
 `<!-- @meta{kpi} -->` at the top of a slide, and from then on the engine
@@ -23,8 +23,8 @@ CSS box.
 <CraftLab
 	label="A component you could write today"
 	kind="css"
-	css={CSS_CUSTOM_COMPONENT}
-	markdown={SLIDE_CUSTOM_COMPONENT}
+	css={CSS_CUSTOM_LAYOUT}
+	markdown={SLIDE_CUSTOM_LAYOUT}
 	editMarkdown
 	size="tall"
 	hint="Change the padding, the background, the border. Then switch to the Slide tab and add a fourth reason — the layout absorbs it, because you described a shape, not a picture."
@@ -150,7 +150,7 @@ on a contact slide.
 A component that ships in the catalog is a folder:
 
 ```text
-lib/components/statement/takeaway/
+lib/layouts/statement/takeaway/
   takeaway.manifest.json   ← the contract: axes, slots, budgets, prose
   takeaway.styles.css      ← the CSS you wrote above
   takeaway.docs.md         ← generated from the manifest
@@ -164,8 +164,8 @@ the manifest and the CSS; the build writes the rest.
 Scaffold the pair with one command:
 
 ```bash
-npm run new:component -- takeaway --bucket statement \
-  --function statement --form canvas --substance structure
+npm run new:layout -- takeaway --bucket statement \
+  --purpose statement --frame canvas --content structure
 ```
 
 ## Next

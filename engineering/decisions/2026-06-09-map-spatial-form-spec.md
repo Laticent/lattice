@@ -41,7 +41,7 @@ a 12th row:
 
 This is the one architectural change `map` forces. It should land in the same
 change as the component, with the §4 table and the `form` enum
-(`manifest.schema.json`, `lib/components/index.js`) updated together.
+(`manifest.schema.json`, `lib/layouts/index.js`) updated together.
 
 ## Authoring grammar
 
@@ -79,7 +79,7 @@ A legend/scale reuses the `piechart`-legend + chart-frame caption machinery.
 
 ## The kernel
 
-A chart-family kernel module (`lib/components/chart/map/map.transform.js`)
+A chart-family kernel module (`lib/layouts/chart/map/map.transform.js`)
 exporting `parseMap` + `buildMap`, registered in the single dispatcher
 (`_chart-family/chart-family.js`) and reaching all three render paths through
 the registry — same write-once path `funnel` just proved. The kernel:
@@ -136,7 +136,7 @@ the bundlers only pull when referenced, which needs a bundler-boundary check
 ## References
 
 - `design/design-system.md` §3–§5 (function/form/substance), §9 (chart bucket).
-- `lib/components/chart/funnel/` — the freshest kernel-as-module precedent and
+- `lib/layouts/chart/funnel/` — the freshest kernel-as-module precedent and
   the single-hue ramp this spec reuses for choropleth.
 - `2026-06-08-architect-modes.md` Appendix A — the gov/public + nonprofit
   archetypes that justify the spatial form.

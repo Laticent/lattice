@@ -696,7 +696,7 @@ found by measuring the corpus rather than by reasoning about it:
 With those excluded, the sweep found **one genuine, previously-silent content loss**:
 `redline split`'s NEW column ran 31px past its own `overflow:hidden` and dropped the
 closing phrase of a statute clause — "…their personal information." — on
-`lib/components/legal/legal.gallery.md` p29, NOT on `redline.gallery.md` (the branch
+`lib/layouts/legal/legal.gallery.md` p29, NOT on `redline.gallery.md` (the branch
 corrected that attribution in the CHANGELOG and left it standing here for a round; a
 decision record's whole value is being trustworthy later). The `.cell-stage` fit; the section fit; the blockquote was a
 clipping box nothing looked at. Fixed here (tighter leading in a two-column track, which

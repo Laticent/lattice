@@ -8,7 +8,7 @@
 
 // Default import: the docs dev server interops only a default import of a CJS leaf.
 import reserved from '../../../../../lib/packages/reserved-classes.generated.js';
-import { RESERVED_COMPONENT_NAMES, RESERVED_SUFFIX } from './reserved-names';
+import { RESERVED_LAYOUT_NAMES, RESERVED_SUFFIX } from './reserved-names';
 
 const { names, prefixes } = reserved as { names: string[]; prefixes: string[] };
 const NAMES: ReadonlySet<string> = new Set(names);
@@ -21,6 +21,6 @@ export function isEngineClass(name: string): boolean {
 }
 
 /** The name a component is saved under: shipped components AND engine classes are reserved. */
-export function unreservedComponentName(name: string): string {
-	return RESERVED_COMPONENT_NAMES.has(name) || isEngineClass(name) ? `${name}${RESERVED_SUFFIX}` : name;
+export function unreservedLayoutName(name: string): string {
+	return RESERVED_LAYOUT_NAMES.has(name) || isEngineClass(name) ? `${name}${RESERVED_SUFFIX}` : name;
 }

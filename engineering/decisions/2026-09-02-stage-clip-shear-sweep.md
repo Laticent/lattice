@@ -2,7 +2,7 @@
 status: shipped
 summary: >
   The `list-steps` shear (#2046) was one instance of a class, so the class was swept: every
-  growing flex rule under `lib/components`, `lib/base` and `lib/forms` was enumerated, and
+  growing flex rule under `lib/layouts`, `lib/base` and `lib/forms` was enumerated, and
   every direct `.cell-stage` child among them was pressed with a dense fixture in a real
   Chromium at `hd`. Nine declarations across eight components were shearing card chrome
   while every word still fitted, and they are fixed. The more useful half of the result is
@@ -45,7 +45,7 @@ cards under a one-line heading fit with 43.86px to spare and under a two-line he
 
 ## What was swept, and how
 
-A static pass over all 86 files in `lib/components/**/*.styles.css`, `lib/base/**/*.css` and
+A static pass over all 86 files in `lib/layouts/**/*.styles.css`, `lib/base/**/*.css` and
 `lib/forms/**/*.css` found 109 growing-flex declarations, 79 of them with no `min-height: 0`
 plausibly applying. A dynamic pass over the 84 staged sections of the CI baseline gallery
 read the COMPUTED style of every direct stage child in a real Chromium and found 20 with a
@@ -252,6 +252,6 @@ much larger set than the one swept here, and it is the natural next pass.
 ## See also
 
 - `engineering/gotchas/overflow.md` — the symptom entry.
-- `lib/components/evidence/kpi/kpi.styles.css` — the counter-example, in full.
+- `lib/layouts/evidence/kpi/kpi.styles.css` — the counter-example, in full.
 - `lib/forms/cell/stage/stage.css` — the clip contract and the `safe` alignment rule.
 - `test/integration/parity/list-steps-card-chrome-clip.test.js` — #2046, the first instance.

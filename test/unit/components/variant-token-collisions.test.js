@@ -32,12 +32,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '../../..');
-const COMPONENTS = path.join(ROOT, 'lib/components');
+const LAYOUTS = path.join(ROOT, 'lib/layouts');
 // The charts plugin's kinds are components too (lib/plugins/chart-family/kinds/<name>/).
 const KINDS = path.join(ROOT, 'lib/plugins/chart-family/kinds');
 
 /** Every component id in the tree — a directory holding `<id>.manifest.json`. */
-function componentIds() {
+function layoutIds() {
   const ids = new Set();
   const walk = (dir) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -47,7 +47,7 @@ function componentIds() {
       walk(d);
     }
   };
-  walk(COMPONENTS);
+  walk(LAYOUTS);
   walk(KINDS);
   return ids;
 }
@@ -70,7 +70,7 @@ function variantTokens() {
       walk(d);
     }
   };
-  walk(COMPONENTS);
+  walk(LAYOUTS);
   walk(KINDS);
   return out;
 }
@@ -94,9 +94,9 @@ function variantTokens() {
 const KNOWN_COLLISIONS = {
   stats: {
     variantOwner: 'math',
-    componentOwner: 'stats',
+    layoutOwner: 'stats',
     status: 'guarded',
-    guardedFile: 'lib/components/evidence/stats/stats.styles.css',
+    guardedFile: 'lib/layouts/evidence/stats/stats.styles.css',
     guard: ':where(:not(.math))',
     // How many selectors the guard check must see. A filter that starts matching FEWER
     // is the failure this number exists to catch; see the two bugs recorded at the check.
@@ -109,7 +109,7 @@ const KNOWN_COLLISIONS = {
   },
   bullet: {
     variantOwner: 'list',
-    componentOwner: 'bullet',
+    layoutOwner: 'bullet',
     status: 'guarded',
     guardedFile: 'lib/plugins/chart-family/kinds/bullet/bullet.styles.css',
     guard: ':where(:not(.list))',
@@ -122,9 +122,9 @@ const KNOWN_COLLISIONS = {
   },
   decision: {
     variantOwner: 'compare-prose',
-    componentOwner: 'decision',
+    layoutOwner: 'decision',
     status: 'guarded',
-    guardedFile: 'lib/components/comparison/decision/decision.styles.css',
+    guardedFile: 'lib/layouts/comparison/decision/decision.styles.css',
     guard: ':where(:not(.compare-prose))',
     selectorsChecked: 25,
     // Measured against the BUILT bundle, the way this ledger's counts always are: 16 of 53
@@ -143,7 +143,7 @@ const KNOWN_COLLISIONS = {
   },
   heatmap: {
     variantOwner: 'journey',
-    componentOwner: 'heatmap',
+    layoutOwner: 'heatmap',
     status: 'guarded',
     guardedFile: 'lib/plugins/chart-family/kinds/heatmap/heatmap.styles.css',
     guard: ':where(:not(.journey))',
@@ -176,7 +176,7 @@ const KNOWN_COLLISIONS = {
   },
   quadrant: {
     variantOwner: 'radar',
-    componentOwner: 'quadrant',
+    layoutOwner: 'quadrant',
     status: 'guarded',
     guardedFile: 'lib/plugins/chart-family/kinds/quadrant/quadrant.styles.css',
     guard: ':where(:not(.radar))',
@@ -192,7 +192,7 @@ const KNOWN_COLLISIONS = {
 };
 
 test('every component-id / variant-token collision is known and accounted for', () => {
-  const ids = componentIds();
+  const ids = layoutIds();
   const variants = variantTokens();
   const found = [];
   for (const [token, owners] of variants) {
@@ -206,7 +206,7 @@ test('every component-id / variant-token collision is known and accounted for', 
       + `is also the component id \`${f.token}\`. A slide authored \`_class: ${f.variantOwners[0]} ${f.token}\` `
       + 'picks up every rule in that component\'s stylesheet its structure happens to match. '
       + 'Measure the leak, then either rename the variant, guard the component sheet the way '
-      + 'lib/components/evidence/stats/stats.styles.css does, or record it here with its count.',
+      + 'lib/layouts/evidence/stats/stats.styles.css does, or record it here with its count.',
     );
     assert.ok(
       f.variantOwners.includes(known.variantOwner),
@@ -266,13 +266,13 @@ test('the guarded component sheet carries its guard on EVERY section selector', 
     // filter saw 7 of quadrant's 37 owning selectors and NONE of bullet's 11, which would have
     // certified either sheet as guarded while reading almost none of it. `(` and `,` join the
     // boundary set, and the compound body admits the `,` and whitespace an `:is()` list carries.
-    const owns = new RegExp(`(^|[\\s>+~(,])section[\\w.:()\\[\\]="'^~$*|,\\s-]*?\\.${k.componentOwner}(?![\\w-])`);
+    const owns = new RegExp(`(^|[\\s>+~(,])section[\\w.:()\\[\\]="'^~$*|,\\s-]*?\\.${k.layoutOwner}(?![\\w-])`);
     const selectors = code.split('}')
       .map((b) => (b.includes('{') ? b.slice(0, b.indexOf('{')) : ''))
       .flatMap(splitTop)
       .map((s) => s.trim())
       .filter((s) => owns.test(s));
-    assert.ok(selectors.length > 0, `${k.guardedFile}: found no section selectors owning .${k.componentOwner} to check`);
+    assert.ok(selectors.length > 0, `${k.guardedFile}: found no section selectors owning .${k.layoutOwner} to check`);
     // The count is pinned so a future refactor that stops MATCHING is as loud as one
     // that stops guarding — the failure mode above was a filter quietly matching less.
     assert.ok(

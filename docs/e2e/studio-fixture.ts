@@ -1224,7 +1224,7 @@ export async function typeInEditor(page: Page, text: string): Promise<void> {
 async function selectAllInEditor(page: Page, label = 'Deck source'): Promise<void> {
 	// Read the probe off the editor NAMED `label` (the deck's `Deck source`, or a code field such as `Theme CSS`), never a
 	// bare `.cm-content`. An unscoped query answers with whichever CodeMirror sits first in the DOM — the Studio mounts
-	// several (`CodeField`'s "Theme CSS", "Component skeleton", "Manifest JSON") — and `?? ''` would turn "no editor on
+	// several (`CodeField`'s "Theme CSS", "Layout skeleton", "Manifest JSON") — and `?? ''` would turn "no editor on
 	// this page" into a length of 0, i.e. into "the document is empty", i.e. into SUCCESS. That is the one answer this
 	// guard must never invent: its whole job is to fail loudly instead of silently appending.
 	//

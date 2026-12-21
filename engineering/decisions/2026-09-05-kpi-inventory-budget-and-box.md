@@ -822,7 +822,7 @@ node tools/check-jank.js inventory --axis count --max 9 --family tall --advisory
 # The geometry (fill ratios, column widths, pill slack, dead space) is measured
 # off the component's own gallery render. Render it, then read the boxes in
 # Chromium:
-node lattice-emulator.js lib/components/evidence/kpi/kpi.gallery.md out.pdf
+node lattice-emulator.js lib/layouts/evidence/kpi/kpi.gallery.md out.pdf
 ```
 
 The usage table in § 5 is this, in full — paste it into a file and run it. There is
@@ -833,7 +833,7 @@ must be re-runnable:
 const { execSync } = require('node:child_process');
 const fs = require('node:fs');
 const files = execSync('git ls-files "examples/*.md" "test/integration/baseline-decks/*.md"'
-  + ' "lib/components/**/*.gallery.md" "lib/integrations/**/*.gallery.md"',
+  + ' "lib/layouts/**/*.gallery.md" "lib/integrations/**/*.gallery.md"',
   { encoding: 'utf8' }).split('\n').filter(Boolean);
 const slides = new Map(); const decks = new Map();
 for (const f of files) {
@@ -865,7 +865,7 @@ because it is the one thing that distinguishes "the layout is balanced" from
 - `engineering/jank.md` — the method, and § "What a green run does NOT mean".
 - `engineering/decisions/2026-09-03-table-outer-edge-rules.md` — the outer-edge
   rule decision kpi has not had applied.
-- `lib/components/evidence/kpi/kpi.styles.css` — the briefing row-count and
+- `lib/layouts/evidence/kpi/kpi.styles.css` — the briefing row-count and
   stranded-hairline notes, which already name half of § 4.
-- `lib/components/inventory/inventory/inventory.styles.css` — the `li + li`
+- `lib/layouts/inventory/inventory/inventory.styles.css` — the `li + li`
   separator note, and the `flex: 1` note that explains § 3's dead space.

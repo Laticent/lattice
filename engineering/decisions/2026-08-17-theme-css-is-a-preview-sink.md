@@ -940,7 +940,7 @@ again.
 
 **Cost, measured over every shipped deck.** Of the 418 tracked decks with `marp: true` in their
 front matter, 415 bundle unchanged. The other three (`examples/gallery-jargon.md`,
-`lib/components/diagram/diagram/diagram.gallery.md` and the baseline `gallery.md`) lose only their
+`lib/layouts/diagram/diagram/diagram.gallery.md` and the baseline `gallery.md`) lose only their
 editor-preview loader tags: `<script src="../dist/lattice-runtime.js">` and its Mermaid sibling.
 Those tags pointed outside the bundle, which carries its own runtime block. (`kit/Sample-Deck.md`
 carries the runtime block itself, which the bundle already strips and re-appends, so it reports
@@ -1300,7 +1300,7 @@ KaTeX's CSS and fonts already ride in the bundle's `lattice.css`, so the bake ad
 | `main` | `__hit_style` | `/beacon` | 3 | 0 |
 | this branch | none | none | 0 | 3 |
 
-`lib/components/math/math/math.gallery.md` through the bundle, light and dark, 17 pages: the
+`lib/layouts/math/math/math.gallery.md` through the bundle, light and dark, 17 pages: the
 equations now match Lattice's own render slide for slide. `main`'s MathJax bundle set them in
 different metrics (smaller, and slide 5's QED box wrapped to its own line). The function-plot fence
 on slide 7 still shows as code: the pre-existing gap #2589 recorded.

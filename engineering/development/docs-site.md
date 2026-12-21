@@ -62,7 +62,7 @@ passes capture's flags through; `tools/screenshot.js` writes one file at one wid
 | Studio | `…/studio/` |
 | Gift link landing (key in the fragment; build one with `lib/core/gift-link.mjs`) | `…/gift/#v1.…` |
 | Playground | `…/playground/` |
-| Components index | `…/components/` |
+| Components index | `…/layouts/` |
 | Libraries hub / a demo / its Learn page | `…/libraries/` · `…/libraries/suono/` · `…/libraries/suono/learn/` |
 | Plugins hub / a demo / its Learn page | `…/plugins/` · `…/plugins/math/` · `…/plugins/math/learn/` |
 
@@ -158,7 +158,7 @@ published, and `check-discovery.mjs` fails the build when one is neither built n
 **A component page carries its agent contract in plain HTML.** `robots.txt` keeps the `.md`
 copies out of search, and a search-backed agent runs no script, so the page's static HTML is all
 it reads. The capacity, density and venue budgets, each slot's written form and each variant's
-slot change come from `agentContractFacts()` in `tools/build-component-docs.js`, the function that
+slot change come from `agentContractFacts()` in `tools/build-layout-docs.js`, the function that
 writes them into `<name>.docs.md`. `check-discovery.mjs` fails the build when a component page's
 visible text is missing any of them (`docs/scripts/component-contract.mjs`).
 
@@ -268,7 +268,7 @@ locally from `docs/`:
   0.15 → 0.16 (Lighthouse 12.6 → 13.6) landed through #3201 (`fe71a9956`), and Lighthouse 13
   measures the same build differently: TBT is 30–110% higher on the script-heavy pages
   (`/playground/`, `/studio/`, mobile `/`) and LCP is lower where the largest paint is text
-  (`/components/` mobile 4.6 s → 1.4 s). Accessibility, SEO, CLS and the report files did not
+  (`/layouts/` mobile 4.6 s → 1.4 s). Accessibility, SEO, CLS and the report files did not
   change. Best practices rose 3 points on one row (mobile `/studio/`) because Lighthouse 13
   dropped its `font-size` audit. A night's verdict is still sound, since both arms run the
   head's lhci; a trend line across the date is not. The table is in

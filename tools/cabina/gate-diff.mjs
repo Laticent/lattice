@@ -48,7 +48,7 @@ function rng(seed) {
 
 const PRS = [4101, 4102, 4103];
 /** Changed paths for the card's file list: one per AFK_NEVER entry, and ordinary ones. */
-const AFK_PATHS = ['tools/x.js', 'README.md', 'engineering/notes.md', 'lib/export/pdf.js', 'lib/cli/run.js', 'lib/fonts/a.js', '.github/workflows/ci.yml', '.claude/settings.json', 'lefthook.yml', 'tools/arm-batch-core.mjs', 'tools/merge-order.mjs', 'tools/revert.mjs', 'tools/card.js', 'tools/baton.js', 'engineering/workflow/merging.md', 'engineering/hard-rules.md', 'engineering/roles/x.md', 'CLAUDE.md', 'lib/core/sanitize-html.js', 'lib/components/a/a.js', 'palettes/a/a.css', 'img/a.png', 'docs/package.json', 'package-lock.json', 'tools/cabina/core/words.mjs', 'tools/build-merge-gate.mjs'];
+const AFK_PATHS = ['tools/x.js', 'README.md', 'engineering/notes.md', 'lib/export/pdf.js', 'lib/cli/run.js', 'lib/fonts/a.js', '.github/workflows/ci.yml', '.claude/settings.json', 'lefthook.yml', 'tools/arm-batch-core.mjs', 'tools/merge-order.mjs', 'tools/revert.mjs', 'tools/card.js', 'tools/baton.js', 'engineering/workflow/merging.md', 'engineering/hard-rules.md', 'engineering/roles/x.md', 'CLAUDE.md', 'lib/core/sanitize-html.js', 'lib/layouts/a/a.js', 'palettes/a/a.css', 'img/a.png', 'docs/package.json', 'package-lock.json', 'tools/cabina/core/words.mjs', 'tools/build-merge-gate.mjs'];
 /** Paths K2 added to afk's never-list: the only answers allowed to differ, and only toward a refusal. */
 const NEW_NEVER = /tools\/(cabina\/|build-merge-gate\.mjs)/;
 /** The reader's hold in a refusal, and the two refusals it may stand in for (not approved; stopped since). */

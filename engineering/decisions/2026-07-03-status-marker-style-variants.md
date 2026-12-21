@@ -158,7 +158,7 @@ now show the corner tab by default. Flagged in the PR; a deck can restore the do
    `deckClassPropagate` + all three render paths; lint vocab (`stampNames`,
    `toneStyleNames`) + `unknown-stamp`/`unknown-tone` lint.
 3. **Vocab export**: `stampStyles` (+ boardroom flags) and `toneStyles` through
-   `buildVocab` → `lintVocab` + `components.json`.
+   `buildVocab` → `lintVocab` + `layouts.json`.
 4. **Drawer**: a "Stamp style" control (boardroom subset first, rest under "more") and
    a "Tone style" control, both provenance-aware, in `SlideContext.tsx`.
 5. **Docs + demo + tests + CHANGELOG**; a `examples/status-markers.md` gallery deck

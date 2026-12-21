@@ -4,7 +4,7 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const { compileSlot, compileType } = require('@laticent/segno/read');
-const { coreSlot, componentSlot, CORE } = require('../../../lib/core/segno-slots.js');
+const { coreSlot, layoutSlot, CORE } = require('../../../lib/core/segno-slots.js');
 
 const value = (slot, text) => {
   const r = slot.read(text);
@@ -95,7 +95,7 @@ describe('core slots', () => {
   });
   test('an unknown core slot throws; an undeclared component slot is null', () => {
     assert.throws(() => coreSlot('nope'), /no core slot "nope"/);
-    assert.equal(componentSlot('no-such-component', 'x'), null);
+    assert.equal(layoutSlot('no-such-component', 'x'), null);
   });
   test('every core spec compiles', () => {
     for (const name of Object.keys(CORE)) assert.ok(coreSlot(name));

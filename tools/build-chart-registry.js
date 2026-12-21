@@ -50,12 +50,12 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { componentDir, loadAll, effectiveVariants, manifestBucket } = require('../lib/components');
+const { layoutDir, loadAll, effectiveVariants, manifestBucket } = require('../lib/layouts');
 
 const argv = process.argv.slice(2);
 const rootFlag = argv.indexOf('--root');
 const ROOT = rootFlag >= 0 ? path.resolve(argv[rootFlag + 1]) : path.join(__dirname, '..');
-const COMPONENTS_DIR = path.join(ROOT, 'lib', 'components');
+const LAYOUTS_DIR = path.join(ROOT, 'lib', 'layouts');
 // The slot, as the plugin registry recorded it. Absent means the registry has not been built (or
 // the plugin is gone): fail by name rather than write a registry no family can dispatch on.
 const SLOT_FILE = path.join(ROOT, 'lib', 'plugins', 'extension-points.generated.json');
@@ -130,7 +130,7 @@ function resolveOrder(charts) {
 }
 
 function build() {
-  const charts = resolveOrder(loadAll(COMPONENTS_DIR)
+  const charts = resolveOrder(loadAll(LAYOUTS_DIR)
     .filter((m) => m.kernel && manifestBucket(m) === SLOT.bucket)
     .map((m) => ({
       name: m.name,
@@ -138,7 +138,7 @@ function build() {
       form: m.kernel.form === true,
       formHero: m.kernel.formHero === true,
       variants: effectiveVariants(m),
-      dir: componentDir(m, COMPONENTS_DIR),
+      dir: layoutDir(m, LAYOUTS_DIR),
     })));
 
   // Two charts claiming one figure class would make the chart-frame wrap find
@@ -176,7 +176,7 @@ function build() {
   lines.push(`   and its fills, the \`kernel\` block of every ${SLOT.bucket}-bucket component manifest.`);
   lines.push('   Rebuild: node tools/build-chart-registry.js */');
   // Each kernel's address relative to the generated file in `lib/plugins/<plugin>/shared/`: the
-  // folder `componentDir` reports (the plugin's own `kinds/<name>/`), so the registry follows a kind
+  // folder `layoutDir` reports (the plugin's own `kinds/<name>/`), so the registry follows a kind
   // wherever the catalog finds it.
   for (const c of charts) {
     const spec = path.relative(path.dirname(OUT_FILE), path.join(c.dir, `${c.name}.${SLOT.role}`)).split(path.sep).join('/');

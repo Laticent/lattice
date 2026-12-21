@@ -137,7 +137,7 @@ async function openProvider(page: Page, id: string) {
 	await page.getByTestId(`provider-open-${id}`).click();
 }
 
-async function openFoundry(page: Page, tab?: 'Component' | 'Finish' | 'Motion') {
+async function openFoundry(page: Page, tab?: 'Layout' | 'Finish' | 'Motion') {
 	await page.keyboard.press('Escape');
 	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
 	await page.getByRole('menuitem', { name: /Foundry/ }).click();
@@ -207,8 +207,8 @@ for (const p of PROVIDERS) {
 		await expectNotice(page, /Drew it/, { timeout: 30_000 });
 
 		// COMPONENT — the provider answers 402, and the sentence names the provider, not OpenRouter.
-		await openFoundry(page, 'Component');
-		const comp = page.getByRole('textbox', { name: /describe a component/i });
+		await openFoundry(page, 'Layout');
+		const comp = page.getByRole('textbox', { name: /describe a layout/i });
 		await comp.fill('three pricing tiers side by side');
 		await comp.press('Enter');
 		await expectNotice(page, new RegExp(`Your ${p.label} account is out of credits`), { timeout: 30_000 });

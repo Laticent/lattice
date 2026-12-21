@@ -272,7 +272,7 @@ describe('the fence door through the real sandbox', () => {
     for (const root of roots) outside = outside.replace(root, '');
     assert.doesNotMatch(outside, /127\.0\.0\.1/, 'and nowhere outside its roots');
     assert.equal((html.match(/class="qr-figure"/g) || []).length, 1, 'one code: the author\'s, on slide 1; slide 2 has none');
-    const { encode } = require('../../../lib/components/connect/_qr-card/qr-card.js');
+    const { encode } = require('../../../lib/layouts/connect/_qr-card/qr-card.js');
     assert.ok(html.includes(encode('https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'QR code')), 'and it encodes the author\'s link');
     assert.ok(!r.lines.warn.some((l) => /rebuilt by the shipped|raw <section>/.test(l)), r.lines.warn.join('\n'));
     await settle();

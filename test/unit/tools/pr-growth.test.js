@@ -14,9 +14,9 @@ test('classify: each path lands in one row', () => {
   const cases = {
     'engineering/workflow.md': 'docs',
     'CLAUDE.md': 'docs',
-    'lib/components/statement/quote/quote.docs.md': 'docs',
+    'lib/layouts/statement/quote/quote.docs.md': 'docs',
     'examples/deck-class-register.md': 'decks',
-    'lib/components/statement/quote/quote.gallery.md': 'decks',
+    'lib/layouts/statement/quote/quote.gallery.md': 'decks',
     'lib/core/leading-is.js': 'code',
     'docs/src/components/studio/mastro-agent.ts': 'code',
     'docs/src/pages/comparison.astro': 'code',

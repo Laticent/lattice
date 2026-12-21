@@ -122,7 +122,7 @@ describe('settingsMatch — vocabulary', () => {
 	it('keeps a multi-word expansion a PHRASE — `font` is not `type`', () => {
 		// `font: 'type'` would drag in every row that says "as you type"; the entry names the
 		// row actually called Type scale.
-		expect(settingsMatch('font', 'Inline validation Flag unknown components as you type.')).toBe(false);
+		expect(settingsMatch('font', 'Inline validation Flag unknown layouts as you type.')).toBe(false);
 	});
 
 	it('every entry still reaches a row, and none of them opens the panel', () => {

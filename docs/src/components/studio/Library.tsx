@@ -257,7 +257,7 @@ function DeletedButton({ onOpen }: { onOpen?: () => void }) {
 	);
 }
 
-export function Library({ open, onOpenChange, docked, onCollapse, options, activePalette, activeFinish, initialFilter, filterRequest, activeDeckId = null, activeDeckSource, onReplaceSource, onApplyTheme, onApplyFinish, onInsert, onEditTheme, onEditComponent, onEditFinish, onEditMotion, onOpenDeck, onOpenDeleted, onChanged }: {
+export function Library({ open, onOpenChange, docked, onCollapse, options, activePalette, activeFinish, initialFilter, filterRequest, activeDeckId = null, activeDeckSource, onReplaceSource, onApplyTheme, onApplyFinish, onInsert, onEditTheme, onEditLayout, onEditFinish, onEditMotion, onOpenDeck, onOpenDeleted, onChanged }: {
 	open: boolean;
 	onOpenChange: (o: boolean) => void;
 	/** Desktop-Craft: render as a docked left column (plain div, no Sheet portal). Compact: omit →
@@ -292,7 +292,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 	 *  finish). Scenes are deliberately still absent — #1678 has to give them a Library
 	 *  card first, and half a set of actions on one kind is what this fixes. */
 	onEditTheme?: (t: StudioTheme) => void;
-	onEditComponent?: (c: StudioComponent) => void;
+	onEditLayout?: (c: StudioComponent) => void;
 	onEditFinish?: (f: StudioFinish) => void;
 	onEditMotion?: (m: StudioScene) => void;
 	/** "Open as deck" on a deck kept as reference: the shell's own deck import (StudioShell `importDeckFile`), the
@@ -312,7 +312,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 	const landscape = useLandscapePhone();
 	const phone = !docked && (bp === 'mobile' || landscape);
 	const [themes, setThemes] = React.useState<StudioTheme[]>([]);
-	const [components, setComponents] = React.useState<StudioComponent[]>([]);
+	const [components, setLayouts] = React.useState<StudioComponent[]>([]);
 	const [finishes, setFinishes] = React.useState<StudioFinish[]>([]);
 	const [docs, setDocs] = React.useState<RefDocRecord[]>([]);
 	const [backupOpen, setBackupOpen] = React.useState(false);
@@ -405,7 +405,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 				return <T extends { id: string }>(rows: T[]) => (ids.size ? rows.filter((r) => !ids.has(r.id)) : rows);
 			};
 			setThemes(off('theme')(t));
-			setComponents(off('component')(c));
+			setLayouts(off('component')(c));
 			setFinishes(off('finish')(f));
 			setDocs(off('refdoc')(d));
 			setDeckIds(ids);
@@ -1082,7 +1082,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 	function removeTheme(t: StudioTheme) {
 		deleteFromShelf('theme', t.id, t.label);
 	}
-	function removeComponent(c: StudioComponent) {
+	function removeLayout(c: StudioComponent) {
 		deleteFromShelf('component', c.id, `.${c.name}`);
 	}
 	function removeFinish(f: StudioFinish) {
@@ -1235,16 +1235,16 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 					<button type="button" aria-label={`Select .${c.name}`} aria-pressed={sel.has(k)} onClick={() => toggle(k)} className={cn('absolute left-2.5 top-2.5 z-10 grid size-[18px] place-items-center rounded-md border bg-background', sel.has(k) ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]' : 'border-border')}>{sel.has(k) && <Check className="size-3" />}</button>
 					<div className="grid h-[88px] w-full place-content-center bg-[repeating-linear-gradient(45deg,var(--bg-alt),var(--bg-alt)_8px,var(--bg)_8px,var(--bg)_16px)]"><span className="rounded-lg border border-border bg-card px-3 py-1.5 font-mono text-[12px] font-semibold text-[var(--accent)] shadow-sm">.{c.name}</span></div>
 					<div className="p-2.5">
-						<div className="flex items-center gap-1.5 text-[12.5px] font-bold text-[var(--text-heading)]"><span className="truncate">.{c.name}</span><span className="rounded-full border border-[color-mix(in_srgb,var(--text-muted)_30%,transparent)] px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-wide text-[var(--text-muted)]">Component</span>{importedTag(c.origin)}</div>
+						<div className="flex items-center gap-1.5 text-[12.5px] font-bold text-[var(--text-heading)]"><span className="truncate">.{c.name}</span><span className="rounded-full border border-[color-mix(in_srgb,var(--text-muted)_30%,transparent)] px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-wide text-[var(--text-muted)]">Layout</span>{importedTag(c.origin)}</div>
 						{metaLine(<>{c.bucket || 'local'} · scoped · palette-blind</>, { id: c.id, label: `.${c.name}` })}
 						<div className="mt-2.5 flex items-center gap-1.5">
 							<button type="button" onClick={() => onInsert(c.skeleton, c.name, `Inserted .${c.name}.`)} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--accent)_25%,transparent)] bg-[var(--accent-soft)] py-1.5 text-[11.5px] font-semibold text-[var(--accent)]"><Plus className="size-3.5" />Insert</button>
 							{/* Icon-only and in the same slot as the theme card's, so the row reads
 							    the same way whichever kind you are looking at. Four controls is what
 							    the theme card already ships at 390px; this is the fourth, not a fifth. */}
-							{onEditComponent && <button type="button" onClick={() => { onEditComponent(c); onOpenChange(false); }} aria-label={`Edit .${c.name}`} className="flex items-center justify-center rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11.5px] font-semibold text-foreground"><Pencil className="size-3.5" /></button>}
+							{onEditLayout && <button type="button" onClick={() => { onEditLayout(c); onOpenChange(false); }} aria-label={`Edit .${c.name}`} className="flex items-center justify-center rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11.5px] font-semibold text-foreground"><Pencil className="size-3.5" /></button>}
 							<button type="button" disabled={!!busy} onClick={() => shareComponent(c)} aria-label={`Share .${c.name}`} className="flex items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11.5px] font-semibold text-foreground disabled:opacity-50"><Share2 className="size-3.5" /><span className={shareLabel}>Share</span></button>
-							<TrashBtn onClick={() => removeComponent(c)} label={`.${c.name}`} />
+							<TrashBtn onClick={() => removeLayout(c)} label={`.${c.name}`} />
 						</div>
 					</div>
 				</div>
@@ -1445,7 +1445,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 						<div className="grid h-full place-items-center">
 							{/* A zip import can take a few seconds (the plugin sandbox starts); an empty shelf that says nothing reads as a failed import. */}
 							<PanelEmpty icon={<FileBox />} title={busy ?? 'No saved assets yet'}>
-								{busy ? 'This can take a few seconds.' : <>Foundry a theme or a component, or <button type="button" className="font-semibold text-[var(--accent)]" onClick={() => importRef.current?.click()}>import files, photos or a package</button>.</>}
+								{busy ? 'This can take a few seconds.' : <>Foundry a theme or a layout, or <button type="button" className="font-semibold text-[var(--accent)]" onClick={() => importRef.current?.click()}>import files, photos or a package</button>.</>}
 							</PanelEmpty>
 						</div>
 					) : (

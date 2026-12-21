@@ -27,8 +27,8 @@ const {
   isKnownAlign,
   expandAlignClasses,
   deckAlignTokensFor,
-  governedComponent,
-  componentAlign,
+  governedLayout,
+  layoutAlign,
   resolveAlign,
 } = require('../../../lib/core/resolve-align');
 const CATALOG = require('../../../lib/core/align-catalog.generated.js');
@@ -166,8 +166,8 @@ describe('resolve-align', () => {
 
   // ── the component's own declaration ──────────────────────────────────────────
   test('a component with no manifest entry is not governed at all', () => {
-    assert.equal(governedComponent(['quote', 'form']), null);
-    assert.equal(componentAlign('quote'), null);
+    assert.equal(governedLayout(['quote', 'form']), null);
+    assert.equal(layoutAlign('quote'), null);
     assert.equal(resolveAlign({ classes: ['quote', 'form'] }), null,
       'null means the engine stamps nothing and that component is untouched');
   });
@@ -196,8 +196,8 @@ describe('resolve-align', () => {
     assert.equal(resolveAlign({ classes: ['split-panel', 'capstone'] }),
       resolveAlign({ classes: ['split-panel', 'capstone', 'proof'] }));
     assert.equal(resolveAlign({ classes: ['split-panel', 'proof', 'align-top'] }), 'top');
-    assert.equal(componentAlign('split-panel', { classes: ['proof'] }), 'fill');
-    assert.equal(componentAlign('split-panel', {}), 'spread', 'no classes → no byClass');
+    assert.equal(layoutAlign('split-panel', { classes: ['proof'] }), 'fill');
+    assert.equal(layoutAlign('split-panel', {}), 'spread', 'no classes → no byClass');
   });
 
   test('an absent family reads as wide, which is how the engine stamps it', () => {
@@ -234,7 +234,7 @@ describe('resolve-align', () => {
       }
     }
     // …and the catalog is the MANIFESTS, not a hand-kept list beside them.
-    const root = path.join(__dirname, '../../../lib/components');
+    const root = path.join(__dirname, '../../../lib/layouts');
     const fromManifests = {};
     const walk = (dir) => {
       for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -263,7 +263,7 @@ describe('resolve-align', () => {
   // only place a composition is declared. A `var(--align-v, X)` fallback would be exactly
   // that, invisible to the engine and to the catalog.
   test('no component stylesheet carries a --align-v fallback', () => {
-    const root = path.join(__dirname, '../../../lib/components');
+    const root = path.join(__dirname, '../../../lib/layouts');
     const offenders = [];
     const walk = (dir) => {
       for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -285,7 +285,7 @@ describe('resolve-align', () => {
   // field" false, which is a claim this branch makes in five places. So: every governed
   // component must read `--align-v` somewhere in its own stylesheet.
   test('every component that declares a composition actually consumes it', () => {
-    const root = path.join(__dirname, '../../../lib/components');
+    const root = path.join(__dirname, '../../../lib/layouts');
     const styles = {};
     const walk = (dir) => {
       for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

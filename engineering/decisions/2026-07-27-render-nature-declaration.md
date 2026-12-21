@@ -7,10 +7,10 @@ summary: Every visualization declares `render` (svg | hybrid | html) plus a `ren
 
 **Date:** 2026-07-27
 **Status:** Adopted
-**Touches:** `lib/components/manifest.schema.json`, the 14 visualization manifests,
+**Touches:** `lib/layouts/manifest.schema.json`, the 14 visualization manifests,
 `tools/check-render-nature.js` (new), `checkRenderNature` in `tools/check-ownership.js`,
 `tools/build-component-docs.js`, `tools/build-docs-portal.js`, `design/design-system.md`,
-`design/concepts.md`, `lib/components/chart/_chart-family/chart-family.docs.md`
+`design/concepts.md`, `lib/layouts/chart/_chart-family/chart-family.docs.md`
 
 ---
 

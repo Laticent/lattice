@@ -15,7 +15,7 @@ Open the relevant file before starting work. Only load what the current task nee
 | Task | Load |
 |------|------|
 | **Understanding the catalog** — function families, forms, substances, the component model | [design-system.md](./design-system.md) — the canonical four-layer model |
-| Writing or editing slide content | [design.md](./design-principles.md) + `lib/components/<name>/<name>.docs.md` per component |
+| Writing or editing slide content | [design.md](./design-principles.md) + `lib/layouts/<name>/<name>.docs.md` per component |
 | **Picking a component** by purpose (the *what kind of slide*) | [design-system.md §3](./design-system.md#3-the-7-functions) — function families table |
 | **Cross-cutting authoring patterns** (eyebrow, subtitle, key-insight, state markers, dark/mirror/numbered, etc.) | [../lib/base/base.docs.md](../lib/base/base.docs.md) |
 | Scaffolding a new slide from a known component | `lattice layouts skeleton <component>` (`npm run new:slide <component>` in a clone); `lattice layouts` lists every shipped component with its capacity |

@@ -56,10 +56,10 @@ describe('Editor and its known component names', () => {
 	beforeAll(loadStudioPanels);
 
 	it('keeps the same editor element and view when the known names arrive', () => {
-		const { container, rerender } = render(<Editor value={DECK} onChange={() => {}} knownComponents={[]} />);
+		const { container, rerender } = render(<Editor value={DECK} onChange={() => {}} knownLayouts={[]} />);
 		const el = container.querySelector('.cm-content');
 		const view = viewOf(el);
-		rerender(<Editor value={DECK} onChange={() => {}} knownComponents={['kpi', 'title']} />);
+		rerender(<Editor value={DECK} onChange={() => {}} knownLayouts={['kpi', 'title']} />);
 		const after = container.querySelector('.cm-content');
 		expect(after, 'the editor DOM must not be replaced').toBe(el);
 		expect(viewOf(after)).toBe(view);
@@ -75,10 +75,10 @@ describe('Editor and its known component names', () => {
 		const counts: Array<{ total: number; fixable: number } | null> = [];
 		const onLintCounts = (c: { total: number; fixable: number } | null) => counts.push(c);
 		const deck = '<!-- @meta{class=kpix} -->\n\n# One\n';
-		const { container, rerender } = render(<Editor value={deck} onChange={() => {}} knownComponents={['kpi', 'title']} lintVocab={lintVocab} onLintCounts={onLintCounts} />);
+		const { container, rerender } = render(<Editor value={deck} onChange={() => {}} knownLayouts={['kpi', 'title']} lintVocab={lintVocab} onLintCounts={onLintCounts} />);
 		// Let the first pass start: it now waits on the first slide, which records the wait.
 		await act(() => vi.waitFor(() => expect(slide.waited, 'the first lint pass started').toBe(true), { timeout: 10_000 }));
-		rerender(<Editor value={deck} onChange={() => {}} knownComponents={[]} lintVocab={lintVocab} onLintCounts={onLintCounts} />);
+		rerender(<Editor value={deck} onChange={() => {}} knownLayouts={[]} lintVocab={lintVocab} onLintCounts={onLintCounts} />);
 		await act(() => vi.waitFor(() => expect(counts.at(-1), 'validation off reports a clean editor').toEqual({ total: 0, fixable: 0 }), { timeout: 10_000 }));
 		// The first slide shows; the old pass resumes and loads the lint core. Wait for the core, then let the pass finish.
 		slide.show();

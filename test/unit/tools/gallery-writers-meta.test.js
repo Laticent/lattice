@@ -11,8 +11,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { injectDark } = require('../../../tools/build-galleries.js');
-const { galleryPlan } = require('../../../tools/build-component-docs.js');
-const { loadAll } = require('../../../lib/components');
+const { galleryPlan } = require('../../../tools/build-layout-docs.js');
+const { loadAll } = require('../../../lib/layouts');
 const { createEngine } = require('../../../lib/engine');
 
 test('every slide setting a generator writes is a record', () => {

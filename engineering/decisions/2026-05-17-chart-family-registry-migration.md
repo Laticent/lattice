@@ -82,7 +82,7 @@ import). Net runtime bundle change: ~480 KB → ~795 KB → ~804 KB.
   `applyToDom` is a big enough change that bundling it with phase 1
   would make the diff hard to review. Phase 2 also gets the chance
   to delete the runtime-local radar/quadrant kernels by routing
-  through the shared `lib/components/radar` and `lib/components/quadrant`
+  through the shared `lib/layouts/radar` and `lib/layouts/quadrant`
   modules (which the HTML kernel already uses).
 
 - **Other transformers.** `roadmap`, `journey`, `word-cloud` still

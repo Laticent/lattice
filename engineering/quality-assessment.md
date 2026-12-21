@@ -65,7 +65,7 @@ node tools/quality-assessment.js --check --only dead-code   # knip alone, ~5 s: 
   and defends, exactly like a perf re-bless.
 - **The area rows** (`tools/quality-areas.js`) cover what the global rows don't: JS, TS, TSX and CSS in `lib/`,
   `tools/`, the tests, the Studio and the docs site (`docs/src`), `docs/scripts`, `docs/e2e`, `desktop/scripts`
-  and `lattice.js`. One row per area (`lib/core`, `lib/plugins`, `lib/components`, `lib/base`, `lib/authoring`,
+  and `lattice.js`. One row per area (`lib/core`, `lib/plugins`, `lib/layouts`, `lib/base`, `lib/authoring`,
   `lib/export`, `lib/runtime`, `lib/engine`, `lib/other`, `cli`, `studio`, `site`, `tools`, `tests`), each with:
   `clones` and `duplicatedLines` (jscpd, 50 tokens, 5 lines), `complexOver15` and `worstComplexity`
   (`complexity-report.js`, which reads TS through oxc), `cycles` (`.dependency-cruiser.cjs` for `lib/` and `tools/`,
@@ -117,7 +117,7 @@ npx knip                 # reads knip.jsonc
 not write, which `knip.jsonc` ignores too), as well as minified and generated files.
 
 **Structural coupling / cycles / boundaries.** `.dependency-cruiser.cjs`
-derives the bucket list from `lib/components/` *at config-load time* rather
+derives the bucket list from `lib/layouts/` *at config-load time* rather
 than hardcoding it — CLAUDE.md's own "12 component buckets" line has already
 drifted from the live filesystem once (there are 13 today; `connect` isn't
 in the doc). A hardcoded regex here would rot the same way. The boundary
@@ -129,7 +129,7 @@ rules:
   `lib/transformers`, but never another bucket's *named* component directly.
 - `core-no-component-imports` (error) — `lib/core` primitives are meant to
   be component-agnostic (`engineering/architecture.md`); a `lib/core` module
-  importing from `lib/components` inverts that.
+  importing from `lib/layouts` inverts that.
 - `kernel-no-transformer-imports` (warn) — `lib/transformers` is the
   adapter/registry layer that wires kernels into render paths; a kernel
   importing *from* it would invert the wiring.

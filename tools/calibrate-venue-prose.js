@@ -15,7 +15,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { resolveChrome } = require('./lib/resolve-chrome');
-const { loadAll, manifestBucket } = require('../lib/components');
+const { loadAll, manifestBucket } = require('../lib/layouts');
 const { splitSample, render, VENUE_CLASS } = require('./audit-reading-size');
 const { SIZE_ALIAS } = require('./lib/calibrate-core');
 const { fillSlot } = require('./lib/venue-prose-fill');
@@ -45,7 +45,7 @@ async function measure(browser, m, family, register) {
       keys.push([venue, n]);
     }
   }
-  const { html, dir } = await render(`---\npalette: indaco\n---\n\n${slides.join('\n---\n\n')}`, `${m.name}-${family}`, path.join(ROOT, 'lib/components', manifestBucket(m), m.name), SIZE_ALIAS[family]);
+  const { html, dir } = await render(`---\npalette: indaco\n---\n\n${slides.join('\n---\n\n')}`, `${m.name}-${family}`, path.join(ROOT, 'lib/layouts', manifestBucket(m), m.name), SIZE_ALIAS[family]);
   const page = await browser.newPage();
   try {
     await page.goto(`file://${html}`, { waitUntil: 'networkidle0', timeout: 300000 });
@@ -95,7 +95,7 @@ async function main() {
   if (args.includes('--json')) process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
   if (args.includes('--write')) {
     for (const m of manifests) {
-      const file = path.join(ROOT, 'lib/components', manifestBucket(m), m.name, `${m.name}.manifest.json`);
+      const file = path.join(ROOT, 'lib/layouts', manifestBucket(m), m.name, `${m.name}.manifest.json`);
       const j = JSON.parse(fs.readFileSync(file, 'utf8'));
       j.venueCapacity.prose.families = { ...j.venueCapacity.prose.families, ...Object.fromEntries(Object.entries(result[m.name]).map(([fam, f]) => [fam, {
         row: Object.fromEntries(VENUES.map((v, i) => [v, f.row[i]])),

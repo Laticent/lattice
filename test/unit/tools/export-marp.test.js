@@ -297,14 +297,14 @@ describe('export-marp bundle (end-to-end)', () => {
 
   test('ships the agent kit by default (AGENTS.md + the catalog under agent/)', () => {
     assert.ok(fs.existsSync(path.join(dest, 'AGENTS.md')), 'AGENTS.md present');
-    const cat = path.join(dest, 'agent', 'components.json');
-    assert.ok(fs.existsSync(cat), 'agent/components.json present');
+    const cat = path.join(dest, 'agent', 'layouts.json');
+    assert.ok(fs.existsSync(cat), 'agent/layouts.json present');
     const agents = fs.readFileSync(path.join(dest, 'AGENTS.md'), 'utf8');
     assert.match(agents, /split-headings\.md/, "AGENTS.md names this bundle's deck");
-    assert.match(agents, /agent\/components\.json/);
+    assert.match(agents, /agent\/layouts\.json/);
     assert.match(agents, /capacity/i);
     const catalog = JSON.parse(fs.readFileSync(cat, 'utf8'));
-    assert.ok(Array.isArray(catalog.components) && catalog.components.length > 0, 'catalog has components');
+    assert.ok(Array.isArray(catalog.layouts) && catalog.layouts.length > 0, 'catalog has components');
     assert.match(fs.readFileSync(path.join(dest, 'README.md'), 'utf8'), /Extend it with an AI agent/);
   });
 

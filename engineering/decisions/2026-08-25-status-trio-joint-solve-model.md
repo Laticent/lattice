@@ -145,7 +145,7 @@ the signal. Depth is a fine-tuning axis, not the solve.
 not a depth — it was inking in **`--text-heading` on a state-hued ground** instead of the state
 hue on a tint of itself. `tools/composed-contrast.js`'s `pillStop()` models it. The kpi pill is
 the sibling component and still carries the old shape: `--pill-fg: var(--warn)` on
-`--pill-bg: var(--warn-bg)` (`lib/components/evidence/kpi/kpi.styles.css:305–307`, `:343–345`,
+`--pill-bg: var(--warn-bg)` (`lib/layouts/evidence/kpi/kpi.styles.css:305–307`, `:343–345`,
 `:409–411`).
 
 `.chart-status` is a GRADIENT, and its two stops are `18% light / 42% dark` at 0% and

@@ -42,7 +42,7 @@ also need `npm run build` first. `npm run build:check` is 14s for comparison.
 
 - `check:responsive` — `chart-responsiveness.test.js:118` calls the tool's own exported
   `findViolations` over a byte-identical file set (both do
-  `execSync('ls lib/components/chart/*/*.css')`). That test is inside `npm test`, which runs
+  `execSync('ls lib/layouts/chart/*/*.css')`). That test is inside `npm test`, which runs
   in `ci.yml` and on pre-push. Wiring the CLI would add zero coverage.
 - `equiv:check` — `slice-equivalence-baseline.test.js:26` imports the harness and runs the
   full sweep in the unit tier. **This was fixed one day before the audit** (#1970,

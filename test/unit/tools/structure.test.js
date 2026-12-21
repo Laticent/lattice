@@ -24,7 +24,7 @@ test('the part map: folders, the plugin split, schemas, libraries and the specif
   assert.equal(partOf('lib/plugins/host.js').name, 'lib/plugins');
   assert.equal(partOf('lib/plugins/mermaid/shared/render-diagrams.js').name, 'lib/plugins/mermaid');
   assert.equal(partOf('lib/plugins/mermaid/shared/render-diagrams.js').plugin, true);
-  assert.equal(partOf('lib/components/manifest.schema.json').name, 'lib/schemas');
+  assert.equal(partOf('lib/layouts/manifest.schema.json').name, 'lib/schemas');
   assert.equal(partOf('docs/src/lib/segno/read.ts').name, '@laticent/segno');
   assert.equal(partOf('docs/src/lib/front-matter.ts').name, 'site/lib');
   assert.equal(partOf('docs/src/components/studio/StudioShell.tsx').name, 'site/studio');
@@ -62,11 +62,11 @@ test('an upward import fails, and names both ends and their layers', () => {
 
 test('a loop between two parts on one layer fails, though neither import points up', () => {
   const r = run(graph([
-    ['lib/components/x.js', ['lib/forms/y.js']],
-    ['lib/forms/y.js', ['lib/components/x.js']],
+    ['lib/layouts/x.js', ['lib/forms/y.js']],
+    ['lib/forms/y.js', ['lib/layouts/x.js']],
   ]));
   assert.equal(r.upward.length, 0);
-  assert.deepEqual(r.loops.map((l) => l.members), [['lib/components', 'lib/forms']]);
+  assert.deepEqual(r.loops.map((l) => l.members), [['lib/forms', 'lib/layouts']]);
   assert.equal(structureProblems(r).length, 1);
 });
 
@@ -167,11 +167,11 @@ test('a seam is proved by its whole path: a borrowed base name, or a substring o
 
 test('a seam inside a plugin folder does not exempt the plugin: its reach needs a sanction', () => {
   const g = graph([
-    ['lib/plugins/math/shared/table.generated.js', ['lib/components/x.js']],
-    ['lib/components/x.js', []],
+    ['lib/plugins/math/shared/table.generated.js', ['lib/layouts/x.js']],
+    ['lib/layouts/x.js', []],
   ]);
   assert.equal(run(g, { pluginSanctioned: {} }).pluginOut.length, 1);
-  const one = { 'lib/plugins/math -> lib/components': { why: 'reason', edges: ['lib/plugins/math/shared/table.generated.js -> lib/components/x.js'] } };
+  const one = { 'lib/plugins/math -> lib/layouts': { why: 'reason', edges: ['lib/plugins/math/shared/table.generated.js -> lib/layouts/x.js'] } };
   assert.deepEqual(run(g, { pluginSanctioned: one }).pluginOut, []);
   assert.deepEqual(structureProblems(run(g, { pluginSanctioned: one })), []);
   const stale = run(graph([['lib/core/a.js', []]]), { pluginSanctioned: one });

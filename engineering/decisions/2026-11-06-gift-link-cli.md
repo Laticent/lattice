@@ -138,7 +138,7 @@ with crop marks in the margins, using `pdf-lib`; it leaves Lattice's own export 
 
 ## 5. The card, as a Lattice deck
 
-- **Already there:** a QR encoder (`lib/components/*/_qr-card/`, used by the `contact` layout,
+- **Already there:** a QR encoder (`lib/layouts/*/_qr-card/`, used by the `contact` layout,
   whose `qr: url` mode encodes just a link).
 - **Missing: a business-card page size.** Sizes live in one registry, `lib/core/sizes.js`, which
   says a canvas we do not ship "is a request to add an entry here". Add `card` (US 3.5 × 2 in)
@@ -153,7 +153,7 @@ with crop marks in the margins, using `pdf-lib`; it leaves Lattice's own export 
 
 **Built (2026-11-10).** The sizes are `card` (1050 x 600 px, exactly 7:4) and `card-iso`
 (850 x 550 px, exactly 17:11) in `lib/core/sizes.js`, not offered in the slide-size pickers. The
-component is `lib/components/connect/gift-card/`, on the shared QR-card kernel beside `contact`
+component is `lib/layouts/connect/gift-card/`, on the shared QR-card kernel beside `contact`
 and `wifi`. The link is written inside a code span (so Markdown cannot read an underscore in the
 token as emphasis) and goes into the QR only; it is never printed as text. Its small text is sized
 as a share of the card's width, not by the `--fs-*` roles, which are tuned for projection and came

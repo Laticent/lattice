@@ -9,7 +9,7 @@
 //
 // WHERE. `/guides/cli/` → `/guides/cli.md`, and the page links it in its <head> with
 // `<link rel="alternate" type="text/markdown">` so a crawler can find it from the page. One
-// exception: `/components/` already has a Markdown twin, `/components.md`, which
+// exception: `/layouts/` already has a Markdown twin, `/layouts.md`, which
 // tools/build-docs-portal.js generates as the whole component reference; it is linked, never
 // overwritten.
 //
@@ -108,11 +108,11 @@ const REPO = path.join(HERE, '..', '..');
  * A component page's twin is its `<name>.docs.md`, verbatim: the canonical agent-facing doc
  * (HARD RULE #6), which the page renders alongside a live specimen that has no text form.
  */
-export function componentDoc(route, repo = REPO) {
-	const m = route.match(/^\/components\/([^/]+)\/([^/]+)\/$/);
+export function layoutDoc(route, repo = REPO) {
+	const m = route.match(/^\/layouts\/([^/]+)\/([^/]+)\/$/);
 	if (!m) return null;
 	const [, bucket, name] = m;
-	for (const dir of [`lib/components/${bucket}/${name}`, `lib/plugins/chart-family/kinds/${name}`]) {
+	for (const dir of [`lib/layouts/${bucket}/${name}`, `lib/plugins/chart-family/kinds/${name}`]) {
 		const file = path.join(repo, dir, `${name}.docs.md`);
 		if (fs.existsSync(file)) return rebaseLinks(fs.readFileSync(file, 'utf8'), `${dir}/${name}.docs.md`).replace(/\s*$/, '\n');
 	}
@@ -134,8 +134,8 @@ export function rebaseLinks(md, sourcePath) {
 		if (/^([a-z][a-z0-9+.-]*:|#|\/)/i.test(href)) return href; // absolute, an anchor, or site-rooted
 		const [file, anchor = ''] = href.split(/(?=#)/);
 		const repoPath = path.posix.normalize(path.posix.join(fromDir, file));
-		const doc = repoPath.match(/^lib\/components\/([^/]+)\/([^/]+)\/\2\.docs\.md$/) ?? repoPath.match(/^lib\/plugins\/chart-family\/kinds\/([^/]+)\/\1\.docs\.md$/);
-		if (doc) return doc.length === 3 ? `/components/${doc[1]}/${doc[2]}.md${anchor}` : `/components/chart/${doc[1]}.md${anchor}`;
+		const doc = repoPath.match(/^lib\/layouts\/([^/]+)\/([^/]+)\/\2\.docs\.md$/) ?? repoPath.match(/^lib\/plugins\/chart-family\/kinds\/([^/]+)\/\1\.docs\.md$/);
+		if (doc) return doc.length === 3 ? `/layouts/${doc[1]}/${doc[2]}.md${anchor}` : `/layouts/chart/${doc[1]}.md${anchor}`;
 		return `${REPO_BLOB}${repoPath}${anchor}`;
 	};
 	// Fenced blocks are set aside whole. In the rest, ONE left-to-right scan: a code span or a
@@ -152,7 +152,7 @@ export function rebaseLinks(md, sourcePath) {
 export function pageToMarkdown(html, route = '') {
 	const tree = fromHtml(html);
 	if (!select('meta[property="og:type"][content="article"]', tree)) return null;
-	const fromSource = componentDoc(route);
+	const fromSource = layoutDoc(route);
 	if (fromSource) return fromSource;
 	const main = select('main', tree);
 	if (!main) return null;

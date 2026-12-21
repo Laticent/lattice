@@ -877,12 +877,12 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 
 	// The Q3 deck's components, classified so the (no-AI) suggester can propose a Bottom-line set.
 	const q3Catalog = [
-		{ name: 'title', bucket: 'anchor', description: '', skeleton: '', function: 'anchor', form: 'bookend' },
-		{ name: 'agenda', bucket: 'progression', description: '', skeleton: '', function: 'progression', form: 'list' },
-		{ name: 'kpi', bucket: 'evidence', description: '', skeleton: '', function: 'evidence', form: 'metric' },
-		{ name: 'quote', bucket: 'connect', description: '', skeleton: '', function: 'statement', form: 'pull' },
-		{ name: 'stats', bucket: 'evidence', description: '', skeleton: '', function: 'evidence', form: 'metric' },
-		{ name: 'closing', bucket: 'anchor', description: '', skeleton: '', function: 'anchor', form: 'bookend' },
+		{ name: 'title', bucket: 'anchor', description: '', skeleton: '', purpose: 'anchor', frame: 'bookend' },
+		{ name: 'agenda', bucket: 'progression', description: '', skeleton: '', purpose: 'progression', frame: 'list' },
+		{ name: 'kpi', bucket: 'evidence', description: '', skeleton: '', purpose: 'evidence', frame: 'metric' },
+		{ name: 'quote', bucket: 'connect', description: '', skeleton: '', purpose: 'statement', frame: 'pull' },
+		{ name: 'stats', bucket: 'evidence', description: '', skeleton: '', purpose: 'evidence', frame: 'metric' },
+		{ name: 'closing', bucket: 'anchor', description: '', skeleton: '', purpose: 'anchor', frame: 'bookend' },
 	];
 
 	it('previewing a reader view reshapes the Compose preview, and clears back to full', async () => {

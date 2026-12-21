@@ -617,7 +617,7 @@ behavior, not an edge case waiting for an author to find it.
    `title silent spectrum` and `closing silent spectrum`.
 3. *"`divider.manifest.json:39`."* The frame manifests contain no `_paginate` at all
    (`grep -rn "_paginate" lib/forms/frame/` is empty); that line is in the COMPONENT manifest,
-   `lib/components/anchor/divider/divider.manifest.json`. A citation naming the wrong file of
+   `lib/layouts/anchor/divider/divider.manifest.json`. A citation naming the wrong file of
    two with the same basename reads as precision and carries none.
 
 **So the mark IS measurable, and here it is.** `premise`, a sovereign frame, `paginate: true`,

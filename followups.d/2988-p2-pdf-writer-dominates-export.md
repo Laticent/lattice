@@ -15,7 +15,7 @@ deferred: off-path — the vector PDF writer is main's (#2928), measured as slow
   P2 · [no ticket] make the in-page vector PDF writer (composePdfInPage) faster on large decks
        why now   — Owner, 2026-11-17: "we want this to be performant". PR 2988's performance pass timed
                    the CLI export phase by phase (a temporary mark at each phase; same machine). On
-                   lib/components/legal/legal.gallery.md at --size square (40 slides) the export took
+                   lib/layouts/legal/legal.gallery.md at --size square (40 slides) the export took
                    about 64 s at the PR's merge base (0e3c72921) and on its branch alike, and the PDF
                    writer took 54.5 s of it (85%): about 1.4 s a slide. The PR's own fit-and-split loop
                    took 4.8 s (8%), four rounds of about 1 s, most of it the page reload each round.

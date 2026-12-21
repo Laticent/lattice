@@ -1,5 +1,5 @@
 ---
-title: Ship your component
+title: Ship your layout
 description: The files, the gates, and the list that says a layout is finished.
 ---
 
@@ -10,7 +10,7 @@ rendering rather than guessed. This page is that list.
 ## What ships
 
 ```text
-lib/components/<bucket>/takeaway/
+lib/layouts/<bucket>/takeaway/
   takeaway.manifest.json      ← you write this
   takeaway.styles.css         ← you write this
   takeaway.transform.js       ← only if the DOM has to be rebuilt
@@ -45,7 +45,7 @@ defined by what the author writes or by the domain.
 - [ ] The `function.form` pair is one the system already sanctions.
 - [ ] `description` is a real sentence about when to reach for this.
 - [ ] Three to five `tags`, each from `TAG_GROUPS` in
-      `lib/components/index.js` and each shared with another component.
+      `lib/layouts/index.js` and each shared with another component.
 - [ ] `slots` name every part, with a selector and a description each.
 - [ ] `skeleton` is the smallest usable slide.
 - [ ] `sample` is real prose, not placeholder text.
@@ -86,8 +86,8 @@ layout** — `numbered`, `four`, `three`.
 ## The commands
 
 ```bash
-npm run new:component -- takeaway --bucket statement \
-  --function statement --form canvas --substance structure
+npm run new:layout -- takeaway --bucket statement \
+  --purpose statement --frame canvas --content structure
 
 npm run preview -- examples/takeaway.md      # fast visual loop
 npm run lint:deck -- examples/takeaway.md    # check against the catalog
@@ -101,4 +101,4 @@ npm test                                     # the unit suite
 - Give it colors that are yours: [Theme anatomy](/craft/themes/anatomy/).
 - Give the deck atmosphere: [Finish anatomy](/craft/finishes/anatomy/).
 - Browse what already exists before building more:
-  [the component reference](/components/).
+  [the layout reference](/layouts/).

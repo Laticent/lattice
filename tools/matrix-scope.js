@@ -13,7 +13,7 @@ const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 const { matrixScope } = require('../lib/conformance/changed-paths');
 const { REFERENCE_THEMES } = require('./lib/matrix-settings');
-const { loadAll } = require('../lib/components');
+const { loadAll } = require('../lib/layouts');
 
 /** The scope, with local components limited to ones the catalog knows (a deleted folder is no cell). */
 function scopeFor(paths, known) {

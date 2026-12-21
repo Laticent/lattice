@@ -22,12 +22,12 @@
 //   - specimenVoice=true forbids ANY debt entry for that component
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 const {
   galleryPlan,
   stressDocOf,
   expectedGallerySlideCount,
-} = require('../../../tools/build-component-docs');
+} = require('../../../tools/build-layout-docs');
 const { elementWordCounts } = require('../../../lib/authoring/prose-budgets');
 const { countPrimaryCollection } = require('../../../lib/authoring/lint-core');
 const { ownClassOf } = require('../../helpers/slide-class.js');

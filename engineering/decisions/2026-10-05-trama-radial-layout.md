@@ -195,7 +195,7 @@ breaks, which shrank the type and the hub value under a hyphenated name; that is
 `GLYPH_UPPER_FONTS` pins, so a face swap fails `checkFontMetricsPin`, and
 `npm run fonts:measure` now re-measures `HAND_ADVANCE` beside `GLYPH_UPPER` and fails
 `--check` on an entry that under-counts. It lives in `lib/core`, not beside `GLYPH_UPPER`,
-because `lib/core` may not import `lib/components` (`.dependency-cruiser.cjs`).
+because `lib/core` may not import `lib/layouts` (`.dependency-cruiser.cjs`).
 `test/unit/components/hub-spoke.test.js` pins the estimate between 1.00× and 1.06× of 13
 measured strings.
 

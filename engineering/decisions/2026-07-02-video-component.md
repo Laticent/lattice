@@ -3,7 +3,7 @@ status: shipped
 summary: A `video` component (imagery bucket) that renders a static poster + play badge + provider label + scannable QR/link — never a live iframe inside the slide — so it works identically in PDF/PPTX/HTML; posters come from an author override or a build-time oEmbed fetch cached to disk, keeping render offline-deterministic
 last-updated: 2026-09-13
 companion:
-  - ../../lib/components/imagery/image/image.manifest.json
+  - ../../lib/layouts/imagery/image/image.manifest.json
   - ../../lib/engine/qr.js
   - ./2026-07-01-qr-authoring-grammar.md
   - ./2026-07-02-video-overlay-playback.md
@@ -45,7 +45,7 @@ carry.
 ## Shape
 
 - **Bucket / axes:** `imagery` (mirrors `image`). Function `imagery`, a canvas-ish
-  form. New component `lib/components/imagery/video/`.
+  form. New component `lib/layouts/imagery/video/`.
 - **Authoring** mirrors the QR postfix-key grammar
   (`2026-07-01-qr-authoring-grammar.md`) the QR variants already use:
 
@@ -68,7 +68,7 @@ carry.
   spacing via gap/padding only (#20); fixed-contrast QR chip via the same
   `--qr-paper`/`--qr-ink` token-with-fallback the QR variants use (#3-exempt).
 - **Transform:** a code transform in `lib/transformers/video.js` + kernel under
-  `lib/components/imagery/video/`, registered in the shared registry so it runs
+  `lib/layouts/imagery/video/`, registered in the shared registry so it runs
   on every render path (#1). Reuses the QR-card parse helpers where they fit.
 
 ## Compositions (from a parallel design exploration)

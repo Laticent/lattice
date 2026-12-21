@@ -33,8 +33,8 @@ source: https://github.com/Laticent/lattice/pull/3893
                    the `quadrant` plot uses about a third of the slide's width; `roadmap` date
                    pills sit at the far end of each column from its header; `verdict-grid`
                    leaves dead space below its cards.
-       where     — lib/components/statement/split-panel/split-panel.styles.css (the `metric`
-                   panel's dark-mode surface token); lib/components/anchor/closing/ (the body
+       where     — lib/layouts/statement/split-panel/split-panel.styles.css (the `metric`
+                   panel's dark-mode surface token); lib/layouts/anchor/closing/ (the body
                    paragraph's font-style).
        repro     — the Studio Welcome deck (docs/src/components/studio/decks.ts, DECKS[0]),
                    slides 3 and 6, rendered with `-p cuoio-dark`; compare with `-p cuoio`.

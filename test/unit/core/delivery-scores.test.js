@@ -21,7 +21,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { narrateChartScript } = require('../../../lib/core/chart-narration.js');
-const { componentDir, loadAll } = require('../../../lib/components');
+const { layoutDir, loadAll } = require('../../../lib/layouts');
 const { gestureOf } = require('../../../lib/core/gesture.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
@@ -30,8 +30,8 @@ const DELIVERIES = ['restrained', 'expressive', 'somber'];
 const bless = process.env.UPDATE_DELIVERY_SCORES === '1';
 
 function firstBoundSlide(m) {
-	// Found by folder (`componentDir`): a third of the manifests declare no `bucket`, and a chart kind lives in its plugin.
-	const file = path.join(componentDir(m), `${m.name}.gallery.md`);
+	// Found by folder (`layoutDir`): a third of the manifests declare no `bucket`, and a chart kind lives in its plugin.
+	const file = path.join(layoutDir(m), `${m.name}.gallery.md`);
 	if (!fs.existsSync(file)) return null;
 	const src = fs.readFileSync(file, 'utf8');
 	const fm = src.match(/^---\n[\s\S]*?\n---\n/)[0];
@@ -83,7 +83,7 @@ const { JSDOM } = require('jsdom');
 const parser = new new JSDOM('').window.DOMParser();
 
 function galleryOf(m) {
-	const file = path.join(componentDir(m), `${m.name}.gallery.md`);
+	const file = path.join(layoutDir(m), `${m.name}.gallery.md`);
 	return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
 }
 

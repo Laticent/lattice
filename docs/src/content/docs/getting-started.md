@@ -145,6 +145,5 @@ image sets, packages — is a recipe in [Using the command line](/guides/cli/).
   settings work, and the Markdown underneath.
 - [Themes & palettes](/guides/themes/) — pick a palette, or author your
   own.
-- [Component reference](/components/) — every layout (a *component*, in
-  the catalog's vocabulary), each slot and modifier, browsable in any
-  palette.
+- [Layout reference](/layouts/) — every layout, each slot and
+  modifier, browsable in any palette.

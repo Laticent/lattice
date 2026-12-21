@@ -27,7 +27,7 @@ export function ComponentNavIsland({
 }) {
 	const { query, lens: lensId } = useBrowserStore();
 	const index = React.useMemo(() => makeSearchIndex(catalog), [catalog]);
-	const href = (it: CatalogItem) => joinBase(base, `components/${it.bucket}/${it.name}/`);
+	const href = (it: CatalogItem) => joinBase(base, `layouts/${it.bucket}/${it.name}/`);
 
 	React.useEffect(() => {
 		rehydrateFromStorage();
@@ -67,14 +67,14 @@ export function ComponentNavIsland({
 	};
 
 	return (
-		<nav className="lx-ui flex h-full min-h-0 flex-col" aria-label="Components">
+		<nav className="lx-ui flex h-full min-h-0 flex-col" aria-label="Layouts">
 			<div className="border-b border-border p-3">
-				<SearchControls query={query} lens={lensId} lenses={lenses} count="" size="sm" searchPlaceholder="Search components…" />
+				<SearchControls query={query} lens={lensId} lenses={lenses} count="" size="sm" searchPlaceholder="Search layouts…" />
 			</div>
 			<ScrollArea className="min-h-0 flex-1">
 				<div className="px-2 pb-6 pt-2">
 					<a
-						href={joinBase(base, 'components/')}
+						href={joinBase(base, 'layouts/')}
 						aria-current={current === null ? 'page' : undefined}
 						data-nav={current === null ? 'all-active' : 'all'}
 						className={
@@ -83,13 +83,13 @@ export function ComponentNavIsland({
 								: 'mb-1 block rounded-md px-2.5 py-[7px] text-[13px] font-semibold no-underline'
 						}
 					>
-						All components
+						All layouts
 					</a>
 					{ranked ? (
 						ranked.length ? (
 							<ul className="m-0 list-none p-0">{ranked.map(navLink)}</ul>
 						) : (
-							<p className="px-2.5 py-3 text-[13px] text-muted-foreground">No components match.</p>
+							<p className="px-2.5 py-3 text-[13px] text-muted-foreground">No layouts match.</p>
 						)
 					) : (
 						groupBy(catalog, lens).map((g) => (

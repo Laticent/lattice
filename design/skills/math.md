@@ -95,7 +95,7 @@ can use is KaTeX's (<https://katex.org/docs/supported.html>).
 <!-- repo-only -->
 - **Plugin source:** the grammar is `lib/plugins/math/math.syntax.mjs`; KaTeX is vendored in
   `lib/plugins/math/vendor/`.
-- **Live examples:** `lib/components/math/math/math.gallery.md`, and the demo decks
+- **Live examples:** `lib/layouts/math/math/math.gallery.md`, and the demo decks
   `examples/math-bare-equation.md`, `examples/math-split-structure.md`,
   `examples/math-form-frame.md`.
 <!-- /repo-only -->

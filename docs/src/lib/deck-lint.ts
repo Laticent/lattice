@@ -106,7 +106,7 @@ export function slideRanges(src: string): Array<{ from: number; to: number }> {
 /** The COMPONENT of a `_class` payload — its first token, tolerating trailing modifiers
  *  (`kpi dark scale-xl` → `kpi`). A pane layout (`columns ratio-60-40`, `rows`) names no component:
  *  its panes do (lib/core/pane-spec.js `classLayout`). */
-function componentOf(payload: string): string {
+function layoutOf(payload: string): string {
 	const first = String(payload ?? '').trim().split(/\s+/)[0] ?? '';
 	return first === 'columns' || first === 'rows' ? '' : first;
 }
@@ -120,22 +120,22 @@ function componentOf(payload: string): string {
  * winning directive's own line collapses it back to the literal directives an author wrote,
  * which is what this function has always returned and what `issues` counts.
  */
-export function usedComponents(src: string): string[] {
+export function usedLayouts(src: string): string[] {
 	const seen = new Set<number>();
 	const out: string[] = [];
 	for (const d of slideClassDirectives(String(src ?? ''))) {
 		if (!d?.payload || seen.has(d.line)) continue;
 		seen.add(d.line);
-		const name = componentOf(d.payload);
+		const name = layoutOf(d.payload);
 		if (name) out.push(name);
 	}
 	return out;
 }
 
 /** Component names used in the source that are NOT in the known set. */
-export function unknownComponents(src: string, known: Iterable<string>): string[] {
+export function unknownLayouts(src: string, known: Iterable<string>): string[] {
 	const set = new Set(known);
-	return usedComponents(src).filter((n) => !set.has(n));
+	return usedLayouts(src).filter((n) => !set.has(n));
 }
 
 /** How many lines of `src` are a pane marker alone on its line, in any spelling: `_pane:`, the `pane:` alias, a record
@@ -166,7 +166,7 @@ export function slideClass(slideSrc: string): string {
 	if (found.length) {
 		const payload = found[found.length - 1].payload;
 		if (/(?:^|\s)(?:columns|rows)(?:\s|$)/.test(payload)) return 'panes';
-		return componentOf(payload) || (panes ? 'panes' : 'content');
+		return layoutOf(payload) || (panes ? 'panes' : 'content');
 	}
 	return panes ? 'panes' : 'content';
 }
@@ -229,7 +229,7 @@ export function slideClasses(texts: readonly string[]): string[] {
 		const panes = paneMarkerLines(t) >= 2;
 		if (!payload) return panes ? 'panes' : 'content';
 		if (/(?:^|\s)(?:columns|rows)(?:\s|$)/.test(payload)) return 'panes';
-		return componentOf(payload) || (panes ? 'panes' : 'content');
+		return layoutOf(payload) || (panes ? 'panes' : 'content');
 	});
 }
 

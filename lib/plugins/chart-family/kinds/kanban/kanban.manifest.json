@@ -1,5 +1,5 @@
 {
-  "$schema": "../../../../components/manifest.schema.json",
+  "$schema": "../../../../layouts/manifest.schema.json",
   "name": "kanban",
   "adapt": {
     "mode": "reflow",
@@ -8,10 +8,10 @@
       "lanes"
     ]
   },
-  "function": "progression",
+  "purpose": "progression",
   "bucket": "chart",
-  "form": "timeline",
-  "substance": "series",
+  "frame": "timeline",
+  "content": "series",
   "render": "html",
   "renderNote": "Columns and cards are HTML/CSS boxes. A board is a set of text cards in named columns with no geometry to draw, and HTML gives it real text selection, wrapping and reflow that an SVG rewrite would have to reimplement badly.",
   "kernel": {
@@ -89,7 +89,6 @@
     }
   ],
   "description": "Kanban board — columns of cards by stage.",
-  "purpose": "Use for status snapshots: what's in each lane (todo/doing/done or similar). Each column is a stage; each card is a work item. By default the board is a calm grid of neutral cards and spends color only on STATUS, so a flagged card is the focal point; opt into `keyline` (color-code cards by category) or `tinted` (color-code columns by stage) when color coding earns its keep.",
   "excludes": [
     "claim-bleed"
   ],
@@ -143,6 +142,9 @@
     "On a narrow slide (under about 70 characters a line: every phone, story, 4:5 and square page) the lanes stack, each lane's name over its cards, and every card runs the full width at its natural height: its title, then its label and status on the row under it."
   ],
   "whenToUse": [
+    {
+      "body": "Use for status snapshots: what's in each lane (todo/doing/done or similar). Each column is a stage; each card is a work item. By default the board is a calm grid of neutral cards and spends color only on STATUS, so a flagged card is the focal point; opt into `keyline` (color-code cards by category) or `tinted` (color-code columns by stage) when color coding earns its keep."
+    },
     {
       "title": "Status snapshot by stage",
       "body": "When the audience needs to see what is in each lane right now — backlog, in progress, review, done. The board reads as the current state of the work, not its history or schedule."

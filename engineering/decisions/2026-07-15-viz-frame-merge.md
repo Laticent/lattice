@@ -48,7 +48,7 @@ caption stay in the stage.
 
 ## 2. Mechanism (single source of truth, both render paths)
 
-The chart DOM is built in ONE kernel — `lib/components/chart/_chart-family/chart-family.js`
+The chart DOM is built in ONE kernel — `lib/layouts/chart/_chart-family/chart-family.js`
 (`transformChartSection` / `applyToRenderedHtml`), which both the emulator/engine
 string path and the runtime DOM path route through (`lib/transformers/chart-family.js`).
 HARD RULE #1 stays intact: change the kernel, both paths follow.

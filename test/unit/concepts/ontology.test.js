@@ -13,7 +13,7 @@
  *       catalogs stop honoring a structural relationship (e.g. frame→cell produces);
  *   (e) counts are derived from the live catalogs (not stored in the ontology);
  *   (f) dist/docs/concepts.json is fresh (regenerating produces no diff) —
- *       mirrors the forms.json / components.json freshness gates.
+ *       mirrors the forms.json / layouts.json freshness gates.
  */
 
 const test = require('node:test');
@@ -77,7 +77,7 @@ test('the drift gate fires when a node points at a vocabulary the catalogs do no
   const live = concepts.liveVocabularies();
   const errs = [];
   concepts.validateAgainstCatalogs(
-    { nodes: [{ id: 'form', kind: 'axis', system: 'Form', definition: 'x', source: { catalog: 'components', vocab: 'NOPE' } }] },
+    { nodes: [{ id: 'form', kind: 'axis', system: 'Form', definition: 'x', source: { catalog: 'layouts', vocab: 'NOPE' } }] },
     live,
     errs,
   );
@@ -86,7 +86,7 @@ test('the drift gate fires when a node points at a vocabulary the catalogs do no
   // an unknown catalog name is also caught
   const errs2 = [];
   concepts.validateAgainstCatalogs(
-    { nodes: [{ id: 'x', source: { catalog: 'ghost', vocab: 'FORMS' } }] },
+    { nodes: [{ id: 'x', source: { catalog: 'ghost', vocab: 'FRAMES' } }] },
     live,
     errs2,
   );
@@ -95,7 +95,7 @@ test('the drift gate fires when a node points at a vocabulary the catalogs do no
   // a well-formed source resolves cleanly (no error)
   const ok = [];
   concepts.validateAgainstCatalogs(
-    { nodes: [{ id: 'form', source: { catalog: 'components', vocab: 'FORMS' } }] },
+    { nodes: [{ id: 'form', source: { catalog: 'layouts', vocab: 'FRAMES' } }] },
     live,
     ok,
   );
@@ -108,7 +108,7 @@ test('the edge-reality gate fires when the engine stops honoring a structural re
     frames: [{ id: 'f', cells: [] }],
     cells: [{ id: 'c', accepts: ['content'] }],
     tiles: [{ id: 't', fits: ['c'] }],
-    components: [{ name: 'x', function: 'inventory', form: 'grid', substance: 'prose' }],
+    layouts: [{ name: 'x', purpose: 'inventory', frame: 'grid', content: 'prose' }],
   };
   const errs = [];
   concepts.validateEdgesAgainstEngine(
@@ -118,11 +118,11 @@ test('the edge-reality gate fires when the engine stops honoring a structural re
   );
   assert.ok(errs.some((e) => /frame→cell \(produces\) is not honored/.test(e)), 'produces edge should be gated');
 
-  // A component missing its `form` field → the "selects a Frame" join edge breaks.
+  // A layout missing its `frame` field → the "selects a Frame" join edge breaks.
   const errs2 = [];
   concepts.validateEdgesAgainstEngine(
     { edges: [{ from: 'component', to: 'form', relation: 'selects' }] },
-    { ...brokenRaw, components: [{ name: 'x', function: 'inventory', substance: 'prose' }] },
+    { ...brokenRaw, layouts: [{ name: 'x', purpose: 'inventory', content: 'prose' }] },
     errs2,
   );
   assert.ok(errs2.some((e) => /component→form \(selects\)/.test(e)));
@@ -140,7 +140,7 @@ test('counts are derived from the live catalogs, not stored in the ontology', ()
   assert.equal(raw.counts, undefined);
   const live = concepts.liveVocabularies();
   const counts = concepts.deriveCounts(raw, live);
-  assert.equal(counts.form, live.components.FORMS.length);
+  assert.equal(counts.form, live.layouts.FRAMES.length);
   assert.equal(counts.frame, live.forms.frames.length);
 });
 

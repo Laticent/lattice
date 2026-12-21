@@ -84,7 +84,7 @@ never loads the file.
    being an index", and this file was its counterexample on the day it was written.)*
    - A **read-whole** index — one the routing tells you to open — holds to **≤10k
      tokens**. Unchanged, and both such indexes are inside it: `gotchas.md` at 7k,
-     `dist/docs/components.pick.md` at 3.8k.
+     `dist/docs/layouts.pick.md` at 3.8k.
    - A **grep-first** index — one whose routing says *skim or grep, then open the two
      documents it names* — has no meaningful file total. Budget the **row** and check
      what a query returns. `decisions/README.md` rows measure p50 **60 tokens**, p90 70;
@@ -206,7 +206,7 @@ Repo-wide context, same encoder: ~21.9M tokens across all tracked text, of which
 
 ## Deliberately not done
 
-- **`dist/docs/components.json` (95k tokens) is untouched, and it is the bigger fish.**
+- **`dist/docs/layouts.json` (95k tokens) is untouched, and it is the bigger fish.**
   `CLAUDE.md` and `AGENTS.md` both route agents there, `AGENTS.md` explicitly telling
   them to read it whole, and HARD RULE #6 makes a component lookup mandatory before
   authoring any `_class:` slide — so it fires more often than a symptom search does.

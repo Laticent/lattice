@@ -1,10 +1,10 @@
 /**
  * Unit: the Craft track's scaffold seed matches the scaffold.
  *
- * `CSS_COMPONENT_STUB` in docs/src/components/craft/samples.ts is the only seed in
+ * `CSS_LAYOUT_STUB` in docs/src/components/craft/samples.ts is the only seed in
  * the Craft track that claims a BYTE-LEVEL match with a command the reader just ran
  * in their own terminal: `components/first-component.mdx` tells them to run
- * `npm run new:component`, and then opens a lab on "the scaffold's stub exactly as it
+ * `npm run new:layout`, and then opens a lab on "the scaffold's stub exactly as it
  * is written to disk". Every other seed is illustrative and can drift harmlessly.
  * This one cannot: a reader who diffs the lab against their new file and finds two
  * different things has been told something false at the exact moment they checked.
@@ -20,8 +20,8 @@
  * un-gated invariant in this repo has asked before drifting. So: render the
  * generator's own template with this component's axes and compare.
  *
- * If this fails: `tools/new-component.js` changed its CSS template. Copy the new
- * output into `CSS_COMPONENT_STUB` verbatim (tabs included) and re-read the lab hint
+ * If this fails: `tools/new-layout.js` changed its CSS template. Copy the new
+ * output into `CSS_LAYOUT_STUB` verbatim (tabs included) and re-read the lab hint
  * in `components/first-component.mdx` — its numbered steps start from whatever this
  * stub contains, so a template change usually invalidates step 1.
  */
@@ -32,17 +32,17 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const GENERATOR = path.join(ROOT, 'tools', 'new-component.js');
+const GENERATOR = path.join(ROOT, 'tools', 'new-layout.js');
 const SEEDS = path.join(ROOT, 'docs', 'src', 'components', 'craft', 'samples.ts');
 
 // The axes `components/first-component.mdx` and `examples/component.mdx` both use.
-const AXES = { name: 'takeaway', fn: 'statement', form: 'canvas', substance: 'structure' };
+const AXES = { name: 'takeaway', purpose: 'statement', frame: 'canvas', content: 'structure' };
 
 /** The generator's CSS template, rendered with the axes the docs use. */
 function scaffoldOutput() {
 	const src = fs.readFileSync(GENERATOR, 'utf8');
 	const m = src.match(/const css = `([\s\S]*?)`;/);
-	assert.ok(m, 'tools/new-component.js no longer has a `const css = ` template literal');
+	assert.ok(m, 'tools/new-layout.js no longer has a `const css = ` template literal');
 	return m[1].replace(/\$\{(\w+)\}/g, (_, k) => {
 		assert.ok(k in AXES, `template interpolates \${${k}}, which this test does not model`);
 		return AXES[k];
@@ -52,13 +52,13 @@ function scaffoldOutput() {
 /** The seed the Craft lab opens on, with its escapes resolved. */
 function seedStub() {
 	const src = fs.readFileSync(SEEDS, 'utf8');
-	const m = src.match(/export const CSS_COMPONENT_STUB = `([\s\S]*?)`;/);
-	assert.ok(m, 'CSS_COMPONENT_STUB is gone from docs/src/components/craft/samples.ts');
+	const m = src.match(/export const CSS_LAYOUT_STUB = `([\s\S]*?)`;/);
+	assert.ok(m, 'CSS_LAYOUT_STUB is gone from docs/src/components/craft/samples.ts');
 	return m[1];
 }
 
 describe('Craft scaffold seed', () => {
-	test('CSS_COMPONENT_STUB is byte-identical to what new:component writes', () => {
+	test('CSS_LAYOUT_STUB is byte-identical to what new:layout writes', () => {
 		// Both sides carry `\t` as a two-character escape inside their own template
 		// literal; resolve it on both so the comparison is over the emitted bytes.
 		const real = scaffoldOutput().replace(/\\t/g, '\t');
@@ -66,7 +66,7 @@ describe('Craft scaffold seed', () => {
 		assert.equal(
 			seed,
 			real,
-			'the Craft lab opens on a stub that is not what `npm run new:component` writes — ' +
+			'the Craft lab opens on a stub that is not what `npm run new:layout` writes — ' +
 				'see this file\'s header for what to do',
 		);
 	});

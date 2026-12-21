@@ -15,8 +15,8 @@ summary: >
 # A sovereign frame must own its top edge (the split-panel double border)
 
 **Date:** 2026-08-18 · **Status:** shipped ·
-**Touches:** `lib/components/statement/split-panel/split-panel.styles.css`,
-`lib/components/comparison/split-compare/split-compare.styles.css`,
+**Touches:** `lib/layouts/statement/split-panel/split-panel.styles.css`,
+`lib/layouts/comparison/split-compare/split-compare.styles.css`,
 `lib/shared/shared.styles.css`
 
 ## The defect

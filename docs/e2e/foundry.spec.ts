@@ -28,8 +28,8 @@ test('the theme specimen toggles between light and dark', async ({ page }) => {
 });
 
 test('the Component tab reports a palette-blind / scoped gate', async ({ page }) => {
-	await page.getByRole('button', { name: 'Component', exact: true }).click();
-	await expect(page.getByRole('textbox', { name: 'Component name' })).toBeVisible();
+	await page.getByRole('button', { name: 'Layout', exact: true }).click();
+	await expect(page.getByRole('textbox', { name: 'Layout name' })).toBeVisible();
 	// The default component is clean → the gate reports it ready.
 	await expect(page.getByText(/Palette-blind and scoped|ready to save/)).toBeVisible();
 });
@@ -249,21 +249,21 @@ test('a comment that spells url( pauses the preview and names its line; rewordin
 test('a component draft whose comment spells url( is held from Save, names its line, and recovers', async ({ page }) => {
 	// The count check on the Component tab: `gateCss` runs `checkCss` at 'untrusted', so a draft whose comment spells
 	// `url(` reports `css-count` on the comment's line and Save is held until the comment is reworded.
-	await page.getByRole('button', { name: 'Component', exact: true }).click();
-	const name = await page.getByRole('textbox', { name: 'Component name' }).inputValue();
-	const cssBox = page.locator('.cm-content[aria-label="Component CSS"]');
+	await page.getByRole('button', { name: 'Layout', exact: true }).click();
+	const name = await page.getByRole('textbox', { name: 'Layout name' }).inputValue();
+	const cssBox = page.locator('.cm-content[aria-label="Layout CSS"]');
 	await expect(cssBox).toBeVisible();
 	const save = page.getByRole('button', { name: 'Save', exact: true });
 	const body = `section.${name} {\n  color: var(--text-body);\n}\n`;
 
 	await cssBox.click();
-	await setCodeEditorContent(page, 'Component CSS', `${body}/* see url( for the old icon */\n`);
+	await setCodeEditorContent(page, 'Layout CSS', `${body}/* see url( for the old icon */\n`);
 	await expect(page.getByText('css-count:4', { exact: true })).toBeVisible();
 	await expect(page.getByText(/this line spells `url\(` where CSS does not read one/)).toBeVisible();
 	await expect(save).toBeDisabled();
 
 	await cssBox.click();
-	await setCodeEditorContent(page, 'Component CSS', `${body}/* see the old icon */\n`);
+	await setCodeEditorContent(page, 'Layout CSS', `${body}/* see the old icon */\n`);
 	await expect(page.getByText('css-count:4', { exact: true })).toHaveCount(0);
 	await expect(page.getByText(/Palette-blind and scoped|ready to save/)).toBeVisible();
 	await expect(save).toBeEnabled();

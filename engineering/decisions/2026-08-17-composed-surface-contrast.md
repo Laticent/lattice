@@ -8,7 +8,7 @@ summary: The SECOND #1527 prerequisite — a palette's curated value being worse
 **2026-08-17 · branch `claude/palette-contrast-gate-fmjyfd` · #1640 items 1–2 follow-up**
 
 **Area:** `tools/composed-contrast.js`, `tools/check-slide-contrast.js`,
-`lib/components/comparison/redline/redline.styles.css`, `palettes/*.css`,
+`lib/layouts/comparison/redline/redline.styles.css`, `palettes/*.css`,
 `lib/base/base.tokens.css`
 
 ## Why this exists

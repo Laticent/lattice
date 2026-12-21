@@ -276,7 +276,7 @@ lib/<X>.js              → SCRIPT_FOR_LIB[X]      (e.g. palette.js → test:pal
 test/unit/<scope>/*     → test:<scope>
 palettes/*.css            → test:palette
 lib/conformance/*       → test:conformance
-lib/components/*        → test:components + test:conformance   (the component contract reads every folder)
+lib/layouts/*        → test:components + test:conformance   (the component contract reads every folder)
 test/conformance/*      → test:conformance   (fixtures, debt ledger, card-row corpus)
 docs/, examples/, *.md  → skip — no tests needed
 lattice.js,    → full unit suite        (safe fallback;

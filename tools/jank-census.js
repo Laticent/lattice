@@ -167,7 +167,7 @@ const ONLY = opts.get('only') ? new Set(opts.get('only').split(',').map((s) => s
 // added tomorrow is swept tomorrow without anyone editing a list here.
 function catalog() {
   // `loadAll` walks the buckets AND the plugins' kinds (the chart kinds live in their plugin).
-  const { loadAll, manifestBucket } = require('../lib/components');
+  const { loadAll, manifestBucket } = require('../lib/layouts');
   return loadAll()
     .map((m) => ({ bucket: manifestBucket(m), name: m.name, variants: Array.isArray(m.variants) ? m.variants.filter((v) => typeof v === 'string') : [] }))
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -214,7 +214,7 @@ const MARK_COMPANIONS = Object.freeze([
 
 const companionFor = (mod) => MARK_COMPANIONS.find((c) => mod.startsWith(c.prefix))?.companion || null;
 
-function sectionMarkModifiers(componentNames) {
+function sectionMarkModifiers(layoutNames) {
   const bundle = path.join(ROOT, 'dist', 'lattice.css');
   if (!fs.existsSync(bundle)) {
     die(`--marks needs the built bundle at ${path.relative(ROOT, bundle)} — run \`npm run build\` first. `
@@ -232,7 +232,7 @@ function sectionMarkModifiers(componentNames) {
   // repo has been bitten by the same query before, on regexes in new test helpers
   // (ci.yml's own note on #1689).
   for (const m of css.matchAll(/section\.([a-z][a-z0-9-]{0,63})::(?:before|after)\b/g)) {
-    if (!componentNames.has(m[1])) found.add(m[1]);
+    if (!layoutNames.has(m[1])) found.add(m[1]);
   }
   const outOfReach = [...found].filter((n) => NOT_A_MODIFIER[n]).sort();
   return { modifiers: [...found].filter((n) => !NOT_A_MODIFIER[n]).sort(), outOfReach };

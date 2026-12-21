@@ -182,7 +182,7 @@ bespoke Strip variant later.
 
 Generalize the existing `orientation: ["landscape","portrait"]` field into a
 **`families` support array** (`["wide","square","tall","strip"]`), surfaced into
-`dist/docs/components.json`. It stays a *declared, audited fact* (the manifest
+`dist/docs/layouts.json`. It stays a *declared, audited fact* (the manifest
 describes, the CSS makes it true — per
 `2026-06-16-orientation-in-the-form-model.md`), populated by a real-render
 audit and enforced both ways by `lint:deck`: a Strip/mobile deck warns when it
@@ -326,7 +326,7 @@ nesting.
 ### Manifest field: `adapt.families`, not `families`
 
 `families` is already taken — it names opt-in **modifier groups** (e.g.
-`state-markers`), validated against a vocabulary in `lib/components/index.js`. The
+`state-markers`), validated against a vocabulary in `lib/layouts/index.js`. The
 box-family support list is therefore nested as **`adapt.families`**, alongside the
 declared intent (`priority` / `droppable` / `keepTogether` / per-family
 `capacity`). The legacy `orientation` field still derives families for unmigrated

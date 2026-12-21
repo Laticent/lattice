@@ -8,7 +8,7 @@ summary: >
   10 required core tokens), the function·form matrix (the new cycle + policy-recommendation
   components land on already-sanctioned coordinates), the lens exports, the finish register,
   the chart token model, and all 13 review-finding IDs — all TRUE today. Found ONE genuine
-  conceptual defect the #1032 pass missed: chart-component.md's CSS skeleton wrapped rules
+  conceptual defect the #1032 pass missed: chart-kind.md's CSS skeleton wrapped rules
   in `@layer components { … }` with plain `section.<name>` selectors — both wrong, because a
   chart IS a component (every shipped chart CSS is UNLAYERED, and a layered rule silently
   loses the cascade to unlayered base rules; cascade.md) and real charts match
@@ -57,7 +57,7 @@ Beyond the counts, I re-checked the hand-inlined models that no count guards:
 - **theme.md** — three-layer contract (① mark-vs-`--bg` ≥ 3:1, ② intentionally-low fill,
   ③ `--cat-on-fill`-vs-fill ≥ 4.5:1, + fill ≠ mark), the flipping inks, the
   `--cat-N-texture` adoption channel, and the "gates three of these" honesty — all current.
-- **chart-component.md** — the token model (`--chart-cat-N-fill`/`-ink`, the `--chart-catN`
+- **chart-kind.md** — the token model (`--chart-cat-N-fill`/`-ink`, the `--chart-catN`
   override hook, `--chart-state-*`), the cap-6/Wong-2011 story, and the CHART_LAYOUTS /
   SECTION_BUILDERS dispatcher wiring — all match `chart-family.{js,css}`.
 - **lens.md** — `LensDef` fields (incl. the `order?` #1032 added) and every named export
@@ -73,7 +73,7 @@ Beyond the counts, I re-checked the hand-inlined models that no count guards:
 
 ## What drifted (the one real defect)
 
-**chart-component.md — the CSS skeleton taught the inert `@layer` wrapper.** Its "The CSS"
+**chart-kind.md — the CSS skeleton taught the inert `@layer` wrapper.** Its "The CSS"
 block wrapped the rules in `@layer components { … }`:
 
 ```css
@@ -90,7 +90,7 @@ chart is a component; **every shipped chart CSS is unlayered** — `piechart.sty
 `funnel.styles.css`, and `map.styles.css` all use bare `:is(section.<name>,
 figure.chart-frame) …` selectors. Following the skill verbatim produced chart CSS whose
 fills silently lost the cascade. The #1032 pass fixed and gated component.md but the guard
-was component.md-only, so the identical bug in chart-component.md survived.
+was component.md-only, so the identical bug in chart-kind.md survived.
 
 A second, quieter miss in the same block: the selector was a plain `section.funnel`, which
 does **not** match the Read·Article `<figure class="chart-frame">` re-host that re-parents
@@ -99,7 +99,7 @@ with `:is(section.<name>, figure.chart-frame)`.
 
 ## What changed
 
-- **chart-component.md** — rewrote the CSS skeleton to be **unlayered** and anchored on
+- **chart-kind.md** — rewrote the CSS skeleton to be **unlayered** and anchored on
   `:is(section.funnel, figure.chart-frame)`, matching every shipped chart CSS; taught the
   convention in recipe step 5, the ship checklist, and a new common-mistake entry. (Prose
   deliberately avoids the literal `@layer components {` so the strengthened gate can't
@@ -110,11 +110,11 @@ with `:is(section.<name>, figure.chart-frame)`.
   prefix; a finish never touches `--cat-*` and a theme never touches `--fin-*`.
   (`--fin-texture` is NOT renamed — it is the correct, shipped name.)
 - **checkSkillFreshness** — generalized the component.md `@layer`/unlayered guard to a
-  `CSS_AUTHORING_SKILLS = ['component.md', 'chart-component.md']` loop: neither may show an
+  `CSS_AUTHORING_SKILLS = ['component.md', 'chart-kind.md']` loop: neither may show an
   `@layer components {` block wrapper, and each must teach the word "unlayered". Added unit
   tests (`test/unit/cli/check-ownership.test.js`) that both skills are clean and that an
   injected wrapper trips the regex. Verified the gate BITES: injecting the wrapper into
-  chart-component.md fails `build:check` with the exact error; reverting restores green.
+  chart-kind.md fails `build:check` with the exact error; reverting restores green.
 
 ## How the gate now prevents recurrence
 
@@ -135,7 +135,7 @@ packaging (`tools/build-release-zip.js`) and the freshness gate. Fabricate build
 context from a **different** set of sources — the hardcoded system prompts in
 `docs/src/components/studio/architect.ts`, the **generated** cores
 (`docs/src/playground/theme-core.generated.js` built from `lib/palette/*` by
-`tools/build-theme-core.js`, and `layout-core.generated.js` from `lib/components/*`), the
+`tools/build-theme-core.js`, and `layout-core.generated.js` from `lib/layouts/*`), the
 component catalog, and any **user-supplied** reference doc — not the repo's canonical docs.
 
 **Implication.** The skills are a parallel authoring-knowledge channel aimed at an in-repo
@@ -145,7 +145,7 @@ so this is correctness/maintenance work, not a prod fix. The real divergence ris
 theme.md is hand-written — which is exactly how the #1022 palette recolor regenerated the
 Fabricate core automatically while theme.md silently rotted until #1032. The mitigation is
 the one both this pass and #1032 already apply: **anchor every skill to the ENGINE it
-describes** (`lib/palette`, `lib/components`, the canonical docs the cores are generated from),
+describes** (`lib/palette`, `lib/layouts`, the canonical docs the cores are generated from),
 so both channels stay in agreement.
 
 **Open question (not decided here — a genuine fork for the owner).** Should the skills also

@@ -13,24 +13,24 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 
 const {
-  referencedComponents,
-  embedComponentsInMarkdown,
-  stripEmbeddedComponents,
+  referencedLayouts,
+  embedLayoutsInMarkdown,
+  stripEmbeddedLayouts,
   collidesWithShipped,
 } = require('../../../lib/layout/bridge.js');
 
 const LIB = ['split-ledger', 'wide-quote', 'corner-stat'];
 
-describe('referencedComponents — detection', () => {
+describe('referencedLayouts — detection', () => {
   test('finds a slide _class directive that names a library component', () => {
     const src = '# A\n\n<!-- _class: split-ledger -->\n\n## B';
-    assert.deepEqual(referencedComponents(src, LIB), ['split-ledger']);
+    assert.deepEqual(referencedLayouts(src, LIB), ['split-ledger']);
   });
 
   test('ignores modifiers and shipped names, keeps only library tokens', () => {
     // `dark` is a modifier, `cards-grid` is shipped (not in LIB) — neither counts.
     const src = '<!-- _class: cards-grid dark split-ledger numbered -->';
-    assert.deepEqual(referencedComponents(src, LIB), ['split-ledger']);
+    assert.deepEqual(referencedLayouts(src, LIB), ['split-ledger']);
   });
 
   test('dedups across slides, first-appearance order', () => {
@@ -39,25 +39,25 @@ describe('referencedComponents — detection', () => {
       '<!-- _class: split-ledger -->',
       '<!-- _class: wide-quote -->', // repeat
     ].join('\n\n');
-    assert.deepEqual(referencedComponents(src, LIB), ['wide-quote', 'split-ledger']);
+    assert.deepEqual(referencedLayouts(src, LIB), ['wide-quote', 'split-ledger']);
   });
 
   test('reads a deck-wide class: from front matter', () => {
     const src = '---\npalette: indaco\nclass: corner-stat\n---\n\n# A';
-    assert.deepEqual(referencedComponents(src, LIB), ['corner-stat']);
+    assert.deepEqual(referencedLayouts(src, LIB), ['corner-stat']);
   });
 
   test('handles the no-space `_class:foo` form', () => {
-    assert.deepEqual(referencedComponents('<!-- _class:wide-quote -->', LIB), ['wide-quote']);
+    assert.deepEqual(referencedLayouts('<!-- _class:wide-quote -->', LIB), ['wide-quote']);
   });
 
   test('empty library or no matches → []', () => {
-    assert.deepEqual(referencedComponents('<!-- _class: split-ledger -->', []), []);
-    assert.deepEqual(referencedComponents('<!-- _class: cards-grid -->', LIB), []);
+    assert.deepEqual(referencedLayouts('<!-- _class: split-ledger -->', []), []);
+    assert.deepEqual(referencedLayouts('<!-- _class: cards-grid -->', LIB), []);
   });
 });
 
-describe('embedComponentsInMarkdown — embedding', () => {
+describe('embedLayoutsInMarkdown — embedding', () => {
   const COMPS = [
     { name: 'split-ledger', css: 'section.split-ledger { display: grid; color: var(--text-body); }' },
     { name: 'wide-quote', css: 'section.wide-quote { font-size: var(--fs-message); }' },
@@ -65,7 +65,7 @@ describe('embedComponentsInMarkdown — embedding', () => {
 
   test('places blocks after front matter, keeping the directive', () => {
     const src = '---\npalette: indaco\n---\n\n<!-- _class: split-ledger -->\n\n# Hi';
-    const out = embedComponentsInMarkdown(src, COMPS);
+    const out = embedLayoutsInMarkdown(src, COMPS);
     const fmEnd = out.indexOf('---', 3) + 3;
     assert.ok(out.startsWith('---\npalette: indaco\n---'), 'front matter preserved');
     assert.ok(out.indexOf('<style>') > fmEnd, 'style block sits after front matter');
@@ -74,31 +74,31 @@ describe('embedComponentsInMarkdown — embedding', () => {
   });
 
   test('embeds at the top when there is no front matter', () => {
-    const out = embedComponentsInMarkdown('<!-- _class: wide-quote -->\n', COMPS);
+    const out = embedLayoutsInMarkdown('<!-- _class: wide-quote -->\n', COMPS);
     assert.ok(out.startsWith('<style>'), 'block leads when no front matter');
   });
 
   test('blocks are sorted by name for stable diffs', () => {
-    const out = embedComponentsInMarkdown('# x', COMPS);
+    const out = embedLayoutsInMarkdown('# x', COMPS);
     assert.ok(out.indexOf('section.split-ledger') < out.indexOf('section.wide-quote'));
   });
 
   test('skips components with no css; no-op on empty list', () => {
-    assert.ok(!embedComponentsInMarkdown('# x', [{ name: 'empty', css: '' }]).includes('<style>'));
-    assert.equal(embedComponentsInMarkdown('# x', []), '# x');
+    assert.ok(!embedLayoutsInMarkdown('# x', [{ name: 'empty', css: '' }]).includes('<style>'));
+    assert.equal(embedLayoutsInMarkdown('# x', []), '# x');
   });
 
   test('is idempotent — a re-embed never double-defines a class', () => {
-    const once = embedComponentsInMarkdown('# x', COMPS);
-    const twice = embedComponentsInMarkdown(once, COMPS);
+    const once = embedLayoutsInMarkdown('# x', COMPS);
+    const twice = embedLayoutsInMarkdown(once, COMPS);
     assert.equal(twice, once, 're-embedding the same set is a fixed point');
     assert.equal((twice.match(/section\.split-ledger/g) || []).length, 1);
   });
 
   test('a changed css re-embeds cleanly (strip-then-write)', () => {
-    const once = embedComponentsInMarkdown('# x', COMPS);
+    const once = embedLayoutsInMarkdown('# x', COMPS);
     const changed = [{ ...COMPS[0], css: 'section.split-ledger { gap: var(--sp-lg); }' }, COMPS[1]];
-    const out = embedComponentsInMarkdown(once, changed);
+    const out = embedLayoutsInMarkdown(once, changed);
     assert.ok(out.includes('gap: var(--sp-lg)'));
     assert.ok(!out.includes('display: grid'), 'old definition stripped');
     assert.equal((out.match(/section\.split-ledger/g) || []).length, 1);
@@ -107,16 +107,16 @@ describe('embedComponentsInMarkdown — embedding', () => {
   test('does NOT strip an embedded THEME block (different marker)', () => {
     const themed =
       '---\nx: 1\n---\n\n<style>\n/* Lattice Workbench — embedded theme "dusk" */\n:root{--bg:var(--x)}\n</style>\n\n# x';
-    const out = embedComponentsInMarkdown(themed, COMPS);
+    const out = embedLayoutsInMarkdown(themed, COMPS);
     assert.ok(out.includes('embedded theme "dusk"'), 'theme block survives');
     assert.ok(out.includes('section.split-ledger'), 'component block added');
   });
 });
 
-describe('stripEmbeddedComponents', () => {
+describe('stripEmbeddedLayouts', () => {
   test('removes embedded component blocks, leaves the rest', () => {
-    const out = embedComponentsInMarkdown('# body', [{ name: 'a', css: 'section.a{color:var(--x)}' }]);
-    assert.equal(stripEmbeddedComponents(out).trim(), '# body');
+    const out = embedLayoutsInMarkdown('# body', [{ name: 'a', css: 'section.a{color:var(--x)}' }]);
+    assert.equal(stripEmbeddedLayouts(out).trim(), '# body');
   });
 });
 
@@ -135,9 +135,9 @@ describe('collidesWithShipped — save-time guard', () => {
 
 // A component used ONLY in a pane is used: its CSS has to ship with the deck, or the pane renders
 // unstyled. The Studio's saved components and the CLI's installed packages both go through here.
-test('referencedComponents counts a component a pane marker names', () => {
+test('referencedLayouts counts a component a pane marker names', () => {
   const src = '## T\n\n<!-- pane: corner-stat -->\n\n- 4\n\n<!-- pane: list -->\n\n- x\n';
-  assert.deepEqual(referencedComponents(src, LIB), ['corner-stat']);
+  assert.deepEqual(referencedLayouts(src, LIB), ['corner-stat']);
   // A marker for a component the library does not hold is not a reference.
-  assert.deepEqual(referencedComponents('<!-- pane: nothing -->', LIB), []);
+  assert.deepEqual(referencedLayouts('<!-- pane: nothing -->', LIB), []);
 });

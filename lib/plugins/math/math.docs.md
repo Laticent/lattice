@@ -11,7 +11,7 @@ and is byte for byte what KaTeX gives in Node (`test/unit/plugins/katex-wall.tes
 
 This is a **plugin** (`engineering/decisions/2026-09-27-plugin-system.md`). It contributes the
 `$` syntax to every slide — `$$…$$` on a plain content slide typesets exactly as it does on a
-`math` slide. The `math` slide class (`lib/components/math/math/math.docs.md`) is a layout built
+`math` slide. The `math` slide class (`lib/layouts/math/math/math.docs.md`) is a layout built
 around it, whose variants arrange an equation with its legend, its derivation, a theorem card or a
 figure; that component declares `"plugins": { "requires": ["math"] }`, not the other way round.
 
@@ -113,6 +113,6 @@ slide: `section.math` sets `var(--text-heading)`, and outside math slides
 
 ## See also
 
-- `lib/components/math/math/math.docs.md` — the `math` slide class and its variants.
+- `lib/layouts/math/math/math.docs.md` — the `math` slide class and its variants.
 - `engineering/decisions/2026-07-10-landing-perf-katex-defer.md` — why the browser loads KaTeX
   only when `detect` finds math.

@@ -290,7 +290,7 @@ Per bucket:
 ### Phase 5 — Verification & docs
 **Commit:** `docs(typography): finalize references; update gotchas`
 
-- Update every `lib/components/*/<name>.docs.md` that mentions a font size
+- Update every `lib/layouts/*/<name>.docs.md` that mentions a font size
 - Add gotchas entry: "Old `--fs-*` token names retired — see typography.md"
 - Update `engineering/design-system.md` typography section
 - Final integration test pass + full bucket-gallery rebuild + visual spot-check

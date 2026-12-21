@@ -225,7 +225,7 @@ integration tier pass.
   the safe inline form taxed #1573 with eight rows for a pattern carrying none of
   the risk. That reasoning still holds, and this gate inherits the scope.
   **What it means concretely:** the eight `--chart-cat-N-ink` reads in
-  `lib/components/chart/_chart-family/chart-family.css:168-175`, whose fallback
+  `lib/layouts/chart/_chart-family/chart-family.css:168-175`, whose fallback
   mixes an unfloored `--chart-cat-N-hue` 65% with `--text-heading`, are invisible
   to this gate. Nothing here says whether they are AA-clean; measuring them across
   32 themes is its own card.

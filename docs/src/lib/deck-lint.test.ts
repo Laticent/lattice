@@ -4,7 +4,7 @@ import { buildDeckIndex } from '@/lib/deck-outline';
 import { partStart, unitAt } from '@/lib/fuoco';
 import { boundaryParser as md } from '../../../lib/core/boundary-parser.js';
 import { splitSlideChunks } from '../../../lib/core/slide-boundaries.mjs';
-import { presentationIndices, presentationSet, slideClass, slideClasses, slideClassesStats, slideTitle, splitSlides, unknownComponents, usedComponents } from './deck-lint';
+import { presentationIndices, presentationSet, slideClass, slideClasses, slideClassesStats, slideTitle, splitSlides, unknownLayouts, usedLayouts } from './deck-lint';
 import { stripFrontMatter } from './front-matter';
 
 // The caret ↔ slide locators moved into the slide index (docs/src/lib/fuoco); the cases below
@@ -109,16 +109,16 @@ describe('splitSlides (fuzz)', () => {
 	});
 });
 
-describe('unknownComponents (fuzz)', () => {
+describe('unknownLayouts (fuzz)', () => {
 	it('flags exactly the names not in the known set — never throws', () => {
 		fc.assert(
 			fc.property(fc.array(nameArb, { maxLength: 12 }), (names) => {
 				const src = names.map((n) => `<!-- @meta{class=${n}} -->\n# ${n}`).join('\n---\n');
-				const flagged = unknownComponents(src, KNOWN);
+				const flagged = unknownLayouts(src, KNOWN);
 				const expected = names.filter((n) => !KNOWN.includes(n));
 				expect(flagged).toEqual(expected);
 				// Invariant: flagged ⊆ used, and none are known.
-				const used = new Set(usedComponents(src));
+				const used = new Set(usedLayouts(src));
 				for (const f of flagged) {
 					expect(used.has(f)).toBe(true);
 					expect(KNOWN.includes(f)).toBe(false);
@@ -132,7 +132,7 @@ describe('unknownComponents (fuzz)', () => {
 		fc.assert(
 			fc.property(fc.array(fc.constantFrom(...KNOWN), { minLength: 1, maxLength: 10 }), (names) => {
 				const src = names.map((n) => `<!-- @meta{class=${n}} -->`).join('\n---\n');
-				expect(unknownComponents(src, KNOWN)).toEqual([]);
+				expect(unknownLayouts(src, KNOWN)).toEqual([]);
 			}),
 			FC,
 		);
@@ -141,7 +141,7 @@ describe('unknownComponents (fuzz)', () => {
 	it('arbitrary prose never crashes the detector', () => {
 		fc.assert(
 			fc.property(fc.string(), (s) => {
-				expect(() => unknownComponents(s, KNOWN)).not.toThrow();
+				expect(() => unknownLayouts(s, KNOWN)).not.toThrow();
 			}),
 			FC,
 		);
@@ -460,7 +460,7 @@ describe('presentationSet (reader lenses)', () => {
 // made, fixed and documented, because markdown-it opens the `html_block` inside the
 // container. Both are gone now for the same reason: this file asks that kernel instead of
 // carrying a fifth copy of the parse.
-describe('usedComponents / slideClass agree with the engine about what a directive is', () => {
+describe('usedLayouts / slideClass agree with the engine about what a directive is', () => {
 	const HONORED: Array<[string, string, string]> = [
 		['the plain shape', '<!-- @meta{layout=title} -->\n\n# Hi\n', 'title'],
 		['trailing spaces after the close', '<!-- @meta{layout=title} -->   \n\n# Hi\n', 'title'],
@@ -471,7 +471,7 @@ describe('usedComponents / slideClass agree with the engine about what a directi
 	for (const [what, src, cls] of HONORED) {
 		it(`honors ${what}`, () => {
 			expect(slideClass(src)).toBe(cls);
-			expect(usedComponents(src)).toEqual([cls]);
+			expect(usedLayouts(src)).toEqual([cls]);
 		});
 	}
 
@@ -497,21 +497,21 @@ describe('usedComponents / slideClass agree with the engine about what a directi
 	for (const [what, src] of IGNORED) {
 		it(`ignores ${what}`, () => {
 			expect(slideClass(src)).toBe('content');
-			expect(usedComponents(src)).toEqual([]);
+			expect(usedLayouts(src)).toEqual([]);
 		});
 	}
 
 	it('reads every honored directive in a multi-slide deck, in order', () => {
 		const deck = '<!-- @meta{layout=title} -->\n\n# A\n\n---\n\n```md\n<!-- @meta{layout=quote} -->\n```\n\n---\n\n<!-- @meta{layout=kpi} -->\n\n# C\n';
-		expect(usedComponents(deck)).toEqual(['title', 'kpi']);
-		expect(unknownComponents(deck, KNOWN)).toEqual([]);
+		expect(usedLayouts(deck)).toEqual(['title', 'kpi']);
+		expect(unknownLayouts(deck, KNOWN)).toEqual([]);
 	});
 
 	// A running global resolves onto every slide below it, so the kernel reports it per
-	// CHUNK. `usedComponents` counts DIRECTIVE LINES, because `issues` is a count of things
+	// CHUNK. `usedLayouts` counts DIRECTIVE LINES, because `issues` is a count of things
 	// an author has to go and fix — one typo'd global is one problem, not one per slide.
 	it('counts a running global once, not once per slide it governs', () => {
-		expect(usedComponents('<!-- @meta{layout=kpi, carry} -->\n\n# A\n\n---\n\n# B\n\n---\n\n# C\n')).toEqual(['kpi']);
+		expect(usedLayouts('<!-- @meta{layout=kpi, carry} -->\n\n# A\n\n---\n\n# B\n\n---\n\n# C\n')).toEqual(['kpi']);
 	});
 
 	// Two directives on ONE slide — what deleting a `---` to merge two slides produces. The
@@ -521,7 +521,7 @@ describe('usedComponents / slideClass agree with the engine about what a directi
 	it('takes the directive the engine applies — the last one on the slide', () => {
 		const merged = '<!-- @meta{layout=big-number} -->\n\n- 0\n  - x\n\n<!-- @meta{layout=stats} -->\n\ntext here\n';
 		expect(slideClass(merged)).toBe('stats');
-		expect(usedComponents(merged)).toEqual(['stats']);
+		expect(usedLayouts(merged)).toEqual(['stats']);
 	});
 });
 

@@ -10,62 +10,62 @@
 		"srcSha256": "eed7f26988233bc3164d81a732043288f4264dfb32b481c43f0b9f50836de4c5"
 	},
 	"big-number.light": {
-		"src": "lib/components/statement/big-number/big-number.gallery.light.pdf",
+		"src": "lib/layouts/statement/big-number/big-number.gallery.light.pdf",
 		"page": 2,
 		"srcSha256": "12e4d6fa14b342811ba874aea7a8cca68ecf1ac1585140239e62f4bcc5f03658"
 	},
 	"big-number.dark": {
-		"src": "lib/components/statement/big-number/big-number.gallery.dark.pdf",
+		"src": "lib/layouts/statement/big-number/big-number.gallery.dark.pdf",
 		"page": 2,
 		"srcSha256": "2172d4ddf5f22b23b4998d94e6066077813afefcc81d642bfa97a8a5c11f27c5"
 	},
 	"cards-grid.light": {
-		"src": "lib/components/inventory/cards-grid/cards-grid.gallery.light.pdf",
+		"src": "lib/layouts/inventory/cards-grid/cards-grid.gallery.light.pdf",
 		"page": 2,
 		"srcSha256": "386c713f32e7211ff107e6c69ee952cd91917c324deee4e007543148c17f2bf4"
 	},
 	"cards-grid.dark": {
-		"src": "lib/components/inventory/cards-grid/cards-grid.gallery.dark.pdf",
+		"src": "lib/layouts/inventory/cards-grid/cards-grid.gallery.dark.pdf",
 		"page": 2,
 		"srcSha256": "de694f209e1745ada4e87baf7751cad4a2eb5f08cf7941392b82fadf34d7cdd3"
 	},
 	"checklist.light": {
-		"src": "lib/components/inventory/checklist/checklist.gallery.light.pdf",
+		"src": "lib/layouts/inventory/checklist/checklist.gallery.light.pdf",
 		"page": 2,
 		"srcSha256": "47b81280425ebab67342b14501b02b440a759f681d95ecf6094c014996911b34"
 	},
 	"checklist.dark": {
-		"src": "lib/components/inventory/checklist/checklist.gallery.dark.pdf",
+		"src": "lib/layouts/inventory/checklist/checklist.gallery.dark.pdf",
 		"page": 2,
 		"srcSha256": "5338003ab257517d1738cbaf4ee08f0dafd42ce3acd45f6272a9d6ed51076c04"
 	},
 	"code.light": {
-		"src": "lib/components/code/code/code.gallery.light.pdf",
+		"src": "lib/layouts/code/code/code.gallery.light.pdf",
 		"page": 2,
 		"srcSha256": "c1b564ee62dfce19ab5686ace768c37d6f55b360e2084c54d66c11a4ab95dc49"
 	},
 	"code.dark": {
-		"src": "lib/components/code/code/code.gallery.dark.pdf",
+		"src": "lib/layouts/code/code/code.gallery.dark.pdf",
 		"page": 2,
 		"srcSha256": "999729ec557f214f9555dffe1c82df25d0b03ff1bcdb57b9f4ccec69f58dec06"
 	},
 	"diagram.light": {
-		"src": "lib/components/diagram/diagram/diagram.gallery.light.pdf",
+		"src": "lib/layouts/diagram/diagram/diagram.gallery.light.pdf",
 		"page": 4,
 		"srcSha256": "4ee19a10081c76dd50473efea806d41abc01c3e998e4a358432376e436da835d"
 	},
 	"diagram.dark": {
-		"src": "lib/components/diagram/diagram/diagram.gallery.dark.pdf",
+		"src": "lib/layouts/diagram/diagram/diagram.gallery.dark.pdf",
 		"page": 4,
 		"srcSha256": "2665bd28eea2f432a3c9093af751a073fc0f57959365eaa989dd2db318daa88f"
 	},
 	"divider.light": {
-		"src": "lib/components/anchor/divider/divider.gallery.light.pdf",
+		"src": "lib/layouts/anchor/divider/divider.gallery.light.pdf",
 		"page": 2,
 		"srcSha256": "e9c5388461d8b7d86897323ca28a8de8e4c1d32543ff2720f89414ae1623e3a1"
 	},
 	"divider.dark": {
-		"src": "lib/components/anchor/divider/divider.gallery.dark.pdf",
+		"src": "lib/layouts/anchor/divider/divider.gallery.dark.pdf",
 		"page": 2,
 		"srcSha256": "2ec77497e2ff6eff0c0cd441c880e0948024da8d15aeca0b329d036eb2e89f5a"
 	},
@@ -80,52 +80,52 @@
 		"srcSha256": "b9f1da26181791d8cca2b3a9146d81b61b5012c908fb8a1ce60166f7c45f49d4"
 	},
 	"image.light": {
-		"src": "lib/components/imagery/image/image.gallery.light.pdf",
+		"src": "lib/layouts/imagery/image/image.gallery.light.pdf",
 		"page": 2,
 		"srcSha256": "58c8f182b1681eef4a2354727d6bebb419206cf993e458ec63e69b8239ac17c4"
 	},
 	"image.dark": {
-		"src": "lib/components/imagery/image/image.gallery.dark.pdf",
+		"src": "lib/layouts/imagery/image/image.gallery.dark.pdf",
 		"page": 2,
 		"srcSha256": "b03be0bc129ed1caefeb8fdaa72213af6423eb2d1b8235d4d690a092130d6b0c"
 	},
 	"inventory.light": {
-		"src": "lib/components/inventory/inventory/inventory.gallery.light.pdf",
+		"src": "lib/layouts/inventory/inventory/inventory.gallery.light.pdf",
 		"page": 2,
 		"srcSha256": "3587722149a695569b2d94fab33d24a9db8171ac77ac2c8a9327812ad2d45c5e"
 	},
 	"inventory.dark": {
-		"src": "lib/components/inventory/inventory/inventory.gallery.dark.pdf",
+		"src": "lib/layouts/inventory/inventory/inventory.gallery.dark.pdf",
 		"page": 2,
 		"srcSha256": "0482cb3a135d0f8dec15a8602fa1d15a57633eafd5a2a61fad8639067e03014e"
 	},
 	"kpi.light": {
-		"src": "lib/components/evidence/kpi/kpi.gallery.light.pdf",
+		"src": "lib/layouts/evidence/kpi/kpi.gallery.light.pdf",
 		"page": 2,
 		"srcSha256": "40182ed258b0b4154e41e35e58a9f123c996fe5dc869659aba475a3edf31e00a"
 	},
 	"kpi.dark": {
-		"src": "lib/components/evidence/kpi/kpi.gallery.dark.pdf",
+		"src": "lib/layouts/evidence/kpi/kpi.gallery.dark.pdf",
 		"page": 2,
 		"srcSha256": "974347acf88518776241df79260ff4ffb31654fa7a83f31f3d3823ae8d3ef217"
 	},
 	"pricing.light": {
-		"src": "lib/components/comparison/pricing/pricing.gallery.light.pdf",
+		"src": "lib/layouts/comparison/pricing/pricing.gallery.light.pdf",
 		"page": 2,
 		"srcSha256": "41f2864fa4ebe91fcac6651ddf41a262f9b5b8592d4c9011627faada99bd7c02"
 	},
 	"pricing.dark": {
-		"src": "lib/components/comparison/pricing/pricing.gallery.dark.pdf",
+		"src": "lib/layouts/comparison/pricing/pricing.gallery.dark.pdf",
 		"page": 2,
 		"srcSha256": "2322102c82dad9d69dcaff74c16ffa072faf304bd449b95830855a8071b053c7"
 	},
 	"quote.light": {
-		"src": "lib/components/statement/quote/quote.gallery.light.pdf",
+		"src": "lib/layouts/statement/quote/quote.gallery.light.pdf",
 		"page": 2,
 		"srcSha256": "7399cfa035fc78154bde139099136916674a22c2ca694ffeabd5cc02c9bca32c"
 	},
 	"quote.dark": {
-		"src": "lib/components/statement/quote/quote.gallery.dark.pdf",
+		"src": "lib/layouts/statement/quote/quote.gallery.dark.pdf",
 		"page": 2,
 		"srcSha256": "dbbdf54d532a748abf1af0641f83fc19d85bd2075475f59392baa36a81a70935"
 	},
@@ -150,22 +150,22 @@
 		"srcSha256": "2903450cdd9e5318a3976d66fe3e7ac3b374acd709cdce79ce473b11e49bcaf3"
 	},
 	"topic.light": {
-		"src": "lib/components/anchor/topic/topic.gallery.light.pdf",
+		"src": "lib/layouts/anchor/topic/topic.gallery.light.pdf",
 		"page": 2,
 		"srcSha256": "b96e1721b319562088c16be459c181c69ae1d83335d40ede8cb61a868baf8597"
 	},
 	"topic.dark": {
-		"src": "lib/components/anchor/topic/topic.gallery.dark.pdf",
+		"src": "lib/layouts/anchor/topic/topic.gallery.dark.pdf",
 		"page": 2,
 		"srcSha256": "d2ec1eecb4a47f8ee4babd8ecf0a844ea67af44e329ed1be5057194f39b62a04"
 	},
 	"verdict-grid.light": {
-		"src": "lib/components/comparison/verdict-grid/verdict-grid.gallery.light.pdf",
+		"src": "lib/layouts/comparison/verdict-grid/verdict-grid.gallery.light.pdf",
 		"page": 2,
 		"srcSha256": "ddbfeb93fe512054b5a216500cd4982a310f1e11deda289794c8a93e113a5e3a"
 	},
 	"verdict-grid.dark": {
-		"src": "lib/components/comparison/verdict-grid/verdict-grid.gallery.dark.pdf",
+		"src": "lib/layouts/comparison/verdict-grid/verdict-grid.gallery.dark.pdf",
 		"page": 2,
 		"srcSha256": "7adab19ff069e8153d466922af981aedb73cd1bde7e0ca21bd268f848af0ed08"
 	},

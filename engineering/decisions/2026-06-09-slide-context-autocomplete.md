@@ -25,7 +25,7 @@ keystroke:
   resolves (country/state names for `map`, etc.).
 
 Today none of this is offered inline except a single, narrow region completer
-for `map`. The machine catalog (`dist/docs/components.json`) and the lint
+for `map`. The machine catalog (`dist/docs/layouts.json`) and the lint
 vocabulary (`buildVocab()`) already encode every fact above and are *already
 shipped into the page* — but the editor doesn't surface them as completions.
 The result is the exact footgun class `CLAUDE.md` keeps warning about: decks
@@ -142,7 +142,7 @@ build that isn't already there.** Pass `lintVocab` + `catalog` into the editor
 factory (`createEditor({ …, vocab, catalog })`) and hand them to the completion
 sources. This guarantees the completer and the Architect's linter speak the same
 vocabulary, and keeps the "vocabulary is data computed at build time" contract
-that already governs the lint panel. No `components.json` fetch in the browser.
+that already governs the lint panel. No `layouts.json` fetch in the browser.
 
 ### Axis 4 — how sources compose
 

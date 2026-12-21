@@ -19,9 +19,9 @@ const css = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 
 describe('coda note on a centered composition', () => {
   const cases = [
-    ['big-number', 'lib/components/statement/big-number/big-number.styles.css', /section\.big-number > \.cell-coda > \.below-note\s*\{\s*text-align:\s*center;/],
-    ['quote', 'lib/components/statement/quote/quote.styles.css', /section\.quote > \.cell-coda > \.below-note\s*\{\s*text-align:\s*center;/],
-    ['stats', 'lib/components/evidence/stats/stats.styles.css', /section\.stats:where\(:not\(\.math\)\) > \.cell-coda > \.below-note\s*\{\s*text-align:\s*var\(--headline-align, center\);/],
+    ['big-number', 'lib/layouts/statement/big-number/big-number.styles.css', /section\.big-number > \.cell-coda > \.below-note\s*\{\s*text-align:\s*center;/],
+    ['quote', 'lib/layouts/statement/quote/quote.styles.css', /section\.quote > \.cell-coda > \.below-note\s*\{\s*text-align:\s*center;/],
+    ['stats', 'lib/layouts/evidence/stats/stats.styles.css', /section\.stats:where\(:not\(\.math\)\) > \.cell-coda > \.below-note\s*\{\s*text-align:\s*var\(--headline-align, center\);/],
   ];
   for (const [name, file, rule] of cases) {
     test(`${name} centers the note and source line it docks in the coda`, () => {

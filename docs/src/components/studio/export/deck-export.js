@@ -68,7 +68,7 @@ import { captureShellFor, writeIntoCaptureShell } from '../../../lib/capture-she
 import { exportInFlight } from '../../../lib/device-lite.js';
 import { writeSrcdoc } from '../../../lib/srcdoc-write.js';
 import { buildSrcdoc, nUpCells } from '../../../playground/deck-preview.js';
-import { embedComponentsInMarkdown } from '../../../playground/layout-core.generated.js';
+import { embedLayoutsInMarkdown } from '../../../playground/layout-core.generated.js';
 import { addPageStickyNotes } from '../../../playground/pdf-sticky-notes.js';
 import { downloadBlob } from '../download.js';
 import { handoutPrintSheet } from './handout-sheet.mjs';
@@ -404,7 +404,7 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 	// One pass per line, in the shared order. The lift runs on the UNSPLIT body, before the split bake, as the CLI's does:
 	// run last (as it was), an image slide with two headings had its `_class` and its `![bg]` in different parts, and Marp's
 	// own background took the photo (record note §7).
-	const embedded = embedComponentsInMarkdown(localized, components);
+	const embedded = embedLayoutsInMarkdown(localized, components);
 	// Both run on the deck in Marp's comments: the agenda reads Marp's `_class:`, and the glossary slide is written
 	// in Marp's comment like every other (the cut, record note §15 slice E).
 	const agendaFilled = fillAutoAgendaOrSame(embedded, { marp: true });
@@ -514,7 +514,7 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 	// bundle-tailored AGENTS.md, so a recipient's AI agent can extend the deck
 	// with full Lattice knowledge (capacity included). Fetched from the SAME
 	// staged export/ dir as the static assets (sync-playground-assets.mjs stages
-	// components.json there too). If the catalog can't be fetched, the bundle is
+	// layouts.json there too). If the catalog can't be fetched, the bundle is
 	// still emitted without the kit rather than failing the whole export.
 	let agentOk = false;
 	if (includeAgent && Array.isArray(AGENT_ASSETS) && agentsMd) {

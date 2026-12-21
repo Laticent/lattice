@@ -13,7 +13,7 @@ Status: proposed spec, before the adversarial trio (HARD RULE #25). Nothing is b
 
 ## 1. Decision
 
-Add `collage` to the `imagery` bucket (`lib/components/imagery/collage/`). An author writes a bulleted list of 4 to 6 photos. The build packs them edge to edge into the space the slide leaves, from each photo's real aspect ratio. On live surfaces, hovering a photo focuses it, clicking enlarges it, and Escape or a click away puts it back where it was.
+Add `collage` to the `imagery` bucket (`lib/layouts/imagery/collage/`). An author writes a bulleted list of 4 to 6 photos. The build packs them edge to edge into the space the slide leaves, from each photo's real aspect ratio. On live surfaces, hovering a photo focuses it, clicking enlarges it, and Escape or a click away puts it back where it was.
 
 It is a **justified collage**, not staggered masonry: every tile is a rectangle and every edge is flush. `masonry` and `mood-board` ship as manifest tags so the catalog search finds it.
 
@@ -161,7 +161,7 @@ Written after the first build. Where this section and an earlier one disagree, t
 - **Frame.** The manifest declares `stage: "canvas"`, so the frame does not wrap the body in a `.cell-stage`. The section's children are the header, the `.cell-masthead` (eyebrow, title, subtitle), the description paragraph, the `.collage-fit`, then the footer. The text-beside layout is a grid on the section itself. A trailing paragraph after the photos still becomes the frame's below-note (it spans both columns); `collage` is in the CSS-only fallback union in `lib/base/base.modifiers.css`.
 - **Projection.** `projection.figure` is `bare`, as `image` declares (the schema requires one for an imagery component). `collage` joins `MEDIA_COMPONENTS`; it is not data.
 - **Split.** The component declares no `capacity` block; `test/unit/components/collage.test.js` runs `structuralSplit` with the real `splitCapacityFrom` on portrait, square and story decks and asserts one slide, with a splittable control that does split.
-- **Lint.** `collage-count`, `collage-alt`, `collage-bg` and `collage-hint` live in `lib/authoring/lint-core.js`. The hint grammar is duplicated there on purpose (lint-core imports nothing from `lib/components`), and a test pins it against `parseHints`.
+- **Lint.** `collage-count`, `collage-alt`, `collage-bg` and `collage-hint` live in `lib/authoring/lint-core.js`. The hint grammar is duplicated there on purpose (lint-core imports nothing from `lib/layouts`), and a test pins it against `parseHints`.
 - **`_focus`.** `focus.js` adds `lat-focus` / `lat-recede` to tile classes between the structure and stamp steps, so both stamp paths match the class token, not the whole attribute. The demo deck's `_focus: item 3` slide caught this: the CLI stamp had silently skipped it.
 - **Tags.** `masonry` and `mood-board` joined the tag vocabulary and `SINGLETON_TAGS` (each is used by `collage` alone).
 - **Readers (added after the owner asked about documentation, narration and the Guide).** Checked on the real code paths with the demo deck:

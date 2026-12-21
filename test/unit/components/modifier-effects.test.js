@@ -5,8 +5,8 @@
 // See engineering/decisions/2026-09-24-positional-class-completion.md.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { loadAll } = require('../../../lib/components');
-const { PROBED_SURFACES, CONTENT_SURFACES, publishedSurfaces } = require('../../../lib/components/surfaces');
+const { loadAll } = require('../../../lib/layouts');
+const { PROBED_SURFACES, CONTENT_SURFACES, publishedSurfaces } = require('../../../lib/layouts/surfaces');
 const oracle = require('../../../lib/core/modifier-effects.generated.json');
 
 const names = new Set(loadAll().map((m) => m.name));

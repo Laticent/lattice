@@ -75,7 +75,7 @@ the author) vs **effort** (the guardrails, not the chips). Chosen scope: **Rings
 | Control | Tokens | Source of truth | Notes |
 |---|---|---|---|
 | **Speaker note** | `<!-- note: … -->` | — | Exists; becomes section one. |
-| **State stamp** | `wip draft tbd confidential redacted archived pinned revised` | `UNIVERSAL_GROUPS.state` (`lib/components/index.js:196`) | Single-select; the per-slide collaboration vocabulary. |
+| **State stamp** | `wip draft tbd confidential redacted archived pinned revised` | `UNIVERSAL_GROUPS.state` (`lib/layouts/index.js:196`) | Single-select; the per-slide collaboration vocabulary. |
 | **Tone** | `tone-pass tone-warn tone-fail tone-skip` | `UNIVERSAL_GROUPS.tone:206` | Single-select; chips tinted by status token. |
 | **Dark** | `dark` | `UNIVERSAL_GROUPS.mood:178` | **Tri-state** (see §6). |
 | **Type scale** | `scale-l scale-xl scale-2xl` (+ default) | `UNIVERSAL_GROUPS.typography:187` | Segmented `M/L/XL/2XL`; sets one custom prop. |
@@ -237,7 +237,7 @@ models this as **treatment + placement**, not a checkbox soup:
    build-time bundle the Studio already consumes (`buildVocab`/`lintVocab`,
    `studio.astro:60-70`). **One gap to close in PR 2:** the *group structure* of
    `UNIVERSAL_GROUPS` isn't exported — add `vocabularies.universalGroups` to the
-   `components.json` generator and widen `studio.astro:45-47` (which today strips
+   `layouts.json` generator and widen `studio.astro:45-47` (which today strips
    the catalog to `{name,bucket,description,skeleton}`) to pass `variants`,
    `variantAxes`, `effectiveVariants`, `familyModifiers`, `focusAxes`.
 2. **Provenance-aware / tri-state** (§6). No control that can't show effective

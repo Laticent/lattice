@@ -44,7 +44,7 @@ test('label-set-key: a </section> quoted before the grid still draws the key', (
 });
 
 test('scene: a </section> quoted in the placard keeps the whole slide in the wrap', () => {
-  const scene = require('../../../lib/components/imagery/scene/scene.transform');
+  const scene = require('../../../lib/layouts/imagery/scene/scene.transform');
   const html = '<section class="scene"><h2>Title</h2>'
     + '<svg viewBox="0 0 240 150"><rect width="20" height="20"/></svg>'
     + `${QUOTE_CLOSE}<p>Body</p></section>`;
@@ -88,7 +88,7 @@ test('engine: an image slide with a </section> quoted in its body keeps the comm
 // close (`</section >`), and scene sliced a fixed `'</section>'.length` off the end, which
 // cut into the body. The close is the walker's business, not the transform's.
 test('scene: a malformed close tag does not cut into the slide body', () => {
-  const scene = require('../../../lib/components/imagery/scene/scene.transform');
+  const scene = require('../../../lib/layouts/imagery/scene/scene.transform');
   for (const close of ['</section >', '</section foo>']) {
     const out = scene.applyToRenderedHtml('<section class="scene"><h2>Title</h2>'
       + `<svg viewBox="0 0 240 150"><rect width="20" height="20"/></svg><p>Body</p>${close}`);

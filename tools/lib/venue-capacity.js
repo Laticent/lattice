@@ -1,14 +1,14 @@
 /**
  * venue-capacity — how the docs surfaces print a component's per-venue budget.
  *
- * The numbers live in each manifest's `venueCapacity` (lib/components/manifest.schema.json),
+ * The numbers live in each manifest's `venueCapacity` (lib/layouts/manifest.schema.json),
  * measured by tools/calibrate-capacity.js at a wide @size. lint-core reads the same numbers
  * through lib/authoring/venue-capacity.generated.js, so the component docs, the pick list and
  * `lattice lint` state one budget. Record: engineering/decisions/2026-09-25-font-scale-fit.md,
  * Amendment 2026-09-27.
  *
  * Two formatters, one per surface: `venueDocsLine` for a component's `.docs.md` (a sentence an
- * author reads before writing), and `venuePickCell` for dist/docs/components.pick.md (four
+ * author reads before writing), and `venuePickCell` for dist/docs/layouts.pick.md (four
  * numbers an agent scans while choosing).
  */
 

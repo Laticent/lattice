@@ -26,7 +26,7 @@ export const SOURCE_KEY = 'lattice-docs-pg-source';
 // the insert-time fingerprint, with the previous draft parked under the backup
 // key (a confirm alone is not sufficient protection for the only copy of user
 // content).
-export const COMPONENT_KEY = 'lattice-docs-pg-component';
+export const LAYOUT_KEY = 'lattice-docs-pg-component';
 export const SEARCH_KEY = 'lattice-docs-pg-search';
 export const LENS_KEY = 'lattice-docs-pg-lens';
 export const VIEW_KEY = 'lattice-docs-pg-view';
@@ -81,7 +81,7 @@ export function makeHandoff(md: string, from: string, ts: number): string {
  * a renamed/retired component (stale localStorage, old link) falls back to the
  * first catalog entry instead of a blank frame or a throw (decision §4 I5).
  */
-export function resolveComponent(catalog: Catalog, persisted: string | null): { name: string; fallback: boolean } {
+export function resolveLayout(catalog: Catalog, persisted: string | null): { name: string; fallback: boolean } {
 	if (persisted && catalog[persisted]) return { name: persisted, fallback: false };
 	const first = Object.keys(catalog).sort()[0] ?? '';
 	return { name: first, fallback: Boolean(persisted) };
@@ -154,7 +154,7 @@ export type PlaygroundUrlState = { c: string | null; view: 'read' | 'edit' | nul
 
 /** Read the playground's URL params (`?c=<component>&view=read&s=<kind>` /
  * `?c&view=edit&v=<variant>`). Unknown values pass through here; resolution
- * against the catalog/plan happens in resolveComponent / resolvePlanStep. */
+ * against the catalog/plan happens in resolveLayout / resolvePlanStep. */
 export function parsePlaygroundUrl(search: string): PlaygroundUrlState {
 	const q = new URLSearchParams(search || '');
 	const rawView = q.get('view');
@@ -200,7 +200,7 @@ export function withPlaygroundQuery(search: string, state: Partial<PlaygroundUrl
  * caller passes the same ordered list the picker renders — bucket, then A–Z).
  * Returns null at either end so the Walk bar can say so instead of wrapping.
  */
-export function adjacentComponent(order: string[], current: string, dir: 1 | -1): string | null {
+export function adjacentLayout(order: string[], current: string, dir: 1 | -1): string | null {
 	const i = order.indexOf(current);
 	if (i < 0) return null;
 	const j = i + dir;
@@ -215,7 +215,7 @@ export function walkChipLabel(kind: string, variantLabels: Record<string, string
 	if (kind === 'default') return 'Default';
 	if (kind === 'stress') return 'Stress test';
 	if (kind === 'anti-patterns') return 'Anti-patterns';
-	// A gallery pages its anti-patterns once they run long (tools/build-component-docs.js
+	// A gallery pages its anti-patterns once they run long (tools/build-layout-docs.js
 	// `antiPatternPages`), so the second and third slides carry `anti-patterns:2` / `:3`.
 	const a = /^anti-patterns:(\d+)$/.exec(kind);
 	if (a) return `Anti-patterns ${a[1]}`;
@@ -321,9 +321,9 @@ function readFirstSpotClass(src: string): string {
  * remaining token that matches one of its documented variant keys. Lets the
  * pickers reflect a deck loaded via "Open in Playground", a reload, or a paste —
  * instead of sitting on "Pick a component…". Returns null when no component is
- * recognized. Faithful port of the inline `detectComponent`.
+ * recognized. Faithful port of the inline `detectLayout`.
  */
-export function detectComponent(catalog: Catalog, src: string): { name: string; variant: string } | null {
+export function detectLayout(catalog: Catalog, src: string): { name: string; variant: string } | null {
 	const tokens = firstSpotClass(src).trim().split(/\s+/).filter(Boolean);
 	if (!tokens.length) return null;
 	let name: string | null = null;

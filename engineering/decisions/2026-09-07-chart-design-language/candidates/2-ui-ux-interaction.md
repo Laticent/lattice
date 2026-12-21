@@ -24,7 +24,7 @@ The family does not read as one system today because each member decided indepen
 1. A chart where nobody authored a detail bullet is **completely inert** — `interactive()` in `docs/src/playground/chart-interact.js` returns `!!(chartEl && detailsEl)`, so hovering any mark does nothing at all. The same chart with one nested bullet somewhere becomes fully hoverable everywhere.
 2. An **animated** chart gets popover-only reveal — `liftAndTilt` bails on `isAnimaChart()` — so `motion: on` silently removes the dim and the lift.
 3. The 3D tilt fires on SVG sheets, is excluded for `gantt` **by name**, excluded for the `inline` state-chart variant, and never fires on HTML marks.
-4. Keyboard reveal is bound to number keys `1`–`9` only (`handleKey`), so `state-chart` (11 marks in the gallery) has marks no keyboard can reach, and there is **no `tabindex` anywhere in `lib/components/chart/` or in the reveal layer**.
+4. Keyboard reveal is bound to number keys `1`–`9` only (`handleKey`), so `state-chart` (11 marks in the gallery) has marks no keyboard can reach, and there is **no `tabindex` anywhere in `lib/layouts/chart/` or in the reveal layer**.
 
 A design language that fixes fill and says nothing about that has fixed the picture and left the product.
 
@@ -407,7 +407,7 @@ The language's position is that **a mark is addressable wherever the deck is int
 
 ### 8.8 One roster to delete
 
-`CHART_SVG_SEL` in `chart-interact.js` is a hand-maintained string of 15 selectors, and `design/skills/chart-component.md` already lists it under "SILENT — no gate, no red test, just a capability your chart quietly lacks." Adding three members means editing it by hand and hoping. **Have the chart frame emit one attribute — `data-chart-root` — on every member's figure root, and bind on that.** One roster gone, one class of silent failure gone, HARD RULE #1 satisfied.
+`CHART_SVG_SEL` in `chart-interact.js` is a hand-maintained string of 15 selectors, and `design/skills/chart-kind.md` already lists it under "SILENT — no gate, no red test, just a capability your chart quietly lacks." Adding three members means editing it by hand and hoping. **Have the chart frame emit one attribute — `data-chart-root` — on every member's figure root, and bind on that.** One roster gone, one class of silent failure gone, HARD RULE #1 satisfied.
 
 ---
 

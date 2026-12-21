@@ -99,7 +99,7 @@ const options = {
 // list is inlined here — the editor's lint needs it from the first frame, and it is
 // ~1KB against the full payload's ~400KB (2026-08-17 loading audit §5, §9.3).
 const components = buildStudioCatalog();
-const componentNames = components.map((c) => c.name);
+const layoutNames = components.map((c) => c.name);
 
 // The per-class HEADING register for Compose: a `_class` name → the heading level(s) its GRAMMAR
 // anchors ('h1' for the title family, 'h2' for body classes, both where the slot lists both), read from
@@ -111,7 +111,7 @@ const componentNames = components.map((c) => c.name);
 let slideHeadings = {};
 try {
 	const grammar = JSON.parse(readFileSync(join(process.cwd(), '..', 'dist/docs/grammar.json'), 'utf8'));
-	for (const c of grammar.components || []) {
+	for (const c of grammar.layouts || []) {
 		if (!c.name) continue;
 		const slots = c.slots || {};
 		// Scan EVERY slot's selector for a heading element, not just the slot NAMED heading/title — a
@@ -152,8 +152,8 @@ try {
 // missing map both behave exactly as they did before.
 let slideBlocks = {};
 try {
-	const catalogForBlocks = JSON.parse(readFileSync(join(process.cwd(), '..', 'dist/docs/components.json'), 'utf8'));
-	for (const c of catalogForBlocks.components || []) {
+	const catalogForBlocks = JSON.parse(readFileSync(join(process.cwd(), '..', 'dist/docs/layouts.json'), 'utf8'));
+	for (const c of catalogForBlocks.layouts || []) {
 		if (!c.name) continue;
 		const blocks = c.authoring && Array.isArray(c.authoring.blocks) ? c.authoring.blocks : null;
 		if (blocks) slideBlocks[c.name] = blocks;
@@ -180,7 +180,7 @@ try {
 let slideFences = {};
 try {
 	const grammarForFences = JSON.parse(readFileSync(join(process.cwd(), '..', 'dist/docs/grammar.json'), 'utf8'));
-	for (const c of grammarForFences.components || []) {
+	for (const c of grammarForFences.layouts || []) {
 		if (!c.name || typeof c.skeleton !== 'string') continue;
 		// The FIRST fence of the skeleton, tagged. `compare-code` opens two and both are
 		// `js`; taking the first is right for a door that inserts one.
@@ -201,7 +201,7 @@ let lintVocab = null;
 try {
 	const require = createRequire(import.meta.url);
 	const repoRoot = join(process.cwd(), '..');
-	const { loadAll } = require(join(repoRoot, 'lib/components', 'index.js'));
+	const { loadAll } = require(join(repoRoot, 'lib/layouts', 'index.js'));
 	const { buildVocab } = require(join(repoRoot, 'lib/authoring', 'lint.js'));
 	const v = buildVocab(loadAll());
 	lintVocab = {
@@ -1167,7 +1167,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 		<script type="application/json" data-studio-boot set:html={JSON.stringify({ engineUrl: options.engineUrl, themeBase: options.themeBase, runtimeUrl: options.runtimeUrl })}></script>
 		<!-- client:only — the Studio is a browser app surface (no SSR/SEO need),
 		     so it never server-renders; this also sidesteps Browser-API-on-server. -->
-		<StudioIsland client:only="react" options={options} componentNames={componentNames} catalogUrl={url('studio/component-catalog.json')} lintVocab={lintVocab} slideHeadings={slideHeadings} slideBlocks={slideBlocks} slideFences={slideFences} />
+		<StudioIsland client:only="react" options={options} layoutNames={layoutNames} catalogUrl={url('studio/component-catalog.json')} lintVocab={lintVocab} slideHeadings={slideHeadings} slideBlocks={slideBlocks} slideFences={slideFences} />
 		{/* Live viz diagnostics — renders nothing until the Workspace → Diagnostics
 		    switch (or ?viz) turns it on; then reads dropped-to-black chart paint from
 		    the render pipeline. */}

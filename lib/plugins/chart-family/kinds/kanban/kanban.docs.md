@@ -2,7 +2,7 @@
 
 > Kanban board — columns of cards by stage.
 
-**Function** progression · **Form** timeline · **Substance** series
+**Purpose** progression · **Frame** timeline · **Content** series
 
 **Drawn with** `html` — Columns and cards are HTML/CSS boxes. A board is a set of text cards in named columns with no geometry to draw, and HTML gives it real text selection, wrapping and reflow that an SVG rewrite would have to reimplement badly.
 
@@ -141,8 +141,8 @@ Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) com
 
 - [`gantt`](../gantt/gantt.docs.md) — schedule of overlapping tasks across lanes, not current state
 - [`roadmap`](../roadmap/roadmap.docs.md) — phased grid of deliverables across workstreams
-- [`checklist`](../../../../components/inventory/checklist/checklist.docs.md) — single list of items with done/in-flight/planned states
-- [`verdict-grid`](../../../../components/comparison/verdict-grid/verdict-grid.docs.md) — options scored against shared criteria, not stage-tracked
+- [`checklist`](../../../../layouts/inventory/checklist/checklist.docs.md) — single list of items with done/in-flight/planned states
+- [`verdict-grid`](../../../../layouts/comparison/verdict-grid/verdict-grid.docs.md) — options scored against shared criteria, not stage-tracked
 
 ## Demo deck
 

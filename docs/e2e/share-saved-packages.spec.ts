@@ -30,13 +30,13 @@ async function retype(page: Page, label: string, text: string) {
 	await page.keyboard.type(text);
 }
 
-const COMPONENT = 'probe-box';
+const LAYOUT = 'probe-box';
 const THEME = 'probe-brand';
 const DECK = `---
-theme: ${THEME}
+palette: ${THEME}
 ---
 
-<!-- @meta{class=${COMPONENT}} -->
+<!-- @meta{class=${LAYOUT}} -->
 
 ## Boxed
 
@@ -62,12 +62,12 @@ async function saveProbes(page: Page) {
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expectNotice(page, /Saved .*theme library/);
 
-	await page.getByRole('button', { name: 'Component', exact: true }).click();
-	await page.getByRole('textbox', { name: 'Component name' }).fill(COMPONENT);
-	await retype(page, 'Component skeleton', `<!-- @meta{class=${COMPONENT}} -->\n\n## Boxed\n\nBody.`);
-	await retype(page, 'Component CSS', `section.${COMPONENT} { outline: 3px solid var(--accent); }\nsection.${COMPONENT} h2 { color: var(--accent); }`);
+	await page.getByRole('button', { name: 'Layout', exact: true }).click();
+	await page.getByRole('textbox', { name: 'Layout name' }).fill(LAYOUT);
+	await retype(page, 'Layout skeleton', `<!-- @meta{class=${LAYOUT}} -->\n\n## Boxed\n\nBody.`);
+	await retype(page, 'Layout CSS', `section.${LAYOUT} { outline: 3px solid var(--accent); }\nsection.${LAYOUT} h2 { color: var(--accent); }`);
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expectNotice(page, new RegExp(`Saved .*${COMPONENT}`));
+	await expectNotice(page, new RegExp(`Saved .*${LAYOUT}`));
 
 	await page.getByRole('button', { name: 'Back to Compose' }).click();
 	await setEditorContent(page, DECK);
@@ -92,7 +92,7 @@ test('the Markdown export is the bare source and names what it leaves out; the M
 	expect(theme, `the Marp bundle carries palettes/${THEME}.css (had: ${names.filter((n) => n.includes('palettes/')).join(', ')})`).toBeTruthy();
 	expect(names.some((n) => n.endsWith('/palettes/indaco.css')), 'no silent indaco fallback').toBe(false);
 	const deck = names.find((n) => /\/[^/]+\.md$/.test(n) && !/README|AGENTS/.test(n));
-	expect(await zip.file(deck ?? '')?.async('string'), 'the Marp deck embeds the saved component').toContain(`section.${COMPONENT} h2`);
+	expect(await zip.file(deck ?? '')?.async('string'), 'the Marp deck embeds the saved component').toContain(`section.${LAYOUT} h2`);
 });
 
 // §4: a `.lattice` project carries the saved packages the deck uses, and opening it in a
@@ -110,7 +110,7 @@ test('a .lattice project carries its saved theme and component to another Studio
 	// section is no longer in the document, and every value below comes from a poll that waited for a connected read.
 	const rendered = (pg: Page) =>
 		livePreview(pg)
-			.locator(`section.${COMPONENT}`)
+			.locator(`section.${LAYOUT}`)
 			.first()
 			.evaluate((s) => {
 				if (!s.isConnected) return null;
@@ -135,7 +135,7 @@ test('a .lattice project carries its saved theme and component to another Studio
 	const zip = await JSZip.loadAsync(fs.readFileSync(file));
 	const names = Object.keys(zip.files);
 	expect(names, 'the project carries the theme package').toContain(`packages/palette/${THEME}/${THEME}.css`);
-	expect(names, 'the project carries the component package').toContain(`packages/component/${COMPONENT}/${COMPONENT}.styles.css`);
+	expect(names, 'the project carries the component package').toContain(`packages/component/${LAYOUT}/${LAYOUT}.styles.css`);
 
 	// A fresh context takes no pins from the config, so log its notices here as the config does.
 	const other = await browser.newContext({ baseURL: new URL(page.url()).origin, acceptDownloads: true, storageState: storagePin({ tier: false, deck: false }) });
@@ -162,7 +162,7 @@ test('a .lattice project carries its saved theme and component to another Studio
 		// The oracle is the render. The component's rule outlines the section (nothing else in the engine sets `outline`); the
 		// theme's accent must match the origin's, and it is not the site palette's (the
 		// other Studio falls back to that when the deck's theme is unknown).
-		await expect(livePreview(p2).locator(`section.${COMPONENT}`).first()).toBeVisible({ timeout: 40_000 });
+		await expect(livePreview(p2).locator(`section.${LAYOUT}`).first()).toBeVisible({ timeout: 40_000 });
 		await expect.poll(() => rendered(p2)).toEqual(origin);
 
 		// Opening a file is not asking to change your Library. The same file again writes

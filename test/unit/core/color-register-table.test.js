@@ -56,7 +56,7 @@ const { withPrintColorMode, colorModeClass } = require('../../../lib/core/resolv
 const { COLOR_MODE_TOKENS } = require('../../../lib/core/color-mode');
 const { frontMatterScalar } = require('../../../lib/core/front-matter-key');
 const { slideClassSpans, slideClassAt } = require('../../../lib/core/slide-class-spans');
-const { isComponentToken, DEFAULT_COMPONENT } = require('../../../lib/core/resolve-component');
+const { isLayoutToken, DEFAULT_LAYOUT } = require('../../../lib/core/resolve-component');
 
 const AXIS = new Set(COLOR_MODE_TOKENS);
 
@@ -133,11 +133,11 @@ function expectedTokens({ cm, deck, slide, spelling, flagPrint }) {
  *   · a mid-deck global naming one     → honored, but a slide's own `_class:`
  *     replaces it WHOLESALE (so a spot naming no component falls to the default).
  */
-function expectedComponent({ deck, slide, spelling }) {
-  const componentIn = (v) => (v || '').split(/\s+/).find(isComponentToken) || '';
-  if (slide) return componentIn(slide) || DEFAULT_COMPONENT;
-  if (spelling === 'global' && deck) return componentIn(deck) || DEFAULT_COMPONENT;
-  return DEFAULT_COMPONENT;
+function expectedLayout({ deck, slide, spelling }) {
+  const layoutIn = (v) => (v || '').split(/\s+/).find(isLayoutToken) || '';
+  if (slide) return layoutIn(slide) || DEFAULT_LAYOUT;
+  if (spelling === 'global' && deck) return layoutIn(deck) || DEFAULT_LAYOUT;
+  return DEFAULT_LAYOUT;
 }
 
 /** The band those tokens must bake for. Print is a medium and outranks both schemes. */
@@ -176,8 +176,8 @@ describe('the color register table — color-mode: × class: × _class: × --pri
               const row = `${spelling} print=${flagPrint} color-mode=${cm} class=${deck} _class=${slide}`;
               // COMPONENTS, checked alongside the color axis — a lost color token
               // is a wrong canvas, a lost component token is a wrong LAYOUT.
-              const comps = cls.split(/\s+/).filter(isComponentToken);
-              const wantComp = expectedComponent({ deck, slide, spelling });
+              const comps = cls.split(/\s+/).filter(isLayoutToken);
+              const wantComp = expectedLayout({ deck, slide, spelling });
               if (show(got) !== show(want)) {
                 wrong.push(`${row}\n    class → ${show(got)}, expected ${show(want)}   (full: "${cls}")`);
               } else if (comps.length !== 1 || comps[0] !== wantComp) {

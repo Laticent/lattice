@@ -156,7 +156,7 @@ verified by construction.
 
 Two things follow for anyone extending this. The alt is `""` on all five glyphs,
 which is right today because every emission site in
-`lib/components/chart/_chart-family/chart-family.js` renders the status WORD
+`lib/layouts/chart/_chart-family/chart-family.js` renders the status WORD
 alongside the glyph (the wordless case uses a different class,
 `.chart-status-empty`, with no glyph). That is now an unstated invariant: a
 future site that renders `.chart-status` with a glyph and no text would ship an

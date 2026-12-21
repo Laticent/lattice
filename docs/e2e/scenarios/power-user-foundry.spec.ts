@@ -20,11 +20,11 @@ test('a Foundry component saves and inserts into the deck as a new slide', async
 	const n = await slideCount(page);
 
 	await openFoundry(page);
-	await page.getByRole('button', { name: 'Component', exact: true }).click();
+	await page.getByRole('button', { name: 'Layout', exact: true }).click();
 
 	// Save the gate-clean starter draft under its own name ("callout" — no shipped
 	// component claims it). Renaming would rightly re-trip the scoped-CSS gate.
-	await expect(page.getByRole('textbox', { name: 'Component name' })).toHaveValue('callout');
+	await expect(page.getByRole('textbox', { name: 'Layout name' })).toHaveValue('callout');
 	await expect(page.getByText(/Palette-blind and scoped|ready to save/)).toBeVisible();
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expectNotice(page, 'component library');

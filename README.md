@@ -157,7 +157,7 @@ The package also exposes these named entry points:
 | `@laticent/lattice/palettes/<name>.slides.css` | `dist/palettes/<name>.slides.css` | one theme's tokens moved from `:root` onto every slide, so a theme swap is a different second `<link>` with no second render |
 | `@laticent/lattice/palettes/<name>.palette.css` | `palettes/<name>/<name>.css` | one theme's **theme file**: `@theme <name>` and `@import 'lattice'`. Register it with `addThemes` (or a Marp theme set); a bundler stops on its import |
 | `@laticent/lattice/palettes/<name>.manifest.json` | `palettes/<name>/<name>.manifest.json` | one theme's manifest: its name, role, tier and modes |
-| `@laticent/lattice/components.json` | `dist/docs/components.json` | the machine record of every component: slots, skeletons, variants, capacity |
+| `@laticent/lattice/layouts.json` | `dist/docs/layouts.json` | the machine record of every component: slots, skeletons, variants, capacity |
 | `lattice` bin (not an import path) | `dist/lattice.js` | the bundled CLI renderer / PDF exporter (`npx lattice deck.md out.pdf`). Run it; don't `require` it — it reads the process's arguments and exits. `dist/lattice-min.js` is its minified twin, shipped in the tarball and the release zip but not exported |
 
 The `-min` variants are byte-for-byte render-faithful to their unminified
@@ -444,8 +444,8 @@ lattice/
   area" table in [`CLAUDE.md`](CLAUDE.md).
 - **Every script/tool that exists** → `grep -rni <term> dist/engineering/capabilities/`
   (`dist/engineering/capabilities.md` lists its pages; generated from `package.json` + `tools/` by `npm install`; not committed).
-- **The component/theme/token catalog** → `dist/docs/components.pick.md` (pick a
-  component), `dist/docs/components.json` (the full machine record) and
+- **The component/theme/token catalog** → `dist/docs/layouts.pick.md` (pick a
+  component), `dist/docs/layouts.json` (the full machine record) and
   [`design/design-system.md`](design/design-system.md). `dist/` is generated —
   `npm install` builds it; without a clone, the same catalogs plus the authoring
   primer are published in [Laticent/kits](https://github.com/Laticent/kits/tree/main/ai) as `ai/`.

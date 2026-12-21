@@ -313,7 +313,26 @@
       "pattern": "(?<![\\w-])backdrop-(20|40|60|80|full|clear-footer|clear-hero|clear|open|spot-(?:tl|tr|bl|br|t|l|c|r|b))\\b",
       "replace": "finish-$1",
       "retired": true,
-      "axisWords": ["20", "40", "60", "80", "full", "clear", "open", "spot-tl", "spot-t", "spot-tr", "spot-l", "spot-c", "spot-r", "spot-bl", "spot-b", "spot-br", "clear-footer", "clear-hero"],
+      "axisWords": [
+        "20",
+        "40",
+        "60",
+        "80",
+        "full",
+        "clear",
+        "open",
+        "spot-tl",
+        "spot-t",
+        "spot-tr",
+        "spot-l",
+        "spot-c",
+        "spot-r",
+        "spot-bl",
+        "spot-b",
+        "spot-br",
+        "clear-footer",
+        "clear-hero"
+      ],
       "note": "Landed with the class generator's move (lib/core/resolve-backdrop.js makeRegister('backdrop') → the finish key's strength and mask, lib/core/resolve-finish.js). `finish-40` now names an axis, so no finish package may take one of `axisWords` as its name: --apply refuses the slice and --check fails while one does (`finishNameCollisions`)."
     },
     {
@@ -339,11 +358,12 @@
       "id": "layout-path-refs",
       "slice": "R8",
       "kind": "regex",
-      "pattern": "(?<!\\d{4}-\\d{2}-\\d{2}-[\\w-]*)\\blib/components\\b|(?<![\\w-])components\\.(json|pick\\.md)\\b",
+      "pattern": "(?<!\\d{4}-\\d{2}-\\d{2}-[\\w-]*)\\blib/components\\b|(?<![\\w-])components\\.(json|pick\\.md|md)\\b",
       "map": {
         "lib/components": "lib/layouts",
         "components.json": "layouts.json",
-        "components.pick.md": "layouts.pick.md"
+        "components.pick.md": "layouts.pick.md",
+        "components.md": "layouts.md"
       },
       "retired": true
     },
@@ -364,14 +384,34 @@
       ]
     },
     {
+      "id": "layout-path-alternations",
+      "slice": "R8",
+      "kind": "census",
+      "note": "The layouts folder named as one choice in a regex group: /^lib\\/(components|base|…)\\// in a gate, (?:components|plugins…) in a test router, (core|components) in a dependency rule. The checker found five such sites R8 first missed (2026-12-21); a match is a path the code no longer watches. A group that means docs/src/components/ (React UI) keeps its line with the KEEP marker.",
+      "pattern": "[(|:]components\\||\\|components\\)",
+      "ext": [
+        "js",
+        "mjs",
+        "cjs",
+        "ts",
+        "tsx",
+        "astro",
+        "json",
+        "yml",
+        "yaml"
+      ],
+      "retired": true
+    },
+    {
       "id": "manifest-fields",
       "slice": "R8",
       "kind": "census",
       "note": "Layout manifests: the prose purpose folds into whenToUse as its lead line, then function → purpose, form → frame, substance → content (owner, 2026-12-20). The R8 transform rewrites each manifest as JSON, never by regex.",
       "pattern": "\"(purpose|function|form|substance)\":",
       "include": [
-        "lib/components/**/*.manifest.json",
-        "lib/components/manifest.schema.json"
+        "lib/layouts/**/*.manifest.json",
+        "lib/plugins/chart-family/kinds/*/*.manifest.json",
+        "lib/layouts/manifest.schema.json"
       ]
     },
     {

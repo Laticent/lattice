@@ -184,7 +184,7 @@ selector** (`title → h2`, `cards → ul > li`, `options → ul > li`, `verdict
 **All 70 declare `adapt.priority`**, an explicit importance order over those slots — what leads
 and what sheds first. Nothing that RENDERS reads it: the only consumers are two checkers
 (`checkSolverIntentDeclared` and an adapt-contract test) plus republication into
-`dist/docs/components.json`. 22 chart components declare
+`dist/docs/layouts.json`. 22 chart components declare
 87 `kernel.marks[].class` entries naming the exact class their transform writes, and the funnel
 additionally emits `data-label="Visitors" data-value="12,000"` on every band.
 
@@ -238,7 +238,7 @@ What the audit found against it, in order:
 Doc drift found in passing: `2026-08-05-guide-gesture-vocabulary.md` and
 `2026-09-13-vetrina-cursor-caption-narration.md` are both `status: in-progress` while their
 work is on `main`; `engineering/capabilities.md` calls `mutate:guide` a 42-mutation battery
-where the semantics record says 74; `dist/docs/components.pick.md` says "read the 61 rows" over
+where the semantics record says 74; `dist/docs/layouts.pick.md` says "read the 61 rows" over
 70 rows.
 
 ---

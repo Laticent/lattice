@@ -53,7 +53,7 @@ import { createFocusHub } from '@/lib/fuoco/hub';
 import { flatPart, partStart, partText, type UnitId, unitText } from '@/lib/fuoco/outline';
 import { placeAt } from '@/lib/fuoco/place';
 import { useFocus } from '@/lib/fuoco/react';
-import { applyTag, catalogFromComponents, type LensDef, type LensRegistry, lensIndices, parseLensRegistry, taggedLensIds, upsertLensRegistry } from '@/lib/lente-host';
+import { applyTag, catalogFromLayouts, type LensDef, type LensRegistry, lensIndices, parseLensRegistry, taggedLensIds, upsertLensRegistry } from '@/lib/lente-host';
 import { fillFromConnections, SELECTION_FILLED_EVENT } from '@/lib/model-selection.js';
 import { normalizeSourceText } from '@/lib/normalize-source-text';
 import { ACTION_DURATION, actionLive, actionRaise, dismissActionNotice, dismissNotice, type NoticeHandle, notify, notifyAction, notifySticky } from '@/lib/notify';
@@ -76,7 +76,7 @@ import { paginateOn } from '../../../../lib/core/meta-keys.mjs';
 import settingsBlockFold from '../../../../lib/core/settings-block-fold.js';
 import finishKeyMerge from '../../../../lib/finishes/finish-key-merge.js';
 import { isBlankDeck } from '../../lib/deck-empty';
-import { type PresentLens, slideTitle, splitSlides, unknownComponents, usedComponents } from '../../lib/deck-lint';
+import { type PresentLens, slideTitle, splitSlides, unknownLayouts, usedLayouts } from '../../lib/deck-lint';
 import { activeDrawing, DRAWINGS } from '../../lib/drawing-catalog';
 import { frontMatterBlock, getFrontMatter, getFrontMatterName, innerFrontMatter, mergeClassTokens, parseFinishOverride, removeClassTokens, setFrontMatterTerms, stripFrontMatter, type TermEntry, writeFrontMatterLine } from '../../lib/front-matter';
 import { activeMotionSpeed, activeMotionStyle, MOTION_SPEED_ENTRIES, MOTION_STYLE_ENTRIES } from '../../lib/motion-catalog';
@@ -144,7 +144,7 @@ import { ARCHETYPES as LENS_ARCHETYPES } from './lens-archetypes';
 import { LENSES, LensPicker, lensEntriesFrom } from './lens-picker';
 import { LESSONS } from './lessons/catalog';
 import { doneLessons, markOffered, wasOffered } from './lessons/progress';
-import { RESERVED_COMPONENT_NAMES, RESERVED_PALETTE_NAMES } from './library/reserved-names';
+import { RESERVED_LAYOUT_NAMES, RESERVED_PALETTE_NAMES } from './library/reserved-names';
 import { followBus, type PresentPlace, rowIdOf, useAppliedKey, useFollowRow, useViewKey } from './live/follow-bus';
 import { FOLLOW_GHOST, FollowChip } from './live/follow-ui';
 import { LeaveLiveDialog } from './live/LeaveLiveDialog';
@@ -173,7 +173,7 @@ import { PreviewPool } from './preview-pool';
 import { PREVIEW_CHROME, PREVIEW_RECT_KEY, STUDIO_SPLIT_KEY, STUDIO_SPLIT_PANEL_IDS } from './preview-rect';
 import { type ProgressTrackAxis, parseProgressTrack, progressTrackLabel, progressTrackOptions, progressTrackValue } from './progress-track';
 import { ReshapePicker } from './ReshapePicker';
-import type { ComponentEntry } from './SlidePicker';
+import type { LayoutEntry } from './SlidePicker';
 import { SlideRail } from './SlideRail';
 import { StudioMenuBody } from './StudioMenuBody';
 import { listStudioScenes, type StudioScene } from './scene-library';
@@ -392,7 +392,7 @@ function autoField(current: string, resolved: string, set: (v: string) => void, 
 // set is derived from that catalog (see `catalogNames` below); a hardcoded subset
 // here would false-flag every component it omits on a perfectly valid deck.
 // Module-level so the reference is stable — the Editor re-inits CodeMirror when
-// its `knownComponents` identity changes, so this must never be an inline literal.
+// its `knownLayouts` identity changes, so this must never be an inline literal.
 const KNOWN = ['title', 'kpi', 'quote', 'cards-grid', 'agenda', 'big-number', 'stats', 'statement', 'closing', 'q-and-a', 'pricing'];
 // Stable empty reference — passed to the editor when inline validation is OFF so
 // its linter stands down (an empty known-set flags nothing) without re-creating
@@ -488,7 +488,7 @@ const unassessedCard = (id: string): CoachCard => ({
 });
 
 // biome-ignore lint/suspicious/noExplicitAny: serialized lint vocabulary from the page.
-type Props = { options: SingleSlideOptions; components?: ComponentEntry[]; componentNames?: string[]; catalogUrl?: string; lintVocab?: any; slideHeadings?: Record<string, ('h1' | 'h2')[]>; slideBlocks?: Record<string, string[]>; slideFences?: Record<string, string> };
+type Props = { options: SingleSlideOptions; components?: LayoutEntry[]; layoutNames?: string[]; catalogUrl?: string; lintVocab?: any; slideHeadings?: Record<string, ('h1' | 'h2')[]>; slideBlocks?: Record<string, string[]>; slideFences?: Record<string, string> };
 
 const NO_WEB_IMAGES_EAGER: WebImageSummary = { count: 0, origins: [], byOrigin: {} };
 
@@ -544,19 +544,19 @@ function HistoryOrDeleted({ tab, deleted, children }: { tab: 'history' | 'delete
 	return <>{tab === 'deleted' ? deleted : children}</>;
 }
 
-export default function StudioShell({ options, components: seedComponents = [], componentNames, catalogUrl, lintVocab, slideHeadings, slideBlocks, slideFences }: Props) {
+export default function StudioShell({ options, components: seedLayouts = [], layoutNames, catalogUrl, lintVocab, slideHeadings, slideBlocks, slideFences }: Props) {
 	// The component catalog is FETCHED, not inlined (2026-08-17 loading audit §5, §9.3).
 	// Serialized into the island's props it was ~180KB raw — 72% of a 433KB HTML document,
 	// parsed before hydration on every launch to serve a gallery the user may never open.
-	// `seedComponents` still seeds it, so a caller that passes the array directly (every
+	// `seedLayouts` still seeds it, so a caller that passes the array directly (every
 	// unit test does) behaves exactly as before and never fetches.
-	const [components, setComponents] = React.useState<ComponentEntry[]>(seedComponents);
+	const [components, setLayouts] = React.useState<LayoutEntry[]>(seedLayouts);
 	// RETRY, because the degraded state is silent and wide. A failed fetch leaves the
 	// catalog empty, and an empty catalog does not throw — it removes the Add-slide
 	// launcher entirely, empties the per-slide drawer's variant controls, and makes the
 	// Coach's density/bucket findings vanish so it reports a BETTER grade than the truth.
 	// Offline is a supported state here (this is an installed PWA), so a single failure
-	// must not be permanent for the tab. `componentNames` keeps LINT honest throughout,
+	// must not be permanent for the tab. `layoutNames` keeps LINT honest throughout,
 	// but it covers only lint.
 	const [catalogAttempt, setCatalogAttempt] = React.useState(0);
 	// The `_class:` completion's modifier registry (src/pages/studio/modifier-vocab.json.ts),
@@ -603,7 +603,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			.then((rows) => {
 				if (!alive) return;
 				if (Array.isArray(rows) && rows.length) {
-					setComponents(rows as ComponentEntry[]);
+					setLayouts(rows as LayoutEntry[]);
 					loadCompletionVocab(catalogUrl);
 				} else retry();
 			})
@@ -1637,7 +1637,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		setView('foundry');
 	};
 	const editTheme = (t: StudioTheme) => openInFoundry({ kind: 'theme', record: t });
-	const editComponent = (c: StudioComponent) => openInFoundry({ kind: 'component', record: c });
+	const editLayout = (c: StudioComponent) => openInFoundry({ kind: 'component', record: c });
 	const editFinish = (f: StudioFinish) => openInFoundry({ kind: 'finish', record: f });
 	const editMotion = (m: StudioScene) => openInFoundry({ kind: 'motion', record: m });
 	// CLEARED ON EVERY EXIT, not just Foundry's own Close. `view` moves from
@@ -1910,20 +1910,20 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// Saved LOCAL components from the same shared library (kind:'component') —
 	// authored + saved in the Foundry Component Studio. They become insertable AND
 	// render styled (their CSS is injected where the deck uses them).
-	const [localComponents, setLocalComponents] = React.useState<StudioComponent[]>([]);
+	const [localLayouts, setLocalLayouts] = React.useState<StudioComponent[]>([]);
 	// Zip plugins (plugin-library.ts): kept in this browser only, run by the same door once approved.
 	const [localPlugins, setLocalPlugins] = React.useState<StudioPluginRecord[]>([]);
 	// What Compose draws a panel from for an installed plugin's `@kind{…}` span (its manifest's slot).
 	const composePluginKinds = React.useMemo(() => pluginKindEntries(localPlugins), [localPlugins]);
-	const refreshComponents = React.useCallback(() => {
+	const refreshLayouts = React.useCallback(() => {
 		// Keep a STABLE reference when nothing actually changed. The store resolves
 		// async to a fresh array each call (often an empty one when IndexedDB is
-		// absent); blindly setting it would flip `localComponents` identity, churn
+		// absent); blindly setting it would flip `localLayouts` identity, churn
 		// `knownWithLocal`, and make the editor reconfigure its linter and lint the whole deck again for nothing.
 		const same = (a: StudioComponent[], b: StudioComponent[]) => a.length === b.length && a.every((c, i) => c.id === b[i].id && c.css === b[i].css && c.skeleton === b[i].skeleton && c.name === b[i].name && c.pkg?.files?.['transform.js'] === b[i].pkg?.files?.['transform.js'] && c.pkg?.manifest?.facts === b[i].pkg?.manifest?.facts);
 		listStudioComponents()
-			.then((list) => setLocalComponents((prev) => (same(prev, list) ? prev : list)))
-			.catch(() => setLocalComponents((prev) => (prev.length ? [] : prev)));
+			.then((list) => setLocalLayouts((prev) => (same(prev, list) ? prev : list)))
+			.catch(() => setLocalLayouts((prev) => (prev.length ? [] : prev)));
 		// The zip plugins share the Library's refresh: every place that changes the shelf calls this. The WHOLE record
 		// decides "unchanged": a re-import that keeps the code but widens its returns, kinds or placeholder replaces the
 		// record under the same id, and comparing only id, code and fence kept the old declaration live until a reload.
@@ -1938,7 +1938,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				setLocalPlugins((prev) => (prev.length ? [] : prev));
 			});
 	}, []);
-	React.useEffect(() => { refreshComponents(); }, [refreshComponents]);
+	React.useEffect(() => { refreshLayouts(); }, [refreshLayouts]);
 	// CODE PACKAGES: every saved component carrying a transform is one the renders may run, each only
 	// once this browser approved its code (docs/src/lib/code-packages/door.ts). The stamp names that
 	// state and rides in the preview's extra CSS, which every preview and export cache keys on, so a
@@ -1946,7 +1946,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const [codeStamp, setCodeStamp] = React.useState('');
 	React.useEffect(() => {
 		let live = true;
-		const withCode = localComponents.filter((c) => typeof c.pkg?.files?.['transform.js'] === 'string').map((c) => ({ name: c.name, code: c.pkg?.files?.['transform.js'] as string, facts: c.pkg?.manifest?.facts }));
+		const withCode = localLayouts.filter((c) => typeof c.pkg?.files?.['transform.js'] === 'string').map((c) => ({ name: c.name, code: c.pkg?.files?.['transform.js'] as string, facts: c.pkg?.manifest?.facts }));
 		setCodePackages(withCode).then(
 			() => { if (live) setCodeStamp(codePackagesStamp()); },
 			// The door's chunk did not load (offline before it was ever fetched, or a renamed chunk):
@@ -1954,7 +1954,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			(e) => console.warn('lattice: the code-package door did not load', e),
 		);
 		return () => { live = false; };
-	}, [localComponents]);
+	}, [localLayouts]);
 	React.useEffect(() => {
 		// The editor's lint and the engine both know these names, so a deck that lists one is not called wrong.
 		setExternalPlugins(
@@ -1969,7 +1969,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		);
 		return () => { live = false; };
 	}, [localPlugins]);
-	const removePlugin = React.useCallback((id: string) => { deleteStudioPlugin(id).then(() => refreshComponents()); }, [refreshComponents]);
+	const removePlugin = React.useCallback((id: string) => { deleteStudioPlugin(id).then(() => refreshLayouts()); }, [refreshLayouts]);
 	const onCodeApproved = React.useCallback(() => setCodeStamp(codePackagesStamp()), []);
 	// An approval given or withdrawn in another tab of this browser: the stamp decides what this tab's previews draw
 	// (code-packages/door.ts `approvalsInStamp`, #3292), so it must hear the change, or it keeps drawing the old answer.
@@ -2088,16 +2088,16 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// The add-slide gallery = your saved local components (first) + the built-in catalog.
 	// Locals carry their own `css` so the gallery previews them STYLED (per-tile extraCss —
 	// the engine theme doesn't know a local `.name` rule).
-	const insertComponents = React.useMemo<ComponentEntry[]>(
+	const insertLayouts = React.useMemo<LayoutEntry[]>(
 		() => [
-			...localComponents.map((c) => ({ name: c.name, bucket: 'local', description: 'Your saved component', skeleton: c.skeleton, css: c.css })),
+			...localLayouts.map((c) => ({ name: c.name, bucket: 'local', description: 'Your saved layout', skeleton: c.skeleton, css: c.css })),
 			// Catalog items carry their DECLARED variants (`variants`) — the component's own
 			// alternate forms (kpi › ops/lead, list › numbered/roman) — NOT `effectiveVariants`,
 			// which also folds in universal config (dark, no-header, insight-*, tone-*) that belongs
 			// in slide settings, not "variants of the component".
 			...components,
 		],
-		[localComponents, components],
+		[localLayouts, components],
 	);
 	// CSS of the local components the deck actually USES, injected so an inserted
 	// local component renders STYLED (the engine theme doesn't know it). The engine
@@ -2122,15 +2122,15 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		Promise.all([import('./pane-pages'), import('@/playground/authoring-door.js').then((door) => door.loadAuthoring())]).then(([m]) => { if (live) setPaneMod(m); }).catch(() => {});
 		return () => { live = false; };
 	}, [hasPaneMarker, paneMod, deck.id]);
-	const usedLocalComponents = React.useMemo(() => {
-		if (!localComponents.length) return [];
+	const usedLocalLayouts = React.useMemo(() => {
+		if (!localLayouts.length) return [];
 		// A component used only in a pane counts: its CSS must reach the pane (pane-pages.ts).
-		const used = new Set([...usedComponents(source), ...(paneMod ? paneMod.paneMarkerComponents(source) : [])]);
+		const used = new Set([...usedLayouts(source), ...(paneMod ? paneMod.paneMarkerLayouts(source) : [])]);
 		// A record saved under a shipped name before saves were guarded is skipped: its
 		// CSS would restyle the shipped component on every slide that uses it.
-		return localComponents.filter((c) => used.has(c.name) && c.css && !RESERVED_COMPONENT_NAMES.has(c.name)).map((c) => ({ name: c.name, css: c.css }));
-	}, [localComponents, source, paneMod]);
-	const usedLocalCss = React.useMemo(() => usedLocalComponents.map((c) => c.css).join('\n\n') || undefined, [usedLocalComponents]);
+		return localLayouts.filter((c) => used.has(c.name) && c.css && !RESERVED_LAYOUT_NAMES.has(c.name)).map((c) => ({ name: c.name, css: c.css }));
+	}, [localLayouts, source, paneMod]);
+	const usedLocalCss = React.useMemo(() => usedLocalLayouts.map((c) => c.css).join('\n\n') || undefined, [usedLocalLayouts]);
 	// `validation` is an editor preference (persisted in settings). The deck-level
 	// Look controls (size / page numbers / header+footer) are NOT separate state —
 	// they READ from and WRITE to the deck's front-matter, so the toggle always
@@ -2432,7 +2432,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	}, [composeLens, composeLensEntries]);
 	// The component classification catalog the deterministic (no-AI) lens suggester reads — built once
 	// from the real manifest passed to the shell. `function`/`form` ride on each entry (M2 prep).
-	const lensCatalog = React.useMemo(() => catalogFromComponents(components.map((c) => ({ name: c.name, bucket: c.bucket, function: c.function ?? '', form: c.form ?? '' }))), [components]);
+	const lensCatalog = React.useMemo(() => catalogFromLayouts(components.map((c) => ({ name: c.name, bucket: c.bucket, purpose: c.purpose ?? '', frame: c.frame ?? '' }))), [components]);
 	// Re-serialize `reg` into `src`'s front matter — Lente is the SOLE registry serializer (HARD RULE #1).
 	// With inheritance on, force-materialize any inherited view the deck has TAGGED (taggedLensIds): tagging
 	// counts as "touching," so that in-progress membership is written to the deck and survives the workspace
@@ -2569,28 +2569,28 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// One memo, used both for deck scoring and the editor's inline lint (its stable
 	// identity also gates the CodeMirror re-init — it only changes when KNOWN or your
 	// saved components do).
-	const localNames = React.useMemo(() => localComponents.map((c) => c.name), [localComponents]);
+	const localNames = React.useMemo(() => localLayouts.map((c) => c.name), [localLayouts]);
 	// The live known-component set is the REAL catalog (all 53 built-ins, via the
 	// `components` prop) plus your saved local components — never the stale hardcoded
 	// subset, which would false-flag valid components on the welcome deck and beyond.
 	// Falls back to KNOWN only if the catalog failed to load.
-	// Name list first, catalog second: `componentNames` is inlined by studio.astro (~1KB)
+	// Name list first, catalog second: `layoutNames` is inlined by studio.astro (~1KB)
 	// precisely so the editor's lint never falls back to the stale hardcoded KNOWN subset
 	// during the window before the fetched catalog arrives — that subset false-flags valid
 	// components on the welcome deck.
 	const catalogNames = React.useMemo(
-		() => (components.length ? components.map((c) => c.name) : componentNames?.length ? componentNames : KNOWN),
-		[components, componentNames],
+		() => (components.length ? components.map((c) => c.name) : layoutNames?.length ? layoutNames : KNOWN),
+		[components, layoutNames],
 	);
 	// A live session's custom component names count as known, so a member's lint and Coach do not offer
 	// to "fix" the host's class in the shared deck (2026-10-20-live-uniform-experience.md §5.2).
 	const lintLocalNames = React.useMemo(() => (sessionRecords.components.length ? [...localNames, ...sessionRecords.components.filter((c) => !localNames.includes(c))] : localNames), [localNames, sessionRecords]);
 	const knownWithLocal = React.useMemo(() => [...catalogNames, ...lintLocalNames], [catalogNames, lintLocalNames]);
-	const lintKnown = React.useMemo(() => (validation ? knownWithLocal : usedComponents(source)), [validation, source, knownWithLocal]);
+	const lintKnown = React.useMemo(() => (validation ? knownWithLocal : usedLayouts(source)), [validation, source, knownWithLocal]);
 	// The unknown layout names, not just their count: "1 issue" tells an author nothing, and
 	// Compose shows no underline to look for. The chip and the Coach card both name them.
 	// Read once: the chip's count and its names are the same list.
-	const unknownAll = React.useMemo(() => unknownComponents(source, lintKnown), [source, lintKnown]);
+	const unknownAll = React.useMemo(() => unknownLayouts(source, lintKnown), [source, lintKnown]);
 	const unknownNames = React.useMemo(() => [...new Set(unknownAll)], [unknownAll]);
 	const issues = unknownAll.length;
 	const issueHint = `${unknownNames.slice(0, 3).join(', ')}${unknownNames.length > 3 ? '…' : ''} ${unknownNames.length > 1 ? "aren't layouts" : "isn't a layout"} Lattice knows. Fix all swaps ${unknownNames.length > 1 ? 'them' : 'it'} for the closest match.`;
@@ -3855,7 +3855,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		}
 		openImportedDeck(applyImportRenames(src, t.renames), title, comments, true);
 		refreshThemes();
-		refreshComponents();
+		refreshLayouts();
 		refreshFinishes();
 		const got = [t.themes && `${t.themes} theme(s)`, t.components && `${t.components} component(s)`, t.finishes && `${t.finishes} finish(es)`].filter(Boolean).join(' + ');
 		const detail = [
@@ -5254,13 +5254,13 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		// which the file must not carry as if the deck depended on it.
 		const named = getFrontMatter(source, 'palette');
 		const themeName = named && ownPreview.extraTheme?.name === named ? named : undefined;
-		const usedComps = new Set(usedLocalComponents.map((c) => c.name));
+		const usedComps = new Set(usedLocalLayouts.map((c) => c.name));
 		return {
 			themes: themeName ? savedThemes.filter((t) => t.name === themeName) : [],
-			components: localComponents.filter((c) => usedComps.has(c.name)),
+			components: localLayouts.filter((c) => usedComps.has(c.name)),
 			finishes: ownUsedSavedFinishes,
 		};
-	}, [source, ownPreview.extraTheme, savedThemes, usedLocalComponents, localComponents, ownUsedSavedFinishes]);
+	}, [source, ownPreview.extraTheme, savedThemes, usedLocalLayouts, localLayouts, ownUsedSavedFinishes]);
 
 	const slideNo = Math.min(activeSlide, viewSlides.length - 1) + 1;
 	const goToSlideRef = React.useRef(goToSlide);
@@ -6711,14 +6711,14 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	const addFirstSlide = React.useCallback(() => stripLatest.current.addFirst(), []);
 	// Recently-inserted component names (newest first) — pins a Recent band in the
 	// gallery for the "I keep reaching for this layout" flow.
-	const [recentComponents, setRecentComponents] = React.useState<string[]>([]);
+	const [recentLayouts, setRecentLayouts] = React.useState<string[]>([]);
 	// Insert a gallery slide as a new slide after the current one (its authored
 	// skeleton), via the same deck-op the toolbar uses. Uses the FULL-deck index
 	// (`activeFullIndex`), NOT the viewed `curIndex`: `addAfterAt` splices the full
 	// deck array, so under a filtering reader lens the viewed index would land the new
 	// slide after the wrong slide. On an empty deck the insert lands first; a Blank tile
 	// carries the NEW_SLIDE body.
-	const onInsertComponent = (c: ComponentEntry) => {
+	const onInsertLayout = (c: LayoutEntry) => {
 		// Take the index from the OP, not from a second derivation of it. `addAfterAt`
 		// already returns the clamped `active`, and re-computing `activeFullIndex + 1` here
 		// diverges from it whenever the clamp bites — e.g. under a reader lens that filters
@@ -6733,7 +6733,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			// author types fills in the skeleton they just chose, not the OLD slide. The door says what it did, in the door.
 			applyDeckOp(r, { grab: hasFinePointer(), label: `Insert “${c.label ?? c.name}”` });
 			setAddedNote(startsDeck ? `Added ${c.label ?? c.name} as slide 1` : `Added ${t.side} ${t.name}`);
-			if (c.bucket) setRecentComponents((r) => [c.name, ...r.filter((n) => n !== c.name)].slice(0, 6));
+			if (c.bucket) setRecentLayouts((r) => [c.name, ...r.filter((n) => n !== c.name)].slice(0, 6));
 		});
 	};
 
@@ -6895,7 +6895,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// The editor's half: the verdict for the slide on screen, by source slide index (the full view only, as the spark
 	// measurement: a reader lens reshapes the set the preview shows).
 	const measuredPhoto = React.useMemo(() => (composeLens === 'full' && photoVerdict && photoFresh ? { slideIndex: activeFullIndex, part: activePart, verdict: photoVerdict } : null), [composeLens, photoVerdict, photoFresh, activeFullIndex, activePart]);
-	const reshapeComponent = React.useMemo(() => getClassTokens(activeChunk)[0] ?? '', [activeChunk]);
+	const reshapeLayout = React.useMemo(() => getClassTokens(activeChunk)[0] ?? '', [activeChunk]);
 	// THE PANE GALLERY — Compose's "Change" on a pane bar opens the slide gallery in pane mode
 	// (SlidePicker `pane`): only the components that fit that pane, each saying whether it keeps the
 	// pane's text or starts it with an example. A component whose starter Compose could not edit
@@ -6929,10 +6929,10 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		if (!paneReq) return [];
 		const allowed = new Set(paneReq.choices);
 		const compose = composeRef.current;
-		return insertComponents.filter((c) => c.bucket !== 'local' && allowed.has(c.name) && (c.name === paneReq.current || !compose || compose.starterEditable(c.skeleton)));
-	}, [paneReq, insertComponents]);
+		return insertLayouts.filter((c) => c.bucket !== 'local' && allowed.has(c.name) && (c.name === paneReq.current || !compose || compose.starterEditable(c.skeleton)));
+	}, [paneReq, insertLayouts]);
 	const onPanePick = React.useCallback(
-		(item: ComponentEntry) => {
+		(item: LayoutEntry) => {
 			const req = paneReq;
 			const compose = composeRef.current;
 			if (!req || !compose) return;
@@ -6950,7 +6950,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		},
 		[paneReq],
 	);
-	const reshapeEntry = React.useMemo(() => components.find((c) => c.name === reshapeComponent), [components, reshapeComponent]);
+	const reshapeEntry = React.useMemo(() => components.find((c) => c.name === reshapeLayout), [components, reshapeLayout]);
 	const reshapeVariants = React.useMemo(() => reshapeEntry?.variants ?? [], [reshapeEntry]);
 	// The component's OWN axes decide replace-vs-toggle; the vocab axes and its declared
 	// variant set are the fallbacks. Every one of these has to be passed: dropping the
@@ -7748,7 +7748,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 								value={deckTag[row.axis] ?? AUTO_VALUE}
 								onValueChange={(v) => setDeckTag(row.axis, v)}
 								className="w-full"
-								groups={withAutoHead([{ options: CARD_TAG_AXES[row.axis].filter((w) => w !== row.native).map((w) => ({ value: w, label: cardTagOptionLabel(w), icon: tagGlyph(row.axis, w) })) }], { label: "Component's own" })}
+								groups={withAutoHead([{ options: CARD_TAG_AXES[row.axis].filter((w) => w !== row.native).map((w) => ({ value: w, label: cardTagOptionLabel(w), icon: tagGlyph(row.axis, w) })) }], { label: "Layout's own" })}
 							/>
 						</Field>
 					))}
@@ -7928,7 +7928,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				</Field>
 				<Field setting="inline-code" desc={'Draw {LABEL} pills and [x] marks in inline code.'} find="inline pills and marks" help={<>On by default: <code>{'`{STABLE, c2}`'}</code> draws a pill and <code>{'`[x]`'}</code> draws a state disc, anywhere inline code goes. Turn it off and <strong>every</strong> single-backtick span stays literal text — the switch to reach for when a deck written elsewhere says <code>[x]</code> or <code>{'{LABEL}'}</code> in its prose and you want none of it interpreted. For a single span, escape it instead: <code>{'`\\[x]`'}</code>.</>}><Toggle label={settingLabel('inline-code')} on={inlineCodeRich} onClick={toggleInlineCode} /></Field>
 				<Field setting="glossary" desc="Append a glossary slide." find="auto-glossary" help={<>Builds a reference appendix from the <strong>definitions</strong> in your deck’s terms (Speech ▸ Terms). It shows in the live preview — but only once at least one term carries a definition, so nothing appears until then.</>}><Toggle label="Auto-glossary" on={glossaryOn} onClick={toggleGlossary} /></Field>
-				<TextRow setting="class" desc="A modifier applied to every slide." find="default slide class" help={<>Space-separated modifiers stamped on every slide — e.g. <code>safe</code>. Color belongs to <strong>Color Mode</strong>, which supersedes a <code>dark</code>/<code>light</code> token here, and a component name is ignored outright. The Section rail toggle and the Content tab own their tokens in this key, so those are not shown here.</>} value={deckClass} placeholder="e.g. safe" onCommit={setDeckClass} />
+				<TextRow setting="class" desc="A modifier applied to every slide." find="default slide class" help={<>Space-separated modifiers stamped on every slide — e.g. <code>safe</code>. Color belongs to <strong>Color Mode</strong>, which supersedes a <code>dark</code>/<code>light</code> token here, and a layout name is ignored outright. The Section rail toggle and the Content tab own their tokens in this key, so those are not shown here.</>} value={deckClass} placeholder="e.g. safe" onCommit={setDeckClass} />
 				{/* Developer — the two preview-only authoring aids. They used to be a footer
 				    disclosure hanging below the tab strip; they are facts about this deck like
 				    everything else here, so they live in General's own "more" instead. */}
@@ -7937,7 +7937,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					    `SubGroup` already disappears under search when nothing inside it matched — so
 					    this shows exactly when a developer row it frames is on screen. */}
 					<p className="mb-2 text-[11px] leading-snug text-muted-foreground">Aids while you write. Preview-only — none of this appears in the export.</p>
-					<Field label="Inline validation" desc="Flag unknown components as you type." find="inline validation developer lint editor"><Toggle label="Inline validation" on={validation} onClick={() => { setValidation((v) => { notify(v ? 'Inline validation off.' : 'Inline validation on — unknown components are flagged again.'); return !v; }); }} /></Field>
+					<Field label="Inline validation" desc="Flag unknown layouts as you type." find="inline validation developer lint editor"><Toggle label="Inline validation" on={validation} onClick={() => { setValidation((v) => { notify(v ? 'Inline validation off.' : 'Inline validation on — unknown components are flagged again.'); return !v; }); }} /></Field>
 					{/* Debug overlay — outlines every box by layout mode and labels the
 					    structural ones on hover; `always` pins them. A deck setting (`debug:`
 					    front matter), preview-only, stripped from every export.
@@ -8009,7 +8009,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				<Field setting="eyebrow" desc="The mark on the kicker line." find="eyebrow" help={<>The kicker is the small line above a heading, set in the type set's italic (Look → Typography). This is the mark that leads it — a dot, stroke, arrow, underline, or plain.</>}>
 					<CatalogSelect ariaLabel="Choose eyebrow" className="w-full" {...autoField(activeEyebrow(eyebrow).name, activeEyebrow(themeBaseline(source, 'eyebrow')).name, setEyebrow, [{ options: catalogOptions(EYEBROWS) }])} />
 				</Field>
-				<Field setting="headline-align" desc="Auto, or pin left / center / right." find="headline alignment" help={<>Aligns the whole framing cluster together — eyebrow, heading, rule, subtitle, note, key insight, caption. <strong>Auto</strong> keeps each component's own default.</>}>
+				<Field setting="headline-align" desc="Auto, or pin left / center / right." find="headline alignment" help={<>Aligns the whole framing cluster together — eyebrow, heading, rule, subtitle, note, key insight, caption. <strong>Auto</strong> keeps each layout's own default.</>}>
 					<CatalogSelect ariaLabel="Choose headline alignment" className="w-full" {...autoField(activeHeadlineAlign(headline).name, activeHeadlineAlign(themeBaseline(source, 'headline-align')).name, setHeadline, [{ options: catalogOptions(HEADLINE_ALIGNS, glyphs('align')) }])} />
 				</Field>
 				{(stampVocab.boardroom.length > 0 || stampVocab.range.length > 0 || statusShapeVocab.length > 0) && <SubGroup label="Badges">
@@ -8592,7 +8592,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					{/* On a phone the editor pane is hidden until the user opens it, so CodeMirror builds its view after the
 					    first slide, not beside it: a few hundred ms of main thread in the seconds the slide waits for. Where the
 					    editor is on screen (the desktop split, or the phone's edit pane) it mounts at once. */}
-					{holdEditor ? <EditorSkeleton /> : <Editor ref={editorRef} onFind={openFind} onView={onEditorView} value={source} latestValue={latestSource} isStaleEcho={isStaleEditorEcho} onChange={live.collab && !practice ? onLiveEditorChange : setSourceFromEditor} collab={practice ? null : live.collab} knownComponents={validation ? knownWithLocal : NO_KNOWN} completionComponents={insertComponents} completionAssets={completionAssets} completionSamples={completionSamples} completionLoading={catalogLoading} completionFinishValues={editorFinishValues} completionFinishClasses={editorFinishClasses} completionPalettes={editorPalettes} completionVocab={completionVocab} lintVocab={lintVocab} extraComponentNames={localNames} focusHub={hub} focusOnMount={takeArriveFocus} caretColumn={carriedColumn} onSelectionChange={setHasSelection} onLintCounts={setLintCounts} measuredSparks={measuredSparks} measuredPhoto={measuredPhoto} docKey={editorEpoch ? `${deck.id}#${editorEpoch}` : deck.id} className="flex-1" /> }
+					{holdEditor ? <EditorSkeleton /> : <Editor ref={editorRef} onFind={openFind} onView={onEditorView} value={source} latestValue={latestSource} isStaleEcho={isStaleEditorEcho} onChange={live.collab && !practice ? onLiveEditorChange : setSourceFromEditor} collab={practice ? null : live.collab} knownLayouts={validation ? knownWithLocal : NO_KNOWN} completionLayouts={insertLayouts} completionAssets={completionAssets} completionSamples={completionSamples} completionLoading={catalogLoading} completionFinishValues={editorFinishValues} completionFinishClasses={editorFinishClasses} completionPalettes={editorPalettes} completionVocab={completionVocab} lintVocab={lintVocab} extraLayoutNames={localNames} focusHub={hub} focusOnMount={takeArriveFocus} caretColumn={carriedColumn} onSelectionChange={setHasSelection} onLintCounts={setLintCounts} measuredSparks={measuredSparks} measuredPhoto={measuredPhoto} docKey={editorEpoch ? `${deck.id}#${editorEpoch}` : deck.id} className="flex-1" /> }
 				</React.Suspense>
 			)}
 			{/* THE START GRID, hosted here rather than in Compose so it survives Compose unmounting (Source, Read, a lens): see
@@ -8628,7 +8628,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						composeRef.current?.focusEmptyLine();
 					}}
 				>
-					<EmptyDeckStart items={insertComponents} options={options} frontMatter={previewFm} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} onInsert={onInsertComponent} onBrowse={() => opAddSlide('after')} />
+					<EmptyDeckStart items={insertLayouts} options={options} frontMatter={previewFm} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} onInsert={onInsertLayout} onBrowse={() => opAddSlide('after')} />
 				</div>
 			)}
 			{/* A phone's edit pane has no toolbar and no strip, so the floating add door sits here too
@@ -9082,7 +9082,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				<DropdownMenuContent align="start" className="w-60">
 					<DropdownMenuLabel className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Workspace</DropdownMenuLabel>
 					<DropdownMenuItem onSelect={() => setView('compose')}><Layers className="size-4" /><div><div className="font-semibold text-[var(--text-heading)]">Decks</div><div className="text-[11px] text-muted-foreground">Your saved decks</div></div></DropdownMenuItem>
-					<DropdownMenuItem onSelect={() => setView('foundry')}><PencilRuler className="size-4" /><div><div className="flex items-center gap-1.5 font-semibold text-[var(--text-heading)]"><span>Foundry</span><Badge variant="preview">Preview</Badge></div><div className="text-[11px] text-muted-foreground">Theme &amp; Component Studio</div></div></DropdownMenuItem>
+					<DropdownMenuItem onSelect={() => setView('foundry')}><PencilRuler className="size-4" /><div><div className="flex items-center gap-1.5 font-semibold text-[var(--text-heading)]"><span>Foundry</span><Badge variant="preview">Preview</Badge></div><div className="text-[11px] text-muted-foreground">Theme &amp; Layout Studio</div></div></DropdownMenuItem>
 					{/* Deck CRUD — New deck AND Import deck… — lives in the deck switcher, so
 					    the launcher is app navigation only and the two adjacent menus never
 					    offer the same action twice. Import sat here until 2026-10, where people
@@ -9312,7 +9312,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			},
 		},
 		{ id: 'reshape', group: 'actions', label: 'Reshape for a reader', icon: Sparkles, run: () => { revealCraftDock(); setLensesOpen(true); } },
-		...(insertComponents.length > 0 ? [{ id: 'insert', group: 'actions', label: 'New slide…', icon: Plus, keywords: ['add', 'add slide', 'insert', 'layout'], run: () => { setInsertTarget(null); setInsertOpen(true); } } satisfies StudioCommand] : []),
+		...(insertLayouts.length > 0 ? [{ id: 'insert', group: 'actions', label: 'New slide…', icon: Plus, keywords: ['add', 'add slide', 'insert', 'layout'], run: () => { setInsertTarget(null); setInsertOpen(true); } } satisfies StudioCommand] : []),
 		// The slide menu's actions, for the slide in view (2026-10-27-slide-structure-strip.md §11): only where the strip
 		// edits, and each only while it would do something.
 		...(stripEditable && renderedSlides > 0
@@ -9342,11 +9342,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		...(/^\s{0,3}(?:```|~~~)/m.test(source) ? [{ id: 'format-code', group: 'actions', label: 'Format code blocks', icon: Braces, keywords: ['format', 'prettier', 'pretty print', 'indent', 'code'], run: () => runFormatCode(editorRef.current, notify) } satisfies StudioCommand] : []),
 		{ id: 'toggle-mode', group: 'actions', label: 'Switch light / dark mode', icon: SunMoon, keywords: ['dark', 'light', 'night', 'mode'], run: toggleMode },
 		{ id: 'slide-settings', group: 'actions', label: 'Slide settings — look, notes', icon: FileSliders, keywords: ['speaker notes', 'notes', 'slide options'], run: () => { revealCraftDock(); setInspectorScope('slide'); setInspectorOpen(true); } },
-		{ id: 'foundry', group: 'actions', label: 'Foundry — Theme & Component Studio', icon: PencilRuler, run: () => setView('foundry') },
+		{ id: 'foundry', group: 'actions', label: 'Foundry — Theme & Layout Studio', icon: PencilRuler, run: () => setView('foundry') },
 		// Read-only: the article is a way to read the deck, so it is offered on the reading surface
 		// alone — the same place its bar button lives.
 		...(effectiveStop === 'read' ? [{ id: 'read-article', group: 'actions', label: 'Read as an article', icon: FileText, run: () => setView('article') } satisfies StudioCommand] : []),
-		{ id: 'library', group: 'actions', label: 'Library — saved themes & components', icon: FileBox, run: () => { revealCraftDock(); setLibraryOpen(true); } },
+		{ id: 'library', group: 'actions', label: 'Library — saved themes & layouts', icon: FileBox, run: () => { revealCraftDock(); setLibraryOpen(true); } },
 		{ id: 'workspace', group: 'actions', label: 'Settings', icon: SettingsCog, keywords: ['workspace', 'preferences', 'options'], run: () => setWorkspaceOpen(true) },
 		{ id: 'shortcuts', group: 'actions', label: 'Keyboard shortcuts', icon: Keyboard, keywords: ['keys', 'hotkeys', 'help', '?'], run: () => setShortcutsOpen(true) },
 		{ id: 'watch-demo', group: 'actions', label: 'Watch demo — the Studio drives itself', icon: MonitorPlay, run: () => showMe() },
@@ -9776,7 +9776,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					    the heading would be page content sitting in no landmark. */}
 					<h1 className="sr-only">Lattice Studio</h1>
 					<React.Suspense fallback={<div className="grid flex-1 place-items-center text-[13px] text-muted-foreground">Loading the Foundry studio…</div>}>
-						<Foundry options={options} catalog={components} seed={foundrySeed} savedThemes={savedThemes} savedComponents={localComponents} savedFinishes={savedFinishes} savedScenes={savedScenes} onClose={() => { setFoundrySeed(null); setView('compose'); }} onSaved={() => { refreshThemes(); refreshComponents(); refreshFinishes(); refreshScenes(); }} onInsert={opInsert} onOpenWorkspace={() => setWorkspaceOpen(true)} />
+						<Foundry options={options} catalog={components} seed={foundrySeed} savedThemes={savedThemes} savedLayouts={localLayouts} savedFinishes={savedFinishes} savedScenes={savedScenes} onClose={() => { setFoundrySeed(null); setView('compose'); }} onSaved={() => { refreshThemes(); refreshLayouts(); refreshFinishes(); refreshScenes(); }} onInsert={opInsert} onOpenWorkspace={() => setWorkspaceOpen(true)} />
 					</React.Suspense>
 				</main>
 			) : landscapePhone ? (
@@ -9988,7 +9988,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 									)}
 									{libraryOpen && (
 										<PanelDrillBack to={drillTo('library')}><PanelLoader panel={libraryPanel} shell={(body) => <LibraryShell docked open onOpenChange={(v) => (v ? setLibraryOpen(true) : collapsePane())}>{body}</LibraryShell>}>
-											{(Library) => <Library docked open onOpenChange={setLibraryOpen} onCollapse={collapsePane} options={options} activePalette={palette} activeFinish={finish} initialFilter={libInitialFilter} filterRequest={libFilterRequest} activeDeckId={deck.id} activeDeckSource={source} onReplaceSource={replaceDeckSource} onApplyTheme={applyLibraryTheme} onApplyFinish={applyLibraryFinish} onInsert={opInsert} onEditTheme={editTheme} onEditComponent={editComponent} onEditFinish={editFinish} onEditMotion={editMotion} onOpenDeck={importDeckFile} onOpenDeleted={openDeleted} onChanged={() => { refreshThemes(); refreshComponents(); refreshFinishes(); refreshScenes(); refreshAssets(); }} />}
+											{(Library) => <Library docked open onOpenChange={setLibraryOpen} onCollapse={collapsePane} options={options} activePalette={palette} activeFinish={finish} initialFilter={libInitialFilter} filterRequest={libFilterRequest} activeDeckId={deck.id} activeDeckSource={source} onReplaceSource={replaceDeckSource} onApplyTheme={applyLibraryTheme} onApplyFinish={applyLibraryFinish} onInsert={opInsert} onEditTheme={editTheme} onEditLayout={editLayout} onEditFinish={editFinish} onEditMotion={editMotion} onOpenDeck={importDeckFile} onOpenDeleted={openDeleted} onChanged={() => { refreshThemes(); refreshLayouts(); refreshFinishes(); refreshScenes(); refreshAssets(); }} />}
 										</PanelLoader></PanelDrillBack>
 									)}
 								</ResizablePanel>
@@ -10112,7 +10112,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			{/* ── Overlays ─────────────────────────────────────────────── */}
 			{shareMounted && (
 				<PanelLoader panel={sharePanel} sheet open={shareOpen} shell={(body) => <ShareShell open={shareOpen} onOpenChange={setShareOpen} deckTitle={deckTitle}>{body}</ShareShell>}>
-					{(ShareSheet) => <ShareSheet open={shareOpen} onOpenChange={setShareOpen} initialView={shareStart} deckTitle={deckTitle} source={source} deckId={deck.id} finishClass={ownFinishClass} finishExtraCss={ownFinishExtraCss} localComponents={usedLocalComponents} deckPackages={deckPackages} options={deckOptions} palette={ownPreview.paletteOverride ?? palette} mode={ownPreview.modeOverride ?? (mode === 'dark' ? 'dark' : 'light')} extraTheme={ownPreview.extraTheme} extraCss={exportExtraCss} onPresent={openPresent} onCollaborate={openLive} onWrite={outsideWrite} />}
+					{(ShareSheet) => <ShareSheet open={shareOpen} onOpenChange={setShareOpen} initialView={shareStart} deckTitle={deckTitle} source={source} deckId={deck.id} finishClass={ownFinishClass} finishExtraCss={ownFinishExtraCss} localLayouts={usedLocalLayouts} deckPackages={deckPackages} options={deckOptions} palette={ownPreview.paletteOverride ?? palette} mode={ownPreview.modeOverride ?? (mode === 'dark' ? 'dark' : 'light')} extraTheme={ownPreview.extraTheme} extraCss={exportExtraCss} onPresent={openPresent} onCollaborate={openLive} onWrite={outsideWrite} />}
 				</PanelLoader>
 			)}
 			{feedbackMounted && <FeedbackSheet open={feedbackOpen} onOpenChange={(v) => { setFeedbackOpen(v); if (!v) setFeedbackPrefill(''); }} prefill={feedbackPrefill} errorLog={loadErrorLog} area="Studio" context={{ Deck: deckTitle, Theme: `${palette} · ${mode}` }} />}
@@ -10209,11 +10209,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 							onApplyFinish={applyLibraryFinish}
 							onInsert={opInsert}
 							onEditTheme={editTheme}
-							onEditComponent={editComponent}
+							onEditLayout={editLayout}
 							onEditFinish={editFinish}
 							onOpenDeck={importDeckFile}
 							onOpenDeleted={openDeleted}
-							onChanged={() => { refreshThemes(); refreshComponents(); refreshFinishes(); refreshAssets(); }}
+							onChanged={() => { refreshThemes(); refreshLayouts(); refreshFinishes(); refreshAssets(); }}
 						/>
 					)}
 				</PanelLoader></PanelDrillBack>
@@ -10256,7 +10256,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			)}
 			{insertMounted && (
 				<PanelLoader panel={slidePickerPanel} sheet open={insertOpen} shell={body => <SlidePickerShell open={insertOpen} onOpenChange={changeInsertOpen}>{body}</SlidePickerShell>}>
-					{SlidePicker => <SlidePicker open={insertOpen} onOpenChange={changeInsertOpen} placement={deckBlank ? 'as slide 1' : insertTarget ? `${insertTarget.side} ${insertTarget.name}` : undefined} items={insertComponents} options={options} frontMatter={previewFm} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} recent={recentComponents} onInsert={onInsertComponent} />}
+					{SlidePicker => <SlidePicker open={insertOpen} onOpenChange={changeInsertOpen} placement={deckBlank ? 'as slide 1' : insertTarget ? `${insertTarget.side} ${insertTarget.name}` : undefined} items={insertLayouts} options={options} frontMatter={previewFm} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} recent={recentLayouts} onInsert={onInsertLayout} />}
 				</PanelLoader>
 			)}
 			{layoutMounted && (

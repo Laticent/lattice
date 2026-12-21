@@ -90,4 +90,4 @@ tolerance band.** Cards-per-slide: 1 slide holds a single card.
 - **Verify the iOS cause** on a real iPhone: open `?c=statute-stack&view=read&s=anti-patterns` with and without the
   frame rule.
 - `list` and `rows` stress slides clip at design size. Both were already in the baseline.
-- The showcase budgets for authors are in `design/skills/component-showcase.md`.
+- The showcase budgets for authors are in `design/skills/layout-showcase.md`.

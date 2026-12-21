@@ -1,17 +1,17 @@
-// lib/components/surfaces.js — which parts of a slide each component has. The
+// lib/layouts/surfaces.js — which parts of a slide each component has. The
 // `_class:` completion offers a modifier only where the surface it acts on exists.
 // See engineering/decisions/2026-09-24-positional-class-completion.md.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { componentDir, loadAll, manifestBucket } = require('../../../lib/components');
-const { SURFACES, CONTENT_SURFACES, componentSurfaces } = require('../../../lib/components/surfaces');
+const { layoutDir, loadAll, manifestBucket } = require('../../../lib/layouts');
+const { SURFACES, CONTENT_SURFACES, layoutSurfaces } = require('../../../lib/layouts/surfaces');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const byName = new Map(loadAll().map((m) => [m.name, m]));
 const surfacesOf = (name, hosts) => {
   const m = byName.get(name);
-  return componentSurfaces(m, { dir: componentDir(m), hosts });
+  return layoutSurfaces(m, { dir: layoutDir(m), hosts });
 };
 
 test('every component has the slide surface, and only known surfaces', () => {

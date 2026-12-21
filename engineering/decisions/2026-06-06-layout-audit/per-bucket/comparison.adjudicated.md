@@ -81,7 +81,7 @@ Pages viewed: light p1–p13 (+dark p4, p9)
   `design/design-system.md §6.5`, `mirror` is explicitly called out as a
   Tier-3 layout-specific variant: "Things like `mirror`, `numbered`, `four`,
   `chosen`, `donut`, etc. Specific to one or a few layouts." The code confirms
-  this: `lib/components/index.js` `UNIVERSAL_VARIANTS` does not include
+  this: `lib/layouts/index.js` `UNIVERSAL_VARIANTS` does not include
   `mirror`; `SEMI_UNIVERSAL_VARIANTS` does not include `mirror`; the validator
   at line 419 would only flag a variant that IS in `UNIVERSAL_VARIANTS` or
   `SEMI_UNIVERSAL_VARIANTS`. The CSS comment in `lib/base/base.modifiers.css`
@@ -419,7 +419,7 @@ Final top fixes:
    rule against re-listing universal variants. This is wrong. `mirror` is
    explicitly named in `design-system.md §6.5` as a Tier-3 layout-specific
    example. The code confirms: it is absent from `UNIVERSAL_VARIANTS` and
-   `SEMI_UNIVERSAL_VARIANTS` in `lib/components/index.js`; the validator would
+   `SEMI_UNIVERSAL_VARIANTS` in `lib/layouts/index.js`; the validator would
    not flag it. The CSS comment in `base.modifiers.css` calls it a
    "Cross-cutting modifier" scoped to four specific layouts. Listing it in
    `compare-prose.manifest.json` is correct. Maker top fix #1 for compare-prose

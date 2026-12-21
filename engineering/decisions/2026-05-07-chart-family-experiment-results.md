@@ -108,4 +108,4 @@ visual direction holds, the next pass is:
 1. Port the transforms to Marpit plugins (so marp-cli and VS Code preview agree with the emulator).
 2. Implement `gantt` and `kanban` as the second wave.
 3. Add the modifier set named in §1–§3 of the proposal.
-4. Wire the linter rule into `components.json`.
+4. Wire the linter rule into `layouts.json`.

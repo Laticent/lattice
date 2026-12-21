@@ -1223,7 +1223,7 @@ describe('overflow-probe: BLOCK-START shear, and the boxes an allowlist missed',
     // the discovered-box loop read 2886px of geometric spill and the section came back
     // `over: true` with `vOver: false` and `overCells: []`.
     //
-    // Measured on `lib/components/statement/split-panel/split-panel.gallery.md` at
+    // Measured on `lib/layouts/statement/split-panel/split-panel.gallery.md` at
     // `size: portrait`, where the `_footer:` values are generated from the manifest's
     // variant summaries and carry `` `proof` `` in backticks: 30 of 71 pages read
     // `over`, 28 of them for this reason alone.

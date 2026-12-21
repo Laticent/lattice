@@ -30,7 +30,7 @@
  *     assets/              — every local image the deck references
  *     README.md            — step-by-step VS Code + marp-cli quick starts, troubleshooting, fidelity
  *     AGENTS.md            — entrypoint for an AI agent (default; --no-agent omits)
- *     agent/components.json — the Lattice component catalog (capacity included)
+ *     agent/layouts.json — the Lattice component catalog (capacity included)
  *
  * Usage:
  *   node tools/export-marp.js <deck.md> <out-dir-or-zip> [palette]
@@ -432,7 +432,7 @@ function main(argv) {
   if (!fs.existsSync(deckPath)) die(`deck not found: ${deckPath}`);
   // Validate the agent-kit inputs UP FRONT (before writing anything), so a
   // missing catalog can't leave an orphaned bundle whose README/AGENTS.md
-  // advertise an `agent/components.json` that was never written.
+  // advertise an `agent/layouts.json` that was never written.
   if (includeAgent) {
     for (const { from } of AGENT_ASSETS) {
       if (!fs.existsSync(path.join(ROOT, from))) {

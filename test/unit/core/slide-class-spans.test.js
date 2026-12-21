@@ -274,7 +274,7 @@ describe('slideClassSpans — the class in force, not the class written nearest'
     // rule, and in a `split: headings` deck a heading is a slide boundary. The
     // source side saw a slide the engine does not have, so every byte after the
     // equation — including the next `_class:` lookup — shifted one slide over.
-    // Live in the corpus at `lib/components/math/math/math.gallery.md`.
+    // Live in the corpus at `lib/layouts/math/math/math.gallery.md`.
     const src = [
       '---', 'marp: true', 'palette: onyx', 'split: headings', '---', '',
       '<!-- @meta{layout=math, class=dark} -->', '', '## Factorize.', '',

@@ -14,7 +14,7 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { assetBase } from '../../playground/asset-version.mjs';
 import { joinBase } from '../../lib/base-url.mjs';
-import { COMPONENT_KEY, SOURCE_KEY, VIEW_KEY } from '../../lib/playground-controller';
+import { LAYOUT_KEY, SOURCE_KEY, VIEW_KEY } from '../../lib/playground-controller';
 
 const base = import.meta.env.BASE_URL;
 const pg = assetBase();
@@ -37,7 +37,7 @@ const cfg = {
 	darkPalettes,
 	// What a returning visitor leaves behind; any of them means the Playground will not open on the
 	// newcomer's deck, so the bake is not worth its bytes (playground.astro makes the same call).
-	keys: { source: SOURCE_KEY, component: COMPONENT_KEY, view: VIEW_KEY },
+	keys: { source: SOURCE_KEY, component: LAYOUT_KEY, view: VIEW_KEY },
 };
 const playground = joinBase(base, 'playground/');
 const rules = {

@@ -84,10 +84,10 @@ const decks = () => [
  * exported deck consume, so a component this sweep cannot name is one the catalog does not
  * ship, which is itself worth reporting.
  */
-const componentNames = () => {
+const layoutNames = () => {
 	try {
-		const raw = JSON.parse(fs.readFileSync(path.join(ROOT, 'dist', 'docs', 'components.json'), 'utf8'));
-		return (raw.components ?? []).map((c) => c.name).filter(Boolean);
+		const raw = JSON.parse(fs.readFileSync(path.join(ROOT, 'dist', 'docs', 'layouts.json'), 'utf8'));
+		return (raw.layouts ?? []).map((c) => c.name).filter(Boolean);
 	} catch {
 		return [];
 	}
@@ -188,10 +188,10 @@ async function main() {
 
 	// Gestures per narrated slide, which is the number a preset's budget caps.
 	const perSlide = new Map();
-	const tally = { byComponent: {}, marked: 0, parted: 0, figured: 0, paraphrased: 0, valueLed: 0, labelled: 0, continued: 0, cues: 0, resolved: 0, notable: 0, fellBack: 0, byKind: {}, gestures: 0, rests: 0, holds: 0, skipped: 0, hides: 0, byGesture: {}, byRole: {}, spanned: 0, spanPartial: 0, spanRatio: [], gFellBack: 0, decks: 0, slidesNoCue: 0, slidesWithNarration: 0 };
+	const tally = { byLayout: {}, marked: 0, parted: 0, figured: 0, paraphrased: 0, valueLed: 0, labelled: 0, continued: 0, cues: 0, resolved: 0, notable: 0, fellBack: 0, byKind: {}, gestures: 0, rests: 0, holds: 0, skipped: 0, hides: 0, byGesture: {}, byRole: {}, spanned: 0, spanPartial: 0, spanRatio: [], gFellBack: 0, decks: 0, slidesNoCue: 0, slidesWithNarration: 0 };
 	const perDeck = [];
-	const comps = componentNames();
-	if (!comps.length) console.error('  note: dist/docs/components.json is missing — per-component attribution will report everything as (none). Run `npm run build`.');
+	const comps = layoutNames();
+	if (!comps.length) console.error('  note: dist/docs/layouts.json is missing — per-component attribution will report everything as (none). Run `npm run build`.');
 	try {
 		for (const md of (named.length ? named : decks()).slice(0, limit)) {
 			const stem = path.basename(md, '.md').replace(/[^\w.-]/g, '_');
@@ -357,7 +357,7 @@ async function main() {
 			const deckRow = { deck: path.relative(ROOT, md), cues: 0, resolved: 0, byKind: {} };
 			// One bucket per component, created on first sight so a component absent from the
 			// corpus stays absent from the table rather than showing a flattering 0/0.
-			const comp = (name) => (tally.byComponent[name] ??= { cues: 0, resolved: 0, slides: 0, byKind: {}, byRole: {} });
+			const comp = (name) => (tally.byLayout[name] ??= { cues: 0, resolved: 0, slides: 0, byKind: {}, byRole: {} });
 			for (const row of rows) {
 				if (row?.slideDone) {
 					tally.slidesWithNarration += 1;
@@ -469,10 +469,10 @@ async function main() {
 	// MIN_CUES exists because a resolve rate over four cues is noise. Components below it are
 	// reported as a count, not ranked, so a thin sample cannot top the table.
 	const MIN_CUES = 12;
-	const compRows = Object.entries(tally.byComponent).map(([name, c]) => ({ name, ...c, rate: c.cues ? c.resolved / c.cues : 0 }));
+	const compRows = Object.entries(tally.byLayout).map(([name, c]) => ({ name, ...c, rate: c.cues ? c.resolved / c.cues : 0 }));
 	const ranked = compRows.filter((r) => r.cues >= MIN_CUES).sort((a, b) => a.rate - b.rate);
 	const thin = compRows.filter((r) => r.cues > 0 && r.cues < MIN_CUES);
-	const unseen = comps.filter((n) => !(tally.byComponent[n]?.cues > 0));
+	const unseen = comps.filter((n) => !(tally.byLayout[n]?.cues > 0));
 	console.log(`\n  PER COMPONENT — ${compRows.length} seen, ${ranked.length} with >=${MIN_CUES} cues, ${thin.length} thinner, ${unseen.length} of ${comps.length} never cued`);
 	console.log('    worst 15 by resolve rate:');
 	console.log(`    ${'component'.padEnd(22)} ${'cues'.padStart(5)} ${'resolved'.padStart(9)}   handle mix`);

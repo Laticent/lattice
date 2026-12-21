@@ -131,11 +131,11 @@ describe('resolvePlugins — syntax claims', () => {
 describe('resolvePlugins — components that depend on plugins, and diagnostics', () => {
   test('a component\'s required plugin must exist', () => {
     // The dependency points from the component to the plugin.
-    expectError([plugin('a')], /component "slide" requires plugin "ghost", which is not installed/, { components: [{ name: 'slide', requires: ['ghost'] }] });
+    expectError([plugin('a')], /layout "slide" requires plugin "ghost", which is not installed/, { components: [{ name: 'slide', requires: ['ghost'] }] });
     assert.deepEqual(resolvePlugins([plugin('a')], { components: [{ name: 'slide', requires: ['a'], uses: ['a'] }] }).errors, []);
   });
   test('a component whose gallery uses a plugin must declare it — required or optional', () => {
-    expectError([plugin('a')], /component "slide"'s gallery uses the "a" plugin, but its manifest does not declare it/, { components: [{ name: 'slide', uses: ['a'] }] });
+    expectError([plugin('a')], /layout "slide"'s gallery uses the "a" plugin, but its manifest does not declare it/, { components: [{ name: 'slide', uses: ['a'] }] });
     assert.deepEqual(resolvePlugins([plugin('a')], { components: [{ name: 'slide', optional: ['a'], uses: ['a'] }] }).errors, []);
     // An optional dependency on a plugin that is not installed is allowed, as between plugins.
     assert.deepEqual(resolvePlugins([plugin('a')], { components: [{ name: 'slide', optional: ['ghost'] }] }).errors, []);
@@ -200,7 +200,7 @@ describe('resolvePlugins — extension points (phase F)', () => {
   });
   const blocks = new Set(['kernel', 'name', 'plugins']);
   test('filling a slot is requiring its plugin: fills come back per component', () => {
-    const r = resolvePlugins([family('charts')], { componentBlocks: blocks, components: [
+    const r = resolvePlugins([family('charts')], { layoutBlocks: blocks, components: [
       { name: 'bar', bucket: 'chart', blocks: ['name', 'kernel'] },
       { name: 'title', bucket: 'anchor', blocks: ['name'] },
     ] });
@@ -208,26 +208,26 @@ describe('resolvePlugins — extension points (phase F)', () => {
     assert.deepEqual(r.fills, { bar: ['charts'] });
   });
   test('a block declared outside the slot\'s bucket is an error naming both', () => {
-    expectError([family('charts')], /component "hero" declares a `kernel` block, but the "charts" plugin's extension point "kernel" is filled from the "chart" bucket and this component is in "anchor"/,
-      { componentBlocks: blocks, components: [{ name: 'hero', bucket: 'anchor', blocks: ['kernel'] }] });
+    expectError([family('charts')], /layout "hero" declares a `kernel` block, but the "charts" plugin's extension point "kernel" is filled from the "chart" bucket and this layout is in "anchor"/,
+      { layoutBlocks: blocks, components: [{ name: 'hero', bucket: 'anchor', blocks: ['kernel'] }] });
   });
   test('one plugin per block, one slot per bucket — slot names are the plugin\'s own', () => {
-    expectError([family('a'), family('b')], /plugins "a" and "b" both offer an extension point filled by the `kernel` block/, { componentBlocks: blocks });
-    expectError([family('a'), family('b', 'renderer', 'chart', 'plugins')], /extension points "a.kernel" and "b.renderer" both claim the "chart" bucket/, { componentBlocks: blocks });
+    expectError([family('a'), family('b')], /plugins "a" and "b" both offer an extension point filled by the `kernel` block/, { layoutBlocks: blocks });
+    expectError([family('a'), family('b', 'renderer', 'chart', 'plugins')], /extension points "a.kernel" and "b.renderer" both claim the "chart" bucket/, { layoutBlocks: blocks });
     // Two plugins may both call their slot `kernel` when they read different blocks.
-    assert.deepEqual(resolvePlugins([family('a'), family('b', 'kernel', 'diagram', 'plugins')], { componentBlocks: blocks }).errors, []);
+    assert.deepEqual(resolvePlugins([family('a'), family('b', 'kernel', 'diagram', 'plugins')], { layoutBlocks: blocks }).errors, []);
   });
   test('the plugin that offers a slot ships the dispatch that calls its fillers, and no other plugin does', () => {
     const lone = family('charts');
     lone.exports = {};
-    expectError([lone], /plugin "charts" offers an extension point but has no charts\.dispatch\.js holding the code that calls its fillers/, { componentBlocks: blocks });
+    expectError([lone], /plugin "charts" offers an extension point but has no charts\.dispatch\.js holding the code that calls its fillers/, { layoutBlocks: blocks });
     const stray = plugin('a', { exports: { rules: ['a_tok'], renderers: ['a_tok'], detect: true, hasDispatch: true } });
     expectError([stray], /plugin "a" ships a\.dispatch\.js but offers no extension point/);
   });
   test('a slot\'s block must be an object block the component schema defines, or nothing could fill it', () => {
-    expectError([family('a', 'renderer')], /extension point "renderer" is filled by the `renderer` block, which is not an object block the component manifest schema defines/, { componentBlocks: blocks });
+    expectError([family('a', 'renderer')], /extension point "renderer" is filled by the `renderer` block, which is not an object block the layout manifest schema defines/, { layoutBlocks: blocks });
     // `block` names it explicitly, and the fill reads that block.
-    const r = resolvePlugins([family('a', 'renderer', 'chart', 'kernel')], { componentBlocks: blocks, components: [{ name: 'bar', bucket: 'chart', blocks: ['kernel'] }] });
+    const r = resolvePlugins([family('a', 'renderer', 'chart', 'kernel')], { layoutBlocks: blocks, components: [{ name: 'bar', bucket: 'chart', blocks: ['kernel'] }] });
     assert.deepEqual([r.errors, r.fills], [[], { bar: ['a'] }]);
   });
 });

@@ -15,7 +15,7 @@ why now   — Four items from #3113, checked against main (164ecfa):
             1. Owner chore: delete the OpenRouter management key used for #3113's live run, on openrouter.ai
                (Settings → Management API Keys). A management key can mint keys, so it should not outlive the test.
             2. Pick-list headroom: test/unit/cli/build-pick-list.test.js asserts `md.length < 24_000`. Today the
-               pick list is 23,972 characters (dist/docs/components.pick.md), so 28 are left. The next
+               pick list is 23,972 characters (dist/docs/layouts.pick.md), so 28 are left. The next
                component's line will fail the test.
             3. A capped key's reply that is clamped and then cut off gets the generic note "pick a model with more
                output room" (`TRUNCATION_NOTE`), when the real limit is the key's cap.

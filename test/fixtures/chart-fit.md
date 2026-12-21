@@ -149,7 +149,7 @@ that is what tipped 5–8 series into clipping.*
 
 One slide per chart component, so the gate sees the whole bucket rather than
 only the shapes that broke above. The authoring mirrors
-`lib/components/chart/chart.gallery.md` — the gallery is the live example, this
+`lib/layouts/chart/chart.gallery.md` — the gallery is the live example, this
 is the gate's stable copy of it (the gallery is long-running and moves; a gate
 fixture must not).
 

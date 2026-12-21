@@ -1,7 +1,7 @@
 /**
  * manifest.schema.json is the manifest contract's SOURCE OF TRUTH.
  *
- * lib/components/index.js and lib/layout/gate.js DERIVE their vocabularies
+ * lib/layouts/index.js and lib/layout/gate.js DERIVE their vocabularies
  * from it, so the derived values cannot drift — but that also means a
  * derived-vs-schema comparison is a tautology. The REAL gates here are the
  * FIXTURE PINS below: literal copies of the schema's load-bearing content,
@@ -23,25 +23,25 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const schema = require('../../../lib/components/manifest.schema.json');
-const components = require('../../../lib/components/index.js');
+const schema = require('../../../lib/layouts/manifest.schema.json');
+const components = require('../../../lib/layouts/index.js');
 
 test('index.js vocabularies are the schema enums (derivation, not copy)', () => {
-  assert.deepEqual([...components.FUNCTIONS], schema.properties.function.enum);
+  assert.deepEqual([...components.PURPOSES], schema.properties.purpose.enum);
   assert.deepEqual([...components.BUCKETS], schema.properties.bucket.enum);
-  assert.deepEqual([...components.FORMS], schema.properties.form.enum);
+  assert.deepEqual([...components.FRAMES], schema.properties.frame.enum);
   assert.deepEqual(
-    [...components.SUBSTANCES, 'mixed'].sort(),
-    [...schema.properties.substance.enum].sort(),
+    [...components.CONTENTS, 'mixed'].sort(),
+    [...schema.properties.content.enum].sort(),
   );
 });
 
 test('gate.js (browser bundle) vocabularies are the schema enums', () => {
   const gate = require('../../../lib/layout/gate.js');
-  assert.deepEqual([...gate.FUNCTIONS], schema.properties.function.enum);
+  assert.deepEqual([...gate.PURPOSES], schema.properties.purpose.enum);
   assert.deepEqual([...gate.BUCKETS], schema.properties.bucket.enum, 'the gate must accept every schema bucket (it once lagged, missing connect)');
-  assert.deepEqual([...gate.FORMS], schema.properties.form.enum);
-  assert.deepEqual([...gate.SUBSTANCES], schema.properties.substance.enum);
+  assert.deepEqual([...gate.FRAMES], schema.properties.frame.enum);
+  assert.deepEqual([...gate.CONTENTS], schema.properties.content.enum);
 });
 
 test('focus axes: schema enum == transformers/focus.js == authoring/lint-core.js (hand-written mirrors, sync-gated)', () => {
@@ -74,7 +74,7 @@ test('opt-in family enum: schema == OPT_IN_FAMILY_NAMES', () => {
 
 test('every schema-required field is enforced by validate()', () => {
   const valid = {
-    name: 'x', function: 'anchor', form: 'canvas', substance: 'prose',
+    name: 'x', purpose: 'anchor', frame: 'canvas', content: 'prose',
     tags: ['summary', 'takeaway', 'pitch'], description: 'd', skeleton: 's',
   };
   assert.deepEqual(components.validate(valid, 't'), [], 'the probe manifest must be valid');
@@ -91,7 +91,7 @@ test('every schema-required field is enforced by validate()', () => {
 
 test('validate() enforces the schema additionalProperties:false', () => {
   const m = {
-    name: 'x', function: 'anchor', form: 'canvas', substance: 'prose',
+    name: 'x', purpose: 'anchor', frame: 'canvas', content: 'prose',
     tags: ['summary', 'takeaway', 'pitch'], description: 'd', skeleton: 's',
     totallyMadeUpField: 1,
   };
@@ -101,7 +101,7 @@ test('validate() enforces the schema additionalProperties:false', () => {
 
 test('split recipes are validated: a typo or prototype-name strategy is rejected at load, not at render', () => {
   const base = {
-    name: 'x', function: 'anchor', form: 'canvas', substance: 'prose',
+    name: 'x', purpose: 'anchor', frame: 'canvas', content: 'prose',
     tags: ['summary', 'takeaway', 'pitch'], description: 'd', skeleton: 's',
   };
   for (const strategy of ['cover-paginat', 'toString', 'hasOwnProperty', '', undefined]) {
@@ -128,23 +128,23 @@ test('split recipes are validated: a typo or prototype-name strategy is rejected
 // consumer named in the failing assertion's message.
 
 test('FIXTURE PIN: the core vocabularies and name pattern', () => {
-  assert.deepEqual(schema.properties.function.enum,
+  assert.deepEqual(schema.properties.purpose.enum,
     ['anchor', 'statement', 'inventory', 'comparison', 'progression', 'evidence', 'imagery', 'arrangement'],
-    'function enum changed — validator + Studio gate + docs grouping all follow');
+    'purpose enum changed — validator + Studio gate + docs grouping all follow');
   assert.deepEqual(schema.properties.bucket.enum,
     ['anchor', 'statement', 'inventory', 'comparison', 'progression', 'evidence', 'imagery',
       'chart', 'diagram', 'math', 'code', 'legal', 'connect', 'arrangement'],
     'bucket enum changed — loadAll() only walks listed buckets: a deleted entry SILENTLY drops that whole component family from the catalog');
-  assert.deepEqual(schema.properties.form.enum,
+  assert.deepEqual(schema.properties.frame.enum,
     ['bookend', 'divider', 'canvas', 'grid', 'stack', 'ledger', 'panel', 'matrix', 'scatter', 'spatial', 'timeline', 'split'],
-    'form enum changed');
-  assert.deepEqual(schema.properties.substance.enum,
+    'frame enum changed');
+  assert.deepEqual(schema.properties.content.enum,
     ['prose', 'structure', 'series', 'graph', 'mixed'],
-    'substance enum changed');
+    'content enum changed');
   assert.equal(schema.properties.name.pattern, '^[a-z][a-z0-9-]*$',
     'name pattern changed — an un-anchored pattern silently loosens name validation in the validator AND the Studio gate');
   assert.deepEqual(schema.required,
-    ['name', 'function', 'form', 'substance', 'tags', 'description', 'skeleton'],
+    ['name', 'purpose', 'frame', 'content', 'tags', 'description', 'skeleton'],
     'required set changed');
 });
 
@@ -158,7 +158,7 @@ test('every in-tree component carries searchTerms (optional in the schema, requi
   const root = path.join(__dirname, '..', '..', '..', 'lib');
   const missing = [];
   let seen = 0;
-  for (const base of [path.join(root, 'components'), path.join(root, 'plugins', 'chart-family', 'kinds')]) {
+  for (const base of [path.join(root, 'layouts'), path.join(root, 'plugins', 'chart-family', 'kinds')]) {
     for (const f of fs.readdirSync(base, { recursive: true })) {
       if (!String(f).endsWith('.manifest.json')) continue;
       seen += 1;
@@ -172,7 +172,7 @@ test('every in-tree component carries searchTerms (optional in the schema, requi
 
 test('validate() enforces the schema shape of searchTerms (it is optional, so only its shape is checked)', () => {
   const base = {
-    name: 'x', function: 'anchor', form: 'canvas', substance: 'prose',
+    name: 'x', purpose: 'anchor', frame: 'canvas', content: 'prose',
     tags: ['summary', 'takeaway', 'pitch'], description: 'd', skeleton: 's',
   };
   assert.deepEqual(components.validate(base, 't'), [], 'absent is fine');
@@ -183,10 +183,10 @@ test('validate() enforces the schema shape of searchTerms (it is optional, so on
   }
 });
 
-test('every lib/components/ bucket directory is a schema bucket (deleting an enum entry must not silently orphan a family)', () => {
+test('every lib/layouts/ bucket directory is a schema bucket (deleting an enum entry must not silently orphan a family)', () => {
   const fs = require('node:fs');
   const path = require('node:path');
-  const dir = path.join(__dirname, '..', '..', '..', 'lib', 'components');
+  const dir = path.join(__dirname, '..', '..', '..', 'lib', 'layouts');
   const onDisk = fs.readdirSync(dir, { withFileTypes: true })
     .filter((e) => e.isDirectory() && !e.name.startsWith('_'))
     .map((e) => e.name)
@@ -194,7 +194,7 @@ test('every lib/components/ bucket directory is a schema bucket (deleting an enu
       .some((e) => e.isDirectory()));
   for (const b of onDisk) {
     assert.ok(components.BUCKETS.includes(b),
-      `lib/components/${b}/ holds components but '${b}' is not in the schema bucket enum — loadAll() silently skips it`);
+      `lib/layouts/${b}/ holds components but '${b}' is not in the schema bucket enum — loadAll() silently skips it`);
   }
 });
 
@@ -259,12 +259,12 @@ test('index.js alone freezes the require-cache schema copy, deeply', () => {
   const path = require('node:path');
   const ROOT = path.join(__dirname, '..', '..', '..');
   const probe = [
-    'const s = require("./lib/components/manifest.schema.json");',
-    'require("./lib/components/index.js");',
+    'const s = require("./lib/layouts/manifest.schema.json");',
+    'require("./lib/layouts/index.js");',
     'const gate = Object.keys(require.cache).some((k) => k.includes("layout/gate"));',
     'console.log(JSON.stringify({',
     '  frozen: Object.isFrozen(s),',
-    '  deep: Object.isFrozen(s.properties) && Object.isFrozen(s.properties.function.enum),',
+    '  deep: Object.isFrozen(s.properties) && Object.isFrozen(s.properties.purpose.enum),',
     '  gate,',
     '}));',
   ].join('\n');
@@ -276,6 +276,6 @@ test('index.js alone freezes the require-cache schema copy, deeply', () => {
 });
 
 test('the schema the validator derives from is frozen too', () => {
-  assert.ok(Object.isFrozen(components.FUNCTIONS), 'derived FUNCTIONS is not frozen');
+  assert.ok(Object.isFrozen(components.PURPOSES), 'derived PURPOSES is not frozen');
   assert.ok(Object.isFrozen(components.BUCKETS), 'derived BUCKETS is not frozen');
 });

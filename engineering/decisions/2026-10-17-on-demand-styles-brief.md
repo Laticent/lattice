@@ -46,7 +46,7 @@ Deck: `test/integration/baseline-decks/gallery.md` (120 slides, declares `size: 
 | The gallery page's `<style>` blocks | 4 blocks, about 2,497 KB |
 | of which embedded fonts | 1,186 KB (47%): 37 `@font-face` faces as base64 `data:` URLs, 17 families (Shantell Sans 227 KB, Playfair Display 202, Outfit 163, Caveat 130, JetBrains Mono 123, KaTeX 20 faces about 340) |
 | of which layout and component rules | 1,311 KB (53%): about 5,150 rules; about 140 KB gzipped |
-| Component stylesheets | 75 files, 1,343,285 B (`lib/components/<bucket>/<name>/<name>.styles.css`), concatenated into `lattice.css` by `tools/build-css.js` |
+| Component stylesheets | 75 files, 1,343,285 B (`lib/layouts/<bucket>/<name>/<name>.styles.css`), concatenated into `lattice.css` by `tools/build-css.js` |
 | Themes | 33 directories under `palettes/` (5 accessibility themes plus 14 light and dark pairs); the page's per-deck palette block is about 18 KB |
 | HTML of the 120 slides | 423 KB total, 3.5 KB per slide |
 | Rules one slide matches (loose matcher, gallery) | 400 to 420 KB of the 1,311 KB, about 31%. **The "base" may not be small today**: the overlap between slides was not computed, so how much of that is shared by every slide is unknown. The matcher is generous (it counts `:root`, ancestor and attribute selectors) |
@@ -90,7 +90,7 @@ reproducible (HARD RULE #19).
   (`admitPlugins` in `lib/plugins/host-grammar.mjs:67`, exposed as `pluginAdmission`; `lib/plugins/drawn-probe.mjs` is a
   different probe: does the deck hold a fence a browser runtime draws). The engine also reports what a deck needs
   (`chartsNeeded`, `missingLanguages`).
-- **Manifests.** Every component has a `*.manifest.json` (`lib/components/manifest.schema.json`);
+- **Manifests.** Every component has a `*.manifest.json` (`lib/layouts/manifest.schema.json`);
   themes have `*.manifest.json` and a theme graph baked into the catalog. Check whether they already say
   enough to build a dependency graph before inventing a format.
 - **Caches and versioning.** `docs/src/lib/sw-version-evict.test.ts`, `stale-deploy-recovery.js`,

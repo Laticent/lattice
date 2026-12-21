@@ -32,8 +32,8 @@ test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko site search holds e
 	await expect(page.locator('.site-header astro-island:has(button[aria-label^="Search"])').first()).not.toHaveAttribute('ssr');
 	await page.locator('.site-header').getByRole('button', { name: /^Search/ }).filter({ visible: true }).first().click();
 	for (const [query, first] of [
-		['waterfall', '/components/chart/waterfall/'],
-		['verdict-grid', '/components/comparison/verdict-grid/'],
+		['waterfall', '/layouts/chart/waterfall/'],
+		['verdict-grid', '/layouts/comparison/verdict-grid/'],
 		['KaTeX', '/plugins/math/learn/'],
 		['frontmatter', '/reference/front-matter/'],
 	] as const) {

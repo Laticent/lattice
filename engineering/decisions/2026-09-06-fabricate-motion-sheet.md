@@ -236,7 +236,7 @@ Found while building, fixed here:
   play / replay)" and said reduced motion drops it "to the safe, legible build". The chart path
   passes `chrome: false`, so no control is ever attached; and the live host mounts a
   reduced-motion chart **settled** — the finished still, not a reduced build.
-- **`lib/components/imagery/scene/scene.manifest.json`** claimed four times that the Motion faculty
+- **`lib/layouts/imagery/scene/scene.manifest.json`** claimed four times that the Motion faculty
   inlines a saved scene's poster and writes the `anima` block for you. It never did — the old tab
   never called `Renderer.poster()` and never wrote `poster`.
 - **`2026-09-02-frame-model-for-motion.md`** contradicted itself: its summary said **9** components

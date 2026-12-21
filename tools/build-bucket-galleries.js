@@ -7,8 +7,8 @@
  * manifest's `sample` field) plus an opening title slide that names
  * the bucket and lists its members. Output:
  *
- *   lib/components/<bucket>/<bucket>.gallery.light.pdf
- *   lib/components/<bucket>/<bucket>.gallery.dark.pdf
+ *   lib/layouts/<bucket>/<bucket>.gallery.light.pdf
+ *   lib/layouts/<bucket>/<bucket>.gallery.dark.pdf
  *
  * For 9 buckets × 2 themes = 18 PDFs total. Generated, not hand-
  * authored: every component currently in the bucket appears,
@@ -32,13 +32,13 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { loadAll, groupByBucket, BUCKETS } = require('../lib/components');
+const { loadAll, groupByBucket, BUCKETS } = require('../lib/layouts');
 const { injectDark, THEMES } = require('./build-galleries');
-const { injectFooter } = require('./build-component-docs');
+const { injectFooter } = require('./build-layout-docs');
 const { stalenessAgainstInputs } = require('./lib/render-inputs');
 
 const ROOT = path.join(__dirname, '..');
-const COMPONENTS_DIR = path.join(ROOT, 'lib', 'components');
+const LAYOUTS_DIR = path.join(ROOT, 'lib', 'layouts');
 const EMULATOR = path.join(ROOT, 'lattice.js');
 const THEME_CSS = path.join(ROOT, 'dist', 'lattice.css');
 
@@ -63,7 +63,7 @@ const BUCKET_BLURBS = Object.freeze({
 });
 
 // Hand-authored galleries that ship committed goldens but live OUTSIDE
-// lib/components, so no manifest-driven builder could ever have found them.
+// lib/layouts, so no manifest-driven builder could ever have found them.
 //
 // `lib/base/_logo/logo.gallery.md` shipped two committed PDFs that NOTHING
 // rebuilt, NOTHING pixel-diffed and NOTHING measured for fit — three
@@ -71,7 +71,7 @@ const BUCKET_BLURBS = Object.freeze({
 // by hand. The set of committed artifacts was not the set any gate knew about,
 // which is the general defect; the logo gallery was the instance that surfaced
 // it. `checkCommittedPdfs` in tools/check-ownership.js now asserts the two sets
-// agree, and this table is where a gallery outside lib/components gets its
+// agree, and this table is where a gallery outside lib/layouts gets its
 // producer.
 //
 // They are ALWAYS hand-authored: there are no manifests to compose from, which
@@ -83,7 +83,7 @@ const EXTRA_NAMES = Object.freeze(Object.keys(EXTRA_GALLERIES));
 const isExtra = (name) => Object.hasOwn(EXTRA_GALLERIES, name);
 
 function bucketGalleryMarkdownPath(bucket) {
-  const dir = isExtra(bucket) ? EXTRA_GALLERIES[bucket] : path.join(COMPONENTS_DIR, bucket);
+  const dir = isExtra(bucket) ? EXTRA_GALLERIES[bucket] : path.join(LAYOUTS_DIR, bucket);
   return path.join(dir, `${bucket}.gallery.md`);
 }
 
@@ -103,7 +103,7 @@ function isBucketGalleryAuthored(bucket) {
 }
 
 function bucketGalleryPdfPath(bucket, theme) {
-  const dir = isExtra(bucket) ? EXTRA_GALLERIES[bucket] : path.join(COMPONENTS_DIR, bucket);
+  const dir = isExtra(bucket) ? EXTRA_GALLERIES[bucket] : path.join(LAYOUTS_DIR, bucket);
   return path.join(dir, `${bucket}.gallery.${theme}.pdf`);
 }
 
@@ -120,10 +120,10 @@ function bucketGalleryPdfPath(bucket, theme) {
 // a gallery one directory up, those bare paths would resolve to the wrong dir.
 // Prefix any markdown image ref whose URL is a bare filename (no slash, no
 // protocol) with `<component>/` so it resolves to the component's actual asset.
-function prefixAssetPaths(sample, componentName) {
+function prefixAssetPaths(sample, layoutName) {
   return sample.replace(
     /(!\[[^\]]*\]\()([^)/:]+\.(?:svg|png|jpg|jpeg|gif|webp))(\))/gi,
-    `$1${componentName}/$2$3`,
+    `$1${layoutName}/$2$3`,
   );
 }
 
@@ -152,14 +152,14 @@ function composeGalleryMarkdown({ title, blurb, manifests, surveyLabel }) {
   // rendered output changes exactly once — inside the migration PR whose visual
   // review covers it. injectFooter no-ops on a hand-set footer (banned in
   // samples by gallery-contract).
-  const componentSlides = manifests
+  const layoutSlides = manifests
     .filter((m) => typeof m.sample === 'string' && m.sample.trim())
     .map((m) => {
       const slide = prefixAssetPaths(m.sample.trim(), m.name);
       return m.specimenVoice === true ? injectFooter(slide, surveyLabel(m)) : slide;
     });
 
-  return [titleSlide, ...componentSlides].join('\n\n---\n\n') + '\n';
+  return [titleSlide, ...layoutSlides].join('\n\n---\n\n') + '\n';
 }
 
 function composeBucketGallery(bucket, manifests) {

@@ -31,13 +31,13 @@ async function failingModel(page: Page, status: number, message: string) {
 	});
 }
 
-async function openFoundry(page: Page, tab: 'Theme' | 'Component') {
+async function openFoundry(page: Page, tab: 'Theme' | 'Layout') {
 	await gotoStudio(page);
 	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
 	await page.getByRole('menuitem', { name: /Foundry/ }).click();
 	// Theme is Foundry's default tab; a bare "Theme" button also names the topbar theme
 	// picker, so only the Component tab is clicked.
-	if (tab === 'Component') await page.getByRole('button', { name: tab, exact: true }).click();
+	if (tab === 'Layout') await page.getByRole('button', { name: tab, exact: true }).click();
 }
 
 test('@smoke a 402 on "Describe a look" says the account is out of credits', async ({ page }) => {
@@ -51,13 +51,13 @@ test('@smoke a 402 on "Describe a look" says the account is out of credits', asy
 	expect(await noNotice(page, /Connect a model in Settings/)).toBe(true);
 });
 
-test('a 429 on "Describe a component" says the key is being rate-limited', async ({ page }) => {
+test('a 429 on "Describe a layout" says the key is being rate-limited', async ({ page }) => {
 	test.slow();
 	await failingModel(page, 429, 'Rate limit exceeded');
-	await openFoundry(page, 'Component');
-	const prompt = page.getByRole('textbox', { name: /describe a component/i });
+	await openFoundry(page, 'Layout');
+	const prompt = page.getByRole('textbox', { name: /describe a layout/i });
 	await prompt.fill('three pricing tiers side by side');
 	await prompt.press('Enter');
 	await expectNotice(page, /rate-limiting this key/, { timeout: 30_000 });
-	expect(await noNotice(page, /No component proposed|Connect a model in Settings/)).toBe(true);
+	expect(await noNotice(page, /No layout proposed|Connect a model in Settings/)).toBe(true);
 });

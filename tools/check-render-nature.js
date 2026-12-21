@@ -82,7 +82,7 @@ const { execFileSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
 const EMULATOR = path.join(ROOT, 'lattice.js');
-const { componentDir, loadAll, manifestBucket } = require('../lib/components');
+const { layoutDir, loadAll, manifestBucket } = require('../lib/layouts');
 const { resolveChrome } = require('./lib/resolve-chrome');
 
 /** The two buckets whose components are visualizations — the family that declares `render`. */
@@ -115,14 +115,14 @@ const PICTURE_SEL = '.chart-body, [data-lattice-figure], .mermaid-fallback';
 const NON_RENDERING_SEL = 'defs, pattern, marker, clipPath, mask, symbol, linearGradient, radialGradient';
 
 /** The visualization components that must declare `render`, each with its own gallery. */
-function vizComponents() {
+function vizLayouts() {
   return loadAll()
     .filter((m) => VIZ_BUCKETS.includes(manifestBucket(m)))
     .map((m) => ({
       name: m.name,
       bucket: manifestBucket(m),
       declared: m.render,
-      deck: path.join(componentDir(m, path.join(ROOT, 'lib', 'components')), `${m.name}.gallery.md`),
+      deck: path.join(layoutDir(m, path.join(ROOT, 'lib', 'layouts')), `${m.name}.gallery.md`),
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -177,7 +177,7 @@ function mergeCounts(a, b) {
 
 const EMPTY = { svgChars: 0, svgGeom: 0, htmlChars: 0, htmlMarks: 0, sections: 0, pictures: 0, hosts: {} };
 
-async function derive(components = vizComponents()) {
+async function derive(components = vizLayouts()) {
   const chrome = resolveChrome();
   if (!chrome) return { skipped: true, derived: {} };
 
@@ -257,7 +257,7 @@ async function main() {
   const asJson = args.includes('--json');
   const asReport = args.includes('--report');
 
-  const components = vizComponents();
+  const components = vizLayouts();
   const { skipped, derived } = await derive(components);
 
   if (skipped) {
@@ -325,4 +325,4 @@ if (require.main === module) {
   main().catch((err) => { console.error(`check-render-nature: ${err?.stack || err}`); process.exit(2); });
 }
 
-module.exports = { classify, mergeCounts, derive, vizComponents, VIZ_BUCKETS, GEOMETRY, NON_RENDERING_SEL, PICTURE_SEL };
+module.exports = { classify, mergeCounts, derive, vizLayouts, VIZ_BUCKETS, GEOMETRY, NON_RENDERING_SEL, PICTURE_SEL };

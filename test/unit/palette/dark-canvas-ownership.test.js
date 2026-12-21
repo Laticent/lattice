@@ -152,7 +152,7 @@ test('the exemption list carries no class that stopped painting', () => {
   // A stale entry is not merely untidy: the list is the only statement anywhere
   // of WHICH frames own their canvas, and a reader who cannot trust it has to
   // re-derive it. The previous revision checked staleness by looking for
-  // `lib/components/<bucket>/<name>/<name>.styles.css`, which no cover has — all
+  // `lib/layouts/<bucket>/<name>/<name>.styles.css`, which no cover has — all
   // five are declared inside their PARENT component's sheet — so five of the nine
   // entries, the majority, sat outside the check that was advertised as covering
   // both directions. Reading the bundle, every entry is visible.

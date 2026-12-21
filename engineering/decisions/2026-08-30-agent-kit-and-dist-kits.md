@@ -14,7 +14,7 @@ summary: >
   concurrent pairs, all 0-20h apart). So the catalogs were collateral, not cause; but 21%
   is not zero, and at ~12 catalog PRs a month that is 2-3 SILENT ejections — which killed
   the "just commit them to main" recommendation this note originally carried. A hybrid
-  committing only the compact components.pick.md was killed by a third measurement:
+  committing only the compact layouts.pick.md was killed by a third measurement:
   density is the enemy, not size, and the 105-line pick list conflicts MORE than the
   11,554-line JSON. Also corrects a claim the 2026-08-17 note and its changelog fragment
   both made — that the marp mirror ran on every push — when the workflow was schedule-only
@@ -38,7 +38,7 @@ shipped:
 > agents to grep) is now built rather than checked out.
 
 It was never paid down. Measured on the tree: `README.md:349`, `CLAUDE.md:734`
-and `AGENTS.md:32` all route an agent to `dist/docs/components.pick.md`, and a
+and `AGENTS.md:32` all route an agent to `dist/docs/layouts.pick.md`, and a
 fresh checkout does not have it. Separately, the Studio chat's authoring primer —
 the single best artifact in the repo for making a model author a correct deck —
 had never been reachable from outside the docs site at all.
@@ -65,8 +65,8 @@ what the merge queue does when it rebases your PR onto a `main` it has never see
 | `dist/lattice-default.min.css` | 0 | **81** | **100%** |
 | `dist/lattice.min.css` | 0 | **77** | **100%** |
 | `dist/lattice-runtime.min.js` | 3 | 63 | 95% |
-| `dist/docs/components.md` | 26 | 7 | 21% |
-| `dist/docs/components.json` | 27 | 6 | 18% |
+| `dist/docs/layouts.md` | 26 | 7 | 21% |
+| `dist/docs/layouts.json` | 27 | 6 | 18% |
 
 **The minified bundles failed every single time** — 158 of 158 across the two CSS
 files. That is the ejection the uncommit fixed, and it is arithmetic: at ~9.6 KB
@@ -79,7 +79,7 @@ adding a component, or expanding a shared vocabulary.
 
 **So the catalogs were collateral, not cause.** They were swept out because they
 shared a directory with a file at 9,823 B/line. §8 of the superseded note had
-already said as much: a partial uncommit "would keep `dist/docs/components.pick.md`
+already said as much: a partial uncommit "would keep `dist/docs/layouts.pick.md`
 greppable for agents."
 
 ### 2.2 Why "just commit them to `main`" was still wrong
@@ -97,14 +97,14 @@ is worse to live with than frequent-and-obvious. The recommendation was withdraw
 
 ### 2.3 Density is the enemy, not size
 
-The natural hybrid — commit only the compact `components.pick.md` (105 lines,
+The natural hybrid — commit only the compact `layouts.pick.md` (105 lines,
 17 KB) and mirror the rest — was killed by reconstructing the pick list across 18
 historical trees and re-running the merge test:
 
 | | conflicts / triples |
 |---|---|
-| `components.pick.md` | **2 / 16 (12.5%)** |
-| `components.json` | 1 / 16 (6.3%) |
+| `layouts.pick.md` | **2 / 16 (12.5%)** |
+| `layouts.json` | 1 / 16 (6.3%) |
 
 **The compact file conflicts more than the 11,554-line one.** At one line per
 component, neighbors sit on adjacent lines and their diff contexts overlap; in the
@@ -113,7 +113,7 @@ this is a reconstruction over 18 of 34 trees, and the control did not reproduce 
 real-history rate (6.3% against 21%). It is enough to retire "the pick list is the
 safe one" and not enough to rank precisely.*
 
-`components.pick.md` also has **no real track record**: it was introduced
+`layouts.pick.md` also has **no real track record**: it was introduced
 2026-08-17 (#1701), the same day as the uncommit.
 
 ## 3. What shipped
@@ -156,14 +156,14 @@ reader it was built for. Measured on the shipped kit:
 
 | To author one component | ~tokens |
 |---|---:|
-| `components.pick.md` + `components.md` (the only prose path) | **~111k** |
+| `layouts.pick.md` + `layouts.md` (the only prose path) | **~111k** |
 | the routing `README.md` + `components/<name>.md` | **~3.2k** |
 
 An agent that already knew it wanted `matrix-2x2` had to read a 107k-token catalog
 to reach a 1.8k-token entry, because the per-component file was not in the kit — it
-was in the repo, at `lib/components/<bucket>/<name>/<name>.docs.md`.
+was in the repo, at `lib/layouts/<bucket>/<name>/<name>.docs.md`.
 
-**And `components.pick.md` told readers to open exactly that repo path** — a
+**And `layouts.pick.md` told readers to open exactly that repo path** — a
 dangling pointer inside the kit, the same class of defect §1 of this note is about,
 shipped in the artifact built to fix it. The pick list is right for someone working
 in the repo, which is who it was generated for; it is wrong for the audience the kit
@@ -315,7 +315,7 @@ returned three findings on a deliberately plausible LLM-written deck (placeholde
 title, a `Next Steps` label heading, no ask) that a self-review would have passed.
 
 **It wires the kit's own catalog, and that is not polish.** Without
-`reference/components.json` the reviewer silently skips per-element word budgets:
+`reference/layouts.json` the reviewer silently skips per-element word budgets:
 a matrix-2x2 element at 28 words against a ~10-word target is found only with the
 catalog passed (measured, both ways). So `check.mjs` loads its sibling — and when
 it cannot, it says the check was **partial** rather than reporting "clean". An
@@ -372,7 +372,7 @@ and the root README says so.
 | Claim | How | Result |
 |---|---|---|
 | The kit builds | `node tools/build-agent-kit.mjs` | **8 files, 1082 KB** |
-| The freshness gate is real | appended a byte to `components.pick.md` | exit **1**, names the file |
+| The freshness gate is real | appended a byte to `layouts.pick.md` | exit **1**, names the file |
 | …and catches an extra file | `touch dist/agent-kit/stray.md` | exit **1**, "unexpected" |
 | …and passes when fresh | regenerate, re-check | exit **0** |
 | The step tag is measured, not reasoned | timestamped tree, ran the generator alone | **8 paths written, all git-ignored** |
@@ -425,9 +425,9 @@ serving the pre-restructure kit since 2026-08-31. Measured against the live tree
 
 | Live URL under `agent/` | After this PR |
 |---|---|
-| `components.json` · `components.md` · `concepts.json` · `forms.json` · `grammar.json` | move to `reference/<same name>` |
+| `layouts.json` · `layouts.md` · `concepts.json` · `forms.json` · `grammar.json` | move to `reference/<same name>` |
 | `BOOTSTRAP.md` | `README.md` |
-| `components.pick.md` | `components/_index.md` |
+| `layouts.pick.md` | `components/_index.md` |
 | `lattice-primer.md` | `authoring/primer.md` |
 
 The 62 per-component files are **path-stable** (all 62 survive; the restructure
@@ -566,7 +566,7 @@ then this sentence is the notice.
 
 **"Agent kit" now names two different things.** `lib/core/marp-bundle.js`'s
 `AGENT_ASSETS` already calls its block "the AGENT KIT" and writes
-`agent/components.pick.md` + `agent/components.json` into every exported bundle.
+`agent/layouts.pick.md` + `agent/layouts.json` into every exported bundle.
 The `agent/` folder on `dist-kits` is a different, larger set. Two folders named
 `agent/`, two things called the agent kit. Worth reconciling — the export's copy
 is a candidate for `lattice-primer.md` too — but not in this diff.

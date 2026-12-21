@@ -26,12 +26,12 @@ SURFACE (what we say ships). Build both inventories first, then diff them.
 ### Sources of truth — what Lattice actually is
 Derive these dynamically every run; never trust a number you remember.
 
-- **Components** — `lib/components/<bucket>/<name>/<name>.manifest.json`
-  (one per component) and the generated catalog `dist/docs/components.json`
+- **Components** — `lib/layouts/<bucket>/<name>/<name>.manifest.json`
+  (one per component) and the generated catalog `dist/docs/layouts.json`
   (`.components[]`, `.vocabularies` — there is deliberately NO `.count`; an
   aggregate over every manifest is the line two concurrent PRs cannot both be
   right about, #1594). The 14 buckets live under
-  `lib/components/`.
+  `lib/layouts/`.
 - **Themes / palettes** — `palettes/*.css` (each base palette + its `-dark`
   pair; note standalone palettes like `carbone`). Registration in
   `lib/engine/themes.js` (the owned theme registry — `marp.config.js` was
@@ -70,7 +70,7 @@ itself a finding.
   `overview.mdx`, `getting-started`, `principles`, `guides/*`) and the
   `docs/src/pages/**` Astro pages (landing `index.astro`, the component
   index/detail pages, `playground`, `studio`).
-- Generated, human-facing: `dist/docs/components.md`, per-component
+- Generated, human-facing: `dist/docs/layouts.md`, per-component
   `<name>.docs.md`, per-bucket galleries.
 
 ## Enumeration — run these; don't re-derive them
@@ -80,8 +80,8 @@ counts the docs most often drift from.
 
 ```bash
 # Components: actual vs catalog vs what prose claims
-find lib/components -name "*.manifest.json" -not -path "*schema*" | wc -l
-node -e "console.log(require('./dist/docs/components.json').components.length)"
+find lib/layouts -name "*.manifest.json" -not -path "*schema*" | wc -l
+node -e "console.log(require('./dist/docs/layouts.json').components.length)"
 grep -rnoE "[0-9]+ ?(components?|layouts?)" CLAUDE.md README.md AGENTS.md design/ engineering/ docs/src
 
 # Themes / palettes
@@ -100,7 +100,7 @@ node -e "const p=require('./packages/lattice/package.json');console.log('exports
 grep -rnoE "[0-9]+ ?(tests?|pp|PDFs?|decks?)" CLAUDE.md README.md design/ engineering/
 
 # Per-component / per-bucket doc coverage gaps
-for d in lib/components/*/*/; do test -f "$d$(basename $d).docs.md" || echo "MISSING docs.md: $d"; done
+for d in lib/layouts/*/*/; do test -f "$d$(basename $d).docs.md" || echo "MISSING docs.md: $d"; done
 ```
 
 When auditing a behavioral claim (a component's slots, a modifier, a CLI

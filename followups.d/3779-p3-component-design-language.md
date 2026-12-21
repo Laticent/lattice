@@ -16,7 +16,7 @@ source: https://github.com/Laticent/lattice/pull/3779
        why now   — The kit covers tokens, type, color, space, voice and review, but not how a
                    table, a card, a raised surface, a call to action or motion should look and
                    behave. The evaluation on #3779 also found the kit has no motion token.
-       where     — lib/components/ and engineering/decisions/2026-06-06-layout-audit/; new
+       where     — lib/layouts/ and engineering/decisions/2026-06-06-layout-audit/; new
                    sources in design/kit/src/
        done when — two skills whose rules come from components that score 9 or more in the audit,
                    with rendered references in light and dark

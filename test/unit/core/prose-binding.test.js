@@ -17,9 +17,9 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { JSDOM } = require('jsdom');
 const engine = require('../../../lib/engine');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 const { gestureOf } = require('../../../lib/core/gesture.js');
-const { componentCorpusRoots } = require('../../../lib/packages/fs.js');
+const { layoutCorpusRoots } = require('../../../lib/packages/fs.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const loose = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -28,7 +28,7 @@ const SCENES = Object.fromEntries(loadAll().map((m) => [m.name, gestureOf(m)]));
 /** Every tracked deck's path: the galleries and component docs, `examples/`, the baselines. */
 function corpusFiles() {
 	// Every component root, the plugins' kinds (the chart kinds) included.
-	const roots = componentCorpusRoots().map((r) => `${path.relative(ROOT, r).split(path.sep).join('/')}/**/*.md`);
+	const roots = layoutCorpusRoots().map((r) => `${path.relative(ROOT, r).split(path.sep).join('/')}/**/*.md`);
 	// Arguments, not a shell string: no path reaches a shell.
 	return execFileSync('git', ['ls-files', ...roots, 'examples/*.md', 'test/integration/baseline-decks/*.md'], { cwd: ROOT }).toString().trim().split('\n');
 }

@@ -90,11 +90,11 @@ const catalog = {
 } as unknown as PlaygroundData['catalog'];
 
 const components = [
-	{ name: 'verdict-grid', bucket: 'comparison', function: 'compare', form: 'grid', substance: 'verdict', family: 'comparison', familyLabel: 'Comparison', description: 'verdicts', tags: [] },
-	{ name: 'big-number', bucket: 'statement', function: 'state', form: 'hero', substance: 'metric', family: 'statement', familyLabel: 'Statement', description: 'one big number', tags: [] },
+	{ name: 'verdict-grid', bucket: 'comparison', purpose: 'compare', frame: 'grid', content: 'verdict', family: 'comparison', familyLabel: 'Comparison', description: 'verdicts', tags: [] },
+	{ name: 'big-number', bucket: 'statement', purpose: 'state', frame: 'hero', content: 'metric', family: 'statement', familyLabel: 'Statement', description: 'one big number', tags: [] },
 ];
 
-const lenses = [{ id: 'function', label: 'Function', field: 'function', order: null }];
+const lenses = [{ id: 'purpose', label: 'Purpose', field: 'purpose', order: null }];
 
 // "jargon" is the deck in the reported repro ("select gallery → jargon").
 const gallerySources: Record<string, string> = {

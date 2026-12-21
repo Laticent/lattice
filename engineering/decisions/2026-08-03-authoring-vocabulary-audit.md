@@ -254,7 +254,7 @@ dossier, teaches only `<!-- _class: NAME -->` and base modifiers, so generated d
    `"tier: short\n\ntier: short\n\ntier: standard\n…"`. 553 markers across the corpus, and
    `lib/export/pptx-export.js` defers to `notes-core` for the boundary, so this ships.
    **Not a one-line fix, as an earlier draft claimed:** `galleryAuthored:` leaks the same way
-   (`lib/components/diagram/diagram.gallery.md:1` and `legal.gallery.md:10` both export their
+   (`lib/layouts/diagram/diagram.gallery.md:1` and `legal.gallery.md:10` both export their
    "do not overwrite" note as a presenter note), and so does the comment form of any hyphenated
    register — `<!-- color-mode: dark -->` silently does nothing AND lands in the notes field. The
    allowlist needs the structured pragmas as a set, and `galleryAuthored` is camelCase, which breaks
@@ -291,7 +291,7 @@ place**, and every entry names its consumer.
    `Speaker` collapse into one real key with the prefix stripped from the note body.
 3. **Gate it** — `checkAuthoringVocabulary` in `tools/check-ownership.js`, via `build:check`, in the
    shape of the existing `SANCTIONED_*` gates: every `key:` in front matter or a `<!-- key: -->`
-   across `examples/`, `exemplars/`, `lib/components/**` must be registered, **and** every
+   across `examples/`, `exemplars/`, `lib/layouts/**` must be registered, **and** every
    registered key must have a live consumer — so the registry cannot rot in either direction.
 4. **Lint it** in `lib/authoring/lint-core.js` (HARD RULE #7 — one place), so an author writing
    `pagniate:` is told rather than ignored.

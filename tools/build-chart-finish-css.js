@@ -350,7 +350,7 @@ const ring = (k) => `calc(var(--state-signal-w) * ${k})`;
 
 /** Every member that paints a RAMP, with its ramp classes: plain (a map region) and text-bearing (a heatmap cell). */
 function rampMembers() {
-  const { loadAll } = require('../lib/components');
+  const { loadAll } = require('../lib/layouts');
   const out = [];
   for (const m of loadAll()) {
     // A mark the status table paints (progress-fill: its manifest calls its LENGTH a ramp,
@@ -395,7 +395,7 @@ const bearSel = (c) => (c.includes(' ') ? c : `.${c}`);
 
 /** The text-bearing mark classes, from every chart manifest's `kernel.marks`. */
 function bearingClasses() {
-  const { loadAll } = require('../lib/components');
+  const { loadAll } = require('../lib/layouts');
   const out = { fill: new Set(), bg: new Set() };
   for (const m of loadAll()) {
     for (const r of m.kernel?.marks || []) {
@@ -423,7 +423,7 @@ function bearingClasses() {
 
 /** How a key swatch takes paint, from the manifests (an HTML swatch is `bg`, an SVG one `fill`). */
 function swatchPaint(cls) {
-  const { loadAll } = require('../lib/components');
+  const { loadAll } = require('../lib/layouts');
   for (const m of loadAll()) for (const r of m.kernel?.marks || []) if (r.class === cls) return r.paint;
   throw new Error(`KEY_FOLLOWS names ${cls}, which no manifest declares`);
 }
@@ -472,7 +472,7 @@ const SC_FIG = '.state-chart-figure:not([data-cats])';
 
 /** Every mark class a stroke member declares, for tone to leave alone. */
 function strokeMemberClasses() {
-  const { loadAll } = require('../lib/components');
+  const { loadAll } = require('../lib/layouts');
   return loadAll().filter((m) => STROKE_MEMBERS.includes(m.name))
     .flatMap((m) => (m.kernel?.marks || []).map((r) => r.class))
     .filter((c) => !SHARED_CLASSES.has(c)).sort();

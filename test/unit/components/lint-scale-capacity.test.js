@@ -559,7 +559,7 @@ describe('spot-scale — a scale or venue on some slides, not the deck', () => {
 });
 
 describe('withCompact — a budget that knows `compact` (#2361 P3)', () => {
-  const qa = require('../../../lib/components/inventory/q-and-a/q-and-a.manifest.json').capacity;
+  const qa = require('../../../lib/layouts/inventory/q-and-a/q-and-a.manifest.json').capacity;
   const v = { names: new Set(['q-and-a']), modifiers: new Set(['compact']), capacity: { 'q-and-a': qa } };
   const pairs = (n) => Array.from({ length: n }, (_, i) => `- Question ${i + 1}?\n  - A short answer.`).join('\n');
   const run = (cls, n) => core.lintTextWith(`---\nmarp: true\n---\n\n<!-- @meta{class=${cls}} -->\n\n## H.\n\n${pairs(n)}\n`, v).filter((f) => /^capacity-/.test(f.rule));
@@ -583,7 +583,7 @@ describe('withCompact — a budget that knows `compact` (#2361 P3)', () => {
 });
 
 describe('withCompact at a venue', () => {
-  const qa = require('../../../lib/components/inventory/q-and-a/q-and-a.manifest.json').capacity;
+  const qa = require('../../../lib/layouts/inventory/q-and-a/q-and-a.manifest.json').capacity;
   const v = { names: new Set(['q-and-a']), modifiers: new Set(['compact']), capacity: { 'q-and-a': qa } };
   const pairs = (n) => Array.from({ length: n }, (_, i) => `- Question ${i + 1}?\n  - A short answer.`).join('\n');
   // Six pairs: one past even the compact row at huddle (bare 4, compact 5; re-measured 2026-09-29).
@@ -1371,7 +1371,7 @@ describe('list-steps registers and the split-panel points column are judged by l
 // A claim grows the stage, so a slide under one is judged by the budget measured with it, and an
 // over-budget slide is told the smallest claim that holds it (2026-11-20-coda-and-marp-parity.md §9).
 describe('withClaim — the budget follows the claim', () => {
-  const cl = require('../../../lib/components/inventory/checklist/checklist.manifest.json').capacity;
+  const cl = require('../../../lib/layouts/inventory/checklist/checklist.manifest.json').capacity;
   const v = { names: new Set(['checklist']), modifiers: new Set(['claim-framed', 'claim-quiet', 'claim-hero']), capacity: { checklist: cl } };
   const items = (n) => Array.from({ length: n }, (_, i) => `- Item ${i + 1}`).join('\n');
   const run = (cls, n, fm = '') => core.lintTextWith(`---\nmarp: true\n${fm}---\n\n<!-- @meta{class=${cls}} -->\n\n## H.\n\n${items(n)}\n`, v).filter((f) => f.rule === 'capacity-overflow');
@@ -1406,7 +1406,7 @@ describe('withClaim — the budget follows the claim', () => {
 // A per-family `wide` budget tighter than the flat one must not cancel the claim budget measured at that size
 // (review of #3362: inventory's wide hard 5 erased its hero 7, so the suggested claim changed nothing).
 describe('withClaim beats the bare wide-family tightening it was measured against', () => {
-  const inv = require('../../../lib/components/inventory/inventory/inventory.manifest.json');
+  const inv = require('../../../lib/layouts/inventory/inventory/inventory.manifest.json');
   const capacity = { ...inv.capacity, families: { wide: inv.adapt.capacity.wide } };
   const v = { names: new Set(['inventory']), modifiers: new Set(['claim-hero', 'claim-framed']), capacity: { inventory: capacity } };
   const items = (n) => Array.from({ length: n }, (_, i) => `- Item ${i + 1}\n  - Detail.`).join('\n');
@@ -1424,7 +1424,7 @@ describe('withClaim beats the bare wide-family tightening it was measured agains
 
 // The deck's claim, however it is written, is the claim in force (review of #3362, finding 7).
 describe('withClaim reads the deck claim the way the engine does', () => {
-  const cl = require('../../../lib/components/inventory/checklist/checklist.manifest.json').capacity;
+  const cl = require('../../../lib/layouts/inventory/checklist/checklist.manifest.json').capacity;
   const v = { names: new Set(['checklist']), modifiers: new Set(['claim-hero', 'claim-quiet', 'claim-framed']), capacity: { checklist: cl } };
   const items = (n) => Array.from({ length: n }, (_, i) => `- Item ${i + 1}`).join('\n');
   const run = (fm) => core.lintTextWith(`---\nmarp: true\n${fm}---\n\n<!-- @meta{class=checklist} -->\n\n## H.\n\n${items(12)}\n`, v).filter((f) => f.rule === 'capacity-overflow');

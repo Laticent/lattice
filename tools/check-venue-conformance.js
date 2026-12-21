@@ -41,7 +41,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { resolveChrome } = require('./lib/resolve-chrome');
-const { loadAll, manifestBucket } = require('../lib/components');
+const { loadAll, manifestBucket } = require('../lib/layouts');
 const { splitSample, render, VENUE_CLASS } = require('./audit-reading-size');
 const { SIZE_ALIAS } = require('./lib/calibrate-core');
 const { fillSlot } = require('./lib/venue-prose-fill');
@@ -235,12 +235,12 @@ function buildBudgetDeck(m, family) {
   return { src: slides.length ? `---\npalette: indaco\n---\n\n${slides.join('\n---\n\n')}` : '', roster };
 }
 
-async function checkComponent(browser, m, family, probe) {
+async function checkLayout(browser, m, family, probe) {
   // `probe` names the content under test: the manifest `sample`, or `venueProbe`, the longest
   // realistic content the component declares it holds.
   const { src, roster } = buildDeck(m, probe, family);
   if (!roster.length) return [];
-  const { html, dir } = await render(src, m.name, path.join(ROOT, 'lib/components', manifestBucket(m), m.name), SIZE_ALIAS[family]);
+  const { html, dir } = await render(src, m.name, path.join(ROOT, 'lib/layouts', manifestBucket(m), m.name), SIZE_ALIAS[family]);
   const page = await browser.newPage();
   try {
     await page.goto(`file://${html}`, { waitUntil: 'networkidle0', timeout: 180000 });
@@ -303,7 +303,7 @@ async function main() {
         for (const fam of fams) {
           const measuredHere = fam !== 'wide' && m.venueCapacity?.prose?.families?.[fam];
           for (const probe of measuredHere ? ['budget'] : m.venueProbe ? ['sample', 'venueProbe'] : ['sample']) {
-            try { failures.push(...await checkComponent(browser, m, fam, probe)); } catch (e) { errors.push({ component: m.name, family: fam, error: String(e.message || e).split('\n')[0] }); }
+            try { failures.push(...await checkLayout(browser, m, fam, probe)); } catch (e) { errors.push({ component: m.name, family: fam, error: String(e.message || e).split('\n')[0] }); }
           }
         }
       }

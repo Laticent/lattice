@@ -6,7 +6,7 @@ browser surface draws it with Mermaid, and the CLI export bakes it to a static S
 renders, so a PDF, PNG, PPTX or `--player` carries a real drawing.
 
 This is a **plugin** (`engineering/decisions/2026-09-27-plugin-system.md`). The `diagram` slide
-class (`lib/components/diagram/diagram/diagram.docs.md`) is the layout built around it and declares
+class (`lib/layouts/diagram/diagram/diagram.docs.md`) is the layout built around it and declares
 `"plugins": { "requires": ["mermaid"] }`; a fence works on any slide. The full authoring guide —
 node shapes, theme matching, `%%{init}%%`, bands, motion — is `engineering/mermaid.md`.
 
@@ -108,5 +108,5 @@ the entry points onto them.
 ## See also
 
 - `engineering/mermaid.md` — the authoring guide
-- `lib/components/diagram/diagram/diagram.docs.md` — the slide class built around it
+- `lib/layouts/diagram/diagram/diagram.docs.md` — the slide class built around it
 - `lib/plugins/README.md` — the plugin host

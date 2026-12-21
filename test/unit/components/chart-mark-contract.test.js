@@ -67,7 +67,7 @@ describe('quadrant cohort hull', () => {
 });
 
 describe('the chart gallery through the real engine', () => {
-  const md = fs.readFileSync(path.join(__dirname, '../../../lib/components/chart/chart.gallery.md'), 'utf8');
+  const md = fs.readFileSync(path.join(__dirname, '../../../lib/layouts/chart/chart.gallery.md'), 'utf8');
   const html = String(engine.render(md).html);
   // Each row: a mark's opening tag, and the encoding its stamp must name.
   const rows = [

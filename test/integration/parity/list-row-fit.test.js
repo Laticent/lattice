@@ -2,7 +2,7 @@
  * Integration: a `list` row is sized from its content, on the real render.
  *
  * `list` lays its rows out as a one-column grid, each row `minmax(min-content, ceiling)`
- * (lib/components/inventory/list/list.styles.css § Spine). Every source-level test of that
+ * (lib/layouts/inventory/list/list.styles.css § Spine). Every source-level test of that
  * shape passed while two geometric defects shipped on the branch that built it, so this file
  * measures the rendered DOM instead:
  *

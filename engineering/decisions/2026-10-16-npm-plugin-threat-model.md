@@ -115,7 +115,7 @@ write plugins through the coach, and the plugin renders what the author typed or
 
 **Checked 2026-10-16: it holds for in-tree code.** A grep for `fetch`, `XMLHttpRequest`,
 `WebSocket`, `sendBeacon`, `localStorage`, `sessionStorage`, `indexedDB` and `openrouter` across
-`lib/plugins`, `lib/components` and `lib/runtime` (vendored libraries and generated files
+`lib/plugins`, `lib/layouts` and `lib/runtime` (vendored libraries and generated files
 excluded) found one code hit once comment lines are filtered out: `lib/runtime/index.js:618`, which
 fetches the deck's own markdown. The grep cannot see loads that use none of those names. A
 fact-check pass found these, all first-party files or author-supplied URLs and none a leak of

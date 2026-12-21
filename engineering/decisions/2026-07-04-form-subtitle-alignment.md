@@ -70,8 +70,8 @@ scopes the tighten to exactly the slides that have a leading subtitle. Plain
 
 ## Blast radius
 
-CSS-only; two files (`lib/components/chart/_chart-family/chart-family.css`,
-`lib/components/diagram/diagram/diagram.styles.css`). No transform, no manifest,
+CSS-only; two files (`lib/layouts/chart/_chart-family/chart-family.css`,
+`lib/layouts/diagram/diagram/diagram.styles.css`). No transform, no manifest,
 no token changes. All rules are scoped to `section.form…`, so a non-form render
 is byte-identical (keeps the centered header + hairline + full clearance). No
 `margin`, hex literal, or retired token introduced (HARD RULES #3/#11/#20 clean;

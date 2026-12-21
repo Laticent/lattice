@@ -125,7 +125,7 @@ Shrinkable further: map colour→role heuristically, use the model only to fill
 and balance the ramp. Then run the deterministic contrast audit + scaffold.
 
 **Content track — slide → component (catalog-constrained).** Made cheap by
-**picking from a catalog, not authoring from scratch.** `dist/docs/components.json`
+**picking from a catalog, not authoring from scratch.** `dist/docs/layouts.json`
 (53 components tagged by function/form/substance/idiom) is the constrained
 vocabulary. Per slide: send the IR structure + a *locally pre-filtered*
 candidate shortlist → get a `<!-- _class: X -->` choice + slot-filling. Batch
@@ -161,7 +161,7 @@ lint + contrast-audit → (theme exports / content opens in the Drawing Board).*
 The hard infrastructure exists: client-side render (`lib/playground`), the
 model ladder + OpenRouter PKCE (`architect-model.js`), the theme-AI path
 (`lib/palette/ai.js` + Theme Studio), in-browser lint + contrast audit, the
-machine catalog (`dist/docs/components.json`), and the asset-vendoring design.
+machine catalog (`dist/docs/layouts.json`), and the asset-vendoring design.
 The new work is the **ingest parsers (deterministic)** and the
 **catalog-constrained component mapper** — not new rendering, not new theming
 primitives, and not a server.

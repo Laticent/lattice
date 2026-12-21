@@ -3,8 +3,8 @@ status: shipped
 summary: The kanban board read as busy and unrefined because colour was spent decoratively on CATEGORY (the card's least decision-relevant axis), encoded four redundant ways per card — gradient fill + 3px left stripe + colour dot + label — producing a paint-swatch patchwork, while STATUS (the decision axis) got one quiet chip. Explored five directions (each iterated 5× against a faithful render harness): Signal (flat, colour=status), Ledger (typographic/no cards), Lane-keyline (category as one edge), Tinted-columns (colour=stage), Premium-card (polished neutral tile). Decision — ship PREMIUM CARD as the default (uniform elevated neutral tiles; colour reserved for status, so a flagged card is the focal point), with two opt-in variants that restore disciplined colour coding: `keyline` (one crisp coloured left edge = category/ownership) and `tinted` (whisper-tinted columns = pipeline stage). Rejected as the default: Ledger (changes what the component IS, board→table) and the per-card category fill (the original busyness).
 last-updated: 2026-06-22
 companion:
-  - ../../lib/components/chart/kanban/kanban.styles.css
-  - ../../lib/components/chart/kanban/kanban.manifest.json
+  - ../../lib/layouts/chart/kanban/kanban.styles.css
+  - ../../lib/layouts/chart/kanban/kanban.manifest.json
 ---
 
 # Kanban — redesign: colour serves status, category coding is opt-in

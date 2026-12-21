@@ -53,13 +53,40 @@ export function isIndexable(pathname) {
  *
  * Keys have no trailing slash (Astro's form); `movedRouteProblems` compares with one.
  */
+/**
+ * Every layout page the site served under `/components/` when the catalog moved to `/layouts/`
+ * (2026-12-16-vocabulary-rename.md: a slide layout is a layout, not a component). A frozen record,
+ * bucket → names: a layout added after the move never had a `/components/` page, so it never joins.
+ */
+const LAYOUT_PAGES_AT_RENAME = Object.freeze({
+	anchor: ['closing', 'divider', 'title', 'topic'],
+	arrangement: ['columns', 'rows'],
+	chart: ['bar', 'bullet', 'ep-curve', 'flowchart', 'funnel', 'gantt', 'heatmap', 'histogram', 'hub-spoke', 'journey', 'kanban', 'line', 'map', 'matrix-grid', 'piechart', 'progress', 'quadrant', 'radar', 'risk-matrix', 'roadmap', 'scatter', 'slope', 'stacked-bar', 'state-chart', 'timeline-list', 'tower', 'waterfall', 'word-cloud'],
+	code: ['code', 'compare-code'],
+	comparison: ['compare-prose', 'decision', 'matrix-2x2', 'pricing', 'redline', 'split-compare', 'table', 'verdict-grid'],
+	connect: ['contact', 'gift-card', 'wifi'],
+	diagram: ['diagram'],
+	evidence: ['kpi', 'stats'],
+	imagery: ['collage', 'image', 'scene', 'video'],
+	inventory: ['actors', 'agenda', 'cards-grid', 'cards-stack', 'checklist', 'glossary', 'inventory', 'list-tabular', 'list', 'logo-wall', 'q-and-a', 'team-profile'],
+	legal: ['authority-chain', 'citation-card', 'obligation-matrix', 'policy-recommendation', 'regulatory-update', 'statute-stack'],
+	math: ['math'],
+	progression: ['cycle', 'list-steps'],
+	statement: ['big-number', 'content', 'premise', 'quote', 'split-panel'],
+});
+
 export const MOVED_ROUTES = Object.freeze({
+	// The layout catalog moved from /components/ to /layouts/ (2026-12-16-vocabulary-rename.md).
+	'/components': '/layouts/',
+	...Object.fromEntries(
+		Object.entries(LAYOUT_PAGES_AT_RENAME).flatMap(([bucket, names]) => names.map((name) => [`/components/${bucket}/${name}`, `/layouts/${bucket}/${name}/`])),
+	),
 	// The theme contract became the palette contract (2026-12-16-vocabulary-rename.md): a theme is now
 	// the whole look, and the spec covers the colors.
 	'/spec/theme': '/spec/palette/',
 	// The pane hosts' bucket became `arrangement`, which frees "layout" for the per-slide pick.
-	'/components/layout/columns': '/components/arrangement/columns/',
-	'/components/layout/rows': '/components/arrangement/rows/',
+	'/components/layout/columns': '/layouts/arrangement/columns/',
+	'/components/layout/rows': '/layouts/arrangement/rows/',
 	// The Form model moved out of /spec/ into "The model" group: it is the engine's design
 	// model, not part of the LFM standard.
 	'/spec/form-model': '/model/form-model/',
@@ -71,8 +98,8 @@ export const MOVED_ROUTES = Object.freeze({
 	'/guides/pills': '/guides/status/',
 	// Sparks moved under the Inline elements group, beside marks and pills.
 	'/guides/sparks': '/guides/inline/sparks/',
-	// The one-page component reference became the /components/ catalog.
-	'/reference/components': '/components/',
+	// The one-page component reference became the layout catalog.
+	'/reference/components': '/layouts/',
 	// Each library's demo moved under the Libraries hub, beside its Learn page
 	// (src/content/catalog/).
 	...Object.fromEntries(
@@ -88,18 +115,18 @@ export const MOVED_ROUTES = Object.freeze({
 	// Layouts retired into the layout that now renders them, each named by the change that
 	// retired it: the 2026-06-07 consolidation (#80) and split-family decision (#82), featured
 	// (#420), cards-wide (#61), compare-table (#2249) and list-criteria (#2367).
-	'/components/anchor/subtopic': '/components/anchor/divider/',
-	'/components/comparison/before-after': '/components/comparison/compare-prose/',
-	'/components/comparison/compare-table': '/components/comparison/table/',
-	'/components/imagery/featured': '/components/imagery/image/',
-	'/components/inventory/cards-side': '/components/comparison/compare-prose/',
-	'/components/inventory/cards-wide': '/components/inventory/cards-stack/',
-	'/components/inventory/principles': '/components/inventory/list/',
-	'/components/inventory/tldr': '/components/inventory/list/',
-	'/components/progression/list-criteria': '/components/inventory/list/',
-	'/components/progression/timeline': '/components/progression/list-steps/',
-	...Object.fromEntries(['split-brief', 'split-list', 'split-metric', 'split-statement'].map((n) => [`/components/statement/${n}`, '/components/statement/split-panel/'])),
-	'/components/progression/split-steps': '/components/statement/split-panel/',
+	'/components/anchor/subtopic': '/layouts/anchor/divider/',
+	'/components/comparison/before-after': '/layouts/comparison/compare-prose/',
+	'/components/comparison/compare-table': '/layouts/comparison/table/',
+	'/components/imagery/featured': '/layouts/imagery/image/',
+	'/components/inventory/cards-side': '/layouts/comparison/compare-prose/',
+	'/components/inventory/cards-wide': '/layouts/inventory/cards-stack/',
+	'/components/inventory/principles': '/layouts/inventory/list/',
+	'/components/inventory/tldr': '/layouts/inventory/list/',
+	'/components/progression/list-criteria': '/layouts/inventory/list/',
+	'/components/progression/timeline': '/layouts/progression/list-steps/',
+	...Object.fromEntries(['split-brief', 'split-list', 'split-metric', 'split-statement'].map((n) => [`/components/statement/${n}`, '/layouts/statement/split-panel/'])),
+	'/components/progression/split-steps': '/layouts/statement/split-panel/',
 });
 
 /** The ledger of every indexable page the site has published, one route per line (`#` comments). */
@@ -251,7 +278,7 @@ export const LLMS_LINKS = Object.freeze({
 	'Write a deck': [
 		['/agents/start.md', 'Write a Lattice deck', 'Start here, under 1,500 tokens. The file shape, what a good deck is, the rules, the common layouts and modifiers, how to check and render', { file: true }],
 		['/agents/layouts.md', 'Every layout', 'All layouts in one line each, the parts any slide can carry, the deck settings, the inline notation and the common skeletons', { file: true }],
-		['/agents/components/README.md', 'Layouts', 'One file per layout: how much it holds, its variants, its skeleton, the mistakes reviewers flag. Read one for each layout you use', { file: true }],
+		['/agents/layouts/README.md', 'Layouts', 'One file per layout: how much it holds, its variants, its skeleton, the mistakes reviewers flag. Read one for each layout you use', { file: true }],
 		['/agents/skills/README.md', 'Craft guides', 'Edit or restyle a deck, chart from data, speaker notes, fix lint findings, diagrams, math, import', { file: true }],
 		['/agents/render/lattice-render-a-deck.md', 'Render and check', '`npx @laticent/lattice deck.md deck.pdf`, the Studio, and the checker at /agents/review/check.mjs', { file: true }],
 		['/agents/paste/lattice-instructions-solo.md', 'For a small model', '19 layouts in one self-contained file, for a 4k-token context', { file: true }],
@@ -268,7 +295,7 @@ export const LLMS_LINKS = Object.freeze({
 		['/spec/lfm/', 'LFM specification', 'The Lattice Flavored Markdown specification'],
 	],
 	Optional: [
-		['/components/', 'Full component reference', 'Every layout in one very large file (hundreds of KB). Prefer one file per layout above'],
+		['/layouts/', 'Full layout reference', 'Every layout in one very large file (hundreds of KB). Prefer one file per layout above'],
 		// A card-grid catalog, not an article, so it has no .md copy: linked as the page.
 		['/features/', 'Features', 'The full capability list', { page: true }],
 		['/comparison/', 'Comparison', 'Lattice against AI generators, Office, code engines and design tools'],
@@ -336,7 +363,7 @@ export function llmsFullTxt({ site, version, parts }) {
 	const out = [
 		'# Lattice: the authoring contract in one file',
 		'',
-		`> Everything an agent needs to write a Lattice deck, as one Markdown file${version ? `, for engine ${version}` : ''}. The router is ${abs('/llms.txt')}; one file per layout is under ${abs('/agents/components/README.md')}.`,
+		`> Everything an agent needs to write a Lattice deck, as one Markdown file${version ? `, for engine ${version}` : ''}. The router is ${abs('/llms.txt')}; one file per layout is under ${abs('/agents/layouts/README.md')}.`,
 		'',
 		`Parts: ${parts.map((p) => abs(p.path)).join(', ')}.`,
 	];
@@ -376,10 +403,10 @@ export function withDescribedBy(html) {
 
 /**
  * Markdown twins (scripts/md-twins.mjs): every content page has a plain-Markdown copy at its own
- * path plus `.md`. `/components/` is the one page whose twin another step already writes: the
- * whole component reference, from tools/build-docs-portal.js.
+ * path plus `.md`. `/layouts/` is the one page whose twin another step already writes: the
+ * whole layout reference, from tools/build-docs-portal.js.
  */
-export const EXISTING_TWINS = Object.freeze({ '/components/': '/components.md' });
+export const EXISTING_TWINS = Object.freeze({ '/layouts/': '/layouts.md' });
 
 /** `/guides/cli/` → `/guides/cli.md`; `/` → `/index.md`. */
 export const twinPath = (route) => EXISTING_TWINS[route] ?? (route === '/' ? '/index.md' : `${route.replace(/\/$/, '')}.md`);

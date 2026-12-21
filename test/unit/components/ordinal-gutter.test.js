@@ -31,7 +31,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const INVENTORY_CSS = path.join(ROOT, 'lib', 'components', 'inventory', 'inventory', 'inventory.styles.css');
+const INVENTORY_CSS = path.join(ROOT, 'lib', 'layouts', 'inventory', 'inventory', 'inventory.styles.css');
 
 describe('components: an absolutely-positioned ordinal reserves its own gutter', () => {
   const css = fs.readFileSync(INVENTORY_CSS, 'utf8');

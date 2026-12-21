@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { slideClassDirectives } from '../../lib/core/class-directive-scan.mjs';
 import paneSpec from '../../lib/core/pane-spec.js';
-import { usedComponents } from '../src/lib/deck-lint';
+import { usedLayouts } from '../src/lib/deck-lint';
 import { buildDeckIndex } from '../src/lib/deck-outline/deck-outline';
 import { partOfFlat, partStart, partText } from '../src/lib/fuoco/outline';
 import { expect, FIRST_PAINT_TIMEOUT, gotoStudio, persistedSource, railButtons, test, waitForStudioPaint } from './studio-fixture';
@@ -872,7 +872,7 @@ test('the Quick fix on an old setting comment migrates it to a record', async ({
 });
 
 // ── "Fix all issues" is offered exactly when something can be fixed ─────────
-// The shell gated the button on its own `unknownComponents` count while the button runs
+// The shell gated the button on its own `unknownLayouts` count while the button runs
 // lint-core's `applyAllFixes`, which repairs a DIFFERENT set. Wrong in both directions, and
 // both were reproduced on the built Studio:
 //   · an unknown component too far from any real name for a suggestion → the button was
@@ -1112,8 +1112,8 @@ test('a randomized walk over the markdown-pane ops holds the structural invarian
 					const chunk = at ? partText(ix, at.unit, at.part) : undefined;
 					if (chunk === undefined) return 'ok'; // the deck moved under us; the next step re-checks
 					if (headingsIn(chunk) > 1) return 'ok'; // the chunk holds more than one engine slide — see above
-					const names = usedComponents(chunk);
-					// A PANE LAYOUT names no component: its panes do (deck-lint `componentOf`). Which classes are
+					const names = usedLayouts(chunk);
+					// A PANE LAYOUT names no component: its panes do (deck-lint `layoutOf`). Which classes are
 					// pane layouts is the engine's own rule, `classLayout` (lib/core/pane-spec.js), read here so a
 					// new pane layout needs no edit. The engine paints such a slide as a pane host when its panes
 					// form, and as the layout word itself (`columns ratio-40-60 content`) when an edit leaves none, as

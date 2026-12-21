@@ -17,7 +17,7 @@ test('a legend on a slide no component reads it on is told it renders as code', 
   const f = findLegendSpans('---\nmarp: true\n---\n\n# Hi\n\n`@callout{{Peak, for=1}}`\n');
   assert.equal(f.length, 1);
   assert.equal(f[0].rule, 'legend-span');
-  assert.match(f[0].message, /`@callout\{…\}` renders as code here: no component on this slide reads one yet \(today: heatmap, /);
+  assert.match(f[0].message, /`@callout\{…\}` renders as code here: no layout on this slide reads one yet \(today: heatmap, /);
 });
 
 test('the reader\'s own diagnostics come through: no target, and the `{1, lg}` shape', () => {

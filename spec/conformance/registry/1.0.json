@@ -106,7 +106,7 @@
     "universal",
     "variant"
   ],
-  "components": [
+  "layouts": [
     "actors",
     "agenda",
     "authority-chain",

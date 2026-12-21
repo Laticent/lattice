@@ -46,9 +46,9 @@ const tokensCss = readFileSync(join(docsRoot, 'src/styles/lattice-tokens.generat
 const palettes = [...new Set([...tokensCss.matchAll(/data-palette="([^"]+)"/g)].map((m) => m[1]))];
 // Counted from the manifests at build time, like the components index, so the page never states a stale number.
 const require = createRequire(import.meta.url);
-const { loadAll, manifestBucket } = require(join(docsRoot, '..', 'lib/components', 'index.js'));
+const { loadAll, manifestBucket } = require(join(docsRoot, '..', 'lib/layouts', 'index.js'));
 const manifests = loadAll();
-const componentCount = manifests.length;
+const layoutCount = manifests.length;
 const bucketCount = new Set(manifests.map((m) => manifestBucket(m))).size;
 
 const SOURCE_DOC = `${GITHUB_URL}/blob/main/engineering/decisions/2026-06-14-competitive-analysis.md`;
@@ -455,7 +455,7 @@ const ROADMAP = [
 						/>
 						<figcaption class="text-[13px] leading-[1.5] text-muted-foreground sm:col-span-2">
 							Not a mockup: the same slide, rendered by the engine in a light and a dark palette — identical layout, one
-							theme line apart. <a class="font-semibold text-primary hover:underline" href={url('components/')}>Browse all {componentCount} components →</a>
+							theme line apart. <a class="font-semibold text-primary hover:underline" href={url('layouts/')}>Browse all {layoutCount} layouts →</a>
 						</figcaption>
 					</figure>
 				</div>
@@ -665,7 +665,7 @@ const ROADMAP = [
 					<div class="rounded-xl border border-border bg-card p-[26px] shadow-sm">
 						<h3 class="m-0 mb-3 t-body text-[17px] font-semibold text-[var(--text-heading)]">What Lattice is now</h3>
 						<ul class="m-0 list-disc space-y-1.5 pl-5 text-[14.5px] leading-[1.55] text-foreground lg:columns-2 lg:gap-10 [&>li]:break-inside-avoid">
-							<li><strong>{componentCount} components</strong> across {bucketCount} buckets. Pick the meaning, get the composition.</li>
+							<li><strong>{layoutCount} components</strong> across {bucketCount} buckets. Pick the meaning, get the composition.</li>
 							<li>A <strong>design-token system</strong> and <strong>14 editorial palettes + 4 color-blind-safe</strong>. Layouts never name a color.</li>
 							<li><strong>Boardroom-grade defaults</strong> and WCAG-AA contrast in every palette, light and dark.</li>
 							<li>An <strong>owned, pinned render engine</strong>. It renders plain HTML sections, not SVG-wrapped slides, so modern CSS works natively — container queries, counters, masks — and layout holds across browsers.</li>
@@ -828,7 +828,7 @@ const ROADMAP = [
 					<a href={url('playground/')}>Playground</a>
 					<a href={url('studio/')}>Studio</a>
 					<a href={url('guides/authoring/')}>Authoring</a>
-					<a href={url('components/')}>Components</a>
+					<a href={url('layouts/')}>Layouts</a>
 					<a href={url('comparison/')}>Comparison</a>
 					<a href="https://github.com/Laticent/lattice">GitHub</a>
 				</nav>

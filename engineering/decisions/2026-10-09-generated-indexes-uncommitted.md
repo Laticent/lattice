@@ -104,7 +104,7 @@ and changing it would buy nothing.
 ## 5. What it costs
 
 - **A fresh clone has no index until `npm install`.** Every other `dist/` artifact already
-  works this way, and CLAUDE.md already routes agents to `dist/docs/components.pick.md`.
+  works this way, and CLAUDE.md already routes agents to `dist/docs/layouts.pick.md`.
 - **github.com shows the index on `dist-kits`, not next to its source**, and up to a day late.
 - **Install time:** the three generators take 0.7s together, measured on 2026-10-09.
 

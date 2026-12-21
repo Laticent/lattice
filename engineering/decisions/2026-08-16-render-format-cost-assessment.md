@@ -53,7 +53,7 @@ because the first readings were quoted in a PR before they were re-checked.
 | Node | v22.22.2 |
 | Chrome | Google Chrome for Testing 131.0.6778.204 |
 | poppler | 24.02.0 (`pdftoppm`, `pdfinfo`, `pdftotext`) |
-| Decks | `examples/gallery-jargon.md` (58 slides), `lib/components/chart/chart.gallery.md` (15), `examples/kpi-stats-lift.md` (~5), a synthetic 1-slide deck |
+| Decks | `examples/gallery-jargon.md` (58 slides), `lib/layouts/chart/chart.gallery.md` (15), `examples/kpi-stats-lift.md` (~5), a synthetic 1-slide deck |
 
 Phase timings come from a non-invasive `--require` hook that wraps
 `puppeteer.launch`, the `page.*` methods and `child_process.*` — the emulator
@@ -283,7 +283,7 @@ a 400 ms timer excludes a 500 ms one, and the deck that needs 500 ms is written
 the day after the budget is published; the budget would also be spent on every
 navigation of every deck, against a class **essentially no shipped deck uses**.
 Measured on this tree: raw `<script>` appears in **4** tracked decks
-(`examples/gallery-jargon.md`, `lib/components/diagram/diagram/diagram.gallery.md`,
+(`examples/gallery-jargon.md`, `lib/layouts/diagram/diagram/diagram.gallery.md`,
 `test/integration/baseline-decks/gallery.md`, `kit/Sample-Deck.md`), and every
 one is parser-blocking `<script src>` scaffolding for the live preview — mermaid
 and `lattice-runtime` — with no deferral of its own. (The issue said "3 of 277";
@@ -422,7 +422,7 @@ diagram against one diagram — a comparison that could not establish scaling, a
 The code says per-fence: `renderMermaidOne` (`lattice-emulator.js:1097`)
 `execSync`s the `mmdc` binary and is invoked once per fence from the `renderOne`
 callback (`:1367`), with no memoization of rendered SVGs in
-`lib/core/render-diagrams.js`. Traced against `lib/components/diagram/diagram.gallery.md`
+`lib/core/render-diagrams.js`. Traced against `lib/layouts/diagram/diagram.gallery.md`
 (**14 fences**):
 
 ```
@@ -569,7 +569,7 @@ Beyond the test suite, PDF earns its keep in two places numbers support:
 | New blob bytes in the last 20 commits — everything else | 114.6 MB |
 | **PDF share of recent history growth** | **65.3%** |
 
-By group: `examples/` 150 files / 57.3 MB · `lib/components/**/*.gallery.pdf`
+By group: `examples/` 150 files / 57.3 MB · `lib/layouts/**/*.gallery.pdf`
 150 files / 58.3 MiB · `exemplars/` 45 files / 13.9 MiB.
 
 **Units:** the group figures above and the commit table below are **MiB**; the

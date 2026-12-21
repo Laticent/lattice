@@ -28,7 +28,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 
 // The exact membership each hand-maintained literal carried at the commit before this
 // change (d05807e), transcribed once. Sorted here so a reader can diff them by eye; the
@@ -36,11 +36,11 @@ const { loadAll } = require('../../../lib/components');
 // noticed four of them were the same list.
 const WAS = {
 	// prose-projection.mjs — five sets
-	CHART_TOKEN_COMPONENTS: ['bar', 'bullet', 'funnel', 'line', 'map', 'piechart', 'quadrant', 'radar', 'scatter', 'slope', 'stacked-bar', 'waterfall'],
-	MEDIA_COMPONENTS: ['bar', 'bullet', 'diagram', 'funnel', 'image', 'journey', 'line', 'map', 'math', 'piechart', 'quadrant', 'radar', 'scatter', 'slope', 'stacked-bar', 'state-chart', 'video', 'waterfall', 'word-cloud'],
-	FLOW_CHART_COMPONENTS: ['gantt', 'kanban', 'progress', 'roadmap', 'timeline-list'],
-	SPATIAL_BOUNDED_COMPONENTS: ['word-cloud'],
-	SPATIAL_PLACEHOLDER_COMPONENTS: ['journey', 'state-chart'],
+	CHART_TOKEN_LAYOUTS: ['bar', 'bullet', 'funnel', 'line', 'map', 'piechart', 'quadrant', 'radar', 'scatter', 'slope', 'stacked-bar', 'waterfall'],
+	MEDIA_LAYOUTS: ['bar', 'bullet', 'diagram', 'funnel', 'image', 'journey', 'line', 'map', 'math', 'piechart', 'quadrant', 'radar', 'scatter', 'slope', 'stacked-bar', 'state-chart', 'video', 'waterfall', 'word-cloud'],
+	FLOW_CHART_LAYOUTS: ['gantt', 'kanban', 'progress', 'roadmap', 'timeline-list'],
+	SPATIAL_BOUNDED_LAYOUTS: ['word-cloud'],
+	SPATIAL_PLACEHOLDER_LAYOUTS: ['journey', 'state-chart'],
 	// image-set.js, deck-export.js, export-chart-svg.js — the same twelve, three times
 	KEYED_CHART_LAYOUTS: ['bar', 'bullet', 'funnel', 'line', 'map', 'piechart', 'quadrant', 'radar', 'scatter', 'slope', 'stacked-bar', 'waterfall'],
 	CLEAN_SVG_LAYOUTS: ['bar', 'bullet', 'funnel', 'line', 'map', 'piechart', 'quadrant', 'radar', 'scatter', 'slope', 'stacked-bar', 'waterfall'],
@@ -97,7 +97,7 @@ const PLACEHOLDER_ADDED_SINCE = ['flowchart'];
 /**
  * `bare` figures declared since the literals were retired. `collage` (imagery): a packed photo
  * grid. `figure: "bare"` like `image` — it re-hosts as a plain <figure> and rides no chart
- * spectrum — so it joins MEDIA_COMPONENTS. It is not data, so DATA_LAYOUTS does not move.
+ * spectrum — so it joins MEDIA_LAYOUTS. It is not data, so DATA_LAYOUTS does not move.
  */
 const BARE_ADDED_SINCE = ['collage'];
 
@@ -109,19 +109,19 @@ test('the projected catalog', async (t) => {
 	await t.test('four rosters were one fact wearing four names', () => {
 		// The finding that shaped the design. If this ever stops holding, the four were
 		// NOT the same fact and collapsing them was wrong.
-		assert.deepEqual(WAS.KEYED_CHART_LAYOUTS, WAS.CHART_TOKEN_COMPONENTS);
-		assert.deepEqual(WAS.CLEAN_SVG_LAYOUTS, WAS.CHART_TOKEN_COMPONENTS);
-		assert.deepEqual(WAS.TOOLS_KEYED, WAS.CHART_TOKEN_COMPONENTS);
-		assert.deepEqual(sorted(c.SVG_CHART_LAYOUTS), plus(WAS.CHART_TOKEN_COMPONENTS),
+		assert.deepEqual(WAS.KEYED_CHART_LAYOUTS, WAS.CHART_TOKEN_LAYOUTS);
+		assert.deepEqual(WAS.CLEAN_SVG_LAYOUTS, WAS.CHART_TOKEN_LAYOUTS);
+		assert.deepEqual(WAS.TOOLS_KEYED, WAS.CHART_TOKEN_LAYOUTS);
+		assert.deepEqual(sorted(c.SVG_CHART_LAYOUTS), plus(WAS.CHART_TOKEN_LAYOUTS),
 			'SVG_CHART_LAYOUTS must carry exactly what all four literals carried, plus ADDED_SINCE');
 	});
 
 	await t.test('the eight unchanged sets are exactly what the literals held', () => {
-		assert.deepEqual(sorted(c.SVG_CHART_LAYOUTS), plus(WAS.CHART_TOKEN_COMPONENTS));
-		assert.deepEqual(sorted(c.MEDIA_COMPONENTS), plus(WAS.MEDIA_COMPONENTS, [...ADDED_SINCE, ...PLACEHOLDER_ADDED_SINCE, ...BARE_ADDED_SINCE]));
-		assert.deepEqual(sorted(c.FLOW_CHART_COMPONENTS), plus(WAS.FLOW_CHART_COMPONENTS, FLOW_ADDED_SINCE));
-		assert.deepEqual(sorted(c.SPATIAL_BOUNDED_COMPONENTS), WAS.SPATIAL_BOUNDED_COMPONENTS);
-		assert.deepEqual(sorted(c.SPATIAL_PLACEHOLDER_COMPONENTS), plus(WAS.SPATIAL_PLACEHOLDER_COMPONENTS, PLACEHOLDER_ADDED_SINCE));
+		assert.deepEqual(sorted(c.SVG_CHART_LAYOUTS), plus(WAS.CHART_TOKEN_LAYOUTS));
+		assert.deepEqual(sorted(c.MEDIA_LAYOUTS), plus(WAS.MEDIA_LAYOUTS, [...ADDED_SINCE, ...PLACEHOLDER_ADDED_SINCE, ...BARE_ADDED_SINCE]));
+		assert.deepEqual(sorted(c.FLOW_CHART_LAYOUTS), plus(WAS.FLOW_CHART_LAYOUTS, FLOW_ADDED_SINCE));
+		assert.deepEqual(sorted(c.SPATIAL_BOUNDED_LAYOUTS), WAS.SPATIAL_BOUNDED_LAYOUTS);
+		assert.deepEqual(sorted(c.SPATIAL_PLACEHOLDER_LAYOUTS), plus(WAS.SPATIAL_PLACEHOLDER_LAYOUTS, PLACEHOLDER_ADDED_SINCE));
 	});
 
 	await t.test('DATA_LAYOUTS changes by exactly three named layouts, and no more', () => {
@@ -144,11 +144,11 @@ test('the projected catalog', async (t) => {
 		const expected = figured
 			.filter(([, p]) => p.figure !== 'flow' && p.figure !== 'none')
 			.map(([n]) => n);
-		assert.deepEqual(sorted(c.MEDIA_COMPONENTS), sorted(expected));
+		assert.deepEqual(sorted(c.MEDIA_LAYOUTS), sorted(expected));
 		for (const kind of ['flow', 'none']) {
 			for (const [n, p] of figured) {
 				if (p.figure === kind) {
-					assert.ok(!c.MEDIA_COMPONENTS.includes(n), `${kind} member ${n} leaked into MEDIA`);
+					assert.ok(!c.MEDIA_LAYOUTS.includes(n), `${kind} member ${n} leaked into MEDIA`);
 				}
 			}
 		}
@@ -169,7 +169,7 @@ test('the projected catalog', async (t) => {
 
 	await t.test('every chart declares a figure, and every declared figure is a known kind', () => {
 		const KINDS = ['svg', 'flow', 'spatial', 'placeholder', 'bare', 'none'];
-		const charts = loadAll().filter((m) => (m.bucket || m.function) === 'chart');
+		const charts = loadAll().filter((m) => (m.bucket || m.purpose) === 'chart');
 		assert.ok(charts.length >= 21, `expected the chart bucket to be populated, saw ${charts.length}`);
 		for (const m of charts) {
 			assert.ok(KINDS.includes(m.projection?.figure),

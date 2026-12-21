@@ -8,7 +8,7 @@
  *   3. bundle() includes lib/_theme.css contents (the Marp @theme block)
  *      before the @layer declaration — Marp's parser requires @theme
  *      not to be inside any layer
- *   4. bundle() picks up per-component styles.css from lib/components/<n>/
+ *   4. bundle() picks up per-component styles.css from lib/layouts/<n>/
  *   5. bundle() silently skips missing source files (the migration ramp)
  *   6. bundle() reads only SOURCE files, never a generated dist/ artifact
  *   7. bundle() is deterministic — the pair that makes it authoritative (#1783)

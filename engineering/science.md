@@ -166,7 +166,7 @@ Each of these is a choice, not a gap; read the linked reason before adding one.
 - **No shrink-to-fit by binary search.** The Fit Spine's order is collapse, shed, split,
   never scale (`lib/plugins/math/shared/tex-linebreak.js` header restates it). Two bounded exceptions
   exist: the word cloud's stepped 0.9× retries, and reflowed display equations, which
-  `lib/components/math/math/math.styles.css` argues are not the forbidden shrink.
+  `lib/layouts/math/math/math.styles.css` argues are not the forbidden shrink.
 - **No Knuth–Plass line breaking or hyphenation dictionaries.** Line breaking is the
   browser's (`text-wrap: balance | pretty`).
 - **No APCA, CIEDE2000 or wide-gamut output.** WCAG 2 ratios and Euclidean OKLab only.

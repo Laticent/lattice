@@ -33,7 +33,7 @@ consumers fail silently when nobody remembers.
 | Piece | State |
 |---|---|
 | Manifest as descriptor | 69 component manifests, read by ~25 generators — CSS, docs, galleries, snippets, lint coverage, the LFM grammar, the agent kit |
-| Manifest-driven **code** dispatch | **Charts only.** `KERNEL_BUCKETS = ['chart']` (`lib/components/index.js:730`), one key (`kernel.figureClass`), 21 kernels on one entrypoint `transformSection(html, ctx)`, frozen into `chart-registry.generated.js`. Folder-drop proven by `test/unit/components/chart-folder-drop.test.js` |
+| Manifest-driven **code** dispatch | **Charts only.** `KERNEL_BUCKETS = ['chart']` (`lib/layouts/index.js:730`), one key (`kernel.figureClass`), 21 kernels on one entrypoint `transformSection(html, ctx)`, frozen into `chart-registry.generated.js`. Folder-drop proven by `test/unit/components/chart-folder-drop.test.js` |
 | Declarative transform DSL | **Built and adversarially reviewed** (`lib/core/transform-dsl/`). One interpreter serves both render paths (the string path parses with jsdom and runs the DOM interpreter), closed element and attribute allowlists, prototype-pollution defense, validated at manifest load. **Wired to nothing** |
 | Capability registry | The headroom hinge, exactly the right shape — `lib/core/transform-dsl/capabilities.js`. **One entry** (`panel-eyebrow`) |
 | Package format | `lattice-asset/1` zip **shipped** — envelope, three layouts, roundtrip-tested (`2026-06-29-lattice-asset-share.md`) |
@@ -170,7 +170,7 @@ highlight.js whether a deck uses them or not. The *bundle* is already discipline
 — Mermaid, KaTeX, function-plot, highlight.js and dagre contribute **zero bytes**
 to `dist/lattice-runtime.js`, each kept out deliberately and three with a decision
 record saying so. The conditional-payload win is therefore about **install** cost
-and about **our own kernels**: `lib/components` is 53% of the runtime bundle.
+and about **our own kernels**: `lib/layouts` is 53% of the runtime bundle.
 
 ## Rollout — debt first
 

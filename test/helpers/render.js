@@ -65,7 +65,7 @@ const USE_CACHE =
  * Every `ext` file under `dir`, RECURSIVELY.
  *
  * This walked one level deep for a long time, and `lib/` has almost nothing at its top level —
- * the engine lives in `lib/core`, `lib/components/<bucket>/<name>`, `lib/forms/…`. So the
+ * the engine lives in `lib/core`, `lib/layouts/<bucket>/<name>`, `lib/forms/…`. So the
  * emulator's render cache did not invalidate on a change to essentially any engine source: a
  * local integration run could load a PDF rendered before your edit and report it as a pass.
  * It surfaced while mutation-testing the footer band — removing the section label from

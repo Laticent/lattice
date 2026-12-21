@@ -24,7 +24,7 @@ summary: >
 `2026-08-17-context-index-tiering.md` established the budget: a **read-whole** index holds
 ≤10k tokens; a **grep-first** index budgets the ROW and gates it. Three surfaces were fixed
 under it — `gotchas.md` (75k → 7k), `decisions/README.md` (96k → 26k, then row-capped), and
-`components.pick.md` (a 95k catalog → a 3.8k pick list).
+`layouts.pick.md` (a 95k catalog → a 3.8k pick list).
 
 All three are **indexes**. Nobody went looking for the other shape: a document a HARD RULE
 makes you open before you are allowed to do something. There are two.
@@ -181,7 +181,7 @@ An independent fact-checker pass over the accompanying `component-pick-surface.m
 refuted **two claims that were already committed**:
 
 - *"The count is moving — 21 published on 2026-08-23 against 23 today."* False. Nothing moved:
-  `components.json` publishes 21 and `components.pick.md` renders 23 **simultaneously**, and no
+  `layouts.json` publishes 21 and `layouts.pick.md` renders 23 **simultaneously**, and no
   `capacity` line changed across the available history. A structural gap had been explained as
   drift over time.
 - *"`capacityEntry()` … 4 more resolve one from `adapt.capacity.wide`."* Right total, wrong
@@ -212,7 +212,7 @@ not cause (#18: found, not caused, off-path).
 
 - **`palettes/palette-audit.md` (196,801 tokens)** — the largest authored file in the repo by 8x,
   a Marp deck whose categorical half `palettes/README.md` already marks superseded (#1022). No
-  HARD RULE mandates it and CLAUDE.md does not route to it, but `design/skills/theme.md:77`
+  HARD RULE mandates it and CLAUDE.md does not route to it, but `design/skills/palette.md:77`
   still points theme authors at it. Off-path here; worth its own look.
 - **`engineering/workflow.md` (22,128) was measured and CLEARED.** HARD RULE #28 tells you to
   read § Pre-merge card there rather than from a summary, which reads like a 22k tax. That
@@ -245,11 +245,11 @@ make it from here. Both surfaces this note touches are still over 10k afterwards
 **An open challenge to the underlying budget, recorded rather than resolved.** An inversion
 pass argues the ≤10k figure from `2026-08-17-context-index-tiering.md` generalizes from the
 wrong mechanism. The only real experiment in this corpus — the pick-surface bake-off — measured
-a **discontinuity**: `components.json` is 11,437 lines against a 2,000-line default read, so
+a **discontinuity**: `layouts.json` is 11,437 lines against a 2,000-line default read, so
 agents paid for eight or nine paginated reads or silently chose from a fraction of the catalog.
 That is a step function at the read boundary, not a linear token cost. `capabilities.md` (441
 lines) and `base.docs.md` (1,232) both fit one read and exhibit none of it. The proposed
-restatement is *"a mandated read must fit in ONE tool read"* — which catches `components.json`
+restatement is *"a mandated read must fit in ONE tool read"* — which catches `layouts.json`
 cleanly, clears both files here, and would not have asked anyone to shred a working document.
 
 That is a change to a rule this note did not write, so it is not made here. It is the right

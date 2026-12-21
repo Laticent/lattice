@@ -46,7 +46,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { loadAll } = require('../lib/components');
+const { loadAll } = require('../lib/layouts');
 const { splitFactsFor } = require('../lib/core/split-facts');
 
 const ROOT = path.join(__dirname, '..');
@@ -138,7 +138,7 @@ function read() {
 }
 
 function build(verifiedOverride) {
-  const manifests = loadAll(path.join(ROOT, 'lib', 'components'));
+  const manifests = loadAll(path.join(ROOT, 'lib', 'layouts'));
   const components = {};
   for (const m of manifests.slice().sort((a, b) => a.name.localeCompare(b.name))) {
     components[m.name] = splitFactsFor(m);

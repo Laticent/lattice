@@ -21,7 +21,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const components = require('../../../lib/components/index.js');
+const components = require('../../../lib/layouts/index.js');
 const forms = require('../../../lib/forms/index.js');
 const ownership = require('../../../tools/check-ownership.js');
 
@@ -110,8 +110,8 @@ test('BITES: the frame `slicing` -> `slicng` typo that every previous checker pa
 
 test('BITES: a NESTED undeclared field, which the flat component validator cannot see', () => {
   // The real find: three shipped manifests carried prose two levels down, in
-  // `adapt.capacity`, where `validate()` in lib/components/index.js never looks.
-  const kpi = read('lib/components/evidence/kpi/kpi.manifest.json');
+  // `adapt.capacity`, where `validate()` in lib/layouts/index.js never looks.
+  const kpi = read('lib/layouts/evidence/kpi/kpi.manifest.json');
   kpi.adapt.capacity.wide.nonsense = 1;
   const errors = biteWith('component', 'probe.manifest.json', kpi);
   assert.ok(
@@ -179,14 +179,14 @@ test('BITES: an unregistered manifest family, and a `$schema` pointing at the wr
     for (const d of ['palettes', 'lib/forms', 'lib/finishes', 'lib/motion', 'lib/plugins', 'lib/use-cases']) fs.cpSync(path.join(ROOT, d), path.join(tmp, d), { recursive: true });
     fs.mkdirSync(path.join(tmp, 'lib/base'), { recursive: true });
     for (const f of ['base.manifest.json', 'base.manifest.schema.json']) fs.copyFileSync(path.join(ROOT, 'lib/base', f), path.join(tmp, 'lib/base', f));
-    fs.mkdirSync(path.join(tmp, 'lib/components/anchor/title'), { recursive: true });
+    fs.mkdirSync(path.join(tmp, 'lib/layouts/anchor/title'), { recursive: true });
     fs.copyFileSync(
-      path.join(ROOT, 'lib/components/manifest.schema.json'),
-      path.join(tmp, 'lib/components/manifest.schema.json'),
+      path.join(ROOT, 'lib/layouts/manifest.schema.json'),
+      path.join(tmp, 'lib/layouts/manifest.schema.json'),
     );
     fs.copyFileSync(
-      path.join(ROOT, 'lib/components/anchor/title/title.manifest.json'),
-      path.join(tmp, 'lib/components/anchor/title/title.manifest.json'),
+      path.join(ROOT, 'lib/layouts/anchor/title/title.manifest.json'),
+      path.join(tmp, 'lib/layouts/anchor/title/title.manifest.json'),
     );
     fs.mkdirSync(path.join(tmp, 'docs/src/components/ui'), { recursive: true });
     for (const f of ['ui.manifest.schema.json', 'button.manifest.json']) fs.copyFileSync(path.join(ROOT, 'docs/src/components/ui', f), path.join(tmp, 'docs/src/components/ui', f));
@@ -225,7 +225,7 @@ test('BITES: an unregistered manifest family, and a `$schema` pointing at the wr
 // ── The two fields the gate found on its first run ───────────────────────────
 
 test('the prose fields the gate found are DECLARED, not silently tolerated', () => {
-  const schema = read('lib/components/manifest.schema.json');
+  const schema = read('lib/layouts/manifest.schema.json');
   const cap = schema.properties.adapt.properties.capacity;
   const perFamily = cap.patternProperties['^(wide|square|tall|strip)$'];
 
@@ -246,9 +246,9 @@ test('the prose fields the gate found are DECLARED, not silently tolerated', () 
 
 test('the components that carry those fields still validate', () => {
   for (const rel of [
-    'lib/components/comparison/matrix-2x2/matrix-2x2.manifest.json',
-    'lib/components/comparison/split-compare/split-compare.manifest.json',
-    'lib/components/evidence/kpi/kpi.manifest.json',
+    'lib/layouts/comparison/matrix-2x2/matrix-2x2.manifest.json',
+    'lib/layouts/comparison/split-compare/split-compare.manifest.json',
+    'lib/layouts/evidence/kpi/kpi.manifest.json',
   ]) {
     const errors = biteWith('component', 'probe.manifest.json', read(rel));
     assert.deepEqual(errors, [], `${rel} must pass: ${errors.join('; ')}`);
@@ -316,11 +316,11 @@ test('the registry claims exactly the theme manifests the theme gates enumerate'
 // ── Regressions found by the adversarial trio ────────────────────────────────
 
 test('BITES: a typo inside a SLOT — 61 manifests set slots.*.required', () => {
-  // `build-component-docs.js:264` reads `slot.required` to write the "required"
+  // `build-layout-docs.js:264` reads `slot.required` to write the "required"
   // column of every Agent contract. `slots.additionalProperties` had no
   // `additionalProperties: false`, so `required` -> `requird` silently flipped that
   // column to "no" — the slicng failure mode, in the family the gate covers most.
-  const kpi = read('lib/components/evidence/kpi/kpi.manifest.json');
+  const kpi = read('lib/layouts/evidence/kpi/kpi.manifest.json');
   kpi.slots.title.requird = kpi.slots.title.required;
   delete kpi.slots.title.required;
   const errors = biteWith('component', 'probe.manifest.json', kpi);
@@ -331,7 +331,7 @@ test('BITES: a typo inside a SLOT — 61 manifests set slots.*.required', () => 
 });
 
 test('the slots subschema is closed, and every slot uses only its four keys', () => {
-  const slot = read('lib/components/manifest.schema.json').properties.slots.additionalProperties;
+  const slot = read('lib/layouts/manifest.schema.json').properties.slots.additionalProperties;
   assert.equal(slot.additionalProperties, false, 'slots.<name> must reject undeclared keys');
   const used = new Set();
   for (const f of listFamilyManifests(family('component'))) {
@@ -402,22 +402,22 @@ test('one typo in a schema reports ONE cause, not one error per shipped manifest
   // `claimed`, so the coverage arm then told a reviewer to DELETE each of them.
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-compile-'));
   try {
-    fs.cpSync(path.join(ROOT, 'lib/components'), path.join(tmp, 'lib/components'), { recursive: true });
-    const sp = path.join(tmp, 'lib/components/manifest.schema.json');
+    fs.cpSync(path.join(ROOT, 'lib/layouts'), path.join(tmp, 'lib/layouts'), { recursive: true });
+    const sp = path.join(tmp, 'lib/layouts/manifest.schema.json');
     const schema = JSON.parse(fs.readFileSync(sp, 'utf8'));
     schema.properties.name.patttern = '^x$';
     fs.writeFileSync(sp, JSON.stringify(schema, null, 2));
     const errors = [];
     checkManifestSchemas(errors, tmp);
-    // Only lib/components is copied here, so the other four families correctly
+    // Only lib/layouts is copied here, so the other four families correctly
     // report "governs zero files"; scope the assertion to the component family.
-    const componentErrors = errors.filter((e) => /lib\/components/.test(e));
+    const layoutErrors = errors.filter((e) => /lib\/layouts/.test(e));
     assert.equal(
-      componentErrors.length,
+      layoutErrors.length,
       1,
-      `expected one cause, got ${componentErrors.length}:\n${componentErrors.join('\n')}`,
+      `expected one cause, got ${layoutErrors.length}:\n${layoutErrors.join('\n')}`,
     );
-    assert.match(componentErrors[0], /unknown keyword: "patttern"/);
+    assert.match(layoutErrors[0], /unknown keyword: "patttern"/);
     assert.deepEqual(errors.filter((e) => /delete the file/.test(e)), [], 'must not tell anyone to delete a shipped manifest');
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
@@ -479,13 +479,13 @@ test('a nested dot-directory is NOT skipped — loadAll does not skip one either
   try {
     fs.mkdirSync(path.join(tmp, '.claude/worktrees/feat'), { recursive: true });
     fs.writeFileSync(path.join(tmp, '.claude/worktrees/feat/a.manifest.json'), '{}');
-    fs.mkdirSync(path.join(tmp, 'lib/components/anchor/.hidden'), { recursive: true });
-    fs.writeFileSync(path.join(tmp, 'lib/components/anchor/.hidden/.hidden.manifest.json'), '{}');
+    fs.mkdirSync(path.join(tmp, 'lib/layouts/anchor/.hidden'), { recursive: true });
+    fs.writeFileSync(path.join(tmp, 'lib/layouts/anchor/.hidden/.hidden.manifest.json'), '{}');
 
     const swept = listAllManifests(tmp);
     assert.ok(!swept.some((f) => f.startsWith('.claude/')), 'a root dot-directory must be skipped');
     assert.ok(
-      swept.includes('lib/components/anchor/.hidden/.hidden.manifest.json'),
+      swept.includes('lib/layouts/anchor/.hidden/.hidden.manifest.json'),
       'a NESTED dot-directory must still be swept — the engine loads it',
     );
   } finally {

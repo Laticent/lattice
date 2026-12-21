@@ -4,7 +4,7 @@ Draw a chart slide from what the author wrote. A section whose class names a mem
 bucket (`<!-- @meta{bar} -->`, `line`, `gantt`, `radar`, … 24 of them) is handed to that member's kernel,
 which builds the figure from the section's first list or table; the family then wraps the figure
 in the chart frame (eyebrow, title, subtitle, figure, caption). Authors never name this plugin:
-they write a chart slide, and every chart's own page (`lib/components/chart/<name>/<name>.docs.md`)
+they write a chart slide, and every chart's own page (`lib/layouts/chart/<name>/<name>.docs.md`)
 is the authoring contract. A deck never needs to list `chart-family` in its `plugins:` front matter:
 every chart class loads it.
 
@@ -38,7 +38,7 @@ slot from the plugin registry and freezes every fill into
 on. A new chart is a folder drop and `npm run build`.
 
 **Filling the slot is requiring the plugin.** A chart writes no `plugins` block for the family: the
-build records every filler as a component that requires it (`COMPONENT_PLUGINS`), so a deck that
+build records every filler as a component that requires it (`LAYOUT_PLUGINS`), so a deck that
 uses a chart class loads the family even on a host that narrowed its default set, and a chart
 slide on a host that switched the family off reports `plugin/component-needs-plugin`.
 

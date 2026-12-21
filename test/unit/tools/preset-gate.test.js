@@ -30,8 +30,8 @@ const LOOK_KEYS = ['palette', 'color-mode', 'theme', 'finish', 'typography', 'ch
 
 /** The bucket a `_class` (or `_pane`) component lives in, from where its directory is. */
 function bucketOf(name) {
-  for (const b of fs.readdirSync(path.join(ROOT, 'lib', 'components'))) {
-    if (fs.existsSync(path.join(ROOT, 'lib', 'components', b, name))) return b;
+  for (const b of fs.readdirSync(path.join(ROOT, 'lib', 'layouts'))) {
+    if (fs.existsSync(path.join(ROOT, 'lib', 'layouts', b, name))) return b;
   }
   if (fs.existsSync(path.join(ROOT, 'lib', 'plugins', 'chart-family', 'kinds', name))) return 'chart';
   return null;

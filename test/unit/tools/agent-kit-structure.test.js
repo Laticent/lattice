@@ -8,8 +8,8 @@
  * quietly stopped shipping. None of those break a build; they just make the kit
  * quietly wrong for its only audience.
  *
- * The kit has already shipped two dangling pointers — `components.pick.md`
- * routing readers to a `lib/components/...` path a kit consumer does not have,
+ * The kit has already shipped two dangling pointers — `layouts.pick.md`
+ * routing readers to a `lib/layouts/...` path a kit consumer does not have,
  * and the shared `chart-family` contract that 8 chart docs reference being absent
  * — so the index/file agreement below is a regression test, not a hypothetical.
  */
@@ -37,10 +37,10 @@ test('agent kit structure', { skip }, async (t) => {
 	 * names a missing file costs a fetch and returns nothing — so they follow the
 	 * list to where it lives rather than being deleted with the table.
 	 */
-	const indexText = fs.readFileSync(path.join(KIT, 'components', 'README.md'), 'utf8');
+	const indexText = fs.readFileSync(path.join(KIT, 'layouts', 'README.md'), 'utf8');
 
 	await t.test('the four task folders exist and are non-empty', () => {
-		for (const dir of ['authoring', 'components', 'skills', 'reference', 'review']) {
+		for (const dir of ['authoring', 'layouts', 'skills', 'reference', 'review']) {
 			const p = path.join(KIT, dir);
 			assert.ok(fs.existsSync(p), `${dir}/ is missing from the kit`);
 			assert.ok(
@@ -60,19 +60,19 @@ test('agent kit structure', { skip }, async (t) => {
 		}
 		assert.ok(named.size >= 50, `only ${named.size} components parsed out of the index`);
 		const missing = [...named].filter(
-			(n) => !fs.existsSync(path.join(KIT, 'components', `${n}.md`)),
+			(n) => !fs.existsSync(path.join(KIT, 'layouts', `${n}.md`)),
 		);
 		assert.deepEqual(
 			missing,
 			[],
-			'The index names components with no file in components/. An index that points at ' +
+			'The index names components with no file in layouts/. An index that points at ' +
 				'a missing file costs the agent a fetch and returns nothing.',
 		);
 	});
 
-	await t.test('every components/ file is reachable from the index', () => {
+	await t.test('every layouts/ file is reachable from the index', () => {
 		const onDisk = fs
-			.readdirSync(path.join(KIT, 'components'))
+			.readdirSync(path.join(KIT, 'layouts'))
 			.filter((f) => f.endsWith('.md') && f !== '_index.md' && f !== 'README.md')
 			.map((f) => f.replace(/\.md$/, ''));
 		const unreferenced = onDisk.filter(
@@ -156,9 +156,9 @@ test('agent kit structure', { skip }, async (t) => {
 	await t.test('all three generator canons ship', () => {
 		const doc = fs.readFileSync(path.join(KIT, 'reference', 'studio-prompts.md'), 'utf8');
 		const { THEME_CANON } = require(path.join(ROOT, 'lib', 'palette', 'ai.js'));
-		const { COMPONENT_CANON } = require(path.join(ROOT, 'lib', 'layout', 'ai.js'));
+		const { LAYOUT_CANON } = require(path.join(ROOT, 'lib', 'layout', 'ai.js'));
 		assert.ok(doc.includes(String(THEME_CANON).trim()), 'THEME_CANON missing or altered');
-		assert.ok(doc.includes(String(COMPONENT_CANON).trim()), 'COMPONENT_CANON missing or altered');
+		assert.ok(doc.includes(String(LAYOUT_CANON).trim()), 'LAYOUT_CANON missing or altered');
 		// FINISH_SYSTEM is deliberately NOT shipped: it lives in mastro.ts, which
 		// imports minisearch and react from the docs workspace, and loading that in a
 		// root-only `npm ci` broke the whole install. The kit must SAY so rather than
@@ -183,7 +183,7 @@ test('agent kit structure', { skip }, async (t) => {
 		// "Ala carte": you open a folder and it tells you what is inside and in what
 		// order to read it. GitHub renders these automatically, so a human browsing
 		// lands oriented with no clicks.
-		for (const dir of ['authoring', 'components', 'skills', 'reference', 'review']) {
+		for (const dir of ['authoring', 'layouts', 'skills', 'reference', 'review']) {
 			assert.ok(
 				fs.existsSync(path.join(KIT, dir, 'README.md')),
 				`${dir}/README.md is missing — every folder is meant to be its own entry point.`,
@@ -198,7 +198,7 @@ test('agent kit structure', { skip }, async (t) => {
 
 	await t.test('the checker carries the slot contract, so slot-contract fires inside the kit', () => {
 		// lint-core reads the contract from the vocabulary (`slotContract`), and the kit builds its own
-		// vocabulary from components.json: without the packed string it ran with the rule silently off.
+		// vocabulary from layouts.json: without the packed string it ran with the rule silently off.
 		const { execFileSync } = require('node:child_process');
 		const os = require('node:os');
 		const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-slot-'));
@@ -304,11 +304,11 @@ test('agent kit structure', { skip }, async (t) => {
 		}
 	});
 
-	await t.test('components/README carries when-NOT-to-use, not just when-to-use', () => {
+	await t.test('layouts/README carries when-NOT-to-use, not just when-to-use', () => {
 		// The pick list truncates to a first sentence and says so. Choosing between
 		// two plausible components is where an agent goes wrong, and the deciding
 		// fact is the anti-pattern.
-		const doc = fs.readFileSync(path.join(KIT, 'components', 'README.md'), 'utf8');
+		const doc = fs.readFileSync(path.join(KIT, 'layouts', 'README.md'), 'utf8');
 		const notFor = (doc.match(/^\s+- \*not for:\*/gm) || []).length;
 		const instead = (doc.match(/^\s+- \*use `[a-z0-9-]+` when\*/gm) || []).length;
 		assert.ok(notFor >= 50, `only ${notFor} "not for" lines — expected one per component`);
@@ -469,10 +469,10 @@ test('agent kit structure', { skip }, async (t) => {
 				// An instruction to OPEN a repo doc, and the repo's internal rule
 				// index — neither resolves for a reader with no clone and no CLAUDE.md.
 				// Keyed on the PATH SHAPE, not a verb: the first draft of this arm
-				// matched /open `?lib\/components\// and a capital "Open" walked
+				// matched /open `?lib\/layouts\// and a capital "Open" walked
 				// straight past it. A kit file has no business naming a repo
 				// `.docs.md` at all, whatever sentence wraps it.
-				for (const re of [/lib\/components\/[^`\s)]*\.docs\.md/, /HARD RULE #\d+/]) {
+				for (const re of [/lib\/layouts\/[^`\s)]*\.docs\.md/, /HARD RULE #\d+/]) {
 					const hit = body.match(re);
 					if (hit) offenders.push(`${path.relative(KIT, p)}: ${hit[0]}`);
 				}
@@ -508,7 +508,7 @@ test('agent kit structure', { skip }, async (t) => {
 		// lint-core writes for a repo reader; its fix strings name two paths a kit
 		// consumer does not have, and the CLI rewrites them to the kit's own.
 		assert.doesNotMatch(unknown.fix, /dist\/docs|design\/design-system/, 'the fix routes outside the kit');
-		assert.match(unknown.fix, /reference\/components\.json/);
+		assert.match(unknown.fix, /reference\/layouts\.json/);
 	});
 
 	/**
@@ -602,7 +602,7 @@ test('agent kit structure', { skip }, async (t) => {
 	 * A fixed ``` wrapper splits the moment its payload carries one at the start
 	 * of a line, and the rest then parses as markup instead of the quoted text it
 	 * is meant to be. The canons this kit wraps — DECK_CANON, THEME_CANON,
-	 * COMPONENT_CANON — are prose anyone may edit, and COMPONENT_CANON already
+	 * LAYOUT_CANON — are prose anyone may edit, and LAYOUT_CANON already
 	 * carries inline ``` runs. Latent, not live, which is exactly the kind that
 	 * ships.
 	 */
@@ -910,7 +910,7 @@ test('agent kit structure', { skip }, async (t) => {
 	});
 
 	/**
-	 * start.md shows a model, which cannot open components/<name>.md, where content goes on every
+	 * start.md shows a model, which cannot open layouts/<name>.md, where content goes on every
 	 * listed layout whose slot contract has no heading slot. The 2026-11-27 eval wrote `big-number`'s
 	 * number as `# 3.8 days` and a `kpi` row as `- Label: 91%`; the rule is generated from the slot
 	 * contracts and NUMBER_SLOT_LAYOUTS, so this test derives the same set and checks each is named.
@@ -959,8 +959,8 @@ test('agent kit structure', { skip }, async (t) => {
 	 */
 	await t.test('layouts.md names every layout, plugin, universal part and register', () => {
 		const start = readKit('layouts.md');
-		const { components } = JSON.parse(readKit('reference/components.json'));
-		const missing = components.map((c) => c.name).filter((n) => !start.includes(`[\`${n}\`](./components/${n}.md)`));
+		const { layouts: components } = JSON.parse(readKit('reference/layouts.json'));
+		const missing = components.map((c) => c.name).filter((n) => !start.includes(`[\`${n}\`](./layouts/${n}.md)`));
 		assert.deepEqual(missing, [], 'layouts.md leaves layouts out of its catalog');
 		// Variants and plugins: an agent that reads only start.md must know both exist.
 		const withVariants = components.filter((c) => (c.variants || []).length);
@@ -1069,7 +1069,7 @@ test('agent kit structure', { skip }, async (t) => {
 		for (const chart of ['bar', 'piechart']) assert.match(skel, new RegExp(`^### ${chart}$`, 'm'), `a ${chart} skeleton`);
 		// Which kpi rows draw the warning color is kpi.styles.css's nth-child hooks. The first
 		// real-model run put `{Breaching}` on a row `kpi attention` draws green with a check.
-		const css = fs.readFileSync(path.join(ROOT, 'lib', 'components', 'evidence', 'kpi', 'kpi.styles.css'), 'utf8');
+		const css = fs.readFileSync(path.join(ROOT, 'lib', 'layouts', 'evidence', 'kpi', 'kpi.styles.css'), 'utf8');
 		const warnRows = (variant) =>
 			[...css.matchAll(/((?:section\.kpi\.[a-z]+ > \.cell-stage > ol > li:nth-child\(\d\),?\s*)+)\{[^}]*--lat-pill-bg: var\(--state-warn-hue\)/g)]
 				.flatMap((m) => [...m[1].matchAll(new RegExp(`kpi\\.${variant} > \\.cell-stage > ol > li:nth-child\\((\\d)\\)`, 'g'))].map((r) => Number(r[1])))

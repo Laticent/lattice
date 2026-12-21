@@ -1230,7 +1230,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "lib/components/chart/roadmap/roadmap.styles.css:747-749 still says chart-fit runs in no CI job; integration-nightly.yml:340 runs it",
+  "evidence": "lib/layouts/chart/roadmap/roadmap.styles.css:747-749 still says chart-fit runs in no CI job; integration-nightly.yml:340 runs it",
   "why": "A false comment; fix and declare the bytes."
  },
  {
@@ -1269,7 +1269,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "no: needs the owner decision",
-  "evidence": "lib/components/manifest.schema.json:761 venueProbe is optional; ci.yml:534 runs check:venue-conformance --strict",
+  "evidence": "lib/layouts/manifest.schema.json:761 venueProbe is optional; ci.yml:534 runs check:venue-conformance --strict",
   "why": "A schema-rule decision.",
   "question": "Require a venueProbe on every venueCapacity none component?"
  },
@@ -4674,7 +4674,7 @@
   "effort": "M",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "dist/docs/components.json: capacity on 26 of 79 components; AGENTS.md:63-75 still says \"Count first, then filter by capacity\" with no caveat for a blank column",
+  "evidence": "dist/docs/layouts.json: capacity on 26 of 79 components; AGENTS.md:63-75 still says \"Count first, then filter by capacity\" with no caveat for a blank column",
   "why": "Capacity still covers about a third of the catalog, and AGENTS.md does not warn agents about the gap."
  },
  {
@@ -4729,7 +4729,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "22cbf0cb4 (#1196) backfilled agent-contract fields; all 79 lib/components/**/*.docs.md carry \"## Agent contract\", \"When to use\" and \"When NOT to use\"",
+  "evidence": "22cbf0cb4 (#1196) backfilled agent-contract fields; all 79 lib/layouts/**/*.docs.md carry \"## Agent contract\", \"When to use\" and \"When NOT to use\"",
   "why": "Every component now has the contract sections, so the catalog is no longer half-enriched."
  },
  {
@@ -5233,7 +5233,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "lib/components/evidence/stats/stats.styles.css:108-109 still carries the [data-orientation] square rule",
+  "evidence": "lib/layouts/evidence/stats/stats.styles.css:108-109 still carries the [data-orientation] square rule",
   "why": "The inert rule is still there. Remove it or make the pass see it."
  },
  {
@@ -5825,7 +5825,7 @@
   "effort": "M",
   "risk": "med",
   "agentReady": "no",
-  "evidence": "lib/components/code/code/code.docs.md has no decision on fences outside .code",
+  "evidence": "lib/layouts/code/code/code.docs.md has no decision on fences outside .code",
   "why": "Still undecided. A design call before code."
  },
  {
@@ -6985,7 +6985,7 @@
   "effort": "S",
   "risk": "low",
   "agentReady": "yes",
-  "evidence": "lib/components/chart/map/map.transform.js:173 takes valueRaw from escaped <code> with no decode; svg-legend.js:89 xmlEsc escapes it again",
+  "evidence": "lib/layouts/chart/map/map.transform.js:173 takes valueRaw from escaped <code> with no decode; svg-legend.js:89 xmlEsc escapes it again",
   "why": "Still double-escaped: R&D prints as R&amp;D. The output errs safe, so it is cosmetic, not security."
  },
  {

@@ -62,7 +62,7 @@ item-level drill-down resolves each component's repeated-item collection via
 `lib/runtime/axis-dom-catalog.generated.js` (built from every manifest's
 `density.axis` + an explicit `domSelector` override for the handful of
 components whose own transform retags the rendered elements — see
-`lib/components/manifest.schema.json`). See
+`lib/layouts/manifest.schema.json`). See
 `engineering/decisions/2026-07-10-overflow-cause-highlighting.md` for the
 full design (including the deliberately-deferred Case B: a grow-to-fit-grid
 fallback for slides with NO clip-cell at all, keyed off the prose-density

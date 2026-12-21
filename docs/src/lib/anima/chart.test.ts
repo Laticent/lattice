@@ -372,7 +372,7 @@ describe('every emitted geometry mark declares its motion role', () => {
       .filter((d) => !d.startsWith('_') && !d.startsWith('.'))
       .map((d) => join(chartDir, d, `${d}.gallery.md`))
       .filter((f) => existsSync(f));
-    decks.push(join(root, 'lib/components/chart/chart.gallery.md'));
+    decks.push(join(root, 'lib/layouts/chart/chart.gallery.md'));
     expect(decks.length, 'the gallery sweep must actually find decks').toBeGreaterThan(8);
 
     const offenders: string[] = [];

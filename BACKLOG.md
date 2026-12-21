@@ -211,7 +211,7 @@ Pending work that has no issue is not here: it lives in [`followups.d/`](followu
 - [#1966](https://github.com/Laticent/lattice/issues/1966) spike(exemplars): the style judges are calibrated on a corpus nobody has validated — break the circularity before deriving more — medium · docs
 - [#1975](https://github.com/Laticent/lattice/issues/1975) studio: a disabled Save explains itself to a pointer only — keyboard and screen readers get nothing — medium · website
 - [#1994](https://github.com/Laticent/lattice/issues/1994) engine(themes): a Studio theme named after a built-in palette replaces it in the store, and the render memo keys on that name — medium · theming
-- [#2010](https://github.com/Laticent/lattice/issues/2010) test(infra): check-lint-coverage's JSON probe lands in lib/components/, so a concurrent render throws "Invalid manifest" — medium · infra
+- [#2010](https://github.com/Laticent/lattice/issues/2010) test(infra): check-lint-coverage's JSON probe lands in lib/layouts/, so a concurrent render throws "Invalid manifest" — medium · infra
 - [#2012](https://github.com/Laticent/lattice/issues/2012) `maskCodeRegions` has three holes, and `--strip-notes` deletes code through them — medium · engine
 - [#2032](https://github.com/Laticent/lattice/issues/2032) read-aloud's arming-window test flakes ~50% under full-suite load — likely a real race in resume() — medium · website
 - [#2033](https://github.com/Laticent/lattice/issues/2033) docs(read-aloud): the voice-arming test races a real dynamic import against the fake clock — medium · docs

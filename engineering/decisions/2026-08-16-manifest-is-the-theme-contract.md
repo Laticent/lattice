@@ -259,7 +259,7 @@ The 2376 is the positive control: exactly the set §2's fix targets, and nothing
   **767,712** chain-registered, measured on a `# x` deck against `dist/lattice.css`. (Figures
   move with the deck — an earlier draft quoted them without their conditions.)
 - **Suites:** root 6167 pass / 0 fail; integration 720 pass / 0 fail / 7 skipped (run ALONE —
-  it races the unit tier on `lib/components/`); docs 3074 pass, typecheck clean, build 88
+  it races the unit tier on `lib/layouts/`); docs 3074 pass, typecheck clean, build 88
   pages; `lint` clean; `build:check` OK.
 - **Staleness of `edges.generated.mjs` is gated** in all three directions (new manifest,
   deleted manifest, changed `extends`) via `theme-catalog --check`, wired into `build:check`.

@@ -121,7 +121,7 @@ const PLUGIN_WORST = Object.freeze({ avatar: 'framed', icon: 'framed', image: 'l
 function vocabulary() {
   const { DECK_SETTINGS, settingValues } = require('../../lib/core/deck-settings.js');
   const { buildVocab } = require('../../lib/authoring/lint.js');
-  const { loadAll } = require('../../lib/components');
+  const { loadAll } = require('../../lib/layouts');
   const { PLUGIN_REGISTERS } = require('../../lib/plugins/registers.generated.js');
   const vocab = buildVocab(loadAll());
   const axesOf = (key) => {

@@ -7,7 +7,7 @@ summary: Add three list-steps variants for a vertical staged-argument flow (chev
 
 **Date:** 2026-07-06
 **Status:** shipped
-**Area:** `lib/components/progression/list-steps`
+**Area:** `lib/layouts/progression/list-steps`
 
 ## Context
 

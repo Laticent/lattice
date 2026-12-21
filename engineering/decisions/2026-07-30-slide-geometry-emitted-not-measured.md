@@ -296,7 +296,7 @@ Those three are the ones the gate could see. The rest of the catalog is not re-d
 manifests was measured THROUGH the export by `tools/calibrate-capacity.js` /
 `calibrate-density.js` (`tools/lib/calibrate-core.js` parses the same `⚠ OVERFLOW` line),
 so they are all ~11% too generous, and `lib/core/auto-split.js`,
-`lib/authoring/lint-core.js` and `dist/docs/components.json` all consume them. The stress
+`lib/authoring/lint-core.js` and `dist/docs/layouts.json` all consume them. The stress
 specimens corrected in this PR are the visible tip. `2026-07-28-capacity-basis.md` is
 already open on exactly this question and is where it belongs.
 

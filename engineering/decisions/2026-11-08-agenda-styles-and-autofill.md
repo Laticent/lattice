@@ -13,8 +13,8 @@ summary: >
 **Date:** 2026-11-08 · **Decided by:** the owner, in session ("I find it odd that for glossary we can auto generate it
 but we can't for agenda. We also have too many agenda looks."), choosing among scored options · **Code:**
 `lib/core/agenda-autofill.js`, `lib/engine/index.js` (`render`), `lib/authoring/lint-core.js` (`findAgendaIssues`),
-`lib/components/inventory/agenda/agenda.styles.css`, `lib/base/base.sketch.css` · **Docs:**
-`lib/components/inventory/agenda/agenda.manifest.json` → `agenda.docs.md` · **Demo:** `examples/agenda-autofill.md`
+`lib/layouts/inventory/agenda/agenda.styles.css`, `lib/base/base.sketch.css` · **Docs:**
+`lib/layouts/inventory/agenda/agenda.manifest.json` → `agenda.docs.md` · **Demo:** `examples/agenda-autofill.md`
 
 ## The question
 

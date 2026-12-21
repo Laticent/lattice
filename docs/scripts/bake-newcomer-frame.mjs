@@ -60,12 +60,12 @@ async function main() {
 	const vite = await bakeVite();
 	try {
 		const { createEngineBridge } = await vite.ssrLoadModule('/src/lib/playground-engine.ts');
-		const { readPlan, resolveComponent, fingerprint } = await vite.ssrLoadModule('/src/lib/playground-controller.ts');
+		const { readPlan, resolveLayout, fingerprint } = await vite.ssrLoadModule('/src/lib/playground-controller.ts');
 		const { renderDeck } = await vite.ssrLoadModule('/src/playground/deck-render.js');
 		win.LatticeDeckPreview = { renderDeck };
 
 		// The newcomer's deck: the first component's walk plan, joined the way `startWalk` joins it.
-		const component = resolveComponent(pg.catalog, null).name;
+		const component = resolveLayout(pg.catalog, null).name;
 		const planFile = path.join(DIST, new URL(`${pg.plansBase}${encodeURIComponent(component)}.json`, `${origin}/playground/`).pathname);
 		const plan = readPlan(fs.readFileSync(planFile, 'utf8'));
 		if (!plan) throw new Error(`bake: unreadable plan for ${component}`);

@@ -31,9 +31,9 @@ const url = (p) => joinBase(base, p);
 const docsRoot = process.cwd();
 const repoRoot = join(docsRoot, '..');
 const require = createRequire(import.meta.url);
-const { loadAll, groupByBucket } = require(join(repoRoot, 'lib/components', 'index.js'));
+const { loadAll, groupByBucket } = require(join(repoRoot, 'lib/layouts', 'index.js'));
 const manifests = loadAll();
-const componentCount = manifests.length;
+const layoutCount = manifests.length;
 
 const tokensCss = readFileSync(join(docsRoot, 'src/styles/lattice-tokens.generated.css'), 'utf8');
 const palettes = [...new Set([...tokensCss.matchAll(/data-palette="([^"]+)"/g)].map((m) => m[1]))];
@@ -42,7 +42,7 @@ const cbSafePalettes = palettes.filter((p) => p.startsWith('a11y-'));
 
 // Bucket → component names, from the loaded catalog (`loadAll`). It walks the bucket folders AND
 // the plugins' kinds: the chart kinds live in lib/plugins/chart-family/kinds/, so reading the
-// subfolders of lib/components/<bucket>/ dropped the whole Chart row.
+// subfolders of lib/layouts/<bucket>/ dropped the whole Chart row.
 const bucketMap = {};
 for (const [bucket, ms] of Object.entries(groupByBucket(manifests))) {
 	if (ms.length) bucketMap[bucket] = ms.map((m) => m.name).sort();
@@ -87,7 +87,7 @@ const CATALOG = [
 	{
 		cat: 'Authoring',
 		rows: [
-			[`${componentCount} components, ${bucketCount} buckets`, 'Pick a component per slide by intent; the engine composes it. Full catalog two sections down.'],
+			[`${layoutCount} components, ${bucketCount} buckets`, 'Pick a component per slide by intent; the engine composes it. Full catalog two sections down.'],
 			['Function · Form · Substance · Finish', 'A four-axis vocabulary for choosing a component by what it’s for — not by scrolling a gallery.'],
 			['Nested-list slots', 'Structured titles and bodies come from ordinary lists. No drawing tools.'],
 			['Deck settings', 'Set theme, header, footer, pagination, eyebrow, and subtitle once; they apply deck-wide, from the Deck panel. In Source they are the front matter.'],
@@ -150,7 +150,7 @@ const CATALOG = [
 		],
 	},
 ];
-const featuresDescription = `A scannable, segmented catalog of everything Lattice does: the Studio (Compose, Preview, Coach, Chat, Source), ${componentCount} field-native components across ${bucketCount} buckets, ${editorialPalettes.length} palettes whose text colors meet WCAG AA, one source rendered pixel-identical to PDF/PPTX/PNG/HTML, open plain-text source with a CLI for automation, native diagrams and math, AI authoring, and open-source/offline/no-lock-in.`;
+const featuresDescription = `A scannable, segmented catalog of everything Lattice does: the Studio (Compose, Preview, Coach, Chat, Source), ${layoutCount} field-native components across ${bucketCount} buckets, ${editorialPalettes.length} palettes whose text colors meet WCAG AA, one source rendered pixel-identical to PDF/PPTX/PNG/HTML, open plain-text source with a CLI for automation, native diagrams and math, AI authoring, and open-source/offline/no-lock-in.`;
 ---
 
 <!doctype html>
@@ -258,8 +258,8 @@ const featuresDescription = `A scannable, segmented catalog of everything Lattic
 						</table>
 					</div>
 					<p class="mt-4 text-[13px] leading-[1.6] text-muted-foreground">
-						{componentCount} components across {bucketCount} buckets · {editorialPalettes.length} palettes (light + dark) · four output formats from one source.
-						Counts are live against the engine — see the <a href={url('components/')} class="font-semibold text-primary hover:underline">component reference</a> for every component with a live preview.
+						{layoutCount} components across {bucketCount} buckets · {editorialPalettes.length} palettes (light + dark) · four output formats from one source.
+						Counts are live against the engine — see the <a href={url('layouts/')} class="font-semibold text-primary hover:underline">layout reference</a> for every layout with a live preview.
 					</p>
 				</div>
 			</section>
@@ -279,11 +279,11 @@ const featuresDescription = `A scannable, segmented catalog of everything Lattic
 							<p class="m-0 text-[14.5px] text-foreground">Write in Compose, pick a layout, export a PDF or a PowerPoint. No install, no Lattice account.</p>
 						</a>
 						<a
-							href={url('components/')}
+							href={url('layouts/')}
 							class="group block rounded-xl border border-border bg-card p-[24px] text-card-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary hover:shadow-lg"
 						>
-							<h2 class="mb-2 font-[family-name:var(--font-body)] text-[18px] font-semibold tracking-[-0.01em] text-[var(--text-heading)]">Browse the components</h2>
-							<p class="m-0 text-[14.5px] text-foreground">All {componentCount} components, live and themable in every palette.</p>
+							<h2 class="mb-2 font-[family-name:var(--font-body)] text-[18px] font-semibold tracking-[-0.01em] text-[var(--text-heading)]">Browse the layouts</h2>
+							<p class="m-0 text-[14.5px] text-foreground">All {layoutCount} layouts, live and themable in every palette.</p>
 						</a>
 						<a
 							href={url('getting-started/')}
@@ -310,7 +310,7 @@ const featuresDescription = `A scannable, segmented catalog of everything Lattic
 					<a href={url('playground/')}>Playground</a>
 					<a href={url('studio/')}>Studio</a>
 					<a href={url('guides/authoring/')}>Authoring</a>
-					<a href={url('components/')}>Components</a>
+					<a href={url('layouts/')}>Layouts</a>
 					<a href={url('features/')}>Features</a>
 					<a href={url('comparison/')}>Comparison</a>
 					<a href="https://github.com/Laticent/lattice">GitHub</a>

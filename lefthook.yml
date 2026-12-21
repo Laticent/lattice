@@ -28,8 +28,8 @@ pre-commit:
       glob:
         - 'examples/*.md'
         - 'test/integration/baseline-decks/*.md'
-        - 'lib/components/**/*.gallery.md'
-        # A plugin's kinds are component packages too (the chart family's 28, moved out of lib/components in #2997).
+        - 'lib/layouts/**/*.gallery.md'
+        # A plugin's kinds are component packages too (the chart family's 28, moved out of lib/components in #2997).  # rename-vocabulary: keep
         - 'lib/plugins/*/kinds/**/*.gallery.md'
         - 'lib/integrations/**/*.gallery.md'
       run: node tools/lint-deck.js --strict {staged_files}

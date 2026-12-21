@@ -68,7 +68,7 @@ cell. It is not the recursion that note rejected.
 | `<!-- panes: 50/50 no-rule -->` | Drop the spine between the panes (on by default). |
 
 **A spine marks the seam.** Between the panes the engine draws the chart family's diagram|key
-rule (`buildSpine` in `lib/components/chart/_chart-family/svg-legend.js`) in CSS: an accent fade,
+rule (`buildSpine` in `lib/layouts/chart/_chart-family/svg-legend.js`) in CSS: an accent fade,
 transparent at both ends, horizontal when the panes stack. It is placed from the ratio, never from
 the content, so it cannot move. **The gutter is proportional and sized so the spine never hugs a pane.** `--sp-2xl` side by side
 (64px at 1280: 32 either side of the spine, where the first cut's `--sp-lg` left 16 and the spine

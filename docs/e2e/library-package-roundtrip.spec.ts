@@ -17,9 +17,9 @@ const require = createRequire(import.meta.url);
 const spine = require('../../lib/packages/index.js');
 const ROOT = path.resolve(import.meta.dirname, '../..');
 
-/** lib/components/statement/content, written by the spine as `probe-content` (a shipped name would import as -custom). */
+/** lib/layouts/statement/content, written by the spine as `probe-content` (a shipped name would import as -custom). */
 function probePackage(): Record<string, string> {
-	const dir = path.join(ROOT, 'lib/components/statement/content');
+	const dir = path.join(ROOT, 'lib/layouts/statement/content');
 	const files: Record<string, string> = {};
 	for (const f of ['content.manifest.json', 'content.styles.css', 'content.gallery.md', 'content.docs.md']) files[f] = fs.readFileSync(path.join(dir, f), 'utf8');
 	const r = spine.readPackage(files, { type: 'component', strict: true });

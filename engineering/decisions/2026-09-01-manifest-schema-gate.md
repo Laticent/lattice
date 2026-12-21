@@ -40,7 +40,7 @@ summary: >
 **Date:** 2026-09-01
 **Status:** landed
 **Touches:** `tools/manifest-schemas.js` (new), `tools/check-ownership.js`,
-`lib/components/manifest.schema.json`, `palettes/theme.schema.json`,
+`lib/layouts/manifest.schema.json`, `palettes/theme.schema.json`,
 `test/unit/tools/manifest-schemas.test.js`,
 `test/unit/tools/manifest-schema-equivalence.test.js`
 
@@ -58,7 +58,7 @@ schema beside it, all five declaring `additionalProperties: false`:
 
 | Family | Files | Schema |
 |---|---|---|
-| component | 61 | `lib/components/manifest.schema.json` |
+| component | 61 | `lib/layouts/manifest.schema.json` |
 | theme | 33 | `palettes/theme.schema.json` |
 | form frame | 12 | `lib/forms/schema/frame.schema.json` |
 | form cell | 10 | `lib/forms/schema/cell.schema.json` |
@@ -68,7 +68,7 @@ schema beside it, all five declaring `additionalProperties: false`:
 JSON-Schema validator anywhere in the repo, prod or dev. Enforcement was
 hand-written JavaScript, three separate times, at three different strengths:
 
-- **components** — `validate()` in `lib/components/index.js` derives its
+- **components** — `validate()` in `lib/layouts/index.js` derives its
   vocabularies from the schema and rejects unknown top-level keys. Real
   enforcement, but flat: it never descends into `adapt.capacity`.
 - **themes** — `checkThemeManifestShape` read the schema at runtime and walked a
@@ -171,7 +171,7 @@ so each side does the half it can see.
   alternatives, so an author moving to per-family counts reasonably expects the
   field to travel with them. It is real shipped data: `capacityBlock` in
   `tools/build-component-docs.js` spreads the family block, so the note reaches
-  `dist/docs/components.json`.
+  `dist/docs/layouts.json`.
 
 Both blocks stay `additionalProperties: false`; declaring these two did not open
 the door.

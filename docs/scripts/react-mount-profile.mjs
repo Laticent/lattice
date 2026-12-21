@@ -338,7 +338,7 @@ const summary = {
 	commitsBeforeSlideMedian: median(runs.map((r) => r.commitsBeforeSlide)),
 	subtrees: med,
 	self: medSelf,
-	byComponent: medName,
+	byLayout: medName,
 };
 if (process.env.JSON === '1') {
 	console.log(JSON.stringify({ ...summary, every: runs }));

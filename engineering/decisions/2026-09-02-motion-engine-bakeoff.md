@@ -94,7 +94,7 @@ second round over the three categories the first one missed.
 Anima is real and reachable — no dead code. The pure core (`docs/src/lib/anima/`, 2,124 source
 lines) compiles a scene spec into a timeline whose `at(t)` returns an engine-neutral snapshot.
 Two backends paint it: `backends/zdog.ts` for `source:'built'` primitives, `backends/vivus.ts`
-for `source:'svg'` line art. A `scene` component (`lib/components/imagery/scene/`) frames the
+for `source:'svg'` line art. A `scene` component (`lib/layouts/imagery/scene/`) frames the
 still, and a Motion faculty (`docs/src/components/studio/MotionStudio.tsx`, 667 lines) authors it.
 
 Both engine dependencies are MIT and both are abandoned: **vivus 0.4.6 last published

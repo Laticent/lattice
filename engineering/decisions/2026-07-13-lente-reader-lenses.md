@@ -195,7 +195,7 @@ reader-eligible. **`includes:` is NOT in v1** (§5, deferred).
 ## 4. Default lens set + deterministic suggester
 
 Each rule is a **pure function of `_class` + slide structure**, keyed off the component catalog at
-`dist/docs/components.json`, whose `function` field is a verified 7-value axis
+`dist/docs/layouts.json`, whose `function` field is a verified 7-value axis
 (`anchor · statement · evidence · comparison · inventory · progression · imagery`). **No AI, no
 model call.** Determinism is scoped to a catalog version (§6, finding m5).
 
@@ -436,7 +436,7 @@ Slices, each its own PR (HARD RULE #17):
 
 1. **Engine touch** — the three allowlist edits (`KNOWN_DIRECTIVES`, `DIRECTIVE_KEYS`,
    `FLAG_DIRECTIVES`) + lowercase lock, shipped with the **export-byte sign-off** (§7). Add a
-   `version`/content hash to `dist/docs/components.json` (it has none today — red-team m5) so the
+   `version`/content hash to `dist/docs/layouts.json` (it has none today — red-team m5) so the
    suggester's determinism-at-approval story is implementable.
 2. **Land `lente`** — read core (eligibility + content-hash + fail-closed rules), suggester,
    writers, `unknownLensTokens`, with co-located tests: the predicate-filter/author-index invariant,
@@ -512,7 +512,7 @@ Then hardened by the full trio (HARD RULE #25) against the shippable spec. Findi
 | R6 | inversion | per-slide tag maintenance can exceed making a 2nd deck | **target user named** (reused-with-edits deck); fewer lenses shrink the tax (§10) |
 | m1 | red-team | `+brief` and `-brief` on one slide is a silent no-op | validator flags the contradiction (§10 slice 2) |
 | m4 | red-team / checker | `brief` sweeps in `connect` logistics (wifi/contact) | `brief` carries the `bucket == connect` carve-out (§4) |
-| m5 | red-team | `components.json` has no version/hash → determinism story unimplementable | add a content hash to the artifact (§10 slice 1) |
+| m5 | red-team | `layouts.json` has no version/hash → determinism story unimplementable | add a content hash to the artifact (§10 slice 1) |
 | m6 | red-team | no atomic lens-id rename → orphaned tags | id is **fixed**; only `label` editable; rename ships as a migration (§9.1) |
 | m7 | red-team | `lens-default` validated only at approve | **re-validate at read** (§6) |
 | m9 | checker | example uses non-existent `timeline` | corrected to `timeline-list` (§4) |

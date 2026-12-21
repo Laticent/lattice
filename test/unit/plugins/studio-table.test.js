@@ -41,7 +41,7 @@ describe('the Studio table', () => {
       plugin('c', { inline: { c: { named: true, insert: { order: 1, hint: 'h', icon: 'tag' } } } }),
     ]);
     assert.deepEqual(problems, [
-      'plugin "a" fence "a": editor.layout "no-such-layout" names no component in lib/components',
+      'plugin "a" fence "a": editor.layout "no-such-layout" names no component in lib/layouts',
       'plugin "b" fence "b": `insert` and `editor` need a `label`',
       'plugin "c" inline kind "c": `insert` needs a `label`',
     ]);

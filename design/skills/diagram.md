@@ -78,7 +78,7 @@ see the `chart-from-data` skill) or positions on two scores (`quadrant`).
 <!-- repo-only -->
 - **The palette map:** `lib/plugins/mermaid/shared/mermaid-theme-map.js` decides which
   Mermaid variable each palette token feeds. Read it; never copy from it.
-- **Live examples:** `lib/components/diagram/diagram/diagram.gallery.md`,
+- **Live examples:** `lib/layouts/diagram/diagram/diagram.gallery.md`,
   `examples/mermaid-motion.md`, `examples/flowchart.md`.
 <!-- /repo-only -->
 - **Commands:** `lattice layouts skeleton diagram` prints the skeleton;

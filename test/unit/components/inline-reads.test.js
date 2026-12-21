@@ -11,7 +11,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { loadAll, componentDir } = require('../../../lib/components');
+const { loadAll, layoutDir } = require('../../../lib/layouts');
 const { CARD_STYLE_LAYOUTS, LEDGER_LAYOUTS } = require('../../../lib/core/list-shapes');
 const { SLOT_LAYOUTS } = require('../../../lib/core/slot-label-lift');
 
@@ -52,7 +52,7 @@ function readsOf(css) {
 }
 
 const components = loadAll().map((m) => {
-  const file = path.join(componentDir(m), `${m.name}.styles.css`);
+  const file = path.join(layoutDir(m), `${m.name}.styles.css`);
   return { m, css: fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '' };
 });
 
@@ -90,7 +90,7 @@ test('no declaration or styling-only entry is stale', () => {
 
 test('grammar.json publishes the structural reads', () => {
   const grammar = JSON.parse(fs.readFileSync(path.join(ROOT, 'dist/docs/grammar.json'), 'utf8'));
-  const by = Object.fromEntries(grammar.components.map((c) => [c.name, c]));
+  const by = Object.fromEntries(grammar.layouts.map((c) => [c.name, c]));
   assert.equal(by.pricing.inlineReads[0].selector, 'ul > li > em');
   assert.deepEqual(by.inventory.titledItems, { liftsTitle: true, needsBody: true });
   // citation-card lifts like inventory (W3, #3572): its action card is the item with a nested body, never a bold lead.
@@ -103,7 +103,7 @@ test('grammar.json publishes the structural reads', () => {
   assert.equal(by.title.titledItems, null);
   assert.ok(by['cards-grid'].beats.includes('key-insight'));
   assert.equal(by.inventory.lists, 'neutral');
-  for (const c of grammar.components) {
+  for (const c of grammar.layouts) {
     for (const k of ['lists', 'titledItems', 'beats', 'inlineReads']) assert.ok(k in c, `${c.name} lacks ${k}`);
   }
 });

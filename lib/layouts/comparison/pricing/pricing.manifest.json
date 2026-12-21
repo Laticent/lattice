@@ -1,0 +1,235 @@
+{
+  "$schema": "../../manifest.schema.json",
+  "name": "pricing",
+  "inlineRun": { "depths": [1, 2], "slots": [".lat-state", "em"] },
+  "align": {
+    "default": "middle",
+    "withCoda": "fill"
+  },
+  "adapt": {
+    "mode": "reflow",
+    "families": [
+      "wide",
+      "square",
+      "tall",
+      "strip"
+    ],
+    "priority": [
+      "title",
+      "tiers"
+    ],
+    "keepTogether": [
+      "tier"
+    ]
+  },
+  "capacity": {
+    "axis": "item",
+    "relationship": "comparison",
+    "min": 2,
+    "sweet": 3,
+    "soft": 4,
+    "hard": 4,
+    "escalateTo": [
+      "table",
+      "split across slides"
+    ],
+    "note": "two tiers read as a binary and four is the widest row that holds; past four the tiers narrow until a feature label wraps to three lines. A split run paces ONE tier per page and carries a derived “Option N of M · comparing …” signal, so the pages still read as one comparison (§0b connected members).",
+    "withClaim": {"hero":{"soft":6,"hard":6}}
+  },
+  "split": {
+    "strategy": "cover-paginate",
+    "axis": "item",
+    "perPage": 1,
+    "intro": "The renewal structures",
+    "note": "READ-ACROSS that splits anyway, by the owner's ruling of 2026-09-06: \"pricing is no different than compare components. we accept the splitting.\" Cutting a comparison to one member per page costs the cross-reading, and that cost is accepted because NOT splitting measured worse — at portrait the un-split slide showed one of three tiers with text cut mid-word and ~65% of the canvas blank (2026-09-05-auto-split-catalog-audit). `cover-paginate` rather than table's `cover-cards`: cover-cards transposes a wide TABLE into cards, and pricing's tiers are already cards in a top-level <ul>, so there is nothing to transpose. The accent cover leads in, then the component's own tier cards flow one per page. lib/core/carousel.js cover-paginate."
+  },
+  "purpose": "comparison",
+  "frame": "grid",
+  "content": "structure",
+  "stage": "flow",
+  "tags": [
+    "pitch",
+    "tradeoff",
+    "recommendation"
+  ],
+  "searchTerms": ["price", "prices", "pricing", "plans", "tiers", "cost", "packages"],
+  "description": "Side-by-side plan tiers with prices, feature checklists, and one recommended column.",
+  "variants": [
+    "two",
+    "four"
+  ],
+  "variantAxes": [
+    {
+      "label": "Columns",
+      "exclusive": true,
+      "members": [
+        "two",
+        "four"
+      ]
+    }
+  ],
+  "excludes": [
+    "accent"
+  ],
+  "lists": "neutral",
+  "slots": {
+    "title": {
+      "selector": "h2",
+      "match": { "kind": "heading", "level": 2 },
+      "required": true,
+      "description": "Slide heading — the choice the tiers resolve (‘Pick the plan that fits the team.’)."
+    },
+    "tiers": {
+      "selector": "ul > li",
+      "match": { "kind": "list", "depth": 1, "marker": "bullet" },
+      "required": true,
+      "description": "One top-level li per tier. Lead with the plain tier name (auto-bold), then a trailing inline-code price (`$49 / mo`, `Custom`). Add a single-asterisk marker (`*Most popular*`) to elevate one tier — it renders as a ribbon. Then a nested list: one feature per line led by a state marker, and a final marker-less ‘who it's for’ line."
+    },
+    "features": {
+      "selector": "ul > li > ul > li",
+      "match": { "kind": "list", "depth": 2, "marker": "any" },
+      "required": true,
+      "description": "Feature rows, each led by a state marker, with the same meaning it has in every layout: `[x]` included (green check), `[-]` limited (dash), `[/]` not included (muted, struck through — not on this plan), `[ ]` coming (open ring), `[?]` ask sales (question mark in a ring), `[!]` missing (red cross — for a competitor's column, not your own tiers). The LAST nested li carries NO marker — a short ‘who it's for’ line that anchors the bottom of the card. Keep the feature set and its order identical across every tier so the columns scan."
+    }
+  },
+  "skeleton": "<!-- @meta{pricing} -->\n\n## Pick the plan that fits the team.\n\n- Starter `$0`\n  - [x] First feature\n  - [/] Second feature\n  - For evaluating, one team.\n- Growth `$49 / mo` *Most popular*\n  - [x] First feature\n  - [x] Second feature\n  - For scaling teams.\n- Enterprise `Custom`\n  - [x] First feature\n  - [x] Second feature\n  - For procurement and compliance.\n",
+  "anatomyBlock": "pricing",
+  "sample": "<!-- @meta{pricing} -->\n\n## Three tiers, one recommended column.\n\n- Starter `$0`\n  - [x] The checklist rows compare\n  - [-] A dash marks a capped limit\n  - [/] Slashed rows mean not included\n  - One line positions the tier.\n- Growth `$49 / mo` *Most popular*\n  - [x] The starred tier gets the accent\n  - [x] Checks accumulate up the ladder\n  - [/] One gap keeps it honest\n  - The column buyers should read first.\n- Enterprise `Custom`\n  - [x] The top tier checks every row\n  - [x] Custom replaces a number\n  - [x] Nothing slashed up here\n  - The ceiling of the ladder.\n",
+  "stressDoc": {
+    "summary": "Four tiers, five feature rows each — the ceiling on both axes.",
+    "sample": "<!-- @meta{pricing, class=four} -->\n\n## Four tiers at five feature rows each is the ceiling.\n\n- Starter `$0`\n  - [x] Up to 3 seats\n  - [x] Community support\n  - [/] SSO\n  - [/] Audit log\n  - [/] Dedicated CSM\n  - For evaluating, one team.\n- Growth `$49 / mo`\n  - [x] Up to 25 seats\n  - [x] Priority support\n  - [x] SSO\n  - [-] Audit log\n  - [/] Dedicated CSM\n  - For scaling teams.\n- Business `$149 / mo` *Most popular*\n  - [x] Up to 100 seats\n  - [x] Priority support\n  - [x] SSO\n  - [x] Audit log\n  - [-] Dedicated CSM\n  - For a department with its own budget.\n- Enterprise `Custom`\n  - [x] Unlimited seats\n  - [x] Dedicated support\n  - [x] SSO + SCIM\n  - [x] Audit log\n  - [x] Dedicated CSM\n  - For procurement and compliance.\n"
+  },
+  "whenToUse": [
+    {
+      "body": "Use for the plans / packages slide — two to four tiers compared on price and features, with one tier elevated as the recommendation. The recommended tier is marked explicitly (it is usually the middle one, not the last), so the eye lands where you want it."
+    },
+    {
+      "title": "Two to four tiers",
+      "body": "Each tier is one column; the grid holds three across by default (`two` / `four` adjust the count). Past four the columns crowd and the prices stop scanning — move secondary options to a follow-up slide."
+    },
+    {
+      "title": "Same features, same order, every tier",
+      "body": "The columns only compare if each tier lists the identical feature set in the identical order — `[x]` where it's included, `[/]` where it isn't. Drifting features between tiers defeats the at-a-glance read."
+    },
+    {
+      "title": "Mark the recommendation",
+      "body": "Add `*Most popular*` (or `*Best value*`, `*Recommended*`) to the tier you want chosen — it renders as a ribbon and elevates the card. Usually the middle tier, which is why the marker is explicit rather than positional."
+    },
+    {
+      "title": "A 'who it's for' line per tier",
+      "body": "Each tier ends with one marker-less line naming its audience (‘For scaling teams.’). It anchors the bottom of the card and turns a price into a decision."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "More than four tiers",
+      "body": "Five-plus columns shrink below readability and the price comparison collapses. Curate to the tiers that matter, or use `table` for a dense feature-by-plan matrix."
+    },
+    {
+      "title": "Every tier marked popular",
+      "body": "Elevate exactly one tier. Two ribbons cancel out and the eye has nowhere to land — the whole point of the marker is a single recommendation."
+    },
+    {
+      "title": "Features that drift between tiers",
+      "body": "If each tier lists a different set of features, the columns can't be compared row-for-row. Keep the feature list and order identical; toggle inclusion with `[x]` / `[/]`."
+    },
+    {
+      "title": "An open ring for a feature the tier lacks",
+      "body": "Use `[/]` (muted, struck through) for a feature your own tier leaves out. `[ ]` is an open ring — it reads 'not yet', which promises the feature is coming — and `[!]` is the red cross, which reads as a failure. Save `[!]` for a competitor's column."
+    }
+  ],
+  "related": [
+    {
+      "name": "table",
+      "when": "a dense feature-by-plan matrix with many rows, not a few highlighted features"
+    },
+    {
+      "name": "verdict-grid",
+      "when": "options scored on shared criteria, not priced tiers"
+    },
+    {
+      "name": "cards-grid",
+      "when": "parallel items with no price and no shared feature checklist"
+    },
+    {
+      "name": "decision",
+      "when": "the slide recommends one option outright rather than presenting a price ladder"
+    },
+    {
+      "name": "big-number",
+      "when": "a single headline price, not a tiered comparison"
+    }
+  ],
+  "variantDocs": {
+    "two": {
+      "label": "two",
+      "summary": "A pair of plans, head to head.",
+      "sample": "<!-- @meta{pricing, class=two} -->\n\n## two sets a pair of plans head to head.\n\n- Self-serve `$49 / mo`\n  - [x] Wider columns, more feature rows\n  - [/] The gap that motivates upgrading\n  - The simple path.\n- Enterprise `Custom`\n  - [x] Everything in self-serve\n  - [x] The rows that close deals\n  - The guided path.\n"
+    },
+    "four": {
+      "label": "four",
+      "summary": "The whole ladder, compact.",
+      "sample": "<!-- @meta{pricing, class=four compact} -->\n\n## four compact fits the whole ladder.\n\n- Free `$0`\n  - [x] One seat\n  - [/] The rest\n  - For trying.\n- Team `$29`\n  - [x] Five seats\n  - [/] SSO\n  - For starting.\n- Growth `$49` *Most popular*\n  - [x] SSO\n  - [/] Support\n  - For scaling.\n- Enterprise `Custom`\n  - [x] Everything\n  - [x] Support\n  - For fleets.\n"
+    }
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Writing the ribbon marker as `**Most popular**` (bold) instead of `*Most popular*` (single asterisk).",
+      "fix": "The ribbon is CSS-targeted at `li > em` specifically — `*…*` parses to `<em>`. A `**bold**` marker parses to `<strong>` instead and triggers neither the ribbon nor the accent-elevated card styling."
+    },
+    {
+      "mistake": "Adding a state marker (`[x]`/`[/]`/`[-]`) to the final \"who it's for\" line.",
+      "fix": "The audience line is styled by its POSITION — the nested list's `:last-child` — not by being marker-less; adding a marker doesn't move the pinned-bottom, meta-color treatment, it just puts a check (and, for `[/]`, a strike) in front of it, so the line ends up looking like a feature row instead of a plain caption."
+    }
+  ],
+  "variantDecisionRule": [
+    {
+      "variant": "default",
+      "useWhen": "Three tiers is the natural width for a plans slide — good/better/best."
+    },
+    {
+      "variant": "two",
+      "useWhen": "A straight head-to-head between exactly two plans — self-serve vs. enterprise, free vs. paid."
+    },
+    {
+      "variant": "four",
+      "useWhen": "The whole ladder needs to be visible at once — compact enough to still read at four columns."
+    }
+  ],
+  "showcase": {
+    "featured": true
+  },
+  "specimenVoice": true,
+  "pane": {
+    "side": false,
+    "stack": false
+  },
+  "venueCapacity": {
+    "axis": "item",
+    "at": "wide",
+    "byWords": {
+      "6": {
+        "laptop": 3,
+        "huddle": 3,
+        "conference": 3,
+        "hall": 3
+      },
+      "12": {
+        "laptop": 3,
+        "huddle": 3,
+        "conference": 3,
+        "hall": 3
+      }
+    }
+  },
+  "gesture": {
+    "archetype": "grid"
+  },
+  "inlineReads": [
+    {
+      "selector": "ul > li > em",
+      "effect": "meaning",
+      "reads": "The tier's ribbon: its text is drawn as the corner tab, and the tier is raised as the recommended one."
+    }
+  ]
+}

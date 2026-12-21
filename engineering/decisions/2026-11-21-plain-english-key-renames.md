@@ -178,7 +178,7 @@ the key):
 - **Engine.** `lib/core/resolve-marks.js` (rename it `resolve-chart-finish.js`, and add a `color-intensity` reader or
   one resolver for both), `lib/core/surface-registers.js`, `lib/core/front-matter-key.js`,
   `lib/integrations/markdown-it/plugins.js`, `lib/runtime/index.js`, `lib/export/player-core.mjs`,
-  `lib/transformers/prose-projection.mjs`, `lib/components/index.js`.
+  `lib/transformers/prose-projection.mjs`, `lib/layouts/index.js`.
 - **CSS.** `tools/build-marks-css.js` (generates the finish rules from each chart manifest's `kernel.marks`; rename the
   generator and its output classes), `tools/build-css.js` (its ordering comment), `lib/base/base.tokens.css`
   (§ STATUS reads the intensity class).

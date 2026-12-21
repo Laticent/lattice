@@ -43,7 +43,7 @@ const REPORT = path.join(ROOT, '.scratch', 'conformance-render', 'report.json');
 const MATRIX = process.env.CONFORMANCE_RENDER === '1';
 
 // Every component by name, the plugins' kinds included (`loadAll`).
-const MANIFESTS = new Map(require('../../../lib/components').loadAll().map((m) => [m.name, m]));
+const MANIFESTS = new Map(require('../../../lib/layouts').loadAll().map((m) => [m.name, m]));
 const manifest = (name) => {
   const m = MANIFESTS.get(name);
   if (!m) throw new Error(`no manifest for ${name}`);

@@ -652,7 +652,7 @@ deck, and it shipped two live bugs. The record, with the numbers, is
   element count it fits at `laptop` / `huddle` / `conference` / `hall` (measured at a wide
   @size by `tools/calibrate-capacity.js`), or one sentence saying why it has no count budget
   (a chart scales to its box; a title has nothing to count). Its `.docs.md` prints it on a
-  "**By venue**" line, and `dist/docs/components.pick.md` has a `by venue` column, so you can
+  "**By venue**" line, and `dist/docs/layouts.pick.md` has a `by venue` column, so you can
   pick a component that fits the room before you write.
 - **`lint:deck` flags it first.** `capacity-scale` names a counted component past that
   budget at the deck's scale, and a `code` block past the pane's scaled line or column

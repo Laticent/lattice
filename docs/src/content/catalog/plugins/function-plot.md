@@ -19,7 +19,7 @@ reference:
     href: https://github.com/Laticent/lattice/blob/main/examples/plugin-system-phase-b.md
     note: Plots beside their equations, including what happens when one fails.
   - label: The math slide
-    href: /components/math/math/
+    href: /layouts/math/math/
     note: Its canvas variant puts an equation beside its plot.
   - label: function-plot's own docs
     href: https://mauriciopoppe.github.io/function-plot/

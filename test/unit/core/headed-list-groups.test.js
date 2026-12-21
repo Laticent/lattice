@@ -18,7 +18,7 @@ const { createEngine } = require('../../../lib/engine');
 const { splitSections } = require('@laticent/ordito');
 const { headedListGroups, withGroupOrdinals } = require('../../../lib/core/split-envelope');
 const { carouselize } = require('../../../lib/core/carousel');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 
 const slideOf = (cls, body) => {
   const { html } = createEngine().render(`---\npalette: indaco\n---\n\n<!-- @meta{class=${cls}} -->\n\n${body}\n`, 'indaco');

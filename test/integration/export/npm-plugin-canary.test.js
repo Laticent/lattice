@@ -385,7 +385,7 @@ describe('npm-plugin canary: a hostile plugin reaches nothing', () => {
       const html = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : '';
       fs.rmSync(store, { recursive: true, force: true });
       if (r.status !== 0) problems.push(`${v}: the render failed: ${r.stderr}`);
-      if (!/the installed component canary-css is refused/.test(r.stderr)) problems.push(`${v}: the CLI did not refuse the sheet`);
+      if (!/the installed layout canary-css is refused/.test(r.stderr)) problems.push(`${v}: the CLI did not refuse the sheet`);
       if (html.includes(`/${v}`)) problems.push(`${v}: the address reached the export`);
       // The export in an online page, with the ungated sheet as the witness.
       const leaked = await absent({ launch: plainLaunch, walled: (b) => openDoc(b, main, html), unwalled: (b) => openDoc(b, witness, control(witness, v)), expect: [v] });

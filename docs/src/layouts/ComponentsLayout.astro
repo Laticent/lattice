@@ -73,7 +73,7 @@ const canonical = canonicalUrl(Astro.site, Astro.url.pathname);
 
 		<div class="csub">
 			<button class="cnav-toggle" id="cnav-toggle" type="button" aria-controls="cnav-aside" aria-expanded="false">
-				<span class="cnav-toggle-bars"></span> Components
+				<span class="cnav-toggle-bars"></span> Layouts
 			</button>
 			<slot name="subbar" />
 		</div>
@@ -90,7 +90,7 @@ const canonical = canonicalUrl(Astro.site, Astro.url.pathname);
 
 		<!-- Nav wiring. The site nav + palette/light-dark controls + mobile menu
 		     all live in the shared <SiteHeader> island now. This block keeps only
-		     the component-reference left-nav drawer (the .csub "Components"
+		     the component-reference left-nav drawer (the .csub "Layouts"
 		     toggle), which is specific to this layout. -->
 		<script is:inline>
 			(function () {

@@ -16,7 +16,7 @@ summary: >
 
 # A label column, and the two questions a reader actually asks
 
-**Scope**: `lib/components/chart/_chart-family/svg-label.js` (the shared label
+**Scope**: `lib/layouts/chart/_chart-family/svg-label.js` (the shared label
 kernel), `quadrant.transform.js`, `scatter.transform.js`,
 `chart-family.css` § Label leaders.
 
@@ -312,7 +312,7 @@ committed-golden freshness step is its only watcher.
 
 **`bench:check`'s `charts` row has been recording nothing since 2026-09-06.** It
 reports `WORKLOAD CHANGED (re-bless)` — 15 slides blessed against 22 rendered —
-because `lib/components/chart/chart.gallery.md` grew by seven members at
+because `lib/layouts/chart/chart.gallery.md` grew by seven members at
 `7ab03b4` (#2080) and `test/benchmark/baseline.json` was last blessed at
 `e745307` (2026-09-02), before it. This branch does not touch that deck, and its
 other two rows are inside the band (−6.3% and −9.9%), so the baseline is NOT

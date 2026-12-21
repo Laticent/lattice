@@ -9,8 +9,8 @@ const { checkMediaReachIns } = require('../../../tools/check-ownership.js');
 
 const tree = (css) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'reach-'));
-  fs.mkdirSync(path.join(root, 'lib', 'components', 'x'), { recursive: true });
-  fs.writeFileSync(path.join(root, 'lib', 'components', 'x', 'x.styles.css'), css);
+  fs.mkdirSync(path.join(root, 'lib', 'layouts', 'x'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'lib', 'layouts', 'x', 'x.styles.css'), css);
   return root;
 };
 
@@ -32,6 +32,6 @@ test('a host that hides the title fails; a property set on the figure passes', (
 
 test('a stale sanction fails', () => {
   const errors = [];
-  checkMediaReachIns(errors, [{ file: 'lib/components/x/x.styles.css', why: 'reason' }], tree('section.x { color: red; }'));
+  checkMediaReachIns(errors, [{ file: 'lib/layouts/x/x.styles.css', why: 'reason' }], tree('section.x { color: red; }'));
   assert.match(errors.join('\n'), /stale SANCTIONED_MEDIA_REACH_INS/);
 });

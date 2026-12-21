@@ -30,7 +30,7 @@ LPM covers **in-tree** plugins: folders under `lib/plugins/`, resolved at build 
 from a zip (the Studio Library, `lattice packages add`) and a plugin from npm are later channels
 (§10); their manifest is this one, and what they may carry is narrower.
 
-A plugin is **not** a layout. A layout lives in `lib/components/`, and a layout that is
+A plugin is **not** a layout. A layout lives in `lib/layouts/`, and a layout that is
 designed around a plugin declares it in its own manifest:
 
 ```jsonc

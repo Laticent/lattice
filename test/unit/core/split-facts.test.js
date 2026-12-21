@@ -13,7 +13,7 @@
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
 const { splitFactsFor, treatmentViolations, TREATMENTS } = require('../../../lib/core/split-facts');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
@@ -94,7 +94,7 @@ describe('core: treatmentViolations — the invariants prose cannot enforce', ()
 });
 
 describe('core: the oracle covers the real catalog', () => {
-  const manifests = loadAll(path.join(ROOT, 'lib', 'components'));
+  const manifests = loadAll(path.join(ROOT, 'lib', 'layouts'));
 
   test('every shipped component has a §0c treatment placed', () => {
     const unplaced = manifests.filter((m) => !TREATMENTS[m.name]).map((m) => m.name);

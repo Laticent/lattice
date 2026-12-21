@@ -1,0 +1,264 @@
+{
+  "$schema": "../../manifest.schema.json",
+  "name": "closing",
+  "adapt": {
+    "mode": "reflow",
+    "priority": [
+      "heading",
+      "subtitle",
+      "eyebrow"
+    ]
+  },
+  "purpose": "anchor",
+  "frame": "bookend",
+  "chrome": { "pagination": false },
+  "coda": { "claims": ["blockquote", "trailing-paragraph"] },
+  "content": "prose",
+  "tags": [
+    "summary",
+    "takeaway",
+    "board-deck"
+  ],
+  "searchTerms": ["thank you", "thanks", "end", "summary", "conclusion", "goodbye", "wrap up"],
+  "description": "Final slide. Dark canvas mirror of title.",
+  "variants": [
+    "qr",
+    "index",
+    "spectrum",
+    "cover-masthead",
+    "cover-ledger",
+    "cover-column",
+    "cover-label",
+    "cover-stage",
+    "cover-frame",
+    "cover-poster"
+  ],
+  "variantAxes": [
+    {
+      "label": "Ending",
+      "exclusive": true,
+      "members": [
+        "qr",
+        "index"
+      ]
+    },
+    {
+      "label": "Composition",
+      "exclusive": true,
+      "members": [
+        "cover-masthead",
+        "cover-ledger",
+        "cover-column",
+        "cover-label",
+        "cover-stage",
+        "cover-frame",
+        "cover-poster"
+      ]
+    }
+  ],
+  "slots": {
+    "heading": {
+      "selector": "h2",
+      "match": { "kind": "heading", "level": [1, 2] },
+      "required": true,
+      "description": "Closing line — takeaway, thank-you, or call to action. Capped at `--measure-bookend-heading` (16em ≈ 33 characters), mirroring title; `text-wrap: balance` evens the lines. Override the token in front-matter `style:` — never hand-break with `<br>`."
+    },
+    "eyebrow": {
+      "selector": "p > code",
+      "match": { "kind": "code-line" },
+      "required": false,
+      "description": "Optional category label."
+    },
+    "subtitle": {
+      "selector": "p",
+      "match": { "kind": "paragraph" },
+      "required": false,
+      "description": "Optional supporting line. Capped at `--measure-bookend-lede` (26em ≈ 56 characters) — a reading measure, so a two-clause sign-off holds together instead of running the frame's ~90 characters. A trailing list's rows take the same measure."
+    }
+  },
+  "skeleton": "<!-- @meta{closing} -->\n\n## Closing takeaway or call to action\n\n`Optional eyebrow`\n",
+  "anatomyBlock": "closing-bookend",
+  "sample": "<!-- @meta{closing, class=silent} -->\n\n## The closing mirrors the title — dark canvas, one last claim.\n\n`anchor · closing`\n",
+  "whenToUse": [
+    {
+      "body": "Last slide of every deck. Restates the takeaway or call-to-action. Drops the page number and keeps the deck's header and footer, by the anchor-chrome rule (engineering/decisions/2026-11-08-anchor-chrome.md) — the dark canvas signals \"we're done.\" Add `spectrum` (mirrors `title`'s) when the deck itself is built on a multi-step color story worth echoing on the way out. The deck's `cover-layout: light` register repaints the front and back cover together on the deck's light canvas, in both color modes (`cover-light`; a slide opts out with `cover-inverse`). `light` alone sets a scheme and keeps the dark panel (lib/base/base.registers.docs.md § cover). Seven cover compositions (`cover-masthead`, `cover-ledger`, `cover-column`, `cover-label`, `cover-stage`, `cover-frame`, `cover-poster`) set how the heading block sits; the deck writes one with the same register's second word (`cover-layout: light column`) so both covers match, and `cover-centered` keeps one slide centered. A `cover-stage` or `cover-poster` heading holds about 60 characters; a longer one grows down from the top of the frame and overflows at the foot."
+    },
+    {
+      "title": "Last slide of every deck",
+      "body": "Closes the bookend pair with title. Restates the takeaway, the call to action, or the next-steps line. The dark canvas tells the audience visually that the presentation is over."
+    },
+    {
+      "title": "Single takeaway line",
+      "body": "The h2 is the slide. Keep it to one editorial line that summarizes the whole deck or names the action the audience should take. The eyebrow can carry a sub-line or link."
+    },
+    {
+      "title": "Accent modifier for emphasis",
+      "body": "Pair with the universal `accent` modifier to recolor the focal heading. Useful when the closing line is a quote or a key decision the deck has been building toward."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Multi-line heading",
+      "body": "Keep the closing line to one editorial sentence. The layout is centered and large — two-line closings get cramped and lose impact."
+    },
+    {
+      "title": "Header or footer overrides",
+      "body": "Don't blank the footer with an empty `footer=\"\"` in the closing's record: it is the deck's standing note (a \"Confidential\", a copyright), and the last slide is often the one left on screen. Drop it on purpose with `no-footer`, or every band with `silent`."
+    },
+    {
+      "title": "Mid-deck closing",
+      "body": "If the audience needs a strong statement mid-deck, use `big-number` or `content` with the `dark` modifier. Reserving closing for the final slide preserves its bookend role."
+    }
+  ],
+  "related": [
+    {
+      "name": "title",
+      "when": "opens the deck — same dark-bookend chrome"
+    },
+    {
+      "name": "divider",
+      "when": "mid-deck section breaks — same dark canvas"
+    },
+    {
+      "name": "big-number",
+      "when": "single emphatic statement mid-deck without the bookend signal"
+    }
+  ],
+  "commonMistakes": [
+    {
+      "mistake": "Eyebrow written as bold or plain text instead of inline code.",
+      "fix": "The eyebrow match is `h2 + p:has(> code:only-child)` — wrap it in backticks immediately after the heading; without the code span it falls through to the general italic subtitle rule instead of the eyebrow lifted above the heading."
+    },
+    {
+      "mistake": "The subtitle paragraph is authored before the eyebrow paragraph instead of after it.",
+      "fix": "The eyebrow match is an immediate-next-ELEMENT-sibling selector (`h2 + p:has(> code:only-child)`) — keep the source order heading → eyebrow → subtitle."
+    },
+    {
+      "mistake": "In the `index` variant, the leading reference key isn't wrapped in inline code, e.g. `docs — the component catalog` instead of leading with a backtick-wrapped key.",
+      "fix": "The `index` variant's mono reference-key styling (`section.closing.index :is(ul,ol) li code`) only applies to an actual `<code>` element — wrap the leading key in backticks so it renders as a mono chip, not plain text."
+    },
+    {"mistake": "A `qr` closing with a long heading and a subtitle on a wide slide at `venue: hall`, or with `cover-poster` on a square.", "fix": "The dock takes about a quarter of the slide's width, and the code never shrinks below its venue floor, so a three-line heading plus a subtitle overflows at hall and the export reports it. Keep a `qr` closing to a short heading and the caption, or drop the subtitle."},
+    {"mistake": "A `> …` key insight or a below-note on this slide.", "fix": "Anchors take no closing beat (2026-11-20): a `> …` here is not drawn as a Key Insight panel, and `lattice lint` flags it (`block-unsupported`). Put the takeaway on the content slide it sums up."}
+  ],
+  "variantDecisionRule": [
+    {
+      "variant": "default",
+      "useWhen": "A single-sentence takeaway or call-to-action closes the deck — the common case."
+    },
+    {
+      "variant": "qr",
+      "useWhen": "The audience should leave with a scannable link (docs URL, contact card) rather than just a text call-to-action. The code has one place on every closing: on a wide slide a fixed dock at the right, centered on the slide's height, with the copy beside it; on a square, tall or strip slide it stacks under the copy, above the footer. Every cover composition keeps its own layout beside it. A copy that does not fit above the code on a narrow slide moves its message to a page of its own, and the eyebrow, heading and code stay together on the cover."
+    },
+    {
+      "variant": "index",
+      "useWhen": "The closing is a reference/see-also list of multiple next steps or resources, not a single takeaway sentence. On a square, tall or strip slide its rows read at body size, not lede size: five two-line rows at lede size ran past the footer on a phone square. It is the one closing that splits: a list that still does not fit becomes an accent cover and its rows over as many pages as they need (`split.onlyVariant`). Any other closing stays one slide, however long."
+    },
+    {
+      "variant": "spectrum",
+      "useWhen": "`title` also carries `spectrum` — closes the bookend pair with the same generated gradient bar, echoing the deck's own multi-step color story one last time."
+    },
+    {
+      "variant": "cover-masthead",
+      "useWhen": "A heavy rule over the title, set left: the editorial cover. Usually set deck-wide with `cover-layout: masthead`, so the front cover matches."
+    },
+    {
+      "variant": "cover-ledger",
+      "useWhen": "A small-caps title over a double rule: the annual-report cover. Usually set deck-wide with `cover-layout: ledger`, so the front cover matches."
+    },
+    {
+      "variant": "cover-column",
+      "useWhen": "An accent column at the right edge, clear of the chrome bands; the title is set left and wraps short of it. Usually set deck-wide with `cover-layout: column`, so the front cover matches."
+    },
+    {
+      "variant": "cover-label",
+      "useWhen": "A gallery wall label: the title in the slide-title size, low on the left, under a hairline, with a quiet caption. Usually set deck-wide with `cover-layout: label`, so the front cover matches."
+    },
+    {
+      "variant": "cover-stage",
+      "useWhen": "The title at stage size, centered: the display role, for a keynote room. Usually set deck-wide with `cover-layout: stage`, so the front cover matches."
+    },
+    {
+      "variant": "cover-frame",
+      "useWhen": "The title boxed in a keyline that follows the theme's rule weight and style. Usually set deck-wide with `cover-layout: frame`, so the front cover matches."
+    },
+    {
+      "variant": "cover-poster",
+      "useWhen": "A giant title set left, heavy and tight: the poster cover. Usually set deck-wide with `cover-layout: poster`, so the front cover matches."
+    }
+  ],
+  "variantDocs": {
+    "spectrum": {
+      "label": "spectrum",
+      "summary": "Mirrors title's generated gradient bar — the deck's color story, one last time.",
+      "sample": "<!-- @meta{closing, class=silent spectrum} -->\n\n## The closing echoes the same six-step spectrum.\n\n`Closing · spectrum`\n"
+    },
+    "qr": {
+      "label": "qr",
+      "summary": "Scan to take the deck with you.",
+      "sample": "<!-- @meta{closing, class=qr} -->\n\n`closing qr`\n\n## Leave a scannable takeaway behind.\n\n- https://laticent.io/components/closing\n- Scan to open `caption`\n"
+    },
+    "index": {
+      "label": "index",
+      "summary": "Ends on a reference list — see also, next steps.",
+      "sample": "<!-- @meta{closing, class=silent index} -->\n\n## Where to go next.\n\n`Next steps`\n\n- `docs` — the component catalog and authoring contracts\n- `gallery` — every layout rendered in light and dark\n- `studio` — compose and preview a deck in the browser\n"
+    },
+    "cover-masthead": {
+      "label": "cover-masthead",
+      "summary": "A heavy rule over the title, set left.",
+      "sample": "<!-- @meta{closing, class=silent cover-masthead} -->\n\n## The back cover composes as a masthead.\n\n`anchor · closing · cover-masthead`\n"
+    },
+    "cover-ledger": {
+      "label": "cover-ledger",
+      "summary": "A small-caps title over a double rule.",
+      "sample": "<!-- @meta{closing, class=silent cover-ledger} -->\n\n## The back cover composes as a ledger.\n\n`anchor · closing · cover-ledger`\n"
+    },
+    "cover-column": {
+      "label": "cover-column",
+      "summary": "An accent column at the right edge, the title set left.",
+      "sample": "<!-- @meta{closing, class=silent cover-column} -->\n\n## The back cover composes as a column.\n\n`anchor · closing · cover-column`\n"
+    },
+    "cover-label": {
+      "label": "cover-label",
+      "summary": "A gallery wall label: a smaller title low on the left under a hairline.",
+      "sample": "<!-- @meta{closing, class=silent cover-label} -->\n\n## The back cover composes as a label.\n\n`anchor · closing · cover-label`\n"
+    },
+    "cover-stage": {
+      "label": "cover-stage",
+      "summary": "A stage-size centered title.",
+      "sample": "<!-- @meta{closing, class=silent cover-stage} -->\n\n## Thank you.\n\n`anchor · closing · cover-stage`\n"
+    },
+    "cover-frame": {
+      "label": "cover-frame",
+      "summary": "The title boxed in a keyline.",
+      "sample": "<!-- @meta{closing, class=silent cover-frame} -->\n\n## The back cover composes as a frame.\n\n`anchor · closing · cover-frame`\n"
+    },
+    "cover-poster": {
+      "label": "cover-poster",
+      "summary": "A giant title set left.",
+      "sample": "<!-- @meta{closing, class=silent cover-poster} -->\n\n## Make it yours.\n\n`anchor · closing · cover-poster`\n"
+    }
+  },
+  "specimenVoice": true,
+  "excludes": [
+    "accent",
+    "compact"
+  ],
+  "pane": {
+    "side": false,
+    "stack": false
+  },
+  "venueCapacity": {
+    "none": "A bookend: one heading and a line or two, with no repeated element to count."
+  },
+  "gesture": {
+    "archetype": "statement"
+  },
+  "split": {
+    "strategy": "cover-paginate",
+    "axis": "item",
+    "perPage": 1,
+    "onlyVariant": "index",
+    "otherwise": { "strategy": "lede-page", "note": "Any other closing whose message overflows the page (measured) keeps its eyebrow and heading and gives the message a page of its own after it, on the same canvas (owner, 2026-11-16, \"lede page, all\"; fit-everywhere-model.md §25). lib/core/carousel.js lede-page." },
+    "note": "Only the `index` variant splits (owner, 2026-11-13): a see-also list that overflows becomes an accent cover and its own rows paginated. Any other closing, one line or two, never splits (onlyVariant). lib/core/carousel.js cover-paginate."
+  }
+}

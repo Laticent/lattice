@@ -38,9 +38,9 @@ Pages viewed: light p1-p7 (+dark p1-p5 in detail)
 **Re-score:** Maker 4/10 REWORK confirmed. The h2→h1 CSS fix is a one-line change that restores centering and max-width. But the FULL fix requires two additional changes: adding the eyebrow `order:-1` reorder (matching title's pattern) and updating `base.modifiers.css` h2→h1 consistency. The dark-cascade bleed is a cross-cutting issue, not closingspecific.
 
 Final top fixes:
-  1. `lib/components/anchor/closing/closing.styles.css:13`: change `section.closing h2` → `section.closing h1` (restores text-align:center, max-width, margin:0 auto). Verify intent on font-size: the h2 rule used `--fs-h2` (28pt) while base h1 uses `--fs-h1` (48pt) — decide which is correct for the bookend; if parity with title is intended, drop the font-size override entirely and let base h1 rule stand at 48pt.
-  2. `lib/components/anchor/closing/closing.styles.css`: add `section.closing h1 + p:has(> code:only-child) { order:-1; margin:0 0 0.3125cqi 0; }` with matching `> code` eyebrow style (tracked uppercase, `--fs-meta`, `font-style:normal`) — matching the title pattern exactly.
-  3. `lib/components/anchor/closing/closing.docs.md` (Anatomy): correct the anatomy to show eyebrow above h1 (it will be visually above after fix 2), and remove or clarify the `── accent ──` line.
+  1. `lib/layouts/anchor/closing/closing.styles.css:13`: change `section.closing h2` → `section.closing h1` (restores text-align:center, max-width, margin:0 auto). Verify intent on font-size: the h2 rule used `--fs-h2` (28pt) while base h1 uses `--fs-h1` (48pt) — decide which is correct for the bookend; if parity with title is intended, drop the font-size override entirely and let base h1 rule stand at 48pt.
+  2. `lib/layouts/anchor/closing/closing.styles.css`: add `section.closing h1 + p:has(> code:only-child) { order:-1; margin:0 0 0.3125cqi 0; }` with matching `> code` eyebrow style (tracked uppercase, `--fs-meta`, `font-style:normal`) — matching the title pattern exactly.
+  3. `lib/layouts/anchor/closing/closing.docs.md` (Anatomy): correct the anatomy to show eyebrow above h1 (it will be visually above after fix 2), and remove or clarify the `── accent ──` line.
   4. `lib/base/base.modifiers.css:77-78` + `145-146`: audit all `section.closing h2 + p` / `section.closing p:has(> code:only-child):has(+ h2)` rules to ensure they're covered for h1 consistently (most already are, but confirm after CSS fix).
 
 ---
@@ -68,8 +68,8 @@ Pages viewed: light p1-p6 (+dark p1-p4 in detail)
 
 Final top fixes:
   1. Investigate why `section.title { border-top:none; }` fails to suppress the spectrum border in `indaco-dark` / `cuoio-dark` rendered galleries (cascade race between Marp's own scaffold injecting a `border-image` post-theme in dark mode, or `color-scheme:dark` at `:root` triggering a re-evaluation path). File in `engineering/gotchas.md` once root cause is confirmed.
-  2. `lib/components/anchor/title/title.docs.md` (Anatomy): remove `── accent ──` line or add an `<hr>` example slide to the gallery that demonstrates the feature.
-  3. `lib/components/anchor/title/title.manifest.json` (skeleton): replace the three explicit suppression directives with `<!-- _class: title silent -->` to align with the sample and the recommended authoring pattern.
+  2. `lib/layouts/anchor/title/title.docs.md` (Anatomy): remove `── accent ──` line or add an `<hr>` example slide to the gallery that demonstrates the feature.
+  3. `lib/layouts/anchor/title/title.manifest.json` (skeleton): replace the three explicit suppression directives with `<!-- _class: title silent -->` to align with the sample and the recommended authoring pattern.
 
 ---
 
@@ -94,8 +94,8 @@ Pages viewed: light p1-p7 (+ dark p2, p5 from earlier rasterize)
 
 Final top fixes:
   1. (Shared) Investigate dark-theme spectrum top-border bleed — same fix needed as title.
-  2. `lib/components/anchor/divider/divider.docs.md` (Anatomy): remove the `── accent ──` line — no `<hr>` is ever authored on divider slides, and the CSS provides no accent-rule override (would render as spectrum-colored via base rule, not accent-colored as the `──` implies).
-  3. `lib/components/anchor/divider/divider.docs.md` (Slots): optionally document that `h2` is also styled at `--fs-h2` scale (or remove the h2 rule if it was unintentional).
+  2. `lib/layouts/anchor/divider/divider.docs.md` (Anatomy): remove the `── accent ──` line — no `<hr>` is ever authored on divider slides, and the CSS provides no accent-rule override (would render as spectrum-colored via base rule, not accent-colored as the `──` implies).
+  3. `lib/layouts/anchor/divider/divider.docs.md` (Slots): optionally document that `h2` is also styled at `--fs-h2` scale (or remove the h2 rule if it was unintentional).
 
 ---
 
@@ -126,8 +126,8 @@ Pages viewed: light p1-p8 (+dark p4 spot-check)
 - **MISSED:** The `section.subtopic p` CSS rule (line 11) also creates an issue with the "See also" last gallery slide (p7/p8): that slide uses a list element under a closing slide, so subtopic p rule would not affect it. But any plain paragraph authored on a subtopic slide (e.g. a link, a note) would render at `--fs-message` (21pt) which may be unexpectedly large. Minor.
 
 Final top fixes:
-  1. `lib/components/anchor/subtopic/subtopic.docs.md` (Anatomy) and `subtopic.manifest.json` (slots): either add a `subtitle` slot entry for `p` (selector, description "one-line orientation"), or remove the "One-line orientation" line from the anatomy diagram. If adding the slot, add a gallery slide demonstrating it.
-  2. `lib/components/anchor/subtopic/subtopic.styles.css`: investigate whether a small `padding-top` reduction or `margin-top: auto` on the content group can pull the cluster ~5% toward true optical center (currently occupies 45-55% vertical range, ideally 40-50%).
+  1. `lib/layouts/anchor/subtopic/subtopic.docs.md` (Anatomy) and `subtopic.manifest.json` (slots): either add a `subtitle` slot entry for `p` (selector, description "one-line orientation"), or remove the "One-line orientation" line from the anatomy diagram. If adding the slot, add a gallery slide demonstrating it.
+  2. `lib/layouts/anchor/subtopic/subtopic.styles.css`: investigate whether a small `padding-top` reduction or `margin-top: auto` on the content group can pull the cluster ~5% toward true optical center (currently occupies 45-55% vertical range, ideally 40-50%).
 
 ---
 

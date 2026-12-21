@@ -304,7 +304,7 @@ export function CommandMenu({
 					),
 					showWalkthrough && playgroundHref != null && (
 						<CommandGroup heading="Playground" key="walk">
-							<CommandItem value="start-walkthrough" description="Opens the Playground and walks through every component, one by one." onSelect={() => go(`${playgroundHref}${playgroundHref.includes('?') ? '&' : '?'}view=read`)}>
+							<CommandItem value="start-walkthrough" description="Opens the Playground and walks through every layout, one by one." onSelect={() => go(`${playgroundHref}${playgroundHref.includes('?') ? '&' : '?'}view=read`)}>
 								<Play />
 								Start walkthrough
 							</CommandItem>

@@ -40,7 +40,7 @@ anchors). Both are binding; the split tells you *where the enforcement lives*.
 ### #6 — Before authoring any `<!-- @meta{X} -->` slide
 
 - **#6 — Before authoring any `<!-- @meta{X} -->` slide**, in the SAME turn open
-  `lib/components/<bucket>/X/X.docs.md` (a chart kind:
+  `lib/layouts/<bucket>/X/X.docs.md` (a chart kind:
   `lib/plugins/chart-family/kinds/X/X.docs.md`) AND grep
   `test/integration/baseline-decks/gallery.md` for a live example (base
   modifiers → `lib/base/base.docs.md`).

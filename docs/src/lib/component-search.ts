@@ -20,9 +20,9 @@ import { buildIntentIndex, confidenceFor, type IntentIndex, scoreIntent } from '
 export type CatalogItem = {
 	name: string;
 	bucket: string;
-	function: string;
-	form: string;
-	substance: string;
+	purpose: string;
+	frame: string;
+	content: string;
 	family: string;
 	familyLabel: string;
 	description: string;
@@ -34,10 +34,10 @@ export type CatalogItem = {
 	 *  term finds its parent component in the add-slide gallery. Optional: surfaces that
 	 *  don't care about variants (the playground picker) simply omit it. */
 	variants?: string[];
-	/** The manifest's "use this when…" prose. Measured as the second most valuable
-	 *  intent signal after `description` (~7 points of recall on real slide prose), so
-	 *  it is carried to the client even though browse-mode never renders it. */
-	purpose?: string;
+	/** The manifest's "use this when…" lead line (the untitled first `whenToUse` entry). Measured as
+	 *  the second most valuable intent signal after `description` (~7 points of recall on real slide
+	 *  prose), so it is carried to the client even though browse-mode never renders it. */
+	lead?: string;
 };
 
 export type LensOrder = { key: string; label: string };
@@ -45,7 +45,7 @@ export type Lens = { id: string; label: string; field: string | null; order: Len
 export type Group = { key: string; label: string; items: CatalogItem[] };
 
 const hay = (it: CatalogItem) =>
-	`${it.name} ${it.tags.join(' ')} ${(it.variants ?? []).join(' ')} ${it.familyLabel} ${it.bucket} ${it.function} ${it.substance} ${it.description}`.toLowerCase();
+	`${it.name} ${it.tags.join(' ')} ${(it.variants ?? []).join(' ')} ${it.familyLabel} ${it.bucket} ${it.purpose} ${it.content} ${it.description}`.toLowerCase();
 
 // Rank a substring hit: name beats tag beats family/bucket beats description.
 function subScore(it: CatalogItem, q: string): number {
@@ -59,7 +59,7 @@ function subScore(it: CatalogItem, q: string): number {
 	if ((it.variants ?? []).some((t) => t.toLowerCase() === q)) return 3.25;
 	if (it.tags.some((t) => t.toLowerCase().includes(q))) return 3.5;
 	if ((it.variants ?? []).some((t) => t.toLowerCase().includes(q))) return 4; // a variant look (e.g. "insight")
-	if (`${it.familyLabel} ${it.bucket} ${it.function} ${it.substance}`.toLowerCase().includes(q)) return 5;
+	if (`${it.familyLabel} ${it.bucket} ${it.purpose} ${it.content}`.toLowerCase().includes(q)) return 5;
 	return 6; // description only
 }
 
@@ -79,7 +79,7 @@ export function matchReason(hit: RankedHit, q: string): MatchReason | null {
 	if (s <= 2) return 'name';
 	if (s === 3) return 'tag';
 	if (s === 4) return 'look';
-	// Level 5 is the bucket, function, substance or family label: a category, not the family pill.
+	// Level 5 is the bucket, purpose, content or family label: a category, not the family pill.
 	if (s === 5) return 'category';
 	// `subScore`'s last level is a fall-through, not a check: the substring pass matches the
 	// fields JOINED, so "ownership onboarding" finds `actors` across two adjacent tags. Say

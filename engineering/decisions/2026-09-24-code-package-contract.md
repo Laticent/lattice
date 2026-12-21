@@ -26,7 +26,7 @@ and where does it run?**
 
 ## 2. What the shipped transforms need (measured 2026-09-24)
 
-Re-derived with a `require` scan of `lib/components/*/*/*.transform.js`, `_`-prefixed
+Re-derived with a `require` scan of `lib/layouts/*/*/*.transform.js`, `_`-prefixed
 folders excluded: 28 transforms, requiring 31 distinct modules between them (about 27
 engine helpers; the rest are map basemap data and the shared QR-card module). The top of
 the list, by how many transforms import each:

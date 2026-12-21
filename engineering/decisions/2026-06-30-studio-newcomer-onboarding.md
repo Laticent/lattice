@@ -90,7 +90,7 @@ improvements:
   components, so valid components (`split-compare`, `list-steps`, and ~40 others)
   were false-flagged as "unknown" on a perfectly good deck — including the welcome
   deck. The Studio already receives the full catalog (`components` prop, from
-  `dist/docs/components.json`); the known set now derives from it, with `KNOWN` kept
+  `dist/docs/layouts.json`); the known set now derives from it, with `KNOWN` kept
   only as an offline fallback.
 
 ## Scope / non-goals

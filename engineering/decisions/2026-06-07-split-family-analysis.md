@@ -111,14 +111,14 @@ verdict sibling.
 3. **Manifest/slots** — one `split-panel.manifest.json` with `variantDocs` for
    metric/quote/steps/watermark/mirror. Confirm the schema/validator supports
    **per-variant slots** (metric's `unit`/`metric`/`context`, quote's
-   `quotation`/`cite`, etc.); extend `lib/components/index.js` validation if not.
+   `quotation`/`cite`, etc.); extend `lib/layouts/index.js` validation if not.
    This is the one open unknown to resolve first.
 4. **Migrate decks (hard break).** `split-brief → split-panel`,
    `split-metric → split-panel metric`, `split-steps → split-panel steps`,
    `split-statement → split-panel quote`, `split-list → split-panel watermark`.
    Heaviest blast radius in the project: `split-metric` and `split-statement`
    are ~14 in-repo decks each (~32 deck-slides) plus galleries.
-5. **`CARD_STYLE_LAYOUTS` / `SPLIT_SLOT_LAYOUTS`** in `lib/components/index.js`,
+5. **`CARD_STYLE_LAYOUTS` / `SPLIT_SLOT_LAYOUTS`** in `lib/layouts/index.js`,
    the slot-lift selector lists in all three render paths, `check-ownership`
    allow-lists, and the `noBeloNote` list — update for the renamed component.
 6. **Regenerate** css/docs/snippets/galleries; **purge** dead references (same

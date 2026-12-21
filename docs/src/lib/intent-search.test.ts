@@ -11,29 +11,29 @@ import { buildIntentIndex, confidenceFor, contentWords, scoreIntent } from './in
 // 61 near-neighbors against each other, and a toy catalog cannot show a
 // regression in that (every query would be unambiguous).
 const require = createRequire(import.meta.url);
-const manifest = require(join(process.cwd(), '..', 'dist/docs/components.json')) as {
-	components: {
+const manifest = require(join(process.cwd(), '..', 'dist/docs/layouts.json')) as {
+	layouts: {
 		name: string;
 		bucket: string;
-		function: string;
-		form: string;
-		substance: string;
+		purpose: string;
+		frame: string;
+		content: string;
 		description: string;
-		purpose?: string;
+		lead?: string;
 		tags?: string[];
 	}[];
 };
 
-const catalog: CatalogItem[] = manifest.components.map((c) => ({
+const catalog: CatalogItem[] = manifest.layouts.map((c) => ({
 	name: c.name,
 	bucket: c.bucket,
-	function: c.function,
-	form: c.form,
-	substance: c.substance,
+	purpose: c.purpose,
+	frame: c.frame,
+	content: c.content,
 	family: '',
 	familyLabel: '',
 	description: c.description ?? '',
-	purpose: c.purpose ?? '',
+	lead: c.lead ?? '',
 	tags: c.tags ?? [],
 }));
 
@@ -251,6 +251,6 @@ describe('intent search — the scoring primitives', () => {
 		// and pinning one makes the test a hostage to re-tuning rather than a guard on
 		// behavior. (My first cut pinned `compare-table` (the name at the time) and failed: the real top five leads
 		// with policy-recommendation, then q-and-a, pricing, split-compare, compare-prose.)
-		expect(hits.slice(0, 5).map((h) => h.item.function)).toContain('comparison');
+		expect(hits.slice(0, 5).map((h) => h.item.purpose)).toContain('comparison');
 	});
 });

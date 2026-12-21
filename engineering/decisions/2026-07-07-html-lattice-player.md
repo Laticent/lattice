@@ -96,7 +96,7 @@ Because we know a section *is* a `comparison`, we can emit the correct prose for
 Each bucket has a canonical prose form. This table is the contract the projection implements; each row
 is a small, testable transform, and each earns its own visual bar.
 
-Bucket membership below is taken from the authoritative manifest (`dist/docs/components.json`), not
+Bucket membership below is taken from the authoritative manifest (`dist/docs/layouts.json`), not
 from memory — an earlier draft miswired four buckets.
 
 | Bucket → components | Prose form in Read·Article |

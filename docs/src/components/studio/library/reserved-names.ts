@@ -17,7 +17,7 @@ import themeNames from '../../../../../lib/core/theme-names.js';
 // The stage catalog, not `lib/core/resolve-component.js`: resolve-component is CommonJS
 // with a `require`, which the docs DEV server can't serve over /@fs and takes the Studio
 // island down with it (astro.config.mjs). The catalog is the same generated manifest set
-// (its keys ARE `COMPONENT_NAMES`, pinned by resolve-component.test.js) and a leaf
+// (its keys ARE `LAYOUT_NAMES`, pinned by resolve-component.test.js) and a leaf
 // `module.exports` the dev shim can default-import.
 import STAGE_CATALOG from '../../../../../lib/forms/cell/masthead/stage-catalog.generated.js';
 import rename from '../../../../../lib/packages/rename.js';
@@ -32,7 +32,7 @@ import { SHIPPED_THEME_NAMES } from '../../../lib/theme-catalog.generated';
 export const RESERVED_PALETTE_NAMES: ReadonlySet<string> = new Set([...SHIPPED_THEME_NAMES, ...(themeNames as { THEME_NAMES: readonly string[] }).THEME_NAMES]);
 
 /** Every component name the engine ships. */
-export const RESERVED_COMPONENT_NAMES: ReadonlySet<string> = new Set(Object.keys(STAGE_CATALOG as Record<string, unknown>));
+export const RESERVED_LAYOUT_NAMES: ReadonlySet<string> = new Set(Object.keys(STAGE_CATALOG as Record<string, unknown>));
 
 /** The suffix a reserved name gets. The same one finishes use. */
 export const RESERVED_SUFFIX = '-custom';
@@ -52,4 +52,4 @@ export function unreservedName(reserved: ReadonlySet<string>, name: string): str
  * is scoped by its own class, so a rename that left the selectors alone would save
  * `kpi-custom` whose rules still target `.kpi`.
  */
-export const renameComponentSelectors: (css: string, from: string, to: string) => string = rename.renameComponentSelectors;
+export const renameLayoutSelectors: (css: string, from: string, to: string) => string = rename.renameLayoutSelectors;

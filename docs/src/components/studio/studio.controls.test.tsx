@@ -118,13 +118,13 @@ async function setup() {
 /** Open the Foundry pane and wait for it to actually be there. Foundry is a SECOND
  *  `React.lazy` boundary (StudioShell.tsx:113) with the same order dependence as the Editor:
  *  the first test in this file to open it pays the cold import, so a synchronous read of a
- *  control inside it — `getByRole('button', { name: /Component/ })` — failed on whichever test
+ *  control inside it — `getByRole('button', { name: /^Layout$/ })` — failed on whichever test
  *  vitest happened to run first, and passed for every later one. Explicit budget for the same
  *  reason `editorReady` carries one. */
 async function openFoundry(user: ReturnType<typeof userEvent.setup>) {
 	await user.click(screen.getByRole('button', { name: 'Lattice — workspace launcher' }));
 	await user.click(await screen.findByText('Foundry'));
-	await within(await findRegion(REGION.main, { timeout: 15000 })).findByRole('button', { name: /Component/ }, { timeout: 15000 });
+	await within(await findRegion(REGION.main, { timeout: 15000 })).findByRole('button', { name: /^Layout$/ }, { timeout: 15000 });
 }
 
 const CATALOG = [
@@ -768,20 +768,20 @@ describe('Studio — Foundry + Present dock respond', () => {
 		await waitForNotice(/Exported/);
 		// Switch to the Component tab — the REAL component studio appears (the shared
 		// header now reads the component Name + the live gate), the theme studio leaves.
-		await user.click(screen.getByRole('button', { name: /Component/ }));
-		expect(await screen.findByLabelText('Component name')).toBeInTheDocument();
+		await user.click(screen.getByRole('button', { name: /^Layout$/ }));
+		expect(await screen.findByLabelText('Layout name')).toBeInTheDocument();
 		expect(screen.queryByPlaceholderText(/Describe a look/i)).not.toBeInTheDocument();
 	});
 
 	it('Component tab: the shared header Save + Export ride the real gate', async () => {
 		const user = await setup();
 		await openFoundry(user);
-		await user.click(screen.getByRole('button', { name: /Component/ }));
+		await user.click(screen.getByRole('button', { name: /^Layout$/ }));
 		// The starter is gate-clean → the SAME header Save the theme tab uses is enabled.
 		expect(await screen.findByText(/Gate — all clear/)).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
 		// A hex literal trips the real layout gate → finding shows + Save disables.
-		fireEvent.change(screen.getByLabelText('Component CSS'), { target: { value: 'section.callout { color: #ff0000; }' } });
+		fireEvent.change(screen.getByLabelText('Layout CSS'), { target: { value: 'section.callout { color: #ff0000; }' } });
 		expect(await screen.findByText(/use a palette token/i)).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
 	});
@@ -789,7 +789,7 @@ describe('Studio — Foundry + Present dock respond', () => {
 	it('Component tab: the Manifest JSON view two-way syncs and guards invalid JSON', async () => {
 		const user = await setup();
 		await openFoundry(user);
-		await user.click(screen.getByRole('button', { name: /Component/ }));
+		await user.click(screen.getByRole('button', { name: /^Layout$/ }));
 		// Switch the manifest panel to the raw-JSON view.
 		await user.click(screen.getByRole('button', { name: 'JSON' }));
 		const json = await screen.findByLabelText('Manifest JSON');
@@ -798,7 +798,7 @@ describe('Studio — Foundry + Present dock respond', () => {
 		expect((await screen.findAllByText(/Manifest JSON is invalid/i)).length).toBeGreaterThan(0);
 		expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
 		// Valid JSON changing an axis → clean again, and the Fields view reflects it (two-way).
-		fireEvent.change(json, { target: { value: JSON.stringify({ name: 'callout', function: 'comparison', form: 'canvas', substance: 'prose', bucket: 'comparison', tags: ['a', 'b', 'c'], description: 'd', adapt: { mode: 'native' }, capacity: { sweet: 1, soft: 2, hard: 3 } }) } });
+		fireEvent.change(json, { target: { value: JSON.stringify({ name: 'callout', purpose: 'comparison', frame: 'canvas', content: 'prose', bucket: 'comparison', tags: ['a', 'b', 'c'], description: 'd', adapt: { mode: 'native' }, capacity: { sweet: 1, soft: 2, hard: 3 } }) } });
 		await user.click(screen.getByRole('button', { name: 'Fields' }));
 		// Bucket is a shadcn (Radix) Select now — open it and assert the checked option.
 		await user.click(screen.getByRole('combobox', { name: 'Bucket' }));

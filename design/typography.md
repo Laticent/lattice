@@ -113,7 +113,7 @@ Lint with `npm run lint:deck -- <file>`. If a slide overflows, cut or split it. 
 
 **Building a component.** Bind every `font-size` to a `--fs-*` token by role. Use `--fs-body` for
 anything a reader reads. Write any measure in `em`. A raw `cqi` font size fails a drift test. The
-component skill (`design/skills/component.md`) and the contract's §2–§4 cover the rest.
+component skill (`design/skills/layout.md`) and the contract's §2–§4 cover the rest.
 
 **Checking a set or a theme.** `node tools/type-voice-audit.mjs --theme <t> --mode <m> --typography <set>`
 prints every role's measured face, size and contrast, and every pair of roles that collide.

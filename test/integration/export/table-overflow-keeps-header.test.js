@@ -1,6 +1,6 @@
 /**
  * Integration: an overflowing table keeps its HEADER and clips at the bottom, on a slide and in a
- * pane (lib/components/comparison/table/table.styles.css).
+ * pane (lib/layouts/comparison/table/table.styles.css).
  *
  * The table centers its stage with `justify-content`, and plain `center` spills an overflowing box
  * equally off BOTH ends of the clipping stage: a 24-row table lost its header row and first five

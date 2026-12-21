@@ -10,31 +10,31 @@ Enrollment: **auto** = gate discovers every instance from the tree; **opt-in** =
 
 | kind | expectation | source | enforced by | enrollment |
 |---|---|---|---|---|
-| component | `function`+`form` coordinate is a SANCTIONED pair in design-system §4 matrix | design/skills/component.md:244; design/design-system.md:759 | NONE — each axis enum-checked alone (`lib/components/index.js:769`, FORMS :210); no pair check found | none |
-| component | Manifest has name/function/form/substance/tags/description/skeleton | lib/components/manifest.schema.json `required` | `checkManifestSchemas` (CO) | auto |
-| component | 3–5 tags, controlled vocab, complementary (not repeating own axes) | design/design-system.md:658-665; design/skills/component.md:245 | schema minItems 3/maxItems 5; `validate()` lib/components/index.js:816 | auto |
+| component | `function`+`form` coordinate is a SANCTIONED pair in design-system §4 matrix | design/skills/layout.md:244; design/design-system.md:759 | NONE — each axis enum-checked alone (`lib/layouts/index.js:769`, FORMS :210); no pair check found | none |
+| component | Manifest has name/function/form/substance/tags/description/skeleton | lib/layouts/manifest.schema.json `required` | `checkManifestSchemas` (CO) | auto |
+| component | 3–5 tags, controlled vocab, complementary (not repeating own axes) | design/design-system.md:658-665; design/skills/layout.md:245 | schema minItems 3/maxItems 5; `validate()` lib/layouts/index.js:816 | auto |
 | component | every tag used by ≥2 components; no dead vocab term | design/design-system.md:669-671 | `checkTagClustering` CO:533 (+`SINGLETON_TAGS`) | auto |
-| component | 3–4 `whenToUse`, 3–4 `antiPatterns` (naming escalation target) | design/skills/component.md:24-25 | shape only (`validate()` index.js:1420-1451); NO count floor (71/75 and 72/75 have ≥3 today) | none |
-| component | `related` entries carry `when` clauses and resolve | design/skills/component.md:26 | `checkRelatedTargets` CO:1443 (resolve); `when` UNVERIFIED as gated (0/299 missing today) | auto |
-| component | `variantDocs` entry for every declared variant | design/skills/component.md:27,264 | `validate()` lib/components/index.js:1479-1491 | auto |
-| component | universal variants NOT listed in `variants` | design/design-system.md:443; design/skills/component.md:263 | `validate()` lib/components/index.js:847 | auto |
-| component | tight `capacity` contract with real `escalateTo` | design/skills/component.md:18-19 | `validate()` shape only (index.js:1209); presence NOT required — 23 of 75 manifests declare `capacity` | opt-in |
-| component | `capacity` ⇒ `stressDoc` proving the ceiling | design/skills/component.md:266; design/editorial.md (specimen voice) | `validate()` lib/components/index.js:1679 | opt-in (conditional on capacity) |
+| component | 3–4 `whenToUse`, 3–4 `antiPatterns` (naming escalation target) | design/skills/layout.md:24-25 | shape only (`validate()` index.js:1420-1451); NO count floor (71/75 and 72/75 have ≥3 today) | none |
+| component | `related` entries carry `when` clauses and resolve | design/skills/layout.md:26 | `checkRelatedTargets` CO:1443 (resolve); `when` UNVERIFIED as gated (0/299 missing today) | auto |
+| component | `variantDocs` entry for every declared variant | design/skills/layout.md:27,264 | `validate()` lib/layouts/index.js:1479-1491 | auto |
+| component | universal variants NOT listed in `variants` | design/design-system.md:443; design/skills/layout.md:263 | `validate()` lib/layouts/index.js:847 | auto |
+| component | tight `capacity` contract with real `escalateTo` | design/skills/layout.md:18-19 | `validate()` shape only (index.js:1209); presence NOT required — 23 of 75 manifests declare `capacity` | opt-in |
+| component | `capacity` ⇒ `stressDoc` proving the ceiling | design/skills/layout.md:266; design/editorial.md (specimen voice) | `validate()` lib/layouts/index.js:1679 | opt-in (conditional on capacity) |
 | component | `density` word budget present (calibrated by tool, not hand-raised) | design/editorial.md:184-188 | `checkDensityCoverage` CO:9506 (+`SANCTIONED_DENSITY_EXEMPT`); "density from calibrate tool only / not raised in same PR" — NONE | auto (presence) / none (provenance) |
 | component | `variantAxes` whose members are CSS alternatives MUST declare `exclusive` | design/design-system.md:425-431 | NONE (3 of 53 variant-bearing components declare `variantAxes`) | none |
-| component | CSS palette-blind (`var(--token)`) | design/skills/component.md:20; CLAUDE.md:310 | `checkHexLiterals` CO:3923 | auto |
-| component | CSS margin-free | design/skills/component.md:21; CLAUDE.md:451 | `checkMarginDiscipline` CO:2736 | auto |
-| component | CSS unlayered | design/skills/component.md:248; CLAUDE.md:565 | `checkCascadeLayers` CO:3789 | auto |
-| component | CSS anchored on `> .cell-stage` | design/skills/component.md:21,248 | partial: `checkStageInsetOwnership` CO:3336, `checkSectionCqAnchoring` CO:2561; no "every rule anchors on .cell-stage" check — UNVERIFIED | auto (partial) |
-| component | one CSS file covers native + post-processed render paths | design/skills/component.md:22,249 | NONE found | none |
-| component | `@container` matches `adapt.mode` | design/skills/component.md:249 | `checkAdaptDeclarations` CO:5095 | auto |
-| component | transform pure, idempotent, registered, wired in all three paths | design/skills/component.md:251; CLAUDE.md:304 | registered: `checkTransformerNames` CO:1372; idempotence: ONE split-panel fixture `test/unit/transformers/registry.test.js:64` + per-component tests; three-path wiring: NONE generic | hand-list |
-| component | reuse shared kernels (`lib/core/html-lists.js`, `section-walk.js`), never copy; never import a component from lib/core | design/skills/component.md:28; lib/components/README.md:37-39 | NONE found for copy-detection or the import direction | none |
-| component | `_`-prefixed folder is shared infra, not a component | lib/components/README.md:30-33 | loader/CSS walker skip (by construction) | auto |
-| component | demo deck `examples/<name>.md` 6–10 slides | design/skills/component.md:253; CLAUDE.md:322 | NONE (discipline; CI renders PDFs it finds) | none |
-| component | gallery rendered light + dark and looked at | design/skills/component.md:256 | page-count parity light=dark (integration); "looked at" discipline | auto (count) / none (look) |
-| component | sample/skeleton never uses inline `- **Title.** body` on card layouts | design/skills/component.md:268; CLAUDE.md:391 | `validate()` via `findInlineTitleBodyLine` lib/components/index.js:1699 | auto |
-| component | graduates into hand-curated galleries in a SEPARATE commit | CLAUDE.md:320; design/skills/component.md:270 | NONE (discipline) | none |
+| component | CSS palette-blind (`var(--token)`) | design/skills/layout.md:20; CLAUDE.md:310 | `checkHexLiterals` CO:3923 | auto |
+| component | CSS margin-free | design/skills/layout.md:21; CLAUDE.md:451 | `checkMarginDiscipline` CO:2736 | auto |
+| component | CSS unlayered | design/skills/layout.md:248; CLAUDE.md:565 | `checkCascadeLayers` CO:3789 | auto |
+| component | CSS anchored on `> .cell-stage` | design/skills/layout.md:21,248 | partial: `checkStageInsetOwnership` CO:3336, `checkSectionCqAnchoring` CO:2561; no "every rule anchors on .cell-stage" check — UNVERIFIED | auto (partial) |
+| component | one CSS file covers native + post-processed render paths | design/skills/layout.md:22,249 | NONE found | none |
+| component | `@container` matches `adapt.mode` | design/skills/layout.md:249 | `checkAdaptDeclarations` CO:5095 | auto |
+| component | transform pure, idempotent, registered, wired in all three paths | design/skills/layout.md:251; CLAUDE.md:304 | registered: `checkTransformerNames` CO:1372; idempotence: ONE split-panel fixture `test/unit/transformers/registry.test.js:64` + per-component tests; three-path wiring: NONE generic | hand-list |
+| component | reuse shared kernels (`lib/core/html-lists.js`, `section-walk.js`), never copy; never import a component from lib/core | design/skills/layout.md:28; lib/layouts/README.md:37-39 | NONE found for copy-detection or the import direction | none |
+| component | `_`-prefixed folder is shared infra, not a component | lib/layouts/README.md:30-33 | loader/CSS walker skip (by construction) | auto |
+| component | demo deck `examples/<name>.md` 6–10 slides | design/skills/layout.md:253; CLAUDE.md:322 | NONE (discipline; CI renders PDFs it finds) | none |
+| component | gallery rendered light + dark and looked at | design/skills/layout.md:256 | page-count parity light=dark (integration); "looked at" discipline | auto (count) / none (look) |
+| component | sample/skeleton never uses inline `- **Title.** body` on card layouts | design/skills/layout.md:268; CLAUDE.md:391 | `validate()` via `findInlineTitleBodyLine` lib/layouts/index.js:1699 | auto |
+| component | graduates into hand-curated galleries in a SEPARATE commit | CLAUDE.md:320; design/skills/layout.md:270 | NONE (discipline) | none |
 | component | gallery copy: no placeholder (TBD/TODO/lorem) | design/editorial.md:179-183 | `test/unit/components/gallery-contract.test.js:197` | auto |
 | component | specimen voice: default sample H2 states the job as declarative sentence; variant copy names what changes; axis-default slide documents the axis | design/editorial.md:167-176 | `gallery-contract.test.js` `VOICE_DEBT`/`VOICE_EXEMPT` ledger (:56) — exempt list hand-kept; sentence-shape not mechanically judged (UNVERIFIED) | hand-list |
 | component | Anatomy block matches the render | engineering/decisions/2026-06-06-layout-audit/README.md:71,349 ("add an anatomy↔render check") | NONE — `tools/anatomy-catalog.js` only resolves the id | none |
@@ -50,7 +50,7 @@ Enrollment: **auto** = gate discovers every instance from the tree; **opt-in** =
 | component | svg-rendered viz emits motion roles so Anima animates it | design/design-system.md:318-326 | per-component tests only (bar/bullet/waterfall/…) | hand-list |
 | component | plugin-requiring component declares `plugins.requires`; its gallery uses no undeclared plugin syntax | lib/plugins/README.md:278-289 | build fails (plugin host; README:287) | auto |
 | component | `conformance: strict` Form tree match | design/forms.md | `lib/forms/frame-conformance.js` (in §3/§6) | opt-in |
-| component | split treatment declared (`TREATMENTS`) | design/skills/chart-component.md:212 | `checkSplitOracle` CO:10759 / split:treatments:check | auto |
+| component | split treatment declared (`TREATMENTS`) | design/skills/chart-kind.md:212 | `checkSplitOracle` CO:10759 / split:treatments:check | auto |
 | component | universal-table guard | — (CO) | `checkUniversalTableGuard` CO:10986 | auto |
 | component | guide handles declared | — | `checkGuideHandles` CO:5564 | auto |
 
@@ -58,25 +58,25 @@ Enrollment: **auto** = gate discovers every instance from the tree; **opt-in** =
 
 | kind | expectation | source | enforced by | enrollment |
 |---|---|---|---|---|
-| chart | ≤ 6 categories; cycle never past slot 6; long tail → "Other" | design/skills/chart-component.md:30, 400 | NONE — 22 of 24 chart manifests declare no `capacity`, so `capacity-overflow` (LC:4715) cannot fire | none |
-| chart | labels/values sit on the canvas, not on the colored mark | design/skills/chart-component.md:32,403 | NONE generic; `check:render` CANVAS_TEXT is opt-in per chart (chart-component.md:256) | opt-in |
-| chart | the `## ` heading names the takeaway | design/skills/chart-component.md:34 | RC `chart-no-takeaway` (advisory, never on shipped decks) | none (CI) |
-| chart | no color in the kernel; CSS consumes only `--chart-cat-N-*` / `--chart-state-*` | design/skills/chart-component.md:36,386 | `checkHexLiterals` for CSS; "kernel emits no color" UNVERIFIED; token-family restriction NONE found | auto (hex) |
-| chart | contrast both canvases: text-on-fill ≥4.5, mark-vs-canvas ≥3, adjacent distinct | design/skills/chart-component.md:38 | `test/unit/palette/chart-contrast.test.js` (derived tokens); rendered: `check:render` 3 of 33 themes (in §3) | auto (tokens) |
-| chart | kernel pure, returns `null` when empty, viewBox SVG with `--i`/`--mix` | design/skills/chart-component.md:379-380 | `checkChartKernels` CO:5354 ties `figureClass`; "null when empty" — NONE (doc §6 "edge cases ✗") | none |
-| chart | cycles via `nth-of-type`, never `nth-child` | design/skills/chart-component.md:387,402 | NONE found | none |
-| chart | CSS anchored on `:is(section.<name>, figure.chart-frame)` | design/skills/chart-component.md:388 | NONE found as a rule | none |
-| chart | declares `projection.figure` | design/skills/chart-component.md:207 | `checkProjectionCoverage` CO:5796 | auto |
-| chart | listed in Studio chart-count chip regex | design/skills/chart-component.md:242 | NONE ("SILENT") | hand-list |
-| chart | listed in `CHART_SVG_SEL` (Present reveal + popovers) | design/skills/chart-component.md:244 | NONE ("SILENT") | hand-list |
-| chart | listed in Compose `TABLE_UNSUITED` | design/skills/chart-component.md:246 | NONE ("SILENT") | hand-list |
-| chart | categorical marks carry `data-cat`/`data-series` for CVD + print texture | design/skills/chart-component.md:248-251 | NONE ("SILENT") — doc §6 notes texture "charts only ◐" | none |
-| chart | in `test/fixtures/chart-fit.md` so `check:chart-fit` renders it | design/skills/chart-component.md:252 | NONE ("SILENT"; stage-clip check skips it) | hand-list |
-| chart | `NARRATORS` entry (spoken facts) | design/skills/chart-component.md:256 | NONE (optional) | opt-in |
-| chart | series data is markdown list + inline-code pills (no front-matter/data-file input) | design/skills/chart-component.md:406 | NONE found | none |
+| chart | ≤ 6 categories; cycle never past slot 6; long tail → "Other" | design/skills/chart-kind.md:30, 400 | NONE — 22 of 24 chart manifests declare no `capacity`, so `capacity-overflow` (LC:4715) cannot fire | none |
+| chart | labels/values sit on the canvas, not on the colored mark | design/skills/chart-kind.md:32,403 | NONE generic; `check:render` CANVAS_TEXT is opt-in per chart (chart-kind.md:256) | opt-in |
+| chart | the `## ` heading names the takeaway | design/skills/chart-kind.md:34 | RC `chart-no-takeaway` (advisory, never on shipped decks) | none (CI) |
+| chart | no color in the kernel; CSS consumes only `--chart-cat-N-*` / `--chart-state-*` | design/skills/chart-kind.md:36,386 | `checkHexLiterals` for CSS; "kernel emits no color" UNVERIFIED; token-family restriction NONE found | auto (hex) |
+| chart | contrast both canvases: text-on-fill ≥4.5, mark-vs-canvas ≥3, adjacent distinct | design/skills/chart-kind.md:38 | `test/unit/palette/chart-contrast.test.js` (derived tokens); rendered: `check:render` 3 of 33 themes (in §3) | auto (tokens) |
+| chart | kernel pure, returns `null` when empty, viewBox SVG with `--i`/`--mix` | design/skills/chart-kind.md:379-380 | `checkChartKernels` CO:5354 ties `figureClass`; "null when empty" — NONE (doc §6 "edge cases ✗") | none |
+| chart | cycles via `nth-of-type`, never `nth-child` | design/skills/chart-kind.md:387,402 | NONE found | none |
+| chart | CSS anchored on `:is(section.<name>, figure.chart-frame)` | design/skills/chart-kind.md:388 | NONE found as a rule | none |
+| chart | declares `projection.figure` | design/skills/chart-kind.md:207 | `checkProjectionCoverage` CO:5796 | auto |
+| chart | listed in Studio chart-count chip regex | design/skills/chart-kind.md:242 | NONE ("SILENT") | hand-list |
+| chart | listed in `CHART_SVG_SEL` (Present reveal + popovers) | design/skills/chart-kind.md:244 | NONE ("SILENT") | hand-list |
+| chart | listed in Compose `TABLE_UNSUITED` | design/skills/chart-kind.md:246 | NONE ("SILENT") | hand-list |
+| chart | categorical marks carry `data-cat`/`data-series` for CVD + print texture | design/skills/chart-kind.md:248-251 | NONE ("SILENT") — doc §6 notes texture "charts only ◐" | none |
+| chart | in `test/fixtures/chart-fit.md` so `check:chart-fit` renders it | design/skills/chart-kind.md:252 | NONE ("SILENT"; stage-clip check skips it) | hand-list |
+| chart | `NARRATORS` entry (spoken facts) | design/skills/chart-kind.md:256 | NONE (optional) | opt-in |
+| chart | series data is markdown list + inline-code pills (no front-matter/data-file input) | design/skills/chart-kind.md:406 | NONE found | none |
 | chart | member never tunes structure (edge, radius, gap) for itself; family token only | engineering/chart-styling.md:19-22 | `test/unit/components/chart-mark-edge-census.test.js` (edge only; derived from manifests) | auto (edge) / none (radius, gap) |
 | chart | a finish moves color only; never adds/removes or touches structure | engineering/chart-styling.md:107 | UNVERIFIED | UNVERIFIED |
-| chart | pinned in component-manifest test count + `EXPECTED_CANVAS` + layer3 `CHARTS` | design/skills/chart-component.md:213-224 | red tests (they are the hand lists) | hand-list |
+| chart | pinned in component-manifest test count + `EXPECTED_CANVAS` + layer3 `CHARTS` | design/skills/chart-kind.md:213-224 | red tests (they are the hand lists) | hand-list |
 
 ## Diagram (Mermaid) / plugin-drawn figure
 
@@ -92,27 +92,27 @@ Enrollment: **auto** = gate discovers every instance from the tree; **opt-in** =
 
 | kind | expectation | source | enforced by | enrollment |
 |---|---|---|---|---|
-| theme | `@theme` = filename = manifest name; variant `@import` = `extends`; no `@size` | design/skills/theme.md:313-315 | `checkThemeIdentity` CO:922 | auto |
-| theme | 11 core tokens declared directly | design/skills/theme.md:316 | build fails (theme.md:345) | auto |
-| theme | every surface/ink/accent token is a `light-dark()` pair; `--cat-on-*` flip | design/skills/theme.md:317-319 | `test/unit/palette/paired-token-parity.test.js` | auto |
-| theme | categorical three-layer contract, both modes | design/skills/theme.md:320-322 | `checkCatContrast` CO:10124 | auto |
-| theme | 12 `--cat-N-ink` committed, generated by recipe | design/skills/theme.md:323-327 | `derive-cat-ink --check` in build (tools/build.js:231); `checkCatInkDeclared` CO:9823 | auto |
-| theme | mode-invariant categorical tier ⇒ pin `--cat-on-mark` | design/skills/theme.md:327-329; design/theming.md:300 | `test/unit/palette/diagram-ink-contrast.test.js:159` | auto |
-| theme | `<name>-dark.css` is the 3-line wrapper | design/skills/theme.md:330 | `checkThemeModes` CO:1340 / `checkThemeRoles` CO:806 (UNVERIFIED exact shape) | auto |
-| theme | full 98-token contract defined directly | design/skills/theme.md:332 | `checkThemeTokenParity` CO:4396 | auto |
-| theme | `--seq-500` dark arm re-anchored (OKLab L 0.68) | design/skills/theme.md:334 | `test/unit/palette/composed-surface-contrast.test.js` (per-PR); `composed-contrast` nightly | auto |
-| theme | palette listed in `token-parity.test.js` THEMES | design/skills/theme.md:337 | **stale instruction** — THEMES is derived (`baseThemeNames()`, token-parity.test.js:34) | auto |
-| theme | every text token AA (4.5:1) both modes | design/skills/theme.md:39; design/theming.md:533 | `test/unit/palette/contrast.test.js` + `contrast-audit` (a11y dark gap in §3) | auto |
+| theme | `@theme` = filename = manifest name; variant `@import` = `extends`; no `@size` | design/skills/palette.md:313-315 | `checkThemeIdentity` CO:922 | auto |
+| theme | 11 core tokens declared directly | design/skills/palette.md:316 | build fails (theme.md:345) | auto |
+| theme | every surface/ink/accent token is a `light-dark()` pair; `--cat-on-*` flip | design/skills/palette.md:317-319 | `test/unit/palette/paired-token-parity.test.js` | auto |
+| theme | categorical three-layer contract, both modes | design/skills/palette.md:320-322 | `checkCatContrast` CO:10124 | auto |
+| theme | 12 `--cat-N-ink` committed, generated by recipe | design/skills/palette.md:323-327 | `derive-cat-ink --check` in build (tools/build.js:231); `checkCatInkDeclared` CO:9823 | auto |
+| theme | mode-invariant categorical tier ⇒ pin `--cat-on-mark` | design/skills/palette.md:327-329; design/theming.md:300 | `test/unit/palette/diagram-ink-contrast.test.js:159` | auto |
+| theme | `<name>-dark.css` is the 3-line wrapper | design/skills/palette.md:330 | `checkThemeModes` CO:1340 / `checkThemeRoles` CO:806 (UNVERIFIED exact shape) | auto |
+| theme | full 98-token contract defined directly | design/skills/palette.md:332 | `checkThemeTokenParity` CO:4396 | auto |
+| theme | `--seq-500` dark arm re-anchored (OKLab L 0.68) | design/skills/palette.md:334 | `test/unit/palette/composed-surface-contrast.test.js` (per-PR); `composed-contrast` nightly | auto |
+| theme | palette listed in `token-parity.test.js` THEMES | design/skills/palette.md:337 | **stale instruction** — THEMES is derived (`baseThemeNames()`, token-parity.test.js:34) | auto |
+| theme | every text token AA (4.5:1) both modes | design/skills/palette.md:39; design/theming.md:533 | `test/unit/palette/contrast.test.js` + `contrast-audit` (a11y dark gap in §3) | auto |
 | theme | muted tiers: floors + ceiling (≥0.030 OKLab from body) | design/theming.md:640-648 | `checkMutedTierFloors` CO:11805 | auto |
-| theme | `--muted-mark` never used for TEXT | design/skills/theme.md:350 | NONE ("checkMutedTierFloors cannot catch it") | none |
-| theme | saturation reserved for `--diagram-stroke` + `--diagram-critical`; stroke reads on white | design/skills/theme.md:34-38 | stroke: `test/unit/palette/diagram-nontext-contrast.test.js`; "every routine surface pale" — NONE | auto (stroke) / none |
-| theme | `--on-accent` curated for AAA vs this accent, both modes | design/skills/theme.md:39-40 | AA likely via contrast.test; AAA bar NONE found | none (AAA) |
+| theme | `--muted-mark` never used for TEXT | design/skills/palette.md:350 | NONE ("checkMutedTierFloors cannot catch it") | none |
+| theme | saturation reserved for `--diagram-stroke` + `--diagram-critical`; stroke reads on white | design/skills/palette.md:34-38 | stroke: `test/unit/palette/diagram-nontext-contrast.test.js`; "every routine surface pale" — NONE | auto (stroke) / none |
+| theme | `--on-accent` curated for AAA vs this accent, both modes | design/skills/palette.md:39-40 | AA likely via contrast.test; AAA bar NONE found | none (AAA) |
 | theme | accent clears contrast vs `--bg` AND `--accent-soft` | design/theming.md:651-652 | UNVERIFIED | UNVERIFIED |
 | theme | adjacent categorical slots distinct (first 6) | design/theming.md:244-248 | `test/unit/palette/cat-adjacency-floor.test.js` — ratchet; 75 readings below floor | auto (ratchet) |
 | theme | hljs syntax contrast + separation | — | `checkHljsContrast` CO:9984, `checkHljsSeparation` CO:12043, `checkSyntaxInkContrast` CO:13315 | auto |
 | theme | texture tokens: all 12 or none; ids resolve | design/theming.md:338-342 | ids: accessibility-textures.test.js:218 (12-or-none ✗, in §3) | auto (ids) |
-| theme | a CVD-safe brand variant is based on `a11y-base.css`, not a recolor | design/skills/theme.md:358 | NONE | none |
-| theme | gallery + mermaid gallery rendered light & dark and looked at | design/skills/theme.md:331 | NONE (discipline) | none |
+| theme | a CVD-safe brand variant is based on `a11y-base.css`, not a recolor | design/skills/palette.md:358 | NONE | none |
+| theme | gallery + mermaid gallery rendered light & dark and looked at | design/skills/palette.md:331 | NONE (discipline) | none |
 | theme | role names are engine property; a theme cannot invent/rename a role | engineering/decisions/2026-08-09-color-theme-ownership.md:38; CLAUDE.md:393 | `checkRetiredTokenNames` CO:1688, `checkPhantomTokenReads` CO:12322, `checkDanglingTokenReads` CO:13070 (UNVERIFIED that an INVENTED theme-only token is rejected) | auto (partial) |
 | theme | a theme states whether it has a light face (carbone) | color-theme-ownership.md:86-88 | manifest `modes` required (PALETTE-1.0 §5) | auto |
 | theme | reader refuses remote `@import`/`url()`/`expression` | spec/PALETTE-1.0.md:131-140 | spec/conformance/theme + `test/unit/spec/palette-conformance.test.js` | auto |
@@ -140,7 +140,7 @@ Enrollment: **auto** = gate discovers every instance from the tree; **opt-in** =
 
 | kind | expectation | source | enforced by | enrollment |
 |---|---|---|---|---|
-| treatment | `tint-corner`/`tint-edge` require an `at-*` placement ("a build-time validator catches it") | engineering/treatments.md:64,227 | **NONE found** — `follows` (lib/components/index.js:535) feeds autocomplete only; LC accepts the prefix (LC:506) | none |
+| treatment | `tint-corner`/`tint-edge` require an `at-*` placement ("a build-time validator catches it") | engineering/treatments.md:64,227 | **NONE found** — `follows` (lib/layouts/index.js:535) feeds autocomplete only; LC accepts the prefix (LC:506) | none |
 | treatment | multi-accent tint owns its slot; cannot share with another tint | engineering/treatments.md:119 | NONE found | none |
 | treatment | `at-*` on a mark is silently ignored (v1) | engineering/treatments.md:66 | NONE (no warning) | none |
 
@@ -330,7 +330,7 @@ Enrollment: **auto** = gate discovers every instance from the tree; **opt-in** =
 | followup | pending item without an issue lives in `followups.d/` | CLAUDE.md (DEFAULT OPERATING MODE table) | `checkFollowups` CO:12471 (shape); presence NONE | auto (shape) |
 | decision note | one correctly formatted index row | design/design-system.md:1008 | `decisions:index:check` | auto |
 | skill doc | stated counts match source | — | `checkSkillFreshness` CO:10628 (marker list hand-kept) | hand-list |
-| skill doc | checklist rosters/instructions current | design/skills/theme.md:337 (stale THEMES instruction) | NONE | none |
+| skill doc | checklist rosters/instructions current | design/skills/palette.md:337 (stale THEMES instruction) | NONE | none |
 | tool / script | registered in capabilities before building | CLAUDE.md:358-360 | `capabilities:check` | auto |
 | spec part | spec file parts valid | — | `checkSpecParts` CO:12506 | auto |
 | spec | LFM / THEME / LATTICE-FILE have conformance case folders; LPM via plugin test; LTT via `test/unit/export/ltt-conformance.test.js` | spec/README.md | per-spec tests | auto |

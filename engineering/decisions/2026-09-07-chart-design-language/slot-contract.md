@@ -25,7 +25,7 @@ radar polygon a SERIES.
 - **`data-mark` is not a slot.** It is the per-figure mark INDEX for the
   popover, reveal and Anima layers, with live readers in
   `docs/src/playground/chart-interact.js:92`, `docs/src/lib/chart-anima.ts:236`,
-  `lib/components/chart/_chart-family/mark-detail.js:47` and a dozen more, and
+  `lib/layouts/chart/_chart-family/mark-detail.js:47` and a dozen more, and
   a test pinning it (`docs/src/lib/chart-anima.test.ts:384`). It is also
   numerically different: `map.transform.js:216` computes the hue as
   `(i % 6) + 1` while `data-mark` is the unbounded row index `i`, so on a

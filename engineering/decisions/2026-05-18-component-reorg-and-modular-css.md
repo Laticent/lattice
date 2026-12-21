@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Groups the flat lib/components tree into design-system buckets and moves component-specific rules into per-component CSS
+summary: Groups the flat lib/layouts tree into design-system buckets and moves component-specific rules into per-component CSS
 ---
 
 # Component reorganization and modular CSS — refactor plan
@@ -10,7 +10,7 @@ Branch: `claude/organize-components-AmQcL`
 
 ## Background
 
-`lib/components/` currently holds 58 components in a flat tree. Every
+`lib/layouts/` currently holds 58 components in a flat tree. Every
 manifest tags itself with the four design-system axes (function, form,
 substance, finish) but the filesystem expresses none of them. New
 contributors face "where does X go?" with no answer except scrolling
@@ -92,9 +92,9 @@ No code changes; no commits.
 
 Pure metadata. No moves, no rebuilds. Sets up Phase 3.
 
-- Extend `lib/components/manifest.schema.json`: `bucket` enum with 9
+- Extend `lib/layouts/manifest.schema.json`: `bucket` enum with 9
   values.
-- `lib/components/index.js` — `validate()` checks the field; default
+- `lib/layouts/index.js` — `validate()` checks the field; default
   `bucket = function` when absent.
 - 9 explicit `"bucket"` entries on the chart/diagram manifests; rest
   rely on default.
@@ -132,19 +132,19 @@ bucket, each with a green pixel-diff before the next.
 
 | Step | Files | Count |
 |---|---|---|
-| Folder moves | `lib/components/<name>/` → `lib/components/<bucket>/<name>/` | 58 `git mv` |
+| Folder moves | `lib/layouts/<name>/` → `lib/layouts/<bucket>/<name>/` | 58 `git mv` |
 | Manifest `$schema` | `"../manifest.schema.json"` → `"../../manifest.schema.json"` | 58 edits |
 | Emulator requires | hardcoded transform paths | 5 in `lattice-emulator.js` (radar, quadrant, roadmap, journey, word-cloud) |
 | Adapter requires | kernel paths | 3 in `lib/transformers/{roadmap,journey,word-cloud}.js` |
-| CSS bundler glob | `lib/components/*/styles.css` → `lib/components/*/*/styles.css` | 1 in `tools/build-css.js` |
+| CSS bundler glob | `lib/layouts/*/styles.css` → `lib/layouts/*/*/styles.css` | 1 in `tools/build-css.js` |
 | Affected-tests regex | path pattern | 1 in `tools/affected-tests.js` |
 | Tests | `loadAll()` already recursive | 0 |
-| Lefthook | `startsWith('lib/components/')` still matches | 0 |
+| Lefthook | `startsWith('lib/layouts/')` still matches | 0 |
 
 **Clobbering risk: medium.** Two concrete watchpoints:
 
-1. **CSS concat order changes.** Today `lib/components/*/styles.css`
-   bundles flat alphabetical. After the move, `lib/components/*/*/`
+1. **CSS concat order changes.** Today `lib/layouts/*/styles.css`
+   bundles flat alphabetical. After the move, `lib/layouts/*/*/`
    bundles two-level alphabetical: `anchor/closing`, `anchor/divider`,
    …, `chart/gantt`, …. `@layer components` makes this safe in
    principle, but design-system.md §13 lists specificity-bump hacks in
@@ -181,7 +181,7 @@ component's `<name>.styles.css`. Generic universals stay shared.
 | Step | What |
 |---|---|
 | Audit | Categorize each rule in `_universal.css` / `_semi-universal.css`: (a) applies to all sections — stays shared; (b) targets a specific component — moves |
-| Migrate | Each moved rule lands in `lib/components/<bucket>/<name>/<name>.styles.css` inside `@layer universal { section.<name>.<variant> { … } }` |
+| Migrate | Each moved rule lands in `lib/layouts/<bucket>/<name>/<name>.styles.css` inside `@layer universal { section.<name>.<variant> { … } }` |
 | Bundler | `tools/build-css.js` — component files now contribute to both `@layer components` and `@layer universal` |
 | Keep shared | `section.dark { --bg: … }` token-level rules stay in `_universal.css` (token cascade is inherently shared) |
 | Cleanup | Each migrated rule is removed from the shared file in the same commit as it moves |
@@ -219,7 +219,7 @@ Per-bucket survey decks, generated from `groupByBucket()`.
   deck: title slide + one slide per component (using `manifest.sample`
   or a comparable representative slide).
 - Build × 9 buckets × 2 themes = 18 PDFs at
-  `lib/components/<bucket>.gallery.{light,dark}.pdf`.
+  `lib/layouts/<bucket>.gallery.{light,dark}.pdf`.
 - `test/integration/components/bucket-galleries.test.js` — per bucket,
   light and dark page counts equal `bucket-membership + 1` (the title
   slide).
@@ -238,7 +238,7 @@ Per-bucket survey decks, generated from `groupByBucket()`.
 | `design/design-system.md` §9 | Replace flat layout with bucket layout; explain function vs bucket |
 | `design/design-system.md` §10 | Document modular CSS principle and the rule of three |
 | `design/design-system.md` §13 | Move @layer activation from "Deferred" to "Shipped" |
-| `CLAUDE.md` | `lib/components/<name>/` → `lib/components/<bucket>/<name>/` everywhere; dark/light gallery rule; bucket-gallery rule |
+| `CLAUDE.md` | `lib/layouts/<name>/` → `lib/layouts/<bucket>/<name>/` everywhere; dark/light gallery rule; bucket-gallery rule |
 | `engineering/workflow.md` | "When adding a component" updated for bucket assignment |
 | `engineering/development.md` | Multi-PDF gallery testing notes |
 
@@ -400,8 +400,8 @@ Beyond moving the files, the following references need a sweep:
 | 7b PDF sprawl — mermaid integration shelf | Shipped | `examples/gallery-mermaid.md` → `lib/integrations/mermaid/mermaid.gallery.md` + generated `mermaid.gallery.dark.pdf` sibling. |
 | 7c PDF sprawl — retire redundant decks | Shipped | Deleted 13 single-component demo decks (26 files) now covered by per-component galleries. Also deleted orphan `examples/preview-G/` (23 stale theme-comparison PDFs with no .md sources). `examples/` now holds 6 human-facing decks. |
 | 7d PDF sprawl — docs | Shipped | CLAUDE.md baseline-deck rule updated; workflow.md feature-deck example switched to a surviving deck; this note's status table reflects what landed. |
-| 8 chart-family colocation | Shipped | `lib/chart-family/` → `lib/components/chart/_chart-family/`. Bucket-scoped infrastructure now lives with the bucket. Establishes the leading-underscore convention for "not-a-component" subdirs under a bucket. |
-| 9 diagram = mermaid showcase | Shipped | `lib/integrations/mermaid/mermaid.gallery.md` (31pp) → `lib/components/diagram/diagram/diagram.gallery.md`. New `manifest.galleryAuthored: true` flag opts a component out of the manifest-formula-driven gallery (for components like `diagram` where variation lives in slide CONTENT not modifier classes). Mermaid integration shelf is now just `mermaid.css` + `mermaid.docs.md` + `mermaid.hljs.js`; the standalone showcase deck is retired. |
+| 8 chart-family colocation | Shipped | `lib/chart-family/` → `lib/layouts/chart/_chart-family/`. Bucket-scoped infrastructure now lives with the bucket. Establishes the leading-underscore convention for "not-a-component" subdirs under a bucket. |
+| 9 diagram = mermaid showcase | Shipped | `lib/integrations/mermaid/mermaid.gallery.md` (31pp) → `lib/layouts/diagram/diagram/diagram.gallery.md`. New `manifest.galleryAuthored: true` flag opts a component out of the manifest-formula-driven gallery (for components like `diagram` where variation lives in slide CONTENT not modifier classes). Mermaid integration shelf is now just `mermaid.css` + `mermaid.docs.md` + `mermaid.hljs.js`; the standalone showcase deck is retired. |
 
 Deferred work is captured here, in design-system.md §13's "Still
 deferred" section, and is independent of the disk-reorganization

@@ -69,7 +69,7 @@ on:
       # ABOUT the ontology and is read by no generator — listing it would fire a
       # full npm ci + build + publish for no output change.
       - 'tools/build-docs-portal.js'
-      - 'tools/build-component-docs.js'
+      - 'tools/build-layout-docs.js'
       - 'tools/build-forms.js'
       - 'tools/build-concepts.js'
       - 'tools/build-bucket-galleries.js'

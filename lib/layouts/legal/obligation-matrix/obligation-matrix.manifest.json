@@ -1,0 +1,254 @@
+{
+  "$schema": "../../manifest.schema.json",
+  "name": "obligation-matrix",
+  "adapt": {
+    "mode": "native",
+    "priority": [
+      "heading",
+      "matrix",
+      "legend"
+    ],
+    "keepTogether": [
+      "row"
+    ]
+  },
+  "focusAxes": [
+    "row",
+    "col",
+    "cell"
+  ],
+  "families": [
+    "state-markers"
+  ],
+  "purpose": "comparison",
+  "bucket": "legal",
+  "frame": "matrix",
+  "content": "structure",
+  "stage": "flow",
+  "labelSet": {
+    "aria": "Marker key",
+    "keyedBy": "transformer",
+    "members": [
+      { "key": "[x]", "label": "Applies" },
+      { "key": "[-]", "label": "Partial" },
+      { "key": "[!]", "label": "Not required" },
+      { "key": "[?]", "label": "Unclear" },
+      { "key": "[ ]", "label": "Undetermined" },
+      { "key": "[/]", "label": "Exempt" }
+    ]
+  },
+  "tags": [
+    "compliance",
+    "regulation",
+    "stoplight"
+  ],
+  "searchTerms": ["obligations", "compliance", "requirements", "who must do what"],
+  "description": "Regulation × obligation grid — state-marker cells encode applies / partial / exempt at a glance.",
+  "excludes": [
+    "claim-bleed"
+  ],
+  "variants": [
+    "heat",
+    "asymmetric",
+    "pills",
+    "lanes"
+  ],
+  "variantAxes": [
+    {
+      "label": "Rows",
+      "exclusive": true,
+      "members": [
+        "asymmetric",
+        "lanes"
+      ]
+    }
+  ],
+  "slots": {
+    "heading": {
+      "selector": "h2",
+      "match": { "kind": "heading", "level": 2 },
+      "required": true,
+      "description": "Slide heading framing what the matrix compares."
+    },
+    "matrix": {
+      "selector": "table",
+      "match": { "kind": "table" },
+      "required": true,
+      "description": "Markdown table — rows are regulations, columns are obligations. Use state markers ([x]/[-]/[!]/[?]/[ ]/[/]) in cells."
+    },
+    "key": {
+      "selector": "p > code:only-child",
+      "match": { "kind": "code-line" },
+      "required": false,
+      "description": "OPTIONAL label set renaming the marker key: `[{[x], In force}, {[/], Not subject}]`, one inline-code span alone in its paragraph. The key is the MARKER you already type in a cell (`[x]` `[-]` `[!]` `[?]` `[ ]` `[/]`), brackets included — a bare space key collapses to empty and would drop its row. Naming a subset is the normal case; the rest keep the default words declared in this manifest's `labelSet`. The paragraph is consumed so it names the key rather than also printing above the grid."
+    },
+    "legend": {
+      "selector": "p",
+      "match": { "kind": "paragraph" },
+      "required": false,
+      "description": "Optional trailing paragraph — what to take from the matrix, or a caveat about the placements. It no longer has to explain the markers: the key under the grid names them, derived from the ones the cells actually carry."
+    }
+  },
+  "skeleton": "<!-- @meta{obligation-matrix} -->\n\n## Headline framing what the matrix compares.\n\n| Regulation | Obligation A | Obligation B | Obligation C |\n| ---------- | :----------: | :----------: | :----------: |\n| Regime 1   | [x]          | [x]          | [-]          |\n| Regime 2   | [x]          | [-]          | [x]          |\n| Regime 3   | [x]          | [/]          | [x]          |\n\n",
+  "anatomyBlock": "obligation-matrix",
+  "sample": "<!-- @meta{obligation-matrix} -->\n\n## The matrix grids obligations across regimes.\n\n| Regulation | Notice | Consent | Retention | Breach | DSAR  |\n| ---------- | :----: | :-----: | :-------: | :----: | :---: |\n| GDPR       | [x]    | [x]     | [x]       | [x]    | [x]   |\n| CCPA/CPRA  | [x]    | [-]     | [x]       | [x]    | [x]   |\n| LGPD       | [x]    | [x]     | [x]       | [x]    | [x]   |\n| PIPEDA     | [x]    | [x]     | [-]       | [x]    | [-]   |\n| HIPAA      | [x]    | [x]     | [x]       | [x]    | [-]   |\n| GLBA       | [x]    | [-]     | [-]       | [x]    | [/]   |\n\nNeutral ink — data first.\n",
+  "stressDoc": {
+    "summary": "Six regimes by five duties.",
+    "sample": "<!-- @meta{obligation-matrix} -->\n\n## Six regimes by five duties is the grid ceiling.\n\n| Regime | Notice | Consent | Retention | Breach | DSAR |\n| --- | :---: | :---: | :---: | :---: | :---: |\n| GDPR | [x] | [x] | [x] | [x] | [x] |\n| CCPA/CPRA | [x] | [-] | [x] | [x] | [x] |\n| LGPD | [x] | [x] | [x] | [x] | [x] |\n| PIPEDA | [x] | [x] | [-] | [x] | [x] |\n| APPI | [x] | [-] | [x] | [x] | [-] |\n| PIPL | [x] | [x] | [x] | [x] | [x] |\n"
+  },
+  "whenToUse": [
+    {
+      "body": "Use when many regimes need comparing across the same obligations. Cells carry the universal state-token grammar ([x] applies, [-] partial, [!] not required, [?] unclear, [ ] undetermined, [/] exempt) shared with checklist / verdict-grid / roadmap."
+    },
+    {
+      "title": "Many regimes, shared obligations",
+      "body": "Three or more regulations or jurisdictions compared across the same set of duties. The grid lets the reader scan a row to know a regime and a column to know an obligation."
+    },
+    {
+      "title": "State markers, not values",
+      "body": "Cells are state markers — the universal six (`[x]` `[-]` `[!]` `[?]` `[ ]` `[/]`), one meaning each in every layout. For textual cell values use `table`."
+    },
+    {
+      "title": "The key's words are a DEFAULT, not a fixed vocabulary",
+      "body": "'Applies' and 'Exempt' suit a compliance matrix; a licensing or diligence grid wants other words. Write a label set above the grid — `[{[x], In force}, {[/], Not subject}]` — and those markers are renamed; the ones you do not name keep theirs. The defaults are declared in this manifest's `labelSet`, which is also what `lattice lint` checks your keys against."
+    },
+    {
+      "title": "Risk axis with heat",
+      "body": "The `heat` variant flips the palette so applies (`[x]`) reads as alarm. Exempt (`[/]`) and undetermined (`[ ]`) cells stay neutral and are NOT recolored — they don't turn 'relief' green. Use when the matrix is read for exposure, not for coverage."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Two regimes only",
+      "body": "Past one row vs another the grid loses its purpose. Use `compare-prose` or `table` for two-regime comparisons."
+    },
+    {
+      "title": "Mixed cell content",
+      "body": "Don't mix state markers with prose values in the same matrix — the cell width has to grow to fit prose and the marker grid collapses. Pick one cell type."
+    },
+    {
+      "title": "Restating the key in prose",
+      "body": "The grid now draws its own key — one named marker per state the cells actually carry — so a trailing sentence repeating 'filled = applies, half = partial' costs a line and can go stale against the markers on the slide. Rename the words with a label set instead; keep the paragraph for what the key cannot say."
+    }
+  ],
+  "related": [
+    {
+      "name": "table",
+      "when": "cells are textual values, not state markers"
+    },
+    {
+      "name": "verdict-grid",
+      "when": "options scored against criteria with a per-card layout instead of a table"
+    },
+    {
+      "name": "matrix-2x2",
+      "when": "two axes, four cells, qualitative placement"
+    },
+    {
+      "name": "checklist",
+      "when": "one set of obligations against one regime, not many"
+    },
+    {
+      "name": "matrix-grid",
+      "when": "the grid marks one position on two ordered axes, not a pass/partial/exempt status per cell"
+    }
+  ],
+  "variantDocs": {
+    "heat": {
+      "label": "heat",
+      "summary": "Cells shaded by burden.",
+      "sample": "<!-- @meta{obligation-matrix, class=heat} -->\n\n## heat shades the cells by burden.\n\n| Regulation | Notice | Consent | Retention | Breach | DSAR  |\n| ---------- | :----: | :-----: | :-------: | :----: | :---: |\n| GDPR       | [x]    | [x]     | [x]       | [x]    | [x]   |\n| CCPA/CPRA  | [x]    | [-]     | [x]       | [x]    | [x]   |\n| LGPD       | [x]    | [x]     | [x]       | [x]    | [x]   |\n| PIPEDA     | [x]    | [x]     | [-]       | [x]    | [-]   |\n| HIPAA      | [x]    | [x]     | [x]       | [x]    | [-]   |\n| GLBA       | [x]    | [-]     | [-]       | [x]    | [/]   |\n\nHeat marks burden, not relief — exempt cells stay neutral.\n"
+    },
+    "asymmetric": {
+      "label": "asymmetric",
+      "summary": "Regimes differ in kind.",
+      "sample": "<!-- @meta{obligation-matrix, class=asymmetric} -->\n\n## asymmetric admits the regimes differ in kind.\n\n| Regulation | Notice | Consent | Retention | Breach | DSAR  |\n| ---------- | :----: | :-----: | :-------: | :----: | :---: |\n| GDPR       | [x]    | [x]     | [x]       | [x]    | [x]   |\n| CCPA/CPRA  | [x]    | [-]     | [x]       | [x]    | [x]   |\n| LGPD       | [x]    | [x]     | [x]       | [x]    | [x]   |\n\nEach row promotes to a card with body-level breathing room.\n"
+    },
+    "pills": {
+      "label": "pills",
+      "summary": "Cells as status words.",
+      "sample": "<!-- @meta{obligation-matrix, class=pills} -->\n\n## pills spell each cell as a status word.\n\n| Regulation | Notice | Consent | Retention | Breach | DSAR  |\n| ---------- | :----: | :-----: | :-------: | :----: | :---: |\n| GDPR       | [x]    | [x]     | [x]       | [x]    | [x]   |\n| CCPA/CPRA  | [x]    | [-]     | [x]       | [x]    | [x]   |\n| LGPD       | [x]    | [x]     | [x]       | [x]    | [x]   |\n| PIPEDA     | [x]    | [x]     | [-]       | [x]    | [-]   |\n| HIPAA      | [x]    | [x]     | [x]       | [x]    | [-]   |\n| GLBA       | [x]    | [-]     | [-]       | [x]    | [/]   |\n\nSame data, neutral chrome — the state pills carry the meaning without the heat-map alarm.\n"
+    },
+    "lanes": {
+      "label": "lanes",
+      "summary": "One regime per band.",
+      "sample": "<!-- @meta{obligation-matrix, class=lanes} -->\n\n## lanes walks one regime per band.\n\n| Regulation | Notice | Consent | Retention | Breach | DSAR  |\n| ---------- | :----: | :-----: | :-------: | :----: | :---: |\n| GDPR       | [x]    | [x]     | [x]       | [x]    | [x]   |\n| CCPA/CPRA  | [x]    | [-]     | [x]       | [x]    | [x]   |\n| LGPD       | [x]    | [x]     | [x]       | [x]    | [x]   |\n| PIPEDA     | [x]    | [x]     | [-]       | [x]    | [-]   |\n| HIPAA      | [x]    | [x]     | [x]       | [x]    | [-]   |\n| GLBA       | [x]    | [-]     | [-]       | [x]    | [/]   |\n\nEach lane stripe signals that the row is its own regime, not a rank.\n"
+    }
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Keying a label set on the marker's NAME rather than the marker.",
+      "fix": "`[{applies, In force}]` binds to nothing and the row is dropped. A key is the marker exactly as a cell spells it — `[x]`, `[-]`, `[!]`, `[?]`, `[ ]`, `[/]` — brackets included. The brackets are load-bearing: a bare space key collapses to empty under the parser's whitespace tidy and would take the `[ ]` row with it."
+    },
+    {
+      "mistake": "Explicitly left-aligning table columns (`:---`) instead of leaving alignment unspecified or writing `:---:`.",
+      "fix": "The matrix unconditionally centers every cell, so a plain column with no alignment markers still centers state-marker glyphs fine. Only an EXPLICIT `:---` left-align syntax breaks it — that emits an inline left-align style, which (being inline) overrides the component's own centering rule regardless of specificity."
+    }
+  ],
+  "variantDecisionRule": [
+    {
+      "variant": "default",
+      "useWhen": "Neutral, data-first cell chrome with no additional emphasis — reference tone."
+    },
+    {
+      "variant": "heat",
+      "useWhen": "The matrix should read as exposure — applies (`[x]`) reads as alarm — not just coverage for reference. Exempt (`[/]`) and undetermined (`[ ]`) cells stay neutral; `heat` does NOT re-color them; they keep their default neutral ring rather than turning 'relief' green."
+    },
+    {
+      "variant": "asymmetric",
+      "useWhen": "The regimes genuinely differ in kind and each deserves body-level breathing room as its own card rather than a strict grid cell."
+    },
+    {
+      "variant": "pills",
+      "useWhen": "The state should read as a word — a status label — as well as a mark. Each marker cell becomes a pill holding its check and the key's word for it (Applies, Partial, Exempt, …), so the grid reads without the key. A label set above the grid renames the words on the pills, the key and the narration together. Use it when the grid is read cell by cell, aloud or at a distance; the bare discs of the default scan faster as a pattern."
+    },
+    {
+      "variant": "lanes",
+      "useWhen": "Each regime should read as its own horizontal band, emphasizing that it's a distinct regime rather than a rank in a list."
+    }
+  ],
+  "specimenVoice": true,
+  "split": {
+    "strategy": "cover-cards",
+    "axis": "row",
+    "perPage": 1,
+    "intro": "Regime by regime",
+    "note": "table's reader, for table's reason: a wide read-across grid cannot paginate out of HORIZONTAL overflow, so it RESHAPES -- each regime row becomes a card whose column headers become in-card labels. Landscape renders the native grid untouched. A ROW SLICE WAS TRIED FIRST AND MEASURED: `cover-paginate` with a `row` axis repeats the <thead> per page and keeps every state mark, which looked like the better answer -- and it took the gallery from 9 bad pages to 43, because slicing rows does not narrow six columns. That is the emulator's own rule (a vertical paginator never fixes a wide table) seen from the wrong end. Enrolled 2026-09-13 (owner's call) after measuring 9 of 10 gallery pages bad at portrait. NO `capacity` BLOCK: `cover-cards` reads `split.perPage`, and declaring an authoring band here is a separate decision about what authors are TOLD. The first cut invented 4/5/6 and the gallery contract caught it immediately -- the component's own sample and stress doc both hold SIX regimes, which its stress summary calls \"the grid ceiling\", so any band that admits the sample also admits the ceiling and says nothing. Same conclusion as `code`."
+  },
+  "handles": [
+    {
+      "part": "tbody > tr",
+      "names": ":scope > td:first-child, :scope > th:first-child",
+      "note": "The projection reads a row as `<label>: <cell>; <cell>.`, which no single element on the slide holds — so the cue hid. The row's first cell is the label it opens with. Scoped with `:scope >` because a row holding a nested table would otherwise hand back the inner table's first cell, and the handle would be drawn around the whole nested table."
+    }
+  ],
+  "pane": {
+    "side": 65,
+    "stack": false,
+    "budget": {
+      "at": 65,
+      "axis": "row",
+      "basis": "editorial",
+      "side": {
+        "sweet": 4,
+        "hard": 6
+      },
+      "note": "Regulation rows against obligation columns. Judgment: the calibration rig has no element builder for this component."
+    }
+  },
+  "venueCapacity": {
+    "axis": "row",
+    "at": "wide",
+    "byWords": {
+      "2": {
+        "laptop": 7,
+        "huddle": 6,
+        "conference": 5,
+        "hall": 4
+      }
+    }
+  },
+  "gesture": {
+    "archetype": "table"
+  }
+}

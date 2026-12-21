@@ -30,7 +30,7 @@ per bucket, each pass checked against the component's real slots/CSS.
 
 ## The four fields, and what the solver does with each
 
-All live under `adapt` (`lib/components/manifest.schema.json`). The solver reads
+All live under `adapt` (`lib/layouts/manifest.schema.json`). The solver reads
 them when `startOverflowWatcher` reports a Cell over budget (the Fit Ladder's
 trigger), to choose its move:
 

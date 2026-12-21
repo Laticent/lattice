@@ -1,0 +1,803 @@
+{
+  "$schema": "../../manifest.schema.json",
+  "name": "list-steps",
+  "inlineRun": { "depths": [1] },
+  "focusAxes": [
+    "item"
+  ],
+  "capacity": {
+    "axis": "item",
+    "perPage": 1,
+    "relationship": "sequence",
+    "min": 3,
+    "sweet": 4,
+    "soft": 5,
+    "hard": 5,
+    "escalateTo": [
+      "timeline-list",
+      "split across slides"
+    ],
+    "note": "past five steps the row crowds and a split paces one step per page; a split run paces ONE step per page and carries a derived “next: …” signal (§0b connected members)",
+    "withClaim": {"hero":{"soft":7,"hard":7}}
+  },
+  "align": {
+    "default": "middle",
+    "withCoda": "fill"
+  },
+  "density": {
+    "axis": "item",
+    "soft": 14,
+    "hard": 22,
+    "note": "one sentence per step, not a paragraph. The strip gives every card the tallest card's height, so one long step tightens the whole row, and a body that outgrows the card spills past its bottom edge and is clipped at the stage"
+  },
+  "purpose": "progression",
+  "frame": "timeline",
+  "content": "structure",
+  "stage": "flow",
+  "adapt": {
+    "mode": "reflow",
+    "families": [
+      "wide",
+      "tall",
+      "strip"
+    ],
+    "priority": [
+      "title",
+      "steps"
+    ],
+    "keepTogether": [
+      "step"
+    ]
+  },
+  "tags": [
+    "process",
+    "walkthrough",
+    "planning"
+  ],
+  "searchTerms": ["steps", "how to", "process", "instructions", "procedure", "phases"],
+  "description": "Horizontal row of ordered step cards, each with a full description body (the `vertical` variant stacks them instead).",
+  "variants": [
+    "vertical",
+    "chevron",
+    "converge",
+    "ghost",
+    "timeline",
+    "phase",
+    "milestone",
+    "lettered",
+    "stage",
+    "rank",
+    "tier",
+    "roman",
+    "capsule",
+    "no-step"
+  ],
+  "variantAxes": [
+    {
+      "label": "Composition",
+      "exclusive": true,
+      "members": [
+        "vertical",
+        "chevron",
+        "converge",
+        "ghost",
+        "timeline",
+        "capsule"
+      ]
+    },
+    {
+      "label": "Prefix word",
+      "exclusive": true,
+      "members": [
+        "phase",
+        "stage",
+        "milestone",
+        "rank",
+        "tier"
+      ]
+    },
+    {
+      "label": "Counter",
+      "exclusive": true,
+      "members": [
+        "lettered",
+        "roman"
+      ]
+    },
+    {
+      "label": "Step tag",
+      "exclusive": true,
+      "members": [
+        "no-step"
+      ]
+    }
+  ],
+  "lists": "numbered-tags",
+  "slots": {
+    "title": {
+      "selector": "h2",
+      "match": { "kind": "heading", "level": 2 },
+      "required": true,
+      "description": "Slide heading naming the process."
+    },
+    "steps": {
+      "selector": "ol > li",
+      "match": { "kind": "list", "depth": 1, "marker": "ordered" },
+      "required": true,
+      "description": "Ordered list; each li is one step and gets a step number, a tag in the card's top-left corner in that step's own categorical color (`card-tag-accent` puts one accent color on every step; `card-tag-inline` sets the number as plain text above the title). The `1.` line is the step's TITLE and renders bold; its body goes on a nested `- ` line indented three spaces under it. A title and body on one line (`1. Freeze — two weeks before cutover`) renders the whole sentence as the bold title."
+    },
+    "body": {
+      "selector": "ol > li > ul > li",
+      "match": {
+        "kind": "list",
+        "depth": 2,
+        "marker": "any"
+      },
+      "required": false,
+      "description": "The step's body line, nested under its title. `-` or `1.` read the same here: the layout styles it as the card body."
+    }
+  },
+  "skeleton": "<!-- @meta{list-steps} -->\n\n## How to roll this out.\n\n1. First step\n   - One sentence on what happens in this step.\n2. Second step\n   - One sentence on what happens in this step.\n3. Third step\n   - One sentence on what happens in this step.\n4. Fourth step\n   - One sentence on what happens in this step.\n",
+  "anatomyBlock": "list-steps",
+  "sample": "<!-- @meta{list-steps} -->\n\n## Steps promise an order and keep it.\n\n1. Name the step\n   - A verb-first title and one clause of body.\n2. Keep steps parallel\n   - Same shape every step, or sequence breaks.\n3. Number honestly\n   - Order is the promise this layout makes.\n4. Stop at five\n   - Six fits; seven is two slides.\n",
+  "stressDoc": {
+    "summary": "Six steps — the last honest sequence.",
+    "sample": "<!-- @meta{list-steps} -->\n\n## Five steps is the last honest sequence.\n\n1. Open at full strength\n   - A step carries a verb, an object, and one condition.\n2. Hold the parallel line\n   - Six survive only if every body stays one clause.\n3. Front-load the risk\n   - The contested step goes up top.\n4. Shorten as you descend\n   - The reader is walking, not studying.\n5. Stop\n   - A sixth step is a second slide.\n"
+  },
+  "whenToUse": [
+    {
+      "body": "Use for richer sequential processes where each step needs a paragraph rather than a label. More verbose than timeline; more structured than a plain ordered list."
+    },
+    {
+      "title": "Steps need a sentence each",
+      "body": "When each step carries a label plus a sentence of description. Lighter rosters of steps with short labels use the `timeline` variant; richer descriptions belong on the default cards."
+    },
+    {
+      "title": "Three to five steps",
+      "body": "Two steps wastes the layout's ledger feel; six begins to crowd. Group adjacent steps or split the process at a natural phase break."
+    },
+    {
+      "title": "Prefix word names the unit",
+      "body": "The default `STEP` prefix can swap to `PHASE`, `STAGE`, `MILESTONE`, `RANK`, or `TIER`. Pick the noun that matches how the audience already thinks about the process."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Light labels, no body",
+      "body": "If each step is a single label with no description, use the `timeline` variant (dots on a spine). The default step cards earn their chrome only when the body adds substance."
+    },
+    {
+      "title": "Parallel options",
+      "body": "If the rows are alternatives the audience compares, use `cards-grid` or `verdict-grid`. The numbered prefix here reads as sequence — using it for parallel items mis-cues the audience."
+    },
+    {
+      "title": "Author-typed step numbers",
+      "body": "Don't write `**STEP 01**` into the markdown. The badge is CSS-generated from the `ol` counter; manual numbering double-stamps and breaks on reordering."
+    }
+  ],
+  "related": [
+    {
+      "name": "split-panel",
+      "when": "phase label + heading on the left, steps on the right"
+    },
+    {
+      "name": "roadmap",
+      "when": "phased grid across multiple workstreams"
+    },
+    {
+      "name": "list",
+      "when": "tenets or values (the `principles` variant) rather than a sequence; `list takeaway` for gating requirements rather than a sequence of actions"
+    },
+    {
+      "name": "funnel",
+      "when": "a value-driven funnel with conversion percentages, rather than the qualitative `converge` variant"
+    }
+  ],
+  "variantDocs": {
+    "capsule": {
+      "label": "capsule",
+      "summary": "Centered, editorial: pill badges, serif titles, no connectors.",
+      "sample": "<!-- @meta{list-steps, class=capsule} -->\n\n## Turn the framework into a habit.\n\n1. Name it\n   - Say the verb and the reach you operate at today.\n2. Pick the next move\n   - One deeper verb, or the same verb carried wider.\n3. Keep the evidence\n   - A doc, a metric, a postmortem — proof the shift happened.\n"
+    },
+    "chevron": {
+      "label": "chevron",
+      "summary": "Down-chevron tabs cascade into keyed description cards.",
+      "sample": "<!-- @meta{list-steps, class=chevron} -->\n\n## Make the case, one stage at a time.\n\n1. Problem\n   - Define the problem causing the pain.\n2. Vision\n   - Show the world once it is solved.\n3. Approach\n   - Detail the moves from here to there.\n4. Plan\n   - Commit to steps, owners, and a date.\n"
+    },
+    "converge": {
+      "label": "converge",
+      "summary": "Tapering bands narrow onto the final stage (a qualitative funnel).",
+      "sample": "<!-- @meta{list-steps, class=converge} -->\n\n## Many concerns narrow onto one plan.\n\n1. Problem\n   - Define the problem causing the pain.\n2. Approach\n   - Detail the moves from here to there.\n3. Plan\n   - Commit to steps, owners, and a date.\n"
+    },
+    "ghost": {
+      "label": "ghost",
+      "summary": "Faint chevron watermark, eyebrow label, hero description — editorial.",
+      "sample": "<!-- @meta{list-steps, class=ghost} -->\n\n## The argument, stated plainly.\n\n1. Problem\n   - Define the problem causing the pain.\n2. Approach\n   - Detail the moves from here to there.\n3. Plan\n   - Commit to steps, owners, and a date.\n"
+    },
+    "timeline": {
+      "label": "timeline",
+      "summary": "Steps string along a line.",
+      "sample": "<!-- @meta{list-steps, class=timeline} -->\n\n## timeline strings the steps along a line.\n\n1. First\n   - Three steps demo a look best.\n2. Second\n   - The look changes; the grammar holds.\n3. Third\n   - Body budgets do not move.\n"
+    },
+    "vertical": {
+      "label": "vertical",
+      "summary": "Steps stack down the page.",
+      "sample": "<!-- @meta{list-steps, class=vertical compact} -->\n\n## vertical stacks the steps down the page.\n\n1. First\n   - Three steps demo a look best.\n2. Second\n   - The look changes; the grammar holds.\n3. Third\n   - Body budgets do not move.\n"
+    },
+    "phase": {
+      "label": "phase",
+      "summary": "Each step blocks as an era.",
+      "sample": "<!-- @meta{list-steps, class=phase} -->\n\n## phase blocks each step as an era.\n\n1. First\n   - Three steps demo a look best.\n2. Second\n   - The look changes; the grammar holds.\n3. Third\n   - Body budgets do not move.\n"
+    },
+    "milestone": {
+      "label": "milestone",
+      "summary": "Steps mark as checkpoints.",
+      "sample": "<!-- @meta{list-steps, class=milestone lettered} -->\n\n## milestone marks the steps as checkpoints.\n\n1. First\n   - Three steps demo a look best.\n2. Second\n   - The look changes; the grammar holds.\n3. Third\n   - Body budgets do not move.\n"
+    },
+    "lettered": {
+      "label": "lettered",
+      "summary": "Letters count the steps.",
+      "sample": "<!-- @meta{list-steps, class=lettered} -->\n\n## lettered counts the steps with letters.\n\n1. First\n   - Three steps demo a look best.\n2. Second\n   - The look changes; the grammar holds.\n3. Third\n   - Body budgets do not move.\n"
+    },
+    "stage": {
+      "label": "Stage",
+      "summary": "Stage tags prefix each step.",
+      "sample": "<!-- @meta{list-steps, class=stage} -->\n\n## stage prefixes each step with its stage tag.\n\n1. First\n   - Three steps demo a look best.\n2. Second\n   - The look changes; the grammar holds.\n3. Third\n   - Body budgets do not move.\n"
+    },
+    "rank": {
+      "label": "Rank",
+      "summary": "Numbers read as standings.",
+      "sample": "<!-- @meta{list-steps, class=rank} -->\n\n## rank reads the numbers as standings.\n\n1. First\n   - Three steps demo a look best.\n2. Second\n   - The look changes; the grammar holds.\n3. Third\n   - Body budgets do not move.\n"
+    },
+    "tier": {
+      "label": "Tier",
+      "summary": "Steps render as service tiers.",
+      "sample": "<!-- @meta{list-steps, class=tier roman} -->\n\n## tier renders the steps as service tiers.\n\n1. First\n   - Three steps demo a look best.\n2. Second\n   - The look changes; the grammar holds.\n3. Third\n   - Body budgets do not move.\n"
+    },
+    "roman": {
+      "label": "Roman numerals",
+      "summary": "Numerals count the phases.",
+      "sample": "<!-- @meta{list-steps, class=phase roman} -->\n\n## roman counts the phases in numerals.\n\n1. First\n   - Three steps demo a look best.\n2. Second\n   - The look changes; the grammar holds.\n3. Third\n   - Body budgets do not move.\n"
+    },
+    "no-step": {
+      "label": "No step tags",
+      "summary": "The same cards, with no step number.",
+      "sample": "<!-- @meta{list-steps, class=no-step} -->\n\n## no-step keeps the cards and drops the numbers.\n\n1. First\n   - Three steps demo a look best.\n2. Second\n   - The look changes; the grammar holds.\n3. Third\n   - Body budgets do not move.\n"
+    }
+  },
+  "commonMistakes": [
+    {
+      "mistake": "Writing `-` and expecting STEP numbers.",
+      "fix": "`1.` numbers the cards (STEP 01, the badge and its counter); `-` renders the same cards and connectors with no number tag. Use `-` only when the steps genuinely have no order."
+    },
+    {
+      "mistake": "Writing a step's title and body on one line, e.g. `1. Freeze new integrations — two weeks before cutover, changes stop.`",
+      "fix": "The whole `1.` line is the step's title, so the sentence renders as one bold block with no body under it. Put the title on the `1.` line and the sentence on a nested line: `1. Freeze new integrations` then `   - Two weeks before cutover, changes stop.` `lattice lint` flags this (`list-steps-inline-body`) and `--fix` splits it. A whole sentence on the `1.` line with no nested body is flagged too, with no fix, because there is no point to split it at: write a short title and move the sentence under it."
+    },
+    {
+      "mistake": "Deleting or reordering a step and not re-reading the other steps' prose for a stale reference to its old position (e.g. \"as covered in step 3\").",
+      "fix": "The STEP/PHASE/… badge is generated purely from a CSS `counter()` on the `ol` position — it renumbers automatically, but any prose that names a step by number does not."
+    }
+  ],
+  "variantDecisionRule": [
+    {
+      "variant": "capsule",
+      "useWhen": "The tone is warmer and more editorial than an ops checklist — a personal or reflective process (a practice, a ritual, a habit). One class carries the whole look: centered masthead and cards, a pill badge per step in its own categorical hue, a serif title, no connector arrows, and no masthead hairline. Add `heading-rule-full` if you want the hairline back. Its pill is the card tag at the `inline` placement, centered, in the chart's categorical solid (`--cat-N` with `--on-cat` ink, saturated on light and dark), so the `card-tag:` words (`card-tag-accent`, `card-tag-neutral`, `card-tag-bare`, `card-tag-large`, `card-tag-foot`) restyle it."
+    },
+    {
+      "variant": "vertical",
+      "useWhen": "The frame is narrow or portrait, or the step bodies need more vertical room — stacks steps down the page instead of across a row."
+    },
+    {
+      "variant": "chevron",
+      "useWhen": "The story argues through cascading stages (problem → vision → approach → plan) — down-chevron tabs read as a persuasive cascade rather than a neutral sequence."
+    },
+    {
+      "variant": "converge",
+      "useWhen": "The process narrows toward one outcome — a qualitative funnel shape without literal conversion percentages (use `funnel` when you have numbers)."
+    },
+    {
+      "variant": "ghost",
+      "useWhen": "The argument is the point and the process is secondary — a faint chevron watermark behind one hero description, editorial in tone."
+    },
+    {
+      "variant": "timeline",
+      "useWhen": "Steps are light labels with no body copy — dots on a spine, not full description cards."
+    },
+    {
+      "variant": "phase",
+      "useWhen": "The audience already thinks of the sequence as phases rather than steps — swaps the badge prefix word; `stage`/`milestone`/`rank`/`tier` swap it to match other vocabularies the same way."
+    },
+    {
+      "variant": "stage",
+      "useWhen": "The audience calls the units stages — swaps the badge prefix to STAGE."
+    },
+    {
+      "variant": "milestone",
+      "useWhen": "Each step is a checkpoint you reach rather than work you do — swaps the badge prefix to MILESTONE."
+    },
+    {
+      "variant": "rank",
+      "useWhen": "The order is a standing (first, second, third), not a sequence in time — swaps the badge prefix to RANK."
+    },
+    {
+      "variant": "tier",
+      "useWhen": "The items are service or pricing tiers in ascending order — swaps the badge prefix to TIER."
+    },
+    {
+      "variant": "lettered",
+      "useWhen": "The audience reads order as letters (A, B, C) rather than numbers — swaps the counter format; combine with a prefix-word variant (e.g. `milestone lettered`)."
+    },
+    {
+      "variant": "roman",
+      "useWhen": "The sequence reads as eras or acts rather than a numbered checklist — swaps the counter format to roman numerals; typically paired with `phase`."
+    },
+    {
+      "variant": "no-step",
+      "useWhen": "The order shows in the arrows and the words, and a number on every card would only add noise — drops the corner tag and keeps the cards and connectors. Same look as writing the list with `-`, but the source stays numbered."
+    }
+  ],
+  "specimenVoice": true,
+  "pane": {
+    "side": 65,
+    "stack": 50,
+    "budget": {
+      "at": 65,
+      "axis": "item",
+      "basis": "measured",
+      "side": {
+        "sweet": 4,
+        "hard": 5
+      },
+      "stack": {
+        "sweet": 4,
+        "hard": 5
+      },
+      "note": "hard = the ceiling tools/calibrate-capacity.js --pane measured at 7 words per element, half the slide density (side 65%: clips at 6; stack 50/50: clips at 6). sweet sits below it.",
+      "min": 3
+    },
+    "review": "side 50 measured, 65 reviewed: step titles break mid-word below 65%."
+  },
+  "venueCapacity": {
+    "axis": "item",
+    "at": "wide",
+    "byWords": {
+      "6": {
+        "laptop": 9,
+        "huddle": 8,
+        "conference": 7,
+        "hall": 5
+      },
+      "14": {
+        "laptop": 5,
+        "huddle": 4,
+        "conference": 4,
+        "hall": 3
+      }
+    },
+    "insight": {
+      "byWords": {
+        "14": {
+          "laptop": 5,
+          "huddle": 3,
+          "conference": 2,
+          "hall": 1
+        }
+      }
+    },
+    "rows": {
+      "frame": {
+        "eyebrow": {
+          "laptop": [95.9, 103],
+          "huddle": [83.4, 119],
+          "conference": [64.1, 134],
+          "hall": [49.2, 155]
+        },
+        "heading": {
+          "laptop": [66.1, 135],
+          "huddle": [57.5, 155],
+          "conference": [50.9, 176],
+          "hall": [44.1, 203]
+        },
+        "callout": {
+          "laptop": [119.5, 97],
+          "huddle": [103.9, 111],
+          "conference": [91.9, 126],
+          "hall": [79.7, 145]
+        },
+        "eyebrowAt": {
+          "laptop": 11,
+          "huddle": 11,
+          "conference": 11,
+          "hall": 11
+        },
+        "calloutAt": {
+          "laptop": 211,
+          "huddle": 222,
+          "conference": 247,
+          "hall": 280
+        }
+      },
+      "bare": {
+        "ordered": {
+          "nested": {
+            "title": {
+              "laptop": [
+                [51.8, 31.4, 20.6, 14.9],
+                97
+              ],
+              "huddle": [
+                [44.3, 27.5, 18.5, 12.9],
+                111
+              ],
+              "conference": [
+                [40.3, 24.2, 16.2, 11.5],
+                126
+              ],
+              "hall": [
+                [33.3, 20.6, 13.6, 10.4],
+                145
+              ]
+            },
+            "body": {
+              "laptop": [
+                [54.5, 32.9, 22, 15.5],
+                103
+              ],
+              "huddle": [
+                [47.4, 28.6, 19.1, 13.5],
+                119
+              ],
+              "conference": [
+                [41.9, 25.3, 16.9, 11.9],
+                134
+              ],
+              "hall": [
+                [36.3, 21.9, 14.7, 10.6],
+                155
+              ]
+            },
+            "budget": {
+              "laptop": 1281,
+              "huddle": 1271,
+              "conference": 1248,
+              "hall": 1217
+            },
+            "row": {
+              "laptop": 0,
+              "huddle": 0,
+              "conference": 0,
+              "hall": 0
+            }
+          }
+        },
+        "cols": 0
+      },
+      "vertical": {
+        "ordered": {
+          "nested": {
+            "title": {
+              "laptop": [113.8, 97],
+              "huddle": [99.5, 111],
+              "conference": [87.5, 126],
+              "hall": [76.2, 145]
+            },
+            "body": {
+              "laptop": [119.5, 103],
+              "huddle": [103.9, 119],
+              "conference": [91.9, 134],
+              "hall": [79.7, 155]
+            },
+            "budget": {
+              "laptop": 1542,
+              "huddle": 1543,
+              "conference": 1543,
+              "hall": 1542
+            },
+            "row": {
+              "laptop": 335,
+              "huddle": 345,
+              "conference": 369,
+              "hall": 399
+            }
+          }
+        },
+        "cols": 1
+      },
+      "vertical compact": {
+        "frame": {
+          "eyebrow": {
+            "laptop": [96.6, 103],
+            "huddle": [84, 119],
+            "conference": [64.6, 134],
+            "hall": [49.5, 155]
+          },
+          "heading": {
+            "laptop": [66.6, 135],
+            "huddle": [57.9, 155],
+            "conference": [51.2, 176],
+            "hall": [44.4, 203]
+          },
+          "callout": {
+            "laptop": [120.8, 97],
+            "huddle": [105, 111],
+            "conference": [92.9, 126],
+            "hall": [80.5, 145]
+          },
+          "eyebrowAt": {
+            "laptop": 11,
+            "huddle": 11,
+            "conference": 11,
+            "hall": 11
+          },
+          "calloutAt": {
+            "laptop": 181,
+            "huddle": 192,
+            "conference": 217,
+            "hall": 250
+          }
+        },
+        "ordered": {
+          "nested": {
+            "title": {
+              "laptop": [113.8, 97],
+              "huddle": [101.2, 111],
+              "conference": [87.5, 126],
+              "hall": [77.5, 145]
+            },
+            "body": {
+              "laptop": [120.8, 103],
+              "huddle": [105, 119],
+              "conference": [92.9, 134],
+              "hall": [80.5, 155]
+            },
+            "budget": {
+              "laptop": 1567,
+              "huddle": 1568,
+              "conference": 1568,
+              "hall": 1566
+            },
+            "row": {
+              "laptop": 269,
+              "huddle": 279,
+              "conference": 302,
+              "hall": 333
+            }
+          }
+        },
+        "cols": 1
+      },
+      "phase": {
+        "ordered": {
+          "nested": {
+            "title": {
+              "laptop": [
+                [51.8, 31.4, 20.6, 14.9],
+                97
+              ],
+              "huddle": [
+                [44.3, 27.5, 18.5, 12.9],
+                111
+              ],
+              "conference": [
+                [40.3, 24.2, 16.2, 11.5],
+                126
+              ],
+              "hall": [
+                [33.3, 20.6, 13.6, 10.4],
+                145
+              ]
+            },
+            "body": {
+              "laptop": [
+                [54.5, 32.9, 22, 15.5],
+                103
+              ],
+              "huddle": [
+                [47.4, 28.6, 19.1, 13.5],
+                119
+              ],
+              "conference": [
+                [41.9, 25.3, 16.9, 11.9],
+                134
+              ],
+              "hall": [
+                [36.3, 21.9, 14.7, 10.6],
+                155
+              ]
+            },
+            "budget": {
+              "laptop": 1281,
+              "huddle": 1271,
+              "conference": 1248,
+              "hall": [1217, 1218, 1218, 1086]
+            },
+            "row": {
+              "laptop": 0,
+              "huddle": 0,
+              "conference": 0,
+              "hall": 0
+            }
+          }
+        },
+        "cols": 0
+      },
+      "milestone": {
+        "ordered": {
+          "nested": {
+            "title": {
+              "laptop": [
+                [51.8, 31.4, 20.6, 14.9],
+                97
+              ],
+              "huddle": [
+                [44.3, 27.5, 18.5, 12.9],
+                111
+              ],
+              "conference": [
+                [40.3, 24.2, 16.2, 11.5],
+                126
+              ],
+              "hall": [
+                [33.3, 20.6, 13.6, 10.4],
+                145
+              ]
+            },
+            "body": {
+              "laptop": [
+                [54.5, 32.9, 22, 15.5],
+                103
+              ],
+              "huddle": [
+                [47.4, 28.6, 19.1, 13.5],
+                119
+              ],
+              "conference": [
+                [41.9, 25.3, 16.9, 11.9],
+                134
+              ],
+              "hall": [
+                [36.3, 21.9, 14.7, 10.6],
+                155
+              ]
+            },
+            "budget": {
+              "laptop": 1281,
+              "huddle": 1271,
+              "conference": [1248, 1248, 1248, 1147],
+              "hall": [1217, 1218, 1085, 1086]
+            },
+            "row": {
+              "laptop": 0,
+              "huddle": 0,
+              "conference": 0,
+              "hall": 0
+            }
+          }
+        },
+        "cols": 0
+      },
+      "milestone lettered": {
+        "ordered": {
+          "nested": {
+            "title": {
+              "laptop": [
+                [51.8, 31.4, 20.6, 14.9],
+                97
+              ],
+              "huddle": [
+                [44.3, 27.5, 18.5, 12.9],
+                111
+              ],
+              "conference": [
+                [40.3, 24.2, 16.2, 11.5],
+                126
+              ],
+              "hall": [
+                [33.3, 20.6, 13.6, 10.4],
+                145
+              ]
+            },
+            "body": {
+              "laptop": [
+                [54.5, 32.9, 22, 15.5],
+                103
+              ],
+              "huddle": [
+                [47.4, 28.6, 19.1, 13.5],
+                119
+              ],
+              "conference": [
+                [41.9, 25.3, 16.9, 11.9],
+                134
+              ],
+              "hall": [
+                [36.3, 21.9, 14.7, 10.6],
+                155
+              ]
+            },
+            "budget": {
+              "laptop": 1281,
+              "huddle": 1271,
+              "conference": [1248, 1248, 1248, 1147],
+              "hall": [1217, 1218, 1085, 1086]
+            },
+            "row": {
+              "laptop": 0,
+              "huddle": 0,
+              "conference": 0,
+              "hall": 0
+            }
+          }
+        },
+        "cols": 0
+      },
+      "capsule": {
+        "ordered": {
+          "nested": {
+            "title": {
+              "laptop": [
+                [40.5, 23.3, 15, 10.4],
+                97
+              ],
+              "huddle": [
+                [33.3, 20.6, 13.2, 10.4],
+                111
+              ],
+              "conference": [
+                [31, 17.8, 11.5, 10.4],
+                126
+              ],
+              "hall": [
+                [26.9, 15.5, 10.4, 10.4],
+                145
+              ]
+            },
+            "body": {
+              "laptop": [
+                [42, 24.6, 15.8, 10.8],
+                103
+              ],
+              "huddle": [
+                [36.5, 21.3, 13.7, 10.8],
+                119
+              ],
+              "conference": [
+                [32.3, 18.9, 12.1, 10.8],
+                134
+              ],
+              "hall": [
+                [28, 16.4, 10.8, 10.8],
+                155
+              ]
+            },
+            "budget": {
+              "laptop": 1199,
+              "huddle": 1188,
+              "conference": [1161, 1161, 1161, 1094],
+              "hall": [1126, 1125, 1038, 1038]
+            },
+            "row": {
+              "laptop": 0,
+              "huddle": 0,
+              "conference": 0,
+              "hall": 0
+            }
+          }
+        },
+        "cols": 0
+      }
+    }
+  },
+  "gesture": {
+    "archetype": "list"
+  },
+  "inlineReads": [
+    {
+      "selector": "li > ul > li em",
+      "variant": "timeline",
+      "effect": "ignored",
+      "reads": "Italic in a step's body is drawn upright."
+    }
+  ]
+}

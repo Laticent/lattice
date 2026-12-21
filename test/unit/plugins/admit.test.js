@@ -152,7 +152,7 @@ describe('admitPlugins — the three routes', () => {
   it('a loaded plugin loads what it requires, transitively; optional loads nothing', () => {
     const g = (name, requires = [], optional = []) => ({ name, requires, optional, syntax: {}, fences: {} });
     const grammar = [g('a'), g('b', ['a']), g('c', ['b'], ['d']), g('d')];
-    const a = admitPlugins('---\nplugins: [c]\n---\n', { defaults: [], grammar, componentPlugins: {}, explain: true });
+    const a = admitPlugins('---\nplugins: [c]\n---\n', { defaults: [], grammar, layoutPlugins: {}, explain: true });
     assert.deepEqual(names(a), ['a', 'b', 'c']);
     assert.deepEqual(a.reasons.a, [{ kind: 'required', by: 'b' }]);
     assert.deepEqual(a.off, ['d']);
@@ -181,7 +181,7 @@ describe('admitPlugins — the three routes', () => {
   it("the host's switch cascades to what requires it, even when that is listed", () => {
     const g = (name, requires = []) => ({ name, requires, optional: [], syntax: {}, fences: {} });
     const grammar = [g('a'), g('b', ['a']), g('c')];
-    const a = admitPlugins('---\nplugins: [b]\n---\n', { disabled: ['a'], grammar, componentPlugins: {} });
+    const a = admitPlugins('---\nplugins: [b]\n---\n', { disabled: ['a'], grammar, layoutPlugins: {} });
     assert.deepEqual(names(a), ['c']);
     assert.deepEqual(a.off, ['a', 'b']);
   });
@@ -201,7 +201,7 @@ describe('admitPlugins — the three routes', () => {
       { name: 'core-ish', embedded: true, requires: [], optional: [], syntax: {}, fences: {}, detect: null },
       { name: 'extra', embedded: false, requires: [], optional: [], syntax: {}, fences: {}, detect: null },
     ];
-    const at = (opts) => admitPlugins('# Hi\n', { grammar, componentPlugins: {}, ...opts });
+    const at = (opts) => admitPlugins('# Hi\n', { grammar, layoutPlugins: {}, ...opts });
     assert.deepEqual(names(at({ defaults: [] })), ['core-ish'], 'an empty default set still loads it');
     assert.deepEqual(names(at({ disabled: ['core-ish', 'extra'] })), ['core-ish'], "the host's switch cannot turn it off");
     assert.deepEqual(at({ disabled: ['core-ish'] }).off, [], 'and it is not reported off');

@@ -208,7 +208,7 @@ adding a row:
   the rows that cannot be compared, with a reason each, and the test fails on a
   stale entry so the list can only shrink. **It is currently empty: all ten rows
   are attested.** Three sat in it briefly, and all three reasons turned out to be
-  wrong — the two deck-level registers (`deckClassPropagate`, `defaultComponent`)
+  wrong — the two deck-level registers (`deckClassPropagate`, `defaultLayout`)
   only needed the harness to answer the sibling-`.md` fetch the runtime makes for
   front matter, and the imagery row needed no background image and no layout
   measurement at all, because `wrapImageTextToDom` is pure DOM. The empty list

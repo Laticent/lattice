@@ -14,7 +14,7 @@
 
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
-const { detectScope, decksUsingComponent, ALL_DECKS, SCOPE_LEVELS, PATTERNS } = require('../../../tools/preview');
+const { detectScope, decksUsingLayout, ALL_DECKS, SCOPE_LEVELS, PATTERNS } = require('../../../tools/preview');
 
 describe('preview scope detector', () => {
   test('empty change set → L0', () => {
@@ -39,15 +39,15 @@ describe('preview scope detector', () => {
   });
 
   test('manifest.json change → L0 (scaffolder-only impact)', () => {
-    assert.equal(detectScope(['lib/components/cards-grid/cards-grid.manifest.json']).level, 'L0');
+    assert.equal(detectScope(['lib/layouts/cards-grid/cards-grid.manifest.json']).level, 'L0');
   });
 
   test('docs.md in component folder → L0 (generated reference)', () => {
-    assert.equal(detectScope(['lib/components/quote/quote.docs.md']).level, 'L0');
+    assert.equal(detectScope(['lib/layouts/quote/quote.docs.md']).level, 'L0');
   });
 
   test('per-component gallery.md → L2, that component only', () => {
-    const s = detectScope(['lib/components/quote/quote.gallery.md']);
+    const s = detectScope(['lib/layouts/quote/quote.gallery.md']);
     assert.equal(s.level, 'L2');
     assert.deepEqual(s.components, ['quote']);
   });
@@ -59,14 +59,14 @@ describe('preview scope detector', () => {
   });
 
   test('component CSS → L2, scoped to decks using that component', () => {
-    const s = detectScope(['lib/components/cards-grid/cards-grid.styles.css']);
+    const s = detectScope(['lib/layouts/cards-grid/cards-grid.styles.css']);
     assert.equal(s.level, 'L2');
     assert.deepEqual(s.components, ['cards-grid']);
     assert.ok(s.decks.includes('gallery-jargon'), 'gallery-jargon uses cards-grid');
   });
 
   test('component transform.js → L2', () => {
-    const s = detectScope(['lib/components/radar/radar.transform.js']);
+    const s = detectScope(['lib/layouts/radar/radar.transform.js']);
     assert.equal(s.level, 'L2');
     assert.deepEqual(s.components, ['radar']);
   });
@@ -102,7 +102,7 @@ describe('preview scope detector', () => {
   test('mixed change with one full-diff trigger wins (L3)', () => {
     const s = detectScope([
       'lib/_legacy.css',
-      'lib/components/cards-grid/cards-grid.gallery.md',
+      'lib/layouts/cards-grid/cards-grid.gallery.md',
       'examples/gallery-jargon.md',
     ]);
     assert.equal(s.level, 'L3');
@@ -110,7 +110,7 @@ describe('preview scope detector', () => {
 
   test('component CSS + deck source → L2 (component-scoped includes deck)', () => {
     const s = detectScope([
-      'lib/components/cards-grid/cards-grid.styles.css',
+      'lib/layouts/cards-grid/cards-grid.styles.css',
       'examples/gallery-jargon.md',
     ]);
     assert.equal(s.level, 'L2');
@@ -130,18 +130,18 @@ describe('preview scope detector', () => {
   test('PATTERNS exports the public taxonomy', () => {
     assert.ok(Array.isArray(PATTERNS.noVisualImpact));
     assert.ok(Array.isArray(PATTERNS.fullDiff));
-    assert.ok(PATTERNS.componentCss instanceof RegExp);
+    assert.ok(PATTERNS.layoutCss instanceof RegExp);
   });
 });
 
-describe('decksUsingComponent', () => {
+describe('decksUsingLayout', () => {
   test('returns the decks whose source mentions the component class', () => {
-    const decks = decksUsingComponent('cards-grid');
+    const decks = decksUsingLayout('cards-grid');
     assert.ok(decks.includes('gallery-jargon'), 'gallery-jargon uses cards-grid');
   });
 
   test('returns empty array for an unused component', () => {
-    const decks = decksUsingComponent('totally-fake-component-xyz');
+    const decks = decksUsingLayout('totally-fake-component-xyz');
     assert.deepEqual(decks, []);
   });
 });

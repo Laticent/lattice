@@ -355,8 +355,8 @@ test('the reflow sheet admits obligation-matrix, and keeps out the five that dra
 });
 
 test('glossary and math derivation carry their own narrow rule, which respects a held table and no-table-reflow', () => {
-  const gl = fs.readFileSync(path.join(ROOT, 'lib/components/inventory/glossary/glossary.styles.css'), 'utf8');
-  const math = fs.readFileSync(path.join(ROOT, 'lib/components/math/math/math.styles.css'), 'utf8');
+  const gl = fs.readFileSync(path.join(ROOT, 'lib/layouts/inventory/glossary/glossary.styles.css'), 'utf8');
+  const math = fs.readFileSync(path.join(ROOT, 'lib/layouts/math/math/math.styles.css'), 'utf8');
   const block = (css) => {
     const at = css.search(/@container (?:lattice )?\(width < \d+em\) \{/);
     assert.ok(at >= 0, 'has a container query');

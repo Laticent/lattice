@@ -15,7 +15,7 @@ Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 **Read this when** an author hands you rows, a CSV, a spreadsheet paste or a table and
 asks for "a chart of this". **You'll produce** one slide (sometimes two, or none, when a
 `big-number` or `table` serves better) in Lattice Markdown, with the data typed into a
-chart kind's list. This skill does NOT build a new chart kind: that is the `chart-component` skill.
+chart kind's list. This skill does NOT build a new chart kind: that is the `chart-kind` skill.
 
 ---
 
@@ -282,7 +282,7 @@ magnitude suffix and unit (`$4.2M`, `12,400`, `68%`, `-3.1`). The suffix is scal
 - `lattice layouts` — the pick list, with capacity and what each is for.
 - `lattice layouts docs big-number`, `lattice layouts docs stats`,
   `lattice layouts docs table` — the non-chart answers.
-- The `chart-component` skill — building a NEW chart kind, not this job.
+- The `chart-kind` skill — building a NEW chart kind, not this job.
 <!-- repo-only -->
 - `engineering/chart-styling.md` — chart color and finishes, for when a chart
   looks wrong rather than says the wrong thing.

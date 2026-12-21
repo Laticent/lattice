@@ -3,7 +3,7 @@
 ## The gallery decks
 
 Three top-level decks survive in `examples/` after the docs refactor.
-Per-component prose lives in `lib/components/<name>/<name>.manifest.json`
+Per-component prose lives in `lib/layouts/<name>/<name>.manifest.json`
 and is rendered into `<name>.gallery.pdf` per component.
 
 **The isolation rule reaches the two HAND-CURATED decks below, and only

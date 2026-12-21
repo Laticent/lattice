@@ -109,7 +109,7 @@ export default defineConfig({
 	prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
 	server: IS_PREVIEW ? { headers: { 'Access-Control-Allow-Origin': '*' } } : {},
 	// `server.fs.allow: ['..']` lets the dev server resolve repo files above the
-	// docs root (e.g. map-complete.js's lib/components basemap JSON). The pure
+	// docs root (e.g. map-complete.js's lib/layouts basemap JSON). The pure
 	// authoring engines (lint-core/review-core/scorecard) and the Theme/Layout
 	// Studio cores are CommonJS that Vite's dev server can't transform when a
 	// source file is fetched over /@fs — its module.exports reads as no `default`
@@ -397,14 +397,14 @@ export default defineConfig({
 							],
 						},
 						{
-							label: 'Components',
+							label: 'Layouts',
 							items: [
-								{ label: 'Component anatomy', slug: 'craft/components/anatomy' },
+								{ label: 'Layout anatomy', slug: 'craft/components/anatomy' },
 								{ label: 'Slots and the skeleton', slug: 'craft/components/slots' },
-								{ label: 'Build your first component', slug: 'craft/components/first-component' },
+								{ label: 'Build your first layout', slug: 'craft/components/first-component' },
 								{ label: 'The three CSS rules', slug: 'craft/components/css-rules' },
 								{ label: 'How much fits', slug: 'craft/components/capacity' },
-								{ label: 'Ship your component', slug: 'craft/components/checklist' },
+								{ label: 'Ship your layout', slug: 'craft/components/checklist' },
 							],
 						},
 						{

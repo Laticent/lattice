@@ -38,7 +38,7 @@ const PROMPT_SOURCES = Object.freeze([
   'lib/layout/ai.js',
 ]);
 
-/** The manifest fields that hold a slide's Markdown (lib/components/manifest.schema.json). */
+/** The manifest fields that hold a slide's Markdown (lib/layouts/manifest.schema.json). */
 const MANIFEST_SLIDE_FIELDS = new Set(['skeleton', 'sample', 'venueProbe']);
 
 /** Files that keep the old form on purpose, each with the reason. */

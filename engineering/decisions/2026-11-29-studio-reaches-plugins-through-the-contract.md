@@ -425,7 +425,7 @@ envelope, as built:
   (`katexUrl`), inside a camelCase word (`ensureKatex`), and in CONSTANT_CASE (`KATEX_VOCABULARY`).
 - **Not counted:** a name right after a Markdown fence opener (```` ```mermaid ```` in a sample deck is authored content),
   a name after `layout=` (a component), a capitalized name that is a JavaScript global (`Math`), and a name that is also a
-  component (`math` is `lib/components/math/math` too, so the bare word is ambiguous; the math plugin is counted through
+  component (`math` is `lib/layouts/math/math` too, so the bare word is ambiguous; the math plugin is counted through
   `katex`). Plugins whose names are plain words and that bring no fence or library (`code`, `image`, `pills`, the
   inline kinds) are outside it: no static count can tell `'image'` the media kind from `'image'` the plugin. The inline
   kinds' own row in §2.1 is closed by its slices, not by this count.

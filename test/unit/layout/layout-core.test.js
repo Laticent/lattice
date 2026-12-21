@@ -13,17 +13,17 @@ const assert = require('node:assert/strict');
 
 const {
   findHexLiterals, findCssExfil, findMargins, findRawFontSize, findUnscopedSelectors,
-  validateManifest, skeletonInvokes, gateCss, gateComponent,
+  validateManifest, skeletonInvokes, gateCss, gateLayout,
 } = require('../../../lib/layout/gate.js');
 const { STARTERS } = require('../../../lib/layout/starters.js');
 const { scaffoldFiles, scaffoldDir, componentAsset, manifestObject } = require('../../../lib/layout/scaffold.js');
 
 const GOOD = {
   name: 'split-ledger',
-  function: 'inventory',
+  purpose: 'inventory',
   bucket: 'inventory',
-  form: 'panel',
-  substance: 'structure',
+  frame: 'panel',
+  content: 'structure',
   tags: ['panel', 'ledger', 'rail'],
   description: 'A prose panel with a ledger rail.',
   skeleton: '<!-- @meta{layout=split-ledger} -->\n\n## Title\n\n- a\n- b',
@@ -108,8 +108,8 @@ describe('gate — design-audit: margins (#20) + typography (#4)', () => {
 
 describe('starters stay gate-clean under the strengthened gate', () => {
   for (const s of STARTERS) {
-    test(`${s.name} passes gateComponent (no margin/fs-token/hex/scope errors)`, () => {
-      const r = gateComponent({ css: s.css, manifest: s, skeleton: s.skeleton });
+    test(`${s.name} passes gateLayout (no margin/fs-token/hex/scope errors)`, () => {
+      const r = gateLayout({ css: s.css, manifest: s, skeleton: s.skeleton });
       assert.equal(r.ok, true, JSON.stringify(r.errors));
     });
   }
@@ -170,17 +170,17 @@ describe('gate — manifest', () => {
   });
   test('rejects a bad name / enum / tag count', () => {
     assert.equal(validateManifest({ ...GOOD, name: 'Bad Name' }).ok, false);
-    assert.equal(validateManifest({ ...GOOD, function: 'nope' }).ok, false);
-    assert.equal(validateManifest({ ...GOOD, form: 'nope' }).ok, false);
+    assert.equal(validateManifest({ ...GOOD, purpose: 'nope' }).ok, false);
+    assert.equal(validateManifest({ ...GOOD, frame: 'nope' }).ok, false);
     assert.equal(validateManifest({ ...GOOD, tags: ['a', 'b'] }).ok, false);
   });
-  test('CSS-only constraint: series/graph substance is rejected, prose/structure ok', () => {
-    const r = validateManifest({ ...GOOD, substance: 'series' });
+  test('CSS-only constraint: series/graph content is rejected, prose/structure ok', () => {
+    const r = validateManifest({ ...GOOD, content: 'series' });
     assert.equal(r.ok, false);
-    assert.match(r.errors.find(e => e.field === 'substance').message, /transform|graduate/);
-    assert.equal(validateManifest({ ...GOOD, substance: 'prose' }).ok, true);
+    assert.match(r.errors.find(e => e.field === 'content').message, /transform|graduate/);
+    assert.equal(validateManifest({ ...GOOD, content: 'prose' }).ok, true);
     // …unless the CSS-only gate is turned off (graduation context)
-    assert.equal(validateManifest({ ...GOOD, substance: 'series' }, { cssOnly: false }).ok, true);
+    assert.equal(validateManifest({ ...GOOD, content: 'series' }, { cssOnly: false }).ok, true);
   });
 });
 
@@ -198,13 +198,13 @@ describe('gate — skeleton + aggregate', () => {
   test('gateCss ok on clean CSS', () => {
     assert.equal(gateCss(GOOD_CSS, 'split-ledger').ok, true);
   });
-  test('gateComponent: clean draft passes', () => {
-    const r = gateComponent({ css: GOOD_CSS, manifest: GOOD });
+  test('gateLayout: clean draft passes', () => {
+    const r = gateLayout({ css: GOOD_CSS, manifest: GOOD });
     assert.equal(r.ok, true, JSON.stringify(r.errors));
     assert.equal(r.errors.length, 0);
   });
-  test('gateComponent: a hex + unscoped rule + skeleton mismatch all surface as errors', () => {
-    const r = gateComponent({
+  test('gateLayout: a hex + unscoped rule + skeleton mismatch all surface as errors', () => {
+    const r = gateLayout({
       css: 'section.x { color: #000; } ul { color: var(--text-body); }',
       manifest: { ...GOOD, name: 'x', skeleton: '## no class here' },
     });
@@ -230,10 +230,10 @@ describe('scaffold', () => {
     assert.match(files['split-ledger.styles.css'], /section\.split-ledger/);
   });
   test('scaffoldDir mirrors the repo path', () => {
-    assert.equal(scaffoldDir(GOOD), 'lib/components/inventory/split-ledger/');
+    assert.equal(scaffoldDir(GOOD), 'lib/layouts/inventory/split-ledger/');
   });
   test('manifestObject drops empty optionals + defaults bucket to function', () => {
-    const m = manifestObject({ name: 'z', function: 'statement', form: 'canvas', substance: 'prose', tags: [], slots: {}, description: 'd', skeleton: 's' });
+    const m = manifestObject({ name: 'z', purpose: 'statement', frame: 'canvas', content: 'prose', tags: [], slots: {}, description: 'd', skeleton: 's' });
     assert.equal(m.bucket, 'statement');
     assert.equal('tags' in m, false);
     assert.equal('slots' in m, false);

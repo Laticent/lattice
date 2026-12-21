@@ -607,7 +607,7 @@ The poster must be emitted on **one line with no blank line inside it** — mark
 
 **Primitives reused (HARD RULE #15):** `Button`, `Collapsible`/`CollapsibleTrigger`/`CollapsibleContent`, `Select`, `Slider`, `Switch`, `Tip` (tooltip), `PillTabs`, `PanelEmpty`, `ScrollArea`, `Separator`, `DropdownMenu`, `CodeField` (the read-only fence, with the Copy button `FinishStudio` gives its generated CSS), `DeckPreview`. Plus the Studio's own `notify`, `findNameClash` (`docs/src/components/studio/library/save-guard.ts` — note `.ts`, while `asset-store.js` beside it really is `.js`), `REFUSAL_PREFIX`, `slugify` and `saveStudioScene` (`scene-library.ts`), `downloadText`, `shareAsset`.
 
-**Icons (HARD RULE #29 — no typed shape glyphs anywhere):** lucide `Film`, `Clipboard`, `Upload`, `MoveRight`, `Eye`, `Highlighter`, `Plus`, `Check`, `Loader2`, `Trash2`, `Pencil`. The stage's playback control is the engine's own, already drawn from `--shape-triangle-right` / `--shape-pause` / `--shape-refresh` masks in `lib/components/imagery/scene/scene.styles.css`. The deleted file's inline `<style>` typed its glyphs; nothing here does.
+**Icons (HARD RULE #29 — no typed shape glyphs anywhere):** lucide `Film`, `Clipboard`, `Upload`, `MoveRight`, `Eye`, `Highlighter`, `Plus`, `Check`, `Loader2`, `Trash2`, `Pencil`. The stage's playback control is the engine's own, already drawn from `--shape-triangle-right` / `--shape-pause` / `--shape-refresh` masks in `lib/layouts/imagery/scene/scene.styles.css`. The deleted file's inline `<style>` typed its glyphs; nothing here does.
 
 ---
 

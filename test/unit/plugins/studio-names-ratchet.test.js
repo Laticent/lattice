@@ -24,7 +24,7 @@ describe('studioNamesPlugin', () => {
   before(() => {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-studio-names-'));
     for (const name of ['mermaid', 'math', 'pills']) plant(`lib/plugins/${name}/${name}.manifest.json`, fs.readFileSync(path.join(ROOT, `lib/plugins/${name}/${name}.manifest.json`), 'utf8'));
-    fs.mkdirSync(path.join(tmp, 'lib/components/math/math'), { recursive: true });
+    fs.mkdirSync(path.join(tmp, 'lib/layouts/math/math'), { recursive: true });
   });
   after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
@@ -36,7 +36,7 @@ describe('studioNamesPlugin', () => {
     const v = studioPluginVocabulary(tmp);
     assert.ok(v.includes('mermaid'), v.join());
     assert.ok(v.includes('katex'), 'the math plugin counts through the library it vendors');
-    assert.ok(!v.includes('math'), '`math` is also lib/components/math, so the bare word is ambiguous');
+    assert.ok(!v.includes('math'), '`math` is also lib/layouts/math, so the bare word is ambiguous');
     assert.ok(!v.includes('pills') && !v.includes('pill'), 'a plugin with no fence and no library is outside the vocabulary');
   });
 

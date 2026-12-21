@@ -93,7 +93,7 @@ describe('the editor reports against the text it holds', () => {
 		const other = '# Alpha\n\n---\n\n# Beta\n\nbody\n\n---\n\n# Gamma\n';
 		const known: string[] = [];
 		hub.update(DECK);
-		const { container, rerender } = render(<Editor value={DECK} onChange={() => {}} focusHub={hub} docKey="a" knownComponents={known} />);
+		const { container, rerender } = render(<Editor value={DECK} onChange={() => {}} focusHub={hub} docKey="a" knownLayouts={known} />);
 		drain();
 		// One keystroke in the first deck: that is what stamps the editor with a revision.
 		const first = viewOf(container.querySelector('.cm-content'));
@@ -102,7 +102,7 @@ describe('the editor reports against the text it holds', () => {
 		// The shell feeds the hub the new deck during its render, then the editor rebuilds.
 		hub.update(other, { by: 'shell' });
 		hub.go('shell', { unitIndex: 0 });
-		rerender(<Editor value={other} onChange={() => {}} focusHub={hub} docKey="b" knownComponents={known} />);
+		rerender(<Editor value={other} onChange={() => {}} focusHub={hub} docKey="b" knownLayouts={known} />);
 		drain();
 		const view = viewOf(container.querySelector('.cm-content'));
 		expect(view.state.doc.toString()).toBe(other);
@@ -145,16 +145,16 @@ describe('the editor reveals what other panes ask for', () => {
 		hub.update(DECK);
 		const next = `${DECK}\n---\n\n# Four\n\ndelta\n`;
 		const known: string[] = [];
-		const { container, rerender } = render(<Editor value={DECK} onChange={() => {}} focusHub={hub} knownComponents={known} />);
+		const { container, rerender } = render(<Editor value={DECK} onChange={() => {}} focusHub={hub} knownLayouts={known} />);
 		const view = viewOf(container.querySelector('.cm-content'));
 		// The shell's order: feed the hub the new text, then go; the editor gets the text later.
 		hub.go('shell', { unitIndex: 3 }, { after: next });
 		hub.update(next);
 		drain();
 		expect(view.state.doc.toString()).toBe(DECK);
-		rerender(<Editor value={next} onChange={() => {}} focusHub={hub} knownComponents={known} />);
+		rerender(<Editor value={next} onChange={() => {}} focusHub={hub} knownLayouts={known} />);
 		drain();
-		// Re-read the view anyway: a new `knownComponents` no longer rebuilds it (editor-known-rebuild.test.tsx), but a new deck would.
+		// Re-read the view anyway: a new `knownLayouts` no longer rebuilds it (editor-known-rebuild.test.tsx), but a new deck would.
 		const now = viewOf(container.querySelector('.cm-content'));
 		expect(now.state.doc.toString()).toBe(next);
 		expect(now.state.selection.main.head).toBe(next.indexOf('# Four'));
@@ -165,14 +165,14 @@ describe('the editor reveals what other panes ask for', () => {
 		hub.update(DECK);
 		const next = `${DECK}\n---\n\n# Four\n\ndelta\n`;
 		const known: string[] = [];
-		const { container, rerender } = render(<Editor value={DECK} onChange={() => {}} focusHub={hub} knownComponents={known} />);
+		const { container, rerender } = render(<Editor value={DECK} onChange={() => {}} focusHub={hub} knownLayouts={known} />);
 		const view = viewOf(container.querySelector('.cm-content'));
 		hub.go('shell', { unitIndex: 3 }, { after: next });
 		hub.update(next);
 		drain();
 		// The author selects everything before the new text arrives (the e2e helper's select-all).
 		act(() => view.dispatch({ selection: { anchor: 0, head: view.state.doc.length }, userEvent: 'select' }));
-		rerender(<Editor value={next} onChange={() => {}} focusHub={hub} knownComponents={known} />);
+		rerender(<Editor value={next} onChange={() => {}} focusHub={hub} knownLayouts={known} />);
 		drain();
 		const now = viewOf(container.querySelector('.cm-content'));
 		expect(now.state.doc.toString()).toBe(next);

@@ -13,7 +13,7 @@
  * The two surviving top-level decks (gallery, gallery-mermaid) own
  * their counts inline in their own test files. (kpi-gallery was
  * retired in Phase 4; its regression signal now lives in the
- * per-component lib/components/kpi/kpi.gallery.pdf assertion below.)
+ * per-component lib/layouts/kpi/kpi.gallery.pdf assertion below.)
  *
  * Cold runs are slow (one PDF per enriched component). The render
  * helper's cache hashes the manifest + styles.css + bundle so warm
@@ -25,12 +25,12 @@ const assert = require('node:assert/strict');
 const { pendingBless } = require('../../helpers/golden-pending');
 const path = require('node:path');
 const fs = require('node:fs');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 const {
   isEnriched,
   expectedGallerySlideCount,
   targetPaths,
-} = require('../../../tools/build-component-docs');
+} = require('../../../tools/build-layout-docs');
 const { runEmulator } = require('../../helpers/render');
 const { pageCount } = require('../../helpers/pdf');
 
@@ -52,7 +52,7 @@ describe('component-galleries', () => {
         const galleryPath = targetPaths(m).gallery;
         assert.ok(
           fs.existsSync(galleryPath),
-          `gallery source missing: ${path.relative(process.cwd(), galleryPath)} — run \`npm run docs:components\``,
+          `gallery source missing: ${path.relative(process.cwd(), galleryPath)} — run \`npm run docs:layouts\``,
         );
         const pdf = runEmulator(galleryPath);
         assert.equal(

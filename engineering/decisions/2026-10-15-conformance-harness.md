@@ -106,10 +106,10 @@ these. The design answers each.
 | 11 of the 23 flags are `topic` at 1.02:1. **That is the probe's error**: the tab labels sit on a light band and the probe read the slide's dark background. Enrolling everything amplifies probe error, so the probe is fixed first | 7 | rendered `topic.gallery.md` slide 2 |
 | The component harness renders one sample per component, one theme, light only; body-text contrast is "phase 2" in its own header | 2 | `component-invariants.test.js` header and `:140` |
 | Frame conformance (render matches the declared Form) is opt-in | 1 | `conformance: "strict"` on 5 of 75 |
-| Capacity contracts are opt-in, and every capacity lint depends on them | 1 | 23 of 75 declare `capacity` + `escalateTo`; 22 of 24 charts declare none, so a seventh series silently cycles hue (`design/skills/chart-component.md:30`) |
+| Capacity contracts are opt-in, and every capacity lint depends on them | 1 | 23 of 75 declare `capacity` + `escalateTo`; 22 of 24 charts declare none, so a seventh series silently cycles hue (`design/skills/chart-kind.md:30`) |
 | Mutually exclusive variant axes must declare `exclusive`, or Reshape writes combinations that cannot render | 1 | 3 of 53 components with variants declare `variantAxes` (`design/design-system.md:425-431`) |
 | A manifest with no prose fields gets no docs and no gallery, and the docs check passes | 1 | `isEnriched`, `tools/build-component-docs.js:70,864` |
-| A missing `.styles.css`, or CSS with no manifest, passes every gate | 3 | `check-ownership.js:1474`; `manifest-schemas.js:222-248`; live: `lib/components/connect/_qr-card/` |
+| A missing `.styles.css`, or CSS with no manifest, passes every gate | 3 | `check-ownership.js:1474`; `manifest-schemas.js:222-248`; live: `lib/layouts/connect/_qr-card/` |
 | The anatomy block is never checked against the render. The layout audit calls it the #1 "docs vs image" failure and one of its two highest-recurrence classes | none | `engineering/decisions/2026-06-06-layout-audit/README.md:71,347` |
 | The manifest's own autocomplete offers 9 of 58 schema keys | 3 | `docs/src/components/studio/manifest-complete.ts:11` |
 
@@ -136,7 +136,7 @@ these. The design answers each.
 | **No check measures text over a finish**; only the nightly player sweep touches finish decks at all | 3 | `finish-canvas-contract.test.js` checks the computed `--fin-canvas`, not contrast |
 | The a11y themes' dark side is never audited: 39 `light-dark()` dark branches in `a11y-base` | 4 | `tools/contrast-audit.js:69` decides dark per file |
 | Finish recipes have no schema; a typo is silently clamped to a default | 3 | `lib/finishes/finish-generate.js:110` |
-| Texture sets are not checked as all-12-or-none; `--muted-mark` used as text is not caught | 1, none | `accessibility-textures.test.js:218`; `design/skills/theme.md:350` |
+| Texture sets are not checked as all-12-or-none; `--muted-mark` used as text is not caught | 1, none | `accessibility-textures.test.js:218`; `design/skills/palette.md:350` |
 | The chart no-black-paint check covers 3 of 33 themes | 2 | `tools/check-viz-render.js:71` |
 
 ### 3.4 Surfaces, exporters, plugins, libraries
@@ -157,7 +157,7 @@ these. The design answers each.
 
 ### 3.5 Docs that state something false
 
-`design/skills/theme.md:337` says to add a palette to `THEMES` in `token-parity.test.js` (it is
+`design/skills/palette.md:337` says to add a palette to `THEMES` in `token-parity.test.js` (it is
 derived now), and `design/design-principles.md:55` says fonts must be on Google Fonts
 (`tools/check-fonts.js` enforces self-hosting). Logged as follow-ups 2711-p2 and 2711-p3. Note
 that a "does every path the doc names exist" check would pass both: `token-parity.test.js`
@@ -491,7 +491,7 @@ What shipped, what it measured, and what is held for the owner. Numbers are from
 ### 13.1 What shipped
 
 - **Static component contract** (`lib/conformance/kinds/component.contract.js`), nine clauses over
-  the 77 folders under `lib/components/` (75 components plus the shared `_chart-family` and
+  the 77 folders under `lib/layouts/` (75 components plus the shared `_chart-family` and
   `_qr-card`, which are instances because a folder of CSS with no manifest passed every gate before):
   `files-both-ways`, `css-wired`, `variants-rendered`, `variant-known-to-lint`, `axes-coherent`,
   `capacity-coherent`, `logical-properties`, `card-row-labeled`, `cards-declared`. Only the last
@@ -560,7 +560,7 @@ checklist claimed the render clauses "run nightly" when nothing schedules them; 
 counter missed shorthands (`margin: 0 0 0 4px`, `inset: 0 auto 0 0`), mixed case and positions, and
 the corrected count is 402, not 361; slides a gallery generates (title, closing and a `cards-stack`
 anti-pattern slide on 73 of 75) were credited to the component, which would have charged `quote`
-with `cards-stack`'s card row; a flat `lib/components/<name>/` folder was invisible to the contract;
+with `cards-stack`'s card row; a flat `lib/layouts/<name>/` folder was invisible to the contract;
 a card-row label that was not a boolean passed; `measure` could crash the run; a gallery edit did not
 trigger `test:conformance` before commit.
 
@@ -743,7 +743,7 @@ with its reason.
   from a hand-written list of 9 keys and a hand-written `adapt.mode` list. The schema has 55 keys,
   and `adapt.mode` has three values, not two (`single-orientation` was never offered). Day-one
   catch: that missing value. `docs/src/components/studio/manifest-complete.ts` now reads
-  `lib/components/manifest.schema.json`, and a unit test pins the derivation.
+  `lib/layouts/manifest.schema.json`, and a unit test pins the derivation.
 - **`anatomy-matches-render`, dropped.** The anatomy block is an ASCII drawing authored in
   `tools/ascii-preview.py`; a render is pixels. Comparing them needs a second, machine-readable
   description of the same layout, and that description would be the thing that drifts. The part that

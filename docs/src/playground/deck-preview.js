@@ -77,7 +77,7 @@ export { previewCspMeta, splitSections };
 // a FLOATING major, so jsdelivr served whatever 11.x was current — with no `integrity`
 // attribute, inside the preview frame, on the surface that holds the user's OpenRouter
 // key (HARD RULE #22's threat model exactly). The landing page was live on that path:
-// index.astro gates its `diagram` field card on ```mermaid (via CARD_COMPONENTS) and passed no URL.
+// index.astro gates its `diagram` field card on ```mermaid (via CARD_LAYOUTS) and passed no URL.
 //
 // A plugin's document stylesheet (KaTeX's, the math plugin's `assets`) is no longer threaded
 // either: it is read from beside `runtimeUrl` (lib/plugins/plugin-assets.mjs), where

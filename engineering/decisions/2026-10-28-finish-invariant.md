@@ -45,7 +45,7 @@ charts moved scores without settling them.
 ## 2. How it was measured
 
 - **Every text run, every chart.** `tools/chart-finish-reach.mjs` renders the chart gallery
-  (`lib/components/chart/chart.gallery.md`, one or more slides per chart) per theme and mode and measures every text run with the
+  (`lib/layouts/chart/chart.gallery.md`, one or more slides per chart) per theme and mode and measures every text run with the
   repo's contrast probe (`tools/check-slide-contrast.js` `PROBE`) under no finish and under each finish. A scratch copy
   wrote every run to JSONL instead of only the regressions: 175,360 runs over 32 themes (every shipped palette but
   `a11y-base`) x light and dark x {none, pigment, etch, tone}. The shipped tool, in `--check` mode on the same tree

@@ -2,7 +2,7 @@
  * Unit: lib/authoring/lint-core.js — the pure, browser-safe lint engine.
  *
  * lint-core is the SINGLE SOURCE shared by the Node CLI (via lib/authoring/
- * lint.js), lib/components/index.js's validate(), and the Drawing Board's
+ * lint.js), lib/layouts/index.js's validate(), and the Drawing Board's
  * in-browser Coach panel. lint-deck.test.js covers it indirectly through
  * the Node binding; this exercises the pure API directly (lintTextWith with a
  * hand-built vocab, the detector helpers, isKnownModifier) so the contract the

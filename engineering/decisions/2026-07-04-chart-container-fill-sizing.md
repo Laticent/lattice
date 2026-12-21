@@ -7,10 +7,10 @@ summary: The SVG chart-family charts (piechart, radar, map, cohort + default qua
 
 **Date:** 2026-07-04
 **Status:** SHIPPED
-**Scope:** `lib/components/chart/piechart/piechart.styles.css`,
-`lib/components/chart/_chart-family/chart-family.css`,
-`lib/components/chart/quadrant/quadrant.styles.css`,
-`lib/components/chart/map/map.styles.css` (CSS-only; `dist/` regenerated).
+**Scope:** `lib/layouts/chart/piechart/piechart.styles.css`,
+`lib/layouts/chart/_chart-family/chart-family.css`,
+`lib/layouts/chart/quadrant/quadrant.styles.css`,
+`lib/layouts/chart/map/map.styles.css` (CSS-only; `dist/` regenerated).
 **Predecessors:** `2026-06-15-form-chart-clip.md` (why the SVG sized off a
 `container-type:size` chart-body via `cqh`, not `height:100%` on the flex
 figure — the latter collapses to a thumbnail in print), `2026-06-13-svg-native-legend.md`

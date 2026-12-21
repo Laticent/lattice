@@ -96,9 +96,9 @@ const cleanLook = (v: unknown, known: (name: string) => boolean = () => false): 
 /** A record's key in the host's shared set: `t:` a theme, `f:` a finish. */
 const themeKey = (name: string) => `t:${name}`;
 const finishKey = (name: string) => `f:${name}`;
-const componentKey = (name: string) => `c:${name}`;
+const layoutKey = (name: string) => `c:${name}`;
 const LOOK_KEY = 'look';
-const keysOf = (r: LiveRecords) => [...r.themes.map((t) => themeKey(t.name)), ...r.finishes.map((f) => finishKey(f.name)), ...r.components.map(componentKey)];
+const keysOf = (r: LiveRecords) => [...r.themes.map((t) => themeKey(t.name)), ...r.finishes.map((f) => finishKey(f.name)), ...r.components.map(layoutKey)];
 /** Bounds on what a member takes, so one message stays far under Tavola's 4 MB and nothing grows unbounded. */
 const MAX_THEMES = 8;
 const MAX_THEME_CSS = 128 * 1024;
@@ -106,15 +106,15 @@ const MAX_THEME_CSS = 128 * 1024;
  *  records message near 2.3 MB at worst, under Tavola's 4 MB MAX_MESSAGE, which would drop it whole. */
 const MAX_THEMES_CSS = 768 * 1024;
 const MAX_FINISHES = 16;
-const MAX_COMPONENTS = 50;
+const MAX_LAYOUTS = 50;
 const THEME_NAME = /^[a-z][a-z0-9-]{0,63}$/;
 const FINISH_NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
-const COMPONENT_NAME = /^[a-z][a-z0-9-]{0,63}$/;
+const LAYOUT_NAME = /^[a-z][a-z0-9-]{0,63}$/;
 /** A member remembers this many gate verdicts, so a theme sent again is not checked again. */
 const VERDICTS_KEPT = 64;
 /** A member says at most this many things about records, and about components at most this often. */
 const RECORD_NOTES_KEPT = 100;
-const COMPONENT_NOTE_EVERY_MS = 30_000;
+const LAYOUT_NOTE_EVERY_MS = 30_000;
 /** Whether the deck's front matter names a theme of its own (then the session's look does not apply). */
 const deckNamesTheme = (source: string): boolean => /^palette:[ \t]*\S/m.test(/^---\r?\n([\s\S]*?)\r?\n---/.exec(source)?.[1] ?? '');
 /** What `HostSave.sealed` opens to. Chat is in here because people paste things into chat. */
@@ -813,7 +813,7 @@ export class LiveController {
 	private lookTheme: LiveTheme | null = null;
 	/** Member: what it has already said about records it could not show, and when it last named components. */
 	private recordNotes = new Set<string>();
-	private componentNoteAt = 0;
+	private layoutNoteAt = 0;
 	/** Member: the import gate's verdicts by name and CSS, so a theme sent again (or a hostile host sending the
 	 *  same heavy sheet over and over) is checked once. */
 	private verdicts = new Map<string, boolean>();
@@ -1366,7 +1366,7 @@ export class LiveController {
 		this.asked = new Set();
 		this.sentRecords = '';
 		this.recordNotes = new Set();
-		this.componentNoteAt = 0;
+		this.layoutNoteAt = 0;
 		this.verdicts = new Map();
 		this.lookTheme = null;
 		this.pointers.clear();
@@ -2157,10 +2157,10 @@ export class LiveController {
 		const finishes = new Map(this.received.finishes.map((f) => [f.name, f]));
 		for (const f of own.finishes) if (this.shared.has(finishKey(f.name))) finishes.set(f.name, f);
 		const components = new Set(this.received.components);
-		for (const c of own.components) if (this.shared.has(componentKey(c))) components.add(c);
+		for (const c of own.components) if (this.shared.has(layoutKey(c))) components.add(c);
 		let total = 0;
 		const fit = [...themes.values()].slice(0, MAX_THEMES).filter((t) => (total += t.css.length) <= MAX_THEMES_CSS);
-		return { themes: fit, finishes: [...finishes.values()].slice(0, MAX_FINISHES), components: [...components].slice(0, MAX_COMPONENTS) };
+		return { themes: fit, finishes: [...finishes.values()].slice(0, MAX_FINISHES), components: [...components].slice(0, MAX_LAYOUTS) };
 	}
 	/** Host: send the records to one newcomer, or to everyone when they changed. The signature reads
 	 *  names and the CSS by length and ends, so a keystroke does not stringify every sheet. */
@@ -2173,7 +2173,7 @@ export class LiveController {
 			if (!empty) this.post({ k: 'records', ...out }, to);
 			return;
 		}
-		const sig = [...out.themes.map((t) => `t:${t.name}:${t.css.length}:${t.css.slice(0, 64)}:${t.css.slice(-64)}`), ...out.finishes.map((f) => `f:${f.name}:${f.label}:${JSON.stringify(f.recipe)}`), ...out.components.map(componentKey)].join('\n');
+		const sig = [...out.themes.map((t) => `t:${t.name}:${t.css.length}:${t.css.slice(0, 64)}:${t.css.slice(-64)}`), ...out.finishes.map((f) => `f:${f.name}:${f.label}:${JSON.stringify(f.recipe)}`), ...out.components.map(layoutKey)].join('\n');
 		if (sig === this.sentRecords || (!this.sentRecords && empty)) return;
 		this.sentRecords = sig;
 		this.post({ k: 'records', ...out });
@@ -2187,7 +2187,7 @@ export class LiveController {
 		const out: LiveUnshared[] = [];
 		for (const t of own.themes) if (!this.shared.has(themeKey(t.name)) && !this.received.themes.some((x) => x.name === t.name) && this.lookTheme?.name !== t.name) out.push({ key: themeKey(t.name), kind: 'theme', name: t.name, ...(t.css.length > MAX_THEME_CSS || !THEME_NAME.test(t.name) ? { tooLarge: true } : {}) });
 		for (const f of own.finishes) if (!this.shared.has(finishKey(f.name)) && !this.received.finishes.some((x) => x.name === f.name)) out.push({ key: finishKey(f.name), kind: 'finish', name: f.label || f.name });
-		for (const c of own.components) if (!this.shared.has(componentKey(c)) && !this.received.components.includes(c)) out.push({ key: componentKey(c), kind: 'component', name: c });
+		for (const c of own.components) if (!this.shared.has(layoutKey(c)) && !this.received.components.includes(c)) out.push({ key: layoutKey(c), kind: 'component', name: c });
 		const st = this.siteLookOffer();
 		if (st) out.unshift({ key: LOOK_KEY, kind: 'look', name: st.name, ...(st.css.length > MAX_THEME_CSS || !THEME_NAME.test(st.name) ? { tooLarge: true } : {}) });
 		return out;
@@ -2273,15 +2273,15 @@ export class LiveController {
 			.slice(0, MAX_FINISHES)
 			.filter((f) => f && typeof f.name === 'string' && FINISH_NAME.test(f.name) && !RESERVED_FINISH_NAMES.has(f.name))
 			.map((f) => ({ name: f.name, label: typeof f.label === 'string' ? cleanName(f.label).slice(0, 60) || f.name : f.name, recipe: coerceRecipe(f.recipe) }));
-		const components = (Array.isArray(p.components) ? p.components : []).filter((c): c is string => typeof c === 'string' && COMPONENT_NAME.test(c)).slice(0, MAX_COMPONENTS);
+		const components = (Array.isArray(p.components) ? p.components : []).filter((c): c is string => typeof c === 'string' && LAYOUT_NAME.test(c)).slice(0, MAX_LAYOUTS);
 		if (this.rt !== r || n !== this.recordsSeq) return;
 		this.received = { themes, finishes, components };
 		if (this.pendingLook) this.takeLook(this.pendingLook);
 		const unseen = components.filter((c) => !this.recordNotes.has(`component:${c}`));
-		if (unseen.length && Date.now() - this.componentNoteAt > COMPONENT_NOTE_EVERY_MS && this.recordNotes.size < RECORD_NOTES_KEPT) {
-			this.componentNoteAt = Date.now();
+		if (unseen.length && Date.now() - this.layoutNoteAt > LAYOUT_NOTE_EVERY_MS && this.recordNotes.size < RECORD_NOTES_KEPT) {
+			this.layoutNoteAt = Date.now();
 			for (const c of unseen) this.recordNotes.add(`component:${c}`);
-			this.host.notify(`${unseen.length === 1 ? `"${unseen[0]}"` : `${unseen.length} custom components`} from ${hostName}'s Library may look different here.`);
+			this.host.notify(`${unseen.length === 1 ? `"${unseen[0]}"` : `${unseen.length} custom layouts`} from ${hostName}'s Library may look different here.`);
 		}
 		this.host.rerender();
 	}

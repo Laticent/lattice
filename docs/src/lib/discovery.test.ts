@@ -105,7 +105,7 @@ describe('llmsTxt', () => {
 		expect(txt.startsWith('# Lattice\n\n> ')).toBe(true);
 		// Article pages link their Markdown copy; a page with no copy links the page.
 		expect(txt).toContain('(https://lattice.style/getting-started.md)');
-		expect(txt).toContain('(https://lattice.style/components.md)');
+		expect(txt).toContain('(https://lattice.style/layouts.md)');
 		expect(txt).toContain('(https://lattice.style/features/)');
 		expect(new TextEncoder().encode(txt).length).toBeLessThan(4096);
 	});
@@ -157,10 +157,10 @@ describe('llmsFullTxt', () => {
 });
 
 describe('twinPath', () => {
-	it('puts a page\'s Markdown copy at its path plus .md, and keeps the portal file for /components/', () => {
+	it('puts a page\'s Markdown copy at its path plus .md, and keeps the portal file for /layouts/', () => {
 		expect(twinPath('/guides/cli/')).toBe('/guides/cli.md');
 		expect(twinPath('/')).toBe('/index.md');
-		expect(twinPath('/components/')).toBe('/components.md');
+		expect(twinPath('/layouts/')).toBe('/layouts.md');
 	});
 });
 

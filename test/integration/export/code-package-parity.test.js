@@ -26,7 +26,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { codePackages, bundleCodePackage } = require('../../../lib/packages/code-bundle.js');
-const { componentDir } = require('../../../lib/components');
+const { layoutDir } = require('../../../lib/layouts');
 const { launchSandboxBrowser, openPackageSandbox, workerScript, runPackage } = require('../../../lib/core/code-sandbox.js');
 const { WORKER_NETWORK } = require('../../../lib/core/code-shape.mjs');
 const { splitSections } = require('@laticent/ordito');
@@ -47,7 +47,7 @@ const SAMPLES_URL = 'https://studio.example/samples/';
 
 function sampleDeck(name) {
   if (name === 'qr') return path.join(ROOT, 'examples', 'qr.md');
-  const deck = path.join(componentDir(name), `${name}.gallery.md`);
+  const deck = path.join(layoutDir(name), `${name}.gallery.md`);
   assert.ok(fs.existsSync(deck), `no gallery deck for ${name}`);
   return deck;
 }
@@ -170,7 +170,7 @@ describe('code packages: every shipped transform runs in the locked page and mat
   });
 
   test('every component transform file is frozen into a package, and a chart carries only its own kernel', async () => {
-    const files = fs.globSync(['lib/components/*/*/*.transform.js', 'lib/plugins/*/kinds/*/*.transform.js'], { cwd: ROOT }).sort();
+    const files = fs.globSync(['lib/layouts/*/*/*.transform.js', 'lib/plugins/*/kinds/*/*.transform.js'], { cwd: ROOT }).sort();
     const pkgs = codePackages();
     const inputsOf = new Map();
     for (const p of pkgs) inputsOf.set(p.name, (await bundled(p.name)).inputs);

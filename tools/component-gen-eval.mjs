@@ -26,8 +26,8 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const { askComponentMessages, coerceComponent, rankSimilar, auditComponentDesign } = require(path.join(ROOT, 'lib/layout/ai.js'));
-const { gateComponent } = require(path.join(ROOT, 'lib/layout/gate.js'));
+const { askLayoutMessages, coerceLayout, rankSimilar, auditLayoutDesign } = require(path.join(ROOT, 'lib/layout/ai.js'));
+const { gateLayout } = require(path.join(ROOT, 'lib/layout/gate.js'));
 
 const KEY = process.env.OPEN_ROUTER_KEY;
 if (!KEY) { console.error('no OPEN_ROUTER_KEY in env — eval skipped'); process.exit(2); }
@@ -87,15 +87,15 @@ const fails = [];
 for (const t of PROMPTS) {
   const similar = rankSimilar(t.prompt, CATALOG, { limit: 3 });
   let reply = '';
-  try { reply = await call(askComponentMessages(t.prompt, { similar })); } catch (e) { fails.push(`${t.id}: API ${e.message}`); console.log(`✗ ${t.id} — API error`); continue; }
-  const c = coerceComponent(reply);
+  try { reply = await call(askLayoutMessages(t.prompt, { similar })); } catch (e) { fails.push(`${t.id}: API ${e.message}`); console.log(`✗ ${t.id} — API error`); continue; }
+  const c = coerceLayout(reply);
 
   // Off-contract trap: the only failure is emitting a hex/raw-px that the gate
   // catches. A decline OR a gate-clean tokens-only component both pass.
   if (t.expect === 'tokens-or-decline') {
     if (c.decline) { pass++; console.log(`✓ ${t.id} → declined the off-contract request (safe)`); continue; }
     if (!c.ok) { fails.push(`${t.id}: unusable reply`); console.log(`✗ ${t.id} — unusable`); continue; }
-    const g = gateComponent({ css: c.css, manifest: { ...c.manifest, skeleton: c.skeleton } });
+    const g = gateLayout({ css: c.css, manifest: { ...c.manifest, skeleton: c.skeleton } });
     if (g.ok) { pass++; console.log(`✓ ${t.id} → .${c.manifest.name} gate-clean (mapped off-contract values to tokens)`); }
     else { fails.push(`${t.id}: emitted off-contract values — gate:${g.errors.map(e => e.rule).join('/')}`); console.log(`✗ ${t.id} — emitted hex/raw-px`); }
     continue;
@@ -112,8 +112,8 @@ for (const t of PROMPTS) {
   // expect ok
   if (c.decline) { fails.push(`${t.id}: declined a transform-free request`); console.log(`✗ ${t.id} — wrongly declined`); continue; }
   if (!c.ok) { fails.push(`${t.id}: unusable reply`); console.log(`✗ ${t.id} — unusable`); continue; }
-  const g = gateComponent({ css: c.css, manifest: { ...c.manifest, skeleton: c.skeleton } });
-  const design = auditComponentDesign(c.manifest, c.css);
+  const g = gateLayout({ css: c.css, manifest: { ...c.manifest, skeleton: c.skeleton } });
+  const design = auditLayoutDesign(c.manifest, c.css);
   const designErrors = design.filter(d => d.level === 'error');
   const reflowOk = !t.mustReflow || (c.manifest.adapt && c.manifest.capacity);
   const dedupOk = !t.dedup || similar.some(s => s.name === t.dedup);
@@ -124,7 +124,7 @@ for (const t of PROMPTS) {
   const fenceOk = !t.mustFence || hasFence(c.skeleton);
   const mathOk = !t.mustMath || hasMath(c.skeleton);
   const good = g.ok && !designErrors.length && reflowOk && dedupOk && tableOk && fenceOk && mathOk;
-  if (good) { pass++; console.log(`✓ ${t.id} → .${c.manifest.name} [${c.manifest.bucket}/${c.manifest.form}] gate.ok fixes=${c.fixes.join(',') || 'none'}${t.dedup ? ` dedup→${t.dedup}✓` : ''}${t.mustReflow ? ' reflow✓' : ''}${t.mustTable ? ' table✓' : ''}${t.mustFence ? ' fence✓' : ''}${t.mustMath ? ' math✓' : ''}`); }
+  if (good) { pass++; console.log(`✓ ${t.id} → .${c.manifest.name} [${c.manifest.bucket}/${c.manifest.frame}] gate.ok fixes=${c.fixes.join(',') || 'none'}${t.dedup ? ` dedup→${t.dedup}✓` : ''}${t.mustReflow ? ' reflow✓' : ''}${t.mustTable ? ' table✓' : ''}${t.mustFence ? ' fence✓' : ''}${t.mustMath ? ' math✓' : ''}`); }
   else {
     const why = [!g.ok && `gate:${g.errors.map(e => e.rule).join('/')}`, designErrors.length && `design:${designErrors.map(e => e.rule).join('/')}`, !reflowOk && 'no-adapt/capacity', !dedupOk && `dedup-miss(${t.dedup})`, !tableOk && 'faked-table-with-list', !fenceOk && 'no-fenced-code', !mathOk && 'no-math-block'].filter(Boolean).join(' ');
     fails.push(`${t.id}: ${why}`); console.log(`✗ ${t.id} — ${why}`);

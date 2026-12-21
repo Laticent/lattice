@@ -31,7 +31,7 @@ export function clean(text) {
 		.trim();
 }
 
-const CAP_PER_COMPONENT = 12; // so `title`/`content` (in every deck) can't dominate
+const CAP_PER_LAYOUT = 12; // so `title`/`content` (in every deck) can't dominate
 
 /**
  * @param {string} root repo root
@@ -68,7 +68,7 @@ export function buildCorpus(root, names) {
 	const kept = [];
 	for (const p of pairs.sort((a, b) => (a.heading + a.full).localeCompare(b.heading + b.full))) {
 		const n = seen.get(p.component) || 0;
-		if (n >= CAP_PER_COMPONENT) continue;
+		if (n >= CAP_PER_LAYOUT) continue;
 		seen.set(p.component, n + 1);
 		p.split = parseInt(createHash('sha1').update(p.component + p.full).digest('hex').slice(0, 8), 16) % 2 === 0 ? 'dev' : 'test';
 		kept.push(p);

@@ -19,7 +19,7 @@ reference:
     href: https://github.com/Laticent/lattice/blob/main/lib/plugins/math/math.fixtures.md
     note: Exactly what each input renders to — the tests every surface passes.
   - label: The math slide
-    href: /components/math/math/
+    href: /layouts/math/math/
     note: The slide layout built around an equation, with all its variants.
   - label: KaTeX's supported functions
     href: https://katex.org/docs/supported.html

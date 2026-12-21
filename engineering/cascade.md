@@ -24,7 +24,7 @@ concatenate in this order (the file-header docstring is canonical):
 3.  lib/base/base.elements.css                  (semantic HTML defaults)
 4.  lib/integrations/markdown-it/scaffold.css     (section, header, footer, pagination)
 5.  @layer declaration (declared, but no source wraps itself in any layer)
-6.  lib/components/<bucket>/<name>/<name>.styles.css   (alphabetical)
+6.  lib/layouts/<bucket>/<name>/<name>.styles.css   (alphabetical)
 7.  lib/base/base.modifiers.css                 (cross-cutting modifiers)
 8.  (highlight.js's token theme sat here until 2026-10-15; it is the code plugin's stylesheet now)
 9.  lib/base/base.treatments.css                (tint-* / mark-* utilities)

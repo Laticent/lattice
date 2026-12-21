@@ -182,7 +182,7 @@ test('css: every placement and alignment word has a rule on every tagged layout'
 });
 
 test('css: list-steps capsule reads the card-tag pair and size, so the register reaches it', () => {
-  const css = fs.readFileSync(path.join(ROOT, 'lib/components/progression/list-steps/list-steps.styles.css'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'lib/layouts/progression/list-steps/list-steps.styles.css'), 'utf8');
   const pill = css.match(/section\.list-steps\.capsule ol(?::where\(\.cell-stage > \*\))? > li::before\s*\{([^}]*)\}/);
   assert.ok(pill, 'the capsule pill rule exists');
   assert.match(pill[1], /background:\s*var\(--card-tag-fill/);
@@ -203,7 +203,7 @@ test('css: list-steps capsule reads the card-tag pair and size, so the register 
 });
 
 test('css: a list-steps list that starts past 1 rotates the cycle, so a step keeps its color', () => {
-  const css = fs.readFileSync(path.join(ROOT, 'lib/components/progression/list-steps/list-steps.styles.css'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'lib/layouts/progression/list-steps/list-steps.styles.css'), 'utf8');
   // start N → slot 1 wears cat-N: every start from 2 to 16, on `start`, never on the inline style
   for (let start = 2; start <= 16; start++) {
     const cat = ((start - 1) % 8) + 1;

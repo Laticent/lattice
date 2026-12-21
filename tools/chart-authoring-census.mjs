@@ -30,8 +30,8 @@
  * data/detail split here is the transforms' split, not a second opinion.
  *
  * Corpus: the decks we ship (examples/, test/integration/baseline-decks/, the galleries
- * lib/components/**\/*.gallery.md and design/*.gallery.md, exemplars/, kit/); every fenced
- * `markdown` block in lib/components/**\/*.docs.md, because a doc's example is what an author
+ * lib/layouts/**\/*.gallery.md and design/*.gallery.md, exemplars/, kit/); every fenced
+ * `markdown` block in lib/layouts/**\/*.docs.md, because a doc's example is what an author
  * copies; and every chart manifest string that holds a `_class` directive (`sample`,
  * `skeleton`), because that is what the Insert menu and agents insert. Left out, and named so:
  * .vscode snippets, .mdx pages and test fixtures.
@@ -92,14 +92,14 @@ function corpus() {
   const decks = [
     ...walk(join(ROOT, 'examples'), isMd),
     ...walk(join(ROOT, 'test/integration/baseline-decks'), isMd),
-    ...walk(join(ROOT, 'lib/components'), (p) => p.endsWith('.gallery.md')),
+    ...walk(join(ROOT, 'lib/layouts'), (p) => p.endsWith('.gallery.md')),
     ...walk(join(ROOT, 'lib/plugins'), (p) => p.endsWith('.gallery.md')),
     ...walk(join(ROOT, 'exemplars'), isMd),
     ...walk(join(ROOT, 'kit'), isMd),
     ...walk(join(ROOT, 'design'), (p) => p.endsWith('.gallery.md')),
   ].sort().map((f) => ({ file: relative(ROOT, f), kind: 'deck', source: readFileSync(f, 'utf8') }));
   const docs = [];
-  for (const f of [...walk(join(ROOT, 'lib/components'), (p) => p.endsWith('.docs.md')), ...walk(join(ROOT, 'lib/plugins'), (p) => /\/kinds\/[^/]+\/[^/]+\.docs\.md$/.test(p))].sort()) {
+  for (const f of [...walk(join(ROOT, 'lib/layouts'), (p) => p.endsWith('.docs.md')), ...walk(join(ROOT, 'lib/plugins'), (p) => /\/kinds\/[^/]+\/[^/]+\.docs\.md$/.test(p))].sort()) {
     const src = readFileSync(f, 'utf8');
     let n = 0;
     for (const t of md.parse(src, {})) {

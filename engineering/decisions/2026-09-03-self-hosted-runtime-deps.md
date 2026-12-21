@@ -33,7 +33,7 @@ dangerous. The self-hosting was real but *optional*, and the option's default wa
 
 Three patterns were already correct and are untouched here:
 
-- **Build-time fetch, vendored output.** `lib/components/chart/map/map.basemap.json` is a
+- **Build-time fetch, vendored output.** `lib/layouts/chart/map/map.basemap.json` is a
   committed 21KB file carrying its `sourceUrl` as PROVENANCE metadata and
   `generator: tools/build-basemap.js`. `tools/fetch-emoji-font.js` did the same for the
   emoji font (retired 2026-10-26: the font ships as slices, `2026-10-26-fonts-policy.md`). Fetching a CDN at build time and committing the result is the *wanted* shape.

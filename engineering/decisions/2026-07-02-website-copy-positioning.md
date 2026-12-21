@@ -654,7 +654,7 @@ while the features-page footer includes both — one footer nav, shared.
    trigger `client:visible`.
 5. **Off-path tooling finding, logged per HARD RULE #18:** the US-English
    scan in `tools/check-ownership.js` counts gitignored generated artifacts
-   when they exist on disk (`docs/public/components.md`,
+   when they exist on disk (`docs/public/layouts.md`,
    `docs/public/playground/v/<hash>/…` — written by the docs dev/build).
    A clean checkout passes; a tree that has run the docs site fails
    `build:check` and the pre-push hook at 1529 > 1364 through no change of
@@ -670,7 +670,7 @@ while the features-page footer includes both — one footer nav, shared.
    very PR's commit (running the docs dev server for the screenshot pass
    regenerated the artifacts, 1351 → 1517), which put it on the path per
    HARD RULE #18 — the scan now skips `docs/public/playground/v/` and
-   exempts the staged `docs/public/components.md`, verified green with the
+   exempts the staged `docs/public/layouts.md`, verified green with the
    artifacts present on disk.
 
 ## 9. Independent checks run on this review
@@ -840,7 +840,7 @@ deviates from the doc, the deviation and its reason:
    `examples/gallery.pdf`.** The gallery's source of truth stays the
    baseline fixture (HARD RULE #8); `docs/scripts/sync-portal.mjs` stages
    the committed PDF into `docs/public/` at build (gitignored, like
-   `components.md`). The hero and introduction link the served URL — the
+   `layouts.md`). The hero and introduction link the served URL — the
    §5.1 veto (never link the test path from the hero) is honored.
 3. **`marp: true` stays in the getting-started example.** §8.2's flag is a
    product/engine change (front-matter contract), out of scope for a copy

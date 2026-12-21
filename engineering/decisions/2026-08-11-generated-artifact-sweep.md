@@ -6,7 +6,7 @@ summary: >
   replaying the merge the queue performs (base / PR-A / PR-B / fresh, git merge-file, compare
   against a fresh regeneration) rather than by reading code. FIVE aggregates found across THREE
   generators, all with the same trigger — a PR that adds a component: the `count` field in
-  components.json and grammar.json, the `**N components · M buckets.**` line in components.md,
+  layouts.json and grammar.json, the `**N components · M buckets.**` line in layouts.md,
   and TWO totals in the §0c split-treatment footer. All five merge CLEAN and land one short,
   and in each artifact the aggregate is the ONLY wrong line — identical to the decision index's
   tally. A sixth (a font count in the marp kit) has the same shape and a trigger that is
@@ -66,19 +66,19 @@ exactly as the decision index's tally was:
 
 | artifact | the line | generator |
 |---|---|---|
-| `dist/docs/components.json` | `"count": 61` | `build-docs-portal.js` |
+| `dist/docs/layouts.json` | `"count": 61` | `build-docs-portal.js` |
 | `dist/docs/grammar.json` | `"count": 61` | `build-docs-portal.js` |
-| `dist/docs/components.md` | `**61 components · 13 buckets.**` | `build-docs-portal.js` |
+| `dist/docs/layouts.md` | `**61 components · 13 buckets.**` | `build-docs-portal.js` |
 | `…/2026-07-22-structure-derived-split-patterns.md` §0c | `_61 components, all placed …_` | `build-split-treatments.js` |
 | the same footer | `… 6 carry it now._` | `build-split-treatments.js` |
 
 Reproduced, with `big-number` and `compare-code` as the two added components:
 
 ```
-dist/docs/components.md      git merge: CLEAN   vs fresh regeneration: STALE
+dist/docs/layouts.md      git merge: CLEAN   vs fresh regeneration: STALE
     line 5:  merged **60 components · 13 buckets.**   fresh **61 components · 13 buckets.**
     1 line(s) differ in total
-dist/docs/components.json    git merge: CLEAN   vs fresh regeneration: STALE
+dist/docs/layouts.json    git merge: CLEAN   vs fresh regeneration: STALE
     line 297:  merged "count": 60,   fresh "count": 61,
     1 line(s) differ in total
 dist/docs/grammar.json       git merge: CLEAN   vs fresh regeneration: STALE

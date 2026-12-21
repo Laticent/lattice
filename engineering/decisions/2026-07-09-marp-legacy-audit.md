@@ -177,9 +177,9 @@ completeness:
 | File | What |
 |---|---|
 | `lib/engine/index.js` (`highlight.js` pin) | Pinned to match marp-core's bundled `highlight.js` version so fenced-code token spans stay byte-identical to the historical marp baseline |
-| `lib/components/chart/_chart-family/chart-family.js`, `lib/components/code/compare-code/compare-code.transform.js` | Regexes stay attribute-tolerant because marp-core stamps `id="…"` on headings and the owned engine doesn't |
+| `lib/layouts/chart/_chart-family/chart-family.js`, `lib/layouts/code/compare-code/compare-code.transform.js` | Regexes stay attribute-tolerant because marp-core stamps `id="…"` on headings and the owned engine doesn't |
 | `lib/core/bg-image.js` | The owned engine's own `bg left/right` handling is capped to match marp-core's WEB-mode collapse-to-full-bleed behavior; a sibling kernel exists solely to reconstruct the richer layout for PDF |
-| `lib/components/chart/_chart-family/chart-family.css` (`.chart-body` width) | Pinned to an absolute `calc()` instead of `100%` because VS Code Marp preview's webview resolves percentages against an indeterminate ancestor |
+| `lib/layouts/chart/_chart-family/chart-family.css` (`.chart-body` width) | Pinned to an absolute `calc()` instead of `100%` because VS Code Marp preview's webview resolves percentages against an indeterminate ancestor |
 | `lib/core/section-walk.js`, `lib/core/split-panels.js` | Pure string-in/string-out tree-walking (no DOM) — architected this way originally to survive marp-vscode's script-blocked webview, now also the pattern the owned engine's own export path inherited |
 
 None of these block a new feature the way §1 does; they're closer to a fixed
@@ -227,7 +227,7 @@ the independent checker, both zero-hit). These are pure honesty fixes:
   says a design choice matches "exactly what it does on the marp-cli path"
   (present tense), then four lines later lists that same path as
   "(historical: the retired marp-cli path…)".
-- `lib/components/chart/_chart-family/svg-legend.js` — miscites CLAUDE.md
+- `lib/layouts/chart/_chart-family/svg-legend.js` — miscites CLAUDE.md
   HARD RULE #1 itself to justify "all three render paths… the marp-cli engine
   plugin" — HARD RULE #1 says the opposite ("Marp is retired as a render
   path").
@@ -235,7 +235,7 @@ the independent checker, both zero-hit). These are pure honesty fixes:
   exactly two consumers, then a comment eleven lines later casually asserts
   an uncounted third ("the runtime route through the same kernel marp-cli
   uses").
-- `lib/components/legal/legal.gallery.md` — a false "Three-renderer parity:
+- `lib/layouts/legal/legal.gallery.md` — a false "Three-renderer parity:
   marp-cli, emulator, and runtime all process the same transforms" bullet is
   baked into **shipped, rendered slide content** — visible in the PDF/HTML
   output of a component gallery deck, not just source.
@@ -277,7 +277,7 @@ QUALITY BAR's export sign-off. Fixed directly:
   scorecard and it wasn't naming this cost at all.
 
 **One phantom-reference item deliberately left alone:**
-`lib/components/legal/legal.gallery.md`'s false "Three-renderer parity"
+`lib/layouts/legal/legal.gallery.md`'s false "Three-renderer parity"
 bullet is baked into *shipped, rendered slide content* with committed
 light/dark PDFs. HARD RULE #8 isolates gallery content from feature/fix work
 — fixing it means rebuilding + re-reviewing the gallery PDFs, which belongs
@@ -430,7 +430,7 @@ recipe, or making existing decks that rely on it stop rendering. Whatever
   `marp: true` front matter on every example/exemplar deck — **closing as
   no-op** for the same reason: §5(b) resolved to keeping marp-vscode preview
   support, which is exactly what this convention serves. No change needed.
-- `lib/components/legal/legal.gallery.md`'s false "Three-renderer parity"
+- `lib/layouts/legal/legal.gallery.md`'s false "Three-renderer parity"
   bullet, baked into shipped slide content with committed PDFs — **still
   open**, deferred out of this PR per HARD RULE #8 (gallery isolation);
   needs its own rebuild-and-review pass.

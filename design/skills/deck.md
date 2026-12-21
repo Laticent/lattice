@@ -56,7 +56,7 @@ three of them directly:
   rendered slide.
 - **Finish** = *how it feels.* Set once in front matter: `palette:` (palette),
   `drawing:` (typographic hand), `finish:` (backdrop). See the `finish` and
-  `theme` skills.
+  `palette` skills.
 
 You pick the component (`<!-- @meta{layout=name} -->`); the engine supplies the chrome
 (masthead band, stage, footer, progress track) automatically. Your eyebrow and
@@ -304,6 +304,6 @@ A 12-slide board update:
 <!-- repo-only -->
 - `AGENTS.md` — the agent authoring loop (count → capacity → density → lint →
   render).
-- `dist/docs/components.json` — the full machine record, for tools.
+- `dist/docs/layouts.json` — the full machine record, for tools.
 <!-- /repo-only -->
 - `lattice layouts` — the pick list you select components from.

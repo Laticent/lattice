@@ -1,12 +1,12 @@
 {
-  "$schema": "../../../../components/manifest.schema.json",
+  "$schema": "../../../../layouts/manifest.schema.json",
   "name": "slope",
   "focusAxes": [
     "mark"
   ],
-  "function": "evidence",
-  "form": "canvas",
-  "substance": "series",
+  "purpose": "evidence",
+  "frame": "canvas",
+  "content": "series",
   "render": "svg",
   "renderNote": "Lines, endpoint dots, entity names, both values, the leader lines and the two column headers are one `<svg>`. A slopegraph is a geometric claim — a change in ranking IS a crossing — so every element has to sit in one coordinate system rather than be assembled from boxes that happen to line up, and the de-collision pass that keeps two close names apart needs every label's box in those same units.",
   "kernel": {
@@ -80,7 +80,6 @@
   ],
   "searchTerms": ["before and after", "change", "growth", "decline", "trend"],
   "description": "Two labeled columns joined by one line per entity, so a change in ranking reads as a crossing.",
-  "purpose": "Use when the claim is that the ORDER changed between two points — market share before and after, unit cost at two dates, satisfaction across a program, headcount either side of a reorg. Each entity is one line from its first value to its second; a swap in rank draws itself as an X. The `dumbbell` variant redraws the same data as one row per entity when the question is how BIG each gap is rather than who overtook whom.",
   "variants": [
     "dumbbell",
     "signal"
@@ -167,6 +166,9 @@
     "sample": "<!-- @meta{slope} -->\n\n## Eight suppliers, four in a dead heat.\n\n- Atlas\n  - 2024 `12`\n  - 2026 `19`\n- Borealis\n  - 2024 `18`\n  - 2026 `14`\n- Cormorant\n  - 2024 `15`\n  - 2026 `16`\n- Delphinus\n  - 2024 `15.4`\n  - 2026 `11`\n- Equuleus\n  - 2024 `15.8`\n  - 2026 `17`\n- Fornax\n  - 2024 `16.2`\n  - 2026 `13`\n- Grus\n  - 2024 `9`\n  - 2026 `20`\n- Hydra\n  - 2024 `20`\n  - 2026 `9`\n"
   },
   "whenToUse": [
+    {
+      "body": "Use when the claim is that the ORDER changed between two points — market share before and after, unit cost at two dates, satisfaction across a program, headcount either side of a reorg. Each entity is one line from its first value to its second; a swap in rank draws itself as an X. The `dumbbell` variant redraws the same data as one row per entity when the question is how BIG each gap is rather than who overtook whom."
+    },
     {
       "title": "The order changed, and that is the point",
       "body": "A slopegraph earns its shape when a reader should walk away knowing WHO OVERTOOK WHOM. Rank is the vertical position and a swap draws itself as a crossing, which no other chart in the family does. If nothing crosses and no gap is surprising, the numbers belong in `stats` or a sentence."

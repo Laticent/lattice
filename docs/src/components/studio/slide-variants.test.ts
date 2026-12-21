@@ -3,7 +3,7 @@
 // never used; see engineering/decisions/2026-09-20-dom-library-bakeoff.md.
 import { describe, expect, it } from 'vitest';
 import { getClassTokens, setClassTokens } from '../../lib/slide-directives';
-import { applyVariant, componentLooks, humanizeVariant, variantActive, variantNoop, variantSample } from './slide-variants';
+import { applyVariant, humanizeVariant, layoutLooks, variantActive, variantNoop, variantSample } from './slide-variants';
 
 // Variants as class-token surgery (2026-07-18-slide-variants-in-gallery.md). The token
 // mutators (slide-directives) are covered separately; these lock the variant semantics:
@@ -34,16 +34,16 @@ const MBASE = '<!-- @meta{layout=map} -->\n\n## Where we sell';
 const mwith = (tokens: string[]) => setClassTokens(MBASE, tokens);
 
 describe('slide-variants — variant looks are class tokens', () => {
-	it('componentLooks leads with Default then the declared variants', () => {
-		const looks = componentLooks(KPI);
+	it('layoutLooks leads with Default then the declared variants', () => {
+		const looks = layoutLooks(KPI);
 		expect(looks[0]).toEqual({ token: '', label: 'Default', axis: '', exclusive: true });
 		// Unclassified — no manifest axes supplied — so the look TOGGLES rather than swaps.
 		expect(looks.find((l) => l.token === 'ops')).toEqual({ token: 'ops', label: 'ops', axis: '', exclusive: false });
 		expect(looks).toHaveLength(KPI.length + 1);
 	});
 
-	it('componentLooks tags each look from the component\'s OWN axes', () => {
-		const looks = componentLooks(MAP, {}, MAP_AXES);
+	it('layoutLooks tags each look from the component\'s OWN axes', () => {
+		const looks = layoutLooks(MAP, {}, MAP_AXES);
 		// Pick-ONE basemap → the tile swaps…
 		expect(looks.find((l) => l.token === 'world')).toEqual({ token: 'world', label: 'world', axis: 'Basemap', exclusive: true });
 		// …while a modifier stacks, so its tile is a toggle.

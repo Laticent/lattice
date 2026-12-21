@@ -27,7 +27,7 @@ const POSITIONAL = {
 const BRACE_PILLS = { slug: 'guides/status/pills', title: 'Pills you place', when: 'the `{LABEL}` brace pill' };
 
 /** @type {Record<string, { slug: string, title: string, when: string }[]>} */
-export const COMPONENT_GUIDES = {
+export const LAYOUT_GUIDES = {
 	checklist: [MARKS, LAYOUTS],
 	'verdict-grid': [MARKS, LAYOUTS],
 	pricing: [MARKS, LAYOUTS],
@@ -50,5 +50,5 @@ export const COMPONENT_GUIDES = {
 
 /** The guides for one component, or an empty list. */
 export function guidesFor(name) {
-	return COMPONENT_GUIDES[name] || [];
+	return LAYOUT_GUIDES[name] || [];
 }

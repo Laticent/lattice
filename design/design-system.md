@@ -152,7 +152,7 @@ system, "Frame" names the slicer. A component therefore *selects a Frame* and
 binds Substance into the Cells it produces. `design/forms.md` owns the Form
 vocabulary; this doc owns how a *component* selects a Form. (No human word is
 coined for "Frame" — it is a structural, designer-facing system word; an author
-selects one with the `form: <name>` field of a component manifest.)
+selects one with the `frame: <name>` field of a layout manifest.)
 
 The **authored-part → Cell map** — which slot (eyebrow, title, lede, content,
 key-insight, below-note, caption, footer, …) hoists into which Cell — is owned by
@@ -197,7 +197,7 @@ sharing a renderer kernel or domain vocabulary, and `arrangement`, the host
 components' bucket and function. The `function` field on
 every manifest is unchanged; the disk grouping is reflected in an optional
 `bucket` field. For 39 of the 80 components `bucket === function` (measured 2026-11-11
-from `dist/docs/components.json`); for the other 41 the bucket diverges to keep maintenance localized. See §9.
+from `dist/docs/layouts.json`); for the other 41 the bucket diverges to keep maintenance localized. See §9.
 
 ---
 
@@ -262,7 +262,7 @@ a pure-CSS layout plugs into **prose**.
 
 A boardroom-pitch component may combine prose and structure in one
 slot — one prominent recommendation beside supporting cards. For such a
-component, the manifest declares `substance: "mixed"`. The loader allows
+component, the manifest declares `content: "mixed"`. The loader allows
 this **only when `form === 'panel'`**: the panel form is what makes
 combining substances coherent (one prominent item beside supporting
 structure). `mixed` is not a fifth plugin contract; it's a declaration
@@ -381,17 +381,17 @@ Each component now has a **manifest** — a JSON file describing it for
 the catalog, the scaffolder, the IDE snippets, and the docs:
 
 ```text
-lib/components/cards-grid.json
+lib/layouts/cards-grid.json
 ```
 
 ```json
 {
   "name": "cards-grid",
-  "function": "inventory",
-  "form": "grid",
-  "substance": "structure",
+  "purpose": "inventory",
+  "frame": "grid",
+  "content": "structure",
   "description": "2–4 parallel items, similar weight, scannable in a grid.",
-  "purpose": "Use when the audience needs to compare or scan a small set of options at a glance. Avoid for more than 4 items — split into multiple slides.",
+  "whenToUse": [{ "body": "Use when the audience needs to compare or scan a small set of options at a glance. Avoid for more than 4 items — split into multiple slides." }],
   "variants": ["compact", "dark", "mirror", "accent", "numbered", "four", "three"],
   "slots": {
     "title":  { "selector": "h2",         "required": true,  "description": "Slide heading." },
@@ -409,9 +409,9 @@ the rendering pipeline:
 
 - the **scaffolder** (`npm run new:slide <name>`) emits the `skeleton`
 - **VS Code snippets** are generated from the skeleton + name
-- the **per-component docs** (`lib/components/<name>/<name>.docs.md`) are generated from the enriched manifest fields
+- the **per-component docs** (`lib/layouts/<name>/<name>.docs.md`) are generated from the enriched manifest fields
 - the **autocomplete data** for editor plugins reads `variants`
-- the **gallery decision-tree** uses `function` → `form` → `name`
+- the **gallery decision-tree** uses `purpose` → `frame` → `name`
 - the **Studio's Reshape control** reads `variantAxes` to decide whether
   picking a look *replaces* its axis-mates or *stacks* alongside them
 
@@ -440,7 +440,7 @@ recognizes four tiers:
 **Tier 1 — Universal.** Apply to every component. `effectiveVariants()` adds
 the `UNIVERSAL_GROUPS` subset automatically; manifests must NOT list them. The
 full set is declared in `lib/base/base.manifest.json`, which builds
-`MODIFIER_GROUPS` (`lib/components/index.js`), and is listed group by group in
+`MODIFIER_GROUPS` (`lib/layouts/index.js`), and is listed group by group in
 the generated [base modifier reference](../lib/base/base.modifiers.docs.md),
 with the test that tells a component, a variant, a modifier, a switch and a
 register apart. The list is generated, so this page does not repeat it.
@@ -508,7 +508,7 @@ offered* below.)
 **Tier 3 — Family (scoped).** Cross-cutting section modifiers that apply
 to a SUBSET of layouts — neither universal nor a single component's
 variant. The token sets live in `FAMILY_MODIFIERS`
-(`lib/components/index.js`); membership is declared two ways —
+(`lib/layouts/index.js`); membership is declared two ways —
 **per-layout** via the manifest's `families` field (co-located, so a new
 state-bearing layout opts in next to where it's defined) and **per-bucket**
 via the group's `buckets` (when the family is genuinely bucket-wide):
@@ -535,7 +535,7 @@ listing them risks drift if the universal set changes later.
 
 **Which modifiers a component is offered: surfaces, not lists.** Every modifier
 a slide accepts without a manifest declaring it lives in ONE grouped registry,
-`MODIFIER_GROUPS` in `lib/components/index.js`: the Tier 1 and Tier 2 sets above,
+`MODIFIER_GROUPS` in `lib/layouts/index.js`: the Tier 1 and Tier 2 sets above,
 plus the register tokens (`heading-rule-*`, `eyebrow-*`, `headline-align-*`, `cards-*`,
 `card-lift-on`/`card-lift-off`, `slide-corners-*`, the `spectrum-*` bar and card rail, `stamp-shape-*`/`tone-*`
 shapes), the stage-frame controls (`align-*`, `fill-*`, `footer-inset`) and the
@@ -558,7 +558,7 @@ slide it changes:
 A modifier is offered only where its surface exists. "Universal" and "shared" are
 results of that rule, not labels anyone assigns: a modifier on the `slide` surface
 is offered everywhere, and one on `table` only where there is a table. No manifest
-lists modifiers. `lib/components/surfaces.js` derives each component's surfaces from
+lists modifiers. `lib/layouts/surfaces.js` derives each component's surfaces from
 facts that already exist, and **the render proof corrects the derivation**.
 `npm run check:modifier-effects` renders every component's sample bare and with each
 modifier, fingerprints the result, and records per component which probed surfaces
@@ -623,7 +623,7 @@ npm run new:slide -- cards-grid       # emit the skeleton to stdout
 npm run new:slide -- cards-grid > my-slide.md
 ```
 
-Implementation: `tools/new-slide.js`. Reads `lib/components/*.json`,
+Implementation: `tools/new-slide.js`. Reads `lib/layouts/*.json`,
 emits the `skeleton` field. With `--list`, groups by `function` and
 prints `name — description` per row.
 
@@ -658,7 +658,7 @@ Function/Form/Substance is the **designer's** taxonomy: it answers
 when they don't yet know the component's name. The `tags` field is that
 missing layer — the **searcher's vocabulary**. Every manifest declares
 3–5 tags drawn from a **controlled vocabulary** (`TAG_GROUPS` in
-`lib/components/index.js`), spanning four dimensions:
+`lib/layouts/index.js`), spanning four dimensions:
 
 | Dimension | What it captures | Examples |
 |---|---|---|
@@ -685,7 +685,7 @@ every tag must be used by **≥2 components** (so the facet clusters), and
 no vocabulary term may be **dead** (used by zero). Genuinely-unique
 idioms (`spider` for radar, `formula` for math) are knowingly
 allow-listed in `SINGLETON_TAGS`. Tags surface in the generated
-`<name>.docs.md`, the aggregated `dist/docs/components.md`, and as
+`<name>.docs.md`, the aggregated `dist/docs/layouts.md`, and as
 chips + a live filter facet on the docs-site component pages.
 
 ### Search terms — the words a person actually types
@@ -720,22 +720,22 @@ in the ranker's small `SYNONYMS` table instead (`intent-search.ts`).
 
 AI agents authoring decks get a discovery surface and a validation loop:
 
-- **`dist/docs/components.pick.md`** — the PICK surface: one line per component
+- **`dist/docs/layouts.pick.md`** — the PICK surface: one line per component
   (bucket, axes, tags, **`capacity`** + escalation target, neighbors, purpose), the
   whole catalog in ~3k tokens. Skim or `grep` it to choose, then read the picked
   component's `.docs.md` to author inside it.
-- **`dist/docs/components.json`** — the full machine-readable record behind it: every
+- **`dist/docs/layouts.json`** — the full machine-readable record behind it: every
   component's axes, tags, slots, skeleton, **`capacity`**, and when/anti/related prose,
   plus the controlled vocabularies. This is what TOOLS load; at 95k tokens it is not a
-  document to read for a pick. Both are generated alongside `components.md/.html` by
+  document to read for a pick. Both are generated alongside `layouts.md/.html` by
   `tools/build-docs-portal.js`.
-- **`components.json` is versioned.** Its top-level `schemaVersion` is an integer
+- **`layouts.json` is versioned.** Its top-level `schemaVersion` is an integer
   (today `1`). A new field keeps the version, so a reader ignores fields it does not
   know. Removing or renaming a field, or changing what one means, bumps it, so a
   reader checks `schemaVersion` before it trusts a field. The bump is
-  `COMPONENTS_JSON_SCHEMA_VERSION` in `tools/build-docs-portal.js`.
-  `test/unit/cli/components-json-schema-version.test.js` fails when a field in
-  `test/fixtures/components-json-fields.json` disappears without one.
+  `LAYOUTS_JSON_SCHEMA_VERSION` in `tools/build-docs-portal.js`.
+  `test/unit/cli/layouts-json-schema-version.test.js` fails when a field in
+  `test/fixtures/layouts-json-fields.json` disappears without one.
 - **Capacity — pick by content shape.** A layout overflows when it holds more
   elements than it's built for — the most common authoring slip. A component's
   optional `capacity` block (`{ axis, sweet, soft, hard, escalateTo }`) declares
@@ -808,7 +808,7 @@ colors. See `design.md` §1.3 and `design/theming.md`.
 
 1. Pick `function.form` coordinates. Confirm they're sanctioned in
    §4's matrix; if not, design first.
-2. Write `lib/components/<bucket>/<name>/<name>.manifest.json` with the manifest fields.
+2. Write `lib/layouts/<bucket>/<name>/<name>.manifest.json` with the manifest fields.
 3. Implement the CSS in `lattice.css`.
 4. If `substance` is `structure`, add a post-processor in
    `lib/<name>.js` and wire into all three render paths.
@@ -823,12 +823,12 @@ The manifest is the contract; everything else flows from it.
 The engine has exactly four plugin points, one per substance.
 
 **Adding a new chart kind (substance = series).** A folder drop. Create
-`lib/components/chart/<name>/` with a `<name>.transform.js` exporting
+`lib/layouts/chart/<name>/` with a `<name>.transform.js` exporting
 `transformSection(html, ctx)` — parse the list, return SVG sized to the
 chart-frame — and a manifest carrying a `kernel` block (`figureClass`, the class
 on the figure root the kernel emits). `npm run build` freezes it into the dispatch
 registry; `chart-family.dispatch.js` is not edited. Add CSS, docs, demo deck — and the
-hand-maintained rosters in `design/skills/chart-component.md` step 9, which the
+hand-maintained rosters in `design/skills/chart-kind.md` step 9, which the
 manifest does not yet drive.
 
 **Adding a new graph language (substance = graph).** Detect the fence
@@ -852,7 +852,7 @@ render paths. Write the CSS. Manifest + demo deck.
 Each component is self-contained in a folder under its **bucket**:
 
 ```text
-lib/components/inventory/cards-grid/
+lib/layouts/inventory/cards-grid/
   cards-grid.manifest.json   ← schema-validated; declares bucket
   cards-grid.styles.css      ← extracted from lattice.css
   cards-grid.transform.js    ← post-processor (only for structure/series)
@@ -922,7 +922,7 @@ chart folder that draws no SVG. §5.5 separates the four readings.
 The bucket layout is reflected in three places only:
 - the manifest's optional `bucket` field
 - the filesystem path
-- `groupByBucket()` in `lib/components/index.js`
+- `groupByBucket()` in `lib/layouts/index.js`
 
 Everything else — including the `<!-- @meta{layout=name} -->` invocation —
 is unchanged. Authors never type a bucket name.
@@ -932,7 +932,7 @@ is unchanged. Authors never type a bucket name.
 Each bucket has its own generated survey PDF:
 
 ```text
-lib/components/inventory/
+lib/layouts/inventory/
   inventory.gallery.md          ← generated from manifest.sample[…]
   inventory.gallery.light.pdf
   inventory.gallery.dark.pdf
@@ -986,7 +986,7 @@ stays flat.
 
 ## 10. CSS architecture — bundling + `@layer`
 
-Per-component CSS files (`lib/components/<name>/styles.css`) are
+Per-component CSS files (`lib/layouts/<name>/styles.css`) are
 concatenated into `lattice.css` at build time. The bundled file is
 committed (like `.vscode/lattice.code-snippets`) so the renderer
 loads exactly one file with zero fetch dependency.
@@ -1002,7 +1002,7 @@ Each per-component CSS file wraps its rules in the `components`
 layer:
 
 ```css
-/* lib/components/cards-grid/styles.css */
+/* lib/layouts/cards-grid/styles.css */
 @layer components {
   section.cards-grid h2 { … }
   section.cards-grid > ul { … }
@@ -1022,7 +1022,7 @@ ordering bugs possible.
 1. `lib/_base.css` — resets, `*`, `html`, `body`
 2. `lib/_root.css` — `:root` tokens, font-face declarations
 3. `lib/_scaffold.css` — `section`, `header`, `footer`, pagination
-4. `lib/components/*/styles.css` — every per-component file (alphabetical)
+4. `lib/layouts/*/styles.css` — every per-component file (alphabetical)
 5. `lib/_semi-universal.css` — `compact`, `accent` rules
 6. `lib/_universal.css` — `dark`, `with-period`, `tint-*`, `mark-*`, State, Tone, Chrome
 7. `lib/_diagram-overrides.css` — Mermaid theme overrides
@@ -1090,7 +1090,7 @@ which sits in `@layer components` alongside the migrated files.
 
 - **Not a tutorial.** That is `skill.md`.
 - **Not a layout catalog.** That role moved to per-component docs at
-  `lib/components/<name>/<name>.docs.md`; this file's §3 keeps the
+  `lib/layouts/<name>/<name>.docs.md`; this file's §3 keeps the
   function-family index that points there.
 - **Not a palette spec.** That is `theming.md` + `design.md` §1.3–§1.6.
 - **Not an architecture deep-dive.** That is `architecture.md`.
@@ -1122,13 +1122,13 @@ discovery story that markdown alone can't provide.
 
 - This document — the canonical four-layer model + component contract.
 - The 7-family taxonomy + 11 forms + 4 substances vocabulary.
-- `lib/components/` — 58 manifests + loader + validator + universal-variant tiers. (Original 45 + 5 SPLIT-* + 6 legal-family + journey + post-Phase-5 renames, all promoted to first-class components.)
+- `lib/layouts/` — 58 manifests + loader + validator + universal-variant tiers. (Original 45 + 5 SPLIT-* + 6 legal-family + journey + post-Phase-5 renames, all promoted to first-class components.)
 - `tools/new-slide.js` — the scaffolder.
 - `.vscode/lattice.code-snippets` — generated from manifests.
 - `design/design-system.gallery.md` — the slide-rendered demo of this doc.
-- Test scope rename — `test/unit/layouts/` → `test/unit/components/`, with `tools/affected-tests.js` updated to route changes under `lib/components/<name>/` to `test:components`.
-- `cards-side` CSS extraction — split out of `cards-grid/styles.css` into its own `lib/components/cards-side/styles.css`. Validated by same-sandbox before/after PDF byte-compare on all five decks using either component (0–1 byte drift = pixel-identical).
-- Per-component transform location — every component whose transform exists is now at `lib/components/<bucket>/<name>/<name>.transform.js`. The chart-family dispatcher itself lives at `lib/plugins/chart-family/chart-family.dispatch.js` (underscore-prefixed so the component loader and bucket-wide CSS walker both skip it) — bucket-scoped shared infrastructure colocated with the bucket it serves.
+- Test scope rename — `test/unit/layouts/` → `test/unit/components/`, with `tools/affected-tests.js` updated to route changes under `lib/layouts/<name>/` to `test:components`.
+- `cards-side` CSS extraction — split out of `cards-grid/styles.css` into its own `lib/layouts/cards-side/styles.css`. Validated by same-sandbox before/after PDF byte-compare on all five decks using either component (0–1 byte drift = pixel-identical).
+- Per-component transform location — every component whose transform exists is now at `lib/layouts/<bucket>/<name>/<name>.transform.js`. The chart-family dispatcher itself lives at `lib/plugins/chart-family/chart-family.dispatch.js` (underscore-prefixed so the component loader and bucket-wide CSS walker both skip it) — bucket-scoped shared infrastructure colocated with the bucket it serves.
 - **`lib/_legacy.css` fully retired.** The 5,938-line monolith was split across 7 phases into 8 new source files (`_root.css`, `_base.css`, `_modifiers.css`, `_syntax-highlight.css`, `_chart-family.css`, `_backgrounds.css`, `_semi-universal.css`, `_diagram-overrides.css`) + 17 component folders. Bundle position of every block preserved to maintain cascade outcomes. See `engineering/decisions/2026-05-16-post-foundation-followups.md` for the open follow-ups (specificity-bump hacks introduced during extraction, @layer activation as the principled retirement path).
 - **`tools/pixel-check.js`** — same-sandbox before/after PDF byte-compare with pdftoppm + ImageMagick pixel-diff fallback for mmdc non-determinism. Built mid-branch; got us through the 30+ extraction commits without a single false-positive regression slipping through.
 
@@ -1136,17 +1136,17 @@ discovery story that markdown alone can't provide.
 
 > *Historical snapshot — the counts below (9 buckets, 58 components, 89 gallery
 > pages) are as of that branch. For the live catalog read
-> `dist/docs/components.json` `.components` — its length is the count, and there
+> `dist/docs/layouts.json` `.components` — its length is the count, and there
 > is deliberately no `.count` field (#1594).*
 
 - **Disk reorg into 9 buckets** (anchor, statement, inventory,
   comparison, progression, evidence, imagery + chart, diagram).
-  58 components moved from flat `lib/components/<name>/` to
-  bucket-nested `lib/components/<bucket>/<name>/`. Pixel-validated
+  58 components moved from flat `lib/layouts/<name>/` to
+  bucket-nested `lib/layouts/<bucket>/<name>/`. Pixel-validated
   zero drift across all 89 pages of gallery.md against pre-move
   baseline in the same sandbox.
 - **`bucket` field on the manifest schema**, with `BUCKETS`,
-  `groupByBucket()`, `manifestBucket()` added to `lib/components/`.
+  `groupByBucket()`, `manifestBucket()` added to `lib/layouts/`.
   `loadAll()` learned the bucket-nested layout; backwards-compatible
   with the flat shape during migration.
 - **Light/dark per-component galleries.** Every `<name>.gallery.pdf`
@@ -1159,7 +1159,7 @@ discovery story that markdown alone can't provide.
   to `<bucket>.gallery.{light,dark}.pdf` via
   `tools/build-bucket-galleries.js`.
 - **Discovery tools bucket-aware.** `tools/build-css.js`,
-  `tools/build-component-docs.js`, `tools/preview.js`, and
+  `tools/build-layout-docs.js`, `tools/preview.js`, and
   `tools/affected-tests.js` all tolerate both shapes during the
   migration; new collisions (the `diagram` component-name-equals-
   bucket-name case) handled explicitly.
@@ -1211,10 +1211,10 @@ discovery story that markdown alone can't provide.
   Kept as a review rule, not encoded in the manifest, to avoid
   inventing a `dataShape` field before we know we need one. Revisit
   if review judgment starts drifting.
-- **Multi-substance components — `substance: "mixed"` on panel
+- **Multi-substance components — `content: "mixed"` on panel
   forms.** The four-substance plugin contract stays at four. A panel-
   form component that legitimately combines prose + structure may
-  declare `substance: "mixed"` in its manifest. The loader allows
+  declare `content: "mixed"` in its manifest. The loader allows
   this only when `form === 'panel'`, or on a component that hosts panes
   (`columns`, `rows`). `mixed` is not a fifth plugin;
   it's a declaration that the component composes two existing

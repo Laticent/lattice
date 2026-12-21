@@ -289,7 +289,7 @@ describe('deck facts: own facts read the slide text through the engine and lint 
 
 // ── F3: derived folds per lens, with shown and written (§2.3) ─────────────────
 
-const { derivedFact, usesComponent } = await import('../../../lib/core/deck-facts.mjs');
+const { derivedFact, usesLayout } = await import('../../../lib/core/deck-facts.mjs');
 const LENS_DECK =
   '---\nlenses:\n  exec: { label: "Exec", base: none }\n---\n\n<!-- @meta{title, lens=exec} -->\n\n# Deck\n\n---\n\n<!-- @meta{divider} -->\n\n# Part A\n\n---\n\n## One\n\nfour words are here\n\n## One b\n\n---\n\n<!-- @meta{kpi, hide} -->\n\n## Hidden\n\nsecret words\n\n---\n\n<!-- @meta{closing, lens=exec} -->\n\n# Thanks\n';
 
@@ -315,13 +315,13 @@ describe('deck facts: derived folds (§2.3)', () => {
     assert.deepEqual(get('components'), ['closing', 'content', 'divider', 'title']);
     assert.equal(get('has.closing'), true);
     assert.equal(get('has.agenda'), false);
-    assert.deepEqual(usesComponent(doc, 'closing'), { value: true });
-    assert.deepEqual(usesComponent(doc, 'kpi'), { value: false }, 'the kpi slide is hidden');
+    assert.deepEqual(usesLayout(doc, 'closing'), { value: true });
+    assert.deepEqual(usesLayout(doc, 'kpi'), { value: false }, 'the kpi slide is hidden');
   });
   it('uses() is unknown, never false, when a shown slide carries a word no catalog knows (§3.1)', () => {
     const odd = openDeck('<!-- @meta{class="timeline-v2"} -->\n\n# A\n');
-    assert.deepEqual(usesComponent(odd, 'timeline'), { unknown: true, catalog: CATALOG_VERSION });
-    assert.deepEqual(usesComponent(odd, 'content'), { value: true });
+    assert.deepEqual(usesLayout(odd, 'timeline'), { unknown: true, catalog: CATALOG_VERSION });
+    assert.deepEqual(usesLayout(odd, 'content'), { value: true });
   });
   it('talk time is an estimate, from shown words at the rehearsal pace', () => {
     const a = derivedFact(openDeck(`# A\n\n${'word '.repeat(270)}\n`), 'talkMinutes');

@@ -4,7 +4,7 @@
  * the components the editor offers it on, and ONLY there?
  *
  * The editor's `_class:` completion offers a modifier where the component has the
- * SURFACE it acts on (lib/components/surfaces.js derives those from anatomy,
+ * SURFACE it acts on (lib/layouts/surfaces.js derives those from anatomy,
  * stylesheets and transforms). A derivation is a claim; this is the proof. For every
  * component it renders the component's own `sample` and `stressDoc.sample` through
  * the real emulator — once bare, and once per probe token — then fingerprints the
@@ -35,7 +35,7 @@
  *
  * The result is committed as lib/core/modifier-effects.generated.json, and it is the
  * SOURCE for the probed surfaces: tools/build-docs-portal.js publishes it to the
- * editor, falling back to the derivation (lib/components/surfaces.js) for a
+ * editor, falling back to the derivation (lib/layouts/surfaces.js) for a
  * component not measured yet. On-demand, not CI (a full run renders every component).
  *
  * Usage: node tools/check-modifier-effects.js [--bless] [--only=a,b] [--jobs=N]
@@ -48,8 +48,8 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { resolveChrome } = require('./lib/resolve-chrome');
-const { loadAll, manifestBucket, MODIFIER_GROUPS, surfaceOf } = require('../lib/components');
-const { componentSurfaces, CONTENT_SURFACES } = require('../lib/components/surfaces');
+const { loadAll, manifestBucket, MODIFIER_GROUPS, surfaceOf } = require('../lib/layouts');
+const { layoutSurfaces, CONTENT_SURFACES } = require('../lib/layouts/surfaces');
 const { splitSample, exercised } = require('./lib/modifier-probe');
 
 const ROOT = path.join(__dirname, '..');
@@ -196,10 +196,10 @@ function measureInPage(targetSel) {
   return out;
 }
 
-async function measureComponent(browser, m, probes) {
+async function measureLayout(browser, m, probes) {
   const { src, roster } = probeDeck(m, probes);
   if (!roster.length) return { measured: [], inert: [], variants: {}, note: 'no sample' };
-  const { html, dir } = await render(src, m.name, path.join(ROOT, 'lib/components', manifestBucket(m), m.name));
+  const { html, dir } = await render(src, m.name, path.join(ROOT, 'lib/layouts', manifestBucket(m), m.name));
   const page = await browser.newPage();
   try {
     await page.goto(`file://${html}`, { waitUntil: 'networkidle0', timeout: 180000 });
@@ -246,7 +246,7 @@ async function measureComponent(browser, m, probes) {
     // then keeps it hidden even when an author's slide contains one. A surface that
     // works once the content is there, and that the component's anatomy has, is
     // offered outright.
-    const derived = componentSurfaces(m, { dir: path.join(ROOT, 'lib/components', manifestBucket(m), m.name) });
+    const derived = layoutSurfaces(m, { dir: path.join(ROOT, 'lib/layouts', manifestBucket(m), m.name) });
     for (const s of exercisedEffect) if (derived.includes(s)) measured.add(s);
     const inert = CONTENT_SURFACES.filter((x) => !measured.has(x) && !exercisedEffect.has(x) && (derived.includes(x) || roster.some((r) => r.sample === 'x'))).sort();
     return { measured: [...measured].sort(), inert, variants, unmeasurable: [...unmeasurable].sort() };
@@ -271,7 +271,7 @@ async function main() {
     await Promise.all(Array.from({ length: jobs }, async () => {
       while (queue.length) {
         const m = queue.shift();
-        const r = await measureComponent(browser, m, probes);
+        const r = await measureLayout(browser, m, probes);
         const entry = { surfaces: r.measured, ...(r.inert.length ? { inert: r.inert } : {}), ...(Object.keys(r.variants).length ? { variants: r.variants } : {}), ...(r.unmeasurable?.length ? { unmeasurable: r.unmeasurable } : {}) };
         result[m.name] = entry;
         const vs = Object.entries(r.variants).map(([v, x]) => ` +${v}:${x.join(',')}`).join('');

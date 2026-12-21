@@ -343,13 +343,13 @@ function reservedFenceNames() {
 }
 
 /**
- * Every slide class a FIRST-PARTY modifier group owns (lib/components/index.js MODIFIER_GROUPS, less
+ * Every slide class a FIRST-PARTY modifier group owns (lib/layouts/index.js MODIFIER_GROUPS, less
  * the groups a plugin register added), so a plugin register cannot stamp one. Empty when the module
  * will not load, so a broken tree still regenerates its registry.
  */
 function hostClasses() {
   try {
-    const { MODIFIER_GROUPS } = require(path.join(ROOT, 'lib', 'components', 'index.js'));
+    const { MODIFIER_GROUPS } = require(path.join(ROOT, 'lib', 'layouts', 'index.js'));
     return new Set(MODIFIER_GROUPS.filter((g) => !g.plugin).flatMap((g) => g.tokens || []));
   } catch {
     return new Set();
@@ -395,7 +395,7 @@ function requireStateFacade() {
   return require(path.join(ROOT, 'lib', 'plugins', 'state-facade.mjs'));
 }
 
-function componentsWithPlugins(listed, exportsByName) {
+function layoutsWithPlugins(listed, exportsByName) {
   const MarkdownIt = require('markdown-it');
   const { discoverPackages } = require(path.join(ROOT, 'lib', 'packages', 'fs.js'));
   const parsers = listed
@@ -450,7 +450,7 @@ function componentsWithPlugins(listed, exportsByName) {
         name,
         // The bucket as the component loader reads it, and the manifest's blocks: what the
         // resolver's extension-point arm needs to find a slot's fillers (phase F).
-        bucket: typeof manifest.bucket === 'string' && manifest.bucket ? manifest.bucket : manifest.function,
+        bucket: typeof manifest.bucket === 'string' && manifest.bucket ? manifest.bucket : manifest.purpose,
         blocks: Object.keys(manifest),
         requires: manifest.plugins?.requires || [],
         optional: manifest.plugins?.optional || [],
@@ -653,14 +653,14 @@ ${imports ? `${imports}\n\n` : ''}export const STUDIO_FIGURES = /* @__PURE__ */ 
 function checkStudioFields(ordered) {
   const problems = [];
   const components = new Set();
-  const compRoot = path.join(ROOT, 'lib', 'components');
+  const compRoot = path.join(ROOT, 'lib', 'layouts');
   for (const b of fs.readdirSync(compRoot, { withFileTypes: true })) {
     if (b.isDirectory()) for (const c of fs.readdirSync(path.join(compRoot, b.name), { withFileTypes: true })) if (c.isDirectory()) components.add(c.name);
   }
   for (const p of ordered) {
     for (const [tag, d] of Object.entries(p.manifest.contributes.fences || {})) {
       for (const [field, layout] of [['editor.layout', d.editor?.layout], ['insert.layout', d.insert?.layout]]) {
-        if (layout !== undefined && !components.has(layout)) problems.push(`plugin "${p.manifest.name}" fence "${tag}": ${field} "${layout}" names no component in lib/components`);
+        if (layout !== undefined && !components.has(layout)) problems.push(`plugin "${p.manifest.name}" fence "${tag}": ${field} "${layout}" names no component in lib/layouts`);
       }
       if ((d.insert || d.editor) && !d.label) problems.push(`plugin "${p.manifest.name}" fence "${tag}": \`insert\` and \`editor\` need a \`label\``);
     }
@@ -805,12 +805,12 @@ ${entries.join('\n')}
 // whose required plugin is switched off. A component that FILLS a plugin's extension point (a chart
 // filling the chart family's \`kernel\` slot) requires that plugin by the act, with no \`plugins\` block.
 // A user component's declaration joins with the data layer (plugin-system phase E).
-export const COMPONENT_PLUGINS = Object.freeze(${JSON.stringify(componentRequirements(components, fills))});
+export const LAYOUT_PLUGINS = Object.freeze(${JSON.stringify(layoutRequirements(components, fills))});
 `;
 }
 
 /** Each component's required plugins: its own \`plugins.requires\`, then the plugins whose slots it fills. */
-function componentRequirements(components, fills) {
+function layoutRequirements(components, fills) {
   const out = {};
   for (const c of components) {
     const all = [...new Set([...c.requires, ...(fills[c.name] || [])])];
@@ -822,7 +822,7 @@ function componentRequirements(components, fills) {
 /**
  * The EXTENSION POINTS, keyed by slot name: which plugin offers it, which bucket fills it, and the
  * role and entry of a filler's module. JSON, because its readers are CommonJS that a browser also
- * bundles (lib/components/index.js validates a \`kernel\` block against it) and Node tools
+ * bundles (lib/layouts/index.js validates a \`kernel\` block against it) and Node tools
  * (tools/build-chart-registry.js freezes the fills; tools/check-ownership.js checks them).
  */
 function renderExtensionPoints(ordered) {
@@ -1383,7 +1383,7 @@ function renderRegistry(ordered, exportsByName) {
   const highlights = ordered.filter((p) => p.manifest.contributes.highlight === true)
     .map((p) => `  ${JSON.stringify(p.manifest.name)}: require('./${p.folder}/${p.manifest.name}.highlight.js').highlight,`);
   return `${HEADER('The plugins the engine installs, in dependency order: the grammar plus each plugin\'s renderers, highlight grammar and code renderer.')}
-const { PLUGIN_GRAMMAR, COMPONENT_PLUGINS } = require('./grammar.generated.mjs');
+const { PLUGIN_GRAMMAR, LAYOUT_PLUGINS } = require('./grammar.generated.mjs');
 
 const RENDER_MODULES = {
 ${lines.join('\n')}
@@ -1399,7 +1399,7 @@ const PLUGINS = Object.freeze(PLUGIN_GRAMMAR.map((g) => Object.freeze({
   codeRenderer: RENDER_MODULES[g.name].codeRenderer || null,
 })));
 
-module.exports = { PLUGINS, COMPONENT_PLUGINS };
+module.exports = { PLUGINS, LAYOUT_PLUGINS };
 `;
 }
 
@@ -1561,14 +1561,14 @@ async function build(opts = {}) {
   const listed = listPlugins();
   const exportsByName = new Map();
   for (const p of listed) exportsByName.set(p.manifest.name, await readExports(p.folder, p.manifest.name, p.manifest));
-  const components = componentsWithPlugins(listed, exportsByName);
+  const components = layoutsWithPlugins(listed, exportsByName);
   // The OBJECT blocks a component manifest may carry: a slot's block must be one (a scalar such as
   // \`name\` would make every component in the bucket a filler — red team, phase F).
-  const schemaProps = require(path.join(ROOT, 'lib', 'components', 'manifest.schema.json')).properties;
-  const componentBlocks = new Set(Object.keys(schemaProps).filter((k) => schemaProps[k].type === 'object'));
+  const schemaProps = require(path.join(ROOT, 'lib', 'layouts', 'manifest.schema.json')).properties;
+  const layoutBlocks = new Set(Object.keys(schemaProps).filter((k) => schemaProps[k].type === 'object'));
   const { errors, warnings, order, fills } = resolvePlugins(
     listed.map((p) => ({ manifest: p.manifest, folder: p.folder, exports: exportsByName.get(p.manifest.name) })),
-    { components, componentBlocks, reservedFences: opts.reservedFences || reservedFenceNames(), shippedFences: await shippedFenceClaims(), hostClasses: hostClasses(),
+    { components, layoutBlocks, reservedFences: opts.reservedFences || reservedFenceNames(), shippedFences: await shippedFenceClaims(), hostClasses: hostClasses(),
       // The pre-1.0 keys lint still rewrites, until those rules leave after 1.0.
       lintedKeys: new Set(require('../lib/authoring/retired-deck-keys.js').RETIRED_DECK_KEYS.map((r) => r.key)) },
   );

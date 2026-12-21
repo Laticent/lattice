@@ -13,7 +13,7 @@ const { createEngine } = require('../../../lib/engine');
 const { splitSections } = require('@laticent/ordito');
 const { carouselize } = require('../../../lib/core/carousel');
 const { SHAPE_READER_STRATEGIES } = require('../../../lib/core/auto-split');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 
 const closing = loadAll().find((m) => m.name === 'closing');
 const recipe = closing.split;
@@ -49,7 +49,7 @@ describe('split.onlyVariant: only a closing index splits', () => {
   });
 
   test('the manifest check rejects an onlyVariant that names no variant', () => {
-    const { validate } = require('../../../lib/components');
+    const { validate } = require('../../../lib/layouts');
     assert.deepEqual(validate(closing, 'closing.manifest.json').filter((e) => /onlyVariant/.test(e)), []);
     const errors = validate({ ...closing, split: { ...closing.split, onlyVariant: 'nope' } }, 'closing.manifest.json');
     assert.ok(errors.some((e) => /onlyVariant 'nope'/.test(e)), errors.join('\n'));

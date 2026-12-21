@@ -291,7 +291,7 @@ copies, `lattice-playground.js` 2,818, `lattice-katex.js` 1,033,
 
 A **partial** uncommit of just those nine would kill the ejection, keep
 `dist/lattice-emulator.js` committed so a cold clone runs the CLI with no
-bootstrap at all, and keep `dist/docs/components.pick.md` greppable for agents.
+bootstrap at all, and keep `dist/docs/layouts.pick.md` greppable for agents.
 Its machinery cost is the same step-tagging with a different tag set, and its
 blast radius is roughly a tenth.
 

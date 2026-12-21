@@ -27,7 +27,7 @@ why now   — `paneGeometry` (lib/engine/index.js) sizes each pane from `stageBo
               nine themes tried.
 where     — lib/engine/index.js (`stageBox`, `paneGeometry`, `paneView`); the fix has to measure
             the headline in the browser, so it lives in lib/runtime/ and needs the chart kernels
-            (lib/components/chart/**) there to re-lay out a chart for its real box.
+            (lib/layouts/chart/**) there to re-lay out a chart for its real box.
 done when — a chart pane under a long headline draws for its laid-out box (viewBox aspect within
             ~3% of the pane's, as every short-headline variant already is), in the export and
             the Studio preview, with the PDF still byte-reproducible.

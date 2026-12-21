@@ -7,7 +7,7 @@ summary: #1804 landed the #1527 export-cascade flip and left one defect behind, 
 
 **2026-08-24 · closes the gap #1804 left in #1527**
 
-**Area:** `lib/components/chart/word-cloud/word-cloud.transform.js`,
+**Area:** `lib/layouts/chart/word-cloud/word-cloud.transform.js`,
 `tools/composed-contrast.js`, `test/integration/invariants/slide-contrast.test.js`,
 `tools/contrast-exemptions.js`
 

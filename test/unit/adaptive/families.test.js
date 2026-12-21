@@ -136,7 +136,7 @@ function familyDocFiles() {
     'lib/adaptive/README.md',
     'lib/layout/ai.js',
     'lib/layout/gate.js',
-    'design/skills/component.md',
+    'design/skills/layout.md',
     'engineering/decisions/2026-07-27-family-stamp-replaces-container-queries.md',
   ].map((p) => path.join(ROOT, p)).filter((p) => fs.existsSync(p));
 }

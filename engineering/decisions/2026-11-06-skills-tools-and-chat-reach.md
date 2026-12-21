@@ -78,7 +78,7 @@ Three things make a chat agent good at a product, and each has one source:
 
 The rule that keeps cost down is the same for all three: **the model sees an index of one line
 per item, and pays for the body only when it asks.** The components already work this way
-(`components.pick.md`, `read_component`). Skills now do too (§3). Tools will (§4). Awareness
+(`layouts.pick.md`, `read_component`). Skills now do too (§3). Tools will (§4). Awareness
 sends only what changed since the last turn (§6).
 
 ## 3. Shipped: one skill index from front matter

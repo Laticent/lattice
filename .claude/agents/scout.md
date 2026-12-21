@@ -23,7 +23,7 @@ for the verdict.
    is missing), then grep inside the folder it names: the map stops at folders. The
    component buckets are anchor, statement, inventory, comparison, progression,
    evidence, imagery, chart, diagram, math, code, legal, connect — a component
-   question starts at `lib/components/<bucket>/<name>/<name>.docs.md`.
+   question starts at `lib/layouts/<bucket>/<name>/<name>.docs.md`.
 2. **Read the source, always.** A doc can be stale; the source is the truth. Any
    claim about current behavior is backed by a file you actually opened.
 3. **Follow the call graph both ways.** Who calls this, and what does it call?

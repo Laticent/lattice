@@ -48,7 +48,7 @@ const {
 
 /** Every component's placement + whether its manifest actually opts into splitting. */
 function collect() {
-  const manifests = require('../lib/components').loadAll(path.join(ROOT, 'lib', 'components'));
+  const manifests = require('../lib/layouts').loadAll(path.join(ROOT, 'lib', 'layouts'));
   const rows = [];
   const errors = [];
   for (const m of manifests) {

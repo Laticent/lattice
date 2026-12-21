@@ -98,14 +98,14 @@ describe('resolve-headline-align', () => {
     const ALIGN = [
       'lib/forms/cell/masthead-lede/masthead-lede.css',                        // eyebrow + heading
       'lib/base/base.modifiers.css',                                           // key insight + divider.light eyebrow
-      'lib/components/comparison/compare-prose/compare-prose.styles.css',      // below-note
+      'lib/layouts/comparison/compare-prose/compare-prose.styles.css',      // below-note
       'lib/plugins/chart-family/chart-family.styles.css',                   // chart caption
-      'lib/components/diagram/diagram/diagram.styles.css',                     // diagram dek + caption
-      'lib/components/anchor/title/title.styles.css',
-      'lib/components/anchor/closing/closing.styles.css',
-      'lib/components/anchor/divider/divider.styles.css',
-      'lib/components/evidence/stats/stats.styles.css',
-      'lib/components/progression/list-steps/list-steps.styles.css',
+      'lib/layouts/diagram/diagram/diagram.styles.css',                     // diagram dek + caption
+      'lib/layouts/anchor/title/title.styles.css',
+      'lib/layouts/anchor/closing/closing.styles.css',
+      'lib/layouts/anchor/divider/divider.styles.css',
+      'lib/layouts/evidence/stats/stats.styles.css',
+      'lib/layouts/progression/list-steps/list-steps.styles.css',
     ];
     for (const file of ALIGN) {
       assert.ok(/--headline-align/.test(read(file)), `${file} no longer reads --headline-align — coverage regressed`);
@@ -114,11 +114,11 @@ describe('resolve-headline-align', () => {
     const JUSTIFY = [
       ['lib/base/base.elements.css', /section hr[^}]*--headline-justify/],     // the free hr
       ['lib/plugins/chart-family/chart-family.styles.css', /--headline-justify/], // chart caption align-items
-      ['lib/components/anchor/title/title.styles.css', /--headline-justify/],
-      ['lib/components/anchor/closing/closing.styles.css', /--headline-justify/],
-      ['lib/components/anchor/divider/divider.styles.css', /--headline-justify/],
-      ['lib/components/evidence/stats/stats.styles.css', /--headline-justify/],
-      ['lib/components/progression/list-steps/list-steps.styles.css', /--headline-justify/],
+      ['lib/layouts/anchor/title/title.styles.css', /--headline-justify/],
+      ['lib/layouts/anchor/closing/closing.styles.css', /--headline-justify/],
+      ['lib/layouts/anchor/divider/divider.styles.css', /--headline-justify/],
+      ['lib/layouts/evidence/stats/stats.styles.css', /--headline-justify/],
+      ['lib/layouts/progression/list-steps/list-steps.styles.css', /--headline-justify/],
     ];
     for (const [file, re] of JUSTIFY) {
       assert.ok(re.test(read(file)), `${file} no longer reads --headline-justify — coverage regressed`);

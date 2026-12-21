@@ -19,9 +19,9 @@
  *   examples/<name>.md                          → examples/<name>.pdf
  *   test/integration/baseline-decks/<name>.md   → sibling <name>.pdf
  *   exemplars/<sector>/<name>.md                → sibling <name>.pdf
- *   lib/components/<bucket>/<name>/<name>.gallery.md   (per-component)
+ *   lib/layouts/<bucket>/<name>/<name>.gallery.md   (per-component)
  *       → build-galleries.js --only <name>  (light + dark)
- *   lib/components/<bucket>/<bucket>.gallery.md        (bucket survey)
+ *   lib/layouts/<bucket>/<bucket>.gallery.md        (bucket survey)
  *       → build-bucket-galleries.js --only <bucket>  (light + dark)
  *
  * NOT in scope: component CSS / transforms / shared CSS / themes / the engine. Those
@@ -77,7 +77,7 @@ function classify(file) {
   // A change to a component in a showcase's bucket regenerates that showcase
   // (its slide is composed from the manifest.sample). Keyed on the manifest,
   // where `sample` lives.
-  m = file.match(/^lib\/components\/([a-z-]+)\/[a-z-]+\/[a-z-]+\.manifest\.json$/);
+  m = file.match(/^lib\/layouts\/([a-z-]+)\/[a-z-]+\/[a-z-]+\.manifest\.json$/);
   if (m && SHOWCASE_BUCKETS.has(m[1])) {
     return { kind: 'showcase', id: SHOWCASE_DEFS.find((s) => s.buckets.includes(m[1])).id };
   }
@@ -125,7 +125,7 @@ function classify(file) {
   // exemplar already has.
   if (file === 'palettes/palette-audit.md') return { kind: 'deck', src: file, out: 'palettes/palette-audit.pdf' };
 
-  // A hand-authored gallery OUTSIDE lib/components that still ships committed
+  // A hand-authored gallery OUTSIDE lib/layouts that still ships committed
   // goldens (build-bucket-galleries.js EXTRA_GALLERIES — today lib/base/_logo).
   // These were owned by nothing at all: no builder made them, no pixel gate
   // watched them, and the overflow ratchet's corpus did not reach them, so
@@ -134,9 +134,9 @@ function classify(file) {
   if (m && EXTRA_NAMES.includes(m[1])) return { kind: 'bucket', name: m[1] };
 
   // Component / bucket gallery markdown. Disambiguate by depth:
-  //   lib/components/<bucket>/<bucket>.gallery.md       → bucket
-  //   lib/components/<bucket>/<name>/<name>.gallery.md  → component
-  m = file.match(/^lib\/components\/(.+)\.gallery\.md$/);
+  //   lib/layouts/<bucket>/<bucket>.gallery.md       → bucket
+  //   lib/layouts/<bucket>/<name>/<name>.gallery.md  → component
+  m = file.match(/^lib\/layouts\/(.+)\.gallery\.md$/);
   if (m) {
     const segs = m[1].split('/'); // e.g. ["anchor","title","title"] or ["anchor","anchor"]
     const stem = segs[segs.length - 1];
@@ -179,12 +179,12 @@ async function buildDecks(decks) {
   return out;
 }
 
-function buildComponent(name) {
+function buildLayout(name) {
   execFileSync('node', [path.join(ROOT, 'tools', 'build-galleries.js'), '--only', name], {
     cwd: ROOT,
     stdio: 'inherit',
   });
-  return globGallery(`lib/components/**/${name}/${name}.gallery.{light,dark}.pdf`, name, false);
+  return globGallery(`lib/layouts/**/${name}/${name}.gallery.{light,dark}.pdf`, name, false);
 }
 
 function buildBucket(name) {
@@ -192,13 +192,13 @@ function buildBucket(name) {
     cwd: ROOT,
     stdio: 'inherit',
   });
-  return [`lib/components/${name}/${name}.gallery.light.pdf`, `lib/components/${name}/${name}.gallery.dark.pdf`];
+  return [`lib/layouts/${name}/${name}.gallery.light.pdf`, `lib/layouts/${name}/${name}.gallery.dark.pdf`];
 }
 
 // Resolve a component's light/dark gallery PDFs without a glob dep:
-// the per-component gallery sits at lib/components/<bucket>/<name>/.
+// the per-component gallery sits at lib/layouts/<bucket>/<name>/.
 function globGallery(_pattern, name, _bucket) {
-  const base = path.join(ROOT, 'lib', 'components');
+  const base = path.join(ROOT, 'lib', 'layouts');
   for (const bucket of fs.readdirSync(base)) {
     const dir = path.join(base, bucket, name);
     const light = path.join(dir, `${name}.gallery.light.pdf`);
@@ -240,7 +240,7 @@ async function buildFor(files) {
   rebuilt.push(...(await buildDecks(decks)));
   for (const c of components) {
     process.stderr.write(`build-staged-pdfs: rendering component gallery ${c}\n`);
-    rebuilt.push(...buildComponent(c));
+    rebuilt.push(...buildLayout(c));
   }
   for (const b of buckets) {
     process.stderr.write(`build-staged-pdfs: rendering bucket gallery ${b}\n`);

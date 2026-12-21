@@ -19,11 +19,11 @@ import { BUCKET_FALLBACK_KEYS, FAMILY_DEFS, familyOf } from './families.mjs';
 //
 // See engineering/decisions/2026-09-13-projected-rosters.md § "families.mjs is a floor".
 
-type Manifest = { name: string; bucket?: string; function?: string };
+type Manifest = { name: string; bucket?: string; purpose?: string };
 
 const require = createRequire(import.meta.url);
-const loadAll: () => Manifest[] = require('../../../lib/components').loadAll;
-const bucketOf = (m: Manifest) => m.bucket || m.function;
+const loadAll: () => Manifest[] = require('../../../lib/layouts').loadAll;
+const bucketOf = (m: Manifest) => m.bucket || m.purpose;
 
 describe('familyOf', () => {
 	it('prefers the curated membership over the bucket', () => {

@@ -188,7 +188,7 @@ name it styles the shape; after a connection's target it styles that line.
 | Word | Styles | Meaning |
 |---|---|---|
 | `:box` (default) `:square` `:pill` `:diamond` `:circle` `:cylinder` `:io` `:doc` | shape | outline |
-| `:c1` … `:c8` | shape or line | a chart palette slot (`--chart-cat-N-fill` / `-body` / `-ink`), not a color name. Charts paint from the chart family's eight categorical slots, not the twelve engine-wide `--cat-N` a pill uses (`design/skills/chart-component.md`, "The color story") |
+| `:c1` … `:c8` | shape or line | a chart palette slot (`--chart-cat-N-fill` / `-body` / `-ink`), not a color name. Charts paint from the chart family's eight categorical slots, not the twelve engine-wide `--cat-N` a pill uses (`design/skills/chart-kind.md`, "The color story") |
 | `:fill-cN` `:border-cN` `:text-cN` | shape | one channel only |
 | `on-track` `done` `live` / `at-risk` `warn` / `blocked` `fail` / `pilot` `decision` / `deferred` | shape | the ten status words of `CHART_STATUS` in `lib/core/chart-status.js`, painted pass / warn / fail / info / muted as `.chart-status[data-s]` in `chart-family.css` does |
 | `:open` `:dot` `:cross` | line | head: depends-on or uses / attaches (reads, writes) / blocked or stops here. The default is a filled triangle |
@@ -244,7 +244,7 @@ None of the new words (`elbow`, `curved`, `arrow-*`, `motion-flow`, `flowchart:`
 collides with an existing class or register: the red-team review checked the
 first set and a repo grep checked `motion-flow`. **`flowchart` is already a
 discovery tag**, carried today by `diagram` and `state-chart` (`TAG_GROUPS` in
-`lib/components/index.js`); the new component takes the tag too, so a search for
+`lib/layouts/index.js`); the new component takes the tag too, so a search for
 "flowchart" finds all three and each one's docs says when to use it.
 
 ## 4. Legibility: the floor, the levers, the budget
@@ -380,7 +380,7 @@ A dotted overlay moving along a line, a separate path above the real edge.
   state chart's router is about 3,000 lines, took four PRs in 19 days, and still
   counts 16 label collisions across 14 decks, on a simpler problem with no groups.
   So v1 scope is fixed (the owner's choice):
-  - a **new router in `lib/components/chart/_chart-family/`**, written so the
+  - a **new router in `lib/layouts/chart/_chart-family/`**, written so the
     state chart can adopt it later (not in this work);
   - **elbow routing** with ports, reserved label room, obstacle avoidance and
     group edges; `curved` is a smoothing of the elbow route;
@@ -410,7 +410,7 @@ A dotted overlay moving along a line, a separate path above the real edge.
   release train that regressed, a Security line that left its box from the side,
   and a Fix line off its bottom middle, and asked for "a solved algorithm that does
   the things we want and avoids the things we don't". `solveRoutes` in
-  `lib/components/chart/_chart-family/graph-layout.js` replaced the stack in this
+  `lib/layouts/chart/_chart-family/graph-layout.js` replaced the stack in this
   PR. dagre still places the boxes; the solver draws every line against ONE cost
   (`W`), in the owner's order:
   - **never** (not a candidate at all): a line through a box (a stranger's box
@@ -794,7 +794,7 @@ this version changed, but they were drawn with 11.5-unit edge labels and a fixed
    the state chart's pass lives inside its serialized browser closure, so lifting
    it out is part of moving the state chart onto this spine, not something the
    flowchart can do alone.
-3. **Paint (done):** `lib/components/chart/flowchart/`. The server half emits a
+3. **Paint (done):** `lib/layouts/chart/flowchart/`. The server half emits a
    measuring harness and the model; the browser half (`flowchart.layout.js`,
    shipped by the emulator beside the dagre IIFE and called by the runtime)
    measures, routes and paints one SVG. Line ends run on to a non-rectangular

@@ -25,7 +25,7 @@ const CATALOG = [
 ];
 
 const LIB: AgentLibrary = {
-	componentDoc: async (n) => (n === 'kpi' ? '# kpi\n\nUse for 2–4 headline numbers.' : null),
+	layoutDoc: async (n) => (n === 'kpi' ? '# kpi\n\nUse for 2–4 headline numbers.' : null),
 	guide: async (t) => (t === 'finish' ? '# Finish\n\n## Choosing\n\nPick one.\n\n## Applying\n\nSet `finish:`.' : null),
 	registersDoc: async () => '# registers\n\n## The `finish:` front-matter register (backdrop)\n\nValues: atrium, halo.\n\n## The `drawing:` front-matter register (rendering mode)\n\nboardroom.',
 	universalsDoc: async () => '# base\n\n## Eyebrow labels\n\nA backtick paragraph.',
@@ -929,12 +929,12 @@ describe('the reading shelf', () => {
 		const inv = agentLibraryInventory();
 		expect(inv.components.length).toBeGreaterThan(60);
 		expect(inv.components).toContain('kpi');
-		expect(inv.skills).toEqual(expect.arrayContaining(['deck', 'finish', 'theme', 'lens', 'speaker-notes']));
+		expect(inv.skills).toEqual(expect.arrayContaining(['deck', 'finish', 'palette', 'lens', 'speaker-notes']));
 		expect(inv.base).toEqual(expect.arrayContaining(['base', 'base.registers']));
-		expect(await agentLibrary.componentDoc('kpi')).toMatch(/kpi/i);
+		expect(await agentLibrary.layoutDoc('kpi')).toMatch(/kpi/i);
 		expect(await agentLibrary.guide('editorial')).toBeTruthy();
 		expect(await agentLibrary.registersDoc()).toContain('`finish:`');
-		expect(await agentLibrary.componentDoc('no-such-thing')).toBeNull();
+		expect(await agentLibrary.layoutDoc('no-such-thing')).toBeNull();
 	});
 
 	it('offers exactly the skills the index marks studio: true, each readable without its front matter', async () => {

@@ -32,13 +32,13 @@ describe('component-library', () => {
 			name: 'verdict-board',
 			css: 'section.verdict-board{}',
 			skeleton: '<!-- @meta{class=verdict-board} -->',
-			meta: { function: 'inventory', form: 'grid', substance: 'structure', bucket: 'inventory', tags: ['cards', 'verdict', 'grid'], description: 'A grid of verdicts.', adapt: { mode: 'native' }, capacity: { sweet: 4, soft: 6, hard: 8 } },
+			meta: { purpose: 'inventory', frame: 'grid', content: 'structure', bucket: 'inventory', tags: ['cards', 'verdict', 'grid'], description: 'A grid of verdicts.', adapt: { mode: 'native' }, capacity: { sweet: 4, soft: 6, hard: 8 } },
 		});
 		const asset = putSpy.mock.calls.at(-1)?.[0] as { manifest: Record<string, unknown> };
 		// The whole contract is captured — so the saved component stays classifiable,
 		// dedups against future requests, and graduates without a re-author.
 		expect(asset.manifest).toMatchObject({
-			name: 'verdict-board', function: 'inventory', form: 'grid', substance: 'structure',
+			name: 'verdict-board', purpose: 'inventory', frame: 'grid', content: 'structure',
 			bucket: 'inventory', tags: ['cards', 'verdict', 'grid'], description: 'A grid of verdicts.',
 			adapt: { mode: 'native' }, capacity: { sweet: 4, soft: 6, hard: 8 },
 		});
@@ -51,7 +51,7 @@ describe('component-library', () => {
 		// REOPENED for editing: the faculty would seed from the component's own saved
 		// record and lose the author's whole contract.
 		const manifest = {
-			name: 'verdict-grid', function: 'inventory', form: 'grid', substance: 'structure',
+			name: 'verdict-grid', purpose: 'inventory', frame: 'grid', content: 'structure',
 			bucket: 'inventory', tags: ['cards', 'verdict'], description: 'A grid of verdicts.',
 			adapt: { mode: 'native' }, capacity: { sweet: 4, soft: 6, hard: 8 }, density: { axis: 'item', soft: 5 },
 		};
@@ -60,7 +60,7 @@ describe('component-library', () => {
 		] as never);
 		const [comp] = await listStudioComponents();
 		expect(comp.meta).toMatchObject({
-			function: 'inventory', form: 'grid', substance: 'structure', bucket: 'inventory',
+			purpose: 'inventory', frame: 'grid', content: 'structure', bucket: 'inventory',
 			tags: ['cards', 'verdict'], description: 'A grid of verdicts.',
 			adapt: { mode: 'native' }, capacity: { sweet: 4, soft: 6, hard: 8 }, density: { axis: 'item', soft: 5 },
 		});

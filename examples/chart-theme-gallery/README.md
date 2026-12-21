@@ -1,6 +1,6 @@
 # Chart gallery × 3 themes
 
-The chart bucket's nine layouts (`lib/components/chart/chart.gallery.md`), rendered under
+The chart bucket's nine layouts (`lib/layouts/chart/chart.gallery.md`), rendered under
 each theme's **curated chart palette**, light and dark:
 
 | Theme | Character | Light | Dark |

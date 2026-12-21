@@ -32,7 +32,7 @@ For a finished deck, open the [board update](/examples/board-update.pdf):
 twelve pages a board would read. For every layout the engine knows,
 open the gallery at [/gallery.pdf](/gallery.pdf). Together they answer
 "what does this actually produce?" For an interactive tour of every component —
-themable in any palette — see the [component reference](/components/).
+themable in any palette — see the [layout reference](/layouts/).
 
 ## What you get
 
@@ -135,5 +135,5 @@ anything that gets emailed and stands on its own.
   the command line for builds and CI.
 - [Author decks](/guides/authoring/) — how slides, layouts and deck
   settings work, and the Markdown underneath.
-- [Browse components](/components/) — every component,
+- [Browse layouts](/layouts/) — every layout,
   themable in any palette.

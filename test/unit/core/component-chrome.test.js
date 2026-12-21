@@ -5,7 +5,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { applyComponentChrome } = require('../../../lib/core/component-chrome.js');
+const { applyLayoutChrome } = require('../../../lib/core/component-chrome.js');
 const { settleSwitches } = require('../../../lib/core/switches.js');
 const { NO_HEADER, NO_PAGINATION } = require('../../../lib/packages/chrome.generated.js');
 const { slidePaginates } = require('../../../lib/core/pagination.js');
@@ -13,9 +13,9 @@ const { createEngine } = require('../../../lib/engine');
 
 test('the title drops the running header; no anchor drops the footer', () => {
   assert.deepEqual([...NO_HEADER], ['title']);
-  assert.deepEqual(applyComponentChrome(['title']), ['title', 'no-header']);
+  assert.deepEqual(applyLayoutChrome(['title']), ['title', 'no-header']);
   for (const c of ['title', 'divider', 'topic', 'closing']) {
-    assert.ok(!applyComponentChrome([c]).includes('no-footer'), `${c} keeps the footer`);
+    assert.ok(!applyLayoutChrome([c]).includes('no-footer'), `${c} keeps the footer`);
   }
 });
 
@@ -29,10 +29,10 @@ test('every anchor drops the page number', () => {
 
 test('with-header on the slide wins, and a content slide is untouched', () => {
   const cur = ['title', 'with-header'];
-  assert.equal(applyComponentChrome(cur), cur);
-  assert.ok(!settleSwitches(applyComponentChrome(cur)).includes('no-header'));
+  assert.equal(applyLayoutChrome(cur), cur);
+  assert.ok(!settleSwitches(applyLayoutChrome(cur)).includes('no-header'));
   const content = ['content', 'form'];
-  assert.equal(applyComponentChrome(content), content);
+  assert.equal(applyLayoutChrome(content), content);
 });
 
 test('the engine renders the header on a divider and hides it on a title, with the footer on both', () => {

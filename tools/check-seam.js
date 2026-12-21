@@ -89,7 +89,7 @@ const postcss = require('postcss');
 const { contractPairs } = require('../lib/palette/contract.js');
 
 const ROOT = path.join(__dirname, '..');
-const SHEET_DIRS = ['lib/components', 'lib/plugins'];
+const SHEET_DIRS = ['lib/layouts', 'lib/plugins'];
 /** Third-party CSS we ship verbatim; it never names a theme token. */
 const VENDOR = /\/(?:vendor|_[a-z]+-source)\//;
 const BASE_DIR = 'lib/base';

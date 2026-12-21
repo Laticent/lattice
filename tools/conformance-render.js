@@ -66,10 +66,10 @@ const ROOT = path.join(__dirname, '..');
 const PR_THEMES = ['indaco', 'indaco-dark', 'concrete'];
 
 /**
- * The components a diff touches: every `lib/components/<bucket>/<name>/` path (or a flat
- * `lib/components/<name>/`) between `base` and HEAD. `null` when git cannot say (no such ref).
+ * The components a diff touches: every `lib/layouts/<bucket>/<name>/` path (or a flat
+ * `lib/layouts/<name>/`) between `base` and HEAD. `null` when git cannot say (no such ref).
  */
-function changedComponents(base = 'origin/main') {
+function changedLayouts(base = 'origin/main') {
   const { execFileSync } = require('node:child_process');
   let out;
   try {
@@ -89,11 +89,11 @@ function changedComponents(base = 'origin/main') {
 /** Every component directory with a generated gallery, as `{ name, bucket, file }`, sorted. */
 function galleryFiles(only = null) {
   // Every component (`loadAll`: the buckets AND the plugins' kinds, where the chart kinds live), its
-  // gallery beside its manifest (`componentDir`).
-  const { loadAll, componentDir, manifestBucket } = require('../lib/components');
+  // gallery beside its manifest (`layoutDir`).
+  const { loadAll, layoutDir, manifestBucket } = require('../lib/layouts');
   const out = [];
   for (const m of loadAll()) {
-    const file = path.join(componentDir(m), `${m.name}.gallery.md`);
+    const file = path.join(layoutDir(m), `${m.name}.gallery.md`);
     if (fs.existsSync(file) && (!only || only.includes(m.name))) out.push({ name: m.name, bucket: manifestBucket(m), file });
   }
   return out.sort((a, c) => a.name.localeCompare(c.name));
@@ -544,7 +544,7 @@ const PAGE_BASELINE = path.join(ROOT, 'test', 'conformance', 'matrix-pages.json'
  * @param {string[]|null} [only]
  */
 function matrixCells(only = null) {
-  const { loadAll } = require('../lib/components');
+  const { loadAll } = require('../lib/layouts');
   const { splitSample } = require('./lib/modifier-probe');
   const cells = [];
   const missing = [];
@@ -1332,7 +1332,7 @@ function lintSpeaks(cls, body, venue) {
  * @param {string[]|null} [only]
  */
 function capacityCells(only = null) {
-  const { loadAll } = require('../lib/components');
+  const { loadAll } = require('../lib/layouts');
   const { VENUES, hardCap, authoredRow } = require('./lib/venue-capacity');
   const manifests = new Map(loadAll().filter((m) => m.venueCapacity?.byWords).map((m) => [m.name, m]));
   const budgeted = new Set(manifests.keys());
@@ -1580,9 +1580,9 @@ function readReach() {
 function planMatrix(reachRecord, { only = null } = {}) {
   const ms = require('./lib/matrix-settings');
   const { cells } = matrixCells(only);
-  const perComponent = new Map();
-  for (const c of cells) perComponent.set(c.component, (perComponent.get(c.component) || 0) + 1);
-  const count = (comps) => (comps == null ? cells.length : comps.reduce((n, k) => n + (perComponent.get(k) || 0), 0));
+  const perLayout = new Map();
+  for (const c of cells) perLayout.set(c.component, (perLayout.get(c.component) || 0) + 1);
+  const count = (comps) => (comps == null ? cells.length : comps.reduce((n, k) => n + (perLayout.get(k) || 0), 0));
   const buckets = [];
   const unpruned = [];
   // A record written from other inputs prunes nothing: the components may reach new settings now.
@@ -1711,7 +1711,7 @@ function formatRun(r) {
   return lines.join('\n');
 }
 
-module.exports = { newFailures, formatNewFailures, cellCount, pageWriteRefusal, compareCell, hasPanes, cellBySlide, assignCells, CELL_BOUNDARY, BODY_CUTS_PAGE, judgePages, pageBaselineFrom, readPageBaseline, PAGE_BASELINE, deckTheme, judgeCell, CLIP_RULES, matrixInputsDigest, deckCells, galleryCells, seamSelector, runCellDeck, planMatrix, formatPlan, runProfiles, formatRun, readReach, findCrashCells, capacityCells, sampleItems, withItems, runSeamCells, formatSeamCells, SEAM_PAGE, seamRunKey, matrixCells, buildCellDeck, profileFrontMatter, GEOMETRY_PAGE, compareGeometry, judgeValue, cellGeometry, renderCellDeck, probeSettings, pooled, SETTINGS_REACH, ownerOf, GENERATED_CLASSES, PR_THEMES, changedComponents, runMatrix, chunkFiles, CHUNK_SLIDES, summarize, formatReport, renderHtmlOnly, galleryFiles, buildMatrixDeck, galleryBody, probeOverflow, probeCardRows, probeAxe, OVERFLOW_PAGE, CARD_ROW_PAGE, CARD_ROW_SHARE };
+module.exports = { newFailures, formatNewFailures, cellCount, pageWriteRefusal, compareCell, hasPanes, cellBySlide, assignCells, CELL_BOUNDARY, BODY_CUTS_PAGE, judgePages, pageBaselineFrom, readPageBaseline, PAGE_BASELINE, deckTheme, judgeCell, CLIP_RULES, matrixInputsDigest, deckCells, galleryCells, seamSelector, runCellDeck, planMatrix, formatPlan, runProfiles, formatRun, readReach, findCrashCells, capacityCells, sampleItems, withItems, runSeamCells, formatSeamCells, SEAM_PAGE, seamRunKey, matrixCells, buildCellDeck, profileFrontMatter, GEOMETRY_PAGE, compareGeometry, judgeValue, cellGeometry, renderCellDeck, probeSettings, pooled, SETTINGS_REACH, ownerOf, GENERATED_CLASSES, PR_THEMES, changedLayouts, runMatrix, chunkFiles, CHUNK_SLIDES, summarize, formatReport, renderHtmlOnly, galleryFiles, buildMatrixDeck, galleryBody, probeOverflow, probeCardRows, probeAxe, OVERFLOW_PAGE, CARD_ROW_PAGE, CARD_ROW_SHARE };
 
 /**
  * The matrix CLI (C1–C2). `--settings [--write] [--sizes=wide,…] [--keys=a,b] [--jobs=N]` renders
@@ -1895,7 +1895,7 @@ if (require.main === module) {
     const changedArg = process.argv.find((x) => x === '--changed' || x.startsWith('--changed='));
     if (changedArg) {
       const base = changedArg.includes('=') ? changedArg.split('=')[1] : 'origin/main';
-      const names = changedComponents(base);
+      const names = changedLayouts(base);
       if (names === null) { process.stdout.write(`conformance-render: cannot diff against ${base}; nothing run.\n`); process.exit(0); }
       const known = new Set(galleryFiles().map((f) => f.name));
       only = names.filter((n) => known.has(n));

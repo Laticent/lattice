@@ -225,7 +225,7 @@ const EXPECTED_PR_OWNED = new Set([
   // tracks: the Studio's copy of each key's display name, which build:check compares (§D3).
   'build-setting-labels.js', // docs/src/lib
   'build-snippets.js', // .vscode
-  'build-component-docs.js', // lib/components/**/*.docs.md
+  'build-layout-docs.js', // lib/layouts/**/*.docs.md
   'build-landing-tokens.js', // docs/src/styles
   'build-spec-docs.js', // docs/src/content/docs/spec
   // Its whole write set is docs/src/content/docs/reference/requirements.md, which git tracks: the
@@ -287,8 +287,8 @@ test('built-not-committed build steps', async (t) => {
       assert.ok(step, `${s} missing from STEPS`);
       assert.ok(step.uncommitted && step.validates, `${s} must be uncommitted + validates`);
     }
-    const docs = STEPS.find((x) => x.script === 'build-component-docs.js');
-    assert.ok(docs && !docs.uncommitted, 'build-component-docs.js must stay PR-owned');
+    const docs = STEPS.find((x) => x.script === 'build-layout-docs.js');
+    assert.ok(docs && !docs.uncommitted, 'build-layout-docs.js must stay PR-owned');
   });
 
   await t.test('validates only ever rides on an uncommitted step', () => {

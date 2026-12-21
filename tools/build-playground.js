@@ -161,7 +161,7 @@ const pluginDataStubPlugin = {
 // and recipe it reads. Projected by the SAME `splitCapacityFrom` the CLI calls, from the same
 // manifests, so the live preview and the export cut a deck identically.
 const SPLIT_CAPACITY = require('../lib/engine/structural-split').splitCapacityFrom(
-  require('../lib/components').loadAll(path.join(ROOT, 'lib', 'components')),
+  require('../lib/layouts').loadAll(path.join(ROOT, 'lib', 'layouts')),
 );
 
 // THE ENGINE'S GLYPH CLASS, NOT THE GLYPH TABLE. lib/core/relationship.js asks lib/core/shape-glyphs.js one question,
@@ -362,7 +362,7 @@ const lintEntryPlugin = {
  */
 function assertCheckoutIndependent(metafile) {
   // Strip a plugin namespace, then ask whether the rest is absolute. Not a search for ROOT's text:
-  // a checkout at `/src` or `/code` would match `docs/src/…` and `lib/components/code/…`.
+  // a checkout at `/src` or `/code` would match `docs/src/…` and `lib/layouts/code/…`.
   const leaks = Object.keys(metafile.inputs).filter((k) => path.isAbsolute(k.replace(/^[\w-]+:/, '')));
   if (leaks.length) {
     throw new Error(

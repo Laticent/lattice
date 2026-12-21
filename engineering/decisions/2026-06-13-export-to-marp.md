@@ -228,10 +228,10 @@ moment the deck leaves, that knowledge was lost.
 
 - a generated, **bundle-tailored `AGENTS.md`** at the root (where agents
   auto-discover it) — `agentsMd()` in the shared spec. It is NOT the repo's
-  `AGENTS.md`: it points at the bundle's own paths (`deck.md`, `agent/components.json`),
+  `AGENTS.md`: it points at the bundle's own paths (`deck.md`, `agent/layouts.json`),
   teaches *count-first / pick-by-capacity*, and is honest that the catalog is a
   **frozen snapshot** at the exporting Lattice version.
-- `agent/components.json` — the machine-readable component catalog (axes, slots,
+- `agent/layouts.json` — the machine-readable component catalog (axes, slots,
   skeletons, `whenToUse`/`antiPatterns`, **and `capacity`**), via a new
   `AGENT_ASSETS` manifest beside `STATIC_ASSETS`.
 
@@ -245,7 +245,7 @@ generated text files (README/config/package) + an asset manifest, so the kit is
 (`tools/export-marp.js`, the Drawing Board) so they can't drift.
 
 **Scope (locked with the user):** the **Minimal** tier — `AGENTS.md` +
-`components.json` only (the authoring-contract prose `skill.md` and a *runnable*
+`layouts.json` only (the authoring-contract prose `skill.md` and a *runnable*
 linter were considered and deferred; the catalog knowledge alone fixes blind
 authoring, and a runnable `lint:deck` re-adds the Node weight the reframe removed).
 **Default-on with an opt-out:** CLI `--no-agent`. The browser producer ships the

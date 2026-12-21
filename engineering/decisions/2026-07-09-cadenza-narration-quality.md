@@ -28,7 +28,7 @@ never uses it.
 **Gap B — chart data isn't structured facts, so it can't be narrated.** Per `2026-07-04-accessible-
 descriptions.md` and the (blocked) `2026-07-07-self-delivering-presentation.md` §6, a chart's real insight is
 often *computed at render time* and lives only in the transform, never in the markdown a narrator reads. The
-clearest case: `lib/components/chart/funnel/funnel.transform.js:120-125` computes each stage's conversion
+clearest case: `lib/layouts/chart/funnel/funnel.transform.js:120-125` computes each stage's conversion
 rate (`pct = Math.round((next / prev) * 100)`) and burns it straight into SVG text — that number does not
 exist anywhere in the slide's raw Markdown. Studio's read-aloud pipeline (`PresentOverlay.tsx:91-92`) only
 ever sees the raw slide Markdown (`cur`), never rendered HTML, so no amount of improving `slideToSpeech`'s

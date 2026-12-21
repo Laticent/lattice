@@ -19,9 +19,9 @@ const own = require('../../../tools/check-ownership.js');
 const ctx = {
   components: new Set(['cards-stack', 'divider']),
   ownVariants: new Map([['cards-stack', new Set(['horizontal'])], ['divider', new Set(['light'])]]),
-  crossComponent: new Set(['compact', 'claim-hero', 'light', 'confidential']),
+  crossLayout: new Set(['compact', 'claim-hero', 'light', 'confidential']),
 };
-const offenses = (css, rel = 'lib/components/x/x.styles.css') => own.typeSizeOffensesIn(css, rel, ctx);
+const offenses = (css, rel = 'lib/layouts/x/x.styles.css') => own.typeSizeOffensesIn(css, rel, ctx);
 
 test('arm A: a role token belongs to the tokens files and the venue / scale rungs', () => {
   assert.equal(offenses('section.compact { --fs-body: 1.4cqi; }').length, 1);

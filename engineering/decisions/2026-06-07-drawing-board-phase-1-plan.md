@@ -66,7 +66,7 @@ The author linter (`lib/authoring/lint.js`) is exactly the right shape — a pur
 it cannot be imported as-is in the browser.
 
 **Decision: refactor `lintText` to accept the prebuilt catalog rather than reach
-into `lib/components`.** `dist/docs/components.json` already ships as the machine
+into `lib/layouts`.** `dist/docs/layouts.json` already ships as the machine
 catalog (component names, modifiers, card-style/split/statement-OL membership —
 everything the rules need). Thread that data in as an argument (or a small
 injected resolver) so `lintText(source, catalog)` is dependency-free and bundles
@@ -151,9 +151,9 @@ risk-driven.
   **real CodeMirror transactions** (e.g. the card-style nested-format fix, the
   `_class` typo correction). Onboarding = the fixed three-question form (the
   templated-floor performance from the proposal's Appendix A); empty-state asks
-  *what · who · the one outcome*, then keyword-matches `components.json` to
+  *what · who · the one outcome*, then keyword-matches `layouts.json` to
   propose a starter outline and scaffolds on approval.
-- **Reuses:** `lib/authoring/lint.js` (post-pre-work), `dist/docs/components.json`,
+- **Reuses:** `lib/authoring/lint.js` (post-pre-work), `dist/docs/layouts.json`,
   the component skeletons.
 - **Kills:** "does the Architect panel + quick-action plumbing work with **no
   model**?" — the templated floor *is* Phase 1's assistant.
@@ -205,7 +205,7 @@ quick-actions, and the full mobile-polish pass.
 - **Route prominence:** how prominently `/drawing-board` is surfaced in the docs
   nav vs. the playground (the slug is settled; the nav placement is not).
 - **Linter browserization:** data-injection refactor (preferred) vs. esbuild
-  bundle (fallback) — confirm the `components.json` shape covers every rule first.
+  bundle (fallback) — confirm the `layouts.json` shape covers every rule first.
 
 ## Suggested sequencing
 

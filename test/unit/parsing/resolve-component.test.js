@@ -17,58 +17,58 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const {
-  COMPONENT_NAMES,
-  DEFAULT_COMPONENT,
-  isComponentToken,
-  hasComponent,
-  withDefaultComponent,
+  LAYOUT_NAMES,
+  DEFAULT_LAYOUT,
+  isLayoutToken,
+  hasLayout,
+  withDefaultLayout,
 } = require('../../../lib/core/resolve-component');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 
 describe('resolve-component — the name vocabulary', () => {
   test('is exactly the component manifest set (drift guard)', () => {
     const fromManifests = loadAll().map((m) => m.name).sort();
-    assert.deepEqual([...COMPONENT_NAMES], fromManifests);
+    assert.deepEqual([...LAYOUT_NAMES], fromManifests);
   });
 
   test('the default is a real, shipped component', () => {
-    assert.equal(DEFAULT_COMPONENT, 'content');
-    assert.ok(isComponentToken(DEFAULT_COMPONENT));
+    assert.equal(DEFAULT_LAYOUT, 'content');
+    assert.ok(isLayoutToken(DEFAULT_LAYOUT));
   });
 
   test('modifiers, variants and register tokens are NOT components', () => {
     for (const t of ['dark', 'light', 'numbered', 'card-lift-on', 'card-lift-off', 'finish-atrium', 'sketch', 'no-spectrum', 'stamp-shape-seal', 'tone-pass', 'headline-align-center', 'heading-rule-full']) {
-      assert.equal(isComponentToken(t), false, `${t} must not read as a component`);
+      assert.equal(isLayoutToken(t), false, `${t} must not read as a component`);
     }
   });
 });
 
-describe('resolve-component — withDefaultComponent', () => {
+describe('resolve-component — withDefaultLayout', () => {
   test('an empty class list gets the catch-all', () => {
-    assert.deepEqual(withDefaultComponent([]), ['content']);
+    assert.deepEqual(withDefaultLayout([]), ['content']);
   });
 
   test('a list of only modifiers gets the catch-all — a modifier is not a layout', () => {
-    assert.deepEqual(withDefaultComponent(['dark', 'numbered']), ['dark', 'numbered', 'content']);
+    assert.deepEqual(withDefaultLayout(['dark', 'numbered']), ['dark', 'numbered', 'content']);
   });
 
   test('a list that already names a component is left exactly alone', () => {
     const cur = ['kpi', 'dark'];
-    assert.equal(withDefaultComponent(cur), cur, 'same array instance — callers skip the write');
+    assert.equal(withDefaultLayout(cur), cur, 'same array instance — callers skip the write');
   });
 
   test('the catch-all is never doubled on a slide that named it explicitly', () => {
     const cur = ['content'];
-    assert.equal(withDefaultComponent(cur), cur);
+    assert.equal(withDefaultLayout(cur), cur);
   });
 
   test('appends, never reorders — authored token order survives', () => {
-    assert.deepEqual(withDefaultComponent(['tone-pass', 'dark']), ['tone-pass', 'dark', 'content']);
+    assert.deepEqual(withDefaultLayout(['tone-pass', 'dark']), ['tone-pass', 'dark', 'content']);
   });
 
-  test('hasComponent agrees with the append decision', () => {
-    assert.equal(hasComponent(['quote']), true);
-    assert.equal(hasComponent(['dark']), false);
-    assert.equal(hasComponent([]), false);
+  test('hasLayout agrees with the append decision', () => {
+    assert.equal(hasLayout(['quote']), true);
+    assert.equal(hasLayout(['dark']), false);
+    assert.equal(hasLayout([]), false);
   });
 });

@@ -11,7 +11,7 @@ name: Studio E2E nightly (playwright)
 # Browser provisioning: `@playwright/test`'s pinned version IS the browser pin
 # (1.65.1 ↔ Chromium build 1255). `playwright install` fetches exactly that, so
 # `toHaveScreenshot`-style comparisons would be reproducible. The Studio reads the
-# committed `dist/docs/components.json` at build time, so no root BUILD is needed —
+# committed `dist/docs/layouts.json` at build time, so no root BUILD is needed —
 # but the root DEPENDENCIES are, because the site imports engine modules from lib/
 # that resolve their own imports out of <root>/node_modules (#1498). Those are two
 # different things, and reading the first as covering the second is what left this

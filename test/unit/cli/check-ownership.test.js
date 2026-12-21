@@ -136,7 +136,7 @@ const {
   SANCTIONED_CLASS_ATTR_READS,
   checkFontMetricsPin,
 } = require('../../../tools/check-ownership');
-const { loadAll } = require('../../../lib/components');
+const { loadAll } = require('../../../lib/layouts');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -847,14 +847,14 @@ describe('check-ownership', () => {
     const GUARD = (denies) =>
       `section:where(${denies.map((d) => `:not(.${d})`).join('')}) > table td { color:red; }`;
 
-    const withFixture = (guardCss, componentCss, assertions) => {
+    const withFixture = (guardCss, layoutCss, assertions) => {
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-utable-'));
       try {
         const lib = path.join(dir, 'lib');
         fs.mkdirSync(lib, { recursive: true });
         const guardPath = path.join(lib, 'base.elements.css');
         fs.writeFileSync(guardPath, guardCss);
-        for (const [rel, body] of Object.entries(componentCss)) {
+        for (const [rel, body] of Object.entries(layoutCss)) {
           const abs = path.join(lib, rel);
           fs.mkdirSync(path.dirname(abs), { recursive: true });
           fs.writeFileSync(abs, body);
@@ -1079,7 +1079,7 @@ describe('check-ownership', () => {
     const CATEGORICAL_CONCEPT_MARKERS = ['--cat-N-texture', 'three-layer', 'checkCatContrast'];
 
     test('theme.md teaches the current categorical concept markers', () => {
-      const src = fs.readFileSync(path.join(ROOT, 'design', 'skills', 'theme.md'), 'utf8');
+      const src = fs.readFileSync(path.join(ROOT, 'design', 'skills', 'palette.md'), 'utf8');
       for (const needle of CATEGORICAL_CONCEPT_MARKERS) {
         assert.ok(src.includes(needle), `theme.md must teach the categorical concept "${needle}"`);
       }
@@ -1088,7 +1088,7 @@ describe('check-ownership', () => {
     test('the gate bites: dropping a categorical concept marker is flagged', () => {
       // Mirror the gate's substring check in-memory (house pattern — no FS mutation):
       // removing any one marker must make the concept-drift detector see it missing.
-      const src = fs.readFileSync(path.join(ROOT, 'design', 'skills', 'theme.md'), 'utf8');
+      const src = fs.readFileSync(path.join(ROOT, 'design', 'skills', 'palette.md'), 'utf8');
       for (const needle of CATEGORICAL_CONCEPT_MARKERS) {
         const stripped = src.split(needle).join('REDACTED');
         const dropped = CATEGORICAL_CONCEPT_MARKERS.filter((c) => !stripped.includes(c));
@@ -1098,7 +1098,7 @@ describe('check-ownership', () => {
 
     // Both CSS-authoring skills (component + chart) must stay unlayered — a chart is a
     // component and every shipped chart CSS is unlayered (engineering/cascade.md).
-    const CSS_AUTHORING_SKILLS = ['component.md', 'chart-component.md'];
+    const CSS_AUTHORING_SKILLS = ['layout.md', 'chart-kind.md'];
 
     test('the CSS-authoring skills carry no `@layer components {` wrapper and teach "unlayered"', () => {
       for (const skill of CSS_AUTHORING_SKILLS) {
@@ -1110,16 +1110,16 @@ describe('check-ownership', () => {
 
     test('the gate bites: an `@layer … {` wrapper in a CSS-authoring skill is flagged', () => {
       // Drive the REAL gate, not just its regex, on a COPY of design/skills: poison the copy's
-      // chart-component.md and confirm checkSkillFreshness flags it. Poisoning the real file
+      // chart-kind.md and confirm checkSkillFreshness flags it. Poisoning the real file
       // raced every test process that reads the skills (writeFileSync truncates first, so a
-      // concurrent reader saw an empty file: "chart-component.md: no front matter", #32).
+      // concurrent reader saw an empty file: "chart-kind.md: no front matter", #32).
       const real = path.join(ROOT, 'design', 'skills');
-      const realFile = path.join(real, 'chart-component.md');
+      const realFile = path.join(real, 'chart-kind.md');
       const before = { bytes: fs.readFileSync(realFile), mtime: fs.statSync(realFile).mtimeMs };
       const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'skills-'));
       try {
         fs.cpSync(real, copy, { recursive: true });
-        const target = path.join(copy, 'chart-component.md');
+        const target = path.join(copy, 'chart-kind.md');
         const original = fs.readFileSync(target, 'utf8');
         const clean = [];
         checkSkillFreshness(clean, copy);
@@ -1129,16 +1129,16 @@ describe('check-ownership', () => {
           const errors = [];
           checkSkillFreshness(errors, copy);
           assert.ok(
-            errors.some((e) => e.includes('chart-component.md') && /@layer/.test(e)),
-            `poisoning chart-component.md with "${wrapper}" must make checkSkillFreshness flag it; got:\n${errors.join('\n')}`,
+            errors.some((e) => e.includes('chart-kind.md') && /@layer/.test(e)),
+            `poisoning chart-kind.md with "${wrapper}" must make checkSkillFreshness flag it; got:\n${errors.join('\n')}`,
           );
         }
       } finally {
         fs.rmSync(copy, { recursive: true, force: true });
       }
       // The real skill was never written: same bytes, same modification time.
-      assert.ok(fs.readFileSync(realFile).equals(before.bytes), 'the real chart-component.md changed');
-      assert.equal(fs.statSync(realFile).mtimeMs, before.mtime, 'the real chart-component.md was rewritten');
+      assert.ok(fs.readFileSync(realFile).equals(before.bytes), 'the real chart-kind.md changed');
+      assert.equal(fs.statSync(realFile).mtimeMs, before.mtime, 'the real chart-kind.md was rewritten');
     });
   });
 
@@ -3078,7 +3078,7 @@ describe('check-ownership: checkCommittedPdfs (#1279)', () => {
     // nothing would ever write it. Nine of the ten rules certified files like these as
     // owned, with a named producer, until round 3 (only the lib/base arm had been fixed).
     const phantoms = [
-      'lib/components/anchor/_bogus/bogus.gallery.light.pdf',
+      'lib/layouts/anchor/_bogus/bogus.gallery.light.pdf',
       'examples/hand-dropped-orphan.pdf',
       'exemplars/fake/fake.pdf',
       'design/bogus.gallery.pdf',
@@ -4377,7 +4377,7 @@ describe('listRepoTextFiles skips transient render sources', () => {
   // The gallery builders write `*.gallery.<theme>.tmp.md` beside a deck and delete it
   // when the render ends. The pre-commit `pdf-rebuild` job runs them in parallel with
   // the tests, so a walk that lists the file can read it after it is gone (ENOENT).
-  // The probe lives in its own temp folder, never in lib/components: a file written into the
+  // The probe lives in its own temp folder, never in lib/layouts: a file written into the
   // real tree is seen by every other test that walks the decks, and one of them read it after
   // this test deleted it (ENOENT in slide-boundaries.test.js, #3231's CI, 2026-11-16).
   test('a *.tmp.md file is never listed', () => {

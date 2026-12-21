@@ -70,7 +70,7 @@ lib/plugins/<name>/
                           finishes' rules, tools/build-chart-finish-css.js)
   kinds/<name>/           the component packages the plugin OWNS, one folder each (manifest, transform,
                           styles, docs, gallery), read and gated as components (lib/packages/kinds.js
-                          `plugin.kindsDir`, lib/packages/fs.js `listComponentFolders`). The chart family's
+                          `plugin.kindsDir`, lib/packages/fs.js `listLayoutFolders`). The chart family's
                           28 chart kinds live here; the catalog still lists each on its own line
 ```
 
@@ -221,7 +221,7 @@ A filler declares the slot's BLOCK (`block`, default the slot name), so a chart'
 `tools/build-chart-registry.js` (the dispatch table) and `tools/check-ownership.js` (each filler's
 module and export) read instead of a bucket list of their own.
 
-**Filling a slot is requiring the plugin.** The build adds every filler to `COMPONENT_PLUGINS`, so
+**Filling a slot is requiring the plugin.** The build adds every filler to `LAYOUT_PLUGINS`, so
 a chart class loads the family on a narrowed host and reports `plugin/component-needs-plugin` when
 the family is switched off. Switched off, the family passes each chart section through as written
 and marks it `data-lattice-off="chart-family"`; the runtime's DOM pass skips a marked section.
@@ -352,7 +352,7 @@ A component designed around a plugin declares it in its **own** manifest — the
 the component:
 
 ```jsonc
-// lib/components/math/math/math.manifest.json
+// lib/layouts/math/math/math.manifest.json
 "plugins": { "requires": ["math"] }     // "optional": [...] for one it works without
 ```
 

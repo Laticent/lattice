@@ -3,7 +3,7 @@
  * partition.
  *
  * Each bucket has two committed PDFs:
- *   lib/components/<bucket>/<bucket>.gallery.{light,dark}.pdf
+ *   lib/layouts/<bucket>/<bucket>.gallery.{light,dark}.pdf
  *
  * The PDF page count must equal the number of components in the
  * bucket plus 1 (the title slide). This catches:
@@ -25,7 +25,7 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
-const { loadAll, groupByBucket, BUCKETS } = require('../../../lib/components');
+const { loadAll, groupByBucket, BUCKETS } = require('../../../lib/layouts');
 const {
   bucketGalleryPdfPath,
   isBucketGalleryAuthored,
@@ -60,7 +60,7 @@ describe('bucket-galleries', () => {
           // A committed PDF waiting on the nightly bless (PRs no longer commit PDFs; goldens
           // step 3) may be missing or a component behind. Only a check that WOULD fail is
           // excused, and only then, so a correct PDF is still asserted.
-          const pending = pendingBless(pdfPath, [path.join('lib', 'components', bucket)]);
+          const pending = pendingBless(pdfPath, [path.join('lib', 'layouts', bucket)]);
           if (!fs.existsSync(pdfPath) && pending) {
             // ci-skip: PRs no longer commit PDFs; a PDF the nightly bless has not rendered yet is pending on every machine,
             // and the bless commit is the one that runs this check against it.
@@ -72,8 +72,8 @@ describe('bucket-galleries', () => {
             `bucket gallery PDF missing: ${path.relative(process.cwd(), pdfPath)} — the nightly bless renders it`,
           );
           // Title slide + one slide per component that has a `sample`.
-          const componentsWithSample = manifests.filter((m) => typeof m.sample === 'string' && m.sample.trim()).length;
-          const expectedPages = 1 + componentsWithSample;
+          const layoutsWithSample = manifests.filter((m) => typeof m.sample === 'string' && m.sample.trim()).length;
+          const expectedPages = 1 + layoutsWithSample;
           const actual = pageCount(pdfPath);
           if (actual !== expectedPages && pending) {
             // ci-skip: the same pending bless as above; only a check that WOULD fail is excused.

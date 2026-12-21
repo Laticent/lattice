@@ -36,7 +36,7 @@ const { slideClassValue } = require('../lib/core/class-entries.mjs');
 const { isRecordOpener } = require('../lib/core/meta-door.mjs');
 const { writtenSlides } = require('./lib/lente-views.mjs');
 const path = require('node:path');
-const components = require('../lib/components');
+const components = require('../lib/layouts');
 const { BUILDERS, BODY_WRAP, renderProbe } = require('./lib/calibrate-core.js');
 
 // Jank the export's probes do not see, measured on the rendered page: rows squeezed until their
@@ -111,8 +111,8 @@ function minimumCount(m) {
 
 /** The component's gallery example body, with its heading and spot directives removed. */
 function galleryBody(name) {
-  // `componentDir` finds the folder in its bucket or its plugin (the chart kinds live in their plugin).
-  const candidates = [path.join(components.componentDir(name), `${name}.gallery.md`)].filter((f) => fs.existsSync(f));
+  // `layoutDir` finds the folder in its bucket or its plugin (the chart kinds live in their plugin).
+  const candidates = [path.join(components.layoutDir(name), `${name}.gallery.md`)].filter((f) => fs.existsSync(f));
   if (!candidates.length) return null;
   // Lente's written view: a Mermaid source's own `---` front matter, inside its fence, is not a break.
   const slides = writtenSlides(fs.readFileSync(candidates[0], 'utf8'));

@@ -57,7 +57,7 @@ largely an *assembly + persistence + assistant* layer over parts that already ru
   proto-editor to grow from.
 - **Deterministic deck intelligence already exists**: the author linter
   (`lib/authoring/lint.js` → `npm run lint:deck`), the machine catalog
-  (`dist/docs/components.json` — when/anti-pattern/slots/skeletons per
+  (`dist/docs/layouts.json` — when/anti-pattern/slots/skeletons per
   component), the parser, and the enriched manifests. This is what makes the
   Architect trustworthy (see §4).
 - **GitHub Pages deploy already runs** (`.github/workflows/docs.yml`, Astro).
@@ -115,7 +115,7 @@ Three resizable panels plus a left rail:
 - **Editor**: grow `editor.js` — markdown + Mermaid highlighting already
   present; add slot/`<!-- _class: -->` awareness, the author-linter surfaced as
   inline diagnostics (reuse `lib/authoring/lint.js`), and component/skeleton
-  completions from `components.json`.
+  completions from `layouts.json`.
 - **Focus edit modes**: open the fenced block under the cursor (` ```mermaid `,
   `$$…$$` math, ` ```chart `) in an isolated sub-editor with specialized
   highlighting and a **live fragment preview** (Mermaid highlighting + KaTeX
@@ -159,7 +159,7 @@ Pipeline:
    `- **Title.** body` → adopt nested format" is a deterministic finding with a
    deterministic fix.
 2. **Catalog retrieval** for onboarding / "which component fits": embed the
-   user's description, retrieve candidates from `components.json` by semantic
+   user's description, retrieve candidates from `layouts.json` by semantic
    similarity. The when/anti-pattern prose is already authored per component.
 3. **SLM frames** the findings/retrieval conversationally and classifies intent.
    It does *not* generate the advice content or the edits.
@@ -279,7 +279,7 @@ tradeoff at the export action.
   bundle + runtime. **It does not enter the npm tarball** (`@laticent/lattice`
   `files` allowlist stays as-is; the Drawing Board is a documentation-site asset
   like the playground). No bloat to the published engine.
-- Reuses, does not fork: `components.json`, `lib/authoring/lint.js`, the
+- Reuses, does not fork: `layouts.json`, `lib/authoring/lint.js`, the
   playground engine IIFE, the runtime bundle, the theme CSS files.
 
 ## 8. Risks & open hard parts
@@ -363,7 +363,7 @@ when you close? One sentence — the thing every slide has to earn."* Offers
 `Help me find it` (one clarifying question, then a candidate outcome) and
 **Skip — I'll set the spine later →**.
 
-**Beat 4 — synthesis (the payoff).** Retrieval over `components.json` has resolved;
+**Beat 4 — synthesis (the payoff).** Retrieval over `layouts.json` has resolved;
 the Architect maps the brief to a *real* component outline and explains the logic,
 e.g. for the board/$4M case:
 > Title (ask in the subtitle) → `kpi` (where we are) → `roadmap` (the trajectory)

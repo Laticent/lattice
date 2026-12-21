@@ -63,7 +63,7 @@ Two things heatmap already does and throws away:
 
 ### The construct already exists once, hard-coded — `roadmap`'s status key
 
-`buildStatusLegend` (`lib/components/chart/roadmap/roadmap.transform.js:66`) is the
+`buildStatusLegend` (`lib/layouts/chart/roadmap/roadmap.transform.js:66`) is the
 closest thing the repo has to a label set, and it is worth reading before building
 another one. It derives the key from the data — *"emits one chip per state ACTUALLY
 present, in lifecycle order"* — returns nothing when no marker is present, and places
@@ -104,7 +104,7 @@ Three arguments, in order of weight:
 
 **The list form is RETIRED, not kept alongside**, and all 17 heatmap-chart slides
 across 9 files migrate in the same change — 15 slides across 7 files once the
-generated `docs/public/components.md` and a dated ADR archive are set aside. (A
+generated `docs/public/layouts.md` and a dated ADR archive are set aside. (A
 further 5 slides carry `journey heatmap` — journey's mood-tint modifier, a different
 component, untouched.) A first draft of this note said 22 slides across 13 files and
 added 9 journey slides on top: 22/13 is a grep LINE count of both populations

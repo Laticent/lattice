@@ -32,14 +32,14 @@ const out = fs.mkdtempSync(path.join(os.tmpdir(), 'narration-coverage-'));
 
 // Every component (`loadAll`: the buckets AND the plugins' kinds, where the chart kinds live), in
 // manifest-path order.
-const { loadAll, componentDir } = createRequire(import.meta.url)('../lib/components');
-const manifests = loadAll().sort((a, b) => componentDir(a).localeCompare(componentDir(b)));
+const { loadAll, layoutDir } = createRequire(import.meta.url)('../lib/layouts');
+const manifests = loadAll().sort((a, b) => layoutDir(a).localeCompare(layoutDir(b)));
 
 const slides = [];
 for (const m of manifests) {
 	const sample = m.sample || m.skeleton;
 	if (!sample) continue;
-	slides.push({ bucket: m.bucket || m.function, name: m.name, source: sample.trim() });
+	slides.push({ bucket: m.bucket || m.purpose, name: m.name, source: sample.trim() });
 }
 
 const deckPath = path.join(out, 'all-components.md');

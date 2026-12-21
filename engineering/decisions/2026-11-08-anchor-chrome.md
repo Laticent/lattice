@@ -13,7 +13,7 @@ summary: >
 **Date:** 2026-11-08 · **Decided by:** the owner, after #3056 ("placement of rails on anchor slides and what we
 consider anchor slides … I think we need a systematic approach and polish that doesn't astonish people") ·
 **Code:** `lib/core/component-chrome.js`, `lib/packages/chrome.generated.js` (from each manifest's `chrome`),
-`lib/components/anchor/*/*.manifest.json`, `lib/components/anchor/divider/divider.styles.css`,
+`lib/layouts/anchor/*/*.manifest.json`, `lib/layouts/anchor/divider/divider.styles.css`,
 `lib/forms/tile/progress/progress.css`, `lib/base/base.modifiers.css`, `lib/authoring/lint-core.js`
 (`findEmptySections`) · **Demo:** `examples/anchor-chrome.md`
 
@@ -52,7 +52,7 @@ stage"); it would have removed the confidential line from exactly the slides tha
 `no-pagination`, `silent`; `lib/core/switches.mjs`). What was missing was a principled default per component:
 
 - A manifest declares the bands its slides drop: `"chrome": { "pagination": false, "header": false }`. The schema
-  is `lib/components/manifest.schema.json`; `tools/build-packages-index.js` compiles the fields to
+  is `lib/layouts/manifest.schema.json`; `tools/build-packages-index.js` compiles the fields to
   `lib/packages/chrome.generated.js` (`NO_PAGINATION`, `NO_HEADER`), so nothing names a component in code.
 - The page number keeps its own reader (`lib/core/pagination.js`), because the engine counts pages.
 - Every other band is stamped as its `no-X` switch by `applyComponentChrome` (`lib/core/component-chrome.js`). The

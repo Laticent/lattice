@@ -272,7 +272,7 @@ container, and the grid adapter is what fits the real box. Container units arriv
 container.
 
 **Where Lattice's side lives.** `lib/core/collage-pack.js` moved to
-`lib/components/imagery/collage/collage.pack.js` and now holds only what is Lattice's: `STAGE_ASPECT`,
+`lib/layouts/imagery/collage/collage.pack.js` and now holds only what is Lattice's: `STAGE_ASPECT`,
 `DEFAULT_GAP`, `FILL_MAX`, the bleed weights, the even-grid fallback and the result shape the transform
 emits. The one-photo case keeps its old shortcut (`crop: 0` even under `fill`) so the output stays the same.
 

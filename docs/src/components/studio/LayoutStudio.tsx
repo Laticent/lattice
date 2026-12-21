@@ -13,9 +13,9 @@ export const STARTER_DESCRIPTION = 'A centered callout — a big accent headline
 // A complete, gate-valid default manifest so the manual starter (and the panel)
 // open with a coherent contract, not blank axes.
 export const STARTER_META = {
-	function: 'statement',
-	form: 'canvas',
-	substance: 'prose',
+	purpose: 'statement',
+	frame: 'canvas',
+	content: 'prose',
 	bucket: 'statement',
 	tags: ['callout', 'centered', 'accent'],
 	adapt: { mode: 'native' },
@@ -91,11 +91,11 @@ export function LayoutStudio({
 			<aside className="flex shrink-0 flex-col border-b border-border md:overflow-y-auto md:border-r md:border-b-0">
 				<div className="flex min-h-[120px] flex-col border-b border-border px-4 py-3.5">
 					<span className="mb-1.5 flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-muted-foreground"><FileCode2 className="size-3.5" />Styles — <span className="normal-case text-muted-foreground/80">.{name || '…'}-scoped, palette-blind</span></span>
-					<CodeField language="css" ariaLabel="Component CSS" value={css} onChange={onCss} className="w-full flex-1 rounded-lg border border-border bg-[var(--bg)] focus-within:border-[var(--accent)]" />
+					<CodeField language="css" ariaLabel="Layout CSS" value={css} onChange={onCss} className="w-full flex-1 rounded-lg border border-border bg-[var(--bg)] focus-within:border-[var(--accent)]" />
 				</div>
 				<div className="flex min-h-[100px] flex-col border-b border-border px-4 py-3.5">
 					<span className="mb-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Skeleton — the slide that uses it</span>
-					<CodeField language="markdown" ariaLabel="Component skeleton" value={skeleton} onChange={onSkeleton} className="w-full flex-1 rounded-lg border border-border bg-[var(--bg)] focus-within:border-[var(--accent)]" />
+					<CodeField language="markdown" ariaLabel="Layout skeleton" value={skeleton} onChange={onSkeleton} className="w-full flex-1 rounded-lg border border-border bg-[var(--bg)] focus-within:border-[var(--accent)]" />
 				</div>
 				<div className="px-4 py-3.5">
 					<div className="mb-2 flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
@@ -121,11 +121,11 @@ export function LayoutStudio({
 				</div>
 			</aside>
 			<div className="flex flex-col items-center gap-4 bg-card p-4 md:overflow-y-auto md:p-7">
-				<span className="self-start font-mono text-[11px] uppercase tracking-widest text-muted-foreground">Live preview — your component, rendered</span>
+				<span className="self-start font-mono text-[11px] uppercase tracking-widest text-muted-foreground">Live preview — your layout, rendered</span>
 				{nameOk ? (
-					<DeckPreview options={options} sample={skeleton} drawn={false} extraCss={cssBlocked ? '' : css} coalesce frame="card" className="relative aspect-video w-full max-w-[620px] overflow-hidden" aria-label="Component preview" />
+					<DeckPreview options={options} sample={skeleton} drawn={false} extraCss={cssBlocked ? '' : css} coalesce frame="card" className="relative aspect-video w-full max-w-[620px] overflow-hidden" aria-label="Layout preview" />
 				) : (
-					<div className="grid aspect-video w-full max-w-[620px] place-content-center rounded-xl border border-dashed border-border bg-background text-center text-[13px] text-muted-foreground">Name your component to preview it.</div>
+					<div className="grid aspect-video w-full max-w-[620px] place-content-center rounded-xl border border-dashed border-border bg-background text-center text-[13px] text-muted-foreground">Name your layout to preview it.</div>
 				)}
 				{nameOk && cssBlocked && (
 					<p role="status" className="flex items-center gap-1.5 self-start text-[12px] text-[var(--warn)]"><TriangleAlert className="size-3.5 shrink-0" />Preview paused: the CSS has a blocked remote reference. Fix the <span className="font-mono text-[11px]">css-</span> finding above to restore it.</p>
