@@ -64,7 +64,7 @@ test('a fix that would change the words is not offered: the warning stays, for a
   assert.equal(f[0].autofixable, undefined);
   // An address, an attribute or a comment hides its text from the title's words, so the fix would rewrite it unseen
   // (the checker's review).
-  for (const h of ['## See [docs](https://x.com/a__b__c) **now**', '## ![a](img/x__y__z.png) **now**', '## [a][x__y__] **now**', '## <span title="a__b__c">x</span> **now**', '## **Bold** <!-- a**b -->']) {
+  for (const h of ['## See [docs](https://x.com/a__b__c) **now**', '## ![a](img/x__y__z.png) **now**', '## [a][x__y__] **now**', '## <span title="a__b__c">x</span> **now**', '## **Bold** <!-- a**b -->', '## [**x**] ok\n\n[**x**]: https://e.com', '## See https://x.com/**x** **y**']) {
     const g = lint(deck(h));
     assert.equal(g.length, 1, h);
     assert.equal(g[0].autofixable, undefined, h);

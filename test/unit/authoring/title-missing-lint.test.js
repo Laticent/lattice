@@ -221,3 +221,8 @@ test('a comment opened inside a code fence swallows nothing: the untitled slide 
   const f = lint(deck('<!-- @meta{layout=quote, lens=brief} -->\n\n```\n<!--\n```\n\n> A quote.\n\n— Mara Okafor'));
   assert.equal(f.length, 1);
 });
+
+test('a code fence left open is no comment: the untitled slide still warns', () => {
+  const f = lint(deck('<!-- @meta{layout=quote, lens=brief} -->\n\n> A quote.\n\n```\nopen fence'));
+  assert.equal(f.length, 1);
+});
