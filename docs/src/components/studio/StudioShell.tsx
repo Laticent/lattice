@@ -9135,7 +9135,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 									type="button"
 									aria-label={`Delete ${d.title}`}
 									className={cn(
-										'cursor-pointer rounded border-0 bg-transparent p-0.5 text-muted-foreground hover:text-[var(--fail,#b3261e)]',
+										'cursor-pointer rounded border-0 bg-transparent p-0.5 text-muted-foreground hover:text-destructive',
 										'not-pointer-coarse:invisible not-pointer-coarse:absolute not-pointer-coarse:top-1/2 not-pointer-coarse:right-0 not-pointer-coarse:-translate-y-1/2 not-pointer-coarse:group-hover:visible',
 										'pointer-coarse:p-1.5 pointer-coarse:after:absolute pointer-coarse:after:inset-y-0 pointer-coarse:after:right-0 pointer-coarse:after:w-11 pointer-coarse:after:content-[""]',
 									)}
