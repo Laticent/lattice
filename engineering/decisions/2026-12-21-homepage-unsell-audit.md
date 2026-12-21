@@ -94,8 +94,14 @@ Challenger profiles: [Challenger Inc.](https://challengerinc.com/challenger-sell
 doi:10.1086/660807 ([Stanford GSB summary](https://gsb.stanford.edu/insights/positive-effect-negative-information)).
 Edelman–LinkedIn 2025: [report page](https://www.edelman.com/expertise/business-marketing/2025-b2b-thought-leadership-report),
 pp. 2, 11–12, 28. JOLT figures: [Challenger Inc.](https://challengerinc.com/losing-to-customer-indecision/).
-Brehm 1966, Aronson 1999 (*American Psychologist* 54(11)), Williams et al. 1993 and Aronson et al.
-1966 (*Psychonomic Science* 4(6)) rest on bibliographic records and standard secondary accounts.
+Williams et al. 1993, doi:10.1007/BF01044684: the authors' own abstract (via OpenAlex) confirms row 6
+word for word in substance: in two mock trials, 257 and 148 students, "stealing thunder significantly
+reduced the impact of the negative information", through "enhanced credibility". Aronson et al. 1966,
+doi:10.3758/BF03342263: row 7 rests on the paper's own sentences as quoted by search ("The pratfall
+had the effect of increasing the liking … for the person of superior ability while the same pratfall
+decreased his liking for the person of average ability"; 48 male students), not on the PDF itself.
+Brehm 1966 is cited only for its year, which the bibliographic record confirms; row 3's verdict on the
+inference rests on Aronson 1999 (*American Psychologist* 54(11)) and Friestad & Wright 1994.
 
 **What survives.** Principles 4 (competence first, then trade-offs) and 5 (calm discovery, no hidden
 mechanics) stand on real, if borrowed, research. Principle 2's boundary is the most useful line in
@@ -302,9 +308,10 @@ owner, then one PR with what the owner picked.
 
 ## 12. Limits
 
-- **The research agent read summaries for three sources** (Brehm 1966, Williams 1993, Aronson
-  1966) and could not reach Eisend 2006's full text. The verdicts in §4 rest on those summaries. A
-  retry on 2026-12-21 hit a sign-in page (Springer) and a refusal (Elsevier). No plan item rests on
+- **Two sources were not read in full.** Eisend 2006 is closed: the publisher refused the fetch and
+  withholds its abstract from open indexes, so row 5 rests on how later papers describe it. Aronson
+  1966 rests on its own sentences as quoted by search, since Springer's PDF redirected to a sign-in
+  page. Williams 1993 is confirmed from the authors' abstract, and Brehm 1966 only for its year. No plan item rests on
   these verdicts: item 4, the only one that cites them, is decided by the owner's look.
 - **No reader has read the page.** Every judgment in §7 is mine, against our written rules and the
   doctrine's principles. The owner's look decides (§9).
