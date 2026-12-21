@@ -6,6 +6,20 @@ A PR may add up to 2KB of eager JS per route over `main` while the route stays a
 
 <!-- resets: newest first, below this line -->
 
+### 2026-12-21 — raise the getting-started engineJsGz ceiling by 1,536 B (358,805 → 360,341), by hand, for PR 4352, at the owner's direction
+
+Owner OK 2026-12-21, relayed by the command center (event b9025db6-0e80-4d16-be88-820d3df9370d): "+1,536 B (Recommended)", to "#4352 (deck link hardening) is 930–1,030 B over the getting-started engine size ceiling after #4380 grew main's engine (CI confirmed). How much should the ceiling rise?" Chosen over +1,280 B and over no raise.
+
+Why again: PR 4380 (the lint core off the Studio's boot path) grew `main`'s getting-started engine to within about 0.5 KB of the 358,805 ceiling, and PR 4352 adds about 1.25 KB there.
+
+Measured by PR 4352's CI at d8020868, merged with `main` 14a0db11 (merge ref 43abce20, the preview job): getting-started engineJsGz 351.3 KB against the 350.4 KB ceiling, about 930–1,030 B over. A local build of the same tree read 359,764 B (959 B over). The raise leaves about 500–600 B.
+
+Written by hand, as the earlier raises were, so only the ceiling moves; the soft target stays.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| getting-started | engineJsGz | 310700 | 310700 | +0 | 360341 |
+
 ### 2026-12-21 — raise the studio lintCoreGz ceiling by 1,408 B (200,748 → 202,156) and the studio eagerJsGz ceiling by 256 B (649,900 → 650,156), by hand, for PRs 4352 and 4419, at the owner's direction
 
 Owner OK 2026-12-21, relayed by the command center (event 4808e17c-6da6-8b1e-bdfa-ea8437f6dfb4): "1 A", to the option "A. Linter +768 bytes and startup bundle +256 bytes, in one PR (recommended)." Then, the same day, relayed the same way (event 0283a368-aaa6-4162-bf18-e121b83ffb3f): "Grow #4418 to +1,408 B (Recommended)", whose option read "One raise PR covers both #4352 and the title warning (+768 +640); #4418 gets a quick re-card. No third raise PR." So the lint raise is 768 B for PR 4352 plus 640 B for PR 4419 (the title bold and strikethrough warning, which adds 592 B).
