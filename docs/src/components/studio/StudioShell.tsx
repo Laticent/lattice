@@ -2949,6 +2949,13 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		if (focusChunk >= 0) saveActiveDeck(deck.id, activeSlide, hub.get().line);
 		else if (deckEmpty) saveActiveDeck(deck.id, 0);
 	}, [deck.id, activeSlide, focusChunk, deckEmpty, hub, writesStopped]);
+	// TEMPORARY (fix/ios-chat-storage-boot-pointer, harness diagnosis): removed before the PR is ready.
+	const bootDiagRef = React.useRef<unknown[]>([]);
+	bootDiagRef.current.push({ t: Math.round(performance.now()), deck: deck.id, focusChunk, liveChunk, paired, echoes: editorEchoesRef.current.length, view: viewChunks.length, slides: slides.length, held: writesStopped(), loaded: deckLoaded(deck.id) });
+	if (bootDiagRef.current.length > 40) bootDiagRef.current.splice(5, 1);
+	React.useEffect(() => {
+		(window as { __latticeBootProbe?: () => unknown }).__latticeBootProbe = () => ({ focus: { ...hub.get(), unit: undefined, element: undefined }, outline: hub.outline()?.units.length ?? null, held: writesStopped(), renders: bootDiagRef.current });
+	}, [hub, writesStopped]);
 	// BOOT AT THE SLIDE YOU LEFT ON — a navigation like any other, so the editor reveals it too.
 	// Read on the FIRST render, before any effect could write the key; applied once at mount,
 	// when the index exists (the render above fed the hub).
