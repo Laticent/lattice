@@ -34,6 +34,7 @@ function printer(pkgRoot, extra = {}) {
  * `pdf` answers Chrome's printer: a Buffer, or an Error to throw. `log` records the order of events.
  */
 function fakePage({ compose = 'hang', pdf = Buffer.from('chrome'), log }) {
+	const writerOut = { b64: Buffer.from('writer').toString('base64'), report: { words: 0, shapes: 0, images: 0, refusedText: {}, refusedShapes: {}, refusedImages: {} } };
 	const browser = new EventEmitter();
 	let evaluates = 0;
 	return {
@@ -44,6 +45,7 @@ function fakePage({ compose = 'hang', pdf = Buffer.from('chrome'), log }) {
 		evaluate: async () => {
 			evaluates += 1;
 			if (evaluates === 1 && compose === 'hang') return new Promise(() => {});
+			if (evaluates === 1 && compose === 'ok') return writerOut;
 			return undefined;
 		},
 		pdf: async () => {
@@ -79,6 +81,15 @@ function closer(log) {
 	};
 	return { closeBrowser, calls: () => calls };
 }
+
+test('the writer runs: its bytes come back, Chrome never prints, and the browser is closed once', async () => {
+	const log = [];
+	const c = closer(log);
+	const bytes = await printer(root(true)).printVectorPdf({ g, page: fakePage({ log, compose: 'ok' }), chromePdf: false, closeBrowser: c.closeBrowser });
+	log.push('returned');
+	assert.equal(String(bytes), 'writer');
+	assert.deepEqual(log, ['close', 'returned']);
+});
 
 test('--chrome-pdf: Chrome prints, and the browser is closed before the bytes come back', async () => {
 	const log = [];
