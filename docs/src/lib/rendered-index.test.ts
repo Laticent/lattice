@@ -7,7 +7,7 @@ import { separatorRanges } from '../../../lib/core/slide-boundaries.mjs';
 import { createEngine } from '../../../lib/engine';
 import structural from '../../../lib/engine/structural-split.js';
 import { buildDeckIndex } from './deck-outline';
-import { buildRenderedIndex, flatOfPage, pageOfFlat, renderedIndexOf, sectionsPerPart, slideCountOf, stampsOf } from './rendered-index';
+import { buildRenderedIndex, flatOfPage, pageOfFlat, renderedIndexOf, sectionsPerPart, stampsOf } from './rendered-index';
 
 type Split = {
 	splitCapacityFrom: (m: unknown) => unknown;
@@ -232,8 +232,9 @@ describe('clones: a part the engine makes into several slides', () => {
 	});
 
 	it('counts slides from the stamps, and an unstamped section as a slide', () => {
-		expect(slideCountOf(['1', '2', '2.2', '3'])).toBe(3);
-		expect(slideCountOf(['', '', ''])).toBe(3);
+		const three = buildDeckIndex('# A\n\n---\n\n# B\n\n---\n\n# C\n');
+		expect(buildRenderedIndex(['1', '2', '2.2', '3'], three).slides).toBe(3);
+		expect(buildRenderedIndex(['', '', ''], three).slides).toBe(3);
 	});
 
 	it('renders a part under the deck front matter and memoizes the count', async () => {

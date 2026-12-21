@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import type { Page } from '@playwright/test';
 import JSZip from 'jszip';
 import { addPhoto, closeLibrary, openLibraryImages } from './library-fixture';
-import { closeSettings, expect, expectNotice, gotoStudio, keepNotices, openSettings, pressNotice, setEditorContent, settingsSection, test, waitForStudioPaint } from './studio-fixture';
+import { closeSettings, deckSwitcher, expect, expectNotice, gotoStudio, keepNotices, openSettings, pressNotice, setEditorContent, settingsSection, test, waitForStudioPaint } from './studio-fixture';
 import { liveVaultRecord } from './vault-index';
 import { restoreAndReload } from './workspace-restore';
 
@@ -17,12 +17,6 @@ import { restoreAndReload } from './workspace-restore';
 // from Chromium's (Safari has a history of Blob-in-IndexedDB bugs); `@crosswidth` keeps it on `desktop`
 // and adds the 390px `mobile` project, where the Workspace sheet opens its sections from a menu.
 test.describe.configure({ timeout: 300_000 });
-
-/** A WxH PNG of the given color, or of random noise (incompressible, so its size is real). */
-/** The header's deck switcher. At phone width it shows only the title, no slide count. */
-function deckSwitcher(page: Page) {
-	return page.locator('header').getByRole('button', { name: /slides?$|Untitled deck|You tell the story\. The room gets it\./ }).first();
-}
 
 async function closeWorkspace(page: Page) {
 	await closeSettings(page);
