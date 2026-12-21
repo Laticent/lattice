@@ -1,19 +1,30 @@
 import { expect, type Page, test } from '@playwright/test';
 
-// A PLAIN KIT BOTTOM SHEET ON A PHONE: SIZED FOR THE SCREEN, ABOVE THE KEYBOARD, WITH ROOM AT ITS EDGES (owner, #4421).
+// A PLAIN KIT BOTTOM SHEET ON A PHONE, placed from what you can see (owner, #4421; the owner's iPhone check, 2026-12-21).
 //
 // /proto/sheet/ mounts the kit's SheetContent with one text field as its last row and nothing from the Studio's panel
-// around it, so the kit's own box is what is measured (the panel lifts itself, so a Studio field cannot show this).
-// The owner checks the same page on a real iPhone, on the PR preview (#4421, claim 13).
+// around it, so the kit's own box is what is measured. The owner checks the same page on a real iPhone (claim 13).
+//
+// iOS moves the VISIBLE area, not the page: the keyboard and its accessory bar, Safari's toolbar, and a visible area
+// left offset after the keyboard closes all leave `window.innerHeight` where it was. The owner's first check failed on
+// exactly those, which a keyboard modelled as "innerHeight minus 336" never showed. So each test here sets the visual
+// viewport the way Safari reports it (`height`, `offsetTop`), and asserts the sheet's place against that visible area:
+//   1. at rest it spans the width and stands on the visible bottom, a band of the page above it;
+//   2. it never runs past the visible bottom: not under a toolbar, not after the visible area moved;
+//   3. while a field has focus it is a card CENTERED in the visible area, with equal room at both sides;
+//   4. when the keyboard closes it re-centers, and when the field loses focus it settles back on the visible bottom.
 // A real keyboard cannot be raised here, and neither can the iOS Simulator raise one (engineering/gotchas/
-// studio-playground.md), so the keyboard is a 336px visual-viewport inset, the height round 1's compose field sat behind;
-// `useKeyboardInset` reads it as iOS reports it. This is WebKit and Chromium with a phone's viewport and touch, NOT an iPhone.
+// studio-playground.md). This is WebKit and Chromium with a phone's viewport and touch, NOT an iPhone.
 
 const KEYBOARD = 336;
-/** The band of page the sheet leaves above itself, the app header's height (ui/sheet.tsx, ui/panel.tsx MOBILE_HEIGHT). */
+/** Safari's bottom toolbar over the page, as a visible area this much shorter than the layout viewport. */
+const TOOLBAR = 50;
+/** The band of page the resting sheet leaves above itself, the app header's height (ui/sheet.tsx). */
 const TOP_BAND = 54;
-/** The least room between a row and an edge: the keyboard, or the screen's sides. */
+/** The least room between the floating card and any edge of the visible area. */
 const EDGE = 16;
+/** Rounding slack, in CSS pixels. */
+const SLACK = 1.5;
 
 async function openSheet(page: Page, query = '') {
 	await page.goto(`/proto/sheet/${query}`);
@@ -23,71 +34,125 @@ async function openSheet(page: Page, query = '') {
 	await expect(page.locator('[data-proof=sheet]')).toBeVisible();
 }
 
-/** Shrink the visual viewport by the keyboard and tell its listeners, as iOS does when a keyboard comes up. */
-async function raiseKeyboard(page: Page) {
-	await page.evaluate((kb) => {
-		const vv = window.visualViewport;
-		if (!vv) throw new Error('no visualViewport');
-		const height = window.innerHeight - kb;
-		Object.defineProperty(vv, 'height', { configurable: true, get: () => height });
-		vv.dispatchEvent(new Event('resize'));
-	}, KEYBOARD);
-	// The inset is published before the field is tapped, so the lift below answers to focus, not to a race.
-	await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--kb').trim())).toBe(`${KEYBOARD}px`);
+/** Set the visible area as Safari reports it, tell its listeners, and wait until the sheet's hook has published it. */
+async function setVisible(page: Page, { cut = 0, offsetTop = 0 }: { cut?: number; offsetTop?: number }) {
+	const height = await page.evaluate(
+		({ cut, offsetTop }) => {
+			const vv = window.visualViewport;
+			if (!vv) throw new Error('no visualViewport');
+			const h = window.innerHeight - cut;
+			Object.defineProperty(vv, 'height', { configurable: true, get: () => h });
+			Object.defineProperty(vv, 'offsetTop', { configurable: true, get: () => offsetTop });
+			vv.dispatchEvent(new Event('resize'));
+			vv.dispatchEvent(new Event('scroll'));
+			return h;
+		},
+		{ cut, offsetTop },
+	);
+	await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--vvh').trim())).toBe(`${height}px`);
 }
 
-const box = (page: Page, sel: string) =>
+type Box = { top: number; bottom: number; left: number; right: number };
+const box = (page: Page, sel: string): Promise<Box> =>
 	page.locator(sel).evaluate((el) => {
 		const r = el.getBoundingClientRect();
-		return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height };
+		return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
 	});
+/** The visible area in layout coordinates, from the same visual viewport the page reads. */
+const visible = (page: Page) =>
+	page.evaluate(() => {
+		// Read through `visualViewport` by name: its own offset, not an element's (the offset-geometry gate skips it).
+		const top = window.visualViewport?.offsetTop ?? 0;
+		return { top, bottom: top + (window.visualViewport?.height ?? window.innerHeight), width: window.innerWidth };
+	});
+
+/** Wait until the sheet's glide has settled where `ok` says, then return its box. */
+async function settled(page: Page, ok: (b: Box, v: Awaited<ReturnType<typeof visible>>) => boolean): Promise<Box> {
+	await expect.poll(async () => ok(await box(page, '[data-proof=sheet]'), await visible(page)), { timeout: 5000 }).toBe(true);
+	return box(page, '[data-proof=sheet]');
+}
+
+const onBottom = (b: Box, v: { bottom: number }) => Math.abs(b.bottom - v.bottom) <= SLACK;
+const centered = (b: Box, v: { top: number; bottom: number }) => Math.abs(b.top - v.top - (v.bottom - b.bottom)) <= SLACK * 2;
 
 test.describe('a plain kit bottom sheet on a phone @mobile @webkit-phone', () => {
-	test('spans the width and leaves a band of the page above it', async ({ page }) => {
-		// No field focused: the cap that holds when nothing is typed (the sheet otherwise focuses its field on open).
+	test('at rest: spans the width, stands on the visible bottom, and leaves a band of the page above it', async ({ page }) => {
+		// No field focused: the sheet otherwise focuses its field as it opens.
 		await openSheet(page, '?tall&nofocus');
 		await expect(page.locator('[data-proof=field]')).not.toBeFocused();
-		const width = await page.evaluate(() => window.innerWidth);
-		const height = await page.evaluate(() => window.innerHeight);
-		// The sheet slides up as it opens: measure once it stands on the bottom edge.
-		await expect.poll(async () => Math.round((await box(page, '[data-proof=sheet]')).bottom)).toBe(height);
-		const sheet = await box(page, '[data-proof=sheet]');
+		const sheet = await settled(page, onBottom);
+		const v = await visible(page);
 		expect(sheet.left).toBe(0);
-		expect(sheet.right).toBe(width);
+		expect(sheet.right).toBe(v.width);
 		// Forty rows are taller than the screen: the sheet stops short of the top and scrolls inside.
-		expect(Math.round(sheet.top)).toBeGreaterThanOrEqual(TOP_BAND);
-		const scrolls = await page.locator('[data-proof=sheet]').evaluate((el) => el.scrollHeight > el.clientHeight);
-		expect(scrolls).toBe(true);
+		expect(sheet.top - v.top).toBeGreaterThanOrEqual(TOP_BAND - SLACK);
+		expect(await page.locator('[data-proof=sheet]').evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
 	});
 
-	test('lifts its field above the keyboard, with room under it and at the sides', async ({ page }) => {
-		await openSheet(page);
-		await raiseKeyboard(page);
-		await page.locator('[data-proof=field]').click();
-		await expect(page.locator('[data-proof=field]')).toBeFocused();
-		const keyboardTop = await page.evaluate((kb) => window.innerHeight - kb, KEYBOARD);
-		await expect.poll(async () => Math.round((await box(page, '[data-proof=sheet]')).bottom)).toBe(keyboardTop);
-		const sheet = await box(page, '[data-proof=sheet]');
+	test('at rest: its last row keeps room above the bottom edge', async ({ page }) => {
+		await openSheet(page, '?nofocus');
+		await setVisible(page, { cut: TOOLBAR });
+		await settled(page, onBottom);
 		const field = await box(page, '[data-proof=field]');
-		const width = await page.evaluate(() => window.innerWidth);
-		// Above the keyboard, with room between the field (the sheet's last row) and the keyboard.
-		expect(keyboardTop - field.bottom).toBeGreaterThanOrEqual(EDGE);
-		// Inside the visible screen, and off its sides.
-		expect(sheet.top).toBeGreaterThanOrEqual(0);
-		expect(field.left).toBeGreaterThanOrEqual(EDGE);
-		expect(width - field.right).toBeGreaterThanOrEqual(EDGE);
+		expect((await visible(page)).bottom - field.bottom).toBeGreaterThanOrEqual(EDGE - SLACK);
 	});
 
-	test('keeps the band above a tall sheet while the keyboard is up', async ({ page }) => {
-		await openSheet(page, '?tall');
-		await raiseKeyboard(page);
+	test('at rest: never runs under Safari’s toolbar or past a visible area that moved', async ({ page }) => {
+		await openSheet(page, '?tall&nofocus');
+		// Safari's bottom toolbar covers the page's bottom: the sheet stands on top of it.
+		await setVisible(page, { cut: TOOLBAR });
+		let sheet = await settled(page, onBottom);
+		expect(sheet.top - (await visible(page)).top).toBeGreaterThanOrEqual(TOP_BAND - SLACK);
+		// After the keyboard closes the visible area can stay scrolled down the page for a while: the sheet follows it.
+		await setVisible(page, { cut: TOOLBAR + 80, offsetTop: 80 });
+		sheet = await settled(page, onBottom);
+		expect(sheet.bottom).toBeLessThanOrEqual((await visible(page)).bottom + SLACK);
+	});
+
+	test('while typing: a card centered above the keyboard, with equal room at both sides', async ({ page }) => {
+		await openSheet(page);
+		await setVisible(page, { cut: KEYBOARD });
 		await page.locator('[data-proof=field]').click();
 		await expect(page.locator('[data-proof=field]')).toBeFocused();
-		const keyboardTop = await page.evaluate((kb) => window.innerHeight - kb, KEYBOARD);
-		await expect.poll(async () => Math.round((await box(page, '[data-proof=sheet]')).bottom)).toBe(keyboardTop);
-		const sheet = await box(page, '[data-proof=sheet]');
-		const visibleTop = await page.evaluate(() => window.visualViewport?.offsetTop ?? 0);
-		// Typing does not fill the screen: the 54px band stays, and the sheet scrolls inside.
-		expect(Math.round(sheet.top)).toBeGreaterThanOrEqual(visibleTop + TOP_BAND);
+		const sheet = await settled(page, centered);
+		const v = await visible(page);
+		// Centered between the top of what is visible and the keyboard, never touching either.
+		expect(sheet.top - v.top).toBeGreaterThanOrEqual(EDGE - SLACK);
+		expect(v.bottom - sheet.bottom).toBeGreaterThanOrEqual(EDGE - SLACK);
+		// Room at both sides, and the same on each.
+		expect(sheet.left).toBeGreaterThanOrEqual(EDGE - SLACK);
+		expect(Math.abs(sheet.left - (v.width - sheet.right))).toBeLessThanOrEqual(SLACK);
+		// The card hugs its content (16px under the field, its last row), not stretched to fill the visible area, and the
+		// field sits clear of the keyboard.
+		const field = await box(page, '[data-proof=field]');
+		expect(sheet.bottom - field.bottom).toBeLessThanOrEqual(EDGE + 2 + SLACK);
+		expect(v.bottom - field.bottom).toBeGreaterThanOrEqual(EDGE * 2 - SLACK);
+	});
+
+	test('while typing a tall sheet: the card fits the visible area and scrolls inside', async ({ page }) => {
+		await openSheet(page, '?tall');
+		await setVisible(page, { cut: KEYBOARD });
+		await page.locator('[data-proof=field]').click();
+		await expect(page.locator('[data-proof=field]')).toBeFocused();
+		const sheet = await settled(page, centered);
+		const v = await visible(page);
+		expect(sheet.top - v.top).toBeGreaterThanOrEqual(EDGE - SLACK);
+		expect(v.bottom - sheet.bottom).toBeGreaterThanOrEqual(EDGE - SLACK);
+	});
+
+	test('when the keyboard closes it re-centers, and when the field lets go it settles on the visible bottom', async ({ page }) => {
+		await openSheet(page);
+		await setVisible(page, { cut: KEYBOARD });
+		await page.locator('[data-proof=field]').click();
+		await settled(page, centered);
+		// The keyboard closes with the field still focused, Safari's toolbar back: centered in what is visible now.
+		await setVisible(page, { cut: TOOLBAR });
+		let sheet = await settled(page, centered);
+		expect(sheet.bottom).toBeLessThanOrEqual((await visible(page)).bottom - EDGE + SLACK);
+		expect(sheet.bottom - (await box(page, '[data-proof=field]')).bottom).toBeLessThanOrEqual(EDGE + 2 + SLACK);
+		// The field lets go: back to resting on the visible bottom, not past it.
+		await page.locator('[data-proof=field]').blur();
+		sheet = await settled(page, onBottom);
+		expect(sheet.left).toBe(0);
 	});
 });

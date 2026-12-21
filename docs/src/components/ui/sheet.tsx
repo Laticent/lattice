@@ -75,14 +75,22 @@ export function sheetBox(side: "top" | "right" | "bottom" | "left") {
     // focused has no reason to move (an unconditional cap halved the Share sheet on an iPhone, PR #2555). The selector is
     // the panels' own, character for character, so a panel built on this box gets the same class once (tailwind-merge
     // drops the duplicate) and does not change. In a browser with no software keyboard `--kb` is 0: nothing moves.
-    // SIZED FOR A PHONE, WITH ROOM AT ITS EDGES (owner, #4421): the sheet spans the width and is as tall as its content,
-    // up to the visible screen less a 54px band of the page above it (`3.375rem`, the app header, as ui/panel.tsx
-    // MOBILE_HEIGHT), and scrolls inside past that. The band holds while a field has focus too: Radix focuses the first
-    // field when the sheet opens, and iOS raises no keyboard for that, so typing sizing must not fill the screen. Its
-    // bottom clears the home indicator, and while a field has focus it keeps 16px between its last row and the keyboard. Every site sheet already set its own height cap and scroll; a panel's own
-    // height, padding and `overflow-visible` come after these and replace them (tailwind-merge), so no panel changes.
+    // A PHONE SHEET THAT FITS WHAT YOU CAN SEE (owner, #4421; the owner's iPhone check, 2026-12-21). iOS moves the VISIBLE
+    // area, not the page: the keyboard, its accessory bar and Safari's toolbar all cover the layout viewport, and after the
+    // keyboard closes the visible area can sit away from it for a while. So a plain bottom sheet is placed from the visual
+    // viewport (`--vv-top`, `--vvh`, published by `useKeyboardInset` while it is open), not from `bottom: 0`:
+    //   - At rest it stands on the visible bottom: `top: 0` and a translate to `--vv-top + --vvh - 100%`. It never runs
+    //     under the toolbar or past the bottom edge, and it caps 54px short of the visible top (`3.375rem`, the app header)
+    //     and scrolls inside past that. Its last row keeps 16px from the bottom, or the home indicator's room if more.
+    //   - While a field in it has focus it floats as a card CENTERED in the visible area (between the top and the
+    //     keyboard), 16px from each side and from the top and bottom, with rounded corners: not jammed on the keyboard.
+    //   - Between the two it GLIDES: both are one `transform`, and `.lx-sheet` transitions it (motion rule 7: transform,
+    //     never `top`). Closing the keyboard re-centers it; leaving the field settles it back on the visible bottom.
+    // A DOCKED sheet (`lx-docked`: a full-height panel or drawer, ui/panel.tsx `panelBox` and StudioDrawer) keeps its own rules,
+    // proven on a real iPhone: it stands on the keyboard (`bottom: var(--kb)`) at the visible height. Every site sheet sets
+    // its own height cap and scroll; a panel's own height, padding and `overflow-visible` replace these (tailwind-merge).
     side === "bottom" &&
-      "inset-x-0 bottom-0 h-auto max-h-[calc(100dvh-3.375rem)] overflow-y-auto border-t pb-[env(safe-area-inset-bottom)] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:bottom-[var(--kb)] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:max-h-[calc(var(--vvh)-3.375rem)] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:pb-4"
+      "inset-x-0 bottom-0 h-auto max-h-[calc(var(--vvh)-3.375rem)] overflow-y-auto border-t pb-[max(env(safe-area-inset-bottom),1rem)] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:bottom-[var(--kb)] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:max-h-[calc(var(--vvh)-3.375rem)] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:pb-4 [&:not(.lx-docked)]:top-0 [&:not(.lx-docked)]:bottom-auto [&:not(.lx-docked)]:[transform:translateY(calc(var(--vv-top)+var(--vvh)-100%))] [&:not(.lx-docked):has(input:focus,textarea:focus,select:focus,[data-typing-held])]:inset-x-4 [&:not(.lx-docked):has(input:focus,textarea:focus,select:focus,[data-typing-held])]:bottom-auto [&:not(.lx-docked):has(input:focus,textarea:focus,select:focus,[data-typing-held])]:max-h-[calc(var(--vvh)-2rem)] [&:not(.lx-docked):has(input:focus,textarea:focus,select:focus,[data-typing-held])]:rounded-2xl [&:not(.lx-docked):has(input:focus,textarea:focus,select:focus,[data-typing-held])]:border [&:not(.lx-docked):has(input:focus,textarea:focus,select:focus,[data-typing-held])]:[transform:translateY(calc(var(--vv-top)+var(--vvh)/2-50%))]"
   )
 }
 

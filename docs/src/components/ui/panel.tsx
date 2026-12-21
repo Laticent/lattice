@@ -462,7 +462,8 @@ const PANEL_WIDTH: Record<PanelWidth, string> = {
  *  width cap, plus the toast room a right-hand sheet restates after the panel's `p-0` (TOAST_ROOM). */
 export function panelBox(mobile: boolean, side: string, width: PanelWidth): string {
 	// `overflow-visible`: a panel scrolls in its own body, so it keeps the box's default rather than the kit bottom sheet's scroll.
-	return mobile ? cn(MOBILE_BASE, TOAST_ROOM_MOBILE, MOBILE_HEIGHT, 'overflow-visible') : cn(PANEL_WIDTH[width], side === 'right' && TOAST_ROOM_RIGHT);
+	// `lx-docked`: a full-height panel stands on the keyboard, not the plain sheet's floating card (ui/sheet.tsx `sheetBox`).
+	return mobile ? cn('lx-docked', MOBILE_BASE, TOAST_ROOM_MOBILE, MOBILE_HEIGHT, 'overflow-visible') : cn(PANEL_WIDTH[width], side === 'right' && TOAST_ROOM_RIGHT);
 }
 
 // Tells `PanelHeader` whether it is inside a Sheet portal (→ route the title

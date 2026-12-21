@@ -57,6 +57,7 @@
   "cssVars": [
     "--kb",
     "--toast-reach",
+    "--vv-top",
     "--vvh"
   ],
   "themeColors": [

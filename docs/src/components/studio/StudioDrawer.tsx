@@ -348,7 +348,7 @@ export function StudioDrawer({
 				showCloseButton={false}
 				onEscapeKeyDown={(e) => { if (inDoor) { e.preventDefault(); back(); } }}
 				style={{ WebkitTapHighlightColor: 'color-mix(in srgb, var(--accent) 16%, transparent)' }}
-				className={cn('flex flex-col gap-0 overflow-visible rounded-t-2xl p-0', TOAST_ROOM_MOBILE, MOBILE_OFFSET, MOBILE_HEIGHT)}
+				className={cn('lx-docked flex flex-col gap-0 overflow-visible rounded-t-2xl p-0', TOAST_ROOM_MOBILE, MOBILE_OFFSET, MOBILE_HEIGHT)}
 			>
 				{/* Nav bar: the SAME left-aligned strip at both levels, fixed 56px, never
 				    centers. The back affordance is a chevron plus the literal name of where it

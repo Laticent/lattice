@@ -203,11 +203,13 @@ Each claim says where it was checked: in WebKit only (Playwright's iPhone profil
 - **The software keyboard.** `useKeyboardInset(true)` (from `keyboard-inset`) publishes three variables
   on `<html>` while it is on: `--kb`, the keyboard's height; `--vvh`, the visible height; and `--vv-top`,
   where the visible area starts. Size a bottom panel from `--vvh` and lift it by `--kb`; `100dvh` still
-  runs behind the keyboard on iOS. A bottom `sheet` does this itself: it spans the width, grows with its
-  content up to the visible height less a 54px band of the page, and scrolls inside past that. While a
-  field in it has focus it lifts by `--kb` and keeps 16px between its last row and the keyboard; with no
-  keyboard it clears the home indicator. Pad its rows at the sides (`px-4`, as `SheetHeader` does).
-  Checked in WebKit and Chromium with a simulated keyboard (`e2e/sheet-phone-fit.spec.ts`), not on an iPhone.
+  runs behind the keyboard on iOS. A bottom `sheet` does this itself, placed from the visible area (`visualViewport`), not the page: at
+  rest it spans the width and stands on the visible bottom, so Safari's toolbar never covers it, up to the visible
+  height less a 54px band of the page, scrolling inside past that, with 16px under its last row. While a field in it
+  has focus it floats as a card centered in the space above the keyboard, 16px from every edge, and it glides between
+  the two. A full-height panel adds the class `lx-docked` to stand on the keyboard instead. Pad its rows at the sides
+  (`px-4`, as `SheetHeader` does). Checked in WebKit and Chromium with a simulated keyboard and toolbar
+  (`e2e/sheet-phone-fit.spec.ts`).
 - **Tap targets are 44px on a phone.** Most controls are 36px tall (`h-9`); `dialog`'s close button is
   the one that grows to 44px on a coarse pointer by itself. For a control a thumb taps often, add
   `pointer-coarse:min-h-11` (and `pointer-coarse:min-w-11` on an icon button). Checked in WebKit only.
