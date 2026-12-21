@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: deck-menu-delete
 state: working
-updated: 2026-12-21T18:32:33Z
+updated: 2026-12-21T18:41:46Z
 budget: 0 agent runs (Opus)
 goal: delete a deck on touch; no menu shift
 waits_on: none
