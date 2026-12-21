@@ -24,7 +24,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 
 const NAMES =
-  'split(?:Slides|Deck|TopLevel|SourceToSections|SlideChunks|Sections)|count(?:Slides|Pages)|slideCount(?:Of)?|renderedCount|parseSlides|deckSlides|sliceSlide|slideRanges|foldPaneSplits|paneSplitCounts|shownPaneCounts|deckPageCount|slideTexts|writtenTexts';
+  'split(?:Slides|Deck|TopLevel|SourceToSections|SlideChunks|Sections)|count(?:Slides|Pages)|slideCount(?:Of)?|renderedCount|parseSlides|deckSlides|sliceSlide|slideRanges|foldPaneSplits|paneSplitCounts|shownPaneCounts|deckPageCount|slideTexts|writtenTexts|pageRuns';
 // A declaration: `function x(`, `const x =`, an object or class method `x(…) {`, or a property `x: function` / `x: (…) =>`.
 const DECL = new RegExp(
   `(?:\\bfunction\\s+|\\b(?:const|let|var)\\s+)(${NAMES})\\b\\s*[=(:<]|^[ \\t]*(?:async\\s+|static\\s+)*(${NAMES})\\s*\\([^)\\n]*\\)\\s*(?::[^{\\n]+)?\\{|\\b(${NAMES})\\s*:\\s*(?:async\\s+)?(?:function\\b|\\([^)\\n]*\\)\\s*=>)`,
@@ -34,12 +34,9 @@ const SKIP = /\.test\.|\.spec\.|\.generated\.|\.d\.ts$|(^|\/)(dist|vendor)\/|\.m
 
 /** `file#name` → what it is. A file may declare a name more than once; one row covers every declaration. */
 const CENSUS = {
-  // cuts: the plan's PRs 2 to 4 retire these
-  'docs/src/components/studio/narration-projection.ts#shownPaneCounts': { is: 'cuts', retire: 'PR 4' },
-  'docs/src/components/studio/narration-projection.ts#foldPaneSplits': { is: 'cuts', retire: 'PR 4' },
-  'docs/src/components/studio/pane-pages.ts#paneSplitCounts': { is: 'cuts', retire: 'PR 4' },
-  'docs/src/lib/rendered-index.ts#slideCountOf': { is: 'cuts', retire: 'PR 4' },
+  // cuts: none left; the plan's PRs 2 to 4 retired them all
   // reads: Lente's views or the kernel's splitter
+  'lib/core/lente-host.mjs#pageRuns': { is: 'reads', via: 'rendered(doc' },
   'docs/src/components/studio/studio-store.ts#slideCount': { is: 'reads', via: 'deckPageCount(' },
   'docs/src/components/studio/coach/coach-core.ts#countSlides': { is: 'reads', via: 'deckPageCount(' },
   'docs/src/components/studio/deck-ops.ts#renderedCount': { is: 'reads', via: 'buildDeckIndex(' },
@@ -123,9 +120,10 @@ describe('the splitter census', () => {
     const cuts = Object.entries(CENSUS).filter(([, r]) => r.is === 'cuts');
     const byPr = {};
     for (const [key, r] of cuts) (byPr[r.retire] ||= []).push(key.split('#')[1]);
-    // 11 on 2026-12-21 (the plan's baseline); PR 2 (#4433) retired two, PR 3 five. A retiring PR lowers it; nothing raises it without a new row's reason.
-    assert.equal(cuts.length, 4);
-    assert.deepEqual(Object.keys(byPr).sort(), ['PR 4']);
+    // 11 on 2026-12-21 (the plan's baseline); PR 2 (#4433) retired two, PR 3 five, PR 4 the last four. Only Lente cuts a
+    // deck now: a new cutter is a new row with its reason, never a quiet `cuts`.
+    assert.equal(cuts.length, 0);
+    assert.deepEqual(Object.keys(byPr), []);
   });
 
   // The failing arms (HARD RULE #34): each kind of drift the census exists to catch produces a finding.
@@ -140,6 +138,9 @@ describe('the splitter census', () => {
     assert.ok(got.includes('unlisted: lib/core/new-method.js#countPages cuts or counts slides under a census name; add its row'));
     assert.ok(got.includes('unlisted: lib/core/new-method.js#slideCount cuts or counts slides under a census name; add its row'));
     assert.ok(got.includes('stopped reading: docs/src/components/studio/studio-store.ts#slideCount no longer calls deckPageCount('));
-    assert.ok(got.includes('stale: docs/src/components/studio/pane-pages.ts#paneSplitCounts is gone; delete its row (PR 4 retired it)'));
+    assert.ok(got.includes('stale: lib/core/lente-host.mjs#pageRuns is gone; delete its row'));
+    // A retiring PR's row that outlives its declaration names the PR (no `cuts` row is left, so a fake one stands in).
+    const retired = problems(new Map(), { 'lib/core/old-cutter.js#splitDeck': { is: 'cuts', retire: 'PR 9' } });
+    assert.deepEqual(retired, ['stale: lib/core/old-cutter.js#splitDeck is gone; delete its row (PR 9 retired it)']);
   });
 });

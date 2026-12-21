@@ -7,7 +7,7 @@ import { separatorRanges } from '../../../lib/core/slide-boundaries.mjs';
 import { createEngine } from '../../../lib/engine';
 import structural from '../../../lib/engine/structural-split.js';
 import { buildDeckIndex } from './deck-outline';
-import { buildRenderedIndex, flatOfPage, pageOfFlat, renderedIndexOf, sectionsPerPart, slideCountOf, stampsOf } from './rendered-index';
+import { buildRenderedIndex, flatOfPage, pageOfFlat, renderedIndexOf, sectionsPerPart, stampsOf } from './rendered-index';
 
 type Split = {
 	splitCapacityFrom: (m: unknown) => unknown;
@@ -123,7 +123,10 @@ describe('what the engine adds or the outline drops', () => {
 	it('counts parts without the glossary trigger, so a glossary deck is not read as clones', async () => {
 		const deck = buildDeckIndex('---\nglossary: auto\n---\n\n# A\n\n---\n\n# B\n');
 		const seen: string[] = [];
-		await sectionsPerPart(deck, (md) => (seen.push(md), 1));
+		await sectionsPerPart(deck, (md) => {
+			seen.push(md);
+			return 1;
+		});
 		expect(seen.every((md) => !md.includes('glossary:'))).toBe(true);
 	});
 
@@ -229,8 +232,9 @@ describe('clones: a part the engine makes into several slides', () => {
 	});
 
 	it('counts slides from the stamps, and an unstamped section as a slide', () => {
-		expect(slideCountOf(['1', '2', '2.2', '3'])).toBe(3);
-		expect(slideCountOf(['', '', ''])).toBe(3);
+		const three = buildDeckIndex('# A\n\n---\n\n# B\n\n---\n\n# C\n');
+		expect(buildRenderedIndex(['1', '2', '2.2', '3'], three).slides).toBe(3);
+		expect(buildRenderedIndex(['', '', ''], three).slides).toBe(3);
 	});
 
 	it('renders a part under the deck front matter and memoizes the count', async () => {
