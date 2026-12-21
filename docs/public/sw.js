@@ -355,21 +355,26 @@ function staleWhileRevalidate(event, cacheName) {
 // src/lib/sw-cold-reads.test.ts, against a fake that serializes as WebKit does.
 // A URL the cache holds is a hit worth reading even then: only a request for something it does not hold skips the cache
 // (a module chain on a first visit asks only for new URLs). `storedHere` is what this worker knows the cache holds: one
-// listing of each cache-first cache when the worker starts, then every put it makes and every eviction it sweeps. Until
-// is asked for when the worker starts, before it can have queued a put, so a request that waits for it never waits behind
-// a write; with no cold write under way, a request reads the cache at once, as it did before this rule. One the browser evicted under storage pressure stays in the set and is a
-// plain miss, which falls through to the network.
+// listing of each cache-first cache, then every put it makes and every eviction it sweeps. The listing starts at this
+// worker's first cache-first miss, after that miss's own read and before its put, so a request that waits for it never
+// waits behind a write; a warm visit with no miss never lists at all (a listing is slow in WebKit, #4296). With no cold
+// write under way, a request reads the cache at once, as it did before this rule. An entry the browser evicted under
+// storage pressure stays in the set and reads as a plain miss, which falls through to the network.
 let coldWrites = 0;
 const storedHere = new Set();
-const listed = Promise.all([ASSETS, FONTS].map((name) => caches.open(name).then((cache) => cache.keys())))
-	.then((lists) => {
-		for (const keys of lists) for (const key of keys) storedHere.add(key.url);
-	})
-	.catch(() => {});
+let listed = null;
+function listOnce() {
+	listed ??= Promise.all([ASSETS, FONTS].map((name) => caches.open(name).then((cache) => cache.keys())))
+		.then((lists) => {
+			for (const keys of lists) for (const key of keys) storedHere.add(key.url);
+		})
+		.catch(() => {});
+	return listed;
+}
 /** Whether to read the cache before the network: always with no cold write under way, else only for a URL it holds. */
 async function readsCache(request) {
 	if (!coldWrites) return true;
-	await listed;
+	await listOnce();
 	return storedHere.has(request.url);
 }
 async function forget(cache, key) {
@@ -395,6 +400,8 @@ async function cacheFirst(event, cacheName) {
 		const cached = await caches.match(event.request);
 		if (cached) return cached;
 	}
+	// A miss: the cache is being written from here on, so learn what it already holds, ahead of this miss's put.
+	listOnce();
 	let response;
 	try {
 		response = await fetch(event.request);

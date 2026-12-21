@@ -20,7 +20,8 @@ type Req = string | { url: string };
 const urlOf = (r: Req) => (typeof r === 'string' ? r : r.url);
 
 /** Cache Storage as WebKit orders it: one operation at a time, in the order they were asked for. */
-function serialCaches() {
+function serialCaches(opts: { holdKeys?: boolean } = {}) {
+	const keyGates: Array<() => void> = [];
 	let tail: Promise<unknown> = Promise.resolve();
 	const log: string[] = [];
 	const gates: Array<() => void> = [];
@@ -45,7 +46,11 @@ function serialCaches() {
 				resolve();
 			}))),
 		match: (req: Req) => run(`match ${urlOf(req)}`, () => storeOf(cache).get(urlOf(req))),
-		keys: () => run('keys', () => [...storeOf(cache).keys()].map((url) => ({ url }))),
+		keys: () =>
+			run('keys', () => {
+				const list = () => [...storeOf(cache).keys()].map((url) => ({ url }));
+				return opts.holdKeys ? new Promise<{ url: string }[]>((resolve) => keyGates.push(() => resolve(list()))) : list();
+			}),
 		delete: (req: Req) => run(`delete ${urlOf(req)}`, () => storeOf(cache).delete(urlOf(req))),
 		add: (req: Req) => run(`add ${urlOf(req)}`, () => void storeOf(cache).set(urlOf(req), {})),
 	});
@@ -67,11 +72,11 @@ function serialCaches() {
 		gates.shift()?.();
 		await drain();
 	};
-	return { caches, log, gates, drain, releaseOne, storeOf };
+	return { caches, log, gates, keyGates, drain, releaseOne, storeOf };
 }
 
-function loadSw(opts: { online?: boolean; seed?: string[]; status?: (url: string) => number } = {}) {
-	const sc = serialCaches();
+function loadSw(opts: { online?: boolean; seed?: string[]; status?: (url: string) => number; holdKeys?: boolean } = {}) {
+	const sc = serialCaches({ holdKeys: opts.holdKeys });
 	// Entries a previous worker stored: in the cache before this worker's script runs.
 	for (const url of opts.seed ?? []) sc.storeOf('lattice-v1-assets').set(url, { ok: true, _url: url, from: 'cache' });
 	let online = opts.online !== false;
@@ -192,6 +197,34 @@ describe('sw.js — a cold visit never queues a read behind its own writes', () 
 		const hit = sw.request('/_astro/warm.js');
 		await sw.drain();
 		expect(await hit).toMatchObject({ from: 'cache' });
+		expect(sw.fetched).toEqual([]);
+	});
+
+	it('during a cold burst, a request for a warm URL waits for the listing rather than guessing a miss', async () => {
+		const sw = loadSw({ seed: [`${ORIGIN}/_astro/warm.js`], holdKeys: true });
+		void sw.request('/_astro/new-after-deploy.js'); // the miss: its listing is held, its put queued behind it
+		await sw.drain();
+		const warm = sw.request('/_astro/warm.js');
+		await sw.drain();
+		expect(sw.fetched).toEqual([`${ORIGIN}/_astro/new-after-deploy.js`]); // the warm request has not gone to the network
+		while (sw.keyGates.length) {
+			sw.keyGates.shift()?.();
+			await sw.drain();
+		}
+		while (sw.gates.length) await sw.releaseOne(); // a URL the cache holds is read there, after the writes ahead of it
+		expect(await warm).toMatchObject({ from: 'cache' });
+		expect(sw.fetched).toEqual([`${ORIGIN}/_astro/new-after-deploy.js`]);
+	});
+
+	it('a warm visit with no miss never lists the cache (a listing is slow in WebKit, #4296)', async () => {
+		const warm = [0, 1, 2].map((i) => `${ORIGIN}/_astro/warm-${i}.js`);
+		const sw = loadSw({ seed: warm });
+		for (let i = 0; i < 3; i++) {
+			const r = sw.request(`/_astro/warm-${i}.js`);
+			await sw.drain();
+			expect(await r).toMatchObject({ from: 'cache' });
+		}
+		expect(sw.log.filter((l) => l === 'start keys')).toEqual([]);
 		expect(sw.fetched).toEqual([]);
 	});
 
