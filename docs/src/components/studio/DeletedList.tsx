@@ -173,7 +173,7 @@ export default function DeletedList({
 			<p className="mb-2 text-[11.5px] text-muted-foreground">Kept for 7 days after you delete them, then gone for good.</p>
 			<ul ref={listRef} className="space-y-0.5" aria-label="Deleted items">
 				{items.map((item) => (
-					<li key={item.key} className="flex gap-2.5 rounded-md px-1.5 py-2 hover:bg-[var(--accent-soft)]" data-deleted-key={item.key}>
+					<li key={item.key} className="flex gap-2.5 rounded-md px-1.5 py-2 hover:bg-[var(--accent-soft)]" data-deleted-key={item.key} data-staged={item.staged ? '' : undefined}>
 						<Thumb item={item} deps={deps} />
 						{/* Name and when, full width so the days left never truncate in the narrow sheet; the actions on their own line. */}
 						<span className="flex min-w-0 flex-1 flex-col gap-1.5">

@@ -203,7 +203,7 @@ import { runFormatCode, type StudioCommand } from './studio-commands';
 import { commitSource, historyInput, isMacLike, LOAD, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
 import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
-import { awayDeck as awayDeckStore, type Checkpoint, checkpointMeta, createDeck, DECK_LIST_EVENT, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, hasAnswerAfterConnect, hasStoredPosture, isDeckListKey, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, purgeAwayDecks, purgeDeckDelete, relabelCheckpoint, resolveTitle, restoreDeckDelete, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, setDeckLabel, setDeckWebOrigins, shellWritesHeld, shouldNudgeBackup, slideCountLabel, stageDeckDelete, stagedDeckDeletes, storedTitleFor, titleFromSource } from './studio-store';
+import { awayDeck as awayDeckStore, type Checkpoint, checkpointMeta, createDeck, DECK_LIST_EVENT, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, hasAnswerAfterConnect, hasStoredPosture, isDeckListKey, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, purgeAwayDecks, purgeDeckDelete, relabelCheckpoint, resolveTitle, restoreDeckDelete, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, STAGED_DELETES_EVENT, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, setDeckLabel, setDeckWebOrigins, shellWritesHeld, shouldNudgeBackup, slideCountLabel, stageDeckDelete, stagedAt, stagedDeckDeletes, storedTitleFor, titleFromSource } from './studio-store';
 import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type SwitchState, switchState } from './switch-controls';
 import { BUILTIN_PALETTES, themeSelectGroups } from './ThemePicker';
 import { deleteStudioTheme, listStudioThemes, type StudioTheme } from './theme-library';
@@ -3824,9 +3824,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		// work in order, so this save lands before the delete's own.
 		if (id === deck.id) flushActiveDeck();
 		if (!stageDeckDelete(id)) return;
+		const at = stagedAt(id);
 		afterDeckGone(id);
-		// The purge waits a second past the toast, so an Undo tapped as the toast leaves still finds the deck.
-		const purge = window.setTimeout(() => purgeStagedDeck(id), ACTION_DURATION + 1000);
+		// The purge waits a second past the toast, so an Undo tapped as the toast leaves still finds the deck. It ends only
+		// this stage: a deck restored from Deleted and deleted again has a stage of its own, with its own timer.
+		const purge = window.setTimeout(() => purgeStagedDeck(id, at), ACTION_DURATION + 1000);
 		notifyAction(goneName ? `Deleted “${goneName}”.` : 'Deck deleted.', {
 			label: 'Undo',
 			onClick: () => {
@@ -3880,8 +3882,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	}
 	/** Delete a staged deck's data for good: its text and checkpoints, its undo history, and the photos kept to it. False
 	 *  when it is no longer staged (its Undo, or the Deleted tab, brought it back; or it was purged already). */
-	function purgeStagedDeck(id: string): boolean {
-		if (!purgeDeckDelete(id)) return false;
+	function purgeStagedDeck(id: string, at?: number): boolean {
+		if (!purgeDeckDelete(id, at)) return false;
 		filoDropRef.current(id);
 		import('./media-store')
 			.then((m) => m.deleteDeckMedia(id))
@@ -3889,6 +3891,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				if (n > 0) {
 					notify(`Deleted ${n} photo${n === 1 ? '' : 's'} that belonged only to that deck.`);
 					refreshAssets();
+					// Its photos are in the Trash now: an open Deleted list reads again and shows them.
+					window.dispatchEvent(new Event(STAGED_DELETES_EVENT));
 				}
 			})
 			.catch(() => {});

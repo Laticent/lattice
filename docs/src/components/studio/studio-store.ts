@@ -826,6 +826,8 @@ export const shelfInternals = {
 	decksReady: () => decksReady(),
 	titleFromSource,
 	SRC_PREFIX,
+	isKeeping: (id: string) => isKeeping(id),
+	doneKeeping: (id: string) => doneKeeping(id),
 };
 bindShelf(shelfInternals);
 
@@ -1359,6 +1361,26 @@ function saveStaged(list: StagedDelete[]): void {
 	else remove(STAGED_DELETES_LS);
 	if (typeof window !== 'undefined') window.dispatchEvent(new Event(STAGED_DELETES_EVENT));
 }
+// A deck whose text is being written to the vault only to go to the Trash (`purgeDeckDelete`'s `keep`): every tab's shelf
+// skips it while the write and the remove land, so no tab lists it again from the file that lives for that moment
+// (deck-shelf-io `hydrate`). A mark older than a minute is stale (a tab closed mid-way) and ignored.
+const KEEPING_LS = 'lattice-studio-keeping'; // { [id]: ms }
+const KEEPING_MS = 60_000;
+function markKeeping(id: string): void {
+	write(KEEPING_LS, { ...(read<Record<string, number>>(KEEPING_LS) ?? {}), [id]: Date.now() });
+}
+/** Whether a deck is on its way to the Trash through its text's write (see `markKeeping`). */
+function isKeeping(id: string): boolean {
+	const at = read<Record<string, number>>(KEEPING_LS)?.[id];
+	return at !== undefined && Date.now() - at < KEEPING_MS;
+}
+/** The write and the remove landed: the deck is in the Trash. */
+function doneKeeping(id: string): void {
+	const marks = read<Record<string, number>>(KEEPING_LS) ?? {};
+	delete marks[id];
+	if (Object.keys(marks).length) write(KEEPING_LS, marks);
+	else remove(KEEPING_LS);
+}
 /** The decks inside their Undo window that will reach the vault's Trash, for the Deleted tab (Pentimento §5: the list
  *  of deleted things undoes a delete too). Each with its name as the switcher showed it and when it went. A deck that
  *  will not reach the Trash (no vault in this browser, or decks kept in localStorage) is left out: its row could not keep the 7 days it promises. */
@@ -1397,16 +1419,23 @@ export function restoreDeckDelete(id: string): boolean {
 	if (s.entry.vault) toIo((m) => m.bringBackDeck(id, s.entry.title));
 	return true;
 }
-/** Delete a staged deck's data for good. False when it is not staged (restored, or purged already). */
-export function purgeDeckDelete(id: string): boolean {
+/** When a staged deck was staged (`t`), so a purge timer ends only the stage it was set for. */
+export function stagedAt(id: string): number | undefined {
+	return loadStaged().find((x) => x.entry.id === id)?.t;
+}
+/** Delete a staged deck's data for good. False when it is not staged (restored, or purged already). `at`: the stage's
+ *  time, from the timer set when it was staged; a stage made since (the deck restored from Deleted, then deleted again)
+ *  is not this timer's to end. The boot passes none. */
+export function purgeDeckDelete(id: string, at?: number): boolean {
 	const staged = loadStaged();
 	const s = staged.find((x) => x.entry.id === id);
-	if (!s) return false;
+	if (!s || (at !== undefined && s.t !== at)) return false;
 	// A deck with no file in the vault (a built-in never edited, or one still in its localStorage key) would leave nothing
 	// in the Trash, so Deleted could not bring it back (Pentimento §5, the owner's pick "2A"): its text goes to the vault
 	// first, and the remove sends it to the Trash for 7 days. A Restore lists it again as the same built-in (deck-shelf-io
 	// `entryFor`), its text in the vault from then on, as an edited built-in's is.
 	const keep = !s.entry.vault && shelfTakesNewDecks() ? (loadSource(id) ?? canonicalSource(s.entry)) : undefined;
+	if (keep !== undefined) markKeeping(id);
 	saveStaged(staged.filter((x) => x !== s));
 	deleteDeck(id, { keep });
 	return true;
@@ -1475,7 +1504,7 @@ export function clearAllDecks(): void {
 	// A deck still inside its Undo window: its entry names the deck, and an Undo after the clear would bring back an
 	// empty one, so the staged list goes too (its content goes with the sweep below).
 	for (const s of loadStaged()) dropSource(s.entry.id);
-	remove(STAGED_DELETES_LS);
+	saveStaged([]); // through saveStaged, so an open Deleted list drops the staged rows too
 	// Then sweep by KEY PREFIX for anything the index no longer knows about: a
 	// deck removed earlier via the ordinary deck-switcher delete could leave its
 	// checkpoint/chat/chat-draft/comment keys orphaned once its id fell out of

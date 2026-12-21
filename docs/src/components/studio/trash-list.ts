@@ -6,7 +6,6 @@
 // videos (a Library file and its record, `.lattice/media/<id>.json`, which media-trash.ts writes on delete). Themes and
 // components live in the Workbench assets store, not the vault, so they have no Trash: their delete has only its Undo
 // window (#4210).
-import { TRASH_GRACE_MS } from '@/lib/vault/core';
 import type { VaultHandle } from '@/lib/vault/types';
 import type { MediaKind, MediaRow } from './media-store';
 
@@ -34,6 +33,9 @@ export type DeletedItem = {
 const DECK_RE = /^Decks\/([^/]+)\.md$/;
 const RECORD_RE = /^\.lattice\/media\/([^/]+)\.json$/;
 const DAY = 24 * 60 * 60 * 1000;
+/** How long the vault keeps a removed file (lib/vault/core.ts `TRASH_GRACE_MS`, copied so this chunk does not pull in the
+ *  vault core for one number). */
+const TRASH_DAYS_MS = 7 * DAY;
 /** How long before a deck's delete a photo kept to it may have gone and still count as deleted with it: the deck's
  *  photos go in the same step as its files (StudioShell `purgeStagedDeck`), a moment apart. */
 const WITH_DECK_MS = 60_000;
@@ -87,7 +89,7 @@ export async function listDeleted(deps: TrashDeps): Promise<DeletedItem[]> {
 	if (!v) return [];
 	const staged = deps.staged();
 	const stagedIds = new Set(staged.map((s) => s.id));
-	const out: DeletedItem[] = staged.map((s) => ({ key: `deck:${s.id}`, kind: 'deck', id: s.id, name: s.name, deletedAt: s.at, purgeAt: s.at + TRASH_GRACE_MS, staged: true }));
+	const out: DeletedItem[] = staged.map((s) => ({ key: `deck:${s.id}`, kind: 'deck', id: s.id, name: s.name, deletedAt: s.at, purgeAt: s.at + TRASH_DAYS_MS, staged: true }));
 	const all = await v.list('', { recursive: true, tombstones: true });
 	for (const e of all) {
 		if (e.purgeAt === undefined) continue;
@@ -142,7 +144,7 @@ async function restoreDeckItem(v: Vault, item: DeletedItem, deps: TrashDeps): Pr
 	// while the list was open, or another tab ended it): its files are on their way to the Trash, and come back from there.
 	if (item.staged) {
 		if (deps.restoreStaged(item.id)) return { message: `Restored “${item.name}”` };
-		await deps.settled();
+		await untilTrashed(deps, item.id);
 	}
 	try {
 		await deps.restoreDeck(item.id);
@@ -212,6 +214,29 @@ async function trashedRecords(v: Vault, deps: TrashDeps): Promise<{ id: string; 
 	return out;
 }
 
+/** A staged deck's window ended, here or in another tab: wait until its files are in the Trash. This tab's own purge is
+ *  done when its deck work settles; another tab's lands when the vault says so, heard through `watch` (up to 10 s, then
+ *  the caller reads whatever is there). */
+async function untilTrashed(deps: TrashDeps, id: string): Promise<void> {
+	await deps.settled();
+	// Back on the shelf (the notice's Undo): nothing is coming to the Trash.
+	if (!deps.watch || deps.deckOnShelf(id) || (await deps.deckFiles(id)).length) return;
+	await new Promise<void>((done) => {
+		let stop = () => {};
+		const timer = setTimeout(() => finish(), 10_000);
+		const finish = () => {
+			clearTimeout(timer);
+			stop();
+			done();
+		};
+		stop = deps.watch?.(() => {
+			void deps.deckFiles(id).then((files) => {
+				if (files.length) finish();
+			}, finish);
+		}) ?? (() => {});
+	});
+}
+
 /** Purge one item now, before its 7 days are up. Nothing can bring it back after. A photo's file goes only when no other
  *  photo in the Trash names it (the same picture saved twice shares one file); a live one is never touched. Refuses when
  *  nothing was left to purge (another tab restored or purged it since the list was read). */
@@ -221,10 +246,8 @@ export async function deleteNow(item: DeletedItem, deps: TrashDeps): Promise<voi
 	let paths: string[];
 	// A staged deck ends its Undo window first, the way the window's end does (its photos go to the Trash as their own
 	// rows), then its files leave the Trash like any deck's. Not staged any more: the files are there or on their way.
-	if (item.staged) {
-		deps.purgeStaged(item.id);
-		await deps.settled();
-	}
+	if (item.staged && !deps.purgeStaged(item.id)) await untilTrashed(deps, item.id);
+	else if (item.staged) await deps.settled();
 	if (item.kind === 'deck') paths = await deps.deckFiles(item.id);
 	else {
 		const record = `.lattice/media/${item.id}.json`;
@@ -317,12 +340,14 @@ export async function studioTrashDeps(): Promise<TrashDeps> {
 		watch: (fn) => {
 			let off = () => {};
 			let stopped = false;
-			void studioVault().then((v) => {
-				if (!v || stopped) return;
-				off = v.watch((changes) => {
-					if (changes.some((c) => c.origin === 'remote' && (DECK_RE.test(c.path) || RECORD_RE.test(c.path)))) fn();
-				});
-			});
+			void studioVault()
+				.then((v) => {
+					if (!v || stopped) return;
+					off = v.watch((changes) => {
+						if (changes.some((c) => c.origin === 'remote' && (DECK_RE.test(c.path) || RECORD_RE.test(c.path)))) fn();
+					});
+				})
+				.catch(() => {}); // no vault: nothing to watch
 			return () => {
 				stopped = true;
 				off();

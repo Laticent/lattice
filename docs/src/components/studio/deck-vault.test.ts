@@ -1592,6 +1592,22 @@ describe('a built-in deck reaches Deleted (Pentimento §5, the owner\'s pick "2A
 		expect(await dv.trashed('welcome')).toEqual([]);
 	});
 
+	it('while its text is on its way to the Trash, no tab lists it again from the file that lives a moment', async () => {
+		await decksReady();
+		stageDeckDelete('welcome');
+		purgeDeckDelete('welcome');
+		expect(mem.has('lattice-studio-keeping')).toBe(true);
+		await deckVaultSettled();
+		expect(mem.has('lattice-studio-keeping'), 'cleared once the remove landed').toBe(false);
+		// Another tab reads the vault in that moment: the file is live and the mark is set. It lists nothing.
+		await vault.write(deckPath('getting-started'), deckSource(DECKS.find((d) => d.id === 'getting-started') as (typeof DECKS)[number]));
+		stageDeckDelete('getting-started');
+		mem.set('lattice-studio-keeping', JSON.stringify({ 'getting-started': Date.now() }));
+		reload();
+		await decksReady();
+		expect(entryOf('getting-started')).toBeUndefined();
+	});
+
 	it('an edited built-in keeps its edit: the purge writes nothing over the file it has', async () => {
 		await decksReady();
 		const edited = `${deckSource(welcome())}\n- my edit\n`;
