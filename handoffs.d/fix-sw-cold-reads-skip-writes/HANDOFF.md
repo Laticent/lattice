@@ -10,7 +10,7 @@ tags:
   - origin:desk-flaky
 line: ios-chat-boot
 state: working
-updated: 2026-12-21T05:09:19Z
+updated: 2026-12-21T05:24:05Z
 budget: 1 agent run (Opus)
 goal: "sw.js: cold reads never wait behind writes"
 waits_on: "owner: macOS runs for the simulator proof"
