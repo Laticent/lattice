@@ -13,6 +13,8 @@
 # PROBE=present-landscape presents a 4K photo deck on an iPad Pro 13-inch and an iPhone turned sideways: the canvas, captions, memory.
 # PROBE=present-narration plays a 4K deck in Present with Guide on, voice on and then off, reading the WebKit footprint as it plays (present-narration.mjs).
 # PROBE=present-fill-stage opens the Stage from Present on an iPad, presses Fill Stage and taps the Stage if asked (present-fill-stage-probe.js).
+# PROBE=link-tap taps and presses and holds each kind of deck link in the Playground preview on an iPhone (link-tap-probe.js, #4352;
+# run through the warm harness, not a registered suite).
 # PROBE=present-keepalive opens Present on an iPhone: the wake lock, immersive, a touch tap, captions, Next while playing (present-keepalive-probe.js). PROBE=player-charts
 # exports two decks to HTML players and taps their chart detail cards open and shut (player-charts.mjs). PROBE=office opens each one-slide editable .pptx that
 # tools/office-quicklook.mjs cut in QLProbe, a test app around Apple's Quick Look viewer (what Preview in Files uses),
@@ -179,6 +181,9 @@ families='iPad iPhone'
 # The Fill Stage probe (#4016) opens the Stage window from Present and fills it: the Stage launcher needs `md`, which an
 # iPhone never reaches, so it runs on the iPad Pro 13-inch alone.
 [ "$PROBE" = present-fill-stage ] && families='iPad'
+# The deck-link probe (#4352, claim 14) stands in for the owner's iPhone: a tap and a press-and-hold on each kind of link in
+# the Playground preview, in Explore, as a phone shows it (link-tap-probe.js). The iPhone alone; run through the warm harness.
+[ "$PROBE" = link-tap ] && families='iPhone'
 # The gallery reopen probe (#3441) runs on the widest iPad (the 13-inch, as above), an iPhone, and Mac Safari at
 # 1440x900: the leak needs a dozen tiles on screen, which only the Mac shows. GALLERY_BASELINE_URL adds main's site.
 # DEVICES picks the devices one job runs, from iPad, iPhone and Mac (the undo probe's desktop half), so a suite can run
