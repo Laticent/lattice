@@ -117,7 +117,7 @@ export function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever,
       }
       // A stop of every merge that holds outright (not one held for the reader) clears every arm before it.
       const r = o.stop || (o.typed ? revocations(o.text) : null);
-      if (r?.all && !r.borderline && !(o.msgAt <= cleared)) cleared = o.msgAt;
+      if (r?.all && !r.borderline && !r.unclear && !(o.msgAt <= cleared)) cleared = o.msgAt;
     });
   }
 
@@ -281,6 +281,11 @@ export function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever,
    * or ''. A borderline stop holds like any stop; this names it so the owner is asked, not guessed at.
    */
   function borderlineHold(rows, pr) {
+    return lastStop(rows, pr)?.borderline?.[0] || '';
+  }
+
+  /** The owner's latest stop that reaches #pr (`revocations`' shape), or null. PURE. */
+  function lastStop(rows, pr) {
     const questions = mergeQuestions(rows);
     let last = null;
     for (const o of ownerTexts(rows)) {
@@ -288,14 +293,27 @@ export function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever,
       const r = o.stop || revocations(o.text);
       if (stopHits(r, pr, questions.filter((x) => !(x.at > o.msgAt)).at(-1))) last = r;
     }
-    return last?.borderline?.[0] || '';
+    return last;
+  }
+
+  /**
+   * Why #pr is held for the owner to clarify, or '': an unclear stop ("I said no", "don't need it") is
+   * asked at once in a question (owner, 2026-12-21, event 4808e17c); a borderline one goes to the reader.
+   */
+  function heldFor(rows, pr) {
+    const last = lastStop(rows, pr);
+    if (last?.unclear?.[0]) return `held: unclear stop, ask the owner now: "${last.unclear[0]}"`;
+    if (last?.borderline?.[0]) return `held: borderline stop word, ask the owner: "${last.borderline[0]}"`;
+    return '';
   }
 
   /** Why the owner's named words do not approve #pr: a borderline hold names its sentence. */
   function notApproved(rows, pr, words, kind, withHint) {
     // A stop the owner has since overridden with a new word is no hold to ask about: name the live word.
-    const held = kind === 'merge' && !approvals(rows, pr).length ? borderlineHold(rows, pr) : '';
-    if (held) return withHint(`held: borderline stop word, ask the owner: "${held}"`);
+    // A revert is held for an unclear stop too (asked at once); the borderline reader reads merges only.
+    const found = !approvals(rows, pr, kind).length ? heldFor(rows, pr) : '';
+    const held = kind === 'merge' || found.startsWith('held: unclear') ? found : '';
+    if (held) return withHint(held);
     return withHint(`the owner's word ${words.join(', ')} does not ${kind === 'revert' ? 'revert' : 'approve'} #${pr}, or a later stop took it back`);
   }
 
@@ -303,8 +321,8 @@ export function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever,
   function wordRefusal(rows, repo, pr, pushedAt) {
     const at = approvedAt(rows, pr);
     if (at === null) {
-      const held = borderlineHold(rows, pr);
-      if (held) return `held: borderline stop word, ask the owner: "${held}"`;
+      const held = heldFor(rows, pr);
+      if (held) return held;
       return `the owner has not said "merge #${pr}" in this session, or stopped it since`;
     }
     if (Number.isNaN(at)) return `the owner's "merge #${pr}" has no time in the transcript, so its head cannot be checked; ask again`;
