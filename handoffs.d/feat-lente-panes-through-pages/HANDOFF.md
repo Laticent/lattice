@@ -2,14 +2,14 @@
 title: 🔭 Lente A · PR 4 (panes through pages)
 owner: John Luke Picard · session_01DPMMjJLY7CHZTWq7nWdc5B
 branch: feat/lente-panes-through-pages
-pr: none yet
+pr: 4456
 role: worker
 desk: none
 tags:
   - line:lente-code-complete
 line: lente-code-complete
 state: working
-updated: 2026-12-21T19:39:20Z
+updated: 2026-12-21T19:41:50Z
 budget: 1 agent run (Opus) — checker a275a6fdbeb0b67e8, reused for plan, code review and grade
 goal: Lente PR 4 — the Studio's pane maps, narration fold and preview count read Lente; census at 0 cuts
 waits_on: none
