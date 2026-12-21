@@ -13,7 +13,7 @@
  *   directive   a regular expression that opens an HTML comment (`<!--`): a private directive reader.
  *
  * and, separately, which modules import one of the shared readers (`slide-boundaries`,
- * `boundary-parser`, `split-slides`, `section-source-split`, `slide-split`): those are callers of
+ * `boundary-parser`, `split-slides`, `slide-split`): those are callers of
  * the one agreed reading, not re-derivations.
  *
  * A "reader" in the headline count is a file with at least one of the four facts, outside the file
@@ -32,7 +32,7 @@ const acorn = require('acorn');
 const esbuild = require('esbuild');
 
 /** The modules that ARE the shared reading of slide boundaries; they define it, so they do not count as re-derivers. */
-export const SHARED = ['slide-boundaries', 'boundary-parser', 'split-slides', 'section-source-split', 'slide-split'];
+export const SHARED = ['slide-boundaries', 'boundary-parser', 'split-slides', 'slide-split'];
 
 const SOURCE_RE = /\.(js|mjs|cjs|ts|tsx|jsx)$/;
 // the harness reads patterns on purpose, so it is not a reader of decks

@@ -25,8 +25,8 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('Mastro chat in a live session', () => {
-	it('offers Share on a finished turn only inside a session, and shares exactly that question and answer', () => {
-		saveChat('d', [
+	it('offers Share on a finished turn only inside a session, and shares exactly that question and answer', async () => {
+		await saveChat('d', [
 			{ role: 'user', content: 'Make slide 3 punchier' },
 			{ role: 'assistant', content: 'Here is a tighter headline.' },
 		]);

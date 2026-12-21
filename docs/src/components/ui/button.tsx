@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 // shadow, opacity and derived colors have no layer-backed Tailwind name, so they read their tokens directly
 // (lib/ui/controls.tokens.css); a literal for any of them fails `checkControlLayer`. The player twin of this component is `.lx-ctl` in lib/ui/controls.css.
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-(length:--ctl-ring-width) focus-visible:ring-(color:--ctl-ring) disabled:pointer-events-none disabled:opacity-(--ctl-disabled-opacity) aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,opacity] outline-none focus-visible:border-ring focus-visible:ring-(length:--ctl-ring-width) focus-visible:ring-(color:--ctl-ring) disabled:pointer-events-none disabled:opacity-(--ctl-disabled-opacity) aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {

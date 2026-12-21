@@ -274,6 +274,15 @@ function materializeRun(L, adapter, text) {
   return pct(out, 0.5);
 }
 
+/** One gated row: `RUNS` runs of `sample(run)`, gated at the median against its `LENTE_BUDGETS` entry. */
+function gatedRow(dataset, slides, sample) {
+  const runs = [];
+  for (let r = 0; r < RUNS; r++) runs.push(sample(r));
+  const p95 = pct(runs, 0.5);
+  const budget = LENTE_BUDGETS[dataset];
+  return { dataset, slides, work: { deckParsesPerKey: null }, p95, mid: p95, top: p95, runs, budget, verdict: p95 <= budget ? 'within' : 'OVER' };
+}
+
 /** THE LENS ROWS. Loaded here, after the keystroke and apply rows, so those time the startup path without the cut. */
 async function lensTier(decks) {
   const [L, cut] = await Promise.all([import('@laticent/lente'), import('../../lib/core/lente-cut.mjs')]);
@@ -289,12 +298,7 @@ async function lensTier(decks) {
     const text = approved(L, adapter, decks[i][1]);
     const slides = L.openDoc(adapter, text).units.length;
     for (const [row, fn] of rows) {
-      const dataset = `lente · ${row} · ${n === 100 ? '100' : '1,000'} slides`;
-      const runs = [];
-      for (let r = 0; r < RUNS; r++) runs.push(fn(text));
-      const p95 = pct(runs, 0.5);
-      const budget = LENTE_BUDGETS[dataset];
-      summary.push({ dataset, slides, work: { deckParsesPerKey: null }, p95, mid: p95, top: p95, runs, budget, verdict: p95 <= budget ? 'within' : 'OVER' });
+      summary.push(gatedRow(`lente · ${row} · ${n === 100 ? '100' : '1,000'} slides`, slides, () => fn(text)));
     }
   }
   return summary;
@@ -419,12 +423,7 @@ async function factsTier(openDeck, decks) {
     const text = decks[i][1];
     const slides = openDeck(text).units.length;
     for (const [row, fn, p] of factsRows(facts, openDeck, text)) {
-      const dataset = `facts · ${row} · ${label} slides`;
-      const runs = [];
-      for (let r = 0; r < RUNS; r++) runs.push(pct(fn(r), p));
-      const p95 = pct(runs, 0.5);
-      const budget = LENTE_BUDGETS[dataset];
-      summary.push({ dataset, slides, work: { deckParsesPerKey: null }, p95, mid: p95, top: p95, runs, budget, verdict: p95 <= budget ? 'within' : 'OVER' });
+      summary.push(gatedRow(`facts · ${row} · ${label} slides`, slides, (r) => pct(fn(r), p)));
     }
   }
   return summary;

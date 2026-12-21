@@ -4,7 +4,7 @@
 // the derived tokens — so the delivered palette is always AA-clean.
 import MiniSearch from 'minisearch';
 import * as React from 'react';
-import { applyEdit, applyEditChecked, diffLines, EDIT_PROTOCOL, numberSlides, parseEdits, sliceSlide, slideCount, splitTopLevel } from '@/components/studio/ai/mastro-edits.js';
+import { applyEdit, applyEditChecked, diffLines, EDIT_PROTOCOL, numberSlides, parseEdits, sliceSlide, slideTexts } from '@/components/studio/ai/mastro-edits.js';
 import { requestSlideFix } from '@/components/studio/ai/mastro-fix.js';
 import { cosineRank } from '@/components/studio/ai/mastro-retrieval.js';
 import { orSupportsCache } from '@/components/studio/ai/or-cache.js';
@@ -1824,7 +1824,7 @@ let chatAgentLoad: Promise<ChatAgentModule> | null = null;
  *  chat-agent.ts). Exported for the agent's tests. */
 export function chatAgentDeps(): import('./chat-agent').ChatAgentDeps {
 	return {
-		applyEditChecked, diffLines, sliceSlide, slideCount, splitTopLevel, AUTHORING_RULES, layoutBlock, getFrontMatter, innerFrontMatter, writeFrontMatterLine, frontMatterBlockText, setFrontMatterTerms,
+		applyEditChecked, diffLines, sliceSlide, slideTexts, AUTHORING_RULES, layoutBlock, getFrontMatter, innerFrontMatter, writeFrontMatterLine, frontMatterBlockText, setFrontMatterTerms,
 		adjustSpend, recordSpend, deckCanon: loadedAuthoring().deckCanon, deckProfiles: loadedAuthoring().deckProfiles,
 		inlineDirective: (text: string) => !!(loadedAuthoring().inlineCodeDispatches(text, null) || loadedAuthoring().inlineCodeDiagnose(text, null)),
 		applyEditsChecked, CHAT_MAX_TOKENS, cloudBudgetBlock, estimateUsd, estTokens, FACT_GUARD, TRUNCATION_NOTE, withStudioVoice,

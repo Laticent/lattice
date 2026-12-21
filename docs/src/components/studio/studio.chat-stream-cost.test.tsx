@@ -44,7 +44,7 @@ const flushFrames = async () => {
 	});
 };
 
-beforeEach(() => {
+beforeEach(async () => {
 	localStorage.clear();
 	__clearPendingNotices();
 	frames = [];
@@ -62,7 +62,7 @@ beforeEach(() => {
 		frames = frames.filter((f) => f.id !== id);
 	});
 	// A thread of settled replies, each with prose AND a list so it is a real sanitizer input.
-	saveChat(
+	await saveChat(
 		'deck-1',
 		Array.from({ length: SETTLED * 2 }, (_, i) => (i % 2 === 0 ? { role: 'user' as const, content: `question ${i}` } : { role: 'assistant' as const, content: `## Answer ${i}\n\nSome **bold** words and a list:\n\n- one\n- two\n- three\n` })),
 	);
