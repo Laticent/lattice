@@ -626,6 +626,16 @@ describe('the splice numbers the slides Lente cuts', () => {
     assert.equal(slideCount(out), 3);
   });
 
+  test('a delete keeps the indent of the slide after it: indented code stays code', async () => {
+    const { applyEdit } = await load();
+    assert.equal(applyEdit('# A\n\n---\n\n# B\n\n---\n\n    code = 1\n', { action: 'delete', slide: 2 }), '# A\n\n---\n\n    code = 1\n');
+  });
+
+  test('a CRLF deck: a replace adds no blank line where one already is', async () => {
+    const { applyEdit } = await load();
+    assert.equal(applyEdit('# A\r\n\r\n---\r\n\r\n# B\r\n', { action: 'replace', slide: 1, body: 'hi' }), 'hi\r\n\r\n---\r\n\r\n# B\r\n');
+  });
+
   test('a leading link definition is slide 1, as on the rail, and a delete of slide 2 keeps it', async () => {
     const { applyEdit, sliceSlide } = await load();
     const deck = '[a]: https://example.com\n\n---\n\n# One [a]\n\n---\n\n# Two [a]\n';
