@@ -235,6 +235,14 @@ test.describe('a deck in Deleted at once @crosswidth @webkit-phone @gecko', () =
 		expect(await stagedIds(page)).toEqual([]);
 	});
 
+	test('opening the deck switcher loads Deleted\'s code, so the list is ready when it is picked', async ({ page }) => {
+		await gotoStudio(page);
+		const loaded = page.waitForRequest((r) => /\/DeletedList\.[^/]*\.js$/.test(r.url()));
+		await deckSwitcher(page).click();
+		await expect(page.getByRole('menuitem', { name: 'Deleted', exact: true })).toBeVisible();
+		await loaded; // requested before Deleted was picked
+	});
+
 	test('a reload inside the Undo window keeps the deck in Deleted, through to the Trash', async ({ page }) => {
 		await deleteNewVaultDeck(page, 'Reload deck', 'survive', { inWindow: true });
 		await page.reload();

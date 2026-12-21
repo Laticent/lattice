@@ -1141,6 +1141,10 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		wantDeletedRef.current = false;
 	}, [historyOpen]);
 	const [deckMenuOpen, setDeckMenuOpen] = React.useState(false); // deck switcher — controlled so the demo can open it
+	// The switcher's menu holds Deleted: its code loads as the menu opens, so the list is ready when it is picked.
+	React.useEffect(() => {
+		if (deckMenuOpen) void import('./DeletedList').then((m) => m.warmDeleted()).catch(() => {});
+	}, [deckMenuOpen]);
 	const [view, setView] = React.useState<'compose' | 'foundry' | 'article'>('compose');
 	// The editor pane's editing MODE: the rich Compose surface (Option B continuous note) or
 	// the Markdown Source (CodeMirror). Both read/write the same `source`, so flipping never

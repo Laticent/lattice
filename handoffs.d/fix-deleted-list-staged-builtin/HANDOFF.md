@@ -16,7 +16,7 @@ unblocks: none
 ---
 
 ## Where it stands
-The checker's 7 findings are fixed in 3574a0f (purge timer per stage, keeping mark, cross-tab wait, list refresh, stopped clock in e2e). Local: unit and e2e green on 3 engines and under load; 5 of 6 in-window tests fail with the listing off. Next: CI, screenshots, the checker's grade.
+Checker findings fixed (3574a0f). Deleted's code now loads as the deck switcher opens (first open measured 1.2 s on the live preview). The gecko flake in "Undo on a restore" (2 of 6) is #4442's, fixed there; merge main in once #4442 lands (a conflict at hydrate's `chains.has` line is expected). Next: CI, screenshots, the checker's grade.
 
 ## Open questions
 None.

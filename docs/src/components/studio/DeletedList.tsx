@@ -27,6 +27,12 @@ const studioDeps = () => {
 	return depsP;
 };
 
+/** Load the list's code and its storage modules ahead of its first open (the deck switcher's menu opening calls it), so
+ *  Deleted shows its rows at once instead of after a chunk load. */
+export function warmDeleted(): void {
+	void studioDeps().catch(() => {});
+}
+
 export default function DeletedList({
 	deps: given,
 	now = Date.now,
