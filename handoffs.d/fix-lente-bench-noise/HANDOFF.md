@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: lente-bench-gates
 state: working
-updated: 2026-12-21T01:05:38Z
+updated: 2026-12-21T02:43:43Z
 budget: 3 agent runs (Opus) — scout (audit), checker (plan, low), checker (code review)
 goal: bench:check exits 0 on main, fixed at the root, no budget moved
 waits_on: none
@@ -16,12 +16,11 @@ unblocks: none
 ---
 
 ## Where it stands
-All code is committed and pushed (PR #4416, draft). The causes are fixed: stepped folds, the note pre-check, keystroke
-retention, bench isolation and cold samples. The checker's code review is answered. B1 (the photo slide) is fixed in
-20cc5f5; S4 in fc7b376; S1 and N1-N3 too. The final evidence batch is running into .scratch/pr4416/final/ (A/B in-process
-x3, quiet x5, under load x5 with uptime). After it: rerun `npm run test:integration:pr` + `npm run regress` (the
-first try hit the 30-minute background limit with 0 failures), fill the PR body, mark the PR ready (CI), have the same
-checker grade, then post the card. Task 2 (the audit) is already reported to the command center.
+All code is committed. The PR is ready for review and CI ran once on bf8760a: lint failed on the quality gate, fixed in
+26ecbbb (recordsOf under 15, deck-facts off the hub list), and docs-build failed on the route budget, declared in ff88080
+(+130 B, studio). The final evidence is in .scratch/pr4416/final/: 13 bench:check runs, all green (A/B in-process x3,
+quiet x5, load x5 with uptime). The local render slice and golden regress are running. Next: add the `ci:run` label so CI
+rebuilds; if docs-build says more is owed than +130, raise the declaration; then the same checker grades, and the card goes on the PR.
 
 ## Open questions
 None.
