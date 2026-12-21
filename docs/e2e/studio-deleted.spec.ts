@@ -342,4 +342,34 @@ test.describe('a deck in Deleted at once @crosswidth @webkit-phone @gecko', () =
 		await expect.poll(() => deckEditorText(page)).toContain('Ahead of plan on revenue');
 		expect(await trashPaths(page)).toEqual([]);
 	});
+
+	// A first visit on an iPhone read the vault for over 35 s in the iOS Simulator (#4457). A built-in deleted then had its
+	// Undo window end before the read did, and its purge, not yet knowing the vault would take its text, ended it for good.
+	// The vault's lock, held from the page's first script, keeps that read from finishing here.
+	test('a built-in deleted before the vault is first read still reaches Deleted, and Restore brings it back', async ({ page }) => {
+		await decksInVault(page);
+		await page.addInitScript(() => {
+			void navigator.locks.request('lattice-vault', { mode: 'exclusive' }, () => new Promise<void>((let_go) => {
+				(window as unknown as { letVaultGo: () => void }).letVaultGo = let_go;
+			}));
+		});
+		await gotoStudio(page);
+		await deckSwitcher(page).click();
+		await expect(page.getByRole('menuitem').filter({ hasText: 'Q3 Board Review' }).first()).toBeVisible();
+		await stopClock(page);
+		await page.locator('button[aria-label="Delete Q3 Board Review"]').dispatchEvent('click');
+		await expectNotice(page, /^Deleted “Q3 Board Review”/);
+		await closeMenu(page);
+		await page.clock.runFor(8000); // the Undo window ends while the vault is still unread
+		await page.clock.resume(); // flaky-ok: time runs again after the stopped window; every step after waits on a signal
+
+		await page.evaluate(() => (window as unknown as { letVaultGo: () => void }).letVaultGo());
+		await expect.poll(() => trashPaths(page), { timeout: 30_000 }).toContain('Decks/q3-board.md');
+		await openDeletedFromSwitcher(page);
+		const row = deletedRow(page, 'Q3 Board Review');
+		await row.getByRole('button', { name: 'Restore “Q3 Board Review”' }).click();
+		await expectNotice(page, 'Restored “Q3 Board Review”');
+		await deckSwitcher(page).click();
+		await expect(page.getByRole('menuitem').filter({ hasText: 'Q3 Board Review' }).first()).toBeVisible();
+	});
 });

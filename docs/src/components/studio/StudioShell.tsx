@@ -3831,8 +3831,14 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		const at = stagedAt(id);
 		afterDeckGone(id);
 		// The purge waits a second past the toast, so an Undo tapped as the toast leaves still finds the deck. It ends only
-		// this stage: a deck restored from Deleted and deleted again has a stage of its own, with its own timer.
-		const purge = window.setTimeout(() => purgeStagedDeck(id, at), ACTION_DURATION + 1000);
+		// this stage: a deck restored from Deleted and deleted again has a stage of its own, with its own timer. It also
+		// waits for the vault's first read: before it, the shelf cannot tell that a built-in's text belongs in the Trash, and
+		// the purge would end it for good (an iPhone's slow first visit, #4457). The stage stays listed in Deleted meanwhile.
+		const purge = window.setTimeout(() => {
+			void decksReady()
+				.catch(() => {})
+				.then(() => purgeStagedDeck(id, at));
+		}, ACTION_DURATION + 1000);
 		notifyAction(goneName ? `Deleted “${goneName}”.` : 'Deck deleted.', {
 			label: 'Undo',
 			onClick: () => {

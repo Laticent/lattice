@@ -554,6 +554,9 @@ function hasLegacySource(id: string): boolean {
 	}
 }
 const shelfTakesNewDecks = () => shelfVault === 'yes' && deckDirection() === 'vault';
+/** As `shelfTakesNewDecks`, while the vault is still being read too: what a list may promise before the first read ends.
+ *  A slow first read (an iPhone's first visit took over 35 s in the iOS Simulator, #4457) must not hide a delete. */
+const shelfWillTakeNewDecks = () => shelfVault !== 'no' && deckDirection() === 'vault';
 let bootSeeded = false;
 /** Put the boot cache on the shelf, once. Before the vault is read, it is the only text the shelf has. */
 function seedBoot(): void {
@@ -1383,10 +1386,12 @@ function doneKeeping(id: string): void {
 }
 /** The decks inside their Undo window that will reach the vault's Trash, for the Deleted tab (Pentimento §5: the list
  *  of deleted things undoes a delete too). Each with its name as the switcher showed it and when it went. A deck that
- *  will not reach the Trash (no vault in this browser, or decks kept in localStorage) is left out: its row could not keep the 7 days it promises. */
+ *  will not reach the Trash (no vault in this browser, or decks kept in localStorage) is left out: its row could not keep the 7 days it promises.
+ *  Before the vault's first read ends, a deck that will reach it is listed: its purge waits for that read (StudioShell
+ *  `removeDeck`), so its text goes to the Trash. */
 export function stagedDecks(): { id: string; name: string; at: number }[] {
 	return loadStaged()
-		.filter((s) => s.entry.vault || shelfTakesNewDecks())
+		.filter((s) => s.entry.vault || shelfWillTakeNewDecks())
 		.map((s) => {
 			// The text while the shelf still holds it; else the title the list last derived (a vault deck leaves the shelf's
 			// reach once it is off the index), else its canonical text's.

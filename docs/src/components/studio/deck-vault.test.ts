@@ -1592,6 +1592,18 @@ describe('a built-in deck reaches Deleted (Pentimento §5, the owner\'s pick "2A
 		expect(await dv.trashed('welcome')).toEqual([]);
 	});
 
+	it('deleted before the vault\'s first read ends, it is listed at once, and its purge after that read keeps its text', async () => {
+		// An iPhone's first visit read the vault for over 35 s in the iOS Simulator; a delete in that time showed "Nothing
+		// deleted" and its purge left no text in the Trash (#4457). The shell's timer waits for the read (`decksReady`).
+		const before = deckSource(welcome());
+		expect(stageDeckDelete('welcome')).toBe(true);
+		expect(stagedDecks().map((s) => s.id)).toEqual(['welcome']);
+		await decksReady();
+		expect(purgeDeckDelete('welcome')).toBe(true);
+		await deckVaultSettled();
+		expect(await (await vault.readDeleted(deckPath('welcome'))).text()).toBe(before);
+	});
+
 	it('while its text is on its way to the Trash, no tab lists it again from the file that lives a moment', async () => {
 		await decksReady();
 		stageDeckDelete('welcome');
