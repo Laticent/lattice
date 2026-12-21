@@ -333,7 +333,7 @@ test('a heading that ends in code AND carries its own page reference keeps both,
 });
 
 test('the agenda row: the title is one element with its own code inline, and the LAST code is the right column', () => {
-  // examples/finish-backdrops.md writes this shape: a code in the title and a tag in the right column.
+  // examples/finish-showcase.md writes this shape: a code in the title and a tag in the right column.
   const html = '<section class="agenda" data-lattice-slide><ol><li>Front matter declares <code>finish: atrium</code> <code>once</code></li><li>Plan <code>p.4</code></li><li>Plain words</li></ol></section>';
   const out = progress.applyToHtml(html);
   assert.match(out, /<li><span class="agenda-title">Front matter declares <code>finish: atrium<\/code><\/span><code class="agenda-page">once<\/code><\/li>/);

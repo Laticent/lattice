@@ -36,7 +36,7 @@ concatenate in this order (the file-header docstring is canonical):
 ```
 
 The chart frame moved into the plugin slot in phase F (2026-10-06; it used to sit between the
-highlight.js theme and the treatments). Measured then: no computed style changed on any tracked
+highlight.js palette and the treatments). Measured then: no computed style changed on any tracked
 deck. What changed is the TIE: a base, shared or forms rule on `.chart-frame …` at equal
 specificity used to beat the frame and now loses to it — bump that rule's specificity rather than
 relying on order. `test/unit/plugins/chart-frame-cascade.test.js` pins that no other plugin sheet
@@ -44,8 +44,8 @@ selects the chart frame, since order inside the slot is the resolver's sort.
 
 The **bundle order IS the cascade order**: at equal specificity, later
 sources beat earlier ones via natural CSS source-order resolution.
-Modifiers come AFTER components so equal-specificity collisions
-resolve to modifier defaults; component-specific overrides bump
+Modifiers come AFTER layouts so equal-specificity collisions
+resolve to modifier defaults; layout-specific overrides bump
 specificity in their own file. Variants come last so state markers
 (archived, redacted, etc.) compose over everything else.
 
@@ -95,8 +95,8 @@ rules and `!important`.
    layered `section.title h1` (specificity 0,1,2).
 
 Rule 3 is **the trap**. Phase 3.5b of the layer-activation investigation
-wrapped ONLY component CSS in `@layer components` and left shared files
-unlayered. Result: every component rule lost to whatever generic rule
+wrapped ONLY layout CSS in `@layer components` and left shared files
+unlayered. Result: every layout rule lost to whatever generic rule
 existed in `base.modifiers.css` or `scaffold.css` at lower specificity.
 100% of canary pages diverged. The change was reverted. **The lesson:
 layering is all-or-nothing — a half-layered bundle is a broken bundle.**
@@ -177,7 +177,7 @@ danger (rule 3) comes first for a reason.
 |---|---|
 | **Never half-layer** — layer everything or nothing (rule 3). | **FOLLOWED, gated.** We layer *nothing*. `checkCascadeLayers` fails the build on any layer block, so the broken middle state can't ship. |
 | Declare the layer order once, up front, in one statement. | **PARTIAL.** We emit the single ordered declaration (reserved), but it governs nothing today. |
-| Meaningful, ordered layer names. | **FOLLOWED.** `base → root → scaffold → components → semi-universal → universal → diagram-overrides` — pinned by the gate; ready if activation ever unblocks. |
+| Meaningful, ordered layer names. | **FOLLOWED.** `base → root → scaffold → layouts → semi-universal → universal → diagram-overrides` — pinned by the gate; ready if activation ever unblocks. |
 | Put low-priority / third-party CSS in early layers; overrides in late layers, to retire specificity hacks. | **DELIBERATELY NOT ADOPTED.** Blocked by R-PATH (can't wrap marp-core's scaffold) and low-value (our overrides fight *inline* styles layers can't touch). Cascade is resolved by source order + specificity instead. |
 | Import third-party CSS into a dedicated `layer()`. | **NOT ADOPTED.** Same reasons; most vendor overrides are inline-targeted `!important`. |
 | Use layers to end the `!important` arms race. | **NOT APPLICABLE.** The arms race is against inline styles, which `@layer` cannot arbitrate; the layer-addressable slice was already retired via specificity (Stage 1). |
@@ -216,7 +216,7 @@ Phase 3.5b isn't redone:
 | Phase | Outcome |
 |---|---|
 | 3.5a baseline harness | Established that pixel-diff against an in-sandbox build is the only safe verification; diffing against committed PDFs is misleading because of Chromium-version drift. |
-| 3.5b component-layer wrap | **Reverted.** Wrapping only components broke 100% of canary pages (rule 3). |
+| 3.5b component-layer wrap | **Reverted.** Wrapping only layouts broke 100% of canary pages (rule 3). |
 | 3.5c retire 7 cascade-workaround `!important` | **Shipped.** Removed 7 defensive `!important` across `anchor/title`, `comparison/verdict-grid`, `progression/list-criteria` (×2), `progression/list-steps` — each overkill natural specificity already wins. 0 pixel deltas across 35 pages. |
 | Stage 1 (`2026-06-18`) | **Shipped (#435).** The scaffold-vs-variants `!important` retired via the doubled-class; the practical win banked with no rule-3 exposure. |
 | Stage 2 | **Vetoed** by R-PATH — marp-core's unlayered scaffold can't be wrapped. |
@@ -226,7 +226,7 @@ Phase 3.5b isn't redone:
 1. **Snapshot in-sandbox pixel baselines first.** Committed PDFs are a
    false baseline (Chromium-version drift): the committed `gallery.pdf`
    and a fresh in-sandbox rebuild are produced by different printers.
-2. **Pixel-diff per-component after every change** (`tools/pixel-check.js`);
+2. **Pixel-diff per-layout after every change** (`tools/pixel-check.js`);
    treat > ~250 px/page as a real signal (Mermaid mmdc adds up to ~200 px
    of Puppeteer noise per affected page).
 3. **Don't wrap any file in `@layer` in isolation** — the gate will fail

@@ -72,7 +72,7 @@ An `image` slide makes the picture its panel and reads the photo's shape. The fi
 
 `Frame · float · halo · dark`
 
-## Lifted on a shadow that stays dark on a dark theme.
+## Lifted on a shadow that stays dark on a dark palette.
 
 `@image{media/canoe.jpg, title="Lifted", float, halo}`
 

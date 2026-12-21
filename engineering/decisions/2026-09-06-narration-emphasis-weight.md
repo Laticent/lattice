@@ -53,7 +53,7 @@ away.** `**bold**` is the author pressing the button; a coda is the slide's clos
 Excluded on purpose: `mark-*` treatments are slide-level finishes rather than
 per-phrase emphasis; `em`/`i` carries a term of art in this house style, not stress;
 a `big-number`'s figure deserves it but is the li's own text rather than a wrappable
-element, so it needs a component rule instead of a selector, and is the first thing
+element, so it needs a layout rule instead of a selector, and is the first thing
 to add next.
 
 ## Three decisions, each with the failure it avoids
@@ -183,7 +183,7 @@ no cheap behavioral oracle for that; there is a structural one, so
 when one stops passing the weight.
 
 **One coda guard was correct by accident.** `stage.contains(coda)` answers "is this inside the walked
-stage", which is equivalent to "was it already spoken" only while the component's walker is
+stage", which is equivalent to "was it already spoken" only while the layout's walker is
 `speakGeneric` — `speakStats`, `speakBigNumber` and `speakQuote` do not walk the coda, so a
 stage-less slide of those four would have gone silent again with the guard appearing to work. It now
 asks the question directly: is this text already in the body.

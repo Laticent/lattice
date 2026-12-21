@@ -2,8 +2,8 @@
 kind: plugin
 name: Code
 order: 9
-promise: Paste code, name the language; it's highlighted in your theme.
-intro: A fenced code block tagged with its language, like `ts` or `python`, comes out on a code panel with every keyword, string and comment in the theme's syntax colors. One line above the block, `@code{…}`, adds a title, line numbers, a focus on the lines that matter or a diff — and copy buttons where the deck is read in a browser.
+promise: Paste code, name the language; it's highlighted in your palette.
+intro: A fenced code block tagged with its language, like `ts` or `python`, comes out on a code panel with every keyword, string and comment in the palette's syntax colors. One line above the block, `@code{…}`, adds a title, line numbers, a focus on the lines that matter or a diff — and copy buttons where the deck is read in a browser.
 useWhen: Your slides show an API call, a config file, a query or a migration, and a screenshot of an editor would be blurry, unsearchable and the wrong colors.
 syntax: '```ts'
 facts:
@@ -30,7 +30,7 @@ reference:
 examples:
   - key: plain
     label: On any slide
-    caption: A fence with a language, colored in the theme's syntax palette.
+    caption: A fence with a language, colored in the palette's syntax palette.
     sample: |
       ## Load a user, from cache first.
 
@@ -113,7 +113,7 @@ Pasting the code as plain text fixes that but loses the color that makes code re
 ## The idea
 
 - **You write a fence with a language.** ```` ```ts ````, ```` ```python ````, ```` ```sql ````, ```` ```sh ```` — any of the roughly 190 languages highlight.js knows, and their usual short names.
-- **It wears the theme.** Each kind of word — keyword, string, comment, number, type — takes one of the theme's syntax colors, checked for contrast on the code panel. Switch themes and the code recolors with everything else.
+- **It wears the palette.** Each kind of word — keyword, string, comment, number, type — takes one of the palette's syntax colors, checked for contrast on the code panel. Switch palettes and the code recolors with everything else.
 - **One line configures a block.** An `` `@code{…}` `` span on the line above a fence adds a title bar, line numbers, focus on some lines (the rest recede), a tint on others, or a diff. It renders nothing itself.
 - **Nothing runs in the deck.** The colors are worked out when the slide is rendered, so the PDF, the PowerPoint, the webpage and the Studio all show the same highlighted text — and a deck only loads the languages its fences name.
 - **Copy where it can be copied.** With `copy`, readers of the webpage, the Studio or the Playground get two buttons: copy the code, or copy it with its colors. They never appear in a PDF, a picture or Present.

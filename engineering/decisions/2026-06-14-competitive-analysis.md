@@ -44,7 +44,7 @@ Anchor quotes (both strong, both quotable on the page):
 
 Reproducible-builds framing to borrow: a reproducible build re-run with the same inputs
 yields bit-for-bit identical output "regardless of who runs the build or where and when",
-forming "a chain of trust" (reproducible-builds.org). Map: `same Markdown + same theme
+forming "a chain of trust" (reproducible-builds.org). Map: `same Markdown + same palette
 tokens → identical PDF`.
 
 **Honesty guardrail (from the research):** the determinism/version-control critique is
@@ -62,7 +62,7 @@ CHANGELOG.md, dist/docs/layouts.json, palettes/).
 
 - **Input/output:** Marp-flavored Markdown → PDF (vector, selectable text), PPTX, PNG (2×),
   HTML. README claims every format is **pixel-identical** to the others (README.md:201).
-- **Component system:** **53 components / 12 buckets** (anchor, statement, inventory,
+- **Layout system:** **53 layouts / 12 buckets** (anchor, statement, inventory,
   comparison, progression, evidence, imagery, chart, diagram, math, code, legal). Source:
   `dist/docs/layouts.json`, `lib/layouts/`.
 - **Themes:** **14 palettes** (each with a dark variant): indaco, cuoio, ardesia, atelier,
@@ -71,7 +71,7 @@ CHANGELOG.md, dist/docs/layouts.json, palettes/).
   across every text-bearing surface in every palette (README.md:15-16).
 - **Determinism:** owned engine (`lib/engine/`), **Marp dependency dropped at v1.0.0**
   (CHANGELOG `## Removed`, `-42M` install, zero `@marp-team` imports); semantic-invariant
-  suite covers 53/53 components (engineering/marp-independence.md §6); reported 3–5× faster
+  suite covers 53/53 layouts (engineering/marp-independence.md §6); reported 3–5× faster
   render than marp-core (§3).
 - **Agent-authorable:** machine catalog (`dist/docs/layouts.json`), shared deterministic
   linter (`lib/authoring/lint-core.js`), `AGENTS.md` authoring contract.
@@ -80,7 +80,7 @@ CHANGELOG.md, dist/docs/layouts.json, palettes/).
 **Honest weaknesses (must appear on the page — this is the credibility tax):**
 - **No WYSIWYG.** The Drawing Board is text + live preview, *explicitly "NOT an evolution"*
   of a visual editor (drawing-board.astro). No drag-and-drop composition.
-- **Learning curve.** Markdown + CLI default path; 53 components to choose among; strict
+- **Learning curve.** Markdown + CLI default path; 53 layouts to choose among; strict
   authoring rules (e.g. nested card bullets). gotchas.md is ~1,900 lines — real complexity.
 - **Setup friction.** Node 22+, Chromium/`CHROME_PATH`, `mmdc` for Mermaid.
 - **No real-time collaboration.** Single-author text file; collaboration is git, not live
@@ -92,11 +92,11 @@ CHANGELOG.md, dist/docs/layouts.json, palettes/).
   use Keynote/Slides for that).
 
 **"Isn't this just Marp?" — the honest answer (technical-reader credibility):**
-Vanilla Marp has **no component system, no design tokens, no slots, no layout
+Vanilla Marp has **no layout system, no design tokens, no slots, no layout
 primitives** — theming is raw CSS per marpit's theme-css.md (CORRECTION 2026-07-07: this is
 a true characterization but NOT a verbatim quote; marpit's docs never say that sentence, and
 an earlier revision of this doc — and the live comparison page built from it — wrongly
-presented it inside quotation marks. Never quote it.) It ships **three generic themes**
+presented it inside quotation marks. Never quote it.) It ships **three generic palettes**
 (default/gaia/uncover) and produces **environment-dependent** PDF (Chromium-version-coupled,
 font-substitution-prone). So:
 - **Genuinely above Marp:** the 53-component/12-bucket system, the token system, the 14
@@ -112,7 +112,7 @@ font-substitution-prone). So:
   the Marp dependency at v1.0.0 and runs its own engine now; marp-cli is a supported BYO export
   path out of Lattice, not the foundation under it.
 - Honest line: *"Lattice took Marp's Markdown-to-PDF idea, then replaced the engine with its own
-  and added the entire design-system layer Marp leaves to you — components, tokens, palettes,
+  and added the entire design-system layer Marp leaves to you — layouts, tokens, palettes,
   polished defaults — plus agent-authorability. Marp is an export path out of Lattice now, not
   the engine inside it."*
 
@@ -148,7 +148,7 @@ output is durable, high-stakes, brand-bound, or fact-bearing.
 
 ### Beautiful.ai
 - Auto-layout "Smart Slides"; DesignerBot. **Best-in-class brand guardrails** of the AI
-  tools (Brand Kit, locked elements, master themes, admin lock) — concede this.
+  tools (Brand Kit, locked elements, master palettes, admin lock) — concede this.
 - But the rigidity → "template-rigid and visually homogeneous"; **no API**; fixed slots
   ("can't combine a diagram with a metrics panel"); Beautiful.ai's **own blog tells users
   not to export to PPTX** (animations/audio lost, "design and present in Beautiful.ai").
@@ -247,15 +247,15 @@ version-controlled, brand-enforced rendering from text.
 ## 5. Bucket C — Code/developer engines (our closest technical peers)
 
 All free/open-source, git-diffable, deterministic *source*. **None ships a curated,
-branded component + token + palette design system** — they bottom out at "themes + raw
+branded layout + token + palette design system** — they bottom out at "themes + raw
 CSS/SCSS/JS, build your own layouts." That gap is Lattice's genuine differentiator, not a
 reskin. Shared honest weakness vs. SaaS: learning curve, no real-time co-edit, no WYSIWYG,
 build step, default aesthetics need design work to reach boardroom grade.
 
 - **Marp** — what Lattice is built on. See §2 "Isn't this just Marp?" for the precise
-  delineation. 3 generic themes; no components/tokens/slots; Chromium-dependent,
+  delineation. 3 generic palettes; no components/tokens/slots; Chromium-dependent,
   environment-variant PDF.
-- **reveal.js** — HTML-first (Markdown is a plugin layer); 13 SCSS themes; **no
+- **reveal.js** — HTML-first (Markdown is a plugin layer); 13 SCSS palettes; **no
   component/layout system**; brittle browser-print PDF (Chromium-only). Maximum low-level
   control, all polish DIY. MIT.
 - **Slidev** — **our closest philosophical peer**: Markdown + Vue components + npm-theme
@@ -309,7 +309,7 @@ every row** — that's the point of an honest table.
 | Deterministic / reproducible output | ✅ pixel-identical | ❌ stochastic | ⚠️ manual det., AI stochastic | ✅ (source) | ❌ |
 | Plain-text, git-diffable source | ✅ | ❌ | ❌ binary/cloud | ✅ | ❌ |
 | Brand enforced as tokens (not promises) | ✅ palette-blind tokens | ⚠️ shallow/paywalled | ⚠️ manual discipline | ⚠️ raw CSS, DIY | ⚠️ GUI brand kits |
-| Boardroom polish out of the box | ✅ 53 components / 14 palettes | ⚠️ generic look | ⚠️ DIY | ❌ DIY design | ✅ (design-strong) |
+| Boardroom polish out of the box | ✅ 53 layouts / 14 palettes | ⚠️ generic look | ⚠️ DIY | ❌ DIY design | ✅ (design-strong) |
 | Export fidelity (looks the same everywhere) | ✅ one engine, all formats | ❌ #1 complaint | ⚠️ font/version drift | ⚠️ varies | ⚠️ lossy PPTX |
 | Real-time co-editing | ❌ (git) | ✅ | ✅ | ❌ (git) | ✅ |
 | WYSIWYG / no learning curve | ❌ text + preview | ✅ | ✅ | ❌ | ✅ |
@@ -384,8 +384,8 @@ The comparison page cites this doc as its method link, so the figures the page
 carries that post-date the June survey are recorded here with their sources.
 Where this addendum and the June body disagree, the addendum is current.
 
-- **Lattice engine counts:** the June body says 53 components / 12 buckets; as of
-  v1.0.0+ the engine ships **56 components / 13 buckets** (the `connect` bucket
+- **Lattice engine counts:** the June body says 53 layouts / 12 buckets; as of
+  v1.0.0+ the engine ships **56 layouts / 13 buckets** (the `connect` bucket
   landed after the survey; counts verified against `lib/layouts/` and
   `dist/docs/layouts.json`).
 - **Gamma sizing:** the June body's ~50M users is superseded — **$2.1B valuation,
@@ -433,8 +433,8 @@ disagrees with this addendum, this addendum and the live page win:
 - **Track and roll back, competitors: ❌ → ⚠️ part** for the office suites and the
   design/collab tools. Google Slides, PowerPoint 365, Figma and Canva all keep a version
   history you can restore; what they lack is a diffable source.
-- **Counts:** the comparison page now reads the component and bucket counts from the
-  manifests at build time (79 components, 14 buckets on 2026-10-29), so no number here needs
+- **Counts:** the comparison page now reads the layout and bucket counts from the
+  manifests at build time (79 layouts, 14 buckets on 2026-10-29), so no number here needs
   re-syncing.
 - **Still estimates:** the Copilot "about 3% of seats" figure is an analyst estimate, not a
   Microsoft disclosure (Addendum 2026-07-07); the page now says "an estimated 3%".

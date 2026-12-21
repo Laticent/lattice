@@ -85,7 +85,7 @@
         "sweet": 4,
         "hard": 5
       },
-      "note": "Stages around one ring. Judgment: the calibration rig has no element builder for this component.",
+      "note": "Stages around one ring. Judgment: the calibration rig has no element builder for this layout.",
       "min": 3
     },
     "review": "side 50 measured, 65 reviewed: stage titles break mid-word below 65%."

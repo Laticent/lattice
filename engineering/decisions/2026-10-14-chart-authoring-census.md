@@ -63,7 +63,7 @@ of 1,351, and 131 comma numbers instead of 99. Every difference comes from that 
 
 **Against the earlier counts.** The model note's §5 counted 96 comma-grouped values on shipped
 chart list rows (funnel 64, hub-spoke 19, line 12, bar 1). On `examples/`, the baseline decks, the
-component galleries and `exemplars/` this census finds the same 96, chart by chart. §9 counted 617
+layout galleries and `exemplars/` this census finds the same 96, chart by chart. §9 counted 617
 chart slides with `.docs.md` excluded. Over the same files without `exemplars/` this census finds
 616, and so does a plain line grep for `_class:` over those files, so the one-slide gap is not a
 parser effect; where the 617 came from is not recorded. §9's "338 in scope" cannot be reproduced

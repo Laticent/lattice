@@ -72,11 +72,11 @@ pattern of plugins we want to make sure has a contract and is secure."
   - the live preview reads it with `getComputedStyle`, and a missing token comes out as `''` (`mermaid.hydrate.js:185-216`);
   - the font size is a literal `14px` (`:87`), and the pie chart's text is 18, 20 and 22px (`:290-294`).
 - **function-plot** measures `--fs-meta` with a probe element. On `main`, d3 sets the axis font to `sans-serif`; open PR #3664 fixes that.
-- **The chart family** has 29 px font sizes in SVG units. Its Node text-width table assumes the shipped fonts, not the theme's `--font-*`.
+- **The chart family** has 29 px font sizes in SVG units. Its Node text-width table assumes the shipped fonts, not the palette's `--font-*`.
 - **anima** has a third copy of the color probe, with a `#888888` fallback (`docs/src/lib/anima/backends/paint.ts:16`).
 - **KaTeX** uses its own fonts and sizes in em, outside the `--fs-*` roles.
 
-**The plan:** route the Studio through the spine with four contract additions and one move, make the inline-typed pattern a named, gated part of the contract, and add one design voice beside #3663's theme contract.
+**The plan:** route the Studio through the spine with four contract additions and one move, make the inline-typed pattern a named, gated part of the contract, and add one design voice beside #3663's palette contract.
 
 ## 2. Audit
 
@@ -127,23 +127,23 @@ The rest are catalogs and copy: nav, `/plugins`, the landing page, and the model
 
 ### 2.3 Fonts, sizes and colors, per plugin
 
-These are checked against `engineering/typography.md` (the 12 `--fs-*` roles) and the theme tokens.
+These are checked against `engineering/typography.md` (the 12 `--fs-*` roles) and the palette tokens.
 
 | Plugin | How it reads them | Defects |
 |---|---|---|
 | code (highlight.js) | CSS only: `--font-mono`, `--fs-body-compact`, `--code-*`, `--syntax-*` | none; this is the model |
 | sparks | CSS only: `--fs-meta` × 0.85, `--chart-catN` | uses the older `--chart-catN` names rather than `--cat-N-mark`; a named color `black` inside `light-dark()` |
-| math | `--warn` for errors (`math.render.js:142`), `--text-heading` from the component, display sizes in em (1.5, 1.75, 2.4) | KaTeX's own fonts, which no theme controls; sizes outside the `--fs-*` roles |
+| math | `--warn` for errors (`math.render.js:142`), `--text-heading` from the layout, display sizes in em (1.5, 1.75, 2.4) | KaTeX's own fonts, which no palette controls; sizes outside the `--fs-*` roles |
 | function-plot | CSS `var()`s, plus a probe of `--fs-meta` with a magic 45 | d3's `sans-serif` on the axes (#3664 open) |
 | mermaid | a JS table of about 96 colors and `--font-body`, with two readers | px literals 14, 18, 20 and 22, plus `14px !important` in its stylesheet. typography.md:325-330 keeps Mermaid "independent of the scale" on purpose; §5 proposes reversing that, which is the owner's call. The two readers treat a missing token differently: `#000000` on the CLI bake (`lattice.js:1795-1800`) and `''` in the preview, where the empty string is load-bearing because it makes a slow webview retry (`mermaid.hydrate.js:225-229`). The parity test feeds both one fake reader by design (`diagram-theme-parity.test.js:63,168`), so drift between the two real readers goes unchecked |
-| chart-family | role fonts in CSS; 29 px sizes in SVG units, scaled by `ctx.textScale` (`lib/transformers/chart-text-venue.js`, typography.md §"Chart text follows the venue"); a Node text-width table | the width table is keyed to the shipped fonts, not the theme's `--font-*` |
+| chart-family | role fonts in CSS; 29 px sizes in SVG units, scaled by `ctx.textScale` (`lib/transformers/chart-text-venue.js`, typography.md §"Chart text follows the venue"); a Node text-width table | the width table is keyed to the shipped fonts, not the palette's `--font-*` |
 | anima | `var()` strings resolved in `docs/src/lib/anima/backends/paint.ts:16` | a third color probe; a `#888888` fallback in site code |
 
 ## 3. Design: the Studio reaches plugins through the contract
 
 **The rule:** no code under `docs/src` names a plugin, and neither does `lib/core`, except the generic host modules. A surface reads generated tables and the host's markup (`data-lattice-hydrate`, `data-lattice-figure`, and the new `data-lattice-inline`). Every new field below is manifest DATA or a role module. The resolver checks each one, and `tools/build-plugin-registry.js` projects them into `studio.generated.mjs`, one table, so the Studio imports one thing.
 
-**The gate:** a new `checkPluginMigration` arm, `studioNamesPlugin`, run by the existing ownership gate in `npm test`. It is not a new CI job. It counts plugin names (taken from the manifests, never a hand list) in code lines under `docs/src/{components,lib,playground}` and `lib/core`, skipping comments and the catalog files it lists. It starts as a ratchet. Its baseline is whatever the gate counts on its first run, per name occurrence; the audit's 64 is a hand count per mechanism, so the gate's number will differ. The baseline must reach 0 by the last PR. An added name fails it, and so does a count the baseline still holds but the code no longer reaches.
+**The gate:** a new `checkPluginMigration` arm, `studioNamesPlugin`, run by the existing ownership gate in `npm test`. It is not a new CI job. It counts plugin names (taken from the manifests, never a hand list) in code lines under `docs/src/{layouts,lib,playground}` and `lib/core`, skipping comments and the catalog files it lists. It starts as a ratchet. Its baseline is whatever the gate counts on its first run, per name occurrence; the audit's 64 is a hand count per mechanism, so the gate's number will differ. The baseline must reach 0 by the last PR. An added name fails it, and so does a count the baseline still holds but the code no longer reaches.
 
 ### 3.1 `insert`, `label`, `editor`: what the Studio shows
 
@@ -339,7 +339,7 @@ VOICE.color = {
 }
 ```
 
-Each role is an `{ink, ground}` pair, and a unit test checks every pair against #3663's `contractPairs()`, which is keyed `ink|ground` exactly as `check-seam.js` keys it. That is the reuse (HARD RULE #15): the voice adds no second contrast list, and no library can paint a pair the theme never promised. **What it does not do:** it proves the voice table sits inside the contract. It does not prove what Mermaid actually paints. #3663's stated limit, that JS-set inks are reachable only by rendering, still stands, and its rendered-cell matrix (session C) remains the proof.
+Each role is an `{ink, ground}` pair, and a unit test checks every pair against #3663's `contractPairs()`, which is keyed `ink|ground` exactly as `check-seam.js` keys it. That is the reuse (HARD RULE #15): the voice adds no second contrast list, and no library can paint a pair the palette never promised. **What it does not do:** it proves the voice table sits inside the contract. It does not prove what Mermaid actually paints. #3663's stated limit, that JS-set inks are reachable only by rendering, still stands, and its rendered-cell matrix (session C) remains the proof.
 
 **Size: derived from the venue, not read as a token.** `--fs-meta` resolves to a container-relative `calc(N * cqi * --fs-scale * …)`. The CLI bake's `:root` regex has no layout and cannot turn that into the literal px Mermaid's `themeVariables` need. So size is not a token read. A text role names its `--fs-*` role (`tick → --fs-meta`, `title → --fs-h3`, …), and the px a library receives is that role's ratio times the venue factor the chart family already uses: `ctx.textScale` (`lib/transformers/chart-text-venue.js`, typography.md §"Chart text follows the venue"). One mechanism, already shipped and already documented, now shared with the libraries.
 
@@ -351,7 +351,7 @@ Each role is an `{ink, ground}` pair, and a unit test checks every pair against 
 - `pending`: the preview's load-bearing `''`, which keeps a slow webview retrying instead of painting black (`mermaid.hydrate.js:225-229`);
 - `missing`: a `voice/missing-token` diagnostic plus the contract's fallback, replacing the bake's silent `#000000`.
 
-A second parity test runs **both real readers** on rendered palettes, light and dark, across the themes. The existing fake-reader test stays: it checks the map, which is its stated job.
+A second parity test runs **both real readers** on rendered palettes, light and dark, across the palettes. The existing fake-reader test stays: it checks the map, which is its stated job.
 
 **What adapters may do:** read `ctx.voice` (bake and hydrate) for type and palette. A new ownership arm, `adapterReadsVoice`, refuses these in `lib/plugins/**` adapter JS:
 
@@ -364,14 +364,14 @@ It excludes `vendor/`, and it lists the reads that are layout measurement, not v
 
 **Sizes overturn a documented choice.** typography.md:325-330 keeps Mermaid "independent of the scale" on purpose, and :319 anchors KaTeX's em to the scaling container. Moving Mermaid's 14, 18, 20 and 22px onto `--fs-*` roles via `textScale` reverses the first. That is a canonical doc's meaning, so it is part of the owner's plan approval, not something a PR decides alone. KaTeX's em anchoring already follows the scale and stays.
 
-**Fonts:** a library never picks a face. KaTeX keeps its math faces (a math face is part of the notation, not a theme choice), declared once as `assets.fonts` with `role: "notation"`. Its surrounding text and error box take `voice.type.body`. d3's `sans-serif` is overridden through `voice.type.tick` (#3664's fix, folded in).
+**Fonts:** a library never picks a face. KaTeX keeps its math faces (a math face is part of the notation, not a palette choice), declared once as `assets.fonts` with `role: "notation"`. Its surrounding text and error box take `voice.type.body`. d3's `sans-serif` is overridden through `voice.type.tick` (#3664's fix, folded in).
 
 **Adapters that move onto it:**
 
 - `mermaid-theme-map.js` (its `MERMAID_VAR_MAP` becomes voice role → Mermaid key, and its px literals become `--fs-*` roles);
 - function-plot (its `--fs-meta` probe and the 45 go);
 - anima `paint.ts` (it moves with §3.5);
-- the chart family's text-width table, which becomes keyed by the theme's resolved face, not a shipped face name.
+- the chart family's text-width table, which becomes keyed by the palette's resolved face, not a shipped face name.
 
 **This changes exported bytes.** Mermaid at 14px moves to `--fs-meta`, and pie text moves to roles. So that PR stops for the owner's sign-off with dark and light renders of the diagram and chart galleries.
 
@@ -415,7 +415,7 @@ the fields of §3.1.
 `test/unit/plugins/migration-ratchet.test.js` and `checkPluginMigration` in the ownership gate. No new CI job. Its
 envelope, as built:
 
-- **Where:** code under `docs/src/{components,lib,playground}` and `lib/core`. Comments are blanked with TypeScript's
+- **Where:** code under `docs/src/{layouts,lib,playground}` and `lib/core`. Comments are blanked with TypeScript's
   scanner, so a `//` inside a string is not a comment. Tests, generated files, `.d.ts` and vendored `dist/` builds are
   exempt, and so are two catalogs: `docs/src/lib/nav.mjs` (the site's navigation) and
   `docs/src/lib/architect-knowledge.js` (the model's knowledge text).
@@ -424,8 +424,8 @@ envelope, as built:
   global. Each counts in four spellings: as itself (`'mermaid'`, `data-lang=mermaid`), as a camelCase prefix
   (`katexUrl`), inside a camelCase word (`ensureKatex`), and in CONSTANT_CASE (`KATEX_VOCABULARY`).
 - **Not counted:** a name right after a Markdown fence opener (```` ```mermaid ```` in a sample deck is authored content),
-  a name after `layout=` (a component), a capitalized name that is a JavaScript global (`Math`), and a name that is also a
-  component (`math` is `lib/layouts/math/math` too, so the bare word is ambiguous; the math plugin is counted through
+  a name after `layout=` (a layout), a capitalized name that is a JavaScript global (`Math`), and a name that is also a
+  layout (`math` is `lib/layouts/math/math` too, so the bare word is ambiguous; the math plugin is counted through
   `katex`). Plugins whose names are plain words and that bring no fence or library (`code`, `image`, `pills`, the
   inline kinds) are outside it: no static count can tell `'image'` the media kind from `'image'` the plugin. The inline
   kinds' own row in §2.1 is closed by its slices, not by this count.
@@ -454,7 +454,7 @@ As designed in §3.1, with three changes found while building it:
    a plot pairs with the `math` layout, and the chat has always drawn it on `content`.
 3. **The class stems read `drawn`, not `figureClasses`.** `render.figureClasses` is the drawn plugin's output class,
    counted as a selector by `drawnFigureClasses` at budget 0. Adding `functionplot` there would count the math
-   component's `.functionplot` rule; adding `katex` would count `lib/core`'s `.katex` selectors, which are S6's. So
+   layout's `.functionplot` rule; adding `katex` would count `lib/core`'s `.katex` selectors, which are S6's. So
    `code-shape.mjs` takes the browser-drawn fence names from `STUDIO_FENCES` (`drawn`), and `katex` stays a host
    typesetter stem beside `mjx` and `hljs` until S3's `assets` names it. **`door-attr.mjs` waits for S4:** the CLI's
    sanitizer page inlines it with exactly one import rewritten (`lib/packages/code-door-worker.js`,
@@ -506,7 +506,7 @@ As designed in §3.2, with these as-built details:
    to `assets`. Those names stay, and the ratchet keeps counting them.
 4. **Only the live previews link the sheet.** `buildSrcdoc` takes `pluginStyles`, an opt-in that the preview
    (`deck-render.js`) and the Playground's measuring frame set: the callers that passed `katexUrl` before. The Studio's
-   export capture, Print and the player's measuring frame never linked it and take their math faces from the theme
+   export capture, Print and the player's measuring frame never linked it and take their math faces from the palette
    (`ensureKatexFaces`), so they still do not, and their bytes cannot move through this change (the checker's finding).
 5. **#22: the guard stays at each sink.** The plan said the asset sheet would be sanitized at one call site. Built
    that way (once, where the sheet entered the Share export), the checker showed it was weaker: `splitKatexSheet`
@@ -610,9 +610,9 @@ was built:
    function-plot, math), excluding `vendor/`. One file is sanctioned at its exact count: `mermaid.draw-shim.mjs`, whose
    reads are @font-face descriptors and a hidden tooltip's base style. Measured: 20 on `main`, 0 after.
 8. **The second parity test.** `test/integration/voice/voice-reader-parity.test.js` runs the CLI's reader (lifted from
-   lattice.js by source) and the browser's (in Chromium, on the preview's `composeCss` cascade) on every theme's chain,
+   lattice.js by source) and the browser's (in Chromium, on the preview's `composeCss` cascade) on every palette's chain,
    on a light and a `_class: dark` slide, and compares the whole Mermaid theme and the voice's colors and faces: 33
-   themes, both modes, no difference. Breaking `writtenSide` turns it red.
+   palettes, both modes, no difference. Breaking `writtenSide` turns it red.
 9. **Not done here.** KaTeX's surrounding text and error box, and the `assets.fonts` `role: "notation"` declaration
    (§5 Fonts), belong to the inline slice (S6). anima `paint.ts` moves with anima (S7).
 
@@ -695,7 +695,7 @@ As §4 and §4.1 say, with one design point changed and these as-built details. 
    two `$` scanners; `test/unit/plugins/inline-contract.test.js` holds them to the engine over every shipped line.
    `detect.generated.mjs` gains `DETECT` (by plugin) and `QUERIES` (by question: `usedOutsideCode`, `blockOpener`).
 7. **The Studio's KaTeX paths became plugin paths.** `ensure-katex.ts` became `ensure-plugin-libraries.ts`, driven by
-   the manifest's new `assets.library`; the theme fetcher's KaTeX faces became each plugin's faces, found by the shared
+   the manifest's new `assets.library`; the palette fetcher's KaTeX faces became each plugin's faces, found by the shared
    file-name prefix of its font directory (`assets.generated.mjs` `faces`); the Webpage export inlines any plugin's sheet
    (`player-core`'s cap is now `pluginSheetCss`); Compose draws a math node with the host's `renderTyped`
    (`ctx.surface: "editor"`, MathML alone) instead of its own KaTeX. The ratchet's `katex` count is 0; the line's total

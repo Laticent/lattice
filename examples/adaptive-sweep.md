@@ -9,9 +9,9 @@ pagination: true
 
 # Adaptive by box, not by size.
 
-`Lattice · component adaptive sizing — sweep`
+`Lattice · layout adaptive sizing — sweep`
 
-Twelve more components, each rendered on a 9:16 frame. Every one reflows to the box it occupies — no size-specific variant was authored into the deck. Compare any slide against its landscape gallery: the structure changes, the type stays anchored.
+Twelve more layouts, each rendered on a 9:16 frame. Every one reflows to the box it occupies — no size-specific variant was authored into the deck. Compare any slide against its landscape gallery: the structure changes, the type stays anchored.
 
 ---
 
@@ -345,4 +345,4 @@ $$ M = \begin{pmatrix} 1 & 2 & 3 \\ 4 & 5 & 6 \end{pmatrix} $$
 
 `engineering/decisions/2026-06-18-component-adaptive-sizing.md`
 
-Nothing on these slides selected a size. The components did.
+Nothing on these slides selected a size. The layouts did.

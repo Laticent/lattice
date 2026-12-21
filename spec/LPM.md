@@ -76,8 +76,8 @@ lib/plugins/<name>/
                                     and a README.md), imported by its role modules
   vendor/                 optional  IN-TREE ONLY: the third-party libraries the plugin owns a
                                     copy of (its `payload.vendored` and `vendor`, §3.4)
-  kinds/<kind>/           optional  IN-TREE ONLY: component packages the plugin owns, one whole
-                                    component per folder, read and gated as a component (the
+  kinds/<kind>/           optional  IN-TREE ONLY: layout packages the plugin owns, one whole
+                                    layout per folder, read and gated as a layout (the
                                     chart-family plugin's 28 chart kinds)
 ```
 
@@ -754,7 +754,7 @@ inside the host's time budget for one paragraph.
 | Channel | May carry |
 |---|---|
 | In-tree (`lib/plugins/`) | every contribution |
-| Zip — the Studio Library, `lattice packages add` (later phase) | `styles`, `diagnostics` and `returns` (data `contributes`), and the top-level `icon` (data, drawn by the host); fence code and `inline` kinds only through the code-package door (consent pinned to the code's hash, its fence, its kinds with their slots and its declared return fields, in a versioned text both doors accept every listed version of, then a sandbox). Never `syntax`, `hydrate` (a pass least of all), `highlight`, `bake`, `payload`, `meta`, `extensionPoints`, or the in-tree-only `services`, `lint`, `providers`, `registers`, `data`, `codeRenderer`, `draw` and `hostApi` — and a zip COMPONENT cannot fill a slot either, because a filler is code — a `bake` runs with full Node privileges in the CLI's process, which no sandbox the door has can hold |
+| Zip — the Studio Library, `lattice packages add` (later phase) | `styles`, `diagnostics` and `returns` (data `contributes`), and the top-level `icon` (data, drawn by the host); fence code and `inline` kinds only through the code-package door (consent pinned to the code's hash, its fence, its kinds with their slots and its declared return fields, in a versioned text both doors accept every listed version of, then a sandbox). Never `syntax`, `hydrate` (a pass least of all), `highlight`, `bake`, `payload`, `meta`, `extensionPoints`, or the in-tree-only `services`, `lint`, `providers`, `registers`, `data`, `codeRenderer`, `draw` and `hostApi` — and a zip LAYOUT cannot fill a slot either, because a filler is code — a `bake` runs with full Node privileges in the CLI's process, which no sandbox the door has can hold |
 | npm, by an explicit list (later phase) | every contribution, after the license grant |
 
 An embedded or essential plugin's name is reserved.

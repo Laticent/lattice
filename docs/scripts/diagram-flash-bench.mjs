@@ -243,7 +243,7 @@ flowchart LR
 \`\`\`
 `,
 	// The class directive STAYS. Dropping it made the two arms differ in two things — the
-	// fence AND the `diagram` component's own layout — so the difference measured the wrong
+	// fence AND the `diagram` layout's own layout — so the difference measured the wrong
 	// thing. (An earlier version also claimed the two decks were "the same length"; they were
 	// 347 and 365 characters. Length is not the variable being held constant, the SHOWN slide
 	// and the slide count are, so the claim is gone rather than fixed.)

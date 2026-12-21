@@ -92,7 +92,7 @@ const RESUME = argv.includes('--resume');
 // new report. Seconds instead of a re-score, for a change to the computed arms only. Pass the
 // run's own --packs: the packed rows kept are the ones it names.
 const REARM = argv.includes('--rearm');
-// --ratchet <file>: compare the shipped split's per-component clip, unreadable and lost counts against a
+// --ratchet <file>: compare the shipped split's per-layout clip, unreadable and lost counts against a
 // committed baseline and exit 1 if any rose (tools/lib/fit-harness/ratchet.js). --bless <file>
 // writes the current counts as the baseline. Both apply after a run or a --rearm.
 const RATCHET = flag('ratchet', '');
@@ -106,7 +106,7 @@ const FIT_ARMS = [
   { name: 'fit-balanced', policy: { pack: 'balanced' } },
 ];
 
-// Every component gallery, the plugins' kinds included (tools/lib/fit-harness/sources.js).
+// Every layout gallery, the plugins' kinds included (tools/lib/fit-harness/sources.js).
 const sources = () => fitSources(ROOT, { corpus: CORPUS, only: ONLY, shard: SHARD });
 
 const squash = (s) => s.replace(/\s+/g, ' ').trim();
@@ -213,8 +213,8 @@ async function main() {
   const puppeteer = require('puppeteer');
   const executablePath = process.env.PUPPETEER_EXECUTABLE_PATH || process.env.CHROME_PATH || undefined;
   const browser = await puppeteer.launch({ headless: true, executablePath, args: ['--no-sandbox'] });
-  // Components whose manifest excludes `compact`: the clip rescue never applies to them.
-  // Every component, the plugins' kinds included (`loadAll`).
+  // Layouts whose manifest excludes `compact`: the clip rescue never applies to them.
+  // Every layout, the plugins' kinds included (`loadAll`).
   const noCompact = require('../lib/layouts').loadAll().filter((m) => (m.excludes || []).includes('compact')).map((m) => m.name);
   const cfg = { noCompact, verdictSrc: FIT_VERDICT_SRC, probeSrc: PROBE_SRC, ccSrc: CONTENT_CLIPPED_SRC, slidesSrc: DECK_SLIDES_SRC, clipSel: CLIP_CELL_SELECTOR, ignoreSel: IGNORED_CLIP_SELECTOR, bearerSel: IGNORED_BEARER_SELECTOR, tol: FRAME_TOLERANCE };
   const open = async (file) => {
@@ -544,7 +544,7 @@ function summarize(rows, run) {
     lines.push(`| ${size} | ${venue} | ${arm} | ${orig.length} | ${footerOnly} | ${clips.length} | ${unfix} | ${orig.filter(unreadableOnly).length} | ${orig.filter((r) => r.lost).length} | ${pages.length} | ${pages.filter((p) => p.fill < 0.4).length} | ${q(pages.map((p) => p.fill), 0.5)} | ${pct(mean(jank))} | ${pct(mean(flips))} | ${pct(mean(big))} | ${ms.length ? q(ms, 0.5) : 'n/a'} |`);
   }
   lines.push('', 'Perturbed slides count toward stability only; the per-cell counts are the original slides. `ms/slide` is the fit-first build in the page; today\'s split runs in the export and is not timed here, and the computed arms reuse the fit-first time, so do not compare it across arms.');
-  lines.push('', '**Arms.** `margin-M`: whole only with M of the content cell spare (natural content height; a slide with a drawing or no content cell falls back to plain fit). `hysteresis-E-X`: the authored slide is whole only with E spare; an edit keeps that decision unless it must change, and a split slide rejoins only with X spare. For the stateful arms, jank and pair flips measure edits FROM the authored state. `packed-K`: today\'s builders, K members a page; components with their own split recipe keep their pacing, so their packed rows equal today\'s. `packed-fit`: the most a page that still fits and still splits. `hybrid`: the hysteresis-10-20 decision, packed-fit pages when it splits. `hybrid-sticky`: the same, and an edit keeps its members a page while that fits. `hybrid-sticky-20-30`: the sticky hybrid on the hysteresis-20-30 decision. `elastic`: whole when it fits, whole with the `compact` spacing when that fits, today\'s split otherwise (stateless; no type size changes). `rescue-20-30`: the hysteresis-20-30 decision, with tightened spacing only for a slide that would otherwise clip. `rescue-0-30`: the same on hysteresis-0-30, with no entry margin (the owner\'s pick, §11). The rescue sets each spacing token to 0.75 of the slide\'s own and skips components that exclude `compact`. The packed arms appear only at boxes that split (not 16:9).');
+  lines.push('', '**Arms.** `margin-M`: whole only with M of the content cell spare (natural content height; a slide with a drawing or no content cell falls back to plain fit). `hysteresis-E-X`: the authored slide is whole only with E spare; an edit keeps that decision unless it must change, and a split slide rejoins only with X spare. For the stateful arms, jank and pair flips measure edits FROM the authored state. `packed-K`: today\'s builders, K members a page; layouts with their own split recipe keep their pacing, so their packed rows equal today\'s. `packed-fit`: the most a page that still fits and still splits. `hybrid`: the hysteresis-10-20 decision, packed-fit pages when it splits. `hybrid-sticky`: the same, and an edit keeps its members a page while that fits. `hybrid-sticky-20-30`: the sticky hybrid on the hysteresis-20-30 decision. `elastic`: whole when it fits, whole with the `compact` spacing when that fits, today\'s split otherwise (stateless; no type size changes). `rescue-20-30`: the hysteresis-20-30 decision, with tightened spacing only for a slide that would otherwise clip. `rescue-0-30`: the same on hysteresis-0-30, with no entry margin (the owner\'s pick, §11). The rescue sets each spacing token to 0.75 of the slide\'s own and skips layouts that exclude `compact`. The packed arms appear only at boxes that split (not 16:9).');
   lines.push('', chains.chainReport(rows));
   if (run.problems.length) lines.push('', '## Problems', '', ...run.problems.map((p) => `- ${p}`));
   return `${lines.join('\n')}\n`;

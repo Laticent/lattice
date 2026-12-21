@@ -3,13 +3,13 @@
  *
  * A score is the executed script for one slide under one delivery (`lib/core/delivery-score.mjs`):
  * every bound sentence, its act, the unit it names, and what the delivery's style asks. One golden
- * file per chart component, holding all three deliveries side by side, from the first slide of the
- * component's gallery.
+ * file per chart layout, holding all three deliveries side by side, from the first slide of the
+ * layout's gallery.
  *
  * WHY. Three rounds of Guide fixes each broke a delivery or a chart the fix was not about, and
  * nothing caught it before a person played the deck. With the scores committed, every such change
  * is a diff a reviewer sees: a change to one delivery's style file moves only that delivery's
- * column, a change to one component's scene moves only that component's file.
+ * column, a change to one layout's scene moves only that layout's file.
  *
  * Re-bless deliberately, in the same PR as the change it records:
  *   UPDATE_DELIVERY_SCORES=1 node --test test/unit/core/delivery-scores.test.js
@@ -48,7 +48,7 @@ test.before(async () => {
 	({ score } = await import('../../../lib/core/delivery-score.mjs'));
 });
 
-// Every component whose own gallery binds a sentence is scored. One that binds nothing yet (a
+// Every layout whose own gallery binds a sentence is scored. One that binds nothing yet (a
 // list, a statement: step 3 of the storyboards note binds them) must not carry a golden, so a
 // narrator that stops binding cannot leave a stale score passing.
 for (const m of loadAll()) {
@@ -72,7 +72,7 @@ for (const m of loadAll()) {
 
 // THE ARCHETYPE SCORES (storyboards step 4, engineering/decisions/2026-09-27-guide-storyboards.md
 // §9): one golden per archetype, all three deliveries side by side, so the storyboard of every
-// structure is pinned, prose included. Each is played by the archetype's first component (by name)
+// structure is pinned, prose included. Each is played by the archetype's first layout (by name)
 // whose gallery binds a slide: through its chart narrator when it has one, else through the
 // narration builder's bindings over the rendered slide (`bindingRefsFor`), which is what Present
 // and the export play on a prose, list or table slide.
@@ -118,7 +118,7 @@ for (const archetype of ARCHETYPE_NAMES) {
 				break;
 			}
 		}
-		assert.ok(played, `archetype ${archetype}: no component's gallery binds a slide`);
+		assert.ok(played, `archetype ${archetype}: no layout's gallery binds a slide`);
 		const { m, script } = played;
 		const actual = { component: m.name, ...Object.fromEntries(DELIVERIES.map((d) => [d, score(script, gestureOf(m), d)])) };
 		const file = path.join(GOLDEN_DIR, 'archetypes', `${archetype}.json`);

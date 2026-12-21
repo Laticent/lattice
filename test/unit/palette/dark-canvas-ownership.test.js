@@ -5,7 +5,7 @@
  * `section.dark` paints the deck-wide canvas at (0,1,1). A frame that paints its
  * OWN section canvas does so at the same specificity, so at equal specificity the
  * CASCADE FALLS BACK TO SOURCE ORDER and whichever is declared later wins. Every
- * component stylesheet is bundled BEFORE base.modifiers.css — so without an
+ * layout stylesheet is bundled BEFORE base.modifiers.css — so without an
  * exemption the deck-wide canvas wins and the frame loses the surface it drew for
  * itself. That shipped: under `color-mode: dark`, `divider` lost its vertical
  * spectrum rail and `title`/`closing` lost `--bg-inverse`.
@@ -153,7 +153,7 @@ test('the exemption list carries no class that stopped painting', () => {
   // of WHICH frames own their canvas, and a reader who cannot trust it has to
   // re-derive it. The previous revision checked staleness by looking for
   // `lib/layouts/<bucket>/<name>/<name>.styles.css`, which no cover has — all
-  // five are declared inside their PARENT component's sheet — so five of the nine
+  // five are declared inside their PARENT layout's sheet — so five of the nine
   // entries, the majority, sat outside the check that was advertised as covering
   // both directions. Reading the bundle, every entry is visible.
   const { darkRule, painters } = readBundle();

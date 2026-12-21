@@ -76,7 +76,7 @@ export function init(d: ChatAgentDeps): Promise<void> {
 }
 
 // The agent's static system prompt, memoized on the catalog it indexes: the catalog
-// arrives once per page (or once more when a local component is saved), and a byte-stable
+// arrives once per page (or once more when a local layout is saved), and a byte-stable
 // prefix is what lets the 1h cache breakpoint hit turn after turn.
 let agentSystemMemo: { catalog: unknown[]; text: string } | null = null;
 function agentSystem(catalog: unknown[]): string {

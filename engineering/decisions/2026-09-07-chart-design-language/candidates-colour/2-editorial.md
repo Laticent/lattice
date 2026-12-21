@@ -45,13 +45,13 @@ through the real token chain — `var()`, `light-dark()`, `color-mix(in oklab, �
 working slots (the gate exempts 7–8), pairing each slot with the next (1↔2 …
 5↔6) and reporting the **minimum** adjacent distance per row.
 
-**The axis is one theme FILE per row, not "palette × canvas".** In this repo a
+**The axis is one palette FILE per row, not "palette × canvas".** In this repo a
 dark scheme is usually its own file (`palettes/ardesia-dark.css`,
-`palettes/brina-dark.css`), so the twelve rows below are twelve theme files, named
+`palettes/brina-dark.css`), so the twelve rows below are twelve palette files, named
 in full. Twelve rows, twelve files — every count in this section is derived from
 this table and nothing else.
 
-| Theme file | INK adjacent | 82% SOLID adjacent | 24/40% TINT adjacent |
+| Palette file | INK adjacent | 82% SOLID adjacent | 24/40% TINT adjacent |
 |---|---|---|---|
 | `onyx.css` (light) | 0.094 | 0.149 | 0.044 |
 | `onyx-dark.css` | 0.183 | 0.151 | 0.071 |
@@ -70,7 +70,7 @@ this table and nothing else.
 these twelve rows were chosen to span the range and include the worst case. The
 resolution script is committed beside this design as
 `engineering/decisions/2026-09-07-chart-design-language/measure-tiers.mjs`, takes
-the theme file list as its argument, and prints exactly these columns, so any
+the palette file list as its argument, and prints exactly these columns, so any
 reader can widen the sample and re-derive every count below.
 
 ### What the numbers license, and what they do not
@@ -216,7 +216,7 @@ as incoherence are worth restating accurately, because the fix differs:
 - **`bar`'s zero rule is not bar's.** `.cart-zero` is family chrome for every
   Cartesian member and is deliberately `color-mix(in oklab, var(--text-body)
   42%, transparent)` — the file says why: it is the reference the marks are read
-  against, so it must survive a theme that softens the grid to nothing. That is
+  against, so it must survive a palette that softens the grid to nothing. That is
   a role distinction, not a drift. It stays.
 
 ### The other three interactions, each as a rule
@@ -304,7 +304,7 @@ what the data says — but everything around them belongs to the figure.
 | Framing text | eyebrow in `--chart-figure-hue` ink; caption hairline tinted |
 
 **Rule F2 — the figure hue is never a categorical slot the chart is using.**
-`--chart-figure-hue` defaults to the theme's `--brand-accent`, not to
+`--chart-figure-hue` defaults to the palette's `--brand-accent`, not to
 `--chart-cat-1-hue`. Slot 1 is the hue a one-group member spends — a
 single-series bar, bullet or map — and defaulting the ground, gridlines, ticks
 and axis titles to that same hue puts the furniture in the datum's color, which
@@ -326,7 +326,7 @@ as a mark, the result changes the design.
 **Rule F3 — the ink is re-solved on the ground.** `--chart-cat-N-ink` is solved
 to AA against `--bg`. `spread` moves that canvas, so labels, values and
 conversion figures on the ground, and any `--cat-on-fill` surface sitting on it,
-must be re-resolved at 4% and 7% across the theme set and the worst case stated.
+must be re-resolved at 4% and 7% across the palette set and the worst case stated.
 The ground percentage is bounded by that measurement, not by taste. **This is
 owed, not done.**
 
@@ -471,7 +471,7 @@ counts mark-level levers only.
 **`word-cloud` is the honest floor of this design, and it is a floor by
 construction rather than by neglect.** Its words are already in the ink register.
 Repainting them at the 82% solid would move solved text onto the tier measured as
-failing AA in 117 of 224 theme × mode × slot combinations, so no paper may touch
+failing AA in 117 of 224 palette × mode × slot combinations, so no paper may touch
 their color. Because stripping E and F leaves it at **zero** mark-level levers, it
 is given one of its own: a **weight cycle** — `folio` sets the words at the type's
 standard weights, `survey` one step lighter with tabular figures for any count,

@@ -3,19 +3,19 @@
 ## The gallery decks
 
 Three top-level decks survive in `examples/` after the docs refactor.
-Per-component prose lives in `lib/layouts/<name>/<name>.manifest.json`
-and is rendered into `<name>.gallery.pdf` per component.
+Per-layout prose lives in `lib/layouts/<name>/<name>.manifest.json`
+and is rendered into `<name>.gallery.pdf` per layout.
 
 **The isolation rule reaches the two HAND-CURATED decks below, and only
 those.** The third, `examples/data-viz-gallery.md`, is GENERATED from the live
 chart + math manifests by `tools/build-showcase-galleries.js`, and
 `test/unit/tools/showcase-galleries.test.js` blocks every PR on it matching the
-generator. So a new chart component **must** land in that deck in the same
+generator. So a new chart layout **must** land in that deck in the same
 change (a later graduation commit turns CI red, the opposite of HARD RULE #8).
 Regenerate with `npm run build:showcase-galleries`; never hand-edit it.
 
 **Regression baseline** — page counts asserted in CI (each test file
-inlines its expected count; the 58 per-component galleries derive
+inlines its expected count; the 58 per-layout galleries derive
 theirs from `expectedGallerySlideCount(manifest)`):
 
 | Deck | npm script | Slides |
@@ -37,7 +37,7 @@ asserted (but still long-running and shared):
 **Every branch whose change a human can SEE ON A SLIDE ships a per-feature
 demo deck** (HARD RULE #9): a small, focused deck reviewers open from the PR
 body. The trigger is the rendered surface, not the word "feature": a layout,
-modifier, token, theme or chart change owes one; tooling, infra, export
+modifier, token, palette or chart change owes one; tooling, infra, export
 plumbing and docs work that renders no new or changed slide surface owes its
 evidence in the PR body instead. It is independent of the six long-running
 decks.
@@ -112,8 +112,8 @@ for every change. The preview tool auto-detects scope from
 |---|---|---|
 | **L0** | tests, docs, manifest, README | nothing |
 | **L1** | one deck source, one `example.md` | that deck only |
-| **L2** | per-component CSS or transform | every deck using the component |
-| **L3** | shared CSS, engine, theme | all decks; top 5 diffs surfaced |
+| **L2** | per-layout CSS or transform | every deck using the layout |
+| **L3** | shared CSS, engine, palette | all decks; top 5 diffs surfaced |
 
 It prints file paths (PDFs and per-page diff PNGs); `SendUserFile` each
 one, and the user reviews them in chat with no commit or push.

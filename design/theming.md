@@ -4,7 +4,7 @@ How to author a new palette for Lattice. Covers the CSS variable contract
 and the categorical-token taxonomy.
 
 > **Who owns what?** This file is the *how*. For the boundary — what the engine
-> owns versus a theme, a deck, and a consumer like the docs site or the Studio —
+> owns versus a palette, a deck, and a consumer like the docs site or the Studio —
 > see `engineering/decisions/2026-08-09-color-theme-ownership.md`.
 
 > **First time here?** Start with `palettes/README.md` — it's the
@@ -17,7 +17,7 @@ and the categorical-token taxonomy.
 
 A palette is one CSS file plus one small manifest. `palettes/<name>/<name>.manifest.json`
 declares the palette's **identity and role** — which picker group it belongs to,
-which canvases it has a real face for, which theme it extends — and carries no
+which canvases it has a real face for, which palette it extends — and carries no
 token names or values at all; those live in the CSS, and every gate proves the
 declaration against it. Field reference: `palettes/theme.schema.json`. The rest of
 this section is the CSS.
@@ -64,7 +64,7 @@ per-palette CSS rules are needed.
 
 See `engineering/decisions/2026-05-12-diagram-tokens.md` for the architectural
 rationale (why no `themeCSS` init parameter, why role-named tokens, why
-contrast is asserted in the theme contract, `lib/palette/contract.js`).
+contrast is asserted in the palette contract, `lib/palette/contract.js`).
 
 ## The variable contract
 
@@ -108,7 +108,7 @@ else: a fill never carries text in a fixed color — it carries text in its
 | **Bold** | `--accent` | `--on-accent` (**all text**, including eyebrows and labels), `--on-accent-secondary` (muted chrome only — running header/footer), `--on-accent-ghost` (chrome / divider), `--on-accent-watermark` (backdrop glyph) | Loud, attention-pulling — verdict bar, corner tags, timeline nodes, the split-panel rail |
 | **Soft** | `--accent-soft` | `--on-accent-soft` (emphasis + border); `--accent-soft-body` (body prose, = canvas `--text-body`) | Quiet, recommended-option surfaces — verdict-grid winner, compare-prose transition & matrix outcome cells |
 
-The **bold** ink is the single curated value `--on-accent`: each theme tunes it
+The **bold** ink is the single curated value `--on-accent`: each palette tunes it
 for AAA contrast against *its* `--accent` in both modes, and the three muted
 tiers derive from it by opacity (so overriding `--on-accent` alone re-tunes the
 whole rail).
@@ -146,12 +146,12 @@ for the authoring contract.
 | `--pass` | Success indicator (badges, checkmarks) |
 | `--fail` | Failure indicator |
 | `--warn` | Warning indicator |
-| `--pass-bg`, `--fail-bg`, `--warn-bg` | Tinted backgrounds for badges. An ALPHA tint (`color-mix(… N%, transparent)`), so the ground follows whatever surface it lands on — a component that needs a ground independent of its tile mixes its own opaque one instead (see `--kpi-{pass,warn}-pill-bg`) |
+| `--pass-bg`, `--fail-bg`, `--warn-bg` | Tinted backgrounds for badges. An ALPHA tint (`color-mix(… N%, transparent)`), so the ground follows whatever surface it lands on — a layout that needs a ground independent of its tile mixes its own opaque one instead (see `--kpi-{pass,warn}-pill-bg`) |
 
 ### Dark variant (slide reskin)
 
 There are no separate dark tokens. Every surface and ink token is a `light-dark()` pair that carries its dark value
-inside it, so a `dark` slide (or a `-dark` theme, which flips `color-scheme`) resolves every pair to its dark side
+inside it, so a `dark` slide (or a `-dark` palette, which flips `color-scheme`) resolves every pair to its dark side
 (spec/PALETTE-1.0.md §4.2). The `--scheme-dark-*` inputs that used to feed the pairs left with THEME 1.0.
 
 ### Authoring paths
@@ -163,7 +163,7 @@ There are four ways to get a dark canvas:
 | Whole deck dark (or light) | `color-mode: dark` (or `color-mode: light`) — the first-class key; pins the canvas on every surface (`section.dark { color-scheme: dark }` on every slide). |
 | Follow the viewer's OS preference | `color-mode: system` — `section.color-system { color-scheme: light dark }`, so `light-dark()` resolves per `prefers-color-scheme`. |
 | Adopt the host (site toggle / reader's OS) | `color-mode: inherited` — `section.color-inherited { color-scheme: inherit }` takes the host's mode. |
-| Whole deck dark, simplest theme swap | `palette: cuoio-dark` (or `indaco-dark`) — a 3-line wrapper pinning `:root{color-scheme:dark}`. |
+| Whole deck dark, simplest palette swap | `palette: cuoio-dark` (or `indaco-dark`) — a 3-line wrapper pinning `:root{color-scheme:dark}`. |
 | Single slide on an otherwise-light deck | `<!-- @meta{class=dark} -->` on that slide — flips just that section. |
 
 `color-mode:` is the deck-wide color setting, typo-checked, and the only one offering `system` /
@@ -180,7 +180,7 @@ Each palette declares surface tokens like
 at every use site based on the computed `color-scheme` of the element:
 
 - At `:root` scope, the deck-wide author override (`style:` directive or
-  variant theme) sets the scheme; every section inherits.
+  variant palette) sets the scheme; every section inherits.
 - At section scope, `section.dark { color-scheme: dark }` overrides
   inheritance for that one element and its descendants.
 - Inside Mermaid SVGs, `light-dark()` doesn't propagate cleanly because
@@ -189,12 +189,12 @@ at every use site based on the computed `color-scheme` of the element:
   palette's declared color-scheme before passing colors to Mermaid's
   themeVariables, so dark variants render dark diagrams and light decks
   render light diagrams. Author-flipped decks via `style:` still need the
-  matching theme variant if they care about diagram color (the variant
+  matching palette variant if they care about diagram color (the variant
   is the only signal the palette parser sees).
 
 ### Syntax roles (code highlighting)
 
-A theme colors code through **role** tokens, never highlight.js class names: the code plugin's
+A palette colors code through **role** tokens, never highlight.js class names: the code plugin's
 stylesheet (`lib/plugins/code/code.styles.css`) maps each `.hljs-*` class onto a role. The ten
 required roles are `--syntax-comment`, `--syntax-keyword`, `--syntax-builtin`, `--syntax-number`,
 `--syntax-constant`, `--syntax-string`, `--syntax-entity`, `--syntax-type`, `--syntax-variable`
@@ -271,13 +271,13 @@ contrast contract** (#1022,
 `checkCatContrast` in `tools/check-ownership.js` gates **four of these** — ① (mark
 vs `--bg`), ③ (ink vs fill), ④ (on-canvas ink vs both slide surfaces), and the
 anti-collapse floor. Layers ①, ③ and anti-collapse are the *hue* contract and run
-over every hue-based theme, both modes, with a11y-* exempt (they separate by
+over every hue-based palette, both modes, with a11y-* exempt (they separate by
 luminance + texture, not hue). Layer ④ is about legibility rather than hue, so **no
 palette is exempt** — it runs over all 32, a11y included. Layer ② (fill vs `--bg`)
 is a *design intention* the ① border makes safe, not a machine-checked number.
 The shipped values are regenerated per
-theme by a deterministic recipe from each theme's own hues — not copied from a
-proposal deck. To start a new theme, copy a shipped fill/mark block (indaco / cuoio)
+palette by a deterministic recipe from each palette's own hues — not copied from a
+proposal deck. To start a new palette, copy a shipped fill/mark block (indaco / cuoio)
 and re-hue it (the `new:theme` scaffold does this for you).
 
 **Paired ink** (flips with the fill tier):
@@ -288,7 +288,7 @@ and re-hue it (the `new:theme` scaffold does this for you).
   fixed dark hex fails `checkCatContrast` in dark mode.
 - `--on-cat-edge` — the ink on every `--cat-N-edge`. Also flips:
   `light-dark(#FFFFFF, <dark>)` (white on the deep light mark, dark on the
-  pale dark mark). Warm-palette themes can use a cream off-white for the
+  pale dark mark). Warm palettes can use a cream off-white for the
   light-mode value. A palette that pins its categorical tier to one scheme must
   pin this ink to a fixed hex too — an inherited `light-dark()` pair flips under a
   per-slide `@meta{class=dark}` while the pinned chips stay put, which is how the
@@ -300,7 +300,7 @@ and re-hue it (the `new:theme` scaffold does this for you).
 - A band, card tag, pill, badge or bar in a category's color paints `--cat-N`
   with `--on-cat` ink: the strong solid every chart bar and slice of category N
   paints, in both modes, so a `decision` tag and the matching bar are one color.
-  The theme gate (`test/unit/palette/theme-gate.test.js`, PALETTE-1.0 §4.3) holds
+  The palette gate (`test/unit/palette/theme-gate.test.js`, PALETTE-1.0 §4.3) holds
   `--on-cat` on every `--cat-N` at 4.5:1 and every `--cat-N` at 3:1 off the slide.
   Consumers: `decision` tags and bands, `list-steps capsule` pills, `roadmap`
   pills. Keep `-edge` for the border
@@ -327,7 +327,7 @@ and re-hue it (the `new:theme` scaffold does this for you).
   `var(--cat-N-text, var(--cat-N-edge))` — at every consumer. That spelling is the
   contract, not a decoration: `lib/base/base.tokens.css` declares **no** `:root`
   default for this tier. The original reason was an ordering hazard — the emulator's
-  export bundle concatenated the theme *before* the base (`lattice.js`,
+  export bundle concatenated the palette *before* the base (`lattice.js`,
   `paletteCSS + layoutCSS`), so a base default won on equal specificity and silently
   reverted every curated ink to its mark on the PDF path; measured in Chromium, the
   curated `#006D70` became the mark `#008386`. **#1527 flipped that concat**, so the
@@ -352,22 +352,22 @@ and re-hue it (the `new:theme` scaffold does this for you).
   least distance that works. `derive-cat-ink --check` runs in the build, so a
   hand-edit or a re-hued mark cannot leave the two out of step.
 
-**Texture adoption (optional).** A monochrome (onyx) or CVD-safe theme that
+**Texture adoption (optional).** A monochrome (onyx) or CVD-safe palette that
 can't separate categories by hue declares 12 `--cat-N-texture:
 url(#latt-<set>-N)` tokens, and every categorical diagram fills with a
 repeating pattern instead of flat color. Undeclared = flat color,
 byte-identical. See `engineering/textures.md`.
 
-**Diagram colors: none.** A theme declares no Mermaid color. The Mermaid
+**Diagram colors: none.** A palette declares no Mermaid color. The Mermaid
 plugin names the colors it uses as plain aliases of the core roles above
 (`--mermaid-stroke` is `--muted-mark`, `--mermaid-line` is `--text-heading`,
 the containment boxes are a 5% wash of `--text-heading` over what is under them; the full
-table is in `engineering/mermaid.md` §Colors). A theme MAY declare a
+table is in `engineering/mermaid.md` §Colors). A palette MAY declare a
 `--mermaid-*` token to tune its diagrams; its `:root` wins over the plugin's.
 
-**Quadrant chart** is now a native chart-family component, not a mermaid
+**Quadrant chart** is now a native chart-family layout, not a mermaid
 diagram — it draws from the chart-family's own `--catN-*` spectrum (tunable
-per theme via `--cat-N`) and no longer uses theme-defined
+per palette via `--cat-N`) and no longer uses theme-defined
 `--c-quadrant-*` slot tokens. See `lib/plugins/chart-family/kinds/quadrant/`.
 
 ### Chart-family palette (`--cat-N`, the status solids)
@@ -385,8 +385,8 @@ the engine-wide `--cN` accents:
   gantt bar is categorical, its section's color; its status is the
   outline, `engineering/mermaid.md`.)
 
-Both ship a canvas-aware Apple-hue **default**, so an untuned theme gets a
-working chart palette for free. A theme **curates** charts to its own
+Both ship a canvas-aware Apple-hue **default**, so an untuned palette gets a
+working chart palette for free. A palette **curates** charts to its own
 character by setting the override hooks at `:root`, each a
 `light-dark(lightCanvasVivid, darkCanvasVivid)` pair:
 
@@ -394,13 +394,13 @@ character by setting the override hooks at `:root`, each a
 |---|---|
 | `--cat-1` … `--cat-12` | the 12 STRONG category solids: a bar, a line, a box under white `--on-cat` (7:1 light, 4.5:1 dark), 3:1 off the slide. Slots 9–12 were seeded once by `tools/curate-chart-solids.js` and are curated like 1–8 |
 | `--cat-neutral` | the solid for a mark with no category or status (a deferred node, a neutral bar) |
-| `--pass` / `--warn` / `--fail` / `--info` / `--mute` | the 5 status INKS — base tokens every theme curates, not chart-only hooks; `--info` and `--mute` are also their own fills |
+| `--pass` / `--warn` / `--fail` / `--info` / `--mute` | the 5 status INKS — base tokens every palette curates, not chart-only hooks; `--info` and `--mute` are also their own fills |
 | `--pass-mark` / `--warn-mark` / `--fail-mark` | the light-face status FILLS (the dark face uses the ink); see `base.tokens.css` § STATUS, IN TWO JOBS |
 | `--on-cat` | the ink on a CATEGORY fill and the neutral: white (near-black on an `a11y-*` dark face) |
-| `--on-mark` | the ink on a STATUS fill where a theme curates no triplet: the same white as `--on-cat` in every shipped theme |
-| `--on-pass-mark` … `--on-mute-mark`, `--pass-edge` … `--mute-edge`, `--pass-vivid-edge` … `--info-vivid-edge` | THE STATUS TRIPLET: the ink on each status fill and its border. A brand theme sets them: on light its paper and the fill itself, on dark the one ink `--on-mark` and the status ink `--X`; unset, they default to `--on-mark` and the status ink `--X` (engineering/decisions/2026-11-16-status-triplets.md; solve with `node tools/curate-status-triplets.js`) |
+| `--on-mark` | the ink on a STATUS fill where a palette curates no triplet: the same white as `--on-cat` in every shipped palette |
+| `--on-pass-mark` … `--on-mute-mark`, `--pass-edge` … `--mute-edge`, `--pass-vivid-edge` … `--info-vivid-edge` | THE STATUS TRIPLET: the ink on each status fill and its border. A brand palette sets them: on light its paper and the fill itself, on dark the one ink `--on-mark` and the status ink `--X`; unset, they default to `--on-mark` and the status ink `--X` (engineering/decisions/2026-11-16-status-triplets.md; solve with `node tools/curate-status-triplets.js`) |
 
-The `var()` indirection means a theme always wins, and it need only set the
+The `var()` indirection means a palette always wins, and it need only set the
 slots it wants to flavor.
 
 ### The two ramps (`--seq-N`, `--div-N`)
@@ -412,15 +412,15 @@ fill for each, and four text tiers, so nothing mixes at render time (spec/PALETT
 |---|---|
 | `--seq-1` … `--seq-9`, `--on-seq-1` … `--on-seq-9` | the sequential ramp, near the page to deep, and the ink solved for each step; the heatmap paints 1, 3, 5, 7, 9 |
 | `--div-1` … `--div-9`, `--on-div-1` … `--on-div-9` | the diverging ramp: 1 the negative end, 9 the positive end, 5 the neutral middle. The ends are two real hues of the palette's own (two categories, else its fail and pass marks), never a gray, at one chroma; mirrored steps stand apart. A palette with no two hues (the grayscale a11y set, the print band) gets the lightness ramp: light below the middle, dark above it |
-| `--seq-empty`, `--div-empty` | each ramp's "no data" fill: a map's land and a heatmap's empty cell. Every step clears its ramp's empty fill by 1.25:1; `--div-empty` clears the page by 1.15:1. A component never signals "no data" by color alone: the map and the heatmap draw a dotted edge on it |
+| `--seq-empty`, `--div-empty` | each ramp's "no data" fill: a map's land and a heatmap's empty cell. Every step clears its ramp's empty fill by 1.25:1; `--div-empty` clears the page by 1.15:1. A layout never signals "no data" by color alone: the map and the heatmap draw a dotted edge on it |
 | `--seq-text-1` … `--seq-text-4` | the ramp's hue as words on the page (a word cloud's weights), 4.5:1 on `--bg` and `--bg-alt` |
 
 One algorithm builds them all (`lib/palette/ramps.js`), and `node tools/curate-chart-solids.js --ramps` commits the hex
 into a marked `RAMPS` block (the print band: `tools/derive-chart-cat-ink.js`). Never hand-edit a step:
 `test/unit/palette/ramps.test.js` holds every property and that the block is what the algorithm builds.
 
-**The per-theme curation rationale — the shared "port categoricals, reuse
-status" recipe, and how each curated theme expresses it on its own
+**The per-palette curation rationale — the shared "port categoricals, reuse
+status" recipe, and how each curated palette expresses it on its own
 hue-or-value axis (cuoio by warm hue, onyx by *value* not hue, indaco by cool
 hue + a curated crimson `fail`) — lives in
 `design/chart-palette.md`.** This section is
@@ -443,14 +443,14 @@ Mermaid's gantt states and sequence notes read core roles through the
 plugin's aliases: a task in progress `--warn-mark` edged `--warn`, a
 finished task `--mute-mark` edged `--mute`, a critical task `--fail-mark`
 edged `--fail`, each with `--on-mark` text, the today line `--warn`, a note `--bg-alt`. Mermaid's
-parse-error box draws from `--fail` over `--bg-alt`. No theme declares them.
+parse-error box draws from `--fail` over `--bg-alt`. No palette declares them.
 
 
 ## Color-vision-deficiency (a11y) palettes
 
 Four shipped palettes re-tune the **categorical** hues (`--c-*` / `--cat-*`) so
 adjacent series stay distinguishable under the common color-vision deficiencies,
-selectable the same way as any theme (`palette: a11y-deuteranopia`) and offered in the
+selectable the same way as any palette (`palette: a11y-deuteranopia`) and offered in the
 docs-site palette picker:
 
 | Palette | Targets |
@@ -491,7 +491,7 @@ of a column; tasks and events stack *below* it on the slide canvas
 `--bg` is virtually invisible, so the rule collapses. These diagrams
 follow the **tile-per-element** pattern — events inherit their period's
 `--cat-N-pale` fill via the `.section-N` rule, with `--mermaid-stroke` (the
-theme's `--muted-mark`) providing the card outline against the white canvas.
+palette's `--muted-mark`) providing the card outline against the white canvas.
 
 | Diagram | Structure | Pattern |
 |---|---|---|
@@ -530,18 +530,18 @@ It is generated per palette by `tools/derive-cat-ink.js` from that palette's own
 marks — hue and chroma held, lightness solved — and gated against `--bg`, `--bg-alt`
 and the print band. Re-hue a mark, re-run the generator, commit the block. The
 solve itself lives in `lib/palette/cat-ink.js`, shared with the Studio's generator so
-a derived theme carries the tier too; the tool owns the FILE half (which palettes
+a derived palette carries the tier too; the tool owns the FILE half (which palettes
 get a block, how it is spliced in) and runs the solve in strict mode.
 
 Colors that ignore the tier split:
 
 - **Diagram strokes and lines** (`--mermaid-stroke`, `--mermaid-line`): the
-  Mermaid plugin's aliases of `--muted-mark` and `--text-heading`, so a theme
+  Mermaid plugin's aliases of `--muted-mark` and `--text-heading`, so a palette
   tunes them through those roles.
 
 Every text-bearing token must clear WCAG AA (4.5:1) against the surface
 it appears on, in both light and dark mode. The promised pairs live in
-one list, the theme contract (`lib/palette/contract.js`), and
+one list, the palette contract (`lib/palette/contract.js`), and
 `test/unit/palette/theme-contract.test.js` scores all of it on every shipped
 palette; new palettes inherit the assertion automatically. Decorative tokens (borders, hairlines, muted chrome,
 spectrum gradient) are WCAG-exempt.
@@ -571,13 +571,13 @@ The current overrides cover:
   this lands on the pale band, but the column section colors need
   explicit overrides to stay distinct per column.
 - **C4** — uses hardcoded C4-Plant colors. The override repaints person,
-  system, container, component fills to pale brand tints. Note: C4 emits
+  system, container, layout fills to pale brand tints. Note: C4 emits
   some elements with inline `fill=` attributes that CSS selectors can
   reach but only with `!important` and high specificity.
-- **Radar** — no per-curve theme variables. Override forces saturated
+- **Radar** — no per-curve palette variables. Override forces saturated
   blue + saturated orange curves with semi-transparent fills, plus
   pale-blue concentric grid (the default is gray).
-- **Venn** — no per-set theme variables. Override forces three pale
+- **Venn** — no per-set palette variables. Override forces three pale
   fills at full opacity, navy borders, and dark text on labels (which
   Mermaid otherwise tints with the set color).
 - **Ishikawa** — internal palette baked in. Override forces pale branch
@@ -714,24 +714,24 @@ Two checks worth running:
 
 **Contrast** is gated in layers — know which one covers your new palette:
 
-- **The theme contract** (`lib/palette/contract.js`) is the one list of pairs a
+- **The palette contract** (`lib/palette/contract.js`) is the one list of pairs a
   palette owes: the slide-surface pairs (heading, body, status ink, accent-soft
   on the canvas and card), the categorical slots, and the card-tag pairs, each
   with its bar. `test/unit/palette/theme-contract.test.js` scores every pair on
-  **every** shipped theme, in **both** modes, as a ratchet: the misses that
+  **every** shipped palette, in **both** modes, as a ratchet: the misses that
   ship today are frozen in `theme-contract.baseline.json`, and any new one fails.
   It also carries the families other gates enforce in depth: the categorical
   inks on both canvases, code text and the syntax colors on the code panel, and
   the containment tier.
 - **The seam gate** (`npm run check:seam`, `tools/check-seam.js`) checks the
-  other side: every text ink a component writes must be a pair the contract
+  other side: every text ink a layout writes must be a pair the contract
   promises *as text*. A pair promised only as a graphic (a `--cat-N-edge` at
   3:1) fails when it inks text. A rule whose ground the CSS cannot show is a
   rendered cell, never a pass. `test/unit/palette/seam.test.js` runs it as a
-  ratchet over `seam.baseline.json`. So a component that needs a new pair
-  extends the contract, and every theme then owes it.
+  ratchet over `seam.baseline.json`. So a layout that needs a new pair
+  extends the contract, and every palette then owes it.
 - `test/unit/palette/theme-surface-aa.test.js` drives `tools/contrast-audit.js`
-  (the same surface pairs, each theme's default side) across all themes.
+  (the same surface pairs, each palette's default side) across all palettes.
 - Your palette's categorical tokens are also gated in depth by
   `checkCatContrast` (`tools/check-ownership.js`, via `npm run build:check`):
   both modes, fail-closed, with a coverage backstop.

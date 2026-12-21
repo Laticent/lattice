@@ -1,6 +1,6 @@
 ---
 title: Deck settings
-description: The front-matter block at the top of a deck sets everything that applies to every slide — theme, chrome, accents, motion, voice. How it works, how one slide can differ, and the settings most decks want.
+description: The front-matter block at the top of a deck sets everything that applies to every slide — palette, chrome, accents, motion, voice. How it works, how one slide can differ, and the settings most decks want.
 ---
 
 import CraftLab from '../../../components/craft/CraftLab.astro';
@@ -107,11 +107,11 @@ else.
 | `split:` | Where a new slide starts: at each `##` heading (`headings`, the default), or only at `---` (`rule`). See [Authoring decks](/guides/authoring/). |
 | `class:` | A modifier on every slide, e.g. `class: checks-bold`. |
 
-### Look — theme and canvas
+### Look — palette and canvas
 
 | Key | What it does |
 |---|---|
-| `palette:` | The palette. See [Themes & palettes](/guides/themes/). |
+| `palette:` | The palette. See [Palettes & palettes](/guides/themes/). |
 | `color-mode:` | Open in `light`, `dark` or `print`, or follow the viewer's `system`. |
 | `size:` | The slide shape: `hd` (16:9) by default, or `standard` (4:3), `square`, `portrait` (4:5), `story` or `reel` (9:16), `mobile`, `4k`. |
 | `drawing:` | The hand: `clean` (clean, the default) or `sketch` (hand-drawn). |
@@ -133,7 +133,7 @@ date or a review stage. `logo:` draws your logo, and the same line styles it:
 word each for the placement, the color, the size and the scope, in any order, and
 the editor completes them.
 A placement word hides the header, footer or page number in that band, because
-the brand wins; a color word recolors the mark from the theme and follows light
+the brand wins; a color word recolors the mark from the palette and follows light
 and dark. Any slide can hide the logo with `<!-- @meta{class=no-logo} -->`. The Studio's
 Chrome tab has a control for each word.
 
@@ -194,8 +194,8 @@ One entry also covers the plural, the possessive and a hyphenated compound
 ## Settings to reach for last
 
 - **`color:`, `backgroundColor:`, `backgroundImage:` and `style:`** are raw CSS,
-  kept for Marp compatibility. They bypass the theme, so the deck stops
-  following a theme or a dark-mode switch. Prefer `palette:` and `finish:`.
+  kept for Marp compatibility. They bypass the palette, so the deck stops
+  following a palette or a dark-mode switch. Prefer `palette:` and `finish:`.
   `style:` also works only in the command-line render: the Studio ignores it.
 - **`present:`, `read:`, `fluid:` and `player:`** choose what the command-line
   export produces. In the Studio, **Share** makes that choice instead.

@@ -3,7 +3,7 @@ status: proposed
 summary: >
   dist/lattice.css (3.1 MB, 48.6k lines) and dist/lattice-runtime.js (~12.8 MB) are hard to read because 58% of the CSS
   is copied source prose and 76% of the runtime is an inline source map, not because they are concatenated. Single-file
-  delivery stays: Marp needs one ordered theme and the cascade is source order. A 586-deck usage audit finds almost no
+  delivery stays: Marp needs one ordered palette and the cascade is source order. A 586-deck usage audit finds almost no
   dead CSS (and the 6 "orphan" rules it named are live: code builds their class names); the weight is variants x slide shapes, long selectors (50% of the bytes) and 37 hand-built
   card surfaces that have drifted (9 paddings, 9 radius forms). Plan: make the files legible (no behavior change), make
   the usage audit trustworthy and delete what it proves dead, consolidate cards the way card-tag was, spike nesting
@@ -25,7 +25,7 @@ summary: >
 
 | # | Assumption made in discussion | Verdict | Evidence |
 |---|---|---|---|
-| 1 | Marp needs one registered theme; `@import url()` would bypass Marp's selector rewrite | **Holds** | `lib/engine/css.js`: palettes pull the base with the named `@import 'lattice'` (inlined); `@import url()` is hoisted untouched. Export-to-Marp ships the full minified CSS and runtime (`lib/export/marp-bundle.js`). Splitting into named themes would work but saves Marp nothing. |
+| 1 | Marp needs one registered palette; `@import url()` would bypass Marp's selector rewrite | **Holds** | `lib/engine/css.js`: palettes pull the base with the named `@import 'lattice'` (inlined); `@import url()` is hoisted untouched. Export-to-Marp ships the full minified CSS and runtime (`lib/export/marp-bundle.js`). Splitting into named palettes would work but saves Marp nothing. |
 | 2 | `lattice.css` is mostly comments; the runtime is mostly its source map | **Holds** | Re-measured on a real build of this branch (2026-11-19). CSS: 1.83 MB of 3.12 MB is comments (3,686 comments, 58.5%); comment-free 1.29 MB; minified 1.17 MB. Runtime: 12.8 MB with the inline map (76% of it) vs 3.05 MB without. |
 | 3 | Removing them is low risk | **Holds** | Three kinds of comment are read, and Phase 1.1 keeps all three: the `@theme`/`@size` block (`lib/engine/css.js` parses `@size` from it), the `/* === source === */` markers (`test/unit/cli/build-css.test.js`), and the `LATTICE-LAYERS-INERT` sentinel (`tools/check-ownership.js` checks it in `tools/build-css.js` source, not in `dist/`). Nothing reads the prose comments. The Marp kit already strips the runtime's inline map (`tools/build-marp-kit.js`, test `marp-kit-sample-deck.test.js`: "most of its weight, and no use to a reader"). CLI exports drop the runtime script entirely (`lattice.js` `RUNTIME_SCRIPT`), except the opt-in `--fluid` viewer, which inlines it again. |
 | 4 | The Studio already fetches styles as you edit | **Wrong** | The loader is Playground-only and opt-in (`?styles=modules`, `docs/src/lib/playground-engine.ts`). The Studio and landing page register the whole sheet. Adoption and the default are open followups `2794-p2` and `2794-p3`, with prerequisites (floor file, newcomer bake, real-iPhone check `2780-p7`). |
@@ -40,7 +40,7 @@ summary: >
 
 ## 2. What the CSS is made of
 
-Rule text by usage across 586 decks (examples, exemplars, test decks, 95 component galleries), each rendered by the
+Rule text by usage across 586 decks (examples, exemplars, test decks, 95 layout galleries), each rendered by the
 engine and run through the runtime in Chrome, every rule tested with `querySelector` (dynamic pseudo-classes and
 pseudo-elements stripped). Mermaid and KaTeX are excluded (row 7).
 
@@ -81,7 +81,7 @@ screen, print and dark, as `tools/style-loader-gate.mjs` and `tools/style-needs-
 | Item | Change | Gate | Done when |
 |---|---|---|---|
 | 2.1 | Delete the rules Phase 0.2 proves dead (none of the provisional 6 qualifies) and the test fixtures that only keep them alive | G4, then the computed-style gate on all decks | G4's census is clean for every rule; 0 differing elements |
-| 2.2 | Coverage decks: `square` and `strip` variants for the components with the most never-matched combinations (table-reflow, chart-family text roles, team-profile, inventory, image) | `check:render` | Phase 0.2 re-run moves their rules out of "combination never matched" or confirms them dead |
+| 2.2 | Coverage decks: `square` and `strip` variants for the layouts with the most never-matched combinations (table-reflow, chart-family text roles, team-profile, inventory, image) | `check:render` | Phase 0.2 re-run moves their rules out of "combination never matched" or confirms them dead |
 | 2.3 | Chart-branch review: for each class in the "only code sets" tier that is not auto-split or export-time, trace the producer in the kind's layout file; add an example deck, or delete the CSS and the branch together | unit tests of the kind, computed-style gate | each class has an example or is gone, listed in this note |
 | 2.4 | Delete the rules that 2.2 and 2.3 prove dead | G4, then the computed-style gate | measured bytes saved recorded here |
 
@@ -91,9 +91,9 @@ Precedent: `2026-09-27-card-tag-register.md` (one tag recipe, drift removed) and
 
 | Item | Change | Gate | Done when |
 |---|---|---|---|
-| 3.1 | Decision note for the card contract: a marker the transformers set on a card element, `base.card.css` with a zero-specificity `:where()` surface recipe bundled before components, tokens `--card-fill`, `--card-radius`, `--card-pad`, `--card-lift`; components keep their own slots and semantics; G5 holds | adversarial trio (HARD RULE #25) | owner approves the contract |
-| 3.2 | Wave 1: migrate the components whose card already equals the majority (`--bg-alt`, `--radius-md`, `--elevation-card`) | computed-style gate, light/dark/print, all palettes | 0 differing elements |
-| 3.3 | Wave 2: the drifted components; each component's current look becomes its own token values on the shared contract (D5: no normalization, no visual change) | computed-style gate | every card surface comes from `base.card.css`, and a new look needs only new token values |
+| 3.1 | Decision note for the card contract: a marker the transformers set on a card element, `base.card.css` with a zero-specificity `:where()` surface recipe bundled before layouts, tokens `--card-fill`, `--card-radius`, `--card-pad`, `--card-lift`; layouts keep their own slots and semantics; G5 holds | adversarial trio (HARD RULE #25) | owner approves the contract |
+| 3.2 | Wave 1: migrate the layouts whose card already equals the majority (`--bg-alt`, `--radius-md`, `--elevation-card`) | computed-style gate, light/dark/print, all palettes | 0 differing elements |
+| 3.3 | Wave 2: the drifted layouts; each layout's current look becomes its own token values on the shared contract (D5: no normalization, no visual change) | computed-style gate | every card surface comes from `base.card.css`, and a new look needs only new token values |
 
 ### Phase 4 — Selector boilerplate (spike, then decide)
 
@@ -144,7 +144,7 @@ that cites it; the evidence is in PR #3313's body.
   present, player, every `@size`) can produce its classes. The corpus computed-style gate is a regression check: it
   passes by construction for a rule no deck matches, so it never proves a rule dead. Deleting a documented class is a
   **Breaking:** changelog entry and an owner decision. Coverage decks from 2.2 cannot be the evidence that 2.4 deletes on.
-- **G5 (3.1).** Tokens may live in `:where()`; the painted properties stay in each component's rule at today's
+- **G5 (3.1).** Tokens may live in `:where()`; the painted properties stay in each layout's rule at today's
   specificity, because a zero-specificity surface loses to any earlier palette rule or author CSS
   (`lib/export/player-core.mjs` already depends on the card's exact specificity). A change to that is **Breaking:** with
   an author-CSS before and after.
@@ -164,12 +164,12 @@ that cites it; the evidence is in PR #3313's body.
 | D2 | `lib/authoring/fact-check-core.js` | **Delete it, and record why** (2026-11-20). | Built 2026-06-16 (#389 design, #395 code) as the deterministic first half of a deck fact-check feature (`2026-06-16-deck-fact-checking.md`, proposed). The AI verdict layer and its Drawing Board panel were never built, and the Drawing Board has since been removed. No issue or followup tracks it. Deleted in #3313; the reason is recorded at the top of `2026-06-16-deck-fact-checking.md`, now `superseded`. |
 | D3 | Size budget in CI | **Replaced: growth metrics on the pre-merge card.** | No CI budget. `npm run card` reports what a PR adds and removes, from git, by kind: docs, code, comments, CSS, tests. Cheap (git numstat plus a comment count on changed files), fast and exact. Built in PR #3329. |
 | D4 | Phase 4 nesting spike | **Yes: try it and measure it against the alternatives.** | 4.1 runs with G6 and reports, for flat (today) vs nested vs any other candidate: source bytes and repetition, shipped bytes minified and gzipped, build time, specificity changes and the computed-style diff on every deck. 4.2 waits on those numbers. |
-| D5 | Card surfaces (Phase 3) | **No uniform look.** | Every card look that ships today stays available. Phase 3 builds one extensible card contract: shared slots and tokens, with each component's current look expressed as its own token values, so a new look is a new set of values rather than a new hand-built card. 3.3 never normalizes; zero visual change unless a deck asks for one. |
+| D5 | Card surfaces (Phase 3) | **No uniform look.** | Every card look that ships today stays available. Phase 3 builds one extensible card contract: shared slots and tokens, with each layout's current look expressed as its own token values, so a new look is a new set of values rather than a new hand-built card. 3.3 never normalizes; zero visual change unless a deck asks for one. |
 | D6 | Plugin styles load when used | **Yes (option A).** | Phase 6 goes ahead, step 6.0 first (G7): if the start-up floor already defers a plugin's module, that plugin becomes a data edit, not a contract change. |
-| D7 | `lib/core/transform-dsl/` (raised by #3334's knip sort) | **Keep it** (2026-11-20). | Unlike `fact-check-core.js`, it is live and planned: `lib/layouts/index.js` runs its `validateTransform` on every manifest at load, and `2026-09-13-plugin-architecture.md` makes it the only channel a shared, Studio or AI-generated component may use (declarative rules, never code). Only its `index.js` re-export is unused; it stays a `knip.jsonc` entry. When `3334-p3` next edits `knip.jsonc`, change that entry's comment from "owner decision" to "kept by the owner, D7". |
+| D7 | `lib/core/transform-dsl/` (raised by #3334's knip sort) | **Keep it** (2026-11-20). | Unlike `fact-check-core.js`, it is live and planned: `lib/layouts/index.js` runs its `validateTransform` on every manifest at load, and `2026-09-13-plugin-architecture.md` makes it the only channel a shared, Studio or AI-generated layout may use (declarative rules, never code). Only its `index.js` re-export is unused; it stays a `knip.jsonc` entry. When `3334-p3` next edits `knip.jsonc`, change that entry's comment from "owner decision" to "kept by the owner, D7". |
 
 ## 5. Not doing
 
 - Splitting the shipped files for Marp: Marp inlines named imports, so it saves nothing and adds configuration.
-- Subsetting Export-to-Marp: the recipient keeps editing and must have every component.
+- Subsetting Export-to-Marp: the recipient keeps editing and must have every layout.
 - Loading map basemaps on demand: inlining them is the offline contract (row 6).

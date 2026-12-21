@@ -390,7 +390,7 @@ function autoField(current: string, resolved: string, set: (v: string) => void, 
 // Offline FALLBACK known-components — used only when the real catalog (the
 // `components` prop, the full 53-component manifest) fails to load. The live known
 // set is derived from that catalog (see `catalogNames` below); a hardcoded subset
-// here would false-flag every component it omits on a perfectly valid deck.
+// here would false-flag every layout it omits on a perfectly valid deck.
 // Module-level so the reference is stable — the Editor re-inits CodeMirror when
 // its `knownLayouts` identity changes, so this must never be an inline literal.
 const KNOWN = ['title', 'kpi', 'quote', 'cards-grid', 'agenda', 'big-number', 'stats', 'statement', 'closing', 'q-and-a', 'pricing'];
@@ -545,7 +545,7 @@ function HistoryOrDeleted({ tab, deleted, children }: { tab: 'history' | 'delete
 }
 
 export default function StudioShell({ options, components: seedLayouts = [], layoutNames, catalogUrl, lintVocab, slideHeadings, slideBlocks, slideFences }: Props) {
-	// The component catalog is FETCHED, not inlined (2026-08-17 loading audit §5, §9.3).
+	// The layout catalog is FETCHED, not inlined (2026-08-17 loading audit §5, §9.3).
 	// Serialized into the island's props it was ~180KB raw — 72% of a 433KB HTML document,
 	// parsed before hydration on every launch to serve a gallery the user may never open.
 	// `seedLayouts` still seeds it, so a caller that passes the array directly (every
@@ -1939,7 +1939,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			});
 	}, []);
 	React.useEffect(() => { refreshLayouts(); }, [refreshLayouts]);
-	// CODE PACKAGES: every saved component carrying a transform is one the renders may run, each only
+	// CODE PACKAGES: every saved layout carrying a transform is one the renders may run, each only
 	// once this browser approved its code (docs/src/lib/code-packages/door.ts). The stamp names that
 	// state and rides in the preview's extra CSS, which every preview and export cache keys on, so a
 	// new package or approval re-renders the slides that showed the old state.
@@ -2082,10 +2082,10 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// Motion tab shows it under Play/Style/Speed: those three state the intent, this states what
 	// the intent actually produces.
 	const motionTargets = React.useMemo(() => readTargets(source), [source]);
-	// The component catalog is still on its way: no rows yet, a URL to fetch, and retries left (the effect above stops after
+	// The layout catalog is still on its way: no rows yet, a URL to fetch, and retries left (the effect above stops after
 	// four). The editor says "Loading suggestions…" for an empty Ctrl-Space meanwhile, never "No suggestions here".
 	const catalogLoading = !components.length && !!catalogUrl && catalogAttempt <= 3;
-	// The add-slide gallery = your saved local components (first) + the built-in catalog.
+	// The add-slide gallery = your saved local layouts (first) + the built-in catalog.
 	// Locals carry their own `css` so the gallery previews them STYLED (per-tile extraCss —
 	// the engine theme doesn't know a local `.name` rule).
 	const insertLayouts = React.useMemo<LayoutEntry[]>(
@@ -2099,11 +2099,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		],
 		[localLayouts, components],
 	);
-	// CSS of the local components the deck actually USES, injected so an inserted
-	// local component renders STYLED (the engine theme doesn't know it). The engine
+	// CSS of the local layouts the deck actually USES, injected so an inserted
+	// local layout renders STYLED (the engine theme doesn't know it). The engine
 	// applies its `.<name>` class; this supplies the matching rules.
 	// The same list also rides into the Markdown and Marp exports (ShareSheet), so a
-	// deck that renders a saved component here keeps its styling on the recipient's
+	// deck that renders a saved layout here keeps its styling on the recipient's
 	// machine. One derivation feeds both, so preview and export can't disagree about
 	// which components the deck uses.
 	// PANES support (pane-pages.ts) loads only for a deck that carries a pane marker: the Studio's
@@ -2127,7 +2127,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// A component used only in a pane counts: its CSS must reach the pane (pane-pages.ts).
 		const used = new Set([...usedLayouts(source), ...(paneMod ? paneMod.paneMarkerLayouts(source) : [])]);
 		// A record saved under a shipped name before saves were guarded is skipped: its
-		// CSS would restyle the shipped component on every slide that uses it.
+		// CSS would restyle the shipped layout on every slide that uses it.
 		return localLayouts.filter((c) => used.has(c.name) && c.css && !RESERVED_LAYOUT_NAMES.has(c.name)).map((c) => ({ name: c.name, css: c.css }));
 	}, [localLayouts, source, paneMod]);
 	const usedLocalCss = React.useMemo(() => usedLocalLayouts.map((c) => c.css).join('\n\n') || undefined, [usedLocalLayouts]);
@@ -2564,14 +2564,14 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const slide = viewSlides[viewIndex] ?? '';
 	// When inline validation is off, nothing is "unknown" — the editor, the issue
 	// count, and Mastro's component check all stand down together.
-	// Your saved local components are first-class names too — fold them into the
+	// Your saved local layouts are first-class names too — fold them into the
 	// known set so validation never flags a `.<name>` you authored in Component Studio.
 	// One memo, used both for deck scoring and the editor's inline lint (its stable
 	// identity also gates the CodeMirror re-init — it only changes when KNOWN or your
-	// saved components do).
+	// saved layouts do).
 	const localNames = React.useMemo(() => localLayouts.map((c) => c.name), [localLayouts]);
 	// The live known-component set is the REAL catalog (all 53 built-ins, via the
-	// `components` prop) plus your saved local components — never the stale hardcoded
+	// `components` prop) plus your saved local layouts — never the stale hardcoded
 	// subset, which would false-flag valid components on the welcome deck and beyond.
 	// Falls back to KNOWN only if the catalog failed to load.
 	// Name list first, catalog second: `layoutNames` is inlined by studio.astro (~1KB)
@@ -2582,7 +2582,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		() => (components.length ? components.map((c) => c.name) : layoutNames?.length ? layoutNames : KNOWN),
 		[components, layoutNames],
 	);
-	// A live session's custom component names count as known, so a member's lint and Coach do not offer
+	// A live session's custom layout names count as known, so a member's lint and Coach do not offer
 	// to "fix" the host's class in the shared deck (2026-10-20-live-uniform-experience.md §5.2).
 	const lintLocalNames = React.useMemo(() => (sessionRecords.components.length ? [...localNames, ...sessionRecords.components.filter((c) => !localNames.includes(c))] : localNames), [localNames, sessionRecords]);
 	const knownWithLocal = React.useMemo(() => [...catalogNames, ...lintLocalNames], [catalogNames, lintLocalNames]);
@@ -3175,7 +3175,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const claim = getFrontMatter(source, 'claim') || 'framed';
 	const setClaim = (value: string) => settingsWrite(`Claim → ${value}`, (s) => writeFrontMatterLine(s, 'claim', value === 'framed' ? null : value));
 	// Align (`align:`) — where content sits, up and down and side to side. lib/core/resolve-align.js.
-	// Each axis's Auto is NOT any one word (each component decides), so Auto drops that word, and
+	// Each axis's Auto is NOT any one word (each layout decides), so Auto drops that word, and
 	// both Autos remove the key.
 	const deckAlign = readAlign(getFrontMatter(source, 'align'));
 	const setAlignAxis = (axis: 'v' | 'h') => (value: string) => {
@@ -5245,7 +5245,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	}, [source, palette, mode, activeTheme, extraTheme]);
 	const ownPreview = React.useMemo(() => resolvePreview(null, savedThemes), [resolvePreview, savedThemes]);
 	const preview = React.useMemo(() => (look || renderThemes !== savedThemes ? resolvePreview(look, renderThemes) : ownPreview), [resolvePreview, ownPreview, look, renderThemes, savedThemes]);
-	// The saved Library records this deck uses — its saved theme, its saved components and
+	// The saved Library records this deck uses — its saved theme, its saved layouts and
 	// its saved finishes — which a `.lattice` project carries along as package folders
 	// (portable-packages §4). Built from the same derivations the preview uses, so the file
 	// carries exactly what renders.
@@ -6709,7 +6709,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	);
 	// An empty deck's strip shows one "+ Add your first slide" tile, which opens the gallery.
 	const addFirstSlide = React.useCallback(() => stripLatest.current.addFirst(), []);
-	// Recently-inserted component names (newest first) — pins a Recent band in the
+	// Recently-inserted layout names (newest first) — pins a Recent band in the
 	// gallery for the "I keep reaching for this layout" flow.
 	const [recentLayouts, setRecentLayouts] = React.useState<string[]>([]);
 	// Insert a gallery slide as a new slide after the current one (its authored
@@ -7449,7 +7449,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const coachBody = <div className="flex min-h-0 flex-1 flex-col overflow-y-auto min-w-0 overscroll-contain [touch-action:pan-y]">{coachCards}</div>;
 	// The chat grounds on the SAME deterministic facts the Coach panel shows — the engine
 	// scorecard and findings — so the two can never argue from different truths, plus the
-	// component catalog the Lattice primer is built from, plus each plugin's own verdict on
+	// layout catalog the Lattice primer is built from, plus each plugin's own verdict on
 	// its fences in this deck (pluginCheckResults, below).
 	// `check` is the chat agent's verifier: the same assessment and the same plugin checks,
 	// run over the agent's DRAFT so an edit is checked before the author is shown it.
@@ -7937,7 +7937,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					    `SubGroup` already disappears under search when nothing inside it matched — so
 					    this shows exactly when a developer row it frames is on screen. */}
 					<p className="mb-2 text-[11px] leading-snug text-muted-foreground">Aids while you write. Preview-only — none of this appears in the export.</p>
-					<Field label="Inline validation" desc="Flag unknown layouts as you type." find="inline validation developer lint editor"><Toggle label="Inline validation" on={validation} onClick={() => { setValidation((v) => { notify(v ? 'Inline validation off.' : 'Inline validation on — unknown components are flagged again.'); return !v; }); }} /></Field>
+					<Field label="Inline validation" desc="Flag unknown layouts as you type." find="inline validation developer lint editor"><Toggle label="Inline validation" on={validation} onClick={() => { setValidation((v) => { notify(v ? 'Inline validation off.' : 'Inline validation on — unknown layouts are flagged again.'); return !v; }); }} /></Field>
 					{/* Debug overlay — outlines every box by layout mode and labels the
 					    structural ones on hover; `always` pins them. A deck setting (`debug:`
 					    front matter), preview-only, stripped from every export.

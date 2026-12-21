@@ -67,7 +67,7 @@ hand-edited runtime only handled five of the six split-* layouts. It
 omitted `split-list`, so web-export paths where the engine hook
 didn't run lost the panel-left/panel-right wrappers and the watermark
 glyph. The registry-shaped `applyToDom` implements all six layouts;
-the per-component `split-list.gallery.pdf` is the visual proof.
+the per-layout `split-list.gallery.pdf` is the visual proof.
 
 ## Bundle size honesty
 

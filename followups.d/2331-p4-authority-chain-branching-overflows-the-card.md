@@ -15,5 +15,5 @@ why now   — visible in the committed authority-chain gallery (slide 3) and in 
 where     — lib/layouts/legal/authority-chain/authority-chain.styles.css, the `branching` variant's branch rows.
 done when — every branch row sits inside the card at 16:9 and portrait, light and dark.
 evidence  — the gallery PDF page before/after.
-verify    — self-review + the visual gates; it is one component.
+verify    — self-review + the visual gates; it is one layout.
 ```

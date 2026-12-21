@@ -10,7 +10,7 @@ import { expect, test } from './studio-fixture';
 //
 //   1. a plain deck's frame carries a fraction of the whole sheet, and the page never fetches the
 //      whole sheet (the byte win);
-//   2. a component that first appears in an EDIT has its rules before it shows (no flash of unstyled
+//   2. a layout that first appears in an EDIT has its rules before it shows (no flash of unstyled
 //      content): the sheet it needs arrives with the slide, in the same write;
 //   3. the loader is OPT-IN (`?styles=modules`): without it the page registers the whole sheet, as it always did.
 //
@@ -133,7 +133,7 @@ test('a plain deck loads a fraction of the engine sheet and never the whole file
 	expect(modular, `loader sheet ${modular} bytes against ${full} for the whole sheet`).toBeLessThan(full * 0.45);
 });
 
-test('a component that first appears in an edit has its rules in the sheet before it is shown', async ({ page }) => {
+test('a layout that first appears in an edit has its rules in the sheet before it is shown', async ({ page }) => {
 	await seed(page, PLAIN);
 	await page.goto('/playground/?view=edit&styles=modules', { waitUntil: 'domcontentloaded' });
 	const before = await settledSheetLength(await previewFrame(page));

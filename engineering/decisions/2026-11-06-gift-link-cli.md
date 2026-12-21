@@ -143,7 +143,7 @@ with crop marks in the margins, using `pdf-lib`; it leaves Lattice's own export 
 - **Missing: a business-card page size.** Sizes live in one registry, `lib/core/sizes.js`, which
   says a canvas we do not ship "is a request to add an entry here". Add `card` (US 3.5 × 2 in)
   and/or `card-iso` (85 × 55 mm).
-- **A small `gift-card` component:** a warm line ("A deck on us"), the QR code, and one short
+- **A small `gift-card` layout:** a warm line ("A deck on us"), the QR code, and one short
   note. With more than one key the deck repeats per key; for double-sided printing the front can
   be one shared slide and the backs carry the codes.
 - **Printing.** Lattice's PDF export works in screen pixels. Two routes:
@@ -153,7 +153,7 @@ with crop marks in the margins, using `pdf-lib`; it leaves Lattice's own export 
 
 **Built (2026-11-10).** The sizes are `card` (1050 x 600 px, exactly 7:4) and `card-iso`
 (850 x 550 px, exactly 17:11) in `lib/core/sizes.js`, not offered in the slide-size pickers. The
-component is `lib/layouts/connect/gift-card/`, on the shared QR-card kernel beside `contact`
+layout is `lib/layouts/connect/gift-card/`, on the shared QR-card kernel beside `contact`
 and `wifi`. The link is written inside a code span (so Markdown cannot read an underscore in the
 token as emphasis) and goes into the QR only; it is never printed as text. Its small text is sized
 as a share of the card's width, not by the `--fs-*` roles, which are tuned for projection and came
@@ -234,7 +234,7 @@ in one commit:
    fake keys only, and the key format confirmed against OpenRouter's documentation.
 2. The Studio `/gift` route and the "Have a gift link?" box.
 3. The CLI `make` (one key, then `--count`), `report` and `revoke`, with the CSV.
-4. The `card` size, the `gift-card` component and its demo deck (HARD RULE #9), rendered for home
+4. The `card` size, the `gift-card` layout and its demo deck (HARD RULE #9), rendered for home
    printing.
 5. Optional, with sign-off: the print-shop PDF.
 

@@ -133,7 +133,7 @@ Parallel items stacked vertically, full-width cards.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `cards-grid` — three or four parallel items in a scannable grid
 - `compare-prose` — exactly two items, side by side

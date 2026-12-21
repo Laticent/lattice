@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: "#1322 recorded that below-note promotion demotes a concluding sentence to a footnote on 5 `content` slides across 3 decks, and left the design call open. Re-measured: 17 `content` slides across 10 decks carry a promoted below-note, and the 5 could not be reconciled without re-deriving #1322's method — treat 17 as the current fact. Reading all 17, most are genuine footnotes and 4 exist to demonstrate the treatment. The audit's first cut also proposed suppressing 5 that read as conclusions, and an adversarial review killed 4 of them on a convention the audit never consulted: `engineering/workflow/decks.md` §Feature decks prescribes a trailing below-note on exactly those slides, so on a FEATURE DECK the promotion is the house shape rather than a misread. What ships is one slide — `design/forms.gallery.md` p16, a stage direction on a design gallery, not a feature deck. Separately this fixes the reason p17 and p18 of that deck rendered differently: `isExcluded` tests the layout list with `cls.includes()`, so the chrome modifier `no-progress` matched the `progress` COMPONENT. The default stays promotion, and whether it should is still the owner's call — flipping it would strip the treatment from the twelve slides where it is right."
+summary: "#1322 recorded that below-note promotion demotes a concluding sentence to a footnote on 5 `content` slides across 3 decks, and left the design call open. Re-measured: 17 `content` slides across 10 decks carry a promoted below-note, and the 5 could not be reconciled without re-deriving #1322's method — treat 17 as the current fact. Reading all 17, most are genuine footnotes and 4 exist to demonstrate the treatment. The audit's first cut also proposed suppressing 5 that read as conclusions, and an adversarial review killed 4 of them on a convention the audit never consulted: `engineering/workflow/decks.md` §Feature decks prescribes a trailing below-note on exactly those slides, so on a FEATURE DECK the promotion is the house shape rather than a misread. What ships is one slide — `design/forms.gallery.md` p16, a stage direction on a design gallery, not a feature deck. Separately this fixes the reason p17 and p18 of that deck rendered differently: `isExcluded` tests the layout list with `cls.includes()`, so the chrome modifier `no-progress` matched the `progress` LAYOUT. The default stays promotion, and whether it should is still the owner's call — flipping it would strip the treatment from the twelve slides where it is right."
 builds-on: 2026-08-04-below-note-opt-out.md
 ---
 
@@ -112,7 +112,7 @@ differently** — p17 promoted, p18 not.
 p18 was un-promoted **by a bug**. `isExcluded` tests the layout list with `cls.includes(x)`,
 a substring test, and p18's class list is `content no-progress form`.
 `'content no-progress form'.includes('progress')` is `true`, so the chrome modifier that
-suppresses the **progress rail** was read as the **progress component**, and the slide was
+suppresses the **progress rail** was read as the **progress layout**, and the slide was
 excluded from a treatment that has nothing to do with either.
 
 The kernel's own comment claims this is safe — *"a real class list does not contain `quote`
@@ -138,7 +138,7 @@ the exclusion verdict on **28 slides**:
 
 | Collision | Slides | Is exclusion actually wanted? |
 |---|---|---|
-| `no-progress` ⊃ `progress` | 1 | **No** — a chrome modifier read as a component |
+| `no-progress` ⊃ `progress` | 1 | **No** — a chrome modifier read as a layout |
 | `progress-1`…`progress-6` (agenda's marker) ⊃ `progress` | 18 | **No** — an agenda is not a progress chart |
 | `compare-code` ⊃ `code` | 7 | **Probably yes**, but by accident, not by decision |
 | `pull-quote` ⊃ `quote` | 2 | **Probably yes**, same |

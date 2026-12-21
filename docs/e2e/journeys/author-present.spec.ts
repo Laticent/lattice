@@ -6,7 +6,7 @@ import { currentSlide, enterPresent, expect, gotoStudio, railButtons, setEditorC
 // it passes only if drafting, Present navigation and narration resolution all
 // worked in sequence.
 
-// The authored deck: three slides, valid shipped components (title / big-number /
+// The authored deck: three slides, valid shipped layouts (title / big-number /
 // closing — HARD RULE #6 contracts), with a speaker note on the LAST slide so the
 // traversal oracle and the register oracle land on the same slide.
 // The PRIVATE register — the presenter's talk track. Never spoken, never captioned.

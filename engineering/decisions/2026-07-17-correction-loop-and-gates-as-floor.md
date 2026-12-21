@@ -1,7 +1,7 @@
 ---
 status: proposed
 summary: >
-  A design for reliably getting boardroom-quality artifacts (themes, components,
+  A design for reliably getting boardroom-quality artifacts (palettes, layouts,
   finishes, decks) on first delivery — including from TOOL-LESS API models in the
   BYOK Studio Playground — via a generate → gate → correct loop, with correctness
   living in machine gates rather than skill prose. An adversarial trio (red team,
@@ -50,7 +50,7 @@ it, and the corrected conclusion.
 5. **Effort is a product-level dial** for BYOK (model choice, loop count, a
    vision-judge pass) and a reasoning-tier dial for the agent. No reliable
    one-shot; the goal is a reliable first HUMAN-VISIBLE delivery.
-6. **Many error classes are deterministically fixable**, including theme contrast
+6. **Many error classes are deterministically fixable**, including palette contrast
    (a "darken the fill until it passes" search).
 
 ## How it was reviewed
@@ -101,7 +101,7 @@ gap stays a human (or a calibrated judge) gate.**
 ## The two contradictions, reconciled
 
 **Contrast repair (claim 6).** Red team: unsound (naive "darken" is backwards for a
-dark-ink theme, and the constraint system is coupled). Checker: sound and shipping —
+dark-ink palette, and the constraint system is coupled). Checker: sound and shipping —
 `ensureContrast` (`lib/palette/color.js`) is a real OKLCH lightness search with
 per-canvas direction, repairing both modes. **Munger broke the tie:** the mechanism
 exists but (a) is wired to the ink ramp, **not** the categorical fills (no
@@ -114,7 +114,7 @@ set-aware, currently-unbuilt problem — not the easy win claimed.
 
 **Does the loop exist (claims 2/4).** Red team: the *deck-authoring* Studio flow is
 human-click-Apply (true — and a deliberate honesty contract: the model never owns
-correctness). Checker: the *theme* and *component* generation pipelines
+correctness). Checker: the *palette* and *layout* generation pipelines
 (`lib/palette/ai.js`, `lib/layout/ai.js`, `tools/component-gen-eval.mjs`) are already
 automated propose→gate→repair loops (also true). → **The pattern is proven twice;
 automating the deck-fix loop is net-new, and must keep model rewrites human-Apply**
@@ -171,7 +171,7 @@ Killed / deferred, with reason:
   ever built, it MUST be able to *fail a structurally-perfect deck*, anchored on
   reference good/bad decks — otherwise it is worse than none.
 - **The "skill → two-target compiler" abstraction** — deferred. Two bespoke pipelines
-  (theme, component) already prove the pattern; formalizing them into one compiler
+  (palette, layout) already prove the pattern; formalizing them into one compiler
   before a third consumer needs it is speculative abstraction.
 - **Categorical contrast auto-fix (claim 6)** — deferred. A coupled multi-objective,
   set-aware repair; unbuilt for `cat-*-fill` today. `checkCatContrast` stays

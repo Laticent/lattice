@@ -2,7 +2,7 @@
 
 # inventory
 
-`12 components`
+`12 layouts`
 
 Inventory — parallel sets of related items.
 
@@ -82,8 +82,8 @@ Inventory — parallel sets of related items.
 
 ## Glossary
 
-- Component
-  - A slide layout with a manifest, styles, and docs.
+- Layout
+  - The per-slide pick, with a manifest, styles, and docs.
 - Variant
   - A named modifier that changes one layout decision.
 - Modifier

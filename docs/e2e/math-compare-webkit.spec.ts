@@ -74,7 +74,7 @@ import { expect, gotoStudio, livePreview, railButtons, setEditorContent, test } 
 //
 // Tagged `@webkit-tablet` so the nightly runs it — see playwright.config.ts. A
 // Chromium pass proves nothing here, which is precisely why the defect shipped:
-// no `@webkit-*` spec covered this component.
+// no `@webkit-*` spec covered this layout.
 //
 // NOTE ON VIEWPORTS: what that project contributes is the ENGINE, not the box.
 // Its 1180x703 viewport belongs to the Studio page; the document under test is

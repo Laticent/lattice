@@ -3,7 +3,7 @@
  * pill the same cell.
  *
  * WHY A CENSUS AND NOT AN EXAMPLE. `{LABEL}` decodes to a `<span>`, and every placement
- * rule in the component selects `code` — the ELEMENT. A span therefore gets no definite
+ * rule in the layout selects `code` — the ELEMENT. A span therefore gets no definite
  * placement and auto-places into the first free cell. Measured before the fix: on
  * `1. Row one \`META\` and \`{PILL}\``, the code took column 4 and the pill landed in
  * column 2, shoving the row name out to x=0 in the counter column; on `def` the pill
@@ -46,7 +46,7 @@ describe('list-tabular — an inline pill is placed wherever a trailing code is'
     (r) => /li > \.lat-pill(?![\w-])/.test(r.sel) && /grid-column\s*:/.test(r.body),
   );
 
-  test('the census is not vacuous — the component really does place codes', () => {
+  test('the census is not vacuous — the layout really does place codes', () => {
     assert.ok(placesCode.length >= 4, `only ${placesCode.length} code-placing rules found`);
     assert.ok(placesPill.length >= 3, `only ${placesPill.length} pill-placing rules found`);
   });

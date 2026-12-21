@@ -1,9 +1,9 @@
 /**
- * Components depend on plugins; plugins never name components
+ * Layouts depend on plugins; plugins never name layouts
  * (engineering/decisions/2026-09-27-plugin-system.md §4.1). A plugin is a capability that works on
- * any slide — `$$…$$` typesets on a plain content slide — and a component such as the `math`
+ * any slide — `$$…$$` typesets on a plain content slide — and a layout such as the `math`
  * slide class is a layout designed around one, so IT declares the dependency. This pins the
- * three things that declaration buys: the capability works without the component, the
+ * three things that declaration buys: the capability works without the layout, the
  * declaration is in the registry the engine reads, and a slide whose required plugin is switched
  * off still renders but is never silent about it.
  */
@@ -70,7 +70,7 @@ describe('components depend on plugins', () => {
     }
   });
 
-  test('one diagnostic per component and plugin, however many slides use it', () => {
+  test('one diagnostic per layout and plugin, however many slides use it', () => {
     const html = '<section data-form="2d" class="math feature"></section><section data-form="2d" id="x" class="math"></section>';
     assert.equal(layoutPluginDiagnostics(html, ['math']).length, 1);
     assert.deepEqual(layoutPluginDiagnostics(html, []), []);

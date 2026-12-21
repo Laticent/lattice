@@ -179,7 +179,7 @@ Six cognitive verbs map the questions an engineer learns to ask — your level i
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `split-panel` — the featured element deserves its own colored panel, not a shared background
 - `list-tabular` — the rows need MORE than four fields, or a header row naming the columns

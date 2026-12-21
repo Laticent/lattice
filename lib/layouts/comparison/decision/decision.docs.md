@@ -73,7 +73,7 @@ Use after a comparison slide to land the decision. The justifications render as 
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `card-tag-band` — card-tag-band
 
@@ -92,9 +92,9 @@ Headlines each card with its camp.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`compare-prose`](../../comparison/compare-prose/compare-prose.docs.md) — the comparison slide that should precede decision
 - [`split-compare`](../../comparison/split-compare/split-compare.docs.md) — comparison and verdict on one slide instead of two

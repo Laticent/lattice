@@ -8,7 +8,7 @@ swimlane: lib/base/base.tokens.css
 source: https://github.com/Laticent/lattice/pull/2887
 ---
 
-# A theme from outside this repository can wear two status systems, silently
+# A palette from outside this repository can wear two status systems, silently
 
 ```text
   P2 · uncurated themes get the engine's fixed status fills beside their own inks
@@ -35,5 +35,5 @@ source: https://github.com/Laticent/lattice/pull/2887
                    whose discs match its rails; a fixture that sets `--chart-state-pass` warns.
 ```
 
-Off the path of #2887's merge: every theme this repository ships is curated and gated, and the
+Off the path of #2887's merge: every palette this repository ships is curated and gated, and the
 changelog's Breaking line names the Studio as the migration path.

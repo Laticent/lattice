@@ -286,7 +286,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 	 *  that has no Foundry mount (there is only one) simply does not show the control.
 	 *
 	 *  ALL THREE VERSIONED KINDS CARRY ONE. Themes had this alone for two releases, and
-	 *  the asymmetry was not a considered scope line: a saved component or finish could
+	 *  the asymmetry was not a considered scope line: a saved layout or finish could
 	 *  be made and never reopened, while its record already held everything needed to
 	 *  restore the editor (`manifest`/`skeleton`/`css` for a component, `recipe` for a
 	 *  finish). Scenes are deliberately still absent — #1678 has to give them a Library
@@ -1009,7 +1009,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 	// The Library already had two ingests behind two buttons — a `.zip` of lattice
 	// assets and a reference file — and no way to drop either (#1655). Drop routes to
 	// the SAME two functions rather than growing a third ingest: `unpackBundle` already
-	// normalizes a component skeleton's line endings on the way in
+	// normalizes a layout skeleton's line endings on the way in
 	// (SANCTIONED_EOL_BOUNDARIES), and `readReferenceDoc` already owns the size/kind
 	// rules. A second parser here would be a second set of both. A deck is not a third
 	// parser either: the deck importer reads it (library-deck-ref.ts), and it lands as a

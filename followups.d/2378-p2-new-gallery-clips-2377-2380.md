@@ -18,7 +18,7 @@ evidence  — the emulator's own OVERFLOW / CONTENT CLIPPED lines for both galle
 verify    — tier 0 gates, plus a look at the pages; tier 1 checker if the fix touches shared chart CSS.
 
 rechecked — 2026-09-26, on origin/main 283f47a (#2389) plus PR #2390, which does not touch either
-            component or anything at scale 1: STILL OPEN, unchanged. `heatmap.gallery.md` reports
+            layout or anything at scale 1: STILL OPEN, unchanged. `heatmap.gallery.md` reports
             "⚠ CONTENT CLIPPED — pages 3, 4" and `list.gallery.md` "⚠ OVERFLOW — page 9". What is cut:
             list p9 is the "eight lines at the hard ceiling" stress slide and shows 5 of its 8 lines;
             heatmap p4 truncates its first row label ("January 2026…"). The list page is the same

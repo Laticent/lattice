@@ -262,10 +262,10 @@ The argument against a status token carrying a syntax role is that two unrelated
 together. That stopped being an argument and became a measurement while this branch was being
 rebased onto `main`.
 
-#1704 (`theme(contrast): gate the surfaces components compose, and fix what it found`) landed in
+#1704 (`theme(contrast): gate the surfaces layouts compose, and fix what it found`) landed in
 between, and retuned `--pass` / `--warn` on six palette-modes: ardesia/light, brina/light,
 carbone/light+dark and laguna/light (`--pass`), and magnolia/dark (`--warn`). Under the code this
-replaces, that PR — which is about the surfaces components compose and touched no editor and no
+replaces, that PR — which is about the surfaces layouts compose and touched no editor and no
 syntax anything — would have silently repainted **string and number literals in the Studio's code
 editors on six palette-modes**. Nothing would have flagged it, because nothing connected the two.
 
@@ -345,11 +345,11 @@ they did not move.
 `studioHighlight` does NOT render in the deck editor: `Editor.tsx` composes `markdown()` +
 `editorTheme` and no `syntaxHighlighting(...)` extension at all, so the deck source is
 unhighlighted — its `.cm-line`s carry bare text nodes and **zero** token spans. The one live
-consumer is `CodeField` (CodeField.tsx:69), reached at **Craft → Fabricate → Component →
+consumer is `CodeField` (CodeField.tsx:69), reached at **Craft → Fabricate → Layout →
 "Component CSS"**. A run pointed at the deck editor measures nothing and reports a pass,
 which is exactly what the first run would have done had it not asserted a span count first.
 
-`astro preview` over the real build, real Chromium, the real topbar Theme MENU
+`astro preview` over the real build, real Chromium, the real topbar Palette MENU
 (`role="menuitem"`, real `page.mouse.click`) and the real dark-mode button —
 `tools/verify-studio-syntax.js`. For all 36 palette-modes it types a CSS probe into the real
 CodeField and compares each value to that palette-mode's own emitted token value, parsed out of
@@ -370,7 +370,7 @@ Four traps it hit, each of which would have produced a green run that measured n
 
 - **The `aria-label="Theme"` button is ambiguous three ways** — the topbar palette menu, Fabricate's
   own "Theme" TAB, and the pre-paint skeleton's decoy that opens nothing. Trying each in turn
-  clicked Fabricate's tab on the way, which navigates OFF the Component panel and destroys the
+  clicked Fabricate's tab on the way, which navigates OFF the Layout panel and destroys the
   field being measured; the run then failed on the *next* palette with a misleading "decoy"
   message. Now picked by position (topbar only) and cached.
 - **The menu shows DISPLAY names**: `a11y-deuteranopia` is listed as "Deuteranopia". An exact-id
@@ -497,7 +497,7 @@ string concatenation, inline `style=` in every transformer directory, and `git l
 | `--stat-emphasis` | RUNTIME-SET | `lib/engine/css.js:469` + `lib/runtime/index.js:2102`, portrait/square only — and the reads are co-gated on `[data-orientation]` |
 | `--safe-bottom` | RUNTIME-SET | same mirrored pair, `css.js:460` / `index.js:2099` |
 | `--lat-split-offset` | RUNTIME-SET | `lib/core/auto-split.js:252-255`, spliced into a per-section inline `style` |
-| `--fin-mask-opaque` | RUNTIME-SET | `finish-generate.ts:630,633` as generated CSS text; no built-in preset writes it, and the `none` fallback is the correct un-masked rendering |
+| `--fin-mask-opaque` | RUNTIME-SET | `finish-generate.ts:630,633` as generated CSS text; no built-in finish writes it, and the `none` fallback is the correct un-masked rendering |
 | **`--ink`** | **PHANTOM-WITH-FALLBACK** | **none, anywhere, ever** — `git log -S"--ink:" -- lib themes` is empty |
 
 `--ink` is real. It is read four times in `lib/base/base.finish.css` (598, 604, 692, 698) as
@@ -597,7 +597,7 @@ commit. The branch was not pushed until they had.
 - **The deck editor has no syntax highlighting at all.** `Editor.tsx` carries `markdown()` and
   `editorTheme` but no `syntaxHighlighting(...)`. Pre-existing; whether it should is a design call.
 - **`t.variableName` / `t.className` / `t.typeName` share `--text-body` with plain text.** A
-  defensible theme choice; a fourth role would tighten the separation budget for a cosmetic gain.
+  defensible palette choice; a fourth role would tighten the separation budget for a cosmetic gain.
 - **The `avoid` constraint is inert on all 18 shipped palettes** — regenerating with `avoid: []`
   produces a byte-identical sheet. Every collision the tier resolves today is ink-vs-ink. The guard
   is kept for a future palette; it is unexercised and the code says so.

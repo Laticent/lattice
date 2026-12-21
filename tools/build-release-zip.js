@@ -5,7 +5,7 @@
  * GitHub's auto-generated "Source code" archive (the whole repo) and the
  * npm tarball (`files` allowlist). This zip is the "download, unzip, use
  * Lattice" bundle, including the things npm deliberately drops — the
- * gallery PDFs and example-deck PDFs — so the component reference and
+ * gallery PDFs and example-deck PDFs — so the layout reference and
  * showcase are browsable offline.
  *
  * Built with `git archive` from HEAD, which makes the zip:
@@ -45,7 +45,7 @@ const OUT_FILE = path.join(OUT_DIR, `lattice-v${VERSION}.zip`);
 // tracked files under each path, so untracked HTML / *.tmp.md renders are
 // excluded for free. lib/ carries both the engine runtime deps
 // (lib/transformers, lib/core, lib/layouts/**/*.transform.js,
-// lib/integrations) and the 142 gallery PDFs the component reference links.
+// lib/integrations) and the 142 gallery PDFs the layout reference links.
 // NOT 'dist' — see DISK_PATHS below. `git archive` is tracked-only, and dist/ is
 // built, not committed, so listing it here made the whole command exit 128 with
 // `fatal: pathspec 'dist' did not match any files`, and merely dropping it would
@@ -54,7 +54,7 @@ const OUT_FILE = path.join(OUT_DIR, `lattice-v${VERSION}.zip`);
 const LICENSE_FILES = ['LICENSE', 'LICENSE-EXCEPTIONS', 'LICENSING.md', 'TRADEMARKS.md'];
 
 const PATHSPECS = [
-  'lib',                   // engine deps + per-component css/docs/manifests + gallery PDFs
+  'lib',                   // engine deps + per-layout css/docs/manifests + gallery PDFs
   'palettes',              // all palette files
   'examples',              // showcase decks + their PDFs
   'design/skill.md',       // authoring contract

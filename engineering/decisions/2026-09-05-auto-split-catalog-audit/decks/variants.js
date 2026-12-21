@@ -5,7 +5,7 @@ const WORK=process.env.ASAUDIT_WORK || path.join(ROOT,'.scratch','asaudit');
 // Is the variant channel alive BEFORE the split, and does it survive it?
 //   control  = hd (never splits): page per authored slide
 //   split    = portrait: first BODY page of each run (or page 1 when a run has no cover)
-// For each component, every variant page is pixel-compared with the default's
+// For each layout, every variant page is pixel-compared with the default's
 // equivalent page. A variant that differs at hd and stops differing at portrait
 // was erased BY the split; one that differs at neither was inert to begin with.
 const fs=require('fs');

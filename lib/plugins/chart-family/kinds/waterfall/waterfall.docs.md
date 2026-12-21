@@ -84,7 +84,7 @@ Use for a variance walk — budget to actual, an EBITDA bridge, price/volume/mix
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `zoom`
 
@@ -126,9 +126,9 @@ For walks where a rise is bad news: a rise wears the fail hue.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`bar`](../bar/bar.docs.md) — the categories are independent magnitudes with no running total, or you want the drivers alone without the anchors
 - [`stacked-bar`](../stacked-bar/stacked-bar.docs.md) — the contributions are all positive parts of one total rather than signed changes to it

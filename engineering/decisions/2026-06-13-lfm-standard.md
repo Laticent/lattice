@@ -18,7 +18,7 @@ summary: Naming and owning Lattice's Markdown dialect as LFM, a versioned standa
 Should we name Lattice's authoring dialect — call it **LFM**
 ("Lattice-Flavored Markdown", read straight off *GitHub-Flavored Markdown*) —
 and treat it as an owned standard? And underneath the name: do we roll our own
-parser and linter, does every component manifest carry a grammar section, what
+parser and linter, does every layout manifest carry a grammar section, what
 about chart semantics, how does this power error identification and correction,
 and do we build on something or roll our own?
 
@@ -44,7 +44,7 @@ decision is whether to *name and formalise* it, not whether to build it.
   shared three ways (CLI, `validate()`, the Drawing Board browser panel), with
   **did-you-mean** (`nearestRegion`, bounded Levenshtein) and **autofix**
   (`autofixNestedTitle`). That is most of an LSP diagnostic engine already.
-- **Per-component grammar, informally** — every manifest carries `slots`
+- **Per-layout grammar, informally** — every manifest carries `slots`
   (CSS selector + `required` + description), `skeleton`, and `sample`. That
   *is* a grammar; it was simply never labelled or exported as one.
 - **The Mermaid pattern, already** — the `functionplot` fence (then
@@ -101,7 +101,7 @@ rather than rewrite it. Lint rules stay single-source in
 ### Grammar per manifest — yes, but generated, single-source
 
 Do **not** hand-write EBNF 60 times and do not fork the lint vocabulary. The
-manifests already encode each component's grammar in `slots` + `skeleton`. We
+manifests already encode each layout's grammar in `slots` + `skeleton`. We
 **generate** `grammar.json` from those manifests rather than maintaining a
 separate hand-written field:
 
@@ -123,13 +123,13 @@ Each fenced DSL is its own sub-spec: own grammar, own diagnostics, degrades to
 a code block. The fence is **named after the library that renders it**, not
 Lattice-branded: `functionplot` ([function-plot](https://mauriciopoppe.github.io/function-plot/),
 used today by the `math canvas` layout to draw a curve beside an equation) and
-`mermaid` (the `diagram` component) — the same way the equation half of `math`
+`mermaid` (the `diagram` layout) — the same way the equation half of `math`
 uses standard `$$…$$` for KaTeX. This is **distinct** from the `chart` bucket
 (bar/line/donut/radar/map), which renders through the owned chart-family
 registry, not a fence. We do **not** fold a fence's config into the prose
 grammar — it stays a fenced sub-language whose body is the renderer library's
 own config language. `grammar.json` records each fence's info string, the
-library and component that own it, deprecated aliases, and its degraded form;
+library and layout that own it, deprecated aliases, and its degraded form;
 the detailed config schema stays owned by that library and is referenced, not
 inlined.
 
@@ -137,7 +137,7 @@ inlined.
 
 The fence shipped originally as `latticeplot`. Reviewing it for this spec
 surfaced the name as a **vanity rebrand**. Lattice does nothing to function-plot
-that it does not also do to Mermaid: it renders via the library and themes the
+that it does not also do to Mermaid: it renders via the library and palettes the
 SVG through `var(--token)`. The body authors write is function-plot's config
 schema *verbatim*. So the Lattice-branded name implied an engine-agnostic
 abstraction that does not exist, and the implied engine-swappability was
@@ -189,7 +189,7 @@ is complete yet. None of steps 1–5 require a parser of our own.
   governance + CC-BY-4.0 license, and a worked end-to-end example.
 - `spec/diagnostics.md` — the LFM Diagnostic Protocol (finding shape + frozen
   rule registry).
-- `dist/docs/grammar.json` — the generated, machine-readable per-component
+- `dist/docs/grammar.json` — the generated, machine-readable per-layout
   grammar, projected from the manifests by `build-docs-portal.js`.
 - This decision note.
 

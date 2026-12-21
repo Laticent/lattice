@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * audit-reading-size — what size is each component's READING text, at each venue?
+ * audit-reading-size — what size is each layout's READING text, at each venue?
  *
  * The venue sets the type step (typography.md §7), and every role scales by the same
- * factor, so a venue cannot make two components agree: if `list takeaway` sets its rows
+ * factor, so a venue cannot make two layouts agree: if `list takeaway` sets its rows
  * in `--fs-message` and `list-tabular` sets them in `--fs-body-compact`, one deck at one
  * venue shows reading text at two sizes. This tool measures that directly.
  *
- * For every component it renders the manifest `sample` — bare, and once per declared
+ * For every layout it renders the manifest `sample` — bare, and once per declared
  * variant — through the real emulator, at each of the four venues (a per-slide
  * `venue-*` class, which wins over the deck's). In Chromium it walks every visible text
  * node on the slide and sums its characters by computed font-size, leaving out what is not
@@ -49,7 +49,7 @@ const VENUE_CLASS = { laptop: 'venue-laptop', huddle: 'venue-huddle', conference
 // The roles a reading size can land on, smallest first.
 const ROLES = ['meta', 'body-compact', 'body', 'message', 'h3', 'emphasis', 'h2', 'h1', 'hero'];
 
-// Components whose main text is BIGGER on purpose: the slide IS the sentence or the number,
+// Layouts whose main text is BIGGER on purpose: the slide IS the sentence or the number,
 // or it is a cover/section page. Their text is display, not reading, and the one-reading-size
 // rule does not apply to it. Named here so the report can sort them apart; the reasons are in
 // the decision note.
@@ -59,7 +59,7 @@ const META_HEAVY = 0.4;
 const HERO = new Set(['big-number', 'closing', 'divider', 'kpi', 'quote', 'stats', 'title', 'topic']);
 
 // The owner-approved exceptions to one reading size (the decision note's §4), keyed by
-// component, or by `component variant` for one register. Each reads at its own role on
+// layout, or by `component variant` for one register. Each reads at its own role on
 // purpose; the report lists them apart, so the per-venue line counts only what the rule covers.
 const EXCEPTIONS = {
   'list principles': 'E2 display register',
@@ -243,7 +243,7 @@ async function main() {
   rows.sort((a, b) => a.component.localeCompare(b.component) || String(a.variant).localeCompare(String(b.variant)));
   if (JSON_OUT) { process.stdout.write(`${JSON.stringify(rows, null, 2)}\n`); return; }
 
-  // The matrix: one line per component (+variant), one column per venue, the reading size in pt
+  // The matrix: one line per layout (+variant), one column per venue, the reading size in pt
   // and the role it lands on.
   const key = (r) => `${r.component}${r.variant ? ` ${r.variant}` : ''}`;
   const lines = new Map();
@@ -269,14 +269,14 @@ async function main() {
     for (const r of mixed) console.log(`  ${key(r).padEnd(w)}${SUPPORT_LINES.has(key(r)) ? '(E7 support line) ' : ''}${r.second.map((x) => `${pt(x.px)}pt ${x.role || 'off-role'} ${Math.round(x.share * 100)}% [${(x.sample || '').slice(0, 40)}]`).join('  ·  ')}`);
   }
   // Slides that carry most of their text at the chrome size (laptop; the share barely moves by
-  // venue). Chrome-heavy components (a chart's keys, a label board) belong here by design; a
-  // component whose rows or descriptions sit here is reading text at the wrong role.
+  // venue). Chrome-heavy layouts (a chart's keys, a label board) belong here by design; a
+  // layout whose rows or descriptions sit here is reading text at the wrong role.
   const heavy = rows.filter((r) => !r.error && r.venue === 'laptop' && r.kind !== 'hero' && r.metaShare > META_HEAVY);
   if (heavy.length) {
     console.log(`\nMOSTLY AT THE CHROME SIZE (over ${Math.round(META_HEAVY * 100)}% of the characters at --fs-meta, laptop)`);
     for (const r of heavy) console.log(`  ${key(r).padEnd(w)}${Math.round(r.metaShare * 100)}%${r.exception ? `  (${r.exception})` : ''}`);
   }
-  // Per venue: the distinct reading sizes, and how many component rows sit at each.
+  // Per venue: the distinct reading sizes, and how many layout rows sit at each.
   console.log('\nDISTINCT READING SIZES PER VENUE (reading rows only; exceptions and hero text left out)');
   for (const v of VENUES) {
     const tally = {};

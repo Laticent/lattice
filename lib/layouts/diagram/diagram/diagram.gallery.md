@@ -27,7 +27,7 @@ footer: "Mermaid 12.3 · rendered through the diagram component"
 
 ### Three groups, twenty-six diagrams
 
-Stable diagrams render with full theme control. Experimental ones marked 🔥 may evolve in syntax and have limited theming surfaces.
+Stable diagrams render with full palette control. Experimental ones marked 🔥 may evolve in syntax and have limited theming surfaces.
 
 - 15
   - **Stable**
@@ -67,7 +67,7 @@ flowchart LR
   B -.->|"recalibration"| C
 ```
 
-> Full theme support — node fills, borders, edge colors, cluster fills, edge labels all controllable via themeVariables.
+> Full palette support — node fills, borders, edge colors, cluster fills, edge labels all controllable via themeVariables.
 
 ---
 
@@ -93,7 +93,7 @@ sequenceDiagram
   Note over SDK: decision logged on close
 ```
 
-> Full theme support — actor backgrounds, signal colors, activation bars, note styling all themeable.
+> Full palette support — actor backgrounds, signal colors, activation bars, note styling all themeable.
 
 ---
 
@@ -320,7 +320,7 @@ requirementDiagram
   calibration_loop - traces -> audit_trail
 ```
 
-> Inherits from core variables. No diagram-specific theme keys.
+> Inherits from core variables. No diagram-specific palette keys.
 
 ---
 
@@ -371,7 +371,7 @@ C4Context
   Rel(platform, reg, "Logs decisions")
 ```
 
-> Flagged work-in-progress in the docs — supported, but the team says so, and theme support is partial.
+> Flagged work-in-progress in the docs — supported, but the team says so, and palette support is partial.
 
 ---
 
@@ -489,7 +489,7 @@ Spending,Food,200
 Spending,Other,150
 ```
 
-> CSV-style input. Theme inheritance only — link colors are computed from node colors via the `linkColor` config.
+> CSV-style input. Palette inheritance only — link colors are computed from node colors via the `linkColor` config.
 
 ---
 
@@ -702,7 +702,7 @@ treeView-beta
     "package.json"
 ```
 
-> Three named theme variables: `labelFontSize`, `labelColor`, `lineColor`. Indentation alone determines the tree.
+> Three named palette variables: `labelFontSize`, `labelColor`, `lineColor`. Indentation alone determines the tree.
 
 ---
 
@@ -712,12 +712,12 @@ treeView-beta
 
 `Mermaid 12.3 · Lattice Theme`
 
-## Twenty-six diagrams, one theme.
+## Twenty-six diagrams, one palette.
 
-*Stable diagrams have rich theme control. Experimental diagrams marked 🔥 inherit from the core six variables and may evolve in syntax. Use this gallery as a reference for which diagram fits a given problem.*
+*Stable diagrams have rich palette control. Experimental diagrams marked 🔥 inherit from the core six variables and may evolve in syntax. Use this gallery as a reference for which diagram fits a given problem.*
 
 
-<!-- Import Mermaid and the Lattice runtime theme for VS Code / web preview.
+<!-- Import Mermaid and the Lattice runtime palette for VS Code / web preview.
      The build script (lattice.js) pre-renders Mermaid to SVG at build time
      so these scripts are a no-op in the PDF/HTML output. -->
 <!-- markdownlint-disable MD033 -->

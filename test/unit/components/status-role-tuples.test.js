@@ -1,12 +1,12 @@
 'use strict';
-// The status role bundle is written by hand in every component that draws a status disc
+// The status role bundle is written by hand in every layout that draws a status disc
 // (engineering/decisions/2026-10-24-status-is-one-system.md §3): each class mapping sets
 // `--state-color`, `--state-ink`, `--state-signal`, `--state-glyph-mark` and `--state-edge` on one line. The glyph mark
 // and the edge are the status's own ink and border (THE STATUS TRIPLET, engineering/decisions/2026-11-16-status-triplets.md):
 // a heat-inverted line reads the INVERTED status's pair, because it follows the solid it paints. CSS has no shared
 // selector vocabulary to own that mapping once (`.pass`, `.state-shipped`, `[data-s]` …), so this test owns
 // it instead: every copy must be one of the four role sets below, word for word. A fifth set is a status
-// that paints differently in one component, which is the drift the decision exists to end.
+// that paints differently in one layout, which is the drift the decision exists to end.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

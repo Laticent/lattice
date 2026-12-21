@@ -2,11 +2,11 @@
  * Unit: the docs-portal artifacts survive the merge queue's three-way merge (#1594).
  *
  * WHY THIS EXISTS. `dist/docs/layouts.md`, `layouts.json` and `grammar.json`
- * are generated from EVERY component manifest, committed, and byte-gated by
+ * are generated from EVERY layout manifest, committed, and byte-gated by
  * `build:check`. That combination has a specific failure the merge queue turns
  * from an annoyance into a silent ejection:
  *
- *   two PRs each add a component → each regenerates the artifact → both write the
+ *   two PRs each add a layout → each regenerates the artifact → both write the
  *   SAME aggregate line (`"count": 62`) → git's three-way merge takes an identical
  *   change from both sides WITHOUT a conflict → the committed file lands one short
  *   → `build:check` rejects it inside the queue, on a `main` the PR never saw, and
@@ -17,7 +17,7 @@
  *
  * This gate is the PROPERTY, not a list of banned field names. It builds the four
  * states the queue actually constructs, merges two of them, and asserts the result
- * equals a fresh regeneration. Reintroducing `count: components.length` fails all
+ * equals a fresh regeneration. Reintroducing `count: layouts.length` fails all
  * three arms without anyone having named the field.
  *
  * ITS REACH IS BOUNDED BY THE REMOVAL PAIR, and saying so is more useful than
@@ -60,12 +60,12 @@ const {
   renderPortalMd, renderPortalJson, renderGrammarJson, renderPickMd,
 } = require('../../../tools/build-docs-portal.js');
 
-// Each pair is two components in DIFFERENT buckets, so their entries insert at
+// Each pair is two layouts in DIFFERENT buckets, so their entries insert at
 // different positions and the merge comes out clean — the dangerous case. Two
 // insertions at the SAME position conflict, which is loud and already safe.
 //
 // The second pair takes `diagram` and `math`, the ONLY members of their buckets, so
-// removing them moves the BUCKET count as well as the component count. Without it a
+// removing them moves the BUCKET count as well as the layout count. Without it a
 // `${buckets.length}` aggregate — the other half of the line #1594 deleted — passes
 // every arm, because a pair from two populated buckets leaves the bucket count
 // unchanged. Found by the red team (HARD RULE #25).
@@ -88,7 +88,7 @@ describe(`docs-portal artifacts survive a concurrent-PR three-way merge — remo
   before(() => {
     const all = loadAll();
     const without = (...names) => all.filter((m) => !names.includes(m.name));
-    // The four states the queue actually constructs. Components are REMOVED rather
+    // The four states the queue actually constructs. Layouts are REMOVED rather
     // than invented, so every byte compared comes from the real renderers over real
     // manifests.
     const sets = {
@@ -129,7 +129,7 @@ describe(`docs-portal artifacts survive a concurrent-PR three-way merge — remo
     // Without this the three tests above pass vacuously the moment `loadAll` stops
     // containing X and Y, or a renderer stops reading its argument.
     for (const s of states) {
-      assert.notEqual(s.base, s.fresh, `${s.label}: removing two components changed nothing`);
+      assert.notEqual(s.base, s.fresh, `${s.label}: removing two layouts changed nothing`);
     }
     // At least one artifact must reach the CLEAN branch, or this pair tests only the
     // loud path. The `diagram` + `math` pair conflicts on layouts.md by design

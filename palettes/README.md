@@ -1,6 +1,6 @@
-## Themes — palettes for Lattice
+## Palettes — palettes for Lattice
 
-A **theme** is one CSS file that decides every color on every slide.
+A **palette** is one CSS file that decides every color on every slide.
 Layouts (in `lattice.css`) are palette-blind: they only ever reference
 `var(--token)`. A palette supplies the tokens. Swap palettes, every
 color changes; nothing about layout, spacing, or typography moves.
@@ -106,12 +106,12 @@ The engine reads the file once. Authors edit one file.
 follows this skeleton; the scaffolding command (below) stamps it for
 you with TODO markers.
 
-A theme declares no diagram color. The Mermaid plugin names the colors it
+A palette declares no diagram color. The Mermaid plugin names the colors it
 uses as `--mermaid-*` tokens derived from your core roles
 (`lib/plugins/mermaid/mermaid.global.css`; the table is in
 `engineering/mermaid.md` §Colors), and its DIAGRAM OVERRIDES rules read
 them against rendered Mermaid SVG. Declaring a `--mermaid-*` token in
-your theme is optional: it overrides the plugin's value for your diagrams.
+your palette is optional: it overrides the plugin's value for your diagrams.
 
 ---
 
@@ -120,7 +120,7 @@ your theme is optional: it overrides the plugin's value for your diagrams.
 Each categorical slot is a **flipping** pair of one hue: `--cat-N-pale` (the
 leaf/area) and `--cat-N-edge` (the stroke/border) swap lightness tiers when the
 canvas flips, and the paired inks flip with them. Status signals live in
-`lattice.css` as universal defaults that themes can override:
+`lattice.css` as universal defaults that palettes can override:
 
 ```
    light mode           ┃ --cat-N-pale: pale chromatic   → --on-cat-pale: dark ink
@@ -139,12 +139,12 @@ canvas flips, and the paired inks flip with them. Status signals live in
 
 Slot 1 of the categorical cycle doubles as the canonical primary fill for any
 single-band diagram (flowchart node, sequence actor). The 12 slots are
-regenerated per theme by a deterministic recipe from each theme's own hues —
+regenerated per palette by a deterministic recipe from each palette's own hues —
 copy a shipped three-layer block (indaco / cuoio) and re-hue it.
 
 `checkCatContrast` (in `tools/check-ownership.js`, via `build:check`) asserts the
 three gated layers — ① mark-vs-`--bg`, ③ `--on-cat-pale`-vs-fill, ④ fill ≠ mark —
-on every hue-based theme, both canvas modes. Layer ② is a design intention, not a
+on every hue-based palette, both canvas modes. Layer ② is a design intention, not a
 gated number.
 
 ---
@@ -219,11 +219,11 @@ thing that drifts, not a thing that helps:
 
 `type` and `format` are the two fields every Lattice package manifest carries
 (`engineering/decisions/2026-09-23-portable-packages.md` §3.2). The folder already
-says the type, so the schema leaves them optional, but every shipped theme carries
-both: a theme exported from the Studio or with `lattice packages export` writes them,
+says the type, so the schema leaves them optional, but every shipped palette carries
+both: a palette exported from the Studio or with `lattice packages export` writes them,
 and the schema accepts that manifest as it is.
 
-**Why it exists.** Which themes a rule applies to used to be worked out three
+**Why it exists.** Which palettes a rule applies to used to be worked out three
 different ways in code, plus five hand-kept name arrays — and they disagreed:
 `carta` shipped as a base palette that two of those arrays had never been told
 about, so two gates silently skipped it. The manifest is the one declaration

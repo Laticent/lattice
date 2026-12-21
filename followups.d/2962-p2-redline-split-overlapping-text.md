@@ -5,7 +5,7 @@ recorded: 2026-10-29
 area: comparison
 severity: medium
 swimlane: engineering/decisions/2026-10-28-fit-everywhere-model.md §12
-deferred: off-path — the redline component's split layout; this PR changes tooling and docs only
+deferred: off-path — the redline layout's split layout; this PR changes tooling and docs only
 ---
 
 # Redline's split pages draw overlapping text in the NEW column at story/hall

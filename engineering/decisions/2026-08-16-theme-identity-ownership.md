@@ -13,12 +13,12 @@ summary: >
   its scan bounded to the file header, and a nameless registration throws instead of
   returning a `false` nobody checked. `@theme` stays in source CSS — unlike `@size` — because
   `@laticent/lattice/palettes/<name>.css` is a published export README.md documents as a Marp
-  theme file. Verified later against real marp-cli: without the directive it does not throw —
+  palette file. Verified later against real marp-cli: without the directive it does not throw —
   it WARNS and renders the deck completely unstyled at exit 0, a silent failure, which makes
   the case for keeping the directive stronger still (§1).
 ---
 
-# The manifest owns a theme's name; the directive and filename are projections
+# The manifest owns a palette's name; the directive and filename are projections
 
 **Date:** 2026-08-16
 **Status:** shipped
@@ -29,7 +29,7 @@ should CSS carry?") asked about identity rather than geometry, and answered diff
 
 ## 1. The question, and why it does not answer like `@size`
 
-Having moved `@size` out of theme CSS, the obvious next move is to do the same to `@theme`:
+Having moved `@size` out of palette CSS, the obvious next move is to do the same to `@theme`:
 name the file and be done. The instinct is right about the disease and wrong about this
 particular cure, and the difference is worth stating precisely, because it is the general
 rule this pair of decisions establishes.
@@ -56,7 +56,7 @@ engine. It had no business in a stylesheet.
   strengthens rather than weakens the case for keeping the directive. A missing `@size`
   merely degraded a deck to the default box.
 - **`palettes/indaco-dark.css` is literally `@import 'indaco'; :root{…}`** — CSS referencing
-  another theme BY NAME (`THEME_NAME_IMPORT_RE`). Strip the directive from source and that
+  another palette BY NAME (`THEME_NAME_IMPORT_RE`). Strip the directive from source and that
   import points at a name appearing nowhere in the source tree.
 
 So the directive stays. That is not the end of the problem.
@@ -93,7 +93,7 @@ What the search actually cost was **correctness**, in two ways:
 - **An unbounded scan on the failure path.** A sheet with no directive scanned the entire
   buffer before giving up — hundreds of µs to ~1 ms depending on content (183.6 µs over a
   synthetic 1.5 MB sheet; 884 µs forcing a full traversal of `dist/lattice.css`).
-- **A silent no-op.** It then returned `false`, which **no caller checks**. The theme
+- **A silent no-op.** It then returned `false`, which **no caller checks**. The palette
   vanished and the deck rendered scaffold-only with no signal.
 
 ## 3. Three names, nothing binding them
@@ -256,7 +256,7 @@ durable lesson, not the final green.
    reviewed a file the tooling refused to display. Replaced with the `\u0000` escape.
    (This PR's own diff of that file stays binary, because the BASE blob still carries the
    NUL; every diff after this one is text.)
-9. **Noted, not fixed.** Registered theme CSS is injected verbatim into the Studio's
+9. **Noted, not fixed.** Registered palette CSS is injected verbatim into the Studio's
    same-origin `srcdoc` `<style>`, and HARD RULE #22's `sanitizeSlideHtml` covers slide
    HTML, not that payload. Before this change an un-directived sheet could not register,
    so it never reached the frame; that accidental invariant is gone. Not exploitable

@@ -121,7 +121,7 @@ Past eight rows the categorical hues repeat.
 
 `What changed`
 
-## Three moves, one component
+## Three moves, one layout
 
 - One term column
   - The ledger is a single grid and each row is a subgrid of it, so the term column is sized once, to the longest term, instead of a fixed 140px per row.

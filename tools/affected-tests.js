@@ -20,7 +20,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 // lib/<file>.js → scoped test script. Add new lib files here as they land.
-// Note: per-component transforms now live at
+// Note: per-layout transforms now live at
 // lib/layouts/<name>/transform.js — those are matched by the
 // `lib/layouts/<name>/` rule below, not this table. Only files that
 // remain at lib/ root after the component-folder migration belong here.
@@ -93,7 +93,7 @@ let runAll = false;
 
 for (const f of process.argv.slice(2)) {
   const rel = f.replace(/^\.\//, '');
-  // A gallery is Markdown, but the component contract reads it (every variant must be drawn). A
+  // A gallery is Markdown, but the layout contract reads it (every variant must be drawn). A
   // plugin kind's gallery too (the chart kinds live in lib/plugins/chart-family/kinds/).
   if (/^lib\/(?:layouts|plugins\/[^/]+\/kinds)\/.*\.gallery\.md$/.test(rel)) { scripts.add('test:conformance'); continue; }
   if (isSkippable(rel)) continue;
@@ -102,9 +102,9 @@ for (const f of process.argv.slice(2)) {
 
   // lib/layouts/<name>/* — component-folder migration target.
   // Manifest / styles / transform / example / README all belong to one
-  // component; component-manifest + per-transform tests cover the lot.
-  // test:conformance too: the component contract reads every folder's manifest and stylesheet
-  // (lib/conformance/kinds/component.contract.js), so a component edit can break a clause.
+  // layout; component-manifest + per-transform tests cover the lot.
+  // test:conformance too: the layout contract reads every folder's manifest and stylesheet
+  // (lib/conformance/kinds/component.contract.js), so a layout edit can break a clause.
   if (rel.startsWith('lib/layouts/') && !rel.endsWith('index.js')) {
     scripts.add('test:components');
     scripts.add('test:conformance');

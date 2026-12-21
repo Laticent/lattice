@@ -93,7 +93,7 @@ describe('core slots', () => {
   test('slots are compiled once', () => {
     assert.equal(coreSlot('pill'), coreSlot('pill'));
   });
-  test('an unknown core slot throws; an undeclared component slot is null', () => {
+  test('an unknown core slot throws; an undeclared layout slot is null', () => {
     assert.throws(() => coreSlot('nope'), /no core slot "nope"/);
     assert.equal(layoutSlot('no-such-component', 'x'), null);
   });

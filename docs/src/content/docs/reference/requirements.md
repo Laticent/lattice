@@ -72,9 +72,9 @@ A deck is one Markdown file in Lattice Flavored Markdown (LFM). LFM is published
 
 #### <span id="fr-auth-002">FR-AUTH-002</span> Slides use a fixed catalog of layouts
 
-Each slide picks a layout (a component) or a chart type from a fixed catalog. Every sample of every component passes the linter.
+Each slide picks a layout or a chart type from a fixed catalog. Every sample of every layout passes the linter.
 
-- **Value:** 52 components and 28 chart types
+- **Value:** 52 layouts and 28 chart types
 - **Enforced:** Gated
 - **Evidence:** Test (`unit` job): [skeletons-lint-clean.test.js](https://github.com/Laticent/lattice/blob/main/test/unit/components/skeletons-lint-clean.test.js); Source: [layouts](https://github.com/Laticent/lattice/blob/main/lib/layouts)
 
@@ -112,7 +112,7 @@ Turning Markdown into slides.
 | [FR-RND-002](#fr-rnd-002) Every brand palette comes in light and dark | Gated |
 | [FR-RND-003](#fr-rnd-003) The command line and the Studio pack the same player | Gated |
 | [FR-RND-004](#fr-rnd-004) Old decks render the same once migrated | Gated |
-| [FR-RND-005](#fr-rnd-005) Every component renders in light and dark | Nightly |
+| [FR-RND-005](#fr-rnd-005) Every layout renders in light and dark | Nightly |
 
 #### <span id="fr-rnd-001">FR-RND-001</span> A deck with no palette uses the default
 
@@ -146,11 +146,11 @@ Every shipped deck, written in the older `<!-- @meta -->` comment syntax and mig
 - **Enforced:** Gated
 - **Evidence:** Test (`integration` job): [meta-record-identity.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/invariants/meta-record-identity.test.js); Source: [reference/cli](/reference/cli/)
 
-#### <span id="fr-rnd-005">FR-RND-005</span> Every component renders in light and dark
+#### <span id="fr-rnd-005">FR-RND-005</span> Every layout renders in light and dark
 
-Lattice keeps a sample deck for each group of components. Each generated one renders one slide per component plus a title slide, in light and in dark. The two hand-written ones (diagram, legal) have the same slide count in both.
+Lattice keeps a sample deck for each group of layouts. Each generated one renders one slide per layout plus a title slide, in light and in dark. The two hand-written ones (diagram, legal) have the same slide count in both.
 
-- **Value:** Slides = components + 1, in each mode.
+- **Value:** Slides = layouts + 1, in each mode.
 - **Enforced:** Nightly
 - **Evidence:** Test (nightly): [bucket-galleries.test.js](https://github.com/Laticent/lattice/blob/main/test/integration/components/bucket-galleries.test.js)
 
@@ -367,7 +367,7 @@ How fast Lattice renders, and how light its website pages are.
 
 #### <span id="nfr-perf-001">NFR-PERF-001</span> Key website pages have a JavaScript size limit
 
-Five key pages of the Lattice website (the Studio, the playground, home, the components page and getting started) each have a hard limit on the JavaScript they load up front. The website build fails if one goes over.
+Five key pages of the Lattice website (the Studio, the playground, home, the layouts page and getting started) each have a hard limit on the JavaScript they load up front. The website build fails if one goes over.
 
 - **Value:** Studio 649,900 bytes; home 163,263 bytes (gzip)
 - **Enforced:** Gated
@@ -506,7 +506,7 @@ Every audited text and background pair in every palette meets the WCAG AA contra
 
 #### <span id="nfr-a11y-003">NFR-A11Y-003</span> Text contrast on exported slides is watched
 
-Text in the exported HTML player is checked for contrast: nightly for the component galleries that changed, all of them and a sample of example decks weekly. Known misses are recorded in a list. A new miss, or a worse ratio, fails the run, and re-recording the list can't lower a ratio without `--allow-loosen`.
+Text in the exported HTML player is checked for contrast: nightly for the layout galleries that changed, all of them and a sample of example decks weekly. Known misses are recorded in a list. A new miss, or a worse ratio, fails the run, and re-recording the list can't lower a ratio without `--allow-loosen`.
 
 - **Value:** 66 known misses recorded
 - **Enforced:** Nightly

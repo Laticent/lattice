@@ -47,7 +47,7 @@ This scoping pass adds three findings from `lib/engine/css.js`:
 
 1. **The engine scaffold and the bundle compose into ONE stylesheet.** *(⚠ Path 1
    only — the emulator/runtime do NOT share `composeCss`; corrected by Stage 1.5.)*
-   `composeCss()` emits `scaffold(geometry)` + `resolvedTheme` (theme with
+   `composeCss()` emits `scaffold(geometry)` + `resolvedTheme` (palette with
    `@import 'lattice'` inlined) + `orientationCss`, in that order. So scaffold
    and bundle share one cascade context — a coordinated layering **can** wrap the
    engine scaffold too (it is not a separate `<style>` we'd be powerless over).
@@ -166,7 +166,7 @@ honest end of the line: Stage 1 banked the practical win; Stage 2 is vetoed.*
 
 **Stage 3 — make it load-bearing + document.** Flip `build-css.js` to emit the
 layer wrappers, delete the "broad activation is blocked" comments scattered
-through the component files, rewrite `cascade.md` to describe the *active*
+through the layout files, rewrite `cascade.md` to describe the *active*
 cascade, and add a lint/test guard that fails if a source file is unlayered.
 
 ## Verification protocol (every stage)

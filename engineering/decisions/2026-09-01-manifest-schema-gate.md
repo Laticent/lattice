@@ -1,7 +1,7 @@
 ---
 status: shipped
 summary: >
-  All five manifest families (61 components, 33 themes, 12 frames, 10 cells, 15 tiles)
+  All five manifest families (61 layouts, 33 palettes, 12 frames, 10 cells, 15 tiles)
   already shipped a JSON Schema beside them, and all five already declared
   `additionalProperties: false` — but nothing in the repo ran a JSON-Schema validator, so
   each family grew its own hand-written checker at a different strength. Forms never read
@@ -16,7 +16,7 @@ summary: >
   Three arms: coverage (a manifest no family claims), shape (nested fields included), and
   self-reference (each manifest's `$schema` resolves to its own contract). ajv `strict` adds
   a fourth catch free — a typo'd keyword in a schema file. On its first run it found three
-  component manifests carrying undeclared fields two levels down in `adapt.capacity`,
+  layout manifests carrying undeclared fields two levels down in `adapt.capacity`,
   invisible to the flat top-level check; both fields were legitimate and are now declared.
   The adversarial trio then found two holes of the same kind in the gate itself — an open
   `slots.<name>` object leaving 180 nested paths unchecked, and a sweep that walked
@@ -52,14 +52,14 @@ Should we and can we be strict?"
 ## What was already true
 
 The premise was mostly already met, which changed the work entirely. Five
-families of hand-authored manifest — components, themes, and the Form model's
+families of hand-authored manifest — layouts, palettes, and the Form model's
 frames, cells and tiles — 131 files, and every one of them already shipped a
 schema beside it, all five declaring `additionalProperties: false`:
 
 | Family | Files | Schema |
 |---|---|---|
-| component | 61 | `lib/layouts/manifest.schema.json` |
-| theme | 33 | `palettes/theme.schema.json` |
+| layout | 61 | `lib/layouts/manifest.schema.json` |
+| palette | 33 | `palettes/theme.schema.json` |
 | form frame | 12 | `lib/forms/schema/frame.schema.json` |
 | form cell | 10 | `lib/forms/schema/cell.schema.json` |
 | form tile | 15 | `lib/forms/schema/tile.schema.json` |
@@ -68,10 +68,10 @@ schema beside it, all five declaring `additionalProperties: false`:
 JSON-Schema validator anywhere in the repo, prod or dev. Enforcement was
 hand-written JavaScript, three separate times, at three different strengths:
 
-- **components** — `validate()` in `lib/layouts/index.js` derives its
+- **layouts** — `validate()` in `lib/layouts/index.js` derives its
   vocabularies from the schema and rejects unknown top-level keys. Real
   enforcement, but flat: it never descends into `adapt.capacity`.
-- **themes** — `checkThemeManifestShape` read the schema at runtime and walked a
+- **palettes** — `checkThemeManifestShape` read the schema at runtime and walked a
   deliberate subset of it. Its own docblock said: *"If it ever needs more, reach
   for a real validator rather than growing this."*
 - **forms** — `validateFrame` / `validateCell` / `validateTile` never read their
@@ -107,13 +107,13 @@ beside its manifests, one shared checker reading them all. The only question was
 whether we write that checker or use the standard one. We use `ajv`, for three
 reasons:
 
-1. **The repo already said to.** The theme walker's docblock named this exact
+1. **The repo already said to.** The palette walker's docblock named this exact
    moment. Reaching the same coverage by hand needed nested objects and
    `patternProperties`, which is the growth it warned against.
 2. **A homegrown walker reproduces the bug being fixed.** Any rule we forget to
    implement fails silently — which is precisely how a schema became decoration.
 3. **A real validator found things ours could not.** On its first run it flagged
-   three shipped component manifests carrying undeclared fields two levels down
+   three shipped layout manifests carrying undeclared fields two levels down
    (below), invisible to a flat top-level check.
 
 Cost: 3 MB, `devDependency`; four net-new lockfile entries (`ajv`,
@@ -150,7 +150,7 @@ schema itself.
 ## What the schema does NOT replace
 
 A JSON Schema describes the shape of one file in isolation. It cannot express
-"this theme claims to be a dark variant, so its CSS must import a base"
+"this palette claims to be a dark variant, so its CSS must import a base"
 (`checkThemeRoles`) or "every cell id in a frame's `slicing` exists in that
 frame's `cells`" (`checkIntegrity`). Those cross-artifact gates stay exactly
 where they are and keep running. The runtime validators in `lib/` also stay:
@@ -190,7 +190,7 @@ the door.
 schema file. A `patttern` typo now fails the build instead of silently checking
 nothing — this gate's own failure mode, one level up. `strictRequired` is off,
 because these schemas legitimately declare requiredness in an `if`/`then` arm
-away from the property (theme `tier`); that is valid JSON Schema and ajv's
+away from the property (palette `tier`); that is valid JSON Schema and ajv's
 objection is a style rule.
 
 ## A trap worth recording
@@ -240,7 +240,7 @@ Three more, all coverage or diagnosis rather than correctness:
   `manifest.json` folder shape `loadAll` still accepts (`.endsWith('.manifest.json')`
   is false for it, so it slipped both arms).
 - One typo in a schema produced 62 errors — 61 of them telling a reviewer to
-  delete shipped components, because a compile failure returned `[]` and dropped
+  delete shipped layouts, because a compile failure returned `[]` and dropped
   the family out of `claimed`. One cause now reads as one error.
 - The self-reference arm exempted any `https?:` link and a missing one entirely,
   waving through `http://json-schema.org/draft-07/schema#` — the likeliest wrong
@@ -286,13 +286,13 @@ uses, over two real seeds that sit on opposite arms of the schema's one
 The last column is the package fields (`engineering/decisions/2026-09-23-portable-packages.md`
 §3.2): `type` and `format` joined the schema as one-value `enum`s, and all 33 shipped manifests
 carry them, so each adds one `enum` mutation per seed (55 → 59) and one legal value per seed.
-The legal-variant count was 216 just before that change, not the 210 quoted for #2016: themes
-added since then carried values no earlier theme had, and the row was not moved with them. It is
+The legal-variant count was 216 just before that change, not the 210 quoted for #2016: palettes
+added since then carried values no earlier palette had, and the row was not moved with them. It is
 220 with the two fields. They are `enum`s, not `const`s, on purpose: the retired walker checks
 `enum` and has no `const` arm, so a `const` would have widened the ajv-only margin past 4.
 
 **2026-12-05: 59 → 57.** THEME 1.0 moved `tier` and `darkCounterpart` out of the contract (owner, #3828): a `base`
-theme no longer requires them, so the schema's `if role is base then` arm requires nothing and the two `required`
+palette no longer requires them, so the schema's `if role is base then` arm requires nothing and the two `required`
 mutations it carried, one per field on the `base` seed, are gone. Both fields stay as optional properties a reader
 ignores; every shipped manifest still carries them. The walker and draft equivalence tests pass unchanged at 57
 (`test/unit/tools/manifest-schema-equivalence.test.js`, fingerprint `f9b1908439917cbd`).
@@ -370,13 +370,13 @@ Two smaller corrections, both to claims this record made:
   `AjvDraft07`.
 
 **One gap is closed by refusing rather than by covering.** The legal-variant arm
-draws its values from the shipped tree, so a property NO theme carries yet gets no
+draws its values from the shipped tree, so a property NO palette carries yet gets no
 legal probe — and a newly declared `boolean` field is exactly the case the walker's
 `typeOk` cannot handle (it knows `string | integer | array | null | object` and
 returns false for `number` and `boolean`, so it would reject every legal value).
-Measured: with a `boolean` field a theme carries, the arm fires; with the same
+Measured: with a `boolean` field a palette carries, the arm fires; with the same
 field unused, the whole file passed. The arm now fails by name on any declared
-property no theme exercises.
+property no palette exercises.
 
 **Also corrected: the recovery command in the test's own docblock.**
 `checkThemeManifestShape` spans lines 698-**766** at `71539f7`, not 698-760; the
@@ -421,7 +421,7 @@ three new divergences, all of the same species as the bug it repaired.
 - **A `_` filter on flat-family FILES** had no basis: `listThemeManifests` filters
   on the extension alone. The lister excluded `palettes/_wip.manifest.json` while the
   sweep still saw it, manufacturing a guaranteed "no schema family covers" error
-  for a theme every other theme gate reads.
+  for a palette every other palette gate reads.
 
 It also found `checkAjvBoundary` shipped with **zero tests**, directly beneath a
 comment in `check-ownership.js` saying gates are exported "so the suite can drive
@@ -456,7 +456,7 @@ gate itself rather than in the manifests it checks.
 The CORRECTION above establishes that `manifest.schema.json` is shipped bytes:
 `lib/layout/gate.js:34` requires it and esbuild inlines it into
 `docs/src/playground/layout-core.generated.js`, which the Layout Studio's
-component picker and Fabricate's component gate both read. The change reasoned
+layout picker and Fabricate's layout gate both read. The change reasoned
 about that bundle and measured its size. Nobody opened it.
 
 Driven at 1440 / 820 / 390 on the **production `docs/dist` build** — the bytes a
@@ -469,10 +469,10 @@ against the built site renders it correctly (see below).
   against the current one gives 18 changed lines: the two new `description`
   strings, and `additionalProperties: false` on `slots`. No code path moved.
   143,930 → 145,061 bytes.
-- **The component picker is unchanged** — "Add a slide" over 61 components, 62
+- **The layout picker is unchanged** — "Add a slide" over 61 layouts, 62
   tiles with `Blank`, the same search placeholder at each width.
-- **The gate still passes AND still bites.** Fabricate's Component tab opens
-  ALL CLEAR on the default component, with its BUCKET / FUNCTION / FORM /
+- **The gate still passes AND still bites.** Fabricate's Layout tab opens
+  ALL CLEAR on the default layout, with its BUCKET / FUNCTION / FORM /
   SUBSTANCE selects populated from the schema enums; typing `#ff0000` into the
   CSS pane flips it to `GATE — 1 TO FIX / no-hex:1 — hex literal "#ff0000"`.
   An all-clear panel alone proves nothing, which is why the failing case is here.
@@ -507,7 +507,7 @@ NOT (it trades a disposed renderer for no renderer), and neither does dropping
 `coalesce` — both plausible theories, both wrong, which is why this was pinned by
 instrumenting `renderInto`'s status rather than by reading.
 
-All four Fabricate hosts are affected (Component preview, Theme / Chart / Diagram
+All four Fabricate hosts are affected (Layout preview, Palette / Chart / Diagram
 specimens), not just the one this record named. Written up as a symptom in
 `engineering/gotchas.md` → `engineering/gotchas/docs-site.md`, beside the
 `/@fs` source-CJS trap it rhymes with. NOT fixed here: pre-existing and off this
@@ -515,8 +515,8 @@ change's path (HARD RULE #18); the candidate fix is to let an effect own the
 renderer's whole lifecycle instead of a render-body guard paired with an effect
 cleanup.
 
-Both surfaces also log a 404 for the fabricated theme's CSS
-(`/playground/v/<hash>/themes/fab-<id>.css`) — a theme authored in the browser
+Both surfaces also log a 404 for the fabricated palette's CSS
+(`/playground/v/<hash>/themes/fab-<id>.css`) — a palette authored in the browser
 cannot exist under a staged asset path. It is present with the pre-change bundle
 rebuilt in place, so it is neither caused nor worsened here, it costs one failed
 request, and the preview renders regardless. Recorded, not fixed: off the path of

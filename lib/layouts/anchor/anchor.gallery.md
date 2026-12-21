@@ -2,7 +2,7 @@
 
 # anchor
 
-`4 components`
+`4 layouts`
 
 Anchor — where you are in the deck.
 

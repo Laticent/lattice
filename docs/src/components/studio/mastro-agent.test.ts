@@ -55,7 +55,7 @@ describe('deck helpers', () => {
 });
 
 describe('the system prompt', () => {
-	it('names every component, front-matter key, theme and finish, and the guides', () => {
+	it('names every layout, front-matter key, theme and finish, and the guides', () => {
 		const sys = buildAgentSystem({ canon: 'CANON', catalog: CATALOG, frontMatterKeys: FRONT_MATTER_KEYS, themes: ['indaco', 'cuoio'], finishes: [{ name: 'atrium' }] });
 		expect(sys).toContain('kpi — Headline numbers');
 		expect(sys).toContain('- finish:');
@@ -144,7 +144,7 @@ describe('the toolbox', () => {
 		expect(tb.activity).toContain('read about the kpi layout');
 	});
 
-	it('suggests near names for an unknown component instead of inventing one', async () => {
+	it('suggests near names for an unknown layout instead of inventing one', async () => {
 		const out = await toolbox().run('read_component', JSON.stringify({ name: 'cards' }));
 		expect(out).toContain('No component named "cards"');
 		expect(out).toContain('cards-grid');
@@ -925,7 +925,7 @@ describe('the loop', () => {
 });
 
 describe('the reading shelf', () => {
-	it('reaches every component doc, the skills, and the base docs', async () => {
+	it('reaches every layout doc, the skills, and the base docs', async () => {
 		const inv = agentLibraryInventory();
 		expect(inv.components.length).toBeGreaterThan(60);
 		expect(inv.components).toContain('kpi');

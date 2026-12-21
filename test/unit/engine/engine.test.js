@@ -74,9 +74,9 @@ describe('lattice-engine: contract', () => {
     // `form` is the CHROME-HOSTING Frame's CSS hook, so the `title` bookend — a
     // SOVEREIGN Frame, one Cell and no chrome Cells — does not carry it. That both
     // slides compose as Form is stated on `data-form` / `data-frame`, asserted in
-    // the arm below. Slide A names no component, so it takes the catch-all `content`
+    // the arm below. Slide A names no layout, so it takes the catch-all `content`
     // layout (#1292) — `compact` is a modifier, not a layout, and a slide is never
-    // layout-less. Slide B named `title`, a real component.
+    // layout-less. Slide B named `title`, a real layout.
     assert.equal(secs[0].cls, 'chart-finish-pigment color-intensity-muted compact content form');
     // The title's manifest drops the running header (`chrome.header: false`), stamped as the band's own
     // switch (lib/core/component-chrome.js).
@@ -456,7 +456,7 @@ describe('lattice-engine: css emission (P1.1)', () => {
     for (const f of mins) {
       const name = f.replace(/-min\.css$/, '');
       const css = eng.render('# A\n', name).css;
-      // The load-bearing proof: a real component rule from the base is present.
+      // The load-bearing proof: a real layout rule from the base is present.
       assert.match(css, /verdict-grid/, `${name}: base not inlined — collapsed to scaffold-only`);
       assert.ok(css.length > 100000, `${name}: sheet only ${css.length}B — collapsed`);
     }

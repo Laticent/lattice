@@ -14,7 +14,7 @@ summary: A split front-matter key driving heading-based slide division, defaulti
 > something we patch — the Lattice-native surfaces (Drawing Board preview, PDF
 > export) are always correct, and vanilla-Marp portability is served by a planned
 > "Export to Marp" bundle that bakes the computed splits into literal `---`
-> (self-contained `.md` + themes + README). See §Known limitation / §Follow-ups.
+> (self-contained `.md` + palettes + README). See §Known limitation / §Follow-ups.
 
 ## Problem
 
@@ -108,7 +108,7 @@ output. **This is by design under the reframed architecture:** Lattice's own
 engine is the source of truth (the Drawing Board preview and the PDF export are
 always correct), and Marp is an *export target*, not a live render path we keep
 in lockstep. The right fix is therefore not to patch the preview but to ship
-**Export to Marp** — a self-contained bundle (`.md` + themes + README) whose
+**Export to Marp** — a self-contained bundle (`.md` + palettes + README) whose
 `.md` has the computed splits **baked into literal `---`**, so it renders
 correctly in any vanilla Marp tool with zero dependency on our code. (Emitting
 Marp's native `headingDivider` was considered and rejected: it splits before
@@ -120,6 +120,6 @@ to fix — verified — and conflicts with our splitter when both are present.)
 1. ~~**Default flip** to `headings`.~~ **Done** (same-day follow-up) — the
    corpus-invariance regression confirmed no committed deck changes.
 2. **Export to Marp** — the self-contained bundle (`.md` with splits baked into
-   `---`, + themes + README). This is the sanctioned path for using a Lattice
+   `---`, + palettes + README). This is the sanctioned path for using a Lattice
    deck in any vanilla Marp tool, and the proper resolution of the preview
    limitation above. Its own feature, to be specced separately.

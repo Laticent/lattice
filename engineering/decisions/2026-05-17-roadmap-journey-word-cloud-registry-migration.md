@@ -47,7 +47,7 @@ Concretely:
 
 `examples/gallery.md` sidecar HTML is **byte-identical** before/after
 (0-line diff against the post-token-fix baseline). All three affected
-per-component galleries (`roadmap`, `journey`, `word-cloud`) rebuilt
+per-layout galleries (`roadmap`, `journey`, `word-cloud`) rebuilt
 through the registry path without visual regression.
 
 Unit-suite: 483/483 pass. Bundle freshness check green.

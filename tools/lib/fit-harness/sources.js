@@ -1,8 +1,8 @@
 /**
- * sources — the decks the fit harness scores: the baseline gallery, every component gallery, and,
+ * sources — the decks the fit harness scores: the baseline gallery, every layout gallery, and,
  * with `corpus: 'all'`, every example deck.
  *
- * The component galleries come from every component corpus root (`layoutCorpusRoots`: the
+ * The layout galleries come from every layout corpus root (`layoutCorpusRoots`: the
  * buckets AND the plugins' kinds). This walk once rooted at `lib/layouts` alone, so when the
  * chart kinds moved into the chart-family plugin, 28 galleries dropped out of the nightly ratchet
  * and the baseline's entries for them went unscored with nothing failing.

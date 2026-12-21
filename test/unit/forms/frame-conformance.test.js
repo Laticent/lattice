@@ -2,14 +2,14 @@
  * frame-conformance — the pure conformance CHECK, fixture-verified.
  *
  * The frame-conformance gate (2026-07-15-model-driven-frame-render.md §2) is
- * OPT-IN: a component sets `conformance: "strict"` and the render-side gate
+ * OPT-IN: a layout sets `conformance: "strict"` and the render-side gate
  * asserts its rendered cell tree equals its declared model. PR 1 flipped the
  * first flag — `contact`, the first canvas migration — with the render-side
  * wiring (the masthead strict-wrap) landed in the same change. These tests verify
  * the PURE kernel the gate runs (lib/forms/frame-conformance.js) so its LOGIC is
  * proven independently of any render.
  *
- * They also PIN the opt-in set: it is exactly the migrated components, and any
+ * They also PIN the opt-in set: it is exactly the migrated layouts, and any
  * value of the `conformance` field is a known enum. Each subsequent flag flips
  * deliberately here, in the same change that lands its render-side wiring — the
  * field can't go live by accident.
@@ -132,7 +132,7 @@ describe('frame-conformance · conformanceViolations (the pure gate)', () => {
   });
 });
 
-/** Walk every component manifest on disk (the same source the real gate reads). */
+/** Walk every layout manifest on disk (the same source the real gate reads). */
 function allManifests() {
   const out = [];
   const walk = (dir) => {
@@ -142,7 +142,7 @@ function allManifests() {
       else if (ent.name.endsWith('.manifest.json')) out.push(JSON.parse(fs.readFileSync(p, 'utf8')));
     }
   };
-  // Every component root, the plugins' kinds (the chart kinds) included.
+  // Every layout root, the plugins' kinds (the chart kinds) included.
   for (const root of layoutCorpusRoots(path.join(ROOT, 'lib', 'layouts'))) walk(root);
   return out;
 }
@@ -163,8 +163,8 @@ describe('frame-conformance · opt-in state (pins the dormant gate)', () => {
     }
   });
 
-  test('the strict set is exactly the migrated components — contact + diagram + math + video + wifi + gift-card', () => {
-    // Opt-in, one component (or one same-kernel family) per PR (§2). PR 1
+  test('the strict set is exactly the migrated layouts — contact + diagram + math + video + wifi + gift-card', () => {
+    // Opt-in, one layout (or one same-kernel family) per PR (§2). PR 1
     // migrated the first canvas — `contact` — with the render-side wiring proven
     // byte-identical AND probe-verdict-identical (§5). PR 2 added `wifi`, the
     // sibling QR-card canvas: it needed the depth-aware masthead h2 extraction
@@ -185,7 +185,7 @@ describe('frame-conformance · opt-in state (pins the dormant gate)', () => {
     // dark+light sign-off. Extend this list, with rationale, as
     // each subsequent flag flips; a flip WITHOUT the render wiring landing in the
     // same change would leave the render gate red.
-    // PR 4 added `math`, and it is the first component to reach `strict` by LEAVING a
+    // PR 4 added `math`, and it is the first layout to reach `strict` by LEAVING a
     // sovereign frame rather than by opting a canvas in. All eight variants moved onto the
     // shared Form frame one commit at a time, each with its own rendered evidence at all
     // five registered sizes read through the engine's own overflow probe; the sovereign
@@ -197,7 +197,7 @@ describe('frame-conformance · opt-in state (pins the dormant gate)', () => {
     // clearance). One variant, `feature`, still overflows at four sizes on a sample whose
     // equation is wider than a portrait slide; it overflows further on `main`, and no
     // reflow can fix it under the Fit Spine's no-scale axiom.
-    // PR 5 added `video`, the last non-sovereign component composing as Form with no
+    // PR 5 added `video`, the last non-sovereign layout composing as Form with no
     // Cell. It runs above mastheadLift like contact/wifi and rebuilds every composition
     // into one `.video-card` whose title (and eyebrow) stay NESTED, so the depth-aware
     // lift leaves them in the card. The two earlier attempts failed exactly there — a

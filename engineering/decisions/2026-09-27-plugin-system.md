@@ -24,8 +24,8 @@ and the code-package contract ([`2026-09-24-code-package-contract.md`](2026-09-2
 
 A **plugin** is a folder that teaches Lattice something new: a syntax (`$…$`), a fence
 (` ```functionplot `), or a figure that a browser draws — a **capability that works on any
-slide**. A component (a slide class such as `math`) is a layout that may be designed around a
-plugin, and it is the component that declares the dependency, never the plugin (§4.1). A plugin
+slide**. A layout (a slide class such as `math`) is a layout that may be designed around a
+plugin, and it is the layout that declares the dependency, never the plugin (§4.1). A plugin
 carries
 
 - **one manifest** that declares *what* it contributes, *whom* it depends on, *which* payload it
@@ -42,12 +42,12 @@ carries
   the CLI export and the Studio all read it. None of them names a plugin in its own code.
 - **The data layer** — plugins a user installs (`~/.lattice`, the Studio Library). They carry data
   only (§4.10), so the engine *interprets* them at render time and never `require`s them. This
-  is the layer `lattice-emulator.js:1033` and the Studio's Library already are for themes and
-  components; plugins join it.
+  is the layer `lattice-emulator.js:1033` and the Studio's Library already are for palettes and
+  layouts; plugins join it.
 
 The package is the same folder in the repo (`lib/plugins/<name>/`), in a zip and in the Studio,
 because a plugin **is** a portable package — the fifth kind row in the spine that already carries
-themes, components, finishes and motion.
+palettes, layouts, finishes and motion.
 
 **The pilots are math and function-plot, and both stand alone.** Math is the hard shape — syntax
 on every slide, a sync renderer, install options, a CSS and font payload — so it goes first and the
@@ -76,16 +76,16 @@ Measured at `cb32dbf`. Footprints are `git grep -l` counts over tracked non-Mark
 
 | Piece | State | Role here |
 |---|---|---|
-| Package spine `lib/packages/` | shipped: `kinds.js` (4 kinds), `read.js`, `write.js`, `gate.js`, `import-gate.js`, CLI `list/add/check/export/remove`, `~/.lattice` store, `packages.generated.json` (33 themes, 71 components, 9 finishes) | **the delivery vehicle**; `plugin` is the fifth row |
+| Package spine `lib/packages/` | shipped: `kinds.js` (4 kinds), `read.js`, `write.js`, `gate.js`, `import-gate.js`, CLI `list/add/check/export/remove`, `~/.lattice` store, `packages.generated.json` (33 palettes, 71 layouts, 9 finishes) | **the delivery vehicle**; `plugin` is the fifth row |
 | Manifest-driven code dispatch | charts only: `KERNEL_BUCKETS = ['chart']` (`lib/layouts/index.js:934`), 23 kernels frozen into the committed `chart-registry.generated.js` | **the code-layer pattern** |
-| Projection catalog | shipped: one `projection` block per component → `projection-catalog.generated.mjs`; `checkProjectionCoverage` fails a chart that forgets it | proof that "declare once, derive the rosters" works here |
+| Projection catalog | shipped: one `projection` block per layout → `projection-catalog.generated.mjs`; `checkProjectionCoverage` fails a chart that forgets it | proof that "declare once, derive the rosters" works here |
 | Code sandbox + bundler | built, test-only: `lib/core/code-sandbox.js` (a locked Chromium page), `lib/packages/code-bundle.js` | the door a *zip* plugin's fence code could use (§9 decision 3) |
 | Transform DSL | built and reviewed; the manifest loader validates it (`lib/layouts/index.js:741`), no render path runs it | not a v1 contribution point (§4.3) |
 | On-demand loaders | `ensure-katex.ts`, `ensure-hljs-language.ts`, `load-engine.ts` — one idiom three times | collapse into one host loader (§4.8) |
 
 ### 3.2 What is missing: a spine for code
 
-Seven registries grew separately and none of them knows about the others: the component walk,
+Seven registries grew separately and none of them knows about the others: the layout walk,
 the chart kernels, `TRANSFORMERS` (20 hand-ordered `require`s, `lib/transformers/registry.js:69`),
 `LATTICE_PLUGINS` (19 markdown-it functions, `lib/engine/index.js:123`), `lib/integrations/` (four
 folders, each bespoke), the fence **wrapper chain** (`plugins.js:1889` function-plot, `:1917` anima —
@@ -128,7 +128,7 @@ would also have to be added by hand, silently:
    `.katex-error` with an inline `color:#cc0000` (its default `errorColor`, `math.js:216`) — a hex
    color on a slide, outside the token system. An inline style beats any stylesheet rule without
    `!important`, so the fix is KaTeX's `errorColor` option, not a rule (§6).
-5. **The math component knows about function-plot.** `math.styles.css` carries function-plot's
+5. **The math layout knows about function-plot.** `math.styles.css` carries function-plot's
    canvas sizing (`:752`, `:767-790`, `:1180-1186`) and its stroke overrides (`:1188-1250`). The
    host names its guest.
 6. **Function-plot has no manifest.** Its contract is the grammar row above plus 43 files; both
@@ -179,40 +179,40 @@ The kind row requires `manifest.json`, `docs.md` and `fixtures.md`: docs because
 author's contract, fixtures because a plugin with no case cannot show it works. Role modules are
 CommonJS like the rest of `lib/`.
 
-**Why a new kind rather than a bigger component manifest.** LPM put a `render` block on the
-component manifest. That fits one slide class with one transform — a chart — and does not fit
+**Why a new kind rather than a bigger layout manifest.** LPM put a `render` block on the
+layout manifest. That fits one slide class with one transform — a chart — and does not fit
 math, whose syntax works on *every* slide: `$$…$$` on a plain content slide typesets exactly as it
-does on a `math` slide. So a plugin is the unit of **capability**, and a component is a **layout**.
-**Charts stay components** (§5): each is one slide class, which is exactly what the component
+does on a `math` slide. So a plugin is the unit of **capability**, and a layout is a **layout**.
+**Charts stay layouts** (§5): each is one slide class, which is exactly what the layout
 manifest already describes.
 
-**Components depend on plugins; plugins never name components** (owner, 2026-09-27). The `math`
+**Layouts depend on plugins; plugins never name layouts** (owner, 2026-09-27). The `math`
 slide class is a stage designed for equations — a legend, a derivation column, a theorem card —
 so it declares the plugin it is a stage for, in its own manifest:
 
 ```jsonc
 // lib/layouts/math/math/math.manifest.json
-"plugins": { "requires": ["math"] }        // or "optional", for a component that works without
+"plugins": { "requires": ["math"] }        // or "optional", for a layout that works without
 ```
 
 The first draft had it backwards — the math plugin listed `components: ["math"]` — and the owner
 caught it. The direction matters three ways. A plugin stays a pure capability: a later
-`derivation` component, or someone else's, can depend on math without editing the math plugin.
+`derivation` layout, or someone else's, can depend on math without editing the math plugin.
 The plugin package is self-contained on disk, because nothing it names lives elsewhere. And the
 declaration does work, because it is checked and it is read:
 
-- **The build fails** when a component requires a plugin that does not exist, and when a
-  component's **own gallery** (`<name>.gallery.md`) parses into a plugin's tokens but the manifest
+- **The build fails** when a layout requires a plugin that does not exist, and when a
+  layout's **own gallery** (`<name>.gallery.md`) parses into a plugin's tokens but the manifest
   does not declare that plugin (`tools/build-plugin-registry.js` runs each plugin's rules over each
-  gallery). So a declaration is checked against the one deck every component ships. It is not
+  gallery). So a declaration is checked against the one deck every layout ships. It is not
   checked against the bucket galleries or the baseline decks, and the reverse — proving a declared
-  plugin is really used — is not checked, deliberately. Both are for in-tree components; a user
-  component's declaration joins with the data layer (phase E).
-- **At render,** a slide whose component requires a plugin that is switched off still renders (the
+  plugin is really used — is not checked, deliberately. Both are for in-tree layouts; a user
+  layout's declaration joins with the data layer (phase E).
+- **At render,** a slide whose layout requires a plugin that is switched off still renders (the
   layout, and the plugin's own fallback: math shows its TeX), and `render()` returns a
   `plugin/component-needs-plugin` diagnostic naming both. A normal render carries no
   `diagnostics` key at all, so its shape is unchanged.
-- **On export** (phase E), a user component carries the non-shipped plugins it requires.
+- **On export** (phase E), a user layout carries the non-shipped plugins it requires.
 
 ### 4.2 The manifest
 
@@ -333,7 +333,7 @@ about the whole plugin's CSS, not one render path.
 
 This table replaces LPM's five one-per-plugin `kind`s. A real plugin has several surfaces — math has
 inline syntax and block syntax — so the surface belongs to each *contribution*. (LPM's `component`
-kind is gone from the plugin side entirely: a component is its own package that depends on
+kind is gone from the plugin side entirely: a layout is its own package that depends on
 plugins, §4.1.)
 
 ### 4.4 Syntax: triggers, anchors and install order
@@ -383,10 +383,10 @@ valid as "any version", so no v1 manifest changes.
 keeps working: it disables the math plugin, which disables every plugin that `requires` math and
 reports a diagnostic, while a plugin that lists math under `optional` runs without it.
 
-**What this costs, against portable-packages §7.** That note declined a resolver because a theme's
+**What this costs, against portable-packages §7.** That note declined a resolver because a palette's
 `extends` was the only edge. Plugins add real edges — each chart's kernel and the family, and
 function-plot and math. The cost stays bounded: build-time only, names only until npm, one copy of
-each plugin per build, no network. A theme's `extends` keeps resolving by name.
+each plugin per build, no network. A palette's `extends` keeps resolving by name.
 
 ### 4.6 The host API (`api: 1`)
 
@@ -473,7 +473,7 @@ an inflater into a plugin never takes it out of the census.
 
 > **Amended 2026-10-05 (§9 decisions 6 and 9).** This section decides when a loaded plugin's
 > PAYLOAD (and its bake) runs. It no longer decides whether a plugin is loaded at all: every
-> plugin is loaded explicitly — the default set, the deck's `plugins:` import list, or a component
+> plugin is loaded explicitly — the default set, the deck's `plugins:` import list, or a layout
 > that requires it (`lib/plugins/host-grammar.mjs` `admitPlugins`). The probe below never admits
 > one.
 
@@ -501,9 +501,9 @@ plugin at its npm dependency instead of vendoring a copy. Moving those dependenc
 ### 4.9 Theming and CSS
 
 `tokens` lists every token the plugin paints with. The build checks each against the **token
-vocabulary** — `base.tokens.css`, plus the theme contract, plus the generated `--fs-*` roles — not
+vocabulary** — `base.tokens.css`, plus the palette contract, plus the generated `--fs-*` roles — not
 against one file: seven of function-plot's ten tokens are theme-supplied or generated. Plugin CSS
-goes through `build-css.js` and every gate component CSS already passes: no hex (#3), the
+goes through `build-css.js` and every gate layout CSS already passes: no hex (#3), the
 `--fs-*` roles (#4), no margin (#20), no partial `@layer` (#26), no typed glyphs (#29).
 
 Plugin CSS lands in **one named slot** in `build-css.js`'s source order, where `lib/integrations`'
@@ -517,7 +517,7 @@ Unchanged from `2026-09-13` §Axis 2, applied per contribution:
 | Channel | May carry | When |
 |---|---|---|
 | **In-tree** (`lib/plugins/`) | every contribution | phase A |
-| **Zip / Studio / AI-generated** (the data layer) | `styles`, `diagnostics` (a component without a transform is already its own data package, and may declare the plugins it needs) | phase E. **Refused:** `payload`, any `exec`, `syntax`, `hydrate`, `bake` — and every script file by extension, which `lib/packages/read.js:35` already does. `fences` code through the code-package door (consent + sandbox) once it ships, §9 decision 3 |
+| **Zip / Studio / AI-generated** (the data layer) | `styles`, `diagnostics` (a layout without a transform is already its own data package, and may declare the plugins it needs) | phase E. **Refused:** `payload`, any `exec`, `syntax`, `hydrate`, `bake` — and every script file by extension, which `lib/packages/read.js:35` already does. `fences` code through the code-package door (consent + sandbox) once it ships, §9 decision 3 |
 | **npm** (`lattice-plugin-*`, explicit list) | ~~every code contribution~~ **Superseded** by [`2026-10-16-npm-plugin-threat-model.md`](2026-10-16-npm-plugin-threat-model.md) §6. In v1: a fragment, or data the host sanitizes and attaches, rendered in the locked page only. No `bake`, no `hydrate`, no `payload`, no code sent to a viewer's browser, no Studio or desktop loading | phase G, after the `LICENSE-EXCEPTIONS` plugin grant (contribution model, finding 6), the canary harness and G5. Discovery by an explicit list, not by name prefix, so a transitive dependency named `lattice-plugin-*` gets no code into a deck. The plugin is one bundle, never `npm install`ed |
 
 **A `bake` (phase D) runs with full Node privileges** — it is required into the CLI's own
@@ -542,7 +542,7 @@ required `manifest.json`, `docs.md`, `fixtures.md`; code roles `syntax.mjs`, `re
 - `lattice packages list --type plugin` · `add <zip|folder>` · `check` · `export plugin/<name>` ·
   `remove plugin/<name>` work through the existing CLI.
 - An export carries the plugin's non-shipped dependencies, as portable-packages §4 carries a user
-  theme's parent. An import checks the whole graph before it installs anything, so a
+  palette's parent. An import checks the whole graph before it installs anything, so a
   half-installed plugin never exists.
 - The Studio Library imports and exports the same zip through `package-zip.ts`.
 
@@ -580,11 +580,11 @@ untouched. `lattice packages check <folder>` runs the schema, the resolver and t
 | Plugin | Contributes | `exec` | Depends on | Moving it deletes |
 |---|---|---|---|---|
 | **math** | `syntax` (`$`, `$$`), `styles`, payload (KaTeX CSS, fonts, the browser provider); the `math` slide class requires it | parse-time, sync | — | the hand install in `boundary-parser.mjs`, `installMath`'s special case, `ensure-katex.ts`, two of three KaTeX CSS sources |
-| **function-plot** | `fences.functionplot`, `hydrate`, `styles`, payload | `hydrate: browser` | — (§6) | the second inflater, the fence wrapper, four hand rosters (§3.2), function-plot CSS in the math component |
+| **function-plot** | `fences.functionplot`, `hydrate`, `styles`, payload | `hydrate: browser` | — (§6) | the second inflater, the fence wrapper, four hand rosters (§3.2), function-plot CSS in the math layout |
 | **anima** | `fences.anima` | — | — | the last fence wrapper (phase B moves its registration into the fence table; the full move is later) |
 | **mermaid** | `fences.mermaid`, `bake` (the render worker), `hydrate` (the runtime `renderDiagrams`), `styles`, a highlight.js grammar, payload (`mermaid-v11.min.js`, 3.1 MB, `when: used`) | `bake: subprocess`, `hydrate: browser` | — | `mermaidUrl` threaded through 22 files; the capture's hand-named wait |
 | **chart family** | `extensionPoints.kernel`, the chart frame, `styles` | parse-time | — | `KERNEL_BUCKETS` and its mirror `KERNEL_BUCKETS_GATED` |
-| **each chart** (23) | stays a **component**; its manifest's `kernel` block (+ #287's adapter) is the slot fill | parse-time | the family, by bucket | nothing moves; the plugin registry reads kernels as a second source |
+| **each chart** (23) | stays a **layout**; its manifest's `kernel` block (+ #287's adapter) is the slot fill | parse-time | the family, by bucket | nothing moves; the plugin registry reads kernels as a second source |
 | **highlight.js languages** | `providers` (grammar files) | `browser` | — | the fourth loader idiom; code, so in-tree only |
 | **icons** | `inline` (the `^{…}` kind), `services` (`drawHtml`, `drawElement`, `known`, `whyUnknown`; callers: the pill's `icon=`, chart kernels next), `registers` (`icon:`), `data` (the curated Tabler drawings, loaded when used), `styles`; flowchart, state-chart and hub-spoke declare `optional: ["icons"]` in phase 2 | parse-time | — | the inline-code dispatcher's hand list (it is a table now). Design: `2026-09-29-inline-icons.md` § 6a; as built: § 12 |
 
@@ -646,7 +646,7 @@ recording exactly what is left.
   Math moves on, byte-identical, benched. Synthetic fixtures prove the resolver's failure arms.
 - **B. Function-plot on it.** One hydrate source compiled to the three artifacts (§4.7), the settle
   barrier, the payload loader, the wrapper chain deleted (anima registered through the table), the
-  four rosters derived, function-plot CSS moved out of the math component. **Closes #299.** The
+  four rosters derived, function-plot CSS moved out of the math layout. **Closes #299.** The
   settle barrier changes when the PDF is captured, so this phase carries **export sign-off**: the
   math gallery rendered in dark and light, sent before merge (QUALITY BAR).
 - **C. `lattice packages new plugin`**, the draft `spec/LPM.md`, and the author docs.
@@ -682,8 +682,8 @@ code. What changed because of them:
   function-valued `providers` and slot selectors (§4.10, §4.3); hydrate files would leave the #22
   census (§4.7); the token check would have failed the pilot's own manifest (§4.9); the phase-A
   manifest contradicted the phase-A plan (§4.2).
-- **Scope cut on the inversion lens's evidence:** eleven contribution points down to six (five once the owner moved the component relationship to the component side, §9 decision 5);
-  versions down to names until npm; the spec a draft until D and F; charts stay components;
+- **Scope cut on the inversion lens's evidence:** eleven contribution points down to six (five once the owner moved the layout relationship to the layout side, §9 decision 5);
+  versions down to names until npm; the spec a draft until D and F; charts stay layouts;
   math before function-plot; a deletion ratchet against the repo's record of half-built systems.
 - **Claims corrected:** `data-fp-final` (Studio export, not runtime); math-detect parity *is*
   tested, on fixtures; three KaTeX CSS sources, not four; `mermaidUrl` in 22 files, not six;
@@ -702,10 +702,10 @@ code. What changed because of them:
    code have no sandbox boundary. §4.10's zip row gains this at phase E.
 4. **Portable-packages §7 is amended** to admit a build-time resolver over plugin names (§4.5) —
    implied by the owner's requirement that plugins may depend on plugins.
-5. **Components depend on plugins; a plugin never names a component** (owner, 2026-09-27, after
-   phase A's first review). A plugin is a capability that renders on any slide; a component is a
+5. **Layouts depend on plugins; a plugin never names a layout** (owner, 2026-09-27, after
+   phase A's first review). A plugin is a capability that renders on any slide; a layout is a
    layout that may be designed around one, and it declares `plugins: { requires | optional }` in
-   its own manifest. The declaration is checked against the component's gallery and reported at
+   its own manifest. The declaration is checked against the layout's gallery and reported at
    render when a required plugin is off (§4.1). This replaces the first draft's
    `contributes.components`, and with it decision 1's count: five contribution points, not six.
 
@@ -717,14 +717,14 @@ Put to the owner in one round with #2508's merge ask (the questions are in
 6. **Every plugin is loaded explicitly — by default, or by the user.** The owner's words: "all
    plugins should be explicitly loaded by default or by the user … plugins are plugins, we don't
    care if they are style only." Three ways in, all explicit: the shipped default set; a deck's
-   front matter, which enables a list of plugins; and a component that declares the plugins it
+   front matter, which enables a list of plugins; and a layout that declares the plugins it
    needs (§9 decision 5), which loads them. The Studio gains a **Plugins tab in its settings**.
    This replaces §4.8's "loaded because the deck uses it" as the LOADING rule; usage detection
    stays as what a payload waits for, not as what admits a plugin.
 7. **A zip plugin's CSS reaches only its declared targets.** The manifest names the plugins it
    styles; the gate scopes every selector under the host's marker for those plugins
    (`[data-lattice-hydrate="<target>"]`) or under its own `.<name>`, and it passes the same
-   token-only gates component CSS does, through HARD RULE #22's style sink.
+   token-only gates layout CSS does, through HARD RULE #22's style sink.
 8. **The zip channel waits for the code-package door.** No styles-only zip channel ships first:
    phase E's import and export build when a data plugin can own a fence through the door (§9
    decision 3), so a zip plugin is never a lesser kind of plugin (decision 6's "plugins are
@@ -743,7 +743,7 @@ Answered by the owner on #2509 after #2508 merged; written here with the E0 chan
      `plugin/unknown-plugin`, lint `unknown-plugin`) and changes nothing.
    - **The Studio's Plugins tab toggles the current deck's front matter.** It writes the deck's
      `plugins:` key, so the choice travels with the deck and every export reproduces it. The tab
-     shows what is on for this deck and why: default, listed, or required by a component.
+     shows what is on for this deck and why: default, listed, or required by a layout.
 
    **As built (E0).** One kernel decides admission for every render path:
    `lib/plugins/host-grammar.mjs` `admitPlugins(source, { defaults, disabled })` — the default set
@@ -758,7 +758,7 @@ Answered by the owner on #2509 after #2508 merged; written here with the E0 chan
    first cut, both now pinned by timing arms in `test/unit/plugins/admit.test.js`. The
    engine admits per render and keys both parser memos on the resolved off-set; the CLI's
    `bakeDeck` admits from the same source; `createEngine({ plugins: { defaults } })` lets a host
-   narrow the default set, which is how the listed and component routes are tested end to end.
+   narrow the default set, which is how the listed and layout routes are tested end to end.
    The usage probe stays as a WARNING, never a route: `admitPlugins` returns `unloaded` (plugins
    no route loaded that the deck uses) and the engine reports each as `plugin/used-not-loaded`.
    It is empty, and the probe never runs, while every plugin is in the default set.
@@ -795,9 +795,9 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
     namespace (`doorFilterAttr`). The namespace carries the `lp-` prefix because a bare `<name>` let a
     plugin called `cell` keep the engine's `cell-stage`; and the door refuses a plugin whose name is a
     hyphen-prefix of another's (`a`, `a-b`), whose namespaces would overlap. Text measurement is the one capability the sandbox already
-    gives every package (`kit.measure`). It is NOT handed theme values, the slide's HTML, a base
-    URL, the fence's info string or deck options. Theme colors reach a plugin as `var(--token)` in
-    the CSS and markup it writes, and the browser resolves them in the right mode and theme, so
+    gives every package (`kit.measure`). It is NOT handed palette values, the slide's HTML, a base
+    URL, the fence's info string or deck options. Palette colors reach a plugin as `var(--token)` in
+    the CSS and markup it writes, and the browser resolves them in the right mode and palette, so
     passing values across would only add surface and go stale. The info string and per-deck options
     are left out until a plugin needs them (`lib/core/fence-languages.js` `scanFences` already reads
     full info strings, so a field is a small change when the need is real), and a field is added
@@ -817,7 +817,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
 12. **A zip plugin's CSS is scoped, not gated on token use, and its slot comes first.** Every
     selector is rewritten under the plugin's own root (and the roots of the plugins it declares it
     styles), so it cannot reach a built-in element; the plugin's CSS sits before the engine's in
-    source order. Plugins may use any declaration, `!important` included, and read every theme
+    source order. Plugins may use any declaration, `!important` included, and read every palette
     token by inheritance. A hex color or an unscoped selector the rewrite had to fix is reported,
     not refused. **No `@layer`:** measured in Chromium (2026-10-11), a layered plugin rule loses to
     every engine rule, so a plugin could not restyle its own paragraphs, and a layered `!important`
@@ -915,11 +915,11 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   `renderers` only — an undeclared exported RULE is never installed by any path, so it cannot lie,
   and the resolver says so.
   **The relationship flip (§9 decision 5).** The plugin schema lost `contributes.components`
-  and the component schema gained `plugins: { requires, optional }`; the math slide class
-  declares `requires: ["math"]`. The resolver fails a component that requires a missing plugin
-  and one whose gallery uses a plugin it does not declare — measured over every component gallery,
+  and the layout schema gained `plugins: { requires, optional }`; the math slide class
+  declares `requires: ["math"]`. The resolver fails a layout that requires a missing plugin
+  and one whose gallery uses a plugin it does not declare — measured over every layout gallery,
   only `math`'s uses plugin syntax — both arms mutation-proved by deleting and misspelling the math
-  component's declaration. `registry.generated.js` exports `COMPONENT_PLUGINS`, and `render()`
+  layout's declaration. `registry.generated.js` exports `COMPONENT_PLUGINS`, and `render()`
   returns a `plugin/component-needs-plugin` diagnostic when a slide's required plugin is off; a
   normal render's result has no `diagnostics` key, so its shape is unchanged.
   **CodeQL caught a ReDoS in the fold of that checker's pass.** Restricting the diagnostic to
@@ -1038,7 +1038,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   exports in a process share no SVG id counter. `lib/plugins/host-bake.js` runs every active,
   used plugin's bake before the engine; the emulator supplies the services and keeps the one
   palette-assembly site. The resolver gained the new arms; `mermaid` stopped being a
-  host-reserved name; the `diagram` component declares `requires: ["mermaid"]` (the resolver
+  host-reserved name; the `diagram` layout declares `requires: ["mermaid"]` (the resolver
   demanded it); grammar.json's row and the Read pane's bake gate derive from the registry
   (`drawn.generated.mjs`). The ratchet gained `drawnFenceClasses` (18): the `language-mermaid`
   rosters the browser half still owes.
@@ -1066,7 +1066,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   the three hand idioms the ratchet counts — a narrower claim than "no browser code names
   Mermaid", and deliberately so: the plugin's own output classes (`.mermaid`, `.mermaid-svg`),
   the runtime pass itself (`MERMAID_PLUGIN`, until it moves into the plugin) and the `mermaid`
-  boolean prop the preview components still pass are recorded in the followup, not counted.
+  boolean prop the preview layouts still pass are recorded in the followup, not counted.
   `checkPluginMigration` first widened to count a runtime-drawn plugin's hand-threaded library
   URL (`drawnLibraryUrls`: 82 `mermaidUrl`s in 23 files) and its private settle state in code and CSS (`drawnSettleStates`:
   67, `data-mermaid-state` / `dataset.mermaidState` / `data-mermaid-final`), beside the
@@ -1170,7 +1170,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
     bake (`themeFor`, still the PDF path's one assembly site). The image-set cross-scheme look
     reads `state.rebake` — figure selector, index attribute, baked band, `render`, the warnings'
     words — for every bake that publishes one (`bakeContextByName`: 1 → 0).
-  **Evidence.** Engine: every tracked Markdown file × 4 configurations (default, a theme override,
+  **Evidence.** Engine: every tracked Markdown file × 4 configurations (default, a palette override,
   flat styles, Mermaid switched off) — 9,324 renders — HTML identical to `main` but for the 12
   docs this change edits; CSS output identical everywhere. CLI: the diagram gallery's PDFs
   byte-identical to `main`, light and dark; an image-set export of the chart-and-diagram fixture
@@ -1211,7 +1211,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   an inherited cubic class-directive regex (red team — the reader is now linear, with timing arms);
   the writer orphaning lines of a multi-line flow list, a commented sequence or a block scalar (red
   team — the register is now a span of lines); BOM and fence disagreements with the engine; a pane
-  marker missing the component route; a lint autofix whose made-up line stopped every later fix
+  marker missing the layout route; a lint autofix whose made-up line stopped every later fix
   (checker); quoted class tokens; the R5 row; a Studio switch that read as the plugin's on/off state
   next to "On" (inversion — now a labeled checkbox); the probe kept as a warning
   (`used-not-loaded`) so a narrowed default set is never silent (inversion). Recorded, not fixed:
@@ -1226,7 +1226,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   consumer outside the plugin selects it: the Studio export's SVG bake and standalone-SVG export
   (`deck-export.js`), Anima's diagram host (`anima-host-sel.ts` `isDrawnFigureSvg`,
   `anima-scenes.ts`), the Guide (`present-guide.ts`), the CLI player capture
-  (`lattice-emulator.js`), `overflow-probe.js`, the diagram component's CSS and manifest selectors,
+  (`lattice-emulator.js`), `overflow-probe.js`, the diagram layout's CSS and manifest selectors,
   `base.fluid-view.css`, `highlight-js.css` (which also stopped naming `[data-lattice-hydrate="mermaid"]`),
   and the tools (`check-chart-fit`, `check-render-nature`, `check-diagram-labels`, `diagram-oracle`,
   `bench-preview-diagrams`, `diagram-flash-bench`). `render.figureClasses` declares a plugin's own
@@ -1286,7 +1286,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   = { bucket: "chart", role: "transform", entry: "transformSection" }`. A chart fills it with the
   `kernel` block its manifest already carried, so no chart manifest changed. The build writes the
   slot into `lib/plugins/extension-points.generated.json`, keyed by the block a filler declares, and
-  the three hand-kept readers now read it: the component loader's `KERNEL_BUCKETS`
+  the three hand-kept readers now read it: the layout loader's `KERNEL_BUCKETS`
   (`lib/layouts/index.js`), `check-ownership.js`'s `KERNEL_BUCKETS_GATED` and its module/export
   conventions, and `tools/build-chart-registry.js`, which freezes the fills (and now the plugin's
   name) into the dispatch table. **Filling a slot is requiring the plugin**: the build merges every
@@ -1296,13 +1296,13 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
   `data-lattice-off="chart-family"`; the runtime's DOM pass skips a marked section.
   **Design choices** (maker, under the owner's pre-authorization; tier 2 trio):
   the slot NAME is the plugin's own and the BLOCK it reads is a separate optional field (`block`,
-  default the slot name), because a block is one global word in every component manifest and the
+  default the slot name), because a block is one global word in every layout manifest and the
   icons design already calls its renderer "the kernel" (inversion lens: slot == block would have
   locked the word and baked a global namespace into the artifact). In api 1 a slot is filled only by
-  in-tree COMPONENTS, with code; a slot that PLUGINS fill — the icon pack of `2026-09-29-inline-icons.md`
+  in-tree LAYOUTS, with code; a slot that PLUGINS fill — the icon pack of `2026-09-29-inline-icons.md`
   §6, which is data — is reserved as a later, additive field rather than forced into this shape. One
-  slot per plugin, one per bucket, and a slot's block must be an OBJECT block of the component schema
-  (a scalar such as `name` would make every component in the bucket a filler — red team).
+  slot per plugin, one per bucket, and a slot's block must be an OBJECT block of the layout schema
+  (a scalar such as `name` would make every layout in the bucket a filler — red team).
   **Rejected:** a `plugins.requires: ["chart-family"]` line in 24 chart manifests (a roster by
   another name, and the slot already says who fills it); keeping the family off the plugin list (a
   capability the host cannot switch off is the special case "plugins are plugins" refused).
@@ -1375,7 +1375,7 @@ token-only gate is **superseded** by decision 12 below; decisions 6, 8 and 9 sta
     page is produced or known.
   - **`tools/diagram-oracle.mjs` captures before and after #2509 differ** by the figure marker: a
     one-time boundary, accepted — re-capture both sides with the current tool.
-  - **The diagram component's slot named `mermaid`:** kept until the manifest schema is next revised
+  - **The diagram layout's slot named `mermaid`:** kept until the manifest schema is next revised
     as a whole (phase G freezes LPM 1.0); renaming a slot changes every reader of slots for a word,
     and its selector already reads the host's marker.
   - **Moved, open:** retiring the committed `mermaid-v11-min.js` touches `lefthook.yml`, a hook
@@ -1700,7 +1700,7 @@ the real Studio preview and in Share → PDF. What was built:
   `rebuilt-classes.js` derived, removed with the shadow). `test/unit/cli/fence-door-data.test.js` pins it to the live reads, class set by
   class set, so a pass added tomorrow breaks the test until the file is rebuilt (and `build:check`
   fails on a stale file).
-- **Consent in the browser** is under `plugin/<name>` in the same storage key as component approvals,
+- **Consent in the browser** is under `plugin/<name>` in the same storage key as layout approvals,
   against `pluginDigest(code, fence)` (SHA-256 over the same text `trust.js` hashes, checked equal in
   `door.fence.test.ts`). The Studio holds the renderer as text, so a file with a leading BOM or an
   invalid byte has a different digest here than the CLI's, which hashes the file's bytes: an approval
@@ -1814,7 +1814,7 @@ host can turn one off.
 before the export (a row in the options panel) and after (the completion message), read from the registry and the
 deck's admission (`docs/src/lib/off-fences.ts`), never from a plugin's name.
 
-**Every export, and an action (2026-10-20, followup `2758-p1`).** One component, `OffFencesNotice`
+**Every export, and an action (2026-10-20, followup `2758-p1`).** One layout, `OffFencesNotice`
 (`docs/src/components/studio/OffFencesNotice.tsx`), shows the notice in every Share panel whose export draws
 diagrams: PDF, PowerPoint, LibreOffice, Images, Webpage, the Marp bundle and Print. The same sentence joins each of
 those exports' completion message (`withOffFences` in `share-export.ts`; Print has no completion message, its panel

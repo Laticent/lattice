@@ -21,7 +21,7 @@
  *     palettes/<palette>.css — the deck's palette (+ -dark) and every palette either extends
  *                            (paletteClosure, from THEME_EDGES), minified (from dist/palettes-min/)
  *     lattice-runtime-min.js,
- *     mermaid-v11-min.js   — render diagrams + components when opened as HTML
+ *     mermaid-v11-min.js   — render diagrams + layouts when opened as HTML
  *     .vscode/settings.json — registers the themes for the Marp VS Code preview
  *     .vscode/extensions.json — makes VS Code offer to install Marp for VS Code
  *     .vscode/tasks.json   — the "Marp: export …" tasks under Terminal → Run Task…
@@ -30,7 +30,7 @@
  *     assets/              — every local image the deck references
  *     README.md            — step-by-step VS Code + marp-cli quick starts, troubleshooting, fidelity
  *     AGENTS.md            — entrypoint for an AI agent (default; --no-agent omits)
- *     agent/layouts.json — the Lattice component catalog (capacity included)
+ *     agent/layouts.json — the Lattice layout catalog (capacity included)
  *
  * Usage:
  *   node tools/export-marp.js <deck.md> <out-dir-or-zip> [palette]
@@ -62,9 +62,9 @@
  * tags a deck may write, and an `engine:` plugin passes the deck's trailing runtime
  * <script> tags (lib/export/marp-bundle-html.js) — without them marp-core escapes the
  * tags into visible text and the runtime never loads, so Mermaid and every JS-driven
- * structural component (split panels, the chart family) come out as bare markdown. WITH it,
+ * structural layout (split panels, the chart family) come out as bare markdown. WITH it,
  * marp-cli's own headless browser runs the runtime while rendering, so `npm run
- * pdf` / `npm run html` carry every component layout, the deck-wide registers, and
+ * pdf` / `npm run html` carry every layout, the deck-wide registers, and
  * Mermaid — with the exceptions `lib/export/marp-fidelity.js` enumerates (printed
  * into the generated README; not counted here, since the count moves). The
  * marp-vscode PREVIEW pane runs the runtime only at VS Code's **Disable** preview
@@ -365,7 +365,7 @@ function withBundledBleedInk(markdown, dest, fm) {
 }
 
 function main(argv) {
-  // The agent kit (AGENTS.md + the component catalog) ships by DEFAULT so a
+  // The agent kit (AGENTS.md + the layout catalog) ships by DEFAULT so a
   // recipient's AI agent can extend the deck; `--no-agent` produces a lean,
   // Marp-only bundle.
   const includeAgent = !argv.includes('--no-agent');
@@ -526,7 +526,7 @@ function main(argv) {
   const fm = localizedFm;
   // Append the runtime scripts + the baked front matter (the deck-wide registers
   // Marp strips and `fetch` can't recover over `file://`), so diagrams,
-  // structural components, and the deck's own color mode / logo / meta all render
+  // structural layouts, and the deck's own color mode / logo / meta all render
   // client-side when the deck is opened as HTML in a browser.
   // Lattice scopes a plain `<!-- header: H -->` (and `footer:`) to its own slide; Marp carries it onto
   // every later slide. Writing it as `_header:` makes Marp read the deck Lattice renders (lib/core/marp-slide-only.mjs).
@@ -623,7 +623,7 @@ function main(argv) {
   fs.writeFileSync(path.join(dest, 'README.md'), readme({ name, palette, themes: themesList, agent: includeAgent, overflowMarker: marker, vscodeStubs: true }));
 
   // 6) the agent kit (default on): a bundle-tailored AGENTS.md at the root +
-  //    the component catalog under agent/, so a recipient's AI agent can extend
+  //    the layout catalog under agent/, so a recipient's AI agent can extend
   //    the deck with full Lattice knowledge (capacity included).
   if (includeAgent) {
     let version;

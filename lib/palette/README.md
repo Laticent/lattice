@@ -1,6 +1,6 @@
-# `lib/palette/` — the Theme Studio deterministic core
+# `lib/palette/` — the Palette Studio deterministic core
 
-The pure, model-free engine behind the Studio's **Theme** faculty (Foundry,
+The pure, model-free engine behind the Studio's **Palette** faculty (Foundry,
 of `engineering/decisions/2026-06-10-design-studio-themes-layouts.md`). It turns
 a small author-facing **essential set** into a complete, **contrast-clean**
 Lattice palette, and proves it against the same WCAG predicate the shipped
@@ -20,10 +20,10 @@ wired, only ever proposes an *essential set*; this core disposes).
 | `derive.js` | The **derivation**. `deriveTheme(essentials)` → full token map, repaired to clear AA in both canvas modes for every gate-checked pair. Exports the essential-set + required-token contracts. |
 | `serialize.js` | `serializeTheme(map, {name})` → droppable `palettes/<name>/<name>.css` text (the `@theme` directive, `@import 'lattice'`, grouped `:root` blocks, then an **extras block** for names outside the contract). |
 | `parse.js` | The **inverse**. `parseTheme(css)` → an ordered, selector-aware declaration record; `serializeThemeRecord` writes it back. `themeRecordView` is the four-bucket read (tokens · non-token root declarations · at-rules · the non-root tail); `themeTokenMap` flattens it to the map the auditor consumes, by SPECIFICITY not source order. Hand-rolled rather than css-tree — see below. |
-| `gate.js` | The **validator** for hand-edited theme CSS. `gateThemeCss(css, { knownThemes })` → `{ ok, blocked, composes, findings }`. Composed from `lib/layout/gate.js`'s `find*` primitives, never from `gateCss` — see below. |
+| `gate.js` | The **validator** for hand-edited palette CSS. `gateThemeCss(css, { knownThemes })` → `{ ok, blocked, composes, findings }`. Composed from `lib/layout/gate.js`'s `find*` primitives, never from `gateCss` — see below. |
 | `starters.js` | A small seed library of essential sets ("on the floor") so the loop runs with no model. |
 | `voice.js` | The **design voice**: the type and color a library adapter sees (#3666 S5). Color roles as `{ink, ground}` pairs inside `contract.js`'s promises, faces by token, text roles by `--fs-*` role turned into px (`textPx`: the role's coefficient at the shape's reference width × `--fs-scale` × the role's lift, from `lib/typography/venue-type.js`, so it is the slide's own `--fs-*` size). `resolveVoice(read)` has three states: `resolved`, `pending` (the preview's empty string), `missing` (`voice/missing-token`). The host builds it (`lib/plugins/host-voice.js`) and hands it to a plugin as `ctx.voice`. |
-| `voice-reader.js` | The browser's voice reader: one live section's tokens, a color probe that resolves `light-dark()` / `color-mix()`, and the CLI's spelling restored (`writtenSide`, `srgbToRgba`). Moved out of the Mermaid pass, unchanged. `test/integration/voice/voice-reader-parity.test.js` holds it to the CLI's offline reader on every theme. |
+| `voice-reader.js` | The browser's voice reader: one live section's tokens, a color probe that resolves `light-dark()` / `color-mix()`, and the CLI's spelling restored (`writtenSide`, `srgbToRgba`). Moved out of the Mermaid pass, unchanged. `test/integration/voice/voice-reader-parity.test.js` holds it to the CLI's offline reader on every palette. |
 
 ## The essential set
 
@@ -70,7 +70,7 @@ is optional polish, because a miss genuinely falls through.
 
 That distinction was learned the expensive way, and this file taught the wrong
 version of it until #1457. It used to call `--spectrum` and `--c-container`
-"purely decorative extras… a generated theme renders today because these fall
+"purely decorative extras… a generated palette renders today because these fall
 through to `lattice.css`/`base.tokens.css` defaults." **Neither has a default
 anywhere.** `--c-container` was read through the Mermaid map, whose export-path
 reader substituted a black sentinel that shipped (until #3666 S5, 2026-12-05: a miss is now a
@@ -94,13 +94,13 @@ has to meet. See `engineering/decisions/2026-08-17-dark-surface-ink.md`.
 **Still deliberately outside the contract:** the purely *decorative* extras a
 hand-tuned palette adds on its own initiative — the `--on-dark-*` tiers, the Marp
 chrome mappings, `--spectrum-quiet`. Each of those has a default the engine's own
-CSS supplies, so a generated theme without them renders exactly as intended. Note that "a default" is not always a `:root` one:
+CSS supplies, so a generated palette without them renders exactly as intended. Note that "a default" is not always a `:root` one:
 `--spectrum-quiet` is declared on the bare `section` slide root, which is a real
 default for a CSS `var()` read and *not* one for the Mermaid map, whose reader
 parses `:root` blocks out of the palette text. The gate splits those cases; a
 sentence here that flattened them was wrong for a week.
 
-## Reading a theme back (`parse.js`)
+## Reading a palette back (`parse.js`)
 
 The Studio's hand-edit path needs the inverse of `serializeTheme`, and the naive
 inverse — CSS back into a flat token map — is a data-loss bug. `serializeTheme`
@@ -111,14 +111,14 @@ distinct non-contract custom properties, in 19 of the 32 files.** The extras
 block in `serialize.js` is the producer half of the fix; `parse.js` is the reader.
 
 **`REQUIRED_TOKENS` is the validator, never the emitter.** Three more things a
-flat map cannot hold, each a shipped theme rather than a hypothetical:
+flat map cannot hold, each a shipped palette rather than a hypothetical:
 
 - **`color-scheme` is not a token.** It sits under a root selector in 28 of 32
-  themes, and `palettes/ardesia-dark/ardesia-dark.css` is nothing but `@import 'ardesia';` plus
+  palettes, and `palettes/ardesia-dark/ardesia-dark.css` is nothing but `@import 'ardesia';` plus
   `:root { color-scheme: dark; }`. Swallow it into a token map and
   re-serialization writes the hard-coded `color-scheme: light` over it — opening
-  a dark theme and saving it makes it light. It gets its own bucket.
-- **`@import` carries inheritance.** It is in 32 of 32 themes and is the *entire*
+  a dark palette and saving it makes it light. It gets its own bucket.
+- **`@import` carries inheritance.** It is in 32 of 32 palettes and is the *entire*
   token content of the 13 `*-dark` wrappers. Lose it and a correct file looks
   like ~106 missing tokens. (The four `a11y-*` variants both import *and* declare
   their own status trio, so they are not in that 13.)
@@ -128,14 +128,14 @@ flat map cannot hold, each a shipped theme rather than a hypothetical:
   representable.
 
 The record keeps each node's source slice, so `serializeThemeRecord` returns an
-untouched theme **byte-identically** and rewrites only the declarations marked
+untouched palette **byte-identically** and rewrites only the declarations marked
 `dirty`. An author's formatting, blank lines and docblocks survive an edit
 elsewhere in the file. `{ canonical: true }` re-renders every node from structure
 instead, which is what keeps the fidelity path honest: it is the mode the
 round-trip test drives, because raw echo alone would pass a parser that recorded
 nothing.
 
-**Not css-tree, deliberately.** It drops comments (a theme is substantially
+**Not css-tree, deliberately.** It drops comments (a palette is substantially
 comments — the `@theme` header the registry reads, and the a11y measurement
 docblocks), and it is a serializer, so it would normalize `<\/style` back into a
 live terminator — the HARD RULE #22 third-arm hazard, invisible to
@@ -153,7 +153,7 @@ Worth keeping in view: **no HARD RULE #22 gate can see this file.** It is outsid
 `DOC_STYLE_SINK_ROOTS`, and `checkCssTreeRewrapSinks` matches `prunePlayerCss(`. A
 serializer no gate watches is exactly the third-arm shape #22 exists for, so the
 property is held by a test rather than by a claim. It is **not** a sanitizer — the
-guard for a document that embeds theme CSS stays at the frame
+guard for a document that embeds palette CSS stays at the frame
 (`lib/core/sanitize-style-text.mjs`).
 
 ## An unreadable palette is not a clean one (`contrast.js`)
@@ -173,7 +173,7 @@ name(s) behind it.
 Two things this deliberately does **not** do:
 
 - **It does not convert `oklch()` to hex to measure it.** `color.js` could — but
-  out-of-gamut components clamp on the way to sRGB, so the value measured would
+  out-of-gamut layouts clamp on the way to sRGB, so the value measured would
   not be the value painted, and this module's contract is to be the *same*
   predicate the shipped gate asserts. An unmeasurable operand is reported as
   unmeasurable.
@@ -190,8 +190,8 @@ backdrop a token map does not know.
 
 ## The record is the model (the Studio's CSS view)
 
-The Theme faculty's token tree toggles **Fields ⇄ CSS**, and the CSS is not a
-read-only export — it is the theme. That is a state decision, not an editor one,
+The Palette faculty's token tree toggles **Fields ⇄ CSS**, and the CSS is not a
+read-only export — it is the palette. That is a state decision, not an editor one,
 and it is the whole reason `parse.js` exists:
 
 - `Foundry.tsx`'s derivation memo recomputes on a **keystroke**. Two of its
@@ -205,7 +205,7 @@ and it is the whole reason `parse.js` exists:
   (`renameThemeDirective`), because that is the sheet's identity and it has to
   match the record's name.
 - **`essentials` are read back out of the record** once it is hand-edited. Four
-  surfaces paint a theme from them; left pointing at the pickers they describe a
+  surfaces paint a palette from them; left pointing at the pickers they describe a
   generator that no longer produces the file.
 - **Nothing re-derives without announcing it.** Going back to Fields arms before
   it discards, and the AI bar is disabled while the CSS is edited — `runDescribe`
@@ -213,19 +213,19 @@ and it is the whole reason `parse.js` exists:
   the view and closing it costs nothing; only a real edit is a fork.
 
 Proved on the real surface, not in jsdom: `docs/e2e/foundry.spec.ts` builds
-a theme, edits one declaration plus a comment and a non-contract token in the real
+a palette, edits one declaration plus a comment and a non-contract token in the real
 CodeMirror, saves, reopens it from the Library, and compares **exported bytes**.
 Under jsdom `CodeField` renders a `<textarea>` fallback, so a unit test there
 proves the wiring and not the editor (HARD RULE #23).
 
-## Gating a hand-edited theme (`gate.js`)
+## Gating a hand-edited palette (`gate.js`)
 
-Reading a theme back is only half of hand-editing; the other half is that what
+Reading a palette back is only half of hand-editing; the other half is that what
 the author types reaches a **same-origin, un-sandboxed preview frame** holding
 their BYOK OpenRouter key (HARD RULE #24). `gateThemeCss` is that rung.
 
-**It is not `gateCss`, and it cannot be.** The component gate rejects **all 32**
-shipped themes, and not for one reason. Measured:
+**It is not `gateCss`, and it cannot be.** The layout gate rejects **all 32**
+shipped palettes, and not for one reason. Measured:
 
 | rung | the 19 palettes that declare color | the 13 `*-dark` wrappers |
 | --- | --- | --- |
@@ -235,22 +235,22 @@ shipped themes, and not for one reason. Measured:
 
 The first two are not near-misses to tune. A palette *is* hex literals at
 `:root` — that is the one place in the system where a raw color is the correct
-thing to write — and a theme is unscoped by construction, because reaching every
-slide is its whole job. So the theme gate is **composed from the `find*`
+thing to write — and a palette is unscoped by construction, because reaching every
+slide is its whole job. So the palette gate is **composed from the `find*`
 primitives** and keeps only the half that transfers: the exfiltration scan.
 
 **The `@import` allowlist is the interesting part, and it is a security
 decision.** `CSS_EXFIL_RULES[0]` bans `@import` outright, which is right for a
-component and impossible for a theme (32 of 32 have one; it is the entire token
-content of 13). Dropping the rule for themes opens a live channel:
+layout and impossible for a palette (32 of 32 have one; it is the entire token
+content of 13). Dropping the rule for palettes opens a live channel:
 `resolveThemeImports` leaves an unknown name in place, and `hoistImports`
 (`lib/engine/css.js`) then lifts every surviving quoted import to the **top** of
 the composed sheet, specifically so it survives the "@import must come first"
 rule. An unregistered target is therefore a live fetch in first position. What
-makes it inert today is that theme CSS is never first in the `<style>` — an
+makes it inert today is that palette CSS is never first in the `<style>` — an
 accident of concatenation order, gated by nothing. So:
 
-- **allowed** — a bare quoted import of a **registered** theme name, spelled
+- **allowed** — a bare quoted import of a **registered** palette name, spelled
   literally, with nothing after it;
 - **rejected** — `url(…)`, a quoted path or URL, an unregistered name, an
   unquoted target, a **self-import**, an **escaped** spelling (`'\61 rdesia'`),
@@ -265,7 +265,7 @@ the first cut of this gate and each has the same shape:
   otherwise `@imp\ort url(//evil)` is invisible. But the *allow* decision runs an
   anchored copy of the engine's own `THEME_NAME_IMPORT_RE` over the **raw source
   bytes**, because that is what decides whether the import resolves. Judging the
-  decoded reading let `@import '\61 rdesia'` pass as the registered theme
+  decoded reading let `@import '\61 rdesia'` pass as the registered palette
   `ardesia` while the engine left it in place — composed sheet starting
   `@import '\61 rdesia';`, in first position, live. The test proves the subset
   relation by running the engine's actual regex object over every statement the
@@ -273,7 +273,7 @@ the first cut of this gate and each has the same shape:
 - **A tail is not pedantry.** Both engine grammars end at the closing quote, so a
   qualified import does not resolve at all — which is exactly the case that gets
   hoisted and fetched.
-- **A theme cannot import itself.** `resolveThemeImports` breaks a cycle by
+- **A palette cannot import itself.** `resolveThemeImports` breaks a cycle by
   *leaving the import in place*, so a perfectly registered name reaches position 0
   as a live fetch. The gate reads the sheet's own `@theme` directive to catch it.
   A *mutual* cycle (A imports B, B imports A) is not visible to a gate that sees
@@ -290,13 +290,13 @@ harder question than set membership can say so.
 
 Two more shapes worth knowing:
 
-- **Conformance runs only on a self-contained theme.** A theme importing a
+- **Conformance runs only on a self-contained palette.** A palette importing a
   palette inherits its tokens; `palettes/ardesia-dark/ardesia-dark.css` declares 0 of the 107
   and is completely correct. Importing `lattice` is *not* composition — the base
   supplies no palette tokens, by the same rule that decides contract membership.
 - **`ok` and `blocked` are separate.** Only the safety rung blocks (the
-  `extraCss={cssBlocked ? '' : css}` pattern the component Studio already uses).
-  A theme missing a contract token is wrong and still renders, so it stays
+  `extraCss={cssBlocked ? '' : css}` pattern the layout Studio already uses).
+  A palette missing a contract token is wrong and still renders, so it stays
   visible while the author fixes it.
 
 `ENGINE_DEFAULTED_TOKENS` is the one allowlist: `--on-accent-soft` and

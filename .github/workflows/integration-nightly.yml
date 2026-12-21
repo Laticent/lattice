@@ -2,10 +2,10 @@ name: Integration nightly (render-regression tier)
 
 # NIGHTLY render-regression tier on `main`. The PR `integration` job (ci.yml)
 # keeps only the cross-path WIRING contracts (parity/), the export pipeline
-# (export/), and the per-component computed-style correctness gate (invariants/).
+# (export/), and the per-layout computed-style correctness gate (invariants/).
 # The heavier FRESH-RENDER suites live here:
 #   - galleries/   gallery.md page count
-#   - components/  per-component + per-bucket gallery page counts
+#   - components/  per-layout + per-bucket gallery page counts
 #   - exemplars/   45 worked decks render + committed-PDF freshness
 #   - mermaid/     mermaid-smoke render
 #   - screenshot/  screenshot + svg-scaling
@@ -126,7 +126,7 @@ jobs:
       # has and are too slow for per-PR CI (five full emulator sweeps each):
       #
       #   check:family-tiers       does a reflow rule now CLIP? Renders one gallery
-      #                            slide per family-reflowing component at every
+      #                            slide per family-reflowing layout at every
       #                            @size against test/oracle/family-overflow.json.
       #   check:family-conformance does each rule DO anything? Renders every gallery
       #                            slide, reads the DOM with the family stamp on vs
@@ -157,7 +157,7 @@ jobs:
       # sampled from rendered pixels rather than modeled from the ancestor chain. The two
       # cheaper contrast gates cannot answer this question:
       #   contrast-audit   scores a palette's own token matrix — 0.3s, no browser
-      #   composed-contrast models the surfaces a component composes — 0.3s, no browser
+      #   composed-contrast models the surfaces a layout composes — 0.3s, no browser
       # Both read the SOURCE. Their blind spot is anything the export PIPELINE does to it:
       # a `light-dark()` pair collapsed to one arm, a selector re-meant by the minifier and
       # then deleted by the prune (#1645/#1642 — the CSS was correct in both cases and the
@@ -165,7 +165,7 @@ jobs:
       # test/integration/export/html-player.test.js, which is fast because it drives ONE
       # deck. This step is the CORPUS half.
       #
-      # THE CORPUS IS THE 75 COMPONENT GALLERIES, not examples/ (owner ruling 2026-10-16:
+      # THE CORPUS IS THE 75 LAYOUT GALLERIES, not examples/ (owner ruling 2026-10-16:
       # ~24s a deck x 280 examples was about two hours a night). Each night audits only the
       # galleries a change since the last GREEN run of this arm could have moved
       # (tools/player-contrast-select.js — conservative: an unclassified path selects every
@@ -239,7 +239,7 @@ jobs:
           key: player-contrast-green-${{ github.run_id }}
 
       # THE COMPOSED-DECK SAMPLE, WEEKLY (owner ruling 2026-10-17: sampled, option C).
-      # The galleries are all indaco and each shows one component, so the sweep above cannot see another
+      # The galleries are all indaco and each shows one layout, so the sweep above cannot see another
       # theme or a composed finish and register mix by real pixels. Sundays only (and on a manual
       # dispatch, which is how its time is measured): every examples/ deck on a theme other than
       # indaco, every deck that sets `finish:` or `mode:`, and an even stride of the rest, about 40 of
@@ -526,8 +526,8 @@ jobs:
             echo "failed=true" >> "$GITHUB_OUTPUT"
           fi
 
-      # COMPONENT CONFORMANCE, RENDER TIER (report-only; owner ruling 2026-10-16: run it nightly).
-      # Every gallery slide (858, one per variant of all 75 components) rendered in pages, then
+      # LAYOUT CONFORMANCE, RENDER TIER (report-only; owner ruling 2026-10-16: run it nightly).
+      # Every gallery slide (858, one per variant of all 75 layouts) rendered in pages, then
       # overflow, axe, the card-row trigger and the shared contrast sweep over all 33 palettes.
       # MEASURED: about 48 minutes on the sandbox for the matrix alone, almost all of it the
       # contrast sweep (engineering/decisions/2026-10-15-conformance-harness.md section 13.2).
@@ -609,7 +609,7 @@ jobs:
       # prefixes every line it prints with `check-chart-fit: `, and a COUNT after that
       # prefix means either a finding headline (matched explicitly above) or the all-clear.
       # Anything else is an error, a setup failure, or a `SANCTIONED clip` notice — and all
-      # three belong in the report, the sanction notice included, because "this component
+      # three belong in the report, the sanction notice included, because "this layout
       # is knowingly clipping" is context a reader of the other findings wants. An
       # enumeration would go stale the first time either tool grew a fourth error branch,
       # which is the exact way the pattern rotted the last time.

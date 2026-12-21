@@ -64,7 +64,7 @@ pre-commit:
     # engineering/decisions/2026-06-17-workflow-efficiency-review.md §E1.
 
 pre-push-disabled: {}
-  # The per-component / bucket-gallery PDF freshness checks live here
+  # The per-layout / bucket-gallery PDF freshness checks live here
   # rather than pre-commit because rebuilding all 58 + 18 PDFs takes
   # ~30 minutes and would block every component-CSS commit. Lefthook
   # keys this stage with `-disabled` so it never fires automatically;
@@ -85,7 +85,7 @@ pre-push:
   # can be checked deterministically runs here, fail-fast cheap-first, so a
   # push is impossible until the work is green. Sequential (not parallel):
   # build:check and the integration rebuild both touch dist/ and tmp output,
-  # so overlapping them risks file contention. Per-component / bucket-gallery
+  # so overlapping them risks file contention. Per-layout / bucket-gallery
   # PDF freshness (58 + 18 rebuilds, ~30 min) still lives in CI only — see
   # pre-push-disabled above.
   #

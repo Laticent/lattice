@@ -160,7 +160,7 @@ So the honest residue is narrow:
 
 **The one argument that survives independently is parity, and it is worth stating.**
 `palettes/a11y-base.css` and `lib/base/base.print-textures.css` replace the fill outright:
-`fill: url(#latt-a11y-chart-tex-N) !important` — a `<pattern>`. On an a11y theme and in
+`fill: url(#latt-a11y-chart-tex-N) !important` — a `<pattern>`. On an a11y palette and in
 print, nine members are already pattern-filled, so the wash is not the family's finish
 there. That argues the language must **hold under substitution** — the a11y render should
 be a texture-substitution of the same picture — not that the screen finish must be retired.
@@ -346,17 +346,17 @@ One conceptual thing — "the quietest reference mark" — is spelled **four way
 | `quadrant.styles.css` | `--muted-mark` | **srgb** | 18/28, re-declared at 42/28 and 58/42 |
 | `journey.styles.css` | `--text-body` | **srgb** | 32%, twice |
 
-Three base tokens, two color spaces, eight distinct percentages, and **no theme hook**.
+Three base tokens, two color spaces, eight distinct percentages, and **no palette hook**.
 
 > **Rule: all reference furniture builds on `--muted-mark`** — the token whose documented
 > job is exactly this ("de-emphasized DECORATION — rules, hairlines… 3:1 graphical"),
-> curated in all 13 themes — **in oklab, at three named values and ONE weight.**
+> curated in all 13 palettes — **in oklab, at three named values and ONE weight.**
 
 **One weight, three values.** Today the three strokes are `0.5 / 0.6 / 0.7` user units on a
 420-unit viewBox: sub-pixel differences nobody sees. Separating by *tone* instead of weight
 is both more editorial and one fewer axis of variation. The `.cart-zero` comment's point
 survives intact — the baseline is the reference the data is read against and must survive a
-theme that softens the grid to near-nothing — because it keeps its own token and its own
+palette that softens the grid to near-nothing — because it keeps its own token and its own
 value.
 
 ---
@@ -567,7 +567,7 @@ Everything reused unchanged: the whole palette (`--chart-cat-N-hue/-fill/-ink`,
 | `--chart-motion-dur` / `--chart-motion-stagger` | motion | the shared clock, so an HTML-bodied build matches an SVG scene |
 
 Every rule in this document is now expressible in `var(--token)` (HARD RULE #3), and a
-theme can curate furniture and zone tone for the first time.
+palette can curate furniture and zone tone for the first time.
 
 **`--chart-zone` is a value ramp, not a single tint**, promoted from bullet's measured
 scale: `color-mix(in oklab, var(--state-mute-hue) 36 / 22 / 10 / 4%, var(--bg))` light,
@@ -712,7 +712,7 @@ waterfall.** Treat these as an upper bound: `\bbar\b` also matches `stacked-bar`
    stop: render a representative deck in **both dark and light** and get human sign-off
    before merge.
 2. **`check-viz-render.js` gates the quadrant label's measured 65% hue-mix floor** (largest
-   share that clears AA in every theme; worst case `concrete` light at 4.99:1). Moving that
+   share that clears AA in every palette; worst case `concrete` light at 4.99:1). Moving that
    caption to `--text-muted` on a neutral field changes what the gate is protecting — it must
    be **re-pointed, not deleted.**
 3. **`test/unit/components/cartesian.test.js` pins the CSS ↔ kernel font-size mirror**, and
@@ -779,5 +779,5 @@ reader measures, and it is fixed by rotating one call. `progress` keeps its ramp
 which is functional, and loses a ramp that runs along its own measured radius — at an alpha
 the render decides, not the integral. After that, one number, 82%, paints every plot mark and
 every key swatch in the family (with `bullet`'s 88% declared and justified), on one base, on
-both canvases, in 13 themes, in print and in grayscale — and the grayscale channel is finally
+both canvases, in 13 palettes, in print and in grayscale — and the grayscale channel is finally
 as wide as the palette it stands in for. That is what makes 21 charts look like one hand.

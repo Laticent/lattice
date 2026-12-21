@@ -1,12 +1,12 @@
 /**
- * semantic-render — render a component example through the REAL emulator and
+ * semantic-render — render a layout example through the REAL emulator and
  * hand the resulting slide HTML to a headless browser for assertion.
  *
- * This is the foundation of the per-component SEMANTIC-INVARIANT suite — the
+ * This is the foundation of the per-layout SEMANTIC-INVARIANT suite — the
  * deterministic, machine-independent successor to pixel-golden comparison (P4
  * pivot; see engineering/decisions/2026-06-12-p4-regression-gate-retire-marp.md
  * §0). Instead of "do these pixels match a blessed PNG" (flaky across CI runners,
- * measures change not correctness), each component asserts on the MEANING of its
+ * measures change not correctness), each layout asserts on the MEANING of its
  * rendered DOM: required slots resolve, contrast passes, nothing overflows.
  *
  * WHY render through the emulator (not lib/engine directly): lib/engine's `css`
@@ -29,30 +29,30 @@ const path = require('path');
 const { runEmulator } = require('./render');
 
 const ROOT = path.join(__dirname, '..', '..');
-// Stable per-(component,palette) deck paths so runEmulator's content-hash cache
+// Stable per-(layout,palette) deck paths so runEmulator's content-hash cache
 // keys deterministically (a random tmp name would miss the cache every run).
 const DECK_DIR = path.join(ROOT, '.scratch', 'invariant-decks');
 
 /**
- * Wrap a component manifest's `sample` (a complete `<!-- _class: X -->` slide) in
+ * Wrap a layout manifest's `sample` (a complete `<!-- _class: X -->` slide) in
  * the minimal marp front-matter the emulator expects → a one-slide deck.
  *
  * `form` is ON, matching the deck-wide default (2026-06-26) — and it is NOT a free
  * choice. It used to be pinned OFF here, on the reasoning that form composes a
- * masthead band / bay / rail AROUND the component, so whether that chrome overflows
- * is a deck-authoring concern rather than a component invariant. That reasoning was
+ * masthead band / bay / rail AROUND the layout, so whether that chrome overflows
+ * is a deck-authoring concern rather than a layout invariant. That reasoning was
  * right about the chrome and wrong about the consequence: `mastheadLift` is also what
  * wraps a slide's body into the frame's `.cell-stage` cell, and every STAGE_MIGRATED
- * component keys its ENTIRE layout off `section.X > .cell-stage > …`. With form off
- * those selectors match nothing, so the component has no layout — its list falls back
- * to `display: block` and stacks. The suite was asserting "this component fits" against
+ * layout keys its ENTIRE layout off `section.X > .cell-stage > …`. With form off
+ * those selectors match nothing, so the layout has no layout — its list falls back
+ * to `display: block` and stacks. The suite was asserting "this layout fits" against
  * an unstyled stack: logo-wall's eight marks measured 547px tall as a vertical list
- * where the real component tiles them into a 400px flex wall with 90px to spare.
+ * where the real layout tiles them into a 400px flex wall with 90px to spare.
  *
- * That made the overflow assertion meaningless for exactly the components most likely
+ * That made the overflow assertion meaningless for exactly the layouts most likely
  * to overflow, and it hid the failure until an engine change moved every box by 11%
  * (2026-07-30-slide-geometry-emitted-not-measured.md §4). Rendering the way every real
- * deck renders is the only configuration in which the assertion measures the component.
+ * deck renders is the only configuration in which the assertion measures the layout.
  */
 function deckFromSample(sample, opts = {}) {
   return deckFromSamples([sample], opts);
@@ -63,8 +63,8 @@ function deckFromSample(sample, opts = {}) {
  *
  * WHY IT EXISTS. A sample is a self-contained `<!-- _class: X -->` slide, so N of them
  * are N sections of one document; rendering them one deck at a time paid a Chromium
- * launch, a navigation and a PDF encode PER COMPONENT. Measured on the 61 shipped
- * components: 61 renders ≈ 150s against 8.7s for one batched render
+ * launch, a navigation and a PDF encode PER LAYOUT. Measured on the 61 shipped
+ * layouts: 61 renders ≈ 150s against 8.7s for one batched render
  * (engineering/decisions/2026-08-18-inspection-oracle-catalog.md §5, lever A).
  *
  * The front matter is IDENTICAL to the single-sample form — same theme, same `form: on`
@@ -83,7 +83,7 @@ function deckFromSamples(samples, { palette = 'indaco' } = {}) {
  * Render a deck through the cached emulator and return the path to the emulator's
  * production HTML sidecar (the `.html` it writes next to its `.pdf`).
  *   markdown — a full deck (front-matter + slides), e.g. from deckFromSample()
- *   key      — stable slug (the component name) → stable cache key
+ *   key      — stable slug (the layout name) → stable cache key
  */
 function renderHtml(markdown, { palette = 'indaco', key = 'deck', timeout = 600000 } = {}) {
   fs.mkdirSync(DECK_DIR, { recursive: true });

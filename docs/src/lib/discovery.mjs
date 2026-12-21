@@ -46,7 +46,7 @@ export function isIndexable(pathname) {
  *
  * A published page never just disappears: a search engine keeps asking for it, and so does
  * every bookmark, and they get a 404 (Search Console counted 14 on 2026-11-29). When a page
- * or a component is renamed, retired or folded into another, add its old path here, pointing
+ * or a layout is renamed, retired or folded into another, add its old path here, pointing
  * at the page that now covers it. `scripts/check-discovery.mjs` holds the ledger of every
  * page the site has published (`PUBLISHED_ROUTES_FILE`) and fails the build when one is
  * neither built nor listed here.
@@ -55,7 +55,7 @@ export function isIndexable(pathname) {
  */
 /**
  * Every layout page the site served under `/components/` when the catalog moved to `/layouts/`
- * (2026-12-16-vocabulary-rename.md: a slide layout is a layout, not a component). A frozen record,
+ * (2026-12-16-vocabulary-rename.md: a slide layout is a layout, not a layout). A frozen record,
  * bucket → names: a layout added after the move never had a `/components/` page, so it never joins.
  */
 const LAYOUT_PAGES_AT_RENAME = Object.freeze({
@@ -98,7 +98,7 @@ export const MOVED_ROUTES = Object.freeze({
 	'/guides/pills': '/guides/status/',
 	// Sparks moved under the Inline elements group, beside marks and pills.
 	'/guides/sparks': '/guides/inline/sparks/',
-	// The one-page component reference became the layout catalog.
+	// The one-page layout reference became the layout catalog.
 	'/reference/components': '/layouts/',
 	// Each library's demo moved under the Libraries hub, beside its Learn page
 	// (src/content/catalog/).
@@ -166,7 +166,7 @@ export function sourceRoute(rel) {
  * @param {{ ledger: string[], pages: Set<string>, indexable: Set<string>, sources: Set<string>, moved?: Record<string, string> }} opts
  *   `pages` is every real page the build wrote (redirect stubs excluded); `indexable` the
  *   subset the sitemap lists; `sources` every route the site's sources would build (page
- *   files, docs content, component manifests, catalog entries), read before Astro applies the
+ *   files, docs content, layout manifests, catalog entries), read before Astro applies the
  *   redirects.
  *
  * Why `sources` and not `pages` for a page at a redirect source: Astro gives the redirect the
@@ -446,7 +446,7 @@ export function llmsTxt({ site, version }) {
 		'',
 		`Source: ${REPO_URL}. The same agent pack is mirrored to ${AGENT_KIT_URL} for products that take uploaded files.`,
 		'',
-		'Every docs, component and catalog page also has a plain-Markdown copy at its own path plus `.md` (`/guides/cli/` → `/guides/cli.md`), linked from the page as `<link rel="alternate" type="text/markdown">`. The Docs links below point at those copies.',
+		'Every docs, layout and catalog page also has a plain-Markdown copy at its own path plus `.md` (`/guides/cli/` → `/guides/cli.md`), linked from the page as `<link rel="alternate" type="text/markdown">`. The Docs links below point at those copies.',
 		'',
 	];
 	for (const [section, links] of Object.entries(LLMS_LINKS)) {

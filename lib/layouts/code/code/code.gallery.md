@@ -121,7 +121,7 @@ function fitsOnASlide(block) {
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `compare-code` — before/after snippet comparison
 - `diagram` — the architecture matters more than the code

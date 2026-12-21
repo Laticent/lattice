@@ -204,7 +204,7 @@ Error rates for the proposed system are unpublished for the populations it would
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `split-compare` — two options weighed before a verdict card
 - `decision` — naming a chosen path among options already presented

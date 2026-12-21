@@ -1,8 +1,8 @@
 /**
  * Integration: the `--player` self-contained HTML export. Renders a real
- * state-chart deck (dynamic components that draw their SVG in the BROWSER at load)
+ * state-chart deck (dynamic layouts that draw their SVG in the BROWSER at load)
  * and asserts the shipped `.html` is a portable, offline, secure player:
- *   - dynamic components are BAKED to static SVG (§A2b) — the state-chart edges the
+ *   - dynamic layouts are BAKED to static SVG (§A2b) — the state-chart edges the
  *     browser drew are captured, not shipped as a dead script that leaves it blank;
  *   - zero `file://` references (fully self-contained / offline);
  *   - exactly ONE executable <script> (the player), under a sha256-pinned CSP;
@@ -690,7 +690,7 @@ describe('html-player export — nothing shipped depends on light-dark()', () =>
 					return document.documentElement.getAttribute('data-lp-scheme') === 'dark' && (!el || el.getAnimations().length === 0);
 				});
 			}
-			// Only the COLOR components are compared. The lengths are `cqi`, so they track the
+			// Only the COLOR layouts are compared. The lengths are `cqi`, so they track the
 			// container the card happens to sit in, and the two exports lay out independently —
 			// pinning the pixels would make this a geometry test that fails for the wrong reason.
 			return page.evaluate(() => {

@@ -3,7 +3,7 @@
 //
 // WHY. Astro names each island `uid = shorthash(layoutUrl + html + props)`
 // (astro/dist/runtime/server/render/component.js), and at build time `layoutUrl` is the
-// component's ABSOLUTE source path. shorthash is base-62 and variable-length, so the same commit
+// layout's ABSOLUTE source path. shorthash is base-62 and variable-length, so the same commit
 // built in two folders writes uids of different LENGTHS, and every page's byte count moves by 1–3
 // bytes. measure-route-base.sh builds `main` in a fresh temp folder, so the route budget's
 // `htmlRaw` never measured the same twice (engineering/decisions/2026-09-29-route-budget-soft-hard.md
@@ -16,7 +16,7 @@
 // `prefix` attribute, which this leaves alone.
 //
 // THE NEW UID hashes what Astro hashed minus the path: the island's own opening tag without its
-// uid (the hashed component URL, the export, the serialized props, the hydration directive), plus
+// uid (the hashed layout URL, the export, the serialized props, the hydration directive), plus
 // how many identical tags came before it on the page. Fixed length, so a page's size no longer
 // moves with the folder. Idempotent: the uid is removed before hashing, so a re-run writes the
 // same value.

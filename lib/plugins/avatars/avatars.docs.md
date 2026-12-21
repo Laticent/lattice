@@ -58,7 +58,7 @@ pair of glasses.
 | `top` | `navy` `slate` `charcoal` `olive` `teal` `plum` `brick` `taupe` `cream` |
 | `clothing` | `crew` `vneck` `collar` `turtleneck` `hoodie` `blazer` |
 
-**Skin, hair, eyes and clothes keep their colors in every theme**, the way a photograph does. A
+**Skin, hair, eyes and clothes keep their colors in every palette**, the way a photograph does. A
 person's skin does not change when the deck switches palette.
 
 ### Dress, earrings and head coverings

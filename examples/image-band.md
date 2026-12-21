@@ -77,7 +77,7 @@ On a corner it does nothing, so this card stays a corner card.
 
 ## A band, 65% dark, spectrum trim on.
 
-The divider takes the trim's style: a quiet accent tint by default, the theme's rainbow with `trim-spectrum-rainbow`.
+The divider takes the trim's style: a quiet accent tint by default, the palette's rainbow with `trim-spectrum-rainbow`.
 
 ![A figure by a lake under a low sun](sample:photo-wide.jpg)
 

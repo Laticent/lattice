@@ -8,7 +8,7 @@
  * synchronously and its `--check` compares every file's bytes. No packager dependency: the format
  * is twenty lines of headers, and `zlib.crc32` is in Node 22.2+ (the repo's floor is 22.17).
  *
- * The layout list is generated, never typed: one entry per component manifest, name, the
+ * The layout list is generated, never typed: one entry per layout manifest, name, the
  * manifest's one-line `description`, and its bucket.
  */
 
@@ -54,7 +54,7 @@ Type \`<!-- _class: \` on a slide and the menu opens with every layout and its o
 It opens again after a space, for a second class (\`<!-- _class: kpi \`). Typing ordinary prose
 opens nothing, whatever your \`editor.quickSuggestions\` setting.
 
-Built from the component manifests by \`kit/vscode/vsix.js\` in the Lattice repository.
+Built from the layout manifests by \`kit/vscode/vsix.js\` in the Lattice repository.
 `;
 }
 

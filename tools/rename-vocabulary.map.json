@@ -1,5 +1,5 @@
 {
-  "$comment": "The vocabulary rename's rules (engineering/decisions/2026-12-16-vocabulary-rename.md, #4273). Rules run in this order, so none reads another's output. kind: frontmatter-value (a `key: <value>` pair, only when the value is in `values`), regex (exact pattern), path (git mv of a file or folder prefix), census (counted and listed, never applied: needs a hand or a reviewed pass). retired: --check fails while the pattern still matches. Every pattern is idempotent: its replacement never matches it again. Dated file names (YYYY-MM-DD-...) are never rewritten inside a reference: the record keeps its name. History that must stay verbatim (the pre-release changelog archive, pending changesets and fragments, release notes, the published-routes record, this rename's own record) is skipped; R9 reviews the release notes by hand. A slice's rules are final only when --apply of that slice passes npm run build, npm test and the pixel gate in a scratch copy.",
+  "$comment": "The vocabulary rename's rules (engineering/decisions/2026-12-16-vocabulary-rename.md, #4273). Rules run in this order, so none reads another's output. kind: frontmatter-value (a `key: <value>` pair, only when the value is in `values`), regex (exact pattern), path (git mv of a file or folder prefix), census (counted and listed, never applied: needs a hand or a reviewed pass). retired: --check fails while the pattern still matches. Every pattern is idempotent: its replacement never matches it again. Dated file names (YYYY-MM-DD-...) are never rewritten inside a reference: the record keeps its name. History that must stay verbatim (the pre-release changelog archive, pending changesets and fragments, release notes, the published-routes record, this rename's own record) is skipped; R9 reviews the release notes by hand. A slice's rules are final only when --apply of that slice passes npm run build, npm test and the pixel gate in a scratch copy. The skip list's R9 entries: assets/licenses/** (third-party license texts, verbatim); assets/fonts/OFL.txt (the font license, verbatim); docs/public/third-party-licenses.txt (third-party license texts, verbatim); docs/route-budget.d/** (route-budget ledger, keyed by route name); docs/route-budget.history.md (route-budget history, keyed by route name); BACKLOG.md (the issue mirror: issue titles as filed); TRADEMARKS.md (legal text); engineering/decisions/2026-11-23-cover-layout.md (the record of `cover-layout:`, which keeps its name (decision record §6, item 4)); engineering/kit/** (the project-agnostic command-center kit: its words are general English, and its build fails on this repo's product vocabulary).",
   "skip": [
     "**/CHANGELOG.md",
     "backlog.d/**",
@@ -15,7 +15,16 @@
     "changelog.d/**",
     "release-notes/**",
     "docs/src/lib/published-routes.txt",
-    "engineering/decisions/2026-12-16-vocabulary-rename.md"
+    "engineering/decisions/2026-12-16-vocabulary-rename.md",
+    "assets/licenses/**",
+    "assets/fonts/OFL.txt",
+    "docs/public/third-party-licenses.txt",
+    "docs/route-budget.d/**",
+    "docs/route-budget.history.md",
+    "BACKLOG.md",
+    "TRADEMARKS.md",
+    "engineering/decisions/2026-11-23-cover-layout.md",
+    "engineering/kit/**"
   ],
   "text": [
     "md",
@@ -418,37 +427,151 @@
       "id": "layout-word",
       "slice": "R8",
       "kind": "census",
-      "note": "The word component. Becomes layout except where it names a UI component (docs/src/components/, React, Astro, web components) or the platform (encodeURIComponent). The R8 rule list is built from this census. Mermaid's own C4 element type `component` (lib/plugins/mermaid/) stays.",
+      "retired": true,
+      "note": "Prose component meaning a layout, in Markdown and text. Kept by the pattern: identifiers and paths (a word character, / . @ : quote, backtick or hyphen attached), a component a qualifier names as UI or platform (React, UI, Astro, web, island, shadcn, Mermaid, C4, color, connected, class, function, …) and React's own nouns after it (state, props, tree, lifecycle). Kept by exclude: docs/src/components/ (the React UI folder), test fixtures and integration decks (input data), and example decks and sample data that use the general English word (a part of a system, a word-cloud entry). Also kept: .github/instructions/ (general coding-agent instructions, where a component is any software part).",
+      "pattern": "(?<!\\b(?:React|Preact|UI|ui|third-party|[Ss]ystem|path|software|Astro|astro|[Ww]eb|island|Island|@layer|layer|docs-site|site|shadcn|Svelte|Vue|Solid|Starlight|JSX|TSX|Radix|Mermaid|C4|colou?r|RGB|CMYK|alpha|[Cc]onnected|Greengrass|Tauri|Rust|class|[Ff]unction|functional|wrapper|server|client|[Hh]eadless|Ark|Bits|Base) )(?<![\\w/@.:'\"\\x60\\\\-])(?:[cC]omponents?|COMPONENTS?)(?![\\w/\"\\x60-]|'(?![sS]\\b)|\\.(?:zip|json|md|js|ts)\\b)(?!, semi-universal)(?!\\((?!s\\)))(?! (?:state|states|props|tree|lifecycle|libraries)\\b)|(?<![\\w/@.:'\"\\x60\\\\-])(?:(?:[Pp]er|[Cc]ross|[Nn]on|[Ss]ingle|[Oo]ne|[Mm]ulti|[Tt]wo|[Aa]ny|[Ss]ub)-[cC]omponents?|[cC]omponent-(?:specific|level|aware|scoped|local|owned|blind|agnostic|wide|shaped|centric|sized|by-component|first|neutral))(?![\\w/\"\\x60-]|'(?![sS]\\b)|\\.(?:zip|json|md|js|ts)\\b)",
+      "ext": [
+        "md",
+        "mdx",
+        "txt"
+      ],
+      "exclude": [
+        "docs/src/components/**",
+        "test/fixtures/**",
+        "test/integration/**/*.md",
+        "**/vendor/**",
+        "examples/gallery-jargon.md",
+        "examples/portrait-prose-deboost.md",
+        "examples/read-across-carousel.md",
+        "examples/semantic-testing.md",
+        "examples/semantic-testing-deep-dive.md",
+        "examples/shared-deck-voice.md",
+        "examples/slide-edge.md",
+        "examples/universal-tokens-p7-system.md",
+        "examples/chart-explain-narration.md",
+        "examples/value-word-renames.md",
+        "lib/plugins/chart-family/kinds/word-cloud/word-cloud.docs.md",
+        "lib/plugins/chart-family/kinds/word-cloud/word-cloud.gallery.md",
+        ".github/instructions/**"
+      ]
+    },
+    {
+      "id": "component-identifiers",
+      "slice": "R8",
+      "kind": "census",
+      "note": "Every code identifier and string that still holds the stem component: React and Astro component names, the package type token, .lattice-component.zip, the Studio asset kind, read_component, @layer components, test:components (decision record §6.6). Counted, never retired.",
       "pattern": "\\b[cC]omponents?\\b|\\b\\w*[cC]omponent\\w*\\b",
       "distinct": true
+    },
+    {
+      "id": "layout-word-comments",
+      "slice": "R9",
+      "kind": "census",
+      "retired": true,
+      "note": "A comment line (// , /* , * , {/* ) in code that says component meaning a layout. Same kept words as layout-word. CSS is left out: its comments ship in dist/lattice.css and export bytes.",
+      "pattern": "(?:^[ \\t]*(?:/?\\*+|\\{/\\*)|(?<![:\\w\"'\\x60\\\\/])//)[^\\n]*?(?:(?<!\\b(?:React|Preact|UI|ui|third-party|[Ss]ystem|path|software|Astro|astro|[Ww]eb|island|Island|@layer|layer|docs-site|site|shadcn|Svelte|Vue|Solid|Starlight|JSX|TSX|Radix|Mermaid|C4|colou?r|RGB|CMYK|alpha|[Cc]onnected|Greengrass|Tauri|Rust|class|[Ff]unction|functional|wrapper|server|client|[Hh]eadless|Ark|Bits|Base) )(?<![\\w/@.:'\"\\x60\\\\-])(?:[cC]omponents?|COMPONENTS?)(?![\\w/\"\\x60-]|'(?![sS]\\b)|\\.(?:zip|json|md|js|ts)\\b)(?!, semi-universal)(?!\\((?!s\\)))(?! (?:state|states|props|tree|lifecycle|libraries)\\b)|(?<![\\w/@.:'\"\\x60\\\\-])(?:(?:[Pp]er|[Cc]ross|[Nn]on|[Ss]ingle|[Oo]ne|[Mm]ulti|[Tt]wo|[Aa]ny|[Ss]ub)-[cC]omponents?|[cC]omponent-(?:specific|level|aware|scoped|local|owned|blind|agnostic|wide|shaped|centric|sized|by-component|first|neutral))(?![\\w/\"\\x60-]|'(?![sS]\\b)|\\.(?:zip|json|md|js|ts)\\b))",
+      "ext": [
+        "js",
+        "mjs",
+        "cjs",
+        "ts",
+        "tsx",
+        "astro",
+        "rs"
+      ],
+      "exclude": [
+        "docs/src/components/**",
+        "test/fixtures/**",
+        "test/integration/**/*.md",
+        "**/vendor/**",
+        "examples/gallery-jargon.md",
+        "examples/portrait-prose-deboost.md",
+        "examples/read-across-carousel.md",
+        "examples/semantic-testing.md",
+        "examples/semantic-testing-deep-dive.md",
+        "examples/shared-deck-voice.md",
+        "examples/slide-edge.md",
+        "examples/universal-tokens-p7-system.md",
+        "examples/chart-explain-narration.md",
+        "examples/value-word-renames.md",
+        "lib/plugins/chart-family/kinds/word-cloud/word-cloud.docs.md",
+        "lib/plugins/chart-family/kinds/word-cloud/word-cloud.gallery.md"
+      ]
+    },
+    {
+      "id": "layout-word-hash-comments",
+      "slice": "R9",
+      "kind": "census",
+      "retired": true,
+      "note": "A # comment in shell, YAML, Python or TOML that says component meaning a layout. A comment that names the retired word itself (\"component for a layout\", the CI step's own comment) is kept by the pattern. So is the integration suite list in ci.yml (\"galleries, components, exemplars\"), which names the folder test/integration/components/.",
+      "pattern": "(?:^[ \\t]*#+|(?<=\\s)#\\s)[^\\n]*?(?:(?<!\\b(?:React|Preact|UI|ui|third-party|[Ss]ystem|path|software|Astro|astro|[Ww]eb|island|Island|@layer|layer|docs-site|site|shadcn|Svelte|Vue|Solid|Starlight|JSX|TSX|Radix|Mermaid|C4|colou?r|RGB|CMYK|alpha|[Cc]onnected|Greengrass|Tauri|Rust|class|[Ff]unction|functional|wrapper|server|client|[Hh]eadless|Ark|Bits|Base) )(?<![\\w/@.:'\"\\x60\\\\-])(?:[cC]omponents?|COMPONENTS?)(?![\\w/\"\\x60-]|'(?![sS]\\b)|\\.(?:zip|json|md|js|ts)\\b)(?!, semi-universal)(?!\\((?!s\\)))(?! (?:state|states|props|tree|lifecycle|libraries)\\b)|(?<![\\w/@.:'\"\\x60\\\\-])(?:(?:[Pp]er|[Cc]ross|[Nn]on|[Ss]ingle|[Oo]ne|[Mm]ulti|[Tt]wo|[Aa]ny|[Ss]ub)-[cC]omponents?|[cC]omponent-(?:specific|level|aware|scoped|local|owned|blind|agnostic|wide|shaped|centric|sized|by-component|first|neutral))(?![\\w/\"\\x60-]|'(?![sS]\\b)|\\.(?:zip|json|md|js|ts)\\b))(?! for a layout|, exemplars)",
+      "ext": [
+        "sh",
+        "yml",
+        "yaml",
+        "py",
+        "toml"
+      ],
+      "exclude": [
+        "docs/src/components/**",
+        "test/fixtures/**",
+        "test/integration/**/*.md",
+        "**/vendor/**",
+        "examples/gallery-jargon.md",
+        "examples/portrait-prose-deboost.md",
+        "examples/read-across-carousel.md",
+        "examples/semantic-testing.md",
+        "examples/semantic-testing-deep-dive.md",
+        "examples/shared-deck-voice.md",
+        "examples/slide-edge.md",
+        "examples/universal-tokens-p7-system.md",
+        "examples/chart-explain-narration.md",
+        "examples/value-word-renames.md",
+        "lib/plugins/chart-family/kinds/word-cloud/word-cloud.docs.md",
+        "lib/plugins/chart-family/kinds/word-cloud/word-cloud.gallery.md"
+      ]
     },
     {
       "id": "four-decisions",
       "slice": "R9",
       "kind": "census",
-      "pattern": "\\b([Ff])our axes\\b|\\b([Ff])our-axis\\b",
-      "note": "Reviewed, not replaced: \"four axes\" also names the board's label taxonomy (.github/scripts/triage.js, CI workflows) and the card-tag register's axes, which keep their words."
+      "retired": true,
+      "note": "The old model's names for the four decisions, now Purpose · Layout · Content · Theme. \"Four axes\" alone stays a live phrase: the board's label taxonomy and the card-tag register's axes keep it. Kept: CSS comments (they ship in dist/lattice.css and the Marp kit, so editing one changes exported bytes), and the 2026-12-04 page census, a snapshot of page titles as measured.",
+      "pattern": "\\bFunction ?[·/,] ?Form\\b|\\bForm ?[·/,] ?Substance\\b|\\bSubstance ?[·/,] ?Finish\\b|\\b[Ff]our-axis (?:model|grammar|system|vocabulary)\\b|\\b[Ff]our-layer model\\b",
+      "exclude": [
+        "test/fixtures/**",
+        "**/*.css",
+        "engineering/decisions/2026-12-04-docs-reader-audit/page-census.csv"
+      ]
     },
     {
       "id": "prose-theme",
       "slice": "R9",
       "kind": "census",
-      "note": "Prose theme meaning colors becomes palette. Semantic: theme stays a live word (the whole look), so this is a reviewed pass, not a blind replace.",
-      "pattern": "\\b[tT]hemes?\\b",
+      "retired": true,
+      "note": "Prose theme meaning the colors, now palette. Only the compounds that can mean nothing else are retired (per-theme, cross-theme, multi-theme, hand-theme, derived-theme): the bare word, and phrases such as theme tokens or theme colors, are live again now that theme names the whole look, so the broad pass was reviewed by hand, line by line, on lines older than R6.",
+      "pattern": "\\b(?:[Pp]er|[Cc]ross|[Mm]ulti|[Hh]and|[Dd]erived)-themes?\\b",
       "ext": [
         "md",
         "mdx"
+      ],
+      "exclude": [
+        "test/fixtures/**"
       ]
     },
     {
       "id": "prose-preset",
       "slice": "R9",
       "kind": "census",
-      "note": "Prose preset becomes theme (the deck look) or built-in finish. Reviewed pass.",
-      "pattern": "\\b[pP]resets?\\b",
+      "retired": true,
+      "note": "Prose preset meaning the deck look (now theme) or a built-in finish. Other presets keep the word: Vetrina delivery presets, size presets, a library's own presets, and the `preset:` key as dated records name it.",
+      "pattern": "\\b[dD]eck(?:-look)? presets?\\b|\\b[bB]uilt-in presets?\\b",
       "ext": [
         "md",
         "mdx"
+      ],
+      "exclude": [
+        "test/fixtures/**"
       ]
     }
   ],

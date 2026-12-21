@@ -59,7 +59,7 @@ what the shared plugins already produce," not "re-implement features."
 ## The hard parts (integration risks, ranked)
 
 1. **Mermaid.** The emulator pre-renders ```mermaid to inline SVG via Puppeteer
-   *before* parsing, with palette-resolved theme vars and dual light/dark. This
+   *before* parsing, with palette-resolved palette vars and dual light/dark. This
    stays emulator-side; the engine must accept the already-preprocessed source
    and pass the SVG through untouched. Risk: the engine's code-fence handling
    mangling the injected `<div class="mermaid-svg">`.
@@ -87,10 +87,10 @@ what the shared plugins already produce," not "re-implement features."
 2. **Reconcile Mermaid + math** so the engine consumes the emulator's
    Mermaid-preprocessed source and owns KaTeX; delete `extractMath`/`restoreMath`.
 3. **Swap the seam:** `rawSlides.map(parseSlide)` → `engine.render(preprocessed,
-   theme).html`, feeding the existing page assembly. Thread the front-matter
+   palette).html`, feeding the existing page assembly. Thread the front-matter
    globals through the engine's directive layer rather than the emulator's.
 4. **Delete** `parseSlide`/`parseInline` (and now-dead helpers).
-5. **Gate:** the integration tier (component + bucket gallery page counts +
+5. **Gate:** the integration tier (layout + bucket gallery page counts +
    cross-renderer parity) stays green; visually spot-check a sample of rebuilt
    PDFs (`tools/rasterize-for-review.sh`), since page counts don't catch layout.
 
@@ -325,7 +325,7 @@ the emulator path and is unrelated to this gate.
 The gate work and the flip both landed:
 
 1. **`featured` + `compare-code` migrated** to the shared registry — kernels in
-   each component folder (`lib/layouts/imagery/featured/featured.transform.js`,
+   each layout folder (`lib/layouts/imagery/featured/featured.transform.js`,
    `lib/layouts/code/compare-code/compare-code.transform.js`) + adapters
    (`lib/transformers/{featured,compare-code}.js`) with
    `applyToHtml`/`applyToSection`/`applyToDom`, the `.below-note` pattern. Fixes

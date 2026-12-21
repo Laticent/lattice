@@ -168,7 +168,7 @@ block. The cause was upstream of the kit: `list-steps.manifest.json`'s `skeleton
 `1. First step — a sentence describing what you do here.`, while the gallery and
 `lib/core/list-shapes.js` both say the canonical ledger shape is `1. Name` with an indented
 `- body`. The whole `1.` line is the step's title, so a dash-joined body renders as part of it.
-Every copy inherited it: the component's own docs, `layouts.json`, `start.md`, the starter
+Every copy inherited it: the layout's own docs, `layouts.json`, `start.md`, the starter
 deck, and five example decks. No rule caught it, because `ledger-inline-title` only looks for
 `- **Title.** body`.
 
@@ -211,7 +211,7 @@ written without (983 o200k tokens, measured):
 |---|---|---|
 | Title, version, the link to all layouts | `packages/lattice/package.json` `version` | 32 |
 | The file: a whole title, list and closing deck, and how a record names a layout | `DECK_SETTINGS` (`theme`, `pagination`, `color-mode`), each layout's `skeleton`, `silent` on the bookends as the canon says | 158 |
-| What a good deck is | `DECK_CANON_SHORT`, less its RIGHT COMPONENT bullet (§4 is that bullet, as a list) and its CARD-style bullet (§3's nest rule says it, naming the layouts) | 191 |
+| What a good deck is | `DECK_CANON_SHORT`, less its RIGHT LAYOUT bullet (§4 is that bullet, as a list) and its CARD-style bullet (§3's nest rule says it, naming the layouts) | 191 |
 | Rules | `essentials(SOLO_LAYOUTS)`, less what the canon and §1 already say and the unclosed-comment rule the linter reports, with the nest and bodied-row rules as one line; where content goes on each listed layout with no heading slot (from the slot contracts) and the `NUMBER_SLOT_LAYOUTS` row, from their skeletons; the notes, from `NOTE_NAMES` | 232 |
 | The 19 common layouts | `SOLO_LAYOUTS` + `SOLO_INTENT`, the solo text's own list | 235 |
 | Modifiers | a record with a modifier, the first token of three `UNIVERSAL_GROUPS` (mood, tone, insight), and the link | 63 |
@@ -227,7 +227,7 @@ What `start.md` no longer says, and where each now lives:
 | The inline notation (pills, icons, sparks, checks) | `layouts.md` §5 |
 | The detailed rules: kpi row colors, kpi key-insight fit, the `big-number`/`quote` claim, timeline status words, `profile:` | `layouts.md` §1 and §2 |
 | The full canon: traps, rhythm, chrome word budgets | `authoring/deck-canon.md` (linked) |
-| The canon's RIGHT COMPONENT bullet | `start.md` §4's list does its job; `authoring/deck-canon.md` |
+| The canon's RIGHT LAYOUT bullet | `start.md` §4's list does its job; `authoring/deck-canon.md` |
 | The canon's CARD-style bullet | `start.md` §3's nest rule, which names every listed layout lint holds to it |
 | The ledger and statement rules for layouts outside the 19 (`authority-chain`, `regulatory-update`, `split-compare`, `principles`) | the linter, which reports both (`split-bodyless-item`, `statement-ol-bold`); `main`'s `start.md` never carried them either |
 | Every modifier token but `dark`, `tone-pass` and `insight-key` (chrome, decoration, state, table and the rest) | `authoring/modifiers.md` (linked); `silent` is in §1's deck |

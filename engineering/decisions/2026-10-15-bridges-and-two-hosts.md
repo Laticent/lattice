@@ -97,7 +97,7 @@ this first; the committed script reproduces its numbers exactly.
 
 | Comparison | What it tests | Result |
 |---|---|---|
-| **A vs C**, every deck rendered | Does flattening reproduce the layered meaning inside Marp? | **0 differing elements** across **277 decks** (276 example decks and the gallery baseline), **40,783 elements, 14 palettes** (4 of them dark), on `main` at `6e7c738`. The 277th example, `data-viz-gallery.md`, has no front matter, so Marp renders it in its own default theme; it is excluded |
+| **A vs C**, every deck rendered | Does flattening reproduce the layered meaning inside Marp? | **0 differing elements** across **277 decks** (276 example decks and the gallery baseline), **40,783 elements, 14 palettes** (4 of them dark), on `main` at `6e7c738`. The 277th example, `data-viz-gallery.md`, has no front matter, so Marp renders it in its own default palette; it is excluded |
 | A vs L, every deck rendered | The veto: layered Lattice next to unlayered Marp base | elements differ on **all 277** decks. On the gallery, 121 of 2,016: Marp's pagination `::after` wins position and padding |
 | A vs C, gallery, real allowlist, runtime loaded | The same, on the DOM an author actually sees | **0 of 5,699**, screen and print media (`runtime-census-results/`); also 0 with `mustard-dark` in the red team's run |
 | D vs A, gallery, CSS only | What layering changes in Lattice's own meaning, Marp aside | 20 of 2,016 |
@@ -119,7 +119,7 @@ this first; the committed script reproduces its numbers exactly.
   `div.masthead-lede` loses its centering. Each is a rule to move or re-scope before activation,
   by the protocol in `engineering/cascade.md` §"What changing the cascade now would require".
   The examples-wide count is not measured (the census ran CSS only).
-- **Flattening costs size, less than it first looked.** What ships is the theme stylesheet Marp
+- **Flattening costs size, less than it first looked.** What ships is the palette stylesheet Marp
   writes into the page: on the gallery, 1,323,265 → 1,718,780 bytes (+29.9%), and gzipped
   131,431 → 138,357 bytes (+5.3%) (`runtime-census-results/`, `main` at `6e7c738`).
   The flattener repeats `:not(#\#)` per selector to encode a layer's rank, which compresses well.
@@ -252,12 +252,12 @@ the 147 non-token CSS files in `lib/` and `palettes/` (2026-10-15):
 | Specificity entries in `engineering/gotchas/` | 35 lines |
 
 A sample of the comments shows both kinds of fight. Some are **cross-file**: a modifier against
-a component, a finish against the accent field (`base.finish.css:522`, "only source order gives
-them"). Layers would end those. Others are **within one file** (a component's variant against
+a layout, a finish against the accent field (`base.finish.css:522`, "only source order gives
+them"). Layers would end those. Others are **within one file** (a layout's variant against
 its own base rule), and layers do not touch them. **The cross-file share is measured in §3.7.** It
 is the number that decides whether activation pays (D2).
 
-Two benefits are forward-looking and not measured: plugin and theme CSS from zips (phase E) could
+Two benefits are forward-looking and not measured: plugin and palette CSS from zips (phase E) could
 sit in a layer that cannot outrank engine chrome whatever its specificity, and an author's own
 deck CSS would win by being unlayered rather than by specificity. That also overrides Lattice where its own rule wins today (§3.7(b): 29 of 115 gallery h2s).
 
@@ -299,7 +299,7 @@ compares them with today.
 
 | Design | What it does | Result on the three decks with a `<style>` |
 |---|---|---|
-| C (the bridge as built) | flatten Lattice only | `finish-override`, `backdrop-register`: same as today. **`finish-backdrops`: newly loses 271 of 1,649 pairs** |
+| C (the bridge as built) | flatten Lattice only | `finish-override`, `finish-register`: same as today. **`finish-showcase`: newly loses 271 of 1,649 pairs** |
 | 1 | author CSS stays unlayered (the Lattice host) | same as today on all three |
 | 2 | lower early layers with `:where()` | same as today on all three, but cannot be exact in general: it drops within-layer specificity, and it moved 0, 4 and 1 elements of Lattice's own meaning |
 | 3/4 | raise existing author CSS above the top rank at export (3), and document the raised form for CSS written after export (4) | design 3 same as today on all three; **design 4 was not rendered separately** (the script reuses design 3's render), so CSS written after export is unmeasured |
@@ -339,7 +339,7 @@ separate fixes. Today's winner → the layered winner: `title.styles.css` → `b
 `collage.styles.css` → `base.modifiers.css` (border radius, 62), `split-panel.styles.css` →
 `base.modifiers.css` (color, 61), `closing.styles.css` → `base.modifiers.css` (60). Each count is
 elements for that one property; a pair's total is larger (state-chart 161, collage 76, split-panel 83,
-closing 72). The pattern: mostly a component's own rule beating a later-layer universal or
+closing 72). The pattern: mostly a layout's own rule beating a later-layer universal or
 semi-universal rule by specificity, which layers reverse. `base.modifiers.css` is the layered winner
 for 539 of the 1,237 flipped elements (44%); `chart-family.styles.css` and `stage.css` take most of the rest.
 
@@ -433,7 +433,7 @@ offered. Stock needs an optional per-bridge translation the plugin may supply.
 ### 4.4 The `@layer` case in full
 
 **What the bridge does.** It concatenates the stylesheets it ships (the engine CSS and the
-deck's palette) into one theme and flattens them as one unit, because the layer order is
+deck's palette) into one palette and flattens them as one unit, because the layer order is
 declared once; flattening each file alone would rank their layers independently.
 
 **What the census settled** (§3.1): exact on all 277 decks it rendered, in marp-cli, CSS only, and on
@@ -446,7 +446,7 @@ the gallery with the runtime loaded.
   step. The red team measured it on the gallery: today, a `style:` front-matter rule colors `h2`
   `rgb(1,2,3)` and a `<style scoped>` block colors it `rgb(4,5,6)`; bridged, both lose to Lattice
   (`rgb(240,229,200)` and `rgb(42,26,6)`). Three example decks carry a `<style>`
-  (`finish-override.md`, `finish-backdrops.md`, `backdrop-register.md`), and the owner's own
+  (`finish-override.md`, `finish-showcase.md`, `finish-register.md`), and the owner's own
   workflow, "export, then edit in VS Code", adds more after export.
   - **The reference does not settle it.** Under the layered meaning, unlayered author CSS beats
     every layer; today, specificity decides; bridged, Lattice wins. Three different answers, so
@@ -460,7 +460,7 @@ the gallery with the runtime loaded.
 - **`!important` inverts across layers** (`engineering/cascade.md` rule 2). The flattener
   handles this per spec; the Mermaid and KaTeX overrides of inline styles stay `!important` either
   way (cascade.md, "A fourth surprise").
-- **Size**: +29.9% on the theme stylesheet Marp ships, +5.3% gzipped (§3.1).
+- **Size**: +29.9% on the palette stylesheet Marp ships, +5.3% gzipped (§3.1).
 - **A dependency we then own.** Marp fidelity would rest on the flattener keeping up with every
   CSS feature Lattice adopts. Pin its version, and keep the census as a test over a fixture deck
   so a bump that changes output fails the build.
@@ -621,7 +621,7 @@ items in §4.4.
 **Editable PowerPoint from the Marp bundle (measured 2026-10-17, owner asked for the measurement
 first).** marp-cli 4.5.1's `--pptx --pptx-editable` (experimental; it converts through LibreOffice)
 was run on the `examples/a11y.md` bundle and compared, slide by slide, with the bundle's own PDF. It
-produces a .pptx with real text boxes in 12 s, and it is not usable for a Lattice deck: the theme's
+produces a .pptx with real text boxes in 12 s, and it is not usable for a Lattice deck: the palette's
 fonts fall back to a sans, every drawn chart and diagram turns into a filled blob (the pie a dotted
 rectangle, the radar a black disc), inline code becomes black bars that hide the text around it, and
 some text is lost outright (slide 2's XML reads "A pale e can't x" for "A palette can't fix"). The

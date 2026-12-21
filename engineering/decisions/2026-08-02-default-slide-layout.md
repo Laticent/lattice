@@ -24,7 +24,7 @@ builds-on: 2026-08-02-slide-class-taxonomy.md, 2026-06-27-stage-flow-no-margins.
 ## The ask, and what happened
 
 #1292: *"if there is a slide created in the editor without `_class` declaration it
-doesn't get styled. We need to make content the default component if `_class` is
+doesn't get styled. We need to make content the default layout if `_class` is
 absent."*
 
 The intent behind it, stated by the owner during review:
@@ -39,12 +39,12 @@ The intent behind it, stated by the owner during review:
 > lattice semantics.
 
 Implemented literally — append `content` to any section whose resolved class list
-names no component — this regressed the shipped corpus. Verified with the repo's
+names no layout — this regressed the shipped corpus. Verified with the repo's
 own ratchet on the branch against an `origin/main` worktree:
 
 ```
 branch:  ✗ 5 decks clip MORE than baseline — 9 slides
-         mode-frontmatter p2,p4,p6 · debug p3,p4 · finish-backdrops p2
+         mode-frontmatter p2,p4,p6 · debug p3,p4 · finish-showcase p2
          chart-theme-gallery/README p1,p2 · exemplars/README p1
 main:    ✓ 0 clipped slides, none above baseline (27)
 ```
@@ -59,12 +59,12 @@ and correcting it is what makes the rest of this note tractable. An un-classed
 slide inherits the **base layer** (`lib/base/base.elements.css`), which is
 element-selector-only and applies to every slide:
 
-- `section` — theme `--bg`, `--text-body` ink, `--font-body`, `--fs-body`,
+- `section` — palette `--bg`, `--text-body` ink, `--font-body`, `--fs-body`,
   `--lh-base`, slide padding, the `--spectrum` border-top
 - `h1`–`h6` — `--font-display` on the full 6-token heading scale
 - `code` — the accent inline chip · `hr` — the centered accent rule
 
-It also carries `form` regardless of component, so the masthead lift and the
+It also carries `form` regardless of layout, so the masthead lift and the
 `.cell-stage` flow apply. Rendering the owner's full list of universal semantics
 un-classed on main versus with `content`:
 
@@ -75,7 +75,7 @@ below-note      main 3  ·  content 1     ← content LOSES two
 ```
 
 **Eyebrow, subtitle, header, footer, pagination and the masthead lift are base and
-form features, not component features.** They already work with no `_class`. So
+form features, not layout features.** They already work with no `_class`. So
 the fidelity gap is narrower than assumed, and — critically — `content` is not a
 superset of base. It trades.
 
@@ -83,7 +83,7 @@ superset of base. It trades.
 
 ### 1. `content` has no body fill, so annotations float — **SHIPPED**
 
-Components that carry a trailing annotation do not pin the annotation. They put
+Layouts that carry a trailing annotation do not pin the annotation. They put
 `flex:1` on the **body block**, which expands to fill the bounded stage and
 pushes the annotation down; the annotation carries `flex-shrink:0` so it holds
 its height. `compare-prose.styles.css` states it:
@@ -96,7 +96,7 @@ its height. `compare-prose.styles.css` states it:
 
 `quadrant` and `radar` do the same with `height:100%` on the chart body.
 
-**43 of the 61 components use the `flex:1` fill idiom. `content` is one of the 18
+**43 of the 61 layouts use the `flex:1` fill idiom. `content` is one of the 18
 that do not** — no `flex:1`, no `flex-shrink`, nothing.
 
 Measured on identical markdown at an identical 438px stage height:
@@ -107,7 +107,7 @@ Measured on identical markdown at an identical 438px stage height:
 | `content` | bare `<P>` | **202px** — floating, a third of the slide empty |
 
 **What shipped is NOT `flex:1` on a body block.** The proposal below assumed content had one, the
-way the other 43 components do. It does not — it is heading + prose + maybe a list + maybe a table —
+way the other 43 layouts do. It does not — it is heading + prose + maybe a list + maybe a table —
 and every growing-block variant was rendered and rejected:
 
 | tried | why it failed |
@@ -125,7 +125,7 @@ present first. Caught by the Munger inversion on a **shipped** slide,
 `examples/insight-labels.md` p3, not by any gate — the corpus ratchet is a clip oracle and this
 never clipped.
 
-**What ships is a spacer**, and it is the owner's diagnosis: the components that do this well flex
+**What ships is a spacer**, and it is the owner's diagnosis: the layouts that do this well flex
 a box a TRANSFORM built (`.compare-prose-inner`, `.roadmap-figure`, `.ct-cards`), not the author's
 markup. `content` has no such box, so one is made — a `::after` on the stage, `flex: 1 1 0`, placed
 before the trailing run by flex `order`. A pseudo-element is a real, measurable flex item, which is
@@ -235,7 +235,7 @@ on those slides for the first time, and every narrower value costs them lines: a
 the canonical 66 is the right direction and needs those over-authored decks
 trimmed first — logged, not done here.
 
-The one that remains, `finish-backdrops.md` p2, renders **119 words** — 3× the
+The one that remains, `finish-showcase.md` p2, renders **119 words** — 3× the
 ~40-word body budget `content.docs.md` sets — and is structurally a card list. It
 is over budget by the layout's own contract, which is the constraint working
 rather than failing.
@@ -243,7 +243,7 @@ rather than failing.
 ### 4. Nothing styles a plain markdown table — **SHIPPED**
 
 There was **no universal table CSS in the engine.** Every table rule was scoped to
-a component. A markdown table on any other slide — base or `content` — got raw
+a layout. A markdown table on any other slide — base or `content` — got raw
 browser defaults: no borders, no zebra, no cell padding, no header weight.
 
 This is a boardroom-bar defect independent of the default-layout question. It was
@@ -254,7 +254,7 @@ this record's first draft, both found while implementing:
 
 **The specialist count was four; it is seven.** The draft named `compare-table`,
 `glossary`, `list-tabular` and `obligation-matrix`. `list-tabular` renders an
-`<ol>`, not a `<table>`, so it was never a table component at all. The actual set
+`<ol>`, not a `<table>`, so it was never a table layout at all. The actual set
 that styles a table element is `compare-table`, `glossary`, `obligation-matrix`,
 `statute-stack`, `math`, `roadmap`, `matrix-grid`.
 
@@ -269,11 +269,11 @@ setting a property the specialist never declared has no contest to lose:
 | `td{border-bottom}` | math.derivation (it borders `tbody tr`) | doubled row lines |
 
 So the treatment carries a **deny guard** — `:where(:not(.compare-table)…)`, zero
-specificity, one entry per table-owning component — and is scoped to the **stage's
+specificity, one entry per table-owning layout — and is scoped to the **stage's
 own child** (`> table`, `> .cell-stage > table`), which excludes every
 transform-generated table inside a `<figure>` for free. `roadmap` and `matrix-grid`
 are in the guard even though the scoping already excludes their wrapped tables,
-because the rule that is easy to state is the one that stays true: *a component
+because the rule that is easy to state is the one that stays true: *a layout
 that styles `<table>` owns its tables, and base stands off.*
 
 **Two entries are variant-scoped, and the gate enforces that.** `math` styles a
@@ -288,7 +288,7 @@ including the wired-into-`run()` assertion the rest of that file's gates carry.
 
 **Two switches, at the owner's direction.** Striping and vertical fill are both
 toggleable, and both are custom properties rather than classes-with-CSS-inside, so
-the switch is reachable from a theme `:root`, a deck `style:` block, a component,
+the switch is reachable from a palette `:root`, a deck `style:` block, a layout,
 or a per-slide class — `--table-zebra: transparent` and `--table-grow: 1`
 (`table-plain` / `table-fill` are the author-facing spelling). They are independent
 flags, not an exclusive axis. `table-fill` also sets `--table-valign: middle`,
@@ -327,8 +327,8 @@ could never have caught (see below). At half the token the threshold is **12 row
 
 #### What was verified, and what the instruments actually prove
 
-- **Contrast, all 61 components** (`tools/check-slide-contrast.js` over a probe
-  deck putting the same table on every component): 66 sub-AA runs → **39**, and
+- **Contrast, all 61 layouts** (`tools/check-slide-contrast.js` over a probe
+  deck putting the same table on every layout): 66 sub-AA runs → **39**, and
   **zero** table cells. The 27 that cleared were a **pre-existing** defect this
   change fixes — see §6.
 - **Three specialists pixel-diff to 0** on the probe deck.
@@ -343,7 +343,7 @@ could never have caught (see below). At half the token the threshold is **12 row
   above. That evidence is the contrast sweep, the fit rig, and rendered review.
 
 **The `:where()` guard survives selector scoping.** Both render paths re-scope
-theme CSS under the slide root, and `gotchas.md` §"Marpit theme prefixer mangles
+palette CSS under the slide root, and `gotchas.md` §"Marpit palette prefixer mangles
 `:is(...)`/`:where(...)`" documents a real trap there — but only for a selector
 that *leads* with the function. This guard leads with `section`, the form that
 section explicitly calls safe, and `base.modifiers.css` already ships six rules in
@@ -393,7 +393,7 @@ have caught — the corpus ratchet is a clip oracle and not one of them clipped.
 | 8 | `content.docs.md` is GENERATED — the fallback role had been hand-edited there and silently overwritten | yes — moved to the manifest |
 
 **Finding 1 is the one worth remembering.** §5's fix rested on "`title` is the only
-component that styles `h1` at all" — which is TRUE, and was the wrong question.
+layout that styles `h1` at all" — which is TRUE, and was the wrong question.
 `closing` and `divider` style `h2`; they never styled `h1` because they *inherited*
 the right ink from base's `--text-display` default. Changing that default to serve
 the light canvas took the ink away from the two panels that were relying on it.
@@ -438,7 +438,7 @@ lines above, in the same files.
   radius; it belongs in its own change with its own render pass.
 - `_class: sketch` now draws machine-straight table hairlines that
   `base.sketch.css` has no rule to roughen — it enumerates the four table
-  components and a plain table was never in scope because it drew no lines.
+  layouts and a plain table was never in scope because it drew no lines.
 - The zebra reads `--accent` directly rather than the `--spectrum-structure`
   register `base.variants.css` documents for in-content accent lines, so
   `spectrum: off` does not flatten it. Inherited from obligation-matrix's
@@ -459,7 +459,7 @@ atelier `#F0EDE6`, burgundy `#F0E2CE`, and so on down to mustard `#F0E5C8`.
 (Thirteen, not fourteen: `carbone` is the one dark-only palette and is excluded —
 which is also #1302.)
 
-**`title` is the only component that styles `h1` at all.** `divider` and `closing`
+**`title` is the only layout that styles `h1` at all.** `divider` and `closing`
 style `h2`; `big-number` uses neither `h1` nor `--text-display` nor a dark panel.
 So the near-white ink has exactly one correct consumer, and every other `h1` in
 the engine — which means every `h1` an author writes on a slide `title` did not
@@ -480,10 +480,10 @@ fix is a `--text-display` binding question — surface-aware ink, the way
 ## Proposal
 
 Four changes. (1)–(3) are `content`; (4) is base and benefits every slide and
-every future component.
+every future layout.
 
 1. **`flex:1` on `content`'s body block**, with `flex-shrink:0` on the
-   annotation — the idiom 43 of the other 60 components already use. Annotations land at the
+   annotation — the idiom 43 of the other 60 layouts already use. Annotations land at the
    stage bottom instead of floating.
 2. **Remove `content` from `below-note.js` `EXCLUDED`.** The `STRUCTURAL` guard
    makes it unnecessary; §2 shows pure prose is still never promoted.
@@ -494,21 +494,21 @@ every future component.
    slides.
 4. **A minimal universal table treatment in base** — hairline rules, header
    weight, zebra at low alpha, cell padding, `--fs-body-compact` — withheld from
-   the seven specialist components by an explicit deny guard. **SHIPPED**; see §4
+   the seven specialist layouts by an explicit deny guard. **SHIPPED**; see §4
    for the two things this line originally got wrong (the count, and the belief
    that specificity alone made a guard unnecessary).
 
 Plus one finding that is **not** a proposal, because it is a pre-existing defect
 rather than a change to weigh: §5, an `# H1` renders white-on-white on every light
-theme unless a component puts it on a dark panel.
+palette unless a layout puts it on a dark panel.
 
 ### What this does NOT change
 
 - The 72cqi reading measure, which is the other genuine base gap and is correct
   as it stands.
-- List markers. Base strips them globally and only 2 of the 61 components restore
+- List markers. Base strips them globally and only 2 of the 61 layouts restore
   real bullets (`content` and `split-compare`), because the house treatment is that a list is raw material a
-  component turns into structure. `content` restoring them is right for the
+  layout turns into structure. `content` restoring them is right for the
   generic case and should stay.
 - The overflow oracle. Discipline is already visible when over-authored: on a
   5-slide probe covering prose · table+note · paragraph+list+insight+note ·
@@ -539,7 +539,7 @@ markdown table and is subject to the same gate.
 **Should annotations pin to the bottom of the *slide*, or the bottom of the
 content?** (1) delivers the latter — the body fills the stage, so on a short slide
 the annotation still ends up at the bottom edge, but that is a consequence of the
-fill rather than a stated rule. No component pins an annotation directly, and
+fill rather than a stated rule. No layout pins an annotation directly, and
 HARD RULE #20 bars the `margin-top:auto` that would be the obvious way to. If the
 intent is "annotations are footer-weight and always sit at the slide's bottom",
-that is a stage-flow change affecting every component and belongs in its own note.
+that is a stage-flow change affecting every layout and belongs in its own note.

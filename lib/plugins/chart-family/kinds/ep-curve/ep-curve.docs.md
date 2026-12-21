@@ -75,9 +75,9 @@ Use when the question is how big a loss to plan for: a reinsurance program's 1-i
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`histogram`](../histogram/histogram.docs.md) — how often each band of loss happens, rather than the loss at each return period
 - [`tower`](../tower/tower.docs.md) — the reinsurance program the curve is priced against

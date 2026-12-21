@@ -10,7 +10,7 @@ import { HelpTip } from './help-tip';
 const setup = () =>
 	render(
 		<HelpTip label="More about Headline alignment">
-			Auto keeps each component's own default.
+			Auto keeps each layout's own default.
 		</HelpTip>,
 	);
 
@@ -29,13 +29,13 @@ describe('HelpTip', () => {
 	it('is closed until asked, and names itself for a screen reader', () => {
 		setup();
 		expect(trigger()).toBeTruthy();
-		expect(screen.queryByText(/Auto keeps each component/)).toBeNull();
+		expect(screen.queryByText(/Auto keeps each layout/)).toBeNull();
 	});
 
 	it('opens on a click — the one gesture touch, mouse and keyboard all share', () => {
 		setup();
 		fireEvent.click(trigger());
-		expect(screen.getByText(/Auto keeps each component/)).toBeTruthy();
+		expect(screen.getByText(/Auto keeps each layout/)).toBeTruthy();
 	});
 
 	it('opens on a MOUSE hover after the intent delay', () => {
@@ -43,9 +43,9 @@ describe('HelpTip', () => {
 		try {
 			setup();
 			fireEvent(trigger(), pointer('pointerover', 'mouse'));
-			expect(screen.queryByText(/Auto keeps each component/)).toBeNull(); // not yet — intent delay
+			expect(screen.queryByText(/Auto keeps each layout/)).toBeNull(); // not yet — intent delay
 			React.act(() => { vi.advanceTimersByTime(400); });
-			expect(screen.getByText(/Auto keeps each component/)).toBeTruthy();
+			expect(screen.getByText(/Auto keeps each layout/)).toBeTruthy();
 		} finally {
 			vi.useRealTimers();
 		}
@@ -59,7 +59,7 @@ describe('HelpTip', () => {
 			React.act(() => { vi.advanceTimersByTime(400); });
 			// No pointerleave ever arrives on touch, so a hover-open here would be a popover
 			// with no way to retract itself.
-			expect(screen.queryByText(/Auto keeps each component/)).toBeNull();
+			expect(screen.queryByText(/Auto keeps each layout/)).toBeNull();
 		} finally {
 			vi.useRealTimers();
 		}
@@ -71,9 +71,9 @@ describe('HelpTip', () => {
 			setup();
 			fireEvent(trigger(), pointer('pointerover', 'mouse'));
 			React.act(() => { vi.advanceTimersByTime(400); });
-			expect(screen.getByText(/Auto keeps each component/)).toBeTruthy();
+			expect(screen.getByText(/Auto keeps each layout/)).toBeTruthy();
 			React.act(() => { fireEvent(trigger(), pointer('pointerout', 'mouse')); });
-			expect(screen.queryByText(/Auto keeps each component/)).toBeNull();
+			expect(screen.queryByText(/Auto keeps each layout/)).toBeNull();
 		} finally {
 			vi.useRealTimers();
 		}
@@ -83,6 +83,6 @@ describe('HelpTip', () => {
 		setup();
 		fireEvent.click(trigger());
 		fireEvent(trigger(), pointer('pointerout', 'mouse'));
-		expect(screen.getByText(/Auto keeps each component/)).toBeTruthy();
+		expect(screen.getByText(/Auto keeps each layout/)).toBeTruthy();
 	});
 });

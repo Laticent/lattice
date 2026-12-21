@@ -61,9 +61,9 @@ Use when the sequence is CIRCULAR: a natural cycle, a feedback loop, a recurring
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`list-steps`](../../progression/list-steps/list-steps.docs.md) — the process is linear — a real start and finish, not a loop
 - [`timeline-list`](../../../plugins/chart-family/kinds/timeline-list/timeline-list.docs.md) — events fixed to dates rather than a repeating cycle

@@ -2,7 +2,7 @@
  * `checkPluginPurity` — G1 of the npm-plugin threat model
  * (engineering/decisions/2026-10-16-npm-plugin-threat-model.md §5.1, owner decision 1, 2026-10-18).
  *
- * The principle (§4): plugin and component code takes data in and returns markup out. It never
+ * The principle (§4): plugin and layout code takes data in and returns markup out. It never
  * reaches the network, storage or our OpenRouter key. Nothing enforced that, so the gate walks every
  * source file under `lib/plugins`, `lib/layouts` and `lib/runtime`, parses it, and fires on an
  * identifier or key string from the forbidden list. A hit is fine only with a sanction that carries
@@ -76,7 +76,7 @@ describe('checkPluginPurity: code that MUST fire', () => {
     assert.equal(gate({ [P]: 'export const k = "OPEN_ROUTER' + '_KEY";\n' }).length, 1);
     assert.equal(gate({ [P]: 'export const k = localKey("lattice-db-or-key");\nfunction localKey(x){return x}\n' }).length, 1);
   });
-  test('a component is covered too', () => {
+  test('a layout is covered too', () => {
     assert.equal(gate({ 'lib/layouts/probe/y.js': 'fetch("x");\n' }).length, 1);
   });
   test('the runtime is covered too', () => {

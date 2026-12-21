@@ -19,12 +19,12 @@
  *   examples/<name>.md                          → examples/<name>.pdf
  *   test/integration/baseline-decks/<name>.md   → sibling <name>.pdf
  *   exemplars/<sector>/<name>.md                → sibling <name>.pdf
- *   lib/layouts/<bucket>/<name>/<name>.gallery.md   (per-component)
+ *   lib/layouts/<bucket>/<name>/<name>.gallery.md   (per-layout)
  *       → build-galleries.js --only <name>  (light + dark)
  *   lib/layouts/<bucket>/<bucket>.gallery.md        (bucket survey)
  *       → build-bucket-galleries.js --only <bucket>  (light + dark)
  *
- * NOT in scope: component CSS / transforms / shared CSS / themes / the engine. Those
+ * NOT in scope: layout CSS / transforms / shared CSS / themes / the engine. Those
  * move many PDFs at once; the bless bot's nightly check of the whole corpus finds and
  * re-renders what they moved.
  *
@@ -63,7 +63,7 @@ function stagedFiles() {
 
 // The consolidated showcase decks (examples/<id>-gallery.md) are GENERATED from
 // the manifest set, not rendered as-is — so a staged edit to one, or to any
-// chart/math component that feeds it, regenerates the whole showcase.
+// chart/math layout that feeds it, regenerates the whole showcase.
 const { SHOWCASES: SHOWCASE_DEFS } = require('./build-showcase-galleries');
 const SHOWCASE_IDS = new Set(SHOWCASE_DEFS.map((s) => s.id));
 const SHOWCASE_BUCKETS = new Set(SHOWCASE_DEFS.flatMap((s) => s.buckets));
@@ -74,7 +74,7 @@ function classify(file) {
   // render the .md as-is to a single .pdf like a hand-authored deck).
   let m = file.match(/^examples\/([a-z][a-z0-9-]*)-gallery\.md$/);
   if (m && SHOWCASE_IDS.has(m[1])) return { kind: 'showcase', id: m[1] };
-  // A change to a component in a showcase's bucket regenerates that showcase
+  // A change to a layout in a showcase's bucket regenerates that showcase
   // (its slide is composed from the manifest.sample). Keyed on the manifest,
   // where `sample` lives.
   m = file.match(/^lib\/layouts\/([a-z-]+)\/[a-z-]+\/[a-z-]+\.manifest\.json$/);
@@ -133,9 +133,9 @@ function classify(file) {
   m = file.match(/^lib\/base\/.+\/([a-z][a-z0-9-]*)\.gallery\.md$/);
   if (m && EXTRA_NAMES.includes(m[1])) return { kind: 'bucket', name: m[1] };
 
-  // Component / bucket gallery markdown. Disambiguate by depth:
+  // Layout / bucket gallery markdown. Disambiguate by depth:
   //   lib/layouts/<bucket>/<bucket>.gallery.md       → bucket
-  //   lib/layouts/<bucket>/<name>/<name>.gallery.md  → component
+  //   lib/layouts/<bucket>/<name>/<name>.gallery.md  → layout
   m = file.match(/^lib\/layouts\/(.+)\.gallery\.md$/);
   if (m) {
     const segs = m[1].split('/'); // e.g. ["anchor","title","title"] or ["anchor","anchor"]
@@ -143,7 +143,7 @@ function classify(file) {
     if (segs.length === 2 && segs[0] === stem) return { kind: 'bucket', name: stem };
     if (segs.length === 3 && segs[1] === stem) return { kind: 'component', name: stem };
   }
-  //   lib/plugins/<plugin>/kinds/<name>/<name>.gallery.md → component (a plugin's kind)
+  //   lib/plugins/<plugin>/kinds/<name>/<name>.gallery.md → layout (a plugin's kind)
   m = file.match(/^lib\/plugins\/[^/]+\/kinds\/([a-z][a-z0-9-]*)\/\1\.gallery\.md$/);
   if (m) return { kind: 'component', name: m[1] };
   return null;
@@ -195,8 +195,8 @@ function buildBucket(name) {
   return [`lib/layouts/${name}/${name}.gallery.light.pdf`, `lib/layouts/${name}/${name}.gallery.dark.pdf`];
 }
 
-// Resolve a component's light/dark gallery PDFs without a glob dep:
-// the per-component gallery sits at lib/layouts/<bucket>/<name>/.
+// Resolve a layout's light/dark gallery PDFs without a glob dep:
+// the per-layout gallery sits at lib/layouts/<bucket>/<name>/.
 function globGallery(_pattern, name, _bucket) {
   const base = path.join(ROOT, 'lib', 'layouts');
   for (const bucket of fs.readdirSync(base)) {
@@ -235,11 +235,11 @@ async function buildFor(files) {
   }
 
   const rebuilt = [];
-  // Decks are independent (distinct outputs) → render concurrently. Component and bucket
+  // Decks are independent (distinct outputs) → render concurrently. Layout and bucket
   // gallery builds stay serial (the --only tools manage their own shared output).
   rebuilt.push(...(await buildDecks(decks)));
   for (const c of components) {
-    process.stderr.write(`build-staged-pdfs: rendering component gallery ${c}\n`);
+    process.stderr.write(`build-staged-pdfs: rendering layout gallery ${c}\n`);
     rebuilt.push(...buildLayout(c));
   }
   for (const b of buckets) {

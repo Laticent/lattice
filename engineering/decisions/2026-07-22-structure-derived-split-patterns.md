@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Make auto-split less component-centric — hardened by TWO HARD RULE #25 trio passes (§12) + owner design review. The split kernel is generic. The rendered structure supplies a CANDIDATE axis (list→item, table→row, svg→container-responsive), realized only for opted-in seams; one per-component discriminator (connected/read-across) plus a small retained vector (opt-in gate, heavy/light, reshape, pacing) decides treatment. Graphics are container-responsive (not "scaled"); a viewBox graphic still needs a legibility floor→ring; atomic text-grid tables (roadmap/obligation-matrix, no viewBox) can't scale or split — ring on overflow — unlike glossary, which pivots its table. Every split rides a universal envelope (COVER → BODY → optional CLOSING, §0a); heavy members atomize deterministically (1 per slide) and connected/related members carry a relationship signal (→next / ↻loop / compare N-of-M). Every component in the catalog is placed (§0c — that table is GENERATED from lib/core/split-facts.js, so it cannot drift from the code again). The mechanism win is collapsing the 9 carousel DOM-parsers into content-conservation-gated slot re-authors.
+summary: Make auto-split less layout-centric — hardened by TWO HARD RULE #25 trio passes (§12) + owner design review. The split kernel is generic. The rendered structure supplies a CANDIDATE axis (list→item, table→row, svg→container-responsive), realized only for opted-in seams; one per-layout discriminator (connected/read-across) plus a small retained vector (opt-in gate, heavy/light, reshape, pacing) decides treatment. Graphics are container-responsive (not "scaled"); a viewBox graphic still needs a legibility floor→ring; atomic text-grid tables (roadmap/obligation-matrix, no viewBox) can't scale or split — ring on overflow — unlike glossary, which pivots its table. Every split rides a universal envelope (COVER → BODY → optional CLOSING, §0a); heavy members atomize deterministically (1 per slide) and connected/related members carry a relationship signal (→next / ↻loop / compare N-of-M). Every layout in the catalog is placed (§0c — that table is GENERATED from lib/core/split-facts.js, so it cannot drift from the code again). The mechanism win is collapsing the 9 carousel DOM-parsers into content-conservation-gated slot re-authors.
 builds-on: 2026-06-22-the-fit-spine.md, 2026-06-21-reflow-as-form-capability.md, 2026-06-23-read-across-carousel.md, 2026-06-25-retire-landscape-locks-portrait-everything.md
 ---
 
@@ -10,7 +10,7 @@ builds-on: 2026-06-22-the-fit-spine.md, 2026-06-21-reflow-as-form-capability.md,
 > and `code`'s `PROPOSED` processor is built. See
 > [`2026-09-13-a-component-splits-its-variants-did-not.md`](2026-09-13-a-component-splits-its-variants-did-not.md).
 
-> **SUPERSEDED IN PART (2026-09-01).** This note's STRUCTURAL ruling is what the engine now does, and the §0a envelope is built. Two things in it are not current, and BOTH were edited into it after it was authored: the "it fires on measured FIT" clause in the ★ section below (added 2026-07-28, seven days later, and it overwrote this note's own trigger), and §0b's per-component PACING — a page now carries ONE structural element, so nothing reads `perPage`/`sweet`/`soft`/`hard` to size a cut. §0b's own point, that atomizing WITHOUT a wayfinding signal is unreadable, is kept and widened: every run carries one now, not the four components that declared a `relationship`. See
+> **SUPERSEDED IN PART (2026-09-01).** This note's STRUCTURAL ruling is what the engine now does, and the §0a envelope is built. Two things in it are not current, and BOTH were edited into it after it was authored: the "it fires on measured FIT" clause in the ★ section below (added 2026-07-28, seven days later, and it overwrote this note's own trigger), and §0b's per-layout PACING — a page now carries ONE structural element, so nothing reads `perPage`/`sweet`/`soft`/`hard` to size a cut. §0b's own point, that atomizing WITHOUT a wayfinding signal is unreadable, is kept and widened: every run carries one now, not the four layouts that declared a `relationship`. See
 > [`2026-09-01-autosplit-splits-on-structure.md`](2026-09-01-autosplit-splits-on-structure.md).
 > Read that note before acting on anything below about the split TRIGGER or its PACING.
 >
@@ -42,7 +42,7 @@ other. **Three things to carry across the boundary:**
 
 1. **Four families, not "portrait presets".** The sibling's classifier derives one of
    `wide` · `square` · `tall` · `strip` from the deck geometry
-   (`lib/adaptive/families.js`), and components select that stamp. Where this note
+   (`lib/adaptive/families.js`), and layouts select that stamp. Where this note
    says "portrait preset", read `tall` + `strip` — `square` is a different family with
    a different type category, and lumping it in is what made §0b's budget paragraph
    wrong (corrected in place, below).
@@ -51,7 +51,7 @@ other. **Three things to carry across the boundary:**
    SAME family and behave identically under every family-keyed rule — but a *clip* is
    a property of the BOX, and story is 570px taller at the same width. The reflow
    note's own gate tested one @size per family and so never tested `story` at all.
-   Un-split, 22 components clip at `portrait` and 9 at `story`.
+   Un-split, 22 layouts clip at `portrait` and 9 at `story`.
 
 3. **"Never a truncation" needs no opt-in — and this list said the opposite twice
    before it was right.** §0b promises that overflow is always more slides, never "…".
@@ -82,15 +82,15 @@ other. **Three things to carry across the boundary:**
 ---
 
 The prompt behind this doc: *the auto-splitter and the fluid work are excellent,
-but they still feel component-centric — we hand-craft split behavior per
-component, and we can't keep doing that. Markdown has well-defined structures;
+but they still feel layout-centric — we hand-craft split behavior per
+layout, and we can't keep doing that. Markdown has well-defined structures;
 can't the split pattern come from the structure itself, so it's generic,
-deterministic, and low-effort on any component, including brand-new ones?*
+deterministic, and low-effort on any layout, including brand-new ones?*
 
 The instinct is right about the **mechanism** and wrong about the **policy**, and
 the difference is the whole doc. A first draft of this note claimed the split
 *policy* could be derived from structure + the required `form`/`substance`,
-reducing the per-component declaration to one `readAcross` boolean. The
+reducing the per-layout declaration to one `readAcross` boolean. The
 adversarial trio (§12) refuted that against shipping code. This is the corrected
 model: it says precisely which part is already generic, which part is genuinely
 irreducible authored intent, and where the real, buildable win actually is.
@@ -108,7 +108,7 @@ irreducible authored intent, and where the real, buildable win actually is.
 > to re-author a cover→content sequence — but not the POLICY.** So the win is not
 > "delete the declarations." It is two things: **DEFAULT the intent vector from
 > the required `form`/`substance` classification where that is provably safe
-> (fewer authored fields for a new component, but the opt-in gate is RETAINED so
+> (fewer authored fields for a new layout, but the opt-in gate is RETAINED so
 > undeclared never means auto-split); and collapse the 9 bespoke DOM-parsing
 > carousel builders into slot-driven re-authors GATED by content-conservation**
 > (retiring the hand-parsing for the ~45 flow layouts; the ~14 sovereign builders
@@ -116,14 +116,14 @@ irreducible authored intent, and where the real, buildable win actually is.
 > generalized, not invented.
 
 *Amended by §0a (owner decision): dimension (d) is resolved to a universal rule —
-every split gets a cover — so the per-component vector is **five**, not six.*
+every split gets a cover — so the per-layout vector is **five**, not six.*
 
 ---
 
 ## 0a. Owner decision (2026-07-22) — the universal split envelope
 
 After the trio, the owner ruled that split *structure* is a **universal
-envelope**, not a per-component variable:
+envelope**, not a per-layout variable:
 
 > **COVER (always) → BODY (1…n) → CLOSING (only if earned).**
 
@@ -155,7 +155,7 @@ envelope**, not a per-component variable:
   The gate is therefore "every split run **with a masthead** begins with exactly one
   cover", not "every run" — which is what it has always asserted.
 - **Body — the split content**, one item/row/card per page, built per the
-  per-component body policy (§3 a/b/c/e).
+  per-layout body policy (§3 a/b/c/e).
 - **Closing — conditional.** A final slide carries the universal trailing material
   (below-note, key-insight, verdict) **only when it exists** — never an empty
   closing slide. Generalizes what `splitCoverSides` already does for one family.
@@ -168,9 +168,9 @@ envelope**, not a per-component variable:
   width budget, which is why a long run pushed a deck's own `footer:` into an ellipsis.
 
 **Consequence for the model.** Dimension (d) "accent-cover vs bare" leaves the
-per-component intent vector entirely — it is now a **constant**. The vector shrinks
+per-layout intent vector entirely — it is now a **constant**. The vector shrinks
 to **five** (axis · split-seam · read-across · reshape-move · pacing), and only the
-**body** varies per component; the envelope is uniform. This *simplifies* the
+**body** varies per layout; the envelope is uniform. This *simplifies* the
 mechanism (§5): one slot-driven re-author fills the cover from masthead slots, the
 body from the collection slot, and the closing from the trailing-note slots.
 
@@ -187,7 +187,7 @@ slide is worth splitting it carries material worth a cover.
 exploratory §3–§4, **this synthesis governs**; those sections are kept as the
 derivation that led here.*
 
-**Every split is two moves. Structure supplies a *candidate*; one per-component
+**Every split is two moves. Structure supplies a *candidate*; one per-layout
 discriminator (plus a small retained vector) decides the treatment.**
 
 **Move 1 — the rendered structure supplies a CANDIDATE axis (realized only for
@@ -208,7 +208,7 @@ retained opt-in gate (§3b) still decides whether a rendered list/table is a *re
 seam. `matrix-2x2` renders a live `<ul>` of quadrant `<li>`s, and `roadmap` /
 `obligation-matrix` render live `<table>`s — the candidate rule would split and
 *destroy* all three; they are saved **only** because they never opt in
-(`capacity=null, split=null`). So structure yields a candidate; the per-component
+(`capacity=null, split=null`). So structure yields a candidate; the per-layout
 gate ratifies it. `capacity.axis` survives as the ENROLLMENT signal and as the
 declared-shape preference `deriveAxis` consults; the render-time DOM is the axis
 authority for opted-in seams. (It used to be described as "the pre-render count
@@ -231,8 +231,8 @@ buckets, not one:**
   split (the grid/axis meaning is the point). Overflow → the honest ring is the
   accepted terminal, not "container-responsive."
 
-**Move 2 — one per-component DISCRIMINATOR decides treatment** (it is not the whole
-per-component signal — §3 retains the opt-in gate (b), a heavy/light target, reshape
+**Move 2 — one per-layout DISCRIMINATOR decides treatment** (it is not the whole
+per-layout signal — §3 retains the opt-in gate (b), a heavy/light target, reshape
 (e), and pacing (f); this bit is the one that disambiguates *identically-structured*
 pairs). Two identical rendered structures can demand opposite handling:
 
@@ -322,7 +322,7 @@ floor — never "…"). **That guarantee is conditional, and the condition was n
 written down here:** it holds only once the author sets `autosplit: on`. See the
 Fit Ladder note at the top of this file.
 
-## 0c. Completeness — every component in the catalog has a treatment (2026-07-22)
+## 0c. Completeness — every layout in the catalog has a treatment (2026-07-22)
 
 Run of the whole catalog against the model.
 
@@ -344,7 +344,7 @@ one: the map in `split-facts.js` is the source, and
 
 <!-- split-treatments:begin -->
 
-| Treatment | Components |
+| Treatment | Layouts |
 |---|---|
 | **viewBox graphic — container-responsive + legibility-floor→ring; on a phone its key insight takes the closing page** (2026-11-22) | `bar` · `bullet` · `diagram` · `ep-curve` · `flowchart` *(JS-scaled; no-JS UNVERIFIED)* · `funnel` · `heatmap` · `histogram` · `hub-spoke` · `line` · `map` · `piechart` · `quadrant` · `radar` · `risk-matrix` · `scatter` · `scene` · `slope` · `stacked-bar` · `state-chart` *(JS-scaled; no-JS UNVERIFIED)* · `tower` · `waterfall` · `word-cloud` |
 | **Bitmap asset — responsive, no split** | `image` · `video` |
@@ -355,16 +355,16 @@ one: the map in `split-facts.js` is the source, and
 | **Connected / related → 1/slide + relationship signal** | `authority-chain` *(governs↓)* · `cycle` *(↻loop)* · `list-steps` *(→next)* · `verdict-grid` *(compare N/M)* |
 | **Read-across → keep whole / carousel** | `citation-card` · `closing` · `compare-code` · `compare-prose` · `decision` · `divider` · `journey` *(PORTRAIT ONLY — the vertical `journey-vstack` slices by stage; the landscape grid is one figure over a shared `--col` axis and rings)* · `kanban` *(per-lane — loses the cross-lane read; a keep-whole is arguably better)* · `math` *(splits on STRUCTURE, not on variant — eight variants, four rendered structures; the `stats` and `canvas` scaffolds have no collection and ring)* · `matrix-2x2` *(ENROLLED 2026-09-13, reversing the 2026-07-22 atomic resolution — the quadrant label carries its own position on both axes, and the `Option N of 4` rail carries the rest)* · `obligation-matrix` *(table's shape and table's reader — the grid reshapes to one regime card per page at portrait, and renders natively at landscape)* · `premise` *(one claim beside the points that substantiate it — same shape as split-panel)* · `pricing` *(compare N/M)* · `progress` *(CSS bars, not a viewBox graphic — so NOT "scale like a graphic". The bars share a baseline and the comparison IS the read, so it splits only through `progress-rows`, which packs as many bars a page as fit and never leaves one alone)* · `quote` · `redline` · `roadmap` *(the TABLE rings; only the transposed `horizons` card form has a seam (#1209))* · `split-compare` *(examined for enrollment 2026-09-02 and declined: N is 2 by contract, the `.verdict` is a sibling of `.options` so a slice repeats it on every page, and one `.option` in a `1fr 1fr` grid leaves half the slide empty at landscape)* · `split-panel` · `table` · `timeline-list` *(milestones in date order — splits only through `timeline-items`, several a page, each page with its own rail)* · `title` · `topic` |
 | **Code → code-cards** (one `<pre>` per page when there are several; line-runs when a single block is over budget, or by the measured plan between its lines — BUILT 2026-09-13, measured 2026-11-13) | `code` |
-| **Host → one slide per pane** (the pane carve splits it before this registry runs: each pane becomes an ordinary slide of its component, split by that component's own treatment) | `columns` · `rows` |
+| **Host → one slide per pane** (the pane carve splits it before this registry runs: each pane becomes an ordinary slide of its layout, split by that layout's own treatment) | `columns` · `rows` |
 
-_Every component is placed. **Generated** by `npm run split:treatments` from `TREATMENTS` in `lib/core/split-facts.js` — edit that map, not this table; `build:check` fails on drift. A `°` marks a component whose treatment describes a split it has **not opted into** — no `capacity` axis and no `split` recipe, so it rings on overflow today (the "opt-in backfill" follow-on below)._
+_Every layout is placed. **Generated** by `npm run split:treatments` from `TREATMENTS` in `lib/core/split-facts.js` — edit that map, not this table; `build:check` fails on drift. A `°` marks a layout whose treatment describes a split it has **not opted into** — no `capacity` axis and no `split` recipe, so it rings on overflow today (the "opt-in backfill" follow-on below)._
 
 <!-- split-treatments:end -->
 
 The `°` marker replaces the hand-set `†`, and the difference matters: `†` was a
-static note about three components someone had to remember to clear, while `°` is
+static note about three layouts someone had to remember to clear, while `°` is
 derived from each manifest's enrollment on every build. If a backfill lands, the
-marker disappears on its own; if a new component ships a placement it never opted
+marker disappears on its own; if a new layout ships a placement it never opted
 into, the marker appears without anyone noticing it should.
 
 **Owner resolutions (2026-07-22):** `quadrant` stays whole (viewBox graphic);
@@ -378,7 +378,7 @@ a compared set; heavy members are **1/slide deterministic** (not content-aware
 packing — rejected as jarring); `code` splits into multiple code-cards.
 
 **Follow-on build items (not gaps — named work):**
-- **opt-in backfill** — every component carrying `°` in the table above needs an
+- **opt-in backfill** — every layout carrying `°` in the table above needs an
   authored `capacity`/`split` to receive its placement; until then it rings. This
   list used to be spelled out here as three names (`journey`, `timeline-list`,
   `progress`) and was wrong in both directions: the derived marker finds **six**
@@ -400,7 +400,7 @@ packing — rejected as jarring); `code` splits into multiple code-cards.
   quadrants with no axis structure, behind an accent cover that made the damage look deliberate
   — on a slide whose heading is "How we sort the four tools against our two axes". It now RINGS
   (the §0c terminal): one page, clipped, with the export's overflow warning naming it. NOTE the
-  ring does not restore the 2×2 in portrait — the component's own reflow collapses the quadrants
+  ring does not restore the 2×2 in portrait — the layout's own reflow collapses the quadrants
   to a single column regardless, which is a separate question about whether an atomic text grid
   should reflow at all. Still open: verify `cycle`'s axis.
   **Mechanism corrected 2026-07-28.** This entry used to cite that collapse as an
@@ -415,7 +415,7 @@ packing — rejected as jarring); `code` splits into multiple code-cards.
   this table's generator now prevents one section up.
 
 **SVG container-responsiveness audit (2026-07-22) — the "graphics fill their box"
-contract holds, with one logged defect.** All SVG components (funnel, map, quadrant,
+contract holds, with one logged defect.** All SVG layouts (funnel, map, quadrant,
 radar-base, word-cloud, piechart, diagram/mermaid, scene) are genuinely
 container-responsive: `viewBox` + `width:100%`, internal text sized as a ratio of the
 viewBox. Mermaid's fixed-px output is correctly overridden to `100% !important`.
@@ -431,10 +431,10 @@ Off-path defects found and logged (a **separate** code fix, not this doc — HAR
 
 ---
 
-## 1. What already holds — the kernel is NOT component-centric (with one caveat)
+## 1. What already holds — the kernel is NOT layout-centric (with one caveat)
 
 The split *decision core* branches only on an abstract structural **axis**, never
-on a component name:
+on a layout name:
 
 - `lib/core/collections.js` `partitionAxis(html, axis, perSlide)` splits `item`
   (list `<li>`) and `row` (table `<tr>`), repeats heading + `<thead>`, renumbers
@@ -460,17 +460,17 @@ the whole split pipeline.
 
 ## 2. The residue — where component-centricity actually lives
 
-**(a) The DATA is hand-declared.** A component participates by authoring
+**(a) The DATA is hand-declared.** A layout participates by authoring
 `capacity.axis` and/or `split` in its manifest; the driver enrolls it only if
-`axis || m.split` (the `SPLIT_CAP` map build in the generated `lattice-emulator.js`). A component that declares neither
+`axis || m.split` (the `SPLIT_CAP` map build in the generated `lattice-emulator.js`). A layout that declares neither
 falls to the ring. This *opt-in* is the owner's target ("why declare?"), and §3–§4
 answer it honestly.
 
-**(b) The MECHANISM hand-parses each component's DOM.** Read-across and
+**(b) The MECHANISM hand-parses each layout's DOM.** Read-across and
 accent-cover layouts are re-authored by `lib/core/carousel.js`, which dispatches
 `split.strategy` into **9 builders** (`feature-cover`, `cover-rows`, `cover-sides`,
 `cover-decision`, `cover-code`, `redline-blocks`, `kanban-lanes`, `cover-cards`,
-`cover-paginate`). Each hand-parses that component's rendered DOM
+`cover-paginate`). Each hand-parses that layout's rendered DOM
 (`readFeature`→`.panel-right`/`.watermark`; `readCode`→`.code-cols`). This is the
 genuinely hand-crafted code the prompt reacts to — and §5 is where it can actually
 be reduced.
@@ -478,7 +478,7 @@ be reduced.
 ## 3. The intent vector — the dimensions structure cannot supply
 
 *(Six were identified; §0a then resolved (d) to a universal rule, so **five** remain
-per-component. The table keeps (d) for the record, marked RESOLVED.)*
+per-layout. The table keeps (d) for the record, marked RESOLVED.)*
 
 The owner's question — *why declare?* — has a real answer: because splitting
 depends on facts about **meaning and authored intent** that identical markup does
@@ -488,9 +488,9 @@ not carry. The trio enumerated them from shipping code. Each is a dimension
 | # | Dimension | The declaration that carries it | Why structure can't supply it |
 |---|---|---|---|
 | a | **Pagination axis** (`item` vs `row`) | `capacity.axis` / `split.axis` | `glossary` slot is `ul > li` but it splits on `row` — a runtime transform turns the list into a table; its manifest states *"the row axis is not measurable at authoring time"* (`auto-split.js:230` handles exactly this). Render-shape ≠ authoring-shape. |
-| b | **Is this collection a split seam?** | declaring `capacity.axis` and/or `split` at all (the `axis \|\| m.split` opt-in that enrolls a component into the derived `SPLIT_CAP` registry in the generated `lattice-emulator.js`) | ≈20 components carry a `ul`/`table` slot that must NOT paginate — `big-number`, `funnel`, `piechart`, `citation-card`, `radar`, `map`, … Their list is incidental (a caption, a data legend). The opt-in declaration *is* the discriminator. |
+| b | **Is this collection a split seam?** | declaring `capacity.axis` and/or `split` at all (the `axis \|\| m.split` opt-in that enrolls a layout into the derived `SPLIT_CAP` registry in the generated `lattice-emulator.js`) | ≈20 layouts carry a `ul`/`table` slot that must NOT paginate — `big-number`, `funnel`, `piechart`, `citation-card`, `radar`, `map`, … Their list is incidental (a caption, a data legend). The opt-in declaration *is* the discriminator. |
 | c | **Read-across vs stackable** | `split.strategy` presence | The genuine irreducible bit. Real collision: `split-panel` (`panel`/`structure`, read-across, `feature-cover`) vs `policy-recommendation` (`panel`/`structure`, stackable, `capacity.axis:item`) — identical `form` AND `substance`, opposite split treatment. |
-| d | **~~Accent cover vs bare partition~~ — RESOLVED (§0a)** | ~~`cover-paginate` vs none~~ → now a **universal rule: cover always** | **No longer a per-component dimension.** The owner ruled every split gets a cover (§0a), so this constant leaves the vector — which shrinks from six to five. (Historically: stackable split two ways — bare `partitionAxis` vs accent `cover-paginate`; that difference is now unified to always-cover.) |
+| d | **~~Accent cover vs bare partition~~ — RESOLVED (§0a)** | ~~`cover-paginate` vs none~~ → now a **universal rule: cover always** | **No longer a per-layout dimension.** The owner ruled every split gets a cover (§0a), so this constant leaves the vector — which shrinks from six to five. (Historically: stackable split two ways — bare `partitionAxis` vs accent `cover-paginate`; that difference is now unified to always-cover.) |
 | e | **Overflow-reshape move** | `WIDTH_REDUCING_STRATEGIES` membership | `{cover-code, cover-sides, cover-cards}` are width-reducers (actionable on *any* overflow); the rest paginate vertically (actionable on vertical overflow only). This cuts *across* read-across and, per the `WIDTH_REDUCING_STRATEGIES` set + its rationale comment in the generated `lattice-emulator.js`, is what stopped a wide `compare-table`/`obligation-matrix` row-splitting futilely and ballooning the deck (**bugs #499/#500**). |
 | f | **Per-page pacing** | `split.perPage` | Authored intent: `decision.perPage:1` (one justification per slide — editorial), `glossary:8` (dense), `statute-stack:2`. The measured pass only *densifies* toward a cap (`per = min(manifestPer, ratioBased)`, `carousel.js:353`); it cannot recover the seed. |
 
@@ -503,7 +503,7 @@ the engine already applies it generically. The fear is right about the *mechanis
 
 Sorting the vector honestly (this replaces the first draft's "derive and delete"):
 
-- **Irreducible — stays a per-component signal, no exceptions:**
+- **Irreducible — stays a per-layout signal, no exceptions:**
   - **axis (a)** — *superseded by §0b.* This section argued the axis is
     irreducible because it can't be read from *authored* markdown (`glossary`
     authors as a list, splits as a table). The synthesis corrects the altitude:
@@ -515,12 +515,12 @@ Sorting the vector honestly (this replaces the first draft's "derive and delete"
   - **split-seam opt-in (b)** — a rendered collection does not imply a split
     axis. The opt-in gate is **retained**; undeclared collection → the ring, never
     an auto-split.
-- **Universal — no longer per-component (§0a):** accent-cover (d) is resolved to a
+- **Universal — no longer per-layout (§0a):** accent-cover (d) is resolved to a
   constant by owner decision — every split gets a cover. It leaves the vector.
 - **Defaultable — derive a DEFAULT from the required classification, allow
   override:** read-across (c) and reshape-move (e) correlate with `form`/`substance`
   (e.g. `panel`/`split` forms lean read-across; `graph`/`series` substance leans
-  atomic). A new component can inherit a sane default and only *override* when the
+  atomic). A new layout can inherit a sane default and only *override* when the
   classification is wrong for it. This is the low-effort win — fewer fields to
   author — WITHOUT deleting the vector or the opt-in gate.
 - **Authored — no default is honest:** pacing (f). `perPage:1` is an editorial
@@ -538,10 +538,10 @@ build is "generalize `cover-cards`," one transposer, one source of truth (HARD #
 ## 5. The mechanism collapse — slot-driven re-authors, gated by conservation
 
 This is where hand-crafting genuinely retires. The §0a envelope makes it
-tractable: the re-author has **one shape** for every component — cover ← masthead
+tractable: the re-author has **one shape** for every layout — cover ← masthead
 slots, body ← the collection slot, closing ← trailing-note slots — so only the body
 iteration varies. The manifest exposes each
-component's structure as slot selectors (`slots.<slot>.selector` in the manifest
+layout's structure as slot selectors (`slots.<slot>.selector` in the manifest
 and mirrored in `dist/docs/layouts.json`; e.g. `compare-table` →
 `slots.table.selector: "table"`, `slots.title.selector: "h2"`). A single
 slot-driven re-author can replace the hand-parsers **for the flow layouts**, with
@@ -567,13 +567,13 @@ The first draft claimed axis-derivation "is not a guess; it is a total function
 over declared inputs." The trio proved that false (§3a: `structure` substance maps
 to both `item` and `row`; only per-slide DOM separates them). So this doc does
 **not** derive the axis from content and does **not** retire `capacity.axis`. It
-stays inside the Fit Spine's rule: *the solver acts on declared, per-component
+stays inside the Fit Spine's rule: *the solver acts on declared, per-layout
 intent, never on a per-slide content guess.* What it adds is (1) **defaults** for
 the *defaultable* dimensions (c/e; (d) is now the universal envelope per §0a)
 computed from the required `form`/`substance`
-— deterministic, identical for every deck using that component — and (2) a generic
+— deterministic, identical for every deck using that layout — and (2) a generic
 **mechanism**. HARD RULE #1 (render paths share one source of truth) is served by
-consolidating the mechanism, not by deleting the per-component vector.
+consolidating the mechanism, not by deleting the per-layout vector.
 
 Two corrections to older docs, folded in: the **landscape-lock quarantine** for
 read-across was **retired 2026-06-25** (read-across is now re-authored into a
@@ -618,7 +618,7 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
    `split.axis: "row"` was there to say by hand. (Its own manifest note is explicit that it has
    **no `capacity` block at all**, "no capacity contract: it authors as a list but renders as a
    table" — so the field derivation replaces is `split.axis`, not a second `capacity.axis`. The
-   field stays load-bearing for now regardless: a component with a carousel RECIPE keeps its
+   field stays load-bearing for now regardless: a layout with a carousel RECIPE keeps its
    declared axis, per the boundary below.)
    **Enrollment is untouched** — it stays the manifest's opt-in (rule 3), so a rendered collection
    still never implies a seam.
@@ -627,11 +627,11 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
    `inventory` slide (declares `item`) with an author's table above its record bullets derived
    `row`, cut between table rows, and repeated all six records on all three pages. (b) A declared
    `col`/`cell` axis is a **veto**, not a preference — `partitionAxis` refuses those on purpose
-   ("splitting destroys read-across"), and derivation must not route around a component that
+   ("splitting destroys read-across"), and derivation must not route around a layout that
    declared *there is no seam here*. Where nothing is declared, a real collection outranks a
    `figure`, so a decorative viewBox glyph above a list can no longer veto the split.
    **One boundary the rule's wording doesn't state, found on a real render:** derivation must NOT
-   override a component that declares a carousel RECIPE. `redline` declares `redline-blocks` and no
+   override a layout that declares a carousel RECIPE. `redline` declares `redline-blocks` and no
    axis, because its members are two passages and its own record says "never splits a passage
    mid-sentence"; derived blindly, its body pages resolved `item` from the why-list and the
    splitter cut the reasoning away from the passage it explains (one extra page, and a clip). So a
@@ -646,7 +646,7 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
 4. **The transpose is `cover-cards`, generalized — one transposer.** No second,
    oppositely-gated pivot path (HARD #1).
 5. **A retired derived field needs a STANDING oracle.** A committed, blessed golden
-   of `{component → (axis, read-across, cover-class, reshape-class)}`, gated in
+   of `{layout → (axis, read-across, cover-class, reshape-class)}`, gated in
    `build:check`, so a later DOM refactor that drifts a *default* fails CI —
    parity-at-migration is necessary but not sufficient.
    **☑ BUILT (P-envelope, ahead of its P2 slot).** `lib/core/split-facts.js` resolves the
@@ -830,7 +830,7 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
     square` is the reproduction: its `<ol>` is `display:flex; flex-direction:row`, and six
     steps want **1291px in a 972px track** (eight want 1852) with `scrollH === clientH`, i.e.
     **zero** vertical spill. Step 06 rendered entirely off the frame and step 05 was sliced
-    mid-word — on a component declaring `capacity.perPage: 1`, where pagination fixes it
+    mid-word — on a layout declaring `capacity.perPage: 1`, where pagination fixes it
     completely. **This half outlives the rule**: `canSplit` is the MEASURED pass's veto, and a
     sideways-only overflow is invisible to it whether or not a count pass exists.
     The second half was this rule's own machinery failing, and it is why the machinery is gone.
@@ -849,7 +849,7 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
     IS a narrower row. So the test is no longer "which direction did it overflow" but **"does
     splitting this collection reduce its width"** — a property of its layout (`inlineFlow`: a
     flex row, or a grid with more than one column; a `<table>` excluded by construction).
-    **Swept before/after over every enrolled component's whole gallery, at both boxes.** At
+    **Swept before/after over every enrolled layout's whole gallery, at both boxes.** At
     `portrait` (452 → 455 pages) and `square` (281 → 290), clip counts fell 16 → 15 and 13 → 11,
     and a word-multiset check found **no content lost at either size** — the only tokens that
     disappear are `Sedime` and `takeawa`, truncation fragments that vanish because the
@@ -857,7 +857,7 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
     dropping two of its three cards off the right edge at portrait, and `list-steps`' carbon-cycle
     slide was rendering as interleaved column fragments at square. Gated by
     `test/integration/invariants/split-veto.test.js`, beside the vertical case it belongs with.
-11. **The oracle records a VERIFIED default, it never mints one.** Adding a component
+11. **The oracle records a VERIFIED default, it never mints one.** Adding a layout
     to the standing golden (rule 5) requires a committed demo deck exercising its
     overflow path (HARD #9) + reviewer sign-off that the derived (axis, read-across,
     reshape) matches intent — the entry is the *record* of a verified default, not
@@ -865,29 +865,29 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
     **☑ BUILT (2026-07-28, #1234) — and it was NOT built when this rule was first
     marked as satisfied.** The rule shipped as a sentence, and the tooling underneath
     it did only the drift half: `bless-split-oracle.js` recomputed manifest facts and
-    diffed them, with no precondition of any kind. So for a component that had never
+    diffed them, with no precondition of any kind. So for a layout that had never
     been in the record, the first `--bless` wrote whatever the manifest happened to
     say and `checkSplitOracle` defended it from then on. That is minting, exactly —
     drift-detection standing in for initial-correctness, the one substitution this
     rule exists to forbid. The rule was true about the *intent* and false about the
     *mechanism*, which is the same failure the sibling reflow note catalogs: an
     assertion nobody re-derived.
-    Enrollment now needs an **attestation**. A component that opts into splitting must
+    Enrollment now needs an **attestation**. A layout that opts into splitting must
     name, in the record's `verified` map, the committed deck that exercises its split
     and who signed the derived facts off; blessing REFUSES to write an entry for a
-    newly-enrolled component that has neither an attestation nor a grandfather entry,
+    newly-enrolled layout that has neither an attestation nor a grandfather entry,
     and `checkSplitOracle` shares that check so the writer and the gate cannot
     disagree about what "verified" means. A `verified` entry pointing at a deck that
     is not in the tree fails too — an attestation naming a file nobody committed
     verifies nothing.
-    **The grandfathered set is the honest part.** 28 components were already enrolled
+    **The grandfathered set is the honest part.** 28 layouts were already enrolled
     when the precondition landed. Back-filling 28 sign-offs nobody witnessed would
     have fabricated precisely the verification this rule asks for, so they are frozen
     in a named, dated, **shrink-only** list (`GRANDFATHERED`,
     `tools/bless-split-oracle.js`) — the `US_ENGLISH_BUDGET` ratchet idiom. Blessing
     cannot add to it and the gate fails on a stale entry, so it can neither grow nor
-    rot. Each name clears by someone actually rendering that component's split and
-    moving it into `verified`. Read the number as a backlog: 28 components whose split
+    rot. Each name clears by someone actually rendering that layout's split and
+    moving it into `verified`. Read the number as a backlog: 28 layouts whose split
     behavior the oracle defends without anyone having confirmed it was right.
 12. **Relationship signal is derived + the kernel operates on the content cell.**
     (a) The adornment (→next / ↻loop / compare N-of-M / governs↓) is synthesized from
@@ -897,7 +897,7 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
     declared content slot), never "first `<ul>` in the section" — chrome, masthead,
     footer, and nested-component lists are out of scope by construction. (FM-6, FM-3.)
     **☑ (a) BUILT (P-envelope).** `lib/core/relationship.js` derives all four kinds from the
-    rendered members; a component opts in with `capacity.relationship`
+    rendered members; a layout opts in with `capacity.relationship`
     (`sequence`/`cycle`/`hierarchy`/`comparison`), recorded in the rule-5 oracle so dropping it
     fails CI. The rule's own acceptance test is in
     `test/unit/core/relationship.test.js` — editing member N+1 changes member N's signal, end to
@@ -916,9 +916,9 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
     `capacity.relationship` never reached the kernel; and resolving a run's contract from its
     FIRST member reads the accent COVER, whose class is swapped to `content lat-split-cover form`
     — and `content` carries a capacity contract of its own, so the lookup found the wrong
-    component and every signal vanished. It resolves from a BODY page now.
+    layout and every signal vanished. It resolves from a BODY page now.
     Atomizing also exposed what §0b predicted about the members themselves: the generic
-    lone-member fill lost on specificity to a component's box-local portrait reflow (a
+    lone-member fill lost on specificity to a layout's box-local portrait reflow (a
     content-height card above two-thirds of white), `list-steps`/`authority-chain` restarted
     their ordinals at 1 on every page, and `cycle` drew its return arc — a bracket around one
     card, pointing at nothing — on every split page. All three fixed here; the loop is carried by
@@ -939,16 +939,16 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
   builders retained behind an allowlist (§5). Maker-checker (shared-kernel blast
   radius). This is the pure mechanism win — no policy change, no field retirement.
 - **P2 — defaults for the defaultable dimensions (c/e) from `form`/`substance`,
-  with per-component override and the standing golden oracle (rule 5).** ((d) is
-  handled by the universal envelope, §0a — not a defaulted per-component field.) A new
-  component inherits a sane split default; existing components' resolved vector is
+  with per-layout override and the standing golden oracle (rule 5).** ((d) is
+  handled by the universal envelope, §0a — not a defaulted per-layout field.) A new
+  layout inherits a sane split default; existing components' resolved vector is
   parity-pinned. No field deleted (rule 7 applies only once a default provably
   matches).
 - **P3 — generalize `cover-cards`** into the shared transposer for tall tables
   (§4); portrait-family only. Per-feature demo deck + committed PDF (HARD #9).
 - **P4 — (only if P2's evidence supports it) collapse `split.strategy` to the
   small enum** implied by §3 c/e (read-across × reshape-move; cover is universal
-  per §0a), migrating each component; `capacity.axis`,
+  per §0a), migrating each layout; `capacity.axis`,
   `perPage`, `escalateTo` stay. Gated by the oracle.
 
 *Phases added by the second trio pass (§12):*
@@ -976,7 +976,7 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
      the below-note. It moves to the cover (§0a names it as cover material anyway).
      **…but only from the depth it was looking at (fixed 2026-07-28, #1234).** `ledeSpansIn`
      scanned depth-0 siblings while `readMasthead` finds the `<h2>` by regex at ANY depth, so
-     the two readers disagreed about where the masthead lives. A component whose transform
+     the two readers disagreed about where the masthead lives. A layout whose transform
      groups the title and its lede into ONE wrapper therefore got a cover with a heading and
      no lede, while the lede stayed in the body and repeated on every page — the exact defect
      this note says it fixed. `premise` is that shape (`lib/core/premise.js` wraps `<h2>` +
@@ -985,12 +985,12 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
      The rule is now "the lede lives in the TITLE'S OWN container", at any of three depths —
      absent (the common banded case, where masthead-lift put the title outside the content
      cell), depth-0 (a bandless slide), or one level in (a masthead group). It descends
-     exactly one level: deeper than that is a component's own structure, not a masthead, and
+     exactly one level: deeper than that is a layout's own structure, not a masthead, and
      the envelope must not reach into it.
      Worth recording because the first cut of the fix broke the COMMON case: guarding on "no
      `<h2>` in the scanned region → no lede" looks obviously right and silently dropped every
      ordinary cover's lede, because a banded title is not in that region at all. Four tests
-     caught it. Swept after: across 452 pages of every enrolled component's gallery at
+     caught it. Swept after: across 452 pages of every enrolled layout's gallery at
      portrait, the only diff is `premise`'s lede moving to its cover — same page count, same
      clip set.
   4. **Conservation is structural, not audited.** Every page is the source `inner` with
@@ -1041,7 +1041,7 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
   CI gate and a pre-push hook, so a warning would red every deck that intends to split —
   gating against the feature working. `tools/lint-deck.js` now routes `info`/`suggestion` to
   the never-blocking suggestions channel, matching what the Playground already did.
-  **Still deferred:** the CONNECTED components (`list-steps`, `cycle`, `verdict-grid`) are
+  **Still deferred:** the CONNECTED layouts (`list-steps`, `cycle`, `verdict-grid`) are
   §0c "1/slide + relationship signal" — they keep packing to their budget here, because
   atomizing them without the →next / ↻loop / compare-N-of-M adornment is precisely what §0b
   says makes atomization unreadable. They get `perPage: 1` in the same slice that builds the
@@ -1087,15 +1087,15 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
     UNIVERSAL PILL) needed no further changes: ANNOTATION's styling selector is a plain
     descendant of `.below-note` (not adjacency-dependent), so it survives the new wrapper
     unaffected — verified on a real render, not assumed; the rest are out of this
-    envelope's reach entirely (verified by grep against the 15 enrolled components).
+    envelope's reach entirely (verified by grep against the 15 enrolled layouts).
 
   **A second independent checker pass on the insight/note split (HARD RULE #25) confirmed
   five defects, all fixed before this landed:**
-  - **The insight page's size rule lost the cascade on 13 of the 15 enrolled components.**
+  - **The insight page's size rule lost the cascade on 13 of the 15 enrolled layouts.**
     `section.form.lat-split-insight > .cell-stage > blockquote p` measured (0,4,3); the base
     KEY INSIGHT rule two hundred lines above carries seven `:not()` clauses + `.cell-stage` —
     (0,9,3) — so the blockquote rendered at `--fs-body`, never reaching `--fs-emphasis`, on
-    every component except `inventory`/`policy-recommendation` (which that rule already
+    every layout except `inventory`/`policy-recommendation` (which that rule already
     excludes). Fixed by repeating `.lat-split-insight` five times and `.cell-stage`/`.form`
     twice on the size rule — nine class-level units, a full unit of headroom, not a bare tie
     a future `:not()` there could flip back (`CSS.getMatchedStylesForNode` on a real render).
@@ -1105,7 +1105,7 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
     `inventory`, `policy-recommendation` — got no sizing at all, rendering LARGER than a
     plain note beside it: 43.5px vs 37px on a real render. Fixed with a third rule scoped to
     exactly the layouts ANNOTATION does not cover.
-  - **A wrapper div broke component-owned styling (HARD RULE #18, self-inflicted).**
+  - **A wrapper div broke layout-owned styling (HARD RULE #18, self-inflicted).**
     Marking the note by wrapping it in a fresh `<div class="lat-split-note">` broke any
     direct-child selector keyed on the note's own element — `section.stats > .cell-stage >
     p { text-align: center }` no longer matched `.cell-stage > wrapper > p`. Fixed by having
@@ -1176,7 +1176,7 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
   should have been challenged*; the agreed answer is 1 per page. Root cause worth naming
   because it generalizes: the heavy-member rule was authored as **`capacity.perPage: 1`**,
   which only the PLAIN-AXIS path reads. The carousel path reads a *separate* field,
-  **`split.perPage`**, and none of the six components §0c marks "1 per slide" carried 1 there
+  **`split.perPage`**, and none of the six layouts §0c marks "1 per slide" carried 1 there
   (`compare-table` 3, `list-tabular` 3, `glossary` 8, `regulatory-update` 4, `statute-stack`
   2, `q-and-a` 3). `compare-table` is now `split.perPage: 1`; the other five are a scope call
   for the owner (they are NOT all the same construct — `list-tabular` re-authors rows into
@@ -1189,7 +1189,7 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
   `<div class="ct-cards"> > <article class="ct-card">` — no `.cell-stage`, no list, `article`
   not `li`. Added as `section.compare-table.lat-split-cards .ct-card:only-child { flex:1 1 auto;
   justify-content:center }` in **compare-table.styles.css**, not base.modifiers.css, because
-  `.ct-card` is a component-owned class the base layer must not reach into (`justify-content`
+  `.ct-card` is a layout-owned class the base layer must not reach into (`justify-content`
   rather than the plain path's `align-content` — same intent, but this card is a column flex
   and those are wrap-flex rows).
 
@@ -1197,13 +1197,13 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
   implementation for the `cover-cards` DOM** — the trailing-note CSS, the balanced pacing, and
   now the lone-card fill. That is direct evidence for the standing "make autosplit generic, not
   a one-off per component" objection: the shell is genuinely shared, but every *decoration* the
-  shell implies has to be re-expressed per component-owned DOM, with nothing detecting a missed
+  shell implies has to be re-expressed per layout-owned DOM, with nothing detecting a missed
   one. Captured as #1193 (the manifest↔§0c enforcement gap) and #1194 (the same greedy-chunk
   defect still live in `coverWindow`); the decorator-vocabulary redesign those imply is the
   named follow-on, not this slice.
 
   **Scope note.** The envelope applies to whatever the opt-in gate already enrolls — the
-  15 plain-axis components (`actors`, `agenda`, `cards-grid`, `cards-stack`, `checklist`,
+  15 plain-axis layouts (`actors`, `agenda`, `cards-grid`, `cards-stack`, `checklist`,
   `cycle`, `inventory`, `kpi`, `list`, `list-steps`, `matrix-2x2`, `policy-recommendation`,
   `split-compare`, `stats`, `verdict-grid`) plus the `cover-paginate` / `cover-cards`
   carousels. It changes the SHAPE of a split, never *what* splits: `matrix-2x2` and
@@ -1256,7 +1256,7 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
     a real render now reproduces the engine's numbering exactly (hidden ×2 → cover 3,
     bodies 4–6, untouched trailing slide 7, total 7).
   - **The closing page's placement rule lost the cascade where it mattered most.**
-    `section.lat-split-closing > .cell-stage` is (0,2,1), but components own their stage
+    `section.lat-split-closing > .cell-stage` is (0,2,1), but layouts own their stage
     placement at (0,3,1) — `section.inventory.cards`, `section.list-steps.timeline`,
     `section.stats > .cell-stage > p` — so an `inventory cards` closing centred its note at
     ~52% of the page (the orphan the rule exists to prevent) and a `stats` closing rendered
@@ -1305,7 +1305,7 @@ Each is a failure mode the first draft left open; stated as a rule so it stays s
    deleting the vector or the opt-in gate (§5, §8).
 4. The **pivot is `cover-cards` generalized**, one transposer (§4).
 5. This stays inside the Fit Spine (no content-guess; defaults are deterministic
-   per component) and serves HARD #1 by consolidating the mechanism (§6).
+   per layout) and serves HARD #1 by consolidating the mechanism (§6).
 
 ## 11. The one fork left for the owner — now evidenced
 
@@ -1337,7 +1337,7 @@ radius), so it got the full trio — applied to the recommendation as written.
   required classification** (`glossary`: list-authored, row-split) — *later refined
   by §0b: it IS derivable from the RENDERED DOM at split time, just not from authored
   markdown* — that
-  "atomic-by-structure" is **empirically false** (≈20 components carry an incidental
+  "atomic-by-structure" is **empirically false** (≈20 layouts carry an incidental
   collection), that the opt-in gate is a **safety gate** the draft deleted, and that
   a retired field leaves **no standing oracle**. → §3a/b, §4, §8 rules 1/3/5/7.
 - **Red team** — refuted "one boolean" (stackable splits two ways + the
@@ -1380,7 +1380,7 @@ above.
   worst, "ships quietly wrong"; **FM-2** cover-always is unbuilt on the plain
   `partitionAxis` path and duplicates the below-note per page; **FM-3** "first `<ul>`"
   splits chrome/masthead; **FM-4** pre-cut vs render axis; **FM-5** the oracle blesses
-  a wrong default for a new component; **FM-6** the relationship signal must be derived,
+  a wrong default for a new layout; **FM-6** the relationship signal must be derived,
   not authored.
 
 **Owner decisions folded in (2026-07-22):**
@@ -1487,7 +1487,7 @@ The test therefore asserts the properties that *guarantee* the pixels — flex i
 `overflow: hidden` confines ink to the box, and the box must be tall enough to contain that ink —
 not a derived measurement of them.
 
-**The docs-site preview alarms: a check, not a behavior change.** The docs site's live component
+**The docs-site preview alarms: a check, not a behavior change.** The docs site's live layout
 previews all come from one builder (`docs/src/lib/single-slide-render.ts`), which injects
 `lattice-runtime.js` into each srcdoc frame where the watcher self-boots in AUTHOR mode. So both
 engine alarms — the red `.overflow` ring and the amber `.illegible` type floor — can paint on a
@@ -1495,7 +1495,7 @@ page someone is merely browsing. That default is correct for the surfaces where 
 act (the Specimen has an Edit face; the Studio is an editor) and it is the SAME builder, so
 flipping it to reader mode would silence the ring where it is wanted. The real defect was that
 the exposure was **unmonitored**: nothing trips it today, and the first person to learn that a
-component sample had drifted dense enough to ring would have been a prospective user.
+layout sample had drifted dense enough to ring would have been a prospective user.
 `docs/e2e/reader-alarms.spec.ts` (@smoke, so it runs per-PR in the `studio-smoke` job) asserts no
 shipped preview paints either alarm on a reader route — and carries a **positive control** that
 injects a 4px-label figure and requires the watcher to react in every frame it inspected, so "zero

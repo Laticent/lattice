@@ -22,7 +22,7 @@ test('compare names a count that rose, and a count that fell as a win', () => {
   assert.deepEqual(r.wins, [{ src: 'a.md', cell: 'story@hall', metric: 'lost', was: 1, now: 0 }]);
 });
 
-test('a source or cell the baseline lacks starts at zero, so a new component that clips fails', () => {
+test('a source or cell the baseline lacks starts at zero, so a new layout that clips fails', () => {
   const r = compare({}, { 'new.md': { 'square@laptop': { clip: 1, lost: 0 } } });
   assert.equal(r.regressions.length, 1);
   assert.equal(compare({}, { 'new.md': { 'square@laptop': { clip: 0, lost: 0 } } }).regressions.length, 0);

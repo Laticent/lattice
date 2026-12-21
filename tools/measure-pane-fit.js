@@ -1,33 +1,33 @@
 #!/usr/bin/env node
 /**
- * measure-pane-fit — which SHARES a component reads at in a pane, side by side and stacked,
+ * measure-pane-fit — which SHARES a layout reads at in a pane, side by side and stacked,
  * measured through the real export instead of judged. It sets each manifest's `pane.side` and
  * `pane.stack` (the least share a pane of it holds), which decide whether a panes slide renders
  * as written, re-oriented, or split into slides (lib/core/pane-spec.js `arrangePanes`).
  *
- * THE EXPERIMENT. One deck per component, rendered by lattice.js at 16:9 (panes are a
- * 16:9 composition: every other size splits them). Each slide puts the component in the FIRST
+ * THE EXPERIMENT. One deck per layout, rendered by lattice.js at 16:9 (panes are a
+ * 16:9 composition: every other size splits them). Each slide puts the layout in the FIRST
  * pane at one share — side by side at 25, 35, 50 and 65%, stacked at 30, 40, 50 and 60% — with
- * one short line of `content` in the second. The pane holds REALISTIC content: the component's
+ * one short line of `content` in the second. The pane holds REALISTIC content: the layout's
  * own gallery example, cut to the count a pane is budgeted to hold in that direction
  * (`pane.budget.side.sweet` or `.stack.sweet`,
- * at least `max(2, budget.min || capacity.min)`) top-level items or table rows. Only a component
+ * at least `max(2, budget.min || capacity.min)`) top-level items or table rows. Only a layout
  * with no gallery example falls back to the calibration builders (tools/lib/calibrate-core.js)
  * at half its `density.soft`: their short uniform elements pass what real content clips. A share
  * PASSES when the export neither clips the page (its OVERFLOW and CONTENT CLIPPED probes) nor
  * sets a figure's text below the type floor (TYPE FLOOR), AND a pass over the rendered page finds
  * no text running past the pane's edge and no two text runs overprinting — the jank a squeezed
- * row makes without clipping, which a first review deck showed the probes miss. A component's `side` is the least tested share
+ * row makes without clipping, which a first review deck showed the probes miss. A layout's `side` is the least tested share
  * that passes AND every larger one does; `false` when 65% does not.
  *
- * WHAT IT DOES NOT DECIDE. A component that cannot be measured (no builder and no gallery
+ * WHAT IT DOES NOT DECIDE. A layout that cannot be measured (no builder and no gallery
  * example) is reported, never guessed. The numbers are proposals for the manifests; a human
  * reviews them (the owner's call, engineering/decisions/2026-09-25-panes-two-components-one-slide.md).
  *
  * Usage:
- *   node tools/measure-pane-fit.js <component>… | --all  [--json <file>] [--review-deck <file>]
+ *   node tools/measure-pane-fit.js <layout>… | --all  [--json <file>] [--review-deck <file>]
  *
- * `--review-deck` writes a deck holding each component at its measured least share, side by
+ * `--review-deck` writes a deck holding each layout at its measured least share, side by
  * side and stacked, with the same content — the page a human looks at before the numbers go
  * into the manifests, because a pane can pass the probes and still read badly.
  */
@@ -91,25 +91,25 @@ const names = argv.filter((a, i) => !a.startsWith('--') && !flagValues.has(i));
 const MANIFESTS = components.loadAll();
 const byName = Object.fromEntries(MANIFESTS.map((m) => [m.name, m]));
 const targets = argv.includes('--all')
-  // Every component with a pane field, whole-slide frames (a title, a divider) included: their
+  // Every layout with a pane field, whole-slide frames (a title, a divider) included: their
   // manifests DECLARE they fit no pane, and a frame that measures as fitting is a reviewer's
   // question, not a change this tool makes.
   ? MANIFESTS.filter((m) => m.pane).map((m) => m.name).sort()
   : names;
 if (!targets.length) {
-  console.error('usage: node tools/measure-pane-fit.js <component>… | --all [--json <file>]');
+  console.error('usage: node tools/measure-pane-fit.js <layout>… | --all [--json <file>]');
   process.exit(2);
 }
 
 const SIDE = [25, 35, 50, 65];
 const STACK = [30, 40, 50, 60];
 
-/** The least content a pane of this component holds: its budget minimum, or its slide minimum. */
+/** The least content a pane of this layout holds: its budget minimum, or its slide minimum. */
 function minimumCount(m) {
   return Math.max(2, m.pane?.budget?.min || m.capacity?.min || 2);
 }
 
-/** The component's gallery example body, with its heading and spot directives removed. */
+/** The layout's gallery example body, with its heading and spot directives removed. */
 function galleryBody(name) {
   // `layoutDir` finds the folder in its bucket or its plugin (the chart kinds live in their plugin).
   const candidates = [path.join(components.layoutDir(name), `${name}.gallery.md`)].filter((f) => fs.existsSync(f));
@@ -173,10 +173,10 @@ function atPaneDensity(body) {
 }
 
 function paneBody(m, dir = 'side') {
-  // REALISTIC content first: the component's own gallery example (its real word lengths, its
+  // REALISTIC content first: the layout's own gallery example (its real word lengths, its
   // real code lines), cut to the count a pane is budgeted to hold. Synthetic builder elements are
   // short and uniform, and a first run showed they pass what real content clips (a code pane's
-  // long lines, a kpi row's second tile); they stay as the fallback for a component with no
+  // long lines, a kpi row's second tile); they stay as the fallback for a layout with no
   // gallery example.
   const n = Math.max(minimumCount(m), m.pane?.budget?.[dir]?.sweet || 0);
   const g = galleryBody(m.name);

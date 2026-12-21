@@ -196,7 +196,7 @@ A free-form flowchart: shapes, groups and lines, written as a list.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `state-chart` — a finite-state machine: states, the events between them, a start and an end
 - `diagram` — you need Mermaid's full grammar: sequence, class or entity diagrams, or a flowchart with subgraph directions and styles this grammar does not cover

@@ -8,7 +8,7 @@ import { LayoutStudio, STARTER_CSS, STARTER_NAME, STARTER_SKELETON } from './Lay
 // preview on a valid name, and reports CSS/skeleton edits up. The real gate is
 // covered at the Foundry level (studio.controls) and in the lib/layout units.
 
-// Surface the threaded extraCss/sample so we can assert the local component is
+// Surface the threaded extraCss/sample so we can assert the local layout is
 // what's previewed (the engine itself is never involved).
 vi.mock('@/components/DeckPreview', () => ({
 	default: ({ 'aria-label': label, extraCss, sample }: { 'aria-label'?: string; extraCss?: string; sample?: string }) => <div data-testid="dp" data-label={label} data-extracss={extraCss || ''} data-sample={sample || ''} />,

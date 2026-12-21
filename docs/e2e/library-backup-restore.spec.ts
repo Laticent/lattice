@@ -79,7 +79,7 @@ test('a real backup restored on an empty device brings back every Library item @
 	const backupPath = (await (await pending).path()) as string;
 	const zip = await JSZip.loadAsync(fs.readFileSync(backupPath));
 	const manifest = JSON.parse(await (zip.file('manifest.json') as JSZip.JSZipObject).async('string'));
-	expect(manifest.counts.components, 'the package component is in the backup').toBe(1);
+	expect(manifest.counts.components, 'the package layout is in the backup').toBe(1);
 	expect(manifest.counts.media, 'the photo is in the backup').toBe(1);
 
 	// An empty device: a fresh context has its own empty IndexedDB.

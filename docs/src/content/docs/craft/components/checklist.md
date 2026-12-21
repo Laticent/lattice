@@ -3,7 +3,7 @@ title: Ship your layout
 description: The files, the gates, and the list that says a layout is finished.
 ---
 
-A component is finished when the manifest describes it honestly, the CSS
+A layout is finished when the manifest describes it honestly, the CSS
 obeys the three rules, and a demo deck proves the numbers were found by
 rendering rather than guessed. This page is that list.
 
@@ -28,14 +28,14 @@ hand-editing any of them loses the edit on the next build.
 
 ## The fourteen buckets
 
-Every component lives in one:
+Every layout lives in one:
 
 `anchor` · `statement` · `inventory` · `comparison` · `progression` ·
 `evidence` · `imagery` · `chart` · `diagram` · `math` · `code` · `legal` ·
 `connect` · `arrangement`
 
-Seven mirror the Function axis; `arrangement` holds the host components
-(`columns`, `rows`), whose body is two other components; the rest are
+Seven mirror the Function axis; `arrangement` holds the host layouts
+(`columns`, `rows`), whose body is two other layouts; the rest are
 defined by what the author writes or by the domain.
 
 ## The checklist
@@ -45,7 +45,7 @@ defined by what the author writes or by the domain.
 - [ ] The `function.form` pair is one the system already sanctions.
 - [ ] `description` is a real sentence about when to reach for this.
 - [ ] Three to five `tags`, each from `TAG_GROUPS` in
-      `lib/layouts/index.js` and each shared with another component.
+      `lib/layouts/index.js` and each shared with another layout.
 - [ ] `slots` name every part, with a selector and a description each.
 - [ ] `skeleton` is the smallest usable slide.
 - [ ] `sample` is real prose, not placeholder text.
@@ -54,7 +54,7 @@ defined by what the author writes or by the domain.
 - [ ] `whenToUse` — three or four entries. (Not gated. An empty one ships a
       docs page with a hole in it.)
 - [ ] `antiPatterns` — three or four, each naming where to go instead.
-- [ ] `related` components, each with a `when` clause.
+- [ ] `related` layouts, each with a `when` clause.
 - [ ] Every declared variant has a `variantDocs` entry.
 
 **The CSS**
@@ -71,7 +71,7 @@ defined by what the author writes or by the domain.
 - [ ] `npm run build` run; nothing generated was hand-edited.
 - [ ] `npm run build:check` green.
 - [ ] The roster tests updated — `test/unit/forms/stage-catalog.test.js` at
-      least. They are written to fail on a new component so the catalog
+      least. They are written to fail on a new layout so the catalog
       cannot grow by accident.
 - [ ] `npm test` green.
 - [ ] The light and dark gallery pages rendered — and looked at.
@@ -79,7 +79,7 @@ defined by what the author writes or by the domain.
 ## Do not list universal variants
 
 Modifiers like `dark`, `compact`, `accent` and the state markers are added
-to every component automatically, and listing them in your manifest's
+to every layout automatically, and listing them in your manifest's
 `variants` fails the build. That field is for variants **specific to your
 layout** — `numbered`, `four`, `three`.
 
@@ -98,7 +98,7 @@ npm test                                     # the unit suite
 
 ## Where to go next
 
-- Give it colors that are yours: [Theme anatomy](/craft/themes/anatomy/).
+- Give it colors that are yours: [Palette anatomy](/craft/themes/anatomy/).
 - Give the deck atmosphere: [Finish anatomy](/craft/finishes/anatomy/).
 - Browse what already exists before building more:
   [the layout reference](/layouts/).

@@ -50,7 +50,7 @@
  * that have no comparison yet, each with the reason, and the test fails on a
  * stale entry — a row that has since gained a probe, or that no longer claims
  * `mirrored`. The list can only shrink; it holds only `layoutSpectrum`
- * while no shipped component answers `spectrum`. That is the difference between this and the assertion it
+ * while no shipped layout answers `spectrum`. That is the difference between this and the assertion it
  * replaces, which certified all ten rows and verified none.
  */
 
@@ -169,7 +169,7 @@ const marked = (sel) => (doc) =>
     return `${cls(m)}|${m.textContent.trim()}|host:${text(host)}`;
   });
 
-/** The component tokens on a section — the answer a component-resolution row claims. */
+/** The layout tokens on a section — the answer a component-resolution row claims. */
 const LAYOUT_NAMES = new Set(require(path.join(ROOT, 'lib/core/resolve-component')).LAYOUT_NAMES);
 const { bootRuntime } = require('../../helpers/runtime-boot');
 
@@ -548,7 +548,7 @@ const PROBES = {
   },
 
   // The actors shape: a trailing `{…}` pill stays a SIBLING of the label, so the
-  // component's `li > .lat-pill` placement rule matches. The runtime builds the pill before
+  // layout's `li > .lat-pill` placement rule matches. The runtime builds the pill before
   // its label lift runs, so the lift has to know a pill span is a chip as well as a `<code>`;
   // when it did not, the pill landed INSIDE the label and rendered inline and unhued in a
   // real marp-cli export (found by driving that export, never by a test).
@@ -730,7 +730,7 @@ const PROBES = {
   defaultLayout: {
     min: 1,
     section: '',
-    // A slide naming no component at all. The default is resolved from the deck's
+    // A slide naming no layout at all. The default is resolved from the deck's
     // front matter, so this needs the same fetch as the row above.
     body: '## Title\n\nBody.',
     deck: ['---', 'theme: indaco', '---', '', '## Title', '', 'Body.'].join('\n'),
@@ -769,10 +769,10 @@ const PROBES = {
  */
 const AWAITING_PROBE = {
   // Both render paths call one pure function (lib/core/component-spectrum.js, unit-tested in
-  // test/unit/core/component-spectrum.test.js), but the shipped catalog is empty: no component
+  // test/unit/core/component-spectrum.test.js), but the shipped catalog is empty: no layout
   // opts out yet, so a render has nothing to compare. Add the probe with the first opt-out, and
   // drop this entry in the same change.
-  layoutSpectrum: 'no shipped component has a `spectrum` answer yet; the shared kernel is unit-tested',
+  layoutSpectrum: 'no shipped layout has a `spectrum` answer yet; the shared kernel is unit-tested',
   // Holds only `layoutSpectrum` (above) and the mechanism stays. Every other `mirrored` row now renders through both
   // paths and compare. The three that were listed here were listed because a first
   // pass believed them un-probeable, and all three reasons were wrong: the two

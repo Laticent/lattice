@@ -109,7 +109,7 @@ One quantity cut into bands that join end to end: each bar is as wide as its ban
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `bar` — separate categories compared by size, not bands of one quantity
 - `ep-curve` — the chance of a loss above each amount, read as a return period

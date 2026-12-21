@@ -259,7 +259,7 @@ help *navigation* (without it the cache dies with the realm each time); helps ty
 on its own.
 **Con** — does nothing for a genuinely cold diagram, which is why it wants A or B
 beside it. The replay must key on the palette scope exactly as the runtime's cache
-does, or a theme change replays a stale-colored SVG — the prototype keyed on source
+does, or a palette change replays a stale-colored SVG — the prototype keyed on source
 text alone and would have.
 
 ### F — render the diagram in the engine, ship the slide with its SVG
@@ -418,7 +418,7 @@ export path.** The card's own `raise it by:` line, spent.
   and no filter at all.** The runtime toggles `overflow` / `clip-marked` / `fit-marked` /
   `illegible` on a section as its watchers measure it, so a reader running while a diagram
   slide is transiently marked keys the render one way and the reader after the marks clear
-  misses. Reproduced where slow theme CSS let the overflow watcher win its race with
+  misses. Reproduced where slow palette CSS let the overflow watcher win its race with
   `themeSettled`: one slide rendered twice and the replay presented a blank slot. Filtered
   now — but NOT `finish`, which the runtime also adds and an author can also write, where
   dropping would alias a finish slide with a plain one.
@@ -608,7 +608,7 @@ slide; G is rejected on 116KB for what CSS does for free.
 
   **The only DECK among the 18 is this change's own new demo deck**, whose narration moved
   because the deck gained slides. Every other file is documentation — `README.md`, `design/`,
-  `docs/src/content/docs/`, four component `.docs.md`, two `engineering/` notes. No shipped
+  `docs/src/content/docs/`, four layout `.docs.md`, two `engineering/` notes. No shipped
   deck's narration moved: `exemplars/`, the baseline decks and the six galleries are untouched.
 
   **Two things the first version of this paragraph got wrong, and an independent checker caught
@@ -878,7 +878,7 @@ slide; G is rejected on 116KB for what CSS does for free.
   reveal minus the prose deck's: **−61ms, +199ms, +230ms, +16ms, +222ms**. The first four ran
   on arms that differed in TWO things — a red-team pass caught that the prose arm had dropped
   `<!-- _class: diagram -->` along with the fence, so the difference carried the `diagram`
-  component's own layout cost as well as Mermaid's. The fifth is the corrected one-variable
+  layout's own layout cost as well as Mermaid's. The fifth is the corrected one-variable
   pair and is the one to quote: **+222ms page-total, +25ms frame-local**. So the note's
   original +1000ms is about five times too large — and "there is no cost", which an earlier
   draft of this paragraph said, is wrong in the other direction. There is a cost, it is around
@@ -1067,7 +1067,7 @@ runtime marks the burst that follows and lays the slides out FIRST in that micro
 | main-thread blocking, diagram heading | 4.3 s | 3.0 s |
 
 Pinned by test/unit/runtime/vscode-host-rewrite.test.js (the slide is laid out again in the microtask; red with the listener
-removed). Most of the remaining keystroke latency was not the runtime: Marp re-processed the 1.1 MB theme on every render, fixed
+removed). Most of the remaining keystroke latency was not the runtime: Marp re-processed the 1.1 MB palette on every render, fixed
 since by engineering/decisions/2026-11-10-marp-vscode-theme-stubs.md.
 
 ### §10.1 Editing the diagram's own source in VS Code (2026-11-10)

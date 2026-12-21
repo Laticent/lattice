@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Overflow detection today only flags the SLIDE ("Overflows" red ring + tag) with no cause. This ships a yellow "Fix Me" highlight on the specific element responsible for Case A (clip-cell geometry — certain, not a guess), drilled down to the specific stretched-row item within the cell via a content-slack signal, backed by a density.domSelector manifest field + render-verified coverage for all 26 axis-bearing components — AND Case B (§12), a hedged "Likely fix" fallback for slides with no clip-cell at all (e.g. timeline-list; kanban is Case-A-only — its card text is CSS-truncated so density can never be the true cause, §13), keyed off each component's density.soft/hard word budget measured live off the rendered DOM (a same-day fast-follow, §13, fixed a text-gluing undercount and the kanban gap after a post-merge adversarial review).
+summary: Overflow detection today only flags the SLIDE ("Overflows" red ring + tag) with no cause. This ships a yellow "Fix Me" highlight on the specific element responsible for Case A (clip-cell geometry — certain, not a guess), drilled down to the specific stretched-row item within the cell via a content-slack signal, backed by a density.domSelector manifest field + render-verified coverage for all 26 axis-bearing layouts — AND Case B (§12), a hedged "Likely fix" fallback for slides with no clip-cell at all (e.g. timeline-list; kanban is Case-A-only — its card text is CSS-truncated so density can never be the true cause, §13), keyed off each layout's density.soft/hard word budget measured live off the rendered DOM (a same-day fast-follow, §13, fixed a text-gluing undercount and the kanban gap after a post-merge adversarial review).
 ---
 
 # Overflow cause highlighting — a yellow "Fix Me" tag on the element responsible
@@ -59,7 +59,7 @@ returned instead of thrown away.
 confidence, editorial signal).** This is exactly the case the geometric
 attempt failed on. Here we fall back to the prose-density budget
 (`lib/authoring/prose-budgets.js`, `2026-06-30-prose-density-budget.md`):
-`elementWordCounts(slide, axis)` counts words per element along a component's
+`elementWordCounts(slide, axis)` counts words per element along a layout's
 `density.axis` independent of layout geometry — a card's word count doesn't
 change because a neighbor got pushed. The element with the highest count past
 its manifest `density.hard` budget is our best content-grounded guess for the
@@ -128,8 +128,8 @@ rendering *technique*. One kernel, HARD RULE #1.
    to surface the winning index (or a text/line snippet) so a consumer can
    locate the actual DOM node, not just know "some element on this slide is
    over."
-3. **An axis → DOM selector mapping per component.** `density.axis` (`item` /
-   `row`) needs to resolve to "the Nth `<li>`/`<tr>` under this component's
+3. **An axis → DOM selector mapping per layout.** `density.axis` (`item` /
+   `row`) needs to resolve to "the Nth `<li>`/`<tr>` under this layout's
    axis container" in the rendered DOM. Check whether `capacity.axis` /
    `focusAxes` metadata already carries a usable selector (the density doc
    notes `density.axis` is deliberately *not* tied to `focusAxes`, so this may
@@ -215,16 +215,16 @@ cards (779px identical stretched height; a bespoke `.option` div shape, not
 a list — see below).
 
 **The axis→DOM gap this surfaced.** Finding "the collection inside this
-clip-cell" needs to know, per component, where its axis elements actually
+clip-cell" needs to know, per layout, where its axis elements actually
 render — and the existing `slots.*.selector` manifest field describes the
 PRE-transform authoring shape, not necessarily the post-transform rendered
 DOM. A live check against all 26 `density.axis`-bearing manifests
-(`test/unit/runtime/axis-dom-catalog.test.js`) found 22 components render
+(`test/unit/runtime/axis-dom-catalog.test.js`) found 22 layouts render
 exactly as authored (`ul > li` / `table > tr`, the manifest's slots selector
 already matches); 4 do not, because their own transform retags the axis
 elements:
 
-| Component | rendered selector | why |
+| Layout | rendered selector | why |
 |---|---|---|
 | `split-compare` | `.options > .option` | `split-panels.js` transform |
 | `kanban` | `.kanban-cards > .kanban-card` | chart-family kernel |
@@ -234,7 +234,7 @@ elements:
 **The fix, owner-directed** ("fix the axis definitions properly... do a
 bang-up job... then solve the main problem," 2026-07-10): a new optional
 `density.domSelector` manifest field, populated only for the 4 exceptions
-above, plus a coverage test that RENDERS every axis-bearing component's
+above, plus a coverage test that RENDERS every axis-bearing layout's
 manifest `sample` and asserts the resolved selector (override or universal
 default) finds live elements — not just declares one and hopes. That test
 immediately caught a 5th, pre-existing bug: `split-panel` (and any sovereign
@@ -254,7 +254,7 @@ overflow probe and the axis finder read one shared constant.
   accept either a `<section>` or an arbitrary descendant clip-cell as root,
   with the `CLIP_CELL_SELECTOR`-derived fallback fix above.
 - `tools/build-axis-dom-catalog.js` → `lib/runtime/axis-dom-catalog.generated.js`
-  — component name → `{axis, domSelector}`, scanned from every manifest,
+  — layout name → `{axis, domSelector}`, scanned from every manifest,
   wired into `npm run build` BEFORE the runtime bundle step (which
   `require()`s it directly — esbuild inlines it, no fs at bundle time).
 - `lib/runtime/index.js` — `drillDownCulprits(cell, section)`: resolve the
@@ -324,16 +324,16 @@ including the exact verdict-grid repro (a comfortably-sized row must never
 be searched just because it sits below an overflowing one), a
 two-independently-oversized-rows case (2 normal + 2 tall), and the
 majority-anomaly cases above. Re-verified in the real browser across all 5
-demo components after both fixes, plus a clean re-check that cards-grid and
+demo layouts after both fixes, plus a clean re-check that cards-grid and
 split-compare (both single-group cases, unaffected by the new gate in
 principle) still resolve identically to before.
 
 ## 12. Case B — the density-budget fallback (2026-07-10/11, follow-up PR)
 
 **Was it still needed, or did the Form/flex-cell-tree migration make it
-moot?** With `.cell-stage` now wrapping almost every component's body
+moot?** With `.cell-stage` now wrapping almost every layout's body
 (§10's `STAGE_MIGRATED` bucket), it was worth re-checking whether ANY
-density-axis component could still overflow with zero clip-cell registering
+density-axis layout could still overflow with zero clip-cell registering
 spill — Case B's whole trigger condition. It's not moot: `masthead.transform.js`
 keeps a second bucket, `STAGE_DEFERRED` — "band + direct-child body,"
 deliberately NOT wrapped in `.cell-stage` — and two of its members
@@ -350,9 +350,9 @@ board's — can never grow from prose length alone. `timeline-list` has no
 such defense (`timeline-list.styles.css` has zero `line-clamp`/`ellipsis`
 rules), so it became the real repro and the one used for verification below.
 This is worth recording as a general note: a `density.axis`-bearing
-component with defensive CSS truncation is not automatically exempt from
+layout with defensive CSS truncation is not automatically exempt from
 needing the check, but it may already be safe from THIS particular failure
-mode — worth a quick CSS read before assuming a component is a live Case B
+mode — worth a quick CSS read before assuming a layout is a live Case B
 repro, not just a structural (STAGE_DEFERRED) one.
 
 **Implementation deviated from §6 item 4's original plan.** The plan on
@@ -369,7 +369,7 @@ that fragility, Case B counts words directly off each item's live
 `textContent` (`domWordCount`, `lib/core/drill-down.js`) — the same
 "measure the rendered DOM, not a symbolic model of it" philosophy `contentSlack`
 (§10) already uses for Case A. This can run a couple of words high on a
-component whose chrome (a kanban-style size badge, a status pill) isn't
+layout whose chrome (a kanban-style size badge, a status pill) isn't
 backtick-quoted prose in the DOM the way it is in source — an acceptable
 bias since it's roughly uniform across every item in the same collection, so
 it never changes WHICH item is worst, only the shown count's precision. This
@@ -380,7 +380,7 @@ difference in precision, not in kind.
 
 **Architecture:**
 - `tools/build-axis-dom-catalog.js` → `lib/runtime/axis-dom-catalog.generated.js`
-  now also carries `soft`/`hard` per component (from the same
+  now also carries `soft`/`hard` per layout (from the same
   `density` manifest block), so the runtime never needs the full manifest
   catalog just to know a budget.
 - `lib/core/drill-down.js` gained `domWordCount(el)` and
@@ -424,7 +424,7 @@ exported HTML independently in a fresh browser correctly shows the
 Puppeteer pass that generates the printed warning list omits it — the
 export's actual PDF bytes are unaffected (the slide still clips cleanly, as
 its own visual review confirmed), only the console warning under-counts by
-one page for this specific component shape. Neither `lattice-emulator.js`
+one page for this specific layout shape. Neither `lattice-emulator.js`
 nor its overflow-warning path is touched by this PR (Case B is preview-only,
 `lib/runtime/index.js` only) — worth a dedicated investigation, not pulled
 into this diff. Tracked as
@@ -477,7 +477,7 @@ drill-down); the bug was narrower: Case B's word-budget check had no reason
 NOT to also run on kanban, and would tag some card's already-INVISIBLE text
 "Likely fix," misdirecting the author from the real cause. **Fix:**
 `tools/build-axis-dom-catalog.js` gained a `NO_CASE_B` set (currently just
-`kanban`) that nulls `soft`/`hard` for a listed component while leaving
+`kanban`) that nulls `soft`/`hard` for a listed layout while leaving
 `axis`/`domSelector` untouched — Case A's drill-down is unaffected, Case B's
 `findDensityOutlier` returns `null` immediately (no `hard` to compare
 against) and draws nothing. Locked in by a catalog unit test asserting the
@@ -487,7 +487,7 @@ exclusion.
 fixed this round):
 - Case B's `domSelector` query roots at the whole `<section>` (Case A roots
   at the specific clip-cell it found — Case B has none to root at). A
-  component with a broad/generic `domSelector` (e.g. glossary's
+  layout with a broad/generic `domSelector` (e.g. glossary's
   `table tbody > tr`) reachable via `form: off` could in principle sweep in
   an unrelated hand-authored table elsewhere on the slide. Judged a rare,
   edge-case authoring pattern rather than a common-path bug; for the
@@ -496,18 +496,18 @@ fixed this round):
   shortcut taken for convenience.
 - The `.chart-status`-only chrome exclusion is narrower than
   `prose-budgets.js`'s generic backtick-based exclusion for the Node-side
-  linter — a FUTURE component inventing a new badge/pill class outside
+  linter — a FUTURE layout inventing a new badge/pill class outside
   `.chart-status` could reintroduce a smaller version of Bug 1's skew (not
   the gluing bug, which is now fixed generically; just the "should this
   count as chrome" judgment call). Flagged for whoever adds the next
   chart-family-style badge, not fixed preemptively against a hypothetical.
 - Real-browser verification (both the original PR and this fast-follow)
-  covers 3-4 of the 26 `density.axis`-bearing components. Case B fails
+  covers 3-4 of the 26 `density.axis`-bearing layouts. Case B fails
   closed (returns `null`, draws nothing) on an unverified shape rather than
   guessing, which bounds the risk to false negatives (a real cause goes
   unflagged) rather than false positives (a wrong element gets blamed) —
   accepted as a reasonable risk profile for an already-hedged "best guess"
-  signal, not something requiring exhaustive per-component verification
+  signal, not something requiring exhaustive per-layout verification
   before every future manifest change.
 
 ## 14. Issue #894 fixed — a font-loading race, not an undercount (2026-07-11)

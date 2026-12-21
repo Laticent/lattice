@@ -4,7 +4,7 @@ palette: indaco
 size: 16:9
 pagination: true
 header: "Lattice · Palette audit"
-footer: "13 themes · every token tier"
+footer: "13 palettes · every token tier"
 style: |
   section.blank { padding: 32px 40px; }
   section.blank h2 { margin: 0 0 8px; font-size: 22px; }
@@ -70,9 +70,9 @@ style: |
 <!-- @meta{layout=title} -->
 
 # Palette audit
-## every token tier, every theme
+## every token tier, every palette
 
-Each slide hardcodes the resolved hex values for one palette so the swatches show *that* palette regardless of the deck's active theme.
+Each slide hardcodes the resolved hex values for one palette so the swatches show *that* palette regardless of the deck's active palette.
 
 ---
 
@@ -84,7 +84,7 @@ Each slide hardcodes the resolved hex values for one palette so the swatches sho
 
 The chart-palette scoring on the slides that follow is unaffected.
 
-> **Superseded by #1022.** These values were scored under the retired "pale L≈87 / deep L≈32, fixed non-flipping ink" model. The shipped cycle is the **three-layer contrast contract** (`engineering/decisions/2026-07-15-categorical-token-contract.md`, gated by `checkCatContrast`). **Do not copy these `--cat-*` values into a new theme** — copy a shipped three-layer block (indaco / cuoio) and re-hue it.
+> **Superseded by #1022.** These values were scored under the retired "pale L≈87 / deep L≈32, fixed non-flipping ink" model. The shipped cycle is the **three-layer contrast contract** (`engineering/decisions/2026-07-15-categorical-token-contract.md`, gated by `checkCatContrast`). **Do not copy these `--cat-*` values into a new palette** — copy a shipped three-layer block (indaco / cuoio) and re-hue it.
 
 ---
 
@@ -313,10 +313,10 @@ The chart-palette scoring on the slides that follow is unaffected.
 <!-- @meta{layout=title} -->
 
 # Palette proposals
-## 5 strategies × 13 themes = 65 candidates
+## 5 strategies × 13 palettes = 65 candidates
 
 Each slide: 12 paired slots (hue shared between light + dark variants).
-Light = pale fill + dark text contract (AA target 4.5:1 on theme text-heading).
+Light = pale fill + dark text contract (AA target 4.5:1 on palette text-heading).
 Dark = deep fill + white text contract (AA target 4.5:1 on white).
 
 Scores below each header report AA-text pass count, graphical-on-canvas
@@ -2475,7 +2475,7 @@ coverage (higher = wider palette).
 <!-- @meta{layout=title} -->
 
 # Palette proposals
-## ranked top-5 per theme · 13 themes · 65 candidates
+## ranked top-5 per palette · 13 palettes · 65 candidates
 
 Each slide carries 12 paired slots, with the hue shared between light and dark variants.
 
@@ -2494,7 +2494,7 @@ Each slide carries 12 paired slots, with the hue shared between light and dark v
 - Brand affinity — 5 pts (peaked at 75° — anchored but diverse)
 - Hue coverage — 5 pts (300°+ = full credit)
 
-Light is a pale fill with dark text (AA 4.5:1 on the theme's text-heading); dark is a deep fill with white text (AA 4.5:1 on white). Slides sort by score within each theme.
+Light is a pale fill with dark text (AA 4.5:1 on the palette's text-heading); dark is a deep fill with white text (AA 4.5:1 on white). Slides sort by score within each palette.
 
 ---
 

@@ -1,7 +1,7 @@
 // Pure orchestration logic for the playground, lifted out of the old inline
 // IIFE (playground.astro) so it is unit-testable and free of DOM/global
 // coupling. The React controller (PlaygroundApp) owns the wiring; this module
-// owns the decisions: which component a deck is, which variants it offers, and
+// owns the decisions: which layout a deck is, which variants it offers, and
 // the theme-name resolution. The render itself (engine + iframe) is driven by
 // the React layer through window.LatticePlayground / window.LatticeDeckPreview —
 // those irreducible, scar-tissued pieces are WRAPPED, never reimplemented.
@@ -20,7 +20,7 @@ export type VariantOption = { value: string; label: string; title?: string };
 
 export const SOURCE_KEY = 'lattice-docs-pg-source';
 // ── Persisted-state keys (2026-07-05 Specimen Book decision §4) ──────────────
-// The Playground remembers where you were: the picked component, the picker's
+// The Playground remembers where you were: the picked layout, the picker's
 // last search + lens, and the surface mode. Draft protection: every writer that
 // would replace the one saved draft goes through the one-shot handoff key and
 // the insert-time fingerprint, with the previous draft parked under the backup
@@ -77,8 +77,8 @@ export function makeHandoff(md: string, from: string, ts: number): string {
 }
 
 /**
- * Resolve an externally-persisted component pointer against the live catalog —
- * a renamed/retired component (stale localStorage, old link) falls back to the
+ * Resolve an externally-persisted layout pointer against the live catalog —
+ * a renamed/retired layout (stale localStorage, old link) falls back to the
  * first catalog entry instead of a blank frame or a throw (decision §4 I5).
  */
 export function resolveLayout(catalog: Catalog, persisted: string | null): { name: string; fallback: boolean } {
@@ -110,7 +110,7 @@ export function resolveStartupView(opts: {
 
 // ── The Explore surface (decision §4, PR 6) ──────────────────────────────────
 
-/** One slide of a component's walk plan, as emitted into plans/<name>.json by
+/** One slide of a layout's walk plan, as emitted into plans/<name>.json by
  * sync-playground-assets.mjs from the SAME exported `galleryPlan(m)` the PDF
  * renderer consumes — the walk order cannot fork between them. `kind` is the
  * STABLE step key (`title`, `default`, `variant:<key>`, `stress`,
@@ -152,7 +152,7 @@ export function resolvePlanStep(plan: Plan, step: string | null): { index: numbe
 
 export type PlaygroundUrlState = { c: string | null; view: 'read' | 'edit' | null; s: string | null; v: string | null };
 
-/** Read the playground's URL params (`?c=<component>&view=read&s=<kind>` /
+/** Read the playground's URL params (`?c=<layout>&view=read&s=<kind>` /
  * `?c&view=edit&v=<variant>`). Unknown values pass through here; resolution
  * against the catalog/plan happens in resolveLayout / resolvePlanStep. */
 export function parsePlaygroundUrl(search: string): PlaygroundUrlState {
@@ -196,7 +196,7 @@ export function withPlaygroundQuery(search: string, state: Partial<PlaygroundUrl
 }
 
 /**
- * The next/previous component in the continuous walk (catalog order: the
+ * The next/previous layout in the continuous walk (catalog order: the
  * caller passes the same ordered list the picker renders — bucket, then A–Z).
  * Returns null at either end so the Walk bar can say so instead of wrapping.
  */
@@ -316,11 +316,11 @@ function readFirstSpotClass(src: string): string {
 }
 
 /**
- * Detect which component (and variant) a deck source is, from the first
- * `<!-- _class: ... -->`: the first class token that names a component, plus any
+ * Detect which layout (and variant) a deck source is, from the first
+ * `<!-- _class: ... -->`: the first class token that names a layout, plus any
  * remaining token that matches one of its documented variant keys. Lets the
  * pickers reflect a deck loaded via "Open in Playground", a reload, or a paste —
- * instead of sitting on "Pick a component…". Returns null when no component is
+ * instead of sitting on "Pick a layout…". Returns null when no layout is
  * recognized. Faithful port of the inline `detectLayout`.
  */
 export function detectLayout(catalog: Catalog, src: string): { name: string; variant: string } | null {
@@ -346,9 +346,9 @@ export function detectLayout(catalog: Catalog, src: string): { name: string; var
 }
 
 /**
- * The Variant <select> options for a component: 'default' (the base sample) plus
+ * The Variant <select> options for a layout: 'default' (the base sample) plus
  * each documented modifier. Empty array → the control is disabled (no variants
- * or no component picked). Faithful port of the inline `populateVariants`.
+ * or no layout picked). Faithful port of the inline `populateVariants`.
  */
 export function variantOptions(catalog: Catalog, name: string | null): VariantOption[] {
 	const comp = name ? catalog[name] : null;
@@ -361,7 +361,7 @@ export function variantOptions(catalog: Catalog, name: string | null): VariantOp
 }
 
 /**
- * The markdown for a picked component + variant: the base sample for 'default',
+ * The markdown for a picked layout + variant: the base sample for 'default',
  * else the modifier's own sample (falling back to the base sample). Port of the
  * inline variant-change handler.
  */

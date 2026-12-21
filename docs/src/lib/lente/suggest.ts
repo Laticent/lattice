@@ -16,7 +16,7 @@ const NAME_RE = /^[A-Za-z0-9-]+$/; // validates a single already-split token; no
 export type SlideClassReader = (slideSrc: string) => string;
 
 
-/** The component name of a slide: the first class word, or `text` for bare markdown or a word that is not a name. */
+/** The layout name of a slide: the first class word, or `text` for bare markdown or a word that is not a name. */
 function nameOf(src: string, read: SlideClassReader): string {
 	const first = String(read(src) ?? '').trim().split(/[ \t]+/)[0] ?? ''; // spaces and tabs only, as before: HTML splits class names on ASCII whitespace
 	return NAME_RE.test(first) ? first : 'text';
@@ -24,7 +24,7 @@ function nameOf(src: string, read: SlideClassReader): string {
 
 /** The heuristics, keyed by lens id. Only the built-in default lenses have a rule; a custom lens with
  *  no rule gets no suggestions (the author tags it by hand). Each returns a diff-from-base proposal. */
-// Each rule reads the slides' component NAMES, one per slide, worked out once by `suggestMembership`.
+// Each rule reads the slides' layout NAMES, one per slide, worked out once by `suggestMembership`.
 const SUGGESTERS: Record<string, (slides: string[], catalog: LayoutCatalog) => Suggestion[]> = {
 	// brief (base:none) — the bottom line. Bookend frame + assertions + headline metrics; NO detail.
 	brief(slides, catalog) {
@@ -50,7 +50,7 @@ const SUGGESTERS: Record<string, (slides: string[], catalog: LayoutCatalog) => S
 		});
 		if (pick < 0) {
 			const decision = slides.findIndex((s) => s === 'decision');
-			if (decision >= 0) { pick = decision; reason = 'decision component → Ask'; }
+			if (decision >= 0) { pick = decision; reason = 'decision layout → Ask'; }
 		}
 		if (pick < 0) {
 			for (const metric of ['big-number', 'kpi', 'stats']) {

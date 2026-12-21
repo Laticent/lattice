@@ -4,7 +4,7 @@
  * A slide's settings are written two ways until the cut: the directive comment (`<!-- _class: cards -->`) and the slide
  * record (`<!-- @meta{layout=cards} -->`). A tool that finds a slide's class with its own regex (`/<!--\s*_class:\s*(…)/`)
  * sees only the first, so the day the repo is swept to records it goes quietly blind: `npm run preview` finds no deck
- * using a component, the Coach finds no decision slide, Present stops waiting for a slide's steps. The shared readers
+ * using a layout, the Coach finds no decision slide, Present stops waiting for a slide's steps. The shared readers
  * read both spellings: `scanMetaSource` (lib/core/meta-scan.mjs), `readMetaField` (lib/core/meta-edit.mjs) and the views
  * over them: `slideClassDirectives` and `classDirectiveAt` (lib/core/class-directive-scan.mjs) and `classEntries`
  * (lib/core/class-entries.mjs).
@@ -109,7 +109,7 @@ function readersIn(file, rawText) {
 // [file, count, kind, reason]. Keep it sorted by file.
 const ALLOWED = [
   ['docs/src/components/studio/StudioMap.tsx', 1, 'guard', "a poster cache key: every carried (running-global) comment text before a slide; over-matching only retires a poster early, and `CARRIED_RECORD` beside it adds a record's `carry`"],
-  ['docs/src/components/studio/mastro-agent.ts', 1, 'guard', "normalizes a component name the model passes to a tool, which may arrive as a pasted directive; it strips a `_class:` or an `@meta{layout=` prefix, and reads no slide"],
+  ['docs/src/components/studio/mastro-agent.ts', 1, 'guard', "normalizes a layout name the model passes to a tool, which may arrive as a pasted directive; it strips a `_class:` or an `@meta{layout=` prefix, and reads no slide"],
   ['docs/src/components/studio/pane-probe.ts', 1, 'guard', "a cheap over-matching pane probe with its record arm, held to meta-door `parsePaneMarker` by pane-probe.test.ts (design \u00a75.4.1)"],
   ['docs/src/components/studio/split-slide.ts', 1, 'guard', "picks the directive comment lines to repeat on a split's second half; records are carried beside it through meta-door `isRecordOpener` (deck-ops.test.ts)"],
   ['docs/src/lib/compose/comment-block.ts', 2, 'guard', "Compose's security guard: refuses any pasted `_name`, `{` or `@meta{` comment, a strict pane marker excepted; slice C owns Compose and its pane marker form"],
@@ -117,7 +117,7 @@ const ALLOWED = [
   ['docs/src/lib/compose/deck-source.ts', 1, 'grammar', "Compose's directive-line finder (records included) and the global-scope test of a comment the walk already parsed through meta-edit `commentReadings`"],
   ['docs/src/lib/compose/image-objects.ts', 1, 'writer', "Compose rewrites a slide's class comment when a picture is placed (only when the comment holds the class alone), and skips `_` comments when it reads a running global class; slice C moves Compose's writers to the record"],
   ['docs/src/lib/compose/markdown-clipboard.ts', 1, 'guard', "a paste heuristic, 'does this text look like Markdown': a directive or an `@name{` comment is one signal among many; it reads no value"],
-  ['docs/src/lib/compose/pane-model.ts', 1, 'writer', "tells a directive line from a pane pill in a component skeleton when Compose builds a pane; slice C writes the skeletons and decides their record form"],
+  ['docs/src/lib/compose/pane-model.ts', 1, 'writer', "tells a directive line from a pane pill in a layout skeleton when Compose builds a pane; slice C writes the skeletons and decides their record form"],
   ['docs/src/lib/compose/raw-block.ts', 1, 'guard', "a security guard: a foreign page's raw block may not set slide attributes with a `_` directive comment (comment-block.ts refuses records)"],
   ['docs/src/playground/context-sources.js', 1, 'cursor', "value completion for the directive key typed on the cursor's line, inside an unclosed comment; slice B owns completion (record values: `recordCompletion`)"],
   ['docs/src/playground/single-slide-render.ts', 2, 'guard', "raw, over-matching probes that decide whether a preview needs the whole deck; each has its record arm (`recordHasWord`, the `carry` probe), pinned by single-slide-render.deck-context.test.ts"],

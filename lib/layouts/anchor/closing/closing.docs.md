@@ -38,7 +38,7 @@ Last slide of every deck. Restates the takeaway or call-to-action. Drops the pag
 
 - **Eyebrow written as bold or plain text instead of inline code.** The eyebrow match is `h2 + p:has(> code:only-child)` — wrap it in backticks immediately after the heading; without the code span it falls through to the general italic subtitle rule instead of the eyebrow lifted above the heading.
 - **The subtitle paragraph is authored before the eyebrow paragraph instead of after it.** The eyebrow match is an immediate-next-ELEMENT-sibling selector (`h2 + p:has(> code:only-child)`) — keep the source order heading → eyebrow → subtitle.
-- **In the `index` variant, the leading reference key isn't wrapped in inline code, e.g. `docs — the component catalog` instead of leading with a backtick-wrapped key.** The `index` variant's mono reference-key styling (`section.closing.index :is(ul,ol) li code`) only applies to an actual `<code>` element — wrap the leading key in backticks so it renders as a mono chip, not plain text.
+- **In the `index` variant, the leading reference key isn't wrapped in inline code, e.g. `docs — the layout catalog` instead of leading with a backtick-wrapped key.** The `index` variant's mono reference-key styling (`section.closing.index :is(ul,ol) li code`) only applies to an actual `<code>` element — wrap the leading key in backticks so it renders as a mono chip, not plain text.
 - **A `qr` closing with a long heading and a subtitle on a wide slide at `venue: hall`, or with `cover-poster` on a square.** The dock takes about a quarter of the slide's width, and the code never shrinks below its venue floor, so a three-line heading plus a subtitle overflows at hall and the export reports it. Keep a `qr` closing to a short heading and the caption, or drop the subtitle.
 - **A `> …` key insight or a below-note on this slide.** Anchors take no closing beat (2026-11-20): a `> …` here is not drawn as a Key Insight panel, and `lattice lint` flags it (`block-unsupported`). Put the takeaway on the content slide it sums up.
 
@@ -79,7 +79,7 @@ Last slide of every deck. Restates the takeaway or call-to-action. Drops the pag
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `qr` — qr
 
@@ -107,7 +107,7 @@ Ends on a reference list — see also, next steps.
 
 `Next steps`
 
-- `docs` — the component catalog and authoring contracts
+- `docs` — the layout catalog and authoring contracts
 - `gallery` — every layout rendered in light and dark
 - `studio` — compose and preview a deck in the browser
 ```
@@ -210,9 +210,9 @@ A giant title set left.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`title`](../../anchor/title/title.docs.md) — opens the deck — same dark-bookend chrome
 - [`divider`](../../anchor/divider/divider.docs.md) — mid-deck section breaks — same dark canvas

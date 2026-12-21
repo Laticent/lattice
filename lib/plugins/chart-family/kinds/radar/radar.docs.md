@@ -96,7 +96,7 @@ Use to compare 2–4 options across the same 4–8 criteria. Each option becomes
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `target` — target
 
@@ -283,9 +283,9 @@ Rings stripped to the shape.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`quadrant`](../quadrant/quadrant.docs.md) — two axes are enough — the other six dimensions drop out
 - [`verdict-grid`](../../../../layouts/comparison/verdict-grid/verdict-grid.docs.md) — the criteria are categorical (pass/fail), not graded

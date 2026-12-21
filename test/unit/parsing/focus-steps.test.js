@@ -17,7 +17,7 @@ const engine = latticeEngine.createEngine();
 const html = (md) => engine.render(md).html;
 const sections = (h) => h.split(/(?=<section[\s>])/).filter((s) => /^<section[\s>]/.test(s));
 
-const DECK = `---\npalette: indaco\npagination: true\n---\n\n<!-- @meta{layout=cards-grid} -->\n<!-- @meta{focus-steps="item 1 | item 2 | item 3"} -->\n<!-- @meta{footer=Walk} -->\n\n## Four components.\n\n- A\n  - a\n- B\n  - b\n- C\n  - c\n`;
+const DECK = `---\npalette: indaco\npagination: true\n---\n\n<!-- @meta{layout=cards-grid} -->\n<!-- @meta{focus-steps="item 1 | item 2 | item 3"} -->\n<!-- @meta{footer=Walk} -->\n\n## Four layouts.\n\n- A\n  - a\n- B\n  - b\n- C\n  - c\n`;
 
 describe('_focusSteps is one slide', () => {
   test('one authored slide renders as one slide, whatever its step count', () => {

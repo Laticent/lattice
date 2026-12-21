@@ -2,7 +2,7 @@ import { act, render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import StudioShell from './StudioShell';
 
-// The component catalog's FIRST fetch waits for the first slide (StudioShell, first-slide.ts): 93 KB of catalog raced
+// The layout catalog's FIRST fetch waits for the first slide (StudioShell, first-slide.ts): 93 KB of catalog raced
 // the slide's own boot for the same pipe and cost a Fast 4G first visit about 0.5 s of first paint. Nothing the first
 // slide shows reads it. This file holds the gate closed, so it can see that the fetch waits, and then opens it.
 // No panel opens here, so the panels are not preloaded (`loadStudioPanels` is a cold transform that outlasts the hook

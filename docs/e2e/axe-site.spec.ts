@@ -10,11 +10,11 @@ import { pageSettler } from './barriers';
  * WHY THIS EXISTS. `test/integration/invariants/axe-a11y.test.js` runs axe over the two
  * SHIPPED DECK SHELLS — the export HTML and the standalone player. It says so in its own
  * docblock, and it is right to: those are the artifacts a deck becomes. But Lattice has
- * TWO execution environments, and the other one — the site, the component reference, the
+ * TWO execution environments, and the other one — the site, the layout reference, the
  * Playground, the Studio — had no automated accessibility scan of any kind. The nearest
  * thing, `tools/check-shadcn-bridge-contrast.js`, grades TOKEN MATH: it mixes the bridge's
  * derived colors and scores the pairs. It passed, every palette, every mode, the whole
- * time the component reference was rendering its ACTIVE nav item as --accent ink on an
+ * time the layout reference was rendering its ACTIVE nav item as --accent ink on an
  * --accent pill — a 1:1 ratio, an invisible label — because the tokens were never the
  * problem. An unlayered `a { color: var(--accent) }` in `landing.css` beat the @layer-ed
  * Tailwind utility that was supposed to color it, and no amount of token arithmetic can
@@ -45,7 +45,7 @@ import { pageSettler } from './barriers';
  *     sweep over all of them is `tools/contrast-audit.js` + `theme-surface-aa.test.js`;
  *     between the two, what is NOT covered anywhere is a rendered cascade defect in a
  *     non-default palette.
- *   · TWELVE routes of ~88. The component reference alone is 61 pages built from one
+ *   · TWELVE routes of ~88. The layout reference alone is 61 pages built from one
  *     template, and this scans one of them.
  *   · The FIRST PAINT of each route only — no route is driven. Nothing here opens a
  *     Sheet, a Popover, a Command palette, the Studio's panels or its Foundry flow,

@@ -15,31 +15,31 @@ summary: Self-maintaining autocomplete with gates against central-list drift, pl
 
 Most completion is already self-maintaining because **the manifest is the
 co-located source** and the catalog is generated from it at build time. Create a
-component and these flow into completion for free:
+layout and these flow into completion for free:
 
 | Automatic (manifest-derived) | Source |
 | --- | --- |
-| Component names | manifest `name` → `buildVocab().names` / catalog |
+| Layout names | manifest `name` → `buildVocab().names` / catalog |
 | Variants | manifest `variants[]` → `effectiveVariants` / catalog |
 | Slot skeleton, grammar-variant skeletons | manifest `skeleton` / `variantDocs` |
-| Family-modifier scoping (per component) | `familyModifiersFor(m)` |
+| Family-modifier scoping (per layout) | `familyModifiersFor(m)` |
 | Map regions | basemap JSON |
 
-The drift risk is **not** in the per-component layer. It is in the central
+The drift risk is **not** in the per-layout layer. It is in the central
 lists where "create the thing" and "make it completable" are separate acts of
 memory, with **no gate** asserting the two agree:
 
 | Drifts if forgotten | Lives in | Failure mode |
 | --- | --- | --- |
 | Family-modifier **membership** (`checks-*` applies to *which* layouts) | central `FAMILY_MODIFIERS.components[]` | new state-bearing layout silently gets no `checks-*` completion |
-| Data-source registration | hand-edited `data-sources.js` | new map-like component offers no body completion |
+| Data-source registration | hand-edited `data-sources.js` | new map-like layout offers no body completion |
 | Universals / base modifiers | central constants | lint accepts a token completion never offers |
 
 ## The other tier — static editor-grammar tokens (deliberately NOT manifest-driven)
 
-The tables above are the *catalog* vocabulary (components, modifiers, themes,
+The tables above are the *catalog* vocabulary (layouts, modifiers, palettes,
 finishes, regions). A second, smaller tier is **intrinsic to the deck grammar
-itself**, not to any component, and lives as closed constants in
+itself**, not to any layout, and lives as closed constants in
 `docs/src/playground/grammar-vocab.js`:
 
 | Static token set | What it completes |
@@ -76,7 +76,7 @@ source**, an **unambiguous trigger**, and — the systemic constraint —
 **parity with the linter** (completion never offers what the engine rejects, and
 vice versa where it can). The guarantee is not co-location alone; it is a
 **gate** that fails CI when the engine and the completion surface disagree.
-Co-locate what is component-specific, centralize what is universal, **gate the
+Co-locate what is layout-specific, centralize what is universal, **gate the
 boundary**.
 
 ## Move 1 — the parity gate (the guarantee)
@@ -85,15 +85,15 @@ boundary**.
 manifests:
 
 1. **Completion-offered ⊆ lint-accepted.** Every token completion would suggest
-   — each component's `effectiveVariants` ∪ `familyModifiersFor` ∪ the universal
+   — each layout's `effectiveVariants` ∪ `familyModifiersFor` ∪ the universal
    set — is in `buildVocab().modifiers`. Completion can never surface a token the
    linter then flags (the "what it offers is what the engine accepts" contract,
    now enforced).
 2. **No orphan family tokens.** Every `FAMILY_MODIFIER_TOKENS` entry is offered
-   on at least one component, so a family token can't exist accepted-everywhere
+   on at least one layout, so a family token can't exist accepted-everywhere
    but suggested-nowhere.
 3. **Data-source parity.** The set of manifests declaring `dataCompletion`
-   equals the set of components the editor registers a body completer for
+   equals the set of layouts the editor registers a body completer for
    (`DATA_SOURCE_COMPONENTS`).
 
 This is the answer to "automatically assessed": not memory, a failing test.
@@ -104,16 +104,16 @@ This is the answer to "automatically assessed": not memory, a failing test.
   opts into a family from its own manifest; `familyModifiersFor` honours
   `m.families` (by-name) ∪ the central group `buckets` (genuinely bucket-wide,
   e.g. `canvas` for the whole chart bucket). The by-name `components[]` list is
-  retired from `FAMILY_MODIFIERS` — membership now lives next to the component.
+  retired from `FAMILY_MODIFIERS` — membership now lives next to the layout.
   The validator accepts `families` and rejects unknown group names.
-- **Data capability → manifest `dataCompletion: true`.** Declares the component
+- **Data capability → manifest `dataCompletion: true`.** Declares the layout
   has a static body-data vocabulary (today: `map`). The editor's registered
   list is the pure, importable `DATA_SOURCE_COMPONENTS`; the parity gate ties the
   manifest flag, the constant, and the registry together so none drifts.
 
 ## Move 3 — scaffold at creation
 
-`tools/new-component.js` (`npm run new:component`) templates a new component's
+`tools/new-component.js` (`npm run new:component`) templates a new layout's
 `manifest.json` + `styles.css` in the right bucket-nested folder, with the
 autocomplete-relevant fields (`variants`, `families`, `dataCompletion`, `slots`)
 present and annotated, so the author is prompted for them at creation rather

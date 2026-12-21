@@ -24,13 +24,13 @@ vi.mock('@/components/DeckPreview', () => ({
 	),
 }));
 
-// A single saved local component the store hands back.
+// A single saved local layout the store hands back.
 const LOCAL = {
 	id: 'component:mybox',
 	name: 'mybox',
 	bucket: 'local' as string | null,
 	css: 'section.mybox{background:var(--accent-soft)}',
-	skeleton: '<!-- @meta{class=mybox} -->\n\n## Boxed\n\nA local component.',
+	skeleton: '<!-- @meta{class=mybox} -->\n\n## Boxed\n\nA local layout.',
 };
 vi.mock('./component-library', () => ({
 	listStudioComponents: vi.fn(async () => [LOCAL]),
@@ -75,17 +75,17 @@ async function openAddSlide(user: ReturnType<typeof userEvent.setup>): Promise<v
 }
 
 describe('Studio — insert + render a saved local component', () => {
-	it('lists the saved local component in the add-slide gallery under Your layouts', async () => {
+	it('lists the saved local layout in the add-slide gallery under Your layouts', async () => {
 		const user = setup();
 		await openAddSlide(user);
 		const dialog = await findPopup('dialog');
 		const d = within(dialog);
-		// Local components sit under a dedicated "Your layouts" band, previewed as a tile.
+		// Local layouts sit under a dedicated "Your layouts" band, previewed as a tile.
 		expect(await d.findByText('Your layouts')).toBeInTheDocument();
 		expect(d.getByText('mybox')).toBeInTheDocument();
 	});
 
-	it('inserts the component skeleton and renders it styled (extraCss threads to the preview)', async () => {
+	it('inserts the layout skeleton and renders it styled (extraCss threads to the preview)', async () => {
 		const user = setup();
 		// Before inserting, nothing uses `.mybox`, so no local CSS is injected.
 		const previewBefore = await screen.findByTestId('deck-preview');
@@ -95,7 +95,7 @@ describe('Studio — insert + render a saved local component', () => {
 		await user.click(await screen.findByText('mybox'));
 
 		// The New slide door confirms the insert in place (2026-10-27-slide-structure-strip.md §5), and the preview now
-		// carries the component's CSS (the deck uses `.mybox`, so usedLocalCss → extraCss).
+		// carries the layout's CSS (the deck uses `.mybox`, so usedLocalCss → extraCss).
 		expect((await screen.findAllByText(/^Added after/)).length).toBeGreaterThan(0);
 		// The Studio's own preview. The closed gallery stays mounted and keeps its tiles' previews
 		// (ui/persistent-surface.tsx), so a page-wide lookup now finds those too.

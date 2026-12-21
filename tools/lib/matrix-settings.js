@@ -1,6 +1,6 @@
 /**
- * matrix-settings — what each deck setting can do to a component's GEOMETRY, as data, for the
- * component matrix (`tools/conformance-render.js --plan | --settings | --profiles`).
+ * matrix-settings — what each deck setting can do to a layout's GEOMETRY, as data, for the
+ * layout matrix (`tools/conformance-render.js --plan | --settings | --profiles`).
  *
  * Design: engineering/decisions/2026-11-29-check-the-seam.md §3 (the 20 axes), §5 (the matrix),
  * §6 C1, §7 (profiles: option A). This file is FENCED (tools/lib/fence.js): a session that edits a
@@ -9,7 +9,7 @@
  * EVERY CLASS IS A CLAIM, AND A CLAIM IS PROVED BY RENDERING. `--settings` renders every value of
  * every key here alone on the 340 reference cells and compares each cell's geometry with the
  * reference render (`GEOMETRY_PAGE`, `compareGeometry`). A value whose render contradicts its
- * class is a finding, never silently re-classed. The verdicts and the components each value
+ * class is a finding, never silently re-classed. The verdicts and the layouts each value
  * reaches are written to `test/conformance/matrix-reach.json`, which prunes the profiles.
  *
  * The classes:
@@ -20,7 +20,7 @@
  *   adds-room     each value only adds room (bigger type, a taller tag, an extra line). The render
  *                 may grow boxes but must move no slot. `worst` joins the max-room profile.
  *   slot-moving   the value moves a slot (alignment, a placement). Runs on BOTH the reference and
- *                 max-room profiles, pruned to the components it reaches.
+ *                 max-room profiles, pruned to the layouts it reaches.
  *   non-monotone  no single value is worst (widest type is not tallest type; a different face).
  *                 Runs on both profiles like a slot mover.
  *   deck-level    acts across slides (page count, an added slide): one-slide cells never exercise
@@ -160,8 +160,8 @@ function classOf(entry, value) {
 /**
  * True when `value` is what the reference already renders: one of the words of the setting's
  * documented default (`ledger pages`, `hd`), or, for a plugin register, the first name of an axis
- * (the registry lists each axis's default first). A default written as prose ("each component
- * decides", "the component's own") names no value, so every value of that key runs.
+ * (the registry lists each axis's default first). A default written as prose ("each layout
+ * decides", "the layout's own") names no value, so every value of that key runs.
  */
 function isDefault(entry, value) {
   if (entry.plugin) return Object.values(entry.axes || {}).some((names) => names[0] === value);

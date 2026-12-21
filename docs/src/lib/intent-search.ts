@@ -1,10 +1,10 @@
-// Natural-language intent → component, ranked, on this device.
+// Natural-language intent → layout, ranked, on this device.
 //
 // WHY THIS EXISTS. The shipped catalog search (component-search.ts) is lexical:
 // a precise substring pass, then a spelling pass (Fuse then; MiniSearch since 2026-12-12). That is exactly right
 // for "I know the name" ("legal", "radar", "table") and it is why the
 // substring pass stays in front of this one. It is useless for "I know what I
-// want to SAY": measured over 61 components, the shipped ranker answers a
+// want to SAY": measured over 61 layouts, the shipped ranker answers a
 // natural-language query correctly 0.4–14.7% of the time, because a sentence
 // never appears as a substring of a manifest and Fuse's fuzzy pass just returns
 // noise. This module answers that second question.
@@ -19,7 +19,7 @@
 // reproducible harness live in
 // `engineering/decisions/2026-08-09-on-device-intent-routing.md`.
 //
-// WHAT IT IS. Okapi BM25 over the component manifest, with the fields weighted
+// WHAT IT IS. Okapi BM25 over the layout manifest, with the fields weighted
 // by how much intent signal each was measured to carry, plus two repairs for
 // the ways a real query misses: a typo (edit-distance repair against the index
 // vocabulary) and a word the manifest simply never says (a small, hand-held
@@ -28,7 +28,7 @@
 //
 // WHAT IT IS NOT. It is not a classifier and its scores are not probabilities.
 // Top-1 accuracy on real slide prose is about 30%, top-5 about 45% — good
-// enough to put the right component in a shortlist, not good enough to pick for
+// enough to put the right layout in a shortlist, not good enough to pick for
 // the author. Surfaces must present a RANKED SET with relative match strength,
 // never a single confident answer. `confidenceFor` exists to keep that honest.
 import stem from 'wink-porter2-stemmer';
@@ -39,7 +39,7 @@ import { americanize, withinDistance } from './search-words';
  *  `description` is load-bearing (removing it costs ~15 points of top-1 accuracy),
  *  `lead` is second (~7 points of recall on real prose), and `tags`/`facets`
  *  contribute within noise — they are kept at low weight because they cost nothing
- *  and they are the only signal for a component whose prose is terse. */
+ *  and they are the only signal for a layout whose prose is terse. */
 // `terms` is the manifest's `searchTerms`: the everyday words an author types (2026-11-23-search-by-meaning.md).
 // Tag weight, because like tags it is a short, curated list where every word is meant as a handle.
 const WEIGHTS = { name: 3, tags: 2.2, terms: 2.2, facets: 1, description: 1.4, lead: 1 } as const;
@@ -78,7 +78,7 @@ const SYNONYMS: Record<string, string> = {
 	circle: 'donut pie',
 	qr: 'code scan',
 	// Everyday short forms stemming cannot reach (2026-11-23-search-by-meaning.md). General English, not fitted to a
-	// benchmark query: a component's own everyday words belong in its manifest's `searchTerms`, not here.
+	// benchmark query: a layout's own everyday words belong in its manifest's `searchTerms`, not here.
 	pic: 'image picture photo',
 	pics: 'image picture photo',
 	img: 'image picture',
@@ -122,7 +122,7 @@ export function stemsOf(words_: string[]): string[] {
 	return words_.map((w) => stem(w));
 }
 
-/** The indexable text of one component, split by field so each can be weighted. */
+/** The indexable text of one layout, split by field so each can be weighted. */
 function fieldsOf(it: CatalogItem): Record<Field, string> {
 	return {
 		name: it.name.replace(/-/g, ' '),
@@ -202,7 +202,7 @@ function queryTerms(query: string, index: IntentIndex): QueryTerm[] {
 
 export type IntentHit = { name: string; score: number };
 
-/** Rank the catalog against a natural-language query. Components that match
+/** Rank the catalog against a natural-language query. Layouts that match
  *  nothing are omitted entirely, so an empty array means "no lexical purchase" —
  *  the caller should fall through to its fuzzy pass rather than show a random tail. */
 export function scoreIntent(index: IntentIndex, query: string): IntentHit[] {

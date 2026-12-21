@@ -20,12 +20,12 @@ still picks the bar kind, and every kind keeps the docs page, catalog line and l
 **owns its rendering code**; the code the engine itself also runs moves to a package or arrives through ctx, so the
 plugin imports nothing from `lib/`, and nothing in `lib/` imports the plugin.
 
-This replaces two older records: plugin-system §5 ("each chart stays a component; its `kernel` block fills the
+This replaces two older records: plugin-system §5 ("each chart stays a layout; its `kernel` block fills the
 chart-family slot") and the Hollywood note's §2 `charts` row (reclassify chart-family as engine code).
 
 ## 1. Why
 
-Today chart code lives in three places: 28 components (`lib/layouts/chart/<kind>/`), a shared kernel
+Today chart code lives in three places: 28 layouts (`lib/layouts/chart/<kind>/`), a shared kernel
 (`lib/layouts/chart/_chart-family/`), and a dispatcher plugin (`lib/plugins/chart-family/`) whose generated
 registry imports all 28 transforms (`chart-registry.generated.js:5-32`). The dispatcher is a plugin that reaches
 into the engine, which is why the structure gate carries a named exception for it. Moving the dispatcher into the
@@ -38,10 +38,10 @@ charts a capability the engine hosts, like Mermaid.
 |---|---|---|
 | **A. How an author writes a chart** | (a) `_class: bar`, unchanged; (b) one `chart` class with `type: bar` | **(a)**. 28 kinds are what authors and agents choose between (one line each in `layouts.pick.md`); (b) breaks every chart deck for no reader benefit |
 | **B. Where a kind's files live** | (a) inside the plugin, `lib/plugins/charts/kinds/<kind>/`; (b) stay in `lib/layouts/chart/` with the plugin owning only transforms | **(a)**. A kind's transform, CSS, docs and gallery change together; splitting them across two trees keeps the reach the move exists to remove |
-| **C. How the catalog sees a kind** | (a) the plugin declares its kinds as catalog entries (`contributes.kinds`), and the catalog build reads them as it reads components; (b) a single "chart" catalog entry like Mermaid's `diagram` component | **(a)**. The catalog keeps 28 lines, so picking stays a one-line decision (HARD RULE #6 still opens the kind's docs) |
+| **C. How the catalog sees a kind** | (a) the plugin declares its kinds as catalog entries (`contributes.kinds`), and the catalog build reads them as it reads layouts; (b) a single "chart" catalog entry like Mermaid's `diagram` layout | **(a)**. The catalog keeps 28 lines, so picking stays a one-line decision (HARD RULE #6 still opens the kind's docs) |
 | **D. Chart grammars and models the engine also reads** | (a) a package, `@laticent/chart-models`; (b) the plugin owns them and answers through declared roles; (c) leave them in `lib/core` and pass them through ctx | **(b)**. The engine reads them for two jobs that are chart knowledge: Present-mode narration (`lib/core/chart-narration.js`) and chart lint. Lint becomes a plugin role (`lint`: synchronous, pure, gathered into the linter by a generated table, as inline kinds' `diagnose` is). Narration becomes data the kinds declare (phrases, typed fact functions) and Regia speaks (`2026-11-02-regia-narrator.md`); there is no `narrate()` role. (a) was a workaround for lint's synchronous call, which the generated table already solves; (c) is the drift the alignment audit removed |
 | **E. Host knowledge a transform needs** | ctx | The pill pass's row records (`chart-rows` `RECORD_ATTR`, `matrix-grid-cells`) as ctx **data**; render-scoped ids as a per-figure prefix handed in as data (superseded 2026-11-02: `2026-11-02-slide-facts-for-kinds.md` §5); icons through `ctx.service` (as today) |
-| **F. CSS** | (a) the plugin's styles slot, kinds concatenated in catalog order, then the generated marks CSS; (b) keep the component walk | **(a)**, holding today's order: kinds, then `marks.generated.css`, then `base.print-textures.css` (`build-css.js:245-250`). The bytes of the CSS bundle must come out identical |
+| **F. CSS** | (a) the plugin's styles slot, kinds concatenated in catalog order, then the generated marks CSS; (b) keep the layout walk | **(a)**, holding today's order: kinds, then `marks.generated.css`, then `base.print-textures.css` (`build-css.js:245-250`). The bytes of the CSS bundle must come out identical |
 | **G. Lazy kernels in the Studio** | keep per-kind lazy loading | The plugin's generated kind table replaces `chart-registry.generated.js`; `tools/build-playground.js` reads that table instead of regex-parsing the registry (`build-playground.js:157-194`), and each `esm/chart-<kind>.js` still registers one kind. `chartKernelGz`/`chartKernelsGz` budgets unchanged |
 
 ## 3. What moves where
@@ -53,7 +53,7 @@ Counts measured on `claude/codebase-structure-v2`: chart code imports 34 `lib/co
 | Chart-only (no importer outside chart code) | `html-tables`, `flowchart-html`, `lift-bracket-span`, `legend-limits`, `status-marks`, `callout-catalog.generated` | the plugin |
 | Chart grammars and models the engine reads too (narration, lint) | `bullet-facts`, `journey-step`, `kanban-sizes`, `risk-matrix-model`, `state-graph-facts`, `tower-size`, `waterfall-markers`, `axis-member`, `cell-note`, `ep-curve-model`, `gantt-pill`, `histogram-model`, `hub-spoke-model`, `chart-point`, `gantt-time`, `flowchart-grammar`, `chart-values`, `chart-status` (18) | the plugin (read by its own `narrate` and `lint` roles) |
 | HTML walking, pure, used across the engine | `section-walk`, `html-lists`, `find-matching-close` | `@laticent/markup` (Hollywood §2 `html` row) |
-| Pure, used by non-chart components too | `plain-text`, `bracket-list`, `label-set`, `legend`, `legend-key`, `lift-label-set` | Sorted one by one in the build by the three-question rule: text and bracket readers to `@laticent/markup`; the label-set and legend model with the chart models if only charts and the linter read them, otherwise they stay engine and their output reaches the plugin as ctx data |
+| Pure, used by non-chart layouts too | `plain-text`, `bracket-list`, `label-set`, `legend`, `legend-key`, `lift-label-set` | Sorted one by one in the build by the three-question rule: text and bracket readers to `@laticent/markup`; the label-set and legend model with the chart models if only charts and the linter read them, otherwise they stay engine and their output reaches the plugin as ctx data |
 | Host-dependent | `render-ids`, `plugin-services`, `chart-rows`, `checks-leading`, `matrix-grid-cells`, `axis-catalog.generated` | ctx (data or capability) |
 | The shared chart kernel `_chart-family/` (axes, legends, callouts, label placement) | 21 files | the plugin, except `standalone-svg.js` and `svg-label.js`, which two tools read: they read them from the plugin's folder as build tools do |
 | chart-family | dispatcher, frame CSS, fixtures | the plugin; the extension point and the generated 28-transform registry are deleted |
@@ -101,8 +101,8 @@ plugin's `shared/`. The plugin is renamed `charts` in its own slice. Five calls 
 
 | Call | Why |
 |---|---|
-| A plugin may carry `kinds/`, and each folder in it is a component package (`lib/packages/kinds.js` `kindsDir`). `listComponentFolders` walks `plugins/*/kinds/` beside a `components` root, so `loadAll`, the package index, the schema sweep and the conformance contract all find a kind where its plugin keeps it | One walk, so no catalog can miss a kind (axis B, C) |
-| `componentDir(m)` (`lib/layouts/index.js`) answers where a component lives. The tools that built `lib/layouts/<bucket>/<name>` paths by hand ask it instead | A kind's path stops being an assumption every tool repeats |
+| A plugin may carry `kinds/`, and each folder in it is a layout package (`lib/packages/kinds.js` `kindsDir`). `listComponentFolders` walks `plugins/*/kinds/` beside a `components` root, so `loadAll`, the package index, the schema sweep and the conformance contract all find a kind where its plugin keeps it | One walk, so no catalog can miss a kind (axis B, C) |
+| `componentDir(m)` (`lib/layouts/index.js`) answers where a layout lives. The tools that built `lib/layouts/<bucket>/<name>` paths by hand ask it instead | A kind's path stops being an assumption every tool repeats |
 | The bucket-wide `chart.gallery.md` stays in `lib/layouts/chart/` | The bucket is still a catalog concept, and its generator, the six-gallery set and ten tools address it there. Per-kind galleries move with their kinds |
 | `_chart-family/marks.generated.css` became the plugin role `styles.generated.css`; its docs became `shared/README.md`; its style principles became `design/chart-palette.md` | A plugin's `shared/` holds modules and a README only. The CSS bundle names the sheet in the same slot, so the minified CSS is byte-identical; the full bundle differs only in its `/* === path === */` comments |
 | `SANCTIONED_PLUGIN_REACH` (`chart-family -> lib/core`) and a new `SANCTIONED_PLUGIN_ENTRY` list (`tools/structure.js`) admit the edges the move carried over, each import they admit listed in `tools/structure.sanctioned.json` | The work lands in verified slices. A new import fails by name and a gone one must be pruned, so the debt can only fall; [#3009](https://github.com/Laticent/lattice/issues/3009) empties both lists (`2026-11-02-slide-facts-for-kinds.md` §7) |

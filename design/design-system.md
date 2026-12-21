@@ -1,6 +1,6 @@
 # The Lattice Design System
 
-**Function · Form · Substance · Finish — organized as components.**
+**Purpose · Layout · Content · Theme — the four decisions, organized as layouts.**
 
 This document is the canonical mental model for Lattice. It is the
 *meta*-organization that sits above the existing references — it tells
@@ -9,11 +9,11 @@ token *is*, and how they compose.
 
 If you read exactly one Lattice document, read this one. The other
 references (`skill.md`, `theming.md`, `architecture.md`,
-`lib/base/base.docs.md`, per-component `<name>.docs.md`) become
+`lib/base/base.docs.md`, per-layout `<name>.docs.md`) become
 specialist references for one layer once you have this model.
 
-This doc **owns the four axes**. For how they relate to the structural nouns
-(Frame · Cell · Tile from `forms.md`) and to the component — the whole concept
+This doc **owns the four decisions**. For how they relate to the structural nouns
+(Frame · Cell · Tile from `forms.md`) and to the layout — the whole concept
 map on one page — see `design/concepts.md`.
 
 ---
@@ -21,7 +21,7 @@ map on one page — see `design/concepts.md`.
 ## 1. The problem this solves
 
 Lattice grew organically from a small palette and a handful of card
-layouts into 80 components, ~18 modifiers, five native chart engines, one
+layouts into 80 layouts, ~18 modifiers, five native chart engines, one
 external diagram pipeline (Mermaid), three rendering paths, and 14
 palettes. Each addition was internally consistent; collectively they
 had no shared vocabulary.
@@ -45,75 +45,75 @@ supplies one.
 
 ---
 
-## 2. The four layers
+## 2. The four decisions
 
-Every Lattice slide is a stack of four orthogonal decisions:
+Every Lattice slide is a stack of four independent decisions:
 
 ```text
 ┌────────────────────────────────────────────────────────────┐
-│  FUNCTION   what the slide does for the audience           │  ← catalog
+│  PURPOSE    what the slide does for the audience           │  ← catalog
 │             7 families — Anchor · Statement · Inventory ·  │     grouping
 │             Comparison · Progression · Evidence · Imagery  │
 ├────────────────────────────────────────────────────────────┤
-│  FORM       the spatial composition that holds the answer  │  ← ~10 shapes,
+│  LAYOUT     the spatial composition that holds the answer  │  ← ~10 shapes,
 │             bookend · divider · canvas · grid · stack ·    │     not 35
 │             ledger · panel · matrix · scatter · timeline · │
 │             split                                          │
 ├────────────────────────────────────────────────────────────┤
-│  SUBSTANCE  what fills the form                            │  ← 4 sources,
+│  CONTENT    what fills the layout                          │  ← 4 sources,
 │             prose · structure · series · graph             │     one engine
 │                                                            │     contract each
 ├────────────────────────────────────────────────────────────┤
-│  FINISH     palette tokens + cross-cutting modifiers       │  ← already
+│  THEME      palette tokens + cross-cutting modifiers       │  ← already
 │             dark · compact · accent · mirror ·     │     clean
 │             numbered · background · period                 │
 └────────────────────────────────────────────────────────────┘
 ```
 
-The four layers are **independently replaceable**:
+The four decisions are **independently replaceable**:
 
-- Swap **Finish** (palette + dark modifier) → same deck, new mood
-- Swap **Form** (grid → stack) → same data, new shape
-- Swap **Substance** source (Mermaid → D2) → same shape, different renderer
-- Swap **Function** by re-classing → the slide says something else
+- Swap the **Theme** (palette + dark modifier) → same deck, new mood
+- Swap the **Layout** (grid → stack) → same data, new shape
+- Swap the **Content** source (Mermaid → D2) → same shape, different renderer
+- Swap the **Purpose** by re-classing → the slide says something else
 
-The four layers also correspond to **the four audiences** Lattice serves:
+The four decisions also correspond to **the four audiences** Lattice serves:
 
-| Layer       | Owned by              | Lives in                            |
+| Decision    | Owned by              | Lives in                            |
 |-------------|-----------------------|-------------------------------------|
-| Function    | Deck authors          | choosing which component to use     |
-| Form        | Layout designers      | `lattice.css` layout blocks         |
-| Substance   | Engine maintainers    | `lib/*.js` post-processors, Mermaid |
-| Finish      | Theme designers       | `palettes/*.css`, modifier rules      |
+| Purpose     | Deck authors          | choosing which layout to use        |
+| Layout      | Layout designers      | `lattice.css` layout blocks         |
+| Content     | Engine maintainers    | `lib/*.js` post-processors, Mermaid |
+| Theme       | Theme designers       | `palettes/*.css`, modifier rules    |
 
 ---
 
-## 2.5 The vocabulary — two registers, one mapping
+## 2.5 The vocabulary — one word per decision
 
-The four concepts have **two names each**, on purpose: a precise **system**
-word for the spine and a plain **human** word for the surface. The rule is
-strict — **exactly one system word and one human word per concept, no third
-synonym anywhere.** Code, manifests, and docs use the system column; UI,
-prompts, and author-facing copy use the human column; the AI reasons in the
-system register and speaks in the human register.
+Each decision has **one word**, used everywhere: code, manifests, docs, UI,
+prompts and author-facing copy. **No second synonym anywhere.** The layout
+manifest names three of them as fields (`purpose`, `frame`, `content`); the
+fourth, the Theme, is set in the deck's front matter.
 
-| System (spine) | Human (surface) | The author's question | The author's verb |
+| Decision | Manifest field | The author's question | The author's verb |
 |---|---|---|---|
-| **Function** | **Purpose** | "what's the point of this slide?" | *(rarely changed — it's the intent)* |
-| **Form** | **Frame** | "how is it laid out?" | "show it as cards / steps / a list" |
-| **Substance** | **Content** | "what goes on it?" | "write / paste this" |
-| **Finish** | **Finish** | "what should it feel like?" | "make it formal / sketchy / dark" |
+| **Purpose** | `purpose` | "what's the point of this slide?" | *(rarely changed — it's the intent)* |
+| **Layout** | `frame` | "how is it laid out?" | "show it as cards / steps / a list" |
+| **Content** | `content` | "what goes on it?" | "write / paste this" |
+| **Theme** | — (`theme:`) | "what should it feel like?" | "make it formal / sketchy / dark" |
 
-**The Finish axis is surfaced through THREE composable author registers, each
-its own front-matter key — no single key does two jobs:**
+**The Theme is the whole look.** `theme:` names one, which sets a default for
+each part; each part is its own front-matter key and overrides it — no single
+key does two jobs:
 
-| Register (human) | Key | What it sets |
+| Part | Key | What it sets |
 |---|---|---|
-| **Theme** | `palette:` | the palette (color) |
+| **Palette** | `palette:` | the colors |
+| **Typography** | `typography:` | the fonts |
 | **Mode** | `drawing:` | the rendering *mode* — the typographic hand: `clean` (clean default) / `sketch` / `sketch-headings` |
-| **Backdrop** | `finish:` | the layer stack painted *behind* content: `none` / `atrium` … `gallery` |
+| **Finish** | `finish:` | the background treatment painted *behind* content: `finish: <name> <strength> <mask>`, `none` / `atrium` … `gallery` |
 
-The Finish axis also carries an **accent** sub-family — small marks on chrome (not
+The Theme also carries an **accent** sub-family — small marks on chrome (not
 backdrops), each its own front-matter key, palette-blind, defaulting to today's render:
 
 | Register (human) | Key | What it sets |
@@ -124,52 +124,46 @@ backdrops), each its own front-matter key, palette-blind, defaulting to today's 
 | **Corners** | `slide-corners:` | whether the slide's own surface is square or rounded (`square`/`rounded`) — square is the default; the engine sets how round, and clips with `clip-path` so the brand bar follows |
 | **Heading rule** | `heading-rule:` | the heading underline (`auto`/`full`/`short`/`accent`/`none`) |
 | **Eyebrow** | `eyebrow:` | the kicker's mark (`plain`/`dot`/`stroke`/`arrow`/`underline`); its face comes from `typography:` |
-| **Headline alignment** | `headline-align:` | the framing-text cluster's horizontal alignment (`auto`/`left`/`center`/`right`) — `auto` keeps each component's own default; `left`/`center`/`right` pin the whole cluster, even on a layout whose default is the other way |
+| **Headline alignment** | `headline-align:` | the framing-text cluster's horizontal alignment (`auto`/`left`/`center`/`right`) — `auto` keeps each layout's own default; `left`/`center`/`right` pin the whole cluster, even on a layout whose default is the other way |
 
 The accent registers are documented for authors in `lib/base/base.registers.docs.md`; design in
 `engineering/decisions/2026-07-15-accent-finish-consolidation.md`.
 
 They compose: `palette: indaco` + `drawing: sketch` + `finish: atrium` is a
-hand-drawn deck in indaco's blue on an atrium backdrop. *(The key is `drawing:`,
-not `style:` — Marp already owns `style:` for inline-CSS injection — and the
-Finish axis's human word is just "Finish.")*
+hand-drawn deck in indaco's blue on an atrium finish. *(The key is `drawing:`,
+not `style:` — Marp already owns `style:` for inline-CSS injection.)*
 
 **The one word we legislate against: "look."** It is ambiguous — it means
-**Layout** (Form) *or* the **Mode/Finish** feel, the only collision in the
+the **Layout** *or* the **Theme** feel, the only collision in the
 model. It is never a canonical term; resolving "make it look different" into
-*Layout* vs *Mode* is an explicit interpretation step (the AI asks or infers).
-Any word outside the canonical columns is a convenience term, not a concept, and
+*Layout* vs *Theme* is an explicit interpretation step (the AI asks or infers).
+Any word outside the canonical table is a convenience term, not a concept, and
 is scoped or retired rather than allowed to drift.
 
-**Form is now the composition *system*, axis included.** `design/forms.md`
-ratified the slide-scale model (Form = Frame + Cell + Tile) and *promotes* the
-word: **Form** is the system that answers "how is this composed?", and the axis
-of a component is one part of it. Its human word stays **Layout**. The twelve
-values (`split`, `panel`, `grid`, …) are a Form's **Frame types** — "Frame" is
-the system word for *a Form value acting as a slicer* (the object that carves a
-box into Cells). It is **not** a third synonym for "Form": "Form" names the
-system, "Frame" names the slicer. A component therefore *selects a Frame* and
-binds Substance into the Cells it produces. `design/forms.md` owns the Form
-vocabulary; this doc owns how a *component* selects a Form. (No human word is
-coined for "Frame" — it is a structural, designer-facing system word; an author
-selects one with the `frame: <name>` field of a layout manifest.)
+**The Layout decision is the composition *system*.** `design/forms.md`
+ratified the slide-scale model (Frame + Cell + Tile): it answers "how is this
+composed?". The twelve values (`split`, `panel`, `grid`, …) are **Frame
+types** — a Frame is *the slicer*, the object that carves a box into Cells.
+It is **not** a synonym for "Layout": the Layout is the per-slide pick, the
+Frame is the slicer it selects. A layout therefore *selects a Frame* and binds
+Content into the Cells it produces. `design/forms.md` owns the Frame, Cell
+and Tile vocabulary; this doc owns how a *layout* selects a Frame. An author
+never names a Frame on a slide; a layout manifest names one with its
+`frame: <name>` field.
 
 The **authored-part → Cell map** — which slot (eyebrow, title, lede, content,
 key-insight, below-note, caption, footer, …) hoists into which Cell — is owned by
-`design/forms.md` §5.1, under the same no-third-synonym law. Two consequences of
+`design/forms.md` §5.1, under the same one-word law. Two consequences of
 that law worth stating here: the lead statement is the existing **`subtitle`/lede**
-(there is no coined "heart" noun), and a component's non-hoisted parts (e.g. a
-`caption`) stay component-owned *inside its stage Cell* rather than becoming a new
+(there is no coined "heart" noun), and a layout's non-hoisted parts (e.g. a
+`caption`) stay layout-owned *inside its stage Cell* rather than becoming a new
 slot. The `conformance: "strict"` manifest opt-in makes the map machine-enforced.
-
-The human register is **generated from** the system register, never coined
-independently — so the surfaces can't drift apart.
 
 ---
 
-## 3. The 7 functions
+## 3. The 7 purposes
 
-| Function       | The audience leaves knowing…                       | Examples |
+| Purpose        | The audience leaves knowing…                       | Examples |
 |----------------|----------------------------------------------------|----------|
 | **Anchor**     | where they are in the deck                         | `title`, `divider`, `closing` |
 | **Statement**  | one declarative claim                              | `big-number`, `quote`, `split-panel`, `content` |
@@ -179,31 +173,31 @@ independently — so the surfaces can't drift apart.
 | **Evidence**   | data that supports the argument                    | `stats`, `kpi`, `chart-family` (progress, piechart, timeline-list), `radar`, `quadrant`, `word-cloud`, `diagram`, `code` |
 | **Imagery**    | a visual that carries its own meaning              | `image` |
 
-A manifest's `function` can also be **`arrangement`**, which is not an eighth
-audience function: it marks a HOST component (`hosts: "panes"` —
-`columns`, `rows`) whose body is two other components, each with its own
-function. The host does nothing by itself; its panes do the work.
+A manifest's `purpose` can also be **`arrangement`**, which is not an eighth
+audience purpose: it marks a HOST layout (`hosts: "panes"` —
+`columns`, `rows`) whose body is two other layouts, each with its own
+purpose. The host does nothing by itself; its panes do the work.
 
 Test: an author opens a blank slide. The question "what is this slide
 *for*?" must have an answer that is one of these seven. If a real
 slide is hard to place, the families are wrong. The current ~35
 layouts mapped cleanly into seven.
 
-The audience-function taxonomy organizes the catalog and the docs. On
-**disk**, components are grouped slightly differently: seven function
-buckets plus six substance- or domain-defined buckets (`chart`,
-`diagram`, `math`, `code`, `legal`, `connect`) that colocate components
+The audience-purpose taxonomy organizes the catalog and the docs. On
+**disk**, layouts are grouped slightly differently: seven purpose
+buckets plus six content- or domain-defined buckets (`chart`,
+`diagram`, `math`, `code`, `legal`, `connect`) that colocate layouts
 sharing a renderer kernel or domain vocabulary, and `arrangement`, the host
-components' bucket and function. The `function` field on
+layouts' bucket and purpose. The `purpose` field on
 every manifest is unchanged; the disk grouping is reflected in an optional
-`bucket` field. For 39 of the 80 components `bucket === function` (measured 2026-11-11
+`bucket` field. For 39 of the 80 layouts `bucket === purpose` (measured 2026-11-11
 from `dist/docs/layouts.json`); for the other 41 the bucket diverges to keep maintenance localized. See §9.
 
 ---
 
-## 4. The 12 forms
+## 4. The 12 frames
 
-| Form         | Description                                                 | Used by |
+| Frame        | Description                                                 | Used by |
 |--------------|-------------------------------------------------------------|---------|
 | **bookend**  | Dark, centered, no chrome — full-canvas anchor              | Anchor (title, closing) |
 | **divider**  | Dark band or full slide marking a section boundary          | Anchor |
@@ -222,30 +216,30 @@ from `dist/docs/layouts.json`); for the other 41 the bucket diverges to keep mai
 has a prominent side; `spatial` is the newest — positions fixed by an
 external geographic coordinate system, not chosen by a grid or axis,
 which is what `scatter` and `matrix` can't express. See the `map`
-component.)
+layout.)
 
 ---
 
-## 5. The 4 substances
+## 5. The 4 content kinds
 
-The **substance** is what the author authors. Lattice supports exactly
-four substance sources today, and a new chart library, diagram
+The **content** is what the author authors. Lattice supports exactly
+four content sources today, and a new chart library, diagram
 language, or data format must plug in as one of these four — this is
 the engine's only plugin point.
 
-| Substance     | Author writes…                              | Renderer                                            |
+| Content       | Author writes…                              | Renderer                                            |
 |---------------|---------------------------------------------|-----------------------------------------------------|
 | **prose**     | Headings, paragraphs, inline emphasis       | Markdown → semantic HTML; CSS does everything       |
 | **structure** | Headings + nested lists with conventions    | `lib/*.js` post-processor rewrites lists into purpose-built DOM |
 | **series**    | Tabular DSL (axes + datapoints as bullets)  | `lib/plugins/chart-family/chart-family.dispatch.js` + per-chart kernel |
 | **graph**     | External graph language (Mermaid today)     | External tool (mmdc) → SVG, palette injected        |
 
-**Substance is about the AUTHOR, not about SVG.** The table used to carry an
+**Content is about the AUTHOR, not about SVG.** The table used to carry an
 "Output" column reading DOM · DOM · SVG · SVG. That was false, and it was the
-seed of a long-running confusion: four of the thirteen chart components draw no
+seed of a long-running confusion: four of the thirteen chart layouts draw no
 SVG at all (kanban, progress, roadmap, timeline-list are HTML/CSS boxes), and
-three more mix the two. What a component is *drawn with* is a separate,
-orthogonal fact, declared per component as `render` — see §5.5.
+three more mix the two. What a layout is *drawn with* is a separate,
+orthogonal fact, declared per layout as `render` — see §5.5.
 
 **The unification this gives us.** "Chart" and "diagram" are no longer
 separate concepts. Both are visualizations; the split is by **data shape**:
@@ -260,20 +254,20 @@ a pure-CSS layout plugs into **prose**.
 
 ### The `mixed` escape hatch
 
-A boardroom-pitch component may combine prose and structure in one
+A boardroom-pitch layout may combine prose and structure in one
 slot — one prominent recommendation beside supporting cards. For such a
-component, the manifest declares `content: "mixed"`. The loader allows
-this **only when `form === 'panel'`**: the panel form is what makes
-combining substances coherent (one prominent item beside supporting
+layout, the manifest declares `content: "mixed"`. The loader allows
+this **only when `frame === 'panel'`**: the panel frame is what makes
+combining content kinds coherent (one prominent item beside supporting
 structure). `mixed` is not a fifth plugin contract; it's a declaration
-that the component composes two existing contracts. The four-substance
+that the layout composes two existing contracts. The four-kind content
 plugin point is unchanged.
 
-The loader also allows it on a component that **hosts panes**
+The loader also allows it on a layout that **hosts panes**
 (`hosts: "panes"`): `columns` and `rows`, whose body is two panes, each
-a whole component with its own substance. That is composition in the
+a whole layout with its own content. That is composition in the
 same sense, one level up, so they declare `mixed` rather than borrowing
-one of their panes' substances (ruling, 2026-09-29;
+one of their panes' content kinds (ruling, 2026-09-29;
 engineering/decisions/2026-09-28-generic-pane-layouts-authoring.md).
 
 ### 5.5 "Chart" means four different things — here they are, separated
@@ -284,70 +278,70 @@ knowing one tells you nothing about the others.
 
 | The thing | Where it lives | What it answers |
 |---|---|---|
-| **`substance`** | manifest, §5 above | What the AUTHOR writes — a table of numbers (`series`), a network (`graph`), a hierarchy (`structure`), prose |
+| **`content`** | manifest, §5 above | What the AUTHOR writes — a table of numbers (`series`), a network (`graph`), a hierarchy (`structure`), prose |
 | **`bucket`** | manifest + the folder path | Which directory the files sit in. **Nothing else.** |
 | **chart-family membership** | the `kernel` block in each chart's manifest (frozen into `lib/plugins/chart-family/shared/chart-registry.generated.js`) | Whether the dispatcher wraps it in `.chart-frame` — the shared eyebrow / subtitle / caption / status skeleton |
 | **`render`** | manifest, gated | What the picture is DRAWN with — `svg`, `html`, or `hybrid` |
 
-Read out loud, for the components where they disagree:
+Read out loud, for the layouts where they disagree:
 
-- **`state-chart` is a diagram by substance** (`graph` — states and transitions
+- **`state-chart` is a diagram by content** (`graph` — states and transitions
   are a network) that **lives in the chart bucket** (it shares the chart frame's
   chrome) and **renders hybrid** (an HTML `<ol>` the browser pass measures, then
   paints into an SVG overlay).
-- **`journey` and `roadmap` are neither** by substance: both are `structure`.
+- **`journey` and `roadmap` are neither** by content: both are `structure`.
   They sit in the chart bucket for the same frame-sharing reason; journey renders
   hybrid, roadmap renders pure HTML.
 - **`diagram` is the only member of the diagram bucket**, is `graph` by
-  substance, and is **not** a chart-family member — Mermaid brings its own frame.
+  content, and is **not** a chart-family member — Mermaid brings its own frame.
 
-So: **substance is what separates a chart from a diagram.** Series versus graph.
+So: **content is what separates a chart from a diagram.** Series versus graph.
 That is the real distinction, and it is the one authors should learn. The bucket
 is a folder. Chart-family membership is a shared skeleton. `render` is
 construction material.
 
 ### 5.6 `render` — what the picture is drawn with
 
-Every component in the visualization family (bucket `chart` or `diagram`)
+Every layout in the visualization family (bucket `chart` or `diagram`)
 declares `render: svg | hybrid | html` plus a `renderNote` justifying it. The
 field exists because three things a deck author cares about depend on it and on
 nothing else in the manifest:
 
 - **Motion.** Chart-motion (Anima) reads the first `<svg>` in a section, so an
-  `html` component gets no scene at all and the HTML half of a `hybrid` one
+  `html` layout gets no scene at all and the HTML half of a `hybrid` one
   stays still while its SVG half moves. The field is **necessary, not
   sufficient**: `svg` says the picture is SVG, not that every part of it
   animates — a kernel still has to emit the motion roles (`journey` is SVG in
   places and animates nothing), and HTML inside a `<foreignObject>` is inside
   the SVG but is not a `<text>` node, so a mermaid node label stays put while
-  its node moves. Each `renderNote` carries that detail for its component.
+  its node moves. Each `renderNote` carries that detail for its layout.
 - **Mark detail.** The tap-a-mark popover addresses `[data-mark]` elements; which
   parts can carry one follows from what they are made of.
 - **Export.** An SVG export of the figure captures the SVG side and nothing else.
 
-`renderNote` is the justification, written per component — what each side is made
+`renderNote` is the justification, written per layout — what each side is made
 of and what forced it (a shared coordinate system, a measured box, arbitrary
 rotation, text that must stay selectable). It is what the generated docs show
 under **Drawn with**.
 
-**Declared for intent, derived for truth.** `render` says what the component is
-*meant* to be; `tools/check-render-nature.js` renders each component's own
+**Declared for intent, derived for truth.** `render` says what the layout is
+*meant* to be; `tools/check-render-nature.js` renders each layout's own
 gallery through the export path in a real browser, derives what it *actually*
 is, and fails when the two disagree. The static half — every visualization
 declares the pair, nothing else does — is `checkRenderNature` in
 `tools/check-ownership.js`, so it runs inside `build:check`. See
 `engineering/decisions/2026-07-27-render-nature-declaration.md`.
 
-`render` is deliberately **not** a fifth design axis. The four axes decide what
+`render` is deliberately **not** a fifth design decision. The four decisions decide what
 a slide *is* and how it is composed; `render` records how one family of them is
-built. It changes nothing about how an author picks a component — only what they
+built. It changes nothing about how an author picks a layout — only what they
 can expect it to do once picked.
 
 ---
 
-## 6. The component model
+## 6. The layout model
 
-**Each layout is a COMPONENT with a short, memorable name.**
+**Each layout is a LAYOUT with a short, memorable name.**
 
 This is the load-bearing decision in the design system, and it's
 borrowed directly from mature web-component libraries (shadcn, Chakra,
@@ -360,10 +354,10 @@ the pattern is universal:
 - **Discovery happens outside the code** — Storybook, IDE autocomplete,
   slash commands, visual pickers, manifests. Not in the invocation.
 - **Taxonomy organizes the docs, not the names** — the side-nav groups
-  by category, but the component is still `<Tooltip>`, not
+  by category, but the layout is still `<Tooltip>`, not
   `<feedback.overlay.tooltip>`.
 
-Lattice follows the same pattern. The four-layer model organizes
+Lattice follows the same pattern. The four-decision model organizes
 **how we think about the catalog**. It does *not* organize the
 authoring grammar. Authors write:
 
@@ -371,13 +365,13 @@ authoring grammar. Authors write:
 <!-- @meta{cards-grid, class=compact dark} -->
 ```
 
-The record's first word names the **component** (the layout; `layout=cards-grid` is the long form). The `class=` words are
+The record's first word names the **layout** (the layout; `layout=cards-grid` is the long form). The `class=` words are
 **modifiers** (the variants). A deck in the old `<!-- _class: cards-grid compact dark -->`
-form, where the first word was the component, migrates with `lattice migrate meta`.
+form, where the first word was the layout, migrates with `lattice migrate meta`.
 
 ### What's new
 
-Each component now has a **manifest** — a JSON file describing it for
+Each layout now has a **manifest** — a JSON file describing it for
 the catalog, the scaffolder, the IDE snippets, and the docs:
 
 ```text
@@ -409,7 +403,7 @@ the rendering pipeline:
 
 - the **scaffolder** (`npm run new:slide <name>`) emits the `skeleton`
 - **VS Code snippets** are generated from the skeleton + name
-- the **per-component docs** (`lib/layouts/<name>/<name>.docs.md`) are generated from the enriched manifest fields
+- the **per-layout docs** (`lib/layouts/<name>/<name>.docs.md`) are generated from the enriched manifest fields
 - the **autocomplete data** for editor plugins reads `variants`
 - the **gallery decision-tree** uses `purpose` → `frame` → `name`
 - the **Studio's Reshape control** reads `variantAxes` to decide whether
@@ -430,19 +424,19 @@ it wrong is a defect, not a formatting preference.
 
 ### 6.5 Universal variants — four tiers
 
-Variants don't all belong to one component. Some apply to every layout
+Variants don't all belong to one layout. Some apply to every layout
 ("dark", "with-period"); some apply to most ("compact",
 "accent"); some apply to a family of layouts ("checks-*" for the
 state-bearing layouts, "canvas" for charts); some are strictly per-layout
 ("watermark" for split-panel, "four" for cards-grid). The manifest model
 recognizes four tiers:
 
-**Tier 1 — Universal.** Apply to every component. `effectiveVariants()` adds
+**Tier 1 — Universal.** Apply to every layout. `effectiveVariants()` adds
 the `UNIVERSAL_GROUPS` subset automatically; manifests must NOT list them. The
 full set is declared in `lib/base/base.manifest.json`, which builds
 `MODIFIER_GROUPS` (`lib/layouts/index.js`), and is listed group by group in
 the generated [base modifier reference](../lib/base/base.modifiers.docs.md),
-with the test that tells a component, a variant, a modifier, a switch and a
+with the test that tells a layout, a variant, a modifier, a switch and a
 register apart. The list is generated, so this page does not repeat it.
 
 The State variants are the team-collaboration vocabulary — visible
@@ -480,8 +474,8 @@ and opt individual slides out:
 |---|---|---|---|
 | Running header | `no-header` · `with-header` | `header: "…"` (text present), or `class: no-header` | off |
 | Running footer | `no-footer` · `with-footer` | `footer: "…"` (text present), or `class: no-footer` | off |
-| Page number | `no-pagination` · `with-pagination` | `pagination: false`, or `class: no-pagination` | on (Form) |
-| Section rail | `no-progress` · `with-progress` | `class: no-progress` | on (Form) |
+| Page number | `no-pagination` · `with-pagination` | `pagination: false`, or `class: no-pagination` | on (Layout) |
+| Section rail | `no-progress` · `with-progress` | `class: no-progress` | on (Layout) |
 | Deck logo | `no-logo` · `with-logo` | `logo:` (present), or `class: no-logo` | on when `logo:` is set |
 
 Every one is a SWITCH (lib/core/switches.mjs): `no-X` turns the band off, `with-X`
@@ -496,7 +490,7 @@ that emit them are in the authoring guide (`docs/src/content/docs/guides/authori
 
 **Tier 2 — Semi-universal.** Apply to most layouts but
 not all. Manifests opt OUT via `excludes`; default is accepted. (`excludes` now
-accepts any universal group or token too — see *Which modifiers a component is
+accepts any universal group or token too — see *Which modifiers a layout is
 offered* below.)
 
 | Variant | Excluded by |
@@ -506,7 +500,7 @@ offered* below.)
 | `claim-bleed` | prose-dense / table layouts where edge-to-edge crops content (`table`, `list-tabular`, `glossary`, `inventory`, the legal ledgers) |
 
 **Tier 3 — Family (scoped).** Cross-cutting section modifiers that apply
-to a SUBSET of layouts — neither universal nor a single component's
+to a SUBSET of layouts — neither universal nor a single layout's
 variant. The token sets live in `FAMILY_MODIFIERS`
 (`lib/layouts/index.js`); membership is declared two ways —
 **per-layout** via the manifest's `families` field (co-located, so a new
@@ -521,7 +515,7 @@ via the group's `buckets` (when the family is genuinely bucket-wide):
 `familyModifiersFor(manifest)` resolves the in-scope set, which the
 docs-portal hands to the catalog so the Studio / playground
 autocomplete offers them **only on the layouts they apply to** (right
-after the component's own variants). The linter accepts the flat union
+after the layout's own variants). The linter accepts the flat union
 (`FAMILY_MODIFIER_TOKENS`) everywhere, and the autocomplete-parity test
 keeps the two from drifting.
 
@@ -533,7 +527,7 @@ The validator rejects any manifest that lists a Tier 1 or Tier 2
 variant in its `variants` array — those are added automatically, and
 listing them risks drift if the universal set changes later.
 
-**Which modifiers a component is offered: surfaces, not lists.** Every modifier
+**Which modifiers a layout is offered: surfaces, not lists.** Every modifier
 a slide accepts without a manifest declaring it lives in ONE grouped registry,
 `MODIFIER_GROUPS` in `lib/layouts/index.js`: the Tier 1 and Tier 2 sets above,
 plus the register tokens (`heading-rule-*`, `eyebrow-*`, `headline-align-*`, `cards-*`,
@@ -542,9 +536,9 @@ shapes), the stage-frame controls (`align-*`, `fill-*`, `footer-inset`) and the
 motion hooks. Each group names the **surface** it acts on, meaning the part of the
 slide it changes:
 
-| Surface | Modifiers acting on it | Which components have it |
+| Surface | Modifiers acting on it | Which layouts have it |
 |---|---|---|
-| slide | `dark`, `light`, `silent`, `no-*`, state stamps, `tone-*`, brand bar, tints, frame, `scale-*` | every component |
+| slide | `dark`, `light`, `silent`, `no-*`, state stamps, `tone-*`, brand bar, tints, frame, `scale-*` | every layout |
 | heading | `heading-rule-*`, `headline-align-*`, `with-period` / `no-period` | a slot selects an h1–h6, or the sample writes one |
 | eyebrow | `eyebrow-*` | the sample opens a block with a lone inline-code line |
 | table | `no-table-stripes`, `table-fill`, `state-cells`, `with-row-label` | a slot selects a table, or the sample writes one |
@@ -558,38 +552,38 @@ slide it changes:
 A modifier is offered only where its surface exists. "Universal" and "shared" are
 results of that rule, not labels anyone assigns: a modifier on the `slide` surface
 is offered everywhere, and one on `table` only where there is a table. No manifest
-lists modifiers. `lib/layouts/surfaces.js` derives each component's surfaces from
+lists modifiers. `lib/layouts/surfaces.js` derives each layout's surfaces from
 facts that already exist, and **the render proof corrects the derivation**.
-`npm run check:modifier-effects` renders every component's sample bare and with each
-modifier, fingerprints the result, and records per component which probed surfaces
+`npm run check:modifier-effects` renders every layout's sample bare and with each
+modifier, fingerprints the result, and records per layout which probed surfaces
 actually change. It also re-probes each declared variant, so `card-lift-on` is offered
 after `kpi ops` (whose stylesheet reads the lift there) and not after plain `kpi`.
 The measurement, `lib/core/modifier-effects.generated.json`, is the source for the
-surfaces it probes. A component it has not measured yet falls back to the
+surfaces it probes. A layout it has not measured yet falls back to the
 derivation.
 
-**`spectrum` — does this component carry the spectrum bar?** A manifest field, absent or `true` by
-default. `false` means the component has no spectrum: the engine gives its slides `no-spectrum` and
+**`spectrum` — does this layout carry the spectrum bar?** A manifest field, absent or `true` by
+default. `false` means the layout has no spectrum: the engine gives its slides `no-spectrum` and
 `no-spectrum` and drops any spectrum class the author set, so no placement or deck register can draw a
 bar on it or move its content. `accent` and `tone-edge` are per-slide choices and still draw their top stripe.
 A style pin never overrides `no-spectrum`: a de-branded deck stays de-branded. A style name (`on`, `solid`, `duo`, `mono`) pins that style instead; the placement stays
 the author's. The manifest never says how a bar is drawn (border or overlay): that follows the layout's
 shape and lives in the engine (`lib/core/bleed-frames.js`). Generated into
 `lib/core/spectrum-catalog.generated.js` (`npm run stage-catalog:build`); applied by
-`lib/core/component-spectrum.js` in the CLI engine and the runtime. No component opts out today.
-`npm run check:edge-shift` fails if an opted-out component draws a bar.
+`lib/core/component-spectrum.js` in the CLI engine and the runtime. No layout opts out today.
+`npm run check:edge-shift` fails if an opted-out layout draws a bar.
 
-`excludes` stays as the escape hatch for a surface a component has but
+`excludes` stays as the escape hatch for a surface a layout has but
 deliberately ignores a modifier on (`claim-bleed` on a dense table). It takes a
 group name or a single token, and the validator rejects anything else.
 
 **How the editor completes a slide's record.** Inside `<!-- @meta{…} -->`, a field
-name completes after `{` or `, `, and a value after `field=`. Where no layout is set yet, the components come first (a
-catalog layout as its bare word, a local component as `layout=`), and `class=` completes by position, the way a shell completes a command
-line: every word is only what THE SLIDE'S component accepts. The menu lists, in order:
+name completes after `{` or `, `, and a value after `field=`. Where no layout is set yet, the layouts come first (a
+catalog layout as its bare word, a local layout as `layout=`), and `class=` completes by position, the way a shell completes a command
+line: every word is only what THE SLIDE'S layout accepts. The menu lists, in order:
 
 1. the dependents of a token just typed (`tint-corner` → `at-tl` …)
-2. the component's own variants
+2. the layout's own variants
 3. its family modifiers
 4. the groups acting on something this slide already contains
 5. the remaining groups in registry order, each as a labeled section
@@ -598,12 +592,12 @@ line: every word is only what THE SLIDE'S component accepts. The menu lists, in 
 The editor reads the slide below the line, up to where the next slide starts (a
 `---`, or the next h1/h2 under the default heading split; fenced code is skipped).
 A table, heading or eyebrow in its body turns that surface on, unless the proof
-measured it inert on this component. Inside
+measured it inert on this layout. Inside
 each section, modifiers are ranked by how often the example decks use them. A token
 already on the line drops out, and so does every other member of an exclusive axis
 once you pick one. With no `layout=`, `class=` completes as the default `content`
 slide, so `class=dark` works. A bare space opens no menu: the
-default look is the component with nothing after it, so Enter there stays a newline.
+default look is the layout with nothing after it, so Enter there stays a newline.
 The menu opens on the first letter, or on Ctrl-Space. The kernel is
 `classTokenResult` in `docs/src/playground/slide-context.js` (the options plus the
 `validFor` CodeMirror needs), and both editors call it. Record: `engineering/decisions/2026-09-24-positional-class-completion.md`.
@@ -618,13 +612,13 @@ invocation does not aid discovery; tooling does.**
 ### For the CLI
 
 ```bash
-npm run new:slide -- --list           # all components grouped by function
+npm run new:slide -- --list           # all layouts grouped by purpose
 npm run new:slide -- cards-grid       # emit the skeleton to stdout
 npm run new:slide -- cards-grid > my-slide.md
 ```
 
 Implementation: `tools/new-slide.js`. Reads `lib/layouts/*.json`,
-emits the `skeleton` field. With `--list`, groups by `function` and
+emits the `skeleton` field. With `--list`, groups by `purpose` and
 prints `name — description` per row.
 
 ### For the editor
@@ -647,15 +641,15 @@ provider answers only inside a class directive, so prose never opens a menu
 ### For the browser (future)
 
 A `docs/catalog.html` generated from manifests would deliver the
-Storybook experience: every component with a thumbnail, description,
+Storybook experience: every layout with a thumbnail, description,
 variant list, and example. Not in scope for the initial foundation;
 the gallery decks fill this role partially today.
 
 ### Search tags — the searcher's vocabulary
 
-Function/Form/Substance is the **designer's** taxonomy: it answers
+Purpose/Frame/Content is the **designer's** taxonomy: it answers
 "what kind of thing is this." It is not the vocabulary an author types
-when they don't yet know the component's name. The `tags` field is that
+when they don't yet know the layout's name. The `tags` field is that
 missing layer — the **searcher's vocabulary**. Every manifest declares
 3–5 tags drawn from a **controlled vocabulary** (`TAG_GROUPS` in
 `lib/layouts/index.js`), spanning four dimensions:
@@ -671,17 +665,17 @@ Two rules keep tags valuable rather than noisy:
 
 1. **Controlled.** A tag must be a member of the vocabulary. New search
    vocabulary is added to `TAG_GROUPS` deliberately — never coined
-   per-manifest — so facets cluster across components. Enforced by
+   per-manifest — so facets cluster across layouts. Enforced by
    `validate()`.
 2. **Strictly complementary.** A tag must **not** repeat the
-   component's own `name` / `function` / `form` / `substance` / `bucket`.
+   layout's own `name` / `purpose` / `frame` / `content` / `bucket`.
    `gantt` is not tagged `gantt` or `timeline`; it carries `swimlane`,
    `planning`, `milestones`, `agile` — the words the axes can't.
    Enforced by `validate()`.
 
-A third, **cross-component** property — vocabulary alone can't express
+A third, **cross-layout** property — vocabulary alone can't express
 it — is enforced by `tools/check-ownership.js` (`checkTagClustering`):
-every tag must be used by **≥2 components** (so the facet clusters), and
+every tag must be used by **≥2 layouts** (so the facet clusters), and
 no vocabulary term may be **dead** (used by zero). Genuinely-unique
 idioms (`spider` for radar, `formula` for math) are knowingly
 allow-listed in `SINGLETON_TAGS`. Tags surface in the generated
@@ -695,13 +689,13 @@ carry everyday words: "grades", "movie", "data" or "photos" would never
 cluster as facets. `searchTerms` is the other half (2026-11-23,
 `engineering/decisions/2026-11-23-search-by-meaning.md`): **3–12 plain
 English words or short phrases** an author would type into the Studio's
-slide gallery to find this component, without knowing its name.
+slide gallery to find this layout, without knowing its name.
 
 - **Free, per manifest.** Not drawn from `TAG_GROUPS`, and they may
-  repeat across components ("data" is on every chart that shows data).
+  repeat across layouts ("data" is on every chart that shows data).
 - **Required for the shipped catalog, optional in the schema.** A unit
-  test fails if any in-tree manifest lacks them, so a new component cannot
-  ship unfindable. The schema leaves them optional so a component an
+  test fails if any in-tree manifest lacks them, so a new layout cannot
+  ship unfindable. The schema leaves them optional so a layout an
   author makes in the Studio is not rejected for lacking them.
 - **Plain words only:** lowercase letters, digits, spaces and hyphens
   (write `qa`, not `q&a`).
@@ -713,19 +707,19 @@ slide gallery to find this component, without knowing its name.
   holds the floor: everyday one-word queries went from 44% to 89% top-1
   (tuning set) and from 22% to 66% (held-out).
 
-General English that belongs to no single component (pic, vid, vs) lives
+General English that belongs to no single layout (pic, vid, vs) lives
 in the ranker's small `SYNONYMS` table instead (`intent-search.ts`).
 
 ### For agents
 
 AI agents authoring decks get a discovery surface and a validation loop:
 
-- **`dist/docs/layouts.pick.md`** — the PICK surface: one line per component
+- **`dist/docs/layouts.pick.md`** — the PICK surface: one line per layout
   (bucket, axes, tags, **`capacity`** + escalation target, neighbors, purpose), the
   whole catalog in ~3k tokens. Skim or `grep` it to choose, then read the picked
-  component's `.docs.md` to author inside it.
+  layout's `.docs.md` to author inside it.
 - **`dist/docs/layouts.json`** — the full machine-readable record behind it: every
-  component's axes, tags, slots, skeleton, **`capacity`**, and when/anti/related prose,
+  layout's axes, tags, slots, skeleton, **`capacity`**, and when/anti/related prose,
   plus the controlled vocabularies. This is what TOOLS load; at 95k tokens it is not a
   document to read for a pick. Both are generated alongside `layouts.md/.html` by
   `tools/build-docs-portal.js`.
@@ -737,7 +731,7 @@ AI agents authoring decks get a discovery surface and a validation loop:
   `test/unit/cli/layouts-json-schema-version.test.js` fails when a field in
   `test/fixtures/layouts-json-fields.json` disappears without one.
 - **Capacity — pick by content shape.** A layout overflows when it holds more
-  elements than it's built for — the most common authoring slip. A component's
+  elements than it's built for — the most common authoring slip. A layout's
   optional `capacity` block (`{ axis, sweet, soft, hard, escalateTo }`) declares
   how many elements (along the `item`/`row`/`col`/`cell`/`line` axis it's built
   on) it holds: `sweet` is ideal, past `soft` it crowds, past `hard` it
@@ -753,7 +747,7 @@ AI agents authoring decks get a discovery surface and a validation loop:
   derived from the rendered pane geometry.
 - **Density — budget the words, not just the elements.** The right layout with
   the right element count still fails if each element is a paragraph. A
-  component's optional `density` block (`{ axis, soft, hard }`) declares how many
+  layout's optional `density` block (`{ axis, soft, hard }`) declares how many
   WORDS each element gets: `soft` is the brevity target, past `hard` it overflows.
   Universal chrome carries its own budgets regardless of layout — eyebrow ≤ 5
   words, title ≤ 10, subtitle ≤ 12, key-insight ≤ 18, pill ≤ 2. The deterministic
@@ -781,7 +775,7 @@ AI agents authoring decks get a discovery surface and a validation loop:
 
 ## 8. For each audience
 
-### 8.1 Authors — pick the component, write the skeleton
+### 8.1 Authors — pick the layout, write the skeleton
 
 A new author:
 
@@ -791,7 +785,7 @@ npm run new:slide -- compare-prose    # generate the skeleton
 ```
 
 …copies the skeleton into their deck, fills in the slots, runs
-`npm run build:galleries`, ships. The decision tree (which component
+`npm run build:galleries`, ships. The decision tree (which layout
 to use) lives in `design/skill.md` and the visual gallery; it is not
 encoded in the directive name.
 
@@ -799,18 +793,18 @@ Authors write `<!-- @meta{cards-grid} -->`. The engine no longer
 reads the old `<!-- _class: cards-grid -->` comment: it is a lint error, and
 `lattice migrate meta` rewrites a whole deck.
 
-### 8.2 Theme designers — Finish ownership
+### 8.2 Theme designers — Theme ownership
 
 Unchanged. Edit `palettes/<name>/<name>.css`. Stay palette-blind: roles, not
 colors. See `design.md` §1.3 and `design/theming.md`.
 
-### 8.3 Layout designers — adding a new component
+### 8.3 Layout designers — adding a new layout
 
-1. Pick `function.form` coordinates. Confirm they're sanctioned in
+1. Pick `purpose.frame` coordinates. Confirm they're sanctioned in
    §4's matrix; if not, design first.
 2. Write `lib/layouts/<bucket>/<name>/<name>.manifest.json` with the manifest fields.
 3. Implement the CSS in `lattice.css`.
-4. If `substance` is `structure`, add a post-processor in
+4. If `content` is `structure`, add a post-processor in
    `lib/<name>.js` and wire into all three render paths.
 5. Add a 6–10-slide demo deck in `examples/<name>.md` per
    `workflow.md`.
@@ -818,11 +812,11 @@ colors. See `design.md` §1.3 and `design/theming.md`.
 
 The manifest is the contract; everything else flows from it.
 
-### 8.4 Engine maintainers — the four substance contracts
+### 8.4 Engine maintainers — the four content contracts
 
-The engine has exactly four plugin points, one per substance.
+The engine has exactly four plugin points, one per content kind.
 
-**Adding a new chart kind (substance = series).** A folder drop. Create
+**Adding a new chart kind (content = series).** A folder drop. Create
 `lib/layouts/chart/<name>/` with a `<name>.transform.js` exporting
 `transformSection(html, ctx)` — parse the list, return SVG sized to the
 chart-frame — and a manifest carrying a `kernel` block (`figureClass`, the class
@@ -831,25 +825,25 @@ registry; `chart-family.dispatch.js` is not edited. Add CSS, docs, demo deck —
 hand-maintained rosters in `design/skills/chart-kind.md` step 9, which the
 manifest does not yet drive.
 
-**Adding a new graph language (substance = graph).** Detect the fence
+**Adding a new graph language (content = graph).** Detect the fence
 in the shared kernel and the two render surfaces — `lattice.js`
 and `lattice-runtime.js` (the owned engine, `lib/engine/`, composes the
 same plugins; `marp.config.js` is retired). Resolve palette tokens. Inject
 into the language's theming API. Invoke the external CLI. Inline the SVG.
 Add DIAGRAM OVERRIDES if needed.
 
-**Adding a new structure layout (substance = structure).** Define the
+**Adding a new structure layout (content = structure).** Define the
 canonical list shape. Write the post-processor. Wire into all three
 render paths. Write the CSS. Manifest + demo deck.
 
-**Adding a new prose layout (substance = prose).** Just CSS. Manifest
+**Adding a new prose layout (content = prose).** Just CSS. Manifest
 + demo deck.
 
 ---
 
-## 9. Component folder layout on disk
+## 9. Layout folder layout on disk
 
-Each component is self-contained in a folder under its **bucket**:
+Each layout is self-contained in a folder under its **bucket**:
 
 ```text
 lib/layouts/inventory/cards-grid/
@@ -864,35 +858,35 @@ lib/layouts/inventory/cards-grid/
 
 ### Buckets — the disk grouping
 
-Components live under one of fourteen buckets. Seven match the audience-
-function families from §3; six are substance- or domain-defined
+Layouts live under one of fourteen buckets. Seven match the audience-
+purpose families from §3; six are content- or domain-defined
 exceptions introduced for maintenance colocation; and `arrangement` holds the
-host components, whose `function` is `arrangement` too:
+host layouts, whose `purpose` is `arrangement` too:
 
 | Bucket       | Count | Origin |
 |--------------|-------|--------|
-| `anchor`     | 3     | function = anchor |
-| `statement`  | 5     | function = statement |
-| `inventory`  | 11    | function = inventory (statute-stack moved to legal) |
-| `comparison` | 8     | function = comparison (obligation-matrix → legal, compare-code → code) |
-| `progression`| 3     | function = progression (authority-chain, regulatory-update → legal; journey, roadmap → chart) |
-| `evidence`   | 2     | function = evidence (citation-card → legal, math → math, code → code) |
-| `imagery`    | 3     | function = imagery |
-| `chart`      | 14    | substance = data visualizations (function stays comparison/evidence/progression); journey, word-cloud + roadmap folded into the chart family |
-| `diagram`    | 1     | substance = topological visuals (function stays evidence) |
-| `math`       | 1     | substance = typeset equations (function stays evidence) |
-| `code`       | 2     | substance = syntax-highlighted source (function stays evidence for code, comparison for compare-code) |
-| `legal`      | 6     | domain = legal (function spans 5 families) |
-| `connect`    | 2     | substance = scannable handoff details, `contact` and `wifi` (function stays statement) |
-| `arrangement` | 2    | function = arrangement: the host components `columns` and `rows` (§3) |
+| `anchor`     | 3     | purpose = anchor |
+| `statement`  | 5     | purpose = statement |
+| `inventory`  | 11    | purpose = inventory (statute-stack moved to legal) |
+| `comparison` | 8     | purpose = comparison (obligation-matrix → legal, compare-code → code) |
+| `progression`| 3     | purpose = progression (authority-chain, regulatory-update → legal; journey, roadmap → chart) |
+| `evidence`   | 2     | purpose = evidence (citation-card → legal, math → math, code → code) |
+| `imagery`    | 3     | purpose = imagery |
+| `chart`      | 14    | content = data visualizations (purpose stays comparison/evidence/progression); journey, word-cloud + roadmap folded into the chart family |
+| `diagram`    | 1     | content = topological visuals (purpose stays evidence) |
+| `math`       | 1     | content = typeset equations (purpose stays evidence) |
+| `code`       | 2     | content = syntax-highlighted source (purpose stays evidence for code, comparison for compare-code) |
+| `legal`      | 6     | domain = legal (purpose spans 5 families) |
+| `connect`    | 2     | content = scannable handoff details, `contact` and `wifi` (purpose stays statement) |
+| `arrangement` | 2    | purpose = arrangement: the host layouts `columns` and `rows` (§3) |
 
-For 38 of the 73 components `bucket === function`. The 35 divergent
-components declare their `bucket` explicitly in the manifest; their
-`function` field is unchanged in every case. Three reasons for
+For 38 of the 73 layouts `bucket === purpose`. The 35 divergent
+layouts declare their `bucket` explicitly in the manifest; their
+`purpose` field is unchanged in every case. Three reasons for
 divergence:
 
-- **Substance** — `chart`, `diagram`, `math`, and `code` each colocate
-  components built around a specific KIND of rendered content. Each
+- **Content** — `chart`, `diagram`, `math`, and `code` each colocate
+  layouts built around a specific KIND of rendered content. Each
   describes the category, not the library that happens to render it
   today (today's implementation may not be tomorrow's):
   chart = data visualizations (today: internal SVG kernel);
@@ -900,21 +894,21 @@ divergence:
   math = typeset equations (today: KaTeX);
   code = syntax-highlighted source (today: highlight.js).
   Each has its own !important overrides for the current renderer's
-  inline styles, so colocating the component with its substance-
+  inline styles, so colocating the layout with its content-
   specific surface aids maintenance when the renderer changes.
-- **Domain** — `legal` colocates components sharing authoring
+- **Domain** — `legal` colocates layouts sharing authoring
   vocabulary, citation conventions, and audience use case
   (statute-stack from inventory; regulatory-update + authority-chain
   from progression; citation-card from evidence; obligation-matrix
   from comparison).
 
 The audience-facing taxonomy in §3 is what authors use to pick a
-component; the disk bucket is what maintainers use to navigate the
+layout; the disk bucket is what maintainers use to navigate the
 shared-context code.
 
 **A bucket is a folder — that is the whole of it.** `chart` and `diagram` are
-bucket names AND substance-adjacent words, and that coincidence misleads: a
-component's bucket does not tell you what the author writes (`substance`), what
+bucket names AND content-adjacent words, and that coincidence misleads: a
+layout's bucket does not tell you what the author writes (`content`), what
 skeleton it gets (chart-family membership), or what it is drawn with (`render`).
 `state-chart` is a graph in the chart folder; `roadmap` is a structure in the
 chart folder that draws no SVG. §5.5 separates the four readings.
@@ -943,13 +937,13 @@ The survey is one slide per bucket member (drawn from
 `npm run build:bucket-galleries`; never hand-edited.
 
 A consequence worth knowing: each `manifest.sample` is the source for
-**two** generated decks — the component's own `<name>.gallery.md` and its
-bucket's survey — but only the per-component one is rebuilt by
+**two** generated decks — the layout's own `<name>.gallery.md` and its
+bucket's survey — but only the per-layout one is rebuilt by
 `npm run build`. Editing a `sample` therefore staled the survey until CI;
 rebuild it with `build:bucket-galleries` (see development.md →
 Cross-cutting rules, and gotchas.md).
 
-**`galleryAuthored` is not "this component is special" — it is a
+**`galleryAuthored` is not "this layout is special" — it is a
 maintenance-mode flag.** A gallery is either *generator-owned* (the
 committed `.md` must byte-match the generator, enforced by the
 `:check` gate) or *author-owned* (`galleryAuthored: true` — the generator
@@ -968,17 +962,17 @@ Lives in flat subdirectories of `lib/`:
 ```text
 lib/
   base/         ← tokens, elements, modifiers, variants, treatments
-  chart-family/ ← shared dispatch for series substance
+  chart-family/ ← shared dispatch for series content
   engine/       ← match-section, resolve-palette, slot-label-lift, …
   helpers/      ← cross-cutting utilities
   shared/       ← shared.styles.css
   transformers/ ← registry.js + per-adapter shims
-  components/   ← bucketed per-component folders
+  components/   ← bucketed per-layout folders
   _theme.css    ← top-level theme entry
 ```
 
-The split is: per-component things go in the component folder;
-catalog-shaped collections (components, integrations) nest per item;
+The split is: per-layout things go in the layout folder;
+catalog-shaped collections (layouts, integrations) nest per item;
 flat infrastructure (base, engine, helpers, shared, transformers)
 stays flat.
 
@@ -986,7 +980,7 @@ stays flat.
 
 ## 10. CSS architecture — bundling + `@layer`
 
-Per-component CSS files (`lib/layouts/<name>/styles.css`) are
+Per-layout CSS files (`lib/layouts/<name>/styles.css`) are
 concatenated into `lattice.css` at build time. The bundled file is
 committed (like `.vscode/lattice.code-snippets`) so the renderer
 loads exactly one file with zero fetch dependency.
@@ -998,7 +992,7 @@ or bundle order:
 @layer base, root, scaffold, components, semi-universal, universal, diagram-overrides;
 ```
 
-Each per-component CSS file wraps its rules in the `components`
+Each per-layout CSS file wraps its rules in the `components`
 layer:
 
 ```css
@@ -1011,7 +1005,7 @@ layer:
 
 Universal variants (`dark`, `with-period`, `tone-warn`, etc.) live in
 `lib/_universal.css` wrapped in `@layer universal`, which always wins
-over any component-level rule regardless of bundle order or
+over any layout-level rule regardless of bundle order or
 specificity. Adding a new universal variant is guaranteed safe — no
 ordering bugs possible.
 
@@ -1022,7 +1016,7 @@ ordering bugs possible.
 1. `lib/_base.css` — resets, `*`, `html`, `body`
 2. `lib/_root.css` — `:root` tokens, font-face declarations
 3. `lib/_scaffold.css` — `section`, `header`, `footer`, pagination
-4. `lib/layouts/*/styles.css` — every per-component file (alphabetical)
+4. `lib/layouts/*/styles.css` — every per-layout file (alphabetical)
 5. `lib/_semi-universal.css` — `compact`, `accent` rules
 6. `lib/_universal.css` — `dark`, `with-period`, `tint-*`, `mark-*`, State, Tone, Chrome
 7. `lib/_diagram-overrides.css` — Mermaid theme overrides
@@ -1067,15 +1061,15 @@ Asked on a developer's machine, either one only measures how recently they built
 definition. A unit test that asked it locally was removed in #1783 for exactly
 that; `engineering/gotchas/ci.md` has the full account.
 
-If a per-component `styles.css` changes without a regeneration, CI fails there —
+If a per-layout `styles.css` changes without a regeneration, CI fails there —
 and the remedy is a full `npm run build`, not `css:build` alone, which leaves
 `dist/marp-kit/` behind and simply moves the failure one artifact over.
 
 ### Migration
 
-Components are extracted from the monolithic `lattice.css` in batches
+Layouts are extracted from the monolithic `lattice.css` in batches
 of 5, with per-batch validation: rebuild the baseline deck
-(`test/integration/baseline-decks/gallery.md`) plus the 58 per-component
+(`test/integration/baseline-decks/gallery.md`) plus the 58 per-layout
 galleries, then diff page-by-page (via `pdftoppm` rendering
 to PNG) against the pre-batch baseline. Any visual change fails the
 batch.
@@ -1089,22 +1083,22 @@ which sits in `@layer components` alongside the migrated files.
 ## 11. What this document is NOT
 
 - **Not a tutorial.** That is `skill.md`.
-- **Not a layout catalog.** That role moved to per-component docs at
+- **Not a layout catalog.** That role moved to per-layout docs at
   `lib/layouts/<name>/<name>.docs.md`; this file's §3 keeps the
-  function-family index that points there.
+  purpose-family index that points there.
 - **Not a palette spec.** That is `theming.md` + `design.md` §1.3–§1.6.
 - **Not an architecture deep-dive.** That is `architecture.md`.
-- **Not an authoring-grammar change.** Component names stay short.
-  The four-layer model is for organizing the catalog, the docs, and
+- **Not an authoring-grammar change.** Layout names stay short.
+  The four-decision model is for organizing the catalog, the docs, and
   the engine — not for typing.
 
 ---
 
-## 12. The component model versus the alternatives
+## 12. The layout model versus the alternatives
 
 | Approach | Library that uses it | Pros | Cons |
 |----------|----------------------|------|------|
-| **Short component names + variant props** (this proposal) | shadcn, Chakra, Mantine, Slidev, Notion blocks | Terse author syntax. Familiar pattern. Discovery via tooling. | Two namespaces (components + variants) to learn. |
+| **Short layout names + variant props** (this proposal) | shadcn, Chakra, Mantine, Slidev, Notion blocks | Terse author syntax. Familiar pattern. Discovery via tooling. | Two namespaces (layouts + variants) to learn. |
 | Dotted/categorical names (`inventory.grid.cards`) | none in practice — was tried in commit `0ec93da`, reverted | Self-documenting at the call site. | Verbose. Authors learn ~70 path combinations vs ~35 names. Implementation surfaces (e.g. `evidence.canvas.chart.progress` for what used to be `progress`). |
 | Atomic utility classes | Tailwind | Maximal composability. | Wrong layer — Lattice is at the slide level, not the property level. |
 | HTML/JSX components | Spectacle, MDX decks | Slot semantics are explicit. Type-checkable. | Loses the Markdown-first contract. |
@@ -1120,28 +1114,28 @@ discovery story that markdown alone can't provide.
 
 **Shipped on this branch:**
 
-- This document — the canonical four-layer model + component contract.
-- The 7-family taxonomy + 11 forms + 4 substances vocabulary.
-- `lib/layouts/` — 58 manifests + loader + validator + universal-variant tiers. (Original 45 + 5 SPLIT-* + 6 legal-family + journey + post-Phase-5 renames, all promoted to first-class components.)
+- This document — the canonical four-decision model + layout contract.
+- The 7-family taxonomy + 11 frames + 4 content kinds vocabulary.
+- `lib/layouts/` — 58 manifests + loader + validator + universal-variant tiers. (Original 45 + 5 SPLIT-* + 6 legal-family + journey + post-Phase-5 renames, all promoted to first-class layouts.)
 - `tools/new-slide.js` — the scaffolder.
 - `.vscode/lattice.code-snippets` — generated from manifests.
 - `design/design-system.gallery.md` — the slide-rendered demo of this doc.
 - Test scope rename — `test/unit/layouts/` → `test/unit/components/`, with `tools/affected-tests.js` updated to route changes under `lib/layouts/<name>/` to `test:components`.
-- `cards-side` CSS extraction — split out of `cards-grid/styles.css` into its own `lib/layouts/cards-side/styles.css`. Validated by same-sandbox before/after PDF byte-compare on all five decks using either component (0–1 byte drift = pixel-identical).
-- Per-component transform location — every component whose transform exists is now at `lib/layouts/<bucket>/<name>/<name>.transform.js`. The chart-family dispatcher itself lives at `lib/plugins/chart-family/chart-family.dispatch.js` (underscore-prefixed so the component loader and bucket-wide CSS walker both skip it) — bucket-scoped shared infrastructure colocated with the bucket it serves.
-- **`lib/_legacy.css` fully retired.** The 5,938-line monolith was split across 7 phases into 8 new source files (`_root.css`, `_base.css`, `_modifiers.css`, `_syntax-highlight.css`, `_chart-family.css`, `_backgrounds.css`, `_semi-universal.css`, `_diagram-overrides.css`) + 17 component folders. Bundle position of every block preserved to maintain cascade outcomes. See `engineering/decisions/2026-05-16-post-foundation-followups.md` for the open follow-ups (specificity-bump hacks introduced during extraction, @layer activation as the principled retirement path).
+- `cards-side` CSS extraction — split out of `cards-grid/styles.css` into its own `lib/layouts/cards-side/styles.css`. Validated by same-sandbox before/after PDF byte-compare on all five decks using either layout (0–1 byte drift = pixel-identical).
+- Per-layout transform location — every layout whose transform exists is now at `lib/layouts/<bucket>/<name>/<name>.transform.js`. The chart-family dispatcher itself lives at `lib/plugins/chart-family/chart-family.dispatch.js` (underscore-prefixed so the layout loader and bucket-wide CSS walker both skip it) — bucket-scoped shared infrastructure colocated with the bucket it serves.
+- **`lib/_legacy.css` fully retired.** The 5,938-line monolith was split across 7 phases into 8 new source files (`_root.css`, `_base.css`, `_modifiers.css`, `_syntax-highlight.css`, `_chart-family.css`, `_backgrounds.css`, `_semi-universal.css`, `_diagram-overrides.css`) + 17 layout folders. Bundle position of every block preserved to maintain cascade outcomes. See `engineering/decisions/2026-05-16-post-foundation-followups.md` for the open follow-ups (specificity-bump hacks introduced during extraction, @layer activation as the principled retirement path).
 - **`tools/pixel-check.js`** — same-sandbox before/after PDF byte-compare with pdftoppm + ImageMagick pixel-diff fallback for mmdc non-determinism. Built mid-branch; got us through the 30+ extraction commits without a single false-positive regression slipping through.
 
 **Shipped on the bucketed-layout branch (2026-05-18):**
 
-> *Historical snapshot — the counts below (9 buckets, 58 components, 89 gallery
+> *Historical snapshot — the counts below (9 buckets, 58 layouts, 89 gallery
 > pages) are as of that branch. For the live catalog read
 > `dist/docs/layouts.json` `.components` — its length is the count, and there
 > is deliberately no `.count` field (#1594).*
 
 - **Disk reorg into 9 buckets** (anchor, statement, inventory,
   comparison, progression, evidence, imagery + chart, diagram).
-  58 components moved from flat `lib/layouts/<name>/` to
+  58 layouts moved from flat `lib/layouts/<name>/` to
   bucket-nested `lib/layouts/<bucket>/<name>/`. Pixel-validated
   zero drift across all 89 pages of gallery.md against pre-move
   baseline in the same sandbox.
@@ -1149,9 +1143,9 @@ discovery story that markdown alone can't provide.
   `groupByBucket()`, `manifestBucket()` added to `lib/layouts/`.
   `loadAll()` learned the bucket-nested layout; backwards-compatible
   with the flat shape during migration.
-- **Light/dark per-component galleries.** Every `<name>.gallery.pdf`
+- **Light/dark per-layout galleries.** Every `<name>.gallery.pdf`
   renamed to `<name>.gallery.light.pdf`, and a sibling
-  `<name>.gallery.dark.pdf` generated for all 58 components via
+  `<name>.gallery.dark.pdf` generated for all 58 layouts via
   `tools/build-galleries.js` (idempotent `dark` injection into every
   `_class` directive of the gallery source).
 - **Per-bucket survey galleries.** 9 generated `<bucket>.gallery.md`
@@ -1163,7 +1157,7 @@ discovery story that markdown alone can't provide.
   `tools/affected-tests.js` all tolerate both shapes during the
   migration; new collisions (the `diagram` component-name-equals-
   bucket-name case) handled explicitly.
-- **Integration tests.** Each component now asserts BOTH light page
+- **Integration tests.** Each layout now asserts BOTH light page
   count (= manifest formula) AND dark page count (must match light);
   each bucket asserts source-md-matches-manifests AND PDF page count
   = members + 1.
@@ -1174,24 +1168,24 @@ discovery story that markdown alone can't provide.
   in §6.5 but the actual CSS rules for these tiers haven't landed.
 - **Broad `@layer` activation — blocked, not deferred.** The Phase 3.5
   investigation attempted to activate `@layer components` across all
-  component CSS and discovered that a partial activation breaks the
+  layout CSS and discovered that a partial activation breaks the
   cascade: per the CSS spec, unlayered declarations beat layered ones
-  regardless of specificity, so wrapping components but not shared
-  files makes components silently lose to whatever generic shared
+  regardless of specificity, so wrapping layouts but not shared
+  files makes layouts silently lose to whatever generic shared
   rule exists. The full coordinated activation is blocked by the
   `!important` competition between `lib/integrations/markdown-it/scaffold.css`
   and `lib/base/base.variants.css`. Both must stay unlayered for the
   source-order cascade to keep working. See `engineering/cascade.md`
   for the full investigation and what would unblock it.
-- **Modular CSS migration (Phase 4)** — moving component-specific
+- **Modular CSS migration (Phase 4)** — moving layout-specific
   universal-variant rules out of `lib/base/base.modifiers.css` and
-  into each component's `<name>.styles.css`. Originally depended on
+  into each layout's `<name>.styles.css`. Originally depended on
   `@layer` activation; now blocked indefinitely until the
   scaffold-vs-variants `!important` strategy is rewritten.
 
 **Shipped from Phase 3.5 (May 2026 investigation):**
 
-- 7 component-level cascade-workaround `!important` declarations
+- 7 layout-level cascade-workaround `!important` declarations
   retired (in `anchor/title`, `comparison/verdict-grid`,
   `progression/list-criteria` ×2, `progression/list-steps`). Natural
   selector specificity already wins; the `!important` was defensive
@@ -1204,27 +1198,27 @@ discovery story that markdown alone can't provide.
 
 - **Variant proliferation guardrail — doc rule, not a field.**
   When a variant changes the *shape* of the data (not just the
-  visual treatment), it's a separate component. Today
+  visual treatment), it's a separate layout. Today
   `inventory.ledger.bullets` has four sibling variants
   (`def`, `metric`, `spec`, `register`) — all the same flat-list
   shape, only the row layout differs, so they stay as variants.
   Kept as a review rule, not encoded in the manifest, to avoid
   inventing a `dataShape` field before we know we need one. Revisit
   if review judgment starts drifting.
-- **Multi-substance components — `content: "mixed"` on panel
-  forms.** The four-substance plugin contract stays at four. A panel-
-  form component that legitimately combines prose + structure may
+- **Multi-content layouts — `content: "mixed"` on panel
+  frames.** The four-kind content plugin contract stays at four. A panel-
+  frame layout that legitimately combines prose + structure may
   declare `content: "mixed"` in its manifest. The loader allows
-  this only when `form === 'panel'`, or on a component that hosts panes
+  this only when `frame === 'panel'`, or on a layout that hosts panes
   (`columns`, `rows`). `mixed` is not a fifth plugin;
-  it's a declaration that the component composes two existing
+  it's a declaration that the layout composes two existing
   contracts. The two hosts, `columns` and `rows`, are the only
-  components that declare it; the panel form's hatch stays dormant.
+  layouts that declare it; the panel frame's hatch stays dormant.
   See §5.
 
 **Deferred (open questions):**
 
-- Third-party library boundary tightening. The four-substance
+- Third-party library boundary tightening. The four-kind content
   contracts are abstract; the first real integration (D2? Vega-Lite?)
   should be code-reviewed for boundary shape and the contract
   documented per what was learned.

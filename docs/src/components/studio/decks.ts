@@ -1,6 +1,6 @@
 // Demo decks for the Studio prototype. Plain Markdown using shipped Lattice
-// component classes — the Compose preview renders these LIVE through the engine
-// (DeckPreview), so they must be valid deck source authored to each component's
+// layout classes — the Compose preview renders these LIVE through the engine
+// (DeckPreview), so they must be valid deck source authored to each layout's
 // contract (lib/layouts/<bucket>/<name>/<name>.docs.md). Every slide is a real
 // board-grade component — no bare Markdown — so navigating the deck reads like a
 // finished boardroom pack, not notes.

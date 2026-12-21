@@ -1,5 +1,5 @@
 /**
- * Unit tests for the `scene` component transform
+ * Unit tests for the `scene` layout transform
  * (lib/layouts/imagery/scene/scene.transform.js).
  *
  * Contract: `scene` is a faithful mirror of the adaptive `image` layout. A

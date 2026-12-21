@@ -83,11 +83,11 @@ One or two sentences naming the axes the rows below walk.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
 On this layout, modifiers that style the **eyebrow** have no effect: measured by `npm run check:modifier-effects` (`lib/core/modifier-effects.generated.json`).
 
-## Related components
+## Related layouts
 
 - [`split-panel`](../../statement/split-panel/split-panel.docs.md) — the featured element deserves its own colored panel, not a shared background
 - [`list-tabular`](../../inventory/list-tabular/list-tabular.docs.md) — the rows need MORE than four fields, or a header row naming the columns

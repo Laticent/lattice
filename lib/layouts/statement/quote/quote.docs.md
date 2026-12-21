@@ -62,7 +62,7 @@ Use to land a phrase verbatim — customer voice, expert claim, mission statemen
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `bare` — bare
 
@@ -78,9 +78,9 @@ No card, no quotation marks — a plain display-scale line.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`split-panel`](../../statement/split-panel/split-panel.docs.md) — the quote needs implications spelled out alongside it
 - [`content`](../../statement/content/content.docs.md) — the language is paraphrasable — let prose carry it

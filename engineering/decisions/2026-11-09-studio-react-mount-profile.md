@@ -5,7 +5,7 @@ summary: >
   a CPU profile split by React phase. React's three phases are about 0.9 s of the 4.0 s of main-thread work before the
   slide. Half of the render phase is StudioShell's own body (about 270 ms), including a boot-time deck list that
   builds a full index of every saved deck; a further ~110 ms billed to React's renderWithHooks is V8 compiling
-  component code on first call, not hook work (a production trace puts V8 compile at a median 145 ms of the 249 ms
+  layout code on first call, not hook work (a production trace puts V8 compile at a median 145 ms of the 249 ms
   hydration task, and ~1.04 s before the slide in all). Mounted subtrees the phone does not show cost about 70 ms,
   the tooltip wrappers on the icon bar about 25-40 ms, and a forced layout in a ref callback about 45 ms (likely moved,
   not saved). The profile itself changed no shell code. New tool: docs/scripts/react-mount-profile.mjs. A tier-1 checker
@@ -24,16 +24,16 @@ changes no shell code. Each lever below still needs its own measured A/B before 
 ## 1. How it was measured
 
 - **Build.** `LATTICE_REACT_PROFILE=1 npm run build:e2e` (from `docs/`). The flag makes `astro.config.mjs` alias
-  `react-dom/client` to `react-dom/profiling` and turn minification off so components keep their names. A normal build
+  `react-dom/client` to `react-dom/profiling` and turn minification off so layouts keep their names. A normal build
   never sets it and its bytes are unchanged.
 - **Profile.** `docs/scripts/react-mount-profile.mjs` loads `/studio/` on startup-bench's phone profile (390x844, touch,
   4x CPU, 80 ms latency, 6 Mbit/s, a cold context each run), served by `npm run preview:e2e`. Run with
   `CPU=1 RUNS=7 DEPTH=7 MIN_MS=5`. "First slide" is the same signal startup-bench uses: the preview frame holds a
   `.lattice` document.
 - **Render phase, per subtree.** The script installs a small `__REACT_DEVTOOLS_GLOBAL_HOOK__` before any page script.
-  After each commit it adds every fiber that rendered in that commit to each named component above it, using the
+  After each commit it adds every fiber that rendered in that commit to each named layout above it, using the
   fiber's `selfBaseDuration`. It skips subtrees React bailed out of, as React DevTools does. That gives INCL (the whole
-  subtree) and SELF (the component plus the host nodes it renders directly). `selfBaseDuration` times `beginWork` only;
+  subtree) and SELF (the layout plus the host nodes it renders directly). `selfBaseDuration` times `beginWork` only;
   each host node's `completeWork` (creating or claiming its DOM node) is left out. The CPU profile puts that at ~16 ms
   in total, so it does not reorder the rows.
 - **Commit and effects, per caller.** The fiber timings cover only the render phase. A CDP CPU profile (200 µs sampling)
@@ -50,7 +50,7 @@ the slide. The profiling run gave 6,043 ms and 4.03 s. So read the milliseconds 
 spends, and compare rows with each other rather than with Lighthouse. Two overheads were found and removed while
 building the tool:
 
-- React 19.2's profiling build logs every component to Chrome's Performance panel through `console.timeStamp`. That
+- React 19.2's profiling build logs every layout to Chrome's Performance panel through `console.timeStamp`. That
   cost about 290 ms of the passive-effect phase per load, work production never does. The script hides
   `console.timeStamp` before React loads, which turns the logging off.
 - A first version of the walk counted subtrees React had skipped, because a skipped fiber keeps its old "performed
@@ -67,7 +67,7 @@ The CPU profile from navigation to the first slide, median of 7 runs, profiling 
 
 | Bucket | ms |
 |---|---|
-| React render phase (calling components, reconciling) | 661 |
+| React render phase (calling layouts, reconciling) | 661 |
 | React commit phase (DOM writes, layout effects, ref callbacks) | 138 |
 | React passive effects (`useEffect` bodies) | 101 |
 | JavaScript outside any React phase (module evaluation, engine, first-slide render, runtime) | 1,580 |
@@ -91,7 +91,7 @@ StudioShell › `PanelNav` (`docs/src/components/ui/panel.tsx`, the panel contai
 | 1 | **StudioShell's own body** (SELF) | 271 ms | yes | `StudioShell.tsx` |
 | 1a | ↳ boot deck list: `loadDeckList()` → `metaFor` → `buildDeckIndex` for every saved deck | 40-55 ms, ~32 of it `metaFor` | no: `meta` is drawn only in the deck switcher (`StudioShell.tsx:7677`) | `StudioShell.tsx:486`, `studio-store.ts:385` |
 | 1b | ↳ the body itself: ~490 hook call sites (110 `useState`, 105 `useEffect`, 98 `useCallback`, 93 `useRef`, 82 `useMemo`, 3 others) and the JSX. React's own hook bookkeeping is ~20 ms of this | ~48 ms | yes | `StudioShell.tsx` |
-| 1b′ | React's `renderWithHooks` as the leaf frame, render phase (all components, not StudioShell alone). `renderWithHooks` has ~15 lines of its own; this is V8 compiling each component function on first call, which a CPU profile bills to the caller. Confirmed by a trace (§3.1) | ~105-118 ms | n/a | React DOM |
+| 1b′ | React's `renderWithHooks` as the leaf frame, render phase (all layouts, not StudioShell alone). `renderWithHooks` has ~15 lines of its own; this is V8 compiling each layout function on first call, which a CPU profile bills to the caller. Confirmed by a trace (§3.1) | ~105-118 ms | n/a | React DOM |
 | 1c | ↳ `readTargets(source)` memo | ~12 ms | n/a | `StudioShell.tsx:1692` |
 | 1d | ↳ `unknownComponents(source, lintKnown)`, computed twice by two memos | ~6 ms | n/a | `StudioShell.tsx:2120-2121` |
 | 1e | ↳ `loadCheckpoints(loadBootDeck().id)` (`loadBootDeck` runs three times at boot) | ~4 ms | n/a | `StudioShell.tsx:493,495,1240` |
@@ -192,7 +192,7 @@ focus, which a keyboard and a screen reader's programmatic focus follow; VoiceOv
 
 **What changed.** `loadDeckList` (`studio-store.ts`) no longer carries a `meta` label, and its `slides` are split on
 first read rather than when the list loads. The switcher asks `deckMetaFor(id)` per row when it opens, through a small
-`DeckSwitcherMeta` component, and `deckSourceFor(deck)` gives a row's source without splitting it to join it again.
+`DeckSwitcherMeta` layout, and `deckSourceFor(deck)` gives a row's source without splitting it to join it again.
 `StudioDeck` loses its `meta` field.
 
 **What the profile found, which corrects §3 row 1a.** The ~32 ms that row billed to `metaFor` is mostly the

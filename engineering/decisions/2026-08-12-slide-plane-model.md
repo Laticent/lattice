@@ -58,10 +58,10 @@ is where an earlier draft's "56" came from), on this ladder:
 
 ```
 -1     watermark ghost
- 0     finish backdrop · finish mark · image panel · component internals
- 1     divider numeral · component connectors/rails
+ 0     finish backdrop · finish mark · image panel · layout internals
+ 1     divider numeral · layout connectors/rails
  2     content under a finish · chrome under a finish · focus promotion
- 3     progress rail · component internals (scene, chart-family)
+ 3     progress rail · layout internals (scene, chart-family)
 50     overflow tab · illegible tab · fix-me tab
 100    status stamps (CONFIDENTIAL / DRAFT / …)
 2147483000  the fluid-view toggle
@@ -69,14 +69,14 @@ is where an earlier draft's "56" came from), on this ladder:
 
 Three things are wrong with that list, and they are different problems.
 
-**1. Slide planes and component internals share one number line.** `scene`
+**1. Slide planes and layout internals share one number line.** `scene`
 declares `z-index: 3` for an internal element; the progress rail Tile declares
 `z-index: 3` as a chrome plane. They mean unrelated things. They only stay apart
 when something happens to isolate them — see below.
 
 **2. Chrome and content are the same plane.** `base.finish.css` puts every
 non-backdrop child at `z-index: 2` in one sweep. The masthead, the stage, the
-footer and the author's component all land together. Nothing expresses that
+footer and the author's layout all land together. Nothing expresses that
 chrome is *above* content, which is precisely what plane 3 exists to say.
 
 **3. The alarm ladder is magic.** 50 for the three authoring tabs, 100 for the
@@ -99,11 +99,11 @@ HTML output, computed styles read in Chromium 131:
 
 Read those rows together and the flatness is explained:
 
-- **A component's internal stacking is contained only if the deck uses a finish.**
+- **A layout's internal stacking is contained only if the deck uses a finish.**
   Turn a finish on and `.cell-stage` earns a z-index, becomes a context, and traps
-  the component's internals. Turn it off and those same internals compare directly
+  the layout's internals. Turn it off and those same internals compare directly
   against the slide's chrome. A deck-wide cosmetic setting silently changes what
-  a component's `z-index: 3` competes with.
+  a layout's `z-index: 3` competes with.
 - **A sovereign frame has no context at all.** `section.form { isolation: isolate }`
   (`lib/forms/cell/stage/stage.css`) is the main thing creating one — `section.image` and
   `section.scene` declare it for themselves too — and
@@ -132,7 +132,7 @@ section { isolation: isolate; }   /* lib/base/base.elements.css */
 ```
 
 One line, no exceptions, no class gate — declared on the bare `section` so a sovereign
-frame cannot miss it. (The theme prefixer emits it as `article.lattice > section`.) Every
+frame cannot miss it. (The palette prefixer emits it as `article.lattice > section`.) Every
 plane number below then means the same thing on every slide, and nothing on a slide can be
 ordered against anything off it.
 
@@ -143,7 +143,7 @@ carries **no** z-index, which was the opposite of this note's first draft — se
 that did not survive contact*.
 
 Containment comes from arithmetic instead: the local band `0–9` is the content plane's
-interior, which is why the gap up to `--z-chrome` is 30 and not 1. A component's
+interior, which is why the gap up to `--z-chrome` is 30 and not 1. A layout's
 internals sit above atmosphere (−1) and below chrome (30) by construction, so nothing has
 to isolate them for them to be ordered correctly.
 
@@ -164,7 +164,7 @@ is made:
 **The signs are the design.** A negative-z child paints at step 3 of the painting
 algorithm — after the section's own background, before every in-flow descendant — so the
 author's markup floats above the canvas and the atmosphere *without declaring anything*.
-The stage Cell carries no z-index; neither does a component's DOM. Only the things that
+The stage Cell carries no z-index; neither does a layout's DOM. Only the things that
 must rise above the words pay for a declaration.
 
 That is not the scale this note first proposed, and the correction is recorded below
@@ -181,7 +181,7 @@ Plus two rules that are part of the model, not decoration:
 
 - **Local band 0–9.** The dividing line is whether an element can be a **direct child
   of `section`**. If it can, it sits on a plane and names it. If it can't — a
-  component's internals, a `.lat-focus` row inside the stage — it uses 0–9 and nothing
+  layout's internals, a `.lat-focus` row inside the stage — it uses 0–9 and nothing
   else, and the gap between content and chrome is what keeps it honest.
 - **Viewer chrome is not a slide plane.** `#lattice-fluid-toggle` and the exported
   player's bar live in the *document*, above the entire deck. They keep their own
@@ -230,7 +230,7 @@ catches it. Two things had to be fixed for it to be true rather than merely gree
 The scale above is the second one. The first ran **entirely positive** — canvas 0,
 atmosphere 10, content 20 — and lifted the content onto its plane with a blanket
 `section > * { z-index: var(--z-content) }`, plus `isolation: isolate` on the stage Cell to
-contain a component's internals. It was coherent, it passed every gate, the whole unit
+contain a layout's internals. It was coherent, it passed every gate, the whole unit
 tests and the 472-test integration tier, and the invariant test asserted exactly what it
 was supposed to. **A corpus A/B against the pre-change render is what found it.**
 
@@ -376,7 +376,7 @@ Verified on real renders (HARD RULE #23), not inferred:
   `build:check` and `check:ownership` green.
 
 **What it changes on the canonical corpus: nothing.** `test/integration/baseline-decks/gallery.md`
-is 117 pages and exercises every component bucket. Rendered from a worktree at the branch
+is 117 pages and exercises every layout bucket. Rendered from a worktree at the branch
 point and from this branch, then diffed page by page with **`pdftocairo`**: **zero
 differing pages.**
 
@@ -502,7 +502,7 @@ and reproduces perfectly. A second opinion from the same tool is not a second op
   render paths, and it moves what the overflow probe and autosplit measure, which is a
   protected surface. Considered and deferred with the human; the token model does not
   preclude it later.
-- **Retrofit every component's internal z-index in the same branch.** Unnecessary: all 33
+- **Retrofit every layout's internal z-index in the same branch.** Unnecessary: all 33
   bare values left in engine CSS are already inside the local band, and the GAP between
   atmosphere (-1) and chrome (30) is what contains them — not isolation, which the shipped
   model deliberately does not use below the section. Pulling them in would have been churn

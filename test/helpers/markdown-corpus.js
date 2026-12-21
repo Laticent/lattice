@@ -1,6 +1,6 @@
 /**
  * The repo's Markdown corpus for differential tests: every `.md` under the demo decks, the baseline decks, the
- * component roots (the plugins' chart kinds included) and design/. A reader rewritten for speed is held to its old
+ * layout roots (the plugins' chart kinds included) and design/. A reader rewritten for speed is held to its old
  * form over these files (test/unit/authoring/class-comment-strip.test.js, test/unit/core/prose-words.test.js).
  */
 const fs = require('node:fs');

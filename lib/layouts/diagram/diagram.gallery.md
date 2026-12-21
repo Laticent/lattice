@@ -23,7 +23,7 @@ One product told two ways: the chart family plots its data, this deck maps its s
 - Let the diagram own at least half the slide
   - If the heading dominates and the graph is a sidebar, it is a prose slide with a picture.
 - The palette drives every stroke automatically
-  - Mermaid pre-renders to SVG with theme tokens injected — dark and accent variants come free.
+  - Mermaid pre-renders to SVG with palette tokens injected — dark and accent variants come free.
 - Quantitative shapes defer to charts
   - Plans, proportions, positions, boards, and state machines each have a native chart — the last slide maps them.
 
@@ -394,16 +394,16 @@ gitGraph
 
 ---
 
-<!-- @meta{layout=table, footer=synergy · prefer the native component} -->
+<!-- @meta{layout=table, footer=synergy · prefer the native layout} -->
 
 
 `The chart handoff`
 
 ## When the shape is quantitative, use a native chart.
 
-These shapes exist as both a Mermaid diagram and a native SVG-kernel component. Prefer the native one — it is themeable through tokens, lighter (no external renderer), and export-clean.
+These shapes exist as both a Mermaid diagram and a native SVG-kernel layout. Prefer the native one — it is themeable through tokens, lighter (no external renderer), and export-clean.
 
-| When you have… | Mermaid would draw | Prefer this native component |
+| When you have… | Mermaid would draw | Prefer this native layout |
 | --- | --- | --- |
 | A dated plan or sequence of moments | gantt, timeline, journey | `gantt` · `timeline-list` · `roadmap` · `journey` |
 | A proportion or a position on axes | pie, quadrant, radar | `piechart` · `quadrant` · `radar` |

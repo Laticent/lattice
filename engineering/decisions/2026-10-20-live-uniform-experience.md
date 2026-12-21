@@ -4,7 +4,7 @@ summary: >
   Feedback on Live: it syncs the editor and preview but not Coach, the AI chat, open panels,
   Present or anyone's actions. An audit of what a session shares found a sharper problem first:
   two members can see DIFFERENT slides, because an un-themed deck renders in each viewer's own
-  site palette and mode, and the host's saved themes, finishes and components never reach a
+  site palette and mode, and the host's saved palettes, finishes and layouts never reach a
   guest. Proposed: five tiers of Studio state (deck truth, activity, follow, shared on purpose,
   never), sync the meaning of an action rather than the click, and a safety model where the
   RECEIVER decides and every message type has a named sender. Present together is host-started
@@ -70,20 +70,20 @@ steps (its source is in PR #2810's comments). The host ran Indaco dark, the gues
 replaced its deck with a two-slide deck with no `theme:` line before starting the session. After
 the guest was admitted the editor text was identical on both sides, and the preview frames read:
 
-| Member | Site palette, mode | Slide frame's theme | Slide background | Text color |
+| Member | Site palette, mode | Slide frame's palette | Slide background | Text color |
 |---|---|---|---|---|
 | Host | indaco, dark | `indaco-dark` | `rgb(0, 29, 51)` | `rgb(203, 217, 232)` |
 | Guest | cuoio, light | `cuoio` | `rgb(250, 247, 242)` | `rgb(107, 93, 79)` |
 
-Items 2 and 3 are confirmed by reading only: reproducing them needs a saved theme in the host's
+Items 2 and 3 are confirmed by reading only: reproducing them needs a saved palette in the host's
 Library, which slice 1b's test sets up.
 
 1. **An un-themed deck renders in each viewer's own look.** `resolveDeckTheme` falls back to
    `sitePalette` and `siteMode` when the deck names no `theme:` (`StudioShell.tsx:3652-3669`).
    Those come from each browser's `localStorage` (`:921-923`) and `data-mode` (`:3633`). A host
    in Indaco dark and a guest in Cuoio light see two different decks.
-2. **The deck's Library dependencies stay behind.** A deck whose `theme:` names a saved theme
-   resolves its CSS from `savedThemes` (`StudioShell.tsx:3662`); saved components and finishes
+2. **The deck's Library dependencies stay behind.** A deck whose `theme:` names a saved palette
+   resolves its CSS from `savedThemes` (`StudioShell.tsx:3662`); saved layouts and finishes
    resolve the same way. A guest has none of the host's records, so those slides fall back.
    The `.lattice` file already solves this for export: `deckPackages` (`StudioShell.tsx:3674`)
    collects the records the deck uses. Live does not send them.
@@ -101,7 +101,7 @@ moves people who did not ask to move. So every piece of state gets exactly one t
 
 | Tier | Rule | Members |
 |---|---|---|
-| **1. Deck truth** | Identical for everyone; no opt-out | Source (done); the session's look (§5.1); the saved themes and finishes the deck uses |
+| **1. Deck truth** | Identical for everyone; no opt-out | Source (done); the session's look (§5.1); the saved palettes and finishes the deck uses |
 | **2. Activity** | Everyone can see it; it moves no one; withholdable like the cursor | Panel open ("in Coach"), view, presenting, the Coach card they read, "asking the AI", pointer (§7.6) |
 | **3. Follow** | You opt in to mirror one person | Slide, panel, view, the Slide and Deck settings panels and their section, and the leader's Present (amended 2026-10-21, `2026-10-21-follow-over-tavola.md`). A settings row the leader is in is *marked* on your screen, never filled with their value |
 | **4. Room events** | Started by the host (or a member the host allows); every idle member joins; anyone can leave | Present together (§7.2), Show me (§7.5) |
@@ -117,20 +117,20 @@ an earlier answer, only the final one is listed, with what changed.
 
 1. **The session's look is frozen when sharing starts.** The host's resolved palette and mode
    at that moment become the look of an un-themed deck for every member, and they survive a host
-   drop and a takeover (design note §12.1). A built-in palette travels by name. A saved theme
+   drop and a takeover (design note §12.1). A built-in palette travels by name. A saved palette
    used as the host's site palette is a Library record the deck does not use, so the host is
-   asked first: "Share your theme Acme Brand so everyone sees the same deck?" If they decline,
-   members use the default palette. The frozen mode also applies to a deck that names a theme but
+   asked first: "Share your palette Acme Brand so everyone sees the same deck?" If they decline,
+   members use the default palette. The frozen mode also applies to a deck that names a palette but
    pins no mode. Each member's Studio chrome keeps their own palette, and exports are unchanged:
    a member's PDF or PPTX renders as it would outside the session. Nothing is written into the
-   deck. Since slice 1b the host is asked (§7.1): the saved theme is listed in the Live panel with
+   deck. Since slice 1b the host is asked (§7.1): the saved palette is listed in the Live panel with
    a Share button until the host shares it. *(Round 1 said "the host's look"; the trio showed it leaked a record
    and flipped on a takeover.)*
-2. **Library dependencies: CSS arrives, code waits.** Saved themes and finishes the deck uses
+2. **Library dependencies: CSS arrives, code waits.** Saved palettes and finishes the deck uses
    travel as the same records `deckPackages` builds. Each goes through the existing import gate
    (`refuseImportedTheme`, `import-gate.ts:97`) on receipt, then `sanitizeStyleText` (HARD RULE
    #22). `sanitizeStyleText` alone is not enough: by its own docblock it lets a stylesheet fetch
-   (`lib/core/sanitize-style-text.mjs:33-37`). A component with `transform.js` is code from
+   (`lib/core/sanitize-style-text.mjs:33-37`). A layout with `transform.js` is code from
    another person (`2026-10-16-npm-plugin-threat-model.md`): it falls back with a label in the
    first build, and a session-only trust set keyed by the package's SHA-256 comes later. It
    does not reuse the door approvals, which persist in `localStorage` by name
@@ -195,7 +195,7 @@ holds against a hostile peer, including the host.
    exception, as today: a guest's linked copy is saved, design note §5.5.)
 6. **Nothing leaves your Library because of what a peer typed.** The host sends only the records
    the deck used when sharing started (the baseline). A record a peer's edit newly names asks the
-   host first: "Amina's edit uses your saved theme 'Acme Brand' — share it?" The baseline is kept
+   host first: "Amina's edit uses your saved palette 'Acme Brand' — share it?" The baseline is kept
    in the host's sealed save and handed to the heir, so a reload or a takeover cannot recompute it
    from a deck an attacker shaped; an heir starts from an empty baseline for its own records. The
    guard covers every name the host's browser resolves from local storage, not only the three in
@@ -232,8 +232,8 @@ gets the same look. The lobby names the frozen look, never the host's palette of
 `LiveCollab.look` carries it to `StudioShell.tsx`, whose `preview` uses it in place of the
 browser's palette and mode on every in-app deck surface (the focused preview, the map, Present,
 the pickers, Read); `ownPreview`, without the look, feeds the Share sheet and the `.lattice`
-packages, so export bytes do not change. The host is told a saved theme is not shared only when
-the deck names no theme of its own.
+packages, so export bytes do not change. The host is told a saved palette is not shared only when
+the deck names no palette of its own.
 
 Measured on real headless Chromium browsers, the real transport and WebRTC (2026-10-20, scripts in
 PR #2810's comments). Steady state, two members: both slide frames read `indaco-dark`, background
@@ -241,46 +241,46 @@ PR #2810's comments). Steady state, two members: both slide frames read `indaco-
 site looks (indaco/dark host, cuoio/light, onyx/light, and a newcomer in cuoio/light): every frame
 read `indaco-dark` before the host's tab closed, after the heir took over (about 42 s later), and
 on the newcomer the heir admitted. The independent checker (tier 1) found five defects, all fixed
-with tests: exports followed the session look (a saved-theme host's PDF lost its theme); an heir
+with tests: exports followed the session look (a saved-theme host's PDF lost its palette); an heir
 holding no look re-froze its own palette on a reload; the host notice fired when the deck named a
-theme; the lobby named the host's palette of the moment; and the docs said "no `theme:`" where
+palette; the lobby named the host's palette of the moment; and the docs said "no `theme:`" where
 the frozen mode applies to any deck that pins no mode. Known and left: the preview renders once
 in the member's own look before the session's applies (one extra frame, `sessionLook` state copied
 in an effect).
 
 **1b as built (2026-10-20).** The host's Studio passes the controller its own records the deck uses
-(`LiveDeps.records`: saved theme CSS, saved finish recipes, custom component names, from the same
+(`LiveDeps.records`: saved palette CSS, saved finish recipes, custom layout names, from the same
 `deckPackages` a `.lattice` file carries) and its saved site palette (`siteTheme`). The controller
 shares a record only when its key (`t:`, `f:`, `c:` and a name) is in the host's shared set: the
 deck's records when sharing started, plus each one the host shares from the Live panel. The panel
 lists every record the deck uses that the session does not have ("Not shared yet", with a Share
-button each, "Share name" for a component), and the list stays until it is shared, so a missed
+button each, "Share name" for a layout), and the list stays until it is shared, so a missed
 prompt never leaves a silent difference. A toast points at it once per record and says whether this
 browser or someone else made the edit. A saved site palette is listed as the session look; sharing
-it captures the theme (`lookTheme`), so the host changing its site palette later never takes it from
+it captures the palette (`lookTheme`), so the host changing its site palette later never takes it from
 the others, and the sealed host save keeps it, the shared set and the look. An heir relays the
 records it received and shares none of its own without a yes. A member takes a `records` post only
-from the host: themes pass `THEME_NAME`, the shipped names, a 128 K-character cap (768 K for all of
-them, so a message stays under 4 MB) and `refuseImportedTheme`, with each verdict cached so a theme
+from the host: palettes pass `THEME_NAME`, the shipped names, a 128 K-character cap (768 K for all of
+them, so a message stays under 4 MB) and `refuseImportedTheme`, with each verdict cached so a palette
 sent again is not checked again; finishes pass `FINISH_NAME` and the shipped finish names and are
-rebuilt with `coerceRecipe` and `generateFinishCss`; component names join the member's lint and
+rebuilt with `coerceRecipe` and `generateFinishCss`; layout names join the member's lint and
 Coach vocabulary, so nobody's editor offers to "fix" the host's class. A newer message stops an older
-check at the next theme. Everything is held in memory. `StudioShell.tsx` renders with the records
+check at the next palette. Everything is held in memory. `StudioShell.tsx` renders with the records
 (`renderThemes`, `renderFinishes`, the finish class, the lint vocabulary) while the Share sheet and the
 `.lattice` packages read only this browser's Library (`ownPreview`, `ownFinishClass`,
 `ownFinishExtraCss`, `exportExtraCss`), so export bytes do not change.
 
 Measured on real headless Chromium browsers, the real transport and WebRTC (scripts in PR #2810's
-comments). A host with a saved theme `acme-brand` (Onyx renamed) and a saved finish `linen` shared a
+comments). A host with a saved palette `acme-brand` (Onyx renamed) and a saved finish `linen` shared a
 deck naming both with a guest whose Library was empty and whose site was Cuoio light: both slide
-frames read theme `acme-brand`, background `rgb(255, 255, 255)`, class `finish finish-linen`, and the
+frames read palette `acme-brand`, background `rgb(255, 255, 255)`, class `finish finish-linen`, and the
 guest's Library was still empty afterward. A host whose site palette was `acme-brand`, on an
 un-themed deck: both frames read `cuoio-dark` (the default, in the host's dark mode) before Share and
 `acme-brand` after, and the panel's list emptied. The list rendered at 1440, 820 and 390 px. The
 adversarial trio (2026-10-20) found, and the commit fixes with tests: a test the first cut broke;
-component names sent without consent, so an editor could probe the host's Library; the shared site
-theme dropping out when the host changed its site palette; a reload losing the look before the
-Library loaded; shipped finish names accepted; a refused theme re-checked on every message; prompts
+layout names sent without consent, so an editor could probe the host's Library; the shared site
+palette dropping out when the host changed its site palette; a reload losing the look before the
+Library loaded; shipped finish names accepted; a refused palette re-checked on every message; prompts
 lost when one toast replaced another; and records re-sent on every keystroke. Held: no peer content
 reaches a document except through the existing style sinks, which run `sanitizeStyleText`; records
 are taken only from the host; members' exports and Library are unchanged.
@@ -673,8 +673,8 @@ trio (HARD RULE #25, `engineering/orchestration.md` tier 2).
 
 | # | Slice | Done when | Verify |
 |---|---|---|---|
-| 1a | The frozen look (§5.1) | The §3 reproduction, re-run, shows the same theme on both sides; two real browsers with different palettes and modes render pixel-equal previews of an un-themed deck, through a host drop and a takeover | Tier 1 checker; two-browser screenshots |
-| 1b | Library records (§5.2, §6 rules 5, 6, 8) | A deck using a saved theme and finish renders pixel-equal; a guest who types a new private name gets nothing until the host agrees; code components fall back with a label | Adversarial trio; two-browser screenshots |
+| 1a | The frozen look (§5.1) | The §3 reproduction, re-run, shows the same palette on both sides; two real browsers with different palettes and modes render pixel-equal previews of an un-themed deck, through a host drop and a takeover | Tier 1 checker; two-browser screenshots |
+| 1b | Library records (§5.2, §6 rules 5, 6, 8) | A deck using a saved palette and finish renders pixel-equal; a guest who types a new private name gets nothing until the host agrees; code layouts fall back with a label | Adversarial trio; two-browser screenshots |
 | 2 | Activity, wide Follow, pointers, sender rules and allowlist (§6, §7.6) | Rows show panel, view and presenting; Following mirrors them on desktop and follows the slide elsewhere; pointers draw at 1440/820/390; a forged post from the wrong sender or outside the allowlist does nothing | Adversarial trio; a test that replays forged posts; two-browser screenshots at three widths |
 | 3 | Present together and narration (§7.2–7.3) | Host starts it; idle members join, a typist gets a toast; keys stay inert until clicked; the call mix and direct clips work; no member calls TTS | Adversarial trio; two-browser recording at phone and desktop width; the call mix measured on a real call. Needs 2704 first |
 | 4 | Show me on every screen (§7.5) | A tour started by one member plays on every screen at once, and the shared deck is byte-identical afterward | Tier 1 checker; two-browser recording |
@@ -699,7 +699,7 @@ index drifts on heading-split decks (2704). Each led to a change in §5 or §7.
 It found: an editor could make the presenter pay for narration by churning text (§6 rule 7); a
 4 MB clip can decode to about 800 MB, and `maxReceiveBytes` is unset (rule 8); Present opened by a
 peer turns a typist's keys into fullscreen and window opens (§7.2); `sanitizeStyleText` lets a
-peer's theme fetch (§5.2); the rule 6 baseline did not survive a reload or a takeover, and missed
+peer's palette fetch (§5.2); the rule 6 baseline did not survive a reload or a takeover, and missed
 photos, plugins and code packages; serving clips by text key would leak other decks; labels and
 names could be spoofed (rule 9); Vetrina cues scroll the page (§7.6). Held: posts from strangers
 and removed members are dropped, viewers' document updates are dropped, a peer cannot post under
@@ -731,7 +731,7 @@ Still unverified:
 - Safari itself and a real iPhone.
 
 - §3 item 1 is reproduced on two real Chromium browsers (§3). Items 2 and 3 are read from code
-  only; slice 1b's test reproduces them with a saved theme.
+  only; slice 1b's test reproduces them with a saved palette.
 - The call mix (§7.3), the iPhone tap (§7.2), and a Present opened by a room event on a phone have
   not run on a real device.
 - The slice 3 call-mix runs used scratch scripts and a test tone on the narration stage. Narration for members off
@@ -758,18 +758,18 @@ Still unverified:
   playback, so a presenter who pauses does not pause a member, a replay of the same slide is not replayed, and
   a member re-syncs at slides, not at sentences, and a member who keeps their own key is never billed (a follower's warm-ahead is off, and its voice is muted unless it listens to the room); the greeting and closing are not narrated to members; a presenter
   who changes voice mid-run is heard in the old voice on slides a member revisits; two browsers must derive the
-  same spoken text from the frozen deck (a locally missing theme can split it).
-- The red team's findings on keys (§7.2), theme fetches (§5.2) and scrolling (§7.6) are reasoned
+  same spoken text from the frozen deck (a locally missing palette can split it).
+- The red team's findings on keys (§7.2), palette fetches (§5.2) and scrolling (§7.6) are reasoned
   from code, not run in a browser.
 - Sending a deck's Library records costs bandwidth once per join; not measured.
 - An heir holds the records it relays in memory only, so an heir that reloads has none to relay and
   its newcomers see fallbacks; members already in keep theirs.
 - Read · Article renders the session's records like every in-app surface, so printing it from the
-  browser carries the host's theme, unlike an export. Left as is: it is a reading view, not an
+  browser carries the host's palette, unlike an export. Left as is: it is a reading view, not an
   export, and the exports are what §5.1 keeps to each member's own Library.
 - A shared AI turn stays in the session's chat like any line: it is kept in the host's sealed save
   and handed to people who join later. Sharing it cannot be undone.
 - Show me together (slice 4) has not run on a real phone, only at phone width in Chromium.
 - The away-queue for comment actions is read from code, not run: the harness has no way to make the host
   briefly absent.
-- Custom components still fall back (their code is not shared); a member is told once, by name.
+- Custom layouts still fall back (their code is not shared); a member is told once, by name.

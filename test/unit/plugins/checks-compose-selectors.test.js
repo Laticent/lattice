@@ -1,10 +1,10 @@
 /**
- * The components that CONTAIN a check style it through the composer's markup: obligation-matrix
+ * The layouts that CONTAIN a check style it through the composer's markup: obligation-matrix
  * heat grounds a `pills` cell by `td:has(> .lat-pill > .lat-pill-lead > .state.X)`, verdict-grid
  * strikes a `[/]` criterion by `.lat-pill:has(> .lat-pill-lead > .lat-state.skip)`, and pricing lays
  * a feature out as a row by `li:has(> .lat-state:first-child)`. A `:has()` that stops matching fails
  * SILENTLY (the cell just loses its ground; engineering/decisions/2026-10-18-checks.md §17 lost every
- * heat ground this way once), so this pins each component's selector, read from its own stylesheet,
+ * heat ground this way once), so this pins each layout's selector, read from its own stylesheet,
  * to what lib/plugins/checks/shared/compose.js actually writes, on both of its paths.
  */
 const { test, describe } = require('node:test');

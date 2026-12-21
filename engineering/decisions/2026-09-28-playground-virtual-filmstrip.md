@@ -82,7 +82,7 @@ slide mounted later needs nothing more: the runtime checks for a sketch slide on
 The rows that got worse are reading-speed scroll at 4x — the 58-slide deck (p95 33 → 67ms) and,
 less, the 522-slide one (67 → 83ms): the fully mounted deck paid for every slide up front (a 15s
 load task on the 58-slide deck) and scrolled for free, and the virtual one pays as slides arrive. Its worst frame is the first render of a Mermaid diagram scrolling into view: the
-runtime's theme reader forces one style recalculation per token, 166 of them, per diagram group
+runtime's palette reader forces one style recalculation per token, 166 of them, per diagram group
 (`openSectionReader` in `lib/runtime/index.js`). A remount replays from the SVG cache, so each
 diagram pays once. That reader is shared with the Studio and is logged as a follow-up rather than
 widened into this change.
@@ -90,7 +90,7 @@ widened into this change.
 ## 2. The newcomer bake
 
 **The problem.** A first-time visitor saw an empty pane for as long as it took to download ~70 page
-chunks, the engine, the theme CSS and the runtime, render, and fit — 1.4s on a fast desktop link,
+chunks, the engine, the palette CSS and the runtime, render, and fit — 1.4s on a fast desktop link,
 5.9s on fast 4G at 4x CPU.
 
 **What the Studio learned.** It shipped a build-time welcome slide and retired it
@@ -99,7 +99,7 @@ in its own coordinates, and the edge between them was a seam.
 
 **The design.** The bake is not a second surface. `docs/scripts/bake-newcomer-frame.mjs` runs after
 `astro build` and produces the document the app's own first render would write for a first-time
-visitor — the first component's walk, default palette, one file per mode — by running the page's own
+visitor — the first layout's walk, default palette, one file per mode — by running the page's own
 modules: the engine bundle the browser loads (in jsdom), and the bridge, plan reader and
 `renderDeck` (through Vite's SSR loader). It embeds the render state `renderDeck` keeps after writing
 (`#pg-bake`: signature, restyle key, section list). The page's head decides, from the same boot
@@ -107,7 +107,7 @@ resolution it already makes, whether the boot will show exactly that deck; if so
 at once, and the body writes it into the preview iframe as `srcdoc` the moment the iframe exists. The app's first render then **adopts** it
 (`newcomer-bake.ts`): it takes the embedded state and renders as an ordinary patch. A current bake
 changes nothing; a stale one is patched or restyled in place. What forces a new document is what
-forces one on any render — a changed slide size, a theme change on a deck with a Mermaid diagram, a
+forces one on any render — a changed slide size, a palette change on a deck with a Mermaid diagram, a
 change in which heavy assets the deck needs — and then the app hides the frame before writing it.
 
 Details that each came from a measurement:
@@ -161,7 +161,7 @@ app goes live, and the frame still holds the baked document afterwards
 ### Warmed from the home page
 
 `<PlaygroundWarm>` on the home page (`src/lib/prefetch-engine.ts` `warmPlayground`) prefetches the
-bake for the reader's mode and the theme sheets, under the same connection policy as the engine
+bake for the reader's mode and the palette sheets, under the same connection policy as the engine
 warm beside it (nothing under Save-Data or on 2G, on intent over 3G). A speculation rule prefetches
 the Playground document on hover. Measured — `playground-bench.mjs journey`: land on home, dwell 5s, hover the
 Playground link, click; click → first slide visible, over HTTP/2:
@@ -194,12 +194,12 @@ slow-4G trace, font requests fell from 20 to 10 and the app went interactive 2.2
 
 ## What this does not do
 
-- **Mermaid first render** — see §1. Follow-up: batch the theme reader's probes into one recalc.
-- **The bake duplicates the theme CSS** the app then fetches for its engine (~100KB gzipped, once).
+- **Mermaid first render** — see §1. Follow-up: batch the palette reader's probes into one recalc.
+- **The bake duplicates the palette CSS** the app then fetches for its engine (~100KB gzipped, once).
   Reading it back out of the baked document would couple the app to the builder's output shape.
 - **The page HTML is 130KB gzipped**, most of it the island's catalog props, so on slow 4G nothing in
   the frame can start before ~4.2s. Moving the catalog out of the HTML is a separate change.
-- **Only the newcomer's deck is baked** — the first component, default palette. A returning visitor
+- **Only the newcomer's deck is baked** — the first layout, default palette. A returning visitor
   keeps the snapshot replay (`snapshot-cache.js`).
 - **Safari and Firefox have no `navigator.connection`**, so the constrained-link gate cannot see a
   slow iPhone link and the bake runs there. The measured cost of that case is ~1s later on slow 4G

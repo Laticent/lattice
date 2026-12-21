@@ -51,7 +51,7 @@ A heatmap and a `map` encode the same thing — one continuous value as one inte
 
 ## The ramp is five stops, so the number can sit on it.
 
-Text on a colored fill is the one placement this family will not otherwise guarantee. The first cut printed the value on a **continuous** ramp and flipped its ink at one crossover — measured across all **33 palettes**, that leaves **318 cells** below AA, worst `2.60:1`. The fix is to stop asking for an exception: quantize. Five chosen stops means five fills to solve an ink against, and we choose which five — so the ramp steps *over* the band where no ink of any color reaches `4.5:1`. Each theme carries its own five inks, solved against the fill each stop actually paints.
+Text on a colored fill is the one placement this family will not otherwise guarantee. The first cut printed the value on a **continuous** ramp and flipped its ink at one crossover — measured across all **33 palettes**, that leaves **318 cells** below AA, worst `2.60:1`. The fix is to stop asking for an exception: quantize. Five chosen stops means five fills to solve an ink against, and we choose which five — so the ramp steps *over* the band where no ink of any color reaches `4.5:1`. Each palette carries its own five inks, solved against the fill each stop actually paints.
 
 ---
 

@@ -139,7 +139,7 @@ and a bare word is read as the first type in that list that accepts its spelling
 
 ### Binding a record to a slot's schema
 
-A slot declares its parameters in the component manifest:
+A slot declares its parameters in the layout manifest:
 
 ```json
 "segno": {
@@ -816,7 +816,7 @@ its own mark and palette.
 | 0 | This note, confirmed | with phase 1 |
 | 1 | The Segno engine, the notation grammar, schema binding, aliases and shortcuts, typed output and diagnostics; unit tests, fuzz and the scaling ladder; the `/segno` page and mark. No Lattice wiring. | one |
 | 1b | `greedy()`, `until()`, per-grammar `maxDepth` (decision 21) | one |
-| 2 | Lattice on Segno: the 27 slot schemas plus sparks (row 28, decision 19) in the manifests, binding straight off the flat tree, the dispatcher, lint rules (including per-deck alias consistency), a codemod over every shipped deck and doc, the old parsers deleted, component docs updated, a `**Breaking:**` changelog fragment | one |
+| 2 | Lattice on Segno: the 27 slot schemas plus sparks (row 28, decision 19) in the manifests, binding straight off the flat tree, the dispatcher, lint rules (including per-deck alias consistency), a codemod over every shipped deck and doc, the old parsers deleted, layout docs updated, a `**Breaking:**` changelog fragment | one |
 | 3a | `attempt()` in both runtimes, and the flowchart-row grammar that uses it, in the bake-off (§ Flowchart rows need a bounded attempt, "Built") | #2519's follow-up |
 | 3b | Flowchart rows on Segno: `splitRow` walks a parser generated from 3a's row grammar, and the hand-written scan is deleted (§ Phase 3b as built) | #2545 |
 | 3 | The remaining list-text grammars: leading markers, the matrix-grid cell, `_track` (§ Phase 3 as built: list text) | this PR |
@@ -833,7 +833,7 @@ before merge: Lattice is not GA, so once our own decks were converted nothing ne
 spellings again (owner, 2026-10-05). It is in the branch history if that ever changes.
 
 **Where each slot lives.** A slot that works in any prose is a CORE slot in `lib/core/segno-slots.js`
-(`point`, `state`, `pill`, `spark`). A slot one component owns is declared in its manifest's `segno`
+(`point`, `state`, `pill`, `spark`). A slot one layout owns is declared in its manifest's `segno`
 field (`journey.step`, `flowchart.style`); the build compiles it, so a slot Segno refuses fails the build.
 The rest are one-word readers built in a shared `lib/core` kernel from Segno's types: `gantt-pill.js`,
 `cell-note.js`, `chart-status.js`, `kanban-sizes.js`, the waterfall markers and the QR
@@ -862,10 +862,10 @@ reads the slot.
   The key's words drop their colons (`{dotted, Informal}`), and a channel color is `fill=c3`.
 - **Gantt (row 10).** Two dependencies are a list, `after=[Design, Build]`. The codemod reported, and did
   not guess, any `after: A, B`: the old chart read it as one name and the old lint as two. None shipped.
-- **A component can own its list rows' spans** (decision 3, enforced). One notation means a
+- **A layout can own its list rows' spans** (decision 3, enforced). One notation means a
   flowchart style `{diamond, c2}` is also a valid pill, and the slide-wide pill pass reached it first:
   the chart drew a box named "Triage diamond". A slot that declares `sits: "list-rows"` in its manifest
-  (flowchart's `style`) now keeps every inline-code span on that component's list rows out of the
+  (flowchart's `style`) now keeps every inline-code span on that layout's list rows out of the
   mark / pill / spark pass, on the engine, the runtime and lint alike
   (`lib/core/resolve-inline-code.js`). The demo deck caught it; no shipped deck had the colliding form.
 - **Row 23** moved from the words slice to the per-chart slice, because the parser that reads the
@@ -907,7 +907,7 @@ same names in a pill's `icon=`, which the pill kernel reports (`iconSpelling`), 
 competes with `^{database}`. A marker counts only where the chart reads one, a trailing pill on a
 waterfall's list row; `step` in the prose above the chart is the author's word. No slot
 declares a shortcut that a reader binds — the state slot's `[x]` → `{done}` shortcuts are declared,
-but marks are read by `lib/core/state-marks.js`, and no component reads `{done}` as a state — so the
+but marks are read by `lib/core/state-marks.js`, and no layout reads `{done}` as a state — so the
 `[x]` / `{done}` pair in the example above has nothing to compare yet. A later reader joins by
 exporting its spellings; the rule reads the dispatch table, not a hand list. Every alias counts, by
 the decision's letter: a waterfall that writes `subtotal` mid-walk and `total` at the end is flagged.
@@ -1000,7 +1000,7 @@ implementations (`tools/parser-bakeoff/shared.mjs`).
   oracle keeps its `spokenGrid` column, re-frozen from the shipped readers as narration's reading
   (`[marker, label]` from `parseCell`): 242 corpus inputs change in that column and no other. The
   narration and Guide refs (`narrateChartScript`) of the 20 matrix-grid slides in `examples/`, the
-  baseline decks, `docs/src` and the component docs are byte-identical before and after, and so are
+  baseline decks, `docs/src` and the layout docs are byte-identical before and after, and so are
   13,409 slides of adversarial and random cells the maker-checker review ran; narration only uses a cell's words for a filled cell or an
   unmarked one, and there the two rules agree once the cell is trimmed.
 - **`_track`'s current item.** An item is current when, trimmed, it opens with `[` and closes with

@@ -75,7 +75,7 @@ archetype to port to split-panel / compare-code.
 Manifest-declared, curated per layout — not hand-wired (one feature = the layout owns
 its split-forms).
 
-- **`split` recipe** on the component manifest:
+- **`split` recipe** on the layout manifest:
   `{ strategy: "editorial", family: "narrative", roles: ["lead","read","verdict"] }`.
 - **`lib/core/carousel.js`** — pure, fs-free. `carouselize(openTag, inner, recipe)`
   parses the *rendered* compare-prose section (chrome + masthead h2 + two-subject

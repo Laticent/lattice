@@ -2,7 +2,7 @@
 
 # progression
 
-`2 components`
+`2 layouts`
 
 Progression — ordered movement through stages or time.
 

@@ -132,7 +132,7 @@ The pieces that already exist and must be reused rather than reinvented
   fence identically.
 - **`slideTakesTable` / `SlideHeadings` / `SlideBlocks`** (`registers.ts`) — the
   established shape for "what does this `_class` render", built from the
-  component manifests at the docs-site build and injected as a prop.
+  layout manifests at the docs-site build and injected as a prop.
 - **`TableControls`** — the established shape for a React island that the
   divider pill hosts while the caret is in a particular construct.
 
@@ -163,7 +163,7 @@ fence keeps its own undo history, ⌘A inside it means something different, and 
 selection that starts in prose and ends in code has to be stitched across two
 editors. That is the fragmentation Option B was chosen to avoid, bought back for
 a surface where the author is fixing a line, not writing software — the code
-component's own wall is fourteen lines.
+layout's own wall is fourteen lines.
 
 **A2 keeps the one-document model and makes Compose's colors the slide's
 colors.** The fence stays a native textblock, so every guard already written
@@ -204,7 +204,7 @@ The ask offers "inline or from a button on the slide toolbar" without choosing.
   reach.
 
 **Recommendation: B3**, because the second trigger is nearly free — one picker
-component, mounted in two places, mirroring how `TableControls` is already both
+layout, mounted in two places, mirroring how `TableControls` is already both
 a pill island and a set of in-table affordances. If that reads as complication,
 B2 alone is the honest minimum: the chip is the part that carries information.
 
@@ -370,7 +370,7 @@ Put as one round on 2026-09-21; all three recommendations taken.
 Per HARD RULE #23, every claim below names its surface:
 
 - **Round-trip** — `fence-round-trip.test.ts` walks every fence in `examples/`,
-  `test/integration/baseline-decks/` and the component galleries and asserts tag and
+  `test/integration/baseline-decks/` and the layout galleries and asserts tag and
   body come back character for character. Scoped to the FENCES, not whole decks:
   `docToDeck` re-serializes every slide including the `locked` ones Compose never lets
   an author touch, while the editor's hot path is `emitDeck`, which re-emits an

@@ -9,7 +9,7 @@
  * runtime in jsdom:
  *   NO-SETTINGS  a Marp render with no settings block: the code slide is marked, the prose slide is not
  *   SETTINGS     a settings block with other keys: still marked
- *   (each case also checks a split page whose class names no component, `content compare-code-split`: it is
+ *   (each case also checks a split page whose class names no layout, `content compare-code-split`: it is
  *    marked from its authored `data-class`)
  *   LIVE         VS Code saves `venue: phone` at the top: the code slide takes `venue-phone` and loses the
  *                marker; saved without it, the marker comes back

@@ -170,7 +170,7 @@ Clause-by-clause comparison — verbatim language with inline `<ins>`/`<del>` tr
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `compare-code` — the diff is source code, not natural language
 - `compare-prose` — two narrative alternatives, not verbatim amendments

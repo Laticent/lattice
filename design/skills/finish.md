@@ -31,9 +31,9 @@ finish:
   every layer above it ends on the canvas at zero opacity, patterns are hard-stop opaque
   lines) — with **identical layer counts**.
 - Is **palette-blind**: every color is `color-mix()` of `var(--accent)` /
-  `var(--fin-canvas)` / `var(--text-heading)`. A theme swap or `dark` recolors it automatically.
+  `var(--fin-canvas)` / `var(--text-heading)`. A palette swap or `dark` recolors it automatically.
 - Has a **point of view** — a signature layer type (a mesh, a lattice, a pinstripe,
-  a frame) — not just "a gradient wash of the accent the theme already paints."
+  a frame) — not just "a gradient wash of the accent the palette already paints."
 
 Bad looks like: a loud accent cloud that fights the text; a full-bleed fade that
 ends on transparent (→ muddy gray PDF cloud); a `url()` or `mask-image` (export-
@@ -58,9 +58,9 @@ beneath the content, bottom to top:
 
 > **Naming note — two unrelated "textures."** This `--fin-texture` is a *backdrop
 > pattern layer* (z2 above). It is **not** the categorical `--cat-N-texture` channel
-> from the theme skill (`engineering/textures.md`), which fills diagram categories
+> from the palette skill (`engineering/textures.md`), which fills diagram categories
 > with a pattern in place of hue. Same word, different mechanism and prefix — a
-> finish never touches `--cat-*`, and a theme never touches `--fin-*`.
+> finish never touches `--cat-*`, and a palette never touches `--fin-*`.
 
 The wash and texture ride the `.finish-layer`'s `background-image`; the mark rides
 `.finish-layer::before`; the vignette rides `.finish-layer::after`, but a full keyline
@@ -290,7 +290,7 @@ with `<!-- @meta{class=no-finish} -->`.
   design (nature × zone, the stacked-layer model, invariants).
 - `engineering/decisions/2026-07-01-finish-restraint-controls.md` — strength /
   clearance controls.
-- `examples/finish-backdrops.md` — the demo deck (all built-in finishes + a custom finish).
+- `examples/finish-showcase.md` — the demo deck (all built-in finishes + a custom finish).
 - `lib/finishes/<name>/` — each built-in finish's package; `lib/finishes/finish-generate.js` —
   the one recipe → CSS generator, run by the build for the built-in finishes and by the Studio
   (through its typed facade `finish-generate.ts`) for a Foundry finish.

@@ -26,10 +26,10 @@
  *   lib/plugins/styles.generated.js     CommonJS. The plugins' stylesheets, in dependency order,
  *                                        for tools/build-css.js's plugin slot.
  *   lib/plugins/extension-points.generated.json   JSON. Each slot a plugin offers (phase F: the
- *                                        chart family's \`kernel\`), keyed by the component block
+ *                                        chart family's \`kernel\`), keyed by the layout block
  *                                        that fills it: its plugin and slot, the bucket that
  *                                        fills it, and the filler module's role and entry — what
- *                                        the component loader, tools/build-chart-registry.js and
+ *                                        the layout loader, tools/build-chart-registry.js and
  *                                        tools/check-ownership.js read instead of a hand-kept
  *                                        bucket list.
  *   lib/plugins/editor-grammars.generated.mjs  ESM. Each fence's editor grammar (`<name>.editor.mjs`, spec/LPM.md §4.11):
@@ -74,7 +74,7 @@
  * Before writing, `lib/plugins/resolve.js` checks the whole set — schema-valid manifests (the
  * shared `build:check` schema gate covers that), the manifest and modules agreeing one-to-one,
  * dependencies present and acyclic, anchors that name host rules, trigger and token claims that
- * do not collide, components that exist — and a failure names the plugin and exits non-zero.
+ * do not collide, layouts that exist — and a failure names the plugin and exits non-zero.
  *
  *   node tools/build-plugin-registry.js            write all three files
  *   node tools/build-plugin-registry.js --check    freshness + resolver gate
@@ -380,12 +380,12 @@ async function shippedFenceClaims() {
 }
 
 /**
- * Every component's `plugins` block, and the plugins its OWN gallery (`<name>.gallery.md`) USES —
+ * Every layout's `plugins` block, and the plugins its OWN gallery (`<name>.gallery.md`) USES —
  * found by parsing that gallery with each plugin's own rules, on a fresh markdown-it per plugin. That is what lets the
- * resolver fail a component that uses a plugin without declaring it, so the declaration is a
+ * resolver fail a layout that uses a plugin without declaring it, so the declaration is a
  * checked fact rather than a promise.
  *
- * The package spine's filesystem walk finds the components, not `loadAll`: `loadAll` reaches the
+ * The package spine's filesystem walk finds the layouts, not `loadAll`: `loadAll` reaches the
  * boundary parser, which imports what this tool writes — a registry that could not be
  * regenerated once broken. For the same reason the rules are installed here directly rather
  * than through lib/plugins/host-grammar.mjs, which imports the generated grammar.
@@ -448,7 +448,7 @@ function layoutsWithPlugins(listed, exportsByName) {
       const gallery = path.join(ROOT, p.path, `${name}.gallery.md`);
       return {
         name,
-        // The bucket as the component loader reads it, and the manifest's blocks: what the
+        // The bucket as the layout loader reads it, and the manifest's blocks: what the
         // resolver's extension-point arm needs to find a slot's fillers (phase F).
         bucket: typeof manifest.bucket === 'string' && manifest.bucket ? manifest.bucket : manifest.purpose,
         blocks: Object.keys(manifest),
@@ -649,7 +649,7 @@ ${imports ? `${imports}\n\n` : ''}export const STUDIO_FIGURES = /* @__PURE__ */ 
 `;
 }
 
-/** The Studio fields' cross-checks the schema cannot make: a layout names a component, an inline `insert` has a `label`. */
+/** The Studio fields' cross-checks the schema cannot make: a layout names a layout, an inline `insert` has a `label`. */
 function checkStudioFields(ordered) {
   const problems = [];
   const components = new Set();
@@ -660,7 +660,7 @@ function checkStudioFields(ordered) {
   for (const p of ordered) {
     for (const [tag, d] of Object.entries(p.manifest.contributes.fences || {})) {
       for (const [field, layout] of [['editor.layout', d.editor?.layout], ['insert.layout', d.insert?.layout]]) {
-        if (layout !== undefined && !components.has(layout)) problems.push(`plugin "${p.manifest.name}" fence "${tag}": ${field} "${layout}" names no component in lib/layouts`);
+        if (layout !== undefined && !components.has(layout)) problems.push(`plugin "${p.manifest.name}" fence "${tag}": ${field} "${layout}" names no layout in lib/layouts`);
       }
       if ((d.insert || d.editor) && !d.label) problems.push(`plugin "${p.manifest.name}" fence "${tag}": \`insert\` and \`editor\` need a \`label\``);
     }
@@ -799,17 +799,17 @@ export const PLUGIN_GRAMMAR = Object.freeze([
 ${entries.join('\n')}
 ]);
 
-// In-tree components that REQUIRE a plugin, keyed by component name — which is the slide class an
+// In-tree layouts that REQUIRE a plugin, keyed by layout name — which is the slide class an
 // author writes (\`_class: math\`). A required plugin is LOADED for a deck that uses the class
 // (host-grammar.mjs \`admitPlugins\`, plugin-system §9 decision 6), and the engine reports a slide
-// whose required plugin is switched off. A component that FILLS a plugin's extension point (a chart
+// whose required plugin is switched off. A layout that FILLS a plugin's extension point (a chart
 // filling the chart family's \`kernel\` slot) requires that plugin by the act, with no \`plugins\` block.
-// A user component's declaration joins with the data layer (plugin-system phase E).
+// A user layout's declaration joins with the data layer (plugin-system phase E).
 export const LAYOUT_PLUGINS = Object.freeze(${JSON.stringify(layoutRequirements(components, fills))});
 `;
 }
 
-/** Each component's required plugins: its own \`plugins.requires\`, then the plugins whose slots it fills. */
+/** Each layout's required plugins: its own \`plugins.requires\`, then the plugins whose slots it fills. */
 function layoutRequirements(components, fills) {
   const out = {};
   for (const c of components) {
@@ -827,7 +827,7 @@ function layoutRequirements(components, fills) {
  */
 function renderExtensionPoints(ordered) {
   // Keyed by the BLOCK a filler declares — what every reader is asking about ("who reads a
-  // component's \`kernel\` block?") — with the plugin and its own slot name inside.
+  // layout's \`kernel\` block?") — with the plugin and its own slot name inside.
   const out = {};
   for (const p of ordered) {
     for (const [slot, point] of Object.entries(p.manifest.contributes.extensionPoints || {})) {
@@ -1562,8 +1562,8 @@ async function build(opts = {}) {
   const exportsByName = new Map();
   for (const p of listed) exportsByName.set(p.manifest.name, await readExports(p.folder, p.manifest.name, p.manifest));
   const components = layoutsWithPlugins(listed, exportsByName);
-  // The OBJECT blocks a component manifest may carry: a slot's block must be one (a scalar such as
-  // \`name\` would make every component in the bucket a filler — red team, phase F).
+  // The OBJECT blocks a layout manifest may carry: a slot's block must be one (a scalar such as
+  // \`name\` would make every layout in the bucket a filler — red team, phase F).
   const schemaProps = require(path.join(ROOT, 'lib', 'layouts', 'manifest.schema.json')).properties;
   const layoutBlocks = new Set(Object.keys(schemaProps).filter((k) => schemaProps[k].type === 'object'));
   const { errors, warnings, order, fills } = resolvePlugins(

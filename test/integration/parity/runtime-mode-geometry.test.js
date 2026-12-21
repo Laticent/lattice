@@ -8,7 +8,7 @@
  * pass read every section BEFORE its deck-wide tokens landed. The bootstrap comment
  * named that hazard and leaned on a later re-run to converge — but the re-run is
  * gated on `applyDefaultLayout()` reporting a change, so a deck whose slides all
- * name their own component never gets one, and chart-family's `chart-frame` guard
+ * name their own layout never gets one, and chart-family's `chart-frame` guard
  * makes it a no-op for charts even when it fires.
  *
  * Harmless while no transform keyed on a deck token. It stopped being harmless when
@@ -106,7 +106,7 @@ const runRuntime = async (fmLines) => {
  * This is the path #1664's synchronous priming could not reach, and the one this
  * change exists for: it needs the re-run to actually FIRE (the old gate asked
  * `applyDefaultLayout()`, which is false for a deck whose slides name their
- * own component) and the chart to be REBUILDABLE once it does (the `chart-frame`
+ * own layout) and the chart to be REBUILDABLE once it does (the `chart-frame`
  * guard plus an `innerHTML` replacement had destroyed the authored list).
  */
 const runRuntimeFetched = async (fmLines) => {

@@ -5,7 +5,7 @@ pagination: false
 spectrum: off
 ---
 
-<!-- @note{Demo deck for the gift-card component (engineering/decisions/2026-11-06-gift-link-cli.md §5). Every link here carries a fake key that OpenRouter never issued.} -->
+<!-- @note{Demo deck for the gift-card layout (engineering/decisions/2026-11-06-gift-link-cli.md §5). Every link here carries a fake key that OpenRouter never issued.} -->
 
 <!-- @meta{layout=gift-card} -->
 

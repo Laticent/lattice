@@ -252,7 +252,7 @@ Read the section before working near the rule.
 
 | Working on… | Read first |
 |---|---|
-| A new deck / theme / component / chart / finish / lens / notes | `design/skills/` |
+| A new deck / theme / layout / chart / finish / lens / notes | `design/skills/` |
 | The concept map · what a component/modifier/token is | `design/concepts.md` · `design/design-system.md` |
 | Branching, decks, merge, desks, relay (start a branch: §Relay + `npm run baton -- take`) | `engineering/workflow.md` |
 | Node, scripts, tests, hooks, CI, the sandbox · waiting on a slow job | `engineering/development.md` (§Waiting: `tools/wait-for.sh`, never a bare sleep loop) |
@@ -268,7 +268,7 @@ Read the section before working near the rule.
 | Words on a slide · words about the work | `design/editorial.md` · `engineering/house-style.md` |
 | Styling a chart | `engineering/chart-styling.md` |
 | Deck-authoring contract · base modifiers · front-matter registers | `design/skill.md` · `lib/base/base.docs.md` · `lib/base/base.registers.docs.md` |
-| One component · picking one | `lib/layouts/<bucket>/<name>/<name>.docs.md` · `dist/docs/layouts.pick.md` (`dist/` is generated: `npm run build`) |
+| One layout · picking one | `lib/layouts/<bucket>/<name>/<name>.docs.md` · `dist/docs/layouts.pick.md` (`dist/` is generated: `npm run build`) |
 | Existing tools · algorithms we ship | `dist/engineering/capabilities.md` (grep it) · `engineering/science.md` |
 | Quality assessment · the 10/10 rubric · visual sweeps | `engineering/quality-assessment.md` · `engineering/decisions/2026-06-06-layout-audit/` · `engineering/visual-review.md` |
 | Orchestration · model policy | `engineering/orchestration.md` · `engineering/model-policy.md` |

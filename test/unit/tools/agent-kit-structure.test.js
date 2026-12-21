@@ -29,7 +29,7 @@ const skip = built ? false : 'dist/agent-kit not built — run `npm run build`';
 test('agent kit structure', { skip }, async (t) => {
 	const text = fs.readFileSync(BOOTSTRAP, 'utf8');
 	/**
-	 * The COMPONENT INDEX, which is no longer the front door.
+	 * The LAYOUT INDEX, which is no longer the front door.
 	 *
 	 * The root README used to carry all 61 names; it now routes by DESTINATION
 	 * (which product you are setting up) and hands the catalog to the picker. The
@@ -51,21 +51,21 @@ test('agent kit structure', { skip }, async (t) => {
 		}
 	});
 
-	await t.test('every component the index names has a file', () => {
+	await t.test('every layout the index names has a file', () => {
 		const named = new Set();
 		for (const line of indexText.split('\n')) {
-			if (!/^- \*\*`/.test(line)) continue; // the per-component bullet in each family
+			if (!/^- \*\*`/.test(line)) continue; // the per-layout bullet in each family
 			const m = /^- \*\*`([a-z0-9-]+)`\*\*/.exec(line);
 			if (m) named.add(m[1]);
 		}
-		assert.ok(named.size >= 50, `only ${named.size} components parsed out of the index`);
+		assert.ok(named.size >= 50, `only ${named.size} layouts parsed out of the index`);
 		const missing = [...named].filter(
 			(n) => !fs.existsSync(path.join(KIT, 'layouts', `${n}.md`)),
 		);
 		assert.deepEqual(
 			missing,
 			[],
-			'The index names components with no file in layouts/. An index that points at ' +
+			'The index names layouts with no file in layouts/. An index that points at ' +
 				'a missing file costs the agent a fetch and returns nothing.',
 		);
 	});
@@ -81,7 +81,7 @@ test('agent kit structure', { skip }, async (t) => {
 		assert.deepEqual(
 			unreferenced,
 			[],
-			'These component files ship but nothing in the bootstrap points at them, so an agent ' +
+			'These layout files ship but nothing in the bootstrap points at them, so an agent ' +
 				'reading the bootstrap never learns they exist.',
 		);
 	});
@@ -306,7 +306,7 @@ test('agent kit structure', { skip }, async (t) => {
 
 	await t.test('layouts/README carries when-NOT-to-use, not just when-to-use', () => {
 		// The pick list truncates to a first sentence and says so. Choosing between
-		// two plausible components is where an agent goes wrong, and the deciding
+		// two plausible layouts is where an agent goes wrong, and the deciding
 		// fact is the anti-pattern.
 		const doc = fs.readFileSync(path.join(KIT, 'layouts', 'README.md'), 'utf8');
 		const notFor = (doc.match(/^\s+- \*not for:\*/gm) || []).length;
@@ -414,7 +414,7 @@ test('agent kit structure', { skip }, async (t) => {
 	/**
 	 * THE LINK CENSUS — the arm that would have caught 428 dead references.
 	 *
-	 * The component docs are written for someone standing in the repo, and the kit
+	 * The layout docs are written for someone standing in the repo, and the kit
 	 * copied them verbatim: every `[x](../../<bucket>/<name>/<name>.docs.md)`,
 	 * every `design/design-system.md §6.5` pointer and every gallery-PDF link
 	 * pointed at a file no kit consumer has. A note explaining the mapping is not
@@ -489,7 +489,7 @@ test('agent kit structure', { skip }, async (t) => {
 	 * the deck would not render. An independent checker that passes a broken deck
 	 * is worse than none: it certifies the failure.
 	 */
-	await t.test('the checker rejects a component name that does not exist', () => {
+	await t.test('the checker rejects a layout name that does not exist', () => {
 		const { execFileSync } = require('node:child_process');
 		const os = require('node:os');
 		const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-lint-'));
@@ -571,7 +571,7 @@ test('agent kit structure', { skip }, async (t) => {
 	 * A cold-consumer agent could not find front matter anywhere on the
 	 * "writing a deck" path. It is the one thing a deck CANNOT render without,
 	 * and it lived only in `skills/deck.md` — a file the root README routes to
-	 * for "creating a theme, component, finish or lens", not for writing one.
+	 * for "creating a theme, layout, finish or lens", not for writing one.
 	 * The agent got it right by going off-path.
 	 */
 	await t.test('the deck-writing path teaches front matter and the modifier catalog', () => {
@@ -585,14 +585,14 @@ test('agent kit structure', { skip }, async (t) => {
 	/**
 	 * The budget table is what an agent sizes its context against. Every cell in
 	 * it is computed from real bytes EXCEPT where someone types one, and the one
-	 * typed cell was wrong by up to 87%. A deck also needs one component file per
+	 * typed cell was wrong by up to 87%. A deck also needs one layout file per
 	 * layout, so a single figure for "writing a deck" describes a one-slide deck:
 	 * a cold agent measured a real nine-slide deck at 2.9x the quoted number.
 	 */
-	await t.test('the budget table quotes a per-component cost, not one flat figure', () => {
+	await t.test('the budget table quotes a per-layout cost, not one flat figure', () => {
 		const row = text.split('\n').find((l) => l.includes('per layout you use'));
-		assert.ok(row, 'the table has no per-component row — the fixed figure alone understates a real deck');
-		assert.match(row, /\+ ~[\d.]+k each/, 'the per-component row does not carry a measured cost');
+		assert.ok(row, 'the table has no per-layout row — the fixed figure alone understates a real deck');
+		assert.match(row, /\+ ~[\d.]+k each/, 'the per-layout row does not carry a measured cost');
 		const skills = text.split('\n').find((l) => l.includes('creating a theme'));
 		assert.doesNotMatch(skills, /~3k each/, 'the skills row is hand-typed again; measure it');
 		assert.match(skills, /[\d.]+k–[\d.]+k each/, 'the skills row should quote the measured range');
@@ -633,7 +633,7 @@ test('agent kit structure', { skip }, async (t) => {
 	 * These arms exist because the recut shipped five defects that every existing
 	 * arm passed over, and each one below is the regression test for a specific
 	 * one of them. The pattern is worth naming: the old arms all check the LIBRARY
-	 * (does every component have a file, do the skills match byte-for-byte), and
+	 * (does every layout have a file, do the skills match byte-for-byte), and
 	 * the editions are a different artifact with different failure modes — a
 	 * heading with no text, a skill naming a file it does not carry, a paste text
 	 * contradicting the kit around it.

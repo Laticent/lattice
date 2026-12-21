@@ -1,7 +1,7 @@
 /**
  * The projection catalog — the nine rosters it replaced, and the one thing it changed.
  *
- * `lib/core/projection-catalog.generated.mjs` is projected from every component
+ * `lib/core/projection-catalog.generated.mjs` is projected from every layout
  * manifest's `projection` block and replaces nine hand-maintained literals across five
  * files and two module systems. Four of those literals held the IDENTICAL twelve names
  * under four different names, and none of the nine went red when a chart was missing
@@ -54,7 +54,7 @@ const WAS = {
  *
  * Kept separate from WAS on purpose: WAS is a transcription of deleted source and
  * must stay a faithful one, or the "four rosters were one fact" finding stops being
- * re-derivable. A new component is not a drift in those rosters — it is a new row
+ * re-derivable. A new layout is not a drift in those rosters — it is a new row
  * the projection has an answer for. Naming it here keeps BOTH facts checkable: the
  * historical membership, and exactly which names were added since and by whom.
  *
@@ -160,7 +160,7 @@ test('the projected catalog', async (t) => {
 		const declared = {};
 		for (const m of loadAll()) if (m.projection) declared[m.name] = m.projection;
 		assert.deepEqual(Object.keys(c.PROJECTION).sort(), Object.keys(declared).sort(),
-			'the catalog names a different set of components than the manifests declare — ' +
+			'the catalog names a different set of layouts than the manifests declare — ' +
 			'run node tools/build-projection-catalog.js');
 		for (const [name, block] of Object.entries(declared)) {
 			assert.deepEqual({ ...c.PROJECTION[name] }, block, `${name}: catalog and manifest disagree`);

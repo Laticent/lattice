@@ -6,7 +6,7 @@
 // `playground/lattice-playground.js`). Astro content-hashes its own page JS,
 // so a redeploy refreshes the page — but the fixed-URL assets are cached by
 // the browser/CDN and served stale. The visible failure: after a release the
-// component list (baked into the fresh page JS) shows a new component, but the
+// layout list (baked into the fresh page JS) shows a new layout, but the
 // stale `lattice.css` lacks its rules, so it renders unstyled (a blank funnel,
 // a collapsed pricing grid). See the 2026-06 funnel/pricing incident.
 //
@@ -28,7 +28,7 @@
 // '', and every page emits the UNVERSIONED fallback URLs
 // (`playground/palettes/<name>.css`, `playground/lattice-runtime.js`). Those
 // files don't exist (sync only writes the *versioned* tree), so the live
-// playground + every component specimen 404'd on the engine CSS and the
+// playground + every layout specimen 404'd on the engine CSS and the
 // runtime. `process.cwd()` is the docs project root under both `astro build`
 // and `astro dev` (and any `docs/`-scoped npm script), which survives
 // bundling; the `import.meta.url` path stays as a belt-and-braces fallback for

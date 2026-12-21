@@ -327,7 +327,7 @@ test('the mirror judges only the tables reflow can apply to, never a figure\'s o
   assert.equal(doc.querySelector('table').hasAttribute('data-lat-reflow'), false);
 });
 
-// ── table-owning components ──────────────────────────────────────────────────
+// ── table-owning layouts ──────────────────────────────────────────────────
 
 test('glossary declares its own narrow layout on both paths, and its range pill still reads the table', () => {
   const { createEngine } = require('../../../lib/engine');
@@ -372,7 +372,7 @@ test('glossary and math derivation carry their own narrow rule, which respects a
   }
   // 17em, not 18em: a glossary in the catalog's minimum 35% pane on 16:9 is 17.8em wide and keeps its table.
   // Named `lattice` since glossary dropped its 23em step (fit-everywhere-model.md §17): the ownership
-  // guard reads a named text-room query as the component's reflow.
+  // guard reads a named text-room query as the layout's reflow.
   assert.match(gl, /@container lattice \(width < 17em\)/);
   // The mobile strip rule stacks as it always did: a hold must not undo it.
   assert.ok(!/\[data-family="strip"\]\) table:not\(\.lat-reflow-held\)/.test(gl), 'the strip arms ignore a hold');

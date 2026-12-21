@@ -12,8 +12,8 @@ Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 > Add a new `<!-- @meta{X} -->` layout to the catalog: a manifest, palette-blind
 > CSS, an optional transform, and the generated docs/galleries that flow from them.
 
-**Read this when** an existing component can't express a slide's shape and you
-need a genuinely new layout. **You'll produce** a component folder under
+**Read this when** an existing layout can't express a slide's shape and you
+need a genuinely new layout. **You'll produce** a layout folder under
 `lib/layouts/<bucket>/<name>/` whose manifest is the contract everything else
 generates from. (For a data visualization, use `chart-kind.md` instead.)
 
@@ -21,7 +21,7 @@ generates from. (For a data visualization, use `chart-kind.md` instead.)
 
 ## The 10/10 bar
 
-A 10/10 component:
+A 10/10 layout:
 
 - Sits on a **sanctioned `function.form` coordinate** — it doesn't invent a shape.
 - Has a **tight capacity + density contract** with a real `escalateTo` target and a
@@ -43,20 +43,20 @@ generated docs.
 
 ## Mental model — Frame · Cell · Tile
 
-**A component is the four-axis grammar one scale down.** Read this carefully — it
+**A layout is the four-decision grammar one scale down.** Read this carefully — it
 is the load-bearing idea:
 
 - **Form** resolves into a tree: a **Frame** is a *slicer* that carves a box into
   **Cells**; each **Cell** is a *typed slot* (empty, sized, positioned); a **Tile**
   is the *filler* that fills one Cell.
-- A component **selects a Frame** (its `frame:` value — `grid`, `split`, `panel`,
+- A layout **selects a Frame** (its `frame:` value — `grid`, `split`, `panel`,
   `ledger`, …), and **binds Substance into the Cells** that Frame produces.
 - Its **slots ARE Cells**; the author's markdown is the **Tile** that fills each.
-  The component renders into the slide's main stage Cell (`.cell-stage`).
+  The layout renders into the slide's main stage Cell (`.cell-stage`).
 - Frames do **not** nest inside content cells — recursion was considered and
-  rejected. A component's internal layout is CSS within its stage Cell.
+  rejected. A layout's internal layout is CSS within its stage Cell.
 
-So building a component is: declare which Frame you select, which slots (Cells) you
+So building a layout is: declare which Frame you select, which slots (Cells) you
 expose, and write CSS that lays those slots out inside `.cell-stage` — palette-blind
 and margin-free, because the stage Cell's height math (the overflow probe) depends
 on clean `padding`/`gap` measurement.
@@ -73,7 +73,7 @@ on clean `padding`/`gap` measurement.
 
 ## Where it lives
 
-A component is self-contained in `lib/layouts/<bucket>/<name>/`:
+A layout is self-contained in `lib/layouts/<bucket>/<name>/`:
 
 ```text
 <name>.manifest.json      ← the contract (schema-validated); source of truth
@@ -87,7 +87,7 @@ A component is self-contained in `lib/layouts/<bucket>/<name>/`:
 
 The 14 buckets: `anchor, statement, inventory, comparison, progression, evidence,
 imagery, chart, diagram, math, code, legal, connect, arrangement`. Seven match the function
-families; `arrangement` holds the host components (`columns`, `rows`, function `arrangement`);
+families; `arrangement` holds the host layouts (`columns`, `rows`, function `arrangement`);
 the rest are substance- or domain-defined.
 
 - **Commands**: `npm run new:layout -- <name> --bucket <b> --purpose <p>
@@ -136,7 +136,7 @@ the rest are substance- or domain-defined.
    engine, CLI, and runtime (HARD RULE #1).
 6. **Ship a demo deck** `examples/<name>.md` (6–10 slides); CI renders its PDF and
    links it on the PR, and the nightly bless commits it (HARD RULE #9). Commit no PDF.
-   If the component is flagged for the docs landing-page showcase (`showcase.featured` or
+   If the layout is flagged for the docs landing-page showcase (`showcase.featured` or
    `.hero`), set that flag in a follow-up PR after the first bless: the showcase image is
    cut from the gallery PDF, which does not exist until then, so docs-build fails.
 7. **`npm run build`** to regenerate everything, then `npm run build:check` +
@@ -185,11 +185,11 @@ lead line: a `body` with no `title`. The rich shape:
 }
 ```
 
-The CSS anchors on the stage Cell and stays palette-blind + margin-free. Component
+The CSS anchors on the stage Cell and stays palette-blind + margin-free. Layout
 files are **UNLAYERED** — no `@layer` wrapper — because `@layer` is inert here and a
 layered rule LOSES to an unlayered base rule regardless of specificity (a layered
 `section.X > blockquote` silently loses to the base KEY INSIGHT rule). Match every
-other component file: bare selectors, no wrapper. (`engineering/cascade.md`.)
+other layout file: bare selectors, no wrapper. (`engineering/cascade.md`.)
 
 ```css
 section.cards-grid > .cell-stage { display: flex; flex-direction: column; gap: var(--sp-md); }
@@ -286,11 +286,11 @@ reflow rule that matches its `adapt.mode: "reflow"`, every variant documented, t
 
 ## Canonical sources
 
-- `design/design-system.md` — the four axes, §4 the `function.form` matrix, §6.5
+- `design/design-system.md` — the four decisions, §4 the `purpose.frame` matrix, §6.5
   variant tiers, §8.3 the layout-designer procedure, §9 disk layout.
 - `design/forms.md` — Frame · Cell · Tile, the slot→Cell map, the flex cell-tree.
 - `lib/layouts/manifest.schema.json` + `lib/layouts/index.js` — the contract
   and the validator checks.
-- `lib/layouts/inventory/cards-grid/` — the exemplar component (all files).
+- `lib/layouts/inventory/cards-grid/` — the exemplar layout (all files).
 - `lib/transformers/registry.js` — the transform plugin list and ordering.
 - `AGENTS.md`, `dist/docs/layouts.json` — the machine catalog and agent loop.

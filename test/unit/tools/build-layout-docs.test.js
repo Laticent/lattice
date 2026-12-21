@@ -17,7 +17,7 @@ const BASE = Object.freeze({
   frame: 'canvas',
   content: 'prose',
   tags: ['a', 'b', 'c'],
-  description: 'A probe component.',
+  description: 'A probe layout.',
   whenToUse: [{ body: 'Use this to probe the generator.' }],
   skeleton: '<!-- _class: probe -->\n\n## Heading.\n',
   slots: {
@@ -29,7 +29,7 @@ describe('renderDocs — capacity / density notes', () => {
   const withCapacity = (note, extra = {}) =>
     renderDocs({ ...BASE, capacity: { axis: 'item', soft: 4, hard: 5, note }, ...extra });
 
-  test('the capacity note renders — 23 of 23 components author one and none reached the page', () => {
+  test('the capacity note renders — 23 of 23 layouts author one and none reached the page', () => {
     // It printed only into `dist/docs/layouts.json`, the machine record, and never the
     // `.docs.md` that HARD RULE #6 tells an agent to open (#2116).
     assert.match(withCapacity('past five lanes the cards compress'), /Past five lanes the cards compress\./);
@@ -69,7 +69,7 @@ describe('renderDocs — capacity / density notes', () => {
     assert.match(docs, /wall of text — a metric label, not a sentence\./);
   });
 
-  test('a component with no note reads exactly as it did before the note was rendered', () => {
+  test('a layout with no note reads exactly as it did before the note was rendered', () => {
     const docs = renderDocs({ ...BASE, capacity: { axis: 'item', soft: 4, hard: 5 }, density: { axis: 'item', soft: 8, hard: 14 } });
     assert.match(docs, /^\*\*Capacity\*\* ~4 items \(crowds past 4, overflows past 5\)\.$/m);
     assert.match(docs, /^\*\*Density\*\* aim ~8 words per item; past ~14 it reads as a wall of text\.$/m);

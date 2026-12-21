@@ -31,8 +31,8 @@ A boardroom-grade Lattice deck is not "slides that render." It is:
   in a row.
 - **Restraint**: ≤ ~40 words of body per slide, ≤ 6 bullets, ≤ 4 cards. When
   content overflows, you **split the slide — never shrink the font.**
-- **Right component per slide**, chosen by intent and by counting the content
-  against the component's capacity — not from memory.
+- **Right layout per slide**, chosen by intent and by counting the content
+  against the layout's capacity — not from memory.
 - **Zero lint errors** from `lattice lint`.
 
 Mediocre looks like: noun-phrase headings ("Q2 Results"), walls of text, the body
@@ -43,14 +43,14 @@ unnamed actors, and a closing slide that lists bullet-point next steps.
 
 ## Mental model
 
-Every Lattice slide is a stack of four orthogonal choices —
-**Function · Form · Substance · Finish** — but as a deck author you only touch
+Every Lattice slide is a stack of four independent decisions —
+**Purpose · Layout · Content · Theme** — but as a deck author you only touch
 three of them directly:
 
 - **Function** = *what this slide is for.* One of seven: Anchor (where am I),
   Statement (one claim), Inventory (a parallel set), Comparison (how options
   differ), Progression (ordered movement), Evidence (data), Imagery (a visual
-  that carries meaning). You express Function by choosing a **component**.
+  that carries meaning). You express Function by choosing a **layout**.
 - **Substance** = *what you write.* Plain markdown — headings, paragraphs, nested
   lists, inline-code "pills." The engine turns the shape of your markdown into the
   rendered slide.
@@ -58,23 +58,23 @@ three of them directly:
   `drawing:` (typographic hand), `finish:` (backdrop). See the `finish` and
   `palette` skills.
 
-You pick the component (`<!-- @meta{layout=name} -->`); the engine supplies the chrome
+You pick the layout (`<!-- @meta{layout=name} -->`); the engine supplies the chrome
 (masthead band, stage, footer, progress track) automatically. Your eyebrow and
 title "hoist" into the masthead; your body lands in the stage. You rarely think
-about Form directly — the component already selected it.
+about Form directly — the layout already selected it.
 
 ---
 
 ## Where it lives
 
 - **Your deck**: a single `.md` file anywhere (put demo decks in `examples/`).
-- **The catalog** you pick components from: `lattice layouts` (one line per
-  component, grouped by function, with its `capacity` and what it is for; the whole
+- **The catalog** you pick layouts from: `lattice layouts` (one line per
+  layout, grouped by function, with its `capacity` and what it is for; the whole
   catalog in ~3k tokens). Once picked,
   `lattice layouts docs <name>` prints how you author inside it.
 - **Commands**:
-  - `lattice layouts` — browse all components grouped by function.
-  - `lattice layouts skeleton <name>` — print a component's skeleton.
+  - `lattice layouts` — browse all layouts grouped by function.
+  - `lattice layouts skeleton <name>` — print a layout's skeleton.
   - `lattice lint <file>` — fast footgun check, no browser. `--strict`
     fails on warnings, `--json` is machine-readable.
   - `npx @laticent/lattice <deck>.md <out>.pdf` — render (extension picks the
@@ -105,11 +105,11 @@ about Form directly — the component already selected it.
    headings first, as complete sentences — read top to bottom, they should *be*
    the argument.
 
-3. **Per slide, pick the component by intent + capacity.** Match the author's
-   intent words to what each component is for in `lattice layouts` (`grep` its
+3. **Per slide, pick the layout by intent + capacity.** Match the author's
+   intent words to what each layout is for in `lattice layouts` (`grep` its
    output), and read the candidates' docs with `lattice layouts docs <name>` to
    check the neighbors each is confused with.
-   Then **count your content** and check the component's `capacity` — if the count
+   Then **count your content** and check the layout's `capacity` — if the count
    exceeds `hard`, use the `escalateTo` target or split across slides. Before you
    author a `<!-- @meta{X} -->`, read its docs with `lattice layouts docs X`
    (HARD RULE #6).
@@ -243,7 +243,7 @@ A 12-slide board update:
 - [ ] Front matter present (`theme`, `pagination`, a `header`); `size: 4k`.
 - [ ] Title slide (`# h1` first) and a one-sentence closing slide, both `silent`.
 - [ ] Every `## ` heading is a complete declarative sentence.
-- [ ] Each slide's content counted against the component `capacity`; nothing over
+- [ ] Each slide's content counted against the layout `capacity`; nothing over
       `hard`.
 - [ ] Body within budgets: eyebrow ≤ 5 words, subtitle ≤ 12, key-insight ≤ 18 —
       universal chrome, unaffected by genre. The two WHOLE-SLIDE numbers come from
@@ -270,10 +270,10 @@ A 12-slide board update:
 
 1. **Inline bold card titles** (`- **Title.** body`) on a card layout — the #1
    gated footgun. Use nested `- Title` / `  - body`.
-2. **Overstuffing a component** — count first, then filter by `capacity`.
+2. **Overstuffing a layout** — count first, then filter by `capacity`.
 3. **Noun-phrase or question headings** instead of declarative sentences.
 4. **Restating the heading in the body** instead of delivering the mechanism.
-5. **Picking components from memory** — tags/slots/skeletons evolve; read the
+5. **Picking layouts from memory** — tags/slots/skeletons evolve; read the
    catalog.
 6. **Title-slide ordering** — eyebrow before `# h1` trips MD041; h1 comes first.
 7. **Forgetting `silent`** on bookends (leaves header/footer/pagination on).
@@ -291,8 +291,8 @@ A 12-slide board update:
 - `design/editorial.md` — prose rules (heading-as-sentence, claim-and-deliver,
   concrete nouns, speak-first).
 - `design/design-principles.md` — hierarchy, restraint, content limits.
-- `design/design-system.md` — the four axes; the 7 functions, 12 forms, 4
-  substances; the component catalog.
+- `design/design-system.md` — the four decisions; the 7 purposes, 12 frames, 4
+  content kinds; the layout catalog.
 <!-- /repo-only -->
 - `lattice layouts docs base` — eyebrow / subtitle / pill / key-insight / below-note.
 - `lattice layouts docs registers` — the deck-level front-matter registers
@@ -306,4 +306,4 @@ A 12-slide board update:
   render).
 - `dist/docs/layouts.json` — the full machine record, for tools.
 <!-- /repo-only -->
-- `lattice layouts` — the pick list you select components from.
+- `lattice layouts` — the pick list you select layouts from.

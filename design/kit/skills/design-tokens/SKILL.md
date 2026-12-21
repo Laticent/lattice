@@ -1,6 +1,6 @@
 ---
 name: design-tokens
-description: "Use when setting up or extending a design system's tokens on any medium: role-based names, palette-blind components, light and dark as one token, paired inks, and color-vision palettes."
+description: "Use when setting up or extending a design system's tokens on any medium: role-based names, palette-blind layouts, light and dark as one token, paired inks, and color-vision palettes."
 license: Apache-2.0
 ---
 
@@ -12,9 +12,9 @@ license: Apache-2.0
 
 - **Name the role, never the value.** `--text-body`, not `--gray-700`; `--accent`, not `--blue`. A name
   that says a hue or a mode (`--dark-bg`, `--blue-500`) is wrong the day the palette changes.
-- **Components are palette-blind.** A component reads only roles. Only a theme holds values, so a new
-  palette, dark mode or a color-vision palette needs no component edits.
-- **A theme supplies every token.** Ship the contract below and test every theme against it.
+- **Layouts are palette-blind.** A layout reads only roles. Only a palette holds values, so a new
+  palette, dark mode or a color-vision palette needs no layout edits.
+- **A palette supplies every token.** Ship the contract below and test every palette against it.
 - **Light and dark are one token with two values**, not two tokens. The medium picks the value
   (on the web, `light-dark()`: see `web-tokens`).
 - **Every fill has a paired ink.** Text on `--accent` uses `--on-accent`, never a fixed white: a pale

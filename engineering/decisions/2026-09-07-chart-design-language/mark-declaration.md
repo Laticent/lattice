@@ -100,7 +100,7 @@ its own transform. The widening is still warranted on the `matrix-grid` and
 **`node tools/chart-language-census.js --check` reads the render.** It is the
 only arm that can fail on a wrong `bears`, because bearing is geometry: an SVG
 rect's label is a SIBLING, so no amount of reading a transform says whether a bar
-carries a task name. It covers only what a given deck renders on a given theme.
+carries a task name. It covers only what a given deck renders on a given palette.
 
 ### Three measurement rules, each bought with a wrong number
 

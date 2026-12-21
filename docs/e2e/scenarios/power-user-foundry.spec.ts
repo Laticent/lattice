@@ -2,7 +2,7 @@ import { addedNote, expect, expectNotice, gotoStudio, openAddSlide, openInspecto
 
 // Persona: a power user extending the system. Goal: make an artifact in the Foundry, save
 // it, and USE it afterward — the saved thing must round-trip into authoring, not
-// just land in a library. Component: saved → insertable into the deck (a new
+// just land in a library. Layout: saved → insertable into the deck (a new
 // slide carrying it). Theme: saved → listed and selectable from Look.
 //
 // Saved artifacts persist in the shared library store (IndexedDB
@@ -15,7 +15,7 @@ async function openFoundry(page: import('@playwright/test').Page): Promise<void>
 	await expect(page.getByRole('button', { name: 'Back to Compose' })).toBeVisible();
 }
 
-test('a Foundry component saves and inserts into the deck as a new slide', async ({ page }) => {
+test('a Foundry layout saves and inserts into the deck as a new slide', async ({ page }) => {
 	await gotoStudio(page);
 	const n = await slideCount(page);
 
@@ -23,13 +23,13 @@ test('a Foundry component saves and inserts into the deck as a new slide', async
 	await page.getByRole('button', { name: 'Layout', exact: true }).click();
 
 	// Save the gate-clean starter draft under its own name ("callout" — no shipped
-	// component claims it). Renaming would rightly re-trip the scoped-CSS gate.
+	// layout claims it). Renaming would rightly re-trip the scoped-CSS gate.
 	await expect(page.getByRole('textbox', { name: 'Layout name' })).toHaveValue('callout');
 	await expect(page.getByText(/Palette-blind and scoped|ready to save/)).toBeVisible();
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expectNotice(page, 'component library');
 
-	// Round-trip: back in Compose, the saved component is a first-class catalog
+	// Round-trip: back in Compose, the saved layout is a first-class catalog
 	// entry — searchable (the local bucket leads the palette), insertable, and the
 	// deck grows a slide carrying it.
 	await page.getByRole('button', { name: 'Back to Compose' }).click();

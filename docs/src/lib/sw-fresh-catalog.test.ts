@@ -1,5 +1,5 @@
 // @vitest-environment node
-// The Studio's component catalog is fetched NETWORK-FIRST by docs/public/sw.js (2026-11-23). It used to
+// The Studio's layout catalog is fetched NETWORK-FIRST by docs/public/sw.js (2026-11-23). It used to
 // ride the stale-while-revalidate branch, so the first add-slide gallery open after a deploy searched the
 // previous deploy's catalog. Loaded the way sw-version-evict.test.ts loads the worker: its own source,
 // run against mock `self`, `caches` and `fetch`.

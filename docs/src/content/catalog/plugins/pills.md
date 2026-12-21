@@ -14,19 +14,19 @@ facts:
 reference:
   - label: The plugin's reference
     href: https://github.com/Laticent/lattice/blob/main/lib/plugins/pills/pills.docs.md
-    note: The notation, the plugin's rules for components, and how it relates to the icons plugin.
+    note: The notation, the plugin's rules for layouts, and how it relates to the icons plugin.
   - label: The conformance cases
     href: https://github.com/Laticent/lattice/blob/main/lib/plugins/pills/pills.fixtures.md
     note: Exactly what each spelling renders to.
   - label: A sample deck
     href: https://github.com/Laticent/lattice/blob/main/examples/inline-pills.md
     note: Every shape, color and size, in a list, a heading and a sentence.
-  - label: Pills inside components
+  - label: Pills inside layouts
     href: https://github.com/Laticent/lattice/blob/main/examples/pills-plugin.md
     note: The same pill placed and tinted by cards, a KPI tile, an owner row, a legal update, a roadmap header and a glossary.
   - label: Why it is a plugin
     href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-17-pills-plugin.md
-    note: The design note, including why pills are always on and why components do not draw their own.
+    note: The design note, including why pills are always on and why layouts do not draw their own.
 examples:
   - key: status
     label: A status on each row
@@ -66,7 +66,7 @@ A slide lists four workstreams. The reader's next question is which are done, wh
 
 - **Plain words in a row** are easy to skip, and they all look alike.
 - **A colored row** costs the reader the text's contrast, and the color alone carries the meaning.
-- **A pasted label image** doesn't take the theme's colors and doesn't resize with the text.
+- **A pasted label image** doesn't take the palette's colors and doesn't resize with the text.
 
 What you want is a small, named label with its own shape and color, set right where the status is.
 
@@ -105,7 +105,7 @@ Anywhere a row, a heading or a line has a state: a ledger of workstreams, a stat
 
 ## How Lattice uses it
 
-Pills are part of every slide, so no slide type has to ask for the plugin. The colors are slots, not names: `c2` is a different hue on every theme, so a slot picks contrast and never meaning. Use a pill's words, not its color, to say what it means.
+Pills are part of every slide, so no slide type has to ask for the plugin. The colors are slots, not names: `c2` is a different hue on every palette, so a slot picks contrast and never meaning. Use a pill's words, not its color, to say what it means.
 
 ## What it doesn't do
 

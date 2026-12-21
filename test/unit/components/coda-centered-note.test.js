@@ -4,7 +4,7 @@
  * `big-number`, `quote` and `stats` center their content on the slide. Since 2026-11-20 the
  * engine docks a trailing note or `*Source: …*` line into the slide's coda
  * (`.cell-coda > .below-note`, lib/core/coda.js), which is outside the stage rule that used to
- * center it. Without a component rule the note sat flush left under a centered number or
+ * center it. Without a layout rule the note sat flush left under a centered number or
  * quotation (found by the owner's big-number check on PR 3362). Each of the three owns a rule
  * that centers it again; this test keeps that rule in place.
  */

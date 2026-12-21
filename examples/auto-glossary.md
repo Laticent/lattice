@@ -44,7 +44,7 @@ Each acronym is defined once, at the back — so a first-time reader is never lo
 
 ## One switch, every surface.
 
-`glossary: auto` in the front matter is the whole opt-in. Because it appends a real slide — built with the `glossary` component — the reference page ships in the PDF, the PPTX, the HTML player, and the live Studio alike. No per-surface work.
+`glossary: auto` in the front matter is the whole opt-in. Because it appends a real slide — built with the `glossary` layout — the reference page ships in the PDF, the PPTX, the HTML player, and the live Studio alike. No per-surface work.
 
 ---
 

@@ -35,7 +35,7 @@ measure rather than to redesign: open all eight surfaces on the real production 
 | Door | Destination | Enters from | Frame | Radius | Header | Close |
 |---|---|---|---|---|---|---|
 | *(the drawer)* | Studio | Bottom edge | 390×495 | 16px top | — | **44×44** |
-| Themes | Themes | Bottom edge | 390×717 | 16px top | — | 44×44 |
+| Palettes | Palettes | Bottom edge | 390×717 | 16px top | — | 44×44 |
 | Show me | Show me | Bottom edge | 390×427 | 16px top | — | 44×44 |
 | Send feedback | Send feedback | Full bleed | 390×844 | 0 | 92px | 30×30 |
 | Library | Library | Full bleed | 390×844 | 0 | 59px | **16×16** |
@@ -68,8 +68,8 @@ Three findings were worse than mere inconsistency:
 comment said so, and said why it would not be enough:
 
 > STATUS: this is the primitive + its FIRST consumer (FeedbackSheet). The other surfaces
-> … were normalized in place this pass and adopt these components incrementally — so the
-> cohesion is enforced by this component only where it's actually wired, not yet
+> … were normalized in place this pass and adopt these layouts incrementally — so the
+> cohesion is enforced by this layout only where it's actually wired, not yet
 > repo-wide.
 
 "Normalized in place" held the **header** grammar — every panel did lead with a 15px title
@@ -164,7 +164,7 @@ the add-slide gallery, Workspace, Chat.
 Two tiers, declared per call site:
 
 - **`auto`** — ONE height, 88dvh, for every panel in the tier. You pick once and
-  leave: the drawer, Themes, Show me, Version history, Coach, Share.
+  leave: the drawer, Palettes, Show me, Version history, Coach, Share.
 
   This started as content height under a cap, and that was wrong for the same
   reason the four entry edges were wrong. Measured, "content height" produced
@@ -350,7 +350,7 @@ desktop, which is the point of having a width scale.
 - **`PanelHeader` gained `srDescription`** — a screen-reader-only description for a panel
   with more to say than its title but no room to say it. Without it the sr-only fallback
   just echoes the title, so AT hears the same word twice and learns nothing; the Library
-  ("Saved themes, components, and finishes — search, filter, apply, or import a .zip") is
+  ("Saved palettes, layouts, and finishes — search, filter, apply, or import a .zip") is
   the case that surfaced it.
 
 ## Verification (HARD RULE #23)

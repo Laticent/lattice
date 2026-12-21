@@ -22,7 +22,7 @@ companion:
 
 ## Problem
 
-The categorical fix of 2026-07-15 recolored ten collapsed themes so `--cat-N-fill`
+The categorical fix of 2026-07-15 recolored ten collapsed palettes so `--cat-N-fill`
 ≠ `--cat-N-mark` and categories separate by hue. **onyx couldn't be fixed that way**:
 its brand is a single hue (pure black on white, inverted to pure white on black), so
 every categorical slot is a shade of grey. Its ramp (`#e8e8e8 … #868686`) packs 12
@@ -33,7 +33,7 @@ at small sizes the whole cycle blurs. Colour is not available as the separator.
 
 Distinctness gets a second, non-colour channel: a distinct repeating **texture** per
 slot (diagonal / vertical / horizontal / dots / cross-hatch / …), the same idea the
-CVD (colour-vision-deficiency) a11y themes already use
+CVD (colour-vision-deficiency) a11y palettes already use
 (`2026-06-16-cvd-redundant-encoding.md`). The luminance ramp is **retained** as a
 redundant channel and remains the surface the `checkCatContrast` gate verifies;
 texture is the primary separator.
@@ -41,7 +41,7 @@ texture is the primary separator.
 **Why a NEW pattern set, not the a11y one.** The a11y sets paint with LITERAL hex in
 presentation attributes — deliberately, because `var()`/`<style>` in the page-level
 `<defs>` rendered the pie all-black on real iOS Safari (the `:root`→`:where(section)`
-relocation). Those sets are **light-only** (a11y themes have no dark mode). onyx has
+relocation). Those sets are **light-only** (a11y palettes have no dark mode). onyx has
 BOTH modes and a symmetric identity, so it needs the chips to FLIP: light chips + dark
 ink (light) ⟷ dark chips + light ink (dark). Since dark mode is selected by the CSS
 `color-scheme` PROPERTY (not `prefers-color-scheme`), and only `light-dark()` reads
@@ -74,7 +74,7 @@ funnel) is not textured here.
 
 **concrete** hit the same wall from the other side: its light-mode chips are 12
 near-identical greys (`#DFDDDD…`, distinguishable only by the muted edge tint), so a
-fill-only component collapses and even the mindmap leans entirely on subtle edge
+fill-only layout collapses and even the mindmap leans entirely on subtle edge
 hues. It gets the SAME scheme-aware treatment — a separate `latt-concrete-tex-*` set
 mirroring concrete's own ramp (near-white chips ⟷ muted-tint dark chips) — but with a
 **bespoke raw-concrete motif vocabulary** instead of the generic geometric set:
@@ -108,7 +108,7 @@ substring / pie mechanics are correct.
   but re-verify on a real iPhone before relying on it. (HARD RULE #23.)
 - **Deck-wide scheme only.** The pattern resolves `color-scheme` from `:root`, so a
   per-slide `<!-- _class: dark/light -->` override (or `color-system`/`auto`) flips
-  that slide's canvas + labels but NOT the texture polarity — use theme `onyx` /
+  that slide's canvas + labels but NOT the texture polarity — use palette `onyx` /
   `onyx-dark` (and light/dark concrete decks) for correct polarity. Documented in the
   module comment; a full fix would emit per-scheme literal sets selected by the
   `.dark`/`.light` section class.

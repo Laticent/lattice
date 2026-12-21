@@ -70,7 +70,7 @@ test('@crosswidth the pane gallery says what each pick does, starts fresh with a
 	expect(await deckSource(page)).not.toContain('- First `120`');
 });
 
-test('@crosswidth a pick that keeps the text only names the component, and a title edit stays in place', async ({ page }) => {
+test('@crosswidth a pick that keeps the text only names the layout, and a title edit stays in place', async ({ page }) => {
 	await openPanes(page);
 	await page.getByRole('button', { name: /^Right pane holds content/ }).click();
 	await page.getByRole('dialog', { name: 'Right pane: what it holds' }).getByRole('button', { name: /^Use list in the right pane/ }).click();

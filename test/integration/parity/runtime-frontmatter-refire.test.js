@@ -60,7 +60,7 @@ const FRONT_MATTER = [
 const RAW_SECTION =
   '<section class="content"><p><code>Kicker</code></p><h2>Title</h2><p>Body.</p></section>';
 
-// The same raw slide with NO component named — what an author who writes no
+// The same raw slide with NO layout named — what an author who writes no
 // `_class:` gets, and the subject of the DEFAULT-component rule (#1292).
 const RAW_UNCLASSED_SECTION =
   '<section><p><code>Kicker</code></p><h2>Title</h2><p>Body.</p></section>';
@@ -78,7 +78,7 @@ const frontMatterWithClass = (cls) => [
   '',
 ].join('\n');
 
-/** Component tokens on the first slide — the assertion subject for the rule. */
+/** Layout tokens on the first slide — the assertion subject for the rule. */
 const layoutsOn = (document) => {
   const names = new Set(require('../../../lib/core/resolve-component').LAYOUT_NAMES);
   return [...document.querySelector('section').classList].filter((c) => names.has(c));
@@ -198,7 +198,7 @@ describe('runtime front-matter re-fire — logo/meta/class survive a live-edit D
   // runtime's own re-render path, which is the logic under test. It is NOT a claim about
   // marp-vscode itself; that surface cannot be driven from this sandbox and remains
   // UNVERIFIED. See engineering/decisions/2026-08-02-default-slide-layout.md.
-  test('an un-classed slide gets the default component back after a live-edit wipe', async () => {
+  test('an un-classed slide gets the default layout back after a live-edit wipe', async () => {
     const dom = new JSDOM(
       `<!DOCTYPE html><html><head></head><body>${RAW_UNCLASSED_SECTION}${frontMatterBlock(frontMatterWithClass(''))}</body></html>`,
       { url: 'file:///tmp/deck.html', runScripts: 'dangerously', pretendToBeVisual: true },
@@ -213,7 +213,7 @@ describe('runtime front-matter re-fire — logo/meta/class survive a live-edit D
     document.body.appendChild(scriptEl);
     await settle();
 
-    assert.deepEqual(layoutsOn(document), ['content'], 'default component stamped on the first pass');
+    assert.deepEqual(layoutsOn(document), ['content'], 'default layout stamped on the first pass');
 
     // The live edit: fresh, untransformed sections — un-classed again, exactly as the
     // webview delivers them.
@@ -227,9 +227,9 @@ describe('runtime front-matter re-fire — logo/meta/class survive a live-edit D
     closeQuietly(window);
   });
 
-  // A deck-wide `class:` naming a COMPONENT used to claim every slide. It is refused
+  // A deck-wide `class:` naming a LAYOUT used to claim every slide. It is refused
   // now (lib/core/deck-class-register.js): the register is appended over a slide's
-  // own `_class:`, so a component there collides rather than composes. This pins the
+  // own `_class:`, so a layout there collides rather than composes. This pins the
   // refusal on the RUNTIME path — the one that renders an exported bundle in a
   // browser, and the one where a wrong answer is a shipped artifact.
   test('a deck-wide class: kpi is a no-op, and the slide falls back to the default', async () => {
@@ -247,7 +247,7 @@ describe('runtime front-matter re-fire — logo/meta/class survive a live-edit D
     document.body.appendChild(scriptEl);
     await settle();
 
-    assert.deepEqual(layoutsOn(document), ['content'], 'the deck-wide component is refused; the default applies');
+    assert.deepEqual(layoutsOn(document), ['content'], 'the deck-wide layout is refused; the default applies');
 
     document.body.innerHTML = RAW_UNCLASSED_SECTION;
     await settle();
@@ -262,7 +262,7 @@ describe('runtime front-matter re-fire — logo/meta/class survive a live-edit D
   // deck `class: kpi` deleted the `kpi` a SLIDE had named for itself. The mirror is
   // append-only now, and the deck token never exists to be stripped.
   //
-  // The section here NAMES ITS OWN COMPONENT, which is the whole point: the earlier
+  // The section here NAMES ITS OWN LAYOUT, which is the whole point: the earlier
   // coverage only ever fed an un-classed section, which is why this was invisible.
   test('the runtime never removes a class a section already carries', async () => {
     const OWN = '<section class="kpi"><h2>Title</h2><ol><li>One<ul><li>a</li></ul></li></ol></section>';
@@ -281,7 +281,7 @@ describe('runtime front-matter re-fire — logo/meta/class survive a live-edit D
     await settle();
 
     const cls = [...document.querySelector('section').classList];
-    assert.ok(cls.includes('kpi'), `the section keeps the component it named, got "${cls.join(' ')}"`);
+    assert.ok(cls.includes('kpi'), `the section keeps the layout it named, got "${cls.join(' ')}"`);
     assert.deepEqual(layoutsOn(document), ['kpi'], 'and gains no second one');
     assert.ok(cls.includes('no-note'), 'while an admitted deck token still propagates');
   });

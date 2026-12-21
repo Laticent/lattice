@@ -18,12 +18,12 @@
 //   5. Every page (404 included, redirect stubs and playground frames not) names the llms.txt
 //      router with exactly one DESCRIBEDBY_TAG, which md-twins.mjs writes. And the homepage's initial HTML carries the agent entry (#3522 E2-S01): one visible anchor
 //      to AGENT_ENTRY and each HOME_AGENT_LINKS tag, every target a built file.
-//   6. Every component page's static HTML carries its agent contract (#3522 E2-S06): the
+//   6. Every layout page's static HTML carries its agent contract (#3522 E2-S06): the
 //      capacity, density and venue budgets, each slot's written form and each variant's slot
 //      change, as tools/build-layout-docs.js writes them into <name>.docs.md.
 //   7. Search signals (search-signals.mjs): each indexable page's canonical names the page itself;
 //      no two indexable pages share a <title> or a description; the homepage carries a schema.org
-//      WebSite record; /layouts/ links every component page from its cards (<main>) with a plain <a href>.
+//      WebSite record; /layouts/ links every layout page from its cards (<main>) with a plain <a href>.
 //   8. No published page goes missing: every route in src/lib/published-routes.txt is still
 //      built, or MOVED_ROUTES forwards it to a page that is. A new indexable page joins the
 //      ledger through `npm run routes:record` (this script with `--record`). No page source
@@ -331,7 +331,7 @@ if (fs.existsSync(home)) {
 	for (const problem of homeAgentEntryProblems(fs.readFileSync(home, 'utf8'), (p) => fs.existsSync(path.join(DIST, p)))) fail(`index.html: ${problem}`);
 } else fail('dist/index.html is missing');
 
-// ── 6: each component page's agent contract, in the HTML as served ────────────────────────
+// ── 6: each layout page's agent contract, in the HTML as served ────────────────────────
 // The same generator the page reads, so the check and the page cannot drift apart.
 {
 	const require = createRequire(import.meta.url);
@@ -362,7 +362,7 @@ if (fs.existsSync(home)) {
 
 // Every route the site's sources build, before Astro applies the redirects (movedRouteProblems
 // says why). Four generators: page files and docs content (sourceRoute), a static index.html in
-// public/, every component manifest (components/[bucket]/[name].astro) and every catalog entry
+// public/, every layout manifest (components/[bucket]/[name].astro) and every catalog entry
 // (libraries/[slug]/learn.astro, plugins/[slug]/index.astro and learn.astro).
 function pageSources() {
 	const DOCS = path.join(HERE, '..');

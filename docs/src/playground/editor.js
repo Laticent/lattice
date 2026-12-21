@@ -37,7 +37,7 @@ import { typeaheadContext } from './slide-context.js';
 // Proactive "type-ahead" trigger — which grammar context kinds auto-open the
 // completion popup on ENTRY (before a character is typed), per workspace mode.
 // 'class' (the default) limits proactive open to the `_class:` directive — the
-// component name, then its modifiers (so picking a component and hitting space
+// layout name, then its modifiers (so picking a layout and hitting space
 // cascades you straight into the modifier list). 'all' extends it to every
 // grammar context with a pure detector (directives, fence languages, the
 // front-matter value lines). 'off' disables proactive open entirely — the popup
@@ -56,7 +56,7 @@ function normalizeTypeahead(mode) {
 
 
 // Fenced-code highlighting. The languages Lattice authors actually use (per the
-// component samples: js, python, sql, plus mermaid and the common config/markup
+// layout samples: js, python, sql, plus mermaid and the common config/markup
 // formats) are bundled EAGERLY as ready LanguageDescriptions, so ```fences
 // highlight immediately — no first-use lag while a lazy chunk loads. Everything
 // else falls back to @codemirror/language-data's full lazy-loaded set. lang-
@@ -387,9 +387,9 @@ const autoHeightTheme = EditorView.theme({
 // slide under the cursor. Returns
 // { getValue, setValue, focus, destroy, goToLine }.
 //
-// `vocab` (the Drawing Board's lintVocab), `catalog` (the compact component
+// `vocab` (the Drawing Board's lintVocab), `catalog` (the compact layout
 // catalog), and `themes` (the registered theme-name list) power deck-grammar
-// autocompletion — component names + modifiers inside `<!-- _class: … -->`,
+// autocompletion — layout names + modifiers inside `<!-- _class: … -->`,
 // theme names in front matter, and more. All optional; without them only the
 // map region completer (self-sufficient from the baked basemaps) is live, so
 // the playground / Specimen editors keep working unchanged. `autocomplete`
@@ -467,8 +467,8 @@ export function createEditor({ parent, doc = '', onChange, onCursor, onSelection
 	// front-matter key (default on) read from the document itself — so the toggle
 	// travels with the deck (set from the deck-setup drawer) with no extra wiring: a
 	// `validate: off` write re-lints to zero findings through the normal edit path.
-	// The vocab Sets are rebuilt each run so component names bridged into `vocab` live
-	// (the author's saved local components) are recognized. lintCore is imported on
+	// The vocab Sets are rebuilt each run so layout names bridged into `vocab` live
+	// (the author's saved local layouts) are recognized. lintCore is imported on
 	// demand so editor surfaces that never validate don't pull the authoring-core
 	// bundle. The source is async — CodeMirror's linter awaits the returned promise.
 	let lintCoreMod = null;
@@ -643,7 +643,7 @@ export function createEditor({ parent, doc = '', onChange, onCursor, onSelection
 	// Proactive type-ahead. On entering a completable grammar context, open the
 	// popup without waiting for a keystroke. We fire on a TRANSITION into an
 	// allowed kind (tracking the previous kind) — so it opens once on entry and
-	// again when the kind changes (component → modifier on the space), but stays
+	// again when the kind changes (layout → modifier on the space), but stays
 	// quiet while you keep typing within the same kind (CodeMirror keeps the open
 	// popup filtered via validFor) and after Esc (no fresh transition). The popup
 	// itself is opened with startCompletion, which runs an EXPLICIT completion —
@@ -719,7 +719,7 @@ export function createEditor({ parent, doc = '', onChange, onCursor, onSelection
 					codeLanguages: [...EAGER_LANGUAGES, ...languages],
 				}),
 				EditorView.lineWrapping,
-				// Deck-grammar autocomplete — component names + modifiers inside
+				// Deck-grammar autocomplete — layout names + modifiers inside
 				// `_class:` directives, theme names in front matter, slot skeletons,
 				// and region names inside map slides (static vocab, from the page's
 				// catalog/vocab/themes or the baked basemaps). All deterministic, no

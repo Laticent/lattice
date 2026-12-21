@@ -11,7 +11,7 @@ header: "Lattice · columns"
 
 `Arrangement · Split · Mixed`
 
-Two components side by side on one slide, at a ratio you choose.
+Two layouts side by side on one slide, at a ratio you choose.
 
 ---
 
@@ -178,9 +178,9 @@ Two components side by side on one slide, at a ratio you choose.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
-- `rows` — the two components are wide and read better stacked
-- `split-panel` — one featured element beside supporting points, not two components
+- `rows` — the two layouts are wide and read better stacked
+- `split-panel` — one featured element beside supporting points, not two layouts
 - `split-compare` — two options and a recommendation
 - `compare-prose` — two or three co-equal options in prose

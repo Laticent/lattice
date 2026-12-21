@@ -79,7 +79,7 @@ investigation in an environment where marp-core can actually be installed and
 its native background-image DOM shape observed directly, before writing the
 `applyToDom` sibling. See `engineering/decisions/2026-07-09-form-migration-audit.md`.
 
-So a new component or a behaviour change is authored **once**, in one kernel, and
+So a new layout or a behaviour change is authored **once**, in one kernel, and
 both paths pick it up — the engine via `applyToHtml`, the runtime via `applyToDom`.
 This is the architecture `2026-05-17-shared-transformer-registry.md` set out to
 build, and it's holding.

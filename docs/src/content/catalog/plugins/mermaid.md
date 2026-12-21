@@ -4,7 +4,7 @@ name: Mermaid
 order: 2
 promise: Type a diagram as text; get it drawn in your deck's colors.
 intro: Write a `mermaid` code block — a flowchart, a sequence, a state machine, a timeline — and Lattice draws it in the deck's palette, on the slide's own light or dark background. The Studio draws it as you type, and the export bakes it into a sharp vector drawing, not a screenshot.
-useWhen: You explain a flow, a system or a sequence of calls, and you want the diagram to live in the same file as the slide — and change color with the theme.
+useWhen: You explain a flow, a system or a sequence of calls, and you want the diagram to live in the same file as the slide — and change color with the palette.
 syntax: '```mermaid'
 facts:
   - { k: You write, v: 'A ```mermaid fence' }
@@ -27,7 +27,7 @@ reference:
 examples:
   - key: flow
     label: A flowchart
-    caption: Boxes, a decision and labeled arrows, drawn in the theme's colors.
+    caption: Boxes, a decision and labeled arrows, drawn in the palette's colors.
     sample: |
       <!-- @meta{diagram} -->
 
@@ -87,9 +87,9 @@ examples:
 
 ## The problem
 
-Diagrams made in a separate drawing tool drift out of date, ignore the deck's theme, and land on the slide as an image that blurs when it's printed. Changing one arrow means finding the original file, editing it, exporting again and pasting it back.
+Diagrams made in a separate drawing tool drift out of date, ignore the deck's palette, and land on the slide as an image that blurs when it's printed. Changing one arrow means finding the original file, editing it, exporting again and pasting it back.
 
-An architect explaining an approval flow would rather edit `B -->|pass| C` in the same file as the slide's headline — and have a theme switch recolor the diagram along with everything else.
+An architect explaining an approval flow would rather edit `B -->|pass| C` in the same file as the slide's headline — and have a palette switch recolor the diagram along with everything else.
 
 ## The idea
 

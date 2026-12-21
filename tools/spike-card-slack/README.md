@@ -95,5 +95,5 @@ which is what §2 and §9a of the note do throughout.
   label wrapped to two lines) and a `decision` card at 68% are mechanically
   identical and visually nothing alike. §9b's whole conclusion is that no number
   in this data separates them.
-- **One theme.** Everything is `indaco`. Type metrics differ per theme and the
+- **One palette.** Everything is `indaco`. Type metrics differ per palette and the
   slack numbers will move.

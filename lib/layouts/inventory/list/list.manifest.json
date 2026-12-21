@@ -154,15 +154,15 @@
     },
     {
       "title": "Takeaways at a section close",
-      "body": "The `takeaway` variant renders each item as a hairline-ruled single line at message weight — the deck or section's headline points. It never counts, whether written `-` or `1.`; to number the rows, use `principles`. (Absorbed the standalone `tldr` component on 2026-06-07.)"
+      "body": "The `takeaway` variant renders each item as a hairline-ruled single line at message weight — the deck or section's headline points. It never counts, whether written `-` or `1.`; to number the rows, use `principles`. (Absorbed the standalone `tldr` layout on 2026-06-07.)"
     },
     {
       "title": "Criteria a decision must meet",
-      "body": "`takeaway` with a nested `- gloss` under each item stacks a bold lead over a muted reason line, with no counter. Order still reads as priority: put the criterion most likely to veto first. (Absorbed the standalone `list-criteria` component on 2026-09-25.)"
+      "body": "`takeaway` with a nested `- gloss` under each item stacks a bold lead over a muted reason line, with no counter. Order still reads as priority: put the criterion most likely to veto first. (Absorbed the standalone `list-criteria` layout on 2026-09-25.)"
     },
     {
       "title": "Declared principles or tenets",
-      "body": "The `principles` variant renders single-sentence declarations at display weight with a large accent counter. Compose `lettered`, `roman`, or `bullet` to switch the counter format; a `-` list sets a dot instead of a counter. (Absorbed the standalone `principles` component on 2026-06-07.)"
+      "body": "The `principles` variant renders single-sentence declarations at display weight with a large accent counter. Compose `lettered`, `roman`, or `bullet` to switch the counter format; a `-` list sets a dot instead of a counter. (Absorbed the standalone `principles` layout on 2026-06-07.)"
     }
   ],
   "antiPatterns": [

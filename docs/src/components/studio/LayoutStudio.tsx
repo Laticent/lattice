@@ -7,7 +7,7 @@ import { CodeField } from './CodeField';
 
 // A starter that PASSES the gate out of the box — palette-blind (every color a
 // token), scoped to `.callout`, and invoked by its skeleton. Edit from here.
-// Exported so the unified Studio (Foundry) can seed the component tab's state.
+// Exported so the unified Studio (Foundry) can seed the layout tab's state.
 export const STARTER_NAME = 'callout';
 export const STARTER_DESCRIPTION = 'A centered callout — a big accent headline over a supporting line.';
 // A complete, gate-valid default manifest so the manual starter (and the panel)
@@ -43,7 +43,7 @@ export const STARTER_SKELETON = `<!-- @meta{layout=callout} -->
 
 ## A callout that pops
 
-A local component you styled here — palette-blind, scope-checked, live.`;
+A local layout you styled here — palette-blind, scope-checked, live.`;
 
 export type Finding = { level: string; rule: string; line?: number; message: string };
 

@@ -21,7 +21,7 @@ slot from its own manifest.
 }
 ```
 
-A component fills it by being in the `chart` bucket and declaring the slot's block — `kernel`, which
+A layout fills it by being in the `chart` bucket and declaring the slot's block — `kernel`, which
 is the slot's name because the manifest names no other `block` — holding the facts the family cannot
 derive:
 
@@ -38,11 +38,11 @@ slot from the plugin registry and freezes every fill into
 on. A new chart is a folder drop and `npm run build`.
 
 **Filling the slot is requiring the plugin.** A chart writes no `plugins` block for the family: the
-build records every filler as a component that requires it (`LAYOUT_PLUGINS`), so a deck that
+build records every filler as a layout that requires it (`LAYOUT_PLUGINS`), so a deck that
 uses a chart class loads the family even on a host that narrowed its default set, and a chart
 slide on a host that switched the family off reports `plugin/component-needs-plugin`.
 
-The build fails, naming both sides, when a component declares `kernel` outside the `chart` bucket,
+The build fails, naming both sides, when a layout declares `kernel` outside the `chart` bucket,
 when a filler's `<name>.transform.js` is missing or does not export `transformSection`, or when two
 members claim one figure class.
 
@@ -80,6 +80,6 @@ label and legend builders, the cartesian axes, `transform-utils.js`) stay in
 `lib/plugins/chart-family/shared/`: they are the members' library, not the family's dispatch.
 
 **In api 1 a slot is in-tree only, both ways:** the family is shipped, and so is every filler. A
-zip component's `transform.js` is code, which the package gate refuses at import
+zip layout's `transform.js` is code, which the package gate refuses at import
 (`lib/packages/read.js` marks it), and only the generated registry is ever dispatched; the signature `transformSection` is called with is the
 family's, versioned by its `api`.

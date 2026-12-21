@@ -151,7 +151,7 @@ An exceedance-probability curve: the loss to expect once every N years, with ret
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `histogram` — how often each band of loss happens, rather than the loss at each return period
 - `tower` — the reinsurance program the curve is priced against

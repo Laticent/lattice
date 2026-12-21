@@ -12,13 +12,13 @@ summary: Marp :root variable scoping root cause, Mermaid theming contract, and C
 
 ## Root Cause: Marp CSS Variable Scoping
 
-**Problem**: Mermaid diagrams rendered with the default yellow palette instead of the active Lattice theme colors.
+**Problem**: Mermaid diagrams rendered with the default yellow palette instead of the active Lattice palette colors.
 
 **Root Cause**: Marp transforms `:root { --var: val }` declarations into:
 ```css
 div#\:\$p > svg > foreignObject > :where(section):not([root]) { --var: val }
 ```
-CSS custom properties are therefore scoped to **`<section>` elements**, not `document.documentElement`. The original `buildMermaidThemeVars()` called `getComputedStyle(document.documentElement)`, which always returned empty strings for all Marp-defined theme tokens.
+CSS custom properties are therefore scoped to **`<section>` elements**, not `document.documentElement`. The original `buildMermaidThemeVars()` called `getComputedStyle(document.documentElement)`, which always returned empty strings for all Marp-defined palette tokens.
 
 **Fix** (`lattice-runtime.js`):
 ```js
@@ -30,7 +30,7 @@ const scopeEl = document.querySelector('section') ?? document.documentElement;
 const s = getComputedStyle(scopeEl);
 ```
 
-**Sentinel guard**: Before calling `mermaid.initialize()`, we verify that `buildMermaidThemeVars().primaryColor` is non-empty. If empty, the retry loop defers to the next tick. This prevents initializing Mermaid before the theme CSS is applied to the DOM.
+**Sentinel guard**: Before calling `mermaid.initialize()`, we verify that `buildMermaidThemeVars().primaryColor` is non-empty. If empty, the retry loop defers to the next tick. This prevents initializing Mermaid before the palette CSS is applied to the DOM.
 
 ---
 
@@ -52,7 +52,7 @@ Two mechanisms work together:
 - Quadrant chart fills and text colors
 
 ### 2. `themeCSS` (gap-fills — `palettes/*.css`)
-The `/* ===== MERMAID THEME CSS ===== */` section in each theme file overrides specific diagram types whose renderers do **not** read `themeVariables` for all properties:
+The `/* ===== MERMAID THEME CSS ===== */` section in each palette file overrides specific diagram types whose renderers do **not** read `themeVariables` for all properties:
 
 | Diagram | Why themeCSS needed |
 |---------|-------------------|
@@ -167,7 +167,7 @@ The `.vscode/settings.json` correctly registers both themes:
 ```json
 "markdown.marp.themes": ["palettes/cuoio.css", "palettes/indaco.css"]
 ```
-`lattice.css` is not listed separately because both themes import it via `@import 'lattice'`.
+`lattice.css` is not listed separately because both palettes import it via `@import 'lattice'`.
 
 ---
 
@@ -179,4 +179,4 @@ The `.vscode/settings.json` correctly registers both themes:
 | Extra pass at 700 ms | Catches slow CSS application after initial render |
 | `MutationObserver` | Re-runs `upgradeFences()` when new mermaid blocks are added (live editing) |
 | `__llMermaidConfigured` flag | Prevents double-initialisation across multiple script executions |
-| Sentinel guard on `primaryColor` | Skips `mermaid.initialize()` if theme CSS vars are not yet in the cascade |
+| Sentinel guard on `primaryColor` | Skips `mermaid.initialize()` if palette CSS vars are not yet in the cascade |

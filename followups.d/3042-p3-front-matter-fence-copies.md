@@ -16,7 +16,7 @@ why now   — step 3 moved the engine's own readers onto the front-matter island
             whose fence was the engine's. The copies left disagree with the engine at the door: they accept a BOM or
             `---   ` as an OPENER, which the engine renders as a slide, so a deck opening that way is read as having
             front matter by them and not by the render. Some of these sit on the render path.
-where     — on the render path: lib/core/resolve-{preset,pace,motion,bookends,narration}.{js,mjs},
+where     — on the render path: lib/core/resolve-{theme,pace,motion,bookends,narration}.{js,mjs},
             lib/core/{settings-block-fold,deck-front-matter,delivery-names,renumber-say,glossary-auto}.{js,mjs},
             lib/core/resolve-color-mode.js `FRONT_MATTER_FENCE`; the Marp export: lib/export/{marp-bundle,
             marp-bleed-ink}.js; authoring: lib/authoring/{review-core,deck-profiles,slide-split,

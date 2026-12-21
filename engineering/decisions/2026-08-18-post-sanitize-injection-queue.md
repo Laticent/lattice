@@ -42,7 +42,7 @@ than the fix — both times caught by a measurement, both recorded below.
 
 ## 1. #1458 — verified on the real surface, then closed
 
-`Library.tsx` → `unpackBundle` takes theme CSS **verbatim** out of an imported zip →
+`Library.tsx` → `unpackBundle` takes palette CSS **verbatim** out of an imported zip →
 `saveStudioTheme` → StudioShell's `extraTheme` → `single-slide-render.ts` → the preview
 document's `<style>`. That is the one path in #22's threat model whose input is an
 **attacker-supplied file** rather than something the author typed.
@@ -51,7 +51,7 @@ The guard (`sanitizeStyleText` at the sink) landed in #1718. #1458 stayed open b
 is a claim about a running surface, and its acceptance is behavioral. So it was driven:
 a `.lattice-theme.zip` whose CSS carries
 `</style><link rel="stylesheet" href="https://attacker.invalid/x.css">`, imported through the
-real Library UI, pinned through the real Inspector theme picker, inspected in the real
+real Library UI, pinned through the real Inspector palette picker, inspected in the real
 preview frame.
 
 | | measured |
@@ -76,16 +76,16 @@ hold, so #1458 is closed.
 Stated because the boundary is narrower than the spec's name suggests, and finding it was the
 first "one twin" moment of this branch.
 
-Pinning a theme on an **already-open** preview takes the RESTYLE fast path, which swaps the
+Pinning a palette on an **already-open** preview takes the RESTYLE fast path, which swaps the
 resident sheet with `.textContent =` — a DOM write that **cannot be broken out of** whatever
 the string contains. Only the **initial srcdoc build** parses the stylesheet as HTML. So the
 committed spec asserts *that the guard ran* (the escaped form is present), not *that a
 breakout was survived*: with the guard removed on that path, stray nodes are still **0**.
 
-The srcdoc build path was measured by hand instead — with a hostile theme active at frame
+The srcdoc build path was measured by hand instead — with a hostile palette active at frame
 build, `style#lattice-theme` carries the escaped terminator and no live one; with the guard
 removed, the escape is gone and a live `</style>` appears in the element. Driving that state
-from a cold reload was not reliable in the harness (the pinned theme is not re-applied
+from a cold reload was not reliable in the harness (the pinned palette is not re-applied
 deterministically), and a flaky nightly spec costs more than it pays (#1526), so it is
 recorded here rather than committed half-working.
 

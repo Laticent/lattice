@@ -1,5 +1,5 @@
 /**
- * The component matrix (tools/conformance-render.js `--settings`, `--plan`, `--profiles`, `--capacity`,
+ * The layout matrix (tools/conformance-render.js `--settings`, `--plan`, `--profiles`, `--capacity`,
  * `--seam`) and its setting classes (tools/lib/matrix-settings.js): the pure parts. The render
  * evidence is in the PR body; these pin the judgments the renders are read through.
  * engineering/decisions/2026-11-29-check-the-seam.md §6 C1–C2.
@@ -99,7 +99,7 @@ test('max-room puts every adds-room register at its worst, and the movers run on
   assert.equal(new Set(ids).size, ids.length);
 });
 
-test('the plan prunes each profile to the components its probe reached', () => {
+test('the plan prunes each profile to the layouts its probe reached', () => {
   const reach = { inputs: cr.matrixInputsDigest(), reach: Object.fromEntries(['wide', 'square', 'tall', 'strip'].map((f) => [f, { 'max-room': ['list'], 'reference+palette=a11y-base': [], 'reference+align=middle': ['cards-grid'], 'max-room+align=middle': ['kpi'] }])) };
   const plan = cr.planMatrix(reach, { only: ['list', 'cards-grid', 'kpi'] });
   const at = (p) => plan.buckets.find((b) => b.profile === p && b.family === 'wide');
@@ -354,10 +354,10 @@ test('deckCells: every cell carries a content key that ignores its position', ()
 
 test('formatNewFailures: none; one row per cell with its sizes and profiles; a cap; escapes', () => {
 	const ctx = { cells: 10, scope: 'local', head: 'abc1234', parent: 'def5678' };
-	assert.match(cr.formatNewFailures([], ctx), /^### Component matrix: no new failures\n\n10 cells, local scope, abc1234 compared with def5678\./);
+	assert.match(cr.formatNewFailures([], ctx), /^### Layout matrix: no new failures\n\n10 cells, local scope, abc1234 compared with def5678\./);
 	const f = (cell, profile, family, block, was = 'pass') => ({ cell, profile, family, block, was });
 	const grouped = cr.formatNewFailures([f('kpi a|b', 'reference', 'wide', ['clipped']), f('kpi a|b', 'max-room', 'square', ['escaped']), f('kpi a|b', 'reference', 'square', ['clipped'], 'flag'), f('map', 'max-room', 'tall', ['type-floor'], 'absent')], ctx);
-	assert.match(grouped, /^### Component matrix: 2 cells newly failing\n/);
+	assert.match(grouped, /^### Layout matrix: 2 cells newly failing\n/);
 	assert.match(grouped, /4 cell × profile × size results\./);
 	assert.ok(grouped.includes('| kpi a\\|b | wide, square | 2 profiles, reference among them | clipped, escaped | pass, flag |'), grouped);
 	assert.ok(grouped.includes('| map | tall | max-room | type-floor | absent |'));

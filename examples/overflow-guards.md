@@ -36,7 +36,7 @@ header: "Lattice · fit: trim"
 
 ## What a number never gets: an ellipsis.
 
-A slot's trim class is a property of what the text means, not of the component. An ellipsis on a sentence says "there is more". An ellipsis on `$1,234,567` states a different number, and the failure is silent — the deck looks better than the truth.
+A slot's trim class is a property of what the text means, not of the layout. An ellipsis on a sentence says "there is more". An ellipsis on `$1,234,567` states a different number, and the failure is silent — the deck looks better than the truth.
 
 So headings, KPI values, code, math, citations, legal text and footers are never trimmed. Anything unclassified defaults to never, which is why `trim` does less rather than something wrong.
 
@@ -47,7 +47,7 @@ So headings, KPI values, code, math, citations, legal text and footers are never
 
 ## It declines rather than cut where nobody can see the mark.
 
-If the block that crosses the frame edge sits wholly below it, clamping that block puts the ellipsis off-screen: the content is gone, the mark is invisible, and the slide renders looking finished. Measured across the component gallery, a prototype without this rule did exactly that on nineteen slides in eighty-one.
+If the block that crosses the frame edge sits wholly below it, clamping that block puts the ellipsis off-screen: the content is gone, the mark is invisible, and the slide renders looking finished. Measured across the layout gallery, a prototype without this rule did exactly that on nineteen slides in eighty-one.
 
 So the guard declines and leaves the honest clip. A slide that looks complete and is missing two paragraphs is worse than one that visibly overflows, because only the second one tells you to fix it.
 

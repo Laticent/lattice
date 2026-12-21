@@ -91,6 +91,6 @@ The next four slides carry the **byte-identical** content — same eyebrow, same
 
 # Same Content. Four Looks.
 
-`One component · four variants`
+`One layout · four variants`
 
 Swapping the variant on fixed content is the Form axis moving alone — `inventory` keeps the eyebrow, title, items, and insight identical; only the look changes.

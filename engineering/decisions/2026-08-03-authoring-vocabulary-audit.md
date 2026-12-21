@@ -213,7 +213,7 @@ RENDERER may legitimately ignore while a PLAYER must not.
 | `acronyms:` | `AcronymEditor.tsx:45` → `StudioShell.tsx:1252` | acronym editor | glossary expansion source | `glossary-auto.mjs`, `resolve-captions.mjs` | render + narration |
 | `lexicon:` | `StudioShell.tsx:1248` | narration settings | pronunciation overrides | `resolve-captions.mjs:236 parseLexicon` | narration |
 | `class:` | `front-matter.ts:304` | deck-wide class | deck-level component/modifier | `deckClassPropagate` | every path |
-| `<!-- _class: … -->` | `slide-directives.ts:203 setClassTokens` | component picker / library | names the slide's layout | `directives.js` `parseCommentDirectives` → `applyDirectives`; `resolve-component.js` supplies the `content` default when none is named | every path |
+| `<!-- _class: … -->` | `slide-directives.ts:203 setClassTokens` | layout picker / library | names the slide's layout | `directives.js` `parseCommentDirectives` → `applyDirectives`; `resolve-component.js` supplies the `content` default when none is named | every path |
 | `<!-- caption: … -->` | `slide-caption.ts:39 setCaption` (emits at `:51`) | Slide Context → caption field | the slide's read-as line, top of the narration chain | `notes-core` → `share-export.ts` read-along, WebVTT | export + Present |
 | `<!-- describe: … -->` | `slide-descriptions.ts:33 setDescription` (emits at `:43`) | Slide Context → description field | accessibility: what the slide shows | `notes-core` → PPTX alt text | export |
 

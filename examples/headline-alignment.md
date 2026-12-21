@@ -11,7 +11,7 @@ header: "Lattice · Headline alignment"
 
 # Headline alignment
 
-The alignment of a slide's **framing text** — eyebrow, heading, rule, subtitle, below-note, key insight, caption — is no longer baked into each layout. One register, `headline-align:`, sets it. `auto` keeps each component's own default; `left`, `center`, and `right` pin the whole cluster — even on a layout whose default is the other way.
+The alignment of a slide's **framing text** — eyebrow, heading, rule, subtitle, below-note, key insight, caption — is no longer baked into each layout. One register, `headline-align:`, sets it. `auto` keeps each layout's own default; `left`, `center`, and `right` pin the whole cluster — even on a layout whose default is the other way.
 
 ---
 
@@ -19,7 +19,7 @@ The alignment of a slide's **framing text** — eyebrow, heading, rule, subtitle
 
 `Register · auto`
 
-## The component keeps its default
+## The layout keeps its default
 
 By default the register emits nothing and each layout renders exactly as before — a content masthead sits **left**, a title stays **centered**. `headline-align:` only moves when you ask, so no existing deck shifts a pixel.
 
@@ -44,9 +44,9 @@ A title centers by default. `class=headline-align-left` pins its eyebrow, headin
 ## Even a centered layout follows
 
 1. 53
-   - components
+   - layouts
 2. 14
-   - themes
+   - palettes
 3. 4
    - export formats
 4. 1
@@ -99,4 +99,4 @@ The full set now ships — `auto`, `left`, `center`, `right`. `right` pins the w
 
 ## One axis, every framing piece
 
-Set `headline-align:` deck-wide or per slide, and the framing text stops disagreeing with itself. `auto` respects each component; `left` / `center` / `right` make them all agree, whichever way you choose.
+Set `headline-align:` deck-wide or per slide, and the framing text stops disagreeing with itself. `auto` respects each layout; `left` / `center` / `right` make them all agree, whichever way you choose.

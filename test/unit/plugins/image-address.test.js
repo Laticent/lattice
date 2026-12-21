@@ -237,7 +237,7 @@ describe('the trio\'s findings on slice 3 stay fixed', () => {
     const ctx = ctxFor('image');
     const md = (fm, cls, body) => `---\n${fm}\n---\n\n<!-- @meta{class=${cls}} -->\n\n${body}\n`;
     assert.match(withImageMarkdown(md('class: bleed', 'content', '`@image{p.jpg}`'), {}, ctx), /^!\[bg\]\(p\.jpg\)$/m, 'a deck-wide bleed is appended');
-    assert.match(withImageMarkdown(md('class: image', 'content', '`@image{p.jpg}`'), {}, ctx), /^!\[\]\(p\.jpg\)$/m, 'a deck-wide component name is dropped');
+    assert.match(withImageMarkdown(md('class: image', 'content', '`@image{p.jpg}`'), {}, ctx), /^!\[\]\(p\.jpg\)$/m, 'a deck-wide layout name is dropped');
     const refused = md('palette: indaco', 'content', '`@image{"javascript:alert(1)"}`');
     assert.equal(withImageMarkdown(refused, {}, ctx), refused);
   });

@@ -222,7 +222,7 @@ Auto-numbered table of contents for the deck.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `divider` — marking a section boundary without restating the menu
 - `list` — single-line takeaways — the `takeaway` variant

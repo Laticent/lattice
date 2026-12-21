@@ -9,7 +9,7 @@
  * equalize to the tallest row — so the list demanded three rows of the tallest support no
  * matter what the stage offered, and no matter how many supports were authored. It
  * measured the same 1485px on twelve different decks by twelve different authors (#1277):
- * a constant, because it was a property of the component rather than of anyone's content.
+ * a constant, because it was a property of the layout rather than of anyone's content.
  * Eighteen slides in the shipped corpus clipped on it, every one of them a THREE-metric
  * slide paying for a fourth row that held nothing.
  *

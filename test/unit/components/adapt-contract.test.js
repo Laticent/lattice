@@ -10,18 +10,18 @@ const ROOT = path.join(__dirname, '..', '..', '..');
 const LAYOUTS = path.join(ROOT, 'lib', 'layouts');
 const VALID = new Set(['reflow', 'native', 'single-orientation']);
 
-// Every component declares a valid adapt.mode — the contract is COMPLETE.
+// Every layout declares a valid adapt.mode — the contract is COMPLETE.
 // (engineering/decisions/2026-06-20-adaptive-manifest-contract.md)
-test('every component declares a valid adapt.mode', () => {
+test('every layout declares a valid adapt.mode', () => {
   const manifests = loadAll();
-  assert.ok(manifests.length >= 50, 'expected the full component catalog');
+  assert.ok(manifests.length >= 50, 'expected the full layout catalog');
   for (const m of manifests) {
     const mode = m.adapt?.mode;
     assert.ok(VALID.has(mode), `${m.name}: adapt.mode is ${JSON.stringify(mode)} (must be one of ${[...VALID].join(', ')})`);
   }
 });
 
-// The anti-drift invariant holds across the real tree: any component whose CSS
+// The anti-drift invariant holds across the real tree: any layout whose CSS
 // carries `@container … aspect-ratio` is declared `reflow`. Re-derived here so a
 // future @container rule added without flipping the manifest fails this test too
 // (belt-and-braces with the build:check gate).
@@ -78,7 +78,7 @@ test('checkAdaptDeclarations accepts valid declarations', () => {
 
 // The OTHER direction of the anti-drift invariant, added in #1220: a manifest may
 // not claim `reflow` while shipping none of the four mechanisms. The check was
-// one-directional for a long time, and six components sat in exactly that state —
+// one-directional for a long time, and six layouts sat in exactly that state —
 // `premise` painted its landscape 34% claim rail in a 980px phone box, wrapping the
 // claim one word per line, while its manifest told authoring agents it adapted.
 test('checkAdaptDeclarations rejects a reflow declaration with no mechanism', () => {
@@ -88,10 +88,10 @@ test('checkAdaptDeclarations rejects a reflow declaration with no mechanism', ()
   assert.match(errors[0], /ships NONE of the reflow mechanisms/);
 });
 
-// The solver-intent gate is COMPLETE across the real tree: every component
+// The solver-intent gate is COMPLETE across the real tree: every layout
 // declares adapt.priority, so the solver never has to guess (Fit Spine §4/§6;
 // engineering/decisions/2026-06-22-solver-intent-backfill.md).
-test('every component declares a non-empty adapt.priority', () => {
+test('every layout declares a non-empty adapt.priority', () => {
   const errors = [];
   checkSolverIntentDeclared(loadAll(), errors);
   assert.deepStrictEqual(errors, [], `undeclared solver intent:\n${errors.join('\n')}`);

@@ -69,7 +69,7 @@ cross-host rasterization effect would not agree on *which* artifacts it touches.
 
 **The 7-vs-5 page count is the band showing up at the margin, and it is worth stating rather
 than smoothing over:** two of the seven pages the runner scored over `FAIL_FRACTION` fell
-under it here. Those two are the cross-host component. Five are not, and one deck of 196 is
+under it here. Those two are the cross-host layout. Five are not, and one deck of 196 is
 one sample — the claim this table supports is "cross-host noise is not the CAUSE", not "the
 per-page counts are host-independent".
 

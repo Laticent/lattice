@@ -87,7 +87,7 @@ The key under the grid names each marker the cells carry.
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `horizons` — horizons
 
@@ -162,9 +162,9 @@ The dated path, pinned.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`gantt`](../gantt/gantt.docs.md) — continuous task bars across a date axis rather than discrete phase cells
 - [`kanban`](../kanban/kanban.docs.md) — current state by stage rather than phased schedule

@@ -2,7 +2,7 @@
 
 Checker: CHECKER agent · Date: 2026-06-06
 Source: maker report at `.scratch/audit/maker/statement.md`
-Pages viewed: All light gallery pages for all 6 components; dark spot-checks p3 (big-number, content, quote, split-statement). Bucket survey p1-p7. Center-region detail on big-number p2.
+Pages viewed: All light gallery pages for all 6 layouts; dark spot-checks p3 (big-number, content, quote, split-statement). Bucket survey p1-p7. Center-region detail on big-number p2.
 
 ---
 
@@ -20,7 +20,7 @@ Pages viewed: light p1-p7 (+dark p3) + center-region detail p2
 - Grouping: Correct.
 
 MISSED by maker:
-- **MISSED: No delta/unit sub-token support.** The number slot in `big-number.styles.css` applies a single `--fs-hero / color:var(--accent)` rule to the entire first `li`. If an author wants a smaller unit prefix ("$") or a smaller delta suffix ("↑12%"), there is no CSS support — both would render at `--fs-hero` in accent color. The manifest's sample only shows `$48M` (the `$` and `48M` as one token), which happens to look right, but the anti-pattern guidance mentions "single metric" without addressing how to style compound metrics. This is a real authoring footgun and a gap in the component model. Low priority but worth a nit in the CSS with a comment: "use nested `<span>` + a future `big-number-unit` variant for mixed-size currency/unit prefixes."
+- **MISSED: No delta/unit sub-token support.** The number slot in `big-number.styles.css` applies a single `--fs-hero / color:var(--accent)` rule to the entire first `li`. If an author wants a smaller unit prefix ("$") or a smaller delta suffix ("↑12%"), there is no CSS support — both would render at `--fs-hero` in accent color. The manifest's sample only shows `$48M` (the `$` and `48M` as one token), which happens to look right, but the anti-pattern guidance mentions "single metric" without addressing how to style compound metrics. This is a real authoring footgun and a gap in the layout model. Low priority but worth a nit in the CSS with a comment: "use nested `<span>` + a future `big-number-unit` variant for mixed-size currency/unit prefixes."
 - **MISSED: No dark-mode accent contrast check in the `accent` variant.** P5 (accent modifier) on the light gallery appears to use the same `--accent` number color on a white background — fine. But the dark+accent combo is not in the gallery and could produce low contrast if `--accent` maps to a light color in dark mode (accent-on-dark). Not a confirmed bug, but not covered by the gallery.
 
 Top fixes:
@@ -38,7 +38,7 @@ Pages viewed: light p1-p7 (+dark p3)
 - Readability: CONFIRM 7/10. Text is fine at the sizes used. The paragraph running full-canvas width is a real line-length concern — at the standard 16:9 canvas a 3-line paragraph runs to approximately 90 characters per line at `--fs-message`, which is above the comfortable maximum (~75 chars). The maker's note about a `max-width` constraint is correct. Not just cosmetic: this is a readability issue.
 - Doc-align: CONFIRM accurate. Anatomy matches render (both show heading + paragraph at top of content area). Ironically the anatomy IS accurate — it just shows a layout that's badly balanced.
 - DS: CONFIRM. `justify-content:flex-start` is not itself a DS violation; it is a design judgment that produces a substandard result. The real violations are aesthetic/readability, not token-level.
-- Consistency: CONFIRM sole top-aligner among canvas components. `big-number` uses `justify-content:center; align-items:center`. `quote` uses `justify-content:center; align-items:center`. `content` is the only outlier.
+- Consistency: CONFIRM sole top-aligner among canvas layouts. `big-number` uses `justify-content:center; align-items:center`. `quote` uses `justify-content:center; align-items:center`. `content` is the only outlier.
 - Redundancy: CONFIRM KEEP (with fix).
 - Grouping: Correct.
 
@@ -59,7 +59,7 @@ Top fixes:
 Maker overall: 8 → **Checker overall: 8/10** — POLISH (CONFIRM)
 Pages viewed: light p1-p7 (+dark p3)
 
-- Styling: CONFIRM `rgba(0,0,0,0.07)` box-shadow on quote.styles.css:17. Verified. This is the only hardcoded colour value in the component. Everything else is token-clean.
+- Styling: CONFIRM `rgba(0,0,0,0.07)` box-shadow on quote.styles.css:17. Verified. This is the only hardcoded colour value in the layout. Everything else is token-clean.
 - Aesthetics: CONFIRM 8/10. The card approach is polished. Attribution gap (`padding-top:var(--sp-xl)` before the `> p`) is generous — the space between card bottom and attribution text reads as slightly disconnected on p2 at overview zoom. Confirmed in detail at survey p4.
 - Readability: CONFIRM clean. `max-width:64.0625cqi` on the blockquote prevents over-wide lines. Attribution at `--fs-meta` is small but legible.
 - Doc-align: CONFIRM matches. No eyebrow slot (intentional). Slots table is accurate.
@@ -100,7 +100,7 @@ Pages viewed: light p1-p7 (+dark p3)
 - Grouping: Correct.
 
 MISSED by maker:
-- **MISSED: Related component description for `split-list` is misleading.** The `split-brief.docs.md` Related section says: `split-list — the right side is a list of supporting points, not findings`. This implies findings and supporting points are categorically different, but both are bulleted lists. The actual differentiator is RIGHT PANEL CHROME (left-rule bars in split-brief vs rounded cards in split-list). The description should reflect the chrome/visual distinction, not an ambiguous content-type distinction.
+- **MISSED: Related layout description for `split-list` is misleading.** The `split-brief.docs.md` Related section says: `split-list — the right side is a list of supporting points, not findings`. This implies findings and supporting points are categorically different, but both are bulleted lists. The actual differentiator is RIGHT PANEL CHROME (left-rule bars in split-brief vs rounded cards in split-list). The description should reflect the chrome/visual distinction, not an ambiguous content-type distinction.
 
 Top fixes:
   1. `lib/layouts/statement/split-brief/split-brief.docs.md` anatomy block: Rewrite to show left dark panel (38%, heading + lede) AND right panel with left-rule findings list. Current anatomy is actively misleading.
@@ -172,7 +172,7 @@ Top fixes:
 
 ### Maker claims that were WRONG or overstated
 
-1. **big-number 9/10 is generous.** The maker's top-fix section concluded "No fix needed" for big-number. The component is not flawless: there is a real missing authoring pattern (compound metric / unit prefix) and an undocumented `accent+dark` interaction. 8/10 is more accurate. Still KEEP.
+1. **big-number 9/10 is generous.** The maker's top-fix section concluded "No fix needed" for big-number. The layout is not flawless: there is a real missing authoring pattern (compound metric / unit prefix) and an undocumented `accent+dark` interaction. 8/10 is more accurate. Still KEEP.
 
 2. **split-brief anatomy drift severity understated.** The maker called it "moderate mismatch." It is more accurately a complete misrepresentation of the right panel — the anatomy shows a paragraph where a left-rule findings list renders. This is high-priority, not moderate.
 
@@ -184,7 +184,7 @@ Top fixes:
 
 ### Most important real issues (ranked)
 
-| Priority | Component | Issue | Fix |
+| Priority | Layout | Issue | Fix |
 |---|---|---|---|
 | 1 | split-statement | Anatomy shows big-number card; render is plain prose implications | Rewrite anatomy block |
 | 2 | content | `justify-content:flex-start` causes dead lower ~55% of slide | Change to `justify-content:center` |
@@ -199,24 +199,24 @@ Top fixes:
 
 ### Independent split-redundancy verdict
 
-**CONFIRM the maker's KEEP all three. The three split-* components are genuinely distinct and earn their separate existence.**
+**CONFIRM the maker's KEEP all three. The three split-* layouts are genuinely distinct and earn their separate existence.**
 
 The static-findings.md classification correctly identifies both split-brief and split-statement as sharing the triple `statement · split · structure`. However, the DS rulebook (§13) says shared triple does NOT imply redundancy if data shape differs — and here data shape is fundamentally different:
 
 - **split-brief** left slot = `heading` (h2) + `lede` (p): authored as two prose elements. Data shape = _executive thesis_.
 - **split-statement** left slot = `quotation` (blockquote) + `cite` (code paragraph): authored as a verbatim quoted source. Data shape = _attributed quotation_.
 
-These are different content types at the authoring level. The blockquote vs h2 distinction is not a visual-only difference — it is a semantic difference that determines when each component is appropriate (when you have a thesis to argue vs when you have a source to cite). An author conflating the two would produce structurally wrong output: writing a thesis statement in a blockquote, or putting a verbatim quote in an h2.
+These are different content types at the authoring level. The blockquote vs h2 distinction is not a visual-only difference — it is a semantic difference that determines when each layout is appropriate (when you have a thesis to argue vs when you have a source to cite). An author conflating the two would produce structurally wrong output: writing a thesis statement in a blockquote, or putting a verbatim quote in an h2.
 
 The `cite` slot (attribution) vs no-attribution in split-brief is a further data-shape differentiator. The right-panel chrome difference (left-rule bars vs plain text) is visual confirmation of the semantic divergence.
 
-The only genuine overlap risk is: an author might reach for split-brief when they mean split-statement if the docs description is ambiguous. The current docs clearly distinguish them ("the left side carries a quote, not a thesis" appears in both components' Related sections). The anatomy bugs (split-statement anatomy shows a big-number card) increase confusion but are fixable without merging the components.
+The only genuine overlap risk is: an author might reach for split-brief when they mean split-statement if the docs description is ambiguous. The current docs clearly distinguish them ("the left side carries a quote, not a thesis" appears in both components' Related sections). The anatomy bugs (split-statement anatomy shows a big-number card) increase confusion but are fixable without merging the layouts.
 
 **Verdict: KEEP all three. No merge candidates in the statement bucket.**
 
 ### Ranked worst to best (adjudicated)
 
-| Rank | Component | Score | Verdict |
+| Rank | Layout | Score | Verdict |
 |---|---|---|---|
 | 1 (worst) | content | 5/10 | REWORK |
 | 2 | split-statement | 7/10 | POLISH |
@@ -225,4 +225,4 @@ The only genuine overlap risk is: an author might reach for split-brief when the
 | 4 | split-list | 8/10 | POLISH |
 | 6 (best) | big-number | 8/10 | KEEP |
 
-*Note: big-number revised down from maker's 9/10 due to missing compound-metric authoring gap. Still the cleanest component in the bucket but not flawless.*
+*Note: big-number revised down from maker's 9/10 due to missing compound-metric authoring gap. Still the cleanest layout in the bucket but not flawless.*

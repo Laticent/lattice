@@ -84,7 +84,7 @@ Use for the plans / packages slide — two to four tiers compared on price and f
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `two` — two
 
@@ -134,9 +134,9 @@ The whole ladder, compact.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`table`](../../comparison/table/table.docs.md) — a dense feature-by-plan matrix with many rows, not a few highlighted features
 - [`verdict-grid`](../../comparison/verdict-grid/verdict-grid.docs.md) — options scored on shared criteria, not priced tiers

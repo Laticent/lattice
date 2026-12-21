@@ -75,7 +75,7 @@ nobody ran it.
 
 A full 289-deck overflow sweep says `gallery-jargon` slide 15 is the **only** slide in
 the corpus that newly clips. One casualty in 289 does not make a default wrong, and this
-slide is precisely the shape the component's own modifiers document:
+slide is precisely the shape the layout's own modifiers document:
 
 > **`flex-meta`.** The trailing column carries a phrase rather than a stamp, and it
 > should absorb the leftover width.
@@ -92,7 +92,7 @@ the more robust of the two: it caps nothing but hands the slack to the column th
 it, where `fit-meta` leaves the body holding slack it does not use.
 
 **Changing `--lt-meta-max` was rejected for this branch.** It re-decides a number in a
-component that merged the day before, moves goldens across the corpus, and buys nothing
+layout that merged the day before, moves goldens across the corpus, and buys nothing
 measurable: 288 of 289 decks are fine with 26cqi.
 
 ## 4. What is recorded and NOT fixed
@@ -101,7 +101,7 @@ measurable: 288 of 289 decks are fine with 26cqi.
 ledgers need none of them — the default already fits."* It fits 288 of 289 decks. The
 one it does not fit is a hand-curated long-runner whose content did not change. Whether
 the 26cqi cap should widen — the name cap beside it is 34cqi — belongs to that
-component's owner, not to a golden refresh (HARD RULE #18, off-path).
+layout's owner, not to a golden refresh (HARD RULE #18, off-path).
 
 **`palettes/palette-audit` page 2 occludes its intro paragraph.** The KEY INSIGHT panel
 now sits high enough to cover the paragraph above it; the paragraph's text is still in
@@ -110,7 +110,7 @@ in the OLD golden as well, so this is a pre-existing overflow in a hand-rolled a
 artifact with its own `style:` block, not something the refresh introduced. It is also
 not in the overflow baseline, because it is not in that tool's corpus.
 
-## 4a. The second finding: a golden blessed with the wrong theme
+## 4a. The second finding: a golden blessed with the wrong palette
 
 `examples/accent-on-accent` was the corpus's largest pixel mover — 100% of the worst page,
 with a word-identical text layer, which is the signature of a page that repainted rather
@@ -123,7 +123,7 @@ at three palettes and pixel-diffing each against the OLD golden:
 | Rendered as | Worst-page delta vs the old golden |
 | --- | ---: |
 | `indaco` (the DEFAULT) | **10.1%** — the residue is four days of unrelated engine drift |
-| `atelier` (the declared theme's light parent) | 100% |
+| `atelier` (the declared palette's light parent) | 100% |
 | `cuoio` | 100% |
 
 **The engine is not at fault, and this is not a live bug.** Four checks:
@@ -152,8 +152,8 @@ silently re-themes every deck it renders, front matter and all.
 
 **That is the durable hole, and #2063 does not close it.** That change makes a MALFORMED
 palette value refuse; it leaves a WELL-FORMED one silently outranking the deck's own
-`theme:`. A deck's declared theme is the thing a golden is supposed to be evidence OF, and
-`LATTICE_PALETTE=indaco` still overrides it with nothing reporting the substitution. No gate compares a golden against the theme its own front matter declares.
+`theme:`. A deck's declared palette is the thing a golden is supposed to be evidence OF, and
+`LATTICE_PALETTE=indaco` still overrides it with nothing reporting the substitution. No gate compares a golden against the palette its own front matter declares.
 The regression gate catches it only downstream, as ordinary drift, four days late and
 buried in 110 other drifted decks — which is exactly how it surfaced. Whether the golden
 producers should ignore `LATTICE_PALETTE` is a change to producer behavior repo-wide and

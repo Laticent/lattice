@@ -133,7 +133,7 @@ function main() {
 			// (shadcn primary = the palette --accent) on `bg-accent` (the derived hover
 			// surface, a 14% oklab tint of that same --accent) — an undeclared pairing the
 			// bridge never sanctioned and this gate never scored, shipping at 4.47:1 in the
-			// component reference. Tuning cannot rescue it: an accent-tinted ground cannot
+			// layout reference. Tuning cannot rescue it: an accent-tinted ground cannot
 			// carry accent-colored ink, and at ACCENT_MIX 0.14 it is sub-AA on 7 of the 36
 			// palette x mode blocks (worst mustard/light at 3.29:1), while lowering the mix
 			// to buy contrast collapses the hover surface into the card (the HOVER_DL check

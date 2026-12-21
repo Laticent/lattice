@@ -16,7 +16,7 @@
  * asserts against a mock: the registry is the shipped generator's output and the
  * frame is the shipped wrap.
  *
- * WHY A COPY. The drop has to be a real, valid component for `loadAll` to see
+ * WHY A COPY. The drop has to be a real, valid layout for `loadAll` to see
  * it — which means every other test file in the run would see it too, and hold
  * it to the docs, gallery and catalog contracts a fixture cannot meet. A copy
  * keeps the window from existing at all. (`--root` on the generator exists for
@@ -83,7 +83,7 @@ const DROP_MANIFEST = {
     figureClass: DROP_FIGURE,
     marks: [{ class: 'tempo-bar', paint: 'bg', encodes: 'hue', bears: true }],
   },
-  // Declared, because a chart-bucket component without it fails `checkProjectionCoverage`
+  // Declared, because a chart-bucket layout without it fails `checkProjectionCoverage`
   // — which is the point: the six rosters this replaces could each be forgotten in silence.
   // `flow` is the honest kind for a strip of <div> bars; the svg catalogs are exercised by
   // the second generator run below, which re-declares the same drop as `svg`.
@@ -265,7 +265,7 @@ test('a chart added by folder-drop alone', async (t) => {
     assert.equal(dropped.projection, undefined, 'the fixture still declares a projection');
 
     // The LOADER accepts it: absence is a coverage question, not a shape error, and
-    // conflating the two would make the block un-optional for the 41 components that
+    // conflating the two would make the block un-optional for the 41 layouts that
     // legitimately have no rendered visual.
     const { validate } = require(path.join(ROOT, 'lib', 'layouts'));
     assert.deepEqual(validate(dropped, DROP_NAME), []);
@@ -288,7 +288,7 @@ test('a chart added by folder-drop alone', async (t) => {
       checkProjectionCoverage([{ ...dropped, projection: { figure } }], ok);
       assert.deepEqual(ok, [], `\`${figure}\` should satisfy coverage`);
     }
-    // A non-chart component owes nothing.
+    // A non-chart layout owes nothing.
     const nonChart = [];
     checkProjectionCoverage([{ name: 'x', bucket: 'statement', purpose: 'statement' }], nonChart);
     assert.deepEqual(nonChart, [], 'coverage must not reach outside the chart bucket');

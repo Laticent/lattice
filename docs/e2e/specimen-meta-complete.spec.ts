@@ -3,7 +3,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { acceptCompletion, watchMenuOpen } from './studio-fixture';
 
 // Completion inside a slide record in the Playground's completer (docs/src/playground/complete.js), on the one page that
-// runs it: the editable Specimen on a component's docs page (specimen.js `createEditor`). The Playground page itself
+// runs it: the editable Specimen on a layout's docs page (specimen.js `createEditor`). The Playground page itself
 // builds its editor with `autocomplete: false` (EditorHost.tsx: "validation only on this surface"), so it has no menu
 // to drive. The Studio's side is meta-record-editing.spec.ts. `@meta` is the one spelling (owner, 2026-11-22, record
 // note §15): `<!-- @m` offers it, inside its braces the fields complete, and after `name=` a register's own words.

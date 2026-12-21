@@ -117,7 +117,7 @@ closed the `[portrait] roadmap` clip that #2016 opened an hour later. `check:cha
 across all three sizes with no `SANCTIONED_CLIPS` entry.
 
 **Read the precondition as standing, not as spent.** It has now been discharged twice and
-falsified once in a single day, by a change that touched neither of the components involved.
+falsified once in a single day, by a change that touched neither of the layouts involved.
 Re-run the gate against the tree you are actually about to wire, not against the tree the
 branch was cut from — this note was wrong on exactly that point for 51 minutes.
 

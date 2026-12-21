@@ -32,7 +32,7 @@
       "enum": [
         "panes"
       ],
-      "description": "This component's body is OTHER COMPONENTS. `panes`: two panes, each a component the author names with `<!-- @meta{pane=…} -->` or opens with a `### title` (lib/core/panes.js). A host has no stage of its own, so the content contracts (capacity, slots) belong to its panes; pair it with `function: layout` and `pane: { side: false, stack: false }`, since a host never goes inside a pane."
+      "description": "This layout's body is OTHER LAYOUTS. `panes`: two panes, each a layout the author names with `<!-- @meta{pane=…} -->` or opens with a `### title` (lib/core/panes.js). A host has no stage of its own, so the content contracts (capacity, slots) belong to its panes; pair it with `function: layout` and `pane: { side: false, stack: false }`, since a host never goes inside a pane."
     },
     "type": {
       "const": "component",
@@ -72,11 +72,11 @@
         "connect",
         "arrangement"
       ],
-      "description": "Disk-layout bucket the component lives in under lib/layouts/<bucket>/<name>/. Defaults to the value of `purpose` when absent. Four substance-defined buckets (`chart` for data visualizations, `diagram` for topological visuals, `math` for typeset equations, `code` for syntax-highlighted source) and one domain-defined bucket (`legal` for legal-family components) override the function value when colocation aids maintenance — each substance bucket describes a category of rendered content, not the library that happens to render it today. `arrangement` holds the components that host other components (`hosts`), and matches their function. See design/design-system.md §9."
+      "description": "Disk-layout bucket the layout lives in under lib/layouts/<bucket>/<name>/. Defaults to the value of `purpose` when absent. Four substance-defined buckets (`chart` for data visualizations, `diagram` for topological visuals, `math` for typeset equations, `code` for syntax-highlighted source) and one domain-defined bucket (`legal` for legal-family layouts) override the function value when colocation aids maintenance — each substance bucket describes a category of rendered content, not the library that happens to render it today. `arrangement` holds the layouts that host other layouts (`hosts`), and matches their function. See design/design-system.md §9."
     },
     "galleryAuthored": {
       "type": "boolean",
-      "description": "When true, the build-layout-docs.js generator skips writing <name>.gallery.md (the file is hand-authored). Use this for components where variation lives in slide CONTENT, not in modifier classes — e.g. `diagram` (every Mermaid diagram type is the same layout) or future `code`/`math` if their galleries need a richer showcase than the manifest's variantDocs can express. <name>.docs.md is still generated from the manifest. The integration test continues to assert light/dark page-count parity for the PDFs but no longer derives the expected count from the manifest formula."
+      "description": "When true, the build-layout-docs.js generator skips writing <name>.gallery.md (the file is hand-authored). Use this for layouts where variation lives in slide CONTENT, not in modifier classes — e.g. `diagram` (every Mermaid diagram type is the same layout) or future `code`/`math` if their galleries need a richer showcase than the manifest's variantDocs can express. <name>.docs.md is still generated from the manifest. The integration test continues to assert light/dark page-count parity for the PDFs but no longer derives the expected count from the manifest formula."
     },
     "frame": {
       "description": "The spatial composition the layout selects. Was `form` before the 2026-12 vocabulary rename.",
@@ -111,12 +111,12 @@
         "hybrid",
         "html"
       ],
-      "description": "What the picture is DRAWN WITH — `svg` (every visible part lives inside an `<svg>`), `html` (HTML/CSS boxes; no SVG), or `hybrid` (both). Required for the visualization family (bucket `chart` or `diagram`) and rejected elsewhere, where it would be an ungated assertion. It answers three questions a `bucket` cannot: whether motion is even POSSIBLE (Anima reads the first `<svg>` in a section, so an `html` component gets no scene at all and the HTML half of a `hybrid` never moves), whether a part can carry a mark-detail popover, and what an SVG export captures. NOTE it is necessary, not sufficient, for motion: `svg` says the picture is SVG, not that every part of it animates — a kernel still has to emit `data-anima-role`/`data-mark`, and HTML inside a `<foreignObject>` is inside the SVG but is not a `<text>` node, so mermaid's node labels stay put. `renderNote` carries that per-component detail. DECLARED FOR INTENT, DERIVED FOR TRUTH: tools/check-render-nature.js renders each component's own gallery through the export path in a real browser and fails when the declaration and the artifact disagree, so the field can be wrong only until the gate runs. Distinct from `substance`, which is what the AUTHOR writes (series / graph / structure), not what the engine draws with. See engineering/decisions/2026-07-27-render-nature-declaration.md."
+      "description": "What the picture is DRAWN WITH — `svg` (every visible part lives inside an `<svg>`), `html` (HTML/CSS boxes; no SVG), or `hybrid` (both). Required for the visualization family (bucket `chart` or `diagram`) and rejected elsewhere, where it would be an ungated assertion. It answers three questions a `bucket` cannot: whether motion is even POSSIBLE (Anima reads the first `<svg>` in a section, so an `html` layout gets no scene at all and the HTML half of a `hybrid` never moves), whether a part can carry a mark-detail popover, and what an SVG export captures. NOTE it is necessary, not sufficient, for motion: `svg` says the picture is SVG, not that every part of it animates — a kernel still has to emit `data-anima-role`/`data-mark`, and HTML inside a `<foreignObject>` is inside the SVG but is not a `<text>` node, so mermaid's node labels stay put. `renderNote` carries that per-layout detail. DECLARED FOR INTENT, DERIVED FOR TRUTH: tools/check-render-nature.js renders each layout's own gallery through the export path in a real browser and fails when the declaration and the artifact disagree, so the field can be wrong only until the gate runs. Distinct from `substance`, which is what the AUTHOR writes (series / graph / structure), not what the engine draws with. See engineering/decisions/2026-07-27-render-nature-declaration.md."
     },
     "renderNote": {
       "type": "string",
       "minLength": 40,
-      "description": "Why THIS component is built the way `render` says — one or two sentences naming what each side is made of and what forced the choice (a shared coordinate system, a measured box, arbitrary rotation, text that must stay selectable). Required alongside `render`. Not a restatement of the enum: \"renders as SVG\" is not a justification. For `hybrid` it must say which part is which, because that is the boundary an author needs (radar's polygons animate; its small-multiple captions do not). Surfaced in the generated <name>.docs.md and in dist/docs/layouts.json."
+      "description": "Why THIS layout is built the way `render` says — one or two sentences naming what each side is made of and what forced the choice (a shared coordinate system, a measured box, arbitrary rotation, text that must stay selectable). Required alongside `render`. Not a restatement of the enum: \"renders as SVG\" is not a justification. For `hybrid` it must say which part is which, because that is the boundary an author needs (radar's polygons animate; its small-multiple captions do not). Surfaced in the generated <name>.docs.md and in dist/docs/layouts.json."
     },
     "kernel": {
       "type": "object",
@@ -165,7 +165,7 @@
         "figureClass": {
           "type": "string",
           "pattern": "^[a-z0-9-]+$",
-          "description": "The class on the figure root this component's kernel emits — what the chart-frame wrap looks for when it splits the section into header / body / caption. It is NOT derivable from `name` (timeline-list emits `timeline-spine`, kanban emits `kanban-board`), which is why it is declared, and it is the ONE fact about a chart's dispatch that is not. The kernel itself is found by convention at `<name>.transform.js` beside this manifest, and its entrypoint is `transformSection`; declaring either would restate what the loader already requires. Before this field the same set lived as a hand-maintained alternation inside chart-family.js, and a chart added without editing it rendered its figure at full slide width with no frame. `checkChartKernels` in tools/check-ownership.js ties the declaration back to the kernel source, so the two cannot drift."
+          "description": "The class on the figure root this layout's kernel emits — what the chart-frame wrap looks for when it splits the section into header / body / caption. It is NOT derivable from `name` (timeline-list emits `timeline-spine`, kanban emits `kanban-board`), which is why it is declared, and it is the ONE fact about a chart's dispatch that is not. The kernel itself is found by convention at `<name>.transform.js` beside this manifest, and its entrypoint is `transformSection`; declaring either would restate what the loader already requires. Before this field the same set lived as a hand-maintained alternation inside chart-family.js, and a chart added without editing it rendered its figure at full slide width with no frame. `checkChartKernels` in tools/check-ownership.js ties the declaration back to the kernel source, so the two cannot drift."
         },
         "formHero": {
           "const": true,
@@ -176,7 +176,7 @@
           "description": "This kind is placed by the CHART FORM KERNEL (lib/plugins/chart-family/shared/chart-form.js): on a phone page it draws once, on a canvas the shape of its chart box, at a scale known before it draws, with every piece (the plot, its axes, its key) placed inside that canvas so its text prints at its role size. A kind without it keeps the dispatch's fixed-point scale solve. engineering/decisions/2026-11-10-chart-form.md."
         }
       },
-      "description": "Marks this component as a chart-family member and declares the one thing its dispatch needs — the manifest half of LPM Phase 1 (engineering/decisions/2026-06-14-plugin-extension-system.md § Rollout Phase 1, as built in 2026-09-01-manifest-driven-chart-dispatch.md). `tools/build-chart-registry.js` reads every chart manifest and freezes lib/plugins/chart-family/shared/chart-registry.generated.js, and chart-family.dispatch.js dispatches through that registry rather than a hard-coded map, so a chart's DISPATCH AND FRAMING need no central edit. It does not make a whole chart component registration-free — several other rosters (prose projection, image-set export, the scorecard's data layouts, the docs family picker) are still hand-maintained; see design/skills/chart-kind.md. Restricted to the `chart` bucket today. NOTE the name: the ADR calls this the `render` block, but `render` had since been claimed by the render-NATURE enum above and `transform` by the (unwired) transform DSL, so the field ships as `kernel` — which is also what this repo already calls these modules."
+      "description": "Marks this layout as a chart-family member and declares the one thing its dispatch needs — the manifest half of LPM Phase 1 (engineering/decisions/2026-06-14-plugin-extension-system.md § Rollout Phase 1, as built in 2026-09-01-manifest-driven-chart-dispatch.md). `tools/build-chart-registry.js` reads every chart manifest and freezes lib/plugins/chart-family/shared/chart-registry.generated.js, and chart-family.dispatch.js dispatches through that registry rather than a hard-coded map, so a chart's DISPATCH AND FRAMING need no central edit. It does not make a whole chart layout registration-free — several other rosters (prose projection, image-set export, the scorecard's data layouts, the docs family picker) are still hand-maintained; see design/skills/chart-kind.md. Restricted to the `chart` bucket today. NOTE the name: the ADR calls this the `render` block, but `render` had since been claimed by the render-NATURE enum above and `transform` by the (unwired) transform DSL, so the field ships as `kernel` — which is also what this repo already calls these modules."
     },
     "plugins": {
       "type": "object",
@@ -188,17 +188,17 @@
           "minItems": 1,
           "uniqueItems": true,
           "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
-          "description": "Plugins this component cannot do its job without — the `math` slide class requires the math plugin, whose `$…$` it is a stage for. For an in-tree component, a name no plugin has fails the build. With a required plugin switched off the slide still renders (the layout, and the plugin's own fallback — math shows its TeX source), and the engine reports a diagnostic naming both."
+          "description": "Plugins this layout cannot do its job without — the `math` slide class requires the math plugin, whose `$…$` it is a stage for. For an in-tree layout, a name no plugin has fails the build. With a required plugin switched off the slide still renders (the layout, and the plugin's own fallback — math shows its TeX source), and the engine reports a diagnostic naming both."
         },
         "optional": {
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
           "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
-          "description": "Plugins this component uses when present and works without."
+          "description": "Plugins this layout uses when present and works without."
         }
       },
-      "description": "The plugins (lib/plugins/) this component depends on. A plugin is a capability that works on any slide; a component is a layout that may be designed around one, so the dependency points FROM the component TO the plugin, never the reverse (engineering/decisions/2026-09-27-plugin-system.md §4.1). Checked, not trusted: `tools/build-plugin-registry.js` parses this component's own gallery (`<name>.gallery.md`) with every plugin's grammar and fails the build when that gallery uses a plugin this block does not name."
+      "description": "The plugins (lib/plugins/) this layout depends on. A plugin is a capability that works on any slide; a layout is a layout that may be designed around one, so the dependency points FROM the layout TO the plugin, never the reverse (engineering/decisions/2026-09-27-plugin-system.md §4.1). Checked, not trusted: `tools/build-plugin-registry.js` parses this layout's own gallery (`<name>.gallery.md`) with every plugin's grammar and fails the build when that gallery uses a plugin this block does not name."
     },
     "projection": {
       "type": "object",
@@ -210,41 +210,41 @@
         },
         "figure": {
           "enum": ["svg", "flow", "spatial", "placeholder", "bare", "none"],
-          "description": "HOW this component's rendered visual survives being taken off the slide — the one fact eight hand-maintained rosters were each encoding under a different name. `svg`: the component renders as ONE self-contained <svg> that re-hosts cleanly and extracts as standalone vector, but whose fills resolve through `section.chart-frame`-scoped custom properties, so the re-host must carry `chart-frame` back or the per-category hue lookups collapse to undefined and every fill falls to black. (Said in prose deliberately: this description is inlined into the docs bundles with the schema, where a literal token read would be scanned as a real one by `checkDanglingTokenReads`.) `flow`: an HTML+CSS table/bar/card/track layout sized only in `cqi`, whose whole `.chart-body` re-hosts into a width container. `spatial`: an absolutely-positioned / `cqi`-sized layout that needs a BOUNDED box to re-establish a definite container. `placeholder`: a layout a static re-host cannot reconstruct (runtime-measured edges, height-relative contours), which keeps the honest \"best seen in Present\" note. `bare`: re-hosts as a plain <figure> with no chart-frame — it does not ride the chart spectrum. `none`: this component has NO static re-host producer and falls through to the generic projection. `none` exists so that absence is never the answer — every chart must pick a value, so a chart with genuinely no figure path is a visible choice in a diff rather than the silent omission this whole block replaces. Declared rather than inferred, because inference has already been measured wrong here: an earlier `motion-sheet.ts` keyed on the `render` enum instead and got two components backwards — `diagram` declares SVG and emits no role, `state-chart` is `hybrid` and does."
+          "description": "HOW this layout's rendered visual survives being taken off the slide — the one fact eight hand-maintained rosters were each encoding under a different name. `svg`: the layout renders as ONE self-contained <svg> that re-hosts cleanly and extracts as standalone vector, but whose fills resolve through `section.chart-frame`-scoped custom properties, so the re-host must carry `chart-frame` back or the per-category hue lookups collapse to undefined and every fill falls to black. (Said in prose deliberately: this description is inlined into the docs bundles with the schema, where a literal token read would be scanned as a real one by `checkDanglingTokenReads`.) `flow`: an HTML+CSS table/bar/card/track layout sized only in `cqi`, whose whole `.chart-body` re-hosts into a width container. `spatial`: an absolutely-positioned / `cqi`-sized layout that needs a BOUNDED box to re-establish a definite container. `placeholder`: a layout a static re-host cannot reconstruct (runtime-measured edges, height-relative contours), which keeps the honest \"best seen in Present\" note. `bare`: re-hosts as a plain <figure> with no chart-frame — it does not ride the chart spectrum. `none`: this layout has NO static re-host producer and falls through to the generic projection. `none` exists so that absence is never the answer — every chart must pick a value, so a chart with genuinely no figure path is a visible choice in a diff rather than the silent omission this whole block replaces. Declared rather than inferred, because inference has already been measured wrong here: an earlier `motion-sheet.ts` keyed on the `render` enum instead and got two layouts backwards — `diagram` declares SVG and emits no role, `state-chart` is `hybrid` and does."
         },
         "data": {
           "const": true,
-          "description": "This component's SUBSTANCE is data, so a deck containing one makes the scorecard's Data category scorable instead of N/A. Separate from `figure` because the two axes genuinely differ: `kpi`, `stats` and `big-number` are data with no re-hostable visual, and a `bare` image is a visual with no data. Only ever `true` — absence is the default, so nothing declares a negative."
+          "description": "This layout's SUBSTANCE is data, so a deck containing one makes the scorecard's Data category scorable instead of N/A. Separate from `figure` because the two axes genuinely differ: `kpi`, `stats` and `big-number` are data with no re-hostable visual, and a `bare` image is a visual with no data. Only ever `true` — absence is the default, so nothing declares a negative."
         }
       },
-      "description": "How this component's rendered output travels off the slide, and whether its substance counts as data. `tools/build-projection-catalog.js` reads these blocks and freezes lib/core/projection-catalog.generated.mjs, which the prose projection, the image-set export, the Studio's single-chart export, tools/export-chart-svg.js and the authoring scorecard all read — replacing nine hand-maintained literals across five files and two module systems, four of which held the SAME twelve names. Not one of those rosters went red on omission: a chart missing from the chart-token roster rendered black fills, and one missing from the vector roster silently downgraded to PNG. See engineering/decisions/2026-09-13-projected-rosters.md."
+      "description": "How this layout's rendered output travels off the slide, and whether its substance counts as data. `tools/build-projection-catalog.js` reads these blocks and freezes lib/core/projection-catalog.generated.mjs, which the prose projection, the image-set export, the Studio's single-chart export, tools/export-chart-svg.js and the authoring scorecard all read — replacing nine hand-maintained literals across five files and two module systems, four of which held the SAME twelve names. Not one of those rosters went red on omission: a chart missing from the chart-token roster rendered black fills, and one missing from the vector roster silently downgraded to PNG. See engineering/decisions/2026-09-13-projected-rosters.md."
     },
     "stage": {
       "enum": [
         "flow",
         "canvas"
       ],
-      "description": "How this component's stage Cell is sized under the Form default (design/forms.md; engineering/decisions/2026-07-14-one-frame-model.md). `flow` = a flowing prose/structure body that the masthead kernel wraps in a bounded `.cell-stage` clip cell (the overflow probe walls it). `canvas` = a self-sizing body (a chart's `.chart-body`, a Mermaid SVG, a QR/poster card) that measures against its own box and keeps a direct-child body — the stage Cell is that box, not a generic wrapper. OMITTED for the SOVEREIGN frames, whose stage is their own grid and which are chrome-exempt (frame.kind:sovereign, derived from lib/forms/frame/*). This sentence NO LONGER NAMES THEM, and that is the fix: it has drifted twice while carrying its own warning not to re-derive the list by hand — first naming `math` after math left the set in 2026-09 and omitting `premise` and `scene`, then, in the very edit that corrected those, omitting `topic`. A sentence that must be re-counted whenever a folder is added will be wrong again. The set is `exemptFromChrome: true` in lib/forms/frame/*, read at runtime by `sovereignFrames()` and baked into lib/forms/cell/masthead/stage-catalog.generated.js; ask one of those. The three-way {flow, canvas, sovereign} classification is the single source the stage-catalog generator composes; masthead.transform.js derives its wrap decision from it."
+      "description": "How this layout's stage Cell is sized under the Form default (design/forms.md; engineering/decisions/2026-07-14-one-frame-model.md). `flow` = a flowing prose/structure body that the masthead kernel wraps in a bounded `.cell-stage` clip cell (the overflow probe walls it). `canvas` = a self-sizing body (a chart's `.chart-body`, a Mermaid SVG, a QR/poster card) that measures against its own box and keeps a direct-child body — the stage Cell is that box, not a generic wrapper. OMITTED for the SOVEREIGN frames, whose stage is their own grid and which are chrome-exempt (frame.kind:sovereign, derived from lib/forms/frame/*). This sentence NO LONGER NAMES THEM, and that is the fix: it has drifted twice while carrying its own warning not to re-derive the list by hand — first naming `math` after math left the set in 2026-09 and omitting `premise` and `scene`, then, in the very edit that corrected those, omitting `topic`. A sentence that must be re-counted whenever a folder is added will be wrong again. The set is `exemptFromChrome: true` in lib/forms/frame/*, read at runtime by `sovereignFrames()` and baked into lib/forms/cell/masthead/stage-catalog.generated.js; ask one of those. The three-way {flow, canvas, sovereign} classification is the single source the stage-catalog generator composes; masthead.transform.js derives its wrap decision from it."
     },
     "chrome": {
       "type": "object",
       "additionalProperties": false,
-      "description": "The slide chrome this component's slides show by default. `pagination: false` keeps the page number off every slide of this component (title, divider, topic, closing), unless the slide asks for it with the `with-pagination` class; `header: false` drops the running header the same way (title). The rule behind which band an anchor drops is engineering/decisions/2026-11-08-anchor-chrome.md: a band stays unless the slide already does its job. Read by the engine from lib/packages/chrome.generated.js, which tools/build-packages-index.js writes from these fields, so adding the field is the whole registration: nothing names a component in code. Omit the object for the common case (the deck's front matter decides).",
+      "description": "The slide chrome this layout's slides show by default. `pagination: false` keeps the page number off every slide of this layout (title, divider, topic, closing), unless the slide asks for it with the `with-pagination` class; `header: false` drops the running header the same way (title). The rule behind which band an anchor drops is engineering/decisions/2026-11-08-anchor-chrome.md: a band stays unless the slide already does its job. Read by the engine from lib/packages/chrome.generated.js, which tools/build-packages-index.js writes from these fields, so adding the field is the whole registration: nothing names a layout in code. Omit the object for the common case (the deck's front matter decides).",
       "properties": {
         "pagination": {
           "type": "boolean",
-          "description": "false: this component's slides show no page number unless the slide carries `with-pagination`. Omit for true."
+          "description": "false: this layout's slides show no page number unless the slide carries `with-pagination`. Omit for true."
         },
         "header": {
           "type": "boolean",
-          "description": "false: this component's slides drop the deck's running `header:` unless the slide carries `with-header` (title: the slide already names the deck). The engine and the runtime stamp `no-header` from lib/packages/chrome.generated.js, so the existing switch does the hiding. Omit for true."
+          "description": "false: this layout's slides drop the deck's running `header:` unless the slide carries `with-header` (title: the slide already names the deck). The engine and the runtime stamp `no-header` from lib/packages/chrome.generated.js, so the existing switch does the hiding. Omit for true."
         }
       }
     },
     "coda": {
       "type": "object",
       "additionalProperties": false,
-      "description": "How this component hosts the UNIVERSAL CODA — the trailing editorial beats (a `> …` key insight, a below-note) an author may add to almost any slide. The coda kernel (lib/core/coda.js) harvests them into one `.cell-coda` cell BEFORE any structural transform runs, so a component that rebuilds its body can no longer swallow or drop them (engineering/decisions/2026-08-24-universal-coda-cell.md). Both keys are optional and both default to the common case, so a component that neither claims a trailing element nor uses a non-column outer structure declares NOTHING and still gets both beats — that default is the point of the field.",
+      "description": "How this layout hosts the UNIVERSAL CODA — the trailing editorial beats (a `> …` key insight, a below-note) an author may add to almost any slide. The coda kernel (lib/core/coda.js) harvests them into one `.cell-coda` cell BEFORE any structural transform runs, so a layout that rebuilds its body can no longer swallow or drop them (engineering/decisions/2026-08-24-universal-coda-cell.md). Both keys are optional and both default to the common case, so a layout that neither claims a trailing element nor uses a non-column outer structure declares NOTHING and still gets both beats — that default is the point of the field.",
       "properties": {
         "variants": {
           "type": "object",
@@ -264,7 +264,7 @@
             "row",
             "grid"
           ],
-          "description": "The section's OUTER structure, which decides how the coda docks as a full-width band beneath the body. `column` (the default — omit it) = the section is a block or flex COLUMN, so the coda is simply its last in-flow child and needs no placement at all. `row` = the section is a flex ROW, so the coda must break to its own line (`flex-wrap` on the section + `flex: 0 0 100%` on the cell) instead of becoming a third sibling column. `grid` = the section is a grid, so the coda spans every column (`grid-column: 1 / -1`) in an implicit final row. This is the STRUCTURAL axis the universal blocks attach to: measured in Chromium across all 61 layouts, only three shapes occur (55 column, 4 row, 2 grid), so the CSS has one arm each rather than a rule per component. Orthogonal to `stage` — a sovereign frame may be any of the three. DECLARED, NOT DERIVED: nothing yet gates this field against the section's real computed structure, so a layout that changes its `display` and forgets to restate `dock` drifts silently. Two declarations were wrong on the first cut (`math`, `split-compare`) and were caught by measuring rather than by any gate."
+          "description": "The section's OUTER structure, which decides how the coda docks as a full-width band beneath the body. `column` (the default — omit it) = the section is a block or flex COLUMN, so the coda is simply its last in-flow child and needs no placement at all. `row` = the section is a flex ROW, so the coda must break to its own line (`flex-wrap` on the section + `flex: 0 0 100%` on the cell) instead of becoming a third sibling column. `grid` = the section is a grid, so the coda spans every column (`grid-column: 1 / -1`) in an implicit final row. This is the STRUCTURAL axis the universal blocks attach to: measured in Chromium across all 61 layouts, only three shapes occur (55 column, 4 row, 2 grid), so the CSS has one arm each rather than a rule per layout. Orthogonal to `stage` — a sovereign frame may be any of the three. DECLARED, NOT DERIVED: nothing yet gates this field against the section's real computed structure, so a layout that changes its `display` and forgets to restate `dock` drifts silently. Two declarations were wrong on the first cut (`math`, `split-compare`) and were caught by measuring rather than by any gate."
         },
         "readsInsightLabel": {
           "type": "boolean",
@@ -279,7 +279,7 @@
               "trailing-paragraph"
             ]
           },
-          "description": "Trailing elements this component keeps out of the coda ENTIRELY, for one of two reasons. USED: the layout renders that element as part of its own anatomy. NO ROOM: the layout is a POSTER whose body fills the stage by construction (contact, wifi — the QR card measures 527px in a 524px stage), so there is no band position that does not crush it; measured, not assumed. Either way the published contract then says so, which is the point — before this field, a claim of the first kind was a CSS `:not()` chain and a claim of the second kind was not expressible at all, so the manifest advertised a Key Insight, the transform dropped the node, and the author got silence. `blockquote` = the layout renders `> …` as something else (quote's quotation, math's display equation, a legal layout's framed source), so it gets no Key Insight panel. (split-panel's pull-quote is per variant: `variants.pullquote.anatomy`.) `trailing-paragraph` = the layout claims its final `<p>` (a chart's caption via liftChartCaption, an attribution, a legend, a framing line), so it gets no below-note. OMIT for the opt-out default: a layout nobody excluded takes both beats, which keeps a new or third-party component working without touching any list. This REPLACES the two hand-maintained exclusion lists — KEY_INSIGHT_EXCLUDED (mirrored out of a CSS `:not()` chain by a parsing test) and below-note's EXCLUDED (a SUBSTRING matcher, so `compare-code` inherited `code`'s exclusion). Between them they published the wrong answer for 8 of 61 components, silently, because nothing tied either list to what actually rendered."
+          "description": "Trailing elements this layout keeps out of the coda ENTIRELY, for one of two reasons. USED: the layout renders that element as part of its own anatomy. NO ROOM: the layout is a POSTER whose body fills the stage by construction (contact, wifi — the QR card measures 527px in a 524px stage), so there is no band position that does not crush it; measured, not assumed. Either way the published contract then says so, which is the point — before this field, a claim of the first kind was a CSS `:not()` chain and a claim of the second kind was not expressible at all, so the manifest advertised a Key Insight, the transform dropped the node, and the author got silence. `blockquote` = the layout renders `> …` as something else (quote's quotation, math's display equation, a legal layout's framed source), so it gets no Key Insight panel. (split-panel's pull-quote is per variant: `variants.pullquote.anatomy`.) `trailing-paragraph` = the layout claims its final `<p>` (a chart's caption via liftChartCaption, an attribution, a legend, a framing line), so it gets no below-note. OMIT for the opt-out default: a layout nobody excluded takes both beats, which keeps a new or third-party layout working without touching any list. This REPLACES the two hand-maintained exclusion lists — KEY_INSIGHT_EXCLUDED (mirrored out of a CSS `:not()` chain by a parsing test) and below-note's EXCLUDED (a SUBSTRING matcher, so `compare-code` inherited `code`'s exclusion). Between them they published the wrong answer for 8 of 61 layouts, silently, because nothing tied either list to what actually rendered."
         },
         "caption": {
           "type": "boolean",
@@ -302,7 +302,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["places", "describe"],
-      "description": "This layout HOSTS the media plugins' figures (`@image{…}`, `@video{…}`; engineering/decisions/2026-10-16-media-plugins.md §4.7, decision 19). The author owns the words (title, description); the host owns how the figure is shown. `places`: `flow` lets the figure size itself (its size, frame and `show=` apply); every other value lays the figure out itself, so `ignores` names what has nothing to act on. `show` is the host's default for which of the record's words the slide shows, below the record's own word in a flow host and above it in a placing host. Generated into lib/core/media-hosts.generated.js (read at parse time) and into the component's guide as its \"Media inside\" section, so the two cannot drift.",
+      "description": "This layout HOSTS the media plugins' figures (`@image{…}`, `@video{…}`; engineering/decisions/2026-10-16-media-plugins.md §4.7, decision 19). The author owns the words (title, description); the host owns how the figure is shown. `places`: `flow` lets the figure size itself (its size, frame and `show=` apply); every other value lays the figure out itself, so `ignores` names what has nothing to act on. `show` is the host's default for which of the record's words the slide shows, below the record's own word in a flow host and above it in a placing host. Generated into lib/core/media-hosts.generated.js (read at parse time) and into the layout's guide as its \"Media inside\" section, so the two cannot drift.",
       "properties": {
         "places": {"enum": ["flow", "panel", "tiles", "background"], "description": "`flow`: the figure sits in the layout's flow and sizes itself. `panel`: a lone record becomes the layout's picture panel. `tiles`: each picture is a tile the layout packs. `background`: a lone record becomes the slide's background."},
         "kinds": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["image", "video"]}, "description": "The kinds this layout seats; another kind on its slide is an ordinary flow figure."},
@@ -313,37 +313,37 @@
     },
     "lists": {
       "enum": ["prose", "numbered-tags", "neutral"],
-      "description": "The LIST CONTRACT: what an author's `1.` versus `-` means on this layout (engineering/decisions/2026-11-19-deterministic-authoring-audit.md W2, rules R1 to R3). `prose`: the native list renders, so `1.` numbers and `-` bullets (R1; `content`). `numbered-tags`: the layout's items are cards, and `1.` turns their number tags on while `-` leaves them off (R2; `cards-grid`, `list-steps`). `neutral`: the marker means nothing, and both render the same (R3; everything else that reads a list). The engine enforces it in ONE place before any layout sees the slide (lib/core/list-contract.js, from lib/core/list-contract.generated.js): on a `neutral` slide every list is rewritten to the element its slot's `match.marker` names (`ordered` is `<ol>`, anything else `<ul>`); on a `numbered-tags` slide the outermost list is rewritten the same way when its slot names a marker, and carries `data-ordered` with what the author wrote. The contract reaches only as deep as the component's deepest list slot: a list nested below that keeps the marker its author wrote, so declare a slot for every level the layout reads (a caption or detail line under each item is one); test/unit/core/list-contract.test.js fails a stylesheet that styles one marker only below it. An aside (a list after prose), a list inside a blockquote and a list inside raw HTML are also left as written. Required on every component with a list slot (test/unit/core/list-contract.test.js). Because the engine normalizes the marker, the `slot-contract` lint rule never reports a list marker on a component that declares this."
+      "description": "The LIST CONTRACT: what an author's `1.` versus `-` means on this layout (engineering/decisions/2026-11-19-deterministic-authoring-audit.md W2, rules R1 to R3). `prose`: the native list renders, so `1.` numbers and `-` bullets (R1; `content`). `numbered-tags`: the layout's items are cards, and `1.` turns their number tags on while `-` leaves them off (R2; `cards-grid`, `list-steps`). `neutral`: the marker means nothing, and both render the same (R3; everything else that reads a list). The engine enforces it in ONE place before any layout sees the slide (lib/core/list-contract.js, from lib/core/list-contract.generated.js): on a `neutral` slide every list is rewritten to the element its slot's `match.marker` names (`ordered` is `<ol>`, anything else `<ul>`); on a `numbered-tags` slide the outermost list is rewritten the same way when its slot names a marker, and carries `data-ordered` with what the author wrote. The contract reaches only as deep as the layout's deepest list slot: a list nested below that keeps the marker its author wrote, so declare a slot for every level the layout reads (a caption or detail line under each item is one); test/unit/core/list-contract.test.js fails a stylesheet that styles one marker only below it. An aside (a list after prose), a list inside a blockquote and a list inside raw HTML are also left as written. Required on every layout with a list slot (test/unit/core/list-contract.test.js). Because the engine normalizes the marker, the `slot-contract` lint rule never reports a list marker on a layout that declares this."
     },
     "variantLists": {
       "type": "object",
-      "description": "A variant whose list contract differs from the component's `lists`, keyed by variant name (`split-panel steps` is `numbered-tags` while `split-panel` is `neutral`).",
+      "description": "A variant whose list contract differs from the layout's `lists`, keyed by variant name (`split-panel steps` is `numbered-tags` while `split-panel` is `neutral`).",
       "additionalProperties": { "enum": ["prose", "numbered-tags", "neutral"] }
     },
     "inlineRun": {
       "type": "object",
       "additionalProperties": false,
       "required": ["depths"],
-      "description": "Declare this when the component lays its LIST ITEMS out with `display:flex` or `grid`. In such a container every child is its own item, so a pill, check or bold span inside an item's label splits the label into separate items (a step card's title became three stacked blocks with the pill stretched full width). The shared transformer lib/transformers/inline-run.js wraps the item's leading inline run in one `<span class=\"lat-run\">` when it holds bare text AND an element, so the flex host sees one item for its label, as it did for plain text. A trailing pill or inline `code` stays outside: components read it as a slot. OMIT for a component whose items are plain blocks, which is most of them. Measured, not assumed: a pill injected mid-text into every list item of the gallery source split 69 flex or grid hosts across 16 components (engineering/decisions/2026-10-20-inline-objects-audit.md).",
+      "description": "Declare this when the layout lays its LIST ITEMS out with `display:flex` or `grid`. In such a container every child is its own item, so a pill, check or bold span inside an item's label splits the label into separate items (a step card's title became three stacked blocks with the pill stretched full width). The shared transformer lib/transformers/inline-run.js wraps the item's leading inline run in one `<span class=\"lat-run\">` when it holds bare text AND an element, so the flex host sees one item for its label, as it did for plain text. A trailing pill or inline `code` stays outside: layouts read it as a slot. OMIT for a layout whose items are plain blocks, which is most of them. Measured, not assumed: a pill injected mid-text into every list item of the gallery source split 69 flex or grid hosts across 16 layouts (engineering/decisions/2026-10-20-inline-objects-audit.md).",
       "properties": {
         "depths": {
           "type": "array",
           "items": { "type": "integer", "minimum": 1 },
           "minItems": 1,
           "uniqueItems": true,
-          "description": "List depths whose items are wrapped: 1 is an item of the section's outermost list, 2 an item of a list nested inside one of those. Name only the depths the component's CSS makes a flex or grid container."
+          "description": "List depths whose items are wrapped: 1 is an item of the section's outermost list, 2 an item of a list nested inside one of those. Name only the depths the layout's CSS makes a flex or grid container."
         },
         "slots": {
           "type": "array",
           "items": { "type": "string", "pattern": "^\\.?[a-z][a-z0-9-]*$" },
           "uniqueItems": true,
-          "description": "Direct children of an item that this component's CSS reads as STRUCTURE, beyond the two every component has (a trailing `code` and a trailing `.lat-pill`, the metadata-pill convention). Each is a tag name (`strong`, `em`) or a class token with a leading dot (`.badge`, `.lat-spark`): a title `strong`, the pricing badge. A slot at the end of an item's run stays a sibling of the wrapper, and an item that starts with one is not wrapped, so the rule that styles the slot still matches. Read them off the component's own `li > X` selectors, and look at the layout too: a component that spaces its item's children with `justify-content` or grid columns treats them as items. OMIT when the component reads none beyond the defaults."
+          "description": "Direct children of an item that this layout's CSS reads as STRUCTURE, beyond the two every layout has (a trailing `code` and a trailing `.lat-pill`, the metadata-pill convention). Each is a tag name (`strong`, `em`) or a class token with a leading dot (`.badge`, `.lat-spark`): a title `strong`, the pricing badge. A slot at the end of an item's run stays a sibling of the wrapper, and an item that starts with one is not wrapped, so the rule that styles the slot still matches. Read them off the layout's own `li > X` selectors, and look at the layout too: a layout that spaces its item's children with `justify-content` or grid columns treats them as items. OMIT when the layout reads none beyond the defaults."
         }
       }
     },
     "inlineReads": {
       "type": "array",
-      "description": "Where this component reads bold (`strong`) or italic (`em`) as STRUCTURE rather than stress (LFM 1.0 \u00a73.4). Everywhere else they keep their ordinary Markdown meaning, so a second renderer that implements only CommonMark draws the deck correctly except at these declared points. A titled item's leading bold is covered by the titled-items rule (\u00a73.1) and is not listed here. Projected into dist/docs/grammar.json as `inlineReads`; test/unit/components/inline-reads.test.js fails a stylesheet that reads `em` or `strong` without a declaration here, a titled-items layout, or a styling-only entry in that test. OMIT for a component that reads neither, which is most of them.",
+      "description": "Where this layout reads bold (`strong`) or italic (`em`) as STRUCTURE rather than stress (LFM 1.0 \u00a73.4). Everywhere else they keep their ordinary Markdown meaning, so a second renderer that implements only CommonMark draws the deck correctly except at these declared points. A titled item's leading bold is covered by the titled-items rule (\u00a73.1) and is not listed here. Projected into dist/docs/grammar.json as `inlineReads`; test/unit/components/inline-reads.test.js fails a stylesheet that reads `em` or `strong` without a declaration here, a titled-items layout, or a styling-only entry in that test. OMIT for a layout that reads neither, which is most of them.",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -351,7 +351,7 @@
         "properties": {
           "selector": { "type": "string", "minLength": 1, "description": "Where the construct sits in the author's Markdown, as a CSS-like sketch (`ul > li > em`). A read-out, like a slot's `selector`." },
           "variant": { "type": "string", "description": "The variant this read applies to; omit when every variant reads it." },
-          "effect": { "enum": ["meaning", "ignored"], "description": "`meaning`: the construct changes what the slide shows (pricing's `*Recommended*` becomes the ribbon). `ignored`: the component draws it upright or plain, so the author's emphasis has no visible effect there." },
+          "effect": { "enum": ["meaning", "ignored"], "description": "`meaning`: the construct changes what the slide shows (pricing's `*Recommended*` becomes the ribbon). `ignored`: the layout draws it upright or plain, so the author's emphasis has no visible effect there." },
           "reads": { "type": "string", "minLength": 1, "description": "One sentence: what the construct means here." }
         }
       }
@@ -360,7 +360,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["members"],
-      "description": "The set of members this component draws a KEY for, and the default words it names them with. A \u201cset\u201d is any small closed group a reader needs decoded: roadmap's six delivery states, obligation-matrix's six markers, matrix-grid's cell shapes, heatmap's five ramp bands. DECLARED HERE SO ONE SOURCE SERVES BOTH THE RENDER AND THE LINT \u2014 the transform takes its derived default from this field and `lint:deck` checks an authored override's keys against it, so a key vocabulary that disagrees with what the component renders is not expressible. That is the move `coda.claims` made when it replaced two hand-maintained exclusion lists that were wrong for 8 of 61 layouts. An author overrides any member with an inline label set \u2014 `[{{[x], Enacted}}, {{[-], In committee}}]` in an inline-code span \u2014 parsed by lib/core/label-set.js and merged BY KEY and PARTIALLY, so naming one member leaves the rest on their defaults. OMIT the field entirely for a component with no closed set, which is most of them.",
+      "description": "The set of members this layout draws a KEY for, and the default words it names them with. A \u201cset\u201d is any small closed group a reader needs decoded: roadmap's six delivery states, obligation-matrix's six markers, matrix-grid's cell shapes, heatmap's five ramp bands. DECLARED HERE SO ONE SOURCE SERVES BOTH THE RENDER AND THE LINT \u2014 the transform takes its derived default from this field and `lint:deck` checks an authored override's keys against it, so a key vocabulary that disagrees with what the layout renders is not expressible. That is the move `coda.claims` made when it replaced two hand-maintained exclusion lists that were wrong for 8 of 61 layouts. An author overrides any member with an inline label set \u2014 `[{{[x], Enacted}}, {{[-], In committee}}]` in an inline-code span \u2014 parsed by lib/core/label-set.js and merged BY KEY and PARTIALLY, so naming one member leaves the rest on their defaults. OMIT the field entirely for a layout with no closed set, which is most of them.",
       "properties": {
         "aria": {
           "type": "string",
@@ -368,7 +368,7 @@
         },
         "keyedBy": {
           "enum": ["component", "transformer"],
-          "description": "WHO DRAWS THE KEY. `component` (the default \u2014 omit it) means the component's own section transform builds it, which is what a component with a figure builder should do: it already knows which members its cells carry and where the key belongs relative to its figure. `transformer` means the shared post-pass (lib/transformers/label-set-key.js) draws it, for a component that has NO transform of its own \u2014 obligation-matrix is a stylesheet plus a markdown-it cell rule, so before this there was nowhere for a key to be built. Declared rather than kept as a list inside the transformer, because a hand-maintained list of which components it serves is the exact shape this whole construct replaced."
+          "description": "WHO DRAWS THE KEY. `component` (the default \u2014 omit it) means the layout's own section transform builds it, which is what a layout with a figure builder should do: it already knows which members its cells carry and where the key belongs relative to its figure. `transformer` means the shared post-pass (lib/transformers/label-set-key.js) draws it, for a layout that has NO transform of its own \u2014 obligation-matrix is a stylesheet plus a markdown-it cell rule, so before this there was nowhere for a key to be built. Declared rather than kept as a list inside the transformer, because a hand-maintained list of which layouts it serves is the exact shape this whole construct replaced."
         },
         "members": {
           "type": "array",
@@ -386,7 +386,7 @@
               },
               "label": {
                 "type": "string",
-                "description": "The default word. OMIT IT when the component DERIVES the label from the data at render time: heatmap names each band by the value range it covers, which no fixed word could state because the bands are quantile-cut per matrix, and because polarity is unknowable \u2014 high retention is good, high churn is bad. A member with no label still belongs here; it is part of the key vocabulary the lint checks against."
+                "description": "The default word. OMIT IT when the layout DERIVES the label from the data at render time: heatmap names each band by the value range it covers, which no fixed word could state because the bands are quantile-cut per matrix, and because polarity is unknowable \u2014 high retention is good, high churn is bad. A member with no label still belongs here; it is part of the key vocabulary the lint checks against."
               },
               "detail": {
                 "type": "string",
@@ -397,11 +397,11 @@
         },
         "derivedLabels": {
           "type": "string",
-          "description": "One line naming what the component derives a member's label FROM, when `label` is omitted (heatmap: 'the value range each band covers'). Documentation for whoever reads the catalog \u2014 it explains why the key says what it says."
+          "description": "One line naming what the layout derives a member's label FROM, when `label` is omitted (heatmap: 'the value range each band covers'). Documentation for whoever reads the catalog \u2014 it explains why the key says what it says."
         },
         "unkeyed": {
           "type": "array",
-          "description": "Markers this component's grammar accepts in a CELL but deliberately gives no key row, each with its reason. The field exists so that 'no sensible default' is DECLARED rather than merely absent: matrix-grid's `[x]` means 'this row's position' and a filled cell's own trailing text IS its label, so there is no general word for the shape, and inventing one would be a lie the key repeats on every slide. `lint:deck` reads `why` verbatim when an author names such a key, so the coaching says what is actually wrong instead of 'unknown key'.",
+          "description": "Markers this layout's grammar accepts in a CELL but deliberately gives no key row, each with its reason. The field exists so that 'no sensible default' is DECLARED rather than merely absent: matrix-grid's `[x]` means 'this row's position' and a filled cell's own trailing text IS its label, so there is no general word for the shape, and inventing one would be a lie the key repeats on every slide. `lint:deck` reads `why` verbatim when an author names such a key, so the coaching says what is actually wrong instead of 'unknown key'.",
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -436,7 +436,7 @@
         "members",
         "body"
       ],
-      "description": "The axis an author may name, as ONE bracketed list above the chart body — `[Wider reach, Deeper cognition]`. Declared here so the transforms, chart-narration and `lint:deck` share one source. No field = the component owns no axis; a bracketed span on its slide is an ordinary eyebrow. Why: engineering/decisions/2026-09-22-chart-axis-grammar.md.",
+      "description": "The axis an author may name, as ONE bracketed list above the chart body — `[Wider reach, Deeper cognition]`. Declared here so the transforms, chart-narration and `lint:deck` share one source. No field = the layout owns no axis; a bracketed span on its slide is an ordinary eyebrow. Why: engineering/decisions/2026-09-22-chart-axis-grammar.md.",
       "properties": {
         "members": {
           "type": "array",
@@ -457,13 +457,13 @@
         },
         "keyBelow": {
           "type": "boolean",
-          "description": "False when the component draws no label set below the body, so a trailing coda is not eaten as a key."
+          "description": "False when the layout draws no label set below the body, so a trailing coda is not eaten as a key."
         }
       }
     },
     "segno": {
       "type": "object",
-      "description": "The component's inline-code SLOTS, as Segno slot specs (lib/core/segno-spec.js): what a code span means where it sits on this component's slide — a gantt task's pill, a quadrant's coordinate. Keyed by slot name. The build compiles each spec with Segno, so an ambiguous one fails the build. Why: engineering/decisions/2026-09-28-segno-unified-inline-notation.md.",
+      "description": "The layout's inline-code SLOTS, as Segno slot specs (lib/core/segno-spec.js): what a code span means where it sits on this layout's slide — a gantt task's pill, a quadrant's coordinate. Keyed by slot name. The build compiles each spec with Segno, so an ambiguous one fails the build. Why: engineering/decisions/2026-09-28-segno-unified-inline-notation.md.",
       "propertyNames": {
         "pattern": "^[a-z][a-zA-Z0-9]*$"
       },
@@ -475,10 +475,10 @@
       "enum": [
         "strict"
       ],
-      "description": "OPT-IN to the frame-conformance gate (engineering/decisions/2026-07-15-model-driven-frame-render.md §2). When set to `strict`, the conformance test renders this component under the Form default and asserts its rendered cell tree equals its declared model — every declared frame Cell materialized, every present slot hoisted into its Cell, nothing loose, no dead `> .cell-stage` selector. OMIT to stay on the fail-safe default path (today's `wrapsStageBody` behavior) until the component is migrated. Per-component opt-in is deliberate: the gate can only go green one conforming component at a time (a global flip would be red until all 56 conform — a monster branch, HARD RULE #17/#18). The migration flips this flag as its last step, once the render is proven byte-identical AND the overflow-probe verdict + autosplit decisions are proven unchanged (§5, the PROTECTED measuring machinery)."
+      "description": "OPT-IN to the frame-conformance gate (engineering/decisions/2026-07-15-model-driven-frame-render.md §2). When set to `strict`, the conformance test renders this layout under the Form default and asserts its rendered cell tree equals its declared model — every declared frame Cell materialized, every present slot hoisted into its Cell, nothing loose, no dead `> .cell-stage` selector. OMIT to stay on the fail-safe default path (today's `wrapsStageBody` behavior) until the layout is migrated. Per-layout opt-in is deliberate: the gate can only go green one conforming layout at a time (a global flip would be red until all 56 conform — a monster branch, HARD RULE #17/#18). The migration flips this flag as its last step, once the render is proven byte-identical AND the overflow-probe verdict + autosplit decisions are proven unchanged (§5, the PROTECTED measuring machinery)."
     },
     "orientation": {
-      "description": "The canvas orientations this component is DESIGNED for — a bidirectional support contract. `[\"landscape\",\"portrait\"]` = both (most layouts: native scaling or explicit reflow); `[\"landscape\"]` = landscape-only (e.g. redline's side-by-side diff); `[\"portrait\"]` = portrait/social-only (built for the vertical feed). lint:deck warns when a deck's @size orientation is NOT in this list — in either direction. Default (omitted) = both. How a 'both' layout adapts to portrait (native vs reflow) is recorded in the audit notes, not here. See engineering/decisions/2026-06-16-orientation-in-the-form-model.md.",
+      "description": "The canvas orientations this layout is DESIGNED for — a bidirectional support contract. `[\"landscape\",\"portrait\"]` = both (most layouts: native scaling or explicit reflow); `[\"landscape\"]` = landscape-only (e.g. redline's side-by-side diff); `[\"portrait\"]` = portrait/social-only (built for the vertical feed). lint:deck warns when a deck's @size orientation is NOT in this list — in either direction. Default (omitted) = both. How a 'both' layout adapts to portrait (native vs reflow) is recorded in the audit notes, not here. See engineering/decisions/2026-06-16-orientation-in-the-form-model.md.",
       "type": "array",
       "minItems": 1,
       "uniqueItems": true,
@@ -495,7 +495,7 @@
       "required": [
         "mode"
       ],
-      "description": "Adaptivity declaration (engineering/decisions/2026-06-20-adaptive-manifest-contract.md). `mode` is the REQUIRED, deterministic statement of how the layout handles non-landscape boxes; every component declares one. `families` and the rest are the family reflow CONTRACT — the honest support list + declared layout INTENT the authored per-family CSS honors (the data a future resolver would consume without re-authoring). The CSS is hand-written (#2 'authored per family'); this block does NOT generate layout. NOTE: distinct from the top-level `families` field, which names opt-in modifier groups (e.g. state-markers).",
+      "description": "Adaptivity declaration (engineering/decisions/2026-06-20-adaptive-manifest-contract.md). `mode` is the REQUIRED, deterministic statement of how the layout handles non-landscape boxes; every layout declares one. `families` and the rest are the family reflow CONTRACT — the honest support list + declared layout INTENT the authored per-family CSS honors (the data a future resolver would consume without re-authoring). The CSS is hand-written (#2 'authored per family'); this block does NOT generate layout. NOTE: distinct from the top-level `families` field, which names opt-in modifier groups (e.g. state-markers).",
       "properties": {
         "mode": {
           "enum": [
@@ -503,11 +503,11 @@
             "native",
             "single-orientation"
           ],
-          "description": "How the component adapts to the box/orientation it occupies. `reflow` = ships DISTINCT per-family structural layouts (via `[data-family=…]`/`[data-orientation=…]` CSS, a `*.transform.js` that branches geometry on orientation, the mermaid reorient, or a carousel `split.strategy` reshape — auto-split is skipped on landscape @sizes, so a reshape recipe is box-conditional by construction) — the box is restructured, not just scaled. `native` = adapts by the universal cqi scaling + orientation-aware type alone, no structural change needed (most prose/figure layouts). `single-orientation` = deliberately ONE orientation (its `orientation` field has one entry), e.g. redline's side-by-side diff. A CI gate (tools/check-ownership.js checkAdaptDeclarations) cross-checks the declaration against reality: any component whose CSS carries a `[data-family=…]` rule MUST be `reflow`, AND — since #1220 — any component declaring `reflow` must actually ship one of the four mechanisms. The check was one-directional for a long time, so six components claimed `reflow` while painting a single composition in every box.",
+          "description": "How the layout adapts to the box/orientation it occupies. `reflow` = ships DISTINCT per-family structural layouts (via `[data-family=…]`/`[data-orientation=…]` CSS, a `*.transform.js` that branches geometry on orientation, the mermaid reorient, or a carousel `split.strategy` reshape — auto-split is skipped on landscape @sizes, so a reshape recipe is box-conditional by construction) — the box is restructured, not just scaled. `native` = adapts by the universal cqi scaling + orientation-aware type alone, no structural change needed (most prose/figure layouts). `single-orientation` = deliberately ONE orientation (its `orientation` field has one entry), e.g. redline's side-by-side diff. A CI gate (tools/check-ownership.js checkAdaptDeclarations) cross-checks the declaration against reality: any layout whose CSS carries a `[data-family=…]` rule MUST be `reflow`, AND — since #1220 — any layout declaring `reflow` must actually ship one of the four mechanisms. The check was one-directional for a long time, so six layouts claimed `reflow` while painting a single composition in every box.",
           "type": "string"
         },
         "families": {
-          "description": "The box-FAMILIES this component ships authored layouts for — the finer-grained successor to `orientation`, which collapses `tall` and `strip` into one bucket. A component reflows by attaching `:where([data-family=…])` to its `section.<name>` compound; the engine stamps `data-family` on the section from the DECK geometry (lib/adaptive/families.js). Four families by deck aspect: `wide` (>1.05) · `square` (0.9–1.05) · `tall` (0.5–0.9) · `strip` (<0.5). Omitted = derived from `orientation` (landscape→[wide,square], portrait→[tall,strip]) so unmigrated components stay honest. Render-backed: set it only once the authored layouts are verified.",
+          "description": "The box-FAMILIES this layout ships authored layouts for — the finer-grained successor to `orientation`, which collapses `tall` and `strip` into one bucket. A layout reflows by attaching `:where([data-family=…])` to its `section.<name>` compound; the engine stamps `data-family` on the section from the DECK geometry (lib/adaptive/families.js). Four families by deck aspect: `wide` (>1.05) · `square` (0.9–1.05) · `tall` (0.5–0.9) · `strip` (<0.5). Omitted = derived from `orientation` (landscape→[wide,square], portrait→[tall,strip]) so unmigrated layouts stay honest. Render-backed: set it only once the authored layouts are verified.",
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
@@ -526,7 +526,7 @@
             "type": "string",
             "minLength": 1
           },
-          "description": "Slots / content roles in importance order, highest first — what leads and what sheds first when the box can't hold everything. Slot names SHOULD be keys of `slots`; sub-part role names are free-form (documented in the component's docs)."
+          "description": "Slots / content roles in importance order, highest first — what leads and what sheds first when the box can't hold everything. Slot names SHOULD be keys of `slots`; sub-part role names are free-form (documented in the layout's docs)."
         },
         "droppable": {
           "type": "array",
@@ -560,7 +560,7 @@
             "axisRetired": {
               "type": "string",
               "minLength": 1,
-              "description": "A TOMBSTONE: `axis` was deliberately removed here, and the ABSENCE is the behavior — `splitFactsFor` (lib/core/split-facts.js) reads `adapt.capacity.axis` as a split opt-in, so restoring the key re-enrolls the component in a split its own design resolution forbids. Prose, never read by the engine; `lib/authoring/lint.js` filters it from the lint vocabulary by name. Why, per component: engineering/decisions/2026-09-01-manifest-schema-gate.md."
+              "description": "A TOMBSTONE: `axis` was deliberately removed here, and the ABSENCE is the behavior — `splitFactsFor` (lib/core/split-facts.js) reads `adapt.capacity.axis` as a split opt-in, so restoring the key re-enrolls the layout in a split its own design resolution forbids. Prose, never read by the engine; `lib/authoring/lint.js` filters it from the lint vocabulary by name. Why, per layout: engineering/decisions/2026-09-01-manifest-schema-gate.md."
             }
           },
           "patternProperties": {
@@ -605,7 +605,7 @@
       }
     },
     "searchTerms": {
-      "description": "The everyday words an author would TYPE to find this component in the Studio's slide gallery, in plain English (\"grades\", \"movie\", \"data\"). Indexed by the gallery's meaning search beside tags; search stems them, so list a word once. engineering/decisions/2026-11-23-search-by-meaning.md.",
+      "description": "The everyday words an author would TYPE to find this layout in the Studio's slide gallery, in plain English (\"grades\", \"movie\", \"data\"). Indexed by the gallery's meaning search beside tags; search stems them, so list a word once. engineering/decisions/2026-11-23-search-by-meaning.md.",
       "type": "array",
       "minItems": 3,
       "maxItems": 12,
@@ -621,7 +621,7 @@
         "type": "string",
         "pattern": "^[a-z][a-z0-9-]*$"
       },
-      "description": "3-5 search tags from the controlled vocabulary (TAG_GROUPS in lib/layouts/index.js). The searcher's layer — complementary to Function/Form/Substance, never a restatement of the component's own name/function/form/substance/bucket. Feeds the docs-portal filter and the generated reference. The vocabulary-membership, complementary, and cross-component clustering rules are enforced by validate() and tools/check-ownership.js. See design/design-system.md §7 (Discovery)."
+      "description": "3-5 search tags from the controlled vocabulary (TAG_GROUPS in lib/layouts/index.js). The searcher's layer — complementary to Purpose/Frame/Content, never a restatement of the layout's own name/purpose/frame/content/bucket. Feeds the docs-portal filter and the generated reference. The vocabulary-membership, complementary, and cross-layout clustering rules are enforced by validate() and tools/check-ownership.js. See design/design-system.md §7 (Discovery)."
     },
     "description": {
       "type": "string",
@@ -689,7 +689,7 @@
       "description": "Layout-specific modifier names. MUST NOT include universal or semi-universal variants — those are added automatically by effectiveVariants()."
     },
     "spectrum": {
-      "description": "Whether this component carries the spectrum bar. Absent or true: the default (the deck's `spectrum:` key applies). false: the component has no spectrum, so its slides get `no-spectrum` and the author's spectrum classes are dropped. A style name (\"rainbow\", \"solid\", \"duo\", \"mono\"): the component pins that style. The manifest says only whether the component has a spectrum and in which style; the engine decides how a bar is drawn (border or overlay). Generated into lib/core/spectrum-catalog.generated.js by tools/build-stage-catalog.js.",
+      "description": "Whether this layout carries the spectrum bar. Absent or true: the default (the deck's `spectrum:` key applies). false: the layout has no spectrum, so its slides get `no-spectrum` and the author's spectrum classes are dropped. A style name (\"rainbow\", \"solid\", \"duo\", \"mono\"): the layout pins that style. The manifest says only whether the layout has a spectrum and in which style; the engine decides how a bar is drawn (border or overlay). Generated into lib/core/spectrum-catalog.generated.js by tools/build-stage-catalog.js.",
       "oneOf": [
         { "type": "boolean" },
         { "type": "string", "enum": ["rainbow", "solid", "duo", "mono"] }
@@ -738,7 +738,7 @@
     },
     "slots": {
       "type": "object",
-      "description": "What an author writes for this layout, one entry per part. Each slot's `match` describes the author's MARKDOWN (the markdown-it block tree before any transform), never the rendered DOM. `lint:deck`'s `slot-contract` rule is compiled from these (tools/build-stage-catalog.js \u2192 lib/authoring/slot-contract.generated.js): a missing `required` slot and a heading at the wrong level are errors. A list slot's `marker` names the element the layout reads; on a component with a list contract (`lists`) the engine rewrites the author's list to it, so the marker is not a finding there. Every sample in the manifest must satisfy its own contract (test/unit/authoring/slot-contract.test.js). engineering/decisions/2026-11-19-deterministic-authoring-audit.md W1.",
+      "description": "What an author writes for this layout, one entry per part. Each slot's `match` describes the author's MARKDOWN (the markdown-it block tree before any transform), never the rendered DOM. `lint:deck`'s `slot-contract` rule is compiled from these (tools/build-stage-catalog.js \u2192 lib/authoring/slot-contract.generated.js): a missing `required` slot and a heading at the wrong level are errors. A list slot's `marker` names the element the layout reads; on a layout with a list contract (`lists`) the engine rewrites the author's list to it, so the marker is not a finding there. Every sample in the manifest must satisfy its own contract (test/unit/authoring/slot-contract.test.js). engineering/decisions/2026-11-19-deterministic-authoring-audit.md W1.",
       "additionalProperties": {
         "type": "object",
         "additionalProperties": false,
@@ -824,7 +824,7 @@
     },
     "related": {
       "type": "array",
-      "description": "See-also pointers to other components.",
+      "description": "See-also pointers to other layouts.",
       "items": {
         "type": "object",
         "required": [
@@ -844,7 +844,7 @@
     },
     "commonMistakes": {
       "type": "array",
-      "description": "Authoring-time errors — mistakes made once this component has already been chosen, as opposed to `antiPatterns` (selection-time: don't reach for this component at all). Each entry names one concrete wrong thing an agent/author does and the correct alternative. Renders in the generated docs.md's agent-contract block, above the narrative When-to-use / When-NOT-to-use sections.",
+      "description": "Authoring-time errors — mistakes made once this layout has already been chosen, as opposed to `antiPatterns` (selection-time: don't reach for this layout at all). Each entry names one concrete wrong thing an agent/author does and the correct alternative. Renders in the generated docs.md's agent-contract block, above the narrative When-to-use / When-NOT-to-use sections.",
       "items": {
         "type": "object",
         "required": [
@@ -856,7 +856,7 @@
           "mistake": {
             "type": "string",
             "minLength": 1,
-            "description": "The concrete wrong thing an agent/author does while authoring this component."
+            "description": "The concrete wrong thing an agent/author does while authoring this layout."
           },
           "fix": {
             "type": "string",
@@ -868,7 +868,7 @@
     },
     "variantDecisionRule": {
       "type": "array",
-      "description": "Disambiguates which variant to reach for when the component has more than one — the concrete signal that should drive the pick, not just what each variant looks like (variantDocs.summary covers that). Only meaningful when `variants` has more than one entry (including the implicit no-modifier default); omit for single-shape components. Renders at the top of the generated docs, in the agent-contract block, before the narrative Variants section.",
+      "description": "Disambiguates which variant to reach for when the layout has more than one — the concrete signal that should drive the pick, not just what each variant looks like (variantDocs.summary covers that). Only meaningful when `variants` has more than one entry (including the implicit no-modifier default); omit for single-shape layouts. Renders at the top of the generated docs, in the agent-contract block, before the narrative Variants section.",
       "items": {
         "type": "object",
         "required": [
@@ -892,7 +892,7 @@
     },
     "dataShapeGuidance": {
       "type": "array",
-      "description": "Concrete constraints on the SHAPE of author-supplied data, beyond the generic item-count capacity/density budgets — cardinality, formatting/unit consistency, sort order, label length. For data-driven components (chart bucket, series/graph substance, structured comparison layouts). Each entry is one terse, actionable rule, not a paragraph. Omit for prose/single-value components with no external data shape to constrain.",
+      "description": "Concrete constraints on the SHAPE of author-supplied data, beyond the generic item-count capacity/density budgets — cardinality, formatting/unit consistency, sort order, label length. For data-driven layouts (chart bucket, series/graph substance, structured comparison layouts). Each entry is one terse, actionable rule, not a paragraph. Omit for prose/single-value layouts with no external data shape to constrain.",
       "items": {
         "type": "string",
         "minLength": 1
@@ -901,12 +901,12 @@
     "sample": {
       "type": "string",
       "minLength": 1,
-      "description": "Full slide markdown (including the `<!-- @meta{layout=<name>} -->` record line, with no modifier) for the default-appearance slide of <name>.gallery.md. The skeleton field is the placeholder template for the scaffolder; sample is real prose that demonstrates the component."
+      "description": "Full slide markdown (including the `<!-- @meta{layout=<name>} -->` record line, with no modifier) for the default-appearance slide of <name>.gallery.md. The skeleton field is the placeholder template for the scaffolder; sample is real prose that demonstrates the layout."
     },
     "venueProbe": {
       "type": "string",
       "minLength": 1,
-      "description": "Full slide markdown (with the `<!-- @meta{layout=<name>} -->` record line) for the LONGEST realistic content this component promises to hold at every venue and canvas family. `check:venue-conformance` renders it beside `sample` and fails the component if anything clips. Declare it for a component whose `venueCapacity` is `none`: with no count budget, this is the only statement of how much it holds."
+      "description": "Full slide markdown (with the `<!-- @meta{layout=<name>} -->` record line) for the LONGEST realistic content this layout promises to hold at every venue and canvas family. `check:venue-conformance` renders it beside `sample` and fails the layout if anything clips. Declare it for a layout whose `venueCapacity` is `none`: with no count budget, this is the only statement of how much it holds."
     },
     "stressDoc": {
       "type": "object",
@@ -964,20 +964,20 @@
     "anatomyBlock": {
       "type": "string",
       "pattern": "^[a-zA-Z][a-zA-Z0-9-]*$",
-      "description": "ID into the canonical ASCII catalog at tools/ascii-preview.py (e.g. \"T7-card-grid-2x2\" or \"divider-bookend\"). The generator resolves this against `python3 tools/ascii-preview.py build` so geometry stays uniform across all components and the canonical block can never drift."
+      "description": "ID into the canonical ASCII catalog at tools/ascii-preview.py (e.g. \"T7-card-grid-2x2\" or \"divider-bookend\"). The generator resolves this against `python3 tools/ascii-preview.py build` so geometry stays uniform across all layouts and the canonical block can never drift."
     },
     "showcase": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Opt-in metadata for the docs LANDING page (docs/src/pages/index.astro) and its showcase image pipeline (docs/scripts/rasterize-showcase.mjs). Independent of the component portal, which already lists every component automatically. Flagging a component here pulls it into the curated landing highlight reel on the next build (run `npm run showcase` once to rasterize its image).",
+      "description": "Opt-in metadata for the docs LANDING page (docs/src/pages/index.astro) and its showcase image pipeline (docs/scripts/rasterize-showcase.mjs). Independent of the layout portal, which already lists every layout automatically. Flagging a layout here pulls it into the curated landing highlight reel on the next build (run `npm run showcase` once to rasterize its image).",
       "properties": {
         "featured": {
           "type": "boolean",
-          "description": "Include this component as a tile in the landing 'every kind of slide' showcase strip."
+          "description": "Include this layout as a tile in the landing 'every kind of slide' showcase strip."
         },
         "hero": {
           "type": "boolean",
-          "description": "Rasterize this component into the landing showcase images (docs/scripts/rasterize-showcase.mjs). The landing hero itself no longer reads this flag: it renders a slide authored for the home page (docs/src/components/landing/room-decks.ts, HERO_SLIDE). Exactly one component should set this."
+          "description": "Rasterize this layout into the landing showcase images (docs/scripts/rasterize-showcase.mjs). The landing hero itself no longer reads this flag: it renders a slide authored for the home page (docs/src/components/landing/room-decks.ts, HERO_SLIDE). Exactly one layout should set this."
         },
         "page": {
           "type": "integer",
@@ -1004,7 +1004,7 @@
     },
     "transform": {
       "type": "array",
-      "description": "Optional declarative structural-transform rules — the component transform DSL (engineering/decisions/2026-06-29-component-transform-dsl.md). An ordered list of `match → do` rules the engine interprets identically across render paths; NO user JS. The AUTHORITATIVE safety gate is validateTransform() in lib/core/transform-dsl/schema.js (closed element/attribute allowlists, closed selector sub-grammar, known-op/known-capability sets, prototype-pollution defense), run by the manifest loader at load time — this schema only marks the field shape. PROTOTYPE: not yet wired into the render pipeline (§12).",
+      "description": "Optional declarative structural-transform rules — the layout transform DSL (engineering/decisions/2026-06-29-component-transform-dsl.md). An ordered list of `match → do` rules the engine interprets identically across render paths; NO user JS. The AUTHORITATIVE safety gate is validateTransform() in lib/core/transform-dsl/schema.js (closed element/attribute allowlists, closed selector sub-grammar, known-op/known-capability sets, prototype-pollution defense), run by the manifest loader at load time — this schema only marks the field shape. PROTOTYPE: not yet wired into the render pipeline (§12).",
       "items": {
         "type": "object",
         "properties": {
@@ -1106,7 +1106,7 @@
             "type": "string",
             "minLength": 1
           },
-          "description": "Actionable fix the warning prints — sibling component names and/or 'split across slides'. UNIVERSAL RULE: 'split across slides' (the Fit Ladder's SPLIT move) is INTRINSIC and needs no opt-in — an overflowing slide with a seam is divided at render. TWO conditions, both about the render and neither about the author: it fires on MEASURED overflow (never on a count against `capacity.hard` — that is an editorial budget `lint:deck` reports, and a slide over budget that fits is left alone), and it fires at the PRESENTATION @sizes only — square, portrait, story, mobile. It does NOT run at a landscape @size: 16:9 is the box a deck is authored in, so an over-full slide there rings and `lint:deck` says `capacity-overflow`. There is no `autosplit:` directive; it was retired 2026-07-29 because a deck is authored once and presented at many sizes, so its page count is a function of the content and the box rather than an authoring switch. A slide that means to DEMONSTRATE overflow marks itself `<!-- stress-slide -->`; measurement rigs use the emulator's `--no-split`. Content with no seam still rings. See engineering/decisions/2026-07-29-autosplit-is-not-a-toggle.md + 2026-06-22-the-fit-spine.md §3."
+          "description": "Actionable fix the warning prints — sibling layout names and/or 'split across slides'. UNIVERSAL RULE: 'split across slides' (the Fit Ladder's SPLIT move) is INTRINSIC and needs no opt-in — an overflowing slide with a seam is divided at render. TWO conditions, both about the render and neither about the author: it fires on MEASURED overflow (never on a count against `capacity.hard` — that is an editorial budget `lint:deck` reports, and a slide over budget that fits is left alone), and it fires at the PRESENTATION @sizes only — square, portrait, story, mobile. It does NOT run at a landscape @size: 16:9 is the box a deck is authored in, so an over-full slide there rings and `lint:deck` says `capacity-overflow`. There is no `autosplit:` directive; it was retired 2026-07-29 because a deck is authored once and presented at many sizes, so its page count is a function of the content and the box rather than an authoring switch. A slide that means to DEMONSTRATE overflow marks itself `<!-- stress-slide -->`; measurement rigs use the emulator's `--no-split`. Content with no seam still rings. See engineering/decisions/2026-07-29-autosplit-is-not-a-toggle.md + 2026-06-22-the-fit-spine.md §3."
         },
         "note": {
           "type": "string",
@@ -1122,7 +1122,7 @@
         "side",
         "stack"
       ],
-      "description": "How this component behaves in a PANE \u2014 one half of a panes slide, where two components' bodies share one slide (lib/core/panes.js, engineering/decisions/2026-09-25-panes-two-components-one-slide.md). `side` and `stack` are the least share a pane of this component reads at, measured by tools/measure-pane-fit.js and reviewed; a panes slide whose two panes both fit renders as written, re-orients when both fit the other way, and otherwise splits into one slide per pane (lib/core/pane-spec.js `arrangePanes`). Optional for an installed package, which a pane treats as fitting any share with no budget; required of every built-in component by test/unit/core/pane-contract.test.js, so a new component has to decide.",
+      "description": "How this layout behaves in a PANE \u2014 one half of a panes slide, where two layouts' bodies share one slide (lib/core/panes.js, engineering/decisions/2026-09-25-panes-two-components-one-slide.md). `side` and `stack` are the least share a pane of this layout reads at, measured by tools/measure-pane-fit.js and reviewed; a panes slide whose two panes both fit renders as written, re-orients when both fit the other way, and otherwise splits into one slide per pane (lib/core/pane-spec.js `arrangePanes`). Optional for an installed package, which a pane treats as fitting any share with no budget; required of every built-in layout by test/unit/core/pane-contract.test.js, so a new layout has to decide.",
       "properties": {
         "side": {
           "oneOf": [
@@ -1136,7 +1136,7 @@
               "multipleOf": 5
             }
           ],
-          "description": "The least share, side by side, a pane of this component reads at (25\u201375 in 5% steps), or `false` when no share does (a code listing's lines run past the pane). Below it the slide re-orients or splits."
+          "description": "The least share, side by side, a pane of this layout reads at (25\u201375 in 5% steps), or `false` when no share does (a code listing's lines run past the pane). Below it the slide re-orients or splits."
         },
         "stack": {
           "oneOf": [
@@ -1150,12 +1150,12 @@
               "multipleOf": 5
             }
           ],
-          "description": "The least share of the stage's HEIGHT a stacked pane of this component reads at, or `false` when no stacked band does (a KPI tile, a quote). Below it the slide re-orients or splits."
+          "description": "The least share of the stage's HEIGHT a stacked pane of this layout reads at, or `false` when no stacked band does (a KPI tile, a quote). Below it the slide re-orients or splits."
         },
         "form": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9-]*$",
-          "description": "The component a pane renders this one AS, when its whole-slide form cannot go in a pane but has a pane form: `image` renders through `content`, and lib/forms/cell/pane/pane.css draws the picture covering its Cell. Must name a component that itself goes in a pane."
+          "description": "The layout a pane renders this one AS, when its whole-slide form cannot go in a pane but has a pane form: `image` renders through `content`, and lib/forms/cell/pane/pane.css draws the picture covering its Cell. Must name a layout that itself goes in a pane."
         },
         "budget": {
           "type": "object",
@@ -1164,14 +1164,14 @@
             "axis",
             "basis"
           ],
-          "description": "The PANE budget: how many elements this component holds in one pane, along the same axis `capacity` counts. `side` is at `at` side by side (default 50%) and `stack` at a 50/50 stacked band; each is present exactly when that direction is not false. A pane smaller than that scales its budget down in proportion; a larger one keeps it (never up). Counted by `lint:deck` on the pane's own markdown.",
+          "description": "The PANE budget: how many elements this layout holds in one pane, along the same axis `capacity` counts. `side` is at `at` side by side (default 50%) and `stack` at a 50/50 stacked band; each is present exactly when that direction is not false. A pane smaller than that scales its budget down in proportion; a larger one keeps it (never up). Counted by `lint:deck` on the pane's own markdown.",
           "properties": {
             "at": {
               "type": "integer",
               "minimum": 25,
               "maximum": 75,
               "multipleOf": 5,
-              "description": "The side-by-side share `side` counts were set at (default 50; 65 for the components that were once `wide`, whose tables and grids were judged at 65%). A narrower pane scales the counts down from it; a wider one never up."
+              "description": "The side-by-side share `side` counts were set at (default 50; 65 for the layouts that were once `wide`, whose tables and grids were judged at 65%). A narrower pane scales the counts down from it; a wider one never up."
             },
             "axis": {
               "enum": [
@@ -1186,14 +1186,14 @@
             "min": {
               "type": "integer",
               "minimum": 1,
-              "description": "The fewest elements this component is built for \u2014 its `capacity.min` (a 2x2 is always four). No budget count sits below it, and a smaller pane scales its budget down no further than this: a pane too small for the component's own minimum is the export's overflow probe to report, not a count to warn below the shape."
+              "description": "The fewest elements this layout is built for \u2014 its `capacity.min` (a 2x2 is always four). No budget count sits below it, and a smaller pane scales its budget down no further than this: a pane too small for the layout's own minimum is the export's overflow probe to report, not a count to warn below the shape."
             },
             "basis": {
               "enum": [
                 "measured",
                 "editorial"
               ],
-              "description": "`measured`: `hard` is bounded by `tools/calibrate-capacity.js --pane`, at the component's editorial density: a step fails when it clips (the export's overflow probe) or stops being legible (a figure's text under the type floor, or a chart label its kernel declined to paint, which is how a viewBox chart that shrinks instead of clipping shows its ceiling). `editorial`: judgment, stated in `note` \u2014 no probe signal bounds it (a chart that fails in a way the probes do not see, such as labels overprinting marks)."
+              "description": "`measured`: `hard` is bounded by `tools/calibrate-capacity.js --pane`, at the layout's editorial density: a step fails when it clips (the export's overflow probe) or stops being legible (a figure's text under the type floor, or a chart label its kernel declined to paint, which is how a viewBox chart that shrinks instead of clipping shows its ceiling). `editorial`: judgment, stated in `note` \u2014 no probe signal bounds it (a chart that fails in a way the probes do not see, such as labels overprinting marks)."
             },
             "side": {
               "type": "object",
@@ -1245,7 +1245,7 @@
         "noBudget": {
           "type": "string",
           "minLength": 8,
-          "description": "Why this component has no countable pane budget (one number, one quotation, one picture). A component that can go in a pane declares EITHER `budget` OR this."
+          "description": "Why this layout has no countable pane budget (one number, one quotation, one picture). A layout that can go in a pane declares EITHER `budget` OR this."
         },
         "review": {
           "type": "string",
@@ -1257,7 +1257,7 @@
     "align": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Where this component's content sits UP AND DOWN when it is handed more height than it needs: the default for the `align:` register (engineering/decisions/2026-11-06-unified-align.md). The engine resolves it — `lib/core/resolve-align.js`, baked into `lib/core/align-catalog.generated.js` because the runtime bundle cannot fs-load manifests — stamps the word as `data-align` on the section, and base.tokens.css turns it into `--align-v`, which the component stylesheet reads (`align-content` or `justify-content: var(--align-v)`). Declaring it is half the opt-in: a unit test fails a component that declares a default its CSS never reads. Omit this field and the component reads the stage's `align-*` classes instead. The deck's `align:` key and a per-slide `@meta{class=align-*}` both override everything here.",
+      "description": "Where this layout's content sits UP AND DOWN when it is handed more height than it needs: the default for the `align:` register (engineering/decisions/2026-11-06-unified-align.md). The engine resolves it — `lib/core/resolve-align.js`, baked into `lib/core/align-catalog.generated.js` because the runtime bundle cannot fs-load manifests — stamps the word as `data-align` on the section, and base.tokens.css turns it into `--align-v`, which the layout stylesheet reads (`align-content` or `justify-content: var(--align-v)`). Declaring it is half the opt-in: a unit test fails a layout that declares a default its CSS never reads. Omit this field and the layout reads the stage's `align-*` classes instead. The deck's `align:` key and a per-slide `@meta{class=align-*}` both override everything here.",
       "required": [
         "default"
       ],
@@ -1270,12 +1270,12 @@
             "spread",
             "fill"
           ],
-          "description": "The word this component wants when nothing else applies. `top` sits the content under the headline rule; `middle` centers it; `bottom` sets it on the floor; `spread` shares the spare height out between rows; `fill` grows the rows to fill the height."
+          "description": "The word this layout wants when nothing else applies. `top` sits the content under the headline rule; `middle` centers it; `bottom` sets it on the floor; `spread` shares the spare height out between rows; `fill` grows the rows to fill the height."
         },
         "byFamily": {
           "type": "object",
           "additionalProperties": false,
-          "description": "Per-FAMILY overrides, for a component whose layout changes shape with the box. cards-grid goes full-width single-column at tall and strip, so it is no longer a grid there and paces its cards down the frame instead of centering them.",
+          "description": "Per-FAMILY overrides, for a layout whose layout changes shape with the box. cards-grid goes full-width single-column at tall and strip, so it is no longer a grid there and paces its cards down the frame instead of centering them.",
           "properties": {
             "wide": {
               "enum": [
@@ -1327,7 +1327,7 @@
         },
         "byClass": {
           "type": "object",
-          "description": "Per-VARIANT overrides, keyed by a class on the slide, for a component whose variants are different shapes. split-panel's `proof` fills its evidence column with equal cards (`fill`) while its plain evidence list spreads its items (`spread`). Beats `byFamily` and `default`; `withCoda` and every author override beat it. Keys are checked in sorted order.",
+          "description": "Per-VARIANT overrides, keyed by a class on the slide, for a layout whose variants are different shapes. split-panel's `proof` fills its evidence column with equal cards (`fill`) while its plain evidence list spreads its items (`spread`). Beats `byFamily` and `default`; `withCoda` and every author override beat it. Keys are checked in sorted order.",
           "additionalProperties": {
             "enum": [
               "top",
@@ -1343,13 +1343,13 @@
     "venueCapacity": {
       "type": "object",
       "additionalProperties": false,
-      "description": "How many elements this component holds at each `venue:` (laptop 1x, huddle 1.15x, conference 1.3x, hall 1.5x), measured at a wide @size by tools/calibrate-capacity.js. `none` states why a component has no count budget. engineering/decisions/2026-09-25-font-scale-fit.md, Amendment 2026-09-27.",
+      "description": "How many elements this layout holds at each `venue:` (laptop 1x, huddle 1.15x, conference 1.3x, hall 1.5x), measured at a wide @size by tools/calibrate-capacity.js. `none` states why a layout has no count budget. engineering/decisions/2026-09-25-font-scale-fit.md, Amendment 2026-09-27.",
       "properties": {
         "axis": { "type": "string", "enum": ["item", "row", "col", "line"] },
         "at": { "type": "string", "enum": ["wide"] },
         "prose": {
           "type": "object",
-          "description": "For a component that is ONE block of prose (a big-number's caption, a redline's clause, an image's paragraph): the most words its primary slot holds at each venue, measured on the real slide at a wide @size by growing that slot until the page clips. There is no element count to budget, so this replaces `byWords`. `slot` names the slot (a key of `slots`). lint's `venue-prose` rule reads it.",
+          "description": "For a layout that is ONE block of prose (a big-number's caption, a redline's clause, an image's paragraph): the most words its primary slot holds at each venue, measured on the real slide at a wide @size by growing that slot until the page clips. There is no element count to budget, so this replaces `byWords`. `slot` names the slot (a key of `slots`). lint's `venue-prose` rule reads it.",
           "additionalProperties": false,
           "required": ["slot", "row"],
           "properties": {
@@ -1358,7 +1358,7 @@
             "atLeast": { "type": "array", "items": { "type": "string", "enum": ["laptop", "huddle", "conference", "hall"] }, "description": "Venues where the measurement never saw the slot clip, so the number is the most it tried." },
             "variants": {
               "type": "object",
-              "description": "Rows for a register that holds more or less than the bare component, keyed by its variant token. A 0 means that register holds none of its prose at that venue (its layout has no room at that size); lint says so, and the conformance harness skips it there.",
+              "description": "Rows for a register that holds more or less than the bare layout, keyed by its variant token. A 0 means that register holds none of its prose at that venue (its layout has no room at that size); lint says so, and the conformance harness skips it there.",
               "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
               "additionalProperties": { "$ref": "#/$defs/venueRow" }
             },
@@ -1411,7 +1411,7 @@
         },
         "variants": {
           "type": "object",
-          "description": "Rows for a variant that holds more or less than the bare component (`list takeaway`), keyed by the variant's class token. Measured with `tools/calibrate-capacity.js --variant <token>`. Lint uses the row when a slide carries the token.",
+          "description": "Rows for a variant that holds more or less than the bare layout (`list takeaway`), keyed by the variant's class token. Measured with `tools/calibrate-capacity.js --variant <token>`. Lint uses the row when a slide carries the token.",
           "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
           "additionalProperties": {
             "type": "object",
@@ -1443,7 +1443,7 @@
         },
         "eyebrow": {
           "type": "object",
-          "description": "The same component under an eyebrow (a one-line code-span label above the heading), measured with `tools/calibrate-capacity.js --eyebrow --words N`. Lint subtracts the eyebrow's cost per venue (bare row minus this row, at the slide's element length) from whichever row a slide carrying an eyebrow uses; most real slides carry one, and every count row is measured without it.",
+          "description": "The same layout under an eyebrow (a one-line code-span label above the heading), measured with `tools/calibrate-capacity.js --eyebrow --words N`. Lint subtracts the eyebrow's cost per venue (bare row minus this row, at the slide's element length) from whichever row a slide carrying an eyebrow uses; most real slides carry one, and every count row is measured without it.",
           "additionalProperties": false,
           "required": ["byWords"],
           "properties": {
@@ -1471,7 +1471,7 @@
         },
         "insight": {
           "type": "object",
-          "description": "The same component ending in a key-insight callout (a trailing `> …` blockquote, which an `insight-*` class only relabels), measured with `tools/calibrate-capacity.js --insight`. Lint subtracts the callout's cost per venue (bare row minus this row, at the same word length) from whichever row a slide ending in a blockquote uses. `eyebrow` is the same under an eyebrow too (`--insight --eyebrow`): the two costs do not add, so a slide with both reads it in place of each.",
+          "description": "The same layout ending in a key-insight callout (a trailing `> …` blockquote, which an `insight-*` class only relabels), measured with `tools/calibrate-capacity.js --insight`. Lint subtracts the callout's cost per venue (bare row minus this row, at the same word length) from whichever row a slide ending in a blockquote uses. `eyebrow` is the same under an eyebrow too (`--insight --eyebrow`): the two costs do not add, so a slide with both reads it in place of each.",
           "additionalProperties": false,
           "required": ["byWords"],
           "properties": {
@@ -1498,7 +1498,7 @@
         },
         "panel": {
           "type": "object",
-          "description": "For a component whose binding box is a fixed-width CLAIM PANEL (`split-panel`): the panel's LINE GEOMETRY per register (`bare`, `proof`, `capstone`), measured with `tools/calibrate-capacity.js split-panel --panel --json`. Each text role (`eyebrow`, `heading`, the `proof` `question`, the `lede`) carries, per venue, [the characters a line holds, the px a line takes on a 2160-high slide]; `budget` is the px the column's text holds (its padding and gaps already taken out, FRAME_TOLERANCE added back). Lint wraps a slide's own heading and lede into those lines and adds the heights (2026-09-25-font-scale-fit.md, Amendment (6)). `not` lists the variants the geometry does not describe (their panel features something other than a heading and a lede).",
+          "description": "For a layout whose binding box is a fixed-width CLAIM PANEL (`split-panel`): the panel's LINE GEOMETRY per register (`bare`, `proof`, `capstone`), measured with `tools/calibrate-capacity.js split-panel --panel --json`. Each text role (`eyebrow`, `heading`, the `proof` `question`, the `lede`) carries, per venue, [the characters a line holds, the px a line takes on a 2160-high slide]; `budget` is the px the column's text holds (its padding and gaps already taken out, FRAME_TOLERANCE added back). Lint wraps a slide's own heading and lede into those lines and adds the heights (2026-09-25-font-scale-fit.md, Amendment (6)). `not` lists the variants the geometry does not describe (their panel features something other than a heading and a lede).",
           "additionalProperties": false,
           "required": ["lines"],
           "properties": {
@@ -1517,7 +1517,7 @@
         },
         "rows": {
           "type": "object",
-          "description": "For a list or card component on the standard frame: the LINE GEOMETRY lint wraps a slide's own text into, measured with `tools/calibrate-capacity.js <component> --rows --json` (2026-09-25-font-scale-fit.md, Amendment (7)). `frame` holds the masthead and coda roles every register shares (`eyebrow`, `heading`, `callout`, each per venue [characters a line holds, px a line takes of a 2160-high slide]) and the px an eyebrow or a callout block adds past its lines (`eyebrowAt`, `calloutAt`). Every other key is a register (`bare`, or the component's variant tokens, space-separated): its columns (`cols`), the width a lone last card takes in columns (`span`, when it spans), and per SHAPE (and again under `ordered` for a `1.` list where that differs) (`flat` one-line items, `nested` a title over body items) the item roles (`title`, `body`), the px a row of items adds (`row`) and the px the slide holds (`budget`, FRAME_TOLERANCE included). A register key may close on the universal `compact` modifier (`vertical compact`, Amendment (10)). A slide whose variant tokens name no register here keeps its count row.",
+          "description": "For a list or card layout on the standard frame: the LINE GEOMETRY lint wraps a slide's own text into, measured with `tools/calibrate-capacity.js <layout> --rows --json` (2026-09-25-font-scale-fit.md, Amendment (7)). `frame` holds the masthead and coda roles every register shares (`eyebrow`, `heading`, `callout`, each per venue [characters a line holds, px a line takes of a 2160-high slide]) and the px an eyebrow or a callout block adds past its lines (`eyebrowAt`, `calloutAt`). Every other key is a register (`bare`, or the layout's variant tokens, space-separated): its columns (`cols`), the width a lone last card takes in columns (`span`, when it spans), and per SHAPE (and again under `ordered` for a `1.` list where that differs) (`flat` one-line items, `nested` a title over body items) the item roles (`title`, `body`), the px a row of items adds (`row`) and the px the slide holds (`budget`, FRAME_TOLERANCE included). A register key may close on the universal `compact` modifier (`vertical compact`, Amendment (10)). A slide whose variant tokens name no register here keeps its count row.",
           "required": ["frame"],
           "properties": {
             "frame": { "$ref": "#/$defs/venueRowFrame" }
@@ -1528,7 +1528,7 @@
             "additionalProperties": false,
             "properties": {
               "cols": { "type": "integer", "minimum": 0, "description": "Items a row holds; 0 is one row of every item (list-steps, cycle, compare-prose), whose item roles list their characters per item count from two." },
-              "frame": { "$ref": "#/$defs/venueRowFrame", "description": "The register's own masthead and coda, where it is measured with a universal modifier that restyles them too (`list-steps vertical compact`, Amendment (10)); every other register reads the component's `frame`." },
+              "frame": { "$ref": "#/$defs/venueRowFrame", "description": "The register's own masthead and coda, where it is measured with a universal modifier that restyles them too (`list-steps vertical compact`, Amendment (10)); every other register reads the layout's `frame`." },
               "span": { "type": "number", "exclusiveMinimum": 1 },
               "ul": { "type": "integer", "minimum": 1, "maximum": 1, "description": "Measured unordered only (cycle styles only `ul > li`; compare-prose writes `1.` only in `axis`): lint keeps a `1.` slide on its count row." },
               "tag": { "type": "integer", "minimum": 1, "maximum": 1, "description": "The item's lead is a corner tag, placed absolutely in the one tag line the card reserves (compare-prose, base.card-tag.css), so it costs no height: the shapes carry no `title`, and lint charges the lead nothing (Amendment (9))." },
@@ -1574,7 +1574,7 @@
         },
         "atLeast": {
           "type": "array",
-          "description": "Venues where the rig never saw the component overflow: the number there is the most it tried, a floor.",
+          "description": "Venues where the rig never saw the layout overflow: the number there is the most it tried, a floor.",
           "uniqueItems": true,
           "items": { "type": "string", "enum": ["laptop", "huddle", "conference", "hall"] }
         },
@@ -1624,7 +1624,7 @@
         "domSelector": {
           "type": "string",
           "minLength": 1,
-          "description": "CSS selector, scoped within the axis's clip-cell/section, that resolves to this component's LIVE RENDERED DOM elements for `axis` — only needed when it differs from the universal per-axis default (item → `ul > li` / `ol > li`; row → `table tbody > tr`). A component whose own transform retags or rewraps the axis elements (e.g. split-compare's options become `.option` divs, not `<li>`) MUST declare this or a live-preview consumer (the Fix-Me overlay's drill-down) silently finds nothing and falls back to a coarser highlight. Verified by a render-time coverage test, not just declared — see engineering/decisions/2026-07-10-overflow-cause-highlighting.md §10."
+          "description": "CSS selector, scoped within the axis's clip-cell/section, that resolves to this layout's LIVE RENDERED DOM elements for `axis` — only needed when it differs from the universal per-axis default (item → `ul > li` / `ol > li`; row → `table tbody > tr`). A layout whose own transform retags or rewraps the axis elements (e.g. split-compare's options become `.option` divs, not `<li>`) MUST declare this or a live-preview consumer (the Fix-Me overlay's drill-down) silently finds nothing and falls back to a coarser highlight. Verified by a render-time coverage test, not just declared — see engineering/decisions/2026-07-10-overflow-cause-highlighting.md §10."
         }
       }
     },
@@ -1632,11 +1632,11 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["archetype"],
-      "description": "The component's GESTURE contract (engineering/decisions/2026-09-27-guide-storyboards.md §5, §7): which of the ten structures it is, and the rendered UNITS a narrated sentence can name there. The archetype supplies default units and a KEY beat (`lib/core/gesture-archetypes.json`); the component overrides only what its own render does differently, and `lib/core/gesture.js` merges the two. A binding names a unit by ids (`narrateChartScript`); `lib/core/scene-resolve.mjs` fills these templates to find the elements, the same way in the Studio, the exported player and the corpus gate.",
+      "description": "The layout's GESTURE contract (engineering/decisions/2026-09-27-guide-storyboards.md §5, §7): which of the ten structures it is, and the rendered UNITS a narrated sentence can name there. The archetype supplies default units and a KEY beat (`lib/core/gesture-archetypes.json`); the layout overrides only what its own render does differently, and `lib/core/gesture.js` merges the two. A binding names a unit by ids (`narrateChartScript`); `lib/core/scene-resolve.mjs` fills these templates to find the elements, the same way in the Studio, the exported player and the corpus gate.",
       "properties": {
         "archetype": {
           "enum": ["statement", "list", "grid", "table", "compare", "cartesian", "part", "field", "flow", "media"],
-          "description": "The structure the component renders, judged from its render and not its name: `list-tabular` draws a list, so it is `list`."
+          "description": "The structure the layout renders, judged from its render and not its name: `list-tabular` draws a list, so it is `list`."
         },
         "units": {
           "type": "object",
@@ -1664,7 +1664,7 @@
       "type": "array",
       "minItems": 1,
       "uniqueItems": true,
-      "description": "The RENDERED parts a narrated sentence can name, and the token that names each \u2014 the manifest half of the Guide handle contract (engineering/decisions/2026-09-21-manifest-handles.md). Declare a row ONLY when the component renders a repeated composite part whose naming token is a DIFFERENT element from the part itself: team-profile's `.person` is a photo plus three spans, so `headerRange`'s \"everything before the first nested block\" finds no block and hands back the whole card. This is NOT `slots`: `slots` describes the MARKDOWN an author writes, and 25% of slot \u00d7 component pairs never match the rendered DOM. Every selector here is checked against what lib/ actually writes, so a renamed class fails the build rather than rotting.",
+      "description": "The RENDERED parts a narrated sentence can name, and the token that names each \u2014 the manifest half of the Guide handle contract (engineering/decisions/2026-09-21-manifest-handles.md). Declare a row ONLY when the layout renders a repeated composite part whose naming token is a DIFFERENT element from the part itself: team-profile's `.person` is a photo plus three spans, so `headerRange`'s \"everything before the first nested block\" finds no block and hands back the whole card. This is NOT `slots`: `slots` describes the MARKDOWN an author writes, and 25% of slot \u00d7 layout pairs never match the rendered DOM. Every selector here is checked against what lib/ actually writes, so a renamed class fails the build rather than rotting.",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -1676,7 +1676,7 @@
           "part": {
             "type": "string",
             "minLength": 1,
-            "description": "CSS selector for the repeated part, scoped WITHIN the component's own section (the catalog prefixes `section.<name> `). The element a cue resolves to \u2014 a card, a node, a row."
+            "description": "CSS selector for the repeated part, scoped WITHIN the layout's own section (the catalog prefixes `section.<name> `). The element a cue resolves to \u2014 a card, a node, a row."
           },
           "names": {
             "type": "string",
@@ -1695,7 +1695,7 @@
       "type": "array",
       "minItems": 1,
       "uniqueItems": true,
-      "description": "The UNITS a narrator can name on this component, declared so the Guide never infers a block from tags or distances (engineering/decisions/2026-12-18-guide-addressing.md \u00a73). A ring, box or pill on anything inside a unit encloses the unit's painted parts, whole. The Guide stamps `data-guide-unit` on each match and `data-guide-part` on each part when it shows the slide; the export's bytes do not carry them. Every selector is checked against the component's own rendered samples (test/unit/components/guide-units.test.js).",
+      "description": "The UNITS a narrator can name on this layout, declared so the Guide never infers a block from tags or distances (engineering/decisions/2026-12-18-guide-addressing.md \u00a73). A ring, box or pill on anything inside a unit encloses the unit's painted parts, whole. The Guide stamps `data-guide-unit` on each match and `data-guide-part` on each part when it shows the slide; the export's bytes do not carry them. Every selector is checked against the layout's own rendered samples (test/unit/components/guide-units.test.js).",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -1719,7 +1719,7 @@
           "at": {
             "type": "string",
             "minLength": 1,
-            "description": "CSS selector for the unit, scoped WITHIN the component's own section (the catalog prefixes `section.<name> `)."
+            "description": "CSS selector for the unit, scoped WITHIN the layout's own section (the catalog prefixes `section.<name> `)."
           },
           "parts": {
             "type": "object",
@@ -1746,7 +1746,7 @@
           "state-markers"
         ]
       },
-      "description": "Opt-in modifier-family groups this component joins (only the per-layout families — bucket-scoped families apply automatically from the bucket, so declaring them here is rejected). The enum is the source of truth for the opt-in set; lib/layouts/index.js OPT_IN_FAMILY_NAMES must match (sync-gated by test/unit/components/schema-source-of-truth.test.js)."
+      "description": "Opt-in modifier-family groups this layout joins (only the per-layout families — bucket-scoped families apply automatically from the bucket, so declaring them here is rejected). The enum is the source of truth for the opt-in set; lib/layouts/index.js OPT_IN_FAMILY_NAMES must match (sync-gated by test/unit/components/schema-source-of-truth.test.js)."
     },
     "dataCompletion": {
       "type": "boolean",
@@ -1820,7 +1820,7 @@
         "onlyVariant": {
           "type": "string",
           "minLength": 1,
-          "description": "Split only a slide that carries this variant class; any other slide of the component stays whole (carouselize declines, and the strategy must not be on auto-split's shape-reader fallthrough list). `closing` uses it so only its `index` see-also list splits (owner, 2026-11-13; fit-everywhere-model.md §21)."
+          "description": "Split only a slide that carries this variant class; any other slide of the layout stays whole (carouselize declines, and the strategy must not be on auto-split's shape-reader fallthrough list). `closing` uses it so only its `index` see-also list splits (owner, 2026-11-13; fit-everywhere-model.md §21)."
         },
         "otherwise": {
           "type": "object",
@@ -1830,7 +1830,7 @@
             "strategy": { "type": "string", "minLength": 1 },
             "note": { "type": "string", "minLength": 1 }
           },
-          "description": "With `onlyVariant`: the recipe every OTHER slide of the component takes, instead of staying whole. `closing` splits its `index` list by `cover-paginate` and gives any other closing whose message overflows a lede page (`lede-page`; owner, 2026-11-16; fit-everywhere-model.md §25)."
+          "description": "With `onlyVariant`: the recipe every OTHER slide of the layout takes, instead of staying whole. `closing` splits its `index` list by `cover-paginate` and gives any other closing whose message overflows a lede page (`lede-page`; owner, 2026-11-16; fit-everywhere-model.md §25)."
         },
         "note": {
           "type": "string",
@@ -1875,7 +1875,7 @@
           "properties": {
             "kind": { "const": "list" },
             "depth": { "type": "integer", "minimum": 1, "maximum": 4 },
-            "marker": { "enum": ["bullet", "ordered", "any"], "description": "The list element this layout reads at this depth (`ordered` is `<ol>`, `bullet` is `<ul>`). It is not a requirement on the author: on a component with a list contract (`lists`) the engine rewrites the author's list to this element, and lint relaxes it to `any` (lib/core/list-contract.js, W2). Changing it changes what the layout receives, so render the gallery after editing it." }
+            "marker": { "enum": ["bullet", "ordered", "any"], "description": "The list element this layout reads at this depth (`ordered` is `<ol>`, `bullet` is `<ul>`). It is not a requirement on the author: on a layout with a list contract (`lists`) the engine rewrites the author's list to this element, and lint relaxes it to `any` (lib/core/list-contract.js, W2). Changing it changes what the layout receives, so render the gallery after editing it." }
           }
         },
         {
@@ -2077,11 +2077,11 @@
         },
         "sits": {
           "enum": ["list-rows"],
-          "description": "Where this slot's spans sit, when the component owns them outright. `list-rows`: every inline-code span inside the component's list items is this slot's, so the slide-wide mark / pill / spark pass leaves it as code for the component to read (lib/core/resolve-inline-code.js `isOwnedElement`). Needed where the slot's records could also read as a pill: a flowchart's `{diamond, c2}` is a valid pill. Decision 3 of the Segno note: where a span sits decides what it means."
+          "description": "Where this slot's spans sit, when the layout owns them outright. `list-rows`: every inline-code span inside the layout's list items is this slot's, so the slide-wide mark / pill / spark pass leaves it as code for the layout to read (lib/core/resolve-inline-code.js `isOwnedElement`). Needed where the slot's records could also read as a pill: a flowchart's `{diamond, c2}` is a valid pill. Decision 3 of the Segno note: where a span sits decides what it means."
         },
         "rowDepth": {
           "type": "object",
-          "description": "With `sits: list-rows`, the deepest list item the component reads (1 = the top level). `default` applies unless a modifier key present on the slide names its own depth (`{ \"default\": 2, \"tiered\": 3 }`). Rows deeper than that are not the component's: hub-spoke's detail sublists render their pills and icons as anywhere else. Absent, the component owns every depth (lib/core/resolve-inline-code.js `ownedRowDepth`).",
+          "description": "With `sits: list-rows`, the deepest list item the layout reads (1 = the top level). `default` applies unless a modifier key present on the slide names its own depth (`{ \"default\": 2, \"tiered\": 3 }`). Rows deeper than that are not the layout's: hub-spoke's detail sublists render their pills and icons as anywhere else. Absent, the layout owns every depth (lib/core/resolve-inline-code.js `ownedRowDepth`).",
           "required": ["default"],
           "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
           "additionalProperties": { "type": "integer", "minimum": 1 }

@@ -27,7 +27,7 @@ const FENCE = [
   [/^lib\/palette\/contract\.js$/, 'the palette contract'],
   [/^test\/unit\/palette\/theme-contract\.baseline\.json$/, 'accepted theme-contract misses'],
   [/^test\/unit\/palette\/seam\.baseline\.json$/, 'accepted seam violations'],
-  // The component matrix (C1): the setting classes prune what renders, and the probe record says
+  // The layout matrix (C1): the setting classes prune what renders, and the probe record says
   // what each setting reaches. Editing either can make a failing cell disappear.
   [/^tools\/lib\/matrix-settings\.js$/, 'the matrix setting classes'],
   [/^test\/conformance\/matrix-reach\.json$/, 'the matrix reach record'],

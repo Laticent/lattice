@@ -1,8 +1,8 @@
 /**
  * Unit: the LFM grammar projection (dist/docs/grammar.json), emitted by
- * tools/build-docs-portal.js `renderGrammarJson` from the component manifests.
+ * tools/build-docs-portal.js `renderGrammarJson` from the layout manifests.
  *
- * grammar.json is the machine-readable per-component grammar for LFM
+ * grammar.json is the machine-readable per-layout grammar for LFM
  * (Lattice-Flavored Markdown) — see spec/LFM-1.0.md and spec/diagnostics.md.
  * It is a third projection of the same manifest source as layouts.json, so
  * these tests lock the projection's contract and its agreement with the
@@ -12,12 +12,12 @@
  *   1. Top-level shape: spec id, state-marker grammar, fence sub-languages.
  *   2. One entry per manifest; classToken === name.
  *   3. requiredSlots are exactly the slots flagged `required: true`, and are a
- *      subset of the component's slot keys.
- *   4. stateMarkerLayouts are real component names, and readsStateMarkers is
- *      true for exactly those components.
+ *      subset of the layout's slot keys.
+ *   4. stateMarkerLayouts are real layout names, and readsStateMarkers is
+ *      true for exactly those layouts.
  *   5. The four universal state markers are present with their gfm flag — the
  *      degradation contract LFM 1.0 §5.1 hinges on.
- *   5b. dataSlots name exactly the components the engine lets own their list rows
+ *   5b. dataSlots name exactly the layouts the engine lets own their list rows
  *      (LFM 1.0 §5.1 rule 4), so the published grammar and the render agree.
  *   6. Deterministic / idempotent: re-rendering is byte-identical.
  *   7. The committed dist/docs/grammar.json is not stale vs the manifests.
@@ -91,10 +91,10 @@ describe('LFM grammar.json projection', () => {
     }
   });
 
-  test('stateMarkerLayouts are real components, and readsStateMarkers matches', () => {
+  test('stateMarkerLayouts are real layouts, and readsStateMarkers matches', () => {
     const stateSet = new Set(doc.stateMarkerLayouts);
     for (const name of doc.stateMarkerLayouts) {
-      assert.ok(byName.has(name), `state-marker component '${name}' exists in the catalog`);
+      assert.ok(byName.has(name), `state-marker layout '${name}' exists in the catalog`);
     }
     for (const c of doc.layouts) {
       assert.equal(
@@ -105,7 +105,7 @@ describe('LFM grammar.json projection', () => {
     }
   });
 
-  test('dataSlots name exactly the components that own their list rows (LFM 1.0 §5.1 rule 4)', () => {
+  test('dataSlots name exactly the layouts that own their list rows (LFM 1.0 §5.1 rule 4)', () => {
     const { LIST_ROW_OWNERS } = require('../../../lib/core/resolve-inline-code');
     const declared = doc.layouts.filter((c) => c.dataSlots.length).map((c) => c.name).sort();
     assert.deepEqual(declared, [...LIST_ROW_OWNERS].sort());

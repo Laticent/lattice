@@ -15,7 +15,7 @@ const { layoutCorpusRoots } = require('../../../lib/packages/fs.js');
 const ROOT = path.join(__dirname, '..', '..', '..');
 
 // A deck: an example, an exemplar, a gallery, a test deck, or a manifest (its samples are decks).
-// Galleries and manifests come from every component root, the plugins' kinds included.
+// Galleries and manifests come from every layout root, the plugins' kinds included.
 const LAYOUT_ROOTS = layoutCorpusRoots().map((r) => path.relative(ROOT, r).split(path.sep).join('/'));
 const DECKS = ['examples/*.md', 'exemplars/**/*.md',
   ...LAYOUT_ROOTS.flatMap((r) => [`${r}/**/*.gallery.md`, `${r}/**/*.manifest.json`]),

@@ -5,7 +5,7 @@ recorded: 2026-11-17
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-07-04-accessible-descriptions.md
-deferred: off-path — the agenda component's page chip (lib/core/agenda-autofill.js, lib/layouts/inventory/agenda/); this PR changes only decks, docs and a Compose function
+deferred: off-path — the agenda layout's page chip (lib/core/agenda-autofill.js, lib/layouts/inventory/agenda/); this PR changes only decks, docs and a Compose function
 source: https://github.com/Laticent/lattice/pull/3254
 ---
 

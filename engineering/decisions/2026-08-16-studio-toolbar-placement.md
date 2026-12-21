@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: A five-lens review of the Studio's top toolbar — interaction, visual, accessibility, prior art, and a constraints audit — measured against the real bar at six widths × three stops × both color modes. It found one live rendering defect (the ⌘K pill wrapped to two lines and rendered 56px tall inside the 54px header at 1280 in Craft, invisible to every guard because they all measure WIDTH), one WCAG 1.4.3 AA failure (the unselected dial labels, the search placeholder and the slide-count meta all drew in `--text-muted`, which every theme documents as decorative and WCAG-exempt — 2.46–2.68:1 measured, below 4.5:1 in 21 of 36 palette×mode combos), a role that promised behavior it never implemented (`role="toolbar"` with eight tab stops and no roving focus), and an accent budget spent five times over. The owner's question — why does Share get the filled CTA and Present only an outline? — traced to StudioShell's FIRST commit, where Share simply inherited shadcn's default variant while Present was explicitly demoted; no reason was ever given anywhere, and a later decision doc then cited the accident as a premise. The owner's call: Present takes the fill, Share the outline, exactly one full-strength accent in the bar, and the dial moves inboard so the CTA is the terminal labeled action.
+summary: A five-lens review of the Studio's top toolbar — interaction, visual, accessibility, prior art, and a constraints audit — measured against the real bar at six widths × three stops × both color modes. It found one live rendering defect (the ⌘K pill wrapped to two lines and rendered 56px tall inside the 54px header at 1280 in Craft, invisible to every guard because they all measure WIDTH), one WCAG 1.4.3 AA failure (the unselected dial labels, the search placeholder and the slide-count meta all drew in `--text-muted`, which every palette documents as decorative and WCAG-exempt — 2.46–2.68:1 measured, below 4.5:1 in 21 of 36 palette×mode combos), a role that promised behavior it never implemented (`role="toolbar"` with eight tab stops and no roving focus), and an accent budget spent five times over. The owner's question — why does Share get the filled CTA and Present only an outline? — traced to StudioShell's FIRST commit, where Share simply inherited shadcn's default variant while Present was explicitly demoted; no reason was ever given anywhere, and a later decision doc then cited the accident as a premise. The owner's call: Present takes the fill, Share the outline, exactly one full-strength accent in the bar, and the dial moves inboard so the CTA is the terminal labeled action.
 ---
 
 # Studio toolbar — placement, order, and where the accent goes
@@ -163,7 +163,7 @@ inside it.
 
 ### 5. WCAG 1.4.3 AA — three labels were drawing in the decorative channel
 
-`text-muted-foreground` → `--text-muted`, which every theme documents as
+`text-muted-foreground` → `--text-muted`, which every palette documents as
 *"decorative / de-emphasized — chrome, empty/skipped marks, glyphs;
 WCAG-exempt"* (`palettes/cuoio.css:108`). It was carrying load-bearing labels:
 
@@ -373,7 +373,7 @@ caught it, because the 8 broken combos are disjoint from the 13
 `--accent === --text-heading` combos the comment reasons about.
 
 **Fixed by construction, not by another lookup.** The fill is now mixed from
-`--text-heading` into `--bg` — the theme's primary text pair, high-contrast in
+`--text-heading` into `--bg` — the palette's primary text pair, high-contrast in
 every palette *by definition*, so any mix of the two necessarily differs from the
 container. And the state is deliberately **over-determined** — fill, a
 heading-colored label against body-colored neighbors, a solid accent hairline

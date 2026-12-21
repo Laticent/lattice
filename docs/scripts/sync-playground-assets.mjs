@@ -35,7 +35,7 @@
 // WHY HASHED. These three asset kinds are served from fixed public/ URLs. Astro
 // content-hashes its own page JS, so a redeploy refreshes the page, but the
 // fixed-URL assets are cached by the browser/CDN and served STALE — the page's
-// new component list renders against the old CSS (a blank funnel, a collapsed
+// new layout list renders against the old CSS (a blank funnel, a collapsed
 // pricing grid; see the 2026-06 funnel/pricing incident). Staging under
 // `v/<hash>/` and having the pages build `playground/v/<hash>/…` URLs (via
 // asset-version.mjs) makes any content change a new URL → a guaranteed cache
@@ -184,8 +184,8 @@ if (existsSync(fmtDir)) {
 // example decks show — lives in ONE flat folder, lib/samples/, and decks name it as
 // `sample:<name>` (lib/core/bg-image.js resolveAssetUrl). Staged as-is under samples/,
 // which the previews pass to the engine as `samplesUrl` (docs/src/lib/samples-base.ts). It
-// used to be derived from a walk of every component folder, because the art lived beside
-// the component that showed it; a template whose image lived anywhere else (the Studio's
+// used to be derived from a walk of every layout folder, because the art lived beside
+// the layout that showed it; a template whose image lived anywhere else (the Studio's
 // insert skeletons named `logo-1.svg` and `portrait.jpg`, which existed nowhere) failed
 // silently. One folder is the whole contract now: a file in it is servable, one outside is not.
 const samplesDir = join(repoRoot, 'lib', 'samples');
@@ -199,7 +199,7 @@ for (const file of readdirSync(samplesDir)) {
   }
 }
 // The names the site served BEFORE the move, kept so a deck someone saved in the Studio from
-// an old component sample or gallery (`![](ada.svg)`, `![bg](image/sample-photo-wide.svg)`)
+// an old layout sample or gallery (`![](ada.svg)`, `![bg](image/sample-photo-wide.svg)`)
 // still shows its pictures; a bare relative ref resolves against this same folder. Copies,
 // not new art: each points at its lib/samples/ file. Additive and tiny (~30 SVGs).
 const PEOPLE = ['ada', 'jonah', 'kenji', 'marcus', 'nia', 'priya', 'sofia', 'tomas'];
@@ -311,7 +311,7 @@ for (const [, src] of assets) {
 }
 
 // The Explore surface's walk plans (2026-07-05 Specimen Book decision §4):
-// plans/<name>.json, one per component, generated from the SAME exported
+// plans/<name>.json, one per layout, generated from the SAME exported
 // `galleryPlan(m)` the PDF renderer and page-count contract consume — the walk
 // order cannot fork between the reader and the committed galleries. Generated
 // content (not copied files), hashed alongside the file assets so a prose

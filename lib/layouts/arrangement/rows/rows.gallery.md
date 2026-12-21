@@ -11,7 +11,7 @@ header: "Lattice · rows"
 
 `Arrangement · Split · Mixed`
 
-Two components stacked on one slide, one above the other.
+Two layouts stacked on one slide, one above the other.
 
 ---
 
@@ -148,8 +148,8 @@ Two renewals and a price rise lifted EMEA and APAC; North America held.
 
 - Two unrelated points
   - Two panes are one argument. If the halves say different things, make two slides.
-- A tall component
-  - A component that needs height (a `quote`, a `kpi` row, `radar`) does not read in a band; the engine re-orients or splits the slide, and `lattice lint` says so (`pane-arrange`).
+- A tall layout
+  - A layout that needs height (a `quote`, a `kpi` row, `radar`) does not read in a band; the engine re-orients or splits the slide, and `lattice lint` says so (`pane-arrange`).
 - Three or more things
   - A pane layout holds two panes. Three parallel items are `cards-stack` or `list`.
 
@@ -159,8 +159,8 @@ Two renewals and a price rise lifted EMEA and APAC; North America held.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
-- `columns` — the two components read better side by side
+- `columns` — the two layouts read better side by side
 - `cards-stack` — three or more parallel items, stacked
 - `split-panel` — one featured element beside supporting points

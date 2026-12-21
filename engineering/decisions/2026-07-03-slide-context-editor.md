@@ -100,11 +100,11 @@ are proven.
 
 | Kept out | Why | Where it lives instead |
 |---|---|---|
-| **Layout / component swap** (first `_class` token) | Each component has its own body grammar (HARD RULE #6); swapping the token without reshaping the body renders garbage. The single worst possible control. | Insert-component / AI restructure / markdown. |
-| **`_color` / `_backgroundColor` / `_backgroundImage`** | Raw per-slide color breaks the palette-blind contract the token system exists to protect. | `dark`, tones, finishes, themes. |
+| **Layout / layout swap** (first `_class` token) | Each layout has its own body grammar (HARD RULE #6); swapping the token without reshaping the body renders garbage. The single worst possible control. | Insert-component / AI restructure / markdown. |
+| **`_color` / `_backgroundColor` / `_backgroundImage`** | Raw per-slide color breaks the palette-blind contract the token system exists to protect. | `dark`, tones, finishes, palettes. |
 | **`_header` / `_footer` free text** | Quoting + markdown + same-origin `srcdoc` injection (HARD RULE #22); high risk, low value. | Markdown; deck `header:` in the Inspector. |
 | **Reserved/derived classes** | `lattice-exporting`, `finish-editing`, `finish-preview`, bare `finish`, `boardroom` must never be hand-set. | Never offered — allowlist only. |
-| **Anything deck-wide** | theme, size, `mode:`, `finish:`, `paginate:`, logo — the Deck Inspector owns these. | The Inspector (one surface per scope). |
+| **Anything deck-wide** | palette, size, `mode:`, `finish:`, `paginate:`, logo — the Deck Inspector owns these. | The Inspector (one surface per scope). |
 
 ---
 
@@ -157,7 +157,7 @@ through it.
   tokens ∈ `groupMembers` then appends; `toggleToken`. Group membership comes
   from the **generated vocabulary**, never a hardcoded list.
 - **Unknown-token preservation is the invariant.** Any token the vocabulary
-  doesn't claim — saved local components, deprecated aliases (`image left`),
+  doesn't claim — saved local layouts, deprecated aliases (`image left`),
   hand-written `tint-*`/`at-*` phrases, typos — passes through **verbatim, in
   place**. Append new tokens at the end; delete in place; never re-sort. This is
   `setNote`'s discipline lifted to tokens.

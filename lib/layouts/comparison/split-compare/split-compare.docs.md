@@ -83,7 +83,7 @@ One-sentence context paragraph explaining the stakes.
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `panel-narrow` — panel-narrow
 
@@ -131,11 +131,11 @@ Use it when the framing is the argument and each option is short.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
 On this layout, modifiers that style the **eyebrow** and **heading** have no effect: measured by `npm run check:modifier-effects` (`lib/core/modifier-effects.generated.json`).
 
-## Related components
+## Related layouts
 
 - [`compare-prose`](../../comparison/compare-prose/compare-prose.docs.md) — the comparison is undecided — no verdict bar yet
 - [`decision`](../../comparison/decision/decision.docs.md) — the verdict slide that follows a separate comparison

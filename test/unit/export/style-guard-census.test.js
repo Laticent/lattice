@@ -104,7 +104,7 @@ const CENSUS = {
 	},
 	'lib/layout/bridge.js': {
 		guards: 1,
-		why: 'layoutBlock — model-authored component CSS spliced into markdown handed to a recipient.',
+		why: 'layoutBlock — model-authored layout CSS spliced into markdown handed to a recipient.',
 	},
 	'docs/src/playground/deck-preview.js': {
 		guards: 2,
@@ -119,7 +119,7 @@ const CENSUS = {
 			'the single-slide preview builder (landing islands, specimens, the Studio editor): ' +
 			'styleElementText(), the ONE funnel every resident <style> passes through — the composed ' +
 			'theme CSS (whose comment header carries a model-populated description) and the author\'s ' +
-			'live component styles, inlined on the fallback path and swapped on the restyle path. ' +
+			'live layout styles, inlined on the fallback path and swapped on the restyle path. ' +
 			'Joined the census when the file moved into docs/src/playground with the other preview ' +
 			'code (engineering/decisions/2026-10-11-codebase-structure.md); one call, so deleting it ' +
 			'leaves both channels raw, which `checkPreviewHtmlSinks` (file-scoped) would not see.',

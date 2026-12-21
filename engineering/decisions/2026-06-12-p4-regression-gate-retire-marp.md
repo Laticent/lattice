@@ -1,6 +1,6 @@
 ---
 status: proposed
-summary: P4 retire marp-cli — pivoted from a flaky pixel-regression gate to per-component semantic invariant testing
+summary: P4 retire marp-cli — pivoted from a flaky pixel-regression gate to per-layout semantic invariant testing
 ---
 
 # P4 — retire marp-cli: parity → ~~regression~~ → component-invariant testing
@@ -17,11 +17,11 @@ build.~~ **PIVOTED 2026-06-13 — see §0.**
 > That exposed the deeper problem: **post-marp, a self-golden pixel gate detects
 > _change_, not _correctness_** — a golden blessed with a bug passes forever — and
 > it fights machine physics to do even that. **We're pivoting from the pixel gate
-> to per-component SEMANTIC INVARIANTS.** See **§0 — Pivot**. Everything from §2
+> to per-layout SEMANTIC INVARIANTS.** See **§0 — Pivot**. Everything from §2
 > onward is preserved as the historical design + the still-valid env findings,
 > but the "pixel regression is the CI gate" conclusion is retired.
 
-## 0. Pivot (2026-06-13): pixel-regression gate → per-component semantic invariants
+## 0. Pivot (2026-06-13): pixel-regression gate → per-layout semantic invariants
 
 **Why.** `engine-parity` was an A/B test against an *external* truth (marp): marp
 *defined* correct, and we proved the owned engine matched it — real value during
@@ -35,16 +35,16 @@ mitigation we tried (per-bucket tolerance, advisory mode, deterministic-raster
 flags, inline montages) was tax to make a low-value signal not-flaky. When you
 spend that much defending a gate, the gate is wrong.
 
-**The model.** Each component carries its own idea of correctness as **semantic
-invariants** — render the component's example through `lib/engine::render()` into
+**The model.** Each layout carries its own idea of correctness as **semantic
+invariants** — render the layout's example through `lib/engine::render()` into
 a real headless-Chrome DOM (the exact seam `test/integration/parity/color-parity.test.js`
 already uses) and assert on *meaning*, not pixels. Three layers:
 
 | Layer | Source | Coverage | Authoring |
 |---|---|---|---|
-| **1 · Contract** | manifest `slots` (CSS selector + `required`), `_class` | every component, **auto-derived** | none — a new component is covered free |
+| **1 · Contract** | manifest `slots` (CSS selector + `required`), `_class` | every layout, **auto-derived** | none — a new layout is covered free |
 | **2 · Universal** | every rendered slide | heading WCAG contrast + no overflow (built); computed colours resolve to palette tokens (*phase-2*) | none — runs on all |
-| **3 · Semantic** | hand-authored, high-value few | funnel widths ∝ values, radar N series → N polygons, big-number is the largest type | opt-in, where a component has a distinctive truth |
+| **3 · Semantic** | hand-authored, high-value few | funnel widths ∝ values, radar N series → N polygons, big-number is the largest type | opt-in, where a layout has a distinctive truth |
 
 These assert *logical* values (selectors, ratios, contrast) — **deterministic and
 machine-independent**, so the cross-runner flakiness simply doesn't exist — and
@@ -63,10 +63,10 @@ today's page-count tier.
   diffs two *committed* PDFs on *one* runner, so it is **not** subject to the
   cross-runner flakiness; it's a review aid, not a gate.
 - **New CI visual-correctness gate:** the semantic-invariant suite (layers 1–2
-  across all ~54 components, plus layer-3 where it earns it).
+  across all ~54 layouts, plus layer-3 where it earns it).
 
 **Phasing.** (1) `semantic-render.js` + layers 1–2 across the corpus, wired as the
-CI gate. (2) layer-3 semantic invariants for the components that have a
+CI gate. (2) layer-3 semantic invariants for the layouts that have a
 distinctive truth (charts especially). (3) Step 3: delete marp + `engine-parity`;
 the invariant suite is the sole visual-correctness gate.
 
@@ -117,8 +117,8 @@ seeds the invariant suite. The sections below are retained as the historical
 design and the still-valid environment findings (§7.1, §A).
 
 **Build status (2026-06-13, branch `claude/p4-component-invariants`).** Phase 1+2
-landed and GREEN across all **53 components / 197 assertions**:
-`test/helpers/semantic-render.js` renders each component's manifest `sample`
+landed and GREEN across all **53 layouts / 197 assertions**:
+`test/helpers/semantic-render.js` renders each layout's manifest `sample`
 through the cached emulator (its `.html` sidecar = production CSS+DOM, no cascade
 duplication) and `test/integration/invariants/component-invariants.test.js`
 asserts layer 1 (required slots resolve) + layer 2 (no overflow; heading contrast
@@ -129,7 +129,7 @@ the corpus pass forced, worth remembering:
   `<section>` root** — normalise a leading `section` → `:scope` (and bare
   selectors → descendant) per comma-group, or a `section > p, section > ul` clause
   leaks unscoped and false-fails.
-- **TRANSFORM components consume their authored markup** (a chart's `ul > li` →
+- **TRANSFORM layouts consume their authored markup** (a chart's `ul > li` →
   `.chart-body` svg/HTML frame; glossary → `<table>`; compare-code → code panels;
   featured → `.feat-card`). Layer-1's slot check is skipped for them (the `TRANSFORM`
   set) and layer-3 asserts the rendered contract instead. (Long-term, making those
@@ -140,11 +140,11 @@ the corpus pass forced, worth remembering:
 **Phase-2 — NOT yet built (the §0 model table lists these as the target; today's
 suite does not implement them):**
 - The layer-2 **palette-token-resolution** check (every computed colour must
-  resolve to a theme token — HARD RULE 3). Layer 2 today is **overflow + heading
+  resolve to a palette token — HARD RULE 3). Layer 2 today is **overflow + heading
   contrast only**; body-text contrast and the token check are unbuilt.
 - **Richer layer-3** — current layer-3 is the "the transform produced its frame"
   *floor* (`.chart-body`/`table`/`pre`/`.feat-card` exists). The valuable per-
-  component truths are TODO: funnel stage count == authored items + monotonic
+  layout truths are TODO: funnel stage count == authored items + monotonic
   widths; kpi/big-number rendered count == source count + big-number is the
   largest type; piechart/radar legend entries == series; state-chart node/edge
   counts == authored; roadmap cell-states == authored markers.
@@ -205,7 +205,7 @@ The flow is deliberately simple — **no bot writes to the branch, no custom
 approval trigger.** It maps to mechanics that already exist.
 
 **Goldens — reuse the committed gallery PDFs.** We already commit
-`*.gallery.{light,dark}.pdf` for every component + bucket (65 each). **Those are
+`*.gallery.{light,dark}.pdf` for every layout + bucket (65 each). **Those are
 the goldens.** No new image tree to bloat the repo. The gate compares them by
 **rasterizing to pixels and diffing with tolerance — never by PDF bytes** (PDFs
 aren't byte-reproducible; pixels are — see the §7.1 spike).

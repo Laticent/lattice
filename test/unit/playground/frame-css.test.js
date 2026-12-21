@@ -5,7 +5,7 @@
  * geometry (not a hardcoded 1280×720). A host that scales by `w / slideWidth`
  * MUST size the section to the same width, or a `size: 4K` deck renders at the
  * wrong size — the 4K-preview bug. The no-arg form is the HD default the
- * single-slide hosts (landing hero, component specimens) rely on.
+ * single-slide hosts (landing hero, layout specimens) rely on.
  *
  * DOM-free module → tested directly, no iframe / browser.
  */

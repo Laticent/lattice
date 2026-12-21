@@ -10,7 +10,7 @@ header: "Lattice · q-and-a"
 
 # The questions we know are coming.
 
-`New component · inventory · stack · structure`
+`New layout · inventory · stack · structure`
 
 The end-of-pitch slide that pre-empts the room — the three or four hardest questions the audience will raise, each met with a prepared answer. The question reads as a prompt; the answer carries the substance.
 

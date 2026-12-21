@@ -12,7 +12,7 @@
  * does it stay put as the BAR moves. Same instrument (render through the CLI, measure real
  * geometry in Chromium), different axis.
  *
- * METHOD. Build ONE deck: every component's own manifest skeleton (light and dark), plus a fixed
+ * METHOD. Build ONE deck: every layout's own manifest skeleton (light and dark), plus a fixed
  * set of ordinary slides carrying each state stamp. Render it once per placement with the running
  * chrome on (`header:`, `footer:`, `paginate:`). For every element of every slide, record its
  * distance from each of the four slide edges. The same element in the same slide must sit at the
@@ -21,12 +21,12 @@
  *   --placements a,b   which `spectrum:` edge words to compare, `off` included (default top,left,right,bottom,off)
  *   --weight W         the `spectrum:` weight every placement draws at (regular, hairline, thick; default regular)
  *   --style S          the `spectrum:` style every placement draws in (rainbow, solid, duo, mono; default rainbow)
- *   --components a,b   only these components (default: every manifest with a skeleton/sample)
- *   --limit N          the first N components only (a quick pass)
+ *   --components a,b   only these layouts (default: every manifest with a skeleton/sample)
+ *   --limit N          the first N layouts only (a quick pass)
  *   --no-dark          skip the dark twin of each slide
- *   --variants         also render each component once per modifier its manifest declares
+ *   --variants         also render each layout once per modifier its manifest declares
  *                      (`topic fact`, `collage bleed`, ...), light only
- *   --each-class a,b|all  one plain `content` slide per class instead of the components (`all` is every
+ *   --each-class a,b|all  one plain `content` slide per class instead of the layouts (`all` is every
  *                      class the engine reserves), to find the modifier that moves the box
  *   --classes 'a b'    add these classes to every slide (`footer-inset`, `claim-bleed`, `safe`, ...)
  *   --front-matter 'k: v'  add a deck directive (`finish: atrium`); repeatable. Not `spectrum:`: the sweep
@@ -35,7 +35,7 @@
  *   --family NAME      canvas family (wide|square|tall|strip, default wide)
  *   --tolerance PX     movement below this is rounding (default 0.5)
  *   --detail           list every moved element, not just the worst per slide
- *   --bars             also list the components that draw NO bar under a placement (a border OR the
+ *   --bars             also list the layouts that draw NO bar under a placement (a border OR the
  *                      `.slide-bar` overlay counts), so a bar lost silently cannot read as stable
  *   --positions FILE   write every element's measured position to FILE (JSON), to diff two builds
  *   --dump DIR         also save each placement's rendered HTML as DIR/edge-<placement>.html
@@ -118,9 +118,9 @@ const spectrumLine = (placement) => `spectrum: ${placement === 'off' ? `off ${WE
 
 // ── the deck ───────────────────────────────────────────────────────────────────────────────
 
-/** Every component manifest that carries a slide to render, in catalog order. */
+/** Every layout manifest that carries a slide to render, in catalog order. */
 function layoutNames() {
-  // Every component (`loadAll`: the buckets AND the plugins' kinds, where the chart kinds live), by
+  // Every layout (`loadAll`: the buckets AND the plugins' kinds, where the chart kinds live), by
   // bucket then name.
   const { loadAll, manifestBucket } = require('../lib/layouts');
   return loadAll()
@@ -136,7 +136,7 @@ function bodyOf(name) {
   return text.split('\n').filter((l) => !setsClass(l)).join('\n').trim();
 }
 
-/** The variant's own sample when the manifest has one, else the component skeleton. */
+/** The variant's own sample when the manifest has one, else the layout skeleton. */
 function variantBody(name, variant) {
   const m = findManifest(name);
   const doc = m.variantDocs?.[variant];
@@ -145,7 +145,7 @@ function variantBody(name, variant) {
 }
 
 // Ordinary slides carrying each state stamp and each canvas, so the corner marks that anchor
-// to the section are measured even though no component's skeleton carries one.
+// to the section are measured even though no layout's skeleton carries one.
 const STAMP_BODY = '# Heading\n\n- One\n- Two\n- Three';
 const FIXED = [
   { label: 'plain-content', cls: 'content' },
@@ -229,7 +229,7 @@ function measureInPage(force) {
   };
   // The overflow capsule shows only on a slide the engine's watcher has marked `clip-marked`, and only where the
   // export's `--overflow-marker` asks for it. The sweep does both on the slides it flagged, so the capsule's rail
-  // is measured. Index-for-index only: a component that splits into extra sections shifts the numbering.
+  // is measured. Index-for-index only: a layout that splits into extra sections shifts the numbering.
   {
     const all = [...document.querySelectorAll('section')];
     if (all.length === force.total) {
@@ -390,11 +390,11 @@ async function main() {
   }
 
   if (opts.has('positions')) fs.writeFileSync(opts.get('positions'), JSON.stringify({ slides: slides.map((x) => x.label), byPlacement }));
-  // A component that splits into several sections on a narrow canvas breaks the name-per-slide
+  // A layout that splits into several sections on a narrow canvas breaks the name-per-slide
   // mapping; the placements still agree with each other, so compare by position and label by index.
   const count = byPlacement[PLACEMENTS[0]].length;
   const named = count === slides.length;
-  if (!named && !JSON_OUT) console.error(`  note: ${count} sections rendered for ${slides.length} slides written (a component split); labelling by section index.`);
+  if (!named && !JSON_OUT) console.error(`  note: ${count} sections rendered for ${slides.length} slides written (a layout split); labelling by section index.`);
   const labelOf = (i) => (named ? slides[i].label : `#${i + 1}`);
   // The arm that proves the tool can fail: the placement must have taken effect.
   const side = { top: 0, right: 1, bottom: 2, left: 3 };
@@ -463,7 +463,7 @@ async function main() {
   Array.from({ length: count }, (_, i) => i).forEach((i) => {
     for (const pl of PLACEMENTS) {
       const sec = byPlacement[pl][i];
-      // A component whose manifest says `spectrum: false` has no bar: no border, no strip, in any placement.
+      // A layout whose manifest says `spectrum: false` has no bar: no border, no strip, in any placement.
       const optedOut = SPECTRUM_CATALOG[String(labelOf(i)).split(/[+\s.:]/)[0]] === false;
       if (optedOut && (Object.values(sec.border).some((w) => w > 0) || sec.overlay.length)) {
         integrity.push({ slide: labelOf(i), placement: pl, direct: sec.barCount, stray: sec.strayBars, optedOut: true, drawn: `border ${sec.border.join('/')} overlay ${sec.overlay.join('+') || '-'}` });
@@ -509,7 +509,7 @@ async function main() {
   let parityPairs = 0;
   {
     // Twins are paired by class set (minus `dark`, the placement and the engine's own marks) and by order within a
-    // set, so a component that splits into extra sections (a tall or strip canvas) still pairs page for page.
+    // set, so a layout that splits into extra sections (a tall or strip canvas) still pairs page for page.
     const key = (cls) => cls.split(/\s+/).filter((c) => c && c !== 'dark' && !/^(spectrum-(top|left|right|bottom|regular|hairline|thick)$|no-spectrum$|marks-)/.test(c) && c !== 'form').sort().join(' ');
     const secs = byPlacement[REFERENCE];
     const light = new Map();
@@ -557,9 +557,9 @@ async function main() {
     const f = (n) => n.toFixed(1).padStart(5);
     console.log(`\nCompared ${compared} elements across ${count} slides; ${moved.length} moved more than ${TOL}px between placements (${slidesMoved.size} slides affected).\n`);
     if (opts.has('bars')) {
-      console.log('Bars: components that draw no bar under a placement (a border or the overlay counts):');
+      console.log('Bars: layouts that draw no bar under a placement (a border or the overlay counts):');
       for (const [k, v] of Object.entries(barless)) console.log(`  none on ${k.padEnd(22)} ${v.length}: ${v.join(', ')}`);
-      if (!Object.keys(barless).length) console.log('  none: every component draws a bar on every placement measured');
+      if (!Object.keys(barless).length) console.log('  none: every layout draws a bar on every placement measured');
       console.log('');
     }
     if (result.slidesStable.length) console.log(`Slides that do not move: ${result.slidesStable.join(', ')}\n`);
@@ -581,7 +581,7 @@ async function main() {
       console.log(`  ${m.slide.padEnd(34)} ${m.name.padEnd(36)} ${m.spread.map(f).join(' ')}`);
     }
     if (integrity.length) {
-      console.log('\nBar integrity (a bleed slide carries exactly two strips as direct children; an opted-out component draws no bar):');
+      console.log('\nBar integrity (a bleed slide carries exactly two strips as direct children; an opted-out layout draws no bar):');
       for (const x of integrity.slice(0, 25)) console.log(x.paint ? `  ${x.slide.padEnd(34)} ${x.placement.padEnd(7)} its own background paint disappears` : x.optedOut ? `  ${x.slide.padEnd(34)} ${x.placement.padEnd(7)} OPTED OUT (manifest spectrum:false) but draws a bar: ${x.drawn}` : `  ${x.slide.padEnd(34)} ${x.placement.padEnd(7)} direct ${x.direct}, stray ${x.stray}`);
     }
     if (overlaps.length) {

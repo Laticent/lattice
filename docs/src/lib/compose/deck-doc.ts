@@ -35,7 +35,7 @@ const nodes = proseSchema.spec.nodes
 		// `toDOM`/`parseDOM` are the CLIPBOARD contract (ProseMirror serializes a copied slice
 		// through the schema, not through the nodeView), so an attr this pair does not carry is
 		// an attr a paste re-creates at its DEFAULT. With `directives` left off, ⌘A ⌘A ⌘C ⌘V
-		// reproduced all seven slides of a deck with `directives: []` — every component
+		// reproduced all seven slides of a deck with `directives: []` — every layout
 		// assignment gone, the whole deck flattened to plain `content`, in two keystrokes an
 		// author reaches by habit. Pasting over one slide-scoped selection cost that one slide
 		// its class the same way. Measured on the real Studio, not deduced.

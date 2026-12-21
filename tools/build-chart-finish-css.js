@@ -753,7 +753,7 @@ function build({ mergeGuards = true } = {}) {
       `--state-fill: ${tld('var(--state-color)', T.statusText, T.statusTextD, T.statusBase)}`,
     ])));
     // The glyph takes the finish ink only where the disc is a pale wash: etch. Tone paints a status at its curated fill
-    // (TONE_STATUS), so its glyph keeps the component's own curated ink (`--state-X-on-ink`), as under pigment; the
+    // (TONE_STATUS), so its glyph keeps the layout's own curated ink (`--state-X-on-ink`), as under pigment; the
     // heading ink there drew a near-black check on a deep fill (1.46-3.56:1, 2026-11-16 maker-checker review).
     w(supports(rule('etch', stated, [`--state-glyph-mark: ${tv(T.ink)}`])));
   }

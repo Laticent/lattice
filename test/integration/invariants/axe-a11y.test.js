@@ -72,7 +72,7 @@
  * scoreboard rather than a gate.
  *
  * WHAT THIS DOES NOT COVER, stated so the green is not read as more than it is:
- *   · ONE deck (`gallery.md`) — a component catalog, which the ADR itself calls
+ *   · ONE deck (`gallery.md`) — a layout catalog, which the ADR itself calls
  *     unrepresentative of a real boardroom deck;
  *   · ONE viewport (1280×720), so nothing responsive, and never the fluid view;
  *   · the player's DEFAULT PRESENT VIEW ONLY. Read·Article and Read·Slides are never

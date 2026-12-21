@@ -5,7 +5,7 @@
  * showcase spans a SET of buckets in one deck — for the moments a single
  * consolidated walk reads better than N family decks. Today there is one:
  *
- *   data-viz — every chart component in one consolidated deck, a Playground
+ *   data-viz — every chart layout in one consolidated deck, a Playground
  *              demonstration of the whole charting surface.
  *
  * MATH USED TO BE PART OF `data-viz` AND IS NOT ANY MORE (2026-09). It was there
@@ -14,22 +14,22 @@
  * share no transform, no dataset shape and no reflow behavior, and a reader
  * walking "the data-visualization surface" to compare bar against waterfall does
  * not want an equation in the middle of it. Owner's framing: math is its own
- * extension, like mermaid — a component with variants, and therefore its own
+ * extension, like mermaid — a layout with variants, and therefore its own
  * gallery rather than a passenger in someone else's.
  *
  * IT DID NOT GAIN A SHOWCASE OF ITS OWN, and that was tried first. A showcase composes
- * one `manifest.sample` per component, so a single-component bucket makes a two-slide
+ * one `manifest.sample` per layout, so a single-layout bucket makes a two-slide
  * deck — a cover and one equation — duplicating the bucket gallery that already exists
- * and earning nothing. The eight-variant survey is the COMPONENT gallery
+ * and earning nothing. The eight-variant survey is the LAYOUT gallery
  * (`lib/layouts/math/math/math.gallery.md`), which is where a variant walk belongs;
  * the hand-authored `examples/` deck is a demo, not a survey.
  *
  * Like the bucket galleries it is COMPOSED FROM THE LIVE MANIFEST SET (each
- * component's `manifest.sample`), so the DECK cannot go stale: add a chart
- * component and it appears in the next rebuild automatically. The BLOCKING guard
+ * layout's `manifest.sample`), so the DECK cannot go stale: add a chart
+ * layout and it appears in the next rebuild automatically. The BLOCKING guard
  * is the render-free unit gate (test/unit/tools/showcase-galleries.test.js): it
  * fails if the committed deck drifts from the manifests, and asserts the deck
- * walks the full chart set with no component silently omitted. `--check`
+ * walks the full chart set with no layout silently omitted. `--check`
  * here is a developer convenience, deliberately NOT wired into build:check/CI —
  * the unit gate is the one that runs there.
  *
@@ -38,7 +38,7 @@
  * committed `.md` — so a change to engine CSS or a chart transform, which alters
  * every rendered slide and no manifest, left the comparison byte-identical and the
  * tool printed "already fresh". It now asks `tools/lib/render-inputs.js` the same
- * question the component and bucket builders ask: did anything a render consumes
+ * question the layout and bucket builders ask: did anything a render consumes
  * change without the PDF being rebuilt? That is one `git status`, no Chromium, so
  * it stays cheap enough for the pre-commit path.
  *
@@ -74,12 +74,12 @@ const EMULATOR = path.join(ROOT, 'lattice.js');
 const THEME_CSS = path.join(ROOT, 'dist', 'lattice.css');
 
 // The consolidated showcases. `buckets` drives membership off the live manifest
-// set — never a hand-listed component roster that could rot.
+// set — never a hand-listed layout roster that could rot.
 const SHOWCASES = Object.freeze([
   {
     id: 'data-viz',
     title: 'Data visualization',
-    blurb: 'Every chart component in one deck — the full charting surface.',
+    blurb: 'Every chart layout in one deck — the full charting surface.',
     buckets: ['chart'],
   },
 ]);
@@ -99,7 +99,7 @@ function showcaseManifests(showcase, groups) {
   return showcase.buckets.flatMap((b) => groups[b] || []);
 }
 
-/** The component NAMES a showcase covers — the anti-staleness contract the unit gate
+/** The layout NAMES a showcase covers — the anti-staleness contract the unit gate
  *  checks, resolved from the showcase's OWN buckets (`data-viz` is charts only). */
 function showcaseLayoutNames(id, groups = groupByBucket(loadAll())) {
   const s = showcaseById(id);
@@ -189,7 +189,7 @@ function checkOne(showcase, groups, theme) {
   // false for exactly the artifact you most want a gate to catch.
   if (fs.statSync(outPdf).size <= 10000) return { id: showcase.id, theme, stale: true, reason: 'PDF is implausibly small' };
   if (composeShowcase(showcase, groups) !== fs.readFileSync(mdPath, 'utf8')) {
-    return { id: showcase.id, theme, stale: true, reason: 'source .md drifted from manifests (a component was added/changed)' };
+    return { id: showcase.id, theme, stale: true, reason: 'source .md drifted from manifests (a layout was added/changed)' };
   }
   // …and the inputs the deck says nothing about. Same helper, same argument order and
   // same reasons as build-galleries.js and build-bucket-galleries.js: it asks git what

@@ -66,7 +66,7 @@ describe('backdrop keep-outs (real render)', { skip: skipWithoutChrome(CHROME) }
   let browser;
   let page;
   before(async () => {
-    const html = renderHtml(DECK, { key: 'backdrop-keepouts' });
+    const html = renderHtml(DECK, { key: 'finish-keepouts' });
     browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
     page = await browser.newPage();
     await page.setViewport({ width: 1280, height: 720 });

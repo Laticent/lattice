@@ -14,22 +14,22 @@
  *      fixture fails here, so the fixture always describes the current version.
  *   2. Every field path in the fixture is still in the file. A field that disappears fails here
  *      unless the version was bumped and the fixture refreshed with it.
- *   3. The failing arm: a copy of the file with one field deleted (top level, per component, and
+ *   3. The failing arm: a copy of the file with one field deleted (top level, per layout, and
  *      nested) is reported missing, so a green run means the check can see a removal.
  *
  * A field path is a field NAME, never a data key: `layouts[].capacity.sweet` is a field, but the
  * modifier names inside `vocabularies.modifierUsage` are data, and so are slot and family names.
  * MAPS below names the objects whose keys are data; `{}` in a path stands for "any key of that map".
  *
- * A FIELD MAY LEAVE WITH ITS DATA. Many fields are written only for the components that carry them
- * (`hosts` on two, `capacity.withCompact` on one). When the last such component is retired, the field
+ * A FIELD MAY LEAVE WITH ITS DATA. Many fields are written only for the layouts that carry them
+ * (`hosts` on two, `capacity.withCompact` on one). When the last such layout is retired, the field
  * leaves the file but the builder still writes it for the next one, so that is no removal. A
  * `layouts[]` path is therefore excused when the manifest schema defines it
  * (lib/layouts/manifest.schema.json) and no manifest carries it any more. It is reported when a
  * manifest still carries it and the built file does not, which is the builder dropping or renaming
  * it. A field the builder derives (`galleryHref`, `surfaces`) is not in the schema, so it is never
  * excused.
- * Test 4 retires the components that carry the rarest fields and proves nothing is reported.
+ * Test 4 retires the layouts that carry the rarest fields and proves nothing is reported.
  *
  * Refresh after a bump (or to record new fields, which is optional and never required):
  *   UPDATE_LAYOUTS_JSON_FIELDS=1 node --test test/unit/cli/layouts-json-schema-version.test.js
@@ -162,7 +162,7 @@ test('every field the fixture lists is still published', () => {
 });
 
 test('the failing arm: a deleted field is reported, at every depth', () => {
-  /** Delete `key` from every object `pick(component)` yields. */
+  /** Delete `key` from every object `pick(layout)` yields. */
   const dropEach = (pick, key) => (d) => {
     for (const c of d.layouts) for (const o of pick(c)) delete o[key];
   };
@@ -182,13 +182,13 @@ test('the failing arm: a deleted field is reported, at every depth', () => {
   }
 });
 
-test('data keys are not fields: retiring components or a modifier reports nothing', () => {
-  // The components that carry the rarest fields (checker, round 1): kpi (adapt.capacity),
+test('data keys are not fields: retiring layouts or a modifier reports nothing', () => {
+  // The layouts that carry the rarest fields (checker, round 1): kpi (adapt.capacity),
   // q-and-a (capacity.withCompact), columns and rows (hosts, label), video, compare-code and
   // diagram (slot match fields only they use).
   const RETIRED = new Set(['kpi', 'q-and-a', 'columns', 'rows', 'video', 'compare-code', 'diagram']);
   const all = loadAll();
-  for (const name of RETIRED) assert.ok(all.some((m) => m.name === name), `${name} is still a component; pick another`);
+  for (const name of RETIRED) assert.ok(all.some((m) => m.name === name), `${name} is still a layout; pick another`);
   const kept = all.filter((m) => !RETIRED.has(m.name));
   const doc = built(kept);
   // A modifier renamed or dropped inside its group, and one gone from the usage counts.

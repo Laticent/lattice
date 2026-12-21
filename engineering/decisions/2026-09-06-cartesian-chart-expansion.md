@@ -1,7 +1,7 @@
 ---
 status: shipped
 summary: >
-  The chart family ships fourteen components and not one of them plots a value against an
+  The chart family ships fourteen layouts and not one of them plots a value against an
   axis — `progress` is a percentage fill with no scale, `quadrant` scores on a unitless 2x2,
   and `gantt`'s only axis is time. So a deck that needs "revenue by quarter", "where the
   budget went" or "actual against plan" has nothing to say it with, which is the largest gap
@@ -16,13 +16,13 @@ summary: >
 # Cartesian chart expansion — the family had no plot
 
 **Scope**: `lib/layouts/chart/_chart-family/cartesian.js` (new shared kernel),
-seven new chart components, `chart-family.css` § Cartesian chrome.
+seven new chart layouts, `chart-family.css` § Cartesian chrome.
 
 ---
 
 ## 1. The finding
 
-Lattice ships fourteen chart components. Not one of them plots a value against
+Lattice ships fourteen chart layouts. Not one of them plots a value against
 an axis.
 
 | Existing member | What it actually is |
@@ -45,17 +45,17 @@ chart slides. The two closest members mislead an author into the wrong claim:
 `progress` looks like a bar chart but encodes a percentage with no axis, and
 `quadrant` looks like a scatter but its axes carry no units.
 
-This is the largest single gap in the component catalog, and it is a gap in the
+This is the largest single gap in the layout catalog, and it is a gap in the
 **most-used** direction, not an exotic one.
 
 ## 2. What we are adding, and why each earns its place
 
-Seven components. Each is here because it makes a **claim** no existing member
+Seven layouts. Each is here because it makes a **claim** no existing member
 can make — the family is organized by claim, not by geometry (`funnel` and
-`progress` are both horizontal bars and are separate components for exactly this
+`progress` are both horizontal bars and are separate layouts for exactly this
 reason).
 
-| Component | The claim it makes | Why not an existing member |
+| Layout | The claim it makes | Why not an existing member |
 |---|---|---|
 | `bar` | *these categories differ in magnitude* — column or row, single or grouped, optionally diverging | `progress` has no value axis and cannot group; a percentage is not a magnitude |
 | `stacked-bar` | *this total decomposes into these parts, across categories* — absolute or 100 % | `piechart` decomposes ONE total; comparing two pies is the anti-pattern its own docs warn against |
@@ -72,7 +72,7 @@ build is what stops the next session re-litigating it.
 
 - **`sankey`** (flow / allocation). A real gap. Deferred because its layout —
   node ranking, crossing minimization, ribbon routing — shares nothing with the
-  Cartesian kernel and is a component-sized project on its own. It should be its
+  Cartesian kernel and is a layout-sized project on its own. It should be its
   own branch, not a rider on this one.
 - **`treemap`**. Hierarchical size. Squarified layout is self-contained; in the
   proposal use case it overlaps `piechart` and `matrix-grid` enough that it did
@@ -262,7 +262,7 @@ line of body copy.** A one-line card has generous air under it; a two-line card
 grows into the padding, so the closing code chip is drawn across the card's
 bottom border. Every one of the seven galleries' "When NOT to reach for X" slides
 hit it, and every one is now written to one line — which is a workaround, not a
-fix. The form is shared by every component's anti-pattern slide in the tree.
+fix. The form is shared by every layout's anti-pattern slide in the tree.
 
 **`scatter`'s `domainFor` is a second implementation of the substrate's
 `niceTicks({ tight: true })`, and the better one.** Both docblocks justify
@@ -317,7 +317,7 @@ rendered galleries: the chart body is 2.5-2.9 : 1 while the viewBox is
 painted band, so 32-38% of the element's width goes unpainted — 16-19% a side.
 An earlier draft of this note put it at "roughly 12% on each side", which was an
 estimate and was low; these are measurements.
-**The decisive comparison is `funnel`**, a component this change does not touch:
+**The decisive comparison is `funnel`**, a layout this change does not touch:
 it carries the same 320 x 180 canvas and measures 29.6-32.4% dead width,
 14.8-16.2% a side — the same range. So the seven inherited this the moment they
 adopted funnel's canvas, which was the deliberate choice for family
@@ -336,7 +336,7 @@ Rebuilding `scatter`'s galleries for the label fix above also rewrote
 `split-compare`, `glossary`, `list` and `q-and-a` — none of which touch the
 label kernel, so this change cannot be the cause. It is not: all four were last
 built at `2d1ca4c` (2026-09-01), and `a3ccf31` — "`{LABEL}` pills and `[x]`
-marks in inline code" (#2066) — landed on 2026-09-06. Those four components are
+marks in inline code" (#2066) — landed on 2026-09-06. Those four layouts are
 exactly the inline-code-pill-heavy ones, and `list.gallery.light.pdf` grows
 1,255 bytes on a faithful rebuild.
 Nothing per-PR could have caught it, and the tree already says why:
@@ -363,7 +363,7 @@ driven on this branch rather than argued from a proxy.
 |---|---|---|
 | CLI PDF export | 151 slides rasterized, three reviewers, `indaco` light + dark plus a `cuoio` pass | Geometry decodes to the printed values — the bridge closes to 0.03M, bullet bars and ticks match their readouts, stacked shares sum to 100 |
 | Docs-site component preview | `/components/chart/<name>/` in a real browser, screenshotted | A different builder from the CLI draws the same chart |
-| Studio — Write | Markdown inserted through CDP `Input.insertText`, live re-render watched | The preview redraws on edit; the slide chip resolves the component |
+| Studio — Write | Markdown inserted through CDP `Input.insertText`, live re-render watched | The preview redraws on edit; the slide chip resolves the layout |
 | Studio — Read·Article | The Read tab, same session | The chart re-hosts at article width; the widened band ladder reads better there than on the slide |
 | Studio — Present | The Present button, same session | Full-bleed render keeps endpoint labels, ticks and the crossing legible |
 | Accessibility tree | Chromium CDP `Accessibility.getFullAXTree` | All seven expose a correct name and a description carrying the real numbers — and it caught "down 1 points", which no unit arm could |
@@ -382,12 +382,12 @@ Verified by matching pages by CONTENT instead of index and diffing the pixels.
 `piechart` (p8 -> p11) are BYTE-identical PNGs. `word-cloud` (p15 -> p22) is
 byte-identical at 90 DPI and differs by **6 channel samples out of 4,002,000 at
 a max delta of 1** at 100 DPI — rasterizer anti-aliasing, not content. The shift
-distances are themselves the proof of the mechanism: 3 slides for the components
+distances are themselves the proof of the mechanism: 3 slides for the layouts
 sorting after `line`, 7 for the one sorting after `waterfall`.
 **And the gate's own montage says it outright.** The `before | after | overlay`
 strip golden-diff publishes for "chart light slide 2" shows `funnel . chart
 survey` on the left against `bar . chart survey` on the right. It is not one
-slide that changed; it is two different components compared because they share
+slide that changed; it is two different layouts compared because they share
 an index. That strip is the cheapest way for the next reader to confirm this
 without re-deriving anything.
 
@@ -395,10 +395,10 @@ without re-deriving anything.
 image-per-slide writer that full-bleeds one PNG per slide, rasterized from the
 same headless-Chromium render the PDF sweep already covered. It cannot
 distinguish a chart from any other slide content, so driving it would re-test
-the rasterizer rather than these components.
+the rasterizer rather than these layouts.
 
 One useful accident: the ad-hoc waterfall typed into the Studio dropped two
-steps, so its drivers did not reconcile — and the component said so, both in
+steps, so its drivers did not reconcile — and the layout said so, both in
 the geometry (the dashed connector visibly misses the closing bar's corner) and
 in words (`<desc>`: "Actual restates the total at 9.8M where the steps landed on
 10.7M, which does not reconcile"). The chart refuses to launder bad arithmetic,

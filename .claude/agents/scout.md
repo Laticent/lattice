@@ -21,8 +21,8 @@ for the verdict.
    *which folder* holds something, grep `dist/engineering/codemap.md` (one line
    per folder, code part, plugin and library; run `npm run codemap:build` if it
    is missing), then grep inside the folder it names: the map stops at folders. The
-   component buckets are anchor, statement, inventory, comparison, progression,
-   evidence, imagery, chart, diagram, math, code, legal, connect — a component
+   layout buckets are anchor, statement, inventory, comparison, progression,
+   evidence, imagery, chart, diagram, math, code, legal, connect — a layout
    question starts at `lib/layouts/<bucket>/<name>/<name>.docs.md`.
 2. **Read the source, always.** A doc can be stale; the source is the truth. Any
    claim about current behavior is backed by a file you actually opened.

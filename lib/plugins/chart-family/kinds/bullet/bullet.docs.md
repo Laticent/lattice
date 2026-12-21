@@ -72,7 +72,7 @@ Use when the question is 'are we on plan'. Each row carries a measure bar, a per
 - Third KPI `1.1M` `2.4M`
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `shared-axis` — shared-axis
 
@@ -104,9 +104,9 @@ Forces per-row scales, so every target tick lands on one x and the bars are read
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`progress`](../progress/progress.docs.md) — percent-complete with a status verdict and no target or range — HTML bars, so no marker and no band, but the row carries a status pill and a note the bullet has no room for
 - [`bar`](../bar/bar.docs.md) — magnitudes compared against each other rather than against a plan

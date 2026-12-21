@@ -34,7 +34,7 @@
  * census with it rather than leaving it certifying the old shape.
  *
  * SCOPE, and it is narrower than "every markdown file", deliberately. A `*.docs.md` is
- * prose ABOUT a component and is never projected; `engineering/` is a written record.
+ * prose ABOUT a layout and is never projected; `engineering/` is a written record.
  * A `{LABEL}` in either renders nowhere, so counting them would inflate the corpus with
  * spans that cannot collide with anything. `test/helpers/decks.js` owns that definition.
  */
@@ -64,7 +64,7 @@ const DEMONSTRATES_THE_GRAMMAR = new Map([
   ['examples/chart-icons.md', 'the demo deck for icons in flowchart and state-chart nodes (HARD RULE #9). Its `{icon=browser}`-style spans are counted here but render as node styles, not pills — the census reads spans without their slide, and both charts own their rows (lib/core/resolve-inline-code.js); the table slide escapes its examples'],
   ['examples/chart-european-numbers.md', 'the demo deck for chart values and row descriptions (HARD RULE #9): its last slide shows a `>` description carrying a pill and a spark, the rich card the hover reveals'],
   ['examples/split-header-hall.md', 'the demo deck for split headers at a hall venue (HARD RULE #9): statute-stack\'s citation and status pills, and the roadmap\'s phase dates, are the header pills whose wrapping and naming it shows'],
-  ['examples/pills-plugin.md', 'the demo deck for the embedded pills plugin: one pill, placed and tinted by seven components (HARD RULE #9)'],
+  ['examples/pills-plugin.md', 'the demo deck for the embedded pills plugin: one pill, placed and tinted by seven layouts (HARD RULE #9)'],
   ['examples/checks.md', 'the demo deck for the embedded checks plugin: the `[x]` shortcuts and the `@check{…}` full form beside them, inline and in a pill (HARD RULE #9)'],
   ['examples/plugin-sandbox-tour.md', 'the demo deck for every plugin in the Studio and Playground, inline ones included: an icon, an avatar, a spark and a pill on one slide, so typing near them can be tried (HARD RULE #9)'],
   ['examples/checkbox-semantics.md', 'the demo deck showing an inline `[ ]` mark draws the same ring as a pricing row or a state-cells cell (HARD RULE #9)'],
@@ -75,8 +75,8 @@ const DEMONSTRATES_THE_GRAMMAR = new Map([
 ]);
 
 /**
- * Decks that use a COMPONENT's pill — a title-row status, a metric, a tier — written in the pills
- * plugin's own notation (`` `{status}` ``) because that component draws its pills with the plugin
+ * Decks that use a LAYOUT's pill — a title-row status, a metric, a tier — written in the pills
+ * plugin's own notation (`` `{status}` ``) because that layout draws its pills with the plugin
  * and nothing else (engineering/decisions/2026-10-17-pills-plugin.md §4.3). The span dispatches
  * on purpose: it is the author asking for the pill. A deck earns a line by carrying one.
  */
@@ -185,7 +185,7 @@ test('the only shipped deck whose inline code dispatches is the one demonstratin
       stray.map((s) => `  ${s.file}:${s.line}  \`${s.text}\``).join('\n') +
       '\nEscape it (`\\{LABEL}`, `\\[x]`) to keep the literal, set `inline-code: literal` ' +
       'in the deck front matter to turn the grammar off for the whole deck, or — if the ' +
-      'deck is teaching the grammar — add it to DEMONSTRATES_THE_GRAMMAR with its reason, or to USES_A_LAYOUT_PILL if the pill is the point of a component.',
+      'deck is teaching the grammar — add it to DEMONSTRATES_THE_GRAMMAR with its reason, or to USES_A_LAYOUT_PILL if the pill is the point of a layout.',
   );
 
   // A STALE ALLOWLIST is the failure mode this kind of list always reaches: the deck is

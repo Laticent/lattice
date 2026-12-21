@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: The kanban board read as busy and unrefined because colour was spent decoratively on CATEGORY (the card's least decision-relevant axis), encoded four redundant ways per card — gradient fill + 3px left stripe + colour dot + label — producing a paint-swatch patchwork, while STATUS (the decision axis) got one quiet chip. Explored five directions (each iterated 5× against a faithful render harness): Signal (flat, colour=status), Ledger (typographic/no cards), Lane-keyline (category as one edge), Tinted-columns (colour=stage), Premium-card (polished neutral tile). Decision — ship PREMIUM CARD as the default (uniform elevated neutral tiles; colour reserved for status, so a flagged card is the focal point), with two opt-in variants that restore disciplined colour coding: `keyline` (one crisp coloured left edge = category/ownership) and `tinted` (whisper-tinted columns = pipeline stage). Rejected as the default: Ledger (changes what the component IS, board→table) and the per-card category fill (the original busyness).
+summary: The kanban board read as busy and unrefined because colour was spent decoratively on CATEGORY (the card's least decision-relevant axis), encoded four redundant ways per card — gradient fill + 3px left stripe + colour dot + label — producing a paint-swatch patchwork, while STATUS (the decision axis) got one quiet chip. Explored five directions (each iterated 5× against a faithful render harness): Signal (flat, colour=status), Ledger (typographic/no cards), Lane-keyline (category as one edge), Tinted-columns (colour=stage), Premium-card (polished neutral tile). Decision — ship PREMIUM CARD as the default (uniform elevated neutral tiles; colour reserved for status, so a flagged card is the focal point), with two opt-in variants that restore disciplined colour coding: `keyline` (one crisp coloured left edge = category/ownership) and `tinted` (whisper-tinted columns = pipeline stage). Rejected as the default: Ledger (changes what the layout IS, board→table) and the per-card category fill (the original busyness).
 last-updated: 2026-06-22
 companion:
   - ../../lib/layouts/chart/kanban/kanban.styles.css
@@ -34,7 +34,7 @@ some teams for ownership-at-a-glance) get deleted or disciplined?
 ## Exploration
 
 Five directions were built as standalone CSS over a faithful render harness (the
-real `dist/lattice.css` + theme tokens + the real `lattice` container, screenshot
+real `dist/lattice.css` + palette tokens + the real `lattice` container, screenshot
 in both canvases), each **iterated five times** with a look-and-critique loop:
 
 | # | Direction | Thesis |
@@ -90,7 +90,7 @@ variants honour their own thesis (status on the chip alone) and don't double-enc
 ## Rejected
 
 - **Ledger (P2) as the default.** The most editorial / lowest-ink result and
-  genuinely beautiful, but it changes *what the component is* (board → typographic
+  genuinely beautiful, but it changes *what the layout is* (board → typographic
   list) and loses the tile affordance that signals "kanban." Too far for the
   default; kept as a possible future variant if demand appears.
 - **The original per-card category fill.** The source of the busyness. Retired.

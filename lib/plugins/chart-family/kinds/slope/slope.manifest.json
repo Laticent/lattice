@@ -144,7 +144,7 @@
       "selector": "li > ul > li",
       "match": { "kind": "list", "depth": 2, "marker": "any" },
       "required": true,
-      "description": "Two nested items per entity: lead text = the point's name, trailing inline-code = its value — `2024 \\`31%\\``. The point NAMES become the two column headers, so every entity must name its points the same way; name them differently and the chart falls back to reading them positionally. Commas, currency and magnitude suffixes are tolerated (`$1.2M` is 1 200 000). A third point renders as a third column, but past two, `line` is the better component."
+      "description": "Two nested items per entity: lead text = the point's name, trailing inline-code = its value — `2024 \\`31%\\``. The point NAMES become the two column headers, so every entity must name its points the same way; name them differently and the chart falls back to reading them positionally. Commas, currency and magnitude suffixes are tolerated (`$1.2M` is 1 200 000). A third point renders as a third column, but past two, `line` is the better layout."
     },
     "emphasis": {
       "selector": "li > code",

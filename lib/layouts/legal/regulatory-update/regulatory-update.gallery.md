@@ -268,7 +268,7 @@ Change log against a baseline — numbered list of statutes/cases/rules with cit
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `timeline-list` — dated entries with a status read and a sentence each, but no citation per row
 - `authority-chain` — single rule walked from statute to regulation to guidance to case

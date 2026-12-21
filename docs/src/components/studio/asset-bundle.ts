@@ -187,7 +187,7 @@ Open the Studio → **Library** → **Import**. The folder is the same shape a L
 }
 
 function componentReadme(c: StudioComponent): string {
-	return `# .${c.name} — a Lattice component
+	return `# .${c.name} — a Lattice layout
 
 A local, palette-blind, scope-checked component for [Lattice](https://lattice.style).
 

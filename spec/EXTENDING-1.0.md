@@ -206,4 +206,4 @@ section adds none.
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-02 | First published version. Decision records: `engineering/decisions/2026-11-27-specs-1-0.md`, `engineering/decisions/2026-12-02-lfm-versions-migrate-dont-emulate.md`. |
-| 1.0 | 2026-12-20 | Words only: theme → palette, component → layout (the vocabulary rename, `engineering/decisions/2026-12-16-vocabulary-rename.md`). |
+| 1.0 | 2026-12-20 | Words only: theme → palette, layout → layout (the vocabulary rename, `engineering/decisions/2026-12-16-vocabulary-rename.md`). |

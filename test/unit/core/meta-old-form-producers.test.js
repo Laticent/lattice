@@ -2,14 +2,14 @@
  * NO PRODUCER TEACHES THE OLD FORM (engineering/decisions/2026-10-17-meta-record.md §15, slice E, "the cut"). The engine
  * reads a slide's settings only from its `<!-- @meta{…} -->` record. An old directive comment (`<!-- _class: … -->`,
  * `<!-- _pane: … -->`, `<!-- _footer: … -->`, a running `<!-- class: … -->`) or a bare `<!-- {…} -->` record sets
- * nothing, so a newcomer who copies one from a doc page, an AI prompt or a component skeleton gets a default slide.
+ * nothing, so a newcomer who copies one from a doc page, an AI prompt or a layout skeleton gets a default slide.
  *
  * test/unit/core/meta-sweep-corpus.test.js keeps the shipped DECKS clean, and it rightly skips fenced code. This test
  * covers what that one cannot see: the samples and prose that TEACH a deck, fenced or inline, in
  *   - the public docs site (docs/src/content/**),
  *   - every `*.docs.md` under lib/ (the agent kit copies them),
  *   - the AI prompt sources (PROMPT_SOURCES below), and
- *   - every component manifest's skeleton and sample fields (what the scaffolder and the gallery write).
+ *   - every layout manifest's skeleton and sample fields (what the scaffolder and the gallery write).
  *
  * A line passes when it names the old form AS old: it also says "old", "legacy", "lint error" or "migrate". A fenced
  * block tagged as Marp (```marp …) is Marp's own text. A file that keeps the old form on purpose is in KEEP with its
@@ -92,7 +92,7 @@ test('no doc page, lib doc or AI prompt writes an old setting comment as a setti
   assert.deepEqual(found, [], `Old directive comments teach a slide that renders its default layout. Write the record the migration writes (node lib/cli/migrate-meta.mjs meta --stdout <file>):\n${found.join('\n')}`);
 });
 
-test('no component manifest skeleton or sample holds an old setting comment', () => {
+test('no layout manifest skeleton or sample holds an old setting comment', () => {
   const found = [];
   for (const rel of listed('lib').filter((f) => f.endsWith('.manifest.json'))) {
     for (const { at, text } of manifestSlides(JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8')))) {

@@ -57,7 +57,7 @@ No selector over a section's children can reach a pseudo. So a rule could name t
   - The footer-cell element, a bare element, and the pseudo — it could be any of them.
 - The chart family's hero recolor was dead code
   - A chart slide emits a footer cell, so its pseudo was already retired.
-- Suppression did not survive the theme packer
+- Suppression did not survive the palette packer
   - The packer strips generated content from a slide-own pseudo rule.
 
 ---

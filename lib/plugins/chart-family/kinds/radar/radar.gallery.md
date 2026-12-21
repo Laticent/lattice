@@ -355,7 +355,7 @@ Native radar / spider chart — items rated across multiple axes.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `quadrant` — two axes are enough — the other six dimensions drop out
 - `verdict-grid` — the criteria are categorical (pass/fail), not graded

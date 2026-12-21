@@ -174,7 +174,7 @@ A grid of customer, partner, or funder logos as social proof.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `actors` — each named entity owns a responsibility, not just lends its logo
 - `cards-grid` — each item needs a line of body text, not just a mark

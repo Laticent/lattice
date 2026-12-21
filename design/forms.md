@@ -4,7 +4,7 @@
 always on, and not expressible.** Every slide composes as Form. There is no
 `form:` front-matter key, no per-slide `form` / `no-form` token, and no way to
 switch it off: composition is what a slide *is*, not a feature it opts into. What
-varies is **which Frame** a slide composes as, and the component chooses that,
+varies is **which Frame** a slide composes as, and the layout chooses that,
 never an author toggle. Supersedes the *Islands* working name and the `berth` /
 `island` / `island-group` terms in `engineering/decisions/2026-06-11-islands.md`.
 The **model** below is canonical, and the **CSS-identifier rename has shipped** —
@@ -29,7 +29,7 @@ answer that ever varies:
 |---|---|---|---|
 | **Form** | is this slide composed? | nobody — it is unconditional | always on; no key, class or flag selects it |
 | **Medium** *(rendering medium)* | what does it compose *into*? | the renderer, never the deck | `2d` (CSS). A WebXR / CSS-3D renderer would be a second medium; none is scheduled |
-| **Frame** | which Frame carves this slide into Cells? | the **component**, via the `layout=` an author writes in the slide's `@meta` record | 12 Frames: 2 chrome-hosting (`standard` · `minimal`) + 10 sovereign |
+| **Frame** | which Frame carves this slide into Cells? | the **layout**, via the `layout=` an author writes in the slide's `@meta` record | 12 Frames: 2 chrome-hosting (`standard` · `minimal`) + 10 sovereign |
 
 **A sovereign Frame is not "Form off."** It is a Frame that declares **one** Cell —
 `cells: ["stage"]` — against `standard`'s nine. One Frame, one Cell, the whole
@@ -60,9 +60,9 @@ all".
 
 This is the canonical doc for the composition axis. Read it before working on
 slide-level layout, chrome, the masthead/footer bands, the resolution contract,
-or the Form/Frame catalog. It is the slide-scale companion to the component model
+or the Form/Frame catalog. It is the slide-scale companion to the layout model
 in `design/design-system.md` (§4, *The forms*). For how the structural nouns
-below (Frame · Cell · Tile) relate to the four axes and to the component — the
+below (Frame · Cell · Tile) relate to the four decisions and to the layout — the
 whole concept map on one page — see `design/concepts.md`. This doc **owns the
 structural nouns**.
 
@@ -86,7 +86,7 @@ twelve-value enum. Form answers one question: *how is this slide composed?* The
 answer is a tree of three things:
 
 > **A Frame divides a box into Cells; each Cell holds a Tile.** The slide's root
-> is a Frame; the content Cell hosts the author's Component.
+> is a Frame; the content Cell hosts the author's Layout.
 
 That single sentence is the whole system. Everything else is detail.
 
@@ -96,11 +96,11 @@ That single sentence is the whole system. Everything else is detail.
 > seconds can't be usefully subdivided more than ~twice, and a slide's content
 > isn't recursive in real life (a chart isn't "made of slides"). **Frame stays;
 > frames do not nest inside content cells.** The reasoning, and the better
-> solution for "two components side by side" (a flat split layout — itself a
-> Frame — whose cells host components), are in
+> solution for "two layouts side by side" (a flat split layout — itself a
+> Frame — whose cells host layouts), are in
 > `engineering/decisions/2026-06-18-frame-recursion-cells.md`. Where the text
 > below still says "or a Frame," read it as that rejected branch. That flat split now exists as
-> **panes** (proof of concept): the stage holds two `pane` Cells, each hosting one component's
+> **panes** (proof of concept): the stage holds two `pane` Cells, each hosting one layout's
 > body — `engineering/decisions/2026-09-25-panes-two-components-one-slide.md`.
 
 The name is exact, not decorative: in letterpress a *forme* is the type locked
@@ -125,7 +125,7 @@ Frame produces and a Tile occupies. A Frame can be the **root** (it carves the
 whole slide) or **nested** (it carves one Cell of a parent Frame); they are the
 same type at different scales.
 
-### Reconciling with the component model's vocabulary
+### Reconciling with the layout model's vocabulary
 
 `design/design-system.md` §2.5 sets a vocabulary law: **one system word and one
 human word per concept, no third synonym.** This doc deliberately *promotes* one
@@ -135,7 +135,7 @@ the two canonical docs never contradict. The promotion:
 - **`Form`** moves from "the layout *axis* of a component" to "the composition
   *system*" (axis included). It is still one word, still owned here; its scope
   widens to the whole slide. **This doc (`design/forms.md`) owns the Form
-  vocabulary** going forward; `design-system.md` owns how a *component* selects a
+  vocabulary** going forward; `design-system.md` owns how a *layout* selects a
   Form.
 - The twelve values (`split`, `panel`, `grid`, …) are a Form's **Frame types**.
   "Frame" is the new system word for *a Form value acting as a slicer* — it is
@@ -220,33 +220,33 @@ kernels is writing the pattern three times and praying they stay in sync.
 
 ---
 
-## 4. Form is the same grammar as components, one level up
+## 4. Form is the same grammar as layouts, one level up
 
-Components are **not** a parallel system. A component *is* this grammar at the
+Layouts are **not** a parallel system. A layout *is* this grammar at the
 content scale:
 
-| Form grammar (slide scale) | A component (content scale) |
+| Form grammar (slide scale) | A layout (content scale) |
 |---|---|
 | a **Frame** carves a box | a layout's `frame:` value (split, panel, grid…) carves its box |
-| a **Cell** — a typed slot | a component's **slot** (`heading: h1`, `rows: …`) — *a typed slot* |
+| a **Cell** — a typed slot | a layout's **slot** (`heading: h1`, `rows: …`) — *a typed slot* |
 | a **Tile** — sourced leaf content | the author's **markdown** filling each slot |
 
 Three exact correspondences: a layout's **`frame:` value is a Frame type** (the
 twelve forms in `design/design-system.md` §4 *are* the Frame catalog — that doc
 already describes `grid` as "N **cells**…" and `panel` as "two **zones**"); a
-component's **slots are Cells**; and a component **renders into the slide's main
-Cell** (the `content` Tile, where the component DOM lands). In OOP terms it is
+layout's **slots are Cells**; and a layout **renders into the slide's main
+Cell** (the `content` Tile, where the layout DOM lands). In OOP terms it is
 **composition, not inheritance**:
 
-> **A component *selects a Frame and binds Substance into it.*** Its `frame:` axis
+> **A layout *selects a Frame and binds Substance into it.*** Its `frame:` axis
 > picks which Frame carves the box; its Substance (prose / structure / series /
-> graph) and Function fill and classify the Cells that Frame produces. A component
+> graph) and Function fill and classify the Cells that Frame produces. A layout
 > is therefore a Frame *plus* a substance-binding *plus* a function — it *has a*
 > Frame, it is not merely *a* Frame. The slide's main Cell is simply
-> `accepts: [a component]`.
+> `accepts: [a layout]`.
 
-So Form does not duplicate components — it is the **generalization that contains
-them**, and it names the half of the slide components never modeled: the chrome
+So Form does not duplicate layouts — it is the **generalization that contains
+them**, and it names the half of the slide layouts never modeled: the chrome
 (kicker, title, meta, logo, status, footer, progress, pagination) and the
 coordinate frame holding it.
 
@@ -273,17 +273,17 @@ authored by a *designer*; a **Tile** binds a *source*.
   `engineering/decisions/2026-06-18-frame-recursion-cells.md`.)
 - **`admits`** — the stage kinds this Frame can host: `flow` · `canvas` ·
   `sovereign`. The **frame side** of the `accepts`/`fits` contract (§7). The
-  component side has shipped since 2026-07-14 as each manifest's `stage` field
+  layout side has shipped since 2026-07-14 as each manifest's `stage` field
   (generated into `lib/forms/cell/masthead/stage-catalog.generated.js`); the frame
   side did not exist until 2026-09-08, so a Frame could not state what it accepts.
-  A sovereign Frame admits exactly `["sovereign"]` — it hosts the one component
+  A sovereign Frame admits exactly `["sovereign"]` — it hosts the one layout
   carrying its name, which is what `exemptFromChrome` has always meant in practice.
   Three checks tie it to the generated catalog. `checkFrameAdmits` rejects a kind
-  no component declares (**over**-claiming, every Frame) and a **chrome-hosting**
+  no layout declares (**over**-claiming, every Frame) and a **chrome-hosting**
   Frame that leaves out a non-sovereign kind (**under**-claiming); `checkAdmitsCensus`
   (from `loadCatalog`) rejects a kind no Frame hosts. **For a chrome-hosting Frame
   `admits` is a verified contract, not a declaration**: such a Frame is the fallback
-  host for every component that is not its own sovereign, so its correct value IS the
+  host for every layout that is not its own sovereign, so its correct value IS the
   set of non-sovereign kinds the catalog declares — and `admits` never feeds that
   catalog back in any direction. The under-claim arm keys on **`exemptFromChrome`** —
   the property `sovereignFrames()` actually reads — not on the `kind` label a frame
@@ -329,12 +329,12 @@ authored by a *designer*; a **Tile** binds a *source*.
 ### Tile — the filler
 - **`id` / `kind`** — name and family: `surface` (canvas, rule, atmosphere) ·
   `chrome` (kicker, title, meta, logo, status, footer, progress, pagination) ·
-  `content` (the component) · `review` (annotation).
+  `content` (the layout) · `review` (annotation).
 - **`fits`** — which Cell(s) it may dock in (the dual of the Cell's `accepts`).
 - **`z`** — its z-plane (§5.2).
 - **`population`** — *where its content comes from*: front-matter (`meta:`,
   `logo:`), authoring grammar (`` `eyebrow` ``, `## h2`), state variants, the
-  component DOM, or derived (divider sections → progress, paginate → pagination).
+  layout DOM, or derived (divider sections → progress, paginate → pagination).
   **This binding is what makes a Tile a Tile** — a Cell is an empty box; a Tile
   knows what to put in it and where that comes from.
 - **`visibility`** — `hideToken` (`no-kicker`, `no-footer`, `silent`, …),
@@ -344,10 +344,10 @@ authored by a *designer*; a **Tile** binds a *source*.
 
 ### 5.1 The authored part → Cell map (the universal slot vocabulary)
 
-Every component is a Frame; its authored parts hoist into that Frame's Cells the
-**same way for every component**. This is the map a reader consults to answer
-"where does *this* part go?" — one authored part, one Cell, no per-component
-special cases. It reconciles with the component model's slot vocabulary
+Every layout is a Frame; its authored parts hoist into that Frame's Cells the
+**same way for every layout**. This is the map a reader consults to answer
+"where does *this* part go?" — one authored part, one Cell, no per-layout
+special cases. It reconciles with the layout model's slot vocabulary
 (`design-system.md` §2.5): no third synonym, one system word per concept.
 
 | Authored part | Cell / region | How it is placed |
@@ -359,7 +359,7 @@ special cases. It reconciles with the component model's slot vocabulary
 | key-insight (`> blockquote`) | `coda` | harvested into the `coda` Cell — **distinct** from below-note; the two co-occur in the same Cell, in that order, but they are not one "note" slot |
 | below-note (em-dash trailing `p`) | `coda` | harvested into the `coda` Cell, after the key-insight |
 | annotation (italic-only trailing `p`) | `coda` | harvested into the `coda` Cell, in the note's slot — it IS a below-note, styled differently because it is italic-only. **Not** the `overlay` Cell: this row read `overlay` / `tile/annotation` until 2026-09-01, which described a corner-overlay Tile no render path has ever emitted (see §7) |
-| caption (image / chart figure line) | `stage` | **component-owned**, placed by the component's own CSS *inside its stage Cell* — never hoisted. The `footer` Cell holds only footer + progress + pagination. |
+| caption (image / chart figure line) | `stage` | **layout-owned**, placed by the layout's own CSS *inside its stage Cell* — never hoisted. The `footer` Cell holds only footer + progress + pagination. |
 | footer (`footer:` front matter, or `footer=` in a slide record) | `footer` / `footer-left` | hoisted |
 | meta · status | `masthead-bay` tiles | docked |
 | logo | `logo` | **frame-anchored, not docked** — `base.modifiers.css` pins the mark to the section at the frame insets, top-right by default, and a `logo-<placement>` class (a word on the `logo:` line) seats it in any of the six berths, clearing the header, footer or page number in that band. `no-logo` hides it. Content plane (z2), `accepts: ["chrome"]`. This row read `masthead-bay` until 2026-09-08; nothing ever docked it there |
@@ -399,7 +399,7 @@ target arbitrary. Each Cell therefore carries its own region.
 **The `coda` Cell — the trailing editorial band.** Both trailing beats used to be
 listed as living *in* the stage Cell, which was true of where they ended up and said
 nothing about how they got there: they attached by SELECTOR SHAPE, matching two exact
-DOM positions, so any component whose transform introduced a wrapper silently lost
+DOM positions, so any layout whose transform introduced a wrapper silently lost
 them (eight of 61 layouts, measured). They now have a Cell of their own, built by
 `lib/core/coda.js` BEFORE any structural transform runs.
 
@@ -417,18 +417,18 @@ what the manifests happen to declare):
 
 **The Cell is always a direct child of the section, never of `.cell-stage`.** The frame
 peels it out of the stage wrap exactly as it peels a running `<footer>`, at the same
-site and for the same reason: the cell is the FRAME's, not the component's. That
+site and for the same reason: the cell is the FRAME's, not the layout's. That
 placement is what makes the band's position independent of the body. `.cell-stage` is
 `flex: 1 1 auto` and the coda `flex: 0 0 auto`, so the stage absorbs all the slack and
 the band lands at content height above the footer — bottom-aligned with no positioning
 and no margin (HARD RULE #20).
 
-Inside the stage it was a flex item of the COMPONENT's own column, so it inherited the
-component's vertical alignment and the frame's editorial band moved when an author wrote
+Inside the stage it was a flex item of the LAYOUT's own column, so it inherited the
+layout's vertical alignment and the frame's editorial band moved when an author wrote
 `align-top` / `align-middle` / `align-bottom` — measured on `cycle` at 171px / 85px / 0px
 above the stage floor and on `content` at 117px / 58px / 0px, while `list` and
 `cards-grid` (whose bodies grow) showed no movement at all. The leak only bit the
-layouts whose body does NOT fill the stage, which is why it read as a per-component
+layouts whose body does NOT fill the stage, which is why it read as a per-layout
 quirk rather than a frame defect.
 
 The Cell carries one `--coda-step` of separation from the body, SUBTRACTING the gap its
@@ -448,9 +448,9 @@ See `engineering/decisions/2026-08-24-universal-coda-cell.md`.
    footer + the meta / status / progress / pagination tiles) hoist into
    named Cells. The **logo and watermark hoist nowhere** — they are
    frame-anchored, positioned against the section itself, and each holds its own
-   Cell (`logo`, `watermark`). A component's OWN non-hoisted parts — caption, figure furniture,
-   any per-component structure — live *inside its stage Cell*, placed by the
-   component's own CSS. The component owns its semantics; the Frame owns the Cells.
+   Cell (`logo`, `watermark`). A layout's OWN non-hoisted parts — caption, figure furniture,
+   any per-layout structure — live *inside its stage Cell*, placed by the
+   layout's own CSS. The layout owns its semantics; the Frame owns the Cells.
 2. **Universal authoring concepts are stage content.** Key Insight
    (`> blockquote`), below-note, pills, and the lifted eyebrow/subtitle are
    first-class occupants of the **stage Cell**; universal-modifier CSS addresses
@@ -458,10 +458,10 @@ See `engineering/decisions/2026-08-24-universal-coda-cell.md`.
    consistently (a part floating loose as a bare `<section>` child is the
    selector-bug class this map closes).
 
-The **frame-conformance gate** (`conformance: "strict"` in a component manifest)
-makes this map enforceable: it renders an opted-in component and fails the build
+The **frame-conformance gate** (`conformance: "strict"` in a layout manifest)
+makes this map enforceable: it renders an opted-in layout and fails the build
 if a declared Cell is not materialized or an authored part sits loose instead of
-in its Cell. Opt-in, one component at a time. Full model + sequence:
+in its Cell. Opt-in, one layout at a time. Full model + sequence:
 `engineering/decisions/2026-07-15-model-driven-frame-render.md`.
 
 ---
@@ -501,7 +501,7 @@ correct on both, and it is where `z-index: auto` had it before the model existed
 why the scale costs so little: a negative-z child paints at step 3 of the painting
 algorithm — after the section's own background, before every in-flow descendant — so the
 author's markup floats above the canvas and the atmosphere **without declaring anything**.
-The `stage` Cell carries no z-index at all, and neither does a component's DOM.
+The `stage` Cell carries no z-index at all, and neither does a layout's DOM.
 
 Two rules make it hold:
 
@@ -512,14 +512,14 @@ Two rules make it hold:
    sovereign Frame had none and its values escaped to the page root, where they were
    ordered against *other slides*.
 2. **The local band `0–9` is the content plane's interior**, which is why the gap up to
-   chrome is 30 and not 1. A component's internals — a rail behind a node, a counter over a
+   chrome is 30 and not 1. A layout's internals — a rail behind a node, a counter over a
    fill — use small local values and never a plane token, and they are correctly ordered
    against the slide by arithmetic rather than by isolation. The dividing line is whether
    an element **can be a direct child of `section`**: if it can, it names a plane; if it
    can't, it stays in the band.
 
 **An occupant does not need to be a stacking context to "contain" it** — the 0-9 band
-already orders component internals against the planes by arithmetic, so isolating the
+already orders layout internals against the planes by arithmetic, so isolating the
 `stage` buys nothing today. Whether it *should* isolate (which would contain the band
 properly rather than trusting everyone to stay inside it) is an open design question.
 
@@ -560,7 +560,7 @@ This is the entire point. A chart or a Mermaid graph needs a parent with
 made the content box *content-driven* (height = whatever the content is) — the
 wrong order of causality. A Cell, being a grid track of a fixed-size slide,
 **computes to px before its content lays out**, at any resolution. It is the same
-philosophy as the rest of Lattice: layouts are *palette-blind* (themes supply
+philosophy as the rest of Lattice: layouts are *palette-blind* (palettes supply
 color); Cells are *resolution-blind* (the `size:` directive supplies the pixels).
 
 ### The gap + clip guarantee — Cells never touch or bleed
@@ -710,7 +710,7 @@ charts don't care": three of the seven do. And it was an **alignment defect** �
 the masthead's hairline spans the full frame, so a chart at 128 read visibly
 narrower than the rule directly above it, exactly the misalignment the diagram
 had. A chart's berth is now the frame's, like everything else, and
-`--chart-inset-x` exists only so a component can say otherwise with a reason —
+`--chart-inset-x` exists only so a layout can say otherwise with a reason —
 today that is the bleed floor, which keeps a card- or table-bodied chart off the
 trim edge under `claim-bleed`. The debt was invisible for as long as it existed,
 and was costed at half its real size when someone finally went looking (#680
@@ -727,7 +727,7 @@ nothing.
 other's failures:
 
 - `checkStageInsetOwnership` (`tools/check-ownership.js`, via `build:check`) —
-  browser-free, budget 0 + `SANCTIONED_STAGE_INSETS`, across every component. Two
+  browser-free, budget 0 + `SANCTIONED_STAGE_INSETS`, across every layout. Two
   checks: a full-container basis less a spacing token on an inline sizing property
   (the calc), and `padding` on a body element's own rule (the easiest wrong move),
   the latter exempting a selector that names `.canvas` or `figure`. Its holes are
@@ -761,21 +761,21 @@ top-left-anchors its content is geometry, not a board deck.
 Form draws the create/consume line exactly where Lattice already draws it for
 color:
 
-| | **Theme** | **Form** |
+| | **Palette** | **Form** |
 |---|---|---|
 | Owned by | designer | designer |
-| Authored in | theme tooling | the Studio's Foundry tab (a future Frame studio, AI-assisted) |
-| Author action | *selects* a theme | *selects* a Frame (`frame: <name>`) |
+| Authored in | palette tooling | the Studio's Foundry tab (a future Frame studio, AI-assisted) |
+| Author action | *selects* a palette | *selects* a Frame (`frame: <name>`) |
 | Supplies | color tokens | structure (the coordinate frame + Cells) |
 | Consumer is blind to it | layouts are palette-blind | Tiles are frame-blind |
 
-A theme is a designer-owned **color** bundle an author selects; a Frame is a
+A palette is a designer-owned **color** bundle an author selects; a Frame is a
 designer-owned **structure** bundle an author selects. Same contract, orthogonal
 axis. Lattice ships default Frames; designers add more; authors pick one and fill
 its Cells.
 
 > **What ships vs. what's proposed:** Frame *selection* ships today, but the author
-> never reaches it directly — the component the slide's `layout=` names picks the Frame. A
+> never reaches it directly — the layout the slide's `layout=` names picks the Frame. A
 > `title` slide composes as the `title` Frame; anything with no Frame of its own
 > composes as `standard`. (The `form:` toggle this paragraph used to cite never
 > selected a Frame at all: it took `off` / `standard`, not a Frame id, and it is
@@ -801,7 +801,7 @@ lift already followed).
 
 > **Do not confuse a Frame with a composition-axis value.** This paragraph used to
 > say "Frames are the twelve Form values" and list `bookend` / `grid` / `ledger` /
-> …, which is the **`form` field in a component manifest** (`design/design-system.md`
+> …, which is the **`form` field in a layout manifest** (`design/design-system.md`
 > §4) — a different thing wearing the same word. The two do not line up: only four
 > of the twelve axis values are realized by any Frame at all. It also named
 > `image-full`, which is not a Frame id (the Frame is `image`), and listed three of
@@ -833,7 +833,7 @@ SLIDE  ──is a──▶  one Frame (the root chrome frame, or a sovereign fra
   └─ divides into Cells ─┬─ Cell (masthead) ─▶ holds chrome Tiles (kicker, title, meta, status)
                          ├─ Cell (logo)      ─▶ the deck logo, anchored to the section box (content plane)
                          ├─ Cell (watermark) ─▶ the section-number ghost (atmosphere plane)
-                         ├─ Cell (stage)    ─▶ holds the content Tile (the author's Component)
+                         ├─ Cell (stage)    ─▶ holds the content Tile (the author's Layout)
                          └─ Cell (footer)   ─▶ holds chrome Tiles (footer, progress, pagination)
 ```
 
@@ -897,7 +897,7 @@ Two cautions that governed the sweep (left as a record): (1) **`form` is a subst
 `applyToRenderedHtml`). The `form:` axis stayed, so there was no "form" sweep; only
 `island` / `berth` / `isl-*` were retired, which are unique tokens. (2) The rename landed
 in **both render paths** (the owned engine and the browser runtime) in lock-step
-(HARD RULE 1), with the per-component galleries asserting no pixel drift. (A third path and a
+(HARD RULE 1), with the per-layout galleries asserting no pixel drift. (A third path and a
 renderer-comparison gate also existed at the time of the sweep; both were retired
 in P4 — `engineering/decisions/2026-06-12-p4-regression-gate-retire-marp.md`.)
 
@@ -908,7 +908,7 @@ slide, with no key and no opt-out. Sovereignty is no longer inferred from a with
 class — a sovereign slide NAMES its Frame, and differs from a chrome-hosting one
 only in the Cells that Frame declares (§0, §8). The `form` CLASS remains what it has
 always been: the chrome-hosting Frame's selector hook, which a sovereign Frame does
-not take because it builds no chrome Cells. Chart-frame components compose with the band (the eyebrow + title
+not take because it builds no chrome Cells. Chart-frame layouts compose with the band (the eyebrow + title
 lift into the masthead Cell; the chart's own subtitle/caption and body are untouched
 — see the chart-family in-form rules).
 
@@ -917,7 +917,7 @@ The engine + emulator apply it at render time via `applyFormToHtml` →
 that Marp built without our render-time pass — reproduces the same result on the
 live DOM via `lib/forms/form-default.js`, reusing that same `formToggleClass` so
 the sovereign set stays single-sourced (HARD RULE 1). This is what lets an Export-to-Marp
-bundle (`lattice.css` + `lattice-runtime.js` + a theme) compose as Form at all.
+bundle (`lattice.css` + `lattice-runtime.js` + a palette) compose as Form at all.
 
 > **This passage used to describe an opt-out, and described it wrongly even then.**
 > It said `form: off` applied only on Lattice's own engine paths "so the runtime
@@ -926,7 +926,7 @@ bundle (`lattice.css` + `lattice-runtime.js` + a theme) compose as Form at all.
 > (`engineering/decisions/2026-07-08-runtime-form-default.md`). Both halves are moot
 > now: there is no key to read on any path. The dated record is left as written.
 
-The per-component galleries hold because page counts are section-count-stable.
+The per-layout galleries hold because page counts are section-count-stable.
 (They used to be backed by a renderer-comparison gate too; it was retired in P4.)
 
 ### How bodies are bounded: the flex cell-tree (grid was retired; flex reopened `.cell-stage`)
@@ -941,18 +941,18 @@ and it costs responsiveness.
 
 **But the bounded-body goal that A chased was later reopened on merit by a *third*
 mechanism — the flex cell-tree** (`engineering/decisions/2026-06-26-frames-as-flex-cell-trees.md`).
-`section` stays **flex**, and a migrated component's body is wrapped in a `.cell-stage`
+`section` stays **flex**, and a migrated layout's body is wrapped in a `.cell-stage`
 **flex child** (`overflow: clip; min-height: 0`) that bounds the body and *reports* its
 overflow to the cell-aware probe (`lib/core/overflow-probe.js`) — the responsiveness +
 content-height win of B, plus the clip-and-detect A wanted, without grid's fixed track.
 
 **This is what ships today, and the standard-set migration is complete.** Every
-component is in exactly one of three buckets, a total partition the drift test in
-`test/unit/transformers/masthead-lift.test.js` keeps honest (a new component can't
+layout is in exactly one of three buckets, a total partition the drift test in
+`test/unit/transformers/masthead-lift.test.js` keeps honest (a new layout can't
 sit unclassified):
 
 - **`STAGE_MIGRATED`** (`lib/forms/cell/masthead/masthead.transform.js`) — the **30
-  standard components** (plus generic `content`) whose body wraps into `.cell-stage`.
+  standard layouts** (plus generic `content`) whose body wraps into `.cell-stage`.
   `redline` was the last to join (#587); the set is now closed over the standard set.
 - **`STAGE_DEFERRED`** — the **14 sized-media / own-grid** layouts that get the
   masthead band but keep **direct-child** bodies: the 13 `chart`-bucket layouts
@@ -967,7 +967,7 @@ sit unclassified):
   get **no** band at all (they own their whole frame, incl. split frames' own bounded
   `.panel-right` / `.compare-right` clip cells).
 
-  `math` was on that list until 2026-09 and is the only component ever to leave it. Its
+  `math` was on that list until 2026-09 and is the only layout ever to leave it. Its
   claim was "drives its own `> h2` title grid" — a heading-placement preference, not the
   "this slide has no room for chrome" the rest of the list rests on. All eight variants
   moved onto the shared frame and none lost anything; what they gained was `meta:`, the
@@ -983,10 +983,10 @@ sit unclassified):
 So `.cell-stage` is **not** a retired idea — it is the live bounded-body cell, reached
 via **flex, not grid**. (Mechanism B — Cells as pure in-flow bands with bodies as
 direct children — survives for the deferred set; the two coexist by design, selected
-per-component by `wrapsStageBody`.)
+per-layout by `wrapsStageBody`.)
 
 Changes are still gated so an unintended visual change fails a gate, not a
-reviewer's eye: the per-component galleries (light + dark page counts asserted) and
+reviewer's eye: the per-layout galleries (light + dark page counts asserted) and
 `tools/pixel-check.js` before/after on the baseline deck.
 
 ---
@@ -999,7 +999,7 @@ slicer catalog (the twelve forms) was a frozen constant + prose with no manifest
 and every Tile was injected by hand-written code in each render path. That is
 an Open/Closed violation and a single-source-of-truth violation at once.
 
-The fix is to treat Form exactly like the component model: a **single source of
+The fix is to treat Form exactly like the layout model: a **single source of
 truth the engine reads**, generated into a machine catalog beside
 `dist/docs/layouts.json`.
 
@@ -1008,14 +1008,14 @@ lib/forms/
   frame/<frame>/<frame>.manifest.json    # slicers — the selectable structural "themes"
   tile/<tile>/<tile>.manifest.json       # fillers — the registry rows, one folder each
     tile/<tile>/<tile>.transform.js      #   …its kernel (applyToHtml + applyToDom), and
-    tile/<tile>/<tile>.css               #   …its CSS — co-located, like a component
+    tile/<tile>/<tile>.css               #   …its CSS — co-located, like a layout
   cell/<cell>/<cell>.cell.json           # the shared slot definitions Frames emit,
     cell/<cell>/<cell>.css               #   …each Cell's own CSS — co-located too, and
     cell/<cell>/<cell>.transform.js      #   …its kernel, when the Cell has one (masthead)
   schema/cell.schema.json                # the JSON-schema for a Cell
 ```
 
-Like a component, a Tile folder owns **everything** — manifest, kernel, CSS — so
+Like a layout, a Tile folder owns **everything** — manifest, kernel, CSS — so
 it is self-contained, not scattered across `base.variants.css` and two hand-copied
 render-path injectors. Every logic-bearing Tile works this way now (`watermark`,
 `meta`, `progress`; the CSS-only `status` co-locates its chip CSS) — issue #356.
@@ -1025,7 +1025,7 @@ box, the masthead/stage/footer Cells, the stage fill discipline) lives under
 · `footer`), globbed into the same cascade slot. The masthead Cell's **transform**
 is co-located too — `cell/masthead/masthead.transform.js` (the kernel) beside its
 manifest + CSS, with the registry adapter in `lib/transformers/masthead-lift.js`,
-mirroring how a component splits kernel↔adapter. The masthead + footer Cells are
+mirroring how a layout splits kernel↔adapter. The masthead + footer Cells are
 fully self-contained; still to follow: the Frame chrome.
 
 The manifest is the **contract**, not loose description — the *intent* is that it
@@ -1045,7 +1045,7 @@ CSS paints on **the same plane its manifest declares** (§4.3 — an equality ch
 2026-08-12; it was a weaker monotonicity test, which the `watermark` inversion passed). This is what makes designer- and
 AI-authored Frames (§7) possible at all — a Frame defined only in three
 hand-edited kernels cannot be generated; a Frame defined as data can. Reuse the
-component infrastructure (the manifest loader, the portal generator, the schema,
+layout infrastructure (the manifest loader, the portal generator, the schema,
 the Astro page) — generalise it, do not clone it (HARD RULE 15).
 
 **Doc ownership.** This doc owns the **model and vocabulary** of Form. The
@@ -1065,7 +1065,7 @@ the two docs from drifting (the §2.5 hazard, stated as a rule).
 - `engineering/decisions/2026-06-15-form-implementation.md` — how this model was
   built in code (the B-now decision; what ships vs. staged).
 - `design/design-system.md` §4 — the twelve forms (the Frame catalog) in the
-  component model.
+  layout model.
 - `engineering/decisions/2026-06-11-islands.md` — the originating design note
   (superseded vocabulary; the staged execution plan is still live).
 - `engineering/decisions/2026-06-13-islands-sketch-density-collisions.md` — the

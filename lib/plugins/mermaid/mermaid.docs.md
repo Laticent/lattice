@@ -8,7 +8,7 @@ renders, so a PDF, PNG, PPTX or `--player` carries a real drawing.
 This is a **plugin** (`engineering/decisions/2026-09-27-plugin-system.md`). The `diagram` slide
 class (`lib/layouts/diagram/diagram/diagram.docs.md`) is the layout built around it and declares
 `"plugins": { "requires": ["mermaid"] }`; a fence works on any slide. The full authoring guide —
-node shapes, theme matching, `%%{init}%%`, bands, motion — is `engineering/mermaid.md`.
+node shapes, palette matching, `%%{init}%%`, bands, motion — is `engineering/mermaid.md`.
 
 ## Authoring
 

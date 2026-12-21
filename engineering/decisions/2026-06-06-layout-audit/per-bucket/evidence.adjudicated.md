@@ -2,7 +2,7 @@
 
 Checker: independent verification against maker evidence.md
 Date: 2026-06-06
-Components: kpi, split-metric, stats
+Layouts: kpi, split-metric, stats
 Pages independently rasterized: kpi light p1–p13 (fresh run), kpi dark p9, split-metric p2–p4, stats p2–p3, p5; existing detail crops verified.
 
 ---
@@ -17,7 +17,7 @@ Pages viewed: light p1–p13 (all), dark p9 (kpi-chk-fresh). Detail crop: kpi-to
 
 Root cause identified by CSS read: `section.kpi { padding-top: var(--sp-md) }` = 1.875cqi, and the base chrome `section header { position:absolute; top:1.875cqi }`. The absolutely-positioned header does not push normal-flow content; the first in-flow child (h3) begins at `padding-top` and therefore shares the same top with the header element. Fix: `section.kpi h3 { margin-top: 1.5em }` (push below the chrome line) or raise `section.kpi { padding-top }` to at least `calc(var(--sp-md) + var(--fs-meta) + var(--sp-xs))` ≈ 2.9cqi, or suppress the gallery header with `header: ""` and treat the h3 as the sole top-of-slide label (the evidence bucket survey already has no `header:` directive and shows clean results with no collision).
 
-- Styling: CONFIRM — collision is a real P0 visual bug, on every slide with h3 eyebrow, in both light and dark mode (p9). The survey gallery (no `header:` directive) renders cleanly — confirming the bug is in the gallery front-matter + CSS position coincidence, not the component existence. Additionally: on target-variant slides with no h3 (p3), the Marp chrome header overlaps into the first line of the bold h2 heading text — a related but secondary issue (the bold h2 start is at the same cqi band as the absolute header; less severe because the h2 is larger and bold so the overlap is less confusing). The compliance nth-child positional coloring (lines 292–303 of kpi.styles.css) mirrors the ops issue — items 1, 2, 4 = pass and item 3 = warn, hardcoded. Gallery content is authored to match positions, but the CSS is positional-blind to pill content. CONFIRM.
+- Styling: CONFIRM — collision is a real P0 visual bug, on every slide with h3 eyebrow, in both light and dark mode (p9). The survey gallery (no `header:` directive) renders cleanly — confirming the bug is in the gallery front-matter + CSS position coincidence, not the layout existence. Additionally: on target-variant slides with no h3 (p3), the Marp chrome header overlaps into the first line of the bold h2 heading text — a related but secondary issue (the bold h2 start is at the same cqi band as the absolute header; less severe because the h2 is larger and bold so the overlap is less confusing). The compliance nth-child positional coloring (lines 292–303 of kpi.styles.css) mirrors the ops issue — items 1, 2, 4 = pass and item 3 = warn, hardcoded. Gallery content is authored to match positions, but the CSS is positional-blind to pill content. CONFIRM.
 
 - Aesthetics: CONFIRM — briefing (p2) is boardroom-class once the collision is fixed. Trajectory (p7) dead space above the headline and below the cards confirmed (~40% of canvas is empty in the middle section). Ops (p5) is clean. Spotlight (p8) is well-composed.
 
@@ -38,7 +38,7 @@ MISSED by maker:
 - MISSED: The compliance modifier uses the same positional nth-child color pattern as ops (kpi.styles.css lines 292–303: `nth-child(1), (2), (4)` = pass; `nth-child(3)` = warn). Same semantic-vs-positional issue. The gallery is authored to match, but a real compliance deck with the 4th item being non-compliant would render incorrect colors. The maker caught ops; the compliance modifier has the identical structural problem.
 - MISSED: The `section.kpi > ol > li > ul` secondary text (lines 119–126 of kpi.styles.css) uses `font-family: var(--font-mono)` and `text-transform: uppercase` for all support rows' secondary line — the two-line limit for the secondary slot is enforced by visual convention, not CSS. When authors write three nested bullets on a kpi row, the third bullet also picks up mono uppercase and renders as if it were a secondary meta-line (lines 119–126 hit `li + li`, not just the second bullet). This is a mild authoring trap but not a new visual bug in the gallery.
 
-Re-score justification: Styling drops to 5 (was 6) — the collision is visible on 11 of 13 slides, in both themes; a component cannot score above 5 in Styling when its most prominent feature (the eyebrow) is broken on every real slide. Overall drops to 6 (was 7) — the collision makes the component not boardroom-ready as shipped.
+Re-score justification: Styling drops to 5 (was 6) — the collision is visible on 11 of 13 slides, in both palettes; a layout cannot score above 5 in Styling when its most prominent feature (the eyebrow) is broken on every real slide. Overall drops to 6 (was 7) — the collision makes the layout not boardroom-ready as shipped.
 
 Top fixes (adjudicated):
   1. `kpi.styles.css` — `section.kpi h3`: Add `margin-top: calc(var(--fs-meta) + var(--sp-xs))` (≈ ~1.75cqi) OR raise `section.kpi { padding-top }` above the chrome clearance band so the eyebrow starts below the Marp header's rendered line height. This eliminates the collision on all eyebrow slides.
@@ -78,7 +78,7 @@ Top fixes (adjudicated):
   1. `split-metric.docs.md` (anatomy): Replace the legacy ASCII sketch with an accurate two-panel diagram showing the 44%/56% full-height split with the right panel filled by `--bg-dark`.
   2. `split-metric.styles.css` (`.metric-left`): Change `justify-content:center` to `flex-start` with explicit `padding-top` that optically centers the metric group at approximately 1/3 from top (e.g. `padding-top: calc(var(--sp-xl) + 6cqi)`), compensating for visual weight of the empty Marp header band.
   3. `split-metric.styles.css` (`.metric-context`): Change `font-size: var(--fs-meta)` to `var(--fs-body-compact)` for boardroom legibility.
-  4. `split-metric.manifest.json` (slots): Clarify `findings` slot description to note that the right panel is a full-height dark surface and the `**Title.** body` inline format is the correct pattern for this component (not a card-style layout).
+  4. `split-metric.manifest.json` (slots): Clarify `findings` slot description to note that the right panel is a full-height dark surface and the `**Title.** body` inline format is the correct pattern for this layout (not a card-style layout).
 
 ---
 
@@ -109,7 +109,7 @@ MISSED by maker:
 - MISSED: `section.stats { justify-content:center; align-items:center }` on line 10 means the entire content stack (eyebrow + h2 + subtitle + stat row) is center-justified on the slide. With a long subtitle line (p-2: "Measured against pre-framework baseline, same teams, same market conditions.") the subtitle wraps to fill nearly the full slide width at `--fs-body`, which can run long at desk distance. No `max-width` constraint on the subtitle line in stats. Not a critical bug but a readability nit for long context strings.
 
 Top fixes (adjudicated):
-  1. `stats.styles.css` (`.stat-num`, line 16): Change `font-family:var(--font-body)` to `font-family:var(--font-display)` to match the display-font convention used by every other numeric evidence component.
+  1. `stats.styles.css` (`.stat-num`, line 16): Change `font-family:var(--font-body)` to `font-family:var(--font-display)` to match the display-font convention used by every other numeric evidence layout.
   2. `stats.styles.css` (section layout): Add a subtle framing device — either a light `--bg-alt` container around the stat row, or a top-border rule — to give the layout structural interest beyond "numbers on an open field."
   3. `stats.manifest.json` / `stats.docs.md` (tiles slot description): Correct "a nested bullet for the caption" to "caption text on the same line: `**Number** caption text`."
   4. `stats.styles.css` (accent variant): Consider `section.stats.accent .stat-label { color: var(--text-secondary) }` so number-label contrast hierarchy is preserved in the accent variant.
@@ -126,7 +126,7 @@ Top fixes (adjudicated):
 
 3. **kpi anatomy shows ops not default: CONFIRMED.** The anatomy shows a 2×2 ops grid; the bare `kpi` class renders hero-left briefing. The maker is correct.
 
-4. **stats `var(--font-body)` not `var(--font-display)`: CONFIRMED.** stats.styles.css line 16 is unambiguous. This is a real cross-component inconsistency that is undocumented.
+4. **stats `var(--font-body)` not `var(--font-display)`: CONFIRMED.** stats.styles.css line 16 is unambiguous. This is a real cross-layout inconsistency that is undocumented.
 
 5. **stats ~60% dead white space: SUBSTANTIATED, SLIGHTLY OVERSTATED.** The actual empty fraction is closer to 55%, but the "numbers floating on white" aesthetic weakness is real. The maker's scoring (Aesthetics 7) is appropriate.
 
@@ -138,7 +138,7 @@ Top fixes (adjudicated):
 
 ### Most important real issues (ranked)
 
-1. **kpi: header-eyebrow collision (P0, Styling)** — visible on 11/13 slides in both themes. Makes the component unpresentable in any deck with a `header:` directive. One-line fix in kpi.styles.css. Fix: add minimum margin-top to `section.kpi h3` to clear the chrome height.
+1. **kpi: header-eyebrow collision (P0, Styling)** — visible on 11/13 slides in both palettes. Makes the layout unpresentable in any deck with a `header:` directive. One-line fix in kpi.styles.css. Fix: add minimum margin-top to `section.kpi h3` to clear the chrome height.
 2. **kpi: ops + compliance positional color semantics** — silent logic bug. A breaching metric in slot 2 or 4 renders green; an on-track metric in slots 1 or 3 renders amber. The gallery masks this but real author usage will hit it.
 3. **stats: font-family divergence** — `var(--font-body)` for stat numbers vs `var(--font-display)` everywhere else. Visible stylistic break when stats and kpi/split-metric appear in the same deck. One-line fix.
 4. **split-metric anatomy (severity: Doc-align)** — the anatomy is a legacy non-representative sketch. Non-critical but will actively mislead new authors.
@@ -146,7 +146,7 @@ Top fixes (adjudicated):
 
 ### Redundancy clusters
 
-The kpi / split-metric / stats / big-number spectrum is well-differentiated and correctly documented. No MERGE or CUT recommendations. The graduation from "one number, whole slide" → "row of metrics" → "one KPI + findings panel" → "multi-KPI dashboard with status" is coherent and each component earns its place.
+The kpi / split-metric / stats / big-number spectrum is well-differentiated and correctly documented. No MERGE or CUT recommendations. The graduation from "one number, whole slide" → "row of metrics" → "one KPI + findings panel" → "multi-KPI dashboard with status" is coherent and each layout earns its place.
 
 ### Ranked worst to best (adjudicated)
 
@@ -154,4 +154,4 @@ The kpi / split-metric / stats / big-number spectrum is well-differentiated and 
 2. `stats` — 7/10 POLISH (font-family inconsistency; sparse canvas; slot doc nit)
 3. `split-metric` — 7/10 POLISH (anatomy severely wrong; optical balance; context font borderline)
 
-No component is REWORK or MERGE/CUT. All three are structurally sound; the issues are fixable without layout redesign.
+No layout is REWORK or MERGE/CUT. All three are structurally sound; the issues are fixable without layout redesign.

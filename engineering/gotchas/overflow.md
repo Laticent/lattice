@@ -8,7 +8,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Symptom:** `npm run overflow:check` fails with a list of decks that "clip MORE
   slides than the baseline (baseline: clean)", on a branch that changed none of
   them. Checking out an older commit and re-rendering reproduces the same clipping,
-  so nothing regressed. Measured instance (2026-09-13): seven component galleries —
+  so nothing regressed. Measured instance (2026-09-13): seven layout galleries —
   six chart members and `team-profile` — all reported at once.
 - **Cause:** the baseline lists only the decks that CLIP, so **a deck missing from
   the map is read as clean, and a deck nobody ever swept is missing from the map in
@@ -34,7 +34,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   first. The verdict is the pure
   `judge()` in `tools/lib/overflow-corpus-ratchet.js`, unit-tested without a browser.
 - **What those seven actually clip, and why it was blessed rather than fixed:** the
-  per-component gallery composes each variant's `<!-- _footer: -->` as
+  per-layout gallery composes each variant's `<!-- _footer: -->` as
   `label · name variant — summary`, where `summary` is the variant's full
   documentation sentence from the manifest (`tools/build-layout-docs.js`). The
   standard frame's footer is single-line chrome (`white-space: nowrap; overflow:
@@ -62,7 +62,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   `split-panel`, whose `.panel-left` is `justify-content: flex-end;
   overflow: hidden`: 24 text rects cut, the worst by 882px, at `over: false`
   (#1299). `wifi`'s `justify-content: center` card was the same defect in
-  another component (#1278).
+  another layout (#1278).
 - **Fix, in the CSS:** `justify-content: safe center` / `safe flex-end`. `safe`
   falls back to `start` the instant content overflows and keeps the intended
   alignment while it fits — so a fitting slide is byte-identical and an
@@ -81,7 +81,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   `lib/core/overflow-probe.js` and
   `engineering/decisions/2026-07-30-overflow-marker-register.md`
   §"the signal did not reach every box that clips".
-- **If you are adding a component:** any clipping box you center or end-align
+- **If you are adding a layout:** any clipping box you center or end-align
   is this bug waiting to happen. `safe` costs nothing when the content fits.
 
 ## A fixed-size slide frame silently truncates content past 1280×720
@@ -222,14 +222,14 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   filmstrip assuming every section is exactly `SH` tall, the *other* slides'
   scroll and clip geometry goes wrong too — so the deck can look broken well
   past the one bad slide.
-- **Cause:** a component stylesheet set a box dimension on the SECTION element
-  — e.g. `section.premise { height: 100% }` — making a component a second
+- **Cause:** a layout stylesheet set a box dimension on the SECTION element
+  — e.g. `section.premise { height: 100% }` — making a layout a second
   source of truth for a value the DECK owns. The geometry has one source (the
   `size:` directive → a named `@size`), but each render path pins it onto the
   section differently, and they do **not** agree on who wins. The EXPORT
   survives only because `lattice.js` emits `section[data-lattice-slide]
   { width/height: !important }` — *importance*, not specificity, keeps the
-  component declaration out, so the PDF looks correct. In a live DOM preview the
+  layout declaration out, so the PDF looks correct. In a live DOM preview the
   percentage resolves against `article.lattice`, whose inline height the preview's
   `fit()` routine sets to the height of the **whole filmstrip**. Measured on the
   real Playground at 390px: the section became 2517px — exactly `.lattice`'s
@@ -296,13 +296,13 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   "fits in the PDF but clips in the Playground" is genuinely over-subscribed at
   design size. **Do not trim to the preview and assume the export is the truth —
   it is the flattering one.**
-- **Scope:** systemic and long-standing, not specific to any one component.
+- **Scope:** systemic and long-standing, not specific to any one layout.
   Measured in unscaled slide px on the same surface: `list-tabular` 72px,
   `roadmap` 45px, `matrix-grid` 59px, `compare-prose axis` 39px, `cards-stack`
   14px.
 - **Status: the token mismatch is OPEN** (tracked separately — whether the export
   should stamp `--_sec-1cqi` or the preview should stop is an engine-wide call).
-  Individual components can and should be fixed in the meantime by making the
+  Individual layouts can and should be fixed in the meantime by making the
   slide fit at DESIGN size — measure with `--_sec-1cqi` stamped, not in the
   export. `matrix-grid` and `compare-prose axis` were fixed that way; the others
   above remain.
@@ -322,7 +322,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
     — the HOST VIEWPORT in a browser. `docs/src/playground/deck-preview.js` (the
     filmstrip: Playground, Studio) gives its iframe the PANE's width and scales
     each `<section>` inside it, while `docs/src/playground/single-slide-render.ts` (the
-    Studio, the landing hero, component specimens) pins its iframe to the slide box and
+    Studio, the landing hero, layout specimens) pins its iframe to the slide box and
     scales the IFRAME ELEMENT. So `--frame-inset-y` — and `--footer-reserve`, which is
     the section's `padding-bottom` — computed 24px in one surface and 14.4px in the
     other. Measured on the filmstrip: the content stage grew from 405.9px to 423.2px as
@@ -441,7 +441,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Cause:** `.cell-stage` is a bounded clipping cell (`flex: 1 1 auto; min-height: 0;
   overflow: clip`, `lib/forms/cell/stage/stage.css`), so every direct child of it is a
   flex ITEM — and a flex item's default `min-height: auto` is a CONTENT-height floor.
-  A component body that does not set `min-height: 0` refuses to shrink into the cell
+  A layout body that does not set `min-height: 0` refuses to shrink into the cell
   that clips it, so the box grows past the stage and the clip takes whatever sits
   between the last line of text and the box's own bottom edge. `align-items: stretch`
   (or `flex:1` cells in a row) is why HALF-EMPTY cards lose their edge too: every card
@@ -461,7 +461,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   chrome-only damage and the clamp is right; ink outside means the content genuinely
   does not fit and clamping only relocates the loss.
 - **Where:** `engineering/decisions/2026-09-02-stage-clip-shear-sweep.md` (the class,
-  the nine fixes, and the components where the fix does NOT apply);
+  the nine fixes, and the layouts where the fix does NOT apply);
   `test/integration/parity/stage-clip-chrome-shear.test.js` and
   `test/integration/parity/list-steps-card-chrome-clip.test.js` pin it.
 
@@ -474,7 +474,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   off the BLOCK-START edge, and block-start overflow does not grow `scrollHeight`. A
   cut tail announces itself to every scroll-dims measure in the system; a cut head
   announces itself to none of them. `stage.css` has required `safe` on the stage's own
-  alignment modifiers since #1299, but a component that sets its own
+  alignment modifiers since #1299, but a layout that sets its own
   `justify-content: center` / `align-items: center` / `align-self: center` on a box
   that can overflow re-opens the same hole. Measured instances: `cycle` lost 16.75px of
   real text off the top of a slide that looked fine, `citation-card.split` 21.02px.

@@ -59,8 +59,8 @@ filled and before any HTML or browser: a `.lattice` is the deck, not a render, s
 code package rides in it as its files and is never run. The writer is the Studio's
 (`buildLatticeZip`), run in the same child (`writeSync`). From a `.lattice` input the deck, its
 title, its review comments and every package it carried (used or not: a finish, a plugin, a
-component the deck does not name) go back out as they came. From a `.md`, the installed theme and
-components the deck uses go. Which photos it carries is one function, `photosToCarry` in
+layout the deck does not name) go back out as they came. From a `.md`, the installed palette and
+layouts the deck uses go. Which photos it carries is one function, `photosToCarry` in
 `lib/export/lattice-input.js`: photos from a `.lattice` input go through lastra's `cleanerFor` when the file is unpacked
 (`unpack`; a `.lattice` is a file from anyone, and one built by hand can carry a camera original),
 so a render, a copy and `--reopenable` all carry the cleaned bytes, and a photo the Studio wrote
@@ -145,7 +145,7 @@ page answers in Present the way the Studio does: hover a mark (or tap it on a ph
 opens beside it; digits 1-9 open mark *n* and 0 or Escape closes; each such chart is one Tab stop
 whose arrow keys walk its marks without turning the slide. The card is drawn by Cenno
 (`docs/src/lib/cenno/`) from the same model the Studio reads (`lib/runtime/chart-reveal/model.mjs`),
-skinned by the deck theme in either mode, and its description keeps the deck's own pills and
+skinned by the deck palette in either mode, and its description keeps the deck's own pills and
 sparks. The bundle (about 9 KB gzipped) ships only with such a deck; no other player carries any of it.
 On a touch screen the present stage measures a swipe from where the finger went down to where it last
 moved, never to the pointerup's own point, which Mobile Safari reports as (0, 0). Design and decisions: `engineering/decisions/2026-11-16-cenno-popover-library.md`.
@@ -165,7 +165,7 @@ does not withhold: the file holds every view in it. Measured on `examples/lens-e
 **The reading article follows the deck's `color-mode:`**, which the slide sections
 carry and `--read` removes with them: `dark`/`light` as declared, `print` as a light
 canvas (a B&W handout is one), `system` as `light dark` so the reader's OS decides, and
-`inherited` left alone so it inherits the theme. Why, and what was measured:
+`inherited` left alone so it inherits the palette. Why, and what was measured:
 `engineering/decisions/2026-09-20-reader-mode-text-extraction.md`.
 
 **The reading article carries a viewport meta tag** (`width=device-width,initial-scale=1`),
@@ -207,22 +207,22 @@ deck lists it in `plugins:` or a slide class the deck uses requires it. The CLI 
 the boundary parser from the answer (`setBoundaryPluginsOff`), so a source-side slide split agrees
 with the engine's when math is off.
 
-**A theme or component the deck names but Lattice doesn't ship** resolves from the
+**A palette or layout the deck names but Lattice doesn't ship** resolves from the
 installed packages, `~/.lattice/packages/<type>/<name>/` (or `$LATTICE_HOME/packages`,
 or `--packages <dir>` for one run). Install one with `lattice packages add
-<studio-export>.zip`; the gates are the Studio's import gates, so a theme that reaches
-off the device is refused by name. A component that carries JavaScript (a code package)
+<studio-export>.zip`; the gates are the Studio's import gates, so a palette that reaches
+off the device is refused by name. A layout that carries JavaScript (a code package)
 runs only after the user approves its code at its SHA-256, in the registry's code-packages
 slot, sandboxed (`lib/cli/code-door.js`; `2026-09-24-code-package-contract.md` §9). A deck naming
-a theme that is neither shipped nor installed fails with that name and the `add`
-command; it never falls back to another theme. A slide class that is not shipped,
+a palette that is neither shipped nor installed fails with that name and the `add`
+command; it never falls back to another palette. A slide class that is not shipped,
 embedded or installed renders unstyled, so the render warns with the class name and the
 `add` command. The store is a plain folder, so the render gates every package again
-(`lib/cli/package-gate.js`): a refused theme fails the render with the reason, and a refused
-component is left out and named. An installed theme may import the base theme and
+(`lib/cli/package-gate.js`): a refused palette fails the render with the reason, and a refused
+layout is left out and named. An installed palette may import the base theme and
 nothing else (the Studio's rule), so its file is the whole palette chain. An installed
-component's CSS is embedded into the deck the way the Studio's Markdown export does it
-(`lib/cli/package-render.js`), so neither needs a special case in the engine; a component the
+layout's CSS is embedded into the deck the way the Studio's Markdown export does it
+(`lib/cli/package-render.js`), so neither needs a special case in the engine; a layout the
 deck already embeds keeps the deck's copy. `lattice packages list | add | check | export |
 remove`; `lattice packages --help` prints the usage;
 `engineering/decisions/2026-09-23-portable-packages.md` §6 is the design.
@@ -249,7 +249,7 @@ raster paths.
 ## 2. Mermaid diagrams
 
 Handled automatically — no separate step. The engine resolves each
-` ```mermaid ` block's theme variables from the active palette, renders it to
+` ```mermaid ` block's palette variables from the active palette, renders it to
 an inline SVG via `mmdc` (bundled), and substitutes the SVG for the fence
 before layout runs. See `engineering/mermaid.md` for authoring Mermaid
 blocks and the theming contract; this doc doesn't duplicate it.
@@ -258,7 +258,7 @@ blocks and the theming contract; this doc doesn't duplicate it.
 
 **`npm run preview` + `SendUserFile`** is the loop — never hand-roll a
 Puppeteer/pdftoppm script for this. `npm run preview` auto-detects scope
-from `git diff` (one deck vs. every deck using a touched component vs. the
+from `git diff` (one deck vs. every deck using a touched layout vs. the
 whole gallery) and rebuilds only what changed; `SendUserFile` shares the
 resulting PDFs/diff PNGs. Full loop + scope table: `engineering/workflow.md`
 § "Share — during dev, SendUserFile; at PR end, the raw URL".
@@ -482,7 +482,7 @@ the owner reported, and those photos were 81% of a finish deck's bytes
   (PDFium) 0.07 s a full page against 0.012 s for the picture;
 - a texture (a grid, a weave, rings, dots) becomes **filled paths**, never a per-pixel function:
   Chrome's own print writes a repeating gradient as a PostScript-function shading, which took
-  PDFium 12.8 s and poppler 17.4 s on the 15-slide `finish-backdrops` deck;
+  PDFium 12.8 s and poppler 17.4 s on the 15-slide `finish-showcase` deck;
 - a fade of one color above a texture (a vignette, a spotlight's scrim, a strength veil, the clear
   panel) becomes an **opacity map**: a flat color image whose soft mask is the map, both at the same quarter
   resolution. Neighbors of one color merge. The clear panel is read on its EXPORT face, two ramps
@@ -517,7 +517,7 @@ the quarter-resolution picture: it draws as its own shading. A wide-gamut color 
 screen clips it. `LATTICE_PDF_REPORT` also carries `backdrops: { vector, screenFace }`.
 Measured on three of the owner's decks: 455 to 193 KB, 4.4 MB and 5.4 MB unchanged (photographs);
 PDFium draws them in 0.48, 0.51 and 3.43 s against 0.39, 0.42 and 1.88 s before.
-`test/integration/export/pdf-backdrop-vector.test.js`, `test/unit/core/pdf-compose-finish-layer.test.js`.
+`test/integration/export/pdf-finish-vector.test.js`, `test/unit/core/pdf-compose-finish-layer.test.js`.
 
 **A check is drawn, not photographed.** A check (`.lat-state`, a matrix or state-cells `.state`, a
 checklist row's `li.state`) is a circle painted by box-shadow rings with a `--mark-*` mask over it, so
@@ -983,7 +983,7 @@ surfaces recolor them fully for any look via an in-place restyle. Mermaid **diag
 colors at render time (mmdc), so a CSS restyle can't recolor them — they need a re-render. Both
 surfaces re-render for **any** cross-scheme look (light, dark, or print): the **Studio** re-renders
 the whole deck in the look (a second render pass), and the **CLI** re-renders each diagram with the
-**look palette's** theme vars and flattens it in an *isolated* page held in the look scheme (a clean
+**look palette's** palette vars and flattens it in an *isolated* page held in the look scheme (a clean
 document — a page already rendered dark/color can't be faithfully retrofit to another scheme in
 place, its rendered-scheme CSS leaks into the flatten). So a **dark-source deck → `light`** exports
 dark-ink-on-light diagram vectors matching a native light render, **→ `dark`** exports a dark
@@ -998,7 +998,7 @@ its live markup (its context already matches).
 Two caveats on the CLI diagram re-render: (1) it re-runs `mmdc` once per re-rendered diagram (a second
 headless render), so a cross-scheme `--svg-background` on a diagram-heavy deck is noticeably slower
 than a CSS-only look — expected, not a hang. (2) Two things a re-render can't fix, each **warned with a
-count** (ungated by `--quiet`): a diagram that sets its **own** colors — an author `%%{init}%%` theme or
+count** (ungated by `--quiet`): a diagram that sets its **own** colors — an author `%%{init}%%` palette or
 explicit `fill:`/`stroke:` in `style`/`classDef`/`linkStyle` — keeps them (the look can't override); and
 a diagram whose `mmdc` re-render **fails** stays in the slide scheme and may read wrong on the look
 canvas. The two are reported distinctly so an accidental render failure isn't mistaken for an intended
@@ -1052,7 +1052,7 @@ its first run downloads the ~80 MB model: `npm i --no-save kokoro-js@1.2.1 @bree
 Without it the command stops and prints that line. The Studio runs the same model in a browser
 (WebGPU fp32 with a GPU, wasm q8 without), so the voice is the same and the samples are not
 guaranteed to be the same bits. **The CLI says the Studio's sentences.** Both resolve the same
-ladder over the same component-aware projection; the CLI indexes it per rendered page and the
+ladder over the same layout-aware projection; the CLI indexes it per rendered page and the
 Studio per source slide. A `glossary: auto` deck renders one section more than its source, and
 `withoutAutoGlossary` (`lib/core/glossary-auto.mjs`) trims that section for every narrator: the
 Studio's `projectDeckScript` (which Present and the bake read), the bake's `resolveDeck`, the
@@ -1085,7 +1085,7 @@ included unless the export was made with `--no-guide`
 5. It adds the caption track itself (`lib/export/tx3g.mjs`), because mediabunny muxes only
    WebVTT-in-MP4, which no player the owner tried offered. The track is 3GPP timed text (`tx3g`),
    the subtitle format QuickTime reads, laid out as FFmpeg's `mov_text` lays it out, and it
-   suggests the deck's own look: light bold text on an 86% panel of the theme's dark color
+   suggests the deck's own look: light bold text on an 86% panel of the palette's dark color
    (`brandCaptionStyle`, note §10a). The caption bytes go in a second `mdat` ahead of a
    rewritten `moov`, so no picture or sound byte moves.
 
@@ -1126,7 +1126,7 @@ numbers are in the decision note's §9.
 | `render watchdog … wedged` / `Chrome disconnected` | Chrome's renderer crashed mid-render — the emulator fails fast (after one hardened retry with `--disable-gpu --disable-dev-shm-usage`) instead of hanging. Usually environmental; a fresh sandbox renders cleanly. Bump `LATTICE_RENDER_WATCHDOG_MS` (default 90000) only for genuinely huge decks on slow hardware. See `lib/engine/render-guard.js` (#502). |
 | `error: unknown size: <name>` | The `size:` directive isn't a registered `@size` — the error lists the valid names. Fix the typo; the deck no longer renders silently at the wrong geometry (#502). |
 | "no browser" / Puppeteer launch failure | No Chromium resolved. The renderer tries `PUPPETEER_EXECUTABLE_PATH` (explicit, unconditional), then `CHROME_PATH` (when it names a file this process may execute), then puppeteer's cache — `$HOME/.cache/puppeteer` **and every `/home/<user>/.cache/puppeteer`, newest build first, regardless of `HOME`** — then `which`. Overriding `HOME` therefore does not hide the cache. The cloud sandbox's SessionStart hook exports `CHROME_PATH` automatically — if you see this, re-export it (see `engineering/development.md` § "Cloud sandbox"). Setting `PUPPETEER_EXECUTABLE_PATH` pins the browser *unconditionally*: a stale value there fails the render rather than falling back, which is deliberate. |
-| Studio toast "Webpage failed: the step “…” did not finish within 60 s" | One of the waits at the start of the Studio's Webpage export never answered: loading the engine, the theme (the whole `lattice.css`, which the preview never needs), the math fonts, the Library photos, the render, the exporter's import or the player tools. `shareHtmlPlayer` (`docs/src/components/studio/share-export.ts`) runs each one through `exportStep`, which bounds it at `EXPORT_STEP_MS` (60 s) and logs `lattice export +<ms> ms: <step>: started / done / failed`, plus every progress line, to `console.info`. A Playwright trace keeps those lines, so a stalled run names its step. For a deck with math, a stalled `lattice.css` is reported as "load the math fonts", the step that asks for it first (`ensurePluginFaces` shares the theme step's fetch). A retry in the same tab waits on the same stalled fetch, so reload the page. Before the bound, such a stall stayed on "Rendering the deck…" forever (followups.d/3457; the error is pinned by `e2e/share-export-step-bound.spec.ts`). |
+| Studio toast "Webpage failed: the step “…” did not finish within 60 s" | One of the waits at the start of the Studio's Webpage export never answered: loading the engine, the palette (the whole `lattice.css`, which the preview never needs), the math fonts, the Library photos, the render, the exporter's import or the player tools. `shareHtmlPlayer` (`docs/src/components/studio/share-export.ts`) runs each one through `exportStep`, which bounds it at `EXPORT_STEP_MS` (60 s) and logs `lattice export +<ms> ms: <step>: started / done / failed`, plus every progress line, to `console.info`. A Playwright trace keeps those lines, so a stalled run names its step. For a deck with math, a stalled `lattice.css` is reported as "load the math fonts", the step that asks for it first (`ensurePluginFaces` shares the palette step's fetch). A retry in the same tab waits on the same stalled fetch, so reload the page. Before the bound, such a stall stayed on "Rendering the deck…" forever (followups.d/3457; the error is pinned by `e2e/share-export-step-bound.spec.ts`). |
 | PDF renders but images/Mermaid are missing | Almost always a stale `dist/` — `npm run build` regenerates every artifact; HARD RULE #2 bars hand-editing `dist/` directly. |
 | Editable `.pptx` on an iPhone shows shapes from other slides (an icon, a pill or a rule where none belongs; a slide's own shape missing) | Apple's viewer, not the file: iPhone Preview and Quick Look keep a cache of each drawn shape that a later slide's shape can reuse, and it changes from one opening to the next. No rewrite of the file stopped it in five variants; the first slide and pictures never bleed. Send the PDF or the plain `.pptx` to a phone. Evidence: `engineering/decisions/2026-11-01-icon-font.md` § 3.6. |
 | PPTX text isn't selectable/editable | By design for the plain `.pptx`: one picture per slide (`lib/export/pptx-export.js`), so it matches the PDF and needs no `soffice`/LibreOffice. For real text boxes, export with `--editable` (the Studio's Editable text switch runs the same capture); Calco writes each paragraph as a text box and keeps charts, diagrams and equations in the picture. See **`.odp` and `--editable` go through Calco** above. Don't work around it in Markdown. |

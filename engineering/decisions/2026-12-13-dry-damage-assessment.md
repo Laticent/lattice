@@ -13,7 +13,7 @@ summary: >
 # DRY damage assessment (2026-12-13)
 
 The owner, via the command center (event 5c1dbf2a): "i need a desk to do damage assessment. craft a plan to
-consolidate and create utilities and shared spine and shared components, etc to minimize duplication. We want
+consolidate and create utilities and shared spine and shared layouts, etc to minimize duplication. We want
 to be 100% DRY [...] i want to also understand potential savings in terms of bundle size, memory footprint and
 performance [...] i also want guards in place to ensure we continue to hold the line on DRY and prevent things
 like circular dependencies, tight coupling and low cohesion."
@@ -137,7 +137,7 @@ each embed their own copy of shared modules. Bundle composition belongs to ⚡ O
 - **Generated code** (`*.generated.*`, Segno grammars, `css-ref`, `html-ref`, `flowchart-row`). Written by a
   generator and checked by `build:check`, so the generator is the single source. Exclude it from the ratchet.
 - **Vendored bundles** (`lib/plugins/mermaid/vendor`). Third-party code we ship but do not write. Excluded since #4143.
-- **Per-component CSS that the style loader fetches alone.** Each component sheet must stand alone when loaded
+- **Per-layout CSS that the style loader fetches alone.** Each layout sheet must stand alone when loaded
   on demand. Shared rules can move to `lib/base` partials only where the loader always loads that partial too.
 - **Tests that spell out their setup.** A test should read on its own. Copied setup with no logic is fine;
   copied fixtures and helpers are not.

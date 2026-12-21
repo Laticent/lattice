@@ -62,12 +62,12 @@ If either spike fails its acceptance bar, we learn it in week one, not at the en
 
 The author linter (`lib/authoring/lint.js`) is exactly the right shape — a pure
 `lintText(source)` built for the no-Chromium edit→check loop — **but** it
-`require('../components')`, which loads component manifests off the filesystem, so
+`require('../components')`, which loads layout manifests off the filesystem, so
 it cannot be imported as-is in the browser.
 
 **Decision: refactor `lintText` to accept the prebuilt catalog rather than reach
 into `lib/layouts`.** `dist/docs/layouts.json` already ships as the machine
-catalog (component names, modifiers, card-style/split/statement-OL membership —
+catalog (layout names, modifiers, card-style/split/statement-OL membership —
 everything the rules need). Thread that data in as an argument (or a small
 injected resolver) so `lintText(source, catalog)` is dependency-free and bundles
 clean. Fallback if the data shape doesn't cover a rule: esbuild a `lib/authoring`
@@ -154,7 +154,7 @@ risk-driven.
   *what · who · the one outcome*, then keyword-matches `layouts.json` to
   propose a starter outline and scaffolds on approval.
 - **Reuses:** `lib/authoring/lint.js` (post-pre-work), `dist/docs/layouts.json`,
-  the component skeletons.
+  the layout skeletons.
 - **Kills:** "does the Architect panel + quick-action plumbing work with **no
   model**?" — the templated floor *is* Phase 1's assistant.
 - **Acceptance:** editing a deck surfaces live findings; clicking a quick action
@@ -165,12 +165,12 @@ risk-driven.
 
 - **Build/deploy already accommodates this.** `.github/workflows/docs.yml`
   deploys on `docs/**`, `dist/**`, `palettes/**`, `lib/**`, `marp.config.js`;
-  `docs/scripts/sync-playground-assets.mjs` stages the engine + themes into
+  `docs/scripts/sync-playground-assets.mjs` stages the engine + palettes into
   `public/playground/` at build time. A new route — plus a staged linter bundle if
   the esbuild fallback is taken — rides this with **no CI changes**.
 - **Deps land in `docs/package.json` only** (`idb` or `dexie`, `pptxgenjs`) — not
   the engine package, so the npm tarball stays lean (proposal §7).
-- **Engine gates are untouched.** Phase 1 adds no component CSS, no transformer,
+- **Engine gates are untouched.** Phase 1 adds no layout CSS, no transformer,
   no render path; the only non-`docs/` change is the linter data-injection
   refactor. So `check:ownership` and the three-renderer parity gate don't move,
   and the 334-test unit suite + integration tier are unaffected (the linter

@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: The Studio's lint hover popup was the last surface still wearing `@codemirror/lint`'s stock chrome — a 5px `#d11`/`orange` rail and a `#444` button — because `editor-theme.ts` themed the shared `.cm-tooltip` shell but never its interior. Three independent design tracks were judged and the human picked "Finding Card, in place": the Coach panel's meta/message/action rhythm reproduced by CSS-grid placement over the package's fixed DOM, with severity carried on glyph shape and word as well as color so the `a11y-*` palettes still separate it. Landing it uncovered three latent defects, all fixed here — the Studio and Playground each dressed the same lint DOM independently (now one shared `docs/src/lib/lint-theme.js`); `--db-sev-error`/`--db-sev-warning` were referenced in eight declarations across four groups and DEFINED NOWHERE, so hex fallbacks won on all 36 palette x mode rows and severity never tracked the theme (now `--fail`/`--warn`); and recessive ink was bare `--text-muted`, which measures 2.47:1 on magnolia light and 2.64:1 on cuoio light (now mixed 55% into `--text-body`, lifting all 36 rows past 3:1). It also uncovered a trap worth knowing: a CodeMirror theme object compiles in KEY ORDER, so an `@media (pointer: coarse)` block placed above the base rules loses to them at equal specificity — the fix pill measured 28px instead of 44px under a matching coarse-pointer media query until the block moved last, and nothing but a coarse-pointer context catches it. A maker-checker pass then caught a regression this change had CREATED: deleting the Playground's global lint block dropped the fill from its GUTTER-marker tooltip (a second @codemirror/lint path, where `.cm-tooltip` sits on the `<ul>` itself rather than a HoverTooltipHost wrapper), and exposed that the Playground never themed `.cm-tooltip` at all — its popup was CodeMirror's base `#f5f5f5` on every palette and in dark mode, 1.32:1. Fixed by sharing `tooltipShell` too; the original verification had missed it by driving only the hover path and by asserting the shell color with a check that could not fail. Now verified on the built site across Studio and Playground x light/dark x 1440/820/390, on BOTH tooltip paths, comparing the shell against the palette's --bg. The 44px touch target is confirmed via a genuinely-matching coarse-pointer media query; tap-to-open/dismiss was observed under EMULATION only and is not claimed as verified. iOS Safari is UNVERIFIED.
+summary: The Studio's lint hover popup was the last surface still wearing `@codemirror/lint`'s stock chrome — a 5px `#d11`/`orange` rail and a `#444` button — because `editor-theme.ts` themed the shared `.cm-tooltip` shell but never its interior. Three independent design tracks were judged and the human picked "Finding Card, in place": the Coach panel's meta/message/action rhythm reproduced by CSS-grid placement over the package's fixed DOM, with severity carried on glyph shape and word as well as color so the `a11y-*` palettes still separate it. Landing it uncovered three latent defects, all fixed here — the Studio and Playground each dressed the same lint DOM independently (now one shared `docs/src/lib/lint-theme.js`); `--db-sev-error`/`--db-sev-warning` were referenced in eight declarations across four groups and DEFINED NOWHERE, so hex fallbacks won on all 36 palette x mode rows and severity never tracked the palette (now `--fail`/`--warn`); and recessive ink was bare `--text-muted`, which measures 2.47:1 on magnolia light and 2.64:1 on cuoio light (now mixed 55% into `--text-body`, lifting all 36 rows past 3:1). It also uncovered a trap worth knowing: a CodeMirror theme object compiles in KEY ORDER, so an `@media (pointer: coarse)` block placed above the base rules loses to them at equal specificity — the fix pill measured 28px instead of 44px under a matching coarse-pointer media query until the block moved last, and nothing but a coarse-pointer context catches it. A maker-checker pass then caught a regression this change had CREATED: deleting the Playground's global lint block dropped the fill from its GUTTER-marker tooltip (a second @codemirror/lint path, where `.cm-tooltip` sits on the `<ul>` itself rather than a HoverTooltipHost wrapper), and exposed that the Playground never themed `.cm-tooltip` at all — its popup was CodeMirror's base `#f5f5f5` on every palette and in dark mode, 1.32:1. Fixed by sharing `tooltipShell` too; the original verification had missed it by driving only the hover path and by asserting the shell color with a check that could not fail. Now verified on the built site across Studio and Playground x light/dark x 1440/820/390, on BOTH tooltip paths, comparing the shell against the palette's --bg. The 44px touch target is confirmed via a genuinely-matching coarse-pointer media query; tap-to-open/dismiss was observed under EMULATION only and is not claimed as verified. iOS Safari is UNVERIFIED.
 ---
 
 # The lint popup is the Coach finding card, rendered in place
@@ -25,7 +25,7 @@ Underneath that were three defects nobody had noticed:
    Playground referenced them in eight declarations across four groups — the squiggle,
    the gutter disc, the lint panel's rails, and the tooltip's own left rail in the
    global `TOOLTIP_CSS`. Their `#c0392b` / `#b8860b` fallbacks therefore won on all 36
-   palette × mode rows: the severity colors never tracked the theme at all, despite a
+   palette × mode rows: the severity colors never tracked the palette at all, despite a
    changelog entry claiming they were "token-first off `--fail`/`--warn`".
 3. **Recessive ink below 3:1.** Bare `--text-muted` measures 2.47:1 against `--bg` on
    magnolia light and 2.64:1 on cuoio light.
@@ -50,7 +50,7 @@ which is what lets 0..n buttons land cleanly.
 
 The card styles only the popup's **interior** and lets `.cm-tooltip` — the shell it
 shares with the autocomplete popup — carry the fill, so the two cannot drift apart. That
-only works if every surface themes that shell, and one did not: `tooltipShell` is now
+only works if every surface palettes that shell, and one did not: `tooltipShell` is now
 exported from the same module and spread by both. See "The shell that only one surface
 had" below.
 
@@ -114,7 +114,7 @@ on iOS Safari". The installed `@codemirror/view` disagrees: `tooltipPlugin.creat
 falls back to `this.container = this.view.dom` whenever no `parent` is configured, and
 nothing in `docs/src` configures one. Measured on the built site, `.cm-tooltip-lint` is a
 descendant of `.cm-editor` on every case tested. Scoped theming reaches it, which is why
-this lands as a theme object and not a global sheet. The autocomplete popup's global
+this lands as a palette object and not a global sheet. The autocomplete popup's global
 duplication was left alone — a separate surface with its own history.
 
 ## The assumption this rests on, and the gate that now holds it
@@ -125,7 +125,7 @@ internals with no stability contract — and `@codemirror/lint` is pinned `^6.9.
 inside dependabot's `routine` group, which **auto-merges minor and patch bumps
 unattended once CI is green**.
 
-Every other assertion about this design reads the exported theme *object*, which
+Every other assertion about this design reads the exported palette *object*, which
 stays perfectly valid while the DOM underneath it moves. So the failure path was:
 minor bump → grouped → CI green → auto-merged → the grid addresses elements that are
 no longer siblings → the popup renders as overlapping text, and nothing tells us.
@@ -166,7 +166,7 @@ import, so the kinship is code rather than prose.
 ## What centralizing cost
 
 `editorTheme` has **three** consumers, not two: `Editor.tsx`, `playground/editor.js`,
-and `CodeField.tsx` — the Component studio's CSS / skeleton / manifest boxes, which
+and `CodeField.tsx` — the Layout studio's CSS / skeleton / manifest boxes, which
 deliberately install no linter. `CodeField` therefore inherits ~40 lint selectors it
 can never match. Inert, but the module header says so rather than claiming two.
 

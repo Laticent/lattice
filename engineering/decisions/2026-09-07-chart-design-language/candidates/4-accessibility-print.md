@@ -20,7 +20,7 @@ Everything below is a consequence of two rules. Both are measurable, both key on
 >
 > **Law 2 — Self-range budget.** A mark may not spend more of a channel *on itself* than the channel has left to separate it from its neighbor. Measured in OKLab on the resolved paint by `tools/chart-mark-separation.js`. The law is the **ratio**; the shipped budget is a conservative implementation of it — **0 for a mark whose color is load-bearing, 0.06 for a mark whose color is redundant.**
 
-**Why the load-bearing budget is 0 and not "whatever the ratio allows."** A ramp is authored once and resolved thirteen times. The separation it must stay under is a property of the *theme* — cuoio's adjacent gaps run 0.017–0.095, onyx's are narrower by construction — so a ramp span that passes the ratio on the palette its author was looking at fails on the next one, silently, in someone else's deck. The ratio is the law because it is the truth; 0 is the budget because it is the only span that is safe on a palette nobody has written yet.
+**Why the load-bearing budget is 0 and not "whatever the ratio allows."** A ramp is authored once and resolved thirteen times. The separation it must stay under is a property of the *palette* — cuoio's adjacent gaps run 0.017–0.095, onyx's are narrower by construction — so a ramp span that passes the ratio on the palette its author was looking at fails on the next one, silently, in someone else's deck. The ratio is the law because it is the truth; 0 is the budget because it is the only span that is safe on a palette nobody has written yet.
 
 Law 1 is the answer to the non-color channel, the key model, and half of furniture. Law 2 is the answer to gradients — and it kills more of them than the brief expected.
 
@@ -48,14 +48,14 @@ So the dome verdicts below stand as measured, and the wash verdicts need two mor
 
 The measured rows, on a four-series grouped bar I authored — the one live case where a wash-bearing member spends the categorical cycle — across three themes:
 
-| deck / theme / condition | verdict (worst-case pairing) | self-range | nearest separation | ratio |
+| deck / palette / condition | verdict (worst-case pairing) | self-range | nearest separation | ratio |
 |---|---|---|---|---|
 | grouped bar · **cuoio** · achromatopsia | **SWAMPED** | 0.071 | 0.003 | **24×** |
 | grouped bar · **onyx** · achromatopsia | **SWAMPED** | 0.099 | 0.022 | **4.5×** |
 | grouped bar · **indaco** · deuteranopia | **SWAMPED** | 0.095 | 0.007 | **13.6×** |
 | grouped bar · a11y-achromatopsia | textured | — | — | color not load-bearing |
 
-The onyx row does to the wash exactly what the brief's onyx row did to the dome: on the one theme whose whole identity is *categories differ by value, not hue*, the wash spends 4.5× more value on one bar's own shading than the palette has between two bars.
+The onyx row does to the wash exactly what the brief's onyx row did to the dome: on the one palette whose whole identity is *categories differ by value, not hue*, the wash spends 4.5× more value on one bar's own shading than the palette has between two bars.
 
 **And the wash's problem is not only pairing-dependent.** Resolving cuoio's eight chart hues through the canonical recipe with full color vision, no simulation:
 
@@ -79,13 +79,13 @@ A normally-sighted reader on cuoio, on a light canvas, gets a wash whose own sha
 
 The brief says twelve members have no non-color channel and calls that a coverage gap. It is a coverage gap on **two axes**, and the second is the larger one.
 
-| theme + mode | members that lose the categorical read (of 21) |
+| palette + mode | members that lose the categorical read (of 21) |
 |---|---|
 | a11y-achromatopsia, seen as achromatopsia | **3** — kanban, matrix-grid, quadrant |
 | cuoio, seen as achromatopsia | **9** — funnel, kanban, line, matrix-grid, piechart, quadrant, radar, slope, stacked-bar |
 | cuoio + `color-mode: print`, seen as achromatopsia | **3** — the same three |
 
-Nine of twenty-one members collapse on the shipped default theme, and the same nine are fine the moment either the a11y theme or the print band is selected. The channel exists; it is bound to the **author's choice of theme**, and the reader's vision is not the author's to choose. That asymmetry is the structural defect, and it is why "add texture to six members" is the wrong shape of fix.
+Nine of twenty-one members collapse on the shipped default palette, and the same nine are fine the moment either the a11y palette or the print band is selected. The channel exists; it is bound to the **author's choice of palette**, and the reader's vision is not the author's to choose. That asymmetry is the structural defect, and it is why "add texture to six members" is the wrong shape of fix.
 
 **A correction to the census's textured-member list.** Re-derived from the stylesheets rather than from the census row: `palettes/a11y-base.css` textures piechart `.wedge`, funnel `.funnel-band`, bar `.bar-mark[data-cat]`, stacked-bar `.sbar-seg[data-cat]`, line `.line-area`/`.line-band[data-cat]`, scatter's three mark classes, waterfall `.waterfall-bar[data-s]`, and `.chart-key-swatch[data-cat]`. **There is no radar texture rule.** Radar's non-color channel today is its per-series dash pattern, not a fill texture, and the census row that counts it as textured is wrong.
 
@@ -130,7 +130,7 @@ The non-color channel is not one channel. It is a preference order, and texture 
 
 **Two rungs carry a precondition, and both are load-bearing.**
 
-- **Rung 3 is unavailable when the palette is value-led.** On onyx, value *is* the color channel — categories differ by value, not hue, and that is the whole reason onyx survives without chroma. A member assigned rung 3 on onyx has one channel wearing two names, and Law 1 is not satisfied. So: **rung 3 requires that `--chart-cat-N-hue` slots differ by hue.** Where they do not, fall through to rung 4, then 5. A theme declares which it is; onyx, concrete and the a11y palettes are value-led, cuoio and indaco are hue-led.
+- **Rung 3 is unavailable when the palette is value-led.** On onyx, value *is* the color channel — categories differ by value, not hue, and that is the whole reason onyx survives without chroma. A member assigned rung 3 on onyx has one channel wearing two names, and Law 1 is not satisfied. So: **rung 3 requires that `--chart-cat-N-hue` slots differ by hue.** Where they do not, fall through to rung 4, then 5. A palette declares which it is; onyx, concrete and the a11y palettes are value-led, cuoio and indaco are hue-led.
 - **Rung 5 is unavailable on small marks.** Tile geometry is fixed at 8×8 user units in the emitted `<pattern>` (see Q8), so a 9-unit scatter dot gets roughly one tile and reads as noise. **Marks under ~16 viewBox units fall through to rung 4** — marker glyph or outline weight — which is a channel they already have. This is a real unsolved constraint, not a token.
 
 **The assignment rule, keyed on data shape.** Walk the ladder top-down and take the first rung the mark set supports *and* whose preconditions hold:
@@ -197,7 +197,7 @@ against a mutual status floor of 0.12 (the `chart-contrast` contract) and measur
 
 **And the strength is not one number — the keying variable is whether a label sits ON the mark.** The earlier draft's single `--chart-fill-flat` was contradicted by the first member you check: `funnel` already paints 82% with its reason recorded in `funnel.styles.css` — *"Labels + values sit on the canvas, never on a band"* — so a one-strength rule would either lighten funnel for nothing or be broken on arrival. Two tokens, split on the real predicate:
 
-- **`--chart-fill-flat-labeled`** — a mark that can carry text. Bound by AA, **with headroom**: target ~5.5:1, not the 4.5 floor. On cuoio that is **48% light / ~62% dark**, not 58/74. Parking thirteen themes exactly on a gated floor leaves zero variance for a re-tuned ink or a curated hue, and the first theme that drifts fails the gate.
+- **`--chart-fill-flat-labeled`** — a mark that can carry text. Bound by AA, **with headroom**: target ~5.5:1, not the 4.5 floor. On cuoio that is **48% light / ~62% dark**, not 58/74. Parking thirteen palettes exactly on a gated floor leaves zero variance for a re-tuned ink or a curated hue, and the first palette that drifts fails the gate.
 - **`--chart-fill-flat-bare`** — a mark that never carries text on itself (funnel bands, stacked-bar segments whose labels are external, map regions). No text-on-fill constraint; deeper is better for separation. Cuoio's measured **82% / 88%** stands, which is why funnel genuinely does not move.
 
 **And say plainly what happens to `--chart-cat-N-fill`.** The two new tokens **supersede** it for member fills: `--chart-cat-N-fill` stays as the compatibility alias, redefined as `--chart-fill-flat-labeled` applied to slot N, so `chart-contrast.test.js`'s `TEXT_ON_FILL` loop keeps gating the thing that actually ships. `chart-contrast.test.js` additionally gains a loop over `--chart-fill-flat-bare` asserting `SLOT_DISTINCT` only (no text constraint) — otherwise the language's central numbers are ungated, which is the failure mode the 82% literal already demonstrates (§1.4).
@@ -307,7 +307,7 @@ latt-chart-ov-light-1..8   currentColor field + light ink geometry   (for dark  
 
 They are **appended** to `TEXTURE_SETS`, which the table's docblock says is the documented-safe operation because emission order is byte-locked. Ink geometry stays literal hex — page-level defs, zero token resolution — the exact constraint `accessibility-textures.js` documents after the all-black-pie regression on real iOS Safari. `currentColor` is the one inherited value that resolves at the *reference* site rather than the def site, which is why it is available here and `var()` is not; **this is UNVERIFIED on iOS Safari** and is called out again in §6. Polarity picks through `light-dark()` in a CSS rule with a literal presentation-attribute fallback — the graceful-degradation shape `schemeAwarePatternSet` already ships — plus pinned selectors for per-slide `_class: dark`, in lockstep with onyx's, which `texture-polarity.test.js` holds.
 
-**(b) The chart family adopts the *existing* universal token channel — it does not fork one.** Today `--cat-N-texture` is consumed by `lib/integrations/mermaid/mermaid.css`, **and also by `lib/runtime/index.js` (`lookForSection` probes `--cat-1-texture` to decide a slide's diagram look), retargeted by the runtime's onyx prefix rewrite, and listed as load-bearing in `lib/palette/serialize.js`.** A parallel `--chart-cat-N-texture` family would leave a theme that sets only the chart variant classified as non-textured by the runtime, and two token families for one concept is the shape HARD RULE #1 exists to prevent. So the chart family paints through the channel that already exists:
+**(b) The chart family adopts the *existing* universal token channel — it does not fork one.** Today `--cat-N-texture` is consumed by `lib/integrations/mermaid/mermaid.css`, **and also by `lib/runtime/index.js` (`lookForSection` probes `--cat-1-texture` to decide a slide's diagram look), retargeted by the runtime's onyx prefix rewrite, and listed as load-bearing in `lib/palette/serialize.js`.** A parallel `--chart-cat-N-texture` family would leave a palette that sets only the chart variant classified as non-textured by the runtime, and two token families for one concept is the shape HARD RULE #1 exists to prevent. So the chart family paints through the channel that already exists:
 
 ```css
 fill: var(--cat-1-texture, var(--chart-cat-1-fill));
@@ -317,11 +317,11 @@ It is also **12 slots wide against the chart palette's 8**, which closes the cen
 
 **Two canonical rule shapes, not one.** Categorical marks resolve `var(--cat-N-texture, …)` by slot. **Semantic marks resolve by meaning** — `waterfall`'s `data-s` maps up / down / total onto slots 1 / 3 / 5, and a per-mark-class categorical rule cannot say that. Both shapes are written into the family stylesheet; a member declares which it uses.
 
-A theme then opts in with **the eight (or twelve) declarations it already writes**, exactly as `onyx`, `concrete`, `a11y-base` and `section.print` do. That is what makes the channel universal: not "always on", but *reachable from every theme with one edit, and impossible for a new member to miss*, because the member paints the token rather than waiting for two other files to learn its class names.
+A palette then opts in with **the eight (or twelve) declarations it already writes**, exactly as `onyx`, `concrete`, `a11y-base` and `section.print` do. That is what makes the channel universal: not "always on", but *reachable from every palette with one edit, and impossible for a new member to miss*, because the member paints the token rather than waiting for two other files to learn its class names.
 
 **(c) The precondition is a hook every categorical mark emits.** `bar`, `stacked-bar`, `line`, `scatter`, `bullet` and `waterfall` already carry `data-cat` / `data-series` / `data-s`, and the legend swatches mirror `data-cat`. `piechart` and `funnel` are still matched by `:nth-of-type(6n+k)`, and `quadrant`, `map`, `matrix-grid`, `kanban` and `word-cloud` carry no slot attribute at all. Make it a family contract: **every categorical mark carries `data-cat`, every stroked series carries `data-series`, every semantic mark carries `data-s`, and every key row mirrors the same attribute.** This is the convention the seven cartesian members already landed with, and it is why their coverage is ten rules instead of seventy.
 
-**(d) Universality is guaranteed by a gate, not by always-on hatching.** I considered firing a faint overlay on every theme whenever a mark set exceeds five color-alone slots, and rejected it: it changes the bytes of every brand deck to defend a case that can be caught at authoring time, and a hatch nobody asked for on a boardroom pie is exactly the "it looks accessible" tax that gets a11y work switched off. Instead:
+**(d) Universality is guaranteed by a gate, not by always-on hatching.** I considered firing a faint overlay on every palette whenever a mark set exceeds five color-alone slots, and rejected it: it changes the bytes of every brand deck to defend a case that can be caught at authoring time, and a hatch nobody asked for on a boardroom pie is exactly the "it looks accessible" tax that gets a11y work switched off. Instead:
 
 > **`node tools/chart-mark-separation.js --strict` joins `build:check`**, over `chart.gallery.md`, `examples/**`, **and `tools/build-stress-deck.js --bucket chart`**, on `a11y-achromatopsia` and on each brand exemplar's print band.
 
@@ -341,7 +341,7 @@ The author's fix menu when it fires is the ladder, in order: fewer categories, d
 
 | token | what it governs | replaces |
 |---|---|---|
-| `--chart-fill-flat-labeled` | the flat categorical fill strength for a mark that carries text on itself — `light-dark(48%, 62%)` on cuoio's measurement, ~5.5:1 target with headroom, per-theme curated | the categorical use of the four wash constants; `--chart-cat-N-fill` is redefined as this applied to slot N, so `chart-contrast.test.js` keeps gating it |
+| `--chart-fill-flat-labeled` | the flat categorical fill strength for a mark that carries text on itself — `light-dark(48%, 62%)` on cuoio's measurement, ~5.5:1 target with headroom, per-palette curated | the categorical use of the four wash constants; `--chart-cat-N-fill` is redefined as this applied to slot N, so `chart-contrast.test.js` keeps gating it |
 | `--chart-fill-flat-bare` | the flat strength for a mark that never carries text — `light-dark(82%, 88%)` on cuoio. No text-on-fill constraint, so it goes as deep as separation wants | `stacked-bar`'s hard-coded 82% literal (§1.4), and it ratifies `funnel`'s existing 82% rather than lightening it |
 | `--chart-sheen` | the **one** permitted ramp span for a redundantly-encoded mark, as a delta on the flat strength. A single governed number instead of a top/bottom pair per canvas — so the self-range is a value you can gate, not one you have to derive from four | `--chart-fill-top-l`, `--chart-fill-top-d`, `--chart-fill-bottom-l`, `--chart-fill-bottom-d` (**retired**) |
 
@@ -403,7 +403,7 @@ The author's fix menu when it fires is the ladder, in order: fewer categories, d
 - **`quadrant` loses its four-color zone wash**, which is the loudest thing on that slide today. Some readers will call that a downgrade. It is the change the brief asks for and the change the numbers demand, and it should go to review as a before/after pair rather than as an assertion.
 - **`radar` loses its dimensional read.** Flat translucent overlays are less pretty. The stroke, the dash and the polar web still carry the figure.
 - **Labeled marks get *lighter*, not darker** (24% → 48%), and bare marks stay deep. If a rendered review says a labeled mark goes weak, the lever is `--chart-fill-edge`, not the fill — a stronger edge at the same fill.
-- **Both flat strengths must be re-derived per theme**, not copied from cuoio's 48/62 and 82/88. The recipe is mechanical — deepest mix keeping `--text-heading` on the fill at ≥5.5:1 for `-labeled`, deepest mix keeping adjacent separation improving for `-bare` — and it belongs in `tools/derive-chart-cat-ink.js`'s neighborhood as two generated values, not hand-tuned thirteen times.
+- **Both flat strengths must be re-derived per palette**, not copied from cuoio's 48/62 and 82/88. The recipe is mechanical — deepest mix keeping `--text-heading` on the fill at ≥5.5:1 for `-labeled`, deepest mix keeping adjacent separation improving for `-bare` — and it belongs in `tools/derive-chart-cat-ink.js`'s neighborhood as two generated values, not hand-tuned thirteen times.
 
 ---
 
@@ -414,7 +414,7 @@ Per HARD RULE #23, each of these is **UNVERIFIED** and named rather than assumed
 - **The wash at matched vertical pairing.** §1.1's 24× / 4.5× / 13.6× ratios are worst-case-pairing numbers from the current tool. The de-synchronization argument that carries the verdict is reasoning, not a measurement; the `--pairing matched` mode does not exist yet.
 - **`map highlight`** — no gallery slide exists, so it was never measured. Its uncovered verdict is read from `map.transform.js` (`(i % CAT_SLOTS) + 1`, `CAT_SLOTS = 6`), not from a render. Add the slide first.
 - **The `.cart-*` rendered type floor** at narrow stage widths. The role sizes are viewBox user units with no `max(--chart-text-min, …)` guard; I reasoned that they shrink with the plot box and did not measure it.
-- **The 48/62 and 82/88 flat strengths on the other twelve themes.** Measured on cuoio only, by the stated method. The 48% row in Q1's table is interpolated between measured 29% and 58% rows, not measured directly.
+- **The 48/62 and 82/88 flat strengths on the other twelve palettes.** Measured on cuoio only, by the stated method. The 48% row in Q1's table is interpolated between measured 29% and 58% rows, not measured directly.
 - **`currentColor` inside a page-level `<pattern>` def, on any engine.** The whole hue-preserving mechanism rests on it resolving at the reference site. Chromium is the only engine reachable here and I did not test it even there; **real iOS Safari is unreachable**, and this is the same class of constraint that produced the all-black-pie regression.
 - **PPTX rendering of any rung-5 pattern.** Not attempted. §4 marks it as the largest exposure in the design.
 - **Nothing in this document has been rendered.** It is a spec, measured against the current tree with the repo's own tools; no pixel has moved.

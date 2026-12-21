@@ -7,7 +7,7 @@ summary: lib/ was one 13-part import loop and the docs site a 5-part one; both a
 
 **The answer.** Lattice looked like many parts but behaved as two lumps. Eleven `lib/` folders,
 plus two plugins, could each reach every other through imports. The docs site's shared library,
-UI kit, playground, components and Studio did the same. A loop like that has no bottom: nothing in
+UI kit, playground, layouts and Studio did the same. A loop like that has no bottom: nothing in
 it can be built, tested, versioned or moved on its own, which is why `lib/` could not be released
 in pieces. About 20 import lines held each loop together (21 in `lib/`, 23 in the site, on the
 tool's first run). Each now points down a layer, and `build:check` fails on a new loop, a new upward import or a broken
@@ -83,7 +83,7 @@ other part.
 | 5 | `lib/engine` | assembles the render pipeline |
 | 6 | `lib/authoring`, `cli`, `concepts`, `diagnostics`, `export`, `playground`, `runtime` | what uses the engine |
 | 7 | `lattice.js` | the command line |
-| 9–16 | site: bundles, `docs/src/lib` and styles, `ui`, `playground`, components, Studio, Craft lab, pages | the docs site, on top of the engine |
+| 9–16 | site: bundles, `docs/src/lib` and styles, `ui`, `playground`, layouts, Studio, Craft lab, pages | the docs site, on top of the engine |
 | 20 | `tools/` | build and gate scripts, which may import anything |
 
 ## 4. What moved in `lib/`
@@ -101,7 +101,7 @@ real inversions.
   format alone, on layer 3.
 - **Into `lib/engine`**: `structural-split.js`. Only the CLI and the playground call it, and it
   runs the masthead transform, which sits on layer 3.
-- **A new `lib/core/list-shapes.js`**: the component catalog imported ten pure list-shape
+- **A new `lib/core/list-shapes.js`**: the layout catalog imported ten pure list-shape
   detectors from the linter, and the linter imported the catalog. The detectors moved below both.
   `lint-core.js` re-exports them unchanged, so every lint rule still lives there (HARD RULE #7).
 

@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * Generate per-component documentation + gallery decks from manifests.
+ * Generate per-layout documentation + gallery decks from manifests.
  *
- * For each component in lib/layouts/<name>/manifest.json, emits two
+ * For each layout in lib/layouts/<name>/manifest.json, emits two
  * sibling files in the same folder:
  *
  *   <name>.docs.md      — prose reference: when/why, slots, variants,
- *                         anti-patterns, related components.
+ *                         anti-patterns, related layouts.
  *   <name>.gallery.md   — Marp deck: title + default-appearance +
  *                         one slide per variant + anti-patterns +
  *                         closing. Rendered to <name>.gallery.pdf by
@@ -18,13 +18,13 @@
  *
  * A manifest qualifies as "enriched" for the docs/gallery pipeline
  * when it carries at least one of: sample, whenToUse, antiPatterns,
- * related, variantDocs. Components without any enriched fields are
+ * related, variantDocs. Layouts without any enriched fields are
  * skipped (so the script can run cleanly during the Phase 2 migration
- * before every component is migrated).
+ * before every layout is migrated).
  *
  * Usage:
  *   node tools/build-layout-docs.js                    # build all
- *   node tools/build-layout-docs.js --only cards-grid  # one component
+ *   node tools/build-layout-docs.js --only cards-grid  # one layout
  *   node tools/build-layout-docs.js --check            # CI gate
  *   node tools/build-layout-docs.js --list             # list enriched
  *
@@ -35,7 +35,7 @@
  */
 
 const { describeMatch: describeRaw } = require('../lib/authoring/slot-contract-pack');
-// The page says what an author writes. On a component with a list contract (`lists`) either list
+// The page says what an author writes. On a layout with a list contract (`lists`) either list
 // marker works (the engine renders it as the contract says, lib/core/list-contract.js), so a list
 // slot reads "a list" rather than naming the element the engine rewrites it to — the same relaxing
 // tools/build-stage-catalog.js does before it packs the `slot-contract` lint table.
@@ -55,9 +55,9 @@ const MODIFIER_EFFECTS = require('../lib/core/modifier-effects.generated.json');
 const ROOT = path.join(__dirname, '..');
 const LAYOUTS_DIR = path.join(ROOT, 'lib', 'layouts');
 
-// component name → bucket, for resolving cross-bucket related-component
-// links. Components are bucket-nested (lib/layouts/<bucket>/<name>/), so a
-// related link from one component to another in a different bucket must route
+// layout name → bucket, for resolving cross-bucket related-component
+// links. Layouts are bucket-nested (lib/layouts/<bucket>/<name>/), so a
+// related link from one layout to another in a different bucket must route
 // up to lib/layouts/ and back down. Memoized; the portal's rewriteLinks
 // collapses these back to in-page anchors.
 let _nameToBucket = null;
@@ -71,11 +71,11 @@ function bucketOf(name) {
 // Anatomy ASCII blocks are resolved from the canonical catalog
 // (tools/ascii-preview.py) via the shared loader in tools/anatomy-catalog.js,
 // so the .docs.md reference, the aggregate layouts.md, and the docs-site
-// component pages all render the same block from one source.
+// layout pages all render the same block from one source.
 
 /**
  * True when the manifest has any of the prose fields the generator
- * needs. Lets the script tolerate not-yet-migrated components without
+ * needs. Lets the script tolerate not-yet-migrated layouts without
  * failing the bulk run.
  */
 function isEnriched(m) {
@@ -148,7 +148,7 @@ function bulletLine(s) {
  *      variant decision rule (from variantDecisionRule[]), common mistakes
  *      (from commonMistakes[]), data shape guidance (from
  *      dataShapeGuidance[]) — the machine-actionable block, front-loaded so
- *      an agent authoring a slide of this component doesn't have to wade
+ *      an agent authoring a slide of this layout doesn't have to wade
  *      through narrative prose to find it. Whole section omitted when the
  *      manifest carries none of its inputs.
  *   5. When to use (from the titled whenToUse[] entries)
@@ -157,7 +157,7 @@ function bulletLine(s) {
  *   8. Anatomy (from anatomy, if present)
  *   9. Variants (from variantDocs{}, layout-specific only)
  *   10. Universal modifiers pointer (always)
- *   11. Related components (from related[])
+ *   11. Related layouts (from related[])
  *   12. Demo pointer (always)
  */
 // ── renderDocs sections ──────────────────────────────────────────────────
@@ -190,19 +190,19 @@ function emitDocsHeader(m, lines) {
 /**
  * The machine-actionable contract: budgets, slots, and (where declared)
  * the three agent-contract fields (variantDecisionRule, commonMistakes,
- * dataShapeGuidance — manifest.schema.json). Almost every component
+ * dataShapeGuidance — manifest.schema.json). Almost every layout
  * declares `slots`, so this section appears for nearly all of them —
  * it only emits nothing on the rare manifest with none of capacity,
- * density, slots, or the three new fields. For the 54 components not
+ * density, slots, or the three new fields. For the 54 layouts not
  * yet backfilled with the new fields, the section still appears (with
  * just budgets/slots); their docs.md changes only in WHERE that content
  * sits, not what it says — the three-subsection difference is limited
- * to the pilot components that declare the new fields.
+ * to the pilot layouts that declare the new fields.
  */
 /**
- * The capacity block to DOCUMENT, for a component that declares one.
+ * The capacity block to DOCUMENT, for a layout that declares one.
  *
- * Four components carry their budget only as per-family numbers under
+ * Four layouts carry their budget only as per-family numbers under
  * `adapt.capacity.<family>` and no flat `capacity` block, so the docs generator —
  * which only ever read the flat block — printed no capacity for them at all. For
  * `kpi` and `list` that is a real gap: `lib/authoring/lint.js` lifts the same
@@ -235,7 +235,7 @@ function capacityBlock(m) {
  * A manifest note, cleaned for a sentence the caller finishes with its own period.
  *
  * WHY BOTH SHAPES. The capacity branch used to drop `capacity.note` entirely while the
- * density branch printed its own, and all 23 components that declare a capacity block
+ * density branch printed its own, and all 23 layouts that declare a capacity block
  * author a note — so the shape of every limit reached `dist/docs/layouts.json` and never
  * the `.docs.md` a human (and HARD RULE #6) actually opens. The bare numbers are frequently
  * the smaller half of the truth: `team-profile` reads "~6 items (over 12 overflows)" flat
@@ -289,7 +289,7 @@ function terminated(t) {
 }
 
 /**
- * The component's budget per `venue:` (typography.md §7), from its manifest's `venueCapacity` —
+ * The layout's budget per `venue:` (typography.md §7), from its manifest's `venueCapacity` —
  * the same numbers lint-core reads through venue-capacity.generated.js, so the doc and
  * `lint:deck` cannot disagree. A manifest that says `none` prints its reason, so an absent
  * budget is stated rather than implied. Formatting lives in tools/lib/venue-capacity.js,
@@ -302,7 +302,7 @@ function projectionScaleLine(m, axis) {
 
 /**
  * The Agent contract's budget lines and slot facts, as Markdown strings: one source for the
- * `.docs.md` block below and the component page's static HTML
+ * `.docs.md` block below and the layout page's static HTML
  * (docs/src/pages/layouts/[bucket]/[name].astro). A search-backed agent reads only that
  * HTML (robots.txt keeps the Markdown copies out of search), so a fact only this file
  * printed never reached it (#3522, E2-S06). `null` when the manifest has none of them.
@@ -316,10 +316,10 @@ function agentContractFacts(m) {
     const esc = Array.isArray(c.escalateTo) && c.escalateTo.length ? ` — past that, ${c.escalateTo.join(' / ')}` : '';
     const at = family ? ` at a ${family} @size` : '';
     // When `soft` and `hard` are equal the crowd band `(soft, hard]` is EMPTY — the
-    // component never warns "crowded", it goes straight from fine to over. Printing
+    // layout never warns "crowded", it goes straight from fine to over. Printing
     // "crowds past 4, overflows past 4" describes a band nobody can occupy and reads
     // as if 4 were comfortable; say the one thing that is true instead. Eight
-    // components ship this configuration today, so this is a shared correction, not
+    // layouts ship this configuration today, so this is a shared correction, not
     // a kpi special case.
     const band = c.soft === c.hard ? `over ${c.hard} overflows` : `crowds past ${c.soft}, overflows past ${c.hard}`;
     budgets.push(`**Capacity** ~${sweet} ${axisNoun(c.axis, sweet)}${at} (${band})${esc}${noteSentence(c.note)}`);
@@ -478,7 +478,7 @@ function emitDocsVariants(m, lines) {
   const variantDocs = m.variantDocs || {};
   const variantKeys = Array.isArray(m.variants) ? m.variants.filter((v) => variantDocs[v]) : [];
   if (variantKeys.length) {
-    lines.push('## Variants (component-specific)');
+    lines.push('## Variants (layout-specific)');
     lines.push('');
     for (const v of variantKeys) {
       const vd = variantDocs[v];
@@ -577,7 +577,7 @@ function emitDocsVariants(m, lines) {
   // blanket "accepts all": a poster that rebuilds its slide has no heading or eyebrow for a heading modifier to act on.
   const inert = MODIFIER_EFFECTS.components[m.name]?.inert || [];
   const catalog = `[the base modifier reference](${linkFrom(m, BASE_REFERENCE)})`;
-  lines.push(`Universal modifiers (\`dark\`, \`compact\`, \`accent\`, state markers, treatments) compose onto this component's class. Every one, by group, is in ${catalog}, generated from \`lib/base/base.manifest.json\`.`);
+  lines.push(`Universal modifiers (\`dark\`, \`compact\`, \`accent\`, state markers, treatments) compose onto this layout's class. Every one, by group, is in ${catalog}, generated from \`lib/base/base.manifest.json\`.`);
   if (inert.length) {
     lines.push('');
     lines.push(`On this layout, modifiers that style the ${inert.map((s) => `**${s}**`).join(', ').replace(/, ([^,]*)$/, ' and $1')} have no effect: measured by \`npm run check:modifier-effects\` (\`lib/core/modifier-effects.generated.json\`).`);
@@ -586,8 +586,8 @@ function emitDocsVariants(m, lines) {
 }
 
 /**
- * A relative link from component `m`'s own docs.md to `target` (absolute), wherever the component lives.
- * Between two bucket components it keeps the canonical `../../<bucket>/<name>/<name>.docs.md` shape every
+ * A relative link from layout `m`'s own docs.md to `target` (absolute), wherever the layout lives.
+ * Between two bucket layouts it keeps the canonical `../../<bucket>/<name>/<name>.docs.md` shape every
  * shipped doc carries (a plain relative path would shorten a same-bucket link to `../<name>/…`); a plugin
  * kind on either end gets the real relative path.
  */
@@ -602,7 +602,7 @@ function linkFrom(m, target) {
 
 function emitDocsPointers(m, lines) {
   if (Array.isArray(m.related) && m.related.length) {
-    lines.push('## Related components');
+    lines.push('## Related layouts');
     lines.push('');
     for (const r of m.related) {
       const b = bucketOf(r.name);
@@ -635,22 +635,22 @@ function renderDocs(m) {
  *
  * Slide order:
  *   1. Title (dark bookend, no chrome)
- *   2. Default appearance (component's own layout with sample content)
- *   3..N+2. One slide per variant (component's layout + variant modifier)
+ *   2. Default appearance (layout's own layout with sample content)
+ *   3..N+2. One slide per variant (the layout + variant modifier)
  *   N+3. Anti-patterns (cards-stack meta-layout, one slide or more by antiPatternPages; omitted if none)
- *   N+4. Closing — related components (closing index, omitted if no related)
+ *   N+4. Closing — related layouts (closing index, omitted if no related)
  *
  * The anti-patterns slide uses `cards-stack` and the see-also
- * slide uses `closing index` as meta-layouts for documenting the component.
- * When the component being documented IS one of those, the dogfooding is
+ * slide uses `closing index` as meta-layouts for documenting the layout.
+ * When the layout being documented IS one of those, the dogfooding is
  * intentional.
  *
  * Page count derivable as expectedGallerySlideCount(m).
  */
 /**
- * Universal modifiers we showcase per component in the gallery. Each gets
- * one composition slide that re-uses the component's sample with the
- * modifier appended to the slide's class. Components opt out via
+ * Universal modifiers we showcase per layout in the gallery. Each gets
+ * one composition slide that re-uses the layout's sample with the
+ * modifier appended to the slide's class. Layouts opt out via
  * manifest.excludes (semi-universals) or by being unsuitable for the
  * modifier (e.g. layouts that already declare `dark` in their default
  * chrome — title, divider, closing — get no extra dark composition).
@@ -667,7 +667,7 @@ const COMPOSITION_MODIFIERS = ['dark', 'compact', 'accent'];
 const DARK_BY_DEFAULT = new Set(['title', 'divider', 'closing', 'topic']);
 
 /**
- * Compute the list of composition modifiers that apply to a component.
+ * Compute the list of composition modifiers that apply to a layout.
  * Returns the subset of COMPOSITION_MODIFIERS that:
  *   - the manifest doesn't list in `excludes`,
  *   - aren't already in `variants[]` (the variant slide demos it),
@@ -785,7 +785,7 @@ ${m.description}`,
     });
   }
 
-  // Composition slides — one per universal modifier the component accepts.
+  // Composition slides — one per universal modifier the layout accepts.
   for (const mod of compositionModifiersFor(m)) {
     const slide = renderCompositionSlide(m, mod);
     if (slide) {
@@ -811,7 +811,7 @@ ${m.description}`,
   if (Array.isArray(m.related) && m.related.length) {
     slides.push({
       kind: 'see-also',
-      caption: 'Related components.',
+      caption: 'Related layouts.',
       md: renderClosingSlide(m),
     });
   }
@@ -920,7 +920,7 @@ function renderAntiPatternsSlide(m, page = m.antiPatterns, index = 0, count = 1)
   const cols = Math.min(page.length, antiPatternColumns(Math.max(...page.map(antiPatternWords))));
   // `claim-hero` drops the masthead and footer bands, so the cards get that height: three across
   // clips near 94 words a card with it and near 58 without. The slide's heading still names the
-  // component, so the footer it hides carried nothing the reader needs.
+  // layout, so the footer it hides carried nothing the reader needs.
   const klass = `${cols === 3 ? 'cards-grid three' : 'cards-grid'} claim-hero`;
   return `${metaComment({ class: klass, footer: `Anti-patterns · ${m.name}${part}` })}
 
@@ -961,25 +961,25 @@ function renderClosingSlide(m) {
 
 ## See also.
 
-\`Related components\`
+\`Related layouts\`
 
 ${items}`;
 }
 
 /**
  * Page count the gallery is expected to produce. Used by the per-
- * component integration test to assert the renderer matches the
+ * layout integration test to assert the renderer matches the
  * manifest's declared variant count.
  */
 function expectedGallerySlideCount(m) {
   return galleryPlan(m).length;
 }
 
-// Resolve the on-disk directory for a component. Tolerates three shapes
+// Resolve the on-disk directory for a layout. Tolerates three shapes
 // during the Phase 3 migration: bucket-nested (preferred), flat per-
-// component, and the rare diagram-like collision where the component
+// layout, and the rare diagram-like collision where the layout
 // name matches a bucket name. The first existing path wins; if none
-// exist (a brand-new component being scaffolded), fall back to the
+// exist (a brand-new layout being scaffolded), fall back to the
 // bucket-nested shape.
 function layoutDir(m) {
   const bucket = manifestBucket(m);
@@ -1014,7 +1014,7 @@ function buildOne(m) {
   const docs = renderDocs(m);
   const a = writeIfChanged(paths.docs, docs);
   // Hand-authored gallery (galleryAuthored: true) — generator emits
-  // docs.md but leaves gallery.md alone. Used for components where
+  // docs.md but leaves gallery.md alone. Used for layouts where
   // variation lives in slide content, not modifier classes (e.g.
   // `diagram`'s per-Mermaid-type showcase).
   let b = { wrote: false, file: paths.gallery };
@@ -1064,7 +1064,7 @@ function renderBaseReference() {
     '',
     '# Base modifiers and registers — the reference',
     '',
-    'Every class word a slide accepts without a component declaring it, by group, and every front-matter register with the groups it stamps. `lattice lint` knows exactly these words: a word in none of them is an `unknown-class`. The explanations live in [base.docs.md](./base.docs.md) and [base.registers.docs.md](./base.registers.docs.md); this page is the list.',
+    'Every class word a slide accepts without a layout declaring it, by group, and every front-matter register with the groups it stamps. `lattice lint` knows exactly these words: a word in none of them is an `unknown-class`. The explanations live in [base.docs.md](./base.docs.md) and [base.registers.docs.md](./base.registers.docs.md); this page is the list.',
     '',
     '## Which kind of word is it',
     '',
@@ -1074,7 +1074,7 @@ function renderBaseReference() {
     '',
     '## Modifier groups',
     '',
-    'A group that **acts on** a surface is offered only after a component that has that surface (`lib/layouts/surfaces.js`). A group that is **not offered** is accepted but never suggested.',
+    'A group that **acts on** a surface is offered only after a layout that has that surface (`lib/layouts/surfaces.js`). A group that is **not offered** is accepted but never suggested.',
     '',
   ];
   for (const g of MODIFIER_GROUPS) {
@@ -1111,7 +1111,7 @@ function main(argv) {
   const manifests = loadAll();
   const filtered = only ? manifests.filter((m) => m.name === only) : manifests;
   if (only && filtered.length === 0) {
-    process.stderr.write(`error: no component named "${only}"\n`);
+    process.stderr.write(`error: no layout named "${only}"\n`);
     return 2;
   }
 
@@ -1143,10 +1143,10 @@ function main(argv) {
       }
     }
     if (staleCount) {
-      process.stderr.write(`\n${staleCount} component(s) stale. Run \`node tools/build-layout-docs.js\` to regenerate.\n`);
+      process.stderr.write(`\n${staleCount} layout(s) stale. Run \`node tools/build-layout-docs.js\` to regenerate.\n`);
       return 1;
     }
-    process.stdout.write(`${filtered.length} component(s) checked, all up to date.\n`);
+    process.stdout.write(`${filtered.length} layout(s) checked, all up to date.\n`);
     return 0;
   }
 

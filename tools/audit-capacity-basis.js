@@ -1,28 +1,28 @@
 #!/usr/bin/env node
 /**
- * audit-capacity-basis — what words-per-element does each component ACTUALLY get
+ * audit-capacity-basis — what words-per-element does each layout ACTUALLY get
  * authored at, and how does that compare to the number `calibrate-capacity` holds
  * it at?
  *
  * A count ceiling is only meaningful for a stated element SIZE, so
  * `calibrate-capacity` holds words-per-element fixed and grows the count. It holds
- * them at the component's declared `density.soft`. Nobody had ever checked whether
+ * them at the layout's declared `density.soft`. Nobody had ever checked whether
  * that number describes what people write — and it does not: measured here, it
- * overstates real authoring for **every** component that has all three figures,
+ * overstates real authoring for **every** layout that has all three figures,
  * by a median of ~1.4x.
  *
- * The reflow note (2026-07-27) proposed each component's own `skeleton` as the
+ * The reflow note (2026-07-27) proposed each layout's own `skeleton` as the
  * honest basis instead. This tool exists because that proposal needed checking too,
  * and it does not survive: a skeleton is a SHAPE template with placeholder filler
  * ("One-sentence description"), not a length specimen, so it runs TERSER than real
- * authoring on 7 of 25 components — including `inventory`, the component the
+ * authoring on 7 of 25 layouts — including `inventory`, the layout the
  * proposal was written for. Erring terse is the dangerous direction: a shorter
  * basis measures a HIGHER ceiling, so the linter goes quiet on slides that clip.
  *
- * Three bases per component, all measured, none quoted from prose:
+ * Three bases per layout, all measured, none quoted from prose:
  *   density.soft — what the tool holds elements at today
  *   skeleton     — the manifest's canonical shape
- *   gallery      — the component's own gallery deck, i.e. real authored slides
+ *   gallery      — the layout's own gallery deck, i.e. real authored slides
  *
  * Companion to engineering/decisions/2026-07-28-capacity-basis.md, which reads
  * these numbers. The doc names this command rather than repeating its output,
@@ -81,7 +81,7 @@ const wordsOf = (parts) => parts.join(' ')
 
 const mean = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : null);
 
-/** Every slide in the component's OWN gallery that renders that component. */
+/** Every slide in the layout's OWN gallery that renders that layout. */
 function gallerySlides(name) {
   const m = byName.get(name);
   if (!m) return [];
@@ -130,7 +130,7 @@ function main() {
   const all = rows.filter((r) => r.soft && r.skeleton && r.gallery);
   const over = all.filter((r) => r.soft > r.gallery);
   const terse = all.filter((r) => r.skeleton < r.gallery * 0.7);
-  process.stdout.write(`\n  ${all.length} of ${rows.length} components have all three figures.\n`);
+  process.stdout.write(`\n  ${all.length} of ${rows.length} layouts have all three figures.\n`);
   process.stdout.write(`  density.soft is MORE generous than real authoring on ${over.length} of ${all.length} — it is never tighter.\n`);
   process.stdout.write(`  the skeleton runs >30% TERSER than real authoring on ${terse.length}: ${terse.map((r) => r.name).join(', ')}.\n`);
   process.stdout.write('  A terser basis measures a HIGHER ceiling, so those are the ones where swapping\n');

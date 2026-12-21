@@ -185,7 +185,7 @@ describe('markdown-it-plugins', () => {
   });
 
   test('deckClassPropagate: `color-mode: dark` stamps `dark`; `light` stamps the collision-free `color-light`', () => {
-    // light maps to `color-light` (not bare `light`, which is the divider.light LAYOUT component).
+    // light maps to `color-light` (not bare `light`, which is the divider.light layout).
     for (const [val, tok] of [['dark', 'dark'], ['light', 'color-light']]) {
       const m = makeHost(plugins.deckClassPropagate);
       const { html } = m.render(['---', `color-mode: ${val}`, '---', '', '# Slide'].join('\n'));
@@ -643,12 +643,12 @@ describe('markdown-it-plugins', () => {
     assert.equal(plugins.frameIdFor('split-compare form'), 'standard',
       'a split body page keeps the layout class for styling but composes as `standard`');
     assert.equal(plugins.frameIdFor('split-compare'), 'split-compare',
-      'unsplit, the same component is sovereign');
+      'unsplit, the same layout is sovereign');
     assert.equal(plugins.frameIdFor('content lat-split-cover form split-cover-premise'), 'standard',
       'a re-authored cover names the Frame it composes as, not the one it was authored as');
     // `math` IS NOT SOVEREIGN. It left its sovereign frame in 2026-09 — every
     // variant takes `form` and renders with the masthead, the footer, the rail and
-    // `meta:` like any other component. Asserted per variant, from the COMPONENT
+    // `meta:` like any other layout. Asserted per variant, from the LAYOUT
     // MANIFEST rather than a hardcoded list, so a ninth variant is covered the day
     // it is declared rather than the day someone remembers this file.
     const MANIFEST = require('../../../lib/layouts/math/math/math.manifest.json');
@@ -1314,7 +1314,7 @@ describe('markdown-it-plugins', () => {
   test('slotLabelLift: staged-flow variants are scoped to a list-steps host (generic words do NOT lift alone)', () => {
     // chevron/converge/ghost are generic English words, so they only trigger the
     // lift ON a list-steps section — a bare `.ghost` section (some future
-    // unrelated component) must NOT have its lead silently wrapped.
+    // unrelated layout) must NOT have its lead silently wrapped.
     for (const cls of ['chevron', 'converge', 'ghost']) {
       const m = makeHost(plugins.slotLabelLift);
       const md = `<!-- @meta{class=${cls}} -->\n- Lead\n  - body`;

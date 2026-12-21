@@ -1,7 +1,7 @@
 ---
 status: superseded
 superseded-by: 2026-06-22-the-fit-spine.md
-summary: PURGED 2026-06-22. A deck-wide --prose-deboost token (0.66 portrait, 0.8 square, UNSET landscape) had dense families multiply their body+title font by var(--prose-deboost, 1) to fit the tall frame. The Fit Spine (2026-06-22-the-fit-spine.md) rejects this — it is shrink-to-fit, and readability is a hard floor; density is absorbed by collapse/shed/split, never by lowering the type. Removed from engine, runtime, and all component stylesheets. Kept as the record of why shrink was tried and rejected, so it is not re-introduced.
+summary: PURGED 2026-06-22. A deck-wide --prose-deboost token (0.66 portrait, 0.8 square, UNSET landscape) had dense families multiply their body+title font by var(--prose-deboost, 1) to fit the tall frame. The Fit Spine (2026-06-22-the-fit-spine.md) rejects this — it is shrink-to-fit, and readability is a hard floor; density is absorbed by collapse/shed/split, never by lowering the type. Removed from engine, runtime, and all layout stylesheets. Kept as the record of why shrink was tried and rejected, so it is not re-introduced.
 version: 1
 supersedes: none
 builds-on: 2026-06-20-typography-categories.md, 2026-06-18-component-adaptive-sizing.md
@@ -10,7 +10,7 @@ builds-on: 2026-06-20-typography-categories.md, 2026-06-18-component-adaptive-si
 # Portrait prose de-boost — dense layouts stop clipping
 
 > **SUPERSEDED / PURGED (2026-06-22).** The `--prose-deboost` token and the
-> `--dense-*` roles were removed from the engine, runtime, and every component
+> `--dense-*` roles were removed from the engine, runtime, and every layout
 > stylesheet. The mechanism is **shrink-to-fit**, which
 > `2026-06-22-the-fit-spine.md` rejects on principle: readability is a hard floor,
 > and density is absorbed by the Fit Ladder (collapse → shed → split → honest
@@ -19,7 +19,7 @@ builds-on: 2026-06-20-typography-categories.md, 2026-06-18-component-adaptive-si
 > re-introduce it. The original rationale follows, unedited.
 
 **Status:** landed. **Scope:** `lib/engine/css.js`, `lib/runtime/index.js`, seven
-component stylesheets. **Companion:** `2026-06-20-typography-categories.md` (the
+layout stylesheets. **Companion:** `2026-06-20-typography-categories.md` (the
 per-orientation type scale this tunes), `2026-06-18-component-adaptive-sizing.md`
 (the box-local reflows it rides on).
 
@@ -45,7 +45,7 @@ Three options were weighed (and the choice confirmed with the owner):
 - **B — patch cards-grid only.** Smallest, but the same overflow recurs on every
   other dense family → N inconsistent patches (the drift HARD RULE #1 forbids).
 - **C — auto-scale-to-fit.** A general overflow→shrink loop. Most general, but the
-  largest engine change and it makes a component's type size content-dependent,
+  largest engine change and it makes a layout's type size content-dependent,
   undermining the fixed token scale (HARD RULE #4).
 
 ## The mechanism
@@ -65,7 +65,7 @@ tuned against the worst case (4:5, the shortest portrait); taller frames (story,
 mobile) get more margin. 0.66 brings the generous portrait body back to ~1.25× the
 landscape base — readable, and four dense cards fit.
 
-**The de-boost is applied ONCE, centrally — not per component** (this is the
+**The de-boost is applied ONCE, centrally — not per layout** (this is the
 resolution of the red-team's per-family-patch finding). `base.tokens.css` defines
 three derived **dense-content roles** off the canonical `--fs-*` set:
 
@@ -157,15 +157,15 @@ NOT, and is not meant to, solve everything:
   so dense type steps at the wide↔tall transition in a live-resizing (fluid) view. This
   rides on the *existing* landscape↔portrait coefficient step; not smoothed, accepted.
 
-## Red-team note: the Frame does NOT subsume per-component reflow (yet)
+## Red-team note: the Frame does NOT subsume per-layout reflow (yet)
 
 A red-team pass flagged a suspected duplication between the responsive-Frame slicing
-and per-component `@container` reflow. Investigation (the generated CSS + `reflow-as-
+and per-layout `@container` reflow. Investigation (the generated CSS + `reflow-as-
 form-capability.md` §5–6) showed it was a **misread**: Frame slicing operates at the
-Form **Cell** level (`section.form .cell-masthead`, Form decks only); per-component
-`@container` reflow operates on the **component's internals** (`section.<comp> > ul`,
-any deck). A plain (non-Form) component deck gets no `data-family` slicing, so its
+Form **Cell** level (`section.form .cell-masthead`, Form decks only); per-layout
+`@container` reflow operates on the **layout's internals** (`section.<comp> > ul`,
+any deck). A plain (non-Form) layout deck gets no `data-family` slicing, so its
 `@container` rule is load-bearing — deleting it would break plain-deck portrait. They
-are **complementary layers by design** (Frame = placement strategy, component = the
-"Tile-in-its-Cell leaf fill", per §5). Full retirement of per-component reflow is the
-separate components→Tiles migration (#356), not this work.
+are **complementary layers by design** (Frame = placement strategy, layout = the
+"Tile-in-its-Cell leaf fill", per §5). Full retirement of per-layout reflow is the
+separate layouts→Tiles migration (#356), not this work.

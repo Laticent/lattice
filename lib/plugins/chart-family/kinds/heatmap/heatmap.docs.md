@@ -69,7 +69,7 @@ Use when the question is 'where does this concentrate', not 'how do these compar
 | Second row | 21 | 43 |
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `scale`
 
@@ -111,9 +111,9 @@ Colors a SIGNED matrix by sign around zero on the theme's diverging ramp — bel
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`matrix-grid`](../matrix-grid/matrix-grid.docs.md) — the cells are qualitative — a verb, an owner, a status — rather than a number
 - [`map`](../map/map.docs.md) — the two dimensions are geographic; same ramp, spatial placement

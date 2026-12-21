@@ -1,5 +1,5 @@
 /**
- * Does a model actually judge component fit better than BM25? Measured, not argued.
+ * Does a model actually judge layout fit better than BM25? Measured, not argued.
  *
  * Usage:  OPEN_ROUTER_KEY=… OPENROUTER_ALLOW_SPEND=1 node tools/intent-bakeoff/judge-eval.mjs [--model <id>] [--limit <n>] [--k <n>]
  *   Spends real credits on OUR key — opt-in only. Without OPENROUTER_ALLOW_SPEND=1 it prints the
@@ -12,7 +12,7 @@
  * prompt context and useless as a term-frequency signal. This tests exactly that, on the same
  * 128 held-out cases, so the answer is comparable to everything already measured.
  *
- * THE SHAPE UNDER TEST is retrieve-then-judge, not judge-everything: BM25 narrows 61 components
+ * THE SHAPE UNDER TEST is retrieve-then-judge, not judge-everything: BM25 narrows 61 layouts
  * to K, and the model re-ranks only those, reading their authored notes. That keeps the prompt
  * small enough to be affordable per query and is the only version worth shipping. Its ceiling is
  * therefore retrieval recall@K, which this reports first — a judge cannot pick what it never saw.
@@ -112,8 +112,8 @@ function candidateBlock(name, excludeKey) {
 }
 
 const SYSTEM =
-	'You choose the slide component that best fits a described task. ' +
-	'You are given the task and a shortlist of candidate components, each with its description, ' +
+	'You choose the slide layout that best fits a described task. ' +
+	'You are given the task and a shortlist of candidate layouts, each with its description, ' +
 	'capacity limits, and the author\'s notes on when to use it and when NOT to. ' +
 	'Weigh the "do NOT use when" notes as heavily as the "use when" notes — ruling a candidate OUT is as ' +
 	'valuable as ruling one in. Reply with JSON only — {"ranked":["name","name",...]} listing every ' +

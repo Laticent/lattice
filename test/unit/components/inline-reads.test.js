@@ -1,11 +1,11 @@
-// LFM 1.0 §3.4: bold and italic keep their ordinary Markdown meaning, except where a component DECLARES
-// that it reads one as structure. This test holds every component stylesheet to that: a selector whose
+// LFM 1.0 §3.4: bold and italic keep their ordinary Markdown meaning, except where a layout DECLARES
+// that it reads one as structure. This test holds every layout stylesheet to that: a selector whose
 // subject is `em` or `strong` must belong to a titled-items layout (its leading bold is the title, §3.1),
 // a declared `inlineReads` entry, or a styling-only entry below with its reason. It also fails a stale
 // declaration (an `inlineReads` entry whose element the stylesheet never mentions) and checks that
 // grammar.json publishes the declarations.
 // Failing arms: delete pricing's `inlineReads` and the `em` read goes undeclared; add an `em` rule to a
-// component with no declaration and it is reported; point a declaration at `strong` on a stylesheet with
+// layout with no declaration and it is reported; point a declaration at `strong` on a stylesheet with
 // none and it is stale.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');

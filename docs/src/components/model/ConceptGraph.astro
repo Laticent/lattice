@@ -1,9 +1,9 @@
 ---
 /**
  * The concept lattice as an interactive 3D-CSS graph for /model/concepts/ — the
- * explorable companion to the scroll-driven ConceptWalkthrough hero. Same nine
+ * explorable companion to the scroll-driven ConceptWalkthrough hero. Same eight
  * concepts and typed edges, but driven by controls instead of scroll: a **Drill**
- * slider pushes the camera into the Form node (the other axes fall away, Frame ·
+ * slider pushes the camera into the Layout node (the other decisions fall away, Frame ·
  * Cell · Tile fan into depth), an **Orbit** toggle pauses the gentle auto-turn,
  * **Reset** returns to the level resting view, and the stage is drag-to-orbit.
  *
@@ -27,16 +27,16 @@ import ConceptLattice from './ConceptLattice.astro';
   <!-- interactive stage (revealed once JS runs) -->
   <div class="cg-live" data-live hidden>
     <div class="cg-stage" data-stage
-      aria-label="Interactive 3D graph of the Lattice concept model: the four axes Function, Form, Substance and Finish, the structural nouns Frame, Cell and Tile, the Component join and the Bucket grouping, with their typed relationships. Drag to orbit; use the Drill control to push into the Form node.">
+      aria-label="Interactive 3D graph of the Lattice concept model: the four decisions Purpose, Layout, Content and Theme, with Layout as the join, the structural nouns Frame, Cell and Tile, and the Bucket grouping, with their typed relationships. Drag to orbit; use the Drill control to push into the Layout node.">
       <div class="cg-scene not-content"><div class="cg-graph" data-edges></div><div class="cg-graph" data-graph></div></div>
     </div>
     <div class="cg-controls">
       <p class="cg-cap">
-        <span class="cg-lead">Drill into Form →</span> the axes fall away and <b>Frame · Cell · Tile</b> fan out into the slide’s depth layers. Drag to orbit.
+        <span class="cg-lead">Drill into Layout →</span> the other decisions fall away and <b>Frame · Cell · Tile</b> fan out into the slide’s depth layers. Drag to orbit.
       </p>
       <div class="cg-bar">
         <label class="cg-ctl">Drill
-          <input type="range" min="0" max="100" value="0" step="1" data-drill aria-label="Drill into the Form node — fan Frame, Cell and Tile into depth" />
+          <input type="range" min="0" max="100" value="0" step="1" data-drill aria-label="Drill into the Layout node — fan Frame, Cell and Tile into depth" />
         </label>
         <button type="button" class="cg-btn" data-orbit aria-pressed="true">⏸ Orbit</button>
         <button type="button" class="cg-btn primary" data-reset>Reset</button>
@@ -137,26 +137,25 @@ import ConceptLattice from './ConceptLattice.astro';
     if (reduce) { orbitBtn.textContent = '▶ Orbit'; orbitBtn.setAttribute('aria-pressed', 'false'); }
 
     // base position (x,y,z) + drill target (dx,dy,dz); `keep` nodes survive the
-    // drill (Form + the structural nouns + Component), the rest fade out.
+    // drill (Layout + the structural nouns), the rest fade out.
     type N = { l: string; s: string; c: string; keep: boolean; x: number; y: number; z: number; dx: number; dy: number; dz: number; el?: HTMLElement };
     const NODES: Record<string, N> = {
-      function:  { l: 'Function', s: 'Purpose', c: 'axis', keep: false, x: -250, y: -150, z: -10, dx: -360, dy: -230, dz: -40 },
-      form:      { l: 'Form', s: 'Frame', c: 'form', keep: true, x: -80, y: -158, z: 40, dx: 0, dy: -130, dz: 60 },
-      substance: { l: 'Substance', s: 'Content', c: 'axis', keep: false, x: 95, y: -150, z: -10, dx: 300, dy: -220, dz: -40 },
-      finish:    { l: 'Finish', s: 'Style', c: 'axis', keep: false, x: 255, y: -145, z: -35, dx: 430, dy: -150, dz: -60 },
+      purpose:   { l: 'Purpose', s: 'the point', c: 'axis', keep: false, x: -250, y: -150, z: -10, dx: -360, dy: -230, dz: -40 },
+      layout:    { l: 'Layout', s: 'the join', c: 'form', keep: true, x: -80, y: -158, z: 40, dx: 0, dy: -130, dz: 60 },
+      content:   { l: 'Content', s: 'what fills it', c: 'axis', keep: false, x: 95, y: -150, z: -10, dx: 300, dy: -220, dz: -40 },
+      theme:     { l: 'Theme', s: 'the look', c: 'axis', keep: false, x: 255, y: -145, z: -35, dx: 430, dy: -150, dz: -60 },
       frame:     { l: 'Frame', s: 'slicer', c: 'noun', keep: true, x: -165, y: 35, z: -140, dx: 0, dy: -15, dz: -150 },
       cell:      { l: 'Cell', s: 'slot', c: 'noun', keep: true, x: -35, y: 100, z: -25, dx: 0, dy: 45, dz: -15 },
       tile:      { l: 'Tile', s: 'filler', c: 'noun', keep: true, x: 80, y: 155, z: 85, dx: 0, dy: 105, dz: 120 },
-      component: { l: 'Component', s: 'the join', c: 'join', keep: true, x: 80, y: -30, z: 130, dx: 0, dy: 175, dz: 50 },
       bucket:    { l: 'Bucket', s: 'grouping', c: 'group', keep: false, x: 255, y: 80, z: -75, dx: 430, dy: 140, dz: -90 },
     };
-    // The 14 typed edges of the shipped ontology (no cell→frame recursion).
+    // The shipped ontology's typed edges, one line per node pair (no cell→frame recursion):
+    // layout→frame (selects) and layout→content (binds) share a line with an edge already drawn.
     const EDGES: [string, string, string][] = [
-      ['function', 'form', 'ortho'], ['form', 'substance', 'ortho'], ['substance', 'finish', 'ortho'],
-      ['form', 'frame', 'struct'], ['form', 'cell', 'struct'], ['form', 'tile', 'struct'],
+      ['purpose', 'layout', 'ortho'], ['layout', 'content', 'ortho'], ['content', 'theme', 'ortho'],
+      ['layout', 'frame', 'struct'], ['layout', 'cell', 'struct'], ['layout', 'tile', 'struct'],
       ['frame', 'cell', 'struct'], ['cell', 'tile', 'struct'], ['tile', 'cell', 'struct'],
-      ['component', 'function', 'join'], ['component', 'form', 'join'], ['component', 'substance', 'join'],
-      ['component', 'finish', 'join'], ['component', 'bucket', 'join'],
+      ['layout', 'purpose', 'join'], ['layout', 'theme', 'join'], ['layout', 'bucket', 'join'],
     ];
 
     // The base coordinates were tuned for a full-viewport mock; compress the
@@ -195,7 +194,7 @@ import ConceptLattice from './ConceptLattice.astro';
       graph!.style.transform = edges!.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) scale(${zoom})`;
       for (const id in NODES) { const n = NODES[id], q = gpos(n, p);
         n.el!.style.opacity = String(n.keep ? 1 : (1 - p) * (1 - p));
-        n.el!.style.transform = `translate3d(${q.x}px,${q.y}px,${q.z}px) translate(-50%,-50%) scale(${id === 'form' ? 1 + p * 0.15 : 1})`; }
+        n.el!.style.transform = `translate3d(${q.x}px,${q.y}px,${q.z}px) translate(-50%,-50%) scale(${id === 'layout' ? 1 + p * 0.15 : 1})`; }
       for (const e of edgeEls) { const A = gpos(NODES[e.a], p), B = gpos(NODES[e.b], p);
         const dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z, len = Math.hypot(dx, dy, dz), lenXZ = Math.hypot(dx, dz);
         e.el.style.width = len + 'px';

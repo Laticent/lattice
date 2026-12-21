@@ -73,7 +73,7 @@ finish behind every slide, so you never repeat a class.
 - Layered
   - A finish stacks `wash + texture + mark + edge` by z-index — layers combine, never replace.
 - Palette-blind
-  - Every layer is `color-mix()` of the theme accent — swap the theme and it
+  - Every layer is `color-mix()` of the palette accent — swap the palette and it
     recolors itself.
 - Export-safe
   - Pure CSS gradients (never masks); every fade is opaque-to-opaque, so they

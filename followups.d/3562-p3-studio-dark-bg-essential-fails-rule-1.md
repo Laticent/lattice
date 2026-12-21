@@ -9,7 +9,7 @@ swimlane: engineering/decisions/2026-11-27-token-system-1-0.md
 source: https://github.com/Laticent/lattice/pull/3562
 ---
 
-# The Studio can derive a theme that fails THEME 1.0's Rule 1 and shows nothing
+# The Studio can derive a palette that fails THEME 1.0's Rule 1 and shows nothing
 
 ```text
   P3 · [no ticket] warn or refuse when a Studio theme's essentials fail the §4.3 contrast rules

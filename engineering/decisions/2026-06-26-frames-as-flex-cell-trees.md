@@ -19,7 +19,7 @@ is contained in its cell and **never bleeds** across a wall.
 
 That promise is **not enforced** today. In the canonical "B" implementation there
 is no `stage` element: the masthead is an in-flow band, the footer is reserved as
-`section.form { padding-bottom }`, and the component body flows as **direct
+`section.form { padding-bottom }`, and the layout body flows as **direct
 children of `<section>`**. The only clip is `section { overflow: hidden }`, which
 clips at the **slide edge**, not the stage edge. Measured on a real Form slide
 (18-bullet body): the stage ends at y≈608, the footer sits at y≈685, and the body
@@ -84,7 +84,7 @@ starts meaning "I lay out my own chrome." One model for every frame.
 
 ## 4. The cross-cutting contracts
 
-**(a) The universal body Cell.** To keep component selectors uniform, the body Cell
+**(a) The universal body Cell.** To keep layout selectors uniform, the body Cell
 (`.cell-stage`) is **always present** — on `form: off` decks too. The Frame decides
 its bounds and clip: full section on `form: off`, the middle row on standard/minimal,
 a panel sub-cell on split. This makes the selector migration a single uniform
@@ -161,17 +161,17 @@ Notes grounded in today's CSS:
 
 1. **Inject the body Cell.** The masthead-lift transform already wraps eyebrow+title
    into `.cell-masthead`; extend it (and the sovereign transforms) to wrap the
-   component body into `.cell-stage` (and, for split, the panel bodies). All three
+   layout body into `.cell-stage` (and, for split, the panel bodies). All three
    render paths in lock-step (HARD RULE #1). Pagination stops being a `section::after`
    pseudo and becomes a real Tile element that can dock into a footer row or a panel.
-2. **Selector codemod.** Component CSS moves `section.X > child` →
+2. **Selector codemod.** Layout CSS moves `section.X > child` →
    `section.X > .cell-stage > child` (or the body Cell carries the layout class:
    `.cell-stage.X > child`). Mechanical and scriptable; the bulk (~the figure cited
-   in `2026-06-16`) lives in standard/minimal components. Sovereign frames carry far
+   in `2026-06-16`) lives in standard/minimal layouts. Sovereign frames carry far
    fewer (`split-*` already scope to `.panel-*`).
 3. **Per-frame CSS.** Add the `flex:1; min-height:0; overflow:clip` contract to each
    content cell per §5; mark decorative Tiles exempt.
-4. **Gate every step.** The per-component galleries (light+dark page counts), the
+4. **Gate every step.** The per-layout galleries (light+dark page counts), the
    bucket surveys, `tools/pixel-check.js` before/after, and the cross-renderer parity
    check — an unintended visual change fails a gate, not a reviewer's eye. Land it as
    a sequence of small, gated commits (one frame family at a time), never a big-bang.
@@ -191,7 +191,7 @@ Notes grounded in today's CSS:
 ## 8. Risks / open questions
 
 - **The selector codemod is the real cost and the real risk.** It touches every
-  standard/minimal component's CSS. Mitigations: scriptable transform, the universal
+  standard/minimal layout's CSS. Mitigations: scriptable transform, the universal
   `.cell-stage` (so there's one world, not two), per-frame staged rollout, full
   gallery + pixel gates. Open: codemod to `> .cell-stage > child` vs. moving the
   layout class onto `.cell-stage` — pick whichever minimises specificity churn.
@@ -250,13 +250,13 @@ occurs.
   `math` (vertical stacks — `grid-template-rows: … 1fr …` with no 2-D need) become
   **flex-column**.
 - **Genuine 2-D placement → flex too, UNLESS proven otherwise.** Do **not** assume a
-  layout needs grid because it is 2-D. A component keeps `display: grid` only when a
+  layout needs grid because it is 2-D. A layout keeps `display: grid` only when a
   **committed pixel-diff proves flex cannot match it** (§11) AND the gap is a real
-  capability. The sweep (§13) found **no such gap in the core component set**: variable
+  capability. The sweep (§13) found **no such gap in the core layout set**: variable
   card count and spanning are flex-fine, and the one thing flex genuinely can't do —
   cross-row column alignment — is the job of an HTML `<table>`, which Markdown produces
   for free (so it's neither flex nor grid). CSS grid survives only in *optional* table
-  *reshaping* (collapse-to-cards on a phone), justified per component. Everything stays
+  *reshaping* (collapse-to-cards on a phone), justified per layout. Everything stays
   `cqi`/`fr` and is tested across the `@size` × orientation matrix.
 
 Worked counter-example: `matrix-2x2` — the hardest case (equal column widths **and**
@@ -316,7 +316,7 @@ For the 2×2 (`N = M = 2`, `--gap = var(--sp-md)`) this collapses to
 **Quick exploratory A/B** (deck-level `<style>` override, no rebuild — for the spike):
 
 **Test IN-FRAME, not in isolation.** Both decks MUST use `form: standard` with a real
-`header:` / `footer:` / `meta:` — **never `form: off`.** The component renders in the
+`header:` / `footer:` / `meta:` — **never `form: off`.** The layout renders in the
 **body cell** (height = section − masthead − footer), and the very behaviours under
 test — `grid-auto-rows:1fr`, `flex:1`, equal-fill — resolve against *that* bounded
 height, not the full slide. A `form: off` A/B measures the wrong container and can
@@ -344,17 +344,17 @@ The cautionary case: `cards-grid` @6 first showed **20.7 % + overflow** — but 
 gotcha 4 (a hard-coded `height:50%` ⇒ exactly two rows). Removing the fixed height,
 flex fit six cards with no overflow. The large diff was the *recipe*, not flex.
 
-**For the real conversion commit** (editing the component CSS + `npm run build`), use
+**For the real conversion commit** (editing the layout CSS + `npm run build`), use
 the canonical gate — same rasterize+ImageMagick technique, wired to the build, so we
 reuse rather than reinvent (HARD RULE #15):
 
 ```sh
 node tools/pixel-check.js snapshot pre-flex --decks <deck>   # grid baseline
-# … convert the component's CSS grid → flex per §A, npm run build …
+# … convert the layout's CSS grid → flex per §A, npm run build …
 node tools/pixel-check.js diff pre-flex --decks <deck>       # must report 0 changed pixels
 ```
 
-A converted component lands **only** when `pixel-check diff` is clean (or `--accept`
+A converted layout lands **only** when `pixel-check diff` is clean (or `--accept`
 with a human eyeball via `SendUserFile` for an intended sub-AA change).
 
 ### C. Always stress UNEVEN content
@@ -367,10 +367,10 @@ the eye can see.
 
 ## 12. Scope boundary + sized media
 
-- **Cells vs component internals.** This architecture flexes the FRAME's *cells*. It
-  does not mandate touching a component's internal layout beyond the grid→flex policy
+- **Cells vs layout internals.** This architecture flexes the FRAME's *cells*. It
+  does not mandate touching a layout's internal layout beyond the grid→flex policy
   (§10): a `cards-grid` is authored identically; only its layout primitive may change,
-  and only with a §11 proof. We are not rewriting component DOM for its own sake.
+  and only with a §11 proof. We are not rewriting layout DOM for its own sake.
 - **Sized media (SVG / mermaid / charts) is the beneficiary, not an exception.** They
   need a concrete dimension *at measure time*: `getBoundingClientRect()` must return a
   real number, and `width: 100%` on a freshly-inserted flex child returns **0** — so
@@ -382,7 +382,7 @@ the eye can see.
 
 ## 13. Sweep results — the three archetypes, proven (2026-06-26)
 
-Ran the §11 harness across the grid users (30 components use `display:grid`). The
+Ran the §11 harness across the grid users (30 layouts use `display:grid`). The
 goal was to *prove*, not assert, where flex matches grid and where it genuinely
 can't — so neither a conversion nor a retention is a settle. **All A/Bs run IN-FRAME
 (`form: standard`, real header/body/footer — §11.B)**; the body cell's bounded height
@@ -414,10 +414,10 @@ alignment is the textbook job of an HTML `<table>`, and Markdown *produces* a re
 `<table>`, its columns align natively, and it sits at the **top** with no vertical
 stretch — exactly the wanted behaviour, with **zero CSS layout** (no grid, no flex).
 So a table doesn't "need grid"; **a table is a `<table>`.** CSS grid only enters when a
-component *deliberately reshapes* a table (e.g. collapsing a wide table into one card
+layout *deliberately reshapes* a table (e.g. collapsing a wide table into one card
 per row on a phone — the `retire-landscape-locks` work). That reshape is an **optional
-feature**, justified per component, and is itself likely flex-able (the reshaped cards
-are independent). Net: **no core component layout requires CSS grid.**
+feature**, justified per layout, and is itself likely flex-able (the reshaped cards
+are independent). Net: **no core layout requires CSS grid.**
 
 So, restated: **a table stays a table** (it fills width, columns line up via `<table>`;
 it does **not** stretch vertically —
@@ -435,7 +435,7 @@ it sits top or centred, a universal alignment modifier deferred to #527).
   grid, no flex**, **does not stretch vertically**; sits top/centre): `compare-table`,
   `list-tabular`, `regulatory-update`. Markdown already emits the `<table>`; their
   vertical placement is a universal alignment modifier, deferred to **#527**. (CSS grid
-  reappears only if one *opts into* a responsive reshape — an optional per-component
+  reappears only if one *opts into* a responsive reshape — an optional per-layout
   feature, itself flex-able — never as the table's baseline layout.)
 - **Out of cell-tree scope:** chart-geometry grids (`journey` task-spans, `roadmap`
   horizons, `radar`, `progress`, `timeline-list`, `chart-family`) — sized media,
@@ -443,10 +443,10 @@ it sits top or centred, a universal alignment modifier deferred to #527).
 
 ### Consequence for the migration
 
-The frame/cell flex-tree (§2–6) is unaffected — it's flex regardless. Component
+The frame/cell flex-tree (§2–6) is unaffected — it's flex regardless. Layout
 internals split cleanly two ways: **flex** for every laid-out grid, and a native
 **`<table>`** for real tables (Markdown emits it; columns align for free, no grid, no
 flex). Tables sit top/centre, never vertically filled (#527). CSS grid survives only
-as an *optional* responsive reshape a component may opt into — never a baseline. So
+as an *optional* responsive reshape a layout may opt into — never a baseline. So
 §10's policy holds with the boundary correctly located: **flex for every layout; a
-`<table>` for tables; CSS grid essentially nowhere in the core component set.**
+`<table>` for tables; CSS grid essentially nowhere in the core layout set.**

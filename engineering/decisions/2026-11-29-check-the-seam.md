@@ -1,6 +1,6 @@
 ---
 status: proposed
-summary: Visual correctness is one promise, the reader gets all the content, readable, laid out as designed, the same everywhere, checked as five invariants. Check each side of the palette-blind contract and the seam between them, never every combination. Themes are checked by token arithmetic; the seam statically; each component × variant by rendering it against a few worst-case profiles of the settings that actually change geometry. Coverage is generated from the registries, so it reaches the whole catalog, not only existing decks. Pixels survive only to show "looks worse but breaks no rule". The audit found the contract is not yet one table, 9 components ink outside it, a latent legend style is sub-AA on 31 theme × mode canvases, one theme family leaks into geometry, and 20 deck settings do. Revised after the adversarial trio (§9).
+summary: Visual correctness is one promise, the reader gets all the content, readable, laid out as designed, the same everywhere, checked as five invariants. Check each side of the palette-blind contract and the seam between them, never every combination. Palettes are checked by token arithmetic; the seam statically; each layout × variant by rendering it against a few worst-case profiles of the settings that actually change geometry. Coverage is generated from the registries, so it reaches the whole catalog, not only existing decks. Pixels survive only to show "looks worse but breaks no rule". The audit found the contract is not yet one table, 9 layouts ink outside it, a latent legend style is sub-AA on 31 palette × mode canvases, one palette family leaks into geometry, and 20 deck settings do. Revised after the adversarial trio (§9).
 ---
 
 # Check the seam, not the combinations
@@ -24,33 +24,33 @@ everywhere. It is checked as five invariants:
 | 4 | **Faithful** | preview, PDF and PPTX agree; deterministic | render-identity, byte identity on one machine |
 | 5 | **On-system** | tokens, the `--fs-*` scale, no margin | HARD RULES #3, #4, #20 (gated) |
 
-**Why the explosion collapses.** Layouts are palette-blind. If a theme defines every token and meets
-every promised pair, and a component uses only promised pairs, then every theme × component is safe
+**Why the explosion collapses.** Layouts are palette-blind. If a palette defines every token and meets
+every promised pair, and a layout uses only promised pairs, then every palette × layout is safe
 by construction. Only the settings that change **geometry** need combinations, and only at their
 worst case.
 
-## 2. Audit (a): does every component use only contract pairs?
+## 2. Audit (a): does every layout use only contract pairs?
 
 **The contract is not one table yet.** The promised pairs live in six places: `PAIRS` in
 `tools/contrast-audit.js`, the accent-container table in `design/theming.md`, `checkCatContrast`,
 `chart-contrast.test.js`, `syntax-contrast.test.js`, and `composed-contrast.js`'s hand-written
-`SURFACES` (4,686 pairs, 10 frozen below their bar). A component can use a pair none of them names,
+`SURFACES` (4,686 pairs, 10 frozen below their bar). A layout can use a pair none of them names,
 and nothing fails.
 
-**Static census.** I scanned all 98 component and plugin stylesheets (71 directories) for each rule's
+**Static census.** I scanned all 98 layout and plugin stylesheets (71 directories) for each rule's
 text ink and its background in the same rule
 (scratchpad `audit/pairs.mjs`, `audit/pairs.txt`):
 
-| Finding | Components | Severity |
+| Finding | Layouts | Severity |
 |---|---|---|
-| **Legend labels inked in `--cat-N-mark`** (promised only at the 3:1 graphical bar) on the canvas. Scored with `composed-contrast`'s own resolver, **204 of 792 canvas pairs are below 4.5:1** (142 light, 62 dark), on 31 theme × mode combinations; on the card, worst 1.28:1. **Latent:** only `legendHtml` (`lib/core/legend-html.js`) emits this markup, and it has no caller ("Wave 0 has no caller"). | `plugins/legend` | **fix before its first caller**; fixture-tested |
+| **Legend labels inked in `--cat-N-mark`** (promised only at the 3:1 graphical bar) on the canvas. Scored with `composed-contrast`'s own resolver, **204 of 792 canvas pairs are below 4.5:1** (142 light, 62 dark), on 31 palette × mode combinations; on the card, worst 1.28:1. **Latent:** only `legendHtml` (`lib/core/legend-html.js`) emits this markup, and it has no caller ("Wave 0 has no caller"). | `plugins/legend` | **fix before its first caller**; fixture-tested |
 | A pair the contract never promises: `text-heading` on `spectrum-structure` | `comparison/table` (split-cards title) | check |
 | `on-accent` on `actor-color` (on-accent is promised only on `accent`) | `chart-family/journey` | check |
 | `text-body` on `fail` (only `bg` on `fail` is promised) | `plugins/mermaid` (error box) | check |
 | `code-bg` ink on a `code-text` fill (an inverted pair) | `plugins/code` (copy button) | check |
 | `qr-ink` on `qr-paper` (3 sites): tokens explained in `check-ownership.js:14885`, contrast not scored | `_qr-card`, `imagery/video`, `plugins/video` | check |
 | `pass` on `pass-bg`, `fail` on `fail-bg` | `comparison/redline` | known: frozen in `composed-contrast` (#1698) |
-| Text inked with a **component-local token** (`--tier-ink`, `--row-ink`, `--spark-ink`, …), so the contract can't be checked statically | 14: agenda, logo-wall, authority-chain, policy-recommendation, statute-stack, list-steps, premise, split-panel, chart-family (3 sheets), icons, pills, sparks | unknown until resolved |
+| Text inked with a **layout-local token** (`--tier-ink`, `--row-ink`, `--spark-ink`, …), so the contract can't be checked statically | 14: agenda, logo-wall, authority-chain, policy-recommendation, statute-stack, list-steps, premise, split-panel, chart-family (3 sheets), icons, pills, sparks | unknown until resolved |
 | Families outside `theming.md`'s contract but gated by their own tests: `cat-N-ink`, `chart-cat-N-ink`, `syntax-*`, `state-*` (regulatory-update's tiers are `composed-contrast` surfaces) | many | covered, but not by the contract |
 | Section A's other text inks with no disposition yet (e.g. citation-card's hero quote glyph in `accent-soft`, kpi and function-plot text in `warn`) | about 12 | disposition in T |
 
@@ -64,17 +64,17 @@ text ink and its background in the same rule
 
 ## 3. Audit (b): what leaks into layout
 
-**Themes are clean, except one family.**
-- `a11y-base` and the four a11y themes that import it add glyph text (`content:`) and
+**Palettes are clean, except one family.**
+- `a11y-base` and the four a11y palettes that import it add glyph text (`content:`) and
   `font-weight: 700` to every `.chart-status::before` (`palettes/a11y-base/a11y-base.css:347-355`),
   which widens every status chip.
-- Every other theme property is a color.
+- Every other palette property is a color.
 - Light and dark mode are legibility only; finishes paint an absolute `.finish-layer` and are
   legibility only.
 - **Not moved (revised, §8).** The glyphs are sanctioned under HARD RULE #29
   (`SANCTIONED_GLYPH_CHROME`), and a11y-base also paints 41 texture fills and stroke patterns into
-  components. So a11y becomes the matrix's second reference theme, and there is no
-  "tokens only" theme gate.
+  layouts. So a11y becomes the matrix's second reference palette, and there is no
+  "tokens only" palette gate.
 
 **20 deck settings change geometry**, all as classes on `section` (scout pass, CSS-derived, not
 rendered):
@@ -92,13 +92,13 @@ rendered):
 | `chart-finish` | one leak: `pigment` kanban, a hairline | trivial |
 
 **Legibility-only axes** still need a seam check, not a geometry one: finishes under text
-(`finish-ink-matrix` already covers finish × mode × theme), `stamp-shape`, the spectrum keys, and
+(`finish-ink-matrix` already covers finish × mode × palette), `stamp-shape`, the spectrum keys, and
 mode.
 
 **The registries exist.**
 - Settings: `DECK_SETTINGS` (`lib/core/deck-settings.js:80-201`, 114 rows) plus the plugin registers.
-- Catalog: **52 component manifests, 196 variants; 28 chart kinds, 64 variants: 260 declared variants, plus about 80 base forms of components and kinds that declare no variants: about 340 cells per profile.**
-- Coverage can be generated, not hand-written. No tool crosses components with settings today.
+- Catalog: **52 layout manifests, 196 variants; 28 chart kinds, 64 variants: 260 declared variants, plus about 80 base forms of layouts and kinds that declare no variants: about 340 cells per profile.**
+- Coverage can be generated, not hand-written. No tool crosses layouts with settings today.
 
 ## 4. Audit (c): criticality tiers, from defects that escaped
 
@@ -121,11 +121,11 @@ This is the documented set I read, not an exhaustive census:
 | Cross-machine band 0.1–0.3%; 4K under load | Faithful | pixels | **track** |
 
 **What the evidence says:**
-1. **Every legibility escape was a seam failure.** A component paired tokens no theme promised, and
+1. **Every legibility escape was a seam failure.** A layout paired tokens no palette promised, and
    all token gates stayed green. This is the frame's seam check, and today it doesn't exist as a
    gate.
 2. **Every completeness escape came from a geometry axis** (venue, content length, a width cap),
-   never from a theme.
+   never from a palette.
 3. **Pixels found the defects only by accident.** The one real clip was flagged by the engine's own
    invariant stamp. Pixels mostly surfaced stale baselines and machine noise.
 
@@ -139,21 +139,21 @@ This is the documented set I read, not an exhaustive census:
 
 | Layer | Per | How | Cost |
 |---|---|---|---|
-| **Theme alone** | theme × mode (33 themes × 2) | every contract token defined; every contract triple meets its bar. Token arithmetic over `contract.js`, folding the four token gates into one | ms, no render |
-| **Seam** | component (all 98 sheets) | every (ink, ground) a component writes is in the contract; local ink tokens declare their derivation; composed surfaces are **generated** from the CSS, not hand-listed | seconds, no render |
-| **Component alone** | variant (260) × profile × size family | render one slide per cell, then read the invariants from the DOM (clip stamp, overflow, page shape, type floor, overlap, rendered contrast). Profiles: the **reference** (defaults, indaco, plus one a11y theme), **max-room** (every add-room axis at its worst, `hall`, the widest type), each non-monotone value on both of those, and a **capacity** profile at the manifest's `venueCapacity` limit and limit + 1. Generated from manifests × `DECK_SETTINGS` | renders, sharded |
+| **Palette alone** | palette × mode (33 palettes × 2) | every contract token defined; every contract triple meets its bar. Token arithmetic over `contract.js`, folding the four token gates into one | ms, no render |
+| **Seam** | layout (all 98 sheets) | every (ink, ground) a layout writes is in the contract; local ink tokens declare their derivation; composed surfaces are **generated** from the CSS, not hand-listed | seconds, no render |
+| **Layout alone** | variant (260) × profile × size family | render one slide per cell, then read the invariants from the DOM (clip stamp, overflow, page shape, type floor, overlap, rendered contrast). Profiles: the **reference** (defaults, indaco, plus one a11y palette), **max-room** (every add-room axis at its worst, `hall`, the widest type), each non-monotone value on both of those, and a **capacity** profile at the manifest's `venueCapacity` limit and limit + 1. Generated from manifests × `DECK_SETTINGS` | renders, sharded |
 | **Faithful** | a sample of decks | preview vs PDF vs PPTX parity; same key gives same bytes | renders |
 | **Pixels** | changed cells only | before and after montage, attributed to the merge, shown to the owner on a "looks worse" review, never gating | from the store |
 
 - **Decks stop being the test corpus.** They are consumers. The 465 deck goldens shrink to the
   Faithful sample and the human-facing PDFs.
 - **Depth follows blast radius (the owner's rule), through the ⚡ graph:**
-  - a component-local change runs that component's cells on the PR;
+  - a layout-local change runs that layout's cells on the PR;
   - a shared change runs its whole affected set in the merge queue, split across runners so it
     fits inside the queue's longest job today (a unit shard ran 12–14 min on one sampled PR run; the merge-queue figure is **UNVERIFIED** and is C3's first measure).
 - **Export sign-off stays with the owner.**
 
-**Matrix size: measured in C2, not estimated.** The first draft's 5,200 cells and 6 min were wrong twice: profile A is about 10 profiles, not 5, and the 272 ms/page figure is rasterizing an existing PDF, not rendering a cell (`golden-diff.mjs:88-92`). C1 prunes each profile to the components its setting reaches and publishes the count. C2 batches cells into one deck per (profile × size), as `conformance-render` already does, and measures one bucket.
+**Matrix size: measured in C2, not estimated.** The first draft's 5,200 cells and 6 min were wrong twice: profile A is about 10 profiles, not 5, and the 272 ms/page figure is rasterizing an existing PDF, not rendering a cell (`golden-diff.mjs:88-92`). C1 prunes each profile to the layouts its setting reaches and publishes the count. C2 batches cells into one deck per (profile × size), as `conformance-render` already does, and measures one bucket.
 
 ## 6. Plan, revised after the trio (one commit per item; 🚦 = owner's call)
 
@@ -168,7 +168,7 @@ below says what it **deletes**.
   workflow's outcome, so it is the owner's call.
 
 **Session T, PR A: contract and seam, no visual change, no export sign-off**
-1. **T1 `lib/palette/contract.js` + the theme-alone gate** over all 33 themes × 2 modes.
+1. **T1 `lib/palette/contract.js` + the theme-alone gate** over all 33 palettes × 2 modes.
    - It deletes the duplicated pair tables in `contrast-audit` and the palette tests.
    - Exit: the same pass and fail set as today, with the diff attached. **As built (2026-11-29):**
      `lib/palette/contract.js` (a commented module, so the rationale moved with the table), and
@@ -200,7 +200,7 @@ below says what it **deletes**.
    - **Gate mode, for the owner (🚦 on PR A's card):** blocking in the unit tier
      (`test/unit/palette/seam.test.js`) as a ratchet, with no `build:check` step. Four families that
      other gates already enforce (categorical inks on both canvases, code text and the syntax colors,
-     the containment tier) joined `contract.js`, since all 33 themes clear them in both modes.
+     the containment tier) joined `contract.js`, since all 33 palettes clear them in both modes.
    - **Failing arms, as built.** These fail on their pre-fix CSS:
      - #1207's mark used as eyebrow text: `--panel-mark` set to `--cat-N-mark`, in the shape at
        `a0d9c7719`, because the squash erased the pre-fix commit;
@@ -234,13 +234,13 @@ below says what it **deletes**.
 - The out-of-contract pairs: table split-cards, journey, mermaid-error, code copy, `qr-ink`.
   - **As built (2026-11-30), redline and code copy:** `contract.js` gains `TINT_PAIRS`, an ink on a
     translucent tint scored composited over each opaque ground it can sit on (`bg`, `bg-alt`), the
-    worst counting. `pass` on `pass-bg` clears every theme and mode (6.40:1 worst), so an insertion
+    worst counting. `pass` on `pass-bg` clears every palette and mode (6.40:1 worst), so an insertion
     keeps its green words. `fail` on `fail-bg` was 3.91:1 on concrete, and the tint moves with the
     ink, so a deletion's words take `text-heading` (8.16:1 worst); the strike and the tint stay
     `fail`. That also clears 8 of composed-contrast's 10 frozen redline misses (`redline/del`,
     `redline/del-on-old-card`) and lifts the floor that blocked re-solving concrete's status trio.
     The copy tooltip's inverted pair (`code-bg` on `code-text`, 7.87:1 worst) joins `FAMILIES`. That
-    adds no theme coverage (contrast is symmetric, so it scores the body pair again); its effect is to
+    adds no palette coverage (contrast is symmetric, so it scores the body pair again); its effect is to
     make `code-bg` a contract ink. The tooltip rule fades in from `opacity: 0`, so the seam reads it as
     ground-unknown, a rendered cell.
     Seam baseline: 208 → 205. Journey moves to the declarations item: its ground is set inline.
@@ -263,7 +263,7 @@ below says what it **deletes**.
     pixel-identical on concrete, indaco-dark and a11y-base dark, so the 1.55:1 was the rule scored alone,
     never a Chromium slide. The change stays as the fallback ink, which WebKit 17.x does paint (see below).
   - **As built (2026-11-30): finish overrides.** The gate reads every chart-finish rule that sets a text ink
-    with `!important` (one finish-scope compound, then the mark; no `:not()`). A component row such a rule can
+    with `!important` (one finish-scope compound, then the mark; no `:not()`). A layout row such a rule can
     reach lists it in `finish: [{ at, when, finishes, needs }]`: every covering rule, its at-rule, the finishes
     it names, and the attributes a mark must carry for it to land. A rule whose attribute values contradict
     the row's is left out, and finish rules are not annotated by each other. `--cells` prints it.
@@ -278,22 +278,22 @@ below says what it **deletes**.
     - **Any condition, still scored.** 73 other rows stay classed on their own ink, because that ink still
       paints: on marks JS does not stamp with `data-hue`, `data-encodes` and `data-paint`, and in browsers
       that fail the relative-color `@supports` guard most finish inks sit behind. WebKit 17.x and older
-      Chrome fail it on purpose and fall back to the component's ink (`tools/build-chart-finish-css.js`,
+      Chrome fail it on purpose and fall back to the layout's ink (`tools/build-chart-finish-css.js`,
       `SUPPORTS`). A first cut that set every overridden rule aside was refuted by a checker on that guard:
       it would have stopped scoring the journey initial Safari 17.5 shows. The journey dot keeps its 12 `ok`
       rows, each naming `generated.css:433` and `:1369` under the guard.
     Seam baseline: 144 → 143.
   - **Status on-mark inks join the contract.** `pass`, `warn`, `fail` and `info` `-on-mark` on each
-    status's mark and vivid mark clear all 33 themes in both modes (worst 4.60:1), so 52 rows stop
+    status's mark and vivid mark clear all 33 palettes in both modes (worst 4.60:1), so 52 rows stop
     being unpromised. All 52 become ground-unknown (750, from 698 on main after PR A's fixes; PR A
     shipped 673), the matrix's rendered cells.
-    `chart-cat-N-ink`, `chart-on-mark` and `runhead-ink` are defined per component, not by the theme,
-    so the theme gate cannot score them; they stay frozen.
+    `chart-cat-N-ink`, `chart-on-mark` and `runhead-ink` are defined per layout, not by the palette,
+    so the palette gate cannot score them; they stay frozen.
   - **Left frozen, with a disposition.** The 11 local inks: image's spotlight and statement card inks
     (a white literal over a photo scrim: rendered cells, never static), quadrant's label ink and
-    sparks' body ink (component-local, set by variant), journey's face and mood inks (an ordinal
+    sparks' body ink (layout-local, set by variant), journey's face and mood inks (an ordinal
     scale, not a contract family). The 40 derived inks are `color-mix` or `light-dark` arithmetic in
-    the component; each is a rendered cell for the matrix. `text-display` (9 rows) stays out of the
+    the layout; each is a rendered cell for the matrix. `text-display` (9 rows) stays out of the
     contract: no single ground resolves for it (T1). split-panel's `steps` phase number is NOT
     ornament: it is the author's only phase number, inked in `--border`; a checker refuted the first
     "decorative" declaration, so its 2 rows stay frozen (`followups.d/3672-p2-split-panel-steps-phase-number-ink.md`).
@@ -308,7 +308,7 @@ below says what it **deletes**.
   go to 2% (OLD label 4.54:1 worst), the heatmap and weighted chips take `--text-heading` (5.66:1 worst;
   weighted's 3.81:1 surfaced only once the heatmap row cleared), and the keyline card's dark arm mixes 20%
   toward `--border` instead of 28% (5.12:1 worst). The render then reads 19 pass, 0 fail on the three
-  components, and composed-contrast's frozen list is empty (2 → 0).
+  layouts, and composed-contrast's frozen list is empty (2 → 0).
 - The latent legend, fixed with a fixture before its first caller (no shipped bytes change).
   - **As built (2026-11-30):** both bare colored labels (`plugins/legend`, the HTML key, and
     `plugins/callout`'s `text.legend-text--bare`) ink with `--cat-N-ink`, the slot's text-grade member
@@ -318,18 +318,18 @@ below says what it **deletes**.
 - One demo deck, one dark-and-light render pair, **one sign-off**.
 - **a11y-base is not moved.** Its glyphs are sanctioned under HARD RULE #29
   (`SANCTIONED_GLYPH_CHROME`), and it also paints 41 texture fills and stroke patterns into
-  components. The "themes set only tokens" gate is dropped. Instead, one a11y theme becomes the
-  matrix's second reference theme.
+  layouts. The "themes set only tokens" gate is dropped. Instead, one a11y palette becomes the
+  matrix's second reference palette.
 
-**Session C: the component matrix (C1–C2 need no ⚡ graph; C3 does)**
+**Session C: the layout matrix (C1–C2 need no ⚡ graph; C3 does)**
 1. **C1 generator, extending `conformance-render.js`, not beside it** (#15). It covers about 340
    cells per profile (260 declared variants plus the base forms).
-   - Profile A, pruned to the components each setting reaches; the pruned count is published
+   - Profile A, pruned to the layouts each setting reaches; the pruned count is published
      before C2.
    - Each slot-moving or non-monotone value runs on **both** the reference and max-room.
    - A **capacity profile** per variant from `venueCapacity`: content at the limit, and at the limit
      plus one. The expected result is a lint finding or a split, never a silent clip.
-   - A second reference theme (a11y).
+   - A second reference palette (a11y).
    - Plugin registers are classified too.
    - Every classification is **verified by rendering each value alone** on a probe slide:
      "legibility only" leaves geometry unchanged, and "adds room" moves no slot.
@@ -349,7 +349,7 @@ below says what it **deletes**.
      table.
    - **Profiles:** 54 values move slots, so profile A is 110 profiles, not the 10 §5 guessed.
      Each mover is probed on the reference and on max-room, and each profile runs only the
-     components its value changes against its own base (owner, 2026-11-30, event 0f006eff). Pruned:
+     layouts its value changes against its own base (owner, 2026-11-30, event 0f006eff). Pruned:
      **38,653 cells in 330 decks**, from 149,600 unpruned (681 probe renders, 145 min under load).
      A reach the probe did not record runs its profile unpruned. (It read 44,597 before `0bc3c82a`,
      when cells after a panes cell were credited with their neighbour's reach, and 38,621 before
@@ -386,7 +386,7 @@ below says what it **deletes**.
      - **The queue:** a merge-queue run takes 14.7 / 19.2 / 20.6 min (min / median / max over 30
        green runs), and its slowest job ends 14.3–20.5 min in. Runners waited 2 s median, 102 s max.
      - **The matrix:** the reference profile plus the galleries at 4 sizes is 4,392 cells in 204 s
-       on a 4-core sandbox. One component on every profile is about 2,240 cells in 444 decks,
+       on a 4-core sandbox. One layout on every profile is about 2,240 cells in 444 decks,
        576 s; about 1.2 s per deck is the cost.
      - **Pruning is unusable in CI.** The reach record hashes all of `lib/`, so any merge touching
        `lib/` voids it. It was already stale on main, probed 143 input files behind.
@@ -405,8 +405,8 @@ below says what it **deletes**.
    - **As built.**
      - **`tools/matrix-scope.js`:** reads a push's diff, `before..HEAD` with `--no-renames`,
        through `matrixScope` in `lib/conformance/changed-paths.js`. The result is `none`, `local`
-       (component folders only: those components on every profile) or `shared` (anything else, a
-       reference theme, the matrix's baselines, its judge `tools/check-venue-conformance.js`, or
+       (layout folders only: those layouts on every profile) or `shared` (anything else, a
+       reference palette, the matrix's baselines, its judge `tools/check-venue-conformance.js`, or
        the engine's workspace libraries under `docs/src/lib/`, which `classifyPath` now calls
        render for every caller: the reference profile and the galleries). The queue can land up to 3 merges in one push, so the whole push is the unit,
        and its report goes to each of its PRs.
@@ -437,7 +437,7 @@ below says what it **deletes**.
        so 2 or more yes in the first 20 queue runs disables the workflow.
 4. **C4 🚦 retire the bless, only when all of these hold:**
    - the Faithful layer is built (preview vs PDF vs PPTX parity, in its own item);
-   - every 16 Nov invariant has a reader in the new design (a phone rule going inert, a component
+   - every 16 Nov invariant has a reader in the new design (a phone rule going inert, a layout
      leaving the clipping roster, page count and size moved out of `golden-bless-verdict.mjs`);
    - the 465 decks are kept as an **invariants-only corpus** in the main sweep (clip stamp, page
      count, contrast; no pixels), because one-slide cells never exercise `fit`, `split`, agenda,
@@ -466,7 +466,7 @@ nine.
 
 The **red team** found that the seam gate as first written would pass the legend (a promised 3:1
 pair used as text), that static analysis sees the ground for only 84 of 585 text rules, that
-a11y-base paints 41 texture rules into components, that profile A had no content-length axis, that
+a11y-base paints 41 texture rules into layouts, that profile A had no content-length axis, that
 old gates would retire before new ones were proven, and that the new data files sat outside the
 fence.
 
@@ -477,7 +477,7 @@ would never turn blocking.
 The **checker** found that:
 - the legend is latent (no caller);
 - regulatory-update is already gated;
-- there are 33 themes, not 37;
+- there are 33 palettes, not 37;
 - onyx was caught before merge;
 - #2149 was on a light divider;
 - #3131 was caught by the bless queue on the size axis;
@@ -489,9 +489,9 @@ Every finding is folded into §2 to §6.
 ## 9. What this buys
 
 - **Safety, from the evidence:** the seam gate closes the class behind every legibility escape on
-  record, without a single render, for all 33 themes at once. The matrix reaches every variant and base form (about 340)
+  record, without a single render, for all 33 palettes at once. The matrix reaches every variant and base form (about 340)
   instead of the subset existing decks happen to use, at the settings that actually break layout.
-- **Efficiency:** the theme and seam layers cost seconds. The matrix grows with variants × 5 × 4,
-  not with themes × variants × settings. The settings alone would be over 10^10 combinations
-  (20 axes of 2–6 values, times 33 themes, times about 340 cells).
+- **Efficiency:** the palette and seam layers cost seconds. The matrix grows with variants × 5 × 4,
+  not with palettes × variants × settings. The settings alone would be over 10^10 combinations
+  (20 axes of 2–6 values, times 33 palettes, times about 340 cells).
 - **The rest is carried over:** zero PDF growth, no bless PRs, attribution after each landing.

@@ -1,7 +1,7 @@
 ---
 status: shipped
 summary: >
-  The agent kit was cut by KIND OF DOCUMENT (authoring / components / skills / review /
+  The agent kit was cut by KIND OF DOCUMENT (authoring / layouts / skills / review /
   reference) — the writer's model of the material. A reader arrives knowing one thing about
   themselves, which product they are putting this into, and there was no row for it. This
   recuts the top level by DESTINATION and adds the four things the old tree had no place
@@ -65,13 +65,13 @@ folder into any of those products.
 **The default local install cannot run the kit.** Ollama defaults to 4,096 tokens
 below 24 GiB of VRAM; llama.cpp and LM Studio default to 4,096 too; overflow is
 dropped with no error. The kit's cheapest honest entry — canon + rules + picker +
-one component file — is ~9.5k tokens. More than half is deleted silently, and by
+one layout file — is ~9.5k tokens. More than half is deleted silently, and by
 the measured primacy effect the deleted half is the half a model follows best.
 `paste/lattice-instructions-solo.md` is sized against that number, not against a
 model card.
 
 **Coverage of slides and coverage of decks are not the same question.** Over
-`exemplars/` — 46 realistic decks, 553 component slides — a top-20 layout list
+`exemplars/` — 46 realistic decks, 553 layout slides — a top-20 layout list
 covers **91% of slides but only 26% of decks end to end** (12 of 46), because nearly every
 real deck reaches for one specialist. So the small-model path cannot be a
 shortlist. It is a shortlist **plus a named fallback** ("if nothing fits, use
@@ -79,7 +79,7 @@ shortlist. It is a shortlist **plus a named fallback** ("if nothing fits, use
 on ~9% of slides. That one line is the most load-bearing sentence in the file.
 
 `examples/` was deliberately NOT used to derive the shortlist: HARD RULE #9 makes
-it one deck per component by construction, so it over-weights niche layouts.
+it one deck per layout by construction, so it over-weights niche layouts.
 
 **Essential and taste are separable, and the taste half is separable IN CODE.** All 18
 entries of the reviewer's `RUBRIC` are `suggestion` severity, so every one of them can
@@ -97,7 +97,7 @@ small one cannot.
 The kit's generated front matter said `palette: indaco` — the engine's own default.
 The Marp kit published beside it on the same branch registers `lattice`, `cuoio`
 and `cuoio-dark` and nothing else, and Marp resolves a palette **by name** through
-its theme set. So the kit told every model to write a theme that the only
+its palette set. So the kit told every model to write a palette that the only
 no-install render route cannot resolve, Marp fell back to its default styling, and
 the deck rendered **unstyled with no error**.
 
@@ -253,7 +253,7 @@ named follow-up.
   diff) both point the same way, and the golden churn is what they exist to
   prevent. Fix them in a change whose subject is the exemplars, where the golden
   rebuild is the expected diff rather than noise.
-- `reference/layouts.md` is a mechanical concatenation of the 61 component
+- `reference/layouts.md` is a mechanical concatenation of the 61 layout
   files: 105,200 of its 106,194 tokens are a second copy, and the same prose ships
   a third time inside `layouts.json`. About 46% of the kit is that triplication.
   Worth a decision on its own; not this change.

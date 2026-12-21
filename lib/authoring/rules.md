@@ -26,7 +26,7 @@ its did-you-mean in the message only. A bare-title or otherwise ambiguous findin
 
 | Rule ID | Severity | Autofix | What it catches |
 |---|---|---|---|
-| `unknown-class` | warning | ✓ | A word in a record's `layout` or `class` that is not a known component or modifier. Carries a did-you-mean. |
+| `unknown-class` | warning | ✓ | A word in a record's `layout` or `class` that is not a known layout or modifier. Carries a did-you-mean. |
 | `agenda-empty` | warning | — | An `agenda` slide with no list, in a deck with fewer than two shown `divider` slides, so a renderer has nothing to fill it from and it renders as a heading over an empty slide. |
 | `conflicting-variants` | warning | — | Two tokens on one slide from an axis that takes one value at a time (two variants, two finishes); only one wins. |
 | `block-unsupported` | warning | — | An editorial modifier (`insight-*`, `no-note`) on a layout that has nothing for it to act on, or an authored `> …` on a layout that takes no closing beat (the anchors: title, closing, divider, topic). |
@@ -55,7 +55,7 @@ its did-you-mean in the message only. A bare-title or otherwise ambiguous findin
 | `big-number-hero-heading` | warning | — | A `big-number` slide whose number is written as a heading, so the required number slot (the first list item) is empty. |
 | `kpi-fourth-metric-pills` | warning | — | A four-metric briefing `kpi` (bare or `attention`) at the wide size whose row 2, 3 or 4 puts more than one pill on a line: beside the hero each row holds one pill on a line, so more wrap and the rows can run off the slide. |
 | `kpi-pill-status-row` | warning | — | A `kpi` status pill whose words contradict the color its row paints (`{At risk}` on a green row): kpi colors the first pill on each row by position, never by its words. |
-| `claim-bleed-unsafe` | warning | — | A bleeding claim (a per-slide `claim-*` or the deck-wide `claim:`) on a component that excludes it (a prose-dense or table layout), whose content is cropped at the true edge. |
+| `claim-bleed-unsafe` | warning | — | A bleeding claim (a per-slide `claim-*` or the deck-wide `claim:`) on a layout that excludes it (a prose-dense or table layout), whose content is cropped at the true edge. |
 | `qr-empty-payload` | error | — | A `qr` payload bullet with no value. |
 | `qr-missing-payload` | error | — | A `qr` slide with no scannable payload bullet. |
 | `qr-duplicate-payload` | error | — | A `qr` slide with more than one payload bullet; it renders only one. |
@@ -79,7 +79,7 @@ its did-you-mean in the message only. A bare-title or otherwise ambiguous findin
 | `title-missing` | warning | — | A slide in a lens (`lens=` in its record) with no heading and no `title` in its record, or a pane of such a slide with no `###` and no `title` in its record. Only a slide a lens needs warns (the owner, 2026-12-14): a lens addresses a slide by its title, so that title must be one a person confirmed; elsewhere the fill rule's suggestion stands in. The outline, a lens's address and the chat name a slide or pane by its title; a record title (`<!-- @meta{layout=quote, title=Customer voice} -->`, `<!-- @meta{pane=chart, title=Revenue by line} -->`) is never drawn. The finding carries a `guess` from the slide's own words (its eyebrow, else the layout's label: a contact's `name`, a big number's figure and caption, a quote's attribution, else its opening words cut to six), offered only when it is one to eight words and no other title in the deck. Never autofixable: a person confirms the title, so Fix all skips it, and the Studio shows a text field with Done in place of a fix button. `lib/authoring/slide-titles.js`; design `engineering/decisions/2026-12-11-lente-deck-state-machine.md` §3.4. |
 | `empty-section` | warning | — | A divider straight after another divider, so the section before it holds no slide, its mark on the section rail never lights, and the first rail a reader sees can say `2 / 4`. |
 | `label-set-above-body` | warning | — | A label list naming key entries, placed above the chart: there it names the axes instead of relabeling the key, or shows as text if it has more items than the chart has axes. |
-| `label-set-unbound` | warning | — | A bracketed label list that relabels nothing: on a component with no key, an entry that is not one of the component's key members, or a key named twice (the last wins). |
+| `label-set-unbound` | warning | — | A bracketed label list that relabels nothing: on a layout with no key, an entry that is not one of the layout's key members, or a key named twice (the last wins). |
 | `shell-fence-is-script` | info | — | A `shell` (or similar) fence holding a script; the language only colors terminal prompts, so it renders nearly plain. |
 | `web-image` | warning | — | Anything the deck's source loads from another site when it renders: a Markdown image (a slide's placed photo included) or an image in the `header:`/`footer:` (the last of a repeated front-matter key, as a reader reads it); raw HTML (`<img src>`, `srcset`, `<video poster>`, SVG `<image href>`, `<link href>`, a refresh `<meta>`, an SMIL `href`); a `style`, `<style>` or paint `url()`, an `@import`; a style setting (`backgroundImage`, `backgroundColor`, `backgroundPosition`, `backgroundRepeat`, `backgroundSize`, `color`) in a slide record or the front matter; a `<style>` inside `<svg>`; the front matter's `style:`; and an address in a Mermaid diagram. A renderer that does not load remote content shows a placeholder or leaves it out. Each finding carries the exact `address`. An address at the host's own origin is still reported: a linter cannot know which site will serve the deck. |
 | `web-request` | warning | — | An attribute that sends a request to another site when the reader clicks or submits: `ping`, `action`, `formaction`, `attributionsrc`. A sanitizing renderer removes it. |
@@ -97,7 +97,7 @@ its did-you-mean in the message only. A bare-title or otherwise ambiguous findin
 |---|---|---|---|
 | `capacity-overflow` | warning | — | More elements than the layout's capacity, on a wide (16:9) deck or under `fit: report`, where nothing splits the slide; the extra ones may be cut off. (At other sizes the slide splits and nothing is reported.) |
 | `capacity-crowd` | suggestion | — | More elements than the layout reads well with; it still renders whole. |
-| `venue-prose` | warning / info | — | A component that is one block of prose (a `big-number` caption, a `redline` clause, an `image` paragraph) carries more words than it holds at the deck's venue, so the end is cut off. A warning at a named venue, `info` under a bare `scale-*`. |
+| `venue-prose` | warning / info | — | A layout that is one block of prose (a `big-number` caption, a `redline` clause, an `image` paragraph) carries more words than it holds at the deck's venue, so the end is cut off. A warning at a named venue, `info` under a bare `scale-*`. |
 | `capacity-scale` | warning / info | — | More elements, longer text, or a longer or wider code block than the layout fits at the deck's type size (a `venue:`, a `scale-*` class, or, on a 16:9 deck with neither, the laptop size itself), so some may be cut off. A warning at a named venue, at the laptop size, or for a code block too long even at laptop size; otherwise `info` under a bare `scale-*`. |
 | `spot-scale` | warning / info | — | A `scale-*` or `venue-*` class on some slides only, so type size jumps between slides. |
 | `code-line-clipped` | info | — | A code line wider than the pane it renders into, so its end is cut off. |
@@ -113,7 +113,7 @@ its did-you-mean in the message only. A bare-title or otherwise ambiguous findin
 | Rule ID | Severity | Autofix | What it catches |
 |---|---|---|---|
 | `pill-literal` | warning | — | A span that opens like a pill (`{…}`) but does not parse, so it renders as code. |
-| `legend-span` | warning | — | A `@callout{…}` or `@legend{…}` span that does not read, has a callout with no target, reads `{1, lg}` as a styled label, or sits on a slide where no component reads one. |
+| `legend-span` | warning | — | A `@callout{…}` or `@legend{…}` span that does not read, has a callout with no target, reads `{1, lg}` as a styled label, or sits on a slide where no layout reads one. |
 | `callout-address` | warning | — | A callout on a picture whose `for=`, or `x=` and `y=`, names no spot on it (`for=J9`, `x=120`), so it is not drawn. |
 | `callout-crowded` | info | — | More than five callouts on one picture: it takes numbered pins and a key instead of labels. `style=pin` says so and quiets it. |
 | `legend-off` | info | — | A callout on a slide where the author switched callouts off (`callout: off`, `no-callout`): it is hidden, and its detail still reaches the speaker note. |
@@ -171,8 +171,8 @@ its did-you-mean in the message only. A bare-title or otherwise ambiguous findin
 | `duplicate-key` | warning | — | A top-level front-matter key written more than once (`key :` counts). The last line wins, as in YAML; each earlier line is ignored. A render-target key (`fluid`, `player`, `present`, `read`) is read as a union instead, and the message says so. |
 | `unknown-treatment` | warning | ✓ | A `tint-*` or `mark-*` class token that is not a treatment, so the slide paints nothing for it. The tints are `tint-corner`, `tint-edge`, `tint-vignette`, `tint-spotlight`, `tint-horizon`, `tint-ground`, `tint-duotone`, `tint-frame`, `tint-sweep` and `tint-ambient`, and the per-layer placements `tint-at-tl`, `tint-at-tr`, `tint-at-bl`, `tint-at-br`, `tint-at-top`, `tint-at-bottom`, `tint-at-left` and `tint-at-right`; the marks are `mark-micro`, `mark-ticks`, `mark-orbit`, `mark-slashes`, `mark-seeds`, `mark-pills`, `mark-threads`, `mark-chevron`, `mark-brackets`, `mark-grid` and `mark-asterisks`. A `mark-at-*` word is reported too: a mark takes no placement in 1.0, so it does nothing. |
 | `treatment-placement` | warning | — | `tint-corner` or `tint-edge` without a placement it accepts (`at-tl` … for a corner, `at-top` … for an edge), so it paints nothing. |
-| `thin-card-no-ink` | warning | — | An `image full-bleed` card under 60% opaque with no `image-card-light` or `image-card-dark` on the slide or the deck's `image-card:` line, so the theme's own ink is read against the photo and can vanish. Raise the backing or name an ink. |
-| `unknown-color-mode` | warning | ✓ | A `color-mode:` value the key does not take; the deck uses the theme's default colors. |
+| `thin-card-no-ink` | warning | — | An `image full-bleed` card under 60% opaque with no `image-card-light` or `image-card-dark` on the slide or the deck's `image-card:` line, so the palette's own ink is read against the photo and can vanish. Raise the backing or name an ink. |
+| `unknown-color-mode` | warning | ✓ | A `color-mode:` value the key does not take; the deck uses the palette's default colors. |
 | `unknown-delivery` | warning | ✓ | A `delivery:` value the key does not take; the deck uses `restrained`. |
 | `unknown-pace` | warning | ✓ | A `pace:` value the key does not take; playback uses each viewer's own setting. |
 | `unknown-debug-facet` | warning | — | A word in a front-matter `debug:` value or a record's `debug` field that is not `off`, `on-hover`, `on-always` or `verbose`; the overlay falls back to on-hover. |
@@ -332,7 +332,7 @@ literal text and is never reported.
 
 No rule emits these, and no new rule takes them (`spec/diagnostics.md` §3: an ID never changes meaning):
 `ledger-inline-title`, `lexicon-single-letter-key`, `tag-alias` (`banner-tag` is now an `unknown-class` rename),
-`deck-wide-component` (renamed `deck-wide-layout` by the 2026-12 vocabulary rename, which retired the word component).
+`deck-wide-component` (renamed `deck-wide-layout` by the 2026-12 vocabulary rename, which retired the word layout).
 
 ## Pre-1.0 migration rules — to be removed
 
@@ -355,7 +355,7 @@ checks that.
 | Rule ID | Severity | Autofix | What it catches |
 |---|---|---|---|
 | `callout-spelling` | error | ✓ | A `@legend{…}` span that pins a mark (a `for=` target or the `anchored` word): a callout written the way it was before callouts had a plugin of their own. A legend is a key, so it draws as one. The fix writes `@callout{…}` when there is no `anchored` word to delete. |
-| `bare-row-pill` | warning | — | A bare code span where a component used to draw a pill from one (cards, kpi, actors, a register, a roadmap header and the others): it is plain inline code now, and the pills plugin's `{…}` draws the pill. |
+| `bare-row-pill` | warning | — | A bare code span where a layout used to draw a pill from one (cards, kpi, actors, a register, a roadmap header and the others): it is plain inline code now, and the pills plugin's `{…}` draws the pill. |
 | `image-marp-keyword` | warning | ✓ | A Marp alt-text keyword line (`![bg left](x)`, `![bg](x)`): retired (media note §8 decision 2). The fix writes Markdown's picture, `![title](x)` (the record's shortcut, which the slide places), and moves the placement to the slide: `left` becomes `mirror` on an `image` slide, and on any other slide the slide gains `bleed`. Keywords that were never drawn (a share, the filters) are named and dropped. |
 
 ### Front matter
@@ -370,12 +370,12 @@ checks that.
 | `retired-logo-key` | warning | ✓ | `logo-style:`, `logo-on:`, `logo-x:`, `logo-y:` or `logo-scale:`, which no longer render. The fix folds them into the `logo:` line after the file (`title`, a size word, the nearest of six placements, `brand plate`) and deletes them. |
 | `retired-form-key` | warning | — | `form: off`, which no longer works; slides now show the title band and progress bar. |
 | `retired-form-token` | warning | — | The retired `no-form` class token. |
-| `retired-token` | error | ✓ | A token THEME 1.0 renamed (crosswalk `PAIRS_1_0`, the print band included), declared or read in a deck's CSS (the front matter's `style:`, a `<style>` body, a `style` attribute) or in a theme file; the old name paints nothing. The fix writes the new name. Only CSS is read, through the CSS tokenizer: prose, backticks, comments, strings and fenced code are never reported or rewritten, and an older Lattice name (`--dark-bg`) is left alone as the author's own token. `lattice lint --fix theme.css` runs this rule, `dropped-token` and `on-mark-split` alone on a theme file. |
-| `dropped-token` | warning | — | A token THEME 1.0 dropped with no successor (`--bg-warm-mid`, the `--scheme-dark-*` inputs, the old `--seq-50`…`--seq-900` stops and their poles, the heatmap's `--heatmap-stepN` pairs; crosswalk `DROPPED_1_0`), declared or read in a deck's CSS or a theme file. The engine no longer sets it, so a read paints nothing unless the CSS declares it; there is nothing to rename it to. |
-| `on-mark-split` | warning | ✓ | A `--on-mark` declaration in a theme or deck that declares `--on-cat` nowhere. Since THEME 1.0 `--on-mark` inks the status solids and `--on-cat` the category solids, so setting `--on-mark` alone no longer moves the category ink. The fix declares `--on-cat` beside it at the same value; a file that declares `--on-cat` anywhere is never reported or changed. |
+| `retired-token` | error | ✓ | A token THEME 1.0 renamed (crosswalk `PAIRS_1_0`, the print band included), declared or read in a deck's CSS (the front matter's `style:`, a `<style>` body, a `style` attribute) or in a palette file; the old name paints nothing. The fix writes the new name. Only CSS is read, through the CSS tokenizer: prose, backticks, comments, strings and fenced code are never reported or rewritten, and an older Lattice name (`--dark-bg`) is left alone as the author's own token. `lattice lint --fix palette.css` runs this rule, `dropped-token` and `on-mark-split` alone on a palette file. |
+| `dropped-token` | warning | — | A token THEME 1.0 dropped with no successor (`--bg-warm-mid`, the `--scheme-dark-*` inputs, the old `--seq-50`…`--seq-900` stops and their poles, the heatmap's `--heatmap-stepN` pairs; crosswalk `DROPPED_1_0`), declared or read in a deck's CSS or a palette file. The engine no longer sets it, so a read paints nothing unless the CSS declares it; there is nothing to rename it to. |
+| `on-mark-split` | warning | ✓ | A `--on-mark` declaration in a palette or deck that declares `--on-cat` nowhere. Since THEME 1.0 `--on-mark` inks the status solids and `--on-cat` the category solids, so setting `--on-mark` alone no longer moves the category ink. The fix declares `--on-cat` beside it at the same value; a file that declares `--on-cat` anywhere is never reported or changed. |
 | `autosplit-retired` | error / suggestion | ✓ | `autosplit:`, which no longer controls splitting. An error for `off` at a size that splits anyway; otherwise a suggestion (the line is stale). Only the suggestion has a fix: it deletes the line. The error needs the author's call (`stress-slide`, or accept the split). |
 | `pagination-unsupported-value` | suggestion | ✓ | `pagination: skip` or `pagination: hold` in front matter, Marp values Lattice treats as `false`. The fix writes `false`, which renders the same. |
-| `pagination-comment-retired` | warning | ✓ | A `paginate:` or `pagination:` slide comment (with or without `_`), which does nothing: front matter, the `no-pagination` / `with-pagination` classes and the component manifest set page numbers. Autofixable only where deleting it changes nothing. |
+| `pagination-comment-retired` | warning | ✓ | A `paginate:` or `pagination:` slide comment (with or without `_`), which does nothing: front matter, the `no-pagination` / `with-pagination` classes and the layout manifest set page numbers. Autofixable only where deleting it changes nothing. |
 | `stray-overflow-marker` | warning | ✓ | `overflow-marker:` in the deck; it is an export setting, so the line does nothing. The fix deletes a one-line value; a block value, and a copied export-settings `<script>`, are left to the author. |
 
 ### Speaker notes and terms

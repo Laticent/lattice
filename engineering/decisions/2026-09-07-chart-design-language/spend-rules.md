@@ -253,7 +253,7 @@ matches the test:
 | `timeline-list` | 6 `--chart-cat-N-ink` on `.timeline-item:nth-child(6n+N)` | one, slot 1 | `timeline-list.styles.css` |
 
 Slot 1 is the family's single-series slot — the one a one-series bar takes, and
-the default both components already declared. Not `--accent`: on onyx the accent
+the default both layouts already declared. Not `--accent`: on onyx the accent
 is pure black/white, which would strip a timeline dot of chart color entirely.
 
 The texture half is §1c biting, not a second decision. A funnel keeping six
@@ -321,7 +321,7 @@ leaders, and four categorical hues on its dots.
 ## 2b. When a bar chart DOES need colour
 
 Five cases. Two ship; three do not, and all three are author decisions the
-component cannot make for itself.
+layout cannot make for itself.
 
 **Shipping**
 
@@ -350,8 +350,8 @@ component cannot make for itself.
    changes from chart to chart. The reader learns "EMEA is orange" once and reads
    three charts faster.
 
-**Case 5 is the one the component structurally cannot decide** — a chart cannot
-see its deck — so it belongs in the author register layer, not in a component
+**Case 5 is the one the layout structurally cannot decide** — a chart cannot
+see its deck — so it belongs in the author register layer, not in a layout
 default. It is also the case RULE G exists for: if EMEA is always orange
 deck-wide, then on a stacked-bar-by-region slide orange *also* means "Services".
 Two categorical systems, eight slots. The system nearer the datum keeps hue; the
@@ -424,11 +424,11 @@ Two consequences a finish must obey:
   it. The settled register system already answers this: **MARK** (bare mark,
   full strength) is where a finish varies depth; **BACKDROP** (text-bearing,
   quiet) is pinned by the register and a finish does not touch it. Measured
-  earlier: text on the 82% mark fails AA in 117 of 224 theme × mode × slot
+  earlier: text on the 82% mark fails AA in 117 of 224 palette × mode × slot
   combinations, against 0 and 1 for the two quiet levels. The register is the
   guard; the finish is not allowed to be.
 - **Every element a finish repaints declares its floor,** so the existing
-  contrast tooling can check a finish the way it checks a theme. A finish that
+  contrast tooling can check a finish the way it checks a palette. A finish that
   cannot be measured against these two floors is not shippable.
 
 ## 6. A finish owns how the MARK is drawn. The frame is its own register.
@@ -594,7 +594,7 @@ Three collisions worth remembering for any future viewer built this way: the
 engine styles `.badge`, `.card`, `.grid`, `.seg`, `.stage` and `.top`, and it
 styles bare `section`, `h2`, `ol` and `dl` as slide content — so viewer chrome
 needs its own namespace and its own resets, or the page quietly inherits deck
-typography. And a theme cannot be swapped by appending a second theme file to a
+typography. And a palette cannot be swapped by appending a second palette file to a
 render that already baked one: an a11y variant redeclares almost none of the
-first theme's tokens, so the palette stays put. Compose the engine sheet with one
-theme, the way `lattice-emulator` does.
+first palette's tokens, so the palette stays put. Compose the engine sheet with one
+palette, the way `lattice-emulator` does.

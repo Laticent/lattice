@@ -1,5 +1,5 @@
 /**
- * Every component's skeleton and every variant sample lints with zero errors and zero warnings.
+ * Every layout's skeleton and every variant sample lints with zero errors and zero warnings.
  *
  * The skeleton is the one shape the docs, `layouts.json`, the agent pack's start.md and the
  * kit's starter deck all copy. `list-steps` taught `1. Title — body` there until 2026-11-17, and
@@ -18,7 +18,7 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const { loadAll } = require(path.join(ROOT, 'lib', 'layouts'));
 
-test('every component skeleton and variant sample lints with no errors or warnings', () => {
+test('every layout skeleton and variant sample lints with no errors or warnings', () => {
   const shapes = [];
   for (const m of loadAll()) {
     if (m.skeleton) shapes.push({ where: `${m.name} skeleton`, text: m.skeleton });

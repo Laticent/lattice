@@ -11,7 +11,7 @@ import { requestsFlushed, schedulerDrained } from './barriers';
  */
 
 const SOURCE_KEY = 'lattice-docs-pg-source';
-// `kpii` is one character off `kpi`: an unknown component, so the lint has a finding to underline.
+// `kpii` is one character off `kpi`: an unknown layout, so the lint has a finding to underline.
 const DECK = '---\npalette: cuoio\n---\n\n<!-- @meta{class=kpii} -->\n\n# Stray slide\n';
 const LINT_CORE = /\/esm\/lint\.js(\?|$)/;
 
@@ -56,7 +56,7 @@ test('@crosswidth Explore never loads the lint core; Edit loads it and lints', a
 	await expect(page.locator('body')).toHaveAttribute('data-view', 'edit');
 	await expect.poll(() => lintLoads.length, { timeout: 30_000 }).toBeGreaterThan(0);
 
-	// And the lint is live: a stray component gets its underline.
+	// And the lint is live: a stray layout gets its underline.
 	await page.locator('.cm-content').first().click();
 	await page.keyboard.press('ControlOrMeta+End');
 	await page.keyboard.type('\n\n---\n\n<!-- @meta{class=kpii} -->\n\n# Stray\n');

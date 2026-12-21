@@ -6,7 +6,7 @@ import { expect, gotoStudio, railButtons, test, typeDeck } from './studio-fixtur
 
 // The Studio's PDF draws a finish's backdrop instead of photographing it (lib/core/pdf-compose: read-slide.mjs
 // `readFinishLayer`, finish-layer.mjs; engineering/decisions/2026-11-20-backdrop-gradient-fidelity.md). The CLI is pinned by
-// test/integration/export/pdf-backdrop-vector.test.js; this drives the REAL Share sheet, whose camera is html-to-image in
+// test/integration/export/pdf-finish-vector.test.js; this drives the REAL Share sheet, whose camera is html-to-image in
 // the page (HARD RULE #23). On each finish slide: no slide-sized photo is left, the glow is one opaque quarter-resolution
 // picture, and the page is where the screen has it (a glow, a clear panel), light and dark.
 test.describe.configure({ timeout: 240_000 });

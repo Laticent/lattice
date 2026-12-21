@@ -1,9 +1,9 @@
-# Chart gallery × 3 themes
+# Chart gallery × 3 palettes
 
 The chart bucket's nine layouts (`lib/layouts/chart/chart.gallery.md`), rendered under
-each theme's **curated chart palette**, light and dark:
+each palette's **curated chart palette**, light and dark:
 
-| Theme | Character | Light | Dark |
+| Palette | Character | Light | Dark |
 |---|---|---|---|
 | **cuoio** | warm brand triad (the default, #51) | [light](./chart-cuoio-light.pdf) | [dark](./chart-cuoio-dark.pdf) |
 | **onyx** | slate · red · green triad | [light](./chart-onyx-light.pdf) | [dark](./chart-onyx-dark.pdf) |

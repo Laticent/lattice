@@ -70,9 +70,9 @@ app.post('/api/v2/auth', async (req, res) => {
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`compare-code`](../../code/compare-code/compare-code.docs.md) — before/after snippet comparison
 - [`diagram`](../../diagram/diagram/diagram.docs.md) — the architecture matters more than the code

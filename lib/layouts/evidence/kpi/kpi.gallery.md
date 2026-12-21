@@ -239,7 +239,7 @@ Executive KPI system — one base, five layout modifiers.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `stats` — metric row without targets or status pills
 - `big-number` — a single number is the whole argument

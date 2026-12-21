@@ -4,7 +4,7 @@
  * Covers:
  *   1. The pure selector parser is paren-aware (commas inside :is()/[attr]
  *      don't split; @keyframes bodies are not treated as selectors).
- *   2. classTokens / isScopedTo recognize a component's own class and its
+ *   2. classTokens / isScopedTo recognize a layout's own class and its
  *      `<name>-*` BEM namespace, token-exact (image != imagery).
  *   3. The live tree passes the guard (the CI-gate invariant).
  *   4. Each check fires on a synthetic collision — proving the guard
@@ -552,7 +552,7 @@ describe('check-ownership', () => {
       assert.deepEqual(layerBlocksIn('@layer components { section.x { color: red } }'), ['@layer components {']);
       assert.deepEqual(layerBlocksIn('@layer { section.x { color: red } }'), ['@layer {']);
       // case-insensitive (CSS at-keywords are)
-      assert.deepEqual(layerBlocksIn('@LAYER Components { a{} }'), ['@LAYER Components {']);
+      assert.deepEqual(layerBlocksIn('@LAYER Layouts { a{} }'), ['@LAYER Layouts {']);
       // nested inside @media still counts
       assert.deepEqual(layerBlocksIn('@media print { @layer x { a{} } }'), ['@layer x {']);
       // @import layer() / bare layer keyword (string values blanked to "" in the report)
@@ -614,7 +614,7 @@ describe('check-ownership', () => {
         'the decorative planes sink below the content flow');
       assert.equal(v['--z-content'], 0, 'content rests where an unstyled element already paints');
       // Above content, the gap to chrome is 30 rather than 1 because the LOCAL BAND 0-9 is
-      // the content plane's interior — a component's internals live there and must stay
+      // the content plane's interior — a layout's internals live there and must stay
       // below chrome without any isolation to hold them.
       assert.ok(v['--z-chrome'] >= 10, 'the local 0-9 band fits between content and chrome');
       // MARK OVER ALARM. This pair was briefly inverted, on the reasoning that an authoring
@@ -638,7 +638,7 @@ describe('check-ownership', () => {
       assert.ok(viewer && viewer.value > slide.at(-1).value * 1000, 'viewer chrome sits off the slide scale entirely');
     });
 
-    test('the local band is what a component keeps, and the engine stays inside it', () => {
+    test('the local band is what a layout keeps, and the engine stays inside it', () => {
       // The band exists because an occupant's root isolates, so its internals never meet the
       // slide's planes. This asserts the split is real: every bare integer left in engine CSS
       // is inside 0-9, and every value beyond it goes through a token.
@@ -770,10 +770,10 @@ describe('check-ownership', () => {
   describe('related targets', () => {
     const of = (name, related) => ({ name, related });
 
-    test('flags a related entry naming a component that does not exist', () => {
+    test('flags a related entry naming a layout that does not exist', () => {
       const errors = [];
       checkRelatedTargets([of('q-and-a', [{ name: 'faq', when: 'x' }]), of('glossary', [])], errors);
-      assert.ok(errors.some((e) => /"faq" is not a component/.test(e)), errors.join('\n'));
+      assert.ok(errors.some((e) => /"faq" is not a layout/.test(e)), errors.join('\n'));
     });
 
     test('accepts a relation that resolves, including across buckets', () => {
@@ -788,8 +788,8 @@ describe('check-ownership', () => {
       assert.deepEqual(errors, []);
     });
 
-    // Per-component and order-independent, so two concurrent PRs each adding a
-    // component both pass after a mechanical merge (#1547).
+    // Per-layout and order-independent, so two concurrent PRs each adding a
+    // layout both pass after a mechanical merge (#1547).
     test('is a pure per-element filter — order cannot change the verdict', () => {
       const set = [of('a', [{ name: 'b', when: 'x' }]), of('b', [{ name: 'a', when: 'x' }])];
       const forward = [];
@@ -812,7 +812,7 @@ describe('check-ownership', () => {
       const errors = [];
       // 'overview' appears once here and is not in SINGLETON_TAGS.
       checkTagClustering([{ name: 'a', tags: ['overview', 'metric'] }, { name: 'b', tags: ['metric'] }], errors);
-      assert.ok(errors.some((e) => /exactly one component/.test(e) && /overview/.test(e)), errors.join('\n'));
+      assert.ok(errors.some((e) => /exactly one layout/.test(e) && /overview/.test(e)), errors.join('\n'));
     });
 
     test('does not flag a singleton that is allow-listed', () => {
@@ -823,10 +823,10 @@ describe('check-ownership', () => {
       assert.ok(!errors.some((e) => new RegExp(`exactly one[^]*\\b${sole}\\b`).test(e)), errors.join('\n'));
     });
 
-    test('flags dead vocabulary (a term no component uses)', () => {
+    test('flags dead vocabulary (a term no layout uses)', () => {
       const errors = [];
       checkTagClustering([{ name: 'a', tags: ['metric', 'percentage'] }, { name: 'b', tags: ['metric', 'percentage'] }], errors);
-      assert.ok(errors.some((e) => /used by no component/.test(e)), errors.join('\n'));
+      assert.ok(errors.some((e) => /used by no layout/.test(e)), errors.join('\n'));
     });
 
     test('the live tree clusters cleanly', () => {
@@ -837,7 +837,7 @@ describe('check-ownership', () => {
 
   // ── HARD-RULE-adjacent: the universal table treatment's deny guard ──────────
   // base.elements.css § UNIVERSAL TABLE gives every slide a default <table>
-  // treatment; the deny guard withholds it from components that style their own.
+  // treatment; the deny guard withholds it from layouts that style their own.
   // Fixture trees, so every assertion drives the REAL gate and reads its ACTUAL
   // errors — a test that re-implements the gate stays green when the gate is
   // deleted (the #1187 lesson, see the model-pinning block below).
@@ -896,7 +896,7 @@ describe('check-ownership', () => {
       );
     });
 
-    test('a component styling a table with no deny entry fails', () => {
+    test('a layout styling a table with no deny entry fails', () => {
       withFixture(GUARD(['math.derivation']), {
         'c/table.styles.css': 'section.table td { padding:1px; }',
       }, (errors) => {
@@ -997,7 +997,7 @@ describe('check-ownership', () => {
 
     test('base SUPPORT rules written with :is() are not claims', () => {
       // The dark-bookend ink rebind rebinds color for the UNIVERSAL treatment;
-      // it must not read as those components owning <table>.
+      // it must not read as those layouts owning <table>.
       withFixture(GUARD(['table']), {
         'c/table.styles.css': 'section.table td { padding:1px; }',
         'base.modifiers.css': 'section:is(.kpi, .math) > table td { color:white; }',
@@ -1096,14 +1096,14 @@ describe('check-ownership', () => {
       }
     });
 
-    // Both CSS-authoring skills (component + chart) must stay unlayered — a chart is a
-    // component and every shipped chart CSS is unlayered (engineering/cascade.md).
+    // Both CSS-authoring skills (layout + chart) must stay unlayered — a chart is a
+    // layout and every shipped chart CSS is unlayered (engineering/cascade.md).
     const CSS_AUTHORING_SKILLS = ['layout.md', 'chart-kind.md'];
 
     test('the CSS-authoring skills carry no `@layer components {` wrapper and teach "unlayered"', () => {
       for (const skill of CSS_AUTHORING_SKILLS) {
         const src = fs.readFileSync(path.join(ROOT, 'design', 'skills', skill), 'utf8');
-        assert.ok(!/@layer\s+components\s*\{/.test(src), `${skill} must not show an \`@layer components {\` wrapper`);
+        assert.ok(!/@layer\s+layouts\s*\{/.test(src), `${skill} must not show an \`@layer components {\` wrapper`);
         assert.ok(/unlayered/i.test(src), `${skill} must teach the unlayered CSS convention`);
       }
     });
@@ -1877,7 +1877,7 @@ describe('check-ownership', () => {
   describe('density coverage (2026-06-30 — every prose layout budgeted or exempt)', () => {
     const manifests = loadAll();
 
-    test('the live tree is clean — every component has density or an exempt entry', () => {
+    test('the live tree is clean — every layout has density or an exempt entry', () => {
       const errors = [];
       checkDensityCoverage(manifests, errors);
       assert.deepEqual(errors, [], errors.join('\n'));

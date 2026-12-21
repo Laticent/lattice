@@ -77,7 +77,7 @@ Two scope lines are worth stating because both were judgment calls:
   that. Terminal text is not a rendered surface, so "fixing" those would make the deck lie
   about what the tool prints. **Inline code stays in scope**: a backticked eyebrow is set on
   the slide.
-- **`*.docs.md` is out of scope**, being prose about a component rather than a projected
+- **`*.docs.md` is out of scope**, being prose about a layout rather than a projected
   slide; so is `engineering/decisions/**`, a dated archive.
 
 ## 3. What NOT_SHAPES is for
@@ -247,7 +247,7 @@ static DOM wouldn't show", and is still empty. Filling it changes exported bytes
 one thing the QUALITY BAR sends back for sign-off — so it is its own change, not a rider on this
 one.
 
-Exposure is confined to this component. Of the ten stylesheets Part B touched, `scene.styles.css`
+Exposure is confined to this layout. Of the ten stylesheets Part B touched, `scene.styles.css`
 is the only one keyed to a class JS injects; the other nine key off classes present in the baked
 DOM, and all of them were already covered by the PDF, PPTX and HTML renders.
 

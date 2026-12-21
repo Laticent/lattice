@@ -2,7 +2,7 @@
  * Unit: the `headline-align:` register resolver (lib/core/resolve-headline-align.js) — the HEADLINE
  * ALIGNMENT register. Maps the deck front-matter `headline-align:` value to the `headline-align-<value>`
  * class token both render paths append to every section. `auto` is the default and carries
- * NO token (the component keeps its baked alignment); `left` and `center` carry tokens.
+ * NO token (the layout keeps its baked alignment); `left` and `center` carry tokens.
  * (`right` is a deferred follow-up — same box machinery as center, rarely wanted.)
  * Sibling of resolve-eyebrow / resolve-heading-rule / resolve-spectrum / resolve-card-lift.
  */
@@ -25,7 +25,7 @@ describe('resolve-headline-align', () => {
     assert.equal(headlineAlignClass('left'), 'headline-align-left');
     assert.equal(headlineAlignClass('center'), 'headline-align-center');
     assert.equal(headlineAlignClass('right'), 'headline-align-right');
-    assert.equal(headlineAlignClass('auto'), '', 'auto is the default — no class, component keeps its alignment');
+    assert.equal(headlineAlignClass('auto'), '', 'auto is the default — no class, layout keeps its alignment');
     assert.ok(isKnownHeadlineAlign('center'));
     assert.ok(isKnownHeadlineAlign('right'));
   });
@@ -88,7 +88,7 @@ describe('resolve-headline-align', () => {
   // Rot-guard (2026-07-20 trio, Munger #1): the seam is opt-in by convention — a framing paint
   // site only follows `headline-align:` if it READS `var(--headline-align, …)` (and `--headline-justify`
   // for the flex-boxed pieces). There is no machine definition of "all framing text", so this
-  // can't catch a NEW component that forgets to opt in (documented coverage boundary). What it
+  // can't catch a NEW layout that forgets to opt in (documented coverage boundary). What it
   // DOES catch: a regression that drops the seam read from a currently-covered site. Extend this
   // list when a new site is retrofitted. Under the auto+left scope, prose pieces align via
   // `--headline-align` (text-align); the flex-boxed pieces additionally read `--headline-justify`.

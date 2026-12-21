@@ -33,7 +33,7 @@ const { ESM_OPTIONS } = require(path.join(ROOT, 'tools', 'build-playground.js'))
 // The modules only a split needs. `split-envelope.js` is not here: relationship.js reads it at render time.
 const SPLITTER = ['lib/core/auto-split.js', 'lib/core/carousel.js', 'lib/engine/structural-split.js'];
 // The capacity table is a define inlined as a JSON string, so no metafile input names it: find it by its text, the code
-// component's recipe and its intro, which only the table carries, in any form the build can emit: JSON (quoted plainly
+// layout's recipe and its intro, which only the table carries, in any form the build can emit: JSON (quoted plainly
 // or escaped, whichever quote the minifier chose) or the object literal an object-valued define minifies to.
 const CAPACITY_TEXT = /strategy\\?"?:\\?"code-cards\\?"?,\\?"?axis\\?"?:\\?"line/;
 // The in-page measure: the preview runtime runs it, and the engine reads one list from it (headed-groups.js now),

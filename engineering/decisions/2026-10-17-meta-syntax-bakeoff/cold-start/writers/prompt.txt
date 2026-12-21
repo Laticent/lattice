@@ -29,7 +29,7 @@ Body:
 ```markdown
 ## What "box-local" changes.
 
-- A component reads the box it sits in, not the size you selected.
+- A layout reads the box it sits in, not the size you selected.
 - Type stays anchored to the slide; only the structure reflows.
 - The trigger is the container's aspect, so a portrait deck and a narrow nested cell are handled by one rule.
 - Four families carry the structure: wide, square, tall, strip.
@@ -153,8 +153,8 @@ CREATE INDEX ON orders (region);
 Settings for this slide:
 - Layout: columns
 - Modifiers: ratio-55-45
-- Pane 1: component bar
-- Pane 2: component list
+- Pane 1: layout bar
+- Pane 2: layout list
 
 ### Slide 8
 

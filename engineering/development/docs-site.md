@@ -3,7 +3,7 @@
 ## Previewing the docs site (Astro) + screenshots
 
 The docs site under `docs/` (Astro + Starlight) hosts the landing page, the
-**Studio**, the **Playground**, and the component pages. **You can build, run, AND screenshot it in the cloud sandbox** — this
+**Studio**, the **Playground**, and the layout pages. **You can build, run, AND screenshot it in the cloud sandbox** — this
 is the visual-verification path for any web-UI change. `npm run look -- <url>` captures it
 (`engineering/visual-review.md` §Start here, which covers decks and PDFs too). Don't claim a web-UI change is
 unverifiable here; run the site and look.
@@ -62,7 +62,7 @@ passes capture's flags through; `tools/screenshot.js` writes one file at one wid
 | Studio | `…/studio/` |
 | Gift link landing (key in the fragment; build one with `lib/core/gift-link.mjs`) | `…/gift/#v1.…` |
 | Playground | `…/playground/` |
-| Components index | `…/layouts/` |
+| Layouts index | `…/layouts/` |
 | Libraries hub / a demo / its Learn page | `…/libraries/` · `…/libraries/suono/` · `…/libraries/suono/learn/` |
 | Plugins hub / a demo / its Learn page | `…/plugins/` · `…/plugins/math/` · `…/plugins/math/learn/` |
 
@@ -78,13 +78,13 @@ catalog: it is the plugin manifest's `icon` (`lib/plugins/<name>/<name>.manifest
 the file, add the entry to `librariesNav` / `pluginsNav` in `nav.mjs` (same order — the nav
 test checks), and, for a library, build its demo page.
 
-The whole site chrome is ONE shared component — `docs/src/components/site/SiteHeader.astro`
-(brand · nav · ⌘K command palette · theme controls), rendered by
+The whole site chrome is ONE shared layout — `docs/src/components/site/SiteHeader.astro`
+(brand · nav · ⌘K command palette · palette controls), rendered by
 every standalone route AND the Starlight docs zone (`Header.astro`). Nav links are the
 single source of truth in `docs/src/lib/nav.mjs` (`appsNav` and `contentNav` inline;
 `catalogNav` = the Libraries and Plugins hub links) — add a new top-level entry there. The interactive bits live in the
 `NavActions.tsx` island (search/command palette via `CommandMenu.tsx`, the mobile Sheet).
-The universal search is the ⌘K command palette: it navigates anywhere, switches theme,
+The universal search is the ⌘K command palette: it navigates anywhere, switches palette,
 and full-text-searches the docs through the site's MiniSearch index, which
 `scripts/build-search-index.mjs` writes to `dist/search/docs-index.json` after `astro build` (built site
 only — in `npm run dev` the palette still navigates/themes, just without doc-text results). A page is in
@@ -95,7 +95,7 @@ name outlived Pagefind. `npm run check:search-index` fails a build whose index l
 
 The Studio and Playground island roots hydrate through thin wrapper components —
 `StudioIsland.tsx` / `PlaygroundIsland.tsx` — that mount the real shell inside
-`<StrictMode>`. StrictMode must be an *ancestor* of the component whose effects
+`<StrictMode>`. StrictMode must be an *ancestor* of the layout whose effects
 you want double-invoked, so wrapping at the island entry (not inside the shell's
 own `return`) is what makes the shell's own top-level effects double-mount in dev.
 That double-mount is the only automatic net for a missing-cleanup leak — an effect
@@ -139,7 +139,7 @@ Open Graph card. A new `noindex` page goes in `NOINDEX_PREFIXES` too: `docs/scri
 runs after `astro build` and fails when a page and the list disagree, or when a page is missing
 its canonical link. The sitemap's `lastmod` is each page's last content commit
 (`docs/src/lib/lastmod.mjs`); a shallow checkout omits it. `docs/scripts/md-twins.mjs` writes a
-plain-Markdown copy of every article page at its path plus `.md` (a component page's copy is its
+plain-Markdown copy of every article page at its path plus `.md` (a layout page's copy is its
 `.docs.md`), points each copy's site links at the other pages' copies, and fails the build on a
 copy that leaks markup or still links an HTML page that has a copy.
 
@@ -149,17 +149,17 @@ renamed libraries. `docs/src/lib/published-routes.txt` lists every indexable pag
 published, and `check-discovery.mjs` fails the build when one is neither built nor forwarded.
 - **You add a page:** the build fails until you run `npm run routes:record` in `docs/` after
   `npm run build`, then commit the ledger. It inserts each new route in sorted order.
-- **You rename, retire or fold a page or a component:** add its old path to `MOVED_ROUTES` in
+- **You rename, retire or fold a page or a layout:** add its old path to `MOVED_ROUTES` in
   `docs/src/lib/discovery.mjs`, pointing at the page that covers it now. Astro writes a redirect
   stub there. The build also fails when a redirect points at a page that was not built, or when a
   page source still builds a page at an old path: Astro would quietly serve the stub instead of
   the page. Never delete a ledger line to make the check pass.
 
-**A component page carries its agent contract in plain HTML.** `robots.txt` keeps the `.md`
+**A layout page carries its agent contract in plain HTML.** `robots.txt` keeps the `.md`
 copies out of search, and a search-backed agent runs no script, so the page's static HTML is all
 it reads. The capacity, density and venue budgets, each slot's written form and each variant's
 slot change come from `agentContractFacts()` in `tools/build-layout-docs.js`, the function that
-writes them into `<name>.docs.md`. `check-discovery.mjs` fails the build when a component page's
+writes them into `<name>.docs.md`. `check-discovery.mjs` fails the build when a layout page's
 visible text is missing any of them (`docs/scripts/component-contract.mjs`).
 
 **A sentence that defines a directive names it without comment syntax too.** Indexers and AI tools
@@ -204,11 +204,11 @@ Slide previews are covered: the preview frames load their agents from a same-ori
 The site ships a web-app manifest (`docs/public/site.webmanifest`, icons
 generated by `tools/make-pwa-icons.js`) and a **runtime-caching service
 worker** (`docs/public/sw.js`): visited pages work offline (network-first
-HTML, stale-while-revalidate assets, network-first for the Studio's component
+HTML, stale-while-revalidate assets, network-first for the Studio's layout
 catalog and modifier vocabulary so the add-slide gallery never searches the
 previous deploy's catalog, PDFs/PPTX/zips never cached), unvisited
 navigations fall back to `/offline/` (`docs/public/offline/index.html`). The head tags +
-registration live in ONE component — `docs/src/components/site/PwaHead.astro` —
+registration live in ONE layout — `docs/src/components/site/PwaHead.astro` —
 included by `<ResourceHints>` (standalone routes) and the `ThemeProvider`
 override (Starlight docs zone). The worker registers on **production builds
 only** and self-unregisters in dev; Playwright blocks it globally except
@@ -400,7 +400,7 @@ self-check that plants defects and requires them to be caught. Run one width wit
 **The Live panel against fixtures** (`e2e/live-panel.spec.ts`, harness in `e2e/live-panel-harness/`).
 The Studio mounts `LivePanel` only inside a live session, which needs a relay and a second browser.
 The panel is pure over `LiveView` + `LiveActions` (`live-model.ts`), so the harness mounts the REAL
-component with a fixture view and records every action it calls; the spec bundles it with the site's
+layout with a fixture view and records every action it calls; the spec bundles it with the site's
 own Tailwind plugin and the palette tokens at test time (never committed, HARD RULE #2), so what it
 renders is what the Studio renders. It covers what a person sees and can do in the panel, at 1440
 and 390 px, and on real WebKit at iPhone 15 Pro size (`@webkit-phone`): the call row (join, mute, leave), the leave and end confirmations (they act once), the
@@ -415,7 +415,7 @@ same test), and the scan reads the resting state with the pointer moved away, be
 has its own lower contrast, which is a recorded follow-up (filed in followups.d/ with this PR).
 
 **Note the distinct-tool boundary.** `tools/check-shadcn-bridge-contrast.js` grades the token
-MATH of the shadcn bridge and `tools/contrast-audit.js` grades the theme token pairs; neither can
+MATH of the shadcn bridge and `tools/contrast-audit.js` grades the palette token pairs; neither can
 see which CSS rule wins. The 1:1 nav label that motivated the `@a11y` gate passed both. Token
 gates and a rendered-DOM scan are complements, not alternatives.
 
@@ -474,8 +474,8 @@ number:
 **The shot's subject is a fixture, not the seeded deck** (2026-09-02). It used
 to be `DECKS[0]`, whose editor pane fills a third of the frame — so the welcome
 deck's copy was baked into all three PNGs, and one line of that copy is the live
-catalog count (then `61 components / 14 themes`), held current by
-`test/unit/playground/welcome-deck-counts.test.js`. Adding a component therefore
+catalog count (then `61 components / 14 themes`), held current by <!-- rename-vocabulary: keep (quotes the old copy) -->
+`test/unit/playground/welcome-deck-counts.test.js`. Adding a layout therefore
 turned three baselines red in a PR that never touched the Studio, and the only
 available answer was a re-bless — the one thing this section tells you not to do
 casually. `docs/e2e/visual-fixture.ts` now supplies a seven-slide deck carrying

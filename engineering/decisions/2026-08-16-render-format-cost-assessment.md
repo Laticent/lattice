@@ -436,7 +436,7 @@ Fourteen invocations, **~2.9s each, 92% of the render**. Every diagram boots its
 own Chrome.
 
 **This reranks the whole document.** `mmdc` is not "2.7–3.2s per deck" — it is
-**~2.9s × diagram count**, which on the diagram and component galleries dominates
+**~2.9s × diagram count**, which on the diagram and layout galleries dominates
 every other cost measured here, `page.goto` included. It also shrinks the fix:
 the first pass proposed re-rendering mermaid inside the browser we already
 launched, which touches the theming contract (`engineering/mermaid.md`). Batching
@@ -539,7 +539,7 @@ an accessible /Lang + title (WCAG 2.4.2 / 3.1.1)", which reads the raw bytes for
 Two honesty notes on that figure. It counts only cases that parse PDF bytes
 *inline*; the `pageCount()` helper also shells out to `pdfinfo`, and
 `component-galleries` / `bucket-galleries` / `exemplar-render` call it across
-every enriched component and bucket — dozens of cases, listed one row above but
+every enriched layout and bucket — dozens of cases, listed one row above but
 not in the total. And the count is of *direct byte readers*, not of "tests that
 need a PDF". The load-bearing conclusion is unchanged and narrower than the
 number suggests: **a small, nameable set of capabilities genuinely requires PDF
@@ -582,8 +582,8 @@ golden it touches:
 
 | Commit | PDFs rewritten | Bytes added |
 |---|---:|---:|
-| `b842891f` theme(chrome): running header on split-panel | 150 | 61.2 MB |
-| `48b378da` theme(on-dark): bind dark-panel ink | 123 | 51.5 MB |
+| `b842891f` palette(chrome): running header on split-panel | 150 | 61.2 MB |
+| `48b378da` palette(on-dark): bind dark-panel ink | 123 | 51.5 MB |
 | `c4db939b` forms(inset): stage outer inset | 96 | 48.4 MB |
 | `bdadeb7b` chart(inset): charts at the frame inset | 72 | 39.6 MB |
 | `e4ccb158` chart(body): block padding off the chart body | 28 | 12.0 MB |
@@ -740,7 +740,7 @@ divided by a factor that was never measured.
   are `data:` URIs" — only 17 of the 74 were — and after that it was "the other 37
   fail promptly", which was true but was itself the defect. Both are now moot: the
   doomed 37 are gone and all remaining faces resolve locally. The hazard is
-  unchanged and still unguarded — a theme or `--css` override adding one genuinely
+  unchanged and still unguarded — a palette or `--css` override adding one genuinely
   REMOTE `@font-face`, slow rather than local, still breaks it. Nobody has built
   that deck; the invariant is written beside the force-load rather than implied.
 - ~~**37 of 74 declared `@font-face` are in `error` state** on a real sidecar, under

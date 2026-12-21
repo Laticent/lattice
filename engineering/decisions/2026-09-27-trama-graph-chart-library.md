@@ -50,7 +50,7 @@ standard than a folder of scripts.
 
 **Trama knows nothing of Markdown, Lattice's grammar, tokens or CSS classes.**
 The flowchart grammar (`lib/core/flowchart-grammar.js`) stays in Lattice. So do
-the component's harness markup, its styles and its sanitizer. A chart is an
+the layout's harness markup, its styles and its sanitizer. A chart is an
 **adapter**: a function that returns
 
 ```ts
@@ -92,7 +92,7 @@ The shape Cadenza settled (`2026-07-08-library-shape-cadenza-vetrina.md`):
   inside the folder. Trama has no dependencies; dagre arrives as an argument.
 - `README.md` with a 60-second start, like Cadenza's.
 - Engine callers `require('@laticent/trama')`: `lib/runtime/index.js`, the
-  emulator's bootstrap, both chart components, and the bench.
+  emulator's bootstrap, both chart layouts, and the bench.
 
 **What moves and what stays.** `graph-layout.js` moves into Trama and is deleted
 from `_chart-family`. The generic half of `flowchart.layout.js` moves; the

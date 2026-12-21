@@ -104,7 +104,7 @@ header: "chart-finish · color-intensity"
 
 `chart-finish: tone accent`
 
-## Tone accent uses the theme's accent color.
+## Tone accent uses the palette's accent color.
 
 - North America
   - FY24 `3.1`

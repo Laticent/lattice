@@ -1,6 +1,6 @@
 // The list contract (lib/core/list-contract.js, W2 of
 // engineering/decisions/2026-11-19-deterministic-authoring-audit.md): what `1.` versus `-` means.
-//   1. every component that reads a list declares its contract, and the baked table matches;
+//   1. every layout that reads a list declares its contract, and the baked table matches;
 //   2. on every `neutral` layout, a manifest sample renders the SAME HTML with its markers swapped,
 //      top level and nested (R3) — the engine-side proof the gallery swap probe repeats in pixels;
 //   3. a `numbered-tags` or register-styled `prose` slide records the author's marker (R1, R2);
@@ -55,7 +55,7 @@ function section(md) {
   return s.replace(/ data-ordered="(true|false)"/g, '').replace(/ start="\d+"/g, '').replace(/ style="--lat-split-offset:\d+;"/g, '');
 }
 
-describe('every component that reads a list declares its contract', () => {
+describe('every layout that reads a list declares its contract', () => {
   for (const m of manifests) {
     if (!hasListSlot(m.slots) && !Object.values(m.variantSlots || {}).some(hasListSlot)) continue;
     test(m.name, () => {
@@ -125,7 +125,7 @@ describe('every component that reads a list declares its contract', () => {
     assert.deepEqual(hits, []);
     assert.ok(!SWAP.some((re) => re.test('Use a table instead of a bullet list when the rows compare.')), 'a non-marker choice passes');
   });
-  // The list contract reaches as deep as a component's deepest list slot. A list nested deeper, or a
+  // The list contract reaches as deep as a layout's deepest list slot. A list nested deeper, or a
   // second list after a line of prose, is not part of a layout's design: `list-depth-unsupported`
   // warns on it in the Studio and the CLI (owner, 2026-11-20). A stylesheet must still not turn an
   // author's nested `1.` into the layout's own rows:

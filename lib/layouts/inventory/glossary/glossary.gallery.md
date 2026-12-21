@@ -19,8 +19,8 @@ Two-column term/definition table with auto-derived alphabetic range pill.
 
 ## Glossary
 
-- Component
-  - A slide layout with a manifest, styles, and docs.
+- Layout
+  - The per-slide pick, with a manifest, styles, and docs.
 - Variant
   - A named modifier that changes one layout decision.
 - Modifier
@@ -37,7 +37,7 @@ Two-column term/definition table with auto-derived alphabetic range pill.
 ## Glossary, at capacity
 
 - Bucket
-  - One of thirteen functional families a component lives in; the bucket gallery surveys its members.
+  - One of thirteen functional families a layout lives in; the bucket gallery surveys its members.
 - Capacity
   - How many elements a layout seats before it overflows — sweet, soft, and hard marks.
 - Caption channel
@@ -47,7 +47,7 @@ Two-column term/definition table with auto-derived alphabetic range pill.
 - Ledger
   - The named debt list that tracks migration honestly.
 - Manifest
-  - The JSON file that owns a component's samples, variants, budgets, and docs.
+  - The JSON file that owns a layout's samples, variants, budgets, and docs.
 - Specimen voice
   - Gallery copy that teaches the layout by describing it.
 - Walk order
@@ -60,8 +60,8 @@ Two-column term/definition table with auto-derived alphabetic range pill.
 
 ## Glossary
 
-- Component
-  - A slide layout with a manifest, styles, and docs.
+- Layout
+  - The per-slide pick, with a manifest, styles, and docs.
 - Variant
   - A named modifier that changes one layout decision.
 - Modifier
@@ -76,8 +76,8 @@ Two-column term/definition table with auto-derived alphabetic range pill.
 
 ## Glossary
 
-- Component
-  - A slide layout with a manifest, styles, and docs.
+- Layout
+  - The per-slide pick, with a manifest, styles, and docs.
 - Variant
   - A named modifier that changes one layout decision.
 - Modifier
@@ -92,8 +92,8 @@ Two-column term/definition table with auto-derived alphabetic range pill.
 
 ## Glossary
 
-- Component
-  - A slide layout with a manifest, styles, and docs.
+- Layout
+  - The per-slide pick, with a manifest, styles, and docs.
 - Variant
   - A named modifier that changes one layout decision.
 - Modifier
@@ -121,7 +121,7 @@ Two-column term/definition table with auto-derived alphabetic range pill.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `list-tabular` — rows are key/value reference, not term/definition
 - `divider` — lighter mid-section orientation — the bright-canvas `light` variant

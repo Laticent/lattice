@@ -82,7 +82,7 @@ survive contact with present/practice.
 It is **not** legacy cruft. Two documented reasons
 (`2026-06-13-shared-deck-preview.md`, `2026-06-10-drawing-board-huge-deck-preview-perf.md`):
 
-1. **Cascade isolation = the screen===PDF promise.** The deck theme CSS uses global
+1. **Cascade isolation = the screen===PDF promise.** The deck palette CSS uses global
    selectors (`section`, headings, `:root` tokens); sharing a document with the app
    chrome collides both ways, and the chrome's `position:fixed` can't share a cascade
    with the slide's `transform:scale`. The iframe is a real document (own `@page`,

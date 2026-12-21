@@ -207,7 +207,7 @@ Provenance chain — statute to regulation to guidance to case, walked in order.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `regulatory-update` — period-bounded changelog rather than a single rule's lineage
 - `list` — `list takeaway`: flat enumeration of requirements without tier hierarchy

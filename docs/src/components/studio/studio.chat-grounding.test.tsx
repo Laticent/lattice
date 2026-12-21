@@ -9,7 +9,7 @@ import StudioShell from './StudioShell';
 // The Studio's panels load on first open; load them up front so no test races a shell.
 beforeAll(loadStudioPanels);
 
-// P2b wiring: the Coach's assessment and the component catalog have to actually REACH
+// P2b wiring: the Coach's assessment and the layout catalog have to actually REACH
 // `chatComplete`. `chat-grounding.test.ts` pins what the prompt looks like once the
 // grounding arrives; this pins that it arrives at all. Without it, a mis-wired prop
 // would send an ungrounded prompt forever and every other test would still pass —
@@ -83,7 +83,7 @@ afterEach(() => {
 });
 
 describe('Studio — the chat is grounded in what the Coach knows', () => {
-	it('hands chatComplete the live scorecard, findings, and component catalog', async () => {
+	it('hands chatComplete the live scorecard, findings, and layout catalog', async () => {
 		const user = userEvent.setup();
 		render(<StudioShell options={options} components={LAYOUTS} />);
 

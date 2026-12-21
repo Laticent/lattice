@@ -123,13 +123,13 @@ The 25, in two families that are **not equally defensible**:
 
 **(a) `--cat-N-ink → --cat-N-mark`, eight slots — the repo MANDATES this one.**
 `checkCatInkFallback` requires exactly this fallback at every read. The tier has
-no `:root` default on purpose: the export bundle concatenates the theme *before*
+no `:root` default on purpose: the export bundle concatenates the palette *before*
 the base, so a default there would win on equal specificity and revert every
 curated ink to its mark (measured: atelier's curated `#006D70` became the mark
 `#008386`). The fallback therefore has to live at each consumer, and
 `--cat-N-mark` is the only same-slot value that exists. In practice the drop is
-off the path for shipped themes — `derive-cat-ink.js` emits the tier for all of
-them — but a theme generated outside this repo lands on it, which is the
+off the path for shipped palettes — `derive-cat-ink.js` emits the tier for all of
+them — but a palette generated outside this repo lands on it, which is the
 176-of-200 `brand-mono` measurement. **#1527's concat flip would remove the reason
 this drop has to exist**, and is the cheapest way to drain eight of these rows.
 
@@ -144,7 +144,7 @@ sees — `--cat-4-ink` and `--cat-7-ink` land on `--accent` two hops out via
 pairwise view shows a 4.5→3 drop where the read actually resolves to no floor at
 all.
 
-`--accent` carries **no floor against anything.** It is the theme's brand hue —
+`--accent` carries **no floor against anything.** It is the palette's brand hue —
 near-black in onyx and concrete. A `*-ink` read that degrades onto it is a 4.5:1
 text requirement resolving to a value nothing holds to any contrast at all. That
 is the same construction as `--cat-N-ink`, in seventeen more places, and nothing
@@ -200,7 +200,7 @@ integration tier pass.
 
 - **The seventeen `→ --accent` drops are logged, not measured.** Nothing here says
   they are AA-clean; the pinned set exists so they cannot multiply while someone
-  audits them. That audit needs a real contrast pass across 32 themes and is its
+  audits them. That audit needs a real contrast pass across 32 palettes and is its
   own card.
 - **A contract belongs to a TOKEN, not to a use site.** `base.finish.css` reads
   `var(--ink, var(--accent))` inside a 7%-alpha `color-mix` for a vignette rim —
@@ -228,7 +228,7 @@ integration tier pass.
   `lib/layouts/chart/_chart-family/chart-family.css:168-175`, whose fallback
   mixes an unfloored `--chart-cat-N-hue` 65% with `--text-heading`, are invisible
   to this gate. Nothing here says whether they are AA-clean; measuring them across
-  32 themes is its own card.
+  32 palettes is its own card.
   **And the argument has a hole the red team found:** a DEGENERATE mix —
   `color-mix(in oklab, var(--cat-1-fill) 100%, transparent)` — is a re-point
   wearing a function, with all of the drift risk and none of the visibility.

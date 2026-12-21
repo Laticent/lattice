@@ -138,7 +138,7 @@ test('the failing arm: a band filled from the bare mark is caught, a border in i
 });
 
 // The scan above sees a fill only where it is WRITTEN from the mark. `decision` and `roadmap` fill
-// through a component token (`--decision-accent-deep`, `--phase-fill`), so the owner's own slide
+// through a layout token (`--decision-accent-deep`, `--phase-fill`), so the owner's own slide
 // passed it on main. These read the cycle that feeds each fill.
 
 /** Each slot's value for a token across nth-child cycle rules: {N: 'var(--cat-N…)'}. */

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * World basemap builder for the `map` component — the `world` companion to the
+ * World basemap builder for the `map` layout — the `world` companion to the
  * `us` basemap in tools/build-basemap.js, which requires and orchestrates this
  * module (so `node tools/build-basemap.js` writes both assets).
  *

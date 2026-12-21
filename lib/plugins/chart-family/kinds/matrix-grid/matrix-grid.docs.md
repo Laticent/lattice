@@ -89,9 +89,9 @@ Your position is the diagonal — depth and reach meet at one cell.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`obligation-matrix`](../../../../layouts/legal/obligation-matrix/obligation-matrix.docs.md) — rows × columns of pass/partial/exempt status, not a single position
 - [`roadmap`](../roadmap/roadmap.docs.md) — phases × workstreams delivery status

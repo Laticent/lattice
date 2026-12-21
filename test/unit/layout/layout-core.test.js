@@ -1,7 +1,7 @@
 /**
  * Unit: lib/layout/{gate,scaffold}.js — the Layout Studio deterministic core.
  *
- * The model proposes a CSS-only component; these gates dispose. A draft can't
+ * The model proposes a CSS-only layout; these gates dispose. A draft can't
  * render until it clears the SAME invariants the engine enforces at build time
  * — var(--token)-only, .<name> selector scoping, manifest/skeleton coherence —
  * run here client-side. The scaffold turns a clean draft into the files a
@@ -140,7 +140,7 @@ describe('gate — selector scoping', () => {
   // A comma inside `:is()`/`:where()`/`:not()` belongs to that construct, not to
   // the selector LIST. A naive split reads the family-reflow idiom as two parts
   // and calls the first one an unscoped leak — a false positive that would block
-  // every reflowing component the AI generates (lib/adaptive/families.js).
+  // every reflowing layout the AI generates (lib/adaptive/families.js).
   test('a comma inside :where() does not split the selector list', () => {
     const css = ':where([data-family="tall"], [data-family="strip"]) section.foo > ul { }';
     assert.deepEqual(findUnscopedSelectors(css, 'foo'), []);

@@ -1,4 +1,4 @@
-// Measure the component intent ranker against its alternatives — the harness behind
+// Measure the layout intent ranker against its alternatives — the harness behind
 // engineering/decisions/2026-08-09-on-device-intent-routing.md (#1440).
 //
 // It measures WHAT SHIPS: `docs/src/lib/intent-search.ts` is bundled with esbuild and
@@ -168,7 +168,7 @@ const corpus = buildCorpus(ROOT, NAMES);
 const split = DEV ? 'dev' : 'test';
 const authored = (f) => JSON.parse(readFileSync(join(HERE, f), 'utf8'));
 const pick = (key) => corpus.filter((p) => p.split === split && p[key] && !p.file.includes('test/fixtures')).map((p) => [p[key], [p.component]]);
-// Every single-character deletion of every component name. This corpus exists because its
+// Every single-character deletion of every layout name. This corpus exists because its
 // ABSENCE hid a real regression: all four original corpora phrase their typos inside
 // multi-word sentences, so none of them could see that putting the intent pass ahead of
 // Fuse took lone-token name lookup from 96.0% to 82.1%. A harness that cannot observe the
@@ -210,7 +210,7 @@ function evaluate(rank, cases) {
 }
 
 const pct = (x) => `${(x * 100).toFixed(1)}%`.padStart(6);
-console.log(`corpus: ${corpus.length} harvested pairs · ${CATALOG.length} candidate components · ${split} split\n`);
+console.log(`corpus: ${corpus.length} harvested pairs · ${CATALOG.length} candidate layouts · ${split} split\n`);
 for (const [name, cases] of Object.entries(CORPORA)) {
 	console.log(`━━ ${name}  (${cases.length} queries)`);
 	console.log(`${'ranker'.padEnd(26)}  top1    top3    top5     MRR   ms/query`);

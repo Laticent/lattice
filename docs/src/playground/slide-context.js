@@ -7,7 +7,7 @@
 // "Slide context" = the slide record (`<!-- @meta{name, class=…} -->`) that
 // governs the cursor's slide. Marp splits slides on a standalone `---`, so we
 // walk back from the cursor to the nearest directive without crossing that
-// boundary. This is the single place that knows "what component am I in",
+// boundary. This is the single place that knows "what layout am I in",
 // replacing the per-feature backward-walkers that used to drift from the
 // grammar (see the map default-basemap bug, fixed in map-complete.js).
 
@@ -103,9 +103,9 @@ export function classOptions(catalog) {
 
 // ── Class-word completion, positional (shell-style) ────────────────────────
 //
-// A record's class words have a grammar — `<component> [modifier …]` — and completion
+// A record's class words have a grammar — `<layout> [modifier …]` — and completion
 // follows it the way shell completion follows a command line: the first word is a
-// component, every later word is something THAT component accepts, and each
+// layout, every later word is something THAT layout accepts, and each
 // choice narrows the next. See
 // engineering/decisions/2026-09-24-positional-class-completion.md.
 //
@@ -113,15 +113,15 @@ export function classOptions(catalog) {
 // universalModifiers }`, from lib/authoring/lint.js buildVocab) or, for older
 // callers, a flat array of universal tokens. The group registry is
 // lib/layouts/index.js MODIFIER_GROUPS; a catalog entry carries the
-// component's `variants`, `variantAxes`, `familyModifiers` and
+// layout's `variants`, `variantAxes`, `familyModifiers` and
 // `excludedModifiers` (manifest `excludes` + unhosted surfaces, computed at build).
 
-// The component a slide falls back to when it names none (#1292).
+// The layout a slide falls back to when it names none (#1292).
 const DEFAULT_LAYOUT = 'content';
 
 const splitTokens = (v) => String(v).split(/\s+/).filter(Boolean);
 
-// Section ranks: CodeMirror orders sections by rank, so the component's own looks
+// Section ranks: CodeMirror orders sections by rank, so the layout's own looks
 // come first, then any group acting on something THIS slide already contains, then
 // the remaining groups in registry order. Finishes go LAST: a per-slide finish is
 // rare (a finish is usually deck-wide front matter), and twenty-odd of them ahead
@@ -135,7 +135,7 @@ export const CONTENT_SURFACES = ['heading', 'eyebrow', 'table'];
 // What the slide being completed actually contains, as surface names. Reads the
 // markdown BELOW the `_class:` line up to the next slide break. A `>` blockquote is
 // reported as `key-insight` — used only to rank, never to enable, because whether a
-// blockquote becomes a Key Insight is the component's call (a quote absorbs it).
+// blockquote becomes a Key Insight is the layout's call (a quote absorbs it).
 export function slideSurfaces(body) {
 	const out = new Set();
 	const text = String(body || '');
@@ -218,7 +218,7 @@ function surfaceOf(g, t) {
 }
 
 // Every set of mutually exclusive tokens that applies to `comp`: the registry's
-// axes, the engine's EXCLUSIVE_AXES, the component's own exclusive variantAxes, and
+// axes, the engine's EXCLUSIVE_AXES, the layout's own exclusive variantAxes, and
 // the finish classes (one finish per slide).
 function exclusiveSets(groups, vocab, comp, finishClasses) {
 	const sets = [];
@@ -236,7 +236,7 @@ function exclusiveSets(groups, vocab, comp, finishClasses) {
 }
 
 // How far up its section a token floats: how often authors write it after this
-// component, and (weighted lower) after any component. CodeMirror adds `boost` to
+// layout, and (weighted lower) after any layout. CodeMirror adds `boost` to
 // the match score inside a section, so a common modifier leads without hiding the rest.
 function usageBoost(token, comp, usage) {
 	const own = comp?.modifierUsage?.[token] || 0;
@@ -245,16 +245,16 @@ function usageBoost(token, comp, usage) {
 	return Math.min(60, Math.round(10 * Math.log2(1 + own) + 3 * Math.log2(1 + all)));
 }
 
-// Modifier completion options for component `name`, given the tokens already on
+// Modifier completion options for layout `name`, given the tokens already on
 // the line (`present`). Offered, in sections: the dependents of a token just typed
-// (`tint-corner` → `at-tl` …), the component's own variants, its family modifiers,
+// (`tint-corner` → `at-tl` …), the layout's own variants, its family modifiers,
 // then the modifier groups — first those acting on something this slide already
 // contains, then the rest in registry order — and the finish classes last. A group is offered
-// only where the surface it acts on exists: on every slide (`slide`), on a component
+// only where the surface it acts on exists: on every slide (`slide`), on a layout
 // that has it (`comp.surfaces`), or on a slide whose content adds it (a table, a
 // heading, an eyebrow). Dropped: anything already present, the other members of an
 // exclusive axis once one is picked, a dependent whose lead is absent, and the
-// manifest's own `excludedModifiers`. A component with no `surfaces` (a local one,
+// manifest's own `excludedModifiers`. A layout with no `surfaces` (a local one,
 // or an older catalog) is offered every group. `variantSurfaces` and
 // `inertSurfaces` come from the render proof (tools/check-modifier-effects.js).
 export function modifierOptions(name, catalog, vocab, present = [], { finishClasses = [], slideText = '', usage = null } = {}) {
@@ -262,12 +262,12 @@ export function modifierOptions(name, catalog, vocab, present = [], { finishClas
 	const groups = groupsOf(vocab);
 	const excluded = new Set(comp?.excludedModifiers || []);
 	const on = new Set([name, ...present]);
-	// The component's surfaces, plus any a variant already on the line adds
+	// The layout's surfaces, plus any a variant already on the line adds
 	// (`kpi ops` gains the card lift plain `kpi` lacks).
 	const has = Array.isArray(comp?.surfaces) ? new Set(comp.surfaces) : null;
 	if (has) for (const t of on) for (const surf of comp.variantSurfaces?.[t] || []) has.add(surf);
 	// A content surface the render proof found inert here stays hidden even when
-	// the slide has one: its modifiers were measured to do nothing on this component.
+	// the slide has one: its modifiers were measured to do nothing on this layout.
 	const inert = new Set(comp?.inertSurfaces || []);
 	const content = slideSurfaces(slideText);
 	const hasSurface = (surf) => surf === 'slide' || !has || has.has(surf) || (CONTENT_SURFACES.includes(surf) && content.has(surf) && !inert.has(surf));
@@ -314,9 +314,9 @@ export function modifierOptions(name, catalog, vocab, present = [], { finishClas
 }
 
 // Class-word completion, by position (a record's `layout` and `class` values call it). `spot` is
-// `{ kind: 'class' | 'modifier', from, typed, name?, present? }`. The first word offers components; when
-// what the author typed matches no component name (`dar`), it offers the modifiers of the default `content`
-// slide instead. A later word offers what the named component accepts, and a first word that is itself a
+// `{ kind: 'class' | 'modifier', from, typed, name?, present? }`. The first word offers layouts; when
+// what the author typed matches no layout name (`dar`), it offers the modifiers of the default `content`
+// slide instead. A later word offers what the named layout accepts, and a first word that is itself a
 // modifier (`dark ▮`) counts as a `content` slide carrying it.
 export function classTokenOptions(spot, catalog, vocab, extra = {}) {
 	return classTokenResult(spot, catalog, vocab, extra).options;
@@ -325,10 +325,10 @@ export function classTokenOptions(spot, catalog, vocab, extra = {}) {
 // classTokenOptions plus the `validFor` CodeMirror needs. CodeMirror keeps the list
 // it already has while the typed word still matches `validFor`, and only asks again
 // once it stops matching. A plain word pattern therefore froze the first-word list
-// on components: typing `dark` never reached the fallback, because `d`, `da` and
-// `dar` all match some component (`radar`) and the source was never asked again.
+// on layouts: typing `dark` never reached the fallback, because `d`, `da` and
+// `dar` all match some layout (`radar`) and the source was never asked again.
 // On the first word the list stays valid only while the text still names a
-// component (or, for the fallback, still names none), so the switch happens on the
+// layout (or, for the fallback, still names none), so the switch happens on the
 // keystroke that needs it.
 export function classTokenResult(spot, catalog, vocab, extra = {}) {
 	const WORD = /^[\w-]*$/;
@@ -390,7 +390,7 @@ export function slideBodyEmpty(getLine, total, directiveLine, skipLine = 0) {
 	return true;
 }
 
-// The body of a component skeleton — its slot scaffold with the leading
+// The body of a layout skeleton — its slot scaffold with the leading
 // directive comment line(s) and surrounding blank lines stripped, since the
 // `_class:` directive already exists when we drop a skeleton in. Returns a
 // trimmed multi-line string (no trailing whitespace).
@@ -411,12 +411,12 @@ export function blankBodyPartial(before) {
 	return { from: m[1].length, typed: m[2] };
 }
 
-// ── Surface D: per-component data-source registry ────────────────────────────
+// ── Surface D: per-layout data-source registry ────────────────────────────
 
 // Wrap a body-data completer with the shared slide detection. `fn(context,
 // info, line)` runs only when the cursor's slide is one of `components`. CM-free
 // (operates on the duck-typed completion context), so it's unit testable and
-// lets a data component register declaratively (see data-sources.js).
+// lets a data layout register declaratively (see data-sources.js).
 export function makeDataSource(components, fn) {
 	const set = new Set(components);
 	return (context) => {
@@ -497,7 +497,7 @@ export function backdropAxisPosition(before) {
 // before any colon — `<!-- _pag|`. Returns `{ from, typed }` (typed keeps the
 // leading `_`) or null. A note's name (`<!-- @sa|`) is matched the same way, `@`
 // kept. Once the colon is typed this stops matching, so the per-directive
-// value/grammar sources take over (e.g. `_class:` → component names).
+// value/grammar sources take over (e.g. `_class:` → layout names).
 export function directiveNameAt(before) {
 	const m = before.match(/^(\s*<!--\s*)(_?[\w-]*|@[\w-]*)$/);
 	if (!m) return null;
@@ -604,11 +604,11 @@ export function typeaheadContext(getLine, lineNo, before) {
 }
 
 // Completes inside a slide RECORD (`<!-- @meta{cards-grid, footer=Q3} -->`): a field name after `{` or `, `, and a value
-// after `name=`: a component for `layout`, that component's variants for `variant`, the class grammar for `class`,
+// after `name=`: a layout for `layout`, that layout's variants for `variant`, the class grammar for `class`,
 // and a register's or enum field's own words for the rest. The record-side twin of the `_class:` source above, so a
 // record slide completes as a directive slide does (record note step 3).
 // The layout is written as its bare word (`@meta{cards-grid}`, LFM §2.3's short form): where no layout is set yet, the
-// field list opens with the components. A catalog layout applies as its bare word; a saved local component, which the
+// field list opens with the layouts. A catalog layout applies as its bare word; a saved local layout, which the
 // door does not read bare, applies as `layout=<name>`. `layout=` itself is offered only while no catalog has loaded.
 // A bare catalog word already in the record is its layout, for `variant=` and `class=` completion.
 export function recordOptions(spot, catalog, vocab, extra = {}) {
@@ -616,7 +616,7 @@ export function recordOptions(spot, catalog, vocab, extra = {}) {
 }
 
 // `recordOptions` plus the `validFor` CodeMirror needs. A class value takes `classTokenResult`'s, so the menu is
-// re-asked when the typed word stops naming a component (`d` → `dark`); every other position keeps a plain word.
+// re-asked when the typed word stops naming a layout (`d` → `dark`); every other position keeps a plain word.
 const RECORD_WORD = /^[\w-]*$/;
 export function recordResult(spot, catalog, vocab, extra = {}) {
 	if (!spot) return { options: [], validFor: RECORD_WORD };

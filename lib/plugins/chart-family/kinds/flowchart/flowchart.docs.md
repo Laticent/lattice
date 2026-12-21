@@ -83,7 +83,7 @@ Use for a process or decision flow, an org chart, a data flow or a system map: a
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `lr` — Left-to-right
 
@@ -155,9 +155,9 @@ Shapes may leave their written order when that draws a cleaner chart.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`state-chart`](../state-chart/state-chart.docs.md) — a finite-state machine: states, the events between them, a start and an end
 - [`diagram`](../../../../layouts/diagram/diagram/diagram.docs.md) — you need Mermaid's full grammar: sequence, class or entity diagrams, or a flowchart with subgraph directions and styles this grammar does not cover

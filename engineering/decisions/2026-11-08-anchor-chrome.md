@@ -49,11 +49,11 @@ stage"); it would have removed the confidential line from exactly the slides tha
 ## How it is built
 
 **No new key, no new mechanism.** Every chrome band was already a switch (`no-header` / `with-header`, `no-footer`,
-`no-pagination`, `silent`; `lib/core/switches.mjs`). What was missing was a principled default per component:
+`no-pagination`, `silent`; `lib/core/switches.mjs`). What was missing was a principled default per layout:
 
 - A manifest declares the bands its slides drop: `"chrome": { "pagination": false, "header": false }`. The schema
   is `lib/layouts/manifest.schema.json`; `tools/build-packages-index.js` compiles the fields to
-  `lib/packages/chrome.generated.js` (`NO_PAGINATION`, `NO_HEADER`), so nothing names a component in code.
+  `lib/packages/chrome.generated.js` (`NO_PAGINATION`, `NO_HEADER`), so nothing names a layout in code.
 - The page number keeps its own reader (`lib/core/pagination.js`), because the engine counts pages.
 - Every other band is stamped as its `no-X` switch by `applyComponentChrome` (`lib/core/component-chrome.js`). The
   engine runs it in `componentSpectrum`'s pass and the runtime in `applyComponentSpectrumToSections`, both before
@@ -62,7 +62,7 @@ stage"); it would have removed the confidential line from exactly the slides tha
   `<!-- _class: divider no-footer -->`. Deck-wide, `class: no-footer` as before.
 - **Export to Marp writes Marp's own.** A host that runs no script (VS Code's default preview) never sees
   the stamped class, so `lib/core/marp-bundle-scope.js` writes `<!-- _header: '' -->` on a slide whose
-  component drops the header, as it writes `_paginate` for the page number. This closes
+  layout drops the header, as it writes `_paginate` for the page number. This closes
   `followups.d/2789-p1-bookend-header-footer-via-manifest.md`.
 - **The starter text stops blanking chrome.** The title, divider and closing manifests' `skeleton` (what
   the Studio inserts for a new slide) wrote `_header: ''` and `_footer: ''`, which would have deleted a
@@ -76,7 +76,7 @@ collision; the one advisory crowding line is unchanged). So the exception is gon
 **The marker sits where the rail will be.** `.divider-marker` is now out of flow in the bottom band, docked
 bottom-right (`divider.styles.css`), moved to the band's center or upright on the right edge by the deck's
 `progress-rail:` placement (`progress.css`, where the rail's other placements live; the ownership gate reads a
-register token in a component's own CSS as an undeclared variant). The 11-06 note rejected an out-of-flow marker
+register token in a layout's own CSS as an undeclared variant). The 11-06 note rejected an out-of-flow marker
 because, in the TOP band, it drew over the header. The bottom band is different: a divider has no page number, so
 the marker takes that corner, and the footer yields it a berth (`--_marker-w`, the rail's own 34-unit berth) and
 ends in an ellipsis. With the marker out of flow, the `divider qr` cap at conference and hall, which existed only

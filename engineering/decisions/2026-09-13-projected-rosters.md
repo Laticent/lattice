@@ -6,12 +6,12 @@ summary: >
   files — and NOT ONE went red, so a forgotten one shipped as black fills or a vector export
   silently downgraded to PNG. The census found the rosters were worse and better than the note
   claimed: nine literals, not six (one hid inside a page.evaluate under a different name), and
-  FOUR of them held the IDENTICAL twelve names. One fact wearing four names. Each component now
+  FOUR of them held the IDENTICAL twelve names. One fact wearing four names. Each layout now
   declares one `projection` block — how its rendered visual travels off the slide, and whether
   its substance is data — and one generated ESM catalog projects the sets every consumer reads.
   Eight of the nine derived sets are member-identical to the literals they replace; the ninth
   gains three names its own comment said belonged. Deliberately NOT inferred from existing
-  manifest fields: that was tried here before and got two components backwards. A chart that
+  manifest fields: that was tried here before and got two layouts backwards. A chart that
   forgets to declare now fails the build, which is the arm the six rosters never had.
 last-updated: 2026-09-13
 companion:
@@ -73,7 +73,7 @@ the single-chart path 180 lines above. One module, two rosters, same twelve name
 
 ## The model — one declaration, sets derived
 
-Each component manifest gains one optional block:
+Each layout manifest gains one optional block:
 
 ```jsonc
 "projection": {
@@ -113,9 +113,9 @@ and it was wrong.** `docs/src/components/studio/motion-sheet.ts` says so in its 
 > `render: svg` in the manifest instead, and got two of them backwards — `diagram` declares
 > SVG and emits NO role… while `state-chart` is `render: hybrid` and DOES.
 
-`render` describes what a component *draws with*. `projection.figure` describes what happens
+`render` describes what a layout *draws with*. `projection.figure` describes what happens
 when you *lift it off the slide*. Those correlate and are not the same question, and a
-correlation that holds for nineteen of twenty-one components is the worst possible kind: it
+correlation that holds for nineteen of twenty-one layouts is the worst possible kind: it
 passes review, and the two it gets backwards fail silently. So the fact is declared.
 
 ## Why generated, and why ESM
@@ -194,9 +194,9 @@ that owes its own deck.
 
 A declaration you can forget is a roster with better manners. `checkProjectionCoverage`
 (`tools/check-ownership.js`, via `build:check`) fails the build when a **chart-bucket**
-component declares no `projection.figure`. Chart bucket only, and required rather than
+layout declares no `projection.figure`. Chart bucket only, and required rather than
 optional there: every chart has a rendered visual, so there is always a right answer, while a
-component outside the bucket may legitimately have none.
+layout outside the bucket may legitimately have none.
 
 The error names what breaks, not just what is missing, because the whole defect class is
 failures nobody could see.
@@ -226,13 +226,13 @@ generator against that copy and asserts the drop reaches every catalog it belong
   shape error) and the ownership gate refuses it. Driven over a synthetic manifest through the
   exported `checkProjectionCoverage`, because the shipped tree can never be in that state —
   which is exactly why the rosters could be forgotten in silence. The repo already exports its
-  theme gates for this reason: *"a gate only proves something if you can watch it fail."*
+  palette gates for this reason: *"a gate only proves something if you can watch it fail."*
 - `familyOf('tempo-bars', 'chart') === 'charts'` → the docs picker finds it with no edit.
 
 ## `families.mjs` is a floor, not a projection
 
 The sixth roster is different in kind and is treated differently. `FAMILY_DEFS` is a
-**curated browsing taxonomy**, not a fact about a component: it deliberately keeps `split-*`
+**curated browsing taxonomy**, not a fact about a layout: it deliberately keeps `split-*`
 whole and makes math its own family rather than "a lodger in Code & math". Projecting it from
 manifests would delete real editorial judgment to fix a coverage bug.
 
@@ -242,17 +242,17 @@ curation, not a replacement for it.
 
 **The floor is partial, and deliberately so.** `BUCKET_FALLBACK` maps eight of the thirteen
 buckets — the ones where a single family key is unambiguous. `connect`, `progression`,
-`inventory`, `statement` and `evidence` have no entry, so six shipped components (contact,
+`inventory`, `statement` and `evidence` have no entry, so six shipped layouts (contact,
 cycle, inventory, premise, team-profile, wifi) still resolve to `'other'`, exactly as they do
 today. Extending it would re-home those six, and which shape family each belongs in is an
 editorial call about a curated taxonomy rather than a mechanical one — the same reason this
 change does not project `FAMILY_DEFS` in the first place. Logged rather than guessed.
 
-**Four components that ship today DO change family**, because they were already falling to
+**Four layouts that ship today DO change family**, because they were already falling to
 `'other'` and now have a bucket: `matrix-grid` → Charts & diagrams, `video` and `scene` →
 Images, `policy-recommendation` → Legal. Captured at 1440 / 820 / 390 px; no jank, and the
 Other group shrinks from ten to six. This is a website change and it is named here rather
-than described as affecting only new components, which is what an earlier draft said.
+than described as affecting only new layouts, which is what an earlier draft said.
 
 ## One of the four copies fed nothing
 
@@ -293,7 +293,7 @@ change (HARD RULE #18), logged here rather than pulled into the diff:
 |---|---|
 | `chart-interact.js` `CHART_SVG_SEL` | A CSS **selector** list (`.bar-svg, …`), and it is NOT derivable from `kernel.figureClass` — `bar` declares `bar-figure`, the selector wants `bar-svg`. A different fact needing its own declaration. |
 | `single-slide-render.ts:1249` | A regex alternation mirroring `LAYOUTS`. Its documented blocker (the registry being CJS) is real for *that* list, which is the chart registry's, not this catalog's. |
-| `motion-sheet.ts` `ROLE_COMPONENTS` | Measured per component, and its docblock is the best argument in the tree against inferring any of this. Would need its own declared field. |
+| `motion-sheet.ts` `ROLE_COMPONENTS` | Measured per layout, and its docblock is the best argument in the tree against inferring any of this. Would need its own declared field. |
 | `registers.ts` `TABLE_UNSUITED` | The one roster in the family that already **has** a rot guard (`table-suitability.test.ts`). Least urgent by definition. |
 
 So the honest form of the claim is: **a chart folder-drop needs zero edits outside its own

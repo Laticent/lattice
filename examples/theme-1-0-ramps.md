@@ -9,7 +9,7 @@ terms:
 
 <!-- @meta{layout=title, class=silent} -->
 
-# Every magnitude and every sign paints a step the theme chose.
+# Every magnitude and every sign paints a step the palette chose.
 
 `THEME 1.0 · the sequential and diverging ramps in use`
 
@@ -125,6 +125,6 @@ Maps, heatmaps and word clouds paint the sequential ramp. Variance bars, signed 
 
 `THEME 1.0 · ramps`
 
-# A chart picks the step; the theme owns the color.
+# A chart picks the step; the palette owns the color.
 
-*Swap the theme and every map, grid and bar on these slides repaints from its ramps.*
+*Swap the palette and every map, grid and bar on these slides repaints from its ramps.*

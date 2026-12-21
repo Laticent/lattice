@@ -75,9 +75,9 @@ describe('the registry slot', () => {
 });
 
 describe('routing: the chart dispatch first-match rule', () => {
-  test('the engine claims come from the shipped components that have a transform', () => {
+  test('the engine claims come from the shipped layouts that have a transform', () => {
     assert.ok(ENGINE_CLAIMS.includes('bar') && ENGINE_CLAIMS.includes('state-chart'));
-    // `content` is a shipped component the engine stamps on ordinary sections; it draws with CSS
+    // `content` is a shipped layout the engine stamps on ordinary sections; it draws with CSS
     // alone, so it must not claim: the first run of the door lost every slide to it.
     assert.ok(!ENGINE_CLAIMS.includes('content'));
     assert.deepEqual(engineClaimsOf({ packages: [{ type: 'component', name: 'a', code: true }, { type: 'component', name: 'b' }, { type: 'palette', name: 'c', code: true }] }), ['a']);
@@ -189,7 +189,7 @@ describe('consent, pinned to the bytes and the layer', () => {
     assert.deepEqual(untrustedCodePackages([{ name: 'tally', pkg: p }], { file }), [{ name: 'tally', sha256: d }]);
   });
 
-  test('an npm plugin keeps one approval per pin (`keep`); a component and a zip plugin keep one, as before', () => {
+  test('an npm plugin keeps one approval per pin (`keep`); a layout and a zip plugin keep one, as before', () => {
     const file = path.join(tmp('home'), 'trust.json');
     const [a, b, c] = ['a', 'b', 'c'].map((x) => x.repeat(64));
     const now = new Date('2026-10-19T00:00:00Z');
@@ -202,7 +202,7 @@ describe('consent, pinned to the bytes and the layer', () => {
     // Approving a kept pin again moves it to the front, never doubles it.
     grantTrust('plugin', 'gantt', a, { file, now, layer: 'on', keep: true });
     assert.deepEqual(readTrust(file)['plugin/gantt'].pins.map((p) => p.sha256), [b]);
-    // A grant without `keep` (a zip plugin, a component) replaces every pin.
+    // A grant without `keep` (a zip plugin, a layout) replaces every pin.
     grantTrust('plugin', 'gantt', c, { file, now });
     assert.equal(isTrusted('plugin', 'gantt', a, file), false);
     assert.equal(isTrusted('plugin', 'gantt', b, file), false);
@@ -235,7 +235,7 @@ describe('the gate: the one shape a door runs', () => {
     assert.equal(refuseCode(pkg('function t(s){return s.html}export{t as default};')), null);
     assert.match(refuseCode(pkg('module.exports = () => ""')), /does not end in `export \{ name as default \}`/);
     assert.match(refuseCode(pkg('function t(){}export{t as default};', 'tally', { 'x.mjs': '' })), /a script other than tally\.transform\.js \(x\.mjs\)/);
-    assert.match(refuseCode({ ...pkg('function t(){}export{t as default};'), type: 'palette' }), /only a component may/);
+    assert.match(refuseCode({ ...pkg('function t(){}export{t as default};'), type: 'palette' }), /only a layout may/);
     assert.match(refuseCode(pkg(`${'x'.repeat(1_000_001)}function t(){}export{t as default};`)), /past the 1,000,000 a code package may carry/);
   });
 

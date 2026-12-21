@@ -36,7 +36,7 @@ describe('layoutContractProblems', () => {
 		const loose = page.replace('data-agent-contract="budgets"', '');
 		expect(layoutContractProblems(loose, facts)).toHaveLength(1);
 	});
-	it('has nothing to check for a component with no contract', () => {
+	it('has nothing to check for a layout with no contract', () => {
 		expect(layoutContractProblems('<p></p>', null)).toEqual([]);
 	});
 	it('reads text, not markup', () => {

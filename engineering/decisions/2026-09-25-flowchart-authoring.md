@@ -8,7 +8,7 @@ summary: The flowchart chart's authoring grammar and rendering rules, decided wi
 **Status: in progress.** Slices 1–3 shipped in #2385 (slices 4–5 pending). *(Its layout kernel and browser pipeline moved into Trama, `@laticent/trama`, on 2026-09-27: see `2026-09-27-trama-graph-chart-library.md`. Paths below that name `_chart-family/graph-layout.js` now mean `docs/src/lib/trama/kernel.ts`.)* The prototypes that proved each rule
 were throwaway scripts under `.scratch/flow/`, so this note is the record. The
 images in the companion folder `2026-09-25-flowchart-authoring/` were rendered
-by those prototypes inside real Lattice slides (real theme tokens, real finish
+by those prototypes inside real Lattice slides (real palette tokens, real finish
 backdrops). They predate the review fixes in this note, so small details differ
 (see section 11).
 
@@ -48,7 +48,7 @@ A flowchart is **free-form**: an org chart, a data flow, an actor map, a decisio
 flow, or a loose set of shapes and groups with no lines at all. It is **not** a
 state machine and not a sequence of steps, so nothing in the grammar implies
 order. That is why the state chart's numbered-list grammar and its `start` /
-`end` words are not reused. The two components share rendering pieces (the tile
+`end` words are not reused. The two layouts share rendering pieces (the tile
 look, tokens, dagre delivery, the fit pass), not grammar.
 
 **One deliberate difference from the state chart:** there, a prose sub-bullet
@@ -56,12 +56,12 @@ under a state is detail text. Here, a sub-item that starts with a name is a
 member and makes its parent a group. The owner chose "anything with a sub-list is
 a group" knowing this; the docs must say it in the first paragraph.
 
-**Flowchart or Mermaid `diagram`?** The existing `diagram` component already
+**Flowchart or Mermaid `diagram`?** The existing `diagram` layout already
 renders Mermaid flowcharts and is tagged for flowcharts and org charts. The
-flowchart component is the native one: it is authored in the house list style,
+flowchart layout is the native one: it is authored in the house list style,
 paints with the chart family's tokens and finishes, narrates, and is addressable
 by Vetrina. `diagram` stays for pasted Mermaid and for kinds the flowchart does
-not draw (sequence, class, ER). Both component docs must point at each other.
+not draw (sequence, class, ER). Both layout docs must point at each other.
 
 ## 2. The grammar
 
@@ -244,7 +244,7 @@ None of the new words (`elbow`, `curved`, `arrow-*`, `motion-flow`, `flowchart:`
 collides with an existing class or register: the red-team review checked the
 first set and a repo grep checked `motion-flow`. **`flowchart` is already a
 discovery tag**, carried today by `diagram` and `state-chart` (`TAG_GROUPS` in
-`lib/layouts/index.js`); the new component takes the tag too, so a search for
+`lib/layouts/index.js`); the new layout takes the tag too, so a search for
 "flowchart" finds all three and each one's docs says when to use it.
 
 ## 4. Legibility: the floor, the levers, the budget
@@ -637,7 +637,7 @@ builds SVG from author text, so:
   author types is ever markup (a name like `<service>` shows as typed);
 - the painter is added to the post-sanitize markup census
   (`checkRuntimeMarkupSinks`), which today scans only `lib/runtime/`, so the
-  census must extend to this component's painter;
+  census must extend to this layout's painter;
 - the parser is a hand-written single pass with no backtracking regex, the
   posture `lib/core/bracket-list.js` takes for the same reason.
 
@@ -685,7 +685,7 @@ shape, all from the same rules:
   or else a slug of its name, with a numeric suffix when two slugs collide
   (`C++`, `C#` and `C` would all slug to `c`). Inserting or reordering shapes
   does not move them.
-- **Fallback:** with no component (export to Marp, a plain renderer) the source
+- **Fallback:** with no layout (export to Marp, a plain renderer) the source
   reads as an outline.
 
 ## 11. How we got here
@@ -842,7 +842,7 @@ this spine as **state chart v2**, after the flowchart (the owner's sequencing).
   candidate, ordinal badges), so v2 is a migration, not a redesign.
 
 This adds a fifth slice to section 13, after the flowchart ships: **state chart
-v2**, the codemod, the 7 detail lines and 25 tints by hand, the component docs
+v2**, the codemod, the 7 detail lines and 25 tints by hand, the layout docs
 rewritten, and all 64 slides reviewed.
 
 **What #2385 actually leaves shared, and what slice 5 moves (owner's call,

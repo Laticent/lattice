@@ -25,7 +25,7 @@ spec now passes at desktop width (10 of 10 in the file).
 ## `playground-stress.spec.ts` "Explore → Edit → Explore comes back to the same slide"
 
 **What happens.** A reader steps Explore to slide 6 and switches to Edit. `setViewMode('edit')` finds the editor's text
-differs from the deck Explore is showing (a component walk), backs the draft up and replaces the editor's whole document with
+differs from the deck Explore is showing (a layout walk), backs the draft up and replaces the editor's whole document with
 Explore's. A whole-document replace puts the caret on line 1, and the focus sync reports that as the editor's caret
 (`caretSlide = 0`). Switching back, `enterExplore()` opens Explore on the caret's slide, which is slide 1.
 

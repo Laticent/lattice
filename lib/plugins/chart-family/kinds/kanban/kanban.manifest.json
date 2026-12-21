@@ -201,7 +201,7 @@
     },
     {
       "mistake": "Reaching for `card-lift-off` to remove the card shadows.",
-      "fix": "A kanban card's shadow is INTRINSIC — the component is cards on a board, so the separation is part of its identity and is drawn directly rather than through the `--elevation-card` register that `card-lift-on`/`card-lift-off` switch. `<!-- @meta{kanban, class=card-lift-off} -->` still shows card shadows. To flatten a board, use `keyline`, which rules the lanes apart with hairlines instead."
+      "fix": "A kanban card's shadow is INTRINSIC — the layout is cards on a board, so the separation is part of its identity and is drawn directly rather than through the `--elevation-card` register that `card-lift-on`/`card-lift-off` switch. `<!-- @meta{kanban, class=card-lift-off} -->` still shows card shadows. To flatten a board, use `keyline`, which rules the lanes apart with hairlines instead."
     }
   ],
   "variantDecisionRule": [

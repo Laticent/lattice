@@ -1,6 +1,6 @@
 ---
 title: Finish anatomy
-description: What a finish is, where it sits in the slide, and how it differs from a theme and from a mode.
+description: What a finish is, where it sits in the slide, and how it differs from a palette and from a mode.
 ---
 
 import CraftLab from '../../../../components/craft/CraftLab.astro';
@@ -26,7 +26,7 @@ finish you notice is a finish that failed.
 />
 
 Notice the color: the wash never names one. It is a mix of `var(--accent)`
-— your theme's brand color — so the same finish recolors itself when the
+— your palette's brand color — so the same finish recolors itself when the
 palette changes, and works on a dark canvas without a second version.
 
 ## How an author turns one on
@@ -65,11 +65,11 @@ time.
 
 ## Three things it is not
 
-**Not a theme.** A theme sets the colors; a finish uses them. A finish that
+**Not a palette.** A palette sets the colors; a finish uses them. A finish that
 names a color of its own is broken by definition, because it will not follow
 the palette.
 
-**Not a component.** A component arranges the content. A finish never
+**Not a layout.** A layout arranges the content. A finish never
 touches the content.
 
 **Not `drawing:`.** That is the deck's typographic hand — `clean` (the
@@ -96,7 +96,7 @@ gradient survives PDF export. It scales to any page size. It costs nothing
 to download, and it is still there when someone opens the file offline —
 where a fetched image is both missing and, in an exported document, a way
 for data to leak out. And because it is built from `color-mix()` of your
-theme's tokens, it recolors itself when the palette changes.
+palette's tokens, it recolors itself when the palette changes.
 
 ## Next
 

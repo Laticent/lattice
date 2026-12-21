@@ -3,7 +3,7 @@ status: shipped
 summary: >
   Two measurement primitives existed and were already used by a build-time gate, while the
   surface a HUMAN reads could not reach either — the direct follow-on #1715 §9 logged as "its
-  own change", twice. `lib/palette/contrast.js`, the meter the Theme Studio shows live, had no
+  own change", twice. `lib/palette/contrast.js`, the meter the Palette Studio shows live, had no
   separation concept at all, so `deriveTheme` could emit `--text-muted` byte-identical to
   `--text-body` behind six green rows and an "AA verified" badge; measured, `--text-secondary`
   has the SAME defect and is worse — a near-ceiling essential set makes it byte-identical to
@@ -43,7 +43,7 @@ Both halves are the same defect, and it is not "a gate is missing". It is:
 > **the measurement primitive already exists and a build-time gate already uses it, but the
 > surface a human actually reads does not.**
 
-A gate the author never sees is not feedback. `checkMutedTierFloors` scans `palettes/`; a theme
+A gate the author never sees is not feedback. `checkMutedTierFloors` scans `palettes/`; a palette
 fabricated in the Studio never joins that population. `checkHljsSeparation` simulates
 achromatopsia; the CLI a person runs could not. #1715 §9 logged both, in those words, as "its
 own change" and "a separate pass". This is that change.
@@ -116,7 +116,7 @@ there would fire on everything and teach authors to ignore the panel. `muted-mar
 four a11y palettes importing it, cuoio/dark, magnolia/dark, and the `-dark` twins. (A
 fact-checker caught an earlier draft crediting `derive.js` for this: committed palettes are
 hand-authored and never pass through `deriveTheme`. The derivation reaches the same place for a
-DERIVED theme, which is a separate fact and not the one the 18 demonstrate.) `--text-label` is accent-hued: it is
+DERIVED palette, which is a separate fact and not the one the 18 demonstrate.) `--text-label` is accent-hued: it is
 distinguished by hue, not by a lightness step, and it is not a de-emphasis tier.
 
 ### 2.3 Floor discipline

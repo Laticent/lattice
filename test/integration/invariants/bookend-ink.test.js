@@ -3,8 +3,8 @@
  * Chromium against the real bundle.
  *
  * `title`, `closing`, and a non-`light` `divider` paint `--bg-inverse`. The inline-code
- * eyebrow was named per-component AND per-heading-level — `title h1`, `divider h2`,
- * `closing h2` — which is each component's grammar-correct level and nothing else. Write
+ * eyebrow was named per-layout AND per-heading-level — `title h1`, `divider h2`,
+ * `closing h2` — which is each layout's grammar-correct level and nothing else. Write
  * the OTHER level and the selector stopped matching, so the eyebrow fell through to
  * `--text-secondary`: a light-canvas ink on a dark panel, 1.65:1 where the correct
  * pairing gives 7.19:1.
@@ -18,7 +18,7 @@
  * `color-scheme: light`, so every `light-dark()` token resolved to its LIGHT side and any
  * ink not named explicitly landed light-on-dark. The eyebrow above was one of FOUR
  * hand-written rebinds papering over that, and the list was opt-in — bold body text was
- * never on it and shipped at 1.61:1 (2026-08-17-dark-surface-ink.md). Those components now
+ * never on it and shipped at 1.61:1 (2026-08-17-dark-surface-ink.md). Those layouts now
  * declare `color-scheme: dark` in the same rule that paints the surface, so the whole class
  * resolves by default.
  *
@@ -149,13 +149,13 @@ describe("a dark bookend's inline-code eyebrow is legible at either heading leve
    * what let the first fix ship believing it had closed the class.
    *
    * `section.title` and `section.color-light` are both (0,1,1) and the bundle emits the
-   * registers LAST, so each register silently outranked the component's own scheme. A deck
+   * registers LAST, so each register silently outranked the layout's own scheme. A deck
    * with `color-mode: light|system|inherited`, or a slide written `_class: title light`,
    * rendered the reported 1.61:1 while every test here passed — because every test here used
    * a bare class name.
    *
    * Borrowed verbatim from finish-canvas-matrix.test.js, which already sweeps this axis for
-   * the same trap on the same components (#1656). Reusing its list rather than writing a
+   * the same trap on the same layouts (#1656). Reusing its list rather than writing a
    * third one means a register added there is covered here too. `print` is included and is
    * EXPECTED to flip the surface to the ink-on-white band — the assertion below reads the
    * surface it finds rather than assuming dark, so print passes on its own terms. */

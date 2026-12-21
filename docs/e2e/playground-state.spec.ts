@@ -60,7 +60,7 @@ test('@crosswidth search and lens survive reopening the picker AND a reload', as
 	await expect(page.getByPlaceholder(/Search layouts/)).toHaveValue('kpi');
 	await page.keyboard.press('Escape');
 
-	// Reload: still there — and the picked component is remembered too.
+	// Reload: still there — and the picked layout is remembered too.
 	await page.reload({ waitUntil: 'domcontentloaded' });
 	await expect(page.locator('#pg-template-trigger')).toContainText('kpi');
 	await page.locator('#pg-template-trigger').click();
@@ -99,10 +99,10 @@ test('@crosswidth a pick is remembered before its plan has landed', async ({ pag
 	await expect(page.locator('#pg-template-trigger')).toContainText('kpi');
 });
 
-// A pick whose plan never loads leaves the deck before it on screen, so the pointer goes back to the component the pick
+// A pick whose plan never loads leaves the deck before it on screen, so the pointer goes back to the layout the pick
 // replaced. The pick writes the pointer before the fetch (the test above), and without the revert the picker, the stored
-// pointer and a reload all named a component nobody was reading.
-test('@crosswidth a pick whose plan fails to load puts the previous component back', async ({ page }) => {
+// pointer and a reload all named a layout nobody was reading.
+test('@crosswidth a pick whose plan fails to load puts the previous layout back', async ({ page }) => {
 	await gotoPlayground(page);
 	// A pick that loads first, so the pointer the failed pick replaces is a known one.
 	const landed = page.waitForResponse((r) => /\/plans\/big-number\.json/.test(r.url()) && r.ok());
@@ -129,10 +129,10 @@ test('@crosswidth a pick whose plan fails to load puts the previous component ba
 	await expect(page.locator('#pg-template-trigger')).toHaveText(label);
 });
 
-// The address outranks the stored pointer at boot, so after a `?c=` boot the component the address opened is what a
+// The address outranks the stored pointer at boot, so after a `?c=` boot the layout the address opened is what a
 // failed pick puts back, not the one storage held before. It matters before the boot's plan lands: until then no walk
-// is on screen to name it, and the revert fell back to the pointer, which the boot had left on storage's component.
-test('@crosswidth after a ?c= boot, a pick whose plan fails puts the address component back', async ({ page }) => {
+// is on screen to name it, and the revert fell back to the pointer, which the boot had left on storage's layout.
+test('@crosswidth after a ?c= boot, a pick whose plan fails puts the address layout back', async ({ page }) => {
 	await page.addInitScript((k) => {
 		try {
 			if (!sessionStorage.getItem('seeded')) {
@@ -151,7 +151,7 @@ test('@crosswidth after a ?c= boot, a pick whose plan fails puts the address com
 		await held;
 		await route.continue().catch(() => {});
 	});
-	// Read view: there the picker names the pointer (in Edit it names the component the draft holds).
+	// Read view: there the picker names the pointer (in Edit it names the layout the draft holds).
 	await page.goto('/playground/?view=read&c=big-number', { waitUntil: 'domcontentloaded' });
 	await controlReady(page.locator('#pg-template-trigger'));
 	await asked;
@@ -164,7 +164,7 @@ test('@crosswidth after a ?c= boot, a pick whose plan fails puts the address com
 	await failed;
 	await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), LAYOUT_KEY)).toBe('big-number');
 	await expect(page.locator('#pg-template-trigger')).toContainText('big-number');
-	// The failed pick superseded the boot's walk, so nothing was on screen: the address component is walked again, and
+	// The failed pick superseded the boot's walk, so nothing was on screen: the address layout is walked again, and
 	// once its plan arrives it is the deck and the address keeps its `?c=` (it used to be stripped, Explore left empty).
 	release();
 	await expect(page).toHaveURL(/[?&]c=big-number(&|$)/);
@@ -172,7 +172,7 @@ test('@crosswidth after a ?c= boot, a pick whose plan fails puts the address com
 	await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
-// A gallery on screen names no component, so what a failed pick puts back is the component last settled, not the
+// A gallery on screen names no layout, so what a failed pick puts back is the layout last settled, not the
 // pointer an earlier pick still loading has moved.
 test('@crosswidth with a gallery on screen, a failed pick behind a pick still loading puts back the last settled component', async ({ page }) => {
 	await gotoPlayground(page);
@@ -214,9 +214,9 @@ test('@crosswidth with a gallery on screen, a failed pick behind a pick still lo
 	await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
-// Two picks in flight: the first is still loading when the second fails. What goes back is the component on screen,
+// Two picks in flight: the first is still loading when the second fails. What goes back is the layout on screen,
 // not the pointer the first pick wrote: nobody is reading that one.
-test('@crosswidth a failed pick behind a pick still loading puts back the component on screen', async ({ page }) => {
+test('@crosswidth a failed pick behind a pick still loading puts back the layout on screen', async ({ page }) => {
 	await gotoPlayground(page);
 	const landed = page.waitForResponse((r) => /\/plans\/big-number\.json/.test(r.url()) && r.ok());
 	await page.locator('#pg-template-trigger').click();
@@ -239,7 +239,7 @@ test('@crosswidth a failed pick behind a pick still loading puts back the compon
 	await page.getByRole('option', { name: 'kpi', exact: true }).click();
 	await asked;
 	await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), LAYOUT_KEY)).toBe('kpi');
-	// cards-stack: a component no walk has loaded or prefetched (a walk caches its plan and its neighbors'), so it is fetched.
+	// cards-stack: a layout no walk has loaded or prefetched (a walk caches its plan and its neighbors'), so it is fetched.
 	await page.route(/\/plans\/cards-stack\.json/, (route) => route.fulfill({ status: 404, body: 'gone' }));
 	const failed = page.waitForResponse((r) => /\/plans\/cards-stack\.json/.test(r.url()) && r.status() === 404);
 	await page.locator('#pg-template-trigger').click();
@@ -256,7 +256,7 @@ test('@crosswidth a failed pick behind a pick still loading puts back the compon
 // may fire on a thrown fetch), and the designed 404 (so the hand-back fires on an answer).
 test('@crosswidth a pick survives a reload that beats its plan fetch', async ({ page }) => {
 	// The race the test above lost once under load, which had TWO losing orders. (1) A pick was recorded only after
-	// `startWalk`'s plan fetch landed, so a reload while that fetch was on the wire found the old component stored.
+	// `startWalk`'s plan fetch landed, so a reload while that fetch was on the wire found the old layout stored.
 	// (2) The pick flips to Explore at once, and the address-bar sync then wrote `?c=<the walk on screen>`, which is
 	// still the boot warm-up's plan ("actors"); the reload honors `?c=` over storage. HOLD the fetch — the route is
 	// never answered, and the reload aborts it — so both orders happen every run, not one run in many. No unroute:
@@ -280,10 +280,10 @@ test('@crosswidth a pick survives a reload that beats its plan fetch', async ({ 
 	expect(await page.evaluate((k) => localStorage.getItem(k), LAYOUT_KEY)).toBe('kpi');
 });
 
-test('@crosswidth a pick whose plan never arrives hands back to the component on screen', async ({ page }) => {
+test('@crosswidth a pick whose plan never arrives hands back to the layout on screen', async ({ page }) => {
 	// The pick is recorded before its plan fetch (above). When that fetch fails (the designed 404: a deploy rewrote
 	// the staged tree while the tab sat open), the label, the stored pick and the address bar must go back to the
-	// walk still on screen, not keep naming a component the reader never saw.
+	// walk still on screen, not keep naming a layout the reader never saw.
 	await gotoPlayground(page);
 	await expect(page.locator('#pg-walk')).toBeAttached();
 	let answered = 0;
@@ -309,7 +309,7 @@ test('@crosswidth the picker detaches honestly when the draft holds no recognize
 	await expect(page.locator('#pg-template-trigger')).toContainText('big-number');
 
 	// Replace the draft with plain markdown — no `_class` line at all.
-	await typeInEditor(page, '# just some notes, no component here');
+	await typeInEditor(page, '# just some notes, no layout here');
 
 	// The trigger says so instead of lying with a stale confident name.
 	await expect(page.locator('#pg-template-trigger')).toContainText('draft differs');
@@ -352,14 +352,14 @@ test('@crosswidth a handoff over a dirty draft parks; Not now keeps it; Replace 
 
 	// A handoff arrives while the tab is open (another tab's "Open in Playground").
 	await page.evaluate(
-		([k, md]) => localStorage.setItem(k, JSON.stringify({ md, from: 'the component reference', ts: 42 })),
+		([k, md]) => localStorage.setItem(k, JSON.stringify({ md, from: 'the layout reference', ts: 42 })),
 		[HANDOFF_KEY, '<!-- @meta{layout=quote} -->\n\n> Incoming.\n'] as const,
 	);
 	await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 
 	const bar = page.getByRole('region', { name: 'Incoming deck' });
 	await expect(bar).toBeVisible();
-	await expect(bar).toContainText('the component reference');
+	await expect(bar).toContainText('the layout reference');
 
 	// "Not now": the bar hides for this payload but the key stays parked.
 	await bar.getByRole('button', { name: 'Not now' }).click();
@@ -368,7 +368,7 @@ test('@crosswidth a handoff over a dirty draft parks; Not now keeps it; Replace 
 
 	// It re-offers on the next arrival (fresh ts) and Replace applies + backs up.
 	await page.evaluate(
-		([k, md]) => localStorage.setItem(k, JSON.stringify({ md, from: 'the component reference', ts: 43 })),
+		([k, md]) => localStorage.setItem(k, JSON.stringify({ md, from: 'the layout reference', ts: 43 })),
 		[HANDOFF_KEY, '<!-- @meta{layout=quote} -->\n\n> Incoming again.\n'] as const,
 	);
 	await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));

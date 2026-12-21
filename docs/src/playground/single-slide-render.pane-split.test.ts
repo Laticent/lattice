@@ -155,7 +155,7 @@ describe('author CSS reaches a pane (extraCss)', () => {
 	};
 	const PANED = `<article class="lattice">\n<section class="lat-pane-host"><div class="cell-stage"><lat-pane class="my-card form"><ul><li>a</li></ul></lat-pane></div></section>\n</article>`;
 
-	it('a saved component\'s rule gains its pane twin in the frame; a deck without panes keeps it as written', async () => {
+	it('a saved layout\'s rule gains its pane twin in the frame; a deck without panes keeps it as written', async () => {
 		(window as unknown as { LatticePlayground: unknown }).LatticePlayground = { hasTheme: () => false, addThemes: () => {}, widenPaneCss };
 		mock().mockImplementation(async (_pg: unknown, md: string) => ({ html: md === 'PANES' ? PANED : DECK4, css: '' }));
 		const css = 'section.my-card li { letter-spacing: 1px; }';

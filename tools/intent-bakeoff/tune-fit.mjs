@@ -65,7 +65,7 @@ function rank(features, w) {
 }
 
 /** Balanced objective: getting it right, having it in reach, and — the point of the
- *  whole exercise — keeping the warned-against component behind the right one. */
+ *  whole exercise — keeping the warned-against layout behind the right one. */
 function objective(w) {
 	let p1 = 0;
 	let p3 = 0;

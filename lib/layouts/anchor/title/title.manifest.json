@@ -138,7 +138,7 @@
     "spectrum": {
       "label": "spectrum",
       "summary": "A generated gradient bar below the subtitle, in the theme's own six-step palette.",
-      "sample": "<!-- @meta{title, class=silent spectrum} -->\n\n# A deck built on a color-coded spectrum.\n\n`Six stages, six colors`\n\nThe title echoes the same six-step story the deck's own components carry.\n"
+      "sample": "<!-- @meta{title, class=silent spectrum} -->\n\n# A deck built on a color-coded spectrum.\n\n`Six stages, six colors`\n\nThe title echoes the same six-step story the deck's own layouts carry.\n"
     },
     "cover-masthead": {
       "label": "cover-masthead",

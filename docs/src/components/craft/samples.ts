@@ -223,13 +223,13 @@ export const THEME_EVERGREEN = `/* @theme evergreen
 }
 `;
 
-/** The slide the component labs style. Plain markdown, no component class yet. */
+/** The slide the component labs style. Plain markdown, no layout class yet. */
 export const SLIDE_PLAIN = `<!-- @meta{content} -->
 
 ## A slide with nothing but a heading and a paragraph.
 
 The engine gives you a section, a stage, and your words. Everything
-past that is the component's CSS.
+past that is the layout's CSS.
 `;
 
 /** A hand-written component: the smallest thing that counts as one. */

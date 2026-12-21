@@ -2,15 +2,15 @@
 
 # Base modifiers and registers — the reference
 
-Every class word a slide accepts without a component declaring it, by group, and every front-matter register with the groups it stamps. `lattice lint` knows exactly these words: a word in none of them is an `unknown-class`. The explanations live in [base.docs.md](./base.docs.md) and [base.registers.docs.md](./base.registers.docs.md); this page is the list.
+Every class word a slide accepts without a layout declaring it, by group, and every front-matter register with the groups it stamps. `lattice lint` knows exactly these words: a word in none of them is an `unknown-class`. The explanations live in [base.docs.md](./base.docs.md) and [base.registers.docs.md](./base.registers.docs.md); this page is the list.
 
 ## Which kind of word is it
 
 | Kind | The test |
 |---|---|
-| component | The first word of the slide's class (`@meta{layout=…}`): a key of the component catalog (`kpi`, `cards-grid`). |
-| variant | In this component's own `variants`; legal only after that component (`kpi lead`). |
-| modifier | In a group of this manifest; it acts on a surface, and is offered where the component has that surface (`dark`, `heading-rule-accent`). |
+| layout | The first word of the slide's class (`@meta{layout=…}`): a key of the layout catalog (`kpi`, `cards-grid`). |
+| variant | In this layout's own `variants`; legal only after that layout (`kpi lead`). |
+| modifier | In a group of this manifest; it acts on a surface, and is offered where the layout has that surface (`dark`, `heading-rule-accent`). |
 | switch | A modifier spelled `no-X` or `with-X`, X a name in lib/core/switches.mjs (`no-footer`, `with-period`). |
 | register | A front-matter key (`spectrum:`, `card-tag:`); it stamps the words of the groups it names below on every slide. |
 | universal content | Markdown the engine detects (the eyebrow, the coda, the below-note, pills, marks) and `_directive:` comments; never a class word. |
@@ -18,7 +18,7 @@ Every class word a slide accepts without a component declaring it, by group, and
 
 ## Modifier groups
 
-A group that **acts on** a surface is offered only after a component that has that surface (`lib/layouts/surfaces.js`). A group that is **not offered** is accepted but never suggested.
+A group that **acts on** a surface is offered only after a layout that has that surface (`lib/layouts/surfaces.js`). A group that is **not offered** is accepted but never suggested.
 
 ### Canvas — `mood`
 
@@ -452,7 +452,7 @@ Acts on: chart-marks.
 
 ### Aliases — `aliases`
 
-Component-scoped words lint accepts on any slide: the components that own them list them as variants.
+Layout-scoped words lint accepts on any slide: the layouts that own them list them as variants.
 
 Acts on: the slide. Not offered.
 

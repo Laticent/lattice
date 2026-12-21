@@ -1,8 +1,8 @@
 /**
- * Unit: lib/layout/bridge.js — the Workbench component bridge core.
+ * Unit: lib/layout/bridge.js — the Workbench layout bridge core.
  *
- * A CSS-only local component reaches a deck two ways, and ONE pure scan must
- * feed both so they can't drift: detect which library components a deck
+ * A CSS-only local layout reaches a deck two ways, and ONE pure scan must
+ * feed both so they can't drift: detect which library layouts a deck
  * references, then embed only those as Marp global <style> blocks (live render
  * AND export, identical). Plus the save-time collision guard.
  *
@@ -83,7 +83,7 @@ describe('embedLayoutsInMarkdown — embedding', () => {
     assert.ok(out.indexOf('section.split-ledger') < out.indexOf('section.wide-quote'));
   });
 
-  test('skips components with no css; no-op on empty list', () => {
+  test('skips layouts with no css; no-op on empty list', () => {
     assert.ok(!embedLayoutsInMarkdown('# x', [{ name: 'empty', css: '' }]).includes('<style>'));
     assert.equal(embedLayoutsInMarkdown('# x', []), '# x');
   });
@@ -114,7 +114,7 @@ describe('embedLayoutsInMarkdown — embedding', () => {
 });
 
 describe('stripEmbeddedLayouts', () => {
-  test('removes embedded component blocks, leaves the rest', () => {
+  test('removes embedded layout blocks, leaves the rest', () => {
     const out = embedLayoutsInMarkdown('# body', [{ name: 'a', css: 'section.a{color:var(--x)}' }]);
     assert.equal(stripEmbeddedLayouts(out).trim(), '# body');
   });
@@ -133,11 +133,11 @@ describe('collidesWithShipped — save-time guard', () => {
   });
 });
 
-// A component used ONLY in a pane is used: its CSS has to ship with the deck, or the pane renders
-// unstyled. The Studio's saved components and the CLI's installed packages both go through here.
-test('referencedLayouts counts a component a pane marker names', () => {
+// A layout used ONLY in a pane is used: its CSS has to ship with the deck, or the pane renders
+// unstyled. The Studio's saved layouts and the CLI's installed packages both go through here.
+test('referencedLayouts counts a layout a pane marker names', () => {
   const src = '## T\n\n<!-- pane: corner-stat -->\n\n- 4\n\n<!-- pane: list -->\n\n- x\n';
   assert.deepEqual(referencedLayouts(src, LIB), ['corner-stat']);
-  // A marker for a component the library does not hold is not a reference.
+  // A marker for a layout the library does not hold is not a reference.
   assert.deepEqual(referencedLayouts('<!-- pane: nothing -->', LIB), []);
 });

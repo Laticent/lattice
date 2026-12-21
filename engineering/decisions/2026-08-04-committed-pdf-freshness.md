@@ -94,7 +94,7 @@ why re-rendering that file is wrong:
 with `[EMULATOR, md, dist/lattice.css, out, 'indaco']`. The producers for these decks —
 `build-staged-pdfs.js` (the hook) and `build-exemplar-pdfs.js` — render with
 `[EMULATOR, md, out]`, no CSS path and no palette, so the deck's own `theme:` front
-matter decides. Passing the gallery form would override the theme and false-fail every
+matter decides. Passing the gallery form would override the palette and false-fail every
 deck naming another one.
 
 **Mermaid is detected per deck, not per directory.** The gallery path widens its
@@ -237,7 +237,7 @@ budget rather than a PR's — but the case for blocking now has numbers instead 
 
     **Narrowed 2026-09-21 (#2253), not closed.** `build:showcase-galleries:check` now asks
     `tools/lib/render-inputs.js` whether a render input changed without the PDFs being
-    rebuilt, so it is no longer a pure existence check — the same question the component and
+    rebuilt, so it is no longer a pure existence check — the same question the layout and
     bucket gallery gates already asked. What is still open is the half this note names: the
     golden-diff deck scope still drops the pair, because the sibling-`.md` rule wants
     `data-viz-gallery.light.md`. Nothing yet opens those bytes.

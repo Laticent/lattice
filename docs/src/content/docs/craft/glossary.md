@@ -13,10 +13,10 @@ than one job.
 tell them apart.
 
 1. **The light or dark version of a deck.** "Check both canvases" means
-   check the deck in light mode and in dark mode. This is the theme track's
+   check the deck in light mode and in dark mode. This is the palette track's
    meaning, and by far the most common.
-2. **A Form value** — `canvas` is one of the shapes a component can select,
-   meaning one undivided block. `statement.canvas` is a component that puts
+2. **A Form value** — `canvas` is one of the shapes a layout can select,
+   meaning one undivided block. `statement.canvas` is a layout that puts
    a single block on the slide.
 3. **`--fin-canvas`**, a token naming the surface a particular slide is
    painting. Usually the same as `--bg`, and deliberately not on the three
@@ -29,15 +29,15 @@ tell them apart.
 2. **The three "layers"** of the categorical contrast contract. These do
    not stack; they are three tests each color has to pass. Named for the
    contract, kept here because you will meet the phrase in the repo.
-3. **The three things a deck is dressed in** — theme, component, finish.
+3. **The three things a deck is dressed in** — palette, layout, finish.
    Separable, not stacked.
 
 **Axis**:
 
-1. **Function, Form, Substance, Finish** — the four axes a slide is decided
-   along.
-2. **`capacity.axis`** — what a component counts, from a fixed set of five.
-3. **The brand axis** — the two or three anchor colors a theme is built
+1. **Purpose, Layout, Content, Theme** — the four decisions that make a
+   slide.
+2. **`capacity.axis`** — what a layout counts, from a fixed set of five.
+3. **The brand axis** — the two or three anchor colors a palette is built
    from. Informal; not something the engine reads.
 
 **Mark**:
@@ -52,11 +52,11 @@ tell them apart.
 The `--mark-*` tokens (`--mark-check`, `--mark-x`) are the drawn shapes inside
 a state mark, so they belong to the first meaning.
 
-## Themes
+## Palettes
 
 | Term | What it means |
 |---|---|
-| **Theme** | One CSS file of colors. Also called a palette. |
+| **Palette** | One CSS file of colors. Also called a palette. |
 | **Palette** | The same thing. The site header's picker uses this word. |
 | **Token** | A named color, written `--like-this`. The name is a **role**, not a color. |
 | **Role** | What a token is *for* — `--text-body` is "the color body prose is set in", not "dark gray". |
@@ -69,26 +69,26 @@ a state mark, so they belong to the first meaning.
 | **`light-dark()`** | A CSS function naming both canvases at once: light value first, dark second. |
 | **Manifest** | `palettes/<name>/<name>.manifest.json` — the palette's identity. No colors except one swatch for the picker. |
 
-## Components
+## Layouts
 
 | Term | What it means |
 |---|---|
-| **Component** | A named arrangement for one slide, selected with `<!-- @meta{layout=name} -->`. |
+| **Layout** | A named arrangement for one slide, selected with `<!-- @meta{layout=name} -->`. |
 | **Frame** | The cut that divides a slide — into columns, a grid, a band over a body. |
 | **Cell** | One piece the cut leaves. An empty, sized box. |
 | **Tile** | What fills a Cell — your heading, your list, your quote. |
-| **Stage** | `.cell-stage`, the Cell your content lands in. Where component CSS attaches. |
+| **Stage** | `.cell-stage`, the Cell your content lands in. Where layout CSS attaches. |
 | **Masthead** | `.cell-masthead`, the Cell holding the heading. The engine owns it. |
 | **Sovereign** | A layout that takes neither Cell and owns the whole page — `title`, `image` and eight others. |
-| **Slot** | A named part of a component, mapped to a CSS selector. |
-| **Skeleton** | The smallest slide that uses a component. What "insert component" gives you. |
+| **Slot** | A named part of a layout, mapped to a CSS selector. |
+| **Skeleton** | The smallest slide that uses a layout. What "insert component" gives you. |
 | **Capacity** | How many items a layout holds before it stops working. |
 | **Density** | How much text fits inside one of those items. |
-| **Escalation target** | The component to move to when you exceed capacity. |
-| **Bucket** | The folder family a component lives in. Thirteen of them. |
+| **Escalation target** | The layout to move to when you exceed capacity. |
+| **Bucket** | The folder family a layout lives in. Thirteen of them. |
 | **Substance** | What the author writes: prose, structure, series, or graph. |
 | **Transform** | Code that rebuilds the markdown into different elements before CSS lays it out. |
-| **Variant** | A modifier that changes a component without replacing it. |
+| **Variant** | A modifier that changes a layout without replacing it. |
 | **Reflow** | Rearranging for a different page shape, keyed on `data-family`. |
 
 ## Status and labels
@@ -98,9 +98,9 @@ a state mark, so they belong to the first meaning.
 | **Marker** | What you type: `[x]` `[-]` `[!]` `[?]` `[ ]` `[/]`. Six of them, one answer each. |
 | **State mark** | What a marker draws: a disc or ring whose shape says the answer. |
 | **Answer** | What a mark means — yes, partly, no, unknown, open, does not apply. The same in every layout. |
-| **Pill** | A small rounded label. `` `{STABLE, c2}` `` places one by hand; some components place one from a word. |
+| **Pill** | A small rounded label. `` `{STABLE, c2}` `` places one by hand; some layouts place one from a word. |
 | **Color slot** | `c1` … `c12` on a pill. Numbered, not named: a slot picks a distinct color, never a meaning. |
-| **Status word** | One of ten words — `on-track`, `at-risk`, `blocked` … — that six chart components read and color by meaning. |
+| **Status word** | One of ten words — `on-track`, `at-risk`, `blocked` … — that six chart layouts read and color by meaning. |
 | **Label set** | `` `[{[x], Enacted}]` `` — renames the words a layout's key uses, without changing the answer. |
 | **Key** | The legend a layout draws under its grid, naming each mark the slide uses. |
 

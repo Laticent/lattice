@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Frame Lab — every component's gallery, rendered by the engine, in a frame you can narrow.
+ * Frame Lab — every layout's gallery, rendered by the engine, in a frame you can narrow.
  *
- * It answers one question: if a slide could grow and shrink, would each component reflow and
+ * It answers one question: if a slide could grow and shrink, would each layout reflow and
  * still look good? Each gallery is rendered through the CLI, then hosted in its own frame page
  * with three changes, all made in the lab and none in the engine:
  *   - the engine's shape labels (`data-family`, `data-orientation`) are removed, so only CSS
@@ -10,7 +10,7 @@
  *   - the slide has no height limit (it grows to its content, with a 16:9 minimum for its width);
  *   - type either HOLDS its 1280px-slide size (`cqi` measured against a fixed 1280px reference,
  *     the responsive test) or SCALES with the frame (the engine's own behavior).
- * A viewer page lists every component with a headless measurement per width (content spilling
+ * A viewer page lists every layout with a headless measurement per width (content spilling
  * past the frame's edge, header/footer spill, slide height) and shows any one of them resizable
  * or side by side at five widths. The `table-types` entry is the responsive-table prototype
  * (tools/frame-lab/proto/), with an on/off switch.
@@ -23,7 +23,7 @@
  *
  * The output is a static site: `index.html` is the viewer body (it is published as an artifact,
  * which supplies the document skeleton), `index-local.html` the same page wrapped for a local
- * browser, `f/` one frame per component, `css/` the deduplicated stylesheets. Serve the folder
+ * browser, `f/` one frame per layout, `css/` the deduplicated stylesheets. Serve the folder
  * over HTTP to use it; the frames talk to the viewer with postMessage.
  *
  * Born from the 2026-11-03 responsive audit; see
@@ -77,7 +77,7 @@ const FRAME_SCRIPT = `
         // Chrome: measure what a reader SEES. Text an ancestor clips (the footer band's designed ellipsis,
         // a clipping cell) is not past the slide's edge, so the visible box is the nearest
         // horizontally clipping ancestor's, not the text's own. (Without this the chrome column
-        // counted the footer's ellipsis as a spill on nearly every component.)
+        // counted the footer's ellipsis as a spill on nearly every layout.)
         // Content is the other way round: clipped content is CUT text, which a reader loses, so it
         // still counts at its full width.
         var vl = -Infinity, vr = Infinity;
@@ -110,7 +110,7 @@ const FRAME_SCRIPT = `
   soon();
 })();`;
 
-// The root is a fixed 720px-tall size container, so a component's `cqh` resolves to a stable
+// The root is a fixed 720px-tall size container, so a layout's `cqh` resolves to a stable
 // 7.2px instead of feeding back on the frame's own growing height.
 const FRAME_CSS = `
 html { container-type: size; height: 720px; }
@@ -128,7 +128,7 @@ html[data-lab-type="hold"] body #deck > section[data-lattice-slide], html:not([d
 
 const SAMPLE_RE = /file:\/\/\/[^"')\s]*\/lib\/samples\/([\w.-]+)/g;
 
-/** Every component and chart-kind gallery, plus the table prototype deck. */
+/** Every layout and chart-kind gallery, plus the table prototype deck. */
 function galleries() {
   const files = execFileSync('git', ['ls-files', 'lib/layouts/*/*/*.gallery.md', 'lib/plugins/chart-family/kinds/*/*.gallery.md'], { cwd: ROOT, encoding: 'utf8' })
     .trim().split('\n').filter(Boolean);
@@ -269,7 +269,7 @@ async function main() {
   fs.writeFileSync(path.join(OUT, 'index.html'), viewer);
   fs.writeFileSync(path.join(OUT, 'index-local.html'),
     `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0}[hidden]{display:none!important}</style></head><body>${viewer}</body></html>`);
-  console.log(`frame lab: ${comps.length} components, ${cssSeen.size} stylesheets → ${path.relative(ROOT, OUT)}/` +
+  console.log(`frame lab: ${comps.length} layouts, ${cssSeen.size} stylesheets → ${path.relative(ROOT, OUT)}/` +
     `${failed ? ` (${failed} renders failed)` : ''}. Serve that folder over HTTP and open index-local.html.`);
   if (failed) process.exitCode = 1;
 }

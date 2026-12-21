@@ -462,7 +462,7 @@ describe('bullet kernel', () => {
 
     test('the stress sample sits at the row ceiling the docs state', () => {
       // The ceiling is stated in `dataShapeGuidance`, not in a `capacity` block.
-      // `capacity.axis` is what ENROLLS a component in splitting (split-facts.js
+      // `capacity.axis` is what ENROLLS a layout in splitting (split-facts.js
       // splitFactsFor), and a chart is a `graphic`: it never paginates, it rings
       // the overflow warning. All twenty-one charts declare none, so the number
       // lives where an author reads it instead.
@@ -494,7 +494,7 @@ describe('bullet kernel', () => {
       assert.equal(FS.value, sizeOf(FAMILY_STYLES, 'chart-frame\\) \\.cart-value'));
     });
 
-    test('FS.target matches .bullet-plan in this component\'s own stylesheet', () => {
+    test('FS.target matches .bullet-plan in this layout\'s own stylesheet', () => {
       assert.equal(FS.target, sizeOf(STYLES, '\\.bullet-plan'));
     });
 
@@ -521,7 +521,7 @@ describe('bullet kernel', () => {
 
 // ── Defects the adversarial trio confirmed ─────────────────────────────────
 //
-// The suite that shipped with this component had a 32% mutation kill rate:
+// The suite that shipped with this layout had a 32% mutation kill rate:
 // four of its assertions passed for a reason other than the invariant they were
 // named for. These arms assert VALUES, on the emitted output.
 describe('bullet — defects the adversarial trio confirmed', () => {

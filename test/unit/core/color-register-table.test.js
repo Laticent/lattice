@@ -23,8 +23,8 @@
  *
  *   1. `color-mode:`    the first-class deck register — 5 values plus unset.
  *   2. a color word in the front-matter `class:` — 3 values plus unset, none of them stamped.
- *   3. `_class:`        the slide's own — a scheme, print, a component, or a
- *                       component AND a scheme (the case where deck and slide name
+ *   3. `_class:`        the slide's own — a scheme, print, a layout, or a
+ *                       layout AND a scheme (the case where deck and slide name
  *                       the same token, which is what makes provenance unrecoverable).
  *   4. flagPrint        `--print` / `--image-mode print`. The earlier table omitted
  *                       it, which is why `--image-mode print` could become a silent
@@ -42,7 +42,7 @@
  *
  * 7 `color-mode:` values × 5 `class:` values × 7 `_class:` values × 2 flag states
  * × 2 spellings = 980 rows, each checked on THREE axes: the section's color
- * tokens, its COMPONENT, and the band its Mermaid ink was baked for.
+ * tokens, its LAYOUT, and the band its Mermaid ink was baked for.
  *
  * See engineering/decisions/2026-08-05-deck-class-register-boundary.md.
  */
@@ -68,8 +68,8 @@ const AXIS = new Set(COLOR_MODE_TOKENS);
 // its place: an earlier table generated only bare names, so the loose/strict split
 // that shipped a print canvas with light-baked ink could not have appeared in it.
 const COLOR_MODES = [null, 'light', 'dark', 'system', 'inherited', 'print', 'light  # migrated 2026-08'];
-// `kpi` is R1's input. Without a COMPONENT in the deck-wide register, the row
-// where the deck and the slide name the SAME component — the one that made a
+// `kpi` is R1's input. Without a LAYOUT in the deck-wide register, the row
+// where the deck and the slide name the SAME layout — the one that made a
 // by-value strip delete the slide's own layout — was not in the table at all.
 const DECK_CLASSES = [null, 'light', 'dark', 'print', 'kpi'];
 const SLIDE_CLASSES = [null, 'light', 'dark', 'print', 'kpi', 'kpi dark', 'kpi light'];
@@ -110,7 +110,7 @@ function expectedTokens({ cm, deck, slide, spelling, flagPrint }) {
   // `colorModeClass` ever sees it. Modeling the read here rather than assuming a
   // bare name is what lets the commented row carry a real expectation instead of a
   // refusal. Not a tautology: the row still independently pins the section CLASS,
-  // the COMPONENT and the baked BAND against each other.
+  // the LAYOUT and the baked BAND against each other.
   const deckColor = flagPrint ? 'print' : colorModeClass(frontMatterScalar(cm || ''));
   let slideOwn = '';
   if (spelling === 'global') slideOwn = axisIn(deck);
@@ -124,14 +124,14 @@ function expectedTokens({ cm, deck, slide, spelling, flagPrint }) {
 }
 
 /**
- * The COMPONENT the section must end up carrying — a second axis, because the
+ * The LAYOUT the section must end up carrying — a second axis, because the
  * color axis alone cannot see R1. A by-value strip deleted a slide's own
- * `kpi`; every row below checks that the component survives, not just the canvas.
+ * `kpi`; every row below checks that the layout survives, not just the canvas.
  *
- *   · front matter naming a component  → refused, so the slide's own wins, else
+ *   · front matter naming a layout  → refused, so the slide's own wins, else
  *     the default (`content`);
  *   · a mid-deck global naming one     → honored, but a slide's own `_class:`
- *     replaces it WHOLESALE (so a spot naming no component falls to the default).
+ *     replaces it WHOLESALE (so a spot naming no layout falls to the default).
  */
 function expectedLayout({ deck, slide, spelling }) {
   const layoutIn = (v) => (v || '').split(/\s+/).find(isLayoutToken) || '';
@@ -174,14 +174,14 @@ describe('the color register table — color-mode: × class: × _class: × --pri
                 flagPrint,
               });
               const row = `${spelling} print=${flagPrint} color-mode=${cm} class=${deck} _class=${slide}`;
-              // COMPONENTS, checked alongside the color axis — a lost color token
-              // is a wrong canvas, a lost component token is a wrong LAYOUT.
+              // LAYOUTS, checked alongside the color axis — a lost color token
+              // is a wrong canvas, a lost layout token is a wrong LAYOUT.
               const comps = cls.split(/\s+/).filter(isLayoutToken);
               const wantComp = expectedLayout({ deck, slide, spelling });
               if (show(got) !== show(want)) {
                 wrong.push(`${row}\n    class → ${show(got)}, expected ${show(want)}   (full: "${cls}")`);
               } else if (comps.length !== 1 || comps[0] !== wantComp) {
-                wrong.push(`${row}\n    component → [${comps.join(' ')}], expected exactly [${wantComp}]   (full: "${cls}")`);
+                wrong.push(`${row}\n    layout → [${comps.join(' ')}], expected exactly [${wantComp}]   (full: "${cls}")`);
               } else if (band !== expectedBand(want)) {
                 wrong.push(`${row}\n    band → ${band}, expected ${expectedBand(want)}   (class: "${cls}")`);
               }
@@ -197,19 +197,19 @@ describe('the color register table — color-mode: × class: × _class: × --pri
   }
 
   // The four regressions the strip-after-stamp attempt shipped, as named cases.
-  // All four inputs ARE generated by the table above — R1 needs a component in the
-  // deck-wide register and a component assertion, R2 needs a value with a trailing
+  // All four inputs ARE generated by the table above — R1 needs a layout in the
+  // deck-wide register and a layout assertion, R2 needs a value with a trailing
   // YAML comment, and both were missing from an earlier version of this table,
   // which is how a "672-row gate" could cover only half the regressions it named.
   // They are kept as named cases anyway: a table failure names a row, not a bug.
   describe('the shapes a subtract-after-stamp design gets wrong', () => {
     const classOf = (src) => (engine.render(src).html.match(/<section[^>]*\sclass="([^"]*)"/) || [])[1] || '';
 
-    test('R1 · a slide keeps its own component when the deck-wide register names one too', () => {
+    test('R1 · a slide keeps its own layout when the deck-wide register names one too', () => {
       const src = ['---', 'marp: true', 'palette: indaco', 'class: kpi', '---', '',
         '<!-- @meta{layout=kpi} -->', '', '## S', '', 'text', ''].join('\n');
       const cls = classOf(src).split(/\s+/);
-      assert.ok(cls.includes('kpi'), `the slide's own component survives, got "${cls.join(' ')}"`);
+      assert.ok(cls.includes('kpi'), `the slide's own layout survives, got "${cls.join(' ')}"`);
       assert.ok(!cls.includes('content'), 'and no default is appended over it');
     });
 

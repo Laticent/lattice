@@ -56,7 +56,7 @@
   },
   "whenToUse": [
     {
-      "body": "The catch-all for explanatory content that doesn't fit a more structured layout. Resist using it when a more specific component (cards-grid, stats, compare-prose) would shape the content better. **`content` is also the DEFAULT**: a slide that names no component at all resolves to it (#1292), so writing nothing and writing `@meta{content}` are the same thing. That is why its prose reads at the body tier rather than the slide-statement tier \u2014 it has to sit correctly beside a Key Insight, a below-note and a table, all of which are body-tier."
+      "body": "The catch-all for explanatory content that doesn't fit a more structured layout. Resist using it when a more specific layout (cards-grid, stats, compare-prose) would shape the content better. **`content` is also the DEFAULT**: a slide that names no layout at all resolves to it (#1292), so writing nothing and writing `@meta{content}` are the same thing. That is why its prose reads at the body tier rather than the slide-statement tier \u2014 it has to sit correctly beside a Key Insight, a below-note and a table, all of which are body-tier."
     },
     {
       "title": "Explanatory prose that doesn't shape",
@@ -132,7 +132,7 @@
         "sweet": 2,
         "hard": 3
       },
-      "note": "A lead paragraph plus bullets. Judgment: the calibration rig has no element builder for this component."
+      "note": "A lead paragraph plus bullets. Judgment: the calibration rig has no element builder for this layout."
     }
   },
   "venueCapacity": {

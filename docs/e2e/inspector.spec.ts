@@ -345,7 +345,7 @@ test('the section strip adds no sideways scroll to the settings panel', async ({
 	// what this PR owns. They are not a claim that the panel can never scroll sideways in
 	// any state: pick General and it scrolls 15px at 1440 / 28px at 820, because the Language
 	// row's select trigger has a min-content of 258px inside a 231px content box. That is a
-	// different component, a different cause, and byte-identical to `main` — see #2203.
+	// different layout, a different cause, and byte-identical to `main` — see #2203.
 	// An earlier name for this test asserted the broader thing and was false.
 	//
 	// The defect this DOES pin: the strip's hidden measuring ghost is `absolute` + `w-max`, a

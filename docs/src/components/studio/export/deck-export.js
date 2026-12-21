@@ -297,7 +297,7 @@ function bleedInkHost(dir, source) {
  *   settings, and an inferred signature dropped it, so a real wiring change
  *   type-errored at the call site instead of being checked here.
  *   `extraTheme` is a SAVED library theme: it has no file under `themeBase`, so the
- *   bundle writes its CSS directly. `components` are the saved components the deck
+ *   bundle writes its CSS directly. `components` are the saved layouts the deck
  *   uses, embedded as `<style>` blocks exactly as the Markdown export embeds them.
  */
 export async function exportMarp(source, name, palette, themeBase, { includeAgent = true, version, overflowMarker, extraTheme, components = [], pluginsOff = [], files = {} } = {}) {
@@ -510,7 +510,7 @@ export async function exportMarp(source, name, palette, themeBase, { includeAgen
 		if (r?.ok) dir.file(to, await r.blob());
 	}));
 
-	// the agent kit (default on): the component catalog under agent/ + a
+	// the agent kit (default on): the layout catalog under agent/ + a
 	// bundle-tailored AGENTS.md, so a recipient's AI agent can extend the deck
 	// with full Lattice knowledge (capacity included). Fetched from the SAME
 	// staged export/ dir as the static assets (sync-playground-assets.mjs stages
@@ -1031,7 +1031,7 @@ const FIT_INLINE_PROPS = ['transform', 'transform-origin', 'margin-bottom', 'vis
 /**
  * Wait for the frame's measuring lists (`collage`, `logo-wall`: lib/core/measure-kit.js) to pack, for at
  * most `ms`, then finish any still measuring with the shapes known so far. A list the runtime left
- * `measuring` is hidden by the component's CSS and, in the webpage export (which strips the runtime),
+ * `measuring` is hidden by the layout's CSS and, in the webpage export (which strips the runtime),
  * would stay hidden for good. Returns whether it all packed before the cap.
  * @param {Document} doc the capture frame's document
  * @param {number} [ms]

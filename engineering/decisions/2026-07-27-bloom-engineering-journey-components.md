@@ -2,15 +2,15 @@
 status: shipped
 summary: >
   Mapped a standalone deck ("From Remembering to Creating" — Bloom's Taxonomy applied to the
-  software engineering career arc) against the component catalog to identify which of its nine
+  software engineering career arc) against the layout catalog to identify which of its nine
   layouts were direct matches, which warranted a new modifier, and which warranted a new
-  component — then shipped the gap-fillers (split-panel's `proof` modifier, the
-  chart/matrix-grid component) and the deck itself as a Playground showcase gallery. The
-  initial pass reused generic components for premise/hook/axis/practice/title-close and gave
+  layout — then shipped the gap-fillers (split-panel's `proof` modifier, the
+  chart/matrix-grid layout) and the deck itself as a Playground showcase gallery. The
+  initial pass reused generic layouts for premise/hook/axis/practice/title-close and gave
   the matrix its own hand-rolled palette; the author asked for every bloom slide to become its
-  own FAITHFUL dedicated component (not generic reuse) and for the matrix to be a genuine
-  chart-family member on the theme's chart palette. Shipped: the matrix conversion, a new
-  sovereign `statement/premise` component, `quote`'s new `bare` variant (hook),
+  own FAITHFUL dedicated layout (not generic reuse) and for the matrix to be a genuine
+  chart-family member on the palette's chart palette. Shipped: the matrix conversion, a new
+  sovereign `statement/premise` layout, `quote`'s new `bare` variant (hook),
   `compare-prose`'s new `axis` variant (axis-explainer), `list-steps`'s new `capsule` and `cat`
   variants (practice), `split-panel`'s new `cat-1`…`cat-8` and `capstone` variants (the six
   level slides), and title/close's new `spectrum` variant. Two full page-by-page comparisons
@@ -23,25 +23,25 @@ summary: >
   visual guesswork. See "What's still open" below.
 ---
 
-# Bloom engineering journey — component mapping into Lattice
+# Bloom engineering journey — layout mapping into Lattice
 
 **Status:** in progress. **Context:** a standalone deck ("From Remembering to
 Creating" — Bloom's Taxonomy applied to the software engineering career arc)
 was recovered from a rasterized PDF and proposed as inspiration for new
-Lattice components, then as a Playground showcase gallery.
+Lattice layouts, then as a Playground showcase gallery.
 
 ## The mapping (original pass)
 
-Nine distinct bloom layouts, mapped against the component catalog:
+Nine distinct bloom layouts, mapped against the layout catalog:
 
-| Bloom layout | Lattice component | New work? |
+| Bloom layout | Lattice layout | New work? |
 |---|---|---|
 | Title (light, radial glow) | `anchor/title` (dark) | No — bent to Lattice's dark-bookend convention rather than adding a light variant |
 | Hook (pull-quote + caption) | `statement/quote` | No |
 | Premise (intro + 6 colored verb rows) | `statement/split-panel` (default) | No |
 | Level ×6 (claim panel + scenario + 2 proof cards) | `statement/split-panel` **`proof` modifier** | **Yes** |
 | Axis explainer (I → II, arrow) | `comparison/compare-prose` | No |
-| Verb × reach grid (3-state cells) | `chart/matrix-grid` | **Yes — new component** |
+| Verb × reach grid (3-state cells) | `chart/matrix-grid` | **Yes — new layout** |
 | Practice (3 step cards) | `progression/list-steps` | No |
 | Close (light, radial glow) | `anchor/closing` (dark) | No |
 
@@ -54,13 +54,13 @@ before implementation:
    closing) — not a styling default but the form's definition. Rather than
    add a light-canvas exception for one deck, the gallery uses Lattice's
    existing dark anchors.
-2. **Level slides → `split-panel proof`,** not a new standalone component.
+2. **Level slides → `split-panel proof`,** not a new standalone layout.
    Split-panel's own docs already frame its function as "one prominent
    claim beside the points that substantiate it" — proof's job is the same,
    just with a fixed scenario-card + two-proof-card right zone instead of a
-   flexible points list. Matches the `kpi` precedent (one base component,
+   flexible points list. Matches the `kpi` precedent (one base layout,
    named layout modifiers).
-3. **The matrix → a new component,** not an extension of `obligation-matrix`.
+3. **The matrix → a new layout,** not an extension of `obligation-matrix`.
    Lattice already had the state-marker cell *mechanism* (`obligation-matrix`,
    `roadmap`, `verdict-grid` all share it), but obligation-matrix's bucket and
    voice are legal-domain-specific, and none of the three generalize to an
@@ -75,12 +75,12 @@ asked for two changes (both confirmed via `AskUserQuestion`):
 1. **The matrix is a chart-family member, not a comparison-bucket table with
    its own palette.** It must dispatch through
    `lib/layouts/chart/_chart-family/chart-family.js` and draw row color
-   from the theme's chart categorical palette (`--chart-cat-N-hue`), the same
+   from the palette's chart categorical palette (`--chart-cat-N-hue`), the same
    tokens radar/piechart/quadrant use — never a hand-rolled or universal
    `--cat-N-mark` palette.
-2. **Every bloom slide becomes its own FAITHFUL dedicated component or
+2. **Every bloom slide becomes its own FAITHFUL dedicated layout or
    variant** — matching the original deck's centering, spacing, and aesthetic
-   — not generic reuse of whichever existing component happened to render
+   — not generic reuse of whichever existing layout happened to render
    close enough. This expands scope beyond the original two new pieces
    (`proof`, the matrix) to premise, hook, the axis-explainer, practice, and
    title/close.
@@ -103,7 +103,7 @@ matrix-grid follows that precedent exactly.
   didn't bound its search before the next heading, so an omitted lede let the
   extractor mistake `proof`'s signal paragraph for the lede. Fixed in
   `lib/core/split-panels.js`).
-- `lib/layouts/chart/matrix-grid/` — a genuine chart-family component
+- `lib/layouts/chart/matrix-grid/` — a genuine chart-family layout
   (moved from `comparison/`): manifest (`bucket: "chart"`, `adapt.mode:
   "reflow"` — every chart-bucket member inherits chart-family.css's
   box-local `@container … aspect-ratio` rule, so `"native"` isn't legal
@@ -139,7 +139,7 @@ reading the HTML) caught three real defects before they shipped:
   with text width; switched to `writing-mode: vertical-rl` sized to the
   reserved gutter.
 - The matrix-grid slide clipped ~23px in the actual deck context (not in the
-  standalone component gallery, where the masthead happened to leave more
+  standalone layout gallery, where the masthead happened to leave more
   room) — trimmed the table's row spacing and cell padding to restore
   headroom.
 
@@ -174,9 +174,9 @@ verification, all fixed:
   — the gap that let the injection/anchoring/escaping bugs ship unnoticed;
   regression-lock tests now cover all three.
 
-## Premise — the second faithful component
+## Premise — the second faithful layout
 
-Built as a new sovereign component (`statement/premise`, a new
+Built as a new sovereign layout (`statement/premise`, a new
 `lib/forms/frame/premise` Frame) rather than a `split-panel` variant: the
 source deck's premise slide has NO colored panel divide (both zones share
 the page background), and its rows are a genuinely different authoring
@@ -199,9 +199,9 @@ since this is a structure-substance HTML list, not a chart-family member
 text-on-neutral-background (not just a border/stroke) already existed in
 `math.theorem`'s blockquote styling.
 
-## Hook — the third faithful component
+## Hook — the third faithful layout
 
-Built as a new `quote` variant (`bare`), not a new component: the source
+Built as a new `quote` variant (`bare`), not a new layout: the source
 deck's hook slide is structurally identical to `quote`'s existing DOM
 contract (`blockquote > p` + a trailing attribution paragraph) — only the
 CHROME differs (no card/border/shadow/quotation-mark glyphs, larger
@@ -215,9 +215,9 @@ rendering the actual PDF: the attribution's `*italic*` markdown produces an
 treatment (the source deck's caption is upright) — fixed with
 `font-style: normal` on that specific `em`.
 
-## Axis-explainer — the fourth faithful component
+## Axis-explainer — the fourth faithful layout
 
-Built as a new `compare-prose` variant (`axis`), not a new component: the
+Built as a new `compare-prose` variant (`axis`), not a new layout: the
 source deck's axis-explainer is structurally a two-card comparison with an
 arrow connector — exactly `compare-prose`'s existing DOM shape (`ul > li`,
 CSS-generated `❯`/arrow connector via `::before`, `order:1/2/3` bracketing).
@@ -228,7 +228,7 @@ description) instead of one free-prose bullet. All three came free or
 near-free from mechanisms that already existed for other reasons:
 
 - **The lede** is a plain `<p>` immediately after the `h2` — since
-  `compare-prose` is a `stage: "flow"` component, the heading is extracted
+  `compare-prose` is a `stage: "flow"` layout, the heading is extracted
   into the masthead cell separately, so an author-written paragraph right
   after it simply becomes the stage's own first child. No slot, no
   transform — one CSS rule (`.axis > .cell-stage > p:first-child`) styles
@@ -237,7 +237,7 @@ near-free from mechanisms that already existed for other reasons:
   "annotation" pattern (`base.modifiers.css`) that already fires for any
   `compare-prose` whose trailing paragraph is entirely `*italic*` — the
   shared `lib/core/below-note.js` kernel wraps it in `.below-note`, and the
-  existing cross-component annotation rule gives it the ✦-glyph, muted
+  existing cross-layout annotation rule gives it the ✦-glyph, muted
   italic, quiet-footnote treatment with zero new CSS. (The one visual
   departure from the source deck: bloom's footer is a bare italic line with
   no glyph. The ✦ marker is judged a worthwhile trade — reusing an
@@ -254,12 +254,12 @@ near-free from mechanisms that already existed for other reasons:
   base layout's corner-tag treatment (built for the OTHER `compare-prose`
   variants) never fires.
 
-The facet numerals draw from the theme's `--accent` for both sides, not the
+The facet numerals draw from the palette's `--accent` for both sides, not the
 source deck's own two-hue level palette (`--l2` / `--l6`) — consistent with
-the "pull color from the theme, don't bring your own" rule already applied
+the "pull color from the palette, don't bring your own" rule already applied
 to `premise` and `matrix-grid`: this is a two-sided comparison, not a
 categorical chart, so a single accent token is the faithful choice, not an
-arbitrary two-color scheme with no theme backing.
+arbitrary two-color scheme with no palette backing.
 
 One real fix found rendering the actual PDF (not visible from the CSS
 alone): the base layout's outer-`<li>` grid uses `align-content: start`,
@@ -269,9 +269,9 @@ long and should pack toward the top) but left a large dead zone under
 match the tallest sibling's height. Fixed with `align-content: center`
 scoped to `.axis`.
 
-## Practice — the fifth faithful component
+## Practice — the fifth faithful layout
 
-Built as a new `list-steps` variant (`capsule`), not a new component: the
+Built as a new `list-steps` variant (`capsule`), not a new layout: the
 source deck's practice slide is a three-card step sequence with a badge,
 title, and description per card — exactly `list-steps`'s existing DOM and
 `counter()`-generated `STEP NN` badge mechanism, already at the right
@@ -285,7 +285,7 @@ Colour follows the same rule as `axis`'s facet numerals: one consistent
 `--accent-soft`/`--accent` pill across all three steps, not the source
 deck's own per-step hue (`--l1`/`--l4`/`--l6`) — a sequence of steps in one
 process, not a set of categorical options, so a single repeated token is
-the faithful reading, not an arbitrary three-color scheme with no theme
+the faithful reading, not an arbitrary three-color scheme with no palette
 backing.
 
 One real fix found rendering the actual PDF: the default cards stretch to
@@ -304,13 +304,13 @@ becomes its own faithful component" directive could be read as overriding
 the original title/close decision above. Asked the author directly rather
 than guessing: **keep the dark anchor.** The `bookend` form (title,
 divider, closing) is defined system-wide in `design/design-system.md` §4
-as "Dark, centered, no chrome — full-canvas anchor" — not a per-component
+as "Dark, centered, no chrome — full-canvas anchor" — not a per-layout
 styling default but the form's documented definition, shared by every deck
 that uses it. A light variant faithful to bloom's radial-glow title/close
-would mean amending that core invariant (or forking a parallel component)
+would mean amending that core invariant (or forking a parallel layout)
 for every consumer of the form, not just this showcase deck — a materially
-bigger and riskier change than the other four components, each of which
-only changed one component's own chrome or added a slot. Out of scope for
+bigger and riskier change than the other four layouts, each of which
+only changed one layout's own chrome or added a slot. Out of scope for
 "make this deck's slides faithful"; Lattice's existing dark anchor stands.
 
 **A subsequent side-by-side page comparison against the source PDF caught
@@ -398,7 +398,7 @@ before it's called settled.
   cards render as plain top-rule pillars instead of boxed cards. The
   bloom deck's level 6 slide is now `split-panel proof capstone cat-6`,
   with its signal heading retitled from "You know you're here when" to
-  "The signal" to match the source's actual label (the component
+  "The signal" to match the source's actual label (the layout
   uppercase-transforms it, so it renders identically to source's "THE
   SIGNAL"). See `### Added` in `CHANGELOG.md`.
 - **Fixed: the practice slide's cards sat under the standard masthead
@@ -416,7 +416,7 @@ before it's called settled.
   same intent. Also went further than centering: the source colors each
   card's badge with its OWN hue (`l1`/`l4`/`l6`), not one repeated accent —
   `list-steps` gained a new `cat` variant (composes with `capsule`) that
-  tints each badge with the theme's per-position categorical color,
+  tints each badge with the palette's per-position categorical color,
   mirroring `statement/premise`'s existing per-row mechanism. The practice
   slide is now `list-steps capsule cat rule-none`.
 - **Fixed: the close slide's subheading rendered above the heading as an
@@ -439,7 +439,7 @@ All five items are now resolved against the actual source files (the
 original ZIP bundle — markdown, CSS, and rendered PDF — not just the
 recovered PDF's visual read), at the author's explicit direction after a
 "faithful means faithful" correction: color is drawn from Lattice's own
-theme tokens everywhere the source uses color, proportions and centering
+palette tokens everywhere the source uses color, proportions and centering
 match the source's intent within Lattice's own layout architecture, and
 the deck's `title`/`closing` spectrum bar (fixed earlier in this doc)
 remains in place.
@@ -514,7 +514,7 @@ Fixed with a `--panel-label-ink` token set by `cat-N` (falling back to
 `capstone`'s signal label. The interesting part is the ink, not the
 plumbing: the raw `--cat-N-mark` is not usable here (a stroke token gated
 to 3:1, under labels that are `--fs-meta` mono at 600 and therefore
-normal-size text needing 4.5:1 — 87 of 448 theme × mode × slot × surface
+normal-size text needing 4.5:1 — 87 of 448 palette × mode × slot × surface
 pairs fail raw), and neither is a `--panel-fill`-derived ink that would
 have matched the panel's hue exactly, because the fill tier is a SURFACE
 tier by construction — pale on a light canvas, deep on a dark one — and so
@@ -529,7 +529,7 @@ numbers in `### Fixed` in `CHANGELOG.md`.
 
 **The consequence to state out loud, since the mechanism alone undersells
 it:** the panel and its labels now carry DIFFERENT categorical hues on most
-slots. A theme's fill and mark cycles are independent — on `indaco` light
+slots. A palette's fill and mark cycles are independent — on `indaco` light
 they diverge on 6 of 8 slots, by up to 118°; on `cuoio` by up to 155° — so
 a level slide reads as a cream panel with dark-red labels, or a green panel
 with navy labels. That is deliberate, and it is the better of the two
@@ -545,50 +545,50 @@ verdict rather than silence, and the first draft of this fix gave it none.
 ## What's still open
 
 **On a dark canvas the label ink carries no visible hue, on 13 of the 14
-hue themes.** This entry originally read "`indaco`'s dark mark tier is
-near-neutral *by design*" — framing it as one theme's idiosyncrasy. An
+hue palettes.** This entry originally read "`indaco`'s dark mark tier is
+near-neutral *by design*" — framing it as one palette's idiosyncrasy. An
 independent checker measured the whole population and the framing was
-inverted: `carbone` is the lone theme whose dark marks carry hue.
+inverted: `carbone` is the lone palette whose dark marks carry hue.
 
 Mean oklab chroma of the label ink, over the 14 hue themes:
 
 | | light mode | dark mode |
 |---|---|---|
 | `carbone` | 0.108 | **0.133** |
-| most themes (`indaco`, `laguna`, `brina`, `atelier`, …) | 0.066–0.101 | 0.015–0.035 |
+| most palettes (`indaco`, `laguna`, `brina`, `atelier`, …) | 0.066–0.101 | 0.015–0.035 |
 | `concrete` | 0.022 | 0.003 |
 | `onyx` | **0.000** | **0.000** (a pure gray ramp) |
 
 So light mode reads as six distinct hues and dark mode reads as six
 barely-tinted whites, with the panel fill carrying the category there.
-`onyx` gets nothing in either mode, and the 5 `a11y-*` themes are outside
+`onyx` gets nothing in either mode, and the 5 `a11y-*` palettes are outside
 the measured population entirely — the change is a visual no-op on 7 of the
-32 shipped theme files.
+32 shipped palette files.
 
 **A metric worth not repeating.** The checker's evidence for this was that
 min adjacent-slot ΔE sits under `oklabDistance`'s ~0.15 "just about
 distinct" mark (`lib/palette/color.js:206`). That number is real, but it does
-not discriminate: it is under 0.15 for every theme in BOTH modes, including
+not discriminate: it is under 0.15 for every palette in BOTH modes, including
 the light mode that visibly works. It is a worst-pair statistic over eight
 hues, so some adjacent pair is always close. Chroma separates the working
 case from the failing one; ΔE-of-the-closest-pair does not. Recorded here
 because the conclusion was right while the stated evidence for it was not.
 
-**The fix is a shared-token change, not a component one.** Re-tuning the
+**The fix is a shared-token change, not a layout one.** Re-tuning the
 dark mark tier touches kanban lane stripes, gantt bars, and
-`statement/premise`'s rows, so it is off-path for this component (HARD RULE
+`statement/premise`'s rows, so it is off-path for this layout (HARD RULE
 #18). Tracked in #1263 with the measurement already done: a fill-derived
 dark arm at 45% fill clears AA (worst 4.70:1, versus the shipped 5.15:1)
 and roughly triples most themes' dark chroma — `indaco` 0.017 → 0.055 —
-but costs `carbone` its hue (0.133 → 0.022), because that theme's chroma
+but costs `carbone` its hue (0.133 → 0.022), because that palette's chroma
 lives in the mark tier and everyone else's lives in the fill. That is a
-per-theme call for a derived `--cat-N-ink`, which is exactly what #1263
+per-palette call for a derived `--cat-N-ink`, which is exactly what #1263
 proposes.
 
 **And the new 4.5:1 floor is ungated.** `chart/quadrant`'s equivalent is
 pinned by `tools/check-viz-render.js` ("so the floor cannot silently move
 again"); `--panel-label-ink` has no such guard, and that tool is scoped to
-`chart.gallery.md`. A theme re-tuning `--cat-N-mark` would move this floor
+`chart.gallery.md`. A palette re-tuning `--cat-N-mark` would move this floor
 silently. Folded into #1263, which extends `checkCatContrast` to the new
 tier.
 
@@ -602,6 +602,6 @@ should re-derive each claim from a rendered page rather than trusting a
 
 The gallery does not attempt to reproduce the original deck's literal
 palette or typography — it authors the *content* through Lattice's existing
-slot contracts and lets the active theme (indaco, in the shipped example)
-supply the look. That's the point: the components are reusable, not a
+slot contracts and lets the active palette (indaco, in the shipped example)
+supply the look. That's the point: the layouts are reusable, not a
 one-off skin.

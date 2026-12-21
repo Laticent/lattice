@@ -281,7 +281,7 @@ test('built-not-committed build steps', async (t) => {
     // moved from "commit the regenerated row" to "pass the source validator": each is
     // `uncommitted` AND `validates`, and `build:check` runs every `validates` step's
     // --check even though it skips other uncommitted steps. Lose `validates` and the
-    // gate shrinks silently. Component docs stay a committed, PR-owned artifact.
+    // gate shrinks silently. Layout docs stay a committed, PR-owned artifact.
     for (const s of ['build-decisions-index.js', 'build-capabilities.js', 'build-gotchas-index.js', 'build-codemap.js', 'build-contracts.js']) {
       const step = STEPS.find((x) => x.script === s);
       assert.ok(step, `${s} missing from STEPS`);

@@ -1,4 +1,4 @@
-// The component corpus is TWO trees: the buckets under lib/layouts, and each plugin's `kinds/`
+// The layout corpus is TWO trees: the buckets under lib/layouts, and each plugin's `kinds/`
 // folder (the chart-family plugin's chart kinds). When the 28 chart kinds moved into their plugin,
 // every tool that walked lib/layouts alone lost them, and nothing failed: the fit ratchet stopped
 // scoring 28 baseline sources, the Segno deck scan stopped reading 56 files, and the /features
@@ -19,7 +19,7 @@ const rel = (p) => path.relative(ROOT, p).split(path.sep).join('/');
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
 
 // THE ORACLE: every tracked `<X>/<X>.manifest.json` anywhere under lib/ that validates as a
-// component. It does not know where components live, so a component tree no walk reaches shows here.
+// layout. It does not know where layouts live, so a component tree no walk reaches shows here.
 const tracked = execFileSync('git', ['ls-files', 'lib/*.manifest.json'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
 const oracleManifests = tracked
   .filter((p) => { const s = p.split('/'); return s.at(-1) === `${s.at(-2)}.manifest.json`; })
@@ -33,18 +33,18 @@ test('the corpus roots are lib/layouts and every plugin kinds folder', () => {
   assert.deepEqual(layoutCorpusRoots().map(rel), ['lib/layouts', 'lib/plugins/chart-family/kinds']);
 });
 
-test('the shared enumeration sees every component manifest the oracle finds (51 bucketed + 28 kinds)', () => {
+test('the shared enumeration sees every layout manifest the oracle finds (51 bucketed + 28 kinds)', () => {
   const walked = layoutCorpusRoots().flatMap(walk).filter((f) => f.endsWith('.manifest.json')).map(rel).sort();
   const listed = listLayoutFolders(LAYOUTS, { isBucket: (n) => components.BUCKETS.includes(n) }).map((f) => rel(f.manifest)).sort();
   assert.deepEqual(walked, oracleManifests);
   assert.deepEqual(listed, oracleManifests);
   assert.equal(components.loadAll().length, oracleManifests.length);
   // A floor too, so the oracle and the walk cannot both shrink together.
-  assert.ok(oracleManifests.length >= 79, `only ${oracleManifests.length} component manifests`);
+  assert.ok(oracleManifests.length >= 79, `only ${oracleManifests.length} layout manifests`);
   assert.ok(oracleManifests.filter((p) => p.includes('/kinds/')).length >= 28, 'the chart kinds are missing');
 });
 
-test('the shared enumeration sees every gallery: one per component, plus each bucket survey (93)', () => {
+test('the shared enumeration sees every gallery: one per layout, plus each bucket survey (93)', () => {
   const walked = layoutCorpusRoots().flatMap(walk).filter((f) => f.endsWith('.gallery.md')).map(rel).sort();
   const perLayout = oracleManifests.map((p) => p.replace(/\.manifest\.json$/, '.gallery.md')).filter((p) => fs.existsSync(path.join(ROOT, p)));
   const surveys = components.BUCKETS.map((b) => `lib/layouts/${b}/${b}.gallery.md`).filter((p) => fs.existsSync(path.join(ROOT, p)));

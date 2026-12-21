@@ -53,13 +53,13 @@ from requires inside functions. Regex counts are higher (2,205), because they al
 | Folder | `.js` | `.mjs` | | Folder | `.js` | `.mjs` |
 |---|---:|---:|---|---|---:|---:|
 | core | 262 | 98 | | forms | 13 | 0 |
-| plugins | 144 | 141 | | theme | 13 | 2 |
+| plugins | 144 | 141 | | palette | 13 | 2 |
 | authoring | 32 | 8 | | engine | 13 | 0 |
 | transformers | 32 | 1 | | cli | 9 | 2 |
 | runtime | 31 | 3 | | fonts | 8 | 0 |
 | export | 30 | 16 | | conformance | 7 | 0 |
 | packages | 22 | 6 | | integrations, layout | 5 each | 0 |
-| use-cases | 0 | 21 | | components | 16 | 0 |
+| use-cases | 0 | 21 | | layouts | 16 | 0 |
 | 10 more folders | 15 | 1 | | **total** | **657** | **299** |
 
 No `.cjs` files. Four of the 657 `.js` files are already ES modules (browser-only code:
@@ -234,7 +234,7 @@ by assigning `module.exports = api` and then two more properties on it (`createE
 | Option | Pros | Cons |
 |---|---|---|
 | **A. Accept and document it** (recommended) | one copy of the engine; nothing new to maintain; the pattern (an `import` and a `require` of one package in the same tick) is rare | a narrow Node 24 case that works today stops working; it needs a line in the README and the release notes |
-| B. Add a `require` condition pointing at a bundled CommonJS build | no race | **two copies of the engine** in one process: a theme added through one is missing from the other (the dual-package hazard); a second build to ship |
+| B. Add a `require` condition pointing at a bundled CommonJS build | no race | **two copies of the engine** in one process: a palette added through one is missing from the other (the dual-package hazard); a second build to ship |
 | C. Keep the root entry CommonJS, re-exporting an ES lib/ | no new root race | the root requires an ES module, so it races the same way; it solves nothing |
 
 ## 5. Migration order and slicing

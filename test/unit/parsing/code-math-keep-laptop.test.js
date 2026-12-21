@@ -25,7 +25,7 @@ const MATH = '<!-- @meta{class=math} -->\n\n## An identity.\n\n$$a^2 + b^2 = c^2
 const COMPARE = '<!-- @meta{class=compare-code} -->\n\n## Before and after.\n\n```js\nconst a = 1;\n```\n\n```js\nconst a = 2;\n```';
 const PROSE = '## A plain slide.\n\nSome words.';
 
-test('the helper: a laptop-keeping component with no venue takes keeps-laptop, and nothing else does', () => {
+test('the helper: a laptop-keeping layout with no venue takes keeps-laptop, and nothing else does', () => {
   assert.deepEqual([...LAPTOP_KEEPING_LAYOUTS].sort(), ['code', 'compare-code', 'math']);
   assert.equal(KEEPS_LAPTOP_CLASS, 'keeps-laptop');
   assert.equal(laptopKeepingToken(['code', 'chart-finish-pigment']), 'keeps-laptop');

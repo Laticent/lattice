@@ -2,7 +2,7 @@ const path=require('path');
 function repoRoot(d){ while(!require('fs').existsSync(path.join(d,'package.json'))) d=path.dirname(d); return d; }
 const ROOT=repoRoot(__dirname);
 const WORK=process.env.ASAUDIT_WORK || path.join(ROOT,'.scratch','asaudit');
-// How many DISTINCT looks does a component's variant set produce — before the
+// How many DISTINCT looks does a layout's variant set produce — before the
 // split (hd, one page per authored slide) and after it (portrait, the first body
 // page of each run)? All-pairs pixel comparison, clustered at 0.30% of pixels.
 const fs=require('fs');

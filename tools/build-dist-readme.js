@@ -3,7 +3,7 @@
  * Generate dist/README.md — the index for the distribution folder.
  *
  * dist/ holds the shipped, committed build artifacts: the CSS bundles, the
- * runtime bundle, the bundled emulator CLI, and the canonical component
+ * runtime bundle, the bundled emulator CLI, and the canonical layout
  * reference. This README is itself one of those artifacts — a map of what
  * the folder contains and how each file is consumed — generated so it can
  * never drift from reality.

@@ -39,15 +39,15 @@ The rubric behind all of them is `engineering/decisions/2026-06-06-layout-audit/
 ## At scale — parallel agent fan-out
 
 For a single slide or screen, one agent is enough. A **large visual sweep** is not:
-every gallery, a whole-bucket layout audit, a theme rolled across all
-components, a responsive pass over many pages — too much for one agent to review
+every gallery, a whole-bucket layout audit, a palette rolled across all
+layouts, a responsive pass over many pages — too much for one agent to review
 carefully in sequence. Fan it out.
 
 This is MAKER-CHECKER (`CLAUDE.md`) applied to rendered pixels instead of a diff,
 and it is the proven pattern. (It's one of the named fan-out shapes — the
 general orchestration discipline, verification tiers, and cost rules live in
 `engineering/orchestration.md`, HARD RULE #25.) The 2026-06-06 layout audit reviewed all 58
-components this way (`engineering/decisions/2026-06-06-layout-audit/README.md`):
+layouts this way (`engineering/decisions/2026-06-06-layout-audit/README.md`):
 11 maker agents, one per bucket (the two largest buckets each got their own),
 then 11 independent checkers that re-rendered and adversarially re-scored. The
 checkers overturned several maker claims.
@@ -56,10 +56,10 @@ checkers overturned several maker claims.
 
 Reach for it when the surface to *look at* is large and splittable:
 
-- all per-component / per-bucket gallery PDFs (light **and** dark),
-- a layout or theme audit spanning many slides,
+- all per-layout / per-bucket gallery PDFs (light **and** dark),
+- a layout or palette audit spanning many slides,
 - a docs-site change to verify across desktop · tablet · mobile (§ below),
-- a rubric-scoring pass over any large set of components or pages.
+- a rubric-scoring pass over any large set of layouts or pages.
 
 Don't fan out a one-slide tweak or a single screen — just look yourself. This
 earns its latency only when parallel eyes beat one agent reading in sequence.
@@ -150,7 +150,7 @@ So for ANY export-pipeline change (the capture frame, the rasterizers, the
 worker, html-to-image usage, fonts embedding):
 
 1. Build the docs site, open the real Studio, paste
-   `test/fixtures/export-coverage-deck.md` (the capture-sensitive component
+   `test/fixtures/export-coverage-deck.md` (the capture-sensitive layout
    sweep: chart SVGs, Mermaid, ribbon chrome, dark bookend), run Share → PDF,
    and **look at every page** of the downloaded artifact.
 2. The `chart-export` e2e journey (`docs/e2e/journeys/chart-export.spec.ts`)

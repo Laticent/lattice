@@ -110,7 +110,7 @@ flow from the catalogues — the catalogues had no prior entry for it.
 
 - **Canonical reference.**
   [`lib/layouts/chart/map/map.docs.md`](../../lib/layouts/chart/map/map.docs.md)
-  (component docs — `templates.md` is retired).
+  (layout docs — `templates.md` is retired).
 - **Companion deck.** `examples/map.md` (+ `.pdf`).
 - **Design note.** [2026-06-09-map-spatial-form-spec.md](2026-06-09-map-spatial-form-spec.md)
   — the spatial-form rationale, basemap-asset gating question, and projection
@@ -122,7 +122,7 @@ flow from the catalogues — the catalogues had no prior entry for it.
   value; `highlight` colours named regions categorically; `grouped` clusters
   the legend by continent. Names resolve case-/punctuation-insensitively via
   ISO codes, exonyms, and curated aliases; unmatched names are surfaced, never
-  dropped. The only component on the `spatial` form. Kernel:
+  dropped. The only layout on the `spatial` form. Kernel:
   `map.transform.js`; unit test: `test/unit/components/map.test.js`.
 
 ### `logo-wall` — grid of customer / partner / funder logos
@@ -134,7 +134,7 @@ flow from the catalogues — the catalogues had no prior entry for it.
   pass alongside `pricing` and `funnel`.
 - **Brief.** A social-proof wall of logos as a CSS-only grid (no kernel).
   Default greyscale for a uniform wall; `color` keeps brand colour, `dense`
-  tightens the grid for more logos. Sample SVG logos ship in the component
+  tightens the grid for more logos. Sample SVG logos ship in the layout
   directory.
 
 ### `pricing` — side-by-side plan tiers

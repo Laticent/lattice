@@ -3,7 +3,7 @@
  *
  *  1. THE CORPUS (test/fixtures/preset-corpus.md) is what engineering/decisions/
  *     2026-11-20-deck-preset-study.md §8 says it is: 25 to 30 slides, one or more per
- *     component bucket, the six chart kinds a new mark touches, the dense layouts, a title,
+ *     layout bucket, the six chart kinds a new mark touches, the dense layouts, a title,
  *     a divider and a closing, and no look key in its front matter (a look key would pin
  *     the very thing the gate varies).
  *  2. THE ROWS tools/preset-gate.js renders: own is the recipe, flip inverts the mode, and
@@ -28,7 +28,7 @@ const BUCKETS = ['anchor', 'statement', 'inventory', 'comparison', 'progression'
 const LOOK_KEYS = ['palette', 'color-mode', 'theme', 'finish', 'typography', 'chart-finish', 'color-intensity', 'mode',
   'spectrum', 'heading-rule', 'eyebrow', 'headline-align', 'card-lift', 'slide-corners', 'class', 'style'];
 
-/** The bucket a `_class` (or `_pane`) component lives in, from where its directory is. */
+/** The bucket a `_class` (or `_pane`) layout lives in, from where its directory is. */
 function bucketOf(name) {
   for (const b of fs.readdirSync(path.join(ROOT, 'lib', 'layouts'))) {
     if (fs.existsSync(path.join(ROOT, 'lib', 'layouts', b, name))) return b;
@@ -46,7 +46,7 @@ function corpus() {
   return { src, fm, classes, panes };
 }
 
-test('the corpus has 25 to 30 slides, each with a component class', () => {
+test('the corpus has 25 to 30 slides, each with a layout class', () => {
   const { src, classes } = corpus();
   const body = src.replace(/^---\n[\s\S]*?\n---\n/, '');
   const slides = body.split(/^---$/m).length;
@@ -54,7 +54,7 @@ test('the corpus has 25 to 30 slides, each with a component class', () => {
   assert.equal(classes.length, slides, 'a slide with no `_class` falls back to content and tests nothing named');
 });
 
-test('the corpus reaches every component bucket', () => {
+test('the corpus reaches every layout bucket', () => {
   const { classes, panes } = corpus();
   const reached = new Set([...classes, ...panes].map(bucketOf));
   for (const name of [...classes, ...panes]) assert.ok(bucketOf(name), `\`${name}\` is not a component`);

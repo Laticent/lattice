@@ -206,7 +206,7 @@ The poster freezes the hero frame; on screen the rotor turns and a bead traces i
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `image` — the visual is a still photo or screenshot, not an animated scene
 - `diagram` — a static Mermaid graph says it — no order or depth that needs motion

@@ -68,7 +68,7 @@ for (const c of cards) {
 }
 console.log(`  (15%, 0.50) vs (14%, 0.70): ${moved} of ${cards.length} cards change class ${JSON.stringify(movedBy)}`);
 
-console.log('\n══ FLAGGED AT THE RECOMMENDATION (S >= 14%, A > 0.70), by component × family');
+console.log('\n══ FLAGGED AT THE RECOMMENDATION (S >= 14%, A > 0.70), by layout × family');
 for (const size of SIZES) {
   const g = cards.filter((c) => c.size === size && cls(c, 0.14, 0.7) === 'trailing');
   const by = {};

@@ -5,7 +5,7 @@ summary: Chart-family layout proposals turning list/sublist plus inline-code pil
 
 # Lattice — Chart-Family Layout Proposals
 
-> **Not canonical.** Sibling to [2026-05-04-authoring-proposals.md](2026-05-04-authoring-proposals.md). That note frames the component model, the modifier catalogue, the original 14 new-layout proposals, and the rollout plan. This note is the chart-family extension drafted three days later. For ground truth, use:
+> **Not canonical.** Sibling to [2026-05-04-authoring-proposals.md](2026-05-04-authoring-proposals.md). That note frames the layout model, the modifier catalogue, the original 14 new-layout proposals, and the rollout plan. This note is the chart-family extension drafted three days later. For ground truth, use:
 >
 > - **`../references/templates.md`** — canonical template / layout reference.
 > - **`../../examples/gallery.md`** — canonical authoring examples that actually render.
@@ -60,7 +60,7 @@ The user-visible promise is _"if you can write an outline, you have a timeline."
 
 - The **ordered list** is the spine. Position in the list = position on the timeline. No date math required for ordering.
 - The **inline-code prefix** on each title (`` `2024 Q3` ``) is the date pill — the same pill primitive Lattice already uses for eyebrows. The renderer pulls it out, renders it as a chip on the spine, and leaves the rest of the title as the headline.
-- The **inline-code suffix** on the title (`` `decision` ``, `` `pilot` ``, `` `live` ``) is the status pill. One per item, optional. Reuses the existing pill component; semantic colours come from the modifier set (`status-decision`, `status-live`, etc. — same naming convention as `cards-grid` accent flags).
+- The **inline-code suffix** on the title (`` `decision` ``, `` `pilot` ``, `` `live` ``) is the status pill. One per item, optional. Reuses the existing pill layout; semantic colours come from the modifier set (`status-decision`, `status-live`, etc. — same naming convention as `cards-grid` accent flags).
 - The **single sub-bullet** is the body. Two-bullet maximum per item; anything richer belongs in `cards-stack` or the long-form `timeline`.
 
 **Modifiers.**
@@ -76,7 +76,7 @@ The user-visible promise is _"if you can write an outline, you have a timeline."
 1. **Authoring stays in markdown.** No second grammar to learn. The same author writing `list-steps` already knows this shape.
 2. **No runtime cost.** Pre-rendering a Mermaid timeline at build time is a 200 ms parse + SVG emit per slide; CSS-rendered timelines are free.
 3. **Theme-aware by default.** Pills, spine, and eras read CSS variables, so `dark`, `accent`, and palette swaps work without a Mermaid var-map. (See [2026-04-30-mermaid-theming.md](2026-04-30-mermaid-theming.md) for the cost the var-map carries.)
-4. **Linter-friendly.** The component manifest can validate the shape exactly the way it validates `cards-grid` or `list-steps` — Mermaid blocks are opaque to the linter today.
+4. **Linter-friendly.** The layout manifest can validate the shape exactly the way it validates `cards-grid` or `list-steps` — Mermaid blocks are opaque to the linter today.
 
 The escape hatch: when an author needs multi-track, branching, or curve-fitted dates, the existing `diagram` layout with a Mermaid timeline still ships. `timeline-list` is the default; Mermaid is the override.
 
@@ -305,7 +305,7 @@ Each chart layout is roughly:
 - One linter rule (validate pill positions and counts).
 - One gallery slide per modifier set.
 
-That is a contained surface — far smaller than the Mermaid runtime / theming integration we already maintain (see [2026-04-30-mermaid-theming.md](2026-04-30-mermaid-theming.md) and the `mermaid-runtime-architecture` notes). The whole family ships in roughly the same effort budget as one new Mermaid graph type would cost to theme — and we keep the authoring grammar inside markdown.
+That is a contained surface — far smaller than the Mermaid runtime / theming integration we already maintain (see [2026-04-30-mermaid-theming.md](2026-04-30-mermaid-theming.md) and the `mermaid-runtime-architecture` notes). The whole family ships in roughly the same effort budget as one new Mermaid graph type would cost to palette — and we keep the authoring grammar inside markdown.
 
 ---
 
@@ -317,7 +317,7 @@ The discipline test for adding a layout is the one named in §1: _"only promote 
 
 > **Shipped** (2026-06-09, #111). Canonical reference:
 > [`lib/layouts/chart/funnel/funnel.docs.md`](../../lib/layouts/chart/funnel/funnel.docs.md)
-> (component docs are ground truth now that `templates.md` is retired). The
+> (layout docs are ground truth now that `templates.md` is retired). The
 > shipped authoring shape is simpler than the sketch below: each `<li>` is
 > `Label \`value\``; the stage-to-stage conversion % is **always** computed and
 > printed in the gaps (no optional drop-off pill), and the `inverted` /

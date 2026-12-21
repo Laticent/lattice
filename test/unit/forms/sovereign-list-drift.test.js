@@ -60,7 +60,7 @@ const namesIn = (text) => SOVEREIGN_FRAMES.filter((id) => word(id).test(text));
 // A passage is only CLAIMING to name this set if it says so. Every list that drifted
 // sits within a line or two of the word: "ten sovereign Frames (`title`, …)", "the
 // SOVEREIGN Frames (title/divider/…)", "compose as a sovereign Frame … if you are
-// styling one of". Passages that merely happen to mention several of these components
+// styling one of". Passages that merely happen to mention several of these layouts
 // do not — `design-system.md`'s Function axis puts `title`/`divider`/`closing` under
 // Anchor and `split-panel` under Statement, and `architecture.md` splits the catalog
 // into structured and unstructured. Neither claims to be the Frame catalog, and judging

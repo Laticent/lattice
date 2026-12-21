@@ -59,7 +59,7 @@ export type Verdict = 'carries' | 'review' | 'still' | 'no-roles' | 'no-painter'
 export interface MotionTarget {
 	/** 1-based slide number as an author counts them. */
 	slide: number;
-	/** The `_class` component name, e.g. `funnel`. */
+	/** The `_class` layout name, e.g. `funnel`. */
 	component: string;
 	/** The slide's first heading, for a human-readable row label: the plain text, for strings and aria. */
 	title: string;

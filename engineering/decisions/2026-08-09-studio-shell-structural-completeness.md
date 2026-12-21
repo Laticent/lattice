@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: The #1438 reload report reproduced at the reporter's 393x651, but its premise turned out to be INVERTED — the cause is a structurally incomplete static shell, not a hydration-guard bug. Nothing in the Studio is server-rendered, so there is no defensive `useMounted`, no cookie-vs-localStorage question and no IndexedDB coupling — the whole app is one Astro `client:only` island, and what a reload shows before it mounts is a static shell in `studio.astro`. That shell drew exactly TWO things, a topbar and the Nacre slide box, so it was STRUCTURALLY INCOMPLETE: hydration dropped four more bands in at once (the phone eight-cell action bar, the preview sub-bar, the slide navigator, the status strip) plus, above tablet, the entire editor column, and the hand-off read as a re-layout. FIX: the shell now renders the APP'S OWN chrome components to static HTML at BUILD time (Astro renders React with no client directive, so it ships markup and zero JS) — Button/Separator/LatticeMark/icons.ts plus BarIcon, PostureDial and EditorSkeleton, extracted from StudioShell into chrome-parts.tsx and now shared by both surfaces. No px constant and no copied SVG survive in the shell. A FIRST PASS hand-drew skeleton blocks at hand-measured sizes and left tablet+desktop with an empty topbar tail, justified by the belief that the app stylesheet does not exist pre-hydration; that belief is FALSE (one render-blocking stylesheet already carries every utility, arbitrary values included), and the section recording it is kept as the correction. Rule that replaced it: render the real control where its identity is fixed, never render per-deck content (slide names, counts, palette) — content gets a neutral bar inside the real control shape, so the retired second-content-surface failure cannot return. Also: `lx-ui` on the shell root is load-bearing (shadcn's baseline reset is scoped to it; without it the bar's fractional cells drift 3px by the sixth), landscape-phone cinema is modeled, the Build stop drops the slim tail rather than paint a header the app replaces, a 4px `mobileBarH` drift left by the eight-cell redesign is fixed, and a committed e2e oracle measures BOTH surfaces in one page load — bands AND every individual control — and fails on either drift. VERIFIED ON DEVICE: the reporter confirmed the shell on their own iPhone and iPad (the sandbox cannot reach iOS, so this is the only thing that could close that claim). The residual shift they reported was a font mismatch, fixed. A subsequent adversarial pass (HARD RULE #25) then found EIGHT divergences the hand-listed oracle passed green over — the Build stop's header and activity rail, a persisted splitter, a collapsed pane, the cinema morph's padding, the sub-bar's three heights, a rotation mid-load, and two mis-copied breakpoints — all fixed, and the hand-listed oracle replaced by two ENUMERATING matrices that compare the two surfaces as sets. A THIRD adversarial round (red team + inversion + checker, run on what would actually ship) then found nine more — a rotation into cinema leaving stale bands, the desktop-Read title showing the wrong deck, a phantom tours button worth 44px, a transient stop and an orientation poisoning the replayed rect, a split restore that collapses rather than clamps, a storage-blocked visitor losing the whole shell, a legacy posture branch, and a listener that never retired — plus five false claims in this page and the PR. All fixed; the rule that kills the class is recorded below (draw only what width or the seeded stop can decide).
+summary: The #1438 reload report reproduced at the reporter's 393x651, but its premise turned out to be INVERTED — the cause is a structurally incomplete static shell, not a hydration-guard bug. Nothing in the Studio is server-rendered, so there is no defensive `useMounted`, no cookie-vs-localStorage question and no IndexedDB coupling — the whole app is one Astro `client:only` island, and what a reload shows before it mounts is a static shell in `studio.astro`. That shell drew exactly TWO things, a topbar and the Nacre slide box, so it was STRUCTURALLY INCOMPLETE: hydration dropped four more bands in at once (the phone eight-cell action bar, the preview sub-bar, the slide navigator, the status strip) plus, above tablet, the entire editor column, and the hand-off read as a re-layout. FIX: the shell now renders the APP'S OWN chrome layouts to static HTML at BUILD time (Astro renders React with no client directive, so it ships markup and zero JS) — Button/Separator/LatticeMark/icons.ts plus BarIcon, PostureDial and EditorSkeleton, extracted from StudioShell into chrome-parts.tsx and now shared by both surfaces. No px constant and no copied SVG survive in the shell. A FIRST PASS hand-drew skeleton blocks at hand-measured sizes and left tablet+desktop with an empty topbar tail, justified by the belief that the app stylesheet does not exist pre-hydration; that belief is FALSE (one render-blocking stylesheet already carries every utility, arbitrary values included), and the section recording it is kept as the correction. Rule that replaced it: render the real control where its identity is fixed, never render per-deck content (slide names, counts, palette) — content gets a neutral bar inside the real control shape, so the retired second-content-surface failure cannot return. Also: `lx-ui` on the shell root is load-bearing (shadcn's baseline reset is scoped to it; without it the bar's fractional cells drift 3px by the sixth), landscape-phone cinema is modeled, the Build stop drops the slim tail rather than paint a header the app replaces, a 4px `mobileBarH` drift left by the eight-cell redesign is fixed, and a committed e2e oracle measures BOTH surfaces in one page load — bands AND every individual control — and fails on either drift. VERIFIED ON DEVICE: the reporter confirmed the shell on their own iPhone and iPad (the sandbox cannot reach iOS, so this is the only thing that could close that claim). The residual shift they reported was a font mismatch, fixed. A subsequent adversarial pass (HARD RULE #25) then found EIGHT divergences the hand-listed oracle passed green over — the Build stop's header and activity rail, a persisted splitter, a collapsed pane, the cinema morph's padding, the sub-bar's three heights, a rotation mid-load, and two mis-copied breakpoints — all fixed, and the hand-listed oracle replaced by two ENUMERATING matrices that compare the two surfaces as sets. A THIRD adversarial round (red team + inversion + checker, run on what would actually ship) then found nine more — a rotation into cinema leaving stale bands, the desktop-Read title showing the wrong deck, a phantom tours button worth 44px, a transient stop and an orientation poisoning the replayed rect, a split restore that collapses rather than clamps, a storage-blocked visitor losing the whole shell, a legacy posture branch, and a listener that never retired — plus five false claims in this page and the PR. All fixed; the rule that kills the class is recorded below (draw only what width or the seeded stop can decide).
 ---
 
 # Studio instant shell — structural completeness on reload (#1438)
@@ -14,13 +14,13 @@ partly there and partly not:
 
 - **present immediately** — the top-left dropdown carrying the deck name, and the bottom
   slide carousel;
-- **absent** — the utility icons (theme, settings, menu) and the whole middle action bar
+- **absent** — the utility icons (palette, settings, menu) and the whole middle action bar
   (Source, Compose, Preview, …);
 - the slide area correctly showed a blurred loading surface.
 
 The report came with three hypotheses (a `useMounted` guard around a `localStorage`-backed
-theme icon; a `window.innerWidth` check gating the hamburger; the action bar waiting on
-IndexedDB) and three proposed fixes (theme state in a cookie so the server can render it;
+palette icon; a `window.innerWidth` check gating the hamburger; the action bar waiting on
+IndexedDB) and three proposed fixes (palette state in a cookie so the server can render it;
 CSS-only responsive nav; render the action bar disabled until data loads).
 
 ## What is actually happening
@@ -63,12 +63,12 @@ like.
 
 ## Verdicts on the proposed options
 
-**1. Move theme state to a cookie so the server can render the right icon — REJECTED.**
+**1. Move palette state to a cookie so the server can render the right icon — REJECTED.**
 There is no server. `docs/` builds to static files; a cookie has nothing to be read by, and
 adding one would cost a round-trip the current design does not pay. The problem it targets is
 already solved by the static-site equivalent, and solved better: `ColorSchemeSeed` plus the
 inline seed set `data-mode` / `data-palette` on `<html>` from `localStorage` **before first
-paint**, which is why the shell is already in the right theme on a reload (verified in dark
+paint**, which is why the shell is already in the right palette on a reload (verified in dark
 below). It also keeps working offline, which a cookie read cannot promise a PWA.
 
 **2. CSS-only responsive nav — ACCEPTED for the shell, REJECTED as a diagnosis.**
@@ -111,9 +111,9 @@ bands. And the irony: server rendering is what *introduces* the hydration-mismat
 report hypothesized. `useMounted` guards are the price of SSR, not the cure for it — the
 Studio has none precisely because it is `client:only`.
 
-**React Server Components have nothing to do here.** They solve "fetch server data without
+**React Server Layouts have nothing to do here.** They solve "fetch server data without
 shipping the fetching code". There is no server data. The build-time data this page needs —
-the component catalog, the grammar heading register — is already inlined by the Astro
+the layout catalog, the grammar heading register — is already inlined by the Astro
 frontmatter at build.
 
 **The real cost of the approach taken, and the thing that WOULD fix it.** The shell's markup
@@ -122,7 +122,7 @@ constants, the build gate and the e2e oracle bound that drift; they do not colla
 remedy is not a server — it is **build-time prerendering**: extract a pure, state-free
 `<StudioChrome>` (bands, deck pill, icon buttons; no handlers, no browser APIs), render it
 into the page at build via `client:load` instead of hand-writing the shell, and the two
-surfaces become one component. Static output preserved, no adapter, no worker. It would also
+surfaces become one layout. Static output preserved, no adapter, no worker. It would also
 buy back what this pass deliberately declined — the real glyphs, and the tablet/desktop
 right-hand cluster. It is a larger change than this bug warranted; it is the right target if
 the duplicate-shell cost is judged too high.
@@ -147,7 +147,7 @@ The shell now paints the full structural frame:
 └──────────────────┴───────────────────┘
 ```
 
-**The content of those bands is the app's own components, rendered to static HTML at build
+**The content of those bands is the app's own layouts, rendered to static HTML at build
 time.** `docs/src/pages/studio.astro` renders `<StudioChromeSkeleton>` with **no client
 directive** — Astro renders React to HTML at build, so it ships as markup and zero JS. What it
 renders is not a lookalike: `Button` and `Separator` (the shadcn primitives), `LatticeMark`,
@@ -511,7 +511,7 @@ actually tried: `client:only="react"` → `client:load`, so Astro prerenders the
    `getByRole(name)` then goes strict-mode ambiguous across dozens of specs.
 
 So full prerendering is a real project with suite-wide blast radius, not a bolt-on — and the
-shipped approach already takes most of its value (the app's own components, one source for
+shipped approach already takes most of its value (the app's own layouts, one source for
 glyphs and sizes) without it. What survives as genuine debt is the chrome's STRUCTURE, which
 is still expressed twice; collapsing that is the same CSS-breakpoint conversion above.
 

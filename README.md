@@ -23,11 +23,11 @@ go. **Chat** uses your own AI account to draft and tighten slides; in Review mod
 nothing changes until you press Apply. **Share…** exports a PDF or a PowerPoint. **Lattice Studio Desktop**, the same Studio in a
 native window, is built from `desktop/` in this repository and has no public release yet.
 
-Slides read as ink on paper, and every palette's text colors meet WCAG AA. Each field gets its own components.
+Slides read as ink on paper, and every palette's text colors meet WCAG AA. Each field gets its own layouts.
 Mathematicians and quants get KaTeX with Definition/Theorem/Proof cards and derivation chains.
 Project leads get Gantt charts, kanban boards and roadmaps, and engineers get all 25 Mermaid
 diagram types and side-by-side code diffs. Lawyers and compliance teams get statute stacks,
-authority chains and obligation matrices, and analysts get radar, quadrant and KPI components.
+authority chains and obligation matrices, and analysts get radar, quadrant and KPI layouts.
 
 **Underneath, every deck is a plain-text Markdown file you own.** The Studio's Source view
 shows it. Git diffs it line by line, and the `lattice` command renders it in a build or CI job,
@@ -54,8 +54,8 @@ and what the name means — is at
 > [getting started](https://lattice.style/getting-started/),
 > [authoring](https://lattice.style/guides/authoring/) and
 > [theming](https://lattice.style/guides/themes/) guides, and the interactive
-> [component reference](https://lattice.style/components/)
-> (every component, themable in any palette). Built from `docs/`; see
+> [layout reference](https://lattice.style/components/)
+> (every layout, themable in any palette). Built from `docs/`; see
 > [`docs/README.md`](docs/README.md).
 
 ## What you get from the command line
@@ -85,10 +85,10 @@ and what the name means — is at
   (`a11y-deuteranopia`, `a11y-protanopia`, `a11y-tritanopia`,
   `a11y-achromatopsia`) re-tune the categorical hues for the common
   color-vision deficiencies and are selectable in the picker. Preview them all in the
-  [component reference](https://lattice.style/components/).
-- **More than seventy components.** Title, divider, content, diagram, cards-grid,
+  [layout reference](https://lattice.style/components/).
+- **More than seventy layouts.** Title, divider, content, diagram, cards-grid,
   compare-prose, quote, timeline-list, big-number, split-panel, verdict-grid, more.
-  Each component has an authoring contract documented in [design/skill.md](design/skill.md).
+  Each layout has an authoring contract documented in [design/skill.md](design/skill.md).
 - **Mermaid integration.** All 25 renderable Mermaid diagram types are
   themed to match the deck. Per-diagram CSS overrides for the nine that
   ignore `themeVariables`. Documented in [design/theming.md](design/theming.md).
@@ -144,32 +144,32 @@ The package also exposes these named entry points:
 
 | Subpath | Resolves to | For |
 |---|---|---|
-| `@laticent/lattice/default` | `dist/lattice-default.css` | **zero-config default** — engine + the cuoio palette, flattened into one stylesheet that loads without a theme set. Not a slide renderer on its own (see the note below) |
+| `@laticent/lattice/default` | `dist/lattice-default.css` | **zero-config default** — engine + the cuoio palette, flattened into one stylesheet that loads without a palette set. Not a slide renderer on its own (see the note below) |
 | `@laticent/lattice/default/min` | `dist/lattice-default-min.css` | minified zero-config default, for production or a CDN |
 | `@laticent/lattice` (`.`) | `lib/engine/index.mjs` (`main`: `lib/engine/index.js`) | the **canonical render kernel** (`render()` + the transform pipeline) — for embedding the engine directly (HARD RULE #1: this is the source of truth all render paths share). An ES module: `import { render } from '@laticent/lattice'` names each export, and `require('@laticent/lattice')` returns the same engine object in Node 22.17+. Known limits: the "Using the engine from code" section of the 1.0 release notes |
 | `@laticent/lattice/runtime` | `dist/lattice-runtime.js` | the preview / web-export runtime transforms |
 | `@laticent/lattice/runtime/min` | `dist/lattice-runtime-min.js` | minified runtime — production / CDN drop-in (no inline source map). **Not self-sufficient:** ship `dist/lattice-dagre-min.js` beside it (see [Embed in a browser](#embed-in-a-browser)) |
 | — | `dist/lattice-dagre-min.js` | the graph-layout engine for a state chart that BRANCHES. Load it *before* the runtime. Its absence is silent on the slide — the chart draws its branches as skips on the reading-order grid a chain uses |
-| `@laticent/lattice/css` | `dist/lattice.css` | the engine bundle — **palette-blind** (components only, no color tokens) |
+| `@laticent/lattice/css` | `dist/lattice.css` | the engine bundle — **palette-blind** (layouts only, no color tokens) |
 | `@laticent/lattice/css/min` | `dist/lattice-min.css` | minified engine bundle (Marp `@theme`/`@size` directives preserved) |
-| `@laticent/lattice/palettes/<name>.css` | `dist/palettes/<name>.css` | one theme's **tokens**, imports resolved, for a bundler (Vite, webpack) or your own UI. Not a slide renderer on its own: to show slides, use `render()` from `@laticent/lattice`, or the packed pair below (see the themes guide) |
+| `@laticent/lattice/palettes/<name>.css` | `dist/palettes/<name>.css` | one palette's **tokens**, imports resolved, for a bundler (Vite, webpack) or your own UI. Not a slide renderer on its own: to show slides, use `render()` from `@laticent/lattice`, or the packed pair below (see the palettes guide) |
 | `@laticent/lattice/slides.css` | `dist/slides.css` | the **packed slide form**: the engine scaffold and CSS scoped to `article.lattice > section`, plus the 16:9 slide box. Link it with one `palettes/<name>.slides.css`, around the markup `render()` returns. 16:9 only, no panes (use `render()`'s own `css` for those) |
-| `@laticent/lattice/palettes/<name>.slides.css` | `dist/palettes/<name>.slides.css` | one theme's tokens moved from `:root` onto every slide, so a theme swap is a different second `<link>` with no second render |
-| `@laticent/lattice/palettes/<name>.palette.css` | `palettes/<name>/<name>.css` | one theme's **theme file**: `@theme <name>` and `@import 'lattice'`. Register it with `addThemes` (or a Marp theme set); a bundler stops on its import |
-| `@laticent/lattice/palettes/<name>.manifest.json` | `palettes/<name>/<name>.manifest.json` | one theme's manifest: its name, role, tier and modes |
-| `@laticent/lattice/layouts.json` | `dist/docs/layouts.json` | the machine record of every component: slots, skeletons, variants, capacity |
+| `@laticent/lattice/palettes/<name>.slides.css` | `dist/palettes/<name>.slides.css` | one palette's tokens moved from `:root` onto every slide, so a palette swap is a different second `<link>` with no second render |
+| `@laticent/lattice/palettes/<name>.palette.css` | `palettes/<name>/<name>.css` | one palette's **palette file**: `@theme <name>` and `@import 'lattice'`. Register it with `addThemes` (or a Marp theme set); a bundler stops on its import |
+| `@laticent/lattice/palettes/<name>.manifest.json` | `palettes/<name>/<name>.manifest.json` | one palette's manifest: its name, role, tier and modes |
+| `@laticent/lattice/layouts.json` | `dist/docs/layouts.json` | the machine record of every layout: slots, skeletons, variants, capacity |
 | `lattice` bin (not an import path) | `dist/lattice.js` | the bundled CLI renderer / PDF exporter (`npx lattice deck.md out.pdf`). Run it; don't `require` it — it reads the process's arguments and exits. `dist/lattice-min.js` is its minified twin, shipped in the tarball and the release zip but not exported |
 
 The `-min` variants are byte-for-byte render-faithful to their unminified
 siblings — the CSS minifier preserves Marp's directive comments, so a
-minified bundle still registers as a theme. Pick the unminified files for
+minified bundle still registers as a palette. Pick the unminified files for
 debugging (the CLI/runtime carry source maps; the CSS keeps comments) and
 the `-min` files for production / CDN delivery.
 
-**The default theme is cuoio** (warm leather/cream). In a deck,
-`palette: cuoio` selects it; with no theme chosen, decks render against the
+**The default palette is cuoio** (warm leather/cream). In a deck,
+`palette: cuoio` selects it; with no palette chosen, decks render against the
 engine's neutral built-in tokens. Outside Marp, the flattened default
-loads as one stylesheet with no theme set, for your own UI or a page you
+loads as one stylesheet with no palette set, for your own UI or a page you
 style yourself:
 
 ```html
@@ -179,7 +179,7 @@ style yourself:
 To show slides, render them with `render()` from `@laticent/lattice`
 instead; the note below says why.
 
-> **The theme stylesheets are tokens, not slide renderers.** A theme file
+> **The palette stylesheets are tokens, not slide renderers.** A palette file
 > (`palettes/<name>.palette.css`) declares `@theme <name>` and pulls the engine in
 > with `@import 'lattice'`, which only the engine and a Marp theme set resolve.
 > The flattened `dist/lattice-default.css` and each
@@ -190,7 +190,7 @@ instead; the note below says why.
 > CLI's render, the engine-plus-palette stylesheet matched none of 51 slides.
 > To show slides in a web page, render them with `render()` from
 > `@laticent/lattice`, which composes the stylesheet each slide needs
-> and matched the CLI on all 51. The recipe is in the themes guide
+> and matched the CLI on all 51. The recipe is in the palettes guide
 > (`docs/src/content/docs/guides/themes.md`, "Using a palette in a web app").
 
 The published tarball ships only what these entry points need — engine
@@ -204,8 +204,8 @@ package.
 
 | Name | What it does |
 |---|---|
-| `render(markdown, theme?)` | Renders a deck. Returns `{ html, css, width, height }`: the slides, the stylesheet each one needs, and the slide box in px |
-| `geometry(markdown, theme?)` | The slide box `{ width, height }` in px that `render()` would use, without rendering: for a host that fits slides to a screen |
+| `render(markdown, palette?)` | Renders a deck. Returns `{ html, css, width, height }`: the slides, the stylesheet each one needs, and the slide box in px |
+| `geometry(markdown, palette?)` | The slide box `{ width, height }` in px that `render()` would use, without rendering: for a host that fits slides to a screen |
 | `addThemes(entries)` | Registers palettes, each `{ name, css }`, so a deck can name them in `palette:` |
 | `hasTheme(name)` | Whether a palette of that name is registered |
 | `languages` | The code-highlighting languages the engine knows (`has`, `list`), shared by every engine |
@@ -364,7 +364,7 @@ expects to find beside it:
 The two stylesheets load the engine and a palette's tokens, but they do not
 compose a slide the way the renderer does: nothing sizes the slide, and a
 `dark` slide keeps the light canvas. For slide markup you render yourself, take
-the stylesheet from `render()` in `@laticent/lattice` instead (the themes
+the stylesheet from `render()` in `@laticent/lattice` instead (the palettes
 guide, "Using a palette in a web app", has the recipe and the measurement).
 
 **Order matters, and so does the third tag.** Mermaid and dagre install globals the
@@ -387,14 +387,14 @@ system serif/sans on every slide.
 
 The runtime reads the palette's CSS custom properties from the rendered
 slide and derives Mermaid's `themeVariables` from them
-(`lib/plugins/mermaid/mermaid.hydrate.js`); it fetches no theme file. Same
-theme as the build path; one file to edit.
+(`lib/plugins/mermaid/mermaid.hydrate.js`); it fetches no palette file. Same
+palette as the build path; one file to edit.
 
 It also composes every slide as **Form** — the masthead band, bay, progress track,
 and section watermarks — matching the engine, so an Export-to-Marp bundle opened in a Marp tool
 gets the full layout with no per-slide tagging. Form is unconditional: there is no
 front-matter key and no per-slide opt-out, on any render path. What varies is which
-**Frame** a slide composes as, and its component decides that: ten sovereign Frames
+**Frame** a slide composes as, and its layout decides that: ten sovereign Frames
 (`title`, `divider`, `closing`, `image`, `premise`, `scene`, `split-panel`,
 `split-compare`, `compare-code`, `topic`) declare a single Cell and carry no chrome, while
 everything else composes as the chrome-hosting `standard` Frame. See
@@ -444,8 +444,8 @@ lattice/
   area" table in [`CLAUDE.md`](CLAUDE.md).
 - **Every script/tool that exists** → `grep -rni <term> dist/engineering/capabilities/`
   (`dist/engineering/capabilities.md` lists its pages; generated from `package.json` + `tools/` by `npm install`; not committed).
-- **The component/theme/token catalog** → `dist/docs/layouts.pick.md` (pick a
-  component), `dist/docs/layouts.json` (the full machine record) and
+- **The layout/palette/token catalog** → `dist/docs/layouts.pick.md` (pick a
+  layout), `dist/docs/layouts.json` (the full machine record) and
   [`design/design-system.md`](design/design-system.md). `dist/` is generated —
   `npm install` builds it; without a clone, the same catalogs plus the authoring
   primer are published in [Laticent/kits](https://github.com/Laticent/kits/tree/main/ai) as `ai/`.
@@ -466,7 +466,7 @@ integration tier takes ~30 s and is what CI runs before merge. The
 top-level gallery (`test/integration/baseline-decks/gallery.md`) is the
 authoritative test fixture; its committed PDF is the regression
 baseline. Expected page counts are inlined in each test file; the 58
-per-component galleries derive their counts from the manifest itself
+per-layout galleries derive their counts from the manifest itself
 via `expectedGallerySlideCount()`.
 
 The integration suite asserts cross-renderer parity between the two
@@ -482,18 +482,18 @@ publishes tools for crafting deck-quality documents. The repositories
 
 - **lattice** — this repo. The deck rendering engine + default palette,
   and the home of **Lattice Studio Desktop** (Tauri, `desktop/`), which
-  wraps the Studio (markdown editor, live preview, theme picker, and PDF,
+  wraps the Studio (markdown editor, live preview, palette picker, and PDF,
   PowerPoint and HTML export) for people who don't run `node` from a
   terminal. Linux ships first, as a preview; it does not get a repository
   of its own. Build steps: `desktop/README.md`.
-- **themes** — additional palette packs that can drop into Lattice.
+- **palettes** — additional palette packs that can drop into Lattice.
   (Future.)
 
 ## Versioning
 
-Lattice follows semantic versioning with one explicit contract: **components
+Lattice follows semantic versioning with one explicit contract: **layouts
 and palette tokens are stable.** A breaking change to either is a major
-version bump. New components and new palettes are additive minor versions.
+version bump. New layouts and new palettes are additive minor versions.
 Mermaid CSS overrides are internal and may change in patch versions.
 See [CHANGELOG.md](CHANGELOG.md) for the per-version detail.
 
@@ -511,7 +511,7 @@ decks (your text, images and data) was never covered by the AGPL. A PDF,
 PowerPoint or ODP export carries no engine CSS or JavaScript, so it needs no
 exception.
 
-An HTML export is different: Lattice embeds the engine and theme CSS in it, and
+An HTML export is different: Lattice embeds the engine and palette CSS in it, and
 a fluid HTML export also inlines the runtime JavaScript. The [Lattice Output
 Exception](LICENSE-EXCEPTIONS) lets you convey those embedded assets as part of
 that deck, under terms of your choice: the AGPL does not extend to the deck as a

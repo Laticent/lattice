@@ -11,13 +11,13 @@ footer: "Laticent · code highlighting"
 
 `Feature · the code plugin`
 
-Highlighting is a plugin now. Any fence on any slide sits on the code panel, colored by the theme's syntax roles, and a one-line record above the fence turns on numbers, focus and diff bands.
+Highlighting is a plugin now. Any fence on any slide sits on the code panel, colored by the palette's syntax roles, and a one-line record above the fence turns on numbers, focus and diff bands.
 
 ---
 
 ## A fence on an ordinary slide gets the panel.
 
-Before this change, a fence outside the `code` layout painted its syntax colors straight onto the slide, where the pale ones were unreadable on a light theme.
+Before this change, a fence outside the `code` layout painted its syntax colors straight onto the slide, where the pale ones were unreadable on a light palette.
 
 ```ts
 export async function load(id: string): Promise<User> {

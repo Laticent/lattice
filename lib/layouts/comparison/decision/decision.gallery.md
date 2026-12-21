@@ -105,7 +105,7 @@ The verdict slide — one chosen path, named explicitly.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `compare-prose` — the comparison slide that should precede decision
 - `split-compare` — comparison and verdict on one slide instead of two

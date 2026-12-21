@@ -1,28 +1,28 @@
 # columns
 
-> Two components side by side on one slide, at a ratio you choose.
+> Two layouts side by side on one slide, at a ratio you choose.
 
 **Purpose** arrangement · **Frame** split · **Content** mixed
 
 **Tags** `contrast` · `transformation` · `overview` · `summary`
 
-Use when two components make one point together: a chart and what it means, before and after, a list beside a table.
+Use when two layouts make one point together: a chart and what it means, before and after, a list beside a table.
 
 ## Agent contract
 
-**By venue** no count budget. A host holds two components, each with its own venue budget, so it has nothing of its own to count.
+**By venue** no count budget. A host holds two layouts, each with its own venue budget, so it has nothing of its own to count.
 
 ### Slots
 
 | Slot | Write | Required | Description |
 |---|---|---|---|
 | `heading` | a `## ` heading | yes | The slide's title, above both panes. It makes the point; the panes support it. |
-| `pane` | two panes | yes | Two panes. Each opens with `<!-- @meta{pane=component} -->` (optional; default `content`) and an optional `### title`, a short label naming what the pane holds. |
+| `pane` | two panes | yes | Two panes. Each opens with `<!-- @meta{pane=layout} -->` (optional; default `content`) and an optional `### title`, a short label naming what the pane holds. |
 
 ### Common mistakes
 
 - **A `##` inside a pane.** A `##` starts a new slide. Use `###` for a pane's title and `####` for a heading inside a pane.
-- **Naming a component in the layout's class (`@meta{columns, class=bar}`).** Each pane names its own component: `<!-- @meta{pane=bar} -->` above the pane's `###`.
+- **Naming a layout in the layout's class (`@meta{columns, class=bar}`).** Each pane names its own layout: `<!-- @meta{pane=bar} -->` above the pane's `###`.
 
 ## When to use
 
@@ -55,7 +55,7 @@ Use when two components make one point together: a chart and what it means, befo
 - Another point
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `no-spine` — no rule
 
@@ -81,12 +81,12 @@ Drops the spine between the panes.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
-- [`rows`](../../arrangement/rows/rows.docs.md) — the two components are wide and read better stacked
-- [`split-panel`](../../statement/split-panel/split-panel.docs.md) — one featured element beside supporting points, not two components
+- [`rows`](../../arrangement/rows/rows.docs.md) — the two layouts are wide and read better stacked
+- [`split-panel`](../../statement/split-panel/split-panel.docs.md) — one featured element beside supporting points, not two layouts
 - [`split-compare`](../../comparison/split-compare/split-compare.docs.md) — two options and a recommendation
 - [`compare-prose`](../../comparison/compare-prose/compare-prose.docs.md) — two or three co-equal options in prose
 

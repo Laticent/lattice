@@ -14,7 +14,7 @@ const index = makeSearchIndex(catalog);
 const reasons = (q: string) => Object.fromEntries((rankedHitsFor(catalog, index, q) ?? []).map((h) => [h.item.name, matchReason(h, q)]));
 
 describe('matchReason', () => {
-	it('a name query: the named component matches on its name', () => {
+	it('a name query: the named layout matches on its name', () => {
 		expect(reasons('timeline')['timeline-list']).toBe('name');
 	});
 

@@ -2,7 +2,7 @@
 
 # imagery
 
-`4 components`
+`4 layouts`
 
 Imagery — visuals that carry their own meaning.
 

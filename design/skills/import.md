@@ -15,7 +15,7 @@ Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 **Read this when** the ask starts from content that already exists somewhere
 else: "turn these notes into slides", "port my Marp deck", "import this
 PowerPoint". **You'll produce** one `.md` deck in house shape: front matter,
-one claim per slide, a component per slide, `lattice lint` clean.
+one claim per slide, a layout per slide, `lattice lint` clean.
 
 The honest summary first: **Lattice opens Markdown and its own exports
 losslessly. It does not convert a foreign PowerPoint or PDF.** Everything else
@@ -29,7 +29,7 @@ is getting text into Markdown and then shaping it.
   slide or in a speaker note. You reshape; you don't summarize away.
 - **House shape, not a transcript.** Each slide has a `<!-- @meta{…} -->`
   record, a `##` heading that is a full sentence making a claim, and a body
-  sized to its component.
+  sized to its layout.
 - **Foreign syntax is gone.** No Marp theme names, Marp directive comments
   (`<!-- _class: … -->`, `<!-- paginate -->`), `![bg …]` keywords or remote images left for the linter to
   find.
@@ -49,7 +49,7 @@ Import is two steps, and only the first one is mechanical:
 1. **Ingest** — get the content into a Lattice deck file. The format decides
    how (table below).
 2. **Shape** — turn that text into one claim per slide with the right
-   component. This is authoring, and it follows the `deck` and
+   layout. This is authoring, and it follows the `deck` and
    `edit-deck` skills.
 
 **What opens directly.** The Studio's "Import deck…" (in the deck switcher and
@@ -70,7 +70,7 @@ The reader is `docs/src/components/studio/deck-import.ts`.
 <!-- /repo-only -->
 
 The refusal is deliberate: the reader never scrapes a rendered page into a
-lossy draft. A PowerPoint importer that re-expresses slides as components is
+lossy draft. A PowerPoint importer that re-expresses slides as layouts is
 a proposal, not a shipped feature.
 
 <!-- repo-only -->
@@ -167,11 +167,11 @@ the `marp: true` key do not carry over either. `lattice lint` names each one.
    | `pagination-comment-retired` | `<!-- paginate: false -->` / `<!-- _paginate: … -->` | `no-pagination` in the slide's `@meta{class=…}` |
    | `image-marp-keyword` | any `![bg …](…)` line | `--fix`: Markdown's picture, `![A name](…)`, with the slide's `image` (`mirror` for left) or `bleed`; then name the photo |
    | `web-image` | a picture loaded from a URL | save it beside the deck, link by relative path |
-   | `unknown-class` | a Marp class such as `invert` | a Lattice component, or delete it |
+   | `unknown-class` | a Marp class such as `invert` | a Lattice layout, or delete it |
    | `card-style-inline-title` | `- **Title.** body` bullets | `--fix`, or nested `- Title` / `  - body` |
 
 5. **Shape each slide.** For every slide: write the claim as the `##` heading,
-   count the items, pick the component from `lattice layouts`,
+   count the items, pick the layout from `lattice layouts`,
    read its docs with `lattice layouts docs <name>` (HARD RULE #6), and
    pour the source's words into its skeleton. Long paragraphs become a short
    body plus a speaker note (`<!-- @note{…} -->` after the content). A Marp
@@ -287,7 +287,7 @@ four and the buddy detail.
   left:30%]` still in the file. Fix: the table in step 4.
 - **A slide with 140 words.** A pasted paragraph left whole. Fix: one claim on
   the slide, the rest in a speaker note.
-- **Invented facts** to fill a component's slots. Fix: leave the slot out or
+- **Invented facts** to fill a layout's slots. Fix: leave the slot out or
   ask.
 
 ---
@@ -301,7 +301,7 @@ four and the buddy detail.
       `header`.
 - [ ] Every slide has a `<!-- @meta{…} -->` record and a claim-heading.
 - [ ] Every point from the source is on a slide or in a speaker note.
-- [ ] No remote images; no Marp-only directives or theme names.
+- [ ] No remote images; no Marp-only directives or palette names.
 - [ ] Title and closing bookends present, both `silent`.
 - [ ] `lattice lint <file>`: no errors or warnings.
 - [ ] Rendered and looked at.
@@ -319,7 +319,7 @@ four and the buddy detail.
 3. **Skipping the raw lint.** It is the fastest list of what the source
    brought with it.
 4. **Keeping a Marp class because it renders.** A class Lattice doesn't know
-   gets no layout from it (`unknown-class`); pick the component the content needs.
+   gets no layout from it (`unknown-class`); pick the layout the content needs.
 5. **Leaving the author's labels as headings.** The import is where a
    document's section names turn into slide claims.
 <!-- repo-only -->

@@ -10,7 +10,7 @@ Every layout has a point where it stops working. A card grid reads at
 three; at eight it is a wall. Nothing in the CSS prevents the eighth card:
 it renders, it is just bad.
 
-So each component declares its own limits, and the tooling holds authors to
+So each layout declares its own limits, and the tooling holds authors to
 them.
 
 ## Capacity — how many
@@ -33,7 +33,7 @@ them.
 - **sweet** — where the layout is at its best.
 - **soft** — still fine.
 - **hard** — the ceiling. Past this the linter tells the author to move.
-- **escalateTo** — *which* component to move to. This is the field that
+- **escalateTo** — *which* layout to move to. This is the field that
   makes the limit useful rather than annoying: it turns "too many" into "use
   `list-tabular` instead."
 
@@ -71,7 +71,7 @@ write down where that was.
 
 Three things, escalating:
 
-1. **The deck linter warns**, naming the component you escalate to.
+1. **The deck linter warns**, naming the layout you escalate to.
 2. **The engine measures the rendered slide** and flags a real overflow —
    content that does not fit the page rather than content that merely reads
    badly.
@@ -82,7 +82,7 @@ fix. An author with a reason to break a rule keeps their slide.
 
 ## Reflow
 
-A component can also declare that it rearranges for narrow or square page
+A layout can also declare that it rearranges for narrow or square page
 shapes:
 
 ```jsonc

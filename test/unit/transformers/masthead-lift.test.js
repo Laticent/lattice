@@ -42,14 +42,14 @@ describe('masthead-lift — HTML-string kernel', () => {
     assert.match(out, /<div class="cell-stage"><p>Body\.<\/p><\/div>$/);
   });
 
-  test('an UN-migrated component body is NOT wrapped (keeps direct-child selectors)', () => {
+  test('an UN-migrated layout body is NOT wrapped (keeps direct-child selectors)', () => {
     const inner = '<h2>T</h2><ul><li>x</li></ul>';
     const out = kernel.transformMastheadSection(inner, 'gantt form'); // not yet migrated (chart-family)
     assert.match(out, /<\/div><ul><li>x<\/li><\/ul>$/); // no .cell-stage
     assert.doesNotMatch(out, /cell-stage/);
   });
 
-  test('a MIGRATED component body IS wrapped into the stage cell', () => {
+  test('a MIGRATED layout body IS wrapped into the stage cell', () => {
     const inner = '<h2>T</h2><ul><li>x</li></ul>';
     const out = kernel.transformMastheadSection(inner, 'cards-grid form'); // migrated
     assert.match(out, /<div class="cell-stage"><ul><li>x<\/li><\/ul><\/div>$/);
@@ -60,7 +60,7 @@ describe('masthead-lift — HTML-string kernel', () => {
     assert.equal(kernel.transformMastheadSection(inner, 'content'), inner);
   });
 
-  // The depth-aware h2 lift covers TWO families: a WRAPPED component (strict/flow)
+  // The depth-aware h2 lift covers TWO families: a WRAPPED layout (strict/flow)
   // and a `chart-frame` canvas. A chart's title nests in `.chart-header` (built by
   // the chart-family transform, which runs BEFORE mastheadLift), so it is NOT
   // lifted — the eyebrow + title + subtitle stay together in `.chart-header`, and
@@ -68,8 +68,8 @@ describe('masthead-lift — HTML-string kernel', () => {
   // mirror (`:scope > h2`, which never lifted the nested h2), closing the
   // engine↔web parity gap and reviving the claim-hero/claim-bleed bottom-shelf
   // treatment built on `.chart-header h2` (model-driven-frame-render doc §6). A
-  // WRAPPED strict component (wifi) likewise leaves its own in-card h2 unlifted.
-  test('.viz-frame: a chart-frame section hoists its top-level chrome into the masthead band + wraps its body; a WRAPPED strict component does not lift its in-card h2', () => {
+  // WRAPPED strict layout (wifi) likewise leaves its own in-card h2 unlifted.
+  test('.viz-frame: a chart-frame section hoists its top-level chrome into the masthead band + wraps its body; a WRAPPED strict layout does not lift its in-card h2', () => {
     // .viz-frame merge: the chart-family transform now emits eyebrow + h2 + subtitle as
     // TOP-LEVEL chrome (no `.chart-header`), and `chart-frame` is a wrapping Form, so the
     // masthead transform hoists the chrome into `.masthead-lede` and wraps the figure +
@@ -90,7 +90,7 @@ describe('masthead-lift — HTML-string kernel', () => {
       '<div class="qr-card"><div class="qr-head"><h2>In-card title</h2></div></div>',
       'wifi form', // strict → wrapped → depth-aware
     );
-    assert.doesNotMatch(wifi, /cell-masthead/, 'a strict component leaves its in-card h2 unlifted');
+    assert.doesNotMatch(wifi, /cell-masthead/, 'a strict layout leaves its in-card h2 unlifted');
     assert.match(wifi, /<div class="qr-head"><h2>In-card title<\/h2>/, 'the in-card h2 stays put');
   });
 
@@ -215,7 +215,7 @@ describe('masthead-lift — HTML-string kernel', () => {
   // code-only paragraph as dedicated citation/scope-label chrome — it must
   // NOT be captured as the generic masthead subtitle, or their own
   // `.cell-stage > p:has(> code:only-child)` CSS never sees it.
-  test('OWN_TRAILING_LABEL components: the trailing code-only <p> is NOT lifted into the masthead — it stays in .cell-stage', () => {
+  test('OWN_TRAILING_LABEL layouts: the trailing code-only <p> is NOT lifted into the masthead — it stays in .cell-stage', () => {
     for (const name of ['citation-card', 'redline', 'regulatory-update']) {
       const inner = '<h2>Title</h2><p><code>Citation ref</code></p><blockquote><p>Quote.</p></blockquote>';
       const out = kernel.transformMastheadSection(inner, `${name} form`);
@@ -228,7 +228,7 @@ describe('masthead-lift — HTML-string kernel', () => {
     }
   });
 
-  test('a leading eyebrow on an OWN_TRAILING_LABEL component is still lifted normally — only the trailing label is exempt', () => {
+  test('a leading eyebrow on an OWN_TRAILING_LABEL layout is still lifted normally — only the trailing label is exempt', () => {
     const inner = '<p><code>Kicker</code></p><h2>Title</h2><p><code>Citation ref</code></p>';
     const out = kernel.transformMastheadSection(inner, 'citation-card form');
     assert.match(out, /<div class="masthead-lede"><p><code>Kicker<\/code><\/p><h2>Title<\/h2><hr class="masthead-rule"><\/div>/);
@@ -321,9 +321,9 @@ describe('masthead-lift — HTML-string kernel', () => {
 
 describe('masthead-lift — the title lift is DEPTH-AWARE (only a top-level h2)', () => {
   // The masthead kernel must lift ONLY a section-level (direct-child) <h2> — the
-  // slide's masthead title — never one NESTED inside a component's own card/div.
-  // A canvas component that rebuilds its section before mastheadLift runs (e.g.
-  // the QR-card connect components wifi/contact) emits its own title as an
+  // slide's masthead title — never one NESTED inside a layout's own card/div.
+  // A canvas layout that rebuilds its section before mastheadLift runs (e.g.
+  // the QR-card connect layouts wifi/contact) emits its own title as an
   // in-card `.qr-head > h2`; a depth-blind first-`<h2>` regex would yank that
   // nested title into a masthead band (the AE 80,641 wifi regression this fix
   // closes). See lib/forms/cell/masthead/masthead.transform.js `findTopLevelH2`,
@@ -434,7 +434,7 @@ describe('masthead-lift — DOM mirror agrees with the kernel', () => {
     assert.equal(lede.children[1].textContent, 'A subtitle');
   });
 
-  test('DOM path: OWN_TRAILING_LABEL components keep the trailing code-only <p> in .cell-stage, not the masthead', () => {
+  test('DOM path: OWN_TRAILING_LABEL layouts keep the trailing code-only <p> in .cell-stage, not the masthead', () => {
     for (const name of ['citation-card', 'redline', 'regulatory-update']) {
       const doc = dom(`<section class="${name} form"><h2>Title</h2><p><code>Citation ref</code></p><p>Body.</p></section>`);
       adapter.applyToDom(doc);
@@ -495,7 +495,7 @@ describe('masthead-lift — DOM mirror agrees with the kernel', () => {
 });
 
 describe('masthead-lift — stage-wrap eligibility', () => {
-  test('generic prose + MIGRATED components wrap; an un-migrated component does not', () => {
+  test('generic prose + MIGRATED layouts wrap; an un-migrated layout does not', () => {
     assert.equal(kernel.wrapsStageBody('content form'), true);   // generic
     assert.equal(kernel.wrapsStageBody('form'), true);           // bare
     assert.equal(kernel.wrapsStageBody('form dark'), true);      // bare + modifier
@@ -507,9 +507,9 @@ describe('masthead-lift — stage-wrap eligibility', () => {
 
   test('ALL_LAYOUTS matches the manifests; STAGE_MIGRATED ⊆ ALL_LAYOUTS', () => {
     // ALL_LAYOUTS is browser-bundle-safe; this Node test asserts it can't drift
-    // from the manifest source of truth (so a new component is classified, never
-    // silently wrapped). STAGE_MIGRATED only grows within that set as components
-    // are codemodded — it never contains a name that isn't a real component.
+    // from the manifest source of truth (so a new layout is classified, never
+    // silently wrapped). STAGE_MIGRATED only grows within that set as layouts
+    // are codemodded — it never contains a name that isn't a real layout.
     const { loadAll } = require('../../../lib/layouts');
     const manifest = new Set(loadAll().map((m) => m.name));
     const all = kernel.ALL_LAYOUTS;
@@ -520,12 +520,12 @@ describe('masthead-lift — stage-wrap eligibility', () => {
   });
 
   test('every layout is classified: ALL_LAYOUTS = STAGE_MIGRATED ⊎ STAGE_DEFERRED ⊎ chrome-exempt', () => {
-    // The migration taxonomy is a TOTAL partition — every component is in exactly
+    // The migration taxonomy is a TOTAL partition — every layout is in exactly
     // one of three buckets: wrapped into `.cell-stage` (STAGE_MIGRATED), gets the
     // band but keeps a direct-child sized-media body (STAGE_DEFERRED), or is a
     // sovereign frame that gets no band at all (SOVEREIGN_FRAMES, chrome-exempt).
     // This guard closes the gap that let `diagram` sit un-migrated yet
-    // un-enumerated: a brand-new component MUST be placed into one bucket or this
+    // un-enumerated: a brand-new layout MUST be placed into one bucket or this
     // fails — it can never default to "unwrapped and undocumented".
     const { SOVEREIGN_FRAMES } = require('../../../lib/integrations/markdown-it/plugins.js');
     const all = kernel.ALL_LAYOUTS;
@@ -543,7 +543,7 @@ describe('masthead-lift — stage-wrap eligibility', () => {
 
     // total — the three buckets cover ALL_LAYOUTS exactly, no gaps
     const classified = new Set([...migrated, ...deferred, ...exempt]);
-    assert.deepEqual([...all].filter((n) => !classified.has(n)), [], 'an ALL_LAYOUTS component is unclassified (add it to a bucket)');
+    assert.deepEqual([...all].filter((n) => !classified.has(n)), [], 'an ALL_LAYOUTS layout is unclassified (add it to a bucket)');
     assert.deepEqual([...classified].filter((n) => !all.has(n)), [], 'a bucket names something outside ALL_LAYOUTS');
 
     // diagram specifically is the deferred sized-media case, not silently dropped
@@ -611,8 +611,8 @@ describe('chart .viz-frame hoist — engine↔web parity (HARD RULE #1)', () => 
 describe('masthead-lift — the coda Cell is the stage\'s SIBLING, not its child', () => {
   // The frame peels `.cell-coda` out of the stage wrap exactly as it peels the
   // running <footer>, and for the same reason: the cell belongs to the SECTION
-  // column, not to the component. Inside the stage it was a flex item of the
-  // component's own column and inherited the component's vertical alignment, so
+  // column, not to the layout. Inside the stage it was a flex item of the
+  // layout's own column and inherited the layout's vertical alignment, so
   // the frame's editorial band moved when an author wrote `align-top` /
   // `align-middle` / `align-bottom` — measured on `cycle` at 171px / 85px / 0px
   // above the stage floor, and on `content` at 117px / 58px / 0px. As a sibling
@@ -707,7 +707,7 @@ describe('masthead lift — the page number is relocated, never duplicated', () 
 });
 
 // A RAW wifi / video section reaches the DOM mirror in the late-register window (the
-// runtime's deck-wide `class:` arrives after a first pass). Both components rebuild the
+// runtime's deck-wide `class:` arrives after a first pass). Both layouts rebuild the
 // slide as a card that owns its `h2`, so no band is built and the sweep starts at the
 // section's first child. It used to sweep the running <header> into `.cell-stage`, and
 // `!next` missed the footer because the rebuilders keep a newline after `</footer>`.

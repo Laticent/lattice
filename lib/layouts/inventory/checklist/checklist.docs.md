@@ -73,9 +73,9 @@ Use for completion reports, readiness audits, or pre-flight checks. State marker
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`list`](../../inventory/list/list.docs.md) — items have no state — just bullets
 - [`list-tabular`](../../inventory/list-tabular/list-tabular.docs.md) — rows need a label-plus-description structure, not state

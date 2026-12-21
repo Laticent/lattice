@@ -41,7 +41,7 @@ coherent batch without designing the order from scratch.
 ### 1.2  ~~Migrate `lib/journey.js` → `lib/layouts/journey/transform.js`~~ ✓ DONE
 
 Shipped in commit `f3a6df0` during PR prep. `lib/` root no longer
-holds any per-component transforms; `chart-family.js` remains as
+holds any per-layout transforms; `chart-family.js` remains as
 genuinely shared infrastructure.
 
 ### 1.3  Re-baseline `component-gallery.pdf`
@@ -81,19 +81,19 @@ genuinely shared infrastructure.
 
 ### 2.1  Activate `@layer` and retire the specificity-bump hacks
 
-- **What.** Wrap each per-component CSS in its own sub-layer; wrap
+- **What.** Wrap each per-layout CSS in its own sub-layer; wrap
   cross-cutting modifiers in their own layer. Layers cascade by
   declaration order, so the modifier-vs-component collision that
   forced the specificity-bump hacks goes away.
 - **Why.** Removes the transitional hacks in `citation-card`,
-  `redline`, `regulatory-update`, and the `split-*` family. Components
+  `redline`, `regulatory-update`, and the `split-*` family. Layouts
   no longer need duplicated-class selectors (`section.X.X > …`) to
-  beat modifier defaults. Future components get isolation for free.
+  beat modifier defaults. Future layouts get isolation for free.
 - **Effort.** 1 session.
 - **Risk.** `@layer` REVERSES `!important` priority — any surviving
-  `!important` rule in a per-component file would flip its win.
+  `!important` rule in a per-layout file would flip its win.
   Prerequisite is an audit-and-remove pass. There are ~12 `!important`
-  declarations in component CSS today (mostly `featured`'s `display:
+  declarations in layout CSS today (mostly `featured`'s `display:
   none !important;`); each needs a non-`!important` replacement or an
   explicit decision that the layer reversal is the intended outcome.
 - **Depends on.** Item 2.2 (`!important` audit).
@@ -108,11 +108,11 @@ genuinely shared infrastructure.
   unresolved cascade design.
 - **Effort.** **2-3 sessions** (corrected from earlier estimate).
   Actual count after PR-prep audit: **352 declarations** —
-  150 across component styles.css files (heaviest: `image` 55,
+  150 across layout styles.css files (heaviest: `image` 55,
   `timeline` 25, `kanban` 24, `radar` 22, `math` 16), 202 across
   shared `lib/_*.css` files. Most are likely small categories: Mermaid
   SVG overrides (where `!important` IS the right answer because we're
-  defeating mmdc's inline styles), and component-specific `display:
+  defeating mmdc's inline styles), and layout-specific `display:
   none !important` patterns. Group by category first, then audit
   per-group rather than per-declaration to compress the work.
 - **Risk.** Some `!important` rules may be load-bearing in ways the
@@ -140,11 +140,11 @@ genuinely shared infrastructure.
 
 ### 2.4  Component-namespace variant classes
 
-- **What.** Rename variant classes that collide with component names.
+- **What.** Rename variant classes that collide with layout names.
   Today `<!-- _class: regulatory-update timeline -->` uses `timeline`
   to mean both "the timeline component" and "the timeline variant of
   regulatory-update." Pick a convention — e.g., prefix variants with
-  the parent component (`ru-timeline`) or use a separate frontmatter
+  the parent layout (`ru-timeline`) or use a separate frontmatter
   field (`_variant: timeline`).
 - **Why.** Eliminates the entire class of cascade collisions that
   produced the specificity-bump hacks AND the `regulatory-update`
@@ -183,19 +183,19 @@ genuinely shared infrastructure.
 
 ### 3.1  CSS `@scope` for nested-component isolation
 
-- **What.** Wrap component CSS in `@scope (section.X) { :scope > … }`.
-- **Why.** Today no component contains another, so cascade leakage
-  isn't a problem. But if/when we add a "container" component that
+- **What.** Wrap layout CSS in `@scope (section.X) { :scope > … }`.
+- **Why.** Today no layout contains another, so cascade leakage
+  isn't a problem. But if/when we add a "container" layout that
   embeds others, `@scope` is the idiomatic answer.
 - **Effort.** Speculative — depends on whether nesting becomes a
   requirement.
 - **Risk.** `@scope` browser support is recent (Chrome 118+, Safari
   17.4+, Firefox 128+). Marp-vscode's bundled Chromium might lag.
-- **Depends on.** A real use case for nested components.
+- **Depends on.** A real use case for nested layouts.
 
 ### 3.2  Migrate to `data-*` attributes
 
-- **What.** Stop using `class` for component identity. Renderer emits
+- **What.** Stop using `class` for layout identity. Renderer emits
   `<section data-component="regulatory-update" data-variant="timeline">`
   and selectors become `[data-component="X"][data-variant="Y"]`.
 - **Why.** Strongest possible isolation — namespace collisions become
@@ -208,18 +208,18 @@ genuinely shared infrastructure.
 - **Depends on.** Tier 2 outcomes — if (2.1) + (2.4) eliminate the
   recurring problem, this becomes overkill.
 
-### 3.3  Per-component pixel-baseline tests in CI
+### 3.3  Per-layout pixel-baseline tests in CI
 
-- **What.** For each component, snapshot the rendered slide(s) and
+- **What.** For each layout, snapshot the rendered slide(s) and
   CI-assert no pixel diff on PRs. Extends `test/integration/screenshot/`
   from a smoke test into a regression baseline.
 - **Why.** Today the regression baseline is only three canonical
   galleries (gallery / mermaid-gallery / kpi-gallery) and only their
-  page counts. A per-component pixel baseline would catch silent
+  page counts. A per-layout pixel baseline would catch silent
   visual regressions much faster than the gallery rebuild.
 - **Effort.** 1 session. Build infrastructure (snapshot storage,
   CI-friendly diff thresholding for mmdc non-determinism). Per-
-  component snapshots can use the `examples/component-gallery.pdf`
+  layout snapshots can use the `examples/component-gallery.pdf`
   pages.
 - **Risk.** Storage cost (PNGs in repo). Could store in git-LFS or
   compute baseline hashes only.
@@ -237,13 +237,13 @@ genuinely shared infrastructure.
 - **Risk.** None until integrating.
 - **Depends on.** A specific integration project.
 
-### 3.5  Visual component catalog (`docs/catalog.html` or desktop panel)
+### 3.5  Visual layout catalog (`docs/catalog.html` or desktop panel)
 
-- **What.** Build a visual picker — every component as a thumbnail
+- **What.** Build a visual picker — every layout as a thumbnail
   with its name, function family, and variants. Could be a generated
   static HTML, or a panel inside the Laticent desktop wrapper.
 - **Why.** Most mature design systems ship one (Storybook, Chakra
-  docs, shadcn site). Authors who don't know component names by
+  docs, shadcn site). Authors who don't know layout names by
   heart can pick visually.
 - **Effort.** 2-3 sessions for a static HTML version; longer if it
   integrates with the desktop app.
@@ -259,7 +259,7 @@ genuinely shared infrastructure.
 - **Why.** Phase B ratified the variant guardrail as a doc rule.
   Codifying it as a field is the mechanical alternative.
 - **Effort.** 1 session for the schema + validator + retroactive
-  classification of all 57 components.
+  classification of all 57 layouts.
 - **Risk.** Premature formalization. The doc rule may suffice for
   years without a `dataShape` field; introducing one creates new
   decision points.
@@ -285,25 +285,25 @@ genuinely shared infrastructure.
 
 ## Open design questions (no clear right answer yet)
 
-### Q1  What is the right cascade ordering principle for modifiers vs components?
+### Q1  What is the right cascade ordering principle for modifiers vs layouts?
 
 Today: source order. After (2.1): declared layer order. The next
 question is *which order* — should modifiers always win at equal
-specificity (the historical default), or should components always
+specificity (the historical default), or should layouts always
 win (the more isolated default)?
 
-The current branch's answer is "modifiers win, components opt out via
+The current branch's answer is "modifiers win, layouts opt out via
 specificity bumps." The opposite is "components win, modifiers opt in
 via explicit layer-bump." Both are defensible. Picking one shapes
-all future component+modifier work.
+all future layout+modifier work.
 
 ### Q2  Should we accept `journey.js` and `chart-family.js` as permanent shared infra, or push toward zero-shared-infra?
 
 Today: both stay at `lib/` root because they're used by all three
-render paths. Moving them into component folders would require either:
+render paths. Moving them into layout folders would require either:
 - A new "shared component" concept (e.g. `lib/layouts/_chart-family/`)
 - Or every renderer importing from `lib/layouts/<name>/transform.js`,
-  which feels inverted (renderers shouldn't depend on components).
+  which feels inverted (renderers shouldn't depend on layouts).
 
 The current arrangement is fine; this question only matters if we
 discover a shared-infra pattern we want to apply more broadly.

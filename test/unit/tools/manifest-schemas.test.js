@@ -108,7 +108,7 @@ test('BITES: the frame `slicing` -> `slicng` typo that every previous checker pa
   );
 });
 
-test('BITES: a NESTED undeclared field, which the flat component validator cannot see', () => {
+test('BITES: a NESTED undeclared field, which the flat layout validator cannot see', () => {
   // The real find: three shipped manifests carried prose two levels down, in
   // `adapt.capacity`, where `validate()` in lib/layouts/index.js never looks.
   const kpi = read('lib/layouts/evidence/kpi/kpi.manifest.json');
@@ -174,7 +174,7 @@ test('BITES: a typo\'d KEYWORD inside a schema file — the same disease one lev
 test('BITES: an unregistered manifest family, and a `$schema` pointing at the wrong one', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-root-'));
   try {
-    // A minimal but REAL root: the small families copied whole, components stubbed
+    // A minimal but REAL root: the small families copied whole, layouts stubbed
     // with one genuine manifest so every family is non-empty.
     for (const d of ['palettes', 'lib/forms', 'lib/finishes', 'lib/motion', 'lib/plugins', 'lib/use-cases']) fs.cpSync(path.join(ROOT, d), path.join(tmp, d), { recursive: true });
     fs.mkdirSync(path.join(tmp, 'lib/base'), { recursive: true });
@@ -231,7 +231,7 @@ test('the prose fields the gate found are DECLARED, not silently tolerated', () 
 
   // `axisRetired` is a tombstone whose ABSENCE of `axis` is the behavior:
   // splitFactsFor() reads `adapt.capacity.axis` as a split opt-in, so restoring
-  // the key re-enrolls a component its own design resolution excluded.
+  // the key re-enrolls a layout its own design resolution excluded.
   assert.ok(cap.properties.axisRetired, 'adapt.capacity.axisRetired must be declared');
   assert.match(cap.properties.axisRetired.description, /tombstone/i);
 
@@ -244,7 +244,7 @@ test('the prose fields the gate found are DECLARED, not silently tolerated', () 
   assert.equal(perFamily.additionalProperties, false);
 });
 
-test('the components that carry those fields still validate', () => {
+test('the layouts that carry those fields still validate', () => {
   for (const rel of [
     'lib/layouts/comparison/matrix-2x2/matrix-2x2.manifest.json',
     'lib/layouts/comparison/split-compare/split-compare.manifest.json',
@@ -271,7 +271,7 @@ test('the components that carry those fields still validate', () => {
  * theirs disagree, one of them is wrong and a human should look. This is what
  * caught nothing today and will catch the sixth family.
  */
-test('the registry claims exactly what the component loader loads', () => {
+test('the registry claims exactly what the layout loader loads', () => {
   const loaded = new Set(components.loadAll().map((m) => m.name));
   const claimed = new Set(
     listFamilyManifests(family('component')).map((f) => path.basename(path.dirname(f))),
@@ -279,12 +279,12 @@ test('the registry claims exactly what the component loader loads', () => {
   assert.deepEqual(
     [...loaded].filter((n) => !claimed.has(n)),
     [],
-    'loadAll() loads a component the schema gate never checks',
+    'loadAll() loads a layout the schema gate never checks',
   );
   assert.deepEqual(
     [...claimed].filter((n) => !loaded.has(n)),
     [],
-    'the gate checks a component the engine never loads',
+    'the gate checks a layout the engine never loads',
   );
 });
 
@@ -398,7 +398,7 @@ test('BITES: a `$schema` that is absolute, or missing entirely', () => {
 });
 
 test('one typo in a schema reports ONE cause, not one error per shipped manifest', () => {
-  // Returning [] on compile failure dropped all 61 component manifests out of
+  // Returning [] on compile failure dropped all 61 layout manifests out of
   // `claimed`, so the coverage arm then told a reviewer to DELETE each of them.
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-compile-'));
   try {
@@ -410,7 +410,7 @@ test('one typo in a schema reports ONE cause, not one error per shipped manifest
     const errors = [];
     checkManifestSchemas(errors, tmp);
     // Only lib/layouts is copied here, so the other four families correctly
-    // report "governs zero files"; scope the assertion to the component family.
+    // report "governs zero files"; scope the assertion to the layout family.
     const layoutErrors = errors.filter((e) => /lib\/layouts/.test(e));
     assert.equal(
       layoutErrors.length,

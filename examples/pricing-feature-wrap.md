@@ -45,12 +45,12 @@ A feature row used to stay on one line however narrow its tier was, so the card 
 
 - Team `$12 / seat`
   - [x] Unlimited decks with version history
-  - [x] Shared themes across the workspace
+  - [x] Shared palettes across the workspace
   - [/] Single sign-on with your identity provider
   - For one team that presents weekly.
 - Business `$29 / seat` *Recommended*
   - [x] Unlimited decks with version history
-  - [x] Shared themes across the workspace
+  - [x] Shared palettes across the workspace
   - [x] Single sign-on with your identity provider
   - For a department with its own budget.
 - Enterprise `Custom`
@@ -68,22 +68,22 @@ A feature row used to stay on one line however narrow its tier was, so the card 
 
 - Free `$0`
   - [x] One seat
-  - [/] Shared themes across the workspace
+  - [/] Shared palettes across the workspace
   - [/] Single sign-on
   - For trying it out.
 - Team `$12`
   - [x] Five seats
-  - [x] Shared themes across the workspace
+  - [x] Shared palettes across the workspace
   - [/] Single sign-on
   - For one team.
 - Business `$29` *Most popular*
   - [x] Fifty seats
-  - [x] Shared themes across the workspace
+  - [x] Shared palettes across the workspace
   - [x] Single sign-on
   - For a department.
 - Enterprise `Custom`
   - [x] Unlimited seats
-  - [x] Shared themes across the workspace
+  - [x] Shared palettes across the workspace
   - [x] Single sign-on and user provisioning
   - For the whole company.
 
@@ -112,12 +112,12 @@ A feature row used to stay on one line however narrow its tier was, so the card 
 
 - Team `$12 / seat`
   - [x] Unlimited decks with version history
-  - [-] Shared themes, up to three per workspace
+  - [-] Shared palettes, up to three per workspace
   - [/] Single sign-on with your identity provider
   - For one team that presents weekly.
 - Business `$29 / seat` *Recommended*
   - [x] Unlimited decks with version history
-  - [x] Shared themes across the workspace
+  - [x] Shared palettes across the workspace
   - [x] Single sign-on with your identity provider
   - For a department with its own budget.
 - Enterprise `Custom`

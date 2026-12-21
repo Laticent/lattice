@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import { appendToCodeEditor, expect, gotoStudio, raisesNotice, setCodeEditorContent, test } from './studio-fixture';
 
-// Foundry — the Theme / Component studio. Deterministic surfaces: the derived
+// Foundry — the Theme / Layout studio. Deterministic surfaces: the derived
 // contract + palette audit recompute from the theme colors, the light/dark specimen
-// toggles, and the Component tab's gate reports palette-blind/scoped status.
+// toggles, and the Layout tab's gate reports palette-blind/scoped status.
 
 test.beforeEach(async ({ page }) => {
 	await gotoStudio(page);
@@ -27,10 +27,10 @@ test('the theme specimen toggles between light and dark', async ({ page }) => {
 	await expect(light).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('the Component tab reports a palette-blind / scoped gate', async ({ page }) => {
+test('the Layout tab reports a palette-blind / scoped gate', async ({ page }) => {
 	await page.getByRole('button', { name: 'Layout', exact: true }).click();
 	await expect(page.getByRole('textbox', { name: 'Layout name' })).toBeVisible();
-	// The default component is clean → the gate reports it ready.
+	// The default layout is clean → the gate reports it ready.
 	await expect(page.getByText(/Palette-blind and scoped|ready to save/)).toBeVisible();
 });
 
@@ -246,8 +246,8 @@ test('a comment that spells url( pauses the preview and names its line; rewordin
 	await expect(page.getByText('Gate clean')).toBeVisible();
 });
 
-test('a component draft whose comment spells url( is held from Save, names its line, and recovers', async ({ page }) => {
-	// The count check on the Component tab: `gateCss` runs `checkCss` at 'untrusted', so a draft whose comment spells
+test('a layout draft whose comment spells url( is held from Save, names its line, and recovers', async ({ page }) => {
+	// The count check on the Layout tab: `gateCss` runs `checkCss` at 'untrusted', so a draft whose comment spells
 	// `url(` reports `css-count` on the comment's line and Save is held until the comment is reworded.
 	await page.getByRole('button', { name: 'Layout', exact: true }).click();
 	const name = await page.getByRole('textbox', { name: 'Layout name' }).inputValue();

@@ -15,7 +15,7 @@
  *
  * Exit codes:
  *   0  success — skeleton or list printed
- *   1  unknown component name
+ *   1  unknown layout name
  *   2  usage error (missing arg, unknown flag)
  *
  * See design/design-system.md §7 for the discovery model.
@@ -32,7 +32,7 @@ function usage(stream) {
   out.write([
     'Usage:',
     '  node tools/new-slide.js <component-name>   emit skeleton to stdout',
-    '  node tools/new-slide.js --list             list all components by function',
+    '  node tools/new-slide.js --list             list all layouts by function',
     '  node tools/new-slide.js --help             show this message',
     '',
     'Try `node tools/new-slide.js --list` to see what is available.',
@@ -49,7 +49,7 @@ function emitSkeleton(name) {
   const text = catalog.skeletonFor(name);
   if (text === undefined) {
     const similar = catalog.similarNames(name, catalog.listLayouts().map((m) => m.name));
-    let msg = `error: unknown component "${name}"\n`;
+    let msg = `error: unknown layout "${name}"\n`;
     if (similar.length) {
       msg += `did you mean: ${similar.join(', ')}?\n`;
     } else {
@@ -76,7 +76,7 @@ function main(argv) {
     return 0;
   }
   if (argv.length > 1) {
-    process.stderr.write(`error: expected one component name, got ${argv.length}\n`);
+    process.stderr.write(`error: expected one layout name, got ${argv.length}\n`);
     usage();
     return 2;
   }

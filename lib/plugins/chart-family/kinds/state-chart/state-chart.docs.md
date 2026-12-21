@@ -98,7 +98,7 @@ How a draft moves from author to archive.
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `lr` — Left-to-right
 
@@ -225,9 +225,9 @@ States may leave their written order when that draws a cleaner chart.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`diagram`](../../../../layouts/diagram/diagram/diagram.docs.md) — the machine has hierarchical states, parallel regions, or guards that need Mermaid's full state-diagram grammar
 - [`journey`](../journey/journey.docs.md) — the sequence is a user's path through tasks with mood / affect, not a system's discrete states

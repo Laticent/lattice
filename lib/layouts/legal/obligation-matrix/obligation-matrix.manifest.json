@@ -182,7 +182,7 @@
     },
     {
       "mistake": "Explicitly left-aligning table columns (`:---`) instead of leaving alignment unspecified or writing `:---:`.",
-      "fix": "The matrix unconditionally centers every cell, so a plain column with no alignment markers still centers state-marker glyphs fine. Only an EXPLICIT `:---` left-align syntax breaks it — that emits an inline left-align style, which (being inline) overrides the component's own centering rule regardless of specificity."
+      "fix": "The matrix unconditionally centers every cell, so a plain column with no alignment markers still centers state-marker glyphs fine. Only an EXPLICIT `:---` left-align syntax breaks it — that emits an inline left-align style, which (being inline) overrides the layout's own centering rule regardless of specificity."
     }
   ],
   "variantDecisionRule": [
@@ -213,7 +213,7 @@
     "axis": "row",
     "perPage": 1,
     "intro": "Regime by regime",
-    "note": "table's reader, for table's reason: a wide read-across grid cannot paginate out of HORIZONTAL overflow, so it RESHAPES -- each regime row becomes a card whose column headers become in-card labels. Landscape renders the native grid untouched. A ROW SLICE WAS TRIED FIRST AND MEASURED: `cover-paginate` with a `row` axis repeats the <thead> per page and keeps every state mark, which looked like the better answer -- and it took the gallery from 9 bad pages to 43, because slicing rows does not narrow six columns. That is the emulator's own rule (a vertical paginator never fixes a wide table) seen from the wrong end. Enrolled 2026-09-13 (owner's call) after measuring 9 of 10 gallery pages bad at portrait. NO `capacity` BLOCK: `cover-cards` reads `split.perPage`, and declaring an authoring band here is a separate decision about what authors are TOLD. The first cut invented 4/5/6 and the gallery contract caught it immediately -- the component's own sample and stress doc both hold SIX regimes, which its stress summary calls \"the grid ceiling\", so any band that admits the sample also admits the ceiling and says nothing. Same conclusion as `code`."
+    "note": "table's reader, for table's reason: a wide read-across grid cannot paginate out of HORIZONTAL overflow, so it RESHAPES -- each regime row becomes a card whose column headers become in-card labels. Landscape renders the native grid untouched. A ROW SLICE WAS TRIED FIRST AND MEASURED: `cover-paginate` with a `row` axis repeats the <thead> per page and keeps every state mark, which looked like the better answer -- and it took the gallery from 9 bad pages to 43, because slicing rows does not narrow six columns. That is the emulator's own rule (a vertical paginator never fixes a wide table) seen from the wrong end. Enrolled 2026-09-13 (owner's call) after measuring 9 of 10 gallery pages bad at portrait. NO `capacity` BLOCK: `cover-cards` reads `split.perPage`, and declaring an authoring band here is a separate decision about what authors are TOLD. The first cut invented 4/5/6 and the gallery contract caught it immediately -- the layout's own sample and stress doc both hold SIX regimes, which its stress summary calls \"the grid ceiling\", so any band that admits the sample also admits the ceiling and says nothing. Same conclusion as `code`."
   },
   "handles": [
     {
@@ -233,7 +233,7 @@
         "sweet": 4,
         "hard": 6
       },
-      "note": "Regulation rows against obligation columns. Judgment: the calibration rig has no element builder for this component."
+      "note": "Regulation rows against obligation columns. Judgment: the calibration rig has no element builder for this layout."
     }
   },
   "venueCapacity": {

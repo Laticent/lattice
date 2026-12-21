@@ -11,7 +11,7 @@ pagination: false
 
 # Boardroom decks, feed-ready.
 
-Native 1:1 square for the Instagram, Facebook and LinkedIn feed — same engine, same themes.
+Native 1:1 square for the Instagram, Facebook and LinkedIn feed — same engine, same palettes.
 
 ---
 
@@ -73,7 +73,7 @@ Set the `size:` directive in the front matter and the layouts adapt to the talle
 
 ## Pick the canvas with `size:` — and nothing else moves.
 
-Set `size:` to `story`, `square`, `portrait` or `mobile` in the front matter. Components, palettes and treatments all work unchanged — the layouts simply adapt to the taller frame.
+Set `size:` to `story`, `square`, `portrait` or `mobile` in the front matter. Layouts, palettes and treatments all work unchanged — the layouts simply adapt to the taller frame.
 
 ---
 

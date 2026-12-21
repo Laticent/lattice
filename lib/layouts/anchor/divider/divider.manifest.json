@@ -61,7 +61,7 @@
     },
     {
       "title": "Light variant: the same section start on the bright canvas",
-      "body": "The `light` variant keeps the bright body-slide canvas and centers the heading at h2 weight. It changes how the divider looks, not what it does: a light divider opens a section like a dark one, and the rail, the agenda and the numbers count it. (Absorbed the standalone `subtopic` component on 2026-06-07.)"
+      "body": "The `light` variant keeps the bright body-slide canvas and centers the heading at h2 weight. It changes how the divider looks, not what it does: a light divider opens a section like a dark one, and the rail, the agenda and the numbers count it. (Absorbed the standalone `subtopic` layout on 2026-06-07.)"
     }
   ],
   "antiPatterns": [

@@ -73,7 +73,7 @@ not mine to make unilaterally.
 ## Method
 
 8-agent workflow: 5 parallel discovery agents partitioned by area (core
-kernel; runtime + component transforms; the sanctioned export boundary; tests
+kernel; runtime + layout transforms; the sanctioned export boundary; tests
 + build tooling; docs/content), each classifying every `marp`-hit in its area
 against a taxonomy (sanctioned-export-boundary / preview-compat-constraint /
 render-path-residue / docs-drift / branding-naming / harmless-citation, the
@@ -145,7 +145,7 @@ this is why:
 - `lib/core/collections.js` hand-rolls string tree-walkers instead of CSS
   `:has()`/`:nth-child()` because those selectors are "silently broken in the
   Marp preview Chromium" — now CLAUDE.md HARD RULE #12, a **permanent,
-  CI-gated ban** on that selector form across every theme file, forever,
+  CI-gated ban** on that selector form across every palette file, forever,
   because one third-party extension bundles an old Chromium.
 - `tools/build-runtime.js` caps the *entire* runtime bundle's JS/CSS target
   at `chrome91+` because "the marp-vscode preview webview runs on a Chromium
@@ -163,7 +163,7 @@ this is why:
 
 **This was real and current at audit time**, not legacy in the sense of "dead
 code" — it was a live, binding, CI-relevant policy that would have kept
-generating this exact class of finding on every future component or
+generating this exact class of finding on every future layout or
 transform, because the rule required it by name. That's what made it
 different from everything else in this audit: the rest is a bill already
 paid; this one was a standing order — **which is exactly why it got fixed
@@ -238,7 +238,7 @@ the independent checker, both zero-hit). These are pure honesty fixes:
 - `lib/layouts/legal/legal.gallery.md` — a false "Three-renderer parity:
   marp-cli, emulator, and runtime all process the same transforms" bullet is
   baked into **shipped, rendered slide content** — visible in the PDF/HTML
-  output of a component gallery deck, not just source.
+  output of a layout gallery deck, not just source.
 - `docs/src/playground/drawing-board-export.js` — a dead `engineLabel()`
   branch still returns `'marp-core'` for a `meta.engine` value
   (`PG.engine`/`window.LatticePlayground.engine`) that is never set anywhere
@@ -382,7 +382,7 @@ readiness is worth assessing.
 </details>
 
 **A floor on (b), regardless of which way it eventually goes:** manually
-wiring `dist/lattice-runtime.js` + `dist/lattice.css` + a registered theme +
+wiring `dist/lattice-runtime.js` + `dist/lattice.css` + a registered palette +
 correct front matter into VS Code's Marp extension (or any Marp tool) must
 keep working — this is the README.md "Embed in a browser" contract, a
 supported path independent of whether new *authoring transforms* keep

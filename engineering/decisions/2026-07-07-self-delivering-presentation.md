@@ -112,7 +112,7 @@ The bet inherits three dependencies the review confirmed do not exist:
   action shows its estimated cost and respects the existing budget gate *before* spending; no auto-draft on
   load, no background regeneration.
 
-**One AI kernel, not a fifth.** Five AI generators already exist (architect/component, theme, finish,
+**One AI kernel, not a fifth.** Five AI generators already exist (architect/component, palette, finish,
 rehearsal-merge, `describe:`), all sharing `architectModel()` + a pure prompt/coerce module + the
 `cloudBudgetBlock` gate. The narrative drafter is a **new pure module + prompt + one action** on that same
 kernel — it must not fork a new one (HARD RULE #15).

@@ -17,7 +17,7 @@ why now   — the "Retry-After exposed" arm of :48 timed out on `page.waitForEve
             full run. Severity is medium, not low: the stall is in the PRODUCT. A narrated export that never starts
             would leave a real author waiting with no error.
 where     — docs/src/components/studio/share-export.ts `shareHtmlPlayer`, from its start (line 450) to the
-            `deck-export` import (line 518): `ensureReady` → `ensureTheme` (theme fetch, KaTeX faces) → `assetOpts` →
+            `deck-export` import (line 518): `ensureReady` → `ensureTheme` (palette fetch, KaTeX faces) → `assetOpts` →
             `renderMarkdown`. One of these never resolved. Nothing in that stretch is bounded.
 measured  — from the gecko trace (`test-results/share-narration-rate-limit-48c8a-…-gecko/trace.zip` in artifact
             `studio-e2e-45159654897-shard-2`; read with HTTP range requests, since the artifact is 6 GB). After the
@@ -43,9 +43,9 @@ verify    — tier 1, since the change would touch the export pipeline: a checke
 ## 2026-11-27 — bounded and logged (the fix that shipped)
 
 shipped   — `shareHtmlPlayer` runs every wait from its start through the player tools' imports through `exportStep`
-            (share-export.ts): load the engine, load the math fonts, load the theme, read the Library photos, render the
+            (share-export.ts): load the engine, load the math fonts, load the palette, read the Library photos, render the
             deck, load the exporter, load the player tools. Each is bounded at `EXPORT_STEP_MS` (60 s) and ends in a
-            toast naming the step ("Webpage failed: the step “load the theme” did not finish within 60 s…"). Each logs
+            toast naming the step ("Webpage failed: the step “load the palette” did not finish within 60 s…"). Each logs
             `lattice export +<ms> ms: <step>: started / done / failed`, and every progress line, to `console.info`,
             which a trace keeps. `e2e/share-export-step-bound.spec.ts` pins the error; `share-export.test.ts` pins the
             bound.

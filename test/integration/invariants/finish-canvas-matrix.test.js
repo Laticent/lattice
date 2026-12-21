@@ -9,7 +9,7 @@
  *
  * which asserts those bookends ALWAYS paint `--bg-inverse`. They do not. `dark` and
  * `print` set `background` themselves at equal (0,1,1) specificity from
- * `base.modifiers.css`, and the bundle loads that AFTER the component sheets — so on
+ * `base.modifiers.css`, and the bundle loads that AFTER the layout sheets — so on
  * `title dark` the MODIFIER wins and the surface is the dark `--bg`, not the inverse
  * panel. The fix inverted its own bug on four combinations: an opaque `--bg-inverse`
  * wash over a darker `dark` slide, and a full-page `--print-bg-inverse` gray flood
@@ -36,7 +36,7 @@ const { resolveChrome } = require('../../../tools/lib/resolve-chrome');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 
-// The canvas modifiers a slide can carry alongside a component class. `''` = none.
+// The canvas modifiers a slide can carry alongside a layout class. `''` = none.
 // `cover-light` is the light cover (`cover-layout: light`, lib/core/resolve-cover-layout.js): unlike `light` it
 // REPLACES the title and closing canvas with `var(--bg)`, as `divider light` does. Its pairs with the
 // scheme registers are listed so a dark deck's light cover is measured too.
@@ -367,7 +367,7 @@ function shapesFor(frame, census) {
  * `section.topic.fact`, `section.split-panel.metric`, `section.divider.light`.
  *
  * These are not modifiers, and the difference is what round five found. A modifier is
- * stamped by a register and sits beside the frame; a VARIANT is part of the component's
+ * stamped by a register and sits beside the frame; a VARIANT is part of the layout's
  * own canvas statement and RESTATES it at a specificity a register cannot reach.
  * `section.topic.fact` (0,2,1) out-specifies `section.print` (0,1,1), so a fact slide
  * KEEPS its inverse canvas under print while plain topic correctly gives it up — and an
@@ -529,7 +529,7 @@ function deriveSubjectAttributes(css) {
  *
  * `--fin-canvas: var(--panel-fill)` on `section.split-panel-cover:is([data-split-mods~=
  * "cat-N"])` is only meaningful where `--panel-fill` is DEFINED, and it is defined one
- * component over, on `section.split-panel-split[data-split-mods~="cat-N"]` — a class the
+ * layout over, on `section.split-panel-split[data-split-mods~="cat-N"]` — a class the
  * splitter stamps on the same section (`content split-panel-split split-panel-cover form`)
  * and that none of the other derivations here has any reason to find. Without it both
  * sides of the comparison are an unresolved `var()`, so the surface is `rgba(0,0,0,0)`,

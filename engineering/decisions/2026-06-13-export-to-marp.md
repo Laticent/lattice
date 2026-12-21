@@ -14,7 +14,7 @@ summary: Export to Marp — a portable, Marp-native deck bundle with baked split
 > (bundled `mermaid` + `lattice-runtime` loaded by two appended `<script>` tags)
 > have landed. Decisions taken: **Q1** — ship the self-contained engine for
 > zero-install rendering AND a `marp-cli` config (both); **Q2** — diagrams +
-> components render client-side from the exported HTML via the injected runtime
+> layouts render client-side from the exported HTML via the injected runtime
 > (chosen over server-side SVG pre-bake); **Q3** — the deck's palette + dark
 > only. **P3** (Drawing-Board button) remains.
 
@@ -26,7 +26,7 @@ summary: Export to Marp — a portable, Marp-native deck bundle with baked split
 > Mermaid. Rationale: bundling our whole Node CLI to render a *Marp* artifact was
 > off-axis and heavy; a recipient who wants Marp should get a clean Marp bundle.
 > Changes: (a) `STATIC_ASSETS` drops `dist/lattice-emulator.js`; `lattice.css`
-> moves to the bundle root. (b) Themes ship **minified** (`dist/themes/*.min.css`,
+> moves to the bundle root. (b) Palettes ship **minified** (`dist/themes/*.min.css`,
 > built by `tools/build-css.js`); the playground serves the same minified bytes,
 > so the CLI and Drawing-Board producers stay identical. (c) A `.vscode/settings.json`
 > registers the palette via `markdown.marp.themes` for the VS Code preview. (d) The
@@ -44,7 +44,7 @@ summary: Export to Marp — a portable, Marp-native deck bundle with baked split
 
 We reframed the architecture: **Lattice's own engine is the source of truth.**
 The Drawing Board preview and the PDF export both run our engine, so everything
-— the heading divider, eyebrow handling, components, islands — is always
+— the heading divider, eyebrow handling, layouts, islands — is always
 correct there. **Marp is no longer a live render path we keep in lockstep; it is
 an export *target*.**
 
@@ -53,7 +53,7 @@ That reframe leaves a promise to keep: a user must be able to take their deck
 discussion):
 
 > "Marp just becomes another format — a zip that has everything the user needs
-> to use it with Marp, including all the themes and styles, with a README."
+> to use it with Marp, including all the palettes and styles, with a README."
 
 This proposal designs that bundle. It also resolves, properly, the one
 documented limitation of the heading divider: stock Marp (incl. the marp-vscode
@@ -69,15 +69,15 @@ needs several things, and they do **not** all survive in every Marp consumer:
 | What the deck needs | How Lattice supplies it | Stock marp-core / **marp-vscode preview** | **marp-cli + our config** |
 |---|---|---|---|
 | Slide **splitting** (`split: headings`) | `headingSplit` markdown-it plugin | ✗ (only `---`) → **fix by baking `---`** | ✓ |
-| **Theme** colours / type / layout CSS | `dist/lattice.css` + palette CSS (`@theme`) | ✓ (register as Marp themes) | ✓ |
-| **Fonts** | Google-Fonts `@import` in theme + system fallback | ✓ (online) | ✓ |
+| **Palette** colours / type / layout CSS | `dist/lattice.css` + palette CSS (`@theme`) | ✓ (register as Marp themes) | ✓ |
+| **Fonts** | Google-Fonts `@import` in palette + system fallback | ✓ (online) | ✓ |
 | Local **images / assets** | author's paths | ✓ if paths resolve → **fix by localizing** | ✓ |
 | **Diagrams** (Mermaid, charts) | runtime / build-time render to SVG | ✗ (raw fence) → **fix by pre-baking SVG** | ✓ |
-| **Structural components** (`_class:` layouts — verdict-grid badges, slot-label-lift, split-panels, islands, …) | our markdown-it plugins + HTML-stage transforms | ✗ — vanilla Marp can't run them | ✓ |
+| **Structural layouts** (`_class:` layouts — verdict-grid badges, slot-label-lift, split-panels, islands, …) | our markdown-it plugins + HTML-stage transforms | ✗ — vanilla Marp can't run them | ✓ |
 
 The uncomfortable truth: **marp-vscode cannot load a custom engine** (it runs
-stock marp-core + registered theme CSS, by design). So the structural component
-transforms can *never* run in the marp-vscode preview. Splits, theme styling,
+stock marp-core + registered palette CSS, by design). So the structural layout
+transforms can *never* run in the marp-vscode preview. Splits, palette styling,
 and pre-baked diagrams can be made to carry; rich `_class:` layouts cannot.
 `marp-cli`, by contrast, accepts `--config-file`, so with our engine bundled it
 reproduces the deck **exactly**.
@@ -91,13 +91,13 @@ serve both honestly.
 - A one-action **"Export to Marp"** that produces a self-contained `.zip`.
 - The bundle renders the deck at **full fidelity** through `marp-cli`.
 - The bundle's `.md` is **decent in stock tools** (marp-vscode preview): correct
-  slide boundaries (baked `---`), correct theme styling, pre-rendered diagrams —
+  slide boundaries (baked `---`), correct palette styling, pre-rendered diagrams —
   degrading gracefully only on structural `_class:` layouts.
-- Self-contained: themes, assets, fonts-reference, a README, and a one-line
+- Self-contained: palettes, assets, fonts-reference, a README, and a one-line
   render command. No hidden dependency on Lattice's repo or hosted tool.
 
 **Non-goals**
-- Making the stock marp-vscode preview reproduce structural component layouts
+- Making the stock marp-vscode preview reproduce structural layouts
   (impossible without a custom engine — explicitly out of scope).
 - Round-tripping back from the bundle into a Lattice project.
 - Changing the live Lattice render paths (this is additive — an exporter).
@@ -123,7 +123,7 @@ third-party files require, added 2026-11-06 for #1354.)*
 - **Full fidelity:** `npm install && npx marp my-deck.md --config-file marp.config.cjs -o my-deck.pdf`
 - **Quick preview:** open `my-deck.md` in VS Code with the Marp extension after
   pointing `markdown.marp.themes` at `palettes/lattice.css` + `palettes/<palette>.css`
-  — slides split correctly and are styled; rich component slides show simplified.
+  — slides split correctly and are styled; rich layout slides show simplified.
 
 ## 5. The export pipeline
 
@@ -141,7 +141,7 @@ source + resolved palette, emits the bundle. Steps:
 3. **Pre-bake diagrams.** Render Mermaid + chart-family fences to SVG (the
    emulator already does this for PDF) and embed/reference them, so even stock
    tools show the diagram rather than a raw fence.
-4. **Package themes.** Copy `dist/lattice.css` + the deck's palette (and `-dark`)
+4. **Package palettes.** Copy `dist/lattice.css` + the deck's palette (and `-dark`)
    into `palettes/`; write the `@theme`/`markdown.marp.themes` guidance.
 5. **Emit config + manifest.** A portable `marp.config.cjs` (the Lattice engine
    — likely the existing bundled `dist/lattice-emulator.js` surface, or a slim
@@ -159,7 +159,7 @@ a representative deck.
 
 - **P1 — Source-faithful bundle (the meat). ✅ DONE.** Steps 1, 2, 4, 5, 6, 7 +
   the full-fidelity config + a bundled zero-install engine. Delivers portable
-  files, baked splits (fixing the preview-splitting concern), themes, localized
+  files, baked splits (fixing the preview-splitting concern), palettes, localized
   assets, and exact rendering via the bundled engine or `marp-cli`. Diagrams
   render there; raw fences in stock preview. (`tools/export-marp.js`.)
 - **P2 — In-browser render via injected scripts. ✅ DONE.** Rather than
@@ -167,7 +167,7 @@ a representative deck.
   `lattice-runtime.min.js` and appends two `<script>` tags (under a
   `markdownlint-disable MD033`) at the end of the deck. When the deck is exported
   to HTML and opened in a browser, the runtime renders Mermaid/chart diagrams
-  **and** the structural components client-side — closing most of the stock-tool
+  **and** the structural layouts client-side — closing most of the stock-tool
   fidelity gap without a server-side render step. (Verified: the exported HTML
   renders a Mermaid flowchart to SVG in a headless browser.)
 - **P3 — Drawing-Board UI. ✅ DONE.** A "Marp bundle" item in the Export menu,
@@ -199,7 +199,7 @@ a representative deck.
 
 ## 8. Risks
 
-- **Component fidelity gap is inherent** for stock tools — must be set as an
+- **Layout fidelity gap is inherent** for stock tools — must be set as an
   honest expectation in the README and docs, not papered over.
 - **Split-baking drift:** the source-level baker must stay identical to
   `headingSplit`. Mitigation: a shared eyebrow definition + a parity test that
@@ -231,7 +231,7 @@ moment the deck leaves, that knowledge was lost.
   `AGENTS.md`: it points at the bundle's own paths (`deck.md`, `agent/layouts.json`),
   teaches *count-first / pick-by-capacity*, and is honest that the catalog is a
   **frozen snapshot** at the exporting Lattice version.
-- `agent/layouts.json` — the machine-readable component catalog (axes, slots,
+- `agent/layouts.json` — the machine-readable layout catalog (axes, slots,
   skeletons, `whenToUse`/`antiPatterns`, **and `capacity`**), via a new
   `AGENT_ASSETS` manifest beside `STATIC_ASSETS`.
 
@@ -263,7 +263,7 @@ exists) so the recipient can validate edits without a Node dependency.
 ## 11. Panes degrade to their content, stacked (2026-09-27, PR #2420)
 
 Marp has no carve, so a panes slide (`<!-- pane: X -->`, lib/core/panes.js) cannot lay out two
-components side by side there. The export always degraded to the two panes' content, stacked,
+layouts side by side there. The export always degraded to the two panes' content, stacked,
 because Marp ignores the markers. But it keeps every HTML comment that is not its own directive
 as a SPEAKER NOTE, so `examples/panes.md` put 21 lines like "pane: list" and "panes: 35/65" in
 the presenter's notes.

@@ -4,7 +4,7 @@
  *
  * Each product generator is grounded by exactly ONE authoring canon:
  *   theme     → lib/palette/ai.js   THEME_CANON
- *   component → lib/layout/ai.js  LAYOUT_CANON
+ *   layout → lib/layout/ai.js  LAYOUT_CANON
  *   deck      → lib/authoring/deck-canon.js  DECK_CANON (+ DECK_CANON_SHORT on-device)
  *   finish    → docs FINISH_SYSTEM (covered by finish-system-vocab.test.ts; docs runner)
  *

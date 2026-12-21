@@ -46,7 +46,7 @@ each pinned by conformance cases, and it keeps that cost small by making majors 
    spelling in it, running it twice equals running it once, and running every step on a deck of unknown version is
    safe. This is the property that makes rules 4 and 5 work; it binds every version, not just majors.
 4. **No version changes what existing text means.** No major, minor or registry change may keep a spelling and change
-   what it shows. That covers a component's reading of its own lists, not only the core grammar: #3572 (bold as
+   what it shows. That covers a layout's reading of its own lists, not only the core grammar: #3572 (bold as
    structure) and #3330 (`1.` and `-` per layout) were both reading changes made without a major. Allowed: rename
    `cover:` to `cover-layout:` and tombstone `cover:`. Forbidden: keep `cover:` and make it mean something else. A
    conformance render-diff on a frozen deck corpus runs at every minor and fails when a legal deck's render changes
@@ -90,7 +90,7 @@ each pinned by conformance cases, and it keeps that cost small by making majors 
 - **Pinned by conformance cases.** Each step ships, under `spec/conformance/`, old documents, the text they must
   become, and a render check that the upgraded deck shows what the old one meant.
 - **Scope.** Core syntax and the core registry. A plugin's prefixed keys and fences pass through untouched unless the
-  plugin ships its own prefixed steps. Theme CSS and a deck's `<style>` blocks are out of scope: lint flags a selector
+  plugin ships its own prefixed steps. Palette CSS and a deck's `<style>` blocks are out of scope: lint flags a selector
   that names a tombstoned construct.
 - **Lint calls it.** Lint offers a step as a fix through the library, so there is one source for each rewrite.
 
@@ -177,11 +177,11 @@ change log gains a row for this change):
 > for the defect, never by a silent edit. A tool writes a version line only on a document it created or upgraded; an
 > ordinary save keeps the document's version.
 
-**LFM §3.4, replacing "A `meaning` read added to a component that already exists changes what an existing deck shows, so
+**LFM §3.4, replacing "A `meaning` read added to a layout that already exists changes what an existing deck shows, so
 it is a registry **major**.":**
 
-> A `meaning` read is never added to a component that already exists: it would change what an existing deck shows
-> (EXTENDING §7). A new meaning gets a new spelling, a new component or a new variant, which is a registry minor.
+> A `meaning` read is never added to a layout that already exists: it would change what an existing deck shows
+> (EXTENDING §7). A new meaning gets a new spelling, a new layout or a new variant, which is a registry minor.
 
 **LFM §2.1, the version line, appended:** "A version line that is not a version is refused (EXTENDING §6)."
 

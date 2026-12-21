@@ -38,8 +38,8 @@ cataloged in full in
 | Source imports | **zero** real `@marp-team` / `marpit` imports | repo-wide grep; remaining marp strings are comments citing the porting source |
 | First-party render (CLI · emulator · playground) | **owned engine** | `lib/engine/` |
 | `marp.config.js` (BYO marp-cli render path) | **retired** | deleted; the owned engine is the only render path |
-| Export-to-Marp (#250 / #257) | **stays — generates recipient bundles** | the bundle pins marp-cli for the *recipient*, not for us; its generated config ships no engine — the deck is **rendered by the recipient's Marp**, and the bundle carries the minified `lattice.css` + themes, the browser runtime, and Mermaid for fidelity. There is **no bundled emulator** (`lib/export/marp-bundle.js`). |
-| VS Code live preview | **clean handoff, KNOWN CEILING** | the Export-to-Marp bundle is self-contained — anyone who wants Marp tooling exports it and runs Marp on the far side of the boundary. What the handoff delivers is now measured, not assumed: `npm run pdf` / `npm run html` in the bundle carry every component layout, the deck-wide registers, and Mermaid (marp-cli drives a real headless browser, so the runtime executes) with **the exceptions `lib/export/marp-fidelity.js` enumerates** (deliberately not a number here — it moved from six to seven to six again inside two changes, and a hardcoded count in prose drifts silently); the ledger is the source and the generated bundle README prints it; the marp-vscode PREVIEW pane is *believed* to be palette + CSS only, on the reading that its webview blocks scripts — **UNVERIFIED and contested**, see `engineering/gotchas.md`. See §5 Cost 3 and `engineering/gotchas.md`. |
+| Export-to-Marp (#250 / #257) | **stays — generates recipient bundles** | the bundle pins marp-cli for the *recipient*, not for us; its generated config ships no engine — the deck is **rendered by the recipient's Marp**, and the bundle carries the minified `lattice.css` + palettes, the browser runtime, and Mermaid for fidelity. There is **no bundled emulator** (`lib/export/marp-bundle.js`). |
+| VS Code live preview | **clean handoff, KNOWN CEILING** | the Export-to-Marp bundle is self-contained — anyone who wants Marp tooling exports it and runs Marp on the far side of the boundary. What the handoff delivers is now measured, not assumed: `npm run pdf` / `npm run html` in the bundle carry every layout, the deck-wide registers, and Mermaid (marp-cli drives a real headless browser, so the runtime executes) with **the exceptions `lib/export/marp-fidelity.js` enumerates** (deliberately not a number here — it moved from six to seven to six again inside two changes, and a hardcoded count in prose drifts silently); the ledger is the source and the generated bundle README prints it; the marp-vscode PREVIEW pane is *believed* to be palette + CSS only, on the reading that its webview blocks scripts — **UNVERIFIED and contested**, see `engineering/gotchas.md`. See §5 Cost 3 and `engineering/gotchas.md`. |
 
 **Marp is fully externalized.** We render every first-party path; Marp is an
 optional *export target* a user hands off to (VS Code, marp-cli) — its own thing,
@@ -55,11 +55,11 @@ The full Marpit pipeline, re-implemented as 7 modules:
 | `directives.js` | front-matter / comment directive parser |
 | `css.js` | `ThemeSet.pack` + `scaffold.js` + `printable.js` — selector scoping, `@page` / print, `@import` / `@size` |
 | `background-image.js` | `sample:` / `asset:` picture names (it drew `![bg]` until 2026-11-13; Lattice no longer reads the keyword) |
-| `themes.js` | theme registry |
+| `themes.js` | palette registry |
 | `math.js` | marp-core math → KaTeX (ours) |
 | `index.js` | the orchestrator |
 
-On top sits the value-add Marp never had: 80 components, native charts, Mermaid, the
+On top sits the value-add Marp never had: 80 layouts, native charts, Mermaid, the
 token design system. Output formats (PDF / PPTX / PNG / HTML) flow through the
 owned CLI.
 
@@ -89,7 +89,7 @@ are shared and stay — the honest delta is the marp tree only.)
 1. **Speed** — 3–5× faster render.
 2. **Weight** — marp-free install, −42M.
 3. **Control** — we fix our own browser-compat (e.g. the iOS `:root` cqi bug, P5) instead of waiting upstream.
-4. **Capability** — structural components stock marp-core literally cannot render.
+4. **Capability** — structural layouts stock marp-core literally cannot render.
 5. **CSS fidelity** — we drive selector scoping / specificity; the owned engine's own render never loads a competing Marp scaffold, so nothing there needs to fight one. (`scaffold.css` still carries a defensive `!important` for the one context where it DOES compete — real marp-core, in the Export-to-Marp bundle; see `cascade.md` § "What that means for Lattice today".)
 6. **No upstream coupling** — marp's version / roadmap / abandonment can't break us.
 7. **Output ownership** — PDF / PPTX / PNG / HTML through our CLI.
@@ -132,7 +132,7 @@ are shared and stay — the honest delta is the marp tree only.)
 
 One thing that *looked* like a cost is a settled **design choice**, not a
 regret: **owned verification is the whole bar.** We deliberately keep **no**
-second (marp) renderer as a cross-check — the per-component semantic-invariant
+second (marp) renderer as a cross-check — the per-layout semantic-invariant
 suite is the floor and we raise it ourselves (§6). Re-introducing marp for
 parity is explicitly off the table.
 
@@ -152,16 +152,16 @@ The semantic-invariant suite (`test/integration/invariants/`) is our whole visua
 gate, so we deepen it ourselves rather than wish for a second renderer:
 
 - **Layers 1–2** (manifest-driven slot contract + overflow/contrast) auto-cover
-  **every component** the moment a manifest lands.
-- **Layer 3** (per-component semantic truths — `.chart-body` rendered, `table`
+  **every layout** the moment a manifest lands.
+- **Layer 3** (per-layout semantic truths — `.chart-body` rendered, `table`
   rows, `.katex` math, `.badge` states, …) now covers the **full catalog —
-  53 / 53 components** as of 2026-06-14. Transform components assert their
+  53 / 53 layouts** as of 2026-06-14. Transform layouts assert their
   rendered output (a chart frame, a table, code panels, a compiled mermaid SVG);
-  plain list/heading components — already contract-guaranteed by Layers 1–2 —
+  plain list/heading layouts — already contract-guaranteed by Layers 1–2 —
   carry a lighter STRUCTURAL lock (a KPI's figure⇄caption pairing, a decision's
   two reasoned options, an ordered step sequence, a flat-vs-nested list, the
   optional eyebrow kicker layer 1 skips). The bar to raise from here is depth on
-  individual rules, not breadth — every component now has a rule.
+  individual rules, not breadth — every layout now has a rule.
 
 ### What a `mirrored` ledger row now means
 
@@ -245,7 +245,7 @@ The bar is ours to raise — never marp's to validate.
   (zero `@marp-team` packages) held up; the broader "fully externalized"
   framing did not.
 - **2026-06-14 (c)** — L3 invariant coverage completed **32 → 53 / 53** (full
-  catalog). Added the 21 remaining components: the `diagram` mermaid→SVG compile
+  catalog). Added the 21 remaining layouts: the `diagram` mermaid→SVG compile
   (a real transform, like the chart family); KPI/stats figure⇄caption tiles;
   compare-prose/decision two-option structure; cards-grid/cards-stack/q-and-a
   title⇄body pairings; list-tabular meta column; the `list` flat-vs-nested lock;
@@ -253,11 +253,11 @@ The bar is ours to raise — never marp's to validate.
   rows (authority-chain, regulatory-update, statute-stack); big-number figure (the
   one focal element the contrast pass can't reach); content prose body; and the
   minimal-anchor lock (heading + kicker, no list body) for title/divider/closing.
-  Plain components carry deliberately lighter structural locks — Layers 1–2 already
+  Plain layouts carry deliberately lighter structural locks — Layers 1–2 already
   guarantee their contract; breadth is done, depth is the ongoing work.
 - **2026-06-14 (b)** — architecture settled: Marp fully externalized as an export
   target behind a clean handoff (the VS Code "gap" dissolved); scorecard reframed
-  to 2 permanent costs. L3 invariant coverage grown **14 → 32 / 53** components
+  to 2 permanent costs. L3 invariant coverage grown **14 → 32 / 53** layouts
   (roadmap/state-chart folded into the chart-family frame check; bespoke rules for
   code, table, matrix-2x2, pricing, split-compare, verdict-grid, redline,
   image, actors, checklist, logo-wall, obligation-matrix, citation-card, math,

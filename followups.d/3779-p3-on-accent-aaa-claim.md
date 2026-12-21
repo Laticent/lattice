@@ -9,7 +9,7 @@ swimlane: engineering/decisions/2026-12-02-design-kit.md
 source: https://github.com/Laticent/lattice/pull/3779
 ---
 
-# design/theming.md says each theme tunes --on-accent for AAA; indaco measures AA
+# design/theming.md says each palette tunes --on-accent for AAA; indaco measures AA
 
 ```text
   P3 · [no ticket] make theming.md's on-accent claim match the palettes, or retune them

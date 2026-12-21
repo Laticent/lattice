@@ -134,7 +134,7 @@ test('FIXTURE PIN: the core vocabularies and name pattern', () => {
   assert.deepEqual(schema.properties.bucket.enum,
     ['anchor', 'statement', 'inventory', 'comparison', 'progression', 'evidence', 'imagery',
       'chart', 'diagram', 'math', 'code', 'legal', 'connect', 'arrangement'],
-    'bucket enum changed — loadAll() only walks listed buckets: a deleted entry SILENTLY drops that whole component family from the catalog');
+    'bucket enum changed — loadAll() only walks listed buckets: a deleted entry SILENTLY drops that whole layout family from the catalog');
   assert.deepEqual(schema.properties.frame.enum,
     ['bookend', 'divider', 'canvas', 'grid', 'stack', 'ledger', 'panel', 'matrix', 'scatter', 'spatial', 'timeline', 'split'],
     'frame enum changed');
@@ -148,10 +148,10 @@ test('FIXTURE PIN: the core vocabularies and name pattern', () => {
     'required set changed');
 });
 
-test('every in-tree component carries searchTerms (optional in the schema, required in the catalog)', () => {
-  // The schema leaves `searchTerms` optional so a component an author makes in the
+test('every in-tree layout carries searchTerms (optional in the schema, required in the catalog)', () => {
+  // The schema leaves `searchTerms` optional so a layout an author makes in the
   // Studio (Foundry's gate reads the same schema) is not rejected for lacking it.
-  // Every component WE ship owes them: without them the gallery's meaning search
+  // Every layout WE ship owes them: without them the gallery's meaning search
   // cannot find it by everyday words (engineering/decisions/2026-11-23-search-by-meaning.md).
   const fs = require('node:fs');
   const path = require('node:path');
@@ -194,7 +194,7 @@ test('every lib/layouts/ bucket directory is a schema bucket (deleting an enum e
       .some((e) => e.isDirectory()));
   for (const b of onDisk) {
     assert.ok(components.BUCKETS.includes(b),
-      `lib/layouts/${b}/ holds components but '${b}' is not in the schema bucket enum — loadAll() silently skips it`);
+      `lib/layouts/${b}/ holds layouts but '${b}' is not in the schema bucket enum — loadAll() silently skips it`);
   }
 });
 

@@ -14,7 +14,7 @@
  * invisible to every existing gate:
  *
  *   · `mustard`'s `--accent` was ink on both plain canvases at 4.35:1 and 3.89:1 — 79
- *     sub-threshold runs across fourteen component classes. No analytic gate scored
+ *     sub-threshold runs across fourteen layout classes. No analytic gate scored
  *     `--accent` AS INK on `--bg` / `--bg-alt`; the row exists now.
  *   · the `journey` mood legend's numeric keys carried an `opacity: 0.85` wash over
  *     `--text-secondary` — 35 runs on seven palettes, worst 3.72:1. The labels DIRECTLY

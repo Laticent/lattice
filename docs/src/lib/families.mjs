@@ -1,4 +1,4 @@
-// Presentation grouping for the component reference. The engine's disk buckets
+// Presentation grouping for the layout reference. The engine's disk buckets
 // (lib/layouts/<bucket>/<name>/) group by Function — what a slide DOES for
 // the audience — which scatters look-alikes (every split-* lands in a different
 // bucket; "charts" is only the narrow chart/ bucket). For BROWSING, a
@@ -9,17 +9,17 @@
 // same orders are shipped to the client (component-browser.js) so the "Group
 // by" switch can re-group without a round trip.
 
-// Ordered families. Each component appears in at most one. Keep split-* whole and
+// Ordered families. Each layout appears in at most one. Keep split-* whole and
 // let "Charts & diagrams" be the broad data-viz family.
 //
 // COVERAGE IS NOT GATED, and the comment here used to say otherwise — it claimed
-// "every one of the 52 components is covered (see test below in the page build)".
+// "every one of the 52 layouts is covered (see test below in the page build)".
 // Both halves were wrong: the count had drifted (the list carries more than that
 // now), and no test enforces coverage. Stated plainly instead of restating a number
-// that rots: if you add a component and want it browsable by SHAPE, add it here.
+// that rots: if you add a layout and want it browsable by SHAPE, add it here.
 //
 // What has changed is the cost of forgetting. `familyOf()` now falls back to the
-// component's engine BUCKET before 'other', so an uncurated component lands in a
+// layout's engine BUCKET before 'other', so an uncurated layout lands in a
 // plausible family instead of one nobody named — a dropped chart reaches the picker
 // with no edit to this file. That is a floor, not a substitute for curation: the
 // bucket lens is coarser than the shape lens, which is why this list exists.
@@ -39,7 +39,7 @@ export const FAMILY_DEFS = [
 	// Math is its OWN family, not a lodger in "Code & math". It is a distinct
 	// substance — `substance: prose` with a typeset equation as the argument, against
 	// code's `snippet` — it is its own engine bucket, its own URL space
-	// (/layouts/math/math) and its own gallery, and it is the only component whose
+	// (/layouts/math/math) and its own gallery, and it is the only layout whose
 	// body is rendered by a third-party typesetter (KaTeX; MathJax on the Marp
 	// surface). Sharing a heading with code made it the smaller half of someone
 	// else's family on the one surface where a reader browses by shape.
@@ -51,11 +51,11 @@ export const FAMILY_DEFS = [
 const NAME_TO_FAMILY = new Map();
 for (const def of FAMILY_DEFS) for (const n of def.members) NAME_TO_FAMILY.set(n, def.key);
 
-// The engine bucket each family absorbs when a component is not named above. This is
+// The engine bucket each family absorbs when a layout is not named above. This is
 // the SAFETY NET, not the taxonomy: FAMILY_DEFS stays hand-curated because it encodes
 // editorial judgment no manifest field carries (math is its own family rather than a
 // lodger in "Code & math"; split-* is kept whole). What it must not do is drop a
-// NEW component into a bucket nobody named — a dropped chart used to land in 'other'
+// NEW layout into a bucket nobody named — a dropped chart used to land in 'other'
 // and vanish from the docs picker, one of the six rosters a folder-drop silently
 // missed. See engineering/decisions/2026-09-13-projected-rosters.md.
 export const BUCKET_FALLBACK_KEYS = [
@@ -71,8 +71,8 @@ export const BUCKET_FALLBACK_KEYS = [
 const BUCKET_FALLBACK = new Map(BUCKET_FALLBACK_KEYS);
 
 /**
- * Family key for a component. Prefers the curated FAMILY_DEFS membership; falls back
- * to the component's engine bucket so a component nobody has curated yet is still
+ * Family key for a layout. Prefers the curated FAMILY_DEFS membership; falls back
+ * to the layout's engine bucket so a layout nobody has curated yet is still
  * browsable, and only then to 'other'.
  * @param {string} name
  * @param {string} [bucket]  the manifest's bucket (or function), when the caller has it

@@ -2,7 +2,7 @@
  * Unit: lib/core/split-facts.js — the STANDING ORACLE's resolver (§8 rule 5 / rule 11 of
  * engineering/decisions/2026-07-22-structure-derived-split-patterns.md).
  *
- * The oracle exists because §0c assigns every component a treatment in PROSE and nothing
+ * The oracle exists because §0c assigns every layout a treatment in PROSE and nothing
  * checked the manifests against it, so `matrix-2x2` (resolved atomic) and `split-compare`
  * (resolved read-across) both shipped a live split axis and a portrait render shredded a
  * 2×2 into pages showing two of four quadrants. These tests cover the resolver + the
@@ -57,7 +57,7 @@ describe('core: splitFactsFor — mirrors what the split registry actually reads
 });
 
 describe('core: treatmentViolations — the invariants prose cannot enforce', () => {
-  test('an atomic/graphic/asset component that opts into splitting FAILS', () => {
+  test('an atomic/graphic/asset layout that opts into splitting FAILS', () => {
     // `big-number` is the atomic fixture, NOT `matrix-2x2`, and the swap is worth a line: this
     // arm used matrix-2x2 until 2026-09-13, when the owner moved it to `read-across`. The arm
     // then still failed — on the read-across message instead of the atomic one — which is the
@@ -73,19 +73,19 @@ describe('core: treatmentViolations — the invariants prose cannot enforce', ()
     }
   });
 
-  test('a read-across component with a bare axis and no strategy FAILS', () => {
+  test('a read-across layout with a bare axis and no strategy FAILS', () => {
     const m = { name: 'split-compare', adapt: { capacity: { axis: 'item' } } };
     const v = treatmentViolations(m, splitFactsFor(m));
     assert.equal(v.length, 1);
     assert.match(v[0], /read-across/);
   });
 
-  test('…but a read-across component WITH a carousel strategy is fine', () => {
+  test('…but a read-across layout WITH a carousel strategy is fine', () => {
     const m = { name: 'table', capacity: { axis: 'row' }, split: { strategy: 'cover-cards' } };
     assert.deepEqual(treatmentViolations(m, splitFactsFor(m)), []);
   });
 
-  test('a component with no §0c treatment FAILS (rule 11 — placement is a decision)', () => {
+  test('a layout with no §0c treatment FAILS (rule 11 — placement is a decision)', () => {
     const m = { name: 'brand-new-component', capacity: { axis: 'item' } };
     const v = treatmentViolations(m, splitFactsFor(m));
     assert.equal(v.length, 1);
@@ -96,12 +96,12 @@ describe('core: treatmentViolations — the invariants prose cannot enforce', ()
 describe('core: the oracle covers the real catalog', () => {
   const manifests = loadAll(path.join(ROOT, 'lib', 'layouts'));
 
-  test('every shipped component has a §0c treatment placed', () => {
+  test('every shipped layout has a §0c treatment placed', () => {
     const unplaced = manifests.filter((m) => !TREATMENTS[m.name]).map((m) => m.name);
-    assert.deepEqual(unplaced, [], `unplaced components: ${unplaced.join(', ')}`);
+    assert.deepEqual(unplaced, [], `unplaced layouts: ${unplaced.join(', ')}`);
   });
 
-  test('and no treatment names a component that no longer exists (no stale entries)', () => {
+  test('and no treatment names a layout that no longer exists (no stale entries)', () => {
     const names = new Set(manifests.map((m) => m.name));
     const stale = Object.keys(TREATMENTS).filter((n) => !names.has(n));
     assert.deepEqual(stale, [], `stale treatments: ${stale.join(', ')}`);

@@ -81,7 +81,7 @@ Use for part-to-whole breakdowns with three to six slices. Add the `donut` modif
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `donut` — donut
 
@@ -107,9 +107,9 @@ Refreshed weekly · figures from the time-tracking export
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`progress`](../progress/progress.docs.md) — comparable parts but precise differences matter
 - [`stats`](../../../../layouts/evidence/stats/stats.docs.md) — the values are independent metrics, not a partition

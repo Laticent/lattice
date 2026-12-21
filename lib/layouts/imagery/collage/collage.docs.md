@@ -60,7 +60,7 @@ Each pair starts as a last carved to one foot. Leather is cut by hand and finish
 - ![Narrow column](sample:photo-column.svg)
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `ordered` — ordered
 
@@ -188,9 +188,9 @@ The words themselves (the address, `title`, `description`) are always the author
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`image`](../../imagery/image/image.docs.md) — one photo carries the slide
 - [`logo-wall`](../../inventory/logo-wall/logo-wall.docs.md) — the pictures are brand marks, not photographs

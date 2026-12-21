@@ -85,7 +85,7 @@ Nothing on screen predicts it.
 
 ## Where to go next
 
-- Pick the colors it will wear: [Theme anatomy](/craft/themes/anatomy/).
+- Pick the colors it will wear: [Palette anatomy](/craft/themes/anatomy/).
 - Arrange what sits on top of it:
   [Layout anatomy](/craft/components/anatomy/).
 - Build one from dropdowns and sliders instead: the [Studio](/studio/) has

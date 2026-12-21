@@ -1,15 +1,15 @@
 /**
- * ratchet — the fit harness's nightly guard: per component, per box and venue, the clipped,
+ * ratchet — the fit harness's nightly guard: per layout, per box and venue, the clipped,
  * unreadable and lost-content slides of the split that SHIPS today, compared against a committed baseline.
  *
  * It counts the `structural` arm only, because that is the engine's real export path; the
  * policy arms are simulated until P2 builds one (2026-10-28-fit-everywhere-model.md §9). It
  * complements `tools/check-overflow-corpus.js`, which renders every shipped deck at its own
- * size: this one renders each component's gallery at the boxes and venues its author did not
+ * size: this one renders each layout's gallery at the boxes and venues its author did not
  * write it for, and also counts lost text.
  *
  * A count may only go down. A source the baseline does not name starts at zero, so a new
- * component that clips is named on its first night.
+ * layout that clips is named on its first night.
  *
  * NOT SCORED IS A RESULT, NOT A SILENCE. A gallery whose renders fail, or whose markup the
  * harness rejects, produces no rows. Comparing only the rows a run produced would read such a

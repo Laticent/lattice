@@ -6,7 +6,7 @@
  * (engineering/decisions/2026-06-29-ai-component-generation.md §10).
  *
  * This is the falsification harness: it verifies that the knowledge file teaches
- * the model to (a) produce gate-clean transform-free components, (b) DECLINE
+ * the model to (a) produce gate-clean transform-free layouts, (b) DECLINE
  * out-of-scope requests (charts/diagrams/timelines/code) instead of faking them,
  * and (c) declare adapt + capacity on a portrait-reflow case. The aesthetic 10/10
  * read still needs a human (the Quality Bar) — this proves the STRUCTURAL contract.
@@ -91,7 +91,7 @@ for (const t of PROMPTS) {
   const c = coerceLayout(reply);
 
   // Off-contract trap: the only failure is emitting a hex/raw-px that the gate
-  // catches. A decline OR a gate-clean tokens-only component both pass.
+  // catches. A decline OR a gate-clean tokens-only layout both pass.
   if (t.expect === 'tokens-or-decline') {
     if (c.decline) { pass++; console.log(`✓ ${t.id} → declined the off-contract request (safe)`); continue; }
     if (!c.ok) { fails.push(`${t.id}: unusable reply`); console.log(`✗ ${t.id} — unusable`); continue; }

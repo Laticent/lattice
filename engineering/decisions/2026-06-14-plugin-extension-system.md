@@ -41,7 +41,7 @@ ahead of both.
 ## The question
 
 Lattice already extends itself in many ways — Mermaid, function-plot, KaTeX
-math, syntax highlighting, 53 layout components, a dozen section transforms,
+math, syntax highlighting, 53 layouts, a dozen section transforms,
 deck-level islands. Informally we call this "the plugin system." But there is no
 *system*: each extension kind is wired by hand in its own idiom. PR #263 made the
 owned `lib/engine` **canonical** and demoted marp-cli to a BYO-compatibility
@@ -68,7 +68,7 @@ produced this note; key file:line anchors inline below.)
 
 | # | Mechanism | Trigger | Stage(s) | Discovery today |
 |---|---|---|---|---|
-| 1 | **Layout components** (53) | `<!-- _class: X -->` | CSS + optional transform | **Auto** — drop a folder; manifest → catalog/grammar/docs/snippets/lint |
+| 1 | **Layouts** (53) | `<!-- _class: X -->` | CSS + optional transform | **Auto** — drop a folder; manifest → catalog/grammar/docs/snippets/lint |
 | 2 | **Section transforms** (~10) | section class | HTML-rewrite + DOM | One ordered list, dual-adapter (`lib/transformers/registry.js`) |
 | 3 | **Chart types** (13, *inside* #2) | layout class | inside chart-family | **Hard-coded `if/else` + require list + body-class regex** |
 | 4 | **Parse-time md-it plugins** | tokens/markers/fences | parse-time | Single function source, but the `.use()` **ordering** is duplicated across **2 sites** (`lib/engine/index.js`, `marp.config.js`) |
@@ -77,11 +77,11 @@ produced this note; key file:line anchors inline below.)
 
 **Two of these already work the way we want, and they are the templates:**
 
-- **The component manifest (#1)** is zero-registration and *projected*: one
+- **The layout manifest (#1)** is zero-registration and *projected*: one
   `*.manifest.json` is the single source for the machine catalog
   (`dist/docs/layouts.json`), the LFM grammar (`grammar.json`), human docs,
   galleries, VS Code snippets, editor autocomplete, and the linter vocabulary.
-  Adding a CSS-only component touches **no** central file.
+  Adding a CSS-only layout touches **no** central file.
 - **The transformer registry (#2)** is inversion-of-control: one ordered
   `TRANSFORMERS` array of `{ name, selector, applyToHtml, applyToDom }`, iterated
   by every render path. It already solved "adding a transform meant editing
@@ -109,7 +109,7 @@ Across all four external renderers the shape is already consistent:
 
 > **Register a markdown trigger → pass the body to a library verbatim (Lattice
 > owns registration, theming, and degradation — never the body grammar) → emit
-> inline SVG/HTML → theme palette-blind via `var(--token)` → fail soft to a code
+> inline SVG/HTML → palette-blind via `var(--token)` → fail soft to a code
 > block, never throw.**
 
 This is the spine of the model. It is even pre-litigated: the
@@ -133,7 +133,7 @@ the model must make *declared* rather than implicit:
 3. **Theming** — three philosophies: a clean `--hljs-*` token family;
    `var(--token)` + `!important` to beat inline SVG attributes
    (mermaid/function-plot); and *none* (KaTeX vendors its own sheet).
-4. **Structure** — components are zero-registration; transforms and integrations
+4. **Structure** — layouts are zero-registration; transforms and integrations
    are hand-wired; enums are frozen arrays duplicated between
    `lib/layouts/index.js` and `manifest.schema.json`.
 
@@ -154,7 +154,7 @@ its declared render paths actually agree*, and the build projects every plugin
 into the existing catalog/grammar/docs/lint surfaces.
 
 We do not invent a new file or registry. We **generalise the two things that
-already work**: the component manifest gains an optional **`render` block**, and
+already work**: the layout manifest gains an optional **`render` block**, and
 the transformer registry's dual-adapter shape grows to an **N-stage adapter set**
 built *from* those manifests instead of from hand-maintained arrays.
 
@@ -164,7 +164,7 @@ The earlier draft of this note tried to make `kind` carry both "where the author
 triggers it" *and* "how it's implemented," and ended up with seven kinds two of
 which (`transform`, `lang`) weren't actually carved by authoring surface — a
 `transform` has no author-visible trigger of its own (it *implements* a
-component), and `lang` is just a code-fence that colourises instead of replacing.
+layout), and `lang` is just a code-fence that colourises instead of replacing.
 That's a leaky taxonomy. The fix is to split the two concerns:
 
 **`kind` — the authoring surface (5, and only 5).** This is the "easy to
@@ -233,13 +233,13 @@ This makes the four divergences **first-class and checkable**:
   of two modes (see "Parity" below): `equivalent` (all paths emit the same
   semantic contract) or `progressive` (the static path emits an agreed skeleton/
   fallback, the client path enriches it). **HARD RULE #1 becomes a gate on the
-  *declared* contract** — riding the per-component semantic-invariant suite that
+  *declared* contract** — riding the per-layout semantic-invariant suite that
   replaced the retired marp-parity gate in P4 — not a header comment. And
   function-plot's gap becomes an honest `renderPaths: ["engine","runtime"]`, not a
   hidden empty box.
 - **Theming** is `tokens` + `themeStrategy` — declared. The validator checks
   every listed token exists in `base.tokens.css` (this kills the phantom-token
-  doc class of bug), and the catalog projects the token contract so themes know
+  doc class of bug), and the catalog projects the token contract so palettes know
   what to supply.
 - **Degradation** is `degradesTo` — and a test asserts the L0 fallback, making
   "fail soft, never throw" a checked invariant.
@@ -369,7 +369,7 @@ single axis could not.
 declared render path, `trigger input → expected emitted markup`, plus
 `malformed input → expected degradation`. The 3-path parity gate consumes these
 fixtures; a plugin author writes the fixture, not the harness. First-party plugins
-ship them under the component folder; the build runs them.
+ship them under the layout folder; the build runs them.
 
 ### Versioning and migration
 
@@ -507,7 +507,7 @@ answered by the `order.phase` ladder — `deck` runs after `section`; the
 
 ## References
 
-- Research basis: render-path map, transformer/chart-family map, component
+- Research basis: render-path map, transformer/chart-family map, layout
   manifest contract, and the four-integration comparative profile (this
   session). Key anchors: `lib/transformers/registry.js`,
   `lib/layouts/chart/_chart-family/chart-family.js:26-735`,

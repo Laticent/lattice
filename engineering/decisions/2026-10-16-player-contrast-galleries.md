@@ -2,7 +2,7 @@
 status: shipped
 summary: >
   The nightly player-contrast sweep took 2 h 02 min in CI because it exported and audited all
-  280 decks in `examples/` one at a time. It now audits the 75 component galleries, 3 at a time,
+  280 decks in `examples/` one at a time. It now audits the 75 layout galleries, 3 at a time,
   and on a weekday only the galleries a change since the last green run could have moved. A full
   75-gallery sweep measured 15 min on a 4-core sandbox, 28,124 text runs and 44 known sub-AA
   findings. The selector is the smaller win than it looked: over the 12 days to 2026-10-16 a
@@ -14,8 +14,8 @@ builds-on: 2026-08-24-player-contrast-oracle-stability.md
 # The player-contrast sweep runs on the galleries, in parallel, on what changed
 
 **Owner ruling, 2026-10-16.** After the sweep was measured at about two hours a night, the owner
-asked for three changes: run it on the component galleries, run only the decks whose components
-or themes changed since the last green night with a full sweep weekly, and run several decks in
+asked for three changes: run it on the layout galleries, run only the decks whose layouts
+or palettes changed since the last green night with a full sweep weekly, and run several decks in
 parallel inside the job.
 
 ## 1. What changed
@@ -57,7 +57,7 @@ the 72 galleries it did not open fixed (pinned by the `diffBaseline scoped` unit
 `tools/player-contrast-select.js` classifies each changed path by the first rule that matches:
 a path that cannot change a player (docs, tests, notes, CI config, `examples/`, the `lib/`
 directories nothing in the export reads) selects nothing; a path under a gallery's own folder
-selects that gallery; a theme selects the galleries on it or on its dark or light partner; anything
+selects that gallery; a palette selects the galleries on it or on its dark or light partner; anything
 else selects every gallery. **The default is "everything", so an unclassified path costs a full
 sweep and can never cost a missed regression.**
 
@@ -80,20 +80,20 @@ quiet day (a docs-only day, a weekend) costs seconds.
 
 ## 4. What the selector cannot see
 
-* **A component whose CSS leaks into another component's gallery.** Changing `cards` does not
+* **A layout whose CSS leaks into another layout's gallery.** Changing `cards` does not
   reopen a gallery that embeds a `cards` grid. Galleries are meant to be isolated (HARD RULE #8);
   the Sunday sweep is the backstop.
-* **Themes that no gallery uses.** Every component gallery is on `indaco`, so a change to
+* **Palettes that no gallery uses.** Every layout gallery is on `indaco`, so a change to
   `cuoio` selects nothing. The per-PR palette sweep and the nightly palette matrix cover the other
-  themes; the old example decks (`token-contrast/<theme>`) did touch them here, and that
+  palettes; the old example decks (`token-contrast/<palette>`) did touch them here, and that
   coverage is gone from this sweep.
-* **Composed decks.** `examples/` held real mixes of finishes, registers and components that no
+* **Composed decks.** `examples/` held real mixes of finishes, registers and layouts that no
   gallery has. They are out of this sweep by the ruling. `examples/` is not unguarded: it is
   rendered by the golden-diff and the regression gate. Auditing them for contrast again would be
   a separate, owner-sized decision (a weekly job at about two hours).
 
   **Ruled 2026-10-17: a weekly sample (option C).** Sundays only, `tools/player-contrast-select.js
-  --examples 40` picks 41 decks: every deck on a theme other than indaco (27), every deck that sets
+  --examples 40` picks 41 decks: every deck on a palette other than indaco (27), every deck that sets
   `finish:` or `mode:`, and an even stride of the rest. Measured on the 4-core sandbox: **478 s for
   41 decks** (about 11.7 s a deck at 4 workers). It shares `test/oracle/player-contrast.json` with
   the galleries (a bless rewrites only the decks it opened). First bless: 9,676 runs, 22 below AA,
@@ -128,7 +128,7 @@ returns to being blessed on `main`.
 
 ## 7. Follow-ups
 
-* `tools/conformance-render.js` (#2729) has its own `changedComponents`, a regex over component
+* `tools/conformance-render.js` (#2729) has its own `changedComponents`, a regex over layout
   paths. When that lands, share one classification between the two (HARD RULE #15). It was not
   stacked here (#17).
 * The 44 findings by gallery: `heatmap` 24, `diagram` 10, `split-panel` 4, `flowchart` 3, `citation-card` 2, `regulatory-update` 1. They are baselined as known, as before, and tracked in #1745.

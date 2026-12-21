@@ -1,10 +1,10 @@
 {
   "$schema": "./base.manifest.schema.json",
-  "description": "The base manifest: every class word a slide accepts WITHOUT a component declaring it, grouped by what it controls, and every front-matter register with the groups it stamps. lib/layouts/index.js builds MODIFIER_GROUPS from it; tools/build-base-docs.js generates lib/base/base.modifiers.docs.md from it. A group's tokens are listed here, or named by `source` when an engine resolver owns the word list (lib/base/base-manifest.js SOURCES). engineering/decisions/2026-11-19-deterministic-authoring-audit.md W5.",
+  "description": "The base manifest: every class word a slide accepts WITHOUT a layout declaring it, grouped by what it controls, and every front-matter register with the groups it stamps. lib/layouts/index.js builds MODIFIER_GROUPS from it; tools/build-base-docs.js generates lib/base/base.modifiers.docs.md from it. A group's tokens are listed here, or named by `source` when an engine resolver owns the word list (lib/base/base-manifest.js SOURCES). engineering/decisions/2026-11-19-deterministic-authoring-audit.md W5.",
   "kinds": [
-    { "kind": "component", "test": "The first word of the slide's class (`@meta{layout=…}`): a key of the component catalog (`kpi`, `cards-grid`)." },
-    { "kind": "variant", "test": "In this component's own `variants`; legal only after that component (`kpi lead`)." },
-    { "kind": "modifier", "test": "In a group of this manifest; it acts on a surface, and is offered where the component has that surface (`dark`, `heading-rule-accent`)." },
+    { "kind": "layout", "test": "The first word of the slide's class (`@meta{layout=…}`): a key of the layout catalog (`kpi`, `cards-grid`)." },
+    { "kind": "variant", "test": "In this layout's own `variants`; legal only after that layout (`kpi lead`)." },
+    { "kind": "modifier", "test": "In a group of this manifest; it acts on a surface, and is offered where the layout has that surface (`dark`, `heading-rule-accent`)." },
     { "kind": "switch", "test": "A modifier spelled `no-X` or `with-X`, X a name in lib/core/switches.mjs (`no-footer`, `with-period`)." },
     { "kind": "register", "test": "A front-matter key (`spectrum:`, `card-tag:`); it stamps the words of the groups it names below on every slide." },
     { "kind": "universal content", "test": "Markdown the engine detects (the eyebrow, the coda, the below-note, pills, marks) and `_directive:` comments; never a class word." },
@@ -60,7 +60,7 @@
     { "name": "switches", "label": "Switches", "tokens": ["no-spine", "with-spine", "no-finish", "with-finish", "with-treatment"], "summary": "The switches no other group holds: the pane spine, the finish, and the treatments back on." },
     { "name": "social", "label": "Social", "tokens": [{ "source": "universal:social" }], "summary": "The safe area for a vertical feed." },
     { "name": "motion", "label": "Motion", "tokens": ["chart-anima", "with-motion", "no-motion", "motion-build", "motion-together", "motion-rise", "motion-auto", "motion-slow", "motion-normal", "motion-fast"], "axes": [["with-motion", "no-motion"], ["motion-build", "motion-together", "motion-rise"], ["motion-auto", "motion-slow", "motion-normal", "motion-fast"]], "surface": "chart-marks", "summary": "Whether a chart plays, how it builds, and how fast. `chart-anima` is the old `with-motion motion-build`." },
-    { "name": "aliases", "label": "Aliases", "tokens": ["mirror", "left", "numbered", "overflow", "briefing", "horizontal"], "offer": false, "summary": "Component-scoped words lint accepts on any slide: the components that own them list them as variants." }
+    { "name": "aliases", "label": "Aliases", "tokens": ["mirror", "left", "numbered", "overflow", "briefing", "horizontal"], "offer": false, "summary": "Layout-scoped words lint accepts on any slide: the layouts that own them list them as variants." }
   ],
   "registers": [
     { "key": "drawing", "groups": ["drawing"] },

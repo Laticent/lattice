@@ -103,7 +103,7 @@ describe('lattice packages', () => {
     assert.match(listed.text, /palette\s+editorial\s+installed {2}\(refused, not used: "editorial" is a theme name \(`theme: editorial`\), so a palette can't use it: rename the palette\)/);
   });
 
-  test('a shipped component name renames the selectors and the gallery too', async () => {
+  test('a shipped layout name renames the selectors and the gallery too', async () => {
     const store = tmp('store');
     const r = await run(['add', await zipOf('kpi', {
       'kpi.manifest.json': JSON.stringify({ name: 'kpi', type: 'component', format: 1 }),
@@ -206,7 +206,7 @@ describe('lattice packages', () => {
     assert.match(r.text, /refused {2}beacon/);
   });
 
-  test('a component whose sample slide loads a remote image is refused; a relative one installs', async () => {
+  test('a layout whose sample slide loads a remote image is refused; a relative one installs', async () => {
     const comp = (gallery) => ({
       'probe.manifest.json': JSON.stringify({ name: 'probe', type: 'component', format: 1 }),
       'probe.styles.css': 'section.probe { display: grid; }',
@@ -452,18 +452,18 @@ describe('lattice packages', () => {
   });
 });
 
-describe('installed components in a deck (lib/cli/package-render.js)', () => {
+describe('installed layouts in a deck (lib/cli/package-render.js)', () => {
   const { embedInstalledLayouts } = require('../../../lib/cli/package-render.js');
   const { embedLayoutsInMarkdown } = require('../../../lib/layout/bridge.js');
   const deck = '---\npalette: indaco\n---\n\n<!-- @meta{class=zeta} -->\n\n## Z\n\n---\n\n<!-- @meta{class=yota} -->\n\n## Y\n';
 
-  test('embeds the installed component the deck uses', () => {
+  test('embeds the installed layout the deck uses', () => {
     const r = embedInstalledLayouts(deck, [{ name: 'zeta', css: 'section.zeta { outline: 7px solid lime; }' }], []);
     assert.deepEqual(r.used, ['zeta']);
     assert.match(r.source, /7px solid lime/);
   });
 
-  test('keeps CSS the deck already carries, and the deck\'s copy of a component wins', () => {
+  test('keeps CSS the deck already carries, and the deck\'s copy of a layout wins', () => {
     const exported = embedLayoutsInMarkdown(deck, [{ name: 'yota', css: 'section.yota { outline: 9px dashed red; }' }]);
     const r = embedInstalledLayouts(exported, [
       { name: 'zeta', css: 'section.zeta { outline: 7px solid lime; }' },

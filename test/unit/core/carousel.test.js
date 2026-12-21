@@ -663,7 +663,7 @@ describe('core: carousel — redline-blocks (redline portrait SPLIT)', () => {
     // closing page invented a beat the unsplit slide never had, and the same shape-only
     // classification was simultaneously moving BOTH passages off their pages when the optional
     // why-list was absent. It rides the last body page instead: present, once, in its own
-    // component's treatment.
+    // layout's treatment.
     assert.equal(out.filter((p) => /\sdata-split-role="closing"/.test(p)).length, 0,
       'a claimed blockquote must not be promoted to a closing page');
     assert.match(out.at(-1), /One duty is cheaper to audit/);
@@ -752,9 +752,9 @@ describe('core: carousel — kanban-lanes (kanban portrait, one lane per slide)'
 });
 
 describe('core: carousel — code-cards (code: by block, then by line-run)', () => {
-  // `code` was the one component in the catalog with a §0c treatment and NO processor: the
+  // `code` was the one layout in the catalog with a §0c treatment and NO processor: the
   // treatment read "code-cards (by line / block — PROPOSED)" and nothing was ever built, so a
-  // listing past the component's own stated wall rang at every presentation @size while its own
+  // listing past the layout's own stated wall rang at every presentation @size while its own
   // docs told authors "fourteen is the wall … split it".
   const cdTag = '<section id="c1" class="code form" data-lattice-slide="2">';
   const mast = '<div class="cell-masthead"><div class="masthead-lede"><h2>The endpoint.</h2></div></div>';
@@ -771,7 +771,7 @@ describe('core: carousel — code-cards (code: by block, then by line-run)', () 
     assert.match(body[0], /const a = 1;/);
     assert.doesNotMatch(body[0], /const b = 2;/);
     assert.match(body[2], /const c = 3;/);
-    // Source-sliced, not re-authored: the component's own stage cell and masthead survive, which
+    // Source-sliced, not re-authored: the layout's own stage cell and masthead survive, which
     // is what keeps `code.styles.css` applying to the page.
     assert.ok(body.every((p) => /cell-stage/.test(p) && /The endpoint\./.test(p)));
   });
@@ -979,7 +979,7 @@ const rmInner = '<div class="chart-header"><h2>Roadmap</h2></div><div class="cha
 const kbTag = '<section data-lattice-slide="1" id="s1" class="kanban form">';
 // DERIVED FROM THE ENGINE, like the journey fixtures below. The hand-written version of this
 // gave each lane an `<h3>` title, and `kanban.transform.js` has never emitted one — it builds
-// `<div class="kanban-column-header">`. A fixture that invents its component's DOM cannot catch
+// `<div class="kanban-column-header">`. A fixture that invents its layout's DOM cannot catch
 // a defect in how that DOM is read, and this one did not: `kanban-lanes` shipped runs with no
 // forward pointer at all, because the real lane holds no list for `membersIn` to find.
 const kbInner = '<div class="chart-header"><h2>Board</h2></div><div class="chart-body">' +
@@ -1679,7 +1679,7 @@ describe('core: carousel — the run closes on ONE page carrying both beats (202
   // else the beat is hoisted whatever the manifest says: a re-authoring strategy rebuilds its
   // body, so an unparsed element reaches no page; and a native slice repeats everything outside
   // the member set on every page, so a claimed beat there is DUPLICATED (journey, measured: a
-  // below-note on both pages of a two-stage run) or, when the component docks its coda outside
+  // below-note on both pages of a two-stage run) or, when the layout docks its coda outside
   // the sliced subtree, lost entirely (roadmap, measured: zero copies).
   //
   // Only the BARE shapes are gated. The NOTE sentinel is a `.below-note` WRAPPER, which is the
@@ -1752,7 +1752,7 @@ describe('core: carousel — the run closes on ONE page carrying both beats (202
     });
   }
 
-  // A strategy whose closing page comes from a component SLOT rather than from trailing
+  // A strategy whose closing page comes from a layout SLOT rather than from trailing
   // material — so the negative control below does not hold for it, and saying why is cheaper
   // than a weaker control for everyone.
   //
@@ -1891,7 +1891,7 @@ describe('core: carousel — a rendered section ends in BERTHS, and they are not
       'a sentence after a list is a footnote and must be hoisted');
     const afterProse = trailingSlotMaterialOf(slot('<p>first paragraph</p><p>Zn second paragraph.</p>'));
     assert.equal(afterProse.note.length, 0,
-      'a paragraph after another paragraph is PROSE — hoisting it would move a component\'s own copy off its page');
+      'a paragraph after another paragraph is PROSE — hoisting it would move a layout\'s own copy off its page');
   });
 });
 

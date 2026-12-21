@@ -13,7 +13,7 @@ test('a clean anchored legend on a heatmap has nothing to say', () => {
   assert.deepEqual(findLegendSpans(heatmap('@callout{{Peak, for="r · A"}}')), []);
 });
 
-test('a legend on a slide no component reads it on is told it renders as code', () => {
+test('a legend on a slide no layout reads it on is told it renders as code', () => {
   const f = findLegendSpans('---\nmarp: true\n---\n\n# Hi\n\n`@callout{{Peak, for=1}}`\n');
   assert.equal(f.length, 1);
   assert.equal(f[0].rule, 'legend-span');
@@ -50,7 +50,7 @@ test('a for= that names no cell of the slide\'s table is told so, with the names
   assert.deepEqual(findLegendSpans(heatmap('@callout{{Here, for=0}}')), []);
 });
 
-test('the component is any class word on the slide, not only the first', () => {
+test('the layout is any class word on the slide, not only the first', () => {
   const src = heatmap('@callout{{Peak, for=0}}').replace('layout=heatmap', 'class="compact heatmap"');
   assert.match(src, /class="compact heatmap"/);
   assert.deepEqual(findLegendSpans(src), []);
@@ -65,7 +65,7 @@ test('a callout the author switched off gets one info note, and with-callout on 
   assert.equal(findLegendSpans(heatmap('@callout{{Peak, for=0}}').replace('layout=heatmap', 'class="heatmap no-callout"'))[0].rule, 'legend-off');
 });
 
-test('the deck switch reads as the render reads it, and the off note only where a component reads legends', () => {
+test('the deck switch reads as the render reads it, and the off note only where a layout reads legends', () => {
   const withFm = (fm, cls = 'heatmap') => heatmap('@callout{{Peak, for=0}}').replace('marp: true', `marp: true\n${fm}`).replace('layout=heatmap', `class="${cls}"`);
   assert.equal(findLegendSpans(withFm('callout: OFF'))[0].rule, 'legend-off');
   assert.equal(findLegendSpans(withFm('callout: [off]'))[0].rule, 'legend-off');

@@ -119,7 +119,7 @@ An `arrow` eyebrow points into the title. Pick one treatment deck-wide so every 
 - Off by default
   - No card gets a rail unless you ask — restraint over a stripe on everything.
 - Palette-blind
-  - The rail recolors with the theme and `dark` automatically.
+  - The rail recolors with the palette and `dark` automatically.
 
 ---
 
@@ -147,7 +147,7 @@ An `arrow` eyebrow points into the title. Pick one treatment deck-wide so every 
 ## Rainbow rail, on top
 
 - A pinned rainbow
-  - `card-spectrum: rainbow` shows the full theme ribbon even when the bar is quieter.
+  - `card-spectrum: rainbow` shows the full palette ribbon even when the bar is quieter.
 - Moved to the top edge
   - `card-spectrum: rainbow top` runs the rail across the card's head.
 - Boardroom-safe
@@ -161,4 +161,4 @@ An `arrow` eyebrow points into the title. Pick one treatment deck-wide so every 
 
 ## Deck-wide or per slide — palette-blind, export-safe
 
-Set the feel once in front matter, override a single slide with a class, and every value recolors automatically with the theme.
+Set the feel once in front matter, override a single slide with a class, and every value recolors automatically with the palette.

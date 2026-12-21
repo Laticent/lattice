@@ -12,7 +12,7 @@ summary: >
 
 **Date:** 2026-12-07 · PR #3937
 **Owner's report:** "why do these come out washed in dark mode? i though our colors are vibrant? do we have
-other components that suffer from similar issues? we need to fix this" (a `decision` slide, cuoio, dark,
+other layouts that suffer from similar issues? we need to fix this" (a `decision` slide, cuoio, dark,
 Studio Preview on iPhone: four tag bands in cream, pale blue, lavender and pale pink).
 **Owner's decision:** "light mode should also use the same categorical colors for charts and their ink."
 
@@ -36,11 +36,11 @@ The owner's 2026-09-27 decision Q4 (`2026-09-27-card-tag-register.md` §7) put e
 
 ## 2. The census
 
-Every gallery (52 component, 28 chart kind, the baseline decks) rendered in dark in cuoio, laguna and
+Every gallery (52 layout, 28 chart kind, the baseline decks) rendered in dark in cuoio, laguna and
 mustard, 244 renders. A browser script flagged every painted background or SVG fill that resolves to a
 dark `-edge` value, then each was looked at.
 
-| Component | What paints from `-edge` | Verdict |
+| Layout | What paints from `-edge` | Verdict |
 |---|---|---|
 | `decision` (and the baseline gallery) | tag and `card-tag-band` band | **washed**: fixed |
 | `list-steps capsule` | step pill | **washed**: fixed |
@@ -56,15 +56,15 @@ dark `-edge` value, then each was looked at.
 ## 3. The fix
 
 Every solid categorical fill paints `--cat-N` with `--on-cat` ink, in both modes: the pair a chart bar or
-slice of category N paints. No new token; no theme declares anything new.
+slice of category N paints. No new token; no palette declares anything new.
 
 - **`decision`'s bottom accent line** reads the same token, so it moves from the mark to `--cat-N` with the
-  tag: a 3px rule, which the theme gate holds at 3:1 off the slide.
+  tag: a 3px rule, which the palette gate holds at 3:1 off the slide.
 - **One categorical solid in the system.** A `decision` tag and the bar of the same category are the same color
   on both canvases.
-- **Contrast is already gated** by the theme gate (`test/unit/palette/theme-gate.test.js`, PALETTE-1.0 §4.3):
+- **Contrast is already gated** by the palette gate (`test/unit/palette/theme-gate.test.js`, PALETTE-1.0 §4.3):
   `--on-cat` on every `--cat-N` at 4.5:1 and every `--cat-N` at 3:1 off the slide. Measured, worst across 33
-  themes and 12 slots: band text 7.06:1 light (it was 4.50 on `-edge`), 4.60:1 dark; band off the slide
+  palettes and 12 slots: band text 7.06:1 light (it was 4.50 on `-edge`), 4.60:1 dark; band off the slide
   3.61:1 light, 3.14:1 dark.
 - **Light mode moves.** Bands get the chart's deeper solid (mean OKLab ΔE 0.081 from the old mark), with
   stronger text contrast. `onyx` and `concrete`, whose marks are gray but whose chart solids carry hue, now show
@@ -92,7 +92,7 @@ Mermaid's other kinds already filled from `-pale` and stroked from `-edge`; they
 
 A derived `--cat-N-vivid: light-dark(var(--cat-N-edge), var(--cat-N))` kept light mode pixel-identical and
 used the chart solid on dark only. It worked, but a tag and its category's bar differed in light mode, it needed
-theme pins for `onyx`/`concrete` and an undo for the a11y family, and a fenced contract row. The owner chose
+palette pins for `onyx`/`concrete` and an undo for the a11y family, and a fenced contract row. The owner chose
 the chart pair in both modes instead.
 
 ## 4. The radar, which the owner found while testing this
@@ -118,7 +118,7 @@ defects, the first two older than this change:
   pale and outline in the mark; gitGraph lines and dots read the edge/pale pair; the radar grid wears no
   categorical fill. Each arm fails on the first cut, which put the xychart and radar on `--cat-N`.
 - The scan sees a fill only where it is written from the mark. `decision` and `roadmap` fill through a
-  component token (`--decision-accent-deep`, `--phase-fill`), so the same file reads each cycle by name:
+  layout token (`--decision-accent-deep`, `--phase-fill`), so the same file reads each cycle by name:
   decision's tags and roadmap's pills hold `--cat-N`, proven to fail on main's rules.
 - A finish that re-points `--phase-accent` must re-point `--phase-fill` too. `chart-finish-tone` draws a
   roadmap in one hue; without it the pills kept their categorical colors beside one-hue lanes (the

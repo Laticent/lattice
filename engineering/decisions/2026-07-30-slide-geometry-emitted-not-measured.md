@@ -11,7 +11,7 @@ summary: >
   is fixed alongside: state-chart derived its geometry scale from a transform-scaled rect.
   Correcting the size up revealed that the shipped deck corpus was over-subscribed at design
   size. Measured over the 247 decks that actually ship — worked examples INCLUDING their
-  subdirectories, every component and design gallery, the exemplars, the baseline deck —
+  subdirectories, every layout and design gallery, the exemplars, the baseline deck —
   `main` clips 43 slides across 31 decks. Those slides were ALREADY clipping in the preview
   on `main`; the export was hiding them. Every slide this change newly exposed is fixed, and
   a new on-demand ratchet (`npm run overflow:check`) holds the floor.
@@ -76,7 +76,7 @@ is not the authored one — the `--fluid` viewer, which unpins the slide on purp
   emitting `2.100px` for an A4 slide collapses every anchored token to a quarter of its
   intended size (body type at 3.5px, measured). A unit we cannot convert without a
   layout gets no stamp at all; the `1cq*` fallback is wrong by 11%, a wrong stamp is
-  wrong by 4×. No shipped theme is non-px, so this is a latent path, guarded.
+  wrong by 4×. No shipped palette is non-px, so this is a latent path, guarded.
 - **Export-to-Marp does NOT get the stamp.** `lib/core/marp-bundle.js` ships the
   pre-built `dist/lattice.min.css`; a per-render helper cannot reach it. Before this
   change both paths were unstamped and therefore agreed; after it, the Lattice PDF is
@@ -266,9 +266,9 @@ Three manifest samples (`pricing`, `logo-wall`, `regulatory-update`) appeared
 over-subscribed only because the component-invariant suite was asserting against an
 unstyled stack: `test/helpers/semantic-render.js` pinned `form: off`, and `mastheadLift`
 is also what wraps a slide's body into the frame's `.cell-stage` cell, which every
-stage-migrated component keys its whole layout off. With form off those selectors matched
+stage-migrated layout keys its whole layout off. With form off those selectors matched
 nothing. logo-wall's eight marks measured 547px as a `display:block` list where the real
-component tiles them into a 400px flex wall with 90px to spare (`form: on` → 0px over,
+layout tiles them into a 400px flex wall with 90px to spare (`form: on` → 0px over,
 measured). The samples were fine; the harness was blind. Fixed at the harness, with the
 slot matcher treating the Form cells as transparent — 265/265 pass, and the assertion now
 means what it says.
@@ -284,7 +284,7 @@ export catching up to what the preview always showed. Re-baselined rather than t
 and the default sample to land at or under `soft`, so trimming those specimens made
 the stale ceilings fail loudly rather than silently:
 
-| component | before | after | measured basis |
+| layout | before | after | measured basis |
 |---|---|---|---|
 | `roadmap` | soft 5, hard 7 | **soft 5, hard 5** | five columns — the label column plus four phases — is what renders; `examples/portrait-roadmap.md` sits exactly there |
 | `agenda` | soft 6, hard 7 | **soft 6, hard 6** | seven stops clipped once the export stopped rendering 11% small |
@@ -320,12 +320,12 @@ already open on exactly this question and is where it belongs.
   slides)**, so it fails on this branch and names precisely what is outstanding. On-demand
   rather than blocking, for the same reason `bench:check` is (HARD RULE #19): a full sweep is
   185 real renders.
-- **The component-invariant suite now measures a laid-out component.** Three of its overflow
+- **The component-invariant suite now measures a laid-out layout.** Three of its overflow
   assertions went red on this branch (`pricing`, `logo-wall`, `regulatory-update`), and the
   obvious response — trim those manifest samples — would have been wrong. The harness pinned
-  `form: off`, which also strips the `.cell-stage` cell every stage-migrated component keys its
+  `form: off`, which also strips the `.cell-stage` cell every stage-migrated layout keys its
   layout off, so the suite was measuring an unstyled `display:block` stack: logo-wall's eight
-  marks at 547px where the real component tiles them into a 400px flex wall with 90px to spare
+  marks at 547px where the real layout tiles them into a 400px flex wall with 90px to spare
   (`form: on` → 0px over, measured). The samples were fine; the harness was blind. Fixed at the
   harness, with the slot matcher treating the Form cells as transparent. 265/265 pass, and the
   assertion now means what it says.

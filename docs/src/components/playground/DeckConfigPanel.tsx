@@ -218,7 +218,7 @@ export function DeckConfigPanel({
 			{/* Not `dark` as the example: color belongs to Color mode above, and a component name is
 			    refused outright, so the example names a modifier, which is what this key is for. */}
 			{show('class') && (
-				<TextField label={settingLabel('class')} hint="A modifier applied to every slide (e.g. no-note). Color lives in Color mode; a component name is ignored here." value={fm.class} placeholder="e.g. no-note" onCommit={(v) => apply('class', v)} />
+				<TextField label={settingLabel('class')} hint="A modifier applied to every slide (e.g. no-note). Color lives in Color mode; a layout name is ignored here." value={fm.class} placeholder="e.g. no-note" onCommit={(v) => apply('class', v)} />
 			)}
 			{show('lang') && <TextField label={settingLabel('lang')} hint="The deck’s document language tag" value={fm.lang} placeholder="e.g. en" onCommit={(v) => apply('lang', v)} />}
 		</>

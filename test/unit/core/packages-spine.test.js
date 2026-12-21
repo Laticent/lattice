@@ -40,7 +40,7 @@ describe('kinds', () => {
     assert.deepEqual(TYPES, ['palette', 'component', 'finish', 'motion', 'plugin']);
     for (const t of TYPES) assert.ok(KINDS[t].required.includes('manifest.json'), t);
   });
-  test('a transform.js is a component\'s one code role', () => {
+  test('a transform.js is a layout\'s one code role', () => {
     assert.deepEqual(KINDS.component.code, ['transform.js']);
   });
   test('a plugin\'s code roles are its grammar, its renderers, its browser half, its bake, its highlight grammar, its dispatch, its inline-code kinds, its services, its three draw-frame halves, its page in the host\'s locked page, its lint rules, its source hook, its check, its figure, its narrator and its editor grammar (plugin-system §4.1, inline-icons § 6a, first-party-plugins-in-the-sandbox §3.x, plugin-contract-hollywood §2, charts-one-plugin §7, meta-record §5.0, LPM §4.8-4.11)', () => {
@@ -51,7 +51,7 @@ describe('kinds', () => {
 });
 
 describe('readPackage — strict (the repo gate)', () => {
-  test('a well-formed component reads, with its assets and outputs set apart', () => {
+  test('a well-formed layout reads, with its assets and outputs set apart', () => {
     const r = readPackage(layoutFiles(), { type: 'component', folder: 'probe-card', strict: true });
     assert.equal(r.ok, true, r.errors.join('\n'));
     assert.equal(r.pkg.name, 'probe-card');
@@ -225,7 +225,7 @@ describe('the build walk and the identity gate', () => {
     return root;
   }
 
-  test('discovers themes and components through the spine, reading each strictly', () => {
+  test('discovers themes and layouts through the spine, reading each strictly', () => {
     const root = fixtureRepo();
     const found = discoverPackages({ root });
     assert.deepEqual(found.map((f) => [f.type, f.path, f.result.ok]), [
@@ -234,7 +234,7 @@ describe('the build walk and the identity gate', () => {
     ]);
   });
 
-  test('THE FAILING ARM: a renamed component folder fails checkPackageIdentity', () => {
+  test('THE FAILING ARM: a renamed layout folder fails checkPackageIdentity', () => {
     const root = fixtureRepo();
     const clean = [];
     checkPackageIdentity(clean, { root });
@@ -267,8 +267,8 @@ describe('the build walk and the identity gate', () => {
 
 describe('the committed index', () => {
   const committed = JSON.parse(fs.readFileSync(path.join(__dirname, '../../../lib/packages/packages.generated.json'), 'utf8'));
-  test('carries every shipped component, and flags exactly the ones with a transform as code', () => {
-    // Derived, not pinned: adding a component must not break this test, only a
+  test('carries every shipped layout, and flags exactly the ones with a transform as code', () => {
+    // Derived, not pinned: adding a layout must not break this test, only a
     // disagreement between the index and the tree should.
     const { loadAll } = require('../../../lib/layouts/index.js');
     assert.equal(committed.counts.component, loadAll().length);
@@ -358,7 +358,7 @@ describe('finish packages', () => {
   });
 });
 
-test('a folder of components that is not a known bucket fails the walk instead of vanishing', () => {
+test('a folder of layouts that is not a known bucket fails the walk instead of vanishing', () => {
   const os = require('node:os');
   const { listLayoutFolders } = require('../../../lib/packages/fs.js');
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-bucket-'));

@@ -9,7 +9,7 @@
  * findings".
  *
  * THE CORPUS SWEEP IS THE OTHER HALF, and it is what makes the gate honest rather
- * than merely strict. `gateCss` — the component gate — rejects all 33 shipped
+ * than merely strict. `gateCss` — the layout gate — rejects all 33 shipped
  * themes, so the cheap move (reuse it) would have produced a gate that was red on
  * every palette in the catalog before the author touched anything. Every shipped
  * theme passing, and the generated template passing on the FAIL-CLOSED default
@@ -156,7 +156,7 @@ describe('theme gate — the generated template', () => {
 describe('theme gate — the @import allowlist, reject case by reject case', () => {
   const gate = (imp, opts) => gateThemeCss(fullTheme().replace("@import 'lattice';", imp), opts);
   // Asserts on the theme-import rung specifically: a `url()` target also trips
-  // `css-url-remote` (the component gate's own remote-fetch scan, which this gate
+  // `css-url-remote` (the layout gate's own remote-fetch scan, which this gate
   // keeps), and a target that leaves the CSS unparseable — an unterminated string —
   // costs the conformance rung its root block. Both are correct; neither is what
   // these cases are pinning.
@@ -268,7 +268,7 @@ describe('theme gate — the @import allowlist, reject case by reject case', () 
   });
 });
 
-describe('theme gate — the safety rung the component gate contributes', () => {
+describe('theme gate — the safety rung the layout gate contributes', () => {
   const gate = extra => gateThemeCss(fullTheme(extra), { knownThemes: REGISTRY });
 
   test('a remote url() beacon is blocked', () => {

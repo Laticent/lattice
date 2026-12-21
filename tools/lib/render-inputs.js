@@ -34,7 +34,7 @@
  * WHICH FILES COUNT. Only what a render actually consumes: stylesheets and engine code
  * under `lib` and `palettes`, the renderer entry point, and the built bundle. Not theme
  * `.manifest.json`, not `*.docs.md`, not `palettes/palette-audit.pdf` — those change
- * without changing a pixel. And not a component's own `*.gallery.md`, which is that
+ * without changing a pixel. And not a layout's own `*.gallery.md`, which is that
  * PDF's deck source and is checked separately by the caller.
  *
  * WHAT IT STILL CANNOT DO. It cannot see a change that was committed WITHOUT rebuilding
@@ -64,7 +64,7 @@ const INPUT_DIRS = ['lib/', 'palettes/', 'dist/'];
 const INPUT_FILES = ['lattice.js'];
 const INPUT_EXT = new Set(['.css', '.js', '.mjs', '.cjs']);
 
-// A component's own gallery deck is not a shared input — the caller compares it
+// A layout's own gallery deck is not a shared input — the caller compares it
 // directly, and counting it here would mark every OTHER gallery stale alongside it.
 const isGalleryDeck = (p) => p.endsWith('.gallery.md');
 
@@ -156,7 +156,7 @@ function stalenessAgainstInputs(pdfPath, deckPath) {
   // freshness from the artifact being DIRTY, which only holds if nothing changed AFTER
   // the rebuild. So edit → build → edit again answers `fresh` while the artifact shows
   // the first edit. A HARD RULE #25 checker reproduced that loop on the showcase gallery,
-  // and it is reachable for the component and bucket gates too, where their PDFs have
+  // and it is reachable for the layout and bucket gates too, where their PDFs have
   // always been inside the query's reach.
   //
   // AN MTIME COMPARISON WAS TRIED HERE AND REVERTED, because it is unsound in both

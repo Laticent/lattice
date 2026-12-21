@@ -1,4 +1,4 @@
-// The Studio's component catalog payload — ONE builder, two consumers.
+// The Studio's layout catalog payload — ONE builder, two consumers.
 //
 // Built at BUILD TIME from the committed machine manifest (`dist/docs/layouts.json`)
 // and trimmed to what the Studio actually needs: the insert palette, the Lattice primer,
@@ -21,7 +21,7 @@ import { join } from 'node:path';
 import { pickGrammarVariants } from './mastro-knowledge.js';
 
 /**
- * The trimmed component catalog, or [] when the manifest cannot be read.
+ * The trimmed layout catalog, or [] when the manifest cannot be read.
  *
  * `root` is the REPO root. It defaults to the docs-site case (cwd is `docs/`
  * under `astro build`), which is why the default walks one level up. It is a
@@ -102,7 +102,7 @@ export function buildStudioCatalog(root = join(process.cwd(), '..')) {
 				// off it via `densityOf`; without it those findings vanish from the assessment.
 				...(c.density ? { density: c.density } : {}),
 				skeleton: String(c.skeleton || ''),
-				// Per-component validity data for the per-slide drawer: which variants / family
+				// Per-layout validity data for the per-slide drawer: which variants / family
 				// modifiers / axes this layout accepts, so the drawer only offers controls that
 				// resolve at render time (never a disabled graveyard).
 				variants: Array.isArray(c.variants) ? c.variants : [],

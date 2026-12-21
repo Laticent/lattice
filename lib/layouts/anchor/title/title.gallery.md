@@ -32,7 +32,7 @@ One heading, an eyebrow, one line of context — centered, chrome-free, quickly 
 
 `Six stages, six colors`
 
-The title echoes the same six-step story the deck's own components carry.
+The title echoes the same six-step story the deck's own layouts carry.
 
 
 ---
@@ -131,7 +131,7 @@ A poster headline, heavy, tight and set left.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `divider` — mid-deck section breaks — same dark-bookend chrome
 - `closing` — the final slide — closes the bookend pair

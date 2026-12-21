@@ -8,9 +8,9 @@
  *
  *   PHOTO      `asset:pic` resolves to the file's photo, and the PDF holds that JPEG's own bytes
  *   THEME      a theme carried in the file renders, and wins over an installed theme of the same name
- *   INSTALLED  a component the user installed still renders when the input is a `.lattice` (the file's own
+ *   INSTALLED  a layout the user installed still renders when the input is a `.lattice` (the file's own
  *              packages are searched first, the user's store after; nothing is linked)
- *   CODE       a code component carried in the file fails the render without consent, naming it, and renders
+ *   CODE       a code layout carried in the file fails the render without consent, naming it, and renders
  *              with `--trust`; nothing is written to the trust store or the package store
  *   PLUGINS    `lattice-plugins.json` is looked up from the `.lattice`'s own folder, not the private folder
  *   REFUSED    bytes that are not a deck or a zip are refused at once, never parsed as Markdown; a zip that is
@@ -56,7 +56,7 @@ const compFiles = (name, css) => ({
   [`${name}.styles.css`]: css,
   [`${name}.gallery.md`]: `<!-- @meta{class=${name}} -->\n\n## ${name}\n`,
 });
-/** A third-party code component: its transform marks the slide it draws, and nothing else. */
+/** A third-party code layout: its transform marks the slide it draws, and nothing else. */
 const codeFiles = {
   'ticker.manifest.json': JSON.stringify({ name: 'ticker', type: 'component', format: 1, facts: 1 }),
   'ticker.styles.css': 'section.ticker-drawn h2 { color: var(--accent); }\n',
@@ -111,7 +111,7 @@ for (const [label, bin] of CLIS) {
       assert.deepEqual(filesUnder(home), before, 'the installed store is unchanged');
     });
 
-    test('a component the user installed still renders when the input is a .lattice', { timeout: TIMEOUT }, async () => {
+    test('a layout the user installed still renders when the input is a .lattice', { timeout: TIMEOUT }, async () => {
       const dir = tmp('installed');
       const home = tmp('home');
       const comp = path.join(home, 'packages', 'component', 'probe-box');
@@ -122,13 +122,13 @@ for (const [label, bin] of CLIS) {
       const r = cli([file, out], home);
       assert.equal(r.status, 0, r.stderr);
       assert.match(r.stdout, /layouts: probe-box \(installed packages\)/);
-      assert.match(fs.readFileSync(out, 'utf8'), /section\.probe-box \{ outline: 7px solid var\(--accent\); \}/, 'the installed component is embedded');
+      assert.match(fs.readFileSync(out, 'utf8'), /section\.probe-box \{ outline: 7px solid var\(--accent\); \}/, 'the installed layout is embedded');
     });
 
     test("a .lattice's package that does not read is refused with its reason, and never falls back to an installed one", { timeout: TIMEOUT }, async () => {
       const dir = tmp('broken');
       const home = tmp('home');
-      // A working installed component and theme, under the names the file's broken copies take.
+      // A working installed layout and theme, under the names the file's broken copies take.
       const comp = path.join(home, 'packages', 'component', 'probe-box');
       fs.mkdirSync(comp, { recursive: true });
       for (const [f, b] of Object.entries(compFiles('probe-box', 'section.probe-box { outline: 7px solid #111111; }'))) fs.writeFileSync(path.join(comp, f), b);
@@ -151,7 +151,7 @@ for (const [label, bin] of CLIS) {
       assert.doesNotMatch(t.stderr, /so its copy is used/);
     });
 
-    test('a code component in the file fails without consent and renders with --trust, writing nothing', { timeout: TIMEOUT }, async () => {
+    test('a code layout in the file fails without consent and renders with --trust, writing nothing', { timeout: TIMEOUT }, async () => {
       const dir = tmp('code');
       const home = tmp('home');
       const file = await writeLattice(dir, { source: '---\npalette: indaco\n---\n\n<!-- @meta{class=ticker} -->\n\n## Stamped\n', packages: [{ type: 'component', name: 'ticker', files: codeFiles }] });

@@ -4,7 +4,7 @@
  *
  * Eight themes (ardesia, atelier, brina, burgundy, crepuscolo, laguna, magnolia, mustard) set the dark
  * arm of `--accent-soft` to exactly the dark `--bg`, so every layout that fills a panel with it (the kpi
- * hero, split-panel, cards; 12 components) lost the panel in dark. The owner saw it on the Studio's
+ * hero, split-panel, cards; 12 layouts) lost the panel in dark. The owner saw it on the Studio's
  * board-review sample deck (#3893) and chose to fix the eight themes, not the kpi alone.
  *
  * Floors: the panel is at least 1.10:1 off `--bg` (the healthy themes measured 1.14 to 1.50 when this

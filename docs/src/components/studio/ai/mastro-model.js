@@ -965,7 +965,7 @@ function embeddingsBackend() {
     // that fires no `onerror`): without it the awaiting caller — including
     // dedupLayouts in the generate hot path — would hang forever. On timeout we
     // resolve null so the caller falls back to its lexical ranker. Generous enough
-    // that a live (even slow-phone) bge-small embed of a component catalog never
+    // that a live (even slow-phone) bge-small embed of a layout catalog never
     // trips it; short enough that a dead worker can't stall generation.
     embed(list) {
       if (!worker || !isReady) return Promise.resolve(null);

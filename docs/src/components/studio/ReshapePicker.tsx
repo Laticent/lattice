@@ -17,7 +17,7 @@ import { applyVariant, layoutLooks, type VariantAxis, variantActive, variantNoop
 export function ReshapePicker({ chunk, variants, axes, variantAxes, variantRequires, options, frontMatter, paletteOverride, extraTheme, modeOverride, extraCss, onReshape, compact, disabled, 'data-out': out, open: openProp, onOpenChange, anchor }: {
 	/** The current slide's source chunk. */
 	chunk: string;
-	/** The current component's variant tokens (its offered looks). */
+	/** The current layout's variant tokens (its offered looks). */
 	variants: string[];
 	/** Exclusive-axis groups (from lintVocab) — decides replace-vs-stack. */
 	axes: Record<string, readonly string[]>;

@@ -106,7 +106,7 @@ Items with state markers — done, partial, failed, unknown, to do, skipped.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `list` — items have no state — just bullets
 - `list-tabular` — rows need a label-plus-description structure, not state

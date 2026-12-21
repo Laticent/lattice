@@ -204,17 +204,17 @@ describe('resolve-spectrum — CARD CSS contract (base.accent-finish.css)', () =
   });
 
   // Rot-guard (adversarial-review): the card-rail covered-component set is HARDCODED in the CSS.
-  // Lock it so adding/removing a component is a deliberate, reviewed edit — a silent drift (a new
-  // card component that gets no rail, or a removed one) fails here. If you intentionally change
+  // Lock it so adding/removing a layout is a deliberate, reviewed edit — a silent drift (a new
+  // card layout that gets no rail, or a removed one) fails here. If you intentionally change
   // the set, update this list in the same commit and say why in the PR.
   test('spectrum-card covered-component set is locked (extend deliberately, not by accident)', () => {
-    // The paint rule (the one carrying `.cell-stage`) names each covered component.
+    // The paint rule (the one carrying `.cell-stage`) names each covered layout.
     const paint = block.slice(block.indexOf('.cell-stage'));
     const covered = new Set([...paint.matchAll(/\)\.([a-z-]+) >/g)].map((m) => m[1]));
     // cards-grid/cards-stack are matched via `:is(.cards-grid, .cards-stack)`, add them explicitly.
     for (const c of ['cards-grid', 'cards-stack']) covered.add(c);
     assert.deepEqual([...covered].sort(), ['cards-grid', 'cards-stack', 'pricing', 'stats', 'verdict-grid'],
-      'the spectrum-card rail covers exactly these card components — update this list AND the docs if you change the CSS');
+      'the spectrum-card rail covers exactly these card layouts — update this list AND the docs if you change the CSS');
   });
 });
 

@@ -728,7 +728,7 @@ describe('deck-profiles: declared-only resolution', () => {
 
   // Inference was removed after measuring that it fired on 46 decks, made 40 WORSE than
   // abstaining and 0 better, and that 21 of its 46 firings were on feature-demo decks.
-  test('there is no inference — a genre is never guessed from component vocabulary', () => {
+  test('there is no inference — a genre is never guessed from layout vocabulary', () => {
     const profiles = require('../../../lib/authoring/deck-profiles');
     assert.equal(profiles.inferProfile, undefined, 'inference must stay removed');
     const quoteAndMetric = `${FM}<!-- @meta{layout=quote} -->\n\n## A voice\n\n> x\n\n---\n\n<!-- @meta{layout=kpi} -->\n\n## It grew\n\n1. 9%\n`;
@@ -831,7 +831,7 @@ describe('review-core: prose-density budgets (2026-06-30)', () => {
     assert.equal(ruleOf(f, 'density-overflow'), undefined);
   });
 
-  test('costs nothing for a component with no density block', () => {
+  test('costs nothing for a layout with no density block', () => {
     const deck = `${FM}<!-- @meta{layout=content} -->\n\n## Title.\n\n- ${'word '.repeat(40)}\n`;
     const f = reviewText(deck, { bucketOf, densityOf });
     assert.equal(ruleOf(f, 'density-overflow'), undefined);

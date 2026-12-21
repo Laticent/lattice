@@ -206,7 +206,7 @@ dagre cannot wrap, so a wrapped layout competes with it and wins only by a clear
 
 ## The same chart on a dark canvas.
 
-Status tiles use the pill's stops, so every state name clears 4.5:1 on every theme.
+Status tiles use the pill's stops, so every state name clears 4.5:1 on every palette.
 
 - Draft `start`
   - -submit-> Submitted

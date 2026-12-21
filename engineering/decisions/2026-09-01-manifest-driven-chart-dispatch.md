@@ -154,7 +154,7 @@ copy. It asserts the figure appears, that the chart-frame wrap found it, and tha
 shipped one names no chart layout at all, which is what makes the claim durable
 rather than true-by-luck on this one drop.
 
-The copy is not fastidiousness: the drop has to be a real, valid component for
+The copy is not fastidiousness: the drop has to be a real, valid layout for
 `loadAll` to see it, which means every other test file in the run would see it too
 and hold it to docs, gallery and catalog contracts a fixture cannot meet.
 
@@ -223,7 +223,7 @@ So the ADR stays `status: proposed`. Its `kind` / `trigger` / `order` / `parity`
 
 **The field is `kernel`, not `render`.** The ADR calls this block `render`; that name
 was taken in 2026-07 by the render-NATURE enum (`svg` | `hybrid` | `html`), and
-`transform` by the unwired component transform DSL. `kernel` is what this repo
+`transform` by the unwired layout transform DSL. `kernel` is what this repo
 already calls these modules.
 
 **Chart bucket only.** The generated registry addresses a kernel as

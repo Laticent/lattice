@@ -432,7 +432,7 @@ lattice deck.md board.pdf --lens brief
 - `docs/src/components/studio/lens-archetypes.ts` — the archetype catalog (and each
   view's `kind`).
 - `docs/src/components/studio/lens-containment.test.ts` — proves the rungs/cuts
-  split against the real suggester and the real component catalog, and that the
+  split against the real suggester and the real layout catalog, and that the
   declared kinds match it.
 - `engineering/decisions/2026-07-13-lente-reader-lenses.md` — the full design
   rationale (note: its "not started" status line is stale — the feature ships).

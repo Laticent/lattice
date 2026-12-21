@@ -2,17 +2,17 @@
 status: proposed
 summary: >
   The Studio already ships a code editor — CodeMirror 6 (`CodeField`), and the
-  component faculty already gives you CSS + skeleton + a Fields ⇄ manifest-JSON
-  toggle. What theme and finish lack is not an editor but a decision about which
+  layout faculty already gives you CSS + skeleton + a Fields ⇄ manifest-JSON
+  toggle. What palette and finish lack is not an editor but a decision about which
   artifact is the MODEL: their CSS is generated, so hand-editing it forks away
   from the pickers that generated it. The rule adopted here — be isomorphic where
   the two representations can round-trip, and validate where they can't — splits
-  the three faculties three ways. A first draft claimed theme CSS ⇄ a flat token
+  the three faculties three ways. A first draft claimed palette CSS ⇄ a flat token
   map was already isomorphic; the adversarial trio refuted that against the
-  shipped corpus, so the theme model is specified here as a total, ordered,
+  shipped corpus, so the palette model is specified here as a total, ordered,
   selector-aware declaration record, and `serializeTheme` needs producer changes
   before any of it works.
-tags: [studio, authoring, theme, finish, component, css, validation]
+tags: [studio, authoring, palette, finish, layout, css, validation]
 ---
 
 # Hand-editing a generated asset (2026-08-25)
@@ -26,8 +26,8 @@ these are what the corpus actually says. Everything else here held.
 
 | This note says | Measured | Where |
 |---|---|---|
-| `serializeTheme` needs a **`:root:root` status-trio mirror** | **Dead — and now a gate failure.** #1826 landed after this note and retired the duplicates; `checkStatusTrioParity` no longer exists. Its replacement `checkPackedRootReach` fails a custom property declared at BOTH `:root` and `:root:root`: **3 errors per theme with the mirror, 0 without.** One producer change, not two | `tools/check-ownership.js:1523`, `2026-08-24-status-trio-single-root.md` |
-| Precondition 5 — Studio themes "could not be graduated without failing `build:check`" | **False now.** A generated theme runs `checkPackedRootReach` clean. Plain `:root` is exactly right post-#1527 | measured on `serializeTheme` output |
+| `serializeTheme` needs a **`:root:root` status-trio mirror** | **Dead — and now a gate failure.** #1826 landed after this note and retired the duplicates; `checkStatusTrioParity` no longer exists. Its replacement `checkPackedRootReach` fails a custom property declared at BOTH `:root` and `:root:root`: **3 errors per palette with the mirror, 0 without.** One producer change, not two | `tools/check-ownership.js:1523`, `2026-08-24-status-trio-single-root.md` |
+| Precondition 5 — Studio palettes "could not be graduated without failing `build:check`" | **False now.** A generated palette runs `checkPackedRootReach` clean. Plain `:root` is exactly right post-#1527 | measured on `serializeTheme` output |
 | **47** distinct non-contract custom properties | **48** | `themeRecordView` over `palettes/` |
 | **15 of 32** declare one inside a root block | **19 of 32** — all at plain `:root`. The four `a11y-*` variants were missed; they carry `--hljs-params` / `--hljs-tag` | ” |
 | `@import` is the whole token content of **18 of 32** | **13 of 32** — the `*-dark` wrappers only. 18 is `32 importers − 14 self-contained`, and that subtraction double-counts: the four `a11y-*` variants both import *and* declare 19 tokens of their own | ” |
@@ -53,12 +53,12 @@ non-root rules (`a11y-base`, `concrete`, `onyx`). *(The note's "the 13 `*-dark`
 wrappers are rejected by `css-import` alone" was true only because of the walker
 bug above: with it fixed they carry one `scope` finding each, for their one
 `:root` block. The claim it was standing on — that no `gateCss` rule is reusable
-as-is for a theme — is unaffected and in fact stronger.)*
+as-is for a palette — is unaffected and in fact stronger.)*
 
 ### What the gate found in the gate it was built on
 
 Three defects in `lib/layout/gate.js`, all fixed in the same change because the
-theme gate composes on them. Each was found by building the rung, not by
+palette gate composes on them. Each was found by building the rung, not by
 reviewing the file:
 
 1. **The comment strip was a live bypass.** Every scanner there blanked comments
@@ -77,7 +77,7 @@ reviewing the file:
 3. **`partScoped` counted a `.name` inside a quoted attribute value as scoping.**
    `ul[data-state="} section.x "]` scopes nothing and claimed to scope to `.x`.
 
-The theme gate's own first cut then reproduced the class one level up: it judged
+The palette gate's own first cut then reproduced the class one level up: it judged
 a **decoded** import target against a **re-derived** name grammar, so
 `@import '\61 rdesia'` and `@IMPORT 'ardesia'` both passed while the engine
 resolver — raw bytes, case-sensitive — left them in the sheet for `hoistImports`
@@ -102,7 +102,7 @@ position.
 for every producer rather than for the Studio alone. Two things about it are worth
 keeping:
 
-- **The reproduction, confirmed before the fix.** A theme carrying
+- **The reproduction, confirmed before the fix.** A palette carrying
   `@import 'ghost-theme';` composed to a sheet whose literal first line was
   `@import 'ghost-theme';`. Pinned in `test/unit/engine/hoist-dangling-import.test.js`,
   which fails 7 of its 11 cases against the pre-fix engine.
@@ -131,19 +131,19 @@ keeping:
   cost 651 ms and 141 MB — on a path the live preview re-runs per keystroke.
   `lib/core/css-scan.js` caps the same class of input at `MAX_IMPORT_STATEMENT`;
   calling its decoder primitive directly walked around that cap. A target longer
-  than a theme name is not one, so it hoists without being decoded (5.5 ms).
+  than a palette name is not one, so it hoists without being decoded (5.5 ms).
 
 Scope stayed narrow on purpose: it drops a dangling NAME and does not judge a real
-URL. `@import url(…)` and quoted paths hoist exactly as before, because a theme
+URL. `@import url(…)` and quoted paths hoist exactly as before, because a palette
 author may legitimately want one and the engine is not the security boundary for
-it — `lib/palette/gate.js` is, and it rejects both outright for hand-edited theme
-CSS. Measured: all 32 shipped themes compose byte-identically across the change
-(SHA-256 over `cssFor(name, size)` for every theme at two sizes).
+it — `lib/palette/gate.js` is, and it rejects both outright for hand-edited palette
+CSS. Measured: all 32 shipped palettes compose byte-identically across the change
+(SHA-256 over `cssFor(name, size)` for every palette at two sizes).
 
 ## The ask
 
-> "Whether we want direct css editing for themes, css and manifest for
-> components, css editing for finish … we should allow power users to do hand
+> "Whether we want direct css editing for palettes, css and manifest for
+> layouts, css editing for finish … we should allow power users to do hand
 > editing. I don't think our current design is suited for that. We have a rich
 > point and click editor with preview today but we are missing a code editor."
 
@@ -155,13 +155,13 @@ editor problem.
 `docs/src/components/studio/CodeField.tsx` is a CodeMirror 6 field — syntax
 highlighting, line numbers, `css` / `markdown` / `json` languages, optional
 schema-aware autocomplete, and a `<textarea>` fallback under jsdom. It shares
-the deck editor's visual theme (`editor-theme.ts`).
+the deck editor's visual palette (`editor-theme.ts`).
 
-The **component** faculty already uses it three times over:
+The **layout** faculty already uses it three times over:
 
 | Surface | Where | Language |
 |---|---|---|
-| Component CSS | `LayoutStudio.tsx:94` | `css` |
+| Layout CSS | `LayoutStudio.tsx:94` | `css` |
 | Skeleton | `LayoutStudio.tsx:98` | `markdown` |
 | Manifest JSON | `Fabricate.tsx:984` | `json`, with `manifestJsonCompletion` |
 
@@ -173,17 +173,17 @@ CSS out of the preview frame — the decision is commented at
 `LayoutStudio.tsx:82-87` and the mechanism is one line, `extraCss={cssBlocked ?
 '' : css}` at `LayoutStudio.tsx:126`.
 
-So the component faculty is already the thing being asked for. Theme and finish
+So the layout faculty is already the thing being asked for. Palette and finish
 have no code surface at all.
 
-## Why theme and finish are not just "add a `CodeField`"
+## Why palette and finish are not just "add a `CodeField`"
 
 The axis that matters is **whether the code IS the model or an OUTPUT of it.**
 
 | Faculty | The model | The CSS | Inverse |
 |---|---|---|---|
-| **Component** | the CSS + skeleton + manifest, authored directly | authored | not needed — the code *is* the model |
-| **Theme** | 10 essentials + per-token `overrides` + a `rampStrategy` | `serializeTheme(deriveTheme(…))` — **107 declarations / 153 lines** | **none exists** |
+| **Layout** | the CSS + skeleton + manifest, authored directly | authored | not needed — the code *is* the model |
+| **Palette** | 10 essentials + per-token `overrides` + a `rampStrategy` | `serializeTheme(deriveTheme(…))` — **107 declarations / 153 lines** | **none exists** |
 | **Finish** | a `FinishRecipe` object | `generateFinishCss(slug, recipe)` | **none exists** |
 
 *(A hand-authored palette runs larger — `onyx.css` is 167 custom properties
@@ -219,9 +219,9 @@ one-way generation honest and put a validator on the hand-written side.
 Applied to the three faculties, the rule does not give one answer — it gives
 three, and each is a measurement, not a preference.
 
-## Theme — the model is a total, ordered, selector-aware declaration record
+## Palette — the model is a total, ordered, selector-aware declaration record
 
-**A first draft of this note claimed theme CSS ⇄ a flat token map was already
+**A first draft of this note claimed palette CSS ⇄ a flat token map was already
 isomorphic, and that no producer change was needed. Both were wrong.** The
 adversarial trio (HARD RULE #25) refuted it against the shipped corpus; the
 measurements are below, because they are what constrains the design.
@@ -239,8 +239,8 @@ Measured over `palettes/`:
 |---|---|
 | `REQUIRED_TOKENS` names (what the emitter can write) | **107** |
 | distinct custom properties in `palettes/` outside that list | ~~47~~ → **48** |
-| themes declaring ≥1 of them | **19 of 32** |
-| themes declaring ≥1 *inside a root block* (what a parser eats) | ~~15~~ → **19 of 32** |
+| palettes declaring ≥1 of them | **19 of 32** |
+| palettes declaring ≥1 *inside a root block* (what a parser eats) | ~~15~~ → **19 of 32** |
 
 The dropped names are not decoration: `--chart-catN-ink` ×8, the `--diagram-*`
 state family, `--cat-N-texture` ×12 (the categorical texture channel,
@@ -275,7 +275,7 @@ no longer exists. The argument survives on a narrower case that still ships:
 The record is keyed by (selector, name) so the shape is representable at all.)*
 
 **`color-scheme` is not a token.** It appears under a root selector in **28 of 32**
-themes. `palettes/ardesia-dark.css` is, in its entirety:
+palettes. `palettes/ardesia-dark.css` is, in its entirety:
 
 ```css
 @import 'ardesia';
@@ -286,10 +286,10 @@ themes. `palettes/ardesia-dark.css` is, in its entirety:
 Under "declarations under a root-ish selector → the token map", `color-scheme:
 dark` enters the map, is not a `REQUIRED_TOKEN`, is dropped on the way out, and
 `serializeTheme` hard-codes `:where(:root) { color-scheme: light; }` in its
-place. **Open a dark theme in the CSS view, save, and it is a light theme.**
+place. **Open a dark palette in the CSS view, save, and it is a light palette.**
 
-**`@import` carries inheritance.** It appears in **32 of 32** themes, and in
-~~18~~ **13 of 32** it is the theme's entire token content — the `*-dark`
+**`@import` carries inheritance.** It appears in **32 of 32** palettes, and in
+~~18~~ **13 of 32** it is the palette's entire token content — the `*-dark`
 wrappers. *(The `a11y-*` variants were counted here and should not have been:
 they import `a11y-base` AND declare 19 tokens of their own, the status trio moved
 off the red-green axis being the one thing that differs per CVD type.)* A parser
@@ -313,7 +313,7 @@ phantom missing tokens as errors against a file that is correct.
 needs an **extras emitter** for unrecognized names before any of this works.
 *(This paragraph called for a second producer change, a `:root:root` mirror for
 the status trio. See the correction at the top: #1826 landed after this note and
-made that mirror a gate failure. The extras block is additive, so a theme
+made that mirror a gate failure. The extras block is additive, so a palette
 carrying no extras keeps its exact byte layout.)*
 
 The tail (bucket 4) remains the escape hatch for a rule the token model can't
@@ -331,7 +331,7 @@ realized. `Fabricate.tsx:470` — the only production caller of `saveStudioTheme
 passes `{name, label, essentials, css}` and **never passes `overrides` or
 `rampStrategy`**, though `saveStudioTheme` (`theme-library.ts:81`) and
 `themeAsset` (`serialize.js:143`) both accept them and the latter's docblock
-promises a saved theme reloads as itself. `asset-bundle.ts`'s `ThemeItem` has no
+promises a saved palette reloads as itself. `asset-bundle.ts`'s `ThemeItem` has no
 field for them at all. What every consumer actually renders is `text`
 (`StudioShell.tsx` `extraTheme = {name, css}`). Essentials are already advisory.
 
@@ -339,35 +339,35 @@ Two consequences the design owes:
 
 - **Four surfaces read `essentials` back** and start lying after a hand edit: the
   Library card's swatch row (`Library.tsx:99-103` — it *is*
-  `Object.values(essentials)`), the theme picker dot (`StudioShell.tsx:1804`,
+  `Object.values(essentials)`), the palette picker dot (`StudioShell.tsx:1804`,
   `:3169`), `StudioDrawer.tsx:439`, and the `lattice-asset/1` zip manifest. Derive
   those from the record's `--accent`, and decide whether the zip's `essentials`
   field becomes advisory or deprecated — that is a compatibility surface.
 - **The AI path is a silent overwrite.** `architect.ts:510-551` returns
   `{essentials, rampStrategy, tokens}` and `Fabricate.tsx:313-343` `runDescribe`
   sets core + ramp and clears overrides. Running "describe a look" on a
-  hand-edited theme destroys the record exactly as "re-derive from essentials"
+  hand-edited palette destroys the record exactly as "re-derive from essentials"
   would, but reached from a text box rather than a button that announces itself.
   Both need the same explicit-overwrite affordance. The same shape applies to the
-  component faculty's `runDescribeComponent`.
+  layout faculty's `runDescribeComponent`.
 
-## Component — nothing to reconcile
+## Layout — nothing to reconcile
 
 The CSS is arbitrary by design; the author owns it. The model here is *edit the
 CSS, preview the result*, which is exactly what ships. The isomorphism that
 applies is the one already built: Fields ⇄ manifest JSON.
 
-What the component path contributes to this note is the **validation** half of
+What the layout path contributes to this note is the **validation** half of
 the rule, already working: `gateCss` (`lib/layout/gate.js:461`) runs `no-hex`,
 selector `scope`, `findCssExfil`, `no-margin` (HARD RULE #20) and `fs-token`
 (HARD RULE #4) live against the editor.
 
 **The trap for whoever implements this: no `gateCss` rule is reusable as-is for a
-theme.** Measured: `gateCss` rejects **all 32** shipped themes, but not for one
+palette.** Measured: `gateCss` rejects **all 32** shipped palettes, but not for one
 reason. For the 19 full palettes it is `no-hex` (118–200 findings each) and
-`scope` (6–39 each) — a theme *is* hex literals at `:root`. For the 13 `*-dark`
+`scope` (6–39 each) — a palette *is* hex literals at `:root`. For the 13 `*-dark`
 wrappers neither rule fires; they are rejected by `css-import` alone. Compose the
-theme gate from the individual `find*` primitives (all exported from
+palette gate from the individual `find*` primitives (all exported from
 `lib/layout/gate.js`) — never by calling `gateCss`.
 
 ## Finish — recipe ⇄ JSON is isomorphic; recipe → CSS is not
@@ -426,7 +426,7 @@ notes from building it:
   nothing, which is a claim only a real browser can carry — under jsdom `CodeField`
   renders its `<textarea>` fallback and neither switch is exercised.
 - **The reasoning is restated at the call site**, not just cited. Someone reading
-  `FinishStudio.tsx` and wondering why this one view is not editable when the theme
+  `FinishStudio.tsx` and wondering why this one view is not editable when the palette
   faculty's is should not have to find this note to learn that the answer is a
   property of the artifact.
 
@@ -434,12 +434,12 @@ notes from building it:
 
 Every code surface opens on a **template**, never an empty box:
 
-- **Theme** — every `REQUIRED_TOKENS` name present in `serializeTheme`'s section
-  order, at plain `:root` and nowhere else, so the template is a theme that would
+- **Palette** — every `REQUIRED_TOKENS` name present in `serializeTheme`'s section
+  order, at plain `:root` and nowhere else, so the template is a palette that would
   pass `checkPackedRootReach` if it were graduated to `palettes/`. *(This called for
   a `:root:root` mirror; adding one is what would now fail the gate — see the
   correction at the top.)*
-- **Component** — ships already (`STARTER_CSS` / `STARTER_SKELETON` /
+- **Layout** — ships already (`STARTER_CSS` / `STARTER_SKELETON` /
   `STARTER_META`).
 - **Finish** — `coerceRecipe(DEFAULT_RECIPE)`, not `DEFAULT_RECIPE`: coercion adds
   `wash.x/y/spread` and `mark.x/y/scale/angle`, so the raw constant mutates on the
@@ -453,11 +453,11 @@ is only fair if the author was handed the full list to begin with.
 
 | Surface | Validates against | Blocking? |
 |---|---|---|
-| Theme CSS | `REQUIRED_TOKENS` conformance — **only for a self-contained theme**; a theme composing via `@import` inherits and must not be indicted | error |
-| Theme CSS | `auditBoth` AA in both modes — **with the blindness below surfaced** | warning |
-| Theme CSS | `findCssExfil` **minus `css-import`**, plus the theme-import allowlist below | **blocking** — pause the CSS out of the preview, the `LayoutStudio.tsx:126` pattern |
-| Theme CSS | ~~`checkStatusTrioParity`'s pairing rule~~ — **struck**; the gate is retired. Its replacement `checkPackedRootReach` inverts it: a custom property above plain `:root` is dead weight or inert | error |
-| Component CSS | `gateCss` — unchanged | error / warning as today |
+| Palette CSS | `REQUIRED_TOKENS` conformance — **only for a self-contained palette**; a palette composing via `@import` inherits and must not be indicted | error |
+| Palette CSS | `auditBoth` AA in both modes — **with the blindness below surfaced** | warning |
+| Palette CSS | `findCssExfil` **minus `css-import`**, plus the theme-import allowlist below | **blocking** — pause the CSS out of the preview, the `LayoutStudio.tsx:126` pattern |
+| Palette CSS | ~~`checkStatusTrioParity`'s pairing rule~~ — **struck**; the gate is retired. Its replacement `checkPackedRootReach` inverts it: a custom property above plain `:root` is dead weight or inert | error |
+| Layout CSS | `gateCss` — unchanged | error / warning as today |
 | Finish JSON | `coerceRecipe` + a clamp/drop report | normalizes; report what changed |
 | Any CSS → preview frame | `sanitizeStyleText` (HARD RULE #22) | neutralizes `</style`; it is **not** a CSS sanitizer and blocks nothing on its own |
 
@@ -465,20 +465,20 @@ is only fair if the author was handed the full list to begin with.
 
 `CSS_EXFIL_RULES[0]` (`lib/layout/gate.js:69`) bans `@import` unconditionally, and
 `findCssExfil(serializeTheme(deriveTheme(…)))` returns `css-import` at line 14 —
-**the theme template trips the blocking rung.** The obvious fix is to drop the
-rule for themes. That opens a live channel: `hoistImports`
+**the palette template trips the blocking rung.** The obvious fix is to drop the
+rule for palettes. That opens a live channel: `hoistImports`
 (`lib/engine/css.js:216-233`) *deliberately* hoists `@import url(…)` to the top of
 the composed sheet so it survives the "@import must be first" rule, and
 `prunePlayerCss` (`lib/export/player-prune.js:129`) always keeps `@import` into a
 downloaded player.
 
-What makes a hoisted remote import inert today is that theme CSS is never first
+What makes a hoisted remote import inert today is that palette CSS is never first
 in the `<style>` — `single-slide-render.ts:611-635` and `deck-preview.js:325`
 both prepend rules — so CSS ignores the import. That is an **accident of
 concatenation order**, gated by nothing, one refactor from being false, in a
 frame holding the user's BYOK key (HARD RULE #24).
 
-So the theme gate allows **a bare quoted import of a registered theme name**
+So the palette gate allows **a bare quoted import of a registered palette name**
 (the `THEME_IMPORT_RE` / `THEME_NAME_IMPORT_RE` grammar at `lib/engine/css.js:51`,
 `lib/engine/themes.js:45`) and **rejects `@import url(…)` and any other target
 outright**. Write it as an allowlist, not a relaxation.
@@ -492,7 +492,7 @@ returns **`ok: true`**. The pickers only ever emit hex, so this was never
 load-bearing — but hand-editing is exactly where `oklch()` / `color-mix()` /
 `rgb()` / `#RRGGBBAA` arrive. Either normalize parsed values to hex before
 auditing, or surface `skipped` as a first-class "could not be checked" finding.
-Silently reporting a clean bill of health on an unreadable theme is the one
+Silently reporting a clean bill of health on an unreadable palette is the one
 outcome not available.
 
 ### A css-tree parser would be an ungated re-wrap sink
@@ -505,7 +505,7 @@ back into a live terminator, and `palettes/a11y-base.css:234-241` is exactly the
 `prunePlayer(Css|FontFaces)\s*\(`, so a new `csstree.generate()` site matches
 nothing and the gate stays green. The parser owes `sanitizeStyleText` at the
 re-wrap **and** an entry in that gate's discovery. css-tree also drops comments by
-default, which would eat the theme header and the a11y docblocks.
+default, which would eat the palette header and the a11y docblocks.
 
 ## Preconditions — things that must be true before this is buildable
 
@@ -514,7 +514,7 @@ log them), but the design rests on them:
 
 1. **`overrides` / `rampStrategy` are never persisted by any production caller**
    (`Fabricate.tsx:470`, `Library.tsx:295`, `workspace-backup.ts:129` all omit
-   them; only a unit test passes them). So no theme in any user's library today
+   them; only a unit test passes them). So no palette in any user's library today
    can be faithfully re-derived, and "re-derive from essentials" is a destructive
    button on records that cannot honor it.
 2. **The zip format cannot carry them** — `ThemeItem` / `ParsedTheme`
@@ -528,27 +528,27 @@ log them), but the design rests on them:
    none; `DB_VERSION` versions the database, not the record. Changing what a
    `kind:'theme'` record *means* is an unversioned reinterpretation of data
    already in users' browsers.
-5. ~~**Studio-generated themes already ship an export-inert status trio**~~ —
+5. ~~**Studio-generated palettes already ship an export-inert status trio**~~ —
    **struck, and it was false when written.** Measured: a `serializeTheme` output
    runs `checkPackedRootReach` clean, and adding the `:root:root` mirror this note
-   asked for is what produces errors (3 per theme). Since #1527 flipped the export
+   asked for is what produces errors (3 per palette). Since #1527 flipped the export
    concat, plain `:root` reaches every render path.
 
 ## What this does not do
 
 - **Motion / Anima is out of scope** (the maintainer's call, and #1678 has to
   give scenes a Library shelf first).
-- **It does not make a hand-edited theme reproducible from its essentials.** That
+- **It does not make a hand-edited palette reproducible from its essentials.** That
   is the point, not an oversight — see the generator/model split above.
 - **It does not add a raw-CSS path for finishes.** If that is wanted later, it
   should arrive as an explicit detach with a revert, on top of the version
   history #1839 specifies — not as a silently forking editor.
-- ~~**It does not gate the zip import path.**~~ **DONE (2026-08-25).** A theme
+- ~~**It does not gate the zip import path.**~~ **DONE (2026-08-25).** A palette
   imported from a `.zip` reached `extraTheme` with no CSS gate at all, and a shared
   `.zip` is the one path where the author and the victim are different people. The
-  refusal is per item, on the import, and it covers the **component** arm of the same
-  bundle too — that was ungated while the theme arm was not, which is the same hole in
-  the same file: hostile component CSS reaches the same preview `<style>` and every
+  refusal is per item, on the import, and it covers the **layout** arm of the same
+  bundle too — that was ungated while the palette arm was not, which is the same hole in
+  the same file: hostile layout CSS reaches the same preview `<style>` and every
   export, and the intended workflow (import, then insert the skeleton) is what fires
   it. A finish needs no gate by construction — `saveStudioFinish` discards the
   bundle's CSS and regenerates from the recipe, which `coerceRecipe` clamps and
@@ -565,11 +565,11 @@ log them), but the design rests on them:
   | input | verdict | why |
   |---|---|---|
   | `:root{--code-javascript:#f0db4f}` | `blocked` | the `css-scheme` rule matches `javascript:` inside the **property name**; `.javascript:hover` trips it too |
-  | `@import 'indaco'; :root{…}` | `blocked` | a composing theme, unless the caller passes a registry — **18 of the 32 shipped themes** are blocked under the default, and Fabricate's CSS view lets an author type exactly this |
+  | `@import 'indaco'; :root{…}` | `blocked` | a composing palette, unless the caller passes a registry — **18 of the 32 shipped palettes** are blocked under the default, and Fabricate's CSS view lets an author type exactly this |
 
   Behind a store-level refusal the first can never be saved, and inside
   `restoreWorkspace` — which has no per-item guard and runs *after* decks and settings
-  are already merged — one such theme in your **own backup** aborts the whole restore
+  are already merged — one such palette in your **own backup** aborts the whole restore
   with no way to skip it. A guard meant to protect you from a stranger became a denial
   of service on your own data. So the refusal now applies where the threat model
   actually points, and `css-scheme` is excluded from the refusing set outright: it is
@@ -595,7 +595,7 @@ is now built, so what it predicted can be checked.
 |---|---|
 | Precondition 1 — no production caller persists `overrides` / `rampStrategy` | **True, and now fixed.** Save passes both when the pickers are the model. It deliberately does NOT pass them for a hand-edited theme: they describe a derivation that is no longer what produces the file |
 | The four `essentials` readers "start lying after a hand edit" | **True, and the reader census in the note is stale.** `StudioShell.tsx:1804` is `:1822`, and it is a single funnel that fixes three picker dots at once; `:3169` is `:3225` and is an INDEPENDENT second read; `StudioDrawer.tsx:439` is a comment, not a read, and its site (`:442`) is fixed transitively by the funnel. A fifth reader the note does not name is the Library card's own metadata line, which prints `${Object.keys(essentials).length} essentials` — the most explicit of the lies. All are fed from the record now |
-| "It does not make a hand-edited theme reproducible from its essentials" | Held, and it is the reason the reopen path hydrates from `seed.css` rather than re-deriving. Re-deriving would hand the author a different theme from the one they saved |
+| "It does not make a hand-edited palette reproducible from its essentials" | Held, and it is the reason the reopen path hydrates from `seed.css` rather than re-deriving. Re-deriving would hand the author a different palette from the one they saved |
 
 **What could not be checked before and now can.** The note's closing line said every
 behavioural prediction owed a real-surface check because there was no UI. There is
@@ -618,7 +618,7 @@ in any transform, and all found by an independent checker rather than by a gate:
    re-derivation over that exact record. Arming is on the record's ORIGIN.
 2. **The seed outlived the view.** `view` leaves `'fabricate'` through at least six
    paths and only one of them cleared the seed, so the next visit opened on someone
-   else's saved theme, still id-pinned — renaming it destroyed the original.
+   else's saved palette, still id-pinned — renaming it destroyed the original.
 3. **`putAsset` skips its name dedupe when an id is given**, so a rename onto a
    taken name wrote two records with one name and made the older card unreachable.
 
@@ -639,7 +639,7 @@ files under "what this does not do".** The obvious home was the four `save*` wra
 It cannot work there: a caller that passes no `id` does not know which record it is
 about to replace, because the `(kind, name)` dedupe *inside* `putAsset` is what
 resolves it. That is not an edge case — it is the `.zip` import and the workspace
-restore, and it means importing a bundle whose theme shares a name with one of yours
+restore, and it means importing a bundle whose palette shares a name with one of yours
 silently replaced your CSS with no version and no warning. So `putAsset` snapshots and
 `deleteAsset` drops, and the eight writers and five deleters are covered by
 construction rather than by nine call sites each remembering. Two of those deleters
@@ -732,7 +732,7 @@ bound, producing a directive that was neither the old name nor the new one.
 Tracked by #1841.
 
 The **record-shape decision is a precondition on #1839's implementation**, even
-though the UI ships after it. #1839 must decide what a saved theme reopens as, and
+though the UI ships after it. #1839 must decide what a saved palette reopens as, and
 the two candidate implementations are mutually exclusive: re-derive from
 `essentials` + `overrides` + `rampStrategy` (which first requires fixing
 `Fabricate.tsx:470` to persist them, plus a migration for every record saved to
@@ -744,7 +744,7 @@ build the UI second.
 
 - The deck-level `style:` front matter is already a raw-CSS escape hatch (and
   #1790 is the open question of keeping the AI out of it).
-- Per-token `overrides` on a theme are already a structured escape hatch, with
+- Per-token `overrides` on a palette are already a structured escape hatch, with
   `Override = { light?, dark? }` (`Fabricate.tsx:88`), reaching any token name —
   the declaration record generalizes them rather than replacing them.
 
@@ -758,19 +758,19 @@ projection onto 107 names); "only `findCssExfil` is universal" (it bans `@import
 so the template tripped the note's own blocking rung); "`no-hex`/`scope` would
 reject every valid theme" (false for 13 of 32); "~171 declarations / ~453 lines"
 (the real generated figure is 107 / 153 — the wrong number was a hand-authored
-theme's).
+palette's).
 
-**Confirmed and kept:** the axis and the three-way split; the component analysis;
+**Confirmed and kept:** the axis and the three-way split; the layout analysis;
 the finish irreversibility argument (the strongest section — the trio could not
 break its central claim); the selector census (89 / 23 / 14, exactly 3 files with
 non-root rules), reproduced independently with a css-tree AST walk; and the
-round-trip itself, which is byte-identical **for Studio-generated themes** — the
+round-trip itself, which is byte-identical **for Studio-generated palettes** — the
 scope the first draft failed to state.
 
 **Attacks that held:** duplicate declarations of one token (last-wins matches
 CSS); declaration order within a block (custom properties are not order-resolved);
 a value divergence between the `:root` and `:root:root` arms (zero across all 32 —
-the parity gate keeps them identical); `</style>` through the theme header
+the parity gate keeps them identical); `</style>` through the palette header
 (`sanitizeStyleText` is called at both sanctioned builders); a hand-edited
 `@theme` line hijacking the live registry (blocked by the named `addThemes`
 form).

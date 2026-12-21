@@ -343,7 +343,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Getting a settle signal for free: start from the OTHER state and transition into it.** The
   jsdom file seeds the class-less deck into `localStorage` and then has no signal to wait on — the
   "Add a slide or two" placeholder renders from the first frame (`deckHasContent` starts false), so
-  waiting for it proves only that the component mounted, and that file falls back to a bounded
+  waiting for it proves only that the layout mounted, and that file falls back to a bounded
   1200 ms sleep. The e2e starts on the assessed built-in deck and types the `_class` directives
   away, which turns the same placeholder into a **transition** that can only appear after a
   completed round set `deckHasContent` false — and `setAssessing(false)` is published in the same
@@ -1332,18 +1332,18 @@ requests that touch `desktop/`. It is advisory, so the `ci` gate stays green, bu
   adding `ci:run` once that run has finished.
 - **Removable when:** the gate ignores `edited` events, or a push runs CI.
 
-## After a merge of `main`, pre-commit fails "dist/marp-kit/<theme>.css is stale"
+## After a merge of `main`, pre-commit fails "dist/marp-kit/<palette>.css is stale"
 
 - **Symptom:** the first commit after merging `main` fails `test/unit/tools/marp-kit.test.js` with
   `dist/marp-kit/cuoio.css is stale`, though `git status` shows no change under `dist/`. The test passes when run
   again later in the same tree. Seen on #4378 (2026-12-20), after `main` brought a cuoio color change (#4345).
-- **Cause:** the kit builder (`tools/build-marp-kit.js`) reads built theme CSS under `dist/` that git ignores
-  (`dist/themes/*.css`). The merge updated the committed kit but not your local build, so the builder's output
+- **Cause:** the kit builder (`tools/build-marp-kit.js`) reads built palette CSS under `dist/` that git ignores
+  (`dist/palettes/*.css`). The merge updated the committed kit but not your local build, so the builder's output
   and the committed copy disagree. It is not a flaky test.
-- **How to tell:** `git check-ignore -v dist/themes/cuoio.css` names `.gitignore`, and `npm run build` changes no
+- **How to tell:** `git check-ignore -v dist/palettes/cuoio.css` names `.gitignore`, and `npm run build` changes no
   tracked file.
 - **Fix:** run `npm run build` after any merge of `main`, then commit.
-- **Removable when:** the kit builder builds the theme CSS it reads, or the test does.
+- **Removable when:** the kit builder builds the palette CSS it reads, or the test does.
 
 ## A commit fails in `affected-tests` with ENOENT on a file you deleted
 

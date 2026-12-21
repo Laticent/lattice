@@ -589,8 +589,8 @@ describe('component-manifest', () => {
       assert.match(errors.find((e) => /made-up-tag/.test(e)), /not in the controlled vocabulary/);
     });
 
-    test('rejects an in-vocabulary tag that duplicates the component name (complementary rule)', () => {
-      // 'metric' IS a vocabulary tag; here it also equals the component name,
+    test('rejects an in-vocabulary tag that duplicates the layout name (complementary rule)', () => {
+      // 'metric' IS a vocabulary tag; here it also equals the layout name,
       // so only the complementary rule should fire (not the vocabulary rule).
       const errors = validate({ ...GOOD, name: 'metric', tags: ['metric', 'overview', 'summary'] });
       assert.ok(errors.some((e) => /complementary/.test(e)), JSON.stringify(errors));
@@ -927,7 +927,7 @@ describe('component-manifest', () => {
       }
     });
 
-    test('shipped manifests partition the 25 known bucket-divergent components correctly', () => {
+    test('shipped manifests partition the 25 known bucket-divergent layouts correctly', () => {
       const ms = loadAll();
       const g = groupByBucket(ms);
       // chart = 24. The seven Cartesian members (bar, bullet, line, scatter,
@@ -958,7 +958,7 @@ describe('component-manifest', () => {
       );
     });
 
-    test('the 25 bucket-divergent components keep their function field unchanged', () => {
+    test('the 25 bucket-divergent layouts keep their function field unchanged', () => {
       const ms = loadAll();
       const byName = Object.fromEntries(ms.map((m) => [m.name, m]));
       // Substance divergence — chart + diagram + math + code buckets,
@@ -983,7 +983,7 @@ describe('component-manifest', () => {
         'compare-code keeps comparison function despite living in code bucket');
       assert.equal(byName['matrix-grid'].purpose, 'comparison',
         'matrix-grid keeps comparison function despite living in chart bucket');
-      // Domain divergence (legal bucket — components span 4 different
+      // Domain divergence (legal bucket — layouts span 4 different
       // function families, all kept):
       assert.equal(byName['statute-stack'].purpose, 'inventory');
       assert.equal(byName['regulatory-update'].purpose, 'progression');
@@ -1018,7 +1018,7 @@ describe('component-manifest', () => {
 
     test('mixed flat + nested layouts coexist (migration tolerance)', () => {
       const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'manifests-'));
-      // One flat component, one bucket-nested
+      // One flat layout, one bucket-nested
       const flatDir = path.join(tmpDir, 'flat-comp');
       fs.mkdirSync(flatDir);
       fs.writeFileSync(
@@ -1149,7 +1149,7 @@ describe('component-manifest', () => {
       // state-markers membership is declared per-layout via `families`
       assert.deepEqual(familyModifiersFor({ name: 'checklist', purpose: 'inventory', families: ['state-markers'] }), checks);
       assert.deepEqual(familyModifiersFor({ name: 'verdict-grid', purpose: 'comparison', families: ['state-markers'] }), checks);
-      // chart components get `canvas` by BUCKET (no manifest opt-in needed)
+      // chart layouts get `canvas` by BUCKET (no manifest opt-in needed)
       assert.deepEqual(familyModifiersFor({ name: 'piechart', purpose: 'evidence', bucket: 'chart' }), ['canvas']);
       // roadmap is BOTH: declares state-markers AND is in the chart bucket
       assert.deepEqual(familyModifiersFor({ name: 'roadmap', purpose: 'progression', bucket: 'chart', families: ['state-markers'] }), [...checks, 'canvas']);
@@ -1160,7 +1160,7 @@ describe('component-manifest', () => {
     });
 
     test('every shipped manifest with family modifiers is in scope (no orphans)', () => {
-      // Each component the build tags with familyModifiers must resolve cleanly.
+      // Each layout the build tags with familyModifiers must resolve cleanly.
       for (const m of loadAll()) {
         const fams = familyModifiersFor(m);
         for (const f of fams) assert.ok(FAMILY_MODIFIER_TOKENS.includes(f), `${m.name}: ${f} not a family token`);

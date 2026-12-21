@@ -184,7 +184,7 @@ function measureInPage(markClasses, finishes, memberNames) {
     if (f) els.forEach((el, i) => { if (textured(el)) texture[i] = true; });
   }
   const attrsOf = (el) => [...el.attributes].map((a) => a.name).filter((n) => n.startsWith('data-')).sort().join(',');
-  // The chart an element belongs to is the component its SLIDE names, not the member that declared the
+  // The chart an element belongs to is the layout its SLIDE names, not the member that declared the
   // class: `chart-key-swatch` is declared by eight members and a class map can only name one of them.
   const memberOf = (el) => {
     const slide = el.closest('section');

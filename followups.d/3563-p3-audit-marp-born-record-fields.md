@@ -15,8 +15,8 @@ why now   — The owner asked which `@meta` fields are load-bearing for Lattice 
             them. Measured on 2026-11-27 over the shipped decks (examples, exemplars, baselines: 4,292 records):
             · `background-color`, `background-image`, `background-position`, `background-repeat`, `background-size`:
               Marp's directives. A record writes raw inline CSS on the `<section>` (`background-color:#123456`),
-              past the theme and the finishes. 0 uses.
-            · `color`: Marp's. Inline text color (`color:#ff0000`), past the theme. 0 uses.
+              past the palette and the finishes. 0 uses.
+            · `color`: Marp's. Inline text color (`color:#ff0000`), past the palette. 0 uses.
             · `style`: Marp's. In a record it does nothing: no HTML and no CSS. 0 uses.
             · `paginate`: Marp's old name for `pagination`. 0 uses.
             · `theme`, `size`, `lang`, `marp`: Marp's deck keys; front matter only, 0 in records.
@@ -24,7 +24,7 @@ why now   — The owner asked which `@meta` fields are load-bearing for Lattice 
               `pagination`, `hide`, `logo`, `focus`, `focus-style`, `focus-steps`, `build`, `track`, `debug`, `lens`.
             The recommendation put to the owner: retire all eight Marp-only fields from the record vocabulary, each
             with a lint error and a fix (`background-image` becomes a `![bg](…)` line, `paginate` becomes
-            `pagination`, the rest are removed in favor of a theme, finish or tone). The owner chose to decide later.
+            `pagination`, the rest are removed in favor of a palette, finish or tone). The owner chose to decide later.
 where     — the `meta` plugin manifest (lib/plugins/meta), lib/core/meta-keys.mjs, the apply step in lib/engine/slides.js,
             lib/authoring/lint-core.js, the Export-to-Marp writer, spec/LFM-1.0.md §2.3 and the docs that list fields.
 done when — the owner has ruled on each field, and the vocabulary, lint, docs and spec match the ruling.

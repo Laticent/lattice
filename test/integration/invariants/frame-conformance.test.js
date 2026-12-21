@@ -4,18 +4,18 @@
  *
  * The pure CHECK (lib/forms/frame-conformance.js, unit-tested against fixtures)
  * asserts a rendered slide contains every Cell its frame declares. THIS gate runs
- * that check against a REAL emulator render of every component that opted into
- * `conformance: "strict"`: it renders the component's sample under the Form default
+ * that check against a REAL emulator render of every layout that opted into
+ * `conformance: "strict"`: it renders the layout's sample under the Form default
  * (Form-ON — the composition the model describes, NOT the form:off component-
  * isolation deck) and asserts the declared cell tree MATERIALIZED — i.e. the strict
- * component's stage Cell is actually built, not just declared.
+ * layout's stage Cell is actually built, not just declared.
  *
- * OPT-IN, ONE COMPONENT AT A TIME. With zero strict components this is a no-op
+ * OPT-IN, ONE LAYOUT AT A TIME. With zero strict layouts this is a no-op
  * (the enumeration is empty → the describe body registers no assertions). The
  * first real subject is `contact` (PR 1), whose canvas card is now wrapped in a
  * `.cell-stage` cell by the masthead kernel — proven byte-identical AND
  * probe-verdict-identical before the flag flipped (§5, the PROTECTED measuring
- * machinery). A component's flag is flipped only after that proof, so this gate
+ * machinery). A layout's flag is flipped only after that proof, so this gate
  * asserting the cell materialized is the durable backstop that it stays wrapped.
  *
  * Needs Chromium (CHROME_PATH / puppeteer cache) + the emulator — the emulator
@@ -30,7 +30,7 @@ const path = require('node:path');
 const { renderHtml, ROOT } = require('../../helpers/semantic-render');
 const { layoutCorpusRoots } = require('../../../lib/packages/fs.js');
 const { conformanceViolations, CELL_DOM_CLASS } = require('../../../lib/forms/frame-conformance');
-/** Every component manifest that opted into `conformance: "strict"`, sorted by name. */
+/** Every layout manifest that opted into `conformance: "strict"`, sorted by name. */
 function strictLayouts() {
   const out = [];
   const walk = (dir) => {
@@ -40,7 +40,7 @@ function strictLayouts() {
       else if (ent.name.endsWith('.manifest.json')) out.push(p);
     }
   };
-  // Every component root, the plugins' kinds (the chart kinds) included.
+  // Every layout root, the plugins' kinds (the chart kinds) included.
   for (const root of layoutCorpusRoots(path.join(ROOT, 'lib', 'layouts'))) walk(root);
   return out
     .sort()
@@ -48,7 +48,7 @@ function strictLayouts() {
     .filter((m) => m.conformance === 'strict');
 }
 
-// A Form-ON deck (the default composition) carrying just the component's sample
+// A Form-ON deck (the default composition) carrying just the layout's sample
 // slide — the surface the model describes. NOT deckFromSample (which pins
 // `form: off` for the component-isolation invariants); the stage Cell is a Form
 // composition, so it only materializes under Form-ON.
@@ -58,11 +58,11 @@ function formDeck(sample, palette = 'indaco') {
 
 // Every strict frame declares the `stage` Cell (frame manifests all list
 // cells:["stage"]); the migration's job is to prove it materialized. Passing the
-// literal expected set keeps this gate independent of the component→frame
+// literal expected set keeps this gate independent of the layout→frame
 // resolution wiring — that resolution is exercised by the pure kernel's own tests.
 const EXPECTED_CELLS = ['stage'];
 
-describe('frame-conformance render gate (strict components materialize their cells)', () => {
+describe('frame-conformance render gate (strict layouts materialize their cells)', () => {
   const chrome = resolveChrome();
   const strict = strictLayouts();
 
@@ -72,7 +72,7 @@ describe('frame-conformance render gate (strict components materialize their cel
   }
   process.env.CHROME_PATH = chrome;
 
-  // Dormant by construction: zero strict components → no assertions registered.
+  // Dormant by construction: zero strict layouts → no assertions registered.
   for (const m of strict) {
     test(`${m.name}: declared cells materialize under Form-ON`, () => {
       const html = renderHtml(formDeck(m.sample), { key: `conformance-${m.name}`, timeout: 240000 });

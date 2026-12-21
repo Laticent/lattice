@@ -1,7 +1,7 @@
 # Chart palette — style principles
 
-How a theme curates the chart family to its own character — and why the
-three curated themes (cuoio, onyx, indaco) read as **different yet similar**.
+How a palette curates the chart family to its own character — and why the
+three curated palettes (cuoio, onyx, indaco) read as **different yet similar**.
 
 This is the *design rationale*. For the mechanical contract — the override
 hooks, the token tables, the assessment method — see
@@ -11,27 +11,27 @@ the canvas-aware fallback spectrum, see `chart-family.styles.css`.
 ## One recipe, three expressions
 
 The chart family ships a canvas-aware Apple-hue **default** spectrum, so an
-untuned theme gets working charts for free. But a theme that stops there wears
+untuned palette gets working charts for free. But a palette that stops there wears
 *someone else's* charts — the default reads as "indaco's blues" no matter the
-canvas. A curated theme re-expresses the **same recipe in its own pigments**, so
+canvas. A curated palette re-expresses the **same recipe in its own pigments**, so
 a pie and a flowchart read as one palette.
 
-Three themes are curated today. They share a spine and differ on exactly one
+Three palettes are curated today. They share a spine and differ on exactly one
 axis each — that is the whole of "different yet similar."
 
 ## The shared spine — what every curation does
 
-1. **Two spectrums, same hooks.** Every theme curates the same two token sets
+1. **Two spectrums, same hooks.** Every palette curates the same two token sets
    through the same `:root` hooks: `--cat-1..12` (categorical) and the base
-   status solids `--pass` `--warn` `--fail` `--info` `--mute` (semantic). A theme sets only the
-   slots it wants to flavor; the `var()` indirection means the theme always
+   status solids `--pass` `--warn` `--fail` `--info` `--mute` (semantic). A palette sets only the
+   slots it wants to flavor; the `var()` indirection means the palette always
    wins, and unset slots inherit the default.
 
-2. **Port, don't invent.** Categorical hues are lifted from the theme's *own*
+2. **Port, don't invent.** Categorical hues are lifted from the palette's *own*
    existing pigment spectrum (its `--cN` / brand palette), so charts speak the
-   same color language as the theme's Mermaid diagrams. Status roles *reuse*
-   the theme's living semantic palette (`--pass` / `--warn` / `--fail`, muted)
-   wherever it already has one — only the roles a theme genuinely lacks are
+   same color language as the palette's Mermaid diagrams. Status roles *reuse*
+   the palette's living semantic palette (`--pass` / `--warn` / `--fail`, muted)
+   wherever it already has one — only the roles a palette genuinely lacks are
    curated fresh.
 
 3. **Same canvas recipe.** Each token is a `light-dark(lightVivid, darkVivid)`
@@ -49,11 +49,11 @@ axis each — that is the whole of "different yet similar."
 
 ## The distinguishing axis — what each does differently
 
-The one decision that separates the three is **how a theme makes eight
-categories distinguishable**. A theme with chroma to spare differs by **hue**;
-a theme whose identity forbids a chromatic spectrum differs by **value**.
+The one decision that separates the three is **how a palette makes eight
+categories distinguishable**. A palette with chroma to spare differs by **hue**;
+a palette whose identity forbids a chromatic spectrum differs by **value**.
 
-> **Rule of thumb:** a theme distinguishes categories through whatever axis its
+> **Rule of thumb:** a palette distinguishes categories through whatever axis its
 > identity allows — hue or value — and reuses its own semantic palette for
 > status, curating only the roles it lacks.
 
@@ -63,7 +63,7 @@ Categories adopt the palette audit's top-scored **earth "Brand triad"** — the
 same `--cN` pigments cuoio's Mermaid diagrams use, so a pie and a flowchart are
 one warm-leather palette. Status is **full reuse**: the chart family reads
 cuoio's own `--pass` / `--warn` / `--fail` directly, so a gantt at-risk bar
-matches a `--warn` chip. The shipped default theme; the worked example.
+matches a `--warn` chip. The shipped default palette; the worked example.
 
 ### onyx — value, not hue (achromatic + red)
 
@@ -89,44 +89,44 @@ half of the rule: seven of eight roles reuse, one is invented.
 
 Categorical color is *ported* (principle 2); status color is *reused*. The
 difference matters: categories are decorative identity (any well-spaced set
-works), but status is **meaning** — and a theme almost always already encodes
+works), but status is **meaning** — and a palette almost always already encodes
 green-good / red-stop somewhere. Reuse keeps a chart's "at-risk" reading
-identical to the rest of the deck. Curate a status hue only when the theme has
-no equivalent (indaco's crimson `fail`), and tune the new hue to the theme's
+identical to the rest of the deck. Curate a status hue only when the palette has
+no equivalent (indaco's crimson `fail`), and tune the new hue to the palette's
 canvas, not a generic red.
 
-## Curating a remaining theme — the gold-standard checklist
+## Curating a remaining palette — the gold-standard checklist
 
-All 13 shipped themes are now curated to this standard — `cuoio`, `onyx`, and
+All 13 shipped palettes are now curated to this standard — `cuoio`, `onyx`, and
 `indaco` were the original exemplars and the rest (`ardesia`, `atelier`,
 `brina`, `burgundy`, `carbone`, `concrete`, `crepuscolo`, `laguna`, `magnolia`,
 `mustard`) followed. `test/unit/palette/chart-contrast.test.js` gates every one,
-and `npm run scorecard` grades them. A brand-new theme starts on the engine's
+and `npm run scorecard` grades them. A brand-new palette starts on the engine's
 default Apple-hue spectrum; bring it up to standard with the same recipe each
 of these followed:
 
-1. **Pick the distinguishing axis.** Does the theme have the chroma budget for
+1. **Pick the distinguishing axis.** Does the palette have the chroma budget for
    eight well-spaced hues (cuoio, indaco) — or does its identity forbid a
    chromatic spectrum, so categories must differ by *value* (onyx)? Decide this
    first; it determines everything below.
-2. **Port `--cat-1..8`** from the theme's *own* `--cN` pigment spectrum
-   (most-distinct-first), so charts and the theme's Mermaid diagrams speak one
+2. **Port `--cat-1..8`** from the palette's *own* `--cN` pigment spectrum
+   (most-distinct-first), so charts and the palette's Mermaid diagrams speak one
    color language. Eight slots max; past ~6, consolidate rather than cycle.
-3. **Reuse the base status solids** — the chart family reads the theme's own
+3. **Reuse the base status solids** — the chart family reads the palette's own
    `--pass` / `--warn` / `--fail` / `--info` / `--mute` directly; there is no
    chart-only status hook.
-   *Curate only the roles the theme genuinely lacks*, and tune any new hue to the
-   theme's canvas — not a generic red (cf. indaco's crimson `fail`).
+   *Curate only the roles the palette genuinely lacks*, and tune any new hue to the
+   palette's canvas — not a generic red (cf. indaco's crimson `fail`).
 4. **Assess before committing** (the procedure in `design/theming.md`): resolve
    the full token chain incl. each chart's deep gradient stop, and check on
    **both** canvases — text-on-fill AA, marks vs canvas ≥3:1, adjacent-slot OKLab
    ≥0.15. A passing palette-audit text-contrast score is a start, not proof.
-5. **Verify visually.** Render the chart bucket gallery in the theme, light
+5. **Verify visually.** Render the chart bucket gallery in the palette, light
    **and** dark, and read the dark canvas hardest — that is where warm-hue mud
    and value-collapse hide. Set the override hooks at `:root` in
    `palettes/<name>/<name>.css`; the mechanical token tables live in `design/theming.md`.
 
-A theme is "curated to standard" when its charts read as *its own* palette on
+A palette is "curated to standard" when its charts read as *its own* palette on
 both canvases and clear the assessment — same as the three exemplars.
 
 ## Fill finish (a future variant)
@@ -155,6 +155,6 @@ current pie/quadrant — is the reference baseline that variant would toggle off
   the full assessment procedure (the *how*).
 - `chart-family.styles.css` — the `--catN-*` / `--state-*` token definitions and the
   canvas-aware fallback spectrum (the *defaults*).
-- `palettes/palette-audit.md` — ranked candidate values per theme.
+- `palettes/palette-audit.md` — ranked candidate values per palette.
 - `palettes/cuoio/cuoio.css`, `palettes/onyx/onyx.css`, `palettes/indaco/indaco.css` — the three
   curations in source.

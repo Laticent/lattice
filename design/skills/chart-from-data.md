@@ -248,7 +248,7 @@ magnitude suffix and unit (`$4.2M`, `12,400`, `68%`, `-3.1`). The suffix is scal
 - [ ] Series names are spelled the same under every category.
 - [ ] Category count is inside the kind's readable range; the tail is folded.
 - [ ] `lattice lint deck.md` reports no errors or warnings.
-- [ ] The slide was rendered and looked at, in the deck's theme.
+- [ ] The slide was rendered and looked at, in the deck's palette.
 
 ---
 

@@ -108,7 +108,7 @@ map region and a tautological test — all three caught by review, none by a gat
 | `lib/layouts/chart/map/map.basemap.world*.json` | 2 | Generated basemaps carrying the OECD alias |
 | `tools/build-basemap.world.js` | 1 | The OECD's real legal name, `organisation for economic co-operation and development` |
 | `design/theming.md`, `lib/base/base.docs.md`, `lib/palette/cvd.js` | 3 | All cite the dated filename `engineering/decisions/2026-06-16-colour-blindness-accessibility.md` |
-| `docs/src/lib/intent-search.test.ts` | 1 | Asserts that `prioritising` and `prioritizing` rank the same components |
+| `docs/src/lib/intent-search.test.ts` | 1 | Asserts that `prioritising` and `prioritizing` rank the same layouts |
 | `test/unit/parsing/resolve-headline.test.js` | 1 | A deliberate mention: "This used to be the British `centre`" |
 | `test/unit/export/html-player.test.js` | 1 | A deliberate mention: a one-word prose fix, `analogue` → its US form, moves the built artifact |
 | `tools/intent-bakeoff/pick-surface-briefs.json` | 1 | `favour` in the fixture's own `_design` note. Editing it cannot change a score, but the file's whole claim is that it is unchanged since pre-registration, so it is left alone |

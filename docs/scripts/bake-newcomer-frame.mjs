@@ -64,7 +64,7 @@ async function main() {
 		const { renderDeck } = await vite.ssrLoadModule('/src/playground/deck-render.js');
 		win.LatticeDeckPreview = { renderDeck };
 
-		// The newcomer's deck: the first component's walk plan, joined the way `startWalk` joins it.
+		// The newcomer's deck: the first layout's walk plan, joined the way `startWalk` joins it.
 		const component = resolveLayout(pg.catalog, null).name;
 		const planFile = path.join(DIST, new URL(`${pg.plansBase}${encodeURIComponent(component)}.json`, `${origin}/playground/`).pathname);
 		const plan = readPlan(fs.readFileSync(planFile, 'utf8'));

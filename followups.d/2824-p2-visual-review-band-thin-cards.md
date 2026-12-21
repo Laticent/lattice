@@ -19,5 +19,5 @@ Both were noted as open on #2824's PR body.
                    examples/image-band.md slides with `ink-dark` and `full-bleed band`.
        done when — whole slides at 1440/820/390 pass the engineering/visual-review.md rubric.
        evidence  — `tools/rasterize-for-review.sh` PNGs of examples/image-band.md via SendUserFile.
-       verify    — tier 0 gates plus one reviewer agent, because it is CSS inside one component.
+       verify    — tier 0 gates plus one reviewer agent, because it is CSS inside one layout.
 ```

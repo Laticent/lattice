@@ -40,7 +40,7 @@ const VOCAB = {
     'seq-text-1', 'seq-text-2', 'seq-text-3', 'seq-text-4',
   ],
   // Phase 6 (chart categorical, --chart-cat-*) is intentionally NOT here: it is
-  // scoped to `section.chart-frame` (Tier-3 component scope), not :root, so the
+  // scoped to `section.chart-frame` (Tier-3 layout scope), not :root, so the
   // :root parser can't see it — that scoping is the system working as designed.
   // Its resolution + AA is gated by test/unit/palette/chart-contrast.test.js.
 };

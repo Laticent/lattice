@@ -41,22 +41,22 @@ lib/layouts/index.js: "variant" 149, "modifier" 71, "semi-universal" 9, "base mo
 
 | Word | Meaning in code | Inconsistent uses |
 |---|---|---|
-| variant | a token a component manifest lists in `variants` (Tier 4) | "Universal variants" = UNIVERSAL_GROUPS (index.js:274); base.docs.md:957 heads 20+ subsections with it, including directives (`_focus:` :1432, `_build` :1525), content syntax (state markers :1305), front matter (custom logo :1566) and a mode token (`sketch` :1117) |
+| variant | a token a layout manifest lists in `variants` (Tier 4) | "Universal variants" = UNIVERSAL_GROUPS (index.js:274); base.docs.md:957 heads 20+ subsections with it, including directives (`_focus:` :1432, `_build` :1525), content syntax (state markers :1305), front matter (custom logo :1566) and a mode token (`sketch` :1117) |
 | universal variant | UNIVERSAL_GROUPS member (62) | base.docs.md:960 claims "the full set is UNIVERSAL_GROUPS" — false; the accepted set is MODIFIER_GROUPS (343). It documents `light`, `mirror`, `numbered`, `sketch` under this heading; none is in UNIVERSAL_GROUPS |
 | semi-universal | SEMI_UNIVERSAL_VARIANTS (3) | consistent |
-| base modifier | `BASE_MODIFIERS` (index.js:468): `light` + six component-scoped aliases | CLAUDE.md #6 "base modifiers → lib/base/base.docs.md" — that phrase appears 0 times there; in code most "base modifiers" are NOT universal (offer:false) |
-| modifier | any `_class` word after the component; MODIFIER_GROUPS = "every modifier a slide accepts without a manifest" (index.js:504) | design-system.md:24 "~18 modifiers" vs 343; lint message "not a known component or modifier" covers variants too |
-| family modifier | FAMILY_MODIFIERS (Tier 3) | consistent, but lint accepts them on every component |
+| base modifier | `BASE_MODIFIERS` (index.js:468): `light` + six layout-scoped aliases | CLAUDE.md #6 "base modifiers → lib/base/base.docs.md" — that phrase appears 0 times there; in code most "base modifiers" are NOT universal (offer:false) |
+| modifier | any `_class` word after the layout; MODIFIER_GROUPS = "every modifier a slide accepts without a manifest" (index.js:504) | design-system.md:24 "~18 modifiers" vs 343; lint message "not a known layout or modifier" covers variants too |
+| family modifier | FAMILY_MODIFIERS (Tier 3) | consistent, but lint accepts them on every layout |
 | register | a front-matter key whose value maps to a class token (DECK_SETTINGS `kind: register` 32 keys, `kind: axis` 7 keys); per-slide class twins live in MODIFIER_GROUPS | registers doc calls `split:` a "divider", `plugins:` an "import list"; `kind` register vs axis is undocumented |
 | switch | `no-X`/`with-X` pair in switches.mjs:46 | 7 switch tokens are not in MODIFIER_GROUPS (see §4) |
 | treatment | `tint-*`/`mark-*` (treatments.js) | design-system decoration group lists 6 of 21 |
-| finish | `finish:` register (backdrop presets) | also used for `sketch` ("the hand-drawn finish", base.docs.md:1119, but it is a `mode:` token), spectrum ("spectrum accent finish"), marks ("chart finish", renamed), image/video plugin finishes, `logo-finish:` |
+| finish | `finish:` register (built-in finishes) | also used for `sketch` ("the hand-drawn finish", base.docs.md:1119, but it is a `mode:` token), spectrum ("spectrum accent finish"), marks ("chart finish", renamed), image/video plugin finishes, `logo-finish:` |
 | alias | BASE_MODIFIERS minus light (`aliases` group, offer:false) | `no-backdrop` alias of `no-finish` is a switch, not in aliases |
 
 
 ## 3. Lint behavior — what `unknown-class` actually checks (lib/authoring/lint-core.js:5128)
 
-Accepts a token if it is: a component name; in `vocab.modifiers` = MODIFIER_GROUPS ∪ EVERY component's
+Accepts a token if it is: a layout name; in `vocab.modifiers` = MODIFIER_GROUPS ∪ EVERY layout's
 effective variants ∪ FAMILY_MODIFIER_TOKENS ∪ image-card register (lib/authoring/lint.js:157-166);
 a MODE_TOKEN; a DEPRECATED_CLASS (`full` `contain` `museum`); or starts with a MODIFIER_PREFIX.
 Probed with `lintText` (probe2.js):
@@ -64,7 +64,7 @@ Probed with `lintText` (probe2.js):
 | Input | Result | Meaning |
 |---|---|---|
 | `statement no-heaer`, `with-anything`, `with-finsh`, `tone-blah`, `fill-xyz`, `checks-typo`, `treatment-foo`, `at-nowhere`, `finish-bogus`, `finishzz` | clean | open prefixes wave typos through |
-| `kpi gallery`, `statement heat`, `statement canvas`, `statement briefing` | clean | any component's variant / family modifier / alias is accepted on any component |
+| `kpi gallery`, `statement heat`, `statement canvas`, `statement briefing` | clean | any layout's variant / family modifier / alias is accepted on any layout |
 | `tint-bogus` style | `unknown-treatment` | tint-/mark- are closed by treatments.js |
 | `tint-corner top-left`, `tint-edge bottom` | `unknown-class` on the placement | treatments.js PLACEMENT_REQUIRED says `top-left`/`bottom` are equal spellings; CSS paints them (base.treatments.css:92, :158); lint flags them — contradiction |
 | `statement print` | `unknown-class` | color-mode token; deck-only by design |
@@ -97,7 +97,7 @@ never references SWITCH_TOKENS; `with-spine/-finish/-backdrop/-treatment` are ab
 Contradictions:
 1. base.docs.md:960 "the full set is defined … as UNIVERSAL_GROUPS" vs index.js:504-537 (MODIFIER_GROUPS is the registry; 62 vs 343).
 2. design/design-system.md:442 "Tier 1 — Universal (51 variants)" vs 62 in code; its table says Chrome (5) vs 11, Note (2) vs 3, Table (3) vs 9.
-3. design-system.md Tier 4 lists `mirror`, `numbered` as layout-specific; base.docs.md:997/:1017 lists them under "Universal variants"; code: `aliases` group, offer:false, component-scoped but lint-accepted everywhere.
+3. design-system.md Tier 4 lists `mirror`, `numbered` as layout-specific; base.docs.md:997/:1017 lists them under "Universal variants"; code: `aliases` group, offer:false, layout-scoped but lint-accepted everywhere.
 4. `light`: base.docs.md:972 "Universal variants"; index.js:447 "base modifier rather than a universal VARIANT"; MODIFIER_GROUPS `mood` (offered).
 5. `silent`: base.docs.md:1105/1113 "header, footer, and pagination … equivalent to no-pagination + _header/_footer"; switches.mjs:40-45 + reference/switches.md: header, footer, page number AND rail.
 6. `sketch`: base.docs.md:1119 "the hand-drawn finish"; it is a `mode:` token, and `finish:` is a different register.
@@ -140,7 +140,7 @@ Front-matter keys: of DECK_SETTINGS `kind: register` (32), not in registers doc:
 
 ## Per-token table — every MODIFIER_GROUPS token (lib/layouts/index.js:537)
 
-Columns: token · group · in legacy UNIVERSAL_GROUPS? · first `section.X` in lib/base or lib/forms CSS (blank = painted elsewhere: plugin/component CSS or JS-read) · base.docs.md literal hit · base.registers.docs.md literal hit. Lint: every row is in `UNIVERSAL_MODIFIER_TOKENS`, so `unknown-class` accepts all of them on every component.
+Columns: token · group · in legacy UNIVERSAL_GROUPS? · first `section.X` in lib/base or lib/forms CSS (blank = painted elsewhere: plugin/component CSS or JS-read) · base.docs.md literal hit · base.registers.docs.md literal hit. Lint: every row is in `UNIVERSAL_MODIFIER_TOKENS`, so `unknown-class` accepts all of them on every layout.
 
 | token | group | UNIVERSAL_GROUPS | CSS | base.docs | registers.docs |
 |---|---|---|---|---|---|

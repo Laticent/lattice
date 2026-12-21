@@ -612,7 +612,7 @@ describe('a render draws by the stamp in the CSS it paints with (#3292)', () => 
 		revokePlugin(PLUGIN.name);
 	});
 
-	it('a look-alike stamp in other CSS (a Library component, a finish) is not the stamp: it cannot narrow what draws', async () => {
+	it('a look-alike stamp in other CSS (a Library layout, a finish) is not the stamp: it cannot narrow what draws', async () => {
 		await approve();
 		const forged = `/* lattice code packages: plugin/${PLUGIN.name}@0000000000000000- */\n/* lattice code packages zzzz: plugin/${PLUGIN.name}@0000000000000000- */\n.card{}`;
 		expect(approvalsInStamp(forged)).toBeNull();

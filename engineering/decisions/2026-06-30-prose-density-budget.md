@@ -56,11 +56,11 @@ the reviewer checks after.
 There are two distinct kinds of budgeted text, and they need two homes:
 
 1. **Per-element body prose** — the words inside each card / row / step. This is
-   component-specific (a `kpi` label tolerates fewer words than a `cards-grid`
+   layout-specific (a `kpi` label tolerates fewer words than a `cards-grid`
    body) and rides the same axis rail `capacity` already uses.
 2. **Universal chrome** — eyebrow, slide title, subtitle, key-insight, below-note,
    annotation, pill. These are **auto-detected markdown patterns**
-   (`base.docs.md`), not component slots; they appear on *any* slide. They want
+   (`base.docs.md`), not layout slots; they appear on *any* slide. They want
    ONE global table, not a per-manifest repeat.
 
 ## 2. The key insight — brevity is a *target*, not a *fit ceiling*
@@ -124,7 +124,7 @@ the **words per element** along that axis:
 }
 ```
 
-- **One axis per component** (like `capacity`) — the dominant per-element prose
+- **One axis per layout** (like `capacity`) — the dominant per-element prose
   channel. A `cards-grid` budgets its `item` bodies; a `compare-table` its `row`
   cells. Per-*slot* granularity (title vs. body separately within an element) is
   a deliberate non-goal for v1 (§6); the universal table already covers the slide
@@ -220,7 +220,7 @@ The numbers are set in two passes, and the order matters:
    words"). This is fast, principled, and gives full coverage immediately. It is
    the *primary* source.
 2. **Clamp `hard` from visual evidence.** `tools/calibrate-density.js` renders a
-   component at increasing words-per-element via the emulator, reads the existing
+   layout at increasing words-per-element via the emulator, reads the existing
    overflow-probe (`lib/core/overflow-probe.js` — the same `scrollHeight >
    clientHeight` oracle phase 1's deferred calibrator was specified to use), and
    reports the first word count that overflows. `hard` is set just **below** that
@@ -259,7 +259,7 @@ measurability in the sample. Per HARD RULE 17 the backfill landed in place.
 
 ## 6. Non-goals / what this does NOT commit to
 
-- **Not per-slot density in v1** — one axis (the per-element body) per component;
+- **Not per-slot density in v1** — one axis (the per-element body) per layout;
   the universal table covers the slide title. Per-slot (title vs. body *within*
   an element) is a future refinement, noted not built.
 - **Not blocking CI** — advisory suggestions only; galleries / `stressSample`

@@ -9,7 +9,7 @@ function figureImg(html) {
 	return fig ? (tagsOf(html, 'img').find((i) => i.start === fig.end) ?? null) : null;
 }
 
-// The component-aware prose projection (lib/transformers/prose-projection.mjs, P4).
+// The layout-aware prose projection (lib/transformers/prose-projection.mjs, P4).
 // Synthetic sections mirror the real rendered structure (a `.cell-stage` body with
 // `.masthead-lede` heading/eyebrow) so these stay fast + focused. ESM kernel reached
 // via dynamic import from this CJS test.
@@ -80,14 +80,14 @@ test('comparison table re-hosts the <table> intact (generic path)', () => {
 	assert.match(articleHtml, /<table>[\s\S]*<th>Criterion<\/th>[\s\S]*<td>Speed<\/td>[\s\S]*<\/table>/);
 });
 
-test('media component (chart) re-hosts the SVG as a captioned <figure>', () => {
+test('media layout (chart) re-hosts the SVG as a captioned <figure>', () => {
 	const secs = sections(
 		`<section data-lattice-slide class="piechart form"><div class="cell-stage">
 			<div class="masthead-lede"><h2>Revenue mix</h2></div><svg class="lattice-chart"><circle/></svg>
 		</div></section>`,
 	);
 	const { articleHtml } = project(secs);
-	// A chart component carries the `chart-frame` class so the re-hosted SVG's
+	// A chart layout carries the `chart-frame` class so the re-hosted SVG's
 	// `--chart-cat-*` scoped colors resolve outside `section.chart-frame`.
 	assert.match(
 		articleHtml,
@@ -198,7 +198,7 @@ test('a SPATIAL chart (state-chart) goes to the placeholder, NOT a broken SVG re
 test('a SPATIAL-BOUNDED chart (word-cloud) re-hosts its .chart-body into a bounded .lp-spatial box', () => {
 	// word-cloud can't re-host as a bare SVG (no container context), but its whole .chart-body
 	// renders cleanly inside the .lp-spatial figure (an inline-size container). The
-	// figure carries `lp-spatial` + the component class (+ chart-frame for the color scope).
+	// figure carries `lp-spatial` + the layout class (+ chart-frame for the color scope).
 	const secs = sections(
 		`<section data-lattice-slide class="word-cloud"><div class="cell-stage">
 			<div class="masthead-lede"><h2>Themes</h2></div>
@@ -219,7 +219,7 @@ test('a FLOW-HEIGHT chart (roadmap) re-hosts its .chart-body into a width-contai
 	// section.roadmap-scoped styling (state markers collapse) and overflows a narrow column.
 	// Re-hosting the whole .chart-body into a `.lp-chart` width container (container-type:
 	// inline-size, height:auto) re-establishes the cqi context; the figure carries the authored
-	// class list (component + modifiers) + chart-frame so variant CSS + `--chart-cat-*` resolve.
+	// class list (layout + modifiers) + chart-frame so variant CSS + `--chart-cat-*` resolve.
 	const secs = sections(
 		`<section data-lattice-slide data-class="roadmap status" class="roadmap status chart-frame"><div class="cell-stage">
 			<div class="masthead-lede"><h2>Rollout</h2></div>
@@ -306,7 +306,7 @@ test('flow-height figure class tokens are whitelisted (no attribute break-out)',
 	);
 	const { articleHtml } = project(secs);
 	assert.doesNotMatch(articleHtml, /class="lp-figure lp-chart chart-frame [^"]*"[^>]*evil/, 'no quote break-out');
-	assert.match(articleHtml, /lp-figure lp-chart chart-frame progress/, 'the clean component token survives');
+	assert.match(articleHtml, /lp-figure lp-chart chart-frame progress/, 'the clean layout token survives');
 });
 
 test('flow-height re-host drops the authored color-scheme modifier (article owns scheme)', () => {
@@ -324,7 +324,7 @@ test('flow-height re-host drops the authored color-scheme modifier (article owns
 	assert.doesNotMatch(articleHtml, /chart-frame kanban tinted dark/, 'the dark scheme modifier is not carried');
 });
 
-test('a component whose PRIMARY chart SVG is aria-hidden (funnel) still re-hosts in color', () => {
+test('a layout whose PRIMARY chart SVG is aria-hidden (funnel) still re-hosts in color', () => {
 	// funnel / map / quadrant / radar mark their MAIN chart svg aria-hidden (the data
 	// rides the label / mark-detail channel). aria-hidden must NOT gate re-hosting — these
 	// are self-contained data charts that re-host cleanly, carrying `chart-frame` so their
@@ -564,7 +564,7 @@ test('deeper walk recovers content nested in wrapper divs (compare-code / split-
 	assert.match(articleHtml, /<ol><li>Step one<\/li><li>Step two<\/li><\/ol>/, 'the nested ordered list is recovered');
 });
 
-test('a pure-visual component with no prose gets an honest placeholder, never an empty heading', () => {
+test('a pure-visual layout with no prose gets an honest placeholder, never an empty heading', () => {
 	// gantt/kanban render as CSS-grid divs (no svg/img/prose) → must not be blank.
 	const secs = sections(
 		`<section data-lattice-slide data-class="gantt" class="gantt form chart-frame"><div class="masthead-lede"><h2>Schedule</h2></div>
@@ -580,7 +580,7 @@ test('a pure-visual component with no prose gets an honest placeholder, never an
 	assert.doesNotMatch(articleHtml, /Present|Read · Slides/, 'the note must not name a view the artifact may not have');
 });
 
-// A component that cannot be re-hosted as a picture is not therefore contentless.
+// A layout that cannot be re-hosted as a picture is not therefore contentless.
 // `state-chart` authors a full sentence for the accessibility tree in its own transform
 // (`stateChartDesc`) and the article threw it away, so every state name and every
 // transition was absent from the only copy a summarizer gets. Measured on
@@ -604,10 +604,10 @@ test('a visual-layout slide contributes the description the visual already carri
 });
 
 test('a visual-layout slide that describes itself nowhere gets the note alone, not an invention', () => {
-	// A placeholder component with NO description channel of any kind. `journey` used to be
+	// A placeholder layout with NO description channel of any kind. `journey` used to be
 	// this case and no longer is (it builds one in its own transform now), so the fixture is
 	// deliberately a bare board with nothing to recover — the point is that the projection
-	// invents nothing, not that any particular component is mute.
+	// invents nothing, not that any particular layout is mute.
 	const secs = sections(
 		`<section data-lattice-slide data-class="journey" class="journey"><div class="cell-stage">
 			<div class="masthead-lede"><h2>Onboarding</h2></div>
@@ -620,10 +620,10 @@ test('a visual-layout slide that describes itself nowhere gets the note alone, n
 	assert.doesNotMatch(articleHtml, /Pprospect/, 'and the welded legend is not projected as a substitute');
 });
 
-// The COMPONENT channel. `journey` builds its own text alternative in its transform and
-// tags it `data-lattice-desc`; the kernel reads that hook rather than a list of component
-// class names, so a component learning to describe itself needs no edit here.
-test("a visual-layout slide contributes a component's own text alternative", () => {
+// The LAYOUT channel. `journey` builds its own text alternative in its transform and
+// tags it `data-lattice-desc`; the kernel reads that hook rather than a list of layout
+// class names, so a layout learning to describe itself needs no edit here.
+test("a visual-layout slide contributes a layout's own text alternative", () => {
 	const secs = sections(
 		`<section data-lattice-slide data-class="journey" class="journey"><div class="cell-stage">
 			<div class="masthead-lede"><h2>Onboarding</h2></div>
@@ -639,7 +639,7 @@ test("a visual-layout slide contributes a component's own text alternative", () 
 // `describe:` pragma is injected just inside <section>, OUTSIDE `.cell-stage` — so a
 // stage-scoped lookup could never find it, and that channel was dead on arrival. Document
 // order then gives the priority for free.
-// AUTOSPLIT COPIES THE COMPONENT ONTO EVERY PAGE OF A RUN, so each page describes itself
+// AUTOSPLIT COPIES THE LAYOUT ONTO EVERY PAGE OF A RUN, so each page describes itself
 // identically. Measured on `examples/portrait-journey.md` before this: NINE `Actors — …`
 // paragraphs in one article, three distinct sentences in three consecutive copies each.
 test('a description is emitted once per split run, not once per page', () => {
@@ -666,7 +666,7 @@ test('a different split run describes itself again', () => {
 	assert.match(articleHtml, /Actors — buyer\./, 'a second run is a second board, not a repeat');
 });
 
-// The note is ALSO the generic-produced-nothing fallback, so it fires on components that are
+// The note is ALSO the generic-produced-nothing fallback, so it fires on layouts that are
 // not diagrams. It used to claim "the diagram itself is on the slide" — false on four `content`
 // and two `list-criteria` slides of one shipped deck — and before that it named two views a
 // `--read` export does not have. It must assert nothing about what the slide holds.
@@ -685,7 +685,7 @@ test('the visual-layout note claims no diagram', () => {
 // The board's own sr-only summary is for a reader of the DOM, and the article reads it
 // directly off the section — so leaving it in the speech walkers made every journey slide
 // narrate the summary and then narrate the board again.
-test("a component's own description is not narrated on top of the component", () => {
+test("a layout's own description is not narrated on top of the component", () => {
 	const secs = sections(
 		`<section data-lattice-slide data-class="journey" class="journey"><div class="cell-stage">
 			<div class="masthead-lede"><h2>Onboarding</h2></div>
@@ -697,7 +697,7 @@ test("a component's own description is not narrated on top of the component", ()
 	assert.match(spoken, /Discover/, 'the board itself still narrates');
 });
 
-test("an author's describe: beats the component's own description", () => {
+test("an author's describe: beats the layout's own description", () => {
 	const secs = sections(
 		`<section data-lattice-slide data-class="journey" class="journey"><p class="lattice-description" id="lat-desc-1">The onboarding path, as the sales team tells it.</p><div class="cell-stage">
 			<div class="masthead-lede"><h2>Onboarding</h2></div>
@@ -928,11 +928,11 @@ test('speech generic: three-level nesting never mashes words together', () => {
 
 test('speech generic: a card title ending in a period drops it before the colon (no "Write.:")', () => {
 	const [t] = speak(sections(
-		`<section data-lattice-slide data-class="cards-grid" class="cards-grid"><div class="cell-stage"><ul><li>Write.<ul><li>Plain Markdown.</li></ul></li><li>Choose a component.<ul><li>Tag a slide.</li></ul></li></ul></div></section>`,
+		`<section data-lattice-slide data-class="cards-grid" class="cards-grid"><div class="cell-stage"><ul><li>Write.<ul><li>Plain Markdown.</li></ul></li><li>Choose a layout.<ul><li>Tag a slide.</li></ul></li></ul></div></section>`,
 	));
 	assert.doesNotMatch(t, /Write\.:/, 'authored period is not doubled with the composed colon');
 	assert.match(t, /Write: Plain Markdown\./);
-	assert.match(t, /Choose a component: Tag a slide\./);
+	assert.match(t, /Choose a layout: Tag a slide\./);
 });
 
 test('speech generic: a question lead (q-and-a) KEEPS its "?" and is not fronted with a colon', () => {
@@ -1017,7 +1017,7 @@ test('obligation-matrix HEAT: same marker meanings as default (only recolored)',
 });
 
 test('state-cells: a plain table speaks the universal words, not silence', () => {
-	// `state-cells` is a modifier any table can carry, so no component map covers it.
+	// `state-cells` is a modifier any table can carry, so no layout map covers it.
 	// The marker is stripped from the cell, so without a map every cell read as nothing.
 	const [t] = renderSpeech('<!-- @meta{layout=table, class=state-cells} -->\n\n## Vendors\n\n| Criterion | North | South |\n| --- | --- | --- |\n| Audit | [x] | [!] |\n| SSO | [?] | [/] |\n| Price | [-] | [ ] |\n');
 	assert.match(t, /Audit — North: yes; South: no\./);
@@ -1206,7 +1206,7 @@ test('emphasis: a <strong> inside a SKIPPED region is not an emphasis source', (
 	assert.deepEqual(s.emphasis, [], JSON.stringify(s));
 });
 
-test('speech: a coda block the component walker ALREADY spoke is not repeated', () => {
+test('speech: a coda block the layout walker ALREADY spoke is not repeated', () => {
 	// The guard is "is this already in the body", not "where does this sit in the DOM". The first
 	// version asked `stage.contains(coda)`, which is equivalent only while the walker happens to be
 	// speakGeneric — kpi/stats/big-number/quote do not walk the coda, so a stage-less slide of those
@@ -1299,7 +1299,7 @@ test('speech: a coda already spoken as its own SENTENCE mid-block is not repeate
 // self-contained `.html` player) and no gate could see either, because the generic
 // walker's `speechText` is bare `textContent`. They render through the REAL engine
 // for the same reason the state-marker tests above do: a class rename in the
-// component's transform must fail a test rather than silently mute or mangle speech.
+// layout's transform must fail a test rather than silently mute or mangle speech.
 
 test('team-profile: the card\'s spans are separated, not concatenated', () => {
 	// `.person-name` / `.person-role` / `.person-note` are adjacent SPANS with no
@@ -1391,7 +1391,7 @@ test('team-profile: a person with no role or no note reads without an empty clau
 
 test('team-profile: EVERY note line is spoken, not just the first', () => {
 	// One `.person-note` span per note line. An author who writes the role as plain
-	// text instead of backticks gets two — the component's own commonMistakes list
+	// text instead of backticks gets two — the layout's own commonMistakes list
 	// names that shape — and reading only the first silently dropped an authored
 	// line. That is worse than the concatenation it replaced: ugly but complete
 	// became quiet and lossy, against a deck `lint:deck` calls clean.
@@ -1411,7 +1411,7 @@ test('team-profile: Read·Article renders people, not the raw span run', () => {
 
 test('team-profile: a roster behind a wrapper still gets the people treatment', () => {
 	// Walking only `stage.children` returned null whenever anything sat between the
-	// stage and the roster — a second component class puts a wrapper there — and the
+	// stage and the roster — a second layout class puts a wrapper there — and the
 	// `|| speakGeneric` fallback then re-ran the very bug this speaker fixes.
 	const [t] = renderSpeech('<!-- @meta{layout=team-profile, class=image} -->\n\n## Team\n\n- Ada Okafor\n  - `Sponsor`\n  - Owns it.\n');
 	assert.doesNotMatch(t, /OkaforSponsor/, 'the fallback must not re-introduce the concatenation');
@@ -1471,7 +1471,7 @@ test('team-profile: body blocks keep the sentence seam, not a paragraph beat', (
 });
 
 test('team-profile: Read·Article keeps the portrait', () => {
-	// The component's first line is "a roster of named people, each under a portrait";
+	// The layout's first line is "a roster of named people, each under a portrait";
 	// an earlier version read only the three text spans and dropped every headshot.
 	const { html } = engine.render('<!-- @meta{layout=team-profile} -->\n\n## T\n\n- Ada Okafor\n  - ![](ada.svg)\n  - `Sponsor`\n', 'indaco', {});
 	const dom = new JSDOM(`<body>${html}</body>`);
@@ -1648,10 +1648,10 @@ test('a math slide narrates its equation once, not once in MathML and again in r
 	assert.ok(text.includes('y'), `the MathML reading was lost too: ${text}`);
 });
 
-// A card-owning component keeps its eyebrow in the card head, not `.masthead-lede`: wifi in
+// A card-owning layout keeps its eyebrow in the card head, not `.masthead-lede`: wifi in
 // `.qr-head`, video in `.video-head` / `.video-lead`. Rendered through the real engine so the
 // arms follow the transforms' markup. Before the fix, the prose article had no kicker for
-// either component and speech read the eyebrow AFTER the heading.
+// either layout and speech read the eyebrow AFTER the heading.
 async function renderedSections(md) {
 	const engine = require('../../../lib/engine');
 	const { html } = await engine.render(`---\npalette: indaco\n---\n\n${md}`);
@@ -1741,7 +1741,7 @@ test('subtitle equal to the eyebrow is projected and read once', async () => {
 });
 
 // A media slide re-hosted ONLY its visual, so the prose around it never reached the article while
-// narration read all of it (followup 2350-p2). The rule for every MEDIA component: prose in slide
+// narration read all of it (followup 2350-p2). The rule for every MEDIA layout: prose in slide
 // order, the visual re-hosted as a figure where it stood. Rendered through the real engine.
 test('image: the lead paragraph projects once, after the heading and before the figure; the eyebrow is the kicker', async () => {
 	const secs = await renderedSections('<!-- @meta{layout=image} -->\n\n`Offsite`\n\n## Pic\n\nA lead paragraph here.\n\n![alt](https://example.com/a.png)\n\nTrailing words.\n');
@@ -1862,8 +1862,8 @@ test("state-chart: the chart's caption follows the placeholder, once", async () 
 });
 
 // ── projectDeckToProse: a PANES slide projects each pane as the slide it would be alone ──
-// From a REAL engine render (lib/core/panes.js). The host carries no component; each pane
-// is a `<lat-pane>` with its component's class and its own stage. A chart pane used to reach
+// From a REAL engine render (lib/core/panes.js). The host carries no layout; each pane
+// is a `<lat-pane>` with its layout's class and its own stage. A chart pane used to reach
 // the article as a bare SVG in a class-less figure: no `chart-frame`, so none of its colors
 // resolved and it drew black bars with its labels at the SVG's own type size.
 test('a panes slide: the chart pane re-hosts as a chart-frame figure, the list pane as prose', () => {

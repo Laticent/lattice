@@ -91,7 +91,7 @@ export function slideRanges(src: string): Array<{ from: number; to: number }> {
 //
 // This used to be a regex here, and it was wrong twice in opposite directions. Unanchored,
 // it matched a `_class:` comment anywhere on any line, so a stray character after the `-->`
-// left the rail naming a component the engine ignores. Anchoring it to column 0 then lost
+// left the rail naming a layout the engine ignores. Anchoring it to column 0 then lost
 // every CONTAINER-PREFIXED directive — and `lib/core/class-directive-scan.mjs` had already
 // learned that exact lesson and written it down: markdown-it opens the `html_block` INSIDE
 // the container, so `- <!-- … -->`, `> <!-- … -->` and `1. <!-- … -->` all render the class.
@@ -103,8 +103,8 @@ export function slideRanges(src: string): Array<{ from: number; to: number }> {
 // globals, container prefixes, fences and the engine's own line geometry — none of which a
 // regex here can carry without becoming a fifth copy of a parser that already exists.
 
-/** The COMPONENT of a `_class` payload — its first token, tolerating trailing modifiers
- *  (`kpi dark scale-xl` → `kpi`). A pane layout (`columns ratio-60-40`, `rows`) names no component:
+/** The LAYOUT of a `_class` payload — its first token, tolerating trailing modifiers
+ *  (`kpi dark scale-xl` → `kpi`). A pane layout (`columns ratio-60-40`, `rows`) names no layout:
  *  its panes do (lib/core/pane-spec.js `classLayout`). */
 function layoutOf(payload: string): string {
 	const first = String(payload ?? '').trim().split(/\s+/)[0] ?? '';
@@ -112,7 +112,7 @@ function layoutOf(payload: string): string {
 }
 
 /**
- * The `_class` component names used in the source, in document order.
+ * The `_class` layout names used in the source, in document order.
  *
  * ONE ENTRY PER DIRECTIVE LINE, not per slide. The kernel answers "what governs this
  * chunk?", so a running global resolves onto every slide below it — and counting that once
@@ -132,7 +132,7 @@ export function usedLayouts(src: string): string[] {
 	return out;
 }
 
-/** Component names used in the source that are NOT in the known set. */
+/** Layout names used in the source that are NOT in the known set. */
 export function unknownLayouts(src: string, known: Iterable<string>): string[] {
 	const set = new Set(known);
 	return usedLayouts(src).filter((n) => !set.has(n));
@@ -148,18 +148,18 @@ function paneMarkerLines(src: string): number {
 	return n;
 }
 
-/** The component label for a single slide — the class the ENGINE would apply to it, or
- *  `content` for a bare-Markdown slide (the default component, named as Source names it). Drives the slide-navigator chips.
+/** The layout label for a single slide — the class the ENGINE would apply to it, or
+ *  `content` for a bare-Markdown slide (the default layout, named as Source names it). Drives the slide-navigator chips.
  *
  *  THE LAST directive, not the first, because that is what the engine applies — measured:
  *  `<!-- _class: big-number -->` … `<!-- _class: stats -->` on one slide renders `stats
  *  form`. Not an exotic input: it is exactly what deleting a `---` to merge two slides
  *  leaves behind, after which the rail used to name the slide that had just been absorbed.
- *  The kernel resolves it; this only picks the component out of the payload. */
+ *  The kernel resolves it; this only picks the layout out of the payload. */
 export function slideClass(slideSrc: string): string {
 	const src = String(slideSrc ?? '');
 	const found = slideClassDirectives(src).filter((d) => d?.payload);
-	// A panes slide (lib/core/pane-spec.js) is two components, neither of them the slide's: its
+	// A panes slide (lib/core/pane-spec.js) is two layouts, neither of them the slide's: its
 	// `_class` names a `columns` / `rows` layout, or it carries two pane markers. A marker is one comment alone on its
 	// line, in any spelling (`_pane:`, a record `{pane="…"}`), read by lib/core/meta-door.mjs `parsePaneMarker`.
 	const panes = paneMarkerLines(src) >= 2;

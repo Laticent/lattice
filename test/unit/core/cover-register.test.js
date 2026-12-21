@@ -8,7 +8,7 @@
  *   3. the linter warns on an unknown word;
  *   4. the CSS repaints a light cover and leaves the old `title light` meaning alone (source
  *      shape here; the computed values are the finish-canvas matrix's job, in real Chromium);
- *   5. the composition axis: seven words, each a variant of both cover components, a slide's own
+ *   5. the composition axis: seven words, each a variant of both cover layouts, a slide's own
  *      word or `cover-centered` evicting the deck's, and `stage` / `poster` growing down, never up.
  */
 
@@ -94,7 +94,7 @@ test('lint: a composition word is known on the register and as a slide class', (
   for (const c of [...COVER_COMPOSITION_CLASSES, 'cover-centered']) assert.equal(unknownClass(c).length, 0, c);
 });
 
-test('css: every composition is scoped to its own component, and the size changes are role tokens', () => {
+test('css: every composition is scoped to its own layout, and the size changes are role tokens', () => {
   for (const name of ['title', 'closing']) {
     const css = fs.readFileSync(path.join(ROOT, `lib/layouts/anchor/${name}/${name}.styles.css`), 'utf8');
     for (const v of COVER_COMPOSITION_CLASSES) assert.ok(css.includes(`section.${name}.${v}`), `${name} styles ${v}`);

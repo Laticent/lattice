@@ -41,7 +41,7 @@
     "axis": "item",
     "perPage": 1,
     "intro": "The renewal structures",
-    "note": "READ-ACROSS that splits anyway, by the owner's ruling of 2026-09-06: \"pricing is no different than compare components. we accept the splitting.\" Cutting a comparison to one member per page costs the cross-reading, and that cost is accepted because NOT splitting measured worse — at portrait the un-split slide showed one of three tiers with text cut mid-word and ~65% of the canvas blank (2026-09-05-auto-split-catalog-audit). `cover-paginate` rather than table's `cover-cards`: cover-cards transposes a wide TABLE into cards, and pricing's tiers are already cards in a top-level <ul>, so there is nothing to transpose. The accent cover leads in, then the component's own tier cards flow one per page. lib/core/carousel.js cover-paginate."
+    "note": "READ-ACROSS that splits anyway, by the owner's ruling of 2026-09-06: \"pricing is no different than compare layouts. we accept the splitting.\" Cutting a comparison to one member per page costs the cross-reading, and that cost is accepted because NOT splitting measured worse — at portrait the un-split slide showed one of three tiers with text cut mid-word and ~65% of the canvas blank (2026-09-05-auto-split-catalog-audit). `cover-paginate` rather than table's `cover-cards`: cover-cards transposes a wide TABLE into cards, and pricing's tiers are already cards in a top-level <ul>, so there is nothing to transpose. The accent cover leads in, then the layout's own tier cards flow one per page. lib/core/carousel.js cover-paginate."
   },
   "purpose": "comparison",
   "frame": "grid",

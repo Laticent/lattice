@@ -28,7 +28,7 @@ reference:
 
 ## The problem
 
-A Markdown slide deck is one text file. A `---` on a line of its own starts a new slide, front matter at the top sets the theme, and HTML comments carry per-slide settings. Everything that works with the deck needs that structure: the editor's slide list, the preview, the linter, the outline, the "go to slide" command.
+A Markdown slide deck is one text file. A `---` on a line of its own starts a new slide, front matter at the top sets the palette, and HTML comments carry per-slide settings. Everything that works with the deck needs that structure: the editor's slide list, the preview, the linter, the outline, the "go to slide" command.
 
 The easy ways to find it are wrong in ways that only show up on real decks:
 

@@ -66,7 +66,7 @@ One-line subtitle that frames the deck.
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `spectrum` — spectrum
 
@@ -79,7 +79,7 @@ A generated gradient bar below the subtitle, in the theme's own six-step palette
 
 `Six stages, six colors`
 
-The title echoes the same six-step story the deck's own components carry.
+The title echoes the same six-step story the deck's own layouts carry.
 ```
 
 ### `cover-masthead` — cover-masthead
@@ -182,9 +182,9 @@ A poster headline, heavy, tight and set left.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`divider`](../../anchor/divider/divider.docs.md) — mid-deck section breaks — same dark-bookend chrome
 - [`closing`](../../anchor/closing/closing.docs.md) — the final slide — closes the bookend pair

@@ -12,12 +12,12 @@ source: https://github.com/Laticent/lattice/pull/3779
 # The five extending skills need a path that builds a portable package
 
 ```text
-  P2 · [no ticket] teach component, chart-component, component-showcase, theme and finish to end in a package
+  P2 · [no ticket] teach layout, chart-component, component-showcase, theme and finish to end in a package
        why now   — The owner (2026-12-03): these five ship in the `lattice` plugin too, and a
                    person using them outside this repository must be able to build a theme or a
-                   component and bring it into Lattice. Today they assume the repo (lib/layouts/,
+                   layout and bring it into Lattice. Today they assume the repo (lib/layouts/,
                    palettes/) and stop at a file in the tree.
-       where     — design/skills/{component,chart-component,component-showcase,theme,finish}.md;
+       where     — design/skills/{layout,chart-component,component-showcase,theme,finish}.md;
                    the package format in engineering/decisions/2026-09-23-portable-packages.md
        done when — each skill ends with the steps that build a portable package outside the repo,
                    and one theme built that way imports in the Studio Library and with

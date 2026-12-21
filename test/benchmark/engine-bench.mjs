@@ -171,8 +171,8 @@ function hubSpokeDeck(tieredCopies) {
 const datasets = [
   { name: 'normal (jargon)', src: jargon, theme: 'crepuscolo' },
   { name: 'charts', src: readFileSync(join(ROOT, 'lib/layouts/chart/chart.gallery.md'), 'utf8'), theme: 'indaco' },
-  // The COMPONENT gallery (16 sections, all 8 variants), not the bucket survey
-  // (2 sections) — the bucket holds one component, so the survey carries almost
+  // The LAYOUT gallery (16 sections, all 8 variants), not the bucket survey
+  // (2 sections) — the bucket holds one layout, so the survey carries almost
   // no math. Math is the engine's most render-expensive substance by a wide
   // margin: measured on this deck, KaTeX accounts for ~90% of the render, and
   // ~60% of THAT is not typesetting but carrying the emitted markup through the
@@ -181,7 +181,7 @@ const datasets = [
   { name: 'math', src: readFileSync(join(ROOT, 'lib/layouts/math/math/math.gallery.md'), 'utf8'), theme: 'indaco' },
   { name: 'stress (jargon x6)', src: stressDeck(6), theme: 'crepuscolo' },
   // hub-spoke's own path: the radial kernel (Trama's radialLayoutKernel), the text fit and
-  // the label wrap run on every slide. The component gallery covers every variant once;
+  // the label wrap run on every slide. The layout gallery covers every variant once;
   // the tiered slide, the dearest solve (branches, then leaves around each), rides three
   // more times so it carries real weight in the row.
   { name: 'hub-spoke (gallery + tiered x3)', src: hubSpokeDeck(3), theme: 'indaco' },

@@ -21,7 +21,7 @@
  * `tags`, and the `skeleton` as TODOs — fill them before committing; the
  * build/lint gate rejects the placeholders. See the printed checklist.
  *
- * See design/design-system.md (Function · Form · Substance · Finish) and
+ * See design/design-system.md (Purpose · Layout · Content · Theme) and
  * engineering/decisions/2026-06-11-autocomplete-self-maintenance.md.
  */
 
@@ -129,7 +129,7 @@ process.stdout.write(
 		`Two CSS footguns this stub is shaped to avoid — keep them in mind as you fill it:\n` +
 			`  • Keep ${name}.styles.css UNLAYERED (the stub already is). Lattice's\n` +
 			`    \`@layer components\` is INERT — an unlayered base rule beats a layered\n` +
-			`    component rule regardless of specificity, so wrapping your CSS in\n` +
+			`    layout rule regardless of specificity, so wrapping your CSS in\n` +
 			`    \`@layer components { … }\` silently loses. See engineering/cascade.md.\n` +
 			`  • Base modifiers (KEY INSIGHT, eyebrow, …) style GENERIC elements — a bare\n` +
 			`    blockquote / first paragraph inside your section can inherit their\n` +

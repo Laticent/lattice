@@ -39,7 +39,7 @@ mode — so `cards-grid` here renders as a hand-drawn grid with no extra markup.
 - Append, not replace
   - `drawing: sketch` + `_class: cards-grid` becomes `cards-grid sketch`.
 - Palette-blind
-  - The mode wobbles type and geometry; the theme still colors it.
+  - The mode wobbles type and geometry; the palette still colors it.
 - Two render paths
   - The owned engine and the live preview both read the same key.
 

@@ -1654,11 +1654,11 @@ test('narrateJourneyMood: mirrors the transform’s clampMood, so it cannot stat
 });
 
 // ── narrateDataSeries (the generic floor) ─────────────────────────────────────
-// Every fixture below is the component's OWN canonical `sample` from its manifest,
+// Every fixture below is the layout's OWN canonical `sample` from its manifest,
 // pasted verbatim — not a fixture built from a model of the grammar. That is the habit
 // two checker passes on #2243 flagged twice, and the audit this narrator answers
 // (2026-09-20-narration-audit.md) is about narration stating what the slide does not.
-// `manifestSample(name)` re-reads the manifest at test time, so a component that
+// `manifestSample(name)` re-reads the manifest at test time, so a layout that
 // rewrites its sample fails HERE rather than shipping an unread narration.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -1670,7 +1670,7 @@ function manifestSample(name) {
   return String(m.sample || m.skeleton || '').trim();
 }
 
-test('narrateDataSeries: returns null for a component that is not picture-bound data', () => {
+test('narrateDataSeries: returns null for a layout that is not picture-bound data', () => {
   // `list` keeps its substance in HTML, so the speech walker already reads it and a
   // full-replacement narrator here would only take that away.
   assert.equal(narrateDataSeries('<!-- @meta{layout=list} -->\n\n## Heading\n\n- A `1`\n- B `2`'), null);
@@ -1678,7 +1678,7 @@ test('narrateDataSeries: returns null for a component that is not picture-bound 
   assert.equal(narrateDataSeries('## No class directive at all\n\n- A `1`\n- B `2`'), null);
 });
 
-test('narrateDataSeries: returns null when the roster component carries no data rows', () => {
+test('narrateDataSeries: returns null when the roster layout carries no data rows', () => {
   assert.equal(narrateDataSeries('<!-- @meta{layout=bar} -->\n\n## Just a heading.'), null);
   // One row is not a series — the same floor narrateFunnel holds.
   assert.equal(narrateDataSeries('<!-- @meta{layout=bar} -->\n\n## One.\n\n- North America `$4.2M`'), null);
@@ -2006,7 +2006,7 @@ test('narrateDataSeries: ignores a fenced doc example of its own syntax', () => 
   assert.equal(narrateDataSeries(md), null);
 });
 
-test('narrateDataSeries: recognizes a roster component combined with a base modifier', () => {
+test('narrateDataSeries: recognizes a roster layout combined with a base modifier', () => {
   const md = '<!-- @meta{layout=bar, class=dark} -->\n\n## Growth.\n\n- A `1`\n- B `2`';
   assert.match(narrateDataSeries(md), /A, one\. B, two\./);
   // …and does NOT match a hyphenated class that merely contains the token.
@@ -2108,9 +2108,9 @@ test('narrateDataSeries: bails on a three-level list rather than flattening the 
   );
 });
 
-test('narrateDataSeries: the class gate reads the COMPONENT, not a modifier that shares its name', () => {
+test('narrateDataSeries: the class gate reads the LAYOUT, not a modifier that shares its name', () => {
   // Three shipped shapes put a roster name in a modifier slot. Firing there replaced the
-  // walker on a component this narrator does not model.
+  // walker on a layout this narrator does not model.
   assert.equal(narrateDataSeries('<!-- @meta{layout=list, class=principles bullet} -->\n\n## W.\n\n- Latency `p95`\n  - Down from 400 ms.\n- Cost `-12%`\n  - From storage.'), null);
   assert.equal(narrateDataSeries('<!-- @meta{layout=journey, class=heatmap} -->\n\n## J.\n\n- Evaluate\n  - Read case study `+5`\n  - Book demo `+2`'), null);
   assert.equal(narrateDataSeries('<!-- @meta{layout=radar, class=quadrant} -->\n\n## R.\n\n- G\n  - Sub\n    - Axis `9`\n- H\n  - Sub\n    - Axis `7`'), null);
@@ -2163,7 +2163,7 @@ const PICTURE_DATA_ROSTER = [
   'quadrant', 'radar', 'scatter', 'risk-matrix', 'slope', 'stacked-bar', 'tower', 'waterfall', 'word-cloud',
 ];
 
-test('narrateDataSeries: exactly the declared picture-data components narrate, and no others', () => {
+test('narrateDataSeries: exactly the declared picture-data layouts narrate, and no others', () => {
   const { PROJECTION } = require('../../../lib/core/projection-catalog.generated.mjs');
   const rows = '\n\n## Heading.\n\n- A `1`\n- B `2`';
   // A scatter row is one point record (Segno phase 2); every other member reads one value.
@@ -2180,19 +2180,19 @@ test('narrateDataSeries: exactly the declared picture-data components narrate, a
 
 test('narrateDataSeries: the roster needs data:true, not merely a declared projection', () => {
   // A KNOWN EQUIVALENT MUTANT, recorded rather than papered over. Relaxing the implementation's
-  // `p.data === true` to `p.data !== undefined` changes nothing today, because no component in
+  // `p.data === true` to `p.data !== undefined` changes nothing today, because no layout in
   // the catalog declares an svg/spatial figure WITHOUT data — measured: 14 svg/spatial
-  // components, all 14 `data: true`. So this cannot be a behavioral test yet; it pins the
-  // premise instead, and fails the day a component breaks it, which is the day the distinction
+  // layouts, all 14 `data: true`. So this cannot be a behavioral test yet; it pins the
+  // premise instead, and fails the day a layout breaks it, which is the day the distinction
   // starts to matter.
   const { PROJECTION } = require('../../../lib/core/projection-catalog.generated.mjs');
   const svgish = Object.entries(PROJECTION).filter(([, p]) => p.figure === 'svg' || p.figure === 'spatial');
   assert.deepEqual(
     svgish.filter(([, p]) => p.data !== true).map(([n]) => n),
     [],
-    'a picture component with no declared data — decide whether it should narrate',
+    'a picture layout with no declared data — decide whether it should narrate',
   );
-  // What IS falsifiable today: a component with a figure and no data never narrates.
+  // What IS falsifiable today: a layout with a figure and no data never narrates.
   const rows = '\n\n## Heading.\n\n- A `1`\n- B `2`';
   for (const [name, p] of Object.entries(PROJECTION)) {
     if (p.data === true || !p.figure) continue;
@@ -2223,7 +2223,7 @@ test('scrubLabel keeps its comma for a Mermaid label — the two breaks mean dif
   assert.match(narrateDiagram(md), /Booking received, \(EDI 204/);
 });
 
-test('narrateDataSeries: only a component that OWNS an axis expands a bracketed eyebrow', () => {
+test('narrateDataSeries: only a layout that OWNS an axis expands a bracketed eyebrow', () => {
   // The render path decides by POSITION; this path had no position rule at all,
   // so the two could disagree about the same span. `bullet` draws no axis, so a
   // bracketed caption above its rows must stay a CAPTION — spoken as itself,
@@ -2237,7 +2237,7 @@ test('narrateDataSeries: only a component that OWNS an axis expands a bracketed 
   assert.doesNotMatch(spoken, /New ARR: Confidential/, 'and never bound as an axis name');
 });
 
-test('narrateDataSeries: a bracketed list cannot invent more axes than the component declares', () => {
+test('narrateDataSeries: a bracketed list cannot invent more axes than the layout declares', () => {
   const { axisSetFor } = require('../../../lib/core/label-set');
   assert.equal(axisSetFor('scatter').members.length, 3);
   assert.equal(axisSetFor('bullet'), null, 'bullet declares no axis');

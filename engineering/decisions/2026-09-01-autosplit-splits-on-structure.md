@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Auto-split fires on STRUCTURE, not on measured fit, and a split page carries ONE structural element. Reverses the trigger set on 2026-07-29 and the packing policy that read `capacity.perPage ?? sweet ?? soft ?? hard`. Also records why the owner's own structural ruling stopped being what the engine did — the 2026-07-22 note that specified it was retro-edited on 2026-07-28 to defer to the fit trigger, inside its own document, so every later note built on a clause its author had not written. Every run now opens on a cover, gives each element a page, ends on a CLOSING page carrying the below-note and key insight together, and carries a forward pointer on every page (four of sixty-one components got one before). (That closing-page clause was written as fact and was not one: five carousel strategies still shipped the retired 2026-07-26 placement, and `split-panel` lost both beats outright. Both were fixed on 2026-09-02 — see § "What is not resolved", where each entry now records what it cost to find.) Two components that could never split are enrolled — `content` and `list-criteria`. Four more were enrolled and backed out the same day, `journey` on a render that showed it emitting duplicate pages.
+summary: Auto-split fires on STRUCTURE, not on measured fit, and a split page carries ONE structural element. Reverses the trigger set on 2026-07-29 and the packing policy that read `capacity.perPage ?? sweet ?? soft ?? hard`. Also records why the owner's own structural ruling stopped being what the engine did — the 2026-07-22 note that specified it was retro-edited on 2026-07-28 to defer to the fit trigger, inside its own document, so every later note built on a clause its author had not written. Every run now opens on a cover, gives each element a page, ends on a CLOSING page carrying the below-note and key insight together, and carries a forward pointer on every page (four of sixty-one layouts got one before). (That closing-page clause was written as fact and was not one: five carousel strategies still shipped the retired 2026-07-26 placement, and `split-panel` lost both beats outright. Both were fixed on 2026-09-02 — see § "What is not resolved", where each entry now records what it cost to find.) Two layouts that could never split are enrolled — `content` and `list-criteria`. Four more were enrolled and backed out the same day, `journey` on a render that showed it emitting duplicate pages.
 builds-on: 2026-07-22-structure-derived-split-patterns.md, 2026-07-29-autosplit-is-not-a-toggle.md, 2026-06-22-the-fit-spine.md
 supersedes: the trigger clause of 2026-07-29-autosplit-is-not-a-toggle.md; the pacing policy of 2026-07-22-structure-derived-split-patterns.md §0b; the 2026-07-26 "note rides the last body page" review
 ---
@@ -13,7 +13,7 @@ supersedes: the trigger clause of 2026-07-29-autosplit-is-not-a-toggle.md; the p
 > does not fit still splits one element a page, as below; packing several onto a page is #2988's measured split. The
 > fit is decided from the markup and the stored glyph widths in each kind's transform (`kanban.transform.js`,
 > `roadmap.transform.js`, `journey.transform.js` § ON A PAGE READ ON A PHONE), never a render, so the same deck always
-> splits the same way. Every other component still gets one element per page.
+> splits the same way. Every other layout still gets one element per page.
 >
 > **This overlaps #2988, on purpose.** #2988's measured split (`fit: pack`) also keeps a slide whole when it fits, by
 > measuring the render, but only in a deck that opts in, and its kanban, roadmap and journey strategies do not read a
@@ -48,9 +48,9 @@ Four requirements were given repeatedly and none of them was what the engine did
 | asked for | what shipped before this |
 |---|---|
 | split on **structure** | split on **measured overflow only** |
-| a **single** element per page, never packed | 9 of 61 components atomized; 8 packed 2–8 to a page; 11 packed by ratio; **33 could not split at all** |
+| a **single** element per page, never packed | 9 of 61 layouts atomized; 8 packed 2–8 to a page; 11 packed by ratio; **33 could not split at all** |
 | an opening **and a closing** page carrying note / insight / annotation | cover, yes; insight only if a trailing blockquote existed; the **below-note was explicitly moved off its own page** onto the last body page |
-| a carousel pointing at the next slide | `(cont.)` appended to a heading; a real forward pointer on **4 of 61** components |
+| a carousel pointing at the next slide | `(cont.)` appended to a heading; a real forward pointer on **4 of 61** layouts |
 
 ### The trigger
 
@@ -82,7 +82,7 @@ honest terminal: there is no smaller cut left to make.
 
 ### The packing
 
-`splitTargetOf` read `capacity.perPage ?? sweet ?? soft ?? hard`. A component declaring
+`splitTargetOf` read `capacity.perPage ?? sweet ?? soft ?? hard`. A layout declaring
 `perPage` atomized; every other one packed to its authoring comfort. So `glossary` put eight
 records on a page, `premise` four points, `authority-chain` four tiers — and a bulleted
 `content` slide packed by whatever the measured ratio implied.
@@ -111,11 +111,11 @@ ever rewritten.
 
 ### The carousel
 
-The "→ next / ↻ back to / governs ↓ / Option N of M" signal required a component to declare
+The "→ next / ↻ back to / governs ↓ / Option N of M" signal required a layout to declare
 `capacity.relationship`. Four do. On the other fifty-seven a split run's pages ended with
 nothing joining them — and §0b had already said that atomizing members *without* the
 adornment is what makes atomization unreadable. It simply never applied that to the
-components with no declaration.
+layouts with no declaration.
 
 `sequence` is now the default, because it is the relationship a split run *has*: the pages
 were one slide, so page k+1 is literally what follows page k. A declared relationship still
@@ -159,8 +159,8 @@ Two practices come out of this, and they are the durable part of this note:
 
 ## Enrollment: what splits, what rings
 
-31 of 61 components split. The other 30 are single structural elements already — an anchor, a
-viewBox graphic, a bitmap asset, one atomic text unit or shared-geometry grid — or a component
+31 of 61 layouts split. The other 30 are single structural elements already — an anchor, a
+viewBox graphic, a bitmap asset, one atomic text unit or shared-geometry grid — or a layout
 whose seam the splitter cannot reach; all of them ring on overflow. Each has its treatment and
 its reason in `lib/core/split-facts.js`.
 
@@ -175,7 +175,7 @@ slide resolves no collection and is left whole.
 **The rule is the SEAM, not the bucket (owner ruling, 2026-09-02), and the seam has to be
 REACHABLE.** A chart that cannot be split stays whole; a chart that can, splits. The bucket is
 the wrong discriminator either way: `kanban` (per lane) and `roadmap` (per horizon card) are
-chart-bucket components that have always split.
+chart-bucket layouts that have always split.
 
 `journey` is where that distinction got its teeth. It was enrolled under this rule — it authors a
 real top-level `<ul>` of independent stages, so the seam looked present — then backed out on a
@@ -198,10 +198,10 @@ reachable in the RENDERED DOM: measured, each of these keeps its members as clea
 `split-compare`'s 2 × `.option`. Reading a post-transform shape and re-authoring it into pages is
 what `kanban-lanes` and `roadmap-horizons` already do. So enrolling these is one READER per shape
 plus a recipe, not a new mechanism — a tractable follow-on, not a blocked one. What is genuinely
-not splittable is a component that renders as ONE figure over a shared axis (`matrix-grid`,
+not splittable is a layout that renders as ONE figure over a shared axis (`matrix-grid`,
 `gantt`): cutting those leaves rows with nothing to read them against, and no reader fixes it.
 
-**That paragraph was written from the DOM and it was wrong about three of its four components
+**That paragraph was written from the DOM and it was wrong about three of its four layouts
 (2026-09-02).** The reader was built — `nativeSliceSplit`, the kernel `kanban-lanes` and
 `roadmap-horizons` now share — and pointed at each shape in turn. Only `journey` survived, and
 only in one of its two rendered forms. The paragraph's own last sentence is what decided the
@@ -214,16 +214,16 @@ shows.
   to nowhere, confirmed on a real render — and every page is `:nth-child(1)`, so six categorical
   colors collapse to one. Both are fixable (hide the rail, stamp the index), and fixing them is
   the tell: a timeline with its spine removed and one milestone per page is not a timeline. The
-  left-to-right reading IS the component.
+  left-to-right reading IS the layout.
 * **`progress` — declined.** The one whose CSS is genuinely slice-clean: no counter, no
   structural selector, no connector, and a section-relative track, so bars stay comparable
   across pages. It is declined on the render anyway. A progress chart is a comparison — three
   bars off a shared left baseline say "92, 68, 12" in one look — and one bar per page asks the
   reader to hold three numbers across three page turns to learn what one slide showed at a
-  glance. "Comparable if you remember the previous page" is not the read the component gives.
+  glance. "Comparable if you remember the previous page" is not the read the layout gives.
 * **`split-compare` — declined.** N is 2 by contract (`adapt.capacity` is `{sweet: 2, soft: 2,
   hard: 2}` on all four families, and the manifest's own anti-pattern says "strictly two"), so a
-  run is two pages that destroy the side-by-side the component exists for. Mechanically it is
+  run is two pages that destroy the side-by-side the layout exists for. Mechanically it is
   worse: `.verdict` is a SIBLING of `.options`, so a prefix+member+suffix slice repeats the
   verdict card on every page, and one `.option` in a `1fr 1fr` grid leaves half the slide empty
   at landscape. Its manifest already carried the decision — `axisRetired: "READ-ACROSS — keep
@@ -240,8 +240,8 @@ shows.
 **The lesson is narrower than "we were wrong", and worth carrying.** Every one of these four was
 judged from the rendered DOM, and the DOM said "clean repeated blocks" for all four. What
 separates them is in the STYLESHEET and on the PAGE: whether a rule spans the whole set, whether
-a selector is positional, and whether the read the component gives is a comparison between
-members rather than a sequence of them. A component is sliceable when its members are
+a selector is positional, and whether the read the layout gives is a comparison between
+members rather than a sequence of them. A layout is sliceable when its members are
 independent in the CSS, not when they look independent in the markup.
 
 §0c already encoded the no-seam half and is the authority: `graphic`, `asset`, `anchor` and
@@ -251,9 +251,9 @@ bucket name is needed to see it. What §0c does NOT encode is reachability — a
 the artifact, not whether the transform left the splitter anything to hold.
 
 **Four more were enrolled and backed out the same day.** `pricing` came out on a gate: the
-`band` conformance rule requires a component's stress doc to sit inside the capacity band it
+`band` conformance rule requires a layout's stress doc to sit inside the capacity band it
 declares, and `pricing`'s stress doc holds THREE tiers while its own gallery ships a supported
-`.four` variant with four. No band satisfies both, so the component's tier ceiling is genuinely
+`.four` variant with four. No band satisfies both, so the layout's tier ceiling is genuinely
 undecided — and its stress doc stresses the FEATURE ROWS inside a tier, not the tier axis at all.
 That is `pricing`'s own decision (which axis it declares, and a stress doc that stresses it), and
 resolving it inside this change would have meant editing a shipped exhibit to fit a contract
@@ -364,7 +364,7 @@ are simply no longer typed.
 ## The cover introduces, it does not merely title
 
 §0a's argument for a cover is that a split should "introduce rather than merely title", and the
-mechanism was a per-layout `split.intro`. Twelve components declare one. The other forty-nine
+mechanism was a per-layout `split.intro`. Twelve layouts declare one. The other forty-nine
 carried a title and nothing else — the cover doing half the job its own rationale asks for.
 
 The lead-in is now DERIVED where none is declared, from the run's first member, using the same
@@ -387,7 +387,7 @@ change to the gate is a separate decision and is not made here.
 
 ## What is not resolved
 
-- **Backing a component out of splitting also takes away its CROWDING guidance, and the schema
+- **Backing a layout out of splitting also takes away its CROWDING guidance, and the schema
   gives no way to keep one without the other.** `capacity.axis` is required whenever `capacity`
   is present, so removing the axis means removing `sweet`/`soft`/`hard` too — and with them the
   `lint:deck` warning an author gets for an over-full slide. `journey` loses its "~4 items (over
@@ -437,7 +437,7 @@ change to the gate is a separate decision and is not made here.
   together". That was true of the plain envelope, `cover-paginate` and `cover-cards`; it was NOT
   true of `feature-cover` (`split-panel`), `cover-sides` (`compare-prose`), `cover-decision`
   (`decision`), `cover-code` (`compare-code`) or `cover-rows` (`list-tabular`) — five of the
-  thirty enrolled components, which still injected the note into the LAST BODY page and gave the
+  thirty enrolled layouts, which still injected the note into the LAST BODY page and gave the
   insight a separate `insight`-role page. Measured then on a real render of `compare-prose`:
   `cover · body · body · body(+note) · insight`. Measured now, on the same shape:
   `cover · body · body · closing`, and the same for the other four.
@@ -481,7 +481,7 @@ change to the gate is a separate decision and is not made here.
   A second, narrower cause sat behind it: the descent admitted only a `<blockquote>` or a
   `div.below-note`, never a bare `<p>`, so `split-panel`'s trailing SENTENCE was still invisible
   once the blockquote was found. That exclusion was reaching for a real distinction — a
-  component's own closing prose must not be hoisted off its page — and the rule that draws it
+  layout's own closing prose must not be hoisted off its page — and the rule that draws it
   already existed: `coda.js`'s promotion test, "a list, then a concluding sentence" is a
   footnote, "a paragraph, then another paragraph" is prose. It is reused rather than re-derived,
   and both directions are pinned.
@@ -497,7 +497,7 @@ change to the gate is a separate decision and is not made here.
 
 - **`kanban`, `roadmap` and `redline` repeated a beat on every page — FOUND AND FIXED 2026-09-02,
   and the gate could not have caught it.** These three do not re-author their body; they re-emit
-  SLICES of the source, which is what makes them robust against whatever chrome their component
+  SLICES of the source, which is what makes them robust against whatever chrome their layout
   family emits. The same property made them sweep up the slide's trailing material: everything
   after the last lane / card / passage rides the slice, and the slice repeats per page. Measured
   on a two-lane `kanban` with a key insight: three copies of one blockquote, and rule 6 green.
@@ -510,11 +510,11 @@ change to the gate is a separate decision and is not made here.
   asserted. This is the failure this note is about, one layer down — a check whose population
   came from its author's memory rather than from the engine.
 
-- **A claimed element is the component's own anatomy, and the split kernel now asks — FIXED
+- **A claimed element is the layout's own anatomy, and the split kernel now asks — FIXED
   2026-09-02, after it shipped a regression on a gallery.** The trailing scan classified by
   element SHAPE alone: a `<blockquote>` is a key insight, a `<p>` is a below-note. That is only
   true of a layout which has not CLAIMED the element. `coda.claims` is exactly that declaration
-  and twenty-nine components carry one. `redline` claims `blockquote`, and its two passages ARE
+  and twenty-nine layouts carry one. `redline` claims `blockquote`, and its two passages ARE
   blockquotes — so on a redline slide with no optional why-list to terminate the backward walk,
   the whole trailing run (both passages AND the citation) was read as beats and moved to the
   closing page, leaving two body pages carrying nothing but a heading. It shipped on
@@ -522,7 +522,7 @@ change to the gate is a separate decision and is not made here.
   its placement was destroyed, and both redline fixtures happen to carry the why-list.
   **The claim is honored only where honoring it is safe, and that line is the interesting part.**
   A SOURCE-SLICE strategy (`redline-blocks`, `kanban-lanes`, `roadmap-horizons`) re-emits the
-  section's own markup, so a claimed element stays on a body page in its component's treatment.
+  section's own markup, so a claimed element stays on a body page in its layout's treatment.
   A RE-AUTHORING strategy rebuilds its body from parsed parts, so an element its parser does not
   read reaches NO page — and `split-panel` claims BOTH beats and renders NEITHER, sweeping them
   into `.panel-right` unstyled (one of the swallowed cases `lib/core/coda.js` exists to end).
@@ -588,7 +588,7 @@ change to the gate is a separate decision and is not made here.
   does carry the run's heading, so the reader is not lost — but a deck that splits a `content`
   slide and a `roadmap` slide reads two different shapes for the same operation. Adding a cover
   would be a real change to all four (a new page per run, and a decision about what the cover
-  says when the component's own heading is already repeated on every page), which is why it is
+  says when the layout's own heading is already repeated on every page), which is why it is
   written down rather than done. **Owner's call.**
 - **`selector-validity.test.js` skipped the selectors most likely to be invalid, for a stated
   reason that never applied. FIXED 2026-09-02.** The reader took `node.prelude` only when it was
@@ -605,14 +605,14 @@ change to the gate is a separate decision and is not made here.
   does for as long as the bundle is clean — which is how this sat here.
 - **`applyRails` sets `--lat-split-offset` only on `lat-split-native` pages, and counts on a
   hardcoded `item` axis. LATENT, not live — recorded rather than changed.** A re-authored page
-  (the five cover strategies) carries neither, so no offset is ever set on one. Four components
+  (the five cover strategies) carries neither, so no offset is ever set on one. Four layouts
   that reset an ordinal counter from that custom property route through a re-authoring strategy —
   `compare-prose`, `list-tabular`, `split-panel`, `redline` — so the numbering would restart on
-  every page. It renders nothing today because the counter CSS is scoped to the component's OWN
+  every page. It renders nothing today because the counter CSS is scoped to the layout's OWN
   markup (`section.list-tabular ol`) and a split page emits `.split-pts` under a
   `list-tabular-points` section, which that selector cannot match (measured). The hardcoded axis is
-  the same shape of latency: a `row`-axis run counts zero, and no `row`-axis component resets an
-  ordinal. Both become live the day a re-authoring strategy emits its component's native list, so
+  the same shape of latency: a `row`-axis run counts zero, and no `row`-axis layout resets an
+  ordinal. Both become live the day a re-authoring strategy emits its layout's native list, so
   they are written down here rather than fixed on speculation — changing the offset would move
   numbering on decks that render correctly today.
 - **The trigger is UNCONDITIONAL, and nothing bounds a run's length.** A slide splits at two
@@ -640,14 +640,14 @@ change to the gate is a separate decision and is not made here.
   What a deck sweep of ~140 changed slides did NOT find is a fourth broken case: `list-steps`,
   `statute-stack`, `cards-stack` and `stats` all center their lone member acceptably. `stats` is
   the thin one — a single KPI name and two pills, correctly centered but small for a page-tall
-  box. That is a question about the component's own type scale rather than a split defect, and
+  box. That is a question about the layout's own type scale rather than a split defect, and
   raising it would be a `stats` decision, so it is named here and left alone.
 - **`progress` shears its own status badges at `portrait`** — a "Content clipped" tag on an
   UNSPLIT page. Pre-existing and off the path of this change — though not for the reason first
   given here, which was that every CSS rule added is scoped to a split class. That is not true:
-  eight component stylesheets gained `counter-reset: <name> var(--lat-split-offset, 0)` on
+  eight layout stylesheets gained `counter-reset: <name> var(--lat-split-offset, 0)` on
   UNSCOPED selectors (`section.agenda ol` and the like), which match every slide of those
-  components. The conclusion survives on the narrower fact that `progress.styles.css` is untouched
+  layouts. The conclusion survives on the narrower fact that `progress.styles.css` is untouched
   and those declarations are inert while the custom property is unset. `progress` neither split
   before this change nor splits after it. Logged rather than fixed (HARD RULE #18's off-path
   arm); the demo deck uses `content` for that slide instead.
@@ -656,8 +656,8 @@ change to the gate is a separate decision and is not made here.
   regressed for any of them; the gaps are now recorded rather than latent.
 - **The lone-member WIDTH fill has no enrolled consumer in the tree today.** It was measured on
   `pricing` (a one-tier page rendered at a third of the measure and sheared its copy) before that
-  enrollment was deferred, and every component that atomizes today is a tiling one that answers
-  width by another route. It is kept because the defect is real for the next component with an
+  enrollment was deferred, and every layout that atomizes today is a tiling one that answers
+  width by another route. It is kept because the defect is real for the next layout with an
   arithmetic track width, and pinned by unit test rather than by a committed render.
 
 ## A figure is not a name
@@ -724,13 +724,13 @@ of the 3,244 in a 1.7MB bundle — the right one.
 
 ### The numbering that restarted on every page
 
-Eight components draw a per-member ordinal from a private CSS counter, and a fresh `<ol>`/`<ul>`
+Eight layouts draw a per-member ordinal from a private CSS counter, and a fresh `<ol>`/`<ul>`
 resets it. A three-item `list-criteria` therefore read **`01 · 01 · 01`**, which tells a reader
 there are three first criteria.
 
 The kernel already did its half, twice over: `auto-split.js` writes `--lat-split-offset` on every
 body page (the count of members on prior pages), and `collections.js` sets `start="N"` on a split
-`<ol>`. Three components read the offset (`list-steps`, `q-and-a`, `authority-chain`) and one
+`<ol>`. Three layouts read the offset (`list-steps`, `q-and-a`, `authority-chain`) and one
 rides the built-in `list-item` counter that `start` seeds for free (`premise`). The rest read
 neither. That stayed invisible while a page held several members — numbering was at least
 sequential within a page — and `perPage: 1` is what made it read as an error on every page.
@@ -739,15 +739,15 @@ sequential within a page — and `perPage: 1` is what made it read as an error o
 `regulatory-update` now seed from the offset, the pattern the three already used (HARD RULE #15).
 Writing the gate turned up an eighth: `list-steps.timeline` added its own counter later and did
 not inherit the note, in the very file that carries the explanation. That is the failure mode the
-gate exists for, and it is why the check enumerates counters rather than components:
-`test/unit/css/split-ordinal-continuity.test.js` fails any component that declares a split axis
+gate exists for, and it is why the check enumerates counters rather than layouts:
+`test/unit/css/split-ordinal-continuity.test.js` fails any layout that declares a split axis
 and resets an ordinal counter without the offset. The exemption map is EMPTY, and
-stays that way until a component that actually splits needs an entry: it briefly held `journey`'s
+stays that way until a layout that actually splits needs an entry: it briefly held `journey`'s
 `mood`/`volume` counters, and when `journey` was backed out that entry became dead weight the
-staleness check still certified. An entry now has to name a counter that exists AND a component
+staleness check still certified. An entry now has to name a counter that exists AND a layout
 that is still enrolled.
 
-### Two components centered their lone row on the wrong axis
+### Two layouts centered their lone row on the wrong axis
 
 The shared lone-member rule centers with `align-content`, which only moves WRAPPED lines.
 `agenda`'s row is `flex-wrap: nowrap`, so it was inert: measured, a 948px row held its ordinal and
@@ -757,6 +757,6 @@ numeral ~370px above it, two unrelated marks.
 
 There is no single property that fixes both: `align-items` is the live axis on a nowrap row, but
 on a COLUMN flex member (`cards-stack`) it is the horizontal axis and would center that card's
-text. So each is a component-local rule, scoped to a member alone on its page. This is the one
+text. So each is a layout-local rule, scoped to a member alone on its page. This is the one
 place in this change where the general rule genuinely did not generalize, and saying so is better
-than a blanket declaration that silently mis-centers a third component.
+than a blanket declaration that silently mis-centers a third layout.

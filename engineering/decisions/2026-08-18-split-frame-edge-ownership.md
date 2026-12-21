@@ -61,7 +61,7 @@ this change** and remains open.
 
 ## What ships
 
-Both components drop the section border and rebuild the edge as ONE bar of the
+Both layouts drop the section border and rebuild the edge as ONE bar of the
 ribbon's weight (`calc(var(--_sec-1cqi) * 0.3125)`) in two segments:
 
 - **left** — a pseudo, `.panel-left::after` / `.compare-left::after`, painting
@@ -105,7 +105,7 @@ and it is sized to the panel's own box for free — strictly better than the pse
 even setting the regression aside.
 
 It does have one trap, which bit immediately: `background:` SHORTHAND resets
-`background-image`, and both components set `background: var(--bg)` on the right
+`background-image`, and both layouts set `background: var(--bg)` on the right
 box *after* the new rule. That silently erased the ribbon on every slide — and the
 first verification pass PASSED anyway, because it was locating the boundary by
 looking for a color transition at y=3 and finding the two panels' own fills
@@ -170,7 +170,7 @@ above the segments.
 
 ## The achromatic-palette regression (found before merge, fixed in this change)
 
-Dropping the section border meant the panel half's only edge is now the component's
+Dropping the section border meant the panel half's only edge is now the layout's
 own mark, whose default is `--accent` — and on an ACHROMATIC palette `--accent` IS
 `--surface-inverse`. onyx measured **1.00:1**: `#000000` on `#000000`, no edge at all.
 Before this change the visible edge over the panel came from the section's spectrum
@@ -214,7 +214,7 @@ floor against invisibility, not an accessibility claim. WCAG 1.4.11's 3:1 is cal
 for identifying a UI component, a stricter task than noticing a colored rule, and holding
 a 4px decorative mark to it fails 25 of 32 palettes including cuoio (2.72) and indaco
 (2.06) — both rendered and plainly legible. The shipped population is bimodal with an
-empty band: thirteen theme·mode pairs at 1.00–1.11, next worst crepuscolo at 1.86. 1.5
+empty band: thirteen palette·mode pairs at 1.00–1.11, next worst crepuscolo at 1.86. 1.5
 sits in that gap, so it is not tuned to any one palette. The categorical marks that DO
 carry information (`--cat-N-mark` on `--cat-N-fill`) are gated separately by
 `checkCatContrast`.
@@ -230,7 +230,7 @@ palettes, plus cuoio / indaco / mustard unchanged.
 - **Move the panel bar to the panel's bottom.** Looked good, and fails on
   overflow: `.panel-left` is `justify-content: safe flex-end`, so content sits at
   the bottom and start-aligns downward into the bar when it overflows. The top is
-  this component's safe edge by construction, which is very likely why the bar
+  this layout's safe edge by construction, which is very likely why the bar
   was there. Measured: descenders cut by the bar.
 - **Sovereign frames simply drop the ribbon** (join `title`/`closing`/`divider`).
   Most principled on paper, worst-looking in practice — the edge stops dead at
@@ -273,7 +273,7 @@ The fix follows `accent`: the tone color recolors the supporting-zone ribbon (`-
 The featured panel keeps its `--panel-mark` edge, as under `accent`. After, the same pixels read the
 tone color alone at row 2 and the panel background from row 8 on, in light and dark. The rules sit in
 `base.variants.css` beside `tone-edge` because the variant-declaration gate reads a `.tone-edge`
-chained onto a component root as an undeclared variant; they win on specificity, not file order, so
+chained onto a layout root as an undeclared variant; they win on specificity, not file order, so
 they also beat the components' `spectrum-off` clear.
 
 ## Addendum 2026-10-12 — auto-split pages ignored a semantic `tone-edge`

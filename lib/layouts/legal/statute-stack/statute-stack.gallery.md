@@ -179,7 +179,7 @@ Citation hierarchy — federal / state / local rows with citation, headline obli
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `list-tabular` — the rows are citation-only references, no obligation prose
 - `obligation-matrix` — obligations cross-tab against actors or controls

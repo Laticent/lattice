@@ -48,7 +48,7 @@ code in the other**, and the error is not small:
 | indaco-dark | 0.1050 | 0.0335 |
 
 A factor of twelve, and the difference between "the ramp is broken" and "the ramp is the
-healthiest in the catalog". So the gate derives the tier per theme, **by chroma**, and never
+healthiest in the catalog". So the gate derives the tier per palette, **by chroma**, and never
 names it.
 
 ## The gate was already specified — this implements it

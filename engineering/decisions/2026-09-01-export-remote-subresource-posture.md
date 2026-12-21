@@ -19,7 +19,7 @@ summary: >
 
 > **Revised 2026-09-24: the raster class is contained too.** The decision below left the
 > pdf/pptx/png renders fetching because the exporting author chose every image in the deck.
-> Portable packages broke that premise: a stranger's component can put its sample slide into
+> Portable packages broke that premise: a stranger's layout can put its sample slide into
 > the author's deck on Insert, so the beacon fires on the author's own machine for content
 > they never chose. The package gallery gate refuses that on import, but five independent
 > reviews found a bypass in it each time, and every one reached the network through exactly
@@ -68,7 +68,7 @@ summary: >
 > either way: it never loaded a web image.
 > **What the adversarial trio found, and what closed it.** A markup rewrite cannot see every
 > spelling (a CSS escape, `image-set()`, a `(` in the address, a `background=` attribute, a web
-> `url()` in theme or package CSS, a Mermaid image drawn after the rewrite), and the Studio's
+> `url()` in palette or package CSS, a Mermaid image drawn after the rewrite), and the Studio's
 > raster exporter fetches from the PARENT page, where no frame policy applies. So the last word is
 > taken at the capture: `sweepWebRefsForCapture` (`deck-export.js`) reads every element's computed
 > style and its `::before`/`::after`, swaps each web reference outside the allow-list, and puts it
@@ -93,7 +93,7 @@ summary: >
 > rewrite cannot reach (an escaped `url()`, an `image-set()` string, a Mermaid `img:`) are refused
 > only by the policy, so a host with a refused reference anywhere below it gets NO wildcard. The
 > test is by host, never scheme, since an `http:` source admits `https:`. `blocked` is passed by
-> all three preview builders and includes the theme and author stylesheets (`webRefsInCss`),
+> all three preview builders and includes the palette and author stylesheets (`webRefsInCss`),
 > which reach the frame beside the markup. The patch paths key on `webPolicySig`, so an edit
 > that adds such a reference forces a full rewrite. The checker found that hole in the first cut; the widening now
 > covers only where an allowed server redirects. A redirect to an unrelated domain (a short link, a file
@@ -251,7 +251,7 @@ That is the policy behaving as designed rather than a defect, but a reader weigh
 should not have to derive the other two from the directive list.
 
 No deck this repo ships is in any of those positions: zero of `examples/**`, `exemplars/**`, the
-baseline decks and the component galleries reference a remote image, media file or font.
+baseline decks and the layout galleries reference a remote image, media file or font.
 
 ## Where the policy is injected, and why that IS the decision
 

@@ -40,7 +40,7 @@ import { appendToEditor, expect, gotoStudio, setEditorContent, test, waitForStud
  * land in its trailing prose without navigating the preview (`appendToEditor`
  * goes to the document end, and the Studio follows the caret). Nothing is
  * authored here: the slide is sliced out of the committed gallery at run time,
- * so it cannot drift from what the component actually ships.
+ * so it cannot drift from what the layout actually ships.
  *
  * THE CARET GOES IN PROSE, NEVER IN MATH. The claim under test is that a
  * keystroke stops re-typesetting equations THAT DID NOT CHANGE, so the edit has

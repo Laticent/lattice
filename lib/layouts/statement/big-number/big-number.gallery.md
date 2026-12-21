@@ -83,7 +83,7 @@ Single oversized number as the focal claim.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `stats` — row of 2-3 metrics, comparable visual weight
 - `kpi` — grid of 4-6 metrics with status indicators

@@ -19,8 +19,8 @@ was retired in favor of the real skeleton.
 
 | File | What it implements |
 |---|---|
-| `lib/plugins/chart-family/chart-family.styles.css` (the chart family plugin's `styles`) | The `.chart-frame` skeleton + `.chart-status` pill vocabulary that every chart component wraps its content in. |
-| `lib/plugins/chart-family/chart-family.dispatch.js` (the plugin's module) | The dispatcher and the `.chart-frame` wrap, and nothing per-chart: no layout list, no kernel `require`, no adapter, no figure-class alternation. Every chart's kernel lives in its own component folder. |
+| `lib/plugins/chart-family/chart-family.styles.css` (the chart family plugin's `styles`) | The `.chart-frame` skeleton + `.chart-status` pill vocabulary that every chart layout wraps its content in. |
+| `lib/plugins/chart-family/chart-family.dispatch.js` (the plugin's module) | The dispatcher and the `.chart-frame` wrap, and nothing per-chart: no layout list, no kernel `require`, no adapter, no figure-class alternation. Every chart's kernel lives in its own layout folder. |
 | `lib/plugins/chart-family/shared/chart-registry.generated.js` | The frozen dispatch table — layout tokens, figure classes, kernel entrypoints — generated from every chart manifest's `kernel` block by `tools/build-chart-registry.js`. Never hand-edited. |
 | `transform-utils.js` | The shared string/list toolkit each kernel imports, plus the section-kernel helpers (`spliceFirstList`, `stripTrailingPills`, `readsHandBody`) and the family's `CHART_STATUS` vocabulary. |
 
@@ -34,7 +34,7 @@ The dispatcher runs in both render paths:
 
 ## The `.chart-frame` skeleton
 
-Every chart component renders into the same outer DOM shape:
+Every chart layout renders into the same outer DOM shape:
 
 ```html
 <section class="<layout> chart-frame">
@@ -91,7 +91,7 @@ prose, so the eyebrow rule (`p:has(> code:only-child)`) never restyles its
 chip.
 
 CSS in `chart-family.styles.css` styles the skeleton (header padding, body
-flex layout, status pill chrome). Per-component CSS in
+flex layout, status pill chrome). Per-layout CSS in
 `lib/layouts/<chart-layout>/<chart-layout>.styles.css` styles the
 chart's interior.
 
@@ -117,7 +117,7 @@ So: **size the SVG's box in container units** (`cqi`, or `100%` of a
 container-sized parent), and leave everything drawn inside it in user units.
 
 Where a member needs a named size, it goes through a token on the chart root so a
-theme or variant can retune it in one place — e.g. `--radar-mini-size`, the edge
+palette or variant can retune it in one place — e.g. `--radar-mini-size`, the edge
 of one radar small-multiple.
 
 Calibrating such a token is a **measurement**, not an estimate: `cqi` resolves
@@ -435,7 +435,7 @@ rather than placing text itself. Every rule below names the code that enforces i
 
 ## Membership
 
-The set of layouts wrapped by chart-family is **declared by the components
+The set of layouts wrapped by chart-family is **declared by the layouts
 themselves**. A chart's manifest carries a `kernel` block:
 
 ```jsonc
@@ -473,7 +473,7 @@ alternation. `test/unit/components/chart-folder-drop.test.js` performs exactly
 that drop against a scratch copy of `lib/` and renders it through the real
 engine, so the claim is executed rather than asserted.
 
-**That is the dispatch, not the whole component.** A chart still has to be added
+**That is the dispatch, not the whole layout.** A chart still has to be added
 by hand to several rosters elsewhere in the tree, none of which goes red when you
 miss it — the accessible prose projection
 (`lib/transformers/prose-projection.mjs`), the image-set / standalone-SVG export
@@ -561,7 +561,7 @@ per-viewer pause. When that matters for a particular audience, send them the sti
 
 The Motion column above is a consequence, not a cause: a member gets a scene when
 it has an `<svg>`, and gets none when it doesn't. That underlying fact — SVG,
-HTML, or both — is declared per component as `render`, with a `renderNote`
+HTML, or both — is declared per layout as `render`, with a `renderNote`
 justifying it, and is **derived from the rendered export and gated**
 (`npm run check:render-nature`; the coverage half runs inside `build:check`). Read
 it there rather than inferring it here: the manifest is checked against reality
@@ -878,7 +878,7 @@ A chart is read by three things that cannot see it. Every member owes all three,
 The rules that cost a measured miss when broken:
 
 - **Lead with the name.** The Guide matches a mark whose `data-label` opens the sentence as whole
-  words. "Two terms tie at the top: component and manifest" named no mark; "Component and
+  words. "Two terms tie at the top: layout and manifest" named no mark; "Component and
   manifest tie at the top" does.
 - **Stamp the name, not the fitted text.** A `data-label` of "Receip…" matches nothing the voice
   says.
@@ -930,7 +930,7 @@ The dispatcher runs identically in three places:
 | VS Code preview | `lattice-runtime.js` → DOM mirror that recreates the same wrappers at runtime |
 
 Editorial guarantee: every chart slide renders identically across the
-three paths. Drift between them is a bug; the per-component
+three paths. Drift between them is a bug; the per-layout
 integration tests at `test/integration/components/component-galleries.test.js`
 assert page counts to catch transforms that silently change topology.
 
@@ -957,9 +957,9 @@ preview and the export pipelines see the same DOM.
 
 The kernels used to be split two ways: `radar` / `quadrant` / `state-chart` /
 `funnel` / `map` / `journey` / `word-cloud` / `roadmap` lived in their own
-component folders, while `progress` / `timeline-list` / `piechart` / `gantt` /
+layout folders, while `progress` / `timeline-list` / `piechart` / `gantt` /
 `kanban` / `matrix-grid` were inlined in `chart-family.js` — historical, because
-the inline ones were written before per-component transforms were a pattern.
+the inline ones were written before per-layout transforms were a pattern.
 Every kernel now lives in its own folder and the dispatch is manifest-driven.
 See `engineering/decisions/2026-09-01-manifest-driven-chart-dispatch.md` (and
 `2026-05-17-chart-family-refactor.md` for the original design).
@@ -968,7 +968,7 @@ See `engineering/decisions/2026-09-01-manifest-driven-chart-dispatch.md` (and
 
 ## See also
 
-- `lib/layouts/chart/{progress,timeline-list,piechart,gantt,kanban,radar,quadrant,state-chart,funnel,map,journey,word-cloud,roadmap,matrix-grid}/<name>.docs.md` — per-component contracts and variant catalogs.
+- `lib/layouts/chart/{progress,timeline-list,piechart,gantt,kanban,radar,quadrant,state-chart,funnel,map,journey,word-cloud,roadmap,matrix-grid}/<name>.docs.md` — per-layout contracts and variant catalogs.
 - `lib/shared/shared.docs.md` — the contrast: small composable
   modifiers (`compact`, `loose`, `accent`) that compose with all
-  layouts, not just chart components.
+  layouts, not just chart layouts.

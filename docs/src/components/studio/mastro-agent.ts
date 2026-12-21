@@ -202,11 +202,11 @@ function docView(md: string, section: string | undefined, name: string): string 
 	return act ? `${outline}\n\n${act.body.trimEnd()}` : outline;
 }
 
-/** The sections of a component doc an author needs for the common edit. */
+/** The sections of a layout doc an author needs for the common edit. */
 const CORE_SECTIONS = /^(agent contract|when to use|when not to use|authoring)$/i;
 
 /**
- * A component doc cut to what the common edit needs: the preamble, the agent contract
+ * A layout doc cut to what the common edit needs: the preamble, the agent contract
  * (capacity, slots, variant decision rule, common mistakes), when to use it and when not,
  * and the authoring skeleton. The rest — anatomy, a worked example per variant, related
  * components — is listed by heading and one `section` call away. The whole doc was the

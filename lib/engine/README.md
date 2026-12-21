@@ -8,8 +8,8 @@ so everything downstream (CSS, transforms, export) is renderer-agnostic.
 - `slides.js` — markdown-it core rulers producing the slide/directive
   token contract.
 - `directives.js` — front-matter and `<!-- key: value -->` parsing.
-- `css.js` — per-render scaffold + theme CSS emission.
-- `themes.js` — the theme store.
+- `css.js` — per-render scaffold + palette CSS emission.
+- `themes.js` — the palette store.
 - `structural-split.js` — the pane and auto split, run above the masthead lift it applies.
   (KaTeX is the math plugin's, `lib/plugins/math/`; the QR encoder sits beside the QR card,
   `lib/layouts/connect/_qr-card/qr.js`.)
@@ -20,7 +20,7 @@ Consumed by `lattice.js` (CLI/PDF), `lib/playground` (browser),
 and `tools/export-marp.js`. History: `engineering/marp-independence.md`.
 
 **Gotchas:** the engine's built-in `css` is a minimal stub — callers supply
-the real `dist/lattice.css` + theme. And the math and QR renderers are synchronous
+the real `dist/lattice.css` + palette. And the math and QR renderers are synchronous
 BY DESIGN: the headless-Chromium PDF path has raced on async reflow before.
 Do not make a substance renderer async.
 

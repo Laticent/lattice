@@ -27,7 +27,7 @@ the void is **aspect-ratio, not a sizing defect**: the chart is already as big
 as the short stage allows, and no binding or geometry change enlarges a square
 in a wide box without cropping or distorting it (see §4). (This is a chart
 observation, distinct from issue #742, which is the *vertical* fill-to-height
-panel void on the redline / statute-stack legal components.)
+panel void on the redline / statute-stack legal layouts.)
 
 But the investigation surfaced a real inconsistency worth fixing on its own:
 **the charts each bound a different single axis to size themselves**, rather

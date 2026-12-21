@@ -1,16 +1,16 @@
 ---
 status: in-progress
-summary: Make components adaptive to the box they occupy (not the deck's named size) via box-local @container queries over four structural families — Wide · Square · Tall · Strip. Pilot (5) + batch 1 (5) + batch 2 (12) landed; obligation-matrix deferred.
+summary: Make layouts adaptive to the box they occupy (not the deck's named size) via box-local @container queries over four structural families — Wide · Square · Tall · Strip. Pilot (5) + batch 1 (5) + batch 2 (12) landed; obligation-matrix deferred.
 version: 1
 supersedes: none
 builds-on: 2026-05-10-multi-resolution-strategy.md, 2026-06-16-social-mobile-portrait-sizes.md, 2026-06-16-orientation-in-the-form-model.md, 2026-06-16-retire-section-as-grid.md
 ---
 
-# Component adaptive sizing
+# Layout adaptive sizing
 
-A component today assumes **the selected size is the size it renders at**. It is
+A layout today assumes **the selected size is the size it renders at**. It is
 fixed; size is an afterthought. This note designs the move from *deck-global,
-build-time* size handling to *box-local, render-time* adaptivity — a component
+build-time* size handling to *box-local, render-time* adaptivity — a layout
 that reflows to **whatever box it actually occupies**, whether that is a full
 slide, half of a `split`, a grid quadrant, a landscape projector, or a 9:19.5
 phone canvas.
@@ -19,14 +19,14 @@ phone canvas.
 > families, `wide` · `square` · `tall` · `strip`, and where each one reflows — is
 > still canonical. The *trigger* is not: `@container lattice (aspect-ratio …)`
 > measures the section's CONTENT box, which drifts off the deck aspect and left the
-> whole square tier inert (#1218). Components now select the `data-family` stamp the
+> whole square tier inert (#1218). Layouts now select the `data-family` stamp the
 > engine derives from the deck geometry. Read
 > `2026-07-27-family-stamp-replaces-container-queries.md` before writing a reflow
 > rule; every `@container` snippet below is history, not a recipe. The §11 note that
 > a container query cannot style its own container element no longer binds either —
 > the stamp sits on the section.
 
-> Status: **pilot landed (5 components).** The mechanism is built and rendered
+> Status: **pilot landed (5 layouts).** The mechanism is built and rendered
 > through the real engine for `kpi`, `list`, `matrix-2x2`, `cards-grid`, and
 > `split-compare`; landscape output is byte-identical. Implementation notes and
 > the deltas from this design are in §11. The full-catalog sweep (§8.4) is the
@@ -51,7 +51,7 @@ Naming them precisely is what makes the remaining gap legible.
    `size:` front-matter into **three buckets** by aspect (`>1.05` landscape ·
    `0.95–1.05` square · `<0.95` portrait), stamps a deck-wide `data-orientation`
    on every `<section>`, folds a single `--canvas-scale` magnitude multiplier into
-   the tokens, and runs per-component CSS keyed on `[data-orientation=…]` to
+   the tokens, and runs per-layout CSS keyed on `[data-orientation=…]` to
    collapse grids, stack split rails, and reorient Mermaid. An `orientation`
    manifest field + `lint:deck` declares which layouts survive portrait.
 
@@ -68,16 +68,16 @@ and container _queries_ (`@container (…)`) nowhere — zero of them.** Adaptat
 a *deck-global, build-time stamp*, never a *box-local response*. Three
 consequences follow:
 
-- **A component cannot adapt to its own box.** Place a component in *half* of a
+- **A layout cannot adapt to its own box.** Place a layout in *half* of a
   `split` Frame. The deck still says `data-orientation: landscape`; `cqi` still
-  measures the whole *section*, not the half-width Cell. The component renders as
+  measures the whole *section*, not the half-width Cell. The layout renders as
   if it owned the full slide. It is adaptive to the *deck's* shape, never to *its
   own* available room. **This is the truest sense of "not adaptive."**
 - **Structure is a 3-step function but content need is a continuum.** "portrait"
   lumps 4:5 (room for two columns) with 9:19.5 (wants one tall stream) into
   *identical* reflow; 16:9 and 4:3 are both "landscape" → identical layout.
 - **The signal is the _named size_, not a measured property.** Register a `21:9`
-  or a foldable tomorrow and every component is blind to it until someone writes
+  or a foldable tomorrow and every layout is blind to it until someone writes
   new rules.
 
 **Separate the two kinds of change, because they want different mechanisms:**
@@ -88,7 +88,7 @@ consequences follow:
 | **Structure** — 2-col → 1-col, rail stacks, reorder, drop | `@container` query | **Bucketed** — a small set of *families*. A reflow is inherently a step. |
 
 The answer to "adaptive for each size, or a group?" is therefore **neither a
-per-size variant nor a hand-listed group**: a component adapts to **measured
+per-size variant nor a hand-listed group**: a layout adapts to **measured
 properties of the box it occupies** (aspect class + available inline-size), and
 named sizes map onto those many-to-one, automatically. *Continuous for scale,
 bucketed-by-measured-family for structure.*
@@ -121,8 +121,8 @@ across all four (the `--canvas-scale` ramp, per §5).
 ## 4. The architecture — box-local `@container`, composed with Frame/Cell
 
 The move is **(B) box-local**, chosen over pushing the deck-wide stamp because
-only box-local makes the *component* (not the deck) adaptive and is the only
-thing that works when a component is nested in a Cell.
+only box-local makes the *layout* (not the deck) adaptive and is the only
+thing that works when a layout is nested in a Cell.
 
 1. **Name the containers.** `section` is already `container-type: size`; give it
    `container-name: slide`. Every Cell that bounds content (the
@@ -132,10 +132,10 @@ thing that works when a component is nested in a Cell.
    *builds* its CSS, a small codegen helper expands a `@family tall { … }` author
    shorthand into the right `@container cell (aspect-ratio …)` block, so the four
    thresholds live in **one** place (HARD RULE #7 spirit — don't duplicate the
-   ladder per component). Raw `@container` is the fallback where codegen is
+   ladder per layout). Raw `@container` is the fallback where codegen is
    overkill.
-3. **The component carries its own reflow across the four families**, querying its
-   **nearest named container** — its Cell if nested, else the slide. A component
+3. **The layout carries its own reflow across the four families**, querying its
+   **nearest named container** — its Cell if nested, else the slide. A layout
    in a half-width `split` Cell now sees a *Tall* box and reflows to it, on a
    landscape deck. **This is the capability that is impossible today.**
 4. **Retire `data-orientation` into a fallback**, not a primary signal — kept only
@@ -147,10 +147,10 @@ thing that works when a component is nested in a Cell.
 
 - The **Frame** governs *cell arrangement* and reflows per family against the
   **slide** container (a `split` is side-by-side in Wide, stacked in Tall).
-- The **component** governs *its internal content* and reflows per family against
+- The **layout** governs *its internal content* and reflows per family against
   its **cell** container.
 - Both consume the *same* four-family ladder. The seam the existing ADRs drew —
-  Frame owns cell arrangement, component CSS owns content layout — is preserved
+  Frame owns cell arrangement, layout CSS owns content layout — is preserved
   exactly; container queries just give each side a *local* signal instead of a
   deck-global one.
 
@@ -158,7 +158,7 @@ thing that works when a component is nested in a Cell.
 
 ## 5. Degradation ladder — what "adapt" actually does
 
-Per component, walking from widest to narrowest box:
+Per layout, walking from widest to narrowest box:
 
 - **Wide → Square:** keep multi-region, rebalance (4-col → 2×2; wide table keeps
   columns).
@@ -220,7 +220,7 @@ derisking test belongs in the integration tier before the sweep lands.
    fallback. No visual change yet.
 3. **Pilot:** convert 2–3 highest-value layouts — `split`, `kpi`, a grid
    (`matrix-2x2`) — to box-local four-family reflow. The acceptance test is the
-   **nested case**: a component in a half-width `split` Cell reflows to *Tall* on
+   **nested case**: a layout in a half-width `split` Cell reflows to *Tall* on
    a *landscape* deck. Ship `examples/adaptive-*.md` + committed PDFs.
 4. **Sweep:** roll across the catalog via parallel maker-checker reviewers
    (`engineering/visual-review.md`), each viewing whole slides at multiple box
@@ -236,7 +236,7 @@ derisking test belongs in the integration tier before the sweep lands.
 - **Not** making the manifest *generate* layout (Medium/Heavy coupling stays
   deferred behind a second renderer, per
   `2026-06-16-form-manifest-medium-independent-contract.md`).
-- **Not** per-named-size variants — components never branch on `hd`/`story`/
+- **Not** per-named-size variants — layouts never branch on `hd`/`story`/
   `mobile`; they branch on the *measured family* of their box.
 - **Not** touching scale — type/spacing stays continuous on `cqi`/`--canvas-scale`.
 
@@ -261,7 +261,7 @@ sweep doesn't relearn them.
 ### What container queries can and can't do (the load-bearing constraint)
 
 A `@container` rule **cannot style its own container element** — only
-descendants. So a component's reflow splits in two:
+descendants. So a layout's reflow splits in two:
 
 - **Descendant structure** (a metric grid `> ol`, a card grid `> ul`, the option
   cells) — reflows via `@container lattice (aspect-ratio …)`. This is the box-local
@@ -269,14 +269,14 @@ descendants. So a component's reflow splits in two:
 - **The section element's *own* layout** (e.g. `split-compare`'s
   `flex-direction`) — a `@container lattice` rule on the section would be querying
   the very box it's trying to restyle, and silently no-ops. For a **full-slide**
-  layout this is fine: the deck orientation *is* the component's box, so the
+  layout this is fine: the deck orientation *is* the layout's box, so the
   section-element stack stays on the `data-orientation` stamp. It is not a
   fallback — it's the correct signal for that one case. `split-compare` keeps its
   rail/options stack on `data-orientation` and uses `@container` only for the
   nested option-cell columns.
 
 This means the deck-wide stamp is **not** fully retired even for migrated
-components: it remains the signal for section-element layout. Box-local
+layouts: it remains the signal for section-element layout. Box-local
 `@container` owns everything that is a descendant.
 
 ### Specificity: the old `[data-orientation]` reflows were (0,2,2)
@@ -294,7 +294,7 @@ rule: replace a `[data-orientation]` reflow at the same specificity it had.**
 ### The nested-cell reflow is blocked on a non-`cqi` scale anchor (staged)
 
 This is the sharp finding, and it's why the genuinely-nested case is **not yet
-shipped in a real component**. To let a component reflow to its *cell's* aspect,
+shipped in a real layout**. To let a layout reflow to its *cell's* aspect,
 the cell must be a `container-type: size` query container. But the moment a cell
 becomes a size container, **every `cqi`-based token inside it re-bases to the
 cell** — `cqi` is resolved at the *use site*, so a half-width cell halves the
@@ -312,14 +312,14 @@ to the slide. The runtime already does this live; the engine export path does
 sign-off**. So:
 
 - **Shipped now:** box-local reflow of *descendants* of the section (every pilot
-  component) — no nested container, no re-basing. This is the bulk of the value.
+  layout) — no nested container, no re-basing. This is the bulk of the value.
 - **Staged behind sign-off:** the engine `--_sec-1cqi` px stamp, after which a
-  Cell can become a `lattice` container and a component will reflow to *its cell*
+  Cell can become a `lattice` container and a layout will reflow to *its cell*
   with type still slide-anchored. The foundation (shared `lattice` container name)
   is in place; only the scale anchor is missing.
 
 **Sweep rule:** do **not** make a Cell a `container-type: size` until the engine
-stamps a px `--_sec-1cqi`. Until then, a component reflows against the *section*
+stamps a px `--_sec-1cqi`. Until then, a layout reflows against the *section*
 (which is a `lattice` container) — correct for full-slide use, future-proof for
 nesting.
 
@@ -330,28 +330,28 @@ nesting.
 box-family support list is therefore nested as **`adapt.families`**, alongside the
 declared intent (`priority` / `droppable` / `keepTogether` / per-family
 `capacity`). The legacy `orientation` field still derives families for unmigrated
-components (`lib/adaptive/families.js` `ORIENTATION_TO_FAMILIES`).
+layouts (`lib/adaptive/families.js` `ORIENTATION_TO_FAMILIES`).
 
 ### What the demo shows
 
-`examples/adaptive-sizing.md` at `size: story` (9:16) shows the five components
+`examples/adaptive-sizing.md` at `size: story` (9:16) shows the five layouts
 reflowing to a tall frame purely from box-local queries on the section: `kpi`
 linearises and (further down) sheds pills, `matrix-2x2`/`cards-grid` collapse to
 one column, `list` de-balloons, `split-compare` stacks its rail above
 single-column options. No slide selects a size. The *nested* inversion (deck tall,
 cell wide, content tracks the cell) is demonstrated standalone but not yet in a
-shipping component — see the staged anchor above.
+shipping layout — see the staged anchor above.
 
 ### Single source + drift guard
 
 The four thresholds live once in `lib/adaptive/families.js` (CSS `@container`
-can't read `var()`, so the numbers are literal in each component's CSS);
-`test/unit/adaptive/families.test.js` scans every component stylesheet and fails
+can't read `var()`, so the numbers are literal in each layout's CSS);
+`test/unit/adaptive/families.test.js` scans every layout stylesheet and fails
 if a `@container lattice (aspect-ratio …)` uses a non-canonical boundary.
 
 ## 12. Sweep — batch 1 (2026-06-19)
 
-Step 4 of §8, continued from the pilot. Five more components converted to box-local
+Step 4 of §8, continued from the pilot. Five more layouts converted to box-local
 reflow, each by mirroring its existing `[data-orientation]` reflow into an
 `@container lattice (aspect-ratio …)` block at **matched specificity** (the doubled
 class `section.X.X` reaches the same `(0,2,N)` the attribute selector had) and
@@ -380,8 +380,8 @@ broader coverage + the engine `--_sec-1cqi` stamp (§11, behind export sign-off)
 
 ## 13. Sweep — batch 2 (2026-06-20)
 
-Twelve more components converted, taking the catalog's non-adaptive remainder
-(audited in the `which components are not adaptive` review) to box-aware. Each was
+Twelve more layouts converted, taking the catalog's non-adaptive remainder
+(audited in the `which layouts are not adaptive` review) to box-aware. Each was
 render-verified at `size: story` (reflow fires) and landscape (byte-unchanged —
 the query is inert above 1.05 aspect / the stamp is `landscape`), then given an
 `adapt` block (`families` + `priority`). Demo: `examples/adaptive-sweep.md`

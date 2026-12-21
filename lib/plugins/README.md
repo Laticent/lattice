@@ -1,8 +1,8 @@
 # lib/plugins — the plugin host
 
 A **plugin** teaches Lattice something new — a syntax, a fence — that works on any slide, as one
-folder with a manifest. A **component** (a slide class) may be designed around a plugin; the
-component declares that dependency, and a plugin never names a component. The design, the decisions behind it and the order the rest of the integrations move in
+folder with a manifest. A **layout** (a slide class) may be designed around a plugin; the
+layout declares that dependency, and a plugin never names a layout. The design, the decisions behind it and the order the rest of the integrations move in
 are `engineering/decisions/2026-09-27-plugin-system.md`; the contract a plugin from
 outside the tree is written against is `spec/LPM-1.0.md`; this file is the working guide, and its last section,
 "Reference: the built-in plugin API", is the API the plugins in this folder use. Start a new plugin with
@@ -13,7 +13,7 @@ Plugins tab, the website and the manifest):
 
 | Class | Author-facing label | What it means | Plugins |
 |---|---|---|---|
-| **Embedded** | Always on | Part of how Lattice reads and draws every slide. Loads on every render; no deck list, default list or `--disable-plugin` can turn it off, and it has no row in the Plugins tab. In-tree only (`"embedded": true` in the manifest). | `meta` (how a deck is read: the slide-comment keys), `pills` (`` `{LIVE}` `` and `` `@pill{…}` ``, the one pill every component builds on), `checks` (the six answers: `` `[x]` `` and `` `@check{pass, label=…}` ``, the registry, the drawing and the grammar every component that scores a list reads) |
+| **Embedded** | Always on | Part of how Lattice reads and draws every slide. Loads on every render; no deck list, default list or `--disable-plugin` can turn it off, and it has no row in the Plugins tab. In-tree only (`"embedded": true` in the manifest). | `meta` (how a deck is read: the slide-comment keys), `pills` (`` `{LIVE}` `` and `` `@pill{…}` ``, the one pill every layout builds on), `checks` (the six answers: `` `[x]` `` and `` `@check{pass, label=…}` ``, the registry, the drawing and the grammar every layout that scores a list reads) |
 | **Essential** | Comes with Lattice | Ships in the tree and loads by default; a deck may narrow it. What this file called a "shipped plugin" before 2026-10. | `math` (`$…$`, `$$…$$`, ` ```math `; the `math` slide class requires it), `function-plot` (` ```functionplot `, drawn in the browser; `math` lists it as optional), `anima` (` ```anima `; the `scene` slide class requires it), `mermaid` (` ```mermaid `, drawn by the runtime in a browser and by its bake on the CLI; the `diagram` slide class requires it), `icons` (`` `^{database, c3}` ``; the flowchart, hub-spoke and state-chart slide classes list it as optional), `avatars` (`` `!{Ada Okafor}` ``), `sparks` (`` `~{12 14 17}` ``), `chart-family` (the `kernel` extension point every chart fills; see "Extension points" below), `legend` (`` `@legend{…}` ``, chart callouts and keys; the heatmap lists it as optional, and an author turns it off with the `legend:` register) `code` (every fence no other plugin claims, syntax-highlighted; the `code` and `compare-code` slide classes require it; see "The code renderer" below), `video` (`` `>{"https://youtu.be/…"}` `` or `` `@video{…}` ``, a poster that links to the clip, on any slide; the `video` slide class requires it) and `image` (`` `@image{photo.jpg}` ``, with Markdown's `![title](src)` as its alias; the `image` and `collage` slide classes require it). `image` and `video` share one display layer (`lib/core/media-display.js`, `lib/base/base.media.css`): frames, finishes, tones and sizes |
 | **External** | From *author* | A plugin somebody else wrote: a zip from the Studio Library or `lattice packages add`, or an npm package listed explicitly. Always a deliberate choice, and the only class a deck must name. | none ship in the tree |
 
@@ -26,7 +26,7 @@ spelling that is not a record and opens with one character no other kind claims,
 author writes at /plugins/, from `docs/src/content/catalog/plugins/`.
 
 **A plugin's mark** is its manifest's optional `icon`: path data tagged `line`, `accent` or `fill`,
-drawn by `plugin-icon.mjs` in the active theme's colors (spec/LPM.md §3.1). It is data rather than
+drawn by `plugin-icon.mjs` in the active palette's colors (spec/LPM.md §3.1). It is data rather than
 an SVG file, so a mark can carry no color, element or script of its own and travels on every
 channel unchanged. The website's Plugins hub draws it from here.
 
@@ -68,8 +68,8 @@ lib/plugins/<name>/
                           files only, so a zip's copy is dropped, never installed
   styles.generated.css    a stylesheet a build tool writes, bundled right after styles.css (the chart
                           finishes' rules, tools/build-chart-finish-css.js)
-  kinds/<name>/           the component packages the plugin OWNS, one folder each (manifest, transform,
-                          styles, docs, gallery), read and gated as components (lib/packages/kinds.js
+  kinds/<name>/           the layout packages the plugin OWNS, one folder each (manifest, transform,
+                          styles, docs, gallery), read and gated as layouts (lib/packages/kinds.js
                           `plugin.kindsDir`, lib/packages/fs.js `listLayoutFolders`). The chart family's
                           28 chart kinds live here; the catalog still lists each on its own line
 ```
@@ -91,7 +91,7 @@ source (`host-grammar.mjs` `admitPlugins`; plugin-system §9 decisions 6 and 9):
   no plugin has is a render diagnostic (`plugin/unknown-plugin`) and a `lint:deck` warning
   (`unknown-plugin`). `deck-plugins.mjs` is its one reader and writer; the Studio's Plugins tab
   (deck settings) writes it.
-- **a component that requires it** — a slide class whose manifest declares
+- **a layout that requires it** — a slide class whose manifest declares
   `plugins: { requires: [...] }` loads those plugins for any deck that uses the class.
 
 A loaded plugin loads what it `requires`. The host's `disabled` switch then turns a plugin off
@@ -205,7 +205,7 @@ escaped plain code. A zip plugin may not declare it (`PLUGIN_DATA_CONTRIBUTIONS`
 
 ## Extension points
 
-A plugin may OFFER a slot that components FILL (`contributes.extensionPoints`, one per plugin in
+A plugin may OFFER a slot that layouts FILL (`contributes.extensionPoints`, one per plugin in
 api 1). The chart family is the one in tree:
 
 ```jsonc
@@ -217,7 +217,7 @@ api 1). The chart family is the one in tree:
 A filler declares the slot's BLOCK (`block`, default the slot name), so a chart's existing
 `"kernel": { … }` block IS the fill; the slot adds who may fill it (`bucket`) and what the plugin calls (`role`,
 `entry`: `bar/bar.transform.js` exporting `transformSection`). The build writes the slot into
-`extension-points.generated.json`, keyed by block, which the component loader (who may declare `kernel`),
+`extension-points.generated.json`, keyed by block, which the layout loader (who may declare `kernel`),
 `tools/build-chart-registry.js` (the dispatch table) and `tools/check-ownership.js` (each filler's
 module and export) read instead of a bucket list of their own.
 
@@ -227,8 +227,8 @@ the family is switched off. Switched off, the family passes each chart section t
 and marks it `data-lattice-off="chart-family"`; the runtime's DOM pass skips a marked section.
 
 The resolver fails a slot whose plugin ships no `<name>.dispatch.js` (and a dispatch with no slot), a block two plugins read, a bucket two slots claim, a block that is not an
-object block of the component schema, and a component that declares the block outside the slot's
-bucket. In api 1 only in-tree components fill a slot; a slot that plugins fill (an icon pack) is
+object block of the layout schema, and a layout that declares the block outside the slot's
+bucket. In api 1 only in-tree layouts fill a slot; a slot that plugins fill (an icon pack) is
 reserved as a later, additive field.
 
 ## A fence rendered as code, and the bake
@@ -346,10 +346,10 @@ loads its heavy half when a slide needs it. Note: engineering/decisions/2026-11-
   plugin that `requires` it; `optional` users keep running. (`math: false` still works.) A deck's
   `plugins:` list cannot turn a disabled plugin back on.
 
-## Components that need a plugin
+## Layouts that need a plugin
 
-A component designed around a plugin declares it in its **own** manifest — the plugin never names
-the component:
+A layout designed around a plugin declares it in its **own** manifest — the plugin never names
+the layout:
 
 ```jsonc
 // lib/layouts/math/math/math.manifest.json
@@ -357,9 +357,9 @@ the component:
 ```
 
 A required plugin is LOADED for every deck that uses the class (see *What loads a plugin*).
-The build fails when a component requires a plugin that does not exist, and when its own gallery
+The build fails when a layout requires a plugin that does not exist, and when its own gallery
 (`<name>.gallery.md`) uses a plugin's syntax or fence without declaring it (the build runs every
-plugin's rules over every component gallery).
+plugin's rules over every layout gallery).
 At render, a slide whose required plugin is switched off still renders — the layout, and the
 plugin's fallback — and `render()` returns a `plugin/component-needs-plugin` diagnostic.
 
@@ -437,7 +437,7 @@ outside it (`drawnFigureClasses`, read from each manifest's `render.figureClasse
 
 A tenth arm, `studioNamesPlugin`, holds the Studio and the site to the contract: every plugin name
 (read from the manifests: each plugin with a fence or a library, its fences, aliases and vendored
-packages) in code under `docs/src/{components,lib,playground}` and `lib/core`, per file and per
+packages) in code under `docs/src/{layouts,lib,playground}` and `lib/core`, per file and per
 name, held exactly to `tools/studio-plugin-names-baseline.json`. A new name fails, and so does a
 count the code no longer reaches; `npm run studio-names:bless` lowers it and never raises it. It
 reaches empty by the last PR of #3666
@@ -510,7 +510,7 @@ fence MAY also declare what the host's editors show: `label` (what it draws, in 
 grammar? }` (the layout a source editor suggests, one line under its picker, and with `grammar: true` a highlighting
 grammar in `<name>.editor.mjs`) and `insert: { order, hint, icon, starter,
 layout? }` (an Insert entry: its place, one line, a drawn icon's name, the body a new fence starts with, and the
-layout of a slide made for the figure alone). A layout names a component.
+layout of a slide made for the figure alone). The `layout` field names a catalog layout.
 
 **`<name>.editor.mjs`** is ESM, browser-safe and imports nothing. It exports `editor`, whose `grammars` hold one entry per
 fence that declares `editor.grammar`, keyed by the fence's name: `alias` (other names a fence opener MAY use), `keywords:
@@ -695,12 +695,12 @@ back-reference.
 
 ### Extension points
 
-**`extensionPoints`** declares a slot a plugin offers and components fill: `{ "<slot>": { block?, bucket, role, entry,
-description } }`, at most one per plugin in `api: 1`. A component in `bucket` that declares the slot's block (`block`,
-default the slot's name, an object block of the component schema) fills the slot: it ships `<component>.<role>.js`
+**`extensionPoints`** declares a slot a plugin offers and layouts fill: `{ "<slot>": { block?, bucket, role, entry,
+description } }`, at most one per plugin in `api: 1`. A layout in `bucket` that declares the slot's block (`block`,
+default the slot's name, an object block of the layout schema) fills the slot: it ships `<layout>.<role>.js`
 exporting `entry`, and by filling it, requires the plugin (LPM-1.0 §5). The plugin's `<name>.dispatch.js` calls the fillers; the
 entry's signature is the offering plugin's to document. With the plugin off, every filler's section is passed through as
-written and marked `data-lattice-off="<plugin>"` (LPM-1.0 §5.1). In `api: 1` only built-in components fill a slot.
+written and marked `data-lattice-off="<plugin>"` (LPM-1.0 §5.1). In `api: 1` only built-in layouts fill a slot.
 
 ### Failure, for the built-in halves
 

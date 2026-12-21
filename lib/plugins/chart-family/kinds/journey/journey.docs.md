@@ -83,7 +83,7 @@ Use when a process or experience needs charting as a horizontal sequence of mome
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `heatmap` — heatmap
 
@@ -167,9 +167,9 @@ Stage size carries weight.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`list-steps`](../../../../layouts/progression/list-steps/list-steps.docs.md) — process needs descriptive body per step, no chart
 - [`gantt`](../gantt/gantt.docs.md) — schedule of overlapping tasks across lanes

@@ -42,7 +42,7 @@ Final slide. Dark canvas mirror of title.
 
 `Next steps`
 
-- `docs` — the component catalog and authoring contracts
+- `docs` — the layout catalog and authoring contracts
 - `gallery` — every layout rendered in light and dark
 - `studio` — compose and preview a deck in the browser
 
@@ -138,7 +138,7 @@ Final slide. Dark canvas mirror of title.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `title` — opens the deck — same dark-bookend chrome
 - `divider` — mid-deck section breaks — same dark canvas

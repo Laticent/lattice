@@ -19,7 +19,7 @@ Every slide that follows carries the same three-node graph. What changes is the 
 
 `Baseline`
 
-## No directive: the engine themes the whole figure.
+## No directive: the engine palettes the whole figure.
 
 ```mermaid
 flowchart TB
@@ -37,7 +37,7 @@ flowchart TB
 
 ## A curve directive, and the palette survives it.
 
-`Straight edges — the author's option applied; every color still the theme's.`
+`Straight edges — the author's option applied; every color still the palette's.`
 
 ```mermaid
 %%{init: {'flowchart': {'curve': 'linear'}}}%%
@@ -56,7 +56,7 @@ flowchart TB
 
 ## The old rule was all-or-nothing, and it failed quietly.
 
-Any directive at all made the export path skip the injected theme variables wholesale, so a line about curve style dropped the entire palette: yellow cluster, stock node fills, gray label ink, wrong font. Nothing errored. The diagram rendered — off-theme — and passed review unless somebody looked hard at the colors.
+Any directive at all made the export path skip the injected palette variables wholesale, so a line about curve style dropped the entire palette: yellow cluster, stock node fills, gray label ink, wrong font. Nothing errored. The diagram rendered — off-theme — and passed review unless somebody looked hard at the colors.
 
 ---
 
@@ -66,7 +66,7 @@ Any directive at all made the export path skip the injected theme variables whol
 
 ## Name one variable, change one variable.
 
-`Only the edges moved — cluster, nodes, and ink stayed on the theme.`
+`Only the edges moved — cluster, nodes, and ink stayed on the palette.`
 
 ```mermaid
 %%{init: {'themeVariables': {'lineColor': '#C2410C'}}}%%

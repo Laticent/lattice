@@ -10,7 +10,7 @@ header: "Lattice · logo-wall"
 
 # The wall that vouches for you.
 
-`New component · inventory · grid · prose`
+`New layout · inventory · grid · prose`
 
 A grid of customer, partner, or funder marks — the social-proof slide every go-to-market and mission-driven deck reaches for, now a first-class layout instead of a hand-placed image.
 

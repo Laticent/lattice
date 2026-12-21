@@ -552,7 +552,7 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 	// THE `/` MENU: anything typed that starts with `/` is an action, never a message (SlashMenu.tsx).
 	const fieldRef = React.useRef<HTMLTextAreaElement | null>(null);
 	const slash = useSlashMenu({ input, deckId, setInput, getItems: () => slashItems(commands?.() ?? []), field: fieldRef });
-	// The Coach's live assessment + the component catalog, read at SEND time rather than
+	// The Coach's live assessment + the layout catalog, read at SEND time rather than
 	// captured in the send closure — the deck is re-assessed on a 400ms debounce, so a
 	// send that fires mid-edit must ground on the newest findings, not the ones that
 	// happened to be current when the handler was created.

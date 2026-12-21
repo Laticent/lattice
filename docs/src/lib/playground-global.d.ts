@@ -79,7 +79,7 @@ export interface LatticePlaygroundEngine {
 	/** Can a slide in this render give its key insight a page of its own (lib/engine/split-gate.js)? A host measures
 	 *  when it can, even if the structural split cut nothing. Optional: an older engine bundle lacks it. */
 	codaMayMove?: (html: string) => boolean;
-	/** Author CSS the host appends after the theme, widened so its `section.<component>` rules
+	/** Author CSS the host appends after the theme, widened so its `section.<layout>` rules
 	 *  reach a pane of the rendered `html` (lib/core/pane-css.js). Unchanged without a pane.
 	 *  Optional, because an engine bundle older than this does not carry it. */
 	widenPaneCss?: (css: string, html: string) => string;

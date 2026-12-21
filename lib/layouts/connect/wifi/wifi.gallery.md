@@ -72,6 +72,6 @@ A network join card: readable Wi-Fi credentials beside a QR a phone scans to con
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `contact` — the card is a person's identity rather than a network

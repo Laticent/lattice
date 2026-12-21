@@ -1,5 +1,5 @@
 /** The media reach-in gate (tools/check-ownership.js `checkMediaReachIns`; media note §4.11): it passes on the tree, it fails on a
- *  component that hides a figure's title, and it fails on a stale sanction. */
+ *  layout that hides a figure's title, and it fails on a stale sanction. */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -14,7 +14,7 @@ const tree = (css) => {
   return root;
 };
 
-test('the committed components reach into no media figure', () => {
+test('the committed layouts reach into no media figure', () => {
   const errors = [];
   checkMediaReachIns(errors);
   assert.deepEqual(errors, []);

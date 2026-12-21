@@ -128,13 +128,13 @@ describe('resolvePlugins — syntax claims', () => {
   });
 });
 
-describe('resolvePlugins — components that depend on plugins, and diagnostics', () => {
-  test('a component\'s required plugin must exist', () => {
-    // The dependency points from the component to the plugin.
+describe('resolvePlugins — layouts that depend on plugins, and diagnostics', () => {
+  test('a layout\'s required plugin must exist', () => {
+    // The dependency points from the layout to the plugin.
     expectError([plugin('a')], /layout "slide" requires plugin "ghost", which is not installed/, { components: [{ name: 'slide', requires: ['ghost'] }] });
     assert.deepEqual(resolvePlugins([plugin('a')], { components: [{ name: 'slide', requires: ['a'], uses: ['a'] }] }).errors, []);
   });
-  test('a component whose gallery uses a plugin must declare it — required or optional', () => {
+  test('a layout whose gallery uses a plugin must declare it — required or optional', () => {
     expectError([plugin('a')], /layout "slide"'s gallery uses the "a" plugin, but its manifest does not declare it/, { components: [{ name: 'slide', uses: ['a'] }] });
     assert.deepEqual(resolvePlugins([plugin('a')], { components: [{ name: 'slide', optional: ['a'], uses: ['a'] }] }).errors, []);
     // An optional dependency on a plugin that is not installed is allowed, as between plugins.
@@ -224,7 +224,7 @@ describe('resolvePlugins — extension points (phase F)', () => {
     const stray = plugin('a', { exports: { rules: ['a_tok'], renderers: ['a_tok'], detect: true, hasDispatch: true } });
     expectError([stray], /plugin "a" ships a\.dispatch\.js but offers no extension point/);
   });
-  test('a slot\'s block must be an object block the component schema defines, or nothing could fill it', () => {
+  test('a slot\'s block must be an object block the layout schema defines, or nothing could fill it', () => {
     expectError([family('a', 'renderer')], /extension point "renderer" is filled by the `renderer` block, which is not an object block the layout manifest schema defines/, { layoutBlocks: blocks });
     // `block` names it explicitly, and the fill reads that block.
     const r = resolvePlugins([family('a', 'renderer', 'chart', 'kernel')], { layoutBlocks: blocks, components: [{ name: 'bar', bucket: 'chart', blocks: ['kernel'] }] });

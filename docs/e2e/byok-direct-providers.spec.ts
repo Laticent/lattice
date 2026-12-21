@@ -5,7 +5,7 @@ import { CHROME, closeSettings, expect, expectNotice, gotoStudio, openSettings, 
 //
 // For each provider: paste a key in Workspace → AI → Connections, have it checked against that
 // provider's free model listing, then run four Studio AI faculties — Theme, Finish and Motion
-// succeed, Component meets a 402 — and prove every request went to the provider's own endpoint
+// succeed, Layout meets a 402 — and prove every request went to the provider's own endpoint
 // with its own auth header, none to OpenRouter's chat endpoint, and the 402 names the provider.
 // The Spend section says the balance is not available and labels the session as an estimate.
 //
@@ -145,7 +145,7 @@ async function openFoundry(page: Page, tab?: 'Layout' | 'Finish' | 'Motion') {
 }
 
 for (const p of PROVIDERS) {
-	test(`@crosswidth a pasted ${p.label} key runs Theme, Finish, Motion and Component on ${p.label}`, async ({ page }) => {
+	test(`@crosswidth a pasted ${p.label} key runs Theme, Finish, Motion and Layout on ${p.label}`, async ({ page }) => {
 		test.slow();
 		const seen = await mockAll(page, p);
 		await gotoStudio(page);
@@ -206,7 +206,7 @@ for (const p of PROVIDERS) {
 		await draw.press('Enter');
 		await expectNotice(page, /Drew it/, { timeout: 30_000 });
 
-		// COMPONENT — the provider answers 402, and the sentence names the provider, not OpenRouter.
+		// LAYOUT — the provider answers 402, and the sentence names the provider, not OpenRouter.
 		await openFoundry(page, 'Layout');
 		const comp = page.getByRole('textbox', { name: /describe a layout/i });
 		await comp.fill('three pricing tiers side by side');

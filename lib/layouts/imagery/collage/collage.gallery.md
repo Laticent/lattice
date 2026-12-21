@@ -224,7 +224,7 @@ Each pair starts as a last carved to one foot. Leather is cut by hand and finish
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `image` — one photo carries the slide
 - `logo-wall` — the pictures are brand marks, not photographs

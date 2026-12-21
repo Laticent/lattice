@@ -79,7 +79,7 @@ Three of the nine paths route to a team that no longer owns the service.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `divider` — the boundary BETWEEN sections, rather than a topic inside one
 - `agenda` — the deck's sections, listed once, as a contents page

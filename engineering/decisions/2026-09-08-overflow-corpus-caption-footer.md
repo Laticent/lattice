@@ -5,7 +5,7 @@ summary: >-
   clipped slides are the SPECIMEN-VOICE CAPTION FOOTER — the `— <summary>` suffix
   `galleryPlan()` appends for a `specimenVoice` manifest — ellipsized by the standard frame's
   single-line footer band, `chromeOnly: true`, no author body content lost. Measured: the band is
-  1187px at hd and a `bar row` footer lays out at 1344px; 29 generated footers across 8 components
+  1187px at hd and a `bar row` footer lays out at 1344px; 29 generated footers across 8 layouts
   exceed it. The 20th slide, `examples/q-and-a.md` p7, was a real 59px vertical overflow and is
   fixed here, and `examples/overflow-guards.md` — which clips on `main` too, on purpose, and had
   never been recorded — is added to the baseline the way `overflow-fix-me.md` already is. The
@@ -46,13 +46,13 @@ chrome (`white-space: nowrap; overflow: hidden; text-overflow: ellipsis`).
 Measured on `bar.gallery.md` at hd: the band is **1187px** and the text runs **~9.88px per
 character**, so it holds about 120 characters. The three cut footers lay out at 1344px, 1294px and
 1225px; the two that fit are 13 and 100 characters. Across the tree, **29 generated footers on 8
-components** are past that budget, the longest 396 characters (`zoom · waterfall zoom`).
+layouts** are past that budget, the longest 396 characters (`zoom · waterfall zoom`).
 
 *(Re-derived 2026-09-08 after an independent checker reported 23 across 7. The count holds: walk
 every `*.manifest.json` with `specimenVoice === true`, build each footer the way `galleryPlan` does
 — `` `${label} · ${name} ${key}` `` for a `variantDocs` entry and `` `Stress test · ${name}` `` for
 the stress slide, then `— ${summary}` — and count the ones past 120 characters. 262 specimen
-footers, 29 over, on 8 components; the number is stable from a 110- to a 120-character budget. A
+footers, 29 over, on 8 layouts; the number is stable from a 110- to a 120-character budget. A
 count off `m.variants` rather than `m.variantDocs`, or one that skips the stress slide, comes in
 low. Recorded because the disagreement will otherwise be re-litigated, and because a checker being
 wrong is not the same as a claim being right — this one was re-run, not defended.)*
@@ -114,7 +114,7 @@ total: 28 · baseline: 9 · regressions: 7 decks / 19 slides · improvements: 0 
 
 **All 19 are the caption footer.** `examples/q-and-a.md` is gone from the list (fixed below) and
 `examples/overflow-guards.md` is gone from it (recorded above). **No deck this branch touches
-clips** — not the math demo, not `adaptive-sweep`, not the three components whose stylesheets were
+clips** — not the math demo, not `adaptive-sweep`, not the three layouts whose stylesheets were
 guarded. 28 = the 19 caption-footer slides + the 9 now in the baseline.
 
 **The diagnosis sweep's 26/11 does not reconcile arithmetically with this one, and it is not worth

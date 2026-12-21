@@ -12,12 +12,12 @@
  *   2. the player's chrome CSS (`playerCss` in lib/export/player-core.mjs): a rule that styles a
  *      control writes no literal for a property the layer owns (an interpolated CONTROL_VALUES
  *      entry or a bare palette var is fine), and every bar/nav <button> carries the layer's hook;
- *   3. the Studio components that draw these controls (ui/button.tsx, dropdown-menu.tsx,
+ *   3. the Studio layouts that draw these controls (ui/button.tsx, dropdown-menu.tsx,
  *      toolbar.tsx): no arbitrary-value class with a literal, and no Tailwind scale class for an
  *      owned value (shadow, ring width, opacity);
  *   4. the Studio's Tailwind bridge (docs/src/styles/tailwind.css): imports the tokens and maps each
  *      owned theme key to its token, with no literal of its own;
- *   5. lib/ui/README.md's table of the Radix attributes each ui/ component keys on, kept exact;
+ *   5. lib/ui/README.md's table of the Radix attributes each ui/ layout keys on, kept exact;
  *   6. the site's keyboard focus outline (docs/src/styles/native-widgets.css) reads the layer's tokens.
  * Contract: lib/ui/README.md.
  */
@@ -172,11 +172,11 @@ function tailwindProblems(css) {
 	return problems;
 }
 
-/** What a ui/ component's classes select on: Radix data attributes and `--radix-*` properties. */
+/** What a ui/ layout's classes select on: Radix data attributes and `--radix-*` properties. */
 const keyedAttrs = (source) => new Set(source.match(/data-\[[a-z-]+(?:=[a-z-]+)?\]|--radix-[a-z-]+/g) || []);
 
 /**
- * 5. lib/ui/README.md's table names every data attribute and `--radix-*` property each ui/ component that
+ * 5. lib/ui/README.md's table names every data attribute and `--radix-*` property each ui/ layout that
  * imports `radix-ui` keys on, so a Radix bump PR has a true checklist. `files` maps a file name
  * (`dropdown-menu.tsx`) to its source.
  */

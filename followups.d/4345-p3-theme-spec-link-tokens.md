@@ -5,11 +5,11 @@ recorded: 2026-12-19
 area: theming
 severity: low
 swimlane: spec/PALETTE-1.0.md
-deferred: blocked — owner's call on the canonical theme spec (a new optional token is a minor spec bump, §8)
+deferred: blocked — owner's call on the canonical palette spec (a new optional token is a minor spec bump, §8)
 source: https://github.com/Laticent/lattice/pull/4345
 ---
 
-# List `--link` and `--link-visited` in the theme spec
+# List `--link` and `--link-visited` in the palette spec
 
 ```text
   P3 · [no ticket] add --link and --link-visited to spec/PALETTE-1.0.md §4.1 as optional (†) tokens

@@ -73,9 +73,9 @@ Use to show 'who owns what' across a process, scoring policy, or org chart. Two-
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`list-tabular`](../../inventory/list-tabular/list-tabular.docs.md) — rows are reference entries, not owners
 - [`cards-stack`](../../inventory/cards-stack/cards-stack.docs.md) — each item needs two sentences of body text

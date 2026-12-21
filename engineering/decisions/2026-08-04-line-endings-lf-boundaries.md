@@ -81,9 +81,9 @@ The boundaries themselves:
 | `lib/core/resolve-palette.js` | normalizes its own input rather than growing another `\r?` |
 | `docs/src/lib/normalize-source-text.ts` | the shared `docs/src` helper; the Studio's three ingests call it |
 | `architect-edits.js` — `parseEdits` | a model reply is external input and models emit CRLF |
-| `lib/layout/ai.js` — `coerceComponent` | a generated component skeleton is markdown spliced into deck source |
+| `lib/layout/ai.js` — `coerceComponent` | a generated layout skeleton is markdown spliced into deck source |
 | `tools/export-marp.js` — the deck read *(added #1524)* | the export-to-Marp ingest; it never normalized, which is #1388 |
-| `tools/export-chart-svg.js` — the deck read *(added #1524)* | the chart-SVG CLI; no normalization at all, and a `/^---\n/` theme reader, so a Notepad-saved deck exported in the default palette |
+| `tools/export-chart-svg.js` — the deck read *(added #1524)* | the chart-SVG CLI; no normalization at all, and a `/^---\n/` palette reader, so a Notepad-saved deck exported in the default palette |
 | `lib/core/boundary-parser.mjs` — `normalizeSource` *(added #1524)* | the boundary path's door; spells the engine's line out by hand, because the dependency runs `lib/engine` → `lib/core` |
 | `lib/exemplars/tier-filter.js` — `splitDeck` *(added #1524)* | its `^---` test decides whether a deck HAS front matter; it was folding `\r\n` (no lone-CR coverage) with no BOM strip |
 

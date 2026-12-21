@@ -94,7 +94,7 @@ describe('resolveLayout — the unknown-key fallback (invariant I5)', () => {
 		expect(resolveLayout(CATALOG, 'kpi')).toEqual({ name: 'kpi', fallback: false });
 	});
 
-	test('a renamed/retired component falls back to the first catalog entry, flagged', () => {
+	test('a renamed/retired layout falls back to the first catalog entry, flagged', () => {
 		expect(resolveLayout(CATALOG, 'retired-thing')).toEqual({ name: 'big-number', fallback: true });
 	});
 
@@ -145,11 +145,11 @@ describe('classTokenLine — the variant-sync discriminator', () => {
 });
 
 describe('detectLayout still anchors the draft state', () => {
-	test('detects component + variant from the first class line', () => {
+	test('detects layout + variant from the first class line', () => {
 		expect(detectLayout(CATALOG, '<!-- @meta{layout=kpi, class=lead} -->')).toEqual({ name: 'kpi', variant: 'lead' });
 	});
 
-	test('returns null for a draft with no recognized component (the clear case)', () => {
+	test('returns null for a draft with no recognized layout (the clear case)', () => {
 		expect(detectLayout(CATALOG, '## plain markdown, no class line')).toBeNull();
 	});
 });

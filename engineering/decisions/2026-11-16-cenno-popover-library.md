@@ -183,7 +183,7 @@ card.move(nextAnchor);                          // re-anchor without a close/ope
 card.close();
 ```
 
-`@laticent/cenno/react` wraps the same calls in a hook and a component, with React as an
+`@laticent/cenno/react` wraps the same calls in a hook and a layout, with React as an
 optional peer.
 
 ### What it owns that the stack we use now does not
@@ -235,8 +235,8 @@ each optional:
    `inherit` as a custom property's value inherits the PROPERTY, so on `:root` it resolved to
    nothing and reset the card to the browser's default font. The card takes the page's font; a
    host sets `font` on `.cenno`.) A host maps its
-   own theme onto them in one rule: the Studio maps its app tokens (`--popover`, `--border`), the
-   player maps the deck theme's tokens, so the card is palette-blind the way `lattice.css` is
+   own palette onto them in one rule: the Studio maps its app tokens (`--popover`, `--border`), the
+   player maps the deck palette's tokens, so the card is palette-blind the way `lattice.css` is
    (HARD RULE #3). Cenno ships no colors of its own beyond the neutral fallback.
 2. **Parts.** The card's own elements carry stable names, `[data-cenno-part="card|arrow|header|
    body|footer"]`, and the same names as `part=` when the card lives in a shadow root, so
@@ -252,7 +252,7 @@ each optional:
 **Parity follows from one recipe.** The shared reveal kernel (§7) builds the chart card through
 `cenno.card` on every surface, so the Studio, Present and the player show the same structure,
 the same behavior and the same parts. Only the token mapping differs, because each host owns its
-own theme. A parity test renders the same chart detail on each surface and compares structure and
+own palette. A parity test renders the same chart detail on each surface and compares structure and
 part names, not pixels.
 
 ### Non-goals
@@ -499,7 +499,7 @@ Each test was shown to fail on a deliberate break, then 70/70 repeated and 35/35
   calls it with one change in behavior: a label (a tap proxy) the pointer reaches BEFORE its chart is
   bound now resolves to its mark, where it used to fall through to the near-miss search. That is a fix
   (the label names one mark), found by the independent review. Its 61 vitest cases and the 114 chart
-  component tests pass unchanged.
+  layout tests pass unchanged.
 - The detail BODY renderer moved beside the model, into `detail.mjs` (`renderDeckDetail`, the Studio's `DeckHtml`
   algorithm: a shadow root with the deck's CSS, the slide's ancestor chain as empty copies, the
   slide's custom properties, author `style` attributes stripped, paint containment). One change

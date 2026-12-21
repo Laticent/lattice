@@ -65,7 +65,7 @@ test('splitApplies splits every family but wide, and a degenerate box never spli
   assert.equal(ss.splitApplies(1080, 0), false);
 });
 
-test('splitCapacityFrom keeps every field the kernel reads, and only components that can split', () => {
+test('splitCapacityFrom keeps every field the kernel reads, and only layouts that can split', () => {
   const map = ss.splitCapacityFrom([
     { name: 'a', capacity: { axis: 'item', hard: 6, sweet: 4, soft: 5, perPage: 1, relationship: 'sequence' } },
     { name: 'b', adapt: { capacity: { axis: 'row' } } },

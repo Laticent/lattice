@@ -11,19 +11,19 @@ companion:
 
 # Colour-blindness accessibility — curated CVD palettes that win the name-resolution chain
 
-> **Update (2026-06-16) — superseded by "a11y-* are first-class themes."**
+> **Update (2026-06-16) — superseded by "a11y-* are first-class palettes."**
 > This ADR originally shipped CVD accommodation as a *separate axis* that
 > **overrode** the theme: an `accessibility:` front-matter key / `LATTICE_ACCESSIBILITY`
 > env / Drawing Board workspace control, resolved by `lib/core/resolve-accessibility.js`,
 > which won the palette name-resolution chain. **That layer is removed.** The four
-> `a11y-<type>` palettes are now plain, selectable themes (`palette: a11y-deuteranopia`,
-> same chain as any theme; grouped under "Accessibility" in the picker), and
+> `a11y-<type>` palettes are now plain, selectable palettes (`palette: a11y-deuteranopia`,
+> same chain as any palette; grouped under "Accessibility" in the picker), and
 > **mode-invariant** — fixed palettes that ignore the light/dark toggle — sharing a
 > `palettes/a11y-base.css` foundation; the four `a11y-*-dark.css` files and the resolver
 > are deleted. The redundant-encoding mechanism (textures/glyphs/line-styles) is
-> unchanged; only its *activation* changed (pick the theme, no override), and the
+> unchanged; only its *activation* changed (pick the palette, no override), and the
 > texture `<defs>` now emit on every render (no `/^a11y-/` gate). An accessibility need
-> is met by choosing the theme — simpler, no precedence magic, one uniform theme model.
+> is met by choosing the palette — simpler, no precedence magic, one uniform palette model.
 > The sections below describe the original override design, kept for history.
 
 **Context.** Lattice encodes *meaning* in hue. Three token families do it:
@@ -41,25 +41,25 @@ the *palette* fix is per-viewer, not per-medium. (The phase-2 **encoding** fix,
 by contrast, *is* medium-independent and closes the print gap too — see the
 [redundant-encoding ADR § Side-benefit](./2026-06-16-cvd-redundant-encoding.md).)
 
-**The ask (owner, 2026-06-16).** Not a per-theme tweak and not an official
-theme. *"In the land of the blind the one-eyed man is king — themes go out
+**The ask (owner, 2026-06-16).** Not a per-palette tweak and not an official
+palette. *"In the land of the blind the one-eyed man is king — palettes go out
 the window."* A **dynamic, CVD-curated palette** the deck can enable via a
 front-matter `accessibility:` key (so the deck *carries* it) **or** a viewer
 can force from a workspace setting; rendered correctly in every preview, in
 Present mode, and in Practice mode; and **accessibility takes precedence over
-the theme, always.**
+the palette, always.**
 
 ## Decision
 
 Ship **CVD-curated palettes that win the palette *name-resolution* chain** —
-not a CSS overlay layered on a theme. When accessibility is active the deck's
+not a CSS overlay layered on a palette. When accessibility is active the deck's
 `theme:` is fully superseded by one curated palette tuned for that deficiency.
-Because every render surface already resolves a theme *by name* (see
+Because every render surface already resolves a palette *by name* (see
 [Why this shape](#why-this-shape)), this needs no new rendering layer.
 
 | Decision | Choice | Rationale |
 |---|---|---|
-| Mechanism | Curated palettes that **win name resolution** (theme doesn't load) | "Full replacement" = a complete palette; resolving by name reuses every existing gate (contrast suite, dark variants, emulator Mermaid collapse, VS Code registration) |
+| Mechanism | Curated palettes that **win name resolution** (palette doesn't load) | "Full replacement" = a complete palette; resolving by name reuses every existing gate (contrast suite, dark variants, emulator Mermaid collapse, VS Code registration) |
 | Precedence | **workspace > front-matter `accessibility:` > off**; and accessibility > `theme:` always | The live viewer's declared need can't be overridden by an author's guess |
 | Scope | **Full** colour-contract replacement | Owner: "themes go out the window" |
 | v1 deficiencies | **deuteranopia, protanopia, tritanopia** (the three dichromacies), each × light/dark | Palette-only genuinely works for these; covers ~99% of CVD |
@@ -76,7 +76,7 @@ name-resolution problem.**
 |---|---|---|
 | Emulator (PDF) | name → `palettes/<name>.css`, inlined into `<style>`; precedence CLI > env > front-matter > default (`lib/core/resolve-palette.js`) | `resolve-accessibility.js` returns the CVD palette name in place of `theme:` |
 | Drawing Board · Present · Practice | each reads `data-palette` + `data-mode` off `<html>`, fetches `themeBase + name + '.css'`, calls `PG.render(src, name)`; persisted in `localStorage` (`lattice-docs-palette` / `-mode`) | a new `data-a11y` attribute + `lattice-docs-a11y` key, consulted **before** `data-palette` |
-| VS Code / runtime | theme file loaded by the host; `lattice-runtime.js` reads computed values via `getComputedStyle()` | inherits whatever palette resolved upstream |
+| VS Code / runtime | palette file loaded by the host; `lattice-runtime.js` reads computed values via `getComputedStyle()` | inherits whatever palette resolved upstream |
 
 This is exactly the rail `color-scheme` / `light-dark()` already rides — a
 CSS-scope decision that reaches all paths uniformly, no per-renderer logic.
@@ -87,20 +87,20 @@ cascade to debug; resolving by name reuses the one we have.
 
 1. **`lib/core/resolve-accessibility.js`** — a resolver that sits *above* the
    existing `resolvePalette` chain. Inputs: workspace setting, front-matter
-   `accessibility:`, the resolved theme. Output: the active palette name
-   (the CVD palette when accessibility is on, else the theme). Pure, fs-free,
+   `accessibility:`, the resolved palette. Output: the active palette name
+   (the CVD palette when accessibility is on, else the palette). Pure, fs-free,
    shareable — same discipline as `resolve-palette.js`.
 2. **The palettes** — `palettes/a11y-deuteranopia.css`, `-protanopia.css`,
    `-tritanopia.css`, each with a `-dark` sibling. **6 files in v1** (3 ×
    light/dark), mirroring the `indaco` / `indaco-dark` pattern so they inherit
-   every theme gate. They are authored as ordinary palettes per
+   every palette gate. They are authored as ordinary palettes per
    [`design/theming.md`](../../design/theming.md) — they just optimise for
    perceptual separation instead of brand. Add each to
    `test/unit/palette/contrast.test.js`'s loop (it only runs indaco+cuoio
    today; siblings inherit by cascade, but these define their own values).
 3. **One shared client resolver** — the three Drawing Board controllers
    (`drawing-board-render.js`, `-present.js`, `-practice.js`) each
-   independently resolve the theme name from `data-palette`/front-matter.
+   independently resolve the palette name from `data-palette`/front-matter.
    Extract that resolution into one module mirroring
    `resolve-accessibility.js` so "accessibility wins" is implemented **once**,
    not three times (HARD RULE #1 in spirit — the shared kernel keeps the
@@ -158,7 +158,7 @@ phase-2 redundant encoding exists to break.
    read-only prerequisite — gives per-slot collapse data before any palette
    exists)*.
 2. `resolve-accessibility.js` + the front-matter `accessibility:` parse +
-   precedence (workspace > front-matter > off; accessibility > theme).
+   precedence (workspace > front-matter > off; accessibility > palette).
 3. Curate the three dichromacy palettes (× light/dark) against the gate; add
    them to the contrast loop.
 4. ~~Extract the shared client resolver; wire the workspace toggle
@@ -167,8 +167,8 @@ phase-2 redundant encoding exists to break.
    resolver (`resolve-a11y-client.js`), a `lattice-docs-a11y` workspace pref
    (`a11y-prefs.js`) surfaced as a "Colour-vision accessibility" settings
    control with an "Apply to deck" action, and kept the `a11y-*` palettes OUT of
-   the theme picker. **All of that was removed.** What actually shipped: the
-   `a11y-*` palettes ARE first-class picker themes (no `data-a11y`, no client
+   the palette picker. **All of that was removed.** What actually shipped: the
+   `a11y-*` palettes ARE first-class picker palettes (no `data-a11y`, no client
    resolver, no workspace axis); the texture `<defs>` are injected into the
    preview/Present/Practice iframes on every render (not gated on an "active a11y
    palette"). The remaining true statement is the defs-injection as the

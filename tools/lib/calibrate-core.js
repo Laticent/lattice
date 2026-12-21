@@ -15,7 +15,7 @@
  * (2026-06-17-content-capacity-contract.md §4).
  *
  * Keeping the element BUILDERS in one place matters: they encode each
- * component's real authored shape, and a second copy would drift from the first
+ * layout's real authored shape, and a second copy would drift from the first
  * exactly the way the hand-written capacity numbers drifted from reality.
  */
 
@@ -29,7 +29,7 @@ const ROOT = path.join(__dirname, '..', '..');
 const EMULATOR = path.join(ROOT, 'lattice.js');
 
 // Deck sizes to calibrate against. The four adaptive FAMILIES (lib/adaptive/
-// families.js) are the useful axis — a component's capacity is a property of the
+// families.js) are the useful axis — a layout's capacity is a property of the
 // box shape it reflows into, not of a particular @size — so each family maps to
 // a representative registered @size. The legacy landscape/portrait words are
 // kept so existing invocations of calibrate-density keep working.
@@ -51,7 +51,7 @@ const FILLER = ('clear concise board ready signal scored weekly across teams bef
 const words = (n) => Array.from({ length: Math.max(1, n) }, (_, i) => FILLER[i % FILLER.length]).join(' ');
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
-// Per-element builders: author the component's real shape with the body filled
+// Per-element builders: author the layout's real shape with the body filled
 // to W PROSE words (matching lib/authoring/prose-budgets.js elementWordCounts).
 //
 // NOTE: a few layouts (split-panel, timeline-list) carry a lead/subtitle
@@ -121,7 +121,7 @@ const BUILDERS = {
   'obligation-matrix': (w) => `| ${cap(words(Math.min(2, Math.max(1, w))))} | [x] | [-] | [x] | [x] | [/] |`,
   pricing: (w) => `- ${cap(words(1))} \`$49 / mo\`\n  - [x] ${cap(words(2))}\n  - ${cap(words(Math.max(1, w - 4)))}.`,
   // Added for the per-venue budgets (2026-09-25-font-scale-fit.md, Amendment 2026-09-27): every
-  // component with a `capacity` block gets a measured row, so these five had to be authorable.
+  // layout with a `capacity` block gets a measured row, so these five had to be authorable.
   // Shapes follow each manifest's skeleton. A table ROW spreads its words over the label and
   // three value cells; `BODY_WRAP.table` supplies the header.
   table: (w) => {
@@ -197,7 +197,7 @@ const value = (i) => 20 + ((i * 37) % 60);
 const MAP_REGIONS = ['India', 'Nigeria', 'Kenya', 'Brazil', 'Indonesia', 'Ethiopia', 'Bangladesh', 'Mexico',
   'Egypt', 'Vietnam', 'Peru', 'Ghana', 'Chile', 'Morocco', 'Tanzania', 'Uganda'];
 
-// A component whose elements only render inside a wrapper: the builder writes one
+// A layout whose elements only render inside a wrapper: the builder writes one
 // element, this wraps the whole body once.
 const BODY_WRAP = {
   code: (body) => `\`\`\`js\n${body}\n\`\`\``,
@@ -219,7 +219,7 @@ const BODY_WRAP = {
   },
 };
 
-// Square-family components this rig deliberately does NOT calibrate, and why.
+// Square-family layouts this rig deliberately does NOT calibrate, and why.
 // Logged rather than silently skipped: a count calibration needs a repeatable
 // element AND no fixed chrome the builder can't express, or the measured
 // ceiling is a fiction.
@@ -240,7 +240,7 @@ const NOT_COUNT_CALIBRATABLE = Object.freeze({
   content: 'the lead paragraph IS the slide and the bullets are optional — same problem',
 });
 
-/** The component's manifest, found across the bucket directories. */
+/** The layout's manifest, found across the bucket directories. */
 function findManifest(name) {
   const buckets = fs.readdirSync(path.join(ROOT, 'lib', 'layouts'));
   for (const b of buckets) {
@@ -266,7 +266,7 @@ function findManifest(name) {
  * rig writes the heading and the step supplies the elements below it — OR
  * `{ slide }`, the whole slide body verbatim under the class comment. The second form
  * exists for a sweep whose variable IS the heading (tools/check-jank.js grows the
- * heading and holds the component's documented chrome fixed), which the first cannot
+ * heading and holds the layout's documented chrome fixed), which the first cannot
  * express because it owns the heading itself.
  */
 /** The venue each `--scale` rung measures (lib/core/resolve-venue.js). */

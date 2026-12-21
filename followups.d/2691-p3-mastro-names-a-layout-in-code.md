@@ -13,7 +13,7 @@ source: https://github.com/Laticent/lattice/pull/2691
 why now   — on a real iPhone with Gemini Pro Latest, the reply to "add a video slide with this video" said "we can add a
             `video` slide using its link". HOW YOU TALK (mastro-agent.ts PURPOSE) says to describe a layout, never by
             its class name. One slip in two turns; the rest of the reply was plain.
-where     — PURPOSE in docs/src/components/studio/mastro-agent.ts; the component index in buildAgentSystem lists layouts
+where     — PURPOSE in docs/src/components/studio/mastro-agent.ts; the layout index in buildAgentSystem lists layouts
             by class name, which the model reads every turn and echoes.
 done when — a question that touches a layout gets a reply that names it in words ("a video slide"), on a real model, over
             a handful of turns; consider rendering a code-styled class name as plain text in the chat if the prompt alone

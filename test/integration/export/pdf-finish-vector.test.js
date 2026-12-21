@@ -6,7 +6,7 @@
  * read-slide.mjs `readFinishLayer` and finish-layer.mjs draw it: the glows as one computed picture blended onto the slide color,
  * textures as paths, fades above them as opacity maps; the photo over it keeps only what is left, cut to its inked parts.
  *
- * The checks, on test/fixtures/pdf-backdrop-vector.md (one slide per backdrop shape):
+ * The checks, on test/fixtures/pdf-finish-vector.md (one slide per backdrop shape):
  *   1. the six drawable backdrops are drawn, five of them on the screen face (the sixth keeps a ghost numeral in the
  *      photo, so it stays on the export face); a half-strength slide (group opacity), a busy one and one with a flex item
  *      under the canvas plane stay in the photo;
@@ -31,7 +31,7 @@ const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const EMULATOR = path.join(ROOT, 'lattice.js');
-const FIXTURE = path.join(ROOT, 'test', 'fixtures', 'pdf-backdrop-vector.md');
+const FIXTURE = path.join(ROOT, 'test', 'fixtures', 'pdf-finish-vector.md');
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-backdrop-'));
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));

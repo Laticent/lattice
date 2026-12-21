@@ -1,5 +1,5 @@
 /**
- * Unit: lib/layout/ai.js — the Component Studio AI tier's pure pieces.
+ * Unit: lib/layout/ai.js — the Layout Studio AI tier's pure pieces.
  *
  * The model only PROPOSES; this layer shapes the reply into a gate-ready draft
  * (slugged name, enum-snapped axes, the one safe text fix) and detects a decline.
@@ -59,7 +59,7 @@ describe('component-ai — coerce', () => {
   };
 
   // LINE ENDINGS AT THE MODEL BOUNDARY. The skeleton is markdown that `addSlideAfter` splices
-  // verbatim into deck source, and models DO emit CRLF — so a generated component otherwise
+  // verbatim into deck source, and models DO emit CRLF — so a generated layout otherwise
   // produced a mixed-EOL deck that was persisted and shared out that way. `coerceLayout` is
   // the funnel (`coerceRefinement` delegates to it), so it normalizes here rather than at each
   // caller. CSS is deliberately untouched: it is never spliced into markdown.
@@ -125,7 +125,7 @@ describe('component-ai — coerce', () => {
     assert.equal(coerceLayout('not json').ok, false);
   });
 
-  test('detects a decline and routes it (never a fake component)', () => {
+  test('detects a decline and routes it (never a fake layout)', () => {
     const r = coerceLayout({ decline: true, reason: 'A bar chart needs a transform.', route: 'chart', suggestion: 'use the chart bucket' });
     assert.equal(r.ok, false);
     assert.equal(r.manifest, null);
@@ -364,7 +364,7 @@ describe('component-ai — design self-refine (the effort dial)', () => {
     // of the ORIGINAL) on the same scale, so a round must STRICTLY beat it to win.
     assert.match(msgs[0].content, /"baselineRating"/);
     assert.match(msgs[0].content, /SAME scale/);
-    assert.match(msgs[0].content, /KEEP THE COMPONENT'S IDENTITY/);
+    assert.match(msgs[0].content, /KEEP THE LAYOUT'S IDENTITY/);
     // The system turn must still forbid gate-breaking (a refinement can't introduce hex/margin).
     assert.match(msgs[0].content, /ZERO\s*\n?\s*hex|ZERO hex/);
     assert.match(msgs[0].content, /NO `margin`/);
@@ -372,7 +372,7 @@ describe('component-ai — design self-refine (the effort dial)', () => {
     assert.match(msgs[1].content, /kpi-trio/);
   });
 
-  test('coerceRefinement returns the component + a clamped integer rating (default 5)', () => {
+  test('coerceRefinement returns the layout + a clamped integer rating (default 5)', () => {
     const base = { ...draft, css: 'section.kpi-trio > .cell-stage { color:var(--accent); }' };
     assert.equal(coerceRefinement({ ...base, rating: 8 }).rating, 8);
     assert.equal(coerceRefinement({ ...base, rating: 15 }).rating, 10); // clamped high
@@ -380,7 +380,7 @@ describe('component-ai — design self-refine (the effort dial)', () => {
     assert.equal(coerceRefinement({ ...base, rating: 7.6 }).rating, 8); // rounded
     assert.equal(coerceRefinement({ ...base }).rating, 5); // missing → neutral default
     assert.equal(coerceRefinement({ ...base, rating: 'nope' }).rating, 5); // garbled → default
-    // It still carries the coerced component (name/css), so the caller can gate it.
+    // It still carries the coerced layout (name/css), so the caller can gate it.
     assert.equal(coerceRefinement({ ...base, rating: 8 }).manifest.name, 'kpi-trio');
     assert.ok(coerceRefinement({ ...base, rating: 8 }).ok);
   });
@@ -416,7 +416,7 @@ describe('component-ai — manual refine (askLayoutRefineMessages)', () => {
     const msgs = askLayoutRefineMessages(draft, 'make the numbers bigger');
     assert.equal(msgs.length, 2);
     assert.equal(msgs[0].role, 'system');
-    // The system turn preserves the component's identity + forbids gate-breaking.
+    // The system turn preserves the layout's identity + forbids gate-breaking.
     assert.match(msgs[0].content, /REFINING/);
     assert.match(msgs[0].content, /keep EVERYTHING else/i);
     assert.match(msgs[0].content, /ZERO hex/);
@@ -668,9 +668,9 @@ describe('component-ai — dedup ranking', () => {
 
   test('ranks a roster request toward `actors`, ignores unrelated components', () => {
     const hits = rankSimilar('a roster of who owns which responsibilities', CATALOG, { limit: 3 });
-    assert.equal(hits[0].name, 'actors', 'the roster component ranks first');
+    assert.equal(hits[0].name, 'actors', 'the roster layout ranks first');
     assert.ok(hits.every(h => h.score > 0), 'only positive-overlap matches surface');
-    assert.ok(!hits.some(h => h.name === 'quote'), 'an unrelated component does not surface');
+    assert.ok(!hits.some(h => h.name === 'quote'), 'an unrelated layout does not surface');
   });
 
   test('an empty or no-overlap query yields no suggestions (never a false nudge)', () => {

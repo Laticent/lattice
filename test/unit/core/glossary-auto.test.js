@@ -10,7 +10,7 @@ test.before(async () => {
 });
 
 // Auto-glossary (#920): a `glossary: auto` deck grows a reference-appendix slide built from the
-// term registry's `definition` fields, reusing the shipped `glossary` component. These pin the
+// term registry's `definition` fields, reusing the shipped `glossary` layout. These pin the
 // transform's contract; the parity suite / real CLI export prove it renders to a term/definition table.
 const fm = (body, tail = '\n\n# Deck\n\nBody.\n') => `---\n${body}\n---${tail}`;
 
@@ -53,7 +53,7 @@ test('glossaryEntries: sorts case-insensitively', () => {
   assert.deepEqual(entries.map((e) => e.term), ['Alpha', 'zeta']);
 });
 
-test('buildGlossarySlideMarkdown: emits the glossary component grammar (directive, heading, Term/Definition list)', () => {
+test('buildGlossarySlideMarkdown: emits the glossary layout grammar (directive, heading, Term/Definition list)', () => {
   const md = buildGlossarySlideMarkdown([{ term: 'ARR', definition: 'Recurs yearly.' }]);
   assert.match(md, /<!-- @meta\{glossary\} -->/);
   assert.match(md, /## Glossary/);
@@ -117,7 +117,7 @@ test('withoutAutoGlossary: drops exactly the trailing glossary entry, and only t
 
 // Reading text reads at --fs-body at every venue (2026-09-29-one-reading-size-per-venue.md), so a
 // glossary with more terms than the room's budget pages instead of clipping. The budget is the
-// glossary component's measured venueCapacity (venue-capacity.generated.js).
+// glossary layout's measured venueCapacity (venue-capacity.generated.js).
 const manyTerms = (n) => `terms:\n${Array.from({ length: n }, (_, i) => `  T${String(i).padStart(2, '0')}: { expansion: term ${i}, definition: "A short definition for term number ${i}." }`).join('\n')}\nglossary: auto`;
 const glossarySlides = (out) => (out.match(/<!-- @meta\{glossary\} -->/g) || []).length;
 

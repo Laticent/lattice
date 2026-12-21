@@ -17,7 +17,7 @@ import { loadPickerView, loadSettings, type PickerView, SETTINGS_EVENT, savePick
 
 // The add-slide GALLERY — the canonical "insert a slide" surface, replacing the
 // old cmdk text list (InsertComponent.tsx). Every tile is the REAL engine render
-// of a component's skeleton in the deck's own theme (the SlideThumbFace shared with
+// of a layout's skeleton in the deck's own theme (the SlideThumbFace shared with
 // Present's Slide Overview), so you pick a slide by SEEING it — with the name always
 // legible and search co-equal, so "I know what I want" stays a keystroke away.
 //
@@ -85,7 +85,7 @@ const PURPOSE_LENS: Lens = {
 };
 
 // component-search's hay()/subScore assume a full CatalogItem and call
-// `it.tags.join(' ')` — a local component (no layouts.json row) arrives with
+// `it.tags.join(' ')` — a local layout (no layouts.json row) arrives with
 // tags/content/frame UNDEFINED and would throw or mis-group. Normalize EVERY item
 // (catalog and local) before it reaches the search core, filling safe defaults.
 function toCatalogItem(it: PickerItem): CatalogItem {
@@ -110,7 +110,7 @@ const BLANK: PickerItem = { name: 'Blank', bucket: '', description: 'Start from 
 export type SlidePickerProps = {
 	open: boolean;
 	onOpenChange: (v: boolean) => void;
-	/** insertLayouts from StudioShell — saved local components first, then the catalog. */
+	/** insertLayouts from StudioShell — saved local layouts first, then the catalog. */
 	items: PickerItem[];
 	options: SingleSlideOptions;
 	/** Deck front-matter, prepended to each preview for theme/size parity. */
@@ -128,8 +128,8 @@ export type SlidePickerProps = {
 	/** PANE MODE: the gallery chooses what one pane of a `columns` / `rows` slide holds, for
 	 *  Compose (ComposeView.tsx `PaneRequest`). `items` is already the components that fit the pane;
 	 *  each tile says what picking it does to the pane's content BEFORE the author picks — the
-	 *  outcome is the thing a bare component name could not tell them. No Blank, Recent or local
-	 *  bands: a pane holds a catalog component. */
+	 *  outcome is the thing a bare layout name could not tell them. No Blank, Recent or local
+	 *  bands: a pane holds a catalog layout. */
 	pane?: PanePickerMode;
 };
 
@@ -153,7 +153,7 @@ function SlidePickerImpl({ open, onOpenChange, items, options, frontMatter, pale
 	const [query, setQuery] = React.useState('');
 	const [facet, setFacet] = React.useState<string | null>(null); // single-select purpose filter
 	const [detail, setDetail] = React.useState<PickerItem | null>(null);
-	const [expanded, setExpanded] = React.useState<string | null>(null); // component name whose looks are open
+	const [expanded, setExpanded] = React.useState<string | null>(null); // layout name whose looks are open
 	const searchRef = React.useRef<HTMLInputElement>(null);
 	const scrollRef = React.useRef<HTMLDivElement>(null);
 	// Grid or list, read in the state initializer (never during module init: `loadPickerView`
@@ -215,7 +215,7 @@ function SlidePickerImpl({ open, onOpenChange, items, options, frontMatter, pale
 	const allHits = React.useMemo(() => rankedHitsFor(catalogItems, index, query, { intent: intentSearch }), [catalogItems, index, query, intentSearch]);
 	const hits = React.useMemo(() => (facet ? (allHits?.filter((h) => h.item.purpose === facet) ?? null) : allHits), [allHits, facet]);
 	const ranked = React.useMemo(() => hits?.map((h) => h.item) ?? null, [hits]);
-	// Match strength by component name — rendered on the tile only when the natural-language
+	// Match strength by layout name — rendered on the tile only when the natural-language
 	// pass produced the ordering (the exact and fuzzy passes have no comparable score).
 	// NOTE the `.slice(1)` — the LEADER GETS NO BADGE, deliberately.
 	//
@@ -243,7 +243,7 @@ function SlidePickerImpl({ open, onOpenChange, items, options, frontMatter, pale
 	// nothing at all, and that was most queries.
 	const labelByName = React.useMemo(() => {
 		const m = new Map<string, string>();
-		// FIRST hit per name wins: a saved local component sharing a built-in's name is two hits,
+		// FIRST hit per name wins: a saved local layout sharing a built-in's name is two hits,
 		// and the second must not relabel the leader.
 		(hits ?? []).forEach((h, i) => {
 			if (m.has(h.item.name)) return;
@@ -286,7 +286,7 @@ function SlidePickerImpl({ open, onOpenChange, items, options, frontMatter, pale
 	}, [searching, facet, recent, byName, items, pool, pane]);
 
 	// Ranked search results, mapped back to PickerItems and DE-DUPED by name: a saved
-	// local component that shares a catalog name would otherwise yield two tiles (and a
+	// local layout that shares a catalog name would otherwise yield two tiles (and a
 	// duplicate React key), since byName collapses the collision to a single entry.
 	const flat = React.useMemo(() => {
 		if (!ranked) return [];
@@ -303,7 +303,7 @@ function SlidePickerImpl({ open, onOpenChange, items, options, frontMatter, pale
 
 	const count = searching ? flat.length : facet ? pool.length : items.length;
 	const facetTabs = React.useMemo(() => [{ value: 'all', label: 'All' }, ...purposes.map((f) => ({ value: f, label: cap(f) }))], [purposes]);
-	// A component's variants that match the current query — the looks a variant-term
+	// A layout's variants that match the current query — the looks a variant-term
 	// search is surfacing under their parent (e.g. "insight" → quote's insight-* looks).
 	const matchedLooks = (it: PickerItem) => (searching ? (it.variants ?? []).filter((v) => v.toLowerCase().includes(q)) : []);
 
@@ -336,7 +336,7 @@ function SlidePickerImpl({ open, onOpenChange, items, options, frontMatter, pale
 
 	// A tile, followed by its expanded looks panel when open. `looksFilter` narrows the
 	// panel to the query-matched looks when a variant term is driving the search. Keyed
-	// by the TILE key (not the bare name) — a recent catalog component appears in two
+	// by the TILE key (not the bare name) — a recent catalog layout appears in two
 	// bands, and keying expansion by name would open both and collide the panel keys.
 	const renderTile = (item: PickerItem, key: string, looksFilter?: string[]) => {
 		const variantCount = item.variants?.length ?? 0;

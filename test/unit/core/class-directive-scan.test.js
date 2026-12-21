@@ -241,7 +241,7 @@ describe('class-directive scan ≡ the engine, over the committed corpus', () =>
     // them drifted at least once on this branch.
     console.log(`# corpus: ${decks.length} decks with a class directive · ${compared} compared · ${slides} slides · ${skipped} skipped`);
     assert.deepEqual(wrong, [],
-      'a slide linted as the wrong component is checked against the wrong contract in BOTH '
+      'a slide linted as the wrong layout is checked against the wrong contract in BOTH '
       + 'directions — spurious errors on shapes that are fine, silence on shapes that are not');
   });
 
@@ -453,7 +453,7 @@ describe('the comment END mirrors markdown-it, not the HTML spec', () => {
   // The HTML spec ends a comment at `--!>` as well as `-->`. markdown-it does NOT
   // (`rules_block/html_block.mjs` pairs `/^<!--/` with a literal `/-->/`), so a
   // directive closed that way is swallowed by the comment and the slide renders as
-  // the default component. CodeQL's `js/bad-tag-filter` reads a `-->`-only pattern
+  // the default layout. CodeQL's `js/bad-tag-filter` reads a `-->`-only pattern
   // as an HTML SANITIZER missing a bypass and flags it high-severity; this parse
   // sanitizes nothing (that is DOMPurify at the preview boundary, HARD RULE #22),
   // and "fixing" it toward the spec would put the linter and the renderer back

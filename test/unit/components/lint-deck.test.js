@@ -118,7 +118,7 @@ describe('deck linter', () => {
     assert.equal(f.classToken, 'card-grid');
   });
 
-  test('does not flag known components or modifiers', () => {
+  test('does not flag known layouts or modifiers', () => {
     const src = `${FM}<!-- @meta{layout=cards-grid, class=dark compact} -->\n\n## H.\n\n- A\n  - b\n`;
     assert.equal(lintText(src, { vocab }).length, 0);
   });
@@ -211,7 +211,7 @@ describe('deck linter', () => {
   test('warns when the deck-wide `class:` names a LAYOUT — every slide would be that layout', () => {
     const found = lintText('---\npalette: indaco\nclass: kpi no-note\n---\n\n## H.\n', { vocab })
       .filter((x) => x.rule === 'deck-wide-layout');
-    assert.equal(found.length, 1, 'only the component token is flagged, not the modifier');
+    assert.equal(found.length, 1, 'only the layout token is flagged, not the modifier');
     assert.equal(found[0].severity, 'warning');
     assert.equal(found[0].classToken, 'kpi');
     assert.match(found[0].message, /every slide would be a kpi slide/);
@@ -459,7 +459,7 @@ describe('deck linter', () => {
   test('warns that a per-slide `no-form` token is retired; a bare `form` is inert', () => {
     // `no-form` no longer opts a slide out and `form` no longer opts one in. A slide
     // that carries no chrome does so because its FRAME is sovereign, which is a
-    // property of the component, not something a token selects.
+    // property of the layout, not something a token selects.
     const out = lintText('---\npalette: indaco\n---\n\n<!-- @meta{layout=content, class=no-form} -->\n\n## H.\n', { vocab })
       .filter((x) => x.rule === 'retired-form-token');
     assert.equal(out.length, 1);
@@ -669,10 +669,10 @@ describe('deck linter', () => {
     assert.match(lf, /card-style-inline-title/, 'the fixture must actually produce a finding, or this asserts nothing');
   });
 
-  // THE HUMAN REPORT CHANNEL, not the `--json` one. `classToken` is the component token a
+  // THE HUMAN REPORT CHANNEL, not the `--json` one. `classToken` is the layout token a
   // finding is ABOUT, and three shipped rules legitimately carry none: `focus-spec`,
   // `focus-style` and `focus-steps` judge a `_focus` DIRECTIVE, which belongs to the slide
-  // rather than to any one component. The CLI interpolated the field unconditionally, so a
+  // rather than to any one layout. The CLI interpolated the field unconditionally, so a
   // malformed `_focus` printed `⚠ … · focus-spec [undefined]` at the author — a defect that
   // was reachable from a real deck, not a hypothetical about some future rule.
   //

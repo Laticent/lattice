@@ -1,9 +1,9 @@
 ---
 status: proposed
-summary: The Workbench — crafting themes live and AI-authored layouts as local assets
+summary: The Workbench — crafting palettes live and AI-authored layouts as local assets
 ---
 
-# The Workbench — crafting themes (live) and AI-authored layouts, as local assets
+# The Workbench — crafting palettes (live) and AI-authored layouts, as local assets
 
 > **Not canonical.** Design-speculation, written ahead of implementation,
 > per the "design before code on rethink requests" rule in `CLAUDE.md`. No
@@ -12,7 +12,7 @@ summary: The Workbench — crafting themes live and AI-authored layouts as local
 > any code lands.
 
 The prompt (2026-06-10): a single top-level studio — **the Workbench** —
-where an author can (1) **craft a theme** — a *style* — and see it in action
+where an author can (1) **craft a palette** — a *style* — and see it in action
 with a real, live preview, and (2) **create a new layout from scratch with
 AI assistance**, using the model connection we already established for the
 Architect. Both outputs become **local assets for that user**, flowing into
@@ -24,7 +24,7 @@ nav, labels); prose uses *the Workbench* with the article — the same pattern
 as *the Architect* and *the Drawing Board*. It pairs with the Drawing Board
 as a sibling work surface (**board + bench**) and gives the studio a one-line
 division of labour: **you compose the deck on the Drawing Board; you
-fabricate the parts at the Workbench** (forge a theme, build a layout). This
+fabricate the parts at the Workbench** (forge a palette, build a layout). This
 extends the brand cast — **Lattice** (the structure) · **the Architect**
 (who designs it) · **the Drawing Board** (where you author) · **the
 Workbench** (where you make the parts) — without a tonal seam. (Names
@@ -32,7 +32,7 @@ weighed and discarded: *Design Studio* — describes, doesn't evoke;
 *Foundry*/*Forge* — a design→manufacture pipeline sibling but a heavier,
 industrial register; *Compass* — the Architect's instrument and the prettiest
 story, but Atlassian/Microsoft already ship a "Compass" and it leans toward
-*direction* over *make themes & layouts*.)
+*direction* over *make palettes & layouts*.)
 
 This note does not invent a new subsystem. It is the **authoring
 front-end** for two asset kinds: the existing `theme` kind, and a new
@@ -44,15 +44,15 @@ is allowed to be.*
 ## Two faculties, two difficulty profiles — be honest about the gap
 
 "Theme" and "layout" sound parallel. In Lattice they are not, and the whole
-design turns on the difference (`design/design-system.md` four-layer model):
+design turns on the difference (`design/design-system.md` four-decision model):
 
-- **A theme is the Finish layer: pure tokens.** ~101 `var(--token)`
+- **A palette is the Finish layer: pure tokens.** ~101 `var(--token)`
   declarations, *zero* layout rules (`design/theming.md`). Crafting a style
   is editing a token set — nothing structural. The runtime hook to apply
   one **already exists** (`PG.addThemes([cssText])` / `PG.hasTheme`,
   `live-render.js`), and the asset note already specs `theme` as an
   importable kind. The studio is a small, well-supported step.
-- **A layout is a Form-layer component**: a `_class` name + palette-blind
+- **A layout is a Form-layer layout**: a `_class` name + palette-blind
   `styles.css` + (sometimes) a JS `transform.js` + manifest + docs +
   gallery, and it is **build-time and committed**. There is **no
   runtime layout-loading mechanism today** — no `addLayout()`. The
@@ -68,28 +68,28 @@ So the studio ships the easy faculty first and reaches the hard one in a
 
 Confirmed with the user before this note was written:
 
-1. **Layout scope — CSS-only local components now**; architected so
-   **transform-bearing full components graduate in later**. Not "CSS-only
+1. **Layout scope — CSS-only local layouts now**; architected so
+   **transform-bearing full layouts graduate in later**. Not "CSS-only
    forever": CSS-only is the runtime-safe, export-clean, parity-preserving
    *first* reach, and the design must leave the door open to transforms.
-   (You *design a layout*; the unit it yields is a *component* — see Faculty
+   (You *design a layout*; the unit it yields is a *layout* — see Faculty
    2's term check.)
-2. **Theme studio surface — curated essentials + AI.** A small essential
+2. **Palette studio surface — curated essentials + AI.** A small essential
    token set drives a derivation of the full ~101-token contract; the model
    originates or adjusts the essential set from natural language; the form
    stays the precise control. (*Shipped* as a single conversational box rather
    than the separate seed/refine first imagined — see Faculty 1.)
-3. **Sequencing — theme studio first.** Prove the originate → asset →
+3. **Sequencing — palette studio first.** Prove the originate → asset →
    render → export loop end-to-end on the tractable faculty, then put the
    layout studio on the same rails.
 4. **Name & placement — *the Workbench*, a single top-level entry**, sibling
    to the Drawing Board (not a tab inside it). See "Name & voice" above.
 
-## Faculty 1 — the Theme Studio (Finish layer)
+## Faculty 1 — the Palette Studio (Finish layer)
 
 ### What "a style" is, mechanically
 
-A theme is the token contract in `design/theming.md`: surfaces & ink,
+A palette is the token contract in `design/theming.md`: surfaces & ink,
 accent containers (bold + soft), semantic signals (pass/warn/fail), the
 dark-variant tokens fed into `light-dark()` pairs, the 12-slot categorical
 cycle (pale + deep tiers + paired ink), the chart-family palette, hljs
@@ -155,44 +155,44 @@ palettes and refine becomes direct token edits).
 
 ### Persist + render — the asset rails, already specced
 
-A crafted theme is a `kind:'theme'` asset record (asset note §"The asset
+A crafted palette is a `kind:'theme'` asset record (asset note §"The asset
 model"): `text` = the generated CSS, library-scoped (`deckId:null`,
 discoverable across decks), `provenance:'studio'`. Applying it is the asset
-note's existing theme path: `addThemes` + token-contract validation, the
+note's existing palette path: `addThemes` + token-contract validation, the
 deck's `theme:` front-matter names it. **No new persistence or render
 mechanism** — the studio is the producer; the asset system is the pipe.
 
 ## Faculty 2 — the Layout Studio (Form layer, CSS-only first)
 
 > **Term check (matches today's semantic, `design/design-system.md`).** The
-> codebase is *"organized as **components**"* — a component is the unit (the
+> codebase is *"organized as **layouts**"* — a layout is the unit (the
 > manifest-bearing folder in `lib/layouts/<bucket>/<name>/`, the entry in
 > `layouts.json`). **"Layout" is the Form layer and the author-facing
-> verb** — *"each layout is a component," "the component name (the layout)"*
+> verb** — *"each layout is a layout," "the layout name (the layout)"*
 > (`§6`). So in this note: **you design a *layout*; the asset you get is a
-> *component*** (`kind:'component'`). The CSS-only first reach is exactly
+> *layout*** (`kind:'component'`). The CSS-only first reach is exactly
 > what `design-system.md:163,440` calls *"a pure-CSS layout" / "a new prose
-> layout"* — a component whose composition is pure CSS over prose/structure.
+> layout"* — a layout whose composition is pure CSS over prose/structure.
 
 ### What a "local component" is allowed to be — the constraint that makes it safe
 
-A local component is a **new `_class` name + palette-blind CSS** that arranges
+A local layout is a **new `_class` name + palette-blind CSS** that arranges
 `prose` and `structure` substance (markdown + lists) — the two substance
 sources that need **no transform** (`design/design-system.md` §5). That
-single constraint is what makes a user-authored component behave like a theme:
+single constraint is what makes a user-authored layout behave like a theme:
 
-- **Runtime-injectable** by the same mechanism as a theme — CSS text
+- **Runtime-injectable** by the same mechanism as a palette — CSS text
   registered into the render, no `addLayout()` JS API, no new render path.
 - **Export-clean** — it's CSS; the export bridge (asset note §"export
   bridge") bakes or vendors it like any other CSS, so the exported deck
-  renders the component through all three engine paths.
+  renders the layout through all three engine paths.
 - **Parity-preserving** — no Drawing-Board-only JS transform to drift from
   the engine (`CLAUDE.md` "three render paths must agree").
 
 This covers most **Form-layer innovation**: new grid arrangements, bookend
 compositions, split geometries, panel framings — anything that is *spatial
 arrangement of prose/lists*, which is the bulk of what authors mean by "a
-new layout." What it explicitly **excludes for now**: components whose meaning
+new layout." What it explicitly **excludes for now**: layouts whose meaning
 requires a transform — charts (`series` substance), diagrams (`graph`), and
 the few structure post-processors (roadmap milestone extraction, slot-label
 lift, split-panel counters). Those reach the author only via **graduation**
@@ -201,14 +201,14 @@ lift, split-panel counters). Those reach the author only via **graduation**
 ### The new asset kind — `component`
 
 Extends the asset model (asset note §"The asset model — one record") with a
-fourth render-into-decks kind (image · theme · dataset were the first three;
+fourth render-into-decks kind (image · palette · dataset were the first three;
 `doc` augments the Architect rather than rendering into decks):
 
 ```
 kind: 'image' | 'theme' | 'dataset' | 'doc' | 'component'
 ```
 
-A `component` record carries enough to be a *real* component, not just a CSS
+A `component` record carries enough to be a *real* layout, not just a CSS
 blob — so it can later graduate to the repo without re-authoring:
 
 ```
@@ -222,10 +222,10 @@ blob — so it can later graduate to the repo without re-authoring:
   addedAt }
 ```
 
-The `manifest` is what lets the local component participate in the catalog the
+The `manifest` is what lets the local layout participate in the catalog the
 Architect and the editor already consume (`layouts.json`): completions,
-the skeleton inserter, when/anti-pattern prose. A studio-made component shows
-up in the author's own component picker beside the 58 shipped ones, marked
+the skeleton inserter, when/anti-pattern prose. A studio-made layout shows
+up in the author's own layout picker beside the 58 shipped ones, marked
 **local**.
 
 ### AI-assisted authoring — model proposes, deterministic gates dispose
@@ -246,34 +246,34 @@ existing engine invariants client-side:
   `check:ownership` spirit). A hex literal is auto-flagged; the studio
   offers the nearest token.
 - **Selector scoping** — all rules must be under `.<name>` (the `_class`),
-  so a local component can never leak into other slides. This is the runtime
-  analogue of the per-component selector wrapping `build-css.js` does.
+  so a local layout can never leak into other slides. This is the runtime
+  analogue of the per-layout selector wrapping `build-css.js` does.
 - **Slot/skeleton coherence** — the manifest's declared slots must resolve
   in the skeleton (the `lint-core.js` family of checks; share, never
   duplicate).
 - **Live preview** of the skeleton rendered with the new CSS, in the
-  author's chosen palette — the component is palette-blind, so the same draft
-  previews across every theme, which is itself the proof it obeyed the
+  author's chosen palette — the layout is palette-blind, so the same draft
+  previews across every palette, which is itself the proof it obeyed the
   token rule.
 
 ### The architectural seam for transforms (the "future" the user asked for)
 
 CSS-only is the *first* reach, not the ceiling. To keep the door open for
-transform-bearing local components without repainting later:
+transform-bearing local layouts without repainting later:
 
 - The `component` asset's `manifest` already records `substance`. A CSS-only
-  component is `substance:'prose'|'structure'`; a future transform-bearing one
+  layout is `substance:'prose'|'structure'`; a future transform-bearing one
   would be `'series'|'graph'`. The kind doesn't change; the capability
   gate does.
 - The **graduation path is the bridge to transforms today.** A local
-  component, because it already carries a manifest, can be **exported as a
-  component scaffold** — `lib/layouts/<bucket>/<name>/` with
-  `manifest.json` + `styles.css` — for a PR. A component that *needs* a
+  layout, because it already carries a manifest, can be **exported as a
+  layout scaffold** — `lib/layouts/<bucket>/<name>/` with
+  `manifest.json` + `styles.css` — for a PR. A layout that *needs* a
   transform is authored there, where `transform.js` can be written, tested,
   and wired into all three render paths (`lib/transformers/` registry) under
-  human review. So "I designed a layout" → local CSS-only component (instant,
+  human review. So "I designed a layout" → local CSS-only layout (instant,
   browser-scoped) → optionally "graduate it" → first-class shipped
-  component (reviewed, transform-capable, in every render path).
+  layout (reviewed, transform-capable, in every render path).
 - When the transform story *is* designed (its own note, like the dataset
   binding the asset note deferred), the in-browser execution-safety and
   parity questions get answered there — this note deliberately does not
@@ -281,20 +281,20 @@ transform-bearing local components without repainting later:
 
 ## Render-path parity & the export bridge — the load-bearing caveat
 
-Local assets are **browser-scoped**. A deck using a studio theme or a local
-component renders and exports correctly *from* the Drawing Board (it inlines
+Local assets are **browser-scoped**. A deck using a studio palette or a local
+layout renders and exports correctly *from* the Drawing Board (it inlines
 the CSS), but it does **not** exist in the marp-cli / emulator / VS Code
 paths unless the asset travels with the deck (`CLAUDE.md` "three render
 paths must agree"). The asset note already owns this seam:
 
 - **Export bridge** (asset note §"The export bridge"): on PDF/`.md` export,
-  a theme asset writes its CSS to `palettes/` + registers in `marp.config.js`
+  a palette asset writes its CSS to `palettes/` + registers in `marp.config.js`
   `themeSet` (the unregistered-theme-renders-palette-less gotcha applies); a
   `component` asset vendors its `styles.css` into the deck's self-contained
   form so all three engine paths resolve it.
 - **Graduation = the permanent path.** For anything destined for git/CI, a
-  studio theme becomes `palettes/<name>.css` + `themeSet`; a local component
-  becomes a `lib/layouts/<bucket>/<name>/` component — both via PR,
+  studio palette becomes `palettes/<name>.css` + `themeSet`; a local layout
+  becomes a `lib/layouts/<bucket>/<name>/` layout — both via PR,
   through the existing gates (`check:ownership`, contrast, the integration
   tier, the visual spot-check). The studio lowers the cost of *originating*;
   graduation is how an origination becomes a shipped, every-path asset.
@@ -326,8 +326,8 @@ Decided (2026-06-10): the interchange unit is a **standard Lattice Pack** —
 a `.zip` (friendly extension `.latticepack`) that **always** carries a
 human-readable `README.md` and a machine-readable `pack.json`, with assets
 in kind-folders that **mirror the repo's own paths**. Figma's library model
-is the north star: Figma publishes **styles** (= our themes) and
-**components** (= our components — a clean 1:1), each with a description and
+is the north star: Figma publishes **styles** (= our palettes) and
+**layouts** (= our layouts — a clean 1:1), each with a description and
 previews — a resource you *read*, then install.
 
 ```
@@ -359,7 +359,7 @@ Why this exact shape:
   the `lib/` prefix), so the **standalone-portable and repo-bound legs share
   one structure**: graduating a pack asset into a PR is a *copy*, not a
   re-author. One on-disk structure serves both export destinations.
-- **Bare CSS survives inside the pack** — a theme stays a plain `.css`, so the
+- **Bare CSS survives inside the pack** — a palette stays a plain `.css`, so the
   "drops into any setup" interop win isn't lost to the container.
 - **One format, any granularity** — a one-asset pack is "share this layout";
   a whole-library pack is "back up / move my Workbench." Same envelope, same
@@ -374,8 +374,8 @@ Why this exact shape:
   README + `pack.json` + kind-folders + previews. Provenance/license
   prompt-filled, author-editable.
 - **Import** (disk/URL → Workbench): unzip → read `pack.json` →
-  **re-validate every asset through the *authoring* gates** (theme
-  token-contract; component `.<name>`-scoping, no-hex, slot coherence —
+  **re-validate every asset through the *authoring* gates** (palette
+  token-contract; layout `.<name>`-scoping, no-hex, slot coherence —
   `lint-core.js`, shared not duplicated) → **content-hash dedup** (re-import
   updates, never duplicates) → land in the library marked *imported* with
   provenance. URL import uses the asset note's CORS fallback (try fetch, else
@@ -386,11 +386,11 @@ Why this exact shape:
 
 A peer's pack is **untrusted**; the gates, not the README, are the authority:
 
-- **CSS-only assets import directly** (themes, CSS-only components) —
+- **CSS-only assets import directly** (palettes, CSS-only layouts) —
   declarative and `.<name>`-scoped, re-validated on the way in. A failed
   asset renders nothing until fixed.
-- **Transform-bearing components are NOT peer-importable** — untrusted JS is
-  the deferred sandboxing problem. A pack *may carry* such a component's CSS +
+- **Transform-bearing layouts are NOT peer-importable** — untrusted JS is
+  the deferred sandboxing problem. A pack *may carry* such a layout's CSS +
   manifest **for graduation** (the PR path, human-reviewed), but the
   Workbench will not execute its transform on import. No new hole opened.
 
@@ -406,8 +406,8 @@ URL** for today, consistent with the Drawing Board's no-backend design.
 - **Pure + unit-tested:** essential-set → full-contract derivation; the
   contrast predicate (reuse `contrast.test` logic); the hex-literal and
   selector-scoping gates; manifest/slot coherence (reuse `lint-core.js`);
-  the model-output → essential-set parser (theme) and → CSS+manifest parser
-  (component); graduation scaffold emission; **Lattice Pack write/read
+  the model-output → essential-set parser (palette) and → CSS+manifest parser
+  (layout); graduation scaffold emission; **Lattice Pack write/read
   (zip + `pack.json` round-trip), the import re-validation gate, and the
   hash-dedup/version-skew predicates.**
 - **Mock-tested:** seed → derive → validate → render with a `MockBackend`
@@ -420,7 +420,7 @@ URL** for today, consistent with the Drawing Board's no-backend design.
 
 ## Phasing
 
-1. **Theme Studio — essentials + derivation + live preview + contrast
+1. **Palette Studio — essentials + derivation + live preview + contrast
    meter.** ✅ **Shipped** (2026-06-11) as the docs-site `/workbench` page:
    the pure core `lib/palette/` (color · derive · contrast · serialize ·
    starters), the essentials editor, the live specimen render via
@@ -430,7 +430,7 @@ URL** for today, consistent with the Drawing Board's no-backend design.
    the export/graduation bridge are the next slices (see "next" below).
    *This first ship proves the originate → derive → render loop on the
    tractable faculty.*
-2. **Theme Studio — AI, one conversational box.** ✅ **Shipped** (2026-06-11,
+2. **Palette Studio — AI, one conversational box.** ✅ **Shipped** (2026-06-11,
    #174). The Architect model touchpoint, constrained to the essential set;
    deterministic derivation and gating unchanged across tiers. Shipped as a
    *single* `askMessages(current, prompt)` box (originate **or** adjust, the
@@ -441,19 +441,19 @@ URL** for today, consistent with the Drawing Board's no-backend design.
    box" above.)
 3. **Layout Studio — CSS-only, deterministic.** The `component` asset kind;
    the `.<name>`-scoped CSS + manifest; the hex/selector/slot gates; live
-   skeleton preview; local components in the author's component picker.
+   skeleton preview; local layouts in the author's layout picker.
 4. **Layout Studio — AI propose + refine.** Model drafts CSS + manifest;
    the gates of Phase 3 dispose. Same tooling-first split.
 5. **Graduation bridge.** "Export this studio asset as a repo PR" — theme →
-   `palettes/` + `themeSet`; component → `lib/layouts/<bucket>/<name>/`
-   scaffold. This is also the **only** path to transform-bearing components
+   `palettes/` + `themeSet`; layout → `lib/layouts/<bucket>/<name>/`
+   scaffold. This is also the **only** path to transform-bearing layouts
    until their own design note lands.
 6. **Lattice Pack interchange (standalone-portable).** The `.latticepack`
    zip (README + `pack.json` + repo-shaped kind-folders + previews); export
    one-asset or whole-library; import = unzip → re-validate through the
    authoring gates → hash-dedup → library, marked *imported*. File + URL,
    no backend. Foundation a future marketplace would distribute. (Can land
-   alongside/after the theme studio, since a theme pack is the simplest
+   alongside/after the palette studio, since a palette pack is the simplest
    first round-trip.)
 
 (Faculty 1 = phases 1–2, ships first per the decision above. Faculty 2 =
@@ -471,7 +471,7 @@ deferred transform story.)
   AA, does the studio silently nudge lightness to pass, or only flag and let
   the author fix? Leaning flag-with-one-click-fix (preserves author intent;
   matches the Architect's quick-action model).
-- **Local-component bucket assignment** — a studio component needs a `bucket`
+- **Local-component bucket assignment** — a studio layout needs a `bucket`
   (one of the 12) for the picker and for graduation. Infer from the
   manifest's `function`, or ask the author? Probably infer + let them
   override.
@@ -499,6 +499,6 @@ deferred transform story.)
   The Pack is its distribution unit, so this note's job is only to not
   foreclose it; the backend, moderation, and trust/signing model are out of
   scope here.
-- **Transform-bearing local components** — deferred to its own note, as the
+- **Transform-bearing local layouts** — deferred to its own note, as the
   dataset binding was. The in-browser JS-execution safety model and the
   parity story are non-trivial and must not be hand-waved into this one.

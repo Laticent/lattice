@@ -83,7 +83,7 @@ test('@crosswidth @gecko @webkit-tablet only a slide whose layout draws markers 
 });
 
 // The engine stamps a checklist's top-level items only, and badges a verdict-grid or pricing slide's nested items only;
-// it reads every class token, so a modifier before the component still counts (checker finding on #2882).
+// it reads every class token, so a modifier before the layout still counts (checker finding on #2882).
 const DEPTH = [
 	'---', 'marp: true', 'palette: indaco', '---', '',
 	'<!-- @meta{class=compact checklist} -->', '', '## Gates.', '', '- [x] Top item', '  - [ ] Nested item', '',
@@ -91,7 +91,7 @@ const DEPTH = [
 	'<!-- @meta{layout=verdict-grid} -->', '', '## Verdicts.', '', '- [x] Card title', '  - [x] Nested badge', '',
 ].join('\n');
 
-test('@crosswidth @gecko @webkit-tablet a chip shows at the depth the slide draws it, and a modifier before the component still counts', async ({ page }) => {
+test('@crosswidth @gecko @webkit-tablet a chip shows at the depth the slide draws it, and a modifier before the layout still counts', async ({ page }) => {
 	await gotoStudio(page);
 	const sourceTab = page.getByRole('button', { name: 'Markdown source', exact: true }).first();
 	if (await sourceTab.isVisible().catch(() => false)) await sourceTab.click();

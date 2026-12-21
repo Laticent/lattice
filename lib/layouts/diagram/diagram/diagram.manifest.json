@@ -62,7 +62,7 @@
   "antiPatterns": [
     {
       "title": "Tabular data on axes",
-      "body": "Quantitative datapoints across two axes are not flowchart material. Use quadrant, radar, progress, piechart, or timeline-list — the series-substance components are designed for plotted data."
+      "body": "Quantitative datapoints across two axes are not flowchart material. Use quadrant, radar, progress, piechart, or timeline-list — the series-substance layouts are designed for plotted data."
     },
     {
       "title": "Twenty-node spaghetti",

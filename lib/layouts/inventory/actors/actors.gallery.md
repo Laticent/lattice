@@ -119,7 +119,7 @@ Roster of responsibilities owned by named actors.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `list-tabular` — rows are reference entries, not owners
 - `cards-stack` — each item needs two sentences of body text

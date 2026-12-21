@@ -59,7 +59,7 @@ One screen, one story — the fastest way to see the product work.
 `@video{"https://www.youtube.com/watch?v=aqz-KE-bpKQ", title="A guided walkthrough"}`
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `companion` — companion
 
@@ -117,11 +117,11 @@ The words themselves (the address, `title`, `description`) are always the author
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
 On this layout, modifiers that style the **heading** and **table** have no effect: measured by `npm run check:modifier-effects` (`lib/core/modifier-effects.generated.json`).
 
-## Related components
+## Related layouts
 
 - [`image`](../../imagery/image/image.docs.md) — the visual is a still photo or screenshot, not a video
 - [`closing`](../../anchor/closing/closing.docs.md) — the send-off is a call to action with a QR, not a specific clip

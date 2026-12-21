@@ -1,16 +1,16 @@
 ---
 title: Writing a code package
-description: How to write a component that draws its slides with JavaScript — the slide it receives, the one tool it gets, the sandbox it runs in, and the rules its output follows.
+description: How to write a layout that draws its slides with JavaScript — the slide it receives, the one tool it gets, the sandbox it runs in, and the rules its output follows.
 ---
 
-Most components are CSS: the author writes Markdown, and the component's
-stylesheet lays it out. A **code package** is a component that also carries
-JavaScript. Lattice runs that script on every slide the component claims, and
+Most layouts are CSS: the author writes Markdown, and the layout's
+stylesheet lays it out. A **code package** is a layout that also carries
+JavaScript. Lattice runs that script on every slide the layout claims, and
 the script returns the slide's new markup.
 
 Use one when CSS cannot draw the slide from the author's Markdown: a chart
 computed from numbers, a layout that depends on counting items, a shape built
-from text. If CSS can do it, write a plain component instead. A plain component
+from text. If CSS can do it, write a plain layout instead. A plain layout
 needs no approval, and it renders everywhere a deck renders.
 
 This page covers what the script receives, what it may return, where it runs,
@@ -19,13 +19,13 @@ install it, and it draws.
 
 ## What a code package is
 
-A code package is a component package with one more file. The folder is named
-for the component, and every file inside starts with that name:
+A code package is a layout package with one more file. The folder is named
+for the layout, and every file inside starts with that name:
 
 ```text
 dateline/
   dateline.manifest.json   the name, the type, and the facts version it reads
-  dateline.styles.css      the component's CSS, as for any component
+  dateline.styles.css      the layout's CSS, as for any layout
   dateline.gallery.md      a sample slide that uses it
   dateline.transform.js    the script
 ```
@@ -45,7 +45,7 @@ plain words. It never hands your package a shape it was not written for.
 
 Five more rules decide whether Lattice accepts the package at all:
 
-- **Only a component carries code.** A theme, finish or motion package with a
+- **Only a layout carries code.** A palette, finish or motion package with a
   script in it is refused.
 - **One script, named `<name>.transform.js`.** Any other script in the folder
   refuses the package, so nothing runs that the user did not see.
@@ -66,7 +66,7 @@ Five more rules decide whether Lattice accepts the package at all:
 ## The function
 
 The default export is a function. Lattice calls it once for each slide the
-component claims. It passes the slide and a small kit, and it takes back a
+layout claims. It passes the slide and a small kit, and it takes back a
 string:
 
 ```js
@@ -76,12 +76,12 @@ function dateline(slide, kit) {
 export { dateline as default };
 ```
 
-A slide belongs to your component when its class list names it, as in
-`<!-- @meta{layout=dateline} -->`. One component draws each slide, and the order is
-fixed, not the order of the classes: first the shipped components that draw
+A slide belongs to your layout when its class list names it, as in
+`<!-- @meta{layout=dateline} -->`. One layout draws each slide, and the order is
+fixed, not the order of the classes: first the shipped layouts that draw
 with code, such as `bar`, then installed packages in name order. So
 `<!-- @meta{bar, class=dateline} -->` is a bar chart. On the command line, Lattice
-prints a warning that names the component that drew the slide instead.
+prints a warning that names the layout that drew the slide instead.
 
 The function must return a string that holds **exactly one `<section>`**. It
 must return that string directly. The call does not wait for a promise, so an
@@ -117,7 +117,7 @@ it, and expect that markup to change between releases.
 | `title` | The text of the slide's first `#` or `##` heading, or `''` |
 | `blocks` | The content in reading order: `heading`, `paragraph`, `list`, `table`, `code`, `quote`, `image` |
 | `text` | Every block's text, one block per line |
-| `tokens` | The theme token names, each with its `--`, such as `--cat-1-edge` |
+| `tokens` | The palette token names, each with its `--`, such as `--cat-1-edge` |
 
 Text is plain: the Markdown marks are gone, entities are decoded and white space
 is collapsed. `**Kickoff**` arrives as `Kickoff`, and a link arrives as its
@@ -132,7 +132,7 @@ The running header and footer on every slide are not content. Their text is in
 `directives`, not in `blocks`.
 
 To color something, use a name from `facts.tokens` as `var(--name)`. Every name
-on the list resolves in every shipped theme, so the slide follows the deck's
+on the list resolves in every shipped palette, so the slide follows the deck's
 palette, dark mode included. Most names are colors; a few, such as
 `--spectrum`, are gradients.
 
@@ -198,7 +198,7 @@ anything that breaks one and keeps the rest.
 
 **Classes: your own name, or ones the slide already had.** Every class in your
 output, on the section and inside it, must be one the section you were handed
-carried, or your component's name, or your name followed by a dash:
+carried, or your layout's name, or your name followed by a dash:
 `dateline`, `dateline-row`. Lattice drops any other class. Other parts of
 Lattice act on class names after your code runs, so this rule stops a package
 from switching them on. Write your CSS the same way:
@@ -226,7 +226,7 @@ leave off a class Lattice gave the section, Lattice puts it back, so a package
 that builds its section from `facts` alone does not need to know those classes.
 The speaker notes and the deck's own styles go back in as well.
 
-### Naming the component
+### Naming the layout
 
 A name is lowercase letters, digits and dashes, and it starts with a letter.
 Because your package adds classes in its own name, a code package may not take
@@ -343,7 +343,7 @@ asterisks, `General availability` without its link. To share the package, run
 
 ## What to read next
 
-- [Using the command line](/guides/cli/#approve-a-component-that-runs-code):
+- [Using the command line](/guides/cli/#approve-a-layout-that-runs-code):
   installing, approving and exporting packages.
-- [Themes & palettes](/guides/themes/): the token names your CSS and your
+- [Palettes & palettes](/guides/themes/): the token names your CSS and your
   markup can use.

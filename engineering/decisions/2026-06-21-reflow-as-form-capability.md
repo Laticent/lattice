@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: Design model for making reflow a *Form* capability rather than 25 per-component @container solutions. The Form model (design/forms.md) already gives a slide a coordinate system — a Frame slices the box into Cells; Cells are resolution-blind (relative units → px at any scale). But that scale-invariance is NOT aspect-awareness: a Frame's slicing is rigid across box shapes. Reflow is the missing axis — the same Form evaluated at a different box. The four-family taxonomy (lib/adaptive/families.js: wide/square/tall/strip, each with an intent) already encodes the aspect axis; the missing middle is the RESPONSIVE-FRAME CONTRACT: a Frame declares its slicing per aspect-family, so the masthead band stacks, the stage goes single-column, and the progress rail repositions/sheds — top-down — while the component (Tile) only fills whatever Cell it's handed. This subsumes the per-component reflow (demoted to the Tile-in-its-Cell leaf behaviour) and composes with the fluid-box viewer (#472 supplies the live box). "Infinite looks" = Frame × family-slicing × resolution × theme. Proposes the contract, how it layers on Mechanism B (flex + in-flow bands), and a staged path (one Frame proven in phone-view, then the catalog, then graduate the sovereign frames).
+summary: Design model for making reflow a *Form* capability rather than 25 per-layout @container solutions. The Form model (design/forms.md) already gives a slide a coordinate system — a Frame slices the box into Cells; Cells are resolution-blind (relative units → px at any scale). But that scale-invariance is NOT aspect-awareness: a Frame's slicing is rigid across box shapes. Reflow is the missing axis — the same Form evaluated at a different box. The four-family taxonomy (lib/adaptive/families.js: wide/square/tall/strip, each with an intent) already encodes the aspect axis; the missing middle is the RESPONSIVE-FRAME CONTRACT: a Frame declares its slicing per aspect-family, so the masthead band stacks, the stage goes single-column, and the progress rail repositions/sheds — top-down — while the layout (Tile) only fills whatever Cell it's handed. This subsumes the per-layout reflow (demoted to the Tile-in-its-Cell leaf behaviour) and composes with the fluid-box viewer (#472 supplies the live box). "Infinite looks" = Frame × family-slicing × resolution × palette. Proposes the contract, how it layers on Mechanism B (flex + in-flow bands), and a staged path (one Frame proven in phone-view, then the catalog, then graduate the sovereign frames).
 version: 1
 supersedes: none
 builds-on: 2026-06-21-fluid-box-viewer-design.md, 2026-06-20-native-to-reflow-feasibility.md
@@ -15,7 +15,7 @@ builds-on: 2026-06-21-fluid-box-viewer-design.md, 2026-06-20-native-to-reflow-fe
 slices (§8). **Decision owner:** maintainer
 
 This lifts the responsive question one final level. The native→reflow study and
-the fluid-box keystone (#472) made *components* reflow and gave the deck a live
+the fluid-box keystone (#472) made *layouts* reflow and gave the deck a live
 box on a phone. This doc argues that reflow's real home is the **Form** model —
 that "infinite looks" and "responsive" are the **same** mechanism — and specifies
 the contract that makes it so.
@@ -28,7 +28,7 @@ Form (`design/forms.md`) is not a layout; it is a **generative grammar**: a
 **Frame** slices a box into **Cells**; each Cell holds a **Tile**. A "look" is a
 point in a product space:
 
-> **(which Frame) × (which box) × (resolution) × (theme) → a look.**
+> **(which Frame) × (which box) × (resolution) × (palette) → a look.**
 
 Authoring variety is one axis (pick a Frame, get a composition). **Reflow is
 just the *box* axis of the same product** — hold content + Frame fixed, change
@@ -70,7 +70,7 @@ targets:
 | **strip** | ≤ 0.5 | single-column stream, biggest type, shed tertiary |
 
 The taxonomy and the per-box `@container (aspect-ratio …)` form already ship (the
-Tier-A component reflows use them). What is missing is a consumer **one level
+Tier-A layout reflows use them). What is missing is a consumer **one level
 up**: the Frame.
 
 ## 4. The contract — a Frame is a function from family → slicing
@@ -103,11 +103,11 @@ manifest's *default* (unstamped) slicing is the authored / `wide` look, so a
 runtime-less render is byte-unchanged. (Pure-CSS `@container` was considered and
 not chosen: it would couple every Frame to container-query plumbing and split the
 family definition away from the `families.js` classifier the runtime and the
-Tier-A component reflows already share.)
+Tier-A layout reflows already share.)
 
 ## 5. How this subsumes today's reflow (nothing is wasted)
 
-Reflow stops being **25 components each answering "what do I do in a tall box?"**
+Reflow stops being **25 layouts each answering "what do I do in a tall box?"**
 and becomes **one contract: the Frame re-slices; the Tile fills.** The pieces
 already built are not discarded — they are **re-leveled**:
 
@@ -115,8 +115,8 @@ already built are not discarded — they are **re-leveled**:
   instead of the bolted authored aspect. The substrate this needs.
 - **Family resolver (`families.js`)** = classifies that box → family.
 - **Responsive Frame** *(new)* = re-slices the Cells for the family — **top-down**.
-- **Per-component `@container` reflow** = the **Tile-in-its-Cell leaf behaviour**
-  — how a component copes with whatever Cell shape it is handed. Still needed,
+- **Per-layout `@container` reflow** = the **Tile-in-its-Cell leaf behaviour**
+  — how a layout copes with whatever Cell shape it is handed. Still needed,
   demoted from "the responsive strategy" to "the local fill."
 - **Phone-view toggle (#479)** = the **preview surface** to watch a Frame
   re-slice as you author.
@@ -125,16 +125,16 @@ already built are not discarded — they are **re-leveled**:
 
 Form's canonical mechanism is **B: flex + in-flow bands** (`forms.md` §10;
 `2026-06-16-retire-section-as-grid.md`) — `section` stays a flex column, Cells
-are in-flow content-height bands, component bodies stay direct children of
+are in-flow content-height bands, layout bodies stay direct children of
 `section`. Section-as-grid (A) was **retired partly because a fixed-track grid
 costs responsiveness**. That is a gift here: **flex re-slices naturally** — a band
 that is `flex-direction:row` in `wide` becomes `column` in `strip` with one
-`@container` rule, no per-component DOM migration. The responsive-Frame contract
+`@container` rule, no per-layout DOM migration. The responsive-Frame contract
 is therefore *additive* to B: per-family rules keyed on the runtime-stamped
 `[data-family]`, **generated from each Frame's manifest** into the bundle (the
 Cell's CSS keeps a `var()` hook the generated rule sets); cross-band relocation is
 a runtime follow-up (§7), not yet built. Authored once per Frame, not across 373
-component selectors.
+layout selectors.
 
 ## 7. Decisions (the forks for the build)
 
@@ -175,16 +175,16 @@ component selectors.
    move freely; the bound is the **existing kind-contract** (`forms.md` §7 — a
    Cell `accepts` by KIND, a Tile `fits` by KIND, *never by name*). A chrome Tile
    relocates freely to any region that accepts chrome; it cannot land in a slot of
-   the wrong kind (a content component in the rail is a category error, not a
+   the wrong kind (a content layout in the rail is a category error, not a
    reflow). The only invariants held under all that movement are the **box
    guarantees** (`forms.md` §6 — every Cell still resolves to a real box, keeps its
    gap, clips not bleeds). The designer composes the movement (Form is a structural
-   theme — judgement, not an enum); the engine enforces only kind-fit + the box
+   palette — judgement, not an enum); the engine enforces only kind-fit + the box
    guarantee. A per-cell placement *whitelist* was considered and **rejected**: it
    caps "infinite looks" and re-couples by name — the very thing §7 forbids.
-4. **Scope vs the per-component Tier work** — does this *replace* the remaining
-   per-component reflow backlog, or layer above the parts already done?
-   Recommendation: layer above — the Tier-A component reflows become the leaf
+4. **Scope vs the per-layout Tier work** — does this *replace* the remaining
+   per-layout reflow backlog, or layer above the parts already done?
+   Recommendation: layer above — the Tier-A layout reflows become the leaf
    contract; no rework.
 
 ## 8. Staged path (prove one Frame, then the catalog)
@@ -215,8 +215,8 @@ component selectors.
 
 The native→reflow study warned that "lots of layouts are native" was *partly a
 misframing*. This is the rest of that thought: "native vs reflow" is a
-**per-component** distinction that dissolves once reflow is a **Frame** property.
-A component is `native` only relative to a Cell shape; give the Frame the job of
+**per-layout** distinction that dissolves once reflow is a **Frame** property.
+A layout is `native` only relative to a Cell shape; give the Frame the job of
 choosing the Cell shape per box, and "native" becomes "the Tile fills its Cell" —
 true at every box. One contract, not a 25-row capability matrix. That is what
 makes the looks *infinite* instead of *enumerated*.

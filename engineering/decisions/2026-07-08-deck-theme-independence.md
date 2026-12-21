@@ -3,32 +3,32 @@ status: shipped
 summary: The deck's own `theme:` front matter is always honored when previewing/exporting on the docs site; the website palette picker only styles the app chrome and un-themed decks. One shared resolver (docs/src/lib/deck-theme.ts) owns the precedence. Color mode stays a shared light/dark axis, except deck-wide (`class: dark`/`class: light`) and per-slide (`_class: dark`/`_class: light`, the new `light` mirroring `dark`) pins win over the site. `light` is a base modifier (not a universal variant) to avoid the divider.light collision; deckClassPropagate drops the deck-wide color-mode token from a slide that pins its own. Studio Inspector → Appearance becomes the deck's color mode (Match site / Light / Dark).
 ---
 
-# Deck theme + color mode are independent of the website
+# Deck palette + color mode are independent of the website
 
 **Status:** shipping · **Date:** 2026-07-08
 
 ## The complaint
 
-> Changing the deck theme shouldn't change the website theme. Changing the website
-> theme shouldn't change the deck theme. The deck has `theme:` front matter and that
+> Changing the deck palette shouldn't change the website palette. Changing the website
+> palette shouldn't change the deck palette. The deck has `theme:` front matter and that
 > should always be respected. If the deck doesn't have a `theme:` then it can adopt
-> the website theme. Color mode should be respected by the website and the deck —
+> the website palette. Color mode should be respected by the website and the deck —
 > though the deck's ability to explicitly set slides (and the whole deck) to dark
 > mode should be respected and not changed based on the website color mode.
 
 ## Root cause
 
-The engine already does the right thing: `render(markdown, theme)` honors the deck's
-own `theme:` directive **unless** an explicit theme is passed
-(`lib/engine/index.js`: `if (theme) globalBase.theme = theme`).
+The engine already does the right thing: `render(markdown, palette)` honors the deck's
+own `theme:` directive **unless** an explicit palette is passed
+(`lib/engine/index.js`: `if (palette) globalBase.theme = theme`).
 
 But **every** docs preview surface read the site's `<html data-palette>` /
 `data-mode` and passed the palette to the engine as that explicit override. So a
 themed deck always rendered in whatever palette the website chrome happened to be
 on, and flipping the website palette re-styled a deck that had pinned its own — the
 deck palette and the website palette were fused into one global attribute. In the
-Studio the same picker also re-tinted the whole app chrome, so the deck theme and
-the website theme moved together in both directions.
+Studio the same picker also re-tinted the whole app chrome, so the deck palette and
+the website palette moved together in both directions.
 
 ## The model — two independent axes
 
@@ -36,7 +36,7 @@ the website theme moved together in both directions.
 - The prominent picker (topbar / Inspector) is the **website** theme: it tints the
   app chrome and any deck that declares no `theme:` of its own.
 - A deck with `theme:` owns its palette — immune to the website picker; and the deck
-  theme never touches the website chrome.
+  palette never touches the website chrome.
 
 **2. Color mode (light/dark)** — a *shared* axis with explicit per-deck / per-slide
 pins layered on top:
@@ -68,7 +68,7 @@ too. The two axes are orthogonal — `palette: cuoio` in a dark site renders `cu
 - **Per-slide / deck-wide light** — `section.light { color-scheme: light }`
   (`lib/base/base.modifiers.css`), the mirror of `section.dark`. `light` is a base
   modifier (`lib/authoring/lint.js` `BASE_MODIFIERS`), **not** a universal variant,
-  so it stays clear of the pre-existing `divider.light` component variant (a manifest
+  so it stays clear of the pre-existing `divider.light` layout variant (a manifest
   can't list a universal variant). `lib/core/color-mode.js` is the shared token list.
 - **Propagation guard** — `deckClassPropagate` (`lib/integrations/markdown-it/
   plugins.js`) and its runtime mirror (`lib/runtime/index.js`) now drop the deck-wide
@@ -78,13 +78,13 @@ too. The two axes are orthogonal — `palette: cuoio` in a dark site renders `cu
   / Dark), writing the deck's `class:` tokens. The topbar Sun/Moon stays the website
   light/dark.
 
-**Follow-up (same day, PR #2).** The Inspector's **Theme** control became the DECK's
-theme too (mirroring Appearance): it reads/writes the deck's own `theme:` front matter
+**Follow-up (same day, PR #2).** The Inspector's **Palette** control became the DECK's
+palette too (mirroring Appearance): it reads/writes the deck's own `theme:` front matter
 with an "Automatic — match site" entry that clears it; the prominent topbar picker stays
-the website theme. To keep the two color-mode homes from disagreeing, the Appearance
-control now also *reflects* a deck pinned dark by a `-dark` theme name (not only by
-`class:`), and setting Appearance normalizes a `-dark` theme to its base (darkness lives
-on the `class:` axis); swapping the palette off a `-dark` theme preserves the dark pin as
+the website palette. To keep the two color-mode homes from disagreeing, the Appearance
+control now also *reflects* a deck pinned dark by a `-dark` palette name (not only by
+`class:`), and setting Appearance normalizes a `-dark` palette to its base (darkness lives
+on the `class:` axis); swapping the palette off a `-dark` palette preserves the dark pin as
 `class: dark`. Fixes the checker's Finding 4.
 
 ## Why not a dedicated `appearance:` directive
@@ -101,5 +101,5 @@ front-matter contract.
 `divider.light` is a long-standing, documented divider variant (the absorbed
 `subtopic`). Making `light` a *universal variant* trips the "a manifest can't list a
 universal" gate and would force dropping divider's documented bright variant — off-path
-component surgery. As a base modifier, `light` is accepted on every component by the
+layout surgery. As a base modifier, `light` is accepted on every layout by the
 linter, `divider.light` is untouched, and a bright divider simply *is* a light canvas.

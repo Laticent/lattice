@@ -1,7 +1,7 @@
 ---
 status: shipped
 summary: >
-  The `@size` table in theme CSS is not Marp residue the engine ignores — the OWNED engine
+  The `@size` table in palette CSS is not Marp residue the engine ignores — the OWNED engine
   parses it back out of its own comment (`lib/engine/css.js` SIZE_RE → resolveSize →
   composeCss), which makes today's flow a round trip: JS writes a table into a CSS comment,
   then regexes it back out. Meanwhile the CSS the engine actually ships is already size
@@ -30,7 +30,7 @@ summary: >
 
 ## 1. The question
 
-Theme CSS opens with a Marp-shaped header:
+Palette CSS opens with a Marp-shaped header:
 
 ```css
 /* @theme burgundy
@@ -56,7 +56,7 @@ The **owned** engine parses it:
 |---|---|
 | `lib/engine/css.js:33` | `SIZE_RE = /@size\s+…/g` |
 | `lib/engine/css.js:57` | `parseSizes(cssText)` → `Map<name, {width,height}>` |
-| `lib/engine/css.js:73` | `resolveSize(sizeName, sources)` — theme first, then base, then hd, then 1280×720 |
+| `lib/engine/css.js:73` | `resolveSize(sizeName, sources)` — palette first, then base, then hd, then 1280×720 |
 | `lib/engine/css.js:385` | `composeCss()` resolves geometry BEFORE stripping comments |
 | `lib/engine/themes.js:93,116` | `cssFor()` / `geometryFor()` — the per-render sheet and the plain-number box hosts fit-scale against |
 |  `lib/authoring/lint.js:127` | `buildSizeVocab()` re-reads `dist/lattice.css` with the engine's own `parseSizes` |
@@ -87,7 +87,7 @@ the cascade by exactly two channels, both **emitted**, never queried:
    (`css.js:446` `orientationCss`).
 2. **Attributes the engine stamps** — `data-orientation` (server-side) and
    `data-family` (runtime), both derived from the same aspect through the shared
-   classifier in `lib/adaptive/families.js`. Component reflow keys on the
+   classifier in `lib/adaptive/families.js`. Layout reflow keys on the
    attribute, never on a width.
 
 `cqi` does not *replace* the registry, and it is worth being precise about why:
@@ -108,7 +108,7 @@ the extracted `@size` lines). Three further copies are partial or derived:
 
 | Copy | Shape | Why it exists |
 |---|---|---|
-| `lib/palette/serialize.js:17` `SIZE_BLOCK` | full table, hardcoded in JS | stamps the header into every Theme Studio-generated theme |
+| `lib/palette/serialize.js:17` `SIZE_BLOCK` | full table, hardcoded in JS | stamps the header into every Palette Studio-generated palette |
 | `lib/authoring/lint-core.js:157` `SIZE_FAMILY_FALLBACK` | names + family, JS | lint-core is fs-free and browser-safe (HARD RULE #7), so it **cannot read a CSS comment** |
 | `docs/src/playground/deck-sizes.js` `SIZE_OPTIONS` | curated subset + labels | the deck-config size picker |
 
@@ -126,7 +126,7 @@ importable there, so that copy disappears rather than being documented.
 guard a hand-written list against `lib/_theme.css`; against a registry it can be
 a projection, and the drift guard becomes structural.
 
-**The per-theme tables are already dead weight.** Verified: stripping every
+**The per-palette tables are already dead weight.** Verified: stripping every
 `@size` line out of `palettes/burgundy.css` yields identical geometry for
 `hd` / `square` / `story` / `mobile` / default, because `resolveSize` falls back
 theme → base and the base declares the same table. Thirty-two files carry a
@@ -140,7 +140,7 @@ installed dependency; `lib/core/marp-bundle.js` ships the prebuilt
 `tools/build-marp-kit.js` assembles the standalone kit.
 
 For that consumer the `@size` block is genuinely required — marp-cli and the
-Marp for VS Code extension read geometry out of the theme comment, and
+Marp for VS Code extension read geometry out of the palette comment, and
 `test/unit/tools/marp-kit.test.js:93` asserts it survives into the artifact.
 
 But that requirement is a property of **the export**, not of Lattice's source
@@ -156,7 +156,7 @@ artifact, one less copy upstream.
   the fs-reading linter, the browser-safe lint-core, and the picker alike.
 - **Deck** → declares a registered NAME in front matter (`size: story`). Already
   true: `lib/engine/index.js:447` reads `globalBase.size || directives.size`.
-- **Theme CSS** → `@theme <name>`, the license header, design-contract prose.
+- **Palette CSS** → `@theme <name>`, the license header, design-contract prose.
   No geometry.
 - **Marp-facing artifacts** → the build **stamps** the `@size` block into
   `dist/lattice.min.css`, `dist/themes/*.min.css`, and the marp-kit from the
@@ -169,7 +169,7 @@ copies which exist to work around the encoding stop existing.
 
 ## 7. Decided: named presets are the whole vocabulary
 
-Today a third-party theme *could* register a novel `@size` in its header, and
+Today a third-party palette *could* register a novel `@size` in its header, and
 `lint.js:113-121` reasons explicitly about that case (it would win in the
 renderer and be invisible to the linter — "a known bound on this vocab, not a
 guarantee it does not have").
@@ -177,13 +177,13 @@ guarantee it does not have").
 That channel is **retired**, not replaced. The registry is the vocabulary: the
 14 registered names, and nothing else. Rationale — the capability was never
 exercised in-repo (all 33 tables are byte-identical), it was already known to
-desynchronize the linter from the renderer, and keeping a theme able to redefine
+desynchronize the linter from the renderer, and keeping a palette able to redefine
 the page box reintroduces exactly the competing-source-of-truth problem
 `checkSectionBoxes` exists to prevent (`tools/check-ownership.js:1530`). A deck
 that needs a canvas we do not ship is a request to add a preset, which is a
 one-line registry change and a picker entry.
 
-Consequence to state plainly: an out-of-tree theme carrying a custom `@size`
+Consequence to state plainly: an out-of-tree palette carrying a custom `@size`
 stops taking effect after this change. Nothing in the repo does this, and the
 Marp-facing artifacts still ship the standard table, so the export path is
 unaffected.
@@ -194,7 +194,7 @@ The test: **what must a consumer know without running the engine?**
 
 **Keep:**
 - `@theme <name>` — identity, and the registration key `ThemeStore` and Marp
-  both resolve a theme by. A stylesheet legitimately self-describes.
+  both resolve a palette by. A stylesheet legitimately self-describes.
 - License / SPDX header — legal provenance travels with the bytes.
 - Human design-contract prose (the palette's intent, the lightness bands) —
   documentation for whoever edits the file, consumed by nobody.
@@ -213,13 +213,13 @@ The test: **what must a consumer know without running the engine?**
 2. **`resolveSize(sizeName)`** now reads the registry and takes one argument.
    `parseSizes()` stays exported but leaves the render path entirely — its only
    callers are the gate and the tests, both reading a Marp-facing *artifact*.
-   `ThemeStore.geometryFor()` stopped inlining a theme's imports (~1 MB) to read
+   `ThemeStore.geometryFor()` stopped inlining a palette's imports (~1 MB) to read
    a comment; its `name` parameter is kept and ignored.
 3. **The `@size` block is gone from all 32 `palettes/*.css` and `lib/_theme.css`.**
    `@theme` stays. (`palettes/cuoio.css` also lost a stray trailing-whitespace
    comment line that made its header differ from every other palette's.)
 4. **`lib/palette/serialize.js`** no longer stamps `SIZE_BLOCK` into generated
-   themes.
+   palettes.
 5. **`lib/authoring/lint-core.js`** imports the registry; `SIZE_FAMILY_FALLBACK`
    and the `vocab.sizes` injection (plus `buildSizeVocab()`, its memo, and the
    `fs`/`path` requires it needed in `lint.js`) are deleted.
@@ -272,7 +272,7 @@ The test: **what must a consumer know without running the engine?**
   engine and checked for geometry, `@page`, `--_sec-1cqi`, `data-orientation`
   and `data-family`.
 - The gate was confirmed to fire in both directions by temporarily
-  reintroducing `@size` into a theme and by removing one `@size` line from
+  reintroducing `@size` into a palette and by removing one `@size` line from
   `dist/lattice.min.css`.
 - **UNVERIFIED:** a real marp-cli / Marp for VS Code render of the kit.
   `@marp-team` is not an installed dependency here, so the check is that the

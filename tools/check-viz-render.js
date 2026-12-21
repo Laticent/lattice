@@ -10,7 +10,7 @@
  * under `article.lattice > section` via `packTheme` (lib/engine/css.js) and composes
  * with `composeCss`. #956 was a bug in THAT scoper: a chart rule led by
  * `:is(section.map, figure.chart-frame)` was mis-scoped as a slide descendant,
- * so a component-local token it defined (`--map-base`, quadrant's `--cell-*`,
+ * so a layout-local token it defined (`--map-base`, quadrant's `--cell-*`,
  * radar's base) stayed undefined and every SVG fill reading it fell to SVG's
  * black initial value. color-parity.test.js could not see it — it never renders
  * the scoped path. This tool does.
@@ -72,7 +72,7 @@ const THEMES = ['indaco', 'cuoio', 'concrete'];
 const SCHEMES = ['light', 'dark'];
 
 // The deck whose slides carry SVG kernels that paint themed color through the
-// scoped path. SCOPE NOTE (checker H1/M1): only the SVG-painting chart components
+// scoped path. SCOPE NOTE (checker H1/M1): only the SVG-painting chart layouts
 // are inspectable by the BLACK pass — the HTML/CSS-layout charts
 // (gantt/kanban/progress/roadmap/timeline-list) emit no SVG for it (the copy-parity
 // pass covers them), and diagram/Mermaid is NOT rendered to SVG in the preview path (mmdc bakes
@@ -107,7 +107,7 @@ const TRANSPARENT = new Set(['none', 'transparent', 'rgba(0, 0, 0, 0)']);
 const PAINTABLE_TAGS = new Set(['path', 'rect', 'circle', 'ellipse', 'polygon', 'polyline', 'line', 'text', 'tspan', 'use']);
 
 /**
- * A stable key for a black finding: family + component + element tag.class +
+ * A stable key for a black finding: family + layout + element tag.class +
  * property + SCHEME. NOT the theme (a legit black ink is black on both indaco and
  * cuoio) and NOT the slide index (position shifts as galleries grow) — but the
  * scheme IS part of the key: a `light-dark(black, white)` ink is black on light
@@ -386,7 +386,7 @@ function lostPaint(property, ref, copy) {
 
 function compareCopies(mode, scheme, ref, copy) {
   const out = [];
-  const pairs = {}; // component → pairs compared, for the per-component floor
+  const pairs = {}; // layout → pairs compared, for the per-layout floor
   for (const [id, twin] of Object.entries(copy)) {
     const orig = ref[id];
     if (!orig?.drawn) continue; // nothing on the slide to keep
@@ -418,7 +418,7 @@ function compareCopies(mode, scheme, ref, copy) {
  * Studio Reading view before it had a deck sheet at all (followups.d/2344-p1).
  *
  * `unpaired` lists every chart that SHOULD have had a copy and compared nothing: a
- * figure the article re-hosts (catalog `figure` svg / flow / spatial), and a component
+ * figure the article re-hosts (catalog `figure` svg / flow / spatial), and a layout
  * with a stylesheet-styled SVG to bake. One global pair count cannot see a single chart
  * going missing; this can. The gate fails on it, and it is not baselinable.
  */

@@ -1,7 +1,7 @@
 /**
  * The studioNamesPlugin ratchet (tools/check-ownership.js): the Studio and the site name no plugin in their own code
  * (engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md §3). Each arm runs on a scratch tree
- * of two real manifests, one component folder and planted files, so the live tree is never touched.
+ * of two real manifests, one layout folder and planted files, so the live tree is never touched.
  */
 
 const { test, describe, before, after } = require('node:test');
@@ -32,7 +32,7 @@ describe('studioNamesPlugin', () => {
     assert.deepEqual(studioNamesFindings(studioPluginNameCounts(), readStudioNamesBaseline()), []);
   });
 
-  test('the vocabulary comes from the manifests: a fence or a library brings a plugin in; a component name and a plain-word plugin stay out', () => {
+  test('the vocabulary comes from the manifests: a fence or a library brings a plugin in; a layout name and a plain-word plugin stay out', () => {
     const v = studioPluginVocabulary(tmp);
     assert.ok(v.includes('mermaid'), v.join());
     assert.ok(v.includes('katex'), 'the math plugin counts through the library it vendors');

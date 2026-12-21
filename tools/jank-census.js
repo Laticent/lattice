@@ -2,27 +2,27 @@
 /**
  * jank-census — run check-jank's `--anchors` discovery across the WHOLE catalog and rank what moves.
  *
- * `check-jank.js` answers one question about one component. This answers the prior
- * question nobody had asked: across all 69 catalog components and their declared
+ * `check-jank.js` answers one question about one layout. This answers the prior
+ * question nobody had asked: across all 69 catalog layouts and their declared
  * variants, WHICH ONES EVEN HAVE a mark that could drift — and of those, which ones
  * actually move as the content grows.
  *
  * WHY IT EXISTS. The jank invariant that runs per PR
  * (`test/integration/invariants/jank-sweep.test.js`) is a RIG-INTEGRITY test: it proves
- * `check-jank` can still detect a collision, on essentially one component. Green there
+ * `check-jank` can still detect a collision, on essentially one layout. Green there
  * says nothing about the other 68. Every other gate in this repo asks whether content
  * FITS; `check-jank` is the only one that asks whether the layout STAYS PUT, and until
  * this census nothing had pointed it at the catalog.
  *
  * WHAT IT DOES NOT DO, and this matters more than what it does:
  *
- *  · IT CANNOT FAIL A COMPONENT. `--anchors` is discovery, not a verdict — without
+ *  · IT CANNOT FAIL A LAYOUT. `--anchors` is discovery, not a verdict — without
  *    `--anchor` a check-jank run cannot exit 1 at all (drift and collision are both
  *    undefined). So a moving candidate here is a LEAD, not a defect. Re-sweep it with
  *    `--anchor '<sel>'` to get a verdict. The census prints that exact command per hit.
  *  · A `moves: 0px` ROW IS NOT A CLEAN BILL. It says the FIRST match of that selector
  *    held still on the heading axis, at `wide`, on `indaco`, with the manifest's own
- *    skeleton. A component whose real chrome is optional (a featured flag, a
+ *    skeleton. A layout whose real chrome is optional (a featured flag, a
  *    variant-only badge) can have a mark this sweep never rendered — see
  *    engineering/jank.md § "Declaring a `capacity.axis` silently changes what the tool
  *    sweeps".
@@ -44,18 +44,18 @@
  *   node tools/jank-census.js --only divider,cycle
  *   node tools/jank-census.js --jobs 3 --out .scratch/census.json
  *
- *   --variants             also sweep `<component> <variant>` for each manifest variant.
+ *   --variants             also sweep `<layout> <variant>` for each manifest variant.
  *   --marks                also sweep every BASE MODIFIER that draws a section-level mark,
  *                          applied to a plain host slide. THIS IS THE ARCHETYPE: a
  *                          `section::before` running mark is the one thing on a slide that
  *                          is supposed to sit at the same place on every slide, and it is
  *                          the failure `check-jank` was built from (#2005). The modifiers
- *                          are not component variants, so `--variants` never reaches them.
- *   --host <class>         the component a `--marks` sweep hangs the modifier on.
+ *                          are not layout variants, so `--variants` never reaches them.
+ *   --host <class>         the layout a `--marks` sweep hangs the modifier on.
  *                          Default `content` — it draws no positioned mark of its own, so
  *                          every candidate found belongs to the modifier under test.
- *   --only a,b,c           restrict to these components (base name match). `--only none`
- *                          selects no component at all, for a `--marks`-only sweep.
+ *   --only a,b,c           restrict to these layouts (base name match). `--only none`
+ *                          selects no layout at all, for a `--marks`-only sweep.
  *   --jobs N               concurrent check-jank runs. Default 3. Each spawns a Chromium
  *                          render sweep; past the core count they contend and the
  *                          wall-clock per run climbs faster than the batch shrinks.
@@ -155,7 +155,7 @@ const WITH_MARKS = !!opts.get('marks');
 const MARK_HOST = (() => {
   const v = opts.get('host') || 'content';
   const known = catalog().find((c) => c.name === v);
-  if (!known) die(`--host must be a catalog component, got '${v}'. It is the plain slide a `
+  if (!known) die(`--host must be a catalog layout, got '${v}'. It is the plain slide a `
     + 'section-level mark is hung on; `content` is the default because it draws no mark of its own.');
   return known.name;
 })();
@@ -163,7 +163,7 @@ const ONLY = opts.get('only') ? new Set(opts.get('only').split(',').map((s) => s
 
 // ── the work list ─────────────────────────────────────────────────────────
 //
-// Straight off the manifests, so the census cannot drift from the catalog: a component
+// Straight off the manifests, so the census cannot drift from the catalog: a layout
 // added tomorrow is swept tomorrow without anyone editing a list here.
 function catalog() {
   // `loadAll` walks the buckets AND the plugins' kinds (the chart kinds live in their plugin).
@@ -176,16 +176,16 @@ function catalog() {
 // ── the section-level marks ───────────────────────────────────────────────
 //
 // Read out of the BUILT BUNDLE rather than a list kept here, for the same reason the
-// component list is read from the manifests: a mark added tomorrow is swept tomorrow.
+// layout list is read from the manifests: a mark added tomorrow is swept tomorrow.
 // The catalog census cannot reach these — they are base MODIFIERS (`mark-orbit`,
 // `stamp-shape-seal`), not manifest variants — which is exactly how the archetype this whole
-// tool exists for went unmeasured while 272 component classes were swept clean.
+// tool exists for went unmeasured while 272 layout classes were swept clean.
 //
-// A component's OWN class is excluded: the bookend rules are component chrome and are
+// A layout's OWN class is excluded: the bookend rules are layout chrome and are
 // already covered by the catalog sweep under their own names.
 //
 // SO IS A CLASS THAT IS NEITHER, and getting that wrong produced the exact false clean this
-// tool exists against. `form` is the Form WRAPPER every slide carries — not a component, so
+// tool exists against. `form` is the Form WRAPPER every slide carries — not a layout, so
 // the catalog never covers it, and not a modifier, so appending it to a host does nothing.
 // Its `::after` is the PAGE NUMBER (lib/forms/cell/pagination-right/pagination-right.css),
 // which paints only under `pagination: true` front matter — something a `_class` string cannot
@@ -227,7 +227,7 @@ function sectionMarkModifiers(layoutNames) {
   // polynomial-ReDoS shape CodeQL flags (js/polynomial-redos, high): the class is greedy,
   // so every failed match backtracks one character at a time, and `matchAll` retries from
   // every start position across a ~2MB bundle — O(n^2). A CSS identifier here is a
-  // component or modifier name; the longest in the catalog is well under 40 characters, so
+  // layout or modifier name; the longest in the catalog is well under 40 characters, so
   // capping the run removes the backtracking class without changing what matches. This
   // repo has been bitten by the same query before, on regexes in new test helpers
   // (ci.yml's own note on #1689).
@@ -246,7 +246,7 @@ if (ONLY && !(ONLY.has('none') && ONLY.size === 1)) {
   const known = new Set(catalog().map((c) => c.name));
   const unknown = [...ONLY].filter((n) => !known.has(n));
   if (unknown.length) {
-    die(`--only names no such component: ${unknown.join(', ')}. Use \`--only none\` to sweep `
+    die(`--only names no such layout: ${unknown.join(', ')}. Use \`--only none\` to sweep `
       + 'the section-level marks alone.');
   }
 }
@@ -282,14 +282,14 @@ for (const c of components) {
 // the flags it is normally copy-pasted beside (`--only none --marks`) made the guard fire on
 // the documented re-render workflow.
 if (!work.length && !RENDER) {
-  die('nothing to sweep — no component matched, and --marks was not given.');
+  die('nothing to sweep — no layout matched, and --marks was not given.');
 }
 
 // ── run one ───────────────────────────────────────────────────────────────
 //
 // EVERY AXIS IS TRIED BEFORE A CLASS IS CALLED UNMEASURABLE, and the difference the
 // retry buys is the difference between two very unlike sentences. check-jank's
-// `--anchors` defaults to the heading sweep, and a component whose skeleton carries no
+// `--anchors` defaults to the heading sweep, and a layout whose skeleton carries no
 // heading (`quote`, `big-number`) refuses on it — which on one attempt reads as "the rig
 // could not run here", i.e. maybe the flag was wrong. Trying `count` and `words` too
 // turns it into a claim: this class cannot be swept on ANY axis this rig has, because it

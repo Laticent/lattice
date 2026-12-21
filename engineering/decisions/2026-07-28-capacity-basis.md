@@ -1,6 +1,6 @@
 ---
 status: proposed
-summary: The capacity ceilings are ungrounded, but not for the reason the reflow note gave. Swapping the declared `density.soft` basis for each component's own `skeleton` — the fix that note proposed and #1234 group D asks for — makes the numbers WORSE on 8 of 25 components, because a skeleton is a shape template with placeholder filler, not a length specimen, and a terser basis measures a HIGHER ceiling. Measured deeper, the count ceiling is not a well-defined quantity at all: holding `inventory` at 4 members and ~10 words, the same slide fits or clips depending on its look modifier and whether it carries a trailing insight. Recommends demoting `capacity` to the authoring advisory it already is, and making the real-gallery overflow oracle the fit gate — it already catches the slide the declared numbers miss.
+summary: The capacity ceilings are ungrounded, but not for the reason the reflow note gave. Swapping the declared `density.soft` basis for each layout's own `skeleton` — the fix that note proposed and #1234 group D asks for — makes the numbers WORSE on 8 of 25 layouts, because a skeleton is a shape template with placeholder filler, not a length specimen, and a terser basis measures a HIGHER ceiling. Measured deeper, the count ceiling is not a well-defined quantity at all: holding `inventory` at 4 members and ~10 words, the same slide fits or clips depending on its look modifier and whether it carries a trailing insight. Recommends demoting `capacity` to the authoring advisory it already is, and making the real-gallery overflow oracle the fit gate — it already catches the slide the declared numbers miss.
 builds-on: 2026-07-27-family-stamp-replaces-container-queries.md, 2026-06-17-content-capacity-contract.md, 2026-06-22-the-fit-spine.md
 ---
 
@@ -21,24 +21,24 @@ The reflow note (`2026-07-27-family-stamp-replaces-container-queries.md`, "What 
 NOT fixed") diagnosed the capacity numbers like this:
 
 > **capacity cannot be grounded until density is honest**, and the right basis is
-> neither `density.soft` nor any constant — it is each component's own SKELETON,
+> neither `density.soft` nor any constant — it is each layout's own SKELETON,
 > the canonical authored element already sitting in every manifest.
 
 Issue #1234 restates it as the group's whole point: *"The real fix is the basis…
-ceilings should be measured against each component's own skeleton."*
+ceilings should be measured against each layout's own skeleton."*
 
 **The diagnosis is right and the prescription is wrong.** `density.soft` really is
-a bad basis. The skeleton is a worse one, for the components that matter most.
+a bad basis. The skeleton is a worse one, for the layouts that matter most.
 
 ## Why `density.soft` is a bad basis — confirmed
 
 `tools/calibrate-capacity.js` holds words-per-element fixed and grows the count
-until the slide clips. It holds them at the component's declared `density.soft`.
+until the slide clips. It holds them at the layout's declared `density.soft`.
 Nobody had checked whether that number describes what anyone writes.
 
     node tools/audit-capacity-basis.js
 
-It does not. Across the 25 components with a builder, a manifest skeleton and a
+It does not. Across the 25 layouts with a builder, a manifest skeleton and a
 gallery, `density.soft` is **more generous than real authoring on 23, and tighter
 on none.** `stats` is the case the reflow note already named — declared 8, real
 3.5 — but it is the rule, not the exception: `agenda` 10 vs 6.3, `list-tabular` 12
@@ -60,11 +60,11 @@ Four words. Its own gallery writes:
     - **One part per row.** A name and one clause of body.
 
 Ten. The skeleton runs **more than 30% terser than real authoring on 8 of 25**
-components — `agenda`, `decision`, `inventory`, `list`, `list-criteria`,
+layouts — `agenda`, `decision`, `inventory`, `list`, `list-criteria`,
 `regulatory-update`, `split-panel`, `timeline-list` — and `decision` is the worst
 at 8.0 against 20.3.
 
-**A terser basis measures a HIGHER ceiling.** Same component, same box, three
+**A terser basis measures a HIGHER ceiling.** Same layout, same box, three
 bases:
 
 | basis for `inventory` at `tall` | words/element | measured ceiling |
@@ -79,7 +79,7 @@ So the proposed fix moves `inventory`'s ceiling from 3 to 5 — **away** from th
 truth, and in the direction that makes the linter quieter about slides that clip.
 The issue anticipated the number moving the other way ("a measured 3 is probably as
 pessimistic as `stats`'s was"). For `stats` that intuition holds — its skeleton and
-its gallery agree, 3.3 against 3.5. For `inventory`, the component the whole item
+its gallery agree, 3.3 against 3.5. For `inventory`, the layout the whole item
 was written about, it is backwards.
 
 **This is the same defect one level up.** "The skeleton is the honest basis" was
@@ -111,7 +111,7 @@ More members, fits. Fewer members, clips. Holding the count at 4 and the words a
 Only the *combination* of the `editorial` look and a trailing insight overflows.
 The member count is identical in all five. **The count is not the variable.**
 
-Two things are invisible to a per-(component, family) count ceiling, and both are
+Two things are invisible to a per-(layout, family) count ceiling, and both are
 load-bearing:
 
 1. **The look modifier.** `editorial`, `compact` and the default are different
@@ -130,10 +130,10 @@ real slide.
 ## What is already right, and unused
 
 The repo already renders the real thing. `tools/check-family-tiers.js`'s overflow
-oracle renders **each component's own gallery slide at all five registered @sizes**
+oracle renders **each layout's own gallery slide at all five registered @sizes**
 and freezes which ones clip, with the reasoning stated in its own source:
 
-> The gallery is the repo's own canonical authoring — if a component clips THERE,
+> The gallery is the repo's own canonical authoring — if a layout clips THERE,
 > it clips for a user who followed the docs.
 
 That is ground truth, it runs in the nightly tier, and it already catches
@@ -159,8 +159,8 @@ is already good at that.**
   number being exceeded.
 
 - **C. If a calibrated ceiling is still wanted, calibrate the real slide.** Not a
-  synthetic deck at a chosen word count, but the component's own gallery slides,
-  per **(component, look, family)**, taking the WORST fitting slide rather than the
+  synthetic deck at a chosen word count, but the layout's own gallery slides,
+  per **(layout, look, family)**, taking the WORST fitting slide rather than the
   mean. `audit-capacity-basis.js --json` reports `galleryMax` for exactly this: a
   ceiling that only holds for the average element still clips on the long one.
 
@@ -180,7 +180,7 @@ sentence the reflow note used to justify *not* shipping the current ones.
 
 - Whether the `editorial` look should hold four rows plus a trailing insight, or
   whether that pairing is an authoring error in the gallery. That is a design call
-  on the component and it is the owner's.
+  on the layout and it is the owner's.
 - Whether `capacity.hard` should force a split on a slide that fits — already open
   in the split note's rule 10, and untouched here.
 - The per-family `adapt.capacity` blocks. Recommendation A makes them editorial
@@ -198,13 +198,13 @@ claim it corrects was one.
 
 ## Amendment 2026-09-29 — the `hard` values above the rig's ceiling
 
-`followups.d/2378-p3-capacity-hard-above-measured.md` listed components whose declared
+`followups.d/2378-p3-capacity-hard-above-measured.md` listed layouts whose declared
 `capacity.hard` sits above what `calibrate-capacity` measures at `density.soft`. This note
 says the ceiling depends on the element's shape, so each one was checked two ways: the rig at
-a short length (`--words 3`, 16:9), and the component's own gallery, whose largest slide is
+a short length (`--words 3`, 16:9), and the layout's own gallery, whose largest slide is
 real authored content rendered at laptop.
 
-| Component | Rig at soft | Rig at 3 words | Gallery | `hard` | Outcome |
+| Layout | Rig at soft | Rig at 3 words | Gallery | `hard` | Outcome |
 |---|---|---|---|---|---|
 | `authority-chain` | 4 | 4 | 6 one-line tiers fit | 6 | Stays. The rig puts two lines under every tier; a one-line tier reaches 6. |
 | `regulatory-update` | 4 | 4 | 6 fit | 6 | Stays, for the same reason. |
@@ -212,7 +212,7 @@ real authored content rendered at laptop.
 | `team-profile` | 6 | 8 | — | 12 | Stays. 12 is `bench`'s ceiling and the default holds 8, measured per composition in the manifest's note. |
 | `cycle` | 5 | 10 | — | 6 | Stays; reached at shorter stages. |
 | `kanban` | 5 (15-word lanes) | 6 | — | 6 | Stays; reached at shorter cards. |
-| `pricing` | 3 | 3 | 4 fit with `four` | 4 | **Fixed in the component.** A bare slide laid four tiers three across and wrapped the fourth, so it clipped; four tiers now go four across with or without `four`. |
+| `pricing` | 3 | 3 | 4 fit with `four` | 4 | **Fixed in the layout.** A bare slide laid four tiers three across and wrapped the fourth, so it clipped; four tiers now go four across with or without `four`. |
 | `inventory` | 5 | 5 | its stress slide says six clips | 6 | **Lowered to 5 at wide** (`adapt.capacity.wide`). The flat 6 stays for the portrait and square boxes, which hold more. |
 | `premise` | 6 (14 words) | 13 (6 words) | — | 8 | Stays; reached at shorter rows. Its rows used to cut their text instead of wrapping, which is how it read 9. `lint:deck` now judges a landscape premise slide by its measured row, so 7 fourteen-word rows warn below `hard`. Portrait holds 2 at 14 words and 7 at 6 (`hard` 6). |
 

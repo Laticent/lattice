@@ -4,47 +4,43 @@
   "$comment": "The canonical concept ontology — hand-authored source of truth for the relationship GRAPH (the §2 lattice + §7 edge table of design/concepts.md). Loaded + drift-gated by lib/concepts/index.js; projected to dist/docs/concepts.json by tools/build-concepts.js. Each node's `source` names the live catalog vocabulary that encodes it; the gate asserts those resolve, and counts are derived from them (never hand-typed). Edit nodes/edges here; counts are NOT stored here on purpose.",
   "nodes": [
     {
-      "id": "function",
-      "kind": "axis",
+      "id": "purpose",
+      "kind": "decision",
       "level": 1,
-      "system": "Function",
-      "human": "Purpose",
+      "system": "Purpose",
       "question": "what's the point of this slide?",
       "owner": "deck authors",
       "definition": "What the slide does for the audience — its intent. A classification, not a structure.",
       "source": { "catalog": "layouts", "vocab": "PURPOSES" }
     },
     {
-      "id": "form",
-      "kind": "axis",
+      "id": "layout",
+      "kind": "decision",
       "level": 1,
-      "system": "Form",
-      "human": "Layout",
+      "system": "Layout",
       "question": "how is it composed?",
       "owner": "layout designers",
-      "definition": "The spatial composition that holds the answer. The one axis whose answer is itself a composed structure, so the only one that decomposes into structural nouns.",
-      "source": { "catalog": "layouts", "vocab": "FRAMES" }
+      "definition": "The per-slide pick, and the join of the decisions: a layout is-a Purpose, selects a Frame, binds Content into the Cells that Frame produces, and receives the Theme. The one decision whose answer is itself a composed structure, so the only one that decomposes into structural nouns.",
+      "source": { "catalog": "layouts", "vocab": "layouts" }
     },
     {
-      "id": "substance",
-      "kind": "axis",
+      "id": "content",
+      "kind": "decision",
       "level": 1,
-      "system": "Substance",
-      "human": "Content",
+      "system": "Content",
       "question": "what fills it?",
       "owner": "engine maintainers",
-      "definition": "What the author authors. The engine's only plugin point; it fills Form's Cells.",
+      "definition": "What the author authors. The engine's only plugin point; it fills the layout's Cells.",
       "source": { "catalog": "layouts", "vocab": "CONTENTS" }
     },
     {
-      "id": "finish",
-      "kind": "axis",
+      "id": "theme",
+      "kind": "decision",
       "level": 1,
-      "system": "Finish",
-      "human": "Style",
+      "system": "Theme",
       "question": "what should it feel like?",
       "owner": "theme designers",
-      "definition": "Palette tokens + cross-cutting variant tiers, applied across the whole tree. A flat vocabulary, not a single catalog field.",
+      "definition": "The whole look: a default palette, typography, drawing mode and finish, each of which the deck may override. A flat vocabulary, not a single catalog field.",
       "source": null
     },
     {
@@ -72,35 +68,27 @@
       "source": { "catalog": "forms", "vocab": "tiles" }
     },
     {
-      "id": "component",
-      "kind": "join",
-      "level": 2,
-      "system": "Component",
-      "definition": "The join: it is-a Function, selects a Frame, binds Substance into the Cells that Frame produces, and receives Finish.",
-      "source": { "catalog": "layouts", "vocab": "layouts" }
-    },
-    {
       "id": "bucket",
       "kind": "grouping",
       "system": "Bucket",
-      "definition": "The disk grouping of components — mostly one-to-one with Function; a few diverge to colocate a shared renderer or authoring vocabulary.",
+      "definition": "The disk grouping of layouts — mostly one-to-one with Purpose; a few diverge to colocate a shared renderer or authoring vocabulary.",
       "source": { "catalog": "layouts", "vocab": "BUCKETS" }
     }
   ],
   "edges": [
-    { "from": "function", "to": "form", "relation": "orthogonal" },
-    { "from": "form", "to": "substance", "relation": "orthogonal" },
-    { "from": "substance", "to": "finish", "relation": "orthogonal" },
-    { "from": "form", "to": "frame", "relation": "resolves-into" },
-    { "from": "form", "to": "cell", "relation": "resolves-into" },
-    { "from": "form", "to": "tile", "relation": "resolves-into" },
+    { "from": "purpose", "to": "layout", "relation": "orthogonal" },
+    { "from": "layout", "to": "content", "relation": "orthogonal" },
+    { "from": "content", "to": "theme", "relation": "orthogonal" },
+    { "from": "layout", "to": "frame", "relation": "resolves-into" },
+    { "from": "layout", "to": "cell", "relation": "resolves-into" },
+    { "from": "layout", "to": "tile", "relation": "resolves-into" },
     { "from": "frame", "to": "cell", "relation": "produces", "cardinality": "1:N" },
     { "from": "cell", "to": "tile", "relation": "holds" },
     { "from": "tile", "to": "cell", "relation": "fits" },
-    { "from": "component", "to": "function", "relation": "is-a" },
-    { "from": "component", "to": "frame", "relation": "selects" },
-    { "from": "component", "to": "substance", "relation": "binds" },
-    { "from": "component", "to": "finish", "relation": "receives" },
-    { "from": "component", "to": "bucket", "relation": "grouped-by" }
+    { "from": "layout", "to": "purpose", "relation": "is-a" },
+    { "from": "layout", "to": "frame", "relation": "selects" },
+    { "from": "layout", "to": "content", "relation": "binds" },
+    { "from": "layout", "to": "theme", "relation": "receives" },
+    { "from": "layout", "to": "bucket", "relation": "grouped-by" }
   ]
 }

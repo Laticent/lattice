@@ -151,7 +151,7 @@ Define each kind by **what it may touch**, not by its folder:
 | **Unit** | one module, in process, a temp folder | a browser, a subprocess, the network | `test/unit/**` as intended |
 | **Integration** | one real boundary: headless Chromium, the CLI as a subprocess, poppler, a worker | the network | `test/integration/**` |
 | **System (end-to-end)** | the built product as a person uses it: the docs site and Studio in real browsers; exports opened by each platform's viewer | | `docs/e2e/**` (Playwright), the macOS, Windows and iOS platform suites |
-| **Sweep** | one property checked across the whole corpus: every gallery, theme or deck | | palette sweep, axe, jank, golden, overflow, fit, perf bench |
+| **Sweep** | one property checked across the whole corpus: every gallery, palette or deck | | palette sweep, axe, jank, golden, overflow, fit, perf bench |
 
 The tree breaks this today:
 
@@ -209,7 +209,7 @@ nightly until the Studio e2e nightly is green, because that is where the Studio'
 
 ## 7. Naming
 
-Today's names mix styles: `CI`, `Integration nightly (render-regression tier)`, `Fit nightly (per-component split
+Today's names mix styles: `CI`, `Integration nightly (render-regression tier)`, `Fit nightly (per-layout split
 ratchet)`, `Studio E2E nightly (playwright)`, `Platform suites (macOS / Windows)`; and jobs `changes`, `docs-build`,
 `studio-smoke`, `player no-JS (WebKit)`, `integration (node 22, shard 1/4)`. A check name is read in a narrow list on a
 phone, so it should say what failed in a few words.

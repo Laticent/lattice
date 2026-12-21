@@ -175,7 +175,7 @@ One question on the left; two option cards and a verdict on the right.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `compare-prose` — the comparison is undecided — no verdict bar yet
 - `decision` — the verdict slide that follows a separate comparison

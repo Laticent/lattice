@@ -8,7 +8,7 @@ swimlane: engineering/decisions/2026-10-08-spec-audit.md
 source: engineering/decisions/2026-10-08-spec-audit.md §8
 ---
 
-# The owner signs off the theme contract and the .lattice file, then they go on the site
+# The owner signs off the palette contract and the .lattice file, then they go on the site
 
 update    — 2026-11-28: LFM 1.1 and the 2.0 draft are folded into the consolidated LFM 1.0 (#3554), whose
             sign-off is that PR's merge ask; this item keeps the other two.

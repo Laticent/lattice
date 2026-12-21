@@ -2,9 +2,9 @@
 
 # arrangement
 
-`2 components`
+`2 layouts`
 
-Arrangement — two components on one slide, side by side or stacked.
+Arrangement — two layouts on one slide, side by side or stacked.
 
 
 ---

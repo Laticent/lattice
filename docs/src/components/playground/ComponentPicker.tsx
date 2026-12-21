@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 /**
  * The component template picker — a shadcn Popover + cmdk Command (replacing the
  * vanilla template-picker.js popover). Searchable + groupable by the same lenses
- * the component reference uses (Family / Function / Substance / A–Z), reusing
+ * the layout reference uses (Family / Function / Substance / A–Z), reusing
  * the shared search-core so there's one taxonomy. Selecting a component reports
  * its name to the controller, which loads its sample + fresh-renders.
  *

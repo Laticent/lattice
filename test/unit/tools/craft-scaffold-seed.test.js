@@ -18,7 +18,7 @@
  * Nothing else pins it. `samples.ts` is docs-site source, so no ownership gate reads
  * it; the seed's own docblock asks a human to keep it in sync, which is what every
  * un-gated invariant in this repo has asked before drifting. So: render the
- * generator's own template with this component's axes and compare.
+ * generator's own template with this layout's axes and compare.
  *
  * If this fails: `tools/new-layout.js` changed its CSS template. Copy the new
  * output into `CSS_LAYOUT_STUB` verbatim (tabs included) and re-read the lab hint

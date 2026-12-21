@@ -96,7 +96,7 @@ Three arguments, in order of weight:
 
 1. **Paste.** Heatmap data starts in a spreadsheet or a SQL result. A markdown table
    is paste-compatible; a nested list has to be transcribed by hand. This is the
-   largest authoring win available to this component.
+   largest authoring win available to this layout.
 2. **The notation matches the data.** Editing a column means editing a column, not
    hunting one bullet per row.
 3. **The house is already on tables for grids** — `matrix-grid`, `obligation-matrix`,
@@ -106,13 +106,13 @@ Three arguments, in order of weight:
 across 9 files migrate in the same change — 15 slides across 7 files once the
 generated `docs/public/layouts.md` and a dated ADR archive are set aside. (A
 further 5 slides carry `journey heatmap` — journey's mood-tint modifier, a different
-component, untouched.) A first draft of this note said 22 slides across 13 files and
+layout, untouched.) A first draft of this note said 22 slides across 13 files and
 added 9 journey slides on top: 22/13 is a grep LINE count of both populations
 combined, and the 9 counted `_footer:` captions and prose as slides. Size the
 migration off 15. **This is breaking for any deck outside this repo**, so the
 changelog fragment leads with `**Breaking:**` per HARD RULE #10. The alternative —
 accepting both forms — was rejected as two parse paths and two things to teach for
-one component.
+one layout.
 
 ## Decision 2 — per-cell detail rides a cell-scoped `` `# prose` `` sigil
 
@@ -156,7 +156,7 @@ not a trailing inline-code token."*
 
 **The unit is the ROW first, the cell second.** Row detail is already parsed and
 dropped, so surfacing it is nearly free, and it matches how a matrix is read — the
-component's own docs say the finding is *"a PATTERN across the grid rather than any
+layout's own docs say the finding is *"a PATTERN across the grid rather than any
 single value."* Per-cell detail is the opt-in for the crossing that genuinely needs it.
 
 ## Decision 3 — a LABEL SET is one construct with three authoring forms
@@ -176,7 +176,7 @@ recording.** A chart transform receives `{ cls, classTokens, orientation, utils 
 and nothing else — front matter never reaches it. Wiring it in means changing
 `transformChartSection`'s signature and every caller on BOTH render paths, which
 is exactly the kind of change HARD RULE #1 says must land in one coordinated pass
-rather than riding along with a component's feature. So the slide-local forms
+rather than riding along with a layout's feature. So the slide-local forms
 ship now: an inline set names the bands, and the `scale` token asks for the
 derived ones. `lib/core/label-set.js` already parses the register block
 (`parseRegisterBlock`, tested), so the remaining work is the plumbing, not the
@@ -198,7 +198,7 @@ keyed chart rather than growing its own.
 The obvious default — naming the stops hot/warm/cold — is wrong here for three
 reasons, in order of weight:
 
-1. **The ramp has 5 stops, not 3.** `RAMP_STEPS = 5`, mirrored into the theme
+1. **The ramp has 5 stops, not 3.** `RAMP_STEPS = 5`, mirrored into the palette
    generator, the stylesheet's five `[data-step]` rule pairs, and a drift test.
 2. **Polarity is unknowable.** High retention is good; high churn is bad. "Hot"
    asserts a reading the engine cannot derive, and heatmaps serve both.
@@ -210,7 +210,7 @@ A range also answers the one question the printed values cannot: *why are these 
 cells the same color?* Words remain available as the author's override, which is the
 control the request asked for.
 
-**A 3-entry label set is supported without theme work.** The five stops are
+**A 3-entry label set is supported without palette work.** The five stops are
 independently addressable with per-stop solved ink, so a 3-band scale emits steps
 1/3/5 and inherits the AA contrast guarantee unchanged.
 
@@ -367,7 +367,7 @@ the method down is that the next person can tell which claim they are re-derivin
 
 ## What this does NOT decide
 
-- Whether the other 19 `series`-substance components adopt the label set, and in what
+- Whether the other 19 `series`-substance layouts adopt the label set, and in what
   order. This lands the construct on one chart, in a shared kernel, so the siblings
   can follow.
 - Whether `matrix-grid`, `obligation-matrix` and `verdict-grid` — which share the

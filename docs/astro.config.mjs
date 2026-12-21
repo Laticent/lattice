@@ -125,7 +125,7 @@ export default defineConfig({
 	// dev-only shim for exactly that shape — see its header for why `optimizeDeps.include`
 	// does not do the job.
 	vite: {
-		// The profiling build also keeps component names readable (no minification), so the report names subtrees.
+		// The profiling build also keeps layout names readable (no minification), so the report names subtrees.
 		...(process.env.LATTICE_REACT_PROFILE === '1' ? { build: { minify: false } } : {}),
 		server: { fs: { allow: ['..'] } },
 		// The preview server serves only the built `dist`, which is public; its CORS is the one-line `server.headers` above, so Vite's is off here.
@@ -240,7 +240,7 @@ export default defineConfig({
 				Header: './src/components/Header.astro',
 				// Head adds a schema.org Article record beside Starlight's own tags — the
 				// half of the Blink reading-mode signal the site was missing (it already
-				// emits `og:type=article`). See the component for scope and why the
+				// emits `og:type=article`). See the layout for scope and why the
 				// standalone routes are deliberately not in it.
 				Head: './src/components/DocsHead.astro',
 				ThemeProvider: './src/components/ThemeProvider.astro',
@@ -270,7 +270,7 @@ export default defineConfig({
 			],
 			// The docs sidebar is now docs-only: one coherent learning track,
 			// Introduction → Get started → Guides. The apps (Playground, Drawing
-			// Board, Workbench) and the Components reference live in the primary
+			// Board, Workbench) and the Layouts reference live in the primary
 			// nav (src/lib/nav.mjs) — they were previously duplicated here as a
 			// "Tools" group, which (together with the old "Get started"/"Guides"
 			// top links) is what made the mobile menu stack two overlapping navs.
@@ -332,7 +332,7 @@ export default defineConfig({
 								{ label: 'The six answers', slug: 'guides/status/answers' },
 								{ label: 'Marks in layouts', slug: 'guides/status/marks-in-layouts' },
 								{ label: 'Pills you place', slug: 'guides/status/pills' },
-								{ label: 'Pills a component places', slug: 'guides/status/component-pills' },
+								{ label: 'Pills a layout places', slug: 'guides/status/component-pills' },
 								{ label: 'Upgrading an older deck', slug: 'guides/status/upgrading' },
 							],
 						},
@@ -374,7 +374,7 @@ export default defineConfig({
 				},
 				{
 					// The CRAFT track — how to MAKE the three things a deck is dressed in:
-					// a theme (color), a component (layout), a finish (backdrop). It is
+					// a theme (color), a layout (layout), a finish (backdrop). It is
 					// deliberately its own group rather than more "Guides" pages: Guides
 					// teach you to USE what ships, Craft teaches you to author your own,
 					// and each track is a learning sequence you read in order rather than
@@ -434,8 +434,8 @@ export default defineConfig({
 				},
 				{
 					// The engine's design MODEL — distinct from the LFM standard below.
-					// The concept map is the umbrella over the whole four-axis system;
-					// the Form model is the structural detail of one axis (Form). Both
+					// The concept map is the umbrella over the whole four-decision system;
+					// the Form model is the structural detail of one decision (Layout). Both
 					// mirror in-repo design docs (design/concepts.md, design/forms.md)
 					// with a canonical-source banner, like every authored docs page.
 					// Kept out of "Specification" so that group reads purely as the LFM

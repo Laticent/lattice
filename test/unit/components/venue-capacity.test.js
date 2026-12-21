@@ -1,7 +1,7 @@
 /**
- * Unit: every component's budget per `venue:` lives in its manifest (`venueCapacity`), and the
+ * Unit: every layout's budget per `venue:` lives in its manifest (`venueCapacity`), and the
  * three readers state the same numbers — lint-core (through venue-capacity.generated.js), the
- * component's `.docs.md`, and dist/docs/layouts.pick.md.
+ * layout's `.docs.md`, and dist/docs/layouts.pick.md.
  * Record: engineering/decisions/2026-09-25-font-scale-fit.md, Amendment 2026-09-27.
  *
  * What is pinned, and why:
@@ -23,7 +23,7 @@ const { venueDocsLine, venuePickCell, hardCap, VENUES } = require('../../../tool
 
 const manifests = loadAll();
 
-test('every component manifest states a venue budget or why it has none', () => {
+test('every layout manifest states a venue budget or why it has none', () => {
   const missing = manifests.filter((m) => !m.venueCapacity).map((m) => m.name);
   assert.deepEqual(missing, [], `add \`venueCapacity\` to: ${missing.join(', ')}`);
 });
@@ -96,7 +96,7 @@ test('the docs line and the pick cell print the manifest\'s numbers', () => {
   const shown = VENUES.map((v) => Math.min(row[v], cap));
   assert.equal(venuePickCell(agenda), shown.join('/'));
   assert.match(venueDocsLine(agenda, 'items'), new RegExp(`conference ~${shown[2]} `));
-  // A venue budget never promises more than the component's own \`hard\`, which lint's
+  // A venue budget never promises more than the layout's own \`hard\`, which lint's
   // capacity-overflow enforces in every room: split-compare measures 4 at laptop and holds 2.
   const sc = manifests.find((m) => m.name === 'split-compare');
   assert.ok(Object.values(sc.venueCapacity.byWords).some((r) => r.laptop > hardCap(sc)), 'the case this pins');

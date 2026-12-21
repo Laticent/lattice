@@ -213,7 +213,7 @@ not cause (#18: found, not caused, off-path).
 - **`palettes/palette-audit.md` (196,801 tokens)** — the largest authored file in the repo by 8x,
   a Marp deck whose categorical half `palettes/README.md` already marks superseded (#1022). No
   HARD RULE mandates it and CLAUDE.md does not route to it, but `design/skills/palette.md:77`
-  still points theme authors at it. Off-path here; worth its own look.
+  still points palette authors at it. Off-path here; worth its own look.
 - **`engineering/workflow.md` (22,128) was measured and CLEARED.** HARD RULE #28 tells you to
   read § Pre-merge card there rather than from a summary, which reads like a 22k tax. That
   section is **1,204 tokens** and the rule already routes by name. Recorded so nobody

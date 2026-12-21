@@ -44,7 +44,7 @@ const pageDescription =
 const docsRoot = process.cwd();
 const tokensCss = readFileSync(join(docsRoot, 'src/styles/lattice-tokens.generated.css'), 'utf8');
 const palettes = [...new Set([...tokensCss.matchAll(/data-palette="([^"]+)"/g)].map((m) => m[1]))];
-// Counted from the manifests at build time, like the components index, so the page never states a stale number.
+// Counted from the manifests at build time, like the layouts index, so the page never states a stale number.
 const require = createRequire(import.meta.url);
 const { loadAll, manifestBucket } = require(join(docsRoot, '..', 'lib/layouts', 'index.js'));
 const manifests = loadAll();
@@ -419,8 +419,8 @@ const ROADMAP = [
 						<div class="flex flex-col rounded-xl border border-border bg-card p-[26px] shadow-sm">
 							<h3 class="m-0 mb-3 t-body text-[18px] font-semibold tracking-[-0.01em] text-[var(--text-heading)]">A slide is four decisions</h3>
 							<p class="m-0 text-[14.5px] leading-[1.6] text-foreground">
-								Function, Form, Substance, Finish — what the slide is for, the shape that holds it, what fills the
-								shape, and the palette and mood. You make them one at a time instead of fighting all four at once on a
+								Purpose, Layout, Content, Theme — what the slide is for, the shape that holds it, what fills the
+								shape, and the whole look. You make them one at a time instead of fighting all four at once on a
 								blank canvas. Change one without disturbing the rest.
 							</p>
 						</div>

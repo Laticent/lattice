@@ -61,7 +61,7 @@ deduplicated by URL. (Re-run with `serviceWorkers: 'block'` under Playwright: by
 | Site CSS | 1 | 28.6KB | no — cache-first |
 | **Eager island JS** | **65** | **1003.5KB** | **bytes no, parse+hydrate yes** |
 | Engine JS (`lattice-playground` + `lattice-runtime`) | 2 | 484.5KB | bytes no, parse yes |
-| Engine theme CSS | 2 | 80.9KB | no |
+| Engine palette CSS | 2 | 80.9KB | no |
 | **Fonts** | **43** | **1174.0KB** | **no** — cache-first, and no parse |
 | Everything else (manifest, icons) | 3 | 45.0KB | no |
 | **Total** | **117** | **~2893.5KB (~2.83MB)** | |
@@ -114,8 +114,8 @@ Genuinely good, and worth not regressing:
   (`:59`), a chunk the Editor's linter needs on essentially every load. No `React.lazy`
   boundary is de-lazified: `Editor.*.js` and `Fabricate.*.js` are confirmed absent from
   the preload list.
-- **Theme CSS is fetched on demand and shared** through a module-level cache keyed by
-  theme base, so N preview hosts share one ~570KB string.
+- **Palette CSS is fetched on demand and shared** through a module-level cache keyed by
+  palette base, so N preview hosts share one ~570KB string.
 - **KaTeX's *stylesheet* is conditional** — `deck-preview.js:312` gates it on
   `html.indexOf('katex') !== -1`. (The Studio's preview is built by a *different*
   builder, `single-slide-render.ts:682`, which is why the fonts still land; see §3.)
@@ -151,7 +151,7 @@ Redundancy, by kind:
 |---|---:|---|
 | KaTeX faces on a deck with no math | **253.7KB** (20 files) | `lattice.css` declares all 20 unconditionally |
 | **Byte-identical *within* one scheme** | **~199.9KB** | `outfit-300/500/600` are one file; so are `jetbrains-400/500/600`, `playfair-400/700`, `playfair-italic-400/700`. Each gets its own `@font-face` at a distinct weight pointing at a distinct filename, so the frame downloads the same bytes three times |
-| Byte-identical *across* the two URL schemes | **~215.1KB** | site emits `/_astro/<name>.<hash>.woff2`, playground themes emit `/playground/v/<ver>/themes/fonts/<name>.woff2` |
+| Byte-identical *across* the two URL schemes | **~215.1KB** | site emits `/_astro/<name>.<hash>.woff2`, playground palettes emit `/playground/v/<ver>/themes/fonts/<name>.woff2` |
 | Same typeface, different cut | ~73KB | Caveat: `_astro/caveat-400` (74,932B) matches **no** playground file. Recoverable only with a glyph-coverage decision |
 
 Total byte-identical redundancy in the frame: **~415KB**. Verify with
@@ -159,7 +159,7 @@ Total byte-identical redundancy in the frame: **~415KB**. Verify with
 
 **The cheap fix is not the one it looks like.** `docs/src/lib/single-slide-render.ts:620`
 prepends `fontFaceCss` from `previewFontFaceCss()` (`font-embed.js:106`) on top of the
-theme blob's own 37 faces. Its justification (`font-embed.js:103-105`) is that "the
+palette blob's own 37 faces. Its justification (`font-embed.js:103-105`) is that "the
 engine's Google-Fonts `@import` is inert inside the srcdoc" — but the engine has no
 Google-Fonts `@import` any more (`tools/build-css.js:355` emits self-hosted faces;
 `theme-fetch.ts:100-106` rewrites their URLs). The block is **vestigial**, and its supply
@@ -310,7 +310,7 @@ it**, which is the attribution the nightly cannot give.
 | Simple: one island, no orchestration, no loading states | Everyone pays for every feature; the Present-only user funds ProseMirror |
 | Once loaded, everything is instant — no mid-session waits | A lazy boundary silently re-anchors when any eager module touches its deps (§4, §6) |
 | Fewer chunk-load failure surfaces on a stale deploy | Parse + hydrate cost recurs every launch, and the iOS discard loop makes launches frequent |
-| No async mount ordering between components sharing state | Cost grows with feature count and no gate can see it (§7) |
+| No async mount ordering between layouts sharing state | Cost grows with feature count and no gate can see it (§7) |
 
 **The alternative — split by interaction surface**
 
@@ -318,7 +318,7 @@ it**, which is the attribution the nightly cannot give.
 |---|---|
 | Cold *parse* drops toward what the first screen needs | Each boundary needs a loading state that doesn't feel broken |
 | A new feature is paid for by users who open it | The Editor split needed a skeleton, a warm effect, and still only *reordered* its parse |
-| Makes the eager path legible, so a budget becomes meaningful | Splitting components that share `StudioShell` state can introduce mount-order bugs |
+| Makes the eager path legible, so a budget becomes meaningful | Splitting layouts that share `StudioShell` state can introduce mount-order bugs |
 
 This is not a case where the current approach was wrong. It is a case where **the correct
 approach was applied to two modules in 2026-07 and never extended**, while nine more
@@ -342,7 +342,7 @@ category the service worker already makes free.
    `editor-diagnostics.js`). Restored a split that had already shipped.
 2. ☑ **Close the Fabricate core leak** (§6) — **−34.2KB gz**. Two eager imports, not the
    three the draft claimed; `gateDraft()` became async to carry the await.
-3. ☑ **Move the component catalog out of the HTML** (§5) — **HTML 432.2 → 188.0KB raw
+3. ☑ **Move the layout catalog out of the HTML** (§5) — **HTML 432.2 → 188.0KB raw
    (−56%)**. The NAME list stays inlined (~1KB) so lint is correct from the first frame.
 4. ☑ **Split `ComposeView` + ProseMirror** (§6) — **−92.2KB gz**, with a prose-shaped
    `ComposeSkeleton` rather than the code-editor one.
@@ -354,7 +354,7 @@ category the service worker already makes free.
 7. ☑ **Add a per-route byte ledger** (§7) — `docs/scripts/check-route-budget.mjs` +
    `docs/route-budget.json`, blocking in the docs build.
 
-**Deliberately demoted:** "scope `@font-face` to the active theme," which an earlier draft
+**Deliberately demoted:** "scope `@font-face` to the active palette," which an earlier draft
 ranked first as the cheapest win. It is the **most** governed item on the list, not the
 cheapest: `dist/lattice.css` is a **published export artifact** (`package.json` `files`),
 consumed by the runtime, the engine, `player-core.mjs` and the PDF path, and its KaTeX
@@ -432,7 +432,7 @@ rather than broken behavior — the Studio e2e suite is nightly, off the PR gate
 how they drifted:
 - `architect.spec.ts` "the Coach score card scores the seeded deck" — `getByText('Structure')`
   now resolves to 3 elements. The card itself renders.
-- `editor-lint.spec.ts` "an unknown component makes Fix-all actionable" — times out finding
+- `editor-lint.spec.ts` "an unknown layout makes Fix-all actionable" — times out finding
   the Inspector's "Inline validation" switch. The lint assertion before it passes.
 
 **Update (2026-08-23):** both were resolved independently by #1740, which retargeted six

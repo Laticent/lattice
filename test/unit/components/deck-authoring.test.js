@@ -38,7 +38,7 @@
  * INSIDE a slide whose `<!-- _class: … -->` directive names a card-
  * style layout. The same line in a non-card-style slide is allowed.
  *
- * Adding a new card-style component? Add it to CARD_STYLE_LAYOUTS in
+ * Adding a new card-style layout? Add it to CARD_STYLE_LAYOUTS in
  * lib/layouts/index.js and this test picks it up automatically.
  */
 
@@ -110,7 +110,7 @@ describe('deck-authoring contract', () => {
       if (fs.existsSync(bucketGallery)) bucketGalleries.push(bucketGallery);
     }
   }
-  // Per-component galleries — every <name>.gallery.md beneath a bucket, and every plugin kind's
+  // Per-layout galleries — every <name>.gallery.md beneath a bucket, and every plugin kind's
   // (the chart kinds live in lib/plugins/chart-family/kinds/).
   const layoutGalleries = layoutCorpusRoots(layoutsRoot).flatMap((r) => walkMarkdown(r, '.gallery.md'))
     .filter((p) => !bucketGalleries.includes(p));

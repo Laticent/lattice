@@ -1,5 +1,5 @@
 // Manifest JSON authoring assist — a schema-aware CodeMirror completion source
-// for the Component tab's raw-JSON manifest view. The matching logic is a PURE
+// for the Layout tab's raw-JSON manifest view. The matching logic is a PURE
 // function (testable without CodeMirror); the CM wrapper just maps it onto the
 // editor's positions. The vocabulary is the SAME enums the gate validates against
 // (layout-core), so completion can only ever suggest a value the gate accepts.

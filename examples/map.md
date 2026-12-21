@@ -10,7 +10,7 @@ header: "Lattice · map"
 
 # Show them where.
 
-`New component · evidence · spatial · series`
+`New layout · evidence · spatial · series`
 
 The first layout on the new **spatial** form — regions placed by real-world geography, not a grid or an axis. Author a value per named place; the basemap fills it. US states or world countries, for program reach, service territories, jurisdictions, and where the money landed.
 

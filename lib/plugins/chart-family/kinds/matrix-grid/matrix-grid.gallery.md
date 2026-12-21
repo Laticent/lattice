@@ -139,7 +139,7 @@ Illustrative — placements vary by company.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `obligation-matrix` — rows × columns of pass/partial/exempt status, not a single position
 - `roadmap` — phases × workstreams delivery status

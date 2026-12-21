@@ -8,7 +8,7 @@
  * cannot fail any more, because the sovereign arms are deleted and there is no second
  * shape to fall back to.
  *
- * The two below are NOT about the migration. They are about properties of the component
+ * The two below are NOT about the migration. They are about properties of the layout
  * that no other gate can see, and both exist because the migration broke them once.
  */
 
@@ -109,7 +109,7 @@ test('every math variant keeps a FAMILY reflow, or declares why it needs none', 
   // That is the same vacuity — a variant name matched inside a selector that is about a
   // different variant — that the migration's version of this gate shipped with, in the
   // other direction (`:not(.compare)` read as a declaration of compare). Two different
-  // ways to match the right string in the wrong place, in one gate, on one component.
+  // ways to match the right string in the wrong place, in one gate, on one layout.
   //
   // A selector declares its MOST SPECIFIC variant: the compound wins over the token it
   // is built from, and a Form selector naming none of them is the bare/feature arm.
@@ -126,7 +126,7 @@ test('every math variant keeps a FAMILY reflow, or declares why it needs none', 
       declares,
       `${variant} has no \`section.math…form…[data-family]…> .cell-stage\` rule and is not in `
       + 'NO_FAMILY_REFLOW. The body lives in .cell-stage, so a section-scoped reflow would be '
-      + 'inert — that is the 64px portrait overflow this component shipped once already.',
+      + 'inert — that is the 64px portrait overflow this layout shipped once already.',
     );
   }
 });

@@ -162,7 +162,7 @@ A bridge from one total to another through signed contributions, each bar starti
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `bar` — the categories are independent magnitudes with no running total, or you want the drivers alone without the anchors
 - `stacked-bar` — the contributions are all positive parts of one total rather than signed changes to it

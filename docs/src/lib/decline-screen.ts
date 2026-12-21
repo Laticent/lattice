@@ -67,7 +67,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, css: string, text?: s
 
 /**
  * Everything under <body> but the screen, made inert while it shows, so focus and screen readers stay on it. Only what THIS
- * screen made inert is given back, so an element another component had set inert keeps it; anything added to <body> while
+ * screen made inert is given back, so an element another layout had set inert keeps it; anything added to <body> while
  * the screen is up (a toast, a portal) is made inert as it arrives.
  */
 const madeInert = new Set<Element>();

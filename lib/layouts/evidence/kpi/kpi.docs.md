@@ -84,7 +84,7 @@ Use for KPI dashboards with status framing — current value, target, trend, att
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `attention` — attention
 
@@ -200,9 +200,9 @@ One tile earns double width.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`stats`](../../evidence/stats/stats.docs.md) — metric row without targets or status pills
 - [`big-number`](../../statement/big-number/big-number.docs.md) — a single number is the whole argument

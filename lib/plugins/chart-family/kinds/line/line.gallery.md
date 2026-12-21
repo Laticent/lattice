@@ -271,7 +271,7 @@ A measure plotted across an ordered axis, so the movement is the read — one li
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `bar` — the categories are unordered and the claim is magnitude, not movement
 - `slope` — there are exactly two points and the story is which entities changed rank

@@ -57,7 +57,7 @@ import { tourChromeMargin } from './tour-chrome';
 // names it with its own fix.
 const CLASS_RE = /<!--\s*@meta\{\s*(?:(?:layout|class)\s*=\s*"?)?(?!(?:carry|hide|build|debug|lens|stress-slide)(?![A-Za-z0-9-]))([A-Za-z0-9-]+)(?![A-Za-z0-9-]*\s*=)/g;
 
-// The "did you mean" for an unknown component: the known name sharing the longest
+// The "did you mean" for an unknown layout: the known name sharing the longest
 // prefix, else one that is a prefix of the typo, else `kpi`. Shared by the inline
 // linter AND fixAll so a one-click fix lands the SAME suggestion the underline
 // promised (previously fixAll hardcoded `kpi` — bug A11).
@@ -219,7 +219,7 @@ function makeLinter(known: Set<string>, report?: (view: EditorView, findings: Ar
 					from,
 					to,
 					severity: 'error',
-					message: `Unknown component “${name}”. Did you mean “${suggestion}”?`,
+					message: `Unknown layout “${name}”. Did you mean “${suggestion}”?`,
 					actions: [
 						{
 							name: `Quick fix → ${suggestion}`,
@@ -504,16 +504,16 @@ export const Editor = React.forwardRef<EditorHandle, {
 	 *  or a command; not the `value` sync, whose text the shell already holds). */
 	onChange: (next: string, change?: EditorChange) => void;
 	knownLayouts?: string[];
-	/** The component catalog, for autocomplete (name/bucket/description). */
+	/** The layout catalog, for autocomplete (name/bucket/description). */
 	completionLayouts?: CompletionLayout[];
 	/** Reads the Library photos the open deck may name, for `asset:` completion. Called on the first image
 	 *  reference typed, never at start-up. */
 	completionAssets?: () => Promise<AssetChoice[]>;
 	/** The names of Lattice's sample art (`sample:<name>`), offered inside an image reference beside the Library's photos. */
 	completionSamples?: () => Promise<string[]>;
-	/** True while the component catalog is still loading: an empty Ctrl-Space then says "Loading suggestions…". */
+	/** True while the layout catalog is still loading: an empty Ctrl-Space then says "Loading suggestions…". */
 	completionLoading?: boolean;
-	/** `finish:` front-matter VALUE vocabulary — built-in presets (bare) + saved
+	/** `finish:` front-matter VALUE vocabulary — built-in finishes (bare) + saved
 	 *  finishes (prefixed `finish-<slug>`). Drives both the value completion AND the
 	 *  inline `unknown-finish` lint (a valid value is exactly what's offered). */
 	completionFinishValues?: string[];
@@ -682,7 +682,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: extraNamesKey / finishKey / paletteKey are the stable content-proxies; depending on the arrays themselves would rebuild every render. pluginsVersion moves when the shared plugin vocabulary does.
 	const vocabSets = React.useMemo(() => {
 		if (!useRealLint) return null;
-		// One builder for both editors' passes (deck-lint.ts): saved components, finishes and palettes are known names.
+		// One builder for both editors' passes (deck-lint.ts): saved layouts, finishes and palettes are known names.
 		return studioVocabSets(lintVocab, { names: extraLayoutNames, finishValues: completionFinishValues, palettes: completionPalettes });
 	}, [lintVocab, useRealLint, extraNamesKey, finishKey, paletteKey, pluginsVersion]);
 
@@ -1176,7 +1176,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 	// which sends them to Filo (studio-filo.ts); `data-filo-owned` on the host tells the root this
 	// editor's undo is Filo's. Every change leaves through `onChange` with its edits, and an undo
 	// comes back through the `value` sync like any shell write.
-	// NOT ON `known`. The component list arrives a moment after the Studio paints, and rebuilding
+	// NOT ON `known`. The layout list arrives a moment after the Studio paints, and rebuilding
 	// here then replaced the editor's DOM under whatever the author had just typed: WebKit's own undo
 	// step pointed at the removed element, so Safari's Edit → Undo, the iPad keyboard bar and shake
 	// sent no `historyUndo` at all (ios-safari-undo, ci-flake-audit §3 (engineering/decisions/2026-11-04): the probe saw the editor
@@ -1425,7 +1425,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 	}, [docKey, collabKey]);
 
 	// Reconfigure the completion when its vocabulary changes (a saved finish appears,
-	// a local component is added) — so it offers the fresh set without a remount.
+	// a local layout is added) — so it offers the fresh set without a remount.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: compsKey/finishKey/classKey/paletteKey/modifierKey/registersKey are the stable content-proxies (completionVocab is set once, after its fetch; completionLoading flips once, when the catalog lands); buildAutocomplete reads the live props.
 	React.useEffect(() => {
 		const view = viewRef.current;
@@ -1443,7 +1443,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 			view.dispatch({ effects: acComp.current.reconfigure(buildAutocomplete()) });
 			if (shown || askedByKey) startCompletion(view);
 		}
-		// The ready signals, read by tests: whether Ctrl-Space still waits on the component catalog ("ready" means no longer
+		// The ready signals, read by tests: whether Ctrl-Space still waits on the layout catalog ("ready" means no longer
 		// loading: the catalog arrived, or the shell stopped retrying it, StudioShell `catalogLoading`), and whether the
 		// modifier vocabulary has arrived (it lands after the catalog).
 		if (hostRef.current) {

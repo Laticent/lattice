@@ -18,7 +18,7 @@ companion:
 
 ## 1. The constraint that shapes everything
 
-The `video` component is a **static** poster + link + QR by design (`2026-07-02-video-component.md`): the primary output is a PDF (can't play video), and the engine **bars iframes** — `sanitizeSlideHtml` `FORBID_TAGS` includes `iframe`/`object`/`embed` (HARD RULE #22), and the DSL gate rejects them at author time. So a live embed can **never** live inside a slide.
+The `video` layout is a **static** poster + link + QR by design (`2026-07-02-video-component.md`): the primary output is a PDF (can't play video), and the engine **bars iframes** — `sanitizeSlideHtml` `FORBID_TAGS` includes `iframe`/`object`/`embed` (HARD RULE #22), and the DSL gate rejects them at author time. So a live embed can **never** live inside a slide.
 
 On top of that, the live preview is a **same-origin, transform-scaled `srcdoc` iframe**, and iOS Safari mishandles nested + scaled iframes (the preview trap catalog in `engineering/gotchas.md`).
 

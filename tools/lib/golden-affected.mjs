@@ -31,7 +31,7 @@ const RENDER_IRRELEVANT = [
   /^lib\/authoring\//, // the deck linter
   /^lib\/diagnostics\//,
   /^lib\/playground\//,
-  /\.docs\.md$/, // component prose (HARD RULE #6), not slides
+  /\.docs\.md$/, // layout prose (HARD RULE #6), not slides
   /^lib\/README\.md$/,
 ];
 
@@ -209,8 +209,8 @@ export function affectedGoldens(changed, { galleries, deckGoldens, cap = DEFAULT
 
   if (shared) for (const g of galleries) wantGalleries.add(g);
 
-  // Bucket galleries first: each is one sample slide per component, so they cover the most
-  // components per render. Then everything else, alphabetically.
+  // Bucket galleries first: each is one sample slide per layout, so they cover the most
+  // layouts per render. Then everything else, alphabetically.
   const isBucket = (g) => /^lib\/layouts\/([^/]+)\/\1\.gallery\.md$/.test(g);
   const ordered = [...wantGalleries].sort((a, b) => Number(isBucket(b)) - Number(isBucket(a)) || a.localeCompare(b));
   const perGallery = 2; // light + dark

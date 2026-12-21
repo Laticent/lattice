@@ -1,17 +1,17 @@
 /**
- * Unit: the DEFAULT COMPONENT rule (lib/core/resolve-component.js) and its two
+ * Unit: the DEFAULT LAYOUT rule (lib/core/resolve-component.js) and its two
  * render-path applications.
  *
- * A slide that names no component used to render unstyled — none of the
- * component CSS matched, so it came out as raw markdown defaults on a Lattice
+ * A slide that names no layout used to render unstyled — none of the
+ * layout CSS matched, so it came out as raw markdown defaults on a Lattice
  * canvas (#1292). `content`, the catch-all prose layout, is now the fallback.
  *
  * The load-bearing claim here is that the component-name vocabulary is the REAL
  * one. The rule reads it from stage-catalog.generated.js (the only browser-safe
  * copy — the manifests themselves sit behind `fs`), so the first test pins that
- * generated set 1:1 against `loadAll()`. If a component is added, renamed, or
+ * generated set 1:1 against `loadAll()`. If a layout is added, renamed, or
  * removed without regenerating, this fails rather than silently mis-classifying
- * a real component as "no component" and stamping `content` over the top of it.
+ * a real layout as "no component" and stamping `content` over the top of it.
  */
 
 const { test, describe } = require('node:test');
@@ -26,7 +26,7 @@ const {
 const { loadAll } = require('../../../lib/layouts');
 
 describe('resolve-component — the name vocabulary', () => {
-  test('is exactly the component manifest set (drift guard)', () => {
+  test('is exactly the layout manifest set (drift guard)', () => {
     const fromManifests = loadAll().map((m) => m.name).sort();
     assert.deepEqual([...LAYOUT_NAMES], fromManifests);
   });
@@ -52,7 +52,7 @@ describe('resolve-component — withDefaultLayout', () => {
     assert.deepEqual(withDefaultLayout(['dark', 'numbered']), ['dark', 'numbered', 'content']);
   });
 
-  test('a list that already names a component is left exactly alone', () => {
+  test('a list that already names a layout is left exactly alone', () => {
     const cur = ['kpi', 'dark'];
     assert.equal(withDefaultLayout(cur), cur, 'same array instance — callers skip the write');
   });

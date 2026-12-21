@@ -79,7 +79,7 @@ hub.go('outline', { unitIndex: 0, part: 0 });                // (silent: the out
 hub.step('keys', 'next');                                     // → outline highlights part 1
 ```
 
-In React, a component re-renders only when the value it picks changes:
+In React, a layout re-renders only when the value it picks changes:
 
 ```tsx
 import { useFocus } from '@laticent/fuoco/react';

@@ -81,9 +81,9 @@ Use for at-a-glance metric rows — quarterly results, headline KPIs. Each tile 
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`big-number`](../../statement/big-number/big-number.docs.md) — one number is enough to carry the slide
 - [`kpi`](../../evidence/kpi/kpi.docs.md) — metrics need targets, trends, and status pills

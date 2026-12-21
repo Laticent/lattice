@@ -51,4 +51,4 @@ Each slide can wear a different finish — atrium, halo, gallery, meridian — b
 
 # Independent by slide
 
-`built-in presets AND your saved finishes`
+`built-in AND saved finishes`

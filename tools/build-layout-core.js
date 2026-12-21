@@ -48,7 +48,7 @@ export const {
 } = scaffold;
 // starters (the no-model floor + the head start)
 export const { STARTERS, getStarter } = starters;
-// bridge (local component → live render + export, across all three paths)
+// bridge (local layout → live render + export, across all three paths)
 export const {
   referencedLayouts, embedLayoutsInMarkdown, stripEmbeddedLayouts,
   collidesWithShipped,

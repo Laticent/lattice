@@ -45,7 +45,7 @@
 //   node tools/regression-gate.mjs                      # everything (~50 min, 4 cores, one worker per core)
 //   node tools/regression-gate.mjs --scope galleries    # the pre-#1379 run
 //   node tools/regression-gate.mjs --scope decks        # the newly-watched 185
-//   node tools/regression-gate.mjs --only kpi           # one gallery (component or bucket)
+//   node tools/regression-gate.mjs --only kpi           # one gallery (layout or bucket)
 //   node tools/regression-gate.mjs --only examples/pricing   # one deck golden
 //   node tools/regression-gate.mjs --bless              # GALLERIES only (see below)
 //   node tools/regression-gate.mjs --scope decks --bless [--only examples/x]
@@ -152,7 +152,7 @@ const OUT = join(ROOT, '.scratch', 'regression');
 const failFractionFor = failFractionForGallery;
 
 // ── Corpus ──────────────────────────────────────────────────────────────────
-// Every *.gallery.md under lib/ — per-component galleries, per-bucket survey
+// Every *.gallery.md under lib/ — per-layout galleries, per-bucket survey
 // galleries, and the hand-authored ones outside the components tree
 // (build-bucket-galleries.js EXTRA_GALLERIES). Each has a committed
 // <base>.gallery.{light,dark}.pdf golden pair.
@@ -309,7 +309,7 @@ function runDeckGolden(md, opts = {}) {
 
 // ── Bless (delegate to the existing builders) ─────────────────────────────────
 // The bless primitive is build-galleries.js / build-bucket-galleries.js, which
-// overwrite the committed goldens in place. A name can be a component OR a bucket
+// overwrite the committed goldens in place. A name can be a layout OR a bucket
 // (or, with no --only, everything), so try both builders and treat "no such
 // target" (exit 2) as "not mine," failing only on a real render error (exit 1).
 function bless(only) {
@@ -324,14 +324,14 @@ function bless(only) {
       execFileSync(process.execPath, args, { cwd: ROOT, stdio: 'inherit' });
       blessed = true;
     } catch (err) {
-      // Exit 2 == "no such target in this builder" (a component name handed to
+      // Exit 2 == "no such target in this builder" (a layout name handed to
       // the bucket builder, or vice-versa). Tolerate it; fail on a real render
       // error (exit 1) or anything else.
       if (err.status === 2) continue;
       throw err;
     }
   }
-  if (!blessed) throw new Error(`bless: "${only}" is not a known component or bucket gallery`);
+  if (!blessed) throw new Error(`bless: "${only}" is not a known layout or bucket gallery`);
   return blessed;
 }
 
@@ -766,7 +766,7 @@ async function main() {
   const host = unit ? null : hostInfo();
   if (host && !json) process.stdout.write(`${hostLine(host)}\n\n`);
 
-  // One unit per gallery NAME (a bucket and a component can share one: `code`, `math`, …, and
+  // One unit per gallery NAME (a bucket and a layout can share one: `code`, `math`, …, and
   // `--only` runs both) and one per deck golden. With --jobs above 1, each unit is a child
   // process of this script, so renders and pixel diffs run side by side; with 1, in this process.
   const units = [

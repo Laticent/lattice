@@ -1,9 +1,9 @@
 ---
 status: proposed
-summary: Importing across board + bench — brand-faithful themes (Workbench) and Lattice-native content (Drawing Board)
+summary: Importing across board + bench — brand-faithful palettes (Workbench) and Lattice-native content (Drawing Board)
 ---
 
-# Importing — board + bench, two personas: brand-faithful themes (Workbench) and Lattice-native content (Drawing Board)
+# Importing — board + bench, two personas: brand-faithful palettes (Workbench) and Lattice-native content (Drawing Board)
 
 > **Not canonical.** Design-speculation, written ahead of implementation.
 > No shipped behaviour yet. When this note and a shipped surface disagree,
@@ -23,25 +23,25 @@ on-device → WebLLM → OpenRouter PKCE on the user's own account → Transform
 ## The principle: board + bench — import splits by persona onto the surface that owns the output
 
 The two surfaces already divide cleanly: the **Workbench** (bench) *fabricates
-parts* — themes, layouts; the **Drawing Board** (board) *composes decks*.
+parts* — palettes, layouts; the **Drawing Board** (board) *composes decks*.
 Import follows that line — each persona imports on the surface that owns what
 they produce, single responsibility, easy to reason about:
 
 | Persona | Surface | Input | Output | Fidelity |
 |---|---|---|---|---|
-| **Designer** | **Workbench** (Theme Studio) | logo/image · PPTX · PDF · website URL | a faithful Lattice **theme** (token CSS) | **brand-faithful** |
-| **Author** | **Drawing Board** | a deck (PPTX · PDF) | slides re-expressed in Lattice **components** | **Lattice-native layout** |
+| **Designer** | **Workbench** (Palette Studio) | logo/image · PPTX · PDF · website URL | a faithful Lattice **palette** (token CSS) | **brand-faithful** |
+| **Author** | **Drawing Board** | a deck (PPTX · PDF) | slides re-expressed in Lattice **layouts** | **Lattice-native layout** |
 
 The two share a common **ingest front-end** (parse a source once → one
 intermediate representation) but the consumers live on different surfaces and
 diverge immediately. This mirrors the asset-import note's "one subsystem, two
 consumer families" shape (`2026-06-09-drawing-board-asset-import.md`).
 
-**Where the output lands:** the theme stays at the bench (Theme Studio preview
+**Where the output lands:** the palette stays at the bench (Palette Studio preview
 / export). The content import *is a Drawing Board action* — the imported deck
 opens directly into the board's editor as a Lattice deck the author keeps
 working on with the existing AI help (Architect / Converse). The bench
-fabricates the theme; the board both imports and composes the deck.
+fabricates the palette; the board both imports and composes the deck.
 
 ## Fidelity is defined, and deliberately not "pixel-faithful"
 
@@ -50,12 +50,12 @@ colour/contrast contract; cloning an arbitrary legacy layout fights that and
 isn't even expressible in the token system. So both tracks target *intent*,
 not pixels:
 
-- **Theme = the source's brand, levelled up.** Extract its *identity* —
+- **Palette = the source's brand, levelled up.** Extract its *identity* —
   palette, and where detectable its type character and density — into a proper
-  Lattice theme. The customer recognises their brand instantly; that is the
+  Lattice palette. The customer recognises their brand instantly; that is the
   friction win.
 - **Content = the source's substance, re-laid-out.** Pull the text and
-  structure out of each slide and **map it onto Lattice components**
+  structure out of each slide and **map it onto Lattice layouts**
   (`<!-- _class: X -->`). We do **not** reproduce absolute positioning or
   overlap. A messy source becomes a clean Lattice deck — which is the point.
 
@@ -65,11 +65,11 @@ not pixels:
    (`window.LatticePlayground.render` via `lib/playground/index.js`), linting
    (`lib/authoring/lint-core.js`), and the WCAG-AA contrast audit already run
    in-browser. The model is the only network call.
-2. **A Lattice theme is token CSS, nothing else.** Layouts are palette-blind
+2. **A Lattice palette is token CSS, nothing else.** Layouts are palette-blind
    (`var(--token)`; HARD RULE #3). "Faithful theme" reduces to *emit ~40–60
    custom-property values* off a 4–6-hex brand axis
    (`--brand-canvas/-accent/-bright/-alt`) — a tiny JSON-shaped output. Contract:
-   `design/theming.md`; existing path: `lib/palette/ai.js` + Theme Studio.
+   `design/theming.md`; existing path: `lib/palette/ai.js` + Palette Studio.
 3. **Imported images vendor to `data:` URIs.** The render target is a `srcdoc`
    iframe with no base URL, so any picture pulled from a source deck is stored
    as an IndexedDB blob and inlined at render time — same rule as the
@@ -85,14 +85,14 @@ people, and we never name the tools the customer is leaving.
   one path covers everyone (Google Slides, Keynote, Canva, Prezi, Figma, the
   lot) without a parser per vendor. Lossy on structure (coordinates, not
   semantics), so it carries a "good-enough draft" label on the content side;
-  on the theme side, colour extraction from a PDF is reliable. Needs
+  on the palette side, colour extraction from a PDF is reliable. Needs
   `pdfjs-dist` (new dep).
 - **PPTX — the richer path.** OOXML unzips via `jszip` (already a dep) to exact
-  theme colours, fonts, text hierarchy, and image blobs — zero tokens to parse.
+  palette colours, fonts, text hierarchy, and image blobs — zero tokens to parse.
   Best fidelity for both tracks.
-- **Logo / image — the brand-only fast lane** (theme track). Dominant-colour
+- **Logo / image — the brand-only fast lane** (palette track). Dominant-colour
   extraction; no deck needed. The lowest-friction start of all.
-- **Website URL — the live-brand lane** (theme track). Pull palette/fonts
+- **Website URL — the live-brand lane** (palette track). Pull palette/fonts
   from the site's CSS. *Caveat:* cross-origin fetch likely needs a proxy, so
   this is the one source that isn't strictly zero-server; flag it as such and
   treat it as optional.
@@ -117,29 +117,29 @@ judgment calls.
   shown.
 - **Image vendoring** → IndexedDB → `data:` URIs.
 
-**Theme track — palette → tokens (small, one-shot).** Hand the model the
+**Palette track — palette → tokens (small, one-shot).** Hand the model the
 extracted colours + the `design/theming.md` contract; get back the ~40–60
 semantic token assignments (role mapping + 12-step categorical ramp +
 dark-variant + chart palette) — the call `lib/palette/ai.js` already shapes.
 Shrinkable further: map colour→role heuristically, use the model only to fill
 and balance the ramp. Then run the deterministic contrast audit + scaffold.
 
-**Content track — slide → component (catalog-constrained).** Made cheap by
+**Content track — slide → layout (catalog-constrained).** Made cheap by
 **picking from a catalog, not authoring from scratch.** `dist/docs/layouts.json`
-(53 components tagged by function/form/substance/idiom) is the constrained
+(53 layouts tagged by function/form/substance/idiom) is the constrained
 vocabulary. Per slide: send the IR structure + a *locally pre-filtered*
 candidate shortlist → get a `<!-- _class: X -->` choice + slot-filling. Batch
 slides; cache the static catalog prefix (the chat path already does 1h-TTL
 prompt caching). No free-form CSS ever leaves the model.
 
 Zero-server end to end: **parse → extract → two narrow model calls → render +
-lint + contrast-audit → (theme exports / content opens in the Drawing Board).**
+lint + contrast-audit → (palette exports / content opens in the Drawing Board).**
 
 ## Phasing
 
-1. **Theme track, PPTX + logo** — highest value, lowest risk, mostly wiring
-   existing parts (`jszip` extract → `lib/palette/ai.js` → Theme Studio).
-2. **Theme track, PDF + website URL** — adds `pdfjs-dist` and the (proxied)
+1. **Palette track, PPTX + logo** — highest value, lowest risk, mostly wiring
+   existing parts (`jszip` extract → `lib/palette/ai.js` → Palette Studio).
+2. **Palette track, PDF + website URL** — adds `pdfjs-dist` and the (proxied)
    URL lane.
 3. **Content track, PPTX** — IR → catalog-constrained mapping → deck opens in
    the Drawing Board. Establishes the component-mapping loop on the richest
@@ -160,8 +160,8 @@ lint + contrast-audit → (theme exports / content opens in the Drawing Board).*
 
 The hard infrastructure exists: client-side render (`lib/playground`), the
 model ladder + OpenRouter PKCE (`architect-model.js`), the theme-AI path
-(`lib/palette/ai.js` + Theme Studio), in-browser lint + contrast audit, the
+(`lib/palette/ai.js` + Palette Studio), in-browser lint + contrast audit, the
 machine catalog (`dist/docs/layouts.json`), and the asset-vendoring design.
 The new work is the **ingest parsers (deterministic)** and the
-**catalog-constrained component mapper** — not new rendering, not new theming
+**catalog-constrained layout mapper** — not new rendering, not new theming
 primitives, and not a server.

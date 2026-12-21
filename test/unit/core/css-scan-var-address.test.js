@@ -109,7 +109,7 @@ test('the stylesheet and markup channels agree on what an address is', async () 
   }
 });
 
-test('a package carrying it is REFUSED at the front door, not only reported (component and theme)', () => {
+test('a package carrying it is REFUSED at the front door, not only reported (layout and theme)', () => {
   // The finding alone is not enough: `firstRefusal` refuses only the rules it lists, and the
   // first cut of this fix reported the address while the package still installed and rendered.
   const { refusePackage } = require('../../../lib/cli/package-gate.js');

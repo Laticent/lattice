@@ -77,7 +77,7 @@ The config below is missing its closing brace.
 
 `math · a formula KaTeX cannot parse`
 
-## A broken formula quotes itself in the theme's error ink.
+## A broken formula quotes itself in the palette's error ink.
 
 $$ \frac{a}{b $$
 

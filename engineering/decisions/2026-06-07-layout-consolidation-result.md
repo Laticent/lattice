@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Result deck for the layout consolidation that removed four redundant components (58 to 54), each rendered live through its survivor
+summary: Result deck for the layout consolidation that removed four redundant layouts (58 to 54), each rendered live through its survivor
 marp: true
 size: 4K
 palette: atelier
@@ -14,7 +14,7 @@ header: "Lattice · Layout consolidation — what shipped"
 
 `Result gallery · 2026-06-07`
 
-Four redundant components removed (58 → 54). Each former layout now renders through a variant of the survivor — shown live on the following slides.
+Four redundant layouts removed (58 → 54). Each former layout now renders through a variant of the survivor — shown live on the following slides.
 
 ---
 
@@ -49,7 +49,7 @@ Same slots (eyebrow + heading); the only difference was dark-vs-light canvas, no
 
 <!-- _class: divider light -->
 
-`The Framework · Component 02`
+`The Framework · Layout 02`
 
 ## divider light — the former subtopic, now a variant.
 
@@ -128,7 +128,7 @@ Both were flat one-line-item stacks differing from `list` only in finish. Now `l
 
 ## Net result
 
-- Four duplicate components retired: subtopic, tldr, principles, cards-side.
+- Four duplicate layouts retired: subtopic, tldr, principles, cards-side.
 - Catalog 58 → 54; every behaviour preserved as a variant or survivor.
 - before-after and timeline deferred — shared-CSS entanglements documented.
 - Cluster 2 (the split-* family) left as analysis-only per the brief.

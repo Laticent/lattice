@@ -1,6 +1,6 @@
 // A finish's backdrop as drawing (lib/core/pdf-compose/finish-layer.mjs): the pure half, which turns the computed CSS of the
 // `.finish-layer` layers into primitives. The reader and the writer around it run in a page; test/integration/export/
-// pdf-backdrop-vector.test.js renders real decks through the CLI. engineering/decisions/2026-11-20-backdrop-gradient-fidelity.md.
+// pdf-finish-vector.test.js renders real decks through the CLI. engineering/decisions/2026-11-20-backdrop-gradient-fidelity.md.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 

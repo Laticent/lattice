@@ -92,7 +92,7 @@ is the exotic half of highlight.js: `1c.js` 156KB, `mathematica.js` 121KB, `isbl
 ## 3. The proposal, and what the adversarial trio did to it (HARD RULE #25)
 
 A first design proposed four fronts: (1a) hljs→common, (1b) lazy-split chart kernels,
-(2) demand-scope the CSS per used component on the cold path, (3) a lean preview-only runtime.
+(2) demand-scope the CSS per used layout on the cold path, (3) a lean preview-only runtime.
 Red team + Munger inversion + independent checker, run in parallel against the real code,
 **killed three of the four** — the record, because a rejection with its reason is worth as much
 as the shipped slice:
@@ -101,7 +101,7 @@ as the shipped slice:
 |---|---|---|
 | **1a. hljs full→`common`** | ✅ **SHIP** | −253KB gz *inside the full bundle* (checker built both variants). Red team + checker independently confirmed every language in every shipping deck (`test/integration/baseline-decks/`, `examples/`, `lib/layouts/**/*.docs.md`) resolves in `common` → zero visual regression; a miss degrades to monochrome via the existing `hljs.getLanguage()` guard (`lib/engine/index.js:145`). **Must be a preview-scoped alias, not a source edit** — the require is on the CLI/PDF-export path. |
 | **1b. chart lazy-split** | ❌ **CUT** | The registry (`lib/transformers/registry.js:153`) is **synchronous** and consumed synchronously by the CLI/export (`lattice-emulator.js`, no `await`). A dynamic `import()` → charts render as **raw `<ul>` bullets in exported PDFs**; a late load also runs `chart-family`'s destructive `innerHTML` replace *after* `mastheadLift`, destroying the masthead cell (`chart-family.js:26-31`); plus a live-edit flash. Only safe as a browser-only pre-pass with eager export — not worth it; chart code isn't the FCP gate. |
-| **2. live CSS demand-scope** | ❌ **KILL as framed** | Already owner-rejected in the July diagnosis (§B①/§C, "Do NOT build per-component dynamic loading"). Running `player-prune.js` at cold render needs css-tree (448KB) + a rendered DOM + a 2× computed-style gate → plausibly makes cold FCP **worse**. Components aren't self-contained (112 `section.<name>` rules live in BASE tiers). `2c` (drop KaTeX/hljs-theme from the base sheet) hits `dist/lattice.css`, which `lattice-emulator.js` inlines for export → **export regression**. If ever revisited: build-time `out.css` prune via native CSSOM, never touching `dist/lattice.css`. Narrow remaining surface (rare 585ms write-regime + shell-uncovered cold render). |
+| **2. live CSS demand-scope** | ❌ **KILL as framed** | Already owner-rejected in the July diagnosis (§B①/§C, "Do NOT build per-layout dynamic loading"). Running `player-prune.js` at cold render needs css-tree (448KB) + a rendered DOM + a 2× computed-style gate → plausibly makes cold FCP **worse**. Layouts aren't self-contained (112 `section.<name>` rules live in BASE tiers). `2c` (drop KaTeX/hljs-theme from the base sheet) hits `dist/lattice.css`, which `lattice-emulator.js` inlines for export → **export regression**. If ever revisited: build-time `out.css` prune via native CSSOM, never touching `dist/lattice.css`. Narrow remaining surface (rare 585ms write-regime + shell-uncovered cold render). |
 | **3. lean preview runtime** | ❌ **CUT** | "Engine-baked hosts don't need the runtime" is **false** — `imageAdaptive`, `settleFonts`, `probeSectionOverflow`, and the cqi geometry fallback are browser-measure-only and needed on baked DOM (`lib/runtime/index.js`, `registry.js:89-95`). Repeats the reverted map-basemap trap (B⑤). Already prefetched off the critical path; the shell paints before it lands → ~0 felt payoff. |
 
 **The trio's biggest positive finding:** the largest *untouched* lever is **item 2 above — the
@@ -174,7 +174,7 @@ work, distinct from the engine bench).
 2. **Cheap, orthogonal:** an `entities/lib/decode`-only path (~15–25KB gz); move asset delivery to
    Cloudflare Pages (brotli + `immutable`, which GitHub Pages can't set — compounds slice 1 on
    every refresh for near-zero eng).
-3. **Explicitly parked (do not re-open without new evidence):** live per-component CSS prune,
+3. **Explicitly parked (do not re-open without new evidence):** live per-layout CSS prune,
    chart lazy-split, lean runtime — see the trio verdicts in §3.
 
 **"Load the rest in the background"** (the owner's model) is honest for hljs — idle-prefetching

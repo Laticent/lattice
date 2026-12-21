@@ -6,31 +6,31 @@ summary: Audit of why agents author decks wrongly — slot contracts nothing exe
 # Deterministic authoring — the audit, and the plan
 
 **Asked (2026-11-19).** The owner reported that agents author decks poorly and incorrectly, and
-named four suspects: (1) component manifests say one thing and the code does another; (2) bold
+named four suspects: (1) layout manifests say one thing and the code does another; (2) bold
 still signals a header in places, and `1.` vs `-` means different things in different layouts;
 (3) "universal" concepts such as the coda are not universal, and the manifests do not say where
 they are not; (4) universals and modifiers are hard to tell apart, and the base manifest may not
-document them all; (5, asked later) front-matter keys that change a component are undocumented. The goal: **near-deterministic authoring.** One way to write each thing, and
+document them all; (5, asked later) front-matter keys that change a layout are undocumented. The goal: **near-deterministic authoring.** One way to write each thing, and
 the engine and the linter agree with the docs about it.
 
-This note records the audit and proposes the fix. It builds nothing. The per-component evidence
+This note records the audit and proposes the fix. It builds nothing. The per-layout evidence
 is in the companion folder [`2026-11-19-deterministic-authoring-audit/`](./2026-11-19-deterministic-authoring-audit/):
 
 | File | What it holds |
 |---|---|
-| `a-manifest-vs-code.md` | 80 manifests (52 components + 28 chart kinds): every sample linted and rendered, every slot selector tested, four mutation probes |
+| `a-manifest-vs-code.md` | 80 manifests (52 layouts + 28 chart kinds): every sample linted and rendered, every slot selector tested, four mutation probes |
 | `b-list-and-bold.md` | 81 rows: every gallery slide with a list rendered with `1.`/`-` swapped and with bold/plain leads, pixel-diffed |
 | `c-universals.md` | 12 universals × 80 surfaces, each rendered in Chromium and checked for presence, placement and clipping |
 | `d-modifier-inventory.md` | every class token an author can type: where it is defined, documented and linted |
 
 The probe scripts were throwaway and are kept out of the tree: W1 and W4 below turn them into
-gated tests. Everything below marked **measured** was run. Light mode, `indaco` theme, at HEAD
+gated tests. Everything below marked **measured** was run. Light mode, `indaco` palette, at HEAD
 `001c985`. An independent `fact-checker` then checked the note's file:line citations and counts
 (three counts corrected) and re-rendered six findings from scratch with the real CLI: journey and
 cycle with `1.`, agenda with `-`, the contact layout dropping a speaker note, cards-grid `numbered`,
 and a checklist linting clean without its heading. All six reproduced. The five render findings were
 run again in dark mode on `cuoio` and reproduced the same way; the lint finding does not depend on
-theme or mode.
+palette or mode.
 **Sweep tallies, re-derived (2026-11-19).** The tallies were then re-derived with new scripts
 written from scratch, not the originals: one slide per manifest sample (80), rendered with the real
 CLI and pixel-diffed (`dist/lattice.js`), or linted with `lintText` with the unmutated sample's
@@ -39,9 +39,9 @@ findings subtracted.
 | Tally | First run | Re-derived | Note |
 |---|---|---|---|
 | `##` deleted / demoted to `#` / heading-only, lint silent | 66, 66, 64 of 68 | 66, 66, 64 of 68 | exact |
-| Components that change on a top-level `1.`/`-` swap | about 22 | 20 on default samples (17 outside R1/R2) | all 16 default-variant names from the first run, plus `columns`; the first run also counted variants (`list takeaway`, `compare-prose axis`, `math`) |
-| Chart kinds that break on a nested swap | 13 | 13 | 12 shared; `journey` in, `bullet` out (its sample has no nested list). 11 non-chart components also change on a nested swap (pricing, kpi, stats, premise, list-steps, list-tabular, …), which the first run did not report |
-| Components where a bold lead changes the layout | at least 12 (mostly from code) | 6 rendered on samples, bold weight neutralized: citation-card, decision, statute-stack, math, word-cloud, kanban | the rest of the 12 rest on the code citations, which the fact-check confirmed; their samples do not use the inline bold form |
+| Layouts that change on a top-level `1.`/`-` swap | about 22 | 20 on default samples (17 outside R1/R2) | all 16 default-variant names from the first run, plus `columns`; the first run also counted variants (`list takeaway`, `compare-prose axis`, `math`) |
+| Chart kinds that break on a nested swap | 13 | 13 | 12 shared; `journey` in, `bullet` out (its sample has no nested list). 11 non-chart layouts also change on a nested swap (pricing, kpi, stats, premise, list-steps, list-tabular, …), which the first run did not report |
+| Layouts where a bold lead changes the layout | at least 12 (mostly from code) | 6 rendered on samples, bold weight neutralized: citation-card, decision, statute-stack, math, word-cloud, kanban | the rest of the 12 rest on the code citations, which the fact-check confirmed; their samples do not use the inline bold form |
 | Coda S / O / overflow | 60 / 11 / 9 | 58 / 11 / 11 | the same 9 plus gantt and journey (clipped inside a box) |
 | Below-note S / O / drop / overflow | 30 / 41 / 1 / 7 | 31 / 41 / 1 (`video`) / 7 | |
 | Speaker notes dropped | 4 | 4 | exact: contact, gift-card, wifi, video |
@@ -54,7 +54,7 @@ findings subtracted.
 | `@video` / `bleed` overflow | 36 / 3 | 38 / 4 | video adds 2 clipped inside a box; bleed adds `columns` |
 | `@image` drops / overflow | 4 / 36 | 4 / 38 | drops exact; overflow matches `@video`'s 38. Markdown's picture (`![…](…)`, full size) also drops on the same 4 and overflows 75 |
 | `@legend` as literal code / key only in the chart / dropped | 54 / 22 / 4 | 54 / 22 / 4 | exact |
-| `_focus` tags nothing | 18 | 18 | exact, the same 18 components |
+| `_focus` tags nothing | 18 | 18 | exact, the same 18 layouts |
 | Annotation (`_italic_` trailer) drops / overflow | not probed | 4 / 5 | drops on the same 4 posters; overflows journey, kpi, logo-wall, obligation-matrix, regulatory-update |
 | Inline spark in the heading drops / overflow | not probed | 0 of 76 / 1 | lands on every slide with a `##`; overflows team-profile |
 | `_build` accepted | not probed | 80 of 80 | stamped on every slide; its stepping runs in the live player, which this probe does not drive |
@@ -77,11 +77,11 @@ contradictions** were each checked against the code; the owner table below says 
 1. **The manifest is a description, not a contract.** No code executes a slot's `selector` or
    `required`, so an agent that obeys the manifest gets no help and one that ignores it gets no
    warning. `lint:deck --strict` exits 0 on a slide with its required heading deleted for 66 of
-   68 heading-bearing components.
+   68 heading-bearing layouts.
 2. **List markers and bold mean something different in each layout.** Only `content`, default
-   `list`, `cards-grid` and `cards-stack` follow the owner's rule. 17 more components change,
+   `list`, `cards-grid` and `cards-stack` follow the owner's rule. 17 more layouts change,
    usually break, when `1.` and `-` swap (about 22 counting variant slides); 13 chart kinds and
-   11 other components change on a nested swap; bold is structural in at least 12.
+   11 other layouts change on a nested swap; bold is structural in at least 12.
 3. **Only the coda has a support declaration.** Four poster layouts (contact, wifi, gift-card,
    video) drop **speaker notes** (HTML and PowerPoint), an annotation and an added figure;
    `contact` also drops its heading and eyebrow, and `contact`, `wifi` and `gift-card` drop the
@@ -105,8 +105,8 @@ variant samples), linted with `lintText` and rendered with `lib/engine` `render(
 | Required `h2` deleted → no lint finding | 66 of 68 (only `split-compare`, `split-panel` are caught) |
 | `#` written for `##` → no masthead built, lint silent | 66 of 68 |
 | Heading-only slide (every required body slot empty) → lint silent | 64 of 68 |
-| Component whose own sample fails its own required slot | 5 (diagram, math, statute-stack, content, split-panel) |
-| Sample uses structure no slot declares | 26 (≈16 are the shared eyebrow/subtitle `p`; ≈10 component-specific) |
+| Layout whose own sample fails its own required slot | 5 (diagram, math, statute-stack, content, split-panel) |
+| Sample uses structure no slot declares | 26 (≈16 are the shared eyebrow/subtitle `p`; ≈10 layout-specific) |
 | Selector that is not valid CSS | 3, all `state-chart` (prose in the selector field) |
 | Selector that cannot match the rendered DOM | 2 (`content`, `quote`) |
 | Declared variant that does nothing, or under an old name | `numbered` on cards-grid and cards-stack has no CSS. `banner-tag` on decision and compare-prose works (pixel-identical to `tag-band`), but it is the shared card-tag placement under its old name, which lint's `tag-alias` suggests replacing |
@@ -139,14 +139,14 @@ the rendered DOM, some neither. (b) `required` and the list type are prose. (c) 
 variants change the input shape. (d) Variants are a flat list, with no way to say "needs `takeaway`",
 "comes from the source, not the class" or "retired alias". (e) The shared half of every contract
 (eyebrow, subtitle, heading level, `tag-*`) lives in `base.docs.md`, outside every manifest, so the
-per-component surfaces an agent reads (`layouts.pick.md`, `<name>.docs.md`) show half a contract.
+per-layout surfaces an agent reads (`layouts.pick.md`, `<name>.docs.md`) show half a contract.
 
 ## Finding 2 — list markers and bold
 
 The owner's rule:
 
-- **R1** In a content component, `1.` renders a numbered list and `-` a bulleted list.
-- **R2** In a card component with corner tags, `1.` means numbered tags; `-` means none.
+- **R1** In a content layout, `1.` renders a numbered list and `-` a bulleted list.
+- **R2** In a card layout with corner tags, `1.` means numbered tags; `-` means none.
 - **R3** Everywhere else, `1.` and `-` render identically.
 - **R4** Bold never carries structure. Titles come from nesting (`- Title` / `  - body`, HARD RULE
   #5) or from headings.
@@ -154,7 +154,7 @@ The owner's rule:
 **Measured** by rendering every gallery slide that holds a list with its markers swapped, and with
 each item's lead bold or plain, then pixel-diffing the pairs.
 
-| Verdict | Components |
+| Verdict | Layouts |
 |---|---|
 | Follows the rule | `content`, `list` (default) → R1; `cards-grid`, `cards-stack` → R2 |
 | R1 broken | `list takeaway` hides the numbers of `1.`; `list takeaway numbered` draws numbers for `-` too (the class decides); `list principles` and its counters work only on `1.` |
@@ -165,7 +165,7 @@ each item's lead bold or plain, then pixel-diffing the pairs.
 | R3 broken on a nested swap | ep-curve, funnel, gantt, hub-spoke, map, piechart, quadrant, radar, scatter, timeline-list, tower, waterfall, bullet |
 | R3 broken on a nested swap, non-chart (found by the re-derivation) | pricing, big-number, premise, list-steps, logo-wall, list-tabular, verdict-grid, policy-recommendation, stats, glossary, kpi |
 
-**Bold is structural (R4) in at least 12 components:**
+**Bold is structural (R4) in at least 12 layouts:**
 
 - **Slot-label lift** (`lib/core/slot-label-lift.js:72`, `plugins.js:1757`). The engine wraps an
   item's lead in `<strong>` to mark it as the label, and skips the wrap when the author's item
@@ -221,7 +221,7 @@ checking that the text is present, placed and unclipped.
   `contact` also drops the heading itself, the eyebrow, the subtitle and pills; `wifi` and
   `gift-card` drop the subtitle. `video` keeps its eyebrow (rendered: `eyebrow-bar` draws). The notes are missing from the HTML
   (`aside.lattice-notes` is never written), so the presenter view loses them, and so does the PowerPoint export (measured: a `contact` deck exports with no notes slide; a control `content` deck keeps its note).
-- **Overflow is flagged by the engine but not by lint.** Eleven components with no coda claim clip
+- **Overflow is flagged by the engine but not by lint.** Eleven layouts with no coda claim clip
   their own sample once a Key Insight is added (kpi shows its fourth tile under the panel).
 - **`premise`** puts an eyebrow in a third flex column as a raw code chip, and a subtitle collapses
   its list to zero width.
@@ -257,7 +257,7 @@ elsewhere.
 | Docs-vs-code contradictions | 8 |
 | Tokens the engine paints that lint calls `unknown-class` | 7 (bare treatment placements: `top`, `bottom-right`, …) |
 | Typos that lint clean through an open prefix | 9 of 11 prefixes (`no-heaer`, `with-finsh`, `tone-blah`, `fill-xyz` all pass) |
-| Cross-component variants that lint clean | any (`kpi gallery`, `statement heat`): the vocabulary is the union of every component's variants |
+| Cross-layout variants that lint clean | any (`kpi gallery`, `statement heat`): the vocabulary is the union of every layout's variants |
 | Front-matter registers missing from the registers doc | 8 |
 
 The words, as the code uses them:
@@ -267,11 +267,11 @@ The words, as the code uses them:
 | variant | a token in one manifest's `variants` | `base.docs.md` §Universal variants also files directives (`_focus`, `_build`), content syntax and a mode token under it |
 | universal variant | a `UNIVERSAL_GROUPS` member (62) | the doc calls it the full set; the full set is 344 |
 | base modifier | `BASE_MODIFIERS`: `light` plus 6 aliases | CLAUDE.md #6 sends "base modifiers" to `base.docs.md`, which never uses the phrase |
-| modifier | any `_class` word after the component | `design-system.md` says ≈18; the code has 344 |
+| modifier | any `_class` word after the layout | `design-system.md` says ≈18; the code has 344 |
 | switch | a `no-X`/`with-X` pair | 7 switch tokens missing from `MODIFIER_GROUPS`; `silent` documented with one fewer effect than it has |
-| finish | backdrop presets | also used for `sketch` (a `mode:` token), the spectrum bar, media finishes, `logo-finish:` |
+| finish | built-in finishes | also used for `sketch` (a `mode:` token), the spectrum bar, media finishes, `logo-finish:` |
 
-## Finding 5 — front-matter keys that change how components look and behave
+## Finding 5 — front-matter keys that change how layouts look and behave
 
 **Asked (2026-11-19):** "We don't document front matter keys that have direct impact on components'
 look and behavior. Should they be documented in the base manifest too? Which keys affect behavior
@@ -286,8 +286,8 @@ slide, and an *axis* register stamps one word per axis:
 | Group | Keys | What they reach |
 |---|---|---|
 | Look | `theme` `preset` `color-mode` `mode` `finish` `finish-override` `backdrop` `typography` `size` `venue` `fit` `claim` | every slide |
-| Card-shaped components | `cards` (spare height in a card row), `tag` (card tags), `lift` (elevation), `corners`, `image-card` | cards-grid, cards-stack, list-steps, the image card, … |
-| Component-specific | `agenda` (agenda), `marks` (how charts spend color), `split` (divider slides), `glossary`, `inline-code` (pills and marks) | the named component or family |
+| Card-shaped layouts | `cards` (spare height in a card row), `tag` (card tags), `lift` (elevation), `corners`, `image-card` | cards-grid, cards-stack, list-steps, the image card, … |
+| Layout-specific | `agenda` (agenda), `marks` (how charts spend color), `split` (divider slides), `glossary`, `inline-code` (pills and marks) | the named layout or family |
 | Accent | `spectrum` `spectrum-edge` `spectrum-card` `spectrum-card-edge` `spectrum-trim` `rule` `eyebrow` `headline` `stamp` `tone` | the heading, the eyebrow, card edges, state markers |
 | Chrome | `header` `footer` `paginate` `meta` `logo` `logo-finish` `progress-rail` | the slide frame |
 | Motion and speech | `motion` `motion-style` `motion-speed` `player-motion`, `pace` `delivery` | the player and the narrated guide |
@@ -301,9 +301,9 @@ slide, and an *axis* register stamps one word per axis:
   live in `lib/core/axis-registers.js`.
 - **Undocumented.** `size`, `glossary`, `color-mode` (outside `base.docs.md`), the four motion keys,
   `pace` and `code` have no section in `base.registers.docs.md`.
-- **No component says which keys change it.** `cards-grid`'s manifest has a `cards` field for its
+- **No layout says which keys change it.** `cards-grid`'s manifest has a `cards` field for its
   row behavior, but nothing ties that field to the `cards:` register, and no manifest lists the
-  registers it responds to. An agent cannot learn from a component's contract that `tag:`,
+  registers it responds to. An agent cannot learn from a layout's contract that `tag:`,
   `lift:` or `corners:` will restyle it.
 
 **The precedent is already in the tree.** Plugins declare their registers as data in their
@@ -312,7 +312,7 @@ should work the same way.
 
 ## Why agents fail — the pattern across all four
 
-An agent authors from what it reads: `layouts.pick.md`, the component's `.docs.md`, the
+An agent authors from what it reads: `layouts.pick.md`, the layout's `.docs.md`, the
 manifest, `base.docs.md`, a skill. Each of the four findings gives that agent a contract that is
 **incomplete** (the shared half lives elsewhere), **ambiguous** (`1.`, `**`, "universal" mean
 different things per layout) or **false** (`numbered`, `required`, the lens skill's
@@ -338,10 +338,10 @@ behind the one before it only where it reads that one's output.
 - Give variants a kind: `class` (CSS reacts), `requires: [...]` (list's counters), `alias-of`
   (retired names), and drop phantom variants (cards `numbered`).
 - **One generic lint rule, `slot-contract`**, compiled from the manifest: required slot missing,
-  wrong heading level, wrong block type, extra structure the component ignores. Lands in Squadra if
+  wrong heading level, wrong block type, extra structure the layout ignores. Lands in Squadra if
   that has merged, else in `lint-core` (HARD RULE #7).
 - **One build gate:** every sample in every manifest satisfies its own slot contract.
-- Fix the five components whose samples fail their own contract, and `design/skills/lens.md`.
+- Fix the five layouts whose samples fail their own contract, and `design/skills/lens.md`.
 
 **Shipped (W1, 2026-11-19).** What landed, and where it differs from the plan above:
 
@@ -390,7 +390,7 @@ behind the one before it only where it reads that one's output.
 ### W2 — One list contract (R1–R3)
 
 - Each manifest declares **`lists: "prose" | "numbered-tags" | "neutral"`**. The schema requires it
-  on any component that reads a list.
+  on any layout that reads a list.
 - A shared kernel step normalizes every list before layouts see it: one element shape, with
   `data-ordered` recording what the author wrote. For `neutral`, layouts never see the difference.
   For `numbered-tags`, `data-ordered` turns the tags on. For `prose`, the native list renders.
@@ -420,8 +420,8 @@ behind the one before it only where it reads that one's output.
   `authority-chain`, `regulatory-update`, `timeline-list`) is read as `ol`, so the selector the
   semantic-invariant suite executes stays true; a unit test holds every list selector to the
   element the engine produces. `tools/build-stage-catalog.js` relaxes every list marker to
-  `any` before packing the lint contract for a component that declares `lists`, so `slot-contract`
-  never reports a marker. The build fails a component with a list slot and no `lists`.
+  `any` before packing the lint contract for a layout that declares `lists`, so `slot-contract`
+  never reports a marker. The build fails a layout with a list slot and no `lists`.
 - **Which lists are the layout's** (from the adversarial trio's review, 2026-11-20). The first
   top-level list, and each later one unless prose stands between it and the one before with no
   heading after the prose: a sectioned body (`regulatory-update`'s `### Added` / `### Amended`) is
@@ -521,9 +521,9 @@ behind the one before it only where it reads that one's output.
   the four posters are fixed.
 - Generalize the coda kernel's **harvest-before-transform** to eyebrow, subtitle and the notes
   aside, so a rebuilding transform cannot lose them.
-- Lint reads the block: an authored universal on a component that does not support it is a finding,
+- Lint reads the block: an authored universal on a layout that does not support it is a finding,
   with the reason (closes the `block-unsupported` gap).
-- **A conformance test** (the audit's harness, promoted): render every component × every universal
+- **A conformance test** (the audit's harness, promoted): render every layout × every universal
   and assert the rendered state equals the declared one. A silent drop becomes a red test.
 
 ### W5 — One base manifest
@@ -534,25 +534,25 @@ behind the one before it only where it reads that one's output.
 
 | Kind | Test |
 |---|---|
-| Component | the first `_class` token; a key of the component catalog |
-| Variant | in this component's own `variants`; legal only after it |
-| Modifier | in the base manifest, with a `surface` the component has |
+| Layout | the first `_class` token; a key of the layout catalog |
+| Variant | in this layout's own `variants`; legal only after it |
+| Modifier | in the base manifest, with a `surface` the layout has |
 | Switch | a modifier spelled `no-X`/`with-X`, X in `SWITCHES` |
 | Register | a front-matter key (`DECK_SETTINGS` `kind: register`/`axis`); its per-slide twin is a modifier group of the same name |
 | Universal content | Markdown the engine detects (eyebrow, coda, note, pills, marks) and `_directive:` comments; never a class |
 | Engine class | stamped by the engine; an author never types it |
 
-- Generate the reference half of `base.docs.md` from the manifest (as component docs already are),
+- Generate the reference half of `base.docs.md` from the manifest (as layout docs already are),
   retire `UNIVERSAL_GROUPS` and the term "universal variant", and fix the 8 contradictions.
-- Lint checks variants **per component** and closes the open prefixes against the manifest.
+- Lint checks variants **per layout** and closes the open prefixes against the manifest.
 - **Registers move into the base manifest too** (Finding 5). Each engine register is declared
   there as data, the way plugins already declare theirs (`contributes.registers`): its key, its
   words, its default, the class words it stamps, and the **surface** those classes act on.
   `DECK_SETTINGS` and the front-matter reference page are generated from the base manifest plus
   the plugin manifests, so a register cannot exist in one and not the other.
-- **A component's register list is derived, not declared.** A register stamps a modifier group, a
-  modifier group acts on a surface, and a component declares the surfaces it has. The build joins
-  the three, so each component's contract card (W6) lists every front-matter key that changes it.
+- **A layout's register list is derived, not declared.** A register stamps a modifier group, a
+  modifier group acts on a surface, and a layout declares the surfaces it has. The build joins
+  the three, so each layout's contract card (W6) lists every front-matter key that changes it.
   Nobody hand-maintains that list, so it cannot drift.
 
 **Shipped (W5, first slice, 2026-11-19).** What landed:
@@ -565,9 +565,9 @@ behind the one before it only where it reads that one's output.
   Every pre-existing group came out with the same words in the same order (diffed before and after, by the maker and again by the checker).
 - The 34 stray words are in it: three modes, seven switches, 16 treatments, eight `tint-at-*`.
   So are the seven bare placement spellings (`top-left`, …) that treatments.js accepts and
-  lint used to flag (contradiction 7), and two universal words the per-component check below
+  lint used to flag (contradiction 7), and two universal words the per-layout check below
   surfaced: `bleed` (the placed picture) and `watermark` (the section ghost on any slide).
-- It declares the taxonomy (component, variant, modifier, switch, register, universal content,
+- It declares the taxonomy (layout, variant, modifier, switch, register, universal content,
   engine class), each with its one-line test, and every `DECK_SETTINGS` register and axis with
   the groups it stamps, or why it stamps none. A test holds both directions: every switch,
   mode, tint, mark and placement the engine owns is in a group, and every register is declared
@@ -575,13 +575,13 @@ behind the one before it only where it reads that one's output.
 - `lib/base/base.modifiers.docs.md` is generated from it by `tools/build-component-docs.js`,
   with every group and every register (the eight registers missing from the registers doc
   included). `base.docs.md`'s "Universal variants" section is now "Common modifiers" and links
-  it; `design-system.md` §6.5 points at it instead of a hand-kept table; every component guide
+  it; `design-system.md` §6.5 points at it instead of a hand-kept table; every layout guide
   links it as the catalog.
 - **Lint closes the open prefixes.** `no-`, `with-`, `at-`, `tone-`, `fill-`, `checks-`,
   `treatment-`, `tint-`, `mark-` no longer wave a word through; only `finish-*` stays open,
   because a saved finish can have any name. The eight typo probes are `unknown-class` now, and
   `lint:deck:all` stayed clean.
-- **Lint checks variants per component** (`foreign-variant`, a warning): `kpi gallery` names
+- **Lint checks variants per layout** (`foreign-variant`, a warning): `kpi gallery` names
   `gallery` as image's, scene's and video's. Family modifiers (`checks-*`, `heat`) are exempt:
   they act on any slide with a state mark. On the repo it found the retired phantom `kpi
   target` still written in two decks, and those were fixed.
@@ -592,9 +592,9 @@ registers reference generated from the manifest, rather than checked against it;
 moving `list-modifier-inert` onto `variantKinds`; and the CLAUDE.md HARD RULE #6 wording
 ("base modifiers"), which is the owner's to change.
 
-### W6 — One contract card per component, for agents
+### W6 — One contract card per layout, for agents
 
-- Generate, per component, the **whole** contract an agent needs in one place: slot shapes,
+- Generate, per layout, the **whole** contract an agent needs in one place: slot shapes,
   `lists` mode, which universals it supports, its variants and their kinds, the legal modifiers.
   `layouts.pick.md` links to it, and the Studio chat's canon interpolates it
   (`2026-07-19-authoring-canon-unification-plan.md`).
@@ -616,25 +616,25 @@ construction, and leaves no rule that depends on someone remembering it.
 
 The mechanisms, each tied to a workstream:
 
-- **D1 — One source, everything else generated** (W1, W5, W6). Each component manifest and the
+- **D1 — One source, everything else generated** (W1, W5, W6). Each layout manifest and the
   base manifest are the only hand-written contract. The lint rules, `MODIFIER_GROUPS`, the
   reference half of `base.docs.md`, `<name>.docs.md`, `layouts.pick.md`, the contract card and
   the Studio canon are all generated from them. A generated file cannot drift, and `build:check`
   already fails when one is stale. Retiring the duplicate registries (`UNIVERSAL_GROUPS`, the
   scattered token lists) removes the copies that drifted.
 - **D2 — The schema refuses vagueness** (W1, W2, W4). `selector` becomes a structured shape, so
-  a prose selector cannot pass. `lists` is required on any component that reads a list.
-  `universals` defaults to supported, and an opt-out needs a reason string. A new component
+  a prose selector cannot pass. `lists` is required on any layout that reads a list.
+  `universals` defaults to supported, and an opt-out needs a reason string. A new layout
   cannot ship without answering each question, because the schema asks it.
 - **D3 — The contract is executed both ways, on every PR** (W1, W4). These are added to existing
   test tiers, with no new CI job:
   - **Manifest → code:** every manifest sample satisfies its own slot contract.
   - **Code → manifest:** a conformance test walks every manifest found on disk (no roster to
-    forget). For each component × universal × list marker it renders the slide and asserts that
+    forget). For each layout × universal × list marker it renders the slide and asserts that
     the rendered state equals the declared one. A declared variant with no rendered effect fails
     too.
 - **D4 — The no-silent-change invariant** (W1). This one property catches drift nobody
-  anticipated. For every component, the build mutates its sample: swap `1.`/`-`, delete each
+  anticipated. For every layout, the build mutates its sample: swap `1.`/`-`, delete each
   required slot, demote `##` to `#`, add bold to each lead, append each universal. **Each
   mutation must either render identically or produce a lint finding.** A mutation that changes
   the render while lint stays silent is exactly the failure this audit found 66 times, and from
@@ -664,19 +664,19 @@ named job of one workstream, which fixes it in full before it merges (HARD RULE 
 | `light`, `mirror`, `numbered` filed under "Universal variants" while the code calls them base modifiers or aliases; the four overlapping terms | **W5** (shipped: the taxonomy and the generated modifier reference replace the section) |
 | CLAUDE.md HARD RULE #6 says "base modifiers", a term `base.docs.md` never uses | **W5**, and the CLAUDE.md wording goes to the owner (a canonical-doc change is the owner's) |
 | 20 tokens an author cannot learn; 8 registers with no section; `spark:`/`callout:` outside `DECK_SETTINGS` | **W5** (the tokens and the eight registers are in the generated reference; `spark:`/`callout:` and generating `DECK_SETTINGS` are in `followups.d/`) |
-| Bare placement words the engine paints and lint calls `unknown-class`; typos that lint clean through an open prefix; cross-component variants that lint clean | **W5** (shipped) |
+| Bare placement words the engine paints and lint calls `unknown-class`; typos that lint clean through an open prefix; cross-layout variants that lint clean | **W5** (shipped) |
 | Required slots, heading level and list type unenforced; prose selectors; samples that fail their own contract; `numbered` phantom; `quote` styling every paragraph as attribution | **W1** (shipped; ignored extra structure moved to W4, see W1 above) |
-| `1.`/`-` and nested swaps change or break 30+ components | **W2** (shipped 2026-11-19, see W2 above) |
-| Bold as structure in 12+ components | **W3** |
-| Posters drop speaker notes, annotations and added figures (all four), the subtitle (contact, wifi, gift-card), the heading and eyebrow (contact); 11 components overflow on a coda; `premise` eyebrow/subtitle; `_focus` silent on 18; pane hosts misplace the below-note; `block-unsupported` ignores an authored blockquote | **W4** |
+| `1.`/`-` and nested swaps change or break 30+ layouts | **W2** (shipped 2026-11-19, see W2 above) |
+| Bold as structure in 12+ layouts | **W3** |
+| Posters drop speaker notes, annotations and added figures (all four), the subtitle (contact, wifi, gift-card), the heading and eyebrow (contact); 11 layouts overflow on a coda; `premise` eyebrow/subtitle; `_focus` silent on 18; pane hosts misplace the below-note; `block-unsupported` ignores an authored blockquote | **W4** |
 | `@legend` shows as literal code on 54 surfaces, is key-only on 22 chart readers and drops on 4 posters | **W4** (the `legend` entry of the `universals` block; lint reads it) |
-| Four layouts reuse the subtitle position undeclared (redline, citation-card, regulatory-update as a citation; compare-code as a column label) | **W1** (a per-component slot the manifest declares) and **W4** (the `subtitle` entry says `claimed`) |
+| Four layouts reuse the subtitle position undeclared (redline, citation-card, regulatory-update as a citation; compare-code as a column label) | **W1** (a per-layout slot the manifest declares) and **W4** (the `subtitle` entry says `claimed`) |
 | `image` and `scene` hide the deck header and footer in their own CSS; the manifest `chrome` field has no `footer` key to declare it, and `image`'s anatomy diagram draws both | **W4**: chrome is a declared universal (the schema gains `footer`), the declaration replaces the CSS, and the anatomy is generated from it |
-| `npm run check:modifier-effects` (run 2026-11-19, exit 1): the committed surface record (`lib/core/modifier-effects.generated.json`, which the Studio's `_class:` completion reads) disagreed with the render for 14 components | **This PR.** Each drift judged: (a) on gantt, radar, ep-curve and histogram the buggy probe reported eyebrow as inert (gantt and radar were already recorded with an eyebrow effect, so their record does not change; ep-curve and histogram now get theirs) because it took the chart's axis line (`` `[…]` ``) for an eyebrow and never placed a real one; rendered with a real eyebrow, `eyebrow-bar` draws its bar. The probe now asks the renderer's own parser (`parseBracketList`, as `lib/core/lift-bracket-span.js` does), lives in `tools/lib/modifier-probe.js`, and has a unit test that goes red with the old rule. Rendered: `eyebrow-bar` draws on `gantt` and `quadrant`. (b) agenda's `cards` variant was retired on 2026-11-08 and the record still listed it. (c) 8 components had no entry. (d) premise (heading) and video (eyebrow) moved from inert to an effect, and quadrant and scatter (eyebrow) through the probe fix; split-compare's `table` left the inert list without gaining an effect, so the record no longer claims anything about it: table modifiers now change a table injected into its sample, so `table` is no longer inert, but split-compare's anatomy has no table, so the check offers it nowhere either (`tools/check-modifier-effects.js`, the inert rule), which is the intended reading. The record is re-blessed from the fixed probe; D3 moves the check into a per-PR tier |
+| `npm run check:modifier-effects` (run 2026-11-19, exit 1): the committed surface record (`lib/core/modifier-effects.generated.json`, which the Studio's `_class:` completion reads) disagreed with the render for 14 layouts | **This PR.** Each drift judged: (a) on gantt, radar, ep-curve and histogram the buggy probe reported eyebrow as inert (gantt and radar were already recorded with an eyebrow effect, so their record does not change; ep-curve and histogram now get theirs) because it took the chart's axis line (`` `[…]` ``) for an eyebrow and never placed a real one; rendered with a real eyebrow, `eyebrow-bar` draws its bar. The probe now asks the renderer's own parser (`parseBracketList`, as `lib/core/lift-bracket-span.js` does), lives in `tools/lib/modifier-probe.js`, and has a unit test that goes red with the old rule. Rendered: `eyebrow-bar` draws on `gantt` and `quadrant`. (b) agenda's `cards` variant was retired on 2026-11-08 and the record still listed it. (c) 8 layouts had no entry. (d) premise (heading) and video (eyebrow) moved from inert to an effect, and quadrant and scatter (eyebrow) through the probe fix; split-compare's `table` left the inert list without gaining an effect, so the record no longer claims anything about it: table modifiers now change a table injected into its sample, so `table` is no longer inert, but split-compare's anatomy has no table, so the check offers it nowhere either (`tools/check-modifier-effects.js`, the inert rule), which is the intended reading. The record is re-blessed from the fixed probe; D3 moves the check into a per-PR tier |
 | The agent kit (`dist-kits:agent/`, rebuilt and published on every merge that touches its inputs) calls its 62-token catalog (`authoring/modifiers.md`) the modifiers that work on every layout, with no opt-out | **This PR**: the page now says it lists the core set and points at `vocabularies.modifierGroups` in the kit's `reference/layouts.json` for the full list. **W5** generates the full catalog from the base manifest |
-| Every component guide (`<name>.docs.md`, generated by `tools/build-component-docs.js`, and so the website's component pages, their `.md` copies and the agent kit) said "This component accepts all universal variants", and linked a design-system anchor that no longer exists | **This PR**: the generated line names the surfaces whose modifiers have no effect on that layout, from the measured record (e.g. `contact`: eyebrow, heading, table), and links the current anchor. **W4** adds the coda, notes and media drops from the `universals` block |
-| The website's authoring guide (`/guides/authoring/`, indexed and served as `.md` to agents) linked `dist/docs/layouts.md` on GitHub, which is not committed, and said any component accepts universal modifiers, `numbered` among them | **This PR**: links the site's own `/layouts.md`, says nearly every component, drops `numbered`, names the posters and links the kit's catalog |
-| The authoring guide describes `inventory` as "a bulleted list with bold leads"; `llms.txt` describes the component reference as listing each layout's slots | **W3** rewrites the inventory description with its bold-free form; **W1** makes the slots the page lists the executable ones |
+| Every layout guide (`<name>.docs.md`, generated by `tools/build-component-docs.js`, and so the website's layout pages, their `.md` copies and the agent kit) said "This layout accepts all universal variants", and linked a design-system anchor that no longer exists | **This PR**: the generated line names the surfaces whose modifiers have no effect on that layout, from the measured record (e.g. `contact`: eyebrow, heading, table), and links the current anchor. **W4** adds the coda, notes and media drops from the `universals` block |
+| The website's authoring guide (`/guides/authoring/`, indexed and served as `.md` to agents) linked `dist/docs/layouts.md` on GitHub, which is not committed, and said any layout accepts universal modifiers, `numbered` among them | **This PR**: links the site's own `/layouts.md`, says nearly every layout, drops `numbered`, names the posters and links the kit's catalog |
+| The authoring guide describes `inventory` as "a bulleted list with bold leads"; `llms.txt` describes the layout reference as listing each layout's slots | **W3** rewrites the inventory description with its bold-free form; **W1** makes the slots the page lists the executable ones |
 | `layouts.pick.md` contradicts itself on its length; `AGENTS.md` overstates what `lint:deck` catches | **This PR** |
 
 ## Settled with the owner (2026-11-19)
@@ -700,7 +700,7 @@ The options as they were put follow, for the record.
    release in which bold still works, with a lint warning and autofix, then removal. *Recommend:* B
    (user decks in the Studio are not in the repo, so a codemod cannot reach them). *Default:* B.
 3. **Base manifest form.** *Option A:* a JSON `lib/base/base.manifest.json` with a schema, the shape
-   agents already read for components, which generates `MODIFIER_GROUPS`. *Option B:* keep the JS
+   agents already read for layouts, which generates `MODIFIER_GROUPS`. *Option B:* keep the JS
    registry, rename it, and generate the docs from it. *Recommend:* A. *Default:* A.
 4. **Universals: default-supported with explicit opt-out, or every manifest lists every universal.**
    *Recommend:* default-supported, opt-outs declared with a reason, enforced by the conformance test.

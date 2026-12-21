@@ -31,7 +31,7 @@ Both put pixels on a slide. Only one keeps its taste when the content changes.
   - Consistency depends on whoever edited last
 - Lattice
   - You write the content; the engine composes the slide
-  - One theme restyles the whole deck, every slide at once
+  - One palette restyles the whole deck, every slide at once
   - The design system holds the line on every slide
 
 > Chrome ends at the rail; the finish runs across both sides.

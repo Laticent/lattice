@@ -1,5 +1,5 @@
 /**
- * `renameClassDirectives` (lib/packages/rename.js) renames a package component's class token in its gallery. A gallery
+ * `renameClassDirectives` (lib/packages/rename.js) renames a package layout's class token in its gallery. A gallery
  * written in slide records (`<!-- @meta{layout=kpi} -->`, engineering/decisions/2026-10-17-meta-record.md §15) must be
  * renamed as one written in comments, and only in the fields that hold classes.
  */

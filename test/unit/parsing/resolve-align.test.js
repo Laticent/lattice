@@ -2,13 +2,13 @@
  * Unit: the `align:` register resolver (lib/core/resolve-align.js).
  *
  * Where a slide's content sits, up and down and side to side (owner, 2026-11-06,
- * engineering/decisions/2026-11-06-unified-align.md). The COMPONENT declares its up-and-down
+ * engineering/decisions/2026-11-06-unified-align.md). The LAYOUT declares its up-and-down
  * default in its manifest (baked into align-catalog.generated.js); the AUTHOR overrides it
  * deck-wide with `align:` or on one slide with `_class: align-*`; this kernel resolves the two
  * and the engine stamps the answer as `data-align`.
  *
  * The load-bearing distinction: OMITTING `align:` is not the same as writing `align: middle`.
- * Omission means "the component decides", and a component may decide differently per shape.
+ * Omission means "the layout decides", and a layout may decide differently per shape.
  */
 
 const { test, describe } = require('node:test');
@@ -164,12 +164,12 @@ describe('resolve-align', () => {
     assert.deepEqual(deckAlignTokensFor(['kpi'], deck), deck);
   });
 
-  // ── the component's own declaration ──────────────────────────────────────────
-  test('a component with no manifest entry is not governed at all', () => {
+  // ── the layout's own declaration ──────────────────────────────────────────
+  test('a layout with no manifest entry is not governed at all', () => {
     assert.equal(governedLayout(['quote', 'form']), null);
     assert.equal(layoutAlign('quote'), null);
     assert.equal(resolveAlign({ classes: ['quote', 'form'] }), null,
-      'null means the engine stamps nothing and that component is untouched');
+      'null means the engine stamps nothing and that layout is untouched');
   });
 
   test('the manifest default applies when the author says nothing', () => {
@@ -205,7 +205,7 @@ describe('resolve-align', () => {
       resolveAlign({ classes: ['cards-grid'], family: 'wide' }));
   });
 
-  // ── the author overrides the component ───────────────────────────────────────
+  // ── the author overrides the layout ───────────────────────────────────────
   test('an align-* token in the class list beats every manifest rule', () => {
     for (const [name, extra] of [['top', {}], ['fill', { family: 'tall' }], ['spread', { hasCoda: true }]]) {
       assert.equal(resolveAlign({ classes: ['cards-grid', `align-${name}`], ...extra }), name);
@@ -213,9 +213,9 @@ describe('resolve-align', () => {
   });
 
   // THE case the manifest model exists to get right: `center` is a real value the author can
-  // ask for, not a synonym for silence. Where the component's own default differs — tall, or
+  // ask for, not a synonym for silence. Where the layout's own default differs — tall, or
   // a coda slide — writing it must WIN, which a stamp-nothing default could never do.
-  test('`align: middle` overrides a component default that is not middle', () => {
+  test('`align: middle` overrides a layout default that is not middle', () => {
     assert.equal(resolveAlign({ classes: ['cards-grid'], family: 'tall' }), 'spread');
     assert.equal(resolveAlign({ classes: ['cards-grid', 'align-middle'], family: 'tall' }), 'middle');
     assert.equal(resolveAlign({ classes: ['cards-grid'], hasCoda: true }), 'fill');
@@ -259,10 +259,10 @@ describe('resolve-align', () => {
     }
   });
 
-  // No component may re-encode a default in CSS: the whole point is that the manifest is the
+  // No layout may re-encode a default in CSS: the whole point is that the manifest is the
   // only place a composition is declared. A `var(--align-v, X)` fallback would be exactly
   // that, invisible to the engine and to the catalog.
-  test('no component stylesheet carries a --align-v fallback', () => {
+  test('no layout stylesheet carries a --align-v fallback', () => {
     const root = path.join(__dirname, '../../../lib/layouts');
     const offenders = [];
     const walk = (dir) => {
@@ -276,15 +276,15 @@ describe('resolve-align', () => {
       }
     };
     walk(root);
-    assert.deepEqual(offenders, [], 'a component must declare its default in its manifest, not in CSS');
+    assert.deepEqual(offenders, [], 'a layout must declare its default in its manifest, not in CSS');
   });
 
-  // A component that DECLARES a composition but whose stylesheet never reads the token gets
+  // A layout that DECLARES a composition but whose stylesheet never reads the token gets
   // the attribute, sets the variable, and changes nothing — silently, past the schema, the
-  // catalog gate and every render test. That makes "opting a component in is a manifest
+  // catalog gate and every render test. That makes "opting a layout in is a manifest
   // field" false, which is a claim this branch makes in five places. So: every governed
-  // component must read `--align-v` somewhere in its own stylesheet.
-  test('every component that declares a composition actually consumes it', () => {
+  // layout must read `--align-v` somewhere in its own stylesheet.
+  test('every layout that declares a composition actually consumes it', () => {
     const root = path.join(__dirname, '../../../lib/layouts');
     const styles = {};
     const walk = (dir) => {
@@ -303,7 +303,7 @@ describe('resolve-align', () => {
       // A bare text match certifies a DEAD selector: `.matches-nothing { align-content:
       // var(--align-v) }` passes it while the real card row hard-codes its value two lines
       // below. So find the RULES that read the token and require each to be anchored on this
-      // component's own section — which is the only selector shape that can reach its cards.
+      // layout's own section — which is the only selector shape that can reach its cards.
       const anchor = new RegExp(`(^|[\\s,>+~])section\\.${name}(?![\\w-])`);
       // A ROW or GRID reads it as `align-content`; a flex COLUMN places its cards along the main
       // axis, so it reads the same token as `justify-content` (decision note §13).
@@ -343,7 +343,7 @@ describe('resolve-align', () => {
       }
     }
     const rootDefaults = (bare.match(/:root[^{]*\{[^}]*\}/g) || []).filter((b) => /--align-v\s*:/.test(b));
-    assert.deepEqual(rootDefaults, [], 'a :root default would override every component declaration');
+    assert.deepEqual(rootDefaults, [], 'a :root default would override every layout declaration');
   });
 
   test('both render paths resolve and stamp through the one kernel', () => {

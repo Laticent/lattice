@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 /**
  * check-modifier-effects — does a `_class:` modifier actually CHANGE the slide on
- * the components the editor offers it on, and ONLY there?
+ * the layouts the editor offers it on, and ONLY there?
  *
- * The editor's `_class:` completion offers a modifier where the component has the
+ * The editor's `_class:` completion offers a modifier where the layout has the
  * SURFACE it acts on (lib/layouts/surfaces.js derives those from anatomy,
  * stylesheets and transforms). A derivation is a claim; this is the proof. For every
- * component it renders the component's own `sample` and `stressDoc.sample` through
+ * layout it renders the layout's own `sample` and `stressDoc.sample` through
  * the real emulator — once bare, and once per probe token — then fingerprints the
  * rendered slide in Chromium: every element's computed style (custom properties
  * excluded, so a token that only SETS a variable nobody reads counts as no effect)
- * plus its box (to within half a pixel). A surface is MEASURED on a component when any token acting on it
+ * plus its box (to within half a pixel). A surface is MEASURED on a layout when any token acting on it
  * changes the fingerprint of either sample.
  *
  * The chart-marks surface is behavior, not style (the motion host reads the class
@@ -29,14 +29,14 @@
  * same, or the run fails — a noisy fingerprint would otherwise report an effect for
  * every token.
  *
- * DECLARED VARIANTS are re-probed for the surfaces the component's own rendering
+ * DECLARED VARIANTS are re-probed for the surfaces the layout's own rendering
  * owns (card row, card lift, card rail): `kpi` reads the card lift only under
  * `ops`, so `card-lift-on` is offered after `kpi ops` and not after plain `kpi`.
  *
  * The result is committed as lib/core/modifier-effects.generated.json, and it is the
  * SOURCE for the probed surfaces: tools/build-docs-portal.js publishes it to the
  * editor, falling back to the derivation (lib/layouts/surfaces.js) for a
- * component not measured yet. On-demand, not CI (a full run renders every component).
+ * layout not measured yet. On-demand, not CI (a full run renders every layout).
  *
  * Usage: node tools/check-modifier-effects.js [--bless] [--only=a,b] [--jobs=N]
  * Exit 1 when the measurement disagrees with the committed oracle (or, with
@@ -56,7 +56,7 @@ const ROOT = path.join(__dirname, '..');
 const ORACLE = path.join(ROOT, 'lib/core/modifier-effects.generated.json');
 const PROBED = ['heading', 'eyebrow', 'table', 'card-surface', 'card-rail', 'chart-marks'];
 const STYLE_PROBED = PROBED.filter((s) => s !== 'chart-marks');
-// The surfaces a component's own rendering owns — re-probed under each declared
+// The surfaces a layout's own rendering owns — re-probed under each declared
 // variant, because a variant can switch one on (`kpi ops` reads the card lift;
 // plain `kpi` does not).
 const VARIANT_PROBED = ['card-surface', 'card-rail'];
@@ -78,7 +78,7 @@ function probeTokens() {
 
 
 
-/** The probe deck for one component, plus the slide roster (1-based). */
+/** The probe deck for one layout, plus the slide roster (1-based). */
 function probeDeck(m, probes) {
   const samples = [m.sample, m.stressDoc?.sample].filter(Boolean).map((s) => splitSample(s, m.name));
   const roster = [];
@@ -101,7 +101,7 @@ function probeDeck(m, probes) {
     for (const surf of CONTENT_SURFACES) for (const t of probes[surf]) if (!ex.tokens.includes(t)) add(ex, 'x', t);
   }
   // Each declared variant the first sample does not already carry, re-probed for the
-  // component-owned surfaces. The variant slide is its own baseline.
+  // layout-owned surfaces. The variant slide is its own baseline.
   const first = samples[0];
   if (first) {
     for (const v of (m.variants || []).flatMap((x) => x.split(/\s+/))) {
@@ -235,7 +235,7 @@ async function measureLayout(browser, m, probes) {
       if (typeof r.sample === 'string') (byVariant[r.sample.slice(2)] ||= new Set()).add(surf);
       else measured.add(surf);
     });
-    // A variant records only what it ADDS over the bare component.
+    // A variant records only what it ADDS over the bare layout.
     const variants = {};
     for (const [v, set] of Object.entries(byVariant)) {
       const extra = [...set].filter((x) => !measured.has(x)).sort();
@@ -244,7 +244,7 @@ async function measureLayout(browser, m, probes) {
     // A content surface is INERT only when no modifier on it changed EITHER the
     // natural sample or the exercised one (canonical content injected): the editor
     // then keeps it hidden even when an author's slide contains one. A surface that
-    // works once the content is there, and that the component's anatomy has, is
+    // works once the content is there, and that the layout's anatomy has, is
     // offered outright.
     const derived = layoutSurfaces(m, { dir: path.join(ROOT, 'lib/layouts', manifestBucket(m), m.name) });
     for (const s of exercisedEffect) if (derived.includes(s)) measured.add(s);
@@ -281,18 +281,18 @@ async function main() {
   } finally {
     await browser.close();
   }
-  console.log(`measured ${manifests.length} components in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+  console.log(`measured ${manifests.length} layouts in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
 
   const prior = fs.existsSync(ORACLE) ? JSON.parse(fs.readFileSync(ORACLE, 'utf8')) : { components: {} };
   // Carry prior entries forward (an `--only` run measures a subset), but never one for a
-  // component that no longer exists: a merge alone could not drop a retired component, so
+  // layout that no longer exists: a merge alone could not drop a retired layout, so
   // the "re-bless" that test/unit/components/modifier-effects.test.js asks for kept it.
   const live = new Set(loadAll().map((m) => m.name));
   const next = { ...prior.components, ...result };
   const sorted = Object.fromEntries(Object.keys(next).filter((k) => live.has(k)).sort().map((k) => [k, next[k]]));
   if (bless) {
     const doc = {
-      $comment: 'Generated by tools/check-modifier-effects.js --bless — do not edit by hand. Per component: `surfaces` — the probed surfaces on which at least one `_class:` modifier measurably changes the render of its sample; `inert` — content surfaces whose modifiers changed neither the natural sample nor one with canonical content injected; `variants` — surfaces a declared variant adds. tools/build-docs-portal.js publishes these to the editor. See engineering/decisions/2026-09-24-positional-class-completion.md.',
+      $comment: 'Generated by tools/check-modifier-effects.js --bless — do not edit by hand. Per layout: `surfaces` — the probed surfaces on which at least one `_class:` modifier measurably changes the render of its sample; `inert` — content surfaces whose modifiers changed neither the natural sample nor one with canonical content injected; `variants` — surfaces a declared variant adds. tools/build-docs-portal.js publishes these to the editor. See engineering/decisions/2026-09-24-positional-class-completion.md.',
       probed: PROBED,
       components: sorted,
     };

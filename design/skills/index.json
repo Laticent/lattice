@@ -8,7 +8,7 @@
       "description": "Use when reviewing a deck for accessibility: contrast, alt text and @alt notes, reading order, color as the only signal, type size, captions and motion.",
       "kind": "operate",
       "studio": true,
-      "tokens": 3638
+      "tokens": 3643
     },
     {
       "name": "before-after",
@@ -17,7 +17,7 @@
       "description": "Use when proving what a change did to a deck: render the old and new versions, diff them page by page, and look at only the slides that moved, old above new.",
       "kind": "operate",
       "studio": false,
-      "tokens": 1337
+      "tokens": 1338
     },
     {
       "name": "chart-from-data",
@@ -53,7 +53,7 @@
       "description": "Use when writing a whole deck from a blank file: narrative arc, front matter, picking layouts, the 10/10 bar and the ship checklist.",
       "kind": "make",
       "studio": true,
-      "tokens": 3395
+      "tokens": 3385
     },
     {
       "name": "diagram",
@@ -62,7 +62,7 @@
       "description": "Use when a slide needs a diagram: a Mermaid flowchart, sequence or state diagram, or a native flowchart; when it helps, size limits, theming and what breaks.",
       "kind": "operate",
       "studio": true,
-      "tokens": 3046
+      "tokens": 3048
     },
     {
       "name": "edit-deck",
@@ -71,7 +71,7 @@
       "description": "Use when editing or restructuring a deck that already exists: find its argument, reorder, split or merge slides, keep the author's voice and change only what was asked.",
       "kind": "operate",
       "studio": true,
-      "tokens": 3383
+      "tokens": 3375
     },
     {
       "name": "fact-check",
@@ -89,7 +89,7 @@
       "description": "Use when creating or choosing a finish: backdrop — the layered, palette-blind atmosphere painted behind slide content.",
       "kind": "make",
       "studio": true,
-      "tokens": 4011
+      "tokens": 4012
     },
     {
       "name": "fix-findings",
@@ -98,7 +98,7 @@
       "description": "Use when turning lint, Coach or overflow findings into fixes: reading `lattice lint` output, the common rule ids and their fixes, and fitting a slide without shrinking type.",
       "kind": "operate",
       "studio": true,
-      "tokens": 3909
+      "tokens": 3901
     },
     {
       "name": "import",
@@ -107,7 +107,7 @@
       "description": "Use when bringing outside content into Lattice: pasted Markdown, a Marp deck, a PowerPoint or PDF, then cleaning the result into the house deck shape.",
       "kind": "operate",
       "studio": false,
-      "tokens": 3747
+      "tokens": 3742
     },
     {
       "name": "layout-showcase",
@@ -116,7 +116,7 @@
       "description": "Use when writing the gallery slides that teach one layout: word budgets per slide form, sized before you render.",
       "kind": "make",
       "studio": false,
-      "tokens": 2128
+      "tokens": 2116
     },
     {
       "name": "layout",
@@ -125,7 +125,7 @@
       "description": "Use when adding a new layout to the catalog: manifest, palette-blind CSS, optional transform, generated docs.",
       "kind": "make",
       "studio": false,
-      "tokens": 3785
+      "tokens": 3776
     },
     {
       "name": "lens",
@@ -134,7 +134,7 @@
       "description": "Use when defining a reader lens (Lente): an approved subset of a deck's slides, projected for another audience without editing it.",
       "kind": "make",
       "studio": true,
-      "tokens": 6002
+      "tokens": 6001
     },
     {
       "name": "math",
@@ -143,7 +143,7 @@
       "description": "Use when a slide carries math: inline $x$ or a display equation, the math layout and its variants, legends for symbols, and when prose beats an equation.",
       "kind": "operate",
       "studio": true,
-      "tokens": 2832
+      "tokens": 2833
     },
     {
       "name": "palette",
@@ -152,7 +152,7 @@
       "description": "Use when creating a new palette (`palettes/<name>/<name>.css`): the token contract, AA contrast, categorical colors and both modes.",
       "kind": "make",
       "studio": true,
-      "tokens": 5809
+      "tokens": 5818
     },
     {
       "name": "red-team-deck",
@@ -170,7 +170,7 @@
       "description": "Use when changing how a deck looks without changing what it says: palette, color mode, theme, finish, mode, registers, per-slide modifiers, or a better-fitting layout.",
       "kind": "operate",
       "studio": true,
-      "tokens": 3302
+      "tokens": 3296
     },
     {
       "name": "review-slides",
@@ -179,7 +179,7 @@
       "description": "Use when checking how a deck actually looks: render every slide to an image, open each one, score it against the boardroom bar in light and dark, fix what falls short and look again.",
       "kind": "operate",
       "studio": true,
-      "tokens": 1447
+      "tokens": 1448
     },
     {
       "name": "speaker-notes",
@@ -188,7 +188,7 @@
       "description": "Use when writing a slide's notes (@note, @say, @alt, @handout) or review comments, or when reviewing a deck against the notes rubric.",
       "kind": "make",
       "studio": true,
-      "tokens": 4758
+      "tokens": 4757
     },
     {
       "name": "studio",
@@ -197,16 +197,16 @@
       "description": "Use when working in Lattice Studio or answering how to: its panels, keyboard verbs, where decks are stored, and what the Studio chat can and cannot do.",
       "kind": "operate",
       "studio": true,
-      "tokens": 5710
+      "tokens": 5711
     },
     {
       "name": "typography",
       "file": "design/skills/typography.md",
       "title": "Set and check type",
-      "description": "Use when choosing or checking type on a deck or a component: the 12 size roles, a typography: set, venue, measure, and the concepts (hierarchy, tension, contrast) with their numbers.",
+      "description": "Use when choosing or checking type on a deck or a layout: the 12 size roles, a typography: set, venue, measure, and the concepts (hierarchy, tension, contrast) with their numbers.",
       "kind": "operate",
       "studio": true,
-      "tokens": 1841
+      "tokens": 1837
     }
   ]
 }

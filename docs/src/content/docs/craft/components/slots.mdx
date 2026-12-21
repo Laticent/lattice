@@ -6,16 +6,16 @@ description: How plain markdown becomes the boxes your CSS styles, and the two c
 import CraftLab from '../../../../components/craft/CraftLab.astro';
 import { CSS_CUSTOM_LAYOUT, SLIDE_CUSTOM_LAYOUT } from '../../../../components/craft/samples.ts';
 
-A component does not invent its own syntax. The author writes ordinary
-markdown — a heading, a list, a quote — and the component decides what each
+A layout does not invent its own syntax. The author writes ordinary
+markdown — a heading, a list, a quote — and the layout decides what each
 piece means.
 
-That mapping is the component's **slots**, and it is the contract between
+That mapping is the layout's **slots**, and it is the contract between
 the person writing the deck and the person writing the CSS.
 
 ## A slot is a name for a selector
 
-Here is a slot table from a real component:
+Here is a slot table from a real layout:
 
 ```jsonc
 "slots": {
@@ -40,7 +40,7 @@ editor's autocomplete and the deck linter are all generated from.
 
 ## Two conventions carry most layouts
 
-Almost every component in the catalog uses one of two markdown shapes.
+Almost every layout in the catalog uses one of two markdown shapes.
 
 **Flat list — one item per line.** Reasons, criteria, principles.
 
@@ -67,8 +67,8 @@ what lets a card set it in a different size, weight or color.
 
 ## The skeleton
 
-Every component ships a **skeleton**: the smallest slide that uses it,
-which is what an author gets when they insert the component from the
+Every layout ships a **skeleton**: the smallest slide that uses it,
+which is what an author gets when they insert the layout from the
 editor.
 
 ```markdown
@@ -81,7 +81,7 @@ editor.
 ```
 
 Keep it minimal and keep it real. It is a starting point someone will edit,
-not a demonstration of everything the component can do — that is what the
+not a demonstration of everything the layout can do — that is what the
 `sample` is for.
 
 ## Try it
@@ -102,14 +102,14 @@ which is the difference between describing a shape and drawing a picture.
 
 ## What is not a slot
 
-Three parts of the slide are the engine's, and no component declares them:
+Three parts of the slide are the engine's, and no layout declares them:
 
 - **The heading.** It lives in the masthead cell, on every layout that has
   one.
 - **The header, footer and page number.** The deck sets those.
 - **The backdrop.** That is the [finish](/craft/finishes/anatomy/).
 
-A component owns the stage and nothing else. That constraint is why sixty-one
+A layout owns the stage and nothing else. That constraint is why sixty-one
 layouts can be mixed in one deck without any of them fighting.
 
 ## Next

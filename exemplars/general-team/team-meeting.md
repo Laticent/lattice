@@ -60,17 +60,17 @@ We spend most syncs reporting status that already lives in the tracker. Today we
 
 ## Design-system migration is two-thirds done and on track.
 
-Forty of our sixty components are migrated to the new design system. The remaining twenty are lower-traffic and queued for this month. No blockers — just steady work.
+Forty of our sixty layouts are migrated to the new design system. The remaining twenty are lower-traffic and queued for this month. No blockers — just steady work.
 
-- The high-traffic components are all migrated and stable.
-- Engineering has matched every shipped component with tokens.
+- The high-traffic layouts are all migrated and stable.
+- Engineering has matched every shipped layout with tokens.
 
 ---
 
 <!-- @meta{layout=checklist} -->
 <!-- tier: full -->
 
-## Design-system migration status by component group.
+## Design-system migration status by layout group.
 
 - [x] Buttons and inputs `{12 of 12}`
 - [x] Navigation and layout `{9 of 9}`
@@ -111,7 +111,7 @@ The growth team has asked design research to support a full onboarding redesign 
 ## Who owns what comes out of today.
 
 - Leads the icon migration `{Sofia Marchetti}`
-  - Swaps the library and updates the component docs by end of month.
+  - Swaps the library and updates the layout docs by end of month.
 - Pilots token-based handoff `{Raj Patel}`
   - Runs one feature through the new handoff with engineering, reports back next week.
 - Owns the research decision `{"Elena Foss, Research Lead"}`

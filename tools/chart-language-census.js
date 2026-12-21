@@ -95,7 +95,7 @@ const TEXT_ROLES = [
     'cart-value', 'funnel-value', 'bullet-value', 'slope-value', 'sbar-total',
     'waterfall-delta', 'waterfall-total-value', 'wc-word', 'progress-pct',
   ]],
-  // The SECONDARY figure — a rate, a target, a component of the primary. The
+  // The SECONDARY figure — a rate, a target, a part of the primary. The
   // family already distinguishes these two and does it consistently: funnel's
   // conversion, bullet's plan marker and stacked-bar's part are all the label
   // face at 6.5px against the primary's display face at 9px, in three members
@@ -260,7 +260,7 @@ async function main() {
             shape = /radial/.test(bg) ? 'radial-gradient' : /linear/.test(bg) ? 'linear-gradient' : 'image';
           } else {
             const paint = svgFill && svgFill !== 'none' ? svgFill : cs.backgroundColor;
-            // Alpha is the FOURTH component of rgba() / the slash operand of the
+            // Alpha is the FOURTH layout of rgba() / the slash operand of the
             // modern syntax — never "the last number in the string", which reads
             // the BLUE channel out of a 3-component rgb() and calls an opaque
             // fill translucent.

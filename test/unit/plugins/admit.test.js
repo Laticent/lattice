@@ -132,7 +132,7 @@ describe('admitPlugins — the three routes', () => {
     assert.deepEqual(noPills(admitPlugins('---\nplugins: [math]\n---\n# Hi\n', { defaults: [] })), ['math']);
     assert.deepEqual(noPills(admitPlugins('<!-- @meta{layout=diagram} -->\n# Flow\n', { defaults: [] })), ['mermaid']);
     assert.deepEqual(noPills(admitPlugins('---\nclass: scene\n---\n# Flow\n', { defaults: [] })), ['anima']);
-    // A pane renders as its component's class, so a pane marker is the component route too.
+    // A pane renders as its layout's class, so a pane marker is the layout route too.
     assert.deepEqual(noPills(admitPlugins('<!-- @meta{pane=math} -->\n$$x^2$$\n', { defaults: [] })), ['math']);
     // A chart FILLS the chart family's `kernel` slot, and filling it is requiring it (phase F): no
     // chart manifest carries a `plugins` block, and the class still loads the family.

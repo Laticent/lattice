@@ -22,8 +22,8 @@ summary: Every visualization declares `render` (svg | hybrid | html) plus a `ren
 > visualizations right? i wonder if the manifest should have fields to tell us of
 > their nature. and justification tailored to them"
 
-Two problems, stacked. The catalog could not say what a component was **made of**,
-and the words it used for **what a component is** were overloaded to the point of
+Two problems, stacked. The catalog could not say what a layout was **made of**,
+and the words it used for **what a layout is** were overloaded to the point of
 being misleading.
 
 ## 2. Why "made of" is a real question, not trivia
@@ -31,7 +31,7 @@ being misleading.
 Three shipped behaviors depend on it and on nothing else in the manifest:
 
 - **Motion.** `chartToScene` (`docs/src/lib/chart-anima.ts`) reads the FIRST `<svg>`
-  in a section and animates what it finds. A component with no `<svg>` gets no
+  in a section and animates what it finds. A layout with no `<svg>` gets no
   scene and the poster silently stays up — the chart looks right and never moves.
   In a hybrid, the HTML half sits still while the SVG half animates.
 - **Mark detail.** The popover addresses `[data-mark]`; which parts can carry one
@@ -67,12 +67,12 @@ the CSS-mirror test; the emitter role gate), applied to a new fact.
 
 ```jsonc
 "render": "svg" | "hybrid" | "html",   // what the picture is DRAWN with
-"renderNote": "…"                       // why THIS component is built that way
+"renderNote": "…"                       // why THIS layout is built that way
 ```
 
 Required for the visualization family — bucket `chart` or `diagram` — and
 **rejected everywhere else**. That second direction matters: the derivation only
-covers the visualization family, so a `render` on a prose component would be
+covers the visualization family, so a `render` on a prose layout would be
 exactly the ungated assertion this mechanism exists to prevent. Silence outside
 the family is the correct state, not an omission.
 
@@ -88,11 +88,11 @@ value of the hybrid verdict.
 `tools/check-render-nature.js`.
 
 **The surface is the export, not the engine's HTML** (HARD RULE #23). Deriving
-from `engine.render()` alone gets two components wrong on principle: `diagram`
+from `engine.render()` alone gets two layouts wrong on principle: `diagram`
 emits a ```mermaid fence that mmdc turns into SVG at build time (it would derive as
 `html`), and `state-chart` emits an `<ol>` that the browser pass measures and
 repaints into an SVG overlay (the repaint would be invisible). So the gate renders
-each component's gallery through `lattice-emulator.js`, takes the HTML sidecar it
+each layout's gallery through `lattice-emulator.js`, takes the HTML sidecar it
 drops — mermaid already baked — loads it in headless Chromium so the runtime pass
 runs, and measures the live DOM. Same idiom as `tools/check-svg-scaling.js`, which
 measures the same sidecar.
@@ -131,13 +131,13 @@ that starts doing one of them needs a case in the predicate, not a shrug.
 `svg` and hidden precisely the seam an author needs to know about. The same rule
 makes word-cloud hybrid for its HTML accessibility key.
 
-**Coverage is per-component, not per-bucket.** It renders each component's OWN
+**Coverage is per-layout, not per-bucket.** It renders each layout's OWN
 gallery, so every shipped variant is in scope — radar's `mini` variant is exactly
-the case a single bucket-gallery slide would have missed. A component's verdict is
-the OR across its slides: if any shipped variant mixes the two, the component
+the case a single bucket-gallery slide would have missed. A layout's verdict is
+the OR across its slides: if any shipped variant mixes the two, the layout
 mixes the two.
 
-Cost: ~2 minutes, one emulator build per component. It skips loudly (exit 0, a
+Cost: ~2 minutes, one emulator build per layout. It skips loudly (exit 0, a
 notice, nothing claimed) when no Chromium is resolvable.
 
 ## 6. Two gates, split by what needs a browser
@@ -155,7 +155,7 @@ jsdom stand-in in `build:check` and calling the field verified.
 
 Ground truth at the time of writing, from the real export:
 
-| Component | `render` | Why (short) |
+| Layout | `render` | Why (short) |
 |---|---|---|
 | `diagram` | svg | mmdc bakes the fence to SVG; node labels ride in `<foreignObject>` |
 | `funnel` | svg | the taper is geometry — a band's width IS the conversion |
@@ -209,19 +209,19 @@ The word *chart* does four independent jobs:
 
 **Substance is what separates a chart from a diagram** — series versus graph. That
 is the real distinction and the one authors should learn. The bucket is a folder;
-membership is a shared skeleton; `render` is construction material. The components
+membership is a shared skeleton; `render` is construction material. The layouts
 where they disagree make the point: `state-chart` is a graph, in the chart folder,
 wearing the chart frame, drawn hybrid.
 
 One false claim was removed on the way: `design/design-system.md` §5's substance
 table carried an "Output" column reading DOM · DOM · SVG · SVG. Four of the
-thirteen chart components draw no SVG at all, so the column was wrong — and it was
+thirteen chart layouts draw no SVG at all, so the column was wrong — and it was
 plausibly the seed of the confusion, since it taught that `series` means SVG.
 
 `render` is deliberately **not** added to the concept ontology
-(`lib/concepts/concepts.json`) and is not a fifth design axis. The four axes decide
+(`lib/concepts/concepts.json`) and is not a fifth design decision. The four decisions decide
 what a slide is and how it is composed; `render` records how one family of them is
-built. It changes nothing about how an author picks a component — only what they
+built. It changes nothing about how an author picks a layout — only what they
 can expect it to do once picked.
 
 ## 9. Alternatives rejected
@@ -230,11 +230,11 @@ can expect it to do once picked.
 mode §3 documents. Rejected on this branch's own evidence.
 
 **Derive only, no declaration.** A generated catalog with no declared intent
-cannot fail: whatever the component renders becomes the truth, including a
+cannot fail: whatever the layout renders becomes the truth, including a
 regression. Declaring intent is what makes disagreement meaningful — the same
 reason `adapt.mode` is declared rather than inferred from the CSS.
 
-**Require `render` on all 59 components.** 45 more declarations, all trivially
+**Require `render` on all 59 layouts.** 45 more declarations, all trivially
 `html`, none of them derived (the derivation covers the visualization family), and
 the discriminating power of the field diluted to nothing.
 
@@ -244,9 +244,9 @@ word-cloud's key — are exactly the parts an author is surprised by.
 
 ## 10. Consequences
 
-- A new visualization component cannot ship without saying what it is made of and
+- A new visualization layout cannot ship without saying what it is made of and
   why; `build:check` fails on the omission.
-- A component that changes construction (an SVG rewrite of `progress`, say) fails
+- A layout that changes construction (an SVG rewrite of `progress`, say) fails
   `check:render-nature` until its declaration and note are updated with it.
 - `chart-family.docs.md`'s prose support table is no longer the authority on what
   a member is made of; it now points at the field and the gate.
@@ -258,5 +258,5 @@ word-cloud's key — are exactly the parts an author is surprised by.
 ## 11. Unverified
 
 - The derivation reads the **HTML sidecar** surface. The PPTX and standalone-SVG
-  export paths are not measured; a component whose nature differs there would not
-  be caught. No component is known to differ today.
+  export paths are not measured; a layout whose nature differs there would not
+  be caught. No layout is known to differ today.

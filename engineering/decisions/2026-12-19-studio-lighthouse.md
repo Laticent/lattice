@@ -94,7 +94,7 @@ React cannot split.
 |---|---|---|
 | 1. Duplicate downloads | The requests repeat; the bytes do not (above) | No |
 | 2. 10-minute cache on hashed assets | Yes, GitHub Pages sends `max-age=600` on every file and cannot be configured | No: Lighthouse empties the cache. Repeat visitors already get immutable caching from the service worker, which serves `/_astro/` and `/playground/v/` cache-first |
-| 3. 1,450 KB `blob:` sheet, 97% unused | Yes: the preview frame's full theme sheet (`single-slide-render.ts:1276`) | Barely: ~80 ms of CPU, and Lighthouse does not score unused CSS |
+| 3. 1,450 KB `blob:` sheet, 97% unused | Yes: the preview frame's full palette sheet (`single-slide-render.ts:1276`) | Barely: ~80 ms of CPU, and Lighthouse does not score unused CSS |
 | 3. `landing.css` render-blocking | Yes, 51 KB, 17 KB unused | Little: FCP already scores ~0.97 |
 | 4. Unused JS on first load | Yes | Indirectly, through bytes on a slow network |
 | 5. Long tasks | Yes, and they are the score (§Where TBT comes from) | Yes |
@@ -106,7 +106,7 @@ React cannot split.
 and the `?storage` / `?system` overlay. An `<astro-island>` is not allowed in `<head>`, so the HTML parser ends the head
 at the first one, and the `<title>`, meta description, canonical link and Open Graph tags after it land in `<body>`.
 Lighthouse reads them only from `<head>`, as most crawlers and link-preview bots do. 97 of the 226 pages the gate checks were
-affected, including `/`, `/studio/`, `/playground/` and every component page.
+affected, including `/`, `/studio/`, `/playground/` and every layout page.
 
 `scripts/check-discovery.mjs` already required one of each tag, but it split the file on its literal `</head>`, so it
 passed. The fix:

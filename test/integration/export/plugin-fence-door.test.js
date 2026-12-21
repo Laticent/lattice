@@ -4,7 +4,7 @@
  *
  * A zip plugin's `render.js`, written the way a stranger would bring one (a self-contained ES
  * module, nothing of Lattice's imported), owns the ```` ```gantt ```` fence. The door runs it in the
- * same locked Chromium page and Worker a component package gets, and puts its sanitized output
+ * same locked Chromium page and Worker a layout package gets, and puts its sanitized output
  * where the code block was.
  *
  *   REFUSED    the plugin not approved                                  → the render stops, the plugin
@@ -228,7 +228,7 @@ describe('the fence door through the real sandbox', () => {
     assert.ok(warn.some((l) => /a-plugin and b-plugin both declare the fence `gantt`/.test(l)), warn.join('\n'));
   });
 
-  test('A COMPONENT AND A PLUGIN OF ONE NAME are two packages: each runs its own code, each needs its own approval', { timeout: TIMEOUT }, () => {
+  test('A LAYOUT AND A PLUGIN OF ONE NAME are two packages: each runs its own code, each needs its own approval', { timeout: TIMEOUT }, () => {
     const md = '---\npalette: indaco\n---\n\n<!-- @meta{class=same} -->\n\n## Slide\n\n- 1\n\n---\n\n## Fence\n\n```gantt\nrows\n```\n';
     const comp = { name: 'same', code: 'function t(s){return s.html.replace("<li>1</li>","<li>COMPONENT</li>")}\nexport { t as default };', facts: 1 };
     const plug = plugin('function render(f){return "<p>PLUGIN "+f.body.trim()+"</p>"}\nexport { render as default };', { name: 'same' });

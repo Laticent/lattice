@@ -25,7 +25,7 @@ const {
 const { frontMatterScalar } = require('../../../lib/core/front-matter-key');
 
 describe('deck-class register — refusals', () => {
-  test('a component name is refused', () => {
+  test('a layout name is refused', () => {
     assert.equal(deckClassRefusal('kpi'), 'layout');
     assert.equal(deckClassRefusal('content'), 'layout');
   });

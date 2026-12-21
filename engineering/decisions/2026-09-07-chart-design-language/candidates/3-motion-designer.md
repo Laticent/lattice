@@ -113,7 +113,7 @@ reproduced this session):
 | quadrant | 0.286 | 0.097 | **SWAMPED** |
 | **radar** | **0.000** | 0.049 | COLLAPSED — a *palette* collapse, not a fill one |
 
-**The dome is deleted.** On onyx — the theme whose whole identity is that categories differ
+**The dome is deleted.** On onyx — the palette whose whole identity is that categories differ
 by value rather than hue — a wedge's own shading covers 2.9× more perceptual ground than the
 step to its neighbor. No palette work reaches that; only the finish does.
 
@@ -174,14 +174,14 @@ the dark face where `--chart-cat-base` is black. Stated properly, in the unit th
 reports:
 
 > **A stratum-3 mark's OKLab distance from its own stratum-2 backdrop must be at least N times
-> that backdrop's OKLab distance from the canvas** — measured per theme and per simulated
+> that backdrop's OKLab distance from the canvas** — measured per palette and per simulated
 > condition, on both canvases.
 
 `N` is derived, not asserted, the way `cat-adjacency-floor.test.js` derives its two floors: take
 the members that already read correctly (bar over its gridlines, scatter over its plot), measure
 their ratios, and set `N` at the low end of that band. `--chart-zone-tint` is then the tuning
-knob a theme turns, and its default is whatever value puts the quadrant at or above `N` on the
-worst of the 13 themes — a measurement, not the 8% the first draft picked.
+knob a palette turns, and its default is whatever value puts the quadrant at or above `N` on the
+worst of the 13 palettes — a measurement, not the 8% the first draft picked.
 
 **This is gateable.** `tools/chart-mark-separation.js` already computes a mark's
 representative color after the cascade; the rule needs a third number — OKLab separation from
@@ -741,13 +741,13 @@ smallest thing that makes a rule above expressible in `var()`.
 
 | Token | Default | Makes expressible |
 |---|---|---|
-| `--chart-rule-grid` | `0.5` | §5 — the grid weight, currently a literal `0.5` in `.cart-grid` that no theme can re-tune (onyx wants heavier) |
+| `--chart-rule-grid` | `0.5` | §5 — the grid weight, currently a literal `0.5` in `.cart-grid` that no palette can re-tune (onyx wants heavier) |
 | `--chart-rule-axis` | `0.6` | §5 — same, `.cart-axis` |
 | `--chart-rule-zero` | `0.7` | §5 — same, `.cart-zero`; the zero rule must stay heavier than the grid |
 | `--chart-mark-edge` | `1` | §3 — one mark edge weight, so bar's 1px outline and stacked-bar's absent one stop disagreeing; also carries radar's rim emphasis |
 | `--chart-radius` | **per-member current value** | corner radius, currently unowned: gantt bars and kanban cards are pill-rounded, bar/stacked-bar/quadrant square. **Introducing it changes nothing** — each member's default is its today value, so the token starts as pure plumbing and the family-wide radius decision is a separate, visible change. A global `0` default would silently square gantt and kanban. |
-| `--chart-zone-tint` | derived (§3) | §3 — the backdrop rule's one number; the default is whatever puts the quadrant at or above the measured `N` on the worst theme, not a chosen 8% |
-| `--chart-motion-scale` | `1` | §7.9 — how much motion this surface admits. Print sets `0`; `@media (prefers-reduced-motion: reduce)` sets the legible clamp; a theme or a slide can damp it. One value instead of a branch, readable from JS at mount. |
+| `--chart-zone-tint` | derived (§3) | §3 — the backdrop rule's one number; the default is whatever puts the quadrant at or above the measured `N` on the worst palette, not a chosen 8% |
+| `--chart-motion-scale` | `1` | §7.9 — how much motion this surface admits. Print sets `0`; `@media (prefers-reduced-motion: reduce)` sets the legible clamp; a palette or a slide can damp it. One value instead of a branch, readable from JS at mount. |
 
 **Nothing new is needed for color.** Killing the dome is a deletion to a stop of the ramp pie
 and quadrant already paint (§3), over `--chart-cat-base`, which survives regardless (stacked-bar
@@ -811,7 +811,7 @@ one ruled out in advance. The earlier draft's "nothing here changes a box, only 
 
 **What breaks:**
 
-1. **A theme that overrode the `nth-of-type` texture rules.** Grep says only `a11y-base.css`
+1. **A palette that overrode the `nth-of-type` texture rules.** Grep says only `a11y-base.css`
    and `base.print-textures.css` carry them, so the blast radius is those two files.
 2. **`chart-family.docs.md`'s support table**, which is already stale — it omits the eight
    cartesian members and claims word-cloud animates when the eligibility gate excludes it.
@@ -822,7 +822,7 @@ one ruled out in advance. The earlier draft's "nothing here changes a box, only 
    backend. Small — a transform term, a dash term, and a painter that shares the compile path —
    but I have not measured it and will not guess.
 
-**What does not change:** the palette and its `light-dark()` recipe; the 13 curated themes; the
+**What does not change:** the palette and its `light-dark()` recipe; the 13 curated palettes; the
 Cartesian kernel's scales, ticks and gutters; `--chart-cat-base`; the `--fs-*` scale; the
 authored popover grammar; each member's current corner radius; and the PDF/PPTX bytes of any
 deck with no chart — **and of any deck at all, from the motion work specifically**, because
@@ -837,7 +837,7 @@ The motion work (§7) does not trip that gate.
 
 ## 12. How it lands
 
-HARD RULE #17 forbids a stacked chain, and this change spans ~14 members, two theme sheets and
+HARD RULE #17 forbids a stacked chain, and this change spans ~14 members, two palette sheets and
 eight motion files — so it cannot land as one PR without being an enormous one. The cut the
 document itself supplies is the export gate: §7 provably does not change exported bytes, and
 everything else does.

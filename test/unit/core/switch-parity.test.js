@@ -27,7 +27,7 @@ const section = (md) => createEngine().render(md).html.match(/<section\b[^>]*>[\
   .replace(/ style=""/g, '')
   .replace(/class="([^"]*)"/g, (_, c) => `class="${c.split(/\s+/).filter(Boolean).sort().join(' ')}"`)
   // A PANE's own class list is left out: the deck's `class:` reaches each pane by design (a pane is a
-  // component; `main` did this before the switch work), while a slide's `_class` stays the host's.
+  // layout; `main` did this before the switch work), while a slide's `_class` stays the host's.
   .replace(/<lat-pane class="[^"]*"/g, '<lat-pane')
   // Attribute ORDER follows which directives the slide wrote; parity is about the values.
   .replace(/<(section|div)\b([^>]*)>/g, (_, tag, attrs) => `<${tag} ${(attrs.match(/[\w:-]+="[^"]*"/g) || []).sort().join(' ')}>`);

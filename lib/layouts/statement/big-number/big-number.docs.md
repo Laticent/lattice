@@ -68,9 +68,9 @@ Use to make one metric land. The number should be the headline — supporting te
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`stats`](../../evidence/stats/stats.docs.md) — row of 2-3 metrics, comparable visual weight
 - [`kpi`](../../evidence/kpi/kpi.docs.md) — grid of 4-6 metrics with status indicators

@@ -19,7 +19,7 @@ import { exportMarkdown, exportMarp, importedThemeNames } from './deck-export.js
 //      theme from the site's shipped-theme folder, found nothing, and retried with
 //      `indaco` without a word. It now writes the saved theme's own CSS, and a theme
 //      it can't find fails the export with the theme's name.
-//   2. A saved component's CSS never reached the bundle, so its slides arrived
+//   2. A saved layout's CSS never reached the bundle, so its slides arrived
 //      unstyled. It now rides as the same `<style>` block the Markdown export uses.
 //
 // The engine half (`window.LatticePlayground.marp`) is stubbed down to identity
@@ -192,8 +192,8 @@ describe('exportMarp — the bundle carries a saved theme', () => {
 	});
 });
 
-describe('exportMarp — the bundle carries the saved components the deck uses', () => {
-	it('embeds each component’s CSS in the deck markdown', async () => {
+describe('exportMarp — the bundle carries the saved layouts the deck uses', () => {
+	it('embeds each layout’s CSS in the deck markdown', async () => {
 		const src = '---\ntheme: indaco\n---\n\n<!-- _class: mybox -->\n\n# Boxed';
 		await exportMarp(src, 'deck', 'indaco', BASE, { includeAgent: false, components: [{ name: 'mybox', css: 'section.mybox{padding:1rem}' }] });
 		const md = await (await bundle()).file('deck/deck.md')?.async('string');

@@ -95,7 +95,7 @@ describe('slide-variants — variant looks are class tokens', () => {
 
 	it('applyVariant keeps non-variant tokens (universal config from slide settings) untouched', () => {
 		const cur = kwith(['kpi', 'ops', 'dark', 'no-footer']);
-		// dark / no-footer are not the component's variants → they survive a reshape.
+		// dark / no-footer are not the layout's variants → they survive a reshape.
 		expect(toks(applyVariant(cur, 'lead', {}, KPI, KPI_AXES, {}))).toEqual(['kpi', 'dark', 'no-footer', 'lead']);
 	});
 

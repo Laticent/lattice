@@ -9,9 +9,9 @@ footer: "Auto-split coverage"
 
 # Split coverage
 
-`Auto-split · every component, every variant`
+`Auto-split · every layout, every variant`
 
-A component's declared reader is one shape. A variant that renders another still has a seam, and this deck is where each newly-reachable one is rendered and read.
+A layout's declared reader is one shape. A variant that renders another still has a seam, and this deck is where each newly-reachable one is rendered and read.
 
 ---
 
@@ -19,7 +19,7 @@ A component's declared reader is one shape. A variant that renders another still
 
 ## What this deck is for
 
-- Every slide after this one is a component or variant that could not split before
+- Every slide after this one is a layout or variant that could not split before
   - Each is the verification record the split oracle asks for: render it at a portrait size and read the pages
 - The pages you see are the export, not a preview
   - Nothing here is measured at render time; the cut comes from the markup

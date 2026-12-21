@@ -52,7 +52,7 @@ describe('detectLayout', () => {
 		});
 	});
 
-	it('picks the first component token when several appear', () => {
+	it('picks the first layout token when several appear', () => {
 		// base modifiers (e.g. `dark`) precede; the component is still found.
 		expect(detectLayout(catalog, '<!-- @meta{class=dark verdict-grid wide} -->')?.name).toBe('verdict-grid');
 	});

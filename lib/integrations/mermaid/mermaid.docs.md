@@ -3,7 +3,7 @@
 Lattice's integration with [Mermaid](https://mermaid.js.org/) — the
 diagram-as-code library. Mermaid handles flowcharts, sequence diagrams,
 gantt charts, mindmaps, gitgraphs, and ~20 more diagram types from
-plain text. Lattice integrates it in three layers: theme bridge, SVG
+plain text. Lattice integrates it in three layers: palette bridge, SVG
 overrides, and custom syntax highlighting for the source.
 
 **External dep:** `@mermaid-js/mermaid-cli` (declared in `package.json`).
@@ -16,7 +16,7 @@ highlight.js grammar that colors a raw `\`\`\`mermaid` fence's source. **So does
 both of the plugin's halves share (HARD RULE #1) — the init directive, the render worker, portrait
 reorientation, the motion roles and the overlong-label guard — in `lib/plugins/mermaid/shared/`, the plugin kind's one
 in-tree-only folder (`lib/packages/kinds.js` `plugin.codeDirs`). This page keeps the integration's
-history and its theme bridge.
+history and its palette bridge.
 
 ---
 
@@ -46,7 +46,7 @@ A `\`\`\`mermaid` fenced block is processed in this order:
 
 ---
 
-## Theme bridge
+## Palette bridge
 
 Lattice's palette tokens (`--accent`, `--text-body`, `--bg`, etc.) are
 mapped to Mermaid's `themeVariables` object at render time. The mapping
@@ -96,7 +96,7 @@ in `package.json` rather than dev dependency.
 
 The Marp CLI path uses Marp's built-in Mermaid runtime support, which
 itself depends on a browser context (Chromium via Puppeteer). Both
-paths converge on the same SVG output — the theme bridge guarantees
+paths converge on the same SVG output — the palette bridge guarantees
 visual parity.
 
 ---

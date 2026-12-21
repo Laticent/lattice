@@ -20,7 +20,7 @@ ratified the following. **These five decisions are the contract; the rest of
 this doc is reference.**
 
 1. **Full React rewrite of every surface — but WRAP, don't reinvent, the
-   irreducible engine.** Each surface (landing, components reference,
+   irreducible engine.** Each surface (landing, layouts reference,
    playground, workbench, drawing board) becomes a real React + shadcn app:
    React owns the DOM tree, the state, and **all** chrome (buttons, dialogs,
    drawers, tabs, menus, cards, selects, badges…). The pieces with **no React
@@ -34,7 +34,7 @@ this doc is reference.**
    conversion, **no** `packages/ui`/`packages/core`, **no** `apps/desktop`,
    **no** deploy rewrite. `docs/` keeps its own `package-lock.json`, and the
    existing `withastro/action` GitHub Pages + Cloudflare deploy stays valid
-   unchanged. (This deletes v2 §8-A and most of §4.1.) Components are still
+   unchanged. (This deletes v2 §8-A and most of §4.1.) Layouts are still
    authored cleanly enough to be *extractable* to a shared package later if a
    desktop app ever materializes — but that is out of scope now.
 3. **Keep Starlight permanently — DROP old Phase 6.** Docs (Introduction, Get
@@ -68,11 +68,11 @@ palette-blind ramp.
 resolves with **zero peer warnings** — Astro 6.3.7 (Vite 7.3.3) · `@astrojs/react`
 5 · React 19.2 · `tailwindcss`/`@tailwindcss/vite` 4.3.1 · shadcn CLI 4.11. The
 token bridge is a **one-way CSS shim** (`shadcn token → var(--lattice-token)`),
-dark variant keyed to `[data-mode="dark"]` (not `.dark`), no second theme system.
+dark variant keyed to `[data-mode="dark"]` (not `.dark`), no second palette system.
 
 **Revised phase order (supersedes §7):** 0 Foundation → 1 Shared chrome
 (topbar: palette `Select` + mode toggle + nav + mobile drawer, killing the 5
-duplicated copies) → 2 Components reference → 3 Landing → 4 Playground → 5
+duplicated copies) → 2 Layouts reference → 3 Landing → 4 Playground → 5
 Workbench → 6 Drawing Board. No Starlight-removal phase; no desktop phase.
 
 **Phase 0 landed (2026-06-14), maker-checker reviewed.** Foundation in
@@ -99,7 +99,7 @@ Add a per-surface integration check that the island's intended styles win.
 **Phase 1 landed (2026-06-14), maker-checker reviewed.** One shared controller
 (`docs/src/lib/site-chrome.ts`) + one accessible shadcn island
 (`docs/src/components/site/PaletteControls.tsx`) replaced **six** hand-rolled
-palette/mode controllers across landing, playground, the components reference,
+palette/mode controllers across landing, playground, the layouts reference,
 the Starlight header (coexists with Pagefind), and the Workbench (mode-only).
 Vitest + RTL harness wired as a CI gate. **The Drawing Board was deliberately
 deferred to its own phase:** its top-bar palette picker writes the *deck's*
@@ -108,8 +108,8 @@ into the uniform chrome island would be a real UX regression, so it keeps its
 native control until §7 Phase 6 (decide there whether that picker stays
 deck-theme-writing or becomes chrome-only).
 
-**Phase 2 landed (2026-06-14), maker-checker reviewed.** The components
-reference (index grid, left nav, per-component docs, breadcrumb, pager) → React
+**Phase 2 landed (2026-06-14), maker-checker reviewed.** The layouts
+reference (index grid, left nav, per-layout docs, breadcrumb, pager) → React
 + shadcn; `component-browser.js` replaced by a shared module-singleton
 `useSyncExternalStore` driving both the grid and the nav from one query +
 group-by (`docs/src/lib/component-browser-store.ts` + `component-search.ts`).
@@ -139,7 +139,7 @@ boundary):
   semantics (NOT the chrome-only site `PaletteControls`): a palette pick WRITES
   the deck's `theme:` front matter via the controller's new `window.__dbChrome`
   bus (`applyTheme` → `__dbConfig.writeFrontMatter`), and `syncThemeControls`
-  mirrors the deck theme back onto `data-palette` and fires `db-chrome-sync` so
+  mirrors the deck palette back onto `data-palette` and fires `db-chrome-sync` so
   the island reflects deck-theme changes + newly-saved library palettes. The
   pre-paint FOUC script + `data-tours` gating are untouched.
 - **Export menu chrome → shadcn DropdownMenu** (`DrawingBoardExportMenu.tsx`).
@@ -189,13 +189,13 @@ defensible next increment if pursued as a follow-up.
 
 ## 1. Why
 
-We have been rolling our own website components — ~4,400 lines of bespoke
+We have been rolling our own website layouts — ~4,400 lines of bespoke
 CSS, ~5,000 lines of vanilla-JS DOM apps, and hand-written Astro
-components. That is good craftsmanship but it is not sustainable: the most
+layouts. That is good craftsmanship but it is not sustainable: the most
 expensive, error-prone parts (focus management, keyboard nav, ARIA,
 dialog/menu/tabs behavior) are re-implemented by hand on every surface.
 
-Two things make a component framework worth the migration cost now:
+Two things make a layout framework worth the migration cost now:
 
 1. **Our site is unusually app-like.** The Drawing Board and Playground
    are real apps (editors, chat, settings, dialogs) — shadcn's sweet spot,
@@ -203,7 +203,7 @@ Two things make a component framework worth the migration cost now:
 2. **A second consumer amortizes the cost.** We are building a Tauri
    desktop app (Laticent) that already embeds the same engine. *(Corrected 2026-10-06: there is no separate desktop repo — the app will live in this repository and is not built yet, so it embeds nothing today. See `2026-05-10-tauri-exploration.md` §Repository structure.)* A Tauri
    shell is a React webview; if the website and the desktop app share one
-   component library and one token system, we build the authoring UI
+   layout library and one token system, we build the authoring UI
    **once for both**. That flips the ROI on the riskiest surface (the
    Drawing Board) from "website maintenance" to "desktop's core UI, built
    ahead of time."
@@ -211,27 +211,27 @@ Two things make a component framework worth the migration cost now:
 **Honest framing (the contract for the whole effort):** shadcn + Tailwind
 become the spine for the *website's UI scaffolding and app surfaces*,
 retiring bespoke CSS and hand-rolled interactive widgets. **Lattice's own
-component catalog (the 12 buckets) and the slide-engine visual contract
+layout catalog (the 12 buckets) and the slide-engine visual contract
 (`lattice.css` + the palette tokens in `palettes/*.css`) are untouched.**
 shadcn governs the *chrome and the authoring apps*; the Lattice catalog
-governs the *slide components being showcased*. The token bridge (§4.2) is
+governs the *slide layouts being showcased*. The token bridge (§4.2) is
 the one seam where the two systems meet — it reads `palettes/` and writes
 shadcn tokens; it never edits `palettes/`.
 
-shadcn is **not** "less code" — its components are copied into our repo and
+shadcn is **not** "less code" — its layouts are copied into our repo and
 we own them. The win is *correct accessibility and a consistent vocabulary
 we did not have to design*, plus a stack every AI tool already understands
 (this is a heavily agent-driven repo).
 
 ## 2. End state
 
-- One component spine — **React + Tailwind v4 + shadcn/ui** — across the
+- One layout spine — **React + Tailwind v4 + shadcn/ui** — across the
   whole website and, via a shared workspace package, the desktop app.
 - **No Starlight.** It is kept only as disposable scaffolding through the
   early phases; the final phase replaces it with a shared React/shadcn MDX
   docs reader so the *one surface that cannot travel to desktop* stops
   being an exception. End state has a single token system and a single
-  component model everywhere.
+  layout model everywhere.
 - **`packages/ui`** (React + shadcn, private workspace package) and
   **`packages/core`** (framework-agnostic pure logic) are consumed by
   `docs/` (website, first consumer) and `apps/desktop` (Tauri, second
@@ -249,7 +249,7 @@ we did not have to design*, plus a stack every AI tool already understands
 
 | Fork | Decision | Why |
 |---|---|---|
-| Runtime / "is Astro-islands janky?" | **React islands**, principled boundary | Islands are Astro's first-class model; jank comes from undisciplined use, which §4.3 forbids. React (not Preact/Svelte port) because **desktop shares the exact components.** |
+| Runtime / "is Astro-islands janky?" | **React islands**, principled boundary | Islands are Astro's first-class model; jank comes from undisciplined use, which §4.3 forbids. React (not Preact/Svelte port) because **desktop shares the exact layouts.** |
 | Repo topology | **Monorepo, npm workspaces** | User decision. Shared `packages/ui` + `packages/core` consumed by web + desktop. |
 | Engine package | **Stays at root**, becomes workspace root | Avoids moving `dist/`, `palettes/`, `lib/`, the npm `exports`, and every CI path filter. Lowest blast radius (§8). |
 | Starlight | **Keep as scaffolding, replace in the final phase** | It is the only surface that *cannot* run in the React desktop app; a shared React docs reader serves both. Small content volume makes replacement cheap — but not Phase 1. |
@@ -282,7 +282,7 @@ Rules:
   engine build orchestration, the `docs/` asset-sync scripts, the GitHub
   Pages trigger paths, and the CI `code`/`docs` path filters all stay
   valid (§8 lists what *would* break if we moved them — we don't).
-- `packages/ui` component names are **prefixed/namespaced** (or simply
+- `packages/ui` layout names are **prefixed/namespaced** (or simply
   distinct) so none shadow an engine layout name (`card`, `grid`, …); the
   ownership guard is not workspace-aware (§8-D).
 - `packages/core` is created lazily, when the first pure module is lifted
@@ -337,7 +337,7 @@ Instead they live in `packages/ui` as **palette-blind structural tokens**
     var(--border)`, etc.).
   - `--chart-1..5`: a palette-blind categorical ramp; **deferred/low
     priority** — the engine renders charts, so the website rarely needs
-    shadcn charts. Defined as a fallback so components that reference them
+    shadcn charts. Defined as a fallback so layouts that reference them
     never resolve to `unset`.
 
 **(d) Contrast gate.** Because (b)/(c) are derived, the generator runs a
@@ -432,7 +432,7 @@ surface's bespoke CSS in the same PR + produces the evidence bundle. The
      effort touches `lib/`, `palettes/`, or `dist/`** (T8).
   7. **Naming isolation** — no `packages/ui` export shadows an engine
      layout name.
-  8. **Component tests** — the new React test harness (Vitest + RTL, stood
+  8. **Layout tests** — the new React test harness (Vitest + RTL, stood
      up in Phase 0 — none exists today, R-E) covers the surface's logic;
      CI runs it.
   9. **Reversible** — clean single-revert; no phase depends on a
@@ -458,7 +458,7 @@ surface's bespoke CSS in the same PR + produces the evidence bundle. The
 | R-B | **CodeMirror double-init in React StrictMode** | Single-init `useRef` + cleanup; the editor wrapper owns one `EditorView` (§4.4). Phases 3, 5a. |
 | R-C | **IndexedDB races in React StrictMode** | Guarded open + idempotent effects in the store wrapper (§4.4). Phase 5b. |
 | R-D | **Pagefind is currently provided *by* Starlight** | Phase 6 must add Pagefind as a **direct** dep and wire its CLI into the docs build (`astro build && pagefind --site dist`) in CI **and** the new deploy job — removing Starlight removes the index step (§8-A). |
-| R-E | **No React test harness exists** | Phase 0 stands up Vitest + React Testing Library; §5-8 makes component tests a merge gate. |
+| R-E | **No React test harness exists** | Phase 0 stands up Vitest + React Testing Library; §5-8 makes layout tests a merge gate. |
 | R-F | **Tailwind v4 `@layer` ordering vs the engine cascade** (`engineering/cascade.md`: `@layer` is declared-but-inert due to `!important`) | Phase 0 establishes layer order for the docs document explicitly; verify Tailwind's `base/components/utilities` layers do not perturb the engine cascade, especially near the `srcdoc` boundary. |
 
 ## 7. Phased roadmap
@@ -490,10 +490,10 @@ page's inline `getElementById('#palette')`/`#mode-toggle` controller into
 one shared controller module that the island uses, so **no un-migrated page
 is left calling a removed element**; keep the pre-paint FOUC script; the
 controller keeps writing `data-*` + localStorage (validates iframes still
-theme). This is the highest-leverage shared component and the one desktop
+palette). This is the highest-leverage shared layout and the one desktop
 needs first. Retire the topbar bespoke CSS.
 
-### Phase 2 — Components reference (easy; the cost-judging surface)
+### Phase 2 — Layouts reference (easy; the cost-judging surface)
 Port `component-browser` + `Specimen` + `ComponentDocs`/`ComponentNav` to
 React/shadcn (`Card`, `Tabs`, `Command`, `Badge`). Keep `lib/families.mjs`
 grouping and the `live-render` specimen factory. Retire `components.css`.
@@ -529,7 +529,7 @@ Build the shared React/shadcn MDX docs reader in `packages/ui` (sidebar,
 TOC). **Add Pagefind as a direct dep and wire its CLI into the docs build +
 CI + the deploy job** (R-D) — it currently arrives *through* Starlight.
 Migrate the guide pages; remove the Starlight dependency, its `--sl-*`
-bridge CSS, and the SocialIcons override. One token system, one component
+bridge CSS, and the SocialIcons override. One token system, one layout
 model everywhere; T2 risk ends here.
 
 ### Phase 7 — Desktop bootstrap (validates the thesis; may be a separate kickoff)

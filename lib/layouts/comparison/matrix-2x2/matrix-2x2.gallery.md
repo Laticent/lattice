@@ -137,7 +137,7 @@ Static 2×2 quadrant grid with author-placed items per cell.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `quadrant` — items have continuous x/y coordinates rather than discrete quadrant labels
 - `verdict-grid` — options scored across more than two dimensions

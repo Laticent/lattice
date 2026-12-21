@@ -391,7 +391,7 @@ A record's `layout` field names one **layout**, and its `class` field the **modi
 is generated, not enumerated here, so it cannot drift:
 
 - **Layout names** — `dist/docs/layouts.json` (`vocabularies.buckets` and
-  the per-component entries) and the human catalog `dist/docs/layouts.md`.
+  the per-layout entries) and the human catalog `dist/docs/layouts.md`.
 - **Per-layout grammar** — `dist/docs/grammar.json`: for each layout, its
   layout name, its required and optional **slots** (CSS selector +
   description), its **skeleton**, the **fences/state-markers** it reads, and its
@@ -428,10 +428,10 @@ finish name the renderer does not know, so it MUST draw no finish. A finish MUST
 **An unknown palette** MUST render with the default palette, `cuoio`. A renderer MUST NOT refuse a deck over its
 `palette:` value, and an L2 tool SHOULD report the unknown value as a warning.
 
-**A theme** (`theme:`) names the deck's whole look in one word: a default palette, its typography, its finish and the
-other registers it sets. A key the deck writes itself MUST win over the theme's value for that key, so a theme is a
-starting point and the keys are its overrides. A renderer MUST read `theme:` in front matter only. An unknown theme
-MUST NOT change the render, and an L2 tool SHOULD report it as a warning. The settings registry (§2.1) lists each theme
+**A palette** (`theme:`) names the deck's whole look in one word: a default palette, its typography, its finish and the
+other registers it sets. A key the deck writes itself MUST win over the palette's value for that key, so a palette is a
+starting point and the keys are its overrides. A renderer MUST read `theme:` in front matter only. An unknown palette
+MUST NOT change the render, and an L2 tool SHOULD report it as a warning. The settings registry (§2.1) lists each palette
 and the values it sets.
 
 Many registers also have a per-slide token a slide's `class` field can carry (`card-lift-on`, `slide-corners-rounded`,
@@ -663,7 +663,7 @@ LFM 1.0 deliberately does **not**:
 | Version | Date | Change |
 |---|---|---|
 | **1.0** | 2026-11-27 | First published version. Design record: `engineering/decisions/2026-11-27-specs-1-0.md`. |
-| **1.0** | 2026-12-20 | The vocabulary rename, edited into 1.0 before it is published: `palette:` names the colors (was `theme:`), `theme:` names the whole look (was `preset:`), `finish:` takes the strength and mask `backdrop:` took, and a component is a layout. No retired entries: the names were never published (EXTENDING §3). Record: `engineering/decisions/2026-12-16-vocabulary-rename.md`. |
+| **1.0** | 2026-12-20 | The vocabulary rename, edited into 1.0 before it is published: `palette:` names the colors (was `theme:`), `theme:` names the whole look (was `preset:`), `finish:` takes the strength and mask `backdrop:` took, and a layout is a layout. No retired entries: the names were never published (EXTENDING §3). Record: `engineering/decisions/2026-12-16-vocabulary-rename.md`. |
 
 ## Appendix A — A worked example (informative)
 

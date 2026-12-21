@@ -1,6 +1,6 @@
 ---
-title: "The concept map — Function · Form · Substance · Finish"
-description: "The one map of every Lattice concept on both levels: the four orthogonal axes (Function, Form, Substance, Finish) and the structural nouns (Frame, Cell, Tile) that Form resolves into — joined by the Component. With the abstract-vs-concrete rungs and what the model is encoded as."
+title: "The concept map — Purpose · Layout · Content · Theme"
+description: "The one map of every Lattice concept on both levels: the four decisions (Purpose, Layout, Content, Theme) and the structural nouns (Frame, Cell, Tile) that a layout resolves into. With the abstract-vs-concrete rungs and what the model is encoded as."
 ---
 
 import ConceptGraph from '../../../components/model/ConceptGraph.astro';
@@ -9,35 +9,37 @@ import ConceptWalkthrough from '../../../components/model/ConceptWalkthrough.ast
 <ConceptWalkthrough />
 
 :::note[Canonical source]
-This page mirrors the in-repo design doc [`design/concepts.md`](https://github.com/Laticent/lattice/blob/main/design/concepts.md), which owns the model. It joins the [four-axis model](https://github.com/Laticent/lattice/blob/main/design/design-system.md) and the [Form composition model](https://github.com/Laticent/lattice/blob/main/design/forms.md) — the two docs that own the axes and the structural nouns respectively.
+This page mirrors the in-repo design doc [`design/concepts.md`](https://github.com/Laticent/lattice/blob/main/design/concepts.md), which owns the model. It joins the [four-decision model](https://github.com/Laticent/lattice/blob/main/design/design-system.md) and the [Form composition model](https://github.com/Laticent/lattice/blob/main/design/forms.md) — the two docs that own the decisions and the structural nouns respectively.
 :::
 
-Lattice has concepts on two levels, and they are **one system at two scales**. The four axes say *how a slide is decided*; the structural nouns say *how Form is built*; the **Component** is where they meet.
+Lattice has concepts on two levels, and they are **one system at two scales**. The four decisions say *how a slide is decided*; the structural nouns say *how a layout is built*; the **layout** is where they meet.
 
-> **A slide is composed along four orthogonal axes — Function, Form, Substance, Finish.** **Form** is the structural axis, and it resolves into a containment tree: *a Frame divides the slide into Cells; each Cell holds a Tile.*
+> **A slide is four independent decisions — Purpose, Layout, Content, Theme.** **Layout** is the structural decision, and it resolves into a containment tree: *a Frame divides the slide into Cells; each Cell holds a Tile.*
 
 ## The lattice
 
 <ConceptGraph />
 
-Drag to orbit the model, or pull the **Drill** control to push into the **Form** node — the other axes fall away and Frame · Cell · Tile fan into depth, the same move the hero plays on scroll. The four axes are mutually **orthogonal** — swap one and the others hold. The structural spine is **containment and selection**: a **Frame** carves the slide into **Cells**, and each **Cell** holds a **Tile** — the seam between a slicer and what fills it is what makes this a lattice rather than a flat list.
+Drag to orbit the model, or pull the **Drill** control to push into the **Layout** node — the other decisions fall away and Frame · Cell · Tile fan into depth, the same move the hero plays on scroll. The four decisions are mutually **independent** — swap one and the others hold. The structural spine is **containment and selection**: a **Frame** carves the slide into **Cells**, and each **Cell** holds a **Tile** — the seam between a slicer and what fills it is what makes this a lattice rather than a flat list.
 
-## Level 1 — the four axes
+## Level 1 — the four decisions
 
-Four independently-swappable decisions, each owned by a different audience and enforced in a different place. That separation is the point: each audience owns exactly one axis without reaching into another's.
+Four independently-swappable decisions, each owned by a different audience and enforced in a different place. That separation is the point: each audience owns exactly one decision without reaching into another's.
 
-| Axis | Human word | The question | Owned by |
+| Decision | The question | Manifest field | Owned by |
 |---|---|---|---|
-| **Function** | Purpose | what's the point of this slide? | deck authors |
-| **Form** | Frame | how is it composed? | layout designers |
-| **Substance** | Content | what fills it? | engine maintainers |
-| **Finish** | Style | what should it feel like? | theme designers |
+| **Purpose** | what's the point of this slide? | `purpose` | deck authors |
+| **Layout** | how is it composed? | `frame` | layout designers |
+| **Content** | what fills it? | `content` | engine maintainers |
+| **Theme** | what should it feel like? | — (deck front matter) | theme designers |
 
-The one word the model legislates against is **"look"** — it collides between *Layout* (Form) and *Style* (Finish), so "make it look different" is resolved into one or the other before acting.
+The **Theme** is the whole look: `theme:` sets a default for every part, and each part has its own key — `palette:` (the colors), `typography:` (the fonts), `drawing:` (the rendering mode) and `finish:` (the background treatment).
 
-## Level 2 — why only Form decomposes
+The one word the model legislates against is **"look"** — it collides between the *Layout* (the composition) and the *Theme* (the feel), so "make it look different" is resolved into one or the other before acting.
 
-Form is the **only** axis that decomposes into structural nouns — because it is the only one whose answer is itself a **composed structure**: a Frame carves the slide into Cells, and each Cell holds a Tile. Function only classifies, Substance *fills* the Cells, and Finish styles the whole tree — none of those has a structure of its own, so none needs a noun set. Their "level 2" is a flat vocabulary: the four Substance sources, the Finish variant tiers.
+## Level 2 — why only Layout decomposes
+
+Layout is the **only** decision that decomposes into structural nouns — because it is the only one whose answer is itself a **composed structure**: a Frame carves the slide into Cells, and each Cell holds a Tile. Purpose only classifies, Content *fills* the Cells, and the Theme styles the whole tree — none of those has a structure of its own, so none needs a noun set. Their "level 2" is a flat vocabulary: the four content sources, the theme's parts.
 
 | Noun | Is | Changes when… |
 |---|---|---|
@@ -47,9 +49,9 @@ Form is the **only** axis that decomposes into structural nouns — because it i
 
 The full structural model — z-planes, the resolution-blind Cell contract, the manifest — is **[the Form model](/model/form-model/)**.
 
-## The join — Component and Bucket
+## The layout and the bucket
 
-A **Component fills the content Tile and owns its own internal layout** there. It **selects** a Frame for the slide and binds Substance into the Cells that Frame produces; it carries a Function and receives Finish — the join, on one slide. A **Bucket** is orthogonal bookkeeping: the disk grouping of components (mostly one-to-one with Function; a few — `chart`, `diagram`, `math`, `code`, `legal` — diverge to colocate a shared renderer or authoring vocabulary).
+A **layout fills the content Tile and owns its own internal arrangement** there. It **selects** a Frame for the slide and binds Content into the Cells that Frame produces; it serves one Purpose and receives the Theme — all four decisions, on one slide. A **Bucket** is orthogonal bookkeeping: the disk grouping of layouts (mostly one-to-one with Purpose; a few — `chart`, `diagram`, `math`, `code`, `legal` — diverge to colocate a shared renderer or authoring vocabulary).
 
 ## Abstract vs. concrete — the three rungs
 
@@ -57,11 +59,11 @@ The same concept appears at three levels of concreteness, and the jumps are the 
 
 | Rung | What it is | Example |
 |---|---|---|
-| **1 — abstract** | a type / axis / kind — vocabulary and schema | the *Form* axis; the *Frame* slicer kind |
-| **2 — concrete-as-data** | a catalog entry — manifest / CSS on disk, validated | the `split-panel` Frame manifest; the `cards-grid` component |
+| **1 — abstract** | a type / decision / kind — vocabulary and schema | the *Layout* decision; the *Frame* slicer kind |
+| **2 — concrete-as-data** | a catalog entry — manifest / CSS on disk, validated | the `split-panel` Frame manifest; the `cards-grid` layout |
 | **3 — concrete-at-render** | the realized instance — pixels in the PDF | this slide's carved boxes, resolved Cells, populated Tiles |
 
-The four axes live entirely at **rung 1** — they are dimensions of decision, not things. Form's three nouns each span all three rungs. The catch: **rung 2 only looks concrete** — the data is inert until render; the only rung that is truly *instantiated* is the slide itself.
+The four decisions live entirely at **rung 1** — they are dimensions of decision, not things. Layout's three nouns each span all three rungs. The catch: **rung 2 only looks concrete** — the data is inert until render; the only rung that is truly *instantiated* is the slide itself.
 
 ## Encoded, and kept honest
 

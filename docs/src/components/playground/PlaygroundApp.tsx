@@ -114,7 +114,7 @@ export type PlaygroundData = {
 	galleriesBase?: string;
 };
 
-// The Explore surface's walk position: a component's gallery plan (stable step
+// The Explore surface's walk position: a layout's gallery plan (stable step
 // kinds) or a full gallery deck (slide-index positions — no plan exists).
 /**
  * The split is NOT seeded through `useResizableSplit`'s `clientOnlyPanelIds`, deliberately.
@@ -358,7 +358,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	const [isError, setIsError] = React.useState(false);
 	// False through SSR and the first client render, true from the first effect — the
 	// standard "has this hydrated yet" flag, and the honest answer for a toolbar value the
-	// SERVER cannot know (#1563). The component picker used to server-render the first
+	// SERVER cannot know (#1563). The layout picker used to server-render the first
 	// entry in the catalog, so a returning visitor read "actors (draft differs)" for a
 	// second and then watched it become "verdict-grid". A value that is about to be
 	// replaced is worse than no value: render nothing until there is something true to say.
@@ -1362,7 +1362,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	});
 	// EXPLORE NEVER SHOWS A COLLAPSED PREVIEW. Explore hides the editor, so a preview collapsed
 	// in Edit left the whole stage empty ("Preview collapsed — render deferred.") after any
-	// route into Explore: a component pick, a gallery load, the Explore tab. One rule here
+	// route into Explore: a layout pick, a gallery load, the Explore tab. One rule here
 	// covers every route; the expand runs the render the collapse deferred.
 	React.useEffect(() => {
 		if (view === 'read' && splitActive && split.collapsed === 'b') split.expand('b');
@@ -1454,7 +1454,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				setClassReaderReady(true);
 				syncPickers();
 			},
-			(err) => console.warn('playground: the class reader did not load; the component picker stays empty', err),
+			(err) => console.warn('playground: the class reader did not load; the layout picker stays empty', err),
 		);
 		return () => {
 			live = false;
@@ -1679,7 +1679,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			}
 			// A pick is `toPreview` intent, as in `applyDeck`: a preview the author collapsed in
 			// Edit would otherwise defer the walk's render, and Explore would show the previous
-			// deck under the new component's name. A no-op when the preview is already open; when
+			// deck under the new layout's name. A no-op when the preview is already open; when
 			// it was collapsed, the expand's `onExpand` runs the one deferred render.
 			split.expand('b');
 			// THE PICK IS REMEMBERED WHEN IT IS MADE, not when its plan lands. The walk below fetches the component's plan,
@@ -1720,7 +1720,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			document.body.setAttribute('data-view', 'read');
 			setPane('preview');
 			document.body.setAttribute('data-pane', 'preview');
-			split.expand('b'); // the same `toPreview` intent as a component pick
+			split.expand('b'); // the same `toPreview` intent as a layout pick
 			freshRender();
 			requestAnimationFrame(() => frameRef.current?.contentWindow?.__latticeFit?.());
 		},
@@ -2140,7 +2140,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			// A LATER PICK WINS. Every route that replaces the explored deck bumps the counter, this walk included, so a
 			// plan that lands after a newer walk or deck pick (a gallery, another component) must not take the deck back.
 			// The one that mattered: the warm-up walk the Edit boot starts behind the editor, landing after the reader had
-			// entered Explore, rendered the component's gallery over the reader's draft (chart-detail-reveal.spec.ts at
+			// entered Explore, rendered the layout's gallery over the reader's draft (chart-detail-reveal.spec.ts at
 			// 390px, red under load).
 			if (seq !== deckPickSeqRef.current) return false;
 			if (!plan) {
@@ -2170,7 +2170,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			settledRef.current = name;
 			// EXPLORE ENTERED BEFORE ANY WALK HAD LANDED shows what the editor holds when it is not the plan, the same
 			// answer `setViewMode` gives once a walk exists (its save-back). Without this the answer to one click on
-			// Explore depended on how fast a plan fetch was: the draft, or the component's gallery.
+			// Explore depended on how fast a plan fetch was: the draft, or the layout's gallery.
 			const edited = keepEditedDraft ? getSource() : null;
 			if (edited != null && lf(edited) !== lf(planSource)) {
 				const w: Walk = { kind: 'deck', label: 'draft', index: 0, count: 0 };
@@ -2189,7 +2189,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			// Warming up behind the editor (tour targets need #pg-walk mounted):
 			// no render — Edit still shows the draft; entering Explore renders. A warm-up NEVER renders, even when the
 			// reader has entered Explore while its plan was on the wire: Explore shows what the editor holds, and
-			// writing the component's gallery here replaced the reader's own deck a moment after the tab opened on it
+			// writing the layout's gallery here replaced the reader's own deck a moment after the tab opened on it
 			// (e2e/playground-tab-switch.spec.ts, "a warm-up that lands after the switch"). The switch waits for the
 			// warm-up and lands Explore itself (`setViewMode`).
 			if (viewRef.current === 'read' && !warm) freshRender();
@@ -2350,7 +2350,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 				setPane('preview');
 				document.body.setAttribute('data-pane', 'preview');
 				// THE WARM-UP IS STILL ON THE WIRE (the walk the page starts behind the editor, below): wait for it, then land
-				// exactly as if it had arrived first. Starting a second walk here showed the component's gallery instead of
+				// exactly as if it had arrived first. Starting a second walk here showed the layout's gallery instead of
 				// the reader's own deck, and the warm-up landing after the switch did the same with a reload.
 				const warming = warmWalkRef.current;
 				if (changing && !walkRef.current && warming) {

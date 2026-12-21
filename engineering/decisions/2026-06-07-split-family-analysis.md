@@ -1,6 +1,6 @@
 ---
 status: proposed
-summary: Analysis showing the six split-* components share one transform, with Option B consolidation ratified but execution pending
+summary: Analysis showing the six split-* layouts share one transform, with Option B consolidation ratified but execution pending
 ---
 
 # Split-* family consolidation — analysis & plan
@@ -12,7 +12,7 @@ summary: Analysis showing the six split-* components share one transform, with O
 
 ## The family
 
-Six components share one transform (`lib/core/split-panels.js`, `SPLIT_LAYOUTS`)
+Six layouts share one transform (`lib/core/split-panels.js`, `SPLIT_LAYOUTS`)
 and one spine — **a featured left panel + a supporting right zone**:
 `split-list`, `split-brief`, `split-metric`, `split-steps`, `split-compare`,
 `split-statement`. (`compare-prose` / `compare-code` are *co-equal* splits — a
@@ -27,7 +27,7 @@ three tiers:
   sequence (`header → code-p → h2 → first-p`), same output (`left{eyebrow + h2 +
   lede}` / `right{lifted list}`). The only differences are the wrapper class
   names and one span class (`eyebrow` / `unit-label` / `phase-num`). Literal
-  copy-paste — three components doing the same thing.
+  copy-paste — three layouts doing the same thing.
 - **`applyStatement`** is the same spine with the left feature swapped to a
   `blockquote`.
 - **`applyList`** adds a watermark glyph + an `h5`; **`applyCompare`** is the one
@@ -54,7 +54,7 @@ supporting, not co-equal). Only `split-list` is correctly `panel`.
 
 ## Same-or-distinct verdict
 
-| Component | Verdict |
+| Layout | Verdict |
 |---|---|
 | `split-brief` | base — featured heading + findings |
 | `split-metric` | same structure → `metric` variant (light polarity + hero number) |
@@ -78,7 +78,7 @@ supporting, not co-equal). Only `split-list` is correctly `panel`.
 ## Decision — Option B
 
 Fold **brief / metric / steps / statement / list** into one **`split-panel`**
-component; keep **`split-compare`** as the one structurally-distinct member.
+layout; keep **`split-compare`** as the one structurally-distinct member.
 Net **6 → 2**. Correct the `form: split` → `panel` classification in the same
 pass.
 
@@ -102,12 +102,12 @@ verdict sibling.
 1. **Engine — one kernel, two render paths in lock-step.** Rewrite
    `lib/core/split-panels.js` so a single parameterized `applyPanel(inner, opts)`
    replaces applyBrief/Metric/Steps/Statement/List; dispatch by variant token
-   rather than by component name. Mirror the change in the inline copy in
+   rather than by layout name. Mirror the change in the inline copy in
    `lattice-emulator.js` (~L1478). Runtime bundle picks it up via the registry.
    The integration tier already asserts cross-renderer slide-count parity.
 2. **CSS** — one `split-panel.styles.css` with the variant branches (polarity
    flip for `metric`, hero-number sizing, quote treatment, numbered-step right,
-   watermark). Retire the five component stylesheets.
+   watermark). Retire the five layout stylesheets.
 3. **Manifest/slots** — one `split-panel.manifest.json` with `variantDocs` for
    metric/quote/steps/watermark/mirror. Confirm the schema/validator supports
    **per-variant slots** (metric's `unit`/`metric`/`context`, quote's
@@ -120,17 +120,17 @@ verdict sibling.
    are ~14 in-repo decks each (~32 deck-slides) plus galleries.
 5. **`CARD_STYLE_LAYOUTS` / `SPLIT_SLOT_LAYOUTS`** in `lib/layouts/index.js`,
    the slot-lift selector lists in all three render paths, `check-ownership`
-   allow-lists, and the `noBeloNote` list — update for the renamed component.
+   allow-lists, and the `noBeloNote` list — update for the renamed layout.
 6. **Regenerate** css/docs/snippets/galleries; **purge** dead references (same
    discipline as the cluster-1–5 cleanup); record in `CHANGELOG.md`.
-7. **Verify** each variant renders faithfully to the component it replaces
+7. **Verify** each variant renders faithfully to the layout it replaces
    (esp. metric polarity + hero number, compare untouched), `check:ownership`
    + `npm test` green, visual spot-check.
 
 ## Risk register
 
 - **Highest blast radius of any cluster** (~32 deck-slides; two 14-deck
-  components).
+  layouts).
 - **Two transform implementations** must stay in lock-step (`lib/core` +
   emulator inline).
 - **Per-variant slots** may need a small manifest-schema/validator extension —

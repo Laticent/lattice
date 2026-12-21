@@ -19,7 +19,7 @@
 //   • skeleton           — a one-shot slot scaffold on an empty classed slide body
 //   • insert list        — Ctrl-Space on a blank body line: a layout directive, a record, a note, a heading, a list,
 //                          a fence, a new slide (never while typing: a blank line stays a blank line)
-//   • data sources       — literal body values per component (map regions), passed in,
+//   • data sources       — literal body values per layout (map regions), passed in,
 //                          so the Studio can load them lazily (the basemaps are ~100 KB)
 //
 // Each source returns null outside its own context, so they never compete with each
@@ -83,7 +83,7 @@ const FENCE_KEYWORDS = new Map(
 	EDITOR_GRAMMARS.map((g) => [g.fence, [...g.keywords.declare, ...g.keywords.flow].map((k) => ({ label: k, type: 'keyword', detail: g.fence }))]),
 );
 
-// Completes a plugin's keywords inside its fence — the authoring surface of the component it draws. Walks up to the
+// Completes a plugin's keywords inside its fence — the authoring surface of the layout it draws. Walks up to the
 // enclosing fence and reads its language.
 function fenceKeywordSource(context) {
 	const doc = context.state.doc;
@@ -225,7 +225,7 @@ function directiveValueSource(registers) {
 // with the caret where the author types next (`at`, an offset into `text`; the end when absent), and the ones whose
 // next word completes (`opensMenu`) open that menu at once: a layout's names, a record's fields, a fence's languages.
 const INSERTS = [
-	// A slide's settings are a `@meta` record (the one spelling, owner 2026-11-22). The empty record opens the component
+	// A slide's settings are a `@meta` record (the one spelling, owner 2026-11-22). The empty record opens the layout
 	// names first (a layout is its bare word, LFM §2.3), then the fields. The old `<!-- _class: -->` and the bare
 	// `<!-- {} -->` are not offered.
 	{ label: '<!-- @meta{} -->', detail: 'layout and settings for this slide', text: '<!-- @meta{} -->', at: 11, opensMenu: true },
@@ -473,8 +473,8 @@ function fenceLanguageSource(context) {
 }
 
 /**
- * The shared sources, in order. `catalog` is the compact component catalog (`name`, `skeleton`,
- * `focusAxes`); `dataSources` the per-component body completers (complete.js passes the static
+ * The shared sources, in order. `catalog` is the compact layout catalog (`name`, `skeleton`,
+ * `focusAxes`); `dataSources` the per-layout body completers (complete.js passes the static
  * registry, the Studio a lazy one); `registers` the key → words lists for directive values. All optional.
  * @param {{ catalog?: { name: string, skeleton?: string, focusAxes?: string[] }[], dataSources?: import('@codemirror/autocomplete').CompletionSource[], registers?: Record<string, string[]>, loadFlowchart?: () => Promise<{ flowchartCompletions: (md: string) => { names: string[], spanWords: { label: string, axis: string }[] } }> }} [opts]
  * @returns {import('@codemirror/autocomplete').CompletionSource[]}

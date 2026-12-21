@@ -209,7 +209,7 @@ just did.
 It also moved. The readout owned a full-width strip between the transcript and the
 composer; it now rides the panel header, right-aligned opposite the title, and is portalled
 into the mobile sheet's header rather than reappearing one row lower. `ChatCost` is one
-component for both surfaces — a widget per surface is what HARD RULE #15 forbids.
+layout for both surfaces — a widget per surface is what HARD RULE #15 forbids.
 
 `chatSystemTokens` prices the real system turn via the already-exported `buildChatSystem`.
 It weights a cached prefix at roughly a tenth: after the first turn of a thread the primer

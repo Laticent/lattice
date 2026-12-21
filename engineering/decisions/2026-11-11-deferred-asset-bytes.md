@@ -223,7 +223,7 @@ picture by itself, and sends a worker a copy, so the panel's kept picture is nev
 deck printed the same file byte for byte (22,699,356 bytes, every page identical), before §9 changed print's bytes. The remaining `data:` URLs in an export
 are the Library photos INSIDE an exported file (§3), which a file must carry, and the legacy all-main-thread PDF lane.
 
-Photos, videos, themes and reference PDFs are Blobs in IndexedDB (`lattice-workbench/assets`), as
+Photos, videos, palettes and reference PDFs are Blobs in IndexedDB (`lattice-workbench/assets`), as
 `2026-11-11-studio-storage-pointer-records.md` §3 records; this work stores nothing new. Whether they move to the Origin
 Private File System is the owner's call: followups.d/3148-p2-studio-media-storage-opfs.md.
 

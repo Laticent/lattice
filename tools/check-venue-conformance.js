@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * check-venue-conformance — does every component's sample SURVIVE each venue?
+ * check-venue-conformance — does every layout's sample SURVIVE each venue?
  *
- * `venue:` scales the type step 1.0 / 1.15 / 1.3 / 1.5x (typography.md §7). A component that
+ * `venue:` scales the type step 1.0 / 1.15 / 1.3 / 1.5x (typography.md §7). A layout that
  * is not built for the scale loses content at conference and hall, and nothing else notices:
  * `contact` set a hero name at 129pt inside a fixed-padding card, so at hall the QR code, the
  * email, the phone number and the URL were all pushed past the frame and clipped. Its manifest
@@ -10,9 +10,9 @@
  * check that would have caught it. This tool closes that hole: it does not trust a count budget,
  * it renders the thing and looks.
  *
- * For every component it renders the manifest `sample`, bare and once per declared variant, at
+ * For every layout it renders the manifest `sample`, bare and once per declared variant, at
  * each venue and canvas family (the rig `audit-reading-size` uses), and in Chromium checks three
- * invariants. A component that declares `venueProbe` (the longest realistic content it promises
+ * invariants. A layout that declares `venueProbe` (the longest realistic content it promises
  * to hold) is rendered with that too, because a short sample can pass where a real card clips:
  *
  *   V1 NO CLIP      the engine did not mark the slide `.overflow` / `.clip-marked`.
@@ -27,13 +27,13 @@
  * STALE entry (one that no longer fails), so the list cannot rot.
  *
  * Usage: node tools/check-venue-conformance.js [--only=a,b] [--jobs=N] [--families=wide,square,tall,strip] [--all-families] [--venues=hall] [--json] [--strict]
- * A one-block prose component whose manifest carries a budget for another canvas (`venueCapacity.prose.families`)
+ * A one-block prose layout whose manifest carries a budget for another canvas (`venueCapacity.prose.families`)
  * is also rendered on that canvas with its slot filled to exactly that budget, bare and under each register: the
  * `budget` probe, which is what proves a measured row true (`tools/calibrate-venue-prose.js` writes the rows).
  * Count budgets (`byWords`, `lines`) are still held at the wide canvas only.
  *
  * A report by default (exit 0). `--strict` is the ratchet: it holds all four canvas families and exits 1
- * on an unnamed failure, a stale KNOWN entry, a component that could not be measured, or no Chromium.
+ * on an unnamed failure, a stale KNOWN entry, a layout that could not be measured, or no Chromium.
  * CI runs it (`.github/workflows/ci.yml`, the `integration-venue` leg), so a PR that adds a failing row, or fixes
  * one without deleting its KNOWN entry, goes red. A bare report skips loudly with no Chromium (exit 0).
  */
@@ -56,7 +56,7 @@ const JSON_OUT = args.includes('--json');
 const STRICT = args.includes('--strict');
 // The ratchet (`--strict`) holds every canvas family, because `KNOWN` names rows on tall and square; a bare report stays on wide.
 const FAMILY_LIST = (opt('families') || (STRICT ? 'wide,square,tall,strip' : 'wide')).split(',').filter(Boolean);
-const ALL_FAMILIES = args.includes('--all-families'); // also hold count-budgeted components to every canvas
+const ALL_FAMILIES = args.includes('--all-families'); // also hold count-budgeted layouts to every canvas
 
 /**
  * Minimum QR width as a share of slide width, per venue. PROPOSED, not ruled: derived from
@@ -67,7 +67,7 @@ const ALL_FAMILIES = args.includes('--all-families'); // also hold count-budgete
 const SCAN_MIN = Object.freeze({ laptop: 0.1, huddle: 0.12, conference: 0.16, hall: 0.22 });
 
 /**
- * Open findings, as RULES: a row matches when its component (and variant, canvas, venues, check when
+ * Open findings, as RULES: a row matches when its layout (and variant, canvas, venues, check when
  * given) agree. Each names why it is open; `--strict` fails on a row no rule covers and on a rule no
  * row matches any more, so the list can neither grow quietly nor rot.
  */
@@ -213,7 +213,7 @@ function buildDeck(m, probe, family) {
 }
 
 /**
- * A one-block prose component on a canvas other than wide: its slot filled to exactly the words the
+ * A one-block prose layout on a canvas other than wide: its slot filled to exactly the words the
  * manifest says that canvas holds (`venueCapacity.prose.families`), bare and under each measured register,
  * at every venue. A budget of 0 (no room) is not rendered. This is what proves a measured row true.
  */
@@ -237,7 +237,7 @@ function buildBudgetDeck(m, family) {
 
 async function checkLayout(browser, m, family, probe) {
   // `probe` names the content under test: the manifest `sample`, or `venueProbe`, the longest
-  // realistic content the component declares it holds.
+  // realistic content the layout declares it holds.
   const { src, roster } = buildDeck(m, probe, family);
   if (!roster.length) return [];
   const { html, dir } = await render(src, m.name, path.join(ROOT, 'lib/layouts', manifestBucket(m), m.name), SIZE_ALIAS[family]);
@@ -245,21 +245,21 @@ async function checkLayout(browser, m, family, probe) {
   try {
     await page.goto(`file://${html}`, { waitUntil: 'networkidle0', timeout: 180000 });
     const slides = await page.evaluate(inspectInPage);
-    // The engine paginates a component whose content it can split (a pane host on a portrait canvas), so
+    // The engine paginates a layout whose content it can split (a pane host on a portrait canvas), so
     // the page count no longer matches the roster; those pages are not one slide each, and not judged here.
     if (Object.keys(slides).length !== roster.length) { paginated.add(`${m.name} ${family}`); return []; }
     const rows = [];
     roster.forEach((r, i) => {
-      // A component with a count budget (`venueCapacity.byWords`) is judged above laptop on content
+      // A layout with a count budget (`venueCapacity.byWords`) is judged above laptop on content
       // sized to that budget (`venueProbe`); its laptop-sized sample is over budget at hall by
       // design, and `lint:deck` already says so.
-      // The same holds for a component that declares a `venueProbe` (a host of panes, a card): the probe
+      // The same holds for a layout that declares a `venueProbe` (a host of panes, a card): the probe
       // is its promise at every venue, and the sample is the laptop demo.
       const budgeted = m.venueCapacity?.byWords || m.venueCapacity?.prose || m.venueCapacity?.lines || m.venueProbe;
       if (probe === 'sample' && budgeted && r.venue !== 'laptop') return;
       // Nor is the bare sample the content of a register that declares its own words (`prose.variants`).
       if (probe === 'sample' && m.venueCapacity?.prose && r.variant) return;
-      // A one-block prose component declares each register's own words (`prose.variants`), so the probe,
+      // A one-block prose layout declares each register's own words (`prose.variants`), so the probe,
       // sized to the bare register's hall budget, is judged on the bare register only.
       if (probe === 'venueProbe' && m.venueCapacity?.prose && r.variant) return;
       const s = slides[String(i + 1)];
@@ -277,7 +277,7 @@ async function checkLayout(browser, m, family, probe) {
   }
 }
 
-const paginated = new Set(); // `<component> <family>` pairs the engine splits into more pages than the roster
+const paginated = new Set(); // `<layout> <family>` pairs the engine splits into more pages than the roster
 const probeTag = (r) => (r.probe === 'sample' ? '' : ` (${r.probe})`);
 const keyOf = (r) => `${r.component}${r.variant ? ` ${r.variant}` : ''}${probeTag(r)} ${r.family}/${r.venue} ${r.check}`;
 
@@ -296,7 +296,7 @@ async function main() {
       while (queue.length) {
         const m = queue.shift();
         // A count budget (`venueCapacity`) is measured at the wide canvas only, so that is the contract
-        // for a component that has one; a component with none is held to every canvas asked for.
+        // for a layout that has one; a layout with none is held to every canvas asked for.
         // A prose budget measured on other canvases (`prose.families`) is held on those too, at the budget.
         const budgeted = m.venueCapacity?.byWords || m.venueCapacity?.prose || m.venueCapacity?.lines;
         const fams = budgeted && !ALL_FAMILIES ? FAMILY_LIST.filter((f) => f === 'wide' || m.venueCapacity?.prose?.families?.[f]) : FAMILY_LIST;
@@ -323,7 +323,7 @@ async function main() {
       if (!byComp.has(k)) byComp.set(k, []);
       byComp.get(k).push(f);
     }
-    console.log(`venue conformance: ${manifests.length} components, ${failures.length} failing row(s) in ${byComp.size} component/variant(s)\n`);
+    console.log(`venue conformance: ${manifests.length} layouts, ${failures.length} failing row(s) in ${byComp.size} component/variant(s)\n`);
     for (const [k, rows] of byComp) {
       console.log(k);
       for (const r of rows) console.log(`  ${r.family.padEnd(7)}${r.venue.padEnd(11)}${r.check}${known(r) ? ' (known)' : ''}  ${r.detail}`);

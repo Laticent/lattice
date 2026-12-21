@@ -13,7 +13,7 @@ source: https://github.com/Laticent/lattice/pull/3953
 
 ```text
   P2 · [no ticket] make the slide scoper respect quoted strings in selectors
-       why now   — building PR 3953, a component rule keyed on ol[style*="offset:1;"] took the
+       why now   — building PR 3953, a layout rule keyed on ol[style*="offset:1;"] took the
                    REST of the sheet down in renders: every rule after it stopped applying. The
                    scoper (lib/engine/css.js) splits or rewrites on the `:` / `;` inside the
                    quoted attribute value. 3953 keyed on [start="N"] instead, so nothing ships

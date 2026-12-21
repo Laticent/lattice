@@ -99,7 +99,7 @@ function loadedAuthoring(): AuthoringDoor {
 }
 // The canon's size in tokens, for the readout before the lint core lands (measured 2026-11-27 with
 // estTokens: DECK_CANON 1024, DECK_CANON_SHORT 283; mastro.test.ts holds these to the real text).
-export const CANON_TOKENS_EST = { cloud: 1024, short: 283 };
+export const CANON_TOKENS_EST = { cloud: 1022, short: 281 };
 
 export function deckSystem(generation: string): string {
 	const { deckCanon } = loadedAuthoring();
@@ -906,7 +906,7 @@ export function parseFinishReply(reply: string | Record<string, unknown>): { rec
 // deterministic-code-disposes shape (engineering/decisions/2026-06-29-ai-
 // component-generation.md): dedup-first → model proposes {manifest, css,
 // skeleton} grounded in the knowledge file → coerce + safe-fix → the gate
-// disposes. The gate is the SAME one the Component tab runs live, so a draft the
+// disposes. The gate is the SAME one the Layout tab runs live, so a draft the
 // bridge returns and the editor re-checks always agree.
 export type LayoutSimilar = { name: string; bucket: string; description: string; score: number };
 export type LayoutFinding = { level: string; rule: string; line?: number; message: string };
@@ -962,7 +962,7 @@ const FILLER = new Set(['and', 'the', 'for', 'with', 'our', 'from', 'into', 'tha
 
 /**
  * Dedup ranking (§5), best signal first: (1) bge-small EMBEDDINGS — embed the
- * request + each component's docstring and cosine-rank (the real semantic signal);
+ * request + each layout's docstring and cosine-rank (the real semantic signal);
  * (2) the shipped MiniSearch lexical path when the embedder is unavailable
  * (Safari/mobile/no-CDN/model-off); (3) the pure `rankSimilar` token-overlap as a
  * final floor. Returns the top `limit` near neighbors. Never throws.
@@ -1153,9 +1153,9 @@ async function gateDraft(coerced: CoercedLayout): Promise<{ draft: LayoutDraft; 
 }
 
 /**
- * Generate a local component from a "describe a component" prompt. The model
+ * Generate a local layout from a "describe a component" prompt. The model
  * PROPOSES a manifest + scoped CSS + skeleton grounded in the knowledge file; the
- * deterministic gate disposes. `catalog` (the shipped + local component set) feeds
+ * deterministic gate disposes. `catalog` (the shipped + local layout set) feeds
  * the dedup pass — near neighbors are surfaced so the user reuses rather than
  * duplicates, and threaded to the model as reuse hints. Honest like the deck
  * bridges: `offline` with no model, `blocked` at the budget cap, `declined` when
@@ -1427,7 +1427,7 @@ export type ChatGrounding = {
 	focus?: () => ChatFocus | null;
 	/** Lint + review + the plugins' checks over ANY source — the chat agent's `check_deck` tool runs it
 	 *  over its draft, so an edit is checked before the author sees it. The host supplies it
-	 *  because only the host holds the lint vocabulary and the author's local components. */
+	 *  because only the host holds the lint vocabulary and the author's local layouts. */
 	check?: (source: string) => Promise<DeckCheck>;
 	/** What a real render of a draft needs — the agent's fit check (draft-fit.ts). Plain data,
 	 *  not a callback: the render path is imported by the LAZY chat agent, never by the shell,

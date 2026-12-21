@@ -37,7 +37,7 @@ describe('autocomplete ⇄ engine parity', () => {
 	const manifests = loadAll();
 	const vocab = buildVocab();
 
-	// Every token the editor would OFFER as a modifier: a component's own
+	// Every token the editor would OFFER as a modifier: a layout's own
 	// `variants` + its scoped `familyModifiers` + the universal set — exactly the
 	// inputs to modifierOptions() in the editor.
 	const offered = new Set([...vocab.universalModifiers]);
@@ -51,11 +51,11 @@ describe('autocomplete ⇄ engine parity', () => {
 		assert.deepEqual(rejected, [], `completion offers tokens the linter would flag: ${rejected.join(', ')}`);
 	});
 
-	test('2. no orphan family tokens (every family token is offered on ≥1 component)', () => {
+	test('2. no orphan family tokens (every family token is offered on ≥1 layout)', () => {
 		const offeredFamily = new Set();
 		for (const m of manifests) for (const f of familyModifiersFor(m)) offeredFamily.add(f);
 		const orphans = FAMILY_MODIFIER_TOKENS.filter((t) => !offeredFamily.has(t)).sort();
-		assert.deepEqual(orphans, [], `family tokens accepted by lint but offered on no component: ${orphans.join(', ')}`);
+		assert.deepEqual(orphans, [], `family tokens accepted by lint but offered on no layout: ${orphans.join(', ')}`);
 	});
 
 	test('3. data-source parity: manifest dataCompletion flags == editor registry', async () => {

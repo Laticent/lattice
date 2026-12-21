@@ -136,7 +136,7 @@ x-axis (months, quarters, steps). Natural home for time series.
 
 ### 3. `xychart` — two numeric axes (scatter / bubble)
 
-New component, but its kernel is **quadrant's scale/plot core** — reused, not
+New layout, but its kernel is **quadrant's scale/plot core** — reused, not
 re-implemented (HARD RULE #1). `xychart` is quadrant *without* the 2×2 fill and
 corner labels: bare axes, gridlines, dots. The clean split from `linechart`:
 **`linechart` has a categorical x; `xychart` has a numeric x** (both axes

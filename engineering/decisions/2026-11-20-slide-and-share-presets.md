@@ -1,6 +1,6 @@
 ---
 status: proposed
-summary: The deck-look preset works because it turns about ten dials into one choice among four pictures. Two more Studio surfaces have the same problem at a larger scale. The slide panel has about 40 controls, and the Share sheet asks for a format and then a different options sheet per format. This note proposes slide LOOKS (Standard, Spotlight, Contrast), named in the slide's class line and expanded in the shared kernel the way `preset:` is, and Share PURPOSES (Send for review, Hand out, Keep editing in PowerPoint, Post online, Print handout) that pick the format and its switches. A prototype built on real engine renders shows that Spotlight and Contrast read clearly at tile size, and that Clean barely differs from Standard. The owner chose, in one round: a `look-*` class token the shared kernel expands; three looks (Standard, Spotlight, Contrast) with Clean kept as today's switch; Share purpose-first with format as the escape hatch; slide looks built first.
+summary: The theme works because it turns about ten dials into one choice among four pictures. Two more Studio surfaces have the same problem at a larger scale. The slide panel has about 40 controls, and the Share sheet asks for a format and then a different options sheet per format. This note proposes slide LOOKS (Standard, Spotlight, Contrast), named in the slide's class line and expanded in the shared kernel the way `preset:` is, and Share PURPOSES (Send for review, Hand out, Keep editing in PowerPoint, Post online, Print handout) that pick the format and its switches. A prototype built on real engine renders shows that Spotlight and Contrast read clearly at tile size, and that Clean barely differs from Standard. The owner chose, in one round: a `look-*` class token the shared kernel expands; three looks (Standard, Spotlight, Contrast) with Clean kept as today's switch; Share purpose-first with format as the escape hatch; slide looks built first.
 companion:
   - ./2026-09-26-deck-presets-and-settings-tiers.md
   - ./2026-07-03-slide-context-editor.md
@@ -33,23 +33,23 @@ know that means accent title, card rails, a glow and one size up.
 
 ## 2. The pattern being copied
 
-The deck preset (`lib/core/resolve-theme.js`, table in `lib/core/front-matter-key.js`) has
+The theme (`lib/core/resolve-theme.js`, table in `lib/core/front-matter-key.js`) has
 four properties, and every new preset surface should keep all four:
 
 1. **A few options that look clearly different.** Three to five, each with something big.
-   Round two of the deck presets failed this test first (§7 of the 2026-09-26 note).
+   Round two of the themes failed this test first (§7 of the 2026-09-26 note).
 2. **Named in the source.** The deck says `theme: editorial`, so it remembers its look, and the
    CLI renders the same thing as the Studio (HARD RULE #1).
 3. **The dials become overrides.** Picking a value equal to the preset's own clears the key;
    the panel says "Editorial · 2 changes" with a Reset.
-4. **Live previews in the deck's own theme.** The picker shows the result, not a description.
+4. **Live previews in the deck's own palette.** The picker shows the result, not a description.
 
 ## 3. Slide looks
 
 ### 3.1 The candidates, rendered
 
 Two 8-slide decks (two layouts, `cards-grid` and `big-number`, under four looks, under the
-`classic` and `editorial` deck presets, theme `indaco`) were rendered through the CLI. The
+`classic` and `editorial` themes, palette `indaco`) were rendered through the CLI. The
 token sets below are the second round. The first round's Spotlight (`accent spectrum-solid
 rule-accent tint-spotlight scale-l`) changed only the title color and a faint glow, and read as
 Standard at tile size; card rails and an eyebrow bar fixed it.
@@ -62,14 +62,14 @@ Standard at tile size; card rails and an eyebrow bar fixed it.
 | Clean | `silent no-spectrum no-finish no-treatment flat no-heading-rule` | No bar, footer, page number, backdrop or heading rule | **No.** On a cards or number slide it differs from Standard by the footer line and a hairline rule |
 
 The prototype (a clickable page on the real renders; regenerate the renders with the
-script under "Reproduce" below) lets the owner switch deck preset, slide layout and look.
+script under "Reproduce" below) lets the owner switch theme, slide layout and look.
 
-### 3.2 Rules that keep slide looks from fighting deck presets
+### 3.2 Rules that keep slide looks from fighting themes
 
-- **Order of precedence:** the deck preset, then the slide look, then any dial the slide sets by
-  hand. A dial always wins, as with deck presets.
+- **Order of precedence:** the theme, then the slide look, then any dial the slide sets by
+  hand. A dial always wins, as with themes.
 - **A slide look changes EMPHASIS, never IDENTITY.** It never sets headline alignment,
-  typography set, theme or finish choice. Those belong to the deck, and an Editorial deck
+  typography set, palette or finish choice. Those belong to the deck, and an Editorial deck
   must stay left-aligned on a Spotlight slide. In the render, Editorial's ledger rail and
   left alignment survive every look. Clean removes the finish (`no-finish`) rather than
   choosing a different one, which is still within this rule.
@@ -104,7 +104,7 @@ script under "Reproduce" below) lets the owner switch deck preset, slide layout 
 The slide panel's Basic tier becomes: **Look** (the 2×2 or 1×3 tiles, live, on the author's
 own slide), the look's one-line blurb, the status line ("Spotlight · 1 change · Reset"),
 Canvas, Type scale, Clean slide, and the note. Advanced keeps every dial as today. Live
-tiles reuse the preview pool the deck preset tiles use (`settings-dock.tsx` explains why the
+tiles reuse the preview pool the theme tiles use (`settings-dock.tsx` explains why the
 pool must outlive the panel on WebKit); a slide panel must not add a second pool.
 
 ## 4. Share purposes

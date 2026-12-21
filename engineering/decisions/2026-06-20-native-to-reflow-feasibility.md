@@ -1,6 +1,6 @@
 ---
 status: proposed
-summary: Feasibility study for converting the 25 `native` components to box-local `reflow` for portrait/tall boxes. Verdict — highly feasible and mostly cheap, BUT "lots of layouts are native" is partly a misframing: 8 of 25 are correctly native (centred single-column — reflow is a literal no-op), ~13 are cheap descendant-collapse reflows that copy the proven §12 sweep recipe (no export sign-off needed), 2 are wide tables needing a markup restructure, 1 (split-panel) already flips via `data-orientation` but the `@container` migration is the known §11 section-element blocker, and 1 (compare-table) flagged as a possible landscape-only reclassification. Two contract findings flagged for the maintainer; resolved 2026-06-20 — split-panel reclassified `reflow`, compare-table render-verified and reclassified landscape-only. **Part II (v2)** lifts the question one layer — from "are the components reflow-capable?" to "what does an end-to-end responsive *viewing* experience for the reader (the emailed-link-on-a-phone persona) require?" — and finds the responsive runtime is ~80% already built (the runtime already re-derives orientation from *measured* aspect on every resize); the missing pieces are a fluid-box viewer mode, a content-autofit actuator on the existing overflow watcher (with a legibility floor), and — now in scope — engine-owned re-pagination, which the capacity model already anticipates (`escalateTo: "split across slides"`).
+summary: Feasibility study for converting the 25 `native` layouts to box-local `reflow` for portrait/tall boxes. Verdict — highly feasible and mostly cheap, BUT "lots of layouts are native" is partly a misframing: 8 of 25 are correctly native (centred single-column — reflow is a literal no-op), ~13 are cheap descendant-collapse reflows that copy the proven §12 sweep recipe (no export sign-off needed), 2 are wide tables needing a markup restructure, 1 (split-panel) already flips via `data-orientation` but the `@container` migration is the known §11 section-element blocker, and 1 (compare-table) flagged as a possible landscape-only reclassification. Two contract findings flagged for the maintainer; resolved 2026-06-20 — split-panel reclassified `reflow`, compare-table render-verified and reclassified landscape-only. **Part II (v2)** lifts the question one layer — from "are the layouts reflow-capable?" to "what does an end-to-end responsive *viewing* experience for the reader (the emailed-link-on-a-phone persona) require?" — and finds the responsive runtime is ~80% already built (the runtime already re-derives orientation from *measured* aspect on every resize); the missing pieces are a fluid-box viewer mode, a content-autofit actuator on the existing overflow watcher (with a legibility floor), and — now in scope — engine-owned re-pagination, which the capacity model already anticipates (`escalateTo: "split across slides"`).
 version: 2
 supersedes: none
 builds-on: 2026-06-20-adaptive-manifest-contract.md, 2026-06-18-component-adaptive-sizing.md, 2026-06-16-orientation-in-the-form-model.md
@@ -13,18 +13,18 @@ builds-on: 2026-06-20-adaptive-manifest-contract.md, 2026-06-18-component-adapti
 
 The worry: *"we have lots of layouts/components that are native instead of
 reflow."* The adaptive-manifest contract (`2026-06-20-adaptive-manifest-contract.md`)
-classified all 52 components — **25 reflow / 25 native / 2 single-orientation** —
-and explicitly parked "reflow IMPLEMENTATION for components that still need it"
+classified all 52 layouts — **25 reflow / 25 native / 2 single-orientation** —
+and explicitly parked "reflow IMPLEMENTATION for layouts that still need it"
 as a tracked follow-up. This note IS that follow-up's feasibility pass: for each
-of the 25 `native` components, *would* a portrait/tall structural reflow help,
+of the 25 `native` layouts, *would* a portrait/tall structural reflow help,
 and *what would it cost*?
 
 > **Two layers, two parts.** **Part I** (below, unchanged) answers the
-> *component* question: are the layouts structurally reflow-*capable*? **Part II**
+> *layout* question: are the layouts structurally reflow-*capable*? **Part II**
 > (appended v2) answers the *capability* question that motivated it — what an
 > end-to-end responsive **viewing** experience for the reader requires (fluid-box
 > reflow, content autofit, and engine-owned re-pagination). Part II **stands on**
-> Part I (a responsive viewer is only as good as the components it reflows) but
+> Part I (a responsive viewer is only as good as the layouts it reflows) but
 > deliberately steps past Part I's "structure axis only" scope: it also touches
 > scale (autofit) and slide count (re-pagination). Read Part I for the cheap,
 > shippable backlog; read Part II for the bigger capability and its phasing.
@@ -43,7 +43,7 @@ Splitting the 25 by what conversion actually buys:
 | **C — section-element axis flip** | 1 | `split-panel` flips the **section's own** flex axis; `@container` can't restyle its own container element (§11) — already works via `data-orientation` | blocked on §11/§12; **already functional**, just not via the gated mechanism |
 | **Reclassify** | 1 | `compare-table` — a wide ledger whose read-across is load-bearing; likely **landscape-only**, not a reflow target at all | a one-field manifest fix + lint entry |
 
-So the **real reflow backlog is ~13 cheap + 2 moderate = 15 components**, not 25.
+So the **real reflow backlog is ~13 cheap + 2 moderate = 15 layouts**, not 25.
 Of those, **zero require the export-sign-off scale anchor** — that gate
 (`--_sec-1cqi` px stamp, §11) is only for the *nested-cell* capability, which is
 orthogonal to full-slide portrait reflow.
@@ -55,13 +55,13 @@ empirically. This study just sorts the 25 against them:
 
 1. **Descendant collapse is the proven, cheap path.** A `@container lattice
    (aspect-ratio <= X)` block restyles **descendants** of the section (a `> ul`,
-   `> ol`, a grid `> li`). The §12 sweep shipped this for 10 components
+   `> ol`, a grid `> li`). The §12 sweep shipped this for 10 layouts
    (`kpi`, `list`, `matrix-2x2`, `cards-grid`, `split-compare`, then `pricing`,
    `verdict-grid`, `stats`, `cards-stack`, `content`) by **mirroring each
-   component's existing layout into a family query at matched specificity** (the
+   layout's existing layout into a family query at matched specificity** (the
    doubled-class `section.X.X > …` reaches the `(0,2,N)` the old
    `[data-orientation]` attribute had). Landscape stays **byte-identical** (the
-   query is inert above 1.05 aspect). Every Tier-A component below is the same
+   query is inert above 1.05 aspect). Every Tier-A layout below is the same
    move.
 2. **A `@container` rule cannot restyle its own container element** (§11). So a
    layout that flips the **section's own** axis (`section.X { flex-direction }`)
@@ -78,13 +78,13 @@ empirically. This study just sorts the 25 against them:
    *section* (already a `lattice` container) and needs none of that. Don't let
    that gate block this work.
 
-## Per-component classification (all 25, render-readable evidence)
+## Per-layout classification (all 25, render-readable evidence)
 
-Verified by reading each component's `*.styles.css` (+ manifest/docs for markup).
+Verified by reading each layout's `*.styles.css` (+ manifest/docs for markup).
 
 ### Tier 0 — correctly native (leave as `native`; reflow is a no-op) — 8
 
-| component | bucket | why no reflow helps |
+| layout | bucket | why no reflow helps |
 |---|---|---|
 | `title` | anchor | centred `h1` + rule + subtitle; `justify/align: center` |
 | `closing` | anchor | centred `h2` + `p` |
@@ -105,7 +105,7 @@ Each has a multi-column grid/flex on **descendants**; the portrait win is a
 1-column collapse at matched specificity. None touches the section element's own
 axis. Listed with the structure that collapses:
 
-| component | bucket | descendant structure → collapse |
+| layout | bucket | descendant structure → collapse |
 |---|---|---|
 | `statute-stack` | legal | `> ul > li` `repeat(3, 1fr)` 3-col cards → 1-col (variants already collapse — design clearly anticipated it) |
 | `authority-chain` | legal | `> ol > li` `grid-template-columns: 14cqi 1fr` tier-label + body → stack |
@@ -128,11 +128,11 @@ axis. Listed with the structure that collapses:
   feasibility one — flag in review, don't silently override an explicit class.
 - `math` is **variant-scoped**: convert the 2-col variants, leave the
   already-vertical and the table/multicol ones. Declare `adapt.mode: reflow` once
-  any variant reflows (the mode is per-component).
+  any variant reflows (the mode is per-layout).
 
 ### Tier B — wide table; needs restructure or scale-only — 2
 
-| component | bucket | why it's not a CSS mirror |
+| layout | bucket | why it's not a CSS mirror |
 |---|---|---|
 | `glossary` | inventory | renders a 2-col term/definition `<table>`; clean portrait wants term-over-definition, which is a table→`<dl>`/card markup change (or accept the scaled 2-col, which is tolerable for 2 narrow columns) |
 | `obligation-matrix` | legal | semantic `<table>` (obligation × state markers); a 1-col collapse loses read-across — portrait reflow needs a transform that re-emits rows as cards. Scale-only is acceptable today |
@@ -142,14 +142,14 @@ priority than Tier A.
 
 ### Tier C — section-element axis flip (the §11 blocker) — 1
 
-| component | bucket | status |
+| layout | bucket | status |
 |---|---|---|
 | `split-panel` | statement | **Already reflows in portrait** via `section.split-panel[data-orientation="portrait"] { flex-direction: column }` (lines 109–110). It flips the *section's own* axis, so it cannot move to `@container` without putting the row/column flex on a descendant wrapper (markup change) — §12 deferred it for exactly this reason. **It works today**; migrating the *mechanism* is the only open item, and it's the known blocker, not new work |
 
 ## Two contract findings (for the maintainer)
 
 The study surfaced two places where the shipped `adapt.mode` declaration is
-arguably out of step with the component's behaviour. Both are one-field fixes;
+arguably out of step with the layout's behaviour. Both are one-field fixes;
 flagging rather than changing, since they're judgment calls the contract says are
 backed by "honest declaration + code review," not the static gate.
 
@@ -228,7 +228,7 @@ gate it.
 
 # Part II — the responsive *viewing* capability (v2)
 
-Part I asks whether the components are reflow-*capable*. This part asks the
+Part I asks whether the layouts are reflow-*capable*. This part asks the
 layer-up question that prompted it: **what does an end-to-end responsive viewing
 experience for the reader actually require, and is it feasible?** It surfaced
 while working through *who portrait is for* — so it starts there.
@@ -288,7 +288,7 @@ aspect**, so `offsetWidth/offsetHeight` always reports the authored aspect no
 matter the device. *Unpin the box and the existing machinery does the rest.*
 
 A precision nuance that ties straight back to Part I's tiers: a fluid box gives
-**Tier-A `@container` components the full four-family resolution**
+**Tier-A `@container` layouts the full four-family resolution**
 (`wide/square/tall/strip`, `lib/adaptive/families.js`) for free, because their
 queries read the box aspect. The **Tier-C `[data-orientation]` holdouts**
 (`split-panel`, `citation-card`) ride the runtime's coarser three-bucket stamp
@@ -302,7 +302,7 @@ capability.
 aspect (e.g. `100dvw × 100dvh`, or fit-width with natural height) instead of the
 locked `size: W H` box. **Free on arrival:** `stampOrientation` flips a
 phone-narrow section to portrait, the portrait canvas-scale applies, cqi type
-re-fits, and every Tier-A `@container` component restyles to its tall/strip
+re-fits, and every Tier-A `@container` layout restyles to its tall/strip
 family. **Cost:** (a) the fluid-box mode itself (CSS + the viewer entry point);
 (b) finishing the Part-I Tier-A backlog so *every* bucket reflows cleanly, and
 migrating the Tier-C holdouts off the coarse stamp for four-family fidelity.
@@ -333,15 +333,15 @@ already anticipates it:** `adapt.capacity` declares both the trigger and the
 intent — e.g. `cards-stack` ships
 `"capacity": { …, "hard": 4, "escalateTo": ["list-tabular", "split across slides"] }`.
 The *when* (count > hard) and the *what* ("split across slides") are already
-authored per component. The missing pieces:
+authored per layout. The missing pieces:
 
 1. **A shared partition kernel (HARD RULE #1).** A pure
-   `(content, per-component split-policy, target geometry) → slide partition`
+   `(content, per-layout split-policy, target geometry) → slide partition`
    function in the shared kernel (`lib/core`/`lib/transformers`), consumed by
    **both** the build-time exporter (deterministic page counts) **and** the
    runtime viewer (client-side) — one source of truth, never two
    implementations.
-2. **Per-component split policy.** Where a component may break: a list/stack
+2. **Per-layout split policy.** Where a layout may break: a list/stack
    splits *between items*; an atomic card, a 2×2 matrix, or a read-across
    `<table>` does **not** — it escalates via autofit or the manifest's other
    `escalateTo` (`list-tabular`), never mid-figure. Keyed on the existing
@@ -369,7 +369,7 @@ Each phase is one branch → one PR (HARD #17), gated by the same `families.test
 + `checkAdaptDeclarations` machinery, with landscape held byte-identical.
 
 - **P0 — fluid-box viewer mode** + finish the Part-I Tier-A backlog. Unlocks
-  reflow for every `@container` component *for free* once the box is fluid; the
+  reflow for every `@container` layout *for free* once the box is fluid; the
   single highest-leverage step.
 - **P1 — autofit actuator + legibility floor** on the existing overflow watcher.
   Small, self-contained, immediately protects Persona 2 from clipping.

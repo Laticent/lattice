@@ -210,7 +210,7 @@ describe('the reader SEES the content-clipped pill (real export, computed style)
     //
     // `bottom: 0` is a different berth from that one, and the difference is the entire
     // safety argument: the footer sits at `bottom: var(--frame-inset-y)`, so the strip
-    // below it is frame margin no component writes into. That is a GEOMETRIC claim about
+    // below it is frame margin no layout writes into. That is a GEOMETRIC claim about
     // two boxes, so it is asserted geometrically rather than trusted to a comment.
     //
     // The fixture cuts content in the BODY (an ellipsed `<strong>`) as well as carrying an

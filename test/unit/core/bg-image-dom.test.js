@@ -1,5 +1,5 @@
 /**
- * Unit: the image component's text panel on a LIVE DOM
+ * Unit: the image layout's text panel on a LIVE DOM
  * (lib/core/bg-image.js `wrapImageTextToDom`).
  *
  * IT DOES NOT TEST PARITY WITH THE HTML PASS, though this docblock claimed it did

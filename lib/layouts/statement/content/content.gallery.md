@@ -94,7 +94,7 @@ A heading that makes one claim, then a paragraph or short list that delivers it.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `quote` — the prose IS a quote — let the quotation chrome carry it
 - `big-number` — the prose IS a metric — let the number carry it

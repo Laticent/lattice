@@ -30,7 +30,7 @@ function deckFiles(): string[] {
 		if (!fs.existsSync(abs)) continue;
 		for (const f of fs.readdirSync(abs)) if (re.test(f)) out.push(path.join(abs, f));
 	}
-	// Every component's gallery, beside its manifest: lib/layouts/<bucket>/<name>/, or the plugin
+	// Every layout's gallery, beside its manifest: lib/layouts/<bucket>/<name>/, or the plugin
 	// kind's folder (the chart kinds live in lib/plugins/chart-family/kinds/<name>/).
 	for (const m of loadAll()) {
 		const g = path.join(layoutDir(m), `${m.name}.gallery.md`);

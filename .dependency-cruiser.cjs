@@ -39,10 +39,10 @@ module.exports = {
       name: 'component-no-cross-bucket-reach',
       severity: 'error',
       comment:
-        "A component may reach its OWN bucket's underscore-prefixed shared kernel " +
+        "A layout may reach its OWN bucket's underscore-prefixed shared kernel " +
         '(e.g. `_qr-card`, `_chart-family` — sanctioned shared infra colocated with the ' +
         'bucket it serves, see design/design-system.md), lib/core primitives, or ' +
-        "lib/transformers — never another bucket's NAMED component directly. " +
+        "lib/transformers — never another bucket's NAMED layout directly. " +
         '(Underscore-prefixed targets are exempt from this rule in either direction, ' +
         'same-bucket or cross-bucket, since they are the sanctioned shared-kernel escape hatch.)',
       from: { path: `^lib/layouts/${bucketGroup}/(?!_)[^/]+/` },
@@ -55,10 +55,10 @@ module.exports = {
       name: 'core-no-component-imports',
       severity: 'error',
       comment:
-        'lib/core holds structural primitives that any component opts into (split-panels, ' +
-        'resolve-palette, …) — component-agnostic by design (engineering/architecture.md). ' +
+        'lib/core holds structural primitives that any layout opts into (split-panels, ' +
+        'resolve-palette, …) — layout-agnostic by design (engineering/architecture.md). ' +
         'A core module importing FROM lib/layouts would invert that direction and couple ' +
-        'a primitive to one component.',
+        'a primitive to one layout.',
       from: { path: '^lib/core/' },
       to: { path: '^lib/layouts/' },
     },
@@ -67,7 +67,7 @@ module.exports = {
       severity: 'warn',
       comment:
         'lib/transformers/ is the registry/adapter layer that wires kernels into the render ' +
-        'paths (engineering/architecture.md: "kernel co-located with its component or in ' +
+        'paths (engineering/architecture.md: "kernel co-located with its layout or in ' +
         'lib/core/; adapter in lib/transformers/"). A kernel (lib/core or lib/layouts) ' +
         'importing FROM lib/transformers would invert that wiring.',
       from: { path: '^lib/(core|layouts)/' },

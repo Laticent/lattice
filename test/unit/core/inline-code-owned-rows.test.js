@@ -1,5 +1,5 @@
 /**
- * A COMPONENT THAT OWNS ITS LIST ROWS' SPANS GETS THEM — on the engine, on the runtime, and in lint.
+ * A LAYOUT THAT OWNS ITS LIST ROWS' SPANS GETS THEM — on the engine, on the runtime, and in lint.
  *
  * Decision 3 of the Segno note: where a span sits decides what it means. A flowchart style
  * record (`{diamond, c2}`) is also a valid pill, and the slide-wide pill pass used to reach it
@@ -7,7 +7,7 @@
  * "Triage diamond". The flowchart manifest's `style` slot declares `sits: "list-rows"`, and
  * lib/core/resolve-inline-code.js turns that into the one gate all three readers apply.
  *
- * EVERY ARM CARRIES ITS CONTROL: the same span on a slide whose component does not own its rows
+ * EVERY ARM CARRIES ITS CONTROL: the same span on a slide whose layout does not own its rows
  * still becomes a pill, so each arm measures the gate rather than an empty document.
  */
 
@@ -27,7 +27,7 @@ const { bootRuntime } = require('../../helpers/runtime-boot');
 const deck = (cls, body) => ['---', 'palette: indaco', '---', '', `<!-- @meta{class=${cls}} -->`, '', body].join('\n');
 const render = (md) => new JSDOM(latticeEngine.createEngine().render(md).html).window.document;
 
-test('the owners come from the manifests: the two graph charts and hub-spoke, and only components that declare it', () => {
+test('the owners come from the manifests: the two graph charts and hub-spoke, and only layouts that declare it', () => {
   // hub-spoke joined for its icon record (`{icon=…}`, the inline-icons note § 14).
   assert.deepEqual([...LIST_ROW_OWNERS].sort(), ['flowchart', 'hub-spoke', 'state-chart']);
   assert.equal(ownsListRows(['flowchart', 'lr']), true);
@@ -64,7 +64,7 @@ test('engine: a flowchart row keeps its style record; a pill elsewhere on the sl
   assert.ok(![...doc.querySelectorAll('[data-shape]')].some((n) => /diamond/i.test(n.textContent)),
     'no shape is named after the style word');
   assert.equal(doc.querySelectorAll('.lat-pill').length, 1, 'the eyebrow pill, not on a row, still draws');
-  // Control: the same row on a slide whose component does not own its rows becomes a pill.
+  // Control: the same row on a slide whose layout does not own its rows becomes a pill.
   const ctl = render(deck('list', '## List.\n\n- Triage `{diamond, c2}`'));
   assert.equal(ctl.querySelectorAll('li .lat-pill').length, 1);
 });

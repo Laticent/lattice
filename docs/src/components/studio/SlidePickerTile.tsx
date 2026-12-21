@@ -6,7 +6,7 @@ import { PooledThumbFace } from './preview-pool';
 import type { VariantAxis } from './slide-variants';
 import type { PickerView } from './studio-store';
 
-/** A slide the gallery can insert: a catalog component, a saved local component, or
+/** A slide the gallery can insert: a catalog layout, a saved local layout, or
  *  the synthetic Blank tile. A superset of the editor's completion shape, so it also
  *  feeds `Editor.completionLayouts`. */
 export type PickerItem = {
@@ -18,7 +18,7 @@ export type PickerItem = {
 	bucket: string;
 	description: string;
 	skeleton: string;
-	/** Catalog facets (absent on local components). */
+	/** Catalog facets (absent on local layouts). */
 	purpose?: string;
 	frame?: string;
 	content?: string;
@@ -27,9 +27,9 @@ export type PickerItem = {
 	searchTerms?: string[];
 	/** Detail-rail prose: the lead line. */
 	lead?: string;
-	/** A local component's own CSS → preview `extraCss` so its tile renders STYLED. */
+	/** A local layout's own CSS → preview `extraCss` so its tile renders STYLED. */
 	css?: string;
-	/** The component's variant tokens (the alternate LOOKS it offers). Each is a child
+	/** The layout's variant tokens (the alternate LOOKS it offers). Each is a child
 	 *  of this component — insertable as skeleton + token. */
 	variants?: string[];
 	/** The component's own grouping of those variants (manifest `variantAxes`): which
@@ -94,7 +94,7 @@ function MatchLabel({ text }: { text: string }) {
 }
 
 /** The looks control — a real sibling of the insert button (never nested), revealing
- *  this component's variant looks. Highlights when a variant-term search matched some. */
+ *  this layout's variant looks. Highlights when a variant-term search matched some. */
 function LooksToggle({ name, looksCount, matchCount, isOpen, onToggle }: { name: string; looksCount: number; matchCount: number; isOpen: boolean; onToggle: () => void }) {
 	return (
 		<button

@@ -245,12 +245,12 @@ The model ported mechanically to the three kernels via the shared builder
 (`composeFigure` in radar; direct in map/quadrant) — each: build diagram inner →
 compute rows → `buildSvgLegend` → wrap diagram in `<g transform="translate(0
 dy)">` for vertical centring → one `<svg>`. The **non-obvious cost was figure
-sizing**, not the kernels: each component's grid-era CSS pinned the svg with a
+sizing**, not the kernels: each layout's grid-era CSS pinned the svg with a
 square `aspect-ratio` (radar `1/1`) or a `max-height`/`aspect-ratio:420/320`
 (quadrant) that **letterboxed the now-wider unit tiny**. Fix: a shared
 SVG-native sizing rule (height-bound `100cqh`, width follows the viewBox aspect)
-+ scoping each component's old cap to its non-rail variants. Lesson for any
-future SVG-native conversion: **audit the component's existing `aspect-ratio` /
++ scoping each layout's old cap to its non-rail variants. Lesson for any
+future SVG-native conversion: **audit the layout's existing `aspect-ratio` /
 `max-height` first** — the kernel is the easy part.
 
 **Leftover token ownership.** The `--chart-spine` / `--chart-spine-w` /
@@ -270,7 +270,7 @@ block.
 > fan-out. Only the stated reason was false.
 >
 > It was found by the `render` field's derivation (#1201), which measures what a
-> component actually draws and reported word-cloud as `hybrid` — prompting the
+> layout actually draws and reported word-cloud as `hybrid` — prompting the
 > question this paragraph had answered incorrectly. That is the argument for
 > deriving rather than asserting, made against this document.
 >

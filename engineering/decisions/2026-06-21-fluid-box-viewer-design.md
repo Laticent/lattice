@@ -35,7 +35,7 @@ session does not yet reach a real reader.
 
 ## 2. The insight — the machine is built and idle
 
-We spent this session making components **reflow** (collapse to a single column
+We spent this session making layouts **reflow** (collapse to a single column
 on a tall box) and recurating the **portrait type scale** to be phone-legible.
 And the runtime already does the live half of the job:
 
@@ -56,7 +56,7 @@ are not building responsiveness here — we are **unlocking** what already ships
 Add a **viewing mode** in which the slide's box is sized to the **viewport**
 instead of the authored shape. On a phone the box becomes portrait → the runtime
 notices → `data-orientation="portrait"` is stamped, the portrait canvas-scale and
-the recurated portrait type apply, and every Tier-A `@container` component
+the recurated portrait type apply, and every Tier-A `@container` layout
 restyles to its tall/strip family. All of that is *already written*; the box
 change is the trigger.
 

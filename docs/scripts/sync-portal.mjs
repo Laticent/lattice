@@ -1,4 +1,4 @@
-// Copy the generated plain-Markdown component reference into the site's
+// Copy the generated plain-Markdown layout reference into the site's
 // public/ dir so it ships as a static download at /lattice/layouts.md.
 // (The browsable, themable edition is the Astro component pages under
 // /lattice/components/ — built from the manifests at site-build time, not

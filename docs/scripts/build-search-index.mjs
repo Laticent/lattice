@@ -2,7 +2,7 @@
 // query (src/lib/docs-search.mjs holds the settings both sides share; CommandMenu.tsx is the menu).
 //
 // WHICH PAGES. Every built page that marks an element `data-pagefind-body`: Starlight's docs pages and our own
-// layouts (components, catalog hubs, Learn pages, Features, Comparison). scripts/check-search-index.mjs counts the
+// layouts (layouts, catalog hubs, Learn pages, Features, Comparison). scripts/check-search-index.mjs counts the
 // same pages and fails when the index holds fewer.
 //
 // WHAT TEXT. That element's text, less what is interface rather than content: md-twins.mjs's DROP list (scripts,

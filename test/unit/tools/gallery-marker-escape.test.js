@@ -42,7 +42,7 @@ describe('generated galleries — quoted state markers stay literal on a slide',
   });
 
   test('no generated gallery quotes an unescaped marker anywhere', () => {
-    // The census: a NEW component whose manifest quotes `[x]` in prose gets the same
+    // The census: a NEW layout whose manifest quotes `[x]` in prose gets the same
     // treatment for free. Without this the next one silently ships discs.
     const bad = [];
     const walk = (dir) => {
@@ -60,7 +60,7 @@ describe('generated galleries — quoted state markers stay literal on a slide',
         }
       }
     };
-    // Every component root, the plugins' kinds (the chart kinds) included.
+    // Every layout root, the plugins' kinds (the chart kinds) included.
     for (const root of layoutCorpusRoots(path.join(ROOT, 'lib', 'layouts'))) walk(root);
     assert.deepEqual(bad, [], `a generated gallery quotes a marker that will render as a disc:\n${bad.join('\n')}`);
   });

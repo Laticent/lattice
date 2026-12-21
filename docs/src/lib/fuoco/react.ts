@@ -1,4 +1,4 @@
-// React adapter for the focus hub: `useFocus(hub, select)` re-renders a component only when
+// React adapter for the focus hub: `useFocus(hub, select)` re-renders a layout only when
 // the value its selector picks out changes. A rail that selects the focused slide does not
 // re-render when the caret moves along a line; that re-render, across the whole Studio
 // shell and every rail button, was most of an arrow key's cost before Fuoco (decision note

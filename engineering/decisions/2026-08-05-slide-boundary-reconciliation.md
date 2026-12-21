@@ -205,7 +205,7 @@ Fixed by giving the walk its boundaries rather than letting it derive them: `chu
 (the full-source, front-matter-inclusive line-space spelling of `splitSlideChunks`) is now read by
 `splitTopLevel`'s line analog **and** by the class scan, so the pairing is structural. The scan also
 inherits the eight separator forms — on a deck using any of them, every slide after the first one
-was previously linted, scored and completed against the wrong component's rules.
+was previously linted, scored and completed against the wrong layout's rules.
 
 The module's stated reason for not calling the parser — that markdown-it roughly triples the browser
 authoring-core bundle — no longer holds: the cores reach markdown-it anyway through
@@ -321,7 +321,7 @@ real section and refused a working slide.
 `lint:deck` was the last authoring surface blind to `split: headings` (followup
 `2376-p2-lint-ignores-split-headings`). A `---` chunk holding `## A … ## B` is two rendered
 slides, and a `_class` written above `## B` belongs to the second. Lint read the chunk as one
-slide under that class, so it judged slide A's lines against slide B's component and missed
+slide under that class, so it judged slide A's lines against slide B's layout and missed
 slide B's own.
 
 **Rules read rendered slides, and findings keep chunk coordinates.** `lintTextWith`

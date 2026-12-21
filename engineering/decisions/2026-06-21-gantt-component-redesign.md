@@ -8,7 +8,7 @@ companion:
   - ../../lib/authoring/lint-core.js
 ---
 
-# Gantt component redesign — typed list, continuous time, validated tokens
+# Gantt layout redesign — typed list, continuous time, validated tokens
 
 **Date** 2026-06-21 · **Status** accepted · **Area** `lib/layouts/chart/gantt`,
 `lib/layouts/chart/_chart-family/chart-family.js`, `lib/authoring/lint-core.js`
@@ -31,7 +31,7 @@ holding it back:
 ## Decision
 
 Keep the **nested-list** authoring construct (least change for change-averse
-authors; consistent with every other Lattice list component) but make the
+authors; consistent with every other Lattice list layout) but make the
 inline-code tokens **typed and validated**, and upgrade the renderer from a
 discrete column grid to a **continuous time scale**.
 

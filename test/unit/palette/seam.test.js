@@ -1,10 +1,10 @@
 /**
- * The seam gate: every text ink a component writes is a pair the theme contract promises as text.
+ * The seam gate: every text ink a layout writes is a pair the theme contract promises as text.
  *
- * tools/check-seam.js classes every text rule in every component and plugin stylesheet against
+ * tools/check-seam.js classes every text rule in every layout and plugin stylesheet against
  * lib/palette/contract.js. A RATCHET: today's violations are frozen in seam.baseline.json; a new one
  * fails, and so does a frozen entry that no longer occurs. A ground the static read cannot see is
- * `ground-unknown`, never a pass: it goes to the component matrix as a rendered cell.
+ * `ground-unknown`, never a pass: it goes to the layout matrix as a rendered cell.
  *
  * The failing arms are the recorded escapes (engineering/decisions/2026-11-29-check-the-seam.md §4 and
  * §6, T2): each one's pre-fix CSS must be caught, or be named as reachable only by rendering. The CSS

@@ -127,7 +127,7 @@ A closed loop of 3-6 stages that returns to its start — for a process with no 
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `list-steps` — the process is linear — a real start and finish, not a loop
 - `timeline-list` — events fixed to dates rather than a repeating cycle

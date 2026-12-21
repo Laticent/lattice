@@ -83,7 +83,7 @@ export interface SlideTags {
 	exclude: Set<string>;
 }
 
-/** One component's classification, injected from the host catalog so the core stays repo-agnostic. */
+/** One layout's classification, injected from the host catalog so the core stays repo-agnostic. */
 export interface LayoutInfo {
 	bucket: string;
 	purpose: string;

@@ -1,4 +1,4 @@
 ---
 group: Lint & audit
 ---
-Gate: fail if any theme scorecard regresses.
+Gate: fail if any palette scorecard regresses.

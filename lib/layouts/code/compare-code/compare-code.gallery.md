@@ -193,7 +193,7 @@ return signals;
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `compare-prose` — the change is state, not code
 - `redline` — the comparison is prose-versus-prose

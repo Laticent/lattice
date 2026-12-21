@@ -71,7 +71,7 @@ const SANCTIONED_SUBJECT_DECKS = Object.freeze([
   {
     file: 'lib/layouts/legal/legal.gallery.md',
     rule: 'empty-section',
-    why: 'a component specimen gallery: its `divider light` is the gallery\'s lede, not a section, and the gallery has no section rail to mislead',
+    why: 'a layout specimen gallery: its `divider light` is the gallery\'s lede, not a section, and the gallery has no section rail to mislead',
   },
 ]);
 

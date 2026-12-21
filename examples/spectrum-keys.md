@@ -71,7 +71,7 @@ This slide adds `spectrum-hairline`, so its stripe drops to one pixel. It stays 
 ## The card stripe keeps its own three parts
 
 - Rainbow
-  - The theme's full ribbon, while the slide edge stays solid.
+  - The palette's full ribbon, while the slide edge stays solid.
 - Top
   - Moved to the top edge of each card.
 - Hairline

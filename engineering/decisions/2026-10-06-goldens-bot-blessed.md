@@ -16,7 +16,7 @@ summary: >
 
 # Goldens: bot-blessed on main, rendered (not committed) on pull requests
 
-**The owner asked:** every component already owns its markdown and its gallery PDF. Do we
+**The owner asked:** every layout already owns its markdown and its gallery PDF. Do we
 still need golden diffs at all, now that speed matters? The owner picked option A of four
 (A bot-blessed baselines, B render-don't-commit, C text snapshots, D no visual diff).
 
@@ -28,7 +28,7 @@ They carry three jobs, and only two of them still work.
 |---|---|---|
 | **Catch an unintended visual change** (the regression gate, `npm run regress`) | Nobody acts on it | **Dead in practice.** Report-only in `integration-nightly.yml`. It has reported 196 of ~350 goldens stale since it was turned on (`2026-08-24-golden-corpus-re-bless.md`). |
 | **Show a reviewer what a PR changed** (`tools/golden-diff.mjs`) | Every reviewer | **Works**, but only when the PR re-rendered and committed the affected PDFs |
-| **A PDF to open or link** (HARD RULE #9 demo decks, 61 component docs) | Reviewers, stakeholders, agents (HARD RULE #6) | **Works** |
+| **A PDF to open or link** (HARD RULE #9 demo decks, 61 layout docs) | Reviewers, stakeholders, agents (HARD RULE #6) | **Works** |
 
 What the committed-in-PR model costs:
 
@@ -165,7 +165,7 @@ PR's diff can affect":
 | The PR changes | Rendered |
 |---|---|
 | A deck's markdown | That deck |
-| `lib/layouts/<bucket>/<name>/**` | That component's gallery, plus its bucket gallery |
+| `lib/layouts/<bucket>/<name>/**` | That layout's gallery, plus its bucket gallery |
 | Anything shared (`lib/core`, `lib/base`, `lib/engine`, `palettes/`, the CSS build) | Every gallery. Decks wait for the nightly bless. |
 | Nothing render-relevant | Nothing |
 
@@ -225,12 +225,12 @@ current and 4 had drifted (`layout` and `rows`, worst page 0.08–0.27%).
 
 What that means per pull request:
 
-- **A PR that touches one component** renders 2 to 4 goldens: its gallery and its
+- **A PR that touches one layout** renders 2 to 4 goldens: its gallery and its
   bucket gallery, in both moods. That costs seconds, in line with `golden-diff`'s
   measured 272 ms per golden page.
 - **A PR that touches anything shared** would have to render every gallery, which at 27
   minutes is too slow for one job. So the PR job renders at most 40 goldens (bucket
-  galleries first, since each samples every component in its bucket), lists what it
+  galleries first, since each samples every layout in its bucket), lists what it
   left out, and leaves the rest to the nightly bless. **Measured on GitHub's runners**
   (PR #2570, job 112604518207): the full 40-render cap, plus base renders for the ones
   that differed from `main`, took 4m34s, and the whole job 6 minutes. That is shorter
@@ -246,7 +246,7 @@ lands inside a PR: the 478-file commit becomes the bot's job.
 
 ## 4. What this does not change
 
-- PDFs stay committed on `main`. The component docs links, HARD RULE #6 reads, the
+- PDFs stay committed on `main`. The layout docs links, HARD RULE #6 reads, the
   `dist-kits` publication and `PDF_OWNERSHIP` all keep working.
 - The invariant tier, the page-count assertions and the overflow nightly are untouched.
 - Text snapshots (option C) stay a possible ADDITION, as `2026-08-18` §8 recommends.
@@ -295,7 +295,7 @@ and the hook, because several things assumed every deck already had a committed 
   (`prCommitted` rows in `PDF_OWNERSHIP`) and matches `.pdf` in any case; `design/`
   demo decks render on their PR and can be committed by the bot; a new golden whose PDF
   was not published is not counted as shown.
-- **Left as a documented edge:** a new component flagged for the docs landing-page
+- **Left as a documented edge:** a new layout flagged for the docs landing-page
   showcase fails docs-build until its first bless, because the showcase image is cut from
   the gallery PDF. Set the flag in a follow-up PR (`design/skills/layout.md`).
 
@@ -349,9 +349,9 @@ What the week shows:
      40 goldens, logged no change and posted nothing. That matches the design, because
      `golden-affected` never renders a deck whose only change is a shared input. A night
      like this always needs a person.
-  4. *A first-time component gallery.* The collage gallery (#2635, #2658) was in neither
+  4. *A first-time layout gallery.* The collage gallery (#2635, #2658) was in neither
      PR's marker. Step 3 shows a PR's new DECK, but not its new gallery, so every new
-     component makes one night wait for a person.
+     layout makes one night wait for a person.
 - **`palettes/palette-audit.pdf` did not render the same way twice, and the cause is found.**
   It flipped between two states, unchanged or exactly 6.58% moved: two bless runs on `6592eaa`
   saw one each, and so did 10-10 and 10-11 on `3bea7eb`. Every page moved by about 4.5%, in
@@ -413,7 +413,7 @@ The anchor gallery reaches only 0.15%, inside the noise; #3095's own golden-diff
 | progress and timeline-list CSS | #2770 | `adaptive-sweep` 0.40% → 5.6% | 39 |
 | pills become a plugin | #2755 | `cover-paginate` 0% → 0.93% | every deck with a pill |
 | Mermaid pie legend size | #2761 | `typed-diagram-narration` 0% → 1.5% | 7 Mermaid pies |
-| deck logo finish | #2829 | `finish-backdrops` 0.16% → 8.9% | 11 decks with `logo:` |
+| deck logo finish | #2829 | `finish-showcase` 0.16% → 8.9% | 11 decks with `logo:` |
 | cycle connector as an SVG element | #2839 | `split-relationship` 0.10% → 30.0% | 9 cycles |
 | callouts split from the key | #2836 | `map` 0.07% → 4.5% | charts with callouts |
 | venue fixes (journey, matrix-grid, progress, contact, QR) | #2862 | `journey-stage-contrast` 0.19% → 4.9% | 46 |

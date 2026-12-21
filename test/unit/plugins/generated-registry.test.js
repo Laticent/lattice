@@ -41,7 +41,7 @@ describe('the generated registries on a multi-plugin tree', () => {
   let root;
   before(() => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-plugin-tree-'));
-    // What the build's component walk loads, and the host whose order the test compares against.
+    // What the build's layout walk loads, and the host whose order the test compares against.
     fs.cpSync(path.join(ROOT, 'lib/packages'), path.join(root, 'lib/packages'), { recursive: true });
     fs.cpSync(path.join(ROOT, 'lib/palette'), path.join(root, 'lib/palette'), { recursive: true });
     fs.mkdirSync(path.join(root, 'lib/layouts'), { recursive: true });

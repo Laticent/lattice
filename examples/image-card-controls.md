@@ -9,7 +9,7 @@ header: "Lattice · image card controls"
 
 ## The default card sits bottom left.
 
-Solid, medium, theme ink. Every control below changes one thing about it.
+Solid, medium, palette ink. Every control below changes one thing about it.
 
 ![A figure by a lake under a low sun](sample:photo-wide.jpg)
 

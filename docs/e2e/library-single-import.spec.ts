@@ -13,7 +13,7 @@ const require = createRequire(import.meta.url);
 const spine = require('../../lib/packages/index.js');
 const ROOT = path.resolve(import.meta.dirname, '../..');
 
-/** A repo component written by the spine as `probe-content` (a shipped name would import as -custom). */
+/** A repo layout written by the spine as `probe-content` (a shipped name would import as -custom). */
 async function probeZip(): Promise<Buffer> {
 	const dir = path.join(ROOT, 'lib/layouts/statement/content');
 	const files: Record<string, string> = {};

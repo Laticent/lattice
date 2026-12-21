@@ -141,7 +141,7 @@ Bars are spans, diamonds are moments, color is status, and tasks that run at the
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `roadmap` — phased grid of deliverables across workstreams without continuous spans
 - `kanban` — current state by stage rather than schedule by lane

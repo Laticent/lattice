@@ -295,7 +295,7 @@ If you plan to redistribute the kit itself, or ship a service built on it, read
 Bundled unmodified, under their own terms. Their licenses govern them, not the
 AGPL above.
 
-| Component | Files | License |
+| Layout | Files | License |
 |---|---|---|
 | Mermaid | \`mermaid-v11-min.js\` | MIT — Copyright (c) 2014-2022 Knut Sveidqvist |
 | Tabler Icons | \`lattice-plugin-icons.js\` (all but \`stream\` and \`gateway\`), and the six status marks (\`--mark-*\`) in \`lattice-min.css\` and \`lattice.css\` | MIT — Copyright (c) 2020-2026 Paweł Kuna |

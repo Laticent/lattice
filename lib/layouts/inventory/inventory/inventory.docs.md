@@ -49,7 +49,7 @@ Use for a small register of related items where each carries similar weight. Aut
 
 - **More than five items.** Past five rows at 16:9 the looks lose scannability (cards and timeline past four). Escalate to list-tabular or split across slides.
 - **Ordered steps.** If sequence carries meaning, use list-steps or `list principles`. inventory entries are parallel, of similar weight.
-- **An inline bold lead.** inventory reads the nested `- Lead` / `  - detail` shape that card-style components use. `- **Lead.** detail` on one line renders as one title run: bold is emphasis, never the entry name (`lattice lint --fix` rewrites it).
+- **An inline bold lead.** inventory reads the nested `- Lead` / `  - detail` shape that card-style layouts use. `- **Lead.** detail` on one line renders as one title run: bold is emphasis, never the entry name (`lattice lint --fix` rewrites it).
 - **Lopsided density.** Equalize the prose when one entry has three sentences and the rest have one — uneven density unbalances every look.
 
 ## Authoring
@@ -93,7 +93,7 @@ Use for a small register of related items where each carries similar weight. Aut
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `cards` — Cards
 
@@ -162,9 +162,9 @@ A magazine split with a sidebar takeaway.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`cards-grid`](../../inventory/cards-grid/cards-grid.docs.md) — you want a fixed cards grid with nested-bullet authoring
 - [`list-steps`](../../progression/list-steps/list-steps.docs.md) — the items carry an explicit sequence

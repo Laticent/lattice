@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 /**
- * calibrate-venue-prose — how many words does a one-block prose component's slot hold at each venue,
+ * calibrate-venue-prose — how many words does a one-block prose layout's slot hold at each venue,
  * on each canvas family?
  *
  * `venueCapacity.prose` states that budget for the wide canvas. This finds the same number for
  * `square`, `tall` and `strip` (the manifest's `venueCapacity.prose.families`), the way the wide row was
- * measured: write N words into the slot of the component's real slide (`venueProbe`), at each venue, and
+ * measured: write N words into the slot of the layout's real slide (`venueProbe`), at each venue, and
  * take the largest N before the page clips (the same V1/V2 test `check-venue-conformance` applies). A
- * register that holds more or less than the bare component (`venueCapacity.prose.variants`) gets its own row.
+ * register that holds more or less than the bare layout (`venueCapacity.prose.variants`) gets its own row.
  *
- * Usage: node tools/calibrate-venue-prose.js [component,...] [--families=square,tall,strip] [--max=160] [--write] [--json]
- * Default: every component with a `venueCapacity.prose`, a report. `--write` puts the rows in the manifests.
+ * Usage: node tools/calibrate-venue-prose.js [layout,...] [--families=square,tall,strip] [--max=160] [--write] [--json]
+ * Default: every layout with a `venueCapacity.prose`, a report. `--write` puts the rows in the manifests.
  */
 const fs = require('node:fs');
 const path = require('node:path');

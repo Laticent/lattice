@@ -258,7 +258,7 @@ describe('attachPreviewZoom — which gesture reaches which rule', () => {
 
 	it('a fresh handle announces its scale, so stale chrome cannot survive a remount', () => {
 		// React state outlives the handle wherever the surface remounts without the
-		// component unmounting (Present returns null while closed; the shell holder is
+		// layout unmounting (Present returns null while closed; the shell holder is
 		// a callback ref). A new controller that stayed silent left a badge claiming
 		// "246%" over a slide at fit — and clicking it did nothing.
 		const onZoom = vi.fn();

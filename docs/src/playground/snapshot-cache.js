@@ -129,7 +129,7 @@ export function stripPseudo(sel) {
 }
 
 // A PANE arm (`section lat-pane.x …`, lib/core/pane-css.js) can only match inside a pane. A
-// deck with panes composes one beside each component rule that reaches a pane. The probe below
+// deck with panes composes one beside each layout rule that reaches a pane. The probe below
 // keeps an arm it cannot evaluate, and stripping `:is(ul, ol)` leaves many probes invalid, so
 // without this a slide with no pane kept every pane arm and the Playground snapshot outgrew
 // MAX_UNITS (315K units measured; stored nothing). When the captured slide holds no `lat-pane`,

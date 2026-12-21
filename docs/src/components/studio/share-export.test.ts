@@ -166,7 +166,7 @@ describe('savedLooksNote (2026-11-16-markdown-export-is-the-source.md)', () => {
 	it('names each saved look the .md leaves out, and points at .lattice', async () => {
 		const { savedLooksNote } = await import('./share-export');
 		const note = savedLooksNote({ theme: 'brand', finish: true, components: ['mybox'] });
-		expect(note).toContain('the saved theme “brand”, a saved finish and the saved component “mybox”');
+		expect(note).toContain('the saved theme “brand”, a saved finish and the saved layout “mybox”');
 		expect(note).toContain('.lattice');
 	});
 });
@@ -179,7 +179,7 @@ describe('the code-package stamp an export writes (#3292)', () => {
 		const stamp = codePackagesStamp();
 		const nonce = /^\/\* lattice code packages ([0-9a-z]+): /.exec(stamp)?.[1] as string;
 		expect(nonce).toBeTruthy();
-		// The stamp rides after a Library component's CSS and a finish, as in the Studio's extra CSS.
+		// The stamp rides after a Library layout's CSS and a finish, as in the Studio's extra CSS.
 		const extra = `.card { color: red }\n\n${stamp}`;
 		const written = withoutStampNonce(extra);
 		expect(written).toMatch(/\/\* lattice code packages: acme@[0-9a-f]{16}- \*\//);

@@ -1,7 +1,7 @@
 // The Studio component library — a thin wrapper over the SHARED Workbench asset
 // store (asset-store.js, IndexedDB `lattice-workbench`) and the canonical
 // `componentAsset` record shape (layout-core). REUSE, DON'T REINVENT (HARD RULE
-// #15): a local component authored + saved in the Studio's Foundry Layout tab
+// #15): a local layout authored + saved in the Studio's Foundry Layout tab
 // lands in the SAME library the Workbench's Layout Studio saves into. The
 // persistence + record shapes are the trusted cores; this module only maps to
 // the Studio's view model and degrades gracefully when IndexedDB is unavailable.
@@ -22,7 +22,7 @@ function loadLayoutCore(): Promise<LayoutCore> {
 	return layoutCoreLoad;
 }
 
-/** A saved local component as the Studio uses it. */
+/** A saved local layout as the Studio uses it. */
 export type StudioComponent = {
 	id: string;
 	name: string; // lowercase slug — the `<!-- @meta{layout=name} -->` invoked
@@ -83,9 +83,9 @@ export type LayoutMeta = {
 };
 
 /**
- * Save a local component to the shared library. Re-saving the same name UPDATES
+ * Save a local layout to the shared library. Re-saving the same name UPDATES
  * in place (asset-store keys on kind+name). The FULL manifest is persisted (not
- * just name/bucket) so a saved component stays classifiable — it dedups against
+ * just name/bucket) so a saved layout stays classifiable — it dedups against
  * future requests, graduates into the gallery, and reloads with its axes intact.
  * Throws if the name isn't a valid slug (componentAsset enforces it) or the store
  * is unavailable.
@@ -132,7 +132,7 @@ export async function saveStudioComponent(input: { id?: string; name: string; cs
 	return toStudioComponent(stored);
 }
 
-/** Every saved local component, newest first. Returns [] when the store is unavailable. */
+/** Every saved local layout, newest first. Returns [] when the store is unavailable. */
 export async function listStudioComponents(): Promise<StudioComponent[]> {
 	try {
 		const rows = (await listAssets('component')) as ComponentAssetRecord[];
@@ -142,7 +142,7 @@ export async function listStudioComponents(): Promise<StudioComponent[]> {
 	}
 }
 
-/** Remove a saved component by id (no-op if the store is unavailable). */
+/** Remove a saved layout by id (no-op if the store is unavailable). */
 export async function deleteStudioComponent(id: string): Promise<void> {
 	try {
 		await deleteAsset(id);

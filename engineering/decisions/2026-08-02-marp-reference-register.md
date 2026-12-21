@@ -247,7 +247,7 @@ below exists to make that third-party preview show something recognizable:
   web-export bundle too.
 - **CSS fallback paths** across `lib/base/base.modifiers.css`,
   `compare-code.styles.css`, `diagram.styles.css` and the chart family, plus a
-  standing constraint that theme rules avoid a leading `:is(section…)` because
+  standing constraint that palette rules avoid a leading `:is(section…)` because
   Marpit's scoper cannot resolve it.
 - **`engineering/gotchas/vscode.md`** (the "VS Code / marp-vscode" gotchas)
   — 48 Marp lines, part of the 159 in that file. One entry elsewhere in the file
@@ -292,7 +292,7 @@ One thing is still worth knowing, and one no longer is:
      has "a strict Content Security Policy that disallows script execution."
    - the same file then says of that same claim: *"Status of this claim:
      UNVERIFIED and contested … has never been tested against a real VS Code,"*
-     and cites a 2026-07-29 field report describing structural components
+     and cites a 2026-07-29 field report describing structural layouts
      rendering correctly there — which would require the runtime to run.
    - `marp-independence.md` Cost 3 (`:108`) simply agrees with the unhedged
      half, unhedged.
@@ -336,7 +336,7 @@ The one rule, which everything below follows from:
 
 **What is Marp-compatible, and nothing more:** the front matter Marp needs, the
 `lattice-runtime.js` bundle, and the VS Code settings file that registers our
-themes. That is the whole surface.
+palettes. That is the whole surface.
 
 **How the lowering works — smart, not janky.** Fidelity comes from the carriers
 that already exist, not from pre-rendering markdown into HTML blobs:
@@ -396,7 +396,7 @@ grabbing files by hand should be able to see what they took.
 | File in the kit | Source | Why it must be there |
 |---|---|---|
 | `lattice.min.css` | `dist/lattice.min.css` | the engine bundle; every palette `@import`s it **by name**, so it must be registered even though the deck names only a palette |
-| `cuoio.min.css` | `dist/themes/cuoio.min.css` | **the default theme** — named, not "some themes" |
+| `cuoio.min.css` | `dist/themes/cuoio.min.css` | **the default palette** — named, not "some themes" |
 | `cuoio-dark.min.css` | `dist/themes/cuoio-dark.min.css` | its dark variant; a `color-mode:` deck is broken without it |
 | `lattice-runtime.min.js` | `dist/lattice-runtime.min.js` | reconstructs Lattice semantics on a Marp-rendered DOM |
 | `mermaid-v11.min.js` | repo root | **third-party**: diagrams are dead without it |
@@ -423,7 +423,7 @@ deck, not a stub:
 - **explicit `<script>` imports** for the runtime *and* every third-party
   resource it depends on (`mermaid-v11.min.js`), because a recipient copying
   files into their own folder has no build step to wire them;
-- content that actually exercises the kit — a Mermaid diagram, a component the
+- content that actually exercises the kit — a Mermaid diagram, a layout the
   runtime builds, and a plain prose slide — so that a broken asset path shows up
   as a visibly wrong slide instead of silently degrading.
 
@@ -543,7 +543,7 @@ instrument was largely unable to see the drift it advertised.
 | **`marp: true` is dual-purpose**, not preview-only. | §5 said the preview "is the entire reason". `docs/src/playground/deck-config.js:334` leads every exported front-matter block with the key "so an exported `.md` renders", and `design/skills/deck.md` prescribes it. Corrected below — the key is still classified `preview` because that is the surface it could retire with, but it is **not free to delete**. |
 | **`lattice-emulator.js`'s new header overclaimed** — "the canonical and only first-party render path". | I fixed five files in one commit to say *two* paths and shipped a sixth saying *one*. Corrected to `architecture.md`'s wording. |
 | **Fixes applied to one occurrence, not all.** `design/forms.md` and `lib/engine/css.js` each carried the same false claim further down the same file. | Fixed, along with four sibling resolvers (`resolve-mode`, `resolve-color-mode`, `resolve-lift`, `resolve-claim`) carrying the identical sentence. |
-| **`lib/integrations/markdown-it/markdown-it.docs.md` sat in a KEEP bucket.** | It opened *"Marp is the framework Lattice is built on … **Marp is the foundation**. Every component, every render path, every slide assumes Marp"*, described the deleted `marp.config.js` as live config, then contradicted itself thirty lines later. The single most misleading Marp doc in the tree, classified `provenance` because the word "upstream" appeared in it. Rewritten. |
+| **`lib/integrations/markdown-it/markdown-it.docs.md` sat in a KEEP bucket.** | It opened *"Marp is the framework Lattice is built on … **Marp is the foundation**. Every layout, every render path, every slide assumes Marp"*, described the deleted `marp.config.js` as live config, then contradicted itself thirty lines later. The single most misleading Marp doc in the tree, classified `provenance` because the word "upstream" appeared in it. Rewritten. |
 
 Smaller ones fixed in the same pass: `remove` was structurally unreachable (no
 rule could produce it); `/ported/` matched the word *exported*; `git ls-files`

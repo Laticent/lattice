@@ -2,7 +2,7 @@
 
 # chart
 
-`28 components`
+`28 layouts`
 
 Chart — series-substance data visualizations (SVG kernel).
 

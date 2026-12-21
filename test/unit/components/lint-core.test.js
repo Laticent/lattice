@@ -18,7 +18,7 @@ const { assertLinearRegexes } = require('../../helpers/regex-trace');
 const { splitTopLevel } = require('../../../lib/authoring/slide-split');
 const { EXCLUDE_MIRRORS_SHELL } = require('../../helpers/generated-mirrors.js');
 const FM = '---\nmarp: true\npalette: indaco\n---\n\n';
-// A fixed, manifest-independent vocab — every component name used below so the
+// A fixed, manifest-independent vocab — every layout name used below so the
 // unknown-class rule (rule 1) doesn't add noise to the targeted assertions.
 const vocab = {
   names: new Set(['cards-grid', 'principles', 'split-panel', 'split-compare', 'kpi', 'gantt']),
@@ -62,11 +62,11 @@ describe('lint-core: message accuracy (2026-10-06 checker findings)', () => {
   const { lintText } = require('../../../lib/authoring/lint');
   const one = (src, rule) => lintText(src).find((f) => f.rule === rule);
 
-  test('label-set-unbound names the components that have a key as one sentence', () => {
+  test('label-set-unbound names the layouts that have a key as one sentence', () => {
     const f = one('---\npalette: indaco\n---\n\n<!-- @meta{layout=content} -->\n\n## U\n\n`[{[x], Met}]`\n', 'label-set-unbound');
     assert.ok(f);
-    assert.match(f.fix, /^Delete it\. (No component has a key\.|Only \S+ has a key\.|Only .+ and \S+ have a key\.)$/);
-    assert.doesNotMatch(f.fix, /those are|that is|no component does/);
+    assert.match(f.fix, /^Delete it\. (No layout has a key\.|Only \S+ has a key\.|Only .+ and \S+ have a key\.)$/);
+    assert.doesNotMatch(f.fix, /those are|that is|no layout does/);
   });
 
   test('spark-literal keeps the instruction after the diagnosis', () => {
@@ -731,7 +731,7 @@ describe('lint-core: auto-fix', () => {
   test('a typo\'d `_class` token is one-click fixable, and applyAllFixes lands it', () => {
     const src = `${FM}<!-- @meta{class=kpu} -->\n\n# 42%\n`;
     const f = ruleFor(src, 'unknown-class');
-    assert.equal(f.autofixable, true, 'a near-miss component name offers a machine fix');
+    assert.equal(f.autofixable, true, 'a near-miss layout name offers a machine fix');
     assert.equal(f.didYouMean, 'kpi');
     const fixed = core.applyFix(src, f);
     assert.ok(fixed.includes('<!-- @meta{class=kpi} -->'));
@@ -999,13 +999,13 @@ describe('lint-core: claim safety (2026-07-03 claim decision §8)', () => {
   const table = (cls) => `${FM}<!-- @meta{class=${cls}} -->\n\n## H\n\n| a | b |\n| - | - |\n| 1 | 2 |\n`;
   const has = (src, rule) => core.lintTextWith(src, cvocab).some((f) => f.rule === rule);
 
-  test('per-slide claim-bleed on an excluding component warns', () => {
+  test('per-slide claim-bleed on an excluding layout warns', () => {
     assert.ok(has(table('table claim-bleed'), 'claim-bleed-unsafe'));
   });
-  test('claim-bleed on a non-excluding component is silent', () => {
+  test('claim-bleed on a non-excluding layout is silent', () => {
     assert.equal(has(`${FM}<!-- @meta{layout=big-number, class=claim-bleed} -->\n\n- 42\n  - x\n`, 'claim-bleed-unsafe'), false);
   });
-  test('deck-wide claim: bleed warns on an excluding component (no per-slide token)', () => {
+  test('deck-wide claim: bleed warns on an excluding layout (no per-slide token)', () => {
     assert.ok(has('---\nmarp: true\nclaim: bleed\n---\n\n<!-- @meta{layout=table} -->\n\n## H\n\n| a | b |\n| - | - |\n| 1 | 2 |\n', 'claim-bleed-unsafe'));
   });
   test('a per-slide claim-framed opts a slide out of a deck-wide bleed → no warning', () => {
@@ -1112,7 +1112,7 @@ describe('pagination: skip / hold in front matter are flagged rather than silent
 });
 
 // The owner's ruling (2026-10-20): page numbers are front matter plus the `no-pagination` /
-// `with-pagination` classes plus the component manifest. A comment does nothing, so it is named.
+// `with-pagination` classes plus the layout manifest. A comment does nothing, so it is named.
 describe('pagination-comment-retired', () => {
   const find = (src) => ruleFor(src, 'pagination-comment-retired');
   const deck = (body) => `---\nmarp: true\n---\n\n# A\n\n---\n\n${body}\n\n## B.\n`;
@@ -1284,7 +1284,7 @@ describe('lint-core: unterminated comment', () => {
 
 // #1651 — a universal editorial modifier that has no host on this layout.
 // `insight-*` and `no-note` are accepted everywhere (they are universals, and the
-// manifest lists them among every component's effectiveVariants), but they only do
+// manifest lists them among every layout's effectiveVariants), but they only do
 // something where the block they govern renders. On a `quote` neither does.
 describe('lint-core: block-unsupported', () => {
   const bVocab = {
@@ -1557,7 +1557,7 @@ describe('lint-core: a bracketed list closed early (bracket-list-closed-early)',
   });
 
   test('a plain slide stays silent, and an escaped quote does not end the quoted part', () => {
-    assert.equal(closed(`${FM}## Heading\n\n\`["a"]], b]\`\n`).length, 0, 'no component, no list position');
+    assert.equal(closed(`${FM}## Heading\n\n\`["a"]], b]\`\n`).length, 0, 'no layout, no list position');
     assert.equal(closed(deck('`["a\\"] z", {b]`')).length, 0, 'the `]` sits inside the quoted part');
     const esc = closed(deck('`["a \\"b\\""]], c]`'));
     assert.equal(esc.length, 1);
@@ -1718,7 +1718,7 @@ describe('lint-core: a pill whose label needs quoting renders as code (pill-lite
   });
 
   test('component records, quoted labels, working pills and escapes are not its business', () => {
-    // A chart point and a journey step are brace records the COMPONENT reads; flagging them
+    // A chart point and a journey step are brace records the LAYOUT reads; flagging them
     // flagged 556 correct spans in the shipped decks.
     assert.equal(literal(deck('`{3, 70}` `{who=team, mood=2}` `{"A|B"}` `{BETA, tag}` `\\{A|B}` `{x}`')).length, 0);
   });
@@ -1922,7 +1922,7 @@ describe('lint-core: shell-fence-is-script (rule 12b)', () => {
     }
   });
 
-  test('fires regardless of the slide component — it is a fence rule, not a layout rule', () => {
+  test('fires regardless of the slide layout — it is a fence rule, not a layout rule', () => {
     const src = `${FM}## No class directive here.\n\n${F}shell\nset -eu\n${F}\n`;
     assert.ok(ruleFor(src, 'shell-fence-is-script'), 'a slide with no _class directive is still linted');
   });

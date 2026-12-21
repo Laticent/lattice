@@ -11,8 +11,8 @@
  *
  * WHY A CENSUS AND NOT A PER-COMPONENT ASSERTION. The defect is not "component X
  * is wrong" — it is a shape that is easy to reach for (`border-bottom` on every
- * row) and correct-looking in isolation. A census fails when a NEW component
- * reaches for it, which is the case no per-component test can cover.
+ * row) and correct-looking in isolation. A census fails when a NEW layout
+ * reaches for it, which is the case no per-layout test can cover.
  *
  * WHAT COUNTS. A row-separator rule is a ONE-SIDED `border-top`/`border-bottom`
  * on a direct list row, in a list whose container sets no gap. Deliberately NOT
@@ -39,7 +39,7 @@ function blocks(src) {
   return [...src.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => [m[1].trim(), m[2]]);
 }
 
-/** The one component family whose row rule is a DESIGNED total/banding treatment. */
+/** The one layout family whose row rule is a DESIGNED total/banding treatment. */
 const STRUCTURAL = [/^section\.kpi\./];
 
 function offenders() {
@@ -67,7 +67,7 @@ function offenders() {
       if (/(?<![-\w])border\s*:\s*[0-9]/.test(body)) continue;              // a card's box
       if (new Set(sides.map((m) => m[1])).size > 1) continue;               // both sides = a box
       // A card's rail, in the physical or the logical spelling (the logical-properties clause moves
-      // components from `border-left` to `border-inline-start`; the rail is the same structure).
+      // layouts from `border-left` to `border-inline-start`; the rail is the same structure).
       if (/border-(left|right|inline-start|inline-end)\s*:\s*[0-9]/.test(body)) continue;
       if (STRUCTURAL.some((re) => re.test(s0))) continue;
       // Interior-only already? `li + li` / `li ~ li` / `:not(:last-child)`.
@@ -94,7 +94,7 @@ function offenders() {
 }
 
 describe('a ruled list draws its rule between rows, never as an outer edge', () => {
-  test('no component draws a row rule above the first row or below the last', () => {
+  test('no layout draws a row rule above the first row or below the last', () => {
     assert.deepEqual(
       offenders(),
       [],
@@ -114,7 +114,7 @@ describe('a ruled list draws its rule between rows, never as an outer edge', () 
     assert.match(body, /border-bottom\s*:\s*1px solid/);
   });
 
-  test('the four components that carry a row rule still carry one', () => {
+  test('the four layouts that carry a row rule still carry one', () => {
     // The other way this could go quiet: someone deletes the rules entirely and
     // the census passes on an empty tree. Each of these renders as a ruled ledger.
     const carries = {

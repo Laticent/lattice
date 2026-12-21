@@ -100,7 +100,7 @@ One-sentence framing paragraph explaining what the points cover.
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `metric` — metric
 
@@ -430,11 +430,11 @@ Use it when the heading is the argument and the support is brief.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
 On this layout, modifiers that style the **eyebrow** and **heading** have no effect: measured by `npm run check:modifier-effects` (`lib/core/modifier-effects.generated.json`).
 
-## Related components
+## Related layouts
 
 - [`split-compare`](../../comparison/split-compare/split-compare.docs.md) — a binary decision with a recommendation card
 - [`compare-prose`](../../comparison/compare-prose/compare-prose.docs.md) — two co-equal options side by side

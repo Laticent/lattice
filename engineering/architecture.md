@@ -27,18 +27,18 @@ artifact, there's no later environment. So Lattice intercepts every
 Mermaid block, runs it through `mmdc` (the Mermaid CLI) to get an SVG,
 and inlines the SVG into the slide HTML before the PDF render.
 
-**Theme injection.** Mermaid's theming requires a `%%{init}%%` directive
+**Palette injection.** Mermaid's theming requires a `%%{init}%%` directive
 inside each fenced block. Doing that manually in every diagram is
 tedious. Lattice injects the directive automatically based on the
 active palette (loaded from `palettes/<n>.css`), so deck authors write
-plain Mermaid without theme prefixes.
+plain Mermaid without palette prefixes.
 
 The engine's HTML structure — the `<section>` wrapper, the
 `data-lattice-pagination` attribute, the slide chrome (`<header>`,
 `<footer>`, pagination via `::after`) — deliberately matches Marpit's own
 output shape. That compatibility is a real, standing interop surface (the
 Export-to-Marp bundle, the third-party VS Code preview), not the
-architectural frame: it's why a plain CSS theme written for Marp mostly
+architectural frame: it's why a plain CSS palette written for Marp mostly
 works against Lattice output, not why the engine exists.
 
 ## The build pipeline
@@ -75,11 +75,11 @@ Mermaid blocks ──→ %%{init: { themeVariables } }%% ──→ │
 The renderer is a single Node script. No framework, no plugins, ~1000
 lines. Its job is:
 
-1. Parse argv: `lattice.js source.md theme.css output.pdf [palette]`.
+1. Parse argv: `lattice.js source.md palette.css output.pdf [palette]`.
 2. Read the palette file. Parse `:root { ... }` blocks into a flat
    variable map.
 3. For each ` ```mermaid ` block in the source: prepend a `%%{init}%%`
-   directive containing the resolved theme variables (no `themeCSS` —
+   directive containing the resolved palette variables (no `themeCSS` —
    per-diagram CSS reaches the inline SVG via the host page cascade).
    Run `mmdc` on the block. Replace the fence with a `<div>` wrapping
    the rendered SVG.
@@ -124,14 +124,14 @@ Modifiers (`dark`, `mirror`, image-specific `full` / `contain`, etc.)
 compose with both categories.
 
 **Authoring implication.** Every structured layout has a single
-canonical list shape documented in its component's `<name>.docs.md`.
+canonical list shape documented in its layout's `<name>.docs.md`.
 Deviating from that shape (wrong list type, wrong nesting depth,
 missing `**Title.**` marker, etc.) causes the post-processor to fall
 back to the raw list rendering, which the CSS does not style. When a
 structured slide looks wrong, check the source list shape first.
 
 **Audit implication.** The owned `lib/engine` is canonical for every
-first-party render path. The per-component semantic-invariant suite in the
+first-party render path. The per-layout semantic-invariant suite in the
 integration tier (render via `lib/engine` → assert structure / computed-style)
 catches drift before merge. (The marp-vs-engine pixel-parity gate was retired
 with marp in P4 — see
@@ -139,7 +139,7 @@ with marp in P4 — see
 
 ## The runtime path
 
-`lattice-runtime.js` is the browser-side complement. Same theme
+`lattice-runtime.js` is the browser-side complement. Same palette
 resolution logic, but operates against the live DOM:
 
 1. On load, read CSS custom properties from `document.documentElement`
@@ -162,7 +162,7 @@ The build path produces canonical PDFs. The runtime path produces live
 HTML preview in editors that support Marp (VS Code, etc.). Both consume
 the same palette file. Both produce visually equivalent output.
 
-A theme author edits one file (`palettes/<n>.css`); both paths update.
+A palette author edits one file (`palettes/<n>.css`); both paths update.
 The structural mapping (`MERMAID_VAR_MAP`) lives ONCE, in
 `lib/plugins/mermaid/shared/mermaid-theme-map.js`, and each path supplies only a `readToken` —
 `getComputedStyle` in the browser, offline token resolution in Node. It used to
@@ -180,25 +180,25 @@ versa:
 
 | Role | Coupled to | Home |
 |------|-----------|------|
-| **Component transform** | one component's CSS/manifest | `lib/layouts/<bucket>/<name>/<name>.transform.js` (roadmap, journey, word-cloud, the chart layouts) |
+| **Layout transform** | one layout's CSS/manifest | `lib/layouts/<bucket>/<name>/<name>.transform.js` (roadmap, journey, word-cloud, the chart layouts) |
 | **Bucket-family transform** | one bucket | `lib/layouts/<bucket>/_<bucket>-family/` (`_chart-family`) |
 | **Workspace library** | nothing in Lattice — spin-off-able, gated by a boundary check | `docs/src/lib/<name>/` (Cadenza, LTT, Lente, Suono, Vetrina, **Calco**, the office-export library behind `.odp` and editable `.pptx`: `2026-10-06-calco-office-export-library.md`, and **Trama**, the graph-chart layout library the flowchart, the state chart and hub-spoke draw through: `2026-09-27-trama-graph-chart-library.md`, and for its radial kernel `2026-10-05-trama-radial-layout.md`) |
-| **Structural primitive** | nothing — any component opts in | `lib/core/` (coda, split-panels, below-note, slot-label-lift, match-section, resolve-palette, html-lists, section-walk) |
+| **Structural primitive** | nothing — any layout opts in | `lib/core/` (coda, split-panels, below-note, slot-label-lift, match-section, resolve-palette, html-lists, section-walk) |
 | **Registry + render adapters** | the wiring across render paths | `lib/transformers/` |
 
 One structural primitive is also an ORDERING constraint, which is rare enough
 to name here: `coda` is the FIRST entry in the transformer registry, and that
 position is part of its contract rather than a preference. It harvests a slide's
 trailing editorial beats into the frame's `.cell-coda` cell before any
-component transform runs, because three components rebuild their whole section
+layout transform runs, because three layouts rebuild their whole section
 from the authored markup — a pass that ran later would find nothing left to
 re-parent. Every rebuilder therefore peels the cell the way it already peels a
 trailing `<footer>` (`peelCoda`, one implementation). See
 `engineering/decisions/2026-08-24-universal-coda-cell.md`.
 
 The distinction that surprises people: `split-panels` lives in
-`lib/core/`, not with a component, because it is a *structural
-primitive* — two distinct components in two buckets (`split-panel` in
+`lib/core/`, not with a layout, because it is a *structural
+primitive* — two distinct layouts in two buckets (`split-panel` in
 statement, `split-compare` in comparison) opt into its left-anchor /
 right-content panel mechanism, and they don't even share DOM class
 names. It is the same kind of thing as `split-sections`, not the same
@@ -215,15 +215,15 @@ text. A transform never finds slide boundaries with its own regex or
 `.js` paths, so the docs bundle imports the same walk the engine runs: the
 Studio preview's section count and the Playground's per-slide splitter use it
 too): they are coupled to nothing,
-and core importing FROM a component kernel is the inverted edge the
+and core importing FROM a layout kernel is the inverted edge the
 quality assessment flags as a boundary violation.
 
 The `lib/transformers/` registry is the wiring layer: each entry is a
 registry-shaped adapter around a kernel (which lives in one of the
 first three homes), exposing the uniform interface the three render
 paths consume. That two-file split (kernel co-located with its
-component or in `lib/core/`; adapter in `lib/transformers/`) keeps
-component folders free of render-path plumbing.
+layout or in `lib/core/`; adapter in `lib/transformers/`) keeps
+layout folders free of render-path plumbing.
 
 ## Reading a deck's structure from source: the deck model
 
@@ -317,7 +317,7 @@ Two consequences worth keeping in mind:
 
 ## The concept model in code
 
-The conceptual map — the four axes (Function · Form · Substance · Finish), the
+The conceptual map — the four decisions (Purpose · Layout · Content · Theme), the
 structural nouns (Frame · Cell · Tile), and the typed relationships between them —
 lives in `design/concepts.md`, which is deliberately implementation-free. This
 section is its **implementation view**: the field, catalog, and gate behind each
@@ -328,10 +328,10 @@ enforced" without the concept map itself turning into engineering prose.
 
 | Axis | Encoded / enforced by |
 |---|---|
-| **Function** | `function` field on every component manifest + the validator; the families live in `dist/docs/layouts.json`. |
+| **Function** | `function` field on every layout manifest + the validator; the families live in `dist/docs/layouts.json`. |
 | **Form** | `form` field + the `lib/forms/` catalog (Frame/Cell/Tile manifests + integrity gates); the Frame types live in `dist/docs/forms.json`. |
 | **Substance** | `substance` field + the per-substance render kernel; the sources (prose · structure · series · graph, plus `mixed`) live in `layouts.json`. |
-| **Finish** | palette tokens (`palettes/*.css`) + the variant tiers (`lib/base/base.variants.css` + per-component `.styles.css`). |
+| **Finish** | palette tokens (`palettes/*.css`) + the variant tiers (`lib/base/base.variants.css` + per-layout `.styles.css`). |
 
 (`design-system.md` §3/§4/§5/§6.5 own these axes; the table is the cross-cutting index.)
 
@@ -345,12 +345,12 @@ enforced" without the concept map itself turning into engineering prose.
 | Frame → Cell | produces (1:N) | a Frame manifest lists its `cells`; an integrity gate checks they exist |
 | Cell → Tile | holds | `Cell.accepts` kinds; the `frame` kind is a **fixed** band split (masthead→lede/bay, footer→zones) only — content cells hold Tiles, never nested Frames (recursion rejected: `engineering/decisions/2026-06-18-frame-recursion-cells.md`) |
 | Tile → Cell | fits | `Tile.fits`, the dual of `Cell.accepts`; validated |
-| Component → Function | is-a | `function` field |
-| Component → Frame | composes as | the `_class` token, matched against `lib/forms/frame/<id>/`; `standard` when no Frame carries the name |
-| Component → composition axis | classified by | the manifest `form` field (the twelve values — NOT a Frame selector) |
-| Component → Substance | binds | `substance` field + kernel |
-| Component → Finish | receives | variant tiers + theme tokens |
-| Component → Bucket | grouped by | `bucket` field (defaults to Function) |
+| Layout → Function | is-a | `function` field |
+| Layout → Frame | composes as | the `_class` token, matched against `lib/forms/frame/<id>/`; `standard` when no Frame carries the name |
+| Layout → composition axis | classified by | the manifest `form` field (the twelve values — NOT a Frame selector) |
+| Layout → Substance | binds | `substance` field + kernel |
+| Layout → Finish | receives | variant tiers + palette tokens |
+| Layout → Bucket | grouped by | `bucket` field (defaults to Function) |
 
 **The concept ontology + drift gate.** The cross-level relationship graph itself
 is encoded as `lib/concepts/concepts.json` (nodes + typed edges) and projected to
@@ -379,7 +379,7 @@ hand-written transforms + CSS above, not manifest-driven placement; see `forms.m
 ## Docs-site render bridges
 
 The docs site (`docs/`, a separate Astro + React package) renders live deck
-previews on three surfaces (landing, playground, the Studio, plus component
+previews on three surfaces (landing, playground, the Studio, plus layout
 specimens). After the shadcn migration (#319–#325) and the
 deck-preview consolidation (#331/#335) these share one render stack — a render
 fix lands once, not per surface (see
@@ -389,12 +389,12 @@ fix lands once, not per surface (see
   `~554KB-gz` engine bundle (`window.LatticePlayground`) only when a surface
   first needs it (off the critical path; keeps mobile LCP sane).
 - **`docs/src/lib/theme-fetch.ts`** — `createThemeFetcher(themeBase)`: fetch +
-  cache theme CSS, register via `PG.addThemes`. The one theme-fetch path all
+  cache palette CSS, register via `PG.addThemes`. The one theme-fetch path all
   bridges use.
 - **Single-slide** — `docs/src/playground/single-slide-render.ts` (one rendered
   `<section>` in a scaled `srcdoc` iframe) wrapped by the React
   `docs/src/components/DeckPreview.tsx`. Backs the landing islands, the 53
-  component specimen pages, **and every Studio preview** — the editor preview,
+  layout specimen pages, **and every Studio preview** — the editor preview,
   Present, the slide-overview grid, and the thumbnail grids (Foundry, Finish,
   Layout Studio, the add-slide and reshape pickers).
   **One `<section>` in the frame does NOT mean one slide through the engine.** A
@@ -472,16 +472,16 @@ lattice.css      (passed as argv[2])
 ```
 
 The palette file is resolved as `path.join(__dirname, 'themes', name + '.css')`.
-The lattice engine theme is whatever path argv[2] points to. Examples and
+The lattice engine palette is whatever path argv[2] points to. Examples and
 other files have no fixed location requirement.
 
-## Packages: one shape for themes, components, finishes, motion and plugins
+## Packages: one shape for palettes, layouts, finishes, motion and plugins
 
 `lib/packages/` is the package spine
 (`engineering/decisions/2026-09-23-portable-packages.md`). A package is a folder named
 for the item, holding `<name>.manifest.json` plus role files (`<name>.styles.css`,
 `<name>.css`, …). The manifest's `name` is the identity; the folder name, every file's
-`<name>.` prefix and a theme's `@theme` are projections of it.
+`<name>.` prefix and a palette's `@theme` are projections of it.
 
 | File | Job |
 |---|---|
@@ -491,17 +491,17 @@ for the item, holding `<name>.manifest.json` plus role files (`<name>.styles.css
 | `index.js` | the generated index and the in-memory registry (`add` / `list` / `remove`, reserved names) |
 | `fs.js` | the build's one folder walk. Not re-exported by `index.js`, so the rest bundles into the browser |
 
-Themes and components are discovered through `fs.js`: `loadAll`, the theme catalog,
+Palettes and layouts are discovered through `fs.js`: `loadAll`, the palette catalog,
 `listThemeManifests`/`listThemeFiles` and `checkPackageIdentity` all share it, and
 `tools/build-packages-index.js` writes `lib/packages/packages.generated.json` from it.
-Themes are folders, `palettes/<name>/<name>.css` beside `<name>.manifest.json` (the `folder` layout,
+Palettes are folders, `palettes/<name>/<name>.css` beside `<name>.manifest.json` (the `folder` layout,
 phase 5 of the note); `lib/palette/files.js` is the helper the tools and tests list them with.
 
 ## Plugins: capabilities as packages
 
 `lib/plugins/` is the plugin host (`engineering/decisions/2026-09-27-plugin-system.md`; working
 guide `lib/plugins/README.md`). A plugin is a `type: "plugin"` package — the spine's fifth kind —
-that contributes syntax, renderers and components. Its manifest declares **what**; its
+that contributes syntax, renderers and layouts. Its manifest declares **what**; its
 `<name>.syntax.mjs` (grammar, pure) and `<name>.render.js` (renderers, may load a library) say
 **how**; `tools/build-plugin-registry.js` checks the two agree, resolves `requires`/`optional`,
 and freezes `grammar.generated.mjs`, `registry.generated.js` and `blocks.generated.mjs` (the
@@ -526,7 +526,7 @@ SVG, compare to the committed baselines. Drift → test fails. The
 baselines live at `examples/*.pdf` (the visual ground truth) and a
 small fixture directory with per-diagram color sets.
 
-A new theme should pass the smoke test against its own baselines after
+A new palette should pass the smoke test against its own baselines after
 they're captured. The smoke test catches the most common breakage
 pattern: a CSS variable rename or a Mermaid theme variable name
 collision producing colors that no longer match the design intent.

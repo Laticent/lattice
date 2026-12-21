@@ -39,7 +39,7 @@ function seeded(attr: string, allowed: readonly string[], fallback: string): str
 
 /**
  * THE theme dropdown + light/dark toggle — one global chrome component mounted on
- * every surface (landing, playground, workbench, component pages, Drawing Board).
+ * every surface (landing, playground, workbench, layout pages, Drawing Board).
  * Items render through the shared <PaletteSelectItems> so the list is identical
  * everywhere (brand palettes, then a labeled Accessibility group for the a11y-*
  * themes). It never owns first paint — the pre-paint <head> script does.

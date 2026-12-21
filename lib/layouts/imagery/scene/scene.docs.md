@@ -91,7 +91,7 @@ The rotor spins inside its housing — a relationship a single still can only im
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `clean` — clean
 
@@ -179,9 +179,9 @@ Scene anchors from the left; the text leads from the right.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`image`](../../imagery/image/image.docs.md) — the visual is a still photo or screenshot, not an animated scene
 - [`diagram`](../../diagram/diagram/diagram.docs.md) — a static Mermaid graph says it — no order or depth that needs motion

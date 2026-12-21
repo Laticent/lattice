@@ -9,8 +9,8 @@ import { expect, test } from './studio-fixture';
 // as #1581's Playground toolbar, in chrome that ships on every page of the site.
 //
 // Measured before the fix at 1440x900 with the CPU throttled 6x: empty/Monitor from t≈145ms,
-// correct at t≈1.9s on the component reference, t≈3.8s on the landing, t≈5.1s on the
-// Playground — three different page families, one shared component.
+// correct at t≈1.9s on the layout reference, t≈3.8s on the landing, t≈5.1s on the
+// Playground — three different page families, one shared layout.
 //
 // The oracle is the card's: sample every animation frame from document start and require the
 // control to show ONE value. Absence (the header not parsed yet) is not a value; a wrong
@@ -92,8 +92,8 @@ function shown(log: Sample[]) {
 		.filter((s) => s.label !== null || s.icon !== null);
 }
 
-// The header is one component but three page families reach it three different ways (a
-// standalone route with its own head seed, the landing, and the component reference's
+// The header is one layout but three page families reach it three different ways (a
+// standalone route with its own head seed, the landing, and the layout reference's
 // layout), and the defect showed up at a different time on each. So drive all three.
 for (const route of ['/', '/playground/', '/layouts/']) {
 	test(`the header's palette and mode controls show one value each on ${route}`, async ({ page }) => {
@@ -111,7 +111,7 @@ for (const route of ['/', '/playground/', '/layouts/']) {
 		// throttle it landed as late as 5.1s before this was fixed — an interval long enough to
 		// cover that is a bet, and Astro publishes the answer: it server-renders
 		// `<astro-island … ssr>` and its client runtime REMOVES that attribute once the
-		// component is hydrated.
+		// layout is hydrated.
 		await expect
 			.poll(() => page.evaluate(() => !!document.querySelector('astro-island[component-url*="NavActions"]:not([ssr])')), { timeout: 40_000 })
 			.toBe(true);

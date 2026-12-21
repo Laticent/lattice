@@ -5,7 +5,7 @@
  *
  * Complements tools/contrast-audit.js rather than duplicating it (HARD RULE #15).
  * That tool checks each theme's own token matrix — the pairs a palette DECLARES.
- * It structurally cannot see a pairing a COMPONENT invents: `--text-secondary`
+ * It structurally cannot see a pairing a LAYOUT invents: `--text-secondary`
  * set on a `--cat-N-pale` panel, `--cat-N-edge` used as a card label, an ink
  * chosen against `--bg-alt` instead of `--bg`. Those only exist once a slide
  * renders. This walks the real DOM of a rendered deck, resolves every text run's

@@ -71,7 +71,7 @@ describe('the per-slide token is in the modifier vocabulary', () => {
     const v = buildVocab();
     for (const token of INLINE_CODE_TOKENS) {
       assert.ok(v.modifiers.has(token), `${token} must lint as a known modifier`);
-      assert.ok(v.universalModifiers.has(token), `${token} must be UNIVERSAL — it is not one component's`);
+      assert.ok(v.universalModifiers.has(token), `${token} must be UNIVERSAL — it is not one layout's`);
     }
   });
 

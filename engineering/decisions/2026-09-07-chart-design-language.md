@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: The chart family shares tokens, kernels and a frame and still reads as several authors — because the shared layer stops at COLOR. Census of what all 21 members actually paint (type register, fill finish, axis furniture, key model, interaction handles), and the brief for a single chart design language covering all 21 across cuoio / indaco / onyx / an a11y theme, light and dark, screen and print.
+summary: The chart family shares tokens, kernels and a frame and still reads as several authors — because the shared layer stops at COLOR. Census of what all 21 members actually paint (type register, fill finish, axis furniture, key model, interaction handles), and the brief for a single chart design language covering all 21 across cuoio / indaco / onyx / an a11y palette, light and dark, screen and print.
 last-updated: 2026-09-07
 companion:
   - ../../lib/layouts/chart/_chart-family/chart-family.style.md
@@ -34,14 +34,14 @@ track that proposes replacing any of them is answering a different question.
 
 - **The categorical + semantic palette.** `--chart-cat1..8` and
   `--chart-state-{pass,warn,fail,info,mute}`, each a `light-dark()` pair, curated
-  per theme against a documented recipe (`chart-family.style.md`), gated by
+  per palette against a documented recipe (`chart-family.style.md`), gated by
   `test/unit/palette/chart-contrast.test.js` and graded by `npm run scorecard`.
-  All 13 themes are curated to standard. **The tokens are not the problem.**
+  All 13 palettes are curated to standard. **The tokens are not the problem.**
 - **Who owns color.** `2026-08-09-color-theme-ownership.md` settles engine vs.
-  theme vs. deck. The language is palette-blind; it spends `var(--token)` only
+  palette vs. deck. The language is palette-blind; it spends `var(--token)` only
   (HARD RULE #3).
 - **The texture channel.** `--cat-N-texture` already exists as the non-color
-  channel for themes that cannot separate by hue (`2026-07-16`). The gap is
+  channel for palettes that cannot separate by hue (`2026-07-16`). The gap is
   coverage, not mechanism — see below.
 
 ## The census — what each member actually paints
@@ -147,13 +147,13 @@ a shelved one. The brief's job is to decide it on the merits, family-wide, rathe
 than per member — and to decide it for the **vertical wash too**, which the held
 variant never questioned.
 
-**Measured, the dome defeats the value channel on every theme.**
+**Measured, the dome defeats the value channel on every palette.**
 `tools/chart-mark-separation.js` scores each rendered mark twice: its SEPARATION
 from the nearest other category, and its SELF-RANGE — how much perceptual ground
 the mark's own shading covers. A mark whose self-range exceeds its separation has
 painted over its own categorical read, and no palette work can fix it.
 
-| Theme (seen as achromatopsia) | member | self-range | nearest separation | ratio |
+| Palette (seen as achromatopsia) | member | self-range | nearest separation | ratio |
 |---|---|---|---|---|
 | a11y-achromatopsia | quadrant | 0.278 | 0.030 | **9.3×** |
 | cuoio | piechart | 0.255 | 0.027 | **9.4×** |
@@ -165,7 +165,7 @@ painted over its own categorical read, and no palette work can fix it.
 The onyx row is the one that settles it. Onyx's whole identity is that categories
 differ by **value, not hue** — it is the counter-example the palette recipe cites
 to prove the system survives without chroma. The dome spans three times more
-value than the step between two of its categories, so on the one theme built to
+value than the step between two of its categories, so on the one palette built to
 rely on the value channel, the dome is the thing that destroys it.
 
 **The vertical wash was tested for the same defect and does not have it.**
@@ -333,10 +333,10 @@ slide fits inside six categories:**
 |---|---|
 | categorical palette (`--chart-cat1..8`) | **8** |
 | chart textures the engine emits per render (`latt-a11y-chart-tex-1..8`) | **8** |
-| chart textures the a11y themes actually WIRE (`nth-of-type(6n+…)`) | **6** |
+| chart textures the a11y palettes actually WIRE (`nth-of-type(6n+…)`) | **6** |
 | the piechart's own documented ceiling | **11 slices** |
 
-So on every a11y theme, **categories 7 and 8 silently wear the textures of 1 and
+So on every a11y palette, **categories 7 and 8 silently wear the textures of 1 and
 2** — while the textures built for them sit in the document, emitted and unused.
 At the pie's documented eleven-slice ceiling, slices 7–11 repeat 1–5: same gray
 under achromatopsia, same hatch, no channel left to tell them apart.
@@ -357,7 +357,7 @@ channel is the defect.
 
 Design **one chart design language** — a spec layer above the existing palette —
 that all 21 members implement, and that holds up across cuoio, indaco, onyx and
-an a11y theme, on light and dark canvases, on screen and in print.
+an a11y palette, on light and dark canvases, on screen and in print.
 
 It must answer, as *rules keyed on data shape*, not per-member preferences:
 
@@ -377,7 +377,7 @@ It must answer, as *rules keyed on data shape*, not per-member preferences:
 6. **Detail reveal.** Which members owe a popover, on what authored grammar, and
    what the print fallback is for members that gain one.
 7. **The non-color channel.** How texture, value and shape carry category for
-   the six uncovered categorical members, on a11y themes and in print.
+   the six uncovered categorical members, on a11y palettes and in print.
 8. **The token question.** The palette layer exists. Does the language need
    *new* primitives (mark weight, grid weight, fill strength, elevation, motion
    timing) aliased over what ships — and if so, what is the smallest set that
@@ -404,7 +404,7 @@ It must answer, as *rules keyed on data shape*, not per-member preferences:
 - Does it survive **onyx** (value, not hue) and **a11y-achromatopsia** (no hue at
   all), not just cuoio and indaco?
 - Does it survive **print** (no motion, no hover, possibly no color)?
-- Is every rule expressible in existing or proposed **tokens**, so a theme can
+- Is every rule expressible in existing or proposed **tokens**, so a palette can
   still curate?
 - What does it **cost** — how many members change, how much of the gallery
   churns, what breaks?

@@ -35,7 +35,7 @@ Marks a topic WITHIN a section, where `divider` marks the boundary BETWEEN secti
 - **A long single-word topic name in a section at or near the nine-topic ceiling.** The track's columns are equal by construction, so at nine a word longer than about eleven characters breaks rather than widening its column (the gallery's stress slide sets `Postmortems`, which is at the edge and fits). Either shorten the name — the heading register is two to four short words anyway — or split the section, which is what a nine-topic section usually wants.
 - **Writing the override as a markdown list, the way it used to work.** A list on a `topic` slide is content now, not the track: the slide renders your list AND derives its own track below it. Move the labels into `<!-- @meta{track="Cost to win | Lifetime value | [Payback]"} -->` and delete the list. The bracketed label is the topic this slide is on — bold does nothing, and an override that marks none draws with no column lit. `lattice lint` flags both shapes.
 - **Putting `track` on a `topic fact` slide.** `fact` is one flat canvas and drops the track, so the directive draws NOTHING there — and it still opts the slide out of derivation, which quietly removes this topic's name from every sibling's scale. Measured: a three-topic section whose `fact` slide carries `_track` leaves its two siblings showing a two-topic track. Drop the directive and the slide goes back to contributing its heading; drop `fact` if what you wanted was the scale. `lattice lint` flags it.
-- **Expecting the two-band composition under `color-mode: dark` or in a dark-mode export.** It flattens, and that is the whole anchor family's behavior rather than this component's quirk: the deck-wide `dark` canvas replaces a sovereign anchor's own field, so `divider` loses its spectrum rail and `title` and `closing` lose `--bg-inverse` in exactly the same way (measured in Chromium; the committed `divider.gallery.dark.pdf` shows it). The track still draws and still lights the current topic, so the slide keeps saying where you are — it says it on one flat field instead of across a cut. If you need the cut, that is light mode.
+- **Expecting the two-band composition under `color-mode: dark` or in a dark-mode export.** It flattens, and that is the whole anchor family's behavior rather than this layout's quirk: the deck-wide `dark` canvas replaces a sovereign anchor's own field, so `divider` loses its spectrum rail and `title` and `closing` lose `--bg-inverse` in exactly the same way (measured in Chromium; the committed `divider.gallery.dark.pdf` shows it). The track still draws and still lights the current topic, so the slide keeps saying where you are — it says it on one flat field instead of across a cut. If you need the cut, that is light mode.
 - **A `> …` key insight or a below-note on this slide.** Anchors take no closing beat (2026-11-20): a `> …` here is not drawn as a Key Insight panel, and `lattice lint` flags it (`block-unsupported`). Put the takeaway on the content slide it sums up.
 
 ## When to use
@@ -79,7 +79,7 @@ Fourteen months blended, against a nine-month plan.
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `fact` — fact
 
@@ -99,9 +99,9 @@ Fourteen months blended, against a nine-month plan.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`divider`](../../anchor/divider/divider.docs.md) — the boundary BETWEEN sections, rather than a topic inside one
 - [`agenda`](../../inventory/agenda/agenda.docs.md) — the deck's sections, listed once, as a contents page

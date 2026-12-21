@@ -107,8 +107,8 @@ on the nightly's runner. That is more than this lever is likely to return.
 
 ## 6. What is left, ranked by measured size
 
-1. **React hydration, ~930 ms of scripting.** The shell renders one 8,700-line component. The profile shows the cost
-   spread across React's reconciler, not in one component, so the next step is a React profiling build to find which
+1. **React hydration, ~930 ms of scripting.** The shell renders one 8,700-line layout. The profile shows the cost
+   spread across React's reconciler, not in one layout, so the next step is a React profiling build to find which
    subtrees mount before the slide and are not on screen on a phone (the strip, the dock, the craft panels).
    Done 2026-11-09: `2026-11-09-studio-react-mount-profile.md` has the ranked list.
 2. **The preview runtime's evaluation, ~305 ms in one task.** `2026-10-23-studio-boot-order.md` §4 item 1 has the

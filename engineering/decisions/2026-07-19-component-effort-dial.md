@@ -1,8 +1,8 @@
 ---
 date: 2026-07-19
 status: shipped
-area: studio / component generation
-summary: A low/medium/high/maximum EFFORT dial on component generation. Effort maps to
+area: studio / layout generation
+summary: A low/medium/high/maximum EFFORT dial on layout generation. Effort maps to
   how many DESIGN self-refine rounds run after generation (0/1/2/3) — each round
   critiques the current best against the boardroom rubric and returns an improved,
   self-rated version; the caller keeps the highest-rated COMPLIANT candidate. Distinct
@@ -14,9 +14,9 @@ summary: A low/medium/high/maximum EFFORT dial on component generation. Effort m
 
 ## Problem
 
-#1113 made generated components gate-*clean* (no hex, no margin). But the loop stops
+#1113 made generated layouts gate-*clean* (no hex, no margin). But the loop stops
 the moment the gate is clean — it never asks "is this a *good* design?" A gate-clean
-but mediocre component (a sparse KPI slide, a flat hierarchy, a lonely body-sized
+but mediocre layout (a sparse KPI slide, a flat hierarchy, a lonely body-sized
 number) shipped exactly as the model first drew it. There was no way to spend more
 model effort for a better result.
 
@@ -52,9 +52,9 @@ model effort for a better result.
 
 ## Shape of the change
 
-- `lib/layout/ai.js` — `REFINE_DESIGN_SYSTEM` (the rubric + "keep the component's
+- `lib/layout/ai.js` — `REFINE_DESIGN_SYSTEM` (the rubric + "keep the layout's
   identity" + the non-negotiable gate rules), `askDesignRefineMessages(draft)`, and
-  `coerceRefinement(reply)` (component + clamped rating). Re-exported via layout-core.
+  `coerceRefinement(reply)` (layout + clamped rating). Re-exported via layout-core.
 - `architect.ts` — the repair loop factored into `repairToClean` (reused per
   candidate); `improveDesign` (the N-round loop: refine → gate-repair → keep
   highest-rated, budget-guarded, `onStatus: 'improving'`); `EFFORT_ROUNDS` map;
@@ -94,5 +94,5 @@ best-of-N parallel, behind the same effort dial without changing the UI.
 
 - The manual Motion-style **refine** affordance (nudge the current draft with free
   text) — still open.
-- Extending the effort dial to the theme / finish / motion faculties (the setting +
-  loop are written to generalize, but this PR scopes to components).
+- Extending the effort dial to the palette / finish / motion faculties (the setting +
+  loop are written to generalize, but this PR scopes to layouts).

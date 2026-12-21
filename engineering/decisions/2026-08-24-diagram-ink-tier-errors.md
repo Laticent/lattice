@@ -129,7 +129,7 @@ Each fix mutation-checked against the gate on the real tree, control re-run betw
 
 | mutant | gate |
 |---|---|
-| `sequenceNumberColor` back to `--cat-on-fill` | **59 of 64** theme x scheme cases red |
+| `sequenceNumberColor` back to `--cat-on-fill` | **59 of 64** palette x scheme cases red |
 | `noteTextColor` back to `--cat-on-fill` | **5** red |
 | cuoio dark line back to `#786A5B` | **2** red |
 | carbone `--fail` back to a `light-dark()` pair | **1** red |

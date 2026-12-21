@@ -155,7 +155,7 @@ number wrong in both directions:
   values set), `%` 0.98em and `M` 1.04em, while most lowercase letters paint 0.5 to 0.65em.
 
 So values ran short and names ran long. Across every hub-spoke label on the demo deck, the
-component gallery and the baseline gallery under `mode: sketch` (340 labels), 51 painted
+layout gallery and the baseline gallery under `mode: sketch` (340 labels), 51 painted
 wider than their estimate, the worst `8M` at 1.270×, while the median name was billed 12%
 wide. `$120M` reached 1.052 of the hub radius, past the disc edge.
 

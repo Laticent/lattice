@@ -1,5 +1,5 @@
 /**
- * lib/core/component-chrome.js: a component's chrome defaults (manifest `chrome`) land as the band's own
+ * lib/core/component-chrome.js: a layout's chrome defaults (manifest `chrome`) land as the band's own
  * `no-X` switch, and the author's `with-X` keeps the last word
  * (engineering/decisions/2026-11-08-anchor-chrome.md).
  */
@@ -44,7 +44,7 @@ test('the engine renders the header on a divider and hides it on a title, with t
   for (const s of sections) assert.match(s, /<footer>Confidential<\/footer>/);
 });
 
-test('Export to Marp writes `_header: \'\'` where the component drops the header, and nowhere else', () => {
+test('Export to Marp writes `_header: \'\'` where the layout drops the header, and nowhere else', () => {
   const { withMarpScope } = require('../../../lib/core/marp-bundle-scope.js');
   const deck = '---\nheader: Deck\n---\n\n<!-- @meta{layout=title} -->\n\n# T\n\n---\n\n<!-- @meta{layout=title, class=with-header} -->\n\n# T2\n\n---\n\n## C\n';
   // The bundle scope runs on the deck in Marp's comments: both producers write the records back first.

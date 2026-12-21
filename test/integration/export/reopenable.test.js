@@ -14,7 +14,7 @@
  *     pass every other test in the tree);
  *   · two runs seconds apart write identical PDF bytes, and SOURCE_DATE_EPOCH sets the
  *     payload's zip dates and `generatedAt` (pinned like every other PDF date);
- *   · an installed component the deck uses rides along as a package folder;
+ *   · an installed layout the deck uses rides along as a package folder;
  *   · a format with no home for it warns rather than dropping the flag silently;
  *   · `-p` warns when the deck re-opens in another theme, and is silent when it names that one.
  *
@@ -169,7 +169,7 @@ describe('--reopenable (CLI)', () => {
     assert.ok(!source.includes(NOTE) && !source.includes('private narration 7c2a'), source);
   });
 
-  test('an installed component the deck uses rides along as a package folder', { timeout: TIMEOUT }, async () => {
+  test('an installed layout the deck uses rides along as a package folder', { timeout: TIMEOUT }, async () => {
     const home = tmp();
     const dir = path.join(home, 'packages', 'component', 'probe-box');
     fs.mkdirSync(dir, { recursive: true });

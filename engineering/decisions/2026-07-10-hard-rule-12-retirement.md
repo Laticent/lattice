@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Retired HARD RULE #12 (the ban on :not(:has(…))/:is(:has(…)) in theme CSS) after empirically re-testing its premise against a real, current Chromium build and finding no evidence it holds — both selector forms behave exactly per spec, and no corroborating Chromium bug report exists anywhere. The rule's own "Removable when: verified across all Marp/Electron versions" condition had never actually been checked since it was written. Gate removed (tools/check-ownership.js), two gotchas.md entries downgraded to a dated historical note, CLAUDE.md's #12 marked retired in place. Five downstream implementation choices (lib/core/collections.js, lib/transformers/build.js, lib/transformers/focus.js, lib/base/base.focus.css) that avoided :has()/:nth-child() based on this premise are logged as follow-on, not touched here.
+summary: Retired HARD RULE #12 (the ban on :not(:has(…))/:is(:has(…)) in palette CSS) after empirically re-testing its premise against a real, current Chromium build and finding no evidence it holds — both selector forms behave exactly per spec, and no corroborating Chromium bug report exists anywhere. The rule's own "Removable when: verified across all Marp/Electron versions" condition had never actually been checked since it was written. Gate removed (tools/check-ownership.js), two gotchas.md entries downgraded to a dated historical note, CLAUDE.md's #12 marked retired in place. Five downstream implementation choices (lib/core/collections.js, lib/transformers/build.js, lib/transformers/focus.js, lib/base/base.focus.css) that avoided :has()/:nth-child() based on this premise are logged as follow-on, not touched here.
 ---
 
 # HARD RULE #12 retirement — the theme-CSS `:has()` ban didn't survive scrutiny
@@ -53,7 +53,7 @@ when: Verified across all Marp / Electron versions Lattice supports."**
 
 The rule was already narrow — only the `:not()`/`:is()`-wrapped compound
 forms, only in `palettes/*.css` (component/base CSS uses `:has()` freely,
-compound forms included, and nothing in any theme file has ever used either
+compound forms included, and nothing in any palette file has ever used either
 banned form — the ban cost nothing to keep and nothing to remove). Given
 real evidence the underlying premise doesn't reproduce, and no corroborating
 report it was ever a genuine ongoing defect (versus, plausibly, a much older

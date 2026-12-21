@@ -77,7 +77,7 @@ describe('applySlideLayout writes one class line and nothing else, unless it is 
 		const locked = stateOf('<!-- @meta{layout=stats} -->\n\n## Gone\n\n~~struck~~\n');
 		expect(locked.doc.child(0).attrs.locked).toBe(true);
 		expect(applySlideLayout(locked, 0, { tokens: ['big-number'], starter: null })).toBeNull();
-		const src = '<!-- _class: stats\n_paginate: false -->\n\n## By the numbers.\n\n1. 80\n   - components\n';
+		const src = '<!-- _class: stats\n_paginate: false -->\n\n## By the numbers.\n\n1. 80\n   - layouts\n';
 		const compound = stateOf(src);
 		// An old compound comment sets nothing since the cut (record note §15, slice E), so it blocks nothing either: the
 		// button writes the slide's record, and the dead comment is left for the linter to name.

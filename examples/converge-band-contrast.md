@@ -14,7 +14,7 @@ terms:
 
 `Fix · list-steps converge`
 
-The two middle bands of `list-steps converge` now keep their text at 4.5:1 or better in every theme, light and dark.
+The two middle bands of `list-steps converge` now keep their text at 4.5:1 or better in every palette, light and dark.
 
 ---
 
@@ -34,7 +34,7 @@ The two middle bands of `list-steps converge` now keep their text at 4.5:1 or be
 
 ---
 
-<!-- @meta{layout=list-steps, class=converge dark, footer="Four bands, dark. The third band was below 4.5:1 in most themes before this fix."} -->
+<!-- @meta{layout=list-steps, class=converge dark, footer="Four bands, dark. The third band was below 4.5:1 in most palettes before this fix."} -->
 
 
 ## The same launch funnel, in dark.
@@ -58,9 +58,9 @@ The two middle bands of `list-steps converge` now keep their text at 4.5:1 or be
 1. Research
    - Talk to twelve customers.
 2. Synthesis
-   - Group what they said into themes.
+   - Group what they said into palettes.
 3. Plan
-   - Pick the two themes worth a quarter.
+   - Pick the two palettes worth a quarter.
 
 ---
 
@@ -72,9 +72,9 @@ The two middle bands of `list-steps converge` now keep their text at 4.5:1 or be
 1. Research
    - Talk to twelve customers.
 2. Synthesis
-   - Group what they said into themes.
+   - Group what they said into palettes.
 3. Plan
-   - Pick the two themes worth a quarter.
+   - Pick the two palettes worth a quarter.
 
 ---
 
@@ -93,4 +93,4 @@ A mix halfway between the soft fill and the accent leaves neither ink enough con
 2. Band three
    - 92% accent, up from 66%.
 3. Measured
-   - Every theme and scheme clears 4.5:1.
+   - Every palette and scheme clears 4.5:1.

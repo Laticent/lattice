@@ -1,10 +1,10 @@
 ---
 status: shipped
-summary: A title slide rendered with three bold words at 1.61:1 against a 3:1 floor — near-black ink on the dark navy bookend — reported from a real deck rather than an audit. Two independent causes, both the same shape - a value correct for one surface painted on another, with nothing able to notice. (1) The title/closing/divider bookends fill `--surface-inverse` without declaring `color-scheme: dark`, so every `light-dark()` token resolved to its light side and anything the base layer had not named explicitly inherited light-canvas ink; four hand-written per-element rebinds existed and bold text was never on that opt-in list. Fixed by declaring the scheme with the surface AND re-asserting it after the canvas registers, which outrank the component at equal specificity — the first cut missed that and still shipped 1.61:1 under `color-mode: light`. The split rails cannot be fixed this way at all: they are descendants, and light-dark() resolves where the property is declared, so they keep explicit on-dark inks. (2) On the CLI path `base.tokens.css`'s `--code-inline-fg: var(--accent)` was concatenated after the palette and beat the 8 themes that deepen that ink for a card, shipping 4.36:1; on the packing path the theme already won. Fixed by deriving the token — it is ink, and it had been falling back onto an area token held to the graphical floor, the `--cat-N-ink` shape — repaired against the chip's own wash rather than the bare card. Measured - accent-finishes goes 14 sub-AA runs to 0 across six palettes.
+summary: A title slide rendered with three bold words at 1.61:1 against a 3:1 floor — near-black ink on the dark navy bookend — reported from a real deck rather than an audit. Two independent causes, both the same shape - a value correct for one surface painted on another, with nothing able to notice. (1) The title/closing/divider bookends fill `--surface-inverse` without declaring `color-scheme: dark`, so every `light-dark()` token resolved to its light side and anything the base layer had not named explicitly inherited light-canvas ink; four hand-written per-element rebinds existed and bold text was never on that opt-in list. Fixed by declaring the scheme with the surface AND re-asserting it after the canvas registers, which outrank the layout at equal specificity — the first cut missed that and still shipped 1.61:1 under `color-mode: light`. The split rails cannot be fixed this way at all: they are descendants, and light-dark() resolves where the property is declared, so they keep explicit on-dark inks. (2) On the CLI path `base.tokens.css`'s `--code-inline-fg: var(--accent)` was concatenated after the palette and beat the 8 palettes that deepen that ink for a card, shipping 4.36:1; on the packing path the palette already won. Fixed by deriving the token — it is ink, and it had been falling back onto an area token held to the graphical floor, the `--cat-N-ink` shape — repaired against the chip's own wash rather than the bare card. Measured - accent-finishes goes 14 sub-AA runs to 0 across six palettes.
 builds-on: 2026-06-08-inline-code-contrast.md, 2026-08-10-no-safe-default-token-contract.md, 2026-06-05-token-structure-audit.md
 ---
 
-# Ink on a dark surface: declare the scheme with the surface, and don't let a default outrank a theme
+# Ink on a dark surface: declare the scheme with the surface, and don't let a default outrank a palette
 
 A title slide rendered in light mode with three bold words all but invisible —
 `spectrum`, `rule`, `eyebrow` at **1.61:1** against a 3:1 floor, near-black navy
@@ -42,14 +42,14 @@ yet was still broken, and the only detector was a human looking at a slide.
 
 **Decision: the scheme travels with the surface.** `color-scheme: dark` is
 declared in the same rule that paints `--surface-inverse`, in each bookend
-component. `section.divider.light` replaces that canvas with `--bg`, so it puts
+layout. `section.divider.light` replaces that canvas with `--bg`, so it puts
 `color-scheme: light` back alongside it.
 
 **That alone was not enough, and the reason is the same trap as Cause 2.**
 `section.title` and `section.color-light` are both specificity (0,1,1), and the
-bundle emits `base.modifiers.css` AFTER the component sheets — so every canvas
+bundle emits `base.modifiers.css` AFTER the layout sheets — so every canvas
 register (`light`, `color-light`, `color-system`, `color-inherited`) silently
-outranked the component's own declaration. A deck carrying `color-mode: light`,
+outranked the layout's own declaration. A deck carrying `color-mode: light`,
 or a slide written `<!-- _class: title light -->`, still rendered bold body text
 at **1.61:1** and a link at **1.20:1**. The first cut of this fix fell into the
 identical equal-specificity/source-order trap it had just diagnosed one token
@@ -79,32 +79,32 @@ regression with the trigger written down.
 ### Why not keep the enumeration
 
 Considered and rejected: complete the per-element list instead of flipping. It
-cannot be completed — the set is "every inline treatment any component might
-ever put on a bookend," and it grows with the component catalog. The rebinds
+cannot be completed — the set is "every inline treatment any layout might
+ever put on a bookend," and it grows with the layout catalog. The rebinds
 also each cost a measurement round to discover. Declaring the scheme once fixes
 the class ON SECTIONS by construction — not everywhere, as the rails above show,
 and not for free, as the register re-assertion shows. That is the same reasoning
 `2026-06-08-inline-code-contrast.md` used when it chose a `currentColor` wash
 over enumerating every panel fill.
 
-## Cause 2 — an engine default silently outranked every theme
+## Cause 2 — an engine default silently outranked every palette
 
 `base.tokens.css` declared `--code-inline-fg: var(--accent)`, and on the
-**CLI/export path** that default beat the theme's own value.
+**CLI/export path** that default beat the palette's own value.
 `lattice-emulator.js` composes a render as `paletteCSS + '\n' + layoutCSS` — raw
 palette first, engine bundle second, both declarations at the same specificity
 where source order decides. `tools/check-ownership.js` already recorded exactly
-this: *"the export bundle concatenates the theme BEFORE the base, so a default
+this: *"the export bundle concatenates the palette BEFORE the base, so a default
 there would win."*
 
 **The mechanism is path-specific, and an earlier draft of this record blamed the
 wrong one.** It said `packTheme` relocates `:root` onto `section` and the two
 collided there. The packing path does the opposite: `composeCss` inlines the base
-AT the theme's `@import 'lattice'` line, so base lands first and theme last — and
-there the theme's value won and always reached the page. That path is the browser
+AT the palette's `@import 'lattice'` line, so base lands first and palette last — and
+there the palette's value won and always reached the page. That path is the browser
 runtime, the Playground and the Studio. Only the CLI lost it.
 
-Of the 14 themes declaring the token, **8** give it a value distinct from
+Of the 14 palettes declaring the token, **8** give it a value distinct from
 `--accent`, deepened so the chip clears AA on a **card** rather than only on the
 canvas (`indaco` → `#006599`, `L:5.46/5.02`). Those 8 were discarded on every CLI
 render; the other 6 declare `var(--accent)` outright, so for them the default was
@@ -147,7 +147,7 @@ which is right for choosing colors and wrong for predicting a browser's alpha
 blend.
 
 `section code` keeps its `var(--code-inline-fg, var(--accent))` fallback, which
-is now unreachable for a derived or shipped theme and harmless for a
+is now unreachable for a derived or shipped palette and harmless for a
 hand-authored one mid-edit.
 
 ## Result

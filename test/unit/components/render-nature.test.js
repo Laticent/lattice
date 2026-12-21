@@ -2,7 +2,7 @@
  * The `render` / `renderNote` contract — the declaration half.
  *
  * Two halves, matching the two gates:
- *   1. COVERAGE (static, runs in build:check): every visualization component
+ *   1. COVERAGE (static, runs in build:check): every visualization layout
  *      declares a valid `render` plus a substantive `renderNote`, and no
  *      non-visualization declares either. Exercised here against the real
  *      catalog AND against synthetic manifests for each failure shape.
@@ -116,7 +116,7 @@ describe('render nature — checkRenderNature rejects each failure shape', () =>
     const vacuous = [
       'in SVG', 'It is drawn in SVG.', 'SVG only.', 'It is an SVG.',
       'The picture is HTML.', 'Rendered in HTML.', 'pure html',
-      'This component is SVG', 'renders as hybrid.', 'is html', 'HTML.\n\n',
+      'This layout is SVG', 'renders as hybrid.', 'is html', 'HTML.\n\n',
     ];
     for (const note of vacuous) {
       const errors = [];
@@ -183,10 +183,10 @@ describe('render nature — the derivation can actually reach every declaration'
     const fs = require('node:fs');
     const missing = vizLayouts().filter((c) => !fs.existsSync(c.deck)).map((c) => c.name);
     assert.deepEqual(missing, [],
-      `these components declare render but have no gallery to derive it from: ${missing.join(', ')}`);
+      `these layouts declare render but have no gallery to derive it from: ${missing.join(', ')}`);
   });
 
-  test('the derivation covers exactly the components the coverage gate requires', () => {
+  test('the derivation covers exactly the layouts the coverage gate requires', () => {
     assert.deepEqual(
       vizLayouts().map((c) => c.name).sort(),
       viz().map((m) => m.name).sort(),

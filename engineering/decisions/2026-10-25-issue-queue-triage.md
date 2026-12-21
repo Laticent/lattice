@@ -58,7 +58,7 @@ summary: >
 | #1407 `section pre.hljs` / `section code.hljs` are dead  | fixed | 35379464 (#2710) deleted lib/integrations/highlight-js/highlight-js.css; no code.hljs rule left |
 | #1549 math: three variants centre the MASTHEAD with the  | fixed | stage-catalog.generated.js:47 math is canvas; math.styles.css:887,1034 center .cell-stage only |
 | #280 docs: fix phantom `--hljs-name`/`--hljs-meta` toke | obsolete | highlight-js.docs.md is gone; base.tokens.css:1512 says --hljs-* were renamed to --syntax-* on  |
-| #1945 docs(components): 54 of 59 components never got th | fixed | 22cbf0cb4 (#1196) backfilled agent-contract fields; all 79 lib/layouts/**/*.docs.md carry "# |
+| #1945 docs(layouts): 54 of 59 layouts never got th | fixed | 22cbf0cb4 (#1196) backfilled agent-contract fields; all 79 lib/layouts/**/*.docs.md carry "# |
 | #1966 spike(exemplars): the style judges are calibrated  | fixed | e6723bb99 (#1969) added engineering/decisions/2026-08-31-exemplar-quality-and-style-judges.md,  |
 | #290 test(infra): add a three-renderer transform-parity | obsolete | marp.config.js no longer exists; HARD RULE #1 retired Marp as a render path, so there are no lo |
 | #1437 Configure Release Pipeline | dupe(of F2595-p1-changesets-release-pipeline) | engineering/decisions/2026-10-07-first-npm-release.md §5 supersedes it; the body targets SlideW |
@@ -69,14 +69,14 @@ summary: >
 | #1410 `<strong>` renders dark-on-dark on the inverse tit | fixed | 461742289 (#1706): title.styles.css section.title declares color-scheme: dark with --surface-in |
 | #1460 `tools/contrast-audit.js:53` cannot see `--hljs-bu | obsolete | The --hljs-* family was renamed to --syntax-* with built_in to builtin (spec/PALETTE-1.0.md:175,  |
 | #1536 The chart categorical cycle has no curated ink — c | dupe(of I1574) | b6525cc7a (#1573) shipped the curated --chart-catN-ink and tools/derive-chart-cat-ink.js; the t |
-| #1562 A generated theme has no texture channel — `--cat- | dupe(of I1865) | lib/palette/derive.js has no texture output; I1865 asks for the same deriveTheme emission with fu |
+| #1562 A generated palette has no texture channel — `--cat- | dupe(of I1865) | lib/palette/derive.js has no texture output; I1865 asks for the same deriveTheme emission with fu |
 | #581 kpi: default layout overflows 4 rows under a two-l | obsolete | kpi.docs.md:50 now documents 3 as the allowance and says a 4th needs a one-line title; the done |
 | #1429 engine(overflow): move both marker registers to th | fixed | 1c398f27b (#2143) moved both markers into .marker-rail at the foot; decision 2026-09-08-marker- |
 | #1605 quadrant: one crowded slide sets the label size fo | fixed | df36705b9 (#2170) DOT_LABEL_LADDER quadrant.transform.js:181-199 per-slide sizing; 6990aba39 (# |
 | #2098 A `list`-layout bullet loses the space around any  | **hold** fixed | a6dc26c21 (#2831) wraps li text in span.lat-run; rendered '- the **class** is' gives <li><span  |
 | #1867 docs: `design/skills/lens.md` still carries the se | fixed | 0c7e1dbac (#1883) 'retired lens wording'; design/skills/lens.md:56-71 now says drift-not-forger |
 | #1911 export(player): player-prune drops every runtime-i | fixed | 9541d8d9f (#2319) adds '.anima-live' to PLAYER_PRUNE_SAFELIST (lib/export/player-prune.js:88);  |
-| #297 feat(website): build a visual component catalog (t | obsolete | docs/src/pages/components/index.astro builds the catalog from manifests; Studio add-slide galle |
+| #297 feat(website): build a visual layout catalog (t | obsolete | docs/src/pages/components/index.astro builds the catalog from manifests; Studio add-slide galle |
 | #414 refactor(website): consolidate the per-surface the | obsolete | DrawingBoardTopbar.tsx and theme-studio.js no longer exist; Drawing Board + Workbench removed ( |
 | #1517 [Bug] Closing the add-slide gallery leaves ~70 doc | fixed | 1d4826cd3 pooled frames; f38d7c9be keeps Add slide mounted; 2026-09-13-gallery-preview-memory.m |
 | #1539 SLICE_CACHE_MAX (24) sits below PREVIEW_BUDGET (32 | obsolete | 1d4826cd3 removed PREVIEW_BUDGET and the live-preview budget registry (pool replaced it); no PR |
@@ -245,7 +245,7 @@ _plus 27 P3 cards in the per-card table._
 | `2862-p1-video-qr-own-layout` | P2 | M | yes | video qr sits under the QR floor from huddle and clips its caption; it needs its own layout — Clips only at huddle and up, not at the default laptop venue. |
 | #1464 | P2 | M | no | [Bug] The search confidence meter is unreadable and needs a redesign — The search confidence meter is still reported unreadable. |
 | #1906 | P2 | M | yes | Carbone is now default-LIGHT and no web surface has ever been opened on that face — Carbone light, now the default face, was never opened on the web surfaces. |
-| #1929 | P2 | M | yes | studio: the theme/palette picker is unreachable at ~820px, so the QUALITY BAR's three-width evi — The theme picker is still unreachable at tablet width. |
+| #1929 | P2 | M | yes | studio: the theme/palette picker is unreachable at ~820px, so the QUALITY BAR's three-width evi — The palette picker is still unreachable at tablet width. |
 | #2190 | P2 | M | yes | A cold first paste paints raw Mermaid fence source for 13–27 painted frames before the diagram  — A cold paste still flashes raw Mermaid source. |
 | `2649-p2-compose-audit-untested-surfaces` | P2 | M | yes | The Compose audit did not reach table editing, undo, paste, drag, slide delete or diagrams — Jank the owner mentioned may live there; audit is agent-runnable. |
 | `2704-p1-compose-reports-a-part` | P2 | M | yes | Compose reports a unit, not a part, so a Compose caret under a heading shows the slide's first  — Compose highlights the wrong rendered slide on heading-split decks. |
@@ -273,13 +273,13 @@ _plus 44 P3 cards in the per-card table._
 | `2727-p2-qr-standards-conformance` | P1 | M | no | The shipped QR codes miss four points of the QR, Wi-Fi URI and vCard standards — Exported QR codes garble accented names and SSIDs. |
 | #1257 | P1 | M | yes | studio(front-matter): the lexicon: / acronyms: writers still rebuild the whole block — Editing lexicon or acronyms still rewrites the author's front matter, dropping comments and _ke |
 | `2226-p1-take-the-retention-decision-then-implement-it` | P1 | M | no | Take the retention decision, then implement it — Every deploy breaks open tabs; the fix waits on the owner's retention pick. |
-| `2375-p2-stale-studio-tab-404s-themes-after-deploy` | P1 | M | yes | A Studio tab left open across a deploy 404s every theme it has not fetched yet — A tab open across a deploy exports with the wrong theme; pairs with F2226-p1. |
+| `2375-p2-stale-studio-tab-404s-themes-after-deploy` | P1 | M | yes | A Studio tab left open across a deploy 404s every palette it has not fetched yet — A tab open across a deploy exports with the wrong palette; pairs with F2226-p1. |
 | #2290 | P2 | S | yes | state-chart decides "is this an ending?" twice, by two different rules — The picture now uses one rule, but narration still calls a stranded state an end state the slid |
 | `2355-p3-status-green-shared-by-three-words` | P2 | S | no | The family pill vocabulary still paints on-track, done and live one green — One status word paints two colors across sibling charts. |
 | `2798-p2-lift-label-set-regex-spans-paragraphs` | P2 | S | yes | liftLabelSet's paragraph regex can span paragraphs and match <pre> — A label set after a code-led paragraph or fence is silently not lifted. |
 | #1513 | P2 | S | yes | Narration silently skips most of a slide on the on-device rung: the produce deadline burns down — On-device narration still times out queued sentences and skips them silently. |
 | #1838 | P2 | S | yes | narration: an inline `&lt;!-- caption: --&gt;` may bind to the wrong page across an autosplit — Inline captions may bind to the wrong page after an autosplit; unproven but unremapped. |
-| #2225 | P2 | S | yes | `.tile-watermark` keys its ink on the `.dark` CLASS, not the resolved ground — the bug #2196 fi — Watermark ink follows the .dark class, not the resolved ground, so -dark themes get wrong ink. |
+| #2225 | P2 | S | yes | `.tile-watermark` keys its ink on the `.dark` CLASS, not the resolved ground — the bug #2196 fi — Watermark ink follows the .dark class, not the resolved ground, so -dark palettes get wrong ink. |
 | `2794-p1-content-mask-reads-selector-spelling` | P2 | S | yes | The engine's content mask reads the selector's spelling, so unminified CSS is masked differentl — Unminified -c CSS masks different rules than minified. |
 | `2824-p1-base64-svg-bg-line-renders-as-text` | P2 | S | yes | A `![bg](data:image/svg+xml;base64,…)` line renders as literal text on the slide, not as a phot — A pasted SVG data URI shows as card text with no diagnostic. |
 | #1069 | P2 | S | yes | lint: proseWordCount counts fenced-code content as prose (wall-of-text false positive on decks  — The wall-of-text coach still counts code as prose. The fix and the test are both small. |
@@ -290,7 +290,7 @@ _plus 44 P3 cards in the per-card table._
 | #2286 | P2 | M | yes | word-cloud: two shipped slides lose a word the packer cannot seat — The packer still silently drops one word on two shipped slides. |
 | `2441-p2-mermaid-guide` | P2 | M | yes | A Mermaid diagram gets no Guide walk, and one inline edge label silences its narration — One inline edge label silences a whole diagram's narration. |
 | `2348-p2-style-front-matter-one-render-path` | P2 | M | yes | `style:` front matter applies on the CLI render path only — style: works on the CLI only; HARD RULE #1 split, and a #22 sink when fixed. |
-| #1861 | P2 | M | no | fix(theming): `--cat-N-fill` overrides are silently inert on every textured theme — the documen — Overrides are still silently inert on textured themes. Needs a design pick; it is blocked by I1 |
+| #1861 | P2 | M | no | fix(theming): `--cat-N-fill` overrides are silently inert on every textured palette — the documen — Overrides are still silently inert on textured palettes. Needs a design pick; it is blocked by I1 |
 | #1716 | P2 | M | yes | fix(studio): tell the author when an export squares a `corners: rounded` deck — A Studio PDF export squares rounded corners without telling the author. |
 | `2358-p3-player-export-skips-deck-css-pictures` | P2 | M | no | The player export does not embed a picture named in the deck's own CSS — A logo set in deck CSS is blank in the player export with no notice. |
 | `2388-p2-studio-drops-deck-embedded-finish-css` | P2 | M | no | The Studio does not paint a finish the deck defines in its own `<style>` block — Studio silently drops deck-defined finish CSS the CLI renders; same root as 2852-p3. |
@@ -307,7 +307,7 @@ _plus 31 P3 cards in the per-card table._
 |---|---|---|---|---|
 | #2077 | P1 | S | yes | fix(comparison): inline code in a compare-prose corner tag is 1.16:1 — it keeps its own ink on  — Inline code on the accent tag banner fails AA badly. |
 | `2756-p1-read-the-22-examples-sample-findings` | P1 | M | yes | the examples sample's first bless recorded 22 sub-AA runs nobody has read — 22 sub-AA contrast rows were blessed without anyone reading them. |
-| `2828-p1-chrome-other-themes-and-pptx` | P1 | M | yes | Check the smaller venue chrome in the other 13 themes, the PPTX export and a real projector — Shipped smaller chrome may fall under 4.5:1 in 13 unchecked palettes. |
+| `2828-p1-chrome-other-themes-and-pptx` | P1 | M | yes | Check the smaller venue chrome in the other 13 palettes, the PPTX export and a real projector — Shipped smaller chrome may fall under 4.5:1 in 13 unchecked palettes. |
 | #1886 | P2 | S | yes | kanban: the lane tag is sub-AA on the PLAIN card too, not just the status-washed one — The plain-card lane ink is still canvas-solved and unmodeled, so it can sit below 4.5:1. |
 | `2816-p2-mermaid-legend-rules-leak` | P2 | S | yes | Mermaid's legend rules paint every `.legend` group on a slide — Mermaid ink leaks into every legend group; a counter-!important hides it today. |
 | #1685 | P2 | S | yes | a11y palettes: `--chart-state-*` and `--diagram-critical` stay flat, so they now disagree with  — Still live and small: pair the flat tokens the way the trio is paired. |
@@ -315,7 +315,7 @@ _plus 31 P3 cards in the per-card table._
 | #1431 | P2 | S | yes | Component-generator prompt still offers --cat-N-mark as the categorical text color — The generator is told to color text with the mark tier, which can fail contrast. |
 | #1921 | P2 | S | no | verify(studio): the Studio suppresses Safari's own pinch events — unverified, and if it works a — A low-vision iOS reader may lose page zoom in the Studio. |
 | #1975 | P2 | S | yes | studio: a disabled Save explains itself to a pointer only — keyboard and screen readers get not — Keyboard and screen-reader users get no reason, and the button has no name at 390px. |
-| #1995 | P2 | S | yes | Studio: an invalid theme name disables Save with no message — An invalid theme name disables Save with no message; fix with I1975. |
+| #1995 | P2 | S | yes | Studio: an invalid palette name disables Save with no message — An invalid palette name disables Save with no message; fix with I1975. |
 | `2639-p3-live-row-hover-contrast` | P2 | S | yes | Live panel: a hovered person row fails text contrast in the light palette — Hovered Live row fails AA in cuoio light. |
 | #1871 | P2 | M | yes | test(a11y): no gate reads the exported PDF's tag tree — the structure is emitted and never chec — The new in-house PDF writer builds a tag tree that nothing checks. |
 | #1878 | P2 | M | yes | theme-surface-aa audits only the mode a palette PINS, so half of every palette has never been g — Half of every palette's surfaces are still never AA-gated. |
@@ -360,7 +360,7 @@ Features, docs, process and refactors. P0-P2 only here; the rest are P3 in the t
 |---|---|---|---|---|
 | `2327-p3-lattice-lint-is-not-a-command` | P1 | S | yes | The retired-Form render warning points at a `lattice lint` command that does not exist — Release ships a warning that sends users to a command that errors. |
 | `2620-p3-engine-named-esm-exports` | P1 | S | yes | `import { render } from '@laticent/lattice'` fails: the engine has no named ESM exports — Public ESM import fails; cheapest to fix before the release publishes. |
-| #1623 | P2 | S | yes | A theme color change stales committed artifacts three hops deep, and no per-PR gate sees it — Non-diagram pages of a mermaid deck still get the looser 1% band. |
+| #1623 | P2 | S | yes | A palette color change stales committed artifacts three hops deep, and no per-PR gate sees it — Non-diagram pages of a mermaid deck still get the looser 1% band. |
 | #2134 | P2 | S | yes | The E2E suite runs against a site `npm run build` would not ship — `build:e2e` skips two head-r — E2E tests a site that npm run build would not ship. |
 | `2404-p2-pdf-parity-sweep-ci-job` | P2 | S | no | Decide whether the PDF writer parity run and its thin-line sweep become a CI job — The new PDF writer has no gate that renders real decks. |
 | `2348-p2-lint-unknown-status-word` | P2 | S | yes | An unknown status word draws silently in progress and timeline-list — A typo like 'at risk' still draws as a deliberate info pill with no warning. |
@@ -368,7 +368,7 @@ Features, docs, process and refactors. P0-P2 only here; the rest are P3 in the t
 | `2473-p3-retire-the-experimental-pane-syntax` | P2 | S | yes | After the next release, retire the `panes:` / `pane:` alias, or keep it with a reason — Waits on this week's release; then retire or keep with a reason. |
 | `2748-p3-mermaid-theme-css-keeps-file-urls` | P2 | S | yes | A Mermaid diagram's author `themeCSS` can leave `file:` URLs in the exported SVG — Exported HTML carries author file: URLs that load on the reader machine. |
 | `2376-p2-list-code-pane-budgets-over-ceiling` | P2 | S | yes | list and code declare pane budgets above what the calibration measures — Pane lint stays quiet on list panes that clip. |
-| `2612-p2-ratify-and-publish-draft-specs` | P2 | S | yes | The owner signs off LFM 1.1, the theme contract and the .lattice file, then they go on the site — Only the owner can ratify a public spec. The projection work is mechanical after that. |
+| `2612-p2-ratify-and-publish-draft-specs` | P2 | S | yes | The owner signs off LFM 1.1, the palette contract and the .lattice file, then they go on the site — Only the owner can ratify a public spec. The projection work is mechanical after that. |
 | #1767 | P2 | S | yes | golden-diff drops its montage artifact on large diffs, and blames a missing ImageMagick that is — Still live. The message misleads triage on a large diff. |
 | `2447-p2-ship-the-cli-skill-in-the-claude-code-plugin` | P2 | S | yes | Ship the CLI skill in the kit's Claude Code plugin — Still missing. A small build-output addition. |
 | #1503 | P2 | S | yes | narration: finish the encoder integration — Gemini encodes on the main thread, clips gain untri — The LAME license notice ships unlinked; cheap to fix before a public release. |
@@ -436,7 +436,7 @@ Features, docs, process and refactors. P0-P2 only here; the rest are P3 in the t
 - #2060 (P3) — If recent nights read none above baseline, close it by hand?
 - #2145 (P3) — Is one card per page, with most of each card empty, the intended de-boost result?
 - #2306 (P3) — Add a WebKit slide-render arm (measured: 11.6 s structural check, ~226 s screenshots), and wher
-- `2862-p5-venue-harness-ci-and-none-probe` (P3) — Require a venueProbe on every venueCapacity none component?
+- `2862-p5-venue-harness-ci-and-none-probe` (P3) — Require a venueProbe on every venueCapacity none layout?
 - #180 (P3) — Close the epic now that #1213 carries the remaining portrait work?
 - #2224 (P3) — Which reference wins for the page numeral: frame inset, band center, or leave the 4px?
 - `2831-p2-one-center-line` (P3) — Center inline objects on the x-height or the cap height?
@@ -448,7 +448,7 @@ Features, docs, process and refactors. P0-P2 only here; the rest are P3 in the t
 - `2239-p2-delete-the-three-empty-model-label-definitions` (P3) — Delete the live model:opus label?
 - `2778-p2-decide-the-card-posting-hook` (P3) — Add a hook that validates cards in PR comments? I recommend waiting for F2778-p1's misread revi
 - `2780-p6-pre-push-guard-for-session-branches` (P3) — Price and add a pre-push HARD RULE #31 guard, or keep it a discipline rule?
-- #1994 (P3) — Refuse, namespace or allow the shadowing when a Studio theme takes a built-in palette's name?
+- #1994 (P3) — Refuse, namespace or allow the shadowing when a Studio palette takes a built-in palette's name?
 - `2862-p3-portrait-hall-display-anchors` (P3) — On a portrait canvas, should the venue lift be ignored, or is the venue contract documented as 
 - #2182 (P3) — Which design for the slide panel's "No changes yet / Reset slide" row: drop it, fold it into th
 - #2578 (P3) — The .html sidecar and Marp follow-ups shipped. Are the two device checks still wanted, or can t
@@ -478,7 +478,7 @@ Features, docs, process and refactors. P0-P2 only here; the rest are P3 in the t
 - #1754 (P3) — Adopt one guarded assembleDocument() chokepoint plus a gate that requires it, or keep the four 
 - `2547-p3-own-signaling-relay` (P3) — Run a Nostr relay we control in a CI job, and offer it for self-hosting?
 - #288 (P3) — Is the section 12 deck-config table still wanted, or close in favor of the shipped registers?
-- #554 (P3) — Close as superseded by panes, or still want a 3+ component grid?
+- #554 (P3) — Close as superseded by panes, or still want a 3+ layout grid?
 - #1935 (P3) — Bake prepared audio into shared exports, fetch it alongside, or keep captions as the answer?
 - `2376-p3-chart-pane-canvas-under-long-headline` (P3) — Ship chart kernels in every export runtime so panes re-lay out under long headlines?
 - `2852-p2-native-tables-in-the-office-export` (P3) — After a measured row-height sample, native tables or cell frames in the editable export?

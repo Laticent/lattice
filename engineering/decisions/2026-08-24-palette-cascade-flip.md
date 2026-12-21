@@ -4,7 +4,7 @@ summary: >
   #1527, landed. `lattice-emulator.js` built the deck stylesheet palette-FIRST, so
   `lib/base/base.tokens.css`'s plain `:root` block landed later at equal specificity and won
   — and it was the ONLY one of four sites that ordered them that way. The two sheets are now
-  engine-first, palette-last: the order every theme's own `@import 'lattice';` declares, the
+  engine-first, palette-last: the order every palette's own `@import 'lattice';` declares, the
   order the file's own Mermaid token reader already parsed, and the order `lib/engine`'s
   composeCss has always given the Studio and the Playground.
   MEASURED AGAINST THE TREE IT ACTUALLY LANDED ON, which is not the tree it was designed
@@ -19,7 +19,7 @@ summary: >
   64 grid states still change at least one slide, 78 of 640 slide instances, 45 of 380 across
   the 38 distinct states; 36 of those 38 change exactly one slide, the `code` panel.
   The flip surfaced one regression and fixed a louder one on the same surface. `journey`'s
-  actor dot is the ONLY site in the component library that paints `--on-accent` over a
+  actor dot is the ONLY site in the layout library that paints `--on-accent` over a
   CATEGORICAL MARK rather than over `--accent`: `carbone` had been shipping it at 1.91:1
   because the engine's white won the cascade, and the flip takes it to 4.89:1, while
   `atelier`'s warm off-white went the other way, 4.57 to 3.91. Atelier's light arm is lifted
@@ -85,14 +85,14 @@ tree that already contains it.
 
 ## 3. Measured: what the flip activates
 
-**Token level, exhaustive.** Every declaration in every theme, resolved in real Chromium
+**Token level, exhaustive.** Every declaration in every palette, resolved in real Chromium
 under each order and compared. This repeats the harness in
 `2026-08-10-palette-concat-order.md` §2 verbatim, so the two numbers are comparable:
 
 | | 2026-08-10 | before #1789 | **as landed** |
 |---|---|---|---|
-| themes with at least one activated declaration | 32 of 32 | 32 of 32 | **32 of 32** |
-| activated declarations, counted per theme as loaded | 932 | 925 | **675** |
+| palettes with at least one activated declaration | 32 of 32 | 32 of 32 | **32 of 32** |
+| activated declarations, counted per palette as loaded | 932 | 925 | **675** |
 | distinct tokens affected | 36 | 37 | **28** |
 
 **The middle column is why this note has three.** #1789 landed while this branch sat at the
@@ -104,13 +104,13 @@ orders, and 250 declarations leave this change's ledger. Re-measured rather than
 back-calculated.
 
 What is left is still every palette: the twelve `--hljs-*` plus `--code-text`, the eight
-`--diagram-*`, `--seq-500`, and a short tail (`--on-accent` on 5 themes, `--on-dark-*` on 2,
+`--diagram-*`, `--seq-500`, and a short tail (`--on-accent` on 5 palettes, `--on-dark-*` on 2,
 `--seq-pole-*` on 1). Worst is `carbone` and `cuoio` at 25 declarations; lightest is `indaco`
 at 11.
 
 **Render level.** A ten-slide deck built from live gallery slides — `divider`, `code`,
 `roadmap`, `checklist`, `gantt`, `kanban`, `piechart`, `redline`, `word-cloud`, `closing` —
-rendered through the real CLI at every theme and both modes, screenshotted per slide, then
+rendered through the real CLI at every palette and both modes, screenshotted per slide, then
 re-screenshotted with the palette region moved back in front of the engine bundle. Comparing
 in ONE rendered document rather than across two CLI runs is deliberate: it makes the cascade
 order the only difference, and it is faithful because the Mermaid bake never depended on the
@@ -124,7 +124,7 @@ injected order (`PALETTE_VARS` has always parsed `layoutCSS + paletteCSS`).
 | **DISTINCT** states | 38 | **38** |
 | **DISTINCT** changed renderings | 197 of 380 | **45 of 380** |
 
-The grid double-counts and the distinct figures are the honest ones: 13 of the 32 theme files
+The grid double-counts and the distinct figures are the honest ones: 13 of the 32 palette files
 are `-dark` wrappers whose only content is `color-scheme: dark`, and at a FIXED `color-mode:`
 directive a wrapper renders identically to its parent — visible in the data as every
 `X-dark/mode` row matching its `X/mode` row exactly.
@@ -156,7 +156,7 @@ and the `--diagram-*` families on the palettes that curate them.
 - **`cuoio` dark, `code` — the case FOR the flip.** Before: Night Owl's purple `function`,
   pink literals and orange numbers on cuoio's warm brown panel, a borrowed ramp meeting a
   panel it was not chosen for. After: cuoio's own terracotta strings, amber titles and lime
-  built-ins. It is visibly of-a-piece with the theme, and it is what cuoio's author wrote.
+  built-ins. It is visibly of-a-piece with the palette, and it is what cuoio's author wrote.
 - **`concrete` light, `checklist` — a cost, now visible, and NOT this change's.** Concrete's
   `--pass` is `#000f01`, and an export paints it now: the done rows carry a near-black tick
   where the engine's forest green used to be, and warn is a dark brown. #1801 recorded this as
@@ -259,7 +259,7 @@ The flip's one regression, and it comes with a louder repair on the same surface
 `journey.styles.css:223` paints `color: var(--on-accent, var(--on-dark-primary))` on
 `background: var(--actor-color)`, and `--actor-color` is a `--cat-N-mark` (slots 1–8, from
 `JOURNEY_ACTOR_PALETTE`). That is an ink curated for `--accent` used over a CATEGORICAL mark,
-and it is the only site in the component library that does *that*.
+and it is the only site in the layout library that does *that*.
 
 **The class it belongs to has a SECOND member, and an earlier draft of this section missed
 it** by generalizing from the one instance it had measured. `base.variants.css:377` paints
@@ -417,5 +417,5 @@ deck renders in one cascade order; that is what the contact sheet in the PR is f
   `style-sink-breakout.test.js` exercises that path — but no before/after render comparison was
   made for either. **UNVERIFIED**, carried forward from the sign-off package unchanged.
 - **The ten-slide deck is not the whole gallery.** It exercises every token family the token
-  measurement identified; a component reading an activated token that this deck does not use
+  measurement identified; a layout reading an activated token that this deck does not use
   would not appear in the render figures. The token-level measurement in §3 IS exhaustive.

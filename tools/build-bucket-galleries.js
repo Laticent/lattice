@@ -2,8 +2,8 @@
 /**
  * Build per-bucket survey gallery PDFs in light and dark themes.
  *
- * A bucket gallery is a curated walk through every component in one
- * bucket — one representative slide per component (drawn from the
+ * A bucket gallery is a curated walk through every layout in one
+ * bucket — one representative slide per layout (drawn from the
  * manifest's `sample` field) plus an opening title slide that names
  * the bucket and lists its members. Output:
  *
@@ -11,8 +11,8 @@
  *   lib/layouts/<bucket>/<bucket>.gallery.dark.pdf
  *
  * For 9 buckets × 2 themes = 18 PDFs total. Generated, not hand-
- * authored: every component currently in the bucket appears,
- * regardless of when it was added. Adding a component to a bucket
+ * authored: every layout currently in the bucket appears,
+ * regardless of when it was added. Adding a layout to a bucket
  * automatically widens the next rebuild's gallery.
  *
  * See engineering/decisions/2026-05-18-component-reorg-and-modular-css.md (Phase 5).
@@ -50,7 +50,7 @@ const BUCKET_BLURBS = Object.freeze({
   statement:   'Statement — one declarative claim per slide.',
   inventory:   'Inventory — parallel sets of related items.',
   connect:     'Connect — cards the room can scan: join the network, save the speaker.',
-  arrangement: 'Arrangement — two components on one slide, side by side or stacked.',
+  arrangement: 'Arrangement — two layouts on one slide, side by side or stacked.',
   comparison:  'Comparison — how two or more options differ.',
   progression: 'Progression — ordered movement through stages or time.',
   evidence:    'Evidence — data that supports the argument.',
@@ -89,10 +89,10 @@ function bucketGalleryMarkdownPath(bucket) {
 
 // Hand-authored bucket galleries opt out of generation by embedding
 // the marker comment `<!-- galleryAuthored ... -->` in the top of the
-// .md source. Same pattern as the per-component `galleryAuthored: true`
+// .md source. Same pattern as the per-layout `galleryAuthored: true`
 // manifest flag, scaled up to a bucket whose composition is curated
 // (e.g. `legal` — the legal-family domain story is richer than one
-// slide per component).
+// slide per layout).
 const GALLERY_AUTHORED_MARKER = /<!--\s*galleryAuthored\b/;
 function isBucketGalleryAuthored(bucket) {
   if (isExtra(bucket)) return true; // no manifests to compose from — the .md IS the source
@@ -108,7 +108,7 @@ function bucketGalleryPdfPath(bucket, theme) {
 }
 
 // Compose the bucket-survey markdown. Opens with a title slide (bucket
-// name + member list), then one slide per component using its
+// name + member list), then one slide per layout using its
 // `manifest.sample` (which already opens with its `@meta` record).
 //
 // Title slide follows the title.docs.md contract: `title silent` for
@@ -116,10 +116,10 @@ function bucketGalleryPdfPath(bucket, theme) {
 // a single plain-paragraph subtitle. The member list moves into the
 // subtitle as a single sentence so the title-slot shape is honored.
 // Manifest samples reference assets with bare filenames relative to the
-// component's own directory (e.g. `![bg](sample-image.svg)`). When composed into
+// layout's own directory (e.g. `![bg](sample-image.svg)`). When composed into
 // a gallery one directory up, those bare paths would resolve to the wrong dir.
 // Prefix any markdown image ref whose URL is a bare filename (no slash, no
-// protocol) with `<component>/` so it resolves to the component's actual asset.
+// protocol) with `<layout>/` so it resolves to the layout's actual asset.
 function prefixAssetPaths(sample, layoutName) {
   return sample.replace(
     /(!\[[^\]]*\]\()([^)/:]+\.(?:svg|png|jpg|jpeg|gif|webp))(\))/gi,
@@ -129,26 +129,26 @@ function prefixAssetPaths(sample, layoutName) {
 
 /**
  * Compose a survey deck: a title slide (name + member count + blurb) followed by
- * one slide per component, drawn from each `manifest.sample`. Shared by the
+ * one slide per layout, drawn from each `manifest.sample`. Shared by the
  * per-bucket galleries AND the consolidated showcase galleries
  * (tools/build-showcase-galleries.js), so BOTH stay driven by the live manifest
- * set — a new component appears automatically, neither can go stale.
+ * set — a new layout appears automatically, neither can go stale.
  *
  * @param {object} o
  * @param {string} o.title    heading of the title slide
  * @param {string} o.blurb    one-line subtitle
- * @param {object[]} o.manifests   component manifests, in presentation order
+ * @param {object[]} o.manifests   layout manifests, in presentation order
  * @param {(m: object) => string} o.surveyLabel   per-slide footer attribution
  */
 function composeGalleryMarkdown({ title, blurb, manifests, surveyLabel }) {
   // Eyebrow counts ALL manifests in the set (matching the original per-bucket
   // composer byte-for-byte, so the freshness gate sees no drift).
   const count = manifests.length;
-  const eyebrow = `\`${count} component${count === 1 ? '' : 's'}\``;
+  const eyebrow = `\`${count} layout${count === 1 ? '' : 's'}\``;
   const titleSlide = ['<!-- @meta{title, class=silent} -->', '', `# ${title}`, '', eyebrow, '', blurb, ''].join('\n');
 
   // Per-slide attribution (2026-07-05 Specimen Book decision §3.4): each member
-  // slide names its component. Gated per member on specimenVoice so a survey's
+  // slide names its layout. Gated per member on specimenVoice so a survey's
   // rendered output changes exactly once — inside the migration PR whose visual
   // review covers it. injectFooter no-ops on a hand-set footer (banned in
   // samples by gallery-contract).
@@ -202,7 +202,7 @@ function buildOne(bucket, manifests, theme) {
     );
   } finally {
     try { fs.unlinkSync(tmpPath); } catch { /* ignore */ }
-    // Strip the emulator's .html sidecars from the component folder.
+    // Strip the emulator's .html sidecars from the layout folder.
     try { fs.unlinkSync(outPdf.replace(/\.pdf$/, '.html')); } catch { /* ignore */ }
     try { fs.unlinkSync(tmpPath.replace(/\.md$/, '.html')); } catch { /* ignore */ }
   }

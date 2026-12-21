@@ -21,7 +21,7 @@ async function retype(page: Parameters<typeof gotoStudio>[0], label: string, tex
 	await page.keyboard.type(text);
 }
 
-/** Fill a component draft's three gate-coupled fields. */
+/** Fill a layout draft's three gate-coupled fields. */
 async function draftLayout(page: Parameters<typeof gotoStudio>[0], name: string) {
 	await page.getByRole('textbox', { name: 'Layout name' }).fill(name);
 	await retype(page, 'Layout skeleton', `<!-- @meta{class=${name}} -->\n\n## ${name}\n\nBody.`);
@@ -42,7 +42,7 @@ const savedTimes = (page: Parameters<typeof gotoStudio>[0], saved: RegExp, times
 // ordinary flow either faculty has, and worse than the fork it replaced, because a fork
 // at least left both records standing.
 
-test('@smoke saving two components in one sitting keeps both', async ({ page }) => {
+test('@smoke saving two layouts in one sitting keeps both', async ({ page }) => {
 	test.slow();
 	await gotoStudio(page);
 	await openFoundry(page, 'Layout');
@@ -51,7 +51,7 @@ test('@smoke saving two components in one sitting keeps both', async ({ page }) 
 	await save(page);
 	await expectNotice(page, /Saved .*alpha-card/);
 
-	// Same session, no reopen — a second, different component.
+	// Same session, no reopen — a second, different layout.
 	await draftLayout(page, 'beta-card');
 	await save(page);
 	await expectNotice(page, /Saved .*beta-card/);
@@ -61,7 +61,7 @@ test('@smoke saving two components in one sitting keeps both', async ({ page }) 
 	await expect(page.getByRole('button', { name: 'Edit .beta-card' })).toBeVisible();
 	await expect(
 		page.getByRole('button', { name: 'Edit .alpha-card' }),
-		'the first component must survive naming a second one',
+		'the first layout must survive naming a second one',
 	).toBeVisible();
 });
 
@@ -166,7 +166,7 @@ test('@smoke reopening a reserved-name finish keeps its display name through a r
 // saves, which is the one path the guard always allowed. That is why this needs its own
 // test rather than an extra assertion in those.
 
-test('@smoke a component can be saved, edited and saved again', async ({ page }) => {
+test('@smoke a layout can be saved, edited and saved again', async ({ page }) => {
 	test.slow();
 	await gotoStudio(page);
 	await openFoundry(page, 'Layout');
@@ -174,7 +174,7 @@ test('@smoke a component can be saved, edited and saved again', async ({ page })
 	await save(page);
 	await expectNotice(page, /Saved .*twice-card/);
 
-	// Keep tuning the SAME component — no rename — and save again.
+	// Keep tuning the SAME layout — no rename — and save again.
 	await retype(page, 'Layout CSS', 'section.twice-card { display: grid; gap: 2rem; }\nsection.twice-card h2 { color: var(--accent); }');
 	await expect(
 		page.getByRole('button', { name: 'Save', exact: true }),
@@ -216,7 +216,7 @@ test('@smoke a finish can be saved, edited and saved again', async ({ page }) =>
 // `alpha`, save. `putAsset` resolves `(kind, 'alpha')` onto the original and updates it —
 // there is no duplicate to prevent — but a guard that fires on every save refused it, and
 // the only escape (leaving to reopen from the Library) discards the unsaved draft.
-test('@smoke a component can be renamed back to a name used earlier in the session', async ({ page }) => {
+test('@smoke a layout can be renamed back to a name used earlier in the session', async ({ page }) => {
 	test.slow();
 	await gotoStudio(page);
 	await openFoundry(page, 'Layout');

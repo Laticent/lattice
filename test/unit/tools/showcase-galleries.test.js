@@ -7,10 +7,10 @@
  * this locks, both fast + render-free so they BLOCK on every PR:
  *
  *   1. FRESHNESS — the committed deck must equal what the generator composes from
- *      the current manifests. Add/rename/retire a chart component (or edit its
+ *      the current manifests. Add/rename/retire a chart layout (or edit its
  *      `sample`) without rebuilding the deck and CI goes red. This is the
- *      "a new component silently misses the gallery" worry, gated.
- *   2. COVERAGE — the deck walks the full chart component set. The `sample` hygiene
+ *      "a new layout silently misses the gallery" worry, gated.
+ *   2. COVERAGE — the deck walks the full chart layout set. The `sample` hygiene
  *      arm reaches wider, across chart AND math, because a manifest in either bucket
  *      with no `sample` is counted by name and emits no slide.
  *   3. THE BUILD'S SKIP TEST — `buildFreshness`. Neither gate above can see a stale
@@ -40,7 +40,7 @@ describe('showcase galleries', () => {
       const composed = composeShowcase(showcase, groups);
       const committed = fs.readFileSync(mdPath, 'utf8');
       assert.equal(committed, composed,
-        `${showcase.id}-gallery.md drifted from the manifests (a component was added/changed/removed) — run npm run build:showcase-galleries`);
+        `${showcase.id}-gallery.md drifted from the manifests (a layout was added/changed/removed) — run npm run build:showcase-galleries`);
     });
   }
 
@@ -55,15 +55,15 @@ describe('showcase galleries', () => {
     assert.ok(dv, 'the data-viz showcase must exist');
     assert.deepEqual(dv.buckets, ['chart'], 'data-viz surveys charts only');
     // AND IT DID NOT GET A SHOWCASE OF ITS OWN. A showcase composes one
-    // `manifest.sample` per component, so a single-component bucket makes a two-slide
-    // deck that duplicates the bucket gallery. The eight-variant survey is the COMPONENT
+    // `manifest.sample` per layout, so a single-layout bucket makes a two-slide
+    // deck that duplicates the bucket gallery. The eight-variant survey is the LAYOUT
     // gallery; asserted here so nobody adds the redundant one back.
     assert.equal(SHOWCASES.find((s) => s.id === 'math'), undefined,
-      'a single-component showcase duplicates the bucket gallery — math has none');
+      'a single-layout showcase duplicates the bucket gallery — math has none');
   });
 
-  test('data-viz covers the full chart component set', () => {
-    // Every chart component, the same surfaces the per-bucket family gallery covers,
+  test('data-viz covers the full chart layout set', () => {
+    // Every chart layout, the same surfaces the per-bucket family gallery covers,
     // in one consolidated deck.
     const inDeck = new Set(showcaseLayoutNames('data-viz', groups));
     assert.ok(inDeck.size >= 13, `expected the full chart set, got ${inDeck.size}`);
@@ -220,14 +220,14 @@ describe('showcase galleries', () => {
 
   });
 
-  test('every chart+math component actually has a sample (no silent omission)', () => {
-    // A component with no `sample` is COUNTED by name but the composer emits no
+  test('every chart+math layout actually has a sample (no silent omission)', () => {
+    // A layout with no `sample` is COUNTED by name but the composer emits no
     // slide for it, so the deck would silently omit it while the freshness/parity
-    // gates stay green. Assert every in-scope component carries a sample, closing
+    // gates stay green. Assert every in-scope layout carries a sample, closing
     // that false-green.
     const set = [...(groups.chart || []), ...(groups.math || [])];
     const sampleless = set.filter((m) => !(typeof m.sample === 'string' && m.sample.trim())).map((m) => m.name);
     assert.deepEqual(sampleless, [],
-      `chart/math components with no manifest.sample (would be omitted from the deck): ${sampleless.join(', ')}`);
+      `chart/math layouts with no manifest.sample (would be omitted from the deck): ${sampleless.join(', ')}`);
   });
 });

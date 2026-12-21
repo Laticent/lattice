@@ -1,9 +1,9 @@
 ---
 /**
  * The concept lattice for /model/concepts/ — a live (HTML/CSS) diagram of the
- * whole Lattice concept model: the four orthogonal axes (Function · Form ·
- * Substance · Finish), Form decomposing into the Frame · Cell · Tile structural
- * tree, and the Component as the join that binds them on one slide.
+ * whole Lattice concept model: the four independent decisions (Purpose · Layout ·
+ * Content · Theme), Layout decomposing into the Frame · Cell · Tile structural
+ * tree, and the layout as the join that binds them on one slide.
  *
  * HTML/CSS, not Mermaid — so it scales, adapts to light/dark, reflows on mobile,
  * and needs no regen step (the same rationale as FormDiagram.astro). It mirrors
@@ -19,23 +19,23 @@ const { fig = 'lattice' } = Astro.props;
   <div
     class="cl"
     role="img"
-    aria-label="The Lattice concept model on two levels. Top: four orthogonal axes — Function (Purpose, what's the point?), Form (Frame, how is it composed?), Substance (Content, what fills it?), Finish (Style, what should it feel like?). Form is the structural axis: it decomposes into a Frame that produces Cells, and each Cell holds a Tile. Bottom: the Component is the join — it is-a Function, selects a Frame, binds Substance into the Cells, and receives Finish."
+    aria-label="The Lattice concept model on two levels. Top: four independent decisions — Purpose (what's the point?), Layout (how is it composed?), Content (what fills it?), Theme (what should it feel like?). Layout is the structural decision: it decomposes into a Frame that produces Cells, and each Cell holds a Tile. Bottom: the layout is the join — it is-a Purpose, selects a Frame, binds Content into the Cells, and receives the Theme."
   >
     <div class="tier">
-      <span class="tier-lbl">The four axes <small>orthogonal — swap one, the others hold</small></span>
+      <span class="tier-lbl">The four decisions <small>independent — swap one, the others hold</small></span>
       <div class="axes">
-        <div class="axis"><b>Function</b><span>Purpose</span><small>what's the point?</small></div>
+        <div class="axis"><b>Purpose</b><span>the point</span><small>what's the point?</small></div>
         <div class="axis is-form">
-          <b>Form</b><span>Frame</span><small>how is it composed?</small>
-          <em aria-hidden="true">the structural axis ↓</em>
+          <b>Layout</b><span>the per-slide pick</span><small>how is it composed?</small>
+          <em aria-hidden="true">the structural decision ↓</em>
         </div>
-        <div class="axis"><b>Substance</b><span>Content</span><small>what fills it?</small></div>
-        <div class="axis"><b>Finish</b><span>Style</span><small>what should it feel like?</small></div>
+        <div class="axis"><b>Content</b><span>the material</span><small>what fills it?</small></div>
+        <div class="axis"><b>Theme</b><span>the whole look</span><small>what should it feel like?</small></div>
       </div>
     </div>
 
     <div class="tier">
-      <span class="tier-lbl">Form resolves into structure <small>the Composite tree</small></span>
+      <span class="tier-lbl">A layout resolves into structure <small>the Composite tree</small></span>
       <div class="spine">
         <div class="node n-frame"><b>Frame</b><small>a slicer — carves a box</small></div>
         <span class="op" aria-hidden="true">produces</span>
@@ -48,12 +48,12 @@ const { fig = 'lattice' } = Astro.props;
 
     <div class="tier">
       <div class="join">
-        <div class="join-head"><b>Component</b><span>the join</span></div>
+        <div class="join-head"><b>Layout</b><span>the join</span></div>
         <ul class="edges">
-          <li><i>is-a</i> Function</li>
+          <li><i>is-a</i> Purpose</li>
           <li><i>selects</i> a Frame</li>
-          <li><i>binds</i> Substance into Cells</li>
-          <li><i>receives</i> Finish</li>
+          <li><i>binds</i> Content into Cells</li>
+          <li><i>receives</i> the Theme</li>
         </ul>
       </div>
     </div>
@@ -67,7 +67,7 @@ const { fig = 'lattice' } = Astro.props;
   .tier-lbl { font: 600 0.72rem/1.2 var(--sl-font-system-mono, monospace); color: var(--sl-color-gray-2); letter-spacing: 0.02em; }
   .tier-lbl small { font-weight: 400; color: var(--sl-color-gray-3); }
 
-  /* Tier 1 — the four axes */
+  /* Tier 1 — the four decisions */
   .axes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.55rem; }
   .axis {
     display: flex; flex-direction: column; gap: 0.1rem;
@@ -110,7 +110,7 @@ const { fig = 'lattice' } = Astro.props;
   .recur span { color: var(--sl-color-accent); font-weight: 700; }
   .recur b { color: var(--sl-color-white); }
 
-  /* Tier 3 — the Component join */
+  /* Tier 3 — the layout join */
   .join {
     display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
     border: 2px solid var(--sl-color-accent); border-radius: 12px; padding: 0.7rem 0.85rem;

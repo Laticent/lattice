@@ -8,7 +8,7 @@ header: "Lattice · white-label"
 
 <!-- @note{The `spectrum:` register white-labels the brand bar — the rainbow gradient every
      slide carries on its top border (and a divider carries as a left rail). This deck
-     runs `spectrum: solid`, so the whole bar is the theme's single --accent instead of
+     runs `spectrum: solid`, so the whole bar is the palette's single --accent instead of
      the Lattice rainbow. Set --accent to a client's brand color and every bar follows.
      `spectrum: off` (shown mid-deck via a per-slide override) removes the bar entirely;
      omitting the key is the rainbow default.} -->
@@ -19,7 +19,7 @@ header: "Lattice · white-label"
 
 # One bar, the client's color
 
-`spectrum: solid` repaints the brand bar in the theme's single `--accent` — no
+`spectrum: solid` repaints the brand bar in the palette's single `--accent` — no
 Lattice rainbow. Set the accent to a client's brand and the whole deck follows.
 
 ---

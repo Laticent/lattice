@@ -132,9 +132,9 @@ Kokoro are the price × quality standouts, so both earn a complete cache). The
 
 - Pure logic: `voiceMeta`/`featuredVoiceIds`/`groupVoices` (37 tests, `tts-voice-catalog.test.ts`)
   and `priceTier`/`ttsModelGroups` (16 tests, `tts-catalog.test.ts`).
-- Component: `WorkspaceSheet.test.tsx` (24) drives the combobox via its
+- Layout: `WorkspaceSheet.test.tsx` (24) drives the combobox via its
   `role="combobox"` trigger.
-- **Visual + interaction (real component):** the production `VoicePicker` +
+- **Visual + interaction (real layout):** the production `VoicePicker` +
   `TtsModelPicker` rendered with static rosters and screenshot at 1440 / 820 / 390.
   The iOS fix was driven on the **real WebKit engine** (Playwright) at iPhone
   viewport, INSIDE the real Sheet — search types + filters (17→1), and the DOM

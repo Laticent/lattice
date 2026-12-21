@@ -88,7 +88,7 @@ describe('the blindness: the rule reads what the slide is, never how it looks', 
 	});
 });
 
-// THE GATE. A boundary is decided by naming the component in code: `includes('divider')`, `classList.contains('divider')`,
+// THE GATE. A boundary is decided by naming the layout in code: `includes('divider')`, `classList.contains('divider')`,
 // `=== 'divider'`, `section.divider`, a `divider` regex. Each such line outside the rule is either listed here with why it
 // is not a section decision, or it fails. A new reader calls `opensSection` instead; it never needs a row here.
 const Q = `['"\`]`;

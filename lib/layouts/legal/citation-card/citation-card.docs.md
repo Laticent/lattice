@@ -79,7 +79,7 @@ Use when one citation IS the slide. The blockquote carries the verbatim language
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `pull-quote` — pull-quote
 
@@ -153,9 +153,9 @@ Three authorities abreast.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`statute-stack`](../../legal/statute-stack/statute-stack.docs.md) — two or three citations need to land on one slide
 - [`quote`](../../statement/quote/quote.docs.md) — the source is a person, not a document

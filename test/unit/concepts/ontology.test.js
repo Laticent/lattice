@@ -34,27 +34,27 @@ test('the shipped ontology loads and is internally consistent', () => {
     assert.ok(ids.has(e.to), `edge to unknown node: ${e.to}`);
     assert.ok(concepts.RELATIONS.includes(e.relation), `unknown relation: ${e.relation}`);
   }
-  // The four axes are present and orthogonality is encoded between them.
-  for (const axis of ['function', 'form', 'substance', 'finish']) assert.ok(ids.has(axis));
+  // The four decisions are present and their independence is encoded between them.
+  for (const decision of ['purpose', 'layout', 'content', 'theme']) assert.ok(ids.has(decision));
   assert.ok(edges.some((e) => e.relation === 'orthogonal'));
-  // Form is the axis that resolves into the structural nouns.
+  // Layout is the decision that resolves into the structural nouns.
   for (const noun of ['frame', 'cell', 'tile']) {
-    assert.ok(edges.some((e) => e.from === 'form' && e.to === noun && e.relation === 'resolves-into'));
+    assert.ok(edges.some((e) => e.from === 'layout' && e.to === noun && e.relation === 'resolves-into'));
   }
-  // A Cell holds a Tile (the content Tile hosts the author's Component).
+  // A Cell holds a Tile (the content Tile hosts the author's content).
   assert.ok(edges.some((e) => e.from === 'cell' && e.to === 'tile' && e.relation === 'holds'));
   // Recursive frames-in-cells were rejected — the cell→frame "holds" edge must NOT
   // exist (engineering/decisions/2026-06-18-frame-recursion-cells.md).
   assert.ok(!edges.some((e) => e.from === 'cell' && e.to === 'frame' && e.relation === 'holds'));
   // counts are derived and positive for every node that claims a catalog.
-  assert.ok(counts.function > 0 && counts.form > 0 && counts.frame > 0 && counts.component > 0);
+  assert.ok(counts.purpose > 0 && counts.layout > 0 && counts.frame > 0 && counts.content > 0);
 });
 
 test('shape validation rejects malformed graphs', () => {
   // unknown edge endpoint
   let errs = [];
   concepts.validateShape(
-    { nodes: [{ id: 'a', kind: 'axis', system: 'A', definition: 'x' }], edges: [{ from: 'a', to: 'ghost', relation: 'orthogonal' }] },
+    { nodes: [{ id: 'a', kind: 'decision', system: 'A', definition: 'x' }], edges: [{ from: 'a', to: 'ghost', relation: 'orthogonal' }] },
     errs,
   );
   assert.ok(errs.some((e) => /unknown "to" node: ghost/.test(e)));
@@ -62,22 +62,22 @@ test('shape validation rejects malformed graphs', () => {
   // unknown relation
   errs = [];
   concepts.validateShape(
-    { nodes: [{ id: 'a', kind: 'axis', system: 'A', definition: 'x' }, { id: 'b', kind: 'noun', system: 'B', definition: 'y' }], edges: [{ from: 'a', to: 'b', relation: 'wat' }] },
+    { nodes: [{ id: 'a', kind: 'decision', system: 'A', definition: 'x' }, { id: 'b', kind: 'noun', system: 'B', definition: 'y' }], edges: [{ from: 'a', to: 'b', relation: 'wat' }] },
     errs,
   );
   assert.ok(errs.some((e) => /unknown relation "wat"/.test(e)));
 
   // a missing required concept (the shipped set minus one)
   errs = [];
-  concepts.validateShape({ nodes: [{ id: 'function', kind: 'axis', system: 'Function', definition: 'x' }], edges: [] }, errs);
-  assert.ok(errs.some((e) => /required concept missing from ontology: form/.test(e)));
+  concepts.validateShape({ nodes: [{ id: 'purpose', kind: 'decision', system: 'Purpose', definition: 'x' }], edges: [] }, errs);
+  assert.ok(errs.some((e) => /required concept missing from ontology: layout/.test(e)));
 });
 
 test('the drift gate fires when a node points at a vocabulary the catalogs do not ship', () => {
   const live = concepts.liveVocabularies();
   const errs = [];
   concepts.validateAgainstCatalogs(
-    { nodes: [{ id: 'form', kind: 'axis', system: 'Form', definition: 'x', source: { catalog: 'layouts', vocab: 'NOPE' } }] },
+    { nodes: [{ id: 'layout', kind: 'decision', system: 'Layout', definition: 'x', source: { catalog: 'layouts', vocab: 'NOPE' } }] },
     live,
     errs,
   );
@@ -95,7 +95,7 @@ test('the drift gate fires when a node points at a vocabulary the catalogs do no
   // a well-formed source resolves cleanly (no error)
   const ok = [];
   concepts.validateAgainstCatalogs(
-    { nodes: [{ id: 'form', source: { catalog: 'layouts', vocab: 'FRAMES' } }] },
+    { nodes: [{ id: 'layout', source: { catalog: 'layouts', vocab: 'FRAMES' } }] },
     live,
     ok,
   );
@@ -121,11 +121,11 @@ test('the edge-reality gate fires when the engine stops honoring a structural re
   // A layout missing its `frame` field → the "selects a Frame" join edge breaks.
   const errs2 = [];
   concepts.validateEdgesAgainstEngine(
-    { edges: [{ from: 'component', to: 'form', relation: 'selects' }] },
+    { edges: [{ from: 'layout', to: 'frame', relation: 'selects' }] },
     { ...brokenRaw, layouts: [{ name: 'x', purpose: 'inventory', content: 'prose' }] },
     errs2,
   );
-  assert.ok(errs2.some((e) => /component→form \(selects\)/.test(e)));
+  assert.ok(errs2.some((e) => /layout→frame \(selects\)/.test(e)));
 
   // The real catalogs honor every structural edge (no error on the shipped graph).
   const live = concepts.liveVocabularies();
@@ -140,7 +140,7 @@ test('counts are derived from the live catalogs, not stored in the ontology', ()
   assert.equal(raw.counts, undefined);
   const live = concepts.liveVocabularies();
   const counts = concepts.deriveCounts(raw, live);
-  assert.equal(counts.form, live.layouts.FRAMES.length);
+  assert.equal(counts.layout, live.layouts.layouts.length);
   assert.equal(counts.frame, live.forms.frames.length);
 });
 

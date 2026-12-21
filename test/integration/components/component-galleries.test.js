@@ -1,5 +1,5 @@
 /**
- * Integration: per-component gallery PDFs match the page count their
+ * Integration: per-layout gallery PDFs match the page count their
  * manifest implies via `expectedGallerySlideCount()`.
  *
  * This is the decentralized replacement for the central
@@ -13,9 +13,9 @@
  * The two surviving top-level decks (gallery, gallery-mermaid) own
  * their counts inline in their own test files. (kpi-gallery was
  * retired in Phase 4; its regression signal now lives in the
- * per-component lib/layouts/kpi/kpi.gallery.pdf assertion below.)
+ * per-layout lib/layouts/kpi/kpi.gallery.pdf assertion below.)
  *
- * Cold runs are slow (one PDF per enriched component). The render
+ * Cold runs are slow (one PDF per enriched layout). The render
  * helper's cache hashes the manifest + styles.css + bundle so warm
  * runs are near-instant. CI disables the cache.
  */

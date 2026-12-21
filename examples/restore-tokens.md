@@ -46,7 +46,7 @@ A deck that writes `spectrum: left` puts every bar on the left. `spectrum-top` r
 
 ## The rainbow comes back on one slide
 
-The deck runs `spectrum: solid`. `with-spectrum` returns this slide to the theme's rainbow ribbon, still on the deck's left edge, because the two registers are independent.
+The deck runs `spectrum: solid`. `with-spectrum` returns this slide to the palette's rainbow ribbon, still on the deck's left edge, because the two registers are independent.
 
 ---
 

@@ -123,10 +123,10 @@ export function variantSample(skeleton: string, token: string): string {
  * toggle"). Classifying a component in its manifest moves its variants from rule 3 up
  * into rule 1; until then the fallback is honest about not knowing.
  *
- * The empty token is "reshape back to the base form": clear this COMPONENT's variants
+ * The empty token is "reshape back to the base form": clear this LAYOUT's variants
  * (its declared set plus every member of its own axes), then restore each exclusive
  * axis's declared `default` — a `map` with no basemap is not a base form, it's a broken
- * slide. The component token and every non-variant token survive, and that emphatically
+ * slide. The layout token and every non-variant token survive, and that emphatically
  * includes the vocab axes (`scale-*`, `tone-*`, `insight-*`, `no-period`, `claim-*`):
  * those are UNIVERSAL per-slide config the author sets in the slide drawer, not looks
  * this picker offers. Reshape must never delete a setting it doesn't even display —

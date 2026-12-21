@@ -3,7 +3,7 @@
  * behind the editor's autocomplete sources.
  *
  * Proves the backward-walk to the active `_class:` directive, the open-directive
- * completion parse (component name vs modifier position), the option builders,
+ * completion parse (layout name vs modifier position), the option builders,
  * and the map basemap selection — including the regression for the bug where a
  * bare `<!-- @meta{layout=map} -->` (a WORLD map) resolved to the US basemap, hiding
  * every country + group (Global South, blocs) behind a redundant `world` token.
@@ -76,7 +76,7 @@ describe('classOptions / modifierOptions', () => {
 		assert.equal(map.type, 'class');
 	});
 
-	test('modifierOptions lists a component variants first, universals after', async () => {
+	test('modifierOptions lists a layout variants first, universals after', async () => {
 		const { modifierOptions } = await load();
 		const opts = modifierOptions('map', catalog, universals);
 		const labels = opts.map((o) => o.label);
@@ -95,7 +95,7 @@ describe('classOptions / modifierOptions', () => {
 		assert.ok(labels.includes('world'));
 	});
 
-	test('modifierOptions inserts a component familyModifiers after variants, before universals', async () => {
+	test('modifierOptions inserts a layout familyModifiers after variants, before universals', async () => {
 		const { modifierOptions } = await load();
 		const cat = [{ name: 'checklist', bucket: 'inventory', variants: [], familyModifiers: ['checks-bold', 'heat'] }];
 		const opts = modifierOptions('checklist', cat, universals);
@@ -104,7 +104,7 @@ describe('classOptions / modifierOptions', () => {
 		assert.equal(opts[2].detail, 'universal');
 	});
 
-	test('modifierOptions on an unknown component still offers universals', async () => {
+	test('modifierOptions on an unknown layout still offers universals', async () => {
 		const { modifierOptions } = await load();
 		const opts = modifierOptions('nope', catalog, universals);
 		assert.deepEqual(opts.map((o) => o.label), ['dark', 'scale-l', 'silent']);
@@ -210,7 +210,7 @@ describe('blankBodyPartial — body-line cursor position (surface C)', () => {
 	});
 });
 
-describe('makeDataSource — per-component gate (surface D)', () => {
+describe('makeDataSource — per-layout gate (surface D)', () => {
 	// Minimal duck-typed completion context over a lines array.
 	const ctx = (lines, cursorLine) => ({
 		pos: cursorLine,
@@ -223,7 +223,7 @@ describe('makeDataSource — per-component gate (surface D)', () => {
 		},
 	});
 
-	test('calls the completer only inside a matching component slide', async () => {
+	test('calls the completer only inside a matching layout slide', async () => {
 		const { makeDataSource } = await load();
 		const calls = [];
 		const src = makeDataSource(['map'], (_c, info) => {

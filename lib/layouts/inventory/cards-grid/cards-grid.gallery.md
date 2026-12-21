@@ -166,7 +166,7 @@ header: "Lattice · cards-grid"
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `list-steps` — items carry an explicit sequence
 - `cards-stack` — items stack vertically as full-width rows

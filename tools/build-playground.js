@@ -156,8 +156,8 @@ const pluginDataStubPlugin = {
   },
 };
 
-// The split capacity map, baked in. The browser has no component manifests to read, and the
-// structural split (lib/engine/structural-split.js) cannot run without the per-component capacity
+// The split capacity map, baked in. The browser has no layout manifests to read, and the
+// structural split (lib/engine/structural-split.js) cannot run without the per-layout capacity
 // and recipe it reads. Projected by the SAME `splitCapacityFrom` the CLI calls, from the same
 // manifests, so the live preview and the export cut a deck identically.
 const SPLIT_CAPACITY = require('../lib/engine/structural-split').splitCapacityFrom(

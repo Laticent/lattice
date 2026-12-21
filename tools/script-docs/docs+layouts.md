@@ -1,4 +1,4 @@
 ---
 group: Build & bundle
 ---
-Generate per-component docs.md + gallery.md siblings from each manifest.
+Generate per-layout docs.md + gallery.md siblings from each manifest.

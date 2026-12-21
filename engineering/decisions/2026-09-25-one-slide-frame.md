@@ -15,7 +15,7 @@ summary: >-
   no edge; PDFs stay byte-identical (the .html sidecar and player do change: they carry the berth). The same round fixed the title text shifting after first
   paint: the player's embedded faces are font-display:fallback, and the Studio fades through faces
   that land after its 1.5s font backstop. A gate pins the host contract, the spectrum-side
-  co-location and every theme's canvas opacity.
+  co-location and every palette's canvas opacity.
 ---
 
 # One slide frame
@@ -208,12 +208,12 @@ out when the real one lands (`engineering/gotchas/fonts.md`).
   iPhone; the round-two fix has not been. It avoids the mechanism that failed (nothing outside
   the slide, no filter on a clipping box), but that is reasoning, not a measurement.
 - **A full frame rewrite drops the keyline for up to one poll** (~100ms): the new document
-  paints before `scaleFrame` stamps its `--slide-edge-k`. Edits and theme changes patch in
+  paints before `scaleFrame` stamps its `--slide-edge-k`. Edits and palette changes patch in
   place, so only a size or diagram-engine change shows it.
 - **A known, unmeasured risk: a white flash on iOS during a FULL frame rewrite.**
   `playground.css` records that iOS Safari paints an iframe element's own white backing for a
   frame or two before a new `srcdoc` composites, and `iframe.live` is now transparent. A first
-  load is covered (the frame is at `opacity:0` until it paints), and edits and theme changes
+  load is covered (the frame is at `opacity:0` until it paints), and edits and palette changes
   patch the live document in place, so only a rare full rewrite (a size or diagram-engine
   change) can show it. If it is seen, hold the frame at `opacity:0` across that rewrite rather
   than re-adding a fill.
@@ -244,7 +244,7 @@ out when the real one lands (`engineering/gotchas/fonts.md`).
   use the kernel. Overview thumbnails are the slide itself with an offset outline for
   current/hover; picker and Reshape tiles inset the slide in their card. `deck-corner.ts` and
   `DeckPreview`'s `onCorner` are removed.
-- **Docs site:** component specimens inset the slide on the card's `--bg-alt`; the landing
+- **Docs site:** layout specimens inset the slide on the card's `--bg-alt`; the landing
   hero, restyle showcase, field cards and Studio preview use the kernel; `iframe.live` is
   transparent.
 
@@ -276,7 +276,7 @@ Removing the image slide's flag fails it on all four image layouts.
   parsed with css-tree, so `:is()` selectors, `@media` blocks, `border-top: 0` and a bar
   painted as a background are all seen (a regex version missed each of those; the inversion
   pass showed it with mutations);
-- every theme's `--bg`, `--scheme-dark-bg`, `--brand-canvas` and `--surface-inverse` is a
+- every palette's `--bg`, `--scheme-dark-bg`, `--brand-canvas` and `--surface-inverse` is a
   solid color.
 
 Each check was run against a deliberate violation and failed on it, including the case the
@@ -290,7 +290,7 @@ The host scan reads class strings in quotes and backticks, Tailwind arbitrary cl
 What the gate still cannot see: a slide host that is neither a `DeckPreview`, marked, nor a
 `live-host`; a bar drawn by a child element (the split frames' segments — they declare their
 flag by hand); a berth re-parented away from the section by a future transform; and a
-see-through canvas arriving through a `var()` chain or a Studio user theme (`extraTheme`),
+see-through canvas arriving through a `var()` chain or a Studio user palette (`extraTheme`),
 which is not in the tree. A rendered census over the gallery (computed border per side
 against the flag per side) would close the first three and is the natural next guard.
 
@@ -298,4 +298,4 @@ against the flag per side) would close the first three and is the natural next g
 
 - The Studio's second-screen stage window paints the slide full-bleed on a letterbox with no
   frame at all. A rounded deck shows its corner against that letterbox, which is correct.
-- Library tiles show theme swatches, not slides.
+- Library tiles show palette swatches, not slides.

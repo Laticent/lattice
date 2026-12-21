@@ -62,7 +62,7 @@
     "reference"
   ],
   "searchTerms": ["table", "data", "budget", "grades", "rows and columns", "spreadsheet", "comparison"],
-  "description": "The table component — a GFM pipe table with a row capacity, autosplit, and the portrait card reshape.",
+  "description": "The table layout — a GFM pipe table with a row capacity, autosplit, and the portrait card reshape.",
   "slots": {
     "title": {
       "selector": "h2",
@@ -90,7 +90,7 @@
     },
     {
       "title": "The table IS the slide",
-      "body": "A plain markdown table on any slide already gets the house treatment — same type, rails, hairlines and zebra. Reach for `table` when the rows need what only a component can declare: a capacity budget, autosplit, the portrait card reshape, and the `row`/`col`/`cell` focus axes."
+      "body": "A plain markdown table on any slide already gets the house treatment — same type, rails, hairlines and zebra. Reach for `table` when the rows need what only a layout can declare: a capacity budget, autosplit, the portrait card reshape, and the `row`/`col`/`cell` focus axes."
     },
     {
       "title": "Three or more columns, or four or more rows",
@@ -116,7 +116,7 @@
     },
     {
       "title": "A table that only supports the prose around it",
-      "body": "Then it does not need this class at all — write the pipe table on a `content` or un-classed slide and the universal treatment styles it. The component is for a table that owns the slide."
+      "body": "Then it does not need this class at all — write the pipe table on a `content` or un-classed slide and the universal treatment styles it. The layout is for a table that owns the slide."
     },
     {
       "title": "Reaching for it when a specialist fits better",
@@ -175,7 +175,7 @@
         "sweet": 3,
         "hard": 4
       },
-      "note": "Rows at 65% width keep the slide row height; a stacked band halves it. Judgment: the calibration rig has no element builder for this component.",
+      "note": "Rows at 65% width keep the slide row height; a stacked band halves it. Judgment: the calibration rig has no element builder for this layout.",
       "min": 2
     }
   },

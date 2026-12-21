@@ -24,7 +24,7 @@ were run against four candidate models. This doc records the findings and the
 decision. **DECIDED 2026-07-02: Model B, stripped of its machinery** (owner's
 pick, on the reviews' unanimous recommendation). Steps 1–2 of the
 recommendation ship with this doc; steps 3–5 remain, hence `in-progress` —
-flip to `shipped` when the theme spec + starter + exception land (step 3) or
+flip to `shipped` when the palette spec + starter + exception land (step 3) or
 are consciously deferred with the trivial-fixes-only merge rule still
 standing in CONTRIBUTING.
 
@@ -61,25 +61,25 @@ standing in CONTRIBUTING.
    earns from Sync/Publish). Paid-asset markets (WordPress themes, Envato)
    work because non-technical buyers purchase finished visual products on
    platforms with millions of users. Napkin: 10k users × 2% attach × $19
-   theme × 30% cut ≈ $1.1k/yr — before merchant-of-record costs eat most of
+   palette × 30% cut ≈ $1.1k/yr — before merchant-of-record costs eat most of
    it. A marketplace is a community feature that might someday pay its own
    hosting; nothing more.
 
 3. **The plugin layer is currently a fiction, and its two halves differ by
-   10×.** Themes are one self-contained CSS token file against a contract
+   10×.** Palettes are one self-contained CSS token file against a contract
    README §Versioning already promises is stable — an external loading path
-   (backlog #298) away from third-party viability. Components have no
+   (backlog #298) away from third-party viability. Layouts have no
    boundary at all: transforms are hand-wired into every render path
    (#287 is step 1 of an API), and third-party transform JS in previews is
    exactly the XSS→key-theft vector the component-transformer threat model
-   and HARD RULE #22 exist to stop. Themes-first ≈ a quarter; a component
+   and HARD RULE #22 exist to stop. Themes-first ≈ a quarter; a layout
    marketplace ≈ a year plus a permanent semver + security liability.
 
-4. **The official theme path is born-derivative.** `npm run new:theme`
-   stamps the starter from `indaco.css`, so every community theme begins as
-   a copy of AGPL code. For authors to genuinely own their themes, publish
+4. **The official palette path is born-derivative.** `npm run new:theme`
+   stamps the starter from `indaco.css`, so every community palette begins as
+   a copy of AGPL code. For authors to genuinely own their palettes, publish
    the token contract as a spec (CC-BY-4.0, like LFM) plus one MIT/CC0
-   starter theme, and rewire `new:theme` to copy that starter.
+   starter palette, and rewire `new:theme` to copy that starter.
 
 5. **Legal drafting rules for any plugin/theme exception** (from the
    in-repo Output Exception, which got these right): draft as a *grant*
@@ -149,10 +149,10 @@ and B→A remains walkable later, while A→B does not.
    monetizes land in the AGPL engine within N months). Written at N=0 it's a
    promise; at N=50 it's a betrayal.
 3. **Themes-first, when ready:** token-contract spec (CC-BY-4.0) + MIT/CC0
-   starter theme + rewire `new:theme` + a theme/plugin exception in
+   starter palette + rewire `new:theme` + a theme/plugin exception in
    `LICENSE-EXCEPTIONS` drafted per finding 5 — landed before any DCO merge.
 4. **No marketplace platform, no component-plugin API, no FLA** until real
-   users demand them. A docs-site gallery listing community themes is the
+   users demand them. A docs-site gallery listing community palettes is the
    90% -cheaper substitute.
 5. **Spend the recovered weeks on distribution** — npm publish, the app
    alpha, the waitlist — because finding 9 dominates everything above it.

@@ -134,7 +134,7 @@ describe('render caches — a colliding key does not serve another deck', () => 
 		expect(shownHtml(host)).toContain('bravo 2');
 	});
 
-	it('author CSS is confirmed too — same deck, different live component CSS', async () => {
+	it('author CSS is confirmed too — same deck, different live layout CSS', async () => {
 		// `extraCss` and the component-CSS channel are hashed into the key the same way, and a
 		// Studio author edits them live. Serving the previous CSS's render is the same defect.
 		const r = createSingleSlideRenderer(opts);

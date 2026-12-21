@@ -27,7 +27,7 @@ summary: >
 
 ## 0. The ask
 
-> "one of the cool things we do today is we actually render the real component when doing
+> "one of the cool things we do today is we actually render the real layout when doing
 > things like add slide in the studio. while this is fantastic and we spent quite a lot
 > optimizing the experience on mobile am seeing memory issues and page reload and such on my
 > iphone 15 pro and ipad air 4. I wonder if we still have bugs or if it is better to create a
@@ -268,7 +268,7 @@ lifetime — ten, or as many as it has tiles on screen, stopping at 28 — in on
 layer inside the grid's own scroll content, and RE-POINTS them over the tiles worth showing. Nothing is ever torn down, so there is nothing for
 WebKit to fail to reclaim.
 
-A re-point is nearly free because `single-slide-render.ts`'s render signature — theme, mode,
+A re-point is nearly free because `single-slide-render.ts`'s render signature — palette, mode,
 geometry, the mermaid flag, the author CSS — deliberately does NOT include the markdown. Same
 signature means the patch path: the same iframe, the same realm, a new body. Same harness, five
 rounds of swapping all 16 tiles to different content:
@@ -279,7 +279,7 @@ rounds of swapping all 16 tiles to different content:
 | WebKit, re-point | 197 | 195 | 198 | 205 | 209 | 213 |
 
 Slots are keyed by that signature (`shapeKey`), so a tile prefers a slot it can patch into; the
-mermaid bucket and saved local components (their own `extraCss`) are the only groups in a
+mermaid bucket and saved local layouts (their own `extraCss`) are the only groups in a
 gallery that differ.
 
 **Measured on the real Studio**, four full traversals of the catalog at 390x844. Both builds are
@@ -507,10 +507,10 @@ defect was found, not because the knob still exists.
 ## 5. The poster cache — feasible, high-fidelity, not built
 
 The ask proposed a palette-blind SVG family glyph. **That trade is worse than it needs to be**:
-the gallery is the one surface where an author sees a component in their own theme, and a
+the gallery is the one surface where an author sees a layout in their own palette, and a
 palette-blind placeholder gives that up permanently to fix a transient peak. The user's later
 refinement is the right shape — *render the real thing once, keep an image of it, invalidate on
-theme change* — and it was measured rather than argued.
+palette change* — and it was measured rather than argued.
 
 **Cost.** 33 poster tiles as decoded `<img>` cost **+25MB**, against **+600 to +1300MB** for 33
 live engine documents. A 1280x720 capture is ~13KB of WebP, so the whole 69-component catalog
@@ -535,7 +535,7 @@ the same RAWTEXT-versus-parsed distinction HARD RULE #22 is built on, running th
 direction, and it will bite anyone who tries this without knowing it.
 
 With CDATA the capture succeeds on both engines — **148ms Chromium, 284ms WebKit** — and the
-result is pixel-faithful: correct theme, correct palette, correct embedded webfonts (the engine
+result is pixel-faithful: correct palette, correct palette, correct embedded webfonts (the engine
 sheet's faces are data URLs, so they survive the no-external-subresource rule that SVG-as-image
 imposes). WebKit mattering here is not incidental:
 `engineering/gotchas/studio-playground.md` already records scaled-`foreignObject` breakage on
@@ -544,8 +544,8 @@ that were not complaining.
 
 **What is NOT designed yet**, and is the real work if this is built:
 
-- **The cache KEY.** A poster is only valid for one (component skeleton + theme + palette + mode
-  + `@size` box + deck front matter + engine version + `extraCss` for a local component). Miss
+- **The cache KEY.** A poster is only valid for one (layout skeleton + palette + palette + mode
+  + `@size` box + deck front matter + engine version + `extraCss` for a local layout). Miss
   any term and the gallery lies about what will be inserted.
 - **WHEN the win lands.** A cache does nothing for the FIRST browse, which still renders every
   tile live — so it is complementary to the budget, not a replacement for it. It pays from the

@@ -1,9 +1,9 @@
 ---
 status: in-progress
-summary: The declarative transform DSL the threat-model gate (2026-06-29-component-transformer-threat-model.md) requires — the safe way to give designers/AI the "magic" first-party transformers do, without user JS. A component manifest gains a `transform` field: an ordered list of `match → do` RULES the engine interprets identically across all three render paths. REVISED after an adversarial red-team + an independent assessment, which agreed the core is sound but the first draft oversold two claims. Honest scope: the declarative surface covers ONLY the safe STRUCTURAL-TAGGING / RE-PARENTING subset (add-class, set-attr, extract, wrap, partition, tag-by-index, insert, rewrite-tag) — it has NO loops, conditionals, expressions, raw markup, raw URLs, or raw attributes. Everything imperative, codegen, URL-bearing, fit/repagination, or DECK-SCOPED (chart-family's 13 layouts, logo URL resolution, auto-split/overflow-probe, the cross-slide progress rail) stays FIRST-PARTY and is reached by name through a CLOSED capability registry — the headroom hinge. Safety is SPECIFIED, not asserted: a closed element allowlist, an attribute allowlist + URL-scheme validator (the draft left a CSS-url() beacon open — gate #616), a strict JSON schema with prototype-pollution defense (the interpreter is now an untrusted-JSON attack surface), single-forward-pass evaluation against a pre-rule snapshot with a render-guard budget, and section-scoped matching as an interpreter invariant. Path: PROTOTYPE-FIRST — build the dual string+DOM interpreter for 2 primitives + a capability stub on one real component (split-panel) with the cross-path parity test, before freezing the schema. Also outlines the AI component-generation knowledge file (must be as CONCRETE as THEME_CANON, with a coerce/repair layer).
+summary: The declarative transform DSL the threat-model gate (2026-06-29-component-transformer-threat-model.md) requires — the safe way to give designers/AI the "magic" first-party transformers do, without user JS. A layout manifest gains a `transform` field: an ordered list of `match → do` RULES the engine interprets identically across all three render paths. REVISED after an adversarial red-team + an independent assessment, which agreed the core is sound but the first draft oversold two claims. Honest scope: the declarative surface covers ONLY the safe STRUCTURAL-TAGGING / RE-PARENTING subset (add-class, set-attr, extract, wrap, partition, tag-by-index, insert, rewrite-tag) — it has NO loops, conditionals, expressions, raw markup, raw URLs, or raw attributes. Everything imperative, codegen, URL-bearing, fit/repagination, or DECK-SCOPED (chart-family's 13 layouts, logo URL resolution, auto-split/overflow-probe, the cross-slide progress rail) stays FIRST-PARTY and is reached by name through a CLOSED capability registry — the headroom hinge. Safety is SPECIFIED, not asserted: a closed element allowlist, an attribute allowlist + URL-scheme validator (the draft left a CSS-url() beacon open — gate #616), a strict JSON schema with prototype-pollution defense (the interpreter is now an untrusted-JSON attack surface), single-forward-pass evaluation against a pre-rule snapshot with a render-guard budget, and section-scoped matching as an interpreter invariant. Path: PROTOTYPE-FIRST — build the dual string+DOM interpreter for 2 primitives + a capability stub on one real layout (split-panel) with the cross-path parity test, before freezing the schema. Also outlines the AI component-generation knowledge file (must be as CONCRETE as THEME_CANON, with a coerce/repair layer).
 ---
 
-# Component transform DSL — a declarative structural core + a first-party capability registry
+# Layout transform DSL — a declarative structural core + a first-party capability registry
 
 > **Status: proposed, revised.** First draft was red-teamed (adversarial) and
 > independently assessed. Both said: right idea, but the draft (a) asserted safety
@@ -16,7 +16,7 @@ summary: The declarative transform DSL the threat-model gate (2026-06-29-compone
 
 The threat model (`2026-06-29-component-transformer-threat-model.md`) decided **no
 designer-authored JS transformers** — user JS would run as RCE on export and XSS on
-preview, and components are shareable + AI-generable. The "magic" must instead be
+preview, and layouts are shareable + AI-generable. The "magic" must instead be
 **declarative and first-party-interpreted**. This doc designs that DSL. It is
 build-prep, not a build.
 
@@ -77,8 +77,8 @@ the first and third declaratively, and the capability layer owns generate + meas
 
 A **rule** = `{ name, match, do }`; order significant. Inline deck directives
 (`data-focus`, `data-build`) remain **thin sugar** desugaring to the same primitives.
-The interpreter binds each rule to **its component's own `<section>` subtree** before
-matching (§6.5), so a shared component can't fire on the importing deck's other slides.
+The interpreter binds each rule to **its layout's own `<section>` subtree** before
+matching (§6.5), so a shared layout can't fire on the importing deck's other slides.
 
 ## 5. The declarative vocabulary (the safe subset only)
 
@@ -128,12 +128,12 @@ the attack surface. The draft asserted safety; here it is specified:
    a *declared-slot* class only — **no** attribute selectors, `:has()`, or combinators
    that cross the section boundary.
 5. **Section scoping is an interpreter invariant**, not a convention — each rule is
-   evaluated against its component's own `<section>` subtree.
+   evaluated against its layout's own `<section>` subtree.
 6. **Schema + prototype-pollution defense.** A strict `manifest.schema.json` rejects
    unknown keys; rule objects are parsed into **null-prototype** objects (or with a
    `__proto__`/`constructor`/`prototype` denylist); `attrs`/`class` values are opaque
    strings, never spread/merged by attacker-controlled key.
-7. **`bind` resolves engine-declared theme tokens only** — never manifest-supplied
+7. **`bind` resolves engine-declared palette tokens only** — never manifest-supplied
    values — so it can't be turned into a nesting-DoS or an injection vector.
 
 ## 7. Termination & budget
@@ -190,13 +190,13 @@ first-party capabilities. We own that cost rather than imply it away.
 ## 10. The AI component-generation knowledge file (must be a canon, not an outline)
 
 The canon that grounds the model to emit an **exceptional** manifest + CSS + skeleton +
-DSL. The independent assessor's key point: the theme AI worked because `THEME_CANON`
+DSL. The independent assessor's key point: the palette AI worked because `THEME_CANON`
 (`lib/palette/ai.js`) is *concrete* (exact token counts, L≈0.9/0.45 numbers, a literal
 worked `indaco`), plus `coerceEssentials` to forgive a sloppy model. So the **worked
 examples are the make-or-break deliverable**, and a **`coerce`/repair layer** (reject
 unknown ops, drop unsafe attrs, snap to schema) is required, not optional. Sections:
 
-1. The component model (12 buckets; form/substance/function; manifest field intents).
+1. The layout model (12 buckets; form/substance/function; manifest field intents).
 2. The authoring contract (`_class`, slots-as-selectors, card-nesting #5, base
    modifiers, palette-blind `var(--token)` #3, the `--fs-*` scale #4, gate-clean CSS).
 3. The DSL vocabulary (§5–§8) with **each safe transform shown as a literal before→after
@@ -214,7 +214,7 @@ across the 3 render paths — a tar pit if approached as "freeze the full schema
 build both interpreters." So, before the §12 spec:
 
 - **Thin vertical prototype:** implement exactly **`extract` + `wrap`** (the hardest
-  re-parenting case) and a **`capability` stub**, on **one real component
+  re-parenting case) and a **`capability` stub**, on **one real layout
   (`split-panel`)**, with the cross-path parity test wired like the integration tier's
   engine-vs-runtime assertion. Prove (a) string/DOM interpreters agree on the hard op,
   (b) the manifest surface round-trips, (c) the capability bridge composes. This
@@ -229,7 +229,7 @@ The thin vertical prototype landed and the buildability uncertainty is now evide
 
 - **The dual interpreter is ONE interpreter.** `applyRulesToDom` (DOM/runtime path) is
   the only semantics; `applyRulesToHtml` (string/export path) **parses the rendered HTML
-  with jsdom, finds the component's sections with the same `querySelectorAll`** the runtime
+  with jsdom, finds the layout's sections with the same `querySelectorAll`** the runtime
   uses, runs the *same* `applyRulesToDom`, and serializes. Discovery, ops, and the safety
   envelope are identical on both paths, so §6/§11 cross-path parity holds **by
   construction**, not by hand-kept lock-step — the exact tar pit the section warned about.
@@ -246,7 +246,7 @@ The thin vertical prototype landed and the buildability uncertainty is now evide
   depth/size cap + fail-closed wrapper against a recursive-serializer DoS, and a
   `^[a-z][a-z0-9-]*$` guard on the scope key so it can't smuggle a selector. Each is a
   regression test.
-- **`extract` + `wrap` + a `capability` reproduce a REAL component.** The default
+- **`extract` + `wrap` + a `capability` reproduce a REAL layout.** The default
   `split-panel` assembly (the `applyPanel` `else` branch) is re-expressed as DSL rules
   (a test fixture, not yet in the manifest) and reproduces its `panel-left`/`panel-right`
   re-parenting — the eyebrow/heading/lede extracted left, the supporting list wrapped
@@ -271,7 +271,7 @@ knowledge-file wiring (§10) are the next slices, now that the parity risk is re
   **safety** requirement, §6.6, not just structure).~~ **Landed (12.1):** the manifest
   `transform` field is added to `manifest.schema.json` and, more importantly, the
   **loader runs `validateTransform` at load** (`lib/layouts/index.js` `validate`) — so an
-  unsafe/malformed transform on any component (incl. a shared or AI-generated one) is refused
+  unsafe/malformed transform on any layout (incl. a shared or AI-generated one) is refused
   at the manifest boundary, before it could reach a render path. A fuller per-op JSON schema
   can follow, but the imperative gate is the authoritative one (§6).
 - The two interpreters + cross-path parity + adversarial-termination tests (§7). *(parity +

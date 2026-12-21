@@ -26,7 +26,7 @@
  *
  * WHAT IT COST, measured on the shipped corpus:
  *   · The running header rendered at 116px/94px where its berth is 28px/30px, on 11
- *     of the 15 slides of examples/finish-backdrops.md.
+ *     of the 15 slides of examples/finish-showcase.md.
  *   · `logo-x` / `logo-y` stopped meaning anything. The contract is "the logo CENTER
  *     as a % of the slide"; every logo slide in the corpus declares `logo-x: 50` and
  *     rendered at 92.2%, with the y drifting by content height — 84 / 87.1 / 88 / 100%
@@ -242,14 +242,14 @@ describe('frame chrome stays out of flow under a slide finish (real render)', ()
   }
 });
 
-// A broad deck for the DERIVED sweep below. It is not about any one component — it exists to
+// A broad deck for the DERIVED sweep below. It is not about any one layout — it exists to
 // put as many differently-shaped direct children under a section as one render affords, so
 // the toggle has something to find. Every composition of `image` is here on purpose: the
 // `clean` default re-declares `position: relative` on its own photo panel and is immune,
 // which is exactly what hid `.lattice-bg` — `full-bleed` and `statement` lean on the base
 // rule, tie the finish rule at (0,2,1), and lost on source order. Their photo collapsed to
 // height 0 and vanished, and a probe deck that only used the default composition said the
-// component was fine.
+// layout was fine.
 const SWEEP_DECK = `---
 marp: true
 palette: indaco

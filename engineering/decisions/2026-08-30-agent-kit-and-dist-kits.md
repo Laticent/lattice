@@ -75,7 +75,7 @@ per line, any two branches that touch the file touch the same line.
 The catalogs are a different animal at 34–161 B/line. Restricted to pairs landing
 within 48h — genuinely likely to be open at once — they conflict **6 times in 28**,
 and every one of the six was **0–20 hours apart**. The six are all *structural*:
-adding a component, or expanding a shared vocabulary.
+adding a layout, or expanding a shared vocabulary.
 
 **So the catalogs were collateral, not cause.** They were swept out because they
 shared a directory with a file at 9,823 B/line. §8 of the superseded note had
@@ -86,7 +86,7 @@ greppable for agents."
 
 That finding produced the recommendation *commit the catalogs, let PRs regenerate
 them* — supported by a synthetic replay in which two PRs edited different
-components and merged clean, and by the fact that
+layouts and merged clean, and by the fact that
 `engineering/decisions/README.md` is a generated aggregate at **26 of 50 commits**,
 higher churn than the catalogs, living in `main` today.
 
@@ -107,7 +107,7 @@ historical trees and re-running the merge test:
 | `layouts.json` | 1 / 16 (6.3%) |
 
 **The compact file conflicts more than the 11,554-line one.** At one line per
-component, neighbors sit on adjacent lines and their diff contexts overlap; in the
+layout, neighbors sit on adjacent lines and their diff contexts overlap; in the
 verbose JSON they are hundreds of lines apart. *Stated as directional, not settled:
 this is a reconstruction over 18 of 34 trees, and the control did not reproduce the
 real-history rate (6.3% against 21%). It is enough to retire "the pick list is the
@@ -154,13 +154,13 @@ nightly run a no-op.
 The first cut shipped only AGGREGATE surfaces, and that is a design defect for the
 reader it was built for. Measured on the shipped kit:
 
-| To author one component | ~tokens |
+| To author one layout | ~tokens |
 |---|---:|
 | `layouts.pick.md` + `layouts.md` (the only prose path) | **~111k** |
 | the routing `README.md` + `components/<name>.md` | **~3.2k** |
 
 An agent that already knew it wanted `matrix-2x2` had to read a 107k-token catalog
-to reach a 1.8k-token entry, because the per-component file was not in the kit — it
+to reach a 1.8k-token entry, because the per-layout file was not in the kit — it
 was in the repo, at `lib/layouts/<bucket>/<name>/<name>.docs.md`.
 
 **And `layouts.pick.md` told readers to open exactly that repo path** — a
@@ -169,13 +169,13 @@ shipped in the artifact built to fix it. The pick list is right for someone work
 in the repo, which is who it was generated for; it is wrong for the audience the kit
 exists to serve, and nobody re-read it in that context.
 
-What shipped: 62 `components/<name>.md` files (61 components + the shared
+What shipped: 62 `components/<name>.md` files (61 layouts + the shared
 `_chart-family` contract that 8 chart docs point at, and that was unreachable for the
 same reason), plus a routing file — a read-path table costed in tokens, the 13
 families with their members, and the cross-cutting authoring rules inline. (It was
 `BOOTSTRAP.md` at this step; §3d folds it into the root `README.md`, so this section
 describes a shape that no longer ships.) The rules
-are carried because they are the half a per-component file cannot supply; without
+are carried because they are the half a per-layout file cannot supply; without
 them an agent on the cheap path writes a well-formed slide of the wrong kind.
 
 Two things are load-bearing and easy to get wrong later. The bootstrap **measures its
@@ -183,14 +183,14 @@ own size** in a two-pass render rather than guessing it — a hardcoded estimate
 understated the cheapest path by half, and that number is the one an agent budgets
 against. And a test pins the index against the
 files (`agent-kit-bootstrap.test.js` here, renamed to `agent-kit-structure.test.js`
-by §3d): every component the bootstrap names has a file, every file is reachable from
+by §3d): every layout the bootstrap names has a file, every file is reachable from
 the bootstrap, and the whole thing stays under ~4k tokens. An index pointing at a
 missing file is worse than no index, because the reader spends a fetch to learn
 nothing.
 
-## 3c. The kit knew WHICH component, and nothing about whether the deck was good
+## 3c. The kit knew WHICH layout, and nothing about whether the deck was good
 
-The bootstrap fixed *reach* — an agent could get one component for ~3.2k tokens
+The bootstrap fixed *reach* — an agent could get one layout for ~3.2k tokens
 instead of ~111k. It did not fix *content*. The owner's verdict on the result was
 that everything had been "shoved in there and not thoughtfully", and the audit
 that followed found the kit answered one question well and three not at all:
@@ -198,7 +198,7 @@ that followed found the kit answered one question well and three not at all:
 | Question | Where the answer lives | Was it in the kit? |
 |---|---|---|
 | Is this deck any good? | `lib/authoring/deck-canon.js` — `DECK_CANON`, ~925 tokens + **17 named traps with fixes** | **No** |
-| How do I create a theme / component / finish from scratch? | `design/skills/` — 7 files, already written to stand alone | **No** |
+| How do I create a palette / layout / finish from scratch? | `design/skills/` — 7 files, already written to stand alone | **No** |
 | How do I do motion? | **nowhere** — Anima has 4 decision records and no skill | **Does not exist** |
 
 **`DECK_CANON` is the sharpest of the three.** The Studio chat sends it on every
@@ -215,7 +215,7 @@ Four task folders, each a question a person has rather than a file-type bucket:
 ```
 README.md      route by task, every path costed in tokens
 authoring/     deck-canon.md · rules.md · primer.md
-components/    _index.md + one file per component
+components/    _index.md + one file per layout
 skills/        the seven design/skills, verbatim
 reference/     the machine catalogs + studio-prompts.md
 ```
@@ -285,13 +285,13 @@ the separate `BOOTSTRAP.md` of the previous cut is gone, because two front doors
 is how that cut drifted into redundancy.
 
 **`components/README.md` carries the when-NOT-to-use signal, which already existed
-as data and was on no surface.** All 61 components declare `antiPatterns`, and
+as data and was on no surface.** All 61 layouts declare `antiPatterns`, and
 there are **244 `related` edges every one of which carries a `when` clause**
 ("use `quadrant` when items have continuous x/y coordinates"). The pick list
 truncates to a first sentence and says so in its own header: the half telling you
-when *not* to use a component "is deliberately not on this surface". That is right
+when *not* to use a layout "is deliberately not on this surface". That is right
 for a greppable table and wrong for routing — choosing between two plausible
-components is exactly where an agent goes wrong, and the deciding fact is the
+layouts is exactly where an agent goes wrong, and the deciding fact is the
 anti-pattern, not the purpose. Cost of adding it: ~727 tokens for the first
 anti-pattern of all 61, measured before it was written.
 
@@ -349,7 +349,7 @@ rough cross-model approximation, wherever they appear.
 ## 4. The cost of one branch instead of two, and the trap it opens
 
 Consolidating moves the Marp kit from the branch **root** into `marp/`. Its
-`.vscode/settings.json` registers themes by **workspace-relative** path
+`.vscode/settings.json` registers palettes by **workspace-relative** path
 (`./lattice.min.css`), so opening the branch root as a VS Code workspace would give
 **unstyled slides with no error** — the exact silent failure the kit's own README
 warns about. (`marp.config.cjs` uses `__dirname`, so the CLI path was never at risk.)
@@ -378,7 +378,7 @@ and the root README says so.
 | The step tag is measured, not reasoned | timestamped tree, ran the generator alone | **8 paths written, all git-ignored** |
 | The partition test agrees | `node --test test/unit/tools/uncommitted-steps.test.js` | **7/7 pass** |
 | Branch assembly is correct | ran the workflow's shell locally | **64 files**, both `.vscode` files intact at their levels |
-| The root theme paths resolve | checked `marp/*.min.css` from the branch root | 3/3 present |
+| The root palette paths resolve | checked `marp/*.min.css` from the branch root | 3/3 present |
 | The skip fires on a quiet run | assembled twice, compared `write-tree` | **identical tree** |
 | npm is not an escape route | `GET registry.npmjs.org/@laticent%2Flattice` | **`{"error":"Not found"}`** — unpublished |
 
@@ -430,7 +430,7 @@ serving the pre-restructure kit since 2026-08-31. Measured against the live tree
 | `layouts.pick.md` | `components/_index.md` |
 | `lattice-primer.md` | `authoring/primer.md` |
 
-The 62 per-component files are **path-stable** (all 62 survive; the restructure
+The 62 per-layout files are **path-stable** (all 62 survive; the restructure
 adds 2). Nothing in the repo links a file URL — `README.md`, `CLAUDE.md` and
 `AGENTS.md` all link the `agent/` FOLDER, which keeps working — so the breakage
 is bounded to anyone who bookmarked a file path in the window between the two
@@ -487,7 +487,7 @@ and nothing else. The same rule set stated the title-slide element order
 **backwards**: eyebrow before `# H1`, when the eyebrow matches as the paragraph
 IMMEDIATELY after the h1, so the documented order silently renders it as a second
 subtitle. Both had shipped to two surfaces at once, and `rules.md` is the second
-file a cold agent reads — before any component doc corrects it.
+file a cold agent reads — before any layout doc corrects it.
 
 **428 references in the kit resolved only inside a clone.** 305 sibling
 `../../<bucket>/<name>/<name>.docs.md` links, 62 pointers at
@@ -501,7 +501,7 @@ census arm resolves every link in the kit.
 **The checker certified decks that would not render.** The kit shipped
 `review-core` (is this deck any good?) without `lint-core` (is this deck valid?),
 so `<!-- _class: not-a-component -->` came back "No findings. The checkable half is
-clean". An invented component name is the likeliest mistake a model makes here. And
+clean". An invented layout name is the likeliest mistake a model makes here. And
 `label-title` — the trap this canon emphasizes above all others — passed `## Q2
 Results` and `## Q3 Financials`, the canon's OWN worked examples, because
 `isLabelHeading` bailed on any digit and the `2` in "Q2" is a digit.

@@ -72,9 +72,9 @@ Use for a risk register a board or risk committee reviews: enterprise risk, a pr
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`heatmap`](../heatmap/heatmap.docs.md) — a grid of numbers shaded by value, not a register of named risks
 - [`quadrant`](../quadrant/quadrant.docs.md) — items placed on two continuous axes with four named zones

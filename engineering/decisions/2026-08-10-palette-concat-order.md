@@ -1,25 +1,25 @@
 ---
 status: proposed
 summary: >
-  The export bundle concatenates the theme BEFORE the base, so base.tokens.css's plain :root
+  The export bundle concatenates the palette BEFORE the base, so base.tokens.css's plain :root
   block lands later at equal specificity and wins — 36 distinct tokens are dead on the export
-  path, and EVERY ONE of the 32 selectable themes renders at least one of them (932 dead
-  declarations counted per theme as loaded). Measured in real Chromium using each order
+  path, and EVERY ONE of the 32 selectable palettes renders at least one of them (932 dead
+  declarations counted per palette as loaded). Measured in real Chromium using each order
   verbatim, with the harness inlined in the note so the numbers are re-derivable — two earlier
-  drafts published wrong counts by measuring each theme FILE standalone, which misses that a
-  -dark variant and a11y-base inherit their parent's losses whole. The root cause is sharper than "the concat is in the wrong order": every theme
+  drafts published wrong counts by measuring each palette FILE standalone, which misses that a
+  -dark variant and a11y-base inherit their parent's losses whole. The root cause is sharper than "the concat is in the wrong order": every palette
   declares `@import 'lattice';` at its top, which in CSS means the imported sheet's rules come
-  FIRST and the importing theme wins — and lattice-emulator.js's OWN Mermaid token reader
+  FIRST and the importing palette wins — and lattice-emulator.js's OWN Mermaid token reader
   already models it that way at :852, citing that exact @import rationale in its comment,
   while the injected CSS at :691 does the opposite — as does a third site, :1548's
   engine.addThemes, which also puts the layout first. So two of the three places that order
-  these stylesheets already agree with the themes, and the odd one out is the one that builds
+  these stylesheets already agree with the palettes, and the odd one out is the one that builds
   the page; and 9 tokens (134 declarations) consequently resolve TWO WAYS IN ONE RENDER:
   a gantt's baked SVG gets the palette's --diagram-active while the CSS around it gets the
   base's. Flipping the concat is one line and fixes both, but it ACTIVATES every dead
   declaration — verified visually: ardesia's code slide swaps the base's Night Owl syntax
   colors for ardesia's own curated muted ramp, which is what its author wrote and nobody has
-  ever seen. That changes exported PDF bytes across nearly every theme, so it is a QUALITY-BAR
+  ever seen. That changes exported PDF bytes across nearly every palette, so it is a QUALITY-BAR
   sign-off gate and this record stops there rather than shipping the flip.
 ---
 
@@ -41,7 +41,7 @@ therefore lands *later* at **equal specificity** and wins. Any token a palette d
 `:root` that the base also declares at `:root` is silently overridden.
 
 The issue framed this as a concat that happens to be the wrong way round. It is worse than
-that: **the order contradicts what the themes themselves declare.** Every one of the 14
+that: **the order contradicts what the palettes themselves declare.** Every one of the 14
 top-level palettes opens with
 
 ```css
@@ -49,10 +49,10 @@ top-level palettes opens with
 ```
 
 and in CSS an `@import`ed sheet's rules come *before* the importing sheet's own — that is the
-whole point of the at-rule, and it is why a theme can override the base at all.
+whole point of the at-rule, and it is why a palette can override the base at all.
 `loadPaletteWithImports` explicitly skips that import (`if (name === 'lattice') continue;`)
-and the emulator re-appends the base **after** the theme, inverting the relationship the
-theme wrote down.
+and the emulator re-appends the base **after** the palette, inverting the relationship the
+palette wrote down.
 
 **And the same file already models it correctly, 160 lines later.** `:852`:
 
@@ -70,7 +70,7 @@ many words.
 `engine.addThemes([layout CSS, palette])` — hands `lib/engine` the layout first and the
 palette second. It feeds the engine rather than the injected `${css}`, so it does not change
 what the export paints; it means **two of the three places that order these two stylesheets
-already agree with what the themes declare**, and the odd one out is the one that builds the
+already agree with what the palettes declare**, and the odd one out is the one that builds the
 page.
 
 So the export path holds contradictory models of one cascade, and the model with the
@@ -85,7 +85,7 @@ two different wrong counts, so the harness is inline below rather than described
 `section` under the export order (`paletteCSS + layoutCSS`) against the declared order
 (`layoutCSS + paletteCSS`). A token whose computed value differs between the two is dead today.
 
-**Measuring each theme FILE standalone is the mistake both earlier drafts made.** A `-dark`
+**Measuring each palette FILE standalone is the mistake both earlier drafts made.** A `-dark`
 variant is `@import 'parent'; :root { color-scheme: dark; }` and `a11y-base` is
 `@import 'onyx';` — measured alone they lose nothing of their own, measured as the emulator
 loads them they carry their parent's losses whole.
@@ -93,10 +93,10 @@ loads them they carry their parent's losses whole.
 | | |
 |---|---|
 | distinct tokens affected | **36** |
-| themes with at least one dead declaration | **32 of 32** |
-| dead declarations, counted per theme as loaded | **932** |
+| palettes with at least one dead declaration | **32 of 32** |
+| dead declarations, counted per palette as loaded | **932** |
 
-**There is no clean theme.** The worst are `cuoio` (35), the `atelier`/`brina`/`burgundy`/
+**There is no clean palette.** The worst are `cuoio` (35), the `atelier`/`brina`/`burgundy`/
 `laguna`/`magnolia`/`mustard` group (32 each) and `ardesia`/`concrete`/`crepuscolo` (31);
 the lightest are `indaco` (16) and `carta` (18). Each `-dark` variant matches its parent
 exactly, which is the inheritance above showing up in the data.
@@ -170,16 +170,16 @@ roadmap / code / status deck under ardesia, cuoio, onyx and carta, before and af
 Opened and looked at, not just diffed. The clearest case is ardesia's `code` slide: **before**
 the flip it renders in the base layer's Night Owl-ish syntax palette (purple `const`, orange
 numbers, pink interpolation); **after**, it renders in ardesia's own curated ramp — muted
-blues, teals and greens, quieter and visibly of-a-piece with the theme. That second rendering
+blues, teals and greens, quieter and visibly of-a-piece with the palette. That second rendering
 is what ardesia's author wrote and what no user has ever seen.
 
 So the flip does not "fix a bug" so much as **turn on curated declarations that have never
-rendered, in every theme that ships**. That is very likely the right outcome — the palettes were authored to be seen —
-but it is a change to the shipped appearance of nearly every theme, not a no-op.
+rendered, in every palette that ships**. That is very likely the right outcome — the palettes were authored to be seen —
+but it is a change to the shipped appearance of nearly every palette, not a no-op.
 
 ## 4. Why this record stops here
 
-**This changes the bytes of an exported artifact across all 32 selectable themes.** CLAUDE.md's QUALITY BAR
+**This changes the bytes of an exported artifact across all 32 selectable palettes.** CLAUDE.md's QUALITY BAR
 makes that the one explicit exception to acting without being asked: it requires the owner's
 inspection, with a representative deck rendered in both dark and light mode, before it ships.
 So the deliverable here is the measurement and the model, and the flip is **not** in this
@@ -188,10 +188,10 @@ change.
 Three directions remain open, and the measurement changes how they rank:
 
 1. **Flip the concat** (`:691`). One line; fixes the dead declarations and the two-model split
-   together; changes exported bytes across nearly every theme. Now the clear front-runner, because
+   together; changes exported bytes across nearly every palette. Now the clear front-runner, because
    §1 shows the current order contradicts both the themes' own `@import` and the file's own
    token reader — this is restoring the declared cascade, not choosing a new one.
-2. **`:where(:root)` on the base's token defaults.** Zero-specificity, so any theme `:root`
+2. **`:where(:root)` on the base's token defaults.** Zero-specificity, so any palette `:root`
    wins regardless of order. Same visual outcome as (1) with a larger diff, and it leaves the
    two models disagreeing about anything *not* wrapped. Note `parsePaletteVars` cannot see
    `:where(:root)` at all (`checkNoSafeDefaultTokens` documents this), so this would move
@@ -221,15 +221,15 @@ sign-off package), which also CORRECTS §3's reading: the flip is not purely an 
 better values. It reveals two masked authoring defects, one of which (a11y-achromatopsia's
 dark-mode status greys) makes an accessibility deck unreadable.**
 
-- **~~No render sweep across the affected themes.~~ DONE.** Four were rendered (ardesia, cuoio,
-  onyx, carta) out of 32. The full sweep — all 32 themes, both modes, 576 slides a side — found
-  202 changed slides and **no theme where the flip is invisible**, in either mode.
+- **~~No render sweep across the affected palettes.~~ DONE.** Four were rendered (ardesia, cuoio,
+  onyx, carta) out of 32. The full sweep — all 32 palettes, both modes, 576 slides a side — found
+  202 changed slides and **no palette where the flip is invisible**, in either mode.
 - **PPTX and HTML export paths.** Only the PDF/PNG path was exercised. Both consume the same
   bundle, so the same inversion should apply, but it was not measured. **UNVERIFIED.**
 - **~~The Studio / docs-site preview paths were not measured.~~ MEASURED — they are already
-  correct.** `lib/engine`'s `composeCss` inlines the base at the theme's own `@import 'lattice'`
+  correct.** `lib/engine`'s `composeCss` inlines the base at the palette's own `@import 'lattice'`
   position, so the palette wins: 932 of 932 disputed tokens resolve in the preview exactly as the
-  flip would, and none as the export does. **Preview and export disagree today, on all 32 themes**,
+  flip would, and none as the export does. **Preview and export disagree today, on all 32 palettes**,
   and the flip makes them agree rather than swapping which one is wrong.
 - **~~Whether every activation is desirable.~~ NO — and this paragraph called it.** The four
   sampled palettes looked better afterwards; the other 28 theme-modes did not all. A palette

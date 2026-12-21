@@ -18,7 +18,7 @@ the reader is supposed to do with it.** A mark you read *on* is a surface and mu
 be quiet. A mark you read *as a value* is a datum and may be loud. R0 is derivable
 by looking — no lookup table of member names — and it is anchored to a hard number
 rather than to taste: `--text-heading` on the 82% level fails AA in **117 of 224**
-theme × mode × slot combinations, while the two quiet levels fail 0 and 1. "Quiet
+palette × mode × slot combinations, while the two quiet levels fail 0 and 1. "Quiet
 enough to read on" is a contrast floor, not an opinion.
 
 **But one binary question can only carry one distinction, and charts differ along
@@ -154,7 +154,7 @@ rung the tool could not score, one only needs colour taken away, and exactly one
 
 > **Rule R1 — a redundant channel must be at least as WIDE as the channel it backs
 > up.** The categorical palette is 8 slots; the engine emits 8 chart textures; the
-> a11y themes wire **6**. So categories 7 and 8 silently wear the textures of 1 and
+> a11y palettes wire **6**. So categories 7 and 8 silently wear the textures of 1 and
 > 2, and at the pie's own documented 11-slice ceiling, slices 7–11 repeat 1–5. A
 > redundant channel narrower than the channel it backs up is not redundancy — it is
 > a silent merge, and it must be gated against `--chart-cat1..8` rather than left
@@ -248,9 +248,9 @@ near-misses of one token — they are different tokens:
   member's axis is border-gray. A reference line drawn in body ink out-ranks the
   labels it is supposed to sit behind.
 - **`gantt` paints its ticks in `--accent`** (`#006fa8`), the one colour in the
-  theme reserved for emphasis, on the quietest text in the figure.
+  palette reserved for emphasis, on the quietest text in the figure.
 
-The fix is not new colour — every value above is already a theme token. It is an
+The fix is not new colour — every value above is already a palette token. It is an
 ORDER, declared once and spent by role rather than by member:
 
 > **Rule C1 — chrome is one ladder, weakest to strongest, and a member picks a

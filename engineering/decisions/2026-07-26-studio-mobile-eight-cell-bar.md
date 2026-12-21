@@ -77,14 +77,14 @@ one-tap behavior; Present and Share get a visual `tone` (outline / solid) to
 read as the two "leave the editor" actions. Coach, Chat, and Settings are
 unchanged one-tap panel toggles, just relabeled with persistent captions.
 
-**Overflow** — `StudioDrawer.tsx`, a new component: the "···" trigger now
+**Overflow** — `StudioDrawer.tsx`, a new layout: the "···" trigger now
 opens a `Sheet side="bottom" h-[85dvh]` with a sticky jump-strip over 5 fixed
 zones (Workspace, Edit, Views, Show me, Look) instead of one flat scroll.
 Rows that open a further surface (Version history, Slide settings, Lenses,
 Library, Workspace settings, Feedback) close the drawer first
-(`onOpenChange(false)` then the action) to avoid overlay focus races. Theme
+(`onOpenChange(false)` then the action) to avoid overlay focus races. Palette
 switching is inline in the drawer's Look zone via `themeSelectGroups()` (data
-only — not the `ThemeMenuItems` component, which emits Radix
+only — not the `ThemeMenuItems` layout, which emits Radix
 `DropdownMenu` primitives that can't render inside a `Sheet`, a trap every
 prior round hit).
 
@@ -94,7 +94,7 @@ the LAST zone to the FIRST, and its four rows changed from a vertical `Row`
 list to a horizontal icon-button row (`IconAction` — icon on top, a short
 caption below, same visual idiom as the toolbar's `BarIcon`). The user's
 ask, read literally against a screenshot of the shipped drawer: "move them
-from the bottom to the top of this component and turn them into icon
+from the bottom to the top of this layout and turn them into icon
 button row with labels below them." An earlier draft of this response
 mis-scoped the ask as promoting Library/Workspace settings into the main
 toolbar itself (a much bigger, riskier change reopening how many cells the
@@ -145,9 +145,9 @@ HARD RULE #18:
   classes that must land on the flex-child wrapper, keeping `className` for
   the inner scroller's own styling (`scroll-fade.tsx`).
 - The drawer's main scroll region and the "Show me" tour rail and "Look"
-  theme rail now correctly use the split props; the tour rail (which
+  palette rail now correctly use the split props; the tour rail (which
   genuinely overflows at mobile widths) now shows the same fade-and-chevron
-  "there's more" cue the theme rails do.
+  "there's more" cue the palette rails do.
 
 The same pass also caught two documentation overclaims, corrected in place:
 the CHANGELOG's "every mobile control is now ≥44×44" scoped to the eight bar
@@ -165,9 +165,9 @@ low-contrast treatment the rail uses) was too subtle to register at a
 glance on the bar specifically. Rather than introduce a new token, `BarIcon`
 now paints the active **bar** cell (not rail — scope confirmed with the
 user) with `bg-[var(--text-heading)] text-[var(--bg)]`: swapping the
-theme's own primary text/background pair. Since that pair is *already*
+palette's own primary text/background pair. Since that pair is *already*
 tuned for maximum contrast in every palette (it's the base text-on-surface
-relationship every theme is built around), the swap reads as "the other
+relationship every palette is built around), the swap reads as "the other
 mode's look" for free — a dark, high-contrast chip in light mode, a light
 one in dark mode — with zero new tokens, zero palette-specific casing, and
 guaranteed-legible contrast by construction. Verified with real screenshots
@@ -307,7 +307,7 @@ the full 862-test Studio suite, and the mobile `responsive.spec.ts` +
 `ios-zoom.spec.ts` e2e specs (production `astro preview` build, not a dev
 server). Findings NOT acted on, with reasoning: iOS Safari and real touch
 remain UNVERIFIED from this sandbox (unchanged from before); the drawer's
-own touch targets (jump-strip chips, theme swatches) are a known, disclosed
+own touch targets (jump-strip chips, palette swatches) are a known, disclosed
 exception to the 44px floor, not revisited; 320px-and-below degrades
 (cells drop under 44px) but is outside this repo's stated ~390px mobile
 target, so left as a documented boundary rather than a bug.
@@ -336,7 +336,7 @@ architecture and navigation rather than color/contrast:
   idiom as Workspace.
 - **A real navigation bug**: tapping a drawer row that opens a further
   sheet (Library, Reader views, Version history, Search, Send feedback,
-  Insert component) closed the drawer and opened the sheet — correct so
+  Insert layout) closed the drawer and opened the sheet — correct so
   far — but dismissing THAT sheet just closed it, dropping the user back
   at the bare toolbar instead of the drawer they'd been navigating from.
   Every one of these sheets has other entry points too (the activity bar,
@@ -410,18 +410,18 @@ fold on a 390px phone) the only way it can be resolved: a second level
    sticky jump strip. Five shouted headers over a surface you can see the
    whole of is structure that costs more than it pays.
 4. **The two big catalogs are doors.** 60px (against the leaf's 52px),
-   accent icon, and a live value on the face — the current theme's name
+   accent icon, and a live value on the face — the current palette's name
    and swatch, "5 tours" — pushing a second level into the same sheet
    behind a "‹ Studio" back affordance.
 
-Seven of nine rows stay one tap; Themes and Show me go one deeper. The
+Seven of nine rows stay one tap; Palettes and Show me go one deeper. The
 push/pop is a real navigation mechanism, so it carries the obligations of
 one: Escape pops a door before it closes the sheet, the level always
 resets to the index on reopen (nobody returns to a screen they forgot
 they were in), focus moves to Back on the way in and back to the door you
 came from on the way out.
 
-Two measured bugs were fixed on the way. The theme grid's onyx swatch was
+Two measured bugs were fixed on the way. The palette grid's onyx swatch was
 `#000000` on an onyx-dark sheet of `#000000` with a transparent border —
 **byte-identical to its own background**, an invisible control, not a
 subtle one; every tile now carries a `--text-heading`-derived hairline
@@ -453,7 +453,7 @@ that should have needed two. Its concrete findings were all real:
   and every row sits on a `Block` of `--bg-alt`. Measured across all
   twelve light palettes that pairing runs 1.00–1.17:1, and on `concrete`
   the two tokens are byte-identical (`#D5D5D2`). The press feedback the
-  design advertised did not exist in the default theme and was a literal
+  design advertised did not exist in the default palette and was a literal
   no-op in one palette. Now a translucent `--text-heading` ink wash,
   which composites visibly over any surface in either mode.
 - **An accessible-name regression I introduced.** `Row` set
@@ -514,7 +514,7 @@ the Inspector's Header field and Page-numbers toggle both moved under the
 ## Pre-existing gaps found, not fixed (HARD RULE #18 — off-path)
 
 - `SEL.theme` (`tour-kit.ts`) was already unresolvable on mobile before this
-  change — the Settings sheet's theme picker portals to `document.body`, out
+  change — the Settings sheet's palette picker portals to `document.body`, out
   of the tour engine's `[data-studio-root]` scope. No shipped tour currently
   drives it; logged in a comment at the selector rather than fixed here (it
   predates this change and touching it is a separate, non-trivial portal-scope
@@ -600,8 +600,8 @@ rebase onto `main` — not from a harness or a jsdom stand-in.
   grid with its "Curated" header gone and the first tile row sliced under the nav
   bar); Back → `scrollTop 0` (was 46, landing on "Fix all issues" clipped to a
   sliver). Screenshots of both, before and after.
-- **Looked at, not just measured:** the index and the Themes door at 390×844 in
-  indaco/onyx/concrete × light/dark, and the Themes door at 375×667.
+- **Looked at, not just measured:** the index and the Palettes door at 390×844 in
+  indaco/onyx/concrete × light/dark, and the Palettes door at 375×667.
 - **Still UNVERIFIED**, and not claimed: real touch and iOS Safari (so the
   `active:` press wash, `WebkitTapHighlightColor`, and `env(safe-area-inset-
   bottom)` are unproven on a device), and whether the new `role="status"` push/pop

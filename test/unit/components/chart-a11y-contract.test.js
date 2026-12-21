@@ -201,7 +201,7 @@ for (const component of LAYOUTS) {
 	});
 }
 
-test('NOT_PER_MARK carries no stale row — each names a component and skips a mark it draws', () => {
+test('NOT_PER_MARK carries no stale row — each names a layout and skips a mark it draws', () => {
 	for (const [component, rule] of Object.entries(NOT_PER_MARK)) {
 		assert.ok(LAYOUTS.includes(component), `NOT_PER_MARK.${component}: no such chart`);
 		const hits = gallerySlides(component).reduce((n, s) => n + labelsOf(s.doc).filter((el) => el.matches(rule.skip)).length, 0);

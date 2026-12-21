@@ -167,7 +167,7 @@ Anticipated questions paired with prepared answers — the end-of-pitch 'what we
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `list-tabular` — many terse question/answer look-ups to flip back to, not a few weighty defenses
 - `glossary` — term/definition reference pairs rather than question/answer pairs

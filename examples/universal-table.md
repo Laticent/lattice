@@ -12,7 +12,7 @@ meta: "Universal table · base layer"
 
 # Universal table
 
-A plain GFM pipe table used to render at raw browser defaults on every slide that was not one of the table-owning components. It now inherits a house treatment from the base layer — palette-blind, and standing off the six components that still style their own table.
+A plain GFM pipe table used to render at raw browser defaults on every slide that was not one of the table-owning layouts. It now inherits a house treatment from the base layer — palette-blind, and standing off the six layouts that still style their own table.
 
 ---
 
@@ -20,7 +20,7 @@ A plain GFM pipe table used to render at raw browser defaults on every slide tha
 
 ## The gap this closes
 
-Every table rule in the engine was scoped to a component. A markdown table on an un-classed slide, on `_class: content`, or under a base modifier got no borders, no cell padding, no header weight — the columns simply scattered across the slide.
+Every table rule in the engine was scoped to a layout. A markdown table on an un-classed slide, on `_class: content`, or under a base modifier got no borders, no cell padding, no header weight — the columns simply scattered across the slide.
 
 | Region | Q3 revenue | Q4 revenue | Change |
 | --- | --- | --- | --- |
@@ -38,7 +38,7 @@ Every table rule in the engine was scoped to a component. A markdown table on an
 
 ## It reaches `content` too
 
-The treatment is scoped to the stage's own child, so it lands wherever an author writes a table: an un-classed slide, a base-modifier slide, or a component that has no table opinion of its own.
+The treatment is scoped to the stage's own child, so it lands wherever an author writes a table: an un-classed slide, a base-modifier slide, or a layout that has no table opinion of its own.
 
 | Control | Owner | Status |
 | --- | --- | --- |
@@ -70,7 +70,7 @@ Markdown's `:---`, `:---:` and `---:` alignment survives untouched — the treat
 
 ## Striping off, vertical fill on
 
-`no-table-stripes` clears the row wash; `table-fill` lets the table take the leftover stage height so its rows spread instead of stacking at the top. Both are custom properties underneath — `--table-zebra` and `--table-grow` — so a theme or a deck's `style:` block can set them without touching a slide.
+`no-table-stripes` clears the row wash; `table-fill` lets the table take the leftover stage height so its rows spread instead of stacking at the top. Both are custom properties underneath — `--table-zebra` and `--table-grow` — so a palette or a deck's `style:` block can set them without touching a slide.
 
 | Workstream | Owner | Q3 | Q4 |
 | --- | --- | --- | --- |
@@ -123,7 +123,7 @@ no author opt-out needed. It also declines on an index header (`#`, `No.`,
 
 ## `with-row-label` forces it on — even here
 
-A plain table, no component class, and the measurement would have declined this
+A plain table, no layout class, and the measurement would have declined this
 column. `with-row-label` overrules it. `no-row-label` overrules the other way, and
 wins if a slide somehow carries both.
 
@@ -140,7 +140,7 @@ wins if a slide somehow carries both.
 
 `Riding it`
 
-## The `table` component IS this treatment
+## The `table` layout IS this treatment
 
 `table` styles no `<table>` element of its own — it rides the rules above and adds
 what only a manifest can declare: a row capacity, autosplit, the portrait card
@@ -150,7 +150,7 @@ reshape, and the focus axes. That is why the switches reach it.
 | --- | --- | --- |
 | Layout source | lattice.css | marp-core |
 | Overflow | Fit Spine | none |
-| Themes | 32 | 3 |
+| Palettes | 32 | 3 |
 
 *Same rules as the un-classed slide above — plus a contract.*
 
@@ -176,4 +176,4 @@ reshape, and the focus axes. That is why the switches reach it.
 
 ## The deny list cannot rot
 
-An ownership gate fails the build three ways: on a component that styles a table with no deny entry, on a stale entry, and on an entry broader than the claim it names — which would silently withhold the default from every slide missing the variant.
+An ownership gate fails the build three ways: on a layout that styles a table with no deny entry, on a stale entry, and on an entry broader than the claim it names — which would silently withhold the default from every slide missing the variant.

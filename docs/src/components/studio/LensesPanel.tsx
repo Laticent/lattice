@@ -115,7 +115,7 @@ function isTagged(slideSrc: string, lens: LensDef): boolean {
 }
 
 // A slide's human-readable name for the membership list: its title by Lente's rule (lib/core/slide-title.mjs), else its
-// first line of prose, else the component token. A non-engineer scans titles, not `_class` names.
+// first line of prose, else the layout token. A non-engineer scans titles, not `_class` names.
 function slideTitle(slideSrc: string): string {
 	const title = deckSlideTitle(slideSrc);
 	if (title) return title;
@@ -240,7 +240,7 @@ export function LensesPanel({
 	}
 
 	// The suggester runs over the WHOLE registry; slice per-lens as each row asks for it. Pure + no AI.
-	// It reads the component catalog — with none injected it can't classify anything (honest empty state).
+	// It reads the layout catalog — with none injected it can't classify anything (honest empty state).
 	const suggestions = React.useMemo(() => suggestMembership(slides, registry, catalog, studioClassOf), [slides, registry, catalog]);
 	const catalogReady = catalog.size > 0;
 

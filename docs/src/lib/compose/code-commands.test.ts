@@ -330,7 +330,7 @@ describe('which layouts get the door', () => {
 		expect(slideTakesCode(['<!-- @meta{class=dark quote} -->'])).toBe(false);
 	});
 
-	it('names components that still exist', () => {
+	it('names layouts that still exist', () => {
 		const grammar = require('node:fs').existsSync(require('node:path').resolve(__dirname, '../../../../dist/docs/grammar.json'));
 		if (!grammar) return;
 		const g = JSON.parse(require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../../../../dist/docs/grammar.json'), 'utf8'));
@@ -374,7 +374,7 @@ describe('the layout hint', () => {
 		expect(fenceClassHint('js', ['<!-- @meta{layout=content} -->'])).toBeNull();
 	});
 
-	it('reads EVERY class token, so a modifier before the component does not misfire', () => {
+	it('reads EVERY class token, so a modifier before the layout does not misfire', () => {
 		// `<!-- _class: dark diagram -->` is ordinary authoring. Reading only the leading
 		// token told the author their correctly-placed mermaid fence belonged on a `dark`
 		// slide — coaching that is worse than none.

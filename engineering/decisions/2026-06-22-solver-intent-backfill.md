@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: The execution rubric for Fit Spine §6 — backfilling the solver's four declared inputs (priority, keepTogether, droppable, capacity) across 52 component manifests so collapse/shed/split is read, never guessed. Defines each field's assignment principle, the native-mode trap (native lists still split, so still declare intent), per-bucket archetypes, and the lint plan (flip the undeclared-intent gate to error only once priority hits 52/52). Inventory landed as the worked exemplar.
+summary: The execution rubric for Fit Spine §6 — backfilling the solver's four declared inputs (priority, keepTogether, droppable, capacity) across 52 layout manifests so collapse/shed/split is read, never guessed. Defines each field's assignment principle, the native-mode trap (native lists still split, so still declare intent), per-bucket archetypes, and the lint plan (flip the undeclared-intent gate to error only once priority hits 52/52). Inventory landed as the worked exemplar.
 ---
 
 # Solver-intent backfill — the rubric that makes 52 manifests safe
@@ -23,8 +23,8 @@ column, or splits where the author would have escalated, fails silently where th
 ring would have failed honestly (the §4 inversion).
 
 So the bulk can't be blasted by reflex. This doc is the rubric that converts
-"52 components of judgment" into "apply this contract" — written once, applied
-per bucket, each pass checked against the component's real slots/CSS.
+"52 layouts of judgment" into "apply this contract" — written once, applied
+per bucket, each pass checked against the layout's real slots/CSS.
 
 ---
 
@@ -36,15 +36,15 @@ trigger), to choose its move:
 
 | Field | The solver's question it answers | Assignment principle |
 |---|---|---|
-| **`priority`** | *What leads, and what sheds first?* Slots/roles in importance order, highest first. | The audience-function lead order: what the viewer must leave knowing comes first; chrome/secondary trails. Usually `title` → primary collection → decoration. **Every component declares it** — it is the one always-required field. |
+| **`priority`** | *What leads, and what sheds first?* Slots/roles in importance order, highest first. | The audience-function lead order: what the viewer must leave knowing comes first; chrome/secondary trails. Usually `title` → primary collection → decoration. **Every layout declares it** — it is the one always-required field. |
 | **`keepTogether`** | *What must never split across a reflow or a slide break?* | The atomic unit: the collection *member* (`["card"]`, `["row"]`, `["stat"]`) and/or a bound sub-part pair (`["value+label"]`, `["question+answer"]`). Name the member when splitting mid-member would orphan content; name a `a+b` pair when two sub-parts are meaningless apart. Empty/omitted **only** when members are genuinely atomic single units (a prose bullet, a logo). |
-| **`droppable`** | *What may I shed in the narrowest (strip) box to save the rest?* | A **secondary/decorative role the strip CSS actually hides** — `status-pills`, `meta`, `subtitle`, an `eyebrow`. Reflow-only: declare a role here **only if it names a real sub-part the authored strip layout can drop without losing the component's job**. Never the primary collection. Absent/empty for atomic or `native` components (they don't shed — they split or ring). |
+| **`droppable`** | *What may I shed in the narrowest (strip) box to save the rest?* | A **secondary/decorative role the strip CSS actually hides** — `status-pills`, `meta`, `subtitle`, an `eyebrow`. Reflow-only: declare a role here **only if it names a real sub-part the authored strip layout can drop without losing the layout's job**. Never the primary collection. Absent/empty for atomic or `native` layouts (they don't shed — they split or ring). |
 | **`capacity`** | *How many members fit per box, and where do I escalate?* Per-family `min/sweet/soft/hard` on `axis`, plus `escalateTo`. | The render-true budget per family (a Strip honestly holds fewer than a Wide). `hard` is what the **split move** reads as members-per-slide; `escalateTo` is the authored fallback the ring prints. Derive from the existing top-level `capacity` where present, scaled down tall→strip. |
 
 ### The native-mode subtlety (the trap this rubric exists to avoid)
 
 `mode: native` means *no structural reflow* (collapse/shed are off) — but a native
-component **still overflows and still splits**. So native components MUST still
+layout **still overflows and still splits**. So native layouts MUST still
 declare `priority` + `keepTogether` + `capacity` so the **split** move has policy;
 they legitimately omit `droppable` (nothing sheds). Missing solver intent on a
 native list (e.g. `agenda`, `checklist`) was the single biggest correctness gap —
@@ -76,7 +76,7 @@ into `escalateTo`.
 ## The lint plan (turn-on is the LAST step, not the first)
 
 The "undeclared-intent" gate (Fit Spine §4/§6) makes missing `priority` a build
-error. It **cannot flip to error until coverage is complete** — 29 components lack
+error. It **cannot flip to error until coverage is complete** — 29 layouts lack
 `priority` today, so flipping now reddens the tree. Sequencing:
 
 1. **Backfill** bucket by bucket against this rubric (each pass checker-verified).
@@ -86,8 +86,8 @@ error. It **cannot flip to error until coverage is complete** — 29 components 
    *advisory-complete* (declared where meaningful, provably-empty where not).
 
 ✅ **Done.** `checkSolverIntentDeclared` (in `tools/check-ownership.js`, run by
-`build:check`) now errors if any component omits `adapt.priority`; covered by
-`test/unit/components/adapt-contract.test.js`. A new component cannot land without
+`build:check`) now errors if any layout omits `adapt.priority`; covered by
+`test/unit/components/adapt-contract.test.js`. A new layout cannot land without
 declaring how the solver should treat it.
 
 ---
@@ -111,7 +111,7 @@ exists to catch: `droppable` names what the **strip CSS provably drops**, not wh
 merely *looks* secondary. `logo-wall` stays `priority`-only — its members (logos)
 are atomic and nothing yet sheds.
 
-**All 52 components now declare `priority`** — the gate threshold is met. Buckets,
+**All 52 layouts now declare `priority`** — the gate threshold is met. Buckets,
 in landing order:
 - **inventory · progression · legal** — the splittable narrative families; the
   partition kernel's `item`/`row` consumers. Native `agenda`/`checklist`/

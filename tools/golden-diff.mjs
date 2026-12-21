@@ -362,7 +362,7 @@ function main() {
       // so CI can push it to the image branch and embed a deterministic raw URL.
       // The basename derives from the full relPath (which is unique), NOT from
       // `name` — gallery leaf names repeat across buckets (diagram, code, math all
-      // exist at both bucket and component level), so a name-based file would let
+      // exist at both bucket and layout level), so a name-based file would let
       // cpSync silently overwrite one montage with another. `name`/`mood` stay for
       // the human caption/table; only the file is path-keyed.
       const slug = relPath.replace(/^lib\/layouts\//, '').replace(/\.pdf$/, '').replace(/[^a-z0-9]+/gi, '_');

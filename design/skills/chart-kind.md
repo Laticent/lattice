@@ -14,7 +14,7 @@ Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 > that consumes chart tokens — never hex.
 
 **Read this when** you need a new chart kind (a Cartesian plot, a new
-distribution, a new comparison encoding) that the existing chart components (the
+distribution, a new comparison encoding) that the existing chart layouts (the
 live roster is `LAYOUTS` in `lib/plugins/chart-family/shared/chart-registry.generated.js`) don't cover. **You'll produce** a kind folder under `lib/plugins/chart-family/kinds/`
 whose kernel emits SVG through the shared `.chart-frame` dispatcher.
 
@@ -24,7 +24,7 @@ whose kernel emits SVG through the shared `.chart-frame` dispatcher.
 
 > Read the **`dataviz` skill first** for the medium-agnostic method (form
 > heuristic, color formula, mark specs). This skill is how that method is realized
-> in Lattice: its "swap the placeholder palette" step becomes the theme's
+> in Lattice: its "swap the placeholder palette" step becomes the palette's
 > `--cat-N` override hooks; its "runnable validator" becomes
 > `test/unit/palette/chart-contrast.test.js`.
 
@@ -42,7 +42,7 @@ whose kernel emits SVG through the shared `.chart-frame` dispatcher.
   never at the mercy of a narrow band or a fill ramp.
 - **The `## ` heading names the takeaway** ("Where the pipeline leaks", not
   "Funnel").
-- **Color is theme tokens, never hex in the kernel.** Fill and mark always share
+- **Color is palette tokens, never hex in the kernel.** Fill and mark always share
   the hue; neither canvas is louder than the other.
 - **Contrast gated on both canvases**: text-on-fill ≥ 4.5:1 (AA), marks-vs-canvas
   ≥ 3:1 (WCAG 1.4.11), adjacent categories distinct.
@@ -51,7 +51,7 @@ whose kernel emits SVG through the shared `.chart-frame` dispatcher.
 
 ## Mental model
 
-A chart component is a component (`chart-kind` builds on `layout.md`) with
+A chart layout is a layout (`chart-kind` builds on `layout.md`) with
 three distinguishing traits:
 
 1. **It renders into the shared `.chart-frame` skeleton.** The dispatcher
@@ -128,8 +128,8 @@ palette:
   the vivid 82% solid most marks paint, `--chart-cat-N-ink` the saturated
   mark/border. All three `color-mix` the hue toward the canvas on light and
   toward black on dark — **never into `--bg`, which muddies warm hues to brown.**
-  **Every level shares the hue.** A theme overrides by setting `--cat-N` at
-  `:root`; untuned themes inherit the Apple-inspired master set.
+  **Every level shares the hue.** A palette overrides by setting `--cat-N` at
+  `:root`; untuned palettes inherit the Apple-inspired master set.
   **`-body` exists because this rule was already written here and five of ten
   call sites broke it anyway.** The 82% level had no token, so the recipe was
   retyped per site and drifted onto `var(--bg)` — invisible on light, where the
@@ -138,17 +138,17 @@ palette:
   that gets retyped wrong.
 - **Semantic / status — `--state-{pass,warn,fail,info,mute}-*`**, seeded from the
   base status fills `--pass-mark` … `--mute-mark` (the hue) and inks `--pass` … `--mute`
-  (a status drawn as a line or text) that every theme curates. Text on a category fill reads
+  (a status drawn as a line or text) that every palette curates. Text on a category fill reads
   `--chart-on-mark`, which is `--on-cat`: one ink (`engineering/chart-styling.md` §3). Text on a STATUS fill reads that
-  status's own ink, `--status-on-ink` (set per `[data-s]` member, the theme's `--on-X-mark`), and a status shape's border
-  reads `--state-X-edge`: the theme's status triplet (`engineering/decisions/2026-11-16-status-triplets.md`). A status is told apart by its drawn mark
+  status's own ink, `--status-on-ink` (set per `[data-s]` member, the palette's `--on-X-mark`), and a status shape's border
+  reads `--state-X-edge`: the palette's status triplet (`engineering/decisions/2026-11-16-status-triplets.md`). A status is told apart by its drawn mark
   (`lib/core/status-marks.js`) and, for at risk and blocked, the signal ring; draw the mark on any new status shape.
   Encodes meaning: green=good, amber=caution, red=stop, blue=info/pilot,
   gray=deferred. Used by gantt bars, progress fills, status pills.
-- **Sequential and diverging** — the theme's nine-step ramps `--seq-1..9` and `--div-1..9`, each
+- **Sequential and diverging** — the palette's nine-step ramps `--seq-1..9` and `--div-1..9`, each
   step with its own ink `--on-seq-N` / `--on-div-N` (THEME 1.0 §4.1). A magnitude mark carries a
   `data-ramp` step and the stylesheet paints `var(--seq-N)`; the kernel classes, CSS paints, and no
-  component mixes a ramp color. The map classes into all nine steps; the heatmap paints 1, 3, 5, 7, 9.
+  layout mixes a ramp color. The map classes into all nine steps; the heatmap paints 1, 3, 5, 7, 9.
   A SIGNED mark carries a `data-div` step and paints `var(--div-N)` (`--div-1` the negative end, `--div-9` the
   positive): class it with `lib/plugins/chart-family/shared/diverging.js` (`divStep`, symmetric around zero), never
   your own cut. `heatmap diverging` and `map diverging` use all nine steps; `bar diverging` paints 2 and 8.
@@ -230,7 +230,7 @@ mud and value-collapse hide there.
    That one declaration feeds the prose projection's five sets, both vector
    export paths and the scorecard, and `familyOf()` falls back to your bucket so
    the docs picker finds you. **You cannot forget it:**
-   `checkProjectionCoverage` fails the build for a chart-bucket component with no
+   `checkProjectionCoverage` fails the build for a chart-bucket layout with no
    `projection.figure`. See
    `engineering/decisions/2026-09-13-projected-rosters.md`.
 
@@ -286,7 +286,7 @@ mud and value-collapse hide there.
    resisted projection each need their own declared fact rather than a reuse of
    `projection` — `CHART_SVG_SEL` wants a selector (`bar` declares the figure
    class `bar-figure` but the selector is `.bar-svg`), and `ROLE_LAYOUTS` is
-   measured per component precisely because inferring it from `render` got two
+   measured per layout precisely because inferring it from `render` got two
    backwards. See `engineering/decisions/2026-09-13-projected-rosters.md`
    § "What this does NOT cover".
 
@@ -323,7 +323,7 @@ module.exports = { parseFunnel, buildFunnel };
 ```
 
 The dispatch — recipe step 4 — in full. It is two things, both inside your own
-component folder; nothing central is edited.
+layout folder; nothing central is edited.
 
 ```js
 // lib/plugins/chart-family/kinds/funnel/funnel.transform.js — the family's ratified entrypoint
@@ -388,7 +388,7 @@ re-parents the chart SVG outside its `section`. Consumes tokens, cycles by hue:
 
 ## What bad looks like
 
-- A hardcoded `fill: #0A6CE0` in the kernel — palette can't follow the theme.
+- A hardcoded `fill: #0A6CE0` in the kernel — palette can't follow the palette.
 - A pie of unrelated metrics that don't sum to a whole; a 2-slice pie (a percentage
   with extra steps); two pies side-by-side (humans can't compare wedge angles
   across figures).
@@ -421,7 +421,7 @@ re-parents the chart SVG outside its `section`. Consumes tokens, cycles by hue:
 
 ## Common mistakes
 
-1. **Hardcoded color in the kernel** — always theme tokens in CSS.
+1. **Hardcoded color in the kernel** — always palette tokens in CSS.
 2. **Exceeding 6 categories** or cycling past slot 6.
 3. **`nth-child` instead of `nth-of-type`** — off by one because of `<defs>`.
 4. **Wrapping the CSS in an `@layer components` block** — inert here; the rule silently

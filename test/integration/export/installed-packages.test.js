@@ -4,11 +4,11 @@
  *
  * The unit tests pin `lattice packages` and the pure embed helper (lib/cli/package-render.js);
  * this drives the real renderer (lattice.js → .html, a browser render), which is the
- * only place the palette chain, the installed palette's CSS and the embedded component meet.
+ * only place the palette chain, the installed palette's CSS and the embedded layout meet.
  *
  * THE STORE IS A PLAIN FOLDER. A package unzipped into it by hand never went through `add`,
  * so two arms put packages there directly and assert the render gate refuses them: a theme
- * that beacons (HARD RULE #22) fails the render, and a component that does is left out with
+ * that beacons (HARD RULE #22) fails the render, and a layout that does is left out with
  * a warning. Without those arms, deleting the render-time gate would keep this file green.
  *
  * Slow tier: four CLI renders.
@@ -50,7 +50,7 @@ function render(store, deck) {
 }
 
 describe('the CLI renders from the package store, and gates it', () => {
-  test('an installed palette and component render', { timeout: TIMEOUT }, async () => {
+  test('an installed palette and layout render', { timeout: TIMEOUT }, async () => {
     const home = tmp('home');
     const store = path.join(home, 'packages');
     const { main } = require('../../../lib/cli/packages.js');
@@ -68,7 +68,7 @@ describe('the CLI renders from the package store, and gates it', () => {
     assert.match(r.stdout, /palette: probe-brand \(installed package/);
     assert.match(r.stdout, /layouts: probe-box \(installed packages\)/);
     assert.match(r.html, /--accent:\s*#2d4ed8/i, 'the installed palette is in the document');
-    assert.match(r.html, /section\.probe-box \{ outline: 7px solid var\(--accent\); \}/, 'the installed component is embedded');
+    assert.match(r.html, /section\.probe-box \{ outline: 7px solid var\(--accent\); \}/, 'the installed layout is embedded');
     assert.doesNotMatch(r.stderr, /no layout "probe-box"/);
   });
 
@@ -81,7 +81,7 @@ describe('the CLI renders from the package store, and gates it', () => {
     assert.equal(r.html, '');
   });
 
-  test('a component placed in the store by hand that beacons is left out, with a warning', { timeout: TIMEOUT }, () => {
+  test('a layout placed in the store by hand that beacons is left out, with a warning', { timeout: TIMEOUT }, () => {
     const home = tmp('home');
     place(path.join(home, 'packages'), 'component', 'beacon-box', compFiles('beacon-box', 'section.beacon-box { background: url(https://evil.invalid/b.png); }'));
     const r = render(home, '---\npalette: indaco\n---\n\n<!-- @meta{class=beacon-box} -->\n\n## B\n');
@@ -90,12 +90,12 @@ describe('the CLI renders from the package store, and gates it', () => {
     assert.doesNotMatch(r.html, /evil\.invalid/);
   });
 
-  test('a component the deck names that nobody has is reported, not rendered silently', { timeout: TIMEOUT }, () => {
+  test('a layout the deck names that nobody has is reported, not rendered silently', { timeout: TIMEOUT }, () => {
     const r = render(tmp('home'), '---\npalette: indaco\n---\n\n<!-- @meta{class=probe-nowhere} -->\n\n## N\n\n---\n\n<!-- @meta{layout=kpi, class=finish finish-atrium} -->\n\n## K\n');
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stderr, /no layout "probe-nowhere"/);
     assert.match(r.stderr, /lattice packages add probe-nowhere\.lattice-component\.zip/);
-    // Shipped components and engine classes are never reported.
+    // Shipped layouts and engine classes are never reported.
     assert.doesNotMatch(r.stderr, /no layout "(kpi|finish|finish-atrium)"/);
   });
 });

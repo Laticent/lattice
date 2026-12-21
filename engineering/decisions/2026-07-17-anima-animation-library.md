@@ -1,6 +1,6 @@
 ---
 status: superseded
-summary: Anima — a SERIOUS animation capability (not a gimmick), where motion must carry information a STILL FRAME CANNOT (geometry you must rotate to read, a sequence/causality that only unfolds in time, or a quantity bound to real data) — never bouncing-ball ornament. Three pieces on architecture that already exists: (1) the ANIMA LIBRARY — a pure, framework-free engine in the Cadenza/Vetrina mold with a DSL, a medium-independent SPEC/IR, and a PLUGGABLE capability-negotiated renderer with TWO first-class vector/poster engines on the canonical path — Zdog (builds flat-3D shapes) and Vivus.js (draws SVG line-art stroke-by-stroke) — plus Three.js present-mode-only for true-3D/GLTF (raster) and Pixi deferred, whose one idea generalizes Cadenza's "the clock is someone else's" to "the RENDERER is someone else's"; (2) an ANIMATION ASSET (kind:'scene') — a serialized scene spec you CREATE, TUNE, SAVE, and SHARE exactly like a kind:'theme' or kind:'component' asset (asset-bundle.ts / asset-store.js), authored by the LLM-plus-human loop the theme & component generators already prove; (3) ONE HOST COMPONENT (imagery bucket) framing a scene asset with variants mirroring the image component (clean/split/spotlight/gallery/statement/mirror) — asset is the payload, component is the frame. Static PDF/PPTX gets a deterministic VECTOR poster (CSS-3D-charts raster-pixelates finding); reduced-motion → poster. LLM authors DATA (the spec), never JS (HARD RULE #22); palette-blind. Ornament banned by the "information a still cannot carry" test. Design only; nothing built.
+summary: Anima — a SERIOUS animation capability (not a gimmick), where motion must carry information a STILL FRAME CANNOT (geometry you must rotate to read, a sequence/causality that only unfolds in time, or a quantity bound to real data) — never bouncing-ball ornament. Three pieces on architecture that already exists: (1) the ANIMA LIBRARY — a pure, framework-free engine in the Cadenza/Vetrina mold with a DSL, a medium-independent SPEC/IR, and a PLUGGABLE capability-negotiated renderer with TWO first-class vector/poster engines on the canonical path — Zdog (builds flat-3D shapes) and Vivus.js (draws SVG line-art stroke-by-stroke) — plus Three.js present-mode-only for true-3D/GLTF (raster) and Pixi deferred, whose one idea generalizes Cadenza's "the clock is someone else's" to "the RENDERER is someone else's"; (2) an ANIMATION ASSET (kind:'scene') — a serialized scene spec you CREATE, TUNE, SAVE, and SHARE exactly like a kind:'theme' or kind:'component' asset (asset-bundle.ts / asset-store.js), authored by the LLM-plus-human loop the palette & layout generators already prove; (3) ONE HOST LAYOUT (imagery bucket) framing a scene asset with variants mirroring the image layout (clean/split/spotlight/gallery/statement/mirror) — asset is the payload, layout is the frame. Static PDF/PPTX gets a deterministic VECTOR poster (CSS-3D-charts raster-pixelates finding); reduced-motion → poster. LLM authors DATA (the spec), never JS (HARD RULE #22); palette-blind. Ornament banned by the "information a still cannot carry" test. Design only; nothing built.
 companion:
   - ./2026-07-07-cadenza-caption-timeline.md
   - ./2026-07-05-vetrina-walkthrough-library.md
@@ -18,7 +18,7 @@ superseded-by: 2026-09-02-frame-model-for-motion.md
 
 **Date:** 2026-07-17 · **Status:** SUPERSEDED (see the banner above). Historic status line: "direction proposed; field spec + build staged" — but §14.6a records Stage 6a and three 6b slices as SHIPPED, so the front-matter summary's "Design only; nothing built" is wrong.
 **Working names:** the **library** = *Anima*; the fabricated **asset** = a *scene* (`kind:'scene'`);
-the **host component** = `scene`. All three are naming calls (alternatives: `Moto`, `Diorama`).
+the **host layout** = `scene`. All three are naming calls (alternatives: `Moto`, `Diorama`).
 
 ## 1. The ask, and the bar
 
@@ -26,9 +26,9 @@ Refined 3D/cartoon motion that **enhances** a slide — but a **serious feature,
 genuinely useful, no bouncing balls. And it must fit how Lattice already works:
 
 1. an **animation is a fabricated asset** you **create, tune, save, and reuse** — the same
-   lifecycle as a theme or a component, authored with an LLM;
-2. a **component hosts** that asset, and (for now) there is **one** host with **variants like the
-   `image` component** — the asset is the payload, the component is the frame;
+   lifecycle as a palette or a layout, authored with an LLM;
+2. a **layout hosts** that asset, and (for now) there is **one** host with **variants like the
+   `image` layout** — the asset is the payload, the layout is the frame;
 3. it is built as a real **library** (a DSL, a spec, a swappable/multi lower-level engine), the way
    **Vetrina** and **Cadenza** are.
 
@@ -48,7 +48,7 @@ That test yields the **serious use classes** Anima is built for — each a real 
 
 - **Explanatory 3D of a real object** — rotate/expose a product, device, part, or site so the
   room understands its *form and structure*: what's on the back, how it's held, how big it is. (A
-  hardware or med-device pitch, a building massing, a deep-tech component.) The rotation shows
+  hardware or med-device pitch, a building massing, a deep-tech layout.) The rotation shows
   geometry a photo can't.
 - **Mechanism / process in motion** — *how a thing works*: a pump cycle, an assembly sequence, a
   data path through a system, a state machine advancing. The **sequence and causality are the
@@ -80,30 +80,30 @@ never as *cartoonish antics*. Serious content, tastefully drawn; not a toy.
      │  a serialized scene spec + poster + metadata
      │  created·tuned·saved·shared like a theme/component asset
      │  referenced by ↓
-  the `scene` COMPONENT  (imagery bucket)                 §9
+  the `scene` LAYOUT  (imagery bucket)                 §9
         frames the asset with image-like variants
         (clean · split · spotlight · gallery · statement · mirror)
 ```
 
-The split is the point of this revision: an animation is **not baked into a component**. It is an
-**asset** the library fabricates and a **component** merely frames — exactly as an *image* is an
-asset the `image` component frames, and a *theme* is an asset a deck applies. This puts Anima on the
+The split is the point of this revision: an animation is **not baked into a layout**. It is an
+**asset** the library fabricates and a **layout** merely frames — exactly as an *image* is an
+asset the `image` layout frames, and a *palette* is an asset a deck applies. This puts Anima on the
 **same rail as the Theme-AI and Component-AI**, not a bespoke path.
 
-## 4. The scene ASSET — a fabricated asset like a theme or a component
+## 4. The scene ASSET — a fabricated asset like a palette or a layout
 
 Lattice already has a fabricated-asset model, and this slots straight into it. `kind:'theme'` and
 `kind:'component'` assets are created/tuned in the Studio, saved to a shared local library that
 survives reload (`docs/src/playground/asset-store.js`), and shared as `.lattice-*.zip` bundles
-(`docs/src/components/studio/asset-bundle.ts`, `ASSET_FORMAT`). The theme bridge emits a
-`kind:'theme'` record (`lib/palette/serialize.js`); the component bridge a `kind:'component'` one
+(`docs/src/components/studio/asset-bundle.ts`, `ASSET_FORMAT`). The palette bridge emits a
+`kind:'theme'` record (`lib/palette/serialize.js`); the layout bridge a `kind:'component'` one
 (`lib/layout/scaffold.js`).
 
 **A scene is a new `kind:'scene'` asset on that same rail:**
 
 - **Payload:** a serialized **scene spec** (§6, the Anima DSL/IR as data) + a **poster** (the
   deterministic still, §7) + metadata (name, tags, the `caps` it requires).
-- **Create + tune:** in a Studio surface (a "scene inspector," sibling to the theme and component
+- **Create + tune:** in a Studio surface (a "scene inspector," sibling to the palette and layout
   studios) — the LLM drafts a spec from a prompt; the human **tunes** it by editing typed spec
   fields or nudging DSL controls, re-rendering live (§8). Tuning *a saved asset* is the headline of
   the ask ("create and tune"); because the spec is data, tuning is editing a contract, not code.
@@ -234,15 +234,15 @@ tune    → edit spec fields / DSL controls (human or model) → re-validate →
   library-owned `compile` interprets it; a backend paints it. **No LLM JS ever reaches a renderer.**
 - **The proven shape.** "Model proposes within a tight contract; deterministic code disposes"
   (Theme-AI #613; Component-AI `2026-06-29`, whose §9 routes *transform-bearing/behavioral*
-  components to the closed **#618 DSL** — a scene **is** transform-bearing, so Anima is that DSL's
+  layouts to the closed **#618 DSL** — a scene **is** transform-bearing, so Anima is that DSL's
   scene chapter, inheriting its safety envelope).
 - **Why tuning is pleasant** — the spec is small, diffable data. "Rotate the device 15° more, slow
   the cycle to 8s, recolor the housing to `--accent`" is a three-field edit the human or model
   makes and the schema validates — the literal "tune the asset" of the ask.
 
-## 9. The host `scene` COMPONENT — an `image`-shaped frame
+## 9. The host `scene` LAYOUT — an `image`-shaped frame
 
-One component (imagery bucket, beside `image`/`video`), deliberately **thin**: it references a scene
+One layout (imagery bucket, beside `image`/`video`), deliberately **thin**: it references a scene
 asset and **frames** it. It mirrors `image` — *the layout reads the asset and resolves the
 composition; name a variant to override* — so an author already fluent in `image` knows it:
 
@@ -257,7 +257,7 @@ composition; name a variant to override* — so an author already fluent in `ima
 
 Slots mirror `image`: the **scene asset** (referenced like `![scene](asset-id)` — resolved to the
 Anima mount, not an `<img>`), an optional **heading** (the so-what), an optional **body/caption**.
-All motion logic lives in the library + the asset; the component is glue — the way `use-studio-demo`
+All motion logic lives in the library + the asset; the layout is glue — the way `use-studio-demo`
 is glue over Vetrina. A second host later (e.g. a `compare` that seats two scenes) is additive and
 out of scope now (HARD RULE #17: one host, one PR).
 
@@ -267,7 +267,7 @@ Every colour in a spec is a **`var(--token)`** reference resolved at paint (HARD
 ink for form, `--accent` for the one emphasis, `--cat-1..12` for categorical parts. The library's
 own chrome is a validated `--anima-*` token contract like `--vt-*`; host CSS restyles it, light/dark
 for free, and `url()`/`image()`/control-char token values are rejected (host-trusted, never wire/AI
-content). A scene asset **recolors with the theme** — the same asset reads correctly in every theme
+content). A scene asset **recolors with the palette** — the same asset reads correctly in every palette
 and the a11y/CVD palettes.
 
 ## 11. Library shape, spin-off later
@@ -321,7 +321,7 @@ a finite scene ends), so motion is always the viewer's to stop and start.
 
 - **The utility bar is a discipline, not a gate.** No machine can see "this rotation is
   informative." §2's test + human review at the Quality Bar hold it — the same honest residue the
-  component generator accepts for "tasteful." The knowledge file must *teach* the serious classes
+  layout generator accepts for "tasteful." The knowledge file must *teach* the serious classes
   and the decline, or the model will drift to ornament.
 - **The `SceneState` IR is the make-or-break** — an engine-neutral intersection expressive across
   pseudo-3D vector (Zdog), true-3D GPU (Three), **and drawn SVG line-art (Vivus)**, spanning two
@@ -354,7 +354,7 @@ a finite scene ends), so motion is always the viewer's to stop and start.
 4. **The `kind:'scene'` asset** — extend `asset-bundle.ts` / `asset-store` with the scene kind
    (spec + poster + metadata; the `source: svg` art for a Vivus scene); save/load/share. Record
    shape + poster-storage decision: `2026-07-18-anima-motion-faculty-modes.md` §4.
-5. **The host `scene` component** (imagery) — the image-mirrored variants; asset → Anima mount;
+5. **The host `scene` layout** (imagery) — the image-mirrored variants; asset → Anima mount;
    poster wired into the PDF path. Demo deck (#9); dark+light **export sign-off** (QUALITY BAR).
 6. **Reduced-motion + present-mode wiring** — the three tiers; live on HTML export + Studio present,
    poster on PDF and `still`.
@@ -426,11 +426,11 @@ Stage 6 landed as a **split**, recorded so the deferred half is tracked work, no
 - **The poster COLOUR / recolour model (decide before Stage 5 wires the poster into the PDF —
   the adversarial trio's highest-cost Stage-2 finding).** A backend resolves `var(--token)` to a
   concrete `rgb()` at paint (correct for LIVE; a re-theme re-mounts). But if a *stored* poster
-  bakes those literals, it is theme-FROZEN and a deck on another theme shows the wrong colours —
+  bakes those literals, it is theme-FROZEN and a deck on another palette shows the wrong colours —
   breaking the §10 recolour promise. Two options to pick from before the export path is built:
   (a) the poster keeps `style="fill:var(--token)"` (+ a separate opacity for `reveal`) so it
-  recolours in whatever theme frames it; or (b) the export RE-RENDERS the backend under the deck's
-  theme (the poster is a thumbnail, not the canonical artifact) — which also means §7's "unchanged
+  recolours in whatever palette frames it; or (b) the export RE-RENDERS the backend under the deck's
+  palette (the poster is a thumbnail, not the canonical artifact) — which also means §7's "unchanged
   plumbing" is false and Vivus's source markup must reach the export Chromium. This is an
   export-sign-off-gated decision; Stages 2–3 render live/verification posters only, no theme-frozen
   poster is wired into any export. **Storage side now resolved** (`2026-07-18-anima-motion-faculty-modes.md`
@@ -465,7 +465,7 @@ Stage 6 landed as a **split**, recorded so the deferred half is tracked work, no
   `asset-bundle.ts` / `asset-store.js`; extends the transform-bearing #618 DSL track (§9).
 - **Copies the library shape of** `2026-07-05-vetrina-walkthrough-library.md` and
   `2026-07-07-cadenza-caption-timeline.md`; **packages per** `2026-07-08-library-shape-*`.
-- **Mirrors the `image` component** (`lib/layouts/imagery/image/`) for the host + variants.
+- **Mirrors the `image` layout** (`lib/layouts/imagery/image/`) for the host + variants.
 - **Applies** `2026-06-19-css-3d-charts-feasibility.md` §5 — vector-vs-raster / PDF-zoom is why
   `poster` requires `vector`, why **Zdog and Vivus are the canonical vector engines**, and why Three
   is present-only.

@@ -1,4 +1,4 @@
-// The card reflow contract (lib/base/base.card-reflow.css): every component whose content
+// The card reflow contract (lib/base/base.card-reflow.css): every layout whose content
 // area the shared sheet makes a width container must (1) drop columns inside a container query,
 // (2) mark its narrow form with `--lat-narrow: 1` so the slide fit check can find it, (3) skip a
 // list the fit check held, and (4) never switch on a full-width 16:9 box (about 54em).
@@ -12,7 +12,7 @@ const ROOT = path.resolve(__dirname, '../../..');
 // text-room rule (fit-everywhere-model.md §17): `lat-cards` and `lattice` together, because
 // `container` names an element's whole list, and NAMED, because an unnamed query would answer the
 // section, which is itself a container. `collage` and the charts stay out: collage's content area is sized by its
-// contents. Until 2026-11-04 base.card-reflow.css declared it for these components on wide and
+// contents. Until 2026-11-04 base.card-reflow.css declared it for these layouts on wide and
 // square decks only.
 const elements = fs.readFileSync(path.join(ROOT, 'lib/base/base.elements.css'), 'utf8');
 const DECLARATION = 'section:not(.collage):not(.chart-frame) > .cell-stage { container: lattice lat-cards / inline-size; }';
@@ -23,7 +23,7 @@ test('every content area is a width container named lat-cards (and lattice), on 
   assert.ok(!/container\s*:/.test(shared.replace(/\/\*[\s\S]*?\*\//g, '')), 'base.card-reflow.css no longer declares a second, narrower container');
 });
 
-// The card components that drop columns in the content area's width (base.card-reflow.css).
+// The card layouts that drop columns in the content area's width (base.card-reflow.css).
 // `list` left on 2026-11-04: its one narrow form is the text-room run-in below 17em (§17).
 const names = ['cards-grid', 'verdict-grid', 'pricing', 'stats', 'statute-stack', 'decision', 'list-steps',
   'compare-prose', 'team-profile', 'cards-stack', 'q-and-a', 'inventory', 'kpi'];

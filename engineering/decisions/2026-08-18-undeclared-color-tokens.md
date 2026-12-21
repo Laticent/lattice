@@ -4,7 +4,7 @@ summary: >
   Four color defects with one shape — a token whose DECLARED contract does not match what it
   paints — fixed together, gated together. `--ink` was read six times (four in engine CSS, two
   the issue did not list) and declared nowhere, so `var(--ink, var(--accent))` shipped the
-  "neutral ink" vignette rim in the BRAND hue on every theme since #1606, and a BARE
+  "neutral ink" vignette rim in the BRAND hue on every palette since #1606, and a BARE
   `var(--ink)` made a chart→anima emphasis stroke inherit rather than emphasize.
   `--text-muted` carried two contracts that contradicted each other IN WRITING — its name
   classifies as ink at 4.5 via `lib/tokens/contracts.js`, its own declaration in all fourteen
@@ -18,7 +18,7 @@ summary: >
   collapsed under deuteranopia and 22 under achromatopsia — where two roles were EXACTLY
   identical — now 0.1194 / 0.1143 / 0.1285 / 0.0511 cross-group worst-pair,
   6x to 8x better — on the LIVE slide preview, since the export path still loads the base
-  after the theme and a first cut of this record wrongly claimed exported bytes changed there.
+  after the palette and a first cut of this record wrongly claimed exported bytes changed there.
   And the Studio's deck editor installed no `syntaxHighlighting(...)` at all.
   Three new gates, each bitten before its green was trusted. The largest measured cost is
   stated rather than buried: on cuoio/light, AA for muted TEXT collapses its separation from
@@ -40,7 +40,7 @@ measured either the value or the read, and never the relationship between the tw
 
 | | what was DECLARED | what it PAINTED |
 |---|---|---|
-| `--ink` | nothing at all, on any theme, ever | the brand accent, via the fallback that always won |
+| `--ink` | nothing at all, on any palette, ever | the brand accent, via the fallback that always won |
 | `--text-muted` | 4.5 by its NAME, "WCAG-exempt" by its own comment | real text, below AA on 44 of 72 pairs |
 | `a11y-*` `--hljs-*` | nothing — inherited onyx's family through `a11y-base` | a red-green syntax pair, on the palettes named for avoiding it |
 | deck editor | `studioHighlight`, a complete per-role map | nothing; the extension was never installed |
@@ -135,7 +135,7 @@ is split, and neither reading is declared the loser** — both were describing s
 Three directions were considered and measured before any code was written.
 
 **(a) Re-author 36 values by hand.** Cheapest, best per-palette taste, no new machinery — and
-it over-corrects the 78 decorative sites across ~30 component stylesheets.
+it over-corrects the 78 decorative sites across ~30 layout stylesheets.
 
 **(b) Derive with a two-sided solve** (AA floor plus a minimum ΔE from `--text-body`).
 Measured: on the tight palettes lightness alone is nearly exhausted, so it needs chroma as a
@@ -224,7 +224,7 @@ fix them here rather than log them.
 ### Three things the split had to repair rather than merely move
 
 - **`lib/palette/derive.js`** — the Studio's generator emitted the same unrepaired muted for
-  every theme a user creates, so the defect was being manufactured downstream. It now derives
+  every palette a user creates, so the defect was being manufactured downstream. It now derives
   both tiers with the two floors.
 - **`lib/layout/ai.js`** — the component-generation prompt taught models `--text-muted` for
   decorative borders and washes in five places, including a worked example
@@ -321,13 +321,13 @@ structure. The ladder was kept and the shortfall is recorded here.
 
 ### Where these actually paint — a claim this change had to correct about itself
 
-The first cut of this work said, in its commit message and in four theme files, that it
+The first cut of this work said, in its commit message and in four palette files, that it
 "changes exported PDF bytes for any deck on an a11y palette." **That is false, and rendering
 the deck is what showed it.**
 
 `lib/base/base.tokens.css` says so in as many words at its own `--hljs-*` block:
 `lattice-emulator.js` concatenates `paletteCSS + layoutCSS`, so on the EXPORT path the base
-is loaded AFTER the theme and the base's values WIN — *"a theme's own `--hljs-*` never paints
+is loaded AFTER the palette and the base's values WIN — *"a palette's own `--hljs-*` never paints
 there"*. That inversion is #1527 and is not shipped.
 
 Measured both ways rather than reasoned about:
@@ -339,7 +339,7 @@ Measured both ways rather than reasoned about:
 | live Studio slide preview, `a11y-achromatopsia` | **#A7A7A7** | this change's value |
 
 So Part 3 **changes no exported bytes today**. It repairs the live slide preview — the Studio
-and the docs site, which load the theme last — and it repairs the export the moment #1527
+and the docs site, which load the palette last — and it repairs the export the moment #1527
 flips the concatenation order. That is still worth shipping, and `checkHljsSeparation` holds
 it either way; but "the deck renders green strings in a PDF" was wrong and the corrected
 statement is narrower.
@@ -437,7 +437,7 @@ un-lifted `--muted-mark` (2.64:1, RED), and an unresolvable value (RED, fail-clo
 
 ### `checkHljsSeparation` — the SIMULATED values, which nothing measured before
 
-Reads the EMITTED theme files, simulates each value under that palette's own condition, and
+Reads the EMITTED palette files, simulates each value under that palette's own condition, and
 holds every cross-group pair to a pinned literal floor. **Two floors, because the conditions
 are structurally different** and one number covering both would be the weaker everywhere:
 0.11 for the dichromacies (lightness plus one chromatic axis survive) and 0.048 for the
@@ -583,16 +583,16 @@ been after: OKLab ΔE between the two tokens differs on 24 of 28 palette-modes, 
 "before" numbers (§4) and the read counts (§3).
 
 **The export-path claim was right but too broad.** §"Where these actually paint" says the base
-loads after the theme; that is true of `lattice-emulator.js` (`paletteCSS + layoutCSS`), the
-PDF/HTML player path, and FALSE of `lib/engine/css.js`, which inlines the base at the theme's
-`@import 'lattice'` position — base first, theme last. Verified by composing both: the engine
+loads after the palette; that is true of `lattice-emulator.js` (`paletteCSS + layoutCSS`), the
+PDF/HTML player path, and FALSE of `lib/engine/css.js`, which inlines the base at the palette's
+`@import 'lattice'` position — base first, palette last. Verified by composing both: the engine
 path resolves `--hljs-keyword` to `#E39B00` on `a11y-deuteranopia`. So a consumer taking
 `engine.render().css` DOES get the new syntax families today; it is the emulator-driven export
 that does not.
 
 **Stale claims elsewhere in the tree**, all repaired: `design/skills/palette.md` — the canonical
-"author a theme from scratch" doc — still taught `--text-muted` as "chrome only / WCAG-exempt"
-and would have manufactured the retired contract into every new theme, the same argument that
+"author a palette from scratch" doc — still taught `--text-muted` as "chrome only / WCAG-exempt"
+and would have manufactured the retired contract into every new palette, the same argument that
 justified fixing `derive.js` and `ai.js` and a third instance nobody had noticed. Plus the
 exempt-tier ledger in `slide-contrast.test.js`, whose ceilings this change drove from 14/14/12
 to **1/1/0** while printing the instruction to lower them; `tools/check-slide-contrast.js`,
@@ -607,7 +607,7 @@ the `--text-secondary` alternative and reported that the split beats it (median 
 0.1898 vs 0.1155; the split is no worse on 33 of 36), and it declined to manufacture an
 objection to the `--muted-mark` name. What it did break is the claims defending the design.
 
-**The finding that would have shipped broken.** `lib/palette/derive.js` — the Studio's theme
+**The finding that would have shipped broken.** `lib/palette/derive.js` — the Studio's palette
 factory, run on user- and model-supplied essentials — repairs `--text-muted` with a FLOOR and
 no ceiling. Measured, HEAD vs `origin/main`, same inputs:
 
@@ -638,7 +638,7 @@ generator, which runs in a browser on values that are never committed — stated
 teaching "NOT AA / 44 of 72 / tracked separately" in the present tense, in the module most
 directly downstream); the Breaking note, which said undeclared `--muted-mark` "reads heavier"
 when the decoration actually DISAPPEARS (rendered and confirmed — a `checklist` `[/]` row
-loses its status disc entirely, the component's own color-blind-safe channel); and ten
+loses its status disc entirely, the layout's own color-blind-safe channel); and ten
 decoration sites in `docs/src` that stayed on the text tier, including `BAR_RULE`, both
 concept-graph edge pairs and two scrollbar thumbs.
 
@@ -662,12 +662,12 @@ that resolve to literals). The shape of both claims held; the magnitudes are cor
   migrating, off this change's path — logged here rather than pulled in.
 - **The base engine palette declares no `--text-muted` of its own**, so
   `--marp-slide-header-color: var(--text-muted)` in `base.tokens.css` resolves only once a
-  theme is loaded. Pre-existing and off-path; recorded because the next reader of that file
+  palette is loaded. Pre-existing and off-path; recorded because the next reader of that file
   will wonder.
 - **Part 3 does not reach the export path**, and cannot until #1527 flips the base/theme
   concatenation order. Measured above; stated here because a reader looking for green strings
   to disappear from a PDF will not find them.
-- **The separation ceiling covers COMMITTED palettes, not `deriveTheme`'s output.** A theme a
+- **The separation ceiling covers COMMITTED palettes, not `deriveTheme`'s output.** A palette a
   user fabricates in the Studio from a palette with no room can still emit `--text-muted`
   equal to `--text-body`, and nothing surfaces it: `lib/palette/contrast.js` — the meter the
   Studio actually shows — has no separation concept at all (no `oklabDistance` import). Wiring

@@ -16,7 +16,7 @@
  *               the same output after the host's sanitizer                              → 0
  *   PAGE WALLS  the same worker in an ONLINE browser, with only the locked page         → 0
  *   STYLESHEET  each hostile package sheet in an online page, ungated                    → fires
- *               the same sheet as an installed component, rendered by the real CLI      → refused, 0
+ *               the same sheet as an installed layout, rendered by the real CLI      → refused, 0
  *
  * KEEPING IT OPEN-ENDED: a reviewer who names an exit adds a pair to `attempts()` or a tag to
  * `markupVectors()` in test/fixtures/npm-plugin-canary.js and every arm here picks it up.

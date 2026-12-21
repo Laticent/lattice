@@ -383,7 +383,7 @@ export function collapsePlugin() {
 // components (checklist / verdict-grid / pricing) carry markers in LIST items, not table cells, so
 // they are correctly out of a table picker's scope. This is the single source of truth for BOTH the
 // marker picker (which classes offer it) AND the badge decoration below (which cells get painted) —
-// so the two never diverge. Add a class here when a new marker-bearing pipe-table component ships.
+// so the two never diverge. Add a class here when a new marker-bearing pipe-table layout ships.
 const STATEFUL_CLASSES = new Set(['obligation-matrix', 'roadmap']);
 function isStatefulClass(slide: PMNode): boolean {
 	return STATEFUL_CLASSES.has(slideClassOf((slide.attrs.directives as string[]) || []));
@@ -584,7 +584,7 @@ function lucideSvg(name: keyof typeof LUCIDE_PATHS): string {
 // naming what it holds — and its title reads as a labeled field.
 //
 // The button opens the slide GALLERY in pane mode (SlidePicker, via StudioShell), not a list of
-// names: a component name alone does not say what the pane will become, and "- A point" under `bar`
+// names: a layout name alone does not say what the pane will become, and "- A point" under `bar`
 // draws no bars. Each tile renders the component and says what picking it does to this pane — "Keeps
 // your text" when the component can read the pane as it stands, "Starts with an example" when the
 // pane's body will be swapped for the component's starter (pane-model.ts `paneFit`, `applyPaneChoice`).
@@ -1054,7 +1054,7 @@ class SlideView {
 	// The slide node this view renders, kept current in `update()`. `syncFormat` reads its
 	// `directives` to decide whether this layout gets the table door.
 	private node: PMNode;
-	private stateful: boolean; // slide is a stateful table component (obligation-matrix / roadmap) → offer the marker picker
+	private stateful: boolean; // slide is a stateful table layout (obligation-matrix / roadmap) → offer the marker picker
 	// Which React island this slide's Format group currently hosts, if any. One field
 	// rather than one flag per kind: the group hosts AT MOST one island, and a second
 	// boolean would make "both true" representable when it never is.
@@ -1433,7 +1433,7 @@ class SlideView {
 		nodes.splice(i, 1);
 		this.commit(nodes, i, { label: 'Delete slide', undo: `Deleted ${what}.` });
 	}
-	/** One layout button: the slide's component name and a chevron. The quiet copy (`ghost`) on an inactive slide
+	/** One layout button: the slide's layout name and a chevron. The quiet copy (`ghost`) on an inactive slide
 	 *  first makes its slide the active one, then opens the menu from the pill's button, so the menu always has one anchor. */
 	private layoutButton(cls: string): HTMLButtonElement {
 		const b = document.createElement('button');
@@ -3944,10 +3944,10 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	// both default to the tag the layout already asks for rather than opening a modal.
 	const slideFencesRef = React.useRef(slideFences);
 	slideFencesRef.current = slideFences;
-	// The pane gallery: what each component needs to keep a pane's text (build-static, read live
+	// The pane gallery: what each layout needs to keep a pane's text (build-static, read live
 	// like the maps above), and the opener. The opener the bars hold is ONE stable function that
 	// reads the latest prop, so a re-render never invalidates the bars' decorations.
-	// What each component needs to find in a pane to keep its text, derived here from the catalog the
+	// What each layout needs to find in a pane to keep its text, derived here from the catalog the
 	// Studio fetches after the page (not inlined into it), so its code rides Compose's lazy chunk.
 	const paneNeeds = React.useMemo(() => paneNeedsFrom(paneCatalog || []), [paneCatalog]);
 	// Which components draw no title, for the "Title · not shown" field; the fields are drawn again when the catalog arrives.

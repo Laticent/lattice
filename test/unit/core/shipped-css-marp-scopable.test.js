@@ -11,7 +11,7 @@
  * applied the distribution at EXPORT time only, so the bundle was fixed while the
  * manual marp-vscode recipe — `markdown.marp.themes` pointed straight at
  * dist/lattice.css, which is what the repo's own .vscode/settings.json does — was
- * not: 617 chart rules stayed dead, every non-chart component worked, and the
+ * not: 617 chart rules stayed dead, every non-chart layout worked, and the
  * symptom read as "only the charts are broken." The distribution now runs in
  * tools/build-css.js, and this test pins the shipped result rather than the
  * intermediate.
@@ -67,7 +67,7 @@ describe('shipped CSS is marp-scopable', () => {
       + 'distribution in tools/build-css.js should have expanded them');
   });
 
-  test('the chart bucket — the components that use the dual-surface head — is really covered', () => {
+  test('the chart bucket — the layouts that use the dual-surface head — is really covered', () => {
     // Guards against a vacuous pass if the head were renamed or the bucket moved:
     // the distributed form MUST be present for these, since their source uses it.
     const css = fs.readFileSync(path.join(DIST, 'lattice.css'), 'utf8');

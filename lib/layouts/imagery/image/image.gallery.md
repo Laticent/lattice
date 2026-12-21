@@ -362,7 +362,7 @@ Two-thirds of trials that reach the first generated report convert to paid; the 
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `diagram` — the visual is a Mermaid graph, not a photo or screenshot
 - `content` — the slide is mostly prose with one inline visual

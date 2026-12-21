@@ -7,11 +7,11 @@ header: "Lattice · the align: register, catalog-wide"
 
 <!-- @meta{layout=title, class=silent} -->
 
-# Every card component now puts its spare height where the author says
+# Every card layout now puts its spare height where the author says
 
 `align: top · middle · bottom · spread · fill`
 
-Rows, grids, stacked columns and centered blocks all follow the one register, and each component declares its own default in its manifest.
+Rows, grids, stacked columns and centered blocks all follow the one register, and each layout declares its own default in its manifest.
 
 ---
 

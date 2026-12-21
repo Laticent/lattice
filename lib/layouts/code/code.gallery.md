@@ -2,7 +2,7 @@
 
 # code
 
-`2 components`
+`2 layouts`
 
 Code — syntax-highlighted source code blocks.
 

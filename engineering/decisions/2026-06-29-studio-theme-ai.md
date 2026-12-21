@@ -1,20 +1,20 @@
 ---
 status: in-progress
-summary: The Theme Studio gains an AI front door that delivers a COMPLETE, AA-verified palette so a user never has to tweak a color by hand. The model proposes only the 10 author-facing essentials PLUS a named categorical-ramp strategy (analogous / triad / brand-mono / complementary / spectrum); the deterministic kernel (lib/palette/derive.js) fans those into the full ~80-token contract in OKLCH, repairing every gate-checked pair to WCAG AA in both canvas modes before returning. So "the AI gives the full set, AA-verified" is delivered by derive's existing ensureContrast repair, not by asking the model to hand-author 100 values. The model is fed distilled canon (the themes README lightness contract + indaco as a worked example) so its essentials anticipate the OKLCH derivation. Colors stay hex + light-dark() on the wire (matching the 13 shipped themes); the engine already works in OKLCH internally, so no color-space migration is needed. The UI is the V4 "Pro Inspector" (token tree · live 3-specimen canvas · per-token light/dark inspector with that pair's WCAG), with the AI as a slim command-bar front door + refine chips — the honesty contract ("a fail is shown, never bypassed") now governs the optional manual-override path, while the AI's own output is always all-green.
+summary: The Palette Studio gains an AI front door that delivers a COMPLETE, AA-verified palette so a user never has to tweak a color by hand. The model proposes only the 10 author-facing essentials PLUS a named categorical-ramp strategy (analogous / triad / brand-mono / complementary / spectrum); the deterministic kernel (lib/palette/derive.js) fans those into the full ~80-token contract in OKLCH, repairing every gate-checked pair to WCAG AA in both canvas modes before returning. So "the AI gives the full set, AA-verified" is delivered by derive's existing ensureContrast repair, not by asking the model to hand-author 100 values. The model is fed distilled canon (the palettes README lightness contract + indaco as a worked example) so its essentials anticipate the OKLCH derivation. Colors stay hex + light-dark() on the wire (matching the 13 shipped palettes); the engine already works in OKLCH internally, so no color-space migration is needed. The UI is the V4 "Pro Inspector" (token tree · live 3-specimen canvas · per-token light/dark inspector with that pair's WCAG), with the AI as a slim command-bar front door + refine chips — the honesty contract ("a fail is shown, never bypassed") now governs the optional manual-override path, while the AI's own output is always all-green.
 ---
 
-# Theme Studio AI — a full, AA-verified palette with zero required tweaks
+# Palette Studio AI — a full, AA-verified palette with zero required tweaks
 
 ## The request, in the user's words
 
 > "the ai needs to give full pallet set with AA verified so users don't have to
 > tweak colors themselves at all."
-> "we should also give the ai our full tokens example theme or readme file so it
+> "we should also give the ai our full tokens example palette or readme file so it
 > understands the task."
 > "should we be using oklab colors? can the ai generate them? will ai have
 > sufficient context to make greater decisions?"
 
-Three requirements: (1) the AI delivers a *finished* accessible theme, not a
+Three requirements: (1) the AI delivers a *finished* accessible palette, not a
 starting point; (2) the AI is *grounded* in our real token system; (3) decide
 the color-space and how much latitude the model gets.
 
@@ -32,14 +32,14 @@ the color-space and how much latitude the model gets.
   `coerceEssentials(raw, fallback)`. The model already only ever PROPOSES an
   essential set; the deterministic core disposes.
 - **`lib/palette/contrast.js`** — `auditBoth(vars)` runs the WCAG audit.
-- **`Fabricate.tsx`** — the live theme studio (3 iframe specimens, 10 essentials,
+- **`Fabricate.tsx`** — the live palette studio (3 iframe specimens, 10 essentials,
   the 12-role light/dark contract, the data-viz band tray, the WCAG audit).
 
 ## The three answers
 
 **1. OKLab — already in use where it counts (the math).** Derivation, the
 lightness contract, and AA repair all run in OKLCH. We keep **hex +
-`light-dark()`** as the serialization format (what all 13 shipped themes use,
+`light-dark()`** as the serialization format (what all 13 shipped palettes use,
 proven through the PDF/PPTX export pipeline). An `oklch()` output format is a
 cosmetic, later-spike polish with a PDF-gamut risk — out of scope here.
 
@@ -51,7 +51,7 @@ for no gain. Hex-in / OKLCH-engine is the correct split.
 **3. Context + latitude — essentials + a ramp strategy, plus real canon.**
    - **Canon:** `askMessages` feeds the model a distilled token reference — the
      README's two-tier lightness contract and `indaco` as a worked
-     essentials→theme example — so its essentials anticipate the derivation
+     essentials→palette example — so its essentials anticipate the derivation
      (e.g. an accent with enough chroma to read as a saturated diagram stroke
      and to seed a 12-hue ramp).
    - **Latitude:** the model also returns a **`rampStrategy`** from a small enum
@@ -82,7 +82,7 @@ exactly (no regression for existing derivations). The chart-family spectrum
 ## Delivered state vs. honesty contract
 
 - **AI-delivered = always all-AA.** Propose essentials + strategy → `deriveTheme`
-  (repairs to AA) → `auditBoth` confirms. The user receives a finished theme;
+  (repairs to AA) → `auditBoth` confirms. The user receives a finished palette;
   touching a color is optional. Per the user's call, repair runs **until AA**,
   preserving hue where it can.
 - **Honesty contract, relocated.** "A failing pair is shown, never bypassed" now

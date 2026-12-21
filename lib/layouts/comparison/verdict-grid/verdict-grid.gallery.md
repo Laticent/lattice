@@ -150,7 +150,7 @@ Options scored against criteria as a verdict matrix.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `compare-prose` — exactly two options with prose bodies
 - `split-compare` — two options with a bottom verdict bar

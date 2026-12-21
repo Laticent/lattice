@@ -132,7 +132,7 @@ one can be set for one spark, one slide or the whole deck:
 |---|---|---|
 | Frame | `framed` · `bare` (no frame, just ink in the line) | `framed` |
 | Look | `pigment` · `etch` · `tone` (how the color is spent, [below](#look--pigment-etch-and-tone)) | `pigment` |
-| Corners | `square` · `rounded` (the theme's small radius) | `square` |
+| Corners | `square` · `rounded` (the palette's small radius) | `square` |
 
 - **One spark:** the word as a modifier, `` `~{1 3 2, bare}` ``.
 - **One slide:** the word as a class, `<!-- @meta{table, class=spark-bare} -->`.
@@ -158,7 +158,7 @@ read better with `spark-bare` on that slide.
 
 A spark has three parts a color can go to: the **tile** behind it, the tile's **edge**,
 and the **marks** (the line, the bars, the ring). A look decides all three at once, from
-the one color you picked, so a spark stays on brand in every theme and you never mix a
+the one color you picked, so a spark stays on brand in every palette and you never mix a
 fill from one slot with an edge from another. The three looks are the ones Lattice's
 charts use, so a spark and a chart beside it speak the same language.
 
@@ -248,7 +248,7 @@ largest size that fits: a `lg` spark in a table row usually becomes the default 
 | `big-number` | in the caption, `lg` |
 | a sentence or a list | the default, or `spark-bare` if the lines start to spread |
 
-Leave them out of the chart components (a chart inside a chart) and out of chart
+Leave them out of the chart layouts (a chart inside a chart) and out of chart
 captions, which stack an inline element on its own row for now.
 
 ## Next

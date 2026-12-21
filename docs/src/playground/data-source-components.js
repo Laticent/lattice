@@ -1,4 +1,4 @@
-// The components the editor registers a body-data completer for (Surface D).
+// The layouts the editor registers a body-data completer for (Surface D).
 //
 // Pure and import-free so the autocomplete-parity test can read it directly and
 // gate it against (a) the manifests that declare `dataCompletion: true` and

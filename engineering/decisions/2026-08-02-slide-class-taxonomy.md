@@ -4,7 +4,7 @@ summary: >
   `_class` is a whitespace-separated token bag with no declared structure, and
   every Studio writer has had to reinvent the structure privately. The engine
   knows five exclusive axes (tone, insight, scale, period, claim) but nine
-  universal groups exist, and the 179 variant tokens the 61 components declare are
+  universal groups exist, and the 179 variant tokens the 61 layouts declare are
   registered as exclusive NOWHERE — `applyVariant` derives that family at call
   time from a prop. So a writer that consults the shared vocabulary still sees
   `spotlight` and `ops` as unrelated additive tokens, and a slide accumulates
@@ -35,7 +35,7 @@ Those are not two bugs. They are one missing fact, read by two consumers.
 Reshape a `kpi` slide to `spotlight`, then to `ops`, and the directive reads
 `_class: kpi spotlight ops`. Both variants apply, the later rule wins by CSS
 source order rather than by intent, and nothing warns. Type into the `_class:`
-line instead and autocomplete cheerfully offers all 61 component names on a slide
+line instead and autocomplete cheerfully offers all 61 layout names on a slide
 that already names one, plus all 127 universal modifiers, with no notion that
 `wip` and `draft` are two values of one register.
 
@@ -46,18 +46,18 @@ tree (`buildVocab()` in `lib/authoring/lint.js`):
 
 | | count |
 |---|---|
-| component names | 61 |
+| layout names | 61 |
 | modifier tokens (all) | 270 |
 | universal modifiers | 127 |
 | **declared exclusive axes** | **5** — `tone`, `insight`, `scale`, `period`, `claim` |
 | universal groups | 9 — `mood`, `decoration`, `typography`, `chrome`, `social`, `state`, `tone`, `insight`, `claim` |
-| variant tokens declared by components | **179**, across 38 of the 61 components |
-| variant tokens that collide with a component NAME | **3** — `decision` (compare-prose), `stats` (math), `quadrant` (radar) |
+| variant tokens declared by layouts | **179**, across 38 of the 61 layouts |
+| variant tokens that collide with a layout NAME | **3** — `decision` (compare-prose), `stats` (math), `quadrant` (radar) |
 
 Two gaps follow directly.
 
-**1. The component's own variants are exclusive nowhere.** `applyVariant`
-(`docs/src/components/studio/slide-variants.ts`) treats a component's declared
+**1. The layout's own variants are exclusive nowhere.** `applyVariant`
+(`docs/src/components/studio/slide-variants.ts`) treats a layout's declared
 variants as one pick-one family — correctly — but it learns that family from a
 `componentVariants` **prop passed in at the call site**, not from the shared
 vocabulary. `exclusiveAxes` contains none of those 179 tokens. So Reshape, which
@@ -116,8 +116,8 @@ resolver alongside the existing sets, classifying each token as one of:
   first. (The default-component rule, `lib/core/resolve-component.js`, already
   depends on being able to answer "is this token a component" — it currently gets
   that from the generated stage catalog, which this subsumes.)
-- **`variant:<component>`** — a form of one component. Exclusive within that
-  component; meaningless on any other, which is the fact autocomplete needs in
+- **`variant:<layout>`** — a form of one layout. Exclusive within that
+  layout; meaningless on any other, which is the fact autocomplete needs in
   order to stop offering `ops` on a `quote` slide.
 - **`axis:<name>`** — a member of a pick-one register (`tone`, `state`,
   `decoration`, `insight`, `scale`, `period`, `claim`). Exclusive within the
@@ -133,21 +133,21 @@ resolver alongside the existing sets, classifying each token as one of:
 **It cannot be a flat map, and that is the design's sharpest constraint.** Three
 tokens are already claimed twice: `compare-prose` declares a variant `decision`,
 `math` declares `stats`, and `radar` declares `quadrant` — and `decision`,
-`stats` and `quadrant` are each *also* a shipped component name. A global
+`stats` and `quadrant` are each *also* a shipped layout name. A global
 `token → kind` table would have to pick one meaning for each and would be wrong
 on the other, which is exactly the "one private answer per writer" failure this
 whole record exists to end. So the taxonomy is a **function, not a lookup**:
-`tokenKind(token, component)`, resolved against the slide's own component. On a
+`tokenKind(token, layout)`, resolved against the slide's own layout. On a
 `radar` slide `quadrant` is `variant:radar`; anywhere else it is the `quadrant`
-component. The component is resolved FIRST (that is what
+layout. The layout is resolved FIRST (that is what
 `lib/core/resolve-component.js` already does), and every other token is
 classified in its light.
 
 This also fixes the gate. `checkClassTaxonomy` cannot assert "every token
 resolves to exactly one kind" — the three collisions above would fail it on the
 day it lands. What it can assert, and what actually protects the invariant, is:
-every token resolves to exactly one kind **per component**; no token is claimed
-by two axes; and a collision between a component name and some component's
+every token resolves to exactly one kind **per layout**; no token is claimed
+by two axes; and a collision between a layout name and some layout's
 variant is *declared* rather than discovered — an allowlist entry, in the house
 style of `SANCTIONED_*`, so a fourth one is a deliberate decision and a stale
 entry fails the gate.
@@ -164,14 +164,14 @@ The two consumers then fall out:
   The Inspector, a hand edit's quick-fix, and any future writer get the same
   answer for free.
 - **#1284** — autocomplete becomes context-aware without new logic: read the
-  line's existing tokens, resolve the component, and offer `variant:<that
-  component>` + every `axis` not yet satisfied + unused `flag`s. Members of an
+  line's existing tokens, resolve the layout, and offer `variant:<that
+  layout>` + every `axis` not yet satisfied + unused `flag`s. Members of an
   already-satisfied axis are offered as REPLACEMENTS (they are what Reshape
   would do), not as additions. What autocomplete cannot do today is not a
   missing feature — it is a missing input.
 
 **Gate it.** A `checkClassTaxonomy` guard in `tools/check-ownership.js`, asserting
-the three things named above — one kind per token *per component*, no token in two
+the three things named above — one kind per token *per layout*, no token in two
 axes, name/variant collisions declared not discovered — plus: every exclusive
 group in the taxonomy has exactly one declaration, and `lib/core/color-mode.js`
 stays that declaration for the color axis rather than being duplicated into it.

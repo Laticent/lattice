@@ -12,7 +12,7 @@ meta: "Seam fixes · OLD label, journey chips, kanban keyline"
 
 `Seam fixes · found by rendering every cell`
 
-Three components put small words on a tinted card that ate their contrast. Each now clears 4.5:1 in every theme and mode.
+Three layouts put small words on a tinted card that ate their contrast. Each now clears 4.5:1 in every palette and mode.
 
 ---
 

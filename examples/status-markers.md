@@ -12,7 +12,7 @@ header: "Lattice · status markers"
      `stamp-shape:` / `status-shape:` registers pick the SHAPE both render in — once, for the whole
      deck — and a per-slide `stamp-shape-*` / `tone-*` token overrides. This deck seals its
      state markers and rails its tones by default, then overrides a few slides to show
-     the range. Every color is a palette token, so the markers are on-brand by theme.} -->
+     the range. Every color is a palette token, so the markers are on-brand by palette.} -->
 
 <!-- @meta{layout=title, class=pinned} -->
 

@@ -160,7 +160,7 @@ async function latticeGalleryCycle(cycle) {
 		await until(shown, cold, 'the gallery');
 		await until(() => mounted() > 1, cold, 'the gallery to mount a preview');
 		if (cycle === 0) {
-			// PRIME the pool to its high-water mark, as MR-3 does, so every tile shape (Mermaid, a local component's CSS)
+			// PRIME the pool to its high-water mark, as MR-3 does, so every tile shape (Mermaid, a local layout's CSS)
 			// has its frame before the first close is counted. The pool's ceiling follows how many THUMBS are partly on
 			// screen (preview-pool.tsx `seen`), and a pool never releases a frame, so the high-water mark is the most
 			// thumbs any one offset shows. At 1440x900 that is 16, in three windows 40 to 60 px wide (3410, 3630 and

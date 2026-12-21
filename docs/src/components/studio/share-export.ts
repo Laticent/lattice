@@ -94,7 +94,7 @@ export async function exportStep<T>(step: string, work: () => Promise<T>, clock:
 	}
 }
 
-/** A saved component the deck uses: its class name and its CSS. */
+/** A saved layout the deck uses: its class name and its CSS. */
 export type LocalLayoutCss = { name: string; css: string };
 /** The saved Library records a deck uses — what a `.lattice` project carries along. */
 export type DeckPackages = { themes: StudioTheme[]; components: StudioComponent[]; finishes: StudioFinish[] };
@@ -871,7 +871,7 @@ export async function shareHtmlPlayer(
 	// (`article.lattice > section …`), but the exported player lays its `<section>`s out
 	// FLAT under `#lp-stage` — no `.lattice` ancestor — exactly like the CLI's
 	// `cleanDocHtml`. So un-scope the deck CSS to the CLI's shape with the CLI's own
-	// `unwrapFlatSheet`, so `section.title{…}`, tokens, and every component rule actually
+	// `unwrapFlatSheet`, so `section.title{…}`, tokens, and every layout rule actually
 	// match the exported slides. It unwraps rather than strips: `article.lattice > section`
 	// becomes `section:where(:not(section *))`, so a `<section>` an author nests inside a
 	// slide is not styled as a slide (lib/export/unwrap-flat-sheet.mjs). Without this the file ships the full CSS but
@@ -1060,8 +1060,8 @@ export type SavedLooks = { theme?: string; finish?: boolean; components?: Readon
 
 /**
  * The deck's Markdown, exactly as Source shows it (2026-11-16-markdown-export-is-the-source.md). Nothing is added:
- * no theme stylesheet, no finish or component CSS. The photos the deck names ride beside the `.md` in a `.zip`.
- * A deck that uses a SAVED theme, finish or component names it but does not carry it; the returned sentence says
+ * no theme stylesheet, no finish or layout CSS. The photos the deck names ride beside the `.md` in a `.zip`.
+ * A deck that uses a SAVED theme, finish or layout names it but does not carry it; the returned sentence says
  * so and points at the `.lattice` file, which carries them as packages.
  */
 export async function shareMarkdown(source: string, name: string, deckId?: string, saved: SavedLooks = {}): Promise<string | undefined> {
@@ -1073,7 +1073,7 @@ export async function shareMarkdown(source: string, name: string, deckId?: strin
 
 /** The toast's sentence about saved looks a Markdown file names but cannot carry, or undefined when there are none. */
 export function savedLooksNote(saved: SavedLooks): string | undefined {
-	const parts = [saved.theme && `the saved theme “${saved.theme}”`, saved.finish && 'a saved finish', ...(saved.components ?? []).map((c) => `the saved component “${c}”`)].filter(Boolean) as string[];
+	const parts = [saved.theme && `the saved theme “${saved.theme}”`, saved.finish && 'a saved finish', ...(saved.components ?? []).map((c) => `the saved layout “${c}”`)].filter(Boolean) as string[];
 	if (!parts.length) return undefined;
 	const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
 	return `it uses ${list}, which a Markdown file names but does not carry; share a Lattice project (.lattice) to bring ${parts.length > 1 ? 'them' : 'it'} along`;
@@ -1202,7 +1202,7 @@ export async function shareMarp(options: SingleSlideOptions, source: string, nam
 	// clipped slide.
 	const { loadSettings } = await import('./studio-store');
 	// A saved theme has no file on the site, so it rides in as `extraTheme` and the
-	// bundle writes its CSS itself; a saved component rides as an embedded `<style>`,
+	// bundle writes its CSS itself; a saved layout rides as an embedded `<style>`,
 	// the component bridge's own block. Without both, the bundle fell back to
 	// `indaco` and dropped the component's styling without a word.
 	// The plugins this deck's admission leaves off under the playground bundle's host (none on the

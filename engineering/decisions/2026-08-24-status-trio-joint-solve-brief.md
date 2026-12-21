@@ -8,13 +8,13 @@ summary: >
   both prior passes did it was to call the real gates as the objective rather than model them.
   The population is smaller and far more lopsided than "66 pairs" suggests: 64 of the 66 frozen
   pairs are trio-driven, and THIRTY of those are `--warn` on two KPI pill surfaces alone, so the
-  problem is mostly one token on one component rather than three tokens spread evenly. The
+  problem is mostly one token on one layout rather than three tokens spread evenly. The
   search space is 18 free trios (not 32 — the 13 `-dark` wrappers and `a11y-base` inherit),
   scored across 64 palette-modes against 19 directly trio-bearing composed surfaces (25 counting
   those that reach the trio through `--chart-state-*`) plus two frozen
   tables and a tier of hard-floor gates. And the one arm already proved INFEASIBLE stays
   infeasible: concrete's dark `--fail` cannot be solved at the current 12% own-hue tint, because
-  the band moves with the ink — the escape is a component-level tint cut, which is a visible
+  the band moves with the ink — the escape is a layout-level tint cut, which is a visible
   design change and the reason this wants its own branch.
 builds-on: 2026-08-24-status-trio-single-root.md, 2026-08-24-status-trio-monochromacy-respacing.md, 2026-08-24-palette-cascade-flip.md
 ---
@@ -37,12 +37,12 @@ Three reasons, in order of weight.
 
 1. **It is a different change.** Re-curating the status trio on 18 palettes is a value change to
    every palette's identity. The PR it was scoped in changes where a token is DECLARED and what
-   a component's gradient MIXES — neither touches a curated hue. HARD RULE #17 puts those on
+   a layout's gradient MIXES — neither touches a curated hue. HARD RULE #17 puts those on
    separate branches.
 2. **It wants a visual sign-off of its own**, on a rendered gallery at four layouts in both
    modes. Stapling that to a sign-off about status pills asks one reviewer to hold two unrelated
    judgments at once.
-3. **One arm is provably infeasible without a component change** (§5), so the work is not "run a
+3. **One arm is provably infeasible without a layout change** (§5), so the work is not "run a
    solver" — it is "run a solver, discover it cannot close, then make a visible design decision
    about concrete's tint". That decision is the human's.
 
@@ -59,7 +59,7 @@ function rather than model them**. This repo has been bitten repeatedly by a gat
 the page was wrong, and a solver that optimizes against a second model of a model compounds it.
 The machinery to call is already exported:
 
-- `tools/composed-contrast.js` — `mergedVars(theme)`, `evalSurface(vars, surface, isDark)`,
+- `tools/composed-contrast.js` — `mergedVars(palette)`, `evalSurface(vars, surface, isDark)`,
   `SURFACES`, `listAllThemes()`, `MODES`, `KNOWN_SUB_THRESHOLD`, `DEGRADE_TOLERANCE`.
 - `lib/palette/cvd.js` — `simulate(hex, type)`, `SIMULATED_TYPES` (4 conditions: the three Machado
   dichromacies plus achromatopsia, which is luminance re-encoded as neutral gray rather than a
@@ -71,7 +71,7 @@ The machinery to call is already exported:
 
 The shape that worked for #1807's light-arm sweep, in three steps and about ninety lines: build
 the candidate surface as a plain object literal with the parameter interpolated into its `bg`
-expression; call `evalSurface(mergedVars(theme), surface, isDark)` for every theme × mode ×
+expression; call `evalSurface(mergedVars(palette), surface, isDark)` for every palette × mode ×
 state; keep the worst ratio and the pair that produced it. Then sweep the parameter and read
 where the worst crosses the bar. Nothing about that is specific to a gradient stop — the trio's
 own surfaces are already in `SURFACES` and can be scored as they stand.
@@ -111,7 +111,7 @@ re-bless and neither of which may be walked DOWN without a hand edit and a state
   10 of the 14 brand palettes wire to `var(--pass)` and the rest curate independently —
   so 25 by that route and 19 by the strict one. Quote whichever you mean; an earlier
   draft of this brief said "25" flat, which is the union without saying so;
-- `CVD_FROZEN` — 768 entries (32 themes × 2 modes × 3 pairs × 4 conditions), with floors
+- `CVD_FROZEN` — 768 entries (32 palettes × 2 modes × 3 pairs × 4 conditions), with floors
   `0.15` for the dichromacies, `0.11` for achromatopsia, and an erosion tolerance of `0.002`.
 
 Plus a tier of hard-floor gates with no baseline at all, every one of which the trio feeds:
@@ -121,7 +121,7 @@ literal `light-dark(#hex,#hex)`, and achromatopsia's trio must be pure gray), `p
 the docs portal (which THROWS on a trio value that is not 6-digit hex), and
 `diagram-ink-contrast`'s `--bg`-on-`--fail` alarm invariant.
 
-**Two component recipes are calibrated against the trio's current lightness and will re-open the
+**Two layout recipes are calibrated against the trio's current lightness and will re-open the
 moment it moves**: `--state-*-fill` at 24%/50%, and the `.chart-status` pill gradient — now
 18%/30% light and 42%/54% dark, with **both** stops catalogued as of #1807. #1801 had to move the
 first, #1809 and #1807 had to move the second. Expect to move them again; they are part of the
@@ -160,7 +160,7 @@ attempt infeasible.
    there, and it is plausible that a fix to the KPI pill's own recipe — the sibling of the change
    #1807 made to the status pill — clears most of them without moving a curated hue at all.
    **Measure that before solving anything**; the cheapest solve is the one that turns out to be a
-   component fix.
+   layout fix.
 5. Only then re-bless both tables, and take the rendered gallery to a human.
 
 ## 7. What this note does NOT claim

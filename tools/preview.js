@@ -9,9 +9,9 @@
  * Auto-detects scope from `git diff --name-only`:
  *
  *   L0 (no visual impact)   tests, docs, schema/loader, manifest only
- *   L1 (deck or example)    one component example, or one deck source
- *   L2 (component-scoped)   per-component CSS or transform — affects
- *                           every deck using that component class
+ *   L1 (deck or example)    one layout example, or one deck source
+ *   L2 (layout-scoped)   per-layout CSS or transform — affects
+ *                           every deck using that layout class
  *   L3 (full)               shared CSS (lib/_*.css), themes, anything
  *                           that touches every slide
  *
@@ -29,7 +29,7 @@
  *
  * Output JSON shape (when --json):
  *   {
- *     scope: { level, decks, components, fullDiff },
+ *     scope: { level, decks, layouts, fullDiff },
  *     builds: [ { deck, pdf, took_ms } ],
  *     diffs:  [ { deck, page, pixels, diffPng } ],
  *     send:   [ <file paths to SendUserFile> ],
@@ -68,7 +68,7 @@ const ALL_DECKS = Object.freeze([
 ]);
 
 // Page-counted baselines — the two canonical top-level galleries CI
-// asserts on (per-component galleries self-assert via the formula in
+// asserts on (per-layout galleries self-assert via the formula in
 // expectedGallerySlideCount; gallery-jargon is editorial, not asserted).
 const CANONICAL_DECKS = Object.freeze(['gallery', 'gallery-mermaid']);
 
@@ -105,7 +105,7 @@ const PATTERNS = Object.freeze({
     /^examples\/.*\.(pdf|html)$/,
     // Tools are infrastructure unless they're the renderer (covered by fullDiff).
     /^tools\//,
-    // Component metadata only affects scaffolder/snippets, not rendering.
+    // Layout metadata only affects scaffolder/snippets, not rendering.
     /^lib\/layouts\/index\.js$/,
     /^lib\/layouts\/manifest\.schema\.json$/,
     /^lib\/layouts\/(?:[a-z][a-z0-9-]*\/)?[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*\.manifest\.json$/,
@@ -126,14 +126,14 @@ const PATTERNS = Object.freeze({
     /^lib\/class-aliases\.js$/,
     /^dist\/lattice\.css$/,
   ],
-  // Component-scoped triggers — affect that component's per-component
-  // gallery + every top-level deck that uses the component. The
+  // Layout-scoped triggers — affect that layout's per-layout
+  // gallery + every top-level deck that uses the layout. The
   // (?:[a-z][a-z0-9-]*\/)? prefix tolerates the bucket-nested layout
   // (`lib/layouts/<bucket>/<name>/...`) without losing match in
   // the flat layout (`lib/layouts/<name>/...`).
   layoutCss: /^lib\/layouts\/(?:[a-z][a-z0-9-]*\/)?([a-z][a-z0-9-]*)\/\1\.styles\.css$/,
   layoutTransform: /^lib\/layouts\/(?:[a-z][a-z0-9-]*\/)?([a-z][a-z0-9-]*)\/\1\.transform\.js$/,
-  // Per-component gallery.md change — rebuild that component's gallery only.
+  // Per-layout gallery.md change — rebuild that layout's gallery only.
   layoutGallery: /^lib\/layouts\/(?:[a-z][a-z0-9-]*\/)?([a-z][a-z0-9-]*)\/\1\.gallery\.md$/,
   // Deck source — that deck only.
   deckSource: /^examples\/([a-z][a-z0-9-]*)\.md$/,
@@ -226,9 +226,9 @@ function detectScope(changes, override) {
     }
   }
 
-  // Component CSS / transform → rebuild every deck using that component.
-  // The per-component gallery is implicit: it's the canonical demo deck
-  // for that component, so callers can rebuild <name>.gallery.pdf
+  // Layout CSS / transform → rebuild every deck using that layout.
+  // The per-layout gallery is implicit: it's the canonical demo deck
+  // for that layout, so callers can rebuild <name>.gallery.pdf
   // directly from the affectedLayouts set.
   for (const c of affectedLayouts) {
     for (const d of decksUsingLayout(c)) affectedDecks.add(d);

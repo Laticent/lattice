@@ -2,18 +2,18 @@
 status: shipped
 summary: >
   A measured audit of every narration surface, run through the real export. Three
-  findings. (1) Narration quality splits on ONE fact — where a component keeps its
+  findings. (1) Narration quality splits on ONE fact — where a layout keeps its
   substance. HTML substance narrates almost completely (0.80-1.07 of source characters);
   SVG substance narrates the heading and stops (0.09-0.28), because the speech walker
   skips the picture and only six chart narrators exist to replace it. Measured across all
-  70 components. (2) Cadenza's token layer is strong, and one already-written function is
+  70 layouts. (2) Cadenza's token layer is strong, and one already-written function is
   on the wrong side of it: `edgeTrim` peels wrapping punctuation for the LINT but not the
   RUNTIME, so `($4.2M)`, `"ARR"`, `[CEO]` and `(12)` skip every rule the library has while
   the lint reports the deck clean. (3) The reported English-then-another-language symptom
   reproduces twice from OUR code against the real shipped voice module, and nothing in the
   tree pins a language at all. Also: zero of 70 manifests carry a narration hint and the
   schema has no field for one; four of six chart narrators never fire on their own
-  component's canonical sample.
+  layout's canonical sample.
 companion:
   - ./2026-07-11-manifest-speech-contract.md
   - ./2026-07-09-cadenza-narration-quality.md
@@ -23,8 +23,8 @@ companion:
 # What narration actually says — a measured audit (2026-09-20)
 
 **The short version.** The engine narrates prose beautifully and charts barely at all,
-and the dividing line is not the bucket a component sits in — it is whether the
-component keeps its numbers in HTML or in an `<svg>`. Everything the speech walker can
+and the dividing line is not the bucket a layout sits in — it is whether the
+layout keeps its numbers in HTML or in an `<svg>`. Everything the speech walker can
 reach, it reads well: tables become "A label — Holds: one cell per column", checklists
 become "Keep each line under ten words: done", a matrix reads row by row with its
 column names attached. Everything inside a picture is silent. A bar chart says
@@ -55,20 +55,20 @@ ear, whether the segmentation gaps below are audible, stays UNVERIFIED.
 
 ## Finding 1 — the narration cliff
 
-Spoken characters as a fraction of source characters, all 70 components, real export:
+Spoken characters as a fraction of source characters, all 70 layouts, real export:
 
-| tier | ratio | components |
+| tier | ratio | layouts |
 |---|---|---|
 | **silent substance** | 0.09–0.28 | line · gantt · scene · quadrant · map · radar · timeline-list · slope · code · word-cloud · piechart · stacked-bar · progress · heatmap · waterfall · contact · kanban · bullet · bar |
 | middle | 0.32–0.79 | compare-code · scatter · state-chart · logo-wall · wifi · stats · video · divider · closing · team-profile · kpi · journey · quote · big-number |
 | **full substance** | 0.80–1.07 | list-criteria · list-tabular · list-steps · q-and-a · image · cards-stack · title · cards-grid · compare-table · statute-stack · regulatory-update · verdict-grid · inventory · policy-recommendation · actors · redline · compare-prose · split-panel · agenda · authority-chain · cycle · decision · diagram · content · list · premise · math · citation-card · checklist · roadmap · pricing · glossary · obligation-matrix · matrix-grid |
 | computes more than it reads | 1.81 | **funnel** |
 
-The bottom tier is almost exactly the set of components that draw an SVG. Their data
+The bottom tier is almost exactly the set of layouts that draw an SVG. Their data
 is in the picture, `SPEECH_SKIP_SELECTOR` and the media branch skip the picture, and
 nothing replaces it.
 
-**The proof that this is fixable, not inherent** — two components from the same bucket
+**The proof that this is fixable, not inherent** — two layouts from the same bucket
 with the same data shape, one with a narrator and one without:
 
 ```
@@ -92,7 +92,7 @@ Zero of 70 manifests carry a narration, speech, spoken, or read-aloud field, and
 one. The five `caption` hits in manifests are SLOT names for rendered on-slide text, not
 narration.
 
-Component-specific narration knowledge does exist. It lives in two places, as hardcoded
+Layout-specific narration knowledge does exist. It lives in two places, as hardcoded
 name lists:
 
 - `lib/transformers/prose-projection.mjs:1245-1257` — five name branches (`kpi`, `stats`,
@@ -100,19 +100,19 @@ name lists:
   byte-identical to the `else` beside it, so it documents an intention it does not
   implement.
 - `lib/transformers/prose-projection.mjs:902-907` — `WORD_MAPS`, the state-marker
-  vocabulary, for four components (`checklist`, `verdict-grid`, `pricing`,
+  vocabulary, for four layouts (`checklist`, `verdict-grid`, `pricing`,
   `obligation-matrix`). This is the best narration work in the tree: it knows that
   `[ ]` means "to do" on a checklist and "exempt" on an obligation matrix, a near-antonym.
 - `lib/core/chart-narration.js:2659` — six narrators, gated on the `_class:` token.
 
-So narration knows about roughly 15 component names out of 70, spread across two files,
-none of it declared by the component itself. A new component gets nothing, is told
-nothing, and no gate notices. Four of 71 component `.docs.md` files mention narration at
+So narration knows about roughly 15 layout names out of 70, spread across two files,
+none of it declared by the layout itself. A new layout gets nothing, is told
+nothing, and no gate notices. Four of 71 layout `.docs.md` files mention narration at
 all.
 
 **This does not automatically mean "add a `speech` field to 70 manifests."**
 `2026-07-11-manifest-speech-contract.md` considered exactly that and killed it, after two
-adversarial rounds, on a good argument: a per-component speech block copies each
+adversarial rounds, on a good argument: a per-layout speech block copies each
 transform's grammar into JSON across the CJS/ESM wall and re-opens a drift class 56 times
 over. That argument still holds for *grammar*. It does not obviously hold for the small
 declarative facts `WORD_MAPS` already encodes, which are data, do not restate a grammar,
@@ -314,7 +314,7 @@ code-switch trigger for an LLM-backed voice with no language pinned.
   status pill welded to the item title, nine times on one slide. `contact` yields
   `AdaSlide`. `kpi` and `pricing` show the softer space-joined form ("the ceiling On
   plan", "Growth $49 / mo Most popular").
-- **Four of six chart narrators never fire on their own component's canonical sample.**
+- **Four of six chart narrators never fire on their own layout's canonical sample.**
   `narrateChart` returns `null` for the shipped `radar`, `quadrant`, `state-chart` and
   `journey` samples. `journey` is deliberate (the gate needs both `journey` AND
   `weighted`); the other three match their class gate and then bail in the parse — their
@@ -347,7 +347,7 @@ The gap is not craftsmanship. It is coverage, and it has a shape.
 
 ## Recommendations, in the order I would do them
 
-Ranked by (symptom severity x cheapness), not by theme. The first five are narrow,
+Ranked by (symptom severity x cheapness), not by palette. The first five are narrow,
 measured, and independent of the architectural fork at the end.
 
 1. **Pin the voice for the duration of a read** (`read-aloud.ts:709`). Closes both
@@ -448,11 +448,11 @@ data-series narrator first) but not built.
 > - **The abbreviation over-split is fixed**, with the under-split it mirrors —
 >   `./2026-09-21-narration-segmentation.md`, which also records the two regressions the
 >   first draft of that fix put onto shipped decks and how a whole-corpus scan found them.
-> - **Recommendation 8 is built**: a generic data-series narrator now covers every component
+> - **Recommendation 8 is built**: a generic data-series narrator now covers every layout
 >   whose manifest declares data plus an `svg`/`spatial` figure —
 >   `./2026-09-21-generic-data-series-narration.md`. Finding 1's coverage table is
->   superseded; mean coverage is 0.839 across 71 components, and the silent tier this record
->   names is gone except for the `flow` components, whose low scores have a different cause.
+>   superseded; mean coverage is 0.839 across 71 layouts, and the silent tier this record
+>   names is gone except for the `flow` layouts, whose low scores have a different cause.
 > - **The nine token passthroughs are decided**: no rule, a coach —
 >   `./2026-09-21-token-passthrough-coaching.md`. That note also commits the token corpus
 >   this record's "19 raw of 52 → 9 of 59" came from, which was a scratch script, and
@@ -467,12 +467,12 @@ data-series narrator first) but not built.
 > What has NOT moved: nobody has listened. Every number added since is still the spoken
 > STRING or the emitted bytes.
 
-**The component count moved under this record, and Finding 1 predicted the new one.** The
-coverage table measured the 70 components that existed on 2026-09-20; `anchor/topic` landed on
+**The layout count moved under this record, and Finding 1 predicted the new one.** The
+coverage table measured the 70 layouts that existed on 2026-09-20; `anchor/topic` landed on
 `main` the next day. Re-running the script on the rebased tree reproduces every number above and
-scores the newcomer at **0.79 across 71 components** (mean 0.673) — an HTML-substance component
-landing in the healthy tier, which is what Finding 1 says to expect from where a component keeps
-its substance. That is the finding used as a prediction rather than a description, on a component
+scores the newcomer at **0.79 across 71 layouts** (mean 0.673) — an HTML-substance layout
+landing in the healthy tier, which is what Finding 1 says to expect from where a layout keeps
+its substance. That is the finding used as a prediction rather than a description, on a layout
 it was not derived from. The table stays a dated measurement, not a live count: re-run
 `node tools/measure-narration-coverage.mjs`.
 

@@ -262,7 +262,7 @@ The tell was that **panning was perfectly smooth (60fps, no long tasks) while
 pinching was not** — both write the same transform through the same code, so the
 difference could not be the transform. It was the badge: `onZoom` fired a React
 `setState` **per gesture sample**, re-rendering `StudioShell` — one of the largest
-components in the app — around 40 times during a single pinch. The claim "the
+layouts in the app — around 40 times during a single pinch. The claim "the
 transform bypasses React" was true; the badge quietly did not.
 
 The fix splits the two: the badge's **existence** is React state (a boolean, which

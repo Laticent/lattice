@@ -14,7 +14,7 @@
 // the url list, run count, and desktop emulation. Edit the tolerances/metrics
 // in scripts/perf-regression.mjs, not here.
 //
-// Surfaces measured: the migrated React-island pages (landing, components,
+// Surfaces measured: the migrated React-island pages (landing, layouts,
 // playground) + a Starlight baseline (getting-started) + the interactive app
 // surface (studio — the heavy CodeMirror + live engine shell a user actually
 // authors in), median of 3, desktop. FIVE URLs, and that is the same five

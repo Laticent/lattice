@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Diagnosis + program for why the live PERFORMANCE overlay showed LCP/FRAME/TOTAL red on mobile, measured against the production build, and the four merged fixes that turned them green. The owned engine render was already fast; the red needles were all cold-start / full-write BROWSER costs. SHIPPED (#913/#917/#921/#924): (A) an SSG instant-shell + returning-visitor snapshot → LCP ~6000ms → ~370ms; (B) a resident-document PATCH path → warm-edit FRAME ~485ms → ~2ms; (C) a regime-honest perf panel + a browser-side FRAME/LCP bench; (D) memoized theme→CSS composition → warm-edit RENDER ~141ms → ~9ms (4× CPU). PARKED: per-component CSS scoping (dominated by the existing pruner) and the map-basemap runtime split (would blank Marp-export maps). See the Status ledger below for the current truth; the body keeps the full reasoning + measurements.
+summary: Diagnosis + program for why the live PERFORMANCE overlay showed LCP/FRAME/TOTAL red on mobile, measured against the production build, and the four merged fixes that turned them green. The owned engine render was already fast; the red needles were all cold-start / full-write BROWSER costs. SHIPPED (#913/#917/#921/#924): (A) an SSG instant-shell + returning-visitor snapshot → LCP ~6000ms → ~370ms; (B) a resident-document PATCH path → warm-edit FRAME ~485ms → ~2ms; (C) a regime-honest perf panel + a browser-side FRAME/LCP bench; (D) memoized theme→CSS composition → warm-edit RENDER ~141ms → ~9ms (4× CPU). PARKED: per-layout CSS scoping (dominated by the existing pruner) and the map-basemap runtime split (would blank Marp-export maps). See the Status ledger below for the current truth; the body keeps the full reasoning + measurements.
 ---
 
 # Preview performance — where the red needles actually come from
@@ -20,7 +20,7 @@ TOTAL in the red on mobile; "I'm not feeling the performance numbers."
 | **D. RENDER** — memoized theme→CSS composition (§D) | **SHIPPED** #924 | warm edit RENDER ~141ms → ~9ms (4×) |
 | **B④. Warm the runtime** — `<link rel=prefetch>` off the first-render path (§B) | **SHIPPED** | cold runtime request ~7000ms → ~200ms; first-render FRAME −~850ms (4×/4Mbps) |
 | **A5. Dark-mode NEWCOMER shell** | **OPEN** | first-time dark-OS visitor gets no build-time shell (returning dark users are covered) |
-| **B①. CSS scoping / per-component composition** | **PARKED** | dominated by the existing `player-prune` kernel; ~2× ceiling; low ROI post-B③ |
+| **B①. CSS scoping / per-layout composition** | **PARKED** | dominated by the existing `player-prune` kernel; ~2× ceiling; low ROI post-B③ |
 | **B⑤. Map-basemap runtime split** | **REVERTED** | would blank maps in the Export-to-Marp path (runtime is the sole map renderer there) |
 | **boot-last-active-deck + slide** (§A follow-up) | **SHIPPED** 2026-07-17 | closes the non-first-deck return BLANK (not just a flash); WebKit-verified. See §A follow-ups |
 | Follow-ups (gates/cleanups) | **OPEN** | #22-gate → `.astro`/snapshot sinks; scope captured CSS under `#studio-ssr-shell` |
@@ -63,8 +63,8 @@ bottleneck.**
 
 ### FRAME — the full `srcdoc` write, broken down (headless Chrome, production `dist`)
 `out.css` = **563KB for *any* deck** — a one-heading deck emits the identical sheet
-to the 58-slide deck. CSS is **not scoped to the components a deck uses**; every
-render inlines the whole component library.
+to the 58-slide deck. CSS is **not scoped to the layouts a deck uses**; every
+render inlines the whole layout library.
 
 Runtime shipped to the iframe is the **minified** build (`dist/lattice-runtime.min.js`
 staged as `lattice-runtime.js`, 397KB raw / 137KB gz) — *not* the 2.5MB debug
@@ -175,7 +175,7 @@ hydration.
 XSS-blocker criterion (the HTML injection is sanitized on the only save path) and its
 fixes were folded back: the injected slide CSS is now **removed on dismiss** (a tagged
 `#ssr-snap-css`, plus resetting `#ssr-newcomer-css` to `media="not all"`) — otherwise
-the engine theme's **bare element selectors** (`section{…}`, `li{…}`) leaked onto the
+the engine palette's **bare element selectors** (`section{…}`, `li{…}`) leaked onto the
 hydrated app's own chrome once the shell faded (verified fixed); the DOMPurify pass was
 **moved into `captureFromFrame`** (the capture chokepoint) so a capture-without-sanitize
 path is impossible by construction; a back-to-back-capture dedupe was added. **Logged
@@ -279,19 +279,19 @@ newcomer no longer gets a stale-welcome flash; the kept `@font-face` `url(fonts/
 uses the real faces; and the decorative overlay is `pointer-events:none` from the start.
 
 ### B. FRAME — stop re-parsing everything on every write (front-end + engine)
-1. **Scope the preview CSS to used components.** 563KB → est. 50–100KB for a typical
+1. **Scope the preview CSS to used layouts.** 563KB → est. 50–100KB for a typical
    deck. Biggest FRAME lever. **Fork:** do it *docs-side* (post-process `out.css`
    before inlining — safe, no export impact) vs *engine-side* (change `render().css`
    — bigger win, reused everywhere, but **changes exported bytes → export sign-off
    gate**).
-2. **Parse the CSS once.** Serve the theme sheet as a cached `<link>` / adopted
+2. **Parse the CSS once.** Serve the palette sheet as a cached `<link>` / adopted
    stylesheet the frame reuses across writes, instead of re-inlining it into every
    `srcdoc`.
 3. **Give the single-slide Studio a patch path. — SHIPPED.** `single-slide-render.ts`
    full-wrote the whole preview document on every render; it now fingerprints
-   everything baked outside the `<section>` (theme·mode·geom·mermaid·author-CSS) and,
+   everything baked outside the `<section>` (palette·mode·geom·mermaid·author-CSS) and,
    when unchanged, patches only the resident `.lattice` body (`patchSlideBody`) — the
-   parsed theme sheet and the running runtime stay put, and the runtime's observer
+   parsed palette sheet and the running runtime stay put, and the runtime's observer
    re-processes the swapped section. Any sig change still full-writes. **Measured
    (production dist, real headless Chrome): a warm edit's full-document write is ~113ms
    at 1× / ~485ms at 4× CPU; the body-patch is ~1–2ms** — the FRAME/edit→paint cost the
@@ -311,9 +311,9 @@ uses the real faces; and the decorative overlay is `pointer-events:none` from th
    ~3846ms — reproducing the field report's red FRAME REBUILD 3647ms on a 270-byte slide.
    Fix: a static `<link rel="prefetch" as="script" href={runtimeUrl}>` in the `<head>` of every
    page that live-renders a slide on load (`RuntimeWarm.astro`, on `studio.astro` + `playground.astro`
-   + the landing `index.astro` (its hero preview) + `ComponentsLayout.astro` (each component page's
+   + the landing `index.astro` (its hero preview) + `ComponentsLayout.astro` (each layout page's
    eager specimen); the frozen Drawing Board/Workbench are left out). The same red FRAME REBUILD showed
-   on the landing (~794ms, field report) and component pages, since their previews cold-fetch the same
+   on the landing (~794ms, field report) and layout pages, since their previews cold-fetch the same
    runtime. `prefetch` (not `preload`) keeps it at the browser's
    lowest priority so it never competes with the render-blocking CSS / LCP element — the same
    reason A2 demoted the *engine* warm from eager — and, being used only inside a subframe, it
@@ -331,7 +331,7 @@ uses the real faces; and the decorative overlay is `pointer-events:none` from th
    the engine downloads, and the prefetch shared the link with that download: the hero's first slide
    measured 4.08 s without it against 4.30 s with it on a local server, and Lighthouse LCP 2.2-2.7 s
    against 4.7-5.6 s there; on the real CDN both were unchanged within noise (the record's §7). The Studio already warms from its island (2026-10-23-studio-boot-order.md); the
-   component pages keep the static tag. Record: `2026-10-26-lighthouse-home-runtime-prefetch.md`.
+   layout pages keep the static tag. Record: `2026-10-26-lighthouse-home-runtime-prefetch.md`.
 5. **Split the map basemaps out of the runtime bundle — ATTEMPTED, REVERTED (the naive
    cut breaks a shipping host).** The three pre-projected GeoJSON basemaps (`map.basemap*.json`)
    are inlined into `dist/lattice-runtime.min.js` by `map.transform.js`'s top-level `require`s
@@ -366,7 +366,7 @@ blockers, tracing that charts/mermaid re-render via the *resident* runtime's obs
 (not the one-shot script guard the `deck-preview.js` comment warns about — that only
 fires on script re-execution, which the patch never does), and that the sig is complete
 (`out.css` is a pure function of theme-name + geometry, both in the sig, so a patch can
-never show stale theme CSS). Folded back: a **pending-load guard**
+never show stale palette CSS). Folded back: a **pending-load guard**
 (`__latticePendingLoad`) so a same-sig render arriving before the outgoing full-write
 srcdoc commits can't patch the wrong document (a latent race `deck-preview.js` also has;
 fixed here on the path of this change, left off-path there per #18); a comment recording
@@ -427,13 +427,13 @@ components' `.styles.css`, loaded dynamically and cached — rather than shippin
 Red team + Munger inversion + independent fact-checker (grounded in the pipeline map + the
 sizes above) converged: **feasible but low-ROI, with correctness traps, and dominated by tools
 already in the repo.** Key findings, all evidence-backed:
-- **Cascade inversion (fatal as stated).** The build places component CSS *between*
+- **Cascade inversion (fatal as stated).** The build places layout CSS *between*
   `base.elements` and `base.modifiers` on purpose so modifiers win by source order
-  (`tools/build-css.js`); `@layer` is inert. "Base first, components after" reverses it →
+  (`tools/build-css.js`); `@layer` is inert. "Base first, layouts after" reverses it →
   silent, deck-wide equal-specificity regressions.
-- **Components aren't self-contained.** 112 `section.<name>` rules live in the *base* tiers
+- **Layouts aren't self-contained.** 112 `section.<name>` rules live in the *base* tiers
   (`base.modifiers.css` etc.) plus shared family sheets (`_chart-family.css`, `qr-general.css`).
-  "Load base + the component's file" renders charts/QR/many components unstyled. Correct
+  "Load base + the layout's file" renders charts/QR/many layouts unstyled. Correct
   pruning must be **selector-match-driven** (the `player-prune.js`/`snapshot-cache.js` pattern),
   not file/name-driven.
 - **Raw files aren't renderable** without the render-time `packTheme` scoping (`:root`
@@ -448,7 +448,7 @@ already in the repo.** Key findings, all evidence-backed:
 - **Export ROI ≈ 0** (rasterizes; CSS bytes don't ship) — confirmed; keep the minified monolith
   there.
 
-**Resolution (owner-directed).** Do NOT build per-component dynamic loading. The measured
+**Resolution (owner-directed).** Do NOT build per-layout dynamic loading. The measured
 585ms write-regime reparse is the only remaining CSS target and it's rare; if/when it's worth
 attacking, the sanctioned path is the **build-time, docs-side selector-prune of `out.css`** via
 the existing `player-prune.js` kernel (one sheet, one parse, order preserved, no export change),
@@ -473,12 +473,12 @@ The browser-side bench (§C2) exposed the next orange precisely: after the patch
 edit's FRAME is ~2ms but its **RENDER (engine) was ~140ms at 4×** — the biggest cost left, and
 the thing the 140ms debounce exists to hide. Profiling the `stats` sub-buckets in the real
 Studio showed **`cssMs` = 126 of the 136ms** — i.e. RENDER was **92% CSS composition**. Root
-cause: `ThemeStore.cssFor(name, size)` (`lib/engine/themes.js`) re-resolved theme imports and
+cause: `ThemeStore.cssFor(name, size)` (`lib/engine/themes.js`) re-resolved palette imports and
 re-packed the ~1MB base into a ~560KB sheet **on every render, uncached** (~26ms/1× / ~104ms/4×)
 — and on a *patch* edit that recomposed sheet is thrown away (the patch only swaps the body).
-`cssFor` is a **pure function of (registered themes, name, size)**, and a live editing host calls
-it with the SAME (theme, size) on every keystroke, so the recomposition was pure waste.
-**Fix: memoize `cssFor` by `${name} ${size}`**, cleared on any `add()` (theme registration is a
+`cssFor` is a **pure function of (registered palettes, name, size)**, and a live editing host calls
+it with the SAME (palette, size) on every keystroke, so the recomposition was pure waste.
+**Fix: memoize `cssFor` by `${name} ${size}`**, cleared on any `add()` (palette registration is a
 setup-time event, so wholesale clear costs nothing). Output is **byte-identical** (verified) → no
 export change, no sign-off. **Measured (production `dist`, CPU 4×, frame-bench, before→after):**
 
@@ -500,7 +500,7 @@ A faster parser, an AST, look-ahead — these target `RENDER 19ms` / `39ms/58 sl
 already green. Per-slide engine caching is redundant with the DOM patch path. Nothing
 here needs them. (Recorded so the option is closed with a reason, not forgotten. The §D
 memoization is NOT per-slide caching — it caches the theme→CSS composition, which is
-per-(theme,size) and identical across every slide of every deck.)
+per-(palette,size) and identical across every slide of every deck.)
 
 ---
 

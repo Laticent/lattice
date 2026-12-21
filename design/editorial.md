@@ -26,7 +26,7 @@ These are the words for the parts of a slide, in the docs and in the Studio. Use
 The Studio says "title" and "heading" only: never "name", and never "title" for a pane's heading.
 Compose tags a pane's `###` "Heading", and the `title-missing` messages say "heading" for a pane.
 
-**Every slide and every pane has one, even when it is not drawn.** A few components have no title
+**Every slide and every pane has one, even when it is not drawn.** A few layouts have no title
 slot (today a quote and a big number: no `h1` or `h2` in their manifest's slots), any slide may leave
 its `##` out, and a pane may have no `###`. Then the title
 or heading is **not shown**: it lives in the record (`<!-- @meta{quote, title=…} -->`,
@@ -42,11 +42,11 @@ page, so screen readers still read it.
 
 **Lattice fills it in; the author can change it.** We don't control what an author types, and we
 don't enforce it. Where a title or heading is missing, Lattice offers one from the slide's own
-words, by a fixed rule with no AI: the eyebrow, else the component's own label (a quote's
+words, by a fixed rule with no AI: the eyebrow, else the layout's own label (a quote's
 attribution, a big number's figure and caption, a contact's name), else the opening words, cut to
 six. The author keeps it or types their own. The rule lives in `lib/authoring/slide-titles.js`. The
 offer is a starting point: it is often a label, not a sentence. It is skipped when it runs past
-eight words or repeats another title. Then the last step names the component and where it sits
+eight words or repeats another title. Then the last step names the layout and where it sits
 ("Quote · slide 7", "Chart · slide 3, pane 2"), so an offer always exists. A pane slide's own title
 never comes from its panes' words: those are the panes' headings.
 
@@ -58,7 +58,7 @@ stands in, and nothing warns.
 **Edit it where it sits** ([Pentimento](../docs/src/content/docs/pentimento.md)). A drawn title or
 heading is edited on the slide. One that is not shown is edited in the same place, the spot a drawn
 one would take, never in a menu: menus hold choices (a layout, a look), and words are written where
-they belong. In Compose, a slide whose component has no title slot shows a field there, in the pane
+they belong. In Compose, a slide whose layout has no title slot shows a field there, in the pane
 heading's frame, dashed and labeled "Title · not shown", filled with the offer and marked
 "Suggested" until you type. Any other slide takes its title as a typed `##`, so it shows no field
 unless it already holds a recorded title.
@@ -221,17 +221,17 @@ body, if any, is a single italic line stating the next step or a
 calling-back of the deck's central claim. Resist the temptation to
 list bullet-point next steps; that's what a follow-up email is for.
 
-## Specimen voice — per-component gallery copy
+## Specimen voice — per-layout gallery copy
 
-The generated per-component galleries speak the **specimen voice** (2026-07-05
-Specimen Book decision): each slide demonstrates the component *by describing
+The generated per-layout galleries speak the **specimen voice** (2026-07-05
+Specimen Book decision): each slide demonstrates the layout *by describing
 it*, the way a type-specimen book shows a typeface by talking about itself.
 The six long-running curated decks keep their narrative fiction — they
 demonstrate real-deck usage, a different job. These rules bind `manifest.json`
 `sample` / `variantDocs` / `stressDoc` content:
 
 - **Elements demonstrate; captions teach.** Slide copy stays inside the
-  component's `density` budget and *shows* the layout; the one-sentence
+  layout's `density` budget and *shows* the layout; the one-sentence
   didactic explanation lives in the `summary` field (`variantDocs.*.summary`,
   `stressDoc.summary` — surfaced as the specimen caption footer and the Explore
   caption). Never inflate element copy to teach — if the lesson doesn't fit
@@ -239,7 +239,7 @@ demonstrate real-deck usage, a different job. These rules bind `manifest.json`
   `caption` before the read-as caption channel took that word — renamed to
   `summary` 2026-07-11, #918; the rendered *footer* is still a caption. That channel
   became `say:` on 2026-09-28, and `@say{…}` on 2026-11-20, so "caption" now means only visible text, as here.)
-- **The default sample's H2 states the component's job** as a complete
+- **The default sample's H2 states the layout's job** as a complete
   declarative sentence. A variant sample's copy names what the variant
   changes. A stress sample's `summary` names the limit shown.
 - **Axis defaults document the axis, not a re-render.** When a variant is a
@@ -250,14 +250,14 @@ demonstrate real-deck usage, a different job. These rules bind `manifest.json`
   `silent` layouts) suppress footer chrome, so their caption footer never
   renders; their sample copy must self-identify, and the Explore caption
   carries the narration.
-- **Interim rule for unmigrated components:** a `variantDocs` entry added to a
-  component still carrying `voice` debt is short, honest, and budget-clean —
+- **Interim rule for unmigrated layouts:** a `variantDocs` entry added to a
+  layout still carrying `voice` debt is short, honest, and budget-clean —
   the migration PR revoices it. Placeholder-shaped content (TBD/TODO/lorem)
   never passes the gallery-contract test.
 - **Density integrity (blocked pattern):** `density` values come from
   `tools/calibrate-density.js` output only, calibration artifact committed
   alongside. Raising `density` in the same PR that adds the prose it excuses
-  is barred — shorten the copy or move the component to `VOICE_EXEMPT` with a
+  is barred — shorten the copy or move the layout to `VOICE_EXEMPT` with a
   reason.
 
 The mechanical gates live in `test/unit/components/gallery-contract.test.js`

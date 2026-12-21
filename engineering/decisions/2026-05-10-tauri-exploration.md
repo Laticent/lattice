@@ -38,7 +38,7 @@ Direct from authoring intent (May 2026):
   App launches with a file, a folder, or last session: opening a
   file sets the parent folder as workspace root; opening a folder
   sets it as root with no file open. Click `.md` to edit, image to
-  preview, theme `.css` to open in ThemeStudio. Drag an image into
+  preview, palette `.css` to open in ThemeStudio. Drag an image into
   the editor inserts a markdown reference. Right-click for
   new/rename/delete. External changes watched. The sidebar is
   **orthogonal** to focused/split/PiP modes.
@@ -184,7 +184,7 @@ playbook is genuinely differentiating.
 - Cares about clean, consistent look for the project
 - **Pain today:** presentation infrastructure eats time away from
   content.
-- **What pulls him in:** project-branded theme committed in the
+- **What pulls him in:** project-branded palette committed in the
   repo; plain markdown source; web export for blog/site embedding.
 
 ### Anti-persona — explicit non-target
@@ -402,7 +402,7 @@ Constraints the desktop shell must absorb:
 - **Puppeteer + bundled Chromium.** Required only by the CLI's PDF
   path. **Not needed in the desktop app** — Tauri's WebView is itself
   Chromium/WebKit, with native print-to-PDF.
-- **Themes are CSS files.** Live preview is "change a CSS custom
+- **Palettes are CSS files.** Live preview is "change a CSS custom
   property" — already supported by `lattice-runtime.js`.
 - **Output formats.** PDF / HTML / PPTX / PNG sets from the same
   source. PPTX is the one format that genuinely needs a Node sidecar
@@ -434,8 +434,8 @@ Constraints the desktop shell must absorb:
 | Settings | **`Settings`** subsystem (defaults → user → workspace) | Layered config; workspace tier travels with the project; extensions extend the schema |
 | Onboarding | **`Onboarding`** subsystem | Welcome screen + welcome deck (Lattice deck demonstrating every layout / palette / diagram); "What's New" notice on version update; no spotlight-tour engine (decided against) |
 | UI surfaces | **Command registry + palette (⌘K) + quick switcher (⌘P) + status bar + optional toolbar** | One registry, many surfaces; extension-contributable; `when` clauses hide irrelevant items |
-| Theme contract | **Palette contract library** (lifted from test suite) | One source of truth: app, CLI, CI, ThemeStudio |
-| Theme authoring | **`ThemeStudio`** (named subsystem) | Brand-driven palette authoring with live preview |
+| Palette contract | **Palette contract library** (lifted from test suite) | One source of truth: app, CLI, CI, ThemeStudio |
+| Palette authoring | **`ThemeStudio`** (named subsystem) | Brand-driven palette authoring with live preview |
 | Export | **Adapter interface** | Lets PPTX / Confluence / slides.com land additively |
 | Storage | **Adapter interface** | Lets Drive / OneDrive / 365 land additively |
 | AI | **Capability hub (any provider) + `DocsIndex` (RAG over Lattice docs) + `ChatPanel` + `Suggestions`** | Provider-agnostic — local default in v1.x, cloud optional; grounded in our docs; chat with tool use + ambient hints; privacy mode forces local-only |
@@ -526,8 +526,8 @@ We don't gate on Marp, and we don't ship with it.
 | `@codemirror/state` + `view` + `lang-markdown` + nested language packages | Editor + markdown highlighting | No — add |
 | `yjs` + `y-codemirror.next` | CRDT document model | No — add |
 | Anthropic SDK | AI integration | No — add later |
-| `lattice.css` + theme CSS | Layouts + palettes | Yes |
-| `lattice-runtime.js` | Theme variable plumbing, Mermaid theming | Yes |
+| `lattice.css` + palette CSS | Layouts + palettes | Yes |
+| `lattice-runtime.js` | Palette variable plumbing, Mermaid theming | Yes |
 
 Curated nested-language set for v1: JS/TS, Python, Rust, Bash, YAML,
 JSON, HTML/CSS, SQL, Markdown.
@@ -549,7 +549,7 @@ JSON, HTML/CSS, SQL, Markdown.
 A `Doc` is **not** "the open .md file." It's a Yjs CRDT containing:
 
 - Source markdown (`Y.Text`)
-- Theme reference, metadata, asset refs (`Y.Map`)
+- Palette reference, metadata, asset refs (`Y.Map`)
 - Sync state
 
 The .md file is *one* representation — what the local-FS storage
@@ -679,7 +679,7 @@ Owns the rendered-slide DOM and its scroll state.
 - **Preview click → editor caret** (preview-to-source navigation) —
   deferred to v1.x
 
-Same component in all three layout modes; only its container
+Same layout in all three layout modes; only its container
 changes.
 
 ### Workspace layout — `LayoutShell`
@@ -711,7 +711,7 @@ Tauri session state, per window.
 
 Collapsible sidebar pane showing a tree of files and folders rooted
 at the current workspace. Storage-adapter-blind: consumes the
-adapter's `list` + `watch` + `capabilities`, so the same component
+adapter's `list` + `watch` + `capabilities`, so the same layout
 renders local FS today and Drive / OneDrive later.
 
 #### Launch modes
@@ -728,7 +728,7 @@ folder onto the app icon.
 
 #### v1 capabilities
 
-- Tree render, expand/collapse, file-type icons (deck / theme /
+- Tree render, expand/collapse, file-type icons (deck / palette /
   image / mermaid)
 - Click `.md` → editor; click `.css` in `palettes/` → ThemeStudio if
   it passes the palette-contract check, else plain text (v1 can
@@ -822,7 +822,7 @@ without slowing the experts.
 Where every command exists. Power users rarely use it after
 onboarding; newcomers find features here.
 
-Top-level structure: **File, Edit, View, Slide, Insert, Theme, AI,
+Top-level structure: **File, Edit, View, Slide, Insert, Palette, AI,
 Tools, Help.** Submenus use the existing layout vocabulary directly
 (`Slide ▸ Insert ▸ verdict-grid`) — discoverability value *and*
 teaches the layout names.
@@ -842,7 +842,7 @@ offered:
 | Image in editor | Replace, Edit, Reveal in Workspace, Copy Path |
 | File in `WorkspaceView` | Open, Open in ThemeStudio (if `.css`), Rename, Delete, Reveal in OS, Copy Path |
 | Folder in `WorkspaceView` | New File, New Folder, Refresh, Reveal in OS, Set as Workspace Root |
-| Theme `.css` file | Open in ThemeStudio, Set as Default, Duplicate, Edit Source |
+| Palette `.css` file | Open in ThemeStudio, Set as Default, Duplicate, Edit Source |
 | Editor gutter | Toggle Comment, Add Slide Break, Bookmark |
 
 Conventions: most-used at top; verbs on the *thing* first; separators
@@ -953,7 +953,7 @@ invisible). Keeps menus focused for power users.
 ### Settings — `Settings`
 
 Layered configuration. VS Code-style: settings travel with the
-project so a workspace can pin its theme, linter rules, export
+project so a workspace can pin its palette, linter rules, export
 defaults, and recommended extensions.
 
 #### Workspace config — `.laticent/` folder
@@ -1093,7 +1093,7 @@ the tokens themselves live in the OS keychain via Tauri.
 | Default editor mode, split orientation, font | yes | yes (override) |
 | Color scheme preference (system/light/dark) | yes | no |
 | Window/session state | yes | no |
-| Default deck theme when not declared in front matter | yes | yes (override) |
+| Default deck palette when not declared in front matter | yes | yes (override) |
 | Linter rules + per-rule config | yes | yes (override) |
 | Export defaults | yes | yes (override) |
 | Storage adapter + non-secret config | yes | yes (override) |
@@ -1305,10 +1305,10 @@ gracefully — if an adapter can't `rename`, the right-click menu
 hides Rename. Cloud adapters expose tree-shaped namespaces too, so
 the same file view renders local and cloud transparently.
 
-Themes ride the same adapter — a user-authored theme is just
+Palettes ride the same adapter — a user-authored palette is just
 another `Doc`.
 
-### Theme system
+### Palette system
 
 Two pieces.
 
@@ -1325,7 +1325,7 @@ palette is," consumed by:
 
 Mostly a refactor of existing logic.
 
-#### `ThemeStudio` — user-authored themes with iterative preview
+#### `ThemeStudio` — user-authored palettes with iterative preview
 
 **Brand-driven scaffold (default).** User enters 1–3 brand colors
 plus a light/dark choice. ThemeStudio generates a complete valid
@@ -1352,7 +1352,7 @@ properties.
 | Contrast matrix | WCAG AA result for every text-on-surface pair | Token-pair derivation |
 
 **Output.** A real `palettes/<brand>.css` file — same shape as built-in
-palettes. Themes authored in the app are **portable**: drop the file
+palettes. Palettes authored in the app are **portable**: drop the file
 into a CLI Lattice install and it works. No proprietary lock-in.
 
 **Draft state.** Themes-in-progress save without passing validation
@@ -1405,11 +1405,11 @@ The preview pane always reflects #3. The rest of the app respects
 ### UI component layer
 
 Headless component libraries (Bits UI / melt-ui for Svelte; Radix
-for React) or hand-rolled components. **No heavily-themed UI
-libraries** (Material, Chakra, etc.) — they bring their own theme
+for React) or hand-rolled layouts. **No heavily-themed UI
+libraries** (Material, Chakra, etc.) — they bring their own palette
 system that fights the palette tokens.
 
-Token-driven CSS throughout. Components consume the active palette's
+Token-driven CSS throughout. Layouts consume the active palette's
 CSS custom properties; tint #2 above just changes which tokens are
 in scope.
 
@@ -1671,7 +1671,7 @@ first-party features ship as extensions through the same surface.
 
 ### Extension runtime — capability hubs + connector pattern
 
-The export, storage, AI, diagram, layout, linter, and theme
+The export, storage, AI, diagram, layout, linter, and palette
 interfaces named above aren't just internal abstractions — they
 are the **public API of an extension runtime**. Third parties (and
 the app's own first-party features) plug into the host through the
@@ -1900,7 +1900,7 @@ Earlier hypotheses re-scoped to the no-Node v1 architecture:
   10-slide deck is under 3 s.
 - **H3 (bootstrap).** *(v1 — load-bearing)* `@marp-team/marp-core`
   browser bundle + `lattice-runtime.js` reaches feature parity with
-  the emulator for live preview, with theme switching in real time.
+  the emulator for live preview, with palette switching in real time.
   Validates the no-Node WebView architecture before `lattice-engine`
   lands.
 - **H3-engine.** *(v1 — load-bearing for engine retirement)*
@@ -2283,7 +2283,7 @@ The smallest thing Maya uses weekly. Zero AI runtime cost.
 
 **Architectural seams placed (no consumers yet):**
 
-- Capability hubs (commands, exports, storage, AI, themes,
+- Capability hubs (commands, exports, storage, AI, palettes,
   diagrams, layouts, **identity**)
 - Tool registry contract shaped
 - `DocsIndex` placeholder

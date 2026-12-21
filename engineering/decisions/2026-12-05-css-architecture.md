@@ -4,7 +4,7 @@ summary: >
   Lattice's stylesheet makes its selectors do two jobs, finding the element and deciding which rule wins. Half of
   lattice-min.css is selector text, much of it precedence logic, and 413 of its 920 `!important` are our chart finishes
   overriding our own chart paint. Proposed model - one rule places each property and reads its value through a `var()`
-  fallback chain whose order IS the precedence (accessibility, then modifier, then finish, then theme, then the component
+  fallback chain whose order IS the precedence (accessibility, then modifier, then finish, then palette, then the layout
   default), so no layer needs selector weight or `!important`; a chart finish is a set of token values, not paint rules.
   Measured (interleaved A/B, thread time, §2.9) - CSS work is about a fifth of a deck's time to ready, and the CSS levers
   buy little of it (the export's scope prefix 2-7% of CSS time, identical rendering; others smaller or unproven); layout
@@ -76,7 +76,7 @@ this PR updates it.
    (`stop-color:var(--chart-cat-N-hue)`, `:116`); what the finish must beat is the inline `fill`, and only `!important`
    beats an inline style.
 2. **Values sit where nothing can outrank them by position.** The chart frame is a class on the slide's `<section>`
-   (slot-contract §3a): the finish, the theme's `:root` (which a packed host turns into the section), slide modifiers and
+   (slot-contract §3a): the finish, the palette's `:root` (which a packed host turns into the section), slide modifiers and
    print palettes all set their values on that one element. The finish's per-category values sit on the mark itself.
    With every layer on one element, only selector weight, source order or `!important` can decide.
 3. **Accessibility textures live outside every slide.** Their `<pattern>` defs are emitted once per page
@@ -92,7 +92,7 @@ index over-matching chart finishes, table reflow and KaTeX.
 
 ### 2.5 Co-usage
 
-Across the 46 decks in `exemplars/`, components are popular independently, not together: the strongest pair (kpi +
+Across the 46 decks in `exemplars/`, layouts are popular independently, not together: the strongest pair (kpi +
 big-number) co-occurs only 1.5× more than chance. Where modules do travel together, it is one feature split across files
 (KaTeX + the math layout, flowchart + state-chart, split-panel + its two modifiers). So the seam is the **package**, not a
 usage cluster.
@@ -125,7 +125,7 @@ What it says:
 
 ### 2.7 Never-matched rules (S1)
 
-`tools/css-census/run.sh` runs two passes over 668 decks (examples, exemplars, the gallery, every component gallery and
+`tools/css-census/run.sh` runs two passes over 668 decks (examples, exemplars, the gallery, every layout gallery and
 fixture, the test decks):
 
 1. **Engine pass, in jsdom:** each deck in 8 variants (as authored; square, portrait, story, mobile, standard and card
@@ -334,7 +334,7 @@ Not every selector device is a precedence weapon. Some guards encode real bounda
   ```
 
 - **Each layer sets only its own named slot.** An accessibility palette sets `--a11y-*`, a slide modifier `--mod-*`, a
-  chart finish `--finish-*`, a theme `--theme-*`; the component's default lives only in the last fallback. Layers can all
+  chart finish `--finish-*`, a palette `--theme-*`; the layout's default lives only in the last fallback. Layers can all
   sit on the same element (they do: §2.3) and still never contest, because no two layers write the same property.
   Inheritance carries a slot down; it never decides precedence.
 - **Inside one layer, one setter per slot.** Two slide modifiers that set the same slot (say `dark` and another) are a
@@ -345,7 +345,7 @@ Not every selector device is a precedence weapon. Some guards encode real bounda
   not another layer.
 - **Attribute defaults may survive:** `fill: var(--x, revert-layer)` fell back to the SVG presentation attribute in a
   red-team probe in Chrome. WebKit and the Marp path are unchecked; S4 checks both before relying on it.
-- **A component declares its slots** in its manifest. A finish, theme or modifier may set only declared slots.
+- **A layout declares its slots** in its manifest. A finish, palette or modifier may set only declared slots.
 - **`!important` is for external markup only:** Mermaid, KaTeX and function-plot write inline styles we do not control.
   Internal `!important` goes to zero.
 - **Accessibility textures are a separate channel.** Their page-level `<pattern>` defs are outside every slide (§2.3), so
@@ -407,7 +407,7 @@ export-bytes change: the owner's call (§10). Export-to-Marp keeps one whole she
 Inserting a bundle mid-order makes Chrome rebuild its rule set; the Studio frame bench measures that before §4.4 ships
 there.
 
-### 4.5 A chart finish is a theme for charts
+### 4.5 A chart finish is a palette for charts
 
 Chart kinds become finish-blind, the way layouts are palette-blind. A finish (pigment, tone, etch) is a set of `--finish-*`
 slot values, inside the same `@supports` blocks as today. No finish paint rules, no `!important`, no finish class on
@@ -418,9 +418,9 @@ one is a question for the owner now (§10), not mid-line.
 
 | Promise | Gate |
 |---|---|
-| Looks the same | **the cross-commit gate (S1.5, built first):** for each deck, the old commit's HTML and sheet against the new commit's, elements matched by DOM path; every element's computed style *including custom properties*, `::before`, `::after`, `::marker`, `::highlight` and `::selection`, and `:hover`/`:focus-visible` states; `@keyframes` text compared; every palette, `section.dark` and the `-dark` themes, print, every shape, and every host pack mode (packed, flat, unwrapped, Marp). 0 differences, minus an allowlist of custom properties the slice adds. Plus the goldens within their existing tolerance (`tools/regression-gate.mjs:117`) |
+| Looks the same | **the cross-commit gate (S1.5, built first):** for each deck, the old commit's HTML and sheet against the new commit's, elements matched by DOM path; every element's computed style *including custom properties*, `::before`, `::after`, `::marker`, `::highlight` and `::selection`, and `:hover`/`:focus-visible` states; `@keyframes` text compared; every palette, `section.dark` and the `-dark` palettes, print, every shape, and every host pack mode (packed, flat, unwrapped, Marp). 0 differences, minus an allowlist of custom properties the slice adds. Plus the goldens within their existing tolerance (`tools/regression-gate.mjs:117`) |
 | Rules no deck matches | the gate passes by construction for them (11-19 guard G4), so before a slice touches one, it either adds a fixture deck that matches it or proves the rewrite equivalent rule by rule (`tools/css-rule-equiv.js`) |
-| Author CSS | before and after on the corpus decks that carry `<style>`, plus a synthetic deck that overrides component styles |
+| Author CSS | before and after on the corpus decks that carry `<style>`, plus a synthetic deck that overrides layout styles |
 | Standalone chart export | `tools/export-chart-svg.js` output before and after, for slices that touch chart paint |
 | Faster | **interleaved A/B:** old and new builds alternating in one browser session, at least 15 runs per arm, thread time (`tdur`), raw runs kept. Every slice: no regression beyond the measured noise band. A slice that claims a gain shows it, and the line shows its total gain at its end. Surfaces: the CLI export (`bench:css`), PDF export (`tools/bench-pdf-export.mjs`), and Studio (`docs/scripts/startup-bench.mjs`, `frame-bench.mjs`) for slices that touch them |
 | Export bytes | once for the line (owner, §10 item 3): every slice passes the gate with 0 differences; dark and light renders of a demo deck go to the owner before the final merge, and the export trim gets its own |
@@ -443,7 +443,7 @@ the slots themselves are left out of the comparison, because dropping a rule ren
 35 minutes at 2 jobs, most of it the 120-slide gallery.
 
 `tools/style-loader-gate.mjs` and `tools/style-needs-audit.mjs` compare two sheets from one build on one HTML, cover the
-deck's own theme only and skip custom properties off the section (`tools/style-gate-lib.mjs:9-58`). They stay for the
+deck's own palette only and skip custom properties off the section (`tools/style-gate-lib.mjs:9-58`). They stay for the
 loader; they cannot judge a refactor.
 
 ## 6. Gates to add (S5; the design goes to the owner first, because it touches lint and CI)
@@ -451,8 +451,8 @@ loader; they cannot judge a refactor.
 - **Rightmost shape:** no new rule with a rightmost `*`, multi-argument `:is()`/`:where()` or attribute-suffix test; the
   existing count may only fall. It is a hygiene rule; §2.9 shows it is not a speed lever.
 - **Internal `!important`:** zero outside the external-markup sheets once S6 lands; a ratchet until then.
-- **One placing rule:** per component, a property is set by at most one rule per element kind.
-- **Slot check:** a finish, theme or modifier sets only slots a component declares.
+- **One placing rule:** per layout, a property is set by at most one rule per element kind.
+- **Slot check:** a finish, palette or modifier sets only slots a layout declares.
 
 ## 7. Risks
 
@@ -487,7 +487,7 @@ Each slice is one branch and one PR (HARD RULE #17), and each passes §5.
 | L | **layout:** `content-visibility: auto` on slides in the hosts that show many slides at once (CLI HTML, Studio's deck view, the player's scroll view), with print, PDF, fit checks, screenshots and scrolling verified | gate 0 diffs; A/B gain | every host that scrolls slides | time to ready −8% to −41% (§2.9) |
 | S2b | **the export's scope prefix** to a `data-lat-top` marker (exact, §2.9), and `::highlight(lat-said)` out of the slide pack | gate 0 diffs; A/B gain | CLI HTML and PDF (export bytes) | parse −5–8%; gallery css −7% |
 | S3 | the CSS desk and a `css-architect` roster agent on Opus | desk listed in `engineering/fleet/desks.json` | none | none |
-| S4 | spike: a pie and a bar on §4.1 (kernel classes, fallback chain, finish slots, textures, `@supports`), measured for looks and speed; fixes the standalone-export defect on its path | gate 0 diffs under every finish and an accessibility theme; A/B within noise or better | every host | none required |
+| S4 | spike: a pie and a bar on §4.1 (kernel classes, fallback chain, finish slots, textures, `@supports`), measured for looks and speed; fixes the standalone-export defect on its path | gate 0 diffs under every finish and an accessibility palette; A/B within noise or better | every host | none required |
 | S5 | the §6 gates | gates green on main | lint and CI (owner's OK) | none |
 | S6 | every chart kind to §4.1, kind by kind, atomically; `chart-finish-*` off slides without a chart | 0 internal `!important` in chart-family | every host | recalc on every deck (the finish stamp) |
 | S7 | base by rule; one bundle per package; the remaining rightmost-shape cleanup | base measured; shape count 0 | Studio, Playground; export only if §10 says so | parse on loader hosts |
@@ -524,11 +524,11 @@ that carries the mark contract (`data-hue`, `data-encodes`, `data-paint`) with `
    carry a placing rule, and the shared HUE fill rule leaves them out. The finish's values already reach every hued
    mark through THE SLOT rules, which carry no `!important`.
 4. **The texture keeps winning, unchanged.** The a11y rules keep their `fill: … !important`, which beats a normal
-   placing rule. Moving them to an `--a11y-mark-fill` slot at the head of the chain is S6c, with the themes budget.
+   placing rule. Moving them to an `--a11y-mark-fill` slot at the head of the chain is S6c, with the palettes budget.
 
 **Checks before it lands.** `tools/css-gate.mjs --palettes --pixels` at 0 differences on
 `examples/chart-finish-split.md`, `examples/marks.md`, `examples/marks-tone-source.md`, `examples/data-viz-gallery.md`
-and the gallery, screen and print, plus an a11y theme deck; the standalone chart export (`tools/export-chart-svg.js`)
+and the gallery, screen and print, plus an a11y palette deck; the standalone chart export (`tools/export-chart-svg.js`)
 before and after; WebKit renders a `fill: var(--x, url(#g))` chain (Playwright WebKit, the pie and bar decks); a
 15-run interleaved `bench:css` A/B on `data-viz-gallery` and the gallery at 4x CPU. The adversarial trio reviews
 the slice. **The `!important` count does not fall in S4:** the shared rule still serves the other 26 kinds, and pie
@@ -596,7 +596,7 @@ data-viz gallery, at mark edges, with no black mark. `css-gate` prints the prope
    exported bytes must pass `tools/css-gate.mjs` with 0 differences, pixels included, before it is committed; the
    owner sees dark and light renders of a demo deck once, before the line's final merge. The per-deck export trim,
    the one slice that can drop content, gets its own renders before it merges.
-4. **The "finish" name: keep both.** Finish is the Lattice axis (theme, drawing, `finish:` layers); `chart-finish:` is
+4. **The "finish" name: keep both.** Finish is the Lattice axis (palette, drawing, `finish:` layers); `chart-finish:` is
    its chart setting. No rename.
 
 5. **Bundles: trim the export only (2026-12-05, after S1.5).** Per-deck loading already exists: 205 modules and a
@@ -685,7 +685,7 @@ gallery) is left: the separate browser is there because sharing the render brows
    Speed numbers can veto a change only by showing a slowdown. The "not wide" revert above stands on correctness
    (four guards got weaker), not on speed. Item 8's source-side shortening is therefore **open, not done**: this PR
    ships the export trim. The shortening is its own line (`followups.d/3817-p2-css-source-clean.md`), judged by
-   reading cost: the lines a person or an agent reads to change one component, and the repeated guards per file.
+   reading cost: the lines a person or an agent reads to change one layout, and the repeated guards per file.
    The trade-offs this PR asks the owner to weigh: export time grows (focus 1.9 → 3.8 s, gallery 7.0 → 11.1 s), and
    the prune's gate probes one view (no hover, focus or print states). It falls back to the full sheet on any
    difference it sees, but it cannot see a state it does not probe.

@@ -155,7 +155,7 @@ describe('Studio — Foundry Theme Studio depth', () => {
 		render(<StudioShell options={options} />);
 		await openFoundry(user);
 		// No pre-filled name, and Save is disabled until you name it — the name is a
-		// first-class slug, IDENTICAL to the component tab (#57).
+		// first-class slug, IDENTICAL to the layout tab (#57).
 		const nameInput = screen.getByLabelText('Theme name') as HTMLInputElement;
 		expect(nameInput.value).toBe('');
 		expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();

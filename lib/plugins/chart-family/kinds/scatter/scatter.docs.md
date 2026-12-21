@@ -91,7 +91,7 @@ Use when the argument is that two measures move together (or against each other)
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `bubble` — bubble
 
@@ -135,9 +135,9 @@ A least-squares line through the cloud.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`quadrant`](../quadrant/quadrant.docs.md) — the axes are unitless scores and the read is which of four named zones
 - [`matrix-2x2`](../../../../layouts/comparison/matrix-2x2/matrix-2x2.docs.md) — items are placed by category, not by coordinate

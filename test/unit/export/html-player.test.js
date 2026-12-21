@@ -127,25 +127,25 @@ test('themeDualMode flattens a MULTI-HOP var chain to a literal (no residual cro
 	assert.match(attr, /--code:var\(--accent\)/, 'a same-block dark token ref is still kept (cycle-safe, block-local)');
 });
 
-test('themeDualMode flattens against `:root` ONLY — a component-scoped decl never wins (#1637)', () => {
+test('themeDualMode flattens against `:root` ONLY — a layout-scoped decl never wins (#1637)', () => {
 	// The bug this pins: the flatten map was built by scanning the whole sheet, last
 	// declaration wins, and the last `--bg-inverse` in the real bundle is
 	// `section.print`'s. `--on-accent` then flattened its dark arm to the print band's ink
 	// and `examples/accent-on-accent.md` shipped its headline at 1.24:1 on the accent rail.
-	// The component declaration is LAST here on purpose — that is what made it win.
+	// The layout declaration is LAST here on purpose — that is what made it win.
 	const css =
 		':root{--brand-canvas:#0A1628;--bg-inverse:var(--brand-canvas);' +
 		'--on-accent:light-dark(#FFF, var(--bg-inverse,#000))}' +
 		'section.print{--bg-inverse:#ECECEC}';
 	const attr = themeDualMode(css).darkBlock.split('@media')[0];
 	assert.match(attr, /--on-accent:#0A1628/, "the theme's :root value wins, not the print band's");
-	assert.doesNotMatch(attr, /#ECECEC/, 'the component-scoped declaration is not in the flatten map at all');
+	assert.doesNotMatch(attr, /#ECECEC/, 'the layout-scoped declaration is not in the flatten map at all');
 	// And the light BASE is untouched either way — only the dark arm was ever at risk.
 	assert.match(themeDualMode(css).base, /section\.print\{--bg-inverse:#ECECEC\}/);
 });
 
 // The hole `themeDualMode` could not see: it only ever read <style> BLOCKS, and two chart
-// components write their gradient stops as an inline `style` ATTRIBUTE. Those shipped with
+// layouts write their gradient stops as an inline `style` ATTRIBUTE. Those shipped with
 // `light-dark()` intact, so the fill was decided by the element's `color-scheme` while the
 // page was decided by `data-lp-scheme` — the same two signals agreeing only because the
 // player's script writes an inline color-scheme onto <html>. Reported from a real iPad:
@@ -291,8 +291,8 @@ test('hoistRuleLightDark routes a real-property pair through a private token, in
 	assert.match(local.darkBlock, /:root\[data-lp-scheme=dark\] \.card\{--lp-ld-0-0:#111\}/);
 });
 
-test('themeDualMode switches a component-scoped token on its own element', () => {
-	// The heatmap shape: the theme sets the hue at `:root`, the component mixes a pole from it
+test('themeDualMode switches a layout-scoped token on its own element', () => {
+	// The heatmap shape: the theme sets the hue at `:root`, the layout mixes a pole from it
 	// on its own section. Hoisted onto `:root`, the dark pole lost to the section's light base,
 	// and the ramp's top steps printed their dark-canvas ink on a light-canvas fill (2.1:1).
 	const css = ':root{--hue:light-dark(#2E7AAE,#5AA0D0)}'
@@ -305,7 +305,7 @@ test('themeDualMode switches a component-scoped token on its own element', () =>
 	assert.doesNotMatch(darkBlock, /(^|[{;])--pole:/);
 });
 
-test('themeDualMode gives no dark copies to a component token the deck never renders', () => {
+test('themeDualMode gives no dark copies to a layout token the deck never renders', () => {
 	const css = 'section.used{--a:light-dark(#fff,#000)}section.unused{--b:light-dark(#fff,#000)}'
 		+ 'section.unused:hover{--c:light-dark(#fff,#000)}';
 	const { base, darkBlock } = themeDualMode(css, { matches: (sel) => sel === 'section.used' });
@@ -817,9 +817,9 @@ test('themeDualMode carries DERIVED tokens onto the pinned scope, transitively',
 	assert.doesNotMatch(darkBlock, /--unrelated/, 'a token that depends on nothing dual-mode is left alone');
 });
 
-test('themeDualMode reads DERIVED tokens from :root only — a component-local one is never hoisted', () => {
+test('themeDualMode reads DERIVED tokens from :root only — a layout-local one is never hoisted', () => {
 	// The hoist drops the original selector, which is sound ONLY for `:root` tokens (see the
-	// function's docblock). The engine also declares custom properties inside COMPONENT rules
+	// function's docblock). The engine also declares custom properties inside LAYOUT rules
 	// — `--elevation-card` on `section.card-lift-on`, `--pill-border` on an nth-child arm, the whole
 	// `--fs-*` scale on size classes. Scanning the WHOLE sheet lifted those onto every slide
 	// at (0,7,1), outranking the rules they were read from: `_class: card-lift-off` got the card-lift-on
@@ -832,7 +832,7 @@ test('themeDualMode reads DERIVED tokens from :root only — a component-local o
 	].join('');
 	const { darkBlock } = themeDualMode(css);
 	assert.match(darkBlock, /--on-cat-pale:var\(--text-heading\)/, 'the :root-declared derived token still comes along');
-	assert.doesNotMatch(darkBlock, /--elevation-card/, 'a component-local token is NOT hoisted onto every section');
+	assert.doesNotMatch(darkBlock, /--elevation-card/, 'a layout-local token is NOT hoisted onto every section');
 	assert.doesNotMatch(darkBlock, /--bg-local/, 'nor one whose selector merely mentions :root but has a descendant subject');
 });
 
@@ -1715,7 +1715,7 @@ test('the assembled player is byte-for-byte stable (frozen-artifact golden)', as
 	// contribute bytes, not behavior, to the golden.
 	// RE-BLESSED 2026-09-06: `playerCss` gained three `#lp-article .lp-roster` rules so a
 	// team-profile roster's portraits render at 1.9em in Read·Article instead of natural
-	// size. team-profile is the first component to emit `<img>` from a transform, so the
+	// size. team-profile is the first layout to emit `<img>` from a transform, so the
 	// article had no rule for one. Bytes move for EVERY deck because this is the shared
 	// stylesheet — that is what this golden is for, and it is the only reason it moved.
 	// RE-BLESSED 2026-09-07. The roster rules, over four rounds. What they do now:
@@ -1936,11 +1936,11 @@ test('the assembled player is byte-for-byte stable (frozen-artifact golden)', as
 });
 
 test('generic article-table chrome is scoped away from chart re-hosts (.lp-chart)', async () => {
-	// A flow-height chart re-host (roadmap) OWNS its table look via its figure-broadened component
+	// A flow-height chart re-host (roadmap) OWNS its table look via its figure-broadened layout
 	// CSS. The generic `#lp-article td` chrome is ID-specific (1,1,1) and would otherwise BEAT the
-	// component's class-level (0,1,2) cell rules — zeroing roadmap's grid hairlines, cell padding,
+	// layout's class-level (0,1,2) cell rules — zeroing roadmap's grid hairlines, cell padding,
 	// and first-column accent stripe. The `:not(.lp-chart *)` guard keeps it off chart tables so the
-	// component styling is the sole source. Locks the fix so the ID-specificity trap can't silently
+	// layout styling is the sole source. Locks the fix so the ID-specificity trap can't silently
 	// return (a runtime cascade bug the byte-golden + jsdom tests can't otherwise catch).
 	const { html } = await buildPlayerHtml({ docHtml, source, now: 0 });
 	assert.match(html, /#lp-article td:not\(\.lp-chart \*\)\{border:/, 'generic td chrome is scoped out of .lp-chart');
@@ -2883,8 +2883,8 @@ test('narration: the manifest says WHICH mode it is, and names the engine in its
 // its base. A `--player` export is the opposite: one file, meant to be mailed, where a
 // relative `ada.svg` points at nothing the moment it leaves the deck folder. Measured
 // on the real gallery before the fix: 98 portraits, 98 broken — in the slides view, not
-// just the article. team-profile surfaced it (the only component that emits `<img>`
-// from a transform) but it was never component-specific: a bare `![](photo.jpg)` on an
+// just the article. team-profile surfaced it (the only layout that emits `<img>`
+// from a transform) but it was never layout-specific: a bare `![](photo.jpg)` on an
 // ordinary `content` slide broke identically.
 
 test('player: a deck-relative <img src> is resolved against assetBaseUrl and inlined', async () => {

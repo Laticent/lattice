@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: G8 Studio performance. Profiling overturned the backlog's premise — the "UI hangs" was largely a dev-server artifact (jsxDEV + unbundled modules, ~50× inflated), and the two paths slated for web workers (theme derivation 0.5 ms, lint 0.006 ms) are sub-millisecond, so a worker can't pay. The real, production-grade wins: (1) the live preview re-rendered the full engine on EVERY keystroke — fixed with an opt-in trailing debounce on the shared DeckPreview (prod 53 ms→0 ms median blocking) plus closing an active-edge effect that leaked an un-debounced render per keystroke; (2) the PDF/PPTX export froze the tab for ~5 s with zero feedback — fixed by threading per-slide progress (the Studio passed onStatus: undefined) and yielding to the event loop between slides so the tab paints + stays responsive (bytes unchanged).
+summary: G8 Studio performance. Profiling overturned the backlog's premise — the "UI hangs" was largely a dev-server artifact (jsxDEV + unbundled modules, ~50× inflated), and the two paths slated for web workers (palette derivation 0.5 ms, lint 0.006 ms) are sub-millisecond, so a worker can't pay. The real, production-grade wins: (1) the live preview re-rendered the full engine on EVERY keystroke — fixed with an opt-in trailing debounce on the shared DeckPreview (prod 53 ms→0 ms median blocking) plus closing an active-edge effect that leaked an un-debounced render per keystroke; (2) the PDF/PPTX export froze the tab for ~5 s with zero feedback — fixed by threading per-slide progress (the Studio passed onStatus: undefined) and yielding to the event loop between slides so the tab paints + stays responsive (bytes unchanged).
 ---
 
 # G8 — Studio main-thread performance: measure first, then fix the real thing
@@ -8,7 +8,7 @@ summary: G8 Studio performance. Profiling overturned the backlog's premise — t
 **Closes #43** (G8 of the Studio polish backlog, `2026-06-28-studio-polish-backlog.md`).
 
 The backlog item read: *"UI can hang — profile main-thread blocking (engine render,
-per-keystroke lint, export rasterization, theme derivation); offload to web workers
+per-keystroke lint, export rasterization, palette derivation); offload to web workers
 where it pays."* The instruction to profile first is what saved this from shipping
 the wrong fix.
 
@@ -43,7 +43,7 @@ complexity to save ~1 ms. Rejected on evidence.
 `DeckPreview` re-ran the **whole engine** on each `sample` change with no coalescing.
 Added an **opt-in `debounceMs`** to `DeckPreview`: the first paint is immediate, then
 rapid changes coalesce to one trailing render. Wired `debounceMs={140}` into the three
-interactive hosts (deck editor, Fabricate theme canvas, Component canvas); static hosts
+interactive hosts (deck editor, Fabricate palette canvas, Layout canvas); static hosts
 (landing, showcases) keep `0` = eager.
 
 While adding it, the test caught a real bug in the *existing* code: the active-edge

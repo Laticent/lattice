@@ -6,15 +6,15 @@ pagination: true
 header: "Charts read the theme"
 ---
 
-<!-- @meta{layout=title, header="", footer=Charts read the theme · title} -->
+<!-- @meta{layout=title, header="", footer=Charts read the palette · title} -->
 
 
 
-# Charts paint the colors the theme picks
+# Charts paint the colors the palette picks
 
 `Palette · renderers`
 
-Tints, ramps and labels on a chart are the theme's own colors now. Nothing mixes a new color at render time.
+Tints, ramps and labels on a chart are the palette's own colors now. Nothing mixes a new color at render time.
 
 ---
 

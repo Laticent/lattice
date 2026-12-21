@@ -1,5 +1,5 @@
 /**
- * A component's manifest `spectrum` answer (lib/core/component-spectrum.js): none, a pinned style, or the default.
+ * A layout's manifest `spectrum` answer (lib/core/component-spectrum.js): none, a pinned style, or the default.
  */
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
@@ -12,7 +12,7 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const catalog = { kpi: false, 'cards-grid': 'solid', table: 'rainbow', bullet: false };
 
 describe('applyLayoutSpectrum', () => {
-	test('a component with no entry keeps its class list untouched (same array)', () => {
+	test('a layout with no entry keeps its class list untouched (same array)', () => {
 		const cur = ['content', 'spectrum-left', 'spectrum-solid'];
 		assert.equal(applyLayoutSpectrum(cur, catalog), cur);
 	});
@@ -38,14 +38,14 @@ describe('applyLayoutSpectrum', () => {
 		assert.deepEqual(applyLayoutSpectrum(['table', 'spectrum-duo'], catalog), ['table']);
 	});
 
-	test('the slide\'s component answers, not a variant word that is another component\'s name', () => {
-		// `bullet` is a chart component AND a variant word on `list`; only `list` is this slide's component.
+	test('the slide\'s layout answers, not a variant word that is another layout\'s name', () => {
+		// `bullet` is a chart layout AND a variant word on `list`; only `list` is this slide's layout.
 		const cur = ['list', 'bullet'];
 		assert.equal(applyLayoutSpectrum(cur, catalog), cur);
 		assert.deepEqual(applyLayoutSpectrum(['bullet'], catalog), ['bullet', 'no-spectrum']);
 	});
 
-	test('it never removes a component name, and running twice changes nothing', () => {
+	test('it never removes a layout name, and running twice changes nothing', () => {
 		for (const name of ['kpi', 'cards-grid', 'table']) {
 			const once = applyLayoutSpectrum([name, 'spectrum-bottom'], catalog);
 			assert.ok(once.includes(name), name);
@@ -69,7 +69,7 @@ describe('the field reaches both render paths and the contract', () => {
 		assert.match(runtime, /applyDefaultLayout\(\);\n\s+applyLayoutSpectrumToSections\(\);/);
 	});
 
-	test('the shipped catalog only names real components with a valid answer', () => {
+	test('the shipped catalog only names real layouts with a valid answer', () => {
 		const cat = require('../../../lib/core/spectrum-catalog.generated.js');
 		const { loadAll } = require('../../../lib/layouts');
 		const names = new Set(loadAll().map((m) => m.name));

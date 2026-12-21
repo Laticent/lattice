@@ -1,6 +1,6 @@
 ---
 status: proposed
-summary: A universal author-facing concept — `claim` — that lets content take over the slide, as composable switches (chrome/inset/bleed) + named presets (framed/quiet/hero/bleed), unifying the six scattered mechanisms today (chart cover, image spotlight, silent, form:minimal, sovereign frames). Universal (default framed everywhere, no per-component field; the only per-component data is a bleed safety opt-out on the existing excludes list). bleed is its own preset; chart cover is purged not aliased; image spotlight/statement/split carved out as luminance-special. Shaped by five adversarial passes (red team, inversion, fact-checker, two peer sessions); direction validated against prototype renders across chart/diagram/table/grid/code/big-number
+summary: A universal author-facing concept — `claim` — that lets content take over the slide, as composable switches (chrome/inset/bleed) + named presets (framed/quiet/hero/bleed), unifying the six scattered mechanisms today (chart cover, image spotlight, silent, form:minimal, sovereign frames). Universal (default framed everywhere, no per-layout field; the only per-layout data is a bleed safety opt-out on the existing excludes list). bleed is its own preset; chart cover is purged not aliased; image spotlight/statement/split carved out as luminance-special. Shaped by five adversarial passes (red team, inversion, fact-checker, two peer sessions); direction validated against prototype renders across chart/diagram/table/grid/code/big-number
 ---
 
 # `claim` — one way to give content the stage
@@ -9,7 +9,7 @@ summary: A universal author-facing concept — `claim` — that lets content tak
 **Status:** design proposal (design-before-code; no CSS/transform written yet)
 **Branch:** `claude/frame-spacing-concept-lh41kw`
 **Supersedes/absorbs (proposed):** the ad-hoc chart `cover` modifier and the
-deck-wide `form: minimal` toggle. **Leaves untouched:** the `image` component's
+deck-wide `form: minimal` toggle. **Leaves untouched:** the `image` layout's
 `spotlight` / `statement` / `split` compositions (see §9, *Carve-outs*).
 
 ---
@@ -29,7 +29,7 @@ Every Lattice slide is two things:
 When an author wants the content to **take over the slide** — push the edge
 strips out of the way so a chart or an image gets the whole wall — there is no
 single way to say it. There are instead six unrelated tricks, each glued to one
-component or mode, and they neither share a name nor behave alike:
+layout or mode, and they neither share a name nor behave alike:
 
 | Trick | Where | What it does |
 |---|---|---|
@@ -45,7 +45,7 @@ Three consequences make this worth fixing:
 1. **"cover" means three unrelated things** — the chart modifier, Marp's
    `layout: cover`, and the auto-generated overflow `*-cover` accent slides. An
    author reading "cover" cannot predict which they'll get.
-2. **Whole component families have no option at all.** Step-lists
+2. **Whole layout families have no option at all.** Step-lists
    (`progression`), math, and plain stats cannot give content the stage by any
    author-typed switch. The capability simply doesn't exist there.
 3. **The one deck-wide dial is dead.** A usage census of every real deck
@@ -59,7 +59,7 @@ Three consequences make this worth fixing:
 
 ## 2. What we want
 
-**One idea — "let the content claim the stage" — that works on any component,
+**One idea — "let the content claim the stage" — that works on any layout,
 and can be set for a whole deck or for a single slide.** That is the whole
 requirement. The name for it is **`claim`** (the docs already describe a
 full-bleed slide as one that "claims the whole canvas," `forms.md:222`).
@@ -107,7 +107,7 @@ switches that already exist:
 |---|---|---|---|
 | **chrome** | full · quiet · none | hide-tokens `silent`, `no-progress`, `no-header/-footer/-paginate` (`base.variants.css`, tile `hideToken`s) | none — reuse as-is |
 | **inset** | normal · tight · flush | `--frame-x` (5cqi) / `--frame-y` (6.875cqi) padding on the stage (`stage.css:59-60`) | **new** — no author way to tighten it today |
-| **bleed** | off · on | zero the inset + let content fill to the edge | **new** for non-image/chart components |
+| **bleed** | off · on | zero the inset + let content fill to the edge | **new** for non-image/chart layouts |
 
 Two facts that make this safe to build (both verified against the code):
 
@@ -143,7 +143,7 @@ meta chips recede. Coarse wayfinding (page number) stays.*
 ### `hero` — the visual is the message
 Drop the top and bottom bands. Content fills the stage to a hairline safe zone.
 Optionally keep a single caption line and/or the page number reading through the
-content. This is what chart `cover` does today, generalized to every component
+content. This is what chart `cover` does today, generalized to every layout
 that wants it.
 *Cost: no title-in-place, no running footer, no deck identity (logo), no
 section wayfinding. The slide can't be located in the deck unless you keep the
@@ -152,7 +152,7 @@ page number back on.*
 ### `bleed` — true edge-to-edge
 Zero inset; content touches all four edges. Its own distinct preset, never a
 flag on `hero` — reaching the true edge is a deliberate, risky choice and gets a
-deliberate word (no magic). **Guard-railed** (§8): a component that can't safely
+deliberate word (no magic). **Guard-railed** (§8): a layout that can't safely
 bleed opts out via its existing `excludes` list (§7), and prose-dense layouts
 that try it are warned and clamped to `hero`. In practice `bleed` is for
 self-contained media/canvas (chart, diagram, big-number, video — **not** image,
@@ -167,7 +167,7 @@ projector or a printer's trim. Legibility becomes the author's responsibility.*
 The original question was *"we can collapse or hide or shrink things — but at
 what cost?"* The answer is the point of the concept: **each step up spends a
 specific, named resource, and `claim` makes the price legible instead of burying
-it in per-component CSS.**
+it in per-layout CSS.**
 
 | Moving from → to | You gain | You spend |
 |---|---|---|
@@ -178,14 +178,14 @@ it in per-component CSS.**
 The design's value is not that it hides chrome — it's that it **prices** hiding
 chrome, and (via §8) refuses the prices that produce a broken boardroom slide.
 The as-built keeps this honest: `hero` retains the title + page number on every
-component (§15), so the "priced cost" is the *bands*, not the label.
+layout (§15), so the "priced cost" is the *bands*, not the label.
 
 ---
 
 ## 7. How you invoke it
 
 `claim` is a **universal** concept — the four presets mean the same thing on
-every component, exactly like `dark` or `silent`. There is **no per-component
+every layout, exactly like `dark` or `silent`. There is **no per-layout
 `claim` setting and no manifest sweep**: everything defaults to `framed`
 (today's look), so a deck that says nothing is unchanged. Two author surfaces,
 mirroring how `finish:` / `mode:` already work:
@@ -198,12 +198,12 @@ mirroring how `finish:` / `mode:` already work:
   `tint-*` / `tone-*` / `checks-*` — avoids the bare-word collisions that sank
   `full` / `cover`).
 
-The **only** per-component data the system needs is a single safety fact:
-*can this component safely reach `bleed`?* A dense table or heavy-prose layout
+The **only** per-layout data the system needs is a single safety fact:
+*can this layout safely reach `bleed`?* A dense table or heavy-prose layout
 run to the true edge is a broken slide (the outer content is cropped, no safe
 margin), so it opts **out** of `bleed` — using the `excludes` list it already
-has (the exact mechanism a component uses today to opt out of `compact`). Most
-components exclude nothing and get the full universal behavior; a handful add
+has (the exact mechanism a layout uses today to opt out of `compact`). Most
+layouts exclude nothing and get the full universal behavior; a handful add
 one word. **No new field, no new mechanism, no 50-file edit.**
 
 ---
@@ -222,12 +222,12 @@ template.
 
 1. **Presets are named for intent** (`hero`, `quiet`), not magnitude. You ask
    for a hero slide; you don't ask to "remove 60% of chrome."
-2. **The `bleed` safety opt-out** (§7) means a component that shouldn't reach the
+2. **The `bleed` safety opt-out** (§7) means a layout that shouldn't reach the
    true edge *can't* — it lists `claim-bleed` in its existing `excludes`, the
-   same way some components already exclude `compact`. Prose-dense layouts top
+   same way some layouts already exclude `compact`. Prose-dense layouts top
    out at `hero`.
 3. **Two lint rules** (feasible in the pure, fs-free `lib/authoring/lint-core.js`):
-   - `bleed` on a prose-dense component → warn + clamp to `hero`.
+   - `bleed` on a prose-dense layout → warn + clamp to `hero`.
    - wayfinding lost on more than *N* consecutive slides → warn ("the audience
      can't tell where they are"). This is the doctrine encoded: you may strip
      chrome, but not silently strip *navigability* across a run of slides.
@@ -245,7 +245,7 @@ existing export sign-off gate (a bytes-of-the-artifact change; QUALITY BAR).
   the title legible needs an injected scrim or a solid text card — ~400 lines of
   bespoke, luminance-aware CSS (`image.styles.css:260-395`) that a generic
   "recede the chrome" mechanism cannot and should not replicate. Image is the
-  one component where "the visual is the slide" is the *default*, not a claim
+  one layout where "the visual is the slide" is the *default*, not a claim
   level. **We leave it alone.** (Conceptually, `image` behaves as if permanently
   at `hero`/`bleed`; we simply don't route it through `claim`.)
 - **Chart `cover` is absorbed and purged, not aliased.** Unlike a photo, a
@@ -277,13 +277,13 @@ much chrome vs content" is already a Form decision: it lives in the **Frame's**
 So `claim` is the **author-facing name and preset layer over the Frame catalog +
 the chrome switches** — the friendly surface for a decision the Frame model
 already owns, made universal and given the two missing pieces (inset control;
-bleed for the components that lack it). Concretely:
+bleed for the layouts that lack it). Concretely:
 
 - The presets map onto Frames: `framed` = the `standard` frame; `quiet` = the
   `minimal` frame (reclaimed and completed); `hero` / `bleed` = sovereign
-  behavior applied to a component that keeps its own layout.
+  behavior applied to a layout that keeps its own layout.
 - **No new manifest field.** `claim` is universal (default `framed` everywhere);
-  the only per-component fact is the `bleed` safety opt-out, which reuses the
+  the only per-layout fact is the `bleed` safety opt-out, which reuses the
   existing `excludes` list (§7). This still touches the canonical docs —
   `concepts.md`, `forms.md`, `design-system.md` §6.5 — because `claim` is a new
   universal concept, and that edit must land in the same change (the §2.5
@@ -363,8 +363,8 @@ bolted on," `forms.md:27`). Only the *shape* changed.
 2. **`cover` is retired and purged**, not aliased. The chart-only `cover` name
    is deleted outright when `claim` lands; the handful of in-repo chart demos
    using it are edited in the same change. Pre-GA, no dead synonym.
-3. **`claim` is universal; no per-component field.** Every component defaults to
-   `framed`; the concept means the same thing everywhere. The only per-component
+3. **`claim` is universal; no per-layout field.** Every layout defaults to
+   `framed`; the concept means the same thing everywhere. The only per-layout
    data is the `bleed` safety opt-out, carried on the *existing* `excludes` list
    — no new schema field, no manifest sweep.
 
@@ -377,7 +377,7 @@ slides" lint (§8) is warn-only or a soft gate.
 ## 14. File map (for whoever implements)
 
 - **Presets → switches:** `lib/forms/cell/stage/stage.css` (inset vars, the
-  shared `claim-*` rules — must live in shared CSS, not per-component, or the
+  shared `claim-*` rules — must live in shared CSS, not per-layout, or the
   `checkVariantDeclaration` gate fires).
 - **Chrome switches (reused):** `lib/base/base.variants.css`,
   `lib/forms/tile/*/*.manifest.json` (`hideToken`s).
@@ -419,7 +419,7 @@ pass):
   running footer — otherwise the page number survived the bleed.
 - **The `bleed` safety cap is enforced on BOTH paths.** The `claim-bleed-unsafe`
   lint warns for a per-slide `claim-bleed` AND a deck-wide `claim: bleed` landing
-  on an excluding component (the propagator stamps the token uniformly, so the
+  on an excluding layout (the propagator stamps the token uniformly, so the
   guard rail lives in the linter). A per-slide `claim-framed` opts a slide out.
   A hard export gate for `bleed` (per §8) remains future work.
 - **`claim:` front-matter gets typo validation** (`unknown-claim`), mirroring
@@ -431,9 +431,9 @@ A red-team / inversion / independent-checker round found `hero`/`bleed` had been
 validated only on the happy path (piechart/radar + prose) and broke across the
 rest of the matrix. Reshaped to be genuinely universal and board-safe:
 
-- **`hero` keeps the TITLE on every component** (not just charts). The universal
+- **`hero` keeps the TITLE on every layout** (not just charts). The universal
   masthead-hide is gone; `hero` recedes the footer band, section rail, and meta
-  bay but keeps the title + page number everywhere — so no component produces an
+  bay but keeps the title + page number everywhere — so no layout produces an
   unlabeled slide. (The chart title carve-out is thus no longer special.)
 - **`bleed` adapts to content safety.** Only **edge-media** (`chart-frame`,
   `big-number`, `diagram`, `image`, `video`) reaches the true edge; every other

@@ -1,5 +1,5 @@
 /**
- * A component package's sample slide may not fetch from the network (HARD RULE #22;
+ * A layout package's sample slide may not fetch from the network (HARD RULE #22;
  * followups.d/2336-p3-packages-trio-followups.md item 2). `lib/cli/gallery-gate.js`
  * renders the gallery through the engine and reads the result with `lib/core/remote-ref.js`
  * `remoteRefsInHtml` (Segno R4; the parse5 reader it replaced is held to it by
@@ -7,7 +7,7 @@
  *
  * The FETCHES rows include every spelling the adversarial pass on this change found a
  * source-regex scan missing — each is a place where a regex disagreed with markdown-it, the
- * HTML5 parser or a component transform — so the rendered check has to hold on all of them.
+ * HTML5 parser or a layout transform — so the rendered check has to hold on all of them.
  * The BENIGN rows are what a shipped gallery or an honest author uses. The last test runs the
  * gate over every shipped gallery: they must all still import.
  */
@@ -177,7 +177,7 @@ describe('galleryRemoteRefs (the rendered check)', () => {
         else if (e.name.endsWith('.gallery.md')) galleries.push(p);
       }
     };
-    // Every component root, the plugins' kinds (the chart kinds) included.
+    // Every layout root, the plugins' kinds (the chart kinds) included.
     for (const root of layoutCorpusRoots(path.join(ROOT, 'lib/layouts'))) walk(root);
     assert.ok(galleries.length > 50, `found ${galleries.length} galleries`);
     assert.ok(galleries.some((g) => g.endsWith(path.join('kinds', 'gantt', 'gantt.gallery.md'))), 'the gallery walk misses the plugin kinds (gantt)');

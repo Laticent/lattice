@@ -82,7 +82,7 @@ test('every ### is a pane title: adding a marker above one ### of an outline kee
   assert.deepEqual(cells(rev), ['bar', 'content']);
 });
 
-test('a component that owns its ### keeps them all, and a marker carries its modifiers', () => {
+test('a layout that owns its ### keeps them all, and a marker carries its modifiers', () => {
   const md = '<!-- @meta{layout=columns, class=ratio-65-35} -->\n\n## T\n\n<!-- @meta{pane=team-profile sides} -->\n\n### Your team\n\n- Ada\n  - `Lead`\n\n### Our team\n\n- Bo\n  - `Rep`\n\n<!-- @meta{pane=list} -->\n### Notes\n\n- x\n';
   const html = render(md);
   const team = html.match(/<lat-pane class="([^"]*)" data-pane="team-profile"[\s\S]*?<\/lat-pane>/);
@@ -95,7 +95,7 @@ test('a component that owns its ### keeps them all, and a marker carries its mod
 test('no-title hides a pane title from the eye and keeps it in the document', () => {
   const html = render(NEW.replace('<!-- @meta{pane=list} -->', '<!-- @meta{pane=list no-title} -->'));
   assert.match(html, /<div class="lat-pane-cell"><div class="lat-pane-head" data-hidden><h3>What changed<\/h3><\/div>/);
-  // `_pane: no-title` names the default component.
+  // `_pane: no-title` names the default layout.
   const plain = render('<!-- @meta{layout=columns} -->\n\n## T\n\n<!-- @meta{pane=no-title} -->\n### Hidden\n\nx\n\n<!-- @meta{pane=list} -->\n\n- y\n');
   assert.deepEqual(cells(plain), ['content', 'list']);
   assert.match(plain, /data-hidden><h3>Hidden<\/h3>/);
@@ -112,7 +112,7 @@ test('a pane\'s trailing Key Insight or note is the slide\'s; a > mid-pane is a 
   assert.match(slideCoda, /Pane A insight[\s\S]*A note/);
 });
 
-test('a component\'s claimed coda stays in its pane (a quote\'s attribution)', () => {
+test('a layout\'s claimed coda stays in its pane (a quote\'s attribution)', () => {
   const html = render('<!-- @meta{layout=columns} -->\n\n## T\n\n<!-- @meta{pane=list} -->\n\n- a\n- b\n\n<!-- @meta{pane=quote} -->\n\n> Ship less, think more.\n\n— Jane Doe, CTO\n');
   const quote = html.match(/<lat-pane class="[^"]*quote[\s\S]*?<\/lat-pane>/)[0];
   assert.match(quote, /Ship less/);
@@ -238,7 +238,7 @@ test('a host with fewer than two panes still renders as content; a host inside a
   assert.equal(sectionTags(inPane).length, 1);
   const f = lintText('<!-- @meta{layout=columns} -->\n\n## T\n\n<!-- @meta{pane=columns} -->\n### A\n\nx\n\n### B\n\ny\n').filter((x) => x.rule.startsWith('pane-'));
   assert.deepEqual(f.map((x) => x.rule), ['pane-layout']);
-  assert.match(f[0].message, /is a slide layout, not a component/);
+  assert.match(f[0].message, /is a host layout that holds panes/);
 });
 
 test('lint: a host in a class: run, or deck-wide, is one warning that says it lays out nothing', () => {
@@ -289,7 +289,7 @@ test('lint: the retired alias is an old setting comment, an error with the whole
   assert.equal(count(render(src), /<lat-pane\b/g), 0, 'the engine reads none of it');
 });
 
-test('lint: a layout with fewer than two panes, two insights, a component in the layout class', () => {
+test('lint: a layout with fewer than two panes, two insights, a layout in the layout class', () => {
   assert.deepEqual(paneRules('<!-- @meta{layout=columns} -->\n\n## T\n\n### Only one\n\nx\n'), ['pane-layout']);
   // `no-title` on a pane with no title hides nothing and harms nothing: not a finding (2026-10-06).
   assert.equal(lintText('<!-- @meta{layout=columns} -->\n\n## T\n\n<!-- @meta{pane=content no-title} -->\n\nx\n\n<!-- @meta{pane=list} -->\n\n- y\n').some((f) => /no-title/.test(f.message)), false);
@@ -298,7 +298,7 @@ test('lint: a layout with fewer than two panes, two insights, a component in the
 });
 
 test('lint: a redline pane keeps its old and new quotes, so they are not Key Insights', () => {
-  // The carve leaves a blockquote in a pane whose component claims it (lib/core/panes.js `claimsOf`);
+  // The carve leaves a blockquote in a pane whose layout claims it (lib/core/panes.js `claimsOf`);
   // the lint counted it anyway and warned on every paned redline.
   const md = '<!-- @meta{layout=columns, class=ratio-50-50} -->\n\n## T\n\n<!-- @meta{pane=redline three-col} -->\n\n> Old.\n\n> New.\n\n- **Why.** Because.\n\n<!-- @meta{pane=list} -->\n\n- a\n';
   assert.ok(!paneRules(md).includes('pane-insight'));
@@ -403,7 +403,7 @@ test('a pane that is only a quote and its attribution stays a pane', () => {
   const first = html.match(/<lat-pane[\s\S]*?<\/lat-pane>/)[0];
   assert.match(first, /We cut onboarding/);
   assert.match(first, /Jane Doe/);
-  // Nothing reached the slide's own coda (the pane's component may set its quote as its own).
+  // Nothing reached the slide's own coda (the pane's layout may set its quote as its own).
   const host = html.slice(html.indexOf('<section'), html.indexOf('</section>'));
   assert.doesNotMatch(host.slice(host.lastIndexOf('</lat-pane>')), /cell-coda/);
 });
@@ -413,7 +413,7 @@ test('lint does not throw on a multi-line _class that also names a component', (
   assert.ok(lintText(md).some((f) => f.rule === 'pane-layout' && f.classToken === 'bar'));
 });
 
-test('the retired alias, migrated, renders its panes in the record syntax: a pane ### is its component\'s', () => {
+test('the retired alias, migrated, renders its panes in the record syntax: a pane ### is its layout\'s', () => {
   // The alias (`<!-- pane: … -->` markers alone) is not read since the cut; `lattice migrate meta` writes each marker as a
   // `pane` record, which renders the same two panes. One rule differs, and the cut accepts it: the syntax lifts a closing
   // `>` quote to the slide's insight, where the alias kept it in pane A.

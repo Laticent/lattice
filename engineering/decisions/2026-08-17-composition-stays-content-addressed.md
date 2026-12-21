@@ -48,7 +48,7 @@ and cyclic names.
 
 > `ThemeStore.resolveThemeImports` stays. It inlines `@import 'x'` against whatever is
 > registered, and it must, because the store serves callers who never touched a manifest —
-> the Studio's user-authored themes, a shared deck payload, an external `./engine` consumer.
+> the Studio's user-authored palettes, a shared deck payload, an external `./engine` consumer.
 > The store is the last line, working from content alone.
 
 That is not a soft constraint. `lib/engine` ships as the `./engine` export and as
@@ -65,7 +65,7 @@ proposed:   cssFor → chain (manifest) → fallback (content)  2 derivation sit
 ```
 
 A thread whose thesis is *"one fact, one derivation"* would end by adding a second derivation of
-that fact inside the one component that was correct all along. It would also couple the engine
+that fact inside the one layout that was correct all along. It would also couple the engine
 kernel to a repo-generated artifact that external consumers of `./engine` do not have.
 
 ## 3. What the evidence says, measured
@@ -82,18 +82,18 @@ Quote the ORDER, not the digits: the compose figure swings 25.8–30.8 ms across
 idle machine, and a checker reproducing this independently measured 29.7 ms where an earlier
 draft of this note said 41.4. The claim that survives that spread is "a fifth of a percent",
 not a decimal. (The often-quoted 2.27 ms figure is the scan over the 1 MB *base* sheet — a call
-`cssFor` never makes: it hands `resolveThemeImports` the theme, and `composeCss` inlines the
+`cssFor` never makes: it hands `resolveThemeImports` the palette, and `composeCss` inlines the
 base separately.)
 
 **(b) The one caller that could have needed the fallback does not use it.** Studio-authored
-themes are the concrete case §5 names. `lib/palette/serialize.js:59` emits exactly one import —
-`@import 'lattice';` — and never a sibling palette: a crafted theme is a full token map, so it
+palettes are the concrete case §5 names. `lib/palette/serialize.js:59` emits exactly one import —
+`@import 'lattice';` — and never a sibling palette: a crafted palette is a full token map, so it
 is always a ROOT. The content path's sibling-import branch is therefore exercised today only by
 the 32 shipped palettes, every one of which the manifest already knows.
 
 That cuts both ways, and honesty requires saying so: it weakens "the fallback is load-bearing
 for Studio themes" **and** it removes the only reason to build the manifest path, since the
-themes the manifest knows are exactly the ones the content path already resolves correctly.
+palettes the manifest knows are exactly the ones the content path already resolves correctly.
 
 **(c) The expected diff is zero.** Both encodings are gated equal by `checkThemeRoles`, so a
 chain-driven composition produces byte-identical CSS for all 32 palettes by construction. The
@@ -119,7 +119,7 @@ that lesson. The other never heard it.
 This is the identical shape #1680 opened with — *"One bug, fixed in one of the places it
 existed"* — reproduced inside the fix. And the severity framing is the same: **latent, not
 live.** No shipped stylesheet uses the bare or mismatched form, and the two scanners read
-different inputs (the store reads registered themes; `flattenCssImports` reads a caller-supplied
+different inputs (the store reads registered palettes; `flattenCssImports` reads a caller-supplied
 `--css` sheet). What it demonstrates is that a fix reaching one copy still does not reach the
 other.
 
@@ -147,7 +147,7 @@ comparison as the equivalence evidence.
 
 **§5 recommended unifying the two content-side scanners. That was attempted, reviewed
 five times, and abandoned.** What ships is only §5's item (2) reduced to its core: the
-engine store stops reading a theme's own COMMENTS as imports. The scanners are NOT
+engine store stops reading a palette's own COMMENTS as imports. The scanners are NOT
 unified; `flattenCssImports` is untouched.
 
 That is not a retreat from the analysis, it is the analysis applied to its own result.
@@ -252,7 +252,7 @@ place and what #1, #4 and #5 each demonstrated concretely.
   forbids. Six cases, discriminating in both directions, with `onyx` carrying a token nothing
   else declares so the answer cannot be faked by the legitimately-inlined base:
 
-  | leaf theme | onyx spliced? | prose leaked? | own `--accent` survives? |
+  | leaf palette | onyx spliced? | prose leaked? | own `--accent` survives? |
   |---|---|---|---|
   | comment *mentions* `@import onyx;` | no ✓ | no ✓ | yes ✓ |
   | comment *mentions* `@import 'onyx';` | no ✓ | no ✓ | yes ✓ |
@@ -265,7 +265,7 @@ place and what #1, #4 and #5 each demonstrated concretely.
   against the rebased head, so the digits move with `main`; an independent checker reading the
   pre-rebase build got 762,449 / 1,530,941 — quote the ratio, not the digits), and
   `indaco-dark` still composes with its categorical tokens on the same surface. The first cut of
-  this probe used BYTE COUNT as the discriminator and was worthless: a serialized Studio theme
+  this probe used BYTE COUNT as the discriminator and was worthless: a serialized Studio palette
   carries `@import 'lattice';`, so the base inlines either way and both arms sat at ~762 KB.
   **Still not driven:** the Fabricate UI click-path itself (type a description → save → preview).
   What is verified is the bundled store through the API that path calls.
@@ -275,7 +275,7 @@ place and what #1, #4 and #5 each demonstrated concretely.
   without escaping `*/`** — so a description containing those two characters closes the comment
   and everything after it becomes live CSS. Red team drove it to **script execution in a real
   Chromium** (`window.top.__PWNED` set) via the composed sheet's path into the same-origin,
-  un-sandboxed preview `srcdoc`: `docs/src/lib/single-slide-render.ts:663` concatenates theme
+  un-sandboxed preview `srcdoc`: `docs/src/lib/single-slide-render.ts:663` concatenates palette
   CSS raw, and HARD RULE #22's gate covers the slide-HTML sink only, not the CSS one. This is
   **PRE-EXISTING** — untouched by this change, present on `main` — but it is on this change's
   path and it is why the comment fix alone is not the end of the story. Logged here rather than

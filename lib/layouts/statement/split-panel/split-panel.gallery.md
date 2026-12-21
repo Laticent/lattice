@@ -395,7 +395,7 @@ A dark left panel carries the headline, and the bright right column holds up to 
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `split-compare` — a binary decision with a recommendation card
 - `compare-prose` — two co-equal options side by side

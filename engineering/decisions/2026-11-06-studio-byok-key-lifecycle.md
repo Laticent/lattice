@@ -285,22 +285,22 @@ browser's storage). Total spend, measured by the key's own `usage_monthly`: **$0
 
 | Surface | Model | Result | Cost |
 |---|---|---|---|
-| Theme — "describe a look" | Haiku (latest) | "Generated a full palette — every pair passes AA." | $0.0003 |
-| Theme | Sonnet (latest) | same | $0.0025 |
-| Component — "describe a component" | Haiku | `.pricing-tiers`, 1 design round, gate-clean | $0.0036 |
-| Component | Sonnet | `.quarter-track`, 1 design round, gate-clean | $0.0682 |
+| Palette — "describe a look" | Haiku (latest) | "Generated a full palette — every pair passes AA." | $0.0003 |
+| Palette | Sonnet (latest) | same | $0.0025 |
+| Layout — "describe a component" | Haiku | `.pricing-tiers`, 1 design round, gate-clean | $0.0036 |
+| Layout | Sonnet | `.quarter-track`, 1 design round, gate-clean | $0.0682 |
 | Finish — "describe a finish" | Haiku | **failed before the fix** ("no usable finish recipe"); after: recipe generated, twice | $0.0003 |
 | Finish | Sonnet | recipe generated | $0.0038 |
 | Motion — "describe a drawing" | Haiku / Sonnet | "Drew it" | $0.0007 / $0.0088 |
 | Voice — `/audio/speech` (Kokoro, via Workspace → Play sample at 1.05×) | catalog default | 200, `audio/mpeg`, 14,040 B, 2.11 s, mean −26.8 dB | (in total) |
-| Theme with a never-issued key | Haiku | 401 → Workspace shows "key rejected · Reconnect" | $0 |
+| Palette with a never-issued key | Haiku | 401 → Workspace shows "key rejected · Reconnect" | $0 |
 
 **The finish faculty never worked on a real model.** `generateFinish` asks the adapter for
 `json: true`, which returns the already-parsed object; `parseFinishReply` read only strings, so
 it saw `"[object Object]"` and found no JSON. Haiku's replies were well-formed and in
 vocabulary. `parseFinishReply` now accepts the object, and `architect.test.ts` › "generateFinish
 — a real JSON reply survives the adapter" drives the real adapter (red before the fix). Finish
-and motion also now name a failed request the way theme and component do (the 2026-11-06
+and motion also now name a failed request the way palette and layout do (the 2026-11-06
 bullet in `2026-06-29-studio-theme-ai.md`).
 
 **Not verified live:**
@@ -461,7 +461,7 @@ self-heal of a retired model id.
 **Pinned by** `ai/direct-providers.test.ts` (the request shapes, both streams, the price lookup,
 the default model, a 401, routing, sealing, remove-all) and `docs/e2e/byok-direct-providers.spec.ts`
 (per provider: a wrong-shape key, a refused key, a saved and sealed key, the Spend lines, then
-Theme, Finish and Motion succeed and Component's 402 names the provider, with every request on the
+Palette, Finish and Motion succeed and Layout's 402 names the provider, with every request on the
 provider's endpoint and key and none on OpenRouter's; plus switching with Use and Remove).
 
 **Live run: Anthropic verified by the owner; OpenAI and Gemini UNVERIFIED.** On 2026-11-06 the
@@ -477,18 +477,18 @@ and that the four faculties' replies parse. The brief asks for one under $1 tota
 owner's keys were set as environment variables; a throwaway harness in `.scratch/` typed each into
 the Studio's API key field on a real `build:e2e` and drove the four faculties (HARD RULE #24: never
 committed, never per-PR).
-- **OpenAI**: Theme, Finish, Motion and Component all succeeded on `gpt-6.1-terra` (three runs).
+- **OpenAI**: Palette, Finish, Motion and Layout all succeeded on `gpt-6.1-terra` (three runs).
   The Spend tab's estimate (2.9K, 3.0K, 3.0K tokens) matched the usage OpenAI returned (2,883,
   3,042 and 2,971 tokens). Each run logged three chat requests for the four faculties; which
   faculty made no request was not traced.
   Spend in dollars could not be compared: a browser key cannot read OpenAI's billing.
 - **Gemini**: the key starts `AQ.`, and the Studio refused it as "not a Gemini key" (fixed: both
   `AIza` and `AQ.` are accepted; Gemini's models list and chat endpoint accept the key). Then every
-  faculty hit the retired default model (fixed, above). Pinned to `gemini-3.5-flash`, Theme
+  faculty hit the retired default model (fixed, above). Pinned to `gemini-3.5-flash`, Palette
   generated a full palette live (884 prompt / 146 completion tokens); the next request got 503
   "high demand". Direct calls the same hour: `gemini-3.5-flash` and `gemini-3.1-flash-lite` answered
   in about 1 s, `gemini-3.8-flash` returned 503 or held the request past 60 s, `gemini-4-argon`
-  answered 429. Finish, Motion and Component on Gemini remain UNVERIFIED live: Google's capacity,
+  answered 429. Finish, Motion and Layout on Gemini remain UNVERIFIED live: Google's capacity,
   not the Studio's request, stopped them. The endpoint, the Bearer auth and the request shape are
   verified.
 - Still UNVERIFIED: a live 402 on either provider (producing one would spend money).

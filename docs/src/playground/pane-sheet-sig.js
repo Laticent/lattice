@@ -10,7 +10,7 @@
 // bare lines, and a chart at the wrong scale, until a reload.
 
 /** Every class on every `<lat-pane>` in `sections` — the same set the engine builds its pane
- *  rules from (lib/engine/index.js `paneCss.paneClasses`: a component AND its modifiers, since
+ *  rules from (lib/engine/index.js `paneCss.paneClasses`: a layout AND its modifiers, since
  *  `section.list.takeaway …` reaches a pane only when `takeaway` is on one) — sorted, as one
  *  string, or ''. */
 export function paneLayoutsSig(sections) {

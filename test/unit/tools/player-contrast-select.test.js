@@ -17,7 +17,7 @@ test('--full selects every gallery whatever changed', () => {
 	assert.equal(pick([], { full: true }).length, 3);
 });
 
-test('a change under a component selects that gallery only', () => {
+test('a change under a layout selects that gallery only', () => {
 	assert.deepEqual(pick(['lib/plugins/chart-family/kinds/bar/bar.styles.css']), ['lib/plugins/chart-family/kinds/bar/bar.gallery.md']);
 	assert.deepEqual(pick(['lib/plugins/chart-family/kinds/bar/bar.styles.css', 'lib/plugins/chart-family/kinds/line/line.transform.js']).length, 2);
 });

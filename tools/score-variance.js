@@ -146,7 +146,7 @@ function makeScorer() {
   } catch (err) {
     // Without the manifests `bucketOf`/`densityOf` return null, which silently disarms every
     // review rule that needs them. Warn rather than publish a quietly thinner report.
-    process.stderr.write(`score:variance — WARNING: component manifests failed to load (${err.message}); `
+    process.stderr.write(`score:variance — WARNING: layout manifests failed to load (${err.message}); `
       + 'bucket- and density-dependent review rules will not fire.\n');
   }
   const bucketOf = (n) => { const m = byName.get(n); return m ? (m.bucket || m.purpose) : null; };
@@ -493,7 +493,7 @@ function main(argv) {
     console.log(`  ${pad('  of those, digit-bearing', 42)}${lpad(r.singleTokenWithDigit, 8)}  refused as a metric`);
     console.log(`  ${pad('ACCEPTED by isLabelHeading', 42)}${lpad(r.accepted, 8)}`);
     console.log(`  ${pad('  of those, via the LABEL_WORDS phrases', 42)}${lpad(r.acceptedByPhrase, 8)}`);
-    console.log('  Findings are fewer than accepted: ANCHORS_NO_TITLE_CHECK suppresses anchor components.');
+    console.log('  Findings are fewer than accepted: ANCHORS_NO_TITLE_CHECK suppresses anchor layouts.');
   }
 
   if (ledger.length) {

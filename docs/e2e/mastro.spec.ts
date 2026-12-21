@@ -37,7 +37,7 @@ test.describe('Coach and Chat panels', () => {
 	test('the Coach score card scores the seeded deck', async ({ page }) => {
 		await openCoach(page);
 		await expect(page.getByText('Deck read')).toBeVisible();
-		// The REAL engine scorecard, not the toy 3-check heuristic (Components valid /
+		// The REAL engine scorecard, not the toy 3-check heuristic (Layouts valid /
 		// Opens with a title / Variety, scored / 10) that was deleted.
 		// Scope EVERYTHING to the Deck read card. Bare `getByText('Structure')` is a
 		// case-INSENSITIVE SUBSTRING match, so it also caught the card's own disclaimer prose
@@ -89,7 +89,7 @@ test.describe('Coach and Chat panels', () => {
 	// WHY THE DECK IS SWAPPED IN THE EDITOR rather than seeded into localStorage. Seeding costs
 	// a real settle signal: on a cold boot the "Add a slide or two" placeholder renders from the
 	// FIRST frame (`deckHasContent` starts false), so waiting for it proves only that the
-	// component mounted, and the jsdom file falls back to a bounded 1200ms sleep. Starting from
+	// layout mounted, and the jsdom file falls back to a bounded 1200ms sleep. Starting from
 	// the assessed built-in deck and typing the classes away turns the same placeholder into a
 	// TRANSITION — it can only appear once a completed round set `deckHasContent` false, and
 	// `setAssessing(false)` is published in the same React batch. So the wait below is a genuine

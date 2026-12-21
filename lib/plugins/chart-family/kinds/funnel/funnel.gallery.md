@@ -108,7 +108,7 @@ Tapering stages that show where a flow drops off, with the conversion rate betwe
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `progress` — independent metrics as labeled bars, not a narrowing pipeline
 - `stats` — a row of headline figures with no drop-off relationship

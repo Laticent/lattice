@@ -29,7 +29,7 @@ const DECKS_TS = path.join(__dirname, '..', '..', '..', 'docs', 'src', 'componen
 const source = fs.readFileSync(DECKS_TS, 'utf8');
 
 /**
- * A component's family is the catalog folder it lives in: a chart kind under the chart family plugin,
+ * A layout's family is the catalog folder it lives in: a chart kind under the chart family plugin,
  * anything else under `lib/layouts/<family>/<name>/`. Manifests don't all carry a `bucket` field.
  */
 const ROOT = path.join(__dirname, '..', '..', '..');
@@ -40,7 +40,7 @@ const FAMILIES = fs
 function familyOf(name) {
 	if (fs.existsSync(path.join(ROOT, 'lib', 'plugins', 'chart-family', 'kinds', name))) return 'chart';
 	const family = FAMILIES.find((f) => fs.existsSync(path.join(ROOT, 'lib', 'layouts', f, name, `${name}.manifest.json`)));
-	assert.ok(family, `no catalog folder holds the component "${name}"`);
+	assert.ok(family, `no catalog folder holds the layout "${name}"`);
 	return family;
 }
 
@@ -73,7 +73,7 @@ describe('studio welcome deck — stated counts', () => {
 		assert.equal(Number(hit[1]), live, `the welcome deck says ${hit[1]} chart kinds but the engine ships ${live}.`);
 	});
 
-	test('the catalog bar chart plots the live components per family', () => {
+	test('the catalog bar chart plots the live layouts per family', () => {
 		// The columns slide shows the same six rows twice: once as source in a fence, once as the chart.
 		// Lists is `inventory`, Compare is `comparison`, Text is `statement`; the last row is the rest.
 		const families = [

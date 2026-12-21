@@ -73,15 +73,15 @@ const decks = () => [
 ];
 
 /**
- * THE COMPONENT NAMES, from the generated catalog.
+ * THE LAYOUT NAMES, from the generated catalog.
  *
  * A slide's `<!-- _class: X -->` lands as classes on its `<section>`, mixed in with every
  * modifier (`accent`, `dark`, `insight-verdict`, a form name). Only the catalog can say which
- * of those tokens is a COMPONENT, so the attribution below intersects the section's classList
+ * of those tokens is a LAYOUT, so the attribution below intersects the section's classList
  * with this set rather than guessing at the first class or a naming convention.
  *
  * Read from `dist/` deliberately: that is the same machine surface the picker and every
- * exported deck consume, so a component this sweep cannot name is one the catalog does not
+ * exported deck consume, so a layout this sweep cannot name is one the catalog does not
  * ship, which is itself worth reporting.
  */
 const layoutNames = () => {
@@ -162,9 +162,9 @@ async function main() {
 	const limit = argv.includes('--limit') ? Number(argv[argv.indexOf('--limit') + 1]) : Infinity;
 	const jsonAt = argv.includes('--json') ? argv[argv.indexOf('--json') + 1] : null;
 	const reuse = argv.includes('--reuse');
-	// `--deck <file>` (repeatable) replaces the corpus, so one component family's own galleries
+	// `--deck <file>` (repeatable) replaces the corpus, so one layout family's own galleries
 	// can be measured without paying for ~124 renders. `--misses` prints each unresolved cue with
-	// its slide, which is the list a component owner fixes from; the rate alone names no cue.
+	// its slide, which is the list a layout owner fixes from; the rate alone names no cue.
 	const named = argv.flatMap((a, i) => (a === '--deck' && argv[i + 1] ? [path.resolve(argv[i + 1])] : []));
 	const showMisses = argv.includes('--misses');
 	const showParaphrases = argv.includes('--paraphrases');
@@ -191,7 +191,7 @@ async function main() {
 	const tally = { byLayout: {}, marked: 0, parted: 0, figured: 0, paraphrased: 0, valueLed: 0, labelled: 0, continued: 0, cues: 0, resolved: 0, notable: 0, fellBack: 0, byKind: {}, gestures: 0, rests: 0, holds: 0, skipped: 0, hides: 0, byGesture: {}, byRole: {}, spanned: 0, spanPartial: 0, spanRatio: [], gFellBack: 0, decks: 0, slidesNoCue: 0, slidesWithNarration: 0 };
 	const perDeck = [];
 	const comps = layoutNames();
-	if (!comps.length) console.error('  note: dist/docs/layouts.json is missing — per-component attribution will report everything as (none). Run `npm run build`.');
+	if (!comps.length) console.error('  note: dist/docs/layouts.json is missing — per-layout attribution will report everything as (none). Run `npm run build`.');
 	try {
 		for (const md of (named.length ? named : decks()).slice(0, limit)) {
 			const stem = path.basename(md, '.md').replace(/[^\w.-]/g, '_');
@@ -237,11 +237,11 @@ async function main() {
 				(cueEntries, halfParent, presentWidth, compNames, budget, floor) => {
 					const G = window.LatticeGuide;
 					const known = new Set(compNames);
-					// WHICH COMPONENT IS THIS SLIDE? The `_class:` directive lands as classes on the
+					// WHICH LAYOUT IS THIS SLIDE? The `_class:` directive lands as classes on the
 					// section alongside every modifier and form name, so the only sound answer is the
 					// intersection with the catalog. A slide that names none (a plain Markdown slide
 					// with no directive) is attributed to `(none)` rather than dropped — those slides
-					// are cues too, and a component sweep that hides them flatters itself.
+					// are cues too, and a layout sweep that hides them flatters itself.
 					const compOf = (sec) => [...sec.classList].find((c) => known.has(c)) ?? '(none)';
 					// Did this cue need the piecewise (label + body) matcher? Asked by checking
 					// whether any single BLOCK contains it, which is the condition that fallback
@@ -336,9 +336,9 @@ async function main() {
 							const spanPartialHit = G.resetSpanPartial() > 0;
 							const partial = piecewise && spanPartialHit;
 							const ratio = piecewise && d ? (d.el.textContent ?? '').replace(/\s+/g, ' ').trim().length / Math.max(1, text.length) : null;
-							// A MISS CARRIES ITS COMPONENT TOO. `null` was enough while the question was
-							// "how often does the corpus resolve"; it cannot answer "which component goes
-							// dark", which is the question a component owner actually has.
+							// A MISS CARRIES ITS LAYOUT TOO. `null` was enough while the question was
+							// "how often does the corpus resolve"; it cannot answer "which layout goes
+							// dark", which is the question a layout owner actually has.
 							out.push(d ? { comp, kind: d.kind, role: d.role, notable: d.strength === 'notable', fellBack: d.fellBack, rest, skipped, spanned: piecewise, marked, parted, figured, paraphrased, valueLed, labelled, continued, said: paraphrased || labelled || continued ? (d.el.getAttribute?.('data-label') ?? d.el.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 90) : undefined, whole: !!d.el.classList?.contains('chart-body'), slide: n, text, partial, ratio } : { comp, miss: true, held, slide: n, text });
 						}
 						out.push({ slideDone: true, any, comp, planned: plan ? plan.gesture.size : null });
@@ -355,7 +355,7 @@ async function main() {
 			await page.close();
 
 			const deckRow = { deck: path.relative(ROOT, md), cues: 0, resolved: 0, byKind: {} };
-			// One bucket per component, created on first sight so a component absent from the
+			// One bucket per layout, created on first sight so a layout absent from the
 			// corpus stays absent from the table rather than showing a flattering 0/0.
 			const comp = (name) => (tally.byLayout[name] ??= { cues: 0, resolved: 0, slides: 0, byKind: {}, byRole: {} });
 			for (const row of rows) {
@@ -460,20 +460,20 @@ async function main() {
 		const g = tally.byGesture[k] ?? 0;
 		console.log(`    ${k.padEnd(10)} ${String(c).padStart(5)} ${pct(c, tally.resolved).padStart(7)}     ${String(g).padStart(5)} ${pct(g, tally.gestures).padStart(7)}`);
 	}
-	// ── PER COMPONENT ────────────────────────────────────────────────────────────
+	// ── PER LAYOUT ────────────────────────────────────────────────────────────
 	// The deck rows above answer "does the corpus resolve"; this answers the question a
-	// component owner has, which is "does MY component self-present". They are not the same
-	// question and the deck view cannot be reduced to this one: a deck mixes components, so a
-	// deck at 90% can hide one component at 0%.
+	// layout owner has, which is "does MY layout self-present". They are not the same
+	// question and the deck view cannot be reduced to this one: a deck mixes layouts, so a
+	// deck at 90% can hide one layout at 0%.
 	//
-	// MIN_CUES exists because a resolve rate over four cues is noise. Components below it are
+	// MIN_CUES exists because a resolve rate over four cues is noise. Layouts below it are
 	// reported as a count, not ranked, so a thin sample cannot top the table.
 	const MIN_CUES = 12;
 	const compRows = Object.entries(tally.byLayout).map(([name, c]) => ({ name, ...c, rate: c.cues ? c.resolved / c.cues : 0 }));
 	const ranked = compRows.filter((r) => r.cues >= MIN_CUES).sort((a, b) => a.rate - b.rate);
 	const thin = compRows.filter((r) => r.cues > 0 && r.cues < MIN_CUES);
 	const unseen = comps.filter((n) => !(tally.byLayout[n]?.cues > 0));
-	console.log(`\n  PER COMPONENT — ${compRows.length} seen, ${ranked.length} with >=${MIN_CUES} cues, ${thin.length} thinner, ${unseen.length} of ${comps.length} never cued`);
+	console.log(`\n  PER LAYOUT — ${compRows.length} seen, ${ranked.length} with >=${MIN_CUES} cues, ${thin.length} thinner, ${unseen.length} of ${comps.length} never cued`);
 	console.log('    worst 15 by resolve rate:');
 	console.log(`    ${'component'.padEnd(22)} ${'cues'.padStart(5)} ${'resolved'.padStart(9)}   handle mix`);
 	for (const r of ranked.slice(0, 15)) {
@@ -486,21 +486,21 @@ async function main() {
 	if (unseen.length) console.log(`\n    never cued by the corpus (no gesture evidence at all): ${unseen.join(', ')}`);
 
 	// ── THE HANDLE ROSTER ────────────────────────────────────────────────────────
-	// A component every one of whose cues lands on `body` never gets a HANDLE: the ink is on the
+	// A layout every one of whose cues lands on `body` never gets a HANDLE: the ink is on the
 	// element's own words, so the "name the handle, not the container" model never fires for it.
 	// That roster is what #2251 is measured against, and the worst-15 table above cannot show it —
-	// a component can resolve 100% of its cues and still never once point at a part.
+	// a layout can resolve 100% of its cues and still never once point at a part.
 	//
 	// IT IS NOT A DEFECT LIST, and reading it as one is the mistake this comment exists to stop.
 	// `body` is the RIGHT answer for two whole classes of target: a chart mark carries no text, so
 	// the mark IS the handle; and an `<h2>` or a `<p>` is just words, so its own words are the
-	// handle. The `textless` column separates the first; the second is why a component whose only
+	// handle. The `textless` column separates the first; the second is why a layout whose only
 	// cues are its chart header sits here permanently and correctly.
 	const bodyOnly = compRows.filter((r) => r.resolved > 0 && (r.byRole.body ?? 0) === r.resolved).sort((a, b) => b.cues - a.cues);
-	console.log(`\n  HANDLE ROSTER — ${bodyOnly.length} components resolve every cue to \`body\` (never a handle):`);
+	console.log(`\n  HANDLE ROSTER — ${bodyOnly.length} layouts resolve every cue to \`body\` (never a handle):`);
 	console.log(`    ${bodyOnly.map((r) => `${r.name}(${r.cues})`).join(' · ') || '—'}`);
 	const withHandle = compRows.filter((r) => r.resolved > 0 && (r.byRole.body ?? 0) < r.resolved);
-	console.log(`    ${withHandle.length} do get one. Handle mix for the components carrying a declared part:`);
+	console.log(`    ${withHandle.length} do get one. Handle mix for the layouts carrying a declared part:`);
 	for (const r of withHandle.filter((x) => x.byRole.part).sort((a, b) => b.byRole.part - a.byRole.part)) {
 		const mix = Object.entries(r.byRole).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${pct(v, r.resolved)}`).join(' · ');
 		console.log(`      ${r.name.padEnd(22)} ${String(r.cues).padStart(5)} cues   ${mix}`);

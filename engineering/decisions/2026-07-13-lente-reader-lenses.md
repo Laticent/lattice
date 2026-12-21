@@ -70,7 +70,7 @@ registration are **named follow-up slices below**, each its own PR.
 
 Every reader lens in Lattice today runs through `presentationPairs` in
 `docs/src/components/studio/lint.ts:92`: a pure heuristic that keeps slides whose `_class` is a
-"headline" component (`title`, `kpi`, `stats`, `big-number`, `closing`). It is **already
+"headline" layout (`title`, `kpi`, `stats`, `big-number`, `closing`). It is **already
 deterministic** — same deck in, same subset out, no AI. Three things are wrong with it:
 
 1. **The author cannot control it.** Membership is hard-coded in the function. There is no way to
@@ -106,7 +106,7 @@ Minto/BLUF, one on Duarte narrative, one on Information Foraging — converged o
 lenses from unrelated theories. That convergence tells us the lenses are **pre-theoretical folk
 categories that decks are actually consumed as**, and the science is reassurance that they're
 sound, not the thing that generated them. The per-slide *membership rules* in §4 have **no
-scientific backing at all** — they are transparent heuristics about component meaning, judged by
+scientific backing at all** — they are transparent heuristics about layout meaning, judged by
 one metric: **how many cells the author has to fix**. The doc says this plainly so a domain-aware
 reader is not sold rigor the rules don't have.
 
@@ -194,7 +194,7 @@ reader-eligible. **`includes:` is NOT in v1** (§5, deferred).
 
 ## 4. Default lens set + deterministic suggester
 
-Each rule is a **pure function of `_class` + slide structure**, keyed off the component catalog at
+Each rule is a **pure function of `_class` + slide structure**, keyed off the layout catalog at
 `dist/docs/layouts.json`, whose `function` field is a verified 7-value axis
 (`anchor · statement · evidence · comparison · inventory · progression · imagery`). **No AI, no
 model call.** Determinism is scoped to a catalog version (§6, finding m5).
@@ -206,7 +206,7 @@ model call.** Determinism is scoped to a catalog version (§6, finding m5).
   finding m4/checker), OR name ∈ {`kpi`, `stats`}. Exclude dividers and all detail. (Superset of
   today's `exec` set; the review grid surfaces the *added* cells.)
 - **ask** — `base: none, single: true`. Suggest exactly one, first match: last `closing`, else a
-  `decision` component, else top metric (`big-number` > `kpi` > `stats`), else — **nothing**.
+  `decision` layout, else top metric (`big-number` > `kpi` > `stats`), else — **nothing**.
   **If no confident match, the suggester emits NO slide and the UI shows "no clear ask found — tag
   one," never a default-to-title guess** (finding, inversion R5). Generalizes today's `onepager`.
 - **story** — `base: none`. Suggest if: `function == anchor` (adds `divider` — the one lens that

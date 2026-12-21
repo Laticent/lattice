@@ -19,7 +19,7 @@ the smallest diff that does the job, still lint-clean, with its front matter
 and slide separators intact.
 
 For a deck from a blank file, use the `deck` skill. For a change to how it looks
-(theme, finish, layout swap for looks), use the `restyle-deck` skill. For lint or Coach
+(palette, finish, layout swap for looks), use the `restyle-deck` skill. For lint or Coach
 findings, use the `fix-findings` skill.
 
 ---
@@ -46,7 +46,7 @@ a merge that produces a 90-word wall, or a deck that now speaks in your voice.
 ## Mental model
 
 A deck is a **sequence of claims**. Each slide is one claim (the `##` heading)
-plus the evidence for it (the body), in a component chosen for that evidence's
+plus the evidence for it (the body), in a layout chosen for that evidence's
 shape. Editing works at three levels, and you should know which one the ask is
 at before you touch anything:
 
@@ -84,8 +84,8 @@ deck already uses it, and don't strip `---` lines from a deck that has them.
   - `lattice lint <file>` — errors (`✗`), warnings (`⚠`), then advisory
     suggestions (`ℹ`). Exit code 1 on any error.
   - `lattice lint --fix <file>` — applies every machine fix in place.
-  - `lattice layouts skeleton <name>` — prints a component's skeleton when a split
-    needs a different component.
+  - `lattice layouts skeleton <name>` — prints a layout's skeleton when a split
+    needs a different layout.
   - `npx @laticent/lattice <file>.md <file>.pdf` — render and look.
 - **In the Studio**: the slide strip moves, duplicates and deletes slides
   (keys below), and the command palette (⌘K / Ctrl+K) has "Move slide left",
@@ -102,7 +102,7 @@ deck already uses it, and don't strip `---` lines from a deck that has them.
 
 ## Recipe
 
-1. **Read the whole deck before changing anything.** Front matter first (theme,
+1. **Read the whole deck before changing anything.** Front matter first (palette,
    `profile:`, `split:`, `header:`), then every slide. Note the author's terms
    for things — product names, units, how they write numbers.
 
@@ -117,14 +117,14 @@ deck already uses it, and don't strip `---` lines from a deck that has them.
 4. **Make the change.**
    - **Reorder**: move whole slides, `<!-- @meta{…} -->` line through the last
      line, with their speaker notes. Re-read the headings in the new order.
-   - **Split**: each half gets its own component, its own claim-heading and
-     its own `---`. Count each half against its component's `capacity` in
-     `lattice layouts`. If a half changes component, read that
-     component's docs with `lattice layouts docs <name>` first (HARD
+   - **Split**: each half gets its own layout, its own claim-heading and
+     its own `---`. Count each half against its layout's `capacity` in
+     `lattice layouts`. If a half changes layout, read that
+     layout's docs with `lattice layouts docs <name>` first (HARD
      RULE #6).
    - **Merge**: keep one heading — the one that states the combined claim —
      and fold the other slide's evidence in. Re-count: a merge that crosses
-     the component's `capacity` or the deck's word budget is a split waiting to
+     the layout's `capacity` or the deck's word budget is a split waiting to
      happen; push detail into speaker notes instead.
    - **Line edit**: change the words, keep the slot. A card title stays a card
      title; a nested body stays nested.
@@ -302,7 +302,7 @@ The rota holds every day but Monday, and winter adds a fifth more walk-ins.
 - [ ] Read the `##` headings alone, in order: they make the case and end on
       one ask.
 - [ ] No two slides share a heading.
-- [ ] Each touched slide counted against its component's `capacity`.
+- [ ] Each touched slide counted against its layout's `capacity`.
 - [ ] Cut detail moved into speaker notes, not lost.
 - [ ] `lattice lint <file>`: no errors or warnings on touched slides.
 - [ ] Rendered and looked at.
@@ -316,10 +316,10 @@ The rota holds every day but Monday, and winter adds a fifth more walk-ins.
 2. **Deleting a `---` to "merge"** while both headings stay. Under
    `split: headings` the two `##` still make two slides. Remove a heading.
 3. **Splitting without a new heading.** A bare `---` in the middle of a slide
-   gives the second half no claim and no component. Add `<!-- @meta{…} -->` + `##`.
+   gives the second half no claim and no layout. Add `<!-- @meta{…} -->` + `##`.
 4. **Moving a slide without its notes or its eyebrow.** Move the whole unit.
-5. **Changing the component during a line edit.** If the words no longer fit
-   the component, say so and offer the swap; that is a restyle or a split.
+5. **Changing the layout during a line edit.** If the words no longer fit
+   the layout, say so and offer the swap; that is a restyle or a split.
 6. **Fixing every Coach suggestion while you're in there.** Out-of-scope
    findings get mentioned, not fixed.
 7. **Inline bold card titles** (`- **Title.** body`) when you rewrite a card.
@@ -343,6 +343,6 @@ The rota holds every day but Monday, and winter adds a fifth more walk-ins.
 <!-- repo-only -->
 - `AGENTS.md` — the count → capacity → lint → render loop.
 <!-- /repo-only -->
-- `lattice layouts` — capacity per component, for splits.
+- `lattice layouts` — capacity per layout, for splits.
 - The `deck` skill — the 10/10 bar for a whole deck.
 - The `speaker-notes` skill — what goes in a note.

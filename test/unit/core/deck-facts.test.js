@@ -183,7 +183,7 @@ describe('deck facts: resolved class, against the engine reader on every corpus 
 
 describe('deck facts: the deck class: as the engine stamps it (#4141 checker)', () => {
   const sectionClass = (src) => /<section[^>]*\bclass="([^"]*)"/.exec(createEngine().render(src, 'indaco').html)[1].split(/\s+/);
-  it('a component name in the deck class: is no component: the engine renders content, and so do the facts', () => {
+  it('a layout name in the deck class: is no layout: the engine renders content, and so do the facts', () => {
     const src = '---\nclass: kpi\n---\n\n# Plain\n\nText.\n';
     assert.ok(!sectionClass(src).includes('kpi'), 'the engine stamps no kpi');
     const f = unitsOf(src)[0];
@@ -267,7 +267,7 @@ describe('deck facts: own facts read the slide text through the engine and lint 
     assert.deepEqual(g.unrecognized, ['timeline-v2']);
     assert.deepEqual(g.modifiers, ['dark']);
   });
-  it('a variant is the component\'s own; another component\'s variant is a modifier', () => {
+  it('a variant is the layout\'s own; another layout\'s variant is a modifier', () => {
     const g = slideFacts('<!-- @meta{kpi, class="attention dark"} -->\n\n## A\n', { context: 'class: print', inputs: '' });
     assert.equal(g.component, 'kpi');
     assert.deepEqual(g.variant, ['attention']);
@@ -462,13 +462,13 @@ describe('deck facts: the host API and its watchers (§4, §4.1)', () => {
     assert.equal(facts.slide('s99~nope'), null);
   });
 
-  it('a component a carry brings in is no unrecognized component, though the deck class: holds a word nothing knows (#4141 checker)', () => {
+  it('a layout a carry brings in is no unrecognized layout, though the deck class: holds a word nothing knows (#4141 checker)', () => {
     const src = '---\nclass: brand-x\n---\n\n<!-- @meta{divider, carry} -->\n# One\n\n---\n\n# Two\n';
     const facts = createDeckFacts(openDeck(src));
     const two = facts.slide(facts.doc.units[1].id);
     assert.deepEqual(two.component, { value: 'divider' });
     assert.deepEqual(two.unrecognized, { value: ['brand-x'] });
-    // Failing arm: a slide whose words name no component at all still reads the unknown word as unrecognized.
+    // Failing arm: a slide whose words name no layout at all still reads the unknown word as unrecognized.
     const plain = createDeckFacts(openDeck('---\nclass: brand-x\n---\n\n# Only\n'));
     assert.equal(plain.slide(plain.doc.units[0].id).component.unrecognized, true);
   });
@@ -495,7 +495,7 @@ describe('deck facts: cssModules, an estimate that folds what a per-slide scan m
     assert.equal(a.estimate, true);
     assert.throws(() => cssModulesEstimate(openDeck('# A\n'), {}), /needs the style index/);
   });
-  it('a pane\'s component counts, though no slide names it', () => {
+  it('a pane\'s layout counts, though no slide names it', () => {
     const deck = '<!-- @meta{columns} -->\n\n## Two\n\n<!-- @meta{pane=kpi} -->\n\n### A\n\n1. 4%\n   - up\n\n<!-- @meta{pane=list} -->\n\n### B\n\nwords\n';
     assert.ok(ids(openDeck(deck)).includes('component:kpi'));
   });

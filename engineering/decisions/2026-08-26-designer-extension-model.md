@@ -10,14 +10,14 @@ summary: >
   designer door — its own source docblock calls it "for layout-engine development,
   not deck authoring" (`--help` says only "Optional layout CSS override", so a user
   never sees that sentence) — and `--palette` takes a NAME resolved against `PKG_ROOT/themes/`
-  with a hard exit, so a custom theme today means writing into `node_modules`. There
-  is no designer-facing extension path on the CLI at all, while the Studio has a Theme
+  with a hard exit, so a custom palette today means writing into `node_modules`. There
+  is no designer-facing extension path on the CLI at all, while the Studio has a Palette
   faculty with a validator wired to it — driving the real Studio confirms the faculty and
   its theme/finish pickers; the hand-editable CSS VIEW #1839/#1841 describe was NOT reached
   by clicking and is cited, not verified (§2). This note settles three of four axes: precedence is PINNED SOURCE ORDER stated
   once in a shared composition kernel (cascade layers are the textbook answer and are
   VETOED by HARD RULE #26 — a layered caller overlay would lose to every unlayered engine
-  rule, the rule-3 trap, so layers make this worse today, not better); the theme slot
+  rule, the rule-3 trap, so layers make this worse today, not better); the palette slot
   ACCEPTS A PATH as well as a name; a missing `@import 'lattice'` is auto-injected WITH A
   WARNING, and the warning is the valuable half because under engine-first the injection
   changes no pixel on the CLI — it buys portability to the Marp and standalone paths.
@@ -48,8 +48,8 @@ part of §2's "no door" claim have drifted. A fact-check against `main` at `ad12
 - **The CLI moved.** `lattice-emulator.js` is gone; the CLI is `lattice.js`. It no longer
   concatenates `layoutCSS + paletteCSS`. `lib/export/cli-deck-sheet.js` registers the layout
   sheet, a caller's `--css` sheet included, as the base `lattice`, and `ThemeStore.cssFor` →
-  `composeCss` builds the sheet. Engine and theme now share one kernel (half of §5's
-  obligation 1), but no caller overlay comes after the theme chain.
+  `composeCss` builds the sheet. Engine and palette now share one kernel (half of §5's
+  obligation 1), but no caller overlay comes after the palette chain.
 - **The §1 bug persists, for a new reason.** Re-run on `main` (CLI HTML export, `palette: indaco`,
   a `--css` sheet with `:root { --accent: #FF00FF }`): the caller's `--accent` lands about 660
   bytes before indaco's, under the same selector, with no warning. The cause is now base-first
@@ -58,10 +58,10 @@ part of §2's "no door" claim have drifted. A fact-check against `main` at `ad12
 - **Axis 4 half shipped.** `rootsOnBase` in `cli-deck-sheet.js` adds a missing `@import 'lattice'`
   to a root palette on the CLI, silently. The warning, which §6 calls the valuable half, has not
   shipped. Other hosts are unchecked.
-- **A CLI door now exists, and it blocks.** `lattice packages add` installs themes into
+- **A CLI door now exists, and it blocks.** `lattice packages add` installs palettes into
   `~/.lattice/packages` (`lib/cli/packages.js`). `lib/cli/package-gate.js` runs `gateThemeCss` on
-  each installed theme, and `lattice.js` refuses the render when it fails, which is block, not
-  §6's warn-and-coach. An installed theme may import only the base, so extending a shipped theme
+  each installed palette, and `lattice.js` refuses the render when it fails, which is block, not
+  §6's warn-and-coach. An installed palette may import only the base, so extending a shipped palette
   still has no path.
 - **Not shipped:** `--style`, `--palette <path>`, the `!important` overlay warning, and a path
   argument for `contrast-audit`. `lib/cli/options.js` still offers only `--palette NAME` and
@@ -98,18 +98,18 @@ note rather than taken from #1804's description:
 
 | Site | Mechanism | Base lands |
 |---|---|---|
-| `composeCss`, `lib/engine/css.js:481` | splices the base **at the theme's own `@import 'lattice'` position** (`themeCss.replace(THEME_IMPORT_RE, () => base)`) | first |
+| `composeCss`, `lib/engine/css.js:481` | splices the base **at the palette's own `@import 'lattice'` position** (`themeCss.replace(THEME_IMPORT_RE, () => base)`) | first |
 | `ThemeStore.resolveThemeImports` / `cssFor`, `lib/engine/themes.js:162`, `:196` | resolves theme-name imports including `'lattice'` against the registered base, then hands to `composeCss` | first |
 | the Mermaid var reader, `lattice-emulator.js:1131` | `parsePaletteVars(layoutCSS + '\n' + paletteCSS)` | first |
-| the Marp kit, `dist/marp-kit/*.css` | themes ship a literal `@import 'lattice';`, resolved natively by marp-cli | first |
+| the Marp kit, `dist/marp-kit/*.css` | palettes ship a literal `@import 'lattice';`, resolved natively by marp-cli | first |
 
 So the export was the odd one out, and a deck looked one way in the Playground and
 another in the PDF it exported.
 
 **Three of the four splice rather than concatenate**, and that distinction matters for
-§5: the base is inlined *at the position the theme's own import declares*, not prepended
+§5: the base is inlined *at the position the palette's own import declares*, not prepended
 to it. A composition kernel therefore cannot be a two-term concatenation — it has to
-resolve the theme chain first and place caller overlays after the resolved result.
+resolve the palette chain first and place caller overlays after the resolved result.
 
 `layoutCSS`, though, carries two meanings. It is the **engine bundle** when the CLI
 resolves the default, and it is the **caller's own sheet** when someone passes `--css`
@@ -166,14 +166,14 @@ What a designer wants, against what exists today:
 
 | Want | Path today |
 |---|---|
-| a palette that extends a shipped theme | none — edit `node_modules/@workwel/lattice/themes/` |
-| a completely custom theme | none — same |
-| component / finish / motion rules | `--css`, the dev hatch, now outranked by the palette |
+| a palette that extends a shipped palette | none — edit `node_modules/@workwel/lattice/themes/` |
+| a completely custom palette | none — same |
+| layout / finish / motion rules | `--css`, the dev hatch, now outranked by the palette |
 | a subset of the engine sheet | same hatch, same problem |
 
 **And there is a parity gap** — stated here at the strength it was actually verified,
 which is less than an earlier draft claimed. Driving the real Studio (local dev server,
-Chromium, this working tree) confirms a **Theme faculty exists** under Craft to Deck
+Chromium, this working tree) confirms a **Palette faculty exists** under Craft to Deck
 scope, offering "Choose deck theme" and "Choose finish". It does NOT confirm the
 hand-editable **CSS view** — that claim rests on #1839/#1841's changelog fragments
 (*"the stylesheet you edit IS the theme"*) and on `gateThemeCss` existing in
@@ -181,7 +181,7 @@ hand-editable **CSS view** — that claim rests on #1839/#1841's changelog fragm
 not on reaching the editor by clicking. A route or a precondition I did not find may
 gate it.
 
-What survives either reading, and is the point of the section: the Studio has a theme
+What survives either reading, and is the point of the section: the Studio has a palette
 surface with a validator wired to it, and the CLI has neither. The engine is the product
 surface for anyone integrating Lattice, and it is the one with no door.
 
@@ -219,8 +219,8 @@ repeatable, applied last in the order typed.
 ### 1b. Repeatable `--style` only
 
 - **For:** the smallest possible surface — one flag, one rule, nothing else to learn.
-- **Against:** a custom theme cannot join the theme chain, dark-companion resolution, or
-  the manifest-driven tooling, because it is not a theme to the system — just CSS that
+- **Against:** a custom palette cannot join the palette chain, dark-companion resolution, or
+  the manifest-driven tooling, because it is not a palette to the system — just CSS that
   lands late. This also walks back the Axis 3 decision below.
 
 ### 1c. Named per-surface flags (`--components`, `--motion`, `--finish`, `--theme`)
@@ -229,7 +229,7 @@ repeatable, applied last in the order typed.
   the function / form / substance / finish axes already in `design/concepts.md`.
 - **Against:** we must invent and defend a precedence order between every pair of flags,
   which is a new ordering contract of exactly the kind that caused this note. CSS does not
-  split cleanly along those lines — an animated card is components *and* motion, and the
+  split cleanly along those lines — an animated card is layouts *and* motion, and the
   designer has to guess which file it belongs in. Every new surface is a CLI change.
 
 ### 1d. A single `--style` file
@@ -255,29 +255,29 @@ weaker than it is today, not stronger.
 
 **Specificity bumps** (`:root:root`) work and have precedent — #1789 used exactly this to
 make the status trio reach the page whichever order the sheets concatenate in. But it only
-addresses tokens at `:root`; it does not generalize to a component or motion rule, and it
+addresses tokens at `:root`; it does not generalize to a layout or motion rule, and it
 is a trick the designer has to know rather than a contract the system states.
 
-**Pinned source order** is what we adopt: engine sheet, then the resolved theme chain, then
+**Pinned source order** is what we adopt: engine sheet, then the resolved palette chain, then
 caller overlays in the order given. Two obligations come with it.
 
 1. The order is stated **once**, in a shared composition kernel that every site calls, not
    re-derived per site (HARD RULE #1). The flip is the proof this matters: five sites, four
    agreeing and one wrong for long enough that curated `--hljs-*` values had never once
    reached an export. Per §1 the kernel's shape is constrained: three of the four correct
-   sites *splice* the base at the theme's declared `@import` position, so the kernel resolves
-   the theme chain to a single sheet and then appends caller overlays — it is not a flat
-   concatenation of engine, theme and overlay.
+   sites *splice* the base at the palette's declared `@import` position, so the kernel resolves
+   the palette chain to a single sheet and then appends caller overlays — it is not a flat
+   concatenation of engine, palette and overlay.
 2. It is pinned by a test on the **computed** value in a real browser, not on the
    concatenation expression. A test that asserts the string order re-passes the moment
    someone adds a sixth input.
 
 ## 6. Axes 3 to 5 — decided
 
-### Axis 3 — theme discovery: **a path or a name**
+### Axis 3 — palette discovery: **a path or a name**
 
 `--palette ./brand.css` works alongside `--palette indaco`. The wiring largely exists: an
-external theme has no manifest, so its parent edge comes from its own `@import 'x'`, and
+external palette has no manifest, so its parent edge comes from its own `@import 'x'`, and
 `gateThemeCss` already validates exactly that shape — a bare quoted registered name passes,
 while `url(...)`, a quoted path, an unregistered name, an unquoted target, a self-import, an
 escaped spelling and any `layer()` / `supports()` / media tail are rejected.
@@ -285,12 +285,12 @@ escaped spelling and any `layer()` / `supports()` / media tail are rejected.
 Two things this must not break, both already load-bearing: the `SAFE_PALETTE_NAME` constraint
 exists because a palette name becomes a filename and a deck must not path-traverse, so **a
 path is accepted from the CLI and never from deck front matter**; and `themeChain` must keep
-reading `extends` from a manifest for shipped themes, with the `@import` fallback used only
+reading `extends` from a manifest for shipped palettes, with the `@import` fallback used only
 for an external file that has no manifest.
 
 ### Axis 4 — the missing base import: **auto-inject, and warn**
 
-Today a theme without `@import 'lattice'` yields scaffold-only CSS. This is not theoretical:
+Today a palette without `@import 'lattice'` yields scaffold-only CSS. This is not theoretical:
 the manifest record notes a minified `@import"indaco"` that one regex missed, "collapsing
 every `*-dark` wrapper to scaffold-only CSS".
 
@@ -314,7 +314,7 @@ Most of the machinery exists and is simply unwired from the CLI:
 | `gateThemeCss` — safety, contract conformance, import allowlist | exists, shared kernel, used by the Studio, **not wired to the CLI** |
 | `cvd-audit.js --themes-dir` | exists, already accepts an external directory |
 | `contrast-audit` / `checkHljsContrast` | exist, hard-scoped to `palettes/` — need a path argument |
-| anything checking a caller's component / finish / motion rules | **missing** |
+| anything checking a caller's layout / finish / motion rules | **missing** |
 
 An overlay lint must be a **thinner and different** thing than the engine gates. HARD RULE #3
 (no hex literals, always `var(--token)`) is right for engine CSS and wrong for a brand overlay
@@ -335,8 +335,8 @@ that reason named, because the warning is then a bug report about us, not about 
 - **Whether `--css` should be renamed or deprecated.** It is documented as a dev hatch and used
   as one; leaving it and adding `--style` is the reversible move, but two flags whose difference
   is "replaces" versus "extends" is a documentation burden forever.
-- **The Studio and CLI should converge.** #1839/#1841 made the Studio's theme stylesheet the
-  model. If the CLI accepts a theme path, the same file should round-trip through both, and
+- **The Studio and CLI should converge.** #1839/#1841 made the Studio's palette stylesheet the
+  model. If the CLI accepts a palette path, the same file should round-trip through both, and
   `parse.js` / `serialize.js` are the seam where that is either true or quietly false. Not
   investigated here.
 

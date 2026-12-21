@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
- * conformance-render — the RENDER tier of the component contract, report-only.
+ * conformance-render — the RENDER tier of the layout contract, report-only.
  *
- * Design: engineering/decisions/2026-10-15-conformance-harness.md §6.2 (component row), §6.4,
+ * Design: engineering/decisions/2026-10-15-conformance-harness.md §6.2 (layout row), §6.4,
  * §9 phase 2, §12.4. The static clauses of `lib/conformance/kinds/component.contract.js` read
  * files; the clauses here need a browser. They share ONE deck and ONE render:
  *
- *   deck      every slide of every component's generated gallery (75 galleries, one slide per
+ *   deck      every slide of every layout's generated gallery (75 galleries, one slide per
  *             variant — the tier `component.variants-rendered` keeps honest), joined into a single
- *             Marp deck. Not the hand-written baseline gallery, which misses 18 components.
+ *             Marp deck. Not the hand-written baseline gallery, which misses 18 layouts.
  *   render    once, through the same emulator every integration test uses (`runEmulator`).
  *   themes    `tools/palette-sweep.js` re-themes the rendered page in place for every shipped
  *             palette (33 files; light and dark are separate palettes), so theme × scheme costs
@@ -25,14 +25,14 @@
  * bite — never on a finding. §12.4 says the per-PR render
  * budget is measured here and brought to the owner before any of it blocks.
  *
- * PER PR (`--changed`, owner ruling 2026-10-16): only the components whose folder the diff touches,
+ * PER PR (`--changed`, owner ruling 2026-10-16): only the layouts whose folder the diff touches,
  * every cheap probe, and the contrast sweep over three palettes (`PR_THEMES`: light, dark, and the
  * concrete palette that trips the most near-misses) instead of all 33, which the nightly runs.
- * Measured: `list-steps` (21 slides) takes 8 s wall across the three; the heaviest component (`map`) extrapolates to about 25 s. A shared
- * file (lib/core, lattice.css) is NOT mapped to components here: the nightly covers it.
+ * Measured: `list-steps` (21 slides) takes 8 s wall across the three; the heaviest layout (`map`) extrapolates to about 25 s. A shared
+ * file (lib/core, lattice.css) is NOT mapped to layouts here: the nightly covers it.
  *
- * THE COMPONENT MATRIX (engineering/decisions/2026-11-29-check-the-seam.md §5, §6 C1–C2). The same
- * harness, crossed with the deck settings that change geometry. A cell is one component × variant
+ * THE LAYOUT MATRIX (engineering/decisions/2026-11-29-check-the-seam.md §5, §6 C1–C2). The same
+ * harness, crossed with the deck settings that change geometry. A cell is one layout × variant
  * (its manifest sample: 340 cells); a profile is a few settings at their worst (tools/lib/
  * matrix-settings.js); one deck per profile × size family. Every flag is report-only, like the rest:
  *   --settings   render every setting value ALONE on the 340 cells and check its class (legibility
@@ -66,7 +66,7 @@ const ROOT = path.join(__dirname, '..');
 const PR_THEMES = ['indaco', 'indaco-dark', 'concrete'];
 
 /**
- * The components a diff touches: every `lib/layouts/<bucket>/<name>/` path (or a flat
+ * The layouts a diff touches: every `lib/layouts/<bucket>/<name>/` path (or a flat
  * `lib/layouts/<name>/`) between `base` and HEAD. `null` when git cannot say (no such ref).
  */
 function changedLayouts(base = 'origin/main') {
@@ -86,9 +86,9 @@ function changedLayouts(base = 'origin/main') {
   return [...names].sort();
 }
 
-/** Every component directory with a generated gallery, as `{ name, bucket, file }`, sorted. */
+/** Every layout directory with a generated gallery, as `{ name, bucket, file }`, sorted. */
 function galleryFiles(only = null) {
-  // Every component (`loadAll`: the buckets AND the plugins' kinds, where the chart kinds live), its
+  // Every layout (`loadAll`: the buckets AND the plugins' kinds, where the chart kinds live), its
   // gallery beside its manifest (`layoutDir`).
   const { loadAll, layoutDir, manifestBucket } = require('../lib/layouts');
   const out = [];
@@ -106,21 +106,21 @@ function galleryBody(file) {
   return (m ? src.slice(m[0].length) : src).trim();
 }
 
-/** A gallery's front-matter `header:` — "Lattice · <component>" — which names it on every slide. */
+/** A gallery's front-matter `header:` — "Lattice · <layout>" — which names it on every slide. */
 function galleryHeader(file) {
   const m = fs.readFileSync(file, 'utf8').match(/^header:\s*"([^"]*)"/m);
   return m ? m[1] : null;
 }
 
 /**
- * The matrix deck: every gallery's slides, in component order, under one front matter. `form: on`
+ * The matrix deck: every gallery's slides, in layout order, under one front matter. `form: on`
  * matches the deck-wide default (component-invariants.test.js explains why it is not optional).
  *
  * A gallery's own `header:` is what the real gallery prints on each of its slides, and it names
- * the component. Joining 75 galleries loses their separate front matter, so each slide gets a
- * local `_header` directive carrying it. The rendered `<header>` then names the slide's component
+ * the layout. Joining 75 galleries loses their separate front matter, so each slide gets a
+ * local `_header` directive carrying it. The rendered `<header>` then names the slide's layout
  * exactly — on every page auto-split makes too — with no counting of slides, and no extra class
- * for the engine to mistake for a component (it warns on one).
+ * for the engine to mistake for a layout (it warns on one).
  */
 function buildMatrixDeck(files) {
   const headers = new Map();
@@ -163,8 +163,8 @@ const OVERFLOW_PAGE = (src, clipSel, ignoreSel) => {
  * (a) THREE OR MORE have the same height to within 1 px (a flex row of cards hugs its text, so
  * widths differ: `stats`), or (b) two or more have the same width AND height (a pair of panels:
  * `decision`, `compare-prose`). Per slide it returns the largest group.
- * Scored 2026-10-17 against test/conformance/card-row-corpus.json with the component-level
- * rule in `summarize` (a third of the component's own slides): see the decision note §13.5.
+ * Scored 2026-10-17 against test/conformance/card-row-corpus.json with the layout-level
+ * rule in `summarize` (a third of the layout's own slides): see the decision note §13.5.
  */
 const CARD_ROW_PAGE = () => {
   const paintsBox = (cs) => {
@@ -192,11 +192,11 @@ const CARD_ROW_PAGE = () => {
   return out;
 };
 
-/** A component "has a card row" when at least this share of its own slides trigger. One slide in a
- *  gallery (a diagram's table, a glossary's grid) is not the component's form. */
+/** A layout "has a card row" when at least this share of its own slides trigger. One slide in a
+ *  gallery (a diagram's table, a glossary's grid) is not the layout's form. */
 const CARD_ROW_SHARE = 1 / 3;
 
-/** Per slide, section classes and slide number — to attribute rows to a component. */
+/** Per slide, section classes and slide number — to attribute rows to a layout. */
 const SLIDE_INDEX_PAGE = () => [...document.querySelectorAll('section[data-lattice-slide]')].map((s) => ({
   slide: Number(s.getAttribute('data-lattice-slide')), cls: [...s.classList], header: (s.querySelector(':scope > header')?.textContent || '').trim(),
 }));
@@ -205,14 +205,14 @@ const SLIDE_INDEX_PAGE = () => [...document.querySelectorAll('section[data-latti
 const GENERATED_CLASSES = new Set(['title', 'closing', 'cards-stack']);
 
 /**
- * Which component owns a slide: the gallery named by its `<header>`, unless the slide is one the
+ * Which layout owns a slide: the gallery named by its `<header>`, unless the slide is one the
  * gallery generates. Owned = it carries the host's class, OR it carries none of the GENERATED
  * classes. The second clause exists because a LAYOUT consumes its own class: `columns` and `rows`
  * never reach the rendered `<section class>`, so a class test credited them with zero slides
  * (found by the first nightly run in CI, 2026-10-16).
  * @param {{header: string, cls: string[]}} s one slide from SLIDE_INDEX_PAGE
- * @param {Map<string, string>} headers gallery header text → component name
- * @returns {string | null} the component, or null for a generated or headerless slide
+ * @param {Map<string, string>} headers gallery header text → layout name
+ * @returns {string | null} the layout, or null for a generated or headerless slide
  */
 function ownerOf(s, headers) {
   const host = headers.get(s.header) ?? null;
@@ -262,7 +262,7 @@ async function probeAxe(page, chunk = 40) {
             // The same rule set test/integration/invariants/axe-a11y.test.js runs. Contrast is the
             // PROBE's job. `page-has-heading-one`, `landmark-one-main` and `region` judge a whole
             // PAGE, and a slide is a section of one: a deck's slides lead with h2 by design, so they
-            // would fire on every gallery and say nothing about a component.
+            // would fire on every gallery and say nothing about a layout.
             runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] },
             rules: { 'color-contrast': { enabled: false }, 'page-has-heading-one': { enabled: false }, 'landmark-one-main': { enabled: false }, region: { enabled: false } },
             resultTypes: ['violations'],
@@ -377,9 +377,9 @@ async function runMatrix(opts = {}) {
 
         const index = await page.evaluate(SLIDE_INDEX_PAGE);
         // A gallery also holds slides it GENERATES: a title, a closing, and a `cards-stack` anti-pattern
-        // slide on 73 of 75. Those carry the gallery's header but not the component's own class, so
-        // crediting them to the component would charge it with another component's markup. They are
-        // probed (their findings are counted and printed as `generated`) but never credited to the component.
+        // slide on 73 of 75. Those carry the gallery's header but not the layout's own class, so
+        // crediting them to the layout would charge it with another layout's markup. They are
+        // probed (their findings are counted and printed as `generated`) but never credited to the layout.
         for (const s of index) {
           const owner = ownerOf(s, headers);
           out.index.push({ ...s, slide: s.slide + offset });
@@ -420,7 +420,7 @@ async function runMatrix(opts = {}) {
         }
         offset += index.length;
         timing.pages++;
-        log(`page ${ci + 1}: ${group.length} components, ${index.length} slides`);
+        log(`page ${ci + 1}: ${group.length} layouts, ${index.length} slides`);
       } finally {
         await page.close();
       }
@@ -441,18 +441,18 @@ async function runMatrix(opts = {}) {
 }
 
 /**
- * Fold a matrix run into per-component findings and the card-row trigger's hit and miss rate
+ * Fold a matrix run into per-layout findings and the card-row trigger's hit and miss rate
  * against the hand-labeled corpus (§6.3 rule 6). Pure: takes the report, returns plain data.
  *
  * @param {Awaited<ReturnType<typeof runMatrix>>} r
- * @param {Record<string, boolean>} labels  component → has a card row (test/conformance/card-row-corpus.json)
+ * @param {Record<string, boolean>} labels  layout → has a card row (test/conformance/card-row-corpus.json)
  */
 function summarize(r, labels = {}) {
   const per = new Map(r.files.map((f) => [f.name, {
     name: f.name, slides: 0, overflow: [], cardRowSlides: 0, axe: [], contrast: new Map(), worst: null,
   }]));
   const at = (slide) => per.get(r.slideOwner.get(slide));
-  // Findings on slides a gallery GENERATES (title, closing, anti-pattern) belong to no component, but
+  // Findings on slides a gallery GENERATES (title, closing, anti-pattern) belong to no layout, but
   // they are findings: counted here and printed, never dropped.
   const generated = { overflow: 0, contrast: 0, axe: 0 };
   // A slide with no `<header>` is a harness fault, UNLESS it is one the gallery generates and chose to
@@ -493,24 +493,24 @@ function summarize(r, labels = {}) {
   };
 }
 
-/** The nightly log: timing, then findings by component, then the card-row trigger's rates. */
+/** The nightly log: timing, then findings by layout, then the card-row trigger's rates. */
 function formatReport(r, summary) {
   const t = r.timing;
   const sec = (ms) => (ms == null ? 'skipped' : `${(ms / 1000).toFixed(1)} s`);
   const lines = [
-    '── component conformance, render tier (report-only) ──',
-    `slides ${r.index.length} · components ${r.files.length} · palettes ${t.themes ?? 'not swept'}`,
+    '── layout conformance, render tier (report-only) ──',
+    `slides ${r.index.length} · layouts ${r.files.length} · palettes ${t.themes ?? 'not swept'}`,
     `time   render ${sec(t.renderMs)} · load ${sec(t.loadMs)} · overflow ${sec(t.overflowMs)} · card-row ${sec(t.cardRowMs)} · axe ${sec(t.axeMs)} · palette sweep ${sec(t.sweepMs)}`,
   ];
-  lines.push(`slides: ${r.index.length - r.generated} component slides + ${r.generated} generated (title, closing, anti-pattern; probed, credited to no component)`);
+  lines.push(`slides: ${r.index.length - r.generated} layout slides + ${r.generated} generated (title, closing, anti-pattern; probed, credited to no layout)`);
   const unapplied = (r.swept?.palettes || []).filter((p) => !p.applied).map((p) => p.theme);
   if (unapplied.length) lines.push(`WARNING: the palette swap did not take for ${unapplied.join(', ')}`);
   if (summary.axeUnplaced?.length) lines.push(`axe: ${summary.axeUnplaced.length} violation(s) outside any slide: ${[...new Set(summary.axeUnplaced.map((v) => v.id))].join(', ')}`);
   if (summary.unowned.length) lines.push(`WARNING: ${summary.unowned.length} slide(s) with no gallery header`);
   const g = summary.generated;
-  if (g && (g.overflow || g.contrast || g.axe)) lines.push(`findings on generated slides (credited to no component): overflow ${g.overflow} · contrast ${g.contrast} run-palette(s) · axe ${g.axe}`);
+  if (g && (g.overflow || g.contrast || g.axe)) lines.push(`findings on generated slides (credited to no layout): overflow ${g.overflow} · contrast ${g.contrast} run-palette(s) · axe ${g.axe}`);
   const flagged = summary.components.filter((c) => c.overflow.length || c.axe.length || c.contrast.size);
-  lines.push(`findings in ${flagged.length} of ${summary.components.length} components:`);
+  lines.push(`findings in ${flagged.length} of ${summary.components.length} layouts:`);
   for (const c of flagged) {
     const bits = [];
     if (c.overflow.length) bits.push(`overflow on ${c.overflow.length} slide(s)`);
@@ -526,10 +526,10 @@ function formatReport(r, summary) {
   return lines.join('\n');
 }
 
-// ── the component matrix (engineering/decisions/2026-11-29-check-the-seam.md §5, §6 C1–C2) ─────
+// ── the layout matrix (engineering/decisions/2026-11-29-check-the-seam.md §5, §6 C1–C2) ─────
 //
 // The galleries above are the CORPUS the nightly probes; the matrix is the CATALOG: one cell per
-// component × variant (its manifest `sample`, bare and under each declared variant: 80 base forms +
+// layout × variant (its manifest `sample`, bare and under each declared variant: 80 base forms +
 // 260 variants = 340 cells), rendered under a few worst-case PROFILES of the deck settings that
 // change geometry (tools/lib/matrix-settings.js), at each size family. One deck per profile × size:
 // cell i is slide i, and an auto-split page keeps its cell's number (`data-lattice-slide="i.k"`).
@@ -539,8 +539,8 @@ const SETTINGS_REACH = path.join(ROOT, 'test', 'conformance', 'matrix-reach.json
 const PAGE_BASELINE = path.join(ROOT, 'test', 'conformance', 'matrix-pages.json');
 
 /**
- * Every cell: `{ id, component, variant, cls, body }`, in catalog order. `id` is the component, or
- * `component variant`. A component with no `sample` has no cell, and is returned in `missing`.
+ * Every cell: `{ id, layout, variant, cls, body }`, in catalog order. `id` is the layout, or
+ * `component variant`. A layout with no `sample` has no cell, and is returned in `missing`.
  * @param {string[]|null} [only]
  */
 function matrixCells(only = null) {
@@ -561,8 +561,8 @@ function matrixCells(only = null) {
 }
 
 /**
- * Any deck's slides as cells (`--cells-from=<deck.md>`; `--cells=galleries` for every component's
- * generated gallery): each slide that names a class is a cell, its first class token the component.
+ * Any deck's slides as cells (`--cells-from=<deck.md>`; `--cells=galleries` for every layout's
+ * generated gallery): each slide that names a class is a cell, its first class token the layout.
  * This is how a recorded escape is replayed as a cell on its pre-fix commit (#2059's ledger slide,
  * #3131's roadmap gallery at portrait), and the seed of the deck corpus C4 keeps (§6 C4).
  * @param {string} file
@@ -591,7 +591,7 @@ function deckCells(file) {
   return cells;
 }
 
-/** Every component gallery's slides as cells, the generated title, closing and anti-pattern slides left out. */
+/** Every layout gallery's slides as cells, the generated title, closing and anti-pattern slides left out. */
 function galleryCells(only = null) {
   return galleryFiles(only).flatMap((g) => deckCells(g.file).filter((c) => c.component === g.name || !GENERATED_CLASSES.has(c.component)));
 }
@@ -994,7 +994,7 @@ function judgeValue(cls, verdicts) {
 /**
  * C1's proof: render every value of every classified register ALONE on the 340 reference cells and
  * compare each cell with the reference render. Returns, per value, its class, what its render did,
- * whether that holds, and the components it reaches (any cell not `same`). Movers and max-room are
+ * whether that holds, and the layouts it reaches (any cell not `same`). Movers and max-room are
  * also probed against max-room and at every size family, which is what prunes the profiles.
  *
  * @param {{ sizes?: string[], only?: string[]|null, jobs?: number, keys?: string[]|null, log?: (s: string) => void }} [opts]
@@ -1009,7 +1009,7 @@ async function probeSettings(opts = {}) {
   // The probes: every non-default value alone at the wide family (the classification); and, at
   // every family, max-room, the second reference theme and each mover (the reach). Each mover is
   // also rendered ON max-room and compared with max-room (owner, 2026-11-30, event 0f006eff): its
-  // max-room profile then runs only the components it changes there (`planMatrix`).
+  // max-room profile then runs only the layouts it changes there (`planMatrix`).
   const room = ms.maxRoom();
   const jobsList = [];
   for (const fam of families) {
@@ -1263,7 +1263,7 @@ function formatSeamCells(r) {
 
 // ── the capacity profile: content at the budget, and one past it (§6 C1) ───────────────────────
 //
-// The content-length axis no settings profile has. For each component with a count budget
+// The content-length axis no settings profile has. For each layout with a count budget
 // (`venueCapacity.byWords`), its OWN sample items are repeated to N, so the cell carries the shape an
 // author writes (the meta line #2059's cap squeezed included), not a synthetic row. N is where
 // `lint:deck` stops being silent at that venue: the limit is the largest count lint passes, and
@@ -1326,8 +1326,8 @@ function lintSpeaks(cls, body, venue) {
 }
 
 /**
- * The capacity cells: per count-budgeted component × variant × venue, the content at lint's limit
- * and at limit + 1, as cells with a `slide` body. `skipped` names every budgeted component the
+ * The capacity cells: per count-budgeted layout × variant × venue, the content at lint's limit
+ * and at limit + 1, as cells with a `slide` body. `skipped` names every budgeted layout the
  * profile cannot build, and why (no repeatable items; lint never flags it below CAPACITY_MAX).
  * @param {string[]|null} [only]
  */
@@ -1568,14 +1568,14 @@ function readReach() {
 }
 
 /**
- * Profile A, pruned (§6 C1): per family, the components each profile renders. The reference runs every
- * cell; the second theme and max-room run the components their probe reached; a mover on the
+ * Profile A, pruned (§6 C1): per family, the layouts each profile renders. The reference runs every
+ * cell; the second theme and max-room run the layouts their probe reached; a mover on the
  * reference runs what it reached against the reference, and on max-room what it reached against
- * max-room itself (a component the mover leaves as max-room has it, and max-room leaves as the
+ * max-room itself (a layout the mover leaves as max-room has it, and max-room leaves as the
  * reference has it, renders as on the reference). The capacity profile runs at
  * the wide family, where `venueCapacity` is measured.
  *
- * @returns {{buckets: {profile: string, family: string, fm: object, components: string[]|null, cells: number}[], totals: object}}
+ * @returns {{buckets: {profile: string, family: string, fm: object, layouts: string[]|null, cells: number}[], totals: object}}
  */
 function planMatrix(reachRecord, { only = null } = {}) {
   const ms = require('./lib/matrix-settings');
@@ -1585,7 +1585,7 @@ function planMatrix(reachRecord, { only = null } = {}) {
   const count = (comps) => (comps == null ? cells.length : comps.reduce((n, k) => n + (perLayout.get(k) || 0), 0));
   const buckets = [];
   const unpruned = [];
-  // A record written from other inputs prunes nothing: the components may reach new settings now.
+  // A record written from other inputs prunes nothing: the layouts may reach new settings now.
   const digest = matrixInputsDigest();
   const stale = Boolean(reachRecord && reachRecord.inputs !== digest);
   for (const fam of Object.keys(ms.SIZE_FAMILIES)) {
@@ -1605,7 +1605,7 @@ function planMatrix(reachRecord, { only = null } = {}) {
       if (n) buckets.push({ profile: p.id, family: fam, fm: p.fm, components: comps, cells: n });
     }
   }
-  // The component galleries, at the reference, at every family: the corpus that caught #3131, which
+  // The layout galleries, at the reference, at every family: the corpus that caught #3131, which
   // the manifest samples alone miss (a roadmap sample splits cleanly where its gallery clipped).
   const gal = galleryCells(only).length;
   if (gal) for (const fam of Object.keys(ms.SIZE_FAMILIES)) buckets.push({ profile: 'galleries', family: fam, fm: {}, components: null, cells: gal, source: 'galleries' });
@@ -1617,7 +1617,7 @@ function planMatrix(reachRecord, { only = null } = {}) {
 /** The plan, for a person: totals, then cells per profile across the four families. */
 function formatPlan(plan, cap) {
   const t = plan.totals;
-  const lines = [`── component matrix, profile A pruned: ${t.pruned} cells in ${t.decks} decks (unpruned ${t.unpruned}: ${t.profiles} profiles × ${t.families} families × ${t.cellsPerProfile} cells) ──`];
+  const lines = [`── layout matrix, profile A pruned: ${t.pruned} cells in ${t.decks} decks (unpruned ${t.unpruned}: ${t.profiles} profiles × ${t.families} families × ${t.cellsPerProfile} cells) ──`];
   if (cap) lines.push(`capacity profile: ${cap.cells.length} cells (limit and limit + 1, 4 venues, wide) · skipped ${cap.skipped.length}`);
   const fams = ['wide', 'square', 'tall', 'strip'];
   const rows = new Map();
@@ -1699,7 +1699,7 @@ function formatRun(r) {
   const rows = last.results.flatMap((b) => b.rows.map((x) => ({ ...x, bucket: `${b.profile}@${b.family}` })));
   const fails = rows.filter((x) => x.verdict === 'fail');
   const flags = rows.filter((x) => x.verdict === 'flag');
-  const lines = [`── component matrix run: ${rows.length} cells in ${last.results.length} decks, ${r.runs.length} run(s), last ${(last.ms / 1000).toFixed(0)} s ──`];
+  const lines = [`── layout matrix run: ${rows.length} cells in ${last.results.length} decks, ${r.runs.length} run(s), last ${(last.ms / 1000).toFixed(0)} s ──`];
   lines.push(`pass ${rows.length - fails.length - flags.length} · flag ${flags.length} · fail ${fails.length} · unstable ${r.unstable.length}`);
   for (const b of last.results) {
     const t = b.timing;
@@ -1767,7 +1767,7 @@ function cellCount(report) {
  */
 function formatNewFailures(found, { cells, scope, head, parent, max = 40 }) {
   const what = `${cells} cells, ${scope} scope, ${head} compared with ${parent}`;
-  if (!found.length) return `### Component matrix: no new failures\n\n${what}.\n`;
+  if (!found.length) return `### Layout matrix: no new failures\n\n${what}.\n`;
   // A markdown table cell: backslashes first, so an escape in the text cannot undo the pipe's.
   const esc = (t) => String(t).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/[\r\n]+/g, ' ');
   const byCell = new Map();
@@ -1783,7 +1783,7 @@ function formatNewFailures(found, { cells, scope, head, parent, max = 40 }) {
   const more = groups.length > max ? `\n${groups.length - max} more cells in the job's artifact.\n` : '';
   const n = groups.length;
   return [
-    `### Component matrix: ${n} cell${n === 1 ? '' : 's'} newly failing`,
+    `### Layout matrix: ${n} cell${n === 1 ? '' : 's'} newly failing`,
     '',
     `${what}. ${found.length} cell × profile × size result${found.length === 1 ? '' : 's'}. A cell is new when it fails here and passed, flagged or did not exist in the comparison. Report-only: nothing is blocked.`,
     '',
@@ -1858,7 +1858,7 @@ async function matrixMain(mode, { only, arg, list }) {
 
 /** The settings probe, for a person: contradictions first, then one line per key. */
 function formatSettings(r) {
-  const lines = [`── component matrix: every setting value alone, ${r.cells} cells, ${r.renders} renders, ${(r.ms / 1000).toFixed(0)} s ──`];
+  const lines = [`── layout matrix: every setting value alone, ${r.cells} cells, ${r.renders} renders, ${(r.ms / 1000).toFixed(0)} s ──`];
   const bad = r.values.filter((v) => !v.holds);
   lines.push(`${r.values.length} values · ${r.values.length - bad.length} hold their class · ${bad.length} contradicted`);
   for (const v of bad) lines.push(`  ✗ ${v.key}=${v.value} is ${v.class} but ${v.behaves} (moved ${v.moved}, grew ${v.grew}, overflowed ${v.overflowed}): ${v.counterExamples.slice(0, 2).join('; ')}`);
@@ -1883,7 +1883,7 @@ if (require.main === module) {
     const head = JSON.parse(fs.readFileSync(arg('delta'), 'utf8'));
     const against = arg('against');
     if (!against || !fs.existsSync(against)) {
-      process.stdout.write(`### Component matrix: no comparison\n\nThere is no finished render to compare with, so no cell can be called new. ${cellCount(head)} cells ran at the head.\n`);
+      process.stdout.write(`### Layout matrix: no comparison\n\nThere is no finished render to compare with, so no cell can be called new. ${cellCount(head)} cells ran at the head.\n`);
     } else {
       const found = newFailures(head, JSON.parse(fs.readFileSync(against, 'utf8')));
       process.stdout.write(formatNewFailures(found, { cells: cellCount(head), scope: arg('scope-name') || 'a', head: arg('head-sha') || 'the head', parent: arg('parent-sha') || '' }));
@@ -1899,7 +1899,7 @@ if (require.main === module) {
       if (names === null) { process.stdout.write(`conformance-render: cannot diff against ${base}; nothing run.\n`); process.exit(0); }
       const known = new Set(galleryFiles().map((f) => f.name));
       only = names.filter((n) => known.has(n));
-      if (!only.length) { process.stdout.write('conformance-render: no component changed; nothing to render.\n'); process.exit(0); }
+      if (!only.length) { process.stdout.write('conformance-render: no layout changed; nothing to render.\n'); process.exit(0); }
       themes = themes || PR_THEMES;
       process.stdout.write(`conformance-render: changed ${only.join(', ')} against ${base}; palettes ${themes.join(', ')}\n`);
     }

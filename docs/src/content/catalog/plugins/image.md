@@ -59,7 +59,7 @@ examples:
       `@image{sample:photo-pano.jpg, description="A panorama of the lake", meridian}`
   - key: tone
     label: A tone in the deck's colors
-    caption: Duotone recolors the picture in the theme's own ink, inside a single keyline.
+    caption: Duotone recolors the picture in the palette's own ink, inside a single keyline.
     sample: |
       <!-- @meta{content} -->
 

@@ -140,18 +140,18 @@ whether to install it. Slice E finalizes it.
 
 - **Write a deck as a text file and get a boardroom-ready PDF.** Plain Markdown
   in, a finished deck out, with no manual layout work.
-- **More than sixty slide components**, from title and verdict grids to gantt
-  charts, roadmaps, KaTeX proofs and statute stacks. The component reference
+- **More than sixty slide layouts**, from title and verdict grids to gantt
+  charts, roadmaps, KaTeX proofs and statute stacks. The layout reference
   shows every one.
 - **Fourteen palettes, one switch.** Every layout takes its colors from the
-  palette, so changing the theme never breaks a slide.
+  palette, so changing the palette never breaks a slide.
 - **Every format from one source:** PDF, PPTX, ODP, PNG sets and HTML, with
   editable text in the PowerPoint and LibreOffice exports.
 - **Diagrams and math built in:** all 25 Mermaid diagram types and KaTeX,
   rendered at export time.
 - **Accessible by default:** decks pass WCAG AA contrast.
 - **Built for AI agents too:** the agent kit gives an LLM the authoring
-  contract and the component catalog.
+  contract and the layout catalog.
 - **Install:** `npm i -g @laticent/lattice`, then `lattice deck.md deck.pdf`.
 
 Each claim gets checked against the shipped package in slice E, and the

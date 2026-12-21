@@ -4,7 +4,7 @@ summary: >
   The two universal editorial blocks — the Key Insight panel and the below-note — attached by
   SELECTOR SHAPE: `section > blockquote` and `section > .cell-stage > blockquote`, guarded by a
   hand-written `:not()` chain that a unit test parsed back out of the CSS. Two exact DOM paths and
-  a hand list, so any component whose transform introduced a wrapper silently lost the block while
+  a hand list, so any layout whose transform introduced a wrapper silently lost the block while
   the manifest went on advertising it. Measured across all 61 layouts: EIGHT were wrong —
   compare-code, image, scene and split-panel SWALLOWED the blockquote into a sub-container where it
   rendered as unstyled body text; contact, wifi and video DROPPED it outright when they rebuilt
@@ -14,9 +14,9 @@ summary: >
   separator between two different kinds of block smaller than the separator between peers. Fixed by
   giving the beats a HOST: one `.cell-coda` Cell, harvested by a kernel that runs FIRST in the
   registry (before any rebuilder can swallow or delete them), docked by the section's declared
-  outer STRUCTURE rather than by component name — measured in Chromium, only three shapes occur
+  outer STRUCTURE rather than by layout name — measured in Chromium, only three shapes occur
   across the catalog — and carrying one `--coda-step` of its own. Exclusions become `coda.claims` in the
-  component manifest, so the published contract and the render read one predicate and the CSS
+  layout manifest, so the published contract and the render read one predicate and the CSS
   `:not()` chain (and the test that parsed it) are gone. 49 of the 51 coda-hosting layouts land on
   exactly the step; the two that do not are compositions whose own centering supplies the difference.
 ---
@@ -36,9 +36,9 @@ rebuilder), #20 (padding, not margin) all apply as written.
 ## 1. The report, and what it turned out to be
 
 The report was about spacing: *"there seems to be an issue with the gap between key insight box and
-certain components like code and code compare."* Rendering the corpus found the gap complaint was
+certain layouts like code and code compare."* Rendering the corpus found the gap complaint was
 real and universal, and that it was sitting on top of a much larger correctness defect on the two
-components named.
+layouts named.
 
 `code` measures a correct 8px step — the same as every other stage-hosted layout. What makes it
 read badly is that both sides are PAINTED: a filled code panel 8px above a filled insight panel.
@@ -47,8 +47,8 @@ where it prints as unstyled body text under the right-hand code block — no pan
 even full width.
 
 So the question behind the report was the right one to answer instead: *the way we support these
-blocks should be determined by the kind of structure a component uses — our universal stuff should
-support the structures, not the components.*
+blocks should be determined by the kind of structure a layout uses — our universal stuff should
+support the structures, not the layouts.*
 
 ## 2. Why selector-shape attachment fails, measured
 
@@ -65,7 +65,7 @@ it to), and each arm carried its own `:not()` chain. `KEY_INSIGHT_EXCLUDED` in
 them in step. below-note was better off — it had a real kernel — but it ran LAST, after every
 structural transform, and matched only a direct child.
 
-Rendering one probe slide per component through the real emulator and measuring in real Chromium:
+Rendering one probe slide per layout through the real emulator and measuring in real Chromium:
 
 | what happened | layouts | how |
 |---|---|---|
@@ -79,7 +79,7 @@ offered the register. The author applied it and got silence — the failure #165
 still open because #1651 fixed the contract and not the attachment.
 
 The below-note half told the same story from the other end. Of 11 canvas layouts, ZERO were
-wrapped: seven silently became the component's own `.chart-caption` (a different treatment than the
+wrapped: seven silently became the layout's own `.chart-caption` (a different treatment than the
 one advertised), and the same three dropped it.
 
 ## 3. The rhythm defect, separately
@@ -101,7 +101,7 @@ base.modifiers.css is now six single-arm rules with no `:not()` chain, and the C
 test is deleted because there is nothing left to parse.
 
 **Running first.** The kernel is the FIRST entry in the transformer registry. This is not an
-optimization: for the three components that delete the node there is nothing left to re-parent by
+optimization: for the three layouts that delete the node there is nothing left to re-parent by
 the time a last-running pass could look. Every rebuilder that re-slices a section body now peels
 the cell the same way it already peeled a trailing `<footer>` — one shared `peelCoda`, called from
 six places rather than six ideas of what the tail contains (HARD RULE #15).
@@ -118,8 +118,8 @@ which claim both beats and therefore host none — were silently defaulted to `c
 measured at all. Measured, they are `grid` and `row`. The declarations were inert today (a
 layout that hosts no coda docks nothing), but the schema defines `dock` as the section's outer
 structure, so they were a latent lie of exactly the kind `coda.claims` exists to end. Corrected;
-the numbers above are now the measurement. So the CSS has one arm each and names no component; a layout declares its
-shape once as `coda.dock`, and `column` is the default, so a new component declares nothing. The
+the numbers above are now the measurement. So the CSS has one arm each and names no layout; a layout declares its
+shape once as `coda.dock`, and `column` is the default, so a new layout declares nothing. The
 row arm also zeroes `row-gap`, which corrects an accident rather than a choice: a row layout's
 `gap` is a COLUMN GUTTER, and the shorthand sets both axes, so the moment the row wraps a 64px
 (premise) / 48px (video) gutter nobody meant vertically reappears above the band.
@@ -130,7 +130,7 @@ on it: a host that puts a gap before its last child declares `--coda-host-gap` b
 sets (the stage, diagram's re-tuned stage, scene's two stacked compositions). `padding`, never
 `margin` — HARD RULE #20, and the band paints no surface, so the padding adds no box.
 
-**Declared claims.** `coda.claims` in the component manifest replaces both exclusion lists. It
+**Declared claims.** `coda.claims` in the layout manifest replaces both exclusion lists. It
 carries two reasons, and the second was not previously expressible at all:
 
 - **USED** — the layout renders that element as its own anatomy (quote's quotation, math's display
@@ -194,7 +194,7 @@ defect than the one this change fixes. A slide with no trailing beat must lay ou
 did before this change, and it does.
 
 Two consequences worth knowing. The step's cost is bounded to slides that actually carry a
-beat — it is never paid for absent content. And a component that never hosts a coda pays
+beat — it is never paid for absent content. And a layout that never hosts a coda pays
 nothing at all for its existence, which is what makes the opt-out default honest rather than
 merely convenient.
 
@@ -229,8 +229,8 @@ to test decks, over budget, trimmed in place.
 The first cut put the cell at the end of the stage body. That was wrong, and the way it
 was wrong is worth recording because it looked right in every test.
 
-Inside `.cell-stage` the cell is a flex item of the COMPONENT's own column, so it
-inherits whatever vertical alignment the component (or the author) set. The frame's
+Inside `.cell-stage` the cell is a flex item of the LAYOUT's own column, so it
+inherits whatever vertical alignment the layout (or the author) set. The frame's
 editorial band therefore MOVED when an author wrote a base alignment modifier. Measured
 in Chromium, distance from the band's bottom edge to the stage floor:
 
@@ -243,17 +243,17 @@ in Chromium, distance from the band's bottom edge to the stage floor:
 
 `list` and `cards-grid` show nothing because their bodies GROW to fill the stage, so
 there is no slack for the alignment to distribute. That is exactly why the defect read
-as a per-component quirk — "why do these two components look different?" — rather than
+as a per-layout quirk — "why do these two layouts look different?" — rather than
 as the frame-level leak it is.
 
 **The fix is the peel, not a nudge.** The frame already peels a trailing Marp `<footer>`
 out of the body before wrapping the rest in `.cell-stage`, because the footer belongs to
-the section, not the component. The coda is the same kind of thing, so it is peeled at
+the section, not the layout. The coda is the same kind of thing, so it is peeled at
 the same site, by the same `peelCoda` the rebuilders already use (HARD RULE #15), on both
 arms. `.cell-stage` is `flex: 1 1 auto` and `.cell-coda` is `flex: 0 0 auto`, so the
 stage absorbs the slack and the band sits at content height above the footer. No
-`position`, no `margin` (HARD RULE #20), and no component CSS touched — which was the
-constraint: the component keeps aligning exactly as designed, and the frame stops
+`position`, no `margin` (HARD RULE #20), and no layout CSS touched — which was the
+constraint: the layout keeps aligning exactly as designed, and the frame stops
 borrowing its alignment.
 
 After: every layout × every alignment modifier reports the band 0px from the floor.
@@ -348,15 +348,15 @@ base variant's band measures 1152px rather than the 523px a main-axis basis gave
 half did not survive — see above. That is insurance, not a defense of the axis, and the axis remains the open
 question this note flagged from the start.
 
-**And I mistook a design for a defect.** `diagram` had carried a per-component
+**And I mistook a design for a defect.** `diagram` had carried a per-layout
 `align-self: stretch` since the cell landed; sweeping the corpus found `title`, `closing` and
 `divider` with narrow bands too, so I made stretch the cell's default and deleted diagram's rule.
 That was wrong, and a second checker caught it: those three layouts keep a CAPPED, CENTERED
 measure by design, and a global stretch turned `closing`'s centered pill into a full-width band
 with its text optically off-center (251.59px centered → 1152px at left 64). I had reasoned from
 this file's own phrase "a full-width band beneath the body" to "not full width is a defect",
-without rendering the three slides. Reverted; diagram's per-component rule is back, with a comment
-saying why it stays per-component.
+without rendering the three slides. Reverted; diagram's per-layout rule is back, with a comment
+saying why it stays per-layout.
 
 The same error had a twin I found only when a checker made me render the slides: I had also
 added `justify-self: stretch` to the grid arm, on the theory that spanning every track decides the
@@ -371,7 +371,7 @@ and `scene` keep a capped or composition-matched measure, and none of them is a 
 `build:check`, and an overflow ratchet identical to baseline — while the export lost content. Every
 one of those gates was measuring something real; none of them was measuring this.
 
-**A component cannot yet DECLINE the coda, and three classes need to (#1892).** `coda.claims`
+**A layout cannot yet DECLINE the coda, and three classes need to (#1892).** `coda.claims`
 names a trailing ELEMENT a layout keeps for its own anatomy, which is the right shape for "this
 element is mine" and the wrong shape for "no beat belongs on this slide at all". Three cases prove
 the gap. The anchor bucket (`title`, `closing`, `divider`) hosts the band INSIDE its centered
@@ -381,5 +381,5 @@ rendered in a track beside the equation. And the 13-layout `chart-frame canvas` 
 band 301px off the floor, which is a different contract from the one the rest of the catalog keeps.
 Measured: 21 of 51 coda-hosting layouts put the band more than 60px off the floor; none overlaps
 another cell, so this is compositional fit rather than correctness. Deciding it needs a look at each
-component, not a rule applied by bucket — `image`, `scene` and `video` share a bucket and want
+layout, not a rule applied by bucket — `image`, `scene` and `video` share a bucket and want
 different answers.

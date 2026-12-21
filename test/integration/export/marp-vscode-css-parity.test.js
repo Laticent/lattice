@@ -16,7 +16,7 @@
  *
  * Both hand-offs are covered: the copy-and-go kit (dist/lattice-vscode-min.css) and an Export-to-Marp bundle, whose themes pass
  * through `marpScopableCss` first (dist/lattice-vscode-bundle-min.css, shipped as `lattice-vscode.css`). The decks: the kit's
- * Sample-Deck (cuoio, and cuoio-dark, a palette that `@import`s another), and the layout gallery (every component, mustard, 4K:
+ * Sample-Deck (cuoio, and cuoio-dark, a palette that `@import`s another), and the layout gallery (every layout, mustard, 4K:
  * also proves the stubs keep a deck's own `size:`).
  *
  * EVERY BUNDLED MARP. A user's preview runs the marp-core (and marpit) THEIR Marp for VS Code bundles, and Marp's own rules differ

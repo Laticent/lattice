@@ -313,7 +313,7 @@ Horizontal row of ordered step cards, each with a full description body (the `ve
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `split-panel` — phase label + heading on the left, steps on the right
 - `roadmap` — phased grid across multiple workstreams

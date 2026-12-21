@@ -3,9 +3,9 @@
  *
  * The CLI `bin` is an esbuild bundle in `dist/`, where `__dirname` is `dist/`, not
  * `lib/layouts/`. A loader that defaulted to `__dirname` walked `dist/`, read
- * `dist/styles/manifest.json` (the CSS-module index) as a component manifest and threw
+ * `dist/styles/manifest.json` (the CSS-module index) as a layout manifest and threw
  * (followup 2779-p3). Had that file sat anywhere else, the same walk would have found no
- * components at all and lint every class against an empty catalog, with no error.
+ * layouts at all and lint every class against an empty catalog, with no error.
  *
  * The installed-package integration test catches the crash, but nothing a CLI prints
  * shows a silently empty catalog: every class only the manifests know is also in the
@@ -30,7 +30,7 @@ test('a bundled loadAll() reads lib/layouts/ from the package root, not dist/', 
   fs.symlinkSync(path.join(ROOT, 'lib'), path.join(pkg, 'lib'), 'dir');
   // The bundle keeps npm packages external, as the CLI build does, so it resolves them here.
   fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(pkg, 'node_modules'), 'dir');
-  // The decoy: the shape tools/build-css.js writes, which is not a component manifest.
+  // The decoy: the shape tools/build-css.js writes, which is not a layout manifest.
   fs.mkdirSync(path.join(pkg, 'dist', 'styles'), { recursive: true });
   fs.writeFileSync(path.join(pkg, 'dist', 'styles', 'manifest.json'), JSON.stringify({ modules: {} }));
 
@@ -48,5 +48,5 @@ test('a bundled loadAll() reads lib/layouts/ from the package root, not dist/', 
   const expected = require(path.join(ROOT, 'lib', 'layouts')).loadAll().map((m) => m.name);
   const bundled = require(out).loadAll().map((m) => m.name);
   assert.ok(expected.length > 0, 'the source catalog is empty, so this test proves nothing');
-  assert.deepEqual(bundled, expected, 'the bundled loader did not find the same components as the source');
+  assert.deepEqual(bundled, expected, 'the bundled loader did not find the same layouts as the source');
 });

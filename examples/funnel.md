@@ -10,7 +10,7 @@ header: "Lattice · funnel"
 
 # Watch where the flow leaks.
 
-`New component · evidence · canvas · series`
+`New layout · evidence · canvas · series`
 
 The pipeline slide for any narrowing flow — a sales or conversion funnel, a hiring pipeline, a grant or donor pipeline. Band width tracks each stage's value; the stage-to-stage conversion rate prints in the gaps, so the leak is the read.
 

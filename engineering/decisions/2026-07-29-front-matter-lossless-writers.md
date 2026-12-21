@@ -176,7 +176,7 @@ comment was rewritten rather than the code.
   in `front-matter.test.ts` pin the *writer* across every deck-scope key (they do not
   fail when a call site regresses — that is what the shell tests and the source scan
   are for). The four new `studio.controls.test.tsx` cases drive the real Size, deck
-  theme, Header and Section-rail controls on a deck that has something to lose — the
+  palette, Header and Section-rail controls on a deck that has something to lose — the
   gap that made #1254's original control test vacuous was that it drove a deck with
   *no* front matter, the one input where a rebuild destroys nothing. A source scan
   asserts no `setFrontMatter(` remains anywhere in `docs/src`.
@@ -192,6 +192,6 @@ comment was rewritten rather than the code.
   the preview.
 
   **UNVERIFIED on the real surface, and stated rather than glossed:** only four controls
-  were driven end-to-end (Header here; Size, deck theme and Section rail in jsdom). The
+  were driven end-to-end (Header here; Size, deck palette and Section rail in jsdom). The
   other 20 call sites are covered by the source scan plus the writer's own tests — they are
   literally the same one-line call, but "same shape" is an argument, not an observation.

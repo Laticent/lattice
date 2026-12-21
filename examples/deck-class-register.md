@@ -36,14 +36,14 @@ slide, and by then that is gone.
 
 ## The three spellings of `class:` are not interchangeable.
 
-| Spelling | Scope | A slide's own `_class:` | May name a component |
+| Spelling | Scope | A slide's own `_class:` | May name a layout |
 | ------------------------ | ---------------------- | ------------------------ | -------------------- |
 | `class:` in front matter | the whole deck         | composes — appended over | no                   |
 | `<!-- class: … -->`      | here to the next one   | replaces it              | yes                  |
 | `<!-- _class: … -->`     | this slide             | —                        | yes                  |
 
 _Front matter is appended to every slide, including one naming its own layout —
-which is what makes `class: no-note` useful, and why a component there would
+which is what makes `class: no-note` useful, and why a layout there would
 collide rather than compose._
 
 ---
@@ -72,7 +72,7 @@ What changed is only which DECK-WIDE register owns the axis when two claim it:
 ```mermaid
 flowchart TB
   A["front matter class:"] --> F{"admitted?"}
-  F -->|"no"| X["a component name, or a color token
+  F -->|"no"| X["a layout name, or a color token
   superseded by color-mode: — the linter says so"]
   F -->|"yes"| S["stamped on every slide"]
   subgraph add["downstream, every kernel only ADDS"]
@@ -91,7 +91,7 @@ flowchart TB
 
 ## This slide is a diagram because the one before it said so.
 
-`<!-- class: … -->` may name a component: a slide's own `_class:` replaces it
+`<!-- class: … -->` may name a layout: a slide's own `_class:` replaces it
 wholesale, so it can never leave two layouts on one section.
 
 ```mermaid

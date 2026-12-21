@@ -33,13 +33,13 @@ describe('split.onlyVariant: only a closing index splits', () => {
   });
 
   test('a closing index with a list splits into a cover and its rows', () => {
-    const s = sectionOf('closing silent index', `## See also.\n\n\`Related components\`\n\n${ROWS}`);
+    const s = sectionOf('closing silent index', `## See also.\n\n\`Related layouts\`\n\n${ROWS}`);
     const parts = carouselize(s.openTag, s.inner, recipe, 1, 'closing');
     assert.ok(Array.isArray(parts) && parts.length >= 2, `expected a split, got ${parts && parts.length}`);
   });
 
   test('a closing with the same list but no `index` class stays whole', () => {
-    const s = sectionOf('closing silent', `## See also.\n\n\`Related components\`\n\n${ROWS}`);
+    const s = sectionOf('closing silent', `## See also.\n\n\`Related layouts\`\n\n${ROWS}`);
     assert.equal(carouselize(s.openTag, s.inner, recipe, 1, 'closing'), null);
   });
 

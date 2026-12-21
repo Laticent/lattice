@@ -6,7 +6,7 @@
  * PDF rasterizer draws it through gray. But only the BOTTOM layer may end on the
  * SOLID canvas. A layer painted above it that ends solid paints the slide color over
  * everything below it. `halo`'s vignette and `nimbus`'s four blooms all did, so the
- * committed examples/finish-backdrops.pdf showed a blank white slide with a gray rim
+ * committed examples/finish-showcase.pdf showed a blank white slide with a gray rim
  * on both, and no gate saw it (2026-09-23-portable-packages.md §1).
  *
  * So this walks every shipped preset and asserts, on the export face:

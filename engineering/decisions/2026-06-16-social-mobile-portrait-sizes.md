@@ -117,7 +117,7 @@ same deck-wide CSS for non-landscape decks:
 3. **Grid-layout reflow** — ✅ **landed** for the data-dense grids. Each render
    path now stamps a deck-wide `data-orientation` (portrait|square) on the
    `<section>` (engine `lib/engine/slides.js`, fed by `index.js` via
-   `orientationFor`; runtime per-section from live aspect), and component CSS
+   `orientationFor`; runtime per-section from live aspect), and layout CSS
    keys reflow rules off it:
    - `kpi` — every variant (briefing/ops/spotlight/trajectory) switches its
      metric grid to a centred flex column, linearising all variants in one rule.
@@ -133,13 +133,13 @@ same deck-wide CSS for non-landscape decks:
    - **Deferred:** `redline` (the side-by-side before/after diff is semantically
      load-bearing — stacking would obscure it) stays landscape-composed.
 
-   **Why per-component CSS, not the Form manifest.** The Form engine is at the
+   **Why per-layout CSS, not the Form manifest.** The Form engine is at the
    *light* coupling rung (`2026-06-16-form-manifest-medium-independent-contract.md`):
    it owns chrome/`stage`/`z`-plane composition, and `section-as-grid` is retired
    (`2026-06-16-retire-section-as-grid.md`) — content bodies are direct children
-   of `section`, laid out by component CSS. The Frame governs the arrangement of
-   *cells*, not a component's *internal* content grid, so even at full manifest
-   coupling the kpi metric grid would still be component CSS. Manifest-driven
+   of `section`, laid out by layout CSS. The Frame governs the arrangement of
+   *cells*, not a layout's *internal* content grid, so even at full manifest
+   coupling the kpi metric grid would still be layout CSS. Manifest-driven
    reflow remains the deferred north star for a spatial renderer, not this work.
 
 Each format ships a demo deck (`examples/social-<name>.md` + committed PDF) and
@@ -156,7 +156,7 @@ reflow ships `examples/social-grid.md`.
 | `lib/runtime/index.js` | Same stamp per section (preview parity) |
 | `lib/base/base.tokens.css` | Route `--fs-*` / `--sp-*` through `var(--canvas-scale,1)` |
 | `lib/base/base.elements.css` | Portrait/square vertical-fill `section` rules |
-| Component CSS (kpi, comparison, split, charts) | Per-layout portrait reflow (phase 3) |
+| Layout CSS (kpi, comparison, split, charts) | Per-layout portrait reflow (phase 3) |
 | Tests | `@size` parse + geometry for new names; portrait page-count fixture |
 | `examples/` | `social-square|portrait|story|mobile.md` (+ PDFs) |
 | Docs | `engineering/pipeline.md`, `lib/base/base.docs.md`, `CHANGELOG` |

@@ -3,16 +3,16 @@ origin: 3893
 priority: P3
 recorded: 2026-12-06
 area: engine
-deferred: off-path — component CSS shared by every deck that uses split-panel metric; this PR changes sample-deck text only
+deferred: off-path — layout CSS shared by every deck that uses split-panel metric; this PR changes sample-deck text only
 severity: low
 swimlane: engineering/decisions/2026-06-06-layout-audit/README.md
 source: https://github.com/Laticent/lattice/pull/3893
 ---
 
-# Component finishes the sample decks cannot fix from their text
+# Layout finishes the sample decks cannot fix from their text
 
 ```text
-  P3 · [no ticket] component finishes the sample decks' checker flagged
+  P3 · [no ticket] layout finishes the sample decks' checker flagged
        what      — (1) `split-panel, class=metric` paints its hero panel light against a dark
                    support column in light mode. In dark mode both panels go dark, so only a
                    hairline divides them and the slide loses the contrast that makes it a split.

@@ -14,7 +14,7 @@ header: 'Lattice · every chart label inside the drawing'
 `chart family · 2026-07-27`
 
 The two chart labels that were still HTML — word-cloud's size key and radar's
-small-multiple captions — now live inside their viewBoxes. Both components flip
+small-multiple captions — now live inside their viewBoxes. Both layouts flip
 from `render: hybrid` to `svg`, derived from the rendered export rather than
 asserted.
 

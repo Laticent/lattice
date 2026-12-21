@@ -9,8 +9,8 @@ import { expect, expectNotice, gotoStudio, openSettings, pressNotice, settingsSe
 //
 // The backup is built here the way `packWorkspace` writes one — manifest.json, workspace.json
 // and a nested library.zip of package folders — and restored through the real Workspace sheet.
-// It carries four library items: a clean theme and a clean component, which must restore, and a
-// theme whose CSS reaches a beacon host and a component whose sample slide loads a beacon
+// It carries four library items: a clean theme and a clean layout, which must restore, and a
+// theme whose CSS reaches a beacon host and a layout whose sample slide loads a beacon
 // image, which must be skipped and named. The deck in it must restore regardless.
 // The oracle is the browser's own network log, with a control that proves the log can see a
 // request to the beacon host from this page at all.

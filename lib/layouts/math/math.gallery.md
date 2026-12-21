@@ -2,7 +2,7 @@
 
 # math
 
-`1 component`
+`1 layout`
 
 Math — typeset equations and proofs.
 

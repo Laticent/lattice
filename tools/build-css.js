@@ -11,7 +11,7 @@
  *   3. lib/_base.css             semantic HTML defaults (section, h*, p)
  *   4. lib/_scaffold.css         section, header, footer, pagination
  *   5. (@layer declaration emitted here)
- *   6. lib/layouts/<a..z>/styles.css   per-component, alphabetical
+ *   6. lib/layouts/<a..z>/styles.css   per-layout, alphabetical
  *   6b. lib/base/base.card-tag.css  the one card-tag recipe (numbers, slot labels,
  *                                the verdict, the STEP label)
  *   7. lib/_modifiers.css        cross-cutting modifiers (subtitle,
@@ -33,7 +33,7 @@
  * comment. The file no longer exists.
  *
  * Missing source files are silently skipped — this lets the bundler
- * ramp up during per-component migration and allows downstream forks
+ * ramp up during per-layout migration and allows downstream forks
  * to omit files they don't use.
  *
  * Usage:
@@ -85,7 +85,7 @@ function stampSizeDirectives(css) {
 // and it is worth naming both because the first framing of this fix named only one:
 //   - 343 selectors are the chart bucket (roadmap, gantt, radar, quadrant,
 //     matrix-grid, kanban, progress, timeline-list, word-cloud, funnel, piechart,
-//     map, chart-frame) — the visible half, since these style whole components.
+//     map, chart-frame) — the visible half, since these style whole layouts.
 //   - 465 selectors across 199 rules are `:is(section, figure)` heads over MERMAID
 //     diagram internals (g.architecture-*, svg.mindmapDiagram, .section-N, radar*).
 //     Equally dead, but invisible unless a deck has a diagram — which is why the
@@ -94,7 +94,7 @@ function stampSizeDirectives(css) {
 // #1259 shipped this rewrite at EXPORT time only, which left the manual
 // marp-vscode recipe — `markdown.marp.themes` pointing straight at
 // dist/lattice.css, the repo's own .vscode/settings.json included — still
-// broken: every non-chart component worked, every chart rendered unstyled.
+// broken: every non-chart layout worked, every chart rendered unstyled.
 // Distributing here fixes that recipe at the source and makes the export-time
 // pass an idempotent no-op.
 //
@@ -159,7 +159,7 @@ const HEAD_SOURCES = [
 ];
 
 // Bundle order = cascade order — later sources beat earlier ones at
-// equal specificity. The middle tier (components, modifiers, shared
+// equal specificity. The middle tier (layouts, modifiers, shared
 // frames, backgrounds) was carved out of the retired lib/_legacy.css
 // across Phases 2-7; each source's bundle position preserves the
 // cascade outcome those rules had when they lived in _legacy.css.
@@ -172,12 +172,12 @@ const HEAD_SOURCES = [
 
 // Cross-cutting modifiers (subtitle, eyebrow, key insight, universal
 // pill, dark variant, below-note, annotation, mirror, numbered,
-// .overflow, .heat, KaTeX-in-non-math). Bundled AFTER per-component
-// styles so modifier defaults compose on top of components.
+// .overflow, .heat, KaTeX-in-non-math). Bundled AFTER per-layout
+// styles so modifier defaults compose on top of layouts.
 const MODIFIERS_SOURCE = 'lib/base/base.modifiers.css';
 // The card tag — one recipe for the label that names a card (cards-grid /
 // cards-stack numbers, compare-prose / decision slot labels, the split-compare
-// verdict, the list-steps STEP label). Bundled IMMEDIATELY after the components
+// verdict, the list-steps STEP label). Bundled IMMEDIATELY after the layouts
 // so it wins a specificity tie with the counter/label rules they keep, and
 // BEFORE modifiers and sketch so those still compose on top. See
 // lib/base/base.card-tag.css and engineering/decisions/2026-09-27-card-tag-register.md.
@@ -198,7 +198,7 @@ const FINISH_CSS_SOURCE = 'lib/base/base.finish.css';
 // (content-aware default by axis + spotlight/ring/list-fill variants), keyed on
 // the tags the focus resolver (lib/transformers/focus.js) stamps. Palette-blind
 // via var(--focus-*). Cross-cutting universal feature, bundled alongside the
-// treatments tier so it composes over every component. See
+// treatments tier so it composes over every layout. See
 // engineering/decisions/2026-06-16-focus-highlighting.md.
 const FOCUS_SOURCE = 'lib/base/base.focus.css';
 // Narrative build — the progressive-disclosure reveal contract (`data-build-step`
@@ -208,13 +208,13 @@ const FOCUS_SOURCE = 'lib/base/base.focus.css';
 const BUILD_SOURCE = 'lib/base/base.build.css';
 // The `sketch` finish modifier — hand-drawn skin (handwriting + drawn
 // boxes), palette-blind via var(--…). Tail tier so its section.sketch …
-// selectors compose on top of every component. See lib/base/base.sketch.css.
+// selectors compose on top of every layout. See lib/base/base.sketch.css.
 const SKETCH_SOURCE = 'lib/base/base.sketch.css';
 // Self-contained Form CSS — every lib/forms/{cell,tile}/<id>/<id>.css. A Cell or
 // Tile that owns its CSS (issue #356, the self-containment reframing) drops a
 // sheet in its folder; the build picks it up by glob, so adding/removing a Cell
 // or Tile folder needs no edit to this list. Both are bundled immediately after
-// base.variants and before components — the exact slot these rules held when they
+// base.variants and before layouts — the exact slot these rules held when they
 // lived inline in base.variants.css, so the cascade is unchanged. Cells come
 // before Tiles (the order the rules had in base.variants — the Cell is the slot,
 // the Tile docks into it); the two sets target disjoint selectors, so the order
@@ -239,7 +239,7 @@ const TAIL_SOURCES = [
   'lib/base/base.table-reflow.css',
   'lib/base/base.card-reflow.css',
   // The media plugins' shared display layer (frames, finishes, tones, sizes; lib/core/media-display.js), one sheet for
-  // `image` and `video` so a clip and the photo beside it cannot drift. After the components and the plugins' own styles.
+  // `image` and `video` so a clip and the photo beside it cannot drift. After the layouts and the plugins' own styles.
   'lib/base/base.media.css',
   ...FORMS_CELL_CSS_SOURCES,
   ...FORMS_TILE_CSS_SOURCES,
@@ -501,17 +501,17 @@ function distFontsStale() {
   return have.some((f) => !want.has(f));
 }
 
-// Walk lib/layouts/ for per-component <name>.styles.css files. Tolerates
+// Walk lib/layouts/ for per-layout <name>.styles.css files. Tolerates
 // three shapes during the Phase 3 disk-reorg migration:
-//   1. Flat per-component:  lib/layouts/<name>/<name>.styles.css
+//   1. Flat per-layout:  lib/layouts/<name>/<name>.styles.css
 //   2. Bucket-nested:       lib/layouts/<bucket>/<name>/<name>.styles.css
 //   3. Legacy:              lib/layouts/<name>/styles.css
 //
 // A directory whose own <dirname>.styles.css exists is treated as a
-// component (covers the `diagram` collision, where the component name
+// layout (covers the `diagram` collision, where the layout name
 // matches a bucket name). Otherwise we treat it as a bucket and recurse
-// one level. Sorting by component name keeps bundle order stable
-// regardless of which bucket a component lives in.
+// one level. Sorting by layout name keeps bundle order stable
+// regardless of which bucket a layout lives in.
 function layoutStyles() {
   const root = path.join(ROOT, 'lib', 'layouts');
   if (!fs.existsSync(root)) return [];
@@ -546,7 +546,7 @@ function layoutStyles() {
     if (!entry.isDirectory()) continue;
     if (entry.name.startsWith('_')) continue;
 
-    // Component directly under lib/layouts/ (flat or per-component).
+    // Layout directly under lib/layouts/ (flat or per-layout).
     if (isLayoutDir(root, entry.name)) {
       tryReadFor(path.join('lib', 'layouts'), entry.name);
       continue;
@@ -562,7 +562,7 @@ function layoutStyles() {
       tryReadFor(bucketRel, child.name);
     }
   }
-  // A plugin's kinds (the charts plugin's chart kinds, lib/plugins/<plugin>/kinds/<name>/) are components
+  // A plugin's kinds (the charts plugin's chart kinds, lib/plugins/<plugin>/kinds/<name>/) are layouts
   // too: the same name sort places them, so moving a kind into its plugin leaves the bundle order alone.
   for (const k of pluginKindFolders(root)) tryReadFor(path.relative(ROOT, k.parent), k.name);
 
@@ -619,7 +619,7 @@ function assemble() {
     }
     // The --fs-* typography tokens are GENERATED from the lib/typography/scale.js
     // manifest (curated landscape/square/portrait scales) — emitted right after
-    // base.tokens.css so they sit in the HEAD token tier, before components, the
+    // base.tokens.css so they sit in the HEAD token tier, before layouts, the
     // same cascade slot the hand-written block held.
     if (rel === 'lib/base/base.tokens.css') {
       parts.push('/* === GENERATED lib/typography/scale.js (--fs-* tokens) === */');
@@ -642,7 +642,7 @@ function assemble() {
   parts.push(LAYER_INERT_NOTE);
   parts.push(LAYER_DECLARATION);
   parts.push('');
-  // Per-component CSS, alphabetical. Component selectors are typically
+  // Per-layout CSS, alphabetical. Layout selectors are typically
   // section.X > … (0,1,N+) which beats the modifier defaults below at
   // higher specificity. At equal specificity, modifiers win source-
   // order — that's why modifiers come after.
@@ -651,10 +651,10 @@ function assemble() {
     parts.push(`/* === ${rel} === */`);
     parts.push(text);
   }
-  // Cross-cutting modifiers. AFTER components so equal-specificity
-  // collisions resolve to modifier defaults. Component variants that
+  // Cross-cutting modifiers. AFTER layouts so equal-specificity
+  // collisions resolve to modifier defaults. Layout variants that
   // want to override (e.g. citation-card.pull-quote.pull-quote > blockquote
-  // ::before) bump specificity in their own component file.
+  // ::before) bump specificity in their own layout file.
   const cardTag = readIfExists(CARD_TAG_SOURCE);
   if (cardTag) {
     mark('base:card-tag', CARD_TAG_SOURCE);

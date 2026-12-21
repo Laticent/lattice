@@ -22,20 +22,20 @@ verify    — unit + the package e2e specs.
 ```
 
 1. **A name is not an identity over time.** Every shipped name a release adds silently
-   changes how existing user work renders: a saved theme that later becomes a shipped name
-   is hidden from the menus, and the CLI prefers the shipped theme over an installed one.
+   changes how existing user work renders: a saved palette that later becomes a shipped name
+   is hidden from the menus, and the CLI prefers the shipped palette over an installed one.
    **The CLI half now warns** (PR for the portable-packages continuation): a render that
-   resolves a shipped theme, or uses a shipped component, that an installed package also
+   resolves a shipped palette, or uses a shipped layout, that an installed package also
    names says so on stderr with the re-add fix, and `packages list` marks the installed row
    "hidden by the shipped … of this name". **Still open, and the owner's call:** the Studio
-   half (the Library still lists a hidden saved theme, but the menus drop it without a word)
+   half (the Library still lists a hidden saved palette, but the menus drop it without a word)
    and a user namespace as the long-term fix.
 
 Items 2 (gallery gating), 3 (motion art's remote references), 4 (the streaming inflate), 9
 (escaped selectors), 12 (the workspace restore), 13 (the resolver rule's test), 14 (relative
 scripts), 15 (the workspace backup's size caps), 16 (the unreadable scene's key) and 17 (the
 parse cost of what the caps admit, and the export warning), 18 (a malformed `workspace.json`),
-11 (remote images) and 7 (the theme schema's `type`/`format`: `palettes/theme.schema.json:24,30`,
+11 (remote images) and 7 (the palette schema's `type`/`format`: `palettes/theme.schema.json:24,30`,
 done 2026-10-07) are fixed, and item 6 is declined; the decision note's §10 says how and why.
 The numbers are kept so a reference to item 5 still means item 5.
 
@@ -43,9 +43,9 @@ The numbers are kept so a reference to item 5 still means item 5.
    RULE). It needs Chrome 119+ / Safari 18+; on an older engine (an old WebKitGTK behind
    the desktop wrapper) the export-face variable fails and prints no wash at all — no worse
    than before #2336, but nobody has decided that browser floor.
-8. **A Studio Markdown export with a saved theme embeds that theme's CSS, but the CLI ignores
+8. **A Studio Markdown export with a saved palette embeds that palette's CSS, but the CLI ignores
    it.** Since #3919 the CLI no longer fails: it warns "theme not found" and renders in cuoio,
-   so the deck opens but without its saved theme. The CLI could register an embedded theme block.
+   so the deck opens but without its saved palette. The CLI could register an embedded palette block.
 10. **Studio e2e specs that fail on `main` itself.** Re-run 2026-09-24 on a current build: the
     four below that were re-run still failed. `studio-reserved-slots.spec.ts:122` and `:144`
     are now FIXED (they read

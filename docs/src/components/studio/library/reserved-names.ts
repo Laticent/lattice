@@ -31,7 +31,7 @@ import { SHIPPED_THEME_NAMES } from '../../../lib/theme-catalog.generated';
  */
 export const RESERVED_PALETTE_NAMES: ReadonlySet<string> = new Set([...SHIPPED_THEME_NAMES, ...(themeNames as { THEME_NAMES: readonly string[] }).THEME_NAMES]);
 
-/** Every component name the engine ships. */
+/** Every layout name the engine ships. */
 export const RESERVED_LAYOUT_NAMES: ReadonlySet<string> = new Set(Object.keys(STAGE_CATALOG as Record<string, unknown>));
 
 /** The suffix a reserved name gets. The same one finishes use. */
@@ -47,8 +47,8 @@ export function unreservedName(reserved: ReadonlySet<string>, name: string): str
 }
 
 /**
- * Rewrite a component's class selector `.from` to `.to` in its CSS — the kernel in
- * lib/packages/rename.js, shared with the CLI's `lattice packages add`. A component's CSS
+ * Rewrite a layout's class selector `.from` to `.to` in its CSS — the kernel in
+ * lib/packages/rename.js, shared with the CLI's `lattice packages add`. A layout's CSS
  * is scoped by its own class, so a rename that left the selectors alone would save
  * `kpi-custom` whose rules still target `.kpi`.
  */

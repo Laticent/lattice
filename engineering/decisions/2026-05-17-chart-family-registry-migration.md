@@ -55,9 +55,9 @@ Concretely:
 ## Output verification
 
 `examples/gallery.md` sidecar HTML is **byte-identical** before/after
-(0-line diff). Seven chart-family per-component galleries
+(0-line diff). Seven chart-family per-layout galleries
 (`progress`, `timeline-list`, `piechart`, `gantt`, `kanban`, `radar`,
-`quadrant`) rebuilt through the registry path. Six split-* component
+`quadrant`) rebuilt through the registry path. Six split-* layout
 galleries re-rebuilt through the updated registry shape.
 
 Unit-suite delta: +7 tests (now 480/480 pass).

@@ -178,7 +178,7 @@ Cost is the renewal we signed; adoption is the share of teams with a weekly acti
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `quadrant` — the axes are unitless scores and the read is which of four named zones
 - `matrix-2x2` — items are placed by category, not by coordinate

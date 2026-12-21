@@ -5,7 +5,7 @@ import { deckClassTokens, deckMotionOf, judge, markCount, readTargets, tally } f
 
 const deck = (fm: string, ...slides: string[]) => `---\n${fm}\n---\n\n${slides.join('\n\n---\n\n')}`;
 
-// A chart is authored as a MARKDOWN LIST — every chart component's data slot is `ul > li`. An
+// A chart is authored as a MARKDOWN LIST — every chart layout's data slot is `ul > li`. An
 // earlier version of this file used a ``` fence, which is the shape no chart uses: those slides
 // render as code blocks, so every assertion below was about a deck that could not animate at all.
 const funnel = (tokens = '', rows = 4) =>

@@ -12,7 +12,7 @@ header: "Lattice · sketch finish"
 
 # A boardroom deck, drawn by hand.
 
-The `sketch` finish swaps Lattice into a hand-drawn skin — felt-tip headings, a legible hand-sans for body, and boxes that read as sketched. It is palette-blind, so any theme colors it; here it rides the `carta` paper-and-ink palette.
+The `sketch` finish swaps Lattice into a hand-drawn skin — felt-tip headings, a legible hand-sans for body, and boxes that read as sketched. It is palette-blind, so any palette colors it; here it rides the `carta` paper-and-ink palette.
 
 ---
 
@@ -51,7 +51,7 @@ Turn it on once with `class: sketch` in the front matter and it propagates to ev
 ## It is not tied to one layout.
 
 - Palette-blind by contract
-  - Every stroke resolves through `var(--token)`, so the finish inherits the active theme's hue.
+  - Every stroke resolves through `var(--token)`, so the finish inherits the active palette's hue.
 - PDF-safe by design
   - Type, border geometry, and real rough.js strokes — plain SVG paths. No SVG *filter*, which is the thing that collapses print scaling.
 - Opt body back to clean

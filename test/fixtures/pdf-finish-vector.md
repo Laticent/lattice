@@ -4,7 +4,7 @@ palette: indaco
 pagination: true
 ---
 
-<!-- Fixture for test/integration/export/pdf-backdrop-vector.test.js: one slide per backdrop shape the PDF writer
+<!-- Fixture for test/integration/export/pdf-finish-vector.test.js: one slide per backdrop shape the PDF writer
      draws (a lone glow, a glow under a texture, a dark finish with blooms and a vignette, a clear panel, a spotlight),
      one whose ghost numeral stays in the photo, one at half strength (a group opacity, which must not dim the slide's own frame ring), and one
      whose photo is busy (a noise filter left in it: the smaller of the two photos wins), and one with a flex item

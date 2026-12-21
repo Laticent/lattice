@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { paneLayoutsSig } from './deck-render.js';
 
 // The preview patches slides in place only while its content signature holds. The engine's sheet
-// carries a pane twin of each component shown in a pane, so the signature must change when a deck
-// gains a pane or a pane changes component — or the new pane renders with the old sheet.
+// carries a pane twin of each layout shown in a pane, so the signature must change when a deck
+// gains a pane or a pane changes layout — or the new pane renders with the old sheet.
 describe('paneLayoutsSig', () => {
 	it('is empty for a deck with no pane', () => {
 		expect(paneLayoutsSig(['<section class="content"><p>x</p></section>'])).toBe('');
 	});
-	it('names each component shown in a pane, once, sorted', () => {
+	it('names each layout shown in a pane, once, sorted', () => {
 		const sec = '<section class="lat-pane-host"><lat-pane class="list form" data-pane="list"></lat-pane><lat-pane class="bar form chart-frame" data-pane="bar"></lat-pane></section>';
 		expect(paneLayoutsSig([sec, sec])).toBe('bar,chart-frame,form,list');
 	});

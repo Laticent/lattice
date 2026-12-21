@@ -4,7 +4,7 @@
  * `descopeFamily`.
  *
  * `tools/check-family-tiers.js` derives two committed records: `family-overflow.json` (does
- * each component's gallery slide clip at each @size) and `family-conformance.json` (does each
+ * each layout's gallery slide clip at each @size) and `family-conformance.json` (does each
  * `[data-family]` rule actually do anything). Both are only as honest as the slides they are
  * derived from, so the slide choice is not an implementation detail — it is the assumption
  * every cell in both records rests on.
@@ -14,17 +14,17 @@
  *  - The two records want DIFFERENT rosters, and a cut that made them share one cost real
  *    accuracy in both directions. The clip record wants the slide an author is most likely to
  *    write, held stable; the conformance record wants every slide a rule could reach. Pointing
- *    the clip roster at "the slide that exercises the reflow" moved seven components off the
+ *    the clip roster at "the slide that exercises the reflow" moved seven layouts off the
  *    HARD RULE #8-protected baseline deck onto galleries ordinary feature work edits, dropped
  *    four verified clips from the record, and blessed four new ones.
- *  - Picking ONE slide per component for conformance cannot answer the conformance question.
+ *  - Picking ONE slide per layout for conformance cannot answer the conformance question.
  *    `q-and-a`'s family rules are scoped `.grid` and its first slide is plain; `list-steps`'
  *    are scoped `:not(.timeline)` and its first slide IS the timeline one. With one slide those
- *    rules read as facts about the component when they were gaps in the instrument.
+ *    rules read as facts about the layout when they were gaps in the instrument.
  *  - `descopeFamily` is the baseline half of the effect test. The first cut of the pass had no
  *    de-scoping and compared the family-scoped selector's matches at `tall` against its matches
  *    at `wide` — where the section carries no `data-family` at all, so it matched NOTHING, every
- *    property read as "different from a baseline that does not exist", and all 33 components
+ *    property read as "different from a baseline that does not exist", and all 33 layouts
  *    reported `fires`. A green that could not have gone red.
  *
  * The tool is required directly: its CLI entry points are guarded by `require.main === module`,
@@ -51,11 +51,11 @@ describe('tools: the sweep rosters — what the two records are derived from', (
     assert.ok(!t.has('list'), 'a substring match would let `list` claim this slide');
   });
 
-  test('clipDeck takes the FIRST candidate — one slide per component, baseline deck first', () => {
+  test('clipDeck takes the FIRST candidate — one slide per layout, baseline deck first', () => {
     const comps = ['decision', 'premise'];
     const deck = clipDeck('portrait', comps);
     assert.equal(deck.slides.length, comps.length, 'exactly one slide per component');
-    deck.slides.forEach((s, i) => { assert.deepEqual(s.comps, [comps[i]], 'in roster order, one component each'); });
+    deck.slides.forEach((s, i) => { assert.deepEqual(s.comps, [comps[i]], 'in roster order, one layout each'); });
     for (const c of comps) {
       const first = galleryCandidates(c)[0];
       const mine = deck.slides.find((s) => s.comps[0] === c);
@@ -66,8 +66,8 @@ describe('tools: the sweep rosters — what the two records are derived from', (
     }
   });
 
-  test('clipDeck fails loudly for a component with no gallery slide anywhere', () => {
-    // Silently skipping is how the record came to claim 34 components while rendering 31.
+  test('clipDeck fails loudly for a layout with no gallery slide anywhere', () => {
+    // Silently skipping is how the record came to claim 34 layouts while rendering 31.
     assert.throws(() => clipDeck('portrait', ['no-such-component-xyz']), /no slide to render/);
   });
 
@@ -96,7 +96,7 @@ describe('tools: the sweep rosters — what the two records are derived from', (
 
   test('conformanceDeck renders a shared slide ONCE and attributes it to both components', () => {
     // The baseline deck's `_class: compare-prose decision` slide is one page serving two
-    // components. Rendering it twice would measure the same pixels twice and inflate the deck.
+    // layouts. Rendering it twice would measure the same pixels twice and inflate the deck.
     const deck = conformanceDeck('portrait', ['compare-prose', 'decision']);
     assert.equal(new Set(deck.slides.map((s) => s.body)).size, deck.slides.length, 'no duplicate bodies');
     const shared = deck.slides.filter((s) => s.comps.length > 1);
@@ -137,7 +137,7 @@ describe('tools: the sweep rosters — what the two records are derived from', (
 
 describe('tools: descopeFamily — the wide-baseline selector', () => {
   test('strips the house `:where([data-family=…])` idiom, including a multi-family list', () => {
-    // The real selector from inventory's family reflow, and the shape most components use.
+    // The real selector from inventory's family reflow, and the shape most layouts use.
     assert.equal(
       descopeFamily('section.inventory.magazine:where([data-family="tall"], [data-family="strip"]) > .cell-stage'),
       'section.inventory.magazine > .cell-stage',
@@ -177,12 +177,12 @@ describe('tools: descopeFamily — the wide-baseline selector', () => {
 
   test('the house scope is zero-specificity, so removing it cannot change the baseline cascade', () => {
     // This is the assumption the whole effect test rests on: `:where()` contributes no
-    // specificity, so the de-scoped selector reads the SAME cascade the component gets at
-    // `wide`. If components started scoping with `:is()` (which DOES carry specificity),
+    // specificity, so the de-scoped selector reads the SAME cascade the layout gets at
+    // `wide`. If layouts started scoping with `:is()` (which DOES carry specificity),
     // stripping it could change which rule wins and the baseline would silently measure a
     // different declaration than the one under test.
     //
-    // So assert the real stylesheets still use `:where`, over the actual component CSS
+    // So assert the real stylesheets still use `:where`, over the actual layout CSS
     // rather than over a fixture — a doc comment cannot fail, and this must.
     const cssDir = path.join(__dirname, '..', '..', '..', 'lib', 'layouts');
     const offenders = [];
@@ -200,7 +200,7 @@ describe('tools: descopeFamily — the wide-baseline selector', () => {
     // frame (the chart family plugin) scopes family rules too.
     walk(path.join(cssDir, '..', 'plugins'));
     assert.deepEqual(offenders, [],
-      'a component scopes a family rule with `:is([data-family…])`, which carries specificity — '
+      'a layout scopes a family rule with `:is([data-family…])`, which carries specificity — '
       + 'descopeFamily strips it and the conformance baseline would then read a different cascade. '
       + 'Use `:where(…)` (zero specificity), or teach descopeFamily to account for it.');
 

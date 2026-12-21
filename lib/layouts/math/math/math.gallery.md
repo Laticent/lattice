@@ -271,7 +271,7 @@ $$ \hat\beta = (X^\top X)^{-1} X^\top y $$
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `code` — the implementation, not the equation, is the argument
 - `diagram` — the structure of the model, not its closed form

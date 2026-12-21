@@ -16,7 +16,7 @@ name: Overflow nightly (corpus clip ratchet)
 # worry here, it is the specific one — `2026-08-24-overflow-oracle-was-inert.md` found
 # the UNIVERSAL "slide does not overflow its frame" invariant comparing scrollHeight to
 # clientHeight on an `overflow-y: hidden` section, so it could never fail for any of the
-# 61 components. This corpus sweep is the ratchet that WOULD have caught the drift that
+# 61 layouts. This corpus sweep is the ratchet that WOULD have caught the drift that
 # oracle could not, and nothing was watching it either.
 #
 # COST, MEASURED RATHER THAN ESTIMATED. The catalog note sized this from the tool's own

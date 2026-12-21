@@ -73,7 +73,7 @@ Not by reading the CSS — the whole point of #1320 is that the CSS *looked*
 right. Measured against the **real accessibility tree** (Chrome DevTools Protocol
 `Accessibility.getFullAXTree`) on a **real deck rendered through the real export
 path**, on both surfaces that carry these rules (`color-mode: print`, and the
-`a11y-achromatopsia` theme, which imports `a11y-base`).
+`a11y-achromatopsia` palette, which imports `a11y-base`).
 
 One methodological trap is worth recording, because it produces a confident false
 pass: **a name-only probe reports success wrongly.** Chromium exposes generated

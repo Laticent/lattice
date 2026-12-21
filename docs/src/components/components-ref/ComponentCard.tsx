@@ -5,8 +5,8 @@ import type { CatalogItem } from '@/lib/component-search';
 const tc = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 /**
- * One catalog card for the index grid. A whole-card link to the component page;
- * the Function · Form · Substance triad reads as outline badges, the tags as
+ * One catalog card for the index grid. A whole-card link to the layout page;
+ * the Purpose · Frame · Content triad reads as outline badges, the tags as
  * muted ghost badges. Used by both the SSR pass and the live filtered grid so
  * markup never drifts.
  */

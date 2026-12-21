@@ -228,18 +228,18 @@ function loadBriefs(file, why) {
 const BRIEFS = loadBriefs(BRIEFS_FILE);
 
 // ── The prompt ───────────────────────────────────────────────────────────────
-// Deliberately says nothing about which surface is "better", names no component, and
+// Deliberately says nothing about which surface is "better", names no layout, and
 // asks for a strict JSON envelope so parsing is not prose archaeology. `low_confidence`
 // is kept because the original runs recorded it and it is the only self-report the note
 // cites; it is descriptive, never scored.
 function buildPrompt(surfaceFile, briefs = BRIEFS) {
   const list = briefs.map((b) => `${b.id}. ${b.brief}`).join('\n');
   return [
-    `You are picking a slide component for each authoring brief below.`,
+    `You are picking a slide layout for each authoring brief below.`,
     ``,
     `The ONLY reference material available to you is the file \`${surfaceFile}\` in the`,
     `current directory. Read it. Do not look for any other file, and do not rely on`,
-    `memory of this component library — if it is not in that file, you do not know it.`,
+    `memory of this layout library — if it is not in that file, you do not know it.`,
     ``,
     `Briefs:`,
     list,
@@ -248,7 +248,7 @@ function buildPrompt(surfaceFile, briefs = BRIEFS) {
     `{"picks":{"1":"<component-name>", ... ,"${briefs.length}":"<component-name>"},"low_confidence":[<brief ids you are unsure about>]}`,
     ``,
     `"picks" must be a JSON OBJECT keyed by brief id, never an array. Every brief id from 1`,
-    `to ${briefs.length} must appear in it. Each value is a single component name exactly as`,
+    `to ${briefs.length} must appear in it. Each value is a single layout name exactly as`,
     `spelled in the file.`,
   ].join('\n');
 }
@@ -261,7 +261,7 @@ function buildPrompt(surfaceFile, briefs = BRIEFS) {
  * Scans BRACE-BALANCED from each `{`, rather than slicing `indexOf('{')` to
  * `lastIndexOf('}')`. The naive slice is only correct when the object is the outermost
  * brace pair in the whole reply, so one prose brace on either side — "Here is the mapping
- * {brief -> component}:" — widened the slice until `JSON.parse` threw and a paid run was
+ * {brief -> layout}:" — widened the slice until `JSON.parse` threw and a paid run was
  * discarded as unparseable. Fenced blocks are preferred, LAST fence first, so an example
  * fence before the real answer does not win.
  *

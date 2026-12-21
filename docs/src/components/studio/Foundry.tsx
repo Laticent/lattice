@@ -12,7 +12,7 @@ import { notify } from '@/lib/notify';
 import { useBreakpoint } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
 // The REAL layout gate — the deterministic core the engine uses for components
-// (lib/layout/*, bundled). The Component tab's Name/Save/Export now live in this
+// (lib/layout/*, bundled). The Layout tab's Name/Save/Export now live in this
 // shared header, so Foundry owns the gate run that the body renders.
 import { BUCKETS, CSS_ONLY_CONTENTS, FRAMES, gateCss, NAME_RE, PURPOSES, scaffoldFiles, skeletonInvokes, validateManifest } from '@/playground/layout-core.generated.js';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
@@ -257,10 +257,10 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedLa
 	// slug the author owns (the AI seeds it, you can edit it) — no buried label +
 	// slugify magic. `*Desc` is the one-line caption shown in the disclosure under
 	// the name; it is captured in the saved model and stamped into the export
-	// (theme CSS header / README, component manifest `description`).
+	// (theme CSS header / README, layout manifest `description`).
 	const [themeName, setThemeName] = React.useState('');
 	const [themeDesc, setThemeDesc] = React.useState('');
-	// The Component tab is a CONTROLLED body now — its name / description / css /
+	// The Layout tab is a CONTROLLED body now — its name / description / css /
 	// skeleton live here so the shared header drives the same Save + Export UX.
 	const [compName, setCompName] = React.useState(STARTER_NAME);
 	const [compDesc, setCompDesc] = React.useState(STARTER_DESCRIPTION);
@@ -378,7 +378,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedLa
 	// reason: without it a rename is a create, and every deck saying
 	// `palette: <old name>` keeps pointing at the untouched original.
 	const [editingId, setEditingId] = React.useState<string | null>(null);
-	// The component tab's twin of `editingId`. It did not exist until components became
+	// The layout tab's twin of `editingId`. It did not exist until components became
 	// reopenable, and its absence was a live defect rather than a missing feature: the
 	// component save passed `historyLabel: 'Before edit'` with NO id, so `putAsset` fell
 	// back to `(kind, name)` dedupe and every "edit" that changed the name silently
@@ -458,7 +458,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedLa
 	const themeBlocked = themeFindings.some((f) => (f as { blocking?: boolean }).blocking);
 	const previewCss = themeBlocked ? '' : derived.css;
 
-	// The Component tab's live gate — the SAME bundled gate the body used to run
+	// The Layout tab's live gate — the SAME bundled gate the body used to run
 	// internally, lifted here so the shared header's Save button and the body's
 	// findings panel agree. Name → CSS (no-hex + scope) → skeleton-invokes → the
 	// MANIFEST contract (axes/tags/capacity), so an under-specified component can't
@@ -809,7 +809,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedLa
 				own(setOwnedLayouts, c.id);
 				notify(c.name === compName
 					? `Saved “.${c.name}” to your component library.`
-					: `“.${compName}” is a shipped component, so this saved as “.${c.name}”.`);
+					: `“.${compName}” is a shipped layout, so this saved as “.${c.name}”.`);
 			}
 			onSaved?.();
 		} catch (e) {
@@ -960,7 +960,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedLa
 		</div>
 	);
 	const isContractToken = (id: string) => CONTRACT.some((c) => c.token === id);
-	// The Component tab's Manifest panel — the right column at desktop, a collapsible
+	// The Layout tab's Manifest panel — the right column at desktop, a collapsible
 	// above the editors below it. One element, placed by breakpoint.
 	const compManifestPanel = (
 		<ComponentManifestPanel name={compName} description={compDesc} meta={compMeta} onName={setCompName} onDescription={setCompDesc} onMeta={setCompMeta} jsonError={compJsonError} onJsonError={setCompJsonError} />
@@ -1033,7 +1033,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedLa
 				{previewTag}
 				<div className="flex-1" />
 				<Button variant="outline" size="sm" disabled={!canExport} className="shrink-0 gap-1.5 px-2 sm:px-3" onClick={exportArtifact} aria-label="Export"><Download className="size-4" aria-hidden="true" /><span className="hidden sm:inline">Export</span></Button>
-				<Tip label={nameTakenBy && tab === 'theme' ? `“${themeSaveName}” is already a saved theme — pick another name.` : compNameTakenBy && tab === 'layout' ? `“.${compSaveName}” is already a saved component — pick another name.` : importedGap.length ? `This component was imported without its ${importedGap.join(', ')} — set ${importedGap.length === 1 ? 'it' : 'them'} in the Manifest panel to save.` : ''}>
+				<Tip label={nameTakenBy && tab === 'theme' ? `“${themeSaveName}” is already a saved theme — pick another name.` : compNameTakenBy && tab === 'layout' ? `“.${compSaveName}” is already a saved layout — pick another name.` : importedGap.length ? `This component was imported without its ${importedGap.join(', ')} — set ${importedGap.length === 1 ? 'it' : 'them'} in the Manifest panel to save.` : ''}>
 					<span className="inline-flex shrink-0"><Button size="sm" disabled={!canSave} className="shrink-0 gap-1.5 px-2 sm:px-3" onClick={saveToLibrary}><Check className="size-4" /><span className="hidden sm:inline">{saving ? 'Saving…' : 'Save'}</span></Button></span>
 				</Tip>
 			</div>

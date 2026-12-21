@@ -63,7 +63,7 @@ describe('pageToMarkdown', () => {
 });
 
 describe('layoutDoc', () => {
-	it('uses the component’s own .docs.md for a component page, including a chart kind', () => {
+	it('uses the layout’s own .docs.md for a layout page, including a chart kind', () => {
 		expect(layoutDoc('/layouts/statement/quote/')).toMatch(/^# quote\n/);
 		expect(layoutDoc('/layouts/chart/bar/')).toMatch(/^# bar\n/);
 		expect(layoutDoc('/guides/cli/')).toBeNull();
@@ -72,7 +72,7 @@ describe('layoutDoc', () => {
 
 describe('rebaseLinks', () => {
 	const SRC = 'lib/layouts/anchor/closing/closing.docs.md';
-	it('points a link to another component’s doc at that component’s copy on the site', () => {
+	it('points a link to another layout’s doc at that layout’s copy on the site', () => {
 		expect(rebaseLinks('[t](../../anchor/title/title.docs.md#slots)', SRC)).toBe('[t](/layouts/anchor/title.md#slots)');
 		expect(rebaseLinks('[b](../../../plugins/chart-family/kinds/bar/bar.docs.md)', SRC)).toBe('[b](/layouts/chart/bar.md)');
 	});
@@ -95,7 +95,7 @@ describe('pointLinksAtTwins', () => {
 		expect(pointLinksAtTwins('[cli](/guides/cli/) and [b](/guides/cli/#flags)', twins)).toBe('[cli](/guides/cli.md) and [b](/guides/cli.md#flags)');
 	});
 
-	it('leaves a page with no copy, an image, code, and the whole component reference alone', () => {
+	it('leaves a page with no copy, an image, code, and the whole layout reference alone', () => {
 		const md = '[p](/playground/) ![i](/spec/lfm/) `[c](/guides/cli/)` [r](/layouts/)\n```\n[c](/guides/cli/)\n```\n';
 		expect(pointLinksAtTwins(md, twins)).toBe(md);
 	});

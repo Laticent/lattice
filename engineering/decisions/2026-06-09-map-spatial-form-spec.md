@@ -1,13 +1,13 @@
 ---
 status: proposed
-summary: Design spec for the `map` component and the new `spatial` form — geography-placed points/regions in the chart bucket
+summary: Design spec for the `map` layout and the new `spatial` form — geography-placed points/regions in the chart bucket
 ---
 
 # `map` — the spatial form (design spec) — 2026-06-09
 
 > Status: **spec / design model. No code.** Deferred deliberately on the
 > coach-industry-coverage branch (2026-06-09): `map` is the one candidate
-> component that changes the design-system's **form** taxonomy, so it earns its
+> layout that changes the design-system's **form** taxonomy, so it earns its
 > own decision before any kernel is written. Companion to the two shipped gap
 > closers (`logo-wall`, `pricing`) and the chart-bucket `funnel`.
 
@@ -20,9 +20,9 @@ coverage areas, service territories, where-the-grants-landed. Today the only
 move is a flat `image`. Every other industry gap closed on this branch reused an
 existing *form*; `map` does not — which is exactly why it's specced, not built.
 
-## Function · Form · Substance
+## Purpose · Frame · Content
 
-| Axis | Value | Note |
+| Field | Value | Note |
 |---|---|---|
 | **Function** | `evidence` | the audience leaves knowing *where*, backed by data |
 | **Form** | **`spatial`** — NEW | points/regions placed by real-world geography, not by a grid/axis |
@@ -40,7 +40,7 @@ a 12th row:
 > **spatial** — points or regions placed by real-world geography (a basemap). *Used by: Evidence (map).*
 
 This is the one architectural change `map` forces. It should land in the same
-change as the component, with the §4 table and the `form` enum
+change as the layout, with the §4 table and the `form` enum
 (`manifest.schema.json`, `lib/layouts/index.js`) updated together.
 
 ## Authoring grammar
@@ -102,7 +102,7 @@ Unlike every other chart, `map`'s geometry is a large fixed dataset:
 
 This is the real reason `map` is deferred: it adds a sizeable static asset to
 the bundle (`dist/lattice.css`/runtime/emulator all inline the kernel graph),
-where every component so far added < 3 KB. The basemap should be **lazy / opt-in**
+where every layout so far added < 3 KB. The basemap should be **lazy / opt-in**
 so decks that don't use `map` don't pay for it — likely a separate kernel file
 the bundlers only pull when referenced, which needs a bundler-boundary check
 (`build-emulator.js`, `build-runtime`, `build-css` all walk the local graph).

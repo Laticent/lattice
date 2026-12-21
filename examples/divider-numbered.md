@@ -30,7 +30,7 @@ meta: "numbered · the divider section mark"
 
 ## The browser path stripped the counter
 
-`packTheme` comments out every `content` on a slide's own `::after` that isn't the pagination attribute — the guard that stops a theme clobbering the page number.
+`packTheme` comments out every `content` on a slide's own `::after` that isn't the pagination attribute — the guard that stops a palette clobbering the page number.
 
 - The stamp survived in the emulator PDF
   - The CLI export path does not pack, so the counter stayed live and the numeral drew.

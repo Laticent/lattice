@@ -187,7 +187,7 @@ Side-by-side plan tiers with prices, feature checklists, and one recommended col
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `table` — a dense feature-by-plan matrix with many rows, not a few highlighted features
 - `verdict-grid` — options scored on shared criteria, not priced tiers

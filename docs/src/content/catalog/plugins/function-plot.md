@@ -2,7 +2,7 @@
 kind: plugin
 name: Function plots
 order: 8
-promise: Write the function; the slide draws its graph in your theme.
+promise: Write the function; the slide draws its graph in your palette.
 intro: A `functionplot` code block holds a small config — the function, like `1 / (1 + exp(-x))`, and the range to show — and the slide draws the curve as a crisp vector graph in the deck's palette. Put it beside its equation on a math slide, or on any slide at all.
 useWhen: You teach or explain a function — a logistic curve, a decay, a loss curve — and a pasted chart image would be the wrong font, the wrong colors and impossible to change.
 syntax: '```functionplot'
@@ -87,7 +87,7 @@ Here the curve is a few lines of text next to the equation. Changing what it sho
 ## The idea
 
 - **The config is the source.** A ` ```functionplot ` block holds a small JSON object: the function in `fn`, and optionally the range of each axis. The function uses everyday calculator notation: `x^2`, `sin(x)`, `exp(-x/4)`, `abs(x)`.
-- **It's drawn in the deck's colors.** The first curve takes the theme's main highlight color, the next two take its chart colors, and any more are drawn muted so they read as context.
+- **It's drawn in the deck's colors.** The first curve takes the palette's main highlight color, the next two take its chart colors, and any more are drawn muted so they read as context.
 - **It sizes itself.** Leave out width and height; the slide's layout decides how big the plot is.
 - **It's drawn in the browser.** The Studio (Lattice's editor) and the Playground (the try-it page on this site) draw the graph live. When the command line exports a PDF, it waits until every plot has drawn before it captures the page, and the HTML export carries the finished drawing.
 

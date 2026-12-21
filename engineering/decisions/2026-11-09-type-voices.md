@@ -5,11 +5,11 @@ summary: >
   must read apart from chrome; all chrome shares one style (one face, size, weight and ink, tracking set by case); the
   eyebrow gets one multi-axis front-matter key; voices are offered through autocomplete and the deck-settings
   inspector, never as free font knobs. Header and footer placement stays where it is. Decided 2026-11-09: one `typography:`
-  key of curated sets (`classic`, `ledger`, `poster`, `festival`), carried by the presets. Records the
+  key of curated sets (`classic`, `ledger`, `poster`, `festival`), carried by the themes. Records the
   chrome mockups (A/B/C) and eyebrow mockups (E0–E3) tried on 2026-11-08, with the CSS that reproduces them. Widened
   by the owner: a hierarchy / tension / isolation study first, curated content-font pairings (Inter, Playfair,
   Newsreader, Lora, Fraunces, Source Serif 4, Space Grotesk, and Barlow Condensed for the proprietary Impact),
-  presets that carry type, and charts as a third axis. Sketch mode is excluded: it owns its own type.
+  themes that carry type, and charts as a third axis. Sketch mode is excluded: it owns its own type.
 ---
 
 # Type voices: chrome and the eyebrow, curated for the author
@@ -41,7 +41,7 @@ engine, repeated around the content. Three kinds, by job:
 
 | Kind | Pieces | Set by |
 |---|---|---|
-| Identity: whose deck | header, logo, spectrum bar | `header:`, `logo:`, theme / `spectrum:` |
+| Identity: whose deck | header, logo, spectrum bar | `header:`, `logo:`, palette / `spectrum:` |
 | Wayfinding: where am I | page number, section rail, divider marker, topic track, agenda legend, split counter | computed |
 | Standing notes: what must always be said | footer, meta line, status stamp | `footer:`, `meta:`, a status class |
 
@@ -66,7 +66,7 @@ wrong under this ruling and should be corrected when the work lands.
    them the same face, the eyebrow takes the accent or heading ink automatically, so no combination merges content
    back into chrome.
 6. **Choices are curated, offered, and completed**: one front-matter key per thing, axis words completed in the
-   editor and set from the deck-settings inspector, carried by the presets. No free font knobs.
+   editor and set from the deck-settings inspector, carried by the themes. No free font knobs.
 7. **Header and footer placement stays.** Chrome sits at the frame inset (30 px at hd) while content starts at 64 px.
    That difference is designed, so the frame stands apart from the content. Moving chrome onto the content edge was
    mocked (below) and declined by the owner unless a compelling reason appears.
@@ -97,7 +97,7 @@ eyebrow: sans heading bar    # E3
 | `quiet` | boardroom, finance | the body sans, small tracked capitals |
 | `editorial` | culture, festivals, brand stories | the heading serif, italic, sentence case, old-style figures |
 
-Presets carry both (`editorial` would pick the `editorial` voice and a `serif` eyebrow), so most authors make one
+Themes carry both (`editorial` would pick the `editorial` voice and a `serif` eyebrow), so most authors make one
 choice.
 
 ## Decided (owner, 2026-11-09): one `typography:` key of curated sets
@@ -120,7 +120,7 @@ proposed keys" above** wherever the two differ.
    | `festival` | Fraunces + Inter | mono capitals | heading serif, italic | Inter; data labels in Inter (Fraunces has no tabular figures) | nonprofit, culture, donor decks |
 
    Every set also takes the quote credit in tracked capitals (study §8, §10). The axis numbers keep their size (§10).
-3. **Presets carry a set; an explicit `typography:` wins**, as every other key beats a preset today: `classic` → `classic`,
+3. **Themes carry a set; an explicit `typography:` wins**, as every other key beats a theme today: `classic` → `classic`,
    `editorial` → `ledger`, `brand` → `poster`. `minimal` maps to a `minimal` set (Inter throughout) that is NOT in the
    first four, so until it ships `theme: minimal` keeps `classic` type. That gap is recorded here, not decided.
 4. **What this restyles.** `classic` is the default, so every deck that names no `typography:` gets the classic set's eyebrow
@@ -130,7 +130,7 @@ proposed keys" above** wherever the two differ.
    unknown-value warning. `typography:` names what it controls and reads apart from the export key that decides what a
    file embeds (renamed `fonts:` → `font-embedding:` in its own PR, before the first release that ships it). `lint:deck`
    should answer a front-matter `type:` with "did you mean `typography:`?"; there is no alias.
-6. **Curation is a gate, not a promise:** a test runs `tools/type-voice-audit.mjs` over every palette theme × every set,
+6. **Curation is a gate, not a promise:** a test runs `tools/type-voice-audit.mjs` over every palette × every set,
    light and dark, and fails on a zero-axis content/chrome pair, an inverted ink ladder or an AA miss; `lint:deck` warns
    when a deck's own `style:` overrides a set's faces.
 7. **Fonts ship through the one manifest** (`lib/fonts/text-faces.js`), so the browser fetches a face only when a deck
@@ -154,13 +154,13 @@ What landed, against the eight items above:
    first cut keyed it to the `--fs-*` roles and mis-scaled about ten rules that set the display face at
    body size; the red team found it.) `poster`'s chart data
    labels moved to Inter: Barlow's figures align only through `tnum`, which PPTX and ODP drop.
-3. **Presets** carry the set (`editorial` → `ledger`, `brand` → `poster`), through the existing
-   preset table in `lib/core/front-matter-key.js`; `minimal` keeps `classic` until its own set ships.
+3. **Themes** carry the set (`editorial` → `ledger`, `brand` → `poster`), through the existing
+   theme table in `lib/core/front-matter-key.js`; `minimal` keeps `classic` until its own set ships.
 4. **The restyle** is as recorded: every deck now has the italic heading-face eyebrow (half the
    heading on a title, dark divider and closing — rule 7), body-face chart text with aligned figures, and
    the quote credit in tracked capitals. `mode: sketch` keeps its own hand eyebrow (`base.sketch.css`).
 5. **`type:`** is answered by `unknown-key` with "did you mean `typography:`?" and no autofix.
-6. **The gate** is `test/integration/type-voices/typography-sets.test.js`: 14 palette themes × 4 sets ×
+6. **The gate** is `test/integration/type-voices/typography-sets.test.js`: 14 palettes × 4 sets ×
    2 modes = 112 runs of `tools/type-voice-audit.mjs` (which gained `--typography` and `--keep`), with
    an arm that proves a mono eyebrow fails it. All 112 pass. `typography-style-override` is the lint.
 7. **Fonts**: Newsreader, Fraunces, Barlow Condensed (each 400/700 and their italics, plus Barlow 600)
@@ -168,9 +168,9 @@ What landed, against the eight items above:
 8. **Not done:** the sector exemplars, and the owner's export sign-off on PDF, editable PPTX and ODP
    in light and dark (sent with the PR). Both stay in `followups.d/3095-p1-type-voices.md`.
 
-Not covered by the eyebrow voice: the legal components (`citation-card`, `redline`,
+Not covered by the eyebrow voice: the legal layouts (`citation-card`, `redline`,
 `regulatory-update`, `statute-stack`, `authority-chain`), `compare-code`, `split-panel`'s watermark
-and the pane cell's title style their own labels in the label face on purpose; they read as component
+and the pane cell's title style their own labels in the label face on purpose; they read as layout
 labels, not as the masthead eyebrow, and keep that voice.
 
 ## What we tried (2026-11-08), and how to reproduce it
@@ -232,7 +232,7 @@ including today's. Whatever the voice, the divider's eyebrow should scale with i
   existing deck; keeping today's keeps content and chrome merged by default. The owner deferred this.
 - **The voice key's name** (`chrome:` is the manifest field).
 - **Type pairing.** What makes a festival deck feel like one is mostly the heading/body pairing (Playfair with Outfit
-  for every deck today; no theme sets a font). A curated pairing, with the chrome voice and eyebrow following it, may be
+  for every deck today; no palette sets a font). A curated pairing, with the chrome voice and eyebrow following it, may be
   the honest axis; one coherent choice rather than several.
 - **Is `label` worth keeping** as an eyebrow face once decks have moved?
 
@@ -243,7 +243,7 @@ additions, all in scope for the same piece of work:
 
 **1. Study the typographic hierarchy, tension and isolation first.** *Done:*
 `2026-11-09-type-hierarchy-study.md` measures today's roles, sets nine rules and audits ten mockup recipes. It tightens
-principle 5 below: ink alone cannot separate the eyebrow from chrome in 10 of 28 theme × mode pairs, so the eyebrow
+principle 5 below: ink alone cannot separate the eyebrow from chrome in 10 of 28 palette × mode pairs, so the eyebrow
 always changes face. Before picking any font, map
 how a slide's type tells the reader what matters:
 - **Hierarchy** is the order a reader takes the slide in, set by size, weight, face, ink and position.
@@ -259,7 +259,7 @@ isolation.
 
 **2. Authors choose the content fonts too, from a curated set.** Today every deck uses Playfair
 Display for headings and Outfit for body (`lib/base/base.tokens.css`, `--font-display` and
-`--font-body`), and no theme changes them. The owner wants the content fonts to be an author
+`--font-body`), and no palette changes them. The owner wants the content fonts to be an author
 choice, curated like the chrome voices. Candidates to evaluate:
 
 | Font | Role it would play | License | Shipped today |
@@ -297,19 +297,19 @@ wobble and type together), and it already re-points `--font-display`, `--font-bo
 chrome voice and eyebrow face do not apply, and `lint:deck` should warn that they have no effect.
 The eyebrow's ink and mark still apply, since they are not fonts.
 
-**3. The presets carry a type choice.** `preset:` (`lib/base/base.registers.docs.md`) today sets
+**3. The themes carry a type choice.** `preset:` (`lib/base/base.registers.docs.md`) today sets
 backdrop, alignment and accent registers: `classic`, `editorial`, `brand` and `minimal`. Each could
 also name a pairing, a chrome voice and an eyebrow style, so one word gives a coherent look.
 Illustrative only, to be decided with the owner:
 
-| Preset | Pairing | Chrome voice | Eyebrow |
+| Theme | Pairing | Chrome voice | Eyebrow |
 |---|---|---|---|
 | `classic` | today's (Playfair + Outfit) | `system` | today's |
 | `editorial` | Newsreader or Lora + Inter | `editorial` | `serif` |
 | `brand` | Barlow Condensed + Inter | `quiet` | `sans accent` |
 | `minimal` | Inter throughout | `quiet` | `sans heading` |
 
-A deck's own keys still override the preset's, axis by axis, as they do today.
+A deck's own keys still override the theme's, axis by axis, as they do today.
 
 **4. Charts are a third type axis, and a chart has parts of its own.** A chart is a small slide
 inside the slide: it has its own content, its own scale, its own labels and its own chrome. Today

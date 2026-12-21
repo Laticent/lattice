@@ -4,10 +4,10 @@ import { americanize, withinDistance } from './search-words';
 // settings-search.ts — RECALL for a filter that has to stay PRECISE.
 //
 // The Inspector's search decides show/hide per control. That is a different job from the
-// component picker's (`component-search.ts` + `intent-search.ts`), and the difference sets
+// layout picker's (`component-search.ts` + `intent-search.ts`), and the difference sets
 // what we borrow and what we refuse:
 //
-//   THE PICKER RANKS. It answers "which of 69 components did you mean" with an ordered
+//   THE PICKER RANKS. It answers "which of 69 layouts did you mean" with an ordered
 //   list, so a wrong guess costs a scroll — and its three-pass cascade (exact substring,
 //   then fuzzy spelling, then BM25 intent) is tuned to always have SOMETHING at the top.
 //

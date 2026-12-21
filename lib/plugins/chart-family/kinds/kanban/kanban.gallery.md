@@ -160,7 +160,7 @@ Kanban board — columns of cards by stage.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `gantt` — schedule of overlapping tasks across lanes, not current state
 - `roadmap` — phased grid of deliverables across workstreams

@@ -84,9 +84,9 @@ Use for categorical 2×2 reasoning when the items are fixed and you control whic
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`quadrant`](../../../plugins/chart-family/kinds/quadrant/quadrant.docs.md) — items have continuous x/y coordinates rather than discrete quadrant labels
 - [`verdict-grid`](../../comparison/verdict-grid/verdict-grid.docs.md) — options scored across more than two dimensions

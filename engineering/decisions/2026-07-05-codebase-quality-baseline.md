@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Stood up automated codebase quality assessment (structural coupling, architectural boundaries, circular deps, git change coupling, complexity, duplication, dead exports/files — dependency-cruiser + jscpd + knip + two bespoke scripts, orchestrated by `tools/quality-assessment.js`, on-demand not a blocking gate). Captures the first-run baseline and its findings: one real architectural-boundary hit (`lib/core/split-panels.js` → a component), one massive complexity outlier (`lib/layouts/index.js`'s `validate()`, cyclomatic complexity 209), 3.56% duplication, near-zero dead code, and one undeclared dependency (`d3-geo`). Logs (does not fix) two off-path items found along the way — a stale "12 component buckets" doc claim and new devDependency transitive audit findings.
+summary: Stood up automated codebase quality assessment (structural coupling, architectural boundaries, circular deps, git change coupling, complexity, duplication, dead exports/files — dependency-cruiser + jscpd + knip + two bespoke scripts, orchestrated by `tools/quality-assessment.js`, on-demand not a blocking gate). Captures the first-run baseline and its findings: one real architectural-boundary hit (`lib/core/split-panels.js` → a layout), one massive complexity outlier (`lib/layouts/index.js`'s `validate()`, cyclomatic complexity 209), 3.56% duplication, near-zero dead code, and one undeclared dependency (`d3-geo`). Logs (does not fix) two off-path items found along the way — a stale "12 layout buckets" doc claim and new devDependency transitive audit findings.
 ---
 
 # Codebase quality assessment — tooling + first-run baseline
@@ -50,7 +50,7 @@ the workflow it's built for.)
 1. **Complexity outlier — `lib/layouts/index.js`'s `validate()`,
    cyclomatic complexity 209 across 507 lines.** By a wide margin the single
    worst hit in the whole codebase (#2 is 51). This is the manifest
-   validator that HARD RULE #6-adjacent tooling (component authoring)
+   validator that HARD RULE #6-adjacent tooling (layout authoring)
    depends on; its size is plausible for "one function checks every
    manifest field," but 209 branches in one function is exactly the kind of
    thing that makes the NEXT manifest-schema change slow and risky to
@@ -60,15 +60,15 @@ the workflow it's built for.)
 
 2. **One real architectural-boundary hit — `lib/core/split-panels.js`
    imports `lib/layouts/chart/_chart-family/chart-family.js`.**
-   `lib/core` is meant to be component-agnostic ("a structural primitive —
-   nothing; any component opts in," `engineering/architecture.md`); a core
-   primitive reaching into ANY component code — even a bucket's
+   `lib/core` is meant to be layout-agnostic ("a structural primitive —
+   nothing; any layout opts in," `engineering/architecture.md`); a core
+   primitive reaching into ANY layout code — even a bucket's
    underscore-prefixed shared kernel — inverts that direction. This reads
    as real, minor architectural debt rather than noise: the
    `component-no-cross-bucket-reach` rule DOES exempt underscore-prefixed
    targets (since that's the sanctioned lateral shared-kernel pattern
-   between sibling components), but `core-no-component-imports` does not,
-   because `lib/core` importing FROM components is a layering inversion no
+   between sibling layouts), but `core-no-component-imports` does not,
+   because `lib/core` importing FROM layouts is a layering inversion no
    matter what it targets. Worth a look next time `split-panels.js` or
    `chart-family.js` changes.
 
@@ -112,7 +112,7 @@ the workflow it's built for.)
 
 ## Two off-path items logged, not fixed (HARD RULE #18)
 
-- **CLAUDE.md's "12 component buckets" line has drifted.** The live
+- **CLAUDE.md's "12 layout buckets" line has drifted.** The live
   filesystem has 13 (`lib/layouts/connect/` — `contact`, `wifi`,
   `_qr-card` — declaring `"bucket": "connect"` in its manifests) but
   CLAUDE.md and `design/design-system.md`'s hand-written bucket table both

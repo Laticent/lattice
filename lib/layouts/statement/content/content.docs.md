@@ -6,7 +6,7 @@
 
 **Tags** `walkthrough` · `overview` · `summary`
 
-The catch-all for explanatory content that doesn't fit a more structured layout. Resist using it when a more specific component (cards-grid, stats, compare-prose) would shape the content better. **`content` is also the DEFAULT**: a slide that names no component at all resolves to it (#1292), so writing nothing and writing `@meta{content}` are the same thing. That is why its prose reads at the body tier rather than the slide-statement tier — it has to sit correctly beside a Key Insight, a below-note and a table, all of which are body-tier.
+The catch-all for explanatory content that doesn't fit a more structured layout. Resist using it when a more specific layout (cards-grid, stats, compare-prose) would shape the content better. **`content` is also the DEFAULT**: a slide that names no layout at all resolves to it (#1292), so writing nothing and writing `@meta{content}` are the same thing. That is why its prose reads at the body tier rather than the slide-statement tier — it has to sit correctly beside a Key Insight, a below-note and a table, all of which are body-tier.
 
 ## Agent contract
 
@@ -69,9 +69,9 @@ The explanatory paragraph that develops the heading goes here. Keep the slide un
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`quote`](../../statement/quote/quote.docs.md) — the prose IS a quote — let the quotation chrome carry it
 - [`big-number`](../../statement/big-number/big-number.docs.md) — the prose IS a metric — let the number carry it

@@ -159,8 +159,8 @@ function runtimeReadProps(root = ROOT) {
 
 /**
  * What each class word IMPLIES: the modules (beyond the start-up floor) the engine's HTML needs when a deck uses that word.
- * Reading a deck's Markdown finds a component's class (`kpi`) but not what the engine builds from it (a chart family's
- * `.fc-*` markup, a pill from inline code), so the guess misses those modules and the loader renders twice. Each component's
+ * Reading a deck's Markdown finds a layout's class (`kpi`) but not what the engine builds from it (a chart family's
+ * `.fc-*` markup, a pill from inline code), so the guess misses those modules and the loader renders twice. Each layout's
  * own exemplar slides (the gallery plan: its sample and every variant) are rendered once, here, and every class word on a slide
  * gets the modules that slide needs; a word seen on several slides keeps the INTERSECTION, so a word that rides along with
  * another does not inherit that word's modules. Shipped in the index as `implies` (`word -> module indexes`).

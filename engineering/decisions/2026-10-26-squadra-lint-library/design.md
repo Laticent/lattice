@@ -215,7 +215,7 @@ while the generic extras land by M4:
 | **Kind** | A node's type name, such as `fm-key`, `slide` or `declaration`. A language publishes its kinds, and a selector may name only those. |
 | **Inert range** | A span rules do not see unless they opt in: a code fence, an indented code block, a comment, a string. The language marks it once. |
 | **Fact** | A value a language derives from a source or from one node of it (`deck.family`, `slide.capacity`). Rules read facts. They do not recompute them. Project-wide values are not facts; they are what `collect` returns (§6.6). |
-| **Vocabulary** | Named lists passed in at compile time, such as Lattice's component and modifier names. A rule refers to one as `@components`. |
+| **Vocabulary** | Named lists passed in at compile time, such as Lattice's layout and modifier names. A rule refers to one as `@components`. |
 | **Rule** | A declarative manifest (§6.2) or a code rule (§6.5) that reports findings. |
 | **Project rule** | A rule over many files, written as `collect` (per file) and `decide` (across files) (§6.6). |
 | **Finding** | What a rule reports: rule id, severity, span, message, optional hint, optional fixes (§12.1). |
@@ -534,8 +534,8 @@ bytes, which needs the owner's sign-off under CLAUDE.md's export rule.
 |---|---|---|---|---|
 | `markdown` | The Segno deck pipeline's CommonMark document model (S0-S2), adapted to Squadra's node shape | Squadra (`./languages/markdown`) | with `lattice-deck`, once pipeline P2 lands | the base of `lattice-deck`; `*.docs.md` and `engineering/` docs |
 | `yaml` | a Segno grammar | Squadra (`./languages/yaml`) | M1 | workflow files; the shape `lattice-deck`'s front-matter island reads |
-| `json` | a Segno grammar | Squadra (`./languages/json`) | M2 | component, plugin and theme manifests (22 ownership checks) |
-| `css` | the pipeline's CSS dialect when its P5 lands ("one CSS tokenizer on the spine"); a Segno grammar plus a rule/declaration refine until then | Squadra (`./languages/css`) | M3 | themes and component styles (36 ownership checks) |
+| `json` | a Segno grammar | Squadra (`./languages/json`) | M2 | layout, plugin and palette manifests (22 ownership checks) |
+| `css` | the pipeline's CSS dialect when its P5 lands ("one CSS tokenizer on the spine"); a Segno grammar plus a rule/declaration refine until then | Squadra (`./languages/css`) | M3 | palettes and layout styles (36 ownership checks) |
 | `js`, `ts` | an adapter over acorn or the TypeScript API, both already used by `tools/check-ownership.js` | Lattice | M3 | the 37 ownership checks that read JS |
 | outside-domain fixture (Dockerfile or OpenAPI YAML) | a Segno grammar | Squadra's tests and the learn page | by M4 | nothing: it proves the interfaces are not shaped only by Lattice |
 
@@ -791,7 +791,7 @@ export default defineProjectRule({
   scope: 'lib/layouts/**/*.styles.css',
   language: 'css',
   severity: 'error',
-  summary: 'Two components define the same top-level selector; the later one silently wins.',
+  summary: 'Two layouts define the same top-level selector; the later one silently wins.',
   examples: './unique-selectors.fixtures.md',
 
   // Runs per file, in parallel, cached by the file's hash. Returns plain JSON.
@@ -1044,7 +1044,7 @@ the rule. That is why Lattice's migration also runs every rule against inputs th
 
 **Project rules may use a probe instead of synthetic fixtures.** Hand-built multi-file fixtures for a cross-file check
 tend to be trivial. A project rule may instead declare a `probe`: a mutation of the real tree (for example, "duplicate
-one selector into a second component file") and the number of findings it must produce. This is the model
+one selector into a second layout file") and the number of findings it must produce. This is the model
 `tools/check-lint-coverage.js` already uses to prove Biome has teeth. Probes run in `squadra test` and CI, not in the
 browser.
 
@@ -1634,7 +1634,7 @@ The demo and learn pages are website changes, so each ships with `tools/screensh
 
 | # | Decision | Options | Recommendation | Default if no answer |
 |---|---|---|---|---|
-| 1 | Manifest format | JSON with `$schema` · YAML | JSON: Lattice's component and plugin manifests are JSON, it needs no parser in the browser, and the schemas give editors completion | JSON |
+| 1 | Manifest format | JSON with `$schema` · YAML | JSON: Lattice's layout and plugin manifests are JSON, it needs no parser in the browser, and the schemas give editors completion | JSON |
 | 2 | Selector syntax | CSS-like (§6.4) · a JSON tree pattern · ast-grep-style code patterns | CSS-like: people already read it, and it parses in linear time | CSS-like |
 | 3 | Whether a code rule's fixtures may live inline in the `.rule.js` | yes · fixtures file only | Fixtures file only: one format to load, and the examples double as docs | Fixtures file only |
 

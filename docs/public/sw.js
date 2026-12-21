@@ -306,9 +306,9 @@ async function networkFirst(event) {
 
 /**
  * Network-first for a same-origin DATA file whose name never changes but whose bytes change
- * with every deploy: the Studio's component catalog and its modifier vocabulary. Stale-while-
+ * with every deploy: the Studio's layout catalog and its modifier vocabulary. Stale-while-
  * revalidate served the PREVIOUS deploy's catalog on the first open after a deploy, so the
- * add-slide gallery searched a catalog without the components just shipped (owner, 2026-11-23).
+ * add-slide gallery searched a catalog without the layouts just shipped (owner, 2026-11-23).
  * Online it is always the current file; offline it falls back to the last good copy, so the
  * Studio still opens with a gallery. Only `ok` responses are stored.
  */

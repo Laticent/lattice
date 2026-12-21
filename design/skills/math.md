@@ -125,7 +125,7 @@ can use is KaTeX's (<https://katex.org/docs/supported.html>).
 6. **Count against the venue.** The `math` layout holds about 7 legend lines at
    `laptop`, 6 at `huddle`, 3 at `conference` and 2 at `hall`. Past that,
    `lattice lint` warns `capacity-scale` and the slide clips.
-7. **Lint, render, look.** A TeX error renders the source in the theme's warning color
+7. **Lint, render, look.** A TeX error renders the source in the palette's warning color
    on a tinted box. Find it by looking at every math slide.
 
 ---
@@ -185,7 +185,7 @@ heading), the `## ` heading (required), the equation (`$$…$$` or a ` ```math `
 required) and the legend (`- $x$ — definition`, optional). With no legend, the
 equation takes the whole stage, centered; `align-*` modifiers move it.
 
-**Styling is the theme's.** Math takes its color from the slide (`section.math` sets
+**Styling is the palette's.** Math takes its color from the slide (`section.math` sets
 `var(--text-heading)`) and inline math inherits from the text around it, so it follows
 light, dark and print. KaTeX math also grows with `venue:` and `scale-*`. Never color
 an equation by hand: `\color{red}` sets a fixed color that ignores the palette.

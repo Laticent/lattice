@@ -1,11 +1,11 @@
-// Which guide pages teach a grammar a component reads. A component's reference
-// page is built from its manifest, which describes the component's own slots; a
-// grammar SHARED across components (the six state marks, the ten status words,
-// label sets) is taught once, in a guide, and every component that reads it
+// Which guide pages teach a grammar a layout reads. A layout's reference
+// page is built from its manifest, which describes the layout's own slots; a
+// grammar SHARED across layouts (the six state marks, the ten status words,
+// label sets) is taught once, in a guide, and every layout that reads it
 // points there rather than restating it. This map is that pointer, kept on the
 // site side because it names site routes, which a manifest must not know.
 //
-// Pinned by component-guides.test.ts: every component named here must exist,
+// Pinned by component-guides.test.ts: every layout named here must exist,
 // and every slug must be a real page, so a rename cannot leave a dead link.
 
 const MARKS = { slug: 'guides/status/answers', title: 'The six answers', when: 'what each state marker means' };
@@ -16,13 +16,13 @@ const LAYOUTS = {
 };
 const STATUS_WORDS = {
 	slug: 'guides/status/component-pills',
-	title: 'Pills a component places',
-	when: 'the ten status words, and where this component reads one',
+	title: 'Pills a layout places',
+	when: 'the ten status words, and where this layout reads one',
 };
 const POSITIONAL = {
 	slug: 'guides/status/component-pills',
-	title: 'Pills a component places',
-	when: 'the pill slots this component fills from position',
+	title: 'Pills a layout places',
+	when: 'the pill slots this layout fills from position',
 };
 const BRACE_PILLS = { slug: 'guides/status/pills', title: 'Pills you place', when: 'the `{LABEL}` brace pill' };
 
@@ -48,7 +48,7 @@ export const LAYOUT_GUIDES = {
 	'list-tabular': [BRACE_PILLS],
 };
 
-/** The guides for one component, or an empty list. */
+/** The guides for one layout, or an empty list. */
 export function guidesFor(name) {
 	return LAYOUT_GUIDES[name] || [];
 }

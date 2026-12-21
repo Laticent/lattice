@@ -4,7 +4,7 @@ import { CHROME, expect, gotoStudio, openInspector, persistedSource, setEditorCo
 // The `card-tag:` register's two Studio surfaces (engineering/decisions/2026-09-27-card-tag-register.md
 // §6 phase 5): the deck Card tags rows in deck settings, and the per-slide Tag rows in Slide
 // settings on a tagged layout. Asserted on the persisted source, which is what the engine reads.
-// Modeled on backdrop-register.spec.ts.
+// Modeled on finish-register.spec.ts.
 
 const DECK = '---\ntitle: Tags\n---\n\n<!-- @meta{layout=decision} -->\n\n## One\n\n- Build\n  - Own it.\n- Buy\n  - Rent it.\n';
 

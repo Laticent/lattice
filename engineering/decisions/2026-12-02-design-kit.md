@@ -19,7 +19,7 @@ Three layers:
 
 1. **Carries over unchanged (core):** role names and their order, hierarchy rules (one reading size,
    1.25× steps, two axes of difference), measure in characters, contrast floors, paired inks, token
-   roles, palette-blind components, the spacing scale's proportions, depth as named planes, the voice.
+   roles, palette-blind layouts, the spacing scale's proportions, depth as named planes, the voice.
 2. **Same intent, translated per medium (adapters):** the unit (rem, pt, a fraction of the frame), how
    the scale adapts to the frame (web: `clamp()` between a phone and a desktop width; print: fixed),
    light and dark (web: `light-dark()` + `color-scheme`).

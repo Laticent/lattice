@@ -48,7 +48,7 @@ about what `auto` means on a tspan; the engines do not.
 **Both** SVG 1.1 §10.9.2 and SVG 2 say the same thing. Verbatim, from SVG 1.1:
 
 > If this property occurs on a 'tspan', 'tref', 'altGlyph' or 'textPath' element, then the
-> dominant-baseline and the baseline-table components **remain the same as those of the parent
+> dominant-baseline and the baseline-table layouts **remain the same as those of the parent
 > text content element**.
 
 - **Chromium** does that. The glyphs center on `y`, which is what the emitter intends.
@@ -228,7 +228,7 @@ the label-set legend row the current transform emits). Both came in with the lab
 IDENTICALLY against a fresh render carrying this change (100dpi, per-page pixel compare). That
 second number is the stronger statement of §4's Chromium result — not "the drift is 0 in
 Chromium" from the audit's own probe, but the committed artifact and a fresh render agreeing
-page for page, on the one deck that exercises every chart component.
+page for page, on the one deck that exercises every chart layout.
 
 ## 8. Mermaid's labels (#2306)
 

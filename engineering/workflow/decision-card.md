@@ -24,7 +24,7 @@ owner (the command center relaying a desk's card included):
   and why;
 - never asks with a bare code. "D1 A or B", "W1 keep or rename" or "night D1" with no
   context break this rule, even in a summary list of what is still open. A list of
-  open items names each in plain words ("which theme colors the 1.0 spec promises");
+  open items names each in plain words ("which palette colors the 1.0 spec promises");
 - **says where to look when the answer needs a look**: the card's `see:` block names the session's
   link and the PR comment that links the renders page. What counts as a look, and which asks
   `npm run card` refuses without it, is the one list in `engineering/workflow/communication.md`

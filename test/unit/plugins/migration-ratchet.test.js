@@ -124,7 +124,7 @@ describe('checkPluginMigration', () => {
     }
   });
 
-  test('a drawn plugin\'s own figure class used as a selector counts, in code, CSS and a component manifest; a property read, a comment and a test do not', () => {
+  test('a drawn plugin\'s own figure class used as a selector counts, in code, CSS and a layout manifest; a property read, a comment and a test do not', () => {
     assert.equal(pluginMigrationCounts(tmp).drawnFigureClasses, 0);
     const dir = path.join(tmp, 'lib/layouts/planted');
     fs.mkdirSync(dir, { recursive: true });

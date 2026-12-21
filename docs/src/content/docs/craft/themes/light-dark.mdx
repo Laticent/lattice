@@ -1,12 +1,12 @@
 ---
 title: Light and dark
-description: How one theme file dresses two decks, and why the dark variant does its whole job in three declarations.
+description: How one palette file dresses two decks, and why the dark variant does its whole job in three declarations.
 ---
 
 import CraftLab from '../../../../components/craft/CraftLab.astro';
 import { SLIDE_CARDS, THEME_MINI, THEME_PAIRS } from '../../../../components/craft/samples.ts';
 
-A theme covers both canvases from one file. There is no second palette to
+A palette covers both canvases from one file. There is no second palette to
 maintain and no duplicated list of colors. The whole mechanism is one CSS
 function.
 
@@ -53,7 +53,7 @@ It imports the palette you already wrote and flips one switch. Every
 ## How a deck picks a canvas
 
 `color-mode:` is how an author picks a canvas. Know the values, so your
-theme is tested the way people will use it — three of the five can land a
+palette is tested the way people will use it — three of the five can land a
 reader on your dark half.
 
 | What the author wants | What they write |
@@ -87,17 +87,17 @@ fill, and since the accent itself flipped, the ink over it probably has to
 flip as well.
 
 <CraftLab
-	label="A theme with no dark half"
+	label="A palette with no dark half"
 	kind="theme"
 	css={THEME_MINI}
 	markdown={SLIDE_CARDS}
 	startMode="dark"
 	size="tall"
-	hint="This theme writes flat colors instead of pairs, so it has nothing to switch to. The canvas here is set to dark and the slide is still light — press Light and back and nothing moves at all. A theme without pairs has exactly one canvas, whatever the deck asks for."
+	hint="This palette writes flat colors instead of pairs, so it has nothing to switch to. The canvas here is set to dark and the slide is still light — press Light and back and nothing moves at all. A palette without pairs has exactly one canvas, whatever the deck asks for."
 />
 
 ## Next
 
-The hardest colors in any theme use those pairs the most, and they swap
+The hardest colors in any palette use those pairs the most, and they swap
 sides when the canvas does:
 [Colors for charts and diagrams](/craft/themes/categorical/).

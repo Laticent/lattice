@@ -139,7 +139,7 @@ its card); `opaqueCore` looked only at a crop's edges, so a frame with a clear m
 a black middle; ink outside every cluster (a column rule) was dropped; a second read after a fallback
 exported a "Content clipped" pill; a group drew its picture under a shape above it; and splitting or
 dropping a picture left stale `group` indexes that merged unrelated shapes. Correct ordering costs
-lifted shapes: `backdrop-register` now refuses 47 boxes (was 41) and lifts 12 (was 18), because boxes
+lifted shapes: `finish-register` now refuses 47 boxes (was 41) and lifts 12 (was 18), because boxes
 the old order wrongly kept as shapes are now left in the picture.
 
 ## 7. Still refused, and why
@@ -237,7 +237,7 @@ Each of these was found in review and fixed in the same PR, with a fixture in
   for a while, which left a film under or over the words; the owner's call (2026-10-22) is that a color close to the page
   behind it is better than a film, so the words stay editable. The highlight is an opaque color, so the grid does not show
   through it. The decorative layer's own boxes and pseudo-elements are also left out of the foreground items, since the
-  background capture draws them (`backdrop-register` refusals 47 → 0 and pictures 10 → 0; the ratchet is re-blessed).
+  background capture draws them (`finish-register` refusals 47 → 0 and pictures 10 → 0; the ratchet is re-blessed).
 - **A shape reaching into a thick rounded border** is clipped against the padding box and its inner radii.
 - **A `::before` with a z-index and a static `::after`** of one element are ordered by level, not by side.
 - **Two backgrounds that differ only by a very faint watermark** may still share one master page. This is not a

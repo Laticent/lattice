@@ -25,7 +25,7 @@ companion:
 > narrates to **its heading and eyebrow only.** Read-aloud/the `.vtt` say *"Boxes and arrows.
 > The most-used diagram type."* and then go silent: the nodes, the arrows, the decision
 > branches — the entire substance — are never spoken. **Root cause:** the speech projection
-> classes `diagram` as a MEDIA component and SKIPS its visual (`prose-projection.mjs`
+> classes `diagram` as a MEDIA layout and SKIPS its visual (`prose-projection.mjs`
 > `MEDIA_COMPONENTS`, `projectDeckToSpeech` "prose caption only; visual skipped"), and no
 > narrator fills the gap (the 5 chart narrators in `lib/core/chart-narration.js` don't cover
 > `diagram`). **Decision (this doc):** add ONE narrator — `narrateDiagram` — that reads a
@@ -40,7 +40,7 @@ before coding — HARD RULE #25).
 ## 1. Where this sits in the contract
 
 The manifest-speech contract (`2026-07-11-manifest-speech-contract.md`) is largely shipped:
-Phase 1 (the component-blind normalizer lexicon), Phase 2 (`projectDeckToSpeech` with the
+Phase 1 (the layout-blind normalizer lexicon), Phase 2 (`projectDeckToSpeech` with the
 `speakStats`/`speakTable`/`speakQuote`/`speakBigNumber` walkers), Phase 3's first tail item
 (state-marker class-readers, §13.4), producer unification (Present narrates the DOM projection,
 §13.5), and chart-narration parity (the 5 chart narrators run on BOTH surfaces via the shared
@@ -51,7 +51,7 @@ remaining **JS narration tail**:
 
 and §13.4 confirms these are deferred: *"math-equation / mermaid-graph narration, video provider
 synthesis … deferred."* This doc takes **one** of those three — **diagram (mermaid)** — per SCOPE
-DISCIPLINE (HARD RULE #17: one feature, one branch, one PR) and invariant #5 (*prove one component
+DISCIPLINE (HARD RULE #17: one feature, one branch, one PR) and invariant #5 (*prove one layout
 end-to-end, verified, before the second*).
 
 **Why diagram over math or video, as the next slice:**
@@ -70,7 +70,7 @@ Diagram is the one where the effort/value/novelty balance lands right for the ne
 ## 2. What exists today (verified against source)
 
 - **The projection skips the diagram visual.** `MEDIA_COMPONENTS` includes `diagram`
-  (`prose-projection.mjs:79-82`); `projectDeckToSpeech` routes a media component to
+  (`prose-projection.mjs:79-82`); `projectDeckToSpeech` routes a media layout to
   `speakGeneric` — "prose caption only; visual skipped" (`:703`). `speakGeneric` selects
   `p, ul, ol, dl, blockquote, table, figcaption, h3, h4` (`:622`) — an inline `<svg>` is not on
   that list, so the diagram's rendered SVG is never read. A `diagram` slide therefore narrates:
@@ -170,7 +170,7 @@ its own grammar.
   which falls cleanly to today's projection (heading + eyebrow + caption) — no regression, just
   "not yet richer." Pros: tight, verifiable, honest; the highest-frequency type first.
 - **C2. flowchart + a second type (e.g. `stateDiagram`)**. Rejected for v1: `stateDiagram` overlaps
-  conceptually with the existing `state-chart` COMPONENT narrator (confusing to duplicate), and
+  conceptually with the existing `state-chart` LAYOUT narrator (confusing to duplicate), and
   each added grammar multiplies the parse surface and the "confidently wrong" risk. A fast-follow,
   not v1.
 - **C3. Generic "read every node label"** for all types. Rejected: a node-label bag with no edges
@@ -334,7 +334,7 @@ slice ships first.** The corrected synthesis:
 
 ### 8.2 The flip — VIDEO is the disciplined first slice; diagram is the designed second
 
-F1 is decisive when read against invariant #5 (*prove one component end-to-end, verified, cheaply,
+F1 is decisive when read against invariant #5 (*prove one layout end-to-end, verified, cheaply,
 first*) and HARD RULE #1 (*all surfaces narrate identically*):
 
 - A **video** narrator is a `speakVideo(stage)` walker **inside `projectDeckToSpeech`** — the DOM

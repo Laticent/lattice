@@ -129,9 +129,9 @@ const FOLDERS = {
   'tools/css-ab/': 'Builds A/B variants of a CLI export, one per CSS speed lever, and checks they render with identical computed styles (2026-12-05 CSS architecture note §2.9).',
   'tools/css-census/': 'Finds the rules in `dist/lattice.css` that no deck matches and what could produce their classes (`tools/css-census/run.sh`; 2026-12-05 CSS architecture note).',
   'tools/dom-bakeoff/': 'A measured bake-off of HTML parsers against the DOM contract the engine uses.',
-  'tools/frame-lab/': 'Renders every component gallery in a frame you can narrow, to see whether it reflows well.',
+  'tools/frame-lab/': 'Renders every layout gallery in a frame you can narrow, to see whether it reflows well.',
   'tools/icon-font/': 'The Python step that turns the curated icon drawings into the Lattice Icons font (`npm run icons:font`).',
-  'tools/intent-bakeoff/': 'Measures the component intent ranker the site ships against its alternatives.',
+  'tools/intent-bakeoff/': 'Measures the layout intent ranker the site ships against its alternatives.',
   'tools/search-bakeoff/': 'Bakes off search libraries on real decks, docs and the catalog: ranking, typos, speed, bytes.',
   'tools/kit-repos/': 'Files tools/build-kit-repos.mjs copies into the kit repositories as they are (the Laticent/kits root .vscode fallback), kept here so they are reviewed on `main`.',
   'tools/lastra-corpus/': 'Generates the lastra image decoder\'s test pictures and their expected results, and benchmarks its speed.',
@@ -150,7 +150,7 @@ const FOLDERS = {
   // test/
   'test/benchmark/': 'The render benchmark and its committed baseline (`npm run bench`, HARD RULE #19).',
   'test/conformance/': 'Fixtures, corpora and the debt list for the conformance contracts.',
-  'test/fit/': 'The fit-harness baseline: clip, unreadable and lost counts per component.',
+  'test/fit/': 'The fit-harness baseline: clip, unreadable and lost counts per layout.',
   'test/fixtures/': 'Decks, images and data the tests read.',
   'test/helpers/': 'Shared test helpers: the setup and measuring code more than one test file needs.',
   'test/integration/': 'The render tier: cross-renderer parity, page counts, the baseline gallery.',
@@ -413,7 +413,7 @@ function render(rows, files, root = ROOT) {
     'their parent\'s line. To find a file or a symbol, grep: this map stops at folders.',
     '',
     'Other maps: docs by topic, the routing table in `CLAUDE.md`; scripts and tools,',
-    '`dist/engineering/capabilities.md`; components, `dist/docs/layouts.pick.md`; how a deck flows',
+    '`dist/engineering/capabilities.md`; layouts, `dist/docs/layouts.pick.md`; how a deck flows',
     'through the engine, `engineering/architecture.md`.',
   ];
   for (const scope of SCOPES) {

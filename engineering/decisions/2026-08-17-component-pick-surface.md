@@ -1,22 +1,22 @@
 ---
 status: shipped
 summary: >
-  The component catalog cost 95k tokens to read and HARD RULE #6 makes reading it
+  The layout catalog cost 95k tokens to read and HARD RULE #6 makes reading it
   mandatory before every _class: slide, so it was the most-repeated read in the repo
   — while AGENTS.md itself said the file is only for PICKING and the authoring detail
-  belongs in each component's docs.md. A one-line-per-component pick list (3.8k tokens)
+  belongs in each layout's docs.md. A one-line-per-component pick list (3.8k tokens)
   now carries what a pick needs; layouts.json is untouched for the tools that read
   it. Third application of the index-tiering rule, and the one with the highest hit rate.
 ---
 
-# The component pick surface — 95k tokens to choose one of 61
+# The layout pick surface — 95k tokens to choose one of 61
 
 ## Symptom
 
 `2026-08-17-context-index-tiering.md` fixed the two most expensive *routed-to* reads
 and logged the bigger fish: `dist/docs/layouts.json` at **95,382 tokens**, which
 both `CLAUDE.md` and `AGENTS.md` point agents at, with `AGENTS.md` describing it as
-"one read gives you every component's axes, search tags, slots, authoring skeleton…".
+"one read gives you every layout's axes, search tags, slots, authoring skeleton…".
 
 **The prior state was not merely expensive — it was silently WRONG.**
 `layouts.json` is **11,437 lines**. A default 2,000-line read surfaces the
@@ -29,18 +29,18 @@ and it is the real case for this change. It was found by an adversarial pass, no
 me, and it belongs at the top of this note rather than in it.
 
 It fires more often than either file that was already fixed. **HARD RULE #6 makes a
-component lookup mandatory before authoring any `<!-- _class: X -->` slide** — a
+layout lookup mandatory before authoring any `<!-- _class: X -->` slide** — a
 per-slide cost in a slide-deck engine, against a symptom search that fires only when
 something breaks.
 
 The sharpest evidence is that the repo already knew the shape of the answer.
 `AGENTS.md` says, verbatim:
 
-> `layouts.json` is for *picking*; each component's generated
+> `layouts.json` is for *picking*; each layout's generated
 > `lib/layouts/<bucket>/<name>/<name>.docs.md` is for *authoring inside* the one
 > you picked.
 
-The file it points at carries both. Choosing one of 61 components meant reading all 61
+The file it points at carries both. Choosing one of 61 layouts meant reading all 61
 components' slots, skeletons, effective variants and anti-pattern prose.
 
 ## Cause
@@ -78,13 +78,13 @@ What the narrower consumers read, verified: the Studio’s `SlidePicker.tsx` tak
 `deck-export.js` does not parse the catalog at all — it fetches the file and drops the
 blob into the zip. The docs-site component pages render `whenToUse`/`antiPatterns` from
 the **manifests directly** (`lib/layouts/index.js` `loadAll()`), not from this file.
-And all 61 per-component `.docs.md` files carry Slots / When-to-use / Anti-patterns —
+And all 61 per-layout `.docs.md` files carry Slots / When-to-use / Anti-patterns —
 the detail is already at L2, where #6 sends you.
 
 ## Fix
 
 A fourth projection from the same generator: **`dist/docs/layouts.pick.md`**, one
-line per component, **3,840 tokens** for the whole catalog — a **25x cut** on the
+line per layout, **3,840 tokens** for the whole catalog — a **25x cut** on the
 mandated read.
 
 Each row carries exactly what a pick needs and nothing else: name, bucket, the three
@@ -108,7 +108,7 @@ shipping a pick surface that could not discriminate.
   `roadmap`. Without it an author whose item count happens to fit the first plausible
   row commits to it and never learns a neighbor fits better. `escalates to` answers
   "my count is too big"; `see also` answers "my shape is wrong". Capacity rides along because `AGENTS.md`
-requires counting content against it *before* committing to a component — a pick
+requires counting content against it *before* committing to a layout — a pick
 surface missing it would just add a hop.
 
 **`layouts.json` is untouched.** It is a projection that tools consume, not a
@@ -116,7 +116,7 @@ document to trim, and shrinking it would have risked the Studio for no gain. Wha
 changed is the routing: `AGENTS.md` and `CLAUDE.md` now send *picking* to the pick
 list and say plainly not to load the full catalog to choose.
 
-One line per component also makes the catalog **greppable** — `grep -i comparison`
+One line per layout also makes the catalog **greppable** — `grep -i comparison`
 returns rows, where the JSON needed a structured walk.
 
 ## What this confirms about the rule
@@ -129,7 +129,7 @@ it.
 The pick list lands at 3.8k against the ~10k index budget, comfortably inside, which is
 worth stating after the decisions index missed that budget by 2.5× on its rows. The difference is
 what the row has to carry: 425 decision notes need a sentence each to be
-distinguishable; 61 components are distinguishable by name, axes and tags.
+distinguishable; 61 layouts are distinguishable by name, axes and tags.
 
 *(Amended 2026-08-17.* That budget has since been restated — see
 `2026-08-17-context-index-tiering.md` §"Amendment". The ~10k figure survives for
@@ -161,8 +161,8 @@ and gains nothing from carrying a second one.
 
 The artifacts were verified before merge; the OUTCOME was not. `npm run intent:pick-eval`
 now measures it against the repo's own FIT corpus (264 cases — every `whenToUse` body is
-a described task whose component is ground truth, every redirecting `antiPattern` names a
-better component), scored by the repo's own lexical ranker over two evidence sets:
+a described task whose layout is ground truth, every redirecting `antiPattern` names a
+better layout), scored by the repo's own lexical ranker over two evidence sets:
 
 |  | top-1 | top-3 |
 |---|---|---|
@@ -179,10 +179,10 @@ Two things keep it from being a verdict:
 
 - **It measures a lexical ranker answering one query, which is not how the pick surface
   is used.** The list is 61 rows an agent reads WHOLE (3.8k tokens), then follows
-  `see also` and opens the chosen component's `.docs.md` — a two-step flow this
+  `see also` and opens the chosen layout's `.docs.md` — a two-step flow this
   single-shot ranking cannot model. The number is best read as the cost of the removed
   TEXT, which is the same fact the grep-recall note records, not as "agents pick worse".
-- **No shipped surface ranks over the pick list.** The Studio's component search indexes
+- **No shipped surface ranks over the pick list.** The Studio's layout search indexes
   `layouts.json`, which this change did not touch, so there is no production
   regression here to find.
 
@@ -262,7 +262,7 @@ clusters (`list` / `cards-stack` / `list-tabular`, `matrix-grid` / `matrix-2x2` 
 `roadmap`) where the `see also` column is supposed to earn its place. Twelve such briefs
 were pre-registered in `tools/intent-bakeoff/pick-surface-briefs-confusable.json` and
 committed before any agent ran; each encodes the ONE distinction the manifest itself
-draws between a component and its neighbors — `cards-stack`'s vertical reading order
+draws between a layout and its neighbors — `cards-stack`'s vertical reading order
 against `cards-grid`'s at-a-glance parallelism, `matrix-2x2`'s author-placed discrete
 labels against `quadrant`'s continuous data, `roadmap`'s workstream×phase cells against
 `gantt`'s overlapping spans. Same design as before: four agents on Opus, two per
@@ -342,7 +342,7 @@ that was there. **The `when` clause itself is not on that surface**; it lands in
 the fix gives the failing condition a pointer, not the discriminator.
 
 **Rendering every `see also`'s `when` clause on the row was measured and rejected**:
-243 links across 61 components cost **+2,883 tokens — 3,844 → 6,727, a 74% increase** —
+243 links across 61 layouts cost **+2,883 tokens — 3,844 → 6,727, a 74% increase** —
 and would take the file past the 24 KB pin `build-pick-list.test.js` holds (16,992 →
 ~30,300 characters). The answer to a missing edge is the edge, not a fatter row.
 
@@ -355,7 +355,7 @@ note predicted was possible — the row gained a bare pointer, not the discrimin
 pointer the agent has no reason to follow when its first answer already looks right. Read
 it as the fix being **unverified and now mildly doubted**, not as verified. The brief that produced the miss
 also handed the pick surface a verbatim tag match (`compliance`) pointing at the wrong
-component, which makes 92% pessimistic here rather than flattering — worth stating in
+layout, which makes 92% pessimistic here rather than flattering — worth stating in
 both directions. And the same-author bias is unchanged and not retired: whoever wrote
 these briefs also owns the surface under test. The mitigation is partial — discriminators
 were read out of each manifest's `whenToUse`, which is text the FULL condition can see
@@ -424,7 +424,7 @@ Recorded here because this note argues for `capacity` twice — it rides along "
 and the pick list's own preamble tells the reader to count before choosing.
 
 **Measured 2026-08-30 over the generated file: 38 of the 61 rows render `capacity` as
-`—`.** The column is present, documented, and empty for roughly three components in
+`—`.** The column is present, documented, and empty for roughly three layouts in
 five. That is not a defect in the pick surface — the manifests are where `capacity`
 lives, and #1784 (open) records that it is undeclared on most of them — but it is the
 gap between what this surface promises a picker and what it can currently deliver, and
@@ -452,7 +452,7 @@ earlier version of this section said the count was "moving" — 21 published on
 `layouts.pick.md` renders 23 *right now*, simultaneously, and nothing about capacity
 has changed across the available history (no `capacity` line in
 `git diff 2da7444 HEAD -- 'lib/layouts/**/*.json'`, and `capacityCell()`'s axis-less
-arm was already there). It is a structural gap of exactly two components, not a
+arm was already there). It is a structural gap of exactly two layouts, not a
 timestamp. Refuted by a fact-checker pass over this very section, which is the point of
 running one.
 

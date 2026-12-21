@@ -14,7 +14,7 @@
  *   · too NARROW — miss `.css` / engine `.js`, and the original blind spot is back.
  *   · too WIDE — sweep in theme `.manifest.json`, `*.docs.md` or `palettes/palette-audit.pdf`
  *     and every check goes red on changes that move no pixel. A gate whose red is usually
- *     noise gets ignored, which is worse than the hole it closed. A component's own
+ *     noise gets ignored, which is worse than the hole it closed. A layout's own
  *     `*.gallery.md` is excluded for a different reason: it is that PDF's deck source,
  *     compared directly by the caller, and counting it here would mark every OTHER
  *     gallery stale alongside it.

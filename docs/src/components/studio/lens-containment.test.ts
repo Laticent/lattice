@@ -29,7 +29,7 @@ const manifest = require(join(process.cwd(), '..', 'dist/docs/layouts.json')) as
 const components = (manifest.layouts ?? []).filter((c) => c?.name);
 const catalog = catalogFromLayouts(components.map((c) => ({ name: c.name, bucket: c.bucket, purpose: c.purpose ?? '', frame: c.frame ?? '' })));
 
-// One slide per catalog component — the widest deck the suggester can be asked about, so the
+// One slide per catalog layout — the widest deck the suggester can be asked about, so the
 // relations below are checked over the whole component space rather than a hand-picked sample.
 const slides = components.map((c) => `<!-- @meta{layout=${c.name}} -->\n\n# ${c.name}`);
 

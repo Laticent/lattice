@@ -22,7 +22,7 @@ summary: Design model for the Drawing Board browser-only deck studio and its on-
 
 We want a genuinely functional, browser-only slide editor on GitHub Pages — a
 **first-class top-level capability**, a sibling to (not a replacement for) the
-existing component playground. It should let someone author a full Lattice deck
+existing layout playground. It should let someone author a full Lattice deck
 in the browser with no install, persist their work locally, and get
 conversational authoring help from an on-device AI assistant, **the Architect**.
 
@@ -58,11 +58,11 @@ largely an *assembly + persistence + assistant* layer over parts that already ru
 - **Deterministic deck intelligence already exists**: the author linter
   (`lib/authoring/lint.js` → `npm run lint:deck`), the machine catalog
   (`dist/docs/layouts.json` — when/anti-pattern/slots/skeletons per
-  component), the parser, and the enriched manifests. This is what makes the
+  layout), the parser, and the enriched manifests. This is what makes the
   Architect trustworthy (see §4).
 - **GitHub Pages deploy already runs** (`.github/workflows/docs.yml`, Astro).
 
-Positioning: the **playground** answers "let me try one component fast." The
+Positioning: the **playground** answers "let me try one layout fast." The
 **Drawing Board** answers "let me author and keep a whole deck, with help."
 Different jobs; the Drawing Board is a new top-level Astro route (e.g.
 `/drawing-board`), not an evolution of the playground page.
@@ -92,7 +92,7 @@ Three resizable panels plus a left rail:
 - **Empty state = conversation-first onboarding.** With no deck open, the
   center/right are a welcome and the Architect asks "What are you presenting, and
   to whom?" Onboarding retrieval (§4) turns the answer into a starter deck +
-  component suggestions, then the editor populates.
+  layout suggestions, then the editor populates.
 
 ## 2. Persistence & history (IndexedDB)
 
@@ -149,7 +149,7 @@ register is ever wanted, at the cost of a faint *Matrix* echo.
 Recommendations and quick-actions are produced by the existing deterministic
 Lattice tooling; the small language model only handles phrasing, intent
 classification, and onboarding retrieval framing. This is what keeps a 1–3B
-on-device model from inventing non-existent components or emitting malformed
+on-device model from inventing non-existent layouts or emitting malformed
 markdown, and it reuses infrastructure we already ship.
 
 Pipeline:
@@ -158,9 +158,9 @@ Pipeline:
    (`lib/authoring/lint.js`, the parser, manifests). e.g. "card-style slide uses
    `- **Title.** body` → adopt nested format" is a deterministic finding with a
    deterministic fix.
-2. **Catalog retrieval** for onboarding / "which component fits": embed the
+2. **Catalog retrieval** for onboarding / "which layout fits": embed the
    user's description, retrieve candidates from `layouts.json` by semantic
-   similarity. The when/anti-pattern prose is already authored per component.
+   similarity. The when/anti-pattern prose is already authored per layout.
 3. **SLM frames** the findings/retrieval conversationally and classifies intent.
    It does *not* generate the advice content or the edits.
 4. **Quick actions are engine-generated CodeMirror transactions** — insert this
@@ -186,7 +186,7 @@ Three layers, mapping onto the tooling-first split:
   soft; structural metaphors ("through-line," "load-bearing," "the spine"); never
   hype / emoji / filler / "Great question!"; always references what you already
   said. This is what makes it feel like *one* person you build rapport with.
-- **Judgment** (the onboarding questions, the structure logic, the component
+- **Judgment** (the onboarding questions, the structure logic, the layout
   picks) — *deterministic*, per the tooling-first pipeline above. Trustworthy and
   offline-capable.
 - **Expression** (wording, framing, what it reacts to) — *fresh every turn.* This
@@ -202,7 +202,7 @@ specifics + session memory, never by a tone generator.
 realizes fresh from `persona + goal + facts + session memory`. The orchestrator
 fixes *what* is asked and *what* is built; only the wording samples (bounded
 temperature). So variation can never drift into asking the wrong thing or
-inventing a component — character and judgment stay pinned while expression
+inventing a layout — character and judgment stay pinned while expression
 varies. The onboarding flow in **Appendix A is one *performance* of the beats**,
 not the canonical lines.
 
@@ -222,8 +222,8 @@ Refined into a ladder behind one adapter:
 
 - **Embeddings — *always* Transformers.js `bge-small-en-v1.5`** (~50MB, WASM,
   universal). This **pins the consistency-critical surface** (onboarding
-  retrieval, "which component fits") to one model for 100% of users. *Which
-  components the Architect surfaces is identical for everyone.* Generation tiers;
+  retrieval, "which layout fits") to one model for 100% of users. *Which
+  layouts the Architect surfaces is identical for everyone.* Generation tiers;
   retrieval does not.
 - **Generation — feature-detected ladder:**
   1. **Built-in Prompt API** (Chrome → Gemini Nano, Edge → Phi). Zero site bytes
@@ -280,7 +280,7 @@ tradeoff at the export action.
   `files` allowlist stays as-is; the Drawing Board is a documentation-site asset
   like the playground). No bloat to the published engine.
 - Reuses, does not fork: `layouts.json`, `lib/authoring/lint.js`, the
-  playground engine IIFE, the runtime bundle, the theme CSS files.
+  playground engine IIFE, the runtime bundle, the palette CSS files.
 
 ## 8. Risks & open hard parts
 
@@ -364,7 +364,7 @@ when you close? One sentence — the thing every slide has to earn."* Offers
 **Skip — I'll set the spine later →**.
 
 **Beat 4 — synthesis (the payoff).** Retrieval over `layouts.json` has resolved;
-the Architect maps the brief to a *real* component outline and explains the logic,
+the Architect maps the brief to a *real* layout outline and explains the logic,
 e.g. for the board/$4M case:
 > Title (ask in the subtitle) → `kpi` (where we are) → `roadmap` (the trajectory)
 > → `decision` (the ask) → `matrix-2x2` (risks vs. mitigations) → `key-insight`
@@ -377,11 +377,11 @@ renders, the chat docks to the side, and the Architect hands off to the first
 recommendation (*"slide 4 is your ask — let's make it the strongest in the deck"*).
 
 **Branches:** "just start writing" → blank deck, docked one-line offer; pasted
-markdown → skip to "restructure into components, or keep your structure and just
+markdown → skip to "restructure into layouts, or keep your structure and just
 advise?"; returning user → "pick up [deck] or start new?" (onboarding runs for
 *new* only); vague input → sensible general outline, stated as such.
 
 **Zero-model floor:** same three questions as fixed prompts (Beat 3 stored
 verbatim), retrieval still runs, Beat 4 becomes a templated outline keyed to the
 deck type. Loses the tailored framing + the "draft the ask" offer; keeps the
-questions, a real component outline, and the scaffold. Never a dead end.
+questions, a real layout outline, and the scaffold. Never a dead end.

@@ -5,7 +5,7 @@ summary: >
   self-contained .html carries THREE views of one deck: Present (the flagship fit-scaled
   presentation transport), Read·Slides (the real slide DOM stacked into a scrollable column —
   full-fidelity fallback, nearly free), and Read·Article (a Typora-style prose document with a
-  sticky left table of contents, backed by a component-aware prose projection). Resolves the
+  sticky left table of contents, backed by a layout-aware prose projection). Resolves the
   open questions held in 2026-06-16 — size = Floor (honest ~1.8 MB floor + a size ceiling; glyph-
   subsetting pulled into v1), colour = both modes + prefers-color-scheme toggle, notes default-in with a
   strip-all-copies toggle, un-inlinable assets warn-and-degrade (external refs stripped so the file never
@@ -53,13 +53,13 @@ three views behind a small toggle:
 | View | What it is | Built from | Cost |
 |---|---|---|---|
 | **Present** | The flagship. One slide at a time, FIT-scaled to the viewport, keyboard/swipe nav, the three capability tiers + dual-screen presenter of 2026-06-16 §2c–2d. | pre-rendered `<section>` DOM + the transport player | the bulk of the player work |
-| **Read · Slides** | The real slides **stacked** into a scrollable column (each stays fixed 16:9 and scales — it is a linearization, not a true reflow). Full component fidelity. A guaranteed zero-loss fallback and a print/a11y-friendly linear order. | the SAME `<section>` DOM, a CSS `data-view` switch | **nearly free** (pure CSS; card sizing is an open Q) |
-| **Read · Article** | A Typora-style prose document — flowing article, reading typography, a sticky **left TOC** with scroll-spy. The stated ideal for reading. | a **component-aware prose projection** of the semantic DOM | its own phase (the real read-mode engineering) |
+| **Read · Slides** | The real slides **stacked** into a scrollable column (each stays fixed 16:9 and scales — it is a linearization, not a true reflow). Full layout fidelity. A guaranteed zero-loss fallback and a print/a11y-friendly linear order. | the SAME `<section>` DOM, a CSS `data-view` switch | **nearly free** (pure CSS; card sizing is an open Q) |
+| **Read · Article** | A Typora-style prose document — flowing article, reading typography, a sticky **left TOC** with scroll-spy. The stated ideal for reading. | a **layout-aware prose projection** of the semantic DOM | its own phase (the real read-mode engineering) |
 
 **Why keep all three** (validated against the `.scratch/player-proto` prototype, 2026-07-07):
 Read·Slides costs almost nothing — it is a `data-view="read-slides"` attribute and a stylesheet over
 DOM already in the file — and it is the escape hatch if the prose projection ever mishandles an exotic
-component. Present and Read·Article are the two headline modes; Read·Slides rides along as a labelled
+layout. Present and Read·Article are the two headline modes; Read·Slides rides along as a labelled
 secondary ("Slides" vs "Article" so it never competes with the article for the "reading" job). Dropping
 it would throw away a working, zero-risk fallback for no saving.
 
@@ -76,19 +76,19 @@ The player remains a ~15–30 KB transport that only navigates static DOM — ne
 
 ---
 
-## Decision A — Read · Article is a component-aware prose projection
+## Decision A — Read · Article is a layout-aware prose projection
 
 ### A1. The target and the trap
 
 Typora produces a clean article because its **input is already prose**. A Lattice deck's input is
-**component markup** — a slide is `<!-- _class: comparison -->` with labelled slots, not paragraphs.
+**layout markup** — a slide is `<!-- _class: comparison -->` with labelled slots, not paragraphs.
 The prototype built the article the naive way (strip directives, concatenate slides, run markdown-it)
 and the artifacts were immediate and instructive: stray backticks where the source wrapped code-spans,
-card components (`- Title` / `  - body`) collapsing to nested bullet lists, eyebrows landing as loose
+card layouts (`- Title` / `  - body`) collapsing to nested bullet lists, eyebrows landing as loose
 paragraphs. That is "markdown dumped to a page," not Typora-grade.
 
-**So read mode's fidelity comes from knowing the component.** The projection runs over the **semantic
-rendered DOM** — where the component type (`class`) and its slots are explicit — not the raw markdown.
+**So read mode's fidelity comes from knowing the layout.** The projection runs over the **semantic
+rendered DOM** — where the layout type (`class`) and its slots are explicit — not the raw markdown.
 Because we know a section *is* a `comparison`, we can emit the correct prose form for it.
 
 ### A2. Per-bucket prose mapping (the 13 buckets)
@@ -99,7 +99,7 @@ is a small, testable transform, and each earns its own visual bar.
 Bucket membership below is taken from the authoritative manifest (`dist/docs/layouts.json`), not
 from memory — an earlier draft miswired four buckets.
 
-| Bucket → components | Prose form in Read·Article |
+| Bucket → layouts | Prose form in Read·Article |
 |---|---|
 | **anchor** — title, divider, closing | `<h1>` (title) / `<h2>` (divider — also a TOC entry) / closing paragraph. The heading spine of the article. |
 | **statement** — big-number, content, quote, split-panel | `content` is already prose (paragraphs). `quote` → `<blockquote>` + `<cite>`. `big-number` → an inline stat callout/figure. `split-panel` → lead paragraph + adjacent figure. |
@@ -108,7 +108,7 @@ from memory — an earlier draft miswired four buckets.
 | **progression** — list-criteria, list-steps | an ordered `<ol>` (steps) or a definition list of criteria/stages. *(timeline/roadmap are NOT here — they are chart, below.)* |
 | **evidence** — kpi, stats | numeric tiles → a `<figure>` or small stat `<table>`/`<dl>`. **Not a blockquote, not bullets.** |
 | **imagery** — image, video | `<figure>` + `<figcaption>` at reading width; `video` → poster figure + link. |
-| **chart** — funnel, gantt, journey, kanban, map, piechart, progress, quadrant, radar, roadmap, state-chart, timeline-list, word-cloud | re-hosted as a `<figure>`, caption from title/footer — but by TIER (the projection evolved past "just the SVG"): (a) **self-contained SVG** (funnel, map, piechart, quadrant, radar) → the bare SVG in a `chart-frame` figure so its `--chart-cat-*` colours resolve; (b) **spatial-bounded** (word-cloud) → the whole `.chart-body` in a `.lp-spatial` box (an inline-size container as tall as the cloud's viewBox SVG at full width since 2026-09-26; it was `container-type:size` + a 3:2 `aspect-ratio`, which left two-thirds of the box empty — `2026-09-24-one-style-delivery-spine.md` §8.4); (c) **flow-height** (roadmap, progress, kanban, gantt, timeline-list) → the whole `.chart-body` in a `.lp-chart` WIDTH container (`container-type:inline-size`, content-driven height) — pure HTML+CSS layouts sized only in `cqi`; each component's CSS is broadened `section.<comp>` → `:is(section.<comp>, figure.<comp>)` so it paints in the figure; (d) **placeholder** (journey, state-chart) → the honest "best seen in Present / Read·Slides" card: **`state-chart` is runtime-JS-inflated and baked to the SLIDE's pixel geometry at export**, so a static re-host at another size orphans its edges; journey's affect-contour is height-relative — both need a runtime re-measure in the article box (tracked). |
+| **chart** — funnel, gantt, journey, kanban, map, piechart, progress, quadrant, radar, roadmap, state-chart, timeline-list, word-cloud | re-hosted as a `<figure>`, caption from title/footer — but by TIER (the projection evolved past "just the SVG"): (a) **self-contained SVG** (funnel, map, piechart, quadrant, radar) → the bare SVG in a `chart-frame` figure so its `--chart-cat-*` colours resolve; (b) **spatial-bounded** (word-cloud) → the whole `.chart-body` in a `.lp-spatial` box (an inline-size container as tall as the cloud's viewBox SVG at full width since 2026-09-26; it was `container-type:size` + a 3:2 `aspect-ratio`, which left two-thirds of the box empty — `2026-09-24-one-style-delivery-spine.md` §8.4); (c) **flow-height** (roadmap, progress, kanban, gantt, timeline-list) → the whole `.chart-body` in a `.lp-chart` WIDTH container (`container-type:inline-size`, content-driven height) — pure HTML+CSS layouts sized only in `cqi`; each layout's CSS is broadened `section.<comp>` → `:is(section.<comp>, figure.<comp>)` so it paints in the figure; (d) **placeholder** (journey, state-chart) → the honest "best seen in Present / Read·Slides" card: **`state-chart` is runtime-JS-inflated and baked to the SLIDE's pixel geometry at export**, so a static re-host at another size orphans its edges; journey's affect-contour is height-relative — both need a runtime re-measure in the article box (tracked). |
 | **diagram** — diagram | Mermaid inline SVG as a `<figure>` (already static). |
 | **math** — math | pre-rendered KaTeX HTML inline. **`math.canvas`/function-plot is runtime-JS-inflated — bake headlessly at export (§A2b).** |
 | **code** — code, compare-code | `<pre><code>`, highlighting preserved; `compare-code` → labelled stacked/side-by-side blocks. |
@@ -118,12 +118,12 @@ from memory — an earlier draft miswired four buckets.
 Reused facts, not re-derived: `diagram` (Mermaid SVG), `math` (static KaTeX), `code` (highlighted spans),
 and most `chart` output are **already static** in the render, so those rows re-host the existing node. The
 work is the *structural* buckets (comparison, inventory, progression, evidence, the tabular legal
-components) where slide layout ≠ prose layout — plus the two **runtime-inflated** exceptions in §A2b.
+layouts) where slide layout ≠ prose layout — plus the two **runtime-inflated** exceptions in §A2b.
 
-### A2c. Spatially-encoded components: project the DATA, never the picture alone
+### A2c. Spatially-encoded layouts: project the DATA, never the picture alone
 
 Adversarial review found the naive "chart → `<figure>`" and "matrix-2x2 → `<table>`" rows produce
-*misleading* documents (not merely plain ones) for components whose meaning is **2-D position**, not a
+*misleading* documents (not merely plain ones) for layouts whose meaning is **2-D position**, not a
 list:
 - `map` (choropleth) authored as `- California \`48.2\`` carries a **data table** that reads far better as
   prose than a legend-less figure; a choropleth image stripped of its scale is meaningless inline.
@@ -139,13 +139,13 @@ graded, not just "does it render."
 **The honest limit — re-hosted graphics are not prose.** The chart/diagram/imagery rows that "re-host the
 existing node" are, by construction, slide graphics dropped into an article. That is acceptable for a
 genuinely visual figure (a Mermaid flowchart), but a stack of embedded slide-pictures with captions is the
-"slides mashed into a page" failure Read·Article exists to avoid. Where a component is picture-but-means-
+"slides mashed into a page" failure Read·Article exists to avoid. Where a layout is picture-but-means-
 data, A2c applies; where it is genuinely visual, it stays a captioned figure and we accept it — but the P4
 exit rubric (§A4) must judge the *document as a whole* reads as a document, not an outline of slides.
 
-### A2b. Runtime-inflated components must be baked (not "already static")
+### A2b. Runtime-inflated layouts must be baked (not "already static")
 
-Two component types are **not** static SVG in the sidecar today — they ship a `file://` `<script>` that
+Two layout types are **not** static SVG in the sidecar today — they ship a `file://` `<script>` that
 inflates them in the browser: `state-chart` (chart bucket, `STATE_CHART_BROWSER_JS`) and `math.canvas` /
 function-plot (math bucket, the function-plot `<script>` at `lattice-emulator.js:1436`). This is a **third**
 `file://` reference beyond the two portability gaps (images, KaTeX CSS). For a self-contained file these
@@ -184,12 +184,12 @@ read mode a first-class, reusable projection rather than a bag of export-time st
    reading column, scroll-spy, dark via `color-scheme` — over an early projection that handles the prose
    and figure buckets well and lists structural buckets acceptably. This is already ~80 % of the
    prototype and banks the win.
-2. **Component-aware transform** (its own phase): implement the full A2 mapping bucket by bucket, each
+2. **Layout-aware transform** (its own phase): implement the full A2 mapping bucket by bucket, each
    with its own visual review. Sequenced separately so it never blocks Present or the static viewer —
    stack wins, each phase independently shippable.
 
 **"Typora-grade" needs a definition of done, or P4 sprawls forever.** The exit criterion for P4:
-- a **per-bucket golden** (input component → expected prose HTML) for all 13 buckets, each passing the
+- a **per-bucket golden** (input layout → expected prose HTML) for all 13 buckets, each passing the
   A2c "asserts nothing false" check;
 - a **whole-document review** of ≥3 real decks (a narrative deck, a chart-heavy deck, a legal deck) judged
   as *documents* — does it read as prose, or as an outline of slides? (§A2c);
@@ -211,8 +211,8 @@ exceptional file that IS my deck" — reversible where noted):
 
 | Open Q (2026-06-16) | Resolution | Why |
 |---|---|---|
-| **Size tier of v1** (Floor vs Minimal ~120–300 KB) | **Floor — but the honest floor is ~1.8 MB empty, not 0.9 MB**, and it comes with a *ceiling*, not just a floor. | The 0.9 MB estimate was ~2× low (adversarial review, measured in `dist/`): the 37-face font set is 956 KB raw → **~1.27 MB base64**, plus the 440 KB min CSS bundle, player JS, pre-rendered slide DOM, and the base64 source envelope. Three corrections: **(a)** re-state the floor honestly (~1.8 MB empty); **(b) de-dupe theme CSS** — a bespoke theme is otherwise carried *twice* (once as the inlined render stylesheet, once inside the base64 `source` via `embedThemeInMarkdown`) — store CSS once, reference it; **(c)** pull **glyph-subsetting forward into v1** (was P6) since it is the single biggest lever and the honest floor makes it matter now. Add a **size ceiling + export-time warning** when a file crosses an email-hostile threshold (≈10 MB; Gmail 25 MB) — a photo/diagram-heavy deck balloons with no cap today. |
-| **Colour mode** (bake chosen vs both + system) | **Both + toggle** — with a carve-out for the two headless-baked components. | Mostly *nearly free*: themes are `light-dark()`-based, so flipping `:root` `color-scheme` relights slides AND article via CSS. **But it is NOT free for `state-chart` and `math.canvas`/function-plot** (§A2b): those bake headlessly, and `state-chart` resolves tokens to **literal** colors via `getComputedStyle` at inflation — a dark-Chromium bake freezes them dark, so a recipient's light toggle relights everything *except* those figures (mode-mismatch on the exact slides §A2b names). Fix: **bake both modes of each inflated SVG** (double those bakes) *or* force the inflater to emit `var()`/`currentColor` and never resolve; add a test that toggles mode and asserts **no literal palette hex survives** in any baked SVG. §A2b and this row are now reconciled. |
+| **Size tier of v1** (Floor vs Minimal ~120–300 KB) | **Floor — but the honest floor is ~1.8 MB empty, not 0.9 MB**, and it comes with a *ceiling*, not just a floor. | The 0.9 MB estimate was ~2× low (adversarial review, measured in `dist/`): the 37-face font set is 956 KB raw → **~1.27 MB base64**, plus the 440 KB min CSS bundle, player JS, pre-rendered slide DOM, and the base64 source envelope. Three corrections: **(a)** re-state the floor honestly (~1.8 MB empty); **(b) de-dupe palette CSS** — a bespoke palette is otherwise carried *twice* (once as the inlined render stylesheet, once inside the base64 `source` via `embedThemeInMarkdown`) — store CSS once, reference it; **(c)** pull **glyph-subsetting forward into v1** (was P6) since it is the single biggest lever and the honest floor makes it matter now. Add a **size ceiling + export-time warning** when a file crosses an email-hostile threshold (≈10 MB; Gmail 25 MB) — a photo/diagram-heavy deck balloons with no cap today. |
+| **Colour mode** (bake chosen vs both + system) | **Both + toggle** — with a carve-out for the two headless-baked layouts. | Mostly *nearly free*: palettes are `light-dark()`-based, so flipping `:root` `color-scheme` relights slides AND article via CSS. **But it is NOT free for `state-chart` and `math.canvas`/function-plot** (§A2b): those bake headlessly, and `state-chart` resolves tokens to **literal** colors via `getComputedStyle` at inflation — a dark-Chromium bake freezes them dark, so a recipient's light toggle relights everything *except* those figures (mode-mismatch on the exact slides §A2b names). Fix: **bake both modes of each inflated SVG** (double those bakes) *or* force the inflater to emit `var()`/`currentColor` and never resolve; add a test that toggles mode and asserts **no literal palette hex survives** in any baked SVG. §A2b and this row are now reconciled. |
 | **Notes on export** (strip toggle vs default-in) | **Included by default, with an explicit "strip notes" toggle** that **scrubs notes from BOTH the presenter view AND the embedded source envelope.** | The point of the file is presenting from it, so notes ride by default. But a strip that only hides notes from the presenter view is **cosmetic**: notes are HTML comments living in the verbatim LFM source the envelope carries (2026-06-16 §3a; the parent's `--embed-source` help already warns the source "ships your speaker notes"), so they stay trivially extractable. Strip must re-serialize the envelope source with the note comments removed (via the `notes-core` boundary — the one place that knows what a note is). **Enumerate every baked copy:** notes live in ≥2 places — the envelope `source` comments AND the per-slide JS data payload (`presenter-window.js` ships `d.note` for the notes sheet + presenter). Strip scrubs *all* of them, with a test that greps the stripped file for note text and fails on any hit. Tradeoff, stated: a stripped file re-imports **without** notes — correct for a privacy strip. |
 | **Un-inlinable asset** (hard-fail vs warn) | **Warn-and-degrade behind an honesty report — AND the file must never phone home.** Export succeeds; the report lists what could not be inlined (404'd remote image, unreachable-CDN font). Two additions from review: **(a)** on a failed inline, **strip the external reference** (`@import`/`<link>`/`src`) so the file cannot silently fetch from Google Fonts / a remote host on open — the honesty report goes to the *author* at export, but the *recipient's* privacy is what a leftover live reference violates; **(b)** render a **visible in-file placeholder** for the recipient where an asset dropped (a "missing image" figure, a `<title>` note), not just an author-side report. | A failed export helps no one; but a "warn" that leaves a live CDN reference turns a self-contained file into one that phones home — the exact failure the design exists to prevent. (Note: this sandbox MITMs CDN webfonts — fonts fall back to serif here — so the honesty report is also our own dev-loop signal.) |
 
@@ -240,7 +240,7 @@ checkbox `<label>` whose flip rules are additive; see `2026-09-29-player-no-js-c
 viewer without changing how the deck was exported. The CLI reads the authored
 mode from the deck's effective `color-scheme` (comment-stripped: a `*-dark` theme → dark, `color-scheme:
 light dark` → system, else light); the Studio Share → Webpage step exposes a light/dark/system selector
-defaulting to the previewed mode. The §A2b carve-out for the two headless-baked components (`state-chart`,
+defaulting to the previewed mode. The §A2b carve-out for the two headless-baked layouts (`state-chart`,
 `math.canvas`/function-plot) is unchanged and still owned there.
 
 Also folded in from the parent's §Phasing and §Open questions: **`.lattice` as a desktop document type**
@@ -288,7 +288,7 @@ Inheriting 2026-06-16 §4's boundary, extended with the prose projection:
 | Shared kernel (`lib/**`, single-sourced, consumed by many) | Export-specific (`lib/export/**`, frozen, versioned) |
 |---|---|
 | `lib/core/lattice-doc.js` — the manifest envelope (build + parse) *(from parent, still unbuilt)* | the HTML assembler: inline fonts/images/SVG, write envelope + player |
-| **`lib/transformers/prose-projection.js` — the component-aware Read·Article projection (NEW)** | the transport player runtime: Present stage, overlay controls, notes sheet |
+| **`lib/transformers/prose-projection.js` — the layout-aware Read·Article projection (NEW)** | the transport player runtime: Present stage, overlay controls, notes sheet |
 | headless transport kernel — `index`, `next/prev/go`, bounds, keymap table (extract; refactor `presenter-window.js`/Present onto it) | the left-TOC chrome + scroll-spy, the `data-view` mode switch |
 | `notes-core.js` — the note boundary (language fact) | the dual-screen `window.open` + `postMessage` pairing; `dvh` viewport-fill, orientation re-fit |
 
@@ -461,7 +461,7 @@ a security defect in the player JS lives **forever** in every file already sent.
     deck; a **grep integration test** proves a `--strip-notes` player contains the note text NOWHERE (DOM +
     decoded envelope), while the deck body still re-imports. Capability tiers remain (folded into later work as
     needed).
-- **P4 — component-aware prose projection.** Implement the A2 mapping bucket by bucket to the **§A4 exit
+- **P4 — layout-aware prose projection.** Implement the A2 mapping bucket by bucket to the **§A4 exit
   criterion** (per-bucket goldens + whole-document review + WCAG AA/AXE + A2c "asserts nothing false").
 - **P5 — dual-screen presenter.** `window.open` + `postMessage`; Window Management API auto-place as
   enhancement (from parent §2d). Feature-detect and **degrade silently to single-window** — `file://`
@@ -476,13 +476,13 @@ a security defect in the player JS lives **forever** in every file already sent.
 > "Minimal" tier would need **used-selector CSS pruning** (P6) — the last, riskier lever.
 
 - **P6 — used-selector CSS prune — SHIPPED (2026-07-07).** The player inlines the whole visual contract
-  (all 53 components, ~452 KB minified) but a deck uses a handful; the prune drops the rules that match no
+  (all 53 layouts, ~452 KB minified) but a deck uses a handful; the prune drops the rules that match no
   element in the baked DOM. On a frozen artifact this is the riskiest lever, so two guards make it safe:
   **(1) authoritative matching** — a dedicated hardened Chromium instance holding the REAL player DOM (all
   three view-DOMs inline) answers `document.querySelector` for every base selector (pseudo-elements /
   dynamic pseudo-classes stripped to the structural base first — and a dynamic pseudo left NESTED inside
   `:is()`/`:has()`/`:where()`, which the static DOM can never match and the gate can't see, force-keeps its
-  rule so a future `:has(:hover)` in the theme can't silently break a frozen file), never a token heuristic; **(2) a
+  rule so a future `:has(:hover)` in the palette can't silently break a frozen file), never a token heuristic; **(2) a
   computed-style gate** — full vs pruned CSS is compared across all three views for every element (+
   `::before`/`::after`), and ANY diff rejects the prune and ships the full CSS. `css-tree` (optional dep) is
   the parser; absent / parse error / a gate failure all fall back to today's full minified CSS, so the prune
@@ -558,7 +558,7 @@ HARD RULE #9) is authored during P2 with full HARD RULE #6 compliance.
 validated the direction: Present (fit-scaled real deck), Read·Slides (real slides as scrollable cards,
 full fidelity), and Read·Article (Typora prose + sticky left TOC + scroll-spy, dark mode via
 `color-scheme`). It also surfaced the two decisions this doc turns on — the naive-flatten artifacts that
-mandate the **component-aware** projection (Decision A1), and the near-free colour toggle (Decision B).
+mandate the **layout-aware** projection (Decision A1), and the near-free colour toggle (Decision B).
 Throwaway; not shipping code.
 
 ## Adversarial review (2026-07-07) — the full HARD RULE #25 trio
@@ -570,7 +570,7 @@ so it got the full adversarial trio, not just maker-checker:
 - **Red team** (post-merge) — found the **blocker-severity security holes** this revision closes: the
   envelope-`</script>` XSS (§Security 2), unsanitized author HTML baked for the recipient (§Security 1),
   the ~2×-low size floor (Decision B), the one-mode-freeze colour bug (§A2b/Decision B), the JS-off floor
-  breaking on `size:4K` decks, and the misleading prose for spatially-encoded components (§A2c). The
+  breaking on `size:4K` decks, and the misleading prose for spatially-encoded layouts (§A2c). The
   freeze-surviving CSP mitigation (§Security 3) is its most valuable contribution.
 - **Munger inversion** (post-merge) — surfaced the **frozen-player liability** (§Security), the missing size
   *ceiling* + print + a11y bars (Decision B, §A4, Verification), the P2 weight-hiding (§Phasing), and the
@@ -592,5 +592,5 @@ HARD RULE #25 obligation for work of this blast radius.
 - **`.lattice` as a desktop document type** — register with the Laticent Tauri app (from parent).
 - **Hosted-player track**: storage backend, ID scheme, auth/privacy model, retention — deferred to its
   own decision doc (Decision C).
-- **Read·Slides card sizing** — fixed 16:9 aspect vs natural component height in the reflow column (the
-  prototype used `aspect-ratio:16/9`; some components may read better at natural height). Resolve during P2.
+- **Read·Slides card sizing** — fixed 16:9 aspect vs natural layout height in the reflow column (the
+  prototype used `aspect-ratio:16/9`; some layouts may read better at natural height). Resolve during P2.

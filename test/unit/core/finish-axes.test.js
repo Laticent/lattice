@@ -10,7 +10,7 @@
  *   4. an axis the deck leaves out falls back to the theme's word (`finish: 40` on Editorial keeps ledger);
  *   5. the CSS reads the class BEFORE the finish's baked value, and flips to the hard mirror in export.
  * The rendered behavior (dimmed / masked pixels in the real PDF) is verified by the demo deck
- * examples/backdrop-register.md, not here — jsdom computes no custom properties.
+ * examples/finish-register.md, not here — jsdom computes no custom properties.
  * See engineering/decisions/2026-09-26-backdrop-register.md (the old key's record).
  */
 

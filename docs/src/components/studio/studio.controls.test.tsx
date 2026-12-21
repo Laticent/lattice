@@ -689,13 +689,13 @@ describe('Studio — every top-bar control responds', () => {
 });
 
 describe('Studio — Mastro + editor controls respond', () => {
-	it('"Fix all" clears an unknown component flagged inline', async () => {
+	it('"Fix all" clears an unknown layout flagged inline', async () => {
 		const user = await setup();
 		fireEvent.click(screen.getByRole('button', { name: 'Toggle Coach' })); // panels start closed now — the "Fix all" banner needs the coach open
 		const editor = screen.getByLabelText('Deck source');
 		await user.click(editor);
 		await user.paste('<!-- @meta{layout=bogus-zzz} -->\n# Oops\n\n---\n\n');
-		// The unknown component surfaces as an inline issue.
+		// The unknown layout surfaces as an inline issue.
 		expect(await screen.findByText(/\d+ issue/)).toBeInTheDocument();
 		// Fix all (Mastro banner or Edit header — both fix) clears it.
 		// WAIT FOR THE BUTTON, not for the count. The count renders off the deck's issue list, but
@@ -766,7 +766,7 @@ describe('Studio — Foundry + Present dock respond', () => {
 		// The shared header Export (theme tab) confirms via toast.
 		await user.click(screen.getByRole('button', { name: /Export/ }));
 		await waitForNotice(/Exported/);
-		// Switch to the Component tab — the REAL component studio appears (the shared
+		// Switch to the Layout tab — the REAL component studio appears (the shared
 		// header now reads the component Name + the live gate), the theme studio leaves.
 		await user.click(screen.getByRole('button', { name: /^Layout$/ }));
 		expect(await screen.findByLabelText('Layout name')).toBeInTheDocument();

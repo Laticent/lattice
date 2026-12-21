@@ -50,7 +50,7 @@ test('Ctrl-Space where nothing completes says so, and the note goes on the next 
 	await expect(editorText(page)).toContainText('Some prose.');
 });
 
-test('while the component catalog is still loading, an empty Ctrl-Space says so, then the components arrive @crosswidth @gecko @webkit-phone', async ({ page }) => {
+test('while the layout catalog is still loading, an empty Ctrl-Space says so, then the layouts arrive @crosswidth @gecko @webkit-phone', async ({ page }) => {
 	// Hold the catalog until the test lets it go: the editor shows before the catalog lands (StudioShell fetches it).
 	let release: () => void = () => {};
 	const held = new Promise<void>((r) => {
@@ -66,7 +66,7 @@ test('while the component catalog is still loading, an empty Ctrl-Space says so,
 	await expect(hint(page)).toHaveText('Loading suggestions…');
 	release();
 	// The catalog lands: the editor host says so once the completion holds it (Editor.tsx `data-completion`), and then
-	// ONE press of the same key at the same spot offers the components. The modifier vocabulary can land just after that
+	// ONE press of the same key at the same spot offers the layouts. The modifier vocabulary can land just after that
 	// press; the menu stays open through it (#4120, and the next test).
 	await expect(page.locator('[data-filo-owned][data-completion="ready"]').filter({ visible: true })).toHaveCount(1);
 	await page.keyboard.press('Control+Space');
@@ -228,13 +228,13 @@ test.describe('on a Mac', () => {
 });
 
 // Slice 3: the slide-body gaps the audit found, each driven by the key an author presses.
-test('Ctrl-Space on a blank body line offers what a line starts with, and a `@meta` layout opens the component menu @crosswidth @webkit-phone @webkit-tablet @gecko', async ({ page }) => {
+test('Ctrl-Space on a blank body line offers what a line starts with, and a `@meta` layout opens the layout menu @crosswidth @webkit-phone @webkit-tablet @gecko', async ({ page }) => {
 	await gotoStudio(page);
 	await setEditorContent(page, '---\ntitle: Insert\n---\n\n# A heading\n\n');
 	await watchMenuOpen(page);
 	await page.keyboard.press('Control+Space');
 	// The layout insert is the `@meta` record (the one spelling, owner 2026-11-22), first in the list; inside it the
-	// components come first, each written as its bare word (LFM §2.3).
+	// layouts come first, each written as its bare word (LFM §2.3).
 	await expect(menu(page).getByRole('option', { name: /^<!-- @meta\{\} -->/ })).toBeVisible();
 	await expect(menu(page).getByRole('option', { name: /^<!-- @meta{class=""} -->/ })).toHaveCount(0);
 	await expect(menu(page).getByRole('option', { name: /^<!-- @say\{\} -->/ })).toBeVisible();

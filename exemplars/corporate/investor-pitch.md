@@ -137,7 +137,7 @@ Saffron connects to the ERP a manufacturer already runs, learns its approval pol
 
 > We cut invoice processing time by 80% and moved two full-time clerks to higher-value work. Saffron paid for itself in the first quarter.
 
-— Controller, Atlas Precision Components
+— Controller, Atlas Precision Layouts
 
 ---
 

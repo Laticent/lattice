@@ -209,7 +209,7 @@ export function FinishStudio({
 	// `nameReason` says so in its own row below the header, because refusing without a
 	// reason is the dead end this fix would otherwise have created.
 	//
-	// `Foundry`'s COMPONENT tab does the equivalent (`compFindings` emits a name error);
+	// `Foundry`'s LAYOUT tab does the equivalent (`compFindings` emits a name error);
 	// its THEME tab does not — an invalid theme name disables Save with no message at all.
 	// That is a real gap and it is not this diff's to close: logged as #1995 rather than
 	// pulled in (#18, off-path). An earlier version of this comment claimed parity across

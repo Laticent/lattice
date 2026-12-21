@@ -132,7 +132,7 @@ have fed hundreds of column headers into that matcher. The ownership gate caught
 ## Paged and continuous: one layout, two triggers
 
 On a slide, height is fixed, and pure CSS cannot know whether the cards still fit: the checker showed a
-record table in a 30% pane turning into cards that clipped. The owner's direction (2026-11-03): a component
+record table in a 30% pane turning into cards that clipped. The owner's direction (2026-11-03): a layout
 must work without jank in both a PAGED host (slides) and a CONTINUOUS one (long-form decks, document
 variants, continuous pages). So the narrow layouts are the same in both, and only the trigger differs:
 
@@ -247,7 +247,7 @@ at 390 × 844, 360 × 640 or 820 × 1180:
   photo's natural height at full width (418px of a 621px stage) had left the other pane 32px short. A
   collage's run of photos (1155px) shares the box, each cropped to its share.
 - **A stacked pane is wide.** The engine stamps a narrow pane `data-family` from its authored box (a 35%
-  pane is `tall`), and a component rule keyed to it kept the narrow form at 351px. While stacked, the
+  pane is `tall`), and a layout rule keyed to it kept the narrow form at 351px. While stacked, the
   runtime (lib/runtime/index.js `stampStackedPanes`, same two gates) sets those stamps aside, so the
   pane reads in the wide form, and puts them back when the slide turns wide or the page prints (print
   lays the page out at the paper's width, where the stack is off, but resizes nothing). Taking the SLIDE's `tall`
@@ -271,13 +271,13 @@ made at render time, the chart narrow form of `followups.d/3021-p9-chart-narrow-
 that declares itself continuous. The follow-up stays open for the document view, the host the
 attribute was written for.
 
-## The components that own a table
+## The layouts that own a table
 
-Four components build or style their own table, so the universal treatment's deny list kept the
+Four layouts build or style their own table, so the universal treatment's deny list kept the
 reflow away from them. The owner's direction (2026-11-03): every table but a chart's is
 responsive, in this change. Each now has a narrow form, on the same two triggers:
 
-| Component | Its table | Narrow form | How |
+| Layout | Its table | Narrow form | How |
 |---|---|---|---|
 | `glossary` | term, definition | the term above its definition (pairs) | its own 17em container rule, beside the existing `strip` rule; the generated table declares `data-lat-reflow="pairs"` so the fit check sees it |
 | `obligation-matrix` | one row per obligation | one card per row | the shared cards: it left the deny list |
@@ -295,7 +295,7 @@ let a hold undo it, and the checker measured an overflowing mobile glossary page
 4,608px to 19,614px tall, its terms gone. The fit check now also takes back any hold that does not
 bring the table form back, and does not report that slide as held.)
 
-Why no slide on a 16:9 deck changes: the pane catalog gives these components a minimum share
+Why no slide on a 16:9 deck changes: the pane catalog gives these layouts a minimum share
 (glossary 35%, math 50%, obligation-matrix and statute-stack 65%). Measured at hd in indaco, a 35%
 side pane's content area is 17.8em, so glossary switches below 17em rather than the engine's 18em
 pairs width (a first cut at 18em stacked that layout; the checker caught it). Math derivation's
@@ -328,7 +328,7 @@ lines, so a pill dropped below its label and centered. The owner picked an align
 - **Markdown's alignment moves off the inline style.** An inline `text-align` outranks every
   stylesheet rule, so on a table that reflows the engine and the DOM mirror move it to
   `data-lat-align` (`splitAlign`). base.table-reflow.css applies it in table form at (0,2,5), above
-  every component rule that aligns these cells, and the card form drops it. A table that keeps its
+  every layout rule that aligns these cells, and the card form drops it. A table that keeps its
   shape keeps its inline style.
 
 ## Card grids: one shared width rule
@@ -336,7 +336,7 @@ lines, so a pill dropped below its label and centered. The owner picked an align
 The owner's review of the 360px sheets (2026-11-04) found the same squeeze outside tables: the
 "When NOT to reach for X" slide (cards-grid, in 77 of 79 galleries) kept two or three cards side by
 side at a word per line, and so did verdict-grid, pricing, stats, statute-stack and others. A
-scout's read of all 20 card components found the cause: none of them responds to WIDTH. Each lays
+scout's read of all 20 card layouts found the cause: none of them responds to WIDTH. Each lays
 its row out at a fixed count, and the only reflow keys on the deck's `data-family` stamp, which
 `familyFor(aspect)` (lib/adaptive/families.js) computes from the box's ASPECT. A narrow pane, or a
 narrow frame of a wide deck, keeps the wide count. The owner chose (2026-11-04) a width trigger with
@@ -344,13 +344,13 @@ one shared rule over patching the aspect rules.
 
 **The contract** (lib/base/base.card-reflow.css; test/unit/css/card-reflow-contract.test.js):
 
-1. The shared sheet makes each card component's content area an inline-size container named
+1. The shared sheet makes each card layout's content area an inline-size container named
    `lat-cards`, once, and only on a wide or square deck. A tall or strip deck already reflows on its
    aspect, so the width rules stay out of it and its exports keep their forms: a first cut let them
    fire on a portrait canvas, whose content area is narrower than 36em, and the sweep against `main`
    caught pricing, statute-stack, list-steps and q-and-a pages changing there. The name is
    load-bearing: an unnamed query would fall through to the section, which is itself a container.
-2. The component drops columns inside `@container lat-cards (width < Nem)` rules through its own column
+2. The layout drops columns inside `@container lat-cards (width < Nem)` rules through its own column
    variable, at thresholds below a full-width 16:9 content area (about 54em), so a full-width 16:9
    slide never switches. The steps keep a card at least about 11.5em wide: 46em (four across to two),
    36em (three across, or a row of three or more, to one or two), 24em (two across to one).
@@ -361,7 +361,7 @@ one shared rule over patching the aspect rules.
    ask the overflow watcher to look again: it had stamped its "Content clipped" tag on the narrow
    layout, and a held stats pane in examples/panes.md kept the tag for a row it no longer showed.
 
-Where a component already had a single-column form for tall decks, the narrow form IS that form, so a
+Where a layout already had a single-column form for tall decks, the narrow form IS that form, so a
 narrow pane and a phone deck read the same: verdict-grid, pricing, statute-stack, decision, list-steps,
 compare-prose, q-and-a, inventory and kpi reuse it. Two take something else on purpose: stats goes two
 to a row at the number's own size (its tall form enlarges the numbers, and a narrow box is no reason to
@@ -405,18 +405,18 @@ pill returns to the flow; the column cards' header wraps too, so the citation no
 a raw `cqi` already measured the slide's content box, which the content area spans, and in a pane the
 pane is the container either way (the pixel sweep against `main` is the evidence). The Frame Lab,
 though, emulates "type held at slide size" by making its 1280px deck the container, and the content
-area now sits between them, so a component that sizes something in raw `cqi` (kpi's supporting numbers,
+area now sits between them, so a layout that sizes something in raw `cqi` (kpi's supporting numbers,
 team-profile's avatars) shows it shrunk in the lab's held view. A continuous host that holds type would
-meet the same raw `cqi`; replacing it is the per-component `--_sec-1cqi` work, not this change.
+meet the same raw `cqi`; replacing it is the per-layout `--_sec-1cqi` work, not this change.
 
 ## The slide frame does not spill; the measurement did
 
 Follow-up p1 said the slide's header or footer ran past its edge at phone width in 69 of 79
-components, from the Frame Lab's "Header/footer spill" column. It does not. The lab measured each
+layouts, from the Frame Lab's "Header/footer spill" column. It does not. The lab measured each
 text node's own rectangles, and the running footer is deliberately ONE line in a band of fixed
 height that ellipsizes (`engineering/decisions/2026-07-27-footer-band-allocation.md`: the band never
 grows, so the page number never jumps from slide to slide). The text behind the ellipsis extends
-past the edge and is clipped; the lab counted it. Measured at 360px on seven components after the
+past the edge and is clipped; the lab counted it. Measured at 360px on seven layouts after the
 fix: the chrome column reads 0 everywhere, and a check that every flagged rectangle sat inside a
 clipping ancestor found none visible. tools/frame-lab/build.js now measures chrome by what a reader
 sees (clipped by the nearest clipping ancestor) and content at its full width, because clipped
@@ -428,7 +428,7 @@ starving its text: `list principles` (a counter column 2.5 numerals wide in `rom
 compliance` (a number column at its widest content). Below 24em of the content area each puts the
 numeral above its line, through the same shared container.
 
-## Position components keep their meaning when stacked
+## Position layouts keep their meaning when stacked
 
 `matrix-2x2` is a 2×2 where the place IS the meaning: declaration order puts the first card top-left
 and the fourth bottom-right, which carries the outcome ring. Squeezed, each quadrant went to a word per
@@ -456,7 +456,7 @@ narrower than 35% (the pane catalog), so a paged chart is never a shrunk picture
 What remains is a host whose box changes AFTER the render (the fluid view on a phone, a resizing live
 preview), which needs a second drawing. That is the chart section below.
 
-## Side-by-side components get narrow forms
+## Side-by-side layouts get narrow forms
 
 In the Frame Lab, compare-code's pair spilled from a 960px frame, redline's `.split` and `.three-col`
 squeezed each column to a word per line by 640px, and split-panel's panels squeezed. Each already had a
@@ -1113,8 +1113,8 @@ Recorded as `followups.d/3021-p*.md`, in the order the owner agreed (2026-11-03)
 1. Narrow forms for the 28 chart kinds, including the three that take a table as data (heatmap,
    `matrix-grid`, `roadmap`) and the two position charts (quadrant, risk-matrix).
 
-(The table-owning components, the shared card grid and the frame were on this list; all three moved into the
-first change, above. The other table kinds' layouts, the position components and the side-by-side components
+(The table-owning layouts, the shared card grid and the frame were on this list; all three moved into the
+first change, above. The other table kinds' layouts, the position layouts and the side-by-side layouts
 followed in the second change: see their sections above.)
 
 Each reuses this change's pattern: one narrow layout for both hosts, triggered by width in a continuous
@@ -1136,7 +1136,7 @@ host and by width plus the fit check on a slide.
 - **The live preview holds a table the same way.** docs/e2e/table-reflow-preview.spec.ts drives the real
   Studio: a three-row record table in a 30% pane shows as cards, and a six-row one comes back in table form,
   held by the runtime's fit check. It passes in Chromium, WebKit (tablet) and Firefox.
-- **The table-owning components are pixel-identical to `main`** on their galleries and the two table
+- **The table-owning layouts are pixel-identical to `main`** on their galleries and the two table
   examples, at hd, portrait and mobile.
 - **The second change (the other kinds) moves no existing deck either.** The same 85 decks rendered to HTML
   through the CLI on this branch and on `main` at hd, portrait and mobile (510 renders, 627 tables), measured in

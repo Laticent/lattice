@@ -345,7 +345,7 @@ the same file the Studio's "Re-openable in Lattice" switch writes, so the two
 tools' exports open the same way.
 
 Review comments never go in. Hidden slides do, and so do speaker notes unless
-you add `--strip-notes`. A theme or component you installed with
+you add `--strip-notes`. A palette or layout you installed with
 `lattice packages add` travels with the deck.
 
 The deck travels as written, so its palette is the one in its front matter.
@@ -372,11 +372,11 @@ The photos the deck names come from the file as the Library stored them, so
 `asset:` pictures draw without an `assets/` folder. The export then treats them
 like any other picture, so `--images original` keeps them exactly as stored.
 
-The saved themes, components and plugins the file carries are used for this
+The saved palettes, layouts and plugins the file carries are used for this
 render only. Nothing is installed into `~/.lattice`, and the packages you did
 install still work alongside them. A package the file carries wins over an
 installed one of the same name, and the CLI says so. A
-component that runs code still needs your approval: approve it at its exact
+layout that runs code still needs your approval: approve it at its exact
 code with `lattice packages trust`, or add `--trust` to run the code the file
 carries for this one render.
 
@@ -385,7 +385,7 @@ npx lattice deck.lattice deck.pdf --trust
 ```
 
 The CLI also writes one. Name the output `.lattice` and you get the project file
-without a render: the deck, the installed theme and components it uses, and its
+without a render: the deck, the installed palette and layouts it uses, and its
 photos.
 
 ```sh
@@ -559,9 +559,9 @@ export LATTICE_PALETTE=cuoio
 npx lattice deck.md deck.pdf
 ```
 
-### Install a theme or component made in the Studio
+### Install a palette or layout made in the Studio
 
-Palettes, components, finishes and motion made in the Studio are **packages**.
+Palettes, layouts, finishes and motion made in the Studio are **packages**.
 Install one once, and any deck can name it:
 
 ```sh
@@ -570,7 +570,7 @@ npx lattice packages add brand.zip     # install it
 npx lattice packages list              # everything shipped and installed
 ```
 
-A theme named after a shipped one installs under a new name, and `add` tells
+A palette named after a shipped one installs under a new name, and `add` tells
 you which. A package that carries code asks you to approve it during `add`;
 `--trust` approves it without asking. Replace an installed package with `--replace`, and remove one by
 type and name:
@@ -599,11 +599,11 @@ included:
 npx lattice deck.md deck.pdf --packages ./team-packages
 ```
 
-### Approve a component that runs code
+### Approve a layout that runs code
 
-Some components carry code. Lattice runs that code only after you approve
-it, in a browser with no network. A deck that uses an unapproved component
-stops with the component's name and the command to approve it:
+Some layouts carry code. Lattice runs that code only after you approve
+it, in a browser with no network. A deck that uses an unapproved layout
+stops with the layout's name and the command to approve it:
 
 ```sh
 npx lattice packages trust component/org-chart     # show the code, then ask
@@ -627,7 +627,7 @@ Docker container, Docker's default seccomp profile is what blocks the sandbox,
 whatever the host's AppArmor says: start the container with a seccomp profile
 that allows user namespaces.
 
-To write a component that carries code, see
+To write a layout that carries code, see
 [Writing a code package](/guides/code-packages/).
 
 ### Start a plugin
@@ -758,7 +758,7 @@ LATTICE_RENDER_WATCHDOG_MS=300000 npx lattice deck.md deck.pdf
 
 From a clone, `export:marp` writes a self-contained bundle that renders with
 the recipient's own `marp-cli`. It bakes the page splits into the Markdown and
-includes the themes, fonts and assets:
+includes the palettes, fonts and assets:
 
 ```sh
 npm run export:marp -- deck.md deck-marp.zip
@@ -786,4 +786,4 @@ check.
 - [Deck settings](/guides/deck-settings/) — the front-matter keys, including
   `player:`, `read:`, `fluid:` and `present:`, which do the same job as the
   flags on this page.
-- [Themes & palettes](/guides/themes/) — the palettes you can name with `-p`.
+- [Palettes & palettes](/guides/themes/) — the palettes you can name with `-p`.

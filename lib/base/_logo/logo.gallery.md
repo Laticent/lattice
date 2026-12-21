@@ -23,7 +23,7 @@ A grayscale watermark in the top-right corner — brightness adapts to dark and 
 
 ## A filter, not a fork.
 
-CSS desaturates the injected image to a faint grayscale watermark and inverts the brightness on dark-canvas layouts so the mark stays legible on every theme.
+CSS desaturates the injected image to a faint grayscale watermark and inverts the brightness on dark-canvas layouts so the mark stays legible on every palette.
 
 ---
 
@@ -46,7 +46,7 @@ Build-time only. The directive does not render in the marp-vscode preview pane b
 ## When to use which style.
 
 - Auto · default
-  - A faint grayscale watermark, brightness inverted on dark-canvas layouts so the mark stays legible on every theme. Best for marks you want present but not loud — a watermark, not a statement.
+  - A faint grayscale watermark, brightness inverted on dark-canvas layouts so the mark stays legible on every palette. Best for marks you want present but not loud — a watermark, not a statement.
 - Brand
   - Original colors preserved, with nothing behind them (add the `plate` word for a soft surface plate). Best for logos whose colors carry meaning — government insignia, university crests, marks that *are* the brand.
 
@@ -72,4 +72,4 @@ Build-time only. The directive does not render in the marp-vscode preview pane b
 
 `Lattice · custom logo`
 
-## One line of front matter. One CSS rule. Every theme.
+## One line of front matter. One CSS rule. Every palette.

@@ -6,12 +6,12 @@
  * (STAGE_MIGRATED / STAGE_DEFERRED inline, plus the sovereign SOVEREIGN_FRAMES
  * in plugins.js). Those are now DERIVED from a single generated catalog
  * (lib/forms/cell/masthead/stage-catalog.generated.js), composed from each
- * component manifest's `stage: "flow" | "canvas"` field + the sovereign frames'
+ * layout manifest's `stage: "flow" | "canvas"` field + the sovereign frames'
  * `exemptFromChrome`.
  *
  * This test PINS the exact historical membership so the refactor is provably
  * behavior-preserving, AND so a future `stage` edit that reclassifies a
- * component is a DELIBERATE, reviewed change (update the frozen list below with
+ * layout is a DELIBERATE, reviewed change (update the frozen list below with
  * the rationale) rather than a silent one — exactly the discipline the inline
  * Sets used to enforce by being hand-edited.
  */
@@ -38,7 +38,7 @@ const EXPECTED_FLOW = [
 ].sort();
 const EXPECTED_CANVAS = [
   // `math` joined this list in 2026-09, moving from EXPECTED_SOVEREIGN below — the only
-  // component ever to change partition. Its stage is a `canvas` (a self-sizing body: a
+  // layout ever to change partition. Its stage is a `canvas` (a self-sizing body: a
   // typeset equation does not reflow) and it is `conformance: "strict"`, so the masthead
   // kernel materializes its declared `.cell-stage` rather than letting it hand-draw one.
   'math',
@@ -84,7 +84,7 @@ describe('stage-catalog — the single stage-cell classification', () => {
   });
 
   test('the catalog sovereign set equals the frame-manifest-derived SOVEREIGN_FRAMES', () => {
-    // The two data sources (component `stage` field + frame `exemptFromChrome`)
+    // The two data sources (layout `stage` field + frame `exemptFromChrome`)
     // must agree on who is sovereign — the generator composes them, this pins it.
     assert.deepEqual(withStage('sovereign'), [...sovereignFrames()].sort(),
       'catalog sovereign set diverged from sovereignFrames()');
@@ -96,7 +96,7 @@ describe('stage-catalog — the single stage-cell classification', () => {
   // like the stage catalog so a flag flip is a deliberate, reviewed change.
   test('conformance-catalog is the sorted set of conformance:"strict" manifests', () => {
     // contact (PR 1), wifi (PR 2), diagram (PR 3 — the first strict VIZ canvas)
-    // are the strict canvas migrations; the rest opt in one component per PR.
+    // are the strict canvas migrations; the rest opt in one layout per PR.
     // Update this list — with rationale — as each flag flips.
     //
     // math (PR 4) is the first to reach `strict` by LEAVING a sovereign frame rather
@@ -110,12 +110,12 @@ describe('stage-catalog — the single stage-cell classification', () => {
     // The baked array must equal the manifest source of truth.
     const fromManifests = loadAll().filter((m) => m.conformance === 'strict').map((m) => m.name).sort();
     assert.deepEqual([...conformanceCatalog].sort(), fromManifests, 'conformance-catalog diverged from the manifests');
-    // A strict component wraps its stage cell even as a canvas; a non-strict
+    // A strict layout wraps its stage cell even as a canvas; a non-strict
     // canvas still does not (the wrap decision the kernel reads).
     assert.equal(kernel.wrapsStageBody('contact form'), true, 'strict canvas contact must wrap');
     assert.equal(kernel.wrapsStageBody('wifi form'), true, 'strict canvas wifi must wrap');
     assert.equal(kernel.wrapsStageBody('diagram form'), true, 'strict canvas diagram must wrap');
-    // `video` used to be pinned here as a KNOWN GAP: the one non-sovereign component
+    // `video` used to be pinned here as a KNOWN GAP: the one non-sovereign layout
     // in Form with no Cell. A flag flip alone was a no-op (it rebuilt its section
     // below mastheadLift), and a hoist alone pulled the title out of the `companion`
     // pair. It closed by keeping its title NESTED in one `.video-card`, which the
@@ -138,13 +138,13 @@ describe('stage-catalog — the single stage-cell classification', () => {
     assert.equal(kernel.wrapsStageBody('split-panel'), false);
   });
 
-  test('THE layout token decides — a variant that shares a component name cannot veto the wrap', () => {
+  test('THE layout token decides — a variant that shares a layout name cannot veto the wrap', () => {
     // The layout-name namespace and the variant-modifier namespace are shared, so a
-    // variant token can also name a component. Five such collisions exist today; this
-    // asserts the wrap decision follows the COMPONENT (the first layout token), not
+    // variant token can also name a layout. Five such collisions exist today; this
+    // asserts the wrap decision follows the LAYOUT (the first layout token), not
     // whichever colliding token happens to appear.
     //
-    // `list bullet` is the one that actually broke. `bullet` is the chart component,
+    // `list bullet` is the one that actually broke. `bullet` is the chart layout,
     // classified `canvas`, and under the old any-token veto it stripped the
     // `.cell-stage` clip cell from a `list` slide — so that one variant lost the
     // bounded box the overflow probe walls, while its six siblings kept it.

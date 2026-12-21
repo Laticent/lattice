@@ -71,7 +71,7 @@ Section boundary slide. Dark canvas with a single heading.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `title` — opens the deck — same dark-bookend chrome
 - `closing` — closes the deck — completes the bookend trio

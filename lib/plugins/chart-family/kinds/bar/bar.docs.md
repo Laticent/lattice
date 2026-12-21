@@ -91,7 +91,7 @@ Use when the claim is that these categories differ in size: revenue by region, h
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `row`
 
@@ -148,9 +148,9 @@ Signed values off a centered zero rule, both sides on one scale — the variance
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`progress`](../progress/progress.docs.md) — attainment against 100% rather than magnitude against each other
 - [`piechart`](../piechart/piechart.docs.md) — parts of a single whole, where the shares sum to one total

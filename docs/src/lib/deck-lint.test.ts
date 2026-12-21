@@ -128,7 +128,7 @@ describe('unknownLayouts (fuzz)', () => {
 		);
 	});
 
-	it('a deck of only-known components has zero issues', () => {
+	it('a deck of only-known layouts has zero issues', () => {
 		fc.assert(
 			fc.property(fc.array(fc.constantFrom(...KNOWN), { minLength: 1, maxLength: 10 }), (names) => {
 				const src = names.map((n) => `<!-- @meta{class=${n}} -->`).join('\n---\n');
@@ -167,7 +167,7 @@ describe('slideClass (fuzz)', () => {
 	// the renderer. `render()` on that exact source emits `class="quote form"`: within one
 	// slide the LAST `_class` wins. A slide "somehow carries two" whenever an author deletes
 	// a `---` to merge two slides, so the rail was naming the slide that got absorbed.
-	it('names a panes slide `panes`: its two components are the panes\', not the slide\'s', () => {
+	it('names a panes slide `panes`: its two layouts are the panes\', not the slide\'s', () => {
 		expect(slideClass('## Title\n\n<!-- @meta{pane=list} -->\n\n- a\n\n<!-- @meta{pane=table} -->\n\n| a |\n|---|\n| 1 |\n')).toBe('panes');
 		expect(slideClass('## Title\n\n<!-- @meta{pane=list} -->\n\n- a\n')).toBe('content'); // one marker carves nothing
 	});
@@ -455,7 +455,7 @@ describe('presentationSet (reader lenses)', () => {
 //
 // TWO regressions this pins, and the second is the instructive one. `CLASS_RE` was
 // unanchored, so one character typed after a directive's `-->` still counted and the rail
-// named a component the engine ignores. Anchoring it to column 0 then LOST every
+// named a layout the engine ignores. Anchoring it to column 0 then LOST every
 // container-prefixed directive — a mistake `lib/core/class-directive-scan.mjs` had already
 // made, fixed and documented, because markdown-it opens the `html_block` inside the
 // container. Both are gone now for the same reason: this file asks that kernel instead of

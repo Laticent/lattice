@@ -106,7 +106,7 @@ render does follow. Identical computed value in both schemes and both cascade or
 The honest reading is that these eleven overrides now restate the base default
 (`--seq-500: var(--accent)`) rather than curating anything — which is what they were
 always worth. They are kept rather than deleted because `base.tokens.css` asks each
-theme to set the anchor deliberately, and because a future change to the base default
+palette to set the anchor deliberately, and because a future change to the base default
 should not silently move eleven palettes. `onyx` and `concrete` are the only palettes
 where the token earns its keep: their `--accent` is pure black/white, so they curate a
 real gray ramp instead.
@@ -273,7 +273,7 @@ neither is in this change's scope (HARD RULE #18's on-path/off-path boundary, ke
    curated `--pass`/`--fail` on their own 12% tint band — a genuine quality gap in the
    curated values that "base wins" was masking, not a missing arm. No gate sees it:
    `tools/contrast-audit.js` checks each ink against `--bg`, never against the `-bg`
-   mix a component paints it on.
+   mix a layout paints it on.
 2. **`word-cloud spectrum` drops below its 3:1 threshold on onyx, concrete and the four
    a11y palettes** once the palette wins — onyx and a11y 4.30 → **2.60**, concrete 3.12 →
    **2.16**. Both palettes already HAVE a curated `--seq-500` pair

@@ -68,7 +68,7 @@ Use when the story is geographic — program reach, service territories, where t
 - Brazil `2.2`
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `us` — us
 
@@ -177,9 +177,9 @@ Whole blocs fill as one.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`progress`](../progress/progress.docs.md) — the regions are really a ranking — labeled bars compare magnitudes faster than shades
 - [`stats`](../../../../layouts/evidence/stats/stats.docs.md) — a few headline figures with no geography to place them on

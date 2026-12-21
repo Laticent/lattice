@@ -5,11 +5,11 @@
  * Each bucket has two committed PDFs:
  *   lib/layouts/<bucket>/<bucket>.gallery.{light,dark}.pdf
  *
- * The PDF page count must equal the number of components in the
+ * The PDF page count must equal the number of layouts in the
  * bucket plus 1 (the title slide). This catches:
- *   - A new component added to a bucket without rebuilding the
+ *   - A new layout added to a bucket without rebuilding the
  *     bucket gallery.
- *   - A component removed from a bucket while the stale PDF lingers.
+ *   - A layout removed from a bucket while the stale PDF lingers.
  *   - A composition bug that drops a slide under the dark variant.
  *
  * The bucket-gallery source .md is checked against the manifests in
@@ -58,7 +58,7 @@ describe('bucket-galleries', () => {
           if (manifests.length === 0) return;
           const pdfPath = bucketGalleryPdfPath(bucket, theme);
           // A committed PDF waiting on the nightly bless (PRs no longer commit PDFs; goldens
-          // step 3) may be missing or a component behind. Only a check that WOULD fail is
+          // step 3) may be missing or a layout behind. Only a check that WOULD fail is
           // excused, and only then, so a correct PDF is still asserted.
           const pending = pendingBless(pdfPath, [path.join('lib', 'layouts', bucket)]);
           if (!fs.existsSync(pdfPath) && pending) {
@@ -71,7 +71,7 @@ describe('bucket-galleries', () => {
             fs.existsSync(pdfPath),
             `bucket gallery PDF missing: ${path.relative(process.cwd(), pdfPath)} — the nightly bless renders it`,
           );
-          // Title slide + one slide per component that has a `sample`.
+          // Title slide + one slide per layout that has a `sample`.
           const layoutsWithSample = manifests.filter((m) => typeof m.sample === 'string' && m.sample.trim()).length;
           const expectedPages = 1 + layoutsWithSample;
           const actual = pageCount(pdfPath);

@@ -19,7 +19,7 @@ Three tiers side by side need a wide page. On a tall one they used to lose two o
 
 ## What this deck shows
 
-A cover leads in, then each tier gets a page of its own, keeping the component's
+A cover leads in, then each tier gets a page of its own, keeping the layout's
 own card — the featured flag, the accent border, the tinted fill.
 
 Every page carries `Option N of M · comparing …`, derived from the tiers rather

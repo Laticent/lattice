@@ -127,7 +127,7 @@ npx lattice deck.md deck.png     # → deck.001.png, deck.002.png, …
 
 Need a copy someone can render with Marp? In the Studio, use **Share → Marp
 bundle** (or `npm run export:marp`) to produce a self-contained `.zip` — splits
-baked to literal `---`, themes, assets, and a zero-install bundled renderer.
+baked to literal `---`, palettes, assets, and a zero-install bundled renderer.
 Lattice itself never renders through Marp, and its front matter never needs
 `marp: true` — add that key only if you preview decks with the VS Code Marp
 extension, which activates on it. That preview also needs the copy-and-go kit's
@@ -143,7 +143,7 @@ image sets, packages — is a recipe in [Using the command line](/guides/cli/).
   everyday and advanced tasks.
 - [Authoring decks](/guides/authoring/) — how slides, layouts and deck
   settings work, and the Markdown underneath.
-- [Themes & palettes](/guides/themes/) — pick a palette, or author your
+- [Palettes & palettes](/guides/themes/) — pick a palette, or author your
   own.
 - [Layout reference](/layouts/) — every layout, each slot and
   modifier, browsable in any palette.

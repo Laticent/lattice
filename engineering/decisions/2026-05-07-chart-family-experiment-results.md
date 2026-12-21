@@ -45,7 +45,7 @@ Untouched (intentional): `gallery.md` regression baseline, `marp.config.js`, `la
 
 - `npm test` — 76/76 pass. Existing unit suite is unaffected.
 - `node lattice-emulator.js examples/chart-family-experiment.md` — renders 16 slides, **0 overflow warnings**.
-- `npx marp examples/chart-family-experiment.md` — file parses; theme loads; no errors. Chart structure is *not* rendered (transforms live only in the emulator path), but the CSS does not break other layouts. Porting the transforms to Marpit plugins is the obvious follow-up if the design is approved.
+- `npx marp examples/chart-family-experiment.md` — file parses; palette loads; no errors. Chart structure is *not* rendered (transforms live only in the emulator path), but the CSS does not break other layouts. Porting the transforms to Marpit plugins is the obvious follow-up if the design is approved.
 - `lattice-runtime.js` — not updated. VS Code preview will show raw lists, no chart rendering. Same fast-follow.
 
 ## Screenshots for inspection

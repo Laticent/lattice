@@ -1,6 +1,6 @@
 /**
  * Unit: lib/plugins/chart-family/kinds/map/map.transform.js — kernel for the `map`
- * chart-family member, the one component on the `spatial` form.
+ * chart-family member, the one layout on the `spatial` form.
  *
  * Section dispatch + chart-frame wrapping live in chart-family.dispatch.js (map is one
  * of CHART_LAYOUTS); this kernel produces the figure HTML. Tests here cover:

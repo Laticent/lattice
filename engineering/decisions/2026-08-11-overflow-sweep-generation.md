@@ -384,8 +384,8 @@ rather than a number from an older commit on different hardware:
 
 **An earlier revision of this table was measured on slides with NO ENGINE CSS,
 and the numbers above replace it.** The tier called
-`api.render(src, { theme })` where the signature is `render(markdown, theme)` —
-an object where a string belongs, which resolves to no theme and returns empty
+`api.render(src, { palette })` where the signature is `render(markdown, palette)` —
+an object where a string belongs, which resolves to no palette and returns empty
 CSS. Every slide it measured was unstyled: no clip cells, no container queries,
 a fraction of the real element count. Both arms saw the same DOM so the *ratio*
 survived roughly intact, but the absolute costs described a deck nobody renders,

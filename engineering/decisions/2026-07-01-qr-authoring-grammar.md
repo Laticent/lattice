@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: One postfix-key authoring convention across the whole QR family — every structured item is a flat `- value `key`` bullet (no colons, no nesting). `wifi`/`contact` are dedicated structured components (shipped, #649); the general url/text QR is a `qr` variant on existing hosts (`closing qr`, `divider qr`, `split-panel qr`), where the host owns Function/Form and the variant adds only the code. Hardened by an adversarial red-team + independent checker: the general path REUSES the shipped rendered-HTML parse kernel (never a second raw-source parser, HARD RULE #1); a bare-URL bullet auto-resolves as the payload (an `<a>`-rendered value contributes its `href`); the caption is a flat optional `caption` key (superseding an earlier fragile nested child); and every previously-silent ambiguity — missing/duplicate/empty payload, reserved-word metric, metric overflow — becomes a loud lint diagnostic.
+summary: One postfix-key authoring convention across the whole QR family — every structured item is a flat `- value `key`` bullet (no colons, no nesting). `wifi`/`contact` are dedicated structured layouts (shipped, #649); the general url/text QR is a `qr` variant on existing hosts (`closing qr`, `divider qr`, `split-panel qr`), where the host owns Purpose/Layout and the variant adds only the code. Hardened by an adversarial red-team + independent checker: the general path REUSES the shipped rendered-HTML parse kernel (never a second raw-source parser, HARD RULE #1); a bare-URL bullet auto-resolves as the payload (an `<a>`-rendered value contributes its `href`); the caption is a flat optional `caption` key (superseding an earlier fragile nested child); and every previously-silent ambiguity — missing/duplicate/empty payload, reserved-word metric, metric overflow — becomes a loud lint diagnostic.
 ---
 
 # QR authoring grammar — one convention across the qr family
@@ -24,19 +24,19 @@ QR splits by **payload structure**, which coincides with **specialization**:
 | | Structured → specialized | Unstructured → general |
 |---|---|---|
 | Payloads | `wifi`, `contact` | url, text |
-| Fit | **dedicated components** (a function + a card form + a field schema) | a **`qr` variant** on existing host components |
-| Components | `wifi`, `contact` (shipped) | `closing qr` · `divider qr` · `split-panel qr` |
+| Fit | **dedicated layouts** (a function + a card form + a field schema) | a **`qr` variant** on existing host layouts |
+| Layouts | `wifi`, `contact` (shipped) | `closing qr` · `divider qr` · `split-panel qr` |
 
 The QR renderer (`lib/engine/qr.js`) and the parse/section kernel
 (`lib/layouts/connect/_qr-card/qr-card.js`) are **shared infrastructure** all
-of these call. `wifi`/`contact` are not "qr variants"; they are components that
+of these call. `wifi`/`contact` are not "qr variants"; they are layouts that
 *embed* the QR element, the way a slide embeds inline math.
 
-**Why the general url/text is a variant, not its own component:** a lone URL has
+**Why the general url/text is a variant, not its own layout:** a lone URL has
 no schema to model, and the three designs (closing / divider / companion) are
 *existing layouts with a QR added*, not new layouts. Making url/text its own
-component forced form (`divider`, `split`) into variant tokens — an axis-mix we
-rejected. So the host component owns Function/Form/Finish; the `qr` variant adds
+layout forced form (`divider`, `split`) into variant tokens — an axis-mix we
+rejected. So the host layout owns Purpose/Layout/Theme; the `qr` variant adds
 only the code. The companion is `split-panel qr` (its optional metrics are
 split-panel's native content, not a QR concern).
 

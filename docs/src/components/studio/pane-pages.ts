@@ -107,7 +107,7 @@ export function panePageOfCaret(chunk: string, deck: string, caretText: string):
 	return pages.size === 1 ? [...pages][0] : undefined;
 }
 
-/** The components a deck puts in a pane (`<!-- _pane: X -->`, `<!-- {pane="X"} -->`), unique, in order. A saved component
+/** The components a deck puts in a pane (`<!-- _pane: X -->`, `<!-- {pane="X"} -->`), unique, in order. A saved layout
  *  used ONLY in a pane is still used: its CSS has to reach the preview and the export, or the
  *  pane renders unstyled (lib/layout/bridge.js `referencedLayouts` reads the same markers). */
 export function paneMarkerLayouts(src: string): string[] {

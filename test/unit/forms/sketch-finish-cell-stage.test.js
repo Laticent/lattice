@@ -5,7 +5,7 @@
  * STAGE_MIGRATED layout, but lib/base/base.sketch.css's hand-drawn "box"
  * treatment (the `drawing: sketch` finish's headline feature) used only
  * direct-child-of-<section> selectors across ~14 layouts, so the boxes went
- * inert — silently falling back to the plain component border — the moment
+ * inert — silently falling back to the plain layout border — the moment
  * Form (default since 2026-06-26) wrapped the body one level deeper.
  *
  * Two layers of proof (HARD RULE #23 — a synthetic harness alone isn't

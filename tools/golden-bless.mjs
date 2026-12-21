@@ -324,11 +324,11 @@ async function main() {
   if (waiting.length) {
     deferred.push(`${waiting.length} more source(s) have no PDF yet; the next night renders them (no first render starts after minute ${BLESS_DEADLINE_MS / 60000} of the run)`);
   }
-  // The generated showcase decks (examples/<id>-gallery.md, built from the component
+  // The generated showcase decks (examples/<id>-gallery.md, built from the layout
   // manifests of their buckets). The pre-commit hook step 3 removed was their only writer,
   // and their builder judges freshness from UNCOMMITTED inputs, so on a clean checkout it
   // always says "fresh". Judge from history instead: re-render when the deck or any
-  // component in its buckets was committed after its PDFs were.
+  // layout in its buckets was committed after its PDFs were.
   for (const md of git(['ls-files', '--', 'examples/*-gallery.md']).split('\n').filter(Boolean)) {
     const job = classify(md);
     if (job?.kind !== 'showcase' || missing.includes(md)) continue;

@@ -2,7 +2,7 @@
  * Unit: lib/plugins/chart-family/kinds/heatmap/heatmap.transform.js — the numeric-matrix
  * kernel.
  *
- * The arms here are the DECISIONS the component makes, not its geometry. Its
+ * The arms here are the DECISIONS the layout makes, not its geometry. Its
  * pixel behavior is covered where pixels can be measured — `check:chart-fit` for
  * the stage, `chart-aria-subtree` for the accessibility tree, the palette gate
  * for contrast. What a unit test can hold is the reading the kernel takes of an
@@ -674,7 +674,7 @@ describe('findings from the checker pass — each one a regression arm', () => {
   test('F4: a blank column header does not re-bind the columns after it', () => {
     // Filtering unnamed columns out and then reading body cells by the POST-filter
     // position painted each named column with its neighbor's data and dropped the
-    // tail, silently — the exact failure this component's docblock promises never
+    // tail, silently — the exact failure this layout's docblock promises never
     // happens.
     const m = parseHeatmapTable(tbl(['| X |  | A |  | C |', '| - | - | - | - | - |',
       '| r | 10 | 20 | 30 | 40 |'].join('\n')));

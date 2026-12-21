@@ -1,10 +1,10 @@
-# R1-R4 audit: per-component matrix
+# R1-R4 audit: per-layout matrix
 
-Method: every component gallery (`lib/layouts/*/*/*.gallery.md`, `lib/plugins/chart-family/kinds/*/*.gallery.md`), every slide with a list, rendered to PNG through the CLI (`dist/lattice.js deck.md deck.png`, theme from the gallery) in five variants: `orig`; `flipTop` (top-level `-`<->`1.`, children re-indented); `flipAll` (every level flipped); `boldOff2`/`boldOn2` (the leading run of each top-level item wrapped in `**...**` or not, with `section strong{font-weight/color/style:inherit}` injected into BOTH so only STRUCTURAL effects of bold show). Pixel diff at 1280x720, channel delta >24, reported as % of pixels differing. Every gallery ends with a `cards-grid` "When NOT to" slide; those pages are excluded from other components' rows (they are cards-grid's R2 behavior). Scripts: gen.js, gen3.js, cmp.py, htmldiff.js in this folder; raw data pixdiff.json, htmldiff.txt.
+Method: every layout gallery (`lib/layouts/*/*/*.gallery.md`, `lib/plugins/chart-family/kinds/*/*.gallery.md`), every slide with a list, rendered to PNG through the CLI (`dist/lattice.js deck.md deck.png`, palette from the gallery) in five variants: `orig`; `flipTop` (top-level `-`<->`1.`, children re-indented); `flipAll` (every level flipped); `boldOff2`/`boldOn2` (the leading run of each top-level item wrapped in `**...**` or not, with `section strong{font-weight/color/style:inherit}` injected into BOTH so only STRUCTURAL effects of bold show). Pixel diff at 1280x720, channel delta >24, reported as % of pixels differing. Every gallery ends with a `cards-grid` "When NOT to" slide; those pages are excluded from other components' rows (they are cards-grid's R2 behavior). Scripts: gen.js, gen3.js, cmp.py, htmldiff.js in this folder; raw data pixdiff.json, htmldiff.txt.
 
 Caveats: `bold` = "not rendered" means that deck was outside the 33-component bold subset; "identical" for bold where the gallery items already start with `**` or code means the generator could not add bold (inventory, matrix-2x2, pricing, redline, statute-stack, verdict-grid, checklist, rows) - those rows rely on static evidence. Tiny diffs (<0.1%) on citation-card/decision/split-compare flipAll were not inspected (UNVERIFIED cause).
 
-| component | bucket | class | flipTop (`-`<->`1.`) | flipAll (nested too) | bold structural | finding |
+| layout | bucket | class | flipTop (`-`<->`1.`) | flipAll (nested too) | bold structural | finding |
 |---|---|---|---|---|---|---|
 | _qr-card | connect | other | N/A (no list slide of its own in gallery) | N/A (no list slide of its own in gallery) | n/a | No difference found. |
 | actors | inventory | other | identical | identical | 4 pages, max 3.374% | Identical under flip. Bold: title splits (1-3% pixels) - R4 (slot-lift layout). |
@@ -20,7 +20,7 @@ Caveats: `bold` = "not rendered" means that deck was outside the 33-component bo
 | closing | anchor | other | identical | identical | not rendered | No difference found. |
 | code | code | other | N/A (no list slide of its own in gallery) | N/A (no list slide of its own in gallery) | not rendered | No difference found. |
 | collage | imagery | other | identical | identical | not rendered | No difference found. |
-| columns | layout | other | 5 pages, max 5.682% | 5 pages, max 5.682% | 1 pages, max 0.6% | Pane content follows the pane component (a `list` pane numbers with `1.`, R1). Tiny diffs only. |
+| columns | layout | other | 5 pages, max 5.682% | 5 pages, max 5.682% | 1 pages, max 0.6% | Pane content follows the pane layout (a `list` pane numbers with `1.`, R1). Tiny diffs only. |
 | compare-code | code | other | N/A (no list slide of its own in gallery) | N/A (no list slide of its own in gallery) | not rendered | No difference found. |
 | compare-prose | comparison | other | 1 pages, max 0.197% | 1 pages, max 0.197% | 13 pages, max 4.764% | Base looks identical. `axis` variant: `-` renders "0" numerals (numerals come from the ol counter) - VIOLATES R3. Bold: author `**A** rest` makes A the corner tag and moves rest into the body (slot-label lift skips, base.card-tag.css:101,128,153) - VIOLATES R4. |
 | contact | connect | other | identical | identical | not rendered | No difference found. |

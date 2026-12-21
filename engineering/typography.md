@@ -41,8 +41,8 @@ Five steps.
 |---|---|---|---|
 | `--fs-meta` | 1.17 | 11.25 | Chrome only — pagination, footer, micro-captions, pills. The floor of the eyebrow, which is content and sits a step above (§ Type sets). |
 | `--fs-body-compact` | 1.40 | 13.5 | **Code, and labels that sit between meta and body.** `code` and `compare-code` panes (a line of code cannot wrap without changing what it says, so code keeps a column budget one step down — owner ruling 2026-09-29), chart keys and legends, a fixed card's fields (`contact`), and label boards whose cells are marks (`obligation-matrix`). **Not a reading role:** since 2026-09-29 table cells, glossary, list-tabular, actors, verdict-grid and every plain markdown table read at `--fs-body`. |
-| `--fs-body` | 1.67 | 16 | **The reading size.** Every component's reading text: list rows (all `list` variants but the display register `principles`), agenda rows, q-and-a questions and answers, card bodies, table cells (every plain markdown table, via `base.elements.css` § UNIVERSAL TABLE), glossary, list-tabular, actors, verdict-grid, roadmap rows. The cascade default (`section { font-size }`). One reading size per venue: `npm run audit:reading-size`. |
-| `--fs-message` | 2.1875 | 21 | **Display text: one statement per slide.** Paragraphs in statement / quote / divider / title / topic layouts, and the one lead sentence a slide carries (the split-panel claim, the premise lead, a scene or video caption, policy-recommendation's impact line). **Never reading text:** a list row or a table cell is `--fs-body` whatever the component (2026-09-29). **NOT `content`** — it left this tier for `--fs-body` (#1292). |
+| `--fs-body` | 1.67 | 16 | **The reading size.** Every layout's reading text: list rows (all `list` variants but the display register `principles`), agenda rows, q-and-a questions and answers, card bodies, table cells (every plain markdown table, via `base.elements.css` § UNIVERSAL TABLE), glossary, list-tabular, actors, verdict-grid, roadmap rows. The cascade default (`section { font-size }`). One reading size per venue: `npm run audit:reading-size`. |
+| `--fs-message` | 2.1875 | 21 | **Display text: one statement per slide.** Paragraphs in statement / quote / divider / title / topic layouts, and the one lead sentence a slide carries (the split-panel claim, the premise lead, a scene or video caption, policy-recommendation's impact line). **Never reading text:** a list row or a table cell is `--fs-body` whatever the layout (2026-09-29). **NOT `content`** — it left this tier for `--fs-body` (#1292). |
 | `--fs-emphasis` | 3.125 | 30 | Lead paragraph, key-insight callout, step-forward block. *One* block per slide that should read first. |
 
 ### 1.2 Heading scale
@@ -104,7 +104,7 @@ pixel, centered, and the backgrounds, split panels and full-bleed media run the 
 (`orientationCss` in `lib/engine/css.js`, `wideFactor` in `lib/core/sizes.js`, and the runtime's
 `patchSectionGeometry` for the live preview, which reads the factor off the section's box only
 when that box has a registered wide canvas's shape, `canvasWideFactor`). The gutter is unset on every other canvas, so the
-`var(--_wide-gutter, 0px)` terms add nothing there. A component that insets from the slide edge on
+`var(--_wide-gutter, 0px)` terms add nothing there. A layout that insets from the slide edge on
 its own must add the gutter too, the way the divider and an unwrapped `.chart-frame` do. A
 **full-bleed** frame is the exception: `split-panel`, `split-compare` and `image` zero the section's
 padding and run their panes to the edges, so there is no padded column for the chrome to follow.
@@ -121,8 +121,8 @@ page 18).
 > default — most container content needs no override.
 >
 > **Table cell, list row, glossary definition**: `--fs-body` too. Reading
-> text has ONE size, whatever the component; a table fits fewer rows than it
-> did at 13.5 pt, and each component's "By venue" line says how many.
+> text has ONE size, whatever the layout; a table fits fewer rows than it
+> did at 13.5 pt, and each layout's "By venue" line says how many.
 >
 > **Code**: `--fs-body-compact` (13.5 pt), one step below the reading size,
 > because a line of code cannot wrap. (The other exceptions are display text,
@@ -180,7 +180,7 @@ the `typography:` set (§ Type sets below).
   blockquote in a quote slide, the lead paragraph under a title, the
   divider subtitle read `--fs-message`; rows, cells and cards read
   `--fs-body`; code reads `--fs-body-compact`. `npm run audit:reading-size`
-  lists every component's role at every venue.
+  lists every layout's role at every venue.
 - **Using `--fs-meta` to fit more body text.** If you find yourself
   reaching for `--fs-meta` to compress a paragraph, the slide has too
   much content — split it. Never shrink prose to fit.
@@ -222,7 +222,7 @@ the 11-token system shipped with, producing today's 12-token contract:
 
 1. **Body default was backwards.** The 11-token system made `--fs-body`
    = 24 pt the slide default and `--fs-body-compact` = 18 pt the card
-   escape. But cards/lists/tables are the common case (41 component
+   escape. But cards/lists/tables are the common case (41 layout
    sites) and slide-level statements the exception (15). The rethink
    inverted it: `--fs-body` = 18 pt is now the default; slide-level
    prose opts up to the new `--fs-message` = 24 pt. The whole heading
@@ -246,7 +246,7 @@ the 11-token system shipped with, producing today's 12-token contract:
 A handful of layouts use explicit cqi sizes *between* tokens (see §4):
 the half-canvas pull-quote at 38 pt (between h2 and h1) and the
 split-panel watermark at 110 pt (above hero). These
-are documented in their component CSS.
+are documented in their layout CSS.
 
 ## 6 — Cross-references
 
@@ -621,7 +621,7 @@ allows. That slide is too full for the room: cut the subtitle, as the `hall` bud
 
 Type grows with the scale and the box does not. A one-line element needs about `s` of its
 designed height, and a wrapped paragraph about `s²` (1.69x at `scale-xl`). A slide filled
-to its component's designed capacity therefore cannot hold 1.3x.
+to its layout's designed capacity therefore cannot hold 1.3x.
 
 **The engine renders every slide at the size the deck asks for, whatever its content.** A
 venue is an intentional setting, like desktop zoom: the author chose the room, so nothing
@@ -653,8 +653,8 @@ deck, and it shipped two live bugs. The record, with the numbers, is
   @size by `tools/calibrate-capacity.js`), or one sentence saying why it has no count budget
   (a chart scales to its box; a title has nothing to count). Its `.docs.md` prints it on a
   "**By venue**" line, and `dist/docs/layouts.pick.md` has a `by venue` column, so you can
-  pick a component that fits the room before you write.
-- **`lint:deck` flags it first.** `capacity-scale` names a counted component past that
+  pick a layout that fits the room before you write.
+- **`lint:deck` flags it first.** `capacity-scale` names a counted layout past that
   budget at the deck's scale, and a `code` block past the pane's scaled line or column
   budget. It reads the same numbers, baked into
   `lib/authoring/venue-capacity.generated.js`. A `split-panel` claim panel, and `list`,
@@ -681,10 +681,10 @@ One size per deck holds only if nothing on a single slide changes a type role's 
   `:root` / `section` in a `*.tokens.css` file or by a venue / scale rung (`section.venue-*`,
   `section.scale-*`). The rung is the one carve-out: a spot `_class: scale-xl` (above) still
   sets one slide apart; `lint:deck` names it (`spot-scale`: a warning for a spot `venue-*`, a note for a spot `scale-*`).
-- A cross-component modifier (`compact`, `claim-*`, `accent`, a mood, tone or state stamp)
+- A cross-layout modifier (`compact`, `claim-*`, `accent`, a mood, tone or state stamp)
   sets no type size on content. `claim-hero` tightens the frame; it does not shrink the text.
   Pseudo-elements (a state stamp's label, a drawn mark) are chrome and are exempt.
-- A component's OWN variant may assign its elements to roles (`list principles` sets rows in
+- A layout's OWN variant may assign its elements to roles (`list principles` sets rows in
   `--fs-emphasis`): that is a different layout, and each role still has one size per deck.
   Code's step down (`--fs-body-compact`) is a role for the same reason.
 
@@ -695,11 +695,11 @@ they tighten spacing only, so a fifth q-and-a pair needs `compact` and a sixth n
 slide. The audit is in `engineering/decisions/2026-09-25-font-scale-fit.md`, Amendment
 2026-09-27 (2).
 
-### One reading size — every component reads at `--fs-body`
+### One reading size — every layout reads at `--fs-body`
 
-The venue multiplies every role by one factor, so it cannot make two components agree: if
+The venue multiplies every role by one factor, so it cannot make two layouts agree: if
 a list reads at `--fs-message` and a table at `--fs-body-compact`, a deck shows two reading
-sizes at every venue. So **every component's reading text is `--fs-body`** (owner ruling
+sizes at every venue. So **every layout's reading text is `--fs-body`** (owner ruling
 2026-09-29): 16 / 18.4 / 20.8 / 24.0 pt at laptop / huddle / conference / hall.
 
 | Venue | Reading text | Code |
@@ -709,7 +709,7 @@ sizes at every venue. So **every component's reading text is `--fs-body`** (owne
 | `conference` | 20.8 pt | 20.1 pt |
 | `hall` | 24.0 pt | 23.0 pt |
 
-The named exceptions, each reading at its own role on purpose: display components (title,
+The named exceptions, each reading at its own role on purpose: display layouts (title,
 divider, quote, big-number, closing, topic, stats, kpi); display registers (`list principles`,
 `list-steps ghost`, `q-and-a solo`, `image statement`, `citation-card margin` and
 `pull-quote`); one lead sentence per slide (split-panel claim, premise lead, scene and video
@@ -731,8 +731,8 @@ Three things keep it that way:
   use falls under. That list is the one place the exceptions are enumerated. A new use
   fails the build until it is sanctioned with its reason, and a sanction nothing uses fails
   as stale.
-- **`npm run audit:reading-size`** renders every component at the four venues, prints
-  component × venue → pt, lists the exceptions apart so each venue's reading line holds one
+- **`npm run audit:reading-size`** renders every layout at the four venues, prints
+  layout × venue → pt, lists the exceptions apart so each venue's reading line holds one
   value, and lists slides with most of their text at `--fs-meta` (MOSTLY AT THE CHROME
   SIZE). That last list is where reading text set at the chrome size shows up, which the
   count above cannot see.
@@ -794,7 +794,7 @@ with a `size-adjust` is honored by all three. The standalone chart-SVG export
 its baseline 0.13 em higher in a line than Outfit's or the mono's, so a row that aligns the faces on one
 baseline grew: list-tabular's six rows ran past the frame under `editorial`. The manifest gives it
 `ascent-override: 98%` and `descent-override: 26%` (`faceMetricsDecl`), Outfit's proportions. Engine and
-theme CSS set every line-height, so a line in one face keeps its height and only its baseline moves; a
+palette CSS set every line-height, so a line in one face keeps its height and only its baseline moves; a
 line that sets two faces on one baseline is where the height changes, which is the point. The PDF writer
 and Calco place a baseline from the browser's line metrics (the override), not the font file's, or
 Newsreader would land 0.12 em high in a PDF chart label.
@@ -811,7 +811,7 @@ face-keyed factor removed both.)
 
 **Checking a set.** `node tools/type-voice-audit.mjs --theme <t> --mode <m> --typography <set>`
 prints every role's measured face, size and contrast and every content/chrome collision;
-`test/integration/type-voices/typography-sets.test.js` runs it over every palette theme × every
+`test/integration/type-voices/typography-sets.test.js` runs it over every palette × every
 set in both modes and fails on a zero-axis content/chrome pair, an inverted ink ladder or an AA
 miss.
 
@@ -869,7 +869,7 @@ text face used to draw. Lattice Symbols comes first and its Noto Sans Symbols sl
 so they stay monochrome text. What is left to the emoji face is pictographs (🖥 🗂), which drew as emoji
 before too.
 
-**Glyphs the stylesheet draws.** The shipped sheet draws ✓ ✗ ◆ before a status chip under an a11y theme
+**Glyphs the stylesheet draws.** The shipped sheet draws ✓ ✗ ◆ before a status chip under an a11y palette
 or a print slide (`content:`). The CLI counts a sheet's `content:` symbols only when the deck's slides
 carry every class of the rule's selector (`sheetGlyphText`), so the chip gets its slice and other decks
 pay nothing. The Mermaid measuring page loads every slice, so a label is measured in the face it is
@@ -940,8 +940,8 @@ Conventional, and what the tokens below are sized to:
 ### Where measures live
 
 The engine keeps **very few**, on purpose. Framing text on an ordinary
-component *fills its masthead band* and takes its behavior from the
-`headline-align:` register — a component does not compose its own chrome
+layout *fills its masthead band* and takes its behavior from the
+`headline-align:` register — a layout does not compose its own chrome
 (`engineering/decisions/2026-07-30-masthead-framing-fills-the-band.md`).
 Fit is autosplit + atomization's job, never a width cap's.
 
@@ -966,7 +966,7 @@ differently.
 
 Body-prose measures elsewhere (`content`'s stage prose, `imagery`'s `ch`
 caps, `quote`'s blockquote) are a separate concern and stay: a reading
-measure on body copy is not a component composing its chrome.
+measure on body copy is not a layout composing its chrome.
 
 ### Measure is not line balance
 

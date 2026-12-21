@@ -102,7 +102,7 @@ one-row change" (lines 324-327).
 | D1 | **A relative image in slide text breaks in a CLI export written to another folder.** Chromium loads the page from the output path, and the CLI passes the engine `samplesUrl` but no `baseUrl` (`lattice.js:2178,2191`), so `![a](pic.jpg)` resolves against the output folder. `![bg]` is unaffected because the CLI lifts it to `file://` first | **Confirmed by render, 2026-10-16:** `deck/d.md` → `-o out/d.png` writes `out/d.001.png`, which shows a broken-image icon and the PDF writer reports "1 not-loaded"; the same deck rendered into `deck/` shows the picture. Logged as `followups.d/2727-p1-cli-relative-prose-image.md` |
 | D2 | The `sample:` / `asset:` checks are repeated at nine sites across three core files (`bg-image.js`, `background-image.js`, `remote-ref.js`), plus more in the Studio's `asset:` helpers, so a new source means editing all of them, and the security predicate (`isRemoteUrl`) can drift from the resolver | §2 |
 | D3 | **A CLI export drops `![bg]` on an ordinary slide entirely.** The CLI lifts `![bg]` into a `.lattice-bg` div on every slide (`liftBgImages`, `lattice.js:2170`), but every `.lattice-bg` rule is scoped to `section.image` (`image.styles.css:113`), so on any other slide the div has no size and paints nothing. The engine lifts only on `image` slides (`bg-image.js:172`) and paints the rest as a section background, so the Studio shows the picture. Two render paths, two results (HARD RULE #1) | **Confirmed on both surfaces, 2026-10-16:** the same two-slide deck (`![bg](sample:photo-pano.jpg)`, `![bg contain](sample:photo-tall-rotated.jpg)`) shows each picture in the real Studio (Playwright on the production build: section `background-size: contain`, 0 `.lattice-bg` divs) and a blank slide with only the heading in the CLI PNG. Logged as `followups.d/2727-p1-cli-drops-plain-slide-bg.md` |
-| D4 | `bgDiv` drops `fit` / `contain` (`bgSide` keeps only left, right or full). On an `image` slide that does not show, because the `image` component picks its own composition from the picture's shape. On an ordinary slide in the CLI the picture is lost anyway (D3). So the keyword is honored only by the engine's section background | `bg-image.js:44-48,151` vs `background-image.js:39`; the CLI's `image` slide with a portrait picture and `contain` renders a matted portrait panel either way (CLI PNG, 2026-10-16) |
+| D4 | `bgDiv` drops `fit` / `contain` (`bgSide` keeps only left, right or full). On an `image` slide that does not show, because the `image` layout picks its own composition from the picture's shape. On an ordinary slide in the CLI the picture is lost anyway (D3). So the keyword is honored only by the engine's section background | `bg-image.js:44-48,151` vs `background-image.js:39`; the CLI's `image` slide with a portrait picture and `contain` renders a matted portrait panel either way (CLI PNG, 2026-10-16) |
 | D5 | Marp's `w:`, `h:`, filters (`blur`, `sepia`, …) and `bg left:40%` are not implemented. `![w:200](x)` renders a full-size image with "w:200" as its alt text; `bg left:40%` renders a full-bleed cover | no handler in `lib/`; `BG_RE` rejects `:` and `%` (checked with `node -e`) |
 | D6 | `tools/fetch-video-oembed.js` writes a poster cache that no render reads, so the author copies the path into a `poster` bullet by hand | grep finds only a comment at `video-providers.mjs:71` |
 | D7 | `asset:` names a Library video, but a slide cannot show one: it renders the missing-image stand-in | `2026-10-12-library-media-assets.md:8,639` |
@@ -194,7 +194,7 @@ hosts can serve it, and the others show the stand-in.
 | Media sources registry, `isRemoteUrl` | core (`lib/core/media-sources.js`) | a security boundary every surface needs, with or without a plugin |
 | Image placement, treatment, `@image` | `lib/plugins/image/` | owns the syntax; the slide classes require it |
 | Video providers, `@video` | `lib/plugins/video/` | the T0 table plus the inline kind; a deck with no video loads none of it |
-| `image`, `collage`, `video` slide classes | components, unchanged in place | layouts that compose the plugins |
+| `image`, `collage`, `video` slide classes | layouts, unchanged in place | layouts that compose the plugins |
 
 **Built for the bridge and the two hosts** (added 2026-10-16; `2026-10-15-bridges-and-two-hosts.md`). That note
 simplifies the plugin contract before user plugins ship (its D4, phases P2 and P3). These plugins are built to it:
@@ -289,7 +289,7 @@ Every committed deck that uses video or images renders the same before and after
 |---|---|
 | `<name>.docs.md` | The plain-language guide the docs site renders at `/plugins/<name>/`, in the shape of `avatars.docs.md`: the record and its alias, every option with a live example, the deck register, the sources an address can name (relative, `asset:`, `sample:`, web; Google Drive when it lands), the video hosts, what each export does (§4.3's table), accessibility (how Lattice derives it from `title` and `description`), what stays literal, anti-patterns, and a short "where the address comes from" section stating §4.5 for authors |
 | `<name>.fixtures.md` | The conformance cases `test/unit/plugins/conformance.test.js` runs: one `##` case per option and alias, plus the §4.5 cases (a plugin's `<code>@video{…}</code>` stays text; a bullet the author did not write never becomes a poster) |
-| manifest `icon` | A drawn mark: a viewBox plus paths tagged `line`, `accent` or `fill`, which `lib/plugins/plugin-icon.mjs` turns into SVG and the theme colors. `image`: a frame with a hill and a sun. `video`: a frame with a play triangle. Drawn paths, never a typed `▶` (HARD RULE #29) |
+| manifest `icon` | A drawn mark: a viewBox plus paths tagged `line`, `accent` or `fill`, which `lib/plugins/plugin-icon.mjs` turns into SVG and the palette colors. `image`: a frame with a hill and a sun. `video`: a frame with a play triangle. Drawn paths, never a typed `▶` (HARD RULE #29) |
 | Docs site | the `/plugins/` index lists them. Its one-line description (`docs/src/pages/plugins/index.astro:20`) names the plugins by hand, so it gains "images, video" |
 | `lib/plugins/README.md` | the "Shipped plugins" line gains both |
 | Demo deck | `examples/<slug>.md`, one per plugin (HARD RULE #9) |
@@ -334,7 +334,7 @@ and between them they cover everything a picture, a clip or a code needs to say.
 `data-lattice-title="…"` and `data-lattice-description="…"`, escaped and filled only from the author's record (§4.5).
 Every surface in the table above reads those two attributes rather than scraping the slide's text: narration, the
 Guide's figure unit, the tooltip, the notes page, the CLI's `--captions` file and any export. The prefix follows the
-hooks that exist today: `[data-lattice-desc]`, a component's own text alternative (journey's board,
+hooks that exist today: `[data-lattice-desc]`, a layout's own text alternative (journey's board,
 `lib/layouts/chart/journey/journey.transform.js:316`), which `describedText()` reads in `lib/transformers/prose-projection.mjs:736` along with
 `.lattice-description`, the author's `describe:` pragma. Nothing ships a title attribute today, and narration's caption
 band comes from `say:` or the speech projection, not from an attribute. The prefix alone
@@ -349,10 +349,10 @@ and never read twice by the generic walk. That skip covers the whole figure, its
 reads the two attributes, never the visible caption. The attributes survive the preview sanitizer: `lib/core/sanitize-slide-html.mjs` leaves
 DOMPurify's `ALLOW_DATA_ATTR` at its default, which keeps `data-*`.
 
-**The plugin owns its text; the host component owns how it is shown** (owner, 2026-10-16; decisions 17 and 19). The
+**The plugin owns its text; the host layout owns how it is shown** (owner, 2026-10-16; decisions 17 and 19). The
 plugin renders its figure together with its title and description, and stamps both as data (above). The *host* is the
-component the plugin is written inside. It may hide that text on the slide or restyle it, and it never changes or
-replaces it. This is the secure split (no component composes text from a slide again, the pattern §4.5 retires). What
+layout the plugin is written inside. It may hide that text on the slide or restyle it, and it never changes or
+replaces it. This is the secure split (no layout composes text from a slide again, the pattern §4.5 retires). What
 shows by default, by kind, from the test below:
 
 | Kind | Title on the slide | Description on the slide |
@@ -364,14 +364,14 @@ shows by default, by kind, from the test below:
 An author overrides on the record: `show=title`, `show=all` or `show=none`. A layout that wants labels on every item
 (a gallery) sets `show=title` as its host default (decision 19), never by drawing its own.
 
-**Hosts have the final say on display** (owner, 2026-10-16; decision 19). A component that hosts a media plugin has
+**Hosts have the final say on display** (owner, 2026-10-16; decision 19). A layout that hosts a media plugin has
 agency over how the figure looks, and it needs that agency to do its job: a collage tile has no frame and no visible
 title, and a `bleed` or `spotlight` photo runs to the slide's edge. The split is *words* against *display*:
 
 | Belongs to | What | A host may |
 |---|---|---|
 | the author's record | the address, `title`, `description` | read them (`data-lattice-title`, `data-lattice-description`); never change, replace or rebuild them from slide text (§4.5) |
-| the host component | frame, `sm` / `md` / `lg`, `show=`, crop, bleed, and whether a finish applies | override any of them |
+| the host layout | frame, `sm` / `md` / `lg`, `show=`, crop, bleed, and whether a finish applies | override any of them |
 
 There are two kinds of host. A **flow** host (a prose slide, a card's body, a column) lets the figure size itself, so
 the author's size, frame and `show=` apply. A **placing** host (collage, `bleed`, image `spotlight` / `statement`) lays
@@ -380,7 +380,7 @@ host hides is still the screen reader's name, the tooltip, the print notes and n
 way: it draws no per-photo text and narration names each photo (`speakCollage`, `prose-projection.mjs:1589`), which
 will read `data-lattice-title` where it reads the photo's alt text today.
 
-**The author is not warned** when a host overrides a setting (owner: a warning there is noise). Each component's
+**The author is not warned** when a host overrides a setting (owner: a warning there is noise). Each layout's
 `.docs.md` says, in a short section, which of these it decides for the media written inside it. Whether that section is
 generated from a manifest field, so it cannot drift from the code, is left to the build (§7). The `video` slide's `caption` bullet and a
 collage photo's text become the record's `title` / `description` (`lint:deck --fix`). The description is hidden by
@@ -500,7 +500,7 @@ overrides nothing.
    is the most it goes. Each finish carries a sensible default, tuned on the demo deck's real photographs; the
    prototype suggests `nimbus` 80 (it fades on bright photographs), `halo` 60 and `meridian` 60. The tones take the
    same lever (`duotone=60` is a partial wash; both default to `full`). A deck sets it once (`image: nimbus=40`), and a
-   record's own word wins, as everywhere else. No other knob: a finish's colors come from the theme, never the record.
+   record's own word wins, as everywhere else. No other knob: a finish's colors come from the palette, never the record.
 3. **A tone**: `duotone` (two palette colors) and `grayscale` (CSS's own filter name). Approved by the owner. Duotone
    needs its own colors in dark mode, where the first render washed out to a flat teal.
 
@@ -566,9 +566,9 @@ The pick was made from a throwaway prototype: inline CSS in a scratch deck, rend
 `cuoio`, light and dark, on two real photographs (a canoe on a lake; a red mug) and on Lattice's sample art. The
 build turns it into the plugins' styles and owes these fixes, each seen in the renders:
 
-- **`mat` in dark mode:** its drop shadow used the heading color, which is light on a dark theme, so it drew a pale
-  glow under the mat. A frame's shadow is always dark, whatever the theme.
-- **`float` in dark mode:** the accent-tinted shadow reads as a glow; tone it down for dark themes.
+- **`mat` in dark mode:** its drop shadow used the heading color, which is light on a dark palette, so it drew a pale
+  glow under the mat. A frame's shadow is always dark, whatever the palette.
+- **`float` in dark mode:** the accent-tinted shadow reads as a glow; tone it down for dark palettes.
 - **`mat` and `corners` cut the picture square,** overriding the base `section img` radius; `keyline`, `float` and
   `device` keep a rounded picture.
 - **`device` around a QR code** puts its camera dot near the code. It is allowed, but no guide example shows it.
@@ -590,10 +590,10 @@ The Studio Guide narrates a deck (speech), points at what it says (gestures), sh
 2026-10-16:
 
 - **Narration speaks text only.** The page-structure projection (`projectDeckToScript`,
-  `lib/transformers/prose-projection.mjs:1943`) treats image, video and collage as media components: it speaks the
+  `lib/transformers/prose-projection.mjs:1943`) treats image, video and collage as media layouts: it speaks the
   heading, the prose and the `<figcaption>`, and skips the visual (`speakGeneric`, `:1617`). It never speaks alt text
   (`collage` alone reads each photo's alt, `speakCollage`, `:1589`), never a QR payload, a video URL or a provider label.
-- **The Guide points at text, and at a whole figure only for one gesture.** Gestures resolve against the component's
+- **The Guide points at text, and at a whole figure only for one gesture.** Gestures resolve against the layout's
   `gesture` units (`lib/core/scene-resolve.mjs:96`, the `media` archetype, `lib/core/gesture-archetypes.json:134`, loaded by `lib/core/gesture.js`); a figure is a target
   only for the `expressive` delivery's frame bracket (`lib/core/delivery-styles/expressive.mjs:51`). The live cursor
   treats images and wordless SVGs as obstacles, and focus falls back to ink on `img`, `video` and `figure`
@@ -613,7 +613,7 @@ The Studio Guide narrates a deck (speech), points at what it says (gestures), sh
 - **Speech.** Narration speaks a media record's `title`, then its `description`. A QR code speaks the same two and
   never its payload: a URL read aloud is noise. (The projection already speaks a `<figcaption>`; it gains the record's
   description.)
-- **Gestures.** The plugin marks its figure as the component's figure unit, so the frame bracket lands on the outer edge
+- **Gestures.** The plugin marks its figure as the layout's figure unit, so the frame bracket lands on the outer edge
   of the frame (`mat`, `keyline`, …), not on the photo inside it. While a clip plays, the Guide draws nothing over it.
 - **Captions.** While a clip plays, the narration's caption band is hidden, so it never covers the clip's own subtitles.
 - **A clip on a narrated slide.** The narration speaks the slide first, then the clip plays, then the deck advances: the
@@ -719,7 +719,7 @@ by the slice named, and each slice's own trio checks it on the code that ships.
 
 - **One way to hide a title** (slice 3). Every host that hides or shows a figure's text does it through the
   plugin's own `show=` default for that host, and restyles it only through settings or tokens the plugin exposes, never with its own CSS reaching into the figure, so labeling for a screen
-  reader follows what is actually visible. `check-ownership` holds component CSS that selects inside
+  reader follows what is actually visible. `check-ownership` holds layout CSS that selects inside
   `[data-lattice-media]` to a budget of zero plus a sanctioned list.
 - **The trio on every slice.** Slice 1 moves a HARD RULE #22 predicate, so the trio, not a single checker.
 
@@ -765,7 +765,7 @@ Each slice ships on its own, smallest risk first.
 3. **`image` plugin**: `@image{…}`, the options and registers, one lift for both paths (D3, D4), Marp keywords
    rewritten by `lint:deck --fix` (§8, decision 2). Demo deck.
    The hosts move with it (§4.7, decision 19): collage, `bleed` and the image compositions read
-   `data-lattice-title` / `data-lattice-description`, and each hosting component's `.docs.md` gains its short "media
+   `data-lattice-title` / `data-lattice-description`, and each hosting layout's `.docs.md` gains its short "media
    inside" section. Recommended: a manifest field generates that section, so it cannot drift from the code.
    The `data-lattice-*` stamping, `sm` / `md` / `lg`, the frames, finishes and tones land here for all three
    plugins, with the `check:jank` record axis (§4.11).
@@ -801,7 +801,7 @@ Slices 2 and 3 do not start until #2725's check is on `main`, because they delet
    source, so no glyph reaches a slide (HARD RULE #29).
 4. **Remote sources are fetched in the bake into a content-addressed cache, behind consent** (§4.1). The
    render stays offline, and an export carries one copy of each file.
-5. **A plugin describes; the layout places** (§4.7). Placement, fit and scrim belong to the component the record
+5. **A plugin describes; the layout places** (§4.7). Placement, fit and scrim belong to the layout the record
    sits in. Size is the one exception, as a relative `sm` / `md` / `lg` (decision 12).
 6. **Treatments: settled into three controls (§4.7):** frames (3–5, off by default, shared by all three plugins),
    finishes on the photo (`nimbus` and the others that suit a photograph), and tones (`duotone`, `grayscale`). Which
@@ -833,12 +833,12 @@ Slices 2 and 3 do not start until #2725's check is on `main`, because they delet
 16. **The description is hidden on the slide by default**; it reaches the room through narration, the tooltip and the
     print notes (§4.7).
 17. **The plugin owns its title and description**, with defaults by kind (QR and video
-    titles shown, image titles hidden) and a per-record `show=`; no component changes the words (§4.7).
+    titles shown, image titles hidden) and a per-record `show=`; no layout changes the words (§4.7).
 18. **The figure carries `data-lattice-title` and `data-lattice-description`**, and every reader
     (narration, the Guide, the tooltip, the notes, exports) takes the text from them (§4.7).
-19. **The host component owns display, the author owns the words** (§4.7). A host may hide or restyle the title and
+19. **The host layout owns display, the author owns the words** (§4.7). A host may hide or restyle the title and
     description (through the plugin's `show=` and the settings or tokens it exposes) and override frame, size, `show=`, crop, bleed and finish; it never changes the words. A placing host
-    ignores size and frame. No lint warning when a host overrides a setting; the component's `.docs.md` says what it
+    ignores size and frame. No lint warning when a host overrides a setting; the layout's `.docs.md` says what it
     decides. A host hides or shows text only by setting the plugin's `show=` default for itself, never with CSS of its
     own reaching into the figure (owner, 2026-10-16, after the trio; §4.11).
 
@@ -1106,7 +1106,7 @@ Slices 2 and 3 do not start until #2725's check is on `main`, because they delet
   renders every size × frame × `show=` in a flow host with the real CLI and measures in Chromium: sizes in order, nothing off the
   slide, the heading still, the text below clear, the box unmoved without the picture; it fails when `sm` is made larger than
   `md`. It is a test of its own rather than an axis of `tools/check-jank.js`: the record's movement is measured directly.
-  **The reach-in gate:** `checkMediaReachIns` (tools/check-ownership.js, in `build:check`) holds component CSS that selects a
+  **The reach-in gate:** `checkMediaReachIns` (tools/check-ownership.js, in `build:check`) holds layout CSS that selects a
   figure's shared-layer parts to zero, with `SANCTIONED_MEDIA_REACH_INS` (empty) failing on a stale entry. **The description for
   a screen reader:** a flow figure's `<img>` carries it as `aria-description` when the slide does not show it.
 - 2026-11-10: venue conformance on slice 3 (CI, integration shard 4). On a `tall` canvas the `video` and `video companion` samples
@@ -1153,7 +1153,7 @@ Slices 2 and 3 do not start until #2725's check is on `main`, because they delet
   kernel imports neither, and the export's slide reading sits on the Node side because the plugin's files are reached from the
   lint core. **Fixed drifts, each now a row of test/fixtures/placed-picture-cases.json:** the export placed an indented picture
   in a list item; `photoAt` placed a `BG` alt, an `http:` address and a picture in a sentence; Compose missed a deck-wide `bleed`
-  under a slide class, a deck-wide `collage` (a component name the engine drops) and a `backgroundImage` directive. **Engine
+  under a slide class, a deck-wide `collage` (a layout name the engine drops) and a `backgroundImage` directive. **Engine
   change:** a `backgroundColor` wrote `background-image: none`, which the engine read as a photo in place; it no longer blocks
   the shortcut (0 of 466 decks differ). The table (26 cases) runs through the engine, the export and the lint in node, and
   through Compose and `photoAt` in vitest; each new arm fails on `main`'s readers (5 node, 9 vitest). **After the checker:** the
@@ -1193,7 +1193,7 @@ Slices 2 and 3 do not start until #2725's check is on `main`, because they delet
   photo; first logged for a separate PR, then brought into #3132 at the owner's word). One decision, lib/core/bleed-ink.mjs: the
   slide's heading band (its top 45%, mapped onto the photo as `background-size: cover` crops it, card-ink's `coverSourceRect`) is
   averaged in linear light and the ink that reads better on it by WCAG contrast wins (card-ink's own inks, `pickCardInk` at no
-  backing). Light ink is the theme's `dark` mode on that slide and dark ink its `light` mode, so every token follows the theme;
+  backing). Light ink is the palette's `dark` mode on that slide and dark ink its `light` mode, so every token follows the palette;
   a slide whose own `_class` (`data-class`) names a mode keeps it. Three hosts read the pixels, because no single place can: the
   runtime (lib/transformers/bleed-ink.js) in the Studio, the Playground and the fluid viewer; the CLI (lib/export/bleed-ink-stamp.js
   from lattice.js, before the page loads, since its export page carries no runtime: the file is read through the deck's confiner

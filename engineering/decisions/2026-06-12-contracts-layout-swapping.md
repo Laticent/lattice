@@ -7,11 +7,11 @@ superseded-by: 2026-06-27-inventory-component-retire-contract-tier.md
 # Contracts and Layout-swapping — the third Workbench leg
 
 **Status:** design spec, pre-code. Ratified directions (2026-06-12):
-contracts reuse the **Function** families; the new bench sits **alongside** the
-Layout Studio with gradual absorption; **spec before code.** Uses the bilingual
-vocabulary from `design/design-system.md §2.5` — **system** words
-(Function/Form/Substance/Finish) in the architecture, **human** words
-(Purpose/Layout/Content/Style) in the author/AI sections. Supersedes the
+contracts reuse the **Purpose** families; the new bench sits **alongside** the
+Layout Studio with gradual absorption; **spec before code.** Uses the vocabulary
+from `design/design-system.md §2.5` — the four decisions
+(Purpose/Layout/Content/Theme), one word each, in the architecture and the
+author/AI sections alike. Supersedes the
 `dynamic-islands` framing, which packed two concepts into one bench.
 
 ---
@@ -35,37 +35,37 @@ new first-class artifact, and designing contracts is the third Workbench leg.
 ## 2. The discipline: one bench, one concept
 
 No bench owns two concepts. The three Workbenches map **one-to-one** onto the
-four-layer model; **Substance is the engine, not a canvas.**
+four-decision model; **Content is the engine, not a canvas.**
 
-| System (spine) | Human (surface) | Workbench | Its single deliverable |
-|---|---|---|---|
-| **Finish** | Style | **Palette Workbench** | a theme (tokens) |
-| **Form** | Layout | **Layout Studio** | one Layout (a shape) |
-| **Function** | Purpose | **Contract Workbench** (new 3rd leg) | one **contract** |
-| **Substance** | Content | *the engine* | a plugin (prose/structure/series/graph) |
+| Decision | Workbench | Its single deliverable |
+|---|---|---|
+| **Theme** | **Palette Workbench** | a palette (tokens) |
+| **Layout** | **Layout Studio** | one layout (a shape) |
+| **Purpose** | **Contract Workbench** (new 3rd leg) | one **contract** |
+| **Content** | *the engine* | a plugin (prose/structure/series/graph) |
 
 Two consequences, stated plainly:
 
-- **The Layout Studio is unchanged.** It is the **Form** bench: it designs **one
+- **The Layout Studio is unchanged.** It is the **Layout** bench: it designs **one
   shape**. It does not own contracts, families, or swapping.
-- **The third leg is Function, not "looks."** It designs **contracts** — *what a
+- **The third leg is Purpose, not "looks."** It designs **contracts** — *what a
   slide is for and what Content it requires._ It produces **zero** shapes.
 
 **"Islands" is not a concept.** The slide-composition *berths* (masthead, bay,
 progress — shipped) keep that name. The *swappable-look* idea has no concept of
-its own: it is just **Form being slideable** while Function/Substance/Finish
+its own: it is just **the Layout being slideable** while Purpose/Content/Theme
 hold. The convenience term is retired here.
 
 ---
 
-## 3. What a contract is — **Function** made first-class
+## 3. What a contract is — **Purpose** made first-class
 
 A contract is the **role-schema a Purpose requires**: the named slots, their
 cardinalities, the one canonical DOM every conforming Layout styles, and the
-samples used to validate against. The 7 Functions are the contracts.
+samples used to validate against. The 7 Purposes are the contracts.
 
 ```jsonc
-// contracts/inventory.contract.json   (Function = inventory)
+// contracts/inventory.contract.json   (Purpose = inventory)
 {
   "name": "inventory",
   "function": "inventory",
@@ -91,7 +91,7 @@ The three fields that don't exist in today's manifest `slots`:
 - **`samples`** — `{minimal, typical, stress, empty}` drive the conformance
   matrix and the author's live previews.
 
-Contracts are few and stable (one per Function); new vocabulary is added
+Contracts are few and stable (one per Purpose); new vocabulary is added
 deliberately, like `TAG_GROUPS`.
 
 ---
@@ -100,7 +100,7 @@ deliberately, like `TAG_GROUPS`.
 
 A Layout **declares which contracts it satisfies** and is validated against
 that contract's `samples` — **in the Layout Studio**, because conformance is a
-property of the *shape*. Function defines the requirement; Form meets it.
+property of the *shape*. Purpose defines the requirement; the layout meets it.
 Nothing crosses ownership.
 
 ```jsonc
@@ -175,13 +175,13 @@ reversible, no re-author.
 
 ---
 
-## 7. Alongside components — gradual absorption
+## 7. Alongside layouts — gradual absorption
 
-Ratified. Existing components keep their `_class:` invocation. **Absorb a
+Ratified. Existing layouts keep their `_class:` invocation. **Absorb a
 family by writing its contract** (canonical DOM + slots + samples), then tag
 each existing Layout `satisfies: <function>` + `intent`, and classify it
 `css-only` (already styles the canonical DOM) or `transform` (adapts it). The
-real work is **settling each Function's one canonical DOM** — it decides how
+real work is **settling each Purpose's one canonical DOM** — it decides how
 many existing Layouts become instant-swap vs transform. Nothing is forced; a
 Layout graduates into a set when it conforms.
 
@@ -203,9 +203,9 @@ maximizes the instant-swap surface.
 
 ## 9. Open questions
 
-1. **Canonical-DOM normalization** per Function — the hard, load-bearing part.
+1. **Canonical-DOM normalization** per Purpose — the hard, load-bearing part.
    Start with `inventory` (richest set).
-2. **Cross-Function Content** — a list that's also a sequence. Lean: one
+2. **Cross-purpose content** — a list that's also a sequence. Lean: one
    contract per Layout; the author re-points.
 3. **Deck-wide Layout bias** — a "house style" that biases every slide's Layout
    choice (like the shipped `finish:` / `islands:` deck flags) is a follow-on.
@@ -216,7 +216,7 @@ maximizes the instant-swap surface.
 
 ## 10. Recommended first slice
 
-One Function — **`inventory`**: write `inventory.contract.json` (canonical DOM +
+One Purpose — **`inventory`**: write `inventory.contract.json` (canonical DOM +
 samples), port the four proof Layouts (ledger/cards/timeline/editorial) into
 manifests (`satisfies: inventory`) + scoped CSS, and wire a live **Layout
 switcher** in the Drawing Board against that set. Makes the model tangible

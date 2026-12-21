@@ -9,7 +9,7 @@
 //
 // Honesty bar: the component/bucket/palette counts and the per-bucket name
 // lists are GENERATED from the manifests and theme tokens at build time — a
-// new component or palette updates this page on the next build, so the counts
+// new layout or palette updates this page on the next build, so the counts
 // can't rot (they did: this page shipped "53 / 12" while the engine held
 // 55 / 13). Hand-maintained numbers remain only where no machine source
 // exists (treatments, type-scale tokens, Mermaid types).
@@ -40,7 +40,7 @@ const palettes = [...new Set([...tokensCss.matchAll(/data-palette="([^"]+)"/g)].
 const editorialPalettes = palettes.filter((p) => !p.startsWith('a11y-'));
 const cbSafePalettes = palettes.filter((p) => p.startsWith('a11y-'));
 
-// Bucket → component names, from the loaded catalog (`loadAll`). It walks the bucket folders AND
+// Bucket → layout names, from the loaded catalog (`loadAll`). It walks the bucket folders AND
 // the plugins' kinds: the chart kinds live in lib/plugins/chart-family/kinds/, so reading the
 // subfolders of lib/layouts/<bucket>/ dropped the whole Chart row.
 const bucketMap = {};
@@ -88,7 +88,7 @@ const CATALOG = [
 		cat: 'Authoring',
 		rows: [
 			[`${layoutCount} components, ${bucketCount} buckets`, 'Pick a component per slide by intent; the engine composes it. Full catalog two sections down.'],
-			['Function · Form · Substance · Finish', 'A four-axis vocabulary for choosing a component by what it’s for — not by scrolling a gallery.'],
+			['Purpose · Layout · Content · Theme', 'Four decisions for choosing a layout by what it’s for — not by scrolling a gallery.'],
 			['Nested-list slots', 'Structured titles and bodies come from ordinary lists. No drawing tools.'],
 			['Deck settings', 'Set theme, header, footer, pagination, eyebrow, and subtitle once; they apply deck-wide, from the Deck panel. In Source they are the front matter.'],
 			['Custom logo watermark', 'One directive stamps a faint brand mark on every slide, auto-inverted for dark canvas.'],

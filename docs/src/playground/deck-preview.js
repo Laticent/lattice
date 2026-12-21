@@ -31,7 +31,7 @@
 // (studios + library themes), content-visibility + cursor + active outline + the
 // print page + the cursor↔slide SYNC agent (Drawing Board), and the vendored
 // @font-face CSS (Drawing Board). Everything host-specific — which deck to render,
-// theme resolution, the component bridge, the editor wiring — stays in the host
+// theme resolution, the layout bridge, the editor wiring — stays in the host
 // controller; this module owns only HOW a rendered deck becomes a live preview.
 //
 // GRACEFUL DEGRADATION: the height clamp uses `overflow:clip` + `overflow-clip-
@@ -184,7 +184,7 @@ export function docStyleText({ css, mode, geom, padding = 18, background = null,
 	return (
 		'html,body{margin:0;padding:' + padding + 'px;background:' + bg + ';}' +
 		// Center a short deck in the viewport instead of pinning it to the top with a
-		// large void below (a single-component preview should sit centered, like the
+		// large void below (a single-layout preview should sit centered, like the
 		// component-page specimens). `safe center` falls back to top-alignment the
 		// moment the deck is taller than the viewport, so it never clips or fights the
 		// scroll. Off for the cursor-sync filmstrip (Drawing Board), whose scroll math

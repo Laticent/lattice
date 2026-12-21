@@ -7,13 +7,13 @@ summary: >
   `base.tokens.css`'s `--seq-500: var(--accent)`, and the dark --accent is near-white on a
   near-black canvas by design, so the stops that climb toward the high pole start from a value
   already there. Nothing gated it: --seq-500 was in neither REQUIRED_TOKENS nor the token-parity
-  contract, so the Studio's own generator shipped anchorless themes. Two exits were open. Deriving
+  contract, so the Studio's own generator shipped anchorless palettes. Two exits were open. Deriving
   a mid-range anchor in the BASE needs relative colour syntax (`oklch(from var(--accent) …)`),
   which `lib/core/resolve-token-expr.js` cannot evaluate — and an unresolved token is a FAILURE by
   that module's contract, not a skip, so `composed-contrast` would go red on the shipped tree; it
-  also changes the base's own default, which changes exported bytes for every theme while the
+  also changes the base's own default, which changes exported bytes for every palette while the
   export path still resolves the base's anchor (#1527), putting a small slice behind the QUALITY
-  BAR's export gate. So the anchor becomes part of the theme CONTRACT instead: `deriveTheme` emits
+  BAR's export gate. So the anchor becomes part of the palette CONTRACT instead: `deriveTheme` emits
   it (light arm restating --accent's own light arm, as ten of the fourteen committed palettes do;
   dark arm that hue at OKLab L 0.68 — the mid-range the thirteen curated dark arms were re-solved
   to, with chroma held only where the gamut allows, since oklchToHex gamut-maps by reducing it),
@@ -32,7 +32,7 @@ summary: >
   cannot yet.
 ---
 
-# The ramp anchor joins the theme contract
+# The ramp anchor joins the palette contract
 
 **2026-08-17 · branch `claude/seq-base-anchor-headroom` · follows #1697 / #1724**
 
@@ -46,7 +46,7 @@ summary: >
 fixed**, and this is its first paragraph:
 
 > **The base's own default anchor still has the defect.** `--seq-500: var(--accent)`
-> is the fallback for any palette that declares none — a Studio-generated theme, a
+> is the fallback for any palette that declares none — a Studio-generated palette, a
 > `tools/new-theme.js` scaffold before its anchor is curated, a consumer palette.
 
 The two halves of #1697's fix live in different files on purpose. The **poles**
@@ -59,7 +59,7 @@ white *from a value already there*.
 
 Nothing prevented that. `--seq-500` was in neither `REQUIRED_TOKENS`
 (`lib/palette/derive.js`) nor the token-parity contract, so **the Studio's own
-generator was the concrete case**: every theme it produced shipped anchorless and
+generator was the concrete case**: every palette it produced shipped anchorless and
 resolved the fallback.
 
 ## The two exits, and why the mechanism is the contract one
@@ -83,9 +83,9 @@ Three things are wrong with it *today*, and only the first is a build problem:
    (HARD RULE #1) — a slice, not a rider.
 2. The HTML player's WebKit floor is unmeasured for that syntax.
 3. **It changes the base's own default**, and the export bundle still resolves
-   the base's anchor for *every* theme until #1527 flips. So a change scoped to
+   the base's anchor for *every* palette until #1527 flips. So a change scoped to
    anchorless palettes would in fact move exported bytes on all 32 selectable
-   themes — the QUALITY BAR's export sign-off gate, for a slice whose whole point
+   palettes — the QUALITY BAR's export sign-off gate, for a slice whose whole point
    is that it is small.
 
 **Make the anchor part of the contract.** Smaller, unblocked, and it moves no
@@ -140,7 +140,7 @@ is told to do.
 Eight Studio-generated seeds spanning the hue wheel plus an achromatic brand
 (`#2A5DB0`, `#3A3A3A`, `#8C6A18`, `#0F766E`, `#B3261E`, `#6D28D9`, `#4D7C0F`,
 `#BE185D`), serialized to `palettes/`, resolved in real Chromium under **the
-engine's own cascade order** — the surface a Studio-generated theme actually
+engine's own cascade order** — the surface a Studio-generated palette actually
 lives on. Before is the same generator with the anchor line removed, i.e. the
 base fallback. The four stops are the ones `word-cloud spectrum` paints:
 `--seq-900 / -700 / -500 / -400`.
@@ -191,7 +191,7 @@ easy to walk into twice).
 
 **Every committed palette still resolves the base's fallback on the EXPORT path,
 and declaring the token does not change that.** Until #1527's concat flip the
-export bundle loads the base AFTER the theme, so `--seq-500: var(--accent)` beats
+export bundle loads the base AFTER the palette, so `--seq-500: var(--accent)` beats
 each palette's hand-solved anchor on every PDF, PPTX and exported player rendered
 today — indaco's `--seq-700` sits 1.34:1 from `--seq-500` there against 1.65:1 on
 the engine path. What this change buys on that path is that the value the flip
@@ -205,7 +205,7 @@ independent checker caught it.
 what is left.** No gate here can see a file that is not in the repo, and the only
 fix that reaches it is the one in the base — which needs the evaluator work above.
 `base.tokens.css` now states both cases at the declaration, rather than describing
-the fallback as merely something "every theme should set deliberately."
+the fallback as merely something "every palette should set deliberately."
 
 **`palettes/burgundy.css` carried the same stale duplicated comment as indaco**, and
 it is fixed here rather than logged: the diff's own cleanup is the deletion of that
@@ -223,7 +223,7 @@ because a null result is only as strong as the scope of the search.
 
 ## Not verified
 
-- **The real Theme Studio was not driven.** The claim "a generated theme carries a
+- **The real Palette Studio was not driven.** The claim "a generated palette carries a
   solved anchor" is verified against `deriveTheme`, `serializeTheme` and the
   bundled `docs/src/playground/theme-core.generated.js` — which does carry both the
   `sequential` group and `t["seq-500"]` — plus renders through `lib/engine`. Nobody
@@ -236,9 +236,9 @@ because a null result is only as strong as the scope of the search.
   new problem, and it is not fixed here.
 - **`design/skills/palette.md:209` was missed on the first pass and the gate could not
   see it.** The freshness check matches `/(\d+)-token contract/`, and that line read
-  "95-token **per-theme** contract" — the intervening words defeat the marker. Both
+  "95-token **per-palette** contract" — the intervening words defeat the marker. Both
   the number and the phrasing are fixed; the marker's fragility is not.
 - **No `examples/<slug>.md` demo deck** (HARD RULE #9). Nothing in this change
   renders differently for any committed palette, and the artifact that would show
-  the effect is a *generated* theme, which is not a committed file. #1724's
+  the effect is a *generated* palette, which is not a committed file. #1724's
   `examples/seq-ramp-canvas-aware.md` is still the deck for this ramp.

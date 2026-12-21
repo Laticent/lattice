@@ -2,7 +2,7 @@
 
 # evidence
 
-`2 components`
+`2 layouts`
 
 Evidence — data that supports the argument.
 

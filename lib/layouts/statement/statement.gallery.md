@@ -2,7 +2,7 @@
 
 # statement
 
-`5 components`
+`5 layouts`
 
 Statement — one declarative claim per slide.
 

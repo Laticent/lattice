@@ -83,7 +83,7 @@ async function watchViolations(page: Page) {
 
 // One page of each kind csp.mjs covers: a Starlight docs page, a standalone article, the
 // features catalog, a catalog Learn page, a library demo shell and the offline fallback — and,
-// since stage 2, the pages that build a slide preview: a component page, the function-plot plugin
+// since stage 2, the pages that build a slide preview: a layout page, the function-plot plugin
 // page (its figure draws in the draw host's sandboxed frame, which needs `'unsafe-eval'` the page
 // itself never grants) and the Playground.
 // (Not Cadenza or Suono: csp.mjs holds them back by name until a change drives their on-device voices
@@ -363,7 +363,7 @@ test('every page that carries the CSP loads with no violation', async ({ page })
 // A PREVIEW UNDER THE POLICY, used and not only loaded (stage 2). Each frame inherits the page's
 // policy, so a refused agent shows as a slide that never appears: these cells wait for the thing a
 // reader sees, then for no violation in any frame.
-test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko a component page’s slide preview renders under the CSP', async ({ page }) => {
+test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko a layout page’s slide preview renders under the CSP', async ({ page }) => {
 	const violations = await watchViolations(page);
 	await page.goto('/layouts/chart/bar/');
 	await expect(page.locator(CSP_META)).toHaveCount(1);

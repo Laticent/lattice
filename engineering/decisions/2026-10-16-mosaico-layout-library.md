@@ -16,7 +16,7 @@ Slice 3 is built too: `rows` + `equal-weight`, and `logo-wall` runs on it (§8.2
 packs any set of boxes into a container. "Any" means three things the collage never needed:
 
 1. **An item is a size rule, not an aspect ratio.** A photo has one shape. An SVG may stretch on one axis, a
-   component pane takes any size above a floor, and a remote image has no known shape until it loads.
+   layout pane takes any size above a floor, and a remote image has no known shape until it loads.
 2. **The container may be unknown.** It may be fully sized, sized on one axis (a web page whose height grows),
    known only by its shape, or a `<div>` that is not laid out yet.
 3. **The search depends on the job.** A collage searches every arrangement. A logo wall breaks a list into
@@ -88,7 +88,7 @@ duplicate and change a tie-break.
 | Fixed shape | a ray from the origin: `w = a·h` | photo, video, SVG with a `viewBox` and the default `preserveAspectRatio` |
 | Shape range | a wedge: `a₁·h ≤ w ≤ a₂·h` | a logo allowed a little stretch, a chart with a preferred shape |
 | One-axis stretch | a band: `h` fixed (relative), `w ≥ w_min` | SVG with `preserveAspectRatio="none"` at a set height |
-| Flexible | a quadrant above a floor: `w ≥ w_min`, `h ≥ h_min` | a component pane |
+| Flexible | a quadrant above a floor: `w ≥ w_min`, `h ≥ h_min` | a layout pane |
 | Not measured yet | a stand-in rule (§4.5) until it resolves | a remote image, an image with no size metadata |
 | Height depends on width | a curve | a text pane, a `team-profile` card. **v2, not v1** (§9) |
 
@@ -536,7 +536,7 @@ with 0 fetches, and the spec fails if the Studio ever swaps the frame instead of
 
 ### 8.5 Slice 4: the measuring kit, and exports that wait (2026-10-18)
 
-`lib/core/measure-kit.js` replaces the two private copies. Both components call `run({ list, attr,
+`lib/core/measure-kit.js` replaces the two private copies. Both layouts call `run({ list, attr,
 sources, finish })`; the kit does the rest:
 
 - **Measure.** `aspectOfImage(img)` reads a loaded `<img>` at once and waits for `load` / `error` on one
@@ -547,7 +547,7 @@ sources, finish })`; the kit does the rest:
   revisit spec (§8.4) still passes on it, and collage now stamps a revisit at once too.
 - **Hold.** `run` marks the list `measuring`, waits for every source, and calls `finish` once after the
   cap (4 s, `DEFAULT_CAP_MS`). A second `run` on a list being measured returns false. **That is the
-  stability rule: a list packs once, never again as a late item arrives.** Both components pack from
+  stability rule: a list packs once, never again as a late item arrives.** Both layouts pack from
   the final shapes and never re-pack, so the "re-run only the sizing step" refinement in §4.5 is not
   built; nothing needed it.
 - **Signal.** Each run registers on `doc.__latticeMeasure`. `idle(ms)` resolves true when nothing is
@@ -677,10 +677,10 @@ additive, in `docs/src/lib/mosaico/grid.ts` and `justified.ts`.
 ### 8.8 What the pane matrix showed, and a correction (2026-10-19)
 
 An earlier line in this thread said no pane declares a floor. That was wrong: it read the `columns` and
-`rows` manifests (which declare `false`, as hosts), not the manifests of the components inside the panes.
+`rows` manifests (which declare `false`, as hosts), not the manifests of the layouts inside the panes.
 
-**What exists.** All 79 component manifests carry a `pane` object; 67 declare a numeric floor, the least share
-of the slide the component reads at (`pane.side` in 66, `pane.stack` in 53; for example `line`, `diagram`,
+**What exists.** All 79 layout manifests carry a `pane` object; 67 declare a numeric floor, the least share
+of the slide the layout reads at (`pane.side` in 66, `pane.stack` in 53; for example `line`, `diagram`,
 `table`: 35% side by side; `funnel`, `slope`: 50%; `roadmap`: 65%). The other 12 are `false` in both directions
 (`columns`, `rows`, `title`, `divider`, `split-panel` and others): they do not sit in a pane. When a pane is below
 its floor, `arrangePanes` (`lib/core/pane-spec.js`) picks one of three outcomes: keep the layout, turn it (side by
@@ -692,7 +692,7 @@ redraw to it through `viewFor` (`bar`, `stacked-bar`, `histogram`, `scatter`, `s
 uniformly into the pane's box and may turn orientation for a tall one, with no size floor (the `--lp-fig-*` clamp
 is the Read hosts', `engineering/mermaid.md`).
 
-**Measured** on a CLI render of each component beside a text pane at 25/75, 50/50 and 75/25:
+**Measured** on a CLI render of each layout beside a text pane at 25/75, 50/50 and 75/25:
 
 | Figure | Result |
 |---|---|
@@ -705,7 +705,7 @@ is the Read hosts', `engineering/mermaid.md`).
 **Reading.** The gap is sizing by a figure's shape, for fixed-shape figures. A photo's shape comes from the
 `image` plugin's stamped `aspect-ratio` (media-plugins §4.11, a guard owed by its slices 2 and 3; the plugin does not exist yet), not from a manifest. Recorded as followup
 `2779-p1`; `2744-p3` (route panes through `template`) waits on it. Not tested: a photo as a plugin figure
-(the plugin is unbuilt), dark themes, `rows`.
+(the plugin is unbuilt), dark palettes, `rows`.
 
 ### 8.9 A photo in a pane is fitted, and the charts were never a fixed drawing (2026-10-22)
 

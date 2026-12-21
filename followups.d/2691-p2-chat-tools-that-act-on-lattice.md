@@ -17,7 +17,7 @@ why now   — the author wants the chat to "do things" in Lattice, and asked wha
             set_front_matter, check_deck, list_assets, view_asset, caption_asset). Every tool today either READS or
             writes to a DRAFT the author must apply from the diff card; nothing the chat does escapes that card,
             except caption_asset, which writes a photo caption.
-            Candidate tools that would act on Lattice itself: export a PDF/PPTX, set a theme or finish for real,
+            Candidate tools that would act on Lattice itself: export a PDF/PPTX, set a palette or finish for real,
             build a chart from pasted data, put a Library photo or clip on a slide, render a slide and look at it,
             create a new deck, start Present, search every deck.
             The risks, and why this is a design decision, not a list of features:

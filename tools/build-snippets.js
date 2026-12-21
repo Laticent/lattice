@@ -3,7 +3,7 @@
  * Generate `.vscode/lattice.code-snippets` from `lib/layouts/*.json`.
  *
  * One snippet per layout. Prefix is `lattice-<name>` so authors type
- * `lattice-` in any .md file and VS Code suggests every component;
+ * `lattice-` in any .md file and VS Code suggests every layout;
  * tab inserts the canonical markdown skeleton.
  *
  *   node tools/build-snippets.js           # write the snippets file

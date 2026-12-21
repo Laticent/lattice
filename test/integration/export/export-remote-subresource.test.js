@@ -13,7 +13,7 @@
  *     deck's remote image beacons on the RECIPIENT's machine, on every open — measured at 2
  *     requests each before this change. Contained.
  *   · RASTER — pdf/pptx/png/imageset. Left fetching until 2026-09-24, on the reasoning that the
- *     exporting author chose every image. Portable packages broke that: a stranger's component
+ *     exporting author chose every image. Portable packages broke that: a stranger's layout
  *     can put its sample slide into the author's deck on Insert, and every bypass the package
  *     gate's reviews found reached the network here. So the render's own browsers are now kept
  *     off the network (lib/core/offline-chromium.js), and `--allow-remote` restores the old

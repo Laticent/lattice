@@ -148,7 +148,7 @@ here, since this change rewrites that preamble anyway.
 
 | Piece | What it does |
 |---|---|
-| `tools/bot-owned-artifacts.js` | The one definition of the boundary — 194 tracked files: `dist/**`, `docs/public/playground/**`, `docs/src/playground/*.generated.js`, the workspace-library `dist/` folders, and the baked theme catalog |
+| `tools/bot-owned-artifacts.js` | The one definition of the boundary — 194 tracked files: `dist/**`, `docs/public/playground/**`, `docs/src/playground/*.generated.js`, the workspace-library `dist/` folders, and the baked palette catalog |
 | `tools/check-pr-bundles.js` | Rejects a change that carries them, at `git commit` (`pr-bundles` hook) and in CI. Prints the exact `git restore` that drops them and keeps your source change |
 | `tools/check-generated-freshness.js` | `build:check`, rescoped to the artifacts one PR is responsible for. `--all` is the full check |
 | `.github/workflows/rebuild-generated.yml` | Rebuilds them on `main` after every merge, reaching `main` by PR on one force-pushed branch |
@@ -438,7 +438,7 @@ how the design error below was caught.
 
 `build-theme-catalog.js` writes **both** `docs/src/lib/theme-catalog.generated.ts`
 (then bot-owned) and `lib/palette/edges.generated.mjs` (PR-owned). Such a step can
-be neither skipped (it stops checking a PR-owned file) nor kept (every theme
+be neither skipped (it stops checking a PR-owned file) nor kept (every palette
 change must commit a file the gate rejects). The resolution was that the
 *boundary* was too greedy: that catalog is ~42 bytes per line of ordinary
 TypeScript that merges like any text file, not a minified bundle. Pulling it back

@@ -1160,7 +1160,7 @@ describe('overflow-probe: BLOCK-START shear, and the boxes an allowlist missed',
 
   test('#1299 — the same shear in a box NOT on the allowlist is caught by discovery', () => {
     // The general defect behind #1299: the allowlist is silent by default, so the next
-    // component to center a clipping box inherits the same silence. Discovery means the
+    // layout to center a clipping box inherits the same silence. Discovery means the
     // box does not have to be remembered.
     const html = '<section><div class="qr-card"><p id="head">One scan connects the room</p></div></section>';
     const rects = {

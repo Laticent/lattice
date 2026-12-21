@@ -156,7 +156,7 @@ A list under a heading — plain pills, hairline takeaways (a nested gloss line 
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `cards-stack` — each item has a title plus body sentence
 - `list-tabular` — five or more rows with label-plus-description

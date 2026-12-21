@@ -14,11 +14,11 @@ Open the relevant file before starting work. Only load what the current task nee
 
 | Task | Load |
 |------|------|
-| **Understanding the catalog** — function families, forms, substances, the component model | [design-system.md](./design-system.md) — the canonical four-layer model |
-| Writing or editing slide content | [design.md](./design-principles.md) + `lib/layouts/<name>/<name>.docs.md` per component |
-| **Picking a component** by purpose (the *what kind of slide*) | [design-system.md §3](./design-system.md#3-the-7-functions) — function families table |
+| **Understanding the catalog** — purpose families, frames, content kinds, the layout model | [design-system.md](./design-system.md) — the canonical four-decision model |
+| Writing or editing slide content | [design.md](./design-principles.md) + `lib/layouts/<name>/<name>.docs.md` per layout |
+| **Picking a layout** by purpose (the *what kind of slide*) | [design-system.md §3](./design-system.md#3-the-7-functions) — function families table |
 | **Cross-cutting authoring patterns** (eyebrow, subtitle, key-insight, state markers, dark/mirror/numbered, etc.) | [../lib/base/base.docs.md](../lib/base/base.docs.md) |
-| Scaffolding a new slide from a known component | `lattice layouts skeleton <component>` (`npm run new:slide <component>` in a clone); `lattice layouts` lists every shipped component with its capacity |
+| Scaffolding a new slide from a known layout | `lattice layouts skeleton <layout>` (`npm run new:slide <layout>` in a clone); `lattice layouts` lists every shipped layout with its capacity |
 | Adding a treatment — tint or mark (`tint-*` / `mark-*` classes, `at-*` placement) | [treatments.md](../engineering/treatments.md) |
 | Adding a Mermaid diagram | [mermaid.md](../engineering/mermaid.md) |
 | Running the render pipeline (PDF/HTML/PPTX) | [pipeline.md](../engineering/pipeline.md) |
@@ -27,7 +27,7 @@ Open the relevant file before starting work. Only load what the current task nee
 
 **Do not load all files at once.** Load only what the task requires.
 
-**Vocabulary.** A **component** is what authors invoke as `<!-- @meta{cards-grid} -->`: a bare word in the record that names a component is the slide's layout, the short form of `layout=cards-grid`, and the rest of the record follows it (`<!-- @meta{cards-grid, class=dark, footer="Q3"} -->`). Name one layout per record. The engine reads only `@meta` records: the old `<!-- _class: cards-grid -->` comment is a lint error (`legacy-directive-comment`), and `lattice migrate meta` rewrites a whole deck. The pre-design-system docs called these "layouts" or "templates" — the words are interchangeable in older prose, but design-system.md normalizes on *component*.
+**Vocabulary.** A **layout** is what authors invoke as `<!-- @meta{cards-grid} -->`: a bare word in the record that names a layout is the slide's layout, the short form of `layout=cards-grid`, and the rest of the record follows it (`<!-- @meta{cards-grid, class=dark, footer="Q3"} -->`). Name one layout per record. The engine reads only `@meta` records: the old `<!-- _class: cards-grid -->` comment is a lint error (`legacy-directive-comment`), and `lattice migrate meta` rewrites a whole deck. The pre-design-system docs called these "layouts" or "templates" — the words are interchangeable in older prose, but design-system.md normalizes on *layout*.
 
 ---
 
@@ -88,7 +88,7 @@ in the settings block, because Marp drops the front-matter key.
 | Whole deck dark (or light) | `color-mode: dark` (or `color-mode: light`) |
 | Follow the viewer's OS preference | `color-mode: system` |
 | Adopt the host (site toggle / reader's OS) | `color-mode: inherited` |
-| Whole deck dark, simplest theme swap | `palette: cuoio-dark` (or `indaco-dark`) |
+| Whole deck dark, simplest palette swap | `palette: cuoio-dark` (or `indaco-dark`) |
 | One slide dark on a light deck | `<!-- @meta{class=dark} -->` on that slide |
 
 `color-mode:` is the one deck-wide color setting; a color word in the deck-wide `class:`
@@ -241,7 +241,7 @@ render cannot attribute to you — so **run it**:
 ```
 
 The fix is to do the work synchronously, or — better — to author the content in
-markdown and let a component render it. One deliverable is exempt: a plain `.html`
+markdown and let a layout render it. One deliverable is exempt: a plain `.html`
 export keeps your `<script>` live in the file, so the recipient's browser runs it.
 Every captured format (PDF, PPTX, PNG, image set) and `--player` freeze the DOM as
 it stands.
@@ -291,7 +291,7 @@ Five paths can produce a slide screenshot or rebuilt PDF. They have meaningfully
 
 | Need                                                | Path                                              | 1 slide (cold) | 4 slides (amortized) | Resolution  |
 | --------------------------------------------------- | ------------------------------------------------- | -------------: | -------------------: | ----------- |
-| **Fast author loop on a deck or component** (default during development) | `npm run preview` (auto-scope from `git diff`) or `npm run preview:watch -- <deck>` for live rebuild | ~2s/deck | scope-detected | PDF (vector) |
+| **Fast author loop on a deck or layout** (default during development) | `npm run preview` (auto-scope from `git diff`) or `npm run preview:watch -- <deck>` for live rebuild | ~2s/deck | scope-detected | PDF (vector) |
 | Inspect **committed baseline** (CSS unchanged)      | `pdftoppm` on `examples/gallery.pdf`              |          0.3s  |              0.1s/slide | 4000×2250   |
 | **Single slide, fastest** (PNG)                     | `lattice` → `screenshot-slides.js`       |          1.6s  |              0.5s/slide | configurable (use scale 3 → 3840×2160) |
 | **Multi-slide** (one PNG per slide)                 | `lattice` → `rasterize-for-review.sh --overview` |   2.4s  |              0.7s/slide | 300dpi      |

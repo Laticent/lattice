@@ -8,7 +8,7 @@ summary: >
   ("portal-by-positioning", never reparented — moving an iframe reloads it) into whichever
   SLOT is active — the editor pane's slot, or Present's slot when open. Opening Present from
   compose is now a warm PATCH/no-op (0 renders). A first "prewarm the second iframe" attempt
-  was KILLED by an adversarial trio (second ~560KB theme iframe resident all session; theme-
+  was KILLED by an adversarial trio (second ~560KB palette iframe resident all session; theme-
   audition double-writes; invisible Anima loops) and dropped. The reshape's own trio confirmed
   the core sound (independently reproduced: open = 0 writes, exactly one iframe.live, nav still
   patches, editor flow unregressed, 818 tests) and caught two seam defects — both fixed:
@@ -25,7 +25,7 @@ summary: >
 
 ## Root cause
 `PresentOverlay` rendered its OWN `DeckPreview` (a second engine iframe), so opening Present
-mounted it fresh → a cold `srcdoc` write (parse the 563KB theme CSS + boot the runtime in a
+mounted it fresh → a cold `srcdoc` write (parse the 563KB palette CSS + boot the runtime in a
 new iframe): ~637ms local, ~2340ms on the device. Navigation was already a ~2ms patch — only
 the *open* was slow. The Studio already had a warm preview iframe (the editor's inline one);
 Present spun up a redundant second.
@@ -33,7 +33,7 @@ Present spun up a redundant second.
 ## The rejected first attempt (prewarm) — recorded so it's not re-tried
 "Prewarm the second iframe" (render it hidden after idle so open is instant) was implemented,
 then KILLED by the adversarial trio: a second always-mounted `DeckPreview` holds a second
-~560KB theme iframe resident all session (memory on the exact low-end phone this targets);
+~560KB palette iframe resident all session (memory on the exact low-end phone this targets);
 theme/palette/mode/finish edits drove a hidden *uncoalesced* background WRITE (doubling a hot
 Studio interaction); and an Anima `scene` on the warmed slide played its rAF loop invisibly
 behind the editor. The reshape avoids all three by construction — there is no second iframe.
@@ -62,9 +62,9 @@ SLOT is active ("portal-by-positioning"):
   `pointer-events-auto` and a transparent slide region so taps reach the host). Present's `idx`
   lazy-inits to `startIndex` to kill a one-frame slide-0 flash.
 
-**Why no write on open:** the frame signature (`single-slide-render.ts` — theme|mode|geom|mermaid|
+**Why no write on open:** the frame signature (`single-slide-render.ts` — palette|mode|geom|mermaid|
 extraCss|extraTheme) is invariant across the editor→Present switch: same slide (`startIndex =
-activeFullIndex`), unified mermaid, same theme props, and **geom is the engine's intrinsic slide
+activeFullIndex`), unified mermaid, same palette props, and **geom is the engine's intrinsic slide
 box, not the slot size** — the slot-size difference is absorbed by `scaleFrame`'s CSS transform.
 So the render either no-ops or patches (~2ms). Closing reverts sample + retargets the controller
 to the editor slot → a re-fit, not a write.
@@ -78,7 +78,7 @@ added — **both fixed and re-verified**:
 
 1. **Fabricate-exit → data loss (MUST-FIX, fixed).** An earlier `openPresent` did
    `setView('compose')` to force a *global* iframe count of 1, which unmounted `<Fabricate>` and
-   discarded its unsaved in-progress work (component CSS, AI-generated drafts, theme edits — all
+   discarded its unsaved in-progress work (layout CSS, AI-generated drafts, palette edits — all
    in un-persisted `useState`); Escape landed in compose, not back in Fabricate. Root cause: the
    "exactly one `iframe.live`" acceptance metric was mis-specified — the real invariant is one
    warm *deck* preview (the shared host), which holds regardless of Fabricate's separate specimen
@@ -95,7 +95,7 @@ added — **both fixed and re-verified**:
 - **Navigation: patches only.** Close: no write, reverts to the editor slide. ✓
 - **Fabricate: stays mounted under Present; Escape returns to it** (data-loss fix). ✓
 - **Open Present *from Fabricate*: ~2 writes**, not 0 — because keeping Fabricate mounted means
-  Present opens with Fabricate's *live-editing* theme context, which differs from the parked frame,
+  Present opens with Fabricate's *live-editing* palette context, which differs from the parked frame,
   so the shared preview reconciles. This is an accepted tradeoff: the common compose-open is warm
   (the win), open-from-Fabricate is a rare ⌘K path, and even there it's far better than the old
   cold-write-*every*-open — and it costs no data. Data integrity over shaving a rare-path write.
@@ -148,7 +148,7 @@ constant `'none'`, matching how `opacity`/`visibility` are already handled.
   between switch boundaries — a narrow residual (Crux A bars transform-based ancestor motion; most
   pane toggles change the slot's own size). Low risk; noted.
 - Open-from-Fabricate's reconcile write could be eliminated by pre-syncing the parked frame to
-  Present's theme, but it's a rare path and not worth the coupling.
+  Present's palette, but it's a rare path and not worth the coupling.
 - **A parked preview iframe stays in the accessibility tree and tab order** (trio finding). A loaded
   `iframe.live` re-asserts its own `visibility:visible`, so the host's `visibility:hidden` can't pull
   it out of the a11y tree or focus order — Tab from the editor can land on a parked "Live deck

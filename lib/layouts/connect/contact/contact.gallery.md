@@ -66,6 +66,6 @@ An identity card that encodes a vCard: name, title and contact lines beside a QR
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `wifi` — the card is a network to join rather than a person

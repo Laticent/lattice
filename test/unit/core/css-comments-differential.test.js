@@ -58,7 +58,7 @@ test('every @import and remote url() the tokenizer reads draws a finding from th
   assert.ok(SHEETS.filter((css) => cssImports(css).length).length > 3000, 'the corpus reaches @import');
 });
 
-test('the escaped-slash beacon Chromium fetched is refused by the component gate', () => {
+test('the escaped-slash beacon Chromium fetched is refused by the layout gate', () => {
   const css = '.x\\/*{color:red} section{background:url(https://evil.example/leak.png)}';
   assert.equal(gateCss(css, 'x').ok, false);
   assert.equal(maskCssComments(css), css, 'no comment opens at an escaped slash');

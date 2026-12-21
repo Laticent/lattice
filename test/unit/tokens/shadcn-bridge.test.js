@@ -58,7 +58,7 @@ describe('shadcn bridge: Tailwind Preflight is OFF', () => {
 		// Reported from a real iPhone: press-and-hold a Studio drawer row and iOS selects
 		// the word and raises the Copy / Look Up callout instead of the row reading as
 		// pressed. Nothing in the app set `user-select` on a control — NOT a Preflight
-		// gap (Preflight declares none), but a per-component convention (shadcn's
+		// gap (Preflight declares none), but a per-layout convention (shadcn's
 		// `select-none` utility) that a hand-rolled <button> never opted into.
 		//
 		// Extraction is bounded to the @layer base BLOCK (same regex as the guard above),

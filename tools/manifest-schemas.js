@@ -3,13 +3,13 @@
  * each, and how a manifest is checked against it.
  *
  * WHY THIS FILE EXISTS. Lattice keeps five families of hand-authored JSON manifest
- * — components, themes, and the Form model's frames, cells and tiles — and every
+ * — layouts, themes, and the Form model's frames, cells and tiles — and every
  * one of them already shipped a `*.schema.json` beside it. Those schema files
  * were inert. Nothing in the repo ran a JSON-Schema validator, so each family
  * grew its OWN hand-written checker instead, and the three of them disagreed
  * about how much they checked:
  *
- *   · components — `validate()` in lib/layouts/index.js DERIVES its
+ *   · layouts — `validate()` in lib/layouts/index.js DERIVES its
  *     vocabularies from the schema and rejects unknown TOP-LEVEL keys. Real
  *     enforcement, but flat: it never descends into `adapt.capacity`, so three
  *     shipped manifests carried prose parked in undeclared nested fields for
@@ -78,7 +78,7 @@ const ROOT = path.resolve(__dirname, '..');
  *
  * `dir` is scanned one level deep for a folder per artifact (`<name>/<name><ext>`),
  * or two for a `nested` family, or read directly for a `flat` one (`<dir>/<name><ext>`, the ui kit's
- * manifests beside their components).
+ * manifests beside their layouts).
  *
  * NOTE the cell extension. Cells are `<name>.cell.json`, NOT `.manifest.json`.
  * A `*.manifest.json` glob silently misses all ten of them.
@@ -153,7 +153,7 @@ const FAMILIES = Object.freeze([
     schema: 'docs/src/components/ui/ui.manifest.schema.json',
     dir: 'docs/src/components/ui',
     ext: '.manifest.json',
-    // Flat: each manifest sits beside its component (ui/button.tsx, ui/button.manifest.json), not in a
+    // Flat: each manifest sits beside its layout (ui/button.tsx, ui/button.manifest.json), not in a
     // folder of its own. test/unit/ui-kit/manifests.test.js holds the code-read fields to the source.
     flat: true,
   },
@@ -212,7 +212,7 @@ const isSkippedDir = (name, atRoot) => (atRoot && name.startsWith('.')) || name.
  * `manifest.json` is listed separately because it is NOT a suffix match:
  * `'manifest.json'.endsWith('.manifest.json')` is false. `loadAll` still accepts
  * that pre-Phase-1 folder shape (lib/layouts/index.js), so without this entry
- * a component could be loaded into the shipped catalog while slipping BOTH arms.
+ * a layout could be loaded into the shipped catalog while slipping BOTH arms.
  */
 function sweptNames(families = FAMILIES) {
   return { suffixes: [...new Set(families.map((f) => f.ext))], exact: ['manifest.json'] };
@@ -250,7 +250,7 @@ function listFamilyManifests(fam, root = ROOT) {
   const out = [];
   // `_`-prefixed directories only — NOT dot-directories. `loadAll` and `loadDir`
   // both skip `_` and neither skips a dot, so skipping dots here would drop a
-  // component the engine really loads out of the checked set (see isSkippedDir).
+  // layout the engine really loads out of the checked set (see isSkippedDir).
   const subdirs = (dir) =>
     fs
       .readdirSync(dir, { withFileTypes: true })
@@ -447,9 +447,9 @@ function checkFamily(errors, fam, { root = ROOT, dir = null, ajv = makeAjv() } =
         'Fix the schema — every manifest in this family is unchecked until it compiles.',
     );
     // STILL CLAIM the family's files. The family exists and is registered; its
-    // schema merely cannot compile. Returning [] instead dropped all 61 component
+    // schema merely cannot compile. Returning [] instead dropped all 61 layout
     // manifests out of `claimed`, so one `patttern` typo in the schema produced 62
-    // errors — 61 of them telling a reviewer to DELETE shipped components. One
+    // errors — 61 of them telling a reviewer to DELETE shipped layouts. One
     // cause should read as one error.
     return dir ? [] : listFamilyManifests(fam, root);
   }

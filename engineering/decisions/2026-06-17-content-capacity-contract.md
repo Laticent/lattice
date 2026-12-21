@@ -7,7 +7,7 @@ summary: Decision to make each layout's content capacity a structured manifest f
 
 **Status:** decided 2026-06-17. Owns the **direction**; the execution lands on
 `claude/llm-layout-content-density-996iez` referencing it. `design/design-system.md`
-owns the component model this slots into; the manifest schema
+owns the layout model this slots into; the manifest schema
 (`lib/layouts/manifest.schema.json`) owns the field shape; `lib/authoring/lint-core.js`
 owns the enforcement.
 
@@ -69,14 +69,14 @@ collection walker (HARD RULE 15 — reuse, don't clone).
   declares `focusAxes`, the validator requires the axis to be one of them (it
   rides the same rail). Where it doesn't, the axis must still be a valid
   `SUPPORTED_AXES` member **and** — the stronger guard — be **measurable in the
-  component's own `sample`/`skeleton`**: `validate()` runs `countPrimaryCollection`
+  layout's own `sample`/`skeleton`**: `validate()` runs `countPrimaryCollection`
   on the exemplar and rejects an axis that counts 0, so an inert contract (e.g.
   `col` on a layout authored as a nested list) can't ship.
 - **`min` / `sweet` / `soft` / `hard`** are element counts. `min ≤ sweet ≤ soft ≤
   hard`. `min` and `sweet` are advisory (surfaced, never warned-on below `min` for
   now — an underfull slide is a softer problem than an overflow). `soft` and `hard`
   drive the two warning levels.
-- **`escalateTo`** is the actionable fix the warning prints — a sibling component
+- **`escalateTo`** is the actionable fix the warning prints — a sibling layout
   and/or "split across slides", drawn from the manifest's existing `related`
   pointers where possible.
 - **`note`** is the one-line human consequence (reused to generate the prose, §3.3).
@@ -103,7 +103,7 @@ deterministically machine-countable.
 short labels don't) is real but deferred to **phase 2** as an optional `perItem`
 sub-block (`{ maxLines, wants }`). Density thresholds depend on render conditions
 that are noisy in this sandbox (serif fallback vs. real webfont — see
-`engineering/gotchas.md`, wrap width, theme), so they need their own calibration
+`engineering/gotchas.md`, wrap width, palette), so they need their own calibration
 pass and shouldn't gate shipping the count contract.
 
 ```jsonc
@@ -187,7 +187,7 @@ Two evidence sources, not invention:
 | 7 | **Docs + changelog** — `design/design-system.md` capacity note; `CHANGELOG.md` | ✅ done |
 | 8 | **Calibration tool** — `tools/calibrate-capacity.js` (render at increasing N, read the overflow-watcher oracle); the v1 numbers are seeded from prose, not yet oracle-validated | ⏳ deferred |
 | 9 | **Prose-drift gate** — check the handwritten `whenToUse`/`antiPatterns` ranges against the numbers (the generated Capacity line already can't drift; the prose can) | ⏳ deferred |
-| 10 | **Backfill** — the remaining ~42 components | ⏳ ongoing |
+| 10 | **Backfill** — the remaining ~42 layouts | ⏳ ongoing |
 
 The ⏳ items are real follow-ups, not silently dropped scope; they stay on this
 feature (HARD RULE 17 — increment in place, one PR) or a clearly-scoped successor.

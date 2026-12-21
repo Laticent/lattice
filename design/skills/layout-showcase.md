@@ -7,12 +7,12 @@ studio: false
 
 # Skill — Create a layout showcase deck
 
-> A showcase deck teaches one component: what it looks like, when to use it, and
+> A showcase deck teaches one layout: what it looks like, when to use it, and
 > when not to. This skill tells you how much text each kind of showcase slide can
 > hold, so you size the words before you render instead of guessing and clipping.
 
-**Read this when** you add or edit a component's showcase (its `<name>.gallery.md`,
-which the Playground walks as "Explore"), write a feature demo deck for a component, or
+**Read this when** you add or edit a layout's showcase (its `<name>.gallery.md`,
+which the Playground walks as "Explore"), write a feature demo deck for a layout, or
 trim the manifest prose the generator turns into slides. **You'll produce** manifest
 fields (`sample`, `stressDoc`, `variantDocs`, `antiPatterns`, `related`) that the
 generator builds into slides, or a hand-written `examples/<slug>.md` that follows the same
@@ -26,10 +26,10 @@ word budgets.
   720 px (the old `statute-stack` anti-pattern slide did) is one font or content change from
   clipping. Keep a third of the room unused. Never shrink or scale type to get there: body
   size is a design constant that only `venue:` changes.
-- **One idea per slide.** A showcase slide shows the component or names one rule. It is not
+- **One idea per slide.** A showcase slide shows the layout or names one rule. It is not
   a docs page.
-- **The slide says it in the component's own density.** A component calibrated for 16 words
-  an item cannot carry 29. Use the budgets below, or pick a component that carries more.
+- **The slide says it in the layout's own density.** A layout calibrated for 16 words
+  an item cannot carry 29. Use the budgets below, or pick a layout that carries more.
 - **A reader can act on each line.** Anti-patterns name the redirect (`use X`), not only the
   warning.
 
@@ -39,7 +39,7 @@ The Playground does not hold decks of its own. It reads three sources:
 
 | Source | Built from | Walked as |
 |---|---|---|
-| A component's **plan** (`?c=<name>`) | `galleryPlan(m)` in `tools/build-layout-docs.js` | Explore: one slide per step |
+| A layout's **plan** (`?c=<name>`) | `galleryPlan(m)` in `tools/build-layout-docs.js` | Explore: one slide per step |
 | A **curated or family deck** (Galleries sheet) | the decks listed in `docs/src/playground/galleries.mjs` (hand-authored `.md`) | Whole deck |
 | An **example deck** (Galleries sheet) | `examples/*.md` | Whole deck |
 
@@ -49,8 +49,8 @@ a stable `kind` key:
 | Slide | `kind` | Source field | Budget |
 |---|---|---|---|
 | Title | `title` | `name`, `function · form · substance`, `description` | one sentence |
-| Default | `default` | `sample` | the component's own capacity |
-| One per variant | `variant:<v>` | `variantDocs[v].sample` + `.summary` | the component's own capacity |
+| Default | `default` | `sample` | the layout's own capacity |
+| One per variant | `variant:<v>` | `variantDocs[v].sample` + `.summary` | the layout's own capacity |
 | Stress test | `stress` | `stressDoc.sample` | the upper limit, and must still render clean |
 | Composition | `composition:<mod>` | `sample` + `dark` / `compact` / `accent` | generated |
 | Anti-patterns | `anti-patterns[:n]` | `antiPatterns[]` (`title`, `body`) | caps below |
@@ -77,7 +77,7 @@ Measured on the real engine at design size. "Holds" means no clipped slide and n
 
 Three short columns beat a tall stack for prose because a stack spends its width on two-line
 paragraphs and runs out of height. When you need a number for a form not in the table,
-measure it (below); do not extrapolate from the component's `Density` line. Set a card's cap at about two thirds of the clip point.
+measure it (below); do not extrapolate from the layout's `Density` line. Set a card's cap at about two thirds of the clip point.
 
 ### Anti-pattern text
 
@@ -85,7 +85,7 @@ measure it (below); do not extrapolate from the component's `Density` line. Set 
 Write for the slide's cap, and put the full explanation in `whenToUse` or the variant docs.
 
 1. **Title: ≤ 8 words**, the tempting mistake ("A fifth metric"), not the rule.
-2. **Body: ≤ 35 words.** One reason, then the redirect with the component in backticks
+2. **Body: ≤ 35 words.** One reason, then the redirect with the layout in backticks
    ("Use `line`, whose job is the movement.").
 3. **Never past 60 words** title plus body. Over 60 pulls the slide to two cards, over 100 to
    one, and the unit test fails past 200.
@@ -96,9 +96,9 @@ The slide carries `claim-hero` (drops the masthead and footer bands) so the card
 
 ## Recipe
 
-1. **Pick the component and read it.** `lib/layouts/<bucket>/<name>/<name>.docs.md`
+1. **Pick the layout and read it.** `lib/layouts/<bucket>/<name>/<name>.docs.md`
    and its manifest. Note `Capacity` and `Density`.
-2. **Write `sample`** at the component's *typical* load, not its limit. Real prose, no
+2. **Write `sample`** at the layout's *typical* load, not its limit. Real prose, no
    lorem ipsum, a heading that is a sentence.
 3. **Write `stressDoc`** at the upper limit and say in `summary` which limit it shows.
    It must still render without clipping.
@@ -137,7 +137,7 @@ tags a clipped slide `section.overflow` and draws the red "OVERFLOWS" tab.
 | Putting four prose cards on one slide. | Split into 2 + 2 slides; the generator does this for anti-patterns. |
 | A stress slide that clips. | The stress sample is the *limit that still fits*. Lower it. |
 | Editing `<name>.gallery.md` by hand. | Edit the manifest; regenerate. |
-| Typing `→` or `✓` as a mark. | Use the component's own marks; typed glyphs are barred (HARD RULE #29). |
+| Typing `→` or `✓` as a mark. | Use the layout's own marks; typed glyphs are barred (HARD RULE #29). |
 | A hex color or fixed font size in a hand-written deck's `<style>`. | Use `var(--token)` (HARD RULE #3). |
 
 ## Ship checklist
@@ -155,5 +155,5 @@ tags a clipped slide `section.overflow` and draws the red "OVERFLOWS" tab.
   behind the budgets above.
 - `engineering/decisions/2026-07-05-specimen-book-playground.md` — why the Playground reads
   these decks.
-- `design/skills/layout.md` — building the component itself.
+- `design/skills/layout.md` — building the layout itself.
 - `design/editorial.md` — the words on a slide.

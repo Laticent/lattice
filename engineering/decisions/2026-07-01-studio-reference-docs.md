@@ -3,8 +3,8 @@ date: 2026-07-01
 issue: 640
 status: shipped
 summary: >
-  Studio gains user-supplied reference docs that GROUND AI generation (theme /
-  component / deck chat) — a brand guide, an existing deck, a brief. A live probe
+  Studio gains user-supplied reference docs that GROUND AI generation (palette /
+  layout / deck chat) — a brand guide, an existing deck, a brief. A live probe
   confirmed OpenRouter has no upload-by-id (`/api/v1/files` → 404), so the path is
   INLINE-ONLY: text/md inlines as delimited text; PDF inlines as a file
   content-part + the file-parser plugin (pdf-text), cloud-only, degrading honestly
@@ -49,7 +49,7 @@ delimited, framed material — reusing the exact pattern that already feeds
 "similar components" / "current palette." Wired into all four generation entry
 points (`generateComponent`, `generateTheme`, `runArchitect`, `chatComplete`) via a
 single pure helper, `groundMessages`. UI: a paperclip picker in the Fabricate
-prompt bar (theme + component) and the deck Architect chat.
+prompt bar (palette + layout) and the deck Architect chat.
 
 ## Threat model — HARD RULE #22
 
@@ -62,7 +62,7 @@ The doc is **untrusted input** — a prompt-injection surface. Two guards:
 2. **The output boundary is unchanged and sufficient.** The doc never reaches a
    preview frame directly — only the model's OUTPUT does, and every preview builder
    already runs slide HTML through `sanitizeSlideHtml` (DOMPurify), while
-   `gateComponent` rejects raw HTML in a component skeleton. So a doc-steered
+   `gateComponent` rejects raw HTML in a layout skeleton. So a doc-steered
    attempt to emit a `<script>` is stripped at the same boundary that guards all
    generated HTML. `reference-doc.test.ts` locks the framing + this boundary.
 

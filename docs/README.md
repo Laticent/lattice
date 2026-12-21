@@ -15,14 +15,14 @@ npm run dev      # http://localhost:4321/lattice/
 
 - `src/content/docs/` — the pages (intro, getting started, guides, reference).
 - `src/styles/lattice.css` — Lattice branding (indaco accent, the engine's fonts).
-- `astro.config.mjs` — `site` + `base` (`/lattice`), sidebar, theme.
+- `astro.config.mjs` — `site` + `base` (`/lattice`), sidebar, palette.
 - `scripts/sync-portal.mjs` — copies the generated plain-Markdown
-  component reference (`../dist/docs/layouts.md`) into `public/` before
+  layout reference (`../dist/docs/layouts.md`) into `public/` before
   each build, so it ships as a static download at `/lattice/layouts.md`.
-  It is generated from the component manifests by
+  It is generated from the layout manifests by
   `tools/build-docs-portal.js` in the repo root.
-- `src/pages/layouts/` — the browsable component reference: an index
-  (`index.astro`) and a per-component page (`[bucket]/[name].astro`) built
+- `src/pages/layouts/` — the browsable layout reference: an index
+  (`index.astro`) and a per-layout page (`[bucket]/[name].astro`) built
   from the same manifests, each with a live preview, an in-browser editor,
   and the full anatomy/slots/variants documentation.
 

@@ -75,7 +75,7 @@ export const { serializeTheme, themeAsset } = serialize;
 export const { parseTheme, serializeThemeRecord, themeRecordView, themeTokenMap, renameThemeDirective } = parse;
 // gate — the validator for that hand-edited CSS. It brings lib/core/css-scan.js with
 // it (the shared CSS safety scanners), NOT lib/layout/gate.js: reaching them through
-// the component gate would inline a 41 KB manifest schema into this bundle.
+// the layout gate would inline a 41 KB manifest schema into this bundle.
 export const { gateThemeCss, ENGINE_DEFAULTED_TOKENS } = gate;
 // starters
 export const { STARTERS, getStarter } = starters;

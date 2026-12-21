@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: `scale-l`/`scale-xl` clipped a large share of real decks (25 of 64 slides on the repro deck at xl, 133 slides across 47 of 70 galleries) because type grows and the box does not. Fixed with (c) both. The engine gains STEP, a Fit-Ladder move that takes a slide that does not fit back down the scale ladder, never below 1x, so nothing clips. `lint:deck` gains `capacity-scale`, an `info` budget measured per scale. Code keeps scaling; its line cap scales with it. Amended 2026-09-26: STEP made neighboring slides alternate size, so LEVEL now puts every slide that asked for one scale on one rung (the highest all fit), and a `venue:` register (laptop / huddle / conference / hall) sets the scale from the room's viewing distance. Amended 2026-09-27: every component manifest carries `venueCapacity` (a measured count per venue, or a stated reason for none), which lint, the docs and the pick list all read; the calibration rig's SCALE-line parse, broken by LEVEL, is fixed. Amended 2026-09-27 (3): STEP, LEVEL and the Studio's hidden measuring frame are RETIRED by owner ruling — a venue (and any `scale-*`) is a fixed setting, like desktop zoom, so every slide renders at it; a slide too full for it clips and is named by `lint:deck`, the Studio's ring and clip notice (one-click Split or a smaller venue) and the export's OVERFLOW line. The Studio gains a Venue menu and a Present venue switch. Amended 2026-09-28 (6): a claim panel (split-panel) is judged by the LINES its eyebrow, heading, opening question and lede wrap to at each venue, from rig-measured line geometry, instead of by words. Amended 2026-10-05 (8): a code or compare-code pane reads the lines its heading wraps to, `glossary` and `list-tabular` read an item's length in characters against rows measured at their wrap step and under an eyebrow, and a count finding claims a designed-size clip only where a laptop render checked the row.
+summary: `scale-l`/`scale-xl` clipped a large share of real decks (25 of 64 slides on the repro deck at xl, 133 slides across 47 of 70 galleries) because type grows and the box does not. Fixed with (c) both. The engine gains STEP, a Fit-Ladder move that takes a slide that does not fit back down the scale ladder, never below 1x, so nothing clips. `lint:deck` gains `capacity-scale`, an `info` budget measured per scale. Code keeps scaling; its line cap scales with it. Amended 2026-09-26: STEP made neighboring slides alternate size, so LEVEL now puts every slide that asked for one scale on one rung (the highest all fit), and a `venue:` register (laptop / huddle / conference / hall) sets the scale from the room's viewing distance. Amended 2026-09-27: every layout manifest carries `venueCapacity` (a measured count per venue, or a stated reason for none), which lint, the docs and the pick list all read; the calibration rig's SCALE-line parse, broken by LEVEL, is fixed. Amended 2026-09-27 (3): STEP, LEVEL and the Studio's hidden measuring frame are RETIRED by owner ruling — a venue (and any `scale-*`) is a fixed setting, like desktop zoom, so every slide renders at it; a slide too full for it clips and is named by `lint:deck`, the Studio's ring and clip notice (one-click Split or a smaller venue) and the export's OVERFLOW line. The Studio gains a Venue menu and a Present venue switch. Amended 2026-09-28 (6): a claim panel (split-panel) is judged by the LINES its eyebrow, heading, opening question and lede wrap to at each venue, from rig-measured line geometry, instead of by words. Amended 2026-10-05 (8): a code or compare-code pane reads the lines its heading wraps to, `glossary` and `list-tabular` read an item's length in characters against rows measured at their wrap step and under an eyebrow, and a count finding claims a designed-size clip only where a laptop render checked the row.
 builds-on: 2026-06-22-the-fit-spine.md, 2026-07-28-capacity-basis.md, 2026-07-29-autosplit-is-not-a-toggle.md, 2026-09-07-overflow-guards-trim.md
 ---
 
@@ -30,7 +30,7 @@ Turning it on clipped a large share of a real deck:
 | Surface | scale 1 | scale-l | scale-xl | scale-2xl |
 |---|---|---|---|---|
 | Repro deck (agentic-practices, 64 slides) | 0 | 13 | 25 | — |
-| 70 component galleries (775 slides) | 0 | 87 slides in 32 galleries | 133 slides in 47 galleries | — |
+| 70 layout galleries (775 slides) | 0 | 87 slides in 32 galleries | 133 slides in 47 galleries | — |
 
 Measured with `--no-split` so page N stays slide N, reading the emulator's own
 `⚠ OVERFLOW` line. At scale-xl the repro deck clipped **code 8, list-steps 5,
@@ -47,10 +47,10 @@ What the content needs grows by more than the scale:
 - a **wrapped** paragraph needs about `s²`: the glyphs are taller AND fewer fit on a line.
   That is 1.69x at scale-xl.
 
-A component authored to its capacity at the designed size fills its box. No spacing a
-stylesheet can reclaim buys back 30–69% of the height, so no per-component CSS fix makes
+A layout authored to its capacity at the designed size fills its box. No spacing a
+stylesheet can reclaim buys back 30–69% of the height, so no per-layout CSS fix makes
 the documented capacity fit at 1.3x. The measured ceilings below say the same thing
-component by component.
+layout by layout.
 
 ### Dividers and the closing slide
 
@@ -60,7 +60,7 @@ current repro deck at scale-xl **no divider and no closing slide clips**. Mappin
 wrong slide: the sidecar inlines the engine CSS, whose comments contain `<section>`
 literals. Mapped that way, the same page list names four dividers, a title and a glossary.
 Mapped through the DOM (`section` elements that have no ancestor `section`), it names the
-components in the table above.
+layouts in the table above.
 
 The closing slide does clip in two gallery shapes, and in neither case is the heading the
 cause (it holds at 64px):
@@ -165,14 +165,14 @@ Re-derive: `node tools/calibrate-capacity.js code --family wide --max 16 --scale
 
 ## Lint — `capacity-scale`, an `info` budget
 
-`lib/authoring/lint-core.js` carries `SCALE_CAPACITY`: for each counted component, the
+`lib/authoring/lint-core.js` carries `SCALE_CAPACITY`: for each counted layout, the
 element count at which it last fits at `wide`, at each scale, measured at two element
-lengths (6 words, and the component's `density.soft`). The rule reads the length at or above
+lengths (6 words, and the layout's `density.soft`). The rule reads the length at or above
 the slide's longest element, so four one-line cards are not judged as four paragraphs.
 `CODE_LINES_AT_SCALE` is the code table above.
 
 **Why a measured table, not a formula.** `floor(ceiling / s)` over-promises on 7 of 26
-components (agenda at xl: formula 4, measured 3). `floor(ceiling / s²)` still over-promises
+layouts (agenda at xl: formula 4, measured 3). `floor(ceiling / s²)` still over-promises
 on glossary and team-profile, whose layouts change shape at a scale.
 
 **Why `info` and a budget, not a `warning` and a forecast.** The engine acts on the slide
@@ -189,7 +189,7 @@ line over the 70 galleries and the repro deck at scale-xl:
 | shipped, skipping `compact` slides | 31 | 21 | 14 |
 
 Most of the "wrong" rows are `compact` slides and list variants, which hold more than the
-bare component the rig measures. A `warning` that is wrong half the time would red
+bare layout the rig measures. A `warning` that is wrong half the time would red
 `lint:deck:all --strict` on slides that render whole. So the finding states only what the
 table knows, "holds about 4 at scale-xl (5 at the designed size); this slide has 5", and
 names the export's SCALE line as the measurement. Past the designed-size column as well, it
@@ -330,15 +330,15 @@ the fix, plus a test that an unscaled deck never creates the frame, with a posit
 Left as known and low: the measuring renderer is never disposed (one frame and one memo entry
 for the page's life), and its whole-deck renders show in the Studio's performance overlay.
 
-## Amendment 2026-09-27 — a budget per venue for every component, in its manifest
+## Amendment 2026-09-27 — a budget per venue for every layout, in its manifest
 
 **The owner's direction.** Type size is set by the venue, one size per deck, and each
-component has a budget per venue. An author (or an agent) should pick a component that fits
+layout has a budget per venue. An author (or an agent) should pick a layout that fits
 the room BEFORE writing, instead of trimming after the export's `↓ SCALE` line complains. The
 agentic-practices talk needs 15 pages trimmed for `huddle` because nobody could see the
 budget while writing.
 
-**Where the numbers were.** `SCALE_CAPACITY` in `lib/authoring/lint-core.js`: 16 components
+**Where the numbers were.** `SCALE_CAPACITY` in `lib/authoring/lint-core.js`: 16 layouts
 and the `code` pane, hard-coded in the linter. 26 of 70 manifests carried a `capacity` block
 and 17 of 71 docs printed an "At a projection scale" line. An agent reading the pick list saw
 no venue numbers at all.
@@ -348,7 +348,7 @@ no venue numbers at all.
 - Each manifest carries `venueCapacity` (`lib/layouts/manifest.schema.json`), in one of
   three shapes: `byWords` — the element count at each venue (`laptop` / `huddle` /
   `conference` / `hall`), at each element length it was measured at (6 words, and the
-  component's `density.soft`); `lines` — the `code` pane's line count, bare and under an
+  layout's `density.soft`); `lines` — the `code` pane's line count, bare and under an
   eyebrow; or `none` — one sentence saying why there is no count budget. **All 71 manifests
   carry one**, pinned by `test/unit/components/venue-capacity.test.js`.
 - `tools/build-stage-catalog.js` bakes the rows into
@@ -356,14 +356,14 @@ no venue numbers at all.
   lint-core reads that file as `SCALE_CAPACITY` / `CODE_LINES_AT_SCALE`. The Studio's live
   lint loads the same module, so it needs no vocab handoff. `build:check` fails a stale file.
 - `tools/lib/venue-capacity.js` formats the budget for the two reading surfaces: a
-  "**By venue**" line in every component's `.docs.md` (replacing "At a projection scale"),
+  "**By venue**" line in every layout's `.docs.md` (replacing "At a projection scale"),
   and a `by venue` column in `dist/docs/layouts.pick.md`. `layouts.json` carries the
   block as is.
-- `atLeast` marks a venue where the rig never saw the component overflow, so the number is
+- `atLeast` marks a venue where the rig never saw the layout overflow, so the number is
   the most it tried (kanban and timeline-list at laptop; roadmap at laptop and huddle). The
   docs print it as `12+`.
 
-**What `none` covers, and why each is honest.** 39 components: charts scale their marks to
+**What `none` covers, and why each is honest.** 39 layouts: charts scale their marks to
 the box instead of clipping (20, with `flowchart`), a bookend or single statement has nothing to count (6),
 media fills its box (3), `diagram` is scaled whole by Mermaid, the connect cards are fixed
 fields (2), `content`, `citation-card`, `logo-wall` and `math` for the reasons
@@ -379,13 +379,13 @@ line. Both are fixed in `parseProbeLog`, which `test/unit/tools/calibrate-core-p
 feeds the report `scaleLevelReport` itself prints. Re-measured with the fix, all 16 old rows
 reproduce exactly, and so does the code pane; the one difference was premise at 6 words and
 laptop, which the old run had capped at `--max 9` (now 13). The rig gained builders for
-`table`, `cycle`, `policy-recommendation`, `kanban` and `roadmap`, so every component with a
+`table`, `cycle`, `policy-recommendation`, `kanban` and `roadmap`, so every layout with a
 `capacity` block now has a measured row: 32 measured, 39 `none`.
 
-**Lint, before and after.** Every component gallery plus the baseline gallery, linted at each
+**Lint, before and after.** Every layout gallery plus the baseline gallery, linted at each
 venue with `main`'s linter and this one on the same source: all 412 existing findings are
 identical, and 10 are new, all `policy-recommendation` at conference and hall (three
-20-word reasons; the component holds 2 there). Rendered at the venue, the engine agrees: the
+20-word reasons; the layout holds 2 there). Rendered at the venue, the engine agrees: the
 slide holds the deck to 1x at every venue from huddle up, so lint under-warns at huddle,
 which is the direction a count budget is allowed to err. The rig's element lengths are the
 ones lint counts: `kanban`'s builder writes two cards of `w` words per lane, and lint counts
@@ -413,13 +413,13 @@ Concretely, for engine CSS:
 - **A role token** (`--fs-*`, and `--venue-meta-lift`, the label lift) is declared only on
   `:root` / `section` in a `*.tokens.css` file or by a venue / scale rung (`section.venue-*`, `section.scale-*`) — the
   deck-level classes whose whole job is the size.
-- **A cross-component modifier** — `compact`, `claim-*`, `accent`, a mood, a tone, a state
+- **A cross-layout modifier** — `compact`, `claim-*`, `accent`, a mood, a tone, a state
   stamp, any token in a `MODIFIER_GROUPS` group except `aliases` — sets no type size on a
   slide's content: no `font-size`, no `font`, no custom property named as a size or aliasing a
   role. Pseudo-elements (the state stamps, a drawn mark) are chrome and are exempt.
-- **A component's own variant may assign its elements to roles.** `list.principles` sets its
+- **A layout's own variant may assign its elements to roles.** `list.principles` sets its
   rows in `--fs-emphasis`, `divider.light` sets its heading in `--fs-h2`: that is a different
-  layout of the component, and each role it picks still has one size per deck. The dense-cell
+  geometry of the layout, and each role it picks still has one size per deck. The dense-cell
   step (`--fs-body-compact` in tables, ledgers and glossary cells) is a role, not a modifier,
   for the same reason.
 
@@ -441,8 +441,8 @@ modifier or variant class: 245, measured by a postcss walk over the tree):
 | `numbered` on `divider` | The `::after` numeral | Chrome: exempt |
 | `note-warn` | The size of the drawn warning mark (`::after`) | Chrome: exempt |
 | `no-note` | Nothing: it only switches the note register off (`:not(.no-note)`) | Clean |
-| List variants (`takeaway`, `principles`, `numbered`, `lettered`, `roman`, `bullet`) | Rows to `--fs-emphasis` (principles), the gloss to `--fs-body` (takeaway) — both a step UP from the default, never down | Component variant: allowed |
-| Other component variants (178 declarations: kpi, timeline, spotlight, math, …) | Each assigns its elements to roles, or sizes chart and math glyphs in its own units | Component variant: allowed by this rule; out of scope |
+| List variants (`takeaway`, `principles`, `numbered`, `lettered`, `roman`, `bullet`) | Rows to `--fs-emphasis` (principles), the gloss to `--fs-body` (takeaway) — both a step UP from the default, never down | Layout variant: allowed |
+| Other layout variants (178 declarations: kpi, timeline, spotlight, math, …) | Each assigns its elements to roles, or sizes chart and math glyphs in its own units | Layout variant: allowed by this rule; out of scope |
 
 **What dropping the two `compact` shrinks costs, measured.** Every `cards-stack compact` and
 `q-and-a compact` slide in the tree (78: 71 generated "When NOT to reach for X" gallery slides,
@@ -451,12 +451,12 @@ shrink removed by a deck-local override: **22 clip** (19 gallery anti-pattern sl
 slide, 2 q-and-a slides), against 0 today. So the fix could not ship alone (#18).
 
 **The owner's ruling (2026-09-27): "we shouldn't shrink text, but we should shrink things like
-padding."** Both shrinks are gone, and `compact` on those two components now changes spacing
+padding."** Both shrinks are gone, and `compact` on those two layouts now changes spacing
 only, as it does everywhere else. The fallout, fixed in the same change:
 
 - **The gallery generator** (`tools/build-component-docs.js` `antiPatternPages`) packs the
   anti-patterns onto as many `cards-stack` slides as fit at body size: greedy, in order, a new
-  slide past 100 words (title + body) or three cards. Measured over every component's
+  slide past 100 words (title + body) or three cards. Measured over every layout's
   anti-patterns at a wide @size: 100 words clips 0 of 107 slides, 110 clips 2, 130 clips 6. 35
   of the 70 galleries that have anti-patterns now carry the anti-patterns on two or three slides (footer "· 1 of 2"). The
   slide also drops `cards-stretch` for the register default, which sizes each card to its
@@ -555,7 +555,7 @@ callout the bare rows never measured. Three changes, all in
   `cycle`, `cards-grid` and `list` carry one. The message names the row it quotes
   ("'list takeaway'", "'list-steps with its callout'").
 
-- **A component with a venue row and no `capacity` block** (`compare-prose`, `matrix-2x2`, …)
+- **A layout with a venue row and no `capacity` block** (`compare-prose`, `matrix-2x2`, …)
   now reaches `capacity-scale`, and only that rule. It never claims a clip at the designed size:
   it has no count budget to stand behind one, and its rows are the rig's shape rather than the
   author's. `compare-prose` carries a `vertical` row and a `vertical` row with its callout.
@@ -570,7 +570,7 @@ callout the bare rows never measured. Three changes, all in
 | hall (47 clip) | 29 / 4 / 18 | 38 / 1 / 9 |
 
 No finding claims a clip at the designed size on the talk any more (it made 10 per venue). Still
-off: components with no venue row at all (`roadmap`, `diagram`, `divider`, a mermaid slide), and
+off: layouts with no venue row at all (`roadmap`, `diagram`, `divider`, a mermaid slide), and
 a few `list takeaway` / `glossary` slides whose rows run pessimistic. Both stay in
 `followups.d/2361-p2-venue-lint-accuracy-on-real-decks.md`.
 
@@ -629,10 +629,10 @@ can judge them. A row of 0 now reads "holds not one item", and its fix says to s
 **A claim panel is a box of its own.** On `split-panel proof` the slide clips in its 31% claim
 panel, not its list: rendered at hall, a shorter heading or a shorter lede un-clips the real slide,
 and shorter points do not. So `split-panel` carries `venueCapacity.panel`: the most lede words the
-panel holds under a heading of 3, 6, 9 and 12 words, per venue, for the bare component and for
+panel holds under a heading of 3, 6, 9 and 12 words, per venue, for the bare layout and for
 `proof` and `capstone` (measured separately; the two rows come out identical, as the shared panel
 predicts). `calibrate-capacity split-panel --panel [--variant proof] [--scale …]` measures it with an
-eyebrow and the component's usual points beside it. The panel rows use plain English prose rather
+eyebrow and the layout's usual points beside it. The panel rows use plain English prose rather
 than the count rows' filler: that filler averages 7.2 characters a word with its space, and the
 shipped decks' ledes 5.1. Measured with the filler, the rows read 20–30% low and warned on four
 real slides that fit. `panel.tried` (80) is the most lede words the rig wrote, so a row at it is a
@@ -688,7 +688,7 @@ average advance on a fixed English sample in its own computed font. The measured
 predict the shipped panels' line counts best. A flat greedy wrap at those widths gets the
 heading's line count right in 56 of those 60 renders, the question's in 51 of 52, and the lede's in 56 of 60.
 Every heading miss is one line short, on one borderline heading. Per-glyph widths
-were not needed. All 33 themes share one font set (`lib/base/base.tokens.css`); only the sketch
+were not needed. All 33 palettes share one font set (`lib/base/base.tokens.css`); only the sketch
 finish swaps it, and a sketch deck is judged on the shipped geometry.
 
 **What changed.** `venueCapacity.panel` is now `{ lines: { bare, proof, capstone }, not }`. Each
@@ -738,7 +738,7 @@ its word count: the talk's slides 52 and 53 clip at conference, and their count 
 row also read a slide of short items as full: the talk trimmed to `venue: huddle` exports with no
 clipped slide, yet lint warned on four of them (slides 24, 39, 58 and 64 in the brief's numbering,
 25, 40, 59 and 65 on #2361's branch today). That is Amendment (6)'s finding again, for a different
-component: line counts separate what word counts cannot.
+layout: line counts separate what word counts cannot.
 
 **The model.** A standard-frame slide is its masthead (eyebrow, heading), its stage (the clipping
 `.cell-stage`, one or more columns of items) and its coda (a trailing `> …` callout). The stage
@@ -747,14 +747,14 @@ overhead exceed the slide, and that overhead is linear: a constant, a cost per r
 card padding), and a cost when an eyebrow or a callout is present. Each item is a `title` (its own
 text) over zero or more `body` lines (its nested items). A row is as tall as its tallest item.
 
-**The rig.** `tools/calibrate-capacity.js <component> --rows` (tools/lib/calibrate-rows.js)
+**The rig.** `tools/calibrate-capacity.js <layout> --rows` (tools/lib/calibrate-rows.js)
 renders overflowing probes at each venue and counts every role's lines. It then solves the overhead
 from four probes: eyebrow and callout with `a` rows, the same with `b` rows, no eyebrow, and no
 callout. Characters a line holds are the role's line width divided by its font's average advance on
 a fixed sample, which is Amendment (6)'s method. Measured, the model is linear: `list takeaway`'s
 budget is 1,471 px of a 2160-high slide at every venue, `cards-grid`'s is 1,543, an eyebrow block
 adds 10 to 11 px past its lines, and a callout block adds 211 px at laptop and 280 at hall. The
-masthead and coda geometry is the same on every component measured, so the generated table stores
+masthead and coda geometry is the same on every layout measured, so the generated table stores
 it once (`rowFrame`).
 
 **What the probes found on the way.**
@@ -889,7 +889,7 @@ equal at every venue baked as one number, `ordered` carrying only what differs, 
 the whole px. `docs/route-budget.json` moves to 637,490 by the owner's rule (the measurement plus
 about 280 bytes).
 
-**Still missed, by component**, on the four decks whose slide classes read reliably (at hall: talk
+**Still missed, by layout**, on the four decks whose slide classes read reliably (at hall: talk
 6, bloom 4, seven-steps 3, kaizen 6): `compare-code` (3), `compare-prose` (4, bare and `axis` and
 `chosen`), `matrix-2x2` and `matrix-grid` (no count row), `premise` (2), `cycle`, `roadmap`,
 `table-fill`, `content`, `quote`, `stats`, `split-panel pullquote` and one `split-panel proof`, and
@@ -916,7 +916,7 @@ change:
 | conference | 54 / 3 / 62 | 61 / 3 / 55 |
 | hall | 110 / 0 / 54 | 114 / 0 / 50 |
 
-The numbers are lower than Amendment (7)'s: #2492 raised every component's reading text to
+The numbers are lower than Amendment (7)'s: #2492 raised every layout's reading text to
 `--fs-body`, so more slides clip at every venue and the rows were re-measured.
 
 **What changed, each with its measured cause.**
@@ -945,15 +945,15 @@ The numbers are lower than Amendment (7)'s: #2492 raised every component's readi
 4. **Length in characters for `glossary` and `list-tabular`.** A word row is measured in the rig's
    filler, whose words are long (6.75 to 6.88 characters a word, its space included). The talk's
    15-word glossary definitions run shorter than the rig's 13-word one, and three glossary slides
-   that fit at huddle were warned. For these two components (`CHAR_JUDGED`) lint reads an item's
+   that fit at huddle were warned. For these two layouts (`CHAR_JUDGED`) lint reads an item's
    length as its characters over 6.8, floored to a whole word. A code span counts as the mono pill
    it renders (1.18 a glyph plus 0.78 padding, Amendment (7)), and a universal pill
-   (`{LABEL}:shape`) counts by its label alone. Characters for every component were tried and
+   (`{LABEL}:shape`) counts by its label alone. Characters for every layout were tried and
    dropped: they cost three catches (cycle, table, timeline-list, whose items are a title over a
    body, so their break is not one line's).
 5. **Rows measured at the step.** Both components' rows step at a wrap rather than slide:
    glossary holds 8 at huddle at 13 words and 4 at 14; list-tabular holds 6 at conference at 12
-   and 3 at 13. Two rows measured at 6 and 16 drew a line across the step, so both components now
+   and 3 at 13. Two rows measured at 6 and 16 drew a line across the step, so both layouts now
    carry rows at 8, 10, 12, 13, 14 and 16 words, and the length is floored rather than interpolated.
    A line across the 13 to 14 step warned on talk 56 and 60 (13.2 and 13.5 rig words), which render
    whole.
@@ -965,12 +965,12 @@ The numbers are lower than Amendment (7)'s: #2492 raised every component's readi
    list-tabular carry these rows; list-tabular gained a callout row too.
 7. **The designed-size claim.** A count finding said a slide "is clipped at any size" whenever it
    was past the row's laptop rung. On `gallery.md` slide 66 (four `kpi` tiles, inside `hard` 4) the
-   laptop export renders it whole. The claim is now made only for a component whose laptop row was
+   laptop export renders it whole. The claim is now made only for a layout whose laptop row was
    checked against a render (`LAPTOP_JUDGED`). Elsewhere the row is the rig's shape, and a slide
    inside `hard` can fit at 1x where the rig's shape does not. No scored deck now carries a
    designed-size claim the laptop export contradicts.
 
-**Out of sample.** Lint was run on all 330 committed examples, component galleries and baseline
+**Out of sample.** Lint was run on all 330 committed examples, layout galleries and baseline
 decks, at their own size and at the three venues, on `main` and on this change. No verdict changes
 at a deck's own size. At the venues, 34 slides are newly warned and 3 no longer are, and each deck
 was rendered at that venue to classify them. All 34 new warnings clip, and none is false. Two of
@@ -1000,7 +1000,7 @@ by its text and an HTML tag not at all, and a code pane's fence closes only on i
 lints every committed deck on both trees and renders each changed verdict, and against 4ce0d29 it
 reproduces the 34 / 0 / 3 / 0 above.
 
-**Still missed, by component, on the five decks** (at all three venues): compare-prose 21,
+**Still missed, by layout, on the five decks** (at all three venues): compare-prose 21,
 split-panel 16, list-steps 10, roadmap 5, image 5, cycle 5, content 5, table 4, matrix-2x2 4. One
 loss on the talk itself: glossary slide 76 at conference, whose term `Tautological test` wraps in
 the term column, which the rig's one-word terms never test. The talk's three remaining false
@@ -1094,7 +1094,7 @@ false warning fewer there.)
    described and keeps its count row.
 
 **Out of sample.** `node tools/score-venue-lint.js --sweep origin/main` lints all 348 committed
-examples, component galleries and baseline decks on both trees and renders every changed verdict:
+examples, layout galleries and baseline decks on both trees and renders every changed verdict:
 23 new catches, 0 new false warnings, 1 false warning gone (`compare-prose.gallery.md` slide 7 at
 conference), 0 lost catches, and no change at a deck's own size. Twelve of the 23 are in the
 scored five (`gallery.md` 9, kaizen 3); the other 11 are `system-design-foundations` (5),
@@ -1111,7 +1111,7 @@ route moves. The geometry is most of it. Given back first: the five compare-pros
 measure the same are baked as one register's key, and the tag title stores no geometry. Declared in
 `2361-venue-lint-lines-2` (folded into `docs/route-budget.history.md`).
 
-**Still missed, by component, on the five decks** (at all three venues): split-panel 16,
+**Still missed, by layout, on the five decks** (at all three venues): split-panel 16,
 list-steps 10, compare-prose 6 (bloom's `axis` slide at every venue, which is not measured;
 `gallery.md` 63, a `transition` slide whose code-span subtitle sits under the heading; `gallery.md`
 12 at conference, which the model reads 4% under), roadmap, list-tabular, image and content 5 each,
@@ -1155,7 +1155,7 @@ All ten list-steps misses are gone, and five of the sixteen split-panel ones.
      with a universal modifier now stores its own frame, baked as only the fields the shared frame
      gets wrong toward silence or by more than 2 px (here `calloutAt`); the shared frame's narrower
      lines stand in for the rest, which errs toward a warning by under 1.5 characters a line.
-     `compact` reaches a component's `of` only where a register is measured with it, so a
+     `compact` reaches a layout's `of` only where a register is measured with it, so a
      `list-steps compact` slide keeps its count row.
 2. **The split-panel POINTS column has line geometry.** A split-panel slide has two clipping boxes,
    and the points column (`.panel-right`) had only a count row. `calibrate-capacity split-panel
@@ -1246,7 +1246,7 @@ the scorer counts the warning false), and a `metric` slide's left panel clips by
 deck header.
 
 **Out of sample.** `node tools/score-venue-lint.js --sweep origin/main` lints all 351 committed
-examples, component galleries and baseline decks on both trees and renders every changed verdict:
+examples, layout galleries and baseline decks on both trees and renders every changed verdict:
 28 new catches, 0 new false warnings, 0 false warnings gone, 0 lost catches, and no change at a
 deck's own size. Thirteen of the 28 are in the scored five (`gallery.md` 10, bloom 2, seven-steps
 1); the other 15 are `system-design-foundations` (5), `diagram.gallery.md` (3),
@@ -1259,7 +1259,7 @@ playground reads +1 B of gzip noise, as on #2548. Given back first: `mirror`, `w
 that differs (`calloutAt`), and the running-header reader is gone (about 790 B with its import of
 lib/engine/directives.js). Declared in `2361-venue-lint-steps-points` (folded into `docs/route-budget.history.md`).
 
-**Still missed, by component, on the five decks** (at all three venues): split-panel 13 (`gallery.md`
+**Still missed, by layout, on the five decks** (at all three venues): split-panel 13 (`gallery.md`
 57 at conference and hall, a `watermark mirror` slide under a header, and 11 in the claim panel: `pullquote` 6, `metric` 2, two `proof` slides seven-steps 5 and 10 at conference whose
 panel sits 14 and 53 px over a model that reads 0%, and `gallery.md` 97 at huddle, whose heading
 `dashboard did` is 9 px wider than its line at weight 800 and wraps where the table says it fits),

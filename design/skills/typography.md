@@ -1,6 +1,6 @@
 ---
 name: typography
-description: "Use when choosing or checking type on a deck or a component: the 12 size roles, a typography: set, venue, measure, and the concepts (hierarchy, tension, contrast) with their numbers."
+description: "Use when choosing or checking type on a deck or a layout: the 12 size roles, a typography: set, venue, measure, and the concepts (hierarchy, tension, contrast) with their numbers."
 kind: operate
 studio: true
 ---
@@ -15,7 +15,7 @@ Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 **Read this when** an author asks for "better type", a different font, bigger or smaller text, a
 deck for a big room, or when a slide's text looks crowded, flat or the wrong size. Also read it
 before you write CSS that sets a `font-size`, a `font-family` or a `max-width` on text.
-**You'll produce** front-matter choices (`typography:`, `venue:`), slide edits, or component CSS
+**You'll produce** front-matter choices (`typography:`, `venue:`), slide edits, or layout CSS
 bound to `--fs-*` tokens, plus a render you have looked at.
 
 <!-- repo-only -->
@@ -107,10 +107,10 @@ The eyebrow (`` `Finance` ``) speaks the heading face's italic. The `##` gets `-
 | Symbols render in a system font | — | The symbols fallback covers arrows and math. CJK falls back to the system font, and the lint warns about it. |
 
 <!-- repo-only -->
-For two sizes of reading text, `npm run audit:reading-size` lists each component's role.
+For two sizes of reading text, `npm run audit:reading-size` lists each layout's role.
 <!-- /repo-only -->
 
-## Recipe: writing component CSS
+## Recipe: writing layout CSS
 
 1. **Bind every `font-size` to a role token.** Reading text uses `var(--fs-body)`.
 <!-- repo-only -->
@@ -125,7 +125,7 @@ For two sizes of reading text, `npm run audit:reading-size` lists each component
 <!-- repo-only -->
    The measure rule is `engineering/typography.md` §8.
 <!-- /repo-only -->
-4. **Don't style chrome.** The header, footer and page number belong to the frame. A component never
+4. **Don't style chrome.** The header, footer and page number belong to the frame. A layout never
    restyles them.
 <!-- repo-only -->
 5. **Check it.** `node tools/type-voice-audit.mjs --theme <t> --mode <m> --typography <set>` prints
@@ -138,11 +138,11 @@ For two sizes of reading text, `npm run audit:reading-size` lists each component
 |---|---|
 | `test/unit/tokens/fs-cqi-guard.test.js` | a raw `cqi` font size outside the documented exceptions |
 | `npm run build:check` (`SANCTIONED_READING_ROLE`) | a new `--fs-message` or `--fs-body-compact` use in engine CSS without a sanctioned reason |
-| `test/integration/type-voices/typography-sets.test.js` (nightly) | a zero-axis content/chrome pair, an inverted ink order, or an AA miss, on any theme, set or mode |
-| `test/unit/palette/contrast.test.js` | a theme's chrome under AA on its dark bookend panel |
+| `test/integration/type-voices/typography-sets.test.js` (nightly) | a zero-axis content/chrome pair, an inverted ink order, or an AA miss, on any palette, set or mode |
+| `test/unit/palette/contrast.test.js` | a palette's chrome under AA on its dark bookend panel |
 | `tools/check-fonts.js` | a font loaded from a CDN. Every face is self-hosted. |
 
-`npm run audit:reading-size` lists every component's reading role at every venue. It is an audit and
+`npm run audit:reading-size` lists every layout's reading role at every venue. It is an audit and
 never fails.
 <!-- /repo-only -->
 

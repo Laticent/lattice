@@ -5,7 +5,7 @@ description: The convictions behind Lattice — why a slide is four decisions, w
 
 Every design decision in Lattice traces back to a dozen convictions.
 They're worth stating plainly, because they explain what surprises
-people about it — why you can't drag a box, why every deck on a theme
+people about it — why you can't drag a box, why every deck on a palette
 looks related. None of it is arbitrary. Here is what Lattice believes.
 
 ## 1. A slide is four decisions, not one
@@ -86,7 +86,7 @@ the stage.
 ## 4. The colors live in one file
 
 Every color in a Lattice deck comes from a palette — one file, a short
-list of named roles. *Accent. Ink. Surface.* The components never name a
+list of named roles. *Accent. Ink. Surface.* The layouts never name a
 color directly; they ask the palette for the role and render whatever
 it hands back.
 
@@ -105,7 +105,7 @@ One palette, every deck. Change it once.
 A Lattice deck has no native binary. The source is Markdown, and the
 output is whatever the moment needs: a PDF for the board, a PPTX for
 the colleague who lives in PowerPoint, HTML for the web, an image when
-a doc needs a single slide. Same deck, same components — you pick the
+a doc needs a single slide. Same deck, same layouts — you pick the
 format at the end, you don't rewrite the deck to get it.
 
 The formats aren't all equal, and that's deliberate. PDF and HTML carry
@@ -151,13 +151,13 @@ archive for a stale figure. If you ever leave Lattice, every deck it
 made is still a plain PDF or HTML, sitting next to the Markdown that
 built it.
 Nothing locks shut behind you. And when the vocabulary runs out — when
-you need something the components don't offer — it's plain Markdown and
+you need something the layouts don't offer — it's plain Markdown and
 CSS underneath, and you can edit it directly.
 
 ## 7. The system carries the consistency. You carry the judgment.
 
 Most of what goes wrong in a slide deck is mechanical, and Lattice
-handles all of it. Contrast that meets WCAG AA, on every component, in
+handles all of it. Contrast that meets WCAG AA, on every layout, in
 light and dark — checked automatically, not left to chance. Color never
 the only signal: about one man in twelve is color-blind and won't say
 so — the one who can't read your red from your green might be the one
@@ -192,14 +192,14 @@ vigilance you pay, forever, guarding against one.
 
 ## 9. You don't memorize it; it shows you
 
-A new vocabulary reads as overhead: component names, slot rules, a
-four-layer model to memorize. You're not meant to memorize any of it.
+A new vocabulary reads as overhead: layout names, slot rules, a
+four-decision model to memorize. You're not meant to memorize any of it.
 
 The floor is Markdown, which you already know. A plain text file with
-no Lattice vocabulary still renders as a clean deck; you add a component
+no Lattice vocabulary still renders as a clean deck; you add a layout
 name when you want one, one at a time, with no cliff to fall off. From
 there, the tooling does the teaching. Your editor autocompletes the
-components. The gallery shows you each one rendered before you pick it. A
+layouts. The gallery shows you each one rendered before you pick it. A
 linter flags the handful of real footguns as you type, in the editor
 and in the browser, with the very same checks the engine runs.
 
@@ -237,7 +237,7 @@ changed. That part stays with you.
 ## 11. Constraint is what frees you
 
 Some people hear all this and worry that a system flattens the craft —
-that making slides is an art, and an engine that picks the component
+that making slides is an art, and an engine that picks the layout
 strips it out. It's a fair worry, and worth answering directly.
 
 Start with what's true. There is real craft in a good deck, and there
@@ -258,11 +258,11 @@ typography into the stylesheet and left the writer with the words.
 
 "Everything looks the same" is really two worries. Inside one company,
 decks looking alike is the goal — that's what a brand is. Across
-companies, the look is yours to set: a theme is a full visual identity,
-not a color swap, and two themes diverge as far as two websites do. The
+companies, the look is yours to set: a palette is a full visual identity,
+not a color swap, and two palettes diverge as far as two websites do. The
 one real version of the worry is the lazy one — everybody shipping on
-the default theme, the way the early web all ran on the same template.
-The answer is to make your own theme cheap to build and deep to change.
+the default palette, the way the early web all ran on the same template.
+The answer is to make your own palette cheap to build and deep to change.
 Whether you take that up is a choice the engine can't make for you.
 
 Consistency and creativity work on different layers. One is the
@@ -293,8 +293,8 @@ anyone hands you the room.
 - [Pentimento](/pentimento/) — how a tool should ask: every mark
   can be taken back, so the tool acts first and asks only when it cannot.
 - [The design system](https://github.com/Laticent/lattice/blob/main/design/design-system.md) —
-  the full four-layer model, in depth.
-- [Author decks](/guides/authoring/) — the component catalog and
+  the full four-decision model, in depth.
+- [Author decks](/guides/authoring/) — the layout catalog and
   the authoring contract.
 - [Browse layouts](/layouts/) — every layout, themable in
   any palette.

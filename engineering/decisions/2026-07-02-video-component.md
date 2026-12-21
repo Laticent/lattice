@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: A `video` component (imagery bucket) that renders a static poster + play badge + provider label + scannable QR/link — never a live iframe inside the slide — so it works identically in PDF/PPTX/HTML; posters come from an author override or a build-time oEmbed fetch cached to disk, keeping render offline-deterministic
+summary: A `video` layout (imagery bucket) that renders a static poster + play badge + provider label + scannable QR/link — never a live iframe inside the slide — so it works identically in PDF/PPTX/HTML; posters come from an author override or a build-time oEmbed fetch cached to disk, keeping render offline-deterministic
 last-updated: 2026-09-13
 companion:
   - ../../lib/layouts/imagery/image/image.manifest.json
@@ -10,7 +10,7 @@ companion:
   - ../../lib/core/transform-dsl/schema.js
 ---
 
-# A `video` component — poster + QR, never a live embed
+# A `video` layout — poster + QR, never a live embed
 
 ## Why not a real embed
 
@@ -26,7 +26,7 @@ the answer:
    XSS/OpenRouter-key threat model), which strips iframes. A live player would
    require a sanctioned exception in *both* — a security-sensitive escalation.
 
-So the component renders a **static representation**: a poster frame with a ▶
+So the layout renders a **static representation**: a poster frame with a ▶
 play badge, the provider's name, an optional caption, and a **scannable QR code**
 (reusing `lib/engine/qr.js`) that links to the video. In the boardroom the
 audience scans to watch; in the HTML export the poster is also a plain link.
@@ -38,14 +38,14 @@ paragraph's original parenthetical predicted one and was wrong on both counts.
 [`2026-07-02-video-overlay-playback.md`](2026-07-02-video-overlay-playback.md)
 mounts the player in the **parent** document, positioned over the poster, so it is
 never slide HTML and never passes through `sanitizeSlideHtml`. It runs on the
-Playground and in the Studio today. Nothing here changes: the *component* still
+Playground and in the Studio today. Nothing here changes: the *layout* still
 renders a static poster, and that is still what a PDF, a PPTX and an HTML export
 carry.
 
 ## Shape
 
 - **Bucket / axes:** `imagery` (mirrors `image`). Function `imagery`, a canvas-ish
-  form. New component `lib/layouts/imagery/video/`.
+  form. New layout `lib/layouts/imagery/video/`.
 - **Authoring** mirrors the QR postfix-key grammar
   (`2026-07-01-qr-authoring-grammar.md`) the QR variants already use:
 
@@ -89,7 +89,7 @@ Dropped after review: `card` (a poster + meta column — redundant with companio
 `reel` (a multi-clip contact sheet), and `spotlight` (a full-bleed cinematic
 hero). **`spotlight` is deferred, not rejected**: a true full-bleed hero must be
 a *sovereign* frame (no masthead band / stage cell), which the Form cell
-structure this component uses actively fights — a dedicated follow-up, not a CSS
+structure this layout uses actively fights — a dedicated follow-up, not a CSS
 tweak.
 
 ## Poster sourcing — oEmbed at build, cached, offline-safe
@@ -120,7 +120,7 @@ and is cached:
 Instagram's public oEmbed is gone (301 → app-token gate), so Instagram relies on
 the author poster + link. URL patterns still detect the provider for the label.
 
-## Delivery (full component contract)
+## Delivery (full layout contract)
 
 `video.manifest.json` (+ variants), `video.docs.md`, `video.styles.css`, sample
 poster asset(s), `video.gallery.md` (+ dark/light PDFs on graduation, not before

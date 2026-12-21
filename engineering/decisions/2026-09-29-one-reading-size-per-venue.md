@@ -1,18 +1,18 @@
 ---
 status: shipped
-summary: At every venue a deck sets its reading text (list rows, card bodies, table cells, glossary, code) at four different sizes, because each component picks its own role (`--fs-body-compact`, `--fs-body`, `--fs-message`, or `--fs-meta`), and a venue scales every role by the same factor. `npm run audit:reading-size` measures it. At laptop, 13 components read at 13.5pt, 30 at 16pt, 7 at 21pt and 3 at the 11.25pt chrome size (bare samples). At hall, a table cell (20.2pt) is smaller than its own label (21.9pt). Four options are costed by re-measured venue budgets. The recommendation is one reading size, `--fs-body` (16 / 18.4 / 20.8 / 24.0pt), with display text and charts as named exceptions. It costs 4% of the summed laptop budget and 15% of the summed huddle budget across the 16 components that move. The owner picked A on 2026-09-29, with code kept at `--fs-body-compact` and lead sentences kept display-sized (§7).
+summary: At every venue a deck sets its reading text (list rows, card bodies, table cells, glossary, code) at four different sizes, because each layout picks its own role (`--fs-body-compact`, `--fs-body`, `--fs-message`, or `--fs-meta`), and a venue scales every role by the same factor. `npm run audit:reading-size` measures it. At laptop, 13 layouts read at 13.5pt, 30 at 16pt, 7 at 21pt and 3 at the 11.25pt chrome size (bare samples). At hall, a table cell (20.2pt) is smaller than its own label (21.9pt). Four options are costed by re-measured venue budgets. The recommendation is one reading size, `--fs-body` (16 / 18.4 / 20.8 / 24.0pt), with display text and charts as named exceptions. It costs 4% of the summed laptop budget and 15% of the summed huddle budget across the 16 layouts that move. The owner picked A on 2026-09-29, with code kept at `--fs-body-compact` and lead sentences kept display-sized (§7).
 builds-on: 2026-09-25-font-scale-fit.md
 ---
 
 # One reading size per venue
 
 **Status:** accepted 2026-09-29 (option A, §7) and shipped (§6) · **Owner:** Sharmarke · **Code:**
-`tools/audit-reading-size.js` (the audit); after the pick, the component stylesheets named in §6
+`tools/audit-reading-size.js` (the audit); after the pick, the layout stylesheets named in §6
 
 ## 1 · The answer
 
 The venue already sets one type step for the whole deck (`typography.md` §7). But the
-step multiplies every role by the same factor, so it keeps each component's choice of
+step multiplies every role by the same factor, so it keeps each layout's choice of
 role. That choice differs: a `list` row reads at `--fs-message`, a card body at
 `--fs-body`, and a `list-tabular` row or a table cell at `--fs-body-compact`. One deck at
 one venue therefore shows reading text at three sizes. The talk from #2361, rendered at
@@ -23,12 +23,12 @@ one venue therefore shows reading text at three sizes. The talk from #2361, rend
 16pt at laptop, 18.4 at huddle, 20.8 at conference and 24.0 at hall. Text that is bigger
 on purpose (display text, §4) and text inside a chart's SVG keep their own sizes as named
 exceptions. Lists and agendas get smaller and hold more items. Tables, glossaries and
-tabular lists get bigger and hold fewer. Across the 16 components that change, the summed
+tabular lists get bigger and hold fewer. Across the 16 layouts that change, the summed
 budget falls 4% at laptop, 15% at huddle, 6% at conference and 7% at hall (§5).
 
 ## 2 · What the audit measures
 
-`npm run audit:reading-size` (`tools/audit-reading-size.js`) renders every component's
+`npm run audit:reading-size` (`tools/audit-reading-size.js`) renders every layout's
 manifest `sample` through the emulator, bare and once per declared variant, at each of the
 four venues (a per-slide `venue-*` class). In Chromium it walks every visible text node and
 sums the characters by computed font-size. It leaves out the text that is not reading text
@@ -45,7 +45,7 @@ role. `--fs-meta` is the chrome role (labels, pills, captions), so the **reading
 the size that carries the most characters at any other role. A slide whose only visible
 text sits at meta is flagged `META-ONLY`.
 
-The run covers 71 components and 275 component-and-variant rows per venue. The 10 charts
+The run covers 71 layouts and 275 component-and-variant rows per venue. The 10 charts
 that draw all their text in SVG report no reading size, which is correct, and they are
 exception E4 below.
 
@@ -53,7 +53,7 @@ exception E4 below.
 
 ### 3.1 · Four reading sizes at every venue
 
-Rows are component-and-variant pairs; hero components (§4) are left out.
+Rows are component-and-variant pairs; hero layouts (§4) are left out.
 
 | Role | laptop | huddle | conference | hall | Rows |
 |---|---|---|---|---|---|
@@ -65,7 +65,7 @@ Rows are component-and-variant pairs; hero components (§4) are left out.
 
 (pt at the 1280×720 slide the emulator renders, the unit `typography.md`'s tables use.)
 
-### 3.2 · Which component reads at which role (laptop, bare sample unless named)
+### 3.2 · Which layout reads at which role (laptop, bare sample unless named)
 
 - **`--fs-message` (21pt):** agenda, list (every variant but `principles`), q-and-a,
   policy-recommendation, stats, scene, video, `image gallery`, `image statement`,
@@ -106,10 +106,10 @@ names, per stylesheet, each use of a smaller role and the exception it falls und
 `build:check` fails on an unnamed use (§9). `EXCEPTIONS` / `HERO` in
 `tools/audit-reading-size.js` sort the audit's report by the same classes:
 
-- **E1 · Display components.** big-number, closing, divider, kpi, quote, stats, title, topic.
+- **E1 · Display layouts.** big-number, closing, divider, kpi, quote, stats, title, topic.
   Their sentence or number is the slide. (`stats` and `kpi` read as their big numbers, with
   chrome-sized labels.)
-- **E2 · Display registers of reading components.** `list principles`,
+- **E2 · Display registers of reading layouts.** `list principles`,
   `list-steps ghost` (documented as "hero body"), `q-and-a solo`, `quote bare`,
   `topic fact`, `citation-card pull-quote`, `citation-card margin`, `image statement`. The
   author picks them to make one statement big, and the variant exists for that purpose.
@@ -140,7 +140,7 @@ names, per stylesheet, each use of a smaller role and the exception it falls und
 Every number below is a budget measured the way the committed `venueCapacity` numbers are.
 `tools/calibrate-capacity.js <c> --family wide --words <authored length> --max 20
 [--scale l|xl|2xl]` at each option. For each option, the type scale
-(`lib/typography/scale.js`) was patched, the CSS rebuilt, the 16 components measured, and
+(`lib/typography/scale.js`) was patched, the CSS rebuilt, the 16 layouts measured, and
 the patch reverted. The baseline column reproduces the committed manifests.
 
 - **A · one size, `--fs-body` (16pt at laptop).** `--fs-message` and `--fs-body-compact`
@@ -155,7 +155,7 @@ the patch reverted. The baseline column reproduces the committed manifests.
 
 ### 5.1 · Item budgets (laptop / huddle / conference / hall)
 
-| Component (words per item) | Reads at today | Today | A · 16pt | C · 18pt | D · 21pt |
+| Layout (words per item) | Reads at today | Today | A · 16pt | C · 18pt | D · 21pt |
 |---|---|---|---|---|---|
 | agenda (10) | message | 6 / 5 / 3 / 2 | 7 / 6 / 6 / 5 | 6 / 6 / 5 / 3 | 6 / 5 / 3 / 2 |
 | list (14) | message | 3 / 3 / 3 / 2 | 7 / 6 / 3 / 3 | 6 / 3 / 3 / 3 | 3 / 3 / 3 / 2 |
@@ -187,7 +187,7 @@ What the table says:
   double at laptop and huddle. Tables pay: 11 → 10 rows at laptop, 10 → 8 at huddle, and
   7 → 3 at hall (a 12-word cell wraps to a second line at that size). Glossary at huddle
   drops 9 → 4 for the same reason.
-- **C** costs every component, including the 31 that read at body today and are fine.
+- **C** costs every layout, including the 31 that read at body today and are fine.
   The sum falls 25% at laptop.
 - **D** makes the whole deck list-sized. The sum falls 36% at laptop and 48% at hall, and
   team-profile cannot hold one row at hall.
@@ -206,7 +206,7 @@ Columns follow the size: the pane holds `floor(102 / s)` columns at `--fs-body-c
 (`typography.md` §7), which becomes about 86 at `--fs-body`. A 100-column line that fits
 today would wrap. The recommendation is to keep code one step down, at
 `--fs-body-compact`, as a named exception, and to raise `compare-code` to it (defect
-§3.3.2). That keeps the code column budget and makes both code components agree.
+§3.3.2). That keeps the code column budget and makes both code layouts agree.
 
 ## 6 · What shipped (step 3)
 
@@ -229,7 +229,7 @@ today would wrap. The recommendation is to keep code one step down, at
   agenda's circle, list-tabular's `::before` ordinal, inventory's timeline dot, and
   q-and-a's `01` index (0.8 of the question, floored at the label role so a venue's label
   lift never puts it under a pill).
-- **Budgets re-measured** with `calibrate-capacity` for every component whose role moved.
+- **Budgets re-measured** with `calibrate-capacity` for every layout whose role moved.
   That covers its `byWords` rows, `list`'s `takeaway` and callout rows, `q-and-a compact`
   and `compare-code`'s line budget. They are written to the manifests' `venueCapacity`
   and flow into the "By venue" lines, `layouts.pick.md` and `lint:deck`. Pane budgets
@@ -258,7 +258,7 @@ today would wrap. The recommendation is to keep code one step down, at
   names. That accuracy gap is already tracked in
   `followups.d/2361-p2-venue-lint-accuracy-on-real-decks.md`.
 - Every committed deck was rendered on this branch and on `main` with the emulator's
-  overflow report: 71 component galleries and 302 decks (examples, exemplars, baseline
+  overflow report: 71 layout galleries and 302 decks (examples, exemplars, baseline
   decks). Six came out clipping where `main` did not, and each was fixed here:
   - the `pricing` and `list-tabular` ceiling specimens now show what fits (5 features,
     6 rows);
@@ -378,7 +378,7 @@ change had logged was done here, and each fix found more.
    measure in `em`. `authority-chain branching`'s branch lines, the follow-up this started
    from, read at `--fs-body` too, and its branch boxes no longer run past the row's border.
    The rest of the list is chrome by design: chart keys, label boards, fixed cards, `kpi`
-   (now named with `stats` as a display component), `state-chart` (chart text),
+   (now named with `stats` as a display layout), `state-chart` (chart text),
    `statute-stack`'s citation columns and `team-profile bench`'s role labels.
 3. **Laptop lint** (`LAPTOP_JUDGED` in lint-core) for `list-tabular` and `glossary`, which
    have no `capacity` block, and for `premise` and `timeline-list`, whose laptop rows sit
@@ -400,9 +400,9 @@ change had logged was done here, and each fix found more.
    premise gallery, whose rows are short, renders pixel-identical at laptop); a long row wraps
    to a second line. Premise's 14-word laptop row fell from 9 to 6, because the old number
    counted rows whose text was being cut, so premise joined the laptop lint (item 3).
-6. **`capacity.hard` above the measured ceiling** (`2378-p3`). Settled per component in
+6. **`capacity.hard` above the measured ceiling** (`2378-p3`). Settled per layout in
    `2026-07-28-capacity-basis.md`'s amendment: six stay, with the shape that reaches them
-   recorded; `pricing` was fixed in the component (four tiers go four across without `four`);
+   recorded; `pricing` was fixed in the layout (four tiers go four across without `four`);
    `inventory` holds five at 16:9 and its wide `hard` is now 5.
 7. **The Studio's welcome deck** clipped three slides at hall, on `main` too. Picking Hall in
    Present is one click, so its copy is tightened and the deck fits every venue; the
@@ -425,4 +425,4 @@ change had logged was done here, and each fix found more.
 
 Verified on the real Studio (the docs dev server, driven with Playwright): Present's venue
 switch sets title / body at 28 / 16, 32.2 / 18.4, 36.4 / 20.8 and 42.0 / 24.0pt.
-`check-jank` over the moved components at laptop and hall: no drift, no collision.
+`check-jank` over the moved layouts at laptop and hall: no drift, no collision.

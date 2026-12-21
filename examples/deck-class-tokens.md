@@ -43,7 +43,7 @@ Every slide you are about to see inherits it the same way.
 - `data-class`
   - The raw `_class:` payload, mirrored from marp-core. It holds what the author typed on this one slide.
 - `class`
-  - The resolved list: the deck-wide `class:` register merged in, plus `form`, the default component, any finish or mode.
+  - The resolved list: the deck-wide `class:` register merged in, plus `form`, the default layout, any finish or mode.
 
 Only the second is the truth, and it is the one a transform must read.
 

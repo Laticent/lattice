@@ -601,10 +601,10 @@ describe('consent under plugin/<name>', () => {
     assert.notEqual(pluginDigest('C', 'a\u0000x'), pluginDigest('x\u0000C', 'a'), 'a NUL in the fence cannot move the split between fence and code');
     assert.notEqual(pluginDigest(Buffer.from('\uFEFFcode'), 'g'), pluginDigest('code', 'g'), 'bytes are hashed as they are: a leading BOM is part of the file');
     assert.notEqual(pluginDigest(Buffer.from([0x63, 0xff]), 'g'), pluginDigest(Buffer.from([0x63, 0xfe]), 'g'), 'two files with different invalid bytes do not share a digest');
-    assert.notEqual(codeDigest({ roles: { 'transform.js': 't.js' }, files: { 't.js': 'same' } }), codeDigest(pkg('gantt', 'same')), 'a component and a plugin with the same text do not share a digest');
+    assert.notEqual(codeDigest({ roles: { 'transform.js': 't.js' }, files: { 't.js': 'same' } }), codeDigest(pkg('gantt', 'same')), 'a layout and a plugin with the same text do not share a digest');
   });
 
-  test('an approval of a component named x grants nothing to a plugin named x, and the reverse', () => {
+  test('an approval of a layout named x grants nothing to a plugin named x, and the reverse', () => {
     const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-fence-trust-')), 'trust.json');
     const sha = codeDigest(pkg());
     grantTrust('component', 'x', sha, { file });
@@ -620,6 +620,6 @@ describe('consent under plugin/<name>', () => {
     assert.deepEqual(untrustedCodePackages([{ name: 'x', type: 'plugin', sha256: sha }], { file }), [{ name: 'x', type: 'plugin', sha256: sha }]);
     grantTrust('plugin', 'x', sha, { file });
     assert.deepEqual(untrustedCodePackages([{ name: 'x', type: 'plugin', sha256: sha }], { file }), []);
-    assert.equal(untrustedCodePackages([{ name: 'x', sha256: sha }], { file }).length, 1, 'a component of that name is still unapproved');
+    assert.equal(untrustedCodePackages([{ name: 'x', sha256: sha }], { file }).length, 1, 'a layout of that name is still unapproved');
   });
 });

@@ -1,8 +1,8 @@
 # base
 
-The foundation every component inherits. Authoring patterns that work on
+The foundation every layout inherits. Authoring patterns that work on
 any slide without needing a class modifier, plus the universal variants
-that any component can opt into.
+that any layout can opt into.
 
 **Files in this folder:**
 
@@ -14,7 +14,7 @@ that any component can opt into.
 | `base.variants.css` | Universal opt-in variants — `dark`, `mirror`, `numbered`, `silent`, state markers, tone tokens. Composed via a slide's `@meta{class=…}`. |
 | `base.treatments.css` | 27 treatment utility classes — 12 tints (`tint-corner at-tl`, `tint-vignette`, etc.) and 11 marks (`mark-orbit`, `mark-seeds`, etc.) plus `no-treatment` — for peripheral atmospheric accents. |
 | `base.sketch.css` | The `sketch` **mode** (rendering hand) — a deck-wide hand-drawn skin (handwriting type, drawn boxes, and rough.js-drawn lines). Palette-blind; set via `drawing:` or `class:` / a slide's `@meta{class=sketch}`. |
-| `base.finish.css` | The `field` zone of the Finish family — 9 premium **stacked-layer** finish presets (`finish-atrium/meridian/strata/halo/ledger/nimbus/loom/savile/gallery`) on a per-role custom-property compositor (`--fin-wash`/`--fin-texture`/`--fin-mark`/`--fin-edge`), so layers combine by z-index instead of being either/or. `no-finish` opts a slide out. **Rich-on-screen / safe-on-export:** each preset's slot DEFAULT is the richer "dissolving" screen look (directional fades to `transparent` — alpha the browser composites cleanly), with an `--fin-*-opaque` mirror holding the PDF-clean opaque value (every full-bleed fade ends on `var(--fin-canvas)`). One guarded block flips the slots to the opaque mirror for BOTH export paths — `@media print` (CLI vector PDF) and `.lattice-exporting` (the Studio html-to-image raster tags each section before capture) — so the screen is rich while every PDF/PPTX stays opaque-clean (an alpha area-fade bakes to a gray cloud in print-to-PDF). Both faces are palette-blind (`color-mix(var(--accent)/var(--fin-canvas))`), no masks, no `url()`; only the screen face uses alpha. **`--fin-canvas` is the surface THIS SLIDE paints** — `var(--bg)` by default, `--bg-inverse` on the frames that paint an inverse panel (`title`/`closing`/`divider`/`topic`), `var(--accent)` on the six accent covers (the five the splitter emits plus the shared `lat-split-cover`) in **every** mode, `var(--panel-fill)` on a `split-panel` cover carrying a category, and `var(--img-matte)`/`var(--scene-matte)` on the `image` and `scene` compositions that paint the matte — which is what keeps a finish from washing out a frame that paints its own canvas (#1656). It follows the frame **only where the frame actually keeps that canvas**, and after #2291 that is a question about `print` alone: `print` remaps the consumed tokens and `section.print` resets the surface, so a frame that loses the surface to it excludes it. `accent` / `no-spectrum` / `spectrum-<edge>` used to out-specify a frame's own rule and every arm here carried a mode-scoped group excluding them; none of the three was painting a canvas (each draws or removes a *bar* and restated the color while doing it), so they say `background-image` now and the exclusions are gone with them. The accent covers are **not** scoped to `dark` (they were until #2294): a cover paints `var(--accent)` in every mode, and the two arms differ only on print — `section.print` is bundled after the five component sheets and takes their field, while `section.lat-split-cover` is bundled after `section.print` and keeps it. Print has a **fourth** answer: `section.print[data-split-role="cover"]` de-floods any role-stamped cover to `var(--bg-inverse)`, so `--fin-canvas` mirrors it on the same stamp rather than on a frame class. `topic` differs by DOM shape AND by variant, so it takes three arms: `section.topic:not(:has(> ul.tile-track))` restates its canvas at (0,2,2), so a trackless topic holds it under everything, print included, and carries no condition at all; a topic carrying its track is back at (0,1,1) and loses it as `title` does; but `section.topic.fact` (0,2,1) restates it again and out-specifies `section.print` (0,1,1), so a **fact** slide keeps its inverse panel under print even when tracked — measured, `topic fact print` with the track is rgb(236,236,236) while the plain tracked arm was sending `--fin-canvas` to white. Selected deck-wide via the `finish:` register or per-slide via `@meta{class=finish finish-<name>}`. See `engineering/decisions/2026-06-30-finish-the-surface-layer.md`. |
+| `base.finish.css` | The `field` zone of the Finish family — 9 premium **stacked-layer** built-in finishes (`finish-atrium/meridian/strata/halo/ledger/nimbus/loom/savile/gallery`) on a per-role custom-property compositor (`--fin-wash`/`--fin-texture`/`--fin-mark`/`--fin-edge`), so layers combine by z-index instead of being either/or. `no-finish` opts a slide out. **Rich-on-screen / safe-on-export:** each preset's slot DEFAULT is the richer "dissolving" screen look (directional fades to `transparent` — alpha the browser composites cleanly), with an `--fin-*-opaque` mirror holding the PDF-clean opaque value (every full-bleed fade ends on `var(--fin-canvas)`). One guarded block flips the slots to the opaque mirror for BOTH export paths — `@media print` (CLI vector PDF) and `.lattice-exporting` (the Studio html-to-image raster tags each section before capture) — so the screen is rich while every PDF/PPTX stays opaque-clean (an alpha area-fade bakes to a gray cloud in print-to-PDF). Both faces are palette-blind (`color-mix(var(--accent)/var(--fin-canvas))`), no masks, no `url()`; only the screen face uses alpha. **`--fin-canvas` is the surface THIS SLIDE paints** — `var(--bg)` by default, `--bg-inverse` on the frames that paint an inverse panel (`title`/`closing`/`divider`/`topic`), `var(--accent)` on the six accent covers (the five the splitter emits plus the shared `lat-split-cover`) in **every** mode, `var(--panel-fill)` on a `split-panel` cover carrying a category, and `var(--img-matte)`/`var(--scene-matte)` on the `image` and `scene` compositions that paint the matte — which is what keeps a finish from washing out a frame that paints its own canvas (#1656). It follows the frame **only where the frame actually keeps that canvas**, and after #2291 that is a question about `print` alone: `print` remaps the consumed tokens and `section.print` resets the surface, so a frame that loses the surface to it excludes it. `accent` / `no-spectrum` / `spectrum-<edge>` used to out-specify a frame's own rule and every arm here carried a mode-scoped group excluding them; none of the three was painting a canvas (each draws or removes a *bar* and restated the color while doing it), so they say `background-image` now and the exclusions are gone with them. The accent covers are **not** scoped to `dark` (they were until #2294): a cover paints `var(--accent)` in every mode, and the two arms differ only on print — `section.print` is bundled after the five layout sheets and takes their field, while `section.lat-split-cover` is bundled after `section.print` and keeps it. Print has a **fourth** answer: `section.print[data-split-role="cover"]` de-floods any role-stamped cover to `var(--bg-inverse)`, so `--fin-canvas` mirrors it on the same stamp rather than on a frame class. `topic` differs by DOM shape AND by variant, so it takes three arms: `section.topic:not(:has(> ul.tile-track))` restates its canvas at (0,2,2), so a trackless topic holds it under everything, print included, and carries no condition at all; a topic carrying its track is back at (0,1,1) and loses it as `title` does; but `section.topic.fact` (0,2,1) restates it again and out-specifies `section.print` (0,1,1), so a **fact** slide keeps its inverse panel under print even when tracked — measured, `topic fact print` with the track is rgb(236,236,236) while the plain tracked arm was sending `--fin-canvas` to white. Selected deck-wide via the `finish:` register or per-slide via `@meta{class=finish finish-<name>}`. See `engineering/decisions/2026-06-30-finish-the-surface-layer.md`. |
 
 ---
 
@@ -54,7 +54,7 @@ laptop, so the two get the same layout. Nothing to author: every layout below do
 - **Which layouts.** agenda, checklist, list, list-steps, statute-stack, regulatory-update,
   authority-chain, glossary, list-tabular, inventory, premise, math (`matrix`), topic (`fact`),
   video, and the split cover's lead-in.
-- **For component CSS.** Reflow with `@container lattice (width < 34em | 23em | 17em)`, no
+- **For layout CSS.** Reflow with `@container lattice (width < 34em | 23em | 17em)`, no
   other value (a test pins the three), and lay a multi-column grid on
   `grid-template-columns: var(--fluid-cols)` with `--col-max` set: as many columns as keep 24
   characters each, never more than designed.
@@ -72,7 +72,7 @@ On the live surfaces (Studio, Playground, Present), **`chart-anima`** brings a r
 
 See `engineering/decisions/2026-09-02-frame-model-for-motion.md` (the current state of record; it carries forward §0.75 of the superseded `2026-07-19-anima-svg-first-cut-zdog.md`).
 
-## Two components on one slide — pane layouts
+## Two layouts on one slide — pane layouts
 
 **Experimental — the syntax may change.** Name the slide's layout in its `@meta` record, then write each pane
 the way you write a slide, one heading level down. The slide keeps its one eyebrow, title,
@@ -102,7 +102,7 @@ subtitle, Key Insight, below-note, header, footer and page number; only the body
 
 | A slide | A pane |
 |---|---|
-| `<!-- @meta{bar} -->` names its component | `<!-- @meta{pane=bar} -->` names its component |
+| `<!-- @meta{bar} -->` names its layout | `<!-- @meta{pane=bar} -->` names its layout |
 | `##` is its title: one sentence | `###` is its heading, set as a label (small tracked capitals) |
 | an eyebrow pill above the `##`, a subtitle pill below it | a subtitle pill below the `###`; no eyebrow (the heading is already the label) |
 | names nothing → `content` | names nothing → `content` |
@@ -111,10 +111,10 @@ subtitle, Key Insight, below-note, header, footer and page number; only the body
   ratio in `class=`, 25–75 in 5% steps (default 50/50): `@meta{columns, class=ratio-40-60}`,
   `@meta{rows, class=ratio-35-65}` (`layout=columns` is the long form). The ratio
   is a class word like any other, so it takes a dash, never a slash: `60/40` is not a valid CSS
-  class name, sets no ratio, and `lattice lint` gives the rewrite. They are components
+  class name, sets no ratio, and `lattice lint` gives the rewrite. They are layouts
   like any other (`lib/layouts/arrangement/`), of a special kind: a HOST, whose body is two other
-  components (manifest `hosts: panes`). The ratio and `no-spine` are its modifiers; other words
-  in the same `class=` (`dark`) apply to the slide as they always do. A second component named
+  layouts (manifest `hosts: panes`). The ratio and `no-spine` are its modifiers; other words
+  in the same `class=` (`dark`) apply to the slide as they always do. A second layout named
   in the host's `class=` is ignored — each pane names its own.
 - **Write the slide's heading first.** Everything before the first pane is the slide's eyebrow,
   title and subtitle. (A `##` inside a pane would start a new slide.)
@@ -136,9 +136,9 @@ subtitle, Key Insight, below-note, header, footer and page number; only the body
   **Every top-level `###` on the slide is a pane's heading.** Right under a marker, it is that
   pane's heading; anywhere else it starts a new `content` pane.
   So you can add a marker above one `###` of an outline and the other stays a pane. For a
-  heading inside a pane, use `####`. The exception is a component whose own anatomy uses `###`
+  heading inside a pane, use `####`. The exception is a layout whose own anatomy uses `###`
   (`team-profile sides`, its roster labels): a pane of it keeps every `###` it holds.
-- **A marker names the component, then its modifiers, then `no-title`:**
+- **A marker names the layout, then its modifiers, then `no-title`:**
   `<!-- @meta{pane=team-profile sides} -->`, `<!-- @meta{pane=list takeaway no-title} -->`. The
   modifiers reach the pane as a slide's `class=` would carry them.
 - **Give every pane a heading**: it says what the pane is for. It is set in the
@@ -153,23 +153,23 @@ subtitle, Key Insight, below-note, header, footer and page number; only the body
   heading from its record instead, not shown: `<!-- @meta{pane=chart, title=Revenue by line} -->`.
   `lattice lint` warns on a pane with neither (`title-missing`), with a guess from its words, so
   someone who was not in the room can tell what it holds.
-- **A pane brings only its component's content.** A `>` Key Insight or a `— ` note that closes
+- **A pane brings only its layout's content.** A `>` Key Insight or a `— ` note that closes
   a pane — the trailing run, where you write a conclusion — is the slide's, set below both panes.
   A `>` in the middle of a pane is a quotation, part of that pane's argument, and stays. Two Key
-  Insights on one slide crowd it, and `lattice lint` says so (`pane-insight`). A component that uses
+  Insights on one slide crowd it, and `lattice lint` says so (`pane-insight`). A layout that uses
   the element itself (a `quote`'s attribution, a chart's caption) keeps it, and so does a pane
   that is nothing but a quote and its `— ` attribution.
 - A **spine** marks the seam between the panes: the same accent rule, fading at both ends,
   that separates a chart from its key. It turns horizontal when the panes stack. Add
   `no-spine` to drop it (`<!-- @meta{columns, class=no-spine} -->`) — a photo pane's own edge
   usually separates it already.
-- **Which component can go in a pane, and at what share, is measured.** Each manifest's `pane`
+- **Which layout can go in a pane, and at what share, is measured.** Each manifest's `pane`
   field records the least share it reads at side by side and stacked (`dist/docs/layouts.json`
   carries it). A table needs 35% side by side, a KPI row 65%, code only stacks, and a whole-slide
   frame (a title, a divider) never goes in a pane.
 - **A pairing that does not fit is never drawn.** If both panes fit the other direction at the same
   shares, the slide re-orients (side by side becomes stacked, or the reverse). If not, it splits
-  into one slide per pane — each an ordinary slide of its component under the same title, the
+  into one slide per pane — each an ordinary slide of its layout under the same title, the
   Key Insight and note closing the last. `lattice lint` tells you which (`pane-arrange`).
 - **Each pane has a budget.** Write a pane's content tighter than a whole slide's — about half the
   words per item. At that density a `list` pane holds 6 items side by side and 4 in a stacked band,
@@ -178,13 +178,13 @@ subtitle, Key Insight, below-note, header, footer and page number; only the body
   side, a fifth of a stacked 50/50 band).
 - `lattice lint` names each problem before you render: `pane-arrange` (the slide will re-orient or
   split), `pane-overflow` (past the budget), `pane-crowd` (past the comfortable count),
-  `pane-layout` (a ratio off the grid, a third pane, fewer than two, a modifier the component does
+  `pane-layout` (a ratio off the grid, a third pane, fewer than two, a modifier the layout does
   not know, a deck-wide `class: columns`), `pane-title` (a pill above a pane title) and
   `pane-insight`. It warns and never blocks; the Studio's editor shows the same
   warnings as you type. At export, a pane that really clips is marked like any clipped slide.
 - **On a square, portrait, story or mobile deck the panes split** into one slide per pane.
-  Those sizes set type about twice as large, so two components do not share one frame there.
-  Each page repeats the slide's eyebrow, title and subtitle and renders its pane's component as
+  Those sizes set type about twice as large, so two layouts do not share one frame there.
+  Each page repeats the slide's eyebrow, title and subtitle and renders its pane's layout as
   an ordinary slide (auto-splitting as that slide would), the pane's own title and subtitle at
   the top of the page; the Key Insight and note close the last page. The slide's own
   record fields (`class=`, `footer=`, …) reach every page wherever you wrote them, and its
@@ -192,7 +192,7 @@ subtitle, Key Insight, below-note, header, footer and page number; only the body
   at 16:9 and one-per-slide on a phone.
 - **`align:` works in a pane** as on a slide: a card row or list in a pane sits at the top,
   middle or bottom, spreads or fills as the deck's `align:` or the slide's `@meta{class=align-*}`
-  says, for every component that goes in a pane and declares an `align` default (tables do not; `split-panel` and
+  says, for every layout that goes in a pane and declares an `align` default (tables do not; `split-panel` and
   `split-compare` opt out of panes; `inventory`'s cards need its `.cards` modifier, which a pane
   marker cannot carry). One setting per slide: both panes take it.
 - **A chart in a pane draws for the pane.** Its labels, ticks and key print at the size a chart
@@ -206,9 +206,9 @@ subtitle, Key Insight, below-note, header, footer and page number; only the body
 
 Known limits while it is experimental: a Mermaid diagram scales into its pane, so it draws small
 in a narrow one and nothing warns; the pane's size is modelled from measurements of the slide's
-chrome (a theme with a taller masthead can leave a chart pane a little tall). CSS written for a component reaches
-a pane of it wherever it comes from: the theme, a front-matter `style:`, an installed package, a `<style>` block in
-the deck, and the Studio's saved components and finishes. Demo: `examples/pane-layouts.md`.
+chrome (a palette with a taller masthead can leave a chart pane a little tall). CSS written for a layout reaches
+a pane of it wherever it comes from: the palette, a front-matter `style:`, an installed package, a `<style>` block in
+the deck, and the Studio's saved layouts and finishes. Demo: `examples/pane-layouts.md`.
 The authoring design: `engineering/decisions/2026-09-28-generic-pane-layouts-authoring.md`.
 The engine, the audit, the measured budgets and every open gap:
 `engineering/decisions/2026-09-25-panes-two-components-one-slide.md`.
@@ -282,10 +282,10 @@ stays a `<code>` and stays an eyebrow.
 Styling: `--font-label`, 13px (`--fs-label`), 600 weight, 0.18em
 letter-spacing, uppercase, `--text-secondary` (the AA-tuned secondary
 content tier — a `light-dark()` pair, so it resolves correctly on `.dark`
-slides and dark themes). All three dark bookend slides (title, divider,
+slides and dark palettes). All three dark bookend slides (title, divider,
 closing) override the color to `--on-bg-inverse-secondary` automatically.
 (Before the 2026-06-05 token-structure audit the eyebrow rode the
-decorative `--text-muted`, which dropped below AA in several themes —
+decorative `--text-muted`, which dropped below AA in several palettes —
 see `engineering/decisions/2026-06-05-token-structure-audit.md`. That
 token no longer drops below AA anywhere: #1715 gave it the floor its name
 always implied and moved the decoration to `--muted-mark`. And
@@ -336,7 +336,7 @@ to be italic. These are not subtitles.
 
 ### A pill on a list row
 
-A pill on a list row is written in the pills plugin's notation, `` `{…}` ``, and a component that takes one places
+A pill on a list row is written in the pills plugin's notation, `` `{…}` ``, and a layout that takes one places
 and tints it:
 
 ```markdown
@@ -345,8 +345,8 @@ and tints it:
 ```
 
 A bare trailing `` `code` `` is plain inline code in every layout. Until 2026-10 a trailing code span was promoted to
-a pill by its position (the "universal pill rule"); that rule, its `pill-tag` transformer and the per-component copies
-of its chrome are gone. `lattice lint` warns `bare-row-pill` where a component used to draw a pill from a bare span and
+a pill by its position (the "universal pill rule"); that rule, its `pill-tag` transformer and the per-layout copies
+of its chrome are gone. `lattice lint` warns `bare-row-pill` where a layout used to draw a pill from a bare span and
 names the spelling to write. A label with a comma needs quotes, `` `{"Dana Whitfield, VP Sales"}` ``.
 
 **One exception: `collage` reads the trailing span as photo hints.** On a `collage` slide a
@@ -361,8 +361,8 @@ will not wrap — it just makes a wide pill.
 
 **Pills share one structure, not one color.** Every pill draws its geometry — radius, proportional (em-based)
 padding, the body sans, weight and tracking — in the pills plugin, from the `--pill-*` tokens in `base.tokens.css`
-that only that plugin reads. A component sets color, case, tracking or size through `--lat-pill-edge`, `-bg`, `-ink`,
-`-case`, `-tracking`, `-size`, `-cap` and `-scale` (`lib/plugins/pills/pills.docs.md` § For components), never the
+that only that plugin reads. A layout sets color, case, tracking or size through `--lat-pill-edge`, `-bg`, `-ink`,
+`-case`, `-tracking`, `-size`, `-cap` and `-scale` (`lib/plugins/pills/pills.docs.md` § For layouts), never the
 pill's border, fill, padding or radius. The `checkHandRolledPills` gate holds that line: no stylesheet outside the
 plugin reads a `--pill-*` token, except two named exceptions that wait on the checks note. Elements that look like a
 pill but are not one (a state chart's transition chip, a chart status chip, a redline footnote marker, a split-page
@@ -378,7 +378,7 @@ audience should remember from a card-grid slide.
 ```markdown
 <!-- @meta{cards-grid} -->
 
-## The framework has four components.
+## The framework has four layouts.
 
 - Signal Intake
   - Every request is logged with its source.
@@ -473,7 +473,7 @@ the band, and each is declared:
   paragraph the note.
 
 Everything else promotes, **including `content`**, which means any slide that names
-no component at all, since that is what an un-classed slide resolves to (#1292).
+no layout at all, since that is what an un-classed slide resolves to (#1292).
 `stats`, `split-panel` and `split-compare` took the note on 2026-11-20: their own lede
 or verdict comes first, and promotion needs a structural block before the paragraph, so
 the lede is never taken (`engineering/decisions/2026-11-20-coda-and-marp-parity.md`).
@@ -482,7 +482,7 @@ The history of these lists — claims that protected selectors nothing emitted
 (`diagram`, `big-number`, `code`), and the ones that looked dead and were not
 (`matrix-grid`, `state-chart`) — is in
 `engineering/decisions/2026-09-01-universal-coda-registers.md`. Read
-`authoring.blocks` in `dist/docs/layouts.json` for the per-component answer
+`authoring.blocks` in `dist/docs/layouts.json` for the per-layout answer
 rather than deriving it from either list here (#1651).
 
 **On Marp, both blocks need the runtime.** The coda is built by the same kernel in
@@ -491,13 +491,13 @@ rather than deriving it from either list here (#1651).
 a CSS-drawn hairline. The kit's README, *Fidelity*, has the measurement.
 
 Both blocks land in the same place: one `.cell-coda` cell at the end of the slide,
-built before any component transform runs, docked by the section's declared outer
+built before any layout transform runs, docked by the section's declared outer
 structure and carrying one `--coda-step` of separation from the body. The cell is a
 direct child of the `<section>` — the frame peels it out of the stage wrap the same way
 it peels a running `<footer>` — so the band sits at the bottom of the slide whatever the
 body does above it, and an `align-top` / `align-middle` / `align-bottom` on the slide
 moves the body without moving the band. That is why the step above a trailing block is
-identical on every layout, and why a component whose transform wraps its body no longer
+identical on every layout, and why a layout whose transform wraps its body no longer
 loses the block.
 
 Promotion needs the paragraph to follow a **structural** block — a list, table,
@@ -529,7 +529,7 @@ These two phases are one decision, and the second does not stand without the fir
 
 The other half of the pair. `note-warn` marks the slide's callout as a warning:
 the drawn warning triangle (`--shape-warning`) beside the label, both painted in
-the theme's warn token.
+the palette's warn token.
 
 ```markdown
 <!-- @meta{list, class=note-warn} -->
@@ -545,7 +545,7 @@ the theme's warn token.
 Use it instead of typing a `⚠` in front of the sentence. The glyph is the single
 most likely character in a deck to arrive as a full-color emoji on somebody
 else's machine — ignoring the palette entirely — where the mark here is drawn
-from a mask, flips with the theme, and prints in grayscale (HARD RULE #29).
+from a mask, flips with the palette, and prints in grayscale (HARD RULE #29).
 
 Per-slide as above, or deck-wide in front matter (`class: no-note`) for a deck whose
 prose habitually ends this way. It suppresses only the promotion; nothing else about
@@ -605,10 +605,10 @@ This paragraph used to say something else, and the correction is worth keeping.
 Below-Note was **opt-out** while Annotation was **opt-in** — a hand-enumerated union
 of seventeen layouts written three times over in `lib/base/base.modifiers.css`. Two
 sets, two mechanisms, and no way for them to agree. Measured through the real
-emulator, one probe slide per component: **15 layouts got the mark and 19 that render
+emulator, one probe slide per layout: **15 layouts got the mark and 19 that render
 a below-note silently got an ordinary one instead** — body-size, accent hairline, no
 `✦` — including `content`, which is what every un-classed slide resolves to. Two of
-the seventeen names, `timeline` and `principles`, are not COMPONENTS but VARIANT classes
+the seventeen names, `timeline` and `principles`, are not LAYOUTS but VARIANT classes
 (`inventory`/`regulatory-update` timeline, `list` principles) — so `principles` was
 redundant with its own base and `timeline` was the union's only reach into an
 `inventory timeline` slide, a reach every layout now has by construction.
@@ -756,7 +756,7 @@ heading, never from bold. `lattice lint` flags a bold lead there
 ### Auto-Numbered cards — and what `1.` versus `-` means everywhere
 
 Every layout answers one question the same way: **does the marker you type mean anything here?**
-The component's manifest declares the answer (`lists`), and the engine enforces it before the
+The layout's manifest declares the answer (`lists`), and the engine enforces it before the
 layout sees the slide (`lib/core/list-contract.js`), so the docs, the render and `lattice lint` agree.
 
 | Contract | Layouts | `1.` | `-` |
@@ -808,7 +808,7 @@ A deck-wide `class:` in front matter counts like a slide's own: `class: steps` m
 There is no class that numbers a list: the `numbered` word on `list` retired (2026-11-19), and on
 `cards-grid` and `cards-stack` it is the `1.` marker, never a class. Each layout owns its own
 counter style (corner tag, header pill, "STEP 01" prefix, large accent block, circle node — see
-each component's `<name>.docs.md`).
+each layout's `<name>.docs.md`).
 
 ---
 
@@ -844,7 +844,7 @@ for you either: `**bold**` is the only emphasis, and it works in any cell.
 ### Two switches
 
 Both are custom properties, so they can be set from CSS at any level a property
-reaches — a theme's `:root`, a deck's `style:` block, a component — and the class
+reaches — a palette's `:root`, a deck's `style:` block, a layout — and the class
 is just the author-facing spelling.
 
 | `class=` word | Property | Effect |
@@ -853,8 +853,8 @@ is just the author-facing spelling.
 | `table-fill` | `--table-grow: 1` (+ `--table-valign: middle`) | The table takes the leftover stage height and its rows spread to use it, centered in their band. |
 
 They are independent, not an axis — `no-table-stripes table-fill` is a legitimate
-pair. Neither reaches a component that owns its own table. The `table`
-component is not one of those: it styles no table element, so both switches
+pair. Neither reaches a layout that owns its own table. The `table`
+layout is not one of those: it styles no table element, so both switches
 work on it, and `table-fill` is how you ask a `table` slide for the filling,
 band-reading geometry instead of its hug-and-center default.
 
@@ -873,7 +873,7 @@ That gap is why so many comparison tables were typed with a `✓`. A typed check
 not a shape we draw: the deck's type family carries no glyph for it, so the
 renderer falls back to whatever font that machine has, or to a color emoji that
 ignores the palette, or to a hollow box (HARD RULE #29). The disc is drawn from a
-mask, takes the status color from the theme, and — because each state has a
+mask, takes the status color from the palette, and — because each state has a
 DISTINCT shape, not just a distinct hue — still parses in grayscale and for a
 color-blind reader.
 
@@ -900,12 +900,12 @@ could not settle. Each draws what it draws in every other layout. Every
 :root { --table-zebra: transparent; }
 ```
 
-**Where it does NOT apply.** Base stands off wherever a component owns the
+**Where it does NOT apply.** Base stands off wherever a layout owns the
 table, and it only reaches the slide body's own top level:
 
 | Not treated | Why |
 | --- | --- |
-| `glossary` · `obligation-matrix` · `roadmap` · `matrix-grid` | the component styles its own table |
+| `glossary` · `obligation-matrix` · `roadmap` · `matrix-grid` | the layout styles its own table |
 | `math derivation` · `statute-stack lane` | same, but only under that variant — a bare `math` or `statute-stack` slide DOES get the treatment |
 | a table inside `split-panel`, `split-compare`, `compare-code` or `image` | it lands in a side frame, not the slide body's top level |
 | a table a chart transform generated | it is wrapped in a `<figure>`, and belongs to the chart |
@@ -925,7 +925,7 @@ single-column table, an index header (`#`, `No.`, `Ref`), an all-numeric first
 column, and a column of bare state markers.
 
 Overrule it either way with `with-row-label` / `no-row-label`, which also work on a
-plain table — `with-row-label` is how a table outside the component opts in. The
+plain table — `with-row-label` is how a table outside the layout opts in. The
 explicit tokens always beat the measurement, and, like every switch, `with-row-label`
 wins a slide carrying both, so one slide can bring the label back over a deck-wide
 `class: no-row-label`.
@@ -934,7 +934,7 @@ wins a slide carrying both, so one slide can bring the label back over a deck-wi
 markdown-it passes raw HTML through untouched, so its rows never reach the rule
 and there is no verdict to take. Rather than silently dropping the emphasis, a
 slide holding a raw table gets it unconditionally on the first column, which is
-what this component did before the rule existed. So a raw table always reads as
+what this layout did before the rule existed. So a raw table always reads as
 though its first column were a label, even when it holds numbers — the one case
 where writing a pipe table instead buys you a real decision. Measured caveat: on a
 Marp render of an exported bundle the browser-side pass DOES judge such a table
@@ -956,10 +956,10 @@ children into markup the text reader skips, changing what the measurement
 sees.)
 
 `checkUniversalTableGuard` fails the build if the engine's CSS deny list and the
-components that actually style a `<table>` ever disagree, in either direction and
+layouts that actually style a `<table>` ever disagree, in either direction and
 at variant granularity. **It does not read this markdown table** — it reads
-`base.elements.css` and the component manifests — so the list above is
-hand-maintained and can rot silently. Check it by eye when a component starts or
+`base.elements.css` and the layout manifests — so the list above is
+hand-maintained and can rot silently. Check it by eye when a layout starts or
 stops owning its table.
 
 A short paragraph directly after a table **is** promoted to a Below-Note (see
@@ -973,7 +973,7 @@ card: `cards-grid`, `verdict-grid`, `pricing`, `stats`, `statute-stack`,
 `decision`, `list-steps`, `compare-prose`, `team-profile`, `cards-stack
 horizontal`, `q-and-a`, `inventory cards`/`timeline`, `kpi` and `list principles`. It happens in
 a narrow pane, a narrow frame or on a phone, never on a full-width 16:9
-slide, and where a component already has a single-column form for tall decks
+slide, and where a layout already has a single-column form for tall decks
 the narrow form is that one. On a slide, a row that would overflow once it
 wraps keeps its columns. There is nothing to author.
 
@@ -1011,7 +1011,7 @@ carrying more than one). A slide's modifier reaches the tables in its panes;
 a pane marker can name its own (`<!-- @meta{pane=content no-table-reflow} -->`),
 which wins for that pane. A raw `<table>` written as HTML is not reflowed. See engineering/decisions/2026-11-03-responsive-tables.md.
 
-The components that own a table have their own narrow form, on the same
+The layouts that own a table have their own narrow form, on the same
 rules: `glossary` puts each term above its definition, `math derivation`
 puts each justification under its step, and `obligation-matrix` and the
 `statute-stack lane` take the cards. `matrix-grid` and `roadmap` keep their
@@ -1039,9 +1039,9 @@ Opt-in via a slide's `@meta{class=…}`. Compose with any layout. This section e
 ones. The full set is declared in `lib/base/base.manifest.json` and listed, group
 by group, in the generated [base modifier reference](./base.modifiers.docs.md),
 which also gives the one-line test for each kind of word: a **modifier** is in a
-group of that manifest; a **variant** is in one component's own `variants`; a few
+group of that manifest; a **variant** is in one layout's own `variants`; a few
 words such as `mirror` and `numbered` are both, accepted on any slide but acting
-only on the components that list them (the `aliases` group).
+only on the layouts that list them (the `aliases` group).
 
 ### `dark`
 
@@ -1058,7 +1058,7 @@ same layout structure works on either canvas. The dark bookend layouts
 The mirror of `dark`: forces this slide to a **light** canvas
 (`section.light { color-scheme: light }`), so the palette's `light-dark()`
 surface tokens resolve to the light side no matter what — inside a dark deck
-(`color-mode: dark`, a `-dark` theme, or a dark website mode) or not. Use it for a
+(`color-mode: dark`, a `-dark` palette, or a dark website mode) or not. Use it for a
 bright slide amid dark ones. Deck-wide color mode is the first-class `color-mode:`
 key (`light` · `dark` · `system` · `inherited` · `print`; a color word in the deck-wide
 `class:` sets nothing). A per-slide
@@ -1071,7 +1071,7 @@ coexist. Light is already the default canvas, so `light` is only meaningful as a
 ```
 
 > **Universal:** `claim-quiet` / `claim-hero` let content claim the stage on
-> **every** component (the `claim` concept, 2026-07-03 decision); `claim-bleed`
+> **every** layout (the `claim` concept, 2026-07-03 decision); `claim-bleed`
 > is a semi-universal opt-out (prose-dense layouts exclude it). A chart at
 > `claim-hero` additionally gets a chart-family full-bleed caption band — the
 > treatment that the retired chart-only `cover` modifier used to provide.
@@ -1165,7 +1165,7 @@ does not need to be told which deck it is in. The page number is deliberately
 untouched — it sits bottom-right, nowhere near the mark.
 
 One consequence worth knowing before you reach for it: **a numbered divider
-cannot carry a `footer=` caption.** The component galleries label each variant
+cannot carry a `footer=` caption.** The layout galleries label each variant
 in the footer, so the two numbered slides in the baseline gallery are labelled
 by their eyebrow instead. If a slide needs a visible footer, it cannot also be
 `numbered`.
@@ -1234,7 +1234,7 @@ without enumeration; and label pills/badges ride the `--pill-font` seam.
 What stays monospace is a closed, gated list: real inline `code` and `pre`,
 math notation, error surfaces that quote your own source back at you, the
 engine's authoring-diagnostic tabs, and the wifi password (which has to be
-transcribable without ambiguity). A component may not simply *reach for*
+transcribable without ambiguity). A layout may not simply *reach for*
 `--font-mono` — `checkLabelVoiceFont` (`tools/check-ownership.js`) holds it to
 that allowlist, because the wrong choice is invisible on every other theme:
 `--font-label` **defaults to** `var(--font-mono)`, so the two render
@@ -1247,10 +1247,10 @@ path (`engineering/mermaid.md` §5.3), not something the finish can reach from
 CSS.
 
 It is the **`drawing:` axis** — the deck's rendering *mode* (its typographic
-hand), a sibling of the `finish:` backdrop within the Function · Form · Substance
-· Finish model: it changes type and box geometry, never color. Every stroke
+hand), a sibling of the `finish:` within the Theme decision of the Purpose · Layout
+· Content · Theme model: it changes type and box geometry, never color. Every stroke
 resolves through a palette token, so the style is **palette-blind** — pair it
-with any theme and that theme colors it. The curated `carta` paper-and-ink
+with any palette and that palette colors it. The curated `carta` paper-and-ink
 palette is the blessed pairing.
 
 ```yaml
@@ -1381,7 +1381,7 @@ the diagram but not the labels inside it. Full contract:
 
 Page-number pair. Front matter `pagination:` numbers the deck and is on unless it
 says `false`. `no-pagination` hides one slide's number; `with-pagination` shows
-it, even on a component that opts out. A component opts its slides out in its
+it, even on a layout that opts out. A layout opts its slides out in its
 manifest with `"chrome": { "pagination": false }` (title, divider, topic and
 closing do), so an anchor needs no token. The title also drops the running header
 (`"chrome": { "header": false }`, stamped as `no-header`; `with-header` brings it
@@ -1465,12 +1465,12 @@ boardroom-ready styles, switchable per slide (`@meta{checklist,
 class=checks-outline}`) or per deck (`class: checks-bold`). The marks and
 status colors never change — only the disc presentation. A finding's disc is the
 deck's status fill (`--pass-mark` … or their `-vivid` twins, by `color-intensity:`),
-its rail and label the slide ink (`--pass` …), and its row the theme's `--pass-bg` …
+its rail and label the slide ink (`--pass` …), and its row the palette's `--pass-bg` …
 (`engineering/decisions/2026-10-24-status-is-one-system.md`):
 
 | Variant | Disc treatment |
 |---|---|
-| *(default)* | the deck's status fill, its mark in the status's own ink (`--on-X-mark`), a hairline rim in the status's edge (`--X-edge`; the slide ink on a theme that curates no triplet); at risk and blocked wear the signal ring. The same mark a gantt bar draws. |
+| *(default)* | the deck's status fill, its mark in the status's own ink (`--on-X-mark`), a hairline rim in the status's edge (`--X-edge`; the slide ink on a palette that curates no triplet); at risk and blocked wear the signal ring. The same mark a gantt bar draws. |
 | `checks-ringed` | the same, with a heavier 1.6px rim taken halfway to black. |
 | `checks-knockout` | the same as the default; kept so a deck that names it can reset an inherited variant. |
 | `checks-bold` | larger disc + heavier marks, the hairline ink rim kept. Reads across a room. |
@@ -1484,7 +1484,7 @@ scope; the leaf disc mixes the actual colors from `--state-color` +
 hollow rings ignore the fill knob in every variant, and `[?]` paints its `?` in
 the ring's own ink — a knockout mark would vanish on an empty disc.
 
-**Theme tokens:** `--pass`, `--warn`, `--fail` (disc fill + ring + left
+**Palette tokens:** `--pass`, `--warn`, `--fail` (disc fill + ring + left
 bar) and `--muted-mark` — which carries the `[?]` and `[ ]` rings and the `[/]`
 mark, because each is a SHAPE and so takes the 3:1 graphical tier rather than a
 text one. The skipped mark read `--text-muted` until #1715 split that token's two
@@ -1497,7 +1497,7 @@ apart by shape, not color: the open ring is empty, the unknown ring carries a
 *shapes* are the shared masks `--mark-check` / `--mark-dash` / `--mark-x` /
 `--mark-question` / `--mark-slash` (each with a `-bold` sibling for
 `checks-bold`); the open `[ ]` uses no mask — it's a hollow ring. The knockout
-mark uses `--bg` (the canvas), so it adapts to light/dark and to each theme. All
+mark uses `--bg` (the canvas), so it adapts to light/dark and to each palette. All
 foreground tokens meet WCAG AA on body backgrounds. The `.heat` modifier remaps
 `--state-color` to the load/risk axis and the discs follow; it leaves the two
 hollow rings neutral.
@@ -1680,7 +1680,7 @@ src="…">` as the first child of each selected `<section>` — same
 shape Marp uses for `<header>` and `<footer>`. CSS desaturates the
 img to a faint grayscale watermark via `filter: grayscale(1)`,
 inverting the brightness on a DARK CANVAS so the mark stays legible on
-every theme without per-author light/dark variants. Works on SVG, PNG,
+every palette without per-author light/dark variants. Works on SVG, PNG,
 and JPEG.
 
 The flip is a token the canvas sets, not a list of layouts. `img.deck-logo`
@@ -1692,25 +1692,25 @@ gives the token back, because paper is a light ground. This used to name
 the canvas only while those layouts are always dark. They are not:
 `divider light` replaces the canvas and the print band remaps it, and on
 both the mark rendered light-gray on a light ground and disappeared (#2149).
-A theme retunes the flip with `:root { --deck-logo-filter-inverse: … }`.
+A palette retunes the flip with `:root { --deck-logo-filter-inverse: … }`.
 
-**A dark THEME is a canvas too, and no class carries it.** A `-dark` theme's
+**A dark THEME is a canvas too, and no class carries it.** A `-dark` palette's
 whole content is `color-scheme: dark` at the root — it never touches a slide
 class, so every class-keyed rule above is blind to it, and the mark rendered at
 the canvas's own lightness: not an error, not missing, just a slide that looks
 as though it has no logo (#2156). `section[data-theme$="-dark"]` reaches it on
-the theme's own name, declared ABOVE the per-slide rules so `light`,
+the palette's own name, declared ABOVE the per-slide rules so `light`,
 `color-light` and `print` still win — a slide pinned light inside a dark deck
 takes the light mark. The suffix is a convention, and
-`test/unit/theme/dark-theme-logo-token.test.js` holds it: all 14 themes with
+`test/unit/theme/dark-theme-logo-token.test.js` holds it: all 14 palettes with
 `role: variant-dark` are named `*-dark`, and nothing else is.
 
 **That gate reaches SHIPPED manifests only, and one surface is outside it.**
-The docs Studio registers a Foundry theme under whatever full name the user
+The docs Studio registers a Foundry palette under whatever full name the user
 gave it (`docs/src/lib/deck-theme.ts`), and that name may legitimately end in
 `-dark` without the palette being dark — or be a genuinely dark palette named
 without the suffix. Either way the mark is derived from the name rather than
-from the ground, and no gate can see it, because the theme does not exist until
+from the ground, and no gate can see it, because the palette does not exist until
 someone makes one. The equality above is a property of `palettes/`, not of the
 selector. Reading the declared ROLE instead of the name would close it, and
 `checkThemeOwnership` is what currently prevents that: a `variant-dark` wrapper
@@ -1732,7 +1732,7 @@ on a white ground, 1.00:1.
 One canvas is genuinely unanswerable, and one is not:
 
 - `color-mode: inherited` takes its scheme from the deck root, which on a `-dark`
-  theme is that theme. Knowable, so it gets the flip.
+  palette is that palette. Knowable, so it gets the flip.
 - `color-mode: system` defers to the reader's OS. A PDF rendered headless resolves
   light; the exported player resolves dark. No single treatment is right on both,
   so it keeps the light-canvas mark and is wrong on a dark OS.
@@ -1804,8 +1804,8 @@ them, so a logo with a transparent background stays transparent. Add the `plate`
 
 A pill is `` `{LABEL}` `` in single-backtick inline code, drawn by the **pills plugin** — an embedded plugin, so it
 loads on every render and has no off switch. The whole contract (shapes, the twelve color slots, sizes, quoting, what
-stays literal, icons, where a pill can go, the Studio editor, and the interface a component uses to tint or size one)
-lives with the plugin: [`lib/plugins/pills/pills.docs.md`](../plugins/pills/pills.docs.md). A component that wants a
+stays literal, icons, where a pill can go, the Studio editor, and the interface a layout uses to tint or size one)
+lives with the plugin: [`lib/plugins/pills/pills.docs.md`](../plugins/pills/pills.docs.md). A layout that wants a
 pill has its author write one; it never paints its own.
 
 **Turning the grammar off:** `inline-code: literal` in front matter makes every
@@ -1873,9 +1873,9 @@ conflict.
 ### The three spellings of `class:`
 
 They look interchangeable and are not. Which one you reach for decides whether a
-slide can override it, and whether it may name a component at all.
+slide can override it, and whether it may name a layout at all.
 
-| Spelling | Scope | A slide's own `class=` | May name a component |
+| Spelling | Scope | A slide's own `class=` | May name a layout |
 |---|---|---|---|
 | `class:` in **front matter** | the whole deck | **composes** — the deck's tokens are appended to the slide's | **no** |
 | `<!-- @meta{class=…, carry} -->` **mid-deck** | from that slide to the end, or the next one | **replaces** it for that slide | yes (`@meta{kpi, carry}`) |
@@ -1886,9 +1886,9 @@ lint error, and `lattice migrate meta` rewrites them as the records above.
 
 The front-matter register is appended to **every** slide, including one that
 names its own layout — that is what makes `class: no-note` or `class: safe`
-useful. It is also why it may not name a component: `class: kpi` plus a slide's
+useful. It is also why it may not name a layout: `class: kpi` plus a slide's
 own `cards-grid` layout would leave two layouts on one section, with CSS source
-order picking the winner. A component name there is **ignored**, and the deck
+order picking the winner. A layout name there is **ignored**, and the deck
 linter says so (`deck-wide-layout`). Name the layout per slide, or once for a
 run of them:
 
@@ -1931,16 +1931,16 @@ measurements.
 
 **Mentioning a tag is not writing one.** Backtick a tag you are talking ABOUT —
 `` `<ins>` `` — or the engine renders it as a live element and the word
-disappears from your sentence. This is a mistake the component's own docs made.
+disappears from your sentence. This is a mistake the layout's own docs made.
 
 The distinction is never carried by color alone: `<ins>` is underlined and
 `<del>` struck through, in addition to their hues, so both read without color
 perception and both survive a grayscale print.
 
-## Accessibility — color-vision-deficiency themes (`a11y-*`)
+## Accessibility — color-vision-deficiency palettes (`a11y-*`)
 
 Color-vision-deficiency (CVD) accommodation is delivered as four **first-class
-themes** — pick one exactly like any theme:
+palettes** — pick one exactly like any theme:
 
 ```yaml
 ---
@@ -1948,22 +1948,22 @@ palette: a11y-deuteranopia   # or a11y-protanopia | a11y-tritanopia | a11y-achro
 ---
 ```
 
-They're selectable in the Drawing Board theme picker too (grouped under
+They're selectable in the Drawing Board palette picker too (grouped under
 **Accessibility**). There is no separate accessibility axis, `accessibility:`
 directive, or override resolver — an accessibility need is met by **choosing the
-theme**.
+palette**.
 
 The four follow the light/dark toggle like any theme: the light side is the
 original palette, value for value, and the dark side flips the grayscale ramp the
 way onyx's does (deep-gray chips under pale marks), with the status trio paired
 and CVD-tuned on both canvases. They share `palettes/a11y-base/a11y-base.css` (the
-texture wiring + grayscale categorical ramp); each theme file adds only its **status trio**
+texture wiring + grayscale categorical ramp); each palette file adds only its **status trio**
 (`pass`/`warn`/`fail`, moved off that deficiency's confusion axis). The texture
 `<pattern>` `<defs>` the fills reference are emitted by the engine on every
 render (`lib/core/accessibility-textures.js`).
 
 Because color alone distinguishes only ~1–2 categories under dichromacy, the
-themes do **not** rely on recolouring. They pair the CVD-tuned **status colors**
+palettes do **not** rely on recolouring. They pair the CVD-tuned **status colors**
 with three redundant, non-color channels that carry meaning when color collapses:
 
 - **Status glyphs** — `✓` / `!` / `✗` prefix the status-pill vocabulary.
@@ -2021,5 +2021,5 @@ always removed): `engineering/decisions/2026-10-12-library-media-assets.md` § E
   semi-universal, layout-specific) and the rules manifests follow.
 - `lib/shared/shared.docs.md` — the semi-universal modifiers
   (`compact`, `loose`, `accent`) that compose with most layouts.
-- `lib/layouts/<name>/<name>.docs.md` — per-component contracts
+- `lib/layouts/<name>/<name>.docs.md` — per-layout contracts
   including layout-specific variants.

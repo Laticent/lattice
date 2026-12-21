@@ -1,10 +1,10 @@
 import { CHROME, expect, expectNotice, gotoStudio, noNotice, test } from './studio-fixture';
 
-// THEME AND COMPONENT AI NAME THE REAL MODEL ERROR.
+// THEME AND LAYOUT AI NAME THE REAL MODEL ERROR.
 //
 // The adapter used to floor every failed request into an empty reply, so a 402 (the
 // account is out of credits) reached the theme faculty as "the model returned no usable
-// palette" and the component faculty as "no usable component". The author was told
+// palette" and the layout faculty as "no usable component". The author was told
 // nothing they could act on. Both faculties now opt in to `surfaceErrors` and route the
 // failure through the chat's `describeModelError` (`model-error.ts`).
 //
@@ -36,7 +36,7 @@ async function openFoundry(page: Page, tab: 'Theme' | 'Layout') {
 	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
 	await page.getByRole('menuitem', { name: /Foundry/ }).click();
 	// Theme is Foundry's default tab; a bare "Theme" button also names the topbar theme
-	// picker, so only the Component tab is clicked.
+	// picker, so only the Layout tab is clicked.
 	if (tab === 'Layout') await page.getByRole('button', { name: tab, exact: true }).click();
 }
 

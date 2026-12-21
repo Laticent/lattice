@@ -1,6 +1,6 @@
 # lib/adaptive — box families (structural breakpoints)
 
-The single source of truth for the four "box families" a component reflows
+The single source of truth for the four "box families" a layout reflows
 across as the deck's shape changes: `wide` · `square` · `tall` · `strip`.
 
 - `families.js` — `FAMILIES` and their aspect boundaries, plus `familyFor()`,
@@ -14,7 +14,7 @@ rather than importing this module), `lib/runtime/index.js` (bundled into
 
 **One classifier, one measurement.** `familyFor()` runs in JS over the DECK
 geometry, and both render paths stamp the verdict on the `<section>` as
-`data-family`. Component CSS selects that stamp — it never measures anything:
+`data-family`. Layout CSS selects that stamp — it never measures anything:
 
 ```css
 section.foo:where([data-family="tall"], [data-family="strip"]) > .cell-stage { … }

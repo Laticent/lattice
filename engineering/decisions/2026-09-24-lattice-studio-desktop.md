@@ -109,7 +109,7 @@ a second, private seam is the one the next port misses.
 | **Present audience window** | `window.open` + `getScreenDetails` (Chromium only) | A second native window placed with Tauri's monitor API | Planned |
 | **Print** | `iframe.print()` for every layout | Same: 1-up, 2-up, 4-up and Notes all print an HTML document through the hidden print frame | **Shipped here** |
 | **Vector print / PDF** | `iframe.print()` | Native print. `print_to_pdf` exists only in WebView2 | Planned |
-| **Light/dark** | `prefers-color-scheme` | Same query; confirm WebKitGTK follows the GTK theme on a real desktop | To verify |
+| **Light/dark** | `prefers-color-scheme` | Same query; confirm WebKitGTK follows the GTK palette on a real desktop | To verify |
 
 **Every seam is callable from any same-origin frame, so a seam that RETURNS a secret needs
 a caller check.** Tauri injects its IPC bridge into the main frame only, but the Studio's
@@ -162,7 +162,7 @@ was then booted from `/usr/bin/lattice-studio` to confirm the package itself run
 - The Studio boots from the bundled build and draws the editor, the live preview and the
   filmstrip.
 - **Share → Markdown** opens GTK's native save dialog with the suggested name and an MD
-  filter. The file lands on disk: 12,393 bytes, with the theme embedded.
+  filter. The file lands on disk: 12,393 bytes, with the palette embedded.
 - **Share → PDF → Download PDF** rasterizes all seven slides inside WebKitGTK. The dialog
   appears about 2 seconds after the click, and the saved PDF has 7 pages at 1706×960pt.
   All seven pages were rasterized and checked by eye: fonts, palette, cards and the
@@ -230,7 +230,7 @@ The owner installed the build of `9aed22c8` on Windows 11 Home (build 26200, Web
    so the mouse back button and touch gestures walk back to OpenRouter.
 3. **Print behaved like Download PDF.** For 2-up, 4-up and Notes, Print builds the PDF and
    opens it in a new window; the app opens no new windows, so the fallback saves it.
-4. **An imported Markdown file brought its own style.** Share > Markdown embeds the theme's
+4. **An imported Markdown file brought its own style.** Share > Markdown embeds the palette's
    CSS (2026-06-11), so on import that block overrides the front matter. This predates the
    desktop app.
 

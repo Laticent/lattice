@@ -55,7 +55,7 @@ A slide's look is a stack of independent choices, and each has one home:
 | **Hand** | clean or hand-drawn | `drawing:` `clean` · `sketch` · `sketch-headings` |
 | **Room** | how big type renders | `venue:` `laptop` · `huddle` · `conference` · `hall` |
 | **Details** | heading rule, kicker, alignment, card lift, corners | `heading-rule:` · `eyebrow:` · `headline-align:` · `card-lift:` · `slide-corners:` |
-| **Layout** | the slide's shape | the component in `<!-- @meta{layout=name} -->` |
+| **Layout** | the slide's shape | the layout in `<!-- @meta{layout=name} -->` |
 | **Slide exceptions** | one slide differs | modifiers in that slide's `@meta{class=…}` |
 
 They compose: `palette: cuoio` + `color-mode: dark` + `finish: atrium` +
@@ -115,7 +115,7 @@ for that slide.
    - Overall feel → `theme:`, then override single registers if one is wrong.
    - Atmosphere → `finish:`. Leave it at `none` unless the deck earns it; see
      the `finish` skill for what each one is for.
-   - Room size → `venue:`. Each component's docs (`lattice layouts docs <name>`)
+   - Room size → `venue:`. Each layout's docs (`lattice layouts docs <name>`)
      say how many items it holds per venue.
 
 3. **Then the exceptions.** Only for a slide that must differ: `light` / `dark`,
@@ -124,7 +124,7 @@ for that slide.
 
 4. **Swap a layout only when the content's shape calls for it.** Count the
    items, match the shape (parallel set, sequence, two options, one number) to a
-   component in `lattice layouts`, and read that component's docs with
+   layout in `lattice layouts`, and read that layout's docs with
    `lattice layouts docs <name>` (HARD RULE #6). Then re-pour the same words
    into the new skeleton — no word added, none dropped. If it does not fit, that is a split
    (the `edit-deck` skill), not a restyle.
@@ -278,7 +278,7 @@ We recommend a monthly cap before renewals open in March.
   theme closest to the goal and override one or two keys, or drop the theme.
 - A swap from `cards-grid` to `split-compare` on a slide with three options.
   `split-compare` takes exactly two. Fix: pick by item count, read the
-  component's capacity first.
+  layout's capacity first.
 - `venue: hall` on a deck of five-bullet slides. Every slide now clips. Fix:
   split the slides first, or pick the venue that matches the real room.
 
@@ -291,7 +291,7 @@ We recommend a monthly cap before renewals open in March.
       exceptions.
 - [ ] No register is set twice (once by a theme, once by hand) unless the
       override is the point.
-- [ ] Any layout swap: the new component's docs (`lattice layouts docs <name>`)
+- [ ] Any layout swap: the new layout's docs (`lattice layouts docs <name>`)
       read, item count within its `capacity`, every word kept.
 - [ ] `lattice lint <file>`: no errors or warnings.
 - [ ] Rendered and looked at; in both color modes if color changed.
@@ -309,13 +309,13 @@ We recommend a monthly cap before renewals open in March.
    `color-mode:` to change the deck everywhere it renders.
 4. **Setting color in the deck-wide `class:`.** `class: dark` does nothing; the
    deck's color is `color-mode:`. A slide's own `@meta{class=dark}` still works.
-5. **Treating a layout swap as free.** A different component has different
+5. **Treating a layout swap as free.** A different layout has different
    slots. Read its docs (`lattice layouts docs <name>`) and re-pour the words into its skeleton.
 6. **Adding a finish to fix a weak slide.** A backdrop never rescues a slide
    that has no claim. Fix the content with the `edit-deck` skill first.
 7. **Raising the type size to fill space.** `scale-*` and `venue:` exist for
    the room, not for a sparse slide.
-8. **Editing a theme's CSS to restyle one deck.** Pick a different `palette:`, or
+8. **Editing a palette's CSS to restyle one deck.** Pick a different `palette:`, or
    build a palette with the `palette` skill. Never hand-edit `dist/`.
 
 ---
@@ -332,6 +332,6 @@ We recommend a monthly cap before renewals open in March.
 - `engineering/decisions/2026-09-26-deck-presets-and-settings-tiers.md` — why
   themes work the way they do.
 <!-- /repo-only -->
-- `lattice layouts` — choosing a component for a layout swap.
+- `lattice layouts` — choosing a layout for a layout swap.
 - The `finish` and `palette` skills — creating a new backdrop
   or palette.

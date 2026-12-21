@@ -4,7 +4,7 @@
 // not a label: a deck says `palette: midnight` in its front matter, `<!-- _class:
 // finish-velvet -->` on a slide, `<!-- _class: scorecard -->` for a component. Rename
 // the asset and every one of those references points at something that no longer
-// exists — the deck renders unstyled, the linter reports an unknown component, and
+// exists — the deck renders unstyled, the linter reports an unknown layout, and
 // for a theme it is worse than that: the Studio remembers the active palette by name
 // too, so the shell finds a dead pointer and heals it by resetting to the default.
 // The author sees their theme silently vanish from a deck they did not touch.

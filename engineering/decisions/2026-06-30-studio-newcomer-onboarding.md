@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: A non-technical newcomer opening the Studio faces ~35–40 affordances cold and, worse, a deck they didn't author and don't know how to change. This ships the newcomer half of the "simplified Studio" work (the other half, the transient Focus posture for power users, is 2026-06-30-studio-focus-mode.md / PR #622). The newcomer default is a crafted intro-to-Lattice starter deck — brief, one distinct component per slide, a genuine 10/10 boardroom deck that teaches the system by being read — plus a reduced-density shell (side panels start closed, a one-time welcome cue) and contextual reveal (the AI Coach opens on the first edit), with a persisted `onboarded` flag so it's strictly one-time. Two latent Studio bugs were fixed on the path: the desktop grid collapsed the editor to 0px whenever the Architect was closed (column count didn't match rendered children), and inline validation used a stale hardcoded 11-name list instead of the real 53-component catalog it was already handed (so valid components were false-flagged).
+summary: A non-technical newcomer opening the Studio faces ~35–40 affordances cold and, worse, a deck they didn't author and don't know how to change. This ships the newcomer half of the "simplified Studio" work (the other half, the transient Focus posture for power users, is 2026-06-30-studio-focus-mode.md / PR #622). The newcomer default is a crafted intro-to-Lattice starter deck — brief, one distinct layout per slide, a genuine 10/10 boardroom deck that teaches the system by being read — plus a reduced-density shell (side panels start closed, a one-time welcome cue) and contextual reveal (the AI Coach opens on the first edit), with a persisted `onboarded` flag so it's strictly one-time. Two latent Studio bugs were fixed on the path: the desktop grid collapsed the editor to 0px whenever the Architect was closed (column count didn't match rendered children), and inline validation used a stale hardcoded 11-name list instead of the real 53-component catalog it was already handed (so valid layouts were false-flagged).
 ---
 
 # Studio newcomer onboarding — a starter deck that is the pitch
@@ -33,7 +33,7 @@ gallery, and a pre-loaded starter deck:
   they understand anything.
 - **The winning move is a crafted starter deck** — but only if it's genuinely
   valuable: brief, a different killer layout per slide, demonstrating the key
-  components, a 10/10 boardroom deck in its own right. The newcomer learns Lattice
+  layouts, a 10/10 boardroom deck in its own right. The newcomer learns Lattice
   *by reading a beautiful deck about Lattice*, then edits it or starts fresh. That
   earns the deck's place and kills the "whose generic deck is this?" problem.
 
@@ -41,10 +41,10 @@ So the newcomer default is:
 
 1. **The intro deck** (`welcome`, `DECKS[0]`) — 7 slides, self-demonstrating:
    `title` (cover) → `big-number` (the thesis: *0 boxes to drag*) → `stats`
-   (proof: 53 components · 14 themes · 4 formats · 1 source file) → `cards-grid`
+   (proof: 53 layouts · 14 palettes · 4 formats · 1 source file) → `cards-grid`
    (the four moves) → `split-compare` (why it's different) → `list-steps timeline`
    (how it flows) → `closing` (the on-ramp: *edit any slide, or start a new deck*).
-   Seven distinct components across six buckets. It scores a clean **10.0/10
+   Seven distinct layouts across six buckets. It scores a clean **10.0/10
    board-ready** in the Coach. (`list-steps`, not a mermaid `diagram`, for the flow
    slide — the Studio preview runs `mermaid={false}`, so a diagram would render
    empty.)
@@ -63,7 +63,7 @@ So the newcomer default is:
 ## Why this shape
 
 - **The deck does the teaching.** A model deck is worth more than a tour: it shows
-  the boardroom bar, demonstrates the component vocabulary, and is immediately
+  the boardroom bar, demonstrates the layout vocabulary, and is immediately
   editable. The closing slide *is* the call to action.
 - **Reduced density, not a separate "Lite" app.** A fork doubles maintenance and
   drops a cliff on the user exactly as they gain confidence. One Studio they grow
@@ -87,7 +87,7 @@ improvements:
   track when closed). This also fixes the bug for anyone who manually closes the
   Architect.
 - **Inline validation used a stale 11-name list.** `KNOWN` hardcoded 11 of the 53
-  components, so valid components (`split-compare`, `list-steps`, and ~40 others)
+  layouts, so valid layouts (`split-compare`, `list-steps`, and ~40 others)
   were false-flagged as "unknown" on a perfectly good deck — including the welcome
   deck. The Studio already receives the full catalog (`components` prop, from
   `dist/docs/layouts.json`); the known set now derives from it, with `KNOWN` kept

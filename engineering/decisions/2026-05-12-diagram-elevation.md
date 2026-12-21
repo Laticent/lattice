@@ -108,7 +108,7 @@ In one sentence: *the band coloring stops at one level of nesting.*
 - **Already half-implemented.** Kanban + the
   `section.timeline-list .timeline-spine` (vertical timeline) both
   already follow it. The rule is a formalization, not an invention.
-- **Doesn't touch the palette.** No new tokens, no theme work.
+- **Doesn't touch the palette.** No new tokens, no palette work.
 
 ## Audit checklist
 

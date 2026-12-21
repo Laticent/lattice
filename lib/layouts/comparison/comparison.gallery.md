@@ -2,7 +2,7 @@
 
 # comparison
 
-`8 components`
+`8 layouts`
 
 Comparison — how two or more options differ.
 

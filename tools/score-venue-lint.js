@@ -30,13 +30,13 @@
  *
  * With no deck it scores the default corpus: test/integration/baseline-decks/gallery.md and the
  * three example talks the follow-up scored (bloom-engineering-journey, seven-steps-problem-to-code,
- * kaizen-craftsmanship). `--detail` prints each wrong slide with its component.
+ * kaizen-craftsmanship). `--detail` prints each wrong slide with its layout.
  *
  * SWEEP — what a lint change does to every committed deck:
  *
  *   node tools/score-venue-lint.js --sweep <base-ref> [--fresh] [--json]
  *
- * Lints every committed example, component gallery and baseline deck (`git ls-files`) at its own
+ * Lints every committed example, layout gallery and baseline deck (`git ls-files`) at its own
  * size and at huddle, conference and hall, on this tree and on <base-ref> (checked out as a git
  * worktree in the cache, with this checkout's node_modules linked in), and lists every slide whose
  * `capacity-scale` verdict changed. A change at a deck's own size is printed as it is: that is the
@@ -123,7 +123,7 @@ function score(deck, venue, vocab, fresh) {
   };
 }
 
-/** The decks a sweep lints: every committed example, component gallery and baseline deck. */
+/** The decks a sweep lints: every committed example, layout gallery and baseline deck. */
 function sweepDecks() {
   const r = spawnSync('git', ['ls-files', 'examples/*.md', 'lib/layouts/*/*/*.gallery.md', 'lib/plugins/*/kinds/*/*.gallery.md', 'test/integration/baseline-decks/*.md'], { cwd: ROOT, encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`git ls-files failed: ${r.stderr}`);

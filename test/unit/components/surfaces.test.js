@@ -1,4 +1,4 @@
-// lib/layouts/surfaces.js — which parts of a slide each component has. The
+// lib/layouts/surfaces.js — which parts of a slide each layout has. The
 // `_class:` completion offers a modifier only where the surface it acts on exists.
 // See engineering/decisions/2026-09-24-positional-class-completion.md.
 const { test } = require('node:test');
@@ -14,7 +14,7 @@ const surfacesOf = (name, hosts) => {
   return layoutSurfaces(m, { dir: layoutDir(m), hosts });
 };
 
-test('every component has the slide surface, and only known surfaces', () => {
+test('every layout has the slide surface, and only known surfaces', () => {
   for (const name of byName.keys()) {
     const s = surfacesOf(name);
     assert.ok(s.includes('slide'), name);
@@ -22,14 +22,14 @@ test('every component has the slide surface, and only known surfaces', () => {
   }
 });
 
-test('a component with no heading slot has no heading surface', () => {
+test('a layout with no heading slot has no heading surface', () => {
   assert.ok(!surfacesOf('big-number').includes('heading'));
   assert.ok(!surfacesOf('quote').includes('heading'));
   assert.ok(surfacesOf('content').includes('heading'));
 });
 
 test('card surfaces come from the facts the CSS and resolvers actually read', () => {
-  // `card-row` is retired: the align words act on every slide, so no component derives it (#3876).
+  // `card-row` is retired: the align words act on every slide, so no layout derives it (#3876).
   assert.ok(!surfacesOf('cards-grid').includes('card-row'));
   assert.ok(!surfacesOf('content').includes('card-row'));
   assert.ok(surfacesOf('kpi').includes('card-surface'), 'kpi.styles.css reads --elevation-card');
@@ -38,7 +38,7 @@ test('card surfaces come from the facts the CSS and resolvers actually read', ()
   assert.ok(!surfacesOf('kpi').includes('card-rail'));
 });
 
-test('chart motion is offered only where the component draws data marks', () => {
+test('chart motion is offered only where the layout draws data marks', () => {
   assert.ok(surfacesOf('bar').includes('chart-marks'));
   assert.ok(surfacesOf('scene').includes('chart-marks'), 'scene hosts motion through data-scene-spec');
   assert.ok(!surfacesOf('kanban').includes('chart-marks'));

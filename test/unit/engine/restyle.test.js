@@ -25,7 +25,7 @@ const skip = !LAYOUT || !PALETTE ? 'dist is not built' : false;
 const SMALL = ':root{--x:1}section{color:red}';
 const DECK = '---\npalette: indaco\n---\n\n# One\n\n---\n\n<!-- _class: cols-2 -->\n\n## Two\n\n- a\n- b\n';
 const PANES = '---\npalette: indaco\n---\n\n<!-- _class: panes -->\n\n## Panes\n\n<lat-pane>\n\nleft\n\n</lat-pane>\n\n<lat-pane>\n\nright\n\n</lat-pane>\n';
-// Panes holding components (a table, a list), as test/unit/core/pane-preview-sheet.test.js writes them: the deck the
+// Panes holding layouts (a table, a list), as test/unit/core/pane-preview-sheet.test.js writes them: the deck the
 // stable pane sheet widens for.
 const LAYOUT_PANES = ['---', 'palette: indaco', '---', '', '<!-- @meta{layout=columns} -->', '', '## Two panes', '', '<!-- @meta{pane=table} -->', '', '| A | B |', '|---|---|', '| 1 | 2 |', '', '<!-- @meta{pane=list} -->', '', '- One', '- Two', ''].join('\n');
 

@@ -15,7 +15,7 @@ terms:
 `Key insight · Below-note · One cell`
 
 The two blocks an author can add to almost any slide now have a host — and the
-host decides how they dock, so a component never has to.
+host decides how they dock, so a layout never has to.
 
 ---
 
@@ -83,7 +83,7 @@ function harvest(section) {
 
 ## Three structures cover every layout.
 
-Each takes the band in its own way, and none names a component.
+Each takes the band in its own way, and none names a layout.
 
 1. Column `57 layouts`
    - The band is simply the last child, so nothing is declared.
@@ -92,7 +92,7 @@ Each takes the band in its own way, and none names a component.
 3. Grid `1 layout`
    - The band spans every track in an implicit final row.
 
-> Key insight: measured, not assumed — so the CSS has three arms and names no component.
+> Key insight: measured, not assumed — so the CSS has three arms and names no layout.
 
 ---
 

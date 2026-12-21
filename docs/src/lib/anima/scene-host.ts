@@ -29,7 +29,7 @@ export interface SceneHost {
    *  whose section survived the render keeps running (no restart on a keystroke); a section
    *  that left the DOM (or lost its spec) is disposed; a newly-appeared scene is mounted. */
   rebind(): void;
-  /** Tear down all mounted scenes (component unmount). */
+  /** Tear down all mounted scenes (layout unmount). */
   destroy(): void;
 }
 

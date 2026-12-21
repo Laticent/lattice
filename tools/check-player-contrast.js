@@ -56,7 +56,7 @@
  *   node tools/check-player-contrast.js examples/a11y.md      # one deck, full verdict
  *   node tools/check-player-contrast.js --concurrency auto --json out.json <galleries...>
  *   node tools/check-player-contrast.js already-exported-player.html
- *   npm run contrast:player                                   # the 75 component galleries, vs the baseline
+ *   npm run contrast:player                                   # the 75 layout galleries, vs the baseline
  *   npm run contrast:player:bless                             # re-record the baseline (ratchet-only)
  *   npm run contrast:player:bless -- --allow-loosen           # …and accept a WORSE ratio, with a reason
  *
@@ -70,7 +70,7 @@
  * ~16s to export and ~8s to audit, and the pipeline half is already gated per-PR by the
  * real-surface test in `test/integration/export/html-player.test.js`.
  *
- * THE CORPUS IS THE 75 COMPONENT GALLERIES (`lib/layouts/<bucket>/<name>/<name>.gallery.md`),
+ * THE CORPUS IS THE 75 LAYOUT GALLERIES (`lib/layouts/<bucket>/<name>/<name>.gallery.md`),
  * not `examples/` (owner ruling 2026-10-16). `--concurrency N|auto` audits N decks at once, each
  * worker with its own browser; results are reported in input order. A sweep over a SUBSET of
  * the baseline's decks (the nightly audits only what changed, `tools/player-contrast-select.js`)
@@ -327,7 +327,7 @@ async function auditState(page, label) {
  * `document.fonts.ready` is awaited first because a font swap changes glyph geometry, and the
  * backdrop sample is taken from the glyph's box. The two rAFs let the settled state paint
  * before the screenshot. The old sleep is kept AFTER all of that, as a floor for work this
- * cannot see (a JS-driven layout, a deferred component bake) — it is now a margin rather than
+ * cannot see (a JS-driven layout, a deferred layout bake) — it is now a margin rather than
  * the mechanism.
  */
 async function settle(page, floorMs) {

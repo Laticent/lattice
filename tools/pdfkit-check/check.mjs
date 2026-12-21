@@ -14,7 +14,7 @@ import path from 'node:path';
  * draw the glow in 4 px blocks (a level apart at most, see below); one that dropped the soft mask would paint a solid box. This is the
  * `pdf-pdfkit` platform suite (.github/platform-suites.json), on a macOS runner.
  *
- * What it does, for each deck (default: examples/backdrop-vector-export.md):
+ * What it does, for each deck (default: examples/finish-vector-export.md):
  *   1. exports the PDF with the CLI, and the HTML, and screenshots each slide in Chrome at 1280x720 (the screen);
  *   2. draws each PDF page through PDFKit (render.swift, compiled with swiftc) at the same size;
  *   3. per slide, THE GATE: the worst 32 px tile by how much further from the screen the drawn page is than a CONTROL,
@@ -52,7 +52,7 @@ const OUT = path.join(ROOT, 'platform-suite-artifacts', 'pdf-pdfkit');
 const MAX_REGRESSION = Number(process.env.PDFKIT_MAX_REGRESSION || 8);
 const W = 1280, H = 720;
 
-const decks = process.argv.slice(2).length ? process.argv.slice(2) : ['examples/backdrop-vector-export.md'];
+const decks = process.argv.slice(2).length ? process.argv.slice(2) : ['examples/finish-vector-export.md'];
 const mac = process.platform === 'darwin';
 fs.mkdirSync(OUT, { recursive: true });
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pdfkit-'));

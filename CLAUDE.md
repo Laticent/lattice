@@ -9,7 +9,7 @@ own install and `npm run build`: never a published package, CDN copy, foreign `d
 install or build fails, **stop and say so first**; report no numbers.
 
 **The visual contract is `lattice.css`.** Layouts are palette-blind: every color is a `var(--token)`;
-themes (`palettes/<name>/<name>.css`) supply the tokens.
+palettes (`palettes/<name>/<name>.css`) supply the tokens.
 
 This file is an **index**. Each line is the operative rule plus a pointer; the full text and the
 rationale live in the pointed-to doc, and **the pointed-to text is binding**. Read it before
@@ -134,7 +134,7 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 |---|---|
 | Any session or desk, at start: how the owner decides | `engineering/owner-profile.md` |
 | Command center or worker, at start: its role card, first | `engineering/roles/command-center.md` · `engineering/roles/worker.md` |
-| A new deck / theme / component / chart / finish / lens / notes | `design/skills/` |
+| A new deck / palette / layout / chart / finish / lens / notes | `design/skills/` |
 | The concept map · what a component/modifier/token is | `design/concepts.md` · `design/design-system.md` |
 | Branching, decks, merge, desks, relay (start a branch: `roles/worker.md`) | `engineering/workflow.md` |
 | Node, scripts, tests, hooks, CI, the sandbox · waiting on a slow job | `engineering/development.md` (§Waiting: `tools/wait-for.sh`, never a bare sleep loop) |
@@ -151,7 +151,7 @@ binds. Read the section before working near the rule: `grep -n '^### #' engineer
 | Words on a slide · words about the work | `design/editorial.md` · `engineering/house-style.md` |
 | Styling a chart | `engineering/chart-styling.md` |
 | Deck-authoring contract · base modifiers · front-matter registers | `design/skill.md` · `lib/base/base.docs.md` · `lib/base/base.registers.docs.md` |
-| One component · picking one | `lib/layouts/<bucket>/<name>/<name>.docs.md` · `dist/docs/layouts.pick.md`, and `AGENTS.md` |
+| One layout · picking one | `lib/layouts/<bucket>/<name>/<name>.docs.md` · `dist/docs/layouts.pick.md`, and `AGENTS.md` |
 | Existing tools · algorithms we ship | grep `dist/engineering/capabilities/` · `engineering/science.md` |
 | Visual QA · quality assessment · the 10/10 rubric | `engineering/quality-assessment.md` · `engineering/decisions/2026-06-06-layout-audit/` · `engineering/visual-review.md` |
 | Orchestration · model policy | `engineering/orchestration.md` · `engineering/model-policy.md` |

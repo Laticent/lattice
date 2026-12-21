@@ -19,7 +19,7 @@ slide, has no way to say so unless all of these hold:
 
 | Condition | Why it is required today |
 |---|---|
-| The finish is a **fabricated** one | `backdropSlots` (`docs/src/components/studio/finish-generate.ts:582`) is the only code that writes `--fin-*`. Built-in presets (atrium, halo, …) have no recipe, so `finish-override:` has nothing to merge into. |
+| The finish is a **fabricated** one | `backdropSlots` (`docs/src/components/studio/finish-generate.ts:582`) is the only code that writes `--fin-*`. Built-in finishes (atrium, halo, …) have no recipe, so `finish-override:` has nothing to merge into. |
 | The change is **deck-wide** | `finish-override:` is a front-matter map. No class sets strength or a mask on one slide; the 07-01 note left "per-slide strength" as an open question (§10) and nobody answered it. |
 | The deck renders **in the Studio** | `StudioShell.tsx:2011` regenerates the finish CSS from the merged recipe. The CLI renders whatever finish CSS is already embedded, so a hand-edited `finish-override:` does nothing there. |
 
@@ -207,7 +207,7 @@ Two cuts on the way here each failed a checker. Veiling every finish slide added
 object to every built-in finish page. Opacity for register steps put opacity around legacy baked
 masks (the wedge). Both checkers measured seams at a single zoom, which hid that both drawings
 seam. Measured on the final rule against the build before the content-box change:
-- `accent-finishes`, `finish-split-covers`, `finish-backdrops`, `finish-override`,
+- `accent-finishes`, `finish-split-covers`, `finish-showcase`, `finish-override`,
   `finish-per-slide`, a baked-strength deck and a `backdrop: 40` deck export at the same byte count.
 - A register step over a legacy baked-mask finish no longer wedges. A legacy finish that bakes
   both a strength and a mask still does, as on main (followup `2388-p3-legacy-saved-finish-wedge`).
@@ -231,7 +231,7 @@ Studio but a hard-edged panel in the exported PDF, in both Adobe Acrobat and Saf
 **Why §4.6 chose a hard edge:** a blurred layer is not vector. Chromium embeds a CSS `filter` as an
 image when it prints, and the note wanted a fully vector page.
 
-**Candidates, measured on `examples/backdrop-register.md` (10 pages, 8 cleared):**
+**Candidates, measured on `examples/finish-register.md` (10 pages, 8 cleared):**
 
 | Candidate | PDF size | Result |
 |---|---|---|
@@ -243,7 +243,7 @@ image when it prints, and the note wanted a fully vector page.
 
 **Decision (owner):** keep the blur in every face. Both export guards stop zeroing
 `--finish-clear-bleed` and `--finish-clear-filter`. A slide without the clear layer carries
-no filter work in the PDF: `finish-backdrops`, `accent-finishes` and `finish-per-slide` export at
+no filter work in the PDF: `finish-showcase`, `accent-finishes` and `finish-per-slide` export at
 the same byte count before and after. The `blur(0px)` warning in §4.6 still holds: a 0px blur
 rasterizes the page for nothing and poppler outlines the box in gray.
 
@@ -285,7 +285,7 @@ engine stylesheet under `article.lattice >`, so the engine's export flip
 (`--fin-texture: var(--fin-texture-opaque, none)`, and the wash, mark and edge siblings) is
 `article.lattice > section.finish.lattice-exporting`, specificity (0,3,2). The saved finish's own
 export rule is `section.finish.finish-<slug>.lattice-exporting`, (0,3,1), so the flip won. A
-built-in preset survives it because it declares `--fin-*-opaque` mirrors; a generated finish
+built-in finish survives it because it declares `--fin-*-opaque` mirrors; a generated finish
 declared none, so every layer fell to `none`. The CLI was not affected, because its stylesheet is
 not scoped.
 
@@ -383,7 +383,7 @@ inset the frame encloses the header, the footer (to 696px) and the page number. 
 gallery frame outward on screen too.
 
 **Measured:** decks without a frame export byte-identical (`accent-finishes`, both writers). In
-`finish-per-slide` and `finish-backdrops` the only pages that change are the gallery ones (page 4
+`finish-per-slide` and `finish-showcase` the only pages that change are the gallery ones (page 4
 of 6, page 10 of 15), in both writers. On the real Studio, the saved Fabricate frame and gallery
 both carry the frame in Images, PDF and PowerPoint, including a tone slide.
 `docs/e2e/saved-finish-export.spec.ts` samples the keyline in an exported gallery slide and fails
@@ -410,7 +410,7 @@ slides is tagged.
 
 **Problem (followup `2400-p2`, closed by this change):** two writers each restated which finish
 slots flip to their `-opaque` mirror in an export, and for which target. The engine's flip in
-`base.finish.css` covers the built-in presets; a saved finish's `generateFinishCss` wrote its own,
+`base.finish.css` covers the built-in finishes; a saved finish's `generateFinishCss` wrote its own,
 because its selector `section.finish.finish-<slug>` (0,2,1) out-specifies the engine's
 `section.finish` (0,1,1). The hard clear edge and the hard spotlight arc were each fixed twice
 (#2400, #2404).
@@ -441,8 +441,8 @@ race, but it breaks every finish written as CSS (a deck `<style>`, a saved recor
 recipe). Both are export-face changes for a problem that is only duplication.
 
 **Verified: no PDF or image export changes a byte.** Five finish decks through the CLI
-(`backdrop-register`, `finish-override`, `finish-split-covers`, `finish-canvas-print-face`,
-`finish-backdrops`) produce byte-identical PDFs before and after. The ten PNGs
+(`finish-register`, `finish-override`, `finish-split-covers`, `finish-canvas-print-face`,
+`finish-showcase`) produce byte-identical PDFs before and after. The ten PNGs
 `saved-finish-export.spec.ts` exports on the real Studio (a saved finish, a `finish-override:`,
 a spotlight, Print and their `finish: none` controls) are byte-identical too. The Webpage export
 embeds the CSS text, so its bytes change: the flip's comments moved, and a saved finish's export
@@ -471,9 +471,9 @@ values are the same.
   compositor's CSS changed for every finish slide, and the claim that its computed values are
   unchanged without a register token rests on the checker's real-Chromium probe (`none` scrim,
   baked mask and opacity preserved, both media), not on a committed test.
-- Studio (`docs/e2e/backdrop-register.spec.ts`): the deck and slide rows write the source the
+- Studio (`docs/e2e/finish-register.spec.ts`): the deck and slide rows write the source the
   engine reads, with screenshots at 1440, 820 and 390px.
-- Demo deck `examples/backdrop-register.md` (HARD RULE #9): a built-in finish (atrium) and a
+- Demo deck `examples/finish-register.md` (HARD RULE #9): a built-in finish (atrium) and a
   fabricated one that bakes a 60% dim and a clearance, each at deck level and overridden per
   slide, plus title, closing and a `finish-none` divider bookend. Rendered in light and dark and
   rasterized in poppler and PDFium.
@@ -534,7 +534,7 @@ treats a host's positioned pseudo as painting over its text, so 15 words went in
 taken at 2x (135 KB against 42 KB for that page). Teaching the writer about negative z-index is
 an export change, so the hero clear stays in `.finish-layer` instead, at the cost of clearing the
 whole content box on that slide rather than a halo around the number. The integration test
-(`test/integration/invariants/backdrop-keepouts.test.js`) pins that no word is covered.
+(`test/integration/invariants/finish-keepouts.test.js`) pins that no word is covered.
 
 **What the checker found, and the fixes.** One independent checker reviewed the first build and
 reproduced two defects, both fixed in the same PR and pinned in the integration test:
@@ -551,9 +551,9 @@ reproduced two defects, both fixed in the same PR and pinned in the integration 
 - *Tone rail.* The band reached past the mask's 8px tone inset and washed the tone rail. A
   `clip-path` now cuts the layer back to the mask's box after the blur.
 
-**PDF cost, measured** on the 7-slide demo deck (`examples/backdrop-keepouts.md`, `strata`,
+**PDF cost, measured** on the 7-slide demo deck (`examples/finish-keepouts.md`, `strata`,
 light), CLI PDF, the whole deck under one deck-level mask: `open` 170 KB, `clear-hero` 172 KB,
 `clear-footer` 177 KB, `clear` 220 KB. Every page keeps one 1280×720 background photo at 96 ppi
 (`pdfimages -list`), the same count as `open`, and none is taken at 2x. **Existing decks do not
-move:** `examples/backdrop-register.md` and `examples/finish-backdrops.md` rendered on `main` and
+move:** `examples/finish-register.md` and `examples/finish-showcase.md` rendered on `main` and
 on this branch rasterize to identical pages (25 of 25 at 72 dpi).

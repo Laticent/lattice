@@ -10,12 +10,12 @@
  * `<!-- _class: diagram -->` carries no color token, so on a `color-mode: dark` deck
  * the diagram baked LIGHT and then rendered against the dark canvas — a pale cluster
  * plate carrying the dark canvas's cream ink, i.e. a subgraph label invisible against
- * its own background. Because essentially every real deck names component classes,
+ * its own background. Because essentially every real deck names layout classes,
  * deck-wide dark reached essentially no diagram.
  *
  * The predicate now mirrors `deckClassPropagate`'s own `slideHasOwnColorMode` guard,
  * off the shared COLOR_MODE_TOKENS list: a slide leaves the deck's scheme only by
- * naming its OWN `dark` / `light`. A component class is not on the color axis.
+ * naming its OWN `dark` / `light`. A layout class is not on the color axis.
  *
  * The regression is SILENT — the diagram renders either way, it just renders in the
  * wrong scheme — so these assertions read the bytes Mermaid actually emitted: the
@@ -24,7 +24,7 @@
  *
  * Three diagrams on one `color-mode: dark` deck (test/fixtures/mermaid-deck-color-mode.md):
  *
- *   1. `_class: diagram`        → DARK  (the regression: a component class is not an opt-out)
+ *   1. `_class: diagram`        → DARK  (the regression: a layout class is not an opt-out)
  *   2. `_class: diagram light`  → LIGHT (a slide's own color token does opt out)
  *   3. `_class: diagram dark`   → DARK  (a slide's own token agreeing with the deck)
  *
@@ -88,7 +88,7 @@ describe('mermaid-deck-color-mode', () => {
   const DARK  = { bkg: DARK_CLUSTER_BKG,  border: DARK_CLUSTER_BORDER,  ink: DARK_LABEL_INK };
   const LIGHT = { bkg: LIGHT_CLUSTER_BKG, border: LIGHT_CLUSTER_BORDER, ink: LIGHT_LABEL_INK };
 
-  test('a component class does NOT opt a slide out of the deck-wide dark', { timeout: TIMEOUT }, () => {
+  test('a layout class does NOT opt a slide out of the deck-wide dark', { timeout: TIMEOUT }, () => {
     assertScheme(1, DARK,
       '`_class: diagram` carries no color token, so the deck\'s `color-mode: dark` must reach it');
   });

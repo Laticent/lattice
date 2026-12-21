@@ -31,7 +31,7 @@ during the image-component refactor (commits `0396852`, `7ef13a9`):
 
 - `--fs-body` (16 px @ HD) and `--fs-content` (19 px @ HD) used
   interchangeably for body prose across the codebase
-- The same component family (image) used different body tokens for
+- The same layout family (image) used different body tokens for
   different variants — half-canvas on `--fs-content`, full-bleed
   overlay on `--fs-body`
 - The 12–22 px band is covered by **7 separate tokens**, each barely
@@ -129,7 +129,7 @@ For each scale (content, heading, display):
 - **`fs-body` (70 hits) is used for "data-table-cell-ish" content** —
   legal layouts, comparison cells, list items.
 - **`fs-md` (36 hits) is mostly the section default cascade** — many
-  components inherit it rather than declaring explicitly.
+  layouts inherit it rather than declaring explicitly.
 - **`fs-xl` (13 hits) has no consistent role** — appears in 4
   unrelated contexts: secondary h2, inline arrows, quote text,
   citation-card author lines.
@@ -245,8 +245,8 @@ revertable.
 **Commit:** `tokens(typography): redefine fs scale, keep old names as aliases`
 
 - Rewrite the `--fs-*` block in `lib/base/base.tokens.css` to declare the 10 new tokens
-- Below them, declare every legacy token as an alias (`--fs-2xl: var(--fs-h2)`, …) so existing component CSS continues to work
-- Rebuild `lattice.css`. No component touched. **No visual changes** (legacy CSS resolves through aliases unchanged)
+- Below them, declare every legacy token as an alias (`--fs-2xl: var(--fs-h2)`, …) so existing layout CSS continues to work
+- Rebuild `lattice.css`. No layout touched. **No visual changes** (legacy CSS resolves through aliases unchanged)
 - Verify: `npm test` + 9 parity tests green. No PDF regen
 
 ### Phase 2 — Base element migration
@@ -258,19 +258,19 @@ revertable.
 - Pixel-diff every gallery; reviewer evaluates "looks bigger, in a good way" once
 - Update integration test expectations if page-counts drift
 
-### Phase 3 — Component migration (one commit per bucket)
+### Phase 3 — Layout migration (one commit per bucket)
 **Commits:** `<bucket>(typography): migrate to new fs tokens` × 9
 
 For each bucket in order (smallest blast radius first):
 
 1. anchor (closing, divider, subtopic, title)
 2. statement (big-number, content, quote, split-brief, split-list, split-statement)
-3. inventory (12 components)
-4. comparison (8 components)
-5. progression (6 components)
+3. inventory (12 layouts)
+4. comparison (8 layouts)
+5. progression (6 layouts)
 6. evidence (kpi, split-metric, stats)
 7. imagery (featured, image — image already partially modernized)
-8. chart (9 components)
+8. chart (9 layouts)
 9. diagram + math + code + legal (4 buckets together)
 
 Per bucket:
@@ -301,10 +301,10 @@ Per bucket:
 
 | Risk | Likelihood | Mitigation |
 |---|---|---|
-| Body size growth (16 → 24 pt) overflows tight components (legal tables, cards-grid, list-tabular, compare-table) | High | Phase 2 pixel-diff identifies overflow per-slide. Per-overflow decision: (a) accept and let layout breathe; (b) layout-local `font-size:` override; (c) introduce a 7th `--fs-body-compact` only if 3+ components legitimately need it. **Decided per-overflow, not preemptively.** |
+| Body size growth (16 → 24 pt) overflows tight layouts (legal tables, cards-grid, list-tabular, compare-table) | High | Phase 2 pixel-diff identifies overflow per-slide. Per-overflow decision: (a) accept and let layout breathe; (b) layout-local `font-size:` override; (c) introduce a 7th `--fs-body-compact` only if 3+ layouts legitimately need it. **Decided per-overflow, not preemptively.** |
 | Integration tests fail because slide count drifts (text reflow pushes to a new page) | Medium | Per-deck: tighten margins, accept new count and update expectation, or split content. The page-count tests are gates, not regressions to avoid. |
-| Aliases create subtle precedence bugs | Low | Aliases use `var()` (zero specificity); they behave identically to direct references. Phase 1 tests this in isolation before any component moves |
-| Some component CSS uses raw cqi values instead of tokens (`font-size: 1.484375cqi`) | Low | Phase 4 grep audit catches and replaces |
+| Aliases create subtle precedence bugs | Low | Aliases use `var()` (zero specificity); they behave identically to direct references. Phase 1 tests this in isolation before any layout moves |
+| Some layout CSS uses raw cqi values instead of tokens (`font-size: 1.484375cqi`) | Low | Phase 4 grep audit catches and replaces |
 | Old committed gallery PDFs become a noise floor that obscures real diffs | Certain | Update `tools/pixel-check.js` snapshot label to `pre-fs-refactor` once Phase 2 lands. Anchor future diffs there |
 | Author confusion during migration (old + new tokens coexist for several commits) | Low | Aliases mean "either works"; nothing breaks until Phase 4 |
 
@@ -316,9 +316,9 @@ Per bucket:
 |---|---|---|
 | Token aliases unchanged at parse | Phase 1 | `npm test`; pixel-diff committed PDFs (expect zero) |
 | Base element typography intentional | Phase 2 | Pixel-diff committed gallery; reviewer signs off on "bigger, intentional" |
-| Per-component visual contract | Phase 3 | Per-bucket pixel-diff; layout-overflow check |
+| Per-layout visual contract | Phase 3 | Per-bucket pixel-diff; layout-overflow check |
 | No legacy token references remain | Phase 4 | `grep` audit, integration suite |
-| Documentation reflects code | Phase 5 | Component docs regenerate from manifest; gotchas links resolve |
+| Documentation reflects code | Phase 5 | Layout docs regenerate from manifest; gotchas links resolve |
 | Cross-renderer parity | Phase 5 | All 9 parity tests + emulator/marp-cli baseline pixel-diff at known tolerance |
 
 ---
@@ -331,7 +331,7 @@ this proposal. They earn their own solver runs after typography lands:
 - `--lh-*` (line heights): 4 tokens (`tight`, `snug`, `base`, `relaxed`). `snug` and `base` are barely distinguishable (1.5 vs 1.6); likely 3 is enough.
 - `--sp-*` (spacing): 8 tokens (`3xs` through `2xl`). `3xs` (2 px) and `2xs` (4 px) are barely used; likely 6 is enough.
 - `--radius-*`: 3 tokens. Probably fine.
-- Palette / color tokens: managed per-theme; not part of base system.
+- Palette / color tokens: managed per-palette; not part of base system.
 
 Each of these will follow the same solver pattern: principles, audit,
 proposed structure, migration plan.

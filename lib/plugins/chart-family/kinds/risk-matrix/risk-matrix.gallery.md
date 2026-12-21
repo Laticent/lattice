@@ -113,7 +113,7 @@ A 5 × 5 likelihood × impact grid shaded by severity, with each risk as a numbe
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `heatmap` — a grid of numbers shaded by value, not a register of named risks
 - `quadrant` — items placed on two continuous axes with four named zones

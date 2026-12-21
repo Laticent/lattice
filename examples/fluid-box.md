@@ -25,7 +25,7 @@ header: "Lattice · fluid-box viewer"
 - The viewer unbolts the box from that shape
   - Each slide sizes to the viewport instead of the authored 16:9, so a phone makes it portrait.
 - The existing runtime does the rest
-  - It re-derives orientation from the measured box and every component reflows to its tall layout for free.
+  - It re-derives orientation from the measured box and every layout reflows to its tall layout for free.
 
 ---
 

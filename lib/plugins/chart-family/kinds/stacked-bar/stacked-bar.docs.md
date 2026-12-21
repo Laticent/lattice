@@ -94,7 +94,7 @@ Use when the claim is that a total DECOMPOSES — revenue by product line across
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `share` — share
 
@@ -144,9 +144,9 @@ The stack runs horizontally, so long category names sit in a left column instead
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`piechart`](../piechart/piechart.docs.md) — one total to decompose, with no comparison across categories
 - [`progress`](../progress/progress.docs.md) — independent attainment bars with no parts and no shared value axis

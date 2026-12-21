@@ -1,15 +1,15 @@
 ---
 status: shipped
-summary: Every component's slide root is already a Frame with a stage Cell (forms.md); the implementation drifted into three hand-maintained buckets. An adversarial trio falsified the first draft's CSS migration (mechanism + value), so it is cut to step A — declare each component's stage sizing (flow|canvas), collapse the three Sets into one drift-tested catalog-derived classifier (behavior-preserving), and route a real single-stage-cell-for-viz through the blessed .viz-frame merge.
+summary: Every layout's slide root is already a Frame with a stage Cell (forms.md); the implementation drifted into three hand-maintained buckets. An adversarial trio falsified the first draft's CSS migration (mechanism + value), so it is cut to step A — declare each layout's stage sizing (flow|canvas), collapse the three Sets into one drift-tested catalog-derived classifier (behavior-preserving), and route a real single-stage-cell-for-viz through the blessed .viz-frame merge.
 ---
 
-# One Frame model — no components outside the Frame / Cell / Tile grammar
+# One Frame model — no layouts outside the Frame / Cell / Tile grammar
 
 > **Vocabulary note.** This doc's canonical nouns are `forms.md`'s: **Frame ·
-> Cell · Tile · Component**. An earlier draft floated a "stage species" term (and
+> Cell · Tile · Layout**. An earlier draft floated a "stage species" term (and
 > a biological analogy) as *thinking scaffolding*; it is deliberately NOT adopted —
 > coining `stage-*` / "species" would be a `design-system.md` §2.5 third-synonym
-> violation (see §3.3). The only new artifact is a Cell property: a component
+> violation (see §3.3). The only new artifact is a Cell property: a layout
 > declares how its stage Cell is sized, `stage: "flow" | "canvas"`.
 
 **Date:** 2026-07-14
@@ -24,13 +24,13 @@ merge — same DOM, same byte-identical constraint, already has an owner-go-ahea
 
 ## 1. The invariant (the vision — correct)
 
-> **Every component's slide root is a Frame. Every Frame has a stage Cell.
-> Components differ only in WHICH Cells their Frame carries and how the stage Cell
+> **Every layout's slide root is a Frame. Every Frame has a stage Cell.
+> Layouts differ only in WHICH Cells their Frame carries and how the stage Cell
 > is sized — never in whether they are a Frame at all.**
 
 In the one grammar: every slide root is a **Frame** that carves the slide into
-**Cells** (masthead, stage, footer); each Cell holds a **Tile**; a **Component**
-binds into the stage Cell. Components differ only in WHICH Cells their Frame
+**Cells** (masthead, stage, footer); each Cell holds a **Tile**; a **Layout**
+binds into the stage Cell. Layouts differ only in WHICH Cells their Frame
 carries and how the stage Cell is sized — never in whether they are a Frame. This
 is exactly `forms.md` §1 — *"A Frame divides a
 box into Cells; each Cell holds a Tile; the slide's root is a Frame."* — and
@@ -54,7 +54,7 @@ case for enforcing it via CSS* did not survive review.
 | `FORM_TOGGLE_SKIP` (sovereign) | 8 | no bands, drives own layout | ❌ modeled as "not a Form" |
 
 The `lib/forms/frame/` catalog ships **10** frame manifests but **none** for
-charts/diagram/media, and components are bound to a frame by imperative `Set`
+charts/diagram/media, and layouts are bound to a frame by imperative `Set`
 membership, not declared data — a HARD RULE #1 smell, and the soil the 2026-07-14
 cell-stage selector bugs grew in.
 
@@ -72,7 +72,7 @@ everything else stays a **sibling** section child. Rendered reality:
 - **wifi/contact:** `section > <p> + <ul>` — `.qr-card` isn't even the sole child.
 
 So `.chart-body` is **not** the stage — it's one box in a multi-box region. A single
-stage Cell needs a **wrapper** for ~14 of 17 deferred components (DOM restructure,
+stage Cell needs a **wrapper** for ~14 of 17 deferred layouts (DOM restructure,
 byte-identical re-earned), and a marker on `.chart-body` alone aligns the canvas
 while the subtitle/caption stay pinned — incoherent.
 
@@ -91,7 +91,7 @@ while the subtitle/caption stay pinned — incoherent.
 
 ### 3.4 The cheap phases aren't as cheap as billed
 - The flow/canvas cut **isn't derivable** from `form:` (which spans all three) or
-  bucket — it needs **new declared data** per component. The sovereign half **is**
+  bucket — it needs **new declared data** per layout. The sovereign half **is**
   already manifest-derived (`deriveFormToggleSkip()`, `plugins.js:466`), so only that
   half is free.
 - "Delete the JS Sets" is partly illusory: the runtime bundle can't fs-load
@@ -112,7 +112,7 @@ while the subtitle/caption stay pinned — incoherent.
 
 **A. Make the taxonomy honest and data-shaped (small, internal-correctness, ZERO
 visual/export change).**
-- Each component **declares its stage sizing** (`stage: "flow" | "canvas"`) in its
+- Each layout **declares its stage sizing** (`stage: "flow" | "canvas"`) in its
   manifest; the sovereign case stays expressed by `frame.kind`/`exemptFromChrome`
   (already manifest-derived).
 - `masthead.transform.js` reads **one** classifier — `stageSizingFor(cls) → "flow" |
@@ -150,6 +150,6 @@ relabel (redundant, §3.3); "delete the Sets" as a headline (illusory, §3.4); a
 
 The expensive part of this work is the *analysis* — the trio proved a plausible,
 attractive migration rests on false premises and chases already-shipped value. This
-doc is the durable record so the "make every component a real cell-stage" idea isn't
+doc is the durable record so the "make every layout a real cell-stage" idea isn't
 re-proposed from scratch. Step A delivers the honest, model-level coherence the vision
 wants; the real canvas-stage work has a home (viz-frame) when it's actually wanted.

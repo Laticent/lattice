@@ -57,7 +57,7 @@ thread is the bottleneck, so only removing work helps, and fetching sooner does 
 |---|---|
 | 2026-09-22 `d07eb78` | **4.20 s** |
 | This branch's base (PR #2870 included) | 5.00 s |
-| + the engine, theme and runtime started from the island (`studio-boot.ts`) | 4.90 s |
+| + the engine, palette and runtime started from the island (`studio-boot.ts`) | 4.90 s |
 | + the editor built after the first slide | **4.47 s** |
 | the editor change alone, no `studio-boot.ts` | 4.72 s |
 | the full change, rebuilt | 4.45 s |

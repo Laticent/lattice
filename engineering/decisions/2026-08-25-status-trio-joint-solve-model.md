@@ -11,7 +11,7 @@ summary: >
   clears 10, and a redline card trim clears 4. A more aggressive package reaching 17 was
   measured and then REJECTED by the adversarial pass (§8): inverting the kpi pill's ink the way
   `.chart-status` does would collapse the achromatopsia separation the trio carries from 0.1174
-  to 0.034 with every gate still green, because that component has a `[data-s]` glyph channel
+  to 0.034 with every gate still green, because that layout has a `[data-s]` glyph channel
   the kpi pill structurally cannot have; and halving the redline band would buy 4 pairs on a
   surface no deck renders, at the price of an 18-file palette edit and carbone's band at
   1.02:1. The survivors are exactly TWO palettes, each a real curation defect the composition cannot
@@ -31,12 +31,12 @@ builds-on: 2026-08-24-status-trio-joint-solve-brief.md, 2026-08-24-status-trio-s
 
 **Status: shipped — the revised package in §8.5 is what landed.** `2026-08-24-status-trio-joint-solve-brief.md` scoped this item and told
 its successor to do one thing first: *"Measure that before solving anything; the cheapest solve
-is the one that turns out to be a component fix."* That measurement was made, it came back
+is the one that turns out to be a layout fix."* That measurement was made, it came back
 positive, and it came back bigger than the brief's hypothesis. This note is the design model
 CLAUDE.md §Design-before-code requires before any CSS is edited.
 
 Every number below is from `tools/composed-contrast.js`'s own `evalSurface` /
-`mergedVars` — the real gate as the objective function, per the brief §2 — over all 32 themes
+`mergedVars` — the real gate as the objective function, per the brief §2 — over all 32 palettes
 in both modes. The harness reproduces the shipped table exactly (66 of 2624) before any
 candidate is applied, which is the check that it is scoring the same thing the gate scores.
 "Sub-AA" below is shorthand for *below its own bar*: 65 of the 66 are gated at 4.5:1 and one
@@ -92,7 +92,7 @@ the bare canvas in that mode*:
 | **B** | **56** | the ink clears the bare canvas and fails only once composed | axes 1–3 |
 
 Bucket A is a single palette, and the reason it shipped is a gate hole, not a curation
-oversight: **`theme-surface-aa` audits one mode per theme — the one the palette pins via
+oversight: **`theme-surface-aa` audits one mode per palette — the one the palette pins via
 `color-scheme`** (`tools/contrast-audit.js:68`, `:391`). carbone pins dark
 (`palettes/carbone.css:70`), so its light arm has never been audited at all, and it resolves
 `--pass` `#428555` at **3.90:1** and `--fail` `#a22525` at **2.34:1**.
@@ -131,11 +131,11 @@ Measured directly: hold everything else and set ONE uniform depth for
 
 At **2%** — visually no wash at all — 35 pairs survive. Two reasons, both structural: the
 hardest-failing surfaces (`policy-recommendation/*-badge`, `redline/old-label`,
-`redline/new-label`) never read `--{state}-bg`, they carry their own component-local tint; and
+`redline/new-label`) never read `--{state}-bg`, they carry their own layout-local tint; and
 bucket A is untouched by any depth.
 
 And the lever is not free. The wash's own visibility against its host, median across the trio ×
-32 themes × both modes: **12% → 1.22:1, 8% → 1.14:1, 5% → 1.08:1**. The status wash is a faint
+32 palettes × both modes: **12% → 1.22:1, 8% → 1.14:1, 5% → 1.08:1**. The status wash is a faint
 band by design; cutting it a third to buy 0.15:1 of ink contrast is spending the signal to save
 the signal. Depth is a fine-tuning axis, not the solve.
 
@@ -144,7 +144,7 @@ the signal. Depth is a fine-tuning axis, not the solve.
 `.chart-status` already solved this exact problem in #1807, and the solution was not a hue and
 not a depth — it was inking in **`--text-heading` on a state-hued ground** instead of the state
 hue on a tint of itself. `tools/composed-contrast.js`'s `pillStop()` models it. The kpi pill is
-the sibling component and still carries the old shape: `--pill-fg: var(--warn)` on
+the sibling layout and still carries the old shape: `--pill-fg: var(--warn)` on
 `--pill-bg: var(--warn-bg)` (`lib/layouts/evidence/kpi/kpi.styles.css:305–307`, `:343–345`,
 `:409–411`).
 
@@ -260,7 +260,7 @@ hexes** and K moves no token. That is the #1181 shape precisely, and HARD RULE #
 glyph (✓ ! ✗ ◆ –) off `[data-s]`. The kpi pill has no `data-s` **and cannot have one** — its
 content is arbitrary author text and the color is assigned by row position
 (`kpi.docs.md:47`: "the engine never reads the pill text"). So K ports the color half of #1807's
-solution into a component that structurally cannot carry the shape half. The two pills only look
+solution into a layout that structurally cannot carry the shape half. The two pills only look
 alike.
 
 ### 8.2 An opaque `--bg`-based ground can vanish against a tile that is not `--bg`
@@ -294,7 +294,7 @@ reads.
   markup that reaches it", carrying the rule **"a surface nobody renders does not get to move a
   palette"** (`tools/composed-contrast.js:114-122`).
 - The band half *would* move a palette: `--{pass,warn,fail}-bg` are **palette-declared**, at
-  three curated depths across 18 theme files (18% carbone, 10% carta/cuoio/indaco, 12% the
+  three curated depths across 18 palette files (18% carbone, 10% carta/cuoio/indaco, 12% the
   rest). There is no engine default.
 - **The last 2pp is free.** With the rest held, the band sweep reads 12% → 25, 10% → 19,
   8% → 17, 6% → 17. Below 8% it buys nothing.
@@ -302,9 +302,9 @@ reads.
   **1.021:1** against its tile. §5 of the superseding brief calls the engine's own bar "that a
   REDLINE reads". It would not.
 - Blast radius the projection cannot see: `checklist` reads the same three tokens for its row
-  bands, they are **documented public theme tokens** (`design/theming.md:145`), and the
+  bands, they are **documented public palette tokens** (`design/theming.md:145`), and the
   Playground's generator derives them independently at 10% — so shipped palettes at 6% would
-  diverge permanently from every Playground-authored theme.
+  diverge permanently from every Playground-authored palette.
 
 The **card** half (5% → 4%) survives on its own terms and is not a wash cut at all: `redline`
 already ships four sites at 4% against four at 5%, so it is a consistency fix.

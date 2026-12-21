@@ -22,7 +22,7 @@
  * out of the same rule it reads the ink out of cannot fail, because re-pointing the
  * ink also re-points what it is judged against. WHERE the label is drawn — on
  * `--journey-stage-bg`, in both the landscape ribbon and the portrait stage name — is
- * a fact about the component, so it is asserted independently below and the recipe is
+ * a fact about the layout, so it is asserted independently below and the recipe is
  * pinned. The ink is then read from the real stylesheet and scored against it.
  *
  * THE FLOOR IS AA 4.5:1, AND THE RENDERED PROBER NOW AGREES — it did not always, and the
@@ -75,7 +75,7 @@ function tokenMap(css) {
   return vars;
 }
 
-/** The component's own `:root` block — the stage tokens are declared there, not by a palette. */
+/** The layout's own `:root` block — the stage tokens are declared there, not by a palette. */
 function layoutRoot() {
   const at = CSS.indexOf(':root {');
   assert.notEqual(at, -1, 'journey.styles.css has no :root block');

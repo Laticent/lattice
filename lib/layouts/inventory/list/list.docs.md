@@ -51,9 +51,9 @@ Under a variant, a slot changes shape:
 - **Genuinely a list.** Five to six short points, each under twelve words. No internal structure per item — just a heading and the bullets.
 - **Numbered when order matters.** Use `ol` (`1.` source) when sequence is load-bearing; `ul` when order is interchangeable. Numbers render as a tabular leading column.
 - **Pills via inline code.** Inline code at the end of a row becomes a pill (status tag, metric, owner). Lets the list double as a lightweight ledger without changing layout.
-- **Takeaways at a section close.** The `takeaway` variant renders each item as a hairline-ruled single line at message weight — the deck or section's headline points. It never counts, whether written `-` or `1.`; to number the rows, use `principles`. (Absorbed the standalone `tldr` component on 2026-06-07.)
-- **Criteria a decision must meet.** `takeaway` with a nested `- gloss` under each item stacks a bold lead over a muted reason line, with no counter. Order still reads as priority: put the criterion most likely to veto first. (Absorbed the standalone `list-criteria` component on 2026-09-25.)
-- **Declared principles or tenets.** The `principles` variant renders single-sentence declarations at display weight with a large accent counter. Compose `lettered`, `roman`, or `bullet` to switch the counter format; a `-` list sets a dot instead of a counter. (Absorbed the standalone `principles` component on 2026-06-07.)
+- **Takeaways at a section close.** The `takeaway` variant renders each item as a hairline-ruled single line at message weight — the deck or section's headline points. It never counts, whether written `-` or `1.`; to number the rows, use `principles`. (Absorbed the standalone `tldr` layout on 2026-06-07.)
+- **Criteria a decision must meet.** `takeaway` with a nested `- gloss` under each item stacks a bold lead over a muted reason line, with no counter. Order still reads as priority: put the criterion most likely to veto first. (Absorbed the standalone `list-criteria` layout on 2026-09-25.)
+- **Declared principles or tenets.** The `principles` variant renders single-sentence declarations at display weight with a large accent counter. Compose `lettered`, `roman`, or `bullet` to switch the counter format; a `-` list sets a dot instead of a counter. (Absorbed the standalone `principles` layout on 2026-06-07.)
 
 ## When NOT to use
 
@@ -91,7 +91,7 @@ Under a variant, a slot changes shape:
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `takeaway` — takeaway
 
@@ -167,9 +167,9 @@ Dots replace the counters.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`cards-stack`](../../inventory/cards-stack/cards-stack.docs.md) — each item has a title plus body sentence
 - [`list-tabular`](../../inventory/list-tabular/list-tabular.docs.md) — five or more rows with label-plus-description

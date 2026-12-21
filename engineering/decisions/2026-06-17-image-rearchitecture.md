@@ -28,7 +28,7 @@ Shipped in two passes:
   bundles into the **browser** playground engine; `render()` gained an optional
   `{ baseUrl }`.
 
-- **Pass 3 (web asset serving — done):** the component sample images are now
+- **Pass 3 (web asset serving — done):** the layout sample images are now
   staged under `playground/v/<hash>/samples/`
   (`docs/scripts/sync-playground-assets.mjs`), and the playground render sites
   (`single-slide-render.ts`, `component-studio.js`) pass an **absolute**
@@ -38,17 +38,17 @@ Shipped in two passes:
   API wrapper (`lib/playground/index.js`) was the real blocker — it exposed a
   2-arg `render` and dropped `opts`; it now forwards the 3rd arg. Verified
   in-browser: the half-canvas split renders **and** the image loads on the docs
-  component page. Image rendering now reaches parity across CLI, runtime, and
+  layout page. Image rendering now reaches parity across CLI, runtime, and
   playground.
 
 ## Context — what "image is totally broken" actually was
 
-The `image` component renders broken-image placeholders in any deck rendered
+The `image` layout renders broken-image placeholders in any deck rendered
 to a PDF whose output directory is not the deck's own directory. Reproduced
-with the component gallery: the text panel, scrim, chrome, and type all render
+with the layout gallery: the text panel, scrim, chrome, and type all render
 perfectly — only the asset fails.
 
-**Root cause (not a component defect):** the deck authors images as
+**Root cause (not a layout defect):** the deck authors images as
 deck-relative refs — `![bg right](sample-image-landscape.svg)`. The emulator's
 pre-pass (`lib/core/bg-image.js`) passes the path through verbatim into
 `<img class="image-asset" src="sample-image-landscape.svg">`, then navigates
@@ -58,7 +58,7 @@ Chromium to `file://<output-dir>/deck.html`. The browser resolves the relative
 
 Proof: co-locating the SVGs with the output HTML makes every variant
 (half-canvas, full, contain, museum, mirror, dark) render flawlessly. The bug
-is one layer up from the component — in how the deck is wrapped and how assets
+is one layer up from the layout — in how the deck is wrapped and how assets
 resolve.
 
 ## Why a re-architecture, not just a base-href patch
@@ -74,7 +74,7 @@ leaves the deeper split intact:
 - The **half-canvas text+image split** — image's signature — therefore lives
   *only* in the emulator's `lib/core/bg-image.js` as `<img>` elements. That is
   the asset bug's home, and it means the two render paths diverge for the one
-  component where the visual is the substance.
+  layout where the visual is the substance.
 
 So image rendering is forked between paths, and the fork is exactly where the
 bug lives. The proportionate fix is to finish the deferred engine milestone and

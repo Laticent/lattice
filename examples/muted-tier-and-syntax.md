@@ -75,7 +75,7 @@ function separationUnder(condition, roles) {
 
 ## The rim is ink again, not the brand hue.
 
-A token declared nowhere means the fallback wins on every theme, forever — and this rim was landing in the same hue family as the wash it exists to seat against.
+A token declared nowhere means the fallback wins on every palette, forever — and this rim was landing in the same hue family as the wash it exists to seat against.
 
 ---
 

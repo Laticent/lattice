@@ -6,7 +6,7 @@ import { type CatalogItem, groupBy, type Lens, makeSearchIndex, rankedFor } from
 import { SearchControls } from './SearchControls';
 
 /**
- * The left-nav island for the component reference. Same shared store as the
+ * The left-nav island for the layout reference. Same shared store as the
  * index grid (search + Group-by drive both); renders the grouped tree, or a
  * flat ranked list while searching, with the current component highlighted.
  *

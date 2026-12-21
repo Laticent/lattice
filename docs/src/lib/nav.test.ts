@@ -63,7 +63,7 @@ describe('nav model', () => {
 
 	it('marks one section, by the first segment after the base, never a segment deeper in', () => {
 		const current = (path: string) => [...contentNav(url), ...catalogNav(url)].filter((l) => isCurrent(l, path, BASE)).map((l) => l.label);
-		// A Craft page about components is a docs page; a comparison layout is a layout.
+		// A Craft page about layouts is a docs page; a comparison layout is a layout.
 		expect(current('/lattice/craft/components/build-a-component/')).toEqual(['Docs']);
 		expect(current('/lattice/layouts/comparison/verdict-grid/')).toEqual(['Layouts']);
 		expect(current('/lattice/comparison/')).toEqual(['Comparison']);

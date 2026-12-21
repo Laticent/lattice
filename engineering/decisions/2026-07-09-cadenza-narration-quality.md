@@ -77,11 +77,11 @@ second number-to-words implementation — HARD RULE #15). Wired into `PresentOve
 `getNote(cur) || narrateChart(cur) || slideToSpeech(cur)` — a hand-authored speaker note still wins; chart
 narration only fills the gap `slideToSpeech` structurally cannot.
 
-**This is a pilot, not a generic engine.** It is intentionally narrow — one component, one hand-written
+**This is a pilot, not a generic engine.** It is intentionally narrow — one layout, one hand-written
 parser — rather than a manifest-schema-driven system covering all ~15 chart-family members. A schema-level
 `spokenTemplate` field (the shape floated when this work was scoped) would be speculative generality for a
 pattern proven exactly once; the registry shape (`NARRATORS: Array<(markdown) => string | null>` in
-`chart-narration.ts`) is deliberately built to make the *second* and *third* component cheap to add once the
+`chart-narration.ts`) is deliberately built to make the *second* and *third* layout cheap to add once the
 funnel pilot validates the phrasing reads naturally in practice. **Follow-up, logged, not silently expanded
 into this PR (HARD RULE #18):** `progress`, `piechart`, `roadmap`, `radar`, and the rest of the chart family
 each compute their own render-time derived numbers and are equally silent today; extending the pilot to them
@@ -159,7 +159,7 @@ Both fixes shipped with regression tests (`chart-narration.test.ts`'s modifier/f
 Follow-up to §3.2, logged there as "separate, scoped work once the funnel shape is validated." Before writing
 any code, every other chart-family member's transform was read to find which ones — like funnel — compute a
 narration-worthy value the raw Markdown never states. The honest result is narrower than "cover the whole
-family": **most components already put their meaningful numbers in authored text**, so `slideToSpeech` (with
+family": **most layouts already put their meaningful numbers in authored text**, so `slideToSpeech` (with
 §3.1's punctuation fix) already narrates them correctly. Four had a real, computed-but-unauthored gap; eight
 didn't and got no narrator.
 
@@ -187,7 +187,7 @@ didn't and got no narrator.
 **Evaluated, no narrator added** (their meaningful numbers are already authored text, or their computed
 values are rendering geometry with no narratable semantic content):
 
-| Component | Why no narrator |
+| Layout | Why no narrator |
 |---|---|
 | `piechart` | The `%` is typed by the author (`` - Marketing `40%` ``) — nothing is derived from a count. |
 | `progress` | Same — the `%` pill is authored directly, not computed from a fill fraction. |
@@ -271,7 +271,7 @@ before this landed. Six findings, all fixed with regression tests in the same ch
 
 Also folded in during this pass: the `radar`↔`quadrant` variant-name collision the checker's item #7 flagged
 (radar's own `quadrant` variant carries the literal token `quadrant`, and vice versa isn't possible since
-`quadrant` the component never carries a `radar` token) — both narrators now explicitly bail on the other's
+`quadrant` the layout never carries a `radar` token) — both narrators now explicitly bail on the other's
 token rather than relying on their data shapes happening not to match.
 
 ## 10. Adversarial trio — red team, Munger inversion, independent checker (§7/§9 hardening)
@@ -279,7 +279,7 @@ token rather than relying on their data shapes happening not to match.
 Requested explicitly ("i need this red teamed, inversion and independent checker on it too") before PR #862
 merged — HARD RULE #25's top tier, for critical/high-blast-radius/novel work, applied here because §9's
 maker-checker pass had already found a HIGH-severity data-corruption bug in shipping code once; a rollout
-across four narrators parsing real component grammars warranted the deeper pass before merge. All three
+across four narrators parsing real layout grammars warranted the deeper pass before merge. All three
 lenses converged on the same root cause from different angles, plus each surfaced findings the others didn't.
 
 **CRITICAL, convergent finding (red team + independent checker) — depth-blind nested-bullet parsing.**

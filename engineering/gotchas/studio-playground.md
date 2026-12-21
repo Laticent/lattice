@@ -203,7 +203,7 @@ never turn "passed in headless" into "works on iOS."
   gated on `data-pg-shell="on"`), and it was dead. Its gate compared the cached
   snapshot's `srcHash` against `fp(lattice-docs-pg-source)` — the visitor's DRAFT,
   which is only written once they type in the editor. Anyone who just picks
-  components has no draft, so the comparison was the snapshot's real hash against the
+  layouts has no draft, so the comparison was the snapshot's real hash against the
   hash of the empty string. Measured: every other clause (`v`, palette, mode, html,
   css) passed and this one failed `96ae8e9b` vs `1505`.
 - **How to tell:** watch `document.documentElement.getAttribute('data-pg-shell')`
@@ -293,7 +293,7 @@ never turn "passed in headless" into "works on iOS."
   line-box rather than adding one.
 - **`flex-wrap: nowrap` is not enough on its own, and the near-miss is worth knowing.** It
   stops the ROW wrapping; it does nothing about text wrapping INSIDE a shrinkable item. With
-  only `.next` hardened, a long cross-component label squeezed Prev until "‹ Prev" broke onto
+  only `.next` hardened, a long cross-layout label squeezed Prev until "‹ Prev" broke onto
   two lines and the bar grew 20.8px — at ≤390px, mid-read, at exactly the moment the bar is
   supposed to be still. A SHORT label does not trip it (the threshold is ≈220px), which is how
   the first verification cleared it.
@@ -305,7 +305,7 @@ never turn "passed in headless" into "works on iOS."
   — a second notice line, a wrapping row, an un-clamped caption, a button that can shrink —
   puts the jump back, and the e2e case that catches it is the Explore one in
   `playground-first-paint.spec.ts` (which tracks `previewPane` and `walkBar` again precisely
-  because of this). Test it with the LONGEST cross-component label, not the first one you hit.
+  because of this). Test it with the LONGEST cross-layout label, not the first one you hit.
 - **The document is parsed and PAINTED in chunks, so the bar must not take a box before the pane
   after it exists.** The page is ~550 KB and the island's markup starts near its end; a slow
   device paints between chunks. When a chunk ended inside the bar (Prev and an empty position
@@ -370,7 +370,7 @@ never turn "passed in headless" into "works on iOS."
 
 ## A header control shows nothing (or the wrong thing) for a second after every page load
 
-- **Symptom:** the theme `<select>` in the site header is empty on load and fills in with the
+- **Symptom:** the palette `<select>` in the site header is empty on load and fills in with the
   persisted palette a second or more later; the light/dark button shows the Monitor
   ("System") icon at someone who pinned dark, then swaps. Every page of the site.
 - **Why (two causes, and the second is the surprising one):** the control read its state in a
@@ -390,7 +390,7 @@ never turn "passed in headless" into "works on iOS."
   t=177ms): a script that has to beat the first paint of markup it sits below is a race.
   Setting an attribute the markup has not been parsed against yet is not.
 - **The per-palette rules are injected by that script, not shipped as a `<style>` in the
-  component.** A `<style set:html>` in an `.astro` file is not bundled into the head — Astro
+  layout.** A `<style set:html>` in an `.astro` file is not bundled into the head — Astro
   emits it at the END of the body, i.e. after the header it styles, which reopens the same
   window (measured: no label at all from t≈165ms to t≈365ms). Appending the sheet to `<head>`
   from a script that runs before the header is parsed does not have that problem.
@@ -403,7 +403,7 @@ never turn "passed in headless" into "works on iOS."
 - **A seed that NORMALIZES a bad stored value must also CLEAR it.** The first version rewrote
   `<html data-palette>` to a shipped palette and left the key alone; `syncFromStorage` re-reads
   the key at mount with no validation and stamped it straight back, so the page painted the
-  fallback and then flipped to a theme whose CSS 404s — a flash the seed itself introduced.
+  fallback and then flipped to a palette whose CSS 404s — a flash the seed itself introduced.
   `playground.astro` has always removed the key; the site-wide surfaces had nothing that did.
 - **Making one control truthful can make the one beside it a liar.** The command palette sets the
   palette directly and `storage` only fires cross-tab, so `PaletteControls`' state never moved:
@@ -521,7 +521,7 @@ never turn "passed in headless" into "works on iOS."
   `pageNumber += 1` per section, stamping `data-lattice-pagination` with that ordinal and,
   after the walk, the final count as `data-lattice-pagination-total`. It is a position within
   one parse — there is no deck-level state and **no offset parameter** (`render(markdown,
-  theme, opts)` takes only `baseUrl` / `stats` / `preview`). So a caller that slices one slide
+  palette, opts)` takes only `baseUrl` / `stats` / `preview`). So a caller that slices one slide
   out and renders it alone gets a truthful "1 of 1". Nothing downstream is wrong: the
   `section[data-lattice-pagination]::after` pseudo (`lib/engine/css.js`) and the visible
   `<span class="lat-pagination">` both just read what the engine stamped.
@@ -559,7 +559,7 @@ never turn "passed in headless" into "works on iOS."
 - **Triggered by:** any new preview surface that slices a slide out of a deck before
   rendering. If a host knows a slide's place in a deck, it must pass `slideIndex` **with**
   `slideCount` and `slideMarkdown`; omit all three only for a genuinely standalone slide (a
-  landing island, a component specimen), where 1-of-1 is the truth. Note the preview number can still differ from the exported PDF's for a
+  landing island, a layout specimen), where 1-of-1 is the truth. Note the preview number can still differ from the exported PDF's for a
   portrait/square/story deck: auto-split runs only in `lattice.js` (the export path,
   `splitDoc`; it was `resplitDoc` until 2026-09-01), never in the browser render, so an export may legitimately have more pages
   than the deck has slides.
@@ -567,12 +567,12 @@ never turn "passed in headless" into "works on iOS."
 ## Playground renders broken in mobile Safari/WebKit (counters "00", chart text overlaps, marks drop)
 
 - **Symptom:** On the live docs playground (`/lattice/playground/`) in mobile
-  Safari / iOS / any WebKit browser: numbered components (`list principles`,
+  Safari / iOS / any WebKit browser: numbered layouts (`list principles`,
   `list takeaway numbered`) show `00` for every counter instead of `01 02 03…`; charts
   (`state-chart` etc.) render with giant labels overlapping each other; SVG
   state marks (checklist/verdict-grid/obligation-matrix discs) lose their
   in-disc symbol or show as a clipped half-shape. The SAME deck renders
-  perfectly in Chrome, in the exported PDF, in the per-component gallery
+  perfectly in Chrome, in the exported PDF, in the per-layout gallery
   baselines, and in marp-vscode. CI is green throughout.
 - **Cause:** Marp's default `inlineSVG` wraps every slide in
   `<svg><foreignObject><section>…` (this is *why* Marp ships a Safari
@@ -599,9 +599,9 @@ never turn "passed in headless" into "works on iOS."
   polyfill is removed (nothing left to polyfill). The PDF/emulator path KEEPS
   `inlineSVG` — fixed-page rendering needs it, and it renders server-side via
   Chromium so it never hit this. Rebuild the bundle: `npm run playground:build`.
-- **Triggered by:** Any new component that relies on `container-type`/`cqi`,
+- **Triggered by:** Any new layout that relies on `container-type`/`cqi`,
   CSS counters, or `mask` — i.e. nearly all of them. The fix is structural (no
-  foreignObject) rather than per-feature, so new components inherit it.
+  foreignObject) rather than per-feature, so new layouts inherit it.
 - **Removable when:** WebKit gains reliable layout for HTML in a scaled SVG
   `<foreignObject>`. No timeline; don't count on it.
 
@@ -948,7 +948,7 @@ never turn "passed in headless" into "works on iOS."
   `data-removed`. The close is therefore judged by id, not by which raise registered
   it, and the swallowed message is raised again on a fresh id. Before that, the slot
   also stayed "live" on the dead id, so the next message vanished as well. That is
-  how studio-smoke lost "Saved .pricing-trio" after a component generate
+  how studio-smoke lost "Saved .pricing-trio" after a layout generate
   (`engineering/decisions/2026-11-04-ci-flake-audit.md` §3). `notify.dom.test.tsx`
   pins both halves with fake timers, and `e2e/status-pill.spec.ts` stages the same order
   in Chromium, WebKit and Gecko by queuing the raise ahead of the dwell timer.
@@ -1022,19 +1022,19 @@ never turn "passed in headless" into "works on iOS."
 
 - **Symptom:** Touch-only sizes declared in a CodeMirror `EditorView.theme`
   silently never apply. The lint popup's fix button measured **28px** on a
-  genuine coarse pointer where the theme asks for 44px — while
-  `matchMedia('(pointer: coarse)').matches` reported `true`, the theme object
+  genuine coarse pointer where the palette asks for 44px — while
+  `matchMedia('(pointer: coarse)').matches` reported `true`, the palette object
   was valid, both surfaces built, and every unit test passed.
-- **Cause:** A theme object is a flat map that `style-mod` compiles to a
+- **Cause:** A palette object is a flat map that `style-mod` compiles to a
   stylesheet **in key order**, and a coarse-pointer rule usually targets the
   SAME selector as the base rule it overrides — so the two have equal
   specificity and later-in-the-object wins. Put the `@media` block above the
   base rules (or above a `...spread` that contributes them) and it loses to the
   very declarations it exists to override.
-- **Fix:** Keep `'@media (pointer: coarse)'` **last** in the theme object, below
+- **Fix:** Keep `'@media (pointer: coarse)'` **last** in the palette object, below
   every spread that contributes base rules.
 - **Second trap, same cause:** a shared module must NOT carry its own
-  `'@media (pointer: coarse)'` key. Spreading it into a theme that already has
+  `'@media (pointer: coarse)'` key. Spreading it into a palette that already has
   one *replaces* that block wholesale — in this codebase that would drop the
   16px `.cm-content` lift that stops iOS Safari auto-zooming on focus. Export
   the coarse rules separately (`lintThemeCoarse`) and merge them explicitly.
@@ -1055,7 +1055,7 @@ never turn "passed in headless" into "works on iOS."
   editor needed it (no multiple selections, no rectangular selection, no search
   multi-cursor), and it charged a 1px accent hairline the Studio's editor never drew,
   a duplicate `--cm-selection` token, a third unreachable copy in the Studio's own
-  theme, and this whole cascade fight. The selection is now the NATIVE highlight on
+  palette, and this whole cascade fight. The selection is now the NATIVE highlight on
   every surface, owned by one rule — `::selection` in `styles/native-widgets.css`.
   Pinned by `docs/e2e/editor-selection-parity.spec.ts`, which drives BOTH editors and
   asserts they paint the same selection and the same caret.
@@ -1064,7 +1064,7 @@ never turn "passed in headless" into "works on iOS."
   a pale lavender band that ignores the palette — body text over it measured
   **1.21:1** on cuoio-dark. The SAME action in the Studio's editor is fine. The
   band still carries a correct accent hairline, which is what makes the symptom
-  read as "the theme half-applied".
+  read as "the palette half-applied".
 - **Cause:** CSS **specificity**, and the hairline is the tell. The Playground
   editor runs `drawSelection()`, so the selection is DOM (`.cm-selectionBackground`
   divs in a `.cm-selectionLayer`) rather than the native highlight — and
@@ -1072,7 +1072,7 @@ never turn "passed in headless" into "works on iOS."
   selector, `&light.cm-focused > .cm-scroller > .cm-selectionLayer
   .cm-selectionBackground` (`#d7d4f0`; the dark arm is `#233`). A plain
   `&.cm-focused .cm-selectionBackground` key in your own `EditorView.theme()`
-  compiles to **three** classes and loses. Only the `background` lost — the theme's
+  compiles to **three** classes and loses. Only the `background` lost — the palette's
   `box-shadow` edge had no base rule to fight, so it kept painting.
 - **`&light` is not the bug.** `EditorView.theme(spec)` marks an editor dark only
   when passed `{ dark: true }`, so a palette-driven editor is classed `light` on
@@ -1112,11 +1112,11 @@ never turn "passed in headless" into "works on iOS."
   by a plain `&.cm-focused` one, which is how the same trap took the matching-bracket
   highlight in a DIFFERENT package (see "The matching-bracket highlight is teal on
   every palette" below). `&` counts as a class.
-  Before assuming your theme lost to stylesheet ORDER, read the base theme's
+  Before assuming your palette lost to stylesheet ORDER, read the base theme's
   selector for that class in `@codemirror/view/dist/index.js` and count classes.
 - **Beware the misdiagnosis this one already caused:** a `requestAnimationFrame`
   reflow sat in `createEditor()` for months, on the belief that iOS Safari painted
-  a "system lavender" tint before CodeMirror's theme landed. The lavender was
+  a "system lavender" tint before CodeMirror's palette landed. The lavender was
   `#d7d4f0` — CodeMirror's own base color — so no reflow could ever have fixed it,
   and the workaround was removed with the real fix. A color you can't place is
   worth grepping for in `node_modules` before it becomes a platform story.
@@ -1145,7 +1145,7 @@ never turn "passed in headless" into "works on iOS."
 - **The tell was a state-dependent color.** Under the bare key the mark was teal
   while focused and an accent wash while blurred — measured on the built site as
   `rgba(50, 140, 130, 0.32)` then `color(srgb 0.478 0.353 0.063 / 0.16)`. That is the
-  signature of a `.cm-focused`-scoped base rule beating an unscoped theme rule: the
+  signature of a `.cm-focused`-scoped base rule beating an unscoped palette rule: the
   moment the base selector stops matching, yours starts painting. A highlight that
   changes color on blur is a cascade report, not a theming bug.
 - **Fix:** two arms, because the base rule is `.cm-focused`-scoped and the two focus
@@ -1222,8 +1222,8 @@ never turn "passed in headless" into "works on iOS."
   Studio's `.cm-activeLine` carried 5% against the Playground's 12%, and converging
   on the Studio's number would have shipped the near-invisible band the 12% was
   measured to fix.
-- **TWO FOOTGUNS in a spread-based theme, both silent, both cost real time here.**
-  A theme spec is a flat object literal, so:
+- **TWO FOOTGUNS in a spread-based palette, both silent, both cost real time here.**
+  A palette spec is a flat object literal, so:
   1. **A duplicate key REPLACES, it does not merge.** Writing `...editorChrome({…})`
      and then a second `'&': {…}` below it for your tokens drops the shared `&`
      entirely — `height`, `fontSize`, `color`, `backgroundColor`, gone, with no lint
@@ -1277,7 +1277,7 @@ never turn "passed in headless" into "works on iOS."
   shipped.** Replacing the suppression with the ring brought the base rule back — two
   rings, an accent one with a near-black dotted one 1px outside it. **It was computed on
   all four editor surfaces and PAINTED on one**: the Playground and Studio panes clip
-  it, and `.specimen-editor-host` is `overflow: visible`, so the component pages showed
+  it, and `.specimen-editor-host` is `overflow: visible`, so the layout pages showed
   it. A checker found it, not a gate; `editor-selection-parity.spec.ts` now reads
   `.cm-editor`'s own `outline` on every surface, and opens the Specimen precisely
   because it is the surface where this class of defect is visible rather than merely
@@ -1305,7 +1305,7 @@ never turn "passed in headless" into "works on iOS."
   `.cm-editor` grows to the whole document (measured: clientHeight 415, scrollHeight
   846) and an inset ring anchored to it scrolls its top and bottom edges out of view.
   **Declining the ring is never declining the suppression** — the dotted default dies on
-  every surface. One host still paints nothing (Foundry's Theme CSS field); that is
+  every surface. One host still paints nothing (Foundry's Palette CSS field); that is
   the status quo, recorded in the decision note, not a regression from this change.
   The Studio's **Compose** view is ProseMirror, not CodeMirror, so none of this reaches
   it — also pre-existing, also recorded there.
@@ -1368,7 +1368,7 @@ never turn "passed in headless" into "works on iOS."
 - **Pinned by** `docs/e2e/editor-selection-parity.spec.ts` (both editors, both color
   modes, all 18 palettes, asserting they paint the SAME selection and caret and that
   every ink clears its floor on the backdrop read from the live DOM) and
-  `docs/src/playground/editor-selection.test.ts`, which asserts neither theme
+  `docs/src/playground/editor-selection.test.ts`, which asserts neither palette
   re-declares a local selection and neither re-imports `drawSelection()`.
 
 ## A chat panel's state lands on whichever deck is on screen when the turn ends
@@ -1382,7 +1382,7 @@ never turn "passed in headless" into "works on iOS."
 - **Cause:** `MastroChat` renders ONE deck at a time but keeps ONE turn in
   flight across a deck switch — that is the survival contract (`#1787`, the
   2026-07-19 migration note's K2), not an accident. So every write a turn makes
-  after `await chatComplete(...)` resolves lands in a component that may be
+  after `await chatComplete(...)` resolves lands in a layout that may be
   rendering a different deck than the one that sent it. The send closure's
   `sendDeckId` is the only thing that still knows which.
 - **The sorting rule, which is what actually keeps being got wrong:** ask what
@@ -1504,7 +1504,7 @@ never turn "passed in headless" into "works on iOS."
   the network** under the old hash. Anything already loaded and parsed is in memory and
   unaffected, and anything still in the service worker's cache is served from there with
   no network call (versioned assets are cache-first) — so the casualty is a **lazily**
-  fetched asset the tab had not needed yet. Theme CSS is fetched per palette on first
+  fetched asset the tab had not needed yet. Palette CSS is fetched per palette on first
   use (`docs/src/lib/theme-fetch.ts`), so switching to a palette this tab has never
   selected is the common one: a palette error for a problem that has nothing to do with
   palettes. Measured across a simulated deploy: all six probed assets under the previous
@@ -1767,7 +1767,7 @@ never turn "passed in headless" into "works on iOS."
 
 ## A select list wider than its trigger runs off the right edge of a phone screen
 
-- **Symptom** — at phone width, an open Settings picker whose longest row is wider than its trigger (`Auto — Component's own` in a 176px trigger) runs to the screen's edge or past it, with no margin. Measured in Playwright WebKit at 393px: six deck pickers ended at 394–395px.
+- **Symptom** — at phone width, an open Settings picker whose longest row is wider than its trigger (`Auto — Layout's own` in a 176px trigger) runs to the screen's edge or past it, with no margin. Measured in Playwright WebKit at 393px: six deck pickers ended at 394–395px.
 - **Cause** — the shadcn `Select` uses Radix's item-aligned position, which puts the chosen row over the trigger and clamps that placement against the TRIGGER's width, not the list's real width. A list wider than the trigger keeps its left edge and spills right.
 - **Mitigation** — `useInScreen` in `docs/src/components/ui/select.tsx` slides the list's positioned wrapper left by the overflow, never past Radix's own 10px margin, and caps the width at the screen. It re-runs on every `style` write Radix makes, and it takes the node through a callback ref because Radix mounts the list a render after the Content element (a plain `useRef` read null and the clamp never ran). `docs/e2e/select-in-screen.spec.ts` pins it on Chromium and WebKit at phone width.
 - **Triggered by** — a long option label at phone width; a new picker whose rows are wider than its trigger.
@@ -1940,12 +1940,12 @@ never turn "passed in headless" into "works on iOS."
   span found nothing and the core is not in, then asks once more, so the menu opens the moment it lands.
 - **Triggered by** — a new completion that reads a lazily loaded module.
 
-## Explore at a narrow width shows the component gallery instead of your draft
+## Explore at a narrow width shows the layout gallery instead of your draft
 
-- **Symptom** — on the Playground, entering Explore (the eye button) soon after load shows a component's gallery (the
+- **Symptom** — on the Playground, entering Explore (the eye button) soon after load shows a layout's gallery (the
   first is `actors`) instead of the draft; a moment later the same click shows the draft.
   `e2e/chart-detail-reveal.spec.ts:269` failed at 390px under load.
-- **Cause** — the Edit boot warms the component walk behind the editor with a plan fetch. Entering Explore before it
+- **Cause** — the Edit boot warms the layout walk behind the editor with a plan fetch. Entering Explore before it
   landed started a walk of the gallery and ignored the draft, and the warm-up walk landing later rendered the gallery
   too: `startWalk` bumped `deckPickSeqRef` but never checked it after its `await`.
 - **Mitigation** — `startWalk` (`docs/src/components/playground/PlaygroundApp.tsx`) drops a plan that a later pick
@@ -2019,10 +2019,10 @@ never turn "passed in headless" into "works on iOS."
 - **Removable when** — Radix arms the outside-tap listener synchronously at mount.
 - **Commits** — #3418 (branch `claude/sheet-scrim-first-frame`), ported from #3278's `39b54851d`.
 
-## The Playground's Explore tab shows a component gallery, or reloads the preview, instead of the deck being edited
+## The Playground's Explore tab shows a layout gallery, or reloads the preview, instead of the deck being edited
 
 - **Symptom** — a phone reader edits, taps Explore, sees their slide, and a moment later the preview is rewritten: with the `actors` gallery, or with their own deck from the top after a blank. `e2e/playground-tab-switch.spec.ts` read a replaced document on WebKit (3 to 4 runs in 16).
-- **Cause** — two races on the switch. (1) The walk warmed up behind the editor at boot fetches a component plan; landing after the switch, it set Explore's source to the plan and called `freshRender`. (2) `reusableFrame` compared the draft with the text of the last render that had RESOLVED, one keystroke behind, read "another deck" and rewrote the frame.
+- **Cause** — two races on the switch. (1) The walk warmed up behind the editor at boot fetches a layout plan; landing after the switch, it set Explore's source to the plan and called `freshRender`. (2) `reusableFrame` compared the draft with the text of the last render that had RESOLVED, one keystroke behind, read "another deck" and rewrote the frame.
 - **Mitigation** — `PlaygroundApp.tsx`: the warm-up runs with `{ warm: true }` and never renders; a switch that beats it waits for it (`warmWalkRef`) and then lands as if it had arrived first. The superseded-plan check and the kept draft are the entry "Explore at a narrow width" above (#3152), and the two compose: `startWalk` takes `{ warm, keepEditedDraft }`. `reusableFrame` treats a frame whose last render was the draft in Edit as still holding the draft. The spec's "a walk that warms up behind the editor" holds the plan fetch past the switch to make race (1) certain.
 - **Triggered by** — a new async step between boot and the first Explore; a new condition in `reusableFrame`.
 - **Removable when** — never; they are ordering rules.
@@ -2113,7 +2113,7 @@ never turn "passed in headless" into "works on iOS."
 
 ## An e2e click on a header control opens nothing, about 1 run in 20 under load
 
-- **Symptom** — `trigger.click()` on the site header's Theme select succeeds, then the option it should reveal never
+- **Symptom** — `trigger.click()` on the site header's Palette select succeeds, then the option it should reveal never
   appears and the next click times out.
 - **Cause** — Astro server-renders the header, so the trigger is on screen and accepts a click before React hydrates
   the island. A click in that window has no handler behind it.
@@ -2223,7 +2223,7 @@ never turn "passed in headless" into "works on iOS."
 
 ## A controlled CodeMirror field drops letters typed quickly
 
-- **Symptom** — typing fast into the Theme CSS field loses letters: `font-sze`, `var(-accent`. Seen on Firefox at
+- **Symptom** — typing fast into the Palette CSS field loses letters: `font-sze`, `var(-accent`. Seen on Firefox at
   Playwright's full typing speed, 4 runs in 5; never at 40 ms a key, and never in the deck editor.
 - **Cause** — `CodeField` tells the parent each edit through `onChange`, and the parent's re-render brings the text back
   as `value` a keystroke or more later. The field's sync effect read any `value` that differed from its document as an
@@ -2414,7 +2414,7 @@ never turn "passed in headless" into "works on iOS."
   frame(s)` line, or the give-up line on a document whose fences were all drawn or that had none.
 - **Cause** — the runtime boots on every preview render, so a line that reports no problem used to print dozens of
   times a session (owner report, 2026-12-14). Those lines are now quiet unless asked. A line about a real problem
-  (a diagram handed back to its source, a theme that never resolved) still prints with no flag.
+  (a diagram handed back to its source, a palette that never resolved) still prints with no flag.
 - **Fix** — run `localStorage.setItem('lattice-runtime-debug', '1')` in the Studio's console and reload. The preview
   frames are same-origin `srcdoc` documents, so they read the page's storage and every frame turns it on. Elsewhere,
   put `data-lattice-runtime-debug` on the document's `<html>`, or set `window.LATTICE_RUNTIME_DEBUG = true` before the

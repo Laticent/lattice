@@ -100,7 +100,7 @@ The order is the recommendation. Counts are members, not effort.
 | **I** | track: export + player | 20 | The artifact a recipient opens. |
 | **J** | track: Studio + website UX | 51 | The largest track, and the one with the most end-user reports in it. |
 | **K** | track: engine + forms contract | 37 | The long-lived architecture work. |
-| **L** | track: charts + diagrams + theming | 23 | Component and palette capability. |
+| **L** | track: charts + diagrams + theming | 23 | Layout and palette capability. |
 | **M** | docs honesty | 24 | Claims the engine no longer supports. |
 | **N** | process + queue hygiene | 29 | Includes #2213, which owns the backlog sweep itself. |
 
@@ -217,7 +217,7 @@ flex-centered, neither overflowing anything.
 |---|---|---|
 | [#581](https://github.com/Laticent/lattice/issues/581) | medium | `kpi`'s default layout overflows 4 rows under a two-line headline. A comment on the card adds a confirmed second instance — `statute-stack bands` clips its third jurisdiction pill in the bucket gallery, same masthead-lift squeeze. |
 | [#1318](https://github.com/Laticent/lattice/issues/1318) | medium | `kpi`'s declared `adapt.capacity.tall` (`sweet 3 / soft 4 / hard 5`) was never validated against an unsplit portrait render. #1307 set the `wide` numbers from a 54-case matrix and left `tall` alone on purpose. |
-| [#2172](https://github.com/Laticent/lattice/issues/2172) | medium | A component cannot declare a density limit without also consenting to be split — `splitFactsFor` computes `enrolled: Boolean(axis \|\| split)`. **This blocks #1605**, and the split oracle correctly refused the manifest block written for it. |
+| [#2172](https://github.com/Laticent/lattice/issues/2172) | medium | A layout cannot declare a density limit without also consenting to be split — `splitFactsFor` computes `enrolled: Boolean(axis \|\| split)`. **This blocks #1605**, and the split oracle correctly refused the manifest block written for it. |
 | [#1892](https://github.com/Laticent/lattice/issues/1892) | high | `title`, `closing` and `divider` are chrome-free centered clusters, so a coda band lands **inside** the cluster rather than at the foot of the slide — measured 176px / 128px / 165px out of place. A layout has no way to decline the band at all; opt-out is per trailing element, not per layout. |
 
 ### 3.5 · RE-SOLVE — the content never changed, the paint did (1 card)
@@ -381,7 +381,7 @@ a duplicate of #2205. #2240, filed by this note, is not in the table at all.
 | [#2017](https://github.com/Laticent/lattice/issues/2017) | — | — | 24 committed component-gallery PDFs on `main` no longer match a fresh `build:galleries` |
 | [#2133](https://github.com/Laticent/lattice/issues/2133) | — | — | The overflow-corpus baseline is stale: 8 decks clip on main that it records as clean |
 | [#2145](https://github.com/Laticent/lattice/issues/2145) | — | — | examples/portrait-prose-deboost.pdf is stale on main — 28 committed pages, 31 rendered |
-| [#2180](https://github.com/Laticent/lattice/issues/2180) | — | — | studio(split): a component pick leaves the preview collapsed — split.spec.ts:206 is red on main |
+| [#2180](https://github.com/Laticent/lattice/issues/2180) | — | — | studio(split): a layout pick leaves the preview collapsed — split.spec.ts:206 is red on main |
 | [#2183](https://github.com/Laticent/lattice/issues/2183) | — | — | vetrina(narration): cadenza-narrator.test.ts has 2 failures on main |
 
 ### B · security + privacy — 9
@@ -428,17 +428,17 @@ a duplicate of #2205. #2240, filed by this note, is not in the table at all.
 | # | label priority | area | title |
 |---|---|---|---|
 | [#1412](https://github.com/Laticent/lattice/issues/1412) | high | theming | a11y palettes fail categorical layer ① (mark vs canvas) on 9 of 12 slots in dark, unremarked |
-| [#1861](https://github.com/Laticent/lattice/issues/1861) | high | theming | fix(theming): `--cat-N-fill` overrides are silently inert on every textured theme — the documented paint path is falsified |
+| [#1861](https://github.com/Laticent/lattice/issues/1861) | high | theming | fix(theming): `--cat-N-fill` overrides are silently inert on every textured palette — the documented paint path is falsified |
 | [#1862](https://github.com/Laticent/lattice/issues/1862) | high | theming | fix(a11y): the Mermaid pie legend swatch is never textured — texture makes the chart HARDER to read on the a11y palettes |
 | [#1864](https://github.com/Laticent/lattice/issues/1864) | high | theming | theming: the categorical fill ramp is not separable — ΔE 0.013 to NORMAL vision, against a 0.15 floor |
-| [#1865](https://github.com/Laticent/lattice/issues/1865) | high | theming | feat(theme): `derive.js` emits no `--cat-N-texture` — every AI / Studio / Fabricate theme silently loses the channel |
+| [#1865](https://github.com/Laticent/lattice/issues/1865) | high | theming | feat(palette): `derive.js` emits no `--cat-N-texture` — every AI / Studio / Fabricate palette silently loses the channel |
 | [#1904](https://github.com/Laticent/lattice/issues/1904) | high | theming | `--chart-state-*` is in no CVD token group — a real protanopia collapse reached a green PR undetected |
 | [#1905](https://github.com/Laticent/lattice/issues/1905) | high | theming | `--state-*-ink` is never scored as ink — six palettes carry latent sub-AA status inks |
 | [#1927](https://github.com/Laticent/lattice/issues/1927) | high | website | studio(a11y): a parked preview iframe stays in the accessibility tree and tab order — Tab can land on a hidden "Live deck preview" |
 | [#1410](https://github.com/Laticent/lattice/issues/1410) | medium | theming | `` renders dark-on-dark on the inverse title surface |
 | [#1615](https://github.com/Laticent/lattice/issues/1615) | medium | theming | a11y palettes: a per-slide `dark` class defeats the forced light scheme, collapsing the categorical value ramp |
 | [#1685](https://github.com/Laticent/lattice/issues/1685) | medium | theming | a11y palettes: `--chart-state-*` and `--diagram-critical` stay flat, so they now disagree with the status trio on a dark slide |
-| [#1736](https://github.com/Laticent/lattice/issues/1736) | medium | theming | a11y palettes: nothing prevents `color-mode: dark` on a light-only theme, and the `:root:root` pin cannot reach it |
+| [#1736](https://github.com/Laticent/lattice/issues/1736) | medium | theming | a11y palettes: nothing prevents `color-mode: dark` on a light-only palette, and the `:root:root` pin cannot reach it |
 | [#1871](https://github.com/Laticent/lattice/issues/1871) | medium | infra | test(a11y): no gate reads the exported PDF's tag tree — the structure is emitted and never checked |
 | [#1878](https://github.com/Laticent/lattice/issues/1878) | medium | theming | theme-surface-aa audits only the mode a palette PINS, so half of every palette has never been gated |
 | [#1886](https://github.com/Laticent/lattice/issues/1886) | medium | chart | kanban: the lane tag is sub-AA on the PLAIN card too, not just the status-washed one |
@@ -448,7 +448,7 @@ a duplicate of #2205. #2240, filed by this note, is not in the table at all.
 | [#1975](https://github.com/Laticent/lattice/issues/1975) | medium | website | studio: a disabled Save explains itself to a pointer only — keyboard and screen readers get nothing |
 | [#1847](https://github.com/Laticent/lattice/issues/1847) | low | theming | The status pill's border is 2.18:1 against the canvas on the a11y palettes' `mute` state — nothing models the border at all |
 | [#2077](https://github.com/Laticent/lattice/issues/2077) | low | comparison | fix(comparison): inline code in a compare-prose corner tag is 1.16:1 — it keeps its own ink on the accent banner |
-| [#1745](https://github.com/Laticent/lattice/issues/1745) | p3 | theme | contrast(sweep): 285 sub-AA text runs in the exported players — 148 genuinely low-contrast, 137 from the new 4.5:1 floor |
+| [#1745](https://github.com/Laticent/lattice/issues/1745) | p3 | palette | contrast(sweep): 285 sub-AA text runs in the exported players — 148 genuinely low-contrast, 137 from the new 4.5:1 floor |
 | [#2121](https://github.com/Laticent/lattice/issues/2121) | — | — | A math slide narrates its MathML token run and its raw TeX source |
 | [#2228](https://github.com/Laticent/lattice/issues/2228) | — | — | split-panel watermark: the pagination number is canvas ink on an accent panel (1.01 contrast) |
 
@@ -456,14 +456,14 @@ a duplicate of #2205. #2240, filed by this note, is not in the table at all.
 
 | # | label priority | area | title |
 |---|---|---|---|
-| [#1892](https://github.com/Laticent/lattice/issues/1892) | high | engine | Let a component decline the coda: anchor, math and the canvas family host a band that does not belong to their composition |
+| [#1892](https://github.com/Laticent/lattice/issues/1892) | high | engine | Let a layout decline the coda: anchor, math and the canvas family host a band that does not belong to their composition |
 | [#581](https://github.com/Laticent/lattice/issues/581) | medium | evidence | kpi: default layout overflows 4 rows under a two-line headline (masthead-lift capacity regression) |
 | [#1318](https://github.com/Laticent/lattice/issues/1318) | medium | evidence | kpi: measure adapt.capacity.tall — the declared hard: 5 was never validated against an unsplit portrait render |
 | [#1549](https://github.com/Laticent/lattice/issues/1549) | medium | math | math: three variants centre the MASTHEAD with the body, dropping the title ~150px off the top berth |
 | [#1919](https://github.com/Laticent/lattice/issues/1919) | medium | chart | quadrant: two charts on adjacent slides render at different sizes, because a lede taxes the stage |
 | [#2153](https://github.com/Laticent/lattice/issues/2153) | medium | infra | check-jank measures a ROTATED anchor as its axis-aligned bounding box, so `stamp-ribbon` reports a confident COLLISION over ~145px of real clearance |
 | [#2168](https://github.com/Laticent/lattice/issues/2168) | medium | infra | Nothing has ever measured whether the page number holds position — `section.form::after` is unreachable from a `_class` string |
-| [#2172](https://github.com/Laticent/lattice/issues/2172) | medium | engine | split: a component cannot declare a density limit without also opting into being split |
+| [#2172](https://github.com/Laticent/lattice/issues/2172) | medium | engine | split: a layout cannot declare a density limit without also opting into being split |
 | [#1375](https://github.com/Laticent/lattice/issues/1375) | low | diagram | A wrapped `Text:` row collides with its neighbours in a Mermaid requirement diagram |
 | [#1429](https://github.com/Laticent/lattice/issues/1429) | low | engine | engine(overflow): move both marker registers to the bottom edge — and the measured reason the current tab metrics can't go there as-is |
 | [#2154](https://github.com/Laticent/lattice/issues/2154) | low | infra | check-jank has no notion of a deliberately full-bleed anchor, so `stamp-mark` and `stamp-veil` always report COLLISION |
@@ -484,8 +484,8 @@ a duplicate of #2205. #2240, filed by this note, is not in the table at all.
 | [#1364](https://github.com/Laticent/lattice/issues/1364) | medium | infra | check-lint-coverage writes probe files into lib/layouts/, breaking any render running at the same time |
 | [#1550](https://github.com/Laticent/lattice/issues/1550) | medium | engine | `coverWindow`'s balanced-chunking fix is unguarded — reverting it passes 5773 tests |
 | [#1601](https://github.com/Laticent/lattice/issues/1601) | medium | infra | export: nothing detects a player-only defect — the PDF is right, the webpage is wrong, and no gate compares them |
-| [#1623](https://github.com/Laticent/lattice/issues/1623) | medium | infra | A theme color change stales committed artifacts three hops deep, and no per-PR gate sees it |
-| [#1872](https://github.com/Laticent/lattice/issues/1872) | medium | infra | test(split): the split oracle's `verified` map is empty — 28 enrolled components pinned against drift, none attested as correct |
+| [#1623](https://github.com/Laticent/lattice/issues/1623) | medium | infra | A palette color change stales committed artifacts three hops deep, and no per-PR gate sees it |
+| [#1872](https://github.com/Laticent/lattice/issues/1872) | medium | infra | test(split): the split oracle's `verified` map is empty — 28 enrolled layouts pinned against drift, none attested as correct |
 | [#1889](https://github.com/Laticent/lattice/issues/1889) | medium | infra | test(export): nothing detects a bounded wait added before capture — the deferral fix traded that coverage away |
 | [#1936](https://github.com/Laticent/lattice/issues/1936) | medium | infra | test(e2e): `build:e2e` skips the post-build passes, so the e2e artifact does not carry the stylesheet hoist it is meant to prove |
 | [#1939](https://github.com/Laticent/lattice/issues/1939) | medium | infra | bench(studio): the edit-paint ratchet guards half the loop — the heavy `write` regime is never captured |
@@ -582,7 +582,7 @@ a duplicate of #2205. #2240, filed by this note, is not in the table at all.
 | [#1464](https://github.com/Laticent/lattice/issues/1464) | medium | website | [Bug] The search confidence meter is unreadable and needs a redesign |
 | [#1494](https://github.com/Laticent/lattice/issues/1494) | medium | website | studio(shell): move the shell CSS out of JS template literals — a backtick in a comment breaks the build 700 lines away |
 | [#1517](https://github.com/Laticent/lattice/issues/1517) | medium | website | [Bug] Closing the add-slide gallery leaves ~70 documents (~380MB) resident |
-| [#1534](https://github.com/Laticent/lattice/issues/1534) | medium | website | Spike: let the pre-paint skeletons wrap the real components instead of hand-mirroring them |
+| [#1534](https://github.com/Laticent/lattice/issues/1534) | medium | website | Spike: let the pre-paint skeletons wrap the real layouts instead of hand-mirroring them |
 | [#1569](https://github.com/Laticent/lattice/issues/1569) | medium | website | lint: flag a `---`-delimited YAML block below offset 0 — the stray front matter that costs a slide |
 | [#1570](https://github.com/Laticent/lattice/issues/1570) | medium | website | studio: `splitSlides` is blind to HEADING splits, so the caller's slide count disagrees with the engine's |
 | [#1634](https://github.com/Laticent/lattice/issues/1634) | medium | website | crash sentinel: onVisibility persists without a catchUpOnWipe guard |
@@ -590,7 +590,7 @@ a duplicate of #2205. #2240, filed by this note, is not in the table at all.
 | [#1716](https://github.com/Laticent/lattice/issues/1716) | medium | website | fix(studio): tell the author when an export squares a `corners: rounded` deck |
 | [#1764](https://github.com/Laticent/lattice/issues/1764) | medium | website | refactor(playground): fold deck-config.js onto the Studio's setting rows — two of the four drifting front-matter lists collapse into one |
 | [#1790](https://github.com/Laticent/lattice/issues/1790) | medium | website | ai(authoring): a model must not reach for `style:` — the prompts never say so, and nothing refuses it |
-| [#1841](https://github.com/Laticent/lattice/issues/1841) | medium | website | [Feat] Hand-edit a theme's CSS and a finish's recipe — isomorphic where it round-trips, validated where it can't |
+| [#1841](https://github.com/Laticent/lattice/issues/1841) | medium | website | [Feat] Hand-edit a palette's CSS and a finish's recipe — isomorphic where it round-trips, validated where it can't |
 | [#1906](https://github.com/Laticent/lattice/issues/1906) | medium | website | Carbone is now default-LIGHT and no web surface has ever been opened on that face |
 | [#1929](https://github.com/Laticent/lattice/issues/1929) | medium | website | studio: the theme/palette picker is unreachable at ~820px, so the QUALITY BAR's three-width evidence cannot be completed for it |
 | [#1930](https://github.com/Laticent/lattice/issues/1930) | medium | website | studio(perf): the boot path re-splits every deck and runs three O(n) localStorage scans — the follow-ups the storage overlay made measurable |
@@ -598,7 +598,7 @@ a duplicate of #2205. #2240, filed by this note, is not in the table at all.
 | [#1943](https://github.com/Laticent/lattice/issues/1943) | medium | website | site(landing): the Studio promotion shipped without its competition's critiques — 27 findings and the whole judging half were never applied |
 | [#1944](https://github.com/Laticent/lattice/issues/1944) | medium | website | studio(header): the tablet header still overflows below ~787px — curing it means an icon-only posture dial |
 | [#1951](https://github.com/Laticent/lattice/issues/1951) | medium | website | studio(coach/chat): three logged #18 follow-ups from the Coach + Chat migration were never ticketed |
-| [#297](https://github.com/Laticent/lattice/issues/297) | low | website | feat(website): build a visual component catalog (thumbnail picker) |
+| [#297](https://github.com/Laticent/lattice/issues/297) | low | website | feat(website): build a visual layout catalog (thumbnail picker) |
 | [#634](https://github.com/Laticent/lattice/issues/634) | low | website | AI component-gen: a status/RAG matrix should route to obligation-matrix, not emit inert [x] markers (#610) |
 | [#797](https://github.com/Laticent/lattice/issues/797) | low | website | 28 of 30 gated showcase WebPs have no on-site consumer — re-point a surface at them or shrink the flags |
 | [#964](https://github.com/Laticent/lattice/issues/964) | low | website | spike(lente): content-aware lens suggestions via wink-nlp (deterministic, no LLM) |
@@ -611,7 +611,7 @@ a duplicate of #2205. #2240, filed by this note, is not in the table at all.
 | [#1436](https://github.com/Laticent/lattice/issues/1436) | low | website | [Idea] Prefetch all assets after the homepage loads |
 | [#1539](https://github.com/Laticent/lattice/issues/1539) | low | website | SLICE_CACHE_MAX (24) sits below PREVIEW_BUDGET (32), so a long overview traversal outruns the cache that makes recycling cheap |
 | [#1765](https://github.com/Laticent/lattice/issues/1765) | low | website | spike(studio): design a control for the per-slide narrative grammar — _focus / _focusStyle / _focusSteps / _build have no UI at all |
-| [#1995](https://github.com/Laticent/lattice/issues/1995) | low | website | Studio: an invalid theme name disables Save with no message |
+| [#1995](https://github.com/Laticent/lattice/issues/1995) | low | website | Studio: an invalid palette name disables Save with no message |
 | [#2087](https://github.com/Laticent/lattice/issues/2087) | low | website | fix(studio): getFrontMatter doesn't strip a trailing YAML comment, so three Inspector toggles show the wrong state |
 | [#2181](https://github.com/Laticent/lattice/issues/2181) | — | — | e2e(studio-fixture): no mobile route into the Inspector — every settings spec dies in beforeEach at phone width |
 | [#2191](https://github.com/Laticent/lattice/issues/2191) | — | — | Typing on a diagram deck peaks at 96 documents, and nothing identifies what they are |
@@ -624,18 +624,18 @@ a duplicate of #2205. #2240, filed by this note, is not in the table at all.
 | [#287](https://github.com/Laticent/lattice/issues/287) | high | engine | refactor(engine): LPM Phase 1 — manifest `render` block + `transformSection` adapter; migrate the chart kernels |
 | [#506](https://github.com/Laticent/lattice/issues/506) | high | engine | feat(runtime): runtime auto-split (Option B) via eventual consistency |
 | [#1442](https://github.com/Laticent/lattice/issues/1442) | high | engine | Adjacency-preserving equivalence harness + structural gating for the preview render |
-| [#286](https://github.com/Laticent/lattice/issues/286) | medium | engine | refactor(css): namespace variant classes that collide with component names |
+| [#286](https://github.com/Laticent/lattice/issues/286) | medium | engine | refactor(css): namespace variant classes that collide with layout names |
 | [#288](https://github.com/Laticent/lattice/issues/288) | medium | engine | feat(engine): implement the front-matter deck-config contract (vars, object background/logo, fonts, metadata, sizes) |
 | [#289](https://github.com/Laticent/lattice/issues/289) | medium | engine | feat(engine): implement the `$`-sigil inline-code variable interpolation grammar |
 | [#380](https://github.com/Laticent/lattice/issues/380) | medium | engine | Narrative step model — assemble the slide as you go (implementation) |
 | [#511](https://github.com/Laticent/lattice/issues/511) | medium | engine | refactor(engine): consolidate runtime + emulator — rename the CLI off "emulator", unify the Mermaid var-map |
-| [#554](https://github.com/Laticent/lattice/issues/554) | medium | engine | feat(forms): N-up split Frame — compose multiple components in a grid (generalize split-panel) |
-| [#1193](https://github.com/Laticent/lattice/issues/1193) | medium | engine | Component manifests have drifted from §0c's owner-resolved split classifications (5 undeclared, 2 stale, 2 off-policy) |
+| [#554](https://github.com/Laticent/lattice/issues/554) | medium | engine | feat(forms): N-up split Frame — compose multiple layouts in a grid (generalize split-panel) |
+| [#1193](https://github.com/Laticent/lattice/issues/1193) | medium | engine | Layout manifests have drifted from §0c's owner-resolved split classifications (5 undeclared, 2 stale, 2 off-policy) |
 | [#1221](https://github.com/Laticent/lattice/issues/1221) | medium | engine | spike(engine): decorator-stamped intent — name the default variant so recipes are opt-in, not opt-out |
 | [#1319](https://github.com/Laticent/lattice/issues/1319) | medium | evidence | kpi: wrap the supports so the row count leaves CSS — retire the :has(nth-child) thresholds |
 | [#1333](https://github.com/Laticent/lattice/issues/1333) | medium | engine | Preview route decision: the running-global probe over-matches, and its scan is quadratic on author input |
 | [#1339](https://github.com/Laticent/lattice/issues/1339) | medium | engine | Consolidate the authoring vocabulary — four enumerations already exist and disagree |
-| [#1522](https://github.com/Laticent/lattice/issues/1522) | medium | components | Classify every component's variants into variantAxes (36 components, 172 tokens) |
+| [#1522](https://github.com/Laticent/lattice/issues/1522) | medium | layouts | Classify every layout's variants into variantAxes (36 layouts, 172 tokens) |
 | [#1542](https://github.com/Laticent/lattice/issues/1542) | medium | engine | Read the divider flag off the engine's token stream — `blankCode` is the last hand-written approximation on the preview path |
 | [#1749](https://github.com/Laticent/lattice/issues/1749) | medium | engine | test(integration): move deck-class-fm / deck-mode-fm / deck-logo to unit — lib/engine already produces what they assert, no browser needed |
 | [#1754](https://github.com/Laticent/lattice/issues/1754) | medium | engine | design: one guarded assembleDocument() chokepoint, instead of a fifth text-matching gate |
@@ -667,20 +667,20 @@ a duplicate of #2205. #2240, filed by this note, is not in the table at all.
 | [#1640](https://github.com/Laticent/lattice/issues/1640) | high | theming | Unblock the export-path cascade fix: flat-token dark companions first, plus three defects logged off-path by #1632 |
 | [#299](https://github.com/Laticent/lattice/issues/299) | medium | diagram | refactor(diagram): give function-plot its own `lib/integrations/function-plot/` home + honest renderPaths |
 | [#476](https://github.com/Laticent/lattice/issues/476) | medium | chart | chart(kanban): per-card detail reveal (Tier-2, on the HTML-mark path) |
-| [#1459](https://github.com/Laticent/lattice/issues/1459) | medium | theming | The theme token contract is hand-maintained in four places, has already drifted 95 vs 91, and `carta` is checked by none of them |
+| [#1459](https://github.com/Laticent/lattice/issues/1459) | medium | theming | The palette token contract is hand-maintained in four places, has already drifted 95 vs 91, and `carta` is checked by none of them |
 | [#1468](https://github.com/Laticent/lattice/issues/1468) | medium | theming | Code blocks outside a `.code` slide get no surface treatment — and 5 palettes had a code-surface preference that never rendered |
 | [#1536](https://github.com/Laticent/lattice/issues/1536) | medium | theming | The chart categorical cycle has no curated ink — charts still run the live color-mix the --cat-* tier retired |
-| [#1562](https://github.com/Laticent/lattice/issues/1562) | medium | theming | A generated theme has no texture channel — `--cat-N-texture` can't join REQUIRED_TOKENS until a set can be derived per theme |
+| [#1562](https://github.com/Laticent/lattice/issues/1562) | medium | theming | A generated palette has no texture channel — `--cat-N-texture` can't join REQUIRED_TOKENS until a set can be derived per palette |
 | [#1574](https://github.com/Laticent/lattice/issues/1574) | medium | theming | theming: the chart categorical cycle needs an ON-FILL ink — text on a tint has no curated value |
 | [#1633](https://github.com/Laticent/lattice/issues/1633) | medium | chart | chart(state-chart): the layout installer rebuilds on every content pass, so the deck never settles |
 | [#1866](https://github.com/Laticent/lattice/issues/1866) | medium | theming | feat(authoring): give categorical texture an author-visible switch — today there is no clean way to turn it on OR off |
-| [#1953](https://github.com/Laticent/lattice/issues/1953) | medium | theming | theme(derive): `validateEssentials` accepts any hex for the light-surface `bg`/`bgAlt` slots — a dark `bg` derives an out-of-contract palette |
-| [#1994](https://github.com/Laticent/lattice/issues/1994) | medium | theming | engine(themes): a Studio theme named after a built-in palette replaces it in the store, and the render memo keys on that name |
+| [#1953](https://github.com/Laticent/lattice/issues/1953) | medium | theming | palette(derive): `validateEssentials` accepts any hex for the light-surface `bg`/`bgAlt` slots — a dark `bg` derives an out-of-contract palette |
+| [#1994](https://github.com/Laticent/lattice/issues/1994) | medium | theming | engine(palettes): a Studio palette named after a built-in palette replaces it in the store, and the render memo keys on that name |
 | [#180](https://github.com/Laticent/lattice/issues/180) | low | chart | epic(chart): resolution-independent charts — cqi-first, kill fixed-px, for any-format / 10K export |
 | [#283](https://github.com/Laticent/lattice/issues/283) | low | engine | refactor(css): audit and reduce `!important` (~490 repo-wide) |
 | [#477](https://github.com/Laticent/lattice/issues/477) | low | chart | chart(state-chart): tune the `tb` reveal-lift magnitude |
 | [#867](https://github.com/Laticent/lattice/issues/867) | low | chart | chart(state-chart): consolidate the third private list-walker variant onto the shared kernel |
-| [#1061](https://github.com/Laticent/lattice/issues/1061) | low | engine | anima: design a fit-for-purpose animation component (lead vs supporting actor) |
+| [#1061](https://github.com/Laticent/lattice/issues/1061) | low | engine | anima: design a fit-for-purpose animation layout (lead vs supporting actor) |
 | [#1460](https://github.com/Laticent/lattice/issues/1460) | low | theming | `tools/contrast-audit.js:53` cannot see `--hljs-built_in` — its token regex excludes underscores |
 | [#1908](https://github.com/Laticent/lattice/issues/1908) | low | theming | `palettes/palette-audit.md` still presents carbone as a dark-only palette |
 | [#1925](https://github.com/Laticent/lattice/issues/1925) | low | theming | The print band's `--seq-pole-*` pin is inert on the export path — latent since #1891 removed the only literal poles |
@@ -694,11 +694,11 @@ a duplicate of #2205. #2240, filed by this note, is not in the table at all.
 | [#305](https://github.com/Laticent/lattice/issues/305) | medium | docs | docs: dedupe the two doc-index tables (CLAUDE.md vs skill.md drift) |
 | [#307](https://github.com/Laticent/lattice/issues/307) | medium | docs | docs: prune/flip the treatments-rename ADR (shipped; still "implementation-ready") |
 | [#308](https://github.com/Laticent/lattice/issues/308) | medium | engine | docs: resolve the P4 regression-gate ADR status (pivot shipped; still strikethrough "pre-code") |
-| [#1784](https://github.com/Laticent/lattice/issues/1784) | medium | docs | docs(catalog): `capacity` is absent from 40 of 61 components, and AGENTS.md presents it as the primary authoring defense |
+| [#1784](https://github.com/Laticent/lattice/issues/1784) | medium | docs | docs(catalog): `capacity` is absent from 40 of 61 layouts, and AGENTS.md presents it as the primary authoring defense |
 | [#1794](https://github.com/Laticent/lattice/issues/1794) | medium | docs | docs(public): two owner-only surfaces contradict the engine — v1.0.0 Release body and repo description |
 | [#1867](https://github.com/Laticent/lattice/issues/1867) | medium | docs | docs: `design/skills/lens.md` still carries the security wording retired on 2026-07-18 |
 | [#1914](https://github.com/Laticent/lattice/issues/1914) | medium | docs | docs(gotchas): prose in a deck fixture ships — an HTML comment becomes a speaker note, a PDF annotation, and lint narration |
-| [#1945](https://github.com/Laticent/lattice/issues/1945) | medium | docs | docs(components): 54 of 59 components never got the three agent-contract fields — the pilot's second slice was never taken |
+| [#1945](https://github.com/Laticent/lattice/issues/1945) | medium | docs | docs(layouts): 54 of 59 layouts never got the three agent-contract fields — the pilot's second slice was never taken |
 | [#1966](https://github.com/Laticent/lattice/issues/1966) | medium | docs | spike(exemplars): the style judges are calibrated on a corpus nobody has validated — break the circularity before deriving more |
 | [#2033](https://github.com/Laticent/lattice/issues/2033) | medium | docs | docs(read-aloud): the voice-arming test races a real dynamic import against the fake clock |
 | [#279](https://github.com/Laticent/lattice/issues/279) | low | diagram | docs: reconcile Mermaid diagram-type count (README "25" vs gallery "26") |
@@ -713,7 +713,7 @@ a duplicate of #2205. #2240, filed by this note, is not in the table at all.
 | [#1900](https://github.com/Laticent/lattice/issues/1900) | low | docs | gotchas: `studio-playground.md` is now the largest topic file (18.7k tokens) — split it at the seam the refile note already named |
 | [#1910](https://github.com/Laticent/lattice/issues/1910) | low | docs | Decision note 2026-08-25 §9.5 cites the wrong rule for why two gate gaps were left unfixed |
 | [#1950](https://github.com/Laticent/lattice/issues/1950) | low | docs | docs(counts): four dated "53 component" measurements were left alone — whether L3 covers 61/61 today is an unrun measurement |
-| [#2086](https://github.com/Laticent/lattice/issues/2086) | low | infra | kit(agent): the same component prose ships in four cuts — decide which of them earns its place |
+| [#2086](https://github.com/Laticent/lattice/issues/2086) | low | infra | kit(agent): the same layout prose ships in four cuts — decide which of them earns its place |
 | [#2146](https://github.com/Laticent/lattice/issues/2146) | low | engine | Six surfaces still say the masthead-bay holds the logo Tile |
 
 ### N · process + queue hygiene — 29

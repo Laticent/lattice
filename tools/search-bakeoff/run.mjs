@@ -9,7 +9,7 @@
 //
 // Relevance: NDCG@10 with gain 2^grade - 1, MRR@10 and hit@1. A document the graded set
 // does not name counts as not relevant. The catalog sets are the committed intent-bakeoff
-// sets (each lists the accepted components, all at grade 1) plus one misspelling per name.
+// sets (each lists the accepted layouts, all at grade 1) plus one misspelling per name.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -31,7 +31,7 @@ const fromAccepted = (file, kind) =>
 	readJson(join(ROOT, 'tools/intent-bakeoff', file)).map(([q, ok]) => ({ q, kind, rel: Object.fromEntries(ok.map((n) => [n, 1])) }));
 
 const catalog = catalogCorpus(ROOT);
-// One deterministic slip per component name: swap the two middle letters (a transposition,
+// One deterministic slip per layout name: swap the two middle letters (a transposition,
 // the typo the screening run said BM25 libraries miss), for names of 5+ letters.
 const misspelled = catalog
 	.filter((c) => c.name.length >= 5)

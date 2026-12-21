@@ -21,7 +21,7 @@ describe('lattice css: the exact sheet of a deck (§5)', () => {
     const full = deckCss(DECK, { env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
     assert.match(pruned.rules, /^\d+\/\d+ rules kept/);
     assert.ok(pruned.css.length * 5 < full.css.length, `${pruned.css.length} pruned against ${full.css.length} full`);
-    assert.ok(/\.kpi\b/.test(pruned.css), 'the kpi slide keeps its component rules');
+    assert.ok(/\.kpi\b/.test(pruned.css), 'the kpi slide keeps its layout rules');
   });
   it('carries a non-default theme: the deck\'s cuoio tokens are in the sheet (§5\'s open question)', () => {
     assert.ok(pruned.css.toUpperCase().includes(ACCENT.toUpperCase()), `cuoio's accent ${ACCENT}`);

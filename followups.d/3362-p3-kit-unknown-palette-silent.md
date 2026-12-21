@@ -4,7 +4,7 @@ priority: P3
 recorded: 2026-11-20
 area: engine
 severity: medium
-deferred: off-path — the copy-and-go kit's theme registration; PR 3362 changes the coda and the kit's docs, not which palettes it ships
+deferred: off-path — the copy-and-go kit's palette registration; PR 3362 changes the coda and the kit's docs, not which palettes it ships
 swimlane: engineering/decisions/2026-11-20-coda-and-marp-parity.md
 source: https://github.com/Laticent/lattice/pull/3362
 ---

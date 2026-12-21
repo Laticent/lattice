@@ -181,7 +181,7 @@ describe('patchSlideBody stamps the swap kind the runtime acts on', () => {
 
 	it('a CHANGED deckId alone forces a reflow, even with identical text', async () => {
 		// This is what the Studio's source epoch rides on: restoring a checkpoint on a
-		// one-slide deck keeps the deck and the lens, so the id's third component is the
+		// one-slide deck keeps the deck and the lens, so the id's third layout is the
 		// only thing that can say "different document". Identical text isolates it.
 		const r = createSingleSlideRenderer(opts);
 		const host = mountHost();

@@ -116,7 +116,7 @@ Ninety seconds, unscripted: signup to a published deck without touching support.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `image` — the visual is a still photo or screenshot, not a video
 - `closing` — the send-off is a call to action with a QR, not a specific clip

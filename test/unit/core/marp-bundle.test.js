@@ -426,7 +426,7 @@ describe('marp-bundle spec', () => {
   });
 
   describe('agent kit', () => {
-    test('AGENT_ASSETS carries the component catalog into agent/', () => {
+    test('AGENT_ASSETS carries the layout catalog into agent/', () => {
       const byTo = Object.fromEntries(AGENT_ASSETS.map((a) => [a.to, a.from]));
       assert.equal(byTo['agent/layouts.json'], 'dist/docs/layouts.json');
       // The kit is catalog data only — no engine, no heavy runtime.

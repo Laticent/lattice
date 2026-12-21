@@ -1,6 +1,6 @@
-// Evaluation corpus for the component intent ranker — harvested, not authored.
+// Evaluation corpus for the layout intent ranker — harvested, not authored.
 //
-// Every slide in the committed decks pairs real prose with the component that
+// Every slide in the committed decks pairs real prose with the layout that
 // actually renders it (`<!-- _class: X -->`), so ground truth is exact and the
 // language is the project's own rather than something written to flatter a
 // ranker. A SHA-1 of each pair assigns it to `dev` or `test` deterministically:
@@ -35,8 +35,8 @@ const CAP_PER_LAYOUT = 12; // so `title`/`content` (in every deck) can't dominat
 
 /**
  * @param {string} root repo root
- * @param {Set<string>} names valid component names
- * @returns {{component:string,heading:string,full:string,file:string,split:'dev'|'test'}[]}
+ * @param {Set<string>} names valid layout names
+ * @returns {{layout:string,heading:string,full:string,file:string,split:'dev'|'test'}[]}
  */
 export function buildCorpus(root, names) {
 	const dirs = [join(root, 'examples'), join(root, 'test/integration/baseline-decks'), join(root, 'test/fixtures')];

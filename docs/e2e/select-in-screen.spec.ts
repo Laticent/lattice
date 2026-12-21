@@ -4,7 +4,7 @@ import { CHROME, expect, gotoStudio, openDeckSettingsAt, openSection, persistedS
 // A Settings picker's open list stays on the screen at phone width, and a tap outside it closes it.
 //
 // Radix places an item-aligned list from the TRIGGER's width, so a list whose longest row is
-// wider than the trigger (`Auto — Component's own` in a 176px trigger) ran to 395px on a 393px
+// wider than the trigger (`Auto — Layout's own` in a 176px trigger) ran to 395px on a 393px
 // screen. `useInScreen` in ui/select.tsx slides it back inside Radix's own 10px margin. The
 // outside tap is the tap-away layer (ui/tap-away.tsx), which WebKit needs because it delivers
 // no event at all for a tap on a `pointer-events: none` body.

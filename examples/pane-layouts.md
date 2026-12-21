@@ -127,4 +127,4 @@ Forty desks, two studios and a roof terrace.
 
 # Write the slide, then the panes.
 
-`_class: columns · _pane: component · ### title`
+`_class: columns · _pane: layout · ### title`

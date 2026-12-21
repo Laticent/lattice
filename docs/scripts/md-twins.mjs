@@ -2,7 +2,7 @@
 // anything else that reads text rather than a rendered page (#3207).
 //
 // WHICH PAGES. Every page that declares itself an article (`og:type=article`): the Starlight docs
-// pages, the component pages, the catalog hubs and Learn pages, /comparison/. An app shell (the
+// pages, the layout pages, the catalog hubs and Learn pages, /comparison/. An app shell (the
 // landing, the Studio, the Playground) is a UI, not a text, and a "copy" of one would be a list
 // of button labels. The sitemap and llms.txt decide what is findable; this decides what has a
 // text form.
@@ -10,11 +10,11 @@
 // WHERE. `/guides/cli/` → `/guides/cli.md`, and the page links it in its <head> with
 // `<link rel="alternate" type="text/markdown">` so a crawler can find it from the page. One
 // exception: `/layouts/` already has a Markdown twin, `/layouts.md`, which
-// tools/build-docs-portal.js generates as the whole component reference; it is linked, never
+// tools/build-docs-portal.js generates as the whole layout reference; it is linked, never
 // overwritten.
 //
-// HOW. A component page's twin is its `<name>.docs.md`, the canonical doc (HARD RULE #6).
-// Every other page's twin is made from the BUILT page, not the source. A docs page's source can be MDX whose components
+// HOW. A layout page's twin is its `<name>.docs.md`, the canonical doc (HARD RULE #6).
+// Every other page's twin is made from the BUILT page, not the source. A docs page's source can be MDX whose layouts
 // (a diagram, the front-matter table, a live lab) are calls, not text; the built page is what a
 // reader sees. So this reads `<main>`, drops what is interface rather than content (scripts,
 // buttons, navigation, the table of contents, "copy" controls, hidden and screen-reader-only
@@ -105,7 +105,7 @@ function craftLabMarkdown(p) {
 const REPO = path.join(HERE, '..', '..');
 
 /**
- * A component page's twin is its `<name>.docs.md`, verbatim: the canonical agent-facing doc
+ * A layout page's twin is its `<name>.docs.md`, verbatim: the canonical agent-facing doc
  * (HARD RULE #6), which the page renders alongside a live specimen that has no text form.
  */
 export function layoutDoc(route, repo = REPO) {
@@ -125,7 +125,7 @@ const REPO_BLOB = 'https://github.com/Laticent/lattice/blob/main/';
  * A `.docs.md` links its neighbours by repo-relative path (`../../anchor/title/title.docs.md`,
  * `./closing.gallery.light.pdf`), which resolve in the repo and 404 on the site: the first
  * version shipped 472 such links (found by review). Each relative link is resolved against the
- * source file: another component's doc becomes that component's `.md` copy on the site, and
+ * source file: another layout's doc becomes that layout's `.md` copy on the site, and
  * anything else becomes the file on GitHub. Code (fenced and inline) is left exactly as written.
  */
 export function rebaseLinks(md, sourcePath) {

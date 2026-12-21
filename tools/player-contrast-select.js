@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * player-contrast-select — which component galleries does the player-contrast sweep need to open?
+ * player-contrast-select — which layout galleries does the player-contrast sweep need to open?
  *
  * `tools/check-player-contrast.js` exports each deck to a player and scores it from rendered
  * pixels, about 24 seconds a deck. Opening every gallery every night repeats work whose input
@@ -8,7 +8,7 @@
  * since the last green night, and runs the whole set only on the weekly full sweep.
  *
  *   node tools/player-contrast-select.js --since <sha>   # galleries a diff <sha>..HEAD could move
- *   node tools/player-contrast-select.js --full          # every component gallery
+ *   node tools/player-contrast-select.js --full          # every layout gallery
  *   node tools/player-contrast-select.js --examples [N]  # the weekly sample of examples/ (default 40)
  *
  * Prints one gallery path per line on stdout (nothing at all when nothing render-affecting
@@ -23,9 +23,9 @@
  * An unclassified path costs a full sweep; it can never cost a missed regression. That
  * asymmetry is why rule 4 is the default and rule 1 is an explicit list.
  *
- * WHAT THIS CAN MISS, stated because the weekly full sweep exists for it: a component whose CSS
- * leaks into a slide in ANOTHER component's gallery (a gallery that embeds a `cards` grid is not
- * re-opened when `cards` changes). Galleries are meant to be isolated per component (HARD RULE
+ * WHAT THIS CAN MISS, stated because the weekly full sweep exists for it: a layout whose CSS
+ * leaks into a slide in ANOTHER layout's gallery (a gallery that embeds a `cards` grid is not
+ * re-opened when `cards` changes). Galleries are meant to be isolated per layout (HARD RULE
  * #8); the weekly sweep is the backstop if one is not.
  */
 const fs = require('node:fs');
@@ -100,7 +100,7 @@ function selectGalleries(changed, galleries, { full = false } = {}) {
 
 /**
  * A deterministic sample of `examples/*.md` for the weekly composed-deck sweep (owner ruling
- * 2026-10-17: sampled, not all 280; the galleries cover every component on indaco, so this covers
+ * 2026-10-17: sampled, not all 280; the galleries cover every layout on indaco, so this covers
  * what they cannot: other themes and composed finish and register mixes). Three strata, in order:
  * (1) every deck on a theme other than indaco, (2) every deck that sets `finish:` or `drawing:`,
  * (3) the rest, taken at an even stride until `n` is reached. No randomness, so the baseline's keys

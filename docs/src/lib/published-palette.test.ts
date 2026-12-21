@@ -74,7 +74,7 @@ describe('a published palette imports cleanly in Vite', () => {
 	])('engine + palettes/%s builds, and carries the engine and %s’s tokens (%s)', async (theme, source) => {
 		const css = await buildCss(theme, ['@laticent/lattice/css', `@laticent/lattice/palettes/${theme}.css`]);
 		expect(css.replace(/\s/g, '').toLowerCase()).toContain(firstToken(source));
-		// The engine came with it: a component rule and its self-hosted fonts.
+		// The engine came with it: a layout rule and its self-hosted fonts.
 		expect(css).toMatch(/section\.title/);
 		expect(css).toMatch(/@font-face/);
 		expect(css).not.toMatch(/@import/);

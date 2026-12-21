@@ -212,7 +212,7 @@ Bars split into parts, so one chart carries both the total for each category and
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `piechart` — one total to decompose, with no comparison across categories
 - `progress` — independent attainment bars with no parts and no shared value axis

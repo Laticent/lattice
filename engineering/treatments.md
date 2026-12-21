@@ -1,6 +1,6 @@
 # Treatment Library
 
-`tint-*` and `mark-*` classes apply peripheral atmospheric accents to slides — 12 tints (gradient washes) and 11 marks (SVG accent shapes), plus a `no-treatment` reset. They are loaded automatically — no imports, no theme switching. Add a class name to any `<!-- _class: -->` directive alongside the layout class.
+`tint-*` and `mark-*` classes apply peripheral atmospheric accents to slides — 12 tints (gradient washes) and 11 marks (SVG accent shapes), plus a `no-treatment` reset. They are loaded automatically — no imports, no palette switching. Add a class name to any `<!-- _class: -->` directive alongside the layout class.
 
 > These are **color** treatments. Categorical **texture** — the non-color `<pattern>` channel that lets monochrome/CVD/print decks tell categories apart (`--cat-N-texture`) — is a separate mechanism documented in `engineering/textures.md`.
 
@@ -69,7 +69,7 @@ The per-layer form exists so two tints with different placements can compose —
 
 ## Dark mode
 
-All treatments use `var(--accent)` from the active palette. Because `--accent` resolves via the theme's `light-dark()` token, treatments are automatically on-brand in both light and dark presentations — including per-slide `dark` modifier slides:
+All treatments use `var(--accent)` from the active palette. Because `--accent` resolves via the palette's `light-dark()` token, treatments are automatically on-brand in both light and dark presentations — including per-slide `dark` modifier slides:
 
 ```markdown
 <!-- _class: content mark-micro dark -->

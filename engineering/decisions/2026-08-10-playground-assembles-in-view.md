@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: A Playground reload still built itself in front of the visitor after #1553 fixed the pane widths, and this is the frame-by-frame record of what was left and how each piece was closed. Measured at 1194x834 with the CPU throttled 6x. In Edit, the cached slide painted at [354,261,824x464] and the live filmstrip arrived at [374,290,784x441] — the slide a person had been reading for three seconds shrank 40px and jumped 29px down; the status line claimed "Ready." when nothing was; the component picker read the catalog's first entry and swapped it; the editor text slid 3px right and 10px down and drifted a further 1.2px per line. In Explore, worse and for more people (it is the pristine visitor's default) — the EDIT layout painted first, so the editor pane held 337px for ~900ms before vanishing and the preview went 856 → 1194. Fixes follow #1563's rule rather than the Studio's shell - server-render the real markup, resolve the client-only bits before paint, and let the app's own stylesheet consume them. The one place a stylesheet could not help - where the live filmstrip puts its slide, which comes from a chain of srcdoc CSS - is closed by MEASURING it at capture and replaying the measurement, with the corollary the adversarial trio had to teach - a measurement is valid only for the box it was taken in, so the replay REFUSES when the pane differs and withdraws if the pane moves under it, rather than rescaling (the rescale was measurably 5-18px out, against a claim that it was exact). The trio changed the diff materially - it withdrew a walk-band reserve that had a permanent-dead-band failure on a plan 404 and was wrong-sized on an ordinary flow, it caught that this change's own headline test could not distinguish a working instant shell from an absent one (the identical trap recorded in the predecessor note), and it found a pre-existing handoff-ordering defect where a child effect consumed the one-shot key before the parent read it, dropping a visitor handed a deck into the Explore gallery instead of the editor holding it. Four overstated claims are corrected in place rather than tidied away, including "before paint" for the editor seed, which is measurably before HYDRATION.
+summary: A Playground reload still built itself in front of the visitor after #1553 fixed the pane widths, and this is the frame-by-frame record of what was left and how each piece was closed. Measured at 1194x834 with the CPU throttled 6x. In Edit, the cached slide painted at [354,261,824x464] and the live filmstrip arrived at [374,290,784x441] — the slide a person had been reading for three seconds shrank 40px and jumped 29px down; the status line claimed "Ready." when nothing was; the layout picker read the catalog's first entry and swapped it; the editor text slid 3px right and 10px down and drifted a further 1.2px per line. In Explore, worse and for more people (it is the pristine visitor's default) — the EDIT layout painted first, so the editor pane held 337px for ~900ms before vanishing and the preview went 856 → 1194. Fixes follow #1563's rule rather than the Studio's shell - server-render the real markup, resolve the client-only bits before paint, and let the app's own stylesheet consume them. The one place a stylesheet could not help - where the live filmstrip puts its slide, which comes from a chain of srcdoc CSS - is closed by MEASURING it at capture and replaying the measurement, with the corollary the adversarial trio had to teach - a measurement is valid only for the box it was taken in, so the replay REFUSES when the pane differs and withdraws if the pane moves under it, rather than rescaling (the rescale was measurably 5-18px out, against a claim that it was exact). The trio changed the diff materially - it withdrew a walk-band reserve that had a permanent-dead-band failure on a plan 404 and was wrong-sized on an ordinary flow, it caught that this change's own headline test could not distinguish a working instant shell from an absent one (the identical trap recorded in the predecessor note), and it found a pre-existing handoff-ordering defect where a child effect consumed the one-shot key before the parent read it, dropping a visitor handed a deck into the Explore gallery instead of the editor holding it. Four overstated claims are corrected in place rather than tidied away, including "before paint" for the editor seed, which is measurably before HYDRATION.
 ---
 
 # The Playground stopped assembling in view
@@ -61,14 +61,14 @@ neutralize the server's class and light the right icon; both die with the attrib
 there is no window where the class and the seed disagree.
 
 **The toolbar's values.** A value the server cannot know is not a value; it is a promise
-the page breaks a second later. The component picker now renders nothing until the island
+the page breaks a second later. The layout picker now renders nothing until the island
 can say something true (`pending`), the Step dropdown shows a value only where stepping is
 possible, and the status line starts at "Loading engine…" — which is what the page is
 actually doing — instead of "Ready.", which was false at first paint and 57px narrower
 than its successor.
 
 **The editor placeholder.** Its metrics are now CodeMirror's, taken from the same
-`editor.js` theme the editor is built from — 13.5px/1.6, `padding: 14px 2px 14px 43px`,
+`editor.js` palette the editor is built from — 13.5px/1.6, `padding: 14px 2px 14px 43px`,
 and the `@media (pointer: coarse)` bump to 16px that iOS forces. And its TEXT is now the
 visitor's own draft, written in by the pre-paint script and rendered from the same value
 by React, rather than the starter deck the build knows and the editor is about to replace.
@@ -103,7 +103,7 @@ a half-transparent slide over the bare pane for the whole 200ms — invisible wh
 pictures disagreed anyway, obvious once they matched.
 
 **One measured value that is not geometry — and the one that did not survive review:** the
-walk bar's height. It mounts only once the component's plan has been fetched, about a second
+walk bar's height. It mounts only once the layout's plan has been fetched, about a second
 after the deck is on screen, and takes ~100px off the preview when it does. A draft of this
 change reserved that band from a height the app measured and published (`WALK_H_KEY`), spent
 by the seed as `--pg-walk-h` on a rule keyed to the bar's ABSENCE.

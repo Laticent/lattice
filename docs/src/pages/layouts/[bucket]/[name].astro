@@ -1,5 +1,5 @@
 ---
-// Per-component reference page — one focused page per component, built from the
+// Per-layout reference page — one focused page per layout, built from the
 // manifests via getStaticPaths(). Live preview that flips to an in-browser
 // editor (Specimen), the full anatomy/slots/variants documentation
 // (ComponentDocs), and the shared left nav + topbar (ComponentsLayout). This
@@ -75,7 +75,7 @@ const drawn = variants.some((v) => sourceHasDrawnFence(v.sample));
 // switcher reads as e.g. "Basemap: world · us" + "Modifier: highlight · …"
 // instead of a flat peer list. The exclusive axis's `default` member maps to
 // the 'default' chip (the bare sample). Falls back to the flat list when a
-// component declares no axes.
+// layout declares no axes.
 const chipKeys = new Set(variants.map((c) => c.key));
 const variantGroups = Array.isArray(m.variantAxes) && m.variantAxes.length
 	? m.variantAxes

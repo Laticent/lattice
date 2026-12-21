@@ -4,12 +4,12 @@
  * pick-surface-eval.mjs — how much retrieval signal does `layouts.pick.md` carry
  * compared with the full `layouts.json`?
  *
- * Why this exists. #1701 routed component PICKING to a one-line-per-component surface
+ * Why this exists. #1701 routed layout PICKING to a one-line-per-component surface
  * (3.8k tokens) and told agents not to load the 95k catalog to choose. The artifacts
- * were verified; the OUTCOME — does an agent still find the right component? — was not.
+ * were verified; the OUTCOME — does an agent still find the right layout? — was not.
  * This is the cheapest honest proxy: the repo's own FIT corpus (every `whenToUse` body
- * is a described task whose component is ground truth; every redirecting `antiPattern`
- * names a better component), scored by the repo's own lexical ranker, over two evidence
+ * is a described task whose layout is ground truth; every redirecting `antiPattern`
+ * names a better layout), scored by the repo's own lexical ranker, over two evidence
  * sets:
  *
  *   FULL  description + lead + tags + whenToUse + antiPatterns — what a reader of
@@ -20,7 +20,7 @@
  * WHAT IT MEASURES, AND WHAT IT DOES NOT. It measures indexable signal for a lexical
  * ranker answering one query. It does NOT measure how an agent actually picks: the pick
  * list is 61 rows an agent reads whole, then follows `see also` and opens the chosen
- * component's `.docs.md` (HARD RULE #6). A gap here is not by itself evidence that
+ * layout's `.docs.md` (HARD RULE #6). A gap here is not by itself evidence that
  * picking got worse — and no shipped surface ranks over the pick list (the Studio's
  * search indexes the full catalog, untouched). Treat the number as the cost of the
  * REMOVED TEXT, which is the same thing the grep-recall note records.

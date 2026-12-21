@@ -5,11 +5,11 @@ recorded: 2026-11-20
 area: theming
 severity: low
 swimlane: engineering/decisions/2026-11-20-deck-preset-study.md §5
-deferred: large — a redesign of a shipped preset, judged against the floor
+deferred: large — a redesign of a shipped theme, judged against the floor
 source: https://github.com/Laticent/lattice/pull/3335
 ---
 
-# Give the Minimal preset a real identity
+# Give the Minimal theme a real identity
 
 why now   — decision D2: both judges found Minimal is Classic with a left headline.
 where     — the minimal entry in lib/core/front-matter-key.js.

@@ -1,12 +1,12 @@
 /**
- * Unit: a component reflows by TEXT ROOM at one of three shared thresholds.
+ * Unit: a layout reflows by TEXT ROOM at one of three shared thresholds.
  *
  * The rule (lib/base/base.elements.css, beside `container-name: lattice`): a slide is the
  * `lattice` size container, its font size is `--fs-body`, and `em` in a container query resolves
  * against the container's own font size. So `@container lattice (width < Nem)` reads "under about
  * 2N characters of body text a line", whatever the box or venue. Three thresholds are shared:
- * 34em (medium), 23em (narrow) and 17em (tight). A fourth value written into one component would
- * make that component reflow at a text room no other layout knows about, and the fit harness
+ * 34em (medium), 23em (narrow) and 17em (tight). A fourth value written into one layout would
+ * make that layout reflow at a text room no other layout knows about, and the fit harness
  * (`npm run fit:harness`) would be the only place to find out.
  *
  * WHAT THIS ASSERTS

@@ -68,7 +68,7 @@ test('platform suites are dispatch-only: never a read row, never a required disp
   assert.match(format(plan), /\[optional\] rows never set the card's grade/);
 });
 
-test('a component doc alone owes no render tier', () => {
+test('a layout doc alone owes no render tier', () => {
   assert.ok(!surfaces(['lib/plugins/chart-family/kinds/bar/bar.docs.md']).some((x) => /PR render slice/.test(x)));
 });
 

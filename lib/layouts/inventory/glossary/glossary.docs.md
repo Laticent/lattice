@@ -73,9 +73,9 @@ Use for jargon-heavy decks where the audience needs a reference page. The runtim
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`list-tabular`](../../inventory/list-tabular/list-tabular.docs.md) — rows are key/value reference, not term/definition
 - [`divider`](../../anchor/divider/divider.docs.md) — lighter mid-section orientation — the bright-canvas `light` variant

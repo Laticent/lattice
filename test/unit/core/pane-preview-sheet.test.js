@@ -35,8 +35,8 @@ test('the stable sheet is the same for slides whose panes hold different compone
   const e = engine();
   const one = e.render(slide('table', 'list'), 'indaco', stable).css;
   const two = e.render(slide('bar', 'list'), 'indaco', stable).css;
-  assert.equal(one, two, 'the sheet does not depend on which components the slide holds');
-  assert.ok(one.includes('lat-pane.bar') && one.includes('lat-pane.table'), 'it twins components the slide does not use');
+  assert.equal(one, two, 'the sheet does not depend on which layouts the slide holds');
+  assert.ok(one.includes('lat-pane.bar') && one.includes('lat-pane.table'), 'it twins layouts the slide does not use');
 });
 
 test('without the option the sheet is for exactly the slide\'s own panes, preview or not', () => {
@@ -44,7 +44,7 @@ test('without the option the sheet is for exactly the slide\'s own panes, previe
   const exact = e.render(slide('table', 'list'), 'indaco').css;
   const other = e.render(slide('bar', 'list'), 'indaco').css;
   assert.notEqual(exact, other, 'sheets still differ per pane set');
-  assert.ok(!exact.includes('lat-pane.bar'), 'no twin for a component the deck does not use');
+  assert.ok(!exact.includes('lat-pane.bar'), 'no twin for a layout the deck does not use');
   // The Studio's exports render with `preview: true` (lib/playground/index.js), so it must not widen.
   assert.equal(e.render(slide('table', 'list'), 'indaco', { preview: true }).css, exact, 'preview alone leaves the sheet exact');
   assert.ok(e.render(slide('table', 'list'), 'indaco', stable).css.length > exact.length, 'the stable sheet is the wider one');

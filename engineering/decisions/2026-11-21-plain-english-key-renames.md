@@ -109,7 +109,7 @@ its key in the sense that it is derived from it, one name per key, never a diffe
   display name (Pagination on), so the Live "changed" line and the row a follower sees agree.
 - **Out of scope:** the Inline validation row is a workspace preference of the editor, not the deck's
   `validate:` key, so it keeps its own name; the Content tab's switches are `class:` words, not keys; the Slide panel's rows
-  set slide modifiers; the object editors (Avatar, Icon, Image, Print) name a component's fields. The
+  set slide modifiers; the object editors (Avatar, Icon, Image, Print) name a layout's fields. The
   title-case helpers in the Studio (`cap`, `titleCase`) name values (a stamp shape, a finish), not
   keys, so they stay. The playground's deck panel reads the same names.
 - **A control's spoken name contains its row's name** (WCAG 2.5.3, Label in Name), so a voice user
@@ -139,7 +139,7 @@ It sets how the pass / warn / fail colors draw, and it pairs with `stamp-shape:`
 
 - `chart-finish: pigment | etch | tone` — the finish axis.
 - `tone` keeps its color-source word: `marks: tone ink` becomes `chart-finish: tone ink` (D11, owner
-  chose A in the presets desk's session, relayed by the command center on 2026-11-23).
+  chose A in the themes desk's session, relayed by the command center on 2026-11-23).
 - A separate intensity key, `muted | vivid`. It sets how loud the pass / warn / fail status colors
   are across the deck, under any chart finish (`lib/core/resolve-marks.js`), so it is a status key,
   not only a chart key. **It is `color-intensity: muted | vivid`** (owner, 2026-11-22 00:09 UTC),
@@ -197,7 +197,7 @@ the key):
 - **Tests.** About 20 files, including `test/unit/parsing/resolve-marks.test.js`,
   `test/unit/components/marks-css.test.js`, `marks-finish-contrast.test.js`,
   `test/integration/parity/runtime-marks.test.js` and `test/unit/shard-weights.json` (its file names).
-- **Presets.** None on `main` yet (#3470). If they land first, migrate `lib/presets/*/*.preset.json`.
+- **Themes.** None on `main` yet (#3470). If they land first, migrate `lib/presets/*/*.preset.json`.
 
 **Built 2026-11-27 (PR #3510).** One reader joins the two keys into the value the stampers already took
 (`chartFinishFromFrontMatter`), so every render path changed in one place. Each key gives only its own axes: an
@@ -248,9 +248,9 @@ retires it as a key.
 
 ## 3. Out of scope here
 
-- **`cover:` → `cover-layout:`** (D10, owner chose A in the presets desk's session, relayed on 2026-11-23).
-  The presets desk ships it in its own cover PR, so it leaves this sweep.
-- **The `spectrum*` keys** are settled and being renamed by the Presets Wave 1 session
+- **`cover:` → `cover-layout:`** (D10, owner chose A in the themes desk's session, relayed on 2026-11-23).
+  The themes desk ships it in its own cover PR, so it leaves this sweep.
+- **The `spectrum*` keys** are settled and being renamed by the Themes Wave 1 session
   (`session_015KSkL4sc6jW8B6fZsc5HR9`). These PRs do not touch them. Where a rename here edits the
   same files (`deck-settings.js`, `lint-core.js`, the base docs), this session tells that one first.
 - **Value words (Q8)** shipped later: §5. The `cards:` name (Q7) is closed: `align:` replaced the key.
@@ -277,7 +277,7 @@ Each PR:
 3. Runs `lint:deck --fix` over every repo deck.
 4. Updates `lib/base/*.docs.md` and the generated docs (`npm run build`).
 5. Adds a `changelog.d/` fragment led by `**Breaking:**` (HARD RULE #10).
-6. Migrates `lib/presets/*/*.preset.json` (#3470), or a preset silently stops setting the renamed
+6. Migrates `lib/presets/*/*.preset.json` (#3470), or a theme silently stops setting the renamed
    key; #3470 adds a test that fails on a retired key.
 7. Ships a demo deck where a rendered surface changes (HARD RULE #9). A pure rename whose rendered
    slides match byte for byte owes the identity evidence instead (`npm run identity:check`).
@@ -292,7 +292,7 @@ center event `65f0c73a-42f3-421c-a1fb-b07c91cad218`, 2026-12-02).
 
 | Where | Old | New | Why the new word |
 |---|---|---|---|
-| `typography:` | `ledger` | `editorial` | `report` already means "flag only" on `fit:`; the `editorial` preset carries this set, as `classic` does |
+| `typography:` | `ledger` | `editorial` | `report` already means "flag only" on `fit:`; the `editorial` theme carries this set, as `classic` does |
 | `typography:` | `poster` | `condensed` | Says what changes (Barlow Condensed); `poster` is also a `cover-layout:` word |
 | `agenda:` style | `ledger` | `contents` | `rows` is a layout; `circles` numbers its stops too, so `numbered` would not tell them apart |
 | `card-tag:` color | `plain` | `neutral` | |
@@ -303,7 +303,7 @@ center event `65f0c73a-42f3-421c-a1fb-b07c91cad218`, 2026-12-02).
 | `spectrum:` / `card-spectrum:` weight | `band` | `thick` | |
 | `image` / `scene` variant | `spotlight` | `full-bleed` | On a portrait deck tall photos take it, so `panorama` misdescribes it; `bleed` is a universal class |
 | `kpi` variant | `spotlight` | `lead` | `hero` is a `claim:` word; team-profile `lead` already means "the first item takes the big cell" |
-| `inventory` variant | `editorial` | `magazine` | Frees `editorial` for the preset and its type set |
+| `inventory` variant | `editorial` | `magazine` | Frees `editorial` for the theme and its type set |
 | `word-cloud` variant | `spectrum` | `gradient` | `spectrum:` is a key; the title and closing `spectrum` (the cover stripe) stays |
 
 Kept on purpose: `eyebrow: plain` (once the two others move, it is the only `plain`, and `eyebrow: none` would still print

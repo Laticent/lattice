@@ -48,7 +48,7 @@ backup taken mid-keystroke misses the newest edits, and a just-edited built-in
 
 **Excluded on purpose:** the OpenRouter key + PKCE verifier (a backup gets
 emailed and synced; secrets don't ride in it — reconnecting is one click) and
-theme showcase PDFs (re-renderable weight). A unit test asserts the key can
+palette showcase PDFs (re-renderable weight). A unit test asserts the key can
 never appear in the zip.
 
 ### Restore merges; it never overwrites

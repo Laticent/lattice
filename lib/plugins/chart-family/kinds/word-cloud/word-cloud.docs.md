@@ -74,7 +74,7 @@ Use for qualitative summaries — retrospective themes, survey verbatims. Word s
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `constellation` — constellation
 
@@ -156,9 +156,9 @@ One word crowned the center.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`progress`](../progress/progress.docs.md) — the weights need precise visual comparison
 - [`stats`](../../../../layouts/evidence/stats/stats.docs.md) — the headline metrics are independent numbers, not a corpus

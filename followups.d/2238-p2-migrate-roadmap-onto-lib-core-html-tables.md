@@ -22,6 +22,6 @@ Triaged 2026-09-24 against `main` at 6110a1e: still open.
                    lib/core/html-tables.js (HARD RULES #1/#15)
        done when — roadmap's private walkers are gone, its committed goldens unchanged
        evidence  — roadmap gallery PDF rendered before/after, byte-identical
-       verify    — tier 1 checker, because it touches a shipped component with committed
+       verify    — tier 1 checker, because it touches a shipped layout with committed
                    goldens on a render path
 ```

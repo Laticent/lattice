@@ -22,7 +22,7 @@
  *   3. lattice-runtime.js     tools/build-runtime.js
  *   4. lattice.js    tools/build-cli.js    (bundled CLI bin)
  *   5. VS Code snippets       tools/build-snippets.js
- *   6. per-component docs      tools/build-layout-docs.js
+ *   6. per-layout docs      tools/build-layout-docs.js
  *   7. canonical doc portal    tools/build-docs-portal.js (layouts.md/.json)
  *   7b. forms catalog          tools/build-forms.js       (dist/docs/forms.json)
  *   7c. concepts catalog       tools/build-concepts.js    (dist/docs/concepts.json)
@@ -117,7 +117,7 @@ const STEPS = [
   { label: 'Lente library dist (ESM + .d.ts)', script: 'build-lente-lib.js', uncommitted: true },
   // Mosaico, the box-packing library (2026-10-16-mosaico-layout-library.md). FOREGROUND and this
   // early because the collage transform requires `@laticent/mosaico` at load time, so any step
-  // that loads the component transforms (the runtime, the CLI, the docs-site cores) needs its dist/.
+  // that loads the layout transforms (the runtime, the CLI, the docs-site cores) needs its dist/.
   { label: 'Mosaico library dist (ESM + .d.ts)', script: 'build-mosaico-lib.js', uncommitted: true },
   // Lastra, the image library (2026-11-13-image-library.md). FOREGROUND and early for the same reason: the image
   // layout's shape (lib/core/image-dimensions.js, which the transformer registry loads) requires `@laticent/lastra`,

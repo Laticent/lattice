@@ -96,7 +96,7 @@ Use bar or stacked-bar instead when the claim is a ranking or a share: a length 
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `sized` — sized
 
@@ -207,9 +207,9 @@ Branches, with leaves off each one.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`bar`](../bar/bar.docs.md) — the claim is a ranking — lengths compare better than areas
 - [`stacked-bar`](../stacked-bar/stacked-bar.docs.md) — the claim is how one total splits into shares

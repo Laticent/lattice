@@ -141,7 +141,7 @@ describe('asset-bundle — pack/unpack roundtrip', () => {
 		await expect(unpackBundle(await z.generateAsync({ type: 'blob' }))).rejects.toThrow(/manifest/i);
 	});
 
-	// LINE ENDINGS. A component skeleton is MARKDOWN, and `addSlideAfter` splices it verbatim into
+	// LINE ENDINGS. A layout skeleton is MARKDOWN, and `addSlideAfter` splices it verbatim into
 	// deck source — so a CRLF skeleton in an imported zip produces a mixed-EOL deck that is then
 	// persisted and shared out that way. The zip is external input, so `unpackBundle` normalizes
 	// at the unpack. This asserts on the UNPACKED value rather than a round-trip through our own

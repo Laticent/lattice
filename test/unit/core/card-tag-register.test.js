@@ -7,7 +7,7 @@
  *      and a slide's word evicts the deck's on its own axis only;
  *   3. the linter warns on an unknown word and a doubled axis, and the per-slide classes are a
  *      closed vocabulary;
- *   4. the CSS sets the register's pair on the TAG ITSELF, so it beats a component's native
+ *   4. the CSS sets the register's pair on the TAG ITSELF, so it beats a layout's native
  *      pair (decision's categorical cycle, set on its cards) without a selector contest.
  *
  * engineering/decisions/2026-09-27-card-tag-register.md §3.3, §6 phases 2 and 3.
@@ -216,7 +216,7 @@ test('css: a list-steps list that starts past 1 rotates the cycle, so a step kee
   assert.doesNotMatch(css, /\[style\*=/);
 });
 
-test('css: card-tag-accent puts the accent pair on the tag itself, so it beats a component cycle', () => {
+test('css: card-tag-accent puts the accent pair on the tag itself, so it beats a layout cycle', () => {
   const css = fs.readFileSync(path.join(ROOT, 'lib/base/base.card-tag.css'), 'utf8');
   const rule = css.match(/section\.card-tag-accent li::before,[^{]*\{([^}]*)\}/);
   assert.ok(rule, 'the accent rule exists');

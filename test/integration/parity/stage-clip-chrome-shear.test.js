@@ -2,15 +2,15 @@
  * PROTECTED-machinery regression — the stage-clip SHEAR class, swept.
  *
  * `.cell-stage` (lib/forms/cell/stage/stage.css) is a bounded clipping cell:
- * `flex: 1 1 auto; min-height: 0; overflow: clip`. A component body that is a flex
+ * `flex: 1 1 auto; min-height: 0; overflow: clip`. A layout body that is a flex
  * ITEM of that cell keeps the flexbox default `min-height: auto` — a CONTENT-height
  * floor — unless it says otherwise, so it refuses to shrink into the cell that clips
- * it and the stage shears the component's chrome: a card's bottom border, its radii,
+ * it and the stage shears the layout's chrome: a card's bottom border, its radii,
  * the bottom edge of a filled panel. In the case that opened this class (#2046,
  * `list-steps`) not one word of text was lost; the damage was pure chrome, on a slide
  * the export then warned had been clipped.
  *
- * This file is the sweep that followed. Nine declarations across eight components were
+ * This file is the sweep that followed. Nine declarations across eight layouts were
  * measured shearing at `size: hd` and fixed; each one is pinned here by the two arms
  * that made the fix defensible in the first place:
  *
@@ -480,7 +480,7 @@ Fifty state regimes bind the same scoring model.
   },
 ];
 
-describe('the stage clip does not shear a component whose body fills it', () => {
+describe('the stage clip does not shear a layout whose body fills it', () => {
   const chrome = resolveChrome();
   let browser;
 
@@ -523,7 +523,7 @@ describe('the stage clip does not shear a component whose body fills it', () => 
         if (hang > worstHang.px) worstHang = { el: name(n), px: hang };
         if (above > worstAbove.px) worstAbove = { el: name(n), px: above };
       }
-      // The component's own body box — the flex item whose floor this sweep released.
+      // The layout's own body box — the flex item whose floor this sweep released.
       const child = stage.firstElementChild;
       const cr = child ? child.getBoundingClientRect() : null;
       return {
@@ -540,7 +540,7 @@ describe('the stage clip does not shear a component whose body fills it', () => 
 
   for (const c of CASES) {
     // A dense-but-fitting slide keeps every box inside the cell that clips it. `mode:
-    // head` narrows the claim to the component's OWN body box plus the top edge: those
+    // head` narrows the claim to the layout's OWN body box plus the top edge: those
     // two fixtures are centered layouts whose residual tail spill is honest overflow the
     // probe reports, and it is the silent HEAD loss they were fixed for.
     test(`${c.what}: a dense body stays inside the stage clip`, async () => {

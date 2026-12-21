@@ -230,7 +230,7 @@ The adversarial trio (red team, inversion, checker) reviewed the first draft. Wh
    structure, not as rewritten source). The record form is linted, not drawn: `chart-row-record-unread` warns on a
    data row written as one record and names the old spans, because today that row loses its value; it has no
    machine fix, so a bulk fix never pushes decks away from the form phase 4 writes. A schema the chart does not draw
-   yet does not count as the component reading a span (`componentReads`), so the pill lint still judges it. Names
+   yet does not count as the layout reading a span (`componentReads`), so the pill lint still judges it. Names
    decided by the schema: waterfall's marker is `kind` (`total` / `step`), progress's `status` is the shared status
    vocabulary (`lib/core/chart-status.js`) and its visible note is `note`, and stacked-bar's authored group total is
    dropped (no group row in the corpus carries a span, census note §4). Left out until a reader reads it: quadrant's

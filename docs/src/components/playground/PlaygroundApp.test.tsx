@@ -226,7 +226,7 @@ describe('PlaygroundApp — the mode toggle keeps view and pane in sync', () => 
 
 // ── Explore entered before the warm-up walk lands ───────────────────────────
 // The Edit boot warms the component walk behind the editor (a plan fetch). A reader who entered Explore before that
-// fetch landed got the component's gallery once it did, over their draft; once the walk had landed, the same click showed
+// fetch landed got the layout's gallery once it did, over their draft; once the walk had landed, the same click showed
 // the draft (setViewMode's save-back). docs/e2e/chart-detail-reveal.spec.ts hit it at 390px under load.
 describe('PlaygroundApp — Explore shows the draft however fast the plan fetch is', () => {
 	it('a plan that lands after the reader entered Explore does not replace the draft', async () => {

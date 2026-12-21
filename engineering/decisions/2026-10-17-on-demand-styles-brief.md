@@ -2,11 +2,11 @@
 status: proposed
 summary: >
   Brief for a new session to explore a generic, fast style loader that scans a document and loads only
-  the CSS its units need (base, then the themes, components, finishes and fonts actually used) instead of
+  the CSS its units need (base, then the palettes, layouts, finishes and fonts actually used) instead of
   one 2.7 MB lattice.css. Gathers what the preview-library audit measured (a 4K gallery deck carries a
   2.5 MB stylesheet, 47% of it embedded fonts; one slide matches about 400 KB of the 1.3 MB of rules;
   every poster capture copies about 1.8 MB), what already exists to build on (the player prune, the
-  theme fetcher, plugin admission, the lazy JS loaders), the constraints the repo's hard rules put on
+  palette fetcher, plugin admission, the lazy JS loaders), the constraints the repo's hard rules put on
   it, and an ordered set of experiments with baselines to beat. Nothing is built.
 ---
 
@@ -19,7 +19,7 @@ summary: >
 
 > "We really could use a runtime library that is generic, that can scan the deck and only load styles
 > for the specific slides that are needed, not one gigantic lattice.css. lattice.css would just have
-> base styles. Dynamic fetch of sorts. We don't need a theme we don't use. We don't need a component we
+> base styles. Dynamic fetch of sorts. We don't need a palette we don't use. We don't need a layout we
 > don't use. We don't need a finish we don't use. And so on. The library needs to be super fast and
 > efficient. It needs to be generic and usable in different domains."
 
@@ -45,9 +45,9 @@ Deck: `test/integration/baseline-decks/gallery.md` (120 slides, declares `size: 
 | `dist/lattice.css` | 2,662,086 B (minified 933,322 B) |
 | The gallery page's `<style>` blocks | 4 blocks, about 2,497 KB |
 | of which embedded fonts | 1,186 KB (47%): 37 `@font-face` faces as base64 `data:` URLs, 17 families (Shantell Sans 227 KB, Playfair Display 202, Outfit 163, Caveat 130, JetBrains Mono 123, KaTeX 20 faces about 340) |
-| of which layout and component rules | 1,311 KB (53%): about 5,150 rules; about 140 KB gzipped |
-| Component stylesheets | 75 files, 1,343,285 B (`lib/layouts/<bucket>/<name>/<name>.styles.css`), concatenated into `lattice.css` by `tools/build-css.js` |
-| Themes | 33 directories under `palettes/` (5 accessibility themes plus 14 light and dark pairs); the page's per-deck palette block is about 18 KB |
+| of which layout and layout rules | 1,311 KB (53%): about 5,150 rules; about 140 KB gzipped |
+| Layout stylesheets | 75 files, 1,343,285 B (`lib/layouts/<bucket>/<name>/<name>.styles.css`), concatenated into `lattice.css` by `tools/build-css.js` |
+| Palettes | 33 directories under `palettes/` (5 accessibility palettes plus 14 light and dark pairs); the page's per-deck palette block is about 18 KB |
 | HTML of the 120 slides | 423 KB total, 3.5 KB per slide |
 | Rules one slide matches (loose matcher, gallery) | 400 to 420 KB of the 1,311 KB, about 31%. **The "base" may not be small today**: the overlap between slides was not computed, so how much of that is shared by every slide is unknown. The matcher is generous (it counts `:root`, ancestor and attribute selectors) |
 | That matcher's cost | 8.7 s for 120 slides, about 72 ms per slide, so it needs a precomputed index |
@@ -72,7 +72,7 @@ reproducible (HARD RULE #19).
 
 - **The build.** `tools/build-css.js` assembles `lattice.css` from `HEAD_SOURCES` (`:145-150`: `lib/_theme.css`,
   `lib/base/base.tokens.css`, `base.elements.css`, the markdown-it `scaffold.css`), then the KaTeX base sheet and
-  the layer declaration, then the components (alphabetical, nested by bucket), card-tag, `base.modifiers.css`, the
+  the layer declaration, then the layouts (alphabetical, nested by bucket), card-tag, `base.modifiers.css`, the
   treatments, finish, focus and sketch sheets, then `TAIL_SOURCES` (`:225-262`: shared, variants, the form cell
   and tile CSS, accent-finish, the plugin slot, the generated chart finish, print textures, fluid view).
   **Read those arrays, not a summary: the header comment at `build-css.js:7-29` is stale** (it names `_root.css`,
@@ -83,15 +83,15 @@ reproducible (HARD RULE #19).
   `2026-10-16-player-as-library-audit.md` §4.1, including the gaps), `docs/scripts/critical-css.mjs`
   (build-time, css-tree), and `docs/src/playground/snapshot-cache.js` (walks the live CSSOM and keeps
   matching rules). The Studio's webpage export prunes "to the used selectors/faces" (`player-prune:build`).
-- **Fetch on demand already exists for themes and JS.** `docs/src/lib/theme-fetch.ts` (the
+- **Fetch on demand already exists for palettes and JS.** `docs/src/lib/theme-fetch.ts` (the
   `ensureThemes` pattern, in-memory cached), `docs/src/lib/ensure-charts.ts`, `ensure-katex.ts`,
   `ensure-hljs-language.ts`, `ensure-plugin-data.ts`. Plugins already contribute `styles`
   (`lib/plugins/*`, the "plugin slot" in `build-css.js`), and the engine already admits plugins per deck
   (`admitPlugins` in `lib/plugins/host-grammar.mjs:67`, exposed as `pluginAdmission`; `lib/plugins/drawn-probe.mjs` is a
   different probe: does the deck hold a fence a browser runtime draws). The engine also reports what a deck needs
   (`chartsNeeded`, `missingLanguages`).
-- **Manifests.** Every component has a `*.manifest.json` (`lib/layouts/manifest.schema.json`);
-  themes have `*.manifest.json` and a theme graph baked into the catalog. Check whether they already say
+- **Manifests.** Every layout has a `*.manifest.json` (`lib/layouts/manifest.schema.json`);
+  palettes have `*.manifest.json` and a palette graph baked into the catalog. Check whether they already say
   enough to build a dependency graph before inventing a format.
 - **Caches and versioning.** `docs/src/lib/sw-version-evict.test.ts`, `stale-deploy-recovery.js`,
   `asset-version.mjs`. Immutable, content-hashed chunks fit this.
@@ -101,7 +101,7 @@ reproducible (HARD RULE #19).
 
 ## 5. Design questions to settle first (CLAUDE.md "design-before-code"; one `AskUserQuestion` round, measured options, a recommendation)
 
-1. **What is a style module?** Candidates: base, per-component, per-theme or palette, per-finish, per-modifier,
+1. **What is a style module?** Candidates: base, per-layout, per-palette or palette, per-finish, per-modifier,
    per-plugin, per-font-face. Declare for each: `id`, `css`, `requires`, `order`, and what it adds at
    runtime (the safelist problem from the player prune, made a declaration).
 2. **How does the scanner know what a unit needs?** Static scan of Markdown and front matter (`_class`,
@@ -132,7 +132,7 @@ reproducible (HARD RULE #19).
 | E1 | **Split with no behavior change.** `build-css.js` emits per-module files plus a manifest; a gate proves the modules concatenated in order are byte-identical to today's `lattice.css`. | The gate is green and a reviewer can see the diff is structure only. |
 | E2 | **Dependency inventory.** For the 281 example and baseline decks, compute each unit's needs by two scanners and compare both to the computed-style gate. | Zero false negatives on every deck; the false-positive byte cost is reported per scanner. |
 | E3 | **Runtime loader prototype** in the Playground with the manifest from E1 and the scanner from E2. | First-slide bytes and time against E0, cold and warm, on Chromium and WebKit; no flash of unstyled content; a unit that appears later loads its module before it shows. |
-| E4 | **Generic core extracted**, with a second, non-slide domain driven through it unchanged (a docs page with components, or an embeddable widget set). | The core imports nothing Lattice; the second domain needs no core change. |
+| E4 | **Generic core extracted**, with a second, non-slide domain driven through it unchanged (a docs page with layouts, or an embeddable widget set). | The core imports nothing Lattice; the second domain needs no core change. |
 | E5 | **Integrations.** Poster capture takes the unit's minimal CSS from the loader; the CLI and exports build per-deck bundles from the same manifest. | Capture payload and time against §3; **export bytes are a change the owner must see** (see §7). |
 
 ## 7. Rules that bind this work (read the docs, not this summary)

@@ -169,7 +169,7 @@ describe('deck-context render (renderInto opts.slideIndex)', () => {
 	});
 
 	it('omitting slideIndex renders the whole document — unchanged for standalone hosts', async () => {
-		// Landing islands + component specimens render a genuinely standalone slide, where 1-of-1
+		// Landing islands + layout specimens render a genuinely standalone slide, where 1-of-1
 		// is the truth. They must keep passing no opts at all and behave exactly as before.
 		const r = createSingleSlideRenderer(opts);
 		const host = mountHost();

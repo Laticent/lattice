@@ -1,4 +1,4 @@
 ---
 group: Build & bundle
 ---
-Freshness gate for the per-component docs.
+Freshness gate for the per-layout docs.

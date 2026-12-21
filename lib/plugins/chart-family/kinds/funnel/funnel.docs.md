@@ -75,9 +75,9 @@ Use for a pipeline that narrows — a sales / conversion funnel, a hiring or gra
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`progress`](../progress/progress.docs.md) — independent metrics as labeled bars, not a narrowing pipeline
 - [`stats`](../../../../layouts/evidence/stats/stats.docs.md) — a row of headline figures with no drop-off relationship

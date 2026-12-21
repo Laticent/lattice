@@ -4,7 +4,7 @@
  * same deck without it. The CLI's side is test/integration/parity/measured-split.test.js; this pins
  * that the preview packs the way the export does, and that a small edit keeps the split (§11).
  *
- *  - a slide past its component's item count that FITS stays one page under `fit: pack`, while the
+ *  - a slide past its layout's item count that FITS stays one page under `fit: pack`, while the
  *    structural split cuts it;
  *  - a slide that overflows packs several items a page: fewer pages than one a page;
  *  - typing a few words into a packed slide does not change its page count (the memory).

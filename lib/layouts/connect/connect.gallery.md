@@ -2,7 +2,7 @@
 
 # connect
 
-`3 components`
+`3 layouts`
 
 Connect — cards the room can scan: join the network, save the speaker.
 

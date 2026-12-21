@@ -1,5 +1,5 @@
 /**
- * Unit tests for the `video` component: provider detection
+ * Unit tests for the `video` layout: provider detection
  * (lib/core/video-providers.mjs), the transform kernel
  * (lib/layouts/imagery/video/video.transform.js), and the build-time oEmbed
  * resolver (tools/fetch-video-oembed.js) with an injected fetcher (no network).
@@ -113,7 +113,7 @@ describe('video transform', () => {
   });
 
   // The title stays IN the card. `video` is conformance:"strict" and runs above
-  // mastheadLift, whose h2 lift is depth-aware for a strict component: a nested
+  // mastheadLift, whose h2 lift is depth-aware for a strict layout: a nested
   // h2 stays put, a top-level one goes to the band. So the pin is "no top-level
   // h2 survives the rebuild", in every composition.
   for (const cls of ['video', 'video gallery', 'video companion', 'video companion qr']) {

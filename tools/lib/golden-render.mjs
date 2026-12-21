@@ -47,7 +47,7 @@ export function failFractionForDeck(md) {
 
 export const THEMES = ['light', 'dark'];
 
-// Every *.gallery.md under <root>/lib — per-component galleries, per-bucket survey
+// Every *.gallery.md under <root>/lib — per-layout galleries, per-bucket survey
 // galleries, and the hand-authored ones outside the components tree. Each has a committed
 // <base>.gallery.{light,dark}.pdf golden pair. Rooted at `lib`, not `lib/layouts`
 // (#1279: lib/base/_logo's goldens went stale unwatched under the narrower walk).

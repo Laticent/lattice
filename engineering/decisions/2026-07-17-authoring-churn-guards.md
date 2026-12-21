@@ -1,7 +1,7 @@
 ---
 status: shipped
 summary: >
-  A dogfooding exercise (build a theme + finish + component + deck from scratch,
+  A dogfooding exercise (build a palette + finish + layout + deck from scratch,
   aiming for a first-go 10/10) produced a friction map: the skills nail STRUCTURE
   but underspecify the LAST MILE — mistakes only a render reveals. Two of those
   became author-time `lint:deck` warnings in the shared kernel: `big-number-hero-heading`
@@ -12,7 +12,7 @@ summary: >
   fixed a latent invisible-hero in examples/accessible-descriptions.md. The
   `new:component` scaffold checklist gained the two CSS footguns it doesn't stop
   (unlayered CSS; base-modifier bleed) and the enumerative roster tests a new
-  component is designed to trip. (Superseded 2026-10-06: `bookend-finish-contrast` was
+  layout is designed to trip. (Superseded 2026-10-06: `bookend-finish-contrast` was
   deleted; the wash-out is fixed in the engine, and the note flagged slides that rendered
   correctly.)
 companion:
@@ -24,8 +24,8 @@ companion:
 ## Why
 
 Creating a boardroom-quality asset from scratch is not yet 10/10 on the first go.
-Driving a real exercise — a Japanese-spring theme, a `hanami` finish, a
-`policy-recommendation` component, and a deck to exercise them — surfaced a
+Driving a real exercise — a Japanese-spring palette, a `hanami` finish, a
+`policy-recommendation` layout, and a deck to exercise them — surfaced a
 repeatable **friction map**, and the churn sorted into three kinds:
 
 1. **Gate-caught churn (keep it).** The categorical-contrast gate and the overflow
@@ -64,7 +64,7 @@ runs (`lint:deck:all`).
   A deck-wide `finish:` paints its backdrop over
   every slide, including the `title`/`closing` bookends — whose inverse surface +
   display-white text it covers, washing the text out on a light canvas. The house
-  pattern (see `examples/finish-backdrops.md`) is `finish-none` on bookends. The
+  pattern (see `examples/finish-showcase.md`) is `finish-none` on bookends. The
   rule warns on a title/closing under a deck finish with NO explicit finish token,
   and stays silent when the slide opts out (`finish-none`) or makes an explicit
   choice (`finish-<name>`). Verified loud on the broken shape and silent on the
@@ -73,7 +73,7 @@ runs (`lint:deck:all`).
 - **`new:component` scaffold checklist.** `tools/new-component.js` now prints the
   two CSS footguns the scaffold can't structurally prevent — keep the styles
   UNLAYERED (cascade.md), and watch for base-modifier bleed into generic elements
-  (`base.modifiers.css`) — plus the enumerative roster tests a new component is
+  (`base.modifiers.css`) — plus the enumerative roster tests a new layout is
   *designed* to trip (`stage-catalog`; `component-manifest` partition for
   bucket-divergent buckets), so they read as a conscious acknowledgement, not a
   surprise red.
@@ -88,6 +88,6 @@ runs (`lint:deck:all`).
 - **A deck-lint rule for the KEY-INSIGHT / base-modifier bleed** was rejected: that
   collision is a *component-authoring* CSS issue, invisible to a deck author, so it
   belongs in the scaffold checklist and `component.md`, not `lint:deck`.
-- **Making the roster tests self-derive** (so a new component doesn't trip them) was
+- **Making the roster tests self-derive** (so a new layout doesn't trip them) was
   left alone: they are a deliberate tripwire that forces a conscious roster change.
   The scaffold now names them instead.

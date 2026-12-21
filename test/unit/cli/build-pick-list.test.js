@@ -1,15 +1,15 @@
 /**
- * Unit: the component PICK surface (dist/docs/layouts.pick.md), emitted by
- * tools/build-docs-portal.js `renderPickMd` from the component manifests.
+ * Unit: the layout PICK surface (dist/docs/layouts.pick.md), emitted by
+ * tools/build-docs-portal.js `renderPickMd` from the layout manifests.
  *
  * This is the file HARD RULE #6's "before authoring any `_class:` slide" read lands
- * on, so its contract is: every component present exactly once, and every fact a PICK
- * depends on carried on the component's own line. A row that silently loses its
+ * on, so its contract is: every layout present exactly once, and every fact a PICK
+ * depends on carried on the layout's own line. A row that silently loses its
  * capacity budget sends an author into an overflow the linter only catches afterwards.
  *
  * Covers:
  *   1. One row per manifest, no duplicates, no strays.
- *   2. Capacity is rendered for every component that declares one, with its escalation
+ *   2. Capacity is rendered for every layout that declares one, with its escalation
  *      target — the two facts AGENTS.md tells you to check BEFORE committing.
  *   3. Tags and axes ride along, because those are what a grep matches on.
  *   4. Cells can never break the table (a `|` in prose is escaped).
@@ -30,10 +30,10 @@ const cells = (row) => row.split(/(?<!\\)\|/).slice(1, -1).map((c) => c.trim());
 const rowFor = (name) => dataRows.find((r) => cells(r)[0] === name);
 
 describe('layouts.pick.md', () => {
-  test('one row per component, exactly once', () => {
+  test('one row per layout, exactly once', () => {
     assert.equal(dataRows.length, manifests.length, `${manifests.length} manifests, ${dataRows.length} rows`);
     const names = dataRows.map((r) => cells(r)[0]);
-    assert.equal(new Set(names).size, names.length, 'a component is listed twice');
+    assert.equal(new Set(names).size, names.length, 'a layout is listed twice');
     for (const m of manifests) assert.ok(rowFor(m.name), `${m.name} has no row`);
   });
 
@@ -80,7 +80,7 @@ describe('layouts.pick.md', () => {
     if (invariant) assert.doesNotMatch(cells(rowFor(invariant.name))[3], /\*$/, `${invariant.name}: invariant budget must not be marked`);
   });
 
-  // A component holding a FIXED count still publishes it. Rendering it as `—` under a legend
+  // A layout holding a FIXED count still publishes it. Rendering it as `—` under a legend
   // reading "no repeating axis … its budget is prose length" asserted something false about 40
   // rows.
   //
@@ -89,7 +89,7 @@ describe('layouts.pick.md', () => {
   // enrolled on 2026-09-06 (owner's ruling), so its cell is now `item:2/2/2` — the same fixed
   // count with the live axis named in front of it. Both publish the count, which is the whole
   // assertion; a dash still fails either way. Pinning the bare form would have made a
-  // component's ENROLLMENT look like a pick-list regression.
+  // layout's ENROLLMENT look like a pick-list regression.
   test('a fixed count is published, not dashed', () => {
     for (const name of ['matrix-2x2', 'split-compare']) {
       if (!manifests.some((m) => m.name === name)) continue;
@@ -98,7 +98,7 @@ describe('layouts.pick.md', () => {
   });
 
   test('the escalation target rides along, since it is what you switch to', () => {
-    // Read the EFFECTIVE capacity, not `m.capacity` — a component can inherit both its
+    // Read the EFFECTIVE capacity, not `m.capacity` — a layout can inherit both its
     // budget and its escalation targets from its family, and filtering on the flat field
     // silently excused exactly those rows.
     const { capacityEntry } = require('../../../tools/build-docs-portal');
@@ -112,7 +112,7 @@ describe('layouts.pick.md', () => {
       }
       if (!m.capacity) derivedCovered += 1;
     }
-    assert.ok(derivedCovered >= 1, 'a component with DERIVED escalation targets must be covered');
+    assert.ok(derivedCovered >= 1, 'a layout with DERIVED escalation targets must be covered');
   });
 
   // Bucket order is the taxonomy's narrative sequence (anchor → statement → inventory → …),
@@ -141,7 +141,7 @@ describe('layouts.pick.md', () => {
     }
   });
 
-  // A component can inherit its budget from its FAMILY rather than declaring one
+  // A layout can inherit its budget from its FAMILY rather than declaring one
   // (kpi and list do today). The pick list shows the EFFECTIVE budget, which is the
   // one an author overflows — reading only `m.capacity` would call these unbounded.
   // A shape-only assertion let a checker mutation that rendered every derived budget as
@@ -159,7 +159,7 @@ describe('layouts.pick.md', () => {
 
   test('an inherited family capacity is shown, not left as a dash', () => {
     const inherited = manifests.filter((m) => !m.capacity && cells(rowFor(m.name))[3] !== '—');
-    assert.ok(inherited.length >= 1, 'expected at least one component inheriting a family capacity');
+    assert.ok(inherited.length >= 1, 'expected at least one layout inheriting a family capacity');
     for (const m of inherited) {
       assert.match(cells(rowFor(m.name))[3], /^([a-z-]+:)?\d+\/\d+\/\d+\*?$/, `${m.name}: malformed inherited capacity`);
     }
@@ -197,7 +197,7 @@ describe('layouts.pick.md', () => {
   // The confusable clusters (list / cards-stack / list-tabular; matrix-grid /
   // matrix-2x2 / roadmap) are what a pick surface most needs to disambiguate: an author
   // whose count happens to fit the first plausible row needs to see its neighbors.
-  test('related components are named on the row', () => {
+  test('related layouts are named on the row', () => {
     const withRelated = manifests.filter((m) => Array.isArray(m.related) && m.related.length);
     assert.ok(withRelated.length >= 30, `expected the real corpus, got ${withRelated.length}`);
     const known = new Set(manifests.map((m) => m.name));
@@ -206,7 +206,7 @@ describe('layouts.pick.md', () => {
       for (const rel of m.related) {
         const name = typeof rel === 'string' ? rel : rel.name;
         if (!known.has(name)) continue; // dangling relation — asserted separately below
-        assert.ok(seeAlso.includes(name), `${m.name}: related component ${name} missing from its row`);
+        assert.ok(seeAlso.includes(name), `${m.name}: related layout ${name} missing from its row`);
       }
       for (const name of seeAlso) {
         assert.ok(known.has(name), `${m.name}: see-also names ${name}, which is not a component`);
@@ -215,11 +215,11 @@ describe('layouts.pick.md', () => {
   });
 
   // The pick surface must not launder a dangling reference into a peer recommendation.
-  test('a relation naming a component that does not exist is dropped', () => {
+  test('a relation naming a layout that does not exist is dropped', () => {
     const fake = [{ ...manifests[0], name: 'rel-test', related: [{ name: 'ghost-component' }, { name: manifests[1].name }] }, manifests[1]];
     const row = renderPickMd(fake).split('\n').find((l) => l.startsWith('| rel-test '));
     const seeAlso = row.split(/(?<!\\)\|/).slice(1, -1)[7].trim();
-    assert.ok(!seeAlso.includes('ghost-component'), 'a non-existent component must not be recommended');
+    assert.ok(!seeAlso.includes('ghost-component'), 'a non-existent layout must not be recommended');
     assert.ok(seeAlso.includes(manifests[1].name), 'a real relation must survive');
   });
 
@@ -268,7 +268,7 @@ describe('layouts.pick.md', () => {
   });
 
   // The `by venue` column is the manifest's `venueCapacity` at the authored length, through the
-  // same formatter the component docs use (tools/lib/venue-capacity.js), so the two surfaces
+  // same formatter the layout docs use (tools/lib/venue-capacity.js), so the two surfaces
   // cannot state different budgets; a `none` is a dash, never a guessed number.
   test('the by-venue column prints each manifest\'s venue budget', () => {
     const { venuePickCell } = require('../../../tools/lib/venue-capacity');
@@ -279,22 +279,22 @@ describe('layouts.pick.md', () => {
     }
   });
 
-  test('it points at the per-component docs for authoring, per HARD RULE #6', () => {
+  test('it points at the per-layout docs for authoring, per HARD RULE #6', () => {
     assert.match(md, /\.docs\.md/);
     assert.match(md, /layouts\.json/, 'it should say what the full record is for');
   });
 });
 
-// A component's `plugins` block reaches both machine surfaces an agent picks from, so choosing
+// A layout's `plugins` block reaches both machine surfaces an agent picks from, so choosing
 // `math` shows that it depends on a plugin (engineering/decisions/2026-09-27-plugin-system.md §4.1).
-describe('a component\'s plugins, projected', () => {
+describe('a layout\'s plugins, projected', () => {
   const { renderPortalJson } = require('../../../tools/build-docs-portal');
   const json = JSON.parse(renderPortalJson(manifests));
   const entry = (name) => json.layouts.find((c) => c.name === name);
 
   test('every declared plugins block reaches layouts.json — and only a declared one', () => {
     const declared = manifests.filter((m) => m.plugins?.requires?.length || m.plugins?.optional?.length);
-    assert.ok(declared.length > 0, 'expected a component that declares plugins (guard against a vacuous pass)');
+    assert.ok(declared.length > 0, 'expected a layout that declares plugins (guard against a vacuous pass)');
     for (const m of manifests) {
       const want = declared.includes(m)
         ? {
@@ -310,6 +310,6 @@ describe('a component\'s plugins, projected', () => {
     assert.deepEqual(entry('math').plugins, { requires: ['math'], optional: ['function-plot'] });
     assert.equal(cells(rowFor('math'))[8], 'math; optional function-plot');
     assert.equal(cells(rowFor('scene'))[8], 'anima');
-    assert.equal(cells(rowFor('content'))[8], '', 'a component with no plugin has an empty cell');
+    assert.equal(cells(rowFor('content'))[8], '', 'a layout with no plugin has an empty cell');
   });
 });

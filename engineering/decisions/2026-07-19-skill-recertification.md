@@ -6,11 +6,11 @@ summary: >
   Re-verified every inlined fact against source (not memory): the six gate-locked counts
   (46 universal variants, 13 buckets, 10 finishes, 8 chart-cat slots, 91-token contract,
   10 required core tokens), the function·form matrix (the new cycle + policy-recommendation
-  components land on already-sanctioned coordinates), the lens exports, the finish register,
+  layouts land on already-sanctioned coordinates), the lens exports, the finish register,
   the chart token model, and all 13 review-finding IDs — all TRUE today. Found ONE genuine
   conceptual defect the #1032 pass missed: chart-kind.md's CSS skeleton wrapped rules
   in `@layer components { … }` with plain `section.<name>` selectors — both wrong, because a
-  chart IS a component (every shipped chart CSS is UNLAYERED, and a layered rule silently
+  chart IS a layout (every shipped chart CSS is UNLAYERED, and a layered rule silently
   loses the cascade to unlayered base rules; cascade.md) and real charts match
   `:is(section.<name>, figure.chart-frame)` so colors resolve in the Read·Article figure
   re-host too. Fixed the skill, added a finish.md `--fin-texture` vs `--cat-N-texture`
@@ -29,15 +29,15 @@ companion:
 **Date:** 2026-07-19 · **Status:** shipped · **Owner:** Sharmarke
 
 The `design/skills/*.md` files are self-contained teaching docs — each authors ONE
-artifact (deck / theme / component / chart / finish / lens / notes) from a blank file at
+artifact (deck / palette / layout / chart / finish / lens / notes) from a blank file at
 the boardroom bar, with the tokens, counts, and gates **inlined** so an agent never chases
 a link mid-task. That sanctioned duplication is only safe while it stays TRUE, and the
 `checkSkillFreshness` gate pins the falsifiable facts. The 2026-07-17 pass (#1032) rewrote
-theme.md to the three-layer categorical contract + the `--cat-N-texture` channel and gated
+palette.md to the three-layer categorical contract + the `--cat-N-texture` channel and gated
 the concept, and fixed a `@layer components` footgun in component.md. This is a **fresh
 audit against the engine as of 2026-07-19** — verify #1032's fixes still hold, and catch
 anything that moved in the ~48 commits since (the `cycle` and `policy-recommendation`
-components, the insight-* vocabulary growth, the Anima/Compose work).
+layouts, the insight-* vocabulary growth, the Anima/Compose work).
 
 ## What I verified TRUE today (source, not memory)
 
@@ -46,15 +46,15 @@ green, so each is correct **today**:
 
 - **46** Tier-1 universal variants (grew from 35 as the `insight-*` vocabulary landed — the
   count gate forced component.md to follow), **13** buckets, **10** finishes, **8**
-  chart-cat slots, the **91**-token per-theme contract, **10** required core tokens.
+  chart-cat slots, the **91**-token per-palette contract, **10** required core tokens.
 
 Beyond the counts, I re-checked the hand-inlined models that no count guards:
 
-- **component.md's function·form matrix** — the two components added since #1032 land on
+- **component.md's function·form matrix** — the two layouts added since #1032 land on
   **already-sanctioned** coordinates: `cycle` is `progression·timeline` and
   `policy-recommendation` is `statement·panel`, both already in design-system.md §4. No
   matrix drift.
-- **theme.md** — three-layer contract (① mark-vs-`--bg` ≥ 3:1, ② intentionally-low fill,
+- **palette.md** — three-layer contract (① mark-vs-`--bg` ≥ 3:1, ② intentionally-low fill,
   ③ `--cat-on-fill`-vs-fill ≥ 4.5:1, + fill ≠ mark), the flipping inks, the
   `--cat-N-texture` adoption channel, and the "gates three of these" honesty — all current.
 - **chart-kind.md** — the token model (`--chart-cat-N-fill`/`-ink`, the `--chart-catN`
@@ -86,7 +86,7 @@ This is the SAME footgun #1032 caught in component.md, and it was wrong for the 
 `@layer` is **inert** in the engine bundle (HARD RULE #26 — the bundle reserves the layer
 order but wraps no rule, so plain source order decides the cascade), and a layered rule
 **loses to an unlayered base rule regardless of specificity** (`engineering/cascade.md`). A
-chart is a component; **every shipped chart CSS is unlayered** — `piechart.styles.css`,
+chart is a layout; **every shipped chart CSS is unlayered** — `piechart.styles.css`,
 `funnel.styles.css`, and `map.styles.css` all use bare `:is(section.<name>,
 figure.chart-frame) …` selectors. Following the skill verbatim produced chart CSS whose
 fills silently lost the cascade. The #1032 pass fixed and gated component.md but the guard
@@ -105,9 +105,9 @@ with `:is(section.<name>, figure.chart-frame)`.
   deliberately avoids the literal `@layer components {` so the strengthened gate can't
   false-fire on the skill's own warning about it — the same care component.md takes.)
 - **finish.md** — added a short "two unrelated textures" note disambiguating its
-  `--fin-texture` (a z2 backdrop pattern layer) from the theme skill's categorical
+  `--fin-texture` (a z2 backdrop pattern layer) from the palette skill's categorical
   `--cat-N-texture` channel (`engineering/textures.md`). Same word, different mechanism and
-  prefix; a finish never touches `--cat-*` and a theme never touches `--fin-*`.
+  prefix; a finish never touches `--cat-*` and a palette never touches `--fin-*`.
   (`--fin-texture` is NOT renamed — it is the correct, shipped name.)
 - **checkSkillFreshness** — generalized the component.md `@layer`/unlayered guard to a
   `CSS_AUTHORING_SKILLS = ['component.md', 'chart-kind.md']` loop: neither may show an
@@ -136,14 +136,14 @@ context from a **different** set of sources — the hardcoded system prompts in
 `docs/src/components/studio/architect.ts`, the **generated** cores
 (`docs/src/playground/theme-core.generated.js` built from `lib/palette/*` by
 `tools/build-theme-core.js`, and `layout-core.generated.js` from `lib/layouts/*`), the
-component catalog, and any **user-supplied** reference doc — not the repo's canonical docs.
+layout catalog, and any **user-supplied** reference doc — not the repo's canonical docs.
 
 **Implication.** The skills are a parallel authoring-knowledge channel aimed at an in-repo
 agent (or human) authoring by hand. Their drift does not degrade Fabricate output directly,
 so this is correctness/maintenance work, not a prod fix. The real divergence risk is
-**two-sources-of-truth**: Fabricate's theme knowledge is *generated* from `lib/palette`, but
-theme.md is hand-written — which is exactly how the #1022 palette recolor regenerated the
-Fabricate core automatically while theme.md silently rotted until #1032. The mitigation is
+**two-sources-of-truth**: Fabricate's palette knowledge is *generated* from `lib/palette`, but
+palette.md is hand-written — which is exactly how the #1022 palette recolor regenerated the
+Fabricate core automatically while palette.md silently rotted until #1032. The mitigation is
 the one both this pass and #1032 already apply: **anchor every skill to the ENGINE it
 describes** (`lib/palette`, `lib/layouts`, the canonical docs the cores are generated from),
 so both channels stay in agreement.

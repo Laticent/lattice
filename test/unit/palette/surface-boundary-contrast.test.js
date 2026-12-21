@@ -33,9 +33,9 @@
  * the other side.
  *
  * SCOPE HONESTLY STATED. This reads the declared token values, so it judges the
- * boundary the palette SHIPS, not the one a given component composes. A component
+ * boundary the palette SHIPS, not the one a given layout composes. A layout
  * that paints its own edge from a categorical token (`kanban`'s lane, `journey`'s
- * stage) is outside this gate and belongs to its own; a component that tints
+ * stage) is outside this gate and belongs to its own; a layout that tints
  * `--border` down with `color-mix` renders below what this reports. Like the diagram
  * non-text gate, this never reports a failure that is not real, and it can miss one.
  */

@@ -71,7 +71,7 @@ One line naming the problem or the stakes.
 > The specific legislative ask — sponsor, vote, or amend, with the section.
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `adopt` — adopt
 
@@ -159,9 +159,9 @@ Error rates for the proposed system are unpublished for the populations it would
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`split-compare`](../../comparison/split-compare/split-compare.docs.md) — two options weighed before a verdict card
 - [`decision`](../../comparison/decision/decision.docs.md) — naming a chosen path among options already presented

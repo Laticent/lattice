@@ -26,7 +26,7 @@ Use for milestone history or annotated timelines. Each event sits on a left-to-r
 
 ### Common mistakes
 
-- **Writing the date as a trailing chip after the title instead of a leading chip before it.** Unlike most other chart components (where value/status chips trail the label), timeline-list's date pill LEADS the line — `` `2025 Q1` `` then the title — a date placed after the title is treated as a stray status-shaped chip instead of the event's date anchor.
+- **Writing the date as a trailing chip after the title instead of a leading chip before it.** Unlike most other chart layouts (where value/status chips trail the label), timeline-list's date pill LEADS the line — `` `2025 Q1` `` then the title — a date placed after the title is treated as a stray status-shaped chip instead of the event's date anchor.
 
 ## When to use
 
@@ -74,9 +74,9 @@ Use for milestone history or annotated timelines. Each event sits on a left-to-r
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`regulatory-update`](../../../../layouts/legal/regulatory-update/regulatory-update.docs.md) — the dated entries are regulatory changes and every row carries a citation
 - [`gantt`](../gantt/gantt.docs.md) — milestones occupy date ranges, not single moments

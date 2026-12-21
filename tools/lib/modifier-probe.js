@@ -1,10 +1,10 @@
 /**
  * tools/lib/modifier-probe.js — the pure half of tools/check-modifier-effects.js: how a
- * component sample is read, and how it is topped up so every content surface is EXERCISED
+ * layout sample is read, and how it is topped up so every content surface is EXERCISED
  * before a surface is called inert.
  *
  * Split out so it can be tested without launching Chromium (the check renders every
- * component, about 200s).
+ * layout, about 200s).
  *
  * An EYEBROW is a lone inline-code line directly above the heading, and the renderer decides
  * it the same way: a code span above a chart body that parses as a bracketed list is the
@@ -34,7 +34,7 @@ function withoutClassFields(comment) {
   return kept.length ? `<!-- ${parts.lead}{${kept.map((it) => it.text).join(', ')}} -->` : '';
 }
 
-/** A component sample, as `{ tokens, body }`: the class tokens it already carries and the slide below them. */
+/** A layout sample, as `{ tokens, body }`: the class tokens it already carries and the slide below them. */
 function splitSample(md, name) {
   const first = writtenSlides(String(md || ''))[0] ?? '';
   // The sample's class, a `_class` comment or a record (`@meta{layout=…}`), as the engine resolves it (`slideClassValue`);

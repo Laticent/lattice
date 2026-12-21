@@ -29,7 +29,7 @@ whatever font that machine happens to have — or to a color emoji, which takes 
 color from the element at all, or to a hollow box, which takes nothing.
 
 > The engine already draws every one of these as an SVG mask, so the shape is
-> ours and only the color comes from the theme. Nothing had extended that idea
+> ours and only the color comes from the palette. Nothing had extended that idea
 > past status marks to the rest of the chrome.
 
 ---
@@ -41,7 +41,7 @@ color from the element at all, or to a hollow box, which takes nothing.
 - Typed
   - You do not choose the shape; you ask a stranger's font to supply one. It arrives at a different weight and a different baseline from the type beside it, or in full color, or not at all. The same deck reads three ways, and you see none of them — your machine has the font.
 - Drawn
-  - One `--shape-*` mask, painted in a palette token. The shape is ours and only the color is the theme's, so it is identical on every machine, at every size, in light and dark, and legible in grayscale on a printer.
+  - One `--shape-*` mask, painted in a palette token. The shape is ours and only the color is the palette's, so it is identical on every machine, at every size, in light and dark, and legible in grayscale on a printer.
 
 ---
 
@@ -78,7 +78,7 @@ color from the element at all, or to a hollow box, which takes nothing.
 
 - The warning sign is the glyph most likely to arrive in full color.
 - An emoji takes no color from the element, so it breaks a palette-blind slide.
-- The modifier draws the triangle in the theme's warn token instead.
+- The modifier draws the triangle in the palette's warn token instead.
 
 > These figures predate the Q3 restatement and are superseded by it.
 

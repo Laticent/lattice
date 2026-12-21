@@ -11,12 +11,12 @@ import { closeFiloGroup, isFiloHistory } from './filo-history';
 import type { PaneMark, PaneNeeds } from './pane-needs';
 
 // The panes of a `columns` / `rows` slide, read off the Compose document — so the editor can show
-// each pane's component as a picker and its `###` title as a field
+// each pane's layout as a picker and its `###` title as a field
 // (engineering/decisions/2026-09-28-generic-pane-layouts-authoring.md §7.2).
 //
 // ONE RULE FOR WHERE A PANE STARTS, and it is the kernel's. Where a pane starts is not obvious
 // (§2.2: a `###` right under a marker titles it, any other top-level `###` starts a new `content`
-// pane, a component that owns its `###`s keeps them), and the linter and the engine already agree
+// pane, a layout that owns its `###`s keeps them), and the linter and the engine already agree
 // on it through `scanPanes` (lib/core/pane-spec.js, pinned against the engine by
 // test/unit/core/pane-contract.test.js). So this module does not re-derive it from nodes. It writes
 // the slide's top-level blocks out as a stand-in text — each block as one line the scanner reads the
@@ -31,9 +31,9 @@ export type PaneDirection = 'side' | 'stack';
 export type PaneInfo = {
 	/** 0 or 1 — the engine renders two panes (a third folds into the second). */
 	index: number;
-	/** The component the pane renders (`content` when it names none). */
+	/** The layout the pane renders (`content` when it names none). */
 	cls: string;
-	/** The pane's own words (`no-title`) and the component's modifiers, as the marker wrote them. */
+	/** The pane's own words (`no-title`) and the layout's modifiers, as the marker wrote them. */
 	mods: string[];
 	modifiers: string[];
 	/** The pane's `_pane` marker block, when it has one: its child index in the slide. */
@@ -118,8 +118,8 @@ function readSlidePanes(slide: PMNode): SlidePanes | null {
 	return { direction: layout.direction as PaneDirection, panes };
 }
 
-/** The components a pane of `direction` at `share` may hold, `content` first, the rest by name.
- *  A host (`columns`, `rows`) never goes inside a pane, and a component whose manifest says it
+/** The layouts a pane of `direction` at `share` may hold, `content` first, the rest by name.
+ *  A host (`columns`, `rows`) never goes inside a pane, and a layout whose manifest says it
  *  does not fit that direction at that share is left out — the same `fits` the linter uses. */
 export function paneChoices(direction: PaneDirection, share: number): string[] {
 	const names = Object.keys(SPECS)
@@ -128,8 +128,8 @@ export function paneChoices(direction: PaneDirection, share: number): string[] {
 	return ['content', ...names.filter((n) => n !== 'content')];
 }
 
-/** The `_pane` marker an author writes for `cls`, keeping the pane's own `no-title`. A component's
- *  modifiers belong to that component, so they are dropped when the component changes. */
+/** The `_pane` marker an author writes for `cls`, keeping the pane's own `no-title`. A layout's
+ *  modifiers belong to that layout, so they are dropped when the layout changes. */
 export function paneMarkerText(cls: string, mods: string[] = []): string {
 	// Always the record `<!-- @meta{pane=…} -->`, the one spelling Lattice writes (record note §15); every read still takes
 	// each spelling until the cut.
@@ -178,11 +178,11 @@ export function paneOwnsTitles(cls: string): boolean {
 
 
 // ── Changing what a pane holds ──────────────────────────────────────────────────────────────────
-// Naming a different component does not by itself make a pane's content read as that component:
+// Naming a different layout does not by itself make a pane's content read as that layout:
 // "- A point" under `bar` draws no bars. So the Studio offers the change from the slide gallery,
 // where each tile says what will happen BEFORE the author picks it — "Keeps your text" when the
-// component can read the pane as it stands (`paneFit`), "Starts with an example" when it cannot,
-// in which case the pane's body is swapped for that component's own starter (`paneStarter`) and
+// layout can read the pane as it stands (`paneFit`), "Starts with an example" when it cannot,
+// in which case the pane's body is swapped for that layout's own starter (`paneStarter`) and
 // an Undo is offered. The pane's title and the slide's Key Insight are never touched.
 
 /** The child range `[from, to)` of pane `index`'s BODY: after its head (marker, title, a subtitle
@@ -205,14 +205,14 @@ export function paneBodyRange(slide: PMNode, info: SlidePanes, index: number): {
 	while (end > from && coda(slide.child(end - 1))) end--;
 	// A body of nothing but blockquotes and `— ` lines is the pane's OWN content, as the engine reads
 	// it (lib/core/panes.js: a pane that is all coda-shaped keeps every block) — a quote and its
-	// attribution are the quote component's body, not the slide's Key Insight. So all of it is the
+	// attribution are the quote layout's body, not the slide's Key Insight. So all of it is the
 	// body: leaving any behind would put it after the starter, where the engine hands it to the slide.
 	if (end > from) to = end;
 	return { from, to: Math.max(from, to) };
 }
 
 /** Whether `cls` can read pane `index`'s body as it stands: every slot its grammar requires is
- *  present (`needs`), a chart has a number to draw, and when the component's example marks every
+ *  present (`needs`), a chart has a number to draw, and when the layout's example marks every
  *  item (a trailing label, a leading figure, a picture, an arrow) the pane uses one of those marks, so a plain list is
  *  never offered as a contact card (pane-needs.ts `marksOf`). `doc` is the DOM document the schema's
  *  own `toDOM` serializes into, so the test runs on the same shapes the engine will see. */
@@ -225,7 +225,7 @@ export function paneFit(slide: PMNode, info: SlidePanes, index: number, needs: P
 
 /** The fit test itself, over a body's nodes: shared by a pane (`paneFit`) and a whole slide
  *  (slide-layout.ts `slideFit`), so the two can never disagree about what "keeps your text" means.
- *  `current` is the component the body holds now. */
+ *  `current` is the layout the body holds now. */
 export function bodyFit(slide: PMNode, nodes: PMNode[], current: string, needs: PaneNeeds, doc: Document): (cls: string) => 'keeps' | 'fresh' {
 	const section = doc.createElement('section');
 	if (nodes.length) section.append(DOMSerializer.fromSchema(slide.type.schema).serializeFragment(Fragment.from(nodes), { document: doc }));
@@ -250,11 +250,11 @@ export function bodyFit(slide: PMNode, nodes: PMNode[], current: string, needs: 
 	};
 	const known = Object.keys(needs).length > 0;
 	return (cls) => {
-		// A component that owns its `###`s (team-profile) holds them as its own anatomy: under any
+		// A layout that owns its `###`s (team-profile) holds them as its own anatomy: under any
 		// other they would start new panes, so leaving one always starts fresh.
 		if (cls !== current && paneSpec.ownsHeadings(SPECS, current) && !paneSpec.ownsHeadings(SPECS, cls)) return 'fresh';
 		// No needs map (the grammar failed to load at build): never replace the author's text on a
-		// guess. The pick then only names the component, which loses nothing.
+		// guess. The pick then only names the layout, which loses nothing.
 		if (!known) return 'keeps';
 		const need = needs[cls];
 		if (!need || !nodes.length) return 'fresh';
@@ -263,9 +263,9 @@ export function bodyFit(slide: PMNode, nodes: PMNode[], current: string, needs: 
 	};
 }
 
-/** A component's starter as a PANE body: its gallery skeleton less the slide's own parts — the
+/** A layout's starter as a PANE body: its gallery skeleton less the slide's own parts — the
  *  directives, the `#`/`##` heading with the pills above and below it, and a closing Key Insight
- *  the component does not read as its own (`keepQuote`), which would become the slide's. */
+ *  the layout does not read as its own (`keepQuote`), which would become the slide's. */
 export function paneStarter(skeleton: string, keepQuote: boolean): string {
 	const lines = normalizeSourceText(String(skeleton || '')).split('\n');
 	// A skeleton's settings line, in either spelling: the record every skeleton is written in (`<!-- @meta{bar} -->`,
@@ -309,7 +309,7 @@ export function applyPaneChoice(state: EditorState, slidePos: number, index: num
 	const pane = info?.panes[index];
 	if (!at || !info || !pane) return null;
 	const picked = (choice.modifiers || []).filter((w) => /^[a-z][a-z0-9-]*$/.test(w));
-	// The pane's own component picked again with no look of its own keeps the look it has.
+	// The pane's own layout picked again with no look of its own keeps the look it has.
 	const modifiers = choice.cls === pane.cls && !picked.length ? pane.modifiers : picked;
 	const sameMarker = pane.cls === choice.cls && modifiers.join(' ') === pane.modifiers.join(' ');
 	if (sameMarker && choice.starter === null) return null;
@@ -372,7 +372,7 @@ function markerCount(doc: PMNode): number {
 }
 
 /**
- * Compose hides a pane's marker (the pane bar names the component in words), and an invisible
+ * Compose hides a pane's marker (the pane bar names the layout in words), and an invisible
  * node is exactly the thing a stray keystroke deletes unseen: Backspace, Shift-Backspace,
  * Mod-Backspace, Delete, the mac Ctrl-h / Alt-Backspace / Ctrl-d chords, or arrowing onto the
  * selectable atom and typing. Binding each key would leave the next chord out, so this guards the

@@ -31,7 +31,7 @@ A slide is not content with chrome bolted on. It is a Frame that divides the can
 
 ## Form is how a slide is composed, not a setting you turn on.
 
-There is no `form:` key and no per-slide token. Every slide carries the model, so the masthead band, the meta and status bay, and the progress track are simply where slides put those things. The question an author answers is never *whether* Form — only which Frame a component brings with it.
+There is no `form:` key and no per-slide token. Every slide carries the model, so the masthead band, the meta and status bay, and the progress track are simply where slides put those things. The question an author answers is never *whether* Form — only which Frame a layout brings with it.
 
 ---
 
@@ -65,7 +65,7 @@ There is no `form:` key and no per-slide token. Every slide carries the model, s
 
 ## A bookend is not Form switched off. It is a Frame with one Cell.
 
-The chrome-hosting `standard` Frame declares nine Cells — masthead, lede, bay, stage, footer, footer-left, rail, pagination and overlay. Every sovereign Frame declares exactly one, the stage. They carry no band and no rail because their Frame has nowhere to put one, which is a fact about the component, not a flag on the deck.
+The chrome-hosting `standard` Frame declares nine Cells — masthead, lede, bay, stage, footer, footer-left, rail, pagination and overlay. Every sovereign Frame declares exactly one, the stage. They carry no band and no rail because their Frame has nowhere to put one, which is a fact about the layout, not a flag on the deck.
 
 ---
 

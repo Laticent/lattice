@@ -1,11 +1,11 @@
 ---
 status: proposed
-summary: An audit of the catalog against pitch, sales, board, marketing and reinsurance decks. Most business slides already have a component; four do not (a canvas grid, market-sizing circles, a native sankey, a pyramid), and the larger gap is a plugin, since every chart number is still typed by hand. The owner put a reinsurance beta first (§7): global number formats, a reinsurance tower, a risk matrix, a histogram with a log axis.
+summary: An audit of the catalog against pitch, sales, board, marketing and reinsurance decks. Most business slides already have a layout; four do not (a canvas grid, market-sizing circles, a native sankey, a pyramid), and the larger gap is a plugin, since every chart number is still typed by hand. The owner put a reinsurance beta first (§7): global number formats, a reinsurance tower, a risk matrix, a histogram with a log axis.
 ---
 
 # Business-deck gaps: what startups, sales and boards reach for that we lack
 
-**Scope**: the component catalog (`dist/docs/layouts.pick.md`, 75 rows) and the
+**Scope**: the layout catalog (`dist/docs/layouts.pick.md`, 75 rows) and the
 plugin host (`lib/plugins/README.md`), read against the slides that pitch, sales,
 board, marketing and investor decks use. No code changes; this note proposes work.
 
@@ -19,24 +19,24 @@ plugin matters more than any of them:
 | Rank | Gap | Who needs it | Kind |
 |---|---|---|---|
 | 1 | **No data binding.** Every chart number is typed into the Markdown by hand | Finance, sales ops, board decks rebuilt each quarter | plugin |
-| 2 | **Canvas grid**: Business Model Canvas, Lean Canvas, Value Proposition Canvas | Startups, strategy, accelerators | component |
-| 3 | **Market sizing**: TAM / SAM / SOM as nested circles | Every VC pitch | component (chart) |
-| 4 | **Native `sankey`**: revenue flows, budget allocation, ARR movements | Finance, board decks | component (chart) |
-| 5 | **Pyramid**: strategy pyramids, hierarchy of needs, the value stack | Consulting, executive decks | variant or component |
+| 2 | **Canvas grid**: Business Model Canvas, Lean Canvas, Value Proposition Canvas | Startups, strategy, accelerators | layout |
+| 3 | **Market sizing**: TAM / SAM / SOM as nested circles | Every VC pitch | layout (chart) |
+| 4 | **Native `sankey`**: revenue flows, budget allocation, ARR movements | Finance, board decks | layout (chart) |
+| 5 | **Pyramid**: strategy pyramids, hierarchy of needs, the value stack | Consulting, executive decks | variant or layout |
 
 **Superseded on order:** the owner put a reinsurance beta first; §7 has that build list.
 
 **Recommendation (for after §7):** build canvas (2) and market sizing (3) first. They are the most
-visible gaps in a pitch deck, each is a small self-contained component, and neither
+visible gaps in a pitch deck, each is a small self-contained layout, and neither
 waits on anything. The data plugin (1) has the largest payoff but needs its own
 design note before code, because it adds a file ingest (§4).
 
 ## 2. What is already covered
 
-Each row names the component that answers the slide today, so nobody builds a
+Each row names the layout that answers the slide today, so nobody builds a
 duplicate.
 
-| Business slide | Component |
+| Business slide | Layout |
 |---|---|
 | SWOT, BCG growth-share, Eisenhower, risk × impact | `matrix-2x2` (its docs name all four) |
 | Positioning map, effort × impact | `quadrant`, `scatter` |
@@ -57,14 +57,14 @@ duplicate.
 | Customer case study (logo, quote, outcome) | `columns` with a `quote` pane beside a `big-number` pane |
 
 **One docs fix falls out of this table.** The competitive feature table is fully
-buildable, but no doc says so: the word "competitive" appears in only one component's
+buildable, but no doc says so: the word "competitive" appears in only one layout's
 docs (`radar`), so an author or agent searching for it does not find `table`. A line in
 `table.docs.md` § When to use, plus a gallery slide, closes it. The line must name
 the `state-cells` modifier: a marker alone in a cell is drawn only when the slide's
 class carries `state-cells` or `obligation-matrix` (`lib/integrations/markdown-it/plugins.js`,
-the cell-marker decode). That needs no new component.
+the cell-marker decode). That needs no new layout.
 
-## 3. The four component gaps
+## 3. The four layout gaps
 
 ### 3.1 Canvas grid (rank 2)
 
@@ -73,12 +73,12 @@ arrangement itself carries meaning. In the Business Model Canvas, partners,
 activities and resources sit left of the value proposition and customers sit right.
 
 **Why nothing covers it:** the grid has uneven cell sizes (the value proposition
-spans two rows, cost and revenue span the full width), and no component holds nine
+spans two rows, cost and revenue span the full width), and no layout holds nine
 cells. `cards-grid` maxes out at 4 items, `matrix-2x2` at exactly 4, and `matrix-grid`
 needs two ordered axes, which a canvas does not have.
 
-**Proposed shape:** one `canvas` component with presets (`bmc`, `lean`,
-`value-prop`), not three components. Each preset is a fixed grid template and a list
+**Proposed shape:** one `canvas` layout with presets (`bmc`, `lean`,
+`value-prop`), not three layouts. Each preset is a fixed grid template and a list
 of slot names. The author writes nested `- Block` / `  - item` lists (HARD RULE #5),
 and the preset places each block by name. Capacity is per block (about 3 short items)
 because the cells are small at a wide size. The open design question is mobile and
@@ -115,19 +115,19 @@ bar's pale fill with plain paint (`engineering/mermaid.md`).
 **Prior decision:** `2026-09-06-cartesian-chart-expansion.md` §2 already calls it
 "a real gap" and deferred it because its layout (node ranking, crossing minimization,
 ribbon routing) shares nothing with the Cartesian kernel. That still holds: it is a
-project of its own, which is why it ranks below the two cheaper components.
+project of its own, which is why it ranks below the two cheaper layouts.
 
 ### 3.4 Pyramid (rank 5)
 
 **The claim:** these tiers stack, and the base supports the top.
 
-**Today:** `authority-chain` has a `pyramid` variant, but it is a legal component
+**Today:** `authority-chain` has a `pyramid` variant, but it is a legal layout
 (statute down to case), and its tiers narrow downward by legal force. `funnel` also
 narrows, but it claims drop-off through a process, which a pyramid does not.
 
 **Proposed shape:** first check whether the `authority-chain pyramid` geometry can be
 lifted into a general variant (of `list-steps` or `premise`) before building a new
-component. That is the cheaper path, and it keeps one pyramid drawing in the engine
+layout. That is the cheaper path, and it keeps one pyramid drawing in the engine
 (HARD RULE #15).
 
 ## 4. The plugin gap: data binding (rank 1)
@@ -163,7 +163,7 @@ those calls.
 
 1. Docs fix for the competitive table (§2). Small, and it can ride any PR that
    touches `table`.
-2. `canvas` component with the `bmc` preset first, then `lean` and `value-prop`
+2. `canvas` layout with the `bmc` preset first, then `lean` and `value-prop`
    (§3.1). It owes a demo deck (HARD RULE #9).
 3. Market-sizing chart (§3.2). It owes a demo deck.
 4. A design note for the data plugin (§4) before any code.
@@ -181,7 +181,7 @@ worldwide. The owner chose the build list below on 2026-10-15; it runs before §
 
 Each row was rendered through the CLI to PDF (`node lattice.js`) and inspected:
 
-| Insurance slide | Component | Rendered result |
+| Insurance slide | Layout | Rendered result |
 |---|---|---|
 | Loss development triangle | `heatmap` | blank cells draw as an unshaded, dashed "not measured" corner, so the triangle reads correctly |
 | Sensitivity / tornado | `bar diverging row` | signed bars off a centered zero |
@@ -252,12 +252,12 @@ the tower is on almost every reinsurance renewal deck.
    whose return periods (1-in-10 to 1-in-250) need a log scale. `line.docs.md` documents
    no log axis.
 
-Each new component owes a demo deck (HARD RULE #9) and a design pass before code.
+Each new layout owes a demo deck (HARD RULE #9) and a design pass before code.
 
-**Caveat:** every §2 row was checked by rendering at least one of its components to PDF
+**Caveat:** every §2 row was checked by rendering at least one of its layouts to PDF
 (`node lattice.js`) and inspecting the page: `matrix-2x2` (SWOT), `quadrant`, `scatter`,
 `pricing`, the competitive table (§7.1), `logo-wall`, `team-profile`, `q-and-a`, `funnel`,
 `waterfall`, `bullet`, `line`, `stacked-bar` (cap table), `piechart`, `kpi`, `stats`,
 `progress`, `flowchart tb` (org chart), `roadmap`, `gantt`, `heatmap`, and `columns` with
 `quote` and `big-number` panes. All render as described. Every render used the `indaco`
-theme in light mode at the default wide size; dark mode and the narrow sizes are unchecked.
+palette in light mode at the default wide size; dark mode and the narrow sizes are unchecked.

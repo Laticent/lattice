@@ -24,7 +24,7 @@ audit cross-checked every counts/status claim against ground truth.
   **~30 genuinely-live** (mostly low-priority debt), of which **~6** are
   shovel-ready and high-leverage.
 - **Docs↔codebase: largely aligned where it counts.** The *canonical* docs and
-  all *generated* surfaces are accurate (52 components · 12 buckets · 14
+  all *generated* surfaces are accurate (52 layouts · 12 buckets · 14
   palettes). Drift is concentrated in three predictable places: (1) **ADR
   front-matter `status:` never flipped** after the work shipped, (2) **hardcoded
   counts duplicated into secondary surfaces** that drifted, and (3) **frozen
@@ -37,9 +37,9 @@ audit cross-checked every counts/status claim against ground truth.
 
 | # | Title | Why close | Evidence |
 |---|---|---|---|
-| **#284** | activate `@layer` | **Superseded / vetoed.** `2026-06-18-layer-activation-scope.md` is `blocked`: Stage 1 shipped (#435); Stage 2 vetoed because export-to-Marp styles decks with marp-core's *unlayered* scaffold Lattice can't wrap. The inert `@layer` stays inert *by design*. | decision doc + "UNLAYERED" comments in component CSS |
+| **#284** | activate `@layer` | **Superseded / vetoed.** `2026-06-18-layer-activation-scope.md` is `blocked`: Stage 1 shipped (#435); Stage 2 vetoed because export-to-Marp styles decks with marp-core's *unlayered* scaffold Lattice can't wrap. The inert `@layer` stays inert *by design*. | decision doc + "UNLAYERED" comments in layout CSS |
 | **#356** | Frame/Cell/Tile self-contained folders | **DONE.** This *is* the cell-tree epic (#522–535). `lib/forms/{tile,cell,frame}/<name>/` now carry co-located `.css`+`.transform.js`+`.manifest.json`, kernel+adapter dedup met. | `lib/forms/tile/meta/meta.transform.js` (applyToHtml+applyToDom) |
-| **#295** | Layout Studio (CSS-only component asset) | **DONE.** `lib/layout/{gate,scaffold,starters}.js` + `component-studio.js initLayoutStudio`, wired into `WorkbenchApp.tsx` as Faculty 2. | shipped ~#484 |
+| **#295** | Layout Studio (CSS-only layout asset) | **DONE.** `lib/layout/{gate,scaffold,starters}.js` + `component-studio.js initLayoutStudio`, wired into `WorkbenchApp.tsx` as Faculty 2. | shipped ~#484 |
 | **#296** | graduation bridge (export as PR scaffold) | **DONE.** `lib/layout/scaffold.js scaffoldFiles()` emits the `lib/layouts/<bucket>/<name>/…` file set; `bridge.js` runs it on export. | — |
 | **#306** | decisions/README lists 12 of 76 ADRs | **Already fixed.** README is machine-generated and now lists ~135 of 138 ADRs. "12 of 76" no longer describes reality. | `engineering/decisions/README.md` |
 | **#441** | [perf-nightly] docs perf regression | **Artifact, not a task.** `perf-nightly.yml` opens/appends *one rolling self-labelled issue* off the `[perf-nightly]` title marker (was #384). Body shows runner-variance noise — the same flapping that retired the #327 gate. Closing is safe; it self-reopens on a genuine sustained regression. | `perf-nightly.yml:134-152` |
@@ -64,7 +64,7 @@ audit cross-checked every counts/status claim against ground truth.
 | **#283** | audit the **~55 authorial** `!important` (not "~490") | True count 453; 348 are spec-correct library overrides (out of scope). "@layer prereq" rationale is dead (#284). |
 | **#285** | drop the "transitional" wording; keep the bump | Only 2 of 3 markers remain; the `@layer` ordering that would retire them was vetoed, so the specificity bump is now the *permanent* fix. |
 | **#297** | **add thumbnails to the existing catalog** | Card-grid catalog already ships (`ComponentCard.tsx`); only the rendered-thumbnail pipeline is missing. |
-| **#414** | finish the **Theme-Studio** remainder | Header + Drawing Board already share `PaletteControls`; only Theme Studio's `innerHTML` native select remains. |
+| **#414** | finish the **Theme-Studio** remainder | Header + Drawing Board already share `PaletteControls`; only Palette Studio's `innerHTML` native select remains. |
 | **#180** | mark **7 of 13** chart types done; enumerate the rest (pictograph + px holdouts) | cqi sweep shipped for 7; fixed-px geometry persists in `pictograph.css` etc. |
 | **#305** | fix `skill.md:21` "53"→52 + stale `design.md` link label | Not a table-vs-table contradiction; the two indexes serve different scopes. The real defects are the count + label. |
 | **#281 / #282** | **date/fence** `design-system.md` §13 "Status" log (lines 757-799) | Canonical body is correct (52/twelve). The stale 58/9/89 figures survive *only* in the frozen historical log — quarantine it. |
@@ -108,7 +108,7 @@ audit cross-checked every counts/status claim against ground truth.
   first), **#299** (function-plot own home — natural #287 rider), **#511**
   (runtime+emulator consolidation + "emulator" rename — byte-neutral debt; Move 1
   rename is high-blast-radius → maker-checker).
-- Infra: **#290** (3-renderer parity test), **#291** (per-component pixel CI
+- Infra: **#290** (3-renderer parity test), **#291** (per-layout pixel CI
   tier), **#292** (deck archive policy + `examples/MANIFEST.md`), **#293**
   (graduation-commit automation), **#294** (document `pixel-check`), **#298**
   (`.latticepack` zip interchange).
@@ -126,7 +126,7 @@ audit cross-checked every counts/status claim against ground truth.
 
 ## Docs↔codebase alignment — verdict
 
-**Ground truth this run:** 52 components · 12 buckets · 14 base palettes · 25
+**Ground truth this run:** 52 layouts · 12 buckets · 14 base palettes · 25
 Mermaid gallery types · 138 ADRs. Canonical docs and all *generated* surfaces
 (`dist/docs/components.*`, the decisions README) match.
 

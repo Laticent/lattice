@@ -71,8 +71,8 @@ node tools/quality-assessment.js --check --only dead-code   # knip alone, ~5 s: 
   (`complexity-report.js`, which reads TS through oxc), `cycles` (`.dependency-cruiser.cjs` for `lib/` and `tools/`,
   `.dependency-cruiser.docs.cjs` for `docs/src` and `desktop/scripts`), and `hubModules` (modules that import more
   than 20 local modules). Generated code, vendored bundles, build output and fixtures are left out: their generator
-  or their vendor is the single source. A React component counts the inline callbacks it holds, so a large component
-  scores high (`StudioShell` was 480 on 2026-12-13): the number says the component does too much.
+  or their vendor is the single source. A React component counts the inline callbacks it holds, so a large layout
+  scores high (`StudioShell` was 480 on 2026-12-13): the number says the layout does too much.
 - **Each complex function is held to its own score** (the owner's call, 2026-12-13). `complexFunctions` in the
   baseline lists every function at 15 or more as `file::name#n` with its score; n counts the functions of that name in
   that file, in source order, so an edit above it does not move it unless the edit adds or removes a function of the same
@@ -118,17 +118,17 @@ not write, which `knip.jsonc` ignores too), as well as minified and generated fi
 
 **Structural coupling / cycles / boundaries.** `.dependency-cruiser.cjs`
 derives the bucket list from `lib/layouts/` *at config-load time* rather
-than hardcoding it — CLAUDE.md's own "12 component buckets" line has already
+than hardcoding it — CLAUDE.md's own "12 layout buckets" line has already
 drifted from the live filesystem once (there are 13 today; `connect` isn't
 in the doc). A hardcoded regex here would rot the same way. The boundary
 rules:
 
-- `component-no-cross-bucket-reach` (error) — a component may reach its own
+- `component-no-cross-bucket-reach` (error) — a layout may reach its own
   bucket's underscore-prefixed shared kernel (`_qr-card`, `_chart-family` —
   sanctioned shared infra, see `design/design-system.md`), `lib/core`, or
-  `lib/transformers`, but never another bucket's *named* component directly.
+  `lib/transformers`, but never another bucket's *named* layout directly.
 - `core-no-component-imports` (error) — `lib/core` primitives are meant to
-  be component-agnostic (`engineering/architecture.md`); a `lib/core` module
+  be layout-agnostic (`engineering/architecture.md`); a `lib/core` module
   importing from `lib/layouts` inverts that.
 - `kernel-no-transformer-imports` (warn) — `lib/transformers` is the
   adapter/registry layer that wires kernels into render paths; a kernel

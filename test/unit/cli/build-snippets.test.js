@@ -4,7 +4,7 @@
  * Covers:
  *   1. buildSnippets returns one entry per manifest with the expected shape
  *   2. prefix is `lattice-<name>` so authors can type `lattice-` and see
- *      every component as autocomplete suggestions
+ *      every layout as autocomplete suggestions
  *   3. body is the skeleton split on newlines, trailing newline stripped
  *   4. serialize round-trips through JSON.parse to the same object
  *   5. The committed `.vscode/lattice.code-snippets` matches what

@@ -8,7 +8,7 @@
  * The taxonomy under test (see tools/preview.js header comment):
  *   L0  no visual impact
  *   L1  single deck or example
- *   L2  component-scoped
+ *   L2  layout-scoped
  *   L3  full
  */
 
@@ -42,11 +42,11 @@ describe('preview scope detector', () => {
     assert.equal(detectScope(['lib/layouts/cards-grid/cards-grid.manifest.json']).level, 'L0');
   });
 
-  test('docs.md in component folder → L0 (generated reference)', () => {
+  test('docs.md in layout folder → L0 (generated reference)', () => {
     assert.equal(detectScope(['lib/layouts/quote/quote.docs.md']).level, 'L0');
   });
 
-  test('per-component gallery.md → L2, that component only', () => {
+  test('per-component gallery.md → L2, that layout only', () => {
     const s = detectScope(['lib/layouts/quote/quote.gallery.md']);
     assert.equal(s.level, 'L2');
     assert.deepEqual(s.components, ['quote']);
@@ -108,7 +108,7 @@ describe('preview scope detector', () => {
     assert.equal(s.level, 'L3');
   });
 
-  test('component CSS + deck source → L2 (component-scoped includes deck)', () => {
+  test('component CSS + deck source → L2 (layout-scoped includes deck)', () => {
     const s = detectScope([
       'lib/layouts/cards-grid/cards-grid.styles.css',
       'examples/gallery-jargon.md',
@@ -135,7 +135,7 @@ describe('preview scope detector', () => {
 });
 
 describe('decksUsingLayout', () => {
-  test('returns the decks whose source mentions the component class', () => {
+  test('returns the decks whose source mentions the layout class', () => {
     const decks = decksUsingLayout('cards-grid');
     assert.ok(decks.includes('gallery-jargon'), 'gallery-jargon uses cards-grid');
   });

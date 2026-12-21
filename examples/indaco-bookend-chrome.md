@@ -43,7 +43,7 @@ The header and footer on indaco's title, divider and closing slides now read cle
 ## What stayed the same
 
 - On a content slide the header and footer keep their ink, as before
-- Every other theme paints its panel near-black, and its chrome is unchanged
+- Every other palette paints its panel near-black, and its chrome is unchanged
 - Print mode keeps its own gray chrome
 
 ---

@@ -1,6 +1,6 @@
 import { appendToEditor, CHROME, expect, expectNotice, gotoStudio, noNotice, notices, openInspector, openSection, persistedSource, setEditorContent, test } from './studio-fixture';
 
-// The editor's real grammar lint (shared lint-core). An unknown component makes
+// The editor's real grammar lint (shared lint-core). An unknown layout makes
 // Fix-all actionable and surfaces an inline-issue count in the Coach; turning
 // inline validation off stands the linter down. The Fix-all enabled/disabled
 // state is the reliable outer-DOM oracle (the Coach banner lives in the
@@ -8,7 +8,7 @@ import { appendToEditor, CHROME, expect, expectNotice, gotoStudio, noNotice, not
 
 // A NEAR-MISS TYPO, not `zzznotacomponent`. "Fix all" is gated on the count of FIXABLE
 // findings as of #2064 — the batch the author can already see underlined — and a name too far
-// from any real component gets a finding with no Quick fix, so the button correctly stays
+// from any real layout gets a finding with no Quick fix, so the button correctly stays
 // disabled over it. This constant used to be `zzznotacomponent`, which pinned the older gate
 // (`unknownLayouts`), where the button was offered and then did nothing. `kpii` is one
 // character off `kpi`, so it carries a Quick fix and Fix-all has something to do.
@@ -59,7 +59,7 @@ test.beforeEach(async ({ page }) => {
 	if (width !== undefined && width <= SINGLE_PANE_MAX_WIDTH) await revealEditor(page);
 });
 
-test('an unknown component makes Fix-all actionable; validation-off clears it', async ({ page }) => {
+test('an unknown layout makes Fix-all actionable; validation-off clears it', async ({ page }) => {
 	// With no issues, Fix-all is disabled.
 	await expect(fixAll(page)).toBeDisabled();
 
@@ -91,7 +91,7 @@ test('@webkit-tablet @gecko Fix all fixes every live line in one click and leave
 	await setEditorContent(page, FIX_ALL_DECK);
 	await expect(fixAll(page)).toBeEnabled();
 	await fixAll(page).click();
-	// Since the cut the old comment sets nothing, so it is migrated first (to `class=kpii`, not a component) and the
+	// Since the cut the old comment sets nothing, so it is migrated first (to `class=kpii`, not a layout) and the
 	// typo is fixed in the record after: `class=kpi`, which the engine renders as `layout=kpi` would
 	// (lint-core.test.js pins the same order for `applyAllFixes`).
 	await expect.poll(() => persistedSource(page)).toContain('<!-- @meta{class=kpi} -->');

@@ -21,7 +21,7 @@ A `scene` puts an Anima motion scene on a slide as its poster still. The PDF sho
 
 `The premise`
 
-## The poster is an inline, palette-blind SVG — so it recolors with the theme and bakes crisp into the PDF.
+## The poster is an inline, palette-blind SVG — so it recolors with the palette and bakes crisp into the PDF.
 
 ---
 
@@ -93,6 +93,6 @@ When the scene already matches the canvas, **full-bleed** lets it own the frame 
 
 <!-- @meta{layout=closing, class=silent} -->
 
-## One markdown. Six compositions. Recolors to any theme.
+## One markdown. Six compositions. Recolors to any palette.
 
 `<!-- @meta{layout=scene} -->` + an inline poster SVG. The layout reads its shape and does the rest; the live animation waits in the HTML deck.

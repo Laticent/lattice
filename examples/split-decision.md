@@ -23,7 +23,7 @@ The run reads title, first option, second option, recommendation. The question r
 every option page, because a comparison read one answer at a time needs the question
 beside each.
 
-The recommendation lands once, on its own closing page. It is the component's own
+The recommendation lands once, on its own closing page. It is the layout's own
 `.verdict` slot, not a page for leftovers — which is why this run always ends on four
 pages rather than three.
 

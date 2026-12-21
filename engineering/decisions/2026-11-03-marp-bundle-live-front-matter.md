@@ -32,7 +32,7 @@ The engine, Studio and Playground were never affected: they apply the deck class
 "If the front matter says no-progress that applies to all the slides. If we have support for
 `_class: progress` and one puts it on a slide it should override the front matter." So a deck class
 reaches every slide, and a slide overrides with an explicit token. `progress` is the progress-bar
-chart component, so the token is `with-progress`, pairing with `with-pagination`. Because the deck
+chart layout, so the token is `with-progress`, pairing with `with-pagination`. Because the deck
 class is ON every slide, `with-progress` must beat `no-progress` when both are present
 (`railShown`, lib/forms/tile/progress/progress.transform.js), and it beats `silent` as
 `with-pagination` does.

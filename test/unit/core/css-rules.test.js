@@ -95,7 +95,7 @@ test('physicalCount: what the rules reader counts as CSS does, and the regexes d
   assert.equal(physicalCount('a{margin-left:0;text-align:right!important;background-position:left top;inset:0 auto 0 0;padding:1px 2px 1px 2px}'), 4);
 });
 
-test('surfaces: the rail-paint selector list names the same railed components the text scan did', () => {
+test('surfaces: the rail-paint selector list names the same railed layouts the text scan did', () => {
   const accent = fs.readFileSync(path.join(ROOT, 'lib/base/base.accent-finish.css'), 'utf8');
   // The old read, as it stood: the selector text before the one block reading `var(--sp-card-img)`.
   const at = accent.indexOf('background-image: var(--sp-card-img)');
@@ -107,5 +107,5 @@ test('surfaces: the rail-paint selector list names the same railed components th
   const rails = (name) => layoutSurfaces({ name }, { dir: path.join(ROOT, 'lib/layouts', name), root: ROOT }).includes('card-rail');
   for (const name of old) assert.ok(rails(name), `${name} is in the rail rule's selector list`);
   assert.equal(rails('title'), false);
-  assert.ok(!old.has('title'), 'title joined the rail rule; pick another component for this arm');
+  assert.ok(!old.has('title'), 'title joined the rail rule; pick another layout for this arm');
 });

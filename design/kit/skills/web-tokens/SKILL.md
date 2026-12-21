@@ -1,6 +1,6 @@
 ---
 name: web-tokens
-description: "Use when putting design tokens into a web app: CSS custom properties, light and dark with color-scheme and light-dark(), the starter tokens.css, and no color literals in components."
+description: "Use when putting design tokens into a web app: CSS custom properties, light and dark with color-scheme and light-dark(), the starter tokens.css, and no color literals in layouts."
 license: Apache-2.0
 ---
 
@@ -12,8 +12,8 @@ The web adapter for `design-tokens`.
 
 ## The rules
 
-- **Every token is a CSS custom property on `:root`.** Components read `var(--text-body)`, never a
-  hex, `rgb()` or named color. Only the theme file holds values.
+- **Every token is a CSS custom property on `:root`.** Layouts read `var(--text-body)`, never a
+  hex, `rgb()` or named color. Only the palette file holds values.
 - **Light and dark are one declaration**: `--text-body: light-dark(#1C2B3D, #D6E0EB);`. Set
   `color-scheme` on `:root`: `light dark` follows the OS, `light` or `dark` pins it. No `.dark` class
   that rewrites every token, no second stylesheet.
@@ -22,8 +22,8 @@ The web adapter for `design-tokens`.
   `[data-theme]`: `color-scheme` alone flips every `light-dark()`, so a second token set is a second
   copy to drift.
 - **A fill and its ink travel together**: `background: var(--accent); color: var(--on-accent);`.
-- **Theme by swapping one file.** A new palette redefines the color tokens; components do not change.
-- **Gate it.** A lint rule or test that fails on a color literal in component CSS keeps the rule true.
+- **Palette by swapping one file.** A new palette redefines the color tokens; layouts do not change.
+- **Gate it.** A lint rule or test that fails on a color literal in layout CSS keeps the rule true.
 
 ## Start here
 

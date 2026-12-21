@@ -1,6 +1,6 @@
 ---
 name: lattice-ui
-description: "Use when building React UI from the Lattice ui kit: which component does which job, how to compose them so the result looks and behaves right, how to theme the kit from your palette, and the keyboard and screen-reader rules each one keeps."
+description: "Use when building React UI from the Lattice ui kit: which component does which job, how to compose them so the result looks and behaves right, how to palette the kit from your palette, and the keyboard and screen-reader rules each one keeps."
 license: Apache-2.0
 ---
 
@@ -8,17 +8,17 @@ license: Apache-2.0
 
 React components for application UI: buttons, fields, menus, dialogs, tabs, toasts and the rest. They are
 built on Radix primitives and Tailwind v4 classes, and almost every color, size and ring reads a CSS variable,
-so your palette themes all of them at once. The few fixed values: the switch thumb is white, dialog and
+so your palette colors all of them at once. The few fixed values: the switch thumb is white, dialog and
 sheet overlays are black at 50%, and `kbd` text is 11px. You copy the files into your app and own them.
 
 **Every component has a manifest** (`<name>.manifest.json`) beside its source. It gives:
 - its purpose, when to use it, and what to use instead
 - its exports and props
 - the npm packages and sibling files it imports
-- the CSS variables and theme colors it reads
+- the CSS variables and palette colors it reads
 - its keyboard contract and the states it draws
 
-Read the manifest before you use a component. Its exports, imports, CSS variables and theme colors are
+Read the manifest before you use a component. Its exports, imports, CSS variables and palette colors are
 checked against the code; the rest is written by hand.
 
 ## Set it up
@@ -40,10 +40,10 @@ checked against the code; the rest is written by hand.
    mounts the tree adds it, never a component or panel you write. The kit's portaled surfaces (dialog,
    sheet, popover, tooltip, toaster) add it to their own portal; select and dropdown-menu portals sit
    outside it. The reset applies only inside it, so the rest of your page keeps its own styles.
-5. **Turn on dark mode with `data-mode="dark"` on `<html>`.** The `dark:` classes and the toaster's theme
+5. **Turn on dark mode with `data-mode="dark"` on `<html>`.** The `dark:` classes and the toaster's palette
    key on it, not on a `.dark` class or `prefers-color-scheme`.
 
-## Theme it
+## Palette it
 
 Set these palette roles on `:root` (or on any ancestor), once for light and once for dark:
 

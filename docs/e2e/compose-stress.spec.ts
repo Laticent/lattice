@@ -59,9 +59,9 @@ async function toCompose(page: Page): Promise<void> {
 	await page.locator('.cs-slide').first().waitFor();
 }
 
-/** One component name per slide, read from the persisted deck source (a record's layout, as its bare first word or
+/** One layout name per slide, read from the persisted deck source (a record's layout, as its bare first word or
  * `layout=`, or an old `_class`). `∅` = the
- *  slide names none at all, which is the shape of a component assignment that got lost. */
+ *  slide names none at all, which is the shape of a layout assignment that got lost. */
 async function slideClasses(page: Page): Promise<string[]> {
 	const src = await persistedSource(page);
 	if (!src) return [];
@@ -77,7 +77,7 @@ async function slideClasses(page: Page): Promise<string[]> {
 	return text
 		.replace(/^---\n[\s\S]*?\n---\n/, '')
 		.split('\n\n---\n\n')
-		// The slide's component in either spelling: a record (`<!-- @meta{layout=kpi} -->`, what the Studio writes since the
+		// The slide's layout in either spelling: a record (`<!-- @meta{layout=kpi} -->`, what the Studio writes since the
 		// clean break) or an old `<!-- _class: kpi -->` comment.
 		.map((chunk) => chunk.match(/<!--\s*(?:_class:\s*|@meta\{(?=[\w-]+\s*[,}])|@meta\{(?:[^}]*?[,\s])?(?:layout|class)="?)([\w-]+)/)?.[1] ?? '∅');
 }
@@ -185,13 +185,13 @@ test.beforeEach(async ({ page, browserName }) => {
 	await toCompose(page);
 });
 
-// ── Component assignment survives the clipboard ─────────────────────────────
+// ── Layout assignment survives the clipboard ─────────────────────────────
 // The worst thing the fuzz walk found, because it is silent, total, and two
 // keystrokes an author reaches by habit. A slide's `_class` lives in the slide
 // node's `directives` attr, and `toDOM`/`parseDOM` — the CLIPBOARD contract, since
 // ProseMirror serializes a copied slice through the schema rather than the
 // nodeView — did not carry it. So a paste re-created every slide it covered with
-// `directives: []`: seven boardroom components flattened to seven unstyled
+// `directives: []`: seven boardroom layouts flattened to seven unstyled
 // `content` slides, with nothing on screen to say so. deck-doc.ts now bridges the
 // attr through a `data-directives` attribute.
 // SELF-WITNESSING, deliberately. An oracle that copies and pastes back-to-back and then
@@ -451,7 +451,7 @@ test('deleting the slide you are editing lands on its neighbor, not the last sli
 // ── The table door: offered where a table belongs, withheld where it does not ──
 // The reported symptom was "slides that don't support tables allow the adding of a table",
 // and the first fix here was wrong in an instructive way. It withheld the control on 57 of
-// 61 components on the premise that the engine DROPS a table without a table slot. It does
+// 61 layouts on the premise that the engine DROPS a table without a table slot. It does
 // not — `lib/base/base.elements.css` § UNIVERSAL TABLE renders a plain pipe table at the
 // boardroom bar on almost any layout, deliberately, and rendering one proved it.
 //
@@ -876,7 +876,7 @@ test('a randomized walk over the compose ops holds the structural invariants', a
 			.poll(async () => (await slideClasses(page)).length, { message: `after "${op}": compose vs source` })
 			.toBe(composeCount);
 
-		// 3: no slide lost its component assignment. Counted, not a blanket "no slide without a `_class`": a strip
+		// 3: no slide lost its layout assignment. Counted, not a blanket "no slide without a `_class`": a strip
 		// op on a slide that headings split off a block (2026-10-27-slide-structure-strip.md §6) writes that slide as
 		// a block of its own, which has no `_class` because it never had one (the engine renders it as the default,
 		// as before the op). So the slides that HAVE a class may only become fewer when slides go: a paste that wipes

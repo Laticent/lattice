@@ -30,7 +30,7 @@ const ROOT = path.join(__dirname, '..', '..', '..');
 //   class   has its own gate (class-directive-scan.test.js): the engine also merges the deck class in.
 //   palette is deck-only and picks the stylesheet; its per-slide stamp keeps marp-core's name, `data-theme`.
 //   pagination (and Marp's `paginate`) is no slide directive: the engine derives `data-paginate` from front matter's
-//           `pagination:`, the `no-pagination` / `with-pagination` classes and the component manifest, and ignores
+//           `pagination:`, the `no-pagination` / `with-pagination` classes and the layout manifest, and ignores
 //           a comment (test/unit/engine/directive-scope.test.js pins that). The scan resolves no value.
 const SKIPPED_KEYS = new Set(['class', 'palette', 'paginate', 'pagination']);
 

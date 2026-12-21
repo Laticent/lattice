@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: The Export-to-Marp bundle shipped a deck that rendered wrong, and had for a long time. Rendering examples/bloom-engineering-journey.md through the bundle with real marp-cli surfaced four independent defects (a fifth, the auto-glossary's generated slide going MISSING from the export entirely, came out of asking the same question of every other transform) — escaped runtime <script> tags (marp-core defaults to html:false), ~835 CSS rules dead to marp-core's selector scoper (a leading `:is(section.x, figure.x)` head scopes to a slide-inside-a-slide), no bundled fonts (stylesheet-relative `url(fonts/…)` with no directory), and two transforms with no live-DOM mirror (premise, matrixGridCells). All four fixed. Root cause underneath all four: NOTHING on our side ever rendered the bundle, so every claim about it was inference. Whether the marp-vscode PREVIEW pane executes the deck's scripts is UNVERIFIED from this environment and is NOT settled: this note originally asserted it does not (repeating gotchas.md), but the field report that opened the follow-up describes structural components rendering correctly there, which would require the runtime to run. Treat the CSS-only framing as an unconfirmed reading of the extension's behavior, not a finding.
+summary: The Export-to-Marp bundle shipped a deck that rendered wrong, and had for a long time. Rendering examples/bloom-engineering-journey.md through the bundle with real marp-cli surfaced four independent defects (a fifth, the auto-glossary's generated slide going MISSING from the export entirely, came out of asking the same question of every other transform) — escaped runtime <script> tags (marp-core defaults to html:false), ~835 CSS rules dead to marp-core's selector scoper (a leading `:is(section.x, figure.x)` head scopes to a slide-inside-a-slide), no bundled fonts (stylesheet-relative `url(fonts/…)` with no directory), and two transforms with no live-DOM mirror (premise, matrixGridCells). All four fixed. Root cause underneath all four: NOTHING on our side ever rendered the bundle, so every claim about it was inference. Whether the marp-vscode PREVIEW pane executes the deck's scripts is UNVERIFIED from this environment and is NOT settled: this note originally asserted it does not (repeating gotchas.md), but the field report that opened the follow-up describes structural layouts rendering correctly there, which would require the runtime to run. Treat the CSS-only framing as an unconfirmed reading of the extension's behavior, not a finding.
 ---
 
 # Export to Marp was broken, and nothing would have told us
@@ -39,7 +39,7 @@ marp-cli, render it, and *look at the pages* beside the engine's own PDF.
 `marp-core` defaults to `html: false`, which **escapes** raw HTML rather than
 dropping it. The two `<script>` tags `withRuntimeScripts` appends to every
 exported deck therefore came out the far end as visible text on the last slide,
-and `lattice-runtime.min.js` was never fetched. Every transform-driven component
+and `lattice-runtime.min.js` was never fetched. Every transform-driven layout
 — split panels, the chart family, Mermaid — rendered as bare markdown.
 
 The owned engine parses with `html: true` (`lib/engine/index.js`), so this was
@@ -57,7 +57,7 @@ Mermaid/component runtime").
 
 ### 2. ~835 CSS rules were dead to marp-core's selector scoper
 
-Marpit scopes a theme rule off its **leftmost compound**: a literal leading
+Marpit scopes a palette rule off its **leftmost compound**: a literal leading
 `section` IS the slide and is root-replaced; anything else is treated as a slide
 **descendant** and prefixed. Lattice's dual-surface head —
 
@@ -91,7 +91,7 @@ applies it to every stylesheet the bundle ships.
 > **SUPERSEDED 2026-07-29.** This section originally added *"`dist/lattice.min.css`
 > is untouched for every other consumer — the rewrite happens at export time."*
 > Export-time-only was the wrong layer: it left the manual marp-vscode recipe
-> (themes pointed straight at `dist/lattice.css`) fully broken. The distribution
+> (palettes pointed straight at `dist/lattice.css`) fully broken. The distribution
 > now runs in `tools/build-css.js` `bundle()`, so **every** stylesheet `dist/`
 > ships is distributed, and the min sheet grows ~3.0%.
 

@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: A fresh design for how a narrated deck presents itself with no author in the room. One expression vocabulary (focus, highlight, underline, encircle, mark, point, trace, sweep, connect) defined once over one set of addressable units (word to paragraph, bullet, table row, column, cell and both headers, chart mark, series, axis, legend and figure), ten structural archetypes that every one of the 71 components maps onto, a gesture storyboard in every component manifest, and three delivery storyboards (restrained, expressive, somber) that choose expressions per act with intent. The live Guide adopts the engine's existing authored `_focus` grammar instead of a second vocabulary. Replaces the delivery-styles work in #2415, keeping its narration binding, its corpus gate and its score goldens.
+summary: A fresh design for how a narrated deck presents itself with no author in the room. One expression vocabulary (focus, highlight, underline, encircle, mark, point, trace, sweep, connect) defined once over one set of addressable units (word to paragraph, bullet, table row, column, cell and both headers, chart mark, series, axis, legend and figure), ten structural archetypes that every one of the 71 layouts maps onto, a gesture storyboard in every layout manifest, and three delivery storyboards (restrained, expressive, somber) that choose expressions per act with intent. The live Guide adopts the engine's existing authored `_focus` grammar instead of a second vocabulary. Replaces the delivery-styles work in #2415, keeping its narration binding, its corpus gate and its score goldens.
 companion:
   - ./2026-09-27-delivery-styles-and-component-scenes.md
   - ./2026-09-25-vetrina-delivery-presets.md
@@ -80,18 +80,18 @@ changes a box's size):
 **sweep** (glide along an axis or across a row while it is read), **travel** (from one unit to
 another during a comparison), **withdraw** (leave the slide to the reader).
 
-## 5. Archetypes: every component is one of ten structures
+## 5. Archetypes: every layout is one of ten structures
 
-A component inherits its archetype's units and key beat and overrides only what its own render
+A layout inherits its archetype's units and key beat and overrides only what its own render
 does differently. That keeps 71 manifests lean: 40 declare one line.
 
 **Assigned from the render, not the name** (audited 2026-09-28: the first slide of every
-component's own gallery, rendered and walked). The audit moved seven components the first draft
+layout's own gallery, rendered and walked). The audit moved seven layouts the first draft
 of this table had filed by name: `list-tabular`, `statute-stack`, `actors`, `authority-chain`,
 `regulatory-update`, `kpi` and `stats` all render a list (`li`), not a table; `decision` and
 `premise` render a list of reasons; `roadmap` renders a real `table`.
 
-| Archetype | Components | Units it offers (`lib/core/gesture-archetypes.json`) |
+| Archetype | Layouts | Units it offers (`lib/core/gesture-archetypes.json`) |
 |---|---|---|
 | **statement** | title, closing, divider, topic, quote, big-number, content, citation-card, redline | heading, paragraph |
 | **list** | list, agenda, checklist, cards-stack, q-and-a, inventory, stats, kpi, list-steps, cycle, actors, authority-chain, list-tabular, statute-stack, regulatory-update, decision, premise, policy-recommendation | item, title, heading |
@@ -109,7 +109,7 @@ What the audit found that a name would have hidden:
 - **Grids are lists laid out in columns.** Every grid renders `li` cards, so `grid` and `list`
   share a selector; they differ in how a delivery gestures them (a card is encircled, an item is
   underlined: §6), which is why they stay two archetypes.
-- **Compare components each draw their sides differently**: `.compare-left`/`.compare-right`,
+- **Compare layouts each draw their sides differently**: `.compare-left`/`.compare-right`,
   `.panel-left`/`.panel-right`, `compare-code`'s `.code-col`, and `compare-prose`'s two top-level
   items. The archetype names the first two; the other two override `side`.
 - **Variants change structure.** `statute-stack lane` draws a table where the default draws a list,
@@ -117,7 +117,7 @@ What the audit found that a name would have hidden:
 - **Some structures exist only in the browser.** A `diagram` is Mermaid, drawn client-side, so in
   the build it is a `pre`; its nodes are not addressable until Mermaid output is stamped (task
   "gaps", §12).
-- **Eight more components override a unit**: big-number (`number`), quote (`quote`), redline
+- **Eight more layouts override a unit**: big-number (`number`), quote (`quote`), redline
   (`change`: its insertions and deletions), image (`figure` is the `.lattice-bg`), math (`figure`
   is the formula), diagram, compare-code and compare-prose (`side`). The 22 charts and flows that
   #2415 gave a `scene` keep their named units (`stage`, `point`, `lane`...) as overrides.
@@ -127,7 +127,7 @@ What the audit found that a name would have hidden:
 Each sentence of narration performs an **act** (#2415's vocabulary, kept): `frame` (how to read
 it), `enter` (a group begins), `visit` (one unit and its value), `note` (a detail on it),
 `compare` (two units), `peak` (an extreme), `verdict` (the slide's claim), `aside` (names
-nothing). A delivery's storyboard says which expression each act gets. The component's storyboard
+nothing). A delivery's storyboard says which expression each act gets. The layout's storyboard
 says which unit each act lands on.
 
 ### restrained: the careful reader's highlighter
@@ -163,7 +163,7 @@ For a sales room, a lesson, a talk. The hand is on the slide; ink says what kind
 
 ### somber: stillness
 
-For bad news. One gesture, on the key beat the component names; slow; no accent color at all (the
+For bad news. One gesture, on the key beat the layout names; slow; no accent color at all (the
 focus takes the heading's ink, not the brand accent); no hand, no drawn ink, no read-along.
 
 | Act | Expression |
@@ -182,7 +182,7 @@ focus takes the heading's ink, not the brand accent); no hand, no drawn ink, no 
 | lunch-and-learn | expressive | off (the slide reads along) |
 | bad news, a loss | somber | on, still |
 
-## 7. The component storyboard, in the manifest
+## 7. The layout storyboard, in the manifest
 
 Every manifest has a `gesture` block. Lean by default: most name their archetype and nothing else.
 
@@ -201,19 +201,19 @@ Every manifest has a `gesture` block. Lean by default: most name their archetype
   thing that reads it.
 - **One merge**, `mergeGesture` in `lib/core/scene-resolve.mjs`. The build and the gates call it
   through `lib/core/gesture.js`; the Guide calls it on lookup. The generated catalog ships the
-  archetypes once plus each component's own block: shipping 71 merged copies cost the player's
+  archetypes once plus each layout's own block: shipping 71 merged copies cost the player's
   Guide 13.6 KB (50.5 KB to 64.1 KB, over §8's budget); shipping the parts costs 4.7 KB (55.2 KB).
 - **Placeholders are the binding's ids.** Tables use matrix-grid's existing `{tr}`/`{td}`, 1-based
   as `:nth-child` counts. With the ids removed a selector matches every unit of its kind
   (`anySelector`), which is how peers are found. List, statement and media units carry no ordinal
   yet: `:nth-child({n})` counts siblings per parent, so on a two-column slide item 1 would be two
   items (checker, 2026-09-28). Step 3 adds an ordinal counted across the slide.
-- **A binding plays only on the slide it was written for.** Every component now has a gesture, so
+- **A binding plays only on the slide it was written for.** Every layout now has a gesture, so
   "has a gesture" no longer says a binding belongs to a slide, and archetypes share unit names with
   narrators under other ids (a table's `row` is `{tr}`, a heatmap's is `{row}`). The test is that
   some ref RESOLVES on the slide, checked once per slide in `scene()`. A chart narrator that reads a
   prose slide as a board (kanban's docs, rendered as `content`) resolves nothing, and the whole slide
-  reads its words, as before. The corpus gate skips such a slide only when its component names no
+  reads its words, as before. The corpus gate skips such a slide only when its layout names no
   units of its own; a chart whose narrator's units have all drifted from its manifest is reported.
 - **Binding goes past charts** (step 3, built 2026-09-28). `bindingRefsFor` in
   `lib/transformers/prose-projection.mjs` records which heading, paragraph, list item or table row
@@ -226,20 +226,20 @@ Every manifest has a `gesture` block. Lean by default: most name their archetype
   deck: 16,301 links (3,984 headings, 4,700 paragraphs, 6,643 items, 974 rows) covering 95.7% of the
   narration text. The units share names across archetypes (`heading`, `paragraph`, `item`, `row`;
   `STRUCTURE_UNITS` in `scene-resolve.mjs`, pinned equal to the archetypes), and `mergeGesture` lays
-  them under every component's gesture, so a chart's heading and a closing slide's list resolve too;
-  a name the component or its archetype defines keeps that definition (a heatmap's `row` is a
+  them under every layout's gesture, so a chart's heading and a closing slide's list resolve too;
+  a name the layout or its archetype defines keeps that definition (a heatmap's `row` is a
   rect). Cost, jsdom over the 4,118 corpus sections: 8.5 s of 31.7 s of projection, about 2 ms a
   slide, worst 72 ms; it runs when Present opens and on export, not per keystroke. **The Guide plays them**
   (step 4, built 2026-09-28): Present and the Studio's webpage export carry the projection's refs
   beside the chart narrator's, by the same identity test (the refs hold only while the projected
-  text is the text read; a caption falls back to the words), and a slide no component claims plays
+  text is the text read; a caption falls back to the words), and a slide no layout claims plays
   as a `statement`. What recedes around a bound bullet, row or paragraph is the text path's own rule
   (`focusUnit`), so a bound sentence and a matched one look alike; a lone paragraph shows nothing. A sentence
   the builder left unbound on such a slide (a `dt`, an `h3`, a line said twice) reads its words on
   the text path, as before; on a chart, whose narrator binds every sentence it writes, an unbound
   one is an aside. The structure units exclude `svg *`: the projection counts ordinals before the
   runtime draws, and Mermaid's node labels are `<p>`s (checker, 2026-09-28).
-  Two things moved, on purpose. Somber's one moment on a prose slide is the component's key (a
+  Two things moved, on purpose. Somber's one moment on a prose slide is the layout's key (a
   list's first item) instead of `salience()`'s pick: the key is what §6 names and the goldens can
   pin. Expressive keeps its underline under words (`ctx.text`) and taps only marks, since the
   underline is what reads as a hand on text. The CLI export carries them too (step 5,
@@ -251,19 +251,19 @@ Every manifest has a `gesture` block. Lean by default: most name their archetype
   per section the first time a sentence resolves (§8's plan; a miss is retried next beat); a
   re-rendered section is a new plan.
   **Score goldens per archetype** (`test/fixtures/delivery-scores/archetypes/`): the archetype's
-  first component by name whose gallery binds a slide, through its chart narrator or else the
+  first layout by name whose gallery binds a slide, through its chart narrator or else the
   projection, all three deliveries side by side.
 - **Gates** (`test/unit/core/scene-binding.test.js`): every one of the 71 manifests declares a
   gesture, over an archetype the schema's enum and the defaults both name; every slide of every
-  component's own gallery draws its archetype's primary unit or one of its own units (a variant may
+  layout's own gallery draws its archetype's primary unit or one of its own units (a variant may
   draw only its own: roadmap's horizons, statute-stack lane's rows); every unit a manifest declares
   for itself draws on at least one gallery slide; and every bound sentence in every tracked deck
   resolves. The prose gate resolves every one of the 16,301 prose links through the section's OWN
-  component's gesture, as the Guide does, back to an element that holds its words: its first word
+  layout's gesture, as the Guide does, back to an element that holds its words: its first word
   and at least half of them, or, for an element of three words or fewer (an item "Q1", a formula),
   its first token and two thirds of all of them, so "Q1" cannot pass for "Q2". Shifting every
   ordinal by one makes it report 16,162 failures. Filing `list` under `table` fails it. The one blind spot is `statement`, whose primary
-  is a heading, which every slide has: a component misfiled AS a statement passes. `gesture` is not schema-required, so a component an
+  is a heading, which every slide has: a layout misfiled AS a statement passes. `gesture` is not schema-required, so a layout an
   author writes in the Studio still validates without one.
 
 ## 8. Lean and fast
@@ -323,10 +323,10 @@ already reviewed (§11 Fork 1).
 
 1. #2415: **closed; this PR carries all of it**, the original items included.
 2. Focus: **color and dim, mindful of AA.** So: a focused text run must hold WCAG AA (4.5:1, or
-   3:1 at large size) against its own background on every shipped theme in light and dark; where
-   the accent fails, the focus takes the theme's AA-passing accent text or the heading ink. A
+   3:1 at large size) against its own background on every shipped palette in light and dark; where
+   the accent fails, the focus takes the palette's AA-passing accent text or the heading ink. A
    receded run stays at or above 3:1, so context is dimmer, never unreadable. Both are gated by a
-   contrast test over every theme and mode (§9).
+   contrast test over every palette and mode (§9).
 3. Vetrina in the export: **not yet.** The sent file plays content state (focus, highlight, ring)
    and no ink or hand; §6's expressive ink is Studio-only until then.
 4. Binding: **everything.** Prose, lists and tables are bound through the projection (§7).
@@ -347,7 +347,7 @@ one slide per archetype (big-number, list-steps, cards-grid, table, compare-pros
 quadrant, diagram, code). The 30 sheets were captured in the Studio's Present, desktop Chromium,
 one still per sentence under each delivery. They are review artifacts, not committed. The Mermaid
 diagram slide narrates only its heading, so no delivery has a walk to play on it; that and the
-other unbound components are `followups.d/2415-p2-scene-gaps.md`.
+other unbound layouts are `followups.d/2415-p2-scene-gaps.md`.
 
 ## 13. One act per part, and two e2e specs brought up to §7 (2026-10-07, #2557-p3)
 

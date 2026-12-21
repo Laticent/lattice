@@ -182,7 +182,7 @@ const noDot = (t) => (/[^.]\.$/.test(t) ? t.slice(0, -1) : t);
 const plain = (t) => noDot(strip(String(t).replace(/`([^`]*)`/g, '$1').replace(/\*\*?|__?/g, '')));
 const isProof = (s) => s.tok.includes('split-panel') && (s.tok.includes('proof') || s.tok.includes('capstone'));
 const RAIL_OFF = ['no-progress', 'silent', 'progress-track-off'];
-// The anchor components (title, divider, topic, closing) frame the deck and carry no page number by design. The
+// The anchor layouts (title, divider, topic, closing) frame the deck and carry no page number by design. The
 // catalog's own bucket says which they are.
 const ANCHORS = fs.readdirSync(path.join(ROOT, 'lib/layouts/anchor'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
 

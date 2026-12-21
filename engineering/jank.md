@@ -42,7 +42,7 @@ measure, and it is invisible to the sweep by construction: the sweep varies cont
 compares slides, while this varies nothing and compares one slide *against itself, one
 moment later*. Measured on `/playground/?view=edit` with a `list` + `cards-grid` deck, two
 layouts at 197ms and 517ms, the worst text run moving 330.3px. It is fixed at the CAUSE
-rather than measured per component — `lib/core/preview-font-gate.mjs` holds each preview
+rather than measured per layout — `lib/core/preview-font-gate.mjs` holds each preview
 builder's existing reveal until the document's own faces settle. **What that covers is a
 document's FIRST reveal**, which is the case where a page assembles itself in front of a
 reader; an edit that patches into an already-settled document and introduces a face it has
@@ -70,14 +70,14 @@ change: `docs/e2e/compose-width-anchor.spec.ts`.
 | `check:overflow-corpus` | how many corpus slides **clip** | the same verdict corpus-wide; a ratchet, not a diagnostic |
 | `regress` / `pixel-check.js` | pixel drift against a **golden** | needs a committed before/after, and reads one deck at one content shape |
 | `check:family-conformance` | whether a family's reflow rule **fires** | the right *shape* of instrument — render a sweep, toggle one thing, compare within one render — pointed at rule activation instead of position |
-| `check:chart-fit` | whether a chart paints outside `.cell-stage` | one component, one box, clip-based |
+| `check:chart-fit` | whether a chart paints outside `.cell-stage` | one layout, one box, clip-based |
 
 ## The method
 
 Four steps. All mechanical, and the tool does the middle two.
 
 **1. Sweep.** One slide per content length, monotonically increasing, everything else held
-fixed. The tool builds the deck from the component's own manifest `skeleton`, so the sweep
+fixed. The tool builds the deck from the layout's own manifest `skeleton`, so the sweep
 carries the **documented chrome** — for a divider that is the eyebrow, and the eyebrow is
 the top of the block. A sweep that renders a bare heading measures the wrong element and
 reads a line late.
@@ -120,7 +120,7 @@ section, and a trailing `::before` / `::after` names a pseudo, which is what an
 engine-drawn mark usually is. `--help` prints the flags and exits 0; the tool's
 header is the long form of each.
 
-**`--anchors` is where you start on a component you did not write.** The tool's own premise
+**`--anchors` is where you start on a layout you did not write.** The tool's own premise
 is that nobody forms the suspicion by looking — so a mode that only verifies an anchor you
 already suspected would contradict it, and without `--anchor` a run *cannot fail*: drift and
 collision are both undefined, every other line is advisory, and it exits 0 on everything.
@@ -164,7 +164,7 @@ one-slide-per-step sweep deck does not have. So the heading sweep copies any `<!
 directive the manifest's `sample` carries and its `skeleton` lacks, and swaps the sample's
 heading for the swept one inside it. On `topic` that emits `_track` with the swept heading as
 the lit label, which is what a derived track does. It is read from the manifest, never keyed
-on a name; today `topic` is the only component it changes.
+on a name; today `topic` is the only layout it changes.
 
 Exit 1 on a collision, drift past `--max-drift`, or growth past `--max-growth` when given; exit 2 when the rig could not run,
 never a silent 0. **The exit-2 set is deliberately wide**, because the dangerous failure for
@@ -204,7 +204,7 @@ ink, so a text-free layout cannot pass by having nothing to measure.
 carrying its own text is content, and so is a replaced element. A box that only paints —
 a card surface, a rule — is chrome, and the walk *continues through it*: an earlier cut
 stopped there, so a painting ancestor swallowed the text beneath it and a mark laid across an
-`h2` on any Form component exited 0, because `.cell-masthead` carries a `border-bottom`. And
+`h2` on any Form layout exited 0, because `.cell-masthead` carries a `border-bottom`. And
 a generated box is chrome only when it generates no text: the bundle has 20 positioned pseudo
 rules whose `content` is a counter, an `attr()` or a quoted label.
 
@@ -215,7 +215,7 @@ existing channel already knows how to report it. Both, ideally — that is what 
 fix does.
 
 **Crowding is advisory, and the reference box is worth knowing.** `breathe` measures
-against the section's content box, so a component whose padding *is* a reserved keep-out
+against the section's content box, so a layout whose padding *is* a reserved keep-out
 band (a numbered divider's is) reads as crowded the moment the block grows into that band
 — which is the design working, not failing. Read the crowding row next to the anchor row
 before acting on it. What crowding is genuinely good for is the step *before* the probe
@@ -227,8 +227,8 @@ different `--axis` rather than banking the green.
 
 ## What a green run does NOT mean
 
-Narrower than the word suggests. It means: *one* anchor you named, on *one* component, at
-*one* family and *one* theme, on *one* axis, with autosplit suppressed, moved less than
+Narrower than the word suggests. It means: *one* anchor you named, on *one* layout, at
+*one* family and *one* palette, on *one* axis, with autosplit suppressed, moved less than
 `--max-drift` and did not intersect a readable box — among the ink the tool could place.
 
 - **Only DRIFT and COLLISION can fail the run.** CROWDING is advisory, so one of the three
@@ -251,13 +251,13 @@ Narrower than the word suggests. It means: *one* anchor you named, on *one* comp
   reports "none" on all 21 members, because a chart draws its furniture inside its own figure
   rather than pinning it to the section. So on a chart only CROWDING can report anything, and
   crowding is advisory, which means **no chart can ever fail this gate**. Ask `--anchors`
-  first: a green run on a component with no anchor is green because nothing was watched.
+  first: a green run on a layout with no anchor is green because nothing was watched.
   `engineering/decisions/2026-09-07-chart-design-language/jank-audit.md`
-- **`--axis count` and `--axis words` are unavailable to any component missing from
+- **`--axis count` and `--axis words` are unavailable to any layout missing from
   `BUILDERS`**, and the roster is smaller than it looks: 27 entries, none of them a chart.
   The refusal is explicit (`no element builder for 'X'`), so it cannot pass silently — but it
   does push you onto the heading axis, which for 14 of the 21 charts moves no ink at all and
-  reports itself vacuous. The axis a component actually responds to is not always the one you
+  reports itself vacuous. The axis a layout actually responds to is not always the one you
   can sweep.
 
 ## What it does not do
@@ -302,7 +302,7 @@ Narrower than the word suggests. It means: *one* anchor you named, on *one* comp
   box and a text-bearing one** — stopping at either left every positioned pseudo below it
   unreachable with no `UNPLACED` note, which is the same false clean one level down.
   Measured on shipped `pricing`: 2 positioned pseudos per slide, 0 of them reached, and
-  `--anchors` answering "this component draws no positioned pseudo the walk can place" over
+  `--anchors` answering "this layout draws no positioned pseudo the walk can place" over
   two marks it places fine. An in-flow pseudo **offset by `relative`** still cannot be
   placed — the DOM does not expose a pseudo's static position — so it is counted and
   printed as `UNPLACED`, **with the reason it could not be placed**, and the clean line
@@ -322,7 +322,7 @@ Narrower than the word suggests. It means: *one* anchor you named, on *one* comp
   drops, the named anchor included, came back through its own container, and shipped
   `list-steps` reported a −219.1px collision against unmodified CSS. The escape is not
   silent: the engine's own probe flags it, in the `probe` column of the same row. A measure
-  that invents collisions on shipped components to catch a case another channel already
+  that invents collisions on shipped layouts to catch a case another channel already
   catches is a bad trade.
 - **Only the ANCHOR is out of the ink — not everything out of flow.** The walk used to
   return on any absolutely positioned element, on the reasoning that "an absolutely
@@ -341,12 +341,12 @@ Narrower than the word suggests. It means: *one* anchor you named, on *one* comp
   neither; the union is the right thing to report a clearance against and the wrong thing
   to fail on.
 - **CROWDING is measured over the whole ink, and the named anchor is not in it.** So the
-  same component reports 168.1px of top crowding on its own and none under `--anchor
+  same layout reports 168.1px of top crowding on its own and none under `--anchor
   'h2::after'` — because the 168.1px *is* the numeral you would have named. The number alone
   is ambiguous in a way that reads as a broken tool, so the row names what is sitting in the
   band.
-- **One component, one family, one theme per run.** There is no corpus mode and no
-  committed oracle — see below. All four families, a second theme (`cuoio`) and both
+- **One layout, one family, one palette per run.** There is no corpus mode and no
+  committed oracle — see below. All four families, a second palette (`cuoio`) and both
   non-heading axes have been driven by hand and behave; what the falsifiability suite
   PINS is wide / indaco / heading, so a regression outside that cell would not red a gate.
   `--axis words` needs room to bite — it was vacuous at `--max 6` on `cards-grid` and moved
@@ -357,7 +357,7 @@ Narrower than the word suggests. It means: *one* anchor you named, on *one* comp
   What runs per PR is `test/integration/invariants/jank-sweep.test.js`: 18 arms, **measured
   100s serial** against the `integration` job's p50 of 601s (ci.yml's own
   table, n=86). It makes a different
-  claim from any sweep — not that a component is clean, but that this rig can still go red.
+  claim from any sweep — not that a layout is clean, but that this rig can still go red.
 
 ## Three traps this already paid for
 
@@ -377,30 +377,30 @@ it. The tool reproduces this: keep the band, drop `safe`, and the collision come
 the same step.
 
 **Declaring a `capacity.axis` silently changes what the tool sweeps — and can WEAKEN
-discovery.** The sweep axis is chosen in `check-jank.js`: a component with a
+discovery.** The sweep axis is chosen in `check-jank.js`: a layout with a
 `capacity.axis` AND an entry in `calibrate-core.js` BUILDERS is swept by **count**,
 everything else by **heading**. The count sweep builds its slides from that builder, and a
 builder emits one plain repeated element — `BUILDERS.pricing` produces N identical tiers
 with a single `[x]` badge each. So the moment `pricing` gained a capacity (2026-09-06,
 enrolling it in splitting), `--anchors` stopped reporting its `*Most chosen*` corner tag
-and its `[/]` slashed badge: two positioned marks the shipped component really has, and
+and its `[/]` slashed badge: two positioned marks the shipped layout really has, and
 the corner tag is *precisely* the fixed-element-that-must-hold-position this tool exists
 to police. Nothing warned; two arms of `jank-sweep.test.js` failed and that is the only
-reason it was noticed. **Adding a BUILDER does the same** to a component that already has a
+reason it was noticed. **Adding a BUILDER does the same** to a layout that already has a
 `capacity.axis`: #2399 gave `cycle`, `table`, `kanban`, `roadmap` and `policy-recommendation`
 builders for their per-venue budgets, and `cycle`'s shipped-CSS arm in `jank-sweep.test.js`
 flipped from a heading sweep to a count sweep and failed on the ring re-laying out; the arm now
 pins `--axis heading`. Pin the axis in any caller that means one.
 
-The general shape: **for any capacity-bearing component whose real chrome is optional — a
+The general shape: **for any capacity-bearing layout whose real chrome is optional — a
 featured flag, a variant-only badge — a count sweep under-reports.** `split-compare` was
 the second instance and lost `div.verdict::before`, the RECOMMENDATION corner tag, which is
 the most position-sensitive mark it has; nothing failed, because it has no arm here.
 
 **Fixed for DISCOVERY (2026-09-06): `--anchors` now defaults to the heading sweep**, which
-reads the component's own sample. Discovery asks what marks a component HAS, and a
+reads the layout's own sample. Discovery asks what marks a layout HAS, and a
 generated deck cannot answer that. The MEASURING modes still default to the count sweep for
-a capacity-bearing component — there, growing the collection and watching what moves is the
+a capacity-bearing layout — there, growing the collection and watching what moves is the
 entire point, and the builders also feed `calibrate-capacity` / `calibrate-density`, where a
 heavier element would shift the measured ceilings. So the builders were deliberately NOT
 taught the optional chrome; that remains open if a measuring mode ever needs it.
@@ -408,18 +408,18 @@ taught the optional chrome; that remains open if a measuring mode ever needs it.
 ## Four decisions, and what would change them
 
 **The anchor is a CSS selector argument, not a manifest field.** A `stability: { anchor,
-axis }` block per component is the ambitious version and is premature: it would need every
-component to declare something only a handful can answer today, and the selector is
-already the thing you are reasoning about while you work. Revisit when several components
+axis }` block per layout is the ambitious version and is premature: it would need every
+layout to declare something only a handful can answer today, and the selector is
+already the thing you are reasoning about while you work. Revisit when several layouts
 carry a measured anchor and the selectors start being copy-pasted between invocations.
 
-**The sweep axis follows `capacity.axis` where a component has one**, and defaults to the
+**The sweep axis follows `capacity.axis` where a layout has one**, and defaults to the
 heading where it does not — an anchor slide (`adapt.mode: native`, one heading, no
 repeating element) has exactly one thing that can grow. `--axis` overrides both.
 
-**There is no committed oracle.** A ratchet per component (the `check:family-conformance`
+**There is no committed oracle.** A ratchet per layout (the `check:family-conformance`
 pattern) would catch a future engine change that reintroduces drift, and it is worth
-building once a few components are measured. An oracle over one component is a unit test
+building once a few layouts are measured. An oracle over one layout is a unit test
 wearing a costume — and that unit test already exists as
 `test/integration/parity/numbered-bookend-stamp.test.js`.
 
@@ -436,12 +436,12 @@ and the command that regenerates it is printed at the top of that file.
 
 It exists because of a gap this doc had not named. `jank-sweep.test.js` is a
 RIG-INTEGRITY test — it proves the tool can still detect a collision — and it runs on
-essentially one component. Green there says nothing about the other 68, and nothing had
-ever pointed the tool at the catalog. 272 component classes had never been measured.
+essentially one layout. Green there says nothing about the other 68, and nothing had
+ever pointed the tool at the catalog. 272 layout classes had never been measured.
 
 **Read three things out of it before anything else.**
 
-**A census cannot fail a component.** `--anchors` is discovery: without `--anchor` a
+**A census cannot fail a layout.** `--anchors` is discovery: without `--anchor` a
 check-jank run cannot exit 1 at all. Every row is a LEAD. The verdict comes from
 re-sweeping with `--anchor`, and the census prints that command per hit.
 
@@ -468,7 +468,7 @@ sweeps each on a plain host; **all 23 hold position** (22 at 0px, `mark-pills` a
 
 **One class the scan finds is NOT a modifier, and treating it as one manufactured the exact
 false clean this tool is built against.** `form` is the Form wrapper every slide carries — not
-a component, so the catalog never covers it, and not a modifier, so appending it to a host
+a layout, so the catalog never covers it, and not a modifier, so appending it to a host
 does nothing. Its `::after` is the PAGE NUMBER, which paints only under `paginate: true`
 front matter that a `_class` string cannot supply. Swept as `content form` it rendered no
 mark, produced no candidate, and took its place in the committed table's "no placeable
@@ -534,7 +534,7 @@ The bottom end: the fix for that said "nothing **between** it and the section", 
 excluding the span's own style — and nine slides carry `display: none` on the span itself. The
 literal reading of those words moves nine slides out of "neither" and into the span column —
 a wider gap than the five-slide bug they were written to close. Counted: `a11y` 1,
-`chart-detail-reveal` 1, `finish-backdrops` 1, `label-attribution` 2, `pie-detail-notes` 1,
+`chart-detail-reveal` 1, `finish-showcase` 1, `label-attribution` 2, `pie-detail-notes` 1,
 `svg-chart-labels-motion` 3, each `display: none` on the span with `visibility: visible`. The
 table above is the inclusive reading.
 
@@ -604,19 +604,19 @@ behavior, not an edge case waiting for an author to find it.
    the single sovereign that does not suppress the footer. A count taken off a string match
    rather than the field it belongs to inverts whenever two fields can hold the same word.
 2. *"Every other sovereign frame's skeleton carries `<!-- _paginate: false -->`."* Three
-   components do — the two bookends and `divider`. The other six sovereign frames are reachable
+   layouts do — the two bookends and `divider`. The other six sovereign frames are reachable
    with the lever. Two were actually swept — `premise`, and `compare-code` vacuously (below) —
    and the sentence below says so rather than implying six runs exist. The claim came from opening `divider` and generalizing,
    which is the same move as (1) one level up.
    **And `_paginate: false` is not a rule** — it lives inside the `"skeleton"` STRING of
-   three component manifests, a starter snippet an author can delete or never use. So the
+   three layout manifests, a starter snippet an author can delete or never use. So the
    sentence an earlier draft removed was true and is restored here: an author who writes
    `paginate: true` does get a numeral on a `title` or `divider` slide. What suppresses it on
    the decks we ship is usually a different mechanism entirely — `section.silent.silent::after
    { content: none }` (`lib/base/base.variants.css`), and `bloom` authors them
    `title silent spectrum` and `closing silent spectrum`.
 3. *"`divider.manifest.json:39`."* The frame manifests contain no `_paginate` at all
-   (`grep -rn "_paginate" lib/forms/frame/` is empty); that line is in the COMPONENT manifest,
+   (`grep -rn "_paginate" lib/forms/frame/` is empty); that line is in the LAYOUT manifest,
    `lib/layouts/anchor/divider/divider.manifest.json`. A citation naming the wrong file of
    two with the same basename reads as precision and carries none.
 
@@ -871,7 +871,7 @@ zeros above. The maker-checker pass found a real regression this run could not s
 prose?" guard, so a slide that is meant to stay unwrapped got wrapped — the span folded into
 `.image-text` as static body copy across the photo, and the pseudo came back beside it.
 Measured on a real `.pdf` export. The census reported zero because **no deck in the corpus
-has that shape**: every `image` slide in `examples/`, the baseline decks and the component
+has that shape**: every `image` slide in `examples/`, the baseline decks and the layout
 docs carries prose. The population figure is a true measurement of a population that did not
 contain the failing case, which is a different thing from a clean bill. What closed it is a
 real-surface test carrying all ELEVEN frame kinds, including a deliberately prose-free
@@ -921,7 +921,7 @@ moves the number on every deck shipping a `footer:`. Logged as #2224, not folded
 
 - `tools/check-jank.js` — the measurement, and the long form of every flag.
 - `engineering/gotchas/css.md` — *an OVERLAP IS NOT AN OVERFLOW*, the entry this generalizes.
-- `test/integration/parity/numbered-bookend-stamp.test.js` — the hand-written, per-component
+- `test/integration/parity/numbered-bookend-stamp.test.js` — the hand-written, per-layout
   version of the same invariant.
 - `test/integration/invariants/jank-sweep.test.js` — the proof the tool can still fail.
 - `tools/census-pagination-marks.mjs` — which NODE draws the page number, over the whole

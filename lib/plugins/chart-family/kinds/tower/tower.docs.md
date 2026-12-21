@@ -77,9 +77,9 @@ Use for a reinsurance or insurance tower — a catastrophe program, a casualty e
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`stacked-bar`](../stacked-bar/stacked-bar.docs.md) — the premium or cost of each layer, compared on a scale
 - [`waterfall`](../waterfall/waterfall.docs.md) — how a loss or a result walks from one total to another

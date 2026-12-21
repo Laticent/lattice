@@ -4,7 +4,7 @@
  *
  * Several Lattice layers intentionally "share shape": every theme defines
  * the same token names, several transformers compose on the same slide
- * class, and every component CSS file scopes its rules under a class. That
+ * class, and every layout CSS file scopes its rules under a class. That
  * shared shape is a feature — until two things claim the same name *by
  * accident*, at which point the loser is silently clobbered (last theme
  * wins, last transformer wins, last `<name>.styles.css` of a duplicated
@@ -18,21 +18,21 @@
  *   2. A layout token owned by >1 transformer must be allow-listed in
  *      CO_OWNED_LAYOUTS (the image scrim/asset/text-panel trio is the
  *      one legitimate case today).
- *   3. Component names are unique across buckets (the CSS bundler and the
+ *   3. Layout names are unique across buckets (the CSS bundler and the
  *      docs generator both key by name; a duplicate silently drops one).
- *   4. No top-level selector is defined by more than one component's
+ *   4. No top-level selector is defined by more than one layout's
  *      `<name>.styles.css`. Two files defining the same selector is the
  *      literal clobber: once concatenated into dist/lattice.css, the
  *      later one wins silently. Intentional duplicates go in
  *      SHARED_SELECTORS. (Self-scoping under `.<name>` is encouraged but
- *      not enforced — chart components legitimately restyle generated
+ *      not enforced — chart layouts legitimately restyle generated
  *      mermaid / function-plot SVG classes under `section`.)
  *   5. Every base palette (a theme that `@import 'lattice'`) defines the
  *      core token contract REQUIRED_THEME_TOKENS. Themes deliberately
  *      inherit most engine defaults from lattice.css `:root` and override
  *      selectively; only the core surface tokens are mandatory. A missing
  *      core token means the palette silently renders on engine defaults.
- *   6. Every layout variant a component actually implements — a modifier
+ *   6. Every layout variant a layout actually implements — a modifier
  *      class chained onto its root element, or a name in its transform's
  *      dispatch array — is declared in the manifest `variants[]`. An
  *      undeclared variant is invisible: the docs/gallery generator only
@@ -46,7 +46,7 @@
  *   node tools/check-ownership.js            # report; exit 1 on any collision
  *   node tools/check-ownership.js --json     # machine-readable report
  *
- * Pure-ish: reads the manifests, the transformer registry, the component
+ * Pure-ish: reads the manifests, the transformer registry, the layout
  * CSS files, and palettes/. No writes. Wired into `npm run build` and the
  * pre-commit hook.
  */
@@ -154,7 +154,7 @@ const LAYOUTS_DIR = path.join(ROOT, 'lib', 'layouts');
 const THEMES_DIR = path.join(ROOT, 'palettes');
 const LIB_DIR = path.join(ROOT, 'lib');
 const SKILLS_DIR = path.join(ROOT, 'design', 'skills');
-// Layout-specific variants are styled in two places: a component's own
+// Layout-specific variants are styled in two places: a layout's own
 // <name>.styles.css, AND the shared base.modifiers.css (where the cross-
 // cutting modifier block lives — e.g. obligation-matrix .pills/.lanes,
 // split-panel/cards-stack .mirror). checkVariantDeclaration scans both so a
@@ -167,24 +167,24 @@ const BASE_MODIFIERS_CSS = path.join(ROOT, 'lib', 'base', 'base.modifiers.css');
 // The three image transformers compose on the same `image` slide: the
 // asset places the <img>, the scrim overlays a gradient, the text-panel
 // wraps the prose. They are designed to co-fire — see
-// lib/transformers/registry.js and the image component docs.
+// lib/transformers/registry.js and the image layout docs.
 const CO_OWNED_LAYOUTS = new Set(['image']);
 
-// Top-level selectors that more than one component is allowed to define
+// Top-level selectors that more than one layout is allowed to define
 // (normalized: whitespace collapsed to single spaces). Each entry is a
 // documented, intentional shared rule — without it the duplicate-selector
-// check hard-fails. Empty today: no two component files define the same
+// check hard-fails. Empty today: no two layout files define the same
 // selector. Populate only for a deliberate shared treatment.
 const SHARED_SELECTORS = new Set([]);
 
-// Class tokens that sit on a component's root element but are NOT
+// Class tokens that sit on a layout's root element but are NOT
 // author-facing layout variants — so checkVariantDeclaration must not
 // demand a `variants[]` entry for them. Two legitimate kinds:
 //   - the bare-default modifier a layout documents as "this IS the
 //     default appearance" (kpi `briefing`),
 //   - a preserved legacy spelling that aliases a declared variant
 //     (image `left` → `mirror`).
-// Keyed by component name → set of ignored root-class tokens. Add an
+// Keyed by layout name → set of ignored root-class tokens. Add an
 // entry only with a one-line justification; the default expectation is
 // that every root modifier is a declared variant.
 const VARIANT_DECL_IGNORE = new Map([
@@ -203,7 +203,7 @@ const VARIANT_DECL_IGNORE = new Map([
   ['word-cloud', new Set(['canvas'])],        // chart-family-wide surface modifier, not a word-cloud-specific variant
 ]);
 
-// Class tokens that may appear chained onto a component's root element
+// Class tokens that may appear chained onto a layout's root element
 // but are shared structural scaffolding, not author-selectable variants.
 // `chart-frame` is the wrapper the chart family applies to every chart
 // section (section.<chart>.chart-frame); it is engine chrome, present on
@@ -212,30 +212,30 @@ const VARIANT_DECL_IGNORE = new Map([
 // reshaped (transposed-to-cards) split page — engine chrome, not an author variant, exactly
 // parallel to the `lat-split-native` cover-paginate body marker.
 // `print` is the deck-wide PRINT canvas mode (a color-mode sibling of dark/light),
-// stamped on every section when a deck is exported in print; a `section.print.<component>`
+// stamped on every section when a deck is exported in print; a `section.print.<layout>`
 // rule (e.g. journey's print ramp re-resolution) is print-mode chrome, not an author
-// variant of that component — exactly like a `section.dark.<component>` override would be.
+// variant of that layout — exactly like a `section.dark.<layout>` override would be.
 // `form` is the composition model, stamped by the engine on every non-sovereign section.
 // It JOINED this set on 2026-09-20, when `form` / `no-form` left the author vocabulary:
-// until then it was an author-selectable chrome modifier, and nine components carry
+// until then it was an author-selectable chrome modifier, and nine layouts carry
 // `section.<name>.form` rules that the variant-declaration gate would otherwise read as
 // nine undeclared variants. It is scaffolding on the same footing as `chart-frame` — an
 // author cannot select it, and cannot refuse it.
 // `finish` is the backdrop register's compositor class (lib/core/resolve-finish.js stamps
-// `finish finish-<name>` on every section of a `finish:` deck). A `section.<component>.finish`
-// rule is how a component lets that deck-wide backdrop through its own fills — split-panel and
+// `finish finish-<name>` on every section of a `finish:` deck). A `section.<layout>.finish`
+// rule is how a layout lets that deck-wide backdrop through its own fills — split-panel and
 // split-compare stop flooding their panels over it — which is the register's chrome, not an
-// author variant of the component, on the same footing as `print`.
+// author variant of the layout, on the same footing as `print`.
 // `lattice-exporting` is the Studio raster's export class: drawing-board-export.js stamps it on
 // each section it rasterizes (html-to-image clones only the section), and base.finish.css swaps
 // the clear layer's blur for a mask under it. A split panel's own clear layer follows the same
 // swap, so `section.split-panel.finish.lattice-exporting` is export chrome, not an author variant.
 const STRUCTURAL_ROOT_CLASSES = new Set(['chart-frame', 'lat-split-cards', 'lat-split-native', 'print', 'form', 'finish', 'lattice-exporting']);
 
-// Search tags that legitimately apply to exactly ONE component — a
+// Search tags that legitimately apply to exactly ONE layout — a
 // genuinely-unique idiom or material with no sibling that shares it
 // (`spider` is radar's alone; `formula` is math's alone). Every OTHER tag
-// must be used by ≥2 components so the search facets cluster; a new
+// must be used by ≥2 layouts so the search facets cluster; a new
 // singleton is almost always a typo or a tag that should be reused. Add an
 // entry here only with that justification. The default expectation is reuse.
 const SINGLETON_TAGS = new Set([
@@ -379,8 +379,8 @@ function topLevelClassTokens(compound) {
 }
 
 /**
- * True if `selector` is scoped to component `name`: it references a class
- * token that is either exactly `<name>` or in the component's BEM
+ * True if `selector` is scoped to layout `name`: it references a class
+ * token that is either exactly `<name>` or in the layout's BEM
  * namespace `<name>-*` (e.g. `gantt` owns `.gantt`, `.gantt-chart`,
  * `.gantt-lane`). Token-exact so `image` does not match `imagery`.
  */
@@ -419,7 +419,7 @@ function splitCompounds(selector) {
 }
 
 /**
- * Layout-specific modifier class tokens a component's CSS applies to its
+ * Layout-specific modifier class tokens a layout's CSS applies to its
  * own root element — i.e. classes chained directly onto `.<name>`
  * (`section.<name>.<modifier>`), excluding the name, its `<name>-*` BEM
  * namespace, and the universal / semi-universal modifier vocabularies.
@@ -438,7 +438,7 @@ function cssRootModifierTokens(css, name) {
         // modifiers; classes nested inside `:not(:has(.x))` / `:is(...)`
         // reference descendants or presence conditions, not modifiers.
         const tokens = topLevelClassTokens(compound);
-        if (!tokens.includes(name)) continue; // not the component's root element
+        if (!tokens.includes(name)) continue; // not the layout's root element
         for (const t of tokens) {
           if (t === name || t.startsWith(`${name}-`)) continue;
           if (universal.has(t)) continue;
@@ -451,7 +451,7 @@ function cssRootModifierTokens(css, name) {
   return mods;
 }
 
-/** Locate a component's <name>.transform.js across the bucket-nested tree. */
+/** Locate a layout's <name>.transform.js across the bucket-nested tree. */
 function layoutTransformPath(m) {
   const bucket = manifestBucket(m);
   const candidates = [
@@ -480,7 +480,7 @@ function transformModifierTokens(src) {
 }
 
 /**
- * Cross-check: every layout variant a component actually implements —
+ * Cross-check: every layout variant a layout actually implements —
  * in its CSS (root-element modifier classes) or its transform (the
  * dispatch array) — must be declared in the manifest `variants[]`, or
  * the docs/gallery generator silently omits it (the radar/quadrant/
@@ -505,7 +505,7 @@ function checkVariantDeclaration(manifests, errors) {
     }
     // Also scan the shared modifier stylesheet — many layout variants
     // (e.g. obligation-matrix .pills/.lanes) are defined there, not in the
-    // component's own CSS, and would otherwise escape the check.
+    // layout's own CSS, and would otherwise escape the check.
     for (const t of cssRootModifierTokens(baseModifiersCss, m.name)) {
       implemented.add(t);
     }
@@ -533,14 +533,14 @@ function checkVariantDeclaration(manifests, errors) {
  * Cross-check the search-tag vocabulary CLUSTERS. Per-manifest validity
  * (membership in the controlled vocabulary, the complementary rule, the
  * 3-5 count) is already enforced by validate() at load time; this guard
- * adds the cross-component property that vocabulary alone can't express:
+ * adds the cross-layout property that vocabulary alone can't express:
  *
- *   - Every tag used by exactly one component must be allow-listed in
+ *   - Every tag used by exactly one layout must be allow-listed in
  *     SINGLETON_TAGS. An un-allow-listed singleton is the tag-equivalent
  *     of the invisible-variant drift — a one-off term that fragments
  *     search instead of clustering it (the author searches `roadmap` and
  *     finds nothing because the lone tag was `roadmapping`).
- *   - No vocabulary term may be DEAD (used by zero components). Dead
+ *   - No vocabulary term may be DEAD (used by zero layouts). Dead
  *     vocabulary is noise the next author has to wade through; prune it
  *     from TAG_GROUPS or assign it.
  */
@@ -559,16 +559,16 @@ function checkTagClustering(manifests, errors) {
   }
   if (singletons.length) {
     errors.push(
-      `search tag(s) used by exactly one component: ${singletons.sort().join(', ')}. ` +
-      `A tag must cluster (≥2 components) so the docs-portal filter groups, not fragments. ` +
-      `Reuse the tag on a sibling component, or — if it is genuinely unique to one layout — ` +
+      `search tag(s) used by exactly one layout: ${singletons.sort().join(', ')}. ` +
+      `A tag must cluster (≥2 layouts) so the docs-portal filter groups, not fragments. ` +
+      `Reuse the tag on a sibling layout, or — if it is genuinely unique to one layout — ` +
       `add it to SINGLETON_TAGS in tools/check-ownership.js with a one-line justification.`,
     );
   }
   if (dead.length) {
     errors.push(
-      `tag vocabulary term(s) used by no component: ${dead.sort().join(', ')}. ` +
-      `Dead vocabulary is search noise — assign each term to a component or remove it from TAG_GROUPS in lib/layouts/index.js.`,
+      `tag vocabulary term(s) used by no layout: ${dead.sort().join(', ')}. ` +
+      `Dead vocabulary is search noise — assign each term to a layout or remove it from TAG_GROUPS in lib/layouts/index.js.`,
     );
   }
 }
@@ -792,9 +792,9 @@ function checkThemeManifestCoverage(errors, themesDir = THEMES_DIR) {
  *
  * This used to walk the schema itself, in a deliberate subset — `required`,
  * `additionalProperties`, `enum`, `type`, `pattern`, and the one `if/then/else` — with a
- * note saying to reach for a real validator if it ever needed more. It did: components
+ * note saying to reach for a real validator if it ever needed more. It did: layouts
  * and the Form frames need `patternProperties` and nested objects, and the walker checked
- * neither, so three component manifests carried undeclared fields two levels down while
+ * neither, so three layout manifests carried undeclared fields two levels down while
  * every gate stayed green. The walk now lives in tools/manifest-schemas.js on top of ajv,
  * shared by all four manifest families, and this stays as the theme family's named entry
  * point — the name is what the theme-contract decision record and its test refer to.
@@ -990,7 +990,7 @@ function checkThemeIdentity(errors, themesDir = THEMES_DIR) {
 // above binds a theme's filename, manifest and `@theme`. This generalizes the rule to
 // every package kind through the spine (lib/packages/): the manifest's `name` is the
 // identity, and the folder name and every role file's `<name>.` prefix are projections
-// that must agree with it. Before this, all 71 component folders matched their manifests
+// that must agree with it. Before this, all 71 layout folders matched their manifests
 // by discipline alone — a renamed folder, or a `kpi.styles.css` left behind by a rename,
 // passed every gate.
 //
@@ -1439,7 +1439,7 @@ function checkLayoutNames(manifests, errors) {
     const bucket = manifestBucket(m);
     if (seen.has(m.name)) {
       errors.push(
-        `duplicate component name "${m.name}" in buckets "${seen.get(m.name)}" and "${bucket}". ` +
+        `duplicate layout name "${m.name}" in buckets "${seen.get(m.name)}" and "${bucket}". ` +
         `The CSS bundler and docs generator key by name; a duplicate silently drops one.`,
       );
     }
@@ -1448,12 +1448,12 @@ function checkLayoutNames(manifests, errors) {
 }
 
 /**
- * Every `related` entry names a component that EXISTS.
+ * Every `related` entry names a layout that EXISTS.
  *
  * `checkManifest` (lib/layouts/index.js) validates a related entry's SHAPE — array,
  * non-empty `name`, non-empty `when` — and cannot check existence, because it sees one
  * manifest in isolation. Nothing else did, so `q-and-a` pointed at `faq` for months: a
- * name that was never a component in this repo (no files were ever deleted for it; the
+ * name that was never a layout in this repo (no files were ever deleted for it; the
  * string was introduced with #1627's manifest prose).
  *
  * A dangling name is not a cosmetic typo. `renderPickMd` filters unknown names off the
@@ -1464,7 +1464,7 @@ function checkLayoutNames(manifests, errors) {
  * write the slide, so the documentation was routing them to `_class: faq` and an
  * `unknown-class` lint error.
  *
- * Per-component and order-independent, so two concurrent PRs adding components both pass
+ * Per-layout and order-independent, so two concurrent PRs adding layouts both pass
  * after a mechanical merge (#1547).
  */
 function checkRelatedTargets(manifests, errors) {
@@ -1475,16 +1475,16 @@ function checkRelatedTargets(manifests, errors) {
       const name = typeof entry === 'string' ? entry : entry?.name;
       if (!name || known.has(name)) continue;
       errors.push(
-        `${m.name}: related entry "${name}" is not a component. A dangling relation is ` +
+        `${m.name}: related entry "${name}" is not a layout. A dangling relation is ` +
         `rendered as a relative link in ${m.name}.docs.md (a 404), as a "See also" row in ` +
         'the gallery, and in dist/docs/layouts.json — only the pick surface filters it. ' +
-        'Point it at a real component or drop the entry, and fix any prose naming it too.',
+        'Point it at a real layout or drop the entry, and fix any prose naming it too.',
       );
     }
   }
 }
 
-/** Locate a component's <name>.styles.css across the bucket-nested tree. */
+/** Locate a layout's <name>.styles.css across the bucket-nested tree. */
 function layoutStylesPath(m) {
   const bucket = manifestBucket(m);
   const candidates = [
@@ -1496,7 +1496,7 @@ function layoutStylesPath(m) {
 }
 
 function checkLayoutCss(manifests, errors) {
-  const owners = new Map(); // normalized selector → Set<component name>
+  const owners = new Map(); // normalized selector → Set<layout name>
   for (const m of manifests) {
     const cssPath = layoutStylesPath(m);
     if (!cssPath) continue;
@@ -1516,8 +1516,8 @@ function checkLayoutCss(manifests, errors) {
   for (const [sel, comps] of owners) {
     if (comps.size > 1 && !SHARED_SELECTORS.has(sel)) {
       errors.push(
-        `selector "${sel}" is defined by multiple components (${[...comps].join(', ')}). ` +
-        `Concatenated into dist/lattice.css, the later component's rule silently clobbers the earlier. ` +
+        `selector "${sel}" is defined by multiple layouts (${[...comps].join(', ')}). ` +
+        `Concatenated into dist/lattice.css, the later layout's rule silently clobbers the earlier. ` +
         `If the shared rule is intentional, add the selector to SHARED_SELECTORS in tools/check-ownership.js.`,
       );
     }
@@ -1623,7 +1623,7 @@ const RETIRED_TOKEN_NAMES = new Set(TOKEN_CROSSWALK.map((p) => `--${p.old}`));
  * onto the slides, never `color-scheme` — `lib/export/cli-deck-sheet.js` `packAuthorCss`);
  * on the slides the plain half is what lands, as a DIRECT declaration on the
  * section, beating the injected `:root{color-scheme:MODE}` that every
- * `docs/src/playground/single-slide-render.ts` frame carries — the component reference pages, the
+ * `docs/src/playground/single-slide-render.ts` frame carries — the layout reference pages, the
  * Studio, the landing previews — by directness rather than by specificity. Measured on a
  * real page: with `:root:root` alone all four a11y palettes followed that injected dark
  * scheme and painted rgb(0,0,0) where their fixed CVD-safe canvas should be white. (NOT the
@@ -2016,7 +2016,7 @@ function checkLabelVoiceFont(errors) {
 // any declaration ALSO fails (so the allowlist can't rot). Adding a sanction requires a
 // PR justification, never a silent edit.
 //
-// 271 → 39 → 12 → 0: the component sweep (#551) cleared lib/layouts; the independent
+// 271 → 39 → 12 → 0: the layout sweep (#551) cleared lib/layouts; the independent
 // slices + contract-tier retirement (#557, #563) cleared base.modifiers/chart-family/
 // forms/contracts; the stage-flow keystone (2026-06-27-stage-flow-no-margins.md) moved the
 // base typographic rhythm (h2–h6/p `margin-bottom`, the hr centering, the eyebrow / KEY-
@@ -2036,7 +2036,7 @@ const SANCTIONED_MARGINS = [
        + '`justify-content:space-between` would scatter a multi-item label). Horizontal-only '
        + '(never touches height math) and a single-item end-shove has no `gap`/`padding` '
        + 'equivalent. Moved here from the universal trailing-code rule when that rule was '
-       + 'removed; checklist is the one component that still needs the push.',
+       + 'removed; checklist is the one layout that still needs the push.',
   },
   {
     file: 'lib/plugins/pills/pills.styles.css',
@@ -2079,13 +2079,13 @@ const SANCTIONED_MARGINS = [
 ];
 
 // ─── Section-box ownership gate ───────────────────────────────────────────
-// The slide box belongs to the DECK, not to a component. The geometry has one
+// The slide box belongs to the DECK, not to a layout. The geometry has one
 // source: the `size:` front-matter directive resolves through resolveSize() to
 // a named `@size` (hd 1280x720, square 1080x1080, …), which every render path
 // then pins onto the section — the engine scaffold as `article.lattice > section`
 // (lib/engine/css.js), the PDF/HTML export as
 // `section[data-lattice-slide] { width/height !important }`
-// (lattice.js), the live preview via its own frame CSS. A component
+// (lattice.js), the live preview via its own frame CSS. A layout
 // that also sizes the section element is a second, competing source of truth
 // for a value the deck already decided, and the paths do NOT agree on who wins.
 //
@@ -2120,7 +2120,7 @@ const SECTION_BOX_PROPS = [
   'aspect-ratio', 'contain-intrinsic-size', 'zoom',
 ];
 // Directories whose CSS can style a section. `lib/base/base.modifiers.css` is a
-// documented second home for component variants (see checkVariantDeclaration,
+// documented second home for layout variants (see checkVariantDeclaration,
 // which scans it for the same reason), and a theme is `packTheme`-scoped to the
 // same cascade position — both could set a section box and neither is under
 // lib/layouts.
@@ -2239,7 +2239,7 @@ const SANCTIONED_SECTION_BOXES = [
   // The fluid viewer's whole mechanism is to UNPIN the section from the authored
   // fixed px box so the runtime re-derives orientation from a viewport-filling
   // box (engineering/decisions/2026-06-21-fluid-box-viewer-design.md). This is a
-  // VIEW MODE redefining the deck's own geometry, not a component competing with
+  // VIEW MODE redefining the deck's own geometry, not a layout competing with
   // it — and it is inert by construction: every rule is gated on
   // `:root[data-lattice-view="fluid"]`, which only the fluid viewer sets, so no
   // normal deck, gallery, or export render ever matches it.
@@ -2273,7 +2273,7 @@ function checkSectionBoxOwnership(errors) {
     errors.push(
       `${o.file}: \`${o.selector}\` sets \`${o.decl}\` on the SECTION element. The slide box belongs ` +
       `to the deck — the \`size:\` directive resolves to a named \`@size\` and each render path pins ` +
-      `it onto the section itself. A component-level box is a competing source of truth, and the paths ` +
+      `it onto the section itself. A layout-level box is a competing source of truth, and the paths ` +
       `disagree on who wins: the export survives only because lattice.js uses \`!important\`, ` +
       `while in the live Playground a percentage resolves against \`article.lattice\` — whose height is the ` +
       `whole FILMSTRIP — so the slide silently stops clipping and the runtime then mis-stamps ` +
@@ -2912,19 +2912,19 @@ function checkImportantBudget(errors) {
 }
 
 // ─── One reading size (typography.md §7, "One reading size") ──────────────────
-// THE RULE: every component's reading text — rows, card bodies, table cells, captions —
+// THE RULE: every layout's reading text — rows, card bodies, table cells, captions —
 // reads at `--fs-body`, and the venue scales that one role. Record:
 // engineering/decisions/2026-09-29-one-reading-size-per-venue.md.
 //
 // WHY A GATE. The audit that proves it (`npm run audit:reading-size`) renders every
-// component at four venues, takes minutes and is on demand. Before the one-size change,
-// components picked `--fs-message` for list rows and `--fs-body-compact` for tables, and
+// layout at four venues, takes minutes and is on demand. Before the one-size change,
+// layouts picked `--fs-message` for list rows and `--fs-body-compact` for tables, and
 // nothing noticed three reading sizes on one slide. A new rule reaching for either role
 // is how that comes back, so a static count catches it at `build:check`.
 //
 // WHAT IS COUNTED: every `var(--fs-message` and `var(--fs-body-compact` in engine CSS
 // under lib/ (a `font-size`, a `font` shorthand or a custom property aliasing the role),
-// comments stripped, `*.tokens.css` excluded (token files declare the roles; a component
+// comments stripped, `*.tokens.css` excluded (token files declare the roles; a layout
 // tokens file aliasing one, `--x: var(--fs-message)`, would slip past, and none does today).
 // Those two roles are legitimate for display
 // text, lead lines, chart keys, labels, code and support lines (the note's §4 exceptions
@@ -2937,8 +2937,8 @@ const SANCTIONED_READING_ROLE = [
   { file: 'lib/layouts/anchor/closing/closing.styles.css', role: 'message', count: 2, why: 'E1 display component' },
   { file: 'lib/layouts/anchor/divider/divider.styles.css', role: 'message', count: 1, why: 'E1 display component' },
   { file: 'lib/layouts/anchor/title/title.styles.css', role: 'message', count: 1, why: 'E1 display component' },
-  { file: 'lib/layouts/anchor/topic/topic.styles.css', role: 'message', count: 2, why: 'E1 display component (lead line; `topic fact` headline)' },
-  { file: 'lib/layouts/anchor/topic/topic.styles.css', role: 'body-compact', count: 1, why: 'E1 display component: a tile track past six tiles steps its labels down' },
+  { file: 'lib/layouts/anchor/topic/topic.styles.css', role: 'message', count: 2, why: 'E1 display layout (lead line; `topic fact` headline)' },
+  { file: 'lib/layouts/anchor/topic/topic.styles.css', role: 'body-compact', count: 1, why: 'E1 display layout: a tile track past six tiles steps its labels down' },
   { file: 'lib/plugins/chart-family/kinds/flowchart/flowchart.styles.css', role: 'body-compact', count: 1, why: 'E4 chart text' },
   { file: 'lib/base/base.media.css', role: 'body-compact', count: 1, why: 'E4 callout labels on a picture, the chart callouts\' size (2026-12-09-image-callouts.md)' },
   { file: 'lib/plugins/chart-family/kinds/journey/journey.styles.css', role: 'body-compact', count: 3, why: 'E4 chart keys (legends)' },
@@ -3024,7 +3024,7 @@ function checkReadingRole(errors) {
 
 // ─── No hand-rolled pill (pills plugin note, engineering/decisions/2026-10-17-pills-plugin.md §4.4) ──
 // THE RULE: the pills plugin owns the pill's rendering AND styling, so no stylesheet outside
-// `lib/plugins/pills/` reads a `--pill-*` or `--lat-pill-*` token. A component that wants a pill
+// `lib/plugins/pills/` reads a `--pill-*` or `--lat-pill-*` token. A layout that wants a pill
 // authors one (`{…}` in backticks) and passes color/size/case through the `--lat-pill-*` interface
 // properties the plugin documents; reading the plugin's own tokens is how a second pill got
 // painted by hand fifteen times. Token FILES (`*.tokens.css`, where `--pill-*` is defined) and
@@ -3121,17 +3121,17 @@ function checkHandRolledPills(errors) {
 //      (lint-core `spot-scale`), so this gate exempts every rung.
 //
 //   B. A CROSS-COMPONENT MODIFIER (a token in a MODIFIER_GROUPS group other than `aliases`,
-//      which rename component variants) never sets a type size — `font-size`, the `font`
+//      which rename layout variants) never sets a type size — `font-size`, the `font`
 //      shorthand, or a custom property named as a size or aliasing a role — on a slide's
-//      content. It composes with every component, so a size it set would be a per-slide
-//      shrink wherever it is used. A rule on the modifier that is also that component's OWN
+//      content. It composes with every layout, so a size it set would be a per-slide
+//      shrink wherever it is used. A rule on the modifier that is also that layout's OWN
 //      declared variant is a layout choice (`divider.light`), not this. Pseudo-elements are
 //      chrome (the state stamps, a drawn mark) and are left alone, as are classes inside
 //      `:not()`, which exclude rather than apply.
 //
-// NOT covered: a COMPONENT'S OWN variant assigning its elements to type roles
+// NOT covered: a LAYOUT'S OWN variant assigning its elements to type roles
 // (`list.principles` sets its rows in `--fs-emphasis`). That is a different layout of the
-// component, and the role it picks still has one size per deck. The dense-cell step
+// layout, and the role it picks still has one size per deck. The dense-cell step
 // (`--fs-body-compact` in tables and ledgers) is a role, not a modifier, for the same reason.
 //
 // KNOWN LIMITS (none present in lib/ or palettes/ when this landed): a modifier applied to a
@@ -3269,7 +3269,7 @@ const TYPE_ROLE_TOKEN = /^--(fs-[a-z0-9-]+|venue-meta-lift|venue-compact-lift)$/
 // a venue rung narrowed to shape families, `section.venue-x:where([data-family="…"], …)`, or a
 // family's DEFAULT venue, `section:where([data-family="…"]):not(.venue-…, …)`, which applies only
 // where the slide names no venue. The family part is in :where() so it adds no weight; nothing
-// else may follow it, so a rung cannot smuggle in a component or a modifier. The default's :not()
+// else may follow it, so a rung cannot smuggle in a layout or a modifier. The default's :not()
 // may also name `.chart-frame` and then `.keeps-laptop`, and only those: a chart keeps laptop until
 // charts reflow for a phone (owner, 2026-11-13; fit-everywhere-model.md §21), and so do code and math
 // slides (owner, 2026-11-16, §25; lib/core/resolve-venue.js `laptopKeepingToken`). Excluding a class
@@ -3278,8 +3278,8 @@ const FAMILY_WHERE = String.raw`:where\(\[data-family="[a-z]+"\](?:,\s*\[data-fa
 const RUNG_RULE = new RegExp(String.raw`^section(?:\.(?:venue|scale)-[a-z0-9]+(?:${FAMILY_WHERE})?|${FAMILY_WHERE}:not\(\.venue-[a-z0-9]+(?:,\s*\.venue-[a-z0-9]+)*(?:,\s*\.chart-frame)?(?:,\s*\.keeps-laptop)?\))$`);
 const isPseudoElement = (sel) => /::?(before|after|marker|placeholder)\b/.test(sel);
 
-/** The type-size context the gate reads: component names, each component's own variant
- * tokens, and the cross-component modifier tokens. */
+/** The type-size context the gate reads: layout names, each layout's own variant
+ * tokens, and the cross-layout modifier tokens. */
 function typeSizeContext() {
   const manifests = loadAll();
   return {
@@ -3384,7 +3384,7 @@ function checkTypeSizeModifiers(errors) {
 // It is measurable — a rendered body's border box should equal its stage's content
 // box — and `tools/check-chart-fit.js` DOES assert exactly that on a real render at
 // three sizes. This gate is the cheap half of the pair: it runs browser-free inside
-// `build:check`, on EVERY component (not just the charts a fixture happens to
+// `build:check`, on EVERY layout (not just the charts a fixture happens to
 // cover), and it fires the moment the shape is typed rather than after a 3-render
 // sweep somebody has to remember to run.
 //
@@ -3442,7 +3442,7 @@ const SANCTIONED_STAGE_INSETS = [
 ];
 
 // The body elements the Forms inset rule governs — the boxes that dock in a stage
-// cell. Adding one here is how a newly-migrated component joins check (b). A drawn
+// cell. Adding one here is how a newly-migrated layout joins check (b). A drawn
 // plugin figure is found by the host's MARKER, `[data-lattice-figure]` (plugin-system
 // phase D), which is what engine CSS outside lib/plugins selects it by; the plugin's own
 // output classes stay listed for its own stylesheet.
@@ -3606,7 +3606,7 @@ function checkStageInsetOwnership(errors) {
       'clothes: the frame already insets the body once via --frame-x, so this re-derives it a ' +
       'second time and the figure pays twice (design/forms.md §6.1 — the stage owns the outer ' +
       'inset, a body owns only the spacing between its own elements). Fill the box that already ' +
-      'carries the inset (`width: 100%`) and put any component-specific inset on the STAGE CELL ' +
+      'carries the inset (`width: 100%`) and put any layout-specific inset on the STAGE CELL ' +
       `(\`section.<x> > .cell-stage { padding: … }\`). Offending: ${top}. If a container-width ` +
       'subtraction is provably the only answer, add it to SANCTIONED_STAGE_INSETS in ' +
       'tools/check-ownership.js with its justification.',
@@ -3749,7 +3749,7 @@ function checkZPlanes(errors) {
   // any third syntax — `calc(30 + 25)`, `var(--lift)`, a keyword — used to satisfy both
   // filters and sail through. That is not hypothetical: the adversarial pass landed
   // `z-index: var(--lift)` at 9999 and `z-index: calc(30 + 25)` (above --z-alarm) inside a
-  // component and the gate reported zero errors. It matters more here than it would in a
+  // layout and the gate reported zero errors. It matters more here than it would in a
   // model that isolates: containment in this engine is ARITHMETIC — the 0–9 band sits
   // between atmosphere and chrome and nothing isolates it — so this gate IS the containment,
   // and a gate that reads one syntax out of three is not one.
@@ -3767,10 +3767,10 @@ function checkZPlanes(errors) {
   for (const d of magic) {
     errors.push(
       `${d.file}: \`${d.selector}\` declares \`z-index: ${d.raw}\`. If this element renders ` +
-      `INSIDE a component or a Tile, use the local band 0–${Z_LOCAL_BAND_MAX} — it already sits ` +
+      `INSIDE a layout or a Tile, use the local band 0–${Z_LOCAL_BAND_MAX} — it already sits ` +
       'between `--z-atmosphere` and `--z-chrome`, so it needs no token and no isolation. Only an ' +
       'element that can be a DIRECT CHILD of `section` names a plane, with a `--z-*` token ' +
-      '(base.tokens.css § depth axis) — reaching for one from inside a component is how the ' +
+      '(base.tokens.css § depth axis) — reaching for one from inside a layout is how the ' +
       'citation-card glyph ended up sunk behind an opaque canvas.',
     );
   }
@@ -3895,7 +3895,7 @@ const CANONICAL_LAYER_ORDER = [
 // and not the other — which is exactly how it shipped: every math hero equation
 // was gated on `p:has(> .katex-display)`, matched nothing on a MathJax render,
 // and the kit's own math slide came out a postage stamp in 45% dead space. The
-// component was then fixed and `base.modifiers.css` was NOT, so a `$$…$$` on any
+// layout was then fixed and `base.modifiers.css` was NOT, so a `$$…$$` on any
 // non-math slide lost its vertical rhythm on the same surface — the same bug,
 // one file away, inside the same change.
 //
@@ -4413,7 +4413,7 @@ const TYPED_GLYPH_BUDGET = 0;
 //   reference for how to write one — and the lint rule handles everybody
 //   else's with a warning.
 //
-// A `*.docs.md` is prose ABOUT a component, never projected, so it is out of
+// A `*.docs.md` is prose ABOUT a layout, never projected, so it is out of
 // scope; so is `engineering/decisions/**`, which is a dated archive.
 const { shapeGlyphRe, stripFencedCode, shapeGlyphAdvice } = require('../lib/core/shape-glyphs.js');
 
@@ -4429,7 +4429,7 @@ const GLYPH_DECK_ROOTS = Object.freeze([
 
 function isGlyphDeck(rel, text) {
   if (!rel.endsWith('.md')) return false;
-  if (rel.endsWith('.docs.md')) return false; // prose ABOUT a component, never projected
+  if (rel.endsWith('.docs.md')) return false; // prose ABOUT a layout, never projected
   if (rel.startsWith('engineering/decisions/')) return false; // a dated archive
   // Two halves, and each catches what the other misses. The ROOTS are the
   // linter's; the front-matter half then picks up a deck that lives outside them
@@ -5420,7 +5420,7 @@ const ADAPT_MODES = new Set(require('../lib/layouts/manifest.schema.json').prope
  * "any `split.strategy`".
  *
  * The first cut accepted any strategy at all, and an independent checker showed
- * what that bought: 15 of 49 reflow-declaring components carry SOME strategy, so
+ * what that bought: 15 of 49 reflow-declaring layouts carry SOME strategy, so
  * all 15 auto-passed regardless of what they shipped — including `premise`, which
  * gained `cover-paginate` in the same change. Delete `premise`'s entire family
  * reflow block, the exact state this gate exists to make impossible, and the gate
@@ -5435,7 +5435,7 @@ const ADAPT_MODES = new Set(require('../lib/layouts/manifest.schema.json').prope
  *   · cover-paginate (premise, glossary, q-and-a, authority-chain,
  *     regulatory-update, statute-stack) puts a cover in front and splits the run.
  *     Every page renders the SAME composition as the unsplit slide. Useful, not a
- *     reflow — those components must show a real mechanism of their own.
+ *     reflow — those layouts must show a real mechanism of their own.
  * Add a strategy here only with the transposition it performs written down.
  */
 const RESHAPE_STRATEGIES = new Set(['cover-cards']);
@@ -5478,8 +5478,8 @@ function checkNativeRowReaders(manifests, errors, readKernel = (rel) => fs.readF
  * engineering/decisions/2026-06-20-adaptive-manifest-contract.md. Deterministic —
  * no rendering. Four rules:
  *
- *   1. COMPLETE   — every component declares a valid `adapt.mode`.
- *   2. ANTI-DRIFT — a component whose own CSS carries `@container … aspect-ratio`
+ *   1. COMPLETE   — every layout declares a valid `adapt.mode`.
+ *   2. ANTI-DRIFT — a layout whose own CSS carries `@container … aspect-ratio`
  *      (the canonical box-local reflow signal) MUST be `reflow`. This is the
  *      enforceable core: CSS reflow can't masquerade as native. (JS/transform/
  *      mermaid reflowers have no such marker; they are author-declared `reflow`
@@ -5501,7 +5501,7 @@ function checkAdaptDeclarations(manifests, errors) {
   // The TEXT-ROOM rule (lib/base/base.elements.css, beside `container-name: lattice`): a width
   // query on the slide in `em` of its body size, which reflows by the characters a line holds.
   // It is not the retired aspect-ratio query: a width in `em` is exactly the content-box
-  // measure #1218 found unsuitable for SHAPE and is the right one for TEXT. A component that
+  // measure #1218 found unsuitable for SHAPE and is the right one for TEXT. A layout that
   // moved its family rules onto it still ships per-box layouts, so it counts as CSS reflow
   // (engineering/decisions/2026-10-28-fit-everywhere-model.md §13).
   const TEXT_ROOM_REFLOW = /@container\s+lattice\s*\(\s*width\s*</;
@@ -5509,7 +5509,7 @@ function checkAdaptDeclarations(manifests, errors) {
   // `.chart-body` on tall boxes for EVERY chart-frame member — so a chart's reflow
   // can live there, not in its own styles.css. The anti-drift rule must see it, or a
   // chart could declare `native` while inheriting reflow (the false-negative the
-  // maker-checker caught). Union it in for chart-bucket components, the way
+  // maker-checker caught). Union it in for chart-bucket layouts, the way
   // checkVariantDeclaration unions base.modifiers.
   const chartFamilyCss = (() => {
     const p = path.join(ROOT, 'lib', 'plugins', 'chart-family', 'chart-family.styles.css');
@@ -5528,7 +5528,7 @@ function checkAdaptDeclarations(manifests, errors) {
     // COMMENT-STRIPPED. Every one of these tests asks "does this stylesheet carry a
     // reflow RULE", and a `[data-family="tall"]` quoted in prose is not one — these
     // files are heavily commented, and several comments quote the idiom precisely
-    // because it is the thing being explained. Raw text would let a component keep
+    // because it is the thing being explained. Raw text would let a layout keep
     // its `reflow` promise on the strength of a code sample in a comment.
     // `familyReflowingLayouts` in check-family-tiers.js already did this; the two
     // gates were answering the same question different ways.
@@ -5548,12 +5548,12 @@ function checkAdaptDeclarations(manifests, errors) {
     }
     // …AND THE OTHER DIRECTION. The check above only ever caught CSS-without-a-
     // declaration; a manifest could claim `reflow` and ship NO reflow rule at all and
-    // this gate stayed silent. Six components were in exactly that state — `premise`
+    // this gate stayed silent. Six layouts were in exactly that state — `premise`
     // rendered its landscape `1fr auto` split in a 980px-wide fluid box, so the lede
     // column wrapped one word per line and each ladder row's `10.9375cqi` name column
     // truncated "Remember" to "R…". The manifest is the machine-readable contract the
     // docs and authoring agents read, so an unkept promise there is worse than an
-    // undeclared behavior: it actively tells a consumer the component adapts.
+    // undeclared behavior: it actively tells a consumer the layout adapts.
     //
     // ALL THREE mechanisms the schema recognizes, not just the CSS one. `reflow` is
     // defined as "ships DISTINCT per-family structural layouts (via `[data-family=…]`
@@ -5565,15 +5565,15 @@ function checkAdaptDeclarations(manifests, errors) {
     // i.e. the gate would have driven a TRUE declaration into a false one.
     //
     // `[data-orientation]` counts as CSS reflow too — it is the older deck-wide stamp
-    // and several components legitimately still use it (portrait ∪ square is exactly
+    // and several layouts legitimately still use it (portrait ∪ square is exactly
     // the square ∪ tall ∪ strip set, so the two spellings select the same slides).
     const ORIENTATION_REFLOW = /\[data-orientation\s*=/;
     const cssReflow = hasContainerReflow || ORIENTATION_REFLOW.test(css);
     // A sibling transform that branches on the box (`*.transform.js` next to the
-    // manifest), or a mermaid-bearing component, which the shared reorient covers.
+    // manifest), or a mermaid-bearing layout, which the shared reorient covers.
     const dir = cssPath ? path.dirname(cssPath) : null;
     // Comment-stripped for the same reason as the CSS above — and note this arm
-    // currently admits NO component that the CSS test would not already admit. It
+    // currently admits NO layout that the CSS test would not already admit. It
     // is here because the schema names it as a mechanism, so a future transform
     // that branches geometry on the box must not be rejected; but it is untested
     // surface, and it is the loosest of the four. Tighten it before relying on it.
@@ -5586,7 +5586,7 @@ function checkAdaptDeclarations(manifests, errors) {
     // manifest JSON for /mermaid/i and quietly excused `video`, `image`, `scene`,
     // `journey` and `state-chart` — every one of which mentions Mermaid only in
     // PROSE ("reach for a Mermaid graph instead when…"). What actually makes the
-    // reorient apply is the component authoring a mermaid FENCE, so test that.
+    // reorient apply is the layout authoring a mermaid FENCE, so test that.
     const mermaidReflow = /```\s*mermaid/i.test(`${m.skeleton || ''}\n${m.sample || ''}`);
     // A carousel RESHAPE recipe is the fourth mechanism, and it is box-conditional by
     // construction: auto-split is skipped outright on a landscape @size
@@ -5631,12 +5631,12 @@ function checkAdaptDeclarations(manifests, errors) {
   }
 }
 
-// Every component must declare its layout-solver intent — `adapt.priority`, the
+// Every layout must declare its layout-solver intent — `adapt.priority`, the
 // slots/roles in importance order (what leads, what sheds first). The Fit Spine's
 // solver chooses collapse / shed / split by READING this, never by inferring from
 // content, so undeclared intent is a build error, not a silent default (the §4
 // Munger inversion: a solver that guesses is worse than the overflow ring). The §6
-// backfill brought all 52 components to coverage; this gate keeps it from
+// backfill brought all 52 layouts to coverage; this gate keeps it from
 // regressing. `keepTogether` / `droppable` stay advisory (declared-or-justified-
 // empty) — only `priority` is universally required. See
 // engineering/decisions/2026-06-22-solver-intent-backfill.md.
@@ -5961,7 +5961,7 @@ function checkChartMarks(manifests, errors) {
  *
  * So every class named here has to be one something under lib/ actually writes — the same check
  * `checkChartMarks` already makes for `kernel.marks[].class`, for the same reason. A renamed
- * class fails the build instead of silently un-pointing a component.
+ * class fails the build instead of silently un-pointing a layout.
  *
  * WHAT IT CANNOT SEE, stated rather than implied: this is a text match over the sources, so it
  * proves the class is WRITTEN somewhere, not that the `part` element ever contains the `names`
@@ -5985,7 +5985,7 @@ function checkGuideHandles(manifests, errors) {
           errors.push(
             `${m.name}: \`handles[].${field}\` names the class "${cls}" but nothing under lib/ ` +
             `writes it. The Guide resolves this selector against the live slide, so a class no ` +
-            `transform emits means the component silently stops getting a handle — the cue lands ` +
+            `transform emits means the layout silently stops getting a handle — the cue lands ` +
             `on the whole part again and no test goes red. Either the class was renamed and this ` +
             `row is stale, or the row describes the markdown an author writes rather than what ` +
             `the transform renders (that is \`slots\`, and it is not this).`);
@@ -6013,7 +6013,7 @@ function checkGuideHandles(manifests, errors) {
  * to 89.1%.
  *
  * It rests entirely on a CONVENTION. Every chart transform that has marks emits the attributes, a handful of
- * per-component unit tests assert them, and nothing cross-cutting checks that the set holds — so
+ * per-layout unit tests assert them, and nothing cross-cutting checks that the set holds — so
  * a transform that drops `data-label` in a refactor degrades every gesture on that chart and no
  * test goes red. A silent degradation is the failure mode this repo spends its gates on.
  *
@@ -6028,7 +6028,7 @@ function checkGuideHandles(manifests, errors) {
  * that builds the attribute name by concatenation, or stamps it through a helper that takes the key
  * as an argument, is invisible to it. It is also a per-FILE census: it cannot say the attribute
  * lands on a mark rather than on furniture. The render-side half of that question is
- * `checkChartMarks` and the per-component tests, not this.
+ * `checkChartMarks` and the per-layout tests, not this.
  */
 const SANCTIONED_MARK_IDENTITY = [
   // path under lib/, does it write data-label, does it write data-value.
@@ -6110,7 +6110,7 @@ const SANCTIONED_MARK_IDENTITY = [
   // it carries the model's READS of a mark's label and value, listed for the census total, not as an emitter.
   ['export/chart-reveal-player-bundle.generated.mjs', true, true],
   // matrix-grid's filled cell, named by its own label ("Junior") — written here rather than in the
-  // component because both render paths (markdown-it and the live DOM) build cells through it.
+  // layout because both render paths (markdown-it and the live DOM) build cells through it.
   ['core/matrix-grid-cells.js', true, false],
   // The fluid viewer's chart READERS (lib/runtime/chart-readers/, one per kind) READ a chart's labels and
   // values back off its exported marks, so lib/runtime/chart-redraw.js can redraw it with the kernel. A
@@ -6231,12 +6231,12 @@ function checkMarkIdentity(errors) {
 //
 // SCOPED TO THE BUCKETS WHOSE MEMBERS ALWAYS HAVE A RENDERED VISUAL, and required
 // rather than optional there, because for those there is always a right answer. A
-// `statement` or `inventory` component may legitimately have none, which is why the
+// `statement` or `inventory` layout may legitimately have none, which is why the
 // block stays optional elsewhere (the loader validates its SHAPE for everyone).
 //
-// It was chart-only in the first cut, and a checker found the hole: drop a component
+// It was chart-only in the first cut, and a checker found the hole: drop a layout
 // into `diagram/` or `imagery/` with no block and `build:check` passes, but the
-// component is absent from MEDIA_LAYOUTS and Read·Article hands it the generic
+// layout is absent from MEDIA_LAYOUTS and Read·Article hands it the generic
 // projection instead of a captioned <figure>. That is the same silent capability loss
 // this whole change exists to end, one bucket over. `math` is here for the same reason
 // — its body is a typeset equation, which is a rendered visual by any reading.
@@ -6255,7 +6255,7 @@ function checkProjectionCoverage(manifests, errors) {
     const figure = m.projection?.figure;
     if (typeof figure === 'string') continue;  // the loader validated the value itself
     errors.push(
-      `${m.name}: ${manifestBucket(m)}-bucket component with no \`projection.figure\`. Declare how its ` +
+      `${m.name}: ${manifestBucket(m)}-bucket layout with no \`projection.figure\`. Declare how its ` +
       `visual re-hosts off the slide — svg | flow | spatial | placeholder | bare — or ` +
       `\`none\` if it genuinely has no static re-host. Without it the chart is absent from ` +
       `every projected catalog at once: black fills in the prose projection, no standalone ` +
@@ -6266,7 +6266,7 @@ function checkProjectionCoverage(manifests, errors) {
 
 // HARD RULE #22 — untrusted slide HTML reaches a preview frame ONLY through
 // `sanitizeSlideHtml`. The docs-site Studio renders untrusted markdown (shared /
-// AI-generated decks + component skeletons) into a SAME-ORIGIN, un-sandboxed
+// AI-generated decks + layout skeletons) into a SAME-ORIGIN, un-sandboxed
 // `srcdoc` iframe; un-sanitized engine HTML there is XSS → OpenRouter-key theft
 // (#616). A frame BUILDER is any docs/src module that assembles a live preview
 // document — recognized by the split runtime-`<script>` injection idiom
@@ -7228,7 +7228,7 @@ function checkDiagramScopeSelectors(errors) {
 //
 // `data-class` is the RAW `_class:` directive payload (mirrored from marp-core);
 // `class` is the RESOLVED list, with the deck-wide `class:` register, `form`, the
-// default component, `finish-*` and `mode-*` merged in. A bare `/class="([^"]*)"/`
+// default layout, `finish-*` and `mode-*` merged in. A bare `/class="([^"]*)"/`
 // matches LEFTMOST — so it reads the raw payload, and every token the engine added
 // is invisible. It fails in the worst direction: a plausible class list that renders,
 // on exactly the slides that name their own `_class:`.
@@ -7544,7 +7544,7 @@ const SANCTIONED_EOL_BOUNDARIES = [
   },
   {
     file: 'lib/cli/gallery-gate.js',
-    why: 'galleryRemoteRefs — the CLI half of the package gallery gate reads a component\'s '
+    why: 'galleryRemoteRefs — the CLI half of the package gallery gate reads a layout\'s '
        + 'gallery.md straight out of a stranger\'s zip or folder. It must read it as the export '
        + 'will: the CLI folds line endings before Mermaid, so a CRLF fence the fence walker '
        + 'cannot match raw is still drawn. Unfolded, a CRLF gallery hid a remote Mermaid image '
@@ -7673,7 +7673,7 @@ const SANCTIONED_EOL_BOUNDARIES = [
   },
   {
     file: 'lib/layout/ai.js',
-    why: 'coerceLayout — a generated component skeleton is markdown spliced into deck source, '
+    why: 'coerceLayout — a generated layout skeleton is markdown spliced into deck source, '
        + 'so a trailing `\\r` arrives as part of a card title.',
   },
   {
@@ -8415,7 +8415,7 @@ function checkCssTreeRewrapSinks(errors, root = ROOT) {
  *                       run time instead: `bakeDeck` refuses any not in BAKE_SERVICES.)
  *   drawnFigureClasses  a drawn plugin's OWN output class (`render.figureClasses` in its manifest:
  *                       Mermaid's `.mermaid`, `.mermaid-svg`) used as a SELECTOR outside lib/plugins
- *                       — in code, CSS, or a component manifest — where the host's
+ *                       — in code, CSS, or a layout manifest — where the host's
  *                       `[data-lattice-figure]` marker, which every drawn plugin's pass and bake
  *                       write, should answer. Phase D's last consumers: 36 → 0. ENVELOPE: it counts
  *                       the selector shape (`.mermaid` after a selector boundary — a quote, space,
@@ -8684,7 +8684,7 @@ function pluginMigrationCounts(root = ROOT) {
       const rel = relPosix(root, file);
       if (rel.startsWith('lib/plugins/') || rel === 'tools/check-ownership.js') continue;
       if (/\.generated\.[cm]?[jt]s(?:on)?$/.test(rel) || /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(rel) || /(^|\/)dist\//.test(rel)) continue;
-      // A component manifest is the one JSON that carries selectors; every other JSON is data.
+      // A layout manifest is the one JSON that carries selectors; every other JSON is data.
       if (rel.endsWith('.json') && !/\.manifest\.json$/.test(rel)) continue;
       if (!fs.existsSync(file)) continue;
       // Full-line `//` comments, then block comments — the url arm's order, for its reason. (Blanking
@@ -8742,18 +8742,18 @@ function checkPluginMigration(errors, budget = PLUGIN_MIGRATION_BUDGET, root = R
  * plugin only through the plugin contract (engineering/decisions/2026-11-29-studio-reaches-plugins-through-the-contract.md
  * §3): a surface reads lib/plugins/studio.generated.mjs and the host's markup, and never names a plugin in its own code.
  *
- * WHAT IT COUNTS. Every occurrence of a plugin's name in CODE (comments are not code) under docs/src/{components,lib,
+ * WHAT IT COUNTS. Every occurrence of a plugin's name in CODE (comments are not code) under docs/src/{layouts,lib,
  * pages,playground} and lib/core (pages since #3666 S3). The vocabulary is read from the manifests, never a hand list: for every plugin that brings a
  * fence or a library (`fences`, `payload`, `vendor`), its name, its fence names and aliases, the npm packages it vendors
  * (`katex`), and its payload's global. Each name is counted in five spellings: as itself (`'mermaid'`, `data-lang=mermaid`,
  * `/anima/`), as a camelCase prefix (`katexUrl`), inside a camelCase word (`ensureKatex`, `bindAnima`), in
  * CONSTANT_CASE (`KATEX_VOCABULARY`) and in snake_case (`render_mermaid`, `function_plot`, #3666 S8). A name that is
- * also a component's (`math`, lib/layouts/math) is left out of the vocabulary: its compound spellings were measured
- * on 2026-12-06 and about one hit in nine named the component or MathML (`mathMemberSplit`, `htmlAndMathml`), so the
+ * also a layout's (`math`, lib/layouts/math) is left out of the vocabulary: its compound spellings were measured
+ * on 2026-12-06 and about one hit in nine named the layout or MathML (`mathMemberSplit`, `htmlAndMathml`), so the
  * plugin is counted through the library it vendors (`katex`) instead.
  *
  * ENVELOPE. Not counted: a name right after a Markdown fence opener (```mermaid in a sample deck is authored content, not a
- * surface choosing a plugin), a name after `layout=` (that names a COMPONENT, lib/layouts/math, not the plugin), a
+ * surface choosing a plugin), a name after `layout=` (that names a LAYOUT, lib/layouts/math, not the plugin), a
  * capitalized name that is a JavaScript global (`Math.round`), and the catalog files below, whose job is to describe
  * plugins to people or to the model. Plugins whose names are ordinary words and that bring no fence or library (`code`,
  * `image`, `pills`, the inline kinds) are outside the vocabulary: no static count can tell `'image'` the media kind from
@@ -8795,7 +8795,7 @@ function studioPluginVocabulary(root = ROOT) {
       if (lib.global) names.add(lib.global);
     }
   }
-  // A name that is also a COMPONENT (`math`, lib/layouts/math) is ambiguous in text: `section.math` is the layout. It is
+  // A name that is also a LAYOUT (`math`, lib/layouts/math) is ambiguous in text: `section.math` is the layout. It is
   // left out; the plugin is still counted through its library's name (`katex`).
   const components = new Set();
   const compRoot = path.join(root, 'lib', 'layouts');
@@ -8951,7 +8951,7 @@ function readStudioNamesBaseline(baselineFile = STUDIO_NAMES_BASELINE_FILE) {
   return fs.existsSync(baselineFile) ? JSON.parse(fs.readFileSync(baselineFile, 'utf8')).files || {} : {};
 }
 
-// ── G1: plugin and component code never reaches the network, storage or our key ─────────────
+// ── G1: plugin and layout code never reaches the network, storage or our key ─────────────
 // The principle (npm-plugin threat model, engineering/decisions/2026-10-16-npm-plugin-threat-model.md
 // §4): a plugin takes data in and returns markup out. It never calls AI, never reads storage, and
 // loads nothing but its own deck's files and author-supplied URLs. Checked by hand on 2026-10-16
@@ -9057,7 +9057,7 @@ function checkPluginPurity(errors, sanctions = SANCTIONED_PURITY_HITS, root = RO
         const s = sanctioned.get(key);
         if (!s) {
           errors.push(
-            `${rel} uses \`${name}\` (${count}x), which plugin and component code must not (G1, threat model \u00a74): ` +
+            `${rel} uses \`${name}\` (${count}x), which plugin and layout code must not (G1, threat model \u00a74): ` +
               `a plugin takes data in and returns markup out, with no network, storage or key. Remove it, or add a ` +
               `SANCTIONED_PURITY_HITS entry in tools/check-ownership.js with the justification and count.`,
           );
@@ -9132,7 +9132,7 @@ function checkRuntimeMarkupSinks(errors, sanctions = SANCTIONED_RUNTIME_MARKUP_S
   const found = new Map(); // `${rel} ${sink}` -> count
   const files = [];
   if (fs.existsSync(dir)) listSourceFiles(dir, files);
-  // A component's BROWSER PASS writes markup into the same document from outside lib/runtime
+  // A layout's BROWSER PASS writes markup into the same document from outside lib/runtime
   // (the runtime imports it, and the emulator serializes it). Listed by name rather than found,
   // because nothing distinguishes a browser pass from the transform code beside it.
   for (const rel of RUNTIME_MARKUP_EXTRA_FILES) {
@@ -9491,7 +9491,7 @@ function slideTextAddressCensus(root = ROOT) {
  * figure decides how it is shown through the plugin's `show=` default for itself (its manifest's `media` field) and the custom
  * properties the shared layer exposes on the figure (`--lat-media-w`, `--lat-media-title-size`, …), never with CSS of its own
  * reaching INTO the figure: a host that hid `.lat-media-title` with `display: none` would leave a screen reader labeling the
- * picture by words the room cannot see, and two hosts would style one figure two ways. So component CSS that selects one of the
+ * picture by words the room cannot see, and two hosts would style one figure two ways. So layout CSS that selects one of the
  * shared layer's parts (`.lat-media-frame`, `-pic`, `-caption`, `-title`, `-desc`, `-tone`, `-finish`) is held to a budget of
  * zero plus `SANCTIONED_MEDIA_REACH_INS`, each with its reason; a stale entry fails. Setting a property on the figure itself
  * (`section.video .video-embed { --lat-media-w: 46cqi }`) is the sanctioned interface and is not a reach-in.
@@ -11726,7 +11726,7 @@ function checkPaginationOwners(errors, sanctions = SANCTIONED_PAGINATORS, root =
   const files = [];
   listSourceFiles(path.join(root, 'lib'), files);
   listSourceFiles(path.join(root, 'docs', 'src'), files);
-  // listSourceFiles skips `.astro`; a page component can write markup too.
+  // listSourceFiles skips `.astro`; a page layout can write markup too.
   listFilesByExt(path.join(root, 'docs', 'src'), ['.astro'], files);
   const cli = path.join(root, 'lattice.js');
   if (fs.existsSync(cli)) files.push(cli);
@@ -12608,7 +12608,7 @@ function checkSanctionedGestures(errors) {
 // budget, or is on the exempt allowlist with its reason. Without this gate the
 // 26 hand-set budgets silently rot and a NEW prose layout ships unbudgeted with
 // no error (the red-team's #4). Allowlist + anti-rot, same shape as #20/#22: a
-// component with neither density nor an exempt entry fails (forces the
+// layout with neither density nor an exempt entry fails (forces the
 // budget-or-exempt decision); a stale exempt entry — a name that no longer
 // exists, OR one that now HAS a density block — also fails, so the list can't
 // drift. The boundary test (decision doc §6): can the author tighten this
@@ -12616,11 +12616,11 @@ function checkSanctionedGestures(errors) {
 // figures, anchors, [x]-cell grids, verbatim citations, single-block prose),
 // it's exempt. See engineering/decisions/2026-06-30-prose-density-budget.md.
 const SANCTIONED_DENSITY_EXEMPT = {
-  // hosts — the body is two panes, each a whole component that carries its OWN density budget
+  // hosts — the body is two panes, each a whole layout that carries its OWN density budget
   // (lint's pane budget scales it to the pane's share); the host itself holds no prose but the
   // slide title, which the universal budget covers.
-  columns: 'host — its panes are components with their own budgets; no prose of its own',
-  rows: 'host — its panes are components with their own budgets; no prose of its own',
+  columns: 'host — its panes are layouts with their own budgets; no prose of its own',
+  rows: 'host — its panes are layouts with their own budgets; no prose of its own',
   // anchors — bookends; covered by the universal title/eyebrow/subtitle budgets.
   title: 'bookend — universal title/eyebrow budgets cover it',
   divider: 'bookend — section break, minimal text',
@@ -12694,11 +12694,11 @@ function checkDensityCoverage(manifests, errors) {
       );
     }
   }
-  // Anti-rot: every exempt entry must name a real component that still lacks a
+  // Anti-rot: every exempt entry must name a real layout that still lacks a
   // density block — otherwise the exemption is stale.
   for (const name of Object.keys(SANCTIONED_DENSITY_EXEMPT)) {
     if (!names.has(name)) {
-      errors.push(`SANCTIONED_DENSITY_EXEMPT lists '${name}', which is not a component — remove the stale entry.`);
+      errors.push(`SANCTIONED_DENSITY_EXEMPT lists '${name}', which is not a layout — remove the stale entry.`);
     } else if (manifests.find((m) => m.name === name)?.density) {
       errors.push(`SANCTIONED_DENSITY_EXEMPT lists '${name}', but it now HAS a density block — remove the stale exemption.`);
     }
@@ -14120,10 +14120,10 @@ function checkSkillFreshness(errors, dir = SKILLS_DIR) {
     }
   }
   // component.md taught `@layer components` (2026-07), but @layer is inert here and
-  // a layered component rule LOSES to an unlayered base rule regardless of specificity
-  // (engineering/cascade.md) — following it produced a component whose CSS silently lost
+  // a layered layout rule LOSES to an unlayered base rule regardless of specificity
+  // (engineering/cascade.md) — following it produced a layout whose CSS silently lost
   // the cascade. chart-kind.md carried the SAME wrapper in its CSS skeleton (a chart
-  // IS a component; every shipped chart CSS — piechart, funnel, map — is unlayered), and
+  // IS a layout; every shipped chart CSS — piechart, funnel, map — is unlayered), and
   // the original guard only covered component.md, so it survived the #1032 pass. Pin the
   // correction across BOTH CSS-authoring skills: neither may show an `@layer … {` block
   // wrapper in its CSS, and each must TEACH the unlayered convention (the word "unlayered").
@@ -14157,7 +14157,7 @@ function checkSkillFreshness(errors, dir = SKILLS_DIR) {
 
 // §8 rule 5 + rule 11 — the STANDING ORACLE for split behavior
 // (engineering/decisions/2026-07-22-structure-derived-split-patterns.md). Rule 5 asks for
-// "a committed, blessed golden of {component → (axis, read-across, cover-class,
+// "a committed, blessed golden of {layout → (axis, read-across, cover-class,
 // reshape-class)}, gated in build:check, so a later DOM refactor that drifts a *default*
 // fails CI"; rule 11 adds that the record documents a VERIFIED default and never mints one.
 //
@@ -14168,7 +14168,7 @@ function checkSkillFreshness(errors, dir = SKILLS_DIR) {
 //       which reads like a per-family count estimate but the registry consumes as an OPT-IN),
 //       so a portrait render shredded a 2×2 into pages showing two of four quadrants. §0c's
 //       own follow-on list named the first and missed the second — prose cannot fail CI.
-//   (b) RECORD DRIFT — any change to a component's derived split facts that was not blessed.
+//   (b) RECORD DRIFT — any change to a layout's derived split facts that was not blessed.
 //       `npm run oracle:bless` updates the record deliberately; the diff is the review artifact.
 function checkSplitOracle(manifests, errors) {
   const { splitFactsFor, treatmentViolations } = require('../lib/core/split-facts');
@@ -14191,7 +14191,7 @@ function checkSplitOracle(manifests, errors) {
   // §8 rule 11's PRECONDITION, not just its drift half. Diffing recomputed manifest
   // facts can only catch a default that MOVED; it says nothing about whether the
   // default was right the first time, so before this the first `--bless` on a newly
-  // enrolled component minted its split behavior and the gate then defended it. The
+  // enrolled layout minted its split behavior and the gate then defended it. The
   // check lives in bless-split-oracle.js and is shared, so the tool that writes the
   // record and the gate that reads it cannot disagree about what "verified" means.
   for (const p of require('./bless-split-oracle').attestationProblems(fresh, record.verified || {})) {
@@ -14200,7 +14200,7 @@ function checkSplitOracle(manifests, errors) {
   for (const name of Object.keys(fresh)) {
     if (!blessed[name]) {
       errors.push(
-        `${name}: not in the blessed split oracle. A new component's split behavior is a ` +
+        `${name}: not in the blessed split oracle. A new layout's split behavior is a ` +
         `DECISION, not a default (§8 rule 11) — confirm its §0c treatment, then ` +
         `\`npm run oracle:bless\`.`,
       );
@@ -14214,7 +14214,7 @@ function checkSplitOracle(manifests, errors) {
           `${name}.${k}: split behavior DRIFTED from the blessed oracle (${b} → ${a}). ` +
           `If intended, \`npm run oracle:bless\` and justify it in the PR; the record is ` +
           `the review artifact (§8 rule 5). If not, the manifest change has a side effect ` +
-          `on how this component splits.`,
+          `on how this layout splits.`,
         );
       }
     }
@@ -14222,7 +14222,7 @@ function checkSplitOracle(manifests, errors) {
   for (const name of Object.keys(blessed)) {
     if (!fresh[name]) {
       errors.push(
-        `${name}: in the blessed split oracle but no longer a component — a STALE entry ` +
+        `${name}: in the blessed split oracle but no longer a layout — a STALE entry ` +
         `(the record must not rot). Re-bless after confirming the removal was intended.`,
       );
     }
@@ -14272,20 +14272,20 @@ function checkCssSyntax(errors) {
 //
 // base.elements.css gives every slide a default `<table>` treatment — the gap
 // #1292 exposed: until it landed, EVERY table rule in the engine was scoped to a
-// component, so a plain GFM table on a `content` slide, a base-modifier slide, or
+// layout, so a plain GFM table on a `content` slide, a base-modifier slide, or
 // an un-classed slide rendered at raw browser defaults.
 //
 // That default is scoped to the stage's own child AND guarded by a deny list of
-// the components that style `<table>` themselves. The deny list is the fragile
-// part, and specificity does NOT make it optional — a component rule (0,1,N)
+// the layouts that style `<table>` themselves. The deny list is the fragile
+// part, and specificity does NOT make it optional — a layout rule (0,1,N)
 // beats the base element rules (0,0,N) only for the properties it DECLARES, so a
 // universal zebra or cell border lands unopposed on a specialist that never
 // declared one (table and statute-stack.lane declare no zebra;
-// math.derivation borders `tbody tr`, not `td`). A NEW table component that
+// math.derivation borders `tbody tr`, not `td`). A NEW table layout that
 // forgets the deny entry therefore ships silently double-styled.
 //
-// So the list is gated the way #22/#24 gate theirs: a component that styles a
-// table element and is NOT denied fails, and a denied component that no longer
+// So the list is gated the way #22/#24 gate theirs: a layout that styles a
+// table element and is NOT denied fails, and a denied layout that no longer
 // styles one fails as stale.
 //
 // Entries are CLASS SETS, not names, because ownership is at the granularity the
@@ -14300,12 +14300,12 @@ function checkCssSyntax(errors) {
 //
 // COVERAGE BOUNDARY (be honest): a CLAIM is a rule whose SUBJECT — the last
 // compound in the selector — is a table element, AND whose selector chains a class
-// directly onto a `section`/`figure` compound naming a known component. That is
-// the idiom every component uses. Three things are deliberately not claims:
+// directly onto a `section`/`figure` compound naming a known layout. That is
+// the idiom every layout uses. Three things are deliberately not claims:
 //   • a rule that merely MENTIONS a table in a non-subject position
 //     (base.modifiers' `:is(ul,ol,blockquote,table) + p` below-note promotion
 //     styles the `<p>`, not the table);
-//   • cross-cutting decoration naming no component (base.focus's
+//   • cross-cutting decoration naming no layout (base.focus's
 //     `[data-focus-*] tr.lat-focus` row treatments), which decorates whatever
 //     table it lands on and claims nothing;
 //   • base's own SUPPORT rules for the universal treatment — today the dark-bookend
@@ -14316,16 +14316,16 @@ function checkCssSyntax(errors) {
 //
 // KNOWN BLIND SPOTS, recorded rather than papered over — "it cannot rot" would be
 // an overstatement, and these are the specific holes:
-//   • a component that scopes with an attribute BEFORE its class
+//   • a layout that scopes with an attribute BEFORE its class
 //     (`section[data-family="strip"].glossary td`) — the repo stamps `data-family`
 //     widely, so this ordering is one refactor away;
 //   • native CSS nesting (`section.foo { & td { … } }`) is NOT a hole: every
 //     nested source is listed in build-css.js NESTED_SOURCES and read flat through
 //     readCssSource, the same rules the build ships;
 //   • `palettes/*.css`, which this gate does not walk;
-//   • a component the Studio GENERATES at runtime. lib/layout/ai.js tells the
+//   • a layout the Studio GENERATES at runtime. lib/layout/ai.js tells the
 //     generator to style `section.<name> table/thead th/td` with `border-bottom`
-//     and says nothing about a zebra, so a generated component's table can take
+//     and says nothing about a zebra, so a generated layout's table can take
 //     base's row wash unopposed. Its class never appears in lib/, so no gate here
 //     can see it and no entry could be added — the fix, if it becomes real, is in
 //     the generator's prompt, not here.
@@ -14373,7 +14373,7 @@ function universalTableDenyEntries(guardCss) {
 /**
  * Ownership claims on `<table>`: class-set key → the file + selector proving it.
  * A claim is a table-element-subject rule whose selector chains classes directly
- * onto a `section`/`figure` compound naming a known component (see the coverage
+ * onto a `section`/`figure` compound naming a known layout (see the coverage
  * boundary above). `dirs.libDir` is injectable so the unit test can point the
  * scan at a fixture tree.
  */
@@ -14407,7 +14407,7 @@ function checkUniversalTableGuard(manifests, errors, dirs = {}) {
   if (perSelector.length === 0 || perSelector.every((r) => r.entries.size === 0)) {
     errors.push(
       `${relGuard} declares no universal-table deny guard. The default table treatment must ` +
-      `exclude the components that style <table> themselves — see the UNIVERSAL TABLE block's ` +
+      `exclude the layouts that style <table> themselves — see the UNIVERSAL TABLE block's ` +
       `header for why specificity alone does not do it.`,
     );
     return;
@@ -14426,7 +14426,7 @@ function checkUniversalTableGuard(manifests, errors, dirs = {}) {
       `${missing.map((m) => `':not(.${m.split('.').join('.')})'`).join(', ')}:\n    ${rule.sel}\n` +
       `Each rule in the UNIVERSAL TABLE block repeats the guard, and a rule that drops an entry ` +
       `is unguarded FOR THE PROPERTIES IT SETS — the deny list is only as strong as its weakest ` +
-      `rule. Restore the entry, or remove it from every rule if the component really is gone.`,
+      `rule. Restore the entry, or remove it from every rule if the layout really is gone.`,
     );
   }
 
@@ -14448,7 +14448,7 @@ function checkUniversalTableGuard(manifests, errors, dirs = {}) {
   }
 
   // 2. EXACTNESS — every entry names a real claim, at the claim's own granularity.
-  //    A stale entry withholds the default from a component that has nothing of its
+  //    A stale entry withholds the default from a layout that has nothing of its
   //    own; an over-BROAD entry (':not(.math)' when only '.math.derivation' claims a
   //    table) does the same to every slide missing the variant, which is the bug this
   //    check exists to prevent recurring.
@@ -14467,7 +14467,7 @@ function checkUniversalTableGuard(manifests, errors, dirs = {}) {
         `':not(.${broaderThan[0].split('.').join('.')})'.`
       : `stale universal-table deny entry ':not(.${entry.split('.').join('.')})' in ${relGuard} — ` +
         `no engine CSS scopes a table-element rule to it any more, so the guard is withholding ` +
-        `the default table treatment from a component that has nothing of its own. Remove it.`);
+        `the default table treatment from a layout that has nothing of its own. Remove it.`);
   }
 }
 
@@ -17173,7 +17173,7 @@ function main(argv) {
     return 1;
   }
   process.stdout.write(
-    `ownership check OK — ${counts.transformers} transformers, ${counts.components} components ` +
+    `ownership check OK — ${counts.transformers} transformers, ${counts.components} layouts ` +
     `across ${counts.buckets} buckets, ${counts.palettes} palettes. No accidental collisions.\n`,
   );
   return 0;

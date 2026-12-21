@@ -41,7 +41,7 @@ a means. That is the line this note draws.
 Worth recording, because the work started from a belief that one existed. A sweep
 of all 507 decision docs, `design/`, `lib/`, `docs/src/`, `examples/`,
 `changelog.d/`, plus all 2,073 issues and PRs, 3,334 issue comments and 468 review
-comments found **nothing** proposing a graph layout library for our own components.
+comments found **nothing** proposing a graph layout library for our own layouts.
 Every `dagre`/`elk` mention in the tree is about **Mermaid** laying out Mermaid's
 graphs — chiefly `engineering/mermaid.md:561`'s export-only `layout: 'elk'` split.
 `cytoscape` appears once, as a transitive dependency in the lockfile.
@@ -273,7 +273,7 @@ the preview frame.
 because build-time fetch with a committed, provenance-carrying output is the *wanted*
 shape — `tools/build-basemap.js:41` holds a live jsdelivr URL and passes correctly.
 
-Two mechanisms make an external script impossible for this component regardless:
+Two mechanisms make an external script impossible for this layout regardless:
 
 - **The player CSP.** `lib/export/player-core.mjs:2394` emits
   `default-src 'none'; script-src 'sha256-<jsHash>'`. Only the one inline script whose
@@ -443,7 +443,7 @@ sat ~20px above its box on a machine whose column had wrapped a label.
 The Playground row was UNVERIFIED for a while and is worth recording HOW it was
 closed, because two attempts failed for reasons that were not the code's. Typing
 the deck let the editor's auto-indent and list-continuation mangle the markdown
-(`1. A` became `1. A2.`), and `?c=<component>&view=edit` only loads a component's
+(`1. A` became `1. A2.`), and `?c=<layout>&view=edit` only loads a layout's
 gallery deck — every one of which is a chain. What worked is CDP `Input.insertText`,
 which inserts verbatim and bypasses key handling.
 
@@ -576,7 +576,7 @@ not-painted rather than defanging the arm.
   all said "`lint:deck` is where a typo gets named"; `lib/authoring/lint-core.js`
   has no `:::` handling at all. HARD RULE #29 was cited to justify the omission and
   then neither half happened. The claim is corrected to say plainly that a typo is
-  silent. Building the warning needs a decision this component cannot make alone:
+  silent. Building the warning needs a decision this layout cannot make alone:
   which token list is authoritative for a rule that must stay fs-free (HARD RULE
   #7).
 

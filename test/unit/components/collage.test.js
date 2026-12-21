@@ -205,7 +205,7 @@ test('the collage declares no capacity axis (a declared axis that is missing fro
   assert.ok(m, 'collage manifest loads');
   assert.equal(m.capacity, undefined, 'no capacity block');
   assert.equal(m.adapt?.capacity, undefined, 'no adapt.capacity block');
-  assert.equal(CAPACITY.collage, undefined, 'splitCapacityFrom keeps only components that can split');
+  assert.equal(CAPACITY.collage, undefined, 'splitCapacityFrom keeps only layouts that can split');
 });
 
 test('six photos on a portrait, a square and a story deck stay ONE slide', () => {
@@ -217,7 +217,7 @@ test('six photos on a portrait, a square and a story deck stay ONE slide', () =>
   }
 });
 
-test('failing arm: the same six-bullet list in a splittable component DOES split on a portrait deck', () => {
+test('failing arm: the same six-bullet list in a splittable layout DOES split on a portrait deck', () => {
   const r = splitRun(photoDeck('portrait', 'inventory'));
   assert.ok(r.changed >= 1, 'the control splits, so the collage result above is not a vacuous pass');
 });

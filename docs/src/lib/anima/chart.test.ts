@@ -355,7 +355,7 @@ describe('every emitted geometry mark declares its motion role', () => {
   // It also read a hand-maintained file list, so a new kernel was invisible.
   //
   // Rendering the galleries fixes both: it sees the attribute however it got
-  // there, and the deck list is derived from disk, so a new chart component is
+  // there, and the deck list is derived from disk, so a new chart layout is
   // covered the day it ships one.
   const GEOMETRY = ['rect', 'circle', 'polygon', 'path', 'polyline', 'line', 'ellipse'];
 

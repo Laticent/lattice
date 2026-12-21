@@ -47,7 +47,7 @@ test('@crosswidth a stale step key falls back to the title slide with a notice',
 test('@crosswidth the last slide flows into the next component', async ({ page }) => {
 	await page.goto('/playground/?c=kpi&view=read&s=see-also', { waitUntil: 'domcontentloaded' });
 	const walk = page.locator('#pg-walk');
-	const next = walk.getByRole('button', { name: /Next component:/ });
+	const next = walk.getByRole('button', { name: /Next layout:/ });
 	await expect(next).toBeVisible();
 	await next.click();
 	await expect(walk.locator('.pg-walk-pos')).toContainText('1 / ');

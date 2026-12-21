@@ -58,10 +58,10 @@ This is preview-only, like the ring itself: it lives entirely in
 an exported PDF/PPTX/HTML). The cell-level signal comes from
 `lib/core/overflow-probe.js`'s `overCells` — every clip cell whose own spill
 exceeded the 12px tolerance, a geometrically certain cause, not a guess. The
-item-level drill-down resolves each component's repeated-item collection via
+item-level drill-down resolves each layout's repeated-item collection via
 `lib/runtime/axis-dom-catalog.generated.js` (built from every manifest's
 `density.axis` + an explicit `domSelector` override for the handful of
-components whose own transform retags the rendered elements — see
+layouts whose own transform retags the rendered elements — see
 `lib/layouts/manifest.schema.json`). See
 `engineering/decisions/2026-07-10-overflow-cause-highlighting.md` for the
 full design (including the deliberately-deferred Case B: a grow-to-fit-grid
@@ -83,13 +83,13 @@ Case A needs a bounded clip-cell to blame; some layouts (`kanban`,
 never get wrapped in one, so a genuine "grow-to-fit
 push" overflow on those slides gives Case A nothing to point at. Case B
 covers that gap: when a section overflows with **zero** clip-cell spill at
-all, `lattice-runtime.js` falls back to the component's own
+all, `lattice-runtime.js` falls back to the layout's own
 `density.soft`/`density.hard` word budget (the same manifest field
 `lib/authoring/review-core.js`'s Node-side linter already enforces) and
 highlights whichever item in the slide's repeated-item collection has the
 highest LIVE word count — measured off the rendered DOM by walking each text
 node individually (never a single flat `.textContent` read, which silently
-glues adjacent elements' words together when a component's markup has no
+glues adjacent elements' words together when a layout's markup has no
 whitespace between sibling tags — a real bug found and fixed the same day
 this shipped, §13) — once that count clears `hard`. `kanban` is Case-A-only:
 every card text field is CSS-truncated (`-webkit-line-clamp`/
@@ -126,7 +126,7 @@ Common remedies:
   cards-grid at 6.
 - **Trim prose.** Per the editorial rule, content slides go past ~40
   words become walls of text the audience stops reading anyway.
-- **Switch component.** If `cards-grid` is bursting, `cards-stack`
+- **Switch layout.** If `cards-grid` is bursting, `cards-stack`
   uses the full slide width per card. If `compare-prose` is bursting,
   the `vertical` modifier stacks the cards.
 
@@ -153,7 +153,7 @@ Anticipated additions:
 |---|---|
 | Slot tracer | Highlight which DOM element each manifest-declared slot resolved to. Tier-1 debugging aid when a layout looks broken. |
 | Debug grid | 1280×720 overlay with safe-area markers. |
-| Token swatches | Render every palette token on a single slide for theme calibration. |
+| Token swatches | Render every palette token on a single slide for palette calibration. |
 | A11y inspector | Outline focus order, contrast warnings, alt-text gaps. |
 
 Each lands as its own subfolder: `lib/helpers/<name>/<name>.docs.md`

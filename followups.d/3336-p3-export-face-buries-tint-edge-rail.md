@@ -17,7 +17,7 @@ why now   — A finish's export face ends its bottom glow on solid canvas (base.
             on screen. A slide with no finish keeps it. The vector backdrop draws the SCREEN face, so the rail is back
             wherever the backdrop is drawn; it is still lost on a slide whose backdrop stays in the photo (a `backdrop-*`
             reason in LATTICE_PDF_REPORT) and in `--chrome-pdf`.
-where     — lib/base/base.finish.css (the opaque flip and each preset's `-opaque` wash), lib/finishes/finish-generate.js.
+where     — lib/base/base.finish.css (the opaque flip and each theme's `-opaque` wash), lib/finishes/finish-generate.js.
 done when — a `divider tint-edge` slide under each built-in finish keeps its rail in `--chrome-pdf` and with the backdrop
             refused (force one with an inset blurred shadow), within 6 levels of the screen.
 evidence  — the rail pixels, screen against both exports, dark and light.

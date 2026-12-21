@@ -87,7 +87,7 @@ A pulled quotation, centered, with attribution.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `split-panel` — the quote needs implications spelled out alongside it
 - `content` — the language is paraphrasable — let prose carry it

@@ -88,7 +88,7 @@ Under a variant, a slot changes shape:
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `hierarchy` — hierarchy
 
@@ -159,9 +159,9 @@ One column stack.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`list-tabular`](../../inventory/list-tabular/list-tabular.docs.md) — the rows are citation-only references, no obligation prose
 - [`obligation-matrix`](../../legal/obligation-matrix/obligation-matrix.docs.md) — obligations cross-tab against actors or controls

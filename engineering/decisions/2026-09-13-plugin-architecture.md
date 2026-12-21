@@ -32,14 +32,14 @@ consumers fail silently when nobody remembers.
 
 | Piece | State |
 |---|---|
-| Manifest as descriptor | 69 component manifests, read by ~25 generators — CSS, docs, galleries, snippets, lint coverage, the LFM grammar, the agent kit |
+| Manifest as descriptor | 69 layout manifests, read by ~25 generators — CSS, docs, galleries, snippets, lint coverage, the LFM grammar, the agent kit |
 | Manifest-driven **code** dispatch | **Charts only.** `KERNEL_BUCKETS = ['chart']` (`lib/layouts/index.js:730`), one key (`kernel.figureClass`), 21 kernels on one entrypoint `transformSection(html, ctx)`, frozen into `chart-registry.generated.js`. Folder-drop proven by `test/unit/components/chart-folder-drop.test.js` |
 | Declarative transform DSL | **Built and adversarially reviewed** (`lib/core/transform-dsl/`). One interpreter serves both render paths (the string path parses with jsdom and runs the DOM interpreter), closed element and attribute allowlists, prototype-pollution defense, validated at manifest load. **Wired to nothing** |
 | Capability registry | The headroom hinge, exactly the right shape — `lib/core/transform-dsl/capabilities.js`. **One entry** (`panel-eyebrow`) |
 | Package format | `lattice-asset/1` zip **shipped** — envelope, three layouts, roundtrip-tested (`2026-06-29-lattice-asset-share.md`) |
 | Import trust boundary | **Shipped** — `docs/src/components/studio/import-gate.ts` refuses an imported asset that reaches off the device, and its docblock reasons carefully about where a refusal belongs (the zip, where author and victim differ) and where it does not (your own data) |
-| Installed-asset library | IndexedDB per kind — theme, component, finish, scene, reference doc — plus the `lattice-workspace/1` backup |
-| Runtime theme registration | `ThemeStore.add()` (`lib/engine/themes.js:91`) takes a theme CSS string at run time |
+| Installed-asset library | IndexedDB per kind — palette, layout, finish, scene, reference doc — plus the `lattice-workspace/1` backup |
+| Runtime palette registration | `ThemeStore.add()` (`lib/engine/themes.js:91`) takes a palette CSS string at run time |
 | Dynamic loading, browser | **Mature.** 41% of the Studio island's code already deferred across 25 lazy chunks, under a blocking per-route byte ledger (`docs/route-budget.json`). Three "ensure" loaders side-load a classic script and poll for a global; `ensure-hljs-language.ts` stages **156** highlight.js grammars and fetches only the ones a deck's fences name |
 | Dynamic loading, Node | `loadPuppeteer()` (`lattice-emulator.js:3117`) does a variable-path `require` that **survives into the built bundle** — the existing proof that the shipped CLI can load something absent at build time |
 
@@ -47,7 +47,7 @@ consumers fail silently when nobody remembers.
 
 Six registries, no shared contract:
 
-1. **Components** — manifest, auto-discovered by a filesystem walk.
+1. **Layouts** — manifest, auto-discovered by a filesystem walk.
 2. **Charts** — the `kernel` block, generated into static `require`s.
 3. **`lib/transformers`** — 18 hand-ordered `require`s, ordering carried in prose.
 4. **Forms** (Frame / Cell / Tile) — manifests that are *validated, not executed*.
@@ -82,7 +82,7 @@ were nine literals, not six, and four held the same twelve names:
 [`2026-09-13-projected-rosters.md`](2026-09-13-projected-rosters.md).
 
 The same defect one level over is what this note's first slice fixes: the video
-component's provider table existed **twice**, in two unrelated trees, with
+layout's provider table existed **twice**, in two unrelated trees, with
 independent regexes.
 
 ## The model
@@ -175,7 +175,7 @@ and about **our own kernels**: `lib/layouts` is 53% of the runtime bundle.
 ## Rollout — debt first
 
 **Phase 1 — kill the rosters. SHIPPED**, see
-[`2026-09-13-projected-rosters.md`](2026-09-13-projected-rosters.md). Each component
+[`2026-09-13-projected-rosters.md`](2026-09-13-projected-rosters.md). Each layout
 declares one `projection` block and `lib/core/projection-catalog.generated.mjs`
 projects the sets every consumer reads. The census found the debt was **nine**
 literals, not six — one hid inside a `page.evaluate` under a different name — and
@@ -224,7 +224,7 @@ with nothing going red.
 
 **After.** One registry — `lib/core/video-providers.mjs` — carrying the whole
 descriptor per provider: `key`, `label`, `hosts`, `id`, `watch`, `oembed`,
-`embed`, `shape`, `asyncResolve`. The component stays dumb; every consumer reads
+`embed`, `shape`, `asyncResolve`. The layout stays dumb; every consumer reads
 the row. Adding a provider is one row. Node reaches it from CJS through
 `require(esm)`; the docs site imports it directly, as it already does for
 `present-transport.mjs` and `sanitize-style-text.mjs`.
@@ -364,5 +364,5 @@ let a parity comparison be the evidence.
 - [`2026-07-02-contribution-model.md`](2026-07-02-contribution-model.md) — governance, and the one-way legal door.
 - [`2026-08-17-studio-dynamic-loading-audit.md`](2026-08-17-studio-dynamic-loading-audit.md) — what is already lazy, and the byte ledger.
 - [`2026-09-13-bundle-era-skew.md`](2026-09-13-bundle-era-skew.md) — why a build-time-frozen registry and a run-time-discovered set collide.
-- [`2026-07-02-video-component.md`](2026-07-02-video-component.md) · [`2026-07-02-video-overlay-playback.md`](2026-07-02-video-overlay-playback.md) — the component this slice touches.
+- [`2026-07-02-video-component.md`](2026-07-02-video-component.md) · [`2026-07-02-video-overlay-playback.md`](2026-07-02-video-overlay-playback.md) — the layout this slice touches.
 - `spec/LFM-1.0.md` §10–11 — out-of-tree vocabulary registration, deferred by the standard.

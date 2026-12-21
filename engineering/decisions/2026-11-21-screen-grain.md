@@ -68,7 +68,7 @@ is now taken whole. Any deck CSS with such a url was exposed. Pinned by
 which goes red on the old pattern.
 
 **Cost against `main`, measured.** Five decks exported to players with `main`'s `player-core.mjs` and
-with this one (`finish-backdrops`, `chart-detail-reveal`, the baseline gallery, the chart and
+with this one (`finish-showcase`, `chart-detail-reveal`, the baseline gallery, the chart and
 statement galleries): every player byte-identical. On Lattice's whole built stylesheet
 (`dist/lattice.css`, 2.9 MB) both patterns find the same 8,582 strings and urls in 3.5 to 4 ms a pass.
 On hostile input the final pattern stays linear: `url(` followed by a million spaces and no `)` takes

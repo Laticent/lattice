@@ -191,7 +191,7 @@ The verb is one axis — how you think. **Reach** is the other — how far what 
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `compare-code` — the columns are code, not prose
 - `split-compare` — the verdict needs a bottom recommendation bar

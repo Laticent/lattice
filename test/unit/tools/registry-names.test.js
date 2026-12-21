@@ -1,7 +1,7 @@
 // EXTENDING §3: a registry entry is retired (deprecated) in a minor and removed only in a major. This holds the built
 // registries to every name 1.0 listed (spec/conformance/registry/1.0.json), so an entry cannot disappear silently, and
 // checks that each registry states its version and each entry its `since`.
-// Failing arm: delete a row from lib/core/deck-settings.js (or a component) and its name is reported as removed.
+// Failing arm: delete a row from lib/core/deck-settings.js (or a layout) and its name is reported as removed.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -22,12 +22,12 @@ test('every front-matter key and record field 1.0 listed is still in the registr
   assert.deepEqual(gone, [], 'Removing a registry entry is a major version (EXTENDING §3): retire it with `deprecated` instead.');
 });
 
-test('every component 1.0 listed is still in grammar.json', { skip }, () => {
+test('every layout 1.0 listed is still in grammar.json', { skip }, () => {
   const grammar = JSON.parse(fs.readFileSync(grammarFile, 'utf8'));
   const names = new Set(grammar.layouts.map((c) => c.name));
   assert.deepEqual(v1.layouts.filter((n) => !names.has(n)), [], 'Removing a layout is a major version (EXTENDING §3).');
   assert.equal(grammar.version, '1.0');
-  // LFM §4.1 cites the modifier prefix families from the component registry, not from lint-core's source.
+  // LFM §4.1 cites the modifier prefix families from the layout registry, not from lint-core's source.
   const layouts = JSON.parse(fs.readFileSync(path.join(ROOT, 'dist/docs/layouts.json'), 'utf8'));
   assert.ok(layouts.vocabularies.modifierPrefixes.includes('tint-'));
   for (const c of grammar.layouts) assert.match(c.since, /^\d+\.\d+$/, `${c.name} has no since`);

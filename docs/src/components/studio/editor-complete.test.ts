@@ -26,12 +26,12 @@ function complete(doc: string, pos = doc.length) {
 const labels = (r: ReturnType<typeof complete>) => (r ? r.options.map((o) => o.label) : []);
 
 describe('makeStudioCompletion', () => {
-	it('completes component names in a record\'s class value', () => {
+	it('completes layout names in a record\'s class value', () => {
 		const r = complete('<!-- @meta{class=');
 		expect(labels(r)).toEqual(['kpi', 'quote']);
 	});
 
-	it('completes a partially-typed component name', () => {
+	it('completes a partially-typed layout name', () => {
 		const r = complete('<!-- @meta{class=kp');
 		expect(labels(r)).toContain('kpi');
 		// `from` points at the start of the partial word so it replaces, not appends.
@@ -104,7 +104,7 @@ describe('makeStudioCompletion', () => {
 	describe('the first word, as CodeMirror re-asks while you type', () => {
 		// CodeMirror keeps a result while `validFor` matches the typed text and only
 		// calls the source again once it stops matching. A plain word pattern froze
-		// the component list, so `dark` never reached the fallback.
+		// the layout list, so `dark` never reached the fallback.
 		const CAT = ['radar', 'agenda', 'kpi', 'content'].map((name) => ({ name, bucket: 'x', description: '' }));
 		const s = makeStudioCompletion(CAT, [], [], { modifiers: ['dark', 'light'] });
 		const at = (doc: string) => s(new CompletionContext(EditorState.create({ doc }), doc.length, true));
@@ -113,7 +113,7 @@ describe('makeStudioCompletion', () => {
 			return typeof v === 'function' ? v(text, 0, text.length, EditorState.create({ doc: '' })) : !!v?.test(text);
 		};
 
-		it('keeps the component list only while the text still names a component', () => {
+		it('keeps the layout list only while the text still names a component', () => {
 			const r = at('<!-- @meta{class=d');
 			expect(r?.options.map((o) => o.label)).toContain('radar');
 			expect(validFor(r, 'dar')).toBe(true); // `radar` — still a component
@@ -237,7 +237,7 @@ describe('makeStudioCompletion', () => {
 			expect(at('<!-- @meta{class=kpi \n\n| a | b |\n|---|---|\n')).not.toContain('table-fill');
 		});
 
-		it('offers every group on a component with no surface data (a local component)', () => {
+		it('offers every group on a component with no surface data (a local layout)', () => {
 			const local = makeStudioCompletion([{ name: 'mine', bucket: 'local', description: '' }], [], [], { vocab: VOCAB });
 			const r = local(new CompletionContext(EditorState.create({ doc: '<!-- @meta{class=mine ' }), '<!-- @meta{class=mine '.length, true));
 			expect(r?.options.map((o) => o.label)).toContain('align-spread');

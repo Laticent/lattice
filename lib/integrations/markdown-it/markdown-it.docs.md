@@ -13,7 +13,7 @@ needs when it is rendered by REAL marp-core — the Export-to-Marp bundle
 (`lib/export/marp-bundle.js`).
 
 > **Corrected 2026-08-02.** This page used to open "Marp is the framework
-> Lattice is built on … **Marp is the foundation**. Every component, every
+> Lattice is built on … **Marp is the foundation**. Every layout, every
 > render path, every slide assumes Marp," and described the deleted
 > `marp.config.js` as a live config — while contradicting itself thirty lines
 > later. It was the most misleading Marp doc in the tree and sat in a KEEP
@@ -27,7 +27,7 @@ it). The owned engine
 
 | File | What it implements |
 |---|---|
-| `scaffold.css` | Marp Core override layer. Two rules using `!important` to win the cascade fight against real marp-core's scaffold defaults, which load after the theme in an Export-to-Marp render. NOT wrapped in `@layer` — engine CSS layers nothing (HARD RULE #26). |
+| `scaffold.css` | Marp Core override layer. Two rules using `!important` to win the cascade fight against real marp-core's scaffold defaults, which load after the palette in an Export-to-Marp render. NOT wrapped in `@layer` — engine CSS layers nothing (HARD RULE #26). |
 
 Two related files live elsewhere (intentionally, with reason):
 
@@ -54,7 +54,7 @@ Two CSS rules, both using `!important`:
    coordinates.
 
 Both rules use `!important` because Marp Core's scaffold CSS loads
-AFTER the theme in the cascade, so equal-specificity rules lose to
+AFTER the palette in the cascade, so equal-specificity rules lose to
 Marp. (An earlier version of this page claimed the rules live in `@layer scaffold`; they do not, and HARD RULE #26 bars a partial layer.) Cascade order would be flipped by layers when
 `!important` is present.
 
@@ -68,12 +68,12 @@ the exception.
 ## Lattice as a Marp theme
 
 The bundled `lattice.css` IS a Marp theme — specifically a palette-less
-theme named "lattice". Authors *could* set `theme: lattice` in deck
+palette named "lattice". Authors *could* set `theme: lattice` in deck
 front matter and render structurally-correct slides with no colors.
 Useful for verifying palette `var()` fallback behavior; not used in
 production.
 
-The palette themes (`palettes/indaco/indaco.css`, `palettes/cuoio/cuoio.css`, and 20+
+The palettes (`palettes/indaco/indaco.css`, `palettes/cuoio/cuoio.css`, and 20+
 more) each:
 1. Declare their own `@theme <name>` directive at the top.
 2. Declare their own `@size` directives (Marp doesn't propagate these
@@ -95,8 +95,8 @@ lattice.css         (bundled output) declares @theme lattice via lib/_theme.css
                                      and every lib/layouts/<bucket>/<name>/<name>.styles.css
 ```
 
-Marp registers `lattice.css` and all the palette themes via
-the engine's theme set. Authors pick a palette via
+Marp registers `lattice.css` and all the palettes via
+the engine's palette set. Authors pick a palette via
 front-matter `palette:` directive.
 
 ---
@@ -108,7 +108,7 @@ and no marp-cli render path. What follows describes the config
 `lib/export/marp-bundle.js` GENERATES into an exported bundle, for the recipient's
 own marp-cli to read:
 
-- **`themeSet`**: list of `.css` files Marp registers as themes
+- **`themeSet`**: list of `.css` files Marp registers as palettes
   (lattice.css + every palette).
 - **`html: true`**: allow raw HTML in markdown (Lattice uses it
   sparingly for slot-label lifts).
@@ -119,10 +119,10 @@ own marp-cli to read:
 - **Engine plugins** that wrap Marp's `render` output:
   - `deckClassPropagate` — propagates front-matter `class:` to every
     section (Marp's native semantic discards it on per-slide `_class:`).
-    APPEND-ONLY: the register is filtered where it is read, so a component
+    APPEND-ONLY: the register is filtered where it is read, so a layout
     name or a color token superseded by `color-mode:` is never stamped and
     nothing has to be taken back (`lib/core/deck-class-register.js`).
-    sections at build time (theme reads via `attr()`).
+    sections at build time (palette reads via `attr()`).
   - `applyChartFamilyToHtml` — the chart-family post-processor.
   - `applySplitPanelsToHtml` — the split-list post-processor.
 

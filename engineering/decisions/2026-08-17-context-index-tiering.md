@@ -208,7 +208,7 @@ Repo-wide context, same encoder: ~21.9M tokens across all tracked text, of which
 
 - **`dist/docs/layouts.json` (95k tokens) is untouched, and it is the bigger fish.**
   `CLAUDE.md` and `AGENTS.md` both route agents there, `AGENTS.md` explicitly telling
-  them to read it whole, and HARD RULE #6 makes a component lookup mandatory before
+  them to read it whole, and HARD RULE #6 makes a layout lookup mandatory before
   authoring any `_class:` slide — so it fires more often than a symptom search does.
   This change fixed the tractable pair, not the highest-leverage one. That is the next
   slice, and it is a different shape: a machine catalog whose value is completeness,

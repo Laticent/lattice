@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Build per-component gallery PDFs in light and dark themes.
+ * Build per-layout gallery PDFs in light and dark themes.
  *
- * Every enriched component has a generated <name>.gallery.md sibling
+ * Every enriched layout has a generated <name>.gallery.md sibling
  * (produced by tools/build-layout-docs.js). This tool renders each
  * one twice:
  *
@@ -12,7 +12,7 @@
  *                                directive, so each slide is rendered
  *                                in the dark universal variant
  *
- * The two PDFs together form the component's self-documenting catalog
+ * The two PDFs together form the layout's self-documenting catalog
  * entry — every variant in both moods. See engineering/decisions/2026-05-18-
  * component-reorg-and-modular-css.md (Phase 2).
  *
@@ -20,9 +20,9 @@
  * tools/build-bucket-galleries.js.
  *
  * Usage:
- *   node tools/build-galleries.js                  # all components, both themes
- *   node tools/build-galleries.js --only kpi       # one component, both themes
- *   node tools/build-galleries.js --theme light    # all components, one theme
+ *   node tools/build-galleries.js                  # all layouts, both themes
+ *   node tools/build-galleries.js --only kpi       # one layout, both themes
+ *   node tools/build-galleries.js --theme light    # all layouts, one theme
  *   node tools/build-galleries.js --check          # has any render input changed since HEAD?
  *
  * Exit codes:
@@ -86,7 +86,7 @@ function sourceForTheme(m, theme) {
 
 // The emulator now deletes the .html sidecar beside a .pdf on success (P1), so
 // this is a belt-and-suspenders sweep: it still clears a sidecar a FAILED render
-// left behind, keeping the component folder tidy (only the
+// left behind, keeping the layout folder tidy (only the
 // .gallery.{light,dark}.pdf pair lives there).
 function cleanHtmlSidecar(pdfPath) {
   const htmlPath = pdfPath.replace(/\.pdf$/, '.html');
@@ -170,7 +170,7 @@ function main(argv) {
   const manifests = loadAll();
   const filtered = only ? manifests.filter((m) => m.name === only) : manifests;
   if (only && filtered.length === 0) {
-    process.stderr.write(`error: no component named "${only}"\n`);
+    process.stderr.write(`error: no layout named "${only}"\n`);
     return 2;
   }
   const enriched = filtered.filter(isEnriched);
@@ -226,7 +226,7 @@ function main(argv) {
   }
 
   process.stdout.write(
-    `\n${built} PDFs built, ${failures.length} failed, ${skipped} components skipped (not enriched).\n`,
+    `\n${built} PDFs built, ${failures.length} failed, ${skipped} layouts skipped (not enriched).\n`,
   );
   return failures.length === 0 ? 0 : 1;
 }

@@ -234,8 +234,8 @@ for (const [name, wide, tags] of [
 	});
 }
 
-// THE WALK THAT WARMS UP BEHIND THE EDITOR (PlaygroundApp.tsx, boot) fetches a component's plan. When that fetch landed
-// AFTER the reader had switched to Explore, it rewrote the preview with the component's gallery: their own deck, shown
+// THE WALK THAT WARMS UP BEHIND THE EDITOR (PlaygroundApp.tsx, boot) fetches a layout's plan. When that fetch landed
+// AFTER the reader had switched to Explore, it rewrote the preview with the layout's gallery: their own deck, shown
 // for a moment, was replaced by `actors` (seen on WebKit as the switch test above reading a replaced document, 3 runs
 // in 10 when the fetch was slow). Holding the fetch until after the switch makes that order certain here.
 test(`a walk that warms up behind the editor and lands after the switch leaves Explore on the reader's deck ${TAGS}`, async ({ page }) => {

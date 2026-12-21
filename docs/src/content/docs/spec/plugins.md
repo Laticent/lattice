@@ -504,4 +504,4 @@ to; a later reader MAY only make a span that did not read, read.
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-07 | First published version. Record: `engineering/decisions/2026-11-27-specs-1-0.md`. |
-| 1.0 | 2026-12-20 | Words only, meaning unchanged: theme → palette, component → layout (the vocabulary rename, `engineering/decisions/2026-12-16-vocabulary-rename.md`). The owner re-confirms the ratification on the PR's card. |
+| 1.0 | 2026-12-20 | Words only, meaning unchanged: theme → palette, layout → layout (the vocabulary rename, `engineering/decisions/2026-12-16-vocabulary-rename.md`). The owner re-confirms the ratification on the PR's card. |

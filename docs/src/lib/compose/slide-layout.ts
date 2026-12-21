@@ -40,7 +40,7 @@ export function slideBodyRange(slide: PMNode): { from: number; to: number } {
 	return { from, to };
 }
 
-/** The component a slide holds now: its first class token, or `content`. */
+/** The layout a slide holds now: its first class token, or `content`. */
 export function slideLayout(slide: PMNode): string {
 	return slideClassTokens((slide.attrs.directives as string[]) || [])[0] || 'content';
 }
@@ -64,9 +64,9 @@ export function slideFit(slide: PMNode, needs: PaneNeeds, doc: Document): (cls: 
 }
 
 export type SlideLayoutChoice = {
-	/** The slide's whole class: the component first, then its modifiers. */
+	/** The slide's whole class: the layout first, then its modifiers. */
 	tokens: string[];
-	/** The body to put in place of the slide's own (a component's starter), or null to keep it. */
+	/** The body to put in place of the slide's own (a layout's starter), or null to keep it. */
 	starter: string | null;
 };
 
@@ -104,13 +104,13 @@ export function restoreSlide(state: EditorState, slidePos: number, original: PMN
 	return closeFiloGroup(state.tr.replaceWith(slidePos, slidePos + at.slide.nodeSize, original));
 }
 
-/** A component's starter as a slide BODY: its skeleton less the directives and heading block. A closing
- *  quote stays only for a component that reads one as its own. */
+/** A layout's starter as a slide BODY: its skeleton less the directives and heading block. A closing
+ *  quote stays only for a layout that reads one as its own. */
 export function slideStarter(skeleton: string, keepQuote: boolean): string {
 	return paneStarter(skeleton, keepQuote);
 }
 
-/** The modifiers a slide keeps when it changes layout (the layout menu, LayoutMenu.tsx): every token after the component
+/** The modifiers a slide keeps when it changes layout (the layout menu, LayoutMenu.tsx): every token after the layout
  *  except the looks the OLD layout owned (cards-grid `four` means nothing on `stats`). Base modifiers (`scale-l`, `tint-…`)
  *  and a deck's own classes stay: a change of layout never drops a class the author added, even one the catalog does not
  *  know, and `lint:deck` says so if the new layout cannot use it. */

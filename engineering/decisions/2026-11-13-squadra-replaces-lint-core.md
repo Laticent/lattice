@@ -158,7 +158,7 @@ switch and lint-core goes, land together. Step 3 is safe alone because it change
    (directives, notes, containers); the Lattice entry (`lintDeck`, `fixDeck`); the reference diff tool, on lint-core itself.
 3. The front-matter island, and `fm-key` in `lattice-deck`.
 4. Rule families, one commit each, each with its reference diff at 0 or explained: front-matter registers; directives
-   and notes; class tokens and components; cards and lists; inline spans (pills, sparks, legends, callouts); charts;
+   and notes; class tokens and layouts; cards and lists; inline spans (pills, sparks, legends, callouts); charts;
    capacity and fit; panes; glyphs; plugins (their `lint` role moves to Squadra rules); the rest.
 5. Consumers: the Studio (editor, Coach, Fix all, thin-card fix, photo verdict, architect), the Playground, `lint:deck`
    and the CLI, conformance kinds, the score tools.

@@ -13,4 +13,4 @@ source: https://github.com/Laticent/lattice/pull/3335
 
 why now   — Blueprint, Riso and Field Notes hand-place background plates; a true halftone needs dot size to follow tone; ruled paper needs to snap to the body line-height.
 where     — base.finish.css (the clear-mask region), resolve-finish.js, lib/finishes/ recipes and finish-generate.js.
-done when — `backdrop: clear` also clears the footer box and hero stack; the four recipes render as vector in light and dark; the presets that use them clear the judging gate (§8).
+done when — `backdrop: clear` also clears the footer box and hero stack; the four recipes render as vector in light and dark; the themes that use them clear the judging gate (§8).

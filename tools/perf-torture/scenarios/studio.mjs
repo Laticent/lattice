@@ -171,10 +171,10 @@ async function PG_SLIDE(page) {
 	for (const idx of [2, 4, 0]) { await page.evaluate((i) => document.querySelector('#preview')?.contentWindow?.postMessage({ type: 'db-scroll-to', idx: i, smooth: false }, '*'), idx); await wait(page, 300); }
 }
 async function PG_VARIANT(page) {
-	// swap the component via the ComponentPicker → full srcdoc rewrite (the heavy re-render torture)
+	// swap the layout via the ComponentPicker → full srcdoc rewrite (the heavy re-render torture)
 	await clickSel(page, '#pg-template-trigger', 4000); await wait(page, 400);
 	const nOpts = await countSel(page, '[role="option"]');
-	if (!nOpts) { await page.keyboard.press('Escape'); throw new Error('pgvariant: no component options'); }
+	if (!nOpts) { await page.keyboard.press('Escape'); throw new Error('pgvariant: no layout options'); }
 	await clickNth(page, '[role="option"]', Math.floor(nOpts / 3));
 	await page.waitForFunction(() => /Rendered\s+\d+\s+slide/.test(document.querySelector('[role="status"].pg-status')?.textContent || ''), { timeout: 8000 }).catch(() => {});
 	await wait(page, 400);

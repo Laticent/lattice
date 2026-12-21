@@ -28,7 +28,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 
 You added (or refactored into) a `docs/src` module that assembles a live slide
 preview — i.e. it concatenates the runtime `<script>` injection into an iframe
-`srcdoc`. Untrusted engine HTML (a shared / AI-generated deck or component
+`srcdoc`. Untrusted engine HTML (a shared / AI-generated deck or layout
 skeleton, rendered with `html:true`) reaching that **same-origin, un-sandboxed**
 frame un-sanitized is XSS → OpenRouter-key theft (#616,
 `engineering/decisions/2026-06-29-component-transformer-threat-model.md`). Fix:
@@ -104,7 +104,7 @@ are clean, and the e2e stays green unless the cell lets the service worker run.
 **Cause.** The service worker (`public/sw.js`) controls a page only from the navigation after it
 activates, and a `srcdoc` preview inherits the page's policy. Gecko matches that inherited `'self'`
 wrongly for a subresource the worker answers, so the frame's own runtime, agents file and fonts are
-refused (measured 2026-11-19: 5 refusals on a component page after one earlier page, 0 with the
+refused (measured 2026-11-19: 5 refusals on a layout page after one earlier page, 0 with the
 worker blocked, 0 with the origin named).
 
 **Fix.** Name the site's origins beside `'self'` in every directive that has it: `csp.mjs`
@@ -131,12 +131,12 @@ leaves the other half open:
 ```
 
 A `<style>` element's content is HTML **RAWTEXT**, which ends at the first `</style`
-and knows nothing about CSS comments or strings. So a `</style>` carried in theme or
+and knows nothing about CSS comments or strings. So a `</style>` carried in palette or
 author CSS — sitting inside a perfectly well-formed CSS comment, even — ends the
 element, and everything after it is parsed as **markup** in the live, same-origin,
 un-sandboxed frame. Measured in Chromium 131: `</style>` alone runs script; closing
 the CSS comment with `*/` alone does not. The input is untrusted by construction: a
-Studio theme's `description` rides in that sheet's comment header and is
+Studio palette's `description` rides in that sheet's comment header and is
 model-populated (Foundry seeds it from the reply).
 
 **Fix:** pass the stylesheet text through `sanitizeStyleText`
@@ -151,11 +151,11 @@ owe nothing here. See
 
 - **Symptom:** `docs-build` (and the Cloudflare `preview` job) go red on
   `npm run showcase:check` — before Astro even starts — naming one or two
-  component·mood pairs. Nothing about the docs site was touched in the PR.
+  layout·mood pairs. Nothing about the docs site was touched in the PR.
 - **Cause:** The landing showcase strip is rasterized from the **committed
-  component gallery PDFs** (`lib/layouts/<bucket>/<name>/<name>.gallery.<mood>.pdf`),
+  layout gallery PDFs** (`lib/layouts/<bucket>/<name>/<name>.gallery.<mood>.pdf`),
   and `docs/scripts/showcase-sources.json` records each source PDF's sha256 at
-  generation time. Re-blessing a gallery golden — which any engine or theme change
+  generation time. Re-blessing a gallery golden — which any engine or palette change
   that legitimately moves pixels has to do — changes that sha, so the WebPs are by
   definition cut from a PDF that no longer exists. The gate is doing its job
   (#794: the set drifted silently for a week and shipped a stale render).
@@ -187,7 +187,7 @@ owe nothing here. See
 - **Fix:** Consume the cores through a committed esbuild bundle —
   `tools/build-authoring-core.js` → `docs/src/playground/authoring-core.generated.js`
   (one in-root ESM module, real named exports `{ lintCore, reviewCore,
-  scorecard }`) — exactly as the Theme Studio (`theme-core.generated.js`) and
+  scorecard }`) — exactly as the Palette Studio (`theme-core.generated.js`) and
   Layout Studio (`layout-core.generated.js`) already do. Importers switch to
   `import { … } from './authoring-core.generated.js'`. A lefthook
   `authoring-core-bundle-freshness` gate (glob on the three sources +
@@ -220,9 +220,9 @@ owe nothing here. See
 ## Every Foundry preview is EMPTY in `astro dev` only (StrictMode disposes the renderer, and the sentinel hides it)
 
 - **Symptom:** In `astro dev`, the Studio's Foundry view shows an empty box where
-  every live preview should be — `LIVE PREVIEW — your component, rendered` on the
-  Component tab, and the `Theme specimen` / `Chart specimen` / `Diagram specimen`
-  figures on the Theme tab. The `<figure>` is present and correctly sized (620x349)
+  every live preview should be — `LIVE PREVIEW — your layout, rendered` on the
+  Layout tab, and the `Theme specimen` / `Chart specimen` / `Diagram specimen`
+  figures on the Palette tab. The `<figure>` is present and correctly sized (620x349)
   but has **zero children**. There is no error card, no console error, no failed
   request, and no unhandled rejection — it looks like a dead surface, not a broken
   one. The Craft view's own `Live deck preview` renders fine in the same session,
@@ -258,16 +258,16 @@ owe nothing here. See
   a dev-only break reads as shipped, and a dev-only pass would too. **Drive
   `docs/dist`** (`cd docs && npm run build && npx astro preview --port 4322`).
 - **Fixed 2026-09-27** (`followups.d/2391-p2`, which found the same trap under the pooled
-  preset and Reshape pickers). The unmount cleanup already nulled `engineRef`; the missing half
+  theme and Reshape pickers). The unmount cleanup already nulled `engineRef`; the missing half
   was a rebuild, because the render body that builds the renderer does not re-run between the
   StrictMode cleanup and the effect re-run. `runRenderRef` now rebuilds it from the first
   render's arguments (`makeEngineRef`) when it is null and the host is mounted. Measured on
   `astro dev`: Foundry's three specimen figures went from 0 children each to 1, and the
-  preset picker from 1 iframe to 5. `DeckPreview.test.tsx` pins it under `<StrictMode>`.
+  theme picker from 1 iframe to 5. `DeckPreview.test.tsx` pins it under `<StrictMode>`.
   `preview-pool.tsx` had a second copy of the trap in its own `alive` ref, fixed the same day.
   The verification advice above still stands: a dev-only pass is not a shipped pass.
 - **Unrelated, despite arriving together:** the `/playground/v/<hash>/themes/fab-<id>.css`
-  **404**. A theme authored in the browser cannot exist under a build-time staged
+  **404**. A palette authored in the browser cannot exist under a build-time staged
   asset path. It is present on the built site too, where the preview renders
   correctly, so it neither causes nor worsens this.
 

@@ -8,7 +8,7 @@ import { SLIDE_DIAGRAM, THEME_PAIRS } from '../../../../components/craft/samples
 
 A pie chart needs one color per slice. A flowchart needs one per stage. A
 timeline needs one per period. Lattice calls these **categorical colors**,
-and a theme supplies twelve of them.
+and a palette supplies twelve of them.
 
 They are the hardest colors in a palette, because each one has to do three
 jobs at once.
@@ -73,7 +73,7 @@ too**:
 Set `--on-cat-pale` to a fixed dark color and it works beautifully in light
 mode, then paints dark text on a dark jewel fill the moment someone opens
 the deck in dark mode. That is the single most common mistake in a new
-theme, and the build refuses it.
+palette, and the build refuses it.
 
 <CraftLab
 	label="The categorical cycle, both canvases"
@@ -87,7 +87,7 @@ theme, and the build refuses it.
 />
 
 Notice that the flowchart carries no styling instructions at all. The
-author wrote the shape; the theme supplied every color. A roadmap or a
+author wrote the shape; the palette supplied every color. A roadmap or a
 kanban board on the same deck reads the same twelve slots — same cycle,
 different shape.
 
@@ -109,7 +109,7 @@ limit of perception, not of the palette, and no amount of care in choosing
 the colors gets around it. If you genuinely have more than six categories,
 the answer is not a thirteenth color. It is either fewer categories or a
 palette that separates by **pattern** instead of hue: `onyx`, `concrete`
-and the `a11y-*` family fill each category with a texture, and a theme opts
+and the `a11y-*` family fill each category with a texture, and a palette opts
 in by declaring twelve `--cat-N-texture` tokens.
 
 ## The shortcut you should take
@@ -127,4 +127,4 @@ npm run build:check              # the three-layer gate
 ## Next
 
 You have all the pieces. Now go and finish the file:
-[Ship your theme](/craft/themes/checklist/).
+[Ship your palette](/craft/themes/checklist/).

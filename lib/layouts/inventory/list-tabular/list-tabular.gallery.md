@@ -291,7 +291,7 @@ Hairline-ruled ledger of items — name on the left, body on the right.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `glossary` — term/definition pairs with auto-derived range pill
 - `cards-stack` — two or three richer items, not a ledger

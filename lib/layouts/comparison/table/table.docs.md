@@ -1,6 +1,6 @@
 # table
 
-> The table component — a GFM pipe table with a row capacity, autosplit, and the portrait card reshape.
+> The table layout — a GFM pipe table with a row capacity, autosplit, and the portrait card reshape.
 
 **Purpose** comparison · **Frame** ledger · **Content** prose
 
@@ -32,7 +32,7 @@ Use when the table IS the slide. A plain markdown table on any slide already get
 
 ## When to use
 
-- **The table IS the slide.** A plain markdown table on any slide already gets the house treatment — same type, rails, hairlines and zebra. Reach for `table` when the rows need what only a component can declare: a capacity budget, autosplit, the portrait card reshape, and the `row`/`col`/`cell` focus axes.
+- **The table IS the slide.** A plain markdown table on any slide already gets the house treatment — same type, rails, hairlines and zebra. Reach for `table` when the rows need what only a layout can declare: a capacity budget, autosplit, the portrait card reshape, and the `row`/`col`/`cell` focus axes.
 - **Three or more columns, or four or more rows.** `compare-prose` maxes out at two options with prose bodies. A table scales past that, as long as the cells stay short.
 - **Cells are short phrases.** Each cell is a value, a phrase, or a state marker — not a paragraph. If the cells need sentences, use `verdict-grid` or `cards-stack`.
 - **Stable column meaning.** Every row reads the same way across columns. Mixing column meanings row-to-row breaks the table's scannability.
@@ -41,7 +41,7 @@ Use when the table IS the slide. A plain markdown table on any slide already get
 
 - **Cells full of prose.** Long sentences in a cell wrap awkwardly and force the column wider. Move to `verdict-grid` for criteria with body text, or `cards-stack` for full prose rows.
 - **More than 6 rows.** Past 6 rows the table crowds the slide. Split across two slides or summarize the rows that don't differentiate.
-- **A table that only supports the prose around it.** Then it does not need this class at all — write the pipe table on a `content` or un-classed slide and the universal treatment styles it. The component is for a table that owns the slide.
+- **A table that only supports the prose around it.** Then it does not need this class at all — write the pipe table on a `content` or un-classed slide and the universal treatment styles it. The layout is for a table that owns the slide.
 - **Reaching for it when a specialist fits better.** Mostly pass/fail badges is `obligation-matrix` or `verdict-grid`; term/definition pairs are `glossary`; a dated plan is `roadmap`.
 
 ## Authoring
@@ -81,9 +81,9 @@ Use when the table IS the slide. A plain markdown table on any slide already get
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`compare-prose`](../../comparison/compare-prose/compare-prose.docs.md) — exactly two options with prose bodies
 - [`verdict-grid`](../../comparison/verdict-grid/verdict-grid.docs.md) — options scored against criteria with pass/partial/fail badges

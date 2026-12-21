@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { classifyPath, NON_RENDER, matrixScope } = require('../../../lib/conformance/changed-paths');
 const { selectGalleries } = require('../../../tools/player-contrast-select');
 
-test('classifyPath: one answer for a component file, a theme, prose, a shared sheet and the rest', () => {
+test('classifyPath: one answer for a layout file, a theme, prose, a shared sheet and the rest', () => {
 	assert.deepEqual(classifyPath('lib/layouts/inventory/actors/actors.styles.css'), { kind: 'component', name: 'actors' });
 	assert.deepEqual(classifyPath('lib/layouts/inventory/actors/actors.gallery.md'), { kind: 'component', name: 'actors' });
 	assert.deepEqual(classifyPath('lib/layouts/actors/actors.manifest.json'), { kind: 'component', name: 'actors' }, 'flat layout');
@@ -29,7 +29,7 @@ test('matrixScope: how deep the after-merge matrix runs (check-the-seam §6 C3)'
 	assert.deepEqual(
 		matrixScope(['lib/layouts/inventory/actors/actors.styles.css', 'lib/plugins/chart-family/kinds/journey/journey.styles.css', 'lib/layouts/inventory/actors/actors.docs.md'], refs),
 		{ scope: 'local', components: ['actors', 'journey'] },
-		'component folders run those components, sorted; their prose is ignored',
+		'component folders run those layouts, sorted; their prose is ignored',
 	);
 	for (const p of ['lib/core/resolve-align.js', 'lattice.js', 'tools/build-css.js', 'palettes/indaco/indaco.css', 'palettes/a11y-base/a11y-base.css',
 		'tools/conformance-render.js', 'tools/lib/matrix-settings.js', 'tools/lib/modifier-probe.js', 'test/conformance/matrix-pages.json',
@@ -43,11 +43,11 @@ test('matrixScope: how deep the after-merge matrix runs (check-the-seam §6 C3)'
 	}
 });
 
-test('matrix-scope: a local diff keeps only catalog components; none left means none', () => {
+test('matrix-scope: a local diff keeps only catalog layouts; none left means none', () => {
 	const { scopeFor } = require('../../../tools/matrix-scope');
 	const known = new Set(['actors']);
 	assert.deepEqual(scopeFor(['lib/layouts/inventory/actors/actors.styles.css', 'lib/layouts/inventory/gone/gone.styles.css'], known), { scope: 'local', components: ['actors'] });
-	assert.deepEqual(scopeFor(['lib/layouts/inventory/gone/gone.styles.css'], known), { scope: 'none', components: [] }, 'a deleted component has no cell');
+	assert.deepEqual(scopeFor(['lib/layouts/inventory/gone/gone.styles.css'], known), { scope: 'none', components: [] }, 'a deleted layout has no cell');
 	assert.deepEqual(scopeFor(['tools/matrix-scope.js'], known), { scope: 'shared', components: [] }, 'the scope CLI is the matrix\'s own file');
 });
 

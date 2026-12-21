@@ -36,14 +36,14 @@ what changed.
 
 ## Architecture decision — persistent iframe, not shadow DOM
 
-The preview lives in an **iframe** for CSS/JS isolation (the deck theme CSS uses
+The preview lives in an **iframe** for CSS/JS isolation (the deck palette CSS uses
 global selectors that would collide with the Starlight docs page). The question
 was whether to virtualize *inside* the iframe or move slides into **shadow DOM**.
 
 **Keystone finding (`lib/runtime/index.js:978`):** the runtime registers
 `new MutationObserver(scheduleRun).observe(document.body, {subtree,childList})`
 and re-applies *every* transform — global (badges, slot-labels) and
-component-scoped (charts, split-panels, state-chart) alike — to any `<section>`
+layout-scoped (charts, split-panels, state-chart) alike — to any `<section>`
 inserted into its document, **idempotently** (each skips slides it already did).
 Patch-on-insert is the runtime's native model.
 
@@ -72,7 +72,7 @@ that recommendation is withdrawn.)
 
 **Landed — incremental patch (`drawing-board.astro`, needs browser verify):**
 the persistent-iframe path. `render()` now full-writes the srcdoc only on first
-render and on palette/mode change (theme CSS + Mermaid theming bake into the
+render and on palette/mode change (palette CSS + Mermaid theming bake into the
 document); on every other edit it `patchFrame()`s — splits the freshly-rendered
 HTML into per-slide strings, replaces only the `<section>` nodes whose HTML
 changed (`replaceChild`), and re-applies FIT + sync via exposed

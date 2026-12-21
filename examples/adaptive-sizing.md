@@ -9,9 +9,9 @@ pagination: true
 
 # Adaptive by box, not by size.
 
-`Lattice · component adaptive sizing`
+`Lattice · layout adaptive sizing`
 
-The same five components, rendered on a 9:16 frame. Each reflows to the box it occupies — no size-specific variant was authored into the deck.
+The same five layouts, rendered on a 9:16 frame. Each reflows to the box it occupies — no size-specific variant was authored into the deck.
 
 ---
 
@@ -19,7 +19,7 @@ The same five components, rendered on a 9:16 frame. Each reflows to the box it o
 
 ## What "box-local" changes.
 
-- A component reads the box it sits in, not the size you selected.
+- A layout reads the box it sits in, not the size you selected.
 - Type stays anchored to the slide; only the structure reflows.
 - The trigger is the container's aspect, so a portrait deck and a narrow nested cell are handled by one rule.
 - Four families carry the structure: wide, square, tall, strip.
@@ -103,7 +103,7 @@ Both paths are viable. The difference is where we spend the next eighteen months
 
 ## How the reflow decides.
 
-1. Measure the box the component occupies, not the deck.
+1. Measure the box the layout occupies, not the deck.
 2. Pick the family from the box's aspect ratio.
 3. Keep type anchored to the slide; reflow only the structure.
 4. Shed the lowest-priority parts last, only when the box is tightest.
@@ -116,4 +116,4 @@ Both paths are viable. The difference is where we spend the next eighteen months
 
 `engineering/decisions/2026-06-18-component-adaptive-sizing.md`
 
-Nothing on these slides selected a size. The components did.
+Nothing on these slides selected a size. The layouts did.

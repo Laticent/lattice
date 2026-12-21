@@ -294,7 +294,7 @@ describe('createSceneHost — no replay on an in-place re-render (the "always pl
     const first = createSceneHost({ getFrame: () => frameOf(doc), services });
     first.rebind();
     first.destroy();
-    // a brand-new host (e.g. the component remounted) knows nothing of prior plays → plays again
+    // a brand-new host (e.g. the layout remounted) knows nothing of prior plays → plays again
     doc.body.replaceChild(funnelSection(doc), doc.body.firstChild as Node);
     const second = createSceneHost({ getFrame: () => frameOf(doc), services });
     second.rebind();

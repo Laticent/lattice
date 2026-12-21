@@ -119,7 +119,7 @@ ${OVER_STATES}
 `;
 
 // The INLINE variant of the same self-scaling chart. It renders chips instead of an
-// SVG overlay, and for the life of the component that meant it carried no
+// SVG overlay, and for the life of the layout that meant it carried no
 // model — so the layout pass never visited it and it was the ONE presentation
 // with no fit at all. Its rows sat in flow at natural height inside a figure that
 // flex-fills a fixed stage, and `.chart-body`'s clip sheared the tail: on

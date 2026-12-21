@@ -71,7 +71,7 @@ describe('conformance: the deck-setting MEASUREMENT can produce a failing fact',
   });
 });
 
-describe('conformance: the component MEASUREMENT can produce failing facts', () => {
+describe('conformance: the layout MEASUREMENT can produce failing facts', () => {
   // The fixtures state their facts by hand, so they prove the clauses. This builds a throwaway
   // lib/layouts tree with one of every defect and proves measure() reads each one out of files.
   const fs = require('node:fs');
@@ -100,8 +100,8 @@ describe('conformance: the component MEASUREMENT can produce failing facts', () 
   test('a variant the gallery never draws, one lint does not know, a bad axis and a bad capacity', () => {
     const b = byName.get('zz-bad');
     assert.deepEqual(b.unrenderedVariants, ['wide']);
-    // The linter's vocabulary is global, so a variant of a REAL component is never refused; what it
-    // refuses here is the unknown component name, which is why both variants come back.
+    // The linter's vocabulary is global, so a variant of a REAL layout is never refused; what it
+    // refuses here is the unknown layout name, which is why both variants come back.
     assert.deepEqual(b.lintRefusedVariants, ['tall', 'wide']);
     assert.ok(b.axisProblems.some((p) => p.includes("'huge'")));
     assert.ok(b.capacityProblems.some((p) => p.includes('above capacity.hard')) && b.capacityProblems.some((p) => p.includes('nosuch-component')));
@@ -124,7 +124,7 @@ describe('conformance: the component MEASUREMENT can produce failing facts', () 
     const css = '.a.left:hover{ } .b{ margin-left:1px; --x-left: 2px; left:0; text-align:right; border-top-left-radius:2px; padding-inline-start:1px } /* right: 9px */';
     assert.equal(contract.physicalCount(css), 4);
   });
-  test('a real component is measured as having a manifest, a sheet and drawn variants', () => {
+  test('a real layout is measured as having a manifest, a sheet and drawn variants', () => {
     const real = contract.enumerate(contract.context()).find((i) => i.name === 'cards-grid');
     assert.equal(real.hasManifest && real.hasStyles, true);
     assert.deepEqual(real.unrenderedVariants, []);

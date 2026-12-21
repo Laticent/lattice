@@ -1,6 +1,6 @@
 ---
 status: proposed
-summary: Forward-looking authoring RFC covering the component model, modifier catalogue, new layout proposals, and rollout plan
+summary: Forward-looking authoring RFC covering the layout model, modifier catalogue, new layout proposals, and rollout plan
 ---
 
 # Lattice — Authoring Enhancement Proposals
@@ -27,14 +27,14 @@ summary: Forward-looking authoring RFC covering the component model, modifier ca
 
 This document is a tour of where Lattice could go next as an authoring system. It is organised into three parts and a closing plan:
 
-1. **The component model** — the shared idea that turns layouts and modifiers into a system rather than a pile of CSS classes.
+1. **The layout model** — the shared idea that turns layouts and modifiers into a system rather than a pile of CSS classes.
 2. **Modifier catalogue** — proposed modifiers for every existing layout, plus a small set of cross-cutting ones that apply almost everywhere.
-3. **New layout proposals** — components that today's deck authors hand-roll out of `cards-grid` and `compare-prose` because nothing better exists.
+3. **New layout proposals** — layouts that today's deck authors hand-roll out of `cards-grid` and `compare-prose` because nothing better exists.
 4. **Authoring DX & rollout plan** — the small bets in tooling that compound, and the order I would ship the rest in.
 
 ---
 
-## Part 1 — The component model
+## Part 1 — The layout model
 
 ### What a Lattice layout already is
 
@@ -44,7 +44,7 @@ A Lattice layout, today, is three things at once:
 2. **A DOM transformation.** For structured layouts, `lattice-emulator.js` rewrites the contract into purpose-built HTML (`.cards-grid-inner > .card`, `.stats-row > .stat-item`). For unstructured layouts, the markdown emits its own HTML directly.
 3. **A visual contract.** CSS targets the resulting DOM and produces the rendered slide.
 
-Read together, that is a **component**: an authorial intent (`compare two paths`), a stable input shape (`two top-level list items, each with title + body`), and a stable output (`two cards, optional connector, optional below-note`). The author writes intent; the renderer guarantees the output.
+Read together, that is a **layout**: an authorial intent (`compare two paths`), a stable input shape (`two top-level list items, each with title + body`), and a stable output (`two cards, optional connector, optional below-note`). The author writes intent; the renderer guarantees the output.
 
 This is already the right model. We just have not yet exploited it.
 
@@ -72,7 +72,7 @@ Three rules separate a real modifier from a cosmetic flag:
 
 A modifier is _not_ a layout. The boundary: if the markdown contract changes, it is a layout; if only the rendering changes, it is a modifier. `list-steps` with `phase` is still steps. `list-steps` with `swot` would be a different markdown shape (four labelled quadrants), so `swot` is its own layout.
 
-### The component contract, made explicit
+### The layout contract, made explicit
 
 Every Lattice layout should publish four things:
 
@@ -84,7 +84,7 @@ Layout: list-steps
   Modifiers: phase | stage | rank | milestone | vertical | compact | …
 ```
 
-That block is what a `design/skill.md` entry, a snippet, and a linter rule all read from. Today it lives implicitly in CSS comments and prose. Making it explicit (Part 4 below) is what turns Lattice from "a theme with conventions" into "a slide component library."
+That block is what a `design/skill.md` entry, a snippet, and a linter rule all read from. Today it lives implicitly in CSS comments and prose. Making it explicit (Part 4 below) is what turns Lattice from "a palette with conventions" into "a slide layout library."
 
 ---
 
@@ -583,7 +583,7 @@ The discipline: only promote to a layout when the markdown contract genuinely ch
 
 ## Part 4 — Authoring DX & rollout plan
 
-### 4.1 The component manifest
+### 4.1 The layout manifest
 
 Every layout should be addressable from a single machine-readable source. I propose a `layouts.json` (or `components.yaml`) that declares the contract for every layout and modifier:
 
@@ -647,7 +647,7 @@ If I had to pick the order to ship this, it is roughly:
 4. **`cards-stack horizontal`** + **`cards-grid three`/`four`.** The "shape" modifiers — small surface, big payoff. — **Shipped.** All three confirmed in `templates.md` + galleries.
 5. **`mirror` everywhere.** Renames `image left` and extends to `featured`, `cards-side`, `split-panel`. — **Shipped.** `image mirror`, `split-panel mirror` confirmed in galleries; the global `mirror` cross-cutting alias was not adopted (each layout exposes `mirror` independently).
 6. **`numbered` on bookend layouts.** CSS-counter scoped per class; trivial implementation. — **Shipped.** `divider numbered` and `subtopic numbered` confirmed in galleries.
-7. **The component manifest + snippets.** Tooling. — **Open.** No `layouts.json`, no snippet pack.
+7. **The layout manifest + snippets.** Tooling. — **Open.** No `layouts.json`, no snippet pack.
 8. **The linter.** Tooling. — **Open.** No `lattice-lint` CLI.
 9. **First wave of new layouts: `matrix-2x2`, `decision`, `before-after`, `principles`.** The four with clearest authoring demand from real decks. — **Shipped (4/4).** All four landed; see §3.1/§3.2/§3.5/§3.6 above.
 10. **Second wave: `roadmap`, `kpi`, `agenda`, `actors`, `tldr`.** Higher complexity, narrower fit. — **Shipped (5/5).** All five landed; `roadmap` and `kpi` got dedicated redesign notes for their modifier sets.
@@ -658,7 +658,7 @@ If I had to pick the order to ship this, it is roughly:
 
 - **Per-slide custom CSS.** Lattice's whole point is that authoring lives in markdown. The moment authors reach for a `<style>` block, the system has failed.
 - **JavaScript-driven layouts.** The post-processor stays a build-time transformation. Runtime JS is reserved for things that genuinely need it (Mermaid).
-- **Theming knobs as modifiers.** `dark` is an emphasis tier, not a theme choice. Multi-theme support stays at the palette layer (`palettes/<name>.css`); modifiers do not pretend to be palettes.
+- **Theming knobs as modifiers.** `dark` is an emphasis tier, not a palette choice. Multi-palette support stays at the palette layer (`palettes/<name>.css`); modifiers do not pretend to be palettes.
 - **Modifier inheritance / cascading rules.** A modifier either applies to a layout or it does not. No silent cascading. If a modifier should work on a parent class of layouts, declare it on each one explicitly. The manifest enforces this.
 
 ---
@@ -703,7 +703,7 @@ Legend: ● = primary use, ○ = legitimate but secondary, ✕ = deliberately un
 
 ## Closing thought
 
-Lattice today is a careful set of layouts. The proposal here is to make it a careful set of **components**: each layout publishes its intent, its markdown contract, and its modifiers; the renderer guarantees the visual contract; the tooling (snippets, linter, gallery) makes the system discoverable. Authors stop choosing between cosmetic flags and stop pasting comment directives from memory. They write what they mean — `<!-- _class: list-steps phase -->` — and the system does the rest.
+Lattice today is a careful set of layouts. The proposal here is to make it a careful set of **layouts**: each layout publishes its intent, its markdown contract, and its modifiers; the renderer guarantees the visual contract; the tooling (snippets, linter, gallery) makes the system discoverable. Authors stop choosing between cosmetic flags and stop pasting comment directives from memory. They write what they mean — `<!-- _class: list-steps phase -->` — and the system does the rest.
 
 Everything in this document is reversible. Nothing changes the rendering of an existing deck. The work compounds: each modifier added gets one slide of validation in the gallery; each new layout shipped earns its keep on the next deck written; each tool (manifest → snippets → linter) makes the next addition cheaper than the last.
 

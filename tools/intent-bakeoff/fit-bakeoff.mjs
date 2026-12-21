@@ -2,7 +2,7 @@
 //
 // Unlike bakeoff.mjs — which asks "can you find the component" — this asks the
 // question #1440 actually poses: given a described task, does the right
-// component come FIRST, and does the wrong one stay behind? The second half is
+// layout come FIRST, and does the wrong one stay behind? The second half is
 // the precision test, and it is why this file exists separately.
 //
 // Usage: npm run intent:fit            (test split)

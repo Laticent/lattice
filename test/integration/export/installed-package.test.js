@@ -21,7 +21,7 @@
  * the network and ~250 downloads, which this tier should not pay per PR.
  *
  * The deck carries a `columns ratio-50-50` slide on purpose: the modifier is what sends the CLI
- * through the deck linter and the component loader (followup 2779-p3).
+ * through the deck linter and the layout loader (followup 2779-p3).
  *
  * Slow tier: two `npm pack` listings and two CLI renders. See engineering/pipeline.md.
  */
@@ -110,8 +110,8 @@ describe('export: an installed @laticent/lattice renders with only what it decla
       '## Revenue grew\n\n- EMEA leads\n- APAC holds',
       '## A formula\n\n$$ \\sigma(x) = \\frac{1}{1 + e^{-x}} $$',
       '## A diagram\n\n```mermaid\nflowchart LR\n  A --> B\n```',
-      // A pane slide with a split modifier. `ratio-50-50` is not a component or reserved name, so
-      // the CLI runs the deck linter to check it, which loads every component manifest. The
+      // A pane slide with a split modifier. `ratio-50-50` is not a layout or reserved name, so
+      // the CLI runs the deck linter to check it, which loads every layout manifest. The
       // bundled loader once walked `dist/` for them, read `dist/styles/manifest.json` as one and
       // threw (followup 2779-p3); a deck of plain classes never reached that code.
       '<!-- @meta{layout=columns, class=ratio-50-50} -->\n\n## Two panes\n\n<!-- @meta{pane=content} -->\n\n- Left pane\n\n<!-- @meta{pane=content} -->\n\n- Right pane',
@@ -175,7 +175,7 @@ describe('export: an installed @laticent/lattice renders with only what it decla
 
   // The themes guide's Node recipe ("Using a palette in a web app"), run on the tarball: register the engine and
   // the theme files, render a dark slide. Registering the token-only `palettes/<name>.css` instead composed 11 KB with
-  // no component CSS and no error (the #3806 checker's finding), so this asserts the engine CSS is in the output.
+  // no layout CSS and no error (the #3806 checker's finding), so this asserts the engine CSS is in the output.
   test("the themes guide's addThemes recipe renders with the engine's CSS", { timeout: TIMEOUT }, () => {
     const r = spawnSync(process.execPath, ['--input-type=module', '-e', [
       "import fs from 'node:fs';",
@@ -303,7 +303,7 @@ describe('export: an installed @laticent/lattice renders with only what it decla
   test('the CLI renders a PDF with math, a Mermaid diagram and a pane slide', { timeout: TIMEOUT }, () => {
     const r = render('deck.pdf');
     assert.equal(r.status, 0, `the installed CLI failed:\n${r.stderr}`);
-    assert.doesNotMatch(r.stderr, /Invalid manifest/, 'the installed CLI misread the component catalog');
+    assert.doesNotMatch(r.stderr, /Invalid manifest/, 'the installed CLI misread the layout catalog');
     assert.equal(fs.readFileSync(path.join(dir, 'deck.pdf')).subarray(0, 5).toString(), '%PDF-');
   });
 

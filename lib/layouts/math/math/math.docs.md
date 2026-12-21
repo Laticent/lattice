@@ -88,7 +88,7 @@ $$ y = f(x) $$
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `feature` — feature
 
@@ -271,9 +271,9 @@ $$
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`code`](../../code/code/code.docs.md) — the implementation, not the equation, is the argument
 - [`diagram`](../../diagram/diagram/diagram.docs.md) — the structure of the model, not its closed form

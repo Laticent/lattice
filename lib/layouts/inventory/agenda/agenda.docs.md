@@ -80,7 +80,7 @@ Use as the second slide of any multi-section deck. Numbers are generated; author
 └─────────────────────────────────────────┘
 ```
 
-## Variants (component-specific)
+## Variants (layout-specific)
 
 ### `progress-1` — progress-1
 
@@ -218,9 +218,9 @@ Done gets a tick, current an arrow.
 
 ## Universal modifiers
 
-Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this component's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
+Universal modifiers (`dark`, `compact`, `accent`, state markers, treatments) compose onto this layout's class. Every one, by group, is in [the base modifier reference](../../../base/base.modifiers.docs.md), generated from `lib/base/base.manifest.json`.
 
-## Related components
+## Related layouts
 
 - [`divider`](../../anchor/divider/divider.docs.md) — marking a section boundary without restating the menu
 - [`list`](../../inventory/list/list.docs.md) — single-line takeaways — the `takeaway` variant

@@ -11,7 +11,7 @@ header: "Lattice · table"
 
 `Comparison · Ledger · Prose`
 
-The table component — a GFM pipe table with a row capacity, autosplit, and the portrait card reshape.
+The table layout — a GFM pipe table with a row capacity, autosplit, and the portrait card reshape.
 
 ---
 
@@ -102,7 +102,7 @@ The table component — a GFM pipe table with a row capacity, autosplit, and the
 ## When NOT to reach for table.
 
 - A table that only supports the prose around it
-  - Then it does not need this class at all — write the pipe table on a `content` or un-classed slide and the universal treatment styles it. The component is for a table that owns the slide.
+  - Then it does not need this class at all — write the pipe table on a `content` or un-classed slide and the universal treatment styles it. The layout is for a table that owns the slide.
 - Reaching for it when a specialist fits better
   - Mostly pass/fail badges is `obligation-matrix` or `verdict-grid`; term/definition pairs are `glossary`; a dated plan is `roadmap`.
 
@@ -112,7 +112,7 @@ The table component — a GFM pipe table with a row capacity, autosplit, and the
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `compare-prose` — exactly two options with prose bodies
 - `verdict-grid` — options scored against criteria with pass/partial/fail badges

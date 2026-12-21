@@ -8,7 +8,7 @@ describe('contentSources', () => {
 	it('maps each kind of page to its main-content source', () => {
 		expect(contentSources('/', REPO)).toEqual(['docs/src/pages/index.astro']);
 		expect(contentSources('/features/', REPO)).toEqual(['docs/src/pages/features.astro']);
-		// The index renders the whole catalog, so every component is its content.
+		// The index renders the whole catalog, so every layout is its content.
 		expect(contentSources('/layouts/', REPO)).toEqual(['docs/src/pages/layouts/index.astro', 'lib/layouts', 'lib/plugins/chart-family/kinds']);
 		expect(contentSources('/layouts/statement/quote/', REPO)).toEqual(['lib/layouts/statement/quote']);
 		expect(contentSources('/layouts/chart/bar/', REPO)).toEqual(['lib/plugins/chart-family/kinds/bar']);

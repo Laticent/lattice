@@ -14,11 +14,11 @@ companion:
 > **Update (2026-06-16) — activation model superseded (the encoding itself stands).**
 > The redundant-encoding mechanism below — textures / status glyphs / line-styles —
 > is exactly what shipped and is unchanged. What changed is *activation*: the
-> `a11y-*` palettes are now plain, **mode-invariant, first-class themes** (`theme:
-> a11y-deuteranopia`), not an `accessibility:` axis that overrode the theme. So the
+> `a11y-*` palettes are now plain, **mode-invariant, first-class palettes** (`theme:
+> a11y-deuteranopia`), not an `accessibility:` axis that overrode the palette. So the
 > `data-a11y` scoping, the `accessibility:` / `LATTICE_ACCESSIBILITY` activation, and
 > `resolve-accessibility.js` described in the body are **removed** — the texture
-> `<defs>` simply emit on every render and each a11y theme references them via the
+> `<defs>` simply emit on every render and each a11y palette references them via the
 > shared `palettes/a11y-base.css`. See the parent ADR's top-of-file update note.
 
 **Symptom / finding.** The parent decision (`2026-06-16-colour-blindness-accessibility.md`)
@@ -72,14 +72,14 @@ four** types — the three dichromacies (colour + texture) and achromatopsia
 
 ## Mechanism
 
-**The accessible themes are fully self-contained — nothing accessibility-specific
-ships in the formal `lattice.css`, and no existing theme is touched.** Each
+**The accessible palettes are fully self-contained — nothing accessibility-specific
+ships in the formal `lattice.css`, and no existing palette is touched.** Each
 `a11y-*` palette `@import`s `indaco` for the neutral base, overrides the status
 tokens, and **inlines its own glyph + texture CSS** (the rules are identical
 across the four, but inlined rather than shared via a partial — a `palettes/`
 partial would have no `@theme` name to resolve and would trip the "every palette
 is a full sheet" engine contracts). Because that CSS is part of the *palette*
-and only loads when an `a11y-*` theme is the active one, its rules apply to the
+and only loads when an `a11y-*` palette is the active one, its rules apply to the
 whole deck with no global flag — so **no CSS is scoped to a `data-a11y`
 attribute** (the texture/glyph selectors are `section .section-N` etc., gated
 only by the palette being active). The resolver
@@ -90,8 +90,8 @@ name; selecting it any way (the `accessibility:` key, the
 **Note (superseded — `data-a11y` was removed; see top banner).** An earlier cut
 stamped `data-a11y="<type>"` + `lattice-docs-a11y` and read it via a client
 resolver (`resolve-a11y-client.js`) to pick the palette. **That whole mechanism
-is gone.** The `a11y-*` palettes are now ordinary picker themes selected via the
-deck's `theme:` (mirrored to `data-palette` like every theme); there is no
+is gone.** The `a11y-*` palettes are now ordinary picker palettes selected via the
+deck's `theme:` (mirrored to `data-palette` like every palette); there is no
 `data-a11y` attribute and no client resolver.
 
 The **only** engine seam is injecting the categorical texture `<pattern>`
@@ -99,7 +99,7 @@ The **only** engine seam is injecting the categorical texture `<pattern>`
 whenever the resolved palette name matches `a11y-*`
 (`lib/core/accessibility-textures.js`).
 
-Each `a11y-*` theme inlines, applied to the active deck:
+Each `a11y-*` palette inlines, applied to the active deck:
 
 - **Semantic glyphs** — `section .chart-status[data-s="…"]::before { content }`
   (✓ / ! / ✗ / ◆ / –) on the shared status-pill vocabulary.
@@ -118,7 +118,7 @@ The texture `<defs>` reach inline Mermaid/chart SVGs via **M1** — the engine
 injects a shared colour-carrying `<pattern>` `<defs>` once when an `a11y-*`
 palette is active (the alternative, a CSS-only overlay, was rejected as fragile
 across diagram types and the two renderers). M1 is the single engine seam; every
-other part of the accommodation is CSS inside the curated themes.
+other part of the accommodation is CSS inside the curated palettes.
 
 ## Side-benefit — the encoding is medium-independent (grayscale print)
 
@@ -143,18 +143,18 @@ adequate-contrast geometry), not only at screen zoom.
 
 1. Curated CVD palettes (4 × light/dark) — tuned for what colour *does* carry:
    the semantic trio + the deep-tier categorical set + best-effort fills.
-2. Categorical texture patterns — CSS components first (tractable, high cover),
+2. Categorical texture patterns — CSS layouts first (tractable, high cover),
    then the M1 SVG-defs transform for diagrams/charts.
 3. Semantic glyphs + line-style variation.
 4. Resolver wiring (selects the `a11y-<type>` palette name; no CSS is scoped to
-   `data-a11y` — the encoding rides inside the active theme) + the `--strict` CVD
+   `data-a11y` — the encoding rides inside the active palette) + the `--strict` CVD
    gate over the palettes (now asserting the *colour* layer's semantic/deep
    distinctness, with patterns covering the categorical ceiling).
 5. Demo deck (rendered in light + dark for every type) for owner sign-off —
    export-affecting, so it STOPS for inspection per CLAUDE.md.
 6. ~~Drawing Board workspace toggle~~ — **superseded (NOT shipped):** the
    workspace toggle / `data-a11y` / `accessibility:`-key writer was removed; the
-   `a11y-*` palettes are picker themes. What DID ship from this step: the client
+   `a11y-*` palettes are picker palettes. What DID ship from this step: the client
    injects the texture `<defs>` into the preview/Present/Practice iframes on
    every render. **Runtime parity remains open**: `dist/lattice-runtime.js` (the
    published-HTML / vscode-preview sibling) does not yet inject the defs, so a11y

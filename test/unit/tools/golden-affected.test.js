@@ -4,7 +4,7 @@
  * Under the bot-blessed design a PR commits no PDFs, so golden-diff renders the goldens
  * this mapping names. A MISS here means a reviewer is never shown a visual change; an
  * over-reach only costs render time. So the cases pin the misses hardest, and the real
- * corpus is checked too: every component directory must map to a gallery that exists.
+ * corpus is checked too: every layout directory must map to a gallery that exists.
  */
 
 const { test, describe } = require('node:test');
@@ -31,7 +31,7 @@ const load = async () => {
 const run = (changed, cap) => affectedGoldens(changed, { galleries: GALLERIES, deckGoldens: DECKS, cap });
 
 describe('golden-affected — targeted changes', () => {
-  test('a component file renders its gallery and its bucket gallery', async () => {
+  test('a layout file renders its gallery and its bucket gallery', async () => {
     await load();
     const r = run(['lib/plugins/chart-family/kinds/bar/bar.styles.css']);
     assert.deepEqual(r.galleries, ['lib/layouts/chart/chart.gallery.md', 'lib/plugins/chart-family/kinds/bar/bar.gallery.md']);
@@ -181,7 +181,7 @@ describe('golden-affected — nothing to render', () => {
   }
 });
 
-test('on the real corpus, every component directory maps to its OWN gallery (not just the bucket one)', async () => {
+test('on the real corpus, every layout directory maps to its OWN gallery (not just the bucket one)', async () => {
   await load();
   const { galleryDecks } = await import('../../../tools/lib/golden-render.mjs');
   const galleries = galleryDecks(ROOT).map((g) => path.relative(ROOT, g));

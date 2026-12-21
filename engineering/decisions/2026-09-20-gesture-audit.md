@@ -4,13 +4,13 @@ summary: >
   The Guide points at slides by searching the live DOM for the sentence it hears. Narration
   GENERATES that sentence — composing it across elements and spelling numbers as words — so for
   a large class of slides there is no element that holds it, and the cue hides. Measured on the
-  whole corpus with per-component attribution added for this pass: 88.9% of 10,551 cues resolve,
+  whole corpus with per-layout attribution added for this pass: 88.9% of 10,551 cues resolve,
   and the 11.1% that do not are not spread evenly. `funnel` resolves 15.8%, `matrix-grid` 30.4%,
   `journey` 52.2%, `diagram` 61.0% — and `diagram` alone accounts for 333 dark cues. Eighteen of
-  the 70 components never once get a HANDLE: every cue they resolve lands on the element's own
+  the 70 layouts never once get a HANDLE: every cue they resolve lands on the element's own
   words, so round three's whole "name the handle, not the container" model never fires. The
   cause is one seam, not many: `chart-narration.js` and `prose-projection.mjs` compose speech,
-  `present-guide.ts` matches display text, and the two have no contract. Component manifests
+  `present-guide.ts` matches display text, and the two have no contract. Layout manifests
   carry 220 slot selectors that nothing in the gesture path reads — and 25% of them do not survive
   the transform anyway, so the obvious fix was measured as a no-op before it was built. What the
   rendered DOM already declares does work: matching a cue against a mark's own `data-label` /
@@ -33,8 +33,8 @@ companion:
 **Date** 2026-09-20 · **Status** AUDIT + one fix, measured. The fork was put to the maintainer,
 and measuring the chosen route before building it changed what got built (§7).
 
-The ask was an audit of gestures — whether every component can present itself well, whether
-Vetrina is where it needs to be, whether component manifests feed the gesture system, and
+The ask was an audit of gestures — whether every layout can present itself well, whether
+Vetrina is where it needs to be, whether layout manifests feed the gesture system, and
 what a reported visual defect was. §1 answers the defect report, because it is the shortest
 answer and it reframes everything after it. §2 is the measurement. §3 is the mechanism. §4 is
 the manifest question. §5 is Vetrina. §6 is what landed. §7 is the fork, and why the route that
@@ -93,12 +93,12 @@ gestures 7823 · rests 1553 (16.6% of resolved) · hides 1175
 handle:  body 50.9% · phrase 34.6% · marker 7.3% · header 7.2%
 ```
 
-**The sweep reported per DECK and never per COMPONENT**, so it structurally could not answer
-"can each component present itself" — a deck mixes components, and one at 90% hides another at
-0%. Per-component attribution was added for this pass (`05a481b`) and is measurement-neutral:
+**The sweep reported per DECK and never per LAYOUT**, so it structurally could not answer
+"can each layout present itself" — a deck mixes layouts, and one at 90% hides another at
+0%. Per-layout attribution was added for this pass (`05a481b`) and is measurement-neutral:
 the same 9,376 / 1,175 before and after. What it shows:
 
-| component | cues | resolved | handle mix |
+| layout | cues | resolved | handle mix |
 |---|---|---|---|
 | `funnel` | 101 | **15.8%** | body 100% |
 | `matrix-grid` | 46 | **30.4%** | body 100% |
@@ -116,14 +116,14 @@ Ranked by **dark cues** rather than rate — where the silence actually is — t
 
 Two things the table says that the corpus rate hides:
 
-- **Eighteen of the 70 components never get a handle at all** — every cue they resolve lands
+- **Eighteen of the 70 layouts never get a handle at all** — every cue they resolve lands
   on the element's own words. Nine carry enough cues to rank: `funnel`, `matrix-grid`,
   `team-profile`, `logo-wall`, `state-chart`, `progress`, `map`, `timeline-list`, `kanban`.
   The other nine (`stacked-bar`, `bar`, `bullet`, `heatmap`, `line`, `slope`, `wifi`,
   `contact`, `video`) sit under the 12-cue ranking floor and are counted, not ranked. Round
   three's entire model (name the marker, the header, the phrase) never fires for any of them,
   so they get the round-two behavior the semantics record was written to retire.
-- **The corpus covers everything.** 0 of 70 components are never cued, so no row above is a
+- **The corpus covers everything.** 0 of 70 layouts are never cued, so no row above is a
   sampling artifact.
 
 For contrast, `policy-recommendation`, `redline`, `decision`, `cards-stack`, `gantt`, `cycle`
@@ -136,8 +136,8 @@ on a specific shape of slide.
 
 The first hypothesis — "chart labels live in SVG, and `BLOCK_SELECTOR` has no `text`/`tspan`"
 — is true and is **not** the main cause. It was tested directly: of the 284 unmatchable cues in
-the six worst components, **zero** are findable in SVG `<text>`/`<tspan>` and zero in `data-`
-attributes, so widening the selector to SVG text would recover none of them. Two SVG components
+the six worst layouts, **zero** are findable in SVG `<text>`/`<tspan>` and zero in `data-`
+attributes, so widening the selector to SVG text would recover none of them. Two SVG layouts
 corroborate it from the other side — `map` and `piechart` resolve 100% and 97%. What the misses
 actually say, read off the corpus:
 
@@ -167,7 +167,7 @@ instruments; the 85 is not decomposed here.)
 (`Ada Okafor, Executive Sponsor`), and 63.1% of the cues it does resolve are **partial
 answers** — it gave up and handed back the element holding the longest part.
 
-**This is one seam, not a pile of component bugs.** Two subsystems produce and consume the same
+**This is one seam, not a pile of layout bugs.** Two subsystems produce and consume the same
 sentence and have no contract between them. `present-guide.ts:26-50` argues — correctly — that
 the projection cannot hand over a per-sentence NODE: sentences do not exist until `buildTrack`
 segments the string, threading identity would change a shared kernel contract for a
@@ -179,32 +179,32 @@ survives all four string-only boundaries and survives whatever the runtime did t
 
 ## 4. Manifests: the hints exist, and nothing reads them
 
-**All 70 components declare a `slots` map — 220 slots, every one carrying a real CSS
+**All 70 layouts declare a `slots` map — 220 slots, every one carrying a real CSS
 selector** (`title → h2`, `cards → ul > li`, `options → ul > li`, `verdict → blockquote`).
 **All 70 declare `adapt.priority`**, an explicit importance order over those slots — what leads
 and what sheds first. Nothing that RENDERS reads it: the only consumers are two checkers
 (`checkSolverIntentDeclared` and an adapt-contract test) plus republication into
-`dist/docs/layouts.json`. 22 chart components declare
+`dist/docs/layouts.json`. 22 chart layouts declare
 87 `kernel.marks[].class` entries naming the exact class their transform writes, and the funnel
 additionally emits `data-label="Visitors" data-value="12,000"` on every band.
 
 `present-guide.ts` imports two modules — `@/lib/vetrina` and `@/playground/frame-geom.js`. It
-reads **no** manifest field, and does not know which component it is pointing at. Its handles
+reads **no** manifest field, and does not know which layout it is pointing at. Its handles
 are rediscovered by heuristic: `markerBox` reverse-engineers a `::marker` from computed styles,
 `headerRange` takes "everything before the first nested block", `BLOCK_SELECTOR` is one
-hardcoded element list for all 70 components.
+hardcoded element list for all 70 layouts.
 
 The refusal was deliberate — round three chose it, on the grounds that *"a `querySelector` per
-component would be Guide learning the component catalog by heart."* That is a fair objection to
+layout would be Guide learning the layout catalog by heart."* That is a fair objection to
 Guide holding the catalog. It is a weaker objection to Guide *reading* a generated one, and the
 repo already does exactly that elsewhere: `tools/build-axis-dom-catalog.js` projects manifest
 `density.domSelector` into `lib/runtime/axis-dom-catalog.generated.js`, which the runtime uses
-to find a component's collection elements in the live DOM for the Fix-Me overlay. The pattern
+to find a layout's collection elements in the live DOM for the Fix-Me overlay. The pattern
 is built, shipped and proven.
 
 Worth separating from this: **manifests would not fix the funnel.** No selector helps when the
 spoken number is not on the slide. Manifests are a fix for the *handle* failure (the nine
-components at `body 100%`), not for the *match* failure.
+layouts at `body 100%`), not for the *match* failure.
 
 ---
 
@@ -249,9 +249,9 @@ where the semantics record says 74; `dist/docs/layouts.pick.md` says "read the 6
   only bites when the throw is CAUGHT inside `act()`, which is what a real host does; letting
   it escape makes React discard the pending update and the defect hides. Verified red against
   the unfixed build.
-- **`sweep(guide)`** — per-component attribution, misses included. This is the instrument the
+- **`sweep(guide)`** — per-layout attribution, misses included. This is the instrument the
   audit needed and it stays in the tree, so §2's table is re-derivable rather than a snapshot.
-- **`site(vetrina)`** — the showcase now carries live theme controls, a timestamped beat log,
+- **`site(vetrina)`** — the showcase now carries live palette controls, a timestamped beat log,
   and the `Step[]` the recorder compiles to, plus a beat playing all four deictic strokes.
   Verified on the real page at 1440/820/390, and pinned by `docs/e2e/vetrina-showcase.spec.ts`
   (verified able to fail: removing the `tap` gesture turns the ink arm red). All four strokes
@@ -269,13 +269,13 @@ B as written would have been a near-no-op** — which is the part of this sectio
 
 **Why B failed as specified.** B was "project manifest `slots` into a generated catalog and let
 `anchorFor` consult it". `slots` is an **authoring** contract, not a rendered one: it describes the
-Markdown an author writes, and a component with a transform emits something else entirely. Measured
+Markdown an author writes, and a layout with a transform emits something else entirely. Measured
 over the rendered corpus with a throwaway probe — **not re-derivable from the tree, so read it as a
 measurement taken once rather than a number this repo can reproduce on demand**: **55 of 220
-slot x component pairs (25%) never match the rendered DOM**,
-and they are exactly the content slots of the transformed components — `funnel.stages`,
+slot x layout pairs (25%) never match the rendered DOM**,
+and they are exactly the content slots of the transformed layouts — `funnel.stages`,
 `journey.sections`, `kanban.lanes`, `progress.rows`, `timeline-list.events`, every chart's data
-slot. For the 18 components that never get a handle, **the slot carrying the content is dead in
+slot. For the 18 layouts that never get a handle, **the slot carrying the content is dead in
 roughly 15 of 18**. A catalog built from `slots` would have passed every gate and moved nothing.
 
 `team-profile` is the shape of it. The manifest declares `role` as `ul > li > ul > li > code`; the
@@ -292,10 +292,10 @@ marks carry their own meaning:
 <polygon class="funnel-band" data-mark="0" data-label="Visitors" data-value="12,000">
 ```
 
-Across the corpus, **12** components render marks carrying `data-label`, 1,519 of them — `map` 768,
+Across the corpus, **12** layouts render marks carrying `data-label`, 1,519 of them — `map` 768,
 `heatmap` 223, `state-chart` 159, `quadrant` 123, `gantt` 75, `funnel` 74, `stacked-bar` 33. (An
-earlier draft said 41 components and `heatmap` 105, from a count that split a section's class list
-without intersecting it against the catalog, so every modifier was counted as a component. The
+earlier draft said 41 layouts and `heatmap` 105, from a count that split a section's class list
+without intersecting it against the catalog, so every modifier was counted as a layout. The
 figures here attribute by section the way the sweep does. **1,272 of the 1,519 carry a
 `data-value` and 247 do not**, which is the 16% the matcher's second guard cannot reach.)
 
@@ -319,7 +319,7 @@ to nothing rather than to a guess.
 | `funnel` | 16/101 (15.8%) | **90/101 (89.1%)** |
 | `state-chart` | 260/293 (88.7%) | **272/293 (92.8%)** |
 | `funnel` vocabulary | `underline` x16 | `underline` x16 · **`circle` x74** |
-| components that LOST a resolution | — | **none** |
+| layouts that LOST a resolution | — | **none** |
 
 **THE FIRST VERSION OF THIS TABLE WAS WRONG, and how is the more useful half.** It reported
 `heatmap` 25% -> 100% and a corpus gain of +125. Neither survived. The "before" run and the

@@ -57,7 +57,7 @@ Every deck defines these base tokens. Slide classes inherit from them — they n
 | `--accent`       | Stat numbers, key highlights, accent lines |
 | `--accent-soft`  | Accent tint for backgrounds                |
 
-Accent colors for categories, levels, or themes extend this palette — they don't replace it.
+Accent colors for categories, levels, or palettes extend this palette — they don't replace it.
 
 ## 1.4 Typography Rules
 
@@ -161,7 +161,7 @@ A slide sets its own layout, classes and bands with one `<!-- @meta{…} -->` re
 
 | Record                                        | Scope           | Effect                  |
 | --------------------------------------------- | --------------- | ----------------------- |
-| `<!-- @meta{X} -->`                           | This slide only | The slide's component   |
+| `<!-- @meta{X} -->`                           | This slide only | The slide's layout   |
 | `<!-- @meta{class=X} -->`                     | This slide only | CSS class on section    |
 | `<!-- @meta{class=no-pagination} -->`         | This slide only | Hide page number        |
 | `<!-- @meta{class=with-pagination} -->`       | This slide only | Show page number        |
@@ -180,7 +180,7 @@ bare `<!-- {…} -->` record are lint errors (`legacy-directive-comment`, `meta-
 `lattice migrate meta deck.md` or `lint:deck --fix` rewrites a whole deck.
 
 **Page numbers are not a slide directive.** Front matter `pagination:` numbers the deck and is on unless it says
-`false`. A slide opts out with the `no-pagination` class and back in with `with-pagination`. A component opts its
+`false`. A slide opts out with the `no-pagination` class and back in with `with-pagination`. A layout opts its
 slides out in its manifest (`"chrome": { "pagination": false }`), as title, divider, topic and closing do, so their
 slides need nothing. A `paginate` or `pagination` key on a slide does nothing, and the deck lint says what to write instead.
 Export to Marp writes Marp's own directive comments so a Marp render agrees (owner's rulings, 2026-10-20).
@@ -252,7 +252,7 @@ section::after {
 }
 ```
 
-**Critical — !important is deliberate.** Marp's scaffold CSS injects `section::after { padding: inherit; }` and font defaults that load *after* the theme stylesheet at equal specificity, so the cascade order favors the scaffold. `!important` on padding, position, and font properties is the override that makes the theme rule win regardless of load order. This is one of the few places in the system where `!important` is the right tool.
+**Critical — !important is deliberate.** Marp's scaffold CSS injects `section::after { padding: inherit; }` and font defaults that load *after* the palette stylesheet at equal specificity, so the cascade order favors the scaffold. `!important` on padding, position, and font properties is the override that makes the palette rule win regardless of load order. This is one of the few places in the system where `!important` is the right tool.
 
 **Single mechanism — no DOM span.** Earlier versions of lattice.js injected a `<span class="marp-slide-pagination">N</span>` element with its own positioning CSS, creating two divergent pagination paths. That has been removed: the engine emits a single `data-lattice-pagination` attribute (`lib/engine/slides.js`) — the Lattice-namespaced counterpart of Marpit's own `data-marpit-pagination` — and the single `section::after` rule handles both paths. Any new pagination styling lives on `section::after` only.
 

@@ -197,7 +197,7 @@ Neutral ink — data first.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `table` — cells are textual values, not state markers
 - `verdict-grid` — options scored against criteria with a per-card layout instead of a table

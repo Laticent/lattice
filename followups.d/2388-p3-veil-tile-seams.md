@@ -17,7 +17,7 @@ backdrop as a photo. Measured with pdftoppm on three decks, counting the seam gr
 |---|---|---|
 | atrium, baked strength 0.40 | 0 / 0 / 0 | 78,001 / 62,577 / 0 |
 | atrium, `backdrop: 40` | 0 / 0 / 0 | 39,316 / 0 / 49,350 |
-| examples/backdrop-register.md | 0 / 0 / 0 | 3,086 / 0 / 1,867 |
+| examples/finish-register.md | 0 / 0 / 0 | 3,086 / 0 / 1,867 |
 
 ```text
   P3 · [no ticket] Poppler tile seams under a dimmed finish, on --chrome-pdf only.

@@ -1,7 +1,7 @@
 ---
 status: superseded
 superseded-by: 2026-10-14-chart-authoring-uniform-model.md
-summary: Phase 3 of the Compose inline editors. Of the 24 chart components, label-plus-number lists (bar, line, pie, funnel, waterfall, word-cloud, and map, per the trio) and nested-series lists (grouped and stacked bar, slope) get one shared number grid; gantt and kanban do not (map was wrongly listed here); bullet, progress, radar, scatter and heatmap wait. Door decided - one Insert menu.
+summary: Phase 3 of the Compose inline editors. Of the 24 chart layouts, label-plus-number lists (bar, line, pie, funnel, waterfall, word-cloud, and map, per the trio) and nested-series lists (grouped and stacked bar, slope) get one shared number grid; gantt and kanban do not (map was wrongly listed here); bullet, progress, radar, scatter and heatmap wait. Door decided - one Insert menu.
 ---
 
 # Compose chart series grid — which charts are list-shaped (phase 3 note)
@@ -22,13 +22,13 @@ Spec: `followups.d/2649-p1-compose-inline-notation-editors.md`.
 
 Phase 3 puts a number grid in front of chart data, so an author stops typing `- Q1 \`4.2\`` by
 hand. A grid fits a chart only if its data is a list of rows, each row a label plus numbers.
-Which of the 24 chart-bucket components are that shape?
+Which of the 24 chart-bucket layouts are that shape?
 
 ## 2. The census
 
 Four shapes, by what one row of source looks like.
 
-| Shape | One row is… | Components |
+| Shape | One row is… | Layouts |
 |---|---|---|
 | **A. Label + one value** | `- Label \`value\`` | `bar` (default, `row`), `line` (one series), `piechart`, `funnel`, `waterfall`, `word-cloud` |
 | **A′. Label + two pills** | `- Label \`a\` \`b\`` where order matters | `bullet` (measure, target), `progress` (percent, status word) |
@@ -55,7 +55,7 @@ Ship shapes A and B in phase 3. Defer A′, C, D and E.
   schema, not a number grid. Phase 3b, if wanted.
 - **C, D and E are different editors.** A radar row is a comma list under a dash; scatter needs a
   two-axis record with optional `size=`; a table is a different block. Each is its own small panel.
-- **Per-component rules the grid must carry**, because the writer must refuse rather than draw a
+- **Per-layout rules the grid must carry**, because the writer must refuse rather than draw a
   chart the engine will refuse:
   - `funnel`: stage values must not increase down the list.
   - `waterfall`: the sign is syntax (`+1.4M` floats, bare `1.4M` anchors), so cells keep their
@@ -75,7 +75,7 @@ It is a block-level writer, so it edits a list in the slide body rather than a c
    panel sends the author's own tokens with one cell changed).
 2. Accept the result only if the chart's kernel still reads it as the same chart. Return null
    rather than guess.
-3. Open only for the components in §2 shapes A and B, and only when the list parses cleanly
+3. Open only for the layouts in §2 shapes A and B, and only when the list parses cleanly
    (no stray text a rewrite would lose).
 4. Property test: for each shipped chart slide in `examples/` and the gallery, open, write
    nothing, and compare bytes; then change one cell and compare against a hand-written diff.

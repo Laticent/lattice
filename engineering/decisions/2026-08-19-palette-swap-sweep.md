@@ -20,7 +20,7 @@ summary: >
   The durable guard for all three is `tools/palette-native.js`, a nightly that re-renders all
   32 for real and fails if the fast path disagrees; today they agree on 32 of 32. What the
   corrected sweep found: `mustard`'s `--accent` was ink on both plain canvases at 4.35:1 and
-  3.89:1 (79 runs across fourteen component classes, and NO analytic gate scored `--accent`
+  3.89:1 (79 runs across fourteen layout classes, and NO analytic gate scored `--accent`
   as ink — the row exists now), and the `journey` mood legend kept an `opacity: 0.85` wash
   the labels directly above it had removed for that same reason (35 runs, seven palettes).
 ---
@@ -158,11 +158,11 @@ Both were invisible to every existing gate, and both are the same shape: a role 
 obviously ink, asserted nowhere, on a palette nobody measured.
 
 **`mustard`'s `--accent` was ink on both plain canvases** — 4.35:1 on `--bg`, 3.89:1 on
-`--bg-alt`, against a 4.5 floor. That is 79 sub-threshold runs across fourteen component
+`--bg-alt`, against a 4.5 floor. That is 79 sub-threshold runs across fourteen layout
 classes: glossary terms, stats figures, every decimal-leading-zero list counter, `big-number`,
 the `cards-grid` / `compare-table` stars, `cycle`'s chevrons, `timeline-list`,
 `split-compare`. `tools/contrast-audit.js` scored `--accent` on `accent-soft`, and scored it
-as a BACKDROP under `--on-accent`, but never as the foreground it most often is. The theme
+as a BACKDROP under `--on-accent`, but never as the foreground it most often is. The palette
 file asserted "L:5.36:1 on bg" in a comment no gate read, and that number was wrong by a full
 point. Two rows now exist; deepening `#8C6A18` → `#7B5D15` gives 5.31:1 / 4.75:1 and clears
 all 79. It also cleared two frozen pairs in `composed-contrast.js`, taking that baseline from

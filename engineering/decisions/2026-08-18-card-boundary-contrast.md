@@ -10,7 +10,7 @@ summary: >
   with it as decorative. The fill cannot carry the boundary (`--bg-alt` is ~1.08:1 against `--bg` by
   design, and a card that separated at 3:1 would be a slab), so the border owes contrast against
   both surfaces it touches. Re-curated lightness-only, in-hue, minimum step: 64 of 64 now clear.
-  Gated by `surface-boundary-contrast.test.js`, filesystem-derived and floored at 30 themes.
+  Gated by `surface-boundary-contrast.test.js`, filesystem-derived and floored at 30 palettes.
 ---
 
 # The card boundary: one token, 150 read sites, and no gate
@@ -25,7 +25,7 @@ summary: >
 
 A card has three candidate edges. Its fill against the canvas, its border against the
 canvas, and its border against its own fill. If any one clears 3:1 the card has a
-visible boundary. Across all 32 themes in both schemes — 64 palette-modes:
+visible boundary. Across all 32 palettes in both schemes — 64 palette-modes:
 
 ```
                 fill/canvas   border/canvas   border/fill      best
@@ -60,7 +60,7 @@ sitting at 17:1 is precisely what makes a spot check reassuring. Open `onyx`, se
 
 Two gates were close enough to look like coverage.
 
-`theme-surface-aa.test.js` runs the `contrast-audit` PAIRS matrix over all 32 themes.
+`theme-surface-aa.test.js` runs the `contrast-audit` PAIRS matrix over all 32 palettes.
 That matrix is **ink on surface** — a foreground text color against a backdrop.
 `--border` is neither an ink nor a surface, so it was never a member of the
 population. The gate's own scope statement is accurate; the token simply falls
@@ -106,19 +106,19 @@ flat value because it is a dark-only palette whose two schemes resolve identical
 `--border` has **150 read sites across 52 files** — cards, table rules, kanban lanes,
 math frames, image and video chrome, code panels, kpi tiles, chart hairlines. This is
 a larger surface than `--diagram-stroke`'s fourteen Mermaid keys, and unlike that
-change it is not confined to one component family. Essentially every deck moves.
+change it is not confined to one layout family. Essentially every deck moves.
 
 That also settles a question #1759 had to answer the other way. There, a full artifact
 rebuild was **off** the path — 96% of the churn belonged to #1730's stale-gallery
 backlog rather than to the change, and the artifacts were restored to main's bytes.
 Here a full rebuild is **on** the path: the token this change moves is read by nearly
-every component, so the galleries would have to be re-rendered whether or not a
+every layout, so the galleries would have to be re-rendered whether or not a
 backlog existed. #1730's backlog is cleared as a consequence, not as a smuggled-in
 side quest.
 
 ## 7. What is deliberately NOT claimed
 
-- **This judges declared token values, not composed surfaces.** A component that
+- **This judges declared token values, not composed surfaces.** A layout that
   tints `--border` down with `color-mix` renders below what the gate reports, and one
   that paints its own edge from a categorical token (`kanban`'s lane, `journey`'s
   stage) is outside this gate entirely and belongs to its own. Like the diagram

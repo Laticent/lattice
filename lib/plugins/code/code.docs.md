@@ -1,7 +1,7 @@
 # code
 
 Syntax-highlighted code on any slide. Write a fenced block with a language, and the deck shows it
-on a code panel, colored in the theme's syntax palette:
+on a code panel, colored in the palette's syntax palette:
 
 ````markdown
 ## Load a user
@@ -45,7 +45,7 @@ export async function load(id: string): Promise<User> {
 | `mark=` | Lines tinted, nothing dimmed | `mark=4` |
 | `diff` | A leading `+`, `-` or space marks each line added, removed or unchanged; the rest is highlighted in the fence's language | ```` ```ts ```` with `diff` |
 | `wrap` | Long lines wrap inside the panel, and the continuation hangs two columns in (with numbers, under the line's own text) | `wrap` |
-| `copy` | Two buttons at the right of the panel's title bar: copy the code as text, or as HTML with the theme's colors inline. A copy block always has the bar (empty without `title=`), in every surface, so the buttons never sit over the code and a PDF lays the block out exactly as the browser does. The buttons are shown only where the deck is read in a browser (the Studio, the Playground, the exported webpage), never in a PDF, PowerPoint, image or video, in Present, or in a thumbnail. Off unless asked; `code: copy` turns it on for every block | `copy`, `copy=off` |
+| `copy` | Two buttons at the right of the panel's title bar: copy the code as text, or as HTML with the palette's colors inline. A copy block always has the bar (empty without `title=`), in every surface, so the buttons never sit over the code and a PDF lays the block out exactly as the browser does. The buttons are shown only where the deck is read in a browser (the Studio, the Playground, the exported webpage), never in a PDF, PowerPoint, image or video, in Present, or in a thumbnail. Off unless asked; `code: copy` turns it on for every block | `copy`, `copy=off` |
 | `format` | Keep the block formatted: the Studio formats it when you leave the editor. `lattice fmt` and the Studio's Format command format every block except `format=off` | `format`, `format=off` |
 | `width=` | The formatter's print width, in columns | `width=48` |
 | `dialect=` | The SQL dialect the formatter reads | `dialect=postgresql` |
@@ -91,7 +91,7 @@ with no code pays nothing for highlighting.
 |---|---|---|
 | `sh` · `bash` · `zsh` | Lattice's shell grammar | Script grammar, plus modern command-line tools (`docker`, `kubectl`, `npm`) as built-ins and `--flags` as parameters. |
 | `shell` · `console` · `shellsession` | highlight.js's session grammar | Marks the `$` prompt in pasted terminal output. A script tagged ` ```shell ` colors almost nothing; `lattice lint` says so and suggests ` ```sh `. |
-| `diff` | highlight.js's diff grammar | Added and removed lines take the theme's inserted and deleted colors on a tinted band; the `+` and `-` carry the meaning without color. |
+| `diff` | highlight.js's diff grammar | Added and removed lines take the palette's inserted and deleted colors on a tinted band; the `+` and `-` carry the meaning without color. |
 | no tag, or one no grammar knows | none | Plain code on the panel. `lattice lint` names an unknown tag. |
 
 ## Anti-patterns
@@ -101,7 +101,7 @@ with no code pays nothing for highlighting.
 - **A `diff` fence for a change to real code.** It colors added and removed lines but not the code
   on them. Use the language's fence with `@code{diff}` instead.
 - **Code as a screenshot.** An image of code cannot be searched, copied, read aloud or recolored
-  by the theme. Paste the code.
+  by the palette. Paste the code.
 
 ---
 
@@ -154,8 +154,8 @@ that improves an existing language belongs here, in `shared/`, registered by the
 
 ### The syntax roles
 
-`code.styles.css` is the one file where highlight.js class names meet a theme. Each class maps to
-a role token; a theme declares the roles (`spec/PALETTE-1.0.md` §4.1), with fallbacks in
+`code.styles.css` is the one file where highlight.js class names meet a palette. Each class maps to
+a role token; a palette declares the roles (`spec/PALETTE-1.0.md` §4.1), with fallbacks in
 `lib/base/base.tokens.css`.
 
 | Role token | highlight.js classes |

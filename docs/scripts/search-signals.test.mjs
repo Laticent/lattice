@@ -9,7 +9,7 @@ describe('selfCanonicalProblems', () => {
 	it('passes a page whose canonical is itself', () => {
 		expect(selfCanonicalProblems(page('a', 'b', `${O}/layouts/anchor/title/`), '/layouts/anchor/title/', O)).toEqual([]);
 	});
-	it('fails a component page whose canonical points at /layouts/', () => {
+	it('fails a layout page whose canonical points at /layouts/', () => {
 		expect(selfCanonicalProblems(page('a', 'b', `${O}/layouts/`), '/layouts/anchor/title/', O)).toHaveLength(1);
 	});
 	it('fails a page with no canonical, and ignores one inside a comment', () => {

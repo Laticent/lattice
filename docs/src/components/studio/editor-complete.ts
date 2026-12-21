@@ -21,7 +21,7 @@ import { STUDIO_LANGUAGES } from './studio-language';
 // Pure factory: returns a CodeMirror CompletionSource; no DOM, unit-testable.
 
 // `variants` onward are the per-component completion data the build-time catalog
-// carries (docs/src/lib/studio-catalog.mjs); a local component has none of them.
+// carries (docs/src/lib/studio-catalog.mjs); a local layout has none of them.
 export type CompletionLayout = {
 	name: string;
 	bucket: string;
@@ -377,7 +377,7 @@ export function withLazyInlineCore(
 }
 
 /**
- * Build a CodeMirror CompletionSource from the component catalog. Returns null
+ * Build a CodeMirror CompletionSource from the layout catalog. Returns null
  * when nothing applies, so other sources (none, here) can take over.
  */
 export function makeStudioCompletion(
@@ -408,7 +408,7 @@ export function makeStudioCompletion(
 	];
 	// The slide-level CLASS vocabulary — every finish as its `finish-<x>`
 	// class (`@meta{closing, class=finish-brand}`). Built-ins gain the prefix upstream;
-	// saved finishes already carry it. Offered alongside the component names.
+	// saved finishes already carry it. Offered alongside the layout names.
 	const classFinishOptions: Completion[] = finishClasses.map((f) => ({ label: f, type: 'constant', detail: 'finish' }));
 	// Universal/base modifiers offered on any record class value or `class:` line — `dark`,
 	// `light`, and the rest of the cross-component vocabulary. Deduped + sorted so

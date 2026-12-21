@@ -135,7 +135,7 @@ Row of 3–5 stat tiles, each with a big number and a label.
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `big-number` — one number is enough to carry the slide
 - `kpi` — metrics need targets, trends, and status pills

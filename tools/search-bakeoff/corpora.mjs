@@ -4,7 +4,7 @@
 //   catalog — dist/docs/layouts.json, the Studio picker's catalog (run `npm run build` first);
 //   decks   — every committed deck a person might keep in the Studio vault: exemplars/ (realistic
 //             decks by sector), examples/ (feature demos) and the baseline gallery;
-//   docs    — the docs site's pages plus each component's reference page, what ⌘K searches.
+//   docs    — the docs site's pages plus each layout's reference page, what ⌘K searches.
 //
 // Every document has the same three text fields, so one field-weight setting serves every library:
 // `title` (weight 3), `headings` (2), `body` (1). The catalog keeps its own fields.

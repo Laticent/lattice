@@ -173,7 +173,7 @@ Single authoritative reference — heading + citation + verbatim quote + plain-E
 
 ## See also.
 
-`Related components`
+`Related layouts`
 
 - `statute-stack` — two or three citations need to land on one slide
 - `quote` — the source is a person, not a document

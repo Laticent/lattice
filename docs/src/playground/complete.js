@@ -12,10 +12,10 @@
 // All grammar/decision logic is pure and lives in slide-context.js (unit
 // tested); this file is the thin CodeMirror adapter — it reads the cursor's
 // line, hands the text to the pure functions, and shapes the result into
-// CodeMirror's { from, options, validFor }. Vocabulary (component catalog +
+// CodeMirror's { from, options, validFor }. Vocabulary (layout catalog +
 // universal modifiers) comes from the page handoff the Drawing Board already
 // builds for the Coach's linter, so completion and lint speak the same
-// vocabulary; when it's absent (the single-component Specimen editor) the
+// vocabulary; when it's absent (the single-layout Specimen editor) the
 // class-directive and skeleton sources are simply inert.
 
 import { autocompletion } from '@codemirror/autocomplete';
@@ -102,7 +102,7 @@ function recordSource(catalog, vocab) {
 
 // Build the editor's autocomplete extension. `vocab` is the Drawing Board's
 // lintVocab ({ names, modifiers, universalModifiers, mapRegions }); `catalog` is
-// the compact component catalog ({ name, bucket, variants, skeleton, … });
+// the compact layout catalog ({ name, bucket, variants, skeleton, … });
 // `themes` is the registered theme-name list; `finishes` the finish-register
 // names. All optional — without them only the (self-sufficient) data sources
 // are live.

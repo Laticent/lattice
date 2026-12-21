@@ -5,8 +5,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { guidesFor, LAYOUT_GUIDES } from './component-guides.mjs';
 
-// The component pages link to the Status and labels guide through this map. A
-// component rename or a moved guide page would otherwise leave a link that 404s
+// The layout pages link to the Status and labels guide through this map. A
+// layout rename or a moved guide page would otherwise leave a link that 404s
 // with nothing to catch it, so both ends are pinned here.
 
 const docsRoot = join(__dirname, '..', '..');
@@ -21,7 +21,7 @@ function pageExists(slug: string) {
 }
 
 describe('component guide links', () => {
-	it('names only components that exist', () => {
+	it('names only layouts that exist', () => {
 		const missing = Object.keys(LAYOUT_GUIDES).filter((n) => !names.has(n));
 		expect(missing).toEqual([]);
 	});
@@ -34,7 +34,7 @@ describe('component guide links', () => {
 		expect(dead).toEqual([]);
 	});
 
-	it('returns an empty list for a component with no guide', () => {
+	it('returns an empty list for a layout with no guide', () => {
 		expect(guidesFor('title')).toEqual([]);
 	});
 });
