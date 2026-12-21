@@ -13,6 +13,14 @@
     {
       "title": "On a phone",
       "body": "There is no room to split; stack the regions or switch between them."
+    },
+    {
+      "title": "react-resizable-panels before v4",
+      "body": "The kit uses the v4 API (Group, Panel, Separator). Install react-resizable-panels@^4; v2 or v3 breaks it."
+    },
+    {
+      "title": "A group with no height",
+      "body": "A horizontal group fills its parent's height, so the parent needs one: h-full inside a sized column, or a flex-1 min-h-0 child of a full-height flex column."
     }
   ],
   "related": [
@@ -42,9 +50,15 @@
   ],
   "props": [
     {
+      "name": "orientation (ResizablePanelGroup)",
+      "type": "\"horizontal\" | \"vertical\"",
+      "default": "horizontal",
+      "description": "The split's direction. react-resizable-panels v4 calls it orientation (v2 and v3 called it direction)."
+    },
+    {
       "name": "minSize / maxSize / defaultSize / collapsedSize (ResizablePanel)",
       "type": "number (px) | string (percent)",
-      "description": "Panel sizes: a bare number is pixels."
+      "description": "Panel sizes: a bare number is pixels. A string is a percent with its sign: \"38%\". A bare number is pixels."
     },
     {
       "name": "withHandle (ResizableHandle)",

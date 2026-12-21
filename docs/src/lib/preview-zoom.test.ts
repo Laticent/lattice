@@ -29,6 +29,7 @@ function harness(opts: Partial<Parameters<typeof attachPreviewZoom>[1]> = {}) {
 	box.appendChild(target);
 	surface.appendChild(box);
 	document.body.appendChild(surface);
+	onSurface = target;
 	// jsdom lays nothing out, so the viewport box is stubbed — the kernel needs a size
 	// to bound panning against, and 0×0 would make every clamp trivially true. The
 	// controller reads the CONTENT box (clientWidth/clientLeft), not the border-box
@@ -50,22 +51,36 @@ function harness(opts: Partial<Parameters<typeof attachPreviewZoom>[1]> = {}) {
 	return { surface, box, target, onNav, onZoom, handle };
 }
 
+/** Where a contact lands unless a test says otherwise: inside the harness's surface. */
+let onSurface: Node = document.body;
+type Contact = { clientX: number; clientY: number; target: Node };
+const at = (x: number, y: number, target: Node = onSurface): Contact => ({ clientX: x, clientY: y, target });
+
 /**
  * A touch event carrying all THREE lists, as a real one always does: `touches`
- * (every contact on the document), `targetTouches` (those on this element) and
- * `changedTouches` (those that just moved or lifted). In these cases every contact
- * is on the surface, so the first two agree — the case where they DIVERGE is what
- * the "counts only the fingers on THIS surface" test builds by hand, because that
- * divergence is the whole defect.
+ * (every contact on the document), `targetTouches` (those whose target is this
+ * event's own target ELEMENT) and `changedTouches` (those that just moved or
+ * lifted). Every contact carries its `target`, because which fingers belong to the
+ * surface is decided by where each one landed. In these cases every contact is on
+ * the surface; the cases where the lists DIVERGE are built with `raw`, because that
+ * divergence is where the defects lived.
  */
 function touch(type: string, points: Array<[number, number]>) {
-	const list = points.map(([x, y]) => ({ clientX: x, clientY: y }));
+	const list = points.map(([x, y]) => at(x, y));
 	const still = type === 'touchend' ? [] : list;
+	return raw(type, { touches: still, targetTouches: still, changed: list });
+}
+function raw(type: string, l: { touches: Contact[]; targetTouches: Contact[]; changed: Contact[] }) {
 	const ev = new Event(type, { bubbles: true, cancelable: true });
-	Object.defineProperty(ev, 'touches', { value: still, configurable: true });
-	Object.defineProperty(ev, 'targetTouches', { value: still, configurable: true });
-	Object.defineProperty(ev, 'changedTouches', { value: list, configurable: true });
+	Object.defineProperty(ev, 'touches', { value: l.touches, configurable: true });
+	Object.defineProperty(ev, 'targetTouches', { value: l.targetTouches, configurable: true });
+	Object.defineProperty(ev, 'changedTouches', { value: l.changed, configurable: true });
 	return ev;
+}
+/** A clean one-finger swipe to the left: 200px, well past the 45px threshold. */
+function cleanSwipe(el: EventTarget) {
+	el.dispatchEvent(touch('touchstart', [[700, 300]]));
+	el.dispatchEvent(touch('touchend', [[500, 305]]));
 }
 function wheel(init: WheelEventInit) {
 	return new WheelEvent('wheel', { bubbles: true, cancelable: true, ...init });
@@ -85,8 +100,7 @@ describe('attachPreviewZoom — which gesture reaches which rule', () => {
 
 	it('a one-finger swipe still turns the deck', () => {
 		const { surface, onNav } = harness();
-		surface.dispatchEvent(touch('touchstart', [[700, 300]]));
-		surface.dispatchEvent(touch('touchend', [[500, 305]]));
+		cleanSwipe(surface);
 		expect(onNav).toHaveBeenCalledWith('next');
 	});
 
@@ -193,8 +207,7 @@ describe('attachPreviewZoom — which gesture reaches which rule', () => {
 		surface.dispatchEvent(touch('touchend', [[350, 300], [650, 300]]));
 		inert = false;
 		// A clean one-finger swipe afterwards still navigates.
-		surface.dispatchEvent(touch('touchstart', [[700, 300]]));
-		surface.dispatchEvent(touch('touchend', [[500, 305]]));
+		cleanSwipe(surface);
 		expect(onNav).toHaveBeenCalledWith('next');
 	});
 
@@ -217,20 +230,92 @@ describe('attachPreviewZoom — which gesture reaches which rule', () => {
 		// so reading it turned that swipe into a phantom pinch: nav died and the slide
 		// zoomed instead.
 		const { surface, onNav, handle } = harness();
+		const pane = document.body.appendChild(document.createElement('div'));
 		const swipe = (type: string, x: number) => {
-			const here = [{ clientX: x, clientY: 300 }];
-			const elsewhere = { clientX: 40, clientY: 700 }; // a finger on another pane
-			const ev = new Event(type, { bubbles: true, cancelable: true });
-			// `touches` carries BOTH contacts; `targetTouches` carries only ours.
-			Object.defineProperty(ev, 'touches', { value: type === 'touchend' ? [elsewhere] : [...here, elsewhere], configurable: true });
-			Object.defineProperty(ev, 'targetTouches', { value: type === 'touchend' ? [] : here, configurable: true });
-			Object.defineProperty(ev, 'changedTouches', { value: here, configurable: true });
-			return ev;
+			const here = [at(x, 300)];
+			const elsewhere = at(40, 700, pane); // a finger on another pane
+			// `touches` carries BOTH contacts; only one of them landed on the surface.
+			return raw(type, { touches: type === 'touchend' ? [elsewhere] : [...here, elsewhere], targetTouches: type === 'touchend' ? [] : here, changed: here });
 		};
 		surface.dispatchEvent(swipe('touchstart', 700));
 		surface.dispatchEvent(swipe('touchmove', 600));
 		surface.dispatchEvent(swipe('touchend', 500));
 		expect(handle.scale()).toBe(1);
+		expect(onNav).toHaveBeenCalledWith('next');
+	});
+
+	it('a pinch with one finger on a chart still zooms, and never turns the deck', () => {
+		// A chart with detail pins a `pointer-events:auto` hit-surface over itself, inside
+		// the surface. Each finger is then the target of its OWN events, so every event
+		// carried one target touch: the pinch did nothing, and a horizontal one was
+		// measured as a 300px swipe. Measured on the real Studio: touches=2,
+		// targetTouches=1. The events below are the ones Chromium dispatched there.
+		const { surface, box, target, onNav } = harness();
+		const chart = box.appendChild(document.createElement('div'));
+		const a = (x: number) => at(x, 300, chart);
+		const b = (x: number) => at(x, 300, target);
+		chart.dispatchEvent(raw('touchstart', { touches: [a(550)], targetTouches: [a(550)], changed: [a(550)] }));
+		target.dispatchEvent(raw('touchstart', { touches: [a(550), b(450)], targetTouches: [b(450)], changed: [b(450)] }));
+		chart.dispatchEvent(raw('touchmove', { touches: [a(650), b(350)], targetTouches: [a(650)], changed: [a(650)] }));
+		target.dispatchEvent(raw('touchmove', { touches: [a(650), b(350)], targetTouches: [b(350)], changed: [b(350)] }));
+		chart.dispatchEvent(raw('touchend', { touches: [b(350)], targetTouches: [], changed: [a(650)] }));
+		target.dispatchEvent(raw('touchend', { touches: [], targetTouches: [], changed: [b(350)] }));
+		expect(onNav).not.toHaveBeenCalled();
+		expect(target.style.transform).toContain('scale(');
+		expect(surface.contains(chart)).toBe(true);
+	});
+
+	it('Present: a pinch half on the slide card zooms, and never turns the slide', () => {
+		// Present's gesture layer sits UNDER the slide card, and a chart's hit-surface
+		// rides the card, so the chart finger's events go to the card and never reached
+		// the layer, which then measured the other finger as a swipe. The card is
+		// `alsoOwns`: bound, and counted.
+		const card = document.body.appendChild(document.createElement('div'));
+		const { surface, target, onNav } = harness({ alsoOwns: card });
+		const a = (x: number) => at(x, 300, card);
+		const b = (x: number) => at(x, 300, target);
+		card.dispatchEvent(raw('touchstart', { touches: [a(550)], targetTouches: [a(550)], changed: [a(550)] }));
+		target.dispatchEvent(raw('touchstart', { touches: [a(550), b(450)], targetTouches: [b(450)], changed: [b(450)] }));
+		for (const d of [40, 80, 100]) {
+			card.dispatchEvent(raw('touchmove', { touches: [a(550 + d), b(450 - d)], targetTouches: [a(550 + d)], changed: [a(550 + d)] }));
+			target.dispatchEvent(raw('touchmove', { touches: [a(550 + d), b(450 - d)], targetTouches: [b(450 - d)], changed: [b(450 - d)] }));
+		}
+		target.dispatchEvent(raw('touchend', { touches: [a(650)], targetTouches: [], changed: [b(350)] }));
+		card.dispatchEvent(raw('touchend', { touches: [], targetTouches: [], changed: [a(650)] }));
+		expect(onNav).not.toHaveBeenCalled();
+		expect(target.style.transform).toContain('scale(');
+		expect(surface.contains(card)).toBe(false);
+	});
+
+	it('Present: a swipe wholly on the slide card turns the slide; dispose lets the card go', () => {
+		const card = document.body.appendChild(document.createElement('div'));
+		const { onNav, handle } = harness({ alsoOwns: card });
+		expect(card.style.touchAction).toBe('none');
+		const swipe = () => {
+			card.dispatchEvent(raw('touchstart', { touches: [at(700, 300, card)], targetTouches: [at(700, 300, card)], changed: [at(700, 300, card)] }));
+			card.dispatchEvent(raw('touchend', { touches: [], targetTouches: [], changed: [at(500, 305, card)] }));
+		};
+		swipe();
+		expect(onNav).toHaveBeenCalledWith('next');
+		handle.dispose();
+		expect(card.style.touchAction).toBe('');
+		onNav.mockClear();
+		swipe();
+		expect(onNav).not.toHaveBeenCalled();
+	});
+
+	it('a lift the surface never hears does not mute the next swipe', () => {
+		// A contact whose target is removed mid-gesture (the preview re-renders, a
+		// chart's hit-surface is rebuilt) delivers its touchend to a DETACHED node, which
+		// never bubbles to the surface, so the pinch flag is never cleared. The next press
+		// with nothing else of ours down is a fresh gesture, and must swipe.
+		const { surface, box, onNav } = harness();
+		const chart = box.appendChild(document.createElement('div'));
+		const a = (x: number) => at(x, 300, chart);
+		surface.dispatchEvent(raw('touchstart', { touches: [a(450), a(550)], targetTouches: [a(450), a(550)], changed: [a(450), a(550)] }));
+		surface.dispatchEvent(raw('touchmove', { touches: [a(400), a(600)], targetTouches: [a(400), a(600)], changed: [a(400), a(600)] }));
+		chart.remove(); // …both fingers lift on the detached node, unheard.
+		cleanSwipe(surface);
 		expect(onNav).toHaveBeenCalledWith('next');
 	});
 
@@ -279,11 +364,7 @@ describe('attachPreviewZoom — which gesture reaches which rule', () => {
 		surface.dispatchEvent(touch('touchmove', [[200, 300], [800, 300]]));
 		const zoomedAt = target.style.transform;
 		// One contact is canceled (palm rejection / a system edge gesture); one survives.
-		const cancel = new Event('touchcancel', { bubbles: true, cancelable: true });
-		Object.defineProperty(cancel, 'touches', { value: [{ clientX: 200, clientY: 300 }], configurable: true });
-		Object.defineProperty(cancel, 'targetTouches', { value: [{ clientX: 200, clientY: 300 }], configurable: true });
-		Object.defineProperty(cancel, 'changedTouches', { value: [{ clientX: 800, clientY: 300 }], configurable: true });
-		surface.dispatchEvent(cancel);
+		surface.dispatchEvent(raw('touchcancel', { touches: [at(200, 300)], targetTouches: [at(200, 300)], changed: [at(800, 300)] }));
 		// The survivor moves 5px. Without the re-anchor this jumped ~200px.
 		surface.dispatchEvent(touch('touchmove', [[205, 300]]));
 		const m = /translate\((-?[\d.]+)px/.exec(target.style.transform);

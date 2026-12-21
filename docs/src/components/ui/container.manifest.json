@@ -1,0 +1,74 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "container",
+  "kind": "component",
+  "purpose": "A page's content column: centered, capped at a readable width, with a side gutter that keeps it off a phone's edge.",
+  "whenToUse": [
+    {
+      "title": "The body of a page or screen",
+      "body": "Wrap a screen's content once; inside, lay it out with Stack and Grid."
+    },
+    {
+      "title": "A reading column",
+      "body": "size=\"prose\" caps a line of text at about 65 characters."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "mx-auto and a max width",
+      "body": "That centers with a margin, which a page reset can take away. Container centers with padding."
+    },
+    {
+      "title": "Nested containers",
+      "body": "One per page column; a nested one adds a second gutter."
+    }
+  ],
+  "related": [
+    {
+      "name": "stack",
+      "when": "to lay out what it holds"
+    },
+    {
+      "name": "grid",
+      "when": "for columns inside it"
+    }
+  ],
+  "exports": [
+    "Container",
+    "ContainerProps",
+    "ContainerSize"
+  ],
+  "dependencies": {
+    "npm": [
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [
+    "--container-gutter",
+    "--container-max"
+  ],
+  "themeColors": [],
+  "props": [
+    {
+      "name": "size",
+      "type": "ContainerSize: \"sm\" | \"md\" | \"lg\" | \"xl\" | \"prose\" | \"full\"",
+      "default": "lg",
+      "description": "The content's maximum width: sm 40rem, md 48rem, lg 64rem, xl 80rem, prose 65ch, full only the gutter."
+    },
+    {
+      "name": "as",
+      "type": "\"div\" | \"main\" | \"section\" | \"header\" | \"footer\" | \"article\"",
+      "default": "div",
+      "description": "The element it renders. Use main for the page's main content."
+    }
+  ],
+  "a11y": {
+    "role": "none, or the element passed with as",
+    "keyboard": [],
+    "notes": []
+  },
+  "states": [
+    "default"
+  ]
+}
