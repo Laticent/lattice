@@ -229,11 +229,14 @@ async function untilTrashed(deps: TrashDeps, id: string): Promise<void> {
 			stop();
 			done();
 		};
-		stop = deps.watch?.(() => {
+		const look = () => {
 			void deps.deckFiles(id).then((files) => {
 				if (files.length) finish();
 			}, finish);
-		}) ?? (() => {});
+		};
+		stop = deps.watch?.(look) ?? (() => {});
+		// The files may have reached the Trash between the first look and the watch starting: that event is gone.
+		look();
 	});
 }
 

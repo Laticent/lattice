@@ -303,6 +303,27 @@ describe('a deck inside its Undo window (Pentimento §5: the list undoes a delet
 		await expect(restoreDeleted(item, deps)).rejects.toThrow(/no longer in Deleted/);
 	});
 
+	it('Restore finds the files that reached the Trash just before it began to listen, without waiting out its 10 s', async () => {
+		stage.set('q3', { name: 'Q3 review', at: t });
+		const [item] = await listDeleted(deps);
+		stage.delete('q3'); // another tab ended the window; its purge is still on the way
+		let first = true;
+		deps.deckOnShelf = () => false;
+		deps.deckFiles = async (id) => {
+			const files = await dv.trashed(id);
+			if (first) {
+				first = false;
+				await dv.remove(id); // lands after the first look and before the watch starts: no event comes
+			}
+			return files;
+		};
+		deps.watch = () => () => {};
+		// flaky-ok: 2 s is a ceiling, 5x under the 10 s fallback it tells apart and far over in-memory work; no wait on it.
+		const late = new Promise((done) => setTimeout(() => done('waited'), 2000));
+		expect(await Promise.race([restoreDeleted(item, deps).then(() => 'restored'), late])).toBe('restored');
+		expect(await dv.fullText('q3')).toBe('# Q3 review\n');
+	});
+
 	it('Delete now after the toast\'s Undo brought it back refuses and leaves the deck alone', async () => {
 		stage.set('q3', { name: 'Q3 review', at: t });
 		const [item] = await listDeleted(deps);

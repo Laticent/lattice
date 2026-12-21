@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: deleted-at-once
 state: working
-updated: 2026-12-21T21:06:10Z
+updated: 2026-12-21T21:12:51Z
 budget: 2 agent runs (Opus)
 goal: Deleted undoes a delete at once (Pentimento §5)
 waits_on: none
@@ -16,7 +16,7 @@ unblocks: none
 ---
 
 ## Where it stands
-Checker findings fixed (3574a0f). Deleted's code now loads as the deck switcher opens (first open measured 1.2 s on the live preview). The gecko flake in "Undo on a restore" (2 of 6) is #4442's, fixed there; merge main in once #4442 lands (a conflict at hydrate's `chains.has` line is expected). Hydrate's in-flight check moved to `inFlight()` to keep quality:check green. The owner's iPhone report reproduces on #4453's preview, not #4457's. Next: CI, screenshots, the checker's grade.
+Checker findings fixed (3574a0f). Deleted's code now loads as the deck switcher opens (first open measured 1.2 s on the live preview). The gecko flake in "Undo on a restore" (2 of 6) is #4442's, fixed there; merge main in once #4442 lands (a conflict at hydrate's `chains.has` line is expected). Hydrate's in-flight check moved to `inFlight()` to keep quality:check green. The owner's iPhone report reproduces on #4453's preview, not #4457's. Checker graded 57a4521 HIGH; its untilTrashed gap is closed. Next: CI, screenshots, a regrade of the new head.
 
 ## Open questions
 None.
