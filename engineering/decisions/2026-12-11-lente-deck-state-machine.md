@@ -190,6 +190,19 @@ atomic changeset that `applyOps` checks the same way (exact or refused, receipts
 
 A part has no ops of its own: it is a heading inside a slide, edited with `slide.replace`.
 
+**As built (2026-12-21, the Lente plan's PR 6).** All five ops are in `applyOps` (`docs/src/lib/lente/apply.ts`), core
+only, with no Studio drag (the owner's pick on the plan, 2026-12-21). A section is named by its opener's id and its run
+is resolved against the base; it lands between sections, never inside one, so every other section keeps its run
+(`after: null` is the first section's place, after the lead slides). The pane ops go through three optional writer hooks;
+Lattice's (`docs/src/lib/lente-write.mjs`) cut a slide at its panes with the engine's own split and pane catalog (so a
+`team-profile` pane keeps its `###`s), and refuse any write that does not cut back into the same title, gap and other
+pane, byte for byte. Two cases refuse: a `###`-started pane with an eyebrow pill above it cannot be swapped to first
+place, where the pill would read as the slide's subtitle (give it a marker and it can); and the older `panes:` alias is
+never edited, because there only the second pane's closing insight belongs to the slide. The plan named the pane ops "insert, delete, move"; a Lattice panes slide holds exactly two
+panes (a third folds into the second), so there is nothing to insert or delete, and a move is the swap. The three section ops
+are benched but not gated: a section that carries settings re-reads every slide after it
+(`test/benchmark/lente-bench.mjs`); the two pane ops are gated at §7's `apply()` one-op budget.
+
 ```
             editor keystroke                         palette / rail / chat / CLI
                   │ type(text, span)                         │ apply(ops, {base})

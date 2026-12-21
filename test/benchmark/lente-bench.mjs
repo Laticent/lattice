@@ -25,6 +25,21 @@
 // separator typed and removed, alternately, at the deck's middle), which takes the adapter's rebuild path: the cost a
 // split or merge pays, recorded so a regression there is visible.
 //
+// THE SECTION AND PANE OP ROWS (§2.3; the plan's PR 6): `apply()` per new op, gated as §7's `apply()` one op, 2 ms at 100
+// slides and 8 ms at 1,000, p95, the median of five runs of 200 ops after 40 to warm, each op timed whole as the slide
+// rows are. Each row cycles so the deck keeps its shape: the middle section moved to the first section place and back;
+// a copy of it, then a delete of that copy (the two timed apart, as two rows); a two-pane slide inserted at the middle
+// (untimed) swapped again and again; and its second pane replaced with one of three bodies in turn.
+//
+// The three SECTION rows are REPORTED, not gated. The gallery's dividers carry settings (a `carry` header and footer), so
+// moving, copying or deleting a section changes what the slides after it inherit, and the adapter re-reads each of them
+// (lib/core/lente-host.mjs `settle`): not §7's "one region re-read". Five runs here on 2026-12-21: `section.move` 1.1 to
+// 3.6 ms at 100 slides and 24 to 31 at 1,000; `section.copy` 0.8 to 3.5 and 4.7 to 6.1 (a copy made while the section
+// sits first re-reads the whole deck). The row's `section.delete` read at most 0.5 and 4.8 ms, but it deletes a fresh
+// copy whose settings match the slide before it; the checker deleted a deck's FIRST section in 6.2 to 18.3 ms at about
+// 1,000 slides, so a gate on the easy case would pass while the hard one fails. The speed work all three join waits on
+// the owner's answer on #4429. The two pane rows are gated: at most 0.7 and 4.5 ms across the five runs.
+//
 //   node test/benchmark/lente-bench.mjs            # the group alone, with its verdict (exit 1 over budget)
 //   node test/benchmark/lente-bench.mjs --json     # the same, plus a LENTE-TIER result line; the caller gives the verdict
 //   npm run bench / bench:check                    # the group in its own process, its verdict read by the bench
@@ -47,6 +62,11 @@ export const LENTE_BUDGETS = Object.freeze({
   'lente · type() · 1,000 slides': 4.5,
   'lente · apply() one op · 100 slides': 2,
   'lente · apply() one op · 1,000 slides': 8,
+  // The section and pane ops (§2.3), each held to §7's `apply()` one-op gate.
+  'lente · apply() pane.swap · 100 slides': 2,
+  'lente · apply() pane.swap · 1,000 slides': 8,
+  'lente · apply() pane.replace · 100 slides': 2,
+  'lente · apply() pane.replace · 1,000 slides': 8,
   // The deck facts gates (engineering/decisions/2026-12-12-lente-deck-facts.md §6): all facts cold at the median, the rest
   // at p95, each the median of five runs.
   'facts · all cold (p50) · 100 slides': 5,
@@ -175,6 +195,45 @@ function applyRun(openDeck, applyDeck, text0) {
     doc = r.doc;
   }
   return pct(out, 0.95);
+}
+
+const PANES = '<!-- @meta{columns} -->\n\n## Two panes\n\n<!-- @meta{pane=list} -->\n### Left\n- one\n- two\n\n<!-- @meta{pane=list} -->\n### Right\n- three\n';
+
+/** One run of the section and pane ops (see THE SECTION AND PANE OP ROWS): each op's p95, by kind. */
+function opRuns(openDeck, applyDeck, text0) {
+  const timed = (doc, ops, out) => {
+    const t = performance.now();
+    const r = applyDeck(doc, ops);
+    if (r.ok) void r.change.lenses;
+    const ms = performance.now() - t;
+    if (!r.ok) throw new Error(`bench op ${ops[0].kind} refused: ${r.reason}`);
+    if (out) out.push(ms);
+    return r;
+  };
+  const out = { 'section.move': [], 'section.copy': [], 'section.delete': [], 'pane.swap': [], 'pane.replace': [] };
+  // Sections: the middle one, moved to the first section place and back after the one before it.
+  let doc = openDeck(text0);
+  const openers = doc.units.filter((u) => u.opens).map((u) => u.id);
+  if (openers.length < 3) throw new Error('bench deck: fewer than three sections');
+  const mid = openers[openers.length >> 1];
+  const before = openers[(openers.length >> 1) - 1];
+  for (let k = 0; k < WARM + OPS; k++) {
+    const keep = k >= WARM;
+    doc = timed(doc, [{ kind: 'section.move', target: { section: mid }, after: k % 2 ? { section: before } : null }], keep ? out['section.move'] : null).doc;
+    const c = timed(doc, [{ kind: 'section.copy', target: { section: mid } }], keep ? out['section.copy'] : null);
+    doc = timed(c.doc, [{ kind: 'section.delete', target: { section: c.receipts[0].made.slide } }], keep ? out['section.delete'] : null).doc;
+  }
+  // Panes: a two-pane slide at the middle of the deck.
+  doc = openDeck(text0);
+  const ins = applyDeck(doc, [{ kind: 'slide.insert', after: { slide: doc.units[doc.units.length >> 1].id }, body: PANES }]);
+  doc = ins.doc;
+  const pane = ins.receipts[0].made.slide;
+  for (let k = 0; k < WARM + OPS; k++) {
+    const keep = k >= WARM;
+    doc = timed(doc, [{ kind: 'pane.swap', target: { slide: pane } }], keep ? out['pane.swap'] : null).doc;
+    doc = timed(doc, [{ kind: 'pane.replace', target: { slide: pane }, pane: 1, body: `<!-- @meta{pane=list} -->\n### Next\n- item ${k % 3}` }], keep ? out['pane.replace'] : null).doc;
+  }
+  return Object.fromEntries(Object.entries(out).map(([kind, xs]) => [kind, pct(xs, 0.95)]));
 }
 
 /** The style index a host serves (tools/style-needs-lattice.js), built once. */
@@ -347,6 +406,19 @@ export async function lenteTier({ quiet = false } = {}) {
     const p95 = pct(runs, 0.5);
     const budget = LENTE_BUDGETS[dataset];
     summary.push({ dataset, slides: openDeck(text).units.length, work: { deckParsesPerKey: null }, p95, mid: p95, top: p95, runs, budget, verdict: p95 <= budget ? 'within' : 'OVER' });
+  }
+  for (const [i, n] of [[0, 100], [1, 1000]]) {
+    const text = decks[i][1];
+    const runs = [];
+    for (let r = 0; r < RUNS; r++) runs.push(opRuns(openDeck, applyDeck, text));
+    for (const kind of Object.keys(runs[0])) {
+      const dataset = `lente · apply() ${kind} · ${n === 100 ? '100' : '1,000'} slides`;
+      const xs = runs.map((x) => x[kind]);
+      const p95 = pct(xs, 0.5);
+      const budget = LENTE_BUDGETS[dataset];
+      const verdict = budget === undefined ? 'reported' : p95 <= budget ? 'within' : 'OVER';
+      summary.push({ dataset, slides: openDeck(text).units.length, work: { deckParsesPerKey: null }, p95, mid: p95, top: p95, runs: xs, budget: budget ?? null, verdict });
+    }
   }
   summary.push(...(await factsTier(openDeck, decks)));
   if (!quiet) {
