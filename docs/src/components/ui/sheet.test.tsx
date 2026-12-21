@@ -64,3 +64,28 @@ describe('sheetBox', () => {
 		expect(sheetBox('right')).not.toContain('--kb');
 	});
 });
+
+// The code review of #4421: SheetContent's body runs for a CLOSED sheet too (a kept-mounted drawer, a sheet per row), so
+// a bottom sheet published --kb and kept a viewport listener with nothing open. It listens only while its box is in
+// the page, and a closed one leaves --kb unset (keyboard-inset.ts: remove, never zero).
+describe('a closed bottom sheet', () => {
+	it('does not listen to the viewport or publish --kb', () => {
+		const listeners: string[] = [];
+		const realVV = window.visualViewport;
+		Object.defineProperty(window, 'visualViewport', { configurable: true, value: { height: 400, offsetTop: 0, addEventListener: (t: string) => listeners.push(t), removeEventListener() {} } });
+		try {
+			const { unmount } = render(
+				<Sheet open={false}>
+					<SheetContent side="bottom">
+						<SheetTitle>x</SheetTitle>
+					</SheetContent>
+				</Sheet>,
+			);
+			expect(listeners).toEqual([]);
+			expect(document.documentElement.style.getPropertyValue('--kb')).toBe('');
+			unmount();
+		} finally {
+			Object.defineProperty(window, 'visualViewport', { configurable: true, value: realVV });
+		}
+	});
+});

@@ -84,16 +84,27 @@ function AppMenu({
     onOpenChange?.(next)
   }
   const shown: AppMenuGroup[] = level ? [{ rows: level.rows ?? [] }] : groups
+  // A CHOSEN ROW RUNS AFTER THE MENU HAS CLOSED and handed focus back to its trigger, not while its item unmounts: a
+  // dialog the row opens then remembers the trigger and returns focus there on close. Run at once, it found no element
+  // to return to and focus fell to <body> (the code review of #4421). The dropdown closes itself on a choice (Radix);
+  // the drawer is closed here.
+  const pending = React.useRef<AppMenuRow | null>(null)
   const choose = (row: AppMenuRow) => {
     if (row.rows) {
       setLevel(row)
       return
     }
-    setOpen(false)
-    row.onSelect?.()
+    pending.current = row
+    if (phone) setOpen(false)
+  }
+  // Radix moves focus to the trigger right after this callback returns, so the row runs on the next task.
+  const runPending = () => {
+    const row = pending.current
+    pending.current = null
+    if (row) setTimeout(() => row.onSelect?.(), 0)
   }
 
-  if (phone) return <AppMenuDrawer {...{ trigger, label, open, setOpen, level, setLevel, shown, choose, moved, className }} />
+  if (phone) return <AppMenuDrawer {...{ trigger, label, open, setOpen, level, setLevel, shown, choose, moved, runPending, className }} />
 
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
@@ -101,6 +112,7 @@ function AppMenu({
       <DropdownMenuContent
         align={align}
         className={cn("min-w-56", className)}
+        onCloseAutoFocus={runPending}
         onEscapeKeyDown={(e) => {
           // Escape steps out of a level before it closes the menu, as Back would, the same as the phone drawer.
           if (level) {
@@ -161,7 +173,8 @@ function DropdownLevel({ level, label, shown, choose, back, focusFirst }: { leve
                 <>
                   {row.icon}
                   <span className="min-w-0 flex-1 truncate">{row.label}</span>
-                  {row.shortcut ? <DropdownMenuShortcut>{row.shortcut}</DropdownMenuShortcut> : null}
+                  {/* grow-0: the label is the flex-1 here; a growing shortcut would split the space and cut the label. */}
+                  {row.shortcut ? <DropdownMenuShortcut className="grow-0">{row.shortcut}</DropdownMenuShortcut> : null}
                   {row.rows ? <ChevronRight className="text-muted-foreground" /> : null}
                 </>
               )}
@@ -185,6 +198,7 @@ function AppMenuDrawer({
   shown,
   choose,
   moved,
+  runPending,
   className,
 }: {
   trigger: React.ReactElement
@@ -196,6 +210,7 @@ function AppMenuDrawer({
   shown: AppMenuGroup[]
   choose: (row: AppMenuRow) => void
   moved: React.RefObject<boolean>
+  runPending: () => void
   className?: string
 }) {
   const listRef = React.useRef<HTMLDivElement>(null)
@@ -211,6 +226,7 @@ function AppMenuDrawer({
       <SheetContent
         side="bottom"
         className={cn("max-h-[85dvh] gap-0 rounded-t-2xl p-0", className)}
+        onCloseAutoFocus={runPending}
         onEscapeKeyDown={(e) => {
           // Escape steps out of a level before it closes the menu, as Back would.
           if (level) {

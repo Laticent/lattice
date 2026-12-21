@@ -1,6 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { AppMenu, type AppMenuGroup } from './app-menu';
+import { Dialog, DialogContent, DialogTitle } from './dialog';
 
 const groups = (onSelect: (id: string) => void): AppMenuGroup[] => [
 	{ rows: [{ id: 'compose', label: 'Compose', shortcut: 'C', onSelect: () => onSelect('compose') }] },
@@ -23,7 +26,12 @@ describe('AppMenu', () => {
 		it(`${where}: draws every group from one definition, and a row runs its action and closes`, async () => {
 			const onSelect = vi.fn();
 			const onOpenChange = vi.fn();
-			render(<AppMenu trigger={trigger} groups={groups(onSelect)} phone={phone} open onOpenChange={onOpenChange} />);
+			// Open held in state, as a real caller holds it: a row runs once the menu has closed.
+			function Held() {
+				const [open, setOpen] = React.useState(true);
+				return <AppMenu trigger={trigger} groups={groups(onSelect)} phone={phone} open={open} onOpenChange={(o) => { onOpenChange(o); setOpen(o); }} />;
+			}
+			render(<Held />);
 			expect(pick('Compose')).toBeTruthy();
 			expect(screen.getByText('Help')).toBeTruthy();
 			choose(pick('Send feedback'));
@@ -71,5 +79,45 @@ describe('AppMenu dropdown, inbox round 2', () => {
 		render(<AppMenu trigger={trigger} groups={groups(() => {})} phone open />);
 		expect(screen.getByRole('button', { name: /^Compose/ }).textContent).not.toContain('C'.repeat(2));
 		expect(screen.queryByText('C', { exact: true })).toBeNull();
+	});
+});
+
+// The code review of #4421: a row that opens a dialog ran while its menu item unmounted, so the dialog found nothing to
+// hand focus back to and Escape dropped it to <body>. A row now runs after the menu has closed and focused its trigger.
+describe('AppMenu row that opens a dialog', () => {
+	it('focus returns to the menu button when the dialog closes', async () => {
+		const real = window.matchMedia;
+		window.matchMedia = ((q: string) => ({ matches: q.includes('pointer: fine'), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+		try {
+			function App() {
+				const [open, setOpen] = React.useState(false);
+				return (
+					<>
+						<AppMenu phone={false} trigger={<button type="button">Menu</button>} groups={[{ rows: [{ id: 's', label: 'Settings', onSelect: () => setOpen(true) }] }]} />
+						<Dialog open={open} onOpenChange={setOpen}>
+							<DialogContent>
+								<DialogTitle>Settings</DialogTitle>
+								<input aria-label="Name" />
+							</DialogContent>
+						</Dialog>
+					</>
+				);
+			}
+			const user = userEvent.setup();
+			render(<App />);
+			const button = screen.getByText('Menu');
+			button.focus();
+			await user.keyboard('{Enter}');
+			const item = await screen.findByRole('menuitem', { name: 'Settings' });
+			await waitFor(() => expect(document.activeElement).toBe(item));
+			await user.keyboard('{Enter}');
+			await screen.findByLabelText('Name');
+			await waitFor(() => expect(document.activeElement?.closest('[role="dialog"]')).toBeTruthy());
+			await user.keyboard('{Escape}');
+			await waitFor(() => expect(screen.queryByLabelText('Name')).toBeNull());
+			await waitFor(() => expect(document.activeElement).toBe(button));
+		} finally {
+			window.matchMedia = real;
+		}
 	});
 });

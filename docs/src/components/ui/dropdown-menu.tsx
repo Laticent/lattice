@@ -53,8 +53,9 @@ function DropdownMenuContent({
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
         className={cn(
-          // Above the toaster: an open popup outranks a toast (ui/sonner.tsx, LAYERING).
-          "z-(--z-popup) max-h-(--radix-dropdown-menu-content-available-height) min-w-(--ctl-menu-min-w) origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border border-border bg-popover p-(--ctl-menu-pad) text-popover-foreground shadow-(--ctl-shadow-md) data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 lx-menu-motion data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
+          // Above the toaster: an open popup outranks a toast (ui/sonner.tsx, LAYERING). box-border: the portal sits outside
+          // `.lx-ui`, so without Preflight it was content-box and 10px wider than with it (the code review of #4421).
+          "box-border z-(--z-popup) max-h-(--radix-dropdown-menu-content-available-height) min-w-(--ctl-menu-min-w) origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border border-border bg-popover p-(--ctl-menu-pad) text-popover-foreground shadow-(--ctl-shadow-md) data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 lx-menu-motion data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
           className
         )}
         {...props}
@@ -250,7 +251,7 @@ function DropdownMenuSubContent({
       data-slot="dropdown-menu-sub-content"
       className={cn(
         // Above the toaster: an open popup outranks a toast (ui/sonner.tsx, LAYERING).
-        "z-(--z-popup) min-w-(--ctl-menu-min-w) origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden rounded-md border border-border bg-popover p-(--ctl-menu-pad) text-popover-foreground shadow-(--ctl-shadow-lg) data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 lx-menu-motion data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
+        "box-border z-(--z-popup) min-w-(--ctl-menu-min-w) origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden rounded-md border border-border bg-popover p-(--ctl-menu-pad) text-popover-foreground shadow-(--ctl-shadow-lg) data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 lx-menu-motion data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
         className
       )}
       {...props}

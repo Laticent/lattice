@@ -11,7 +11,7 @@ const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '../../..');
 const load = () => import(path.join(ROOT, 'tools/build-kit-repos.mjs'));
-const built = ['design-kit', 'agent-kit', 'marp-kit', 'command-center-kit'].every((d) => fs.existsSync(path.join(ROOT, 'dist', d)));
+const built = ['design-kit', 'agent-kit', 'marp-kit', 'command-center-kit', 'ui-kit'].every((d) => fs.existsSync(path.join(ROOT, 'dist', d)));
 const skip = built ? false : 'dist/ kits not built — run `npm run build`';
 
 test('a deck skill becomes lattice-<name>: name rewritten, Lattice-only keys dropped, body byte for byte', async () => {
@@ -107,11 +107,12 @@ test('every skill and plugin description fits claude.ai and never says it is gen
   for (const [f, d] of descriptions) assert.doesNotMatch(d, /generated (from|by)|from (the )?lattice repo/i, `${f}: "${d}"`);
 });
 
-test('the kits repo is ai/ and marp/, file for file the agent and Marp kits', { skip }, async () => {
+test('the kits repo is ai/, marp/, ui/ and docs/, file for file the agent, Marp and ui kits', { skip }, async () => {
   const { kitsRepo, listFiles } = await load();
   const { copy } = kitsRepo();
   const files = Object.keys(copy);
-  for (const [folder, kit] of [['ai', 'agent-kit'], ['marp', 'marp-kit']]) {
+  // ui/ is the React ui kit and docs/ its GitHub Pages site (ui-kit plan, #4421), both from dist/ui-kit/.
+  for (const [folder, kit] of [['ai', 'agent-kit'], ['marp', 'marp-kit'], ['ui', 'ui-kit/ui'], ['docs', 'ui-kit/site']]) {
     const want = listFiles(path.join(ROOT, 'dist', kit)).map((f) => `${folder}/${f}`);
     const got = files.filter((f) => f.startsWith(`${folder}/`)).sort();
     assert.deepEqual(got, want, `${folder}/ is not dist/${kit}/`);
