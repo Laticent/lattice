@@ -1,7 +1,7 @@
 import { ChevronLeft, SearchIcon, XIcon } from 'lucide-react';
 import * as React from 'react';
 import { DIALOG_BOX } from '@/components/ui/dialog';
-import { useKeyboardInset, useSheetTapHold } from '@/components/ui/keyboard-inset';
+import { useKeyboardInset } from '@/components/ui/keyboard-inset';
 import { PersistentSurface } from '@/components/ui/persistent-surface';
 import {
 	PHONE_DRAWER,
@@ -12,6 +12,7 @@ import {
 	sheetBox,
 	TOAST_ROOM_MOBILE,
 } from '@/components/ui/sheet';
+import { useSheetTapHold } from '@/components/ui/touch-overlay';
 import { useOverlayBack } from '@/lib/overlay-back';
 import { useIsPhone } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';

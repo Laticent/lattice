@@ -24,7 +24,7 @@ const KIT = [
 	'scroll-area', 'select', 'separator', 'settings-window', 'sheet', 'slider', 'sonner', 'stack', 'switch', 'table', 'tabs',
 	'textarea', 'title-runs', 'toggle-group', 'toolbar', 'tooltip',
 	// helpers
-	'focus-return', 'keep-mounted', 'keyboard-inset', 'swipe-dismiss', 'swipe-dismiss-hook', 'tap-away', 'toast-reach', 'use-isomorphic-layout-effect', 'use-phone', 'use-shortcut',
+	'focus-return', 'keep-mounted', 'keyboard-inset', 'swipe-dismiss', 'swipe-dismiss-hook', 'tap-away', 'toast-reach', 'touch-overlay', 'use-isomorphic-layout-effect', 'use-phone', 'use-shortcut',
 ];
 
 /** App-only: Studio chrome, or tied to app code. They stay out of the kit and carry no manifest. */

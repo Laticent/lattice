@@ -61,7 +61,8 @@
       "button",
       "focus-return",
       "keyboard-inset",
-      "persistent-surface"
+      "persistent-surface",
+      "touch-overlay"
     ]
   },
   "cssVars": [

@@ -53,7 +53,8 @@
       "focus-return",
       "keyboard-inset",
       "persistent-surface",
-      "swipe-dismiss-hook"
+      "swipe-dismiss-hook",
+      "touch-overlay"
     ]
   },
   "cssVars": [

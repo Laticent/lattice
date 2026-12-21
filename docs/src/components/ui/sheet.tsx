@@ -2,9 +2,10 @@ import { XIcon } from "lucide-react"
 import { Dialog as SheetPrimitive } from "radix-ui"
 import * as React from "react"
 import { useFocusHandBack } from "@/components/ui/focus-return"
-import { useKeyboardInset, usePagePin, useSheetTapHold } from "@/components/ui/keyboard-inset"
+import { useKeyboardInset } from "@/components/ui/keyboard-inset"
 import { usePersistentIds } from "@/components/ui/persistent-surface"
 import { useSwipeDismiss } from "@/components/ui/swipe-dismiss-hook"
+import { usePagePin, useSheetTapHold } from "@/components/ui/touch-overlay"
 import { cn } from "@/lib/utils"
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
@@ -273,8 +274,7 @@ function SheetContent({
   // box is in the page: SheetContent's body also runs for a closed sheet (a kept-mounted drawer, a sheet per row), and a
   // listener that outlives the sheet is the cost keyboard-inset.ts refuses (the code review of #4421).
   useKeyboardInset(side === "bottom" && contentNode !== null)
-  // The page holds still under an open bottom drawer on a touch screen, as the Studio's does (keyboard-inset.ts
-  // `usePagePin`); a sheet with no backdrop leaves the page live, so it does not pin. It holds its layout through the tap
+  // The page holds still under an open bottom drawer on a touch screen (touch-overlay.ts `usePagePin`); a sheet with no backdrop leaves the page live, so it does not pin. It holds its layout through the tap
   // that ends the typing, by the panels' own code (`useSheetTapHold`).
   usePagePin(side === "bottom" && overlay !== false && contentNode !== null)
   useSheetTapHold(side === "bottom" && contentNode !== null)
