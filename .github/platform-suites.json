@@ -448,6 +448,9 @@
         "docs/scripts/ios-safari/chat-storage-probe.js",
         "docs/scripts/ios-safari/seed-settings.js",
         "docs/src/components/studio/chat-store.ts",
+        "docs/src/components/studio/chat-engine.ts",
+        "docs/src/components/studio/chat-doc.ts",
+        "docs/src/components/studio/chat-limits.ts",
         "docs/src/components/studio/local-quota.ts",
         "docs/src/components/studio/storage-notices.ts"
       ],
@@ -467,6 +470,9 @@
         "docs/scripts/ios-safari/chat-storage-probe.js",
         "docs/scripts/ios-safari/seed-settings.js",
         "docs/src/components/studio/chat-store.ts",
+        "docs/src/components/studio/chat-engine.ts",
+        "docs/src/components/studio/chat-doc.ts",
+        "docs/src/components/studio/chat-limits.ts",
         "docs/src/components/studio/local-quota.ts",
         "docs/src/components/studio/storage-notices.ts"
       ],
