@@ -68,15 +68,22 @@ do:
       arm-batch says `held: borderline stop word, ask the owner: "<sentence>"` (a borderline stop, or a
       stop that names no PR typed outside a merge context). Run `OPENROUTER_ALLOW_SPEND=1 node
       tools/cabina/borderline.mjs read --pr <the PRs it held>`. It ends with one line per PR: STOP, run
-      `tools/stop-merges.mjs` for that PR (the row below); TALK, ask no clarifying question and offer the PR
+      `tools/stop-merges.mjs` for that PR (the stop row); TALK, ask no clarifying question and offer the PR
       in the next merge question; ASK, put the ASK lines' questions to the owner in one round, then record
       each answer with `node tools/cabina/borderline.mjs answer <key> stop|talk --word <the event id of
       their answer>`. A TALK approves nothing. Never run it in a gate, a hook or arm-batch.
     rule: engineering/workflow/merging.md §Merging
+  - id: unclear
+    do: >-
+      arm-batch says `held: unclear stop, ask the owner now: "<sentence>"` ("I said no", "don't need it").
+      The same turn, put one AskUserQuestion to the owner: "You wrote "<sentence>". Did you mean to stop
+      the merge of #N?", with the options `merge #N` and `stop #N` for each PR it held. A `merge #N` pick
+      approves #N again; a stop runs `tools/stop-merges.mjs` (the stop row). Skip the borderline reader.
+    rule: engineering/workflow/merging.md §Merging
   - id: stop
     do: >-
       A stop that names no PR does this too, in a merge context or not; when it was outside one, then run
-      `borderline.mjs read --pr` for the PRs it dequeued (the row above). Run `node tools/stop-merges.mjs
+      `borderline.mjs read --pr` for the PRs it dequeued (the borderline row). Run `node tools/stop-merges.mjs
       <N…>` (no numbers for a stop that covers everything) the same turn: it asks GitHub to take a queued
       PR out of the queue (from a cloud session, through the Stop merges workflow, so the PR stays queued
       until that run ends), turns auto-merge off, and drafts the PR, since GitHub clears a queued PR's

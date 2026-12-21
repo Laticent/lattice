@@ -107,10 +107,20 @@
        `except #N` keeping that PR;
      - the latest merge question's PRs: `don't merge them`, `hold all of them` (with no question,
        everything).
+     **A `don't` before a talk verb is talk** (owner, 2026-12-20, the pick "Merge-gate \"don't\"
+     bug"): `don't forget to update the docs`, `don't worry about it` and `tests that don't need the
+     toast` take nothing back. The talk verbs are a short list (`forget`, `worry`, `bother`, `need`,
+     `come`, `mind`…; `TALK_AFTER_DONT` in tools/cabina/core/words.mjs), and a sentence that talks about
+     merging or names a PR keeps its `don't` a stop (`don't forget: no merging until the docs are in`),
+     and so does one that says `yet`, `today`, `tonight`, `until`, `till`, `anymore` or `close it`
+     (`close this`, `close the PR`…; `HOLD_IN_SENTENCE`), as in `don't bother, I'll close it`.
+     Every other `don't` reads as a stop, as before: `don't`, `don't merge`, `don't push it through`,
+     `don't know yet`, `don't like it`. Another stop in the same message still counts (`wait, don't
+     forget the docs`).
      **A typed stop that names no PR counts only in a merge context** (owner, 2026-12-18, event
      `a062120f-1c6d-4772-9296-4818dddedd8b`: "A: merge context + reader"). Such a "bare" stop names no PR,
-     no group, nothing to keep and nothing about merging ("stop!", "hold on, fix the hold gate", a
-     complaint with "don't" in it); `stop the merge`, `hold #N` and `stop the queue` say what they stop and
+     no group, nothing to keep and nothing about merging ("stop!", "hold on, fix the hold gate", "looks
+     good. wait."); `stop the merge`, `hold #N` and `stop the queue` say what they stop and
      are never bare (`bareStop` in tools/cabina/core/words.mjs). It counts as the owner's stop when, just
      before it (since the owner's previous words, typed or an answer):
      - `afk` holds; or
@@ -156,6 +166,21 @@
        arm-batch never call the model, so they stay replayable; AI never approves a merge;
      - **stop**, which holds: anything else (`hey stop`, `put a hold on it`, `I think cancel might be best`).
      A message is borderline only when nothing else in it stops.
+     **An unclear stop is asked about at once** (owner, 2026-12-21, event `4808e17c`: "we should use to
+     the question tool to ask for immediate clarification"). `I said no`, `I said no to that` and
+     `don't need it` (also with `this`, `that`, `them`, `this one`) may stop a merge or may be talk, so
+     they neither stop it outright
+     nor pass as talk: they hold, in any message, even one that also says `merge #N` (`don't need it,
+     merge 4410`, `merge #4410. don't need it`), and arm-batch and the gate refuse with
+     `held: unclear stop, ask the owner now: "<sentence>"` (`UNCLEAR_STOP` in
+     tools/cabina/core/words.mjs). The command center puts one AskUserQuestion to the owner the same turn,
+     "Did you mean to stop the merge of #N?", with `merge #N` and `stop #N` options; the answer decides,
+     and the reader is skipped. A revert is held and asked about the same way. A message is unclear only
+     when nothing else in it stops; then the other stop keeps its own reach (`hold #N. I said no` holds
+     #N only); beside a borderline stop, the unclear one is asked about. Someone else's no (`the linter
+     said no`) is talk; `I said no merges`, opening its sentence, is a plain stop. Like
+     any stop of every merge, an unclear stop ends `afk`. It does not dequeue a PR already queued, so the
+     question goes out the same turn.
      An answer to a question is the owner's answer to that question only (owner, 2026-12-12, event
      `50f93592`: "the goal is to stop only the prs i say hold. everything else have their own answer").
      Only a merge pick merges: any other answer to a merge question (one that offers a `merge #N`

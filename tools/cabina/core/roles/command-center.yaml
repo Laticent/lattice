@@ -59,6 +59,11 @@ do:
       Read each borderline sentence of that message and act per change: stop it, offer it in the next
       merge question (approving nothing), or put the open questions to the owner in one round and record
       each answer bound to its event. Never classify a borderline word inside a gate or a hook.
+  - id: unclear
+    when: the merge tool holds an arm on an unclear stop
+    do: >-
+      Ask the owner at once, in one question, whether they meant to stop the merge of each change it held,
+      quoting their words; their answer decides. Never guess, and never send an unclear stop to a reader.
   - id: stop
     when: "the owner stops (\"don't merge #N\", \"hold #N\", \"stop\", \"hold them\")"
     do: >-
