@@ -137,6 +137,8 @@ test('an unclear stop ("I said no", "don\'t need it") holds and names its senten
   const UNCLEAR = [
     ['I said no', 'all', 'I said no'],
     ['I said no to that', 'all', 'I said no to that'],
+    ['I said no to this one', 'all', 'I said no to this one'],
+    ['I said: no', 'all', 'I said: no'],
     ['i said no.', 'all', 'i said no'],
     ["don't need it", 'all', "don't need it"],
     ["dont need this one", 'all', 'dont need this one'],
@@ -161,8 +163,18 @@ test('an unclear stop ("I said no", "don\'t need it") holds and names its senten
     assert.equal(reading(text), '#4400', text);
     assert.equal(g.revocations(text).unclear, undefined, text);
   }
+  // "No merges" said as talk mid-sentence holds nothing (checker).
+  for (const text of ['merge #4400, no merging conflicts', 'there were no merges today', 'there is no merging step in this script']) {
+    assert.equal(g.revocations(text).all, false, text);
+  }
+  // A borderline stop and an unclear stop in one message keep both flags: neither cancels the other.
+  for (const [text, unclear] of [['save and cancel might make sense. I said no', 'I said no'], ["ok and stop would be good. don't need it", "don't need it"]]) {
+    const r = g.revocations(text);
+    assert.deepEqual(r.unclear, [unclear], text);
+    assert.equal(r.borderline.length, 1, text);
+  }
   // "I said no merges" is a plain stop of every merge.
-  for (const text of ['I said no merges', 'I said no merging today']) {
+  for (const text of ['I said no merges', 'I said no merging today', 'no more merging', 'no merges today']) {
     assert.equal(reading(text), 'all', text);
     assert.equal(g.revocations(text).unclear, undefined, text);
   }
@@ -178,6 +190,8 @@ test('the gate refuses an unclear stop with "ask the owner now", and a later mer
   }
   // A merge word and an unclear stop in one message: held, never merged on a guess.
   assert.equal(arm([typed("merge #3810. don't need it", 0, 'w')], ['w']), `held: unclear stop, ask the owner now: "don't need it"`);
+  // Beside a borderline stop, the unclear stop is the one asked about.
+  assert.equal(arm([typed('merge #3810', 0, 'w'), typed('save and cancel might make sense. I said no', 1)], ['w']), 'held: unclear stop, ask the owner now: "I said no"');
   // A revert held by an unclear stop is asked about too.
   const revert = g.armDecision({ rows: [typed('revert #3810', 0, 'r'), typed('I said no', 1)], pr: 3810, words: ['r'], kind: 'revert', pushedAt, now: Date.parse(at(9)) });
   assert.match(revert, /held: unclear stop, ask the owner now: "I said no"/);

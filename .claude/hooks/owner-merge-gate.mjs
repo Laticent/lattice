@@ -759,7 +759,6 @@ function revocations(text) {
   }
   // "I said no merges", "no more merging": a stop of every merge, whatever else the message says.
   for (let i = 0; i + 1 < ends.length; i++) if (NO_MERGES.test(t.slice(ends[i] + 1, ends[i + 1]))) out.all = true;
-  if (out.borderline) keepBorderlineIfAlone(out, t);
   // An unclear stop holds and is put to the owner at once, whatever else the message approves. When
   // something else in the message stops, that stop keeps its own reach and nothing is asked.
   const unclear = [];
@@ -770,7 +769,10 @@ function revocations(text) {
     unclear.push(sentence.trim());
     if (GROUP.test(sentence)) unclearGroup = true;
   }
-  if (unclear.length && !stopsBeside(t, unclear)) {
+  // Neither kind of ask cancels the other: each one's residue check leaves both out.
+  const borderline = out.borderline || [];
+  if (out.borderline) keepBorderlineIfAlone(out, t, unclear);
+  if (unclear.length && !stopsBeside(t, [...unclear, ...borderline])) {
     out.unclear = unclear;
     if (unclearGroup) out.group = true;
     else out.all = true;
@@ -787,7 +789,7 @@ function revocations(text) {
  * It holds like a stop and names its sentence in `unclear`, so the gate refuses with "ask the owner now"
  * and the command center asks the owner in a question, never the reader. PURE.
  */
-const UNCLEAR_STOP = /\b(?:do\s*n[o']?t|don'?t|dont)\s+need\s+(?:it|this|that|them|these|those|'?em)(?:\s+(?:one|ones|anymore|now))?\s*(?:$|[,;:!?\n—–-])|\bi\s+said\s+no(?:\s+to\s+(?:it|this|that|them))?\s*(?:$|[,;:!?\n—–-])/i;
+const UNCLEAR_STOP = /\b(?:do\s*n[o']?t|don'?t|dont)\s+need\s+(?:it|this|that|them|these|those|'?em)(?:\s+(?:one|ones|anymore|now))?\s*(?:$|[,;:!?\n—–-])|\bi\s+said\s*:?\s+no(?:\s+to\s+(?:it|them|(?:this|that)(?:\s+one)?))?\s*(?:$|[,;:!?\n—–-])/i;
 /** Whether `text` stops anything once its unclear `sentences` are taken out. PURE. */
 function stopsBeside(text, sentences) {
   let rest = text;
@@ -796,7 +798,7 @@ function stopsBeside(text, sentences) {
   return r.all || r.group || r.prs.size > 0;
 }
 /** "I said no merges", "no more merging today": a plain stop of every merge. */
-const NO_MERGES = /\bno\s+(?:more\s+)?merg(?:es|ing)\b/i;
+const NO_MERGES = /^\s*(?:(?:i\s+)?said\s*:?\s+)?no\s+(?:more\s+)?merg(?:es|ing)\b/i;
 
 /**
  * How a clear stop in a sentence that names no PR reads: 'stop', 'talk' or 'borderline' (owner's pick A,
@@ -844,11 +846,8 @@ function wideStop(out, sentence) {
 }
 
 /** A message is borderline only when nothing else in it stops: with those sentences out, it holds nothing. */
-function keepBorderlineIfAlone(out, text) {
-  let rest = text;
-  for (const b of out.borderline) rest = rest.replace(b, ' ');
-  const r = revocations(rest);
-  if (r.all || r.group || r.prs.size) delete out.borderline;
+function keepBorderlineIfAlone(out, text, unclear = []) {
+  if (stopsBeside(text, [...out.borderline, ...unclear])) delete out.borderline;
 }
 
 /** Whether a message opens with a stop (`OPENS_WITH_STOP`: "stop!", "hold on", "wait, …"), quoted text left out. PURE. */

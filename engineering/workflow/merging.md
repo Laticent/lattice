@@ -177,7 +177,8 @@
      "Did you mean to stop the merge of #N?", with `merge #N` and `stop #N` options; the answer decides,
      and the reader is skipped. A revert is held and asked about the same way. A message is unclear only
      when nothing else in it stops; then the other stop keeps its own reach (`hold #N. I said no` holds
-     #N only). Someone else's no (`the linter said no`) is talk; `I said no merges` is a plain stop. Like
+     #N only); beside a borderline stop, the unclear one is asked about. Someone else's no (`the linter
+     said no`) is talk; `I said no merges`, opening its sentence, is a plain stop. Like
      any stop of every merge, an unclear stop ends `afk`. It does not dequeue a PR already queued, so the
      question goes out the same turn.
      An answer to a question is the owner's answer to that question only (owner, 2026-12-12, event
