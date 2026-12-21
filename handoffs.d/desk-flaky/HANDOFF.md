@@ -13,7 +13,7 @@ tags:
 line: desk-flaky
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-21T02:13:26Z
+updated: 2026-12-21T02:14:51Z
 budget: 12-20 2 sessions; 12-21 1 of 4
 goal: every red or flaky test on main has one owner and a root fix
 waits_on: none
@@ -97,10 +97,10 @@ None of the desk's own.
    - where: Studio E2E nightly, about 10:20Z
    - done when: the fixed specs are green; any new red has one owner
    - evidence: run URL
-   - verify: reminder trig_01TXBo7T44e2G2d3MwDaxrfu (12:30Z)
+   - verify: the 12:30Z reminder
 2. **P1 · Drive the iPhone chat-storage red to a root fix**
    - why: red on main; maybe a user-facing iPhone bug
-   - where: session_01DPMMjEDd25TpvDX1tNUSFG, draft #4422
+   - where: draft #4422
    - done when: fix merged and the iPhone suite green on main
    - evidence: the suite run on main
    - verify: platform-suites run on main
