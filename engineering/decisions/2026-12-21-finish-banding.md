@@ -114,6 +114,34 @@ CSS glow, like the lite tier. The paint runs once per slide shown (and on a resi
 a painted slide is a static bitmap after that, about 8 MB at 1080p and 33 MB at 4K, so only the shown and next slides
 should hold one.
 
+## 7. Exports and the player carry the steps too (measured 2026-12-21)
+
+Flat runs along a line through Nimbus's lower glow, dark, in this repo's own CLI exports (a flat run is a ring; a
+smooth glow has runs of 1-2 px):
+
+| Output | How the glow is stored | Flat run, at 1080p | Bytes for the glow |
+|---|---|---|---|
+| Live Studio / Stage | CSS, drawn by the viewer's browser | 25-40 px on a non-smoothing browser | 0 |
+| HTML player | the same CSS, in the viewer's browser; the player ships no runtime | same as live | 0 |
+| CLI PNG | headless Chromium dithers while it photographs | 0-1 px (smooth) | part of a 1.19 MB slide |
+| CLI PDF | a 320×180 photo layer, already stepped (9 px runs) | **54 px** once a viewer stretches it | 11 KB |
+| PPTX / ODP picture (Calco) | JPEG; JPEG erases the dither | **24 px** | ~90 KB per slide (4K) |
+| Studio exports (Images, PDF, PowerPoint) | photographed in the user's own browser | not measured | — |
+
+What a smoothed glow would cost, measured on the four Nimbus blooms alone:
+
+| Encoding | 1920×1080 | 2560×1440 |
+|---|---|---|
+| Stepped, PNG | 99 KB | 142 KB |
+| **Smoothed, PNG** | **1,320 KB** | **2,316 KB** |
+| Smoothed, WebP lossless | 1,051 KB | 1,866 KB |
+| Smoothed, JPEG q85 | 35 KB, but the dither is gone (24 px runs) | 60 KB, same |
+
+A smoothed 2560 image shown at 1920 keeps its smoothing (2 px runs), but a small image stretched up loses it, which is
+why the PDF's 320 px photo rings. So a smooth glow in a file costs about a megabyte per distinct backdrop: that is the
+size win at stake. A live painter costs no file bytes; the player would carry its code, estimated at 2-3 KB (not
+measured).
+
 ## 7. Next
 
 One look on the owner's laptop, in Present, full screen, at a test page with four strips:
