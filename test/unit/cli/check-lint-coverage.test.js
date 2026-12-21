@@ -487,7 +487,7 @@ test('a nested .gitignore is mirrored, so a directory it hides reads as silent',
 test('extends: a relative file comes along; a package the mirror cannot copy fails loudly', (t) => {
 	const root = makeSandbox(t);
 	write(root, 'shared.json', '{ "linter": { "enabled": false } }\n');
-	write(root, 'biome.jsonc', read(root, 'biome.jsonc').replace('{', '{\n  "extends": ["./shared.json"],'));
+	write(root, 'biome.jsonc', read(root, 'biome.jsonc').replace(/^\{/, '{\n  "extends": ["./shared.json"],'));
 	write(root, 'biome.jsonc', read(root, 'biome.jsonc').replace('"linter": { "enabled": true,', '"linter": {'));
 	const { silent } = gate.runProbe(root, BIOME, [{ dir: 'src', ext: 'js' }], 'extends');
 	assert.strictEqual(silent.length, 1, 'the extended config was not mirrored, so the probe checked a different config');
