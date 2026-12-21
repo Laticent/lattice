@@ -37,7 +37,7 @@ followed · follows `2026-12-04-home-story-plan.md` (the approved page) and issu
   guarantees strip, a "Why deterministic?" lesson, a "Where Lattice draws the line" block and a
   split between the app and code add four sections to a five-scene story, with about 3 KB of room left under the HTML size limit.
 - **What the plan takes** (§9): fix what is false now; add one true storage line to the first screen's
-  small print; then a five-reader test, with a date, that scores today's page against one with an
+  small print; then a reader test, with a date, that scores today's page against one with an
   honest limit line and a line for people who build with code. The lines ship only if they win on
   measures written down before the build. Neither today's page nor this plan has been read by a real
   reader yet, so neither is treated as proven.
@@ -191,8 +191,8 @@ No item reverses these as proposed. Item 6 would reverse the #3763 call only if 
 
 Ranked by what a wrong promise costs us, then by reader value per byte.
 
-**How a change earns its place.** The site has no analytics, by design (`faq.md:121`), so no click
-count can settle this. A new decision beats a past one in only two ways:
+**How a change earns its place.** The Studio has no analytics, by design (`faq.md:121`), and we keep no
+click counts, so no number like that can settle this. A new decision beats a past one in only two ways:
 
 1. **It removes something false.** That always wins and needs no test. Item 1 is this kind.
 2. **It wins a test written down before the build, run on real people.** Before anything changes,
@@ -203,22 +203,27 @@ count can settle this. A new decision beats a past one in only two ways:
 **Neither page is proven yet.** The current page won its place through review rounds judged against
 Apple and Nike principles (`2026-12-04-home-story-plan.md` §16), not through readers, and its own
 success check (§13, check 4: four of five readers call it their story) has never run. This note's
-proposals are opinions too. So the five-reader test is the next task, with a date, not a gate that
+proposals are opinions too. So the reader test is the next task, with a date, not a gate that
 work waits behind. Agents can stand in as readers to find where people get confused, but they decide
 nothing (HARD RULE #23).
 
-**The test, fixed before any build.** Five people who present for a living read each page cold:
-first the current page (A), then A plus items 3, 4 and 6 (B), with the order swapped for half of
-them. Each reader answers the §10 script from the 2026-12-04 plan plus the two questions in item 2.
-B ships if all three hold; otherwise A stays:
+**The test, fixed before any build.** Page A is the homepage as it stands after slices A to C ship.
+Page B is A plus items 4 and 6. Item 3, the storage line, is a true fact, so it ships in slice C and
+the test does not judge it. Each reader reads **one** page cold and is scored on that read only: ten
+readers, five per page, assigned at random. Each answers the §10 script from the 2026-12-04 plan plus
+item 2's question. The thresholds are fixed numbers, so a single reader cannot swing the verdict by
+moving a comparison:
 
-| # | Measure | B must |
+| # | Measure (the §10 script's own words) | B ships only if |
 |---|---|---|
-| 1 | Within 10 seconds, the reader can say what Lattice is and who it is for | match or beat A, and reach at least 4 of 5 |
-| 2 | Asked "What would stop you from using this?", the reader names something the page could have answered | happen for fewer readers than on A |
-| 3 | The reader calls it their story rather than the product's | reach at least 4 of 5, as A must |
+| 1 | After ten seconds on the first screen: "Who is this for? What would change for you?" Both answered correctly | at least 4 of 5 on B, and no fewer than on A |
+| 2 | "What would stop you starting a deck tonight?" The answer names something the page could have answered | at most 1 of 5 on B |
+| 3 | "Whose story was that, yours or the product's?" The answer is "mine" | at least 4 of 5 on B, as the 2026-12-04 plan requires of A (§13, check 4) |
 
-Each line in B that no reader mentions, and that moves no measure, is cut before B ships.
+Otherwise A stays. Of B's two lines, a line that no B reader mentions, and that moves no measure, is
+cut before B ships. Five readers per page is a small test: it can catch a clear failure, not a fine
+difference, which is why a tie keeps A. If only five readers can be found, all five read B cold, and
+B must meet the same fixed thresholds.
 **Every item is a proposal for the owner to approve.** None is built, and none changes exported
 bytes, so none needs the dark and light export sign-off. This note needs no changeset: a decision
 note is not user-visible. Item 1 will need one when it is built.
@@ -236,14 +241,16 @@ note is not user-visible. Item 1 will need one when it is built.
 - **Evidence:** `pdf-reproducible.test.js`; `pptx-export.js:1-5`.
 - **Risk:** none to the homepage. **Size:** XS, one file, a changeset. **Conflicts:** none.
 
-### 2. Add two questions to the five-reader test (no page change)
+### 2. Add one question to the reader test (no page change)
 
 - **Section:** the cold-read script of the approved plan (`2026-12-04-home-story-plan.md` §10), slice 7.
 - **Problem:** the doctrine's biggest claims are that skeptical readers look for "the catch", and that
   engineers bounce. Both are testable, and the test is already approved.
-- **Proposal:** add "What would stop you from using this?" and "If you wanted to run this from a script or an AI agent, where would you click?" Record the answers verbatim with the others.
+- **Proposal:** add "If you wanted to run this from a script or an AI agent, where would you click?" The
+  script already asks the first question the doctrine raises: "What would stop you starting a deck
+  tonight?" (§10, step 3). Record the answers verbatim with the others.
 - **Evidence:** §4: the research on candor transfers from other domains.
-- **Risk:** none. **Size:** XS, two lines in a plan the owner approved. **Conflicts:** none.
+- **Risk:** none. **Size:** XS, one line in a plan the owner approved. **Conflicts:** none.
 
 ### 3. Add storage to the first screen's small print
 
@@ -286,7 +293,7 @@ note is not user-visible. Item 1 will need one when it is built.
 - **Problem (unproven):** engineers may not find the command line and agent entry.
 - **Proposal:** one quiet line: "Building with code? Use the command line, or hand your AI agent our instructions."
   It moves the footer row up; it adds no section.
-- **Evidence needed:** item 2's second question. **Risk:** under the close, it respects #3763's
+- **Evidence needed:** item 2's question. **Risk:** under the close, it respects #3763's
   call to drop install talk from the first screen; placed higher, it would reverse it. **Size:** S,
   about 250 bytes. **Conflicts:** the owner's #3763 call, if placed higher. That is the owner's decision.
 
@@ -309,14 +316,13 @@ JavaScript. No item needs a ceiling raise.
 | Slice | What | Size | Waits on |
 |---|---|---|---|
 | A | Item 1: fix /features/ | XS, one PR | nothing |
-| B | Items 2 and 5: the two reader questions and the footer link | XS, one PR | nothing |
+| B | Items 2 and 5: the reader question and the footer link | XS, one PR | nothing |
 | C | Item 3: storage in the small print | XS, one PR, with screenshots at 1440, 820 and 390 | nothing |
-| D | The five-reader test: page A against page B, with the script and measures above | owner's time: finding five readers | a date the owner sets |
+| D | The reader test: page A against page B, with the script and measures in §9 | owner's time: finding ten readers, or five | a date the owner sets |
 | E | Items 4 and 6, kept or cut by the test | S, one PR | slice D |
 
 A, B and C can ship as one PR from one session, one commit each. Slice C's storage line is a true
-fact, so it ships now. Page B in the test includes it, so the test still judges it. Slice D is the
-owner's to schedule. If no date can be set, the owner picks a substitute (for example, the reader
+fact, so it ships now and the test does not judge it. Slice D is the owner's to schedule. If no date can be set, the owner picks a substitute (for example, the reader
 from #3763 plus four people the owner names). It is never left open-ended.
 
 ## 12. Limits
