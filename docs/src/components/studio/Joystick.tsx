@@ -185,7 +185,7 @@ export function Joystick({ onNudge, label, axis = 'both', disabled = false, size
 			<div
 				aria-hidden
 				className="absolute inset-0 grid place-items-center"
-				style={{ transformStyle: 'preserve-3d', transform: `rotateX(${tiltX}deg) rotateY(${tiltY}deg)`, transition: active ? 'none' : 'transform 240ms cubic-bezier(.2,.9,.2,1)' }}
+				style={{ transformStyle: 'preserve-3d', transform: `rotateX(${tiltX}deg) rotateY(${tiltY}deg)`, transition: active ? 'none' : 'transform 240ms var(--ease-out)' }}
 			>
 				{/* the knob — slides toward the push and lifts in Z */}
 				<div
@@ -194,7 +194,7 @@ export function Joystick({ onNudge, label, axis = 'both', disabled = false, size
 						width: size * 0.42,
 						height: size * 0.42,
 						transform: `translate3d(${knob.x * travel}px, ${knob.y * travel}px, ${active ? size * 0.16 : size * 0.08}px)`,
-						transition: active ? 'none' : 'transform 240ms cubic-bezier(.2,.9,.2,1)',
+						transition: active ? 'none' : 'transform 240ms var(--ease-out)',
 						boxShadow: `0 ${active ? 10 : 5}px ${active ? 16 : 9}px rgba(8, 18, 38, .28)`,
 					}}
 				>

@@ -325,3 +325,33 @@ for (const [label, w, h, touch] of [
 		await expect(card.getByText('Applied', { exact: true })).toHaveCount(3);
 	});
 }
+
+// THE CARD'S ARRIVAL MOTION (engineering/motion.md rules 1 and 11): it fades in over 300 ms on --ease-out and rises
+// 1.5rem; under Reduce Motion it still fades and does not rise (before #4431 it did not move at all there). Read on
+// the real card as it mounts, from a frame watcher installed before the page loads. Failing arm (main, 4afa8067):
+// the reduced case finds no animation on the card.
+for (const reduced of [false, true]) {
+	test.describe(`arrival${reduced ? ' under reduced motion' : ''}`, () => {
+		test.use({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
+		test(`the card ${reduced ? 'fades in without rising' : 'fades in and rises'}`, async ({ page }) => {
+			await page.addInitScript(() => {
+				const w = window as unknown as { __arrival?: unknown };
+				const f = () => {
+					const el = document.querySelector('[data-proposal-card]')?.closest('[data-arriving]');
+					if (el && !w.__arrival) {
+						const cs = getComputedStyle(el);
+						const a = el.getAnimations()[0];
+						w.__arrival = { ms: a ? Number(a.effect?.getTiming().duration) : 0, easing: cs.animationTimingFunction, from: cs.getPropertyValue('--tw-enter-opacity').trim(), rise: cs.getPropertyValue('--tw-enter-translate-y').trim() || '0' };
+					}
+					requestAnimationFrame(f);
+				};
+				requestAnimationFrame(f);
+			});
+			await askForEdits(page, 1440, 900);
+			const got = await page.evaluate(() => (window as unknown as { __arrival?: unknown }).__arrival);
+			expect(got).toMatchObject({ ms: 300, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', from: '0' });
+			if (reduced) expect((got as { rise: string }).rise).toBe('0');
+			else expect((got as { rise: string }).rise).not.toBe('0');
+		});
+	});
+}
