@@ -155,7 +155,7 @@ the new word, and #4403 skips it. A Lente PR never sweeps old terms it does not 
 | Lente PR | Shared with #4403 |
 |---|---|
 | 1 | none (new test files) |
-| 2 | `deck-ops.test.ts`, `deck-outline.test.ts` |
+| 2 | `deck-ops.test.ts`, `deck-outline.test.ts`, `test/unit/core/deck-model.test.js` |
 | 3 | `coach-core.ts`, `coach-core.test.ts` |
 | 4 | `docs/src/playground/single-slide-render.ts` and its tests, `rendered-index.test.ts`, `share-export.test.ts` |
 | 5 | none |
