@@ -78,10 +78,10 @@ describe('PanelLoader', () => {
 		await act(async () => vi.advanceTimersByTime(100));
 		rerender(view(false));
 		await act(async () => vi.advanceTimersByTime(600));
-		rerender(view(true)); // reopened at 700 ms: this slide-in runs to 1200 ms
+		rerender(view(true)); // reopened at 700 ms: this slide-in runs to 700 + SHEET_ENTER_MS
 		await act(async () => vi.advanceTimersByTime(200));
 		await act(async () => d.resolve(Real)); // loaded at 900 ms, mid-slide
-		await act(async () => vi.advanceTimersByTime(299));
+		await act(async () => vi.advanceTimersByTime(SHEET_ENTER_MS - 201));
 		expect(screen.getByTestId('shell')).toBeInTheDocument();
 		await act(async () => vi.advanceTimersByTime(1));
 		expect(screen.getByTestId('real')).toHaveAttribute('data-instant', 'true');

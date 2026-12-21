@@ -179,3 +179,32 @@ export async function edit(page: Page, change: Edit): Promise<void> {
 		view.dispatch({ changes, userEvent: 'input.type' });
 	}, change);
 }
+
+/** One line appended in this tab's Source editor, as ONE transaction on its current text, so the autosave saves it in one call. */
+export async function appendLine(page: Page, text: string): Promise<void> {
+	await page.evaluate((t) => {
+		// biome-ignore lint/suspicious/noExplicitAny: CodeMirror's DOM handle is untyped.
+		const el: any = document.querySelector('[aria-label="Deck source"]');
+		const view = (el.cmTile ? el.cmTile.root : el.cmView.rootView).view;
+		view.dispatch({ changes: { from: view.state.doc.length, insert: t }, userEvent: 'input.type' });
+	}, text);
+}
+
+/** Switch this tab to the deck titled `title` from the deck menu. */
+export async function switchDeck(page: Page, title: string): Promise<void> {
+	await deckSwitcher(page).click();
+	await page.getByRole('menu').getByRole('menuitem').filter({ hasText: title }).first().click();
+	await expect.poll(() => deckEditorText(page)).toContain(`# ${title}`);
+}
+
+/** Pin the Full tier in every page of `profile`. Under heavy load the Studio's speed test drops a tab to Lite mode, which
+ *  slows its saves and live sync past a multi-tab spec's waits; those specs are not about Lite mode. */
+export async function pinFullTier(profile: BrowserContext): Promise<void> {
+	await profile.addInitScript(() => {
+		try {
+			localStorage.setItem('lattice-device-tier-override', 'full');
+		} catch {
+			// about:blank has no localStorage.
+		}
+	});
+}

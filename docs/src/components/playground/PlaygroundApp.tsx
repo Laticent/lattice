@@ -5,7 +5,8 @@ import { PG_SPLIT_DEFAULTS, PG_SPLIT_KEY, PG_SPLIT_MIN, PG_SPLIT_PANEL_IDS, PG_S
 import { LIFTED_MOBILE_OFFSET, LIFTED_OFFSET } from '@/components/studio/toast-lift';
 import { Button } from '@/components/ui/button';
 import { Frozen, useEverTrue } from '@/components/ui/keep-mounted';
-import { ResizableHandle, ResizablePanelGroup, ResizableSplitPanel } from '@/components/ui/resizable';
+import { ResizableHandle, ResizablePanelGroup } from '@/components/ui/resizable';
+import { ResizableSplitPanel } from '@/components/ui/resizable-split-panel';
 import {
 	Select,
 	SelectContent,

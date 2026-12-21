@@ -46,30 +46,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { describe, test } = require('node:test');
 const assert = require('node:assert/strict');
-const { JSDOM } = require('jsdom');
-const { componentDir, loadAll } = require('../../../lib/components');
-const engine = require('../../../lib/engine');
+const { loadAll } = require('../../../lib/components');
+const { catalogArray, ownSections } = require('../../helpers/owned-surfaces');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const CATALOG = path.join(ROOT, 'docs/src/components/studio/guide-handles.generated.ts');
 
-/** The generated catalog's rows, read out of the TypeScript module the Guide imports.
- *
- *  Parsed rather than required: the catalog is a `.ts` file because its only consumer is a
- *  TypeScript module, and emitting a second CJS copy just so this test could `require()` one
- *  would put two generated artifacts where one contract belongs. The generator writes the
- *  array with `JSON.stringify`, so the slice between the first `[` and the final `]` is JSON. */
-function catalogRows() {
-	const src = fs.readFileSync(CATALOG, 'utf8');
-	// Anchored on the ASSIGNMENT, not on the name: the type annotation beside it carries its own
-	// `[]`, and anchoring on the name found that one and parsed an empty array as the catalog.
-	const at = src.indexOf('GUIDE_HANDLES');
-	const open = src.indexOf('= [', at) + 2;
-	// The array ends at its own `];`: the gesture catalog (`GUIDE_ARCHETYPES`, `GUIDE_GESTURES`) follows it in the same file.
-	const close = src.indexOf('\n];', open) + 1;
-	assert.ok(at !== -1 && open > 1 && close > open, `${path.relative(ROOT, CATALOG)} is not the shape this test parses`);
-	return JSON.parse(src.slice(open, close + 1));
-}
+const catalogRows = () => catalogArray('GUIDE_HANDLES');
 
 /** Block-level children that end a box's own leading text — `headerRange`'s own list, and the
  *  reason a span-composite part has no header to find. Kept in step with present-guide.ts by
@@ -90,47 +72,6 @@ const SANCTIONED_NO_HANDLE = {
 
 const manifests = loadAll();
 const declaring = manifests.filter((m) => Array.isArray(m.handles));
-
-/** The same deck asked for the portrait canvas.
- *
- *  AT BOTH ORIENTATIONS, because anatomy is orientation-dependent and this census was wrong
- *  about that once. `journey` renders `.journey-vstage` only on the portrait board
- *  (`journey.transform.js` reads the slide's `data-orientation`), so a landscape-only pass
- *  reported its declaration unverifiable and it was dropped — costing 9 corpus cues for a row
- *  that was correct. A component's parts are whatever it renders on a canvas it supports. */
-function asPortrait(src) {
-	if (!src.startsWith('---')) return `---\nsize: portrait\n---\n\n${src}`;
-	const end = src.indexOf('\n---', 3);
-	if (end === -1) return `---\nsize: portrait\n---\n\n${src}`;
-	return `${src.slice(0, end)}\nsize: portrait${src.slice(end)}`;
-}
-
-/** Every surface the component itself ships — the two manifest samples plus its gallery deck —
- *  at both canvas orientations. */
-function ownedSurfaces(m) {
-	const out = [m.sample, m.stressDoc?.sample].filter(Boolean);
-	const gallery = path.join(componentDir(m), `${m.name}.gallery.md`);
-	if (fs.existsSync(gallery)) out.push(fs.readFileSync(gallery, 'utf8'));
-	return [...out, ...out.map(asPortrait)];
-}
-
-/** Every `<section>` of this component across its own surfaces, as live DOM. */
-function ownSections(m) {
-	const out = [];
-	for (const src of ownedSurfaces(m)) {
-		let html;
-		try {
-			({ html } = engine.render(src));
-		} catch {
-			continue; // a surface that will not render is the gallery contract's problem, not this one
-		}
-		const dom = new JSDOM(`<!doctype html><html><body>${html}</body></html>`);
-		for (const sec of dom.window.document.querySelectorAll('section')) {
-			if (sec.classList.contains(m.name)) out.push(sec);
-		}
-	}
-	return out;
-}
 
 describe('guide handles — every declaration resolves against real rendered DOM', () => {
 	test('the generated catalog carries exactly what the manifests declare', () => {

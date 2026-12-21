@@ -588,6 +588,32 @@
       "p95": 1800.46
     }
   },
+  "titlesDatasets": {
+    "titles · 2,000 seeded titles, 1 in 10 marked": {
+      "titles": 2000,
+      "runs": 2253,
+      "scanned": 190,
+      "steps": 8685,
+      "ms": 6.09,
+      "p95": 9.84
+    },
+    "titles · one hostile 10k-character title": {
+      "titles": 1,
+      "runs": 1334,
+      "scanned": 1,
+      "steps": 9166,
+      "ms": 0.85,
+      "p95": 2.69
+    },
+    "titles · one 10k-character nest of open brackets": {
+      "titles": 1,
+      "runs": 1,
+      "scanned": 1,
+      "steps": 12502,
+      "ms": 0.83,
+      "p95": 2.17
+    }
+  },
   "bootDatasets": {
     "boot · engine import (lib/playground)": {
       "modules": 482,

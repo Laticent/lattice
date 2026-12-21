@@ -27,7 +27,8 @@ import { Frozen, ScrollTopOnMount, useEverTrue, useShowCount } from '@/component
 import { PanelBody, PanelDrillBack, PanelEmpty, PanelHeader, PanelNav, PanelSheet, PINNED_FIELD_ROW, SETTING_CONTROL_COL, SETTING_LABEL_COL, SETTING_ROW, SETTING_SCOPE } from '@/components/ui/panel';
 import { PanelResetButton, PanelSearchButton } from '@/components/ui/panel-actions';
 import { PillTabs } from '@/components/ui/pill-tabs';
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup, ResizableSplitPanel } from '@/components/ui/resizable';
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable';
+import { ResizableSplitPanel } from '@/components/ui/resizable-split-panel';
 import { Separator } from '@/components/ui/separator';
 import { filteringProps, SettingsBasicFoot, SettingsBlock, SettingsFind, SettingsNoMatch, SettingsScope, SettingsSection, SettingsSectionTabs, SettingsTierSwitch, SettingsToolbar, useSettingsHit, useSettingsQuery } from '@/components/ui/settings-view';
 import { Toaster } from '@/components/ui/sonner';
@@ -203,7 +204,7 @@ import { runFormatCode, type StudioCommand } from './studio-commands';
 import { commitSource, historyInput, isMacLike, LOAD, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
 import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
-import { awayDeck as awayDeckStore, type Checkpoint, checkpointMeta, createDeck, DECK_LIST_EVENT, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckVaultSettled, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, FLUSH_EVENT, hasAnswerAfterConnect, hasStoredPosture, isDeckListKey, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, loadTabDeck, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, purgeAwayDecks, purgeDeckDelete, relabelCheckpoint, resolveTitle, restoreDeckDelete, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, saveSourceSum, setDeckLabel, setDeckWebOrigins, shouldNudgeBackup, slideCountLabel, stageDeckDelete, stagedDeckDeletes, storedTitleFor, syncDerivedTitle, titleFromSource } from './studio-store';
+import { awayDeck as awayDeckStore, type Checkpoint, checkpointMeta, createDeck, DECK_LIST_EVENT, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckVaultSettled, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, FLUSH_EVENT, hasAnswerAfterConnect, hasStoredPosture, isDeckListKey, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, loadTabDeck, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, purgeAwayDecks, purgeDeckDelete, relabelCheckpoint, resolveTitle, restoreDeckDelete, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, saveSourceSum, setDeckLabel, setDeckWebOrigins, shellWritesHeld, shouldNudgeBackup, slideCountLabel, stageDeckDelete, stagedDeckDeletes, storedTitleFor, syncDerivedTitle, titleFromSource } from './studio-store';
 import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type SwitchState, switchState } from './switch-controls';
 import { BUILTIN_PALETTES, themeSelectGroups } from './ThemePicker';
 import { deleteStudioTheme, listStudioThemes, type StudioTheme } from './theme-library';
@@ -2677,8 +2678,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		window.addEventListener(DECKS_CLEARED_EVENT, onCleared);
 		return () => window.removeEventListener(DECKS_CLEARED_EVENT, onCleared);
 	}, []);
+	// The stores were cleared (Delete everything) or are being replaced (a Workspace restore, `holdShellWrites`) under
+	// this tab: its in-memory deck is stale until the reload, so nothing the shell holds is written back.
+	const writesStopped = React.useCallback(() => decksClearedRef.current || shellWritesHeld(), []);
 	const saveSourceGuarded = React.useCallback((id: string, src: string) => {
-		if (decksClearedRef.current) return;
+		if (writesStopped()) return;
 		// A practice deck is never saved: the deck keeps the shared text.
 		if (practiceRef.current) src = practiceRef.current.real;
 		// A refused write (a full quota) leaves the stored source, its sidecar and its title mirror
@@ -2695,7 +2699,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		// put; see IndexEntry). Mirroring the RESOLVED title is what keeps the pre-paint
 		// shell from flashing a cover heading the override was set to replace.
 		syncDerivedTitle(id, resolveTitle(src)?.text ?? null);
-	}, []);
+	}, [writesStopped]);
 
 	// The active deck's TITLE, derived live from what's in the editor: a deck is named by
 	// its `title:` override when it sets one, else by its first heading — so typing either
@@ -2876,7 +2880,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		{
 			const active = loadTabDeck();
 			const line = hub.get().line;
-			if (active && active.deckId === deck.id && line) saveActiveDeck(active.deckId, active.slideIndex, line, caretColumnNowRef.current());
+			if (active && active.deckId === deck.id && line && !writesStopped()) saveActiveDeck(active.deckId, active.slideIndex, line, caretColumnNowRef.current());
 		}
 		// The LATEST text: the last keystrokes may not have reached `source` (or the autosave effect) yet.
 		const latest = sourceRef.current;
@@ -2887,7 +2891,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			if (autosaveTimer.current !== null) { clearTimeout(autosaveTimer.current); autosaveTimer.current = null; }
 			saveSourceGuarded(deck.id, latest);
 		}
-	}, [deck.id, saveSourceGuarded, hub]);
+	}, [deck.id, saveSourceGuarded, hub, writesStopped]);
 	const flushNowRef = React.useRef(flushActiveDeck);
 	flushNowRef.current = flushActiveDeck;
 	// The backup path (workspace-backup.packWorkspace → requestSourceFlush) asks
@@ -2941,10 +2945,10 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// would overwrite the slide a reload must restore.
 	const deckEmpty = slides.length === 0 && deckLoaded(deck.id) && !loadSource(deck.id)?.trim();
 	React.useEffect(() => {
-		if (decksClearedRef.current) return;
+		if (writesStopped()) return;
 		if (focusChunk >= 0) saveActiveDeck(deck.id, activeSlide, hub.get().line);
 		else if (deckEmpty) saveActiveDeck(deck.id, 0);
-	}, [deck.id, activeSlide, focusChunk, deckEmpty, hub]);
+	}, [deck.id, activeSlide, focusChunk, deckEmpty, hub, writesStopped]);
 	// BOOT AT THE SLIDE YOU LEFT ON — a navigation like any other, so the editor reveals it too.
 	// Read on the FIRST render, before any effect could write the key; applied once at mount,
 	// when the index exists (the render above fed the hub).
@@ -3882,7 +3886,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		if (stored && stored === resolveTitle(source)?.text) return;
 		if (stored && retitleSource(source, t)) {
 			settingsWrite(`Rename → ${stored}`, (s) => retitleSource(s, t) ?? s, { outside: true });
-		} else if (!resolveTitle(source) && !decksClearedRef.current) {
+		} else if (!resolveTitle(source) && !writesStopped()) {
 			// Neither an override nor a heading to carry the name — record it as the deck's
 			// explicit label. Gated on `resolveTitle` being null rather than on retitleSource
 			// having failed: a deck that HAS a title source but produced no writable value
@@ -5993,7 +5997,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		const painted = { ...savedSlideMetaRef.current };
 		const stillCurrent = () => {
 			const now = savedSlideMetaRef.current;
-			return !decksClearedRef.current && now.deckId === painted.deckId && now.slideIndex === painted.slideIndex && now.sig === painted.sig;
+			return !writesStopped() && now.deckId === painted.deckId && now.slideIndex === painted.slideIndex && now.sig === painted.sig;
 		};
 		const job = savedSlideSaveRef.current;
 		job.timer = window.setTimeout(() => {
@@ -6012,7 +6016,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				})
 				.catch(() => {});
 		}, SAVED_SLIDE_QUIET_MS);
-	}, [cancelSavedSlide]);
+	}, [cancelSavedSlide, writesStopped]);
 	// Delete Everything (and the page going away) cancels a save in flight; deleting a deck switches it, which the
 	// write's own check refuses.
 	React.useEffect(() => {
@@ -6760,7 +6764,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					autosaveTimer.current = null;
 				},
 				flush: () => shelfHooks.current.flushActiveDeck(),
-				cleared: () => decksClearedRef.current,
+				cleared: writesStopped,
 				bootShown,
 				load: LOAD,
 			});
@@ -6769,7 +6773,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			gone = true;
 			stop();
 		};
-	}, []);
+	}, [writesStopped]);
 	// The same for the deck itself, which is worse: the edits on screen are not in this browser yet.
 	React.useEffect(() => {
 		let shownAt = Number.NEGATIVE_INFINITY;
@@ -9470,7 +9474,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			    The cinema morph (iPhone landscape) shows NO header — the slide is the whole
 			    screen. Every other width/stop keeps this one. */}
 			{!landscapePhone && (
-			<header className={cn('flex h-[54px] shrink-0 items-center gap-1.5 border-b border-border bg-[color-mix(in_srgb,var(--bg)_92%,transparent)] px-2.5 transition-[max-height,opacity,transform] duration-200 ease-out',
+			<header className={cn('flex h-[54px] shrink-0 items-center gap-1.5 border-b border-border bg-[color-mix(in_srgb,var(--bg)_92%,transparent)] px-2.5 transition-[opacity,translate] duration-200 ease-out',
 				// THE CLIP LIFTS WHILE SEARCH IS OPEN — one of the TWO clips the inline dropdown
 				// has to clear, and the less interesting one. `overflow-x-auto` is this row's
 				// overflow survival valve (#1381), and `overflow-x: auto` computes
@@ -9826,7 +9830,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					    each break this flex row, so `m-0 p-0 min-w-0 border-x-0 border-t-0` take
 					    them off and leave only the `border-b` this bar actually wants. (`m-0` is
 					    a bare reset — it adds no space, so HARD RULE #20 is satisfied.) */}
-					<fieldset aria-label="Deck actions" className={cn('m-0 flex min-w-0 shrink-0 items-stretch border-x-0 border-t-0 border-b border-border bg-card p-0 transition-[max-height,opacity,transform,padding] duration-200 ease-out', chromeCollapsed && 'pointer-events-none max-h-0 -translate-y-1 overflow-hidden border-b-0 opacity-0')}>
+					<fieldset aria-label="Deck actions" className={cn('m-0 flex min-w-0 shrink-0 items-stretch border-x-0 border-t-0 border-b border-border bg-card p-0 transition-[opacity,translate] duration-200 ease-out', chromeCollapsed && 'pointer-events-none max-h-0 -translate-y-1 overflow-hidden border-b-0 opacity-0')}>
 						{/* Compose first (2026-11-10-compose-first.md); both cells come from EDIT_MODES, the list the header
 						    toggle and the pre-paint shell read. The issue badge rides the mode in use: that is where they get fixed. */}
 						{EDIT_MODES.map((m) => (

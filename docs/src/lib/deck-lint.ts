@@ -7,6 +7,7 @@ import { slideClassDirectives } from '../../../lib/core/class-directive-scan.mjs
 import { parsePaneMarker } from '../../../lib/core/meta-door.mjs';
 import { separatorRanges } from '../../../lib/core/slide-boundaries.mjs';
 import { slideTitles } from '../../../lib/core/slide-title.mjs';
+import type { TitleRun } from '../../../lib/core/title-runs.mjs';
 import { slideSourceHidden } from '../../../lib/diagnostics/slice-equivalence-core.mjs';
 
 // WHERE A SLIDE BEGINS — asked once, of the one module that knows.
@@ -237,6 +238,14 @@ export function slideClasses(texts: readonly string[]): string[] {
  *  stripped. Empty string when it has none; the caller falls back to "Slide N". */
 export function slideTitle(slideSrc: string): string {
 	return slideTitles(String(slideSrc ?? '')).title ?? '';
+}
+
+/** A slide's title in both its forms (engineering/decisions/2026-12-20-title-text-and-runs.md): `text`, the plain words
+ *  `slideTitle` returns, for every string field; `runs`, the same words with their marks, for `TitleRuns` to draw. One
+ *  read of the slide; empty when it has none. */
+export function slideTitleForms(slideSrc: string): { text: string; runs: readonly TitleRun[] } {
+	const t = slideTitles(String(slideSrc ?? ''));
+	return { text: t.title ?? '', runs: t.title ? (t.runs ?? []) : [] };
 }
 
 // The caret ↔ slide locators (`slideIndexAt`, `slideStartOffset`, `slideEditableOffset`) that

@@ -1,0 +1,66 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "swipe-dismiss",
+  "kind": "helper",
+  "purpose": "The swipe-to-close gesture for a phone sheet: it follows a downward drag from the header 1:1, closes past 40% of the height or above 0.11 px/ms, and otherwise settles back from the release speed.",
+  "whenToUse": [
+    {
+      "title": "Through useSwipeDismiss",
+      "body": "It loads on a sheet's first open from swipe-dismiss-hook; import the hook, not this file."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "On a sheet that does not come from the bottom",
+      "body": "The gesture is a downward drag; a side sheet closes by its scrim or Escape."
+    }
+  ],
+  "related": [
+    {
+      "name": "swipe-dismiss-hook",
+      "when": "loads it"
+    },
+    {
+      "name": "sheet",
+      "when": "uses it on a bottom sheet"
+    }
+  ],
+  "exports": [
+    "DISMISS_SHARE",
+    "DISMISS_VELOCITY",
+    "GRAB_BAND",
+    "attachSwipeDismiss",
+    "settleMs",
+    "swipeDecision"
+  ],
+  "dependencies": {
+    "npm": [],
+    "ui": []
+  },
+  "cssVars": [],
+  "themeColors": [],
+  "props": [
+    {
+      "name": "attachSwipeDismiss(el, dismiss)",
+      "type": "(HTMLElement, { current: () => void }) => () => void",
+      "description": "Wires the gesture to a sheet box; returns the detach."
+    },
+    {
+      "name": "swipeDecision(dy, height, v) / settleMs(remaining, v, max)",
+      "type": "pure functions",
+      "description": "Dismiss or settle, and the settle's length in ms."
+    }
+  ],
+  "a11y": {
+    "role": "none",
+    "keyboard": [],
+    "notes": [
+      "Touch and pen only, and only in the sheet's top 56 px, never on a control: a tap still acts.",
+      "Under reduced motion the sheet fades where the finger left it instead of sliding."
+    ]
+  },
+  "states": [
+    "idle",
+    "dragging (data-swiping)"
+  ]
+}

@@ -3,7 +3,8 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
 import JSZip from 'jszip';
-import { CHROME, expect, expectNotice, gotoStudio, openSettings, settingsSection, test } from './studio-fixture';
+import { CHROME, expect, gotoStudio, keepNotices, openSettings, settingsSection, test } from './studio-fixture';
+import { restoreAndReload } from './workspace-restore';
 
 // A real workspace backup, restored on an empty device, brings back every Library item.
 //
@@ -85,13 +86,14 @@ test('a real backup restored on an empty device brings back every Library item @
 	const ctx = await browser.newContext({ viewport: page.viewportSize() ?? undefined, acceptDownloads: true });
 	const fresh = await ctx.newPage();
 	try {
+		// The restore says so, then reloads: keep its notice across the reload, and wait for the reload itself.
+		await keepNotices(fresh);
 		await gotoStudio(fresh);
 		await openSettings(fresh);
 		await expect(fresh.getByRole('dialog', { name: 'Settings' })).toBeVisible();
 		await settingsSection(fresh, 'Storage and backup');
-		await fresh.getByLabel('Restore a workspace backup').setInputFiles(backupPath);
-		await expectNotice(fresh, 'Workspace restored', { timeout: 60_000 });
-		await fresh.waitForLoadState('load');
+		const said = await restoreAndReload(fresh, () => fresh.getByLabel('Restore a workspace backup').setInputFiles(backupPath), 90_000);
+		expect(said.some((t) => t.startsWith('Workspace restored')), `the restore said it restored; saw: ${said.join(' | ')}`).toBe(true);
 
 		await openLibrary(fresh);
 		await section(fresh, 'All');

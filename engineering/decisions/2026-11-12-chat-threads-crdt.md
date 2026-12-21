@@ -415,7 +415,7 @@ it; the bench measures boot, and the time from opening the chat to a thread on s
 | 11 | Every new test passes repeatedly and under load (#34) | unit, browser | VERY HIGH |
 | 12 | Two tabs chatting, side by side, after each sends and after a regenerate: screenshots in the PR | browser | VERY HIGH |
 | 13 | A changeset records the change (#10) | review | VERY HIGH |
-| 14 | The iOS chat-storage platform suites (iPhone and iPad simulators) pass on a v2 document | live | VERY HIGH |
+| 14 | The iOS chat-storage platform suites (iPhone and iPad simulators on a macOS runner) pass on a v2 document | macOS | HIGH |
 | 15 | Two tabs on a real iPhone: a turn in one shows in the other, both kept after a reload (the owner's steps; UNVERIFIED until run) | iPhone | HIGH |
 | 16 | Interaction: studio ui × ci: the two iOS chat-storage suites watch the store's new files (chat-engine.ts, chat-doc.ts, chat-limits.ts), so a dispatch runs them on any change to the store; no job or step changes | review | VERY HIGH |
 

@@ -1,0 +1,53 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "toast-reach",
+  "kind": "helper",
+  "purpose": "Where the toasts stand. useToastReach() publishes --toast-reach on <html>: how far a toast at the bottom reaches up the window, removed when none does. toastBoxes() lists where each toast settles.",
+  "whenToUse": [
+    {
+      "title": "Making room under a toast",
+      "body": "Pad a bottom-anchored surface by var(--toast-reach), as sheet does, so its last rows end above the toast."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Mounting it yourself",
+      "body": "The Toaster calls useToastReach; mount it once, through sonner."
+    }
+  ],
+  "related": [
+    {
+      "name": "sonner",
+      "when": "calls useToastReach"
+    },
+    {
+      "name": "sheet",
+      "when": "pads its bottom by --toast-reach"
+    }
+  ],
+  "exports": [
+    "TOASTER_REGION",
+    "TOAST_REACH_GAP",
+    "TOAST_REACH_VAR",
+    "ToastBox",
+    "toastBoxes",
+    "toastReach",
+    "useToastReach"
+  ],
+  "dependencies": {
+    "npm": [
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [
+    "--offset",
+    "--toast-reach"
+  ],
+  "themeColors": [],
+  "a11y": {
+    "role": "none: a hook",
+    "keyboard": []
+  },
+  "states": []
+}

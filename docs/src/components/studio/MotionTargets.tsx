@@ -1,6 +1,7 @@
 import { AlertTriangle, Check, CircleSlash, EyeOff } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { TitleRuns } from '@/components/ui/title-runs';
 import { cn } from '@/lib/utils';
 import { activeMotionSpeed, activeMotionStyle } from '../../lib/motion-catalog';
 import { type MotionTarget, type Provenance, tally, type Verdict } from './motion-sheet';
@@ -82,7 +83,7 @@ export function MotionTargets({
 								aria-label={`Go to slide ${t.slide}, ${t.title || t.component}`}
 							>
 								<span className="shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">{t.slide}</span>
-								<span className="min-w-0 flex-1 truncate text-[12px] font-semibold text-[var(--text-heading)]">{t.title || t.component}</span>
+								<TitleRuns runs={t.titleRuns} fallback={t.component} className="min-w-0 flex-1 truncate text-[12px] font-semibold text-[var(--text-heading)]" />
 								<span className={cn('inline-flex shrink-0 items-center gap-0.5 text-[10.5px] font-semibold', v.tone)}>
 									<v.Icon className="size-3" aria-hidden />
 									{v.label}
