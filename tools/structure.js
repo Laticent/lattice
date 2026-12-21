@@ -256,8 +256,10 @@ const HOST_API_CEILING = 11;
  * lib/core/lente-host.mjs, lives in core so the CLI and the Studio share one file (HARD RULE #1; slide spine §1), and
  * only the Studio's outliner imports it until PR 2's render readers or PR 4's CLI `--lens` do. The PR that gives it a
  * second consumer lowers this back to 34.
+ *
+ * 33 since #4279: lib/export/cli-pdf.js reads the pinned PDF clock from lib/core/pdf-timestamps.js, its second consumer.
  */
-const CORE_SINGLE_CONSUMER_CEILING = 34;
+const CORE_SINGLE_CONSUMER_CEILING = 33;
 /**
  * The grammar compiler. A lib/core file this script imports, and nothing outside tools/ imports, is a grammar
  * source, compiled into a `*.generated.js` parser that sits beside it and that core's own reader imports.
