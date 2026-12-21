@@ -334,19 +334,20 @@ const CRUISE_EXCLUDE = require('./structure.cruise.cjs').options.exclude.path.ma
 // as it skips `/dist/` and node_modules, which are not followed either.
 const CRUISE_NO_FOLLOW = require('./structure.cruise.cjs').options.doNotFollow.path.map((re) => new RegExp(re));
 const SPEC_EXTS = ['', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.json', '/index.js', '/index.ts'];
-function scannedTarget(from, spec) {
+function scannedTarget(from, spec, root = ROOT) {
   if (spec.startsWith('@/')) return true;
   const base = path.posix.normalize(path.posix.join(path.posix.dirname(from), spec));
-  const hit = SPEC_EXTS.map((e) => base + e).find((f) => fs.existsSync(path.join(ROOT, f)) && fs.statSync(path.join(ROOT, f)).isFile());
+  const hit = SPEC_EXTS.map((e) => base + e).find((f) => fs.existsSync(path.join(root, f)) && fs.statSync(path.join(root, f)).isFile());
   return !!hit && !CRUISE_EXCLUDE.some((re) => re.test(hit));
 }
 
 /**
  * Modules dependency-cruiser listed with no local imports although their source has some. It exits
  * 0 on a parse error and reports the file with no dependencies, which would hide every edge the
- * file has, so the gate fails instead of passing a file it could not read.
+ * file has, so the gate fails instead of passing a file it could not read. `root` is the tree the
+ * sources are read from: the repo, or a test's temp copy, so a test never writes into the repo.
  */
-function unreadModules(graph) {
+function unreadModules(graph, root = ROOT) {
   const out = [];
   for (const m of graph.modules) {
     if (m.coreModule || m.couldNotResolve || /node_modules|\/dist\/|\.json$|\.css$/.test(m.source)) continue;
@@ -354,11 +355,11 @@ function unreadModules(graph) {
     if (m.dependencies.some((d) => !d.coreModule && !/node_modules/.test(d.resolved || ''))) continue;
     let src;
     try {
-      src = fs.readFileSync(path.join(ROOT, m.source), 'utf8');
+      src = fs.readFileSync(path.join(root, m.source), 'utf8');
     } catch {
       continue;
     }
-    const specs = [...stripComments(src).matchAll(SPECIFIER)].map((x) => x[1]).filter((spec) => !spec.includes('node_modules') && scannedTarget(m.source, spec));
+    const specs = [...stripComments(src).matchAll(SPECIFIER)].map((x) => x[1]).filter((spec) => !spec.includes('node_modules') && scannedTarget(m.source, spec, root));
     if (specs.length) out.push(m.source);
   }
   return out;

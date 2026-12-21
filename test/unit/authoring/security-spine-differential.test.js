@@ -148,13 +148,10 @@ describe('security spine S2: the linter warns on exactly what the renderer block
   });
 
   test('the same stripped constructs: what the sanitizer removed from the render, against what lint warned on', async () => {
-    const [{ createSlideSanitizer }, DOMPurify, { JSDOM }] = await Promise.all([
-      import('../../../lib/core/sanitize-slide-html.mjs'),
-      import('dompurify').then((m) => m.default ?? m),
-      import('jsdom'),
-    ]);
-    const win = new JSDOM('').window;
-    const sanitize = createSlideSanitizer(DOMPurify, win);
+    const { createSlideSanitizer } = await import('../../../lib/core/sanitize-slide-html.mjs');
+    const purify = await import('dompurify');
+    const win = new (await import('jsdom')).JSDOM('').window;
+    const sanitize = createSlideSanitizer(purify.default ?? purify, win);
     const html = blockWebImages(engine.render(SEEDED, 'indaco').html, [], { fonts: true, DOMParser: null }).html;
     // The constructs, counted in a parsed document by the table's own predicates.
     const count = (markup) => {
