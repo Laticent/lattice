@@ -51,7 +51,7 @@ const CENSUS = {
   'docs/src/components/studio/deck-ops.ts#slideCount': { is: 'reads', via: 'buildDeckIndex(' },
   'docs/src/components/studio/ShareSheet.tsx#slideCount': { is: 'reads', via: 'buildDeckIndex(' },
   'docs/src/components/studio/ai/mastro-edits.js#slideCount': { is: 'reads', via: 'splitTopLevel(' },
-  'docs/src/components/studio/mastro-agent.ts#deckSlides': { is: 'reads', via: 'lensMembers(doc, CHAT_LENS_ID)' },
+  'docs/src/components/studio/mastro-agent.ts#deckSlides': { is: 'reads', via: 'chatSlides(' },
   'docs/src/components/studio/present/rehearsal.js#parseSlides': { is: 'reads', via: 'pages(' },
   'docs/src/lib/deck-outline/deck-outline.ts#deckPageCount': { is: 'reads', via: 'pages(' },
   'docs/src/playground/galleries.mjs#slideCount': { is: 'reads', via: 'pages(openDeck(' },

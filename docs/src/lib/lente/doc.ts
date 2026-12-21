@@ -875,11 +875,9 @@ export interface PagesOptions {
  */
 export function pages<S>(doc: Doc<S>, o: PagesOptions = {}): Page[] {
 	const out: Page[] = [];
-	const lensId = o.lens;
-	// `author` and `chat` keep hidden units: the author edits them, and the chat may read and address them.
-	const withHidden = isAuthorSideLens(lensId);
-	const lens = lensId && lensId !== FULL_LENS_ID && !withHidden ? doc.registry.lenses.find((l) => l.id === lensId) : undefined;
-	if (lensId && lensId !== FULL_LENS_ID && !withHidden && !lens) return out;
+	const which = pagesLens(doc, o.lens);
+	if (!which) return out;
+	const { lens, withHidden } = which;
 	const renders = doc.adapter.source.renders;
 	for (let i = 0; i < doc.units.length; i++) {
 		if (lens && !memberWith(doc.adapter.rules.tags, doc.unitText(i), lens)) continue;
@@ -897,6 +895,16 @@ export function pages<S>(doc: Doc<S>, o: PagesOptions = {}): Page[] {
 		if (lens?.single) break;
 	}
 	return out;
+}
+
+/** Which units `pages` reads for `lensId`: the registry lens whose members it keeps (none: every unit), and whether hidden
+ *  units count; null for a lens the document does not have. `author` and `chat` keep hidden units (§3.5): the author
+ *  edits them, and the chat may read and address them. */
+function pagesLens<S>(doc: Doc<S>, lensId: LensId | undefined): { lens?: LensDef; withHidden: boolean } | null {
+	const withHidden = isAuthorSideLens(lensId);
+	if (!lensId || lensId === FULL_LENS_ID || withHidden) return { withHidden };
+	const lens = doc.registry.lenses.find((l) => l.id === lensId);
+	return lens ? { lens, withHidden } : null;
 }
 
 /** Where one page of a render comes from: part `part` of unit `slide`, piece `piece` of it (spine §7, `pageOf`). */

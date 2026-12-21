@@ -116,8 +116,8 @@
       "hubModules": 15
     },
     "tests": {
-      "clones": 2558,
-      "duplicatedLines": 45389,
+      "clones": 2556,
+      "duplicatedLines": 45369,
       "complexOver15": 83,
       "worstComplexity": 277,
       "cycles": 0,
@@ -589,7 +589,7 @@
     "docs/src/lib/lente/doc.ts::facts#0": 16,
     "docs/src/lib/lente/doc.ts::lensesChanged#0": 38,
     "docs/src/lib/lente/doc.ts::offsetCandidates#0": 34,
-    "docs/src/lib/lente/doc.ts::pages#0": 19,
+    "docs/src/lib/lente/doc.ts::pages#0": 16,
     "docs/src/lib/lente/doc.ts::slidesChanged#0": 21,
     "docs/src/lib/lente/registry.ts::parseInlineMap#0": 15,
     "docs/src/lib/lente/registry.ts::parseLensRegistry#0": 16,

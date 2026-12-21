@@ -370,9 +370,10 @@ deleted source makes the lens unavailable with reason `broken`.
 **As built (2026-12-21, the Lente plan's PR 7).** `AUTHOR_LENS_ID` and `CHAT_LENS_ID` in `docs/src/lib/lente/types.ts`.
 Both hold every unit, hidden ones included (`lensMembers`, `pages`); both answer `unavailable: hidden` to
 `docLensEligibility`, so `materialize` refuses them; a deck or workspace entry under their ids is dropped, as one named
-`full` is. The Studio chat reads `chat`: `deckSlides` (`docs/src/components/studio/mastro-agent.ts`) is the lens's units,
-from one Doc it advances source to source, and it reads the same slides the kernel split did on every deck in the repo
-(`mastro-chat-lens.test.ts`). Its cost per new source at 1,000 slides is about 1.5 ms, where the split took 0.25.
+`full` is. The Studio chat reads `chat`: `deckSlides` (`docs/src/components/studio/mastro-agent.ts`) is the lens's units
+(`docs/src/lib/chat-read.ts`), from one Doc it advances source to source, and it reads the same slides the kernel split did on every deck in the repo
+(`mastro-chat-lens.test.ts`), skipping a unit that renders nothing as the split did. At about 1,000 slides a new source
+costs it about 1.5 ms, where the split took about 7.8 ms; the first open costs about 45 ms (the checker, 2026-12-21).
 
 **Nothing else is built in** (question 6). The presenter presents a lens; the presenter's notes and next-page strip are
 a surface over it, not a lens. "The room" and "not in the room" are two ways of receiving a lens (§9). Every audience

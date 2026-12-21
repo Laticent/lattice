@@ -12,10 +12,10 @@
 // — is injected, so a test drives the whole loop with a scripted model and no network.
 // `mastro.ts` (`chatComplete`) is the wiring.
 
+import { chatSlides } from '@/lib/chat-read';
 import { FIND_MAX_CHARS, type FindOptions, findInSlide, literalMatcher, matchSnippet, replaceInSlide, searchTexts } from '@/lib/deck-find';
 import { compilePattern, matchesIn, PATTERN_MAX_MATCHES, PATTERN_TIMEOUT_MS, type PatternRunner, patternFlags, patternSource, type RawMatch } from '@/lib/deck-find-pattern';
 import { browserPatternRunner } from '@/lib/deck-find-pattern-runner';
-import { CHAT_LENS_ID, type Doc, lensMembers } from '@/lib/lente-host';
 import { deckPluginsOff } from '@/lib/plugin-admission';
 // The splicer, the authoring rules and the front-matter readers are BOUND, not imported
 // (`bindKernel`). This module loads lazily, and those three are startup modules: a static
@@ -26,7 +26,6 @@ import designKitIndex from '../../../../design/kit/index.json';
 import skillIndex from '../../../../design/skills/index.json';
 import skillSurface from '../../../../lib/authoring/skill-surface.js';
 import { slideClassValue } from '../../../../lib/core/class-entries.mjs';
-import { openDeck } from '../../../../lib/core/lente-host.mjs';
 import { isRecordOpener, readRecord } from '../../../../lib/core/meta-door.mjs';
 import proseWords from '../../../../lib/core/prose-words.js';
 import { frontMatterLang, termEntries, termsSpokenMap } from '../../../../lib/core/resolve-narration.mjs';
@@ -135,22 +134,10 @@ const FINDINGS_CAP = 20;
 
 // ── Small helpers ───────────────────────────────────────────────────────────
 
-/** The deck as the chat last read it: one Lente Doc, advanced from source to source (`type`), so a turn's next draft or
- *  the cost readout's next keystroke re-reads only what changed. */
-let chatRead: { source: string; doc: Doc<unknown>; slides: string[] } | null = null;
-
 /** The real slides of a deck (front matter excluded), numbered from 1: what the chat may read and address, Lente's
- *  built-in `chat` lens (engineering/decisions/2026-12-11-lente-deck-state-machine.md §3.5), every written slide, hidden
- *  ones included, by its written place. */
+ *  built-in `chat` lens (@/lib/chat-read). */
 export function deckSlides(source: string): string[] {
-	const text = String(source ?? '');
-	if (chatRead?.source !== text) {
-		const doc = chatRead ? chatRead.doc.type(text).doc : openDeck(text);
-		const slides = lensMembers(doc, CHAT_LENS_ID).map((i) => doc.unitText(i).trim());
-		// A blank deck reads as one empty slide; it has none.
-		chatRead = { source: text, doc, slides: slides.every((s) => !s) ? [] : slides };
-	}
-	return chatRead.slides.slice();
+	return chatSlides(source);
 }
 
 /** Words on a slide: the linter's own counter (lib/core/prose-words.js), so the agent judges a slide against the same

@@ -364,6 +364,7 @@ export function upsertLensRegistry(frontMatter: string, reg: LensRegistry, works
 		if (block.includes(line)) continue; // already reconstructed by emitRegistryDelta
 		block = block ? `${block}\n${line}` : `lenses:\n${line}`;
 	}
+	block = withReservedEntries(block, srcLines);
 	if (block) tail.push(block);
 	return [...kept, ...tail].join('\n');
 }
@@ -371,6 +372,19 @@ export function upsertLensRegistry(frontMatter: string, reg: LensRegistry, works
 /** The tombstoned lens ids (`id: { drop: true }`) present in a front-matter body, in document order,
  *  excluding the implicit `full`. Used to carry drops across a rewrite even when the workspace can't
  *  reconstruct them (see `upsertLensRegistry`). */
+/** `block` with each source entry under a built-in id (`author`, `chat`, §3.5) written back. Such an entry is no lens (parse
+ *  drops it), but a deck written before they were built in may hold one: a write keeps it, as it reads, rather than delete
+ *  what the author wrote with no word (the checker on PR 7). */
+function withReservedEntries(block: string, srcLines: string[]): string {
+	let out = block;
+	for (const { def, drop } of parseEntries(srcLines)) {
+		if (drop || !def.id || def.id === FULL_LENS_ID || !isBuiltInLens(def.id)) continue;
+		const line = emitInlineDelta(completeDef(def.id, def), undefined);
+		if (!out.includes(line)) out = out ? `${out}\n${line}` : `lenses:\n${line}`;
+	}
+	return out;
+}
+
 function sourceDropIds(lines: string[]): string[] {
 	const ids: string[] = [];
 	for (const { def, drop } of parseEntries(lines)) if (drop && def.id !== FULL_LENS_ID && !ids.includes(def.id)) ids.push(def.id);

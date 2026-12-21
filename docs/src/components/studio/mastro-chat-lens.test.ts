@@ -50,6 +50,13 @@ describe('the chat reads the `chat` lens', () => {
 		}
 	});
 
+	it('a lead chunk of link definitions is no slide, as the kernel split read it (the checker on PR 7)', () => {
+		for (const t of ['[a]: https://x.com\n\n---\n\n# One [a]\n\n---\n\n# Two\n', '---\ntitle: T\n---\n\n[a]: https://x.com\n\n---\n\n# One [a]\n\n---\n\n# Two\n']) {
+			expect(deckSlides(t)).toEqual(kernelSlides(t));
+			expect(deckSlides(t)).toEqual(['# One [a]', '# Two']);
+		}
+	});
+
 	it('a hidden slide is read, in its written place: the chat may address it', () => {
 		const text = '# One\n\n---\n\n<!-- @meta{hide} -->\n\n# Two\n\n---\n\n# Three\n';
 		expect(deckSlides(text)).toEqual(['# One', '<!-- @meta{hide} -->\n\n# Two', '# Three']);

@@ -8,7 +8,7 @@ import { approvalHashV2, docLensEligibility, lensMembers } from './approve.js';
 import { cut, FENCE } from './course-cut.fixture.js';
 import { type DocAdapter, openDoc, pages } from './doc.js';
 import { lensKeep, materialize } from './materialize.js';
-import { parseLensRegistry } from './registry.js';
+import { parseLensRegistry, upsertLensRegistry } from './registry.js';
 import type { LensTagCarrier } from './tags.js';
 import { AUTHOR_LENS_ID, BUILT_IN_LENS_IDS, CHAT_LENS_ID, FULL_LENS_ID, isAuthorSideLens, isBuiltInLens } from './types.js';
 import { unknownLensTokens } from './validate.js';
@@ -63,6 +63,16 @@ describe('built-in lenses: author and chat (§3.5)', () => {
 		expect(d.registry.lenses.map((l) => l.id)).toEqual([FULL_LENS_ID, 'brief']);
 		expect(parseLensRegistry('lens-default: author\nlenses:\n  author: { label: X }\n').default).toBe(FULL_LENS_ID);
 		expect(docLensEligibility(d, AUTHOR_LENS_ID).status).toBe('unavailable');
+	});
+
+	it('a registry write keeps an entry a deck wrote under a built-in id, rather than delete it (the checker on PR 7)', () => {
+		const front = 'title: T\nlenses:\n  author: { label: "Mine", base: all, approved: "abc" }\n  brief: { label: "Brief", base: none }\n';
+		const reg = parseLensRegistry(front);
+		const relabeled = { ...reg, lenses: reg.lenses.map((l) => (l.id === 'brief' ? { ...l, label: 'Short' } : l)) };
+		const out = upsertLensRegistry(front, relabeled);
+		expect(out).toContain('author: { label: "Mine", base: all, approved: "abc" }');
+		expect(out).toContain('brief: { label: "Short"');
+		expect(parseLensRegistry(out).lenses.map((l) => l.id)).toEqual([FULL_LENS_ID, 'brief']);
 	});
 
 	it('a workspace cannot define either', () => {
