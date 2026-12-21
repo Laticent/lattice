@@ -13,6 +13,7 @@ const { lintText, buildVocab } = require('../../../lib/authoring/lint.js');
 const { bakeHeadingChunks } = require('../../../lib/authoring/lint-core');
 const { classDirectivesOf } = require('../../../lib/core/class-directive-scan.mjs');
 const { scanMetaSource } = require('../../../lib/core/meta-scan.mjs');
+const { fmChunks } = require('../../../lib/core/slide-boundaries.mjs');
 
 const REC = '`@video{"https://www.youtube.com/watch?v=dQw4w9WgXcQ", title="Tour"}`';
 const deck = (body, fm = 'theme: indaco') => `---\n${fm}\n---\n\n${body}\n`;
@@ -75,9 +76,16 @@ describe('the linter reads a heading-split slide as the engine renders it', () =
     }
   });
 
-  test('failing arm: read as one chunk, the follow-up deck gives the second part the first part’s class', () => {
+  test('failing arm: read as one chunk, the deck has one class where the engine renders two sections', () => {
     const md = deck(`<!-- @meta{class=video} -->\n\n## T\n\nx\n\n## Sub\n\ny`);
-    const whole = classDirectivesOf(scanMetaSource(md)).map((d) => (d?.payload || 'content').split(/\s+/)[0]);
-    assert.notDeepEqual(whole.slice(-rendered(md).length), rendered(md).map((s) => s.cls));
+    const whole = classDirectivesOf(scanMetaSource(md))
+      .slice(fmChunks(md))
+      .map((d) => (d?.payload || 'content').split(/\s+/)[0]);
+    assert.deepEqual(whole, ['video'], 'one chunk, one class');
+    assert.deepEqual(
+      rendered(md).map((s) => s.cls),
+      ['video', 'content'],
+      'the engine gives the second part its own class',
+    );
   });
 });
