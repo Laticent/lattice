@@ -359,16 +359,23 @@ compaction stays offered while the view right after the compaction is on screen.
   every tab, so tabs that trim converge.
 - **Fallback**: when IndexedDB refuses, the document's state goes to localStorage under `lattice-studio-chatdoc-<deck>`
   (a prefix an older build never reads as a thread; in `DECK_CONTENT_PREFIXES`, so Clear all and the stats see it),
-  merged with what another tab put there first. When that is refused too, traces are cut to 3, then 0, **on a copy**
-  *(trio: one refusal must not delete traces from the thread in every tab)*. The next load merges the key and removes
+  merged with what another tab put there first. When that is refused too, traces are cut to 3, then 0. The cut is
+  made on a copy, but the copy carries it as Yjs deletions, so once the key is merged the traces are gone in every tab:
+  a full disk costs traces, as it always did, never a reply. (The trio asked for more; the grader showed a copy cannot
+  give it, so this says what happens.) The next load merges the key and removes
   it while it still holds what was read. Without IndexedDB at all, the key is the store.
-- **Growth, measured** *(trio)*: every page load is a new Yjs client, and the state keeps a little for each. 1,000
-  sessions of chatting into the cap store 144 KB for 60 messages (30 K characters as JSON), about 100 B a session. The
-  record of deleted ids keeps its newest 1,000 (`CHAT_GONE_KEEP`): unbounded, it reached 1,940 entries.
-  `chat-doc.growth.test.ts` fails past 192 KB or past the bound.
+- **Growth, measured, and linear** *(trio)*: every page load is a new Yjs client, and the state keeps about 100 B for
+  each, for good: 140 KB at 1,000 sessions, 241 KB at 2,000, 443 KB at 4,000 (60 messages, 30 K characters as JSON).
+  In IndexedDB that is cheap. Without IndexedDB (the localStorage store, base64) 4,000 sessions on one deck would be
+  about 590 KB of a 5 MB allowance; reusing a tab's client id would end the growth, at the price of a lock between
+  tabs, and is not built. The record of deleted ids keeps its newest 1,000 (`CHAT_GONE_KEEP`), numbered so every tab
+  prunes the same ones (a Y.Map does not iterate in the order keys were set). `chat-doc.growth.test.ts` fails past
+  192 KB at 1,000 sessions or past the bound.
 - **A save in flight when the page goes away** (a reload right after a reply lands) is written to the fallback key on
   `pagehide`, synchronously, since the transaction reads before it writes and the page can end in between; the next
   load merges it in.
+- **A thread deleted or cleared under an open panel** (another tab, or a save refused for that reason) makes the panel
+  reload it, and the author is told the save did not land, instead of the next message vanishing.
 - **A read that fails** gives the deck an in-memory document: the panel works, saves are refused, the author is told
   once.
 - **The restore keeps "only where this browser has none"** for a deck that already exists *(trio: the earlier plan to

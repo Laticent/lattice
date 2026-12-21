@@ -3,9 +3,10 @@
 // would replace the stored conversation, which is the data loss this test pins.
 import 'fake-indexeddb/auto';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { __resetChatStoreForTests, chatsSettled, hydrateChat, readChat, writeChat } from './chat-store';
+import { __resetChatStoreForTests, chatsSettled, clearChats, hydrateChat, readChat, writeChat } from './chat-store';
 import { __clearPendingNotices, MastroChat } from './MastroChat';
 
 vi.mock('./mastro', () => ({
@@ -81,4 +82,20 @@ describe('MastroChat over the IndexedDB chat store', () => {
 		expect(await screen.findByText('deck two only')).toBeTruthy();
 		await waitFor(async () => expect(await stored('deck-2')).toEqual(['deck two only']));
 	});
+
+	it('a thread cleared under an open panel (another tab, or Clear all) reloads, and the next message is stored', async () => {
+		await writeChat('deck-1', [{ role: 'user', content: 'before the clear' }]);
+		reload();
+		render(<MastroChat {...props} />);
+		expect(await screen.findByText('before the clear')).toBeTruthy();
+		await act(async () => {
+			await clearChats();
+		});
+		await waitFor(() => expect(screen.queryByText('before the clear')).toBeNull());
+		const user = userEvent.setup();
+		await user.type(await screen.findByLabelText('Message Mastro'), 'after the clear');
+		await user.click(screen.getByRole('button', { name: 'Send' }));
+		await waitFor(async () => expect(await stored('deck-1')).toContain('after the clear'));
+	});
 });
+

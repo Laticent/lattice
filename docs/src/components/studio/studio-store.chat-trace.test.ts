@@ -31,7 +31,7 @@ describe('chat traces and storage', () => {
 		expect(out.map((m) => m.content)).toEqual(thread(60).map((m) => m.content)); // no words were lost
 	});
 
-	it('when storage refuses the write, drops traces before it drops the reply, from the stored copy only', async () => {
+	it('when storage refuses the write, drops traces before it drops the reply', async () => {
 		const real = Storage.prototype.setItem;
 		// A quota that fits the thread's words and a few traces, not twenty.
 		vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, v: string) {
@@ -39,7 +39,7 @@ describe('chat traces and storage', () => {
 			return real.call(this, k, v);
 		});
 		expect(await saveChat('d', thread(60))).toBe(true);
-		// This tab keeps every trace it has: one refusal must not delete them from the thread for good.
+		// This tab still shows its traces until the trimmed key is merged back (its next save or a load): then they go.
 		expect(loadChat('d').filter((m) => m.trace).length).toBe(CHAT_TRACE_KEEP);
 		const back = await reloaded('d');
 		expect(back.length).toBe(60);

@@ -33,7 +33,7 @@ const MUTANTS = [
 	},
 	{
 		name: 'the cap forgets what it deleted: a capped message is lost without a record',
-		from: "\t\t\tif (typeof id === 'string') gone?.set(id, goneKey(arr.get(i)));\n",
+		from: "\t\t\tif (typeof id === 'string' && gone) markGone(gone, id, goneKey(arr.get(i)));\n",
 		to: '',
 	},
 ];

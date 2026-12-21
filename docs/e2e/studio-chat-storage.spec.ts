@@ -143,6 +143,10 @@ for (const tag of ['', ' @gecko', ' @webkit-tablet']) test.describe(`chat storag
 			for (const text of ['slow question from a', 'reply number 1', 'quick question from b', 'reply number 3']) await sees(p, text);
 			await expect(p.getByText('reply number 2', { exact: true }), 'the regenerated reply came back').toHaveCount(0);
 		}
+		// A's reply sits under A's question, above B's, though B asked while it streamed: read top to bottom.
+		const top = async (text: string) => (await fresh.getByText(text, { exact: true }).boundingBox())?.y ?? Number.NaN;
+		const ys = [await top('slow question from a'), await top('reply number 1'), await top('quick question from b'), await top('reply number 3')];
+		expect(ys, `turns out of order: ${ys.join(', ')}`).toEqual([...ys].sort((x, y) => x - y));
 	});
 
 	test('a write that falls back to localStorage after another tab wrote is merged, never put over it', async ({ context }) => {

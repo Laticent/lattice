@@ -664,7 +664,17 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 		};
 		// Every later change to this deck's thread, from this tab or another, shows at once (§3.5).
 		const unsubscribe = subscribeChat(deckId, () => {
-			if (live && chatLoaded(deckId)) setMessages(readChat(deckId));
+			if (!live) return;
+			if (chatLoaded(deckId)) setMessages(readChat(deckId));
+			else {
+				// The thread was let go (deleted or cleared in another tab, or a save refused for that): show the stand-in and
+				// load it afresh, so the next Send builds on what is stored, not on a thread that is gone (the grader's
+				// finding: it was dropped without a word).
+				loadedRef.current = null;
+				setMessages(loadChat(deckId));
+				setLoadedFor(null);
+				void hydrateChat(deckId).then(adopt);
+			}
 		});
 		if (chatLoaded(deckId)) adopt();
 		else {

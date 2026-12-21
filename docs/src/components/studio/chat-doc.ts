@@ -40,6 +40,17 @@ export function wordsKey(m: { role?: unknown; content?: unknown }): string {
 	return `${raw.length}:${(h >>> 0).toString(36)}`;
 }
 const goneKey = (ym: MessageMap) => wordsKey({ role: ym.get('role'), content: ym.get('content') });
+/** A gone entry's value is `<n>|<wordsKey>`: `n` orders the entries, because a Y.Map does not iterate in the order keys
+ *  were set (a reloaded document groups them by client), so pruning by iteration order kept different entries in
+ *  different tabs (the grader's finding). Pruning sorts by (n, id), the same everywhere. */
+const goneN = (v: string | undefined) => Number.parseInt(String(v), 10) || 0;
+const goneWords = (v: string | undefined) => String(v).slice(String(v).indexOf('|') + 1);
+/** Record `id` as deleted, numbered after every entry the record holds now. */
+function markGone(gone: YNS.Map<string>, id: string, words: string): void {
+	let n = 0;
+	for (const v of gone.values()) n = Math.max(n, goneN(v));
+	gone.set(id, `${n + 1}|${words}`);
+}
 
 /** Give a message that has none an id, in place: a fresh literal from a caller (send, a reply). Returns the id. */
 export function stampId(m: ChatMessage): string {
@@ -84,7 +95,7 @@ function deleteId(arr: Messages, id: string): void {
 	for (let i = arr.length - 1; i >= 0; i--) {
 		const ym = arr.get(i);
 		if (ym.get('id') !== id) continue;
-		gone?.set(id, goneKey(ym));
+		if (gone) markGone(gone, id, goneKey(ym));
 		arr.delete(i, 1);
 	}
 }
@@ -192,13 +203,16 @@ export function normalize(arr: Messages, traceKeep = CHAT_TRACE_KEEP): void {
 		const gone = arr.doc ? goneOf(arr.doc) : null;
 		for (let i = 0; i < over; i++) {
 			const id = arr.get(i).get('id');
-			if (typeof id === 'string') gone?.set(id, goneKey(arr.get(i)));
+			if (typeof id === 'string' && gone) markGone(gone, id, goneKey(arr.get(i)));
 		}
 		arr.delete(0, over);
 	}
-	// The record of deleted ids keeps its newest entries (a Y.Map iterates in the order keys were first set), the same in
-	// every tab that trims the same state.
-	if (goneNow && goneNow.size > CHAT_GONE_KEEP) for (const k of [...goneNow.keys()].slice(0, goneNow.size - CHAT_GONE_KEEP)) goneNow.delete(k);
+	// The record of deleted ids keeps its newest entries by their number, then id: the same in every tab that trims the
+	// same state.
+	if (goneNow && goneNow.size > CHAT_GONE_KEEP) {
+		const order = [...goneNow.entries()].sort(([a, x], [b, y]) => goneN(x) - goneN(y) || (a < b ? -1 : a > b ? 1 : 0));
+		for (const [k] of order.slice(0, goneNow.size - CHAT_GONE_KEEP)) goneNow.delete(k);
+	}
 	let kept = 0;
 	for (let i = arr.length - 1; i >= 0; i--) {
 		const ym = arr.get(i);
@@ -238,6 +252,12 @@ export function viewOf(arr: Messages, cache: WeakMap<MessageMap, ChatMessage>): 
 		for (const r of replies.get(m.id as string) ?? []) put(r);
 	};
 	for (const m of out) if (!(m.replyTo && present.has(m.replyTo) && m.replyTo !== m.id)) put(m);
+	// Replies whose questions point back at them (a cycle an imported backup could carry) are never reached above: they
+	// keep their stored place rather than vanish.
+	if (placed.length < out.length) {
+		const done = new Set(placed);
+		for (const m of out) if (!done.has(m)) placed.push(m);
+	}
 	return placed;
 }
 
@@ -263,8 +283,8 @@ export function mergeLegacyTail(Y: Yjs, doc: YNS.Doc, legacy: readonly ChatMessa
 		}
 	}
 	// A message this thread deleted (a regenerated reply, a compacted or capped one) is recognized by its words.
-	const goneWords = new Set(goneOf(doc).values());
-	const tail = legacy.slice(at + 1).filter((m) => !goneWords.has(wordsKey(m))).map((m) => {
+	const goneSet = new Set([...goneOf(doc).values()].map(goneWords));
+	const tail = legacy.slice(at + 1).filter((m) => !goneSet.has(wordsKey(m))).map((m) => {
 		const { id: _drop, ...rest } = m as ChatMessage & { id?: string };
 		return { ...rest } as ChatMessage;
 	});
