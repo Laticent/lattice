@@ -8,9 +8,9 @@ desk: none
 tags: []
 line: ci-speed
 state: working
-updated: 2026-12-21T18:13:58Z
+updated: 2026-12-21T18:16:12Z
 budget: 1 agent run (Opus), one checker
-goal: speed up the slow nightly legs and docs-test, no CI limit or shard change
+goal: speed up slow nightly legs and docs-test
 waits_on: none
 unblocks: none
 ---
