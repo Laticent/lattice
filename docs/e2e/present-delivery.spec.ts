@@ -105,7 +105,9 @@ async function readThrough(page: import('@playwright/test').Page, deck: string):
 			ink = await watchInk(page);
 		},
 	});
-	for (let i = 0; i < READ_FRAMES; i++) await stepFrame(page);
+	// 25 frames a call: each call is a traced round trip in the nightly, and the watchers read one window frame by frame
+	// inside a batch (frame-clock.ts `stepFrame`).
+	for (let i = 0; i < Math.ceil(READ_FRAMES / 25); i++) await stepFrame(page, 25);
 	return { lit: await foci(), bursts: await ink() };
 }
 
@@ -254,4 +256,37 @@ test('pausing on a later sentence of a block and playing again brings the focus 
 	// Back on the same sentence, with the ARR bullet focused again.
 	await expect(frame.locator('li.lat-guide-dim').first()).toBeAttached({ timeout: 2_000 });
 	await expect(frame.locator('li:not(.lat-guide-dim)', { hasText: 'ARR closed' })).toHaveCount(1);
+});
+
+// THE DOCKED CAPTION CRAWL MOVES ON THE SHARED CURVE (engineering/motion.md rule 1: ease-in-out moves something already
+// on screen; #4431). Each new sentence slides the track up in 300 ms on --ease-in-out, read off the transitions the
+// engine runs on the real track while the silent reader plays. Failing arm: main's rule (4afa8067) injected into the built page
+// fails with 500 ms on cubic-bezier(0.22, 0.61, 0.36, 1). The Stage window does not crawl (its band is the over-slide plate).
+test('the docked caption crawl slides each sentence in 300 ms on ease-in-out', async ({ page }) => {
+	const deck = [
+		'---', 'marp: true', 'theme: indaco', 'delivery: restrained', '---', '',
+		'## The quarter, line by line', '',
+		'- Hiring continued on plan across every team. It held through the summer.',
+		'- ARR closed at $48.6M. It beat the forecast by four points, and the board noticed.',
+		'- The office move finished in August.', '',
+	].join('\n');
+	await page.addInitScript(() => {
+		const w = window as unknown as { __crawl: { ms: number; easing: string }[] };
+		w.__crawl = [];
+		const f = () => {
+			const track = document.querySelector('.latt-cc-band .latt-cc-track');
+			for (const a of track?.getAnimations() ?? []) {
+				const t = a as CSSTransition;
+				if (t.transitionProperty === 'transform' && !w.__crawl.length) {
+					w.__crawl.push({ ms: Number(t.effect?.getTiming().duration), easing: getComputedStyle(track as Element).transitionTimingFunction });
+				}
+			}
+			requestAnimationFrame(f);
+		};
+		requestAnimationFrame(f);
+	});
+	await present(page, deck);
+	await expect(page.locator('.latt-cc-line[data-state="now"]')).toContainText('It beat the forecast', { timeout: 90_000 });
+	const crawl = await page.evaluate(() => (window as unknown as { __crawl: { ms: number; easing: string }[] }).__crawl);
+	expect(crawl[0]).toEqual({ ms: 300, easing: 'cubic-bezier(0.77, 0, 0.175, 1)' });
 });

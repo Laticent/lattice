@@ -50,6 +50,7 @@ import { WakeKeeper } from './live/live-wake';
 import { narrationDeck, resolveNarration } from './narration-resolve';
 import { PresentCaption } from './PresentCaption';
 import { PresentRail } from './PresentRail';
+import { presentPageRuns } from './page-runs';
 import { mayHavePaneSlides } from './pane-probe';
 import { cueDisplayText, guideAimFor, guideAimIn, guideCueFor, guideCueInDoc, type SceneRef, type SceneStyle, sceneCue, shownSection as shownSlideSection } from './present-guide';
 import { isSectionBoundary, sectionsFromSlides } from './present-sections';
@@ -515,8 +516,9 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	const clamped = Math.min(idx, Math.max(0, count - 1));
 	const cur = set[clamped] ?? '';
 	// A split PANES slide (a square, portrait or story deck splits every panes slide into one
-	// slide per pane, lib/core/panes.js) is one presented slide and several rendered ones. The map
-	// (./pane-pages, loaded only for a deck that may hold panes) says how many; `page` is the one
+	// slide per pane, lib/core/panes.js) is one presented slide and several rendered ones, and so is a
+	// heading-split slide. Lente's `pageRuns` says how many (the pane rule from ./pane-pages, loaded
+	// only for a deck that may hold panes); `page` is the one
 	// shown, and next/previous spend a split slide's pages before they leave it, as the editor's
 	// preview does. The gate is the editor's own probe (./pane-probe), which takes every marker spelling
 	// lib/core/meta-door.mjs `parsePaneMarker` reads (`_pane:`, the `pane:` alias, a record) and an
@@ -529,7 +531,10 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		import('./pane-pages').then((m) => { if (live) setPaneMod(m); }).catch(() => {});
 		return () => { live = false; };
 	}, [hasPaneMarker, paneMod]);
-	const paneCounts = React.useMemo(() => (paneMod ? paneMod.paneSplitCounts(set, frontMatter + set.join(SLIDE_SEP)) : undefined), [paneMod, set, frontMatter]);
+	// Lente counts (lib/core/lente-host.mjs `pageRuns`) on the presented deck itself, so its slides ARE the set, under
+	// any lens, hidden slides already out: heading parts and split panes are each a page of their slide, as in the
+	// editor's preview and the Stage's document. Undefined when every slide is one page and no pane rule applies.
+	const paneCounts = React.useMemo(() => presentPageRuns(set, frontMatter, SLIDE_SEP, paneMod, hasPaneMarker), [set, frontMatter, paneMod, hasPaneMarker]);
 	const pages = Math.max(1, paneCounts?.[clamped] ?? 1);
 	const page = pageAt.idx === clamped && pageAt.slide === cur ? Math.min(pageAt.page, pages - 1) : 0;
 	// Live (§7.2). Presenting to everyone: say where this Present is whenever it moves.
@@ -3287,8 +3292,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 					// frames, and a fade run inside them reached the screen as a cut (sampled 0, 0, 0, 1).
 					// In immersive the tip moves to the TOP (the slide's bottom edge carries the captions) and shows only while
 					// the floating chrome is away, saying how to call it back.
-					<div data-present-hint={hintLeaving ? 'leaving' : ''} className={cn('pointer-events-none absolute inset-x-0 flex justify-center px-4 transition-[opacity,visibility] duration-500 ease-in', immersive ? 'top-3' : 'bottom-3', hintFadeClass(hintLeaving, immersive, chromeHidden))}>
-						<span data-smoke="tip" className="pointer-events-auto animate-in fade-in-0 duration-300 ease-out [animation-delay:500ms] [animation-fill-mode:backwards] inline-flex items-center gap-2 rounded-full border border-border bg-card/90 py-1.5 pl-3.5 pr-1.5 text-[12px] font-medium text-muted-foreground shadow-[0_6px_20px_rgba(10,22,40,.12)] backdrop-blur">
+					<div data-present-hint={hintLeaving ? 'leaving' : ''} className={cn('pointer-events-none absolute inset-x-0 flex justify-center px-4 transition-[opacity,visibility] duration-[240ms] ease-out', immersive ? 'top-3' : 'bottom-3', hintFadeClass(hintLeaving, immersive, chromeHidden))}>
+						<span data-smoke="tip" className="pointer-events-auto animate-in fade-in-0 animation-duration-300 ease-out [animation-delay:500ms] [animation-fill-mode:backwards] inline-flex items-center gap-2 rounded-full border border-border bg-card/90 py-1.5 pl-3.5 pr-1.5 text-[12px] font-medium text-muted-foreground shadow-[0_6px_20px_rgba(10,22,40,.12)] backdrop-blur">
 							{full && !coarsePointer ? 'Arrow keys to move · move the pointer for controls' : immersive ? 'Swipe to move · tap for controls' : 'Swipe or use ← → to move · controls reveal as you go'}
 							<button type="button" onClick={dismissHint} aria-label="Dismiss this tip" className="grid size-6 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"><X className="size-3.5" /></button>
 						</span>

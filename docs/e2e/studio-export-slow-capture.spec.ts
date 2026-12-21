@@ -37,10 +37,17 @@ test('a PDF export waits for a capture shell slower than 10 s @crosswidth @webki
 	expect(execFileSync('pdfinfo', [file]).toString(), 'the PDF has the deck\'s two pages').toMatch(/^Pages:\s+2$/m);
 });
 
-// The other arm: a shell that never answers. The export waits its budget (deck-export.js `CAPTURE_OPEN_BUDGET_MS`), then
-// fails with the real reason, never with "Nothing to export yet", and makes no file.
+// The other arm: a shell that never answers. The export waits its budget (deck-export.js `captureOpenBudget`), then
+// fails with the real reason, never with "Nothing to export yet", and makes no file. The e2e build lets the page shorten
+// the budget (`__latticeCaptureBudgetMs`), so the arm waits 15 s, still past the 10 s first wait, instead of the full
+// minute on each of six engines; the shell is never answered, so the length of the wait changes nothing the oracle reads.
+const NEVER_BUDGET_MS = 15_000;
+
 test('a PDF export whose capture shell never loads says so and makes no file @crosswidth @webkit-phone @webkit-tablet @gecko', async ({ page }) => {
-	test.setTimeout(240_000);
+	test.setTimeout(120_000);
+	await page.addInitScript((ms) => {
+		(window as unknown as { __latticeCaptureBudgetMs?: number }).__latticeCaptureBudgetMs = ms;
+	}, NEVER_BUDGET_MS);
 	let held = 0;
 	// Never continued: the request stays open until the page closes.
 	await page.route('**/lattice-capture-frame.html*', () => { held++; });
@@ -51,7 +58,7 @@ test('a PDF export whose capture shell never loads says so and makes no file @cr
 	await expect.poll(() => persistedSource(page)).toContain('# Second');
 	await page.getByRole('button', { name: 'Share', exact: true }).click();
 	await shareExport(page, 'pdf');
-	await expectNotice(page, /The export render did not load/, { timeout: 150_000 });
+	await expectNotice(page, /The export render did not load/, { timeout: 60_000 });
 	expect(held, 'the export asked for the capture shell').toBeGreaterThan(0);
 	expect(downloads, 'no file was made').toBe(0);
 	expect(await noNotice(page, /Nothing to export yet/), 'not the old message').toBe(true);

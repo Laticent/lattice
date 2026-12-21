@@ -6,9 +6,9 @@
  * move. Deck and slide motion (lib/anima, Vetrina tours, the generated player) has its own contract
  * and is skipped by `inScope`.
  *
- * A RATCHET (owner's decision, 2026-12-19): `MOTION_BUDGET` holds each file's hits on the day the
- * gate landed. A file may hold at most its count, a file not listed holds none, and a file below its
- * count fails until the count is lowered, so it only falls.
+ * NO FILE HOLDS A HIT. It began as a ratchet (owner's decision, 2026-12-19) that grandfathered 34 hits
+ * in 22 files; the motion cleanup (#4431, #4438, #4439, #4441) fixed every one, and the empty budget
+ * was removed on 2026-12-21, so "a file not listed holds none" now holds for every file.
  */
 
 /** Files this gate reads, relative to the repo root. */
@@ -92,44 +92,18 @@ function motionHits(rel, raw) {
   return hits;
 }
 
-/**
- * The ratchet: hits per file on 2026-12-19, when the gate landed, plus the `bare-duration` hits
- * on 2026-12-20, when that rule landed (owner's decision, command center event 5a7da1b4). Only falls. Lower a count (delete
- * the entry at 0) when a change removes hits; never raise one.
- */
-const MOTION_BUDGET = {
-  'docs/src/components/studio/Joystick.tsx': 2,
-  'docs/src/components/studio/OnDeviceTier.tsx': 2,
-  'docs/src/components/studio/PhotoFormatDialog.tsx': 1,
-  'docs/src/components/studio/MastroChat.tsx': 1,
-  'docs/src/components/studio/PresentOverlay.tsx': 2,
-  'docs/src/components/studio/PrintOptionsPanel.tsx': 1,
-  'docs/src/components/studio/TtsSettings.tsx': 1,
-  'docs/src/components/studio/collapsible-card.tsx': 1,
-  'docs/src/components/studio/present/smoke.js': 1,
-  'docs/src/components/studio/present/stage-chrome.js': 3,
-};
-
-/** Compare every scanned file's hits with its budget. `files` is `{ rel: source }`. Returns problem strings. */
-function motionProblems(files, budget = MOTION_BUDGET) {
+/** Every scanned file's hits. `files` is `{ rel: source }`. Returns one problem string per file with a hit. */
+function motionProblems(files) {
   const problems = [];
-  const seen = new Set();
   for (const [rel, src] of Object.entries(files)) {
     if (!inScope(rel)) continue;
     const hits = motionHits(rel, src);
-    const allowed = budget[rel] ?? 0;
-    if (rel in budget) seen.add(rel);
-    if (hits.length > allowed) {
+    if (hits.length) {
       const list = hits.slice(0, 6).map((h) => `:${h.line} ${h.id} (${h.why})`).join('; ');
-      problems.push(`${rel} has ${hits.length} motion hits, budget ${allowed}: ${list}${hits.length > 6 ? '; …' : ''}`);
-    } else if (hits.length < allowed) {
-      problems.push(`${rel} fell to ${hits.length} motion hits, below its budget of ${allowed}: lower MOTION_BUDGET in tools/check-chrome-motion.js (delete it at 0) so it cannot creep back`);
+      problems.push(`${rel} has ${hits.length} motion hit${hits.length === 1 ? '' : 's'}: ${list}${hits.length > 6 ? '; …' : ''}`);
     }
-  }
-  for (const rel of Object.keys(budget)) {
-    if (!seen.has(rel)) problems.push(`MOTION_BUDGET lists ${rel}, which is gone or out of scope: delete the entry`);
   }
   return problems;
 }
 
-module.exports = { inScope, isTokenFile, stripComments, motionHits, motionProblems, MOTION_BUDGET, RULES };
+module.exports = { inScope, isTokenFile, stripComments, motionHits, motionProblems, RULES };

@@ -7,7 +7,7 @@ import { separatorRanges } from '../../../lib/core/slide-boundaries.mjs';
 import { createEngine } from '../../../lib/engine';
 import structural from '../../../lib/engine/structural-split.js';
 import { buildDeckIndex } from './deck-outline';
-import { buildRenderedIndex, flatOfPage, pageOfFlat, renderedIndexOf, sectionsPerPart, slideCountOf, stampsOf } from './rendered-index';
+import { buildRenderedIndex, flatOfPage, pageOfFlat, renderedIndexOf, sectionsPerPart, stampsOf } from './rendered-index';
 
 type Split = {
 	splitCapacityFrom: (m: unknown) => unknown;
@@ -123,7 +123,10 @@ describe('what the engine adds or the outline drops', () => {
 	it('counts parts without the glossary trigger, so a glossary deck is not read as clones', async () => {
 		const deck = buildDeckIndex('---\nglossary: auto\n---\n\n# A\n\n---\n\n# B\n');
 		const seen: string[] = [];
-		await sectionsPerPart(deck, (md) => (seen.push(md), 1));
+		await sectionsPerPart(deck, (md) => {
+			seen.push(md);
+			return 1;
+		});
 		expect(seen.every((md) => !md.includes('glossary:'))).toBe(true);
 	});
 
@@ -229,8 +232,9 @@ describe('clones: a part the engine makes into several slides', () => {
 	});
 
 	it('counts slides from the stamps, and an unstamped section as a slide', () => {
-		expect(slideCountOf(['1', '2', '2.2', '3'])).toBe(3);
-		expect(slideCountOf(['', '', ''])).toBe(3);
+		const three = buildDeckIndex('# A\n\n---\n\n# B\n\n---\n\n# C\n');
+		expect(buildRenderedIndex(['1', '2', '2.2', '3'], three).slides).toBe(3);
+		expect(buildRenderedIndex(['', '', ''], three).slides).toBe(3);
 	});
 
 	it('renders a part under the deck front matter and memoizes the count', async () => {
@@ -266,6 +270,14 @@ describe('clones: a part the engine makes into several slides', () => {
 describe('the rendered index over the example decks', () => {
 	const decks = corpus();
 	const memo = new Map<string, number>();
+	// Each deck's preview pages at each size, rendered once: the failing arm and the property below read the same
+	// render (`pagesOf` is a pure function of the source), and rendering the corpus twice over was this file's cost.
+	const stampsAt = new Map<string, string[]>();
+	const stampsOfDeck = (md: string): string[] => {
+		let stamps = stampsAt.get(md);
+		if (!stamps) stampsAt.set(md, (stamps = pagesOf(md).stamps));
+		return stamps;
+	};
 	it('reads a real corpus (the oracle is not vacuous)', () => {
 		expect(decks.length).toBeGreaterThan(100);
 	});
@@ -277,7 +289,7 @@ describe('the rendered index over the example decks', () => {
 		for (const size of ['', 'portrait']) {
 			for (const [name, src] of decks) {
 				const md = withSize(src, size);
-				const ix = buildRenderedIndex(pagesOf(md).stamps, buildDeckIndex(md));
+				const ix = buildRenderedIndex(stampsOfDeck(md), buildDeckIndex(md));
 				if (ix.unexplainedPages.length || ix.unexplainedParts.length) bad.add(name);
 			}
 		}
@@ -293,8 +305,7 @@ describe('the rendered index over the example decks', () => {
 			let cloneDecks = 0;
 			for (const [name, src] of decks) {
 				const md = withSize(src, size);
-				const { stamps } = pagesOf(md);
-				const ix = await renderedIndexOf(stamps, buildDeckIndex(md), countSlides, memo, autoGlossarySections(md));
+				const ix = await renderedIndexOf(stampsOfDeck(md), buildDeckIndex(md), countSlides, memo, autoGlossarySections(md));
 				if (ix.unexplainedPages.length || ix.unexplainedParts.length) bad.push(`${name}: pages ${ix.unexplainedPages.join(',')} parts ${ix.unexplainedParts.join(',')}`);
 				// Order and shape: pages never go back a slide, and each slide's run opens on copy 0.
 				ix.pages.forEach((p, i) => {

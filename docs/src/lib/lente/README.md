@@ -122,6 +122,13 @@ with two of them, `brief` and `evidence`. The suggester (`suggestMembership`) ha
 | `story` | none | cut | story / problem statement | anchors (incl. dividers) · the journey · the problem setup |
 | `evidence` | all | **rung** | technical depth (the auditor) | everything substantive; drops decoration / logistics / dividers |
 
+**Three lenses are built in**, and a deck can define none of them: `full`, above; `author`, every unit with hidden ones
+included, the deck as its author edits it; and `chat`, what a chat or an agent may read and address, today every unit,
+hidden ones included, by its written place (`AUTHOR_LENS_ID`, `CHAT_LENS_ID`). Neither `author` nor `chat` is ever a
+reader's: `docLensEligibility` answers `unavailable: hidden`, so `materialize` refuses them. `lensMembers` and
+`pages(doc, { lens })` take both. A deck or workspace entry under a built-in id is dropped, and a slide tag naming one is
+an unknown token (`unknownLensTokens`).
+
 Membership is a **diff from the base**: a `base:none` lens carries an include token
 (`<!-- _lens: brief -->`) only for members; a `base:all` lens carries a `-`exclude
 (`<!-- _lens: -evidence -->`) only for non-members. Slides stay clean.

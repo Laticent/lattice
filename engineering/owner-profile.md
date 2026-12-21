@@ -134,6 +134,14 @@ wasted energy.")
   reads: a communications manager who trains partners to present, and a former Pulitzer-winning
   journalist.
 
+- **The owner looks and decides; readers never gate the home page.** A change that removes something
+  false ships without a look. Any other home-page change is built, rendered at 1440, 820 and 390 px
+  in light and dark, and shown to the owner beside today's version, and the owner picks. Every
+  claim still passes a `fact-checker`. Readers are optional outside eyes. This drops the five-reader
+  check of `2026-12-04-home-story-plan.md` (§12 pick 5, §13 check 4). (2026-12-21, typed in session
+  `session_01DPMMjF7bttD55UoZTfv2Fa`: "yes, switch to I look and decide", after asking whether Steve
+  Jobs tested with readers; `engineering/decisions/2026-12-21-homepage-unsell-audit.md` §9.)
+
 - **Safety is built in, and a level picks it.** A parser or gate that reads outside input is safe by
   default; a caller opts down, never up. Segno's CSS reader gets one `trust` option, `'untrusted'` by
   default, each level a named set of checks, with single checks still switchable
