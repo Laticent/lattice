@@ -37,10 +37,9 @@ followed · follows `2026-12-04-home-story-plan.md` (the approved page) and issu
   guarantees strip, a "Why deterministic?" lesson, a "Where Lattice draws the line" block and a
   split between the app and code add four sections to a five-scene story, with about 3 KB of room left under the HTML size limit.
 - **What the plan takes** (§9): fix what is false now; add one true storage line to the first screen's
-  small print; then a reader test, with a date, that scores today's page against one with an
-  honest limit line and a line for people who build with code. The lines ship only if they win on
-  measures written down before the build. Neither today's page nor this plan has been read by a real
-  reader yet, so neither is treated as proven.
+  small print; then build an honest limit line and a line for people who build with code, and the
+  owner looks at both versions side by side and decides. No reader test gates the page (the owner,
+  2026-12-21, §8).
 
 ## 2. The critique, in brief
 
@@ -101,7 +100,7 @@ Brehm 1966, Aronson 1999 (*American Psychologist* 54(11)), Williams et al. 1993 
 **What survives.** Principles 4 (competence first, then trade-offs) and 5 (calm discovery, no hidden
 mechanics) stand on real, if borrowed, research. Principle 2's boundary is the most useful line in
 the document: *your product must pass the rubric you teach.* §6 shows it does not, as worded.
-Principles 3 and 6 rest on vendor survey data, misquoted. So the research justifies asking readers, not changing the page, and the approved plan already asks them.
+Principles 3 and 6 rest on vendor survey data, misquoted. So the research is a reason to try a limit line, not proof that one works. The owner judges it by looking (§9).
 
 ## 5. The doctrine's claims about our site, checked
 
@@ -182,6 +181,7 @@ editor text, and the resting frame is clean. Reviewers of this page should captu
 | 2026-12-04 | Five scenes; the Studio section and the three quality cards **leave** the main scroll to pay for them (pick 6, `cut`) | `2026-12-04-home-story-plan.md` §12, §16.3 | Adding a guarantees strip, a rubric section, a trade-offs block and a door fork back in |
 | 2026-12-04 | Rule 1: "The visitor or their room is the subject of every headline. 'Lattice' is in none." | same plan, §4 | "Where Lattice draws the line" as a headline |
 | 2026-12-04 | Five real readers read the built page; their words decide (slice 7) | same plan, §12 | Rewriting the page on a doctrine before the readers have read it |
+| 2026-12-21 | **Reversed by the owner:** "switch to I look and decide". The owner judges homepage changes by looking at the built versions; readers become optional outside eyes, never a gate | this session, after §9's first draft proposed a reader test | Gating any line on a reader test |
 | (#3763) | "drop the install and download talk" from the hero | `HeroCopy.tsx:24-25` | A command-line door in or near the hero |
 | 2026-11-27 | License wording is drafted with care and approved by the owner | `2026-11-27-initiative-3540-map.md`, D2 | Putting "AGPL-3.0 with an output exception" on the homepage without that approval |
 
@@ -191,42 +191,18 @@ No item reverses these as proposed. Item 6 would reverse the #3763 call only if 
 
 Ranked by what a wrong promise costs us, then by reader value per byte.
 
-**How a change earns its place.** The Studio has no analytics, by design (`faq.md:121`), and we keep no
-click counts, so no number like that can settle this. A new decision beats a past one in only two ways:
+**How a change earns its place** (the owner, 2026-12-21: "switch to I look and decide"):
 
-1. **It removes something false.** That always wins and needs no test. Item 1 is this kind.
-2. **It wins a test written down before the build, run on real people.** Before anything changes,
-   write the result that keeps it and the result that reverts it. Then score the current page and the
-   changed page with the same script and the same readers. If the change does not beat the current
-   page, it does not ship. Taste against taste keeps the current page, because a change costs churn.
+1. **It removes something false.** That always wins and needs no look. Item 1 is this kind.
+2. **Otherwise, the owner looks and decides.** The build session makes each version real, renders
+   it on the built site at 1440, 820 and 390 px in light and dark, and sends the owner the versions
+   side by side. The owner picks in one look. Taste decides; a revert undoes it.
+3. **Every claim on the page stays true.** A line ships only after a `fact-checker` confirms it,
+   whatever the look says.
 
-**Neither page is proven yet.** The current page won its place through review rounds judged against
-Apple and Nike principles (`2026-12-04-home-story-plan.md` §16), not through readers, and its own
-success check (§13, check 4: four of five readers call it their story) has never run. This note's
-proposals are opinions too. So the reader test is the next task, with a date, not a gate that
-work waits behind. Agents can stand in as readers to find where people get confused, but they decide
-nothing (HARD RULE #23).
-
-**The test, fixed before any build.** Page A is the homepage as it stands after slices A to C ship.
-Page B is A plus items 4 and 6. Item 3, the storage line, is a true fact, so it ships in slice C and
-the test does not judge it. Each reader reads **one** page cold and is scored on that read only: ten
-readers, five per page, assigned at random. Each answers the §10 script from the 2026-12-04 plan plus
-item 2's question. The thresholds are fixed numbers, so a single reader cannot swing the verdict by
-moving a comparison:
-
-| # | Measure (the §10 script's own words) | B ships only if |
-|---|---|---|
-| 1 | After ten seconds on the first screen: "Who is this for? What would change for you?" Both answered correctly | at least 4 of 5 on B, and no fewer than on A |
-| 2 | "What would stop you starting a deck tonight?" The answer names something the page could have answered | at most 1 of 5 on B |
-| 3 | "Whose story was that, yours or the product's?" The answer is "mine" | at least 4 of 5 on B, as the 2026-12-04 plan requires of A (§13, check 4) |
-
-Otherwise A stays. Of B's two lines, a line that no B reader mentions, and that moves no measure, is
-cut before B ships. Five readers per page is a small test: it can catch a clear failure, not a fine
-difference, which is why a tie keeps A. If only five readers can be found, all five read B cold, and
-B must meet the fixed thresholds alone; measure 1's "no fewer than on A" then drops, since no one read A.
-**Every item is a proposal for the owner to approve.** None is built, and none changes exported
-bytes, so none needs the dark and light export sign-off. This note needs no changeset: a decision
-note is not user-visible. Item 1 will need one when it is built.
+Readers are optional outside eyes, never a gate: if the owner ever wants them, the 2026-12-04 plan's
+§10 script is ready. This drops the five-reader check of the 2026-12-04 plan (§12 pick 5, §13
+check 4) and the reader test an earlier draft of this note proposed.
 
 ### 1. Fix the false "Pixel-identical" claim on /features/ (off the homepage)
 
@@ -241,16 +217,11 @@ note is not user-visible. Item 1 will need one when it is built.
 - **Evidence:** `pdf-reproducible.test.js`; `pptx-export.js:1-5`.
 - **Risk:** none to the homepage. **Size:** XS, one file, a changeset. **Conflicts:** none.
 
-### 2. Add one question to the reader test (no page change)
+### 2. Dropped: a reader question
 
-- **Section:** the cold-read script of the approved plan (`2026-12-04-home-story-plan.md` §10), slice 7.
-- **Problem:** the doctrine's biggest claims are that skeptical readers look for "the catch", and that
-  engineers bounce. Both are testable, and the test is already approved.
-- **Proposal:** add "If you wanted to run this from a script or an AI agent, where would you click?" The
-  script already asks the first question the doctrine raises: "What would stop you starting a deck
-  tonight?" (§10, step 3). Record the answers verbatim with the others.
-- **Evidence:** §4: the research on candor transfers from other domains.
-- **Risk:** none. **Size:** XS, one line in a plan the owner approved. **Conflicts:** none.
+An earlier draft added a question to the reader test. With no reader gate (§9), it goes. If the
+owner ever runs readers, ask: "If you wanted to run this from a script or an AI agent, where would
+you click?"
 
 ### 3. Add storage to the first screen's small print
 
@@ -274,8 +245,8 @@ note is not user-visible. Item 1 will need one when it is built.
   with "How we compare" linking to `/comparison/`. Small print, not a headline, so rule 1 holds.
 - **Evidence:** the same limit, already candid, on /comparison/ (`comparison.astro:230`); transitions
   are ignored by design (`lib/core/deck-settings.prose.js:104`).
-- **Risk:** it is the page's first negative sentence, and it lands next to the last button. If the
-  readers in item 2 never ask "what's the catch?", it goes. Ship it after the reads, not before.
+- **Risk:** it is the page's first negative sentence, and it lands next to the last button. The owner sees
+  the close with and without it, side by side, and decides.
   **Size:** S, about 200 bytes of HTML. **Conflicts:** none if it stays small print.
 
 ### 5. Make "How Lattice compares" findable from the code entry point, not only from Marp
@@ -287,13 +258,13 @@ note is not user-visible. Item 1 will need one when it is built.
   is deliberate.
 - **Risk:** none. **Size:** XS. **Conflicts:** none.
 
-### 6. Only if the readers ask for it: a code line under the close
+### 6. A code line under the close
 
 - **Section:** under the close's button.
-- **Problem (unproven):** engineers may not find the command line and agent entry.
+- **Problem (a judgment, not measured):** engineers may not find the command line and agent entry.
 - **Proposal:** one quiet line: "Building with code? Use the command line, or hand your AI agent our instructions."
   It moves the footer row up; it adds no section.
-- **Evidence needed:** item 2's question. **Risk:** under the close, it respects #3763's
+- **Decided by:** the owner's look, with and without it. **Risk:** under the close, it respects #3763's
   call to drop install talk from the first screen; placed higher, it would reverse it. **Size:** S,
   about 250 bytes. **Conflicts:** the owner's #3763 call, if placed higher. That is the owner's decision.
 
@@ -315,22 +286,21 @@ JavaScript. No item needs a ceiling raise.
 
 | Slice | What | Size | Waits on |
 |---|---|---|---|
-| A | Item 1: fix /features/ | XS, one PR | nothing |
-| B | Items 2 and 5: the reader question and the footer link | XS, one PR | nothing |
-| C | Item 3: storage in the small print | XS, one PR, with screenshots at 1440, 820 and 390 | nothing |
-| D | The reader test: page A against page B, with the script and measures in §9 | owner's time: finding ten readers, or five | a date the owner sets |
-| E | Items 4 and 6, kept or cut by the test | S, one PR | slice D |
+| A | Item 1: fix /features/ | XS | nothing |
+| B | Item 5: the footer link | XS | nothing |
+| C | Item 3: storage in the small print | XS, with screenshots at 1440, 820 and 390 | nothing |
+| D | Items 4 and 6: build both lines, send the owner each version beside today's | S | nothing |
+| E | Ship what the owner picks; drop the rest | XS | the owner's look at slice D |
 
-A, B and C can ship as one PR from one session, one commit each. Slice C's storage line is a true
-fact, so it ships now and the test does not judge it. Slice D is the owner's to schedule. If no date can be set, the owner picks a substitute (for example, the reader
-from #3763 plus four people the owner names). It is never left open-ended.
+A to D can run in one session: A, B and C as one PR, one commit each; D as screenshots for the
+owner, then one PR with what the owner picked.
 
 ## 12. Limits
 
 - **The research agent read summaries for three sources** (Brehm 1966, Williams 1993, Aronson
   1966) and could not reach Eisend 2006's full text. The verdicts in §4 rest on those summaries.
 - **No reader has read the page.** Every judgment in §7 is mine, against our written rules and the
-  doctrine's principles. The five readers decide.
+  doctrine's principles. The owner's look decides (§9).
 - **Offline was not tested on a real phone.** §6 marks it partly true from the code, and it stays
   off the homepage until a phone proves it.
 - **Nothing here is built.** The proposed copy is a draft for the build session, checked against the
