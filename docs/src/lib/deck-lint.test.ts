@@ -4,7 +4,7 @@ import { buildDeckIndex } from '@/lib/deck-outline';
 import { partStart, unitAt } from '@/lib/fuoco';
 import { boundaryParser as md } from '../../../lib/core/boundary-parser.js';
 import { splitSlideChunks } from '../../../lib/core/slide-boundaries.mjs';
-import { presentationIndices, presentationSet, slideClass, slideClasses, slideClassesStats, slideTitle, splitSlides, unknownComponents, usedComponents } from './deck-lint';
+import { presentationIndices, presentationSet, slideClass, slideClasses, slideClassesStats, slideRanges, slideTitle, splitSlides, unknownComponents, usedComponents } from './deck-lint';
 import { stripFrontMatter } from './front-matter';
 
 // The caret ↔ slide locators moved into the slide index (docs/src/lib/fuoco); the cases below
@@ -92,6 +92,16 @@ describe('splitSlides (fuzz)', () => {
 			}),
 			FC,
 		);
+	});
+
+	// Lente's written view (lib/core/lente-host.mjs `writtenSlideSpans`) keeps a first chunk that holds only a link
+	// reference definition, though it renders nothing: a structural edit rejoins this list (deck-ops.ts, Compose), and
+	// dropping the chunk would delete every link that uses it. The kernel's chunker (`splitSlideChunks`) merges it away.
+	it('keeps a leading link-definition chunk, so a rejoin keeps every link that uses it (F2)', () => {
+		const body = '[a]: https://example.com\n\n---\n\n# One [a]\n\n---\n\n# Two [a]\n';
+		expect(splitSlides(body)).toEqual(['[a]: https://example.com', '# One [a]', '# Two [a]']);
+		expect(`${splitSlides(body).join('\n\n---\n\n')}\n`).toBe(body);
+		expect(slideRanges(body).map((r) => body.slice(r.from, r.to))).toEqual(splitSlides(body));
 	});
 
 	it('a body that is only a separator is ONE blank slide, as the engine renders it', () => {
