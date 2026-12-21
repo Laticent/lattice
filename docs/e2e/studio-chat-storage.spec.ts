@@ -89,6 +89,23 @@ for (const tag of ['', ' @gecko', ' @webkit-tablet']) test.describe(`chat storag
 		await sees(page, 'reply number 1');
 	});
 
+	test('the Studio boots without the chat store; opening the chat loads it', async ({ page }) => {
+		// Decision note §11.5: the store (chat-engine) and its operations (chat-doc) load with import() on the first chat
+		// read, never at boot. The route budget counts eager bytes; this watches the wire. (`yjs` itself is fetched at
+		// boot on main too, about 0.9 s in, by the live session's code, live-model; the chat store adds none of it.)
+		const STORE = /\/_astro\/(chat-engine|chat-doc)\.[\w-]+\.js/;
+		const fetched: string[] = [];
+		page.on('request', (r) => {
+			if (STORE.test(r.url())) fetched.push(r.url());
+		});
+		await gotoStudio(page);
+		await page.waitForLoadState('networkidle');
+		expect(fetched, 'the chat store reached the boot path').toEqual([]);
+		const loading = page.waitForRequest((r) => /\/_astro\/chat-engine\.[\w-]+\.js/.test(r.url()));
+		await openChatAtWidth(page, width(page));
+		await loading;
+	});
+
 	test('two tabs both chat and neither loses a turn; each shows the other’s as it lands', async ({ context }) => {
 		test.setTimeout(150_000);
 		await mockModel(context);
