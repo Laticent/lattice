@@ -521,6 +521,34 @@ reports it.
 The line that matters is `type()`. A 60 Hz frame is 16.7 ms, and the Studio's edit path already takes 24 ms before the
 preview changes (`2026-10-23-fuoco-owns-preview-state.md`). Lente may not show up in that number.
 
+**Measured again (2026-12-20, #4416).** `npm run bench` runs this group in its own process now. Inside the bench's
+long-lived process it read 20 to 60% above the group alone, where these gates were set. Ten `bench:check` runs, five
+quiet and five beside two CPU-bound processes on this 4-core container, all within the gates:
+
+| Row (gate) | Quiet | Under load |
+|---|---:|---:|
+| `type()` · 100 slides (2 ms) | 0.13-0.20 ms | 0.13-0.16 ms |
+| `type()` · 1,000 slides (4.5 ms) | 2.42-2.97 ms | 2.83-3.66 ms |
+| `apply()` one op · 1,000 slides (8 ms) | 4.61-5.42 ms | 4.51-5.35 ms |
+
+What is left of `type()` at 1,000 slides is mostly the text itself. The Studio hands the Doc a fresh rope from
+CodeMirror on each key, and the Doc's first read flattens it. That is a 1 MB copy at 1,000 slides: 0.56 ms at the median
+and 2.0 ms at p95 on its own. With an already-flat string, the same key reads 0.85 ms p50 and 1.1 ms p95, under the
+1.5 ms target. That copy is the editor's and the keystroke's, not Lente's algorithm, but the Studio pays it, so the row
+keeps it.
+
+**A keystroke kept every earlier revision alive (fixed 2026-12-20, #4416).** In V8, a slide sliced out of the deck is a
+view that keeps the whole deck text alive. Four holders kept such views:
+
+- lente-host's settings and heading-split memos keyed by them;
+- the shared memo's `memoGet` re-keyed a hit by the caller's view;
+- deck facts chained each revision to the one before;
+- a slide's facts record kept strings sliced from the deck.
+
+At 1,000 slides that was about 1 MB a key: 1,012 MB live after 1,000 keys. It is now 16 MB, and with a facts watcher it
+stays near 30 MB after 3,000 keys (bounded caches). `test/unit/core/lente-host-memory.test.js` measures the heap after a
+forced collection, and fails on each old holder.
+
 ## 8. The API, general purpose
 
 ### 8.1 The core knows units, not slides
