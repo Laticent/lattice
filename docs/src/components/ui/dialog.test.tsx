@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { resetLastInput } from '@/components/ui/focus-return';
 
 const finePointer = ((q: string) => ({ matches: q.includes('pointer: fine'), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
 
@@ -93,4 +94,75 @@ describe('a dialog and the visible area', () => {
 			restore();
 		}
 	});
+});
+
+// The owner's iPhone check of #4421 (round 3): on a touch screen a dialog or drawer holds the page still while open, and
+// does not raise the keyboard on open. The real-page proof is in docs/e2e/sheet-phone-fit.spec.ts (`over a scrolling page`).
+describe('a dialog on a touch screen', () => {
+	const coarse = ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+	const withPointer = async (media: typeof window.matchMedia, run: () => Promise<void> | void) => {
+		const real = window.matchMedia;
+		const realScrollTo = window.scrollTo;
+		window.matchMedia = media;
+		resetLastInput(); // an earlier test's Escape key marked the last input as a key
+		try {
+			await run();
+		} finally {
+			window.matchMedia = real;
+			window.scrollTo = realScrollTo;
+			Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
+			document.documentElement.style.overflowY = '';
+		}
+	};
+	const note = (open: boolean) => (
+		<Dialog open={open}>
+			<DialogContent>
+				<DialogTitle>New note</DialogTitle>
+				<input aria-label="Note" />
+			</DialogContent>
+		</Dialog>
+	);
+
+	it('pins the page where it was while open, and puts it back on close', () =>
+		withPointer(coarse, () => {
+			const calls: unknown[] = [];
+			window.scrollTo = ((arg: unknown) => calls.push(arg)) as typeof window.scrollTo;
+			Object.defineProperty(window, 'scrollY', { configurable: true, value: 600 });
+			const { rerender, unmount } = render(note(true));
+			const body = document.body.style;
+			expect([body.getPropertyValue('position'), body.getPropertyPriority('position')]).toEqual(['fixed', 'important']);
+			expect(body.getPropertyValue('top')).toBe('-600px');
+			rerender(note(false));
+			expect(body.getPropertyValue('position')).toBe('');
+			expect(body.getPropertyValue('top')).toBe('');
+			expect(calls).toEqual([{ left: 0, top: 600, behavior: 'instant' }]);
+			unmount();
+		}));
+
+	it('leaves a mouse page, and a page whose root cannot scroll (the Studio), alone', () =>
+		withPointer(finePointer, async () => {
+			const { unmount } = render(note(true));
+			expect(document.body.style.getPropertyValue('position')).toBe('');
+			unmount();
+			window.matchMedia = coarse;
+			document.documentElement.style.overflowY = 'hidden'; // jsdom does not expand the `overflow` shorthand
+			const again = render(note(true));
+			expect(document.body.style.getPropertyValue('position')).toBe('');
+			again.unmount();
+		}));
+
+	it('focuses the box, not the field, on open: the keyboard waits for a tap', () =>
+		withPointer(coarse, async () => {
+			const { unmount } = render(note(true));
+			await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('dialog')));
+			expect(document.activeElement).not.toBe(screen.getByLabelText('Note'));
+			unmount();
+		}));
+
+	it('still focuses the field first with a mouse', () =>
+		withPointer(finePointer, async () => {
+			const { unmount } = render(note(true));
+			await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Note')));
+			unmount();
+		}));
 });

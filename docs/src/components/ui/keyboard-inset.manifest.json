@@ -2,17 +2,25 @@
   "$schema": "./ui.manifest.schema.json",
   "name": "keyboard-inset",
   "kind": "helper",
-  "purpose": "useKeyboardInset(active) publishes the software keyboard's inset (--kb), the visible height (--vvh) and the visible top (--vv-top) on <html> from visualViewport, behind one shared listener, while active is true.",
+  "purpose": "useKeyboardInset(active) publishes the software keyboard's inset (--kb), the visible height (--vvh) and the visible top (--vv-top) on <html> from visualViewport, behind one shared listener, while active is true. usePagePin(active) holds a scrolling page still under an open drawer or dialog on a touch screen. useSheetTapHold(active) keeps the keyboard up through a tap on a phone drawer's chrome.",
   "whenToUse": [
     {
       "title": "Something fixed to the bottom on a phone",
       "body": "A sheet or toaster that must stay above the software keyboard and inside the visible area."
+    },
+    {
+      "title": "An overlay over a page that scrolls",
+      "body": "usePagePin pins the body while a drawer or dialog is open on a touch screen, so iOS cannot scroll the page under it when a field takes focus, and puts the page back on close. The kit's Sheet and Dialog already call it."
     }
   ],
   "antiPatterns": [
     {
       "title": "Sizing from dvh",
       "body": "With the keyboard up, iOS still reports a dvh that runs behind the URL bar. Read --vvh instead."
+    },
+    {
+      "title": "Trusting the scroll lock on iOS",
+      "body": "Radix's scroll lock (overflow hidden, blocked touchmove) does not stop iOS scrolling the page to a focused field. Pin the page with usePagePin."
     }
   ],
   "related": [
@@ -22,7 +30,9 @@
     }
   ],
   "exports": [
-    "useKeyboardInset"
+    "useKeyboardInset",
+    "usePagePin",
+    "useSheetTapHold"
   ],
   "dependencies": {
     "npm": [

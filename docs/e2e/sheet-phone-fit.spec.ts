@@ -209,3 +209,61 @@ test.describe('the kit dialog on a phone @mobile @webkit-phone', () => {
 		expect(dialog.bottom).toBeLessThanOrEqual(v.bottom - EDGE + SLACK);
 	});
 });
+
+// THE PAGE BEHIND HOLDS STILL, AND NOTHING RAISES THE KEYBOARD BUT A TAP (the owner's fourth iPhone check, 2026-12-21). On
+// an ordinary scrolling page (/proto/sheet-page/) iOS scrolled and shrank the document when a field in a reopened drawer or
+// dialog took focus, and the backdrop stopped short. The kit now pins the page while either is open on a touch screen and
+// opens without focusing a field (ui/keyboard-inset.ts `usePagePin`, ui/focus-return.ts `focusBoxOverField`). Touch only:
+// on a mouse both leave the page and Radix's focus alone, so these run in the touch project (`@webkit-phone`).
+test.describe('a drawer and a dialog over a scrolling page @webkit-phone', () => {
+	const rowTop = (page: Page) => page.locator('[data-proof-row]').nth(20).evaluate((el) => el.getBoundingClientRect().top);
+
+	for (const which of ['sheet', 'dialog'] as const) {
+		test(`the ${which === 'sheet' ? 'drawer' : 'dialog'} holds the page still, covers it, and puts it back on close`, async ({ page }) => {
+			await page.goto('/proto/sheet-page/');
+			const opener = which === 'sheet' ? 'open-sheet' : 'open-dialog';
+			await expect(page.locator(`[data-proof=${opener}][data-ready]`)).toBeVisible();
+			await page.evaluate(() => window.scrollTo({ top: 600, behavior: 'instant' }));
+			await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(600);
+			const before = await rowTop(page);
+			await page.locator(`[data-proof=${opener}]`).tap();
+			await expect(page.locator(`[data-proof=${which}]`)).toBeVisible();
+			// Nothing is focused but the surface itself: the keyboard waits for a tap on the field.
+			await expect(page.locator(FIELD[which])).not.toBeFocused();
+			// What iOS does when a field takes focus: it tries to scroll the page. The pinned page does not move.
+			await page.locator(FIELD[which]).tap();
+			await expect(page.locator(FIELD[which])).toBeFocused();
+			await page.evaluate(() => window.scrollTo({ top: 1200, behavior: 'instant' }));
+			expect(Math.abs((await rowTop(page)) - before)).toBeLessThanOrEqual(SLACK);
+			// The backdrop covers the whole window.
+			const scrim = await page.locator(which === 'sheet' ? '[data-slot=sheet-overlay]' : '[data-slot=dialog-overlay]').evaluate((el) => {
+				const r = el.getBoundingClientRect();
+				return { top: r.top, bottom: r.bottom, h: window.innerHeight };
+			});
+			expect(scrim.top).toBeLessThanOrEqual(0);
+			expect(scrim.bottom).toBeGreaterThanOrEqual(scrim.h);
+			// Closed, the page is back where it was.
+			await page.keyboard.press('Escape');
+			await expect(page.locator(`[data-proof=${which}]`)).toHaveCount(0);
+			await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(600);
+			expect(Math.abs((await rowTop(page)) - before)).toBeLessThanOrEqual(SLACK);
+		});
+	}
+});
+
+// ONE FOCUS RING: the kit field draws its own, and the site's global outline no longer draws a second one around it.
+test.describe('a focused kit field @mobile @webkit-phone', () => {
+	for (const which of ['sheet', 'dialog'] as const) {
+		test(`in the ${which === 'sheet' ? 'drawer' : 'dialog'} draws one ring`, async ({ page }) => {
+			await open(page, which);
+			await page.locator(FIELD[which]).click();
+			await expect(page.locator(FIELD[which])).toBeFocused();
+			const style = await page.locator(FIELD[which]).evaluate((el) => {
+				const cs = getComputedStyle(el);
+				return { outline: cs.outlineStyle, shadow: cs.boxShadow };
+			});
+			expect(style.outline).toBe('none');
+			expect(style.shadow).not.toBe('none');
+		});
+	}
+});

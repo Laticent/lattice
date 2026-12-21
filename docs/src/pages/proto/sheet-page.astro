@@ -1,0 +1,29 @@
+---
+// ISOLATED PROOF — route /proto/sheet-page/ (noindex, unlinked). The kit's phone drawer and dialog on an ordinary long
+// scrolling page, the host most sites are: iOS can scroll and resize this document when a field takes focus, which the
+// Studio's fixed page never allows. Twin of /proto/sheet/. Measured by docs/e2e/sheet-phone-fit.spec.ts and checked by the
+// owner on a real iPhone (#4421).
+import '../../styles/landing.css';
+import SheetProofIsland from '../../components/ui-proof/SheetProofIsland.tsx';
+
+const rows = Array.from({ length: 40 }, (_, i) => `Paragraph ${i + 1} of a long page. Scroll down a little, then open the drawer or the dialog: the page behind stays where it was, and comes back to the same place when you close it.`);
+---
+
+<!doctype html>
+<html lang="en" data-palette="indaco" data-mode="light">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="robots" content="noindex, nofollow" />
+		<title>Sheet keyboard proof, scrolling page</title>
+	</head>
+	<body style="margin:0;background:var(--bg);color:var(--text-body)">
+		<main class="lx-ui" style="padding:24px" data-proof-host="page">
+			<p style="margin:0 0 16px">An ordinary page that scrolls, like most websites.</p>
+			<div style="position:sticky;top:0;padding:8px 0;background:var(--bg);z-index:1">
+				<SheetProofIsland client:load />
+			</div>
+			{rows.map((row) => <p data-proof-row>{row}</p>)}
+		</main>
+	</body>
+</html>

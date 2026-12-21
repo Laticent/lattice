@@ -169,6 +169,7 @@ export function useFocusHandBack({
       caret.current = caretWithin(returnTo.current)
       launcher.current = tappedLauncher()
       onOpenAutoFocus?.(e)
+      focusBoxOverField(e)
     },
     onCloseAutoFocus: (e) => {
       onCloseAutoFocus?.(e)
@@ -192,6 +193,27 @@ export function useFocusHandBack({
       returnFocus(el, at)
     },
   }
+}
+
+/**
+ * ON A TOUCH SCREEN A DRAWER OR DIALOG OPENS WITHOUT RAISING THE KEYBOARD (owner, #4421). Radix focuses the first tabbable
+ * control on open; when that is a text field, a phone raises its keyboard over a surface the person has not looked at yet,
+ * and on the owner's iPhone that focus made the first and second opens behave differently. The Studio's panels focus the
+ * sheet itself instead (ui/panel.tsx `skipHeaderActions`: "focusing it would raise a tablet's keyboard on every open"), so
+ * this does the same for every kit sheet and dialog: the box takes focus (Radix makes it focusable), a screen reader
+ * announces its name, Tab reaches the field, and the keyboard rises on the person's own tap. A mouse, a hardware keyboard
+ * (the last input a key), or a caller that already decided (`preventDefault`) keeps Radix's focus on the field.
+ */
+function focusBoxOverField(e: Event): void {
+  if (e.defaultPrevented || viaKeyboard || finePointer()) return
+  const box = e.currentTarget
+  if (!(box instanceof HTMLElement)) return
+  const first = [...box.querySelectorAll<HTMLElement>("button, [href], input, select, textarea, [tabindex], [contenteditable]")].find(
+    (el) => el.tabIndex >= 0 && !(el as HTMLButtonElement).disabled && (el.checkVisibility?.() ?? true)
+  )
+  if (!first || !isTextField(first)) return
+  e.preventDefault()
+  box.focus({ preventScroll: true })
 }
 
 /** For tests: forget the last input. */

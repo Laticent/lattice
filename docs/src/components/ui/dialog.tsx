@@ -5,7 +5,7 @@ import { Dialog as DialogPrimitive } from "radix-ui"
 import * as React from "react"
 import { Button } from "@/components/ui/button"
 import { useFocusHandBack } from "@/components/ui/focus-return"
-import { useKeyboardInset } from "@/components/ui/keyboard-inset"
+import { useKeyboardInset, usePagePin } from "@/components/ui/keyboard-inset"
 import { usePersistentIds } from "@/components/ui/persistent-surface"
 import { cn } from "@/lib/utils"
 
@@ -117,6 +117,8 @@ function DialogContent({
     [callerRef]
   )
   useKeyboardInset(boxNode !== null)
+  // The page holds still under an open dialog on a touch screen, as the Studio's does (keyboard-inset.ts `usePagePin`).
+  usePagePin(boxNode !== null)
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
