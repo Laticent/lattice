@@ -1332,7 +1332,7 @@ function lensSource(src) {
     console.error(`error: --lens ${flags.lens}: nothing exported, because a .lattice is the deck itself and a reader view leaves it as a PDF, PowerPoint, HTML or image export. Export the whole deck to .lattice without --lens.`);
     process.exit(1);
   }
-  const { materialize, openDoc } = require('@laticent/lente');
+  const { isAuthorSideLens, materialize, openDoc } = require('@laticent/lente');
   const { latticeCutAdapter } = require('./lib/core/lente-cut.mjs');
   const r = materialize(openDoc(latticeCutAdapter, src), String(flags.lens));
   if (r.ok) {
@@ -1340,7 +1340,7 @@ function lensSource(src) {
     LENS_DECKS = { full: src, cut: r.text };
     return r.text;
   }
-  const why = {
+  const why = isAuthorSideLens(String(flags.lens)) ? `\`${flags.lens}\` is a built-in lens for the author and the Studio chat, never a reader's, so it never leaves as its own file` : {
     unknown: 'the deck has no lens with that id (its front matter names them under `lenses:`)',
     hidden: 'the lens is staged (`hidden: true`), so it is not offered to readers',
     unapproved: 'the lens has never been approved; open it in the Studio\'s Lenses panel, preview it and approve it',
