@@ -100,7 +100,6 @@ const MOTION_BUDGET = {
   'docs/src/components/studio/collapsible-card.tsx': 1,
   'docs/src/components/studio/present/smoke.js': 1,
   'docs/src/components/studio/present/stage-chrome.js': 3,
-  'lib/ui/controls.css': 1,
 };
 
 /** Compare every scanned file's hits with its budget. `files` is `{ rel: source }`. Returns problem strings. */

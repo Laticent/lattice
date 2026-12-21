@@ -1929,7 +1929,11 @@ test('the assembled player is byte-for-byte stable (frozen-artifact golden)', as
 	// On phones the pill keeps a fixed size (icon and chevron, icon alone under 340px), the title keeps a floor above
 	// 440px, and fullscreen also listens for webkitfullscreenchange (the second maker-checker review).
 	// The CSP hash moves with the script.
-	assert.equal(sha, '007298f5f1a86f5bf2c252210c5f1d95d7ea9273043bd1ea907cc400259d37f2', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
+	// Re-blessed 2026-12-21 (the motion cleanup, engineering/motion.md rule 7): `.lx-ctl` names its transition properties
+	// (color, background-color, border-color, box-shadow, opacity) instead of `transition: all`. One declaration in the
+	// button chunk becomes three; duration and curve are unchanged. The bar renders pixel-identical in light and dark, and a
+	// hover fades over the same frames; the owner signs off the renders before merge.
+	assert.equal(sha, '7e27d4ad3723884142ca45f7b4534b98b2f891dbfd1cf2cce35ec2f85e0d7120', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
 });
 
 test('generic article-table chrome is scoped away from chart re-hosts (.lp-chart)', async () => {
