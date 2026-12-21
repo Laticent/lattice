@@ -6,9 +6,9 @@ pr: 4442
 role: worker
 desk: none
 tags: []
-line: fix-undo-restore-hydrate-race
+line: undo-restore-flake
 state: working
-updated: 2026-12-21T14:05:47Z
+updated: 2026-12-21T14:09:14Z
 budget: 1 agent run (Opus)
 goal: fix the studio-deleted Undo flake at its root
 waits_on: none
