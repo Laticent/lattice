@@ -142,6 +142,28 @@ why the PDF's 320 px photo rings. So a smooth glow in a file costs about a megab
 size win at stake. A live painter costs no file bytes; the player would carry its code, estimated at 2-3 KB (not
 measured).
 
+## 8. The fix that keeps the size: an ordered dither in a palette PNG (measured 2026-12-21)
+
+Random dither compresses terribly. An **ordered** (8×8 Bayer) dither does not: it repeats, and the dithered Nimbus glow
+uses only 86 (dark) to 124 (light) distinct colors, so it fits a 256-color palette exactly. The four blooms alone:
+
+| Encoding | dark 1920×1080 | dark 2560×1440 | light 2560×1440 |
+|---|---|---|---|
+| Ordered dither, RGB PNG | 396 KB | 617 KB | 643 KB |
+| **Ordered dither, palette PNG** | **18 KB** | **27 KB** | **16 KB** |
+| Ordered dither, WebP lossless | 310 KB | 512 KB | 668 KB |
+
+The smoothing survives a viewer's scaling: flat runs of 1 px as stored, 2 px at 0.75× and at 1.5×. That compares with
+today's 11 KB stepped PDF photo (54 px rings) and ~90 KB per-slide JPEG in PPTX/ODP (24 px rings).
+
+So one mechanism can serve every surface (HARD RULE #1): bake each distinct backdrop as an ordered-dither palette
+PNG, generated from the deck's own tokens (palette-blind) and stored once per deck. It goes into the live Studio,
+Stage, the HTML player, PDF, PPTX, ODP and PNG alike. To prove before merge, through the real pipelines: the PDF composer
+keeps it lossless and indexed; Calco writes it as a PNG background shared across slides; generating it in the page
+(lib/core/canvas-encode.mjs `encodePng`) is fast enough; the 2× look is unchanged; and the `url()` rule's exfil reason
+does not apply to a `data:` image the engine made. It is an export change, so dark and light renders go to the
+owner before any merge.
+
 ## 7. Next
 
 One look on the owner's laptop, in Present, full screen, at a test page with four strips:
