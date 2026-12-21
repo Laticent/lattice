@@ -205,7 +205,7 @@ thing that drifts, not a thing that helps:
 ```jsonc
 {
   "name": "verdigris",
-  "type": "theme",             // the package type: every Lattice package says what it is
+  "type": "palette",           // the package type: every Lattice package says what it is
   "format": 1,                 // the package format the spine writes
   "role": "base",              // base | variant-dark | derived-variant
   "family": "brand",           // brand | a11y

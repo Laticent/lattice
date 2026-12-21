@@ -193,11 +193,11 @@ describe('theme-serialize', () => {
   });
 
   describe('themeAsset', () => {
-    test('shapes a library-scoped kind:theme record carrying css + essentials', () => {
+    test('shapes a library-scoped kind:palette record carrying css + essentials', () => {
       const essentials = STARTERS[0].essentials;
       const css = serializeTheme(deriveTheme(essentials), { name: 'dusk' });
       const a = themeAsset({ name: 'dusk', label: 'Dusk', essentials, css });
-      assert.equal(a.kind, 'theme');
+      assert.equal(a.kind, 'palette');
       assert.equal(a.name, 'dusk');
       assert.equal(a.label, 'Dusk');
       assert.equal(a.deckId, null);

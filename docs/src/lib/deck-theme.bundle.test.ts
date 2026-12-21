@@ -14,7 +14,7 @@ describe('a Marp bundle deck', () => {
 	const bundle = '---\nmarp: true\ntheme: indaco\n---\n<script type="application/lattice-settings">\ncolor-mode: dark\n</script>\n# A\n';
 	it('keeps its palette and color mode', () => {
 		expect(deckThemeName(bundle)).toBe('indaco');
-		expect(readFrontMatter(bundle).theme).toBe('indaco');
+		expect(readFrontMatter(bundle).palette).toBe('indaco');
 		expect(readFrontMatter(bundle)['color-mode']).toBe('dark');
 	});
 	it('a plain deck that writes Marp\'s key has no palette', () => {

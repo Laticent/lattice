@@ -5,15 +5,15 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useSettingsHit } from '@/components/ui/settings-view';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
 import { settingLabel } from '../../lib/setting-label';
-import { PRESET_ENTRIES, presetSampleDeck } from './deck-preset';
 import { PooledThumbFace } from './preview-pool';
+import { THEME_ENTRIES, themeSampleDeck } from './theme-register';
 
-// The deck panel's Preset row — a 2×2 grid of live previews, not a dropdown.
+// The deck panel's Theme row — a 2×2 grid of live previews, not a dropdown.
 //
-// A dropdown of four names failed the one job a preset has: the owner could not tell the four
-// apart. Each card is a LIVE render of one sample slide (deck-preset.ts `PRESET_SAMPLE`) under
-// that preset, in the deck's own theme, color mode and size — a saved theme included — so the
-// author picks by how the preset will look on THEIR deck, and the tiles follow a theme or mode
+// A dropdown of four names failed the one job a theme has: the owner could not tell the four
+// apart. Each card is a LIVE render of one sample slide (theme-register.ts `THEME_SAMPLE`) under
+// that theme, in the deck's own palette, color mode and size — a saved palette included — so the
+// author picks by how the theme will look on THEIR deck, and the tiles follow a palette or mode
 // change the moment it happens. The frames come from the deck panel's `PreviewPool`
 // (StudioShell `inspectorBody`), the same machinery the Reshape picker uses: WebKit never gives a
 // torn-down preview document back, so the pool lives at panel level and survives the Basic ↔
@@ -23,10 +23,10 @@ import { PooledThumbFace } from './preview-pool';
 //
 // It is a real radiogroup (ui/radio-group — one of four, never none). Like a native radio, an
 // arrow key moves AND selects, which is why a pick never deletes anything the author wrote
-// (deck-preset.ts `applyPreset`): walking the grid only switches `preset:`, and one Undo or a
+// (theme-register.ts `applyDeckTheme`): walking the grid only switches `theme:`, and one Undo or a
 // second arrow press takes it back.
 // engineering/decisions/2026-09-26-deck-presets-and-settings-tiers.md §7.
-export const PresetPicker = React.memo(function PresetPicker({
+export const DeckThemePicker = React.memo(function DeckThemePicker({
 	value,
 	drift,
 	onValueChange,
@@ -39,34 +39,34 @@ export const PresetPicker = React.memo(function PresetPicker({
 	extraCss,
 }: {
 	value: string;
-	/** How many family keys the deck sets away from its preset. */
+	/** How many family keys the deck sets away from its theme. */
 	drift: number;
 	onValueChange: (name: string) => void;
 	onReset: () => void;
-	/** The deck's own front-matter block, so each tile renders in the deck's theme, mode and size. */
+	/** The deck's own front-matter block, so each tile renders in the deck's palette, mode and size. */
 	frontMatter: string;
 	options: SingleSlideOptions;
-	/** The same resolved theme the main preview renders with (StudioShell `preview`). */
+	/** The same resolved palette the main preview renders with (StudioShell `preview`). */
 	paletteOverride?: string;
 	extraTheme?: { name: string; css: string };
 	modeOverride?: 'light' | 'dark';
 	extraCss?: string;
 }) {
-	const current = PRESET_ENTRIES.find((e) => e.name === value) ?? PRESET_ENTRIES[0];
-	const samples = React.useMemo(() => Object.fromEntries(PRESET_ENTRIES.map((e) => [e.name, presetSampleDeck(frontMatter, e.name)])), [frontMatter]);
+	const current = THEME_ENTRIES.find((e) => e.name === value) ?? THEME_ENTRIES[0];
+	const samples = React.useMemo(() => Object.fromEntries(THEME_ENTRIES.map((e) => [e.name, themeSampleDeck(frontMatter, e.name)])), [frontMatter]);
 	const desc = drift ? `${drift} ${drift === 1 ? 'setting differs' : 'settings differ'} from ${current.label}.` : 'A named look: alignment, backdrop, bar, rules and cards.';
-	const hit = useSettingsHit(settingLabel('preset'), desc, 'look style template starting point');
+	const hit = useSettingsHit(settingLabel('theme'), desc, 'look style template starting point');
 	if (!hit) return null;
 	return (
 		<div {...hit} className="my-2">
 			<span className="text-[12.5px] text-foreground">
-				{settingLabel('preset')}
-				<HelpTip label={`More about ${settingLabel('preset')}`}>
-					Sets eleven look settings at once — the backdrop, headline alignment, brand bar, card rails, trim, heading rule, eyebrow, card lift and corners. <strong>Classic</strong> is the house default. Change any of those settings afterwards and it overrides the preset; the theme, header, footer and logo are never touched.
+				{settingLabel('theme')}
+				<HelpTip label={`More about ${settingLabel('theme')}`}>
+					Sets the default palette and eleven look settings at once — the backdrop, headline alignment, brand bar, card rails, trim, heading rule, eyebrow, card lift and corners. <strong>Classic</strong> is the house default. Change any of those settings afterwards and it overrides the theme; a palette you chose, the header, footer and logo are never touched.
 				</HelpTip>
 			</span>
-			<RadioGroup aria-label="Choose preset" value={current.name} onValueChange={onValueChange} className="mt-1.5 grid grid-cols-2 gap-2">
-				{PRESET_ENTRIES.map((e) => (
+			<RadioGroup aria-label="Choose theme" value={current.name} onValueChange={onValueChange} className="mt-1.5 grid grid-cols-2 gap-2">
+				{THEME_ENTRIES.map((e) => (
 					<RadioGroupItem
 						key={e.name}
 						value={e.name}

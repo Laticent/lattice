@@ -97,7 +97,7 @@ test('an imported theme cannot break out of the preview `<style>` (#1458, #1718)
 	// CSS down as `extraTheme` to the preview. (A saved theme is not activated by a `palette:`
 	// front-matter key — it is chosen in the Inspector's deck Theme picker.)
 	await openInspector(page);
-	const themePicker = page.getByRole('combobox', { name: 'Choose deck theme' });
+	const themePicker = page.getByRole('combobox', { name: 'Choose deck palette' });
 	await themePicker.click();
 	await page.getByRole('option', { name: 'Hostile' }).click();
 	// The pick TOOK — separated from the assertions below so a flaky menu interaction reads as

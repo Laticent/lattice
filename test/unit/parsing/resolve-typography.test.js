@@ -10,7 +10,7 @@ const path = require('node:path');
 const {
   TYPOGRAPHY_NAMES, TYPOGRAPHY_TOKENS, TYPOGRAPHY_SETS, TYPOGRAPHY_DEFAULT, typographyClass, isTypographyToken, isKnownTypography,
 } = require('../../../lib/core/resolve-typography');
-const { frontMatterName, presetEffective } = require('../../../lib/core/front-matter-key');
+const { frontMatterName, themeEffective } = require('../../../lib/core/front-matter-key');
 const { typographyTokensCss } = require('../../../lib/typography/emit');
 const { lintText } = require('../../../lib/authoring/lint');
 const { TEXT_FACES } = require('../../../lib/fonts/text-faces');
@@ -36,13 +36,13 @@ test('a set maps to its class token; classic, unknown and empty map to none', ()
 });
 
 test('presets carry a set and an explicit typography: wins', () => {
-  assert.equal(presetEffective('classic', 'typography'), 'classic');
-  assert.equal(presetEffective('editorial', 'typography'), 'editorial');
-  assert.equal(presetEffective('brand', 'typography'), 'condensed');
+  assert.equal(themeEffective('classic', 'typography'), 'classic');
+  assert.equal(themeEffective('editorial', 'typography'), 'editorial');
+  assert.equal(themeEffective('brand', 'typography'), 'condensed');
   // minimal's own set (Inter throughout) is not one of the first four, so it keeps classic.
-  assert.equal(presetEffective('minimal', 'typography'), 'classic');
-  assert.equal(frontMatterName('preset: editorial', 'typography'), 'editorial');
-  assert.equal(frontMatterName('preset: editorial\ntypography: festival', 'typography'), 'festival');
+  assert.equal(themeEffective('minimal', 'typography'), 'classic');
+  assert.equal(frontMatterName('theme: editorial', 'typography'), 'editorial');
+  assert.equal(frontMatterName('theme: editorial\ntypography: festival', 'typography'), 'festival');
 });
 
 test('every set face ships through the font manifest, with an italic for the eyebrow', () => {

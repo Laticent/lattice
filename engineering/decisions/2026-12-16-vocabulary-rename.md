@@ -305,10 +305,56 @@ Recorded verbatim on #4273 with their event ids.
   deck, so `lint:deck` reports it when it is linted by hand; no gate lints `kit/`.
 - **Until R6 the row rewrites any `theme:` value**, not only palette names: `theme:` means nothing yet, and
   `palette: gaia` then gets `unknown-palette`, which names the fix.
-- **R6 narrows the row.** Once `theme:` names the whole look, the row and the rewrite act only on a palette name
-  (palette and theme names never overlap).
+- **R6 narrows the row.** Once `theme:` names the whole look, the row and the rewrite act only on a value that is
+  not a theme name (palette and theme names never overlap).
 - **The script keeps marked lines.** A line that carries `rename-vocabulary: keep` (a stale-key fixture) is neither
   renamed nor counted by `--check`, and `--check` names every kept line, so the marker never hides one silently.
+
+### 6.3 Owner decisions for R6 (2026-12-21, via the command center)
+
+- **The package kind and the Studio asset kind become `palette`.** `lattice packages list --type palette`, the package
+  store's `palette/` folder, a saved asset's `kind: 'palette'`. Stored data is converted once, the first time it is
+  read: the folder `theme/` moves to `palette/`, a saved asset is saved back as `palette`.
+- **The deck fact `deck.theme` takes the new meaning.** `deck.palette` returns the colors; `deck.theme` returns the
+  whole look. The facts contract said a name is never reused (`2026-12-12-lente-deck-facts.md` §3 rule 1); the owner
+  ruled that it binds from the first published catalog, since Lattice is not GA ("theme has a new meaning. Pallet
+  replaces what theme used to be."), so the rule is amended with a dated note and the lock re-baselined, not weakened.
+- **The `.lattice` file and package zips follow the package kind.** A zip or `.lattice` file that says `theme` is
+  converted to `palette` once, on read; the `.lattice` spec and its conformance fixture are edited in the 1.0 text.
+- **The word for the whole look stays `theme` (owner, 2026-12-21).** The owner reconsidered `look` and keeping
+  `preset`, and kept `theme`: it matches PowerPoint, Keynote, Google Slides and Marp, and the stale-key lint already
+  moves the old colors meaning to `palette:` (command center event e8d63337).
+
+### 6.4 Calls made while doing R6 (open to the owner on the card)
+
+- **One fix per `theme:` line, from one planner** (`themeLineKind` in `lib/core/settings-block-fold.js`, shared by
+  lint and the Studio). A theme name is the live key; a known palette (built-in, installed or saved, any case) moves
+  to `palette:`, written in the palette's own case; a near miss of a theme name is a typo, which lint fixes and the Studio leaves; anything
+  else moves to `palette:`. A `preset:` line that names no theme goes, since it applied nothing. The bounded edit
+  distance behind "near" lives once, in `lib/core/edit-distance.js`.
+- **An unknown `theme:` value counts as an old palette.** `theme: verde` moves to `palette: verde`. Old decks used
+  `theme:` for the colors, so an unknown value there is most likely a palette, often a custom one that lint, being
+  fs-free, cannot always see. A near miss such as `theme: editorail` is the exception above.
+- **A theme's default palette is not written into a bundle.** Every theme defaults to `cuoio`, the default palette,
+  so a theme deck exports the same bytes as before (pixel check: 11 decks, only edited wording moved).
+- **`deck.palette` reads `null` when nothing names a palette**, not `cuoio`: a fact reports what the deck says.
+- **The four theme names are reserved for palettes** (`lib/core/theme-names.js`), so a palette and a theme never
+  share a name. `lattice packages add` installs a palette called `brand` as `brand-custom` and says why (the reserved
+  names rule, portable-packages §3.7); a folder placed by hand under a theme name is refused; the Studio reserves them
+  too. The Marp bridge decides which line is the look by the key the deck wrote, not by the name, so a palette saved
+  as `brand` before the reservation still round-trips.
+- **The Studio and playground keep following the site's palette.** A `theme:` deck with no `palette:` renders in the
+  site's palette there, as a deck with neither does, and in cuoio from the CLI, as before. A theme's default palette
+  (cuoio) counts as no recommendation in the Studio (`themeValueOverSite`); a theme that names another palette still
+  wins over the site's.
+- **Not migrated:** a Studio palette saved before the reservation under a theme name keeps its name.
+- **Kept as `theme`:** the in-memory shelf kinds (`ShelfKind`, `RenamableKind`, kept in localStorage), the frozen
+  `lattice-asset/1` format, and tab completion's raw folder read.
+- **Kept as `preset`:** the Studio tour's recorded voice line (a new recording needs the paid speech service;
+  `followups.d/4403-p3-tour-voice-preset-word.md`), `tools/preset-gate.js` and its corpus, decision-doc slugs, the
+  example file names `deck-presets.md` and `preset-hooks.md` (their text is converted), CSS comments (they would change
+  `dist/lattice.css` bytes), and unrelated presets (size, motion, pace, ELK, Lighthouse).
+- **The lint gate's code did not change.** The deck-facts lock was re-baselined (52 names, catalog 1).
 
 ## 7. Risks
 

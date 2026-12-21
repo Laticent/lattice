@@ -34,7 +34,7 @@ async function zipOf(folder, files) {
 }
 
 const theme = (name, css = `/* @theme ${name} */\n@import 'lattice';\n:root { --accent: #2d4ed8; }\n`) => ({
-  [`${name}.manifest.json`]: JSON.stringify({ name, type: 'theme', format: 1, label: 'Probe' }),
+  [`${name}.manifest.json`]: JSON.stringify({ name, type: 'palette', format: 1, label: 'Probe' }),
   [`${name}.css`]: css,
 });
 
@@ -44,12 +44,12 @@ describe('lattice packages', () => {
     const files = theme('probe-brand');
     const added = await run(['add', await zipOf('probe-brand', files), '--packages', store]);
     assert.equal(added.code, 0, added.text);
-    assert.ok(fs.existsSync(path.join(store, 'theme/probe-brand/probe-brand.css')));
-    const listed = await run(['list', '--type', 'theme', '--packages', store]);
-    assert.match(listed.text, /theme\s+probe-brand\s+installed/);
-    assert.match(listed.text, /theme\s+indaco\s+shipped/);
+    assert.ok(fs.existsSync(path.join(store, 'palette/probe-brand/probe-brand.css')));
+    const listed = await run(['list', '--type', 'palette', '--packages', store]);
+    assert.match(listed.text, /palette\s+probe-brand\s+installed/);
+    assert.match(listed.text, /palette\s+indaco\s+shipped/);
     const out = path.join(tmp('out'), 'x.zip');
-    assert.equal((await run(['export', 'theme/probe-brand', '-o', out, '--packages', store])).code, 0);
+    assert.equal((await run(['export', 'palette/probe-brand', '-o', out, '--packages', store])).code, 0);
     const zip = await JSZip.loadAsync(fs.readFileSync(out));
     const back = {};
     for (const p of Object.keys(zip.files)) if (!zip.files[p].dir) back[p.replace(/^probe-brand\//, '')] = await zip.file(p).async('string');
@@ -79,8 +79,28 @@ describe('lattice packages', () => {
     const store = tmp('store');
     const r = await run(['add', await zipOf('indaco', theme('indaco')), '--packages', store]);
     assert.equal(r.code, 0, r.text);
-    assert.match(r.text, /"indaco" is a name Lattice uses for a theme, so it installs as "indaco-custom"/);
-    assert.match(fs.readFileSync(path.join(store, 'theme/indaco-custom/indaco-custom.css'), 'utf8'), /@theme indaco-custom/);
+    assert.match(r.text, /"indaco" is a name Lattice uses for a palette, so it installs as "indaco-custom"/);
+    assert.match(fs.readFileSync(path.join(store, 'palette/indaco-custom/indaco-custom.css'), 'utf8'), /@theme indaco-custom/);
+  });
+
+  // A palette may not take a theme name: the Marp bridge and the stale-`theme:` lint tell a look from a palette by its
+  // value alone (lib/core/theme-names.js).
+  test('a palette under a theme name installs as <name>-custom, and says why', async () => {
+    const store = tmp('store');
+    const r = await run(['add', await zipOf('brand', theme('brand')), '--packages', store]);
+    assert.equal(r.code, 0, r.text);
+    assert.match(r.text, /"brand" is a theme name \(`theme: brand`\), which a palette can't use, so it installs as "brand-custom"/);
+    assert.match(fs.readFileSync(path.join(store, 'palette/brand-custom/brand-custom.css'), 'utf8'), /@theme brand-custom/);
+    assert.equal(fs.existsSync(path.join(store, 'palette/brand')), false);
+  });
+
+  test('a palette placed by hand under a theme name is refused, and the list says why', async () => {
+    const store = tmp('store');
+    const dir = path.join(store, 'palette/editorial');
+    fs.mkdirSync(dir, { recursive: true });
+    for (const [f, body] of Object.entries(theme('editorial'))) fs.writeFileSync(path.join(dir, f), body);
+    const listed = await run(['list', '--type', 'palette', '--packages', store]);
+    assert.match(listed.text, /palette\s+editorial\s+installed {2}\(refused, not used: "editorial" is a theme name \(`theme: editorial`\), so a palette can't use it: rename the palette\)/);
   });
 
   test('a shipped component name renames the selectors and the gallery too', async () => {
@@ -165,7 +185,7 @@ describe('lattice packages', () => {
         // A theme has no code role: the spine leaves the script out, so it never reaches the store.
         const themed = await run(['add', await zipOf('probe-brand', { ...theme('probe-brand'), 'probe-brand.transform.js': transform })]);
         assert.match(themed.text, /left out probe-brand\.transform\.js/);
-        assert.equal(fs.existsSync(path.join(store, 'theme/probe-brand/probe-brand.transform.js')), false);
+        assert.equal(fs.existsSync(path.join(store, 'palette/probe-brand/probe-brand.transform.js')), false);
       }));
 
     test('an installed code package exports as it is, so its digest survives the round trip', () =>
@@ -291,7 +311,7 @@ describe('lattice packages', () => {
     test('a manifest name that traverses is refused and writes nothing', async () => {
       const evil = '../../slip-d';
       const files = {
-        'slip-d.manifest.json': JSON.stringify({ name: evil, type: 'theme', format: 1, label: 'Probe' }),
+        'slip-d.manifest.json': JSON.stringify({ name: evil, type: 'palette', format: 1, label: 'Probe' }),
         'slip-d.css': "/* @theme slip-d */\n@import 'lattice';\n",
       };
       const { r, outside, store } = await addInSandbox(Object.entries(files).map(([f, b]) => [`slip-d/${f}`, b]));
@@ -305,11 +325,11 @@ describe('lattice packages', () => {
       const sandbox = tmp('sandbox');
       const store = path.join(sandbox, 'store');
       for (const [type, name, files] of [
-        ['theme', '../../slip', { 'a.css': 'x' }],
-        ['theme', 'ok', { '../a.css': 'x' }],
+        ['palette', '../../slip', { 'a.css': 'x' }],
+        ['palette', 'ok', { '../a.css': 'x' }],
         ['../..', 'slip', { 'a.css': 'x' }],
-        ['theme', path.join(sandbox, 'abs'), { 'a.css': 'x' }],
-        ['theme', 'ok', { [path.join(sandbox, 'abs.css')]: 'x' }],
+        ['palette', path.join(sandbox, 'abs'), { 'a.css': 'x' }],
+        ['palette', 'ok', { [path.join(sandbox, 'abs.css')]: 'x' }],
       ]) {
         assert.throws(() => install(store, type, name, files), /refusing/, `${type}/${name}`);
       }
@@ -320,9 +340,9 @@ describe('lattice packages', () => {
       const { uninstall } = require('../../../lib/packages/home.js');
       const sandbox = tmp('sandbox');
       const store = path.join(sandbox, 'a', 'store');
-      fs.mkdirSync(path.join(store, 'theme'), { recursive: true });
+      fs.mkdirSync(path.join(store, 'palette'), { recursive: true });
       fs.writeFileSync(path.join(sandbox, 'victim.txt'), 'keep');
-      for (const [type, name] of [['theme', '../..'], ['theme', '..'], ['..', 'a'], ['theme', path.join(sandbox, 'a')]]) {
+      for (const [type, name] of [['palette', '../..'], ['palette', '..'], ['..', 'a'], ['palette', path.join(sandbox, 'a')]]) {
         assert.throws(() => uninstall(store, type, name), /refusing/, `${type}/${name}`);
       }
       assert.equal(fs.readFileSync(path.join(sandbox, 'victim.txt'), 'utf8'), 'keep');
@@ -332,15 +352,15 @@ describe('lattice packages', () => {
       const { unsafeEntryName } = require('../../../lib/packages/home.js');
       for (const n of ['../x', 'a/../../x', '/etc/x', 'C:/x', 'c:x', 'a\\b', 'a\0b', '', '..']) assert.equal(unsafeEntryName(n), true, JSON.stringify(n));
       // `./` names the same folder; some packers write it, and refusing it refused honest archives.
-      for (const n of ['x.css', 'pkg/x.css', 'theme/pkg/x.manifest.json', 'pkg/', 'a..b/c.css', '.hidden/x', './x.css', './pkg/x.css', 'a/./x', '.']) assert.equal(unsafeEntryName(n), false, JSON.stringify(n));
+      for (const n of ['x.css', 'pkg/x.css', 'palette/pkg/x.manifest.json', 'pkg/', 'a..b/c.css', '.hidden/x', './x.css', './pkg/x.css', 'a/./x', '.']) assert.equal(unsafeEntryName(n), false, JSON.stringify(n));
     });
   });
 
   test('remove: installed packages only', async () => {
     const store = tmp('store');
     await run(['add', await zipOf('probe-brand', theme('probe-brand')), '--packages', store]);
-    assert.equal((await run(['remove', 'theme/probe-brand', '--packages', store])).code, 0);
-    const shipped = await run(['remove', 'theme/indaco', '--packages', store]);
+    assert.equal((await run(['remove', 'palette/probe-brand', '--packages', store])).code, 0);
+    const shipped = await run(['remove', 'palette/indaco', '--packages', store]);
     assert.equal(shipped.code, 1);
     assert.match(shipped.text, /shipped with Lattice/);
   });
@@ -355,8 +375,8 @@ describe('lattice packages', () => {
     const store = tmp('store');
     const r = await run(['check', await zipOf('probe-brand', theme('probe-brand')), '--packages', store]);
     assert.equal(r.code, 0, r.text);
-    assert.match(r.text, /ok {7}theme\/probe-brand/);
-    assert.equal(fs.existsSync(path.join(store, 'theme')), false);
+    assert.match(r.text, /ok {7}palette\/probe-brand/);
+    assert.equal(fs.existsSync(path.join(store, 'palette')), false);
   });
 
   test('a bad reference or command prints usage and fails', async () => {
@@ -382,13 +402,13 @@ describe('lattice packages', () => {
     const r = await run(['add', await zipOf('lattice', theme('lattice')), '--packages', store]);
     assert.equal(r.code, 0, r.text);
     assert.match(r.text, /installs as "lattice-custom"/);
-    assert.equal(fs.existsSync(path.join(store, 'theme/lattice')), false);
+    assert.equal(fs.existsSync(path.join(store, 'palette/lattice')), false);
   });
 
   test('a zip that DECLARES more than the inflate cap is refused before anything is inflated', async () => {
     const zip = new JSZip();
     const { MAX_INFLATED_BYTES } = require('../../../lib/packages/limits.js');
-    zip.file('bomb/bomb.manifest.json', JSON.stringify({ name: 'bomb', type: 'theme', format: 1 }));
+    zip.file('bomb/bomb.manifest.json', JSON.stringify({ name: 'bomb', type: 'palette', format: 1 }));
     zip.file('bomb/bomb.css', Buffer.alloc(MAX_INFLATED_BYTES + 1, 32));
     const p = path.join(tmp('zip'), 'bomb.zip');
     fs.writeFileSync(p, await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }));
@@ -403,7 +423,7 @@ describe('lattice packages', () => {
   test('a zip that UNDERSTATES an entry is stopped at the cap while inflating, not after', async () => {
     const { MAX_INFLATED_BYTES } = require('../../../lib/packages/limits.js');
     const zip = new JSZip();
-    zip.file('liar/liar.manifest.json', JSON.stringify({ name: 'liar', type: 'theme', format: 1 }));
+    zip.file('liar/liar.manifest.json', JSON.stringify({ name: 'liar', type: 'palette', format: 1 }));
     zip.file('liar/liar.css', 'a'.repeat(MAX_INFLATED_BYTES + 1024 * 1024));
     const buf = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
     // Rewrite both copies of liar.css's declared size to 10 bytes.
@@ -424,8 +444,8 @@ describe('lattice packages', () => {
 
   test('a hand-broken install still needs --replace to be overwritten', async () => {
     const store = tmp('store');
-    fs.mkdirSync(path.join(store, 'theme/probe-brand'), { recursive: true });
-    fs.writeFileSync(path.join(store, 'theme/probe-brand/probe-brand.manifest.json'), '{ not json');
+    fs.mkdirSync(path.join(store, 'palette/probe-brand'), { recursive: true });
+    fs.writeFileSync(path.join(store, 'palette/probe-brand/probe-brand.manifest.json'), '{ not json');
     const r = await run(['add', await zipOf('probe-brand', theme('probe-brand')), '--packages', store]);
     assert.equal(r.code, 1);
     assert.match(r.text, /already installed/);
@@ -480,7 +500,7 @@ describe('the render path', () => {
     const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.join(dir, 'deck.md'), path.join(dir, 'out.html'), '--packages', tmp('store')], { encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stderr, /warning: palette not found: probe-missing; rendering with the default palette, cuoio/);
-    assert.match(r.stderr, /lattice packages add probe-missing\.lattice-theme\.zip/);
+    assert.match(r.stderr, /lattice packages add probe-missing\.lattice-palette\.zip/);
     assert.match(fs.readFileSync(path.join(dir, 'out.html'), 'utf8'), /data-theme="cuoio"/);
   });
 
@@ -490,23 +510,175 @@ describe('the render path', () => {
     const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.join(dir, 'deck.md'), path.join(dir, 'out.html'), '--palette', 'probe-missing', '--packages', tmp('store')], { encoding: 'utf8' });
     assert.equal(r.status, 1);
     assert.match(r.stderr, /palette not found: probe-missing/);
-    assert.match(r.stderr, /lattice packages add probe-missing\.lattice-theme\.zip/);
+    assert.match(r.stderr, /lattice packages add probe-missing\.lattice-palette\.zip/);
   });
 
   test('a shipped name that hides an installed package is said out loud, at render and in list', async () => {
     // A release that starts shipping a name hides the package a user installed under it
     // (followups.d/2336 item 1). Placed by hand, as a package installed before the release was.
     const store = tmp('store');
-    const dir = path.join(store, 'theme/indaco');
+    const dir = path.join(store, 'palette/indaco');
     fs.mkdirSync(dir, { recursive: true });
     for (const [f, body] of Object.entries(theme('indaco'))) fs.writeFileSync(path.join(dir, f), body);
-    const listed = await run(['list', '--type', 'theme', '--packages', store]);
-    assert.match(listed.text, /theme\s+indaco\s+installed {2}\(hidden by the shipped theme of this name; re-add it to install as indaco-custom\)/);
+    const listed = await run(['list', '--type', 'palette', '--packages', store]);
+    assert.match(listed.text, /palette\s+indaco\s+installed {2}\(hidden by the shipped palette of this name; re-add it to install as indaco-custom\)/);
     const deck = path.join(tmp('deck'), 'deck.md');
     fs.writeFileSync(deck, '---\npalette: indaco\n---\n\n# Hi\n');
     // A browser that isn't there ends the run right after the theme is resolved.
     const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), deck, deck.replace(/md$/, 'pdf'), '--packages', store], { encoding: 'utf8', env: { ...process.env, CHROME_PATH: '/nonexistent/chrome', PUPPETEER_EXECUTABLE_PATH: '/nonexistent/chrome' } });
-    assert.match(r.stderr, /warning: "indaco" is a theme Lattice ships, so the installed package of that name is not used/);
+    assert.match(r.stderr, /warning: "indaco" is a palette Lattice ships, so the installed package of that name is not used/);
+  });
+
+  // A palette package was type `theme` before the vocabulary rename. Saved data in the old word is converted once, as it
+  // is read; nothing else accepts it (engineering/decisions/2026-12-16-vocabulary-rename.md §6.3).
+  describe('a package saved as type `theme` reads as a palette', () => {
+    const OLD = 'theme'; // rename-vocabulary: keep
+    const oldTheme = (name) => ({ ...theme(name), [`${name}.manifest.json`]: JSON.stringify({ name, type: OLD, format: 1, label: 'Probe' }) });
+
+    test('the store moves `theme/` to `palette/` on its first read, rewriting each manifest, and does it once', async () => {
+      const store = tmp('store');
+      const dir = path.join(store, OLD, 'probe-old');
+      fs.mkdirSync(dir, { recursive: true });
+      for (const [f, body] of Object.entries(oldTheme('probe-old'))) fs.writeFileSync(path.join(dir, f), body);
+      const listed = await run(['list', '--type', 'palette', '--packages', store]);
+      assert.match(listed.text, /palette\s+probe-old\s+installed/);
+      assert.equal(fs.existsSync(path.join(store, OLD)), false);
+      const manifest = JSON.parse(fs.readFileSync(path.join(store, 'palette/probe-old/probe-old.manifest.json'), 'utf8'));
+      assert.equal(manifest.type, 'palette');
+      // Idempotent: a second read finds nothing to move and changes nothing.
+      const before = fs.readFileSync(path.join(store, 'palette/probe-old/probe-old.manifest.json'), 'utf8');
+      assert.match((await run(['list', '--type', 'palette', '--packages', store])).text, /palette\s+probe-old\s+installed/);
+      assert.equal(fs.readFileSync(path.join(store, 'palette/probe-old/probe-old.manifest.json'), 'utf8'), before);
+    });
+
+    test('a package in `palette/` whose manifest still says the old type reads as a palette (moved by hand, or a crash)', async () => {
+      const store = tmp('store');
+      const dir = path.join(store, 'palette', 'probe-hand');
+      fs.mkdirSync(dir, { recursive: true });
+      for (const [f, body] of Object.entries(oldTheme('probe-hand'))) fs.writeFileSync(path.join(dir, f), body);
+      const listed = await run(['list', '--type', 'palette', '--packages', store]);
+      assert.match(listed.text, /palette\s+probe-hand\s+installed(?!\s+\(unreadable)/);
+      assert.ok(require('../../../lib/packages/home.js').findInstalled(store, 'palette', 'probe-hand'), 'and the render path finds it');
+    });
+
+    test('a store that cannot be written is still read: the old folder is read where it is, and the move is reported', async () => {
+      const store = tmp('store');
+      const dir = path.join(store, OLD, 'probe-ro');
+      fs.mkdirSync(dir, { recursive: true });
+      for (const [f, body] of Object.entries(oldTheme('probe-ro'))) fs.writeFileSync(path.join(dir, f), body);
+      // Root can write a chmod-ed folder, so the read-only store is the error a rename meets on one.
+      const rename = fs.renameSync;
+      fs.renameSync = () => { throw Object.assign(new Error('read-only file system'), { code: 'EROFS' }); };
+      const errors = [];
+      const was = console.error;
+      console.error = (s) => errors.push(String(s));
+      let listed;
+      let found;
+      try {
+        listed = await run(['list', '--type', 'palette', '--packages', store]);
+        found = require('../../../lib/packages/home.js').findInstalled(store, 'palette', 'probe-ro');
+      } finally {
+        fs.renameSync = rename;
+        console.error = was;
+      }
+      assert.match(listed.text, /palette\s+probe-ro\s+installed(?!\s+\(unreadable)/);
+      assert.ok(found, 'the render path finds it too');
+      assert.ok(fs.existsSync(dir), 'nothing moved');
+      assert.match(errors.join('\n'), /could not move .* \(EROFS\), so its packages are read where they are/);
+    });
+
+    test('while the old folder cannot be moved, install writes beside its packages and uninstall removes from it', () => {
+      const home = require('../../../lib/packages/home.js');
+      const store = tmp('store');
+      const old = path.join(store, OLD);
+      const dir = path.join(old, 'probe-ro');
+      fs.mkdirSync(dir, { recursive: true });
+      for (const [f, body] of Object.entries(oldTheme('probe-ro'))) fs.writeFileSync(path.join(dir, f), body);
+      // Only the store's own move fails: install's staging swap is a rename too, and it must still work.
+      const rename = fs.renameSync;
+      fs.renameSync = (from, to) => {
+        if (path.resolve(String(from)) === path.resolve(old)) throw Object.assign(new Error('read-only file system'), { code: 'EROFS' });
+        return rename(from, to);
+      };
+      const errors = [];
+      const was = console.error;
+      console.error = (s) => errors.push(String(s));
+      let installedAt;
+      let listed;
+      let removed;
+      try {
+        installedAt = home.install(store, 'palette', 'probe-new', theme('probe-new'));
+        listed = home.listInstalled(store).map((p) => `${p.type}/${p.name}:${p.ok}`);
+        removed = home.uninstall(store, 'palette', 'probe-ro');
+      } finally {
+        fs.renameSync = rename;
+        console.error = was;
+      }
+      assert.equal(installedAt, path.join(old, 'probe-new'), 'the new package goes into the old folder');
+      assert.equal(fs.existsSync(path.join(store, 'palette')), false, 'no `palette/` is made beside it');
+      assert.deepEqual(listed, ['palette/probe-new:true', 'palette/probe-ro:true'], 'both read, neither a clash');
+      assert.doesNotMatch(errors.join('\n'), /nothing was moved/, 'no clash is reported');
+      assert.equal(removed, true, 'uninstall finds the package where it is');
+      assert.equal(fs.existsSync(dir), false, 'and removes it');
+    });
+
+    test('when both folders exist the store keeps `palette/`, moves nothing, and says so', async () => {
+      const store = tmp('store');
+      for (const [type, name] of [[OLD, 'probe-old'], ['palette', 'probe-new']]) {
+        const dir = path.join(store, type, name);
+        fs.mkdirSync(dir, { recursive: true });
+        for (const [f, body] of Object.entries(type === OLD ? oldTheme(name) : theme(name))) fs.writeFileSync(path.join(dir, f), body);
+      }
+      const errors = [];
+      const was = console.error;
+      console.error = (s) => errors.push(String(s));
+      let listed;
+      try {
+        listed = await run(['list', '--type', 'palette', '--packages', store]);
+      } finally {
+        console.error = was;
+      }
+      assert.match(listed.text, /palette\s+probe-new\s+installed/);
+      assert.doesNotMatch(listed.text, /probe-old/);
+      assert.ok(fs.existsSync(path.join(store, OLD, 'probe-old')), 'the old folder is left for the user to merge');
+      assert.match(errors.join('\n'), /old folder for palette packages.*nothing was moved/);
+    });
+
+    test('a zip with a `theme` manifest installs as a palette, its manifest rewritten', async () => {
+      const store = tmp('store');
+      const r = await run(['add', await zipOf('probe-old', oldTheme('probe-old')), '--packages', store]);
+      assert.equal(r.code, 0, r.text);
+      const manifest = JSON.parse(fs.readFileSync(path.join(store, 'palette/probe-old/probe-old.manifest.json'), 'utf8'));
+      assert.equal(manifest.type, 'palette');
+      assert.equal(fs.existsSync(path.join(store, OLD)), false);
+    });
+
+    test('a zip whose folder is `theme/<name>/` installs as a palette', async () => {
+      const store = tmp('store');
+      const zip = new JSZip();
+      const files = theme('probe-old');
+      delete files['probe-old.manifest.json'];
+      files['probe-old.manifest.json'] = JSON.stringify({ name: 'probe-old', format: 1, label: 'Probe' });
+      for (const [f, body] of Object.entries(files)) zip.file(`${OLD}/probe-old/${f}`, body);
+      const p = path.join(tmp('zip'), 'old.zip');
+      fs.writeFileSync(p, await zip.generateAsync({ type: 'nodebuffer' }));
+      const r = await run(['add', p, '--packages', store]);
+      assert.equal(r.code, 0, r.text);
+      assert.ok(fs.existsSync(path.join(store, 'palette/probe-old/probe-old.css')));
+    });
+
+    test('`--type theme` is refused, and the refusal names palette', async () => {
+      const r = await run(['list', '--type', OLD, '--packages', tmp('store')]);
+      assert.equal(r.code, 1);
+      assert.match(r.text, /--type must be one of palette, .*use --type palette/);
+    });
+
+    test('a manifest type that is neither old nor new is refused, and the refusal names palette', async () => {
+      const files = { ...theme('probe-odd'), 'probe-odd.manifest.json': JSON.stringify({ name: 'probe-odd', type: 'colors', format: 1 }) };
+      const r = await run(['add', await zipOf('probe-odd', files), '--packages', tmp('store')]);
+      assert.equal(r.code, 1);
+      assert.match(r.text, /"type" must be one of palette, component, .*\(got "colors"\)/);
+    });
   });
 
   test('`lattice packages` is dispatched before the render arguments are parsed', () => {

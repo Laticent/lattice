@@ -18,7 +18,7 @@ describe('finish-library — slugify', () => {
 });
 
 describe('finish-library — safeSaveSlug (reserved-name collision, #6a)', () => {
-	it('namespaces a slug that collides with a built-in preset/register name', () => {
+	it('namespaces a slug that collides with a built-in finish/register name', () => {
 		// A saved finish must not shadow a shipped `section.finish-<name>` rule.
 		for (const reserved of ['atrium', 'meridian', 'strata', 'halo', 'ledger', 'clean', 'sketch', 'sketch-headings', 'none', 'preview']) {
 			expect(RESERVED_FINISH_NAMES.has(reserved)).toBe(true);

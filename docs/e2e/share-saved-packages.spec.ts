@@ -134,7 +134,7 @@ test('a .lattice project carries its saved theme and component to another Studio
 	const { default: JSZip } = await import('jszip');
 	const zip = await JSZip.loadAsync(fs.readFileSync(file));
 	const names = Object.keys(zip.files);
-	expect(names, 'the project carries the theme package').toContain(`packages/theme/${THEME}/${THEME}.css`);
+	expect(names, 'the project carries the theme package').toContain(`packages/palette/${THEME}/${THEME}.css`);
 	expect(names, 'the project carries the component package').toContain(`packages/component/${COMPONENT}/${COMPONENT}.styles.css`);
 
 	// A fresh context takes no pins from the config, so log its notices here as the config does.
@@ -172,7 +172,7 @@ test('a .lattice project carries its saved theme and component to another Studio
 		await reopen(fs.readFileSync(file));
 		await expectNotice(p2, /already in your Library, unchanged/, { timeout: 30_000 });
 		const tampered = await JSZip.loadAsync(fs.readFileSync(file));
-		const themePath = `packages/theme/${THEME}/${THEME}.css`;
+		const themePath = `packages/palette/${THEME}/${THEME}.css`;
 		const themeCss = await tampered.file(themePath)!.async('string');
 		tampered.file(themePath, `${themeCss}\n:root { --accent: #ff00aa; }\n`);
 		await reopen(await tampered.generateAsync({ type: 'nodebuffer' }));

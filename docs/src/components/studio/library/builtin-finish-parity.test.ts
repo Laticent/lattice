@@ -5,7 +5,7 @@
 //
 // `RESERVED_FINISH_NAMES` decides which saved-finish names get namespaced (`Ledger` is
 // stored as `ledger-custom`). Its docblock claimed to mirror `resolve-finish.js`'s
-// FINISH_REGISTER and did not: it listed five presets while nine ship, so `nimbus`,
+// FINISH_REGISTER and did not: it listed five built-in finishes while nine ship, so `nimbus`,
 // `loom`, `savile` and `gallery` could be saved under their own names.
 //
 // That is not a tidiness problem. `StudioShell` injects a saved finish's CSS whenever a
@@ -17,7 +17,7 @@
 //
 // The list is retyped in the docs workspace because `resolve-finish.js` is CommonJS engine
 // code, so this test is the join: it reads the ENGINE's register and asserts the Studio's
-// set covers it. A tenth preset added to the engine fails here rather than shipping a
+// set covers it. A tenth built-in finish added to the engine fails here rather than shipping a
 // shadowing hazard.
 
 import { createRequire } from 'node:module';
@@ -34,7 +34,7 @@ describe('RESERVED_FINISH_NAMES covers the engine’s finish register', () => {
 	});
 
 	// The register is the floor, not the ceiling — the set also holds engine words that
-	// are not presets (`sketch`, `boardroom`, `preview`). This pins the direction of the
+	// are not built-in finishes (`sketch`, `boardroom`, `preview`). This pins the direction of the
 	// containment so the assertion above cannot be satisfied by deleting entries.
 	it('the register is a subset, and the extra reserved words are deliberate', () => {
 		expect(FINISH_NAMES.length).toBeGreaterThanOrEqual(9);
@@ -43,9 +43,9 @@ describe('RESERVED_FINISH_NAMES covers the engine’s finish register', () => {
 		}
 	});
 
-	// The consequence the set exists for: a preset name never survives a save unchanged.
-	it.each(['atrium', 'ledger', 'nimbus', 'loom', 'savile', 'gallery'])('%s is namespaced on save', (preset) => {
-		expect(safeSaveSlug(preset)).toBe(`${preset}-custom`);
-		expect(safeSaveSlug(preset)).not.toBe(preset);
+	// The consequence the set exists for: a built-in finish name never survives a save unchanged.
+	it.each(['atrium', 'ledger', 'nimbus', 'loom', 'savile', 'gallery'])('%s is namespaced on save', (name) => {
+		expect(safeSaveSlug(name)).toBe(`${name}-custom`);
+		expect(safeSaveSlug(name)).not.toBe(name);
 	});
 });

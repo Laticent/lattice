@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
 
 const { frontMatterIsland, frontMatterKeys, frontMatterMatch, FRONT_MATTER_FENCE, topLevelKey, looseKey } = require('../../../lib/core/front-matter-island.mjs');
 const { parseFrontMatter } = require('../../../lib/engine/directives.js');
-const { frontMatterValue, topLevelFrontMatterValue, frontMatterScalar, isPresetKey } = require('../../../lib/core/front-matter-key.js');
+const { frontMatterValue, topLevelFrontMatterValue, frontMatterScalar, isThemeKey } = require('../../../lib/core/front-matter-key.js');
 const { FRONT_MATTER } = require('../../../lib/core/boundary-parser.mjs');
 const { frontMatterBlockOf, chunkBoundaryLines } = require('../../../lib/core/slide-boundaries.mjs');
 
@@ -255,7 +255,7 @@ test('differential: the island readers equal the regexes they replaced on 4,000 
       // Lone `\r`: the old loose reader found its column-0 line by `split('\n')`, so it saw one line and fell back to
       // the first indented match; the island reads `\r` as the line end it is. Pinned below, not compared.
       if (eol === '\r') continue;
-      if (!isPresetKey(key) && !HEAD_CUT.has(key)) assert.equal(frontMatterValue(yaml, key), oldLooseRaw(yaml, key), `${why} key ${key}`);
+      if (!isThemeKey(key) && !HEAD_CUT.has(key)) assert.equal(frontMatterValue(yaml, key), oldLooseRaw(yaml, key), `${why} key ${key}`);
       assert.equal(topLevelFrontMatterValue(yaml, key), oldTopLevel(yaml, key), `${why} key ${key}`);
     }
     // The splitter: identical unless the closer carries trailing blanks, where the island ends at `---` (the engine's).

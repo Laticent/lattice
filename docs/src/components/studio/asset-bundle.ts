@@ -7,7 +7,7 @@
 // `<name>.manifest.json` plus role files. package-zip.ts maps records to packages and back
 // through the package spine.
 //
-//   <slug>.lattice-theme.zip      <slug>/<slug>.manifest.json · <slug>.css [· <slug>.essentials.json]
+//   <slug>.lattice-palette.zip      <slug>/<slug>.manifest.json · <slug>.css [· <slug>.essentials.json]
 //                                 + README.md and <slug>-showcase.pdf beside the folder
 //   <slug>.lattice-component.zip  <slug>/<slug>.manifest.json · <slug>.styles.css · <slug>.gallery.md
 //   <slug>.lattice-finish.zip     <slug>/<slug>.manifest.json · <slug>.recipe.json
@@ -73,7 +73,7 @@ export type ParsedScene = { name: string; label: string; description?: string; s
  *  `refused`: packages it would not import, each with the reason. */
 export type ParsedBundle = { themes: ParsedTheme[]; components: ParsedComponent[]; finishes: ParsedFinish[]; scenes: ParsedScene[]; /** Zip plugins; read only when the caller asked for them (`unpackBundle`'s `plugins`), and absent otherwise. */ plugins?: ParsedPlugin[]; notes: string[]; refused: { name: string; why: string }[] };
 
-export const themeZipName = (t: { name: string }) => `${t.name}.lattice-theme.zip`;
+export const themeZipName = (t: { name: string }) => `${t.name}.lattice-palette.zip`;
 export const componentZipName = (c: { name: string }) => `${c.name}.lattice-component.zip`;
 export const finishZipName = (f: { name: string }) => `${f.name}.lattice-finish.zip`;
 export const sceneZipName = (s: { name: string }) => `${s.name}.lattice-scene.zip`;
@@ -333,7 +333,7 @@ export async function unpackPackages(zip: any, read: (path: string | undefined) 
 				const declared = (fence ? (p.manifest.contributes as { fences?: Record<string, { placeholder?: unknown }> } | undefined)?.fences?.[fence]?.placeholder : undefined) as unknown;
 				out.plugins?.push({ name: p.name, fence, code, css: p.roles['styles.css'] ?? '', title: typeof p.manifest.title === 'string' ? p.manifest.title : p.name, description: typeof p.manifest.description === 'string' ? p.manifest.description : '', ...(declared && typeof declared === 'object' ? { placeholder: placeholderHint(declared) } : {}), ...(kinds.length ? { kinds } : {}), ...(returns !== undefined ? { returns } : {}) });
 			}
-		} else if (p.type === 'theme') out.themes.push(themeFromPackage(p));
+		} else if (p.type === 'palette') out.themes.push(themeFromPackage(p));
 		else if (p.type === 'component') {
 			const c = componentFromPackage(p);
 			// LINE ENDINGS: the gallery (the Studio's skeleton) is spliced into a deck's source.

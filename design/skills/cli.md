@@ -89,7 +89,7 @@ downloads and runs someone else's code. In a clone of this repository, run `node
 2. **Pick the output from what the recipient will do with it.** Use the table in
    the 10/10 bar. When nobody said, render a `.pdf`.
 3. **Pick the palette.** The deck's `palette:` applies unless you override it with
-   `-p <name>`. Check a name with `npx @laticent/lattice packages list --type theme`.
+   `-p <name>`. Check a name with `npx @laticent/lattice packages list --type palette`.
 4. **Render.** Copy the matching line from the contract below.
 5. **Read the whole terminal output.** Treat each of these as a failure even when
    the exit code is 0:
@@ -161,9 +161,9 @@ for p in indaco cuoio ardesia; do npx @laticent/lattice deck.md "out/deck-$p.pdf
 # Packages made in the Studio
 npx @laticent/lattice packages check brand.zip
 npx @laticent/lattice packages add brand.zip
-npx @laticent/lattice packages list --type theme
-npx @laticent/lattice packages export theme/brand -o brand.zip
-npx @laticent/lattice packages remove theme/brand
+npx @laticent/lattice packages list --type palette
+npx @laticent/lattice packages export palette/brand -o brand.zip
+npx @laticent/lattice packages remove palette/brand
 npx @laticent/lattice packages trust component/org-chart
 npx @laticent/lattice packages fetch --trust                     # the npm plugins lattice-plugins.json lists, pinned by SHA-256
 npx @laticent/lattice deck.md deck.pdf --packages ./team-packages

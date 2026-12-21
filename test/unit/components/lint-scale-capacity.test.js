@@ -985,7 +985,7 @@ describe('a list or card slide is judged by the LINES its text wraps to (Amendme
     const slide = `<!-- @meta{layout=list, class=takeaway} -->\n\n## H.\n\n${nested(6)}\n`;
     const find = (fm) => core.lintTextWith(`---\nmarp: true\nsize: 4k\nvenue: hall\n${fm}---\n\n${slide}`, v).filter((f) => f.rule === 'capacity-scale');
     assert.match(find('')[0].message, /text runs about \d+% too long/);
-    for (const fm of ['class: sketch\n', 'meta: "Q3 review"\n', 'logo: logo.svg\n', 'preset: brand\n']) {
+    for (const fm of ['class: sketch\n', 'meta: "Q3 review"\n', 'logo: logo.svg\n', 'theme: brand\n']) {
       assert.ok(find(fm).every((f) => !/text runs about \d+% too long/.test(f.message)), `${fm.trim()} keeps the count row`);
     }
     assert.match(find('palette: indaco\npagination: true\nheader: "H"\n')[0].message, /text runs about \d+% too long/, 'inert keys ride along');

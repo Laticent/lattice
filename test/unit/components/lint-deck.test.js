@@ -324,8 +324,8 @@ describe('deck linter', () => {
     assert.equal(applyAllFixes(deck('spectrum-card: auto', 'spectrum-trim: restrained'), vocab), deck('card-spectrum: rainbow', 'trim-spectrum: mono'));
     // A preset's style counts as what the deck was showing: Brand's slide edge is solid, so its cards and trim stay solid.
     assert.equal(
-      applyAllFixes(deck('preset: brand', 'spectrum: left', 'spectrum-card: auto', 'spectrum-trim: on'), vocab),
-      deck('preset: brand', 'spectrum: left', 'card-spectrum: solid', 'trim-spectrum: solid'),
+      applyAllFixes(deck('theme: brand', 'spectrum: left', 'spectrum-card: auto', 'spectrum-trim: on'), vocab),
+      deck('theme: brand', 'spectrum: left', 'card-spectrum: solid', 'trim-spectrum: solid'),
     );
     // A word the old key never had is not deleted silently.
     assert.equal(applyAllFixes(deck('spectrum-edge: sideways'), vocab), deck('spectrum-edge: sideways'));

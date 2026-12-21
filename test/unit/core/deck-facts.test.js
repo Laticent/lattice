@@ -107,9 +107,18 @@ describe('deck facts: the named deck facts (§2.1)', () => {
     assert.deepEqual(deckFact('size: square', 'deck.size'), { value: { declared: 'square', effective: { name: 'square', width: 1080, height: 1080, family: 'square' } } });
     assert.deepEqual(deckFact('size: 8k-future', 'deck.size'), { unrecognized: true, raw: '8k-future' });
   });
-  it('color mode, theme and lang resolve through the engine readers, presets included', () => {
+  it('color mode, palette, theme and lang resolve through the engine readers, themes included', () => {
     assert.deepEqual(deckFact('color-mode: dark', 'deck.colorMode'), { value: { declared: 'dark', effective: 'dark' } });
-    assert.deepEqual(deckFact('palette: cuoio', 'deck.theme'), { value: { declared: 'cuoio', effective: 'cuoio' } });
+    // `deck.palette` is the colors; `deck.theme` the whole look (vocabulary rename §6.3, the note under §3 rule 1).
+    assert.deepEqual(deckFact('palette: indaco', 'deck.palette'), { value: { declared: 'indaco', effective: 'indaco' } });
+    assert.deepEqual(deckFact('', 'deck.palette'), { value: { declared: null, effective: null } });
+    assert.deepEqual(deckFact('theme: editorial', 'deck.palette'), { value: { declared: null, effective: 'cuoio' } });
+    assert.deepEqual(deckFact('theme: Editorial', 'deck.theme'), { value: { declared: 'Editorial', effective: 'editorial' } });
+    assert.deepEqual(deckFact('', 'deck.theme'), { value: { declared: null, effective: 'classic' } });
+    assert.deepEqual(deckFact('palette: indaco', 'deck.theme'), { value: { declared: null, effective: 'classic' } });
+    // A palette under `theme:` (the key's old meaning) or a typo is no theme: unrecognized, never the default.
+    assert.deepEqual(deckFact('theme: indaco', 'deck.theme'), { unrecognized: true, raw: 'indaco' }); // rename-vocabulary: keep
+    assert.deepEqual(deckFact('theme: editorail', 'deck.theme'), { unrecognized: true, raw: 'editorail' });
     assert.deepEqual(deckFact('lang: FR', 'deck.lang'), { value: { declared: 'FR', effective: 'fr' } });
     assert.deepEqual(deckFact('', 'deck.lang'), { value: { declared: null, effective: 'en' } });
   });

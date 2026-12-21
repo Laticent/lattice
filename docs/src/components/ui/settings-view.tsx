@@ -43,7 +43,7 @@ export type SettingsView = 'group' | 'list';
  * How MUCH of a panel shows — a separate axis from `SettingsView`, which is how it is laid out.
  *
  *   BASIC    — a short, hand-picked list: the handful of settings most authors change, with
- *              no tabs. Each panel composes its own (the deck's is Theme · Preset · Color
+ *              no tabs. Each panel composes its own (the deck's is Palette · Theme · Color
  *              mode · Size · Page numbers · Logo).
  *   ADVANCED — every setting, in the grouped or list layout the view toggle picks.
  *

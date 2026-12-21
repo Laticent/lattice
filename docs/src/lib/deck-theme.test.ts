@@ -2,7 +2,7 @@
 // This file touches no DOM. Under the suite default it paid for a jsdom window it
 // never used; see engineering/decisions/2026-09-20-dom-library-bakeoff.md.
 import { describe, expect, it } from 'vitest';
-import { PRESETS, withPresetTable } from '../../../lib/core/front-matter-key.js';
+import { DECK_THEMES, withThemeTable } from '../../../lib/core/front-matter-key.js';
 import { deckThemeName, pinnedMode, resolveDeckTheme } from './deck-theme';
 
 // A permissive registry for the tests — every built-in name we reference is "known".
@@ -188,29 +188,29 @@ describe('resolveDeckTheme — the first-class color-mode: key', () => {
 	});
 });
 
-// P0 of engineering/decisions/2026-11-20-deck-preset-study.md (§5 D1): a preset RECOMMENDS a palette and a
-// color mode. No shipped preset sets either yet, so these arms run on a probe preset.
+// P0 of engineering/decisions/2026-11-20-deck-preset-study.md (§5 D1): a theme RECOMMENDS a palette and a
+// color mode. No shipped theme sets either yet, so these arms run on a probe theme.
 
-describe('resolveDeckTheme — a preset recommendation (P0)', () => {
-	const PROBE = { label: 'Probe', desc: '', values: { palette: 'cuoio', 'color-mode': 'dark' } };
-	const withProbe = <T,>(f: () => T): T => withPresetTable({ ...PRESETS, probe: PROBE }, f);
+describe('resolveDeckTheme — a theme recommendation (P0)', () => {
+	const PROBE = { label: 'Probe', desc: '', values: { palette: 'burgundy', 'color-mode': 'dark' } };
+	const withProbe = <T,>(f: () => T): T => withThemeTable({ ...DECK_THEMES, probe: PROBE }, f);
 	const site = { sitePalette: 'indaco', siteMode: 'light' as const, isKnownTheme };
 
-	it('renders the preset palette and mode when the deck names neither', () => {
+	it('renders the theme palette and mode when the deck names neither', () => {
 		withProbe(() => {
-			const r = resolveDeckTheme(fm('preset: probe'), site);
-			expect(r).toMatchObject({ palette: 'cuoio', fromDeck: true, mode: 'dark', pinnedDark: true, colorMode: 'dark' });
-			expect(deckThemeName(fm('preset: probe'))).toBe('cuoio');
+			const r = resolveDeckTheme(fm('theme: probe'), site);
+			expect(r).toMatchObject({ palette: 'burgundy', fromDeck: true, mode: 'dark', pinnedDark: true, colorMode: 'dark' });
+			expect(deckThemeName(fm('theme: probe'))).toBe('burgundy');
 		});
 		// Control: outside the probe the name recommends nothing, so the site decides.
-		expect(resolveDeckTheme(fm('preset: probe'), site)).toMatchObject({ palette: 'indaco', fromDeck: false, mode: 'light' });
+		expect(resolveDeckTheme(fm('theme: probe'), site)).toMatchObject({ palette: 'indaco', fromDeck: false, mode: 'light' });
 	});
 
 	it('a key the deck writes, or a -dark theme, wins over the recommendation; a class word does not', () => {
 		withProbe(() => {
-			expect(resolveDeckTheme(fm('preset: probe\npalette: laguna\ncolor-mode: light'), site)).toMatchObject({ palette: 'laguna', mode: 'light' });
-			expect(resolveDeckTheme(fm('preset: probe\nclass: light'), site)).toMatchObject({ mode: 'dark', colorMode: 'dark' });
-			expect(resolveDeckTheme(fm('preset: probe\npalette: cuoio-dark'), site)).toMatchObject({ mode: 'dark', pinnedDark: true, colorMode: null });
+			expect(resolveDeckTheme(fm('theme: probe\npalette: laguna\ncolor-mode: light'), site)).toMatchObject({ palette: 'laguna', mode: 'light' });
+			expect(resolveDeckTheme(fm('theme: probe\nclass: light'), site)).toMatchObject({ mode: 'dark', colorMode: 'dark' });
+			expect(resolveDeckTheme(fm('theme: probe\npalette: cuoio-dark'), site)).toMatchObject({ mode: 'dark', pinnedDark: true, colorMode: null });
 		});
 	});
 });
@@ -220,5 +220,19 @@ describe('deckThemeName — the engine scalar rule', () => {
 		expect(deckThemeName(fm('palette: "cuoio" # brand'))).toBe('cuoio');
 		expect(deckThemeName(fm('palette: cuoio  # brand'))).toBe('cuoio');
 		expect(deckThemeName(fm('palette: # todo'))).toBe(null);
+	});
+});
+
+// Each shipped theme names the house-default palette (lib/core/front-matter-key.js `THEME_PALETTE`), which ranks below
+// the site's palette here: only the deck's own `palette:`, or a theme's other palette, is the deck's.
+describe('resolveDeckTheme — a shipped theme follows the site palette', () => {
+	const site = { sitePalette: 'indaco', siteMode: 'light' as const, isKnownTheme };
+	it('theme: editorial with no palette: renders in the site palette, not from the deck', () => {
+		for (const name of ['classic', 'editorial', 'brand', 'minimal']) {
+			expect(resolveDeckTheme(fm(`theme: ${name}`), site), name).toMatchObject({ palette: 'indaco', fromDeck: false, mode: 'light' });
+			expect(deckThemeName(fm(`theme: ${name}`)), name).toBeNull();
+		}
+		// Control: the deck's own palette: is the deck's.
+		expect(resolveDeckTheme(fm('theme: editorial\npalette: cuoio'), site)).toMatchObject({ palette: 'cuoio', fromDeck: true });
 	});
 });

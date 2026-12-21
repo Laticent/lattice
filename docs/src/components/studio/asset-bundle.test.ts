@@ -39,7 +39,7 @@ describe('asset-bundle — pack/unpack roundtrip', () => {
 		expect(Object.keys(zip.files).filter((p) => !zip.files[p].dir).sort()).toEqual(['README.md', 'harbor-showcase.pdf', 'harbor/harbor.css', 'harbor/harbor.essentials.json', 'harbor/harbor.manifest.json']);
 		expect(zip.file('manifest.json')).toBeNull();
 		const manifest = JSON.parse(await zip.file('harbor/harbor.manifest.json')!.async('string'));
-		expect(manifest).toEqual({ name: 'harbor', type: 'theme', format: 1, label: 'Harbor' });
+		expect(manifest).toEqual({ name: 'harbor', type: 'palette', format: 1, label: 'Harbor' });
 	});
 
 	it('packs a component and reads it back (css + gallery + bucket)', async () => {
@@ -408,11 +408,46 @@ describe('asset-bundle — package zips from elsewhere', () => {
 		const { default: JSZip } = await import('jszip');
 		const zip = new JSZip();
 		// A browser saved it as `harbor (1)`; the manifest inside still says harbor.
-		zip.file('harbor (1)/harbor (1).manifest.json', JSON.stringify({ name: 'harbor', type: 'theme', format: 1, label: 'Harbor' }));
+		zip.file('harbor (1)/harbor (1).manifest.json', JSON.stringify({ name: 'harbor', type: 'palette', format: 1, label: 'Harbor' }));
 		zip.file('harbor (1)/harbor (1).css', theme.css);
 		const round = await unpackBundle(await zip.generateAsync({ type: 'blob' }));
 		expect(round.themes.map((t) => t.name)).toEqual(['harbor']);
 		expect(round.notes.join(' ')).toMatch(/harbor \(1\)\.css → harbor\.css/);
+	});
+});
+
+// A palette package was type `theme` before the vocabulary rename: a zip saved then imports as a palette, converted
+// once as it is read (lib/packages/legacy.js); its manifest says `palette` from then on.
+describe('asset-bundle — a package zip saved before the vocabulary rename', () => {
+	const OLD = 'theme'; // rename-vocabulary: keep
+	it('imports a `theme` manifest as a palette', async () => {
+		const { default: JSZip } = await import('jszip');
+		const zip = new JSZip();
+		zip.file('harbor/harbor.manifest.json', JSON.stringify({ name: 'harbor', type: OLD, format: 1, label: 'Harbor' }));
+		zip.file('harbor/harbor.css', theme.css);
+		const round = await unpackBundle(await zip.generateAsync({ type: 'blob' }));
+		expect(round.refused).toEqual([]);
+		expect(round.themes.map((t) => t.name)).toEqual(['harbor']);
+	});
+
+	it('imports a `theme/<name>/` folder as a palette', async () => {
+		const { default: JSZip } = await import('jszip');
+		const zip = new JSZip();
+		zip.file(`${OLD}/harbor/harbor.manifest.json`, JSON.stringify({ name: 'harbor', format: 1, label: 'Harbor' }));
+		zip.file(`${OLD}/harbor/harbor.css`, theme.css);
+		const round = await unpackBundle(await zip.generateAsync({ type: 'blob' }));
+		expect(round.refused).toEqual([]);
+		expect(round.themes.map((t) => t.name)).toEqual(['harbor']);
+	});
+
+	it('refuses a type that is neither old nor new, naming palette', async () => {
+		const { default: JSZip } = await import('jszip');
+		const zip = new JSZip();
+		zip.file('harbor/harbor.manifest.json', JSON.stringify({ name: 'harbor', type: 'colors', format: 1 }));
+		zip.file('harbor/harbor.css', theme.css);
+		const round = await unpackBundle(await zip.generateAsync({ type: 'blob' }));
+		expect(round.themes).toEqual([]);
+		expect(round.refused.map((r) => r.why).join(' ')).toMatch(/"type" must be one of palette, .*\(got "colors"\)/);
 	});
 });
 
@@ -428,7 +463,7 @@ describe('asset-bundle — package import edge cases', () => {
 	it('keeps only hex colors from a theme package’s essentials and overrides (HARD RULE #22)', async () => {
 		const { default: JSZip } = await import('jszip');
 		const zip = new JSZip();
-		zip.file('harbor/harbor.manifest.json', JSON.stringify({ name: 'harbor', type: 'theme', format: 1 }));
+		zip.file('harbor/harbor.manifest.json', JSON.stringify({ name: 'harbor', type: 'palette', format: 1 }));
 		zip.file('harbor/harbor.css', theme.css);
 		zip.file('harbor/harbor.essentials.json', JSON.stringify({
 			essentials: { accent: '#2d4ed8', bg: 'red; background: url(https://evil.test/x.png)' },
@@ -450,7 +485,7 @@ describe('asset-bundle — package import edge cases', () => {
 		const { default: guard } = await import('../../../../lib/packages/json-guard.js');
 		const flood = `{"essentials":{"accent":"#2d4ed8"},"pad":[${'1,'.repeat(guard.MAX_JSON_VALUES)}1]}`;
 		const zip = new JSZip();
-		zip.file('harbor/harbor.manifest.json', JSON.stringify({ name: 'harbor', type: 'theme', format: 1 }));
+		zip.file('harbor/harbor.manifest.json', JSON.stringify({ name: 'harbor', type: 'palette', format: 1 }));
 		zip.file('harbor/harbor.css', theme.css);
 		zip.file('harbor/harbor.essentials.json', flood);
 		zip.file('brand/brand.manifest.json', JSON.stringify({ name: 'brand', type: 'finish', format: 1, label: 'Brand' }));
@@ -493,7 +528,7 @@ describe('asset-bundle — package import edge cases', () => {
 	it('reads a zip whose manifest sits at the ROOT (the files were zipped, not the folder)', async () => {
 		const { default: JSZip } = await import('jszip');
 		const zip = new JSZip();
-		zip.file('harbor.manifest.json', JSON.stringify({ name: 'harbor', type: 'theme', format: 1 }));
+		zip.file('harbor.manifest.json', JSON.stringify({ name: 'harbor', type: 'palette', format: 1 }));
 		zip.file('harbor.css', theme.css);
 		zip.file('README.md', '# not a package file');
 		const round = await unpackBundle(await zip.generateAsync({ type: 'blob' }));

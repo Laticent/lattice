@@ -605,7 +605,7 @@ function listThemeManifests(themesDir = THEMES_DIR) {
   const out = new Map();
   // The package spine owns the enumeration (lib/packages/fs.js), so the theme walks
   // share one idea of what a theme's files are.
-  for (const [stem, names] of listFolderPackages('theme', themesDir)) {
+  for (const [stem, names] of listFolderPackages('palette', themesDir)) {
     const file = `${stem}.manifest.json`;
     if (!names.includes(file)) continue;
     const p = path.join(themesDir, stem, file);
@@ -628,7 +628,7 @@ function listThemeManifests(themesDir = THEMES_DIR) {
 /** Theme CSS files on disk, by name. */
 function listThemeFiles(themesDir = THEMES_DIR) {
   const out = new Map();
-  for (const [stem, names] of listFolderPackages('theme', themesDir)) {
+  for (const [stem, names] of listFolderPackages('palette', themesDir)) {
     if (names.includes(`${stem}.css`)) out.set(stem, fs.readFileSync(path.join(themesDir, stem, `${stem}.css`), 'utf8'));
   }
   return out;
@@ -1004,7 +1004,7 @@ function checkPackageIdentity(errors, { root } = {}) {
   }
   if (root) return;
   const { family, listFamilyManifests } = require('./manifest-schemas');
-  for (const [type, fam] of [['theme', 'theme'], ['component', 'component']]) {
+  for (const [type, fam] of [['palette', 'theme'], ['component', 'component']]) {
     const swept = listFamilyManifests(family(fam)).length;
     const seen = found.filter((f) => f.type === type).length;
     if (swept !== seen) {

@@ -15,7 +15,7 @@ Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 
 **Read this when** you are asked to create a new deck backdrop, texture, or
 "surface" treatment. **You'll produce** one row in the finish register plus a
-preset CSS block; authors then select it with `finish: <name>` in front matter.
+finish CSS block; authors then select it with `finish: <name>` in front matter.
 
 ---
 
@@ -37,7 +37,7 @@ finish:
 
 Bad looks like: a loud accent cloud that fights the text; a full-bleed fade that
 ends on transparent (→ muddy gray PDF cloud); a `url()` or `mask-image` (export-
-breaking); a baked-in monogram on a deck-wide finish; two `finish-*` presets on one
+breaking); a baked-in monogram on a deck-wide finish; two `finish-*` finishes on one
 slide.
 
 ---
@@ -75,7 +75,7 @@ page number.
 The **`finish:` value maps to CSS classes** (`finish finish-<name>`) appended to
 every `<section>`. The base `finish` class is the compositor; each `finish-<name>`
 sets the per-role custom properties the compositor blends. Unset slots default to
-no-ops, so a preset declares only what it uses.
+no-ops, so a finish declares only what it uses.
 
 **`finish:` is only the backdrop.** The sibling register `drawing:`
 (`clean`/`sketch`/`sketch-headings`) is the *typographic hand* — a separate axis
@@ -108,7 +108,7 @@ that stop — both are black at zero opacity, and that is the gray cloud again. 
 sized to a corner or a strip (a fold, a hairline) keeps its solid end: it covers only
 its patch, and a zero-opacity end fades faster in print, because a PDF rasterizer
 interpolates color and opacity separately.
-(`test/unit/css/finish-bottom-layer.test.js` checks the shipped presets.)
+(`test/unit/css/finish-bottom-layer.test.js` checks the built-in finishes.)
 
 ---
 
@@ -119,13 +119,13 @@ interpolates color and opacity separately.
   swatch, `order`) and `<name>.recipe.json` (the look, in the closed layer
   vocabulary below: the build generates the finish's CSS from it, and the Studio's
   "Start from preset" reads the same file).
-  `tools/build-packages-index.js` generates `lib/finishes/presets.generated.js`
+  `tools/build-packages-index.js` generates `lib/finishes/builtin-finishes.generated.js`
   from the folders, and the register (`FINISH_REGISTER` in
   `lib/core/resolve-finish.js`), the lint vocabulary, the Studio's picker catalog
   and its "Start from preset" recipes are all read from it. A folder is the whole
   registration.
-- **The CSS**: `lib/base/base.finish.css` — the compositor + every preset body +
-  the opaque flip + the per-slide `no-finish` opt-out. The preset bodies are
+- **The CSS**: `lib/base/base.finish.css` — the compositor + every built-in finish body +
+  the opaque flip + the per-slide `no-finish` opt-out. The built-in finish bodies are
   GENERATED: `tools/build-packages-index.js` runs `lib/finishes/finish-generate.js`
   (the same generator the Studio uses) over every recipe and writes the rules into
   the file's marked region, and `build:check` fails on a hand edit there. Tuning a
@@ -137,7 +137,7 @@ interpolates color and opacity separately.
   corner-glow / duotone / spotlight / bands / mesh; TEXTURE = none / grid / dots /
   hatch / contour / rings / ruled / pinstripe / lattice; MARK = none / monogram /
   tick / bar / rule / numeral; EDGE = none / vignette / margin-rule / fold / frame.
-  Four details a preset may add: `wash.hairline` (a solid accent strip across the
+  Four details a finish may add: `wash.hairline` (a solid accent strip across the
   top edge, strata's), mark `rule` (the thin 0.47cqi margin rule; `bar` is the bold
   1.1cqi one), `mark.anchor: "corner"` + `mark.inset` (a glyph seated in its
   placement's corner, `inset` cqi from the side, rather than centered and moved to
@@ -153,7 +153,7 @@ interpolates color and opacity separately.
    recipe in the vocabulary). Run `node tools/build-packages-index.js` (or
    `npm run build`): it writes `section.finish-myfinish { … }` into
    `base.finish.css`, and the register, lint vocabulary and picker pick it up.
-2. **Don't hand-write the preset CSS.** The generator declares all four slot
+2. **Don't hand-write the finish CSS.** The generator declares all four slot
    families (unused = `none`), the RICH default and the `--fin-*-opaque` mirror of
    each, and the aux `--fin-size` / `--fin-position` / `--fin-repeat` lists in
    compositor order (texture first, then wash). A look the vocabulary can't say is a
@@ -174,7 +174,7 @@ interpolates color and opacity separately.
 
 ## The contract / skeleton
 
-What the generator writes for a preset (read it to understand the slots; don't
+What the generator writes for a finish (read it to understand the slots; don't
 type it):
 
 ```css
@@ -253,8 +253,8 @@ with `<!-- @meta{class=no-finish} -->`.
 ## Ship checklist
 
 - [ ] Package folder added (`lib/finishes/<name>/`: manifest + recipe) and the
-      generated presets module rebuilt.
-- [ ] Preset declares all four slot families; every full-bleed layer has a RICH and
+      generated built-in finishes module rebuilt.
+- [ ] The finish declares all four slot families; every full-bleed layer has a RICH and
       an `-opaque` mirror with **matching layer counts**.
 - [ ] Palette-blind: `color-mix()` of `var(--accent/--bg/--ink)` only; no hex,
       `url()`, `mask-image`, or `margin`.
@@ -269,7 +269,7 @@ with `<!-- @meta{class=no-finish} -->`.
 
 1. **Fade ending on `transparent`** in the opaque face → gray PDF cloud.
 2. **Accent alpha too high** → breaks content contrast.
-3. **`url()` / `mask-image` / hex / `margin`** anywhere in the preset.
+3. **`url()` / `mask-image` / hex / `margin`** anywhere in the finish.
 4. **Baked-in monogram** on a deck-wide finish.
 5. **Mismatched layer counts** between RICH and OPAQUE faces (breaks the shared
    size/position/repeat bookkeeping).
@@ -281,8 +281,8 @@ with `<!-- @meta{class=no-finish} -->`.
 ## Canonical sources
 
 - `lib/core/resolve-finish.js` — the register, readers, class mapping (read from
-  the generated presets; you add a finish by adding its folder).
-- `lib/base/base.finish.css` — the compositor, the generated preset bodies, the opaque flip.
+  the generated built-in finishes; you add a finish by adding its folder).
+- `lib/base/base.finish.css` — the compositor, the generated built-in finish bodies, the opaque flip.
 - `lib/core/resolve-drawing.js` + `lib/base/base.sketch.css` — the sibling `drawing:`
   register.
 - `lib/base/base.registers.docs.md` §`finish:` — the author-facing reference.
@@ -290,7 +290,7 @@ with `<!-- @meta{class=no-finish} -->`.
   design (nature × zone, the stacked-layer model, invariants).
 - `engineering/decisions/2026-07-01-finish-restraint-controls.md` — strength /
   clearance controls.
-- `examples/finish-backdrops.md` — the demo deck (all presets + a custom finish).
-- `lib/finishes/<name>/` — each preset's package; `lib/finishes/finish-generate.js` —
-  the one recipe → CSS generator, run by the build for the presets and by the Studio
+- `examples/finish-backdrops.md` — the demo deck (all built-in finishes + a custom finish).
+- `lib/finishes/<name>/` — each built-in finish's package; `lib/finishes/finish-generate.js` —
+  the one recipe → CSS generator, run by the build for the built-in finishes and by the Studio
   (through its typed facade `finish-generate.ts`) for a Foundry finish.

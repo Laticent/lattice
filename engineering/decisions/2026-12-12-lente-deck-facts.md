@@ -127,7 +127,7 @@ regex or line scan; **DOM** rendered HTML or the DOM.
   (LRU), `studio-store.slideCount` (64 entries). The facts catalog sits on that base, so the readers above can become reads of
   one cached answer (F2, F3).
 - **Declared vs effective is already a distinction in code**, spelled several ways: `ownFrontMatterValue` / `frontMatterValue`
-  (`lib/core/front-matter-key.js:267`, `:279`), `ownValue` / `registerValue` (`docs/src/components/studio/deck-preset.ts:143`,
+  (`lib/core/front-matter-key.js:267`, `:279`), `ownValue` / `registerValue` (`docs/src/components/studio/theme-register.ts:143`,
   `:159`), `ownThemeName` / `deckThemeName` (`docs/src/lib/deck-theme.ts:57`, `:52`). Tier 1 names it once.
 
 ### 1.2 The readers
@@ -259,8 +259,8 @@ regex or line scan; **DOM** rendered HTML or the DOM.
 | lib/engine/directives.js:61; lib/engine/index.js:80 | parseFrontMatter; deckDirectives | every directive; theme from the preset | whole deck | FMF + frontMatterKeys | engine, lattice.js:2327/3530 | docs getFrontMatter |
 | docs/src/lib/deck-theme.ts:52 / 57 | deckThemeName / ownThemeName | effective / **declared** theme | whole deck | RX | Studio | resolve-palette |
 | tools/export-marp.js:148 | readTheme | theme | whole deck | RX + FMK | export-marp | — |
-| docs/src/components/studio/deck-preset.ts:143 / 159 / 119 / 69 | ownValue / registerValue / deckScalar / presetOf | declared vs effective of any register; the preset | whole deck | span + scalar rule + preset table | deck panel, typography | front-matter-key |
-| lib/core/resolve-preset.js:73 | readFrontMatterPreset | `preset:` | whole deck | RX | presets | presetOf |
+| docs/src/components/studio/theme-register.ts:143 / 159 / 119 / 69 | ownValue / registerValue / deckScalar / presetOf | declared vs effective of any register; the preset | whole deck | span + scalar rule + preset table | deck panel, typography | front-matter-key |
+| lib/core/resolve-theme.js:73 | readFrontMatterPreset | `preset:` | whole deck | RX | presets | presetOf |
 
 #### Front-matter keys in general, and the other registers
 | Where | Function | Question | Input | How | Callers | Also answered by |
@@ -384,11 +384,12 @@ An edit that leaves the front matter alone reuses every deck fact.
 
 **Named deck facts** (each with a fixed meaning, in the lockfile, §3.3):
 
-| Fact | `declared` | `effective` (only these five have one) | Resolved by |
+| Fact | `declared` | `effective` (only these six have one) | Resolved by |
 |---|---|---|---|
 | `deck.size` | as written | `{ name, width, height, family }` | `lib/core/sizes.js` `sizeFor`, as the engine resolves `size:` |
-| `deck.colorMode` | as written | the mode the engine applies, preset fallback and `-dark` theme included | `lib/core/resolve-color-mode.js` `deckColorModeValue` |
-| `deck.theme` | as written | the theme after the preset | `lib/core/resolve-palette.js` `readFrontMatterTheme` |
+| `deck.colorMode` | as written | the mode the engine applies, theme fallback and `-dark` palette included | `lib/core/resolve-color-mode.js` `deckColorModeValue` |
+| `deck.theme` | `theme:` as written | the theme the deck names, else `classic`; an unknown name is unrecognized (until 2026-12-21 this fact answered the palette: the note under §3 rule 1) | `lib/core/resolve-theme.js` `readFrontMatterDeckTheme` |
+| `deck.palette` | `palette:` as written | the palette after the theme's recommendation, null when neither names one (added 2026-12-21, vocabulary rename §6.3) | `lib/core/resolve-palette.js` `readFrontMatterTheme` |
 | `deck.title` | `title:` as written | `title:`, else the first heading of the first shown slide | the first heading of the first **shown** slide (owner, §8 question 1) |
 | `deck.lang` | as written | `lang:`, the deck default when absent | `lib/core/resolve-narration.mjs` `frontMatterLang` |
 | `deck.lenses` | the `lenses:` registry, parsed | n/a | Lente's `parseLensRegistry` |
@@ -485,6 +486,12 @@ say plainly what they do not know.
    is marked `retired` in the catalog and keeps answering its old meaning where it still can, or answers
    `{ retired: true, use: '<new name>' }` where it cannot. (This settles the trio's point that the first draft's rules 1 and 2
    contradicted each other: no name survives a change of meaning.)
+
+   **Amended 2026-12-21 (owner, via the command center): the rule binds from the first PUBLISHED catalog.** Before Lattice
+   publishes catalog 1, a name may still change meaning once, with its lock row re-baselined, never by weakening the gate.
+   The one use so far: the vocabulary rename (`2026-12-16-vocabulary-rename.md` §6.3) gave `deck.theme` the deck's whole
+   look (`theme:`) and moved the palette it used to answer to the new `deck.palette`. Both stay `since: 1`, the catalog
+   stays version 1, and from the first release on rule 1 holds as written.
 2. **Additive.** Adding a name, or a field to a record-valued fact, changes no existing answer.
 3. **The catalog has a version and a content hash.** The version `N` counts additions and retirements (it never goes down);
    the content hash covers every row. The cache key carries the hash, so a Lente upgrade never serves facts computed under

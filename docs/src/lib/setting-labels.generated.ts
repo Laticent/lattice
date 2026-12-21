@@ -17,7 +17,7 @@ export const SETTING_LABELS: Readonly<Record<string, { label: string; axes?: Rea
 	"glossary": {"label":"Glossary"},
 	"class": {"label":"Class"},
 	"validate": {"label":"Validate"},
-	"preset": {"label":"Preset"},
+	"theme": {"label":"Theme"},
 	"color-mode": {"label":"Color Mode"},
 	"drawing": {"label":"Drawing"},
 	"finish": {"label":"Finish"},

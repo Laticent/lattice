@@ -19,7 +19,7 @@ converts between them:
 |---|---|---|---|
 | Theme | flat `palettes/<name>.css` + `<name>.manifest.json`; four separate folder walks read it | CSS + `essentials` | `<name>.css` + an envelope `manifest.json`; no theme manifest |
 | Component | `lib/components/<bucket>/<name>/` with `.manifest.json`, `.styles.css`, `.docs.md`, `.gallery.md`; `loadAll` walks it | manifest fields + CSS + skeleton | `<name>.css` + `<name>.skeleton.md` + envelope — the repo's file names differ |
-| Finish | a hand-kept row in `FINISH_REGISTER`, hand CSS in the shared `base.finish.css`, a hand-kept mirror in `finish-catalog.ts`, and a *second* hand-kept copy as a recipe in `PRESET_RECIPES` | recipe + generated CSS | `<name>.finish.css` + `<name>.recipe.json` + envelope |
+| Finish | a hand-kept row in `FINISH_REGISTER`, hand CSS in the shared `base.finish.css`, a hand-kept mirror in `finish-catalog.ts`, and a *second* hand-kept copy as a recipe in `BUILTIN_FINISH_RECIPES` | recipe + generated CSS | `<name>.finish.css` + `<name>.recipe.json` + envelope |
 | Motion | none — examples live inline in decks | spec + poster + art (`kind:'scene'`) | `<name>.scene.json` + SVGs + envelope |
 
 The consequences are concrete, and each was confirmed in source:
@@ -239,7 +239,7 @@ into engine internals exports as data-only until it's ported to the contract.
 
 Each finish is one `recipe.json`, and one generator (`lib/finishes/finish-generate.js`,
 formerly the Studio's `finish-generate.ts`) writes both faces of its CSS. That deletes the hand-written
-presets in `base.finish.css` and `PRESET_RECIPES`, the hand-kept catalog, and the
+presets in `base.finish.css` and `BUILTIN_FINISH_RECIPES`, the hand-kept catalog, and the
 rot-guard tests that kept them aligned. It also moves the print-face fix into one
 place. The rule that fix follows: only the **bottom** full-bleed layer may end on
 solid slide color. Every layer above it must end on the same color at zero
@@ -429,8 +429,8 @@ it is the record of what was wrong.
   (The registration half landed first; the CSS half is the last paragraph of this entry.) Each of the 9 presets is now
   `lib/finishes/<name>/` (manifest: name, label, blurb, picker swatch, `order`;
   plus `<name>.recipe.json`). `tools/build-packages-index.js` generates
-  `lib/finishes/presets.generated.js`, and `FINISH_REGISTER`, the lint vocabulary,
-  the Studio's `finish-catalog.ts`, `PRESET_RECIPES` and `RESERVED_FINISH_NAMES` all
+  `lib/finishes/builtin-finishes.generated.js`, and `FINISH_REGISTER`, the lint vocabulary,
+  the Studio's `finish-catalog.ts`, `BUILTIN_FINISH_RECIPES` and `RESERVED_FINISH_NAMES` all
   read it. That removed three of the four hand registrations. The fourth, the CSS,
   stayed hand-written in `base.finish.css` until the CSS half below.
 

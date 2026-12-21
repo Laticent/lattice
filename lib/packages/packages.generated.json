@@ -2,7 +2,7 @@
   "_generated": "by tools/build-packages-index.js from the repo packages — DO NOT EDIT",
   "format": 1,
   "counts": {
-    "theme": 33,
+    "palette": 33,
     "component": 80,
     "finish": 9,
     "motion": 4,
@@ -10,7 +10,7 @@
   },
   "packages": [
     {
-      "type": "theme",
+      "type": "palette",
       "name": "a11y-achromatopsia",
       "path": "palettes/a11y-achromatopsia",
       "roles": [
@@ -19,7 +19,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "a11y-base",
       "path": "palettes/a11y-base",
       "roles": [
@@ -28,7 +28,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "a11y-deuteranopia",
       "path": "palettes/a11y-deuteranopia",
       "roles": [
@@ -37,7 +37,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "a11y-protanopia",
       "path": "palettes/a11y-protanopia",
       "roles": [
@@ -46,7 +46,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "a11y-tritanopia",
       "path": "palettes/a11y-tritanopia",
       "roles": [
@@ -55,7 +55,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "ardesia",
       "path": "palettes/ardesia",
       "roles": [
@@ -64,7 +64,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "ardesia-dark",
       "path": "palettes/ardesia-dark",
       "roles": [
@@ -73,7 +73,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "atelier",
       "path": "palettes/atelier",
       "roles": [
@@ -82,7 +82,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "atelier-dark",
       "path": "palettes/atelier-dark",
       "roles": [
@@ -91,7 +91,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "brina",
       "path": "palettes/brina",
       "roles": [
@@ -100,7 +100,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "brina-dark",
       "path": "palettes/brina-dark",
       "roles": [
@@ -109,7 +109,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "burgundy",
       "path": "palettes/burgundy",
       "roles": [
@@ -118,7 +118,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "burgundy-dark",
       "path": "palettes/burgundy-dark",
       "roles": [
@@ -127,7 +127,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "carbone",
       "path": "palettes/carbone",
       "roles": [
@@ -136,7 +136,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "carbone-dark",
       "path": "palettes/carbone-dark",
       "roles": [
@@ -145,7 +145,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "carta",
       "path": "palettes/carta",
       "roles": [
@@ -154,7 +154,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "carta-dark",
       "path": "palettes/carta-dark",
       "roles": [
@@ -163,7 +163,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "concrete",
       "path": "palettes/concrete",
       "roles": [
@@ -172,7 +172,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "concrete-dark",
       "path": "palettes/concrete-dark",
       "roles": [
@@ -181,7 +181,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "crepuscolo",
       "path": "palettes/crepuscolo",
       "roles": [
@@ -190,7 +190,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "crepuscolo-dark",
       "path": "palettes/crepuscolo-dark",
       "roles": [
@@ -199,7 +199,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "cuoio",
       "path": "palettes/cuoio",
       "roles": [
@@ -208,7 +208,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "cuoio-dark",
       "path": "palettes/cuoio-dark",
       "roles": [
@@ -217,7 +217,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "indaco",
       "path": "palettes/indaco",
       "roles": [
@@ -226,7 +226,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "indaco-dark",
       "path": "palettes/indaco-dark",
       "roles": [
@@ -235,7 +235,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "laguna",
       "path": "palettes/laguna",
       "roles": [
@@ -244,7 +244,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "laguna-dark",
       "path": "palettes/laguna-dark",
       "roles": [
@@ -253,7 +253,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "magnolia",
       "path": "palettes/magnolia",
       "roles": [
@@ -262,7 +262,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "magnolia-dark",
       "path": "palettes/magnolia-dark",
       "roles": [
@@ -271,7 +271,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "mustard",
       "path": "palettes/mustard",
       "roles": [
@@ -280,7 +280,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "mustard-dark",
       "path": "palettes/mustard-dark",
       "roles": [
@@ -289,7 +289,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "onyx",
       "path": "palettes/onyx",
       "roles": [
@@ -298,7 +298,7 @@
       ]
     },
     {
-      "type": "theme",
+      "type": "palette",
       "name": "onyx-dark",
       "path": "palettes/onyx-dark",
       "roles": [

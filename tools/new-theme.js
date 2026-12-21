@@ -202,7 +202,7 @@ function main() {
   fs.writeFileSync(path.join(THEMES_DIR, name, `${name}.manifest.json`), `${JSON.stringify({
     $schema: '../theme.schema.json',
     name,
-    type: 'theme',
+    type: 'palette',
     format: 1,
     role: 'base',
     family: 'brand',
@@ -215,7 +215,7 @@ function main() {
   fs.writeFileSync(path.join(THEMES_DIR, `${name}-dark`, `${name}-dark.manifest.json`), `${JSON.stringify({
     $schema: '../theme.schema.json',
     name: `${name}-dark`,
-    type: 'theme',
+    type: 'palette',
     format: 1,
     role: 'variant-dark',
     extends: name,

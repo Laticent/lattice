@@ -57,7 +57,7 @@ A 10/10 page of type:
    | `condensed` | Barlow Condensed over Inter | launches, sales, brand |
    | `festival` | Fraunces over Inter | culture, nonprofit, donor decks |
 
-   A `preset:` may already carry a set (`editorial` carries `editorial`, `brand` carries `condensed`).
+   A `theme:` may already carry a set (`editorial` carries `editorial`, `brand` carries `condensed`).
    Full reference: `lattice layouts docs registers` § `typography:`.
 3. **Pick the venue from the room**, not the screen:
 

@@ -33,12 +33,12 @@ know that means accent title, card rails, a glow and one size up.
 
 ## 2. The pattern being copied
 
-The deck preset (`lib/core/resolve-preset.js`, table in `lib/core/front-matter-key.js`) has
+The deck preset (`lib/core/resolve-theme.js`, table in `lib/core/front-matter-key.js`) has
 four properties, and every new preset surface should keep all four:
 
 1. **A few options that look clearly different.** Three to five, each with something big.
    Round two of the deck presets failed this test first (§7 of the 2026-09-26 note).
-2. **Named in the source.** The deck says `preset: editorial`, so it remembers its look, and the
+2. **Named in the source.** The deck says `theme: editorial`, so it remembers its look, and the
    CLI renders the same thing as the Studio (HARD RULE #1).
 3. **The dials become overrides.** Picking a value equal to the preset's own clears the key;
    the panel says "Editorial · 2 changes" with a Reset.

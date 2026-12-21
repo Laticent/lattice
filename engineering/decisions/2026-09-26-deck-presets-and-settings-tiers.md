@@ -42,7 +42,7 @@ below lands in that range.
 ## 3. Presets — one word, eleven registers
 
 ```yaml
-preset: editorial     # finish: ledger · headline: left · rule: short · eyebrow: bar · …
+theme: editorial     # finish: ledger · headline: left · rule: short · eyebrow: bar · …
 rule: none            # an explicit key always wins over the preset
 ```
 
@@ -64,19 +64,19 @@ and the `resolve-*` kernels. When one of the ten keys is **absent**, or written 
 something writes: the Studio's picker writes column 0, so a nested `pptx:\n  preset: brand`
 would otherwise drive a render the picker could neither see nor change. Two readers sit
 outside the shared one. The linter's `findUnknown*` finders check only what the deck wrote,
-and the Studio mirrors the rule in `deck-preset.ts` (it cannot import the CommonJS reader
-by name); `deck-preset.test.ts` pins the mirror against the engine on commented, empty and
+and the Studio mirrors the rule in `theme-register.ts` (it cannot import the CommonJS reader
+by name); `theme-register.test.ts` pins the mirror against the engine on commented, empty and
 nested input. Every downstream kernel then stamps the class tokens it
 always did. So a preset has no class token, no CSS, and nothing for a second render path to
 forget (HARD RULE #1). A preset lists only the keys it changes, so `classic` is empty and
-renders byte-identical to a deck with no `preset:` key. `test/unit/core/preset-register.test.js`
+renders byte-identical to a deck with no `preset:` key. `test/unit/core/theme-register.test.js`
 pins that.
 
-**Why the table lives in `front-matter-key.js`, not `resolve-preset.js`.** The docs dev
+**Why the table lives in `front-matter-key.js`, not `resolve-theme.js`.** The docs dev
 server loads a CommonJS file from `lib/` through `docs/src/plugins/vite-cjs-lib-dev.mjs`,
 which **refuses any module that requires another**. Its regex matches `require(` even
 inside a comment. `front-matter-key.js` is imported by `resolve-motion.mjs` in the Studio,
-so it has to stay a leaf. `resolve-preset.js` re-exports the table and is the register's
+so it has to stay a leaf. `resolve-theme.js` re-exports the table and is the register's
 named home, like every other `resolve-*` file.
 
 **What a preset never sets:** `theme:` (the palette, a separate choice), `mode:` (the
@@ -93,7 +93,7 @@ both reading "Boardroom" and meaning different things.
 
 ## 4. The Studio row
 
-`docs/src/components/studio/deck-preset.ts` holds the rules; the row in `StudioShell.tsx`
+`docs/src/components/studio/theme-register.ts` holds the rules; the row in `StudioShell.tsx`
 only draws them.
 
 - **Shows** a dial's value as the deck's own key if it wrote one, else the preset's, else the
@@ -106,10 +106,10 @@ only draws them.
   Before presets, every setter cleared its key at the *engine* default. Under a preset that
   would have turned "set the rule back to Auto" into "fall back to the preset's short rule",
   which is the opposite of the click.
-- **Counts drift** (`presetChanges`): a key the deck writes to something other than its
+- **Counts drift** (`themeChanges`): a key the deck writes to something other than its
   preset's value. A key restated at the preset's own value is not a change. When the count
   is above zero, the select reads "Editorial · 1 change" and a Reset link appears under it.
-- **Picking a preset keeps what the author wrote** (`applyPreset` only writes `preset:`).
+- **Picking a preset keeps what the author wrote** (`applyDeckTheme` only writes `preset:`).
   The first build cleared the family's overrides on every pick, so a `rule: short` left over
   from Editorial could not ride into Minimal. The round-two check showed the cost: the picker
   is a radiogroup, a radiogroup selects on arrow-key focus (Radix, like a native radio), so a
@@ -188,7 +188,7 @@ today's presets; `backdrop` stays out of the preset family. The candidates are r
 the configs listed here.
 
 **The picker shows live previews.** The dropdown of four names became a 2×2 radiogroup
-(`docs/src/components/studio/PresetPicker.tsx`, on `ui/radio-group`). Each card renders one
+(`docs/src/components/studio/DeckThemePicker.tsx`, on `ui/radio-group`). Each card renders one
 sample slide under that preset, and it went through two designs.
 
 - **First: fixed images.** The owner first chose a fixed sample image per preset over a live
@@ -204,13 +204,13 @@ sample slide under that preset, and it went through two designs.
   and a color-mode flip reach the tiles the way they reach the main preview (checked on a
   production build: Cuoio light, then Indaco dark, all four tiles re-rendered). The generator,
   the four WebPs, the hash file and the freshness test are deleted.
-- **The sample** (`deck-preset.ts` `PRESET_SAMPLE`) is a kicker, a heading and a row of three
+- **The sample** (`theme-register.ts` `THEME_SAMPLE`) is a kicker, a heading and a row of three
   cards. It was picked from renders of a card row, a title slide and a table under all four
   presets. The card row carries every surface a preset changes that a small tile can still
   show: the page edge (bar, backdrop), the heading (alignment, rule), the kicker (eyebrow) and
   the cards (lift, rails). The title slide hid the bar, the rule and the cards, and the table
   hid the cards. At a live tile's size Classic and Minimal separate on the bar and the rule.
-- **What a tile renders** (`presetSampleDeck`): the deck's own front matter, so theme and color
+- **What a tile renders** (`themeSampleDeck`): the deck's own front matter, so theme and color
   mode match, with `preset:` set to the tile's preset and every preset-family key the author
   wrote removed, so each tile shows the preset rather than the author's overrides of it. `size:`
   is dropped: every tile box is 16:9 and the frame scales by width, so the third check showed a
@@ -231,7 +231,7 @@ sample slide under that preset, and it went through two designs.
     the phone sheet all unmount the panel. Not measured on WebKit; recorded as
     `followups.d/2391-p3-preview-pool-webkit-memory-on-panel-reopen.md`.
   - **Typing:** the Studio re-renders on every keystroke, and every render of a tile re-points
-    its pooled frame. `PresetPicker` is memoized with stable callbacks, and its four sample decks
+    its pooled frame. `DeckThemePicker` is memoized with stable callbacks, and its four sample decks
     are built once per front-matter change.
 - **Dev-server note.** On `astro dev` the pool painted no frames, for this picker and for the
   existing Reshape picker alike, while a production build painted both. Fixed 2026-09-27: two
@@ -249,7 +249,7 @@ sample slide under that preset, and it went through two designs.
 - The Playground's deck sheet (`docs/src/playground/deck-config.js`) edits `finish` and `lift`
   with its own read/write rules. The round-two check found that it showed "None" for a
   preset's backdrop and that picking None deleted the key, handing control back to the preset.
-  It now reads the engine table's `presetEffective`: the preset's value shows as current, and
+  It now reads the engine table's `themeEffective`: the preset's value shows as current, and
   the engine default under a preset that changes it is written as an override.
 - `slide-provenance.ts` reads the deck's finish through the Studio mirror (`registerValue`),
   so a comment-only `finish: # todo` resolves as the engine renders it, not as its raw text.
@@ -258,14 +258,14 @@ sample slide under that preset, and it went through two designs.
 
 | Claim | Surface | Artifact |
 |---|---|---|
-| The engine stamps a preset on every slide, the backdrop included, and an explicit key overrides it | `lib/engine` render | `test/unit/core/preset-register.test.js`, each case with its no-preset control |
+| The engine stamps a preset on every slide, the backdrop included, and an explicit key overrides it | `lib/engine` render | `test/unit/core/theme-register.test.js`, each case with its no-preset control |
 | `classic` renders byte-identical to no preset | `lib/engine` render | same file |
-| The Studio agrees with the engine key by key, on clean, commented, empty and nested input | `deck-preset.ts` against `front-matter-key.js` | `deck-preset.test.ts` |
+| The Studio agrees with the engine key by key, on clean, commented, empty and nested input | `theme-register.ts` against `front-matter-key.js` | `theme-register.test.ts` |
 | The Playground sheet shows and overrides a preset's backdrop and lift | `deck-config.js`, the module the sheet renders | `test/unit/playground/deck-config.test.js`, with a no-preset control |
 | Picking Editorial in the real Studio renders the ledger backdrop and left alignment in the live preview | The real Studio (docs dev server, Chromium 1440×900) | screenshot shared with the owner |
 | Arrow keys in the picker switch the preset and keep the author's keys | The real Studio, keyboard-driven | the deck source read back after the key presses |
 | The four presets differ on a title slide and on content slides | The same four-slide deck rendered under each preset, old set and new, side by side (shown to the owner) | those renders; `examples/deck-presets.pdf` shows the same looks through per-slide classes, since one deck can carry only one preset |
-| The picker's tiles follow the deck's theme and color mode | The real Studio, production build (Chromium 1440×900 and 390×844): Cuoio light, then Indaco dark | screenshots shared with the owner in the session (not committed); `deck-preset.test.ts` pins the sample deck each tile renders |
+| The picker's tiles follow the deck's theme and color mode | The real Studio, production build (Chromium 1440×900 and 390×844): Cuoio light, then Indaco dark | screenshots shared with the owner in the session (not committed); `theme-register.test.ts` pins the sample deck each tile renders |
 | The preview frames survive the panel's own switches | The real Studio, production build: frames tagged at open, then Advanced → Chrome tab → Basic | the same 5 iframes before and after |
 | The owner can tell the four apart | The owner's own phone, the deployed preview | "looks great" |
 | Basic and Advanced at desktop, tablet and phone widths | The real Studio at 1440, 820 and 390 | screenshots shared with the owner |
@@ -289,7 +289,7 @@ The idea with a real upside is a preset that wears a bolder finish and uses `cle
 keep the words on clean canvas. It needs new looks and an owner pick, so it is logged in
 `followups.d/2391-p3-presets-bolder-finish-with-backdrop.md`. A preset could not set it
 today anyway: `readBackdrop` reads the key directly, not through `frontMatterValue`, so
-`backdrop` would first have to join `PRESET_KEYS`.
+`backdrop` would first have to join `THEME_KEYS`.
 
 `examples/deck-presets.pdf` renders pixel-identical before and after #2388: all ten
 pages, 0 differing pixels at 40 dpi.

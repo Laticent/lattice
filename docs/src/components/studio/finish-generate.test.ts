@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	BUILTIN_FINISH_RECIPES,
 	coerceRecipe,
 	DEFAULT_RECIPE,
 	EDGE_TYPES,
@@ -8,7 +9,6 @@ import {
 	generateSwatch,
 	MARK_TYPES,
 	mergeFinishOverride,
-	PRESET_RECIPES,
 	recipeSlots,
 	safeFinishSlug,
 	sanitizeGlyph,
@@ -18,7 +18,7 @@ import {
 
 // Exercise every layer type so the export-safety assertions cover the full vocab.
 const everyRecipe = (): FinishRecipe[] => {
-	const out: FinishRecipe[] = [DEFAULT_RECIPE, ...Object.values(PRESET_RECIPES)];
+	const out: FinishRecipe[] = [DEFAULT_RECIPE, ...Object.values(BUILTIN_FINISH_RECIPES)];
 	for (const w of WASH_TYPES) out.push({ ...DEFAULT_RECIPE, wash: { type: w, intensity: 12 } });
 	for (const t of TEXTURE_TYPES) out.push({ ...DEFAULT_RECIPE, texture: { type: t, intensity: 9, scale: 30 } });
 	for (const m of MARK_TYPES) out.push({ ...DEFAULT_RECIPE, mark: { type: m, placement: 'top-right' } });
@@ -92,7 +92,7 @@ describe('finish-generate', () => {
 		}
 	});
 
-	it('a Foundry TEXTURE finish flips its texture to opaque on export (matching the presets)', () => {
+	it('a Foundry TEXTURE finish flips its texture to opaque on export (matching the built-in finishes)', () => {
 		// A grid texture, no wash/edge — the rich screen face mixes the lines into
 		// `transparent`; the export face (both @media print and .lattice-exporting) must
 		// mix them into var(--fin-canvas, var(--bg)) instead, so the pattern bakes opaque-clean.
@@ -269,8 +269,8 @@ describe('finish-generate', () => {
 		expect(screenBlock(generateFinishCss('x', mergeFinishOverride(base, { backdrop: { clearance: 'off' } })))).not.toMatch(/--fin-backdrop-(mask|clear-scrim)/);
 	});
 
-	it('generateSwatch returns a usable background string for every preset', () => {
-		for (const r of Object.values(PRESET_RECIPES)) {
+	it('generateSwatch returns a usable background string for every built-in finish', () => {
+		for (const r of Object.values(BUILTIN_FINISH_RECIPES)) {
 			const sw = generateSwatch(r);
 			expect(typeof sw.background).toBe('string');
 			expect(sw.background.length).toBeGreaterThan(0);
@@ -399,8 +399,8 @@ describe('generated finish CSS resolves OUTSIDE a section too (#1656)', () => {
 		expect(css).toContain('var(--fin-canvas, var(--bg))');
 	});
 
-	it('every preset swatch carries it as well — these are the strings the chrome mounts', () => {
-		for (const [name, recipe] of Object.entries(PRESET_RECIPES)) {
+	it('every built-in finish swatch carries it as well — these are the strings the chrome mounts', () => {
+		for (const [name, recipe] of Object.entries(BUILTIN_FINISH_RECIPES)) {
 			const sw = generateSwatch(recipe);
 			expect(sw.background, `${name} swatch must not reference a bare var(--fin-canvas)`).not.toMatch(/var\(--fin-canvas\)(?!\s*,)/);
 		}
@@ -444,19 +444,19 @@ describe('finish-generate — only the bottom layer ends on the solid canvas (ex
 	});
 });
 
-// The shipped presets' recipes come from their packages (lib/finishes/<name>/<name>.recipe.json).
+// The built-in finishes' recipes come from their packages (lib/finishes/<name>/<name>.recipe.json).
 // Coercion may fill in defaults a file leaves out, but it must not change anything the file
 // STATES: a value it would clamp or reject is one the Studio silently rewrites on first touch.
-describe('finish-generate — the packaged preset recipes', () => {
-	it.each(Object.entries(PRESET_RECIPES))('%s survives coerceRecipe with every stated value intact', (_name, recipe) => {
+describe('finish-generate — the packaged built-in finish recipes', () => {
+	it.each(Object.entries(BUILTIN_FINISH_RECIPES))('%s survives coerceRecipe with every stated value intact', (_name, recipe) => {
 		expect(coerceRecipe(recipe)).toMatchObject(recipe);
 	});
 	it('covers every shipped finish', () => {
-		expect(Object.keys(PRESET_RECIPES)).toEqual(['atrium', 'meridian', 'strata', 'halo', 'ledger', 'nimbus', 'loom', 'savile', 'gallery']);
+		expect(Object.keys(BUILTIN_FINISH_RECIPES)).toEqual(['atrium', 'meridian', 'strata', 'halo', 'ledger', 'nimbus', 'loom', 'savile', 'gallery']);
 	});
 	it('places halo’s spotlight in the center and loom’s glow top-left, as the shipped CSS does', () => {
-		expect([PRESET_RECIPES.halo.wash.x, PRESET_RECIPES.halo.wash.y]).toEqual([50, 42]);
-		expect([PRESET_RECIPES.loom.wash.x, PRESET_RECIPES.loom.wash.y]).toEqual([0, 0]);
+		expect([BUILTIN_FINISH_RECIPES.halo.wash.x, BUILTIN_FINISH_RECIPES.halo.wash.y]).toEqual([50, 42]);
+		expect([BUILTIN_FINISH_RECIPES.loom.wash.x, BUILTIN_FINISH_RECIPES.loom.wash.y]).toEqual([0, 0]);
 	});
 });
 
@@ -464,7 +464,7 @@ describe('finish-generate — the -opaque mirrors the engine export flip lands o
 	// The Studio scopes the engine stylesheet under `article.lattice >`, so the engine's export
 	// flip (`--fin-texture: var(--fin-texture-opaque, none)`, and its wash/mark/edge siblings)
 	// out-specifies a saved finish's own export rule. The finish must therefore declare its opaque
-	// face under the `-opaque` names in its RICH rule, as a built-in preset does, or every layer
+	// face under the `-opaque` names in its RICH rule, as a built-in finish does, or every layer
 	// falls to `none` in the Studio's image, PDF and PPTX exports.
 	const richRule = (css: string) => css.slice(0, css.indexOf('}') + 1);
 	const slot = (rule: string, name: string) => rule.match(new RegExp(`${name}:([^;]*);`))?.[1]?.trim();

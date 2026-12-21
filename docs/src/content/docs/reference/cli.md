@@ -189,11 +189,11 @@ The first of these that is set wins:
 3. The deck's `palette:` front-matter key
 4. The default palette, `cuoio`
 
-List the palettes you can name with `npx lattice packages list --type theme`.
+List the palettes you can name with `npx lattice packages list --type palette`.
 
 ## `lattice packages`
 
-Themes, components, finishes and motion made in the Studio are packages.
+Palettes, components, finishes and motion made in the Studio are packages.
 
 | Command | What it does |
 |---|---|

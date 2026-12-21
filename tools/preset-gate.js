@@ -43,7 +43,7 @@
  *   node tools/preset-gate.js --recipe .scratch/earnings.yml --preset classic,editorial
  *   node tools/preset-gate.js --preset editorial --against .scratch/preset-gate/<earlier>
  *
- *   --preset a,b      shipped presets to gate (`preset: <name>` is the whole recipe)
+ *   --preset a,b      shipped themes to gate (`theme: <name>` is the whole recipe)
  *   --recipe FILE     a candidate's front matter, `key: value` per line; its name is the file's
  *                     basename. Repeatable. This is how a wave gates a preset before it ships.
  *   --rows own,flip,house   which rows (default all three)
@@ -56,9 +56,9 @@
  *                     anchors under shuffled letters, untitled sheets, the key printed only
  *   --json            print the summary JSON instead of the table
  *
- * ROWS ON TODAY'S PRESETS. The four shipped presets set no palette or mode, so their own and house
- * rows render the same deck. That is by the spec, and it stops being redundant the moment a wave's
- * presets carry `palette:` (D1); `--rows own,flip` halves the cost for a run on shipped presets only.
+ * ROWS ON TODAY'S THEMES. The four shipped themes name the house-default palette (cuoio) and no mode, so every
+ * shipped theme's own row renders in cuoio light, and only a wave's theme that carries another `palette:` (D1) moves
+ * it; `--rows own,flip` halves the cost when the house row adds nothing.
  *
  * OUTPUT  <out>/summary.json (machine-readable), <out>/summary.md (the table for a PR body),
  *         <out>/<name>/<row>/{deck.md, deck.pdf, deck.NNN.png}, and the contact sheets
@@ -152,13 +152,13 @@ function readRecipe(file) {
 
 /** The row's front matter: the recipe, then the row's override (flip the mode; or indaco light). */
 function rowValues(recipe, row) {
-  const { presetValue } = require(path.join(ROOT, 'lib', 'core', 'front-matter-key.js'));
-  const preset = recipe.values.preset;
+  const { themeValue } = require(path.join(ROOT, 'lib', 'core', 'front-matter-key.js'));
+  const preset = recipe.values.theme;
   // An unset color-mode means "the theme's own scheme" (front-matter-key.js), and every shipped
   // `*-dark` theme is dark by default; a legacy `class: dark` pins dark too. Missing either made
   // the flip row of a dark-default recipe render the same mode as own.
-  const theme = recipe.values.palette || (preset && presetValue(preset, 'palette')) || '';
-  const ownMode = recipe.values['color-mode'] || (preset && presetValue(preset, 'color-mode'))
+  const theme = recipe.values.palette || (preset && themeValue(preset, 'palette')) || '';
+  const ownMode = recipe.values['color-mode'] || (preset && themeValue(preset, 'color-mode'))
     || (/-dark$/.test(theme) || /(^|\s)dark(\s|$)/.test(recipe.values.class || '') ? 'dark' : 'light');
   if (row === 'own') return { ...recipe.values };
   if (row === 'flip') return { ...recipe.values, 'color-mode': ownMode === 'dark' ? 'light' : 'dark' };
@@ -398,11 +398,16 @@ function MARK_PROBE(idx, marks) {
   return { member, selector, marks: out, box: { x: box.left + window.scrollX, y: box.top + window.scrollY, width: box.width, height: box.height } };
 }
 
+/** The palette a recipe's own row renders in: its `palette:`, else the one its `theme:` names, else null. */
+function jankPalette(ownValues) {
+  const { themeValue } = require(path.join(ROOT, 'lib', 'core', 'front-matter-key.js'));
+  return ownValues.palette || (ownValues.theme && themeValue(ownValues.theme, 'palette')) || null;
+}
+
 function jank(ownValues) {
   const fm = Object.entries(ownValues).filter(([k]) => k !== 'palette').flatMap(([k, v]) => ['--front-matter', `${k}: ${v}`]);
-  // check-jank writes `palette: indaco` unless told otherwise, which would override a preset's own palette.
-  const { presetValue } = require(path.join(ROOT, 'lib', 'core', 'front-matter-key.js'));
-  const ownTheme = ownValues.palette || (ownValues.preset && presetValue(ownValues.preset, 'palette'));
+  // check-jank writes `palette: indaco` unless told otherwise, which would override a theme's own palette.
+  const ownTheme = jankPalette(ownValues);
   const theme = ownTheme ? ['--theme', ownTheme] : [];
   const chrome = JANK_CHROME.flatMap((kv) => ['--front-matter', kv]);
   return JANK.map(({ component, axis, anchor }) => {
@@ -459,9 +464,9 @@ async function main() {
   const chrome = process.env.CHROME_PATH || require('./lib/resolve-chrome.js').resolveChrome();
   if (!chrome) die('no Chromium; export CHROME_PATH (engineering/development.md)');
   for (const bin of ['pdftoppm', 'montage']) if (spawnSync('which', [bin]).status !== 0) die(`${bin} is not installed; install it (poppler-utils / imagemagick)`);
-  const { isKnownPreset } = require(path.join(ROOT, 'lib', 'core', 'front-matter-key.js'));
+  const { isDeckTheme } = require(path.join(ROOT, 'lib', 'core', 'front-matter-key.js'));
   const recipes = [
-    ...o.presets.map((p) => { if (!isKnownPreset(p)) die(`unknown preset "${p}"`); return { name: p, values: { preset: p } }; }),
+    ...o.presets.map((p) => { if (!isDeckTheme(p)) die(`unknown preset "${p}"`); return { name: p, values: { theme: p } }; }),
     ...o.recipes.map(readRecipe),
   ];
   const out = path.resolve(o.out || path.join(ROOT, '.scratch', 'preset-gate', new Date().toISOString().replace(/[:.]/g, '-')));
@@ -621,4 +626,4 @@ function table(s) {
 
 if (require.main === module) main().catch((e) => die(e.stack || e.message));
 
-module.exports = { rowValues, deckFor, readRecipe, table, markContrast, contrastRatio, lostPages, writePacket };
+module.exports = { rowValues, deckFor, readRecipe, jankPalette, table, markContrast, contrastRatio, lostPages, writePacket };

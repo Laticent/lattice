@@ -32,7 +32,7 @@ import type { StudioFinish } from './finish-library';
 import { type Finding, LayoutStudio, STARTER_CSS, STARTER_DESCRIPTION, STARTER_META, STARTER_NAME, STARTER_SKELETON } from './LayoutStudio';
 import { REFUSAL_PREFIX } from './library/asset-store.js';
 import { unreservedComponentName } from './library/reserved-classes';
-import { RESERVED_THEME_NAMES, unreservedName } from './library/reserved-names';
+import { RESERVED_PALETTE_NAMES, unreservedName } from './library/reserved-names';
 import { findNameClash } from './library/save-guard.js';
 import { manifestJsonCompletion } from './manifest-complete';
 import { COMPONENT_EFFORTS, type ComponentEffort, type ComponentSimilar, connectOpenRouter, generateComponent, generateTheme, refineComponent, useMastroStatus } from './mastro';
@@ -703,7 +703,7 @@ export function Foundry({ options, catalog = [], seed, savedThemes = [], savedCo
 	// Checked under the name the store will ACTUALLY use. A shipped name saves as
 	// `<name>-custom` (library/reserved-names.ts), so checking the typed `indaco` found no
 	// clash, and a second "indaco" silently overwrote the first `indaco-custom`.
-	const themeSaveName = unreservedName(RESERVED_THEME_NAMES, themeName);
+	const themeSaveName = unreservedName(RESERVED_PALETTE_NAMES, themeName);
 	const compSaveName = unreservedComponentName(compName);
 	const nameTakenBy = findNameClash(savedThemes, themeSaveName, editingId, ownedThemes);
 	const compNameTakenBy = findNameClash(savedComponents, compSaveName, compEditingId, ownedComponents);

@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import resolveSpectrum from '../../../../lib/core/resolve-spectrum.js';
-import { applyPreset, presetChanges, registerValue, writeSpectrumAxis } from './deck-preset';
 import { mergeSpectrum, parseSpectrum, SPECTRUM_KEY_AXES, SPECTRUM_KEYS, spectrumClass, spectrumWordOf, writeSpectrumWord } from './spectrum-keys';
+import { applyDeckTheme, registerValue, themeChanges, writeSpectrumAxis } from './theme-register';
 
 type Register = { key: string; AXES: { axis: string; names: string[]; tokens: string[] }[] };
 const ENGINE = resolveSpectrum as unknown as { SPECTRUM_REGISTER: Register; CARD_SPECTRUM_REGISTER: Register; TRIM_SPECTRUM_REGISTER: Register };
@@ -31,7 +31,7 @@ describe('spectrum-keys ↔ lib/core/resolve-spectrum.js', () => {
 });
 
 describe('reading and writing one axis', () => {
-	it('merges a preset per axis, as the engine does', () => {
+	it('merges a theme per axis, as the engine does', () => {
 		expect(mergeSpectrum('spectrum', 'left', 'solid')).toBe('solid left');
 		expect(mergeSpectrum('spectrum', 'duo thick', 'solid')).toBe('duo thick');
 		expect(mergeSpectrum('spectrum', undefined, null)).toBe('');
@@ -52,11 +52,11 @@ describe('reading and writing one axis', () => {
 		}
 	});
 
-	it('writes only what the deck needs: a word the preset or the default gives goes', () => {
+	it('writes only what the deck needs: a word the theme or the default gives goes', () => {
 		expect(writeSpectrumWord('spectrum', 'solid', null, 'edge', 'left')).toBe('solid left');
 		expect(writeSpectrumWord('spectrum', 'solid left', null, 'edge', 'top'), 'top is the default').toBe('solid');
-		expect(writeSpectrumWord('spectrum', 'left', 'solid', 'style', 'solid'), 'the preset gives solid').toBe('left');
-		expect(writeSpectrumWord('spectrum', 'left', 'solid', 'style', 'rainbow'), 'the default overrides a preset').toBe('rainbow left');
+		expect(writeSpectrumWord('spectrum', 'left', 'solid', 'style', 'solid'), 'the theme gives solid').toBe('left');
+		expect(writeSpectrumWord('spectrum', 'left', 'solid', 'style', 'rainbow'), 'the default overrides a theme').toBe('rainbow left');
 		expect(writeSpectrumWord('spectrum', 'left', null, 'edge', null)).toBe('');
 		expect(parseSpectrum('card-spectrum', writeSpectrumWord('card-spectrum', '', null, 'weight', 'thick'))).toEqual({ weight: 'thick' });
 	});
@@ -67,7 +67,7 @@ describe('reading and writing one axis', () => {
 		src = writeSpectrumAxis(src, 'spectrum', 'weight', 'thick');
 		expect(src).toMatch(/^spectrum: "?left thick"?$/m);
 		expect(registerValue(src, 'spectrum')).toBe('left thick');
-		src = applyPreset(src, 'brand');
+		src = applyDeckTheme(src, 'brand');
 		expect(registerValue(src, 'spectrum'), 'brand gives the style, the deck the edge and weight').toBe('solid left thick');
 		src = writeSpectrumAxis(src, 'spectrum', 'edge', null);
 		src = writeSpectrumAxis(src, 'spectrum', 'weight', null);
@@ -75,12 +75,12 @@ describe('reading and writing one axis', () => {
 	});
 });
 
-describe('the preset change count', () => {
-	it('counts a spectrum key only when what it renders differs from the preset', () => {
+describe('the theme change count', () => {
+	it('counts a spectrum key only when what it renders differs from the theme', () => {
 		const deck = (fm: string) => `---\n${fm}\n---\n\n## A\n`;
-		expect(presetChanges(deck('spectrum: top'))).toEqual([]);
-		expect(presetChanges(deck('preset: brand\nspectrum: solid top regular'))).toEqual([]);
-		expect(presetChanges(deck('preset: brand\nspectrum: left'))).toEqual(['spectrum']);
-		expect(presetChanges(deck('spectrum: thick'))).toEqual(['spectrum']);
+		expect(themeChanges(deck('spectrum: top'))).toEqual([]);
+		expect(themeChanges(deck('theme: brand\nspectrum: solid top regular'))).toEqual([]);
+		expect(themeChanges(deck('theme: brand\nspectrum: left'))).toEqual(['spectrum']);
+		expect(themeChanges(deck('spectrum: thick'))).toEqual(['spectrum']);
 	});
 });

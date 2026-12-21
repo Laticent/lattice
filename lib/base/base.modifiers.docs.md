@@ -495,7 +495,7 @@ A register is a front-matter key. It stamps its value as class words on every sl
 | `size:` | — | Sets the canvas box; the engine reads it, no class word. |
 | `split:` | — | Tells a `divider` how to split; the divider reads it, no class word on other slides. |
 | `glossary:` | — | Lists terms the glossary layout reads; no class word. |
-| `preset:` | — | Expands to the registers it bundles; it has no words of its own. |
+| `theme:` | — | Expands to the registers it bundles; it has no words of its own. |
 | `color-mode:` | — | Stamps the engine's `color-*` classes, which an author never types; a slide uses `dark` or `light` (mood). |
 | `finish:` | — | Stamps `finish finish-<name>`, an open vocabulary: a saved finish is any name. |
 | `image-card:` | — | Stamps the image card's classes, which the image-card register owns (lib/core/resolve-image-card.js). |

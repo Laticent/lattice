@@ -31,7 +31,7 @@ Last slide of every deck. Restates the takeaway or call-to-action. Drops the pag
 - **`cover-column`.** An accent column at the right edge, clear of the chrome bands; the title is set left and wraps short of it. Usually set deck-wide with `cover-layout: column`, so the front cover matches.
 - **`cover-label`.** A gallery wall label: the title in the slide-title size, low on the left, under a hairline, with a quiet caption. Usually set deck-wide with `cover-layout: label`, so the front cover matches.
 - **`cover-stage`.** The title at stage size, centered: the display role, for a keynote room. Usually set deck-wide with `cover-layout: stage`, so the front cover matches.
-- **`cover-frame`.** The title boxed in a keyline that follows the preset's rule weight and style. Usually set deck-wide with `cover-layout: frame`, so the front cover matches.
+- **`cover-frame`.** The title boxed in a keyline that follows the theme's rule weight and style. Usually set deck-wide with `cover-layout: frame`, so the front cover matches.
 - **`cover-poster`.** A giant title set left, heavy and tight: the poster cover. Usually set deck-wide with `cover-layout: poster`, so the front cover matches.
 
 ### Common mistakes

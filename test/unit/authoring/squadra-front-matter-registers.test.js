@@ -26,12 +26,20 @@ describe('the front-matter register family', () => {
   test('every rule id is `deck/` + its lint-core rule, and lint-core reports that rule on the same typo', () => {
     for (const row of ROWS) {
       const names = [...vocab[row.vocab]];
-      const src = deck(`${row.key}: zzqqxx`);
+      // A `nearOnly` row reports only a near miss: a far word is another rule's, in both (`theme: zzqqxx` is the old
+      // palette key), so it is probed with a near miss and the far word must stay silent.
+      const typo = row.nearOnly ? `${names[0]}x` : 'zzqqxx';
+      if (row.nearOnly) {
+        const far = deck(`${row.key}: zzqqxx`);
+        assert.ok(!lintText(far, vocab).some((f) => f.rule === row.name), `lint-core leaves a far word to another rule (${row.name})`);
+        assert.equal(lintDeck(far, { vocab }).filter((f) => f.rule === `deck/${row.name}`).length, 0, `squadra leaves it too (${row.name})`);
+      }
+      const src = deck(`${row.key}: ${typo}`);
       assert.ok(lintText(src, vocab).some((f) => f.rule === row.name), `lint-core reports ${row.name}`);
       const found = lintDeck(src, { vocab }).filter((f) => f.rule === `deck/${row.name}`);
       assert.equal(found.length, 1, row.name);
       assert.equal(found[0].location.slide, 0);
-      assert.equal(src.slice(found[0].span.from, found[0].span.to), 'zzqqxx');
+      assert.equal(src.slice(found[0].span.from, found[0].span.to), typo);
       assert.match(found[0].hint, new RegExp(names[0]));
     }
     assert.equal(rules.length, ROWS.length);

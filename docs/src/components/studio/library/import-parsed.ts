@@ -36,7 +36,7 @@ import { unreservedComponentName } from './reserved-classes';
 
 const reservedClassNames: string[] = (reservedClasses as { names: string[] }).names;
 
-import { RESERVED_COMPONENT_NAMES, RESERVED_THEME_NAMES, renameComponentSelectors, unreservedName } from './reserved-names';
+import { RESERVED_COMPONENT_NAMES, RESERVED_PALETTE_NAMES, renameComponentSelectors, unreservedName } from './reserved-names';
 
 
 export type ImportTally = {
@@ -78,14 +78,14 @@ export async function importParsedBundle(parsed: ParsedBundle, opts: { keepMine?
 	// the one thing between a stranger's file and your own work. keepMine never gets there.
 	const history = { historyLabel: 'Before import' };
 
-	const usedThemeNames = new Set([...RESERVED_THEME_NAMES, ...mineThemes.map((x) => x.name)]);
+	const usedThemeNames = new Set([...RESERVED_PALETTE_NAMES, ...mineThemes.map((x) => x.name)]);
 	for (const th of parsed.themes) {
 		const no = await refuseImportedTheme(th.css, th.label || th.name);
 		if (no) {
 			t.refused.push(no);
 			continue;
 		}
-		let name = unreservedName(RESERVED_THEME_NAMES, th.name);
+		let name = unreservedName(RESERVED_PALETTE_NAMES, th.name);
 		let why: ImportRename['why'] = 'shipped';
 		const core = keepMine ? await loadThemeCore() : null;
 		if (core) {
@@ -103,7 +103,7 @@ export async function importParsedBundle(parsed: ParsedBundle, opts: { keepMine?
 		}
 		const css = core && name !== th.name ? core.renameThemeDirective(th.css, name) : th.css;
 		const st = await saveStudioTheme({ name, label: th.label, essentials: th.essentials ?? {}, css, ...(th.overrides ? { overrides: th.overrides } : {}), ...(th.rampStrategy ? { rampStrategy: th.rampStrategy } : {}), ...(th.pkg && name === th.name ? { pkg: th.pkg } : {}), origin: 'imported' }, keepMine ? undefined : history);
-		if (st.name !== th.name) rename({ kind: 'theme', from: th.name, to: st.name, why: st.name === unreservedName(RESERVED_THEME_NAMES, th.name) ? 'shipped' : why });
+		if (st.name !== th.name) rename({ kind: 'theme', from: th.name, to: st.name, why: st.name === unreservedName(RESERVED_PALETTE_NAMES, th.name) ? 'shipped' : why });
 		t.themes++;
 	}
 
@@ -244,7 +244,7 @@ export async function importParsedBundle(parsed: ParsedBundle, opts: { keepMine?
 export async function backupRenames(parsed: ParsedBundle): Promise<ImportRename[]> {
 	const { unreservedComponentName } = await import('./reserved-classes');
 	return [
-		...parsed.themes.filter((t) => RESERVED_THEME_NAMES.has(t.name)).map((t) => ({ kind: 'theme' as const, from: t.name, to: unreservedName(RESERVED_THEME_NAMES, t.name), why: 'shipped' as const })),
+		...parsed.themes.filter((t) => RESERVED_PALETTE_NAMES.has(t.name)).map((t) => ({ kind: 'theme' as const, from: t.name, to: unreservedName(RESERVED_PALETTE_NAMES, t.name), why: 'shipped' as const })),
 		...parsed.components.filter((c) => unreservedComponentName(c.name) !== c.name).map((c) => ({ kind: 'component' as const, from: c.name, to: unreservedComponentName(c.name), why: 'shipped' as const })),
 		...parsed.finishes.filter((f) => safeSaveSlug(f.name) !== f.name).map((f) => ({ kind: 'finish' as const, from: f.name, to: safeSaveSlug(f.name), why: 'shipped' as const })),
 	];

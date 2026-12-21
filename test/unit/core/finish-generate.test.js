@@ -5,22 +5,22 @@
  *
  * These tests pin three things:
  *   - the region is exactly what the generator writes, so a hand edit fails (the build's
- *     `--check` says the same; this names the preset);
+ *     `--check` says the same; this names the built-in finish);
  *   - each rule keeps the shipped ONE-class selector, so a deck override such as
  *     `section.finish-meridian { --fin-mark-text: "Q3" }` still wins by source order;
- *   - the four details the vocabulary gained to reproduce the hand-written presets: the thin
+ *   - the four details the vocabulary gained to reproduce the hand-written built-in finishes: the thin
  *     `rule` mark, the `hairline` wash strip, the corner-anchored glyph and the tuned rich fold.
  */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
-const gen = { ...require('../../../lib/finishes/finish-generate.js'), ...require('../../../lib/finishes/preset-css.js') };
-const { FINISH_PRESETS } = require('../../../lib/finishes/presets.generated.js');
+const gen = { ...require('../../../lib/finishes/finish-generate.js'), ...require('../../../lib/finishes/builtin-finish-css.js') };
+const { BUILTIN_FINISHES } = require('../../../lib/finishes/builtin-finishes.generated.js');
 const { renderFinishCss, FINISH_CSS_OUT } = require('../../../tools/build-packages-index.js');
 
 const CSS = fs.readFileSync(FINISH_CSS_OUT, 'utf8');
-const recipe = (name) => FINISH_PRESETS.find((p) => p.name === name).recipe;
+const recipe = (name) => BUILTIN_FINISHES.find((p) => p.name === name).recipe;
 /** One slot's value from a generated rule, whitespace collapsed. */
 function slot(rule, name) {
   const m = new RegExp(`\\n\\s*${name}:([^;]*);`).exec(rule);
@@ -29,8 +29,8 @@ function slot(rule, name) {
 
 test('base.finish.css carries exactly the rules the recipes generate', () => {
   assert.equal(renderFinishCss(), CSS, 'run `node tools/build-packages-index.js` and commit the result');
-  for (const { name, recipe: r } of FINISH_PRESETS) {
-    assert.ok(CSS.includes(gen.generatePresetCss(name, r)), `the ${name} rule in base.finish.css is not what its recipe generates`);
+  for (const { name, recipe: r } of BUILTIN_FINISHES) {
+    assert.ok(CSS.includes(gen.generateBuiltinFinishCss(name, r)), `the ${name} rule in base.finish.css is not what its recipe generates`);
   }
 });
 
@@ -54,30 +54,30 @@ test('a manifest label or blurb cannot end the comment it is written into', () =
 
 test('every generated rule uses the shipped one-class selector, plus its finish surfaces', () => {
   const surfaces = gen.FINISH_SURFACES.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  for (const { name, recipe: r } of FINISH_PRESETS) {
-    const css = gen.generatePresetCss(name, r);
+  for (const { name, recipe: r } of BUILTIN_FINISHES) {
+    const css = gen.generateBuiltinFinishCss(name, r);
     assert.match(css, new RegExp(`^section\\.finish-${name},\\nsection\\.finish-${name} ${surfaces} \\{\\n`));
     // A surface paints only what the current generator re-mixes for it.
     assert.match(css, /--fin-surface-layers: var\(--fin-texture\), var\(--fin-wash\);/);
   }
-  assert.throws(() => gen.generatePresetCss('Bad Name', recipe('atrium')), /not a finish name/);
+  assert.throws(() => gen.generateBuiltinFinishCss('Bad Name', recipe('atrium')), /not a finish name/);
 });
 
 test('the `rule` mark is the thin margin rule; `bar` stays the bold one', () => {
-  const rule = gen.generatePresetCss('atrium', recipe('atrium'));
+  const rule = gen.generateBuiltinFinishCss('atrium', recipe('atrium'));
   assert.equal(slot(rule, '--fin-mark-size-bg'), '0.47cqi 100%');
-  const bar = gen.generatePresetCss('ledger', recipe('ledger'));
+  const bar = gen.generateBuiltinFinishCss('ledger', recipe('ledger'));
   assert.equal(slot(bar, '--fin-mark-size-bg'), '1.1cqi 100%');
 });
 
 test('the hairline strip sits on top of the wash, sized to a strip, in both faces', () => {
-  const css = gen.generatePresetCss('strata', recipe('strata'));
+  const css = gen.generateBuiltinFinishCss('strata', recipe('strata'));
   assert.equal(slot(css, '--fin-size'), '26px 26px, 100% 0.31cqi, cover');
   assert.equal(slot(css, '--fin-repeat'), 'repeat, no-repeat, no-repeat');
   assert.match(slot(css, '--fin-wash'), /^linear-gradient\(90deg, var\(--field-accent\) 0%, .* 55%, transparent 100%\), linear-gradient\(180deg/);
   assert.match(slot(css, '--fin-wash-opaque'), /^linear-gradient\(90deg, var\(--field-accent\) 0%, .* 60%, var\(--fin-canvas\) 100%\), linear-gradient\(180deg/);
   // Without the flag, the same recipe has one wash layer and no strip.
-  const plain = gen.generatePresetCss('strata', { ...recipe('strata'), wash: { ...recipe('strata').wash, hairline: false } });
+  const plain = gen.generateBuiltinFinishCss('strata', { ...recipe('strata'), wash: { ...recipe('strata').wash, hairline: false } });
   assert.equal(slot(plain, '--fin-size'), '26px 26px, cover');
   // The Studio face lines its aux slots up with the extra layer too.
   const studio = gen.generateFinishCss('mine', recipe('strata'));
@@ -107,23 +107,23 @@ test('a corner-anchored glyph is seated by alignment, a free one by translate', 
     ['left', 'center', 'flex-start'],
   ];
   for (const [placement, align, justify] of cases) {
-    const css = gen.generatePresetCss('x', { ...recipe('meridian'), mark: { type: 'numeral', placement, anchor: 'corner', inset: 2 } });
+    const css = gen.generateBuiltinFinishCss('x', { ...recipe('meridian'), mark: { type: 'numeral', placement, anchor: 'corner', inset: 2 } });
     assert.equal(slot(css, '--fin-mark-align'), align, placement);
     assert.equal(slot(css, '--fin-mark-justify'), justify, placement);
     assert.equal(slot(css, '--fin-mark-pad'), '0 2cqi', placement);
     assert.equal(slot(css, '--fin-mark-transform'), null, `${placement}: an untilted corner glyph needs no transform`);
   }
-  const tilted = gen.generatePresetCss('x', { ...recipe('meridian'), mark: { ...recipe('meridian').mark, angle: -8 } });
+  const tilted = gen.generateBuiltinFinishCss('x', { ...recipe('meridian'), mark: { ...recipe('meridian').mark, angle: -8 } });
   assert.equal(slot(tilted, '--fin-mark-transform'), 'rotate(-8deg)');
-  const free = gen.generatePresetCss('x', { ...recipe('meridian'), mark: { type: 'numeral', placement: 'bottom-right', x: 70, y: 60 } });
+  const free = gen.generateBuiltinFinishCss('x', { ...recipe('meridian'), mark: { type: 'numeral', placement: 'bottom-right', x: 70, y: 60 } });
   assert.equal(slot(free, '--fin-mark-transform'), 'translate(20%, 10%) rotate(0deg)');
   assert.equal(slot(free, '--fin-mark-align'), 'center');
 });
 
 test('the fold’s tuned rich face changes the screen face only', () => {
-  const tuned = gen.generatePresetCss('ledger', recipe('ledger'));
+  const tuned = gen.generateBuiltinFinishCss('ledger', recipe('ledger'));
   assert.match(slot(tuned, '--fin-edge'), / 22%, transparent\) 0%, transparent 65%\)$/);
-  const formula = gen.generatePresetCss('ledger', { ...recipe('ledger'), edge: { type: 'fold', intensity: 16 } });
+  const formula = gen.generateBuiltinFinishCss('ledger', { ...recipe('ledger'), edge: { type: 'fold', intensity: 16 } });
   assert.match(slot(formula, '--fin-edge'), / 19%, transparent\) 0%, transparent 60%\)$/);
   assert.equal(slot(tuned, '--fin-edge-opaque'), slot(formula, '--fin-edge-opaque'));
 });

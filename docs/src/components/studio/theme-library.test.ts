@@ -65,9 +65,9 @@ describe('theme-library — a shipped name saves as <name>-custom', () => {
 
 	it('leaves an unreserved name and its CSS untouched', async () => {
 		putSpy.mockClear();
-		const own = "/* @theme brand */\n:root{}";
-		const saved = await saveStudioTheme({ name: 'brand', label: 'Brand', essentials: {}, css: own });
-		expect(saved.name).toBe('brand');
+		const own = "/* @theme house */\n:root{}";
+		const saved = await saveStudioTheme({ name: 'house', label: 'House', essentials: {}, css: own });
+		expect(saved.name).toBe('house');
 		expect((putSpy.mock.calls.at(-1)?.[0] as { text: string }).text).toBe(own);
 	});
 });

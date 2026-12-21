@@ -4,7 +4,7 @@
  *
  * The unit tests pin `lattice packages` and the pure embed helper (lib/cli/package-render.js);
  * this drives the real renderer (lattice.js → .html, a browser render), which is the
- * only place the palette chain, the installed theme's CSS and the embedded component meet.
+ * only place the palette chain, the installed palette's CSS and the embedded component meet.
  *
  * THE STORE IS A PLAIN FOLDER. A package unzipped into it by hand never went through `add`,
  * so two arms put packages there directly and assert the render gate refuses them: a theme
@@ -34,7 +34,7 @@ function place(store, type, name, files) {
   for (const [f, body] of Object.entries(files)) fs.writeFileSync(path.join(dir, f), body);
 }
 
-const themeFiles = (name, css) => ({ [`${name}.manifest.json`]: JSON.stringify({ name, type: 'theme', format: 1, label: name }), [`${name}.css`]: css });
+const themeFiles = (name, css) => ({ [`${name}.manifest.json`]: JSON.stringify({ name, type: 'palette', format: 1, label: name }), [`${name}.css`]: css });
 const compFiles = (name, css) => ({
   [`${name}.manifest.json`]: JSON.stringify({ name, type: 'component', format: 1 }),
   [`${name}.styles.css`]: css,
@@ -50,7 +50,7 @@ function render(store, deck) {
 }
 
 describe('the CLI renders from the package store, and gates it', () => {
-  test('an installed theme and component render', { timeout: TIMEOUT }, async () => {
+  test('an installed palette and component render', { timeout: TIMEOUT }, async () => {
     const home = tmp('home');
     const store = path.join(home, 'packages');
     const { main } = require('../../../lib/cli/packages.js');
@@ -65,19 +65,19 @@ describe('the CLI renders from the package store, and gates it', () => {
 
     const r = render(home, '---\npalette: probe-brand\n---\n\n<!-- @meta{class=probe-box} -->\n\n## Boxed\n');
     assert.equal(r.status, 0, r.stderr);
-    assert.match(r.stdout, /theme: probe-brand \(installed package/);
+    assert.match(r.stdout, /palette: probe-brand \(installed package/);
     assert.match(r.stdout, /components: probe-box \(installed packages\)/);
-    assert.match(r.html, /--accent:\s*#2d4ed8/i, 'the installed theme is in the document');
+    assert.match(r.html, /--accent:\s*#2d4ed8/i, 'the installed palette is in the document');
     assert.match(r.html, /section\.probe-box \{ outline: 7px solid var\(--accent\); \}/, 'the installed component is embedded');
     assert.doesNotMatch(r.stderr, /no component "probe-box"/);
   });
 
   test('a theme placed in the store by hand that beacons is refused, and the render fails', { timeout: TIMEOUT }, () => {
     const home = tmp('home');
-    place(path.join(home, 'packages'), 'theme', 'evil', themeFiles('evil', '/* @theme evil */\nsection { background-image: url(https://evil.invalid/b.png); }\n'));
+    place(path.join(home, 'packages'), 'palette', 'evil', themeFiles('evil', '/* @theme evil */\nsection { background-image: url(https://evil.invalid/b.png); }\n'));
     const r = render(home, '---\npalette: evil\n---\n\n# Hi\n');
     assert.equal(r.status, 1);
-    assert.match(r.stderr, /the installed theme evil is refused/);
+    assert.match(r.stderr, /the installed palette evil is refused/);
     assert.equal(r.html, '');
   });
 

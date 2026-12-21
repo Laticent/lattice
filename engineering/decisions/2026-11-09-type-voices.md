@@ -122,9 +122,9 @@ proposed keys" above** wherever the two differ.
    Every set also takes the quote credit in tracked capitals (study §8, §10). The axis numbers keep their size (§10).
 3. **Presets carry a set; an explicit `typography:` wins**, as every other key beats a preset today: `classic` → `classic`,
    `editorial` → `ledger`, `brand` → `poster`. `minimal` maps to a `minimal` set (Inter throughout) that is NOT in the
-   first four, so until it ships `preset: minimal` keeps `classic` type. That gap is recorded here, not decided.
+   first four, so until it ships `theme: minimal` keeps `classic` type. That gap is recorded here, not decided.
 4. **What this restyles.** `classic` is the default, so every deck that names no `typography:` gets the classic set's eyebrow
-   and chart voice (fonts unchanged). Decks that name `preset: editorial` or `preset: brand` also change faces.
+   and chart voice (fonts unchanged). Decks that name `theme: editorial` or `theme: brand` also change faces.
 5. **The key is `typography:`, not `type:`** (owner, same day). `type:` is free in Lattice front matter, but it is the
    content-type key in Hugo and other site generators, so authors and agents would write `type: pitch-deck` and get an
    unknown-value warning. `typography:` names what it controls and reads apart from the export key that decides what a

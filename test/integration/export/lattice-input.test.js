@@ -50,7 +50,7 @@ const photoMedia = () => ({
   index: JSON.stringify([{ name: 'pic', kind: 'image', scope: 'library', mime: 'image/jpeg', bytes: PHOTO.length, width: 320, height: 200, sourceName: 'pic.jpg', original: true, addedAt: 0, file: 'pic.jpg' }]),
   files: { 'media/pic.jpg': new Uint8Array(PHOTO) },
 });
-const themeFiles = (name, accent) => ({ [`${name}.manifest.json`]: JSON.stringify({ name, type: 'theme', format: 1, label: name }), [`${name}.css`]: `/* @theme ${name} */\n@import 'lattice';\n:root { --accent: ${accent}; }\n` });
+const themeFiles = (name, accent) => ({ [`${name}.manifest.json`]: JSON.stringify({ name, type: 'palette', format: 1, label: name }), [`${name}.css`]: `/* @theme ${name} */\n@import 'lattice';\n:root { --accent: ${accent}; }\n` });
 const compFiles = (name, css) => ({
   [`${name}.manifest.json`]: JSON.stringify({ name, type: 'component', format: 1 }),
   [`${name}.styles.css`]: css,
@@ -95,16 +95,16 @@ for (const [label, bin] of CLIS) {
     test('a theme the file carries renders, and wins over an installed one of the same name', { timeout: TIMEOUT }, async () => {
       const dir = tmp('theme');
       const home = tmp('home');
-      const installed = path.join(home, 'packages', 'theme', 'probe-brand');
+      const installed = path.join(home, 'packages', 'palette', 'probe-brand');
       fs.mkdirSync(installed, { recursive: true });
       for (const [f, b] of Object.entries(themeFiles('probe-brand', '#111111'))) fs.writeFileSync(path.join(installed, f), b);
       const before = filesUnder(home);
-      const file = await writeLattice(dir, { source: '---\npalette: probe-brand\n---\n\n# Branded\n', packages: [{ type: 'theme', name: 'probe-brand', files: themeFiles('probe-brand', '#2d4ed8') }] });
+      const file = await writeLattice(dir, { source: '---\npalette: probe-brand\n---\n\n# Branded\n', packages: [{ type: 'palette', name: 'probe-brand', files: themeFiles('probe-brand', '#2d4ed8') }] });
       const out = path.join(dir, 'deck.html');
       const r = cli([file, out], home);
       assert.equal(r.status, 0, r.stderr);
-      assert.match(r.stderr, /the \.lattice carries the theme probe-brand, so its copy is used instead of the installed one/);
-      assert.match(r.stdout, /theme: probe-brand \(from the \.lattice\)/);
+      assert.match(r.stderr, /the \.lattice carries the palette probe-brand, so its copy is used instead of the installed one/);
+      assert.match(r.stdout, /palette: probe-brand \(from the \.lattice\)/);
       const html = fs.readFileSync(out, 'utf8');
       assert.match(html, /--accent:\s*#2d4ed8/i, "the file's theme is the one in the document");
       assert.doesNotMatch(html, /--accent:\s*#111111/i, 'the installed copy is not used');
@@ -132,7 +132,7 @@ for (const [label, bin] of CLIS) {
       const comp = path.join(home, 'packages', 'component', 'probe-box');
       fs.mkdirSync(comp, { recursive: true });
       for (const [f, b] of Object.entries(compFiles('probe-box', 'section.probe-box { outline: 7px solid #111111; }'))) fs.writeFileSync(path.join(comp, f), b);
-      const theme = path.join(home, 'packages', 'theme', 'probe-brand');
+      const theme = path.join(home, 'packages', 'palette', 'probe-brand');
       fs.mkdirSync(theme, { recursive: true });
       for (const [f, b] of Object.entries(themeFiles('probe-brand', '#111111'))) fs.writeFileSync(path.join(theme, f), b);
       const newer = (files) => Object.fromEntries(Object.entries(files).map(([f, b]) => [f, f.endsWith('.manifest.json') ? JSON.stringify({ ...JSON.parse(b), format: 99 }) : b]));
@@ -144,10 +144,10 @@ for (const [label, bin] of CLIS) {
       assert.doesNotMatch(r.stderr, /so its copy is used/, 'the note is only for a copy that is used');
       assert.doesNotMatch(fs.readFileSync(out, 'utf8'), /7px solid #111111/, 'the installed copy is not drawn in its place');
       fs.rmSync(path.join(dir, 'deck.lattice'));
-      const themeFile = await writeLattice(dir, { source: '---\npalette: probe-brand\n---\n\n# Branded\n', packages: [{ type: 'theme', name: 'probe-brand', files: newer(themeFiles('probe-brand', '#2d4ed8')) }] });
+      const themeFile = await writeLattice(dir, { source: '---\npalette: probe-brand\n---\n\n# Branded\n', packages: [{ type: 'palette', name: 'probe-brand', files: newer(themeFiles('probe-brand', '#2d4ed8')) }] });
       const t = cli([themeFile, path.join(dir, 't.html')], home);
       assert.equal(t.status, 1);
-      assert.match(t.stderr, /the \.lattice's theme probe-brand cannot be read: .*"format": 99/);
+      assert.match(t.stderr, /the \.lattice's palette probe-brand cannot be read: .*"format": 99/);
       assert.doesNotMatch(t.stderr, /so its copy is used/);
     });
 

@@ -445,9 +445,9 @@ PALETTE RESOLUTION (highest precedence first)
   Available palettes: ${listAvailablePalettes()}
 
 PACKAGES
-  Themes, components, finishes and motion made in the Studio are packages. Install one
+  Palettes, components, finishes and motion made in the Studio are packages. Install one
   once and every deck can name it:
-    lattice packages list   [--type theme|component|finish|motion]
+    lattice packages list   [--type palette|component|finish|motion]
     lattice packages add    <file.zip | folder> [--replace] [--trust]
     lattice packages check  <file.zip | folder>
     lattice packages export <type>/<name> [-o file.zip]
@@ -558,7 +558,7 @@ COMMON OPTIONS
   -v, --version        Show the version
 
 MORE
-  lattice packages …   Install and manage themes, components, finishes and motion
+  lattice packages …   Install and manage palettes, components, finishes and motion
   lattice video …      Render a deck to an MP4 with a voice-over
   lattice lint …       Check a deck without rendering; --fix applies the fixes
   lattice layouts …    List the layouts; print one's slide skeleton or docs
@@ -1631,10 +1631,10 @@ try {
 const { texturePatternDefs, texturePrefixesReferencedIn } = require('./lib/core/accessibility-textures');
 const THEMES_DIR   = path.join(PKG_ROOT, 'palettes');
 let palettePath = path.join(THEMES_DIR, paletteName, `${paletteName}.css`);
-// An INSTALLED theme package (`lattice packages add`) is the second place a theme name
-// resolves — after the shipped themes, never instead of them, so an installed package can
+// An INSTALLED palette package (`lattice packages add`) is the second place a palette name
+// resolves — after the shipped palettes, never instead of them, so an installed package can
 // never shadow a shipped name (the store renames a clash to <name>-custom on add anyway).
-// A name found nowhere is never silent. Named by the deck (`palette:`), it renders in the default theme with a
+// A name found nowhere is never silent. Named by the deck (`palette:`), it renders in the default palette with a
 // warning that names the install command (PALETTE-1.0 §2 and LFM-1.0 §4.2: a renderer MUST render an unknown theme
 // with cuoio and MUST NOT refuse the deck; owner's pick on #3877). Named by the person running the command
 // (`--palette`, the positional argument, LATTICE_PALETTE), it fails with the name and that command, as before.
@@ -1643,11 +1643,11 @@ const PACKAGES_ROOT = packagesHome.packagesRoot({ flag: flags.packages });
 // Where packages are looked up, in order: a `.lattice` input's own packages first (used for this render only, never
 // installed; lib/export/lattice-input.js), then the user's store.
 const PACKAGES_ROOTS = [...(LATTICE_INPUT ? [LATTICE_INPUT.store] : []), PACKAGES_ROOT];
-const themeHit = fs.existsSync(palettePath) ? null : packagesHome.findInstalledIn(PACKAGES_ROOTS, 'theme', paletteName);
+const themeHit = fs.existsSync(palettePath) ? null : packagesHome.findInstalledIn(PACKAGES_ROOTS, 'palette', paletteName);
 // A `.lattice`'s own theme that does not read is refused WITH its reason. It never falls back to an installed theme of
 // the same name: the deck names the author's copy, and the user's different one would misrepresent it.
 if (themeHit && !themeHit.ok && themeHit.root === LATTICE_INPUT?.store) {
-  console.error(`error: the .lattice's theme ${paletteName} cannot be read: ${themeHit.errors.join('; ')}`);
+  console.error(`error: the .lattice's palette ${paletteName} cannot be read: ${themeHit.errors.join('; ')}`);
   process.exit(1);
 }
 const installedTheme = themeHit?.ok ? themeHit : null;
@@ -1659,17 +1659,17 @@ function noteFileWins(type, name) {
 }
 if (!fs.existsSync(palettePath) && !installedTheme && paletteSource === 'front-matter') {
   console.error(`warning: palette not found: ${paletteName}; rendering with the default palette, ${DEFAULT_PALETTE}`);
-  console.error(`         (looked in ${palettePath} and in the package store ${path.join(PACKAGES_ROOT, 'theme', paletteName)})`);
-  console.error(`         to install a theme made in the Studio: lattice packages add ${paletteName}.lattice-theme.zip`);
+  console.error(`         (looked in ${palettePath} and in the package store ${path.join(PACKAGES_ROOT, 'palette', paletteName)})`);
+  console.error(`         to install a palette made in the Studio: lattice packages add ${paletteName}.lattice-palette.zip`);
   paletteName = applyImageModePalette(DEFAULT_PALETTE);
   palettePath = path.join(THEMES_DIR, paletteName, `${paletteName}.css`);
 }
 if (!fs.existsSync(palettePath) && !installedTheme) {
   console.error(`error: palette not found: ${paletteName}`);
   console.error(`       (looked in ${palettePath}`);
-  console.error(`        and in the package store ${path.join(PACKAGES_ROOT, 'theme', paletteName)})`);
+  console.error(`        and in the package store ${path.join(PACKAGES_ROOT, 'palette', paletteName)})`);
   console.error(`available palettes: ${listAvailablePalettes()}`);
-  console.error(`to install a theme made in the Studio: lattice packages add ${paletteName}.lattice-theme.zip`);
+  console.error(`to install a palette made in the Studio: lattice packages add ${paletteName}.lattice-palette.zip`);
   process.exit(1);
 }
 // The store is a plain folder: a package unzipped into it by hand, or a `--packages` folder,
@@ -1679,16 +1679,16 @@ if (!fs.existsSync(palettePath) && !installedTheme) {
 // package the user installed under it before. That must not be silent: the deck would render
 // a different theme from the one it rendered yesterday (followups.d/2336 item 1).
 if (fs.existsSync(palettePath) && !flags.quiet) {
-  const hidden = packagesHome.findInstalledIn(PACKAGES_ROOTS, 'theme', paletteName);
+  const hidden = packagesHome.findInstalledIn(PACKAGES_ROOTS, 'palette', paletteName);
   if (hidden?.ok) {
-    console.error(`warning: "${paletteName}" is a theme Lattice ships, so the installed package of that name is not used`);
+    console.error(`warning: "${paletteName}" is a palette Lattice ships, so the installed package of that name is not used`);
     console.error(`         (${hidden.dir}). To use yours, re-add it: it installs as "${paletteName}-custom".`);
   }
 }
 if (installedTheme) {
   const refused = require('./lib/cli/package-gate.js').refusePackage(installedTheme.pkg);
   if (refused) {
-    console.error(`error: the ${FROM_FILE(installedTheme) ? ".lattice's" : 'installed'} theme ${paletteName} is refused: ${refused}`);
+    console.error(`error: the ${FROM_FILE(installedTheme) ? ".lattice's" : 'installed'} palette ${paletteName} is refused: ${refused}`);
     console.error(`       (${installedTheme.dir})`);
     process.exit(1);
   }
@@ -1712,7 +1712,7 @@ const paletteChain = installedTheme ? [paletteName] : themeChainFor(paletteName)
 // Parallel to paletteChain (the engine registers them pairwise): shipped files, then the installed leaf.
 const paletteFiles = paletteChain.map((n) => (installedTheme && n === paletteName ? path.join(installedTheme.dir, `${n}.css`) : path.join(THEMES_DIR, n, `${n}.css`)));
 if (installedTheme && !flags.quiet) console.log(FROM_FILE(installedTheme) ? `  palette: ${paletteName} (from the .lattice)` : `  palette: ${paletteName} (installed package, ${installedTheme.dir})`);
-if (FROM_FILE(installedTheme)) noteFileWins('theme', paletteName);
+if (FROM_FILE(installedTheme)) noteFileWins('palette', paletteName);
 
 const paletteCSS = paletteFiles.map((f) => readFileOrDie(f, `palette '${path.basename(f, '.css')}'`)).join('\n');
 // Does this deck's palette carry its categories by PATTERN rather than hue?
@@ -1780,7 +1780,7 @@ const KATEX_FAMILIES = katexFamilies(katexCssAbsPath);
 // (Second HARD RULE #25 checker; see the PR's ## Performance section.)
 // ONLY THE FACES THIS DECK CAN DRAW. The `typography:` sets' faces (Newsreader, Fraunces, Barlow
 // Condensed, Inter; lib/core/resolve-typography.js) are about 0.55 MB of base64 that a deck naming no
-// set never uses, so they join the block only when the deck's set (a preset's included) or a
+// set never uses, so they join the block only when the deck's set (a theme's included) or a
 // slide's own `typography-*` class asks for them. Every other face is inlined as before.
 const DECK_FONT_FAMILIES = (() => {
   const typo = require('./lib/core/resolve-typography.js');
@@ -2431,7 +2431,7 @@ if (OUT_FORMAT === 'lattice') {
     carried.add(`${type}/${name}`);
     packages.push({ type, name, dir });
   };
-  if (installedTheme) add('theme', paletteName, installedTheme.dir);
+  if (installedTheme) add('palette', paletteName, installedTheme.dir);
   for (const p of packagesHome.listInstalledIn(PACKAGES_ROOTS).filter((x) => x.type === 'component' && x.ok && named.has(x.name))) {
     if (carried.has(`component/${p.name}`)) continue;
     const why = refusePackage(p.pkg, { forRender: true });
@@ -7098,7 +7098,7 @@ function reopenableDate() {
 function reopenableLattice() {
   if (reopenableMemo) return reopenableMemo;
   const packages = [];
-  if (installedTheme) packages.push({ type: 'theme', name: paletteName, files: packagesHome.readFolder(installedTheme.dir) });
+  if (installedTheme) packages.push({ type: 'palette', name: paletteName, files: packagesHome.readFolder(installedTheme.dir) });
   for (const p of REOPENABLE_COMPONENTS) packages.push({ type: 'component', name: p.name, files: packagesHome.readFolder(p.dir) });
   // The installed finishes the deck uses, as the `.lattice` output carries them (LATTICE-FILE-1.0 §4).
   const { refusePackage } = require('./lib/cli/package-gate.js');

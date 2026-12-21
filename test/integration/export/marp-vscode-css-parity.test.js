@@ -43,6 +43,7 @@ let Marp;
 try { ({ Marp } = require('@marp-team/marp-core')); } catch { Marp = null; }
 const { VSCODE_OPTIONS, VSCODE_CORES, stubOf } = require('../../../tools/build-marp-vscode-css.js');
 const { marpScopableCss, withoutEmojiFont, VSCODE_STYLESHEET } = require('../../../lib/export/marp-bundle.js');
+const { withBundleFrontMatter } = require('../../../lib/export/bundle-front-matter.js');
 
 // The two hand-offs, each with the theme text it registers and the stylesheet its deck links. The kit registers the dist files
 // as they are; an Export-to-Marp bundle registers them through the same `prepare` its producers use (tools/export-marp.js
@@ -72,7 +73,9 @@ function previewPage(deck, themes, href, MarpClass = Marp) {
 const inPalette = (deck, palette) => deck.replace(/^theme: \S+$/m, `theme: ${palette}`);
 
 const SAMPLE = () => read('kit/Sample-Deck.md');
-const GALLERY = () => `${read('test/integration/baseline-decks/gallery.md')}\n\n<!-- markdownlint-disable MD033 -->\n${TAGS}`;
+// The gallery is a Lattice deck (`palette: mustard`); Marp reads it as a hand-off writes it, through the bridge, which gives
+// Marp its `theme: mustard` (lib/export/bundle-front-matter.js).
+const GALLERY = () => `${withBundleFrontMatter(read('test/integration/baseline-decks/gallery.md'))}\n\n<!-- markdownlint-disable MD033 -->\n${TAGS}`;
 // A deck that overrides the engine from its own CSS, both ways Marp takes it: a global `<style>` and the `style:` directive. Marp
 // puts those after the theme, so at equal specificity the author wins; the linked stylesheet must leave it that way.
 const AUTHORED = () => SAMPLE()

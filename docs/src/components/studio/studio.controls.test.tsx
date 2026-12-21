@@ -868,7 +868,7 @@ describe('Studio — Inspector controls respond', () => {
 		// The Look group's grouped theme dropdown (Automatic / Curated / AA / More)
 		// now writes the DECK's own `palette:` front matter — the website palette (the
 		// chrome's `data-palette`) is untouched.
-		await user.click(await within(await findSection('Look')).findByRole('combobox', { name: 'Choose deck theme' }));
+		await user.click(await within(await findSection('Look')).findByRole('combobox', { name: 'Choose deck palette' }));
 		await user.click(await within(await findPopup('listbox')).findByRole('option', { name: /^Cuoio/ }));
 		expect(screen.getByLabelText('Deck source').textContent).toMatch(/palette:\s*cuoio/);
 		expect(document.documentElement.getAttribute('data-palette')).toBe(sitePaletteBefore);
@@ -877,7 +877,7 @@ describe('Studio — Inspector controls respond', () => {
 	it('the Inspector deck-theme dropdown surfaces the AA color-blind-safe palettes', async () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
-		await user.click(await within(await findSection('Look')).findByRole('combobox', { name: 'Choose deck theme' }));
+		await user.click(await within(await findSection('Look')).findByRole('combobox', { name: 'Choose deck palette' }));
 		// An a11y/CVD palette is selectable and pins to the deck.
 		await user.click(await within(await findPopup('listbox')).findByRole('option', { name: /Deuteranopia/ }));
 		expect(screen.getByLabelText('Deck source').textContent).toMatch(/palette:\s*a11y-deuteranopia/);
@@ -886,10 +886,10 @@ describe('Studio — Inspector controls respond', () => {
 	it('the Inspector deck-theme "Auto" clears the deck theme (follows the site)', async () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
-		await user.click(await within(await findSection('Look')).findByRole('combobox', { name: 'Choose deck theme' }));
+		await user.click(await within(await findSection('Look')).findByRole('combobox', { name: 'Choose deck palette' }));
 		await user.click(await within(await findPopup('listbox')).findByRole('option', { name: /^Cuoio/ }));
 		expect(screen.getByLabelText('Deck source').textContent).toMatch(/palette:\s*cuoio/);
-		await user.click(await within(await findSection('Look')).findByRole('combobox', { name: 'Choose deck theme' }));
+		await user.click(await within(await findSection('Look')).findByRole('combobox', { name: 'Choose deck palette' }));
 		// The compact auto row reads "Auto" now (was "Automatic — match site").
 		await user.click(await within(await findPopup('listbox')).findByRole('option', { name: /Auto/ }));
 		expect(screen.getByLabelText('Deck source').textContent).not.toMatch(/palette:\s*cuoio/);
@@ -1109,7 +1109,7 @@ describe('Studio — Inspector controls respond', () => {
 		// the edited key to the end — so the position is part of the claim, not decoration.
 		const user = await setup();
 		await pasteRichDeck(user);
-		await user.click(await within(await findSection('Look')).findByRole('combobox', { name: 'Choose deck theme' }));
+		await user.click(await within(await findSection('Look')).findByRole('combobox', { name: 'Choose deck palette' }));
 		await user.click(await within(await findPopup('listbox')).findByRole('option', { name: /^Cuoio/ }));
 		const src = screen.getByLabelText('Deck source').textContent ?? '';
 		expect(src).toMatch(/palette:\s*cuoio/);
@@ -1269,7 +1269,7 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 	it('every deck picker leads with one `Auto — <resolved>` head and never repeats what it resolves to', async () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
-		const PINNABLE = ['Choose deck theme', 'Choose deck language', 'Choose AI Language'];
+		const PINNABLE = ['Choose deck palette', 'Choose deck language', 'Choose AI Language'];
 		const seen: string[] = [];
 		for (const tab of ['Look', 'Chrome', 'General', 'Accent', 'Image', 'Motion', 'Speech']) {
 			await clickSection(user, tab);
@@ -1436,7 +1436,7 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 		await user.type(screen.getByRole('textbox', { name: 'Search deck settings' }), 'pace');
 		expect(await screen.findByLabelText('Choose pace')).toBeInTheDocument();
 		// …and Look's own rows are gone, because "pace" is not any of their words.
-		expect(screen.queryByLabelText('Choose deck theme')).toBeNull();
+		expect(screen.queryByLabelText('Choose deck palette')).toBeNull();
 	});
 
 	it('a term the label does not spell still finds its row (the `find` synonyms)', async () => {
@@ -1473,7 +1473,7 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 		await user.click(screen.getByRole('button', { name: 'Close search' }));
 		expect(screen.queryByRole('textbox', { name: 'Search deck settings' })).toBeNull();
 		expect(await within(await findRegion(REGION.settings)).findByRole('tab', { name: 'Look' })).toBeInTheDocument();
-		expect(screen.getByLabelText('Choose deck theme')).toBeInTheDocument();
+		expect(screen.getByLabelText('Choose deck palette')).toBeInTheDocument();
 		expect(screen.queryByLabelText('Choose pace')).toBeNull();
 	});
 
@@ -1483,7 +1483,7 @@ describe('Studio — Inspector covers the registers that had no control', () => 
 		await user.click(await within(await findRegion(REGION.settings)).findByRole('button', { name: 'List — every section in one scroll' }));
 		expect(screen.queryByRole('tab', { name: 'Look' })).toBeNull();
 		// One control from each end of the strip — Look's first row and Speech's.
-		expect(await screen.findByLabelText('Choose deck theme')).toBeInTheDocument();
+		expect(await screen.findByLabelText('Choose deck palette')).toBeInTheDocument();
 		expect(screen.getByLabelText('Choose pace')).toBeInTheDocument();
 		// Each section names itself, which is what the pill tab did in the grouped view.
 		expect(screen.getByRole('heading', { name: 'Speech' })).toBeInTheDocument();

@@ -61,7 +61,7 @@ test('a Foundry theme saves and is selectable from Look afterward', async ({ pag
 	// `combobox` and its items are `option` — not the button/menuitem pair the
 	// DropdownMenu it replaced exposed.
 	await openInspector(page);
-	await page.getByRole('combobox', { name: 'Choose deck theme' }).click();
+	await page.getByRole('combobox', { name: 'Choose deck palette' }).click();
 	await page.getByRole('option', { name: 'Boardroom Teal' }).click();
-	await expect(page.getByRole('combobox', { name: 'Choose deck theme' })).toContainText('Boardroom Teal');
+	await expect(page.getByRole('combobox', { name: 'Choose deck palette' })).toContainText('Boardroom Teal');
 });

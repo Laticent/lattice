@@ -189,7 +189,7 @@ the key):
   spelling) gets an error naming `color-intensity:`. Delete the `marks-renamed` rule and the honored
   `chart-finish-*` entries in `RENAMED_CLASSES`. Old per-slide `marks-*` classes become errors with fixes. Watch the
   studio `lintCoreGz` ceiling (168.7 of 168.9 KB after #3506): free bytes first.
-- **Studio.** `docs/src/components/studio/marks-catalog.ts`, `marks-value.ts`, `deck-preset.ts`, `slide-provenance.ts`,
+- **Studio.** `docs/src/components/studio/marks-catalog.ts`, `marks-value.ts`, `theme-register.ts`, `slide-provenance.ts`,
   `SlideContext.tsx`, `docs/src/lib/marks-words.ts`, `docs/src/playground/snapshot-cache.js`. D3 relabels later; here
   only the key and classes they write.
 - **Decks and docs.** `examples/marks-tone-source.md` (the only deck setting `marks:`), `lib/base/base.registers.docs.md`,

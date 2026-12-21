@@ -44,7 +44,7 @@
       "description": "Use when rendering, exporting, sharing or checking a finished deck from a terminal: PDF, PowerPoint, images, player, handouts.",
       "kind": "operate",
       "studio": false,
-      "tokens": 3636
+      "tokens": 3638
     },
     {
       "name": "component-showcase",
@@ -107,7 +107,7 @@
       "description": "Use when creating or choosing a finish: backdrop — the layered, palette-blind atmosphere painted behind slide content.",
       "kind": "make",
       "studio": true,
-      "tokens": 3969
+      "tokens": 3992
     },
     {
       "name": "fix-findings",
@@ -158,10 +158,10 @@
       "name": "restyle-deck",
       "file": "design/skills/restyle-deck.md",
       "title": "Restyle a deck",
-      "description": "Use when changing how a deck looks without changing what it says: theme, color mode, preset, finish, mode, registers, per-slide modifiers, or a better-fitting layout.",
+      "description": "Use when changing how a deck looks without changing what it says: palette, color mode, theme, finish, mode, registers, per-slide modifiers, or a better-fitting layout.",
       "kind": "operate",
       "studio": true,
-      "tokens": 3303
+      "tokens": 3300
     },
     {
       "name": "review-slides",
@@ -188,7 +188,7 @@
       "description": "Use when working in Lattice Studio or answering how to: its panels, keyboard verbs, where decks are stored, and what the Studio chat can and cannot do.",
       "kind": "operate",
       "studio": true,
-      "tokens": 5709
+      "tokens": 5710
     },
     {
       "name": "theme",

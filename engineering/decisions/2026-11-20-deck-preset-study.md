@@ -62,11 +62,11 @@ Classic stays the default under all ten. "Today" is Judge A's latest OVERALL.
 
 | Preset | Kind | Today | Recipe | Held back by | Needs |
 |---|---|---|---|---|---|
-| Editorial | boardroom | 7 | ships (`preset: editorial`) | Its only marks are the corner fold and a short rule | 2 |
+| Editorial | boardroom | 7 | ships (`theme: editorial`) | Its only marks are the corner fold and a short rule | 2 |
 | Strategy House | boardroom | 8 | `palette: brina` · `typography: ledger` · `headline: left` · `rule: full` · `eyebrow: bar` · `spectrum-card: solid` · `marks: tone` · `lift: on` | On another palette it reads as Editorial with rails | 1, 2, 6 |
 | Annual Report | boardroom | 7 | `palette: burgundy` · `typography: ledger` · `finish: meridian` · `backdrop: 40` · `headline: left` · `rule: short` · `marks: tone` | The wash is invisible at a strength that keeps it off the words | 1, 2 |
 | Earnings | boardroom | 6 | `palette: ardesia` · `headline: left` · `rule: short` · `spectrum: solid` · `spectrum-edge: left` · `marks: tone` | A grayscale palette has no accent to give; on `onyx` the accent is red, which reads as a loss | 4 |
-| Brand-forward | both | 7 | ships (`preset: brand`) | Three other candidates collapsed into it | 2 |
+| Brand-forward | both | 7 | ships (`theme: brand`) | Three other candidates collapsed into it | 2 |
 | Museum | both | 7 | `palette: carta` · `finish: gallery` · `backdrop: 20` · `typography: festival` · `headline: left` · `rule: none` · `spectrum: off` · `marks: tone` | Was `tone muted`, which gave 3.33:1 in dark mode | 2 |
 | Keynote | both | 6 | `palette: crepuscolo` (dark) · `typography: poster` · `headline: center` · `finish: halo` · `backdrop: 40` · `lift: on` · `marks: vivid` | Today it is Brand-forward in purple | 1, 2 |
 | Field Notes | crafty | 8 | `palette: cuoio` · `mode: sketch-clean` · `finish: ledger` · `spectrum: off` · `rule: short` · `eyebrow: underline` | Hand-written titles over machine-drawn bars | 1, 3 |
@@ -90,7 +90,7 @@ Round-1 scores for all 21, from both judges, were in the study gallery. **That g
 
 | # | Ingredient | Unlocks | Rough size |
 |---|---|---|---|
-| 1 | A preset can carry `theme`, `mode`, `marks` and `backdrop` as recommendations | Annual Report, Keynote, Field Notes, Blueprint | small: the table in `lib/core/front-matter-key.js` and its Studio mirror (`deck-preset.ts`) |
+| 1 | A preset can carry `theme`, `mode`, `marks` and `backdrop` as recommendations | Annual Report, Keynote, Field Notes, Blueprint | small: the table in `lib/core/front-matter-key.js` and its Studio mirror (`theme-register.ts`) |
 | 2 | Title compositions: a preset chooses how its title and section slides are laid out (a masthead, a wall label, a full-bleed stage line, a drawing title block) | 7 of the 10 | medium |
 | 3 | Hand-drawn chart marks, so sketch mode reaches the bars (rough strokes, hatched fill) | Field Notes; Chalkboard returns | medium to large |
 | 4 | One accent color a preset can set on a grayscale palette | Earnings | small to medium |
@@ -103,7 +103,7 @@ The sizes are estimates made before any code was read for them.
 
 | Fork | Chosen | Not chosen |
 |---|---|---|
-| D1. What a preset may set | `theme`, `mode`, `marks` and `backdrop` join the preset family as recommendations, and a key the deck writes still wins. This reverses "What a preset deliberately does NOT set" in `lib/core/resolve-preset.js` for those four keys | Palette only; or keep the September rule |
+| D1. What a preset may set | `theme`, `mode`, `marks` and `backdrop` join the preset family as recommendations, and a key the deck writes still wins. This reverses "What a preset deliberately does NOT set" in `lib/core/resolve-theme.js` for those four keys | Palette only; or keep the September rule |
 | D2. Minimal | Give it a real identity, so it earns its slot | Make it an alias of Classic plus a left headline; keep it as is |
 | D3. Which ingredients, in order | 2 title compositions, then 4 one accent, then 3 hand-drawn charts, then 5 halftone. Ingredient 1 comes before all of them, because four of the ten need it. Ingredient 6 is not scheduled | — |
 | D4. PR #3335 | Hold | Merge |
@@ -241,7 +241,7 @@ corrections are listed at the end.
 
 | Step | What ships | Why |
 |---|---|---|
-| P0 | A reader that falls back to the preset for top-level keys (`theme`, `color-mode`, `backdrop`), threaded through the palette (`resolve-palette.js:45`), the CLI theme pick (documented in `lattice.js` PALETTE RESOLUTION), export-to-Marp (`bundle-front-matter.js`, `tools/export-marp.js:417`), `register-factory.js` reads, the Playground (`deck-config.js:266`) and the legacy `chart-finish:` alias. **Preset tokens:** a preset can set internal tokens (rule weight, rail weight, cover composition) through a stamped `preset-<name>` class with generated CSS (**superseded:** the owner banned generated CSS, S8 in `2026-11-21-spectrum-keys.md`; on #3470, not yet on `main`, each preset owns `lib/presets/<name>/<name>.css` beside its `<name>.preset.json`), which reverses "a preset is not a class token" in `resolve-preset.js` (D10). The Studio mirror (`deck-preset.ts`, `deck-preset.test.ts`, `preset-register.test.js`) learns multi-word values, never strips the author's `theme:` from a tile or on Reset, and keeps tiles rendering in the deck's own theme | D1 is not "the table": `theme` and `backdrop` never reach the render through a preset today, and widening `PRESET_KEYS` alone breaks the Studio |
+| P0 | A reader that falls back to the preset for top-level keys (`theme`, `color-mode`, `backdrop`), threaded through the palette (`resolve-palette.js:45`), the CLI theme pick (documented in `lattice.js` PALETTE RESOLUTION), export-to-Marp (`bundle-front-matter.js`, `tools/export-marp.js:417`), `register-factory.js` reads, the Playground (`deck-config.js:266`) and the legacy `chart-finish:` alias. **Preset tokens:** a preset can set internal tokens (rule weight, rail weight, cover composition) through a stamped `preset-<name>` class with generated CSS (**superseded:** the owner banned generated CSS, S8 in `2026-11-21-spectrum-keys.md`; on #3470, not yet on `main`, each preset owns `lib/presets/<name>/<name>.css` beside its `<name>.preset.json`), which reverses "a preset is not a class token" in `resolve-theme.js` (D10). The Studio mirror (`theme-register.ts`, `theme-register.test.ts`, `theme-register.test.js`) learns multi-word values, never strips the author's `theme:` from a tile or on Reset, and keeps tiles rendering in the deck's own theme | D1 is not "the table": `theme` and `backdrop` never reach the render through a preset today, and widening `THEME_KEYS` alone breaks the Studio |
 
 ### Phase 1: fix the limits
 

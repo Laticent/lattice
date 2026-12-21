@@ -1,5 +1,5 @@
 {
-  "title": "A carried theme package comes back by name",
+  "title": "A carried palette package comes back by name",
   "spec": "LATTICE-FILE-1.0",
   "section": "4",
   "entries": {
@@ -12,12 +12,12 @@
       "generatedAt": 0,
       "comments": []
     },
-    "packages/theme/probe-brand/probe-brand.css": "/* @theme probe-brand */\n@import 'lattice';\n:root { --accent: #2d4ed8; }\n",
-    "packages/theme/probe-brand/probe-brand.manifest.json": "{\"name\": \"probe-brand\", \"type\": \"theme\", \"format\": 1, \"label\": \"Probe\"}"
+    "packages/palette/probe-brand/probe-brand.css": "/* @theme probe-brand */\n@import 'lattice';\n:root { --accent: #2d4ed8; }\n",
+    "packages/palette/probe-brand/probe-brand.manifest.json": "{\"name\": \"probe-brand\", \"type\": \"palette\", \"format\": 1, \"label\": \"Probe\"}"
   },
   "expect": {
     "ok": true,
-    "themes": [
+    "palettes": [
       "probe-brand"
     ]
   }

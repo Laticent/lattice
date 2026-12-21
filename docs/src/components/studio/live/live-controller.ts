@@ -10,7 +10,7 @@ import { BUILTIN_PALETTES } from '@/lib/theme-catalog.generated';
 import { coerceRecipe } from '../finish-generate';
 import { RESERVED_FINISH_NAMES } from '../finish-library';
 import { refuseImportedTheme } from '../import-gate';
-import { RESERVED_THEME_NAMES } from '../library/reserved-names';
+import { RESERVED_PALETTE_NAMES } from '../library/reserved-names';
 import { TOURS } from '../tours';
 import { followBus, type PresentPlace } from './follow-bus';
 import { changedWords, describeMove, type FollowMove, placeOf, placeWords, settingsMoves, VIEW_KEYS, viewOf } from './follow-keys';
@@ -2254,7 +2254,7 @@ export class LiveController {
 		const themes: LiveTheme[] = [];
 		for (const t of (Array.isArray(p.themes) ? p.themes : []).slice(0, MAX_THEMES)) {
 			if (this.rt !== r || n !== this.recordsSeq) return;
-			if (!t || typeof t.name !== 'string' || !THEME_NAME.test(t.name) || RESERVED_THEME_NAMES.has(t.name) || typeof t.css !== 'string' || t.css.length > MAX_THEME_CSS) continue;
+			if (!t || typeof t.name !== 'string' || !THEME_NAME.test(t.name) || RESERVED_PALETTE_NAMES.has(t.name) || typeof t.css !== 'string' || t.css.length > MAX_THEME_CSS) continue;
 			const vkey = `${t.name}\u0000${t.css}`;
 			let ok = this.verdicts.get(vkey);
 			if (ok === undefined) {

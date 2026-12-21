@@ -17,8 +17,8 @@ import { getFrontMatter } from '../../lib/front-matter';
 import { getClassTokens, setClassTokens } from '../../lib/slide-directives';
 import { parseChartFinishValue } from './chart-finish-value';
 import { type BackdropAxis, backdropValues, type CardTagAxis, cardTagValues, deckBackdrop, deckCardTag, deckImageCard, type ImageCardAxis, imageCardWordOf } from './deck-axes';
-import { registerValue } from './deck-preset';
 import { renderedSpectrum, type SpectrumAxis, type SpectrumKey, spectrumClass, spectrumDefault, spectrumWordOf, spectrumWords } from './spectrum-keys';
+import { registerValue } from './theme-register';
 
 // The deck-level tables, readers and writers live in deck-axes.ts (eager); re-exported so this module's
 // importers keep one name to import from.
@@ -40,7 +40,7 @@ export type Provenance = {
 export function deckDefaults(source: string): { classTokens: string[]; finish: string | null; drawing: string | null } {
 	const classTokens = (getFrontMatter(source, 'class') || '').trim().split(/\s+/).filter(Boolean);
 	// What the engine renders: the deck's own `finish:` read by the engine's rule (a trailing
-	// comment stripped, an empty or comment-only value falling through), else its preset's.
+	// comment stripped, an empty or comment-only value falling through), else its theme's.
 	// `none` reads as no deck finish, exactly as an absent key did.
 	const deckFinish = registerValue(source, 'finish');
 	const finish = deckFinish === 'none' ? null : deckFinish;
@@ -202,7 +202,7 @@ export function setStatusShape(chunk: string, name: string | null, styleTokens: 
 // deck's on THAT axis only. Every word has a slide class, the default's included (`spectrum-top`,
 // `card-spectrum-regular`, `with-spectrum`): carried on a slide, the default's class returns it to the
 // default inside a deck that set something else. The deck's word on an axis comes from the deck panel's own
-// read (`registerValue`), so a preset's word counts as the deck's. Provenance: inherited (the deck's word is
+// read (`registerValue`), so a theme's word counts as the deck's. Provenance: inherited (the deck's word is
 // not the default) / on (this slide's word) / off (the default). One exception keeps the old meaning of an
 // opt-out: a slide that turns the card stripe off, or sets the trim back to quiet, reads as off.
 const OPT_OUT = new Set(['no-card-spectrum', 'trim-spectrum-quiet']);

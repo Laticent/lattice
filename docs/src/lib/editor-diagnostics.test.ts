@@ -84,7 +84,8 @@ describe('buildVocabSets', () => {
 		const silent = lists.filter((list) => {
 			expect(sets[list], list).toEqual(live[list]);
 			// `logo:` leads with its FILE, so a lone token is the file; the bad word follows one (lib/core/resolve-logo.js).
-			const value = list === 'logoNames' ? 'lattice zzqx-not-a-value' : 'zzqx-not-a-value';
+			// `theme:` warns only on a near miss of a theme: a far word is the old palette key, `key-renamed`'s.
+			const value = list === 'logoNames' ? 'lattice zzqx-not-a-value' : list === 'themeNames' ? `${(live.themeNames as string[])[0]}x` : 'zzqx-not-a-value';
 			const deck = `---\n${keyFor(list)}: ${value}\n---\n\n# A\n`;
 			// Each register's own rule, `unknown-<key>` — not any `unknown-*`, which a
 			// neighboring rule could satisfy while this one stays dead.

@@ -194,9 +194,9 @@ for (const [label, bin] of CLIS) {
     test('a .md with assets/: photos go cleaned as the Studio keeps an original, a refused one is named, the theme travels', { timeout: TIMEOUT }, async () => {
       const dir = tmp('md');
       const home = tmp('home');
-      const theme = path.join(home, 'packages', 'theme', 'probe-brand');
+      const theme = path.join(home, 'packages', 'palette', 'probe-brand');
       fs.mkdirSync(theme, { recursive: true });
-      fs.writeFileSync(path.join(theme, 'probe-brand.manifest.json'), JSON.stringify({ name: 'probe-brand', type: 'theme', format: 1, label: 'probe-brand' }));
+      fs.writeFileSync(path.join(theme, 'probe-brand.manifest.json'), JSON.stringify({ name: 'probe-brand', type: 'palette', format: 1, label: 'probe-brand' }));
       fs.writeFileSync(path.join(theme, 'probe-brand.css'), "/* @theme probe-brand */\n@import 'lattice';\n:root { --accent: #2d4ed8; }\n");
       fs.mkdirSync(path.join(dir, 'assets'));
       fs.copyFileSync(path.join(FIXTURES, 'gps.jpg'), path.join(dir, 'assets', 'gps.jpg'));
@@ -224,7 +224,7 @@ for (const [label, bin] of CLIS) {
         ['gps', 'image/jpeg', jpeg.length, 40, 64, true, 'gps.jpg', 'gps.jpg'],
         ['note', 'image/png', png.length, 32, 20, true, 'note.png', 'note.png'],
       ], "the Library's row for a photo kept as it was added");
-      assert.ok(zip.file('packages/theme/probe-brand/probe-brand.css'), 'the installed theme travels');
+      assert.ok(zip.file('packages/palette/probe-brand/probe-brand.css'), 'the installed palette travels');
       // The round trip: on a machine with an EMPTY store, the file renders with the theme it carries.
       const html = path.join(dir, 'elsewhere.html');
       const elsewhere = cli([out, html], tmp('empty-home'));

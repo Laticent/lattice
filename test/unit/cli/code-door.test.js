@@ -80,7 +80,7 @@ describe('routing: the chart dispatch first-match rule', () => {
     // `content` is a shipped component the engine stamps on ordinary sections; it draws with CSS
     // alone, so it must not claim: the first run of the door lost every slide to it.
     assert.ok(!ENGINE_CLAIMS.includes('content'));
-    assert.deepEqual(engineClaimsOf({ packages: [{ type: 'component', name: 'a', code: true }, { type: 'component', name: 'b' }, { type: 'theme', name: 'c', code: true }] }), ['a']);
+    assert.deepEqual(engineClaimsOf({ packages: [{ type: 'component', name: 'a', code: true }, { type: 'component', name: 'b' }, { type: 'palette', name: 'c', code: true }] }), ['a']);
   });
 
   test('a package takes its own slides; a slide also naming a shipped transform is the engine’s', () => {
@@ -235,7 +235,7 @@ describe('the gate: the one shape a door runs', () => {
     assert.equal(refuseCode(pkg('function t(s){return s.html}export{t as default};')), null);
     assert.match(refuseCode(pkg('module.exports = () => ""')), /does not end in `export \{ name as default \}`/);
     assert.match(refuseCode(pkg('function t(){}export{t as default};', 'tally', { 'x.mjs': '' })), /a script other than tally\.transform\.js \(x\.mjs\)/);
-    assert.match(refuseCode({ ...pkg('function t(){}export{t as default};'), type: 'theme' }), /only a component may/);
+    assert.match(refuseCode({ ...pkg('function t(){}export{t as default};'), type: 'palette' }), /only a component may/);
     assert.match(refuseCode(pkg(`${'x'.repeat(1_000_001)}function t(){}export{t as default};`)), /past the 1,000,000 a code package may carry/);
   });
 

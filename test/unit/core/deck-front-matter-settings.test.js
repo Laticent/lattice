@@ -218,3 +218,60 @@ test('a deck with palette: and a leftover theme: exports one Marp theme and fold
   // Without a palette: the deck's theme: is its own and is left alone.
   assert.match(withBundleFrontMatter('---\ntheme: legacy\n---\n# A\n'), /^theme: legacy$/m);
 });
+
+// THE TWO THEMES (engineering/decisions/2026-12-16-vocabulary-rename.md §3.2). Marp's `theme:` on top carries the deck's
+// palette; the deck's own `theme:`, its whole look, rides in the settings block where Marp does not see it, and each folds
+// back to its own key.
+const blockOf = (bundle) => bundle.slice(bundle.indexOf('<script type="application/lattice-settings">'), bundle.indexOf('</script>'));
+test('a deck with palette: and theme: exports the palette as Marp\'s theme: and the look in the block', () => {
+  const { foldSettingsBlockCompact } = require('../../../lib/export/bundle-front-matter');
+  const deck = '---\nmarp: true\npalette: indaco\ntheme: editorial\nheading-rule: none\n---\n\n# Hi\n';
+  const out = withBundleFrontMatter(deck);
+  const [top, block] = [out.slice(0, out.indexOf('\n---\n') + 5), blockOf(out)];
+  assert.equal(top, '---\nmarp: true\ntheme: indaco\n---\n', 'only the palette is on top, as Marp\'s theme:');
+  assert.match(block, /^theme: editorial$/m, 'the look is in the block');
+  // The line-keeping fold: the top theme: is palette: again, the block's theme: stays the look.
+  const folded = foldSettingsBlock(out);
+  assert.match(folded, /^palette: indaco$/m);
+  assert.match(folded, /^theme: editorial$/m);
+  assert.doesNotMatch(folded, /^theme: indaco$/m);
+  // The compact fold gives the deck back, and a re-export of it is byte-identical.
+  const compact = foldSettingsBlockCompact(out);
+  assert.equal(compact, deck);
+  assert.equal(withBundleFrontMatter(compact), out);
+});
+
+test('a deck with only theme: keeps it out of Marp\'s top, and the default palette adds no line', () => {
+  const { foldSettingsBlockCompact } = require('../../../lib/export/bundle-front-matter');
+  const deck = '---\ntheme: brand\n---\n\n# Hi\n';
+  const out = withBundleFrontMatter(deck);
+  assert.equal(out.slice(0, out.indexOf('\n---\n') + 5), '---\nmarp: true\n---\n');
+  assert.match(blockOf(out), /^theme: brand$/m);
+  assert.match(foldSettingsBlock(out), /^theme: brand$/m);
+  assert.doesNotMatch(foldSettingsBlock(out), /^palette:/m, 'no palette: appears from nowhere');
+  const compact = foldSettingsBlockCompact(out);
+  assert.equal(withBundleFrontMatter(compact), out);
+});
+
+test('a stale theme: with a palette name still travels as Marp\'s theme:, and palette: wins over it', () => {
+  const stale = withBundleFrontMatter('---\ntheme: indaco\n---\n\n# Hi\n'); // rename-vocabulary: keep
+  assert.equal(stale.slice(0, stale.indexOf('\n---\n') + 5), '---\nmarp: true\ntheme: indaco\n---\n');
+  const both = withBundleFrontMatter('---\npalette: cuoio\ntheme: indaco\n---\n\n# Hi\n'); // rename-vocabulary: keep
+  assert.equal(both.slice(0, both.indexOf('\n---\n') + 5), '---\nmarp: true\ntheme: cuoio\n---\n');
+});
+
+test('a palette named like a theme stays the palette through export and fold: the key the deck wrote decides', () => {
+  // A palette saved under a theme name before the names were reserved (lib/core/theme-names.js) is still `palette:`.
+  // Each deck has a settings block: a bundle with none has nothing to fold, and its top `theme:` is left as it is.
+  const { foldSettingsBlockCompact } = require('../../../lib/export/bundle-front-matter');
+  for (const deck of ['---\npalette: brand\nheading-rule: none\n---\n\n# Hi\n', '---\npalette: brand\ntheme: editorial\n---\n\n# Hi\n']) {
+    const out = withBundleFrontMatter(deck);
+    assert.equal(out.slice(0, out.indexOf('\n---\n') + 5), '---\nmarp: true\ntheme: brand\n---\n', `${JSON.stringify(deck)}: the palette is Marp's theme:`);
+    assert.doesNotMatch(blockOf(out), /^theme: brand$/m, 'and never the look');
+    const folded = foldSettingsBlock(out);
+    assert.match(folded, /^palette: brand$/m);
+    assert.doesNotMatch(folded, /^theme: brand$/m, 'no look appears from the palette');
+    const compact = foldSettingsBlockCompact(out);
+    assert.equal(withBundleFrontMatter(compact), out, 'and a re-export is byte-identical');
+  }
+});

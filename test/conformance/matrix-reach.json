@@ -88,7 +88,7 @@
    "counterExamples": []
   },
   {
-   "key": "preset",
+   "key": "theme",
    "value": "editorial",
    "class": "bundle",
    "holds": true,
@@ -178,7 +178,7 @@
    "counterExamples": []
   },
   {
-   "key": "preset",
+   "key": "theme",
    "value": "brand",
    "class": "bundle",
    "holds": true,
@@ -268,7 +268,7 @@
    "counterExamples": []
   },
   {
-   "key": "preset",
+   "key": "theme",
    "value": "minimal",
    "class": "bundle",
    "holds": true,

@@ -175,7 +175,7 @@ test('search reaches a control in a tab that is not open, and collapses the rest
 	// Look's own rows are gone, and so is the Look SECTION — the heading must not
 	// stand over an empty section. `toBeVisible` is the assertion that needs a real
 	// engine: the row is in the DOM, hidden by the rule its parent matched.
-	await expect(page.getByLabel('Choose deck theme')).toBeHidden();
+	await expect(page.getByLabel('Choose deck palette')).toBeHidden();
 	await expect(page.getByRole('heading', { name: CHROME.deckTab.look })).toBeHidden();
 });
 
@@ -208,7 +208,7 @@ test('one trailing ✕ clears, then closes — and the panel comes back whole', 
 	// Cleared, still open: the panel is whole again with the field ready for the next word.
 	await expect(page.getByRole('textbox', { name: CHROME.settings.searchDeck })).toBeVisible();
 	await expect(page.getByRole('tab', { name: CHROME.deckTab.look })).toBeVisible();
-	await expect(page.getByLabel('Choose deck theme')).toBeVisible();
+	await expect(page.getByLabel('Choose deck palette')).toBeVisible();
 	await expect(page.getByLabel('Choose pace')).toHaveCount(0);
 
 	await page.getByRole('button', { name: CHROME.settings.closeSearch }).click();
@@ -220,7 +220,7 @@ test('the list view drops the tabs and renders every section at once', async ({ 
 	try {
 		await expect(page.getByRole('tab', { name: CHROME.deckTab.look })).toHaveCount(0);
 		// One control from each end of the tab strip, both on screen together.
-		await expect(page.getByLabel('Choose deck theme')).toBeVisible();
+		await expect(page.getByLabel('Choose deck palette')).toBeVisible();
 		await expect(page.getByLabel('Choose pace')).toBeVisible();
 		await expect(page.getByRole('heading', { name: CHROME.deckTab.speech })).toBeVisible();
 	} finally {

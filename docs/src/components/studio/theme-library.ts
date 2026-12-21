@@ -12,7 +12,7 @@
 
 import { deleteAsset, listAssets, putAsset } from '@/components/studio/library/asset-store.js';
 import type { PackageCarry } from '@/components/studio/library/package-carry';
-import { RESERVED_THEME_NAMES, unreservedName } from '@/components/studio/library/reserved-names';
+import { RESERVED_PALETTE_NAMES, unreservedName } from '@/components/studio/library/reserved-names';
 
 // Loaded ON DEMAND (2026-08-17 loading audit §9.2). StudioShell imports this module
 // EAGERLY, and `theme-core.generated.js` is an esbuild __commonJS registry — importing
@@ -102,7 +102,7 @@ export async function saveStudioTheme(input: { id?: string; name: string; label:
 	// `palette: indaco`. The clash saves as `indaco-custom`, and the `@theme` directive is
 	// rewritten to match, for the invariant above. The caller compares the returned
 	// name with the one it asked for and says so.
-	const name = unreservedName(RESERVED_THEME_NAMES, wanted);
+	const name = unreservedName(RESERVED_PALETTE_NAMES, wanted);
 	const core = await loadThemeCore();
 	const css = name === wanted ? input.css : core.renameThemeDirective(input.css, name);
 	const asset = core.themeAsset({ name, label: input.label, essentials: input.essentials, css, overrides: input.overrides, rampStrategy: input.rampStrategy });
@@ -114,7 +114,7 @@ export async function saveStudioTheme(input: { id?: string; name: string; label:
 /** Every saved theme, newest first. Returns [] when the store is unavailable. */
 export async function listStudioThemes(): Promise<StudioTheme[]> {
 	try {
-		const rows = (await listAssets('theme')) as ThemeAssetRecord[];
+		const rows = (await listAssets('palette')) as ThemeAssetRecord[];
 		return rows.map(toStudioTheme);
 	} catch {
 		return [];

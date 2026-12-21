@@ -68,7 +68,7 @@ ${lines}
 // read (a projection that disagrees with its manifest) fails the catalog here rather
 // than being listed under a name nothing else resolves.
 function manifests() {
-  const found = discoverPackages({ types: ['theme'] });
+  const found = discoverPackages({ types: ['palette'] });
   const bad = found.filter((f) => !f.result.ok);
   if (bad.length) throw new Error(`theme-catalog: unreadable theme package(s):\n${bad.map((b) => `  ${b.path}: ${b.result.errors.join('; ')}`).join('\n')}`);
   return found.map((f) => f.result.pkg.manifest).sort((a, b) => a.name.localeCompare(b.name));

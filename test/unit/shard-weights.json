@@ -328,7 +328,7 @@
   "test/unit/core/plugin-fences.test.js": 0.4,
   "test/unit/core/premise-dom.test.js": 1.6,
   "test/unit/core/present-transport.test.js": 0.8,
-  "test/unit/core/preset-register.test.js": 3.2,
+  "test/unit/core/theme-register.test.js": 3.2,
   "test/unit/core/preview-font-gate.test.js": 1,
   "test/unit/core/print-sheet.test.js": 0.2,
   "test/unit/core/projection-catalog.test.js": 0.8,

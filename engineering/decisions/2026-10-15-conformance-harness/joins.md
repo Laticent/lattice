@@ -16,7 +16,7 @@ a derived subset; **hand** = a hand-written list or fixture; **none** = nothing 
 |---|---|---|---|---|
 | A1 | Theme (palette file) | 33 files = 14 light/dark pairs + 5 a11y light-only | `lib/palette/files.js:28` `themeEntries()` over `palettes/` | `-dark` files are 14-line `@import` + `color-scheme: dark` (`palettes/indaco-dark/indaco-dark.css`). So the real palette axis is 19, and dark is a second axis |
 | A2 | Color mode | 4: light, dark, system, inherited | `lib/core/resolve-color-mode.js:44` `COLOR_MODE_REGISTER` | Also per-slide `dark`/`light`/`print`/`color-light`/`color-system` modifiers. Dark has two implementations: a `-dark` theme file and `section.dark` over a light theme |
-| A3 | Finish | 9 (+ none = 10) | `lib/finishes/presets.generated.js:7` `FINISH_PRESETS` | `backdrop:` restrains it: 5 strengths + 11 masks (`lib/core/resolve-backdrop.js:37-44`) |
+| A3 | Finish | 9 (+ none = 10) | `lib/finishes/builtin-finishes.generated.js:7` `BUILTIN_FINISHES` | `backdrop:` restrains it: 5 strengths + 11 masks (`lib/core/resolve-backdrop.js:37-44`) |
 | A4 | Size / aspect | 8 distinct canvases (16 names with aliases) | `lib/engine/sizes.js:44` `SIZES` | `mobile-landscape` adds `wideFactor` scaling (`sizes.js` ~90) |
 | A5 | Size family | 4: wide, square, tall, strip | `lib/adaptive/families.js:64` `FAMILIES` | Components declare `adapt.families`: 63 reflow, 12 native (manifest census) |
 | A6 | Render path | 3: `lib/engine` (canonical), `lib/runtime` mirror (3,302 lines), Export-to-Marp `lib/core/marp-bundle.js` | `engineering/workflow.md:823` two-renderer rule | Mirror gap register: `lib/core/marp-fidelity.js:46` LEDGER, 31 constructs: 13 mirrored, 11 unmirrored, 5 baked, 1 moot |

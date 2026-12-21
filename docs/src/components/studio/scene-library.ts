@@ -86,7 +86,7 @@ export type UnreadableScene = {
 export type StoredScene = { valid: true; scene: StudioScene } | UnreadableScene;
 
 // The asset record asset-store persists. `kind:'scene'` keeps it in its own lane
-// (listAssets filters by kind), beside 'theme' / 'component' / 'finish'.
+// (listAssets filters by kind), beside 'palette' / 'component' / 'finish'.
 type SceneAssetRecord = { id: string; kind: 'scene'; name: string; label?: string; description?: string; spec?: unknown; poster?: string; art?: string; addedAt?: number; specVersion?: number; pkg?: PackageCarry; origin?: 'imported' };
 
 /** Script-free scene markup with every REMOTE reference taken out: an attribute that

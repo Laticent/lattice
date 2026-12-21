@@ -2,8 +2,8 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Preset hooks"
-meta: "Preset hooks · rule weight, rail weight, card corner"
+header: "Lattice · Theme hooks"
+meta: "Theme hooks · rule weight, rail weight, card corner"
 card-spectrum: rainbow
 style: |
   /* `heading-rule-auto` restores the default heading rule, a no-op in a deck with no `heading-rule:` key, so it
@@ -23,11 +23,11 @@ style: |
 
 <!-- @meta{layout=title, class=silent} -->
 
-`Tokens · for presets`
+`Tokens · for themes`
 
 # Five hooks, no new settings
 
-A preset can now set the heading rule's weight, style and ink, the card rail's thickness and a card's corner. Unset, every deck renders exactly as before.
+A theme can now set the heading rule's weight, style and ink, the card rail's thickness and a card's corner. Unset, every deck renders exactly as before.
 
 ---
 
@@ -117,7 +117,7 @@ One rule in the deck's `style:` block sets `--rule-w`, `--rule-mark`, `--rail-w`
 - Adopt the hooks
   - One rule in the deck squares the cards and the tag in each corner together.
 - Why not a register
-  - Presets set these internally, so the Basic settings gain no control.
+  - Themes set these internally, so the Basic settings gain no control.
 - Why not per component
   - One token per family keeps every card on the slide in one corner language.
 
@@ -140,6 +140,6 @@ One rule in the deck's `style:` block sets `--rule-w`, `--rule-mark`, `--rail-w`
 
 <!-- @meta{layout=closing} -->
 
-## Presets set these; authors do not have to.
+## Themes set these; authors do not have to.
 
 `Five tokens · no new registers`

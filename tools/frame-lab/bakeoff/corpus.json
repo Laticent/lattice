@@ -4414,7 +4414,7 @@
     "A `mode:` value the engine does not know; the deck uses `boardroom`."
    ],
    [
-    "`unknown-preset`",
+    "`unknown-theme`",
     "warning",
     "✓",
     "A `preset:` name the engine does not know; no preset applies."
@@ -8692,7 +8692,7 @@
     "`preset:`",
     "`classic` · `editorial` · `brand` · `minimal`",
     "A named look that sets several registers at once. A register the deck sets itself wins over the preset's.",
-    "`unknown-preset`"
+    "`unknown-theme`"
    ],
    [
     "`split:`",

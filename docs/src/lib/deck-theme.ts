@@ -15,18 +15,18 @@
 //     self-themed deck; a deck's theme never touches the website chrome.
 //   • MODE (light/dark) — a SHARED axis: the site's light/dark drives a deck that
 //     doesn't pin its own. But an explicit deck pin (`color-mode: dark|light`, a
-//     `<name>-dark` theme, or a slide's own `@meta{class=dark}`, which is
+//     `<name>-dark` palette, or a slide's own `@meta{class=dark}`, which is
 //     section-scoped and already survives on its own) is authoritative and ignores
 //     the site mode.
 //
-// A deck's PRESET recommends a palette and a color mode too (engineering/decisions/
+// A deck's THEME recommends a palette and a color mode too (engineering/decisions/
 // 2026-11-20-deck-preset-study.md §5 D1): an absent `palette:` / `color-mode:` reads as the
-// preset's, exactly as the engine reads it (lib/core/front-matter-key.js
-// `topLevelRegisterValue`), so the preview renders the palette the export does. The preset
+// theme's, exactly as the engine reads it (lib/core/front-matter-key.js
+// `topLevelRegisterValue`), so the preview renders the palette the export does. The theme
 // TABLE is the engine's, imported (HARD RULE #15); the rule that applies it is mirrored here.
 //
 // Pure (its own tiny front-matter reader, matching the engine's
-// `parseFrontMatter` regex, and the engine's preset table as its one import) so BOTH the TS surfaces (Studio, single-slide) and the
+// `parseFrontMatter` regex, and the engine's theme table as its one import) so BOTH the TS surfaces (Studio, single-slide) and the
 // JS ones (playground-engine) can share ONE implementation instead of each re-reading
 // front matter and re-deciding precedence. See engineering/decisions/
 // 2026-07-08-deck-theme-independence.md.
@@ -36,10 +36,10 @@
 import frontMatterKey from '../../../lib/core/front-matter-key.js';
 import settingsBlockFold from '../../../lib/core/settings-block-fold.js';
 
-/** The engine's preset lookup, through a DEFAULT import: front-matter-key.js is CommonJS outside the
- *  docs root, and Rollup resolves a default import off it, not named ones (deck-preset.ts does the same). */
+/** The engine's theme lookup, through a DEFAULT import: front-matter-key.js is CommonJS outside the
+ *  docs root, and Rollup resolves a default import off it, not named ones (theme-register.ts does the same). */
 const FOLD = settingsBlockFold as unknown as { foldSettingsBlock: (source: string) => string };
-const PRESETS = frontMatterKey as unknown as { presetValue: (name: string, key: string) => string | null; frontMatterScalar: (raw: string) => string };
+const DECK_THEMES = frontMatterKey as unknown as { themeValueOverSite: (name: string, key: string) => string | null; frontMatterScalar: (raw: string) => string };
 
 function frontMatterBody(source: string): string {
 	// A Marp bundle carries its palette as Marp's `theme:` and the rest in a settings block: read it folded, as the engine does.
@@ -53,10 +53,10 @@ function frontMatterBody(source: string): string {
  *  and only a TOP-LEVEL key: the engine's `parseFrontMatter` anchors at column 0 (#2050),
  *  so a `palette:` nested under another block is not the deck's palette. */
 export function deckThemeName(source: string): string | null {
-	return ownThemeName(source) ?? presetRecommends(source, 'palette');
+	return ownThemeName(source) ?? themeRecommends(source, 'palette');
 }
 
-/** The `palette:` the deck itself WRITES (top-level), or null — no preset fallback. */
+/** The `palette:` the deck itself WRITES (top-level), or null — no theme fallback. */
 function ownThemeName(source: string): string | null {
 	const m = lastLine(/^palette[ \t]*:[ \t]*(.*)$/gm, frontMatterBody(source));
 	if (!m) return null;
@@ -67,16 +67,17 @@ function ownThemeName(source: string): string | null {
 /** A value read by the engine's own scalar rule (quotes, a trailing comment); a comment-only value reads as ''. */
 function scalar(raw: string): string {
 	const t = raw.trim();
-	return t.startsWith('#') ? '' : PRESETS.frontMatterScalar(t);
+	return t.startsWith('#') ? '' : DECK_THEMES.frontMatterScalar(t);
 }
 
-/** What the deck's top-level `preset:` recommends for `key`, or null (no preset, an unknown one, or a
- *  preset that leaves the key alone). */
-function presetRecommends(source: string, key: string): string | null {
-	const m = lastLine(/^preset[ \t]*:[ \t]*(.*)$/gm, frontMatterBody(source));
+/** What the deck's top-level `theme:` recommends for `key`, or null (no theme, an unknown one, or a
+ *  theme that leaves the key alone). A theme's house-default palette leaves the palette to the site
+ *  (front-matter-key.js `themeValueOverSite`): only the deck's own `palette:`, or a theme's other palette, is `fromDeck`. */
+function themeRecommends(source: string, key: string): string | null {
+	const m = lastLine(/^theme[ \t]*:[ \t]*(.*)$/gm, frontMatterBody(source));
 	if (!m) return null;
 	const name = scalar(m[1]).trim();
-	return name ? PRESETS.presetValue(name, key) : null;
+	return name ? DECK_THEMES.themeValueOverSite(name, key) : null;
 }
 
 /** `color-mode:` at COLUMN 0, the way the engine and every writer (`--print`, the Studio's
@@ -103,10 +104,10 @@ export type ColorMode = 'light' | 'dark' | 'system' | 'inherited' | 'print';
 export function deckColorMode(source: string): ColorMode | null {
 	const m = lastLine(COLOR_MODE_LINE, frontMatterBody(source));
 	const own = m ? scalar(m[1]).trim() : '';
-	// The deck's preset answers only for an absent or empty key, and never over a `-dark` theme the deck
+	// The deck's theme answers only for an absent or empty key, and never over a `-dark` palette the deck
 	// names — lib/core/resolve-color-mode.js `deckColorModeValue`, which this mirrors.
 	const themePin = /-dark$/.test(ownThemeName(source) ?? '');
-	const v = (own || (themePin ? '' : (presetRecommends(source, 'color-mode') ?? ''))).toLowerCase();
+	const v = (own || (themePin ? '' : (themeRecommends(source, 'color-mode') ?? ''))).toLowerCase();
 	return v === 'light' || v === 'dark' || v === 'system' || v === 'inherited' || v === 'print' ? v : null;
 }
 
@@ -115,7 +116,7 @@ export type ResolvedDeckTheme = {
 	palette: string;
 	/** Effective light/dark: the deck's pin when it has one, else the site mode. */
 	mode: 'light' | 'dark';
-	/** The deck pins dark (`color-mode: dark` or a `-dark` theme) — ignore site mode. */
+	/** The deck pins dark (`color-mode: dark` or a `-dark` palette) — ignore site mode. */
 	pinnedDark: boolean;
 	/** The deck pins light (`color-mode: light`) — ignore a dark site mode. */
 	pinnedLight: boolean;
@@ -183,7 +184,7 @@ export function resolveDeckTheme(
 		return { palette, mode, pinnedDark, pinnedLight, colorMode, fromDeck };
 	}
 
-	// No `color-mode:` key: only a `-dark` theme pins a side (its implicit dark).
+	// No `color-mode:` key: only a `-dark` palette pins a side (its implicit dark).
 	const pinnedDark = darkTheme;
 	return { palette, mode: pinnedDark ? 'dark' : opts.siteMode, pinnedDark, pinnedLight: false, colorMode: null, fromDeck };
 }

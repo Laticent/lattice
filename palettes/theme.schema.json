@@ -23,7 +23,7 @@
     },
     "type": {
       "enum": [
-        "theme"
+        "palette"
       ],
       "description": "Optional. A package writer's field naming the package kind. A reader ignores it."
     },

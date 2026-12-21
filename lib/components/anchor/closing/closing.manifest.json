@@ -177,7 +177,7 @@
     },
     {
       "variant": "cover-frame",
-      "useWhen": "The title boxed in a keyline that follows the preset's rule weight and style. Usually set deck-wide with `cover-layout: frame`, so the front cover matches."
+      "useWhen": "The title boxed in a keyline that follows the theme's rule weight and style. Usually set deck-wide with `cover-layout: frame`, so the front cover matches."
     },
     {
       "variant": "cover-poster",

@@ -260,40 +260,53 @@
    }
   },
   {
-   "name": "preset: classic",
-   "source": "---\npreset: classic\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "theme: classic",
+   "source": "---\ntheme: classic\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "preset: editorial",
-   "source": "---\npreset: editorial\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "theme: editorial",
+   "source": "---\ntheme: editorial\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "preset: brand",
-   "source": "---\npreset: brand\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "theme: brand",
+   "source": "---\ntheme: brand\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "preset: minimal",
-   "source": "---\npreset: minimal\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "theme: minimal",
+   "source": "---\ntheme: minimal\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": []
    }
   },
   {
-   "name": "preset: (unknown)",
-   "source": "---\npreset: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
+   "name": "theme: (unknown)",
+   "source": "---\ntheme: not-a-value\n---\n\n## A register\n\nOne line of text.\n",
    "L2": {
     "findings": [
      {
-      "rule": "unknown-preset",
+      "rule": "key-renamed",
+      "severity": "error",
+      "slide": 0
+     }
+    ]
+   }
+  },
+  {
+   "name": "theme: (near miss)",
+   "source": "---\ntheme: editoral\n---\n\n## A register\n\nOne line of text.\n",
+   "L2": {
+    "findings": [
+     {
+      "rule": "unknown-theme",
       "severity": "warning",
       "slide": 0
      }

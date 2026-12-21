@@ -1,7 +1,7 @@
 {
   "$schema": "../theme.schema.json",
   "name": "onyx",
-  "type": "theme",
+  "type": "palette",
   "format": 1,
   "role": "base",
   "family": "brand",

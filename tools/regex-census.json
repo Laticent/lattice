@@ -2829,7 +2829,7 @@
     "/^pie\\b\\s*(showData\\b)?\\s*(?:title\\s+(.*))?$/i": "polynomial",
     "/^plugin\\//": "safe",
     "/^plugins[ \\t]*:/": "safe",
-    "/^preset:.*$/m": "safe",
+    "/^theme:.*$/m": "safe",
     "/^prettier-ignore(-(start|end))?$/": "safe",
     "/^profile\\s*:/": "safe",
     "/^progress-\\d+$/": "safe",

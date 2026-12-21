@@ -12,7 +12,7 @@ import { defaultVenue, familyForAspect, venueOption, venueOptionsFor } from '@/c
 import { DRAWINGS } from '@/lib/drawing-catalog';
 import { A11Y_GROUP_LABEL, paletteLabel } from '@/lib/palette-label';
 import { isA11yPalette, PALETTE_DOTS } from '@/lib/theme-catalog.generated';
-import { lookBaseline, PRESET_OPTIONS, readFrontMatter, writeFrontMatter } from '@/playground/deck-config.js';
+import { lookBaseline, readFrontMatter, THEME_OPTIONS, writeFrontMatter } from '@/playground/deck-config.js';
 import { SIZE_OPTIONS } from '@/playground/deck-sizes.js';
 import { settingLabel } from '../../lib/setting-label';
 
@@ -24,7 +24,7 @@ import { settingLabel } from '../../lib/setting-label';
 // tap on iOS closes an open list here as it does in the Studio (ui/select.tsx).
 //
 // The read/write layer is unchanged: `readFrontMatter` gives what each register resolves to
-// (the deck's own value, else its preset's) and `writeFrontMatter` drops a key at its baseline.
+// (the deck's own value, else its theme's) and `writeFrontMatter` drops a key at its baseline.
 // So Auto hands the setter the resolved value and the writer removes the key, the rule the
 // Studio's `autoField` follows.
 //
@@ -91,7 +91,7 @@ export function DeckConfigPanel({
 	note?: string;
 }) {
 	// The panel re-reads the source after each write, so every row (and the Auto heads under
-	// a new preset) settles on what the deck now resolves to.
+	// a new theme) settles on what the deck now resolves to.
 	const [, bump] = React.useReducer((n: number) => n + 1, 0);
 	const fm = readFrontMatter(getSource());
 	const allow = fields ? new Set(fields) : null;
@@ -104,7 +104,7 @@ export function DeckConfigPanel({
 		}
 		bump();
 	};
-	const preset: string = fm.preset || 'classic';
+	const theme: string = fm.theme || 'classic';
 
 	/** One select row: a label + hint over a `CatalogSelect` whose head is Auto. */
 	const selectRow = (key: string, label: string, hint: string, groups: CatalogGroup[], current: string, resolved: string, opts: { round?: boolean; autoLabel?: string; autoTitle?: string } = {}) => (
@@ -122,13 +122,13 @@ export function DeckConfigPanel({
 	);
 
 	const lookRow = (key: LookKey, label: string, hint: string) =>
-		show(key) && selectRow(key, label, hint, [{ options: withUnknown(LOOK[key], fm[key]) }], fm[key], lookBaseline(preset, key));
+		show(key) && selectRow(key, label, hint, [{ options: withUnknown(LOOK[key], fm[key]) }], fm[key], lookBaseline(theme, key));
 
 	// Theme: an un-pinned deck follows the site palette (`resolveDeckTheme`), so Auto names it
 	// and choosing Auto clears `palette:`. A name the deck carries that is not a palette shows
 	// as Auto with a note, which is what the renderer does with it.
 	const themeRow = () => {
-		const raw: string = fm.theme;
+		const raw: string = fm.palette;
 		const valid = !!raw && palettes.includes(raw);
 		const site = getDefaultTheme() || palettes[0] || '';
 		const option = (p: string): CatalogOption => ({ value: p, label: paletteLabel(p), swatch: { background: PALETTE_DOTS[p] ?? 'var(--accent)' } });
@@ -139,13 +139,13 @@ export function DeckConfigPanel({
 			<React.Fragment key="palette">
 				{selectRow('palette', settingLabel('palette'), 'Palette for this deck. Auto follows the site; any other choice pins it and travels with the exported .md', groups, valid ? raw : '', '', {
 					round: true,
-					// Auto FOLLOWS a preset's recommended palette (D1), so it names it.
-					autoLabel: fm.presetTheme && palettes.includes(fm.presetTheme) ? `${paletteLabel(fm.presetTheme)} (preset)` : site ? `follow the site (${paletteLabel(site)})` : 'follow the site',
-					autoTitle: fm.presetTheme && palettes.includes(fm.presetTheme) ? 'The palette the preset recommends. Pick another theme to override it.' : 'Follow the website theme (no theme pinned to the deck).',
+					// Auto FOLLOWS a theme's recommended palette (D1), so it names it.
+					autoLabel: fm.themePalette && palettes.includes(fm.themePalette) ? `${paletteLabel(fm.themePalette)} (theme)` : site ? `follow the site (${paletteLabel(site)})` : 'follow the site',
+					autoTitle: fm.themePalette && palettes.includes(fm.themePalette) ? 'The palette the theme recommends. Pick another palette to override it.' : 'Follow the website palette (no palette pinned to the deck).',
 				})}
 				{raw && !valid && (
 					<p className="db-settings-note db-config-warn">
-						“{raw}” isn’t a known theme — the deck follows the site palette{site ? ` (${paletteLabel(site)})` : ''} until you pick a valid one.
+						“{raw}” isn’t a known palette — the deck follows the site palette{site ? ` (${paletteLabel(site)})` : ''} until you pick a valid one.
 					</p>
 				)}
 			</React.Fragment>
@@ -157,7 +157,7 @@ export function DeckConfigPanel({
 		const entry = activeFinish(f);
 		return { value: f, label: entry.name === f ? entry.label : titleCase(f), swatch: entry.swatch, title: entry.name === f ? entry.blurb : undefined };
 	});
-	const presetFinish = lookBaseline(preset, 'finish') || 'none';
+	const themeFinish = lookBaseline(theme, 'finish') || 'none';
 
 	return (
 		<>
@@ -165,20 +165,20 @@ export function DeckConfigPanel({
 				{note ?? 'These live in the deck’s front matter — managed for you, so the Markdown stays clean. They apply to the whole deck and travel with an exported .md.'}
 			</p>
 
-			{group('Look', ['palette', 'color-mode', 'preset', 'finish', 'headline-align', 'heading-rule', 'eyebrow', 'slide-corners', 'card-lift', 'drawing'])}
+			{group('Look', ['palette', 'color-mode', 'theme', 'finish', 'headline-align', 'heading-rule', 'eyebrow', 'slide-corners', 'card-lift', 'drawing'])}
 			{show('palette') && palettes.length > 0 && themeRow()}
 			{show('color-mode') &&
 				selectRow('color-mode', settingLabel('color-mode'), 'The mode the deck opens in everywhere — pin light/dark, follow the OS, or match the host', [{ options: withUnknown(COLOR_MODES, fm['color-mode']) }], fm['color-mode'], '', {
-					autoLabel: fm.presetColorMode ? `${COLOR_MODES.find((o) => o.value === fm.presetColorMode)?.label ?? fm.presetColorMode} (preset)` : "Theme's own",
-					autoTitle: fm.presetColorMode ? 'The color mode the preset recommends. Pick another mode to override it.' : 'The mode the theme was designed in.',
+					autoLabel: fm.themeColorMode ? `${COLOR_MODES.find((o) => o.value === fm.themeColorMode)?.label ?? fm.themeColorMode} (theme)` : "Palette's own",
+					autoTitle: fm.themeColorMode ? 'The color mode the theme recommends. Pick another mode to override it.' : 'The mode the palette was designed in.',
 				})}
-			{show('preset') &&
+			{show('theme') &&
 				selectRow(
-					'preset',
-					settingLabel('preset'),
+					'theme',
+					settingLabel('theme'),
 					'A named look — sets the backdrop, alignment, heading rule, eyebrow, lift and corners. Any row below overrides it',
-					[{ options: PRESET_OPTIONS.map((p: { name: string; label: string; finish: string }) => ({ value: p.name, label: p.label, swatch: activeFinish(p.finish).swatch })) }],
-					fm.preset,
+					[{ options: THEME_OPTIONS.map((p: { name: string; label: string; finish: string }) => ({ value: p.name, label: p.label, swatch: activeFinish(p.finish).swatch })) }],
+					fm.theme,
 					'classic',
 				)}
 			{show('finish') &&
@@ -189,7 +189,7 @@ export function DeckConfigPanel({
 					'A palette-blind backdrop behind content — applies to the whole deck',
 					[{ options: withUnknown([{ value: 'none', label: 'None', swatch: activeFinish('none').swatch }, ...finishOptions], fm.finish) }],
 					fm.finish || 'none',
-					presetFinish,
+					themeFinish,
 				)}
 			{lookRow('headline-align', settingLabel('headline-align'), 'Where the eyebrow, heading and subtitle sit on every slide')}
 			{lookRow('heading-rule', settingLabel('heading-rule'), 'The line under each slide’s heading')}

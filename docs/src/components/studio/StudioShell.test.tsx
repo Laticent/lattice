@@ -703,17 +703,17 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 
 	// The deck panel's Basic tier, in three tests, one claim each: each opens the panel once, so none of them
 	// pays for the others' clicks (under 4-way CPU load the one combined test ran 13 s of a 20 s budget).
-	it('the deck panel opens on Basic: six essentials, and a preset grid that picks', async () => {
+	it('the deck panel opens on Basic: six essentials, and a theme grid that picks', async () => {
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		// The six Basic rows, and nothing from a section they do not name.
-		// The preset is a grid of four live previews — a real radiogroup — and tapping one picks it.
-		const presets = await within(await findRegion(REGION.settings)).findByRole('radiogroup', { name: 'Choose preset' });
-		expect(within(presets).getAllByRole('radio')).toHaveLength(4);
-		expect(within(presets).getByRole('radio', { name: 'Classic' })).toBeChecked();
-		await user.click(within(presets).getByRole('radio', { name: 'Editorial' }));
-		await waitFor(() => expect(within(presets).getByRole('radio', { name: 'Editorial' })).toBeChecked());
-		expect(screen.getByRole('combobox', { name: 'Choose deck theme' })).toBeInTheDocument();
+		// The theme is a grid of four live previews — a real radiogroup — and tapping one picks it.
+		const themes = await within(await findRegion(REGION.settings)).findByRole('radiogroup', { name: 'Choose theme' });
+		expect(within(themes).getAllByRole('radio')).toHaveLength(4);
+		expect(within(themes).getByRole('radio', { name: 'Classic' })).toBeChecked();
+		await user.click(within(themes).getByRole('radio', { name: 'Editorial' }));
+		await waitFor(() => expect(within(themes).getByRole('radio', { name: 'Editorial' })).toBeChecked());
+		expect(screen.getByRole('combobox', { name: 'Choose deck palette' })).toBeInTheDocument();
 		expect(screen.getByRole('combobox', { name: 'Choose deck color mode' })).toBeInTheDocument();
 		expect(screen.getByRole('switch', { name: 'Pagination' })).toBeInTheDocument();
 		expect(screen.getByLabelText('Logo')).toBeInTheDocument();
@@ -724,7 +724,7 @@ describe('StudioShell — e2e flows (jsdom)', () => {
 	it('a deck-settings search ignores the tier: an Advanced-only row is found from Basic', async () => {
 		const user = setup();
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
-		await within(await findRegion(REGION.settings)).findByRole('radiogroup', { name: 'Choose preset' });
+		await within(await findRegion(REGION.settings)).findByRole('radiogroup', { name: 'Choose theme' });
 		expect(screen.queryByRole('combobox', { name: 'Choose eyebrow' })).not.toBeInTheDocument();
 		await user.click(screen.getByLabelText('Search deck settings'));
 		await user.type(screen.getByLabelText('Search deck settings'), 'eyebrow');

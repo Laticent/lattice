@@ -9,12 +9,12 @@
 
 import { deleteAsset, listAssets, putAsset } from '@/components/studio/library/asset-store.js';
 import type { PackageCarry } from '@/components/studio/library/package-carry';
-// A DEFAULT import: the presets module is CommonJS, and the docs dev server only interops
+// A DEFAULT import: the built-in finishes module is CommonJS, and the docs dev server only interops
 // a default import off a CommonJS leaf (docs/src/plugins/vite-cjs-lib-dev.mjs).
-import finishPresets from '../../../../lib/finishes/presets.generated.js';
+import builtinFinishes from '../../../../lib/finishes/builtin-finishes.generated.js';
 import { coerceRecipe, type FinishRecipe, generateFinishCss } from './finish-generate';
 
-const { FINISH_PRESETS } = finishPresets;
+const { BUILTIN_FINISHES } = builtinFinishes;
 
 /** A saved finish as the Studio uses it (render with its CSS via DeckPreview's
  *  extraCss + the `finish finish-<name>` class). */
@@ -36,7 +36,7 @@ export type StudioFinish = {
 };
 
 // The asset record asset-store persists. `kind:'finish'` keeps it in its own lane
-// (listAssets filters by kind), beside 'theme' and 'component'.
+// (listAssets filters by kind), beside 'palette' and 'component'.
 type FinishAssetRecord = { id: string; kind: 'finish'; name: string; label?: string; text?: string; recipe?: unknown; addedAt?: number; pkg?: PackageCarry; origin?: 'imported' };
 
 // The CSS is REGENERATED from the recipe on every read, not taken from the stored text. A
@@ -50,7 +50,7 @@ function toStudioFinish(a: FinishAssetRecord): StudioFinish {
 	return { id: a.id, name: a.name, label: a.label || a.name, css: a.recipe ? generateFinishCss(a.name, recipe) : a.text || '', recipe, ...(a.pkg ? { pkg: a.pkg } : {}), ...(a.addedAt ? { addedAt: a.addedAt } : {}), ...(a.origin ? { origin: a.origin } : {}) };
 }
 
-// Names a saved finish must NOT shadow: every shipped preset + the other
+// Names a saved finish must NOT shadow: every built-in finish + the other
 // `finish:`-register / engine reserved words. A saved finish that resolved to one
 // of these would collide with a built-in `section.finish-<name>` rule (or the
 // `finish-preview` specimen / `no-finish` opt-out) — so we namespace it instead.
@@ -60,17 +60,17 @@ function toStudioFinish(a: FinishAssetRecord): StudioFinish {
 // `section.finish.finish-<name>` (0,2,1) against the shipped `section.finish-<name>`
 // (0,1,1) — so the user's finish OUTSPECIFIES the built-in. Name one "Nimbus" and every
 // deck in the workspace saying `finish: nimbus` — an ordinary use of the SHIPPED
-// preset — silently renders your finish instead.
+// built-in finish — silently renders your finish instead.
 //
-// This list carried five presets while nine ship. `nimbus`, `loom`, `savile` and
+// This list carried five built-in finishes while nine ship. `nimbus`, `loom`, `savile` and
 // `gallery` are all in `resolve-finish.js`'s FINISH_REGISTER, all have a
 // `section.finish-<name>` rule in `base.finish.css`, and all four are offered in the
 // faculty's own "Start from preset" row — so the likeliest way to hit this was to start
-// from one and keep its name. `finish-preset-parity.test.ts` now derives the preset half
+// from one and keep its name. `builtin-finish-parity.test.ts` now derives the built-in finish half
 // from the engine so the two cannot drift again.
 export const RESERVED_FINISH_NAMES: ReadonlySet<string> = new Set([
-	// every shipped preset, from the finish packages (lib/finishes/) — no longer retyped here
-	...FINISH_PRESETS.map((p) => p.name),
+	// every built-in finish, from the finish packages (lib/finishes/) — no longer retyped here
+	...BUILTIN_FINISHES.map((p) => p.name),
 	'clean', 'sketch', 'sketch-headings', 'none', 'preview', // register + engine reserved
 ]);
 
@@ -86,7 +86,7 @@ export function slugify(text: string): string {
 
 /** A slug guaranteed not to shadow a built-in: a reserved collision is namespaced
  *  with a `-custom` suffix (so `atrium` saves as `atrium-custom`), keeping a user
- *  finish from masking a shipped preset's `section.finish-<name>` rule. */
+ *  finish from masking a built-in finish's `section.finish-<name>` rule. */
 export function safeSaveSlug(text: string): string {
 	const s = slugify(text);
 	if (!s) return '';
@@ -108,7 +108,7 @@ export function safeSaveSlug(text: string): string {
  */
 export async function saveStudioFinish(input: { id?: string; name: string; label?: string; css: string; recipe: FinishRecipe; pkg?: PackageCarry; origin?: 'imported' }, opts?: { historyLabel?: string }): Promise<StudioFinish> {
 	// safeSaveSlug namespaces a reserved-name collision so a saved finish can never
-	// shadow a built-in preset (e.g. `atrium` → `atrium-custom`); empty → a timestamp.
+	// shadow a built-in finish (e.g. `atrium` → `atrium-custom`); empty → a timestamp.
 	const name = safeSaveSlug(input.name) || `finish-${Date.now().toString(36)}`;
 	// REGENERATE the CSS for the final slug so the `section.finish.finish-<name>`
 	// selector always matches the stored `name` — even when the slug was namespaced

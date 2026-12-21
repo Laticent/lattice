@@ -21,6 +21,7 @@ import { metaClass } from '../../../../lib/core/meta-comment.mjs';
 import { CodeField } from './CodeField';
 import { downloadText, saveReportsItself } from './download';
 import {
+	BUILTIN_FINISH_RECIPES,
 	coerceRecipe,
 	EDGE_TYPES,
 	type FinishRecipe,
@@ -30,7 +31,6 @@ import {
 	MARK_TYPES,
 	PLACEMENTS,
 	type Placement,
-	PRESET_RECIPES,
 	placementXY,
 	SPOT_RADIUS,
 	safeFinishSlug,
@@ -61,8 +61,8 @@ const TEXTURE_LABEL: Record<string, string> = { none: 'None', grid: 'Grid', dots
 const MARK_LABEL: Record<string, string> = { none: 'None', monogram: 'Monogram', tick: 'Registration tick', bar: 'Margin bar', rule: 'Margin rule', numeral: 'Ghost numeral' };
 const EDGE_LABEL: Record<string, string> = { none: 'None', vignette: 'Vignette', 'margin-rule': 'Margin rule', fold: 'Corner fold', frame: 'Inset frame' };
 const PLACEMENT_LABEL: Record<Placement, string> = { 'top-left': 'Top left', 'top-right': 'Top right', 'bottom-left': 'Bottom left', 'bottom-right': 'Bottom right', center: 'Center', left: 'Left edge' };
-const PRESETS = ['atrium', 'meridian', 'strata', 'halo', 'ledger', 'nimbus', 'loom', 'savile', 'gallery'] as const;
-const PRESET_LABEL: Record<string, string> = { atrium: 'Atrium', meridian: 'Meridian', strata: 'Strata', halo: 'Halo', ledger: 'Ledger', nimbus: 'Nimbus', loom: 'Loom', savile: 'Savile', gallery: 'Gallery' };
+const BUILTIN_NAMES = ['atrium', 'meridian', 'strata', 'halo', 'ledger', 'nimbus', 'loom', 'savile', 'gallery'] as const;
+const BUILTIN_LABEL: Record<string, string> = { atrium: 'Atrium', meridian: 'Meridian', strata: 'Strata', halo: 'Halo', ledger: 'Ledger', nimbus: 'Nimbus', loom: 'Loom', savile: 'Savile', gallery: 'Gallery' };
 const clampPct = (n: number): number => Math.max(0, Math.min(100, Math.round(n)));
 
 // A stable preview class so the generated rule (section.finish.finish-<slug>) lands
@@ -90,7 +90,7 @@ export function FinishStudio({
 	onSaved?: () => void;
 	onOpenWorkspace?: () => void;
 }) {
-	const [recipe, setRecipe] = React.useState<FinishRecipe>(() => coerceRecipe(PRESET_RECIPES.atrium));
+	const [recipe, setRecipe] = React.useState<FinishRecipe>(() => coerceRecipe(BUILTIN_FINISH_RECIPES.atrium));
 	const [name, setName] = React.useState('');
 	// The saved record this session is EDITING, so Save updates it in place instead of
 	// creating a second finish. Same reason `Foundry` keeps `editingId` for themes:
@@ -186,7 +186,7 @@ export function FinishStudio({
 	//
 	//   `Ledger`  → shown and exported as `finish-ledger`, stored as `ledger-custom`. The
 	//               author pastes `_class: finish finish-ledger` into a deck and silently
-	//               gets the SHIPPED preset instead of the finish they designed. All ten
+	//               gets the built-in finish instead of the finish they designed. All ten
 	//               reserved names mismatched; unreserved ones never did, which is how it
 	//               survived.
 	//   `报告`    → gate compared `''` (matching nothing) while the store wrote `custom`,
@@ -238,7 +238,7 @@ export function FinishStudio({
 	// Mutators — each layer's controls write back through coerceRecipe so state can
 	// never drift out of the closed vocabulary.
 	const patch = (next: Partial<FinishRecipe>) => setRecipe((r) => coerceRecipe({ ...r, ...next }));
-	const startFromPreset = (p: string) => { setRecipe(coerceRecipe(PRESET_RECIPES[p])); notify(`Started from ${PRESET_LABEL[p]} — tweak any layer.`); };
+	const startFromBuiltin = (p: string) => { setRecipe(coerceRecipe(BUILTIN_FINISH_RECIPES[p])); notify(`Started from ${BUILTIN_LABEL[p]} — tweak any layer.`); };
 
 	// Which layers carry a freely placeable element (the joystick / drag handles act on
 	// these). A TEXT mark (monogram/numeral) and a single-source wash both have an x/y.
@@ -250,7 +250,7 @@ export function FinishStudio({
 	// use the functional updater so a burst of rAF nudges reads the LATEST value, not a
 	// stale render closure.
 	const STEP_POS = 1.4; // % of slide per nudge call
-	// Moving the mark frees it: a corner-anchored glyph (a shipped preset's) becomes a free one at the new spot.
+	// Moving the mark frees it: a corner-anchored glyph (a built-in finish's) becomes a free one at the new spot.
 	const nudgeMark = (dx: number, dy: number) => setRecipe((r) => coerceRecipe({ ...r, mark: { ...r.mark, anchor: undefined, x: clampPct((r.mark.x ?? 50) + dx * STEP_POS), y: clampPct((r.mark.y ?? 50) + dy * STEP_POS) } }));
 	const nudgeWash = (dx: number, dy: number) => setRecipe((r) => coerceRecipe({ ...r, wash: { ...r.wash, x: clampPct((r.wash.x ?? 50) + dx * STEP_POS), y: clampPct((r.wash.y ?? 50) + dy * STEP_POS) } }));
 	const setMarkXY = (x: number, y: number) => setRecipe((r) => coerceRecipe({ ...r, mark: { ...r.mark, anchor: undefined, x: clampPct(x), y: clampPct(y) } }));
@@ -544,9 +544,9 @@ export function FinishStudio({
 					{/* Start from preset */}
 					<LayerGroup label="Start from preset">
 						<div className="grid grid-cols-3 gap-1.5">
-							{PRESETS.map((p) => (
-								<button key={p} type="button" onClick={() => startFromPreset(p)} className="rounded-md border border-border px-1.5 py-1.5 text-[11.5px] font-semibold text-muted-foreground hover:border-[var(--accent)] hover:text-[var(--text-heading)]">
-									{PRESET_LABEL[p]}
+							{BUILTIN_NAMES.map((p) => (
+								<button key={p} type="button" onClick={() => startFromBuiltin(p)} className="rounded-md border border-border px-1.5 py-1.5 text-[11.5px] font-semibold text-muted-foreground hover:border-[var(--accent)] hover:text-[var(--text-heading)]">
+									{BUILTIN_LABEL[p]}
 								</button>
 							))}
 						</div>

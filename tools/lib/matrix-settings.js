@@ -25,7 +25,7 @@
  *                 Runs on both profiles like a slot mover.
  *   deck-level    acts across slides (page count, an added slide): one-slide cells never exercise
  *                 it. The deck corpus keeps it (§6 C4, "invariants-only corpus").
- *   bundle        a named bundle of other keys (`preset`): covered by its parts.
+ *   bundle        a named bundle of other keys (`theme`): covered by its parts.
  *   needs-content does nothing without content the cells do not carry (a `logo:` path).
  *   non-visual    speech, motion or export only: the static render must not change at all.
  *
@@ -77,7 +77,7 @@ const SETTINGS = Object.freeze({
   fit: { class: 'deck-level', why: 'what the engine may do across pages to fit (report, heal, trim, pack)' },
   split: { class: 'deck-level', why: 'how a deck divides into slides' },
   glossary: { class: 'deck-level', why: 'adds a glossary slide built from the whole deck' },
-  preset: { class: 'bundle', why: 'a bundle of other registers (brand, editorial …): covered by its parts' },
+  theme: { class: 'bundle', why: 'a bundle of other registers (brand, editorial …): covered by its parts' },
   logo: { class: 'needs-content', why: 'styles the `logo:` mark, which the cells do not carry' },
   'chart-finish': { class: 'legibility', why: 'how charts spend color; one known geometry leak (pigment kanban hairline)' },
   'color-intensity': { class: 'legibility', why: 'muted or vivid chart color' },

@@ -73,10 +73,6 @@ const SANCTIONED = {
     why: 'a check-list item that says no Marp directive comment (`<!-- _class: … -->`) is left in an imported deck',
     keys: { _class: 1 },
   },
-  'docs/src/content/docs/spec/lfm.md': {
-    why: "the LFM 1.0 text defines `theme:` as the deck's whole look (engineering/decisions/2026-12-16-vocabulary-rename.md §3.2): the spec was renamed first (R2), and R6 gives the engine that key; this entry goes when R6 un-retires `theme:`",
-    keys: { theme: 3 },
-  },
   'docs/src/content/docs/reference/cli.md': {
     why: "the `lattice migrate notes` table lists the old forms it rewrites; the row's left column is the input",
     keys: { say: 1 },

@@ -22,7 +22,7 @@ import {
 	VERSION_CAP,
 } from './asset-history.js';
 
-const theme = (id: string, css: string) => ({ id, kind: 'theme', name: 'midnight', label: 'Midnight', css, addedAt: 1 });
+const theme = (id: string, css: string) => ({ id, kind: 'palette', name: 'midnight', label: 'Midnight', css, addedAt: 1 });
 
 // Each test starts from an empty history rather than a fresh database: the module
 // memoizes its `openDB` promise, so deleting the database between tests would leave
@@ -47,7 +47,7 @@ describe('asset version history', () => {
 	it('keeps the WHOLE record, not a diff — restoring must not need the current one', async () => {
 		await saveAssetVersion(theme('t1', 'a{}'), 'Before edit', 1000);
 		const [v] = await listAssetVersions('t1');
-		expect(v.snapshot).toMatchObject({ id: 't1', kind: 'theme', name: 'midnight', label: 'Midnight', css: 'a{}' });
+		expect(v.snapshot).toMatchObject({ id: 't1', kind: 'palette', name: 'midnight', label: 'Midnight', css: 'a{}' });
 	});
 
 	it('snapshots deeply — a later mutation of the caller’s object does not rewrite history', async () => {
@@ -120,8 +120,15 @@ describe('asset version history', () => {
 		expect(await listAssetVersions('t1')).toHaveLength(2);
 	});
 
+	it('restores a backup snapshot that still says `theme` as a palette', async () => {
+		const old = { id: 'v-old', assetId: 't9', ts: 500, label: 'Before edit', snapshot: { ...theme('t9', 'a{}'), kind: 'theme' } }; // rename-vocabulary: keep
+		expect(await putAssetVersions([old])).toBe(1);
+		const [v] = await listAssetVersions('t9');
+		expect(v.snapshot.kind).toBe('palette');
+	});
+
 	it('ignores a record with no id, and a malformed version on restore', async () => {
-		expect(await saveAssetVersion({ kind: 'theme', name: 'x' } as never, 'x', 1000)).toEqual([]);
+		expect(await saveAssetVersion({ kind: 'palette', name: 'x' } as never, 'x', 1000)).toEqual([]);
 		expect(await listAssetVersions('')).toEqual([]);
 		expect(await putAssetVersions([{ id: 'a' } as never, null as never, { assetId: 'b' } as never])).toBe(0);
 	});

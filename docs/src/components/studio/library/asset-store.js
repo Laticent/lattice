@@ -1,7 +1,7 @@
 // The Workbench library — a small IndexedDB asset store (the persistence rail
 // the two studios save into). The first concrete slice of the asset model from
 // 2026-06-09-drawing-board-asset-import.md: library-scoped records of
-// kind:'theme' | 'component', so a crafted theme or component survives a reload
+// kind:'palette' | 'component', so a crafted palette or component survives a reload
 // and can be loaded back for editing.
 //
 // DELIBERATELY its own database (`lattice-workbench`), separate from the Drawing
@@ -67,7 +67,7 @@
 // line, not the invariant. The whole state table is enumerated in
 // `asset-save-states.test.ts`.
 
-import { ASSET_STORE, HISTORY_STORE, openDB, reqAsPromise } from './asset-db.js';
+import { ASSET_STORE, HISTORY_STORE, openDB, reqAsPromise, upgradeAssetKind } from './asset-db.js';
 import { deleteAssetVersions, newestFirst, planSnapshot } from './asset-history.js';
 
 export { HISTORY_STORE, openDB, reqAsPromise } from './asset-db.js';
@@ -94,7 +94,7 @@ export { HISTORY_STORE, openDB, reqAsPromise } from './asset-db.js';
  *              first. Adding `'scene'` here is then a one-line change plus the version
  *              chip on the card.
  */
-const VERSIONED_KINDS = new Set(['theme', 'component', 'finish']);
+const VERSIONED_KINDS = new Set(['palette', 'component', 'finish']);
 
 /**
  * The opening words of a refusal WE raised, as opposed to a storage failure the browser
@@ -185,7 +185,10 @@ function newId(prefix = 'a') {
  * consecutive-identical guard and the cap, and it is pure so this path and
  * `saveAssetVersion` cannot drift (HARD RULE #15).
  */
-export async function putAsset(record, { historyLabel = 'Before save', ts = Date.now() } = {}) {
+export async function putAsset(input, { historyLabel = 'Before save', ts = Date.now() } = {}) {
+  // A record from before the vocabulary rename (an old backup, an old history snapshot) says `kind: 'theme'`:
+  // it is saved as the palette it is (asset-db.js `upgradeAssetKind`).
+  const record = upgradeAssetKind(input);
   const db = await openDB();
   return new Promise((resolve, reject) => {
     const t = db.transaction([ASSET_STORE, HISTORY_STORE], 'readwrite');
@@ -306,7 +309,7 @@ export async function putAsset(record, { historyLabel = 'Before save', ts = Date
     all.onsuccess = () => {
       const rows = (all.result || []).sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
       const existing = rows.find((a) => a.kind === record.kind && a.name === record.name);
-      write(existing ? existing.id : newId({ theme: 't', component: 'c', finish: 'f', scene: 's', refdoc: 'd' }[record.kind] || 'a'));
+      write(existing ? existing.id : newId({ palette: 't', component: 'c', finish: 'f', scene: 's', refdoc: 'd' }[record.kind] || 'a'));
     };
   });
 }
@@ -358,7 +361,7 @@ export async function getAsset(id) {
  * together, which is a rename, which is a decision only the person can make.
  */
 export async function restoreAssetVersion(version) {
-  const snapshot = version?.snapshot;
+  const snapshot = upgradeAssetKind(version?.snapshot);
   if (!snapshot?.id) throw new Error('restoreAssetVersion: version has no snapshot');
   const clash = (await listAssets(snapshot.kind)).find((a) => a.name === snapshot.name && a.id !== snapshot.id);
   if (clash) {

@@ -28,7 +28,7 @@ const {
   isSpectrumStyleToken,
   spectrumStyleClass,
 } = require('../../../lib/core/resolve-spectrum');
-const { withPresetTable, PRESETS } = require('../../../lib/core/front-matter-key');
+const { withThemeTable, PRESETS } = require('../../../lib/core/front-matter-key');
 
 const SPECTRUM_TOKENS = SPECTRUM_REGISTER.AXES[0].tokens;
 
@@ -116,17 +116,17 @@ describe('resolve-spectrum — deck tokens', () => {
 
   test('a preset fills only the axes the deck leaves empty', () => {
     // brand: spectrum solid, card-spectrum solid, trim-spectrum solid.
-    assert.equal(mergedSpectrumValue('preset: brand', 'spectrum'), 'solid');
-    assert.equal(mergedSpectrumValue('preset: brand\nspectrum: left', 'spectrum'), 'solid left', 'the deck moved the stripe and kept the preset style');
-    assert.equal(mergedSpectrumValue('preset: brand\nspectrum: duo thick', 'spectrum'), 'duo thick', 'the deck style wins');
-    assert.deepEqual(tokens('preset: brand\nspectrum: left'), ['spectrum-solid', 'spectrum-left', 'card-spectrum-solid', 'trim-spectrum-solid']);
-    assert.deepEqual(tokens('preset: minimal'), ['no-spectrum']);
-    assert.deepEqual(tokens('preset: minimal\nspectrum: solid'), ['spectrum-solid']);
+    assert.equal(mergedSpectrumValue('theme: brand', 'spectrum'), 'solid');
+    assert.equal(mergedSpectrumValue('theme: brand\nspectrum: left', 'spectrum'), 'solid left', 'the deck moved the stripe and kept the preset style');
+    assert.equal(mergedSpectrumValue('theme: brand\nspectrum: duo thick', 'spectrum'), 'duo thick', 'the deck style wins');
+    assert.deepEqual(tokens('theme: brand\nspectrum: left'), ['spectrum-solid', 'spectrum-left', 'card-spectrum-solid', 'trim-spectrum-solid']);
+    assert.deepEqual(tokens('theme: minimal'), ['no-spectrum']);
+    assert.deepEqual(tokens('theme: minimal\nspectrum: solid'), ['spectrum-solid']);
     // Control: no preset, the deck alone.
     assert.equal(mergedSpectrumValue('spectrum: left', 'spectrum'), 'left');
     assert.equal(mergedSpectrumValue('', 'spectrum'), '');
-    withPresetTable({ ...PRESETS, probe: { label: 'P', desc: '', values: { spectrum: 'mono right thick' } } }, () => {
-      assert.equal(mergedSpectrumValue('preset: probe\nspectrum: hairline', 'spectrum'), 'mono right hairline');
+    withThemeTable({ ...PRESETS, probe: { label: 'P', desc: '', values: { spectrum: 'mono right thick' } } }, () => {
+      assert.equal(mergedSpectrumValue('theme: probe\nspectrum: hairline', 'spectrum'), 'mono right hairline');
     });
   });
 });

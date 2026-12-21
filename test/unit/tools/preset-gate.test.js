@@ -25,7 +25,7 @@ const { rowValues, deckFor, readRecipe } = require(path.join(ROOT, 'tools', 'pre
 
 const BUCKETS = ['anchor', 'statement', 'inventory', 'comparison', 'progression', 'evidence', 'imagery',
   'chart', 'diagram', 'math', 'code', 'legal', 'connect', 'arrangement'];
-const LOOK_KEYS = ['palette', 'color-mode', 'preset', 'finish', 'backdrop', 'typography', 'chart-finish', 'color-intensity', 'mode',
+const LOOK_KEYS = ['palette', 'color-mode', 'theme', 'finish', 'backdrop', 'typography', 'chart-finish', 'color-intensity', 'mode',
   'spectrum', 'heading-rule', 'eyebrow', 'headline-align', 'card-lift', 'slide-corners', 'class', 'style'];
 
 /** The bucket a `_class` (or `_pane`) component lives in, from where its directory is. */
@@ -78,13 +78,13 @@ test('the corpus front matter carries no look key, so the recipe is the only var
 });
 
 test('own is the recipe, flip inverts the mode, house is indaco light whatever the recipe says', () => {
-  const recipe = { name: 'x', values: { preset: 'editorial', palette: 'cuoio', 'color-mode': 'dark' } };
+  const recipe = { name: 'x', values: { theme: 'editorial', palette: 'cuoio', 'color-mode': 'dark' } };
   assert.deepEqual(rowValues(recipe, 'own'), recipe.values);
   assert.equal(rowValues(recipe, 'flip')['color-mode'], 'light');
   assert.equal(rowValues(recipe, 'flip').palette, 'cuoio');
-  assert.deepEqual(rowValues(recipe, 'house'), { preset: 'editorial', palette: 'indaco', 'color-mode': 'light' });
+  assert.deepEqual(rowValues(recipe, 'house'), { theme: 'editorial', palette: 'indaco', 'color-mode': 'light' });
   // a recipe that names no mode is light, so its flip is dark
-  assert.equal(rowValues({ name: 'y', values: { preset: 'classic' } }, 'flip')['color-mode'], 'dark');
+  assert.equal(rowValues({ name: 'y', values: { theme: 'classic' } }, 'flip')['color-mode'], 'dark');
   // a `-dark` theme with no color-mode is dark by default, so its flip is LIGHT (it used to stay dark)
   assert.equal(rowValues({ name: 'z', values: { palette: 'cuoio-dark' } }, 'flip')['color-mode'], 'light');
   // so is a deck pinned dark the legacy way
@@ -93,9 +93,9 @@ test('own is the recipe, flip inverts the mode, house is indaco light whatever t
 
 test('the recipe lands in the front matter and the slides are untouched', () => {
   const src = fs.readFileSync(CORPUS, 'utf8');
-  const out = deckFor({ preset: 'brand', 'color-mode': 'dark' });
+  const out = deckFor({ theme: 'brand', 'color-mode': 'dark' });
   const fm = out.match(/^---\n([\s\S]*?)\n---\n/)[1];
-  assert.match(fm, /^preset: brand$/m);
+  assert.match(fm, /^theme: brand$/m);
   assert.match(fm, /^color-mode: dark$/m);
   assert.equal(out.slice(out.indexOf('\n---\n', 4)), src.slice(src.indexOf('\n---\n', 4)));
 });
@@ -103,10 +103,10 @@ test('the recipe lands in the front matter and the slides are untouched', () => 
 test('a recipe file reads key: value lines, ignores comments, and survives a BOM, CRLF and quotes', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'preset-gate-'));
   const file = path.join(dir, 'earnings.yml');
-  fs.writeFileSync(file, '\uFEFF# a candidate\r\npreset: editorial\r\nchart-finish: tone   # one ink\r\n\r\npalette: "cuoio"\r\naccent: #0a3\r\n');
+  fs.writeFileSync(file, '\uFEFF# a candidate\r\ntheme: editorial\r\nchart-finish: tone   # one ink\r\n\r\npalette: "cuoio"\r\naccent: #0a3\r\n');
   try {
     // BOM and CRLF folded, quotes dropped, and a `#` value is not mistaken for a comment
-    assert.deepEqual(readRecipe(file), { name: 'earnings', values: { preset: 'editorial', 'chart-finish': 'tone', palette: 'cuoio', accent: '#0a3' } });
+    assert.deepEqual(readRecipe(file), { name: 'earnings', values: { theme: 'editorial', 'chart-finish': 'tone', palette: 'cuoio', accent: '#0a3' } });
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -185,4 +185,15 @@ test('the judge packet names no preset anywhere, keeps the anchors, drops a fail
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test('the jank sweep renders a recipe in its theme\'s palette, or its own palette:', () => {
+  const { jankPalette } = require(path.join(ROOT, 'tools', 'preset-gate.js'));
+  const { withThemeTable, DECK_THEMES } = require(path.join(ROOT, 'lib', 'core', 'front-matter-key.js'));
+  withThemeTable({ ...DECK_THEMES, probe: { label: 'Probe', desc: '', values: { palette: 'atelier' } } }, () => {
+    assert.equal(jankPalette({ theme: 'probe' }), 'atelier', 'the theme recipe\'s palette');
+    assert.equal(jankPalette({ theme: 'probe', palette: 'laguna' }), 'laguna', 'its own palette: wins');
+  });
+  assert.equal(jankPalette({ theme: 'editorial' }), 'cuoio');
+  assert.equal(jankPalette({}), null);
 });

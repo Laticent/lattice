@@ -191,7 +191,7 @@ describe('Studio — Foundry Theme Studio depth', () => {
 		// grouped theme dropdown under "Your themes"…
 		await user.click(screen.getByRole('button', { name: 'Back to Compose' }));
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
-		await user.click(await within(await findRegion(REGION.settings)).findByRole('combobox', { name: 'Choose deck theme' }));
+		await user.click(await within(await findRegion(REGION.settings)).findByRole('combobox', { name: 'Choose deck palette' }));
 		// …and selecting it threads the saved theme into the live deck preview.
 		await user.click(await within(await findPopup('listbox')).findByRole('option', { name: 'Ocean' }));
 		const preview = document.querySelector('[data-label="Live deck preview"]') as HTMLElement;
@@ -478,6 +478,31 @@ describe('Studio — Foundry Theme Studio depth', () => {
 		});
 	});
 
+	// Each shipped theme names the house-default palette (front-matter-key.js `THEME_PALETTE`), which ranks below the site's
+	// palette in the Studio: `theme: editorial` alone renders as a deck with no palette does. The exports read the same
+	// resolution with no session (`ownPreview`, `resolvePreview(null, …)`), so they follow the site too.
+	it('a deck with theme: and no palette: follows the site palette, as a deck with neither does', async () => {
+		const overrideFor = async (src: string) => {
+			localStorage.setItem('lattice-studio-deck-index', JSON.stringify([{ id: 'probe', title: 'Probe', builtin: false }]));
+			localStorage.setItem('lattice-studio-src-probe', JSON.stringify(src));
+			const view = render(<StudioShell options={options} />);
+			const preview = await waitFor(() => {
+				const el = document.querySelector('[data-label="Live deck preview"]') as HTMLElement | null;
+				if (!el) throw new Error('no live preview yet');
+				return el;
+			});
+			const v = { palette: preview.getAttribute('data-palette-override'), extra: preview.getAttribute('data-extra-theme') };
+			view.unmount();
+			return v;
+		};
+		const plain = await overrideFor('---\nheader: "Q3"\n---\n\n# Q3\n');
+		const themed = await overrideFor('---\nheader: "Q3"\ntheme: editorial\n---\n\n# Q3\n');
+		expect(themed.palette).not.toBe('cuoio');
+		expect(themed).toEqual(plain);
+		// Control: the deck's own palette: pins it.
+		expect((await overrideFor('---\ntheme: editorial\npalette: cuoio\n---\n\n# Q3\n')).palette).toBe('cuoio');
+	});
+
 	it('removes a saved theme and reverts the deck to a built-in palette', async () => {
 		const user = userEvent.setup();
 		render(<StudioShell options={options} />);
@@ -491,7 +516,7 @@ describe('Studio — Foundry Theme Studio depth', () => {
 		await user.click(screen.getByRole('button', { name: 'Back to Compose' }));
 		await user.click(screen.getByRole('button', { name: 'Deck scope' }));
 		// Select it via the grouped dropdown, then delete it from the "Manage saved" list.
-		await user.click(await within(await findRegion(REGION.settings)).findByRole('combobox', { name: 'Choose deck theme' }));
+		await user.click(await within(await findRegion(REGION.settings)).findByRole('combobox', { name: 'Choose deck palette' }));
 		await user.click(await within(await findPopup('listbox')).findByRole('option', { name: 'Ocean' }));
 		await user.click(await within(await findRegion(REGION.settings)).findByRole('button', { name: 'Delete Ocean' }));
 		// The entry is dropped and the deck falls back to a built-in palette.

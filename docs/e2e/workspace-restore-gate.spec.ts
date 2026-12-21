@@ -26,9 +26,9 @@ const BEACON = 'beacon.lattice-e2e.invalid';
 async function hostileBackup(): Promise<Buffer> {
 	const lib = new JSZip();
 	const theme = (name: string, extra: string) => `/* @theme ${name} */\n@import 'lattice';\n:root { --accent: #2f6feb; }\n${extra}`;
-	lib.file('probe-clean-theme/probe-clean-theme.manifest.json', JSON.stringify({ name: 'probe-clean-theme', type: 'theme', format: 1, label: 'Probe clean theme' }));
+	lib.file('probe-clean-theme/probe-clean-theme.manifest.json', JSON.stringify({ name: 'probe-clean-theme', type: 'palette', format: 1, label: 'Probe clean theme' }));
 	lib.file('probe-clean-theme/probe-clean-theme.css', theme('probe-clean-theme', ''));
-	lib.file('probe-beacon-theme/probe-beacon-theme.manifest.json', JSON.stringify({ name: 'probe-beacon-theme', type: 'theme', format: 1, label: 'Probe beacon theme' }));
+	lib.file('probe-beacon-theme/probe-beacon-theme.manifest.json', JSON.stringify({ name: 'probe-beacon-theme', type: 'palette', format: 1, label: 'Probe beacon theme' }));
 	lib.file('probe-beacon-theme/probe-beacon-theme.css', theme('probe-beacon-theme', `:root { --leak: url(https://${BEACON}/theme.png); }`));
 	lib.file('probe-clean/probe-clean.manifest.json', JSON.stringify({ name: 'probe-clean', type: 'component', format: 1 }));
 	lib.file('probe-clean/probe-clean.styles.css', 'section.probe-clean { display: grid; }');

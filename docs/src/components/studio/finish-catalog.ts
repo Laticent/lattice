@@ -7,15 +7,15 @@
 // step with FINISH_REGISTER — every `name` here is a registered finish.
 //
 // A finish is authored deck-wide via the `finish:` front-matter register (no new
-// key) or per-slide via `_class: finish finish-<name>`. Preset swatches use
+// key) or per-slide via `_class: finish finish-<name>`. Built-in finish swatches use
 // var(--accent) so the chip recolors with the site theme, exactly like the real
 // finish does.
 
-// A DEFAULT import: the presets module is CommonJS, and the docs dev server only interops
+// A DEFAULT import: the built-in finishes module is CommonJS, and the docs dev server only interops
 // a default import off a CommonJS leaf (docs/src/plugins/vite-cjs-lib-dev.mjs).
-import finishPresets from '../../../../lib/finishes/presets.generated.js';
+import builtinFinishes from '../../../../lib/finishes/builtin-finishes.generated.js';
 
-const { FINISH_PRESETS } = finishPresets;
+const { BUILTIN_FINISHES } = builtinFinishes;
 
 export type FinishNature = 'parametric' | 'typographic';
 export type FinishZone = 'field' | 'none';
@@ -34,8 +34,8 @@ export type FinishEntry = {
 };
 
 // The shipped finishes come from their PACKAGES (lib/finishes/<name>/<name>.manifest.json:
-// label, blurb, picker swatch), through the generated presets module. This file used to
-// hand-keep a second copy of every preset's label and swatch, one of four places a new
+// label, blurb, picker swatch), through the generated built-in finishes module. This file used to
+// hand-keep a second copy of every built-in finish's label and swatch, one of four places a new
 // finish had to be typed in (engineering/decisions/2026-09-23-portable-packages.md §3.6).
 export const FINISHES: FinishEntry[] = [
 	{
@@ -43,7 +43,7 @@ export const FINISHES: FinishEntry[] = [
 		blurb: 'No backdrop — just the content over the theme canvas.',
 		swatch: { background: 'var(--bg)' },
 	},
-	...FINISH_PRESETS.map((p): FinishEntry => ({
+	...BUILTIN_FINISHES.map((p): FinishEntry => ({
 		name: p.name,
 		label: p.label,
 		blurb: p.blurb,

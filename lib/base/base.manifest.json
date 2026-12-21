@@ -94,7 +94,7 @@
     { "key": "size", "groups": [], "why": "Sets the canvas box; the engine reads it, no class word." },
     { "key": "split", "groups": [], "why": "Tells a `divider` how to split; the divider reads it, no class word on other slides." },
     { "key": "glossary", "groups": [], "why": "Lists terms the glossary layout reads; no class word." },
-    { "key": "preset", "groups": [], "why": "Expands to the registers it bundles; it has no words of its own." },
+    { "key": "theme", "groups": [], "why": "Expands to the registers it bundles; it has no words of its own." },
     { "key": "color-mode", "groups": [], "why": "Stamps the engine's `color-*` classes, which an author never types; a slide uses `dark` or `light` (mood)." },
     { "key": "finish", "groups": [], "why": "Stamps `finish finish-<name>`, an open vocabulary: a saved finish is any name." },
     { "key": "image-card", "groups": [], "why": "Stamps the image card's classes, which the image-card register owns (lib/core/resolve-image-card.js)." },

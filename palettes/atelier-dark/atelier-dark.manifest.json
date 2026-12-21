@@ -1,7 +1,7 @@
 {
   "$schema": "../theme.schema.json",
   "name": "atelier-dark",
-  "type": "theme",
+  "type": "palette",
   "format": 1,
   "role": "variant-dark",
   "extends": "atelier",

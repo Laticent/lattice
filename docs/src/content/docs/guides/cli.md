@@ -120,7 +120,7 @@ npx lattice deck.md -o deck.pdf -p cuoio
 To see every palette you can name:
 
 ```sh
-npx lattice packages list --type theme
+npx lattice packages list --type palette
 ```
 
 A palette on the command line beats the `LATTICE_PALETTE` environment variable,
@@ -561,7 +561,7 @@ npx lattice deck.md deck.pdf
 
 ### Install a theme or component made in the Studio
 
-Themes, components, finishes and motion made in the Studio are **packages**.
+Palettes, components, finishes and motion made in the Studio are **packages**.
 Install one once, and any deck can name it:
 
 ```sh
@@ -577,13 +577,13 @@ type and name:
 
 ```sh
 npx lattice packages add brand.zip --replace
-npx lattice packages remove theme/brand
+npx lattice packages remove palette/brand
 ```
 
 To share a package, export it to a zip. This works for shipped packages too:
 
 ```sh
-npx lattice packages export theme/brand -o brand.zip
+npx lattice packages export palette/brand -o brand.zip
 ```
 
 Lattice ships a small motion library: `npx lattice packages list --type motion`
@@ -772,7 +772,7 @@ check.
 
 | What you see | What to do |
 |---|---|
-| `error: palette not found: brand` | Check the spelling against `npx lattice packages list --type theme`, or install the theme with `packages add` |
+| `error: palette not found: brand` | Check the spelling against `npx lattice packages list --type palette`, or install the theme with `packages add` |
 | `error: unsupported output extension` | Use `.pdf`, `.pptx`, `.odp`, `.png`, `.zip` or `.html`. For JPEG or WebP, use a `.zip` with `--image-format` |
 | `error: unknown option` | Check the flag in the [CLI reference](/reference/cli/). Flags that take a value accept `--flag value` and `--flag=value` |
 | The render says it cannot find a browser | Set `CHROME_PATH` to a Chrome or Chromium on your machine |

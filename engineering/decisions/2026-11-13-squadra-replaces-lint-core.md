@@ -511,7 +511,7 @@ warning, the same on a fresh dev server of main `af00ca3`.
   `withoutBlockScalarBodies`). Step 4 moves each rule onto `fm-key`, and step 6 deletes lint-core; converting them first
   is throwaway work, and the reference diff compares against `main`'s lint-core either way.
 - **Fences that disagree with the engine at the door**: they accept a BOM or `---   ` as the OPENER, which the engine
-  renders as a slide. About 15 files in lib/ (some on the render path: `resolve-preset`, `resolve-pace`,
+  renders as a slide. About 15 files in lib/ (some on the render path: `resolve-theme`, `resolve-pace`,
   `settings-block-fold`, `deck-front-matter`; the Marp export), and about 30 in docs/src and tools/. Each move is a
   behavior change of its own. followups.d/3042-p3-front-matter-fence-copies.md lists them.
 

@@ -34,7 +34,7 @@ model, see `design/concepts.md`.
 
 | Register | What it selects | Default |
 |---|---|---|
-| [`preset:`](#the-preset-front-matter-register-a-named-look) | A named look that sets the backdrop, alignment and accent registers below at once | `classic` |
+| [`theme:`](#the-theme-front-matter-register-a-named-look) | A named look that sets the backdrop, alignment and accent registers below at once | `classic` |
 | [`drawing:`](#the-drawing-front-matter-register-rendering-mode) | The deck's rendering hand — clean, sketch, sketch-headings | `clean` |
 | [`finish:`](#the-finish-front-matter-register-backdrop) | The palette-blind backdrop layer painted behind content | `none` |
 | [`backdrop:`](#restraining-a-finish--backdrop) | Dims or masks whatever finish is applied, deck-wide or per slide | *(none)* |
@@ -78,60 +78,60 @@ settings have a **Plugins** tab that shows what is on for this deck and why, and
 Not a per-slide register — it has no `class=` form. Contract:
 `engineering/decisions/2026-09-27-plugin-system.md` §9 decision 9.
 
-## The `preset:` front-matter register (a named look)
+## The `theme:` front-matter register (a named look)
 
-`preset:` is **one word that sets up to twelve registers**, and may recommend five more (below): the backdrop (`finish:`), headline
+`theme:` is **one word that sets up to twelve registers**, and may recommend five more (below): the backdrop (`finish:`), headline
 alignment, the brand bar and its placement, the card rail and its placement, structural trim,
 the heading rule, the eyebrow, card lift, corners and the type set (`typography:`). Each of those still works on its own —
-**an explicit key always wins over the preset** — so a preset is a starting point and the keys
+**an explicit key always wins over the theme** — so a theme is a starting point and the keys
 are its overrides.
 
-| `preset:` value | Sets | Look |
+| `theme:` value | Sets | Look |
 |---|---|---|
 | `classic` | *(nothing — every register at its default)* | The house default, named. **The default** (omit the key). |
 | `editorial` | `finish: ledger` · `headline-align: left` · `heading-rule: short` · `eyebrow: stroke` · `trim-spectrum: mono` · `card-lift: on` · `typography: editorial` | Left-aligned, a ruled backdrop with a rail down the left edge, a short rule, lifted cards, Newsreader over Inter. |
 | `brand` | `finish: strata` · `headline-align: center` · `spectrum: solid` · `card-spectrum: solid` · `trim-spectrum: solid` · `heading-rule: accent` · `eyebrow: dot` · `card-lift: on` · `typography: condensed` | Centered, the accent everywhere, corner marks, Barlow Condensed over Inter — set the theme accent to a client's color to white-label. |
 | `minimal` | `headline-align: left` · `spectrum: off` · `heading-rule: none` · `slide-corners: rounded` | Left-aligned, no bar, no rule, rounded corners. Classic type until its own Inter-only set ships. |
 
-Each preset differs on **every** slide, the title slide included. That is why alignment and
-the backdrop are in the family: a title slide shows no bar and no heading rule, so a preset
+Each theme differs on **every** slide, the title slide included. That is why alignment and
+the backdrop are in the family: a title slide shows no bar and no heading rule, so a theme
 built from those alone left four identical title slides.
 
 ```yaml
 ---
 palette: indaco
-preset: editorial
+theme: editorial
 heading-rule: none          # everything from Editorial except the heading rule
 ---
 ```
 
-A preset resolves in the front-matter reader every render path shares (`frontMatterValue` in
+A theme resolves in the front-matter reader every render path shares (`frontMatterValue` in
 `lib/core/front-matter-key.js`): when a key in the family is absent — or written empty — the
-reader answers with the preset's value, and `preset:` itself is read top-level only. So
-`preset: editorial` renders exactly as if the deck had written its seven keys, per-slide
+reader answers with the theme's value, and `theme:` itself is read top-level only. So
+`theme: editorial` renders exactly as if the deck had written its seven keys, per-slide
 `class=` overrides work unchanged (`no-finish` keeps a slide clean), and the CLI, the export
 and the Studio agree by construction.
 
-**A preset may also recommend** `palette:` (the palette), `color-mode:`, `drawing:` (the rendering
-hand), `chart-finish:`, `color-intensity:` and `backdrop:`. None of the four shipped presets does yet; the presets that
-use them arrive with the deck-preset work
-(`engineering/decisions/2026-11-20-deck-preset-study.md`). A recommendation is weaker than
-anything the author writes: the deck's own key wins, a `-dark` theme keeps its color mode, and the Studio never removes your `palette:` or
-`color-mode:` when you pick a preset or press Reset. In the Studio and the Playground, **Auto**
-follows the preset's recommendation and says so (`Auto — Cuoio (preset)`); pick another value to
+**A theme may also recommend** `palette:` (the palette), `color-mode:`, `drawing:` (the rendering
+hand), `chart-finish:`, `color-intensity:` and `backdrop:`. Each of the four shipped themes names `palette: cuoio`, the
+house default, so a deck renders in the same palette with or without its theme; the other recommendations arrive with the
+deck-theme work (`engineering/decisions/2026-11-20-deck-preset-study.md`). A recommendation is weaker than
+anything the author writes: the deck's own key wins, a `-dark` palette keeps its color mode, and the Studio never removes your `palette:` or
+`color-mode:` when you pick a theme or press Reset. In the Studio and the Playground, **Auto**
+follows the theme's recommendation and says so (`Auto — Cuoio (theme)`); pick another value to
 override it. Export to Marp writes a recommended
 palette into the bundle as Marp's `theme:` line, because Marp picks its theme from that key (the bridge renamed `palette:` → `theme:`).
 
-**A preset may carry internal tokens.** A preset can set design tokens no author key exposes
+**A theme may carry internal tokens.** A theme can set design tokens no author key exposes
 (a rule weight, a rail weight) through a `tokens` map in its table entry. A deck on such a
-preset gets a `preset-<name>` class on every slide, and the build generates the matching
-`section.preset-<name>` rule. A preset with no tokens adds no class and no CSS, which is true
+theme gets a `theme-<name>` class on every slide, and the build generates the matching
+`section.theme-<name>` rule. A theme with no tokens adds no class and no CSS, which is true
 of all four today. The class is the engine's to stamp; don't write it in `class=`.
 
-A preset leaves alone `claim:`, `align:`, `stamp-shape:` / `status-shape:` and every content key. An unknown
-name is flagged by the linter (`unknown-preset`) and resolves to no preset. The Studio previews
+A theme leaves alone `claim:`, `align:`, `stamp-shape:` / `status-shape:` and every content key. An unknown
+name is flagged by the linter (`unknown-theme`) and resolves to no theme. The Studio previews
 the four live on one sample slide, in the deck's theme and color mode, at the top of the deck
-panel, with a count of the keys that differ from the chosen preset and a Reset. See
+panel, with a count of the keys that differ from the chosen theme and a Reset. See
 `engineering/decisions/2026-09-26-deck-presets-and-settings-tiers.md`.
 
 ## The `drawing:` front-matter register (rendering mode)
@@ -292,10 +292,10 @@ stack painted *behind* content. It composes with `drawing:` and `palette:`
 | `savile` | `finish finish-savile` | A tailored vertical **pinstripe** (a new texture type; tune the pitch via scale) + a movable, author-set monogram mark. Editorial. |
 | `gallery` | `finish finish-gallery` | A museum inset keyline **frame** (a new edge type — four crisp accent strips, no soft shadow) + a spotlight + a movable, author-set numeral. |
 
-The nine `finish-*` presets are the **`field` zone** of the Finish family — a
+The nine `finish-*` built-in finishes are the **`field` zone** of the Finish family — a
 z-index STACK of palette-blind, export-safe gradient layers painted behind
 content (`lib/base/base.finish.css`). The base `finish` class carries the layer
-compositor (`--fin-wash`/`--fin-texture`/`--fin-mark`/`--fin-edge`); each preset
+compositor (`--fin-wash`/`--fin-texture`/`--fin-mark`/`--fin-edge`); each built-in finish
 sets those per-role props, so a future right-panel designer can drive any single
 layer. Take one slide out of a deck-wide finish with `<!-- @meta{class=no-finish} -->`; a per-slide `finish-<name>`
 **overrides** the deck finish rather than stacking on it.
@@ -312,7 +312,7 @@ the page as `data-split-mods` like any other authored modifier. The list lives i
 re-injects the `.backdrop` wrapper on the pages it builds, so a cover really paints its
 finish (#2305).
 
-**On an accent-field cover the finish draws in the cover's own ink.** Every preset
+**On an accent-field cover the finish draws in the cover's own ink.** Every built-in finish
 draws in `var(--field-accent)`, which defaults to `var(--accent)`. The six split covers
 paint `var(--accent)` as their field, so the accent would vanish there. Those covers
 set `--field-accent: var(--on-accent)`, and a `cat-N` tinted cover sets
@@ -323,7 +323,7 @@ keep its whole run clean.
 
 **Glyph-marks (the ghost monogram / numeral) are author-personalized and never
 appear by default.** A finish's `mark` layer carries the layer *type* (so the
-preset and the Studio designer still offer a monogram/numeral), but its rendered
+built-in finish and the Studio designer still offer a monogram/numeral), but its rendered
 text (`--fin-mark-text`) is **empty** out of the box — a deck-wide `finish:`
 register paints **no glyph at all**, on any slide. (This is deliberate: a baked
 placeholder like a literal "03" or "L" would otherwise paint the same wrong mark
@@ -332,7 +332,7 @@ in the Studio designer's *Initials*/*Number* field, or in deck source by setting
 the CSS slot on the slide's finish class, e.g. a per-deck/per-slide
 `<style>section.finish-meridian { --fin-mark-text: "Q3"; }</style>`. The other
 mark types (margin bar, registration tick) are pure geometry and render as part
-of their preset; only the *glyph* marks wait for an author value. See the
+of their built-in finish; only the *glyph* marks wait for an author value. See the
 `examples/finish-backdrops.md` demo (its meridian/savile/gallery slides opt in
 with explicit glyphs to showcase the movable mark).
 
@@ -396,7 +396,7 @@ its *export* (flatter) finish on screen. The Studio's Finish faculty has an
 **Export-preview** toggle that adds it to the live specimen on purpose, so a
 designer can see the baked look; that is the only legitimate authoring use, and
 it is transient (UI state, never written to the deck). The other reserved finish
-words are the five preset slugs (`atrium`/`meridian`/`strata`/`halo`/`ledger`),
+words are the five built-in finish slugs (`atrium`/`meridian`/`strata`/`halo`/`ledger`),
 `no-finish` (the per-slide opt-out), and `finish-preview` (the
 faculty specimen) — a *saved* custom finish whose name collides with any of these
 is namespaced (`atrium` → `atrium-custom`) so it can never shadow a built-in.
@@ -544,7 +544,7 @@ touches the structural accents, so a stripe-off deck keeps its table rails and `
 |---|---|---|
 | `regular` | *(none)*; per slide `spectrum-regular` | `0.3125cqi` of the slide, 4px at 1280px. **The default**. |
 | `hairline` | `spectrum-hairline` | One pixel. |
-| `thick` | `spectrum-thick` | `1.5cqi`, 19px at 1280px: the heavy edge a preset can carry. |
+| `thick` | `spectrum-thick` | `1.5cqi`, 19px at 1280px: the heavy edge a theme can carry. |
 
 **Back to the default on one slide — the restore classes.** A deck value writes no class when it is the
 default, so the default needs a class of its own for one slide to ask for it inside a deck that set
@@ -595,7 +595,7 @@ rainbow (`card-spectrum: top thick`), since a placed stripe that stayed off woul
 | Edge | `left`, `top`, `right`, `bottom` | `card-spectrum-left` (restore), `card-spectrum-top`, `card-spectrum-right`, `card-spectrum-bottom` |
 | Weight | `regular`, `hairline`, `thick` | `card-spectrum-regular` (restore), `card-spectrum-hairline`, `card-spectrum-thick` |
 
-`regular` is `0.35cqi` of the slide, `hairline` `0.12cqi`, `thick` `0.78cqi` (10px at 1280px). A preset's
+`regular` is `0.35cqi` of the slide, `hairline` `0.12cqi`, `thick` `0.78cqi` (10px at 1280px). A theme's
 internal `--rail-w` hook still wins over all three. Kept opt-in on purpose: a stripe on *every* card by
 default would be the ransom-note look — turn it on where it earns its place.
 
@@ -652,8 +652,8 @@ split-panel kicker rule honors `none` / `accent` (drop or recolor it); `short` /
 masthead-scoped. On a slide with no heading underline, `heading-rule:` is a graceful no-op.
 
 `heading-rule:` picks the rule's *shape*; its **weight, line style and ink** are three tokens —
-`--rule-w`, `--rule-style`, `--rule-mark` — that a preset sets and no register exposes. Unset,
-they are today's `1px solid var(--border)`. See "Preset hooks" in
+`--rule-w`, `--rule-style`, `--rule-mark` — that a theme sets and no register exposes. Unset,
+they are today's `1px solid var(--border)`. See "Theme hooks" in
 [`base.docs.md`](base.docs.md).
 
 ## The `inline-code:` front-matter register (pills and marks)
@@ -929,7 +929,7 @@ typography: editorial
 ---
 ```
 
-A preset carries a set — `editorial` → `editorial`, `brand` → `condensed` — and an explicit
+A theme carries a set — `editorial` → `editorial`, `brand` → `condensed` — and an explicit
 `typography:` wins. `drawing: sketch` owns its own hand type and wins over any set. The faces ship
 in `dist/fonts/` like every engine face: a browser fetches a set's faces only when a slide draws them, and an
 export inlines only the faces of the sets the deck names (`lattice.js` filters by the deck),
@@ -1454,7 +1454,7 @@ components, so a slide can also name it in its record (`@meta{title, class=cover
 | `column` | `cover-column` | An accent column at the right edge, the heading set left. The column runs between the header and footer bands, so it never sits under the footer or a top-right logo, and a long heading wraps short of it |
 | `label` | `cover-label` | A gallery wall label: the heading at the slide-title size (`--fs-h2`), low on the left under a hairline, with the subtitle at the reading size |
 | `stage` | `cover-stage` | The heading at the display size (`--fs-hero`), centered |
-| `frame` | `cover-frame` | The heading boxed in a keyline. The keyline follows the `--rule-w` and `--rule-style` preset hooks |
+| `frame` | `cover-frame` | The heading boxed in a keyline. The keyline follows the `--rule-w` and `--rule-style` theme hooks |
 | `poster` | `cover-poster` | The heading at the display size, heavy and tight, set left |
 
 **Every composition works on both surfaces.** Rules, boxes and the column are drawn in the
@@ -1472,9 +1472,9 @@ band is a keep-out: a heading long enough to reach it is reported as overflow (t
 overflow line, the Studio ring), never drawn into the footer. Shorten it, or add `cover-centered` to
 that slide.
 
-The register is `lib/core/resolve-cover-layout.js`. It has no Studio control on purpose: presets set it
-(deck-preset study, decision D10), and the Studio's Basic tier gains no new controls for the
-ingredients presets use.
+The register is `lib/core/resolve-cover-layout.js`. It has no Studio control on purpose: themes set it
+(deck-theme study, decision D10), and the Studio's Basic tier gains no new controls for the
+ingredients themes use.
 
 ## The `spark:` front-matter register (inline sparks)
 
@@ -1553,7 +1553,7 @@ slide.
 | `rounded` | `slide-corners-rounded` | The slide rounds, at the theme's radius. |
 
 `slide-corners:` shapes the slide, never its cards. A card's corner is the separate `--radius-card`
-token (unset: `--radius-md`), which a preset sets; see "Preset hooks" in
+token (unset: `--radius-md`), which a theme sets; see "Theme hooks" in
 [`base.docs.md`](base.docs.md).
 
 Per slide, `<!-- @meta{class=slide-corners-rounded} -->` rounds one slide in a square deck and

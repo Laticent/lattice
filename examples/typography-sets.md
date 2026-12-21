@@ -34,7 +34,7 @@ footer: "Four curated sets, one front-matter word"
 ## Newsreader over Inter
 
 - Each face carries its own size factor, so the x-height a reader sees holds wherever Inter or Newsreader is drawn
-- `preset: editorial` carries this set; an explicit `typography:` still wins
+- `theme: editorial` carries this set; an explicit `typography:` still wins
 - Newsreader has tabular figures, so it also sets the chart's data labels
 
 ---

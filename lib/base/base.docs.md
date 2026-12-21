@@ -1305,11 +1305,11 @@ a checker pass caught — the list above is derived from the class names in
 to a register's default and so have no CSS to be derived from. They are added by hand; what
 they do is under "Back to the default on one slide" in `base.registers.docs.md`.
 
-### Preset hooks — `--rule-w` · `--rule-style` · `--rule-mark` · `--rail-w` · `--radius-card`
+### Theme hooks — `--rule-w` · `--rule-style` · `--rule-mark` · `--rail-w` · `--radius-card`
 
 Five tokens that change a deck's weight without a new register. **Unset, they change nothing:**
 every consumer reads its hook with today's value as the fallback, so no existing deck moves.
-Presets set them internally; they are not public settings (deck-preset study, decision D10). An
+Themes set them internally; they are not public settings (deck-preset study, decision D10). An
 author who wants one today writes it in a deck `style:` block, on `section`:
 
 ```yaml

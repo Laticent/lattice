@@ -1,5 +1,5 @@
 // The Finish generator, typed for the Studio. The implementation is lib/finishes/finish-generate.js,
-// the ONE generator the build also runs over every shipped recipe to write the preset rules in
+// the ONE generator the build also runs over every shipped recipe to write the built-in finish rules in
 // lib/base/base.finish.css (engineering/decisions/2026-09-23-portable-packages.md §3.6). The
 // right-panel designer tunes a recipe; that module disposes it into CSS, the same
 // model-proposes / code-disposes split the Theme and Component studios use.
@@ -10,12 +10,12 @@
 // canvas). No mask-image, no url(), no hex, no margin; only clamped numbers and a sanitized glyph
 // reach the CSS, so a crafted recipe can't close the selector (HARD RULE #22).
 
+import builtinFinishes from '../../../../lib/finishes/builtin-finishes.generated.js';
 // DEFAULT imports: both modules are CommonJS leaves, and the docs dev server only interops a
 // default import off one (docs/src/plugins/vite-cjs-lib-dev.mjs).
 import generator from '../../../../lib/finishes/finish-generate.js';
-import finishPresets from '../../../../lib/finishes/presets.generated.js';
 
-const { FINISH_PRESETS } = finishPresets;
+const { BUILTIN_FINISHES } = builtinFinishes;
 
 export type WashType = 'none' | 'corner-glow' | 'duotone' | 'spotlight' | 'bands' | 'mesh';
 export type TextureType = 'none' | 'grid' | 'dots' | 'hatch' | 'contour' | 'rings' | 'ruled' | 'pinstripe' | 'lattice';
@@ -34,14 +34,14 @@ export const PLACEMENTS = generator.PLACEMENTS as readonly Placement[];
 // mix percentage, kept low so text on the canvas keeps AA without a scrim.
 //
 // TRANSFORM AXES (the joystick, drag-on-canvas and numeric controls write these). All optional,
-// so every preset and AI literal stays valid; coerceRecipe fills them from the coarse fields.
+// so every built-in finish and AI literal stays valid; coerceRecipe fills them from the coarse fields.
 //   • mark.x / mark.y  the glyph CENTER as % of the slide; absent → from `placement`.
 //   • mark.scale       glyph size as % of the base ghost size (100 = default).
 //   • mark.angle       glyph rotation in degrees.
 //   • wash.x / wash.y  the hotspot of a single-source wash (corner-glow, spotlight).
 //   • wash.spread      the hotspot reach as % of its default radius.
 //
-// DETAILS a shipped preset needs and the generator writes exactly (portable-packages §10):
+// DETAILS a built-in finish needs and the generator writes exactly (portable-packages §10):
 //   • mark `rule`       a thin margin rule (atrium's 0.47cqi), beside the bold `bar`.
 //   • wash.hairline     a solid accent strip across the top edge that bleeds out (strata's).
 //   • mark.anchor       "corner" seats a glyph in its placement's corner by alignment, `inset`
@@ -73,11 +73,11 @@ export const SPOT_RADIUS = generator.SPOT_RADIUS as Range;
 
 export const DEFAULT_RECIPE = generator.DEFAULT_RECIPE as FinishRecipe;
 
-// The shipped presets' recipes, read from their PACKAGES (lib/finishes/<name>/<name>.recipe.json)
-// through the generated presets module. The build generates each preset's engine CSS from the
+// The built-in finishes' recipes, read from their PACKAGES (lib/finishes/<name>/<name>.recipe.json)
+// through the generated built-in finishes module. The build generates each built-in finish's engine CSS from the
 // same file, so "Start from preset" reproduces the shipped finish. `finish-generate.test.ts` pins
 // every recipe as a fixed point of `coerceRecipe`.
-export const PRESET_RECIPES: Record<string, FinishRecipe> = Object.fromEntries(FINISH_PRESETS.map((p) => [p.name, p.recipe as FinishRecipe]));
+export const BUILTIN_FINISH_RECIPES: Record<string, FinishRecipe> = Object.fromEntries(BUILTIN_FINISHES.map((p) => [p.name, p.recipe as FinishRecipe]));
 
 /** The author's glyph, safe inside `content:"…"`: quotes, backslashes and tags dropped, ≤3 chars. */
 export const sanitizeGlyph = generator.sanitizeGlyph as (input: unknown) => string;

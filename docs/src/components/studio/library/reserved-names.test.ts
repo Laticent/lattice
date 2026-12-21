@@ -1,18 +1,21 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { RESERVED_COMPONENT_NAMES, RESERVED_THEME_NAMES, renameComponentSelectors, unreservedName } from './reserved-names';
+import { RESERVED_COMPONENT_NAMES, RESERVED_PALETTE_NAMES, renameComponentSelectors, unreservedName } from './reserved-names';
 import { findNameClash } from './save-guard.js';
 
 describe('reserved-names — the shipped sets', () => {
-	it('reserves every shipped theme, its -dark companion and the base theme', () => {
-		for (const n of ['indaco', 'indaco-dark', 'a11y-base', 'lattice']) expect(RESERVED_THEME_NAMES.has(n), n).toBe(true);
+	it('reserves every shipped palette, its -dark companion and the base theme', () => {
+		for (const n of ['indaco', 'indaco-dark', 'a11y-base', 'lattice']) expect(RESERVED_PALETTE_NAMES.has(n), n).toBe(true);
 	});
 	it('reserves the shipped components', () => {
 		for (const n of ['kpi', 'content', 'verdict-grid']) expect(RESERVED_COMPONENT_NAMES.has(n), n).toBe(true);
 	});
 	it('renames only a reserved name', () => {
-		expect(unreservedName(RESERVED_THEME_NAMES, 'indaco')).toBe('indaco-custom');
-		expect(unreservedName(RESERVED_THEME_NAMES, 'brand')).toBe('brand');
+		expect(unreservedName(RESERVED_PALETTE_NAMES, 'indaco')).toBe('indaco-custom');
+		expect(unreservedName(RESERVED_PALETTE_NAMES, 'house')).toBe('house');
+	});
+	it('reserves the four theme names: a palette called `brand` would read as the look', () => {
+		for (const n of ['classic', 'editorial', 'brand', 'minimal']) expect(unreservedName(RESERVED_PALETTE_NAMES, n), n).toBe(`${n}-custom`);
 	});
 });
 
@@ -22,7 +25,7 @@ describe('reserved-names — the shipped sets', () => {
 describe('reserved-names — the duplicate guard sees the name the store will use', () => {
 	const saved = [{ id: 'theme:1', name: 'indaco-custom' }];
 	it('finds the earlier `-custom` record when the author types the shipped name again', () => {
-		expect(findNameClash(saved, unreservedName(RESERVED_THEME_NAMES, 'indaco'), null)).toEqual(saved[0]);
+		expect(findNameClash(saved, unreservedName(RESERVED_PALETTE_NAMES, 'indaco'), null)).toEqual(saved[0]);
 	});
 	it('would have missed it on the typed name (the defect)', () => {
 		expect(findNameClash(saved, 'indaco', null)).toBeUndefined();

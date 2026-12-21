@@ -226,8 +226,8 @@ describe('spectrum provenance + override (the stripe on the slide edge)', () => 
 			expect(spectrumProvenance('<!-- @meta{layout=kpi} -->', src)).toMatchObject({ state: 'off', inheritable: false });
 		}
 	});
-	it('a preset\'s word counts as the deck\'s, per axis', () => {
-		const src = deck('preset: brand\nspectrum: left', '<!-- @meta{layout=kpi} -->');
+	it('a theme\'s word counts as the deck\'s, per axis', () => {
+		const src = deck('theme: brand\nspectrum: left', '<!-- @meta{layout=kpi} -->');
 		expect(spectrumProvenance('<!-- @meta{layout=kpi} -->', src)).toMatchObject({ state: 'inherited', value: 'solid' });
 		expect(spectrumEdgeProvenance('<!-- @meta{layout=kpi} -->', src)).toMatchObject({ state: 'inherited', value: 'left' });
 	});
