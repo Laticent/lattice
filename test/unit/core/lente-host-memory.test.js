@@ -11,7 +11,7 @@ import { describe, it } from 'node:test';
 import v8 from 'node:v8';
 import vm from 'node:vm';
 import { createDeckFacts } from '../../../lib/core/deck-facts.mjs';
-import { openDeck } from '../../../lib/core/lente-host.mjs';
+import { deckSourceStats, openDeck } from '../../../lib/core/lente-host.mjs';
 import { frontMatterBlockOf, splitSlideChunks } from '../../../lib/core/slide-boundaries.mjs';
 
 v8.setFlagsFromString('--expose_gc');
@@ -60,5 +60,21 @@ describe('lente-host: a keystroke keeps no old revision alive', () => {
     // the deck they were read from).
     const grown = retainedAfter(120, true);
     assert.ok(grown < 10, `${grown.toFixed(1)} MB more reachable after 120 watched keys: deck facts keep old revisions alive`);
+  });
+
+  it('a key in a phone-photo slide (3 MB of data URI) keeps the fast path: no settings parse, no copy of the slide per key', () => {
+    // The flat-keyed memo has a bound, and a slide over it once lost the one-slide fast path and was parsed on every key
+    // (the #4416 checker: 20 parses in 20 keys). The typed-slide slot carries it instead. Work, counted, never timed (#32).
+    const photo = `data:image/png;base64,${'A'.repeat(3_000_000)}`;
+    const slides = Array.from({ length: 50 }, (_, i) => `<!-- _class: lead -->\n\n# Slide ${i}\n\nsome words here`);
+    slides[25] = `<!-- _class: lead -->\n\n# Photo\n\nsome words here\n\n![](${photo})`;
+    let doc = openDeck(`---\ntheme: x\n---\n\n${slides.join('\n\n---\n\n')}\n`);
+    const at = doc.text.indexOf('some words here', doc.units[25].from) + 4;
+    const parses = deckSourceStats.settingsParses;
+    for (let k = 0; k < 20; k++) {
+      const pos = at + k;
+      doc = doc.type(doc.text.slice(0, pos) + 'x' + doc.text.slice(pos), { from: pos, toA: pos, toB: pos + 1 }).doc;
+    }
+    assert.equal(deckSourceStats.settingsParses - parses, 0, 'a key in the photo slide parsed its settings');
   });
 });
