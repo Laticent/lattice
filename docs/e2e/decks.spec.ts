@@ -1,4 +1,4 @@
-import { appendToEditor, deckEditorText, deckSwitcher, expect, expectNotice, gotoStudio, readStorage, test, waitForStudioPaint } from './studio-fixture';
+import { appendToEditor, deckEditorText, deckSwitcher, expect, expectNotice, gotoStudio, pressNotice, readStorage, test, waitForStudioPaint } from './studio-fixture';
 
 // Deck lifecycle: create and rename decks. The persisted deck index and the
 // switcher title are the oracles, asserted relative to the seeded deck set.
@@ -127,4 +127,27 @@ test('hovering a deck row in the switcher shows its trash in place, and the row 
 	await expect(trash).toBeVisible();
 	expect(await row.boundingBox()).toEqual(rowBefore);
 	expect(await menu.boundingBox()).toEqual(menuBefore);
+});
+
+// A touch screen has no hover, so the trash shows on every deck row there, and a real tap deletes; Undo on the notice brings
+// the deck back, as for a Library photo (owner's pick A, 2026-12-21). Before, the trash appeared only on hover, so a phone or
+// tablet had no way to delete a deck.
+test('on a touch screen every deck row shows its trash, a tap deletes the deck and Undo brings it back @webkit-phone @parity', async ({ page }) => {
+	await gotoStudio(page);
+	expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), 'a touch-screen project').toBe(true);
+	await deckSwitcher(page).click();
+	const row = () => page.getByRole('menuitem').filter({ hasText: 'Q3 Board Review' });
+	await expect(row().first()).toBeVisible();
+	await page.getByRole('button', { name: 'Delete Q3 Board Review' }).tap();
+	expect((await expectNotice(page, /^Deleted/)).message).toBe('Deleted “Q3 Board Review”.');
+	if (await page.getByRole('menu').count()) await page.keyboard.press('Escape');
+	await expect(page.getByRole('menu')).toHaveCount(0);
+	await deckSwitcher(page).click();
+	await expect(page.getByRole('menuitem', { name: 'New deck' })).toBeVisible();
+	await expect(row()).toHaveCount(0);
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('menu')).toHaveCount(0);
+	await pressNotice(page, 'Deleted “Q3 Board Review”.');
+	await deckSwitcher(page).click();
+	await expect(row().first()).toBeVisible();
 });

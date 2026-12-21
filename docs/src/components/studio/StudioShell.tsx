@@ -9109,11 +9109,13 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						{/* The slide count and the trash share ONE grid cell (justify-items-end), and hover or the keyboard's highlight
 						    swaps their `visibility`, never `display`: the cell keeps the size of the larger of the two, so the row
 						    neither widens nor grows when the trash appears. Swapping `display` resized the row and moved the menu
-						    under the pointer (owner, 2026-12-21). */}
-						<span className="ml-auto grid shrink-0 items-center justify-items-end">
-							<span className="col-start-1 row-start-1 font-mono text-[11px] text-muted-foreground group-hover:invisible group-data-[highlighted]:invisible">{d.id === deck.id ? slideCountLabel(deckPageCount(deckIndex)) : <DeckSwitcherMeta id={d.id} />}</span>
+						    under the pointer (owner, 2026-12-21). A touch screen has no hover, so there the two sit side by side and the
+						    trash always shows, with a tap-sized target; one tap deletes and the notice's Undo brings it back, as for a
+						    Library photo (owner's pick A, 2026-12-21). */}
+						<span className="ml-auto grid shrink-0 items-center justify-items-end pointer-coarse:flex pointer-coarse:gap-1">
+							<span className="col-start-1 row-start-1 font-mono text-[11px] text-muted-foreground not-pointer-coarse:group-hover:invisible not-pointer-coarse:group-data-[highlighted]:invisible">{d.id === deck.id ? slideCountLabel(deckPageCount(deckIndex)) : <DeckSwitcherMeta id={d.id} />}</span>
 							{decks.length > 1 && (
-								<button type="button" aria-label={`Delete ${d.title}`} className="invisible col-start-1 row-start-1 rounded p-0.5 text-muted-foreground hover:text-[var(--fail,#b3261e)] group-hover:visible group-data-[highlighted]:visible" onClick={(e) => { e.preventDefault(); e.stopPropagation(); removeDeck(d.id); }}><Trash2 className="size-3.5" /></button>
+								<button type="button" aria-label={`Delete ${d.title}`} className="col-start-1 row-start-1 rounded p-0.5 text-muted-foreground hover:text-[var(--fail,#b3261e)] pointer-coarse:p-1.5 not-pointer-coarse:invisible not-pointer-coarse:group-hover:visible not-pointer-coarse:group-data-[highlighted]:visible" onClick={(e) => { e.preventDefault(); e.stopPropagation(); removeDeck(d.id); }}><Trash2 className="size-3.5" /></button>
 							)}
 						</span>
 					</DropdownMenuItem>

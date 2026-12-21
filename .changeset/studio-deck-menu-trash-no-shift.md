@@ -2,5 +2,6 @@
 "@laticent/lattice": patch
 ---
 
-Studio: hovering a deck in the deck menu no longer makes the menu jump. The trash icon now appears where the slide count
-was, and the row keeps its size, so the deck you are pointing at stays under the pointer.
+Studio: you can now delete a deck from the deck menu on a phone or tablet. Each deck row shows a trash icon there; one tap
+deletes the deck, and Undo on the message brings it back. On a laptop or desktop, hovering a deck no longer makes the menu
+jump: the trash icon appears where the slide count was, and the row keeps its size.
