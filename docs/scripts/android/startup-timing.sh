@@ -34,8 +34,10 @@ emu=$!
 # HEAD: this branch's docs site. BASE: main at this branch's merge base, built in a worktree.
 [ -f docs/dist/.prebuilt ] || (cd docs && npm ci && npm run build:e2e)
 (cd docs && npm ci)
-git fetch --no-tags --depth=200 origin main
-BASE_SHA=$(git merge-base HEAD origin/main)
+# The base is the main commit #4380's latest merge took in (c57e5641^2), pinned: the runner's checkout is shallow, so
+# `git merge-base` against main finds no common ancestor (the first dispatch, run 50702914777, exited on it).
+BASE_SHA=${BASE_SHA:-24d87f1529cf0cb33bdd8f310963b533aa1cc31b}
+git fetch --no-tags --depth=1 origin "$BASE_SHA"
 echo "base: main @ $BASE_SHA; head: $(git rev-parse HEAD)"
 git worktree add -q --detach "$RUNNER_TEMP/base" "$BASE_SHA"
 (cd "$RUNNER_TEMP/base" && npm ci --no-audit --no-fund >/dev/null && npm run build >/dev/null && cd docs && npm ci --no-audit --no-fund >/dev/null && npm run build:e2e >/dev/null)
