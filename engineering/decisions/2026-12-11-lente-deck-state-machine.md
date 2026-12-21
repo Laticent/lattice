@@ -547,7 +547,10 @@ view that keeps the whole deck text alive. Four holders kept such views:
 
 At 1,000 slides that was about 1 MB a key: 1,012 MB live after 1,000 keys. It is now 16 MB, and with a facts watcher it
 stays near 30 MB after 3,000 keys (bounded caches). `test/unit/core/lente-host-memory.test.js` measures the heap after a
-forced collection, and fails on each old holder.
+forced collection, and fails on each old holder. That is Node: the bench, the CLI and any long-running Node host. The
+Studio in Chromium did not show it. Its live heap while typing 600 keys into a 300-slide deck went 75 to 88 MB on `main`
+and 75 to 86 MB with the fix, so the Studio's own path keeps no revision either way. WebKit (the desktop app) was not
+measured.
 
 ## 8. The API, general purpose
 
