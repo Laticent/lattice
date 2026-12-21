@@ -8,9 +8,9 @@ desk: none
 tags: []
 line: fix-undo-restore-hydrate-race
 state: working
-updated: 2026-12-21T14:03:03Z
+updated: 2026-12-21T14:05:47Z
 budget: 1 agent run (Opus)
-goal: root-cause fix for studio-deleted.spec.ts:83 on gecko (hydrate re-lists a deck staged for delete)
+goal: fix the studio-deleted Undo flake at its root
 waits_on: none
 unblocks: none
 ---
@@ -24,10 +24,10 @@ None.
 ## Next steps, in order
 1. **P1 · Green runs, then the card**
    - why: #34 evidence, then the 🚦 card
-   - where: docs/e2e/studio-deleted.spec.ts, docs/src/components/studio/deck-shelf-io.ts
+   - where: deck-shelf-io.ts, studio-deleted.spec.ts
    - done when: CI green, checker graded, card posted
    - evidence: green-all and green-load logs in the PR's Tests section
-   - verify: npx playwright test e2e/studio-deleted.spec.ts --project=gecko
+   - verify: the PR Tests section
 
 ## Gotchas met
 - docs/playwright.config.ts webServer runs build:e2e on every run unless a server is up: stash the fix to run a failing arm on main's code.
