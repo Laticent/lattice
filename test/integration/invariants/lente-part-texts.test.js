@@ -6,9 +6,7 @@
  * test/helpers/engine-section-sources.js: the engine's `bakeSplits` plus the deck model's boundaries, written without
  * Lente. Equal on the corpus means the swap changes no narration a committed deck exports.
  *
- * KNOWN, three shapes where the two differ; no committed deck hits one:
- * - a BOM right after the front matter: the engine renders `\uFEFF---` as text; the oracle keeps that line in the
- *   slide, Lente drops it (followups.d/4433-p3-lente-bom-after-front-matter.md). Same count, so narration stays aligned, but a chart on that slide would narrate from the other text;
+ * KNOWN, two shapes where the two differ; no committed deck hits one:
  * - a hidden slide split on its headings: the oracle's parts carry the `<!-- _hide: true -->` that `bakeSplits` writes;
  *   the CLI drops hidden sections before it narrates;
  * - an empty deck: the oracle gives one empty section, Lente none; neither narrates a chart.
@@ -52,10 +50,12 @@ const SHAPES = {
   'split: headings': '---\nsplit: headings\n---\n\n## A\n\nx\n\n## B\n\ny\n\n---\n\n# C\n',
   'a leading link definition': '---\nx: 1\n---\n\n[a]: /u\n\n---\n\n# A [a]\n',
   'a setext heading': '---\nx: 1\n---\n\nTitle\n---\n\nbody\n',
+  // The engine drops one mark, at the start of the file; after the front matter `\uFEFF---` is text, not a break.
+  'a BOM after the front matter': '---\ntheme: indaco\n---\n\uFEFF---\n\n# Two\n',
+  'a BOM after the front matter, then two slides': '---\nx: 1\n---\n\uFEFF# A\n\n---\n\n# B\n',
 };
 
 const KNOWN = {
-  'a BOM after the front matter': ['---\ntheme: indaco\n---\n\uFEFF---\n\n# Two\n', ['---\n\n# Two'], ['# Two']],
   'a hidden slide split on its headings': [
     '---\nx: 1\n---\n\n<!-- @meta{hide} -->\n\n## A\n\n## B\n\n---\n\n# C\n',
     ['<!-- @meta{hide} -->\n\n## A\n\n\n<!-- _hide: true -->', '## B\n\n\n<!-- _hide: true -->', '# C'],

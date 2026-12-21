@@ -4,87 +4,44 @@
 
 import { type LensRegistry, lensPairs } from '@/lib/lente-host';
 import { slideClassDirectives } from '../../../lib/core/class-directive-scan.mjs';
+import { writtenSlideSpans } from '../../../lib/core/lente-host.mjs';
 import { parsePaneMarker } from '../../../lib/core/meta-door.mjs';
-import { separatorRanges } from '../../../lib/core/slide-boundaries.mjs';
 import { slideTitles } from '../../../lib/core/slide-title.mjs';
 import type { TitleRun } from '../../../lib/core/title-runs.mjs';
 import { slideSourceHidden } from '../../../lib/diagnostics/slice-equivalence-core.mjs';
 
-// WHERE A SLIDE BEGINS — asked once, of the one module that knows.
+// WHERE A SLIDE BEGINS — asked of Lente, the one cutter.
 //
-// This used to scan for `\r?\n-{3,}\r?\n` and mask fenced ranges itself. It found the
-// separators the ENGINE finds only when they were written as a bare `---`: `***`, `___`,
-// `- - -`, `--- ` with a trailing space, `----` and a `---` indented one to three spaces
-// are all thematic breaks to markdown-it and were invisible here, while `Interlude` over
-// `---` is a HEADING to the engine and was counted as a separator here. So the rail, the
-// editor↔preview sync and the supplied page number were all counting a slide list the
-// renderer does not have.
+// This used to cut the body itself, first with a `\r?\n-{3,}\r?\n` scan (blind to `***`, `- - -`, an indented `---`,
+// and fooled by a setext `Interlude` over `---`), then off the kernel's separators. Both slide lists are now Lente's
+// written view (`writtenSlideSpans`, lib/core/lente-host.mjs): the units its adapter cuts for the outline, the pages and
+// the export, so the rail, the lint, the coach and the chat cannot count a slide list the renderer does not have
+// (engineering/decisions/2026-12-21-lente-code-complete-plan.md, PR 3).
 //
-// `lib/core/slide-boundaries.mjs` reproduces the engine's own `hr` set from source text —
-// fences, `$$` math, HTML blocks, blockquotes, lists, tables and setext underlines
-// included — and every locator below reads it, so they cannot disagree with each other or
-// with the render.
-//
-// FRONT MATTER IS THE CALLER'S TO STRIP, and every caller does (`splitSlides(stripFrontMatter(src))`).
-// This used to strip it a SECOND time, which was harmless until a body opened with a separator: then
-// `---\n\n# A\n\n---\n` read as front matter, two slides read as one, and every slide operation
-// indexed a different list than the engine renders and the rail shows (found by the Fuoco checker,
-// engineering/decisions/2026-10-15-fuoco-focus-sync.md §11). The body is parsed as the engine
-// parses it, once.
-function separatorPositions(body: string): Array<{ index: number; length: number }> {
-	return separatorRanges(String(body ?? '')).ranges;
-}
+// FRONT MATTER IS THE CALLER'S TO STRIP, and every caller does (`splitSlides(stripFrontMatter(src))`). This used to strip
+// it a SECOND time, which was harmless until a body opened with a separator: then `---\n\n# A\n\n---\n` read as front
+// matter, two slides read as one (the Fuoco checker, engineering/decisions/2026-10-15-fuoco-focus-sync.md §11). So the
+// text is read as a body (`{ body: true }`), once.
 
 /**
- * Split a deck BODY (front matter already stripped) into trimmed slide chunks, one per slide the engine
- * renders. An EMPTY chunk is a slide: `# A\n\n---\n\n---\n\n# C` renders three, and a trailing `---`
- * renders a blank last slide. Only a blank FIRST chunk is dropped, because the engine drops it too (a body that
- * opens with a separator; `splitOnHr` in lib/engine/slides.js). An empty body is no slides.
- *
- * This used to drop every empty chunk, so a blank slide the PDF counts was missing from the rail, the
- * counters and every slide-indexed editor call, and a structural edit (deck-ops.ts) rejoined the list
- * without it, deleting the blank slide from the source (followups.d/2789-p3, closed).
+ * Split a deck BODY (front matter already stripped) into trimmed slide chunks, one per written slide. An EMPTY chunk is
+ * a slide: `# A\n\n---\n\n---\n\n# C` renders three, and a trailing `---` renders a blank last slide. Only a blank
+ * FIRST chunk is dropped, because the engine drops it too. A first chunk holding only a link reference definition is
+ * KEPT: it renders nothing, but every caller that rejoins this list (deck-ops.ts, Compose) would otherwise delete it,
+ * and with it every link that uses it. An empty body is no slides.
  */
 export function splitSlides(src: string): string[] {
 	const text = String(src ?? '');
-	const seps = separatorPositions(text);
-	const chunks: string[] = [];
-	let pos = 0;
-	for (const s of seps) {
-		chunks.push(text.slice(pos, s.index));
-		pos = s.index + s.length;
-	}
-	chunks.push(text.slice(pos));
-	const out = chunks.map((s) => s.trim());
-	// A BLANK first chunk is dropped, as the engine drops it. Not the kernel's `leadingEmpty`, which is also true
-	// for a first chunk that holds only a link reference definition: that chunk renders nothing but is real source,
-	// and every caller that rejoins this list (deck-ops.ts, Compose) would delete it, and with it every link that
-	// uses it. Keeping it costs a count one too high on that shape, as before; dropping it loses bytes.
-	if (out.length && !out[0]) out.shift();
-	return out;
+	return writtenSlideSpans(text, { body: true }).map((r) => text.slice(r.start, r.to));
 }
 
 /**
  * Where each slide `splitSlides` returns sits in `src`: `[from, to)` of its TRIMMED text, so `src.slice(from, to)` is
- * exactly `splitSlides(src)[i]`. Same chunking, same dropped blank first chunk. An edit to one slide splices this range and
- * leaves every other byte of the deck alone (deck-ops.ts `replaceSlide`).
+ * exactly `splitSlides(src)[i]`. An edit to one slide splices this range and leaves every other byte of the deck alone
+ * (deck-ops.ts `replaceSlide`).
  */
 export function slideRanges(src: string): Array<{ from: number; to: number }> {
-	const text = String(src ?? '');
-	const out: Array<{ from: number; to: number }> = [];
-	let pos = 0;
-	const push = (a: number, b: number) => {
-		while (a < b && /\s/.test(text[a])) a++;
-		while (b > a && /\s/.test(text[b - 1])) b--;
-		out.push({ from: a, to: b });
-	};
-	for (const s of separatorPositions(text)) {
-		push(pos, s.index);
-		pos = s.index + s.length;
-	}
-	push(pos, text.length);
-	if (out.length && out[0].from === out[0].to) out.shift();
-	return out;
+	return writtenSlideSpans(String(src ?? ''), { body: true }).map((r) => ({ from: r.start, to: r.to }));
 }
 
 // WHICH `_class` GOVERNS A SLIDE — asked of the ONE module that already knows.
