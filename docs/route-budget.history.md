@@ -6,6 +6,23 @@ A PR may add up to 2KB of eager JS per route over `main` while the route stays a
 
 <!-- resets: newest first, below this line -->
 
+### 2026-12-21 — raise the studio lintCoreGz ceiling by 768 B (200,748 → 201,516) and the studio eagerJsGz ceiling by 256 B (649,900 → 650,156), by hand, for PR 4352, at the owner's direction
+
+Owner OK 2026-12-21, relayed by the command center (event 4808e17c-6da6-8b1e-bdfa-ea8437f6dfb4): "1 A", to the option "A. Linter +768 bytes and startup bundle +256 bytes, in one PR (recommended)."
+
+Why again: PR 4407's lint raise was measured before later merges to `main` grew the lint core by about 300 B, and `main` 7cbea7e grew the Studio's startup code past its ceiling with PR 4352 on top.
+
+Measured by PR 4352's CI at 56a78f2c, merged with `main` 7cbea7e (merge ref c530ff88), and by a local build of PR 4352 merged with `main` c96ab94:
+- studio lintCoreGz: 201,035 B locally, 196.3 KB in CI, against the 200,748 B ceiling: 287 B over. This raise leaves about 480 B.
+- studio eagerJsGz: 634.7 KB in CI against the 649,900 B ceiling (634.7 KB): 1 to about 50 B over. PR 4352's own eager growth is declared in docs/route-budget.d/4352-deck-links.md (studio +775). This raise leaves about 200 B.
+
+Written by hand, as the earlier raises were, so only the two ceilings move; both soft targets stay.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| studio | lintCoreGz | 177055 | 177055 | +0 | 201516 |
+| studio | eagerJsGz | 571778 | 571778 | +0 | 650156 |
+
 ### 2026-12-20 — raise the getting-started engineJsGz ceiling by 512 B (358,293 → 358,805), by hand, for PR 4352, at the owner's direction
 
 Owner OK 2026-12-20, relayed by the command center (event 9c911737-450d-40ab-bc31-925c04629cd4): "Raise 512 B (Recommended)", to "#4352 (links in exported decks) is about 160–260 bytes over the engine's size limit in CI. Raise the engine limit by 512 bytes in a separate small PR, as #4407 did for the linter? That leaves about 300 bytes of room." Chosen over trimming PR 4352.
