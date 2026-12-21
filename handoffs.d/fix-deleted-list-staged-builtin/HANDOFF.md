@@ -1,5 +1,5 @@
 ---
-title: Deleted lists a deck at once, built-ins too
+title: Deleted at once
 owner: John Luke Picard · session_01DPMMjG9JcuqJMJg5HbPSHe
 branch: fix/deleted-list-staged-builtin
 pr: 4457
@@ -10,7 +10,7 @@ line: fix-deleted-list-staged-builtin
 state: working
 updated: 2026-12-21T20:08:54Z
 budget: 2 agent runs (Opus)
-goal: Pentimento §5 — Deleted undoes a delete from the moment it happens (staged decks, built-ins)
+goal: "Deleted undoes a delete at once (Pentimento §5)"
 waits_on: none
 unblocks: none
 ---
