@@ -539,9 +539,9 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   `astro-island[ssr]` is still there after 150 s, with no `lattice-studio-tab-deck`, no marks and no preview frame.
   The chat-storage probe then reports "no lattice-studio-active after 150 s". Seen in about half the CI runs of
   `ios-safari-chat-storage-iphone` (2026-12-20 and 21); never on the warm harness, never in Linux WebKit.
-- **Cause (confirmed in the iPhone Simulator, 2026-12-21: on main's `sw.js` the worker controlled the page, the
-  island's entry chunk loaded at 2.1 s and its imports each took 146 to 160 s, run 50783576300; the fix went 9 of 9
-  green, #4425):** `/` registers `sw.js` on `load`; its activate claims `/studio/` while that page is still loading. From
+- **Cause (in the iPhone Simulator, 2026-12-21, a red on main's `sw.js` shows the worker in control, the island's
+  entry chunk loaded at 2.1 s and its imports each taking 146 to 160 s, run 50783576300; that they waited behind Cache
+  Storage writes is inferred from the serializing model and the fix's 9 of 9 green runs, #4425):** `/` registers `sw.js` on `load`; its activate claims `/studio/` while that page is still loading. From
   then on each `/_astro/` and `/playground/v/` module goes through `cacheFirst`, which asked `caches.match` before
   fetching and queued a put after. WebKit runs Cache Storage operations one after another, so each read waited behind
   every earlier put, and a chain of imports paid that queue at every level. #4296 cut the sweeps; the per-put
