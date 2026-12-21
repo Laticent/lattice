@@ -160,10 +160,9 @@ don't count. It fails on:
 | `scale(0)`, `zoom-in-0`, `scale-0` | 5 |
 | a file with `animate-in` / `animate-out` and no reduced-motion variant (`motion-reduce:`, `motion-safe:`, or an `lx-*-motion` class) | 11 |
 
-**It is a ratchet.** `MOTION_BUDGET` holds each file's hits on 2026-12-19, plus the bare-`duration-*`
-hits on 2026-12-20, when that rule landed (34 in 22 files, #4379). A file
-may hold at most its count, a file not listed holds none, and a file below its count fails until you
-lower the count (delete it at 0). It only falls. Never raise a count; fix the motion instead.
+**No file holds a hit.** The gate began as a ratchet that grandfathered 34 hits in 22 files (#4379,
+2026-12-19 and 12-20). The motion cleanup fixed every one (#4431, #4438, #4439, #4441), and the empty
+budget was removed, so any hit in any file fails. Fix the motion; there is no count to raise.
 
 Rules 2, 3, 4, 6, 8, 9 and 10 need judgment and are checked in review, with the recordings below.
 
