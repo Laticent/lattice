@@ -659,20 +659,22 @@ export function PanelSheet({
 		</PanelSheetCtx.Provider>
 	);
 	if (persistent) {
+		// Drawn as a centered dialog off the phone, otherwise as a sheet; its dimming follows (motion.md rule 9).
+		const asDialog = !mobile && !!dialogClassName;
 		return (
 			<PersistentSurface
 				open={open}
 				onOpenChange={onOpenChange}
 				onInteractOutside={() => nav.onLeave?.()}
 				swipe={mobile}
-				overlay={!mobile && dialogClassName ? 'dialog' : 'sheet'}
+				sheetDim={!asDialog}
 				// Never `hidden`: a persistent sheet is always modal, and a backdrop that is not there leaves
 				// the page blocked with nothing to click away on. Transparent keeps the click.
 				// `instant`: a lazy panel's loader swaps this in for its shell once the shell has slid in
 				// (`PanelLoader`), so this open must not slide in a second time — as the plain sheet below.
 				overlayClassName={cn(!overlay && 'bg-transparent', instant && NO_ENTER) || undefined}
 				className={
-					!mobile && dialogClassName
+					asDialog
 						? cn(DIALOG_BOX, dialogClassName, instant && NO_ENTER)
 						: cn(sheetBox(mobile ? 'bottom' : side), 'flex w-full flex-col gap-0 p-0', panelBox(mobile, side, width), instant && NO_ENTER, className)
 				}
