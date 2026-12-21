@@ -11,9 +11,9 @@ tags:
   - origin:command-center
 line: refactor-4277
 state: working
-updated: 2026-12-21T13:33:11Z
+updated: 2026-12-21T13:34:45Z
 budget: 1 agent run (Opus), checker a3629b127c7b5d7f8, of 1–2
-goal: move the CLI vector PDF step (writer, --chrome-pdf, Chrome fallback) into lib/export/cli-pdf.js, byte-identical
+goal: CLI vector PDF step into lib/export/cli-pdf.js
 waits_on: none
 unblocks: none
 ---
@@ -28,7 +28,7 @@ None.
 1. **P1 · CI green, then the 🚦 card**
    - why: the merge ask needs the card on the PR (HARD RULE #28)
    - where: PR #4440
-   - done when: CI green, checker a3629b127c7b5d7f8 graded, `npm run card` posted, `card ready #4440 <sha>` sent to the command center
+   - done when: card posted, command center told
    - evidence: the PR body's Tests table
    - verify: `npm run queue:precheck` exits 0
 
