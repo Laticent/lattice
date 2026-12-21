@@ -68,9 +68,10 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 			note(`no screenshot ${name} (${e.message})`);
 		}
 	};
-	/** Where to tap, read in the page: `pick` is an expression over the PAGE helpers that yields an element. */
+	/** Where to tap, read in the page: `pick` is an expression over the PAGE helpers that yields an element. Read once its box
+	 *  holds still for 100 ms: a menu or sheet still sliding in would take the tap where the element was a moment ago. */
 	const at = async (what, pick, ms = 20000) => {
-		const r = await page(`async (ms) => { const el = await until(${JSON.stringify(what)}, () => { const e = ${pick}; return e && live(e) ? e : null; }, ms); el.scrollIntoView({ block: 'nearest' }); await sleep(150); return center(el); }`, ms);
+		const r = await page(`async (ms) => { const el = await until(${JSON.stringify(what)}, () => { const e = ${pick}; return e && live(e) ? e : null; }, ms); el.scrollIntoView({ block: 'nearest' }); let was = ''; for (let i = 0; i < 40; i++) { await sleep(100); const now = JSON.stringify(el.getBoundingClientRect()); if (now === was) break; was = now; } return center(el); }`, ms);
 		if (r?.error) throw new Error(r.error);
 		return r;
 	};
@@ -83,12 +84,22 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 		const w = await wait('the deck menu', 'menuOpen()');
 		if (w !== true) throw new Error(w);
 	};
-	const closeMenu = () => page('async () => { if (menuOpen()) document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await until("the menu to close", () => !menuOpen(), 5000).catch(() => {}); return {}; }');
+	// Escape on the focused element, which is where Radix's menu hears it; the step fails if the menu stays open, so the next
+	// tap on the switcher never closes a menu instead of opening one.
+	const closeMenu = async () => {
+		const r = await page('async () => { if (menuOpen()) (document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await until("the deck menu to close", () => !menuOpen(), 5000); return { ok: true }; }');
+		if (!r?.ok) throw new Error(r?.error ?? 'the deck menu stayed open');
+	};
+	/** What is on screen, for the timeline when a step fails. */
+	const scene = () => page('async () => ({ menu: menuOpen(), dialogs: [...document.querySelectorAll("[role=dialog]")].filter(live).map((d) => d.textContent.trim().slice(0, 60)), deleted: !!deletedList() })');
 	const openDeleted = async () => {
 		await openSwitcher();
 		await tap(await at('the Deleted item', 'item("Deleted")'));
 		const w = await wait('the Deleted list', 'deletedList()', 30000);
-		if (w !== true) throw new Error(w);
+		if (w !== true) {
+			note(`after the tap on Deleted: ${JSON.stringify(await scene())}`);
+			throw new Error(w);
+		}
 	};
 	const closeSheet = () => page('async () => { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await until("the sheet to close", () => !deletedList(), 5000).catch(() => {}); return {}; }');
 
@@ -161,7 +172,7 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 		await page('async () => { await until("the Studio first render", () => window.__latticeRenderMetrics && switcher(), 150000); return {}; }');
 		note('second tab up; the first is in the background');
 		const held = await page('async () => { await sleep(15000); new BroadcastChannel("deck-delete-probe").postMessage("go"); await sleep(3000); const q = await navigator.locks.query(); return { held: q.held.filter((l) => /^lattice-(vault|deck-doc)/.test(l.name)).map((l) => l.name + ":" + l.mode) }; }');
-		step('a background tab keeps the lock it held (iOS suspends it)', true, JSON.stringify(held));
+		step('library locks held 15 s after the background tab was told to let go', true, JSON.stringify(held));
 		const stillHeld = held.held?.includes('lattice-vault:shared');
 		note(`the background tab ${stillHeld ? 'still holds' : 'let go of'} the vault lock`);
 		await openDeleted();
@@ -186,7 +197,10 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 		step('library locks seen held after a background edit, by second', true, JSON.stringify(seen));
 		return { ok: true, ua, width, steps, timeline };
 	} catch (e) {
+		note(`failed: ${e.message ?? e}; on screen ${JSON.stringify(await scene().catch(() => null))}`);
 		await shot('failed');
 		return { ok: false, error: String(e.message ?? e), ua, width, steps, timeline };
+	} finally {
+		for (const t of timeline) console.log(`  ${t}`);
 	}
 }
