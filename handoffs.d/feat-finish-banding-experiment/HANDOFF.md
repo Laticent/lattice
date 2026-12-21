@@ -8,26 +8,26 @@ desk: none
 tags: []
 line: banding
 state: working
-updated: 2026-12-21T19:59:59Z
+updated: 2026-12-21T21:47:09Z
 budget: 1 agent run (Opus, checker)
 goal: no glow rings on 1x laptops
-waits_on: the owner's pick of a fix (via the command center)
+waits_on: none
 unblocks: none
 ---
 
 ## Where it stands
-Owner's ring test (Windows 10, Firefox, 1920x1080 at 125%): version 3, the pre-smoothed glow, looks best in light and dark. The original rings were in Lattice Studio, Firefox, presenting with Stage, full screen. So Firefox does not smooth the CSS glow there, and a glow painted already smoothed fixes it. The plain-JS painter costs 250 ms per repaint at 1080p (too slow); a WebGL painter is estimated at a few ms. The owner's about:support (WebRender on NVIDIA via D3D11, sRGB identity profile, 8-bit SDR output) places the steps in Firefox's gradient drawing; recorded in the decision note on #4437. Chrome on the same laptop rings the same, so the fix keys on the screen, not the browser. GPU painter prototype: 45 ms/1080p, 137 ms/4K on SwiftShader (worst case). Exports ring too: CLI PDF 54 px, PPTX/ODP 24 px; a smoothed glow costs ~1.3 MB PNG per backdrop.
+Owner's ring test settled the cause (Firefox and Chrome on a 1.25x Windows laptop draw faint fades in steps; a pre-smoothed glow is smooth). Committed: lastra encodeIndexedPng + lib/core/glow-bake.mjs (the glow as one ink at a 2x2-dithered opacity, ~57 KB + ~19 KB vignette per background) + --fin-bake from the finish generator. Not wired yet. Owner asked for a leaner plan: 1 session, 2 PRs (decision note §8, PR comment). The CLI wiring prototype is in .scratch (cli-wiring.patch): the PDF writer re-photographs the backdrop, so PR 2 must embed the baked picture once per deck.
 
 ## Open questions
 None.
 
 ## Next steps, in order
-1. **P1 · Owner picks a fix**
-   - why: a runtime glow painter is new engine work
-   - where: the command center's question
-   - done when: the owner picks one
-   - evidence: the owner's relayed answer
-   - verify: get_event on the owner turn
+1. **P1 · Wire the bake into live surfaces**
+   - why: PR 1 fixes the owner's screen
+   - where: lib/runtime/index.js, Stage, player
+   - done when: radial-glow finishes bake live
+   - evidence: before/after renders, sizes
+   - verify: Studio probe at 1x and 2x
 
 ## Gotchas met
 - Headless Chromium dithers gradients itself, so no sandbox render shows the bands.
