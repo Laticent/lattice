@@ -1497,6 +1497,30 @@ export function clearAllDecks(): void {
  *  torn down by a reload anyway; see clearAllDecks above for why this exists). */
 export const DECKS_CLEARED_EVENT = 'lattice:decks-cleared';
 
+// HELD SHELL WRITES — a Workspace restore rewrites the stores under this tab, as Delete everything does, and reloads
+// 1.1 s after it says so (BackupRestore.tsx). The open editor still holds the deck it had before; a keystroke in that
+// window saved it over the deck the restore had just written in place, so the reload booted the old deck plus the
+// keystroke and the restored one was gone, with no sign (restore-window-keystroke.spec.ts, every engine, 2026-12-20).
+// So the shell's writes of a deck (its text, the boot pointer, the saved slide, a label) are held from the moment the
+// restore starts writing decks (`restoreWorkspace`, just before `importStudioState`) until the reload, after one flush so
+// the restore compares against the newest edits. Before that moment nothing is held: an edit made while the backup is
+// still being read is saved, and the restore keeps it beside the backup's copy. The hold is never released: once decks
+// are written this tab's view of them is stale, so a restore that fails after that point reloads too.
+let shellWritesHeldFlag = false;
+/** Flush the open deck's pending save, then hold the shell's deck writes until the page goes. */
+export function holdShellWrites(): void {
+	requestSourceFlush();
+	shellWritesHeldFlag = true;
+}
+/** True once a restore has started writing decks: this tab's in-memory deck is stale until the reload. */
+export function shellWritesHeld(): boolean {
+	return shellWritesHeldFlag;
+}
+// A test's hold must not reach the next test (#32): vitest.setup.ts lets it go after each one.
+if (import.meta.env.MODE === 'test') (globalThis as { __latticeResetShellWrites?: () => void }).__latticeResetShellWrites = () => {
+	shellWritesHeldFlag = false;
+};
+
 // ── Version history (checkpoints) ──────────────────────────────────────────
 // Stored in IndexedDB behind a synchronous cache, with failed writes reported rather
 // than swallowed (checkpoint-store.ts). The legacy localStorage prefix is re-exported

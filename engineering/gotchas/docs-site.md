@@ -717,3 +717,39 @@ owe nothing here. See
   `timers.setTimeout`, because jsdom's timers stop at teardown. A fixed delay rarely hits the gap: show the leak
   as "the test ended before the held import landed" instead.
 - **Found:** 2026-12-14, #4168; shared drain added the same day.
+
+## On a Starlight docs page, a margin utility computes to 0px
+
+- **Symptom:** a Tailwind margin class such as `ml-auto` or `mt-4` on an element of a React island does
+  nothing on a docs page, though it works in the Studio. The ⌘K palette's "color-blind safe" shortcuts sat
+  beside their names on docs pages and at the row's end in the Studio (#4402).
+- **Cause:** Starlight's `* { margin: 0 }` sits in the `starlight.reset` layer, which the docs zone orders
+  after Tailwind's `utilities`, so it wins over every margin utility there.
+- **How to tell:** DevTools shows the utility crossed out under a `starlight.reset | *` rule, and the
+  computed margin is 0.
+- **Fix:** space with `gap` and padding, never margins; the ui kit's rule (`components/ui/SKILL.md`) exists
+  for this. To push an item to a flex row's end, give it `grow` and `text-right`, or a `justify-between` row.
+- **Found:** 2026-12-20, ui-kit S3 (#4402).
+
+## Dev-server screenshots differ between runs: JetBrains Mono heading tokens 8px wider
+
+- **Symptom:** before-and-after shots of the Studio on `npm run dev` differ on code text, though the change
+  under test cannot reach it: an editor heading token 304px wide in one run and 312px in the next (#4402).
+- **Cause:** the JetBrains Mono faces use `font-display: optional`. A face that is not ready within about
+  100ms is skipped for the page's life, and the sandbox has its own JetBrains Mono installed, so load timing
+  decides which one draws. A dev-server rebuild shifts that timing.
+- **How to tell:** the CSS `getPlatformFontsForNode` call (CDP) names `JetBrains Mono SemiBold`
+  (`isCustomFont: false`) in one run and the webfont in the other.
+- **Fix:** compare production builds (`npm run build:e2e`, then `npm run preview:e2e`), and diff each
+  element's computed box as well as pixels: on production builds, two runs gave identical boxes.
+- **Found:** 2026-12-20, ui-kit S3 (#4402).
+
+## At 390px in `astro dev`, a tap on a bottom control never lands
+
+- **Symptom:** a Playwright click or tap on a control near the bottom of the screen at phone width times out
+  in `astro dev` with "`<astro-dev-toolbar>` intercepts pointer events"; the same step passes on a
+  production build.
+- **Cause:** Astro's dev toolbar is a fixed pill at the bottom center, over the page.
+- **Fix:** in a script against `astro dev`, add a style `astro-dev-toolbar{display:none!important}` after
+  navigation, or drive a production build.
+- **Found:** 2026-12-20, ui-kit S3 (#4402).

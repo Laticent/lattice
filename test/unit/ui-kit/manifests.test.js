@@ -17,10 +17,10 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const UI = path.join(ROOT, 'docs/src/components/ui');
 
-/** The kit: 33 components and 6 helpers. Adding a file here means writing its manifest. */
+/** The kit: 35 components and 6 helpers. Adding a file here means writing its manifest. */
 const KIT = [
-	'badge', 'breadcrumb', 'button', 'card', 'checkbox', 'collapsible', 'command', 'dialog', 'dropdown-menu',
-	'fire-once-button', 'help-tip', 'input', 'kbd', 'label', 'pill-tabs', 'popover', 'radio-group', 'resizable',
+	'badge', 'breadcrumb', 'button', 'card', 'checkbox', 'collapsible', 'command', 'container', 'dialog', 'dropdown-menu',
+	'fire-once-button', 'grid', 'help-tip', 'input', 'kbd', 'label', 'pill-tabs', 'popover', 'radio-group', 'resizable',
 	'scroll-area', 'select', 'separator', 'sheet', 'slider', 'sonner', 'stack', 'switch', 'table', 'tabs',
 	'textarea', 'title-runs', 'toggle-group', 'toolbar', 'tooltip',
 	// helpers
@@ -107,12 +107,9 @@ describe('ui kit: each manifest', () => {
  * `m-0` is allowed anywhere: it removes a margin.
  */
 const KIT_MARGINS = {
-	command: ['-mx-1', 'ml-auto'],
 	'dropdown-menu': ['-mx-1', 'ml-auto', 'my-1'],
-	'help-tip': ['ml-0.5'],
 	select: ['-mx-1', 'my-1'],
 	sheet: ['mt-auto'],
-	table: ['mt-4'],
 };
 const MARGIN_CLASS = /(?<=^|[\s"'`:!])-?(?:m[trblxyse]?|space-[xy])-(?!0(?![\w./[]))[\w./[\]()%-]+/g;
 

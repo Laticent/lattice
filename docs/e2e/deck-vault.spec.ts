@@ -21,6 +21,7 @@ const ls = (page: Page, key: string) => page.evaluate((k) => localStorage.getIte
 
 /** A deck stored the pre-slice-3 way, opened as the active deck; the move takes it in on this load. */
 async function seedLegacyDeck(page: Page): Promise<void> {
+	watchMove(page);
 	await onVault(page);
 	await gotoStudio(page);
 	await page.evaluate(
@@ -33,10 +34,30 @@ async function seedLegacyDeck(page: Page): Promise<void> {
 	);
 	await reloadAsNewTab(page, ID);
 }
+/** What each page logged about the move (deck-vault-move.ts `warnIfShort`), so a failure says which path it took. */
+const moveLogs = new WeakMap<Page, string[]>();
+function watchMove(page: Page): void {
+	if (moveLogs.has(page)) return;
+	const lines: string[] = [];
+	moveLogs.set(page, lines);
+	page.on('console', (m) => {
+		if (m.text().startsWith('lattice: the deck move')) lines.push(m.text());
+	});
+}
 /** The move has taken the deck in: its key is gone and the index marks it. */
 async function moved(page: Page): Promise<void> {
-	// A vault that never opened ("stopped: no-vault") leaves the deck in its key: say so, not a bare timeout (#4256).
-	await expect.poll(() => ls(page, `lattice-studio-src-${ID}`), { timeout: 60_000, message: 'the vault did not open: the deck is still in localStorage' }).toBeNull();
+	// The key stays when the vault never opened ("stopped: no-vault", #4256), when a deck failed (each names its cause:
+	// a save landed, a different read-back, a failed write), or when the move never finished (no line at all). The
+	// failure quotes what the page logged instead of guessing (#33: ":148 pre-slice-3" failed here once, untraced).
+	// No line: the move found nothing to move (the index does not list the deck) or never finished (still waiting on
+	// the storage lock, or still running). A throw names itself ("stopped: threw").
+	const logged = () => moveLogs.get(page)?.join(' | ') || 'no move warning: the move found nothing to move, or never finished (still waiting on the storage lock, or still running)';
+	await expect
+		.poll(() => ls(page, `lattice-studio-src-${ID}`), { timeout: 60_000 })
+		.toBeNull()
+		.catch((err: Error) => {
+			throw new Error(`the deck is still in localStorage; the page logged: ${logged()}\n${err.message}`);
+		});
 	const idx = JSON.parse((await ls(page, 'lattice-studio-deck-index')) ?? '[]');
 	expect(idx.find((e: { id: string }) => e.id === ID)?.vault).toBe(true);
 }

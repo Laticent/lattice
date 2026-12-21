@@ -1903,13 +1903,14 @@ describe('StudioShell — slide navigation parity', () => {
 			seedStop('write');
 			render(<StudioShell options={options} />);
 			const surface = previewSurface();
-			// `targetTouches` — the contacts on THIS element — is what the controller
-			// counts, deliberately: `touches` is every contact on the document, so a
-			// finger resting on another pane used to read as a second pinch finger and
-			// kill the swipe. A real TouchEvent always carries all three lists; a fixture
-			// that omits one is testing a shape the browser never produces.
-			fireEvent.touchStart(surface, { touches: [{ clientX: 500, clientY: 300 }], targetTouches: [{ clientX: 500, clientY: 300 }], bubbles: true });
-			fireEvent.touchEnd(surface, { touches: [], targetTouches: [], changedTouches: [{ clientX: 300, clientY: 310 }], bubbles: true });
+			// The controller counts the contacts in `touches` whose TARGET is inside the
+			// surface: a finger resting on another pane must not read as a second pinch
+			// finger, and a finger on a chart's hit-surface inside the slide must count. A
+			// real TouchEvent always carries all three lists and every Touch its target; a
+			// fixture that omits one is testing a shape the browser never produces.
+			const at = (clientX: number, clientY: number) => ({ clientX, clientY, target: surface });
+			fireEvent.touchStart(surface, { touches: [at(500, 300)], targetTouches: [at(500, 300)], changedTouches: [at(500, 300)], bubbles: true });
+			fireEvent.touchEnd(surface, { touches: [], targetTouches: [], changedTouches: [at(300, 310)], bubbles: true });
 			expect(viewedSlide()).toBe(2);
 		});
 
