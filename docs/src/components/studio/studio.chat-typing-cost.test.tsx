@@ -68,9 +68,10 @@ afterEach(() => {
 });
 
 describe('typing in the chat box', () => {
-	for (const turns of [1, 40]) {
+	// 30 turns is 60 messages, the most a thread holds (chat-doc.ts CHAT_CAP): the longest thread a keystroke can meet.
+	for (const turns of [1, 30]) {
 		it(`renders no change card and re-judges no row per keystroke (${turns} card turns)`, async () => {
-			await writeChat('deck-1', [thread(turns)]);
+			await writeChat('deck-1', thread(turns));
 			__resetChatStoreForTests({ backend: 'idb' });
 			let commits = 0;
 			render(
@@ -99,7 +100,7 @@ describe('typing in the chat box', () => {
 	}
 
 	it('an edit to the deck re-judges the cards, so a card still follows the deck', async () => {
-		await writeChat('deck-1', [thread(3)]);
+		await writeChat('deck-1', thread(3));
 		__resetChatStoreForTests({ backend: 'idb' });
 		const { rerender } = render(<MastroChat deckId="deck-1" source={DECK} aiReady onApply={() => {}} onConnect={() => {}} />);
 		expect(await screen.findByText('Answer 2')).toBeTruthy();
