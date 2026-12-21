@@ -29,6 +29,11 @@ describe('each rule catches its hit', () => {
 		['layout-transition', "el.style.transition = 'left .3s'"],
 		['layout-transition', "el.style.setProperty('transition', 'height 1s')"],
 		['layout-transition', 'style={{ transition: `max-height ${ms}ms` }}'],
+		['layout-transition', "style={{\n  transition: active\n    ? 'none'\n    : 'width 240ms',\n}}"],
+		['layout-transition', "el.style['transition'] = 'width .3s'"],
+		['layout-transition', "const s = { 'transition': 'width .3s' }"],
+		['layout-transition', "const s = { WebkitTransition: 'width .3s' }"],
+		['layout-transition', "el.style.setProperty(`transition`, 'width 1s')"],
 		['transition-all', '<button className="transition-all" />'],
 		['scale-zero', '.x { transform: scale(0); }'],
 		['scale-zero', '<div className="data-[state=open]:zoom-in-0" />'],
@@ -60,6 +65,10 @@ describe("the contract's own way passes", () => {
 		"style={{ transition: active ? 'none' : 'transform 240ms var(--ease-out)' }}",
 		"const s = { transition: 'opacity .2s', top: 0, label: 'top' };",
 		"el.style.transition = 'opacity 120ms ease-out';",
+		"const s = {\n  transition: 'opacity .2s',\n  top: 0,\n  label: 'top'\n};",
+		'type T = { transition?: string; width: number }',
+		"el.style.cssText = `transition: opacity .2s`; el.style.width = '10px';",
+		'<div className="[transition:opacity_.2s] w-4" style={{ width: 4 }} />',
 	];
 	for (const src of clean) test(src.slice(0, 70), () => assert.deepEqual(ids(src), []));
 });
