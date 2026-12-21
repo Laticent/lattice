@@ -104,8 +104,8 @@ export function useLocalSave(deckId: string, source: string, { sourceRef, deckId
 	/**
 	 * Write the active deck through NOW, skipping the debounce — but only if it was edited.
 	 *
-	 * Every "I am leaving this deck" path funnels through here: the four switch-away callers
-	 * below (switch, new, the demo's first deck, import) and the departure listeners above.
+	 * Every "I am leaving this deck" path funnels through here: the shell's switch-away callers
+	 * (switch, new, the demo's first deck, import, a delete) and the departure listeners below.
 	 * One helper because the `dirty` rule has to hold at all of them or it holds at none —
 	 * gating the departure flush while `loadDeck` still wrote unconditionally would have left
 	 * the incoherent state where browsing writes nothing but browsing-then-switching does.

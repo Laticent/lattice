@@ -27,7 +27,7 @@ import { useLocalSave } from './use-local-save';
 
 type Props = { deckId: string; source: string };
 
-function setup(first: Props, opts: { strict?: boolean; stopped?: boolean } = {}) {
+function setup(first: Props, opts: { strict?: boolean; stopped?: boolean; live?: { on: boolean }; practice?: { real: string } } = {}) {
 	const sourceRef = { current: first.source };
 	const sourceOwnerRef = { current: first.deckId };
 	const deckIdRef = { current: first.deckId };
@@ -35,8 +35,8 @@ function setup(first: Props, opts: { strict?: boolean; stopped?: boolean } = {})
 		sourceRef,
 		deckIdRef,
 		sourceOwnerRef,
-		practiceRef: { current: null },
-		liveShared: () => false,
+		practiceRef: { current: opts.practice ?? null },
+		liveShared: () => !!opts.live?.on,
 		caretColumnNowRef: { current: () => null },
 		hub: { get: () => ({ line: '' }) } as never,
 		writesStopped: () => !!opts.stopped,
@@ -165,5 +165,28 @@ describe('useLocalSave', () => {
 		act(() => result.current.cancelAutosave());
 		act(() => void vi.advanceTimersByTime(1000));
 		expect(saved()).toEqual([]);
+	});
+	it('a live session writes the text but no history sidecar, read at write time', () => {
+		const live = { on: false };
+		const { type } = setup({ deckId: 'd1', source: '# A' }, { live });
+		live.on = true; // the session starts after mount: the getter is read when the save runs
+		type('# AB');
+		act(() => void vi.advanceTimersByTime(400));
+		expect(saved()).toEqual(['d1:# AB']);
+		expect(store.saveSourceSum).toHaveBeenCalledWith('d1', null);
+	});
+
+	it('outside a live session the open deck gets its history sidecar', () => {
+		const { type } = setup({ deckId: 'd1', source: '# A' });
+		type('# AB');
+		act(() => void vi.advanceTimersByTime(400));
+		expect(store.saveSourceSum).toHaveBeenCalledWith('d1', expect.any(Number));
+	});
+
+	it('a practice deck is never saved: the shared text is written instead', () => {
+		const { type } = setup({ deckId: 'd1', source: '# Shared' }, { practice: { real: '# Shared' } });
+		type('# Practice edit');
+		act(() => void vi.advanceTimersByTime(400));
+		expect(saved()).toEqual(['d1:# Shared']);
 	});
 });
