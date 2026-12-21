@@ -10,7 +10,7 @@ tags:
   - plan:pr-4365
 line: ui-kit
 state: working
-updated: 2026-12-21T01:57:46Z
+updated: 2026-12-21T03:04:38Z
 budget: 1 agent run (Opus); the line has 3 left of its 10, slice 4 plans all 3
 goal: "ui-kit slice 4: whole kit, built and published"
 waits_on: none
@@ -21,6 +21,11 @@ unblocks: the typography slice, then slice 5, then the showcase inbox
 - Cut from main at 67e6a75. The proof plan (30 rows, ceiling HIGH) is reviewed by checker a4dd610415546fba2 at low effort and sits in the PR body.
 - Scope sources on #4365: the approved plan text (7889475247; the approval question named "the settings window, ☰ menu and keyboard-safe sheet"), the nine fixes (7891976704 items 1–9), the schema task (7888561351, carried from S3, confirmed by the slice 3 worker), and the order (7898918508).
 - Carried from the slice 3 worker: close the EXCEPTIONS list (dialog and sheet on persistent-surface and focus-return, sonner on @/lib/notify); update SKILL.md's Status paragraph and focus line; fix 6 covers pill-tabs too; the Tip and help-tip line stays "checked on a real iPhone".
+
+- P1 committed (00f7941): one tokens.css shared by the site and the kit (the compiled site CSS differs only in the order of non-overlapping rules); tools/build-ui-kit.mjs writes dist/ui-kit/tokens.css; EXCEPTIONS is empty (persistent-surface, focus-return, keep-mounted joined the kit; the toast phone query moved to ui/toast-reach.ts).
+- P2 in progress, uncommitted: fixes 1 to 6 done with tests (scroll-area, command scroll reset, bridged heading/accent-soft/warning colors, toggle-group 44px on coarse pointers plus a stated 1.6 leading, dialog focus via a shared useFocusHandBack, the kit's own focus ring and the command wrapper's focus rule). Fixes 7 to 9 are next (ToolbarSpacer, use-phone and use-shortcut, the keyboard-safe bottom sheet).
+- New finding from the outside-app harness (scratchpad outside-app/): toggle items and pill-tabs took their height from the host's line-height; both now state 1.6 (the Studio's), so the Studio does not move.
+- Commit trap: the hooks test the working tree, and lefthook hides the unstaged part of a partly-staged file. Commit an item from a clean tree: `git stash push --keep-index --include-untracked`, commit, `git stash pop`.
 
 ## Open questions
 - For the owner, batched through the command center: (a) should publish-kits.yml gain a `docs/src/components/ui/**` trigger path? It's a CI change. My default is no: the daily 06:29 run publishes it. (b) Agent budget past the line's 10, for round 3 and the three later slices.
