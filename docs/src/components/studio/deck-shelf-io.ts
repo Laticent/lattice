@@ -418,11 +418,16 @@ export async function hydrate(): Promise<void> {
 	}
 	const { texts, unreadable } = read;
 	const index = shelfOf().loadIndex();
+	const staged = shelfOf().stagedIds();
 	let changed = false;
 	for (const [id, text] of texts) {
 		if (shelfOf().hasLegacySource(id)) continue;
 		let e = index.find((x) => x.id === id);
 		if (!e && chains.has(id)) continue; // deleted in this tab while the vault was being read: its files are going
+		// Deleted with Undo still open: its files stay until the window ends, and listing it again would undo the delete (or
+		// the Undo of a restore) on its own. A restore from the Deleted tab is heard as sync, so a read it starts can land
+		// after that Undo (studio-deleted.spec.ts). Undo lists it again; the purge deletes its files.
+		if (!e && staged.has(id)) continue;
 		if (!e) {
 			e = entryFor(id, text);
 			index.push(e);

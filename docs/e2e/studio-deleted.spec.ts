@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { addPhoto, closeLibrary, openLibraryImages } from './library-fixture';
-import { appendToEditor, CHROME, deckEditorText, deckSwitcher, expect, expectNotice, gotoStudio, isPhone, openStudioMenu, pressNotice, test } from './studio-fixture';
+import { appendToEditor, CHROME, deckEditorText, deckSwitcher, expect, expectNotice, gotoStudio, isPhone, openStudioMenu, pressNotice, raisesNotice, test } from './studio-fixture';
 import { vaultRecords } from './vault-index';
 
 // The Deleted tab beside History (the vault's Trash, lib/vault/README.md §The Trash; the owner's pick, 2026-12-14): a
@@ -45,9 +45,14 @@ async function deleteNewVaultDeck(page: Page, title: string, line: string) {
 		if (was === null || was === 'local') localStorage.setItem('lattice-deck-storage', 'vault');
 	});
 	await gotoStudio(page);
+	await deleteAnotherVaultDeck(page, title, line);
+}
+
+/** One more new deck on the page already open, deleted the same way; it waits until the deck's file is in the Trash. */
+async function deleteAnotherVaultDeck(page: Page, title: string, line: string) {
+	const trashed = (await trashPaths(page)).filter((x) => /^Decks\/.+\.md$/.test(x)).length;
 	await deckSwitcher(page).click();
-	await page.getByRole('menuitem', { name: 'New deck' }).click();
-	await expectNotice(page, 'New deck created');
+	await raisesNotice(page, 'New deck created', () => page.getByRole('menuitem', { name: 'New deck' }).click());
 	await appendToEditor(page, `# ${title}\n\n- ${line}`);
 	await expect.poll(() => deckEditorText(page)).toContain(line);
 	// The deck is in the vault (the boot move takes every deck in, at an idle moment): only a vault deck has a Trash.
@@ -55,11 +60,10 @@ async function deleteNewVaultDeck(page: Page, title: string, line: string) {
 	await deckSwitcher(page).click();
 	await expect(page.getByRole('menuitem').filter({ hasText: title }).first()).toBeVisible();
 	// The row's trash button shows on hover, which touch has none of: the click goes to the button itself (decks.spec.ts).
-	await page.locator(`button[aria-label="Delete ${title}"]`).dispatchEvent('click');
-	await expectNotice(page, /^Deleted “/);
+	await raisesNotice(page, `Deleted “${title}”.`, () => page.locator(`button[aria-label="Delete ${title}"]`).dispatchEvent('click'));
 	if (await page.getByRole('menu').count()) await page.keyboard.press('Escape');
 	// The Undo window ends and the deck's files go to the vault's Trash.
-	await expect.poll(() => trashPaths(page).then((p) => p.some((x) => /^Decks\/.+\.md$/.test(x))), { timeout: 30_000 }).toBe(true);
+	await expect.poll(() => trashPaths(page).then((p) => p.filter((x) => /^Decks\/.+\.md$/.test(x)).length), { timeout: 30_000 }).toBe(trashed + 1);
 }
 
 test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
@@ -97,6 +101,23 @@ test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 		if (isPhone(page)) await openStudioMenu(page);
 		await page.getByRole('button', { name: CHROME.versionHistory }).filter({ visible: true }).first().click();
 		await expect(page.getByRole('tab', { name: 'History' })).toHaveAttribute('aria-selected', 'true');
+	});
+
+	test('a second restore inside the Undo window of an Undo leaves the undone deck deleted', async ({ page }) => {
+		await deleteNewVaultDeck(page, 'First gone deck', 'one');
+		await deleteAnotherVaultDeck(page, 'Second gone deck', 'two');
+
+		await openDeletedFromSwitcher(page);
+		await deletedRow(page, 'First gone deck').getByRole('button', { name: 'Restore “First gone deck”' }).click();
+		await pressNotice(page, 'Restored “First gone deck”');
+		// Undone: the deck is staged for delete again, its files still in the vault until the window ends. The next restore
+		// reads the vault again (trash-list.ts `restoreDeck`), and that read once listed the undone deck again for good.
+		await deletedRow(page, 'Second gone deck').getByRole('button', { name: 'Restore “Second gone deck”' }).click();
+		await expectNotice(page, 'Restored “Second gone deck”');
+		await closeSheet(page);
+		await deckSwitcher(page).click();
+		await expect(page.getByRole('menuitem').filter({ hasText: 'Second gone deck' }).first()).toBeVisible();
+		await expect(page.getByRole('menuitem').filter({ hasText: 'First gone deck' })).toHaveCount(0);
 	});
 
 	test('a deleted photo waits in Deleted, reached from the Library, and Restore puts it back in the Library', async ({ page }) => {
