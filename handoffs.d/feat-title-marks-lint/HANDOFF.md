@@ -8,11 +8,11 @@ desk: none
 tags:
   - line:styled-titles
   - pr:4419
-line: feat-title-marks-lint
+line: styled-titles
 state: working
 updated: 2026-12-21T02:10:52Z
 budget: 3 agent runs (Opus)
-goal: a lint warning when a slide title or pane heading uses bold or a strikethrough
+goal: warn on bold or strike in a title
 waits_on: none
 unblocks: none
 ---
@@ -28,12 +28,12 @@ with failing-arm tests. CI on acf1331 is running.
 None.
 
 ## Next steps, in order
-1. **P1 · Raise round 1 grade and the card**
-   - why: the merge ask needs a conforming 🚦 card on the PR (HARD RULE #28)
-   - where: PR #4419; the checker agent that reviewed and graded (SendMessage, warm)
-   - done when: CI green on acf1331, the checker re-grades, `npm run handoff -- close`, `npm run queue:precheck` exits 0, `npm run card` posts the card
-   - evidence: CI run, studio lintCoreGz from docs-build, the PR body's 12-claim proof plan
-   - verify: send the command center `card ready #4419 <sha>`
+1. **P1 · Re-grade and post the card**
+   - why: a merge ask needs the card
+   - where: PR #4419
+   - done when: card posted on the PR
+   - evidence: CI green, checker grade
+   - verify: `npm run card` exits 0
 
 ## Gotchas met
 - A draft PR skips CI, and each run spends `ci:run`: re-add the label after every push (engineering/gotchas/ci.md).
