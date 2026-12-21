@@ -1006,14 +1006,22 @@ const LENTE_BENCH = join(ROOT, 'test/benchmark/lente-bench.mjs');
 async function lenteTierOwnProcess() {
   if (!existsSync(LENTE_BENCH)) return null;
   const { spawnSync } = await import('node:child_process');
-  const { LENTE_TIER_TAG } = await import('./lente-bench.mjs');
+  // The tag is spelled here, not imported: this process never loads the group's module, so a base tree whose group
+  // cannot load still reaches the verdict below as "skipped".
+  const LENTE_TIER_TAG = 'LENTE-TIER ';
   const r = spawnSync(process.execPath, [LENTE_BENCH, '--json'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], timeout: 900_000, maxBuffer: 64 << 20 });
   const lines = String(r.stdout ?? '').split('\n');
   const tagged = lines.findLast((l) => l.startsWith(LENTE_TIER_TAG));
   process.stdout.write(`${lines.filter((l) => !l.startsWith(LENTE_TIER_TAG)).join('\n')}\n`);
   // A group that printed no result measured nothing: that is not a pass (the --check verdict below says so).
   if (!tagged) return { t: { summary: [], skipped: `the Lente group printed no result (exit ${r.status ?? r.signal}${r.error ? `, ${r.error.message}` : ''})` }, over: [] };
-  const t = JSON.parse(tagged.slice(LENTE_TIER_TAG.length));
+  let t;
+  try {
+    t = JSON.parse(tagged.slice(LENTE_TIER_TAG.length));
+  } catch (e) {
+    // A line cut short (the child killed at its deadline) measured nothing either.
+    return { t: { summary: [], skipped: `the Lente group's result did not parse: ${/** @type {Error} */ (e).message}` }, over: [] };
+  }
   return { t, over: (t.summary ?? []).filter((/** @type {{ verdict: string }} */ x) => x.verdict === 'OVER').map((/** @type {{ dataset: string }} */ x) => x.dataset) };
 }
 

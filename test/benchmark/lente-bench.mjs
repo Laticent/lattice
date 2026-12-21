@@ -26,6 +26,7 @@
 // split or merge pays, recorded so a regression there is visible.
 //
 //   node test/benchmark/lente-bench.mjs            # the group alone, with its verdict (exit 1 over budget)
+//   node test/benchmark/lente-bench.mjs --json     # the same, plus a LENTE-TIER result line; the caller gives the verdict
 //   npm run bench / bench:check                    # the group in its own process, its verdict read by the bench
 //
 // ITS OWN PROCESS. The gates were set from this group run alone, and inside the bench's long-lived process, after twenty
@@ -361,7 +362,8 @@ export function lenteOverBudget(tier) {
   return (tier?.summary ?? []).filter((r) => r.verdict === 'OVER').map((r) => r.dataset);
 }
 
-/** The line `npm run bench` reads this group's result from, when it runs the group in its own process (`--json`). */
+/** The line `npm run bench` reads this group's result from, when it runs the group in its own process (`--json`).
+ *  engine-bench.mjs spells the same tag. */
 export const LENTE_TIER_TAG = 'LENTE-TIER ';
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
