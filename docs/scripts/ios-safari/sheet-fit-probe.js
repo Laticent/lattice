@@ -1,28 +1,37 @@
 /**
- * THE SHEET FIT PROBE, run INSIDE /proto/sheet/ by WebDriver (run.mjs, PROBE=sheet-fit) on Mobile Safari in the iOS
- * Simulator. It reads where the kit's plain bottom sheet lands against Safari's own visible area, the measurement the
- * owner's iPhone check of #4421 asked for (claim 13): Safari's bottom toolbar, the safe area and the visual viewport are
- * real here, which no desktop engine reproduces. The Simulator cannot raise a keyboard (engineering/gotchas/
- * studio-playground.md), so the focused state is the one a person sees after closing the keyboard with the field still
- * focused; the keyboard-up state is read from the owner's screenshot of the page's own readout.
+ * THE DRAWER AND DIALOG PROBE, run INSIDE /proto/sheet/ (a page that cannot scroll, like the Studio's) and
+ * /proto/sheet-page/ (an ordinary long page) by WebDriver (run.mjs, PROBE=sheet-fit) on Mobile Safari in the iOS
+ * Simulator, for #4421. Safari's bottom toolbar, the safe area, the visual viewport and a coarse pointer are real here,
+ * which no desktop engine reproduces. The Simulator cannot raise a keyboard (engineering/gotchas/studio-playground.md),
+ * so "focus" is a field focused by script with no keyboard: what a person sees after closing the keyboard with the field
+ * still focused. Everything that needs the keyboard up stays UNVERIFIED on the card.
  *
- * `latticeSheetFitProbe(step)` resolves to a plain JSON result for one step:
- *   'open'  — open the sheet with no field focused (the page is loaded with ?nofocus) and read it at rest;
- *   'focus' — focus the field by script (no keyboard in the Simulator) and read the drawer: still on the visible bottom;
- *   'blur'  — let the field go and read it back at rest.
- * Each read waits for the sheet's glide to settle. Plain browser JS on purpose: WebDriver's execute-script sends source
- * text, not a module.
+ * `latticeSheetFitProbe(step)` resolves to a plain JSON result for one step; the steps share `window.__sfp`:
+ *   'prepare'      — scroll a long page to 600px and note where a row sits;
+ *   'open'         — open the drawer with a tap's click: nothing focused, the page held still (and pinned on a long page,
+ *                    left alone on a page that cannot scroll), the backdrop covering the screen, the drawer full width on
+ *                    the visible bottom with rounded top corners;
+ *   'focus'        — focus the field: one ring (no outline around the field's own ring), the page still held;
+ *   'blur'         — let the field go: back on the visible bottom;
+ *   'close'        — Escape: the drawer gone, the page back where it was, unpinned;
+ *   'reopen'       — open again: the same place to the pixel, nothing focused;
+ *   'swipe-target' — the point run.mjs drags down from (a real touch, through WebDriver actions);
+ *   'swiped'       — the drawer closed after the drag;
+ *   'dialog-open', 'dialog-focus', 'dialog-close' — the same for the dialog, a card centered in the visible area.
+ * Plain browser JS on purpose: WebDriver's execute-script sends source text, not a module.
  */
 // biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script
 async function latticeSheetFitProbe(step) {
+	const state = (window.__sfp ??= {});
 	const result = { ua: navigator.userAgent, width: innerWidth, step, steps: [], ok: false };
 	const check = (name, pass, detail) => {
-		result.steps.push({ name: `${step}: ${name}`, pass: !!pass, detail: detail === undefined ? '' : String(detail) });
+		result.steps.push({ name: `${location.pathname} ${step}: ${name}`, pass: !!pass, detail: detail === undefined ? '' : String(detail) });
 	};
-	const frames = (n) => new Promise((r) => {
-		const go = (k) => (k <= 0 ? r() : requestAnimationFrame(() => go(k - 1)));
-		go(n);
-	});
+	const frames = (n) =>
+		new Promise((r) => {
+			const go = (k) => (k <= 0 ? r() : requestAnimationFrame(() => go(k - 1)));
+			go(n);
+		});
 	/** The first truthy `test()`, checked once a frame, or a timeout naming `what`. */
 	const until = async (what, test, ms = 20000) => {
 		const deadline = performance.now() + ms;
@@ -34,83 +43,130 @@ async function latticeSheetFitProbe(step) {
 		if (!found) throw new Error(`timed out waiting for ${what}`);
 		return found;
 	};
-	const sheet = () => document.querySelector('[data-proof=sheet]');
-	const field = () => document.querySelector('[data-proof=field]');
-	/** Wait until the sheet's box stops moving for 10 frames: the glide has settled. */
-	const still = async () => {
+	const q = (sel) => document.querySelector(sel);
+	const drawer = () => q('[data-proof=sheet]');
+	const dialog = () => q('[data-proof=dialog]');
+	const scrolls = getComputedStyle(document.documentElement).overflowY !== 'hidden';
+	/** A row (long page) or the app shell (the Studio-like page): what must not move under an open overlay. */
+	const ref = () => (q('[data-proof-row]:nth-of-type(14)') || q('[data-proof-host]')).getBoundingClientRect().top;
+	/** Wait until `box()` stops moving for 10 frames: its glide has settled. */
+	const still = async (box) => {
 		let last = '';
 		let same = 0;
-		await until('the sheet to settle', () => {
-			const r = sheet()?.getBoundingClientRect();
+		await until('the box to settle', () => {
+			const r = box()?.getBoundingClientRect();
 			const now = r ? `${Math.round(r.top)},${Math.round(r.bottom)},${Math.round(r.left)},${Math.round(r.right)}` : 'none';
 			same = now === last ? same + 1 : 0;
 			last = now;
 			return same >= 10;
 		});
 	};
-	/** Safari's numbers and the sheet's place, in layout-viewport coordinates. */
-	const read = () => {
+	const visible = () => {
 		const vv = window.visualViewport;
-		const probe = document.createElement('div');
-		probe.style.cssText =
-			'position:fixed;left:0;top:0;width:1px;visibility:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0;height:100dvh';
-		document.body.append(probe);
-		const cs = getComputedStyle(probe);
-		const units = {};
-		for (const u of ['dvh', 'svh', 'lvh']) {
-			probe.style.height = `100${u}`;
-			units[u] = Math.round(probe.getBoundingClientRect().height);
-		}
-		const safe = { top: parseFloat(cs.paddingTop), bottom: parseFloat(cs.paddingBottom) };
-		probe.remove();
-		const s = sheet()?.getBoundingClientRect();
-		const f = field()?.getBoundingClientRect();
-		const root = getComputedStyle(document.documentElement);
-		const visible = { top: vv ? vv.offsetTop : 0, height: vv ? vv.height : innerHeight };
-		return {
-			layout: { width: innerWidth, height: innerHeight, client: document.documentElement.clientHeight },
-			screen: { width: screen.width, height: screen.height, availHeight: screen.availHeight },
-			visible,
-			scrollY,
-			units,
-			safe,
-			vars: { kb: root.getPropertyValue('--kb').trim(), vvh: root.getPropertyValue('--vvh').trim(), vvTop: root.getPropertyValue('--vv-top').trim() },
-			sheet: s && { top: s.top, bottom: s.bottom, left: s.left, right: s.right },
-			field: f && { top: f.top, bottom: f.bottom },
-			focused: document.activeElement === field(),
-		};
+		return { top: vv ? vv.offsetTop : 0, bottom: vv ? vv.offsetTop + vv.height : innerHeight, height: vv ? vv.height : innerHeight };
+	};
+	const rect = (el) => {
+		const r = el.getBoundingClientRect();
+		return { top: r.top, bottom: r.bottom, left: r.left, right: r.right };
+	};
+	const typing = () => document.activeElement?.matches?.('input, textarea, [contenteditable]');
+	const held = (what) => {
+		check(`${what}: the page behind did not move`, Math.abs(ref() - state.refTop) <= 1, `row at ${ref()}, was ${state.refTop}`);
+		check(`${what}: the layout viewport did not shrink`, innerHeight === state.innerHeight, `${innerHeight}, was ${state.innerHeight}`);
+	};
+	const pinned = () => getComputedStyle(document.body).position === 'fixed';
+	const scrimCovers = (slot) => {
+		const s = rect(q(`[data-slot=${slot}]`));
+		const v = visible();
+		check('the backdrop covers the whole screen', s.top <= 0 && s.left <= 0 && s.right >= innerWidth - 0.5 && s.bottom >= Math.max(innerHeight, v.bottom) - 0.5, JSON.stringify(s));
+	};
+	const oneRing = (field) => {
+		const cs = getComputedStyle(field);
+		const outline = cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0;
+		check('one focus ring: the field draws its own, with no outline around it', !outline && cs.boxShadow !== 'none', `outline ${cs.outlineStyle} ${cs.outlineWidth}; shadow ${cs.boxShadow.slice(0, 60)}`);
+	};
+	const pressEscape = () => document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+	const drawerChecks = (r) => {
+		const v = visible();
+		check('stands on the visible bottom', Math.abs(r.bottom - v.bottom) <= 2, `bottom ${r.bottom}, visible bottom ${v.bottom}`);
+		check('spans the width', r.left === 0 && Math.abs(r.right - innerWidth) <= 1, `${r.left}–${r.right} of ${innerWidth}`);
+	};
+	const openWith = async (opener, box) => {
+		const button = await until('the hydrated opener', () => q(`[data-proof=${opener}][data-ready]`), 60000);
+		// A tap, as a person opens it: a touch pointerdown, then the click. (A bare click would leave the probe's own Escape
+		// as the last input, and a sheet opened by keyboard focuses its field, as it should for a hardware keyboard.)
+		button.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', isPrimary: true }));
+		button.click();
+		await until('the box', box);
+		await still(box);
+		if (scrolls) await until('the page pin (it loads on demand)', pinned, 5000).catch(() => {});
 	};
 	try {
-		if (step === 'open') {
-			const opener = await until('the hydrated opener', () => document.querySelector('[data-proof=open-sheet][data-ready]'), 60000);
-			opener.click();
-			await until('the sheet', () => sheet());
-			await still();
-			const g = read();
-			result.geometry = g;
-			const visBottom = g.visible.top + g.visible.height;
-			check('not focused', !g.focused, document.activeElement?.id || 'none');
-			check('stands on the visible bottom', Math.abs(g.sheet.bottom - visBottom) <= 2, `sheet bottom ${g.sheet.bottom}, visible bottom ${visBottom}`);
-			check('spans the width', g.sheet.left === 0 && Math.abs(g.sheet.right - g.layout.width) <= 1, `${g.sheet.left}–${g.sheet.right} of ${g.layout.width}`);
-			check('its last row keeps 16px from the bottom', visBottom - g.field.bottom >= 15, `${visBottom - g.field.bottom}px`);
+		if (step === 'prepare') {
+			if (scrolls) {
+				window.scrollTo(0, 600);
+				await until('the scroll', () => Math.abs(scrollY - 600) <= 1);
+			}
+			await frames(5);
+			Object.assign(state, { scrollY, refTop: ref(), innerHeight });
+			check('ready', true, `scrollY ${scrollY}, row at ${state.refTop}, innerHeight ${innerHeight}, page scrolls: ${scrolls}`);
+		} else if (step === 'open' || step === 'reopen') {
+			await openWith('open-sheet', drawer);
+			const r = rect(drawer());
+			result.geometry = { drawer: r, visible: visible(), innerHeight, scrollY };
+			check('nothing typed into on open: the keyboard waits for a tap', !typing(), document.activeElement?.getAttribute('data-slot') || document.activeElement?.tagName);
+			held('open');
+			check(scrolls ? 'the long page is pinned' : 'a page that cannot scroll is left alone (no pin)', pinned() === scrolls, getComputedStyle(document.body).position);
+			scrimCovers('sheet-overlay');
+			drawerChecks(r);
+			check('rounded top corners', parseFloat(getComputedStyle(drawer()).borderTopLeftRadius) >= 12, getComputedStyle(drawer()).borderTopLeftRadius);
+			if (step === 'open') state.first = r;
+			else check('lands where it did the first time', ['top', 'bottom', 'left', 'right'].every((k) => Math.abs(r[k] - state.first[k]) <= 1), `${JSON.stringify(r)} vs ${JSON.stringify(state.first)}`);
 		} else if (step === 'focus') {
-			field().focus();
-			await until('the field to take focus', () => document.activeElement === field());
-			await still();
-			const g = read();
-			result.geometry = g;
-			const visBottom = g.visible.top + g.visible.height;
-			check('stands on the visible bottom', Math.abs(g.sheet.bottom - visBottom) <= 2, `sheet bottom ${g.sheet.bottom}, visible bottom ${visBottom}`);
-			check('stays full width (a drawer never turns into a card)', g.sheet.left === 0 && Math.abs(g.sheet.right - g.layout.width) <= 1, `${g.sheet.left}–${g.sheet.right} of ${g.layout.width}`);
-			check('keeps 16px under the field', visBottom - g.field.bottom >= 15, `${visBottom - g.field.bottom}px`);
+			const field = q('[data-proof=field]');
+			field.focus();
+			await until('the field to take focus', () => document.activeElement === field);
+			await still(drawer);
+			result.geometry = { drawer: rect(drawer()), visible: visible() };
+			oneRing(field);
+			held('focus');
+			drawerChecks(rect(drawer()));
 		} else if (step === 'blur') {
-			field().blur();
-			await until('the field to let go', () => document.activeElement !== field());
-			await still();
-			const g = read();
-			result.geometry = g;
-			const visBottom = g.visible.top + g.visible.height;
-			check('back on the visible bottom', Math.abs(g.sheet.bottom - visBottom) <= 2, `sheet bottom ${g.sheet.bottom}, visible bottom ${visBottom}`);
+			q('[data-proof=field]').blur();
+			await still(drawer);
+			drawerChecks(rect(drawer()));
+		} else if (step === 'close' || step === 'dialog-close') {
+			pressEscape();
+			await until('the box to close', () => !drawer() && !dialog());
+			await until('the page to come back', () => !pinned() && Math.abs(scrollY - state.scrollY) <= 1, 5000).catch(() => {});
+			check('the page is back where it was', Math.abs(scrollY - state.scrollY) <= 1 && Math.abs(ref() - state.refTop) <= 1, `scrollY ${scrollY} (was ${state.scrollY}), row at ${ref()}`);
+			check('unpinned', !pinned(), getComputedStyle(document.body).position);
+		} else if (step === 'swipe-target') {
+			const r = rect(drawer());
+			result.point = { x: Math.round((r.left + r.right) / 2), y: Math.round(r.top + 20) };
+			check('a point on the drawer to drag from', true, JSON.stringify(result.point));
+		} else if (step === 'swiped') {
+			await until('the drawer to close after the drag', () => !drawer(), 5000)
+				.then(() => check('a downward swipe closes the drawer', true))
+				.catch(() => check('a downward swipe closes the drawer', false, 'still open 5 s after the drag'));
+		} else if (step === 'dialog-open') {
+			await openWith('open-dialog', dialog);
+			const r = rect(dialog());
+			const v = visible();
+			result.geometry = { dialog: r, visible: v, innerHeight, scrollY };
+			check('nothing typed into on open: the keyboard waits for a tap', !typing(), document.activeElement?.getAttribute('data-slot') || document.activeElement?.tagName);
+			held('open');
+			check(scrolls ? 'the long page is pinned' : 'a page that cannot scroll is left alone (no pin)', pinned() === scrolls, getComputedStyle(document.body).position);
+			scrimCovers('dialog-overlay');
+			check('a card centered in the visible area', Math.abs(r.top - v.top - (v.bottom - r.bottom)) <= 2, `${r.top - v.top} above, ${v.bottom - r.bottom} below`);
+			check('16px from the sides', Math.abs(r.left - 16) <= 1 && Math.abs(innerWidth - r.right - 16) <= 1, `${r.left} / ${innerWidth - r.right}`);
+		} else if (step === 'dialog-focus') {
+			const field = q('[data-proof=dialog-field]');
+			field.focus();
+			await until('the field to take focus', () => document.activeElement === field);
+			await still(dialog);
+			oneRing(field);
+			held('focus');
 		} else {
 			throw new Error(`unknown step ${step}`);
 		}

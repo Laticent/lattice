@@ -2103,9 +2103,10 @@ async function runNarratedExportProbe(id) {
  * /proto/vault/, reload for real, read every file back. Run it with the warm harness or by hand; it has no suite entry.
  */
 /**
- * The kit's plain bottom sheet against Safari's own visible area (PROBE=sheet-fit, sheet-fit-probe.js, #4421 claim 13):
- * at rest, with the field focused (no keyboard: the Simulator cannot raise one), and after the field lets go, each with a
- * whole-device screenshot so Safari's toolbar shows. Run it with the warm harness (`/harness sh`); it has no suite entry.
+ * The kit's phone drawer and dialog on real Mobile Safari (PROBE=sheet-fit, sheet-fit-probe.js, #4421): on /proto/sheet-page/
+ * (a long page) and /proto/sheet/ (a page that cannot scroll, like the Studio's), each step's checks are the probe's, with a
+ * whole-device screenshot at the open and focused steps so Safari's toolbar shows. The swipe is a real WebDriver touch
+ * dragged down from the drawer's top. Run it with the warm harness (`/harness sh`); it has no suite entry.
  */
 async function runSheetFitProbe(id) {
 	const source = fs.readFileSync(path.join(here, 'sheet-fit-probe.js'), 'utf8');
@@ -2114,28 +2115,43 @@ async function runSheetFitProbe(id) {
 			script: `${source}\nconst done = arguments[arguments.length - 1];\nlatticeSheetFitProbe(${JSON.stringify(stepName)}).then(done, (e) => done({ ok: false, error: String(e), steps: [] }));`,
 			args: [],
 		});
-	await wd('POST', `/session/${id}/url`, { url: `${BASE}/proto/sheet/?nofocus` });
+	const drag = async (at, dy) => {
+		await wd('DELETE', `/session/${id}/actions`).catch(() => {});
+		const moves = Array.from({ length: 6 }, (_, i) => ({ type: 'pointerMove', duration: 40, x: at.x, y: at.y + Math.round((dy * (i + 1)) / 6) }));
+		await wd('POST', `/session/${id}/actions`, {
+			actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, x: at.x, y: at.y }, { type: 'pointerDown', button: 0 }, ...moves, { type: 'pointerUp', button: 0 }] }],
+		});
+		await wd('DELETE', `/session/${id}/actions`).catch(() => {});
+	};
+	const shot = (name) => {
+		try {
+			execFileSync('xcrun', ['simctl', 'io', UDID, 'screenshot', path.join(OUT, `${PROBE}-${LABEL}-${name}.png`)], { timeout: 30000, stdio: 'ignore' });
+		} catch (e) {
+			console.log(`${LABEL}: screenshot ${name} failed (${String(e.message).slice(0, 120)})`);
+		}
+	};
 	const steps = [];
 	const geometry = {};
 	let ok = true;
 	let error;
-	for (const stepName of ['open', 'focus', 'blur']) {
-		const r = await call(stepName);
-		steps.push(...(r.steps || []));
-		geometry[stepName] = r.geometry;
-		try {
-			execFileSync('xcrun', ['simctl', 'io', UDID, 'screenshot', path.join(OUT, `${PROBE}-${LABEL}-${stepName}.png`)], { timeout: 30000, stdio: 'ignore' });
-		} catch (e) {
-			console.log(`${LABEL}: screenshot ${stepName} failed (${String(e.message).slice(0, 120)})`);
+	const SEQUENCE = ['prepare', 'open', 'focus', 'blur', 'close', 'prepare', 'reopen', 'swipe-target', 'swiped', 'prepare', 'dialog-open', 'dialog-focus', 'dialog-close'];
+	for (const [page, slug] of [['/proto/sheet-page/', 'page'], ['/proto/sheet/', 'app']]) {
+		await wd('POST', `/session/${id}/url`, { url: `${BASE}${page}` });
+		for (const stepName of SEQUENCE) {
+			const r = await call(stepName);
+			steps.push(...(r.steps || []));
+			if (r.geometry) geometry[`${slug}-${stepName}`] = r.geometry;
+			if (/open|focus/.test(stepName)) shot(`${slug}-${stepName}`);
+			if (r.point) await drag(r.point, 320).catch((e) => steps.push({ name: `${page} swipe: the touch drag ran`, pass: false, detail: String(e).slice(0, 200) }));
+			console.log(`${LABEL}: sheet-fit ${slug} ${stepName} ${r.ok ? 'ok' : 'FAIL'} ${JSON.stringify(r.geometry || r.point || '')}`);
+			if (!r.ok) {
+				ok = false;
+				error = error || r.error || `${slug} ${stepName} failed`;
+			}
+			if (r.error) break;
 		}
-		console.log(`${LABEL}: sheet-fit ${stepName} ${JSON.stringify(r.geometry)}`);
-		if (!r.ok) {
-			ok = false;
-			error = error || r.error || `${stepName} failed`;
-		}
-		if (r.error) break;
 	}
-	return { ok, error, width: geometry.open?.layout?.width, steps, geometry };
+	return { ok, error, width: geometry['page-open']?.drawer?.right, steps, geometry };
 }
 
 async function runVaultProbe(id) {
