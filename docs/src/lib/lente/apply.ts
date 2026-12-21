@@ -135,14 +135,9 @@ export interface PlanBase {
 	fingerprint(i: number): string;
 }
 /** What the planner needs of the host. */
-export interface PlanHost {
+export interface PlanHost extends Pick<DocWriter<unknown>, 'hidden' | 'setHidden' | 'panes' | 'swapPanes' | 'replacePane'> {
 	/** How many units `body` cuts to alone, and whether it carries a settings block. */
 	bodyShape(body: string): { units: number; settings: boolean };
-	hidden?(unitText: string): boolean;
-	setHidden?(unitText: string, hidden: boolean): string;
-	panes?(unitText: string): number;
-	swapPanes?(unitText: string): string | null;
-	replacePane?(unitText: string, k: number, body: string): string | null;
 }
 
 /** One unit of the plan as it stands after every op: its id, the base unit it continues (-1 when new), and, when an op
@@ -177,7 +172,13 @@ function planOps(base: PlanBase, host: PlanHost, ops: readonly Op[], o: ApplyOpt
 	// Base: required for numbers and fingerprints; a mismatch is STALE, whatever the addresses.
 	const addresses = (op: Op): (Address | SectionAddress | null | undefined)[] => [('target' in op ? op.target : undefined) as Address | SectionAddress | undefined, 'after' in op ? op.after : undefined];
 	// A section op's `{ section }` is an id, so it needs no base; on any other op it is not an address at all.
-	const positional = list.some((op: unknown) => isObj(op) && addresses(op as Op).some((a) => isObj(a) && !('slide' in a) && !(String(kindOf(op)).startsWith('section.') && 'section' in a)));
+	// An address by number or fingerprint, which needs `base`: any but a slide id, or a section op's opener id.
+	const byPosition = (op: unknown): boolean => {
+		if (!isObj(op)) return false;
+		const sectional = String(kindOf(op)).startsWith('section.');
+		return addresses(op as Op).some((a) => isObj(a) && !('slide' in a) && !(sectional && 'section' in a));
+	};
+	const positional = list.some(byPosition);
 	if (o.base !== undefined && o.base !== base.revision) return refuse('STALE', `The deck changed: the changeset was made against ${o.base}, the deck is at ${base.revision}.`, 0);
 	if (positional && o.base === undefined) return refuse('INVALID', 'An op names a slide by number or fingerprint, which needs the base revision it was read at.', 0);
 
@@ -218,24 +219,28 @@ function planOps(base: PlanBase, host: PlanHost, ops: readonly Op[], o: ApplyOpt
 	const identity = (i: number): Identity => ({ slide: base.units[i].id, fingerprint: base.fingerprint(i), number: i + 1 });
 	type Resolved = { op: Op; target?: SlideId; after?: SlideId | null; run?: SlideId[]; afterRun?: SlideId[] | null };
 	const resolved: Resolved[] = [];
+	// An op's addresses resolved against the base: a section op's to their runs (its target, the run's opener).
+	const resolveOp = (op: Op, k: number): Resolved => {
+		const r: Resolved = { op };
+		const sectional = op.kind.startsWith('section.');
+		if ('target' in op) {
+			if (sectional) {
+				r.run = section(op.target as SectionAddress);
+				r.target = r.run[0];
+			} else r.target = resolve(op.target as Address);
+			receipts[k].target = identity(base.indexOf(r.target));
+		}
+		if ('after' in op && op.after !== undefined) {
+			if (sectional) r.afterRun = op.after === null ? null : section(op.after as SectionAddress);
+			else r.after = op.after === null ? null : resolve(op.after as Address);
+		}
+		return r;
+	};
 	for (let k = 0; k < list.length; k++) {
 		const op = list[k];
 		try {
 			if (typeof kindOf(op) !== 'string') throw new Refused('INVALID', 'An op must be an object with a `kind`.');
-			const r: Resolved = { op };
-			const sectional = op.kind.startsWith('section.');
-			if ('target' in op) {
-				if (sectional) {
-					r.run = section(op.target as SectionAddress);
-					r.target = r.run[0];
-				} else r.target = resolve(op.target as Address);
-				receipts[k].target = identity(base.indexOf(r.target));
-			}
-			if ('after' in op && op.after !== undefined) {
-				if (sectional) r.afterRun = op.after === null ? null : section(op.after as SectionAddress);
-				else r.after = op.after === null ? null : resolve(op.after as Address);
-			}
-			resolved.push(r);
+			resolved.push(resolveOp(op, k));
 		} catch (e) {
 			if (e instanceof Refused) return refuse(e.code, e.why, k);
 			throw e;
@@ -299,12 +304,84 @@ function planOps(base: PlanBase, host: PlanHost, ops: readonly Op[], o: ApplyOpt
 		cur[i] = { ...cur[i], text, written: true };
 		steps.push({ do: 'replace', at: i, body: b });
 	};
+	// Delete a section's units still in the plan; answers how many anchors it orphaned.
+	const sectionDelete = (k: number, run: readonly SlideId[]): number => {
+		const units = runNow(run);
+		if (!units.length) throw new Refused('NOT_FOUND', 'An earlier op in this changeset deleted that section.');
+		if (cur.length <= units.length) throw new Refused('INVALID', 'A deck keeps at least one slide: this section holds all of them.');
+		let orphaned = 0;
+		for (const u of units) {
+			const i = cur.indexOf(u);
+			cur.splice(i, 1);
+			if (anchors) for (let a = 0; a < anchors.length; a++) if (anchors[a] === u.id) { anchors[a] = null; orphaned++; }
+			steps.push({ do: 'remove', at: i });
+		}
+		receipts[k].units = units.length;
+		return orphaned;
+	};
+	const sectionMove = (k: number, run: readonly SlideId[], target: SlideId, afterRun: readonly SlideId[] | null | undefined) => {
+		if (afterRun === undefined) throw new Refused('INVALID', 'A section move needs `after`: a section, or null for the first section place.');
+		const units = runNow(run);
+		if (!units.length) throw new Refused('NOT_FOUND', 'An earlier op in this changeset deleted that section.');
+		if (afterRun && afterRun[0] === target) throw new Refused('INVALID', 'A section cannot move after itself.');
+		const moving = new Set(units);
+		const rest = cur.filter((u) => !moving.has(u));
+		const to = landing(rest, afterRun, 0);
+		const want = [...rest.slice(0, to), ...units, ...rest.slice(to)];
+		if (want.every((u, j) => u === cur[j])) throw new Refused('INVALID', 'The section is already there: nothing to move.');
+		// One move per unit, each landing right after the one before it (the first, after the unit before the
+		// landing place), so the writer lays the run out in order.
+		for (let j = 0; j < units.length; j++) {
+			const from = cur.indexOf(units[j]);
+			cur.splice(from, 1);
+			const prev = j ? units[j - 1] : to ? rest[to - 1] : null;
+			const dest = prev ? cur.indexOf(prev) + 1 : 0;
+			cur.splice(dest, 0, units[j]);
+			if (dest !== from) steps.push({ do: 'move', from, to: dest });
+		}
+		receipts[k].units = units.length;
+	};
+	const sectionCopy = (k: number, run: readonly SlideId[], afterRun: readonly SlideId[] | null | undefined) => {
+		const units = runNow(run);
+		if (!units.length) throw new Refused('NOT_FOUND', 'An earlier op in this changeset deleted that section.');
+		const to = landing(cur, afterRun, cur.indexOf(units[units.length - 1]) + 1);
+		let prev: PlanUnit | null = to ? cur[to - 1] : null;
+		for (let j = 0; j < units.length; j++) {
+			const from = cur.indexOf(units[j]);
+			const dest = prev ? cur.indexOf(prev) + 1 : 0;
+			const id = mint();
+			const copy: PlanUnit = { id, src: -1, text: textOf(units[j]), written: true };
+			cur.splice(dest, 0, copy);
+			if (j === 0) made.set(k, id);
+			steps.push({ do: 'copy', from, at: dest });
+			prev = copy;
+		}
+		receipts[k].units = units.length;
+	};
+	// A section op on its run; answers how many anchors it orphaned.
+	const sectionOp = (k: number, { op, target, run, afterRun }: Resolved): number => {
+		if (op.kind === 'section.delete') return sectionDelete(k, run as SlideId[]);
+		if (op.kind === 'section.move') sectionMove(k, run as SlideId[], target as SlideId, afterRun);
+		else sectionCopy(k, run as SlideId[], afterRun);
+		return 0;
+	};
+	const paneSwap = (i: number) => {
+		const was = paneUnit(i, host.swapPanes);
+		paneWritten(i, host.swapPanes?.(was) ?? null, 'swap');
+	};
+	const paneReplace = (i: number, p: unknown, b: unknown) => {
+		const was = paneUnit(i, host.replacePane);
+		if (!Number.isInteger(p) || (p as number) < 0 || (p as number) > 1) throw new Refused('NOT_FOUND', `There is no pane ${String(p)}: a pane is 0 or 1.`);
+		if (typeof b !== 'string') throw new Refused('INVALID', 'A body must be a string.');
+		paneWritten(i, host.replacePane?.(was, p as number, b) ?? null, 'pane body');
+	};
 	for (let k = 0; k < resolved.length; k++) {
-		const { op, target, after, run, afterRun } = resolved[k];
+		const { op, target, after, run } = resolved[k];
 		const before = anchors?.map((id) => (id === null ? -1 : cur.findIndex((u) => u.id === id)));
 		let orphaned = 0;
 		try {
-			switch (op.kind) {
+			if (op.kind.startsWith('section.')) orphaned += sectionOp(k, resolved[k]);
+			else switch (op.kind) {
 				case 'slide.replace': {
 					const i = at(target as SlideId);
 					const b = body(op.body);
@@ -362,75 +439,12 @@ function planOps(base: PlanBase, host: PlanHost, ops: readonly Op[], o: ApplyOpt
 					steps.push({ do: 'move', from: i, to });
 					break;
 				}
-				case 'section.delete': {
-					const units = runNow(run as SlideId[]);
-					if (!units.length) throw new Refused('NOT_FOUND', 'An earlier op in this changeset deleted that section.');
-					if (cur.length <= units.length) throw new Refused('INVALID', 'A deck keeps at least one slide: this section holds all of them.');
-					for (const u of units) {
-						const i = cur.indexOf(u);
-						cur.splice(i, 1);
-						if (anchors) for (let a = 0; a < anchors.length; a++) if (anchors[a] === u.id) { anchors[a] = null; orphaned++; }
-						steps.push({ do: 'remove', at: i });
-					}
-					receipts[k].units = units.length;
+				case 'pane.swap':
+					paneSwap(at(target as SlideId));
 					break;
-				}
-				case 'section.move': {
-					if (afterRun === undefined) throw new Refused('INVALID', 'A section move needs `after`: a section, or null for the first section place.');
-					const units = runNow(run as SlideId[]);
-					if (!units.length) throw new Refused('NOT_FOUND', 'An earlier op in this changeset deleted that section.');
-					if (afterRun && afterRun[0] === target) throw new Refused('INVALID', 'A section cannot move after itself.');
-					const moving = new Set(units);
-					const rest = cur.filter((u) => !moving.has(u));
-					const to = landing(rest, afterRun, 0);
-					const want = [...rest.slice(0, to), ...units, ...rest.slice(to)];
-					if (want.every((u, j) => u === cur[j])) throw new Refused('INVALID', 'The section is already there: nothing to move.');
-					// One move per unit, each landing right after the one before it (the first, after the unit before the
-					// landing place), so the writer lays the run out in order.
-					for (let j = 0; j < units.length; j++) {
-						const from = cur.indexOf(units[j]);
-						cur.splice(from, 1);
-						const prev = j ? units[j - 1] : to ? rest[to - 1] : null;
-						const dest = prev ? cur.indexOf(prev) + 1 : 0;
-						cur.splice(dest, 0, units[j]);
-						if (dest !== from) steps.push({ do: 'move', from, to: dest });
-					}
-					receipts[k].units = units.length;
+				case 'pane.replace':
+					paneReplace(at(target as SlideId), op.pane, op.body);
 					break;
-				}
-				case 'section.copy': {
-					const units = runNow(run as SlideId[]);
-					if (!units.length) throw new Refused('NOT_FOUND', 'An earlier op in this changeset deleted that section.');
-					const to = landing(cur, afterRun, cur.indexOf(units[units.length - 1]) + 1);
-					let prev: PlanUnit | null = to ? cur[to - 1] : null;
-					for (let j = 0; j < units.length; j++) {
-						const from = cur.indexOf(units[j]);
-						const dest = prev ? cur.indexOf(prev) + 1 : 0;
-						const id = mint();
-						const copy: PlanUnit = { id, src: -1, text: textOf(units[j]), written: true };
-						cur.splice(dest, 0, copy);
-						if (j === 0) made.set(k, id);
-						steps.push({ do: 'copy', from, at: dest });
-						prev = copy;
-					}
-					receipts[k].units = units.length;
-					break;
-				}
-				case 'pane.swap': {
-					const i = at(target as SlideId);
-					const was = paneUnit(i, host.swapPanes);
-					paneWritten(i, host.swapPanes?.(was) ?? null, 'swap');
-					break;
-				}
-				case 'pane.replace': {
-					const i = at(target as SlideId);
-					const was = paneUnit(i, host.replacePane);
-					const p = op.pane;
-					if (!Number.isInteger(p) || p < 0 || p > 1) throw new Refused('NOT_FOUND', `There is no pane ${String(p)}: a pane is 0 or 1.`);
-					if (typeof op.body !== 'string') throw new Refused('INVALID', 'A body must be a string.');
-					paneWritten(i, host.replacePane?.(was, p, op.body) ?? null, 'pane body');
-					break;
-				}
 				default:
 					throw new Refused('INVALID', `Unknown op kind ${JSON.stringify((op as { kind: unknown }).kind)}.`);
 			}

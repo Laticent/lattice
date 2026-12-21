@@ -367,6 +367,34 @@ async function factsTier(openDeck, decks) {
   return summary;
 }
 
+/** The apply() rows: one op of each kind, at 100 and 1,000 slides. */
+function applyRows(openDeck, applyDeck, decks) {
+  const summary = [];
+  for (const [i, n] of [[0, 100], [1, 1000]]) {
+    const dataset = `lente · apply() one op · ${n === 100 ? '100' : '1,000'} slides`;
+    const text = decks[i][1];
+    const runs = [];
+    for (let r = 0; r < RUNS; r++) runs.push(applyRun(openDeck, applyDeck, text));
+    const p95 = pct(runs, 0.5);
+    const budget = LENTE_BUDGETS[dataset];
+    summary.push({ dataset, slides: openDeck(text).units.length, work: { deckParsesPerKey: null }, p95, mid: p95, top: p95, runs, budget, verdict: p95 <= budget ? 'within' : 'OVER' });
+  }
+  for (const [i, n] of [[0, 100], [1, 1000]]) {
+    const text = decks[i][1];
+    const runs = [];
+    for (let r = 0; r < RUNS; r++) runs.push(opRuns(openDeck, applyDeck, text));
+    for (const kind of Object.keys(runs[0])) {
+      const dataset = `lente · apply() ${kind} · ${n === 100 ? '100' : '1,000'} slides`;
+      const xs = runs.map((x) => x[kind]);
+      const p95 = pct(xs, 0.5);
+      const budget = LENTE_BUDGETS[dataset];
+      const verdict = budget === undefined ? 'reported' : p95 <= budget ? 'within' : 'OVER';
+      summary.push({ dataset, slides: openDeck(text).units.length, work: { deckParsesPerKey: null }, p95, mid: p95, top: p95, runs: xs, budget: budget ?? null, verdict });
+    }
+  }
+  return summary;
+}
+
 export async function lenteTier({ quiet = false } = {}) {
   const m = await load();
   if (m.error) {
@@ -399,28 +427,7 @@ export async function lenteTier({ quiet = false } = {}) {
     const p95 = pct(runs, 0.5);
     summary.push({ dataset: 'lente · structural key · 1,000 slides', slides: openDeck(text).units.length, work: { deckParsesPerKey: null }, p95, mid: p95, top: p95, runs, budget: null, verdict: 'reported' });
   }
-  for (const [i, n] of [[0, 100], [1, 1000]]) {
-    const dataset = `lente · apply() one op · ${n === 100 ? '100' : '1,000'} slides`;
-    const text = decks[i][1];
-    const runs = [];
-    for (let r = 0; r < RUNS; r++) runs.push(applyRun(openDeck, applyDeck, text));
-    const p95 = pct(runs, 0.5);
-    const budget = LENTE_BUDGETS[dataset];
-    summary.push({ dataset, slides: openDeck(text).units.length, work: { deckParsesPerKey: null }, p95, mid: p95, top: p95, runs, budget, verdict: p95 <= budget ? 'within' : 'OVER' });
-  }
-  for (const [i, n] of [[0, 100], [1, 1000]]) {
-    const text = decks[i][1];
-    const runs = [];
-    for (let r = 0; r < RUNS; r++) runs.push(opRuns(openDeck, applyDeck, text));
-    for (const kind of Object.keys(runs[0])) {
-      const dataset = `lente · apply() ${kind} · ${n === 100 ? '100' : '1,000'} slides`;
-      const xs = runs.map((x) => x[kind]);
-      const p95 = pct(xs, 0.5);
-      const budget = LENTE_BUDGETS[dataset];
-      const verdict = budget === undefined ? 'reported' : p95 <= budget ? 'within' : 'OVER';
-      summary.push({ dataset, slides: openDeck(text).units.length, work: { deckParsesPerKey: null }, p95, mid: p95, top: p95, runs: xs, budget: budget ?? null, verdict });
-    }
-  }
+  summary.push(...applyRows(openDeck, applyDeck, decks));
   summary.push(...(await factsTier(openDeck, decks)));
   if (!quiet) {
     console.log("\n=== LENTE · one keystroke through the deck's Doc (median of 5 runs' p95, 1,000 keys each) ===");

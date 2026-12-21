@@ -454,13 +454,17 @@ describe('apply: section and pane properties', () => {
 		modules: fc.array(fc.array(word, { minLength: 0, maxLength: 2 }), { minLength: 1, maxLength: 4 }),
 	});
 	const build = (c: { lead: string[]; modules: string[][] }) => lessons(...c.lead, ...c.modules.flatMap((m, k) => [`MODULE: m${k}`, ...m]));
+	// The course's Doc, its sections (lead units aside), and the section at `i0` (wrapped).
+	const course = (c: { lead: string[]; modules: string[][] }, i0: number) => {
+		const d = openModules(build(c));
+		const groups = d.groups.filter((g) => g.opener !== null);
+		const g = groups[i0 % groups.length];
+		return { d, groups, g, opener: g.opener as string };
+	};
 	it('a section op then its inverse gives the course back: every lesson text, and every id the op did not mint', () => {
 		fc.assert(
 			fc.property(courseArb, fc.nat(), fc.nat(), fc.constantFrom('move', 'copy', 'delete'), (c, i0, j0, kind) => {
-				const d = openModules(build(c));
-				const groups = d.groups.filter((g) => g.opener !== null);
-				const g = groups[i0 % groups.length];
-				const opener = g.opener as string;
+				const { d, groups, g, opener } = course(c, i0);
 				const prev = groups[groups.indexOf(g) - 1];
 				let fwd: Op;
 				if (kind === 'move') {
@@ -495,9 +499,7 @@ describe('apply: section and pane properties', () => {
 	it('a section op and a slide op in one changeset land as the same two ops in two calls', () => {
 		fc.assert(
 			fc.property(courseArb, fc.nat(), fc.nat(), fc.constantFrom('move', 'copy', 'delete'), (c, i0, j0, kind) => {
-				const d = openModules(build(c));
-				const groups = d.groups.filter((g) => g.opener !== null);
-				const opener = groups[i0 % groups.length].opener as string;
+				const { d, opener } = course(c, i0);
 				const sec: Op = kind === 'move' ? { kind: 'section.move', target: { section: opener }, after: null } : kind === 'copy' ? { kind: 'section.copy', target: { section: opener } } : { kind: 'section.delete', target: { section: opener } };
 				const first = applyOps(d, [sec]);
 				fc.pre(first.ok);

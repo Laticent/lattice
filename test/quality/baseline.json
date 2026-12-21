@@ -6,7 +6,7 @@
   "metrics": {
     "circularDependencies": 0,
     "boundaryViolations": 0,
-    "duplicatedPercent": 1.52,
+    "duplicatedPercent": 1.51,
     "duplicateClones": 466,
     "deadFiles": 0,
     "deadExports": 0,
@@ -116,9 +116,9 @@
       "hubModules": 15
     },
     "tests": {
-      "clones": 2564,
-      "duplicatedLines": 45485,
-      "complexOver15": 83,
+      "clones": 2563,
+      "duplicatedLines": 45469,
+      "complexOver15": 82,
       "worstComplexity": 277,
       "cycles": 0,
       "hubModules": 0
@@ -585,7 +585,7 @@
     "docs/src/lib/lastra/read.ts::tiffOrientation#0": 16,
     "docs/src/lib/lente-write.mjs::withoutHideLines#0": 22,
     "docs/src/lib/lente/apply.ts::applyOps#0": 41,
-    "docs/src/lib/lente/apply.ts::planOps#0": 49,
+    "docs/src/lib/lente/apply.ts::planOps#0": 48,
     "docs/src/lib/lente/apply.ts::resolve#0": 20,
     "docs/src/lib/lente/doc.ts::advance#0": 19,
     "docs/src/lib/lente/doc.ts::assignIds#0": 17,
@@ -854,6 +854,7 @@
     "lib/authoring/slot-contract-pack.js::phraseOf#0": 16,
     "lib/authoring/squadra/lattice-deck.js::commentKids#0": 21,
     "lib/authoring/squadra/lattice-line.js::lineHunks#0": 27,
+    "lib/authoring/title-guess.mjs::layoutLabel#0": 23,
     "lib/cli/code-door.js::readAnswer#0": 15,
     "lib/cli/code-door.js::runClaims#0": 66,
     "lib/cli/complete.js::completeLayouts#0": 17,
@@ -1404,7 +1405,6 @@
     "test/benchmark/engine-bench.mjs::checkInlineRows#0": 20,
     "test/benchmark/engine-bench.mjs::editTier#0": 18,
     "test/benchmark/engine-bench.mjs::main#0": 36,
-    "test/benchmark/lente-bench.mjs::lenteTier#0": 18,
     "test/conformance/office/office-conformance.js::checkOdp#0": 24,
     "test/helpers/chart-color.js::resolve#0": 19,
     "test/helpers/decks.js::chromeSpans#0": 16,
@@ -1530,7 +1530,7 @@
     "tools/cabina/core/approval.mjs::armDecision#0": 16,
     "tools/cabina/core/words.mjs::answerStop#0": 28,
     "tools/cabina/core/words.mjs::groupApprovals#0": 22,
-    "tools/cabina/core/words.mjs::revocations#0": 37,
+    "tools/cabina/core/words.mjs::revocations#0": 36,
     "tools/cabina/gate-diff.mjs::main#0": 23,
     "tools/cabina/gate-diff.mjs::record#0": 16,
     "tools/cabina/gates/owner-merge-gate.mjs::decide#0": 15,
@@ -1812,7 +1812,6 @@
     "tools/verify-code-sandbox.mjs::main#0": 61,
     "tools/verify-code-sandbox.mjs::measureLayer#0": 36,
     "tools/verify-studio-syntax.js::main#0": 36,
-    "tools/vscode-harness/probes/coda-parity.mjs::probe#0": 51,
-    "lib/authoring/title-guess.mjs::layoutLabel#0": 23
+    "tools/vscode-harness/probes/coda-parity.mjs::probe#0": 51
   }
 }
