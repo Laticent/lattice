@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: lente-bench-gates
 state: working
-updated: 2026-12-21T02:43:43Z
+updated: 2026-12-21T04:15:22Z
 budget: 3 agent runs (Opus) — scout (audit), checker (plan, low), checker (code review)
 goal: bench:check exits 0 on main, fixed at the root, no budget moved
 waits_on: none
@@ -16,11 +16,11 @@ unblocks: none
 ---
 
 ## Where it stands
-All code is committed. The PR is ready for review and CI ran once on bf8760a: lint failed on the quality gate, fixed in
-26ecbbb (recordsOf under 15, deck-facts off the hub list), and docs-build failed on the route budget, declared in ff88080
-(+130 B, studio). The final evidence is in .scratch/pr4416/final/: 13 bench:check runs, all green (A/B in-process x3,
-quiet x5, load x5 with uptime). The local render slice and golden regress are running. Next: add the `ci:run` label so CI
-rebuilds; if docs-build says more is owed than +130, raise the declaration; then the same checker grades, and the card goes on the PR.
+All code is committed (head 45ebdb1). CI is green on 46bb843; 45ebdb1 changes only a comment and adds a followup.
+The checker's grade is HIGH, limited by Evidence; this is raise round 1 of 2. Done in the round: regress (150 drifts,
+identical on main: regress-attribution.txt), venue conformance --strict exit 0, and row 16 moved to its own followup.
+Left: the Studio on head in Chromium, WebKit and Gecko (.scratch/pr4416/studio3/run.cjs); the render slice rerun
+cleanly on head; saved logs for the 20x repeat run and the photo-slide timings; then the regrade and the card.
 
 ## Open questions
 None.
