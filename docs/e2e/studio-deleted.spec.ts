@@ -197,7 +197,7 @@ test.describe('a deck in Deleted at once @crosswidth @webkit-phone @gecko', () =
 		// Off the stage, so the window's late purge finds nothing to do: the deck's file stays live, out of the Trash.
 		expect(await stagedIds(page)).toEqual([]);
 		await page.clock.runFor(8000); // the first delete's purge timer fires now
-		await page.clock.resume();
+		await page.clock.resume(); // flaky-ok: time runs again after the stopped window; every step after waits on a signal
 		await closeSheet(page);
 
 		await deckSwitcher(page).click();
@@ -218,7 +218,7 @@ test.describe('a deck in Deleted at once @crosswidth @webkit-phone @gecko', () =
 		await expect(row).toHaveCount(0);
 		expect(await stagedIds(page)).toEqual([]);
 		expect((await trashPaths(page)).filter((p) => p.startsWith('Decks/'))).toEqual([]);
-		await page.clock.resume();
+		await page.clock.resume(); // flaky-ok: time runs again after the stopped window; every step after waits on a signal
 		await closeSheet(page);
 		await deckSwitcher(page).click();
 		await expect(page.getByRole('menuitem').filter({ hasText: 'Gone now deck' })).toHaveCount(0);
@@ -263,7 +263,7 @@ test.describe('a deck in Deleted at once @crosswidth @webkit-phone @gecko', () =
 		await expectNotice(other, 'Restored “Two tab deck”');
 		await expect(row).toHaveCount(0);
 		await page.clock.runFor(8000); // the first tab's purge timer fires, and finds nothing staged
-		await page.clock.resume();
+		await page.clock.resume(); // flaky-ok: time runs again after the stopped window; every step after waits on a signal
 		await deckSwitcher(page).click();
 		await expect(page.getByRole('menuitem').filter({ hasText: 'Two tab deck' }).first()).toBeVisible();
 		expect(await stagedIds(page)).toEqual([]);
@@ -285,7 +285,7 @@ test.describe('a deck in Deleted at once @crosswidth @webkit-phone @gecko', () =
 		await expect(deletedRow(page, 'Q3 Board Review')).toContainText(/Deck · Deleted just now · 7 days left/);
 		await expect(deletedRow(page, 'Q3 Board Review')).toHaveAttribute('data-staged', '');
 		await page.clock.runFor(8000);
-		await page.clock.resume();
+		await page.clock.resume(); // flaky-ok: time runs again after the stopped window; every step after waits on a signal
 		// The window ended: the built-in's text is in the vault's Trash, and its row is still there.
 		await expect.poll(() => trashPaths(page), { timeout: 30_000 }).toContain('Decks/q3-board.md');
 		await closeSheet(page);

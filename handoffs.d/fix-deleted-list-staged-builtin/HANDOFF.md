@@ -16,7 +16,7 @@ unblocks: none
 ---
 
 ## Where it stands
-Two commits pushed (1A staged rows, 2A built-ins). Unit and e2e green locally, failing arms red on main. CI running (ci:run). A checker is reviewing the code.
+The checker's 7 findings are fixed in 3574a0f (purge timer per stage, keeping mark, cross-tab wait, list refresh, stopped clock in e2e). Local: unit and e2e green on 3 engines and under load; 5 of 6 in-window tests fail with the listing off. Next: CI, screenshots, the checker's grade.
 
 ## Open questions
 None.
