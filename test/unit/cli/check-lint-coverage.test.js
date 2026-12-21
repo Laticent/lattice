@@ -438,14 +438,14 @@ test('probe files never survive a run, including one that throws', (t) => {
 	assert.doesNotMatch(strays, new RegExp(gate.PROBE_PREFIX));
 
 	assert.throws(() =>
-		gate.runProbe(root, path.join(root, 'no-such-biome'), [{ dir: 'src', ext: 'js' }], 'throwcase'),
+		gate.runProbe(root, path.join(root, 'no-such-biome'), [{ dir: 'src', ext: 'js' }], `throwcase${process.pid}`),
 	);
-	const mirrors = fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith('lattice-lint-teeth-throwcase-'));
+	const mirrors = fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith(`lattice-lint-teeth-throwcase${process.pid}-`));
 	assert.deepStrictEqual(mirrors, [], 'a throwing run left its mirror behind');
 });
 
 // The race this closes: the gate used to write its probes into the real tree for the length of
-// one Biome run (about 245 teeth probes, plus one copy per suppression candidate), so a test
+// one Biome run (737 teeth probes here, plus one copy per suppression candidate), so a test
 // walking lib/ beside `npm run build` listed a probe and hit ENOENT reading it
 // (marp-slide-only.test.js). The stub stands in for that walker at the one moment it could lose:
 // every Biome call, when every probe of that call exists. On the old code it records them.

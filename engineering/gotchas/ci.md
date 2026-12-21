@@ -1287,10 +1287,10 @@ requests that touch `desktop/`. It is advisory, so the `ci` gate stays green, bu
   typically `…/_lint-teeth-probe-<id>.js`. Alone it passes every time; in a full run beside `npm run build`
   it fails now and then. Older logs show the same name in "`_lint-teeth-probe-<id>.js` is not a plugin
   file" after a killed build.
-- **Cause:** `tools/check-lint-coverage.js` wrote its teeth probes (one per directory × language, about
-  245) and one copy per suppression candidate (nine) into the real tree for the length of a Biome run,
-  then deleted them. A walk that listed a probe and read it a moment later lost the race. Measured: 5
-  ENOENTs in about 160 overlapped runs of `marp-slide-only`. The probe never needed the real tree: a
+- **Cause:** `tools/check-lint-coverage.js` wrote its teeth probes (one per directory × language, 737
+  of them) and one copy per suppression candidate (nine) into the real tree for the length of a Biome run,
+  then deleted them. A walk that listed a probe and read it a moment later lost the race. Measured: 2 to 4 or
+  more ENOENTs per pass of about 160 overlapped runs of `marp-slide-only`. The probe never needed the real tree: a
   probe's verdict depends only on its path and on the config and ignore files above it.
 - **Mitigation:** `runProbe` and `confirmSuppressed` now write into a temp mirror (`withMirror`): the same
   relative directories, plus a copy of every `biome.json(c)`, `.gitignore` and `.ignore`, and any relative

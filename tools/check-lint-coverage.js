@@ -29,7 +29,7 @@
  *      admits nothing was read. It warns rather than errors, so `npm run lint` exits 0.
  *
  *   3. TEETH PROBE. A file carrying known violations is written into every DIRECTORY ×
- *      LANGUAGE that holds a checked file — 245 targets against 199 directories here — of a
+ *      LANGUAGE that holds a checked file — 737 targets here in December 2026 — of a
  *      temp MIRROR that holds the same directories and a copy of every config and ignore
  *      file (`runProbe`), and Biome must report every rule in every one. Catches the tricks that leave the file
  *      count flat or higher: `overrides[].linter.enabled: false` (whether scoped by path or
@@ -304,8 +304,8 @@ function trackedLintable(paths, watched = WATCHED_EXTENSIONS) {
 }
 
 /**
- * One probe per DIRECTORY × LANGUAGE actually present there — 245 targets against 199
- * directories in this repo, so the extension arm is nearly free. Probing only the
+ * One probe per DIRECTORY × LANGUAGE actually present there — 737 targets here in December 2026 —
+ * so the extension arm is nearly free. Probing only the
  * directory would leave every language but `.js` unguarded.
  */
 function probeTargets(processed) {
@@ -639,7 +639,7 @@ function writeInMirror(mirror, rel, body) {
  * Write a probe per directory × language, ask Biome, remove them, in a MIRROR of `root`, never
  * in `root` itself.
  *
- * The probe used to write into the real tree: about 245 files, one per directory × language,
+ * The probe used to write into the real tree: 737 files, one per directory × language,
  * alive for the length of one Biome run. Any test walking `lib/`, `docs/src` or `tools/` beside
  * an `npm run build` could list a probe and find it gone a moment later (ENOENT in
  * `marp-slide-only.test.js`, `style-guard-census.test.js` and `no-cdn-runtime.test.js`), and a
