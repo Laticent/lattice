@@ -52,3 +52,11 @@ export default tseslint.config({
   },
 })
 ```
+
+## Archived: ui-kit inbox round 1
+
+A fresh agent built this inbox from the Lattice ui kit's SKILL.md and manifests alone (PR #4402, 2026-12-20).
+It is kept as the round-1 reference, not as the kit's example: the owner chose to rebuild it to the 10/10
+bar once the kit has its app-sized type system and slice 4's fixes. Evidence and scores:
+https://claude.ai/artifact/1crPyCQTrp279p3Z18vMdD. Playable build: https://claude.ai/artifact/NUUb7C34J5KdTSSWhk5wgv.
+`src/components/ui/` holds the kit files as copied on 2026-12-20; `npm install && npm run dev` runs it.
