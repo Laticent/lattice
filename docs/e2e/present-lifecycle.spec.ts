@@ -45,7 +45,9 @@ const dialog = (page: Page) => page.getByRole('dialog', { name: 'Present' });
 const at = (page: Page, n: number) => expect(dialog(page).getByText(`${n} / 4`, { exact: true })).toBeVisible({ timeout: 30_000 });
 
 for (const door of DOORS) {
-	test(`Present opens, closes and reopens on the editor's slide from ${door.name} @crosswidth @webkit-tablet @gecko`, async ({ page }) => {
+	test(`Present opens, closes and reopens on the editor's slide from ${door.name} @crosswidth @webkit-tablet @gecko`, async ({ page }, info) => {
+		// `@crosswidth` keeps this on desktop beside the `@webkit-tablet` run; the phone width has its own test below.
+		test.skip(info.project.name === 'mobile', 'the phone opens Present from its bar: the phone bar test');
 		await page.setViewportSize({ width: door.width, height: 900 });
 		await gotoStudio(page);
 		await setEditorContent(page, DECK);
@@ -74,13 +76,15 @@ for (const door of DOORS) {
 		await page.keyboard.press('End');
 		await at(page, 4);
 		await page.keyboard.press('Escape');
+		await expect(dialog(page)).toBeHidden();
 		await door.open(page);
 		await at(page, 2);
 	});
 }
 
-// The phone has no rail and no toolbar button: Present opens from the bar, on the slide the editor shows (the first),
-// and a reopen after moving inside Present starts there again.
+// The phone has no rail and no toolbar button: Present opens from the bar, on the slide the editor shows, and a reopen
+// after moving inside Present starts there again. The editor is put on slide 2 first, so the open cannot pass by
+// landing on the first slide.
 test('Present opens, closes and reopens from the phone bar @webkit-phone', async ({ page }) => {
 	await gotoStudio(page);
 	// A phone shows one pane at a time and opens on the preview: write the deck at desktop width, as the cross-width specs
@@ -89,15 +93,15 @@ test('Present opens, closes and reopens from the phone bar @webkit-phone', async
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await setEditorContent(page, DECK);
 	await expect.poll(() => railButtons(page).count(), { timeout: 30_000 }).toBe(4);
-	await railButtons(page).nth(0).click();
+	await railButtons(page).nth(1).click();
 	if (own) await page.setViewportSize(own);
 	const open = () => page.getByRole('button', { name: 'Present', exact: true }).filter({ visible: true }).first().click();
 	await open();
-	await at(page, 1);
-	await dialog(page).getByRole('button', { name: 'Next slide' }).first().click();
 	await at(page, 2);
+	await dialog(page).getByRole('button', { name: 'Next slide' }).first().click();
+	await at(page, 3);
 	await dialog(page).getByRole('button', { name: 'Exit present' }).filter({ visible: true }).first().click();
 	await expect(dialog(page)).toBeHidden();
 	await open();
-	await at(page, 1);
+	await at(page, 2);
 });

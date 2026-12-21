@@ -6,7 +6,8 @@
  *
  * PresentOverlay stays mounted across close and reopen (StudioShell's `presentEverOpened`) and renders nothing while
  * closed, so this state persists through a close. A fresh showing comes from the open TRANSITION, set during render,
- * never from a mount. The overlay calls this where the block stood; the block has no effects, so nothing reorders.
+ * never from a mount. The overlay calls this where the block stood. The block has no effects, so no effect reorders;
+ * only the order of plain `useState` and `useRef` calls moved, which React keys by position and which stays fixed.
  */
 import * as React from 'react';
 import { slideSourceHidden } from '../../../../../lib/diagnostics/slice-equivalence-core.mjs';
@@ -70,7 +71,6 @@ export function usePresentPlace(open: boolean, { slides, startIndex, landingLens
 	// A move made while the shown slide's walk is still being measured is queued and replayed once it is known (the
 	// overlay's `walkPending`). A jump drops the queue.
 	const queuedNavRef = React.useRef<Array<'next' | 'prev'>>([]);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: `carryPlay` is the overlay's, stable, and read at move time.
 	const setIdx = React.useCallback(
 		(next: React.SetStateAction<number>) => {
 			detach();
@@ -83,7 +83,7 @@ export function usePresentPlace(open: boolean, { slides, startIndex, landingLens
 			if (!carryPlay() && !enterRef.current) enterRef.current = 'jump';
 			setIdxRaw(next);
 		},
-		[detach],
+		[detach, carryPlay],
 	);
 	// Start Present on the slide you were editing (full lens), set SYNCHRONOUSLY on the
 	// open transition — DURING RENDER, not in an effect — so the first present slide IS
