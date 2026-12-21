@@ -9,11 +9,11 @@ tags:
   - line:lente-code-complete
 line: lente-code-complete
 state: working
-updated: 2026-12-21T19:41:50Z
+updated: 2026-12-21T19:43:40Z
 budget: 1 agent run (Opus) — checker a275a6fdbeb0b67e8, reused for plan, code review and grade
-goal: Lente PR 4 — the Studio's pane maps, narration fold and preview count read Lente; census at 0 cuts
+goal: Lente PR 4 — the Studio's pages read Lente; census at 0 cuts
 waits_on: none
-unblocks: Session B's PR 8 close-out of
+unblocks: "Session B's PR 8 close-out of #3528"
 ---
 
 ## Where it stands
@@ -30,10 +30,11 @@ link-definition decks only (panes decks byte-identical, snapshot in .scratch/p4/
 1. **P1 · drive PR 4 to the card**
    - why: the last four census cutters
    - where: feat/lente-panes-through-pages
-   - done when: CI green; the checker's code review fixed; card posted; owner's export-byte sign-off asked
+   - done when: CI green, card posted
+   - also: owner's export-byte sign-off asked
    - evidence: the PR body's proof plan rows
    - verify: checker a275a6fdbeb0b67e8 grades
-2. **P2 · watch #4452 to its merge** (parked at the gate; no push to it)
+2. **P2 · done: #4452 merged at cabe04d**
 
 ## Gotchas met
 - The quality scan reads untracked files: a throwaway test in docs/src counts as a clone. Keep scratch tests out.
