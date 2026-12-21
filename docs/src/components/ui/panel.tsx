@@ -215,9 +215,12 @@ export const TOAST_ROOM_MOBILE =
  * Tailwind arbitrary-value class selector, and that is where it once silently failed
  * to generate for a single surface (the command palette stayed pinned under the
  * keyboard while every other sheet lifted clear). See that declaration's comment.
+ *
+ * The typing cap is the panel's own (`max-h-(--vvh)`): the kit's bottom sheet keeps a 54px band of the page above it
+ * even while a field has focus (ui/sheet.tsx `sheetBox`), and a panel replaces that cap with the whole visible height.
  */
 export const MOBILE_HEIGHT =
-	'h-[calc(100dvh-3.375rem)] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:h-[var(--vvh)]';
+	'h-[calc(100dvh-3.375rem)] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:h-[var(--vvh)] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:max-h-(--vvh)';
 
 /**
  * HOLDS A PHONE SHEET STILL THROUGH THE TAP THAT ENDS THE TYPING.
@@ -457,8 +460,9 @@ const PANEL_WIDTH: Record<PanelWidth, string> = {
 
 /** A panel sheet's box: on a phone the one bottom sheet (with its toast room and keyboard height), elsewhere its
  *  width cap, plus the toast room a right-hand sheet restates after the panel's `p-0` (TOAST_ROOM). */
-function panelBox(mobile: boolean, side: string, width: PanelWidth): string {
-	return mobile ? cn(MOBILE_BASE, TOAST_ROOM_MOBILE, MOBILE_HEIGHT) : cn(PANEL_WIDTH[width], side === 'right' && TOAST_ROOM_RIGHT);
+export function panelBox(mobile: boolean, side: string, width: PanelWidth): string {
+	// `overflow-visible`: a panel scrolls in its own body, so it keeps the box's default rather than the kit bottom sheet's scroll.
+	return mobile ? cn(MOBILE_BASE, TOAST_ROOM_MOBILE, MOBILE_HEIGHT, 'overflow-visible') : cn(PANEL_WIDTH[width], side === 'right' && TOAST_ROOM_RIGHT);
 }
 
 // Tells `PanelHeader` whether it is inside a Sheet portal (→ route the title

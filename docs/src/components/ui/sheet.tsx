@@ -75,8 +75,14 @@ export function sheetBox(side: "top" | "right" | "bottom" | "left") {
     // focused has no reason to move (an unconditional cap halved the Share sheet on an iPhone, PR #2555). The selector is
     // the panels' own, character for character, so a panel built on this box gets the same class once (tailwind-merge
     // drops the duplicate) and does not change. In a browser with no software keyboard `--kb` is 0: nothing moves.
+    // SIZED FOR A PHONE, WITH ROOM AT ITS EDGES (owner, #4421): the sheet spans the width and is as tall as its content,
+    // up to the visible screen less a 54px band of the page above it (`3.375rem`, the app header, as ui/panel.tsx
+    // MOBILE_HEIGHT), and scrolls inside past that. The band holds while a field has focus too: Radix focuses the first
+    // field when the sheet opens, and iOS raises no keyboard for that, so typing sizing must not fill the screen. Its
+    // bottom clears the home indicator, and while a field has focus it keeps 16px between its last row and the keyboard. Every site sheet already set its own height cap and scroll; a panel's own
+    // height, padding and `overflow-visible` come after these and replace them (tailwind-merge), so no panel changes.
     side === "bottom" &&
-      "inset-x-0 bottom-0 h-auto border-t [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:bottom-[var(--kb)] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:max-h-(--vvh)"
+      "inset-x-0 bottom-0 h-auto max-h-[calc(100dvh-3.375rem)] overflow-y-auto border-t pb-[env(safe-area-inset-bottom)] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:bottom-[var(--kb)] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:max-h-[calc(var(--vvh)-3.375rem)] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:pb-4"
   )
 }
 

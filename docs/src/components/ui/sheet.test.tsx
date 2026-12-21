@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 import { Sheet, SheetClose, SheetContent, SheetTitle } from '@/components/ui/sheet';
+import { cn } from '@/lib/utils';
 
 const pointer = (fine: boolean) =>
 	((q: string) => ({ matches: fine && q.includes('pointer: fine'), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
@@ -50,18 +51,45 @@ describe('SheetContent', () => {
 });
 
 // ui-kit inbox round 1, fix 9: a bottom sheet's field sat behind a 336px keyboard. While a field in it has focus, it
-// lifts by --kb and caps at the visible height (the panels' own selector, so a panel built on sheetBox is unchanged).
-// jsdom has no keyboard, so the classes are pinned; the lift is measured in WebKit's iPhone profile with a synthetic
-// keyboard in the PR's outside-app evidence (#4421, proof plan row 13).
+// lifts by --kb and caps at the visible height less a 54px band (the panels' own selector, so a panel built on sheetBox is unchanged).
+// jsdom has no keyboard, so the classes are pinned; the lift, the band and the gaps are measured in WebKit and Chromium
+// with a simulated keyboard in docs/e2e/sheet-phone-fit.spec.ts (#4421, proof plan row 13).
 describe('sheetBox', () => {
 	it('lifts a bottom sheet above the keyboard while a field in it has focus, and only then', async () => {
 		const { sheetBox } = await import('@/components/ui/sheet');
 		const bottom = sheetBox('bottom');
 		const focus = '[&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]';
 		expect(bottom).toContain(`${focus}:bottom-[var(--kb)]`);
-		expect(bottom).toContain(`${focus}:max-h-(--vvh)`);
+		expect(bottom).toContain(`${focus}:max-h-[calc(var(--vvh)-3.375rem)]`);
 		expect(bottom.split(' ')).not.toContain('max-h-(--vvh)');
 		expect(sheetBox('right')).not.toContain('--kb');
+	});
+
+	// The owner's bar for a phone sheet (#4421): sized for the screen, above the keyboard, with room at its edges.
+	it('fits a bottom sheet to a phone and keeps room at its edges', async () => {
+		const { sheetBox } = await import('@/components/ui/sheet');
+		const bottom = sheetBox('bottom').split(' ');
+		const focus = '[&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]';
+		// A 54px band of the page stays in view above it, and a taller sheet scrolls inside.
+		expect(bottom).toContain('max-h-[calc(100dvh-3.375rem)]');
+		expect(bottom).toContain('overflow-y-auto');
+		// It clears the home indicator, and keeps 16px above the keyboard while a field has focus.
+		expect(bottom).toContain('pb-[env(safe-area-inset-bottom)]');
+		expect(bottom).toContain(`${focus}:pb-4`);
+	});
+
+	it('leaves a phone panel exactly as it was: its own height, padding and overflow replace the sheet box', async () => {
+		const { sheetBox } = await import('@/components/ui/sheet');
+		const { panelBox } = await import('@/components/ui/panel');
+		const merged = cn('flex w-full flex-col gap-0 p-0', sheetBox('bottom'), panelBox(true, 'right', 'md')).split(' ');
+		expect(merged).toContain('overflow-visible');
+		expect(merged).not.toContain('overflow-y-auto');
+		expect(merged).not.toContain('pb-[env(safe-area-inset-bottom)]');
+		expect(merged.filter((c) => c.endsWith(':pb-4'))).toEqual([]);
+		// While a field has focus a panel takes the whole visible height, not the plain sheet's 54px band.
+		const focus = '[&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]';
+		expect(merged).toContain(`${focus}:max-h-(--vvh)`);
+		expect(merged).not.toContain(`${focus}:max-h-[calc(var(--vvh)-3.375rem)]`);
 	});
 });
 

@@ -1,0 +1,24 @@
+---
+// ISOLATED PROOF — route /proto/sheet/ (noindex, unlinked). A plain kit bottom sheet with one field, measured by
+// docs/e2e/sheet-phone-fit.spec.ts: sized for a phone, above the keyboard, with room at its edges (#4421). The sheet
+// loads in the end-to-end build only (SheetProofIsland.tsx says why).
+import '../../styles/landing.css';
+import SheetProofIsland from '../../components/ui-proof/SheetProofIsland.tsx';
+---
+
+<!doctype html>
+<html lang="en" data-palette="indaco" data-mode="light">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex, nofollow" />
+		<title>Sheet keyboard proof</title>
+	</head>
+	<body style="margin:0;background:var(--bg);color:var(--text-body)">
+		<main style="padding:24px">
+			<div class="lx-ui">
+				<SheetProofIsland client:load />
+			</div>
+		</main>
+	</body>
+</html>
