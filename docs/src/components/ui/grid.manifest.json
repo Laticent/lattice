@@ -1,0 +1,90 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "grid",
+  "kind": "component",
+  "purpose": "Equal columns spaced by gap: a fixed count, or as many as fit a minimum width.",
+  "whenToUse": [
+    {
+      "title": "A gallery of cards or tiles",
+      "body": "min=\"14rem\": as many columns as the width holds, one column on a phone, with no breakpoints."
+    },
+    {
+      "title": "A fixed layout",
+      "body": "cols={2} for a two-column form; add md:grid-cols-* through className to change the count by width."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Rows with shared columns of data",
+      "body": "That is a table: it gives a screen reader the row and column headers."
+    },
+    {
+      "title": "A single row of controls",
+      "body": "A row of buttons is a Stack with direction=\"row\"."
+    }
+  ],
+  "related": [
+    {
+      "name": "stack",
+      "when": "for a single column or row; same gap scale"
+    },
+    {
+      "name": "card",
+      "when": "which a Grid often holds"
+    },
+    {
+      "name": "table",
+      "when": "for data in rows and columns"
+    }
+  ],
+  "exports": [
+    "Grid",
+    "GridCols",
+    "GridProps"
+  ],
+  "dependencies": {
+    "npm": [
+      "react"
+    ],
+    "ui": [
+      "stack"
+    ]
+  },
+  "cssVars": [],
+  "themeColors": [],
+  "props": [
+    {
+      "name": "cols",
+      "type": "GridCols: 1 to 12",
+      "default": "1",
+      "description": "A fixed column count. Ignored when min is set."
+    },
+    {
+      "name": "min",
+      "type": "string (a CSS length)",
+      "description": "A minimum column width, such as 12rem: the grid fits as many columns as the width holds, and a column never overflows a narrower parent."
+    },
+    {
+      "name": "gap",
+      "type": "StackGap: \"0\" | \"0.5\" | \"1\" | \"1.5\" | \"2\" | \"2.5\" | \"3\" | \"4\" | \"6\" | \"8\"",
+      "default": "4",
+      "description": "The gap step, from Stack's scale."
+    },
+    {
+      "name": "as",
+      "type": "\"div\" | \"section\" | \"ul\" | \"ol\"",
+      "default": "div",
+      "description": "The element it renders. Use ul for a list of cards a screen reader should count."
+    }
+  ],
+  "a11y": {
+    "role": "none, or the element passed with as",
+    "keyboard": [],
+    "notes": [
+      "Visual order follows source order, so Tab order matches what the reader sees."
+    ]
+  },
+  "states": [
+    "default"
+  ]
+}

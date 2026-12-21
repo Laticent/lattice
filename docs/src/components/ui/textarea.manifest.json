@@ -13,6 +13,10 @@
     {
       "title": "One short value",
       "body": "Use Input."
+    },
+    {
+      "title": "text-sm on a phone",
+      "body": "The textarea is 16px below 768px (text-base md:text-sm) so iPhone Safari does not zoom in on focus. A caller's text-sm or text-xs wins and brings the zoom back; use md:text-sm. Checked in WebKit only."
     }
   ],
   "related": [
@@ -74,7 +78,8 @@
       }
     ],
     "notes": [
-      "Name it with a Label or aria-label."
+      "Name it with a Label or aria-label.",
+      "With the software keyboard up, a field in a bottom sheet can sit behind it: the kit's sheet does not lift above the keyboard yet. keyboard-inset publishes --kb and --vvh for a panel you build. Checked in WebKit only."
     ]
   },
   "states": [

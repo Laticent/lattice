@@ -268,7 +268,12 @@
 	/* Settings spaces itself with gap and padding only. Without global Preflight a <p> keeps the
 	 * browser's 1em margin and a <fieldset> its own, so the gap under a heading came out 8, 16 or
 	 * 20px by what followed it. Cleared here, in base: above the browser, below every utility.
-	 * 2026-12-12-studio-settings-ia.md. */
+	 * 2026-12-12-studio-settings-ia.md.
+	 *
+	 * Settings only, on purpose. The kit's own reset (components/ui/tokens.css) zeroes block text
+	 * across `.lx-ui`, but about 300 Studio paragraphs and fieldsets still lean on the browser's
+	 * spacing, so the site keeps this narrow rule until they are swept (owner, 2026-12-20, event
+	 * 4320319b: "Kit only for now"; followups.d/4402-p1-studio-full-reset-sweep.md). */
 	.lx-ui [data-settings-body] :where(p),
 	.lx-ui [data-settings-body] :where(fieldset) {
 		margin: 0;
