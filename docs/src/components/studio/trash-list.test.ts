@@ -148,43 +148,46 @@ describe('photos in the Trash', () => {
 	});
 });
 
+/** The Studio's deps over a real DeckVault and a memory vault, with the staged set as studio-store holds it: a purge
+ *  sends the files to the Trash on the vault's own time, as the shelf's queue does, and `settled` waits for it. */
+function deckDeps(v: VaultHandle, dv: DeckVault) {
+	const stage = new Map<string, { name: string; at: number }>();
+	const pending: Promise<unknown>[] = [];
+	const deps: TrashDeps = {
+		vault: async () => v,
+		titleOf: (s) => titleFromSource(s, 'Untitled deck'),
+		parseRecord,
+		restoreDeck: (id) => dv.restore(id),
+		deckFiles: (id) => dv.trashed(id),
+		putRow: async () => 'added',
+		announce: () => {},
+		deckOnShelf: () => true,
+		nameTaken: async () => false,
+		libraryScope: 'library',
+		staged: () => [...stage].map(([id, s]) => ({ id, ...s })),
+		restoreStaged: (id) => stage.delete(id),
+		purgeStaged: (id) => {
+			if (!stage.delete(id)) return false;
+			pending.push(dv.remove(id));
+			return true;
+		},
+		settled: async () => {
+			await Promise.all(pending);
+		},
+	};
+	return { deps, stage };
+}
+
 describe('decks in the Trash', () => {
 	let t = Date.UTC(2026, 11, 14);
 	let v: VaultHandle;
 	let dv: DeckVault;
 	let deps: TrashDeps;
-	/** The decks inside their Undo window, as studio-store's staged set holds them; a purge sends the files to the Trash
-	 *  on the vault's own time, as the shelf's queue does. */
-	let stage: Map<string, { name: string; at: number }>;
-	let pending: Promise<unknown>[];
 	beforeEach(async () => {
-		stage = new Map();
-		pending = [];
 		let n = 0;
 		v = await openMemoryVault({ now: () => t, randomId: () => `id-${++n}` });
 		dv = new DeckVault({ vault: v, slot: 0, now: () => t });
-		deps = {
-			vault: async () => v,
-			titleOf: (s) => titleFromSource(s, 'Untitled deck'),
-			parseRecord,
-			restoreDeck: (id) => dv.restore(id),
-			deckFiles: (id) => dv.trashed(id),
-			putRow: async () => 'added',
-			announce: () => {},
-			deckOnShelf: () => true,
-			nameTaken: async () => false,
-			libraryScope: 'library',
-			staged: () => [...stage].map(([id, s]) => ({ id, ...s })),
-			restoreStaged: (id) => stage.delete(id),
-			purgeStaged: (id) => {
-				if (!stage.delete(id)) return false;
-				pending.push(dv.remove(id));
-				return true;
-			},
-			settled: async () => {
-				await Promise.all(pending);
-			},
-		};
+		({ deps } = deckDeps(v, dv));
 	});
 
 	it('a deleted deck is listed by its title, newest deleted first, and restores with its text', async () => {
@@ -243,34 +246,10 @@ describe('a deck inside its Undo window (Pentimento §5: the list undoes a delet
 	let dv: DeckVault;
 	let deps: TrashDeps;
 	let stage: Map<string, { name: string; at: number }>;
-	let pending: Promise<unknown>[];
 	beforeEach(async () => {
-		stage = new Map();
-		pending = [];
 		v = await openMemoryVault({ now: () => t });
 		dv = new DeckVault({ vault: v, slot: 0, now: () => t });
-		deps = {
-			vault: async () => v,
-			titleOf: (s) => titleFromSource(s, 'Untitled deck'),
-			parseRecord,
-			restoreDeck: (id) => dv.restore(id),
-			deckFiles: (id) => dv.trashed(id),
-			putRow: async () => 'added',
-			announce: () => {},
-			deckOnShelf: () => true,
-			nameTaken: async () => false,
-			libraryScope: 'library',
-			staged: () => [...stage].map(([id, s]) => ({ id, ...s })),
-			restoreStaged: (id) => stage.delete(id),
-			purgeStaged: (id) => {
-				if (!stage.delete(id)) return false;
-				pending.push(dv.remove(id));
-				return true;
-			},
-			settled: async () => {
-				await Promise.all(pending);
-			},
-		};
+		({ deps, stage } = deckDeps(v, dv));
 		await dv.save('q3', '', '# Q3 review\n');
 		await dv.promoteAll();
 	});
