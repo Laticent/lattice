@@ -180,12 +180,12 @@ editor text, and the resting frame is clean. Reviewers of this page should captu
 | 2026-12-02 | "The home page leads with the outcome; AI is the second point." | `owner-profile.md` | Leading with AI-tool pain (doctrine 1) or "The AI writes; the engine renders" as a section (doctrine 4) |
 | 2026-12-04 | Five scenes; the Studio section and the three quality cards **leave** the main scroll to pay for them (pick 6, `cut`) | `2026-12-04-home-story-plan.md` §12, §16.3 | Adding a guarantees strip, a rubric section, a trade-offs block and a door fork back in |
 | 2026-12-04 | Rule 1: "The visitor or their room is the subject of every headline. 'Lattice' is in none." | same plan, §4 | "Where Lattice draws the line" as a headline |
-| 2026-12-04 | Five real readers read the built page; their words decide (slice 7) | same plan, §12 | Rewriting the page on a doctrine before the readers have read it |
+| 2026-12-04 | Five real readers read the built page; their words decide (slice 7). *Reversed on 2026-12-21, next row* | same plan, §12 | Rewriting the page on a doctrine before the readers have read it |
 | 2026-12-21 | **Reversed by the owner:** "switch to I look and decide". The owner judges homepage changes by looking at the built versions; readers become optional outside eyes, never a gate | this session, after §9's first draft proposed a reader test | Gating any line on a reader test |
 | (#3763) | "drop the install and download talk" from the hero | `HeroCopy.tsx:24-25` | A command-line door in or near the hero |
 | 2026-11-27 | License wording is drafted with care and approved by the owner | `2026-11-27-initiative-3540-map.md`, D2 | Putting "AGPL-3.0 with an output exception" on the homepage without that approval |
 
-No item reverses these as proposed. Item 6 would reverse the #3763 call only if it moved above the close.
+Apart from the owner's own 2026-12-21 reversal, no item reverses these. Item 6 would reverse the #3763 call only if it moved above the close.
 
 ## 9. The plan, ranked
 
@@ -199,6 +199,10 @@ Ranked by what a wrong promise costs us, then by reader value per byte.
    side by side. The owner picks in one look. Taste decides; a revert undoes it.
 3. **Every claim on the page stays true.** A line ships only after a `fact-checker` confirms it,
    whatever the look says.
+
+**Every item is a proposal for the owner to approve.** None is built, and none changes exported
+bytes, so none needs the dark and light export sign-off. This note needs no changeset: a decision
+note is not user-visible. Item 1 will need one when it is built.
 
 Readers are optional outside eyes, never a gate: if the owner ever wants them, the 2026-12-04 plan's
 §10 script is ready. This drops the five-reader check of the 2026-12-04 plan (§12 pick 5, §13
