@@ -179,13 +179,14 @@ function DropdownMenuSeparator({
   className,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Separator>) {
-  // NO MARGIN (owner, 2026-12-12: "we banned margins"). The separator is a 9px box (`box-content`, so a host with or
-  // without Preflight gets the same box) whose ::before draws the 1px line 4px down and out to the menu's edges by its
-  // padding token: the exact line the old negative side margin and 4px vertical margins drew.
+  // NO MARGIN (owner, 2026-12-12: "we banned margins"). The separator is a 9px box with no height of its own (4px padding
+  // above, 4px padding and a 1px transparent border below), so it is 9px under either box model: the site's global
+  // `border-box` beat a `box-content` utility and left it 8px. Its ::before draws the 1px line 4px down and out to the
+  // menu's edges by the padding token: the exact line the old negative side margin and 4px vertical margins drew.
   return (
     <DropdownMenuPrimitive.Separator
       data-slot="dropdown-menu-separator"
-      className={cn("relative box-content h-px py-1 before:absolute before:inset-x-[calc(-1*var(--ctl-menu-pad))] before:top-1 before:h-px before:bg-border", className)}
+      className={cn("relative border-b border-transparent py-1 before:absolute before:inset-x-[calc(-1*var(--ctl-menu-pad))] before:top-1 before:h-px before:bg-border", className)}
       {...props}
     />
   )

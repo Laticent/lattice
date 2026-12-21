@@ -87,6 +87,12 @@
       "name": "open / onOpenChange",
       "type": "boolean",
       "description": "Optional control; a closed menu always reopens at its top level."
+    },
+    {
+      "name": "align",
+      "type": "\"start\" | \"center\" | \"end\"",
+      "default": "\"end\"",
+      "description": "Which edge of the trigger the dropdown lines up with: \"start\" for a menu button on the left."
     }
   ],
   "a11y": {

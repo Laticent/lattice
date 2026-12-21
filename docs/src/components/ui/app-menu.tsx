@@ -48,6 +48,7 @@ function AppMenu({
   label = "Menu",
   open: openProp,
   onOpenChange,
+  align = "end",
   className,
 }: {
   /** The ☰ button, rendered as the trigger (asChild). Give an icon-only button an aria-label. */
@@ -59,6 +60,8 @@ function AppMenu({
   label?: string
   open?: boolean
   onOpenChange?: (open: boolean) => void
+  /** Which edge of the trigger the dropdown lines up with: "end" for a menu button on the right, "start" on the left. */
+  align?: "start" | "center" | "end"
   className?: string
 }) {
   const [ownOpen, setOwnOpen] = React.useState(false)
@@ -95,7 +98,17 @@ function AppMenu({
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className={cn("min-w-56", className)}>
+      <DropdownMenuContent
+        align={align}
+        className={cn("min-w-56", className)}
+        onEscapeKeyDown={(e) => {
+          // Escape steps out of a level before it closes the menu, as Back would, the same as the phone drawer.
+          if (level) {
+            e.preventDefault()
+            setLevel(null)
+          }
+        }}
+      >
         <DropdownLevel key={level?.id ?? "top"} level={level} label={label} shown={shown} choose={choose} back={() => setLevel(null)} focusFirst={moved.current} />
       </DropdownMenuContent>
     </DropdownMenu>
@@ -123,6 +136,8 @@ function DropdownLevel({ level, label, shown, choose, back, focusFirst }: { leve
             {label}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
+          {/* The level's name over its rows, as the drawer's title names it on a phone. */}
+          <DropdownMenuLabel>{level.label}</DropdownMenuLabel>
         </>
       ) : null}
       {shown.map((g, i) => (
@@ -158,7 +173,8 @@ function DropdownLevel({ level, label, shown, choose, back, focusFirst }: { leve
   )
 }
 
-/** The phone renderer: the same rows as 44px buttons in a bottom sheet, a drill as a level with Back. */
+/** The phone renderer: the same rows as 44px buttons in a bottom sheet, a drill as a level with Back. No shortcut hints:
+ *  a phone has no keyboard to press them on (ui-kit inbox round 2). */
 function AppMenuDrawer({
   trigger,
   label,
@@ -224,7 +240,6 @@ function AppMenuDrawer({
                     <span className="truncate">{r.label}</span>
                     {r.description ? <span className="text-xs font-normal text-muted-foreground">{r.description}</span> : null}
                   </span>
-                  {r.shortcut ? <span className="text-xs tracking-widest text-muted-foreground">{r.shortcut}</span> : null}
                   {r.rows ? <ChevronRight /> : null}
                 </button>
               ))}

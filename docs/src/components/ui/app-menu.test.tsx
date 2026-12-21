@@ -54,3 +54,22 @@ describe('AppMenu', () => {
 		expect(onOpenChange).not.toHaveBeenCalledWith(false);
 	});
 });
+
+describe('AppMenu dropdown, inbox round 2', () => {
+	it('Escape inside a level steps back instead of closing, and the level is named', async () => {
+		const onOpenChange = vi.fn();
+		render(<AppMenu trigger={trigger} groups={groups(() => {})} phone={false} open onOpenChange={onOpenChange} label="Menu" />);
+		fireEvent.click(screen.getByRole('menuitem', { name: /^Show me/ }));
+		await screen.findByRole('menuitem', { name: /^The inbox/ });
+		expect(screen.getByText('Show me')).toBeTruthy();
+		fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+		await waitFor(() => expect(screen.getByRole('menuitem', { name: /^Send feedback/ })).toBeTruthy());
+		expect(onOpenChange).not.toHaveBeenCalledWith(false);
+	});
+
+	it('the phone drawer shows no shortcut hints', () => {
+		render(<AppMenu trigger={trigger} groups={groups(() => {})} phone open />);
+		expect(screen.getByRole('button', { name: /^Compose/ }).textContent).not.toContain('C'.repeat(2));
+		expect(screen.queryByText('C', { exact: true })).toBeNull();
+	});
+});
