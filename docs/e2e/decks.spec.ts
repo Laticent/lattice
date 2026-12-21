@@ -1,4 +1,4 @@
-import { appendToEditor, deckEditorText, deckSwitcher, expect, expectNotice, gotoStudio, readStorage, test, waitForStudioPaint } from './studio-fixture';
+import { appendToEditor, deckEditorText, deckSwitcher, expect, expectNotice, gotoStudio, pressNotice, readStorage, test, waitForStudioPaint } from './studio-fixture';
 
 // Deck lifecycle: create and rename decks. The persisted deck index and the
 // switcher title are the oracles, asserted relative to the seeded deck set.
@@ -106,4 +106,76 @@ test('deleting the open deck opens the next deck with its own text, and saves no
 	await waitForStudioPaint(page);
 	await expect.poll(() => deckEditorText(page)).toBe(shown);
 	expect(await deckEditorText(page)).not.toContain('delete me');
+});
+
+// The deck switcher's trash shows in the slide count's place on hover, and nothing moves: the row keeps its size, and the
+// menu keeps its height. It once swapped the two with `display`, so the row resized under the pointer and the menu jumped
+// (owner, 2026-12-21).
+test('hovering a deck row in the switcher shows its trash in place, and the row and the menu keep their size', async ({ page }) => {
+	await gotoStudio(page);
+	await deckSwitcher(page).click();
+	const menu = page.getByRole('menu');
+	const row = page.getByRole('menuitem').filter({ hasText: 'Q3 Board Review' }).first();
+	const trash = page.getByRole('button', { name: 'Delete Q3 Board Review' });
+	await expect(row).toBeVisible();
+	// The menu's open animation scales it: measure once it has finished.
+	await expect.poll(() => menu.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+	await expect(trash).toBeHidden();
+	const rowBefore = await row.boundingBox();
+	const menuBefore = await menu.boundingBox();
+	// At rest, a deck row is as tall as a menu row with no trash: the hidden trash reserves no room.
+	expect(rowBefore?.height).toBe((await page.getByRole('menuitem', { name: 'New deck' }).boundingBox())?.height);
+	await row.hover();
+	await expect(trash).toBeVisible();
+	expect(await row.boundingBox()).toEqual(rowBefore);
+	expect(await menu.boundingBox()).toEqual(menuBefore);
+	// The row is named by its title and slide count, never by the trash it now shows.
+	await expect(row).toHaveAccessibleName(/^Q3 Board Review \d+ slides?$/);
+});
+
+// The keyboard: the highlight keeps the slide count (the trash is a mouse's and a finger's), and Delete deletes the
+// highlighted deck, with Undo on the notice as for the trash.
+test('the keyboard highlight keeps a deck row as it is, and Delete deletes the highlighted deck', async ({ page }) => {
+	await gotoStudio(page);
+	await deckSwitcher(page).click();
+	const row = page.getByRole('menuitem').filter({ hasText: 'Q3 Board Review' }).first();
+	await expect(row).toBeVisible();
+	await row.focus();
+	await expect(row).toHaveAttribute('data-highlighted', '');
+	await expect(page.getByRole('button', { name: 'Delete Q3 Board Review' })).toBeHidden();
+	await expect(row).toHaveAccessibleName(/^Q3 Board Review \d+ slides?$/);
+	await page.keyboard.press('Delete');
+	expect((await expectNotice(page, /^Deleted/)).message).toBe('Deleted “Q3 Board Review”.');
+	await expect(page.getByRole('menuitem').filter({ hasText: 'Q3 Board Review' })).toHaveCount(0);
+});
+
+// A touch screen has no hover, so the trash shows on every deck row there, and a real tap deletes; Undo on the notice brings
+// the deck back, as for a Library photo (owner's pick A, 2026-12-21). Before, the trash appeared only on hover, so a phone or
+// tablet had no way to delete a deck.
+test('on a touch screen every deck row shows its trash, a tap deletes the deck and Undo brings it back @webkit-phone @parity', async ({ page }) => {
+	await gotoStudio(page);
+	expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), 'a touch-screen project').toBe(true);
+	await deckSwitcher(page).click();
+	const row = () => page.getByRole('menuitem').filter({ hasText: 'Q3 Board Review' });
+	await expect(row().first()).toBeVisible();
+	// The trash's hit area is its own row's right edge, top to bottom: a tap just inside either edge of the row lands on
+	// this row's trash, never on a neighbor's (whose delete would take the wrong deck).
+	const hits = await row().first().evaluate((el) => {
+		const r = el.getBoundingClientRect();
+		const x = r.right - 6;
+		return [r.top + 1, r.bottom - 1].map((y) => document.elementFromPoint(x, y)?.closest('button')?.getAttribute('aria-label') ?? null);
+	});
+	expect(hits).toEqual(['Delete Q3 Board Review', 'Delete Q3 Board Review']);
+	await page.getByRole('button', { name: 'Delete Q3 Board Review' }).tap();
+	expect((await expectNotice(page, /^Deleted/)).message).toBe('Deleted “Q3 Board Review”.');
+	if (await page.getByRole('menu').count()) await page.keyboard.press('Escape');
+	await expect(page.getByRole('menu')).toHaveCount(0);
+	await deckSwitcher(page).click();
+	await expect(page.getByRole('menuitem', { name: 'New deck' })).toBeVisible();
+	await expect(row()).toHaveCount(0);
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('menu')).toHaveCount(0);
+	await pressNotice(page, 'Deleted “Q3 Board Review”.');
+	await deckSwitcher(page).click();
+	await expect(row().first()).toBeVisible();
 });
