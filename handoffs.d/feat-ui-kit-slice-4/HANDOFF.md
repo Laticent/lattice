@@ -10,7 +10,7 @@ tags:
   - plan:pr-4365
 line: ui-kit
 state: working
-updated: 2026-12-21T04:11:36Z
+updated: 2026-12-21T04:51:32Z
 budget: 1 agent run (Opus); the line has 3 left of its 10, slice 4 plans all 3
 goal: "ui-kit slice 4: whole kit, built and published"
 waits_on: none
@@ -27,6 +27,8 @@ unblocks: the typography slice, then slice 5, then the showcase inbox
 - P3 committed (ce2c63c): settings-window and app-menu (generic, from the Studio's patterns; the Studio adopts them after the typography slice, followups.d/4421-p2-studio-on-kit-settings-and-menu.md, so plan rows 14 and 15 must say so); KIT_MARGINS empty (menu boxes measured unchanged). Looked at 1440 and 390, light and dark, in the outside app; the sidebar widened to 240px so a status no longer truncates its label.
 - P4 committed (025a76b): dist/ui-kit/ui (102 files, 48 parts) and dist/ui-kit/site (the Pages site: index, guide, a page per part, license); build-kit-repos copies them to ui/ and docs/; the schema is published. Axe 0 violations on 7 pages x 2 widths x 2 schemes; links checked; looked at 1440/820/390 light and dark. Kits diff vs Laticent/kits 87262f6: only ui/, docs/, the README row, and the agent kit's checker bundle size (not this branch).
 - P5 committed (62224ee): round 2 scored (33 parts, 0 outside imports, 0 margins, 69 lines CSS, axe clean; none of fixes 1-9 recurred; 27 gaps, the on-path ones fixed, the rest in followups.d/4421-p2-inbox-round-2-gaps.md). Census of production builds (base 67e6a75 vs branch), 48 views: 0 moved elements; it caught the separator collapsing to 8px under the site's border-box, now fixed; menu shots byte-identical. Next: e2e on all projects (running), the code checker (agent 3 of 3), PR body, close the handoff, card.
+- P6 committed (65318d6): the code checker's findings (menu row runs after close so dialog focus returns; closed bottom sheet stops listening; toggle sizes scoped to segment and chip; menu/select content box-border; kits-tree test covers ui/ and docs/). Plan amended (rows 1, 2, 5, 8, 14, 17, 29, 30; new 32): proof-plan-v3 in the scratchpad.
+- e2e on the final production build, 9 projects, --retries 0, 2 workers: 138 passed, 1 skipped. Trap: a leftover `astro dev` on 4321 is reused by Playwright (dev toolbar intercepts clicks); stop it first (`npx astro dev stop`).
 - New finding from the outside-app harness (scratchpad outside-app/): toggle items and pill-tabs took their height from the host's line-height; both now state 1.6 (the Studio's), so the Studio does not move.
 - Commit trap: the hooks test the working tree, and lefthook hides the unstaged part of a partly-staged file. Commit an item from a clean tree: `git stash push --keep-index --include-untracked`, commit, `git stash pop`.
 
