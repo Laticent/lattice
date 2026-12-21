@@ -19,7 +19,7 @@ const clean: StyleCheck = { drift: [], unpaired: [], compared: 1, digest: null }
 
 function mount(check: StyleCheck, list = tagged) {
 	const onWriteRegistry = vi.fn();
-	const onCheckStyles = vi.fn(async () => check);
+	const onCheckStyles = vi.fn(async (_lensText: string) => check);
 	const utils = render(<LensesPanel source={deckOf(fm, list)} slides={list} registry={parseLensRegistry(fm)} catalog={catalog} activeLens="full" onPreview={() => {}} onCheckStyles={onCheckStyles} onWriteRegistry={onWriteRegistry} onTag={() => {}} onRemoveLens={() => {}} />);
 	return { ...utils, onWriteRegistry, onCheckStyles };
 }
