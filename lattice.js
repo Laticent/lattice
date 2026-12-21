@@ -4143,12 +4143,28 @@ async function checkLensStyle(browser) {
     lensStyleVerdict = false;
     return false;
   }
-  lensStyleVerdict = r.drift.length === 0;
+  // Differences the author approved with them shown (§12): the lens's `styles:` digest, which its approval binds (the
+  // eligibility `lensSource` checked). Exactly those differences export; any other set refuses.
+  const approvedStyles = r.drift.length ? lensApprovedStyles() : null;
+  lensStyleVerdict = r.drift.length === 0 || (approvedStyles !== null && approvedStyles === r.digest);
+  if (lensStyleVerdict && r.drift.length && !QUIET) {
+    console.log(`  lens check: ${r.drift.length} slide(s) look different once the other slides are dropped, as approved with them shown`);
+    for (const d of r.drift.slice(0, 5)) console.log(`    page ${d.page}: ${d.differences.slice(0, 3).join('; ')}${d.differences.length > 3 ? `; and ${d.differences.length - 3} more` : ''}`);
+  }
   if (!lensStyleVerdict) {
-    console.error(`error: --lens ${flags.lens}: nothing exported, because ${r.drift.length} slide(s) look different once the other slides are dropped. Either the deck's CSS selects slides by position (\`section:nth-of-type(3)\`), so select by a class on the slide instead (\`<!-- @meta{class=hushed} -->\`, then \`section.hushed\`), or a style written on a slide the lens leaves out reaches the slides it keeps, so move that style to a kept slide or the front matter's \`style:\`.`);
+    const why = approvedStyles ? 'they are not the differences the lens was approved with (check its styles again in the Studio\'s Lenses panel and re-approve)' : 'the lens was not approved with them shown';
+    console.error(`error: --lens ${flags.lens}: nothing exported, because ${r.drift.length} slide(s) look different once the other slides are dropped and ${why}. Either the deck's CSS selects slides by position (\`section:nth-of-type(3)\`), so select by a class on the slide instead (\`<!-- @meta{class=hushed} -->\`, then \`section.hushed\`), or a style written on a slide the lens leaves out reaches the slides it keeps, so move that style to a kept slide or the front matter's \`style:\`.`);
     for (const d of r.drift.slice(0, 5)) console.error(`  page ${d.page}: ${d.differences.slice(0, 3).join('; ')}${d.differences.length > 3 ? `; and ${d.differences.length - 3} more` : ''}`);
   }
   return lensStyleVerdict;
+}
+
+/** The `styles:` digest the exported lens was approved with (§12), or null when it carries none. */
+function lensApprovedStyles() {
+  const { openDoc } = require('@laticent/lente');
+  const { latticeCutAdapter } = require('./lib/core/lente-cut.mjs');
+  const lens = openDoc(latticeCutAdapter, LENS_DECKS.full).registry.lenses.find((l) => l.id === String(flags.lens));
+  return lens?.styles ?? null;
 }
 
 /** The deck text this export wrote. Under `--lens`, the lens's deck, so advice names the slides and the overflow of the

@@ -1,6 +1,7 @@
 import { Check, ChevronDown, EyeOff, Plus, ShieldCheck, Sparkles, X } from 'lucide-react';
 import * as React from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import type { StyleCheck } from '@/lib/lens-style-check';
 import {
 	approvalHash,
 	approvalHashV2,
@@ -145,6 +146,7 @@ export function LensesPanel({
 	workspace,
 	onPreview,
 	onPreviewFile,
+	onCheckStyles,
 	onWriteRegistry,
 	onTag,
 	onRemoveLens,
@@ -165,6 +167,9 @@ export function LensesPanel({
 	/** A view that composes (Lente note §3.4) holds slides the editor cannot draw: Preview also hands the shell the file a
 	 *  reader gets, to draw read-only (LensFilePreview). */
 	onPreviewFile?: (file: LensFile) => void;
+	/** The #2053 check (Lente note §12): compare the full deck with the lens's deck (`previewLens`) as a reader sees each,
+	 *  in this page (./lens-style-render). Absent: no Check styles, and Approve binds no differences. */
+	onCheckStyles?: (lensText: string) => Promise<StyleCheck>;
 	onWriteRegistry: (label: string, reg: LensRegistry) => void;
 	onTag: (label: string, changes: TagChange[]) => void;
 	onRemoveLens: (lens: LensDef) => void;
@@ -230,6 +235,30 @@ export function LensesPanel({
 	// until the previewed hash matches the CURRENT membership — so an edit after previewing re-arms the
 	// gate automatically (the hash moves), and nothing is ever approved unseen (§9.4).
 	const [previewedHash, setPreviewedHash] = React.useState<Record<string, string>>({});
+	// Each lens's last style check, keyed to the hash it ran on, like Preview: an edit moves the hash and the check no
+	// longer counts, so Approve can only bind the differences the author was shown for exactly this deck.
+	const [checks, setChecks] = React.useState<Record<string, StyleCheckState>>({});
+	async function checkStyles(lens: LensDef) {
+		if (!onCheckStyles) return;
+		const hash = factOf(lens).hash;
+		const file = previewLens(doc, lens.id);
+		if (!file.ok) {
+			setChecks((c) => ({ ...c, [lens.id]: { hash, error: 'This view cannot be cut out yet, so there is nothing to check.' } }));
+			return;
+		}
+		setChecks((c) => ({ ...c, [lens.id]: { hash, running: true } }));
+		try {
+			const result = await onCheckStyles(file.text);
+			setChecks((c) => ({ ...c, [lens.id]: { hash, result } }));
+		} catch (e) {
+			setChecks((c) => ({ ...c, [lens.id]: { hash, error: `The check could not run: ${e instanceof Error ? e.message : String(e)}` } }));
+		}
+	}
+	/** The digest a current check found, or undefined: none ran on this deck, or it found no difference. */
+	const checkedDigest = (lens: LensDef): string | undefined => {
+		const c = checks[lens.id];
+		return c && c.hash === factOf(lens).hash && 'result' in c ? (c.result.digest ?? undefined) : undefined;
+	};
 	function preview(lens: LensDef) {
 		setPreviewedHash((p) => ({ ...p, [lens.id]: factOf(lens).hash }));
 		onPreview(lens.id);
@@ -260,10 +289,13 @@ export function LensesPanel({
 	// Approve = bind the content hash of the CURRENT membership (the design's §6.2 gate). Re-approve after
 	// a drift is the same write with the fresh hash. Un-approve strips it (back to Draft — hidden again).
 	function setApproval(lens: LensDef, approve: boolean) {
-		// Approve always writes v2 (Lente note §4.2): it binds what readers see, settings and styles included.
-		const approved = approve ? factOf(lens).hash : undefined;
+		// Approve always writes v2 (Lente note §4.2): it binds what readers see, settings and styles included, and the
+		// style differences a current check showed the author (§12), whose digest the pre-image binds too.
 		const next = { ...lens };
-		if (approved) next.approved = approved;
+		delete next.styles;
+		const digest = approve ? checkedDigest(lens) : undefined;
+		if (digest) next.styles = digest;
+		if (approve) next.approved = approvalHashV2(doc, lens.id, next);
 		else delete next.approved;
 		onWriteRegistry(approve ? `Approve reader view → ${lens.label}` : `Unapprove reader view → ${lens.label}`, { ...registry, lenses: registry.lenses.map((l) => (l.id === lens.id ? next : l)) });
 	}
@@ -371,6 +403,8 @@ export function LensesPanel({
 								isStarter={isPristineInherited(lens, wsDefs.get(lens.id)) && !taggedIds.has(lens.id)}
 								isActive={activeLens === lens.id}
 								previewedOk={previewedHash[lens.id] === fact.hash}
+								styleCheck={checks[lens.id]?.hash === fact.hash ? checks[lens.id] : undefined}
+								onCheckStyles={onCheckStyles ? () => void checkStyles(lens) : undefined}
 								open={expanded === lens.id}
 								onToggle={() => setExpanded((e) => (e === lens.id ? null : lens.id))}
 								onPreview={() => preview(lens)}
@@ -422,6 +456,8 @@ function LensRow({
 	isStarter,
 	isActive,
 	previewedOk,
+	styleCheck,
+	onCheckStyles,
 	open,
 	onToggle,
 	onPreview,
@@ -445,6 +481,9 @@ function LensRow({
 	isStarter: boolean;
 	isActive: boolean;
 	previewedOk: boolean;
+	/** This lens's style check on the current deck, if one ran (the panel drops a check the deck has moved past). */
+	styleCheck?: StyleCheckState;
+	onCheckStyles?: () => void;
 	open: boolean;
 	onToggle: () => void;
 	onPreview: () => void;
@@ -542,6 +581,7 @@ function LensRow({
 					{status === 'drifted' && <p className="mt-2 text-[11px] leading-snug text-[var(--warn)]">The deck changed since you approved this view, so readers can’t see it until you re-approve.</p>}
 					<BrokenNote show={status === 'broken'} detail={fact.broken} onFollow={onFollow} />
 					<OldRuleNote show={oldRule} onApprove={onApprove} />
+					{onCheckStyles && members > 0 && <StyleCheckNote check={styleCheck} approved={status === 'approved'} boundDigest={lens.styles} onCheck={onCheckStyles} />}
 					{singleOverflow && <p className="mt-2 text-[11px] leading-snug text-muted-foreground">Readers see the first tagged slide in deck order; the others below stay tagged but unshown.</p>}
 					<p className="mt-2 text-[11px] leading-snug text-muted-foreground">{depthNote}</p>
 					<ComposedSlides compose={lens.compose} />
@@ -666,5 +706,54 @@ function OldRuleNote({ show, onApprove }: { show: boolean; onApprove: () => void
 			Approved under the old rule, which does not check the deck’s settings and styles.{' '}
 			<button type="button" onClick={onApprove} className="font-semibold text-foreground underline underline-offset-2">Approve again</button> to check them too.
 		</p>
+	);
+}
+
+/** A lens's style check: running, its result, or why it could not run, each tied to the hash it ran on. */
+type StyleCheckState = { hash: string; running: true } | { hash: string; result: StyleCheck } | { hash: string; error: string };
+
+/**
+ * The #2053 check for one lens (Lente note §12), in plain words: the slides that look different once the others are
+ * dropped, and what Approve does with them. Approve binds the differences shown here; a `--lens` export with any other
+ * difference is refused.
+ */
+function StyleCheckNote({ check, approved, boundDigest, onCheck }: { check?: StyleCheckState; approved: boolean; boundDigest?: string; onCheck: () => void }) {
+	const running = !!check && 'running' in check;
+	const result = check && 'result' in check ? check.result : undefined;
+	const pages = result?.drift.length ?? 0;
+	return (
+		<div className="mt-2 rounded-md border border-border px-2 py-1.5" data-lens-style-check={result ? (pages ? 'differences' : 'none') : running ? 'running' : 'idle'}>
+			<div className="flex items-center gap-2">
+				<p className="min-w-0 flex-1 text-[11px] leading-snug text-muted-foreground">
+					{running
+						? 'Checking how each slide looks without the others…'
+						: result
+							? pages
+								? `${pages} slide${pages === 1 ? ' looks' : 's look'} different once the other slides are dropped.${approved ? '' : ' Approving binds these differences; an export with any other difference is refused.'}`
+								: 'Every kept slide looks the same as in the full deck.'
+							: check && 'error' in check
+								? check.error
+								: boundDigest
+									? 'Approved with style differences. Check again to see them.'
+									: 'Check that each slide looks the same once the other slides are dropped.'}
+				</p>
+				<button type="button" onClick={onCheck} disabled={running} className="inline-flex shrink-0 items-center rounded-full border border-border px-2.5 py-1 text-[11px] font-semibold text-muted-foreground hover:text-foreground disabled:cursor-wait disabled:opacity-60">
+					{result ? 'Check again' : 'Check styles'}
+				</button>
+			</div>
+			{pages > 0 && result && (
+				<ul className="mt-1.5 space-y-1">
+					{result.drift.map((d) => (
+						<li key={d.page} className="text-[11px] leading-snug">
+							<span className="font-semibold text-[var(--warn)]">Slide {d.page}:</span>{' '}
+							<span className="text-muted-foreground">{d.differences.slice(0, 3).join('; ')}{d.differences.length > 3 ? `; and ${d.differences.length - 3} more` : ''}</span>
+						</li>
+					))}
+				</ul>
+			)}
+			{result && result.unpaired.length > 0 && (
+				<p className="mt-1 text-[10.5px] leading-snug text-muted-foreground">Slide{result.unpaired.length === 1 ? '' : 's'} {result.unpaired.join(', ')} change by what the engine fills in from position (an agenda, a contents list), so {result.unpaired.length === 1 ? 'it was' : 'they were'} not compared.</p>
+			)}
+		</div>
 	);
 }

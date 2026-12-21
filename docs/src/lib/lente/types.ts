@@ -41,6 +41,10 @@ export interface LensDef {
 	/** Reader-eligibility marker: a CONTENT HASH ("sha256:…") written on human Approve. Absent (or
 	 *  mismatched at read) => a non-`full` lens is never projected to a reader. See ./hash. */
 	approved?: string;
+	/** The digest of the computed-style differences the author approved with them shown (the #2053 check, 2026-12-11
+	 *  note §12; lib/core/lens-drift.mjs `driftDigest`): bound into the v2 approval, and the only differences a `--lens`
+	 *  export accepts. Absent: none were approved, so any difference refuses the export. */
+	styles?: string;
 	/** Which slides, other than by tag (2026-12-11 note §3.2). Absent: today's tag membership. A v2 field. */
 	select?: LensSelect;
 	/** The size and split the lens renders at (§3.3). Absent: the deck's own, RESOLVED at approval. A v2 field. */

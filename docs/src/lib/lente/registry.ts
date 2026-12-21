@@ -115,6 +115,12 @@ function parseInlineMap(id: string, body: string): ParsedEntry {
 			// merge and re-enroll it in the ladder. (completeDef normalizes the redundant case away.)
 			case 'kind': if (raw === 'rung' || raw === 'cut') def.kind = raw as LensKind; break;
 			case 'approved': def.approved = stripQuotes(raw); break;
+			case 'styles': {
+				// `styles: ""`, `styles: null` and `styles: none` read as no digest, as a missing key does.
+				const v = stripQuotes(raw);
+				if (v && v !== 'null' && v !== 'none') def.styles = v;
+				break;
+			}
 			case 'drop': drop = raw === 'true'; break;
 			default: readV2Key(def, key, raw); // v2 keys, or an unknown key (forward-compatible: ignored)
 		}
@@ -170,6 +176,7 @@ function completeDef(id: string, p: Partial<LensDef>): LensDef {
 		// keeping it would put a field in the def that emit would then have to write for no effect.
 		...(p.kind === 'rung' ? { kind: 'rung' as const } : {}),
 		...(p.approved ? { approved: p.approved } : {}),
+		...(p.styles ? { styles: p.styles } : {}),
 		...(p.select ? { select: { sections: [...p.select.sections] } } : {}),
 		...(p.layout ? { layout: { ...p.layout } } : {}),
 		...(p.compose ? { compose: p.compose } : {}),
@@ -243,6 +250,7 @@ export function isPristineInherited(lens: LensDef, def: LensDef | undefined): bo
 	return (
 		!!def &&
 		!lens.approved &&
+		!lens.styles &&
 		lens.base === def.base &&
 		lens.label === def.label &&
 		!!lens.single === !!def.single &&
@@ -274,6 +282,7 @@ function emitInlineDelta(d: LensDef, wsDef: LensDef | undefined): string {
 	else if (wsDef?.kind === 'rung') parts.push('kind: cut');
 	parts.push(...v2Parts(d));
 	if (d.approved) parts.push(`approved: ${JSON.stringify(d.approved)}`);
+	if (d.styles) parts.push(`styles: ${JSON.stringify(d.styles)}`);
 	return `  ${d.id}: { ${parts.join(', ')} }`;
 }
 

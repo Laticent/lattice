@@ -7271,6 +7271,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						workspace={wsLenses}
 						onPreview={(id) => { setLens(id); notify(`Preview → ${lensReg.lenses.find((l) => l.id === id)?.label ?? id}`); }}
 						onPreviewFile={showLensFile}
+						// The #2053 check renders both decks the way export does, so it loads on demand, off the startup path.
+						onCheckStyles={(lensText) => import('./lens-style-render').then((m) => m.checkLensStyles(fitRender, source, lensText))}
 						onWriteRegistry={writeRegistry}
 						onTag={writeTags}
 						onRemoveLens={removeLensWrite}
