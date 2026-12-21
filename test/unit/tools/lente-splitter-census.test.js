@@ -1,8 +1,9 @@
 /**
  * The splitter census (#3528 acceptance item 2; engineering/decisions/2026-12-21-lente-code-complete-plan.md §1.3).
  *
- * Every function in product code (lib/, docs/src/) whose name says it cuts a deck into slides or counts its pages is
- * listed below with what it does today:
+ * Every declaration in product code (lib/, docs/src/) under a census name (NAMES below: the names the splitters and
+ * counters go by) is listed with what it does today. It finds by name, not by behavior: a cutter under a new name
+ * passes, so a reviewer of a new splitter names it from this list, and the list grows when a new name turns up.
  *
  *   cuts     cuts the deck itself; `retire` names the plan's PR that deletes it or makes it read Lente
  *   reads    reads Lente's views or the kernel's one splitter; `via` names the call its body must make
@@ -25,7 +26,11 @@ const ROOT = path.join(__dirname, '..', '..', '..');
 
 const NAMES =
   'split(?:Slides|Deck|TopLevel|SourceToSections|SlideChunks|Sections)|count(?:Slides|Pages)|slideCount(?:Of)?|renderedCount|parseSlides|deckSlides|sliceSlide|slideRanges|foldPaneSplits|paneSplitCounts|shownPaneCounts|deckPageCount';
-const DECL = new RegExp(`(?:\\bfunction\\s+|\\b(?:const|let|var)\\s+)(${NAMES})\\b\\s*[=(:<]`, 'g');
+// A declaration: `function x(`, `const x =`, an object or class method `x(…) {`, or a property `x: function` / `x: (…) =>`.
+const DECL = new RegExp(
+  `(?:\\bfunction\\s+|\\b(?:const|let|var)\\s+)(${NAMES})\\b\\s*[=(:<]|^[ \\t]*(?:async\\s+|static\\s+)*(${NAMES})\\s*\\([^)\\n]*\\)\\s*(?::[^{\\n]+)?\\{|\\b(${NAMES})\\s*:\\s*(?:async\\s+)?(?:function\\b|\\([^)\\n]*\\)\\s*=>)`,
+  'gm',
+);
 const SKIP = /\.test\.|\.spec\.|\.generated\.|\.d\.ts$|(^|\/)(dist|vendor)\/|\.min\./;
 
 /** `file#name` → what it is. A file may declare a name more than once; one row covers every declaration. */
@@ -69,6 +74,7 @@ const CENSUS = {
   'lib/core/pdf-compose/read-slide.mjs#splitTopLevel': { is: 'other', why: 'splits a computed CSS list on its top-level commas' },
   'docs/src/lib/ordito/sections.ts#splitSections': { is: 'other', why: 'splits rendered HTML into its <section> pieces' },
   'docs/src/playground/preview-virtual.js#splitSections': { is: 'other', why: 'splits rendered HTML into its <section> pieces' },
+  'docs/src/components/studio/narration-projection.ts#splitSections': { is: 'other', why: 'the type of the lazily loaded HTML section splitter' },
   'docs/src/playground/single-slide-render.ts#slideCount': { is: 'other', why: 'an option the caller passes in' },
 };
 
@@ -78,7 +84,7 @@ function declarations(files = trackedSources(), read = (f) => fs.readFileSync(pa
   for (const file of files) {
     const text = read(file);
     for (const m of text.matchAll(DECL)) {
-      const key = `${file}#${m[1]}`;
+      const key = `${file}#${m[1] || m[2] || m[3]}`;
       const body = text.slice(m.index, m.index + 1200);
       out.set(key, [...(out.get(key) || []), body]);
     }
@@ -127,10 +133,13 @@ describe('the splitter census', () => {
   test('failing arm: a new splitter, a stale row and a reader that stopped reading are each caught', () => {
     const fake = {
       'lib/core/new-cutter.js': 'function splitSlides(src) { return src.split(/^---$/m); }\n',
+      'lib/core/new-method.js': 'const api = {\n  countPages(src) {\n    return 1;\n  },\n  slideCount: (src) => 2,\n};\n',
       'docs/src/components/studio/studio-store.ts': 'export function slideCount(source) { return source.split("---").length; }\n',
     };
     const got = problems(declarations(Object.keys(fake), (f) => fake[f]));
     assert.ok(got.includes('unlisted: lib/core/new-cutter.js#splitSlides cuts or counts slides under a census name; add its row'));
+    assert.ok(got.includes('unlisted: lib/core/new-method.js#countPages cuts or counts slides under a census name; add its row'));
+    assert.ok(got.includes('unlisted: lib/core/new-method.js#slideCount cuts or counts slides under a census name; add its row'));
     assert.ok(got.includes('stopped reading: docs/src/components/studio/studio-store.ts#slideCount no longer calls deckPageCount('));
     assert.ok(got.includes('stale: lib/core/section-source-split.js#splitSourceToSections is gone; delete its row (PR 2 retired it)'));
   });

@@ -138,8 +138,11 @@ for (const [size, slug, want] of [['16:9', 'wide', 5], ['portrait', 'portrait', 
       const mapped = stamps.map((st) => lente.pageOf(doc, st, { pieces: piecesFor(text) }));
       // The pages before the first hidden slide agree.
       assert.deepEqual(mapped.slice(0, 4).map(ref), ps.slice(0, 4).map(ref));
-      // KNOWN (the plan's PR 4): every page after the hidden slides maps to the wrong slide.
-      assert.notDeepEqual(mapped.slice(4).map((m) => m && ref(m)), ps.slice(4).map(ref), 'pageOf now reads the export: make this an equality and delete the KNOWN note');
+      // KNOWN (the plan's PR 4): the export stamps shown pages 1..N, and pageOf reads stamp N as the engine's Nth slide,
+      // hidden ones counted, so each page after the hidden slides maps onto a hidden slide ("Four", then "Five"). This
+      // pins the diagnosis: a partial fix or a null breaks it. Fixed, these refs equal `ps.slice(4)`.
+      const titleOf = (m) => /# (\w+)/.exec(doc.unitText(doc.indexOf(m.slide)))[1];
+      assert.deepEqual(mapped.slice(4).map((m) => m && m.hidden && titleOf(m)), ['Four', 'Five'].slice(0, ps.length - 4), 'pageOf changed: if it now reads the export, make this an equality with ps.slice(4) and delete the KNOWN note');
     });
 
     test("the linter names a slide by Lente's written number", () => {
