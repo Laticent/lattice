@@ -67,6 +67,9 @@ describe("the contract's own way passes", () => {
 		"el.style.transition = 'opacity 120ms ease-out';",
 		"const s = {\n  transition: 'opacity .2s',\n  top: 0,\n  label: 'top'\n};",
 		'type T = { transition?: string; width: number }',
+		"type S = {\n  transition: Easing\n  side: 'left' | 'right'\n}",
+		"type S = {\n  transition: 'fade' | 'none'\n  side: 'top'\n}",
+		"<p>The transition: it moves\nfrom 'left' to 'right'.</p>",
 		"el.style.cssText = `transition: opacity .2s`; el.style.width = '10px';",
 		'<div className="[transition:opacity_.2s] w-4" style={{ width: 4 }} />',
 	];
