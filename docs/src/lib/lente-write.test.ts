@@ -364,6 +364,18 @@ describe('applyDeck: pane edits the engine would read differently are refused (t
       assert.equal(/[^\r]\n/.test(r.doc.text), false, 'no bare LF');
     }
   });
+  it('a body holding a `\\r` that ends no line is refused: the parser reads it as a break this writer does not see', () => {
+    const doc = openDeck(paneDeck(OUTLINE));
+    const r = applyDeck(doc, [{ kind: 'pane.replace', target: { slide: doc.units[1].id }, pane: 1, body: '### R2\n- c\r\r### Third\r- x' }]);
+    assert.equal(code(r), 'INVALID');
+    assert.equal(replacePane(OUTLINE, 1, '### R2\r- c'), null);
+    // The failing arm: the same body with real line breaks lands.
+    assert.notEqual(replacePane(OUTLINE, 1, '### R2\n- c'), null);
+  });
+  it('a CRLF slide that ends without a newline keeps no stray `\\r` at its end', () => {
+    const s = '<!-- @meta{columns} -->\r\n\r\n## T\r\n\r\n### A\r\n- a\r\n\r\n### B\r\n- b';
+    assert.equal(replacePane(s, 1, '### B2\n- c'), '<!-- @meta{columns} -->\r\n\r\n## T\r\n\r\n### A\r\n- a\r\n\r\n### B2\r\n- c');
+  });
 });
 
 describe('applyDeck: pane properties', () => {

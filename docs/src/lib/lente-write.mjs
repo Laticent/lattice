@@ -160,11 +160,13 @@ export function swapPanes(/** @type {string} */ text) {
 export function replacePane(/** @type {string} */ text, /** @type {number} */ k, /** @type {string} */ body) {
   const r = paneRuns(text);
   if (!r || (k !== 0 && k !== 1)) return null;
-  // A line holds no `\n`; in a CRLF deck each holds its `\r`, so the body's lines take the deck's ending.
+  // A `\r` that ends no line is a line break to the parser, so a body holding one would cut where this writer does not
+  // look: refused. Otherwise each line takes the deck's ending (in a CRLF deck a line holds its `\r`), except a last line
+  // the slide ends without a newline.
+  const src = String(body);
+  if (/\r(?!\n)/.test(src)) return null;
   const cr = text.includes('\r\n') ? '\r' : '';
-  const lines = String(body)
-    .split('\n')
-    .map((l) => (l.endsWith('\r') ? l.slice(0, -1) : l) + cr);
+  const lines = src.split('\n').map((l) => (l.endsWith('\r') ? l.slice(0, -1) : l) + cr);
   let a = 0;
   let b = lines.length;
   while (a < b && !lines[a].trim()) a++;
@@ -172,6 +174,8 @@ export function replacePane(/** @type {string} */ text, /** @type {number} */ k,
   if (a === b) return null;
   const next = /** @type {[string[], string[]]} */ ([...r.panes]);
   next[k] = lines.slice(a, b);
+  const old = r.panes[k];
+  if (k === 1 && !r.tail.length && !old[old.length - 1].endsWith('\r')) next[1][next[1].length - 1] = next[1][next[1].length - 1].replace(/\r$/, '');
   return withPanes(r, next);
 }
 
