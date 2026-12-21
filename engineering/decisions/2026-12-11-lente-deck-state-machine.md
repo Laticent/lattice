@@ -537,6 +537,37 @@ and 2.0 ms at p95 on its own. With an already-flat string, the same key reads 0.
 1.5 ms target. That copy is the editor's and the keystroke's, not Lente's algorithm, but the Studio pays it, so the row
 keeps it.
 
+**The lens rows, built and gated (2026-12-21, #4429; the owner: "Fix it now").** The four rows above that had none
+(`eligible`, `lens(id)`, `pages`, `materialize`) were 3 to 70 times over their gates when first measured: `eligible`
+after a key took 72 ms at 1,000 slides, because approval v2 rebuilt its per-slide input tables on every call, hashed
+every member, and parsed every slide's tags each time. The "How" column is now built, and changes no byte of any hash
+(`test/unit/core/lente-speed.test.js`: an evolving Doc against a fresh one on seeded edits, and a hash pinned on `main`):
+
+- each slide's record carries a memo while its text holds, as its fingerprint does: its parsed tags, what it passes on
+  (carry records, link definitions), its style check and its slide hash beside the inputs it was taken with;
+- a revision `type()` made by editing inside slides, one for one, keeps a lineage to the last revision's memo (never the
+  Doc, so no revision chain stays alive), and derives from it the members list, the input tables, the style check and
+  the member hashes of every slide the key did not touch (the host says so with `inputsStable`);
+- once a revision matched its approval, the parts it matched are carried forward: a later revision holds exactly when
+  its parts are the same, so neither a key back to the approved text nor one that drifts needs a hash over the lens;
+- `sha256Hex` runs on typed arrays and the platform's encoder (the same digest as `node:crypto`), and the cut skips a
+  parse that a precondition proves empty (no `carry` once the characters a record value drops are dropped, no `]:`).
+
+Ten `node test/benchmark/lente-bench.mjs` runs, five quiet and five beside two CPU-bound processes, each row the median of
+five runs' p95 over 1,000 keys:
+
+| Row (gate, 100 / 1,000 slides) | Before | After, the ten runs |
+|---|---:|---:|
+| `eligible(lens)` after a key (0.2 / 1 ms) | 10.2 / 72.4 ms | 0.06-0.09 / 0.11-0.16 ms |
+| `lens(id)` after a key (0.2 / 0.5 ms) | 9.7 / 63.8 ms | 0.06-0.10 / 0.12-0.24 ms |
+| `pages(lens)` (0.2 / 1 ms) | 0.20 / 3.7 ms | 0.01-0.03 / 0.14-0.29 ms |
+| `materialize(id)`, reported (5 / 30 ms) | 10.8 / 92.9 ms | MATERIALIZE |
+
+`materialize` is reported, not yet gated: its median is about 1.6 ms at 100 slides, but at p95 the collector's pauses put
+it at 4.6 to 5.5 ms, around its 5 ms gate. Whether it reads the median, as the deck facts note reads its cold rows, is the
+owner's call (#4429). The same work found a memo that kept every edited revision
+alive (lib/core/meta-record.mjs, keyed by the caller's slice of the deck): 37 MB after 120 keys on 300 slides, now 3.
+
 **A keystroke kept every earlier revision alive (fixed 2026-12-20, #4416).** In V8, a slide sliced out of the deck is a
 view that keeps the whole deck text alive. Four holders kept such views:
 
