@@ -281,6 +281,28 @@ export function sliceSlide(source, n) {
   return n >= 1 && r ? text.slice(r.start, r.to) : '';
 }
 
+// Swap one slide's trimmed text for `inner`: the blank lines around it, the separators and every other slide keep their
+// bytes. An EMPTY slide has no text to swap, so its blank chunk becomes the body cushioned by a blank line on each side.
+// A slide whose last line sits right on the next separator gets a blank line there too: under a paragraph, a `---` is
+// a setext underline, and the two slides would merge (the checker on #4448: `# A\n---\n# B`, replace 1).
+function spliceSlide(text, r, inner) {
+  if (r.start === r.to) return `${text.slice(0, r.from)}\n${inner}\n${r.end < text.length ? '\n' : ''}${text.slice(r.end)}`;
+  const tight = r.end < text.length && !/\n[ \t]*\r?\n/.test(text.slice(r.to, r.end));
+  return text.slice(0, r.start) + inner + (tight ? '\n' : '') + text.slice(r.to);
+}
+
+// Drop slide `i` and one bordering separator: the one after it, else the one before it. The first slide has none before
+// it, only the front matter's closing fence, which no span covers. Only the seam is tidied, blank LINES only, so a
+// code block elsewhere keeps its blank lines and a slide that opens with indented code keeps its indent (#4448).
+function dropSlide(text, spans, i) {
+  const r = spans[i];
+  const [a, b] = i + 1 < spans.length ? [r.from, spans[i + 1].from] : i > 0 ? [spans[i - 1].end, r.end] : [r.from, r.end];
+  const left = text.slice(0, a).replace(/(?:\r?\n[ \t]*)+$/, '');
+  const right = text.slice(b).replace(/^(?:[ \t]*\r?\n)+/, '');
+  const joined = left && right ? `${left}\n\n${right}` : left || right;
+  return /\n$/.test(joined) ? joined : `${joined}\n`;
+}
+
 // Apply one edit, preserving every untouched byte (separators, other slides, and the
 // edited slide's own blank-line cushion). Returns the new source; a refused edit
 // returns the source unchanged.
@@ -321,15 +343,7 @@ export function applyEditChecked(source, edit) {
     if (!String(edit.body || '').trim()) return refuse(`The replacement for slide ${edit.slide} is empty — nothing was applied. Ask again if you meant to clear the slide.`);
     if (splitTopLevel(String(edit.body || '').trim()).length > 1) return refuse(`The replacement for slide ${edit.slide} contains a \`---\` separator, so it is more than one slide. A \`slide=\` block replaces exactly one.`);
     if (fenceOpen(String(edit.body || '').trim())) return refuse(`The replacement for slide ${edit.slide} has a code fence that never closes — it came through incomplete.`);
-    const r = spans[edit.slide - 1];
-    const inner = edit.body.trim();
-    // Swap only the slide's trimmed text: the blank lines around it, the separators and every other slide keep their
-    // bytes. An EMPTY slide has no text to swap, so its blank chunk becomes the body cushioned by a blank line on each
-    // side, and a blank line before the next separator keeps a paragraph from reading it as a setext underline.
-    // A slide whose last line sits right on the next separator needs a blank line there too: under a paragraph, a
-    // `---` is a setext underline, and the two slides would merge (the checker on #4448: `# A\n---\n# B`, replace 1).
-    const tight = r.end < text.length && !/\n[ \t]*\r?\n/.test(text.slice(r.to, r.end));
-    const next = r.start < r.to ? text.slice(0, r.start) + inner + (tight ? '\n' : '') + text.slice(r.to) : `${text.slice(0, r.from)}\n${inner}\n${r.end < text.length ? '\n' : ''}${text.slice(r.end)}`;
+    const next = spliceSlide(text, spans[edit.slide - 1], edit.body.trim());
     // Still one slide for one slide, or refuse: a replace never merges or splits its neighbors.
     if (writtenSlideSpans(next).length !== count) return refuse(`That rewrite of slide ${edit.slide} would merge it with a neighbor or split it, so it was not applied.`);
     // An edit that reproduces the slide byte-for-byte changed nothing. Saying "Applied"
@@ -344,16 +358,7 @@ export function applyEditChecked(source, edit) {
     // Drop the slide AND one bordering separator so we don't leave `---\n---`: the one after it, else the one before it.
     // The first slide has no separator before it, only the front matter's closing fence, which no span covers: eating
     // that fence turned the YAML into body text and dropped the deck's theme, reported as "Applied" (red team).
-    const i = edit.slide - 1;
-    const r = spans[i];
-    const [a, b] = i + 1 < count ? [r.from, spans[i + 1].from] : i > 0 ? [spans[i - 1].end, r.end] : [r.from, r.end];
-    // Only the seam is tidied: the blank lines where the slide was close to one, and every other byte stays (the whole
-    // document used to be collapsed, so a code block elsewhere lost its blank lines).
-    // Blank LINES only: a slide that opens with indented code keeps its indent (the checker on #4448).
-    const left = text.slice(0, a).replace(/(?:\r?\n[ \t]*)+$/, '');
-    const right = text.slice(b).replace(/^(?:[ \t]*\r?\n)+/, '');
-    const joined = left && right ? `${left}\n\n${right}` : left || right;
-    return { source: /\n$/.test(joined) ? joined : `${joined}\n`, ok: true, reason: null };
+    return { source: dropSlide(text, spans, edit.slide - 1), ok: true, reason: null };
   }
 
   if (edit.action === 'insert') {
