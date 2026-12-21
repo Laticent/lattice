@@ -16,23 +16,30 @@ type Write = { engine: boolean };
 
 /**
  * Count every `srcdoc` write to the live preview's frame, and whether the engine had loaded at the time.
- * Inside each frame, log every swap stamp a patch writes (`data-lattice-swap`, single-slide-render.ts
+ * Log every swap stamp a patch writes on the live frame's slide (`data-lattice-swap`, single-slide-render.ts
  * `patchSlideBody`) to the top window. A LOG, not a read of the attribute: the frame's runtime consumes
  * the stamp, and how soon differs by engine, so waiting for the attribute itself is a race (HARD RULE #32).
- * The patch calls `setAttribute` on an element of the frame, so the frame realm's prototype is the one to wrap.
  */
 async function recordWrites(page: import('@playwright/test').Page) {
 	await page.addInitScript(() => {
 		type Top = Window & { __liveWrites?: { engine: boolean }[]; __swaps?: string[]; LatticePlayground?: unknown };
-		if (window !== window.top) {
-			const top = window.top as Top | null;
+		// Log a swap stamp on the live preview's slide root, whichever realm's `setAttribute` the call reaches. The patch
+		// runs in the page and reads `.lattice` out of the frame's document, and Chromium does not promise which realm
+		// that element's JS wrapper takes: under load it can take the PAGE's prototype, so a wrap in the frame alone missed
+		// a patch that landed (12 of 20 runs at --workers=4, every one `writePath: 'patch'`; HARD RULE #32). Both realms
+		// are wrapped; one call reaches exactly one of them.
+		const logSwaps = (top: Top | null) => {
 			const set = Element.prototype.setAttribute;
 			Element.prototype.setAttribute = function (this: Element, name: string, value: string) {
-				if (name === 'data-lattice-swap' && this.classList.contains('lattice')) top?.__swaps?.push(String(value));
+				if (name === 'data-lattice-swap' && this.classList.contains('lattice') && this.ownerDocument.defaultView?.frameElement?.matches('iframe.live')) top?.__swaps?.push(String(value));
 				return set.call(this, name, value);
 			};
+		};
+		if (window !== window.top) {
+			logSwaps(window.top as Top | null);
 			return;
 		}
+		logSwaps(window as Top);
 		const w = window as Top & { __history0?: number };
 		// The history length before anything is written, read at document start: a write that pushed an entry shows here.
 		w.__history0 = history.length;
