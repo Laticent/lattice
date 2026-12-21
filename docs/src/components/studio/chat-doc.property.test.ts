@@ -46,134 +46,134 @@ const opArb = (tabs: number): fc.Arbitrary<Op> =>
 
 type Tab = { doc: Y.Doc; cache: WeakMap<DocModule.MessageMap, ChatMessage>; view: ChatMessage[]; outbox: Uint8Array[][] };
 
-function session(tabsN: number, ops: Op[]): void {
-	const tabs: Tab[] = Array.from({ length: tabsN }, () => {
-		const doc = new Y.Doc();
-		const t: Tab = { doc, cache: new WeakMap(), view: [], outbox: Array.from({ length: tabsN }, () => []) };
-		return t;
-	});
-	const created = new Set<string>();
-	const backups: ChatMessage[][] = []; // views as a backup would have taken them, for `restore`
-	const refresh = (t: Tab) => {
-		t.view = D.viewOf(D.messagesOf(t.doc), t.cache);
-	};
-	tabs.forEach((t, i) => {
-		const arr = D.messagesOf(t.doc);
-		arr.observeDeep((events) => {
-			for (const e of events) if (e.target !== arr) t.cache.delete(e.target as DocModule.MessageMap);
-		});
-		t.doc.on('updateV2', (u: Uint8Array, origin: unknown) => {
-			if (origin === 'local') for (let k = 0; k < tabsN; k++) if (k !== i) t.outbox[k].push(u);
-		});
-	});
+/** One session: the tabs, what each has seen, and the harness's own ledgers of what was created and deleted. */
+class Sim {
+	tabs: Tab[];
+	created = new Set<string>();
 	// The harness's own ledger of deletions, never the document's record of them (a mutant changes that record along
 	// with the code). Each operation may delete only what it names (`entitled`); the cap only what it trims.
-	const deleted = new Set<string>();
-	const liveIds = (t: Tab) => new Set(D.messagesOf(t.doc).map((ym) => ym.get('id') as string));
-	const local = (t: Tab, fn: () => void, entitled: readonly (string | undefined)[] = []) => {
+	deleted = new Set<string>();
+	backups: ChatMessage[][] = []; // views as a backup would have taken them, for `restore`
+
+	constructor(n: number) {
+		this.tabs = Array.from({ length: n }, () => ({ doc: new Y.Doc(), cache: new WeakMap(), view: [], outbox: Array.from({ length: n }, () => []) }));
+		this.tabs.forEach((t, i) => {
+			const arr = D.messagesOf(t.doc);
+			arr.observeDeep((events) => {
+				for (const e of events) if (e.target !== arr) t.cache.delete(e.target as DocModule.MessageMap);
+			});
+			t.doc.on('updateV2', (u: Uint8Array, origin: unknown) => {
+				if (origin === 'local') for (let k = 0; k < n; k++) if (k !== i) t.outbox[k].push(u);
+			});
+		});
+	}
+	refresh(t: Tab): void {
+		t.view = D.viewOf(D.messagesOf(t.doc), t.cache);
+	}
+	liveIds(t: Tab): Set<string> {
+		return new Set(D.messagesOf(t.doc).map((ym) => ym.get('id') as string));
+	}
+	/** A tab's own change, as the store makes it: the operation, then `normalize`, in one transaction. */
+	local(t: Tab, fn: () => void, entitled: readonly (string | undefined)[] = []): void {
 		t.doc.transact(() => {
-			const before = liveIds(t);
+			const before = this.liveIds(t);
 			fn();
-			const afterOp = liveIds(t);
+			const afterOp = this.liveIds(t);
 			for (const id of before) {
 				if (afterOp.has(id)) continue;
 				if (!entitled.includes(id)) throw new Error(`message ${id} was deleted by an operation that never asked to delete it`);
-				deleted.add(id);
+				this.deleted.add(id);
 			}
 			D.normalize(D.messagesOf(t.doc));
-			for (const id of afterOp) if (!liveIds(t).has(id)) deleted.add(id); // trimmed by the cap
+			const after = this.liveIds(t);
+			for (const id of afterOp) if (!after.has(id)) this.deleted.add(id); // trimmed by the cap
 		}, 'local');
-	};
-	const mk = (role: ChatMessage['role'], content: string): ChatMessage => {
+	}
+	mk(role: ChatMessage['role'], content: string): ChatMessage {
 		const m: ChatMessage = { id: D.newMessageId(), role, content };
-		created.add(m.id as string);
+		this.created.add(m.id as string);
 		return m;
-	};
-	for (const op of ops) {
+	}
+	act(op: Op): void {
 		if (op.kind === 'deliver') {
-			if (op.from === op.to) continue;
-			const box = tabs[op.from].outbox[op.to];
 			// The change reaches the document; the panel shows it only at its next `look` (or its own next action).
-			for (const u of box.splice(0, op.count)) Y.applyUpdateV2(tabs[op.to].doc, u, 'remote');
-			continue;
+			if (op.from !== op.to) for (const u of this.tabs[op.from].outbox[op.to].splice(0, op.count)) Y.applyUpdateV2(this.tabs[op.to].doc, u, 'remote');
+			return;
 		}
-		if (op.kind === 'look') {
-			refresh(tabs[op.tab]);
-			continue;
-		}
-		const t = tabs[op.tab];
-		const base = t.view;
-		switch (op.kind) {
-			case 'send': {
-				local(t, () => D.applyDiff(Y, t.doc, [...base, mk('user', `q${op.words}`)], { base }));
-				break;
-			}
-			case 'reply': {
-				const qs = base.filter((m) => m.role === 'user');
-				const q = qs[op.pick % Math.max(1, qs.length)];
-				local(t, () => D.addReplyOp(Y, t.doc, q?.id, mk('assistant', `r${op.pick}`)));
-				break;
-			}
-			case 'apply': {
-				const rs = base.filter((m) => m.role === 'assistant');
-				const r = rs[op.pick % Math.max(1, rs.length)];
-				if (r) local(t, () => D.applyDiff(Y, t.doc, base.map((m) => (m === r ? { ...m, applied: op.value || undefined } : m)), { base }));
-				break;
-			}
-			case 'regenerate': {
-				const rs = base.filter((m) => m.role === 'assistant' && m.replyTo);
-				const r = rs[op.pick % Math.max(1, rs.length)];
-				if (r) local(t, () => D.addReplyOp(Y, t.doc, r.replyTo, mk('assistant', `again${op.pick}`), [r.id as string]), [r.id]);
-				break;
-			}
-			case 'compact': {
-				if (base.length <= op.keep) break;
-				const kept = base.slice(-op.keep);
-				const next = [{ ...kept[0], compacted: { summary: 's', count: base.length - op.keep, saved: 1 } }, ...kept.slice(1)];
-				local(
-					t,
-					() => D.applyDiff(Y, t.doc, next, { base }),
-					base.slice(0, -op.keep).map((m) => m.id),
-				);
-				break;
-			}
-			case 'restore': {
-				// A backup taken earlier, restored add-only (chat-store.ts `writeChat` with no base): it may only add.
-				const b = backups[op.pick % Math.max(1, backups.length)];
-				if (b) local(t, () => D.applyDiff(Y, t.doc, b.map((m) => ({ ...m }))));
-				break;
-			}
-			case 'flood': {
-				const add = Array.from({ length: op.n }, (_, k) => mk('user', `f${k}`));
-				local(t, () => D.applyDiff(Y, t.doc, [...base, ...add], { base }));
-				break;
-			}
-		}
-		refresh(t);
-		backups.push(t.view);
+		const t = this.tabs[op.tab];
+		if (op.kind !== 'look') ACTIONS[op.kind](this, t, t.view, op as never);
+		this.refresh(t);
+		if (op.kind !== 'look') this.backups.push(t.view);
 	}
-	// Full sync, every pair, until nothing moves (each tab's whole state to every other).
-	for (let round = 0; round < 2; round++) {
-		for (const a of tabs) for (const b of tabs) if (a !== b) Y.applyUpdateV2(b.doc, Y.encodeStateAsUpdateV2(a.doc, Y.encodeStateVector(b.doc)), 'remote');
+	/** Full sync, every pair, until nothing moves (each tab's whole state to every other). */
+	sync(): void {
+		for (let round = 0; round < 2; round++) {
+			for (const a of this.tabs) for (const b of this.tabs) if (a !== b) Y.applyUpdateV2(b.doc, Y.encodeStateAsUpdateV2(a.doc, Y.encodeStateVector(b.doc)), 'remote');
+		}
 	}
-	const views = tabs.map((t) => D.viewOf(D.messagesOf(t.doc), new WeakMap()));
-	const ids = views.map((v) => v.map((m) => m.id));
-	// 1. one thread
-	for (const v of ids) expect(v).toEqual(ids[0]);
-	const present = new Set(ids[0] as string[]);
-	// 2. nothing lost
-	for (const id of created) if (!present.has(id) && !deleted.has(id)) throw new Error(`message ${id} was lost: not in the thread and never deleted`);
-	// 3. nothing deleted comes back
-	for (const id of present) if (deleted.has(id)) throw new Error(`message ${id} was deleted and came back`);
-	// 4. replies sit under their questions
-	const v = views[0];
-	for (let i = 0; i < v.length; i++) {
-		const m = v[i];
-		if (!m.replyTo || !present.has(m.replyTo)) continue;
+	check(): void {
+		const views = this.tabs.map((t) => D.viewOf(D.messagesOf(t.doc), new WeakMap()));
+		const ids = views.map((v) => v.map((m) => m.id));
+		// 1. one thread
+		for (const v of ids) expect(v).toEqual(ids[0]);
+		const present = new Set(ids[0] as string[]);
+		// 2. nothing lost
+		for (const id of this.created) if (!present.has(id) && !this.deleted.has(id)) throw new Error(`message ${id} was lost: not in the thread and never deleted`);
+		// 3. nothing deleted comes back
+		for (const id of present) if (this.deleted.has(id)) throw new Error(`message ${id} was deleted and came back`);
+		// 4. replies sit under their questions
+		checkReplies(views[0], present);
+	}
+}
+
+function checkReplies(v: ChatMessage[], present: Set<string>): void {
+	v.forEach((m, i) => {
+		if (!m.replyTo || !present.has(m.replyTo)) return;
 		let j = i - 1;
 		while (j >= 0 && v[j].replyTo === m.replyTo) j--;
 		if (v[j]?.id !== m.replyTo) throw new Error(`reply ${m.content} is not under its question`);
-	}
+	});
+}
+
+const pick = <T>(list: T[], n: number): T | undefined => list[n % Math.max(1, list.length)];
+type Act<K extends Op['kind']> = (s: Sim, t: Tab, base: ChatMessage[], op: Extract<Op, { kind: K }>) => void;
+/** Each tab action, from the view the tab last saw (often stale), as the panel makes it. */
+const ACTIONS: { [K in Exclude<Op['kind'], 'deliver' | 'look'>]: Act<K> } = {
+	send: (s, t, base, op) => s.local(t, () => D.applyDiff(Y, t.doc, [...base, s.mk('user', `q${op.words}`)], { base })),
+	reply: (s, t, base, op) => {
+		const q = pick(base.filter((m) => m.role === 'user'), op.pick);
+		s.local(t, () => D.addReplyOp(Y, t.doc, q?.id, s.mk('assistant', `r${op.pick}`)));
+	},
+	apply: (s, t, base, op) => {
+		const r = pick(base.filter((m) => m.role === 'assistant'), op.pick);
+		if (r) s.local(t, () => D.applyDiff(Y, t.doc, base.map((m) => (m === r ? { ...m, applied: op.value || undefined } : m)), { base }));
+	},
+	regenerate: (s, t, base, op) => {
+		const r = pick(base.filter((m) => m.role === 'assistant' && m.replyTo), op.pick);
+		if (r) s.local(t, () => D.addReplyOp(Y, t.doc, r.replyTo, s.mk('assistant', `again${op.pick}`), [r.id as string]), [r.id]);
+	},
+	compact: (s, t, base, op) => {
+		if (base.length <= op.keep) return;
+		const kept = base.slice(-op.keep);
+		const next = [{ ...kept[0], compacted: { summary: 's', count: base.length - op.keep, saved: 1 } }, ...kept.slice(1)];
+		s.local(t, () => D.applyDiff(Y, t.doc, next, { base }), base.slice(0, -op.keep).map((m) => m.id));
+	},
+	// A backup taken earlier, restored add-only (chat-store.ts `writeChat` with no base): it may only add.
+	restore: (s, t, _base, op) => {
+		const b = pick(s.backups, op.pick);
+		if (b) s.local(t, () => D.applyDiff(Y, t.doc, b.map((m) => ({ ...m }))));
+	},
+	flood: (s, t, base, op) => {
+		const add = Array.from({ length: op.n }, (_, k) => s.mk('user', `f${k}`));
+		s.local(t, () => D.applyDiff(Y, t.doc, [...base, ...add], { base }));
+	},
+};
+
+function session(tabsN: number, ops: Op[]): void {
+	const sim = new Sim(tabsN);
+	for (const op of ops) sim.act(op);
+	sim.sync();
+	sim.check();
 }
 
 describe('the chat store converges (2–4 tabs, stale views, any delivery order)', () => {

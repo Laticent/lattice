@@ -117,61 +117,78 @@ export type DiffOpts = {
 export function applyDiff(Y: Yjs, doc: YNS.Doc, next: readonly ChatMessage[], opts: DiffOpts = {}): void {
 	const { base } = opts;
 	const arr = messagesOf(doc);
-	const gone = goneOf(doc);
 	for (const m of next) stampId(m);
 	const live = byId(arr);
-	const nextIds = new Set(next.map((m) => m.id as string));
 	if (base) {
-		for (const b of base) {
-			if (typeof b.id === 'string' && !nextIds.has(b.id) && live.has(b.id)) {
-				deleteId(arr, b.id);
-				live.delete(b.id);
-			}
-		}
-		const baseById = new Map<string, ChatMessage>();
-		for (const b of base) if (typeof b.id === 'string') baseById.set(b.id, b);
-		for (const m of next) {
-			const b = baseById.get(m.id as string);
-			const ym = live.get(m.id as string);
-			if (!b || b === m || !ym) continue;
-			const keys = new Set([...Object.keys(b), ...Object.keys(m)]);
-			keys.delete('id');
-			for (const k of keys) {
-				const was = (b as Record<string, unknown>)[k];
-				const now = (m as Record<string, unknown>)[k];
-				if (same(was, now)) continue;
-				if (now === undefined) {
-					if (ym.has(k)) ym.delete(k);
-				} else if (!same(ym.get(k), now)) ym.set(k, copy(now));
-			}
-		}
+		deleteRemoved(arr, live, base, next);
+		setChangedKeys(live, base, next);
 	}
-	for (let i = 0; i < next.length; i++) {
-		const m = next[i];
+	insertNew(Y, doc, live, next, base);
+}
+
+/** Delete each message of `base` that `next` dropped and the document still holds. */
+function deleteRemoved(arr: Messages, live: Map<string, MessageMap>, base: readonly ChatMessage[], next: readonly ChatMessage[]): void {
+	const nextIds = new Set(next.map((m) => m.id as string));
+	for (const b of base) {
+		if (typeof b.id !== 'string' || nextIds.has(b.id) || !live.has(b.id)) continue;
+		deleteId(arr, b.id);
+		live.delete(b.id);
+	}
+}
+
+/** For a message in both `base` and `next`, set (or delete) only the keys whose value changed between the two. */
+function setChangedKeys(live: Map<string, MessageMap>, base: readonly ChatMessage[], next: readonly ChatMessage[]): void {
+	const baseById = new Map<string, ChatMessage>();
+	for (const b of base) if (typeof b.id === 'string') baseById.set(b.id, b);
+	for (const m of next) {
+		const b = baseById.get(m.id as string);
+		const ym = live.get(m.id as string);
+		if (b && b !== m && ym) setKeys(ym, b as Record<string, unknown>, m as Record<string, unknown>);
+	}
+}
+function setKeys(ym: MessageMap, was: Record<string, unknown>, now: Record<string, unknown>): void {
+	const keys = new Set([...Object.keys(was), ...Object.keys(now)]);
+	keys.delete('id');
+	for (const k of keys) {
+		if (same(was[k], now[k])) continue;
+		if (now[k] === undefined) {
+			if (ym.has(k)) ym.delete(k);
+		} else if (!same(ym.get(k), now[k])) ym.set(k, copy(now[k]));
+	}
+}
+
+/** Whether `id` may go in. With `base`, only a message new to this tab: one `base` held that the document no longer
+ *  does was deleted elsewhere (a regenerate, a compaction, the cap in another tab), and a stale tab must not bring it
+ *  back; one deleted before but not in `base` is this tab putting it back on purpose (Undo compaction). Without
+ *  `base` (a restore, a legacy merge), never a deleted id. */
+function mayInsert(gone: YNS.Map<string>, id: string, base: readonly ChatMessage[] | undefined): boolean {
+	if (!base) return !gone.has(id);
+	if (base.some((b) => b.id === id)) return false;
+	if (gone.has(id)) gone.delete(id);
+	return true;
+}
+
+/** Where message `i` of `next` goes: after the nearest message before it that the document holds; nothing before it:
+ *  the start; everything before it gone: the end. */
+function insertAt(arr: Messages, live: Map<string, MessageMap>, next: readonly ChatMessage[], i: number): number {
+	if (i === 0) return 0;
+	for (let j = i - 1; j >= 0; j--) {
+		const anchor = live.get(next[j].id as string);
+		if (anchor) return indexOfMap(arr, anchor) + 1;
+	}
+	return arr.length;
+}
+
+function insertNew(Y: Yjs, doc: YNS.Doc, live: Map<string, MessageMap>, next: readonly ChatMessage[], base: readonly ChatMessage[] | undefined): void {
+	const arr = messagesOf(doc);
+	const gone = goneOf(doc);
+	next.forEach((m, i) => {
 		const id = m.id as string;
-		if (live.has(id)) continue;
-		if (base) {
-			// Only a message new to this tab goes in. One `base` held that the document no longer does was deleted
-			// elsewhere (a regenerate, a compaction, the cap in another tab): a stale tab must not bring it back.
-			if (base.some((b) => b.id === id)) continue;
-			// Not in `base` but deleted before: this tab puts it back on purpose (Undo compaction).
-			if (gone.has(id)) gone.delete(id);
-		} else if (gone.has(id)) continue; // a restore or a legacy merge never revives a deleted message
-		let pos = 0;
-		if (i > 0) {
-			pos = arr.length; // everything before it is gone: the end
-			for (let j = i - 1; j >= 0; j--) {
-				const anchor = live.get(next[j].id as string);
-				if (anchor) {
-					pos = indexOfMap(arr, anchor) + 1;
-					break;
-				}
-			}
-		}
+		if (live.has(id) || !mayInsert(gone, id, base)) return;
 		const ym = mapOf(Y, m);
-		arr.insert(pos, [ym]);
+		arr.insert(insertAt(arr, live, next, i), [ym]);
 		live.set(id, ym);
-	}
+	});
 }
 
 /**
@@ -181,43 +198,53 @@ export function applyDiff(Y: Yjs, doc: YNS.Doc, next: readonly ChatMessage[], op
  * document, so two tabs that trim the same state converge.
  */
 export function normalize(arr: Messages, traceKeep = CHAT_TRACE_KEEP): void {
+	const gone = arr.doc ? goneOf(arr.doc) : null;
+	dropCopies(arr, gone);
+	capMessages(arr, gone);
+	if (gone) pruneGone(gone);
+	trimTraces(arr, traceKeep);
+}
+
+/** A second copy of an id, or a copy of a deleted one (another tab inserted the same id concurrently, a restore). */
+function dropCopies(arr: Messages, gone: YNS.Map<string> | null): void {
 	const seen = new Set<string>();
-	const goneNow = arr.doc ? goneOf(arr.doc) : null;
 	for (let i = 0; i < arr.length; i++) {
 		const id = arr.get(i).get('id');
 		if (typeof id !== 'string') continue;
-		// A copy of a deleted message (another tab inserted the same id concurrently, a restore): it goes too.
-		if (seen.has(id) || goneNow?.has(id)) {
-			arr.delete(i, 1);
-			i--;
-		} else seen.add(id);
+		if (seen.has(id) || gone?.has(id)) arr.delete(i--, 1);
+		else seen.add(id);
 	}
+}
+
+function capMessages(arr: Messages, gone: YNS.Map<string> | null): void {
 	const over = arr.length - CHAT_CAP;
-	if (over > 0) {
-		const first = arr.get(over);
-		if (!first.has('compacted')) {
-			let carried: unknown;
-			for (let i = over - 1; i >= 0 && carried === undefined; i--) carried = arr.get(i).get('compacted');
-			if (carried !== undefined) first.set('compacted', copy(carried));
-		}
-		const gone = arr.doc ? goneOf(arr.doc) : null;
-		for (let i = 0; i < over; i++) {
-			const id = arr.get(i).get('id');
-			if (typeof id === 'string' && gone) markGone(gone, id, goneKey(arr.get(i)));
-		}
-		arr.delete(0, over);
+	if (over <= 0) return;
+	const first = arr.get(over);
+	if (!first.has('compacted')) {
+		let carried: unknown;
+		for (let i = over - 1; i >= 0 && carried === undefined; i--) carried = arr.get(i).get('compacted');
+		if (carried !== undefined) first.set('compacted', copy(carried));
 	}
-	// The record of deleted ids keeps its newest entries by their number, then id: the same in every tab that trims the
-	// same state.
-	if (goneNow && goneNow.size > CHAT_GONE_KEEP) {
-		const order = [...goneNow.entries()].sort(([a, x], [b, y]) => goneN(x) - goneN(y) || (a < b ? -1 : a > b ? 1 : 0));
-		for (const [k] of order.slice(0, goneNow.size - CHAT_GONE_KEEP)) goneNow.delete(k);
+	for (let i = 0; i < over; i++) {
+		const id = arr.get(i).get('id');
+		if (typeof id === 'string' && gone) markGone(gone, id, goneKey(arr.get(i)));
 	}
+	arr.delete(0, over);
+}
+
+/** The record of deleted ids keeps its newest entries by their number, then id: the same in every tab that trims the
+ *  same state. */
+function pruneGone(gone: YNS.Map<string>): void {
+	if (gone.size <= CHAT_GONE_KEEP) return;
+	const order = [...gone.entries()].sort(([a, x], [b, y]) => goneN(x) - goneN(y) || (a < b ? -1 : a > b ? 1 : 0));
+	for (const [k] of order.slice(0, gone.size - CHAT_GONE_KEEP)) gone.delete(k);
+}
+
+function trimTraces(arr: Messages, traceKeep: number): void {
 	let kept = 0;
 	for (let i = arr.length - 1; i >= 0; i--) {
 		const ym = arr.get(i);
-		if (!ym.has('trace')) continue;
-		if (kept++ >= traceKeep) ym.delete('trace');
+		if (ym.has('trace') && kept++ >= traceKeep) ym.delete('trace');
 	}
 }
 
@@ -229,29 +256,37 @@ export function viewOf(arr: Messages, cache: WeakMap<MessageMap, ChatMessage>): 
 	const seen = new Set<string>();
 	const gone = arr.doc ? goneOf(arr.doc) : null;
 	for (const ym of arr) {
-		let m = cache.get(ym);
-		if (!m) {
-			m = ym.toJSON() as ChatMessage;
-			cache.set(ym, m);
-		}
+		const m = cached(ym, cache);
 		if (typeof m.id === 'string') {
 			if (seen.has(m.id) || gone?.has(m.id)) continue; // a duplicate or a deleted copy, removed by the next local write (`normalize`)
 			seen.add(m.id);
 		}
 		out.push(m);
 	}
-	// A reply sits right after its question (and that question's earlier replies), whatever order two tabs'
-	// concurrent inserts landed in: Yjs orders those by client id, not by meaning (§5.6, red-team 7).
-	if (!out.some((m) => m.replyTo)) return out;
+	return out.some((m) => m.replyTo) ? placeReplies(out) : out;
+}
+function cached(ym: MessageMap, cache: WeakMap<MessageMap, ChatMessage>): ChatMessage {
+	let m = cache.get(ym);
+	if (!m) {
+		m = ym.toJSON() as ChatMessage;
+		cache.set(ym, m);
+	}
+	return m;
+}
+
+/** A reply sits right after its question (and that question's earlier replies), whatever order two tabs' concurrent
+ *  inserts landed in: Yjs orders those by client id, not by meaning (§5.6, red-team 7). */
+function placeReplies(out: ChatMessage[]): ChatMessage[] {
 	const present = new Set(out.map((m) => m.id));
+	const isReply = (m: ChatMessage) => !!m.replyTo && present.has(m.replyTo) && m.replyTo !== m.id;
 	const replies = new Map<string, ChatMessage[]>();
-	for (const m of out) if (m.replyTo && present.has(m.replyTo) && m.replyTo !== m.id) replies.set(m.replyTo, [...(replies.get(m.replyTo) ?? []), m]);
+	for (const m of out) if (isReply(m)) replies.set(m.replyTo as string, [...(replies.get(m.replyTo as string) ?? []), m]);
 	const placed: ChatMessage[] = [];
 	const put = (m: ChatMessage) => {
 		placed.push(m);
 		for (const r of replies.get(m.id as string) ?? []) put(r);
 	};
-	for (const m of out) if (!(m.replyTo && present.has(m.replyTo) && m.replyTo !== m.id)) put(m);
+	for (const m of out) if (!isReply(m)) put(m);
 	// Replies whose questions point back at them (a cycle an imported backup could carry) are never reached above: they
 	// keep their stored place rather than vanish.
 	if (placed.length < out.length) {

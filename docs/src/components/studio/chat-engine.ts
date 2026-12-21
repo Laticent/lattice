@@ -37,8 +37,7 @@ import type * as YNS from 'yjs';
 import * as YM from 'yjs';
 import type { MessageMap, Messages, Yjs } from './chat-doc';
 import * as chatDoc from './chat-doc';
-import { CHAT_TRACE_KEEP } from './chat-limits';
-import { CHAT_DOC_PREFIX, CHAT_PREFIX, type ChatStoreError, NOT_A_THREAD } from './chat-store';
+import { CHAT_DOC_PREFIX, CHAT_PREFIX, CHAT_TRACE_KEEP, type ChatStoreError, NOT_A_THREAD } from './chat-limits';
 import type { ChatMessage } from './studio-store';
 
 const DB_NAME = 'lattice-studio-chats-v2';
@@ -406,71 +405,87 @@ function fallBackToLocal(): void {
 
 /** Load one deck's document: its record (converted or merged with the previous build's and the legacy keys, in one
  *  readwrite transaction), then the updates heard meanwhile. */
+type Built = { doc: YNS.Doc; clears: number };
+type LocalKeys = { legacyRaw: string | null; docRaw: string | null };
+
 async function load(deckId: string, bulk: boolean): Promise<void> {
 	const gen = generation;
 	const Ym = await loadY();
 	const old = await oldRecord(deckId);
 	if (gen !== generation || decks.has(deckId)) return;
-	const legacyRaw = lsGet(CHAT_PREFIX + deckId);
-	const docRaw = lsGet(CHAT_DOC_PREFIX + deckId);
-	let built: { doc: YNS.Doc; clears: number } | null = null;
+	const keys: LocalKeys = { legacyRaw: lsGet(CHAT_PREFIX + deckId), docRaw: lsGet(CHAT_DOC_PREFIX + deckId) };
+	let built: Built | null = null;
 	let failed = false;
-	if (backend === 'idb') {
-		const attempt = () =>
-			tx('readwrite', (store) => {
-				let out: { doc: YNS.Doc; clears: number } | null = null;
-				const meta = store.get(CLEARS);
-				const get = store.get(deckId);
-				get.onsuccess = () => {
-					const rec = get.result as Rec | undefined;
-					const clears = (meta.result as Rec | undefined)?.n ?? 0;
-					const { doc, changed } = buildDoc(Ym, rec?.dropped ? undefined : rec);
-					let dirty = changed;
-					const oldSum = old ? fingerprint(JSON.stringify(old)) : undefined;
-					doc.transact(() => {
-						if (old && oldSum !== rec?.v1) {
-							mergeLegacy(Ym, doc, old);
-							dirty = true;
-						}
-						dirty = mergeLocalKeys(Ym, doc, legacyRaw, docRaw) || dirty;
-					}, LOCAL);
-					if (dirty) store.put({ deckId, v: 2, update: Ym.encodeStateAsUpdateV2(doc), ...(oldSum ? { v1: oldSum } : {}) });
-					out = { doc, clears };
-				};
-				return () => out;
-			});
-		try {
-			built = await attempt().catch(() => attempt()); // one retry: a dropped WebKit connection reopens
-		} catch (error) {
-			if (dbOpenFailed) fallBackToLocal();
-			else {
-				// The stored thread exists and cannot be read: an in-memory document, whose saves are refused.
-				failed = true;
-				report({ deckId, error, kind: 'read' });
-			}
-		}
-	}
+	if (backend === 'idb') ({ built, failed } = await loadFromStore(Ym, deckId, old, keys));
 	if (backend === 'local' && !built) {
 		const doc = new Ym.Doc();
-		doc.transact(() => mergeLocalKeys(Ym, doc, legacyRaw, docRaw), LOCAL);
+		doc.transact(() => mergeLocalKeys(Ym, doc, keys.legacyRaw, keys.docRaw), LOCAL);
 		built = { doc, clears: 0 };
 	}
 	if (gen !== generation || decks.has(deckId)) return;
 	const doc = built?.doc ?? new Ym.Doc();
-	const d = makeDeck(doc, deckId, { failed, clears: built?.clears ?? 0, bulk });
-	decks.set(deckId, d);
-	// The keys went into the stored record (or, without IndexedDB, they are the store): remove them while unchanged.
-	if (built && backend === 'idb') {
-		if (legacyRaw != null) lsRemoveIf(CHAT_PREFIX + deckId, legacyRaw);
-		if (docRaw != null) lsRemoveIf(CHAT_DOC_PREFIX + deckId, docRaw);
-	} else if (built && legacyRaw != null) {
-		// Without IndexedDB the legacy thread now lives in this build's key.
-		void persist(deckId).then((ok) => ok && lsRemoveIf(CHAT_PREFIX + deckId, legacyRaw));
-	}
+	decks.set(deckId, makeDeck(doc, deckId, { failed, clears: built?.clears ?? 0, bulk }));
+	if (built) releaseLocalKeys(deckId, keys);
 	for (const u of heard.get(deckId) ?? []) Ym.applyUpdateV2(doc, u, REMOTE);
 	heard.delete(deckId);
 	notify(deckId);
 }
+
+/** The deck's record, built into a document in one readwrite transaction: a v1 record converted, the previous build's
+ *  record and the localStorage keys merged, and the result stored when any of that changed it. A read that fails
+ *  leaves `failed` (an in-memory document whose saves are refused); a database that will not open moves the session
+ *  to localStorage. */
+async function loadFromStore(Ym: Yjs, deckId: string, old: ChatMessage[] | undefined, keys: LocalKeys): Promise<{ built: Built | null; failed: boolean }> {
+	const attempt = () =>
+		tx('readwrite', (store) => {
+			let out: Built | null = null;
+			const meta = store.get(CLEARS);
+			const get = store.get(deckId);
+			get.onsuccess = () => {
+				const rec = get.result as Rec | undefined;
+				out = { doc: mergeIntoRecord(Ym, store, deckId, rec, old, keys), clears: (meta.result as Rec | undefined)?.n ?? 0 };
+			};
+			return () => out;
+		});
+	try {
+		return { built: await attempt().catch(() => attempt()), failed: false }; // one retry: a dropped WebKit connection reopens
+	} catch (error) {
+		if (dbOpenFailed) {
+			fallBackToLocal();
+			return { built: null, failed: false };
+		}
+		report({ deckId, error, kind: 'read' });
+		return { built: null, failed: true };
+	}
+}
+
+/** In the load transaction's callback: the record's document, with the older sources merged in; stored if changed. */
+function mergeIntoRecord(Ym: Yjs, store: IDBObjectStore, deckId: string, rec: Rec | undefined, old: ChatMessage[] | undefined, keys: LocalKeys): YNS.Doc {
+	const { doc, changed } = buildDoc(Ym, rec?.dropped ? undefined : rec);
+	let dirty = changed;
+	const oldSum = old ? fingerprint(JSON.stringify(old)) : undefined;
+	doc.transact(() => {
+		if (old && oldSum !== rec?.v1) {
+			mergeLegacy(Ym, doc, old);
+			dirty = true;
+		}
+		dirty = mergeLocalKeys(Ym, doc, keys.legacyRaw, keys.docRaw) || dirty;
+	}, LOCAL);
+	if (dirty) store.put({ deckId, v: 2, update: Ym.encodeStateAsUpdateV2(doc), ...(oldSum ? { v1: oldSum } : {}) });
+	return doc;
+}
+
+/** The keys went into the stored record (or, without IndexedDB, they are the store): remove them while unchanged. */
+function releaseLocalKeys(deckId: string, { legacyRaw, docRaw }: LocalKeys): void {
+	if (backend === 'idb') {
+		if (legacyRaw != null) lsRemoveIf(CHAT_PREFIX + deckId, legacyRaw);
+		if (docRaw != null) lsRemoveIf(CHAT_DOC_PREFIX + deckId, docRaw);
+	} else if (legacyRaw != null) {
+		// Without IndexedDB the legacy thread now lives in this build's key.
+		void persist(deckId).then((ok) => ok && lsRemoveIf(CHAT_PREFIX + deckId, legacyRaw));
+	}
+}
+
 /** Merge the two localStorage sources into `doc`. True when either held anything. */
 function mergeLocalKeys(Ym: Yjs, doc: YNS.Doc, legacyRaw: string | null, docRaw: string | null): boolean {
 	let any = false;

@@ -14,16 +14,10 @@ import type { ChatMessage } from './studio-store';
 
 type Engine = typeof import('./chat-engine');
 
-/** + deckId → ChatMessage[], the legacy localStorage key an older build wrote. */
-export const CHAT_PREFIX = 'lattice-studio-chat-';
-/** + deckId → base64 Yjs state: this build's localStorage fallback. Not under CHAT_PREFIX: an older build must never
- *  read it as a thread (and save "[]" over it). */
-export const CHAT_DOC_PREFIX = 'lattice-studio-chatdoc-';
-/** Keys under CHAT_PREFIX that are NOT a deck's thread: the chat's model choice (`CHAT_SELECTION_KEY`,
- *  lib/model-selection.js; chat-store.test.ts pins the two together) and the previous build's fallback marks. */
-export const NOT_A_THREAD: ReadonlySet<string> = new Set(['lattice-studio-chat-selection', 'lattice-studio-chat-fallback']);
+import { CHAT_DOC_PREFIX, CHAT_PREFIX, type ChatStoreError, NOT_A_THREAD } from './chat-limits';
 
-export type ChatStoreError = { deckId: string; error: unknown; kind: 'save' | 'read' };
+export type { ChatStoreError };
+export { CHAT_DOC_PREFIX, CHAT_PREFIX, NOT_A_THREAD };
 
 let engine: Engine | null = null;
 let loadingEngine: Promise<Engine> | null = null;

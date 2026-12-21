@@ -18,22 +18,22 @@ const source = readFileSync(SRC, 'utf8').replace("from './chat-limits'", `from '
 const MUTANTS = [
 	{
 		name: 'an insert ignores base: a stale tab puts back a message deleted elsewhere',
-		from: '\t\t\tif (base.some((b) => b.id === id)) continue;\n',
+		from: '\tif (base.some((b) => b.id === id)) return false;\n',
 		to: '',
 	},
 	{
 		name: 'a save deletes whatever next lacks: another tab’s turn is deleted by a stale view',
-		from: '\t\tfor (const b of base) {\n\t\t\tif (typeof b.id === \'string\' && !nextIds.has(b.id) && live.has(b.id)) {',
-		to: '\t\tfor (const b of [...arr].map((ym) => ym.toJSON() as ChatMessage)) {\n\t\t\tif (typeof b.id === \'string\' && !nextIds.has(b.id) && live.has(b.id)) {',
+		from: "\tfor (const b of base) {\n\t\tif (typeof b.id !== 'string' || nextIds.has(b.id) || !live.has(b.id)) continue;",
+		to: "\tfor (const b of [...arr].map((ym) => ym.toJSON() as ChatMessage)) {\n\t\tif (typeof b.id !== 'string' || nextIds.has(b.id) || !live.has(b.id)) continue;",
 	},
 	{
 		name: 'no reply placement: a concurrent turn can split a reply from its question',
-		from: '\tif (!out.some((m) => m.replyTo)) return out;',
+		from: '\treturn out.some((m) => m.replyTo) ? placeReplies(out) : out;',
 		to: '\treturn out;',
 	},
 	{
 		name: 'the cap forgets what it deleted: a capped message is lost without a record',
-		from: "\t\t\tif (typeof id === 'string' && gone) markGone(gone, id, goneKey(arr.get(i)));\n",
+		from: "\t\tif (typeof id === 'string' && gone) markGone(gone, id, goneKey(arr.get(i)));\n",
 		to: '',
 	},
 ];
