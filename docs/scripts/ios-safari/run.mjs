@@ -169,7 +169,7 @@ try {
 	console.log(`${LABEL}: session on ${caps.platformName} ${caps.platformVersion || ''}, Safari ${caps.browserVersion || '?'}`);
 	// The script limit must outlast a probe's own cold-start waits (150 s each since 2026-11-04, D3 on #3034) plus its steps.
 	await wd('POST', `/session/${id}/timeouts`, { script: 360000, pageLoad: 180000 });
-	const result = PROBE === 'jpeg' ? await runJpegProbe(id) : PROBE === 'focus-sync' ? await runFocusSyncProbe(id) : PROBE === 'playground-scroll' ? await runPlaygroundScrollProbe(id) : PROBE === 'photo' ? await runPhotoProbe(id) : PROBE === 'undo' ? await runUndoProbe(id) : PROBE === 'journeys' ? await runJourneysProbe(id) : PROBE === 'chat-storage' ? await runChatStorageProbe(id) : PROBE === 'photo-memory' ? await runPhotoMemoryProbe(id) : PROBE === 'present-keepalive' ? await runPresentKeepaliveProbe(id) : PROBE === 'present-fill-stage' ? await runPresentFillStageProbe(id) : PROBE === 'present-memory' ? await runPresentMemoryProbe(id) : PROBE === 'present-landscape' ? await runPresentLandscapeProbe(id) : PROBE === 'present-narration' ? await runPresentNarrationProbe(id) : PROBE === 'codec-support' ? await runCodecProbe(id) : PROBE === 'font-cache' ? await runFontCacheProbe(id) : PROBE === 'player-charts' ? await runPlayerChartsProbe(id) : PROBE === 'vault' ? await runVaultProbe(id) : PROBE === 'media-vault' ? await runMediaVaultProbe(id) : PROBE === 'gallery-memory' ? await runGalleryMemoryProbe(id) : PROBE === 'narrated-export' ? await runNarratedExportProbe(id) : PROBE === 'import-quality' ? await runImportQualityProbe(id) : PROBE === 'menu-open' ? await studioPage(id, 'menu-open-probe.js', 'latticeMenuOpenProbe') : await runStudioProbe(id);
+	const result = PROBE === 'jpeg' ? await runJpegProbe(id) : PROBE === 'focus-sync' ? await runFocusSyncProbe(id) : PROBE === 'playground-scroll' ? await runPlaygroundScrollProbe(id) : PROBE === 'photo' ? await runPhotoProbe(id) : PROBE === 'undo' ? await runUndoProbe(id) : PROBE === 'journeys' ? await runJourneysProbe(id) : PROBE === 'chat-storage' ? await runChatStorageProbe(id) : PROBE === 'photo-memory' ? await runPhotoMemoryProbe(id) : PROBE === 'present-keepalive' ? await runPresentKeepaliveProbe(id) : PROBE === 'present-lifecycle' ? await runPresentLifecycleProbe(id) : PROBE === 'present-fill-stage' ? await runPresentFillStageProbe(id) : PROBE === 'present-memory' ? await runPresentMemoryProbe(id) : PROBE === 'present-landscape' ? await runPresentLandscapeProbe(id) : PROBE === 'present-narration' ? await runPresentNarrationProbe(id) : PROBE === 'codec-support' ? await runCodecProbe(id) : PROBE === 'font-cache' ? await runFontCacheProbe(id) : PROBE === 'player-charts' ? await runPlayerChartsProbe(id) : PROBE === 'vault' ? await runVaultProbe(id) : PROBE === 'media-vault' ? await runMediaVaultProbe(id) : PROBE === 'gallery-memory' ? await runGalleryMemoryProbe(id) : PROBE === 'narrated-export' ? await runNarratedExportProbe(id) : PROBE === 'import-quality' ? await runImportQualityProbe(id) : PROBE === 'menu-open' ? await studioPage(id, 'menu-open-probe.js', 'latticeMenuOpenProbe') : await runStudioProbe(id);
 	result.session = { platformName: caps.platformName, platformVersion: caps.platformVersion, browserVersion: caps.browserVersion, label: LABEL };
 	console.log(`${LABEL}: ${result.ok ? 'PASS' : `FAIL (${result.error})`} at ${result.width}px — ${result.ua}`);
 	for (const s of result.steps) console.log(`  ${s.pass ? 'ok  ' : 'FAIL'} ${s.name}${s.detail ? ` (${s.detail})` : ''}`);
@@ -1619,6 +1619,92 @@ async function runPresentKeepaliveProbe(id) {
 		error = String(e.message || e).slice(0, 300);
 	}
 	return { ...probeVerdict(source, 'latticeKeepaliveChecks', r, error, 'present keep-alive', { realSafari: true }), ua: r.open?.ua, width: r.open?.width };
+}
+
+/**
+ * The Present lifecycle probe (PROBE=present-lifecycle, #4458): one lifecycle of Present's place, in real Mobile Safari,
+ * with real WebDriver touch swipes. iPad: tap rail slide 3, Present, swipe left twice, close, tap rail slide 2, Present
+ * must open on 2. iPhone: Present, swipe left twice, close, Present must open on 1 again. Present opens from WebDriver's
+ * ELEMENT click, then a touch at the button if that opened nothing (the keepalive probe's guard: a slow simulator can
+ * stretch a touch into a long press). The slide turns ONLY by touch swipes. The verdict is present-lifecycle-probe.js
+ * `latticeLifecycleChecks`: states reached, never durations (HARD RULE #32). A simulator, not the owner's device, so a
+ * card cites "iOS Simulator" (HARD RULE #23).
+ */
+async function runPresentLifecycleProbe(id) {
+	// The keepalive probe goes first: its Present-button helpers open Present here too.
+	const source = ['present-keepalive-probe.js', 'present-lifecycle-probe.js'].map((f) => fs.readFileSync(path.join(here, f), 'utf8')).join('\n');
+	const d = probeDriver(id, source);
+	const r = {};
+	let error = '';
+	const swipe = async () => {
+		const at = await d.call('latticeLifecycleSwipeAt()');
+		await wd('DELETE', `/session/${id}/actions`).catch(() => {});
+		await wd('POST', `/session/${id}/actions`, {
+			actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, x: at.x1, y: at.y }, { type: 'pointerDown', button: 0 }, { type: 'pointerMove', duration: 250, x: at.x2, y: at.y }, { type: 'pointerUp', button: 0 }] }],
+		});
+		await wd('DELETE', `/session/${id}/actions`).catch(() => {});
+	};
+	const openPresent = async () => {
+		const taps = [];
+		// Waits for the Studio's live Present button (a phone shows it only once hydrated) and scrolls it into view.
+		await d.call('latticeKeepalivePresentAt()');
+		await d.call('latticeKeepaliveArmTap()');
+		await d.elementClick('latticeKeepaliveHelpers().presentButton()');
+		let s = await d.call('latticeLifecycleWaitOpen(30000)');
+		taps.push(s.open ? 'an element click' : 'an element click that opened nothing');
+		for (let attempt = 0; attempt < 2 && !s.open; attempt++) {
+			const at = await d.call('latticeKeepalivePresentAt()');
+			await d.call('latticeKeepaliveArmTap()');
+			await d.touchTap(at.x, at.y);
+			s = await d.call('latticeLifecycleWaitOpen(8000)');
+			const hold = tapHold(await d.call('({ events: (window.__kaTap || { events: [] }).events })'));
+			taps.push(hold === null ? 'a touch the page never saw' : `a touch held ${hold} ms`);
+			if (hold !== null && hold < LONG_PRESS_MS) break;
+		}
+		return { s, taps: taps.join(', then ') };
+	};
+	const pickRail = async (i) => {
+		await d.elementClick(`latticeLifecycleHelpers().rail()[${i}]`);
+		// The rail selects the slide; let the Studio settle on it before Present reads its start.
+		await d.call('latticeLifecycleHelpers().sleep(500).then(() => true)');
+	};
+	const close = async () => {
+		await d.elementClick(`latticeKeepaliveHelpers().button('Exit present')`);
+		let s = await d.call('latticeLifecycleWaitClosed(8000)');
+		if (s.open) {
+			// The chrome can fade on a touch device; a scripted click on the same button is still Present's own close.
+			r.closeBy = 'a scripted click, after an element click left Present open';
+			await d.call(`(latticeKeepaliveHelpers().button('Exit present').click(), true)`);
+			s = await d.call('latticeLifecycleWaitClosed(8000)');
+		}
+		return s;
+	};
+	try {
+		await openSeededStudio(id);
+		r.ready = await d.call('latticeLifecycleReady()');
+		const ipad = LABEL === 'iPad';
+		const [a, b, c] = ipad ? [3, 5, 2] : [1, 3, 1];
+		if (ipad) await pickRail(2);
+		const first = await openPresent();
+		r.first = first.s;
+		r.firstTaps = first.taps;
+		d.shot('1-open');
+		await swipe();
+		r.swipe1 = await d.call(`latticeLifecycleWaitAt(${a + 1}, 8000)`);
+		await swipe();
+		r.swipe2 = await d.call(`latticeLifecycleWaitAt(${b}, 8000)`);
+		d.shot('2-swiped');
+		r.closed = await close();
+		d.shot('3-closed');
+		if (ipad) await pickRail(1);
+		const again = await openPresent();
+		r.reopen = await d.call(`latticeLifecycleWaitAt(${c}, 4000)`);
+		r.reopenTaps = again.taps;
+		d.shot('4-reopened');
+	} catch (e) {
+		error = String(e.message || e).slice(0, 300);
+	}
+	return { ...probeVerdict(source, 'latticeLifecycleChecks', r, error, 'present lifecycle', { device: LABEL }), ua: r.ready?.ua, width: r.ready?.width };
 }
 
 /**

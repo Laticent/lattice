@@ -36,7 +36,7 @@ The website and the Studio support these browsers and newer. A browser that lack
 Separate suites check specific export and Studio behaviors on macOS, Windows and the iOS Simulator.
 
 - **ID:** [NFR-COMPAT-003](/reference/requirements/#nfr-compat-003)
-- **Value:** 37 suites
+- **Value:** 39 suites
 - **Enforced:** Unverified
 - **What is missing:** The suites run only when someone starts them by hand. No scheduled or merge-blocking run on these platforms.
 
