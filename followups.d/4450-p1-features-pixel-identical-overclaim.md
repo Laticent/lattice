@@ -5,7 +5,7 @@ recorded: 2026-12-21
 area: website
 severity: medium
 swimlane: engineering/decisions/2026-12-21-homepage-unsell-audit.md §9
-deferred: plan only — #4450 is a docs-only audit; the owner picks the build slices
+deferred: off-path — #4450 is a docs-only audit with no site change; the owner picks the build slices
 source: https://github.com/Laticent/lattice/pull/4450
 ---
 
