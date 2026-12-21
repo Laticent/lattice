@@ -259,7 +259,13 @@ test.describe('native drags (Chromium CDP)', () => {
 		// the imported deck, not the one the drop started on.
 		const at = new URL(page.url());
 		expect(at.origin + at.pathname).toBe(url.origin + url.pathname);
-		await expect.poll(() => new URL(page.url()).searchParams.get('deck'), 'the address names the imported deck').toBe(await activeDeckId(page));
+		// The address and the app's record name the same deck, a real id (an address with no deck, and no record, must not pass).
+		await expect
+			.poll(async () => {
+				const id = await activeDeckId(page);
+				return id !== null && /^deck-[a-z0-9]+-[a-z0-9]+$/.test(id) && new URL(page.url()).searchParams.get('deck') === id;
+			}, 'the address names the imported deck')
+			.toBe(true);
 		expect(new URL(page.url()).searchParams.get('deck')).not.toBe(url.searchParams.get('deck'));
 		// The open deck was kept: the drop made a new deck beside it.
 		expect(await allSources(page)).toContain(SCRATCH);
