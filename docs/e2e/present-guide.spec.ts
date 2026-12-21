@@ -1,6 +1,10 @@
 import { FRAME_MS, pauseFrames, stepFrame, stepFramesUntil } from './frame-clock';
 import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 
+// The page's frames go 25 at a time: each `stepFrame` call is a traced round trip in the nightly, and these readings watch
+// one window through in-page frame callbacks, which a batch runs frame by frame (frame-clock.ts `stepFrame`).
+const BATCH = 25;
+
 // THE GUIDE RUNG on the real Present surface (#1397).
 //
 // Guide points a Vetrina cursor at the part of the slide currently being narrated. Everything
@@ -130,7 +134,7 @@ test('Guide points the cursor INTO the slide, and stops when it is switched off'
 	);
 	await dialog.getByRole('button', { name: 'Play the presentation' }).click();
 	// The whole reading, plus room: 45 s of virtual time. The paragraph slide reads in well under that.
-	for (let i = 0; i < Math.ceil(45_000 / FRAME_MS); i++) await stepFrame(page);
+	for (let i = 0; i < Math.ceil(45_000 / FRAME_MS / BATCH); i++) await stepFrame(page, BATCH);
 	// The clock stays paused to the end: the teardown below is stepped, not waited out. A `resume()` stood here, and a
 	// resumed clock lets a frame born later run ahead of this one (testing.md §fake clock).
 	const { rests, hits } = await page.evaluate(() => (window as unknown as { __guide: { rests: { x: number; y: number; onSlide: boolean; awayFromSpawn: boolean }[]; hits: string[] } }).__guide);
@@ -223,7 +227,7 @@ test('with nothing on the slide to point at, the cursor hides and the real point
 	// that would otherwise hide it (PresentOverlay's 3 s), so this cannot pass by simply being
 	// sampled too early: the clock is stopped and stepped past the timer, so it has fired.
 	await pauseFrames(page);
-	for (let i = 0; i < Math.ceil(4_000 / FRAME_MS); i++) await stepFrame(page);
+	for (let i = 0; i < Math.ceil(4_000 / FRAME_MS / BATCH); i++) await stepFrame(page, BATCH);
 	expect(await backdropCursor(page), 'the real pointer was hidden while Guide had nothing to point at — the viewer has no pointer at all').not.toBe('none');
 });
 
@@ -307,7 +311,7 @@ test('one gesture per BLOCK, not one per sentence', async ({ page }) => {
 	const cues = await watchCues(page);
 	await dialog.getByRole('button', { name: 'Play the presentation' }).click();
 	// 22 s of virtual reading: the heading and four sentences are read inside it.
-	for (let i = 0; i < Math.ceil(22_000 / FRAME_MS); i++) await stepFrame(page);
+	for (let i = 0; i < Math.ceil(22_000 / FRAME_MS / BATCH); i++) await stepFrame(page, BATCH);
 
 	// FIVE cues, TWO blocks. The slide narrates its heading and then four sentences of one
 	// paragraph, and the cadence under test is that the hand names each BLOCK once: a burst for
@@ -390,7 +394,7 @@ test('the vocabulary varies with what is named: words are underlined, a chart\'s
 	// Step the reading until the deck reaches slide 3: by then slide 1's words and slide 2's chart have both been read.
 	// 45 s of virtual time is the cap, far past three short slides.
 	const lastSlide = dialog.getByText('3 / 3');
-	for (let i = 0; i < Math.ceil(45_000 / FRAME_MS) && !(i % 30 === 0 && (await lastSlide.isVisible())); i++) await stepFrame(page);
+	for (let i = 0; i < Math.ceil(45_000 / FRAME_MS / BATCH) && !(await lastSlide.isVisible()); i++) await stepFrame(page, BATCH);
 
 	const { seen, error } = await cues();
 	expect(error).toBe('');
