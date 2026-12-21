@@ -98,8 +98,16 @@ for (const tag of ['', ' @gecko', ' @webkit-tablet']) test.describe(`chat storag
 		page.on('request', (r) => {
 			if (STORE.test(r.url())) fetched.push(r.url());
 		});
+		// Boot, first paint (gotoStudio waits for it), then two idle periods: the warm-ups the Studio runs once it is idle
+		// have had their turn. Signals, not a network-idle wait, which never comes under load (#32).
 		await gotoStudio(page);
-		await page.waitForLoadState('networkidle');
+		await page.evaluate(
+			() =>
+				new Promise<void>((done) => {
+					const idle = (globalThis as { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback ?? ((f: () => void) => setTimeout(f, 0));
+					idle(() => idle(done));
+				}),
+		);
 		expect(fetched, 'the chat store reached the boot path').toEqual([]);
 		const loading = page.waitForRequest((r) => /\/_astro\/chat-engine\.[\w-]+\.js/.test(r.url()));
 		await openChatAtWidth(page, width(page));
