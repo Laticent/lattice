@@ -2,11 +2,11 @@
   "$schema": "./ui.manifest.schema.json",
   "name": "app-menu",
   "kind": "component",
-  "purpose": "An app's ☰ menu from one definition: a dropdown from 768px up, a bottom drawer on a phone, with rows that drill in to a level with Back.",
+  "purpose": "An app's main menu from one definition: a dropdown from 768px up, a bottom drawer on a phone, with rows that drill in to a level with Back.",
   "whenToUse": [
     {
-      "title": "The app's main menu behind a ☰ button",
-      "body": "Everyday rows first, then labeled groups (Help), Settings last. Pass phone={usePhone()}. A row with rows drills in, the same at every width."
+      "title": "The app's main menu behind a menu button",
+      "body": "Everyday rows first, then labeled groups (Help), Settings last. Pass phone={usePhone()}. A row with rows drills in, the same at every width. Give the icon-only trigger aria-label=\"Menu\"."
     }
   ],
   "antiPatterns": [
@@ -65,7 +65,7 @@
     {
       "name": "trigger",
       "type": "ReactElement",
-      "description": "The ☰ button (an icon button with aria-label=\"Menu\")."
+      "description": "The menu button (an icon button with aria-label=\"Menu\")."
     },
     {
       "name": "groups",

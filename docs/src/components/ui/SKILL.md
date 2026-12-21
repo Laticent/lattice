@@ -100,7 +100,7 @@ control layer, which mixes these roles. Charts that use the `chart-*` colors als
 | Switching views the caller renders | `pill-tabs` | `tabs` |
 | Tabs that each own a panel | `tabs` | `pill-tabs` |
 | Several actions behind one button | `dropdown-menu` | `select` |
-| The app's ☰ menu | `app-menu` (one definition: a dropdown from 768px up, a bottom drawer on a phone; rows drill in) | two menus, side submenus |
+| The app's main menu | `app-menu` (one definition: a dropdown from 768px up, a bottom drawer on a phone; rows drill in) | two menus, side submenus |
 | A short task that needs an answer | `dialog` (`alert` to confirm a destructive step) | a toast |
 | A longer task beside the page | `sheet` | `dialog` |
 | An app's settings | `settings-window` (sections beside the open one; a pushed section with Back on a phone) | `tabs`, one long page |
