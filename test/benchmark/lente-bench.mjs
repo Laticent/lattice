@@ -19,6 +19,24 @@
 // cycle of a move from the middle to the front, a move back, a replace, a copy and a delete, so the long moves are in
 // the p95. Measured 0.41 and 5.15 ms here on 2026-12-12.
 //
+// THE LENS GATES (§7, the four rows the Lente plan's PR 5 adds): `eligible(lens)` after a key, `lens(id)` after a key,
+// `pages(lens)` and `materialize(id)`, at 100 and 1,000 slides, gated at §7's numbers. As built (§8.1), `eligible` is
+// `docLensEligibility`, `lens(id)` the reader path `lensKeep` (eligibility, then hidden units out; it fails closed),
+// `pages` the free `pages(doc, { lens })` and `materialize` the free `materialize(doc, id)`, render excluded. They run on
+// the deck as every reader gate opens it, the cut adapter (lib/core/lente-cut.mjs `latticeCutAdapter`: approval v2's
+// `inputs` and `context`), with `brief` APPROVED under v2, so each row times the success path a reader takes. "After a
+// key": each sample follows one `type()` (untimed), alternating a key in the middle non-member slide (the lens stays
+// current) with a key typed into the first slide, a member, and removed on the next (so every other revision is the
+// approved one and the rest have drifted). Each key lands at the end of its slide's last line of text, in the slide's
+// own words: a key in a record that flips a slide in or out of the lens is rarer, and re-reads the lens (§7).
+// `eligible` and `lens(id)` each get their own keys, so neither reads a revision the other already read. `materialize`
+// opens the Doc untimed and times the call (`materializeRun`). Each gate reads the median of five runs' p95, except
+// `materialize`, which reads the median of five runs' medians (the owner's answer on #4429).
+//
+// On 2026-12-21, before the speed work these rows were 3 to 70 times over (`eligible` 72 ms at 1,000 slides, the
+// approval's per-slide tables rebuilt on every call); after it, every row is inside its gate (the PR's Performance
+// section). The speed is approval v2's own (docs/src/lib/lente/approve.ts, FAST), and changes no byte of any hash.
+//
 // TWO ROWS ARE REPORTED, NOT GATED. §7's 8,000-unclosed-`<div>` row (target ≤ 3 ms): its cost is the deck model
 // re-reading one 8,000-block slide per key, Segno's work, and it measured 2.4 to 4.0 ms here, so a gate at 3 ms would
 // fail on noise (HARD RULE #32); the owner's gate for this slice is the two `type()` rows. And a STRUCTURAL key (a
@@ -47,6 +65,14 @@ export const LENTE_BUDGETS = Object.freeze({
   'lente · type() · 1,000 slides': 4.5,
   'lente · apply() one op · 100 slides': 2,
   'lente · apply() one op · 1,000 slides': 8,
+  // The lens rows (§7; the Lente plan's PR 5, the owner's answer on #4429, 2026-12-21: "Fix it now"): gated at §7's
+  // targets, which are its gates.
+  'lente · eligible(lens) after a key · 100 slides': 0.2,
+  'lente · eligible(lens) after a key · 1,000 slides': 1,
+  'lente · lens(id) after a key · 100 slides': 0.2,
+  'lente · lens(id) after a key · 1,000 slides': 0.5,
+  'lente · pages(lens) · 100 slides': 0.2,
+  'lente · pages(lens) · 1,000 slides': 1,
   // The deck facts gates (engineering/decisions/2026-12-12-lente-deck-facts.md §6): all facts cold at the median, the rest
   // at p95, each the median of five runs.
   'facts · all cold (p50) · 100 slides': 5,
@@ -63,6 +89,11 @@ export const LENTE_BUDGETS = Object.freeze({
   'facts · a watched key, the facts share · 1,000 slides': 0.6,
   'facts · cssModules on request (p50) · 100 slides': 15,
   'facts · cssModules on request (p50) · 1,000 slides': 120,
+  // The owner's answer on #4429 (2026-12-21, through the command center, event 54d88b5b): `materialize` keeps §7's
+  // numbers, read at the median. At the p95 its 1.6 ms median at 100 slides rode on collector pauses that put the p95 at
+  // 4.6 to 5.5 ms, around the gate; the deck facts note reads its cold rows the same way.
+  'lente · materialize(id) (p50) · 100 slides': 5,
+  'lente · materialize(id) (p50) · 1,000 slides': 30,
 });
 
 const RUNS = 5;
@@ -175,6 +206,102 @@ function applyRun(openDeck, applyDeck, text0) {
     doc = r.doc;
   }
   return pct(out, 0.95);
+}
+
+const LENS_KEYS = 500; // per position, per run: 1,000 samples after the warm-up, as §7's gates read
+
+/** `text` with lens `brief` approved under v2 over the deck as `adapter` reads it. */
+function approved(L, adapter, text) {
+  const hash = L.approvalHashV2(L.openDoc(adapter, text), 'brief');
+  const out = text.replace('approved: "sha256:0000"', `approved: "${hash}"`);
+  if (L.docLensEligibility(L.openDoc(adapter, out), 'brief').status !== 'ok') throw new Error('bench deck: brief does not read eligible');
+  return out;
+}
+
+/** Where a key lands in unit `i`'s own words: the end of its last line that holds text. Not its first line, which on these
+ *  slides is a record (`<!-- @meta{lens=brief} -->`): a key there breaks the record and flips the slide out of the lens. */
+function bodyEnd(doc, i) {
+  const u = doc.units[i];
+  let at = u.end;
+  while (at > u.start && /\s/.test(doc.text[at - 1])) at--;
+  return at;
+}
+
+/** One run of `measure(doc)` after each of `LENS_KEYS` keys at each position (see THE LENS ROWS): its p95. */
+function lensRun(L, adapter, text0, measure) {
+  let doc = L.openDoc(adapter, text0);
+  const members = new Set(L.lensMembers(doc, 'brief'));
+  let mid = doc.units.length >> 1;
+  while (members.has(mid)) mid++;
+  if (!members.has(0)) throw new Error('bench deck: the first slide is not a brief member');
+  const out = [];
+  let typed = false; // the first slide holds the extra character
+  const count = doc.units.length;
+  for (let k = 0; k < WARM + 2 * LENS_KEYS; k++) {
+    let span;
+    let text;
+    if (k % 2 === 0) {
+      const at = bodyEnd(doc, mid);
+      text = `${doc.text.slice(0, at)}x${doc.text.slice(at)}`;
+      span = { from: at, toA: at, toB: at + 1 };
+    } else {
+      const at = bodyEnd(doc, 0);
+      text = typed ? doc.text.slice(0, at - 1) + doc.text.slice(at) : `${doc.text.slice(0, at)}y${doc.text.slice(at)}`;
+      span = typed ? { from: at - 1, toA: at, toB: at - 1 } : { from: at, toA: at, toB: at + 1 };
+      typed = !typed;
+    }
+    doc = doc.type(text, span).doc;
+    if (doc.units.length !== count) throw new Error('bench deck: a key changed the slide count, so the rows would time a different deck');
+    const t = performance.now();
+    measure(doc);
+    if (k >= WARM) out.push(performance.now() - t);
+  }
+  return pct(out, 0.95);
+}
+
+/** One run of `materialize`: the Doc opened untimed, the call timed; its median over 30 samples after 2 to warm (the
+ *  owner's answer on #4429: this row reads the typical call, not its slowest). */
+function materializeRun(L, adapter, text) {
+  const out = [];
+  for (let k = 0; k < 32; k++) {
+    const doc = L.openDoc(adapter, text);
+    const t = performance.now();
+    const r = L.materialize(doc, 'brief');
+    const ms = performance.now() - t;
+    if (!r.ok) throw new Error(`bench materialize refused: ${r.reason}`);
+    if (k >= 2) out.push(ms);
+  }
+  return pct(out, 0.5);
+}
+
+/** One gated row: `RUNS` runs of `sample(run)`, gated at the median against its `LENTE_BUDGETS` entry. */
+function gatedRow(dataset, slides, sample) {
+  const runs = [];
+  for (let r = 0; r < RUNS; r++) runs.push(sample(r));
+  const p95 = pct(runs, 0.5);
+  const budget = LENTE_BUDGETS[dataset];
+  return { dataset, slides, work: { deckParsesPerKey: null }, p95, mid: p95, top: p95, runs, budget, verdict: p95 <= budget ? 'within' : 'OVER' };
+}
+
+/** THE LENS ROWS. Loaded here, after the keystroke and apply rows, so those time the startup path without the cut. */
+async function lensTier(decks) {
+  const [L, cut] = await Promise.all([import('@laticent/lente'), import('../../lib/core/lente-cut.mjs')]);
+  const adapter = cut.latticeCutAdapter;
+  const rows = [
+    ['eligible(lens) after a key', (text) => lensRun(L, adapter, text, (d) => L.docLensEligibility(d, 'brief'))],
+    ['lens(id) after a key', (text) => lensRun(L, adapter, text, (d) => L.lensKeep(d, 'brief'))],
+    ['pages(lens)', (text) => lensRun(L, adapter, text, (d) => L.pages(d, { lens: 'brief' }))],
+    ['materialize(id) (p50)', (text) => materializeRun(L, adapter, text)],
+  ];
+  const summary = [];
+  for (const [i, n] of [[0, 100], [1, 1000]]) {
+    const text = approved(L, adapter, decks[i][1]);
+    const slides = L.openDoc(adapter, text).units.length;
+    for (const [row, fn] of rows) {
+      summary.push(gatedRow(`lente · ${row} · ${n === 100 ? '100' : '1,000'} slides`, slides, () => fn(text)));
+    }
+  }
+  return summary;
 }
 
 /** The style index a host serves (tools/style-needs-lattice.js), built once. */
@@ -296,12 +423,7 @@ async function factsTier(openDeck, decks) {
     const text = decks[i][1];
     const slides = openDeck(text).units.length;
     for (const [row, fn, p] of factsRows(facts, openDeck, text)) {
-      const dataset = `facts · ${row} · ${label} slides`;
-      const runs = [];
-      for (let r = 0; r < RUNS; r++) runs.push(pct(fn(r), p));
-      const p95 = pct(runs, 0.5);
-      const budget = LENTE_BUDGETS[dataset];
-      summary.push({ dataset, slides, work: { deckParsesPerKey: null }, p95, mid: p95, top: p95, runs, budget, verdict: p95 <= budget ? 'within' : 'OVER' });
+      summary.push(gatedRow(`facts · ${row} · ${label} slides`, slides, (r) => pct(fn(r), p)));
     }
   }
   return summary;
@@ -348,6 +470,7 @@ export async function lenteTier({ quiet = false } = {}) {
     const budget = LENTE_BUDGETS[dataset];
     summary.push({ dataset, slides: openDeck(text).units.length, work: { deckParsesPerKey: null }, p95, mid: p95, top: p95, runs, budget, verdict: p95 <= budget ? 'within' : 'OVER' });
   }
+  summary.push(...(await lensTier(decks)));
   summary.push(...(await factsTier(openDeck, decks)));
   if (!quiet) {
     console.log("\n=== LENTE · one keystroke through the deck's Doc (median of 5 runs' p95, 1,000 keys each) ===");
@@ -374,5 +497,5 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   else if (over.length) {
     console.error(`\nLente over its §7 budget: ${over.join(', ')}.`);
     process.exitCode = 1;
-  } else console.log('\nWithin every §7 gate: type() and apply() (the reported rows are not gated).');
+  } else console.log('\nWithin every §7 gate: type(), apply(), eligible, lens(id) and pages (the reported rows are not gated).');
 }

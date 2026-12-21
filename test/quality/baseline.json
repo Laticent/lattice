@@ -100,8 +100,8 @@
       "hubModules": 2
     },
     "site": {
-      "clones": 127,
-      "duplicatedLines": 2242,
+      "clones": 126,
+      "duplicatedLines": 2230,
       "complexOver15": 376,
       "worstComplexity": 163,
       "cycles": 0,
@@ -583,7 +583,7 @@
     "docs/src/lib/lente/apply.ts::applyOps#0": 41,
     "docs/src/lib/lente/apply.ts::planOps#0": 49,
     "docs/src/lib/lente/apply.ts::resolve#0": 20,
-    "docs/src/lib/lente/doc.ts::advance#0": 19,
+    "docs/src/lib/lente/doc.ts::advance#0": 17,
     "docs/src/lib/lente/doc.ts::assignIds#0": 17,
     "docs/src/lib/lente/doc.ts::facts#0": 16,
     "docs/src/lib/lente/doc.ts::lensesChanged#0": 38,
