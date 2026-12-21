@@ -6,11 +6,11 @@ pr: 4437
 role: worker
 desk: none
 tags: []
-line: feat-finish-banding-experiment
+line: banding
 state: working
-updated: 2026-12-21T16:13:31Z
+updated: 2026-12-21T16:15:08Z
 budget: 1 agent run (Opus, checker)
-goal: find and fix why Nimbus glows show rings on a 1x laptop in Present, iPad look unchanged, nothing exported changes
+goal: stop Nimbus glow rings on 1x laptops; iPad and exports unchanged
 waits_on: the owner's ring-test answer (strip numbers + screen ×)
 unblocks: none
 ---
@@ -24,8 +24,8 @@ None.
 ## Next steps, in order
 1. **P1 · Read the owner's ring-test answer**
    - why: it names the cause, and the cause picks the fix
-   - where: the command center's relay; the decoder is in the report sent to the command center
-   - done when: the answer is mapped to B (pre-smoothed picture), C (drop) or a re-examination
+   - where: the command center's relay
+   - done when: mapped to B, C or a re-check
    - evidence: the owner's strip numbers and screen ×
    - verify: get_event on the relayed owner turn
 
