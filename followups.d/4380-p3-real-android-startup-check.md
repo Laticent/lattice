@@ -27,8 +27,8 @@ source: https://github.com/Laticent/lattice/pull/4380
                    clear and of the first Next slide press. Resolved means a permutation p < 0.05 on the
                    medians, or a 95% CI on the paired difference that excludes zero. Three outcomes: first
                    slide resolved slower reopens #4380's claim (its card falls to MEDIUM or below); resolved
-                   faster or no slower confirms it; unresolved closes this item as "no regression resolved on
-                   device". A resolved slower first Next slide opens a defect against the first-input path.
+                   faster confirms it; unresolved closes this item as "no regression resolved on device". A
+                   resolved slower first Next slide opens a defect against the first-input path.
        evidence  — the phone model, Chrome version and the timings, from docs/scripts/startup-probe.mjs's
                    marks (remote debugging) or a screen recording timed frame by frame.
        verify    — tier 1 checker; a device result, so the surface is named per HARD RULE #23.
