@@ -2,8 +2,8 @@
  * Unit: a typed stop that names no PR counts only in a merge context; outside one, the AI reader for
  * borderline stop words decides (owner, 2026-12-18, event a062120f-1c6d-4772-9296-4818dddedd8b:
  * "A: merge context + reader"; engineering/workflow/merging.md §Merging, rule 7). It holds four lines:
- *   1. On the 59 typed owner messages #4108 measured, the gate makes 0 false stops (main made 4), and
- *      the 4 go to the reader instead of being dropped.
+ *   1. On the 59 typed owner messages #4108 measured, the gate makes 0 false stops (main made 4): two
+ *      of them hold only a "don't" about something else and read nothing; the other two go to the reader.
  *   2. A bare "stop!" still holds: as a stop in a merge context, and held for the reader outside one.
  *   3. Each merge context, and its edges: afk, a merge question, merge work, a merge word, an opening
  *      stop after PR talk, a record with no times.
@@ -46,15 +46,20 @@ function readings(rows) {
 /** Whether #3810, approved at minute 0, is still live after `rows`. */
 const live = (rows) => g.armDecision({ rows: [typed('merge #3810', 0, 'w'), ...rows], pr: 3810, words: ['w'], pushedAt: pushed, now: Date.parse(at(60)) }) === '';
 
-test('the 59 typed owner messages #4108 measured: 0 false stops, and the 4 main stopped on go to the reader', () => {
+test('the 59 typed owner messages #4108 measured: 0 false stops, and the 4 main stopped on read nothing or go to the reader', () => {
   const fx = JSON.parse(fs.readFileSync(path.join(ROOT, 'test', 'fixtures', 'merge-gate-typed-stops-4108.json'), 'utf8'));
   assert.equal(fx.typed.length, 59);
   const r = readings(fx.rows);
   const of = (kind) => fx.typed.filter((id) => r.get(id) === kind);
   // The failing arm: main's gate reads these 4 as a stop of every merge (fx.falseStopsBefore). Not one was.
   assert.deepEqual(of('stop'), [], 'no typed message that day was meant as a stop');
-  assert.deepEqual(of('reader'), fx.falseStopsBefore, 'the 4 are not dropped: the reader decides them');
-  assert.equal(of('nothing').length, 55);
+  // Two of the 4 hold a "don't" about something else ("tests that don't need to test toast", "don't come
+  // to me with this mindset"): that is talk, so they read nothing (owner-merge-gate.dont.test.js). The
+  // other 2 are not dropped: the reader decides them.
+  const talkDont = ['o-14', 'o-114'];
+  assert.deepEqual(of('reader'), fx.falseStopsBefore.filter((id) => !talkDont.includes(id)), 'the rest are not dropped: the reader decides them');
+  for (const id of talkDont) assert.equal(r.get(id), 'nothing', `${id}: a "don't" about something else holds nothing`);
+  assert.equal(of('nothing').length, 57);
 });
 
 test('a bare "stop!" still holds: a stop in a merge context, held for the reader outside one', () => {
