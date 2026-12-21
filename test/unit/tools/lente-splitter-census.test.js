@@ -1,7 +1,7 @@
 /**
  * The splitter census (#3528 acceptance item 2; engineering/decisions/2026-12-21-lente-code-complete-plan.md §1.3).
  *
- * Every declaration in product code (lib/, docs/src/) under a census name (NAMES below: the names the splitters and
+ * Every declaration in product code (lib/, docs/src/, and the CLI's root files such as lattice.js) under a census name (NAMES below: the names the splitters and
  * counters go by) is listed with what it does today. It finds by name, not by behavior: a cutter under a new name
  * passes, so a reviewer of a new splitter names it from this list, and the list grows when a new name turns up.
  *
@@ -16,13 +16,12 @@
  * `cuts` is the number the plan drives to zero; PRs 2 to 4 each remove their rows.
  */
 
+const { ROOT } = require('../../helpers/decks.js');
+const { execFileSync } = require('node:child_process');
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
-
-const ROOT = path.join(__dirname, '..', '..', '..');
+const fs = require('node:fs');
 
 const NAMES =
   'split(?:Slides|Deck|TopLevel|SourceToSections|SlideChunks|Sections)|count(?:Slides|Pages)|slideCount(?:Of)?|renderedCount|parseSlides|deckSlides|sliceSlide|slideRanges|foldPaneSplits|paneSplitCounts|shownPaneCounts|deckPageCount';
@@ -93,7 +92,7 @@ function declarations(files = trackedSources(), read = (f) => fs.readFileSync(pa
 }
 
 function trackedSources() {
-  return execFileSync('git', ['ls-files', '--', 'lib/**', 'docs/src/**'], { cwd: ROOT, encoding: 'utf8' })
+  return execFileSync('git', ['ls-files', '--', 'lib/**', 'docs/src/**', ':(glob)*.js', ':(glob)*.mjs'], { cwd: ROOT, encoding: 'utf8' })
     .split('\n')
     .filter((f) => /\.(js|mjs|cjs|ts|tsx)$/.test(f) && !SKIP.test(f));
 }

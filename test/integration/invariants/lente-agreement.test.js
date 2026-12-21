@@ -17,14 +17,14 @@
  * Integration tier: four CLI runs, a browser for the PDF. No clock, no network, no randomness (HARD RULE #32).
  */
 
+const { ROOT } = require('../../helpers/decks.js');
+const { spawnSync } = require('node:child_process');
 const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
+const os = require('node:os');
+const fs = require('node:fs');
 
-const ROOT = path.join(__dirname, '..', '..', '..');
 const TIMEOUT = 900000;
 const lintCore = require(path.join(ROOT, 'lib/authoring/lint-core.js'));
 const vocab = require(path.join(ROOT, 'lib/authoring/lint.js')).buildVocab();
