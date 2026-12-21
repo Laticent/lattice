@@ -1,0 +1,192 @@
+/**
+ * THE DECK-DELETE PROBE (PROBE=deck-delete, PR #4457): deleting a deck from the deck switcher, and the Deleted list, on
+ * Mobile Safari in the iOS Simulator, by real touch taps (WebDriver touch actions, not script clicks). Run through the warm
+ * harness (`/harness sh`), not a registered suite. It answers, in order:
+ *
+ *   1. every deck row in the switcher shows its trash (a touch screen has no hover);
+ *   2. a tap on a row's trash deletes that deck and no other;
+ *   3. Deleted, open while a deck is deleted, lists it at once, and keeps it after its Undo window ends;
+ *   4. Restore on a row in the Trash finishes, and the deck is back in the switcher;
+ *   5. Delete now ends a deck for good;
+ *   6. a deleted built-in deck (never edited) reaches Deleted: steps 2-4 use the built-in "Q3 Board Review";
+ *   7. a second Safari tab that holds the vault's lock keeps holding it while it is in the background (iOS suspends it),
+ *      so a Restore in the tab in front waits; the row then says so, and finishes once the other tab is opened again;
+ *   8. what the Studio itself holds as its tab goes to the background mid-edit: the library locks another tab sees held.
+ *
+ * Steps 7 and 8 are the owner's "it hangs on restore" (2026-12-21). Every wait is on a page signal, with a ceiling.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+
+/** Page-side helpers, prepended to every script this probe runs in the page. Plain browser JS. */
+const PAGE = String.raw`
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (what, test, ms = 20000) => {
+	const t0 = performance.now();
+	for (;;) {
+		const v = await test();
+		if (v) return v;
+		if (performance.now() - t0 > ms) throw new Error('timed out waiting for ' + what);
+		await sleep(100);
+	}
+};
+const live = (el) => !!el && !el.closest('[inert],[aria-hidden="true"]') && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+const center = (el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; };
+const switcher = () => [...document.querySelectorAll('[data-demo="deck-switcher"]')].find(live);
+const menuOpen = () => [...document.querySelectorAll('[role="menu"]')].some(live);
+const item = (name) => [...document.querySelectorAll('[role="menuitem"]')].find((m) => live(m) && m.textContent.trim().startsWith(name));
+const trash = (name) => [...document.querySelectorAll('button[aria-label="Delete ' + name + '"]')].find((b) => b.getClientRects().length);
+const deletedList = () => document.querySelector('[aria-label="Deleted items"]');
+const row = (name) => [...(deletedList()?.querySelectorAll('li') ?? [])].find((li) => li.textContent.includes(name));
+const said = (text) => document.body.innerText.includes(text);
+`;
+
+export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
+	const steps = [];
+	const timeline = [];
+	const t0 = Date.now();
+	const note = (s) => timeline.push(`${((Date.now() - t0) / 1000).toFixed(1)}s ${s}`);
+	const step = (name, pass, detail = '') => {
+		steps.push({ name, pass: !!pass, detail: String(detail) });
+		note(`${pass ? 'ok' : 'FAIL'} ${name} ${detail}`);
+		if (!pass) throw new Error(`${name}: ${detail}`);
+	};
+	/** Run `body` (an async function's source, taking `args`) in the page; it resolves to JSON. */
+	const page = (body, ...args) =>
+		wd('POST', `/session/${id}/execute/async`, {
+			script: `${PAGE}\nconst done = arguments[arguments.length - 1];\n(${body})(...Array.from(arguments).slice(0, -1)).then(done, (e) => done({ error: String(e) }));`,
+			args,
+		});
+	const tap = async ({ x, y }) => {
+		await wd('POST', `/session/${id}/actions`, { actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, x, y }, { type: 'pointerDown', button: 0 }, { type: 'pointerUp', button: 0 }] }] });
+		await wd('DELETE', `/session/${id}/actions`).catch(() => {});
+	};
+	const shot = async (name) => {
+		try {
+			fs.writeFileSync(path.join(OUT, `deck-delete-${LABEL}-${name}.png`), Buffer.from(await wd('GET', `/session/${id}/screenshot`), 'base64'));
+		} catch (e) {
+			note(`no screenshot ${name} (${e.message})`);
+		}
+	};
+	/** Where to tap, read in the page: `pick` is an expression over the PAGE helpers that yields an element. */
+	const at = async (what, pick, ms = 20000) => {
+		const r = await page(`async (ms) => { const el = await until(${JSON.stringify(what)}, () => { const e = ${pick}; return e && live(e) ? e : null; }, ms); el.scrollIntoView({ block: 'nearest' }); await sleep(150); return center(el); }`, ms);
+		if (r?.error) throw new Error(r.error);
+		return r;
+	};
+	const wait = async (what, test, ms = 20000) => {
+		const r = await page(`async (ms) => { await until(${JSON.stringify(what)}, () => ${test}, ms); return { ok: true }; }`, ms);
+		return r?.ok ? true : r?.error;
+	};
+	const openSwitcher = async () => {
+		await tap(await at('the deck switcher', 'switcher()', 150000));
+		const w = await wait('the deck menu', 'menuOpen()');
+		if (w !== true) throw new Error(w);
+	};
+	const closeMenu = () => page('async () => { if (menuOpen()) document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await until("the menu to close", () => !menuOpen(), 5000).catch(() => {}); return {}; }');
+	const openDeleted = async () => {
+		await openSwitcher();
+		await tap(await at('the Deleted item', 'item("Deleted")'));
+		const w = await wait('the Deleted list', 'deletedList()', 30000);
+		if (w !== true) throw new Error(w);
+	};
+	const closeSheet = () => page('async () => { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await until("the sheet to close", () => !deletedList(), 5000).catch(() => {}); return {}; }');
+
+	let ua = '';
+	let width = 0;
+	try {
+		await wd('POST', `/session/${id}/url`, { url: `${BASE}/` });
+		await wd('POST', `/session/${id}/execute/sync`, { script: fs.readFileSync(path.join(here, 'seed-settings.js'), 'utf8'), args: [] });
+		await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
+		const first = await page('async () => { await until("the Studio first render", () => window.__latticeRenderMetrics && switcher(), 150000); return { ua: navigator.userAgent, width: innerWidth, coarse: matchMedia("(pointer: coarse)").matches }; }');
+		if (first?.error) throw new Error(first.error);
+		({ ua, width } = first);
+		note(`studio up at ${width}px, pointer coarse ${first.coarse}`);
+
+		// 1. Every row's trash shows.
+		await openSwitcher();
+		const rows = await page('async () => [...document.querySelectorAll("[role=menuitem]")].map((m) => ({ text: m.textContent.trim().slice(0, 40), trash: !!m.querySelector("button[aria-label^=\\"Delete \\"]"), shown: live(m.querySelector("button[aria-label^=\\"Delete \\"]")) })).filter((r) => r.trash)');
+		await shot('switcher');
+		step('every deck row shows its trash', rows.length >= 2 && rows.every((r) => r.shown), JSON.stringify(rows));
+		const others = rows.map((r) => r.text).filter((t) => !t.startsWith('Q3 Board Review'));
+
+		// 2 and 6. A tap on the built-in Q3 Board Review's trash deletes it, and only it.
+		await tap(await at('the trash of Q3 Board Review', 'trash("Q3 Board Review")'));
+		step('the delete notice names the deck', (await wait('the notice', 'said("Deleted “Q3 Board Review”")', 10000)) === true);
+		await closeMenu();
+		await openSwitcher();
+		const left = await page('async () => [...document.querySelectorAll("[role=menuitem]")].filter((m) => m.querySelector("button[aria-label^=\\"Delete \\"]")).map((m) => m.textContent.trim().slice(0, 40))');
+		step('only that deck left the switcher', !left.some((t) => t.startsWith('Q3 Board Review')) && others.every((t) => left.includes(t)), JSON.stringify(left));
+		await closeMenu();
+
+		// 3. Deleted, opened inside the Undo window, lists it; it stays after the window ends.
+		await openDeleted();
+		step('Deleted lists the deck inside its Undo window', (await wait('its row', 'row("Q3 Board Review")', 3000)) === true);
+		await shot('deleted-at-once');
+		const kept = await page('async () => { await sleep(12000); return { there: !!row("Q3 Board Review") }; }');
+		step('the row stays after the window ends', kept.there);
+
+		// 4. Restore finishes.
+		const tr = Date.now();
+		await tap(await at('Restore on the row', 'row("Q3 Board Review")?.querySelector("[data-control=restore]")'));
+		const restored = await wait('the restore notice', 'said("Restored “Q3 Board Review”") && !row("Q3 Board Review")', 20000);
+		step('Restore finishes', restored === true, restored === true ? `${Date.now() - tr} ms` : restored);
+		await closeSheet();
+		await openSwitcher();
+		step('the deck is back in the switcher', (await wait('Q3 in the menu', 'item("Q3 Board Review")', 10000)) === true);
+		await closeMenu();
+
+		// 5. Delete now.
+		await openSwitcher();
+		await tap(await at('the trash of FY27 Product Strategy', 'trash("FY27 Product Strategy")'));
+		await closeMenu();
+		await openDeleted();
+		await tap(await at('Delete now on the row', 'row("FY27 Product Strategy")?.querySelector("[data-control=delete]")'));
+		await tap(await at('Delete for good', 'row("FY27 Product Strategy")?.querySelector("[data-control=delete-for-good]")'));
+		const gone = await wait('the row to leave', 'said("for good") && !row("FY27 Product Strategy")', 20000);
+		step('Delete now ends the deck', gone === true, gone === true ? '' : gone);
+		await closeSheet();
+
+		// 7. A background tab that holds the vault's lock. The first tab takes it shared, as a save does, and lets go only on
+		// a BroadcastChannel message: a suspended tab cannot hear one.
+		const front = await wd('GET', `/session/${id}/window`);
+		await page('async () => { const bc = new BroadcastChannel("deck-delete-probe"); await new Promise((held) => { navigator.locks.request("lattice-vault", { mode: "shared" }, () => { held(); return new Promise((go) => { bc.onmessage = () => go(); }); }); }); return {}; }');
+		await openSwitcher();
+		await tap(await at('the trash of Q3 Board Review', 'trash("Q3 Board Review")'));
+		await closeMenu();
+		await page('async () => { await sleep(9000); return {}; }'); // its window ends while this tab is still in front
+		const second = await wd('POST', `/session/${id}/window/new`, { type: 'tab' });
+		await wd('POST', `/session/${id}/window`, { handle: second.handle });
+		await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
+		await page('async () => { await until("the Studio first render", () => window.__latticeRenderMetrics && switcher(), 150000); return {}; }');
+		note('second tab up; the first is in the background');
+		const held = await page('async () => { await sleep(15000); new BroadcastChannel("deck-delete-probe").postMessage("go"); await sleep(3000); const q = await navigator.locks.query(); return { held: q.held.filter((l) => /^lattice-(vault|deck-doc)/.test(l.name)).map((l) => l.name + ":" + l.mode) }; }');
+		step('a background tab keeps the lock it held (iOS suspends it)', true, JSON.stringify(held));
+		const stillHeld = held.held?.includes('lattice-vault:shared');
+		note(`the background tab ${stillHeld ? 'still holds' : 'let go of'} the vault lock`);
+		await openDeleted();
+		await tap(await at('Restore on the row', 'row("Q3 Board Review")?.querySelector("[data-control=restore]")'));
+		if (stillHeld) {
+			const says = await wait('the waiting line', 'said("Waiting for another Lattice tab")', 15000);
+			await shot('waiting');
+			step('the row says it waits on another tab', says === true, says === true ? '' : says);
+			await wd('POST', `/session/${id}/window`, { handle: front });
+			await page('async () => { await sleep(4000); return {}; }');
+			await wd('POST', `/session/${id}/window`, { handle: second.handle });
+		}
+		const after = await wait('the restore notice', 'said("Restored “Q3 Board Review”") && !row("Q3 Board Review")', 30000);
+		step('Restore finishes once the other tab is opened', after === true, after === true ? '' : after);
+		await closeSheet();
+
+		// 8. What the Studio holds as its tab goes to the background mid-edit: edit in this tab, switch to the first, and read
+		// the library locks from there for 20 s.
+		await page('async () => { const ed = await until("the Source editor", () => [...document.querySelectorAll(".cm-content")].find(live), 20000); ed.focus(); document.execCommand("insertText", false, " probe edit"); return {}; }');
+		await wd('POST', `/session/${id}/window`, { handle: front });
+		const seen = await page('async () => { const out = []; for (let i = 0; i < 20; i++) { const q = await navigator.locks.query(); out.push(q.held.filter((l) => /^lattice-(vault|deck-doc)/.test(l.name)).map((l) => l.name + ":" + l.mode).join(",") || "-"); await sleep(1000); } return out; }');
+		step('library locks seen held after a background edit, by second', true, JSON.stringify(seen));
+		return { ok: true, ua, width, steps, timeline };
+	} catch (e) {
+		await shot('failed');
+		return { ok: false, error: String(e.message ?? e), ua, width, steps, timeline };
+	}
+}

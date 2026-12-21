@@ -165,6 +165,8 @@ families='iPad iPhone'
 [ "$PROBE" = menu-open ] && families='iPad'
 # The office probe stands in for the owner's iPhone (Preview, opened from Files): the iPhone alone, to fit the job.
 [ "$PROBE" = office ] && families='iPhone'
+# The deck-delete probe (deck-delete.mjs, #4457): the deck menu's touch trash and the Deleted list, on the phone.
+[ "$PROBE" = deck-delete ] && families='iPhone'
 # The Present memory probe stands in for the owner's iPhone, where Present on a deck of photos reloaded the tab (#3148).
 [ "$PROBE" = present-memory ] && families='iPhone'
 # The narration codec probe answers for the owner's iPhone: what Apple's media stack decodes and encodes.
