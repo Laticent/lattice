@@ -192,12 +192,11 @@ for (const [rel, expected] of Object.entries(CENSUS)) {
 }
 
 // A WORKING TREE IS NOT A FROZEN TREE, and this walk reads one. `tools/check-lint-coverage.js`
-// writes real probe files into every directory Biome checks — `docs/src/components/studio`
-// among them — and removes them within the same run, deliberately: a probe outside the
-// directory it is probing proves nothing about that directory's coverage. So a
-// `npm run build` overlapping this suite is enough for a file to exist at `readdirSync`
-// and be gone at `readFileSync`, and this test failed exactly that way on
-// `docs/src/components/studio/lint-teeth-probe-20d718e66ed4.ts` (#2117).
+// used to write its probe files into every directory Biome checks and remove them within the
+// same run, so a `npm run build` overlapping this suite made a file exist at `readdirSync` and
+// be gone at `readFileSync`; this test failed exactly that way on
+// `docs/src/components/studio/lint-teeth-probe-20d718e66ed4.ts` (#2117). The probes now go into
+// a temp mirror; other processes (builders, editors) can still delete a file mid-walk.
 //
 // Only ENOENT is swallowed, and only for a path the walk itself just listed. The census
 // keeps every tooth: a file that EXISTS and is unreadable still throws, and a file that

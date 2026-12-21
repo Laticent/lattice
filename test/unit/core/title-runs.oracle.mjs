@@ -95,3 +95,23 @@ export function segnoRuns(s) {
   }
   return out.map(({ t, m }) => (m.length ? { t, m } : { t }));
 }
+
+/** Whether Segno pairs a strong (`bold`) or a strikethrough (`strike`) anywhere in `s`, an image's alt text included:
+ *  the oracle for `titleForms(s).bold` and `.strike`, which the `title-marks` lint reads. */
+export function segnoPairs(s) {
+  const seen = { bold: false, strike: false };
+  const scan = (tp) => {
+    for (let i = 0; i < tp.length; i++) {
+      const a = i * ISTRIDE;
+      const kind = tp.tape[a + I_KIND];
+      if (kind === IKIND.strong_open) seen.bold = true;
+      if (kind === IKIND.s_open) seen.strike = true;
+      if (kind === IKIND.image) {
+        const child = tp.children[tp.links[tp.tape[a + I_AUX] * LSTRIDE + L_CHILD]];
+        if (child) scan(child);
+      }
+    }
+  };
+  scan(parser.parse(String(s).replace(/[\uE000\uE001]/g, '').replace(/\r\n?/g, '\n')));
+  return seen;
+}
