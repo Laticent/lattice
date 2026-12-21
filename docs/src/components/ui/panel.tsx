@@ -665,6 +665,7 @@ export function PanelSheet({
 				onOpenChange={onOpenChange}
 				onInteractOutside={() => nav.onLeave?.()}
 				swipe={mobile}
+				overlay={!mobile && dialogClassName ? 'dialog' : 'sheet'}
 				// Never `hidden`: a persistent sheet is always modal, and a backdrop that is not there leaves
 				// the page blocked with nothing to click away on. Transparent keeps the click.
 				// `instant`: a lazy panel's loader swaps this in for its shell once the shell has slid in

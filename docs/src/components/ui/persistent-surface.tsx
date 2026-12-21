@@ -139,6 +139,7 @@ export function PersistentSurface({
   overlayClassName,
   onInteractOutside,
   swipe = false,
+  overlay = "dialog",
   children,
 }: {
   open: boolean
@@ -151,6 +152,10 @@ export function PersistentSurface({
   onInteractOutside?: () => void
   /** A phone bottom sheet: it closes on a swipe down from its header (ui/swipe-dismiss.ts, motion.md rule 10). */
   swipe?: boolean
+  /** The dimming's timing (engineering/motion.md rule 9): a dialog's fades in with its box (250 ms) and leaves in
+   *  300 ms, after the 200 ms box; a sheet's fades in 150 ms and leaves in 400 ms, after the 300 ms sheet, as
+   *  `lx-scrim` does for the plain sheets. */
+  overlay?: "dialog" | "sheet"
   children: React.ReactNode
 }) {
   const ever = useEverTrue(open)
@@ -201,10 +206,14 @@ export function PersistentSurface({
   // fade-and-zoom out, and it let a test's "wait until the dialog is gone" pass before the insert
   // it had just made reached the editor.
   const [closing, setClosing] = React.useState(false)
+  // THE DIMMING LEAVES LAST (motion.md rule 9). It outlives the box: it stays drawn until its own fade ends, not
+  // until the box's does, so the box's flushSync hide below does not cut it off mid-fade. A reopen drops it at once.
+  const [scrimLeaving, setScrimLeaving] = React.useState(false)
   const [lastOpen, setLastOpen] = React.useState(open)
   if (lastOpen !== open) {
     setLastOpen(open)
     setClosing(!open)
+    setScrimLeaving(!open)
   }
   React.useEffect(() => {
     if (!closing) return
@@ -212,6 +221,13 @@ export function PersistentSurface({
     const t = window.setTimeout(() => setClosing(false), 400)
     return () => window.clearTimeout(t)
   }, [closing])
+  React.useEffect(() => {
+    if (!scrimLeaving) return
+    // Its fade's own end clears it; this is the backstop for a fade that never runs.
+    const t = window.setTimeout(() => setScrimLeaving(false), 500)
+    return () => window.clearTimeout(t)
+  }, [scrimLeaving])
+  const sheet = overlay === "sheet"
 
   React.useEffect(() => {
     if (!open) return
@@ -295,16 +311,21 @@ export function PersistentSurface({
               }}
               className={cn(
                 "fixed inset-0 z-50 bg-black/50 lx-dialog-motion animate-in fade-in-0",
+                sheet && "animation-duration-150",
                 overlayClassName
               )}
             />
           )}
-          {closing && (
+          {scrimLeaving && (
             <div
               aria-hidden
               data-state="closed"
+              onAnimationEnd={(e) => {
+                if (e.target === e.currentTarget) setScrimLeaving(false)
+              }}
               className={cn(
-                "pointer-events-none fixed inset-0 z-50 bg-black/50 lx-dialog-motion animate-out fade-out-0 animation-duration-300 [animation-fill-mode:forwards]",
+                "pointer-events-none fixed inset-0 z-50 bg-black/50 lx-dialog-motion animate-out fade-out-0 [animation-fill-mode:forwards]",
+                sheet ? "animation-duration-400" : "animation-duration-300",
                 overlayClassName
               )}
             />
