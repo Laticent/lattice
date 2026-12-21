@@ -6,7 +6,7 @@ pr: 4457
 role: worker
 desk: none
 tags: []
-line: fix-deleted-list-staged-builtin
+line: deleted-at-once
 state: working
 updated: 2026-12-21T20:11:03Z
 budget: 2 agent runs (Opus)
