@@ -95,7 +95,11 @@ The owner's `about:support` (Firefox 160, Windows 10 1703) traces the whole pipe
 Version 3's fine dither crosses every step after the drawing and reaches the eye intact, and the owner sees it as
 smooth. So compositing, color management, output and panel carry 8-bit pixels faithfully. The steps in version 1 are
 made **before** that, when Firefox's WebRender draws the CSS gradient into 8-bit pixels without dithering. A glow that
-arrives as finished, dithered pixels bypasses that one step, in any browser. The machine also has what a painter needs:
+arrives as finished, dithered pixels bypasses that one step, in any browser. **Chrome on the same laptop shows the same behavior** (owner, 2026-12-21): version 1 rings, version 3 is best. So
+it is not a Firefox quirk: neither browser's GPU drawing smooths a faint fade here, and a device-aware fix should key
+on the screen (under 2×, not the lite tier), not on the browser. Lattice Studio Desktop on Windows draws with the same
+Chromium engine (WebView2), so it is expected to ring too (not checked).
+The machine also has what a painter needs:
 WebGL 2 with float textures, and accelerated Canvas 2D.
 
 Cost of painting it ourselves, measured on the test page's plain-JS painter (headless Chromium, software): 250 ms at
