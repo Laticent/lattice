@@ -11,12 +11,9 @@
 // We load the REAL sw.js into a sandbox with mocked caches/fetch/self and drive two
 // deploys, so this tests the shipped code, not a re-implementation.
 
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { runSw } from './sw-sandbox.test-helper';
 
-const SW_SRC = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'public', 'sw.js'), 'utf8');
 const ORIGIN = 'https://lattice.test';
 const ASSETS = 'lattice-v1-assets';
 
@@ -63,22 +60,12 @@ class MockCaches {
 
 function loadSw() {
 	const cachesMock = new MockCaches();
-	const handlers: Record<string, (e: unknown) => void> = {};
-	const selfMock = {
-		location: { origin: ORIGIN },
-		addEventListener: (type: string, fn: (e: unknown) => void) => {
-			handlers[type] = fn;
-		},
-		skipWaiting: () => {},
-		clients: { claim: () => {} },
-	};
 	const fetchMock = (req: string | { url: string }) => {
 		const url = typeof req === 'string' ? req : req.url;
 		const res = { ok: true, clone: () => res, _url: url };
 		return Promise.resolve(res);
 	};
-	// eslint-disable-next-line no-new-func
-	new Function('self', 'caches', 'fetch', SW_SRC)(selfMock, cachesMock, fetchMock);
+	const handlers = runSw(cachesMock, fetchMock, { origin: ORIGIN });
 
 	// Every promise the worker hands to waitUntil, including one handed over after `asset` returned (cacheFirst's put).
 	const handed: unknown[] = [];

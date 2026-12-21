@@ -3,12 +3,9 @@
 // ride the stale-while-revalidate branch, so the first add-slide gallery open after a deploy searched the
 // previous deploy's catalog. Loaded the way sw-version-evict.test.ts loads the worker: its own source,
 // run against mock `self`, `caches` and `fetch`.
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { runSw } from './sw-sandbox.test-helper';
 
-const SW_SRC = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'public', 'sw.js'), 'utf8');
 const ORIGIN = 'https://lattice.test';
 type Res = { ok: boolean; body: string; clone: () => Res };
 
@@ -36,9 +33,7 @@ function loadSw() {
 		if (net.offline) throw new TypeError('offline');
 		return res(net.deploy, net.status < 400);
 	};
-	const handlers: Record<string, (e: unknown) => void> = {};
-	const self = { location: { origin: ORIGIN }, addEventListener: (t: string, f: (e: unknown) => void) => void (handlers[t] = f), skipWaiting: () => {}, clients: { claim: () => {} } };
-	new Function('self', 'caches', 'fetch', 'Response', SW_SRC)(self, caches, fetch, { error: () => res('ERROR', false) });
+	const handlers = runSw(caches, fetch, { origin: ORIGIN, globals: { Response: { error: () => res('ERROR', false) } } });
 	const get = async (path: string, mode = 'cors'): Promise<Res> => {
 		let responded: Promise<Res> | undefined;
 		const waits: unknown[] = [];
