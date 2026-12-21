@@ -43,7 +43,7 @@ const { proseWordCount } = proseWords;
 type Edits = typeof import('@/components/studio/ai/mastro-edits.js');
 type Knowledge = typeof import('@/lib/mastro-knowledge.js');
 type FM = typeof import('../../lib/front-matter');
-export type KernelDeps = Pick<Edits, 'applyEditChecked' | 'diffLines' | 'sliceSlide' | 'slideCount' | 'splitTopLevel'> &
+export type KernelDeps = Pick<Edits, 'applyEditChecked' | 'diffLines' | 'sliceSlide' | 'slideTexts'> &
 	Pick<Knowledge, 'AUTHORING_RULES' | 'layoutBlock'> &
 	Pick<FM, 'getFrontMatter' | 'innerFrontMatter' | 'writeFrontMatterLine' | 'frontMatterBlockText' | 'setFrontMatterTerms'> & {
 		/** Does this backtick span's text render as Lattice syntax (a pill, an icon…)? The engine's own reader, from authoring-core. */
@@ -52,8 +52,7 @@ export type KernelDeps = Pick<Edits, 'applyEditChecked' | 'diffLines' | 'sliceSl
 let applyEditChecked: Edits['applyEditChecked'];
 let diffLines: Edits['diffLines'];
 let sliceSlide: Edits['sliceSlide'];
-let slideCount: Edits['slideCount'];
-let splitTopLevel: Edits['splitTopLevel'];
+let slideTexts: Edits['slideTexts'];
 let AUTHORING_RULES: Knowledge['AUTHORING_RULES'];
 let layoutBlock: Knowledge['layoutBlock'];
 let getFrontMatter: FM['getFrontMatter'];
@@ -64,7 +63,7 @@ let setFrontMatterTerms: FM['setFrontMatterTerms'];
 let inlineDirective: ((text: string) => boolean) | undefined;
 /** Supply the kernel's runtime dependencies. Called once, before any other export is used. */
 export function bindKernel(d: KernelDeps): void {
-	({ applyEditChecked, diffLines, sliceSlide, slideCount, splitTopLevel, AUTHORING_RULES, layoutBlock, getFrontMatter, innerFrontMatter, writeFrontMatterLine, frontMatterBlockText, setFrontMatterTerms } = d);
+	({ applyEditChecked, diffLines, sliceSlide, slideTexts, AUTHORING_RULES, layoutBlock, getFrontMatter, innerFrontMatter, writeFrontMatterLine, frontMatterBlockText, setFrontMatterTerms } = d);
 	inlineDirective = d.inlineDirective;
 }
 
@@ -137,12 +136,10 @@ const FINDINGS_CAP = 20;
 
 /** The real slides of a deck (front matter excluded), numbered from 1. */
 export function deckSlides(source: string): string[] {
-	// The real slides are the LAST `slideCount` chunks (the front matter leads). One split,
-	// not a `sliceSlide` per slide: that was O(n²), and the cost readout runs this per keystroke.
-	const all = splitTopLevel(String(source ?? '')) as string[];
-	const n = slideCount(source) as number;
-	const out = all.slice(all.length - n).map((s) => s.trim());
-	// A blank deck splits to one empty chunk; it has no slides.
+	// The slides the chat's splice numbers (Lente's written slides, mastro-edits `slideTexts`), in one cut: not a
+	// `sliceSlide` per slide, which was O(n²), and the cost readout runs this per keystroke.
+	const out = slideTexts(String(source ?? '')) as string[];
+	// A blank deck has only empty slides, if any; it has none.
 	return out.every((s) => !s) ? [] : out;
 }
 

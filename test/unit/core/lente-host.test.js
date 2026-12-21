@@ -13,7 +13,7 @@ import { createRequire } from 'node:module';
 import { describe, it } from 'node:test';
 import { pages } from '@laticent/lente';
 import { setBoundaryPluginsOff } from '../../../lib/core/boundary-parser.mjs';
-import { deckBodyStart, latticeDocAdapter, openDeck, pageOf, partTexts } from '../../../lib/core/lente-host.mjs';
+import { deckBodyStart, latticeDocAdapter, openDeck, pageOf, partTexts, writtenSlideSpans } from '../../../lib/core/lente-host.mjs';
 import { frontMatterBlockOf, splitSlideChunks } from '../../../lib/core/slide-boundaries.mjs';
 
 // The spine's fixture decks (engineering/decisions/2026-11-28-slide-spine-on-segno.md §10), F1 to F8. They live here, not
@@ -404,6 +404,49 @@ describe('lente-host: every hide reader agrees with the engine', async () => {
   it('the engine hides on a whole record and on nothing else here', () => {
     assert.equal(engineHidden(cases.record), true);
     assert.equal(engineHidden(cases['two records on one line, hide first']), false);
+  });
+});
+
+// The Studio's written view (engineering/decisions/2026-12-21-lente-code-complete-plan.md, PR 3): deck-lint's
+// `splitSlides` and `slideRanges`, the coach and the chat's splice read `writtenSlideSpans`, never a cut of their own.
+describe('lente-host: writtenSlideSpans, the written view without a Doc', () => {
+  const spansOfDoc = (doc) => doc.units.map((u) => ({ from: u.from, start: u.start, end: u.end }));
+  it("is the Doc's units on every fixture, hidden slides included", () => {
+    for (const [name, text] of Object.entries(FIXTURES)) {
+      const got = writtenSlideSpans(text).map(({ from, start, end }) => ({ from, start, end }));
+      assert.deepEqual(got, spansOfDoc(openDeck(text)), name);
+    }
+  });
+  it("`to` ends each slide's trimmed text", () => {
+    for (const [name, text] of Object.entries(FIXTURES)) {
+      const doc = openDeck(text);
+      assert.deepEqual(
+        writtenSlideSpans(text).map((r) => text.slice(r.start, r.to)),
+        texts(doc),
+        name,
+      );
+    }
+  });
+  it('reads a body as a body: a stripped body gives the same slides as its deck', () => {
+    for (const [name, text] of Object.entries(FIXTURES)) {
+      const at = deckBodyStart(text);
+      const body = text.slice(at);
+      const whole = writtenSlideSpans(text).map((r) => text.slice(r.start, r.to));
+      assert.deepEqual(writtenSlideSpans(body, { body: true }).map((r) => body.slice(r.start, r.to)), whole, name);
+    }
+    // Without `body`, a body that opens with a separator would read its first slide as front matter (the Fuoco checker).
+    const body = '---\n\n# A\n\n---\n\n# B\n';
+    assert.deepEqual(writtenSlideSpans(body, { body: true }).map((r) => body.slice(r.start, r.to)), ['# A', '# B']);
+  });
+  it('F2: the leading link definition is a slide, so a rejoin keeps every link that uses it', () => {
+    const text = fixture('F2-leading-link-definition.md');
+    const slides = writtenSlideSpans(text).map((r) => text.slice(r.start, r.to));
+    assert.equal(slides[0], '[a]: https://example.com');
+    assert.equal(`${slides.join('\n\n---\n\n')}\n`, text);
+  });
+  it('an empty deck, and a blank one, have no written slides', () => {
+    assert.deepEqual(writtenSlideSpans(''), []);
+    assert.deepEqual(writtenSlideSpans('---\nx: 1\n---\n\n  \n'), []);
   });
 });
 
