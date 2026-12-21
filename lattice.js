@@ -4166,7 +4166,8 @@ function lensApprovedStyles() {
   const { openDoc } = require('@laticent/lente');
   const { latticeCutAdapter } = require('./lib/core/lente-cut.mjs');
   const lens = openDoc(latticeCutAdapter, LENS_DECKS.full).registry.lenses.find((l) => l.id === String(flags.lens));
-  return lens?.styles ?? null;
+  // Only a v2 approval binds `styles:` (approve.ts); on any other, the field is unbound text and counts for nothing.
+  return lens?.approved?.startsWith('sha256v2:') && lens.styles ? lens.styles : null;
 }
 
 /** The deck text this export wrote. Under `--lens`, the lens's deck, so advice names the slides and the overflow of the

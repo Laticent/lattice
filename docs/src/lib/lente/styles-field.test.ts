@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { latticeCutAdapter } from '../../../../lib/core/lente-cut.mjs';
 import { approvalHashV2, docLensEligibility } from './approve.js';
 import { openDoc } from './doc.js';
+import { approvalHash } from './project.js';
 import { parseLensRegistry, upsertLensRegistry } from './registry.js';
 import type { LensDef } from './types.js';
 
@@ -56,5 +57,19 @@ describe('approval v2 binds `styles:` (§4.1, §12)', () => {
 		const plain = approvedWith('');
 		expect(status(deck(`, approved: "${plain}"`))).toBe('ok');
 		expect(status(deck(`, approved: "${plain}", styles: "${DIGEST}"`))).toBe('unavailable');
+	});
+});
+
+describe('a legacy approval does not bind `styles:` (the trio on the Lente plan PR 8)', () => {
+	it('a legacy-approved lens with `styles:` added by hand reads drifted, never eligible with a pasted digest', () => {
+		const body = '\n# One\n\n---\n\n<!-- @meta{lens=brief} -->\n# Two\n';
+		const deck = (fields: string) => `---\nlenses:\n  brief: { label: Brief, base: none${fields} }\n---\n${body}`;
+		const doc = openDoc(latticeCutAdapter, deck(''));
+		const slides = doc.units.map((_, i) => doc.unitText(i).trim());
+		const legacy = approvalHash(slides, doc.registry, 'brief', doc.adapter.rules.tags);
+		const status = (text: string) => docLensEligibility(openDoc(latticeCutAdapter, text), 'brief').status;
+		// The failing arm: the legacy approval alone still holds, as it always did.
+		expect(status(deck(`, approved: "${legacy}"`))).toBe('ok');
+		expect(status(deck(`, approved: "${legacy}", styles: "${DIGEST}"`))).toBe('unavailable');
 	});
 });

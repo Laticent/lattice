@@ -104,3 +104,16 @@ describe('lens-drift: pairing', () => {
 		assert.equal(r.compared, 1);
 	});
 });
+
+describe('lens-drift: both hosts read the same elements (the trio on the Lente plan PR 8)', () => {
+	it('an element the slide sanitizer removes, and what it holds, is skipped, so it shifts no ordinal', async () => {
+		const { JSDOM } = await import('jsdom');
+		const { CHROME_SELECTOR, readSections } = await import('../../../lib/core/lens-drift.mjs');
+		// The CLI's page keeps a slide's <style> and a chart's <foreignObject>; the Studio's frame has them stripped.
+		const cli = new JSDOM('<main id="deck"><section><style>p{}</style><svg><foreignObject><div>x</div></foreignObject></svg><p>a</p></section></main>');
+		const studio = new JSDOM('<main id="deck"><section><svg></svg><p>a</p></section></main>');
+		const read = (dom) => readSections([0], CHROME_SELECTOR, dom.window.document)[0].map((line) => line.split('|')[0]);
+		assert.deepEqual(read(cli), read(studio));
+		assert.deepEqual(read(cli), ['section', 'svg', 'p']);
+	});
+});

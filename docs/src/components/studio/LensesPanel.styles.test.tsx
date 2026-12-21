@@ -35,11 +35,25 @@ describe('LensesPanel: Check styles and Approve (§12)', () => {
 		expect(onCheckStyles.mock.calls[0][0]).toContain('# The number');
 		expect(await screen.findByText(/1 slide looks different once the other slides are dropped/)).toBeInTheDocument();
 		expect(screen.getByText(/display: none → block, size: 0x0 → 770x36/)).toBeInTheDocument();
+		// Said plainly: the view shows something the full deck hides.
+		expect(screen.getByText(/Slide 1 shows something the full deck hides/)).toBeInTheDocument();
+		await user.click(screen.getByRole('checkbox', { name: /Approve the view with these differences: readers will see what the full deck hides/ }));
 		await user.click(screen.getByRole('button', { name: /^Preview$/ }));
 		await user.click(screen.getByRole('button', { name: /Approve for readers/ }));
 		const lens = written(onWriteRegistry);
 		expect(lens.styles).toBe(DIGEST);
 		expect(lens.approved).toBe(approvalHashV2(openDoc(latticeCutAdapter, deckOf(fm, tagged)), 'brief', lens));
+	});
+
+	it('the failing arm: a check the author did not accept binds nothing, so the export refuses', async () => {
+		const user = userEvent.setup();
+		const { onWriteRegistry } = mount(found);
+		await user.click(screen.getByRole('button', { name: /Bottom line/ }));
+		await user.click(screen.getByRole('button', { name: /^Check styles$/ }));
+		await screen.findByText(/1 slide looks different/);
+		await user.click(screen.getByRole('button', { name: /^Preview$/ }));
+		await user.click(screen.getByRole('button', { name: /Approve for readers/ }));
+		expect(written(onWriteRegistry).styles).toBeUndefined();
 	});
 
 	it('a check that found nothing binds nothing, and Approve with no check binds nothing', async () => {
@@ -65,6 +79,7 @@ describe('LensesPanel: Check styles and Approve (§12)', () => {
 		await user.click(screen.getByRole('button', { name: /Bottom line/ }));
 		await user.click(screen.getByRole('button', { name: /^Check styles$/ }));
 		await screen.findByText(/1 slide looks different/);
+		await user.click(screen.getByRole('checkbox', { name: /Approve the view with these differences/ }));
 		const edited = ['# Cover', '<!-- @meta{lens=brief} -->\n# The number, revised'];
 		rerender(<LensesPanel source={deckOf(fm, edited)} slides={edited} registry={parseLensRegistry(fm)} catalog={catalog} activeLens="full" onPreview={() => {}} onCheckStyles={async () => found} onWriteRegistry={onWriteRegistry} onTag={() => {}} onRemoveLens={() => {}} />);
 		expect(screen.queryByText(/1 slide looks different/)).not.toBeInTheDocument();

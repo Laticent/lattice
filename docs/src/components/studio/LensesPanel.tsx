@@ -1,7 +1,7 @@
 import { Check, ChevronDown, EyeOff, Plus, ShieldCheck, Sparkles, X } from 'lucide-react';
 import * as React from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { StyleCheck } from '@/lib/lens-style-check';
+import { type DifferenceKind, differenceKinds, type StyleCheck } from '@/lib/lens-style-check';
 import {
 	approvalHash,
 	approvalHashV2,
@@ -238,6 +238,10 @@ export function LensesPanel({
 	// Each lens's last style check, keyed to the hash it ran on, like Preview: an edit moves the hash and the check no
 	// longer counts, so Approve can only bind the differences the author was shown for exactly this deck.
 	const [checks, setChecks] = React.useState<Record<string, StyleCheckState>>({});
+	// The differences the author ACCEPTED, per lens, keyed to the hash the check ran on: a check shows them, and only a
+	// separate, explicit choice lets Approve bind them (the trio on the Lente plan's PR 8: no difference is approved unseen
+	// or by default). An edit moves the hash, so the choice lapses with the check.
+	const [accepted, setAccepted] = React.useState<Record<string, string>>({});
 	async function checkStyles(lens: LensDef) {
 		if (!onCheckStyles) return;
 		const hash = factOf(lens).hash;
@@ -254,10 +258,13 @@ export function LensesPanel({
 			setChecks((c) => ({ ...c, [lens.id]: { hash, error: `The check could not run: ${e instanceof Error ? e.message : String(e)}` } }));
 		}
 	}
-	/** The digest a current check found, or undefined: none ran on this deck, or it found no difference. */
+	/** The digest a current check found AND the author accepted, or undefined: no check ran on this deck, it found no
+	 *  difference, or the author did not accept what it found. */
 	const checkedDigest = (lens: LensDef): string | undefined => {
 		const c = checks[lens.id];
-		return c && c.hash === factOf(lens).hash && 'result' in c ? (c.result.digest ?? undefined) : undefined;
+		const hash = factOf(lens).hash;
+		if (!c || c.hash !== hash || !('result' in c) || accepted[lens.id] !== hash) return undefined;
+		return c.result.digest ?? undefined;
 	};
 	function preview(lens: LensDef) {
 		setPreviewedHash((p) => ({ ...p, [lens.id]: factOf(lens).hash }));
@@ -405,6 +412,8 @@ export function LensesPanel({
 								previewedOk={previewedHash[lens.id] === fact.hash}
 								styleCheck={checks[lens.id]?.hash === fact.hash ? checks[lens.id] : undefined}
 								onCheckStyles={onCheckStyles ? () => void checkStyles(lens) : undefined}
+								stylesAccepted={accepted[lens.id] === fact.hash}
+								onAcceptStyles={(yes: boolean) => setAccepted((a) => ({ ...a, [lens.id]: yes ? fact.hash : '' }))}
 								open={expanded === lens.id}
 								onToggle={() => setExpanded((e) => (e === lens.id ? null : lens.id))}
 								onPreview={() => preview(lens)}
@@ -458,6 +467,8 @@ function LensRow({
 	previewedOk,
 	styleCheck,
 	onCheckStyles,
+	stylesAccepted,
+	onAcceptStyles,
 	open,
 	onToggle,
 	onPreview,
@@ -484,6 +495,9 @@ function LensRow({
 	/** This lens's style check on the current deck, if one ran (the panel drops a check the deck has moved past). */
 	styleCheck?: StyleCheckState;
 	onCheckStyles?: () => void;
+	/** Whether the author accepted this check's differences, and how they say so. */
+	stylesAccepted: boolean;
+	onAcceptStyles: (yes: boolean) => void;
 	open: boolean;
 	onToggle: () => void;
 	onPreview: () => void;
@@ -581,7 +595,7 @@ function LensRow({
 					{status === 'drifted' && <p className="mt-2 text-[11px] leading-snug text-[var(--warn)]">The deck changed since you approved this view, so readers can’t see it until you re-approve.</p>}
 					<BrokenNote show={status === 'broken'} detail={fact.broken} onFollow={onFollow} />
 					<OldRuleNote show={oldRule} onApprove={onApprove} />
-					{onCheckStyles && members > 0 && <StyleCheckNote check={styleCheck} approved={status === 'approved'} boundDigest={lens.styles} onCheck={onCheckStyles} />}
+					{onCheckStyles && members > 0 && <StyleCheckNote check={styleCheck} status={status} boundDigest={lens.styles} accepted={stylesAccepted} onAccept={onAcceptStyles} onCheck={onCheckStyles} />}
 					{singleOverflow && <p className="mt-2 text-[11px] leading-snug text-muted-foreground">Readers see the first tagged slide in deck order; the others below stay tagged but unshown.</p>}
 					<p className="mt-2 text-[11px] leading-snug text-muted-foreground">{depthNote}</p>
 					<ComposedSlides compose={lens.compose} />
@@ -712,15 +726,23 @@ function OldRuleNote({ show, onApprove }: { show: boolean; onApprove: () => void
 /** A lens's style check: running, its result, or why it could not run, each tied to the hash it ran on. */
 type StyleCheckState = { hash: string; running: true } | { hash: string; result: StyleCheck } | { hash: string; error: string };
 
+/** One slide's kinds of change, in plain words, most serious first. */
+const KIND_WORDS: Record<DifferenceKind, string> = {
+	reveals: 'shows something the full deck hides',
+	hides: 'hides something the full deck shows',
+	restyles: 'looks different',
+};
+
 /**
- * The #2053 check for one lens (Lente note §12), in plain words: the slides that look different once the others are
- * dropped, and what Approve does with them. Approve binds the differences shown here; a `--lens` export with any other
- * difference is refused.
+ * The #2053 check for one lens (Lente note §12), in plain words: each slide that looks different once the others are
+ * dropped, with every difference, and an explicit choice to approve them. Approve binds the differences only when the
+ * author accepts them here; a `--lens` export with any other difference, or with none accepted, is refused.
  */
-function StyleCheckNote({ check, approved, boundDigest, onCheck }: { check?: StyleCheckState; approved: boolean; boundDigest?: string; onCheck: () => void }) {
+function StyleCheckNote({ check, status, boundDigest, accepted, onAccept, onCheck }: { check?: StyleCheckState; status: string; boundDigest?: string; accepted: boolean; onAccept: (yes: boolean) => void; onCheck: () => void }) {
 	const running = !!check && 'running' in check;
 	const result = check && 'result' in check ? check.result : undefined;
 	const pages = result?.drift.length ?? 0;
+	const reveals = result?.drift.some((d) => differenceKinds(d.entries).includes('reveals')) ?? false;
 	return (
 		<div className="mt-2 rounded-md border border-border px-2 py-1.5" data-lens-style-check={result ? (pages ? 'differences' : 'none') : running ? 'running' : 'idle'}>
 			<div className="flex items-center gap-2">
@@ -729,30 +751,40 @@ function StyleCheckNote({ check, approved, boundDigest, onCheck }: { check?: Sty
 						? 'Checking how each slide looks without the others…'
 						: result
 							? pages
-								? `${pages} slide${pages === 1 ? ' looks' : 's look'} different once the other slides are dropped.${approved ? '' : ' Approving binds these differences; an export with any other difference is refused.'}`
+								? `${pages} slide${pages === 1 ? ' looks' : 's look'} different once the other slides are dropped.`
 								: 'Every kept slide looks the same as in the full deck.'
 							: check && 'error' in check
 								? check.error
-								: boundDigest
-									? 'Approved with style differences. Check again to see them.'
-									: 'Check that each slide looks the same once the other slides are dropped.'}
+								: boundDigest && status === 'drifted'
+									? 'This view was approved with style differences. Check styles again before you re-approve, or they are dropped and its export is refused.'
+									: boundDigest
+										? 'Approved with style differences. Check again to see them.'
+										: 'Check that each slide looks the same once the other slides are dropped.'}
 				</p>
 				<button type="button" onClick={onCheck} disabled={running} className="inline-flex shrink-0 items-center rounded-full border border-border px-2.5 py-1 text-[11px] font-semibold text-muted-foreground hover:text-foreground disabled:cursor-wait disabled:opacity-60">
 					{result ? 'Check again' : 'Check styles'}
 				</button>
 			</div>
 			{pages > 0 && result && (
-				<ul className="mt-1.5 space-y-1">
+				<ul className="mt-1.5 space-y-1.5">
 					{result.drift.map((d) => (
 						<li key={d.page} className="text-[11px] leading-snug">
-							<span className="font-semibold text-[var(--warn)]">Slide {d.page}:</span>{' '}
-							<span className="text-muted-foreground">{d.differences.slice(0, 3).join('; ')}{d.differences.length > 3 ? `; and ${d.differences.length - 3} more` : ''}</span>
+							<span className="font-semibold text-[var(--warn)]">Slide {d.page} {differenceKinds(d.entries).map((k) => KIND_WORDS[k]).join(', and ')}.</span>
+							<span className="mt-0.5 block text-muted-foreground">{d.differences.join('; ')}</span>
 						</li>
 					))}
 				</ul>
 			)}
 			{result && result.unpaired.length > 0 && (
 				<p className="mt-1 text-[10.5px] leading-snug text-muted-foreground">Slide{result.unpaired.length === 1 ? '' : 's'} {result.unpaired.join(', ')} change by what the engine fills in from position (an agenda, a contents list), so {result.unpaired.length === 1 ? 'it was' : 'they were'} not compared.</p>
+			)}
+			{pages > 0 && result && status !== 'approved' && (
+				<label className="mt-2 flex items-start gap-1.5 text-[11px] leading-snug text-[var(--text-heading)]">
+					<input type="checkbox" checked={accepted} onChange={(e) => onAccept(e.target.checked)} className="mt-0.5" />
+					<span>
+						Approve the view with these differences{reveals ? ': readers will see what the full deck hides' : ''}. Unticked, Approve records none, and the view's export is refused while they remain.
+					</span>
+				</label>
 			)}
 		</div>
 	);

@@ -40,7 +40,9 @@ export const APPROVAL_V2 = 'sha256v2:';
 
 /** True when the lens record carries a field only a v2 approval binds. */
 export function usesV2Fields(lens: LensDef): boolean {
-	return lens.select != null || lens.layout != null || lens.compose != null;
+	// `styles` too (§12): the legacy hash never read it, so a legacy approval with one must read drifted, or a digest pasted
+	// by hand would let differences through no one was shown (the trio on the Lente plan's PR 8).
+	return lens.select != null || lens.layout != null || lens.compose != null || lens.styles != null;
 }
 
 /** The units of `lensId`, in author order: its members by select or by tag, `single` keeping the first. Hidden units

@@ -36,6 +36,8 @@ test('Check styles lists the slide that looks different once the others are drop
 	await expect(check).toHaveAttribute('data-lens-style-check', 'differences', { timeout: 30_000 });
 	await expect(check.getByText(/1 slide looks different once the other slides are dropped/)).toBeVisible();
 	await expect(check.getByText(/p: display: none → block/)).toBeVisible();
+	await expect(check.getByText(/shows something the full deck hides/)).toBeVisible();
+	await check.getByRole('checkbox', { name: /Approve the view with these differences/ }).check();
 
 	await page.getByRole('button', { name: /^Preview$/ }).click();
 	await page.getByRole('button', { name: /Approve for readers/ }).click();

@@ -113,6 +113,28 @@ describe('--lens export (#1853) and the #2053 check', () => {
     assert.match(r3.stderr, /changed since the lens was approved/);
   });
 
+  test('a legacy approval with a digest pasted into `styles:` refuses: only a v2 approval binds it (the trio on PR 8)', async () => {
+    const { approvalHash, openDoc } = await import('@laticent/lente');
+    const { latticeCutAdapter } = await import('../../../lib/core/lente-cut.mjs');
+    const body = `<style>\nsection:nth-of-type(4) p { display: none }\n</style>\n\n${SLIDES.join('\n\n---\n\n')}\n`;
+    const front = (extra) => `---\ntheme: indaco\nlenses:\n  brief: { label: For the board, base: all${extra} }\n---\n\n`;
+    const doc = openDoc(latticeCutAdapter, front('') + body);
+    const legacy = approvalHash(doc.units.map((_, i) => doc.unitText(i).trim()), doc.registry, 'brief', doc.adapter.rules.tags);
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-lens-'));
+    const file = path.join(dir, 'deck.md');
+    fs.writeFileSync(file, front(`, approved: "${legacy}"`) + body);
+    const r0 = exportLens(file, path.join(dir, 'a.html'));
+    assert.equal(r0.status, 1, r0.stdout);
+    const digest = (/these differences: (styles1:[0-9a-f]{64})/.exec(r0.stderr) || [])[1];
+    assert.ok(digest, r0.stderr);
+    fs.writeFileSync(file, front(`, approved: "${legacy}", styles: "${digest}"`) + body);
+    const out = path.join(dir, 'b.html');
+    const r1 = exportLens(file, out);
+    assert.equal(r1.status, 1, r1.stdout);
+    assert.equal(fs.existsSync(out), false, 'no file is written');
+    assert.doesNotMatch(fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : '', /keeps hidden/);
+  });
+
   test('the page rule (§9.5): a portrait lens with a heading split and a panes slide renders the pages its slides make', async () => {
     const { approvalHashV2, openDoc } = await import('@laticent/lente');
     const { latticeCutAdapter } = await import('../../../lib/core/lente-cut.mjs');

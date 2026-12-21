@@ -16,6 +16,9 @@ import { sanitizeStyleText } from '../../../lib/core/sanitize-style-text.mjs';
 import { sanitizeSlideHtml } from './sanitize-slide-html.js';
 import { writeSrcdoc } from './srcdoc-write.js';
 
+/** How long a check frame may take to load before the check gives up. */
+const LOAD_TIMEOUT_MS = 20_000;
+
 /** One rendered deck as the check reads it: its top-level `<section>` strings in order, and its stylesheet. */
 export type CheckDeck = { sections: string[]; css: string };
 
@@ -54,9 +57,15 @@ async function readInFrame(deck: CheckDeck, indices: number[], width: number, ho
 	// Laid out (so boxes have their real size) but out of sight and out of the way.
 	frame.style.cssText = `position:fixed;left:-100000px;top:0;width:${width}px;height:800px;border:0;visibility:hidden;pointer-events:none`;
 	try {
-		const loaded = new Promise<void>((resolve) => frame.addEventListener('load', () => resolve(), { once: true }));
+		// A deck's stylesheet can name a resource that never answers (an `@import`): the frame then never loads, so the check
+		// gives up after a bound and says so, rather than wait forever (the red team on the Lente plan's PR 8).
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const loaded = new Promise<void>((resolve, reject) => {
+			frame.addEventListener('load', () => resolve(), { once: true });
+			timer = setTimeout(() => reject(new Error('a slide did not finish loading within 20 seconds')), LOAD_TIMEOUT_MS);
+		});
 		writeSrcdoc(frame, frameDoc(deck, width, new DOMParser()), host);
-		await loaded;
+		await loaded.finally(() => clearTimeout(timer));
 		const doc = frame.contentDocument;
 		if (!doc) throw new Error('the check frame has no document');
 		return readSections(indices, CHROME_SELECTOR, doc);
@@ -75,4 +84,32 @@ export async function lensStyleCheck(full: CheckDeck, cut: CheckDeck, width = 12
 	const [a, b] = await Promise.all([readInFrame(full, idx.full, width, host), readInFrame(cut, idx.cut, width, host)]);
 	const r = compareReads(pairs, a, b);
 	return { ...r, digest: driftDigest(r.drift) };
+}
+
+/** What a reader of the view sees that the full deck does not, said plainly (the trio on the Lente plan's PR 8: an author
+ *  must know when approving a difference reveals something). `reveals`: an element the full deck hides that the view shows
+ *  (display none, visibility hidden, opacity 0, no area, or a pseudo-element that draws nothing, become shown); `hides`: the
+ *  reverse; `restyles`: anything else. */
+export type DifferenceKind = 'reveals' | 'hides' | 'restyles';
+
+const HIDDEN: Record<string, (v: string) => boolean> = {
+	display: (v) => v === 'none',
+	visibility: (v) => v === 'hidden' || v === 'collapse',
+	opacity: (v) => Number(v) === 0,
+	size: (v) => v === '0',
+	before: (v) => v === 'none' || v === 'normal' || v === '""',
+	after: (v) => v === 'none' || v === 'normal' || v === '""',
+};
+
+/** The kinds of change one slide's entries make, most serious first. */
+export function differenceKinds(entries: StyleCheck['drift'][number]['entries']): DifferenceKind[] {
+	const out = new Set<DifferenceKind>();
+	for (const [, , field, before, after] of entries) {
+		const hidden = HIDDEN[field];
+		if (field === 'element') out.add(before === 'absent' ? 'reveals' : 'hides');
+		else if (hidden?.(before) && !hidden(after)) out.add('reveals');
+		else if (hidden && !hidden(before) && hidden(after)) out.add('hides');
+		else out.add('restyles');
+	}
+	return (['reveals', 'hides', 'restyles'] as const).filter((k) => out.has(k));
 }

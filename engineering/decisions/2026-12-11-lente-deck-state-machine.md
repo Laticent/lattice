@@ -923,16 +923,22 @@ went to the owner (#4137 issuecomment-7677472576), who chose every export (comma
 **Built: approve with differences shown (2026-12-21, the Lente plan's PR 8).** The comparison moved to
 `lib/core/lens-drift.mjs`, one source for the CLI (lens-guard.js, its Puppeteer host) and the Studio (two hidden,
 script-less frames, markup through `sanitizeSlideHtml`, CSS through `sanitizeStyleText`). The Lenses panel's Check styles
-lists each kept slide that looks different, and Approve after a check records the differences' digest in the lens's
-`styles:` (only when the check ran on the deck as it stands; an edit clears it). The pre-image's last slot is that digest
-or null, so a lens approved with none hashes as it always did, and editing `styles:` by hand drifts the approval.
+lists each kept slide that looks different, says plainly when a slide shows something the full deck hides, and lists
+every difference. Approve records the differences' digest in the lens's `styles:` only when the author ticks "approve the
+view with these differences" on a check of the deck as it stands (an edit clears both). The pre-image's last slot is that
+digest or null, so a lens approved with none hashes as it always did, and editing `styles:` by hand drifts the approval.
+`styles` is a v2 field: a legacy `sha256:` approval with one reads drifted, and the CLI reads `styles:` only beside a
+`sha256v2:` approval, so a digest pasted onto an old approval lets nothing through (the trio found that hole and ran it).
 `--lens` exports when the differences it finds have the approved digest, and refuses any other, naming both digests.
 
 The digest binds what a reader sees, not the machine: each entry is the lens page, the element's ordinal in its slide,
 the element, the field and its two values, with a box size reduced to zero area or not (pixels depend on fonts; a
 collapse to nothing hides content). So an approved resize does not cover a later collapse, and two `<p>` on one slide
-stay apart. The Studio's sheet and the CLI's are built by different paths; where they still disagree, the CLI refuses
-(fail closed). The check compares display, visibility, opacity, box size and pseudo-element content, not color, clip,
+stay apart. Both hosts skip what the slide sanitizer removes before the Studio's frame (`<style>`, `<foreignObject>` and
+the rest of the policy table's forbidden tags, with their contents), so an element has the same ordinal in each. The
+Studio's sheet and the CLI's are built by different paths; where they still disagree (a box whose pixels differ), the CLI
+refuses (fail closed). The check also folds every digit in a pseudo-element, which lets a changed number through
+(`followups.d/4137-p1-lens-check-folds-every-digit.md`, from #4137). The check compares display, visibility, opacity, box size and pseudo-element content, not color, clip,
 transform or font size: white-on-white text passes it, as before. And it reads slides laid out as the HTML export lays
 them out, which a PDF does not always match (`followups.d/4137-p2-lens-check-page-differs-from-pdf.md`).
 
