@@ -225,8 +225,14 @@ describe('useSheetTapHold — the typed-in field counts as focused until the tap
 		);
 	}
 	const press = (el: Element, type: string) => el.dispatchEvent(new Event(type, { bubbles: true }));
-	// The hold's work loads on demand (ui/touch-overlay.ts): wait for it to be listening before pressing.
-	const listening = () => touchWork();
+	// Renders the sheet with `name` focused, once the hold is listening: its work loads on demand (ui/touch-overlay.ts).
+	const typing = async () => {
+		const view = render(<Sheet />);
+		await touchWork();
+		const name = view.getByLabelText('name');
+		name.focus();
+		return { ...view, name, button: view.getByRole('button') };
+	};
 
 	it('every focus rule reads the mark', () => {
 		expect(MOBILE_HEIGHT).toContain('[data-typing-held]');
@@ -234,49 +240,37 @@ describe('useSheetTapHold — the typed-in field counts as focused until the tap
 	});
 
 	it('marks the focused field on a press elsewhere in the sheet, and lets go after the click', async () => {
-		const { getByLabelText, getByRole, unmount } = render(<Sheet />);
-		await listening();
-		const name = getByLabelText('name');
-		name.focus();
-		press(getByRole('button'), 'pointerdown');
+		const { button, name, unmount } = await typing();
+		press(button, 'pointerdown');
 		expect(name.hasAttribute('data-typing-held')).toBe(true);
 		name.blur();
-		press(getByRole('button'), 'pointerup');
-		press(getByRole('button'), 'click');
+		press(button, 'pointerup');
+		press(button, 'click');
 		await waitFor(() => expect(name.hasAttribute('data-typing-held')).toBe(false));
 		unmount();
 	});
 
 	it('lets go at once when the press becomes a scroll', async () => {
-		const { getByLabelText, getByRole, unmount } = render(<Sheet />);
-		await listening();
-		const name = getByLabelText('name');
-		name.focus();
-		press(getByRole('button'), 'pointerdown');
-		press(getByRole('button'), 'pointercancel');
+		const { button, name, unmount } = await typing();
+		press(button, 'pointerdown');
+		press(button, 'pointercancel');
 		expect(name.hasAttribute('data-typing-held')).toBe(false);
 		unmount();
 	});
 
 	it('leaves a press on another field alone, and marks nothing with no field focused', async () => {
-		const { getByLabelText, getByRole, unmount } = render(<Sheet />);
-		await listening();
-		const name = getByLabelText('name');
-		name.focus();
+		const { getByLabelText, button, name, unmount } = await typing();
 		press(getByLabelText('other'), 'pointerdown');
 		expect(name.hasAttribute('data-typing-held')).toBe(false);
 		name.blur();
-		press(getByRole('button'), 'pointerdown');
+		press(button, 'pointerdown');
 		expect(document.querySelector('[data-typing-held]')).toBeNull();
 		unmount();
 	});
 
 	it('lets go on unmount, so a closed sheet leaves no mark behind', async () => {
-		const { getByLabelText, getByRole, unmount } = render(<Sheet />);
-		await listening();
-		const name = getByLabelText('name');
-		name.focus();
-		press(getByRole('button'), 'pointerdown');
+		const { button, name, unmount } = await typing();
+		press(button, 'pointerdown');
 		unmount();
 		expect(name.hasAttribute('data-typing-held')).toBe(false);
 	});
