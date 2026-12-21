@@ -6,10 +6,7 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
-const core = require('../../../lib/authoring/lint-core.js');
-const { buildVocab } = require('../../../lib/authoring/lint');
-const { loadAll } = require('../../../lib/components');
+const { core, vocab, deck, findingsOf } = require('../../helpers/lint-titles.js');
 
 const { findTitleMissing, titleGuess, lintTextWith, fixAllDetailed } = core;
 // The writer lives outside the lint core (docs/src/components/studio/slide-title-edit.mjs, loaded by the Studio on Done); it reads the
@@ -17,9 +14,7 @@ const { findTitleMissing, titleGuess, lintTextWith, fixAllDetailed } = core;
 const edit = require('../../../docs/src/components/studio/slide-title-edit.mjs');
 const applyTitle = (src, f, title) => edit.applyTitle(src, f, title, { specs: core.PANE_SPEC });
 const { setTitleField } = edit;
-const vocab = buildVocab(loadAll(path.join(__dirname, '../../../lib/components')));
-const deck = (...slides) => `---\ntheme: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
-const lint = (src) => lintTextWith(src, vocab).filter((f) => f.rule === 'title-missing');
+const lint = findingsOf('title-missing');
 
 const QUOTE = '<!-- @meta{layout=quote, lens=brief} -->\n\n> The signal was always there. We just did not look.\n\n— Mara Okafor, artistic director';
 const PANES = '<!-- @meta{layout=columns, lens=brief} -->\n\n## Two panes\n\n<!-- @meta{pane=list} -->\n\n- Services crossed licenses in March\n- Support held flat\n\n<!-- @meta{pane=table} -->\n\n### By region\n\n| Region | Q3 |\n| --- | --- |\n| EMEA | 5.3 |';

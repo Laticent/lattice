@@ -6,15 +6,10 @@
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
-const core = require('../../../lib/authoring/lint-core.js');
-const { buildVocab } = require('../../../lib/authoring/lint');
-const { loadAll } = require('../../../lib/components');
+const { core, vocab, deck, findingsOf } = require('../../helpers/lint-titles.js');
 
-const { lintTextWith, fixAllDetailed } = core;
-const vocab = buildVocab(loadAll(path.join(__dirname, '../../../lib/components')));
-const deck = (...slides) => `---\ntheme: indaco\n---\n\n${slides.join('\n\n---\n\n')}\n`;
-const lint = (src) => lintTextWith(src, vocab).filter((f) => f.rule === 'title-marks');
+const { fixAllDetailed } = core;
+const lint = findingsOf('title-marks');
 
 test('a bold heading warns, says why, and fixes itself', () => {
   const src = deck('## Revenue **grew** in Q3', '## Costs __held__ flat');
