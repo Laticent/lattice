@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: in-progress
 summary: >
   What is left to make Lente code complete (#3528, followups.d/3287), measured against main at a2a8fe20 on 2026-12-21.
   Most of the design has shipped: the Doc, applyOps on slides, counts and pages, titles and the outline, approval v2,
@@ -7,7 +7,7 @@ summary: >
   splitters and the pane-page map that still cut the deck themselves, the agreement test and splitter census, four
   bench budgets, section and pane edits, the built-in author and chat lenses, and approving a lens with its style
   differences (#2053's last step). Eight PRs, two sessions, about 35 session-hours. Three PRs are new features, which
-  the 1.0 handoff (#4395) parks until after 1.0; the owner decides the order.
+  the 1.0 handoff (#4395) parked until after 1.0; the owner approved all eight now (2026-12-21, option B).
 companion:
   - ./2026-12-11-lente-deck-state-machine.md
   - ./2026-11-28-slide-spine-on-segno.md
@@ -103,6 +103,14 @@ The two sessions share `lib/core/lente-host.mjs` (PRs 3, 4, 6). The second to la
 Wall clock: about two and a half working days per session.
 
 ## 4. Questions for the owner
+
+**Answered (the owner, 2026-12-21, through the command center's question tool, event 4712769a): B, all 8 PRs now.**
+Two sessions at once, about 35 h, 11 agents, Studio route allowance +16 KB. "No new features" (#4395) is set aside for
+the Lente line only. Questions 2 and 3 stand as recommended: section and pane edits are core only, with no Studio drag
+UI; #964, #982 and #983 stay out of this line. PR 4's export-byte changes still stop for the owner's dark and light
+sign-off. Session A (this session) takes PRs 1 to 4; Session B takes PRs 5 to 8.
+
+The round as it was put:
 
 Earlier calls searched: `engineering/decisions/2026-12-11-lente-deck-state-machine.md` §16, #4395, #3528.
 
