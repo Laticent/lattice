@@ -112,6 +112,8 @@ test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 		await pressNotice(page, 'Restored “First gone deck”');
 		// Undone: the deck is staged for delete again, its files still in the vault until the window ends. The next restore
 		// reads the vault again (trash-list.ts `restoreDeck`), and that read once listed the undone deck again for good.
+		// Still inside the window: only the second deck's file is in the Trash, so the read below meets a staged deck.
+		expect((await trashPaths(page)).filter((x) => /^Decks\/.+\.md$/.test(x))).toHaveLength(1);
 		await deletedRow(page, 'Second gone deck').getByRole('button', { name: 'Restore “Second gone deck”' }).click();
 		await expectNotice(page, 'Restored “Second gone deck”');
 		await closeSheet(page);
