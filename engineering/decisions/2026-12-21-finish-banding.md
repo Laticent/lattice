@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: in-progress
 summary: >
   Why the Nimbus finish bands on a laptop in Present and not on an iPad, and what a cheap CSS fix can and cannot do.
   A faint glow that fades to nothing spans about 30 of 256 levels, so a screen path that does not dither paints flat
@@ -71,7 +71,22 @@ Faint full-bleed fades to transparent, the same risk as Nimbus:
 | Landing hero skeleton, lite Nacre | a slow mid-contrast sweep | low |
 | Image placeholders (base.media.css) | 50-85% accent glows, high contrast | low |
 
-## 6. Next
+## 6. The owner's test (2026-12-21)
+
+The ring-test page (four Nimbus glows, full screen, three versions flipped in place) on the owner's laptop: Windows 10,
+**Firefox**, 1920×1080 at 125% (device pixel ratio 1.25), 8-bit sRGB, no HDR. Owner: "3 looks best in light and
+dark mode". Version 3 is the same glow computed exactly and error-diffused into the picture's own pixels; version 1 is
+the browser's CSS gradient. So **the browser does not smooth the fade on that machine**, and a glow that arrives already
+smoothed fixes it. Screenshots could not show this: the chat delivers them as WebP, and WebP alone took a smooth
+render's step ripple from 0.06 to 0.34-0.38 levels, the same as every one of the owner's screenshots.
+
+Not yet known: whether the original rings were in Firefox or in Lattice Studio Desktop (WebView2, Chromium).
+
+Cost of painting it ourselves, measured on the test page's plain-JS painter (headless Chromium, software): 250 ms at
+1536×864 @1.25, 280 ms at 1080p, 1.4 s at 4K per full repaint. Too slow as written; a GPU (WebGL) fragment painter with
+an ordered or blue-noise dither would be a few milliseconds (estimate, not measured).
+
+## 7. Next
 
 One look on the owner's laptop, in Present, full screen, at a test page with four strips:
 
