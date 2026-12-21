@@ -11,12 +11,9 @@
 // and holds each put until the test releases it. The assertions are about ORDER (which call started while which was
 // still held), never about time.
 
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { runSw } from './sw-sandbox.test-helper';
 
-const SW_SRC = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'public', 'sw.js'), 'utf8');
 const ORIGIN = 'https://lattice.test';
 
 type Req = string | { url: string };
@@ -78,16 +75,7 @@ function loadSw(opts: { online?: boolean; seed?: string[]; status?: (url: string
 	// Entries a previous worker stored: in the cache before this worker's script runs.
 	for (const url of opts.seed ?? []) sc.storeOf('lattice-v1-assets').set(url, { ok: true, _url: url, from: 'cache' });
 	let online = opts.online !== false;
-	const handlers: Record<string, (e: unknown) => void> = {};
 	const fetched: string[] = [];
-	const selfMock = {
-		location: { origin: ORIGIN },
-		addEventListener: (type: string, fn: (e: unknown) => void) => {
-			handlers[type] = fn;
-		},
-		skipWaiting: () => {},
-		clients: { claim: () => {} },
-	};
 	const fetchMock = (req: Req) => {
 		const url = urlOf(req);
 		fetched.push(url);
@@ -97,8 +85,7 @@ function loadSw(opts: { online?: boolean; seed?: string[]; status?: (url: string
 		const res = { ok: status < 400, status, clone: () => res, _url: url, from: 'network' };
 		return Promise.resolve(res);
 	};
-	// eslint-disable-next-line no-new-func
-	new Function('self', 'caches', 'fetch', SW_SRC)(selfMock, sc.caches, fetchMock);
+	const handlers = runSw(sc.caches, fetchMock, { origin: ORIGIN });
 	/** One fetch event for a same-origin path; resolves with what respondWith settled to (or the rejection). */
 	const request = (path: string) => {
 		const req = { url: ORIGIN + path, method: 'GET', mode: 'cors', cache: 'default', headers: { has: () => false } };
