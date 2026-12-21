@@ -98,15 +98,19 @@ vi.mock('@testing-library/react', async (importOriginal) => {
 	};
 });
 
-// The Studio persists decks + settings to localStorage; without a reset between
-// tests, created/renamed decks bleed across cases and break "starts on deck 0"
-// assumptions. Clear it after every test (inert outside jsdom).
+// The Studio persists decks + settings to localStorage, and each tab's open deck to sessionStorage; without a reset
+// between tests, created/renamed decks and the last test's open deck bleed across cases and break "starts on deck 0"
+// assumptions. Each test is a fresh tab: clear both after every test (inert outside jsdom).
 afterEach(() => {
 	try {
 		localStorage.clear();
+		sessionStorage.clear();
 	} catch {
 		/* no storage in this env */
 	}
+	// The store's per-page tab state (the deck this page booted on), where a test loaded the store (studio-store.ts).
+	(globalThis as { __latticeResetTabDeck?: () => void }).__latticeResetTabDeck?.();
+	(globalThis as { __latticeResetShellWrites?: () => void }).__latticeResetShellWrites?.();
 });
 
 // EVERY FILE DRAINS ITS LAZY IMPORTS BEFORE IT ENDS. A test that opens the Studio's first-slide gate starts imports it

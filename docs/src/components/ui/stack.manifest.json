@@ -1,0 +1,111 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "stack",
+  "kind": "component",
+  "purpose": "A flex column or row spaced by gap: the one way to space a run of things without margins.",
+  "whenToUse": [
+    {
+      "title": "A column of fields or blocks",
+      "body": "A form, a list of settings rows, a card body."
+    },
+    {
+      "title": "A row",
+      "body": "A label beside its control, a row of buttons, an icon beside its text: direction=\"row\", which centers the children across."
+    },
+    {
+      "title": "A row of chips that wraps",
+      "body": "direction=\"row\" with wrap, so the chips fall onto a second line on a phone."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Margins on children",
+      "body": "Spacing by margin collapses unpredictably and loses to page resets; use the Stack's gap."
+    },
+    {
+      "title": "Equal columns",
+      "body": "Cards or tiles in columns are a grid, not a wrapping row: use Grid."
+    },
+    {
+      "title": "A page's content column",
+      "body": "The centered, capped column with a side gutter is Container."
+    }
+  ],
+  "related": [
+    {
+      "name": "card",
+      "when": "which a Stack often fills"
+    },
+    {
+      "name": "grid",
+      "when": "for equal columns; it shares the gap scale"
+    },
+    {
+      "name": "container",
+      "when": "for the page's centered content column"
+    }
+  ],
+  "exports": [
+    "Stack",
+    "StackAlign",
+    "StackDirection",
+    "StackGap",
+    "StackJustify",
+    "StackProps",
+    "gapClass"
+  ],
+  "dependencies": {
+    "npm": [
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [],
+  "themeColors": [],
+  "props": [
+    {
+      "name": "gap",
+      "type": "StackGap: \"0\" | \"0.5\" | \"1\" | \"1.5\" | \"2\" | \"2.5\" | \"3\" | \"4\" | \"6\" | \"8\"",
+      "default": "2",
+      "description": "The Tailwind gap step (2 is 0.5rem, 2.5 is 0.625rem). StackGap is exported for typing; Grid takes the same steps."
+    },
+    {
+      "name": "direction",
+      "type": "StackDirection: \"column\" | \"row\"",
+      "default": "column",
+      "description": "column stacks top to bottom; row runs side by side."
+    },
+    {
+      "name": "align",
+      "type": "StackAlign: \"start\" | \"center\" | \"end\" | \"stretch\" | \"baseline\"",
+      "default": "stretch in a column, center in a row",
+      "description": "Cross-axis alignment (align-items). baseline lines up text of different sizes in a row."
+    },
+    {
+      "name": "justify",
+      "type": "StackJustify: \"start\" | \"center\" | \"end\" | \"between\"",
+      "default": "start",
+      "description": "Main-axis distribution. between pushes the first and last child to the two ends, as a settings row does."
+    },
+    {
+      "name": "wrap",
+      "type": "boolean",
+      "default": "false",
+      "description": "Let the children wrap onto more lines."
+    },
+    {
+      "name": "as",
+      "type": "\"div\" | \"section\" | \"ul\" | \"ol\" | \"fieldset\" | \"nav\" | \"header\" | \"footer\"",
+      "default": "div",
+      "description": "The element it renders."
+    }
+  ],
+  "a11y": {
+    "role": "none, or the element passed with as",
+    "keyboard": [],
+    "notes": []
+  },
+  "states": [
+    "default"
+  ]
+}

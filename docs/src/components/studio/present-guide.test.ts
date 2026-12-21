@@ -5,6 +5,7 @@ import {
 	type Box,
 	chooseGesture,
 	cueDisplayText,
+	declareUnits,
 	findContinuedTarget,
 	findCueTarget,
 	findLabelTarget,
@@ -16,10 +17,13 @@ import {
 	focusContent,
 	focusUnit,
 	type GuideShape,
+	growToRoom,
 	guideAimFor,
 	guideCueFor,
 	guideCueIn,
+	guideCueInRoot,
 	guideStillShown,
+	guideUnitOf,
 	hasOwnBoundary,
 	headerRange,
 	isAside,
@@ -27,8 +31,13 @@ import {
 	POINTER_BOX,
 	planSlide,
 	pointerAnchor,
+	restFor,
+	roomAround,
 	salience,
+	sceneCue,
 	sentenceRange,
+	slideScale,
+	unitParts,
 	wordRangeIn,
 } from './present-guide';
 
@@ -296,6 +305,15 @@ describe('the three nameable misses (followups.d/2363-p3)', () => {
 		const chart = doc(`<h2>Growth by segment</h2><div class="chart-body"><svg></svg></div>
 			<ul><li><span class="lat-label">Enterprise growth</span><ul><li>Up 31%.</li></ul></li></ul>`);
 		expect(findLabelTarget(chart, 'Growth, measured from zero.')).toBeNull();
+		// And where the figure alone decides: no other text on the slide says "enterprise", so the
+		// painted-elsewhere rule would let the card claim the sentence. The figure guard refuses it
+		// (followups.d/4303-p3-guide-ranking-mutant-survivors.md: this mutant survived until now).
+		for (const figure of ['<div class="chart-body"><svg></svg></div>', '<img src="growth.png" alt="">']) {
+			const only = doc(`${figure}<ul><li><span class="lat-label">Enterprise growth</span><ul><li>Up 31%.</li></ul></li></ul>`);
+			expect(findLabelTarget(only, 'Enterprise, from zero.'), figure).toBeNull();
+			// The same slide with no figure: the card is named, so the null above is the guard's.
+			expect(findLabelTarget(doc('<ul><li><span class="lat-label">Enterprise growth</span><ul><li>Up 31%.</li></ul></li></ul>'), 'Enterprise, from zero.')?.tagName).toBe('LI');
+		}
 		// The word is on the slide outside the card, in a plain div or a mark's declared label.
 		const eyebrow = doc('<div class="eyebrow">Pricing review</div><ul><li><span class="lat-label">Raise pricing</span><ul><li>Ten percent.</li></ul></li></ul>');
 		expect(findLabelTarget(eyebrow, 'Pricing moves first.')).toBeNull();
@@ -992,6 +1010,16 @@ describe('pointerAnchor — the fallback placement', () => {
 		expect(pointerCovers(atPoint(x, y), leftNeighbor), 'covers the block in the margin it stepped into').toBe(false);
 	});
 
+	it('lays its resting ladder out in slide px: a slide at twice the size gets exactly twice the answer', () => {
+		const box = { left: 300, top: 200, width: 200, height: 30 };
+		const frame = { left: 0, top: 0, width: 1280, height: 720 };
+		const twice = (b: Box) => ({ left: b.left * 2, top: b.top * 2, width: b.width * 2, height: b.height * 2 });
+		const at1 = pointerAnchor(box, frame, [box], POINTER_BOX / 2, 1);
+		const at2 = pointerAnchor(twice(box), twice(frame), [twice(box)], POINTER_BOX, 2);
+		expect(at2.x).toBeCloseTo(at1.x * 2, 6);
+		expect(at2.y).toBeCloseTo(at1.y * 2, 6);
+	});
+
 	it('scales its clearance with the frame — a preview at half size halves the pointer in slide units', () => {
 		// The cursor's 28px is PARENT pixels and does not shrink with a scaled preview, so in the
 		// slide's own coordinates it covers TWICE as much at S=0.5. Getting this backwards would
@@ -1136,12 +1164,13 @@ describe('guideCueFor, with line boxes', () => {
 		expect(guideCueFor(() => wide, 'Growth held.')?.kind).toBe('tap');
 	});
 
-	it('converts the cursor’s footprint into the SLIDE’s units, not the parent’s', () => {
-		// The cursor's 28px lives in the parent document and does NOT shrink with the preview, so
-		// inside a slide shown at half size it covers twice as much. Getting this backwards clears
-		// the text on an unscaled Playground and covers it in the scaled Studio — which is why the
-		// conversion has a name in `POINTER_BOX`'s comment. Same slide, same neighbor, two scales:
-		// at 1:1 the hand fits in the gap and the stroke's own ending stands; at 1:2 it does not.
+	it('scales the hand with the slide, so the same slide makes the same decision at any size', () => {
+		// The hand is drawn at `POINTER_BOX * handScale(unit)` screen px: proportional to the slide
+		// (the owner, 2026-12-18: "size of the slide and the resolution of the screen should not
+		// matter"), held at `HAND_MIN` so it stays legible. So in SLIDE units its footprint is the
+		// same at 1:1 and at 3:4, and the stroke's own ending stands at both. Below the floor (a
+		// thumbnail, 1:4) the hand is larger than proportional and no longer fits the gap.
+		// Before 2026-12-18 the hand was a fixed 28 screen px, so the decision flipped at 1:2.
 		const html = '<p>Growth held.</p><p>Neighbor.</p>';
 		const withGap = (shownAt: number) => {
 			const d = doc(html);
@@ -1158,7 +1187,9 @@ describe('guideCueFor, with line boxes', () => {
 			} as unknown as HTMLIFrameElement;
 		};
 		expect(guideCueFor(() => withGap(1280), 'Growth held.')?.rest, 'at 1:1 the hand fits the gap').toBeNull();
-		expect(guideCueFor(() => withGap(640), 'Growth held.')?.rest, 'at 1:2 the footprint is twice as wide in slide units and no longer fits').not.toBeNull();
+		expect(guideCueFor(() => withGap(960), 'Growth held.')?.rest, 'at 3:4 the hand shrank with the slide and still fits').toBeNull();
+		expect(guideCueFor(() => withGap(960), 'Growth held.')?.unit, 'the cue carries the slide’s unit').toBe(0.75);
+		expect(guideCueFor(() => withGap(320), 'Growth held.')?.rest, 'at 1:4 the floor holds the hand at 0.6 and it no longer fits').not.toBeNull();
 	});
 
 	it('treats a resting place off the slide card as occupied', () => {
@@ -1585,8 +1616,45 @@ describe('markerBox — deriving a bullet nobody can measure', () => {
 		const { el, line } = li({ box: { left: 529, top: 111, width: 294, height: 70 }, line: { left: 529, top: 113, width: 258, height: 27 } });
 		const m = markerBox(el, line) as Box;
 		expect(m).not.toBeNull();
-		expect(m.left + m.width).toBeCloseTo(529, 6); // flush against the item's leading edge
-		expect(m.width).toBeCloseTo(21.4 * 0.42, 3); // the GLYPH, not the 24px gutter it sits in
+		// WHERE THE ENGINE DRAWS IT, not flush against the item: centered 0.78 em left of the item's
+		// edge (the owner's "fix the dot", 2026-12-18: the flush rule put the ring 12 px right of it).
+		expect(m.left + m.width / 2).toBeCloseTo(529 - 21.4 * 0.78, 6);
+		expect(m.width).toBeCloseTo(21.4 * 0.36, 3); // the DOT, not the 24px gutter it sits in
+	});
+
+	it('measures an INSIDE disc as its glyph, not the room before the words', () => {
+		// `inside` draws the marker in the item's own first line; the words start 30px in. The dot is
+		// 0.42 em of that, never the 30px, and never a number's width.
+		const { el, line } = li({ box: { left: 500, top: 111, width: 294, height: 70 }, line: { left: 530, top: 113, width: 258, height: 27 }, style: { listStylePosition: 'inside' } });
+		const m = markerBox(el, line) as Box;
+		expect(m.left).toBeCloseTo(500, 6);
+		expect(m.width).toBeCloseTo(21.4 * 0.42, 3);
+	});
+
+	it('keeps the measured center for the engine\'s own dot only, not a theme\'s marker text', () => {
+		// `.sketch` paints `::marker { content: "– " }` on a disc list (base.sketch.css): the en dash is
+		// not the engine's dot, and 0.78 em left of the item misses it by 9 px (checker, #4324).
+		const { el, line } = li({ box: { left: 529, top: 111, width: 294, height: 70 }, line: { left: 529, top: 113, width: 258, height: 27 } });
+		const view = window as unknown as { getComputedStyle: (e: Element, p?: string | null) => CSSStyleDeclaration };
+		const base = view.getComputedStyle;
+		view.getComputedStyle = (t: Element, pseudo?: string | null) => (pseudo === '::marker' ? ({ fontSize: '21.4px', content: '"– "' } as unknown as CSSStyleDeclaration) : base(t, pseudo));
+		const m = markerBox(el, line) as Box;
+		view.getComputedStyle = base;
+		expect(m.left + m.width).toBeCloseTo(529, 6); // the glyph rule, as before this change
+		const d = markerBox(el, line) as Box;
+		expect(d.left + d.width / 2).toBeCloseTo(529 - 21.4 * 0.78, 6);
+	});
+
+	it('finds no dot on a list that blanks its marker', () => {
+		// The legal layouts set `::marker { content: '' }` on a disc list: nothing is drawn there.
+		const { el, line } = li({ box: { left: 529, top: 111, width: 294, height: 70 }, line: { left: 529, top: 113, width: 258, height: 27 } });
+		const view = window as unknown as { getComputedStyle: (e: Element, p?: string | null) => CSSStyleDeclaration };
+		const base = view.getComputedStyle;
+		for (const content of ['""', 'none']) {
+			view.getComputedStyle = (t: Element, pseudo?: string | null) => (pseudo === '::marker' ? ({ fontSize: '21.4px', content } as unknown as CSSStyleDeclaration) : base(t, pseudo));
+			expect(markerBox(el, line), content).toBeNull();
+		}
+		view.getComputedStyle = base;
 	});
 
 	it('measures the glyph, not the gutter — the difference decides ring vs tap', () => {
@@ -1621,6 +1689,28 @@ describe('markerBox — deriving a bullet nobody can measure', () => {
 		const m = markerBox(el, line) as Box;
 		expect(m.left).toBeCloseTo(64, 6);
 		expect(m.width).toBeCloseTo(74.6, 3);
+	});
+
+	it('reads computed style in the SLIDE’s scale: a slide painted at half size has a half-size marker', () => {
+		// Boxes are PAINTED px (after the player's fit transform); computed style is LAYOUT px. Mixing
+		// them only agrees at scale 1: at half size the index measured 74.6px against a 49px row, so
+		// the gap test failed, the marker was lost and the gesture changed (owner, 2026-12-18).
+		const { el, line } = li({
+			box: { left: 32, top: 1889, width: 576, height: 49 },
+			line: { left: 288.5, top: 1895, width: 91, height: 17 },
+			style: { listStyleType: 'none', listStylePosition: 'outside', listStyleImage: 'none', fontSize: '22px' },
+			before: { content: 'counter(x)', display: 'flex', width: '74.6px', height: '97.5px' },
+		});
+		const section = document.createElement('section');
+		el.closest('div')?.replaceWith(section);
+		section.appendChild(el.closest('ul') as Element);
+		Object.defineProperty(section, 'offsetWidth', { value: 1280 });
+		section.getBoundingClientRect = () => ({ x: 0, y: 0, left: 0, top: 0, width: 640, height: 360, right: 640, bottom: 360, toJSON: () => ({}) }) as DOMRect;
+		expect(slideScale(el)).toBe(0.5);
+		const m = markerBox(el, line) as Box;
+		expect(m, 'the marker is found at half size').not.toBeNull();
+		expect(m.width).toBeCloseTo(74.6 / 2, 3);
+		expect(m.height).toBeCloseTo(48.75, 2);
 	});
 
 	it('refuses when there is no marker at all', () => {
@@ -1835,15 +1925,25 @@ describe('guideCueIn — the whole decision, on an item with a real marker', () 
 		const d = guideCueIn(host, 'Renewal risk clustered at the segment ceiling.', { left: 0, top: 0, width: 1280, height: 720 }, 14, 19);
 		expect(d?.role).toBe('marker');
 		expect(d?.kind).toBe('tap');
-		// The bullet: one glyph-width, flush against the item's leading edge, in the list's gutter.
-		expect(d?.box.width).toBeCloseTo(20 * 0.42, 3);
-		expect((d as NonNullable<typeof d>).box.left + (d as NonNullable<typeof d>).box.width).toBeCloseTo(100, 6);
+		// The bullet: one dot-width, centered where the engine draws it, in the list's gutter.
+		expect(d?.box.width).toBeCloseTo(20 * 0.36, 3);
+		expect((d as NonNullable<typeof d>).box.left + (d as NonNullable<typeof d>).box.width / 2).toBeCloseTo(100 - 20 * 0.78, 6);
 		// THE ENDING IS ON THE FAR SIDE. Every library ending is derived from a stroke over text,
 		// and a bullet's text is to its RIGHT — so `tap`'s own down-and-right ending lands on the
 		// words. `fellBack` is the sharp half of this oracle: the search is not merely unused, the
 		// geometric answer was never occupied in the first place.
 		expect(d?.rest?.x).toBeLessThan((d as NonNullable<typeof d>).box.left);
 		expect(d?.fellBack, 'the marker rest was occupied, so the search had to be asked').toBe(false);
+	});
+
+	it('ripples on the bullet: a marker tap hands the stage no room, so it draws no pill', () => {
+		// Checker, #4303: with room a tap draws a pill around its target, and the bullet's dot is a
+		// handle, not a label. A ring on a text target still gets its room (the control).
+		const host = slide();
+		const cue = guideCueInRoot(host, null, 'Renewal risk clustered at the segment ceiling.');
+		expect(cue?.kind).toBe('tap');
+		expect(cue?.room).toBeUndefined();
+		host.remove();
 	});
 });
 
@@ -1918,6 +2018,17 @@ describe('findMarkTarget — a cue whose words are not on the slide at all', () 
 		const d = doc(FUNNEL);
 		const el = findCueTarget(d, 'Visitors: twelve thousand.');
 		expect(el?.getAttribute('data-label')).toBe('Visitors');
+	});
+
+	it('lets the longer label win over a shorter one that corroborates, when both lead', () => {
+		// "Revenue" (value 40) corroborates "forty"; "Revenue growth" declares no value. Both lead the
+		// sentence. The longer label is more of the sentence, so it wins, and corroboration only breaks
+		// a tie (followups.d/4303-p3-guide-ranking-mutant-survivors.md: this mutant survived until now).
+		const d = doc(`<svg><g>
+			<rect data-mark="0" data-label="Revenue" data-value="40"></rect>
+			<rect data-mark="1" data-label="Revenue growth"></rect>
+		</g></svg>`);
+		expect(findMarkTarget(d, 'Revenue growth reached forty.')?.getAttribute('data-mark')).toBe('1');
 	});
 
 	it('tells the bands apart — each cue lands on its own', () => {
@@ -2393,5 +2504,268 @@ describe('the chart tiers — the limits an independent checker asked for', () =
 	it('does not guess between two charts — the whole-figure tier needs exactly one', () => {
 		const d = doc(`<div class="chart-body"><svg></svg></div><div class="chart-body"><svg></svg></div>`);
 		expect(findCueTarget(d, "Each bar's length is its value, measured from zero.")).toBeNull();
+	});
+});
+
+describe('roomAround — a ring or box stops short of the next word', () => {
+	// The owner, 2026-12-18: the box on a kpi hero cut through the label under it.
+	const box = { left: 100, top: 100, width: 200, height: 50 };
+	it('measures each side to the nearest word that is not the target\'s own', () => {
+		const label = { left: 110, top: 158, width: 60, height: 20 }; // 8px below
+		const side = { left: 330, top: 110, width: 80, height: 20 }; // 30px right
+		const own = { left: 120, top: 110, width: 150, height: 30 }; // inside the box: the target's words
+		expect(roomAround(box, [label, side, own], 20)).toEqual({ top: Infinity, right: 30, bottom: 8, left: Infinity });
+	});
+	it('counts a word only diagonally near, within reach, and ignores one beyond it', () => {
+		const corner = { left: 305, top: 160, width: 40, height: 20 }; // past the right edge AND below
+		expect(roomAround(box, [corner], 20)).toMatchObject({ bottom: 10, right: 5 });
+		expect(roomAround(box, [corner], 2)).toEqual({ top: Infinity, right: Infinity, bottom: Infinity, left: Infinity });
+	});
+});
+
+describe('growToRoom — a ring names the block, not half a word', () => {
+	// The owner, 2026-12-18: "make the box enclose the whole stat block, label included".
+	const card = document.createElement('li');
+	const num = document.createElement('span');
+	const label = document.createElement('span');
+	card.append(num, label);
+	const other = document.createElement('p');
+	const box = { left: 100, top: 100, width: 200, height: 60 };
+	it('takes in a word of the same item that is too close to stand off from, then the next', () => {
+		const labelBox = { left: 120, top: 162, width: 120, height: 24 }; // 2px under the number
+		const subBox = { left: 140, top: 189, width: 80, height: 14 }; // 3px under the label
+		const grown = growToRoom(box, [labelBox, subBox], [label, label], card, 6, 40);
+		expect(grown).toEqual({ left: 100, top: 100, width: 200, height: 103 });
+	});
+	it('never takes in another item\'s words, and leaves a word with room alone', () => {
+		expect(growToRoom(box, [{ left: 120, top: 162, width: 120, height: 24 }], [other], card, 6, 40)).toEqual(box);
+		expect(growToRoom(box, [{ left: 120, top: 180, width: 120, height: 24 }], [label], card, 6, 40)).toEqual(box);
+		expect(growToRoom(box, [{ left: 120, top: 162, width: 120, height: 24 }], [label], null, 6, 40)).toEqual(box);
+	});
+	it('takes in a kpi label that is a nested list item: the stat block is one block', () => {
+		// The kpi layout's real markup: the label and the plan line are `<li>`s nested in the
+		// number's. Checker, #4303: a rule that kept nested items out cut the label off the box.
+		const label = document.createElement('li');
+		const labelText = document.createElement('span');
+		label.append(labelText);
+		const nested = document.createElement('ul');
+		nested.append(label);
+		card.append(nested);
+		const labelBox = { left: 120, top: 162, width: 120, height: 24 }; // 2px under the number
+		expect(growToRoom(box, [labelBox], [labelText], card, 6, 40)).toEqual({ left: 100, top: 100, width: 200, height: 86 });
+		nested.remove();
+	});
+});
+
+describe('guideCueIn — a declared handle never grows to its card', () => {
+	// #4303's `growToRoom` took a team-profile name's role and note into its mark, because they sit in
+	// the same `<li class="person">` closer than the stand-off. The pill then wrapped the whole card,
+	// which is the defect the declared handle exists to stop (present-guide-handles.spec.ts). A layout
+	// stub keyed on text and class: the role sits 6px under the name, well inside the growth reach.
+	const BOX: Record<string, { left: number; top: number; width: number; height: number }> = {
+		'Ada Okafor': { left: 560, top: 300, width: 90, height: 24 },
+		'Executive Sponsor': { left: 540, top: 330, width: 130, height: 16 },
+		'Clears blockers above the program.': { left: 500, top: 352, width: 210, height: 20 },
+	};
+	const ELS: Record<string, { left: number; top: number; width: number; height: number }> = {
+		section: { left: 0, top: 0, width: 1280, height: 720 },
+		person: { left: 460, top: 230, width: 290, height: 150 },
+		'person-text': { left: 500, top: 300, width: 210, height: 72 },
+		'person-name': BOX['Ada Okafor'],
+		'person-role': BOX['Executive Sponsor'],
+		'person-note': BOX['Clears blockers above the program.'],
+	};
+	const rect = (b: { left: number; top: number; width: number; height: number }) =>
+		({ x: b.left, y: b.top, left: b.left, top: b.top, width: b.width, height: b.height, right: b.left + b.width, bottom: b.top + b.height, toJSON: () => ({}) }) as DOMRect;
+	let original: typeof Range.prototype.getClientRects;
+	beforeEach(() => {
+		original = Range.prototype.getClientRects;
+		Range.prototype.getClientRects = function () {
+			const b = BOX[this.toString().trim()];
+			return (b ? [rect(b)] : []) as unknown as DOMRectList;
+		};
+	});
+	afterEach(() => {
+		Range.prototype.getClientRects = original;
+	});
+
+	it('keeps the mark on the name, not across the role and note beside it', () => {
+		const d = new DOMParser().parseFromString(
+			'<html><body><section class="lattice team-profile"><ul class="team-roster"><li class="person"><span class="person-text"><span class="person-name">Ada Okafor</span><span class="person-role">Executive Sponsor</span><span class="person-note">Clears blockers above the program.</span></span></li></ul></section></body></html>',
+			'text/html',
+		);
+		for (const el of d.querySelectorAll('section, li, span')) {
+			const b = ELS[el.tagName === 'SECTION' ? 'section' : el.className];
+			if (b) (el as HTMLElement).getBoundingClientRect = () => rect(b);
+		}
+		const cue = guideCueIn(d.querySelector('section') as Element, 'Ada Okafor. Executive Sponsor. Clears blockers above the program.', { left: 0, top: 0, width: 1280, height: 720 }, 14);
+		expect(cue?.role).toBe('part');
+		expect(cue?.box).toEqual(BOX['Ada Okafor']);
+		expect(cue?.grow).toEqual({ top: 0, right: 0, bottom: 0, left: 0 });
+		// The room still clamps the mark short of the role under the name.
+		expect(cue?.room.bottom).toBe(6);
+	});
+});
+
+describe('restFor — a marker is a handle and never grows', () => {
+	// Checker, #4303: a tap on a bullet's dot grew over the dot's own line, from 31x31 to 334x42.
+	const rect = (b: { left: number; top: number; width: number; height: number }) =>
+		({ x: b.left, y: b.top, left: b.left, top: b.top, width: b.width, height: b.height, right: b.left + b.width, bottom: b.top + b.height, toJSON: () => ({}) }) as DOMRect;
+	it('keeps a marker tap on the dot, and grows the same box when it is not a marker', () => {
+		const root = document.createElement('div');
+		const li = document.createElement('li');
+		const words = document.createElement('span');
+		words.textContent = 'Churn fell in the mid-market';
+		li.append(words);
+		root.append(li);
+		document.body.append(root);
+		words.getBoundingClientRect = () => rect({ left: 25, top: 100, width: 260, height: 24 });
+		const dot = { left: 10, top: 107, width: 9, height: 9 }; // 6px left of its words
+		const frame = { left: 0, top: 0, width: 1280, height: 720 };
+		const none = { top: 0, right: 0, bottom: 0, left: 0 };
+		try {
+			expect(restFor(root, 'tap', dot, null, frame, 14, 6, dot, 1, li).grow).toEqual(none);
+			expect(restFor(root, 'tap', dot, null, frame, 14, 6, null, 1, li).grow).not.toEqual(none);
+		} finally {
+			root.remove();
+		}
+	});
+});
+
+describe('declared units — a kpi stat, an agenda stop and a divider eyebrow are named by their manifests', () => {
+	// engineering/decisions/2026-12-18-guide-addressing.md §3: the component says what one unit is,
+	// and the Guide reads it. These fail if the catalog row, the stamp or the lookup goes.
+	const kpi = () => {
+		const section = document.createElement('section');
+		section.className = 'kpi';
+		section.innerHTML =
+			'<div class="cell-stage"><ol><li><span class="lat-label">0.23%</span><ul><li>Stroke width</li><li>At every size</li></ul></li>' +
+			'<li><span class="lat-label">8</span><ul><li>words per tile</li></ul></li></ol></div>';
+		document.body.append(section);
+		return section;
+	};
+	it('stamps each stat and its value, label and note, once', () => {
+		const section = kpi();
+		try {
+			declareUnits(section);
+			declareUnits(section);
+			const units = section.querySelectorAll('[data-guide-unit="stat"]');
+			expect(units.length).toBe(2);
+			expect([...units[0].querySelectorAll('[data-guide-part]')].map((p) => `${p.getAttribute('data-guide-part')}:${p.textContent}`)).toEqual(['value:0.23%', 'label:Stroke width', 'note:At every size']);
+		} finally {
+			section.remove();
+		}
+	});
+	it('resolves a word deep in the stat to the stat, and a word on an undeclared slide to nothing', () => {
+		const section = kpi();
+		const other = document.createElement('section');
+		other.className = 'bullets';
+		other.innerHTML = '<ul><li>Churn fell</li></ul>';
+		document.body.append(other);
+		try {
+			const label = section.querySelector('ul > li') as Element;
+			const stat = guideUnitOf(label);
+			expect(stat?.getAttribute('data-guide-unit')).toBe('stat');
+			expect(stat?.querySelector('.lat-label')?.textContent).toBe('0.23%');
+			expect(unitParts(stat as Element).length).toBe(3);
+			expect(guideUnitOf(other.querySelector('li'))).toBeNull();
+		} finally {
+			section.remove();
+			other.remove();
+		}
+	});
+	it('gives a unit only its own parts, never a nested unit\'s', () => {
+		const outer = document.createElement('div');
+		outer.innerHTML = '<div data-guide-unit="card"><span data-guide-part="label">A</span><div data-guide-unit="stat"><span data-guide-part="value">1</span></div></div>';
+		const unit = outer.firstElementChild as Element;
+		expect(unitParts(unit).map((p) => p.textContent)).toEqual(['A']);
+	});
+
+	it('names an agenda stop and a divider eyebrow', () => {
+		const agenda = document.createElement('section');
+		agenda.className = 'agenda';
+		agenda.innerHTML = '<div class="cell-stage"><ol><li><span class="agenda-title">Results</span><code class="agenda-page">p.2</code></li></ol></div>';
+		const divider = document.createElement('section');
+		divider.className = 'divider';
+		divider.innerHTML = '<p><code>Part 01</code></p><h2>The numbers</h2>';
+		document.body.append(agenda, divider);
+		try {
+			const stop = guideUnitOf(agenda.querySelector('.agenda-title'));
+			expect(stop?.getAttribute('data-guide-unit')).toBe('item');
+			expect(unitParts(stop as Element).map((p) => p.getAttribute('data-guide-part'))).toEqual(['title', 'page']);
+			const eyebrow = guideUnitOf(divider.querySelector('code'));
+			expect(eyebrow?.getAttribute('data-guide-unit')).toBe('eyebrow');
+			expect(guideUnitOf(divider.querySelector('h2'))).toBeNull();
+		} finally {
+			agenda.remove();
+			divider.remove();
+		}
+	});
+});
+
+describe('restFor — a ring on a declared unit encloses the unit, with no distance threshold', () => {
+	const rect = (b: { left: number; top: number; width: number; height: number }) =>
+		({ x: b.left, y: b.top, left: b.left, top: b.top, width: b.width, height: b.height, right: b.left + b.width, bottom: b.top + b.height, toJSON: () => ({}) }) as DOMRect;
+	const frame = { left: 0, top: 0, width: 1280, height: 720 };
+	const none = { top: 0, right: 0, bottom: 0, left: 0 };
+	const stat = () => {
+		const section = document.createElement('section');
+		section.className = 'kpi';
+		section.innerHTML = '<div class="cell-stage"><ol><li><span class="lat-label">0.23%</span><ul><li>Stroke width</li><li>At every size</li></ul></li></ol></div>';
+		document.body.append(section);
+		const [value, label, note] = [section.querySelector('.lat-label'), ...section.querySelectorAll('ul > li')] as Element[];
+		// The label sits 40px under the number: far past the 14px a distance rule takes in.
+		value.getBoundingClientRect = () => rect({ left: 100, top: 100, width: 200, height: 60 });
+		label.getBoundingClientRect = () => rect({ left: 100, top: 200, width: 150, height: 24 });
+		note.getBoundingClientRect = () => rect({ left: 100, top: 228, width: 120, height: 20 });
+		return { section, value, unit: guideUnitOf(value) };
+	};
+	it('takes in the label and the plan line, however far, for a ring, a box and a pill', () => {
+		const { section, value, unit } = stat();
+		try {
+			const box = { left: 100, top: 100, width: 200, height: 60 };
+			for (const kind of ['circle', 'bracket', 'tap'] as const) {
+				expect(restFor(section, kind, box, null, frame, 14, 6, null, 1, value, unit).grow).toEqual({ top: 0, right: 0, bottom: 88, left: 0 });
+				// The same box with no declaration is the fallback: nothing within 14px, so no growth.
+				expect(restFor(section, kind, box, null, frame, 14, 6, null, 1, value, null).grow).toEqual(none);
+			}
+		} finally {
+			section.remove();
+		}
+	});
+	it('never grows a stroke that encloses nothing, nor a marker', () => {
+		const { section, value, unit } = stat();
+		try {
+			const box = { left: 100, top: 100, width: 200, height: 60 };
+			expect(restFor(section, 'underline', box, null, frame, 14, 6, null, 1, value, unit).grow).toEqual(none);
+			const dot = { left: 80, top: 120, width: 9, height: 9 };
+			expect(restFor(section, 'tap', dot, null, frame, 14, 6, dot, 1, value, unit).grow).toEqual(none);
+		} finally {
+			section.remove();
+		}
+	});
+});
+
+describe('sceneCue — a scene ring covers the words it paints, not only its element box', () => {
+	// The kpi's number paints past its own span (a large figure in a tight box): the ring must take in
+	// the painted line, or its edge cuts the glyphs (`paintedBox`).
+	it('widens the target to the painted line', () => {
+		const original = Range.prototype.getClientRects;
+		const root = document.createElement('section');
+		const el = document.createElement('span');
+		el.textContent = '0.23%';
+		root.append(el);
+		document.body.append(root);
+		el.getBoundingClientRect = () => ({ x: 100, y: 100, left: 100, top: 100, width: 120, height: 40, right: 220, bottom: 140, toJSON: () => ({}) }) as DOMRect;
+		Range.prototype.getClientRects = function () {
+			return (this.toString() === '0.23%' ? [{ x: 96, y: 98, left: 96, top: 98, width: 180, height: 44, right: 276, bottom: 142, toJSON: () => ({}) }] : []) as unknown as DOMRectList;
+		};
+		try {
+			const b = sceneCue(null, root, [el], 'circle', 'quiet')?.target.getBoundingClientRect();
+			expect(b && [b.left, b.top, b.right, b.bottom]).toEqual([96, 98, 276, 142]);
+		} finally {
+			Range.prototype.getClientRects = original;
+			root.remove();
+		}
 	});
 });

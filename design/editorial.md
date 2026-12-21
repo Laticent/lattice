@@ -66,6 +66,22 @@ unless it already holds a recorded title.
 A slide's title is its own heading, above its panes: a pane's `###` is that pane's heading, never the
 slide's title (`lib/core/slide-title.mjs`).
 
+**A title has plain words and styled words.** Lattice reads every title and heading two ways
+([decision](../engineering/decisions/2026-12-20-title-text-and-runs.md)):
+
+- **Its text** is the plain words. A lens, search, the PDF's bookmarks, the browser tab and a screen
+  reader all use it, so `## Revenue grew; *costs* grew faster` is named "Revenue grew; costs grew faster".
+- **Its styled words** keep the marks for the Studio's own lists of titles: the slide rail, Present's
+  section rail, the motion sheet and the change card. These marks carry over: *italic* (`*x*`),
+  ~~strikethrough~~ (`~~x~~`), `code` (`` `x` ``), and underline, superscript, subscript and highlight,
+  which Markdown has no syntax for, so they are written as HTML: `<u>`, `<sup>`, `<sub>`, `<mark>`.
+- **Bold drops.** A title is already bold, so `**x**` changes nothing there; its words stay. Any other
+  HTML tag drops too, and its words stay.
+
+Use italic to stress the one word the claim turns on, `code` for a name the reader would type, and a
+subscript or superscript for a formula (H<sub>2</sub>O). Don't strike through a title to show a change:
+say what changed.
+
 ## Titles are complete sentences
 
 Every title (`## ...`) is a complete declarative sentence. Not a noun phrase,

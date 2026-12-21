@@ -3,6 +3,7 @@ import { Dialog as SheetPrimitive } from "radix-ui"
 import * as React from "react"
 import { type Caret, caretWithin, focusLauncher, raisesTouchKeyboard, returnFocus, tappedLauncher } from "@/components/ui/focus-return"
 import { usePersistentIds } from "@/components/ui/persistent-surface"
+import { useSwipeDismiss } from "@/components/ui/swipe-dismiss-hook"
 import { cn } from "@/lib/utils"
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
@@ -35,9 +36,10 @@ function SheetOverlay({
     <SheetPrimitive.Overlay
       data-slot="sheet-overlay"
       className={cn(
-        // Leaves AFTER the sheet (300 ms), for the reason `DialogOverlay` gives (ui/dialog.tsx): an overlay that
-        // finished first was mounted again after a sheet still sliding out, on top of it.
-        "fixed inset-0 z-50 bg-black/50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-[400ms] data-[state=open]:animate-in data-[state=open]:fade-in-0",
+        // `lx-scrim` (tailwind.css): fades on a transition and leaves AFTER the sheet (400 ms over 300), for the reason
+        // `DialogOverlay` gives (ui/dialog.tsx): an overlay that finished first was mounted again after a sheet still
+        // sliding out, on top of it.
+        "lx-scrim fixed inset-0 z-50 bg-black/50",
         className
       )}
       {...props}
@@ -45,18 +47,27 @@ function SheetOverlay({
   )
 }
 
-/** The box a sheet draws on each side — shared with `PanelSheet`'s persistent variant. */
+/** The box a sheet draws on each side — shared with `PanelSheet`'s persistent variant.
+ *  `lx-sheet` transitions only `translate` and `opacity` (engineering/motion.md §4 rule 7). A transition over
+ *  `transition-property`'s initial value, `all`, animated every layout change on an open sheet for 500 ms: a phone
+ *  sheet's lift onto the keyboard (`bottom`, `height`), and the room a sheet makes under a toast (`padding-bottom`,
+ *  ui/panel.tsx TOAST_ROOM), which left Share's Download button under the toast for the first
+ *  frames (share-export-step-bound.spec.ts). Those land at once.
+ *  Each side also makes room under a bottom toast (`--toast-reach`, ui/toast-reach.ts; ui/panel.tsx TOAST_ROOM): a
+ *  right-hand sheet stands under the bottom-right toast at every width, and on a phone (600 px or less, Sonner's phone
+ *  layout) the toast spans the width, so a left-hand sheet does too. A bottom sheet's room is the phone panel's own
+ *  (ui/panel.tsx `TOAST_ROOM_MOBILE`, with the keyboard). */
 export function sheetBox(side: "top" | "right" | "bottom" | "left") {
   return cn(
-    "fixed z-50 flex flex-col gap-4 bg-background shadow-lg transition ease-in-out data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:animate-in data-[state=open]:duration-500",
-    side === "right" &&
-      "inset-y-0 right-0 h-full w-3/4 border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm",
-    side === "left" &&
-      "inset-y-0 left-0 h-full w-3/4 border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-sm",
-    side === "top" &&
-      "inset-x-0 top-0 h-auto border-b data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
-    side === "bottom" &&
-      "inset-x-0 bottom-0 h-auto border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom"
+    // `lx-sheet` + `lx-sheet-<side>` (tailwind.css): a transition, not keyframes, so a sheet reversed mid-slide turns
+    // around from where it is (engineering/motion.md rule 8); it enters from @starting-style, holds through its exit for
+    // Radix, fades instead of sliding with reduced motion, and stops while a finger drags it (ui/swipe-dismiss.ts).
+    "lx-sheet fixed z-50 flex flex-col gap-4 bg-background shadow-lg",
+    `lx-sheet-${side}`,
+    side === "right" && "inset-y-0 right-0 h-full w-3/4 border-l pb-[var(--toast-reach)] sm:max-w-sm",
+    side === "left" && "inset-y-0 left-0 h-full w-3/4 border-r max-[600px]:pb-[var(--toast-reach)] sm:max-w-sm",
+    side === "top" && "inset-x-0 top-0 h-auto border-b",
+    side === "bottom" && "inset-x-0 bottom-0 h-auto border-t"
   )
 }
 
@@ -237,6 +248,9 @@ function SheetContent({
       watch.disconnect()
     }
   }, [contentNode])
+  // A phone bottom sheet closes on a swipe down from its header (engineering/motion.md rule 10), through the same
+  // hidden Close a scrim tap uses, so Radix decides the close and focus returns as for any other close.
+  useSwipeDismiss(contentNode, side === "bottom", () => closeRef.current?.click())
   // KNOWN LIMITS of the scrim path, found in review (#3418); no caller in the tree meets any today:
   //  - The close below is a real click on the hidden Close, and React bubbles it through this sheet's
   //    React parents. A parent `onClick` around a <Sheet> hears it, and in a real browser it can also

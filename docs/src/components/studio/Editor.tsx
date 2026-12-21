@@ -15,9 +15,10 @@ import { cmFindExtension, cmFindTarget } from '@/lib/find-replace';
 import type { FindTarget } from '@/lib/find-types';
 import { guardFireOnce, onceDiagnostics } from '@/lib/fire-once.js';
 import type { Focus, FocusHub } from '@/lib/fuoco/hub';
-import { partAt, unitAt } from '@/lib/fuoco/outline';
+import { type Outline, partAt, unitAt } from '@/lib/fuoco/outline';
 import { notify } from '@/lib/notify';
 import { followDeckAdmission } from '@/lib/plugin-admission';
+import { followReader, type ReadingLayout } from '@/lib/reading-follow';
 import type { SparkFitReport } from '@/lib/spark-fit';
 import { completionKeys, completionLoading as completionLoadingFacet, hasPendingAsk } from '@/playground/completion-keys.js';
 import { lintCoreNow, loadLintCore, studioVocabSets, type VocabSets } from './deck-lint';
@@ -399,6 +400,26 @@ function frameSlide(v: EditorView, from: number, caret: number) {
 	const room = Math.max(0, visibleBottom(v) - v.scrollDOM.getBoundingClientRect().top);
 	const span = v.lineBlockAt(caret).bottom - v.lineBlockAt(from).top;
 	return span + 16 <= room ? EditorView.scrollIntoView(from, { y: 'start', yMargin: 8 }) : EditorView.scrollIntoView(caret, { y: 'center' });
+}
+
+/**
+ * Where each rendered slide (each PART of the outline, in flat order) starts in the scroller's coordinates, for the slide
+ * at the reading line (lib/reading-follow.ts). A part's region runs from its unit's start (the slide break) for the first
+ * part, or from its heading for a later one, to the next part's start. CodeMirror knows every line's height, measured or
+ * estimated, so this reads no DOM per slide.
+ */
+function readingLayout(v: EditorView, ol: Outline, rev: number | undefined): ReadingLayout | null {
+	if (!v.dom.isConnected) return null;
+	const len = v.state.doc.length;
+	const docTop = v.documentTop - v.scrollDOM.getBoundingClientRect().top + v.scrollDOM.scrollTop;
+	const tops: number[] = [];
+	for (const unit of ol.units) {
+		for (let k = 0; k < unit.parts.length; k++) {
+			const at = Math.min(len, k === 0 ? unit.from : unit.from + unit.parts[k]);
+			tops.push(docTop + v.lineBlockAt(at).top);
+		}
+	}
+	return { tops, level: 'part', rev };
 }
 
 export type EditorHandle = {
@@ -988,6 +1009,26 @@ export const Editor = React.forwardRef<EditorHandle, {
 		// the keyboard (the author may already be typing in search or chat; the trio's inversion).
 		if (f.grab && (f.origin !== 'restore' || !document.activeElement || document.activeElement === document.body)) v.focus();
 	}, []);
+	// WHERE "JUMP TO BOTTOM" LANDS: the top of the last slide, at the top of the pane (owner, 2026-12-18). `scrollPastEnd()`
+	// puts the scroll range's end in the give past the last line, so QuickScroll's own end showed a blank line with the last
+	// slide's heading above the pane. The slide's first line of content (`Unit.start`, what a reveal frames) and its last
+	// line of text, placed by CodeMirror's own geometry: `lineBlockAt` holds its estimate until the line is drawn, and
+	// QuickScroll asks again as it re-aims. A one-slide deck names nothing, so the jump goes to its real end. Length only, not the whole text, to tell a
+	// stale outline: this runs on scroll, and a slightly early answer is corrected on the next ask.
+	const sourceEnd = React.useCallback((): { top: number; bottom: number } | null => {
+		const v = viewRef.current;
+		const ix = hubRef.current?.outline();
+		if (!v || !ix || ix.units.length < 2 || ix.source.length !== v.state.doc.length) return null;
+		const unit = ix.units[ix.units.length - 1];
+		const at = Math.min(unit.start, v.state.doc.length);
+		// Its last line of text (trailing blank lines are not the slide), for where its content ends.
+		let end = Math.min(unit.end, v.state.doc.length);
+		while (end > at && /\s/.test(ix.source[end - 1])) end--;
+		return { top: v.lineBlockAt(at).top + v.documentTop, bottom: v.lineBlockAt(end).bottom + v.documentTop };
+	}, []);
+	const endFraming = React.useCallback(() => {
+		if (viewRef.current) stopFraming(viewRef.current);
+	}, []);
 	// Navigation from every other pane. `frame` lane: a held key that crosses three slides in one
 	// frame reveals once, the last.
 	React.useEffect(() => {
@@ -1144,6 +1185,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the editor is rebuilt only on `docKey`/`collabKey`; `value` seeds the doc and is synced separately, `collab` is read at build time through its key, and `known` reaches the linter through its reconfigure effect.
 	React.useEffect(() => {
 		if (viewRef.current || !hostRef.current) return;
+		let stopReading: (() => void) | null = null;
 		try {
 			const seed = {
 					// Canonicalized here because `EditorState.create` runs NO transaction filter — a
@@ -1323,6 +1365,8 @@ export const Editor = React.forwardRef<EditorHandle, {
 			guardFireOnce(view.dom.ownerDocument);
 			viewRef.current = view;
 			onViewRef.current?.();
+			// A READER'S SCROLL MOVES THE FOCUS (lib/reading-follow.ts): the preview follows the slide at the reading line.
+			stopReading = followReader(view.scrollDOM, () => hubRef.current, 'markdown', (ol) => readingLayout(view, ol, revRef.current));
 			// THE LATEST-REF BELONGS TO THE COMPONENT, NOT THE VIEW, so a new view leaves it holding
 			// the OLD one's answer — and the update listener above only emits on a CHANGE, so
 			// nothing corrects it.
@@ -1360,6 +1404,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 			setFailed(true);
 		}
 		return () => {
+			stopReading?.();
 			const v = viewRef.current;
 			v?.destroy();
 			viewRef.current = null;
@@ -1515,7 +1560,9 @@ export const Editor = React.forwardRef<EditorHandle, {
 		<>
 			<div ref={hostRef} data-filo-owned="" className={className} style={{ height: '100%', overflow: 'auto' }} />
 			{/* Whichever of the host or `.cm-scroller` scrolls on this engine, the capturing listener finds it. */}
-			<QuickScroll root={hostRef} label="source" />
+			{/* A jump is the author's gesture: it ends a rail pick's framing, which would otherwise pull the view back to the
+			    picked slide on the next visual-viewport resize (a keyboard, iOS's toolbar) within its 3 s (followups.d/3677). */}
+			<QuickScroll root={hostRef} label="source" endAt={sourceEnd} onJump={endFraming} />
 		</>
 	);
 });

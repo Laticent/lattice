@@ -6,7 +6,7 @@ import { selectVoice } from '@/lib/model-selection.js';
 import { notify } from '@/lib/notify';
 import { getFrontMatter } from '../../lib/front-matter';
 import { geminiVoiceCatalog, previewTtsVoice } from './read-aloud';
-import { loadActiveDeck, loadSource } from './studio-store';
+import { loadSource, openDeckId } from './studio-store';
 import { baseLanguage, defaultGeminiLanguage, type GeminiVoiceRecord, geminiLanguages, geminiVoicesFor, voicesForModel } from './tts-voice-catalog';
 import { VoicePicker } from './VoicePicker';
 
@@ -15,8 +15,8 @@ type Catalog = Awaited<ReturnType<typeof geminiVoiceCatalog>>;
 /** The open deck's `lang:`, read from storage (Workspace › AI has no deck of its own). */
 function openDeckLang(): string {
 	try {
-		const active = loadActiveDeck();
-		const src = active ? loadSource(active.deckId) : null;
+		const id = openDeckId();
+		const src = id ? loadSource(id) : null;
 		return (src && getFrontMatter(src, 'lang')) || '';
 	} catch {
 		return '';

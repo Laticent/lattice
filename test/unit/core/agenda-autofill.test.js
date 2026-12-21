@@ -215,6 +215,18 @@ test('agenda: no-pages fills the list without the page-number marker; a slide ca
   assert.match(slideOn, /<!-- _class: agenda agenda-pages -->/);
 });
 
+test('no-pages and with-pages are the agenda\'s own page-number switch: with-pages > no-pages > the register', () => {
+  const off = fillAutoAgenda(deck(slide('agenda no-pages', '## A.'), ...DIVIDERS));
+  assert.doesNotMatch(off, /agenda-pages/);
+  const on = fillAutoAgenda(withAgenda('agenda: no-pages', slide('agenda with-pages', '## A.'), ...DIVIDERS));
+  assert.match(on, /<!-- _class: agenda with-pages agenda-pages -->/);
+  const both = fillAutoAgenda(deck(slide('agenda no-pages with-pages', '## A.'), ...DIVIDERS));
+  assert.match(both, /agenda-pages/);
+  // An agenda the author wrote takes page numbers only when it asks for them.
+  const authored = fillAutoAgenda(deck(slide('agenda with-pages', '## A.\n\n1. Mine'), ...DIVIDERS));
+  assert.match(authored, /<!-- _class: agenda with-pages agenda-pages -->/);
+});
+
 test('an authored agenda never gets the page-number marker, whatever the deck says', () => {
   const src = withAgenda('agenda: contents pages', slide('agenda', '## A.\n\n1. Mine'), ...DIVIDERS);
   assert.equal(fillAutoAgenda(src), src);

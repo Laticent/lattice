@@ -188,8 +188,10 @@ The contract and its limits:
 
 - **Success only.** Failures already arrive as webhook events; it does not fire on red.
 - **It leads with `✅ \`ci\` workflow green` and names what RAN.** The tick covers lint · unit ·
-  integration · docs-build only, grouped by `needs.*.result` as `ran:` / `skipped by the path filter:`
-  / `cancelled:`. Until 2026-09-20 it printed all four names, announcing skipped tiers as green (#2242
+  integration · docs-build · docs-test only, grouped by `needs.*.result` as `ran:` / `skipped by the path filter:`
+  / `runs in the merge queue only:`, with any other result named under `UNEXPECTED:`. There is no
+  `cancelled:` group: a cancelled tier fails the gate or marks the run superseded, and the beacon
+  posts on neither. Until 2026-09-20 it printed all four names, announcing skipped tiers as green (#2242
   at `f3ccbbb`, docs-only: unit, integration and docs-build `skipped`); **a beacon on an older commit
   still recites the roster**, so read the check runs instead.
 - **Every other check is an observed snapshot, never a gate.** It lists each other check run on the

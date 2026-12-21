@@ -17,7 +17,7 @@ why now   — #3305 writes the agent pack as if `@laticent/lattice` were already
             day the pretense becomes true, and every place written for either side needs checking.
 where     — Places that ASSUME it is published (must now actually work):
               - the agent pack: `tools/build-agent-kit.mjs` (`renderDoc`, `startDoc` §Check and
-                render, `rootReadme`), served at lattice.style/agents/ and on `dist-kits`;
+                render, `rootReadme`), served at lattice.style/agents/ and in Laticent/kits (`ai/`);
               - `/llms.txt` (`docs/src/lib/discovery.mjs`, "Render and check");
               - `README.md:103` and `:111`, `RELEASE.md:85`, `AGENTS.md:140`, `design/skill.md:67`;
               - `design/skills/*.md` (cli, chart-from-data and the rest: about 40 `npx` lines);

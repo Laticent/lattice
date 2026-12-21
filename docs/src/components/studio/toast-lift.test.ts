@@ -83,3 +83,46 @@ describe('liftToastsOver', () => {
 		stop();
 	});
 });
+
+// More than one thing sits at the bottom: the strip stack, a floating New slide door with no strip under it (a phone's
+// edit pane), the Playground's walk bar. One token carries the tallest, so a toast clears them all.
+describe('the lift is the tallest of its sources', () => {
+	const root = () => document.documentElement.style.getPropertyValue(TOAST_LIFT_VAR);
+	const box = (top: number, height: number) => {
+		const el = document.createElement('div');
+		el.getBoundingClientRect = () => ({ top, height, width: 100, left: 0, right: 100, bottom: top + height, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
+		return el;
+	};
+	afterEach(() => document.documentElement.style.removeProperty(TOAST_LIFT_VAR));
+
+	it('publishes the highest, and falls back to the next when it stops', () => {
+		const strip = liftToastsOver(box(window.innerHeight - 80, 80));
+		const door = liftToastsOver(box(window.innerHeight - 60, 44));
+		expect(root()).toBe('80px');
+		strip();
+		expect(root()).toBe('60px');
+		door();
+		expect(root()).toBe('');
+	});
+});
+
+describe('a lift that holds only at some widths', () => {
+	afterEach(() => document.documentElement.style.removeProperty(TOAST_LIFT_VAR));
+	it('lifts while its media query matches, and not otherwise', () => {
+		const mm = window.matchMedia;
+		const el = document.createElement('div');
+		el.getBoundingClientRect = () => ({ top: window.innerHeight - 90, height: 90, width: 390, left: 0, right: 390, bottom: window.innerHeight, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
+		try {
+			window.matchMedia = ((q: string) => ({ matches: false, media: q })) as unknown as typeof window.matchMedia;
+			const wide = liftToastsOver(el, el, { when: '(max-width: 600px)' });
+			expect(document.documentElement.style.getPropertyValue(TOAST_LIFT_VAR)).toBe('');
+			wide();
+			window.matchMedia = ((q: string) => ({ matches: true, media: q })) as unknown as typeof window.matchMedia;
+			const phone = liftToastsOver(el, el, { when: '(max-width: 600px)' });
+			expect(document.documentElement.style.getPropertyValue(TOAST_LIFT_VAR)).toBe('90px');
+			phone();
+		} finally {
+			window.matchMedia = mm;
+		}
+	});
+});

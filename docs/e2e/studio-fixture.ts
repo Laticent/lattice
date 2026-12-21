@@ -1,5 +1,6 @@
 import { test as base, expect, type FrameLocator, type Locator, type Page } from '@playwright/test';
 import { layoutSettled } from './barriers';
+import { watchThroughTest } from './browser-exit';
 
 // Shared harness for the Studio E2E suite. Playwright gives each test its own
 // browser context, so `localStorage` (the `lattice-studio-*` keys) starts empty
@@ -299,8 +300,9 @@ export const SHARE_EXPORTS = {
 	/** Options step "Export Marp bundle" (overflow marker). → `.zip` */
 	marp: { row: /^Marp bundle/, confirm: /^Download bundle/ },
 	/** Options step "Print deck" (paper/color + sheet preview). TWO exits:
-	 *  `Print` hands off to the browser print dialog and emits NO download, so
-	 *  `Download PDF` is the only one a download-oracle spec can await. → `.pdf` */
+	 *  `Print` builds the PDF and opens it (a tab, or a download only if the pop-up is
+	 *  blocked; print-pdf.ts records it), so `Download PDF` is the one a download-oracle
+	 *  spec can await. → `.pdf` */
 	print: { row: /^Print deck/, confirm: /^Download PDF/ },
 	/** One click, and NEITHER a step nor a download: it opens a print popup and
 	 *  the sheet stays on the format menu. Nothing here to await. */
@@ -941,6 +943,18 @@ export const FIRST_PAINT_TIMEOUT = 45_000;
  */
 function isWaitTimeout(e: unknown): e is Error {
 	return e instanceof Error && (e.name === 'TimeoutError' || /Timeout:\s*\d+ms/.test(e.message));
+}
+
+/** Reload `page` as a new tab whose last used deck is `deckId`: no deck of its own in sessionStorage (open-deck-per-tab),
+ *  and no address naming one (`?deck=`, 2026-12-20-studio-deck-in-the-url.md). A seed that wrote storage ends with it. */
+export async function reloadAsNewTab(page: Page, deckId: string): Promise<void> {
+	await page.evaluate((id) => {
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: id, slideIndex: 0 }));
+		sessionStorage.removeItem('lattice-studio-tab-deck');
+		history.replaceState(history.state, '', location.pathname + location.hash);
+	}, deckId);
+	await page.reload();
+	await waitForStudioPaint(page);
 }
 
 /**
@@ -1704,7 +1718,31 @@ export function checkpointLabels(page: Page): Promise<string[]> {
 	);
 }
 
-export const test = base;
+/** Click Present and return its dialog once it is open. */
+export async function enterPresent(page: Page): Promise<Locator> {
+	await page.getByRole('button', { name: 'Present', exact: true }).click();
+	const dialog = page.getByRole('dialog', { name: 'Present' });
+	await expect(dialog).toBeVisible();
+	return dialog;
+}
+
+/**
+ * Open Present on `source` with the Guide switched on, and return the Present dialog once the
+ * Guide's cursor is on the stage. The shared start of every spec that drives the Guide in Present.
+ */
+export async function openPresentWithGuide(page: Page, source: string): Promise<Locator> {
+	await gotoStudio(page);
+	await setEditorContent(page, source);
+	const dialog = await enterPresent(page);
+	await dialog.getByRole('button', { name: /^Highlight (on|off)/ }).click();
+	await expect(page.locator('.vetrina-cursor')).toHaveCount(1);
+	return dialog;
+}
+
+/** `browserExitWatch`: when the browser dies mid-test, the test's report names its exit code and signal (browser-exit.ts). */
+export const test = base.extend<{ browserExitWatch: undefined }>({
+	browserExitWatch: [async ({ browser }, use, testInfo) => watchThroughTest(browser, testInfo, () => use(undefined)), { auto: true }],
+});
 export { expect };
 
 // ACCEPT THE MENU THE WAY CODEMIRROR WILL TAKE IT. `acceptCompletion` returns false, and leaves the key to

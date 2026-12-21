@@ -317,7 +317,7 @@ These rules need a narration normalizer, the step that turns slide text into the
 
 A **record comment** opens with `@meta{` (`<!-- @meta{content} -->`). These rules report a
 record in a position no reader will take it from, or one a reader cannot apply in full
-(LFM 1.0 §2.3). A record inside a code fence is
+(LFM 1.0 §2.3), or a record field whose value hides the slide (`tag-contradiction`, LFM 1.0 §6.1). A record inside a code fence is
 literal text and is never reported.
 
 | Rule ID | Severity | Autofix | What it catches |
@@ -327,6 +327,7 @@ literal text and is never reported.
 | `meta-block-in-container` | error | — | A multi-line record holding a blank line inside a list or blockquote, where the comment ends early. |
 | `meta-class-overridden` | warning | — | Two `@meta` records on one slide each set the slide's class (a record's `layout`, `class` or register field); the last wins, so the earlier one's words are dropped. |
 | `meta-record` | error | ✓ | A record a reader reads but cannot apply in full: an unknown field, a value outside its register, braces or a quote that never close, a deck-only key, a repeated field, a note field (`note=`, `say=`: a note is its own comment, LFM-1.0 §2.4). The finding's `classToken` names the specific problem (`meta-unknown-key`, `meta-field-value`, `meta-note-field`, `meta-layout-twice`, `unterminated-record`, …). |
+| `tag-contradiction` | warning | — | A slide whose `lens` field names one lens both ways (`lens="brief -brief"`). Every reader leaves the slide out of that lens, whatever the lens starts with (LFM-1.0 §6.1), so an audience the author also tagged it for never sees it. Keep one tag. |
 
 ## Retired rule IDs
 

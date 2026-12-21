@@ -17,7 +17,7 @@
  * is a refusal, never a deck with a merged or split slide.
  */
 
-import { applyOps } from '@laticent/lente';
+import { applyOps } from '@laticent/lente/apply';
 import { boundaryParser } from '../../../lib/core/boundary-parser.mjs';
 import { hideOfComment } from '../../../lib/core/hide-directive.mjs';
 import { setCommentField } from '../../../lib/core/meta-edit.mjs';

@@ -1,0 +1,48 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "title-runs",
+  "kind": "component",
+  "purpose": "A slide title's styled words (italic, strikethrough, code, underline, superscript, subscript, highlight), drawn as text inside a fixed map of elements.",
+  "whenToUse": [
+    {
+      "title": "A list of slide titles",
+      "body": "The slide rail, Present's section rail, the motion sheet, the change card: anywhere the Studio shows a title the author styled."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "A string field",
+      "body": "An aria-label, a lens address, a search, a message to the model or the clipboard takes the plain text, never runs."
+    },
+    {
+      "title": "HTML from a title",
+      "body": "Never set innerHTML from a title; this component is the only way runs reach the page."
+    }
+  ],
+  "related": [],
+  "exports": [
+    "TitleRun",
+    "TitleRuns"
+  ],
+  "dependencies": {
+    "npm": [
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [],
+  "themeColors": [
+    "muted",
+    "primary"
+  ],
+  "a11y": {
+    "role": "none: native em, s, code, u, sup, sub and mark inside a span",
+    "keyboard": [],
+    "notes": [
+      "A screen reader reads the words; the surface's own aria-label carries the plain title."
+    ]
+  },
+  "states": [
+    "default"
+  ]
+}

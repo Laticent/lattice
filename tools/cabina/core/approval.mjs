@@ -16,7 +16,14 @@
  * binds to the head the person saw, and afk to the head its 🚦 card names).
  */
 import { cardField, newestCardOf } from './card-read.mjs';
-import { answerStop, groupApprovals, isAfkWord, isBackWord, MERGE_WORD, namedPrs, REVERT_WORD, revocations, sentencesOf, splitAnswer } from './words.mjs';
+import { answerStop, bareStop, groupApprovals, isAfkWord, isBackWord, MERGE_WORD, mergeTalk, namedPrs, opensWithStop, REVERT_WORD, revocations, sentencesOf, splitAnswer } from './words.mjs';
+
+/**
+ * How long a queued merge may still be waiting in the queue: the queue fails an entry whose checks have
+ * not reported in 120 minutes, plus the wait to fill a group and to queue behind one. A bare stop within
+ * it, after the arm and with no outright stop since, counts as a stop.
+ */
+export const ARMED_HOURS = 3;
 
 export function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever, afkHours }) {
   /**
@@ -77,7 +84,81 @@ export function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever,
         if (reverts.length) out.push({ text: reverts.join('\n'), at: e.askedAt, msgAt: at, kind: 'revert', uuid });
       }
     }
+    readBareStops(rows, out);
     return out;
+  }
+
+  /**
+   * A typed stop that names no PR (`bareStop`) counts only in a merge context (owner, 2026-12-18, event
+   * a062120f-1c6d-4772-9296-4818dddedd8b: "A: merge context + reader"). Outside one it goes to the AI
+   * reader for borderline stop words: it holds like a borderline stop and names its sentences (`stop.borderline`), so the gate and
+   * arm-batch refuse with "ask the owner" and the command center runs `borderline.mjs read`. The gate never
+   * calls the model. Sets `stop` on each such typed text in `texts`, in place. PURE.
+   */
+  function readBareStops(rows, texts) {
+    let seen = null;
+    let afk = null;
+    // When the owner last stopped every merge outright: an arm before it is no longer live.
+    let cleared = Number.NEGATIVE_INFINITY;
+    texts.forEach((o, i) => {
+      if (o.typed) {
+        const bare = bareStop(o.text);
+        if (bare.length) {
+          // The session's merge work and PR talk, read once per record and only when a bare stop needs it.
+          seen ??= typeof runtime.activityTimes === 'function' ? runtime.activityTimes(rows) : null;
+          const afkOn = afk !== null && !(o.msgAt - afk >= afkHours * 3_600_000);
+          const armed = Boolean(seen?.arm) && armedLive(seen.arm, cleared, o.msgAt);
+          if (!armed && !inMergeContext(texts, i, seen, afkOn)) o.stop = { ...revocations(o.text), borderline: bare };
+        }
+        for (const x of sentencesOf(o.text)) {
+          if (isAfkWord(x)) afk = o.msgAt;
+          else if (isBackWord(x)) afk = null;
+        }
+      }
+      // A stop of every merge that holds outright (not one held for the reader) clears every arm before it.
+      const r = o.stop || (o.typed ? revocations(o.text) : null);
+      if (r?.all && !r.borderline && !r.unclear && !(o.msgAt <= cleared)) cleared = o.msgAt;
+    });
+  }
+
+  /**
+   * Whether the session queued a merge (`activityTimes(rows).arm`) that may still be in the queue when
+   * the owner speaks at `at`: within ARMED_HOURS before it and after the owner's last outright stop of
+   * every merge. The gate holds only new arms, so a bare stop then is a stop, and the command center
+   * dequeues (owner, 2026-12-18, raising the card for this rule: "A: make it code"). An arm with no time counts. PURE.
+   */
+  function armedLive(arms, cleared, at) {
+    return arms.some((t) => Number.isNaN(t) || (t > cleared && t <= at && at - t < ARMED_HOURS * 3_600_000));
+  }
+
+  /**
+   * Whether the typed bare stop `texts[i]` was said in a merge context: what came just before it, since
+   * the owner's previous words (typed, queued or an answer; none: the start of the record). The shape
+   * measured on 59 real typed owner messages (0 false stops). A merge the session queued that may still
+   * be waiting (`armedLive`, checked by the caller) makes it so too. Any one of these makes it so:
+   *   - `afk` holds (said, no `back` since, within afkHours): the session merges on its own;
+   *   - since the owner's previous words, the session asked a merge question or did merge work
+   *     (`runtime.activityTimes(rows).merge`: a question offering or asking "merge #N", arm-batch,
+   *     revert.mjs, stop-merges.mjs, `gh pr merge`, a merge tool);
+   *   - the owner's previous words approve a merge (`merge #N`, `ship them`, a "merge #N" pick);
+   *   - the message OPENS with a stop ("stop!", "hold on", "wait, …") and the owner's previous words or
+   *     the session's turn since talk about merging or name a PR (`mergeTalk`, `activityTimes(rows).pr`).
+   * A stop word further in ("fix the hold gate", a complaint with "don't" in it) needs one of the first
+   * three. A time that does not parse, or a runtime that cannot say, reads as a merge context (fail closed). PURE.
+   */
+  function inMergeContext(texts, i, seen, afkOn) {
+    const at = texts[i].msgAt;
+    const from = i > 0 ? texts[i - 1].msgAt : Number.NEGATIVE_INFINITY;
+    if (Number.isNaN(at) || Number.isNaN(from) || !seen) return true;
+    // A row with no time counts in any window (fail closed).
+    const within = (times) => times.some((t) => !(t <= from || t > at));
+    if (afkOn || within(seen.merge)) return true;
+    // The owner's previous words: every text of that one event (an answer gives a stop text and its picks).
+    const last = [];
+    for (let k = i - 1; k >= 0 && texts[k].msgAt === from; k--) last.push(texts[k]);
+    if (last.some((o) => o.picks || namedPrs(o.text).size || (o.typed && groupApprovals(o.text).length))) return true;
+    if (!opensWithStop(texts[i].text)) return false;
+    return last.some((o) => mergeTalk(o.text)) || within(seen.pr);
   }
 
   /**
@@ -200,6 +281,11 @@ export function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever,
    * or ''. A borderline stop holds like any stop; this names it so the owner is asked, not guessed at.
    */
   function borderlineHold(rows, pr) {
+    return lastStop(rows, pr)?.borderline?.[0] || '';
+  }
+
+  /** The owner's latest stop that reaches #pr (`revocations`' shape), or null. PURE. */
+  function lastStop(rows, pr) {
     const questions = mergeQuestions(rows);
     let last = null;
     for (const o of ownerTexts(rows)) {
@@ -207,13 +293,27 @@ export function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever,
       const r = o.stop || revocations(o.text);
       if (stopHits(r, pr, questions.filter((x) => !(x.at > o.msgAt)).at(-1))) last = r;
     }
-    return last?.borderline?.[0] || '';
+    return last;
+  }
+
+  /**
+   * Why #pr is held for the owner to clarify, or '': an unclear stop ("I said no", "don't need it") is
+   * asked at once in a question (owner, 2026-12-21, event 4808e17c); a borderline one goes to the reader.
+   */
+  function heldFor(rows, pr) {
+    const last = lastStop(rows, pr);
+    if (last?.unclear?.[0]) return `held: unclear stop, ask the owner now: "${last.unclear[0]}"`;
+    if (last?.borderline?.[0]) return `held: borderline stop word, ask the owner: "${last.borderline[0]}"`;
+    return '';
   }
 
   /** Why the owner's named words do not approve #pr: a borderline hold names its sentence. */
   function notApproved(rows, pr, words, kind, withHint) {
-    const held = kind === 'merge' ? borderlineHold(rows, pr) : '';
-    if (held) return `held: borderline stop word, ask the owner: "${held}"`;
+    // A stop the owner has since overridden with a new word is no hold to ask about: name the live word.
+    // A revert is held for an unclear stop too (asked at once); the borderline reader reads merges only.
+    const found = !approvals(rows, pr, kind).length ? heldFor(rows, pr) : '';
+    const held = kind === 'merge' || found.startsWith('held: unclear') ? found : '';
+    if (held) return withHint(held);
     return withHint(`the owner's word ${words.join(', ')} does not ${kind === 'revert' ? 'revert' : 'approve'} #${pr}, or a later stop took it back`);
   }
 
@@ -221,8 +321,8 @@ export function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever,
   function wordRefusal(rows, repo, pr, pushedAt) {
     const at = approvedAt(rows, pr);
     if (at === null) {
-      const held = borderlineHold(rows, pr);
-      if (held) return `held: borderline stop word, ask the owner: "${held}"`;
+      const held = heldFor(rows, pr);
+      if (held) return held;
       return `the owner has not said "merge #${pr}" in this session, or stopped it since`;
     }
     if (Number.isNaN(at)) return `the owner's "merge #${pr}" has no time in the transcript, so its head cannot be checked; ask again`;

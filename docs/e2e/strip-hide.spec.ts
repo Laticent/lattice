@@ -47,3 +47,19 @@ test('one Undo takes a Hide back', async ({ page }) => {
 	await stripNote(page).getByRole('button', { name: 'Undo' }).click();
 	await expect.poll(() => source(page)).toBe(DECK);
 });
+
+// An old `<!-- hide -->` comment hides nothing: the engine renders that slide, so Present shows it and the strip does
+// not mark it (only `@meta{hide}` hides a slide; followups.d/4071-p3, retired in #4293).
+test('@crosswidth @webkit-phone @webkit-tablet @gecko an old bare hide comment hides nothing in the strip or in Present', async ({ page }) => {
+	await typeDeck(page, '# Alpha\n\na\n\n---\n\n<!-- hide -->\n\n# Bravo\n\nb\n\n---\n\n# Charlie\n\nc\n');
+	await expect(railButtons(page)).toHaveCount(3);
+	await expect(railButtons(page).nth(1)).not.toHaveAccessibleName(/hidden/);
+	await page.getByRole('button', { name: 'Present', exact: true }).click();
+	const dialog = page.getByRole('dialog', { name: 'Present' });
+	// Present opens on the caret's slide, the last; the total counts the slide the old comment sits on.
+	await expect(dialog.getByText('3 / 3', { exact: true })).toBeVisible();
+	await dialog.getByRole('button', { name: 'Previous slide' }).click();
+	await expect(dialog.getByText('2 / 3', { exact: true })).toBeVisible();
+	await expect(dialog.frameLocator('[aria-label="Presented slide"] iframe.live').getByRole('heading', { name: 'Bravo' })).toBeVisible();
+	await page.screenshot({ path: test.info().outputPath('present-bare-hide.png') });
+});

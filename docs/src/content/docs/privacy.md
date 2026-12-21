@@ -1,105 +1,114 @@
 ---
 title: Privacy
-description: Who can see what when you use Lattice — Live sessions in the Studio and who sees your IP address there, and what Lattice would keep from Google Drive. Drive sync is still being tested and is off for everyone.
+description: What leaves your device when you use Lattice, who receives it, and when. Lattice runs no server that sees your decks.
 ---
 
-This page says who can see what when you use Lattice. It covers **Live sessions** in the Studio,
-where your device talks to other people's devices, and **Google Drive**, where your browser would
-talk to Google. Drive sync is not available yet. The last section lists where each answer comes from.
+Lattice has no server that sees your decks. This table lists
+everything that sends something out, and when.
+
+| Feature | What leaves your device | Who gets it |
+|---|---|---|
+| Live session | Your IP address, then your edits | The others in the session; public servers see only your IP |
+| Google Drive (not offered yet) | Files Lattice creates there | Google |
+| Cloud AI or voice | The text it works on, and any slide or photo it looks at | The provider you chose |
+| AI and voice price lists | A request with no key and no deck in it | OpenRouter, whichever provider you use |
+| On-device AI or voice | Only a download request | jsDelivr, Hugging Face, GitHub |
+| A web picture in a deck | One request for the picture, when you import it | The site that hosts it |
+| A video in a deck | A request for the player, when you play it | YouTube, Vimeo, Instagram or TikTok |
+| Crash report or feedback | The report, and the error log if you attach it | GitHub, as soon as you click to open the issue |
+| Gift link | Nothing | No one |
+| Lattice Studio Desktop (not released yet) | An update check at each launch | GitHub |
+
+Everything else (writing, rendering, exporting) happens on your device and sends nothing.
 
 ## Live sessions: who sees your IP address
 
-A Live session lets up to four people edit one deck together. It has no Lattice server in the
-middle: each browser connects straight to the others. Here is what that exposes.
+A Live session lets up to four people edit one deck together. Each browser connects straight to the
+others, with no Lattice server in between.
 
-**Everyone in the session sees your IP address.** A direct connection hands each browser the
-other's address. That starts **when a guest knocks**, before the host lets them in, so:
+- **Everyone in the session sees your IP address.** That starts as soon as a guest opens the invite
+  link, before they ask to join and before the host lets them in. A host's address is visible to
+  anyone who opens the invite link; a guest's is visible to everyone already in the session.
+- **Public servers help browsers find each other.** STUN servers (Google and Cloudflare) and
+  independent relays see your IP address. The browsers ask the STUN servers once a guest opens the
+  link; a host alone in a session asks only the relays. The relays pass only messages encrypted with the session's
+  secret, so they cannot read them.
+- **Your edits, chat and deck go browser to browser.** No server sees them. If your network blocks
+  direct connections, the session does not connect; it never falls back to a server that would.
 
-- as a **host**, anyone who knocks using your invite link can see your IP address, even if you
-  never admit them;
-- as a **guest**, the host and everyone already in the session can see yours, even while you wait
-  in the lobby.
-
-**Some public servers see it too, but not your deck.** Browsers need help to find each other, and
-that help comes from public servers that Lattice does not run:
-
-- **STUN servers, run by Google and Cloudflare.** Each browser asks one what its public address
-  is. The server sees your IP address and nothing else.
-- **Relays, run by independent operators.** They pass the first "here is how to reach me"
-  messages between browsers. Those messages are encrypted with the session's secret, which is part
-  of the invite link, so a relay sees your IP address but cannot read them.
-
-Your edits, carets, chat and the deck itself go **browser to browser** once you are connected. No
-server sees them: not Lattice's, and not the ones above.
-
-**No backup server carries your session.** Some apps fall back to a server that passes everything
-through (TURN) when two browsers cannot reach each other directly. The Studio has none. On a network
-that blocks direct connections, the session won't connect; the Studio never sends your deck through
-someone else's server instead.
-
-### What you can do
-
-- Share an invite link only with people you would give your IP address to. The link holds the
-  session's secret, so anyone who has it can knock.
-- If your IP address must stay private, use a VPN, or stay out of Live sessions.
+**What you can do:** share an invite link only with people you would give your IP address to. If
+your IP address must stay private, use a VPN, or stay out of Live sessions.
 
 ## Google Drive: what Lattice keeps
 
 **Drive sync is not offered yet.** It is still being tested, so it is off for everyone and the
-Studio offers no way to connect it. This section describes what will happen once it is on and you
-connect Drive from the Library. Lattice has no server here either: your browser talks to Google directly.
+Studio offers no way to connect it. This section says what will happen once it is on and you
+connect Drive from the Library. Your browser will talk to Google directly.
 
-**Lattice sees only the files it creates in your Drive.** Google calls this access `drive.file`.
-Lattice cannot list, open or change anything else in your Drive.
+- **Lattice sees only the files it creates in your Drive.** It cannot list, open or change anything
+  else there.
+- **This browser keeps** your name, a small copy of your profile photo, your Drive account id, your
+  email address (only so Google picks the same account next time; never shown or put in a file) and
+  when you last signed in. Your Google sign-in is held in memory only and lasts about an hour.
+- **Google's photo server** will get one request for your photo when you connect, without your
+  sign-in. After that, Lattice shows the copy it keeps here.
+- **Your photo stays on this device.** Your name fills in the "Your name" field for Live sessions,
+  and you can change it there.
+- **Your name can go into a deck.** It is offered in a deck's **Settings ▸ General ▸ Author** field
+  when that field is empty, and goes in only if you press Enter. It then travels with the deck, and
+  every export carries it in the file's details. Disconnect does not remove it; clear the field.
+- **Backups you download** never include your sign-in, name, photo or email address.
 
-**What Lattice keeps, and where:**
+After 7 days without using Drive, or when you choose Disconnect in the Library's account menu, this
+browser forgets all of it. Disconnect also cancels Lattice's access to that Google account, on every
+device. Your decks and files stay where they are.
 
-| What | Where it is kept | For how long |
-|---|---|---|
-| Your name, as your Google account shows it | This browser's storage, on this device | Until you disconnect |
-| A small copy of your Google profile photo | This browser's storage, on this device | Until you disconnect |
-| Your account's Drive id, so Lattice can tell your account from another | This browser's storage, on this device | Until you disconnect |
-| Your Google email address, only so Google picks the same account when you sign in again | This browser's storage, on this device. Never shown, and never put in a file | Until you disconnect |
-| When you last signed in | This browser's storage, on this device | Until you disconnect |
-| Your sign-in (Google's access token) | The Studio tab's memory, held by a separate background worker. Never saved | About an hour, or until you disconnect or close the tab |
+## Cloud AI: where your deck goes
 
-If you don't use Google Drive in Lattice for 7 days, this browser forgets all of the above, as if you
-had disconnected. Connecting again asks Google from the start.
+Cloud AI is off until you connect a provider. Your browser then sends each request straight to the
+provider you chose: [OpenRouter](https://openrouter.ai) by default, or OpenAI, Gemini or Anthropic
+if you paste a key from one of them. No Lattice server sits in between.
 
-**When the sign-in runs out.** Google's sign-in lasts about an hour. When it runs out, sync pauses:
-the account button reads "Sync paused · tap to resume", and nothing pops up on its own. Tap the
-button, or use any Drive action, and Google's window opens and closes by itself. Your work saves on
-this device the whole time.
+A request carries your message and the slides it works on. When the assistant looks at a slide or a
+photo, it sends that slide or photo as a picture too. The provider sees all of it, your IP address
+and your key, under its own privacy terms. The key also goes to that provider when you paste it,
+so the Studio can check it, and, with OpenAI, Gemini or Anthropic, when the Studio lists their
+models. With an OpenRouter key, the Studio also asks OpenRouter what that key has spent and what
+credit is left, so the chat can show it.
 
-Your name shows on the Library's account button. It also fills in the "Your name" field when you
-start or join a Live session, and you can change it there. Lattice keeps a name you type there, but
-not your account's own name, so Disconnect leaves no copy of it. Lattice sends your name to the other people
-in a Live session only if you leave it in that field, as it always has. Your name is also offered in a deck's **Settings ▸ General ▸ Author** field when that field is empty. It goes
-into the deck only if you press Enter to keep it. Once it is there it is part of the deck: it travels with the deck
-wherever the deck goes, and every export carries it in the file's details (a PDF's Author, a web page's author tag).
-Disconnect does not remove it; clear the field to take it out. Your photo stays on this
-device: Lattice shows it on the account button and its menu, and nowhere else.
+Lattice has no account of its own: "Connect" signs you in to your own OpenRouter account.
 
-**Who sees what:**
+**OpenRouter's public price lists.** The Studio fetches them so it can show what a request costs,
+with no key and no deck in the request; OpenRouter sees your IP address. The chat list is fetched
+at most once a day, after you connect any cloud provider. The voice list is fetched when you use or
+set up voice (starting read-aloud, opening the voice settings, a narrated export), even if you use
+only the on-device voice.
 
-- **Google** sees that you signed in to Lattice, and each request Lattice makes to your Drive, as it
-  does for any app you connect.
-- **Google's photo server** gets one request for your photo when you connect (or switch accounts),
-  without your sign-in. After that, Lattice shows the copy it keeps here.
-- **Lattice** sees nothing: there is no Lattice server in the way.
-- **Backups** you download from the Studio do not include your sign-in, your name, your photo or
-  your email address.
+## Your keys
 
-**Disconnecting.** Disconnect, in the Library's account menu, tells Google to cancel the sign-in and
-deletes your name, photo, email address and Drive id from this browser. Your decks and files stay where they are.
-Google ends Lattice's access to that account, so a sign-in on your other devices ends too. If Lattice
-can't reach Google at that moment, it says so, and the sign-in ends on its own within the hour.
-You can also remove Lattice from your Google Account's list of connected apps; the Studio then asks
-you to reconnect, and your local work carries on.
+A key you connect or paste stays in this browser, encrypted on disk. It never goes into a deck, a
+share link or a backup. Clearing this site's data in your browser removes it, and you connect again.
+
+A gift link carries a spend-capped key after the `#` in the link, a part browsers never send to a
+server. The gift page saves the key in this browser and clears it from the address bar. Anyone with
+the link can spend the key up to its cap, so treat the link like cash.
+
+## Downloads and the offline copy
+
+**AI on your device downloads its model the first time.** The code comes from
+[jsDelivr](https://www.jsdelivr.com), the model files from [Hugging Face](https://huggingface.co),
+and one engine's library from GitHub. The on-device voice loads the same way. Those servers see
+your IP address and which file was asked for. Your text never leaves your device.
+
+**The site keeps a copy of itself on this device,** so it works offline once you have opened it
+online. The copy holds the pages you opened and the site's code, styles and fonts, plus any model you
+downloaded. It holds none of your decks and no sign-in address. Clearing this site's data removes it.
 
 ## The error log
 
-The Studio's error log is off until you turn it on (Settings, Advanced, Error log); it stays in this browser for seven days and is never sent, and **Copy log** puts it on your clipboard so you choose where it goes. The feedback popup's **Attach the error log** is off by default; ticking it shows you the whole log, and it travels only in the GitHub issue you post yourself.
+The Studio's error log is off until you turn it on (Settings, Advanced, Error log); it stays in this browser for seven days and is never sent, and **Copy log** puts it on your clipboard so you choose where it goes. The feedback popup's **Attach the error log** is off by default; ticking it shows you the whole log. The report and any attached log travel in the link that opens a
+new GitHub issue, so GitHub receives them when you click, before you choose to post. If you are
+signed in to GitHub, it is your account that posts.
 
 ## Where this comes from
 
@@ -113,3 +122,22 @@ The Studio's error log is off until you turn it on (Settings, Advanced, Error lo
   button, `docs/src/components/studio/AccountChip.tsx`.
 - The Drive design and its owner rulings:
   `engineering/decisions/2026-11-22-local-first-drive-storage.md`, §4, §9 and §11.
+- The AI providers: `docs/src/components/studio/ai/mastro-model.js` (OpenRouter and the on-device
+  models) and `docs/src/components/studio/ai/direct-providers.js` (OpenAI, Gemini and Anthropic).
+- Keys: `docs/src/lib/openrouter-key.js`, and
+  `engineering/decisions/2026-11-06-studio-byok-key-lifecycle.md`, §4, §8 and §9.
+- Gift links: `lib/core/gift-link.mjs` and `docs/src/pages/gift.astro`, and
+  `engineering/decisions/2026-11-06-gift-link-cli.md`.
+- The CDN downloads: the list of reviewed runtimes in `docs/scripts/csp.mjs` (`IMPORTED_RUNTIMES`),
+  and `docs/src/playground/voice-model.js`.
+- The offline cache: `docs/public/sw.js`, and `engineering/decisions/2026-07-02-docs-pwa.md`.
+- Every outside site the website's code can call, with the reason for each:
+  `ORIGIN_DIRECTIVES` in `docs/scripts/csp.mjs`. Video players: `docs/src/playground/video-overlay.js`.
+  Web pictures, blocked until you import them: `docs/src/components/studio/WebImagesNotice.tsx` and
+  `web-image-import.ts`.
+- Pictures sent to the AI: `imageTurn` in `docs/src/components/studio/mastro-agent.ts`. The price lists:
+  `docs/src/components/studio/ai/mastro-model.js` (chat) and `docs/src/playground/voice-model.js` (voice). The issue link: `docs/src/lib/feedback-issue.ts`.
+- Crash reports: `docs/src/components/studio/CrashReportSheet.tsx`. Feedback and the error log:
+  `docs/src/components/site/FeedbackSheet.tsx` and `FeedbackAttachLog.tsx`.
+- The desktop update check: `docs/src/lib/desktop-update.js` and the `updater` plugin in
+  `desktop/src-tauri/tauri.conf.json`.

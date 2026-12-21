@@ -99,9 +99,10 @@ experiment*. If this rule ever feels like "I can't just try things," it is being
    **Tighter caps for lines of work and desks** (owner's decision, 2026-11-29, "plan-gated,
    tighter caps"). A line of work that needs 2+ sessions or 3+ PRs posts a one-question plan first
    (`workflow/fleet.md` §🗺️ Plan gate) and runs at most 2 sessions at once. A desk starts at most 4
-   new sessions or agents a day, the command center 2. A PR card gets one checker, continued with
-   `SendMessage` for a regrade rather than respawned, and the raise loop stops after 2 rounds
-   (`workflow/pre-merge-card.md` §The raise loop).
+   new sessions or agents a day, the command center 2 plus 3 for new lines of work. A PR's proof plan gets one checker at low
+   effort; its card gets one checker that reviews the code and then grades, continued with
+   `SendMessage` rather than respawned; and the raise loop, only for what the plan missed, stops
+   after 2 rounds (`workflow/pre-merge-card.md` §Proof plan first).
 
    **A cap is a budget, not a wall** (owner, 2026-11-29). Put an overrun to the owner as options, each with its speed, cost and risk (for example: one more agent now;
    finish inside the cap and log the gap; split the work into a second line), never a flat stop and
@@ -117,7 +118,8 @@ experiment*. If this rule ever feels like "I can't just try things," it is being
    session* (warm context, cache reuse, no re-grounding). A fresh agent is justified only where
    independence is the product: critique, verification, judging. Re-grounding a fresh agent every
    round was the biggest cost in the 53-agent retro.
-4. **Kill diminishing returns structurally.** The raise loop stops at 2 rounds; other refine loops
+4. **Kill diminishing returns structurally.** Plan the proof before the code, so the first grade is
+   usually the last; the raise loop stops at 2 rounds; other refine loops
    default to ~3 rounds, or loop-until-dry (stop when a round changes nothing material), never a
    fixed high count for its own sake. The retro's rounds 4–5 corrected nothing.
 5. **Tier effort — the one lever left.** Mechanical stages (formatting, extraction, dedup, folding a

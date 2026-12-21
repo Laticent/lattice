@@ -4,7 +4,8 @@ import { join, resolve } from 'node:path';
 import type { Page, TestInfo } from '@playwright/test';
 import JSZip from 'jszip';
 import { RENDER_NOTICES } from './storage-pin';
-import { CHROME, expect, expectNotice, gotoStudio, isPhone, openChatAtWidth, openSettings, settingsSection, test } from './studio-fixture';
+import { CHROME, expect, gotoStudio, isPhone, keepNotices, openChatAtWidth, openSettings, settingsSection, test } from './studio-fixture';
+import { restoreAndReload } from './workspace-restore';
 
 // A deck imported through the Library (2026-11-20). On a real iPhone, "Import deck…" showed every
 // `.lattice` grayed out in Files: iOS grays out what an `accept` list does not name and has no type
@@ -151,14 +152,16 @@ test('a .lattice imported through the Library lands on Decks and opens as a deck
 });
 
 /**
- * The import's toast stands ABOVE the phone Library's search, not on it. The phone panel's dock (PanelDock) sits at the
- * bottom, and a bottom toast covered its field ("Added 1 reference file.", y 774-828, over the search at 801-823 at
- * 390px). A phone's toasts now stand at the top (ui/sonner.tsx (5)), well clear of it.
+ * The import's toast never covers the phone Library's search field. The phone panel's dock (PanelDock) sits at the
+ * bottom, and a bottom toast used to cover its field ("Added 1 reference file.", y 774-828, over the search at 801-823 at
+ * 390px). A phone's toast stands bottom-center, as the owner asked (#4328, events 7a538060 and 3da5ccef: "bottom center
+ * on mobile"), and the open sheet makes room under it (--toast-reach, ui/toast-reach.ts; ui/panel.tsx TOAST_ROOM), so
+ * the dock and its field end above the toast. Failing arm: with the room held at 0, the field sits under the toast.
  */
 // It measures the drawn toast, so it draws its toasts (every other spec logs them: e2e/notices.ts).
 test.describe('the drawn import toast', () => {
 	test.use({ storageState: RENDER_NOTICES });
-	test('at a phone\'s width, the import toast stands above the Library\'s search field @mobile @webkit-phone', async ({ page }) => {
+	test('at a phone\'s width, the import toast stands bottom-center, under the Library\'s search field @mobile @webkit-phone', async ({ page }) => {
 		const bytes = await latticeBytes();
 		await gotoStudio(page);
 		await openLibrary(page);
@@ -167,15 +170,16 @@ test.describe('the drawn import toast', () => {
 		await (await chooser).setFiles({ name: 'Halcyon.lattice', mimeType: 'application/octet-stream', buffer: bytes });
 		const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Added 1 reference file.' });
 		await expect(toast).toBeVisible({ timeout: 30_000 });
+		await expect(toast).toHaveAttribute('data-y-position', 'bottom');
+		await expect(toast).toHaveAttribute('data-x-position', 'center');
 		const search = page.getByRole('textbox', { name: 'Search library' });
 		await expect(search).toBeVisible();
-		const searchTop = (await search.boundingBox())?.y ?? 0;
-		expect(searchTop).toBeGreaterThan(0);
-		// Polled, not slept: the toast slides up into place, and its settled bottom edge is what has to clear the field.
+		// Polled, not slept: the toast fades in where it stands and the sheet makes room under it. What has to hold, once
+		// both settle, is the field's bottom edge above the toast's top edge: no row of the field under the toast.
 		await expect.poll(async () => {
-			const box = await toast.boundingBox();
-			return box ? Math.round(box.y + box.height) : Number.POSITIVE_INFINITY;
-		}, { timeout: 10_000 }).toBeLessThanOrEqual(Math.floor(searchTop));
+			const [t, f] = await Promise.all([toast.boundingBox(), search.boundingBox()]);
+			return t && f ? Math.round(t.y) - Math.round(f.y + f.height) : Number.NEGATIVE_INFINITY;
+		}, { timeout: 10_000, message: 'gap from the search field\'s bottom to the toast\'s top' }).toBeGreaterThanOrEqual(0);
 	});
 });
 
@@ -257,11 +261,12 @@ async function backsUpAndRestoresADeck(page: Page, browser: import('@playwright/
 	const ctx = await browser.newContext({ viewport: page.viewportSize() ?? undefined, acceptDownloads: true, userAgent: await page.evaluate(() => navigator.userAgent) });
 	try {
 		const fresh = await ctx.newPage();
+		// The restore says so, then reloads: keep its notice across the reload, and wait for the reload itself.
+		await keepNotices(fresh);
 		await gotoStudio(fresh);
 		await openBackup(fresh, via);
-		await fresh.getByLabel('Restore a workspace backup').setInputFiles(backupPath);
-		await expectNotice(fresh, 'Workspace restored', { timeout: 60_000 });
-		await fresh.waitForLoadState('load');
+		const said = await restoreAndReload(fresh, () => fresh.getByLabel('Restore a workspace backup').setInputFiles(backupPath), 90_000);
+		expect(said.some((t) => t.startsWith('Workspace restored')), `the restore said it restored; saw: ${said.join(' | ')}`).toBe(true);
 		await expect.poll(() => storedRef(fresh, 'Halcyon.lattice'), { timeout: 30_000 }).toMatchObject({ deckBytes: bytes.length });
 
 		await openLibrary(fresh);

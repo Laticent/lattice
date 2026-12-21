@@ -211,6 +211,38 @@ describe('paintSavedSlide (the head part)', () => {
 		paintSavedSlide(SAVED_SLIDE_KEY);
 		expect(painted()).toBeNull();
 	});
+	it("paints this tab's own deck, not the deck another tab used last", () => {
+		storeSavedSlide(record);
+		// Another tab moved the shared key to d1, where the saved slide is; this tab has d2 open.
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
+		sessionStorage.setItem('lattice-studio-tab-deck', JSON.stringify({ deckId: 'd2', slideIndex: 2 }));
+		paintSavedSlide(SAVED_SLIDE_KEY);
+		expect(painted(), 'no flash of the other tab’s deck').toBeNull();
+		// This tab's own deck is the saved slide's, whatever the shared key says.
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: 'd2', slideIndex: 0 }));
+		sessionStorage.setItem('lattice-studio-tab-deck', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
+		paintSavedSlide(SAVED_SLIDE_KEY);
+		expect(painted()?.dataset.sig).toBe('abc');
+	});
+	it('an address naming this deck still paints; one naming another deck, or carrying another param, paints none', () => {
+		storeSavedSlide(record);
+		sessionStorage.removeItem('lattice-studio-tab-deck');
+		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
+		try {
+			history.replaceState(null, '', `${location.pathname}?deck=d1`);
+			paintSavedSlide(SAVED_SLIDE_KEY);
+			expect(painted(), '?deck= alone is this tab’s own deck, not a link').not.toBeNull();
+			shell();
+			history.replaceState(null, '', `${location.pathname}?deck=d2`);
+			paintSavedSlide(SAVED_SLIDE_KEY);
+			expect(painted(), 'the tab opens d2: no copy of d1').toBeNull();
+			history.replaceState(null, '', `${location.pathname}?deck=d1&lesson=intro`);
+			paintSavedSlide(SAVED_SLIDE_KEY);
+			expect(painted(), 'a lesson link is a query').toBeNull();
+		} finally {
+			history.replaceState(null, '', location.pathname);
+		}
+	});
 	it('runs from its own source text, as the page head runs it', () => {
 		storeSavedSlide(record);
 		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));

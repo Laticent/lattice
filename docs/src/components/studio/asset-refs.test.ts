@@ -2,7 +2,7 @@
 import { createRequire } from 'node:module';
 import MarkdownIt from 'markdown-it';
 import { describe, expect, it } from 'vitest';
-import { codeSpanRanges, decksUsingOutsideCode, renameAssetRefsOutsideCode, usesAssetOutsideCode } from './asset-refs';
+import { codeSpanRanges, type DeckRenameIO, decksUsingOutsideCode, renameAssetRefsOutsideCode, renameInDecks, usesAssetOutsideCode } from './asset-refs';
 
 const R = (s: string) => renameAssetRefsOutsideCode(s, 'hero', 'cover');
 
@@ -209,5 +209,115 @@ describe('hostile and very large decks', () => {
 			const big = cost(unit, 80_000);
 			expect(big / small, name).toBeLessThan(6);
 		}
+	});
+});
+
+// "Use new name in decks" saves a checkpoint for each deck and waits for it before the rewrite. The author keeps typing, and
+// another tab can save the same deck, during that wait. The rewrite must land on the text as it is after the wait.
+describe('renameInDecks: an edit made while the checkpoint saves is kept', () => {
+	/** A shell with one open deck and a store of the rest. The first checkpoint waits until `during` has run, as a slow save would. */
+	function studio(
+		open: string,
+		stored: Record<string, string>,
+		during: (s: { type: (t: string) => void; otherTab: (id: string, text: string | null) => void; switchTo: (id: string) => void }) => void,
+		limits: { checkpoint?: boolean; save?: boolean } = {},
+	) {
+		let shell = open;
+		let openId = 'open';
+		const store = new Map(Object.entries(stored));
+		const saved: string[] = [];
+		const io: DeckRenameIO = {
+			decks: ['open', ...store.keys()],
+			isOpen: (id) => id === openId,
+			openText: () => shell,
+			load: (id) => (id === openId ? null : (store.get(id) ?? null)),
+			save: (id, text) => {
+				if (limits.save === false) return false;
+				store.set(id, text);
+				return true;
+			},
+			checkpoint: async (_id, text) => {
+				saved.push(text);
+				await Promise.resolve();
+				if (saved.length === 1)
+					during({
+						type: (t) => {
+							shell += t;
+						},
+						otherTab: (id, text) => (text === null ? store.delete(id) : store.set(id, text)),
+						// The shell saves the deck it leaves, then holds the one it opens.
+						switchTo: (id) => {
+							store.set(openId, shell);
+							shell = store.get(id) ?? '';
+							openId = id;
+						},
+					});
+				return limits.checkpoint !== false;
+			},
+			replaceOpen: (edit) => {
+				shell = edit(shell);
+			},
+		};
+		return { io, shell: () => shell, store, saved, openId: () => openId };
+	}
+
+	it('keeps what the author typed in the open deck', async () => {
+		const s = studio('![a](asset:hero)\n', {}, ({ type }) => type('typed during the save\n'));
+		expect(await renameInDecks(s.io, 'hero', 'cover')).toEqual({ changed: 1, outOfRoom: false });
+		expect(s.shell()).toBe('![a](asset:cover)\ntyped during the save\n');
+	});
+
+	it('keeps what another tab saved to a deck that is not open', async () => {
+		const s = studio('# Open\n', { b: '![b](asset:hero)\n' }, ({ otherTab }) => otherTab('b', '![b](asset:hero)\nfrom tab B\n'));
+		await renameInDecks(s.io, 'hero', 'cover');
+		expect(s.store.get('b')).toBe('![b](asset:cover)\nfrom tab B\n');
+	});
+
+	it('renames a reference another tab added during the save, and keeps both edits on both decks', async () => {
+		const s = studio('![a](asset:hero)\n', { b: '![b](asset:hero)\n' }, ({ type, otherTab }) => {
+			type('more\n');
+			otherTab('b', '![b](asset:hero)\n![c](asset:hero)\n');
+		});
+		expect(await renameInDecks(s.io, 'hero', 'cover')).toEqual({ changed: 2, outOfRoom: false });
+		expect(s.shell()).toBe('![a](asset:cover)\nmore\n');
+		expect(s.store.get('b')).toBe('![b](asset:cover)\n![c](asset:cover)\n');
+	});
+
+	it('does not bring back a deck another tab deleted during the save', async () => {
+		const s = studio('# Open\n', { b: '![b](asset:hero)\n' }, ({ otherTab }) => otherTab('b', null));
+		expect(await renameInDecks(s.io, 'hero', 'cover')).toEqual({ changed: 0, outOfRoom: false });
+		expect(s.store.has('b')).toBe(false);
+	});
+
+	it('still checkpoints the text from before the rename', async () => {
+		const s = studio('![a](asset:hero)\n', { b: '![b](asset:hero)\n' }, () => {});
+		await renameInDecks(s.io, 'hero', 'cover');
+		expect(s.saved).toEqual(['![a](asset:hero)\n', '![b](asset:hero)\n']);
+		expect(s.shell()).toBe('![a](asset:cover)\n');
+		expect(s.store.get('b')).toBe('![b](asset:cover)\n');
+	});
+
+	it('renames the right decks when the author switches decks during the save', async () => {
+		const s = studio('![a](asset:hero)\n', { b: '![b](asset:hero)\n' }, ({ type, switchTo }) => {
+			type('typed in A\n');
+			switchTo('b');
+		});
+		expect(await renameInDecks(s.io, 'hero', 'cover')).toEqual({ changed: 2, outOfRoom: false });
+		expect(s.openId()).toBe('b');
+		// A, left during its own wait, is renamed in storage with what was typed; B is renamed in the shell, which now holds it.
+		expect(s.store.get('open')).toBe('![a](asset:cover)\ntyped in A\n');
+		expect(s.shell()).toBe('![b](asset:cover)\n');
+	});
+
+	it('stops and says so when the checkpoint cannot be made durable, rewriting nothing', async () => {
+		const s = studio('![a](asset:hero)\n', { b: '![b](asset:hero)\n' }, () => {}, { checkpoint: false });
+		expect(await renameInDecks(s.io, 'hero', 'cover')).toEqual({ changed: 0, outOfRoom: true });
+		expect(s.shell()).toBe('![a](asset:hero)\n');
+		expect(s.store.get('b')).toBe('![b](asset:hero)\n');
+	});
+
+	it('stops and says so when a stored deck will not save', async () => {
+		const s = studio('![a](asset:hero)\n', { b: '![b](asset:hero)\n' }, () => {}, { save: false });
+		expect(await renameInDecks(s.io, 'hero', 'cover')).toEqual({ changed: 1, outOfRoom: true });
 	});
 });

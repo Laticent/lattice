@@ -44,8 +44,14 @@ const HOVER_DELAY = 320;
 // then orphaned the icon below it. `inline-grid` + `align-middle` puts it in the TEXT
 // flow, so it follows the last word and wraps with it. 18px box around a 13px glyph:
 // tappable without adding height to a 12.5px row.
+//
+// The 2px between the label's last word and the circle is the wrapper's padding, not a margin on
+// the button: the kit spaces with gap and padding only, and padding on the button itself would
+// stretch the 18px hover circle into an oval. The wrapper is an inline-grid of the same height
+// with the same `align-middle`, so the circle sits exactly where it did.
+const WRAP_CLASS = 'inline-grid shrink-0 align-middle ps-0.5';
 const TRIGGER_CLASS = cn(
-	'ml-0.5 inline-grid size-[18px] shrink-0 place-items-center rounded-full align-middle text-muted-foreground transition-colors',
+	'inline-grid size-[18px] shrink-0 place-items-center rounded-full align-middle text-muted-foreground transition-colors',
 	'hover:bg-[var(--accent-soft)] hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]',
 	'data-[state=open]:bg-[var(--accent-soft)] data-[state=open]:text-[var(--accent)]',
 );
@@ -112,33 +118,37 @@ export function HelpTip({
 	// first gesture behaves exactly like every later one.
 	if (!armed) {
 		return (
-			<button {...triggerProps} onClick={() => { clear(); openedByHover.current = false; setArmed(true); setOpen(true); }}>
-				{glyph}
-			</button>
+			<span className={WRAP_CLASS}>
+				<button {...triggerProps} onClick={() => { clear(); openedByHover.current = false; setArmed(true); setOpen(true); }}>
+					{glyph}
+				</button>
+			</span>
 		);
 	}
 
 	return (
-		<Popover
-			open={open}
-			onOpenChange={(next) => {
-				clear();
-				if (next) openedByHover.current = false; // a Radix-driven open is a click/keypress
-				setOpen(next);
-			}}
-		>
-			<PopoverTrigger asChild>
-				<button {...triggerProps}>{glyph}</button>
-			</PopoverTrigger>
-			<PopoverContent
-				side={side}
-				align={align}
-				sideOffset={6}
-				onOpenAutoFocus={(e) => { if (openedByHover.current) e.preventDefault(); }}
-				className={CONTENT_CLASS}
+		<span className={WRAP_CLASS}>
+			<Popover
+				open={open}
+				onOpenChange={(next) => {
+					clear();
+					if (next) openedByHover.current = false; // a Radix-driven open is a click/keypress
+					setOpen(next);
+				}}
 			>
-				{children}
-			</PopoverContent>
-		</Popover>
+				<PopoverTrigger asChild>
+					<button {...triggerProps}>{glyph}</button>
+				</PopoverTrigger>
+				<PopoverContent
+					side={side}
+					align={align}
+					sideOffset={6}
+					onOpenAutoFocus={(e) => { if (openedByHover.current) e.preventDefault(); }}
+					className={CONTENT_CLASS}
+				>
+					{children}
+				</PopoverContent>
+			</Popover>
+		</span>
 	);
 }

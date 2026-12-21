@@ -11,6 +11,7 @@ import { STAGE_CHROME_CSS } from '@/components/studio/present/stage-chrome.js';
 import { createStageController } from '@/components/studio/present/stage-window.js';
 import { stepFrom } from '@/components/studio/present/step-from';
 import { useLensEligibility } from '@/components/studio/present/use-lens-eligibility';
+import { hintFadeClass, usePresentHint } from '@/components/studio/present/use-present-hint';
 import { voicePillLabel } from '@/components/studio/present/voice-pill-label';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tip } from '@/components/ui/tooltip';
@@ -50,7 +51,7 @@ import { narrationDeck, resolveNarration } from './narration-resolve';
 import { PresentCaption } from './PresentCaption';
 import { PresentRail } from './PresentRail';
 import { mayHavePaneSlides } from './pane-probe';
-import { cueDisplayText, guideAimFor, guideAimIn, guideCueFor, guideCueInDoc, POINTER_BOX, type SceneRef, type SceneStyle, sceneCue, shownSection as shownSlideSection } from './present-guide';
+import { cueDisplayText, guideAimFor, guideAimIn, guideCueFor, guideCueInDoc, type SceneRef, type SceneStyle, sceneCue, shownSection as shownSlideSection } from './present-guide';
 import { isSectionBoundary, sectionsFromSlides } from './present-sections';
 import ReadAloudOverlay from './ReadAloudOverlay';
 import { narrationCanSynthesize, narrationLatencyKey, narrationReadiness, narrationStage, prefetchFrontOf, sentenceHash, setRoomClipSource, slideToSpeech, spokenSentencesPerSlide, useReadAloud, useSelectedVoiceLabel, warmNarrationWindow } from './read-aloud';
@@ -61,9 +62,9 @@ import { deckVenue, defaultVenue, familyForAspect, type VenueName, venueOption, 
 type EmphasisSpans = readonly { start: number; end: number; weight: number }[];
 
 import { notify } from '@/lib/notify';
+import { slideNote } from '../../../../lib/core/slide-notes.mjs';
 import { mergeReadiness, readinessWindow } from './readiness-window';
 import { SlideOverview } from './SlideOverview';
-import { getSlideNote } from './slide-notes';
 import { hasDrawnFence } from './slide-thumb';
 import { buildStageDocument } from './studio-stage';
 
@@ -214,6 +215,36 @@ export function presentedStart(slides: string[], startIndex: number): number {
 	const shown = slides.filter((s) => !slideSourceHidden(s)).length;
 	const before = slides.slice(0, Math.max(0, startIndex)).filter((s) => !slideSourceHidden(s)).length;
 	return Math.max(0, Math.min(before, shown - 1));
+}
+
+/**
+ * FILL STAGE: full screen for the Stage window, from the console, ONLY where this browser can hand the presenter's
+ * click to the Stage (Chrome, Edge; owner, 2026-12-18, §16 of the stage-console decision note). Elsewhere there is no
+ * button at all: the Stage shows its own "Tap or click to fill the screen" pill. Disabled only while the Stage document
+ * is (re)starting; if the Stage ever says its browser will not go full screen, it is aria-disabled and dimmed but still
+ * takes a press, and the press posts the reason as a notice (`onRefused`), since the hint opens only on keyboard focus.
+ */
+/** Pill mode has no button to dim, so a Stage whose browser will not go full screen (a policy, a setting) is said once. */
+function useFillRefusedNotice(stageOn: boolean, mode: '' | 'console' | 'pill', state: { can: boolean; known: boolean }, notifyRef: React.RefObject<(msg: string) => void>) {
+	const refused = stageOn && mode === 'pill' && state.known && !state.can;
+	React.useEffect(() => {
+		if (refused) notifyRef.current?.('This browser will not put the Stage full screen.');
+	}, [refused, notifyRef]);
+}
+
+function FillStageButton({ shown, mode, state, ready, onFill, onRefused }: { shown: boolean; mode: '' | 'console' | 'pill'; state: { can: boolean; full: boolean; known: boolean }; ready: boolean; onFill: () => void; onRefused: () => void }) {
+	if (!shown || mode !== 'console') return null;
+	const refused = state.known && !state.can;
+	const tip = refused ? 'This browser will not put the Stage full screen' : state.full ? 'Show the Stage in a window again' : 'Fill the Stage’s screen (F on the Stage)';
+	const fill = state.known ? (state.can ? 'can' : 'cannot') : 'waiting';
+	return (
+		<Tip label={tip}>
+			<button type="button" onClick={refused ? onRefused : onFill} disabled={!ready || !state.known} aria-disabled={refused ? true : undefined} data-stage-fill={fill} aria-pressed={state.full} aria-label="Fill Stage" className={cn('hidden shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] font-semibold disabled:opacity-30 aria-disabled:opacity-30 sm:text-[13px] md:inline-flex', state.full ? ON_PILL : 'border-border text-muted-foreground hover:text-foreground aria-disabled:hover:text-muted-foreground')}>
+				{state.full ? <Minimize className="size-4" /> : <Maximize className="size-4" />}
+				<span className="hidden md:inline">Fill Stage</span>
+			</button>
+		</Tip>
+	);
 }
 
 export function PresentOverlay({ open, onClose, onReady, options, slides, frontMatter: deckFrontMatter = '', lensFrontMatter, registry, startIndex = 0, paletteOverride, extraTheme, modeOverride, extraCss, webOrigins, live }: { open: boolean; onClose: () => void; /** Fires once, on this component's actual first mount — StudioShell uses it to know when it's safe to keep this mounted across future close/reopen (see StudioShell.tsx's `presentEverOpened`). */ onReady?: () => void; options: SingleSlideOptions; slides: string[]; frontMatter?: string; /** The front matter as written, for the reader gate (default `frontMatter`): a previewed finish class is not an edit. */ lensFrontMatter?: string; registry?: LensRegistry; startIndex?: number; paletteOverride?: string; extraTheme?: { name: string; css: string }; modeOverride?: 'light' | 'dark'; extraCss?: string; /** Web origins the reader allowed this deck's images to load from (trio follow-up 11). */ webOrigins?: string[]; live?: PresentLive }) {
@@ -436,7 +467,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// slide, measured, so they sit just above it and come back down when it fades.
 	const dockRef = React.useRef<HTMLDivElement>(null);
 	const [ccLift, setCcLift] = React.useState(0);
-	const [showHint, setShowHint] = React.useState(false);
+	// The first-run gesture tip: when it shows, fades and retires (present/use-present-hint.ts).
+	const { showHint, hintLeaving, hintBand, dismissHint, noteVisible: noteHintVisible } = usePresentHint(open);
 	// Chart mark-detail reveal on the delivery slide. Present's card is pointer-events-none (a swipe
 	// surface), so the reveal runs in PINNED mode — a parent hit-surface (pointer-events:auto) over the
 	// current chart, re-pinned after each slide render (onRender → onSlide), plus number-key reveal
@@ -697,7 +729,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			// `set[i]` does not carry; the narrator reads them from here (narration-resolve.ts `narrationDeck`).
 			const script = narrateChartScript(md, chartDeck);
 			const text = resolveNarration({
-				say: getSlideNote(md, 'say'),
+				say: slideNote(md, 'say'),
 				// NO NOTE RUNG. A note is the presenter's, and it reaches the presenter's own
 				// panel below — never this, which is what the room hears and reads.
 				chart: script?.text ?? null,
@@ -868,6 +900,18 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// (`stageOffered`, the launcher's own `md` breakpoint), so the Stage still opens on the deck at once on a laptop
 	// and a phone never pays for it.
 	const [stageWanted, setStageWanted] = React.useState(false);
+	// What the Stage window last said about full screen (`onFull`): `can` is false where the browser will not put the
+	// Stage window full screen (iPhone, or a refusal for this window), and the console's "Fill Stage" is then disabled.
+	// `known` is false until the first beat: the button shows (disabled) from the Stage press, so it never pops in
+	// later with no input to answer, and it holds its state through a rewrite (keyed on `stageOn`, like the pill).
+	const [stageFull, setStageFull] = React.useState<{ can: boolean; full: boolean; known: boolean }>({ can: false, full: false, known: false });
+	// How the Stage fills its screen (owner, 2026-12-18, §16 of the stage-console decision note): "console" where this
+	// browser can hand the presenter's click to the Stage (Chrome, Edge: the Fill Stage button), "pill" elsewhere (the
+	// Stage's own "Tap or click to fill the screen", and no button here). Told by the Stage controller when it opens the
+	// window, so the button renders with the Stage press, never a beat later.
+	const [fillMode, setFillMode] = React.useState<'' | 'console' | 'pill'>('');
+	const fillModeRef = React.useRef(fillMode);
+	fillModeRef.current = fillMode;
 	const stageOffered = useMinWidth('(min-width: 768px)');
 	// THE CONSOLE CHANGES ON THE PRESS, NOT A SECOND LATER. `stageWanted` is set inside the Stage press itself (true only
 	// when a window really opened) and cleared by the teardown, so the presenter view, the pressed pill and the talk clock
@@ -879,6 +923,9 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// Fullscreen turns on immersive only while no Stage is open. With a Stage the console is the PRESENTER's view
 	// (notes, next slide, clock), laid out docked beside the slide; the room's full-screen picture is the Stage.
 	const immersive = landscapePhone || focusMode || (full && !stageOn);
+	// The tip's dwell starts when it is first on screen: in immersive, once the chrome is away (use-present-hint.ts).
+	// Above the closed-Present early return, so the hook order never changes.
+	React.useEffect(() => noteHintVisible(!immersive || !revealed), [immersive, revealed, noteHintVisible]);
 	// The tip's wording follows the hand: a mouse moves to summon the controls, a finger taps. One line either way; the
 	// long two-verb sentence wrapped to two lines on a phone (owner's iPhone, 2026-12-06).
 	const coarsePointer = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
@@ -934,6 +981,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	curRef.current = cur;
 	const notifyRef = React.useRef(notify);
 	notifyRef.current = notify;
+	useFillRefusedNotice(stageOn, fillMode, stageFull, notifyRef);
 	// The deck movers, by ref. The Stage controller is constructed ONCE (below), so a
 	// closure over `NAV` would pin the first render's `goNext`/`goPrev` — the same
 	// stale-closure trap `notifyRef` and `clampedRef` above exist for. `NAV` is declared
@@ -1026,8 +1074,10 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 				notifyRef.current('The Stage has not started this deck, so its captions and progress rail are back here. Press S twice to try again.');
 			},
 			onPlaced: ({ placed, full }: { placed: boolean; full: boolean }) => {
-				if (placed && !full) notifyRef.current('Stage moved to your second screen — its controls have a full-screen button, or press F on it.');
+				if (placed && !full) notifyRef.current(fillModeRef.current === 'console' ? 'Stage moved to your second screen. Press Fill Stage here to fill it.' : 'Stage moved to your second screen. Tap or click it to fill its screen.');
 			},
+			onFull: (state: { can: boolean; full: boolean }) => setStageFull({ ...state, known: true }),
+			onMode: (mode: 'console' | 'pill') => setFillMode(mode),
 			// THE STAGE DRIVES, and it drives through the SAME four verbs the console's own
 			// keymap resolves to. It sends an action, never an index: `idx` has exactly one
 			// writer, so a gesture on the projected window and a keypress on the console
@@ -1071,7 +1121,17 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			notify('Allow pop-ups to open the Stage on your second screen.');
 			return;
 		}
-		if (!wasOpen && nowOpen) window.focus();
+		if (!wasOpen && nowOpen) {
+			setStageFull({ can: false, full: false, known: false }); // a new window says its own state
+			window.focus();
+		}
+	}, []);
+
+	// "Fill Stage": the request has to run inside this click, so nothing awaits before it (stage-window.js `fullscreen`).
+	const fillStage = React.useCallback(() => {
+		void stageRef.current?.fullscreen().then((r) => {
+			if (r === 'asked') notifyRef.current('Tap or click the Stage once to fill its screen.');
+		});
 	}, []);
 
 	// Build (and rebuild) the Stage document while a Stage is open — async (engine render): the
@@ -1295,25 +1355,29 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	const readerRef = React.useRef(reader);
 	readerRef.current = reader;
 	// The other half of the navigation gap (togglePresentation): registered after `useReadAloud`, so
-	// the reader is already rebuilt for the record it sees. A read that started on the slide it was
-	// for clears the claim; a newer record landing with the deck still meant to play, and nothing else about to start it
-	// (the autoplay hand-off, a beat), is the torn-down Play, started again on the slide now up.
+	// the reader is already rebuilt for the record it sees. The claim names the record the Play was for
+	// AND the track the reader held when it was pressed. A read running on that track, on the slide it
+	// was for, clears it. A newer record (another slide), or a rebuilt track (the same slide's text
+	// changed: a projection landing in the frame before the click commits), with the deck still meant
+	// to play and nothing else about to start it (the autoplay hand-off, a beat), is the torn-down Play,
+	// started again on what is up now.
 	const narrationIdxRef = React.useRef(narration.idx);
 	narrationIdxRef.current = narration.idx;
-	const playForRef = React.useRef<number | null>(null);
+	const playForRef = React.useRef<{ idx: number; track: typeof reader.track } | null>(null);
 	React.useEffect(() => {
 		const want = playForRef.current;
 		if (want === null) return;
-		if (!autoplayRef.current || (reader.playing && narration.idx === want && want === clamped)) {
+		const same = narration.idx === want.idx && reader.track === want.track;
+		if (!autoplayRef.current || (reader.playing && same && want.idx === clamped)) {
 			playForRef.current = null;
 			return;
 		}
 		// `reader.playing` can still be the torn-down read's on the commit the new record lands
 		// (the rebuild's own setPlaying(false) is in this same commit), so wait for it to drop.
-		if (narration.idx === want || narration.idx !== clamped || reader.playing || autoAdvanceRef.current || holdingRef.current) return;
+		if (same || narration.idx !== clamped || reader.playing || autoAdvanceRef.current || holdingRef.current) return;
 		playForRef.current = null;
 		readerRef.current.play();
-	}, [narration, clamped, reader.playing]);
+	}, [narration, clamped, reader.playing, reader.track]);
 	playingRef.current = reader.playing;
 	// Holding the between-slide beat: the new slide is up, the voice hasn't started yet.
 	// Drives the caption band's reservation (below) so the band doesn't collapse and re-grow
@@ -1782,9 +1846,6 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 					return !w ? null : w.onStage ? guideCueInDoc(w.doc(), t, p) : guideCueFor(w.frame, t, p);
 				},
 				onAiming: (on) => setGuideAimingRef.current(on),
-				// THE CURSOR'S KEEP-OUT is its own 28px footprint plus a hair, in PARENT pixels — the
-				// space Vetrina's stage works in (`guideCueFor` converts on the frame's side).
-				clearance: POINTER_BOX / 2 + 5,
 				// A BOUND SENTENCE's scene reads the shown slide's section and draws on known parts.
 				section: () => {
 					const w = guideWhereRef.current;
@@ -2101,9 +2162,11 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			// PLAY IN THE NAVIGATION GAP. A move commits the slide index one render before the narration
 			// record (and the reader rebuilt for it), and a click can even run before the move commits at
 			// all. A Play landing in either gap starts the PREVIOUS slide's reader, which the rebuild then
-			// tears down without a finish: no caption, the button back on Play. So remember which record
-			// this Play was for; the effect after the reader replays it if a newer record lands first (#904).
-			playForRef.current = narrationIdxRef.current;
+			// tears down without a finish: no caption, the button back on Play. The same happens on ONE
+			// slide when its projection lands a frame before the click: the swap's new text commits with
+			// the Play and rebuilds the reader under it. So remember which record and which track this
+			// Play was for; the effect after the reader replays it if either is replaced first (#904).
+			playForRef.current = { idx: narrationIdxRef.current, track: readerRef.current.track };
 			if (narrationIdxRef.current !== clampedRef.current) return;
 			readerRef.current.play();
 		}
@@ -2199,7 +2262,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// Paragraphs, split on blank lines — the shape the popup's notes pane used, kept so a
 	// deck's notes read the same way they always have.
 	const notePara = React.useMemo(() => {
-		const raw = unavailable ? '' : getSlideNote(cur, 'note');
+		const raw = unavailable ? '' : slideNote(cur, 'note');
 		return raw ? raw.split(/\n{2,}/).map((t) => t.trim()).filter(Boolean) : [];
 	}, [cur, unavailable]);
 
@@ -2319,10 +2382,6 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		}
 		setResetArmed(true);
 	}, [resetArmed, paintClock]);
-	const dismissHint = React.useCallback(() => {
-		setShowHint(false);
-		try { window.localStorage.setItem('lattice-present-hint', '1'); } catch {}
-	}, []);
 	const goNext = React.useCallback(() => {
 		dismissHint();
 		detach();
@@ -2510,6 +2569,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// dense slide mid-talk turned it instead.
 	// Contract: engineering/decisions/2026-08-10-preview-pinch-zoom.md.
 	const backdropRef = React.useRef<HTMLDivElement>(null);
+	const cardShown = !unavailable;
 	const zoomRef = React.useRef<PreviewZoomHandle | null>(null);
 	// The badge's EXISTENCE is state; its NUMBER is a direct DOM write. A pinch
 	// samples at pointer rate, so a numeric `useState` re-rendered this whole
@@ -2554,6 +2614,11 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			// The overview owns navigation by tap while it is open, and zooming the
 			// slide behind it would be invisible anyway.
 			inert: () => navRef.current.overviewOpen,
+			// The gesture layer sits UNDER the slide card, and a chart's detail hit-surface rides the card
+			// (`pointer-events:auto`), so a finger, a wheel or a middle button over a chart never reached the
+			// layer: a pinch half on a chart turned the slide, and one wholly on it did nothing. The card is
+			// the slide, so it takes every verb too.
+			alsoOwns: cardShown ? cardRef.current : null,
 		});
 		zoomRef.current = handle;
 		return () => {
@@ -2562,7 +2627,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		};
 		// `paintZoomBadge` is `useCallback([])` — stable, so this still attaches once
 		// per open rather than re-binding (and dropping) an in-flight gesture.
-	}, [open, paintZoomBadge]);
+	// `cardShown`: the card renders only while the lens is available, so a lens flip re-attaches to the new card.
+	}, [open, paintZoomBadge, cardShown]);
 	// Zoom belongs to the slide being read, not to the deck — and never survives the
 	// talk: leaving Present at 3× would hand the next session a cropped first slide.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: these ARE the triggers; the handle is a ref.
@@ -2649,23 +2715,6 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		return () => window.removeEventListener('pagehide', drop);
 	}, []);
 
-	// First-run hint — teach the bloom + gestures exactly once, then never again.
-	//
-	// It is retired by the USER, not by a clock. The old version auto-faded after
-	// 5.2s and marked itself seen the moment it APPEARED, so the two failure modes
-	// were opposite and both bad: a reader who looked away lost it forever, and a
-	// reader who reloaded inside those five seconds never saw it at all. Now it
-	// stays until dismissed, and only dismissing writes the flag — so "seen" means
-	// seen. Navigating counts as dismissal: someone who just swiped has learned the
-	// gesture the cue exists to teach.
-	React.useEffect(() => {
-		if (!open) { setShowHint(false); return; }
-		// Default to "seen" so a broken/blocked localStorage never nags (the init IS the
-		// fallback used when getItem throws — the empty catch leaves it true).
-		let seen = true;
-		try { seen = !!window.localStorage.getItem('lattice-present-hint'); } catch {}
-		if (!seen) setShowHint(true);
-	}, [open]);
 
 	// A LAYOUT effect, not a passive one: the keyboard has to arrive in the same commit as the dialog. A passive effect
 	// runs after paint, and React may defer it to a later task (a render that was not the click's own, a busy main
@@ -2878,7 +2927,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// 76px pills against a 48px clearance) — the one thing this layout promises never
 	// happens. The coach pill is clamped to two lines to make its ceiling knowable;
 	// `--present-band` and that clamp are set together, so neither can drift alone.
-	const bandCls = coachPillUp ? 'pb-[4.75rem]' : showHint ? 'pb-14' : 'pb-4 sm:pb-5';
+	const bandCls = coachPillUp ? 'pb-[4.75rem]' : hintBand ? 'pb-14' : 'pb-4 sm:pb-5';
 	// ── THE SPEAKER NOTES, BUILT ONCE, PLACED TWICE ─────────────────────────────
 	//
 	// A note is the presenter's and reaches no other surface (narration-resolve.ts), so the
@@ -3084,6 +3133,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 						    different control, and it is jarring mid-delivery. One rule, applied to every
 						    toggle on this bar. */}
 						<span className="hidden md:inline">Stage</span></button></Tip>
+				<FillStageButton shown={stageOn} mode={fillMode} state={stageFull} ready={!!stageHost} onFill={fillStage} onRefused={() => notifyRef.current('This browser will not put the Stage full screen.')} />
 				<span aria-hidden="true" data-smoke="sep" className="mx-1 h-5 w-px shrink-0 flex-1 bg-transparent" />
 				<button type="button" onClick={toggleRehearse} aria-pressed={rehearse} className={cn('inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] font-semibold sm:text-[13px]', rehearse ? ON_PILL : 'border-border text-muted-foreground hover:text-foreground')}><Timer className="size-4" /><span className="hidden md:inline">Rehearse</span></button>
 				<DropdownMenu>
@@ -3223,23 +3273,22 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 						<span className="inline-flex max-w-[680px] items-center gap-2 rounded-full border border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_14%,var(--bg))] px-3.5 py-2 text-center text-[13px] font-semibold leading-[1.35] text-[var(--text-heading)] shadow-[0_8px_24px_rgba(10,22,40,.14)]"><Sparkles className="size-3.5 shrink-0 text-[var(--accent)]" /><span className="line-clamp-2">{coach}</span></span>
 					</div>
 				)}
-				{/* First-run cue — teaches the bloom + gestures once, then never again. */}
+				{/* First-run cue — teaches the bloom + gestures until the reader swipes or closes it (use-present-hint.ts). */}
 				{showHint && (
 					// `pointer-events-auto` on the pill only — the row stays transparent to
 					// taps so a swipe over it still reaches the gesture layer. The dismiss
 					// control is what retires the cue for good, so it must be reachable:
 					// an icon button with a real accessible name, not a bare glyph.
 					//
-					// NOT `motion-reduce:hidden`. That was correct when the cue auto-faded —
-					// hiding an animation from someone who asked for no animation. The cue no
-					// longer animates at all; it is a static pill that waits to be dismissed.
-					// Keeping the hide meant a reduced-motion presenter paid the reserved band
-					// for an invisible pill AND could never clear it, because the dismiss button
-					// lives inside the element being hidden.
+					// NOT `motion-reduce:hidden`: a reduced-motion presenter would pay the reserved
+					// band for an invisible pill. The fades are opacity only and stay under Reduce
+					// Motion, where a dissolve is the kind of change iOS keeps (use-present-hint.ts).
+					// The fade-in waits 500 ms: opening Present keeps the main thread busy for its first
+					// frames, and a fade run inside them reached the screen as a cut (sampled 0, 0, 0, 1).
 					// In immersive the tip moves to the TOP (the slide's bottom edge carries the captions) and shows only while
 					// the floating chrome is away, saying how to call it back.
-					<div className={cn('pointer-events-none absolute inset-x-0 flex justify-center px-4', immersive ? 'top-3' : 'bottom-3', immersive && cn('transition-opacity duration-300 motion-reduce:transition-none', chromeHidden ? 'opacity-100' : 'invisible opacity-0'))}>
-						<span data-smoke="tip" className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-border bg-card/90 py-1.5 pl-3.5 pr-1.5 text-[12px] font-medium text-muted-foreground shadow-[0_6px_20px_rgba(10,22,40,.12)] backdrop-blur">
+					<div data-present-hint={hintLeaving ? 'leaving' : ''} className={cn('pointer-events-none absolute inset-x-0 flex justify-center px-4 transition-[opacity,visibility] duration-500 ease-in', immersive ? 'top-3' : 'bottom-3', hintFadeClass(hintLeaving, immersive, chromeHidden))}>
+						<span data-smoke="tip" className="pointer-events-auto animate-in fade-in-0 duration-300 ease-out [animation-delay:500ms] [animation-fill-mode:backwards] inline-flex items-center gap-2 rounded-full border border-border bg-card/90 py-1.5 pl-3.5 pr-1.5 text-[12px] font-medium text-muted-foreground shadow-[0_6px_20px_rgba(10,22,40,.12)] backdrop-blur">
 							{full && !coarsePointer ? 'Arrow keys to move · move the pointer for controls' : immersive ? 'Swipe to move · tap for controls' : 'Swipe or use ← → to move · controls reveal as you go'}
 							<button type="button" onClick={dismissHint} aria-label="Dismiss this tip" className="grid size-6 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"><X className="size-3.5" /></button>
 						</span>

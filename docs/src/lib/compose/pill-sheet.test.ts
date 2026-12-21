@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { buildSheetText, collectPillRules, PILL_SCOPE, pillSheetReady, releasePillSheet, syncPillSheet, tokenNames } from './pill-sheet';
+import { buildSheetText, collectContextClasses, collectPillRules, PILL_SCOPE, pillSheetReady, releasePillSheet, syncPillSheet, tokenNames } from './pill-sheet';
 
 function sheetFrom(css: string): CSSStyleSheet {
 	const style = document.createElement('style');
@@ -115,5 +115,18 @@ describe('syncPillSheet', () => {
 			frame.remove();
 			if (!hadAdopted) delete (document as { adoptedStyleSheets?: unknown }).adoptedStyleSheets;
 		}
+	});
+});
+
+describe('collectContextClasses', () => {
+	it('names the layouts that set a pill color from context, and not those that style the pill itself', () => {
+		const sheet = sheetFrom(`
+			section.kpi > .cell-stage > ol > li { --lat-pill-bg: var(--state-pass-hue); }
+			section.kpi.attention > .cell-stage > ol > li:nth-child(1) { --lat-pill-edge: var(--warn-signal); }
+			section.cards .lat-pill { --lat-pill-bg: red; }
+			section.table td { color: var(--text-body); }
+			@media (min-width: 1px) { section.ops > ol > li { --lat-pill-ink: x; } }
+		`);
+		expect([...collectContextClasses([sheet])].sort()).toEqual(['attention', 'kpi', 'ops']);
 	});
 });

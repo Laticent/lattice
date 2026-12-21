@@ -1,4 +1,4 @@
-import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
+import { expect, openPresentWithGuide, test } from './studio-fixture';
 
 // ── The `histogram` and `ep-curve` charts on the REAL surfaces ─────────────────
 //
@@ -191,13 +191,7 @@ test('a seam between two bands never takes the pointer, and steps aside for a he
 
 /** Play `source` in Present with the Guide on, and record every ink stroke the Guide draws. */
 async function playWithGuide(page: import('@playwright/test').Page, source: string, svgSel: string, marks: number) {
-	await gotoStudio(page);
-	await setEditorContent(page, source);
-	await page.getByRole('button', { name: 'Present', exact: true }).click();
-	const dialog = page.getByRole('dialog', { name: 'Present' });
-	await expect(dialog).toBeVisible();
-	await dialog.getByRole('button', { name: /^Highlight (on|off)/ }).click();
-	await expect(page.locator('.vetrina-cursor')).toHaveCount(1);
+	const dialog = await openPresentWithGuide(page, source);
 	await expect
 		.poll(
 			async () =>

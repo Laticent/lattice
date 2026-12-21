@@ -28,11 +28,11 @@
  *                                       (web-*). The Studio chat reads the core and review files
  *                                       (agent-library.ts), so the chat and the kit serve the same text.
  *   design/kit/index.json               COMMITTED. One row per skill; `studio` marks the chat's topics.
- *   dist/design-kit/                    The plugin, published to dist-kits:design/ by
+ *   dist/design-kit/                    The plugin, published to Laticent/skills by
  *                                       .github/workflows/publish-kits.yml: .claude-plugin/, skills/,
  *                                       tokens.css (the web starter), LICENSE (Apache-2.0), NOTICE,
  *                                       README.md. Lattice's deck skills are NOT here: they are the
- *                                       slides adapter and ship in the agent kit (dist-kits:agent/).
+ *                                       slides adapter and ship in the agent kit (Laticent/kits ai/).
  *
  * It fails on an unresolved directive, a cited path that does not exist, a `--token` no
  * stylesheet defines, or a description over 200 characters (claude.ai's cap for a skill).

@@ -1,7 +1,9 @@
 import { buildDeckIndex, deckPageCount } from '@/lib/deck-outline';
 import { normalizeSourceText } from '@/lib/normalize-source-text';
+import { deckTitle } from '../../../../lib/core/deck-title.mjs';
+import { paragraphLine } from '../../../../lib/core/slide-title.mjs';
 import { splitSlides } from '../../lib/deck-lint';
-import { frontMatterBlock, frontMatterKeySpan, frontMatterValue, getFrontMatter, stripFrontMatter } from '../../lib/front-matter';
+import { frontMatterBlock, frontMatterKeySpan, frontMatterValue, stripFrontMatter } from '../../lib/front-matter';
 import { CHAT_PREFIX, chatChars, clearChats, dropChat, NOT_A_THREAD, readChat, writeChat } from './chat-store';
 import { appendCheckpoint, type Checkpoint, checkpointBytes, clearCheckpoints, dropCheckpoints, mapCheckpoints, readCheckpoints, replaceCheckpoints, SNAP_CAP, SNAP_PREFIX } from './checkpoint-store';
 import { bindShelf } from './deck-shelf-bridge';
@@ -9,6 +11,8 @@ import { DECKS, deckSource, type StudioDeck } from './decks';
 import { asImageLook, DEFAULT_IMAGE_LOOK, DEFAULT_IMAGE_MODEL, type ImageLook } from './image-look';
 import { forgetSavedSlide, SAVED_SLIDE_KEY } from './saved-slide-core';
 import { COMMENTS_KEY_PREFIX, clearComments } from './slide-comments';
+import { sizeFromSource } from './slide-size';
+import { setTitleField } from './slide-title-edit.mjs';
 import { DEFAULT_LANGUAGE, detectLanguage } from './studio-language';
 
 // Studio persistence — localStorage-backed, Studio-scoped (lattice-studio-*).
@@ -31,7 +35,13 @@ export const FILO_SUM_PREFIX = 'lattice-studio-filo-sum-';
 /** `{ [deckId]: [storedLength, listTitle | null] }`: `saveSource`'s mirror of each stored deck's list
  *  title, so the deck list need not parse every deck to name it (see `loadDeckList`). */
 export const LIST_TITLES_LS = 'lattice-studio-list-titles';
-const ACTIVE_LS = 'lattice-studio-active'; // { deckId, slideIndex } — the deck+slide last viewed, so a reload boots where you left off
+// THE DECK LAST USED, IN ANY TAB: { deckId, slideIndex, line?, col? }. Every tab shares it and the last tab to move writes
+// it, so it answers only "which deck does a NEW tab open". A tab's own open deck is `TAB_SS` (below): reading this key as
+// "my deck" let a switch in one tab stop the others from taking each other's edits live, and the next save from a stale
+// editor erased the other tab's save (followups.d/4323-p2, PR "each tab has its own open deck").
+const ACTIVE_LS = 'lattice-studio-active';
+// THIS TAB'S OWN OPEN DECK, same shape: sessionStorage, so it survives a reload of this tab and never reaches another.
+const TAB_SS = 'lattice-studio-tab-deck';
 const SETTINGS_LS = 'lattice-studio-settings'; // { validation, pageNumbers, headerFooter, language }
 const INSTRUCTIONS_LS = 'lattice-studio-instructions'; // CLOUD standing instructions (free text)
 const ONDEVICE_INSTRUCTIONS_LS = 'lattice-studio-ondevice-instructions'; // ON-DEVICE standing instructions (free text, capped)
@@ -81,103 +91,47 @@ function remove(key: string): void {
 // two the title actually came from (`retitleSource`) rather than storing a name
 // that disagrees with the deck.
 
-/** How many chars of `line` are the line ITSELF, excluding a CRLF `\r`. Splicing must
- *  stop before that `\r`, or a rewrite would silently convert one line of a
- *  Windows-authored deck to LF. */
-const lineEnd = (line: string) => line.length - (line.endsWith('\r') ? 1 : 0);
+/** The deck's title by the one rule (lib/core/deck-title.mjs `deckTitle`, owner event eb0218b2): the front matter's
+ *  `title:`, else slide 1's title (any heading level, ATX or setext, else its record's `title`). The skips matter
+ *  twice over: a `# install deps` line in a bash block, or a `<!-- Notes: # rewrite this -->` aside, is not the
+ *  deck's title, and since Rename WRITES the title's span back, treating one as the title would destroy the
+ *  author's code or note. */
+const titleOf = (source: string) => deckTitle(String(source ?? ''));
 
-/** The first heading in `source` — front matter, fenced code, and HTML comments all
- *  skipped — as its char span, level, and text. Null when the deck has no heading.
- *  The skips matter twice over: a `# install deps` line in a bash block, or a
- *  `<!-- Notes: # rewrite this -->` aside, is not the deck's title — and since Rename
- *  WRITES this span back, treating one as the title would destroy the author's code or
- *  note AND name the deck something no rendered slide says. */
-function scanFirstHeading(source: string): { start: number; end: number; level: number; text: string } | null {
-	const src = String(source ?? '');
-	let at = frontMatterBlock(src).length;
-	let fence = '';
-	let inComment = false;
-	for (const raw of src.slice(at).split('\n')) {
-		const line = raw.slice(0, lineEnd(raw)); // CRLF: the `\r` is not part of the content
-		const end = at + line.length;
-		const startedInComment = inComment;
-		// A comment may open and close on one line (the `<!-- _class: x -->` directive every
-		// slide carries) or span many (an authored note block).
-		let rest = line;
-		while (rest) {
-			if (!inComment) {
-				const open = rest.indexOf('<!--');
-				if (open === -1) break;
-				inComment = true;
-				rest = rest.slice(open + 4);
-				continue;
-			}
-			const close = rest.indexOf('-->');
-			if (close === -1) { rest = ''; break; }
-			inComment = false;
-			rest = rest.slice(close + 3);
-		}
-		const f = line.match(/^[ \t]{0,3}(`{3,}|~{3,})/);
-		if (f) {
-			if (!fence) fence = f[1][0];
-			else if (f[1][0] === fence) fence = '';
-		} else if (!fence && !startedInComment && !line.trimStart().startsWith('<!--')) {
-			const h = line.match(/^(#{1,3})[ \t]+(.+?)[ \t]*$/);
-			if (h) return { start: at, end, level: h[1].length, text: h[2] };
-		}
-		at = at + raw.length + 1; // + the '\n' consumed by split
-	}
-	return null;
-}
-
-/** The deck's first heading text, RAW — no markdown stripping, no length cap. Null when
- *  the deck has no heading. This is what Rename must round-trip: `titleFromSource`
- *  normalizes for DISPLAY, and feeding that normalized string back through
- *  `retitleSource` would silently delete the author's emphasis and everything past 60
- *  characters from their cover slide. */
+/** Slide 1's heading as its author wrote it, front matter aside: RAW, no markdown stripping, no length cap (a setext heading's lines
+ *  joined by a space). Null when the deck has none. This is what Rename must round-trip: `titleFromSource`
+ *  normalizes for DISPLAY, and feeding that normalized string back through `retitleSource` would silently delete
+ *  the author's emphasis and everything past 60 characters from their cover slide. */
 export function headingText(source: string): string | null {
-	return scanFirstHeading(source)?.text ?? null;
+	const src = String(source ?? '');
+	const h = deckTitle(src.slice(frontMatterBlock(src).length));
+	return h?.from === 'heading' ? h.raw.replace(/\s*\r?\n\s*/g, ' ') : null;
 }
 
-/** Where a deck's title actually lives — its `title:` front-matter override, or the first
- *  heading. The distinction is load-bearing for the WRITE half (`retitleSource`) and for
- *  display normalization, which differs between the two (see `titleFromSource`). */
-export type TitleOrigin = { text: string; from: 'front-matter' | 'heading' };
+/** Where a deck's title actually lives: its `title:` front-matter override, slide 1's heading, or slide 1's record
+ *  `title`. The distinction is load-bearing for the WRITE half (`retitleSource`) and for display normalization,
+ *  which differs between them (see `titleFromSource`). */
+export type TitleOrigin = { text: string; from: 'front-matter' | 'heading' | 'record' };
 
 /**
- * The deck's title, RAW, plus WHERE it comes from — the resolver every other title
- * function is built on. Precedence:
+ * The deck's title, RAW, plus WHERE it comes from: the resolver every other title function is built on. Precedence:
  *
- *   1. the `title:` front-matter override — a deliberate, deck-carried SHELF name
- *   2. the first heading — the words on the cover slide
+ *   1. the `title:` front-matter override: a deliberate, deck-carried SHELF name
+ *   2. slide 1's title: its first heading (any level, ATX or setext), else its record's `title`
  *   3. (the caller's fallback: the stored creation label)
  *
- * The override exists because a deck's shelf name and its cover are not always the same
- * fact: "Board pack — Q4 FY26 (final)" is the right name in the switcher and the export
- * filename, and the wrong words to put in 90pt on the title slide. Without it the only
- * way to name the deck was to write that name onto the slide. `title:` is not a new key —
- * `share-export` already reads it for the PNG/SVG image-set manifest, and as a (dead)
- * fallback for the exported HTML's `<title>` — so this makes one existing directive
- * authoritative rather than inventing a second home for the name. The engine itself does
- * NOT consume it: `title` is absent from `lib/engine/directives.js`'s KNOWN_DIRECTIVES, so
- * nothing about a slide's rendering depends on this value.
- * An EMPTY or whitespace-only `title:` is treated as absent, so a stray key
- * can't blank the deck's name; it falls through to the heading.
+ * The override exists because a deck's shelf name and its cover are not always the same fact: "Board pack — Q4
+ * FY26 (final)" is the right name in the switcher and the export filename, and the wrong words to put in 90pt on
+ * the title slide. The engine does NOT consume it (`title` is absent from `lib/engine/directives.js`'s
+ * KNOWN_DIRECTIVES). An EMPTY or whitespace-only `title:` is treated as absent, so a stray key can't blank the
+ * deck's name. Only a column-0 `title:` counts, the line `frontMatterKeySpan` writes, so a folded scalar's
+ * continuation (`header: >` / `  title: folded`) never names the deck or becomes Rename's target.
  */
 export function resolveTitle(source: string): TitleOrigin | null {
-	// The override must be a REAL top-level directive — a `title:` line at column 0. `parseFm`
-	// matches the trimmed line, so an INDENTED `title:` is a flat pair to it, which means the
-	// continuation of a folded scalar (`header: >` / `  title: folded`) would otherwise both
-	// name the deck and become Rename's write target — rewriting the author's header value.
-	// The heading path has always refused to write into content it doesn't own (scanFirstHeading
-	// skips fences and HTML comments for exactly that reason); the front-matter path must hold
-	// the same line. Anchoring on the SPAN rather than on `parseFm` also keeps the reader and
-	// the writer looking at literally the same line.
-	const span = frontMatterKeySpan(source, 'title');
-	const override = span && !span.indent ? getFrontMatter(source, 'title')?.trim() : undefined;
-	if (override) return { text: override, from: 'front-matter' };
-	const h = scanFirstHeading(source);
-	return h ? { text: h.text, from: 'heading' } : null;
+	const t = titleOf(source);
+	if (!t) return null;
+	if (t.from === 'heading') return { text: t.raw.replace(/\s*\r?\n\s*/g, ' '), from: 'heading' };
+	return { text: t.text, from: t.from };
 }
 
 /** Derive a deck title from its source — the `title:` override, else the first heading,
@@ -186,11 +140,11 @@ export function resolveTitle(source: string): TitleOrigin | null {
 export function titleFromSource(source: string, fallback = 'Imported deck'): string {
 	const t = resolveTitle(source);
 	if (!t) return fallback;
-	// Markdown is stripped ONLY from a heading. That text is rendered markdown, so a cover
-	// reading `# **Q4** Board Pack` must list as "Q4 Board Pack". A front-matter title is a
-	// plain YAML scalar — nothing renders it — so stripping there would eat the literal
-	// characters of a name the author typed, turning `Q4_final` into `Q4final`.
-	const display = t.from === 'heading' ? t.text.replace(/[`*_]/g, '') : t.text;
+	// Markdown is stripped ONLY from a heading, by the kernel's own `clean` (lib/core/slide-title.mjs): that text is
+	// rendered markdown, so a cover reading `# **Q4** [Board](u) Pack` lists as "Q4 Board Pack". A front-matter title
+	// is a plain YAML scalar (nothing renders it), so stripping there would eat the literal characters of a name the
+	// author typed, turning `Q4_final` into `Q4final`.
+	const display = t.from === 'heading' ? (titleOf(source)?.text ?? t.text) : t.text;
 	// Cap at a CODE POINT boundary, never a raw `.slice` — a plain cut at 60 UTF-16 units
 	// splits an astral character (emoji, some CJK) into a lone surrogate, which then renders
 	// as a replacement glyph in the switcher, the header, ⌘K and the Share title. The store
@@ -216,27 +170,44 @@ export function titleFromSource(source: string, fallback = 'Imported deck'): str
 export function retitleSource(source: string, title: string): string | null {
 	const flat = title.replace(/\s+/g, ' ').trim();
 	if (!flat) return null;
-	const cur = resolveTitle(source);
-	if (!cur) return null;
 	const src = String(source ?? '');
-	if (cur.from === 'front-matter') {
-		// SPLICE the `title:` line — never `setFrontMatter`, which re-emits the whole block and
-		// would silently take the author's YAML comments, `_class:`/`_paginate:` keys, `style: |`
-		// block scalars and flow sequences with it, reorder the survivors, and convert a
-		// CRLF (Windows-authored) block to LF. Rename must touch one line and leave the file
-		// otherwise byte-identical. Note `#` is NOT stripped here: a front-matter title is a
-		// plain scalar, so `#1 Priority` is a legitimate name (see titleFromSource).
-		const span = frontMatterKeySpan(src, 'title');
-		if (!span) return null; // unreachable — `from: 'front-matter'` means the reader just found it
-		return `${src.slice(0, span.start)}${span.indent}title: ${frontMatterValue(flat)}${src.slice(span.end)}`;
-	}
-	// The heading path strips a leading `#` so that retyping the prefilled `# Title` doesn't
-	// double it. That is a HEADING concern and stays on this branch.
+	const cur = titleOf(src);
+	if (!cur) return null;
+	if (cur.from === 'front-matter') return retitleFrontMatter(src, flat);
+	if (cur.from === 'record') return retitleRecord(src, cur, flat);
+	return retitleHeading(src, cur, flat);
+}
+
+/** Rename's front-matter half. */
+function retitleFrontMatter(src: string, flat: string): string | null {
+	// SPLICE the `title:` line — never `setFrontMatter`, which re-emits the whole block and
+	// would silently take the author's YAML comments, `_class:`/`_paginate:` keys, `style: |`
+	// block scalars and flow sequences with it, reorder the survivors, and convert a
+	// CRLF (Windows-authored) block to LF. Rename must touch one line and leave the file
+	// otherwise byte-identical. Note `#` is NOT stripped here: a front-matter title is a
+	// plain scalar, so `#1 Priority` is a legitimate name (see titleFromSource).
+	const span = frontMatterKeySpan(src, 'title');
+	if (!span) return null; // unreachable: `from: 'front-matter'` means the reader just found it
+	return `${src.slice(0, span.start)}${span.indent}title: ${frontMatterValue(flat)}${src.slice(span.end)}`;
+}
+
+/** Rename's record half: the record writer rewrites the one record comment, every other item kept. */
+function retitleRecord(src: string, r: { start: number; end: number }, flat: string): string | null {
+	const rec = setTitleField(src.slice(r.start, r.end), flat);
+	return rec ? `${src.slice(0, r.start)}${rec}${src.slice(r.end)}` : null;
+}
+
+/**
+ * Rename's heading half. It strips a leading `#` so that retyping the prefilled `# Title` doesn't double it, then
+ * splices the heading's raw text only: an ATX heading keeps its `#` run, a setext heading its underline. A title that
+ * would not read as paragraph text over that underline (`1. Intro` or `- Plan` over `---` is a list and a slide
+ * break) becomes an ATX heading of the same level instead, underline and all replaced.
+ */
+function retitleHeading(src: string, h: { start: number; end: number; setext: { level: number; end: number } | null }, flat: string): string | null {
 	const t = flat.replace(/^#+\s*/, '').trim();
 	if (!t) return null;
-	const h = scanFirstHeading(src);
-	if (!h) return null; // unreachable — `from: 'heading'` means the scan just found one
-	return `${src.slice(0, h.start)}${'#'.repeat(h.level)} ${t}${src.slice(h.end)}`;
+	if (h.setext && !paragraphLine(t)) return `${src.slice(0, h.start)}${'#'.repeat(h.setext.level)} ${t}${src.slice(h.setext.end)}`;
+	return `${src.slice(0, h.start)}${t}${src.slice(h.end)}`;
 }
 
 /** What `retitleSource` would actually STORE for `title` — the flattened value, with the
@@ -248,7 +219,7 @@ export function storedTitleFor(source: string, title: string): string | null {
 	if (!flat) return null;
 	const cur = resolveTitle(source);
 	if (!cur) return null;
-	return cur.from === 'front-matter' ? flat : flat.replace(/^#+\s*/, '').trim() || null;
+	return cur.from === 'heading' ? flat.replace(/^#+\s*/, '').trim() || null : flat;
 }
 
 /** The starter source for a brand-new deck — its heading seeded with `title`, so the
@@ -404,7 +375,7 @@ export function saveSource(id: string, source: string, opts: { fromShell?: boole
 	}
 	if (error === null) {
 		// Read back through `loadSource`, which normalizes: name the deck from the same text.
-		recordListTitles({ [id]: [raw.length, listTitleOf(normalizeSourceText(source))] });
+		recordListTitles({ [id]: listEntry(raw.length, normalizeSourceText(source)) });
 		return true;
 	}
 	reportSourceWriteError(id, error);
@@ -459,10 +430,59 @@ function dropSource(id: string, files = true): void {
 // `saveSource` REFUSES it, before anything is queued. A save that fires before hydration therefore never reaches
 // the vault and can never write a short or canonical text over the real deck.
 
-/** The boot deck's text, `{ id, text, base }`, for studio.astro's pre-paint shell and the first slide. A cache. */
+/** The text of the deck LAST USED in any tab, `{ id, text, base }`, for studio.astro's pre-paint shell and the first slide.
+ *  A cache, one slot per origin: what a NEW tab boots on. A reload boots on the tab's own deck, from `TAB_BOOT_SRC_SS`. */
 export const BOOT_SRC_LS = 'lattice-studio-boot-src';
+/** THIS TAB's open deck's text, the same shape, in sessionStorage beside `TAB_SS`: a reload of a tab whose deck is not
+ *  the last used paints its own text and ratio at once, and replays a save the reload cut off. One slot per tab, so it is
+ *  bounded by the tabs open and goes when the tab closes; a deleted deck's slot is dropped here and ignored elsewhere. */
+export const TAB_BOOT_SRC_SS = 'lattice-studio-tab-boot-src';
+type BootSlot = { id?: string; text?: string; base?: string };
+// Only this tab writes its sessionStorage, so the slot is parsed once per page and then kept in memory: a save parses the
+// shared slot alone, as before this slot existed (undefined: not read yet).
+let tabSlotMemo: BootSlot | null | undefined;
+/** True while the page is being hidden or frozen (`onLeave`): a big deck goes in the tab's own slot too. */
+let leaving = false;
+/** While the page is hidden, a big deck goes in the tab's own slot on every save too. The shell's own leave-time flush saves
+ *  after `onLeave` has run, and must not clear the copy `onLeave` just wrote. */
+const pageHidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden';
+function readTabSlot(): BootSlot | null {
+	if (tabSlotMemo !== undefined) return tabSlotMemo;
+	try {
+		const v = sessionStorage.getItem(TAB_BOOT_SRC_SS);
+		tabSlotMemo = v ? (JSON.parse(v) as BootSlot) : null;
+		return tabSlotMemo;
+	} catch {
+		return null;
+	}
+}
+/** Write `slot` (serialized as `raw`) or clear it (null); false when sessionStorage refused, which leaves no slot at all. */
+function writeTabSlot(raw: string | null, slot: BootSlot | null = null): boolean {
+	try {
+		if (raw === null) sessionStorage.removeItem(TAB_BOOT_SRC_SS);
+		else sessionStorage.setItem(TAB_BOOT_SRC_SS, raw);
+		tabSlotMemo = raw === null ? null : slot;
+		return true;
+	} catch {
+		tabSlotMemo = null;
+		try {
+			sessionStorage.removeItem(TAB_BOOT_SRC_SS);
+		} catch {
+			/* no sessionStorage at all */
+		}
+		return false;
+	}
+}
+/** Drop every boot slot that holds `id` (every slot, with no id): the deck left the shelf. */
+function dropBootSlots(id?: string): void {
+	if (id === undefined || read<BootSlot>(BOOT_SRC_LS)?.id === id) remove(BOOT_SRC_LS);
+	if (id === undefined || readTabSlot()?.id === id) writeTabSlot(null);
+}
 /** Past this the boot deck is not cached, and its text waits for the vault (storage desk D3). */
 export const BOOT_CACHE_MAX = 512 * 1024;
+/** Up to this, a save writes this tab's slot too while its deck is the last used: a sessionStorage write is cheap at this size
+ *  (0.1 to 0.4 ms up to 100 KB on Chromium, measured) and covers a tab frozen mid-save that never hears another tab's switch. */
+export const TAB_SLOT_EAGER_MAX = 64 * 1024;
 /**
  * WHICH WAY DECKS GO: the undo path for vault slice 3, the same shape as slice 2's `MEDIA_DIRECTION`. `'vault'` as
  * shipped. `'local'` saves decks in localStorage again and, at boot, moves every vault deck back into its
@@ -538,11 +558,13 @@ let bootSeeded = false;
 function seedBoot(): void {
 	if (bootSeeded) return;
 	bootSeeded = true;
-	const c = read<{ id?: unknown; text?: unknown; base?: unknown }>(BOOT_SRC_LS);
-	if (c && typeof c.id === 'string' && typeof c.text === 'string' && isVaultDeck(c.id) && !shelf.has(c.id)) {
-		const text = normalizeSourceText(c.text);
-		// The cached text is built on the text its base names: a save typed before the vault is read keeps that base.
-		shelf.set(c.id, { text, base: text, ...(typeof c.base === 'string' ? { fromSum: c.base } : {}) });
+	// This tab's own slot first: for the deck both slots hold, it is this tab's text, typed here.
+	for (const c of [readTabSlot(), read<{ id?: unknown; text?: unknown; base?: unknown }>(BOOT_SRC_LS)]) {
+		if (c && typeof c.id === 'string' && typeof c.text === 'string' && isVaultDeck(c.id) && !shelf.has(c.id)) {
+			const text = normalizeSourceText(c.text);
+			// The cached text is built on the text its base names: a save typed before the vault is read keeps that base.
+			shelf.set(c.id, { text, base: text, ...(typeof c.base === 'string' ? { fromSum: c.base } : {}) });
+		}
 	}
 }
 function shelfText(id: string): string | null {
@@ -559,33 +581,122 @@ export function deckLoaded(id: string): boolean {
 /** The text the cached text is built on: its first unconfirmed save's base, else the vault's text (`was`), else, before
  *  the vault is read, the base the cache already names. Naming the vault's text for a text built on an older one would
  *  replay it over another tab's newer save, deleting what that tab typed (the iPhone journey probe, #4232). */
-function cacheBase(id: string, was: string | undefined, prev: { id?: string; base?: string } | null): string | undefined {
+function cacheBase(id: string, was: string | undefined, prev: BootSlot | undefined): string | undefined {
 	const fromSum = isVaultDeck(id) ? shelf.get(id)?.fromSum : undefined;
 	if (fromSum != null) return fromSum;
 	if (was != null) return fnv(was);
 	return prev?.id === id ? prev.base : undefined;
 }
-/** `base`: the vault text the cached text came from. At the next boot a cache newer than the vault with that base
+/** What this tab last put in the shared slot: its base, once another tab has overwritten the slot (`tabLeftLastUsed`). */
+let sharedWrote: BootSlot | null = null;
+/** Cache `id`'s text in the boot slots it belongs in: the shared slot when it is the deck last used in any tab, this tab's
+ *  slot when it is this tab's open deck. Any other deck is not cached. A deck in BOTH roles goes in this tab's slot too only
+ *  up to `TAB_SLOT_EAGER_MAX`: a sessionStorage write of a big deck is slow on Chromium (6 to 12 ms at 400 KB, against
+ *  0.5 ms for localStorage), so a big deck's tab takes its own copy when another tab takes the last-used key
+ *  (`tabLeftLastUsed`), and when the shared write is refused.
+ *  `base`: the vault text the cached text came from. At the next boot a cache newer than the vault with that base
  *  is a save the tab could not finish, saved again; any other difference is another tab's newer save. */
-function writeBootCache(id: string): void {
+type Kept = { id: string; text: string; base?: string };
+/** The decks the slots held other than `id`: a slot moving off one with a save in flight keeps its copy (deck-shelf-io). */
+function leftDecks(id: string, prevs: (BootSlot | null)[]): Kept[] {
+	const left = new Map<string, Kept>();
+	for (const p of prevs) {
+		if (!p?.id || p.id === id || typeof p.text !== 'string' || left.has(p.id)) continue;
+		left.set(p.id, { id: p.id, text: p.text, base: p.base });
+	}
+	return [...left.values()];
+}
+/** Write the shared slot (`raw`, or none when it does not fit). True when it holds `slot`. */
+function writeSharedSlot(slot: BootSlot | null, raw: string | null): boolean {
+	const ok = raw !== null && raw.length <= BOOT_CACHE_MAX && writeOrError(BOOT_SRC_LS, raw) === null;
+	if (!ok) remove(BOOT_SRC_LS);
+	sharedWrote = ok ? slot : null;
+	return ok;
+}
+/** Write this tab's slot. Always when the deck is only this tab's; for a deck in both roles, when it is small, or when the
+ *  shared write was refused (the tab's slot is then the only copy). Otherwise no older copy stays in it. */
+function writeOwnSlot(slot: BootSlot | null, raw: string | null, shared: 'no' | 'held' | 'refused', hadSlot: boolean): boolean {
+	const small = raw !== null && raw.length <= TAB_SLOT_EAGER_MAX;
+	if (shared === 'held' && !small && !leaving && !pageHidden()) {
+		if (hadSlot) writeTabSlot(null);
+		return false;
+	}
+	const fits = raw !== null && raw.length <= BOOT_CACHE_MAX;
+	return writeTabSlot(fits ? raw : null, slot) && fits;
+}
+/** What `writeBootCache` writes for `id`: its slot (`raw` serialized), the base it names, and the decks the slots leave. */
+function bootSlotOf(id: string, toTab: boolean, toShared: boolean) {
 	const text = isVaultDeck(id) ? shelf.get(id)?.text : undefined;
-	const was = vaultText.get(id);
 	// Before the vault is read the base is unknown: keep the one the cache already names, so a save typed before
 	// hydration does not erase the record that the cached text is a save the vault never got.
-	const prev = read<{ id?: string; base?: string; text?: string }>(BOOT_SRC_LS);
-	// The cache moves to another deck: if the one it holds still has a save in flight, its copy is kept (deck-shelf-io).
-	const left = prev?.id && prev.id !== id && typeof prev.text === 'string' ? { id: prev.id, text: prev.text, base: prev.base } : null;
-	const base = cacheBase(id, was, prev);
-	const raw = text == null ? null : JSON.stringify({ id, text, ...(base ? { base } : {}) });
+	const tabPrev = toTab ? readTabSlot() : null;
+	const prevs = [tabPrev, toShared ? read<BootSlot>(BOOT_SRC_LS) : null];
+	const base = cacheBase(id, vaultText.get(id), [...prevs, sharedWrote].find((p) => p?.id === id) ?? undefined);
+	const slot = text == null ? null : { id, text, ...(base ? { base } : {}) };
+	return { text, base, slot, raw: slot && JSON.stringify(slot), hadSlot: tabPrev !== null, left: leftDecks(id, prevs) };
+}
+function writeBootCache(id: string): void {
+	const toTab = openDeckId() === id;
+	const toShared = loadActiveDeck()?.deckId === id;
+	if (!toTab && !toShared) return;
+	const { text, base, slot, raw, hadSlot, left } = bootSlotOf(id, toTab, toShared);
+	if (text != null) learnSize(id, text);
 	// Too big, or refused: no cache at all, never a stale one.
-	const cached = raw !== null && raw.length <= BOOT_CACHE_MAX && writeOrError(BOOT_SRC_LS, raw) === null;
-	if (!cached) remove(BOOT_SRC_LS);
+	const inShared = toShared && writeSharedSlot(slot, raw);
+	const shared = !toShared ? 'no' : inShared ? 'held' : 'refused';
+	const cached = (toTab && writeOwnSlot(slot, raw, shared, hadSlot)) || inShared;
 	// A cache naming `id` holds its newer text, so this tab's own kept copy of it goes.
-	if (left || cached)
+	if (left.length || cached)
 		toIo((m) => {
-			if (left) m.keepIfSaving(left);
+			for (const l of left) m.keepIfSaving(l);
 			if (cached && text != null) m.bootCacheNames(id, text, base);
 		});
+}
+/** This tab's open deck, typed and maybe not yet in the vault, goes in this tab's own slot now, for its next reload.
+ *  Nothing when the slot already holds that text. */
+function keepOwnCopy(): void {
+	const open = openDeckId();
+	if (!open) return;
+	seedBoot();
+	const text = shelf.get(open)?.text;
+	if (text == null || (tabSlotMemo?.id === open && tabSlotMemo.text === text)) return;
+	writeBootCache(open);
+}
+/** Another tab took the last-used key, so the shared slot is about to hold its deck. */
+function tabLeftLastUsed(): void {
+	if (loadActiveDeck()?.deckId !== openDeckId()) keepOwnCopy();
+}
+/** The page is going away: hidden (every engine, before a freeze or a discard), frozen (Chromium) or unloaded. It may never
+ *  run again, so it hears no other tab's switch: a big deck that is also the last used goes in its own slot now, one write
+ *  per hide. A small one is there already. */
+function onLeave(): void {
+	if (typeof document !== 'undefined' && document.visibilityState === 'visible') return;
+	leaving = true;
+	try {
+		keepOwnCopy();
+	} finally {
+		leaving = false;
+	}
+}
+const deckOf = (raw: string | null) => {
+	try {
+		return asActive(JSON.parse(raw ?? 'null'))?.deckId;
+	} catch {
+		return undefined;
+	}
+};
+/** The last-used key changed in another tab. It changes on every slide and caret move there, so only a change of DECK, off
+ *  this tab's deck, copies anything (a big deck's copy costs milliseconds). */
+function heardActive(e: { key: string | null; oldValue: string | null; newValue: string | null }): void {
+	const was = e.key === ACTIVE_LS ? deckOf(e.oldValue) : undefined;
+	// A clear (`key` null) ends the shared slot too.
+	if (e.key === null || (e.key === ACTIVE_LS && was !== deckOf(e.newValue) && was === openDeckId())) tabLeftLastUsed();
+}
+if (typeof window !== 'undefined') {
+	window.addEventListener('storage', heardActive);
+	window.addEventListener('pagehide', onLeave);
+	document.addEventListener('visibilitychange', onLeave);
+	document.addEventListener('freeze', onLeave);
 }
 function markVault(id: string, on: boolean): void {
 	const index = loadIndex();
@@ -638,20 +749,76 @@ function toIo(fn: (m: ShelfIo) => unknown): void {
  *  brought a deck (`detail` empty), or another device deleted one (`detail.removed`), so the list and the open deck follow
  *  with no reload (S6c, deck-shelf-io.ts). */
 export const DECK_LIST_EVENT = 'lattice:deck-list';
-/** Returns true when a listener took the removal on itself (`preventDefault`). */
-function announceDeckList(removed?: string): boolean {
+/** Returns true when a listener took the removal on itself (`preventDefault`). `away`: the deck's file left the desktop
+ *  folder (`awayDeck`), so its history stays. */
+function announceDeckList(removed?: string, away = false): boolean {
 	if (typeof window === 'undefined') return false;
-	return !window.dispatchEvent(new CustomEvent(DECK_LIST_EVENT, { detail: removed ? { removed } : {}, cancelable: true }));
+	return !window.dispatchEvent(new CustomEvent(DECK_LIST_EVENT, { detail: removed ? { removed, away } : {}, cancelable: true }));
+}
+
+// ── A deck whose file went away (the desktop folder, vault slice 10a) ─────────────────────────────────────────
+// A deck file that leaves the Lattice folder outside the app (a sync client, a drive, a person) takes the deck off the
+// list, but nothing else: its checkpoints, chat, comments and Filo history stay, as a deck in the Trash keeps its bytes.
+// When the file comes back, the deck takes its old list entry again and its history is there. Only `AWAY_KEEP_MS`
+// without it, or the person's own delete, ends the history (`purgeAwayDecks`).
+const AWAY_LS = 'lattice-studio-away-decks'; // [{ entry, t }]
+type AwayDeck = { entry: IndexEntry; t: number };
+/** How long a deck whose file went away keeps its history: the vault Trash's 7 days. */
+export const AWAY_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
+const loadAway = () => read<AwayDeck[]>(AWAY_LS) ?? [];
+function saveAway(list: AwayDeck[]): void {
+	if (list.length) write(AWAY_LS, list);
+	else remove(AWAY_LS);
+}
+/** Take a deck whose file went away off the list, keeping its history. False when it is not listed. */
+export function awayDeck(id: string, now = Date.now()): boolean {
+	const index = loadIndex();
+	const entry = index.find((e) => e.id === id);
+	if (!entry) return false;
+	saveAway([...loadAway().filter((a) => a.entry.id !== id), { entry, t: now }]);
+	saveIndex(index.filter((e) => e.id !== id));
+	recordListTitles({ [id]: undefined });
+	dropFromShelf(id, false);
+	clearActiveDeckIf(id);
+	return true;
+}
+/** The list entry of a deck whose file went away, now back: it leaves the away list. Null when it was not away. */
+export function takeAwayDeck(id: string): IndexEntry | null {
+	const list = loadAway();
+	const hit = list.find((a) => a.entry.id === id);
+	if (!hit) return null;
+	saveAway(list.filter((a) => a !== hit));
+	return hit.entry;
+}
+/** End the history of every deck away longer than `AWAY_KEEP_MS`. Returns their ids. */
+export function purgeAwayDecks(now = Date.now()): string[] {
+	const list = loadAway();
+	const due = list.filter((a) => now - a.t >= AWAY_KEEP_MS);
+	if (!due.length) return [];
+	saveAway(list.filter((a) => !due.includes(a)));
+	for (const a of due) deleteDeck(a.entry.id, { files: false });
+	return due.map((a) => a.entry.id);
 }
 /** Internals the vault side (deck-shelf-io.ts) works on. Not for anything else. */
 export const shelfInternals = {
 	announceDeckList,
 	deleteDeck: (id: string, o?: { files?: boolean }) => deleteDeck(id, o),
-	shelf, vaultText, fnv, mergedListeners, unmarked, BOOT_SRC_LS, seedBoot,
-	isVaultDeck, hasLegacySource, markVault, writeBootCache, vaultIds,
+	awayDeck: (id: string) => awayDeck(id),
+	takeAwayDeck: (id: string) => takeAwayDeck(id),
+	shelf, vaultText, fnv, mergedListeners, unmarked, BOOT_SRC_LS, readTabSlot, dropBootSlots, seedBoot,
+	isVaultDeck, hasLegacySource, markVault, writeBootCache, heardActive, onLeave, vaultIds,
 	loadIndex: () => loadIndex(), saveIndex: (i: IndexEntry[]) => saveIndex(i), read, remove, writeOrError,
-	recordListTitles: (e: Record<string, ListTitle | undefined>) => recordListTitles(e), listTitleOf: (s: string) => listTitleOf(s),
-	reportSourceWriteError: (id: string, e: unknown) => reportSourceWriteError(id, e), loadActiveDeck: () => loadActiveDeck(),
+	recordListTitles: (e: Record<string, ListTitle | undefined>) => recordListTitles(e), listEntry: (n: number, s: string) => listEntry(n, s),
+	reportSourceWriteError: (id: string, e: unknown) => reportSourceWriteError(id, e), loadActiveDeck: () => loadActiveDeck(), openDeckId: () => openDeckId(),
+	/** A fresh page's tab state, for tests that render the Studio more than once in one module. */
+	resetTabDeck: () => {
+		tabDeckInMemory = null;
+		tabDeckMemoryOnly = false;
+		bootDeckId = undefined;
+		setUrlDeck(undefined);
+		tabSlotMemo = undefined;
+		sharedWrote = null;
+	},
 	setVault: (v: 'yes' | 'no') => {
 		shelfVault = v;
 	},
@@ -676,15 +843,15 @@ function saveToShelf(id: string, source: string, fromShell: boolean): boolean {
 	const fromSum = entry ? (entry.fromSum ?? fnv(base)) : undefined;
 	shelf.set(id, { text: source, base: fromShell || !entry ? source : entry.base, ...(fromSum != null ? { fromSum } : {}) });
 	if (isNew) markVault(id, true);
-	if (loadActiveDeck()?.deckId === id) writeBootCache(id);
-	recordListTitles({ [id]: [JSON.stringify(source).length, listTitleOf(normalizeSourceText(source))] });
+	writeBootCache(id);
+	recordListTitles({ [id]: listEntry(JSON.stringify(source).length, normalizeSourceText(source)) });
 	toIo((m) => m.queueSave(id, base, source));
 	return true;
 }
 function dropFromShelf(id: string, files = true): void {
 	shelf.delete(id);
 	vaultText.delete(id);
-	if (read<{ id?: string }>(BOOT_SRC_LS)?.id === id) remove(BOOT_SRC_LS);
+	dropBootSlots(id);
 	// Always, not only once the vault is known: a vault deck deleted before hydration must not come back (C3). Not for a
 	// deck sync already removed (`files: false`): its files are gone, and another tab may be writing it back.
 	if (files) toIo((m) => m.removeDeck(id));
@@ -693,7 +860,7 @@ function clearShelf(): void {
 	const ids = [...new Set([...shelf.keys(), ...vaultIds()])];
 	shelf.clear();
 	vaultText.clear();
-	remove(BOOT_SRC_LS);
+	dropBootSlots();
 	toIo((m) => m.clearDecks(ids));
 }
 
@@ -759,7 +926,7 @@ export function loadDeckList(): StudioDeck[] {
 		if (known && stored !== null && known[0] === stored) derived = known[1] ?? e.title;
 		else {
 			derived = titleFromSource(text(), e.title);
-			if (stored !== null) learned[e.id] = [stored, listTitleOf(text())];
+			if (stored !== null) learned[e.id] = listEntry(stored, text());
 		}
 		// The restore tag is appended for DISPLAY only — two copies of the same deck would
 		// otherwise sit in the switcher under one identical name.
@@ -780,10 +947,23 @@ export function loadDeckList(): StudioDeck[] {
 	return list;
 }
 
-type ListTitle = [storedLength: number, title: string | null];
+// The deck's `size:` rides along when it names one, for the pre-paint of a tab that has no copy of the deck's text (a tab iOS
+// Safari restored from its address: studio.astro reads it to draw the right slide shape before the app loads).
+type ListTitle = [storedLength: number, title: string | null, size?: string];
 /** A deck's list title from its text, or null when the text names none (the index label stands in). */
 function listTitleOf(source: string): string | null {
 	return titleFromSource(source, '') || null;
+}
+/** A mirror entry from before it carried the size learns it when its deck is opened, for the pre-paint of a restored tab. */
+function learnSize(id: string, text: string): void {
+	const known = readListTitles()[id];
+	const size = known && known.length < 3 ? sizeFromSource(text) : '';
+	if (size) recordListTitles({ [id]: [known[0], known[1], size] });
+}
+/** The mirror's entry for a deck whose stored text is `length` long and reads `source`. */
+function listEntry(length: number, source: string): ListTitle {
+	const size = sizeFromSource(source);
+	return size ? [length, listTitleOf(source), size] : [length, listTitleOf(source)];
 }
 function readListTitles(): Record<string, ListTitle> {
 	const v = read<Record<string, ListTitle>>(LIST_TITLES_LS);
@@ -881,25 +1061,119 @@ export function deckLabels(): { id: string; label: string }[] {
 /** `line`: the caret line's text when it was saved, so a reload lands the caret on it (compose-first decision note). */
 export type ActiveDeck = { deckId: string; slideIndex: number; line?: string; col?: number; colRaw?: boolean };
 
-/** The deck + slide last viewed, or null if never recorded. */
-export function loadActiveDeck(): ActiveDeck | null {
-	const v = read<Partial<ActiveDeck>>(ACTIVE_LS);
+function asActive(v: Partial<ActiveDeck> | null): ActiveDeck | null {
 	if (!v || typeof v.deckId !== 'string' || !v.deckId) return null;
 	return { deckId: v.deckId, slideIndex: typeof v.slideIndex === 'number' && v.slideIndex >= 0 ? v.slideIndex : 0, ...(typeof v.line === 'string' && v.line ? { line: v.line.slice(0, 500) } : {}), ...(typeof v.col === 'number' && v.col > 0 ? { col: Math.floor(v.col), ...(v.colRaw === true ? { colRaw: true } : {}) } : {}) };
+}
+/** The deck + slide last viewed in ANY tab, or null if never recorded: the deck a new tab opens. */
+export function loadActiveDeck(): ActiveDeck | null {
+	return asActive(read<Partial<ActiveDeck>>(ACTIVE_LS));
+}
+// This tab's deck in memory too. Once sessionStorage refuses a write (full, or a locked-down browser), memory is the
+// truth for the rest of the page's life: a stored record left behind would be stale.
+let tabDeckInMemory: ActiveDeck | null = null;
+let tabDeckMemoryOnly = false;
+// Unit tests render the Studio many times in one module, each test a fresh tab: vitest.setup.ts resets this per-page state
+// after every test. `MODE` is a build-time constant, so the site's build drops this line.
+if (import.meta.env.MODE === 'test') (globalThis as { __latticeResetTabDeck?: () => void }).__latticeResetTabDeck = () => shelfInternals.resetTabDeck();
+/** This tab's own deck + slide, or null before this tab has recorded one. */
+export function loadTabDeck(): ActiveDeck | null {
+	if (tabDeckMemoryOnly) return tabDeckInMemory;
+	try {
+		return asActive(JSON.parse(sessionStorage.getItem(TAB_SS) ?? 'null'));
+	} catch {
+		return tabDeckInMemory;
+	}
+}
+// The tab's deck also rides in the page's own address, `/studio/?deck=<id>`: iOS Safari restores a tab's URL after it is
+// killed or drops a background tab, but not its sessionStorage, window.name or history.state (the owner's iPhone,
+// 2026-12-20: engineering/decisions/2026-12-20-studio-deck-in-the-url.md). The id is a local key, never content.
+const DECK_PARAM = 'deck';
+/** A deck id's shape: `deck-<time>-<xxxx>` for a deck made here, a built-in's slug (`welcome`, `q3-board`). */
+const DECK_ID_SHAPE = /^[a-z0-9][a-z0-9-]{0,63}$/;
+/** The address's `deck=` param as typed: compared, never used as an id. */
+function urlDeckParam(): string | null {
+	try {
+		return new URLSearchParams(location.search).get(DECK_PARAM);
+	} catch {
+		return null;
+	}
+}
+/** The deck this page's address names, when this device has it: the id as the deck index stores it, never the
+ *  address's own text, so nothing downstream carries what a link typed. A malformed or unknown id is undefined. */
+export function urlDeckId(): string | undefined {
+	const named = urlDeckParam();
+	if (!named || !DECK_ID_SHAPE.test(named)) return undefined;
+	return loadIndex().find((e) => e.id === named)?.id;
+}
+/** Point this page's address at `id` (or drop the param), keeping every other param, the hash and history.state. */
+function setUrlDeck(id: string | undefined): void {
+	try {
+		if ((urlDeckParam() ?? undefined) === id) return;
+		const url = new URL(location.href);
+		if (id) url.searchParams.set(DECK_PARAM, id);
+		else url.searchParams.delete(DECK_PARAM);
+		history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+	} catch {
+		/* no history (a test, a locked-down frame): sessionStorage still holds the tab's deck */
+	}
+}
+// Going Back or Forward (closing a panel's history entry, overlay-back.ts) restores an entry whose address may name the deck
+// the tab had when that entry was made. Point it at the deck open now. Before boot there is nothing to assert.
+if (typeof window !== 'undefined') {
+	const reassert = () => {
+		if (bootDeckId !== undefined) setUrlDeck(openDeckId());
+	};
+	window.addEventListener('popstate', reassert);
+	window.addEventListener('pageshow', reassert);
+}
+function setTabDeck(v: ActiveDeck | null): void {
+	tabDeckInMemory = v;
+	setUrlDeck(v?.deckId);
+	try {
+		if (v) sessionStorage.setItem(TAB_SS, JSON.stringify(v));
+		else sessionStorage.removeItem(TAB_SS);
+	} catch {
+		tabDeckMemoryOnly = true;
+		try {
+			sessionStorage.removeItem(TAB_SS);
+		} catch {
+			/* no sessionStorage at all */
+		}
+	}
+}
+// The deck this page booted on, held from the first boot read: until the tab records its own deck, it is the one open
+// here. Never the live shared key, which another tab can move in that window.
+// '' once this tab's open deck was deleted: no deck is open here until the tab records the next one.
+let bootDeckId: string | undefined;
+/** The deck THIS tab has open: its own record, else the deck this page booted on. */
+export function openDeckId(): string | undefined {
+	const own = loadTabDeck()?.deckId;
+	if (own) return own;
+	return bootDeckId === undefined ? loadActiveDeck()?.deckId : bootDeckId || undefined;
 }
 /** Record the deck + slide currently in view (called on every deck/slide change). */
 /** `col`: the caret's column on `line`, raw (a Source caret, `line` is its Markdown) or plain (a Compose caret). */
 export function saveActiveDeck(deckId: string, slideIndex: number, line?: string, col?: { col: number; raw?: string } | null): void {
 	const c = line && col && col.col > 0 ? { col: Math.floor(col.col), ...(col.raw !== undefined ? { colRaw: true } : {}) } : {};
 	const was = read<Partial<ActiveDeck>>(ACTIVE_LS)?.deckId;
-	write(ACTIVE_LS, { deckId, slideIndex: Math.max(0, slideIndex | 0), ...(line ? { line: line.slice(0, 500) } : {}), ...c });
-	if (was !== deckId) writeBootCache(deckId);
+	const wasHere = loadTabDeck()?.deckId;
+	const at = { deckId, slideIndex: Math.max(0, slideIndex | 0), ...(line ? { line: line.slice(0, 500) } : {}), ...c };
+	write(ACTIVE_LS, at);
+	setTabDeck(asActive(at));
+	if (was !== deckId || wasHere !== deckId) writeBootCache(deckId);
 }
 /** Forget the last-active pointer if it names `deckId` (a deck being deleted) — so it
  *  can never dangle at a deck that no longer exists, which would make the app boot the
  *  fallback while the instant-shell still trusts the stale id (a wrong-deck flash). */
 function clearActiveDeckIf(deckId: string): void {
 	if (loadActiveDeck()?.deckId === deckId) remove(ACTIVE_LS);
+	// This tab's open deck went: forget it, and the boot deck behind it, so the tab answers "no deck open" until it records
+	// the next one, as the shared key did before (never a deleted deck, or the deck the page booted on long ago).
+	if ((loadTabDeck()?.deckId ?? bootDeckId) === deckId) {
+		setTabDeck(null);
+		bootDeckId = '';
+	}
 }
 
 /**
@@ -928,28 +1202,53 @@ export function newDeckFromQuery(): StudioDeck | null {
 }
 
 export function loadBootDeck(): StudioDeck {
+	const deck = bootDeckOf();
+	if (bootDeckId === undefined) {
+		bootDeckId = deck.id;
+		// The deck this page opened is this tab's from now on: a tab Safari restored from its address, or a bookmark opened
+		// in a tab whose sessionStorage named another deck, records it, so the tab's own record (which `openDeckId` reads)
+		// and its address agree. The address then names the deck: an unknown or deleted id is replaced, a missing one added.
+		if (loadTabDeck()?.deckId !== deck.id && !newDeckFromQuery()) setTabDeck(bootCandidates().find((at) => at?.deckId === deck.id) ?? { deckId: deck.id, slideIndex: 0 });
+		else setUrlDeck(deck.id);
+	}
+	return deck;
+}
+/** The records a boot reads, in order: the deck the address names (a tab Safari restored without its sessionStorage),
+ *  this tab's own deck (a reload), then the deck last used in any tab (a new tab). The address carries an id only, so its
+ *  record borrows the slide and caret from whichever record names the same deck. */
+function bootCandidates(): (ActiveDeck | null)[] {
+	const own = loadTabDeck();
+	const last = loadActiveDeck();
+	const id = urlDeckId();
+	const fromUrl = id ? ([own, last].find((at) => at?.deckId === id) ?? { deckId: id, slideIndex: 0 }) : null;
+	return [fromUrl, own, last];
+}
+function bootDeckOf(): StudioDeck {
 	const fresh = newDeckFromQuery();
 	if (fresh) return fresh;
 	const list = loadDeckList();
-	const active = loadActiveDeck();
-	if (active) {
-		const hit = list.find((d) => d.id === active.deckId);
+	for (const at of bootCandidates()) {
+		const hit = at && list.find((d) => d.id === at.deckId);
 		if (hit) return hit;
 	}
 	return list[0] ?? DECKS[0];
+}
+/** The record the boot deck came from, for its slide and caret. */
+function bootRecord(): ActiveDeck | null {
+	const id = loadBootDeck().id;
+	return bootCandidates().find((at) => at?.deckId === id) ?? null;
 }
 /** The slide index to boot at — the last-active slide when it belongs to the boot deck
  *  (else 0). Clamping to the deck's real slide count is left to the shell (it already
  *  clamps activeSlide against the viewed set, which can be lens-reshaped). */
 export function loadBootSlide(): number {
-	const active = loadActiveDeck();
-	return active && active.deckId === loadBootDeck().id ? active.slideIndex : 0;
+	return bootRecord()?.slideIndex ?? 0;
 }
 /** The caret saved with the boot slide: its line's text ('' for another deck, or none saved) and its column, in the
  *  shape the editors carry (`raw` is the Markdown line when the column was a Source caret's). */
 export function loadBootCaret(): { line: string; col: { col: number; raw?: string } | null } {
-	const a = loadActiveDeck();
-	if (!a?.line || a.deckId !== loadBootDeck().id) return { line: '', col: null };
+	const a = bootRecord();
+	if (!a?.line) return { line: '', col: null };
 	return { line: a.line, col: a.col ? (a.colRaw ? { col: a.col, raw: a.line } : { col: a.col }) : null };
 }
 
@@ -1071,6 +1370,9 @@ export function restoreDeckDelete(id: string): boolean {
 	index.splice(Math.min(s.at, index.length), 0, s.entry);
 	saveIndex(index);
 	saveStaged(staged.filter((x) => x !== s));
+	// A vault deck's files may have gone while it was staged (another device deleted it too): they come back from the
+	// vault's Trash before any later save is queued, so its history survives (deck-shelf-io `bringBackDeck`).
+	if (s.entry.vault) toIo((m) => m.bringBackDeck(id, s.entry.title));
 	return true;
 }
 /** Delete a staged deck's data for good. False when it is not staged (restored, or purged already). */
@@ -1179,6 +1481,8 @@ export function clearAllDecks(): void {
 	remove(INDEX_LS);
 	remove(LIST_TITLES_LS); // deck titles: deck content, cleared with it
 	remove(ACTIVE_LS); // the boot pointer is deck CONTENT state — clear it with the rest
+	setTabDeck(null);
+	bootDeckId = ''; // no deck open here until the tab records one, as after a delete
 	forgetSavedSlide(); // the copy of the last slide shown is deck content too (saved-slide.ts)
 	// The live editor has no other way to learn its in-memory deck/source state
 	// just went stale — without this, the user could keep typing in the still-
@@ -1192,6 +1496,30 @@ export function clearAllDecks(): void {
  *  every saveSource call for the rest of its lifetime (it's about to be
  *  torn down by a reload anyway; see clearAllDecks above for why this exists). */
 export const DECKS_CLEARED_EVENT = 'lattice:decks-cleared';
+
+// HELD SHELL WRITES — a Workspace restore rewrites the stores under this tab, as Delete everything does, and reloads
+// 1.1 s after it says so (BackupRestore.tsx). The open editor still holds the deck it had before; a keystroke in that
+// window saved it over the deck the restore had just written in place, so the reload booted the old deck plus the
+// keystroke and the restored one was gone, with no sign (restore-window-keystroke.spec.ts, every engine, 2026-12-20).
+// So the shell's writes of a deck (its text, the boot pointer, the saved slide, a label) are held from the moment the
+// restore starts writing decks (`restoreWorkspace`, just before `importStudioState`) until the reload, after one flush so
+// the restore compares against the newest edits. Before that moment nothing is held: an edit made while the backup is
+// still being read is saved, and the restore keeps it beside the backup's copy. The hold is never released: once decks
+// are written this tab's view of them is stale, so a restore that fails after that point reloads too.
+let shellWritesHeldFlag = false;
+/** Flush the open deck's pending save, then hold the shell's deck writes until the page goes. */
+export function holdShellWrites(): void {
+	requestSourceFlush();
+	shellWritesHeldFlag = true;
+}
+/** True once a restore has started writing decks: this tab's in-memory deck is stale until the reload. */
+export function shellWritesHeld(): boolean {
+	return shellWritesHeldFlag;
+}
+// A test's hold must not reach the next test (#32): vitest.setup.ts lets it go after each one.
+if (import.meta.env.MODE === 'test') (globalThis as { __latticeResetShellWrites?: () => void }).__latticeResetShellWrites = () => {
+	shellWritesHeldFlag = false;
+};
 
 // ── Version history (checkpoints) ──────────────────────────────────────────
 // Stored in IndexedDB behind a synchronous cache, with failed writes reported rather

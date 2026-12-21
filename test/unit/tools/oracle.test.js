@@ -140,7 +140,7 @@ test('the living comment carries the brief\'s goal lines, and a plan card refuse
   assert.match(body, /^goal: one view\nwaits on: #3716\nunblocks: none\n```/m);
   const { renderCard } = require(path.join(REPO, 'tools', 'agent-card.js'));
   const { loadDesks, loadProject } = require(path.join(REPO, 'tools', 'fleet-meta.js'));
-  const plan = { card: 'plan', line: 'x', what: 'y', prior_work: 'none', slices: [{ id: 'S1', title: 't', session: 'A', pr: 1 }], budget: { sessions: 1, agents: 1 } };
+  const plan = { card: 'plan', line: 'x', what: 'y', prior_work: 'none', earlier_calls: { searched: 's', calls: [] }, slices: [{ id: 'S1', title: 't', session: 'A', pr: 1 }], budget: { sessions: 1, agents: 1 } };
   assert.match(renderCard(plan, { desks: loadDesks(), ...loadProject() }).errors.join('\n'), /prior_work: name the earlier work/);
   assert.equal(renderCard({ ...plan, prior_work: 'the 2026-10-18 loader note' }, { desks: loadDesks(), ...loadProject() }).ok, true);
 });

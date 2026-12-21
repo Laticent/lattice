@@ -89,8 +89,12 @@ the root's `$puppeteer` override needs a root dependency of the same range
   `design/skills/`). PDFs and `*.gallery.md` are excluded via negation —
   they're regression baselines and reviewer deliverables, kept in git but
   never shipped. So are `dist/marp-kit/` and `dist/agent-kit/`, which
-  ship on the `dist-kits` branch and in the release zip instead. The
-  tarball is ~22 MB packed, ~71 MB unpacked (measured 2026-10-07); the
+  ship in the Laticent/kits repository and in the release zip instead, and
+  `dist/command-center-kit/`, the fleet's process kit, which is bound for its
+  own Laticent/cabina repository (`tools/build-kit-repos.mjs`, held back by
+  `CABINA_PUBLISHED`). `test/integration/export/installed-package.test.js`
+  fails if an internal fleet path reaches the packed file list. The
+  tarball is ~37 MB packed, ~122 MB unpacked (measured 2026-12-20); the
   bundled `dist/lattice.js` and `dist/lattice-runtime.js` are
   the bulk of it.
 - **`dependencies`** — everything shipped code loads at run time, and
@@ -334,7 +338,7 @@ conflate them:
 
 | Artifact | Built by | For |
 |---|---|---|
-| **npm tarball** | `npm publish` (`files` allowlist) | `npm install` consumers; engine source + `dist/` (incl. `-min` variants), no PDFs, no kits. ~22 MB packed. |
+| **npm tarball** | `npm publish` (`files` allowlist) | `npm install` consumers; engine source + `dist/` (incl. `-min` variants), no PDFs, no kits. ~37 MB packed. |
 | **Source code (zip/tar.gz)** | GitHub, automatically | the whole repo at the tag — clone-and-build. |
 | **`lattice-v<x.y.z>.zip`** | `npm run release:zip` | download-and-use: the curated, offline-browsable **full showcase**. |
 

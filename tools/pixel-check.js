@@ -206,6 +206,8 @@ function pixelDiff(baselinePdf, currentPdf, deck, opts = {}) {
 // On a null return, `montageTriptych.lastError` says why (a missing tile, or ImageMagick's own
 // message). golden-diff printed "ImageMagick missing" for every failure, on runners where it was
 // installed, so the real reason was never seen (#3248).
+const MONTAGE_FONT = path.join(ROOT, 'assets', 'fonts', 'inter-500.woff2');
+
 function montageTriptych(page, outPng, opts = {}) {
   const { oldPng, newPng, diffPng } = page;
   if (!oldPng || !newPng || !fs.existsSync(oldPng) || !fs.existsSync(newPng)) {
@@ -213,7 +215,10 @@ function montageTriptych(page, outPng, opts = {}) {
     return null;
   }
   const overlay = diffPng && fs.existsSync(diffPng) ? diffPng : newPng;
-  const titleArgs = opts.title ? ['-title', opts.title] : [];
+  // `-font` names a font FILE, so the title never depends on what fontconfig finds on the runner: with no
+  // font found, ImageMagick fails the whole montage with "unable to read font '(null)'", and golden-diff
+  // then posts no images at all (68 PRs by 2026-12-18). Inter ships in assets/fonts/.
+  const titleArgs = opts.title ? ['-font', MONTAGE_FONT, '-title', opts.title] : [];
   const r = spawnSync(
     'montage',
     [oldPng, newPng, overlay, '-tile', '3x1', '-geometry', '+6+6', '-background', '#888', ...titleArgs, outPng],
@@ -436,4 +441,4 @@ function main(argv) {
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));
 
-module.exports = { snapshot, diff, clean, ls, pixelDiff, pngDiff, montageTriptych, pngsToPdf, keepMontageError };
+module.exports = { snapshot, diff, clean, ls, pixelDiff, pngDiff, montageTriptych, pngsToPdf, keepMontageError, MONTAGE_FONT };

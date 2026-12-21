@@ -40,13 +40,13 @@ import { isStoredOgg, storedClipAsWav } from '@/playground/stored-clip-to-wav.js
 import { isGeminiTtsModel } from '@/playground/tts-cost.js';
 import { parallelCapFor } from '@/playground/voice-engine-profile.js';
 import { withoutAutoGlossary } from '../../../../lib/core/glossary-auto.mjs';
+import { slideNote } from '../../../../lib/core/slide-notes.mjs';
 import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence-core.mjs';
 import { splitSlides } from '../../lib/deck-lint';
 import { stripFrontMatter } from '../../lib/front-matter';
 import { packPoolSize, sharedNarrationPacker } from './narration-pack-pool.js';
 import { applyChartNarration, type NarrationDeck, narrationDeck, resolveNarration } from './narration-resolve';
 import { type BakeVoice, bakeClipKeys, narrationClipFor, slideToSpeech, synthBakeClip } from './read-aloud';
-import { getSlideNote } from './slide-notes';
 import { engineForModel, returnsUncompressed } from './tts-voice-catalog';
 
 /** One spoken sentence, as it ships. */
@@ -412,7 +412,7 @@ function resolveDeck(source: string, rawProjected?: readonly string[], rawEmphas
 // can never take the whole bake down.
 function getInlineSay(md: string): string | null {
 	try {
-		return getSlideNote(md, 'say');
+		return slideNote(md, 'say');
 	} catch {
 		return null;
 	}

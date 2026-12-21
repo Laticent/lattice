@@ -302,6 +302,9 @@ that starts with `-`, and either form reads):
 <!-- @meta{table, lens="-evidence"} -->     ← opt this slide OUT of the base:all evidence lens
 ```
 
+Never name one lens both ways on a slide (`lens="brief -brief"`): every reader leaves that slide out of `brief`, and
+`lattice lint` warns (`tag-contradiction`).
+
 Programmatic read (host code): `parseLensRegistry(fm)` →
 `lensSlides(slides, reg, 'brief')` / `readerLenses(slides, reg)` /
 `lensEligibility(...)`.

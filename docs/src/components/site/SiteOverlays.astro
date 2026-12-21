@@ -1,0 +1,14 @@
+---
+// The two opt-in diagnostic overlays (?perf, and ?storage / ?system) for the standalone routes. Each is an
+// <astro-island>, so it belongs in <body>, never in <head>: the HTML parser ends <head> at the first element it
+// does not allow there, and the <title>, meta description, canonical and Open Graph tags after it then land in
+// <body>, where crawlers and Lighthouse do not read them. Until 2026-12-19 these mounted from ResourceHints (in
+// <head>) and did exactly that on 97 pages (engineering/decisions/2026-12-19-studio-lighthouse.md §SEO).
+// scripts/check-discovery.mjs now fails the build on any element that ends <head> early.
+// The docs zone mounts the same two from Header.astro.
+import PerfOverlay from './PerfOverlay.astro';
+import StorageOverlay from './StorageOverlay.astro';
+---
+
+<PerfOverlay />
+<StorageOverlay />

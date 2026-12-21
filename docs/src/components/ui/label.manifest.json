@@ -1,0 +1,58 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "label",
+  "kind": "component",
+  "purpose": "The text that names a form control: Radix Label, which focuses or toggles its control on click.",
+  "whenToUse": [
+    {
+      "title": "Naming any field",
+      "body": "Every Input, Textarea, Checkbox, Switch or Select needs one, or an aria-label."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "A heading",
+      "body": "A label names one control; use a heading for a group."
+    }
+  ],
+  "related": [
+    {
+      "name": "input",
+      "when": "the usual control it names"
+    },
+    {
+      "name": "checkbox",
+      "when": "click the label to toggle it"
+    }
+  ],
+  "exports": [
+    "Label"
+  ],
+  "dependencies": {
+    "npm": [
+      "radix-ui",
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [],
+  "themeColors": [],
+  "props": [
+    {
+      "name": "htmlFor",
+      "type": "string",
+      "description": "The id of the control it names."
+    }
+  ],
+  "a11y": {
+    "role": "none: a native <label>",
+    "keyboard": [],
+    "notes": [
+      "Its text becomes the control's accessible name."
+    ]
+  },
+  "states": [
+    "default",
+    "peer disabled"
+  ]
+}

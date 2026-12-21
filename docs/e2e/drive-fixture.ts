@@ -1,7 +1,8 @@
 import { rm } from 'node:fs/promises';
 import { type BrowserContext, test as base, expect, type Page } from '@playwright/test';
 import type { FakeDrive } from '../src/lib/vault/fake-drive.test-helper';
-import { appendToEditor, CHROME, deckEditorText as editorText, gotoStudio, waitForStudioPaint } from './studio-fixture';
+import { appendToEditor, CHROME, deckEditorText as editorText, gotoStudio, reloadAsNewTab } from './studio-fixture';
+import { showEditor as showVaultEditor } from './vault-profile';
 
 // Google, stubbed for the Drive specs (drive-auth.spec.ts, drive-sync.spec.ts): Google Identity Services at its real URL,
 // the revoke endpoint, the photo host, and the fake Drive server routed to the browser context, so the TOKEN WORKER's own
@@ -90,18 +91,8 @@ export const ID = 'e2e-sync';
 export const DECK = '# Synced deck\n\n- first line\n';
 export const CADENCE = { timeout: 180_000 };
 
-/** On a phone the editor sits behind the Edit tab and may open in Compose. Waits for one of them to show first, so a
- *  slow paint is never read as "no tab" (the checker's finding 3). */
-export async function showEditor(page: Page): Promise<void> {
-	const editor = page.getByLabel('Deck source');
-	await expect(editor.or(page.getByRole('tab', { name: 'Edit', exact: true })).or(page.getByRole('button', { name: 'Markdown source', exact: true })).first()).toBeVisible({ timeout: 30_000 });
-	if (await editor.isVisible()) return;
-	const tab = page.getByRole('tab', { name: 'Edit', exact: true });
-	if (await tab.count()) await tab.first().click();
-	const source = page.getByRole('button', { name: 'Markdown source', exact: true });
-	if (!(await page.getByLabel('Deck source').isVisible()) && (await source.count())) await source.first().click();
-	await expect(page.getByLabel('Deck source')).toBeVisible();
-}
+/** The editor shown (vault-profile.ts `showEditor`), with room for a page still painting after a sync. */
+export const showEditor = (page: Page) => showVaultEditor(page, { timeout: 30_000 });
 export async function deckText(page: Page): Promise<string | null> {
 	await showEditor(page);
 	return editorText(page);
@@ -187,13 +178,21 @@ export async function seedDeck(page: Page) {
 			const idx = JSON.parse(localStorage.getItem('lattice-studio-deck-index') || '[]');
 			localStorage.setItem('lattice-studio-deck-index', JSON.stringify([{ id, title: 'Synced deck', builtin: false }, ...idx.filter((e: { id: string }) => e.id !== id)]));
 			localStorage.setItem(`lattice-studio-src-${id}`, JSON.stringify(deck));
-			localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: id, slideIndex: 0 }));
 		},
 		{ id: ID, deck: DECK },
 	);
-	await page.reload();
-	await waitForStudioPaint(page);
+	await reloadAsNewTab(page, ID);
 	await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), `lattice-studio-src-${ID}`), { timeout: 60_000 }).toBeNull();
 }
 
 export const indexHas = (page: Page) => page.evaluate((id) => JSON.parse(localStorage.getItem('lattice-studio-deck-index') || '[]').some((e: { id: string; vault?: boolean }) => e.id === id && e.vault), ID);
+
+/** Device B, opened, signed in to the same Drive and holding the synced deck (the second device of a two-device spec). */
+export async function secondDevice(devices: Devices): Promise<Page> {
+	const b = await devices.b.newPage();
+	await gotoStudio(b);
+	await connect(b);
+	await closeLibrary(b);
+	await expect.poll(() => indexHas(b), CADENCE).toBe(true);
+	return b;
+}

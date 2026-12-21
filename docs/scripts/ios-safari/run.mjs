@@ -12,6 +12,7 @@
  * narration (PROBE=present-narration, present-narration.mjs and present-narration-probe.js), or chart detail cards in an
  * exported HTML player, opened and closed by real taps (PROBE=player-charts, player-charts.mjs), the Add slide gallery
  * opened and closed with its preview documents counted and the WebKit footprint read (PROBE=gallery-memory, gallery-memory.mjs),
+ * the core journeys that lose a person's work, across a second window and a reload (PROBE=journeys, journeys-probe.js),
  * the storage vault's write, reload and read on /proto/vault/ (PROBE=vault, vault-probe.js), or the Studio's own photo move
  * into the vault and its move-back, across two reloads (PROBE=media-vault, media-vault-probe.js). SIM_UDID=mac drives the
  * Mac's own Safari instead (the undo probe's desktop half: the WebKit undo command, and a real ⌘Z key).
@@ -41,6 +42,8 @@ const WD = process.env.WEBDRIVER_URL || 'http://localhost:4444';
 const BASE = process.env.STUDIO_URL || 'http://localhost:4321';
 const UDID = process.env.SIM_UDID;
 const LABEL = process.env.SIM_LABEL || 'iOS';
+// Read up here, before the top-level await below runs the probe: a const declared lower down is not yet initialized then.
+const RELOAD_WITHOUT_SW = process.env.PRESENT_RELOAD_WITHOUT_SW === '1';
 const OUT = process.env.ARTIFACT_DIR || path.join(process.cwd(), 'ios-safari-artifacts');
 const PROBE = process.env.PROBE || 'studio';
 const ROOT = path.resolve(here, '..', '..', '..');
@@ -166,7 +169,7 @@ try {
 	console.log(`${LABEL}: session on ${caps.platformName} ${caps.platformVersion || ''}, Safari ${caps.browserVersion || '?'}`);
 	// The script limit must outlast a probe's own cold-start waits (150 s each since 2026-11-04, D3 on #3034) plus its steps.
 	await wd('POST', `/session/${id}/timeouts`, { script: 360000, pageLoad: 180000 });
-	const result = PROBE === 'jpeg' ? await runJpegProbe(id) : PROBE === 'focus-sync' ? await runFocusSyncProbe(id) : PROBE === 'playground-scroll' ? await runPlaygroundScrollProbe(id) : PROBE === 'photo' ? await runPhotoProbe(id) : PROBE === 'undo' ? await runUndoProbe(id) : PROBE === 'chat-storage' ? await runChatStorageProbe(id) : PROBE === 'photo-memory' ? await runPhotoMemoryProbe(id) : PROBE === 'present-keepalive' ? await runPresentKeepaliveProbe(id) : PROBE === 'present-memory' ? await runPresentMemoryProbe(id) : PROBE === 'present-landscape' ? await runPresentLandscapeProbe(id) : PROBE === 'present-narration' ? await runPresentNarrationProbe(id) : PROBE === 'codec-support' ? await runCodecProbe(id) : PROBE === 'font-cache' ? await runFontCacheProbe(id) : PROBE === 'player-charts' ? await runPlayerChartsProbe(id) : PROBE === 'vault' ? await runVaultProbe(id) : PROBE === 'media-vault' ? await runMediaVaultProbe(id) : PROBE === 'gallery-memory' ? await runGalleryMemoryProbe(id) : PROBE === 'narrated-export' ? await runNarratedExportProbe(id) : PROBE === 'import-quality' ? await runImportQualityProbe(id) : PROBE === 'menu-open' ? await studioPage(id, 'menu-open-probe.js', 'latticeMenuOpenProbe') : await runStudioProbe(id);
+	const result = PROBE === 'jpeg' ? await runJpegProbe(id) : PROBE === 'focus-sync' ? await runFocusSyncProbe(id) : PROBE === 'playground-scroll' ? await runPlaygroundScrollProbe(id) : PROBE === 'photo' ? await runPhotoProbe(id) : PROBE === 'undo' ? await runUndoProbe(id) : PROBE === 'journeys' ? await runJourneysProbe(id) : PROBE === 'chat-storage' ? await runChatStorageProbe(id) : PROBE === 'photo-memory' ? await runPhotoMemoryProbe(id) : PROBE === 'present-keepalive' ? await runPresentKeepaliveProbe(id) : PROBE === 'present-fill-stage' ? await runPresentFillStageProbe(id) : PROBE === 'present-memory' ? await runPresentMemoryProbe(id) : PROBE === 'present-landscape' ? await runPresentLandscapeProbe(id) : PROBE === 'present-narration' ? await runPresentNarrationProbe(id) : PROBE === 'codec-support' ? await runCodecProbe(id) : PROBE === 'font-cache' ? await runFontCacheProbe(id) : PROBE === 'player-charts' ? await runPlayerChartsProbe(id) : PROBE === 'vault' ? await runVaultProbe(id) : PROBE === 'media-vault' ? await runMediaVaultProbe(id) : PROBE === 'gallery-memory' ? await runGalleryMemoryProbe(id) : PROBE === 'narrated-export' ? await runNarratedExportProbe(id) : PROBE === 'import-quality' ? await runImportQualityProbe(id) : PROBE === 'menu-open' ? await studioPage(id, 'menu-open-probe.js', 'latticeMenuOpenProbe') : await runStudioProbe(id);
 	result.session = { platformName: caps.platformName, platformVersion: caps.platformVersion, browserVersion: caps.browserVersion, label: LABEL };
 	console.log(`${LABEL}: ${result.ok ? 'PASS' : `FAIL (${result.error})`} at ${result.width}px — ${result.ua}`);
 	for (const s of result.steps) console.log(`  ${s.pass ? 'ok  ' : 'FAIL'} ${s.name}${s.detail ? ` (${s.detail})` : ''}`);
@@ -1029,6 +1032,7 @@ async function runPresentMemoryProbe(id) {
 			for (let i = 0; i < pieces; i++) failIf(await call(`latticePresentReceive(${JSON.stringify(b64.slice(i * PIECE, (i + 1) * PIECE))}, ${i}, ${pieces})`), 'sending the deck');
 			const imported = failIf(await call(`latticePresentImport(${JSON.stringify(title)}, ${armDeck.slides})`), 'importing the deck');
 			out.importMs = imported.importMs;
+			out.previousPersisted = imported.previousPersisted;
 			out.ua = imported.ua;
 			out.width = imported.width;
 			// A fresh page: the deck comes back from the browser's store, and nothing the import held is still in memory.
@@ -1059,8 +1063,17 @@ async function runPresentMemoryProbe(id) {
 			out.grewMB = all.grew;
 			out.freedMB = all.freed;
 		} catch (e) {
-			out.error = String(e.message || e).slice(0, 300);
+			out.error = String(e.message || e).slice(0, 500);
+			// What the page waits on when an arm stalls (reported, never judged): pending requests and a screenshot.
+			out.stall = await reloadStallReport(id);
+			if (!mac) {
+				try {
+					execFileSync('xcrun', ['simctl', 'io', UDID, 'screenshot', path.join(OUT, `${PROBE}-${LABEL}-stall-${name.replace(/\W+/g, '-')}.png`)], { timeout: 30000, stdio: 'ignore' });
+				} catch {}
+			}
 		}
+		if (out.stall) console.log(`${LABEL}: present arm ${name} stalled: ${JSON.stringify(out.stall)}`);
+		console.log(`${LABEL}: present arm ${name}: the previous arm's page persisted: ${out.previousPersisted ?? 'unknown'}`);
 		console.log(`${LABEL}: present arm ${name}: ${out.error ? `ERROR ${out.error}` : `slide laid out ${out.box} wide, opened in ${out.openMs} ms, steps ${out.stepsMs.join('/')} ms, ${out.grewMB} MB above ${out.baseMB} MB (Present alone ${out.openGrewMB} MB), photos ${out.schemes}, ${out.alive ? 'no reload' : 'THE PAGE RELOADED'}`}`);
 		return out;
 	};
@@ -1209,6 +1222,64 @@ async function turnSimulatorSideways(id) {
  * Present, after the turn and after the steps, judged against PRESENT_MEMORY_CAP_MB like the upright probe. The verdict
  * is present-memory.mjs `presentChecks` plus `landscapeChecks`: states and sizes, never time (HARD RULE #32).
  */
+/**
+ * The Studio reload after a 4K photo import stalls on the FIRST arm in a fresh Safari profile: the page stays on its boot
+ * placeholder and safaridriver's navigation returns 408 after pageLoad (main 27021f0, run 50218790916). These two
+ * diagnostics name what is stuck, and are reported, never judged:
+ *   - reloadStallReport: after a failed reload, every resource the document references that has no performance entry yet
+ *     (a request still in flight never gets one), the navigation's timings, and the service worker's state.
+ *   - PRESENT_RELOAD_WITHOUT_SW=1 (RELOAD_WITHOUT_SW, at the top): unregister the service worker before the reload, so the run says whether the reload
+ *     stalls without it.
+ */
+async function reloadStallReport(id) {
+	const script = `
+		const names = new Set(performance.getEntriesByType('resource').map((e) => e.name));
+		const nav = performance.getEntriesByType('navigation')[0];
+		const refs = [...document.querySelectorAll('script[src], link[href][rel~="stylesheet"], link[href][rel~="modulepreload"], link[href][rel~="preload"], img[src], iframe[src]')].map((el) => el.src || el.href);
+		const sw = navigator.serviceWorker;
+		return {
+			readyState: document.readyState,
+			controller: sw && sw.controller ? sw.controller.state : null,
+			nav: nav ? { type: nav.type, workerStart: Math.round(nav.workerStart), responseEnd: Math.round(nav.responseEnd), dcl: Math.round(nav.domContentLoadedEventEnd), load: Math.round(nav.loadEventEnd) } : null,
+			// At 250 (the default buffer, full) "pending" is not proof: a request finished after the buffer filled has no entry.
+			resources: names.size,
+			pending: refs.filter((u) => u && !u.startsWith('blob:') && !u.startsWith('data:') && !names.has(u)).map((u) => u.replace(location.origin, '')).slice(0, 20),
+			slowest: performance.getEntriesByType('resource').sort((a, b) => b.duration - a.duration).slice(0, 6).map((e) => [e.name.replace(location.origin, ''), Math.round(e.startTime), Math.round(e.duration)]),
+			imagesLoading: [...document.images].filter((i) => !i.complete).length,
+			iframes: [...document.querySelectorAll('iframe')].map((f) => (f.src || 'srcdoc').replace(location.origin, '')).slice(0, 8),
+		};`;
+	try {
+		return await wd('POST', `/session/${id}/execute/sync`, { script, args: [] }, { timeoutMs: 30000 });
+	} catch (e) {
+		return { error: String(e.message || e).slice(0, 200) };
+	}
+}
+
+/**
+ * The landscape probe's reload, with what it reports around it (reported, never judged): the service worker's state
+ * before (unregistered first under PRESENT_RELOAD_WITHOUT_SW), the caches once the deck is back, and on a stall the
+ * pending requests and a screenshot. Caches are read only after the reload: a read before it waits out the backlog.
+ */
+async function reloadWithReport(id, call, shot, out, url, title) {
+	const caught = (e) => ({ error: String(e.message || e).slice(0, 200) });
+	out.swBefore = await call(`latticeWorkerState(${RELOAD_WITHOUT_SW}, false)`, 'reading the service worker').catch(caught);
+	try {
+		await wd('POST', `/session/${id}/url`, { url });
+		await call(`latticePresentReady(${JSON.stringify(title)})`, 'the deck after the reload');
+		out.swAfter = await call('latticeWorkerState(false, true)', 'reading the caches').catch(caught);
+	} catch (e) {
+		out.stall = await reloadStallReport(id);
+		shot('stall');
+		throw e;
+	}
+}
+
+function logReloadReport(out) {
+	console.log(`${LABEL}: service worker before the reload${RELOAD_WITHOUT_SW ? ' (unregistered for this arm)' : ''}: ${JSON.stringify(out.swBefore)}`);
+	console.log(`${LABEL}: the caches after the reload: ${JSON.stringify(out.swAfter)}`);
+	if (out.stall) console.log(`${LABEL}: the reload stalled: ${JSON.stringify(out.stall)}`);
+}
+
 async function runPresentLandscapeProbe(id) {
 	const { buildPresentDeck, PRESENT_TITLE_LANDSCAPE, presentChecks, landscapeChecks } = await import('./present-memory.mjs');
 	const { simulatorWebContentMB, growthMB } = await import('./photo-memory.mjs');
@@ -1224,23 +1295,14 @@ async function runPresentLandscapeProbe(id) {
 		if (r?.error) throw new Error(`${what}: ${r.error}`);
 		return r;
 	};
-	const shot = (name) => {
-		try {
-			execFileSync('xcrun', ['simctl', 'io', UDID, 'screenshot', path.join(OUT, `${PROBE}-${LABEL}-${name}.png`)], { timeout: 30000, stdio: 'ignore' });
-		} catch (e) {
-			console.log(`${LABEL}: no ${name} screenshot (${e.message})`);
-		}
-	};
+	const { shot } = probeDriver(id, source);
 	const out = { wantHeading: `${PRESENT_TITLE_LANDSCAPE}.` };
 	try {
-		await wd('POST', `/session/${id}/url`, { url: `${BASE}/` });
-		await wd('POST', `/session/${id}/execute/sync`, { script: fs.readFileSync(path.join(here, 'seed-settings.js'), 'utf8'), args: [] });
-		await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
+		await openSeededStudio(id);
 		for (let i = 0; i < pieces; i++) await call(`latticePresentReceive(${JSON.stringify(b64.slice(i * PIECE, (i + 1) * PIECE))}, ${i}, ${pieces})`, 'sending the deck');
 		const imported = await call(`latticePresentImport(${JSON.stringify(PRESENT_TITLE_LANDSCAPE)}, ${deck.slides})`, 'importing the deck');
 		Object.assign(out, { importMs: imported.importMs, ua: imported.ua, width: imported.width });
-		await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
-		await call(`latticePresentReady(${JSON.stringify(PRESENT_TITLE_LANDSCAPE)})`, 'the deck after the reload');
+		await reloadWithReport(id, call, shot, out, `${BASE}/studio/`, PRESENT_TITLE_LANDSCAPE);
 		await sleep(8000); // memory has no "settled" event: the upright probe reads the same way
 		const m0 = await simulatorWebContentMB();
 		const opened = await call('latticePresentOpen()', 'opening Present');
@@ -1269,6 +1331,7 @@ async function runPresentLandscapeProbe(id) {
 	} catch (e) {
 		out.error = String(e.message || e).slice(0, 300);
 	}
+	logReloadReport(out);
 	const g = out.geo || {};
 	console.log(`${LABEL}: sideways ${g.innerW}x${g.innerH} at ${g.dpr}x, slide host ${g.hostW} px (${Math.round((g.hostW || 0) * (g.dpr || 0))} device px), laid out ${g.box}; ${out.grewMB ?? '?'} MB above ${out.baseMB ?? '?'} MB`);
 	// Reported, not judged: what Present showed between the turn and the rotation hold (see latticePresentWatchTurn).
@@ -1441,29 +1504,68 @@ async function runPresentNarrationProbe(id) {
  * on its own with the lock still held; closing stops the narration. The verdict is present-keepalive-probe.js
  * `latticeKeepaliveChecks`: states reached, never durations (HARD RULE #32).
  */
-async function runPresentKeepaliveProbe(id) {
-	const source = fs.readFileSync(path.join(here, 'present-keepalive-probe.js'), 'utf8');
+/**
+ * The WebDriver verbs a page probe drives with, bound to one session and to the probe's source, which goes ahead of every
+ * script so its helpers exist in whichever window is current. `elementClick` is WebDriver's ELEMENT click (a real gesture
+ * to Safari, with no finger hold); `touchTap` is a WebDriver touch at a point, which a slow simulator can stretch into a
+ * long press (tap-guard.mjs).
+ */
+function probeDriver(id, source) {
 	const call = async (expr) => {
 		const r = await wd('POST', `/session/${id}/execute/async`, { script: `${source}\nconst done = arguments[arguments.length - 1];\nPromise.resolve().then(() => ${expr}).then(done, (e) => done({ error: String(e) }));`, args: [] });
 		if (r?.error) throw new Error(`${expr}: ${r.error}`);
 		return r;
 	};
-	const touchTap = (x, y) => wd('POST', `/session/${id}/actions`, { actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, x, y }, { type: 'pointerDown', button: 0 }, { type: 'pointerUp', button: 0 }] }] }).then(() => wd('DELETE', `/session/${id}/actions`).catch(() => {}));
-	// WebDriver's ELEMENT click: a real user gesture to Safari (it grants activation, so the wake lock), with no finger hold
-	// for a slow simulator to stretch into a long press. Scripted touches did exactly that on three of four macOS runs
-	// (holds of 406 to 25318 ms). The element comes back from a sync script as a WebDriver reference, as focus-sync does.
 	const elementClick = async (expr) => {
 		const el = await wd('POST', `/session/${id}/execute/sync`, { script: `${source}\nreturn ${expr};`, args: [] });
 		const ref = el?.['element-6066-11e4-a52e-4f735466cecf'] ?? (el ? Object.values(el)[0] : null);
 		if (!ref) throw new Error(`no element for ${expr}`);
 		await wd('POST', `/session/${id}/element/${ref}/click`, {});
 	};
+	const touchTap = (x, y) => wd('POST', `/session/${id}/actions`, { actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, x, y }, { type: 'pointerDown', button: 0 }, { type: 'pointerUp', button: 0 }] }] }).then(() => wd('DELETE', `/session/${id}/actions`).catch(() => {}));
+	const shot = (name) => {
+		try {
+			execFileSync('xcrun', ['simctl', 'io', UDID, 'screenshot', path.join(OUT, `${PROBE}-${LABEL}-${name}.png`)], { timeout: 30000, stdio: 'ignore' });
+		} catch (e) {
+			console.log(`${LABEL}: no ${name} screenshot (${e.message})`);
+		}
+	};
+	const switchTo = (handle) => wd('POST', `/session/${id}/window`, { handle });
+	return { id, call, elementClick, touchTap, shot, switchTo };
+}
+
+/** The Studio with the probe's seeded settings: the site first (settings live on its origin), then /studio/. */
+async function openSeededStudio(id) {
+	await wd('POST', `/session/${id}/url`, { url: `${BASE}/` });
+	await wd('POST', `/session/${id}/execute/sync`, { script: fs.readFileSync(path.join(here, 'seed-settings.js'), 'utf8'), args: [] });
+	await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
+}
+
+/**
+ * The verdict, run in Node from the same source the page ran (its functions touch no DOM at definition): the probe's
+ * `checks` function over the record `r`, plus a failed step when the drive threw. Logs one line; returns ok, error, steps.
+ */
+function probeVerdict(source, checks, r, error, title, opts) {
+	const sandbox = {};
+	vm.createContext(sandbox);
+	vm.runInContext(source, sandbox);
+	const steps = sandbox[checks](r, opts);
+	if (error) steps.push({ name: 'the probe ran to the end', pass: false, detail: error });
+	console.log(`${LABEL}: ${title}: ${steps.map((x) => `${x.pass ? 'ok' : 'FAIL'} ${x.name}${x.detail ? ` (${x.detail})` : ''}`).join(' | ')}`);
+	const failed = steps.filter((x) => !x.pass);
+	return { ok: failed.length === 0, error: failed.map((x) => x.name).join('; ') || undefined, steps };
+}
+
+async function runPresentKeepaliveProbe(id) {
+	const source = fs.readFileSync(path.join(here, 'present-keepalive-probe.js'), 'utf8');
+	// Present and the slide take WebDriver's ELEMENT click first: a real user gesture to Safari (it grants activation, so
+	// the wake lock), with no finger hold for a slow simulator to stretch into a long press. Scripted touches did exactly
+	// that on three of four macOS runs (holds of 406 to 25318 ms).
+	const { call, touchTap, elementClick } = probeDriver(id, source);
 	const r = {};
 	let error = '';
 	try {
-		await wd('POST', `/session/${id}/url`, { url: `${BASE}/` });
-		await wd('POST', `/session/${id}/execute/sync`, { script: fs.readFileSync(path.join(here, 'seed-settings.js'), 'utf8'), args: [] });
-		await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
+		await openSeededStudio(id);
 		await call('latticeKeepaliveArmErrors()');
 		// Present opens from a REAL touch: WebKit grants the wake lock only inside a user gesture.
 		// A slow simulator can stretch a WebDriver tap into a long press, which iOS never turns into a click (tap-guard.mjs,
@@ -1516,15 +1618,204 @@ async function runPresentKeepaliveProbe(id) {
 	} catch (e) {
 		error = String(e.message || e).slice(0, 300);
 	}
-	// The verdict runs in Node from the same source the page ran (its functions touch no DOM at definition).
-	const sandbox = {};
-	vm.createContext(sandbox);
-	vm.runInContext(source, sandbox);
-	const steps = sandbox.latticeKeepaliveChecks(r, { realSafari: true });
-	if (error) steps.push({ name: 'the probe ran to the end', pass: false, detail: error });
-	console.log(`${LABEL}: present keep-alive: ${steps.map((s) => `${s.pass ? 'ok' : 'FAIL'} ${s.name}${s.detail ? ` (${s.detail})` : ''}`).join(' | ')}`);
-	const failed = steps.filter((s) => !s.pass);
-	return { ok: failed.length === 0, error: failed.map((s) => s.name).join('; ') || undefined, ua: r.open?.ua, width: r.open?.width, steps };
+	return { ...probeVerdict(source, 'latticeKeepaliveChecks', r, error, 'present keep-alive', { realSafari: true }), ua: r.open?.ua, width: r.open?.width };
+}
+
+/**
+ * The Fill Stage probe (PROBE=present-fill-stage, #4016): Present's Fill Stage button on an iPad, in real Mobile Safari.
+ * The Studio opens Present; a REAL WebDriver click on Stage opens the Stage window (a new tab on iPad); back on the
+ * console, a real click on Fill Stage. Then the Stage is read: full screen in one press, or the "Tap or click to fill the
+ * screen" hint. On the hint path the probe switches to the Stage and taps it, a WebDriver touch first and then, if iOS
+ * read that as nothing, an element click. It passes when the Stage ends full screen, the
+ * hint is gone and the console shows Fill Stage pressed. The verdict is present-fill-stage-probe.js `latticeFillChecks`:
+ * states reached, never durations (HARD RULE #32). This is the 🚦 card's ceiling for #4016: a simulator, not the
+ * owner's iPad, so the card says "iOS Simulator", never "a real iPad" (HARD RULE #23).
+ */
+async function runPresentFillStageProbe(id) {
+	// The keepalive probe goes first: the Fill Stage probe builds on its helpers.
+	const source = ['present-keepalive-probe.js', 'present-fill-stage-probe.js'].map((f) => fs.readFileSync(path.join(here, f), 'utf8')).join('\n');
+	const d = probeDriver(id, source);
+	const r = {};
+	let error = '';
+	try {
+		await openSeededStudio(id);
+		await fillOpenPresent(d, r);
+		const handles = await fillOpenStage(d, r);
+		// Fill Stage on the console only where the browser can hand it the click (§16); on iPad Safari, the Stage's pill.
+		r.button = await d.call('latticeFillButtonNow()');
+		if (r.button.present) await fillPressFill(d, r, handles);
+		else {
+			await d.switchTo(handles.stage);
+			r.afterPress = r.mode;
+		}
+		await fillTapStage(d, r);
+		r.stageTapLog = (await d.call('latticeFillStageLog()').catch(() => '')) || '';
+		r.end = await d.call('latticeFillStageState(2000)');
+		d.shot('stage-end');
+		// Any exit brings the pill back: here the page's own exit, as the browser's exit control or a swipe does.
+		if (r.end.full && !r.button.present) r.exit = await d.call('latticeFillStageExit(5000)');
+		await d.switchTo(handles.console);
+		r.buttonAfter = await d.call('latticeFillButtonNow()');
+	} catch (e) {
+		error = String(e.message || e).slice(0, 300);
+	}
+	return { ...probeVerdict(source, 'latticeFillChecks', r, error, 'fill stage'), ua: r.present?.ua, width: r.present?.width, arm: r };
+}
+
+/** The hold the page saw, from its own event times (tap-guard.mjs `tapHold`, on the Fill Stage probe's log format). */
+function fillHold(events) {
+	const t = (type) => {
+		const m = new RegExp(`${type}@[^ ]*~(\\d+)`).exec(events);
+		return m ? Number(m[1]) : null;
+	};
+	const a = t('touchstart');
+	const b = t('touchend');
+	return a !== null && b !== null ? b - a : null;
+}
+
+/**
+ * Press a console button the way a finger does: a WebDriver touch, delivered again ONCE when the page saw no click from
+ * it (the slow simulator's long press, tap-guard.mjs), then a WebDriver element click as the last resort. `done()` says
+ * whether the press took. On the iPad a real element click first left the finger down (run 49170366391: pointerdown and
+ * touchstart, never touchend), so the touch goes first. Returns how it took and what the page saw of each try.
+ */
+async function fillPressButton(d, label, done) {
+	const seen = [];
+	for (let attempt = 1; attempt <= 2; attempt++) {
+		await d.call('latticeFillLog()');
+		const at = await d.call(`latticeFillButtonAt(${JSON.stringify(label)})`);
+		if (!at) throw new Error(`no visible ${label} button`);
+		await d.touchTap(at.x, at.y);
+		const took = await done();
+		const events = (await d.call('latticeFillLog()')).events;
+		const hold = fillHold(events);
+		seen.push(`touch ${attempt} at ${at.x},${at.y}${hold === null ? '' : `, held ${hold} ms`}: ${events}`);
+		if (took) return { by: `a touch (try ${attempt})`, seen };
+		if (/click@/.test(events)) break; // a click reached the page and did nothing: no second touch
+	}
+	await d.call('latticeFillLog()');
+	try {
+		await d.elementClick(`latticeFillHelpers().${label === 'Present' ? 'presentButton()' : `button(${JSON.stringify(label)})`}`);
+	} catch (e) {
+		seen.push(`an element click threw (${String(e.message).slice(0, 80)})`);
+	}
+	const took = await done();
+	seen.push(`an element click: ${(await d.call('latticeFillLog()')).events}`);
+	return { by: took ? 'an element click' : '', seen };
+}
+
+/** Present: a real click, then a touch at the button, then a script click (Present itself needs no gesture; the iPad
+ * Present-landscape suite opens it by script). Each attempt logs what the page received. */
+async function fillOpenPresent(d, r) {
+	await d.call('latticeFillPresentAt()');
+	await d.call('latticeFillArmLog()');
+	const tries = [
+		['a real click', () => d.elementClick('latticeFillHelpers().presentButton()')],
+		['a touch', async () => {
+			const at = await d.call("latticeFillButtonAt('Present')");
+			console.log(`${LABEL}: Present at ${JSON.stringify(at)}`);
+			await d.touchTap(at.x, at.y);
+		}],
+		['a script click', () => d.call('latticeFillHelpers().presentButton().click()')],
+	];
+	const seen = [];
+	for (const [how, act] of tries) {
+		try {
+			await act();
+			r.present = await d.call('latticeFillPresentOpen(15000)');
+			r.presentBy = how;
+			break;
+		} catch (e) {
+			seen.push(`${how}: ${(await d.call('latticeFillLog()')).events}`);
+			console.log(`${LABEL}: ${how} did not open Present (${String(e.message).slice(0, 120)})`);
+		}
+	}
+	r.presentLog = seen.join(' | ');
+	if (!r.present) throw new Error('Present never opened');
+}
+
+/** The Stage opens a window, which Safari allows only on a real gesture: never a script click. Returns both handles. */
+async function fillOpenStage(d, r) {
+	const consoleHandle = await wd('GET', `/session/${d.id}/window`);
+	const before = await wd('GET', `/session/${d.id}/window/handles`);
+	let stageHandle = null;
+	const stagePress = await fillPressButton(d, 'Stage', async () => {
+		for (let i = 0; i < 20 && !stageHandle; i++) {
+			const now = await wd('GET', `/session/${d.id}/window/handles`);
+			r.windows = now.length;
+			stageHandle = now.find((x) => !before.includes(x)) || null;
+			if (!stageHandle) await sleep(500);
+		}
+		return !!stageHandle;
+	});
+	r.stageBy = stagePress.by;
+	r.stageLog = stagePress.seen.join(' | ');
+	console.log(`${LABEL}: Stage: ${r.stageBy || 'no window'}; ${r.stageLog}`);
+	if (!stageHandle) throw new Error(`no Stage window opened (${r.windows} windows)`);
+	await d.switchTo(stageHandle);
+	r.stage = await d.call('latticeFillStageReady(90000)');
+	// Watched from before the press: run 50353021868 drew no hint, and only the Stage can say whether the console's
+	// message arrived and what its own request answered.
+	await d.call('latticeFillStageWatch()');
+	// The pill (pill mode) or nothing (console mode): read before the console, as the Stage shows it on its own.
+	r.mode = await d.call('latticeFillStagePill(15000)');
+	await d.switchTo(consoleHandle);
+	return { console: consoleHandle, stage: stageHandle };
+}
+
+/**
+ * Fill Stage on the console, pressed until the console shows it took: its notice (the hint path) or aria-pressed
+ * (filled). POLLED, not one read after a fixed wait: the notice can be gone again by then (run 50370335681 read none
+ * after 3.5 s, pressed again, and spent the hint's 20 s before its first tap). The console waits up to 2.5 s for the
+ * Stage's answer, so each check polls 15 times, 250 ms apart (longer on a slow simulator). What the console showed is
+ * kept at once: run 49173675993 saw it take, and then the simulator stopped answering before anything was recorded.
+ */
+async function fillPressFill(d, r, handles) {
+	const fillPress = await fillPressButton(d, 'Fill Stage', async () => {
+		for (let waited = 0; waited <= 3500; waited += 250) {
+			const n = await d.call('latticeFillNotice()');
+			const b = await d.call('latticeFillButton(1000)');
+			r.fillTook = { notice: n.text, pressed: b.pressed };
+			if (/Tap or click the Stage/.test(n.text) || b.pressed) return true;
+			await sleep(250);
+		}
+		return false;
+	});
+	console.log(`${LABEL}: when Fill Stage took, the console showed ${JSON.stringify(r.fillTook)}`);
+	r.notice = { text: r.fillTook?.notice || '' };
+	r.fillLog = `${fillPress.by || 'nothing took'}; ${fillPress.seen.join(' | ')}`;
+	console.log(`${LABEL}: Fill Stage: ${r.fillLog}`);
+	await d.switchTo(handles.stage);
+	// No screenshot here: `simctl io screenshot` is slow on the runner, and it spent the hint's 20 s before the first tap
+	// (run 50323192446: both touches reached the Stage, and no request was made). The end screenshot shows the outcome.
+	r.afterPress = await d.call('latticeFillStageState(3000)');
+}
+
+/**
+ * On the hint path, tap the Stage: a touch first, as a finger taps (run 49176906522's element click came first, reached
+ * the Stage with no activation, and disarmed it); twice, since the slow simulator can read the first touch as a long
+ * press and the Stage stays armed (§15.3); an element click last, though on iPadOS it carries no activation.
+ */
+async function fillTapStage(d, r) {
+	const taps = [];
+	let st = r.afterPress;
+	const armed = !st.full && !!st.hint;
+	for (let attempt = 1; armed && attempt <= 2 && !st.full; attempt++) {
+		const at = await d.call('latticeFillStageTapAt()');
+		await d.touchTap(at.x, at.y);
+		st = await d.call('latticeFillStageState(5000)');
+		taps.push(st.full ? `touch ${attempt} filled it` : `touch ${attempt} did not`);
+	}
+	if (taps.length && !st.full) {
+		try {
+			await d.elementClick('document.body');
+			st = await d.call('latticeFillStageState(5000)');
+			taps.push(st.full ? 'an element click filled it' : 'an element click did not');
+		} catch (e) {
+			taps.push(`an element click failed (${String(e.message).slice(0, 80)})`);
+		}
+	}
+	r.taps = taps.join(', then ');
 }
 
 /**
@@ -1558,6 +1849,68 @@ async function runFontCacheProbe(id) {
 	return { ok: failed.length === 0, error: failed.map((s) => s.name).join('; ') || undefined, ua: last?.ua, width: last?.width, steps };
 }
 
+/** Run `call`, an expression that returns a probe's result promise, in the page after `source`: one execute/async. */
+function callProbe(id, source, call) {
+	return wd('POST', `/session/${id}/execute/async`, {
+		script: `${source}\nconst done = arguments[arguments.length - 1];\n${call}.then(done, (e) => done({ ok: false, error: String(e), steps: [] }));`,
+		args: [],
+	});
+}
+
+/**
+ * The journeys probe (journeys-probe.js, PROBE=journeys): the core journeys that lose a person's work, on this device. The
+ * first half in a fresh Studio (decks, import, PDF, full storage); then a SECOND WebDriver window on the same Studio,
+ * which must show deck A's sentence and saves one of its own (two tabs); then the first window is reloaded for real and
+ * the last half checks nothing typed was lost (devices-weekly.yml, docs/e2e-live/journeys.ts).
+ */
+async function runJourneysProbe(id) {
+	const source = withEditorHelper(fs.readFileSync(path.join(here, 'journeys-probe.js'), 'utf8'));
+	const steps = [];
+	const errors = [];
+	// Each stage's steps are kept even when a later stage, or WebDriver itself, fails: a red run names how far it got.
+	const stage = async (prefix, call) => {
+		try {
+			const r = await call();
+			steps.push(...(r?.steps || []).map((s) => ({ ...s, name: prefix ? `${prefix} · ${s.name}` : s.name })));
+			if (!r?.ok) errors.push(r?.error || `${prefix || 'first tab'} failed`);
+			return r ?? { ok: false };
+		} catch (e) {
+			errors.push(`${prefix || 'first tab'}: ${e.message}`);
+			return { ok: false };
+		}
+	};
+	const done = (ua, width) => ({ ok: errors.length === 0 && steps.every((s) => s.pass), error: errors.join('; ') || steps.filter((s) => !s.pass).map((s) => s.name).join('; ') || undefined, ua, width, steps });
+	const run = (call) => callProbe(id, source, call);
+	// One execute call per stage: WebDriver caps each at 360 s, and a simulator's PDF build alone can take minutes.
+	const opened = await stage('', () => studioPage(id, 'journeys-probe.js', 'latticeJourneysProbe'));
+	if (!opened.ok) return done(opened.ua, opened.width);
+	// A red stage does not stop the rest: a weekly run reports every journey, not only the first that failed.
+	await stage('', () => run('latticeJourneysPdf()'));
+	// Two tabs BEFORE full storage, so the refused-save stubs can never touch this tab's state first. Tab B stays open
+	// until tab A shows its sentence (as typed-text-invariant.spec.ts does), so it is never closed mid-save.
+	const home = await wd('GET', `/session/${id}/window`);
+	const second = await stage('second tab', async () => {
+		const tab = await wd('POST', `/session/${id}/window/new`, { type: 'tab' });
+		if (!tab?.handle) throw new Error(`no second window (${JSON.stringify(tab)})`);
+		await wd('POST', `/session/${id}/window`, { handle: tab.handle });
+		await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
+		return { ...(await run(`latticeJourneysSecondTab(${JSON.stringify(opened.deck)})`)), handle: tab.handle };
+	});
+	await wd('POST', `/session/${id}/window`, { handle: home }).catch((e) => errors.push(`back to the first tab: ${e.message}`));
+	if (second.ok && second.said) await stage('', () => run(`latticeJourneysSeen(${JSON.stringify(second.said)})`));
+	if (second.handle) {
+		await wd('POST', `/session/${id}/window`, { handle: second.handle }).catch(() => {});
+		await wd('DELETE', `/session/${id}/window`).catch((e) => errors.push(`closing the second tab: ${e.message}`));
+		await wd('POST', `/session/${id}/window`, { handle: home }).catch((e) => errors.push(`back to the first tab: ${e.message}`));
+	}
+	await stage('', () => run(`latticeJourneysFullStorage(${JSON.stringify(opened)})`));
+	await stage('after reload', async () => {
+		await wd('POST', `/session/${id}/refresh`, {});
+		return run(`latticeJourneysAfterReload(${JSON.stringify({ ...opened, second: second.said })})`);
+	});
+	return done(opened.ua, opened.width);
+}
+
 /**
  * The undo probe (undo-probe.js): the edit half in a fresh Studio, a real reload through WebDriver, then the after-reload
  * half. On the Mac it then presses a real ⌘Z (a WebDriver key action, which Safari delivers as a keydown) if the text is
@@ -1565,11 +1918,7 @@ async function runFontCacheProbe(id) {
  */
 async function runUndoProbe(id) {
 	const source = withEditorHelper(fs.readFileSync(path.join(here, 'undo-probe.js'), 'utf8'));
-	const run = (call) =>
-		wd('POST', `/session/${id}/execute/async`, {
-			script: `${source}\nconst done = arguments[arguments.length - 1];\n${call}.then(done, (e) => done({ ok: false, error: String(e), steps: [] }));`,
-			args: [],
-		});
+	const run = (call) => callProbe(id, source, call);
 	const first = await studioPage(id, 'undo-probe.js', 'latticeUndoProbe');
 	if (!first.ok) return first;
 	await wd('POST', `/session/${id}/refresh`, {});

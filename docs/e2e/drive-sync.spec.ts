@@ -1,8 +1,8 @@
 import { expect } from '@playwright/test';
 import { fakeDrive } from '../src/lib/vault/fake-drive.test-helper';
-import { CADENCE, closeLibrary, connect, deckText, ID, indexHas, resume, seedDeck, stubGoogle, test, type } from './drive-fixture';
+import { CADENCE, closeLibrary, connect, deckText, ID, resume, secondDevice, seedDeck, stubGoogle, test, type } from './drive-fixture';
 import { addPhoto, closeLibrary as closeLibraryImages, openLibraryImages } from './library-fixture';
-import { appendToEditor, CHROME, deckEditorText as editorText, gotoStudio, studioUndo, waitForStudioPaint } from './studio-fixture';
+import { gotoStudio, reloadAsNewTab, studioUndo } from './studio-fixture';
 
 // DRIVE SYNC ON THE REAL STUDIO (slice 6 of engineering/decisions/2026-11-22-local-first-drive-storage.md, §10's proof):
 // two persistent browser contexts are two devices on one Google account, each routed to the fake Drive server
@@ -34,14 +34,8 @@ test.describe('Google Drive sync, two devices @crosswidth @webkit-phone @gecko',
 		expect(md()?.appProperties.ls, 'deck.md carries the stamp Lattice wrote').toBeTruthy();
 
 		// Device B connects: the deck comes down and joins B's shelf.
-		const b = await devices.b.newPage();
-		await gotoStudio(b);
-		await connect(b);
-		await closeLibrary(b);
-		await expect.poll(() => indexHas(b), CADENCE).toBe(true);
-		await b.evaluate((id) => localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: id, slideIndex: 0 })), ID);
-		await b.reload();
-		await waitForStudioPaint(b);
+		const b = await secondDevice(devices);
+		await reloadAsNewTab(b, ID);
 		await expect.poll(() => deckText(b), { timeout: 30_000 }).toContain('- first line');
 		await resume(b);
 

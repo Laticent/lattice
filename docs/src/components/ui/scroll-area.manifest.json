@@ -1,0 +1,67 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "scroll-area",
+  "kind": "component",
+  "purpose": "A region that scrolls with thin custom scrollbars that look the same on every platform: Radix ScrollArea. It renders the vertical bar only; add <ScrollBar orientation=\"horizontal\"/> for a horizontal one.",
+  "whenToUse": [
+    {
+      "title": "A fixed-height list or panel",
+      "body": "Where native scrollbars would look out of place or shift the layout."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "The whole page",
+      "body": "Let the page scroll natively."
+    },
+    {
+      "title": "truncate or line-clamp inside it, as is",
+      "body": "Radix wraps the content in a display:table box, which grows to fit the longest line, so truncate never cuts and rows run past the edge. Until the kit fixes it, add [&_[data-slot=scroll-area-viewport]>div]:block! to the ScrollArea."
+    }
+  ],
+  "related": [
+    {
+      "name": "resizable",
+      "when": "for panels the reader sizes"
+    }
+  ],
+  "exports": [
+    "ScrollArea",
+    "ScrollBar"
+  ],
+  "dependencies": {
+    "npm": [
+      "radix-ui",
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [],
+  "themeColors": [
+    "border",
+    "ring"
+  ],
+  "props": [
+    {
+      "name": "orientation (ScrollBar)",
+      "type": "\"vertical\" | \"horizontal\"",
+      "default": "vertical",
+      "description": "Which bar."
+    }
+  ],
+  "a11y": {
+    "role": "none: a scrollable region; the viewport takes focus for keyboard scrolling",
+    "keyboard": [
+      {
+        "keys": "Arrow keys / Page Up / Page Down",
+        "action": "scroll it when focused"
+      }
+    ],
+    "notes": [
+      "The viewport shows the focus ring when focused."
+    ]
+  },
+  "states": [
+    "scrolled"
+  ]
+}

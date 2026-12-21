@@ -15,6 +15,7 @@
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { deckTitle as deckTitleOf } from '../../../lib/core/deck-title.mjs';
 
 // Editorial showcases — the headline decks, in featured order.
 const SHOWCASES = [
@@ -173,23 +174,10 @@ export const GALLERY_GROUPS = [
 // and the Playground fetches the index when the sheet first opens and a deck when
 // it is chosen (the same pattern as the Explore walk plans).
 
-// A deck's display title: front-matter `title:`, else the first `# ` heading, else
-// the file name. Heading text is flattened to plain words (the list is a text list).
+// A deck's display title: the one rule every reader shares (lib/core/deck-title.mjs `deckTitle`): the front matter's
+// `title:`, else slide 1's title as plain text, else the file name.
 export function deckTitle(src, slug) {
-  const fm = /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(src);
-  const fromFm = fm && /^title:[ \t]*(.+?)[ \t]*$/m.exec(fm[1]);
-  // Unquote ONLY a YAML value, and only a matching pair — a heading may open with a quote mark
-  // that is part of the sentence (`# "Shipped" is a product word.`).
-  const raw = fromFm
-    ? fromFm[1].replace(/^(["'])(.*)\1$/, '$2')
-    : (/^#[ \t]+(.+?)[ \t]*$/m.exec(fm ? src.slice(fm[0].length) : src) || [])[1];
-  const clean = (raw || '')
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/[*_`]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return clean || slug;
+  return deckTitleOf(src)?.text || slug;
 }
 
 /**

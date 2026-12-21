@@ -1693,6 +1693,15 @@ never turn "passed in headless" into "works on iOS."
 - **Removable when** — never. A new surface that streams text into a React tree must keep the text out of the parent's state.
 - **Commits** — the PR that added `studio.chat-stream-cost.test.tsx`; decision note `engineering/decisions/2026-10-19-studio-main-thread-jank.md`.
 
+## Typing in the Mastro chat box gets slower the longer the thread is
+
+- **Symptom** — each keystroke in the chat box lags more as the conversation grows, most of all when replies carry change cards (owner, 2026-12-18). On the built Studio at 4x CPU throttle, script time per keystroke went from 12.5 ms on an empty chat to 48 ms at 40 turns with a card each. Heap, listeners and DOM nodes stay flat past the store's 60-message cap (`CHAT_CAP`), so nothing leaks: the cost is work redone on every keystroke.
+- **Cause** — the box's text is `MastroChat` state, so each keystroke re-renders the panel, and the panel re-rendered every past turn with it. `AssistantBody` was already memoized, but each change card ran `reconcile`, `applyTarget` and `undoTarget` against the deck and redrew its buttons, tooltips and icons. Separately, the `/` menu reset its highlighted row in an effect on the text, which rendered the whole panel a second time on every keystroke.
+- **Mitigation** — each turn is `TranscriptTurn`, a `React.memo` whose props are values and stable handlers (`TurnActions`, forwarded through a ref so a press reads the thread as it is now). A turn with no card gets `source=''`, so a deck edit skips it too. `useSlashMenu` stores its highlighted row and its "no such action" note with the edit they belong to (a count of text changes, so an edit away and back still resets them) and reads them as reset once another edit lands, so the reset costs no render (`SlashMenu.test.tsx`). `studio.chat-typing-cost.test.tsx` counts, not times: zero card renders, zero `reconcile` calls and one panel commit per keystroke, at 1 and 40 card turns. The nightly perf job also times it on the built Studio (`chat-typing-perf.spec.ts`, `@perf`): script per key after 30 three-row card turns over an empty chat's, each the median of three warm passes, ceiling 3x (healthy 1.1 to 1.3x, the defect 9.6x).
+- **Triggered by** — any keystroke in the chat box on a thread with change cards.
+- **Removable when** — never. A prop added to `TranscriptTurn` must be a value or a stable function, or the memo breaks and every keystroke redraws the thread again.
+- **Commits** — the PR that added `studio.chat-typing-cost.test.tsx`.
+
 ## `:hover` never fires on anything inside the Studio's live preview
 
 - **Symptom** — a collage photo does not pop under the mouse in the Studio, though it does in the Playground. Any other hover effect that lives in the slide's CSS is dead in the same way.
@@ -1823,7 +1832,7 @@ never turn "passed in headless" into "works on iOS."
   the caret back. Two traps it already avoids: never ring while WebKit holds a REDO step (the edit empties redo, and
   the redo gesture stops reaching Filo), and never ring on desktop WebKit, which undoes the bell's own step without a
   beforeinput, so a ⌘Z would go to the bell instead of Filo. A ring moves focus to the bell and straight back, which
-  fires a real `blur` on the editor: an editor's leave-work (CodeMirror's format-on-blur, Compose's parked resync and
+  fires a real `blur` on the editor: an editor's leave-work (CodeMirror's format-on-blur, Compose's held note change and
   selection bar) must skip it with `blurToDoorbell(e)` (`studio-filo.ts`), and any NEW blur handler on a Filo-owned
   editable needs the same check. The bell also waits while a finger is down, a selection (not a caret) is up, a
   completion list is open or an IME is composing, and backs off after 3 rings that did not take. Two limits it does not fix: after a wipe, one gesture undo reaches Filo (the
@@ -2436,3 +2445,20 @@ never turn "passed in headless" into "works on iOS."
   (Marionette console capture, #4194). Firefox 159-161 and an ESR without that change still can, about one write in
   three with the `<head>` kept clear; Playwright's Firefox is 159, so `console-quiet.spec.ts` lets that one line through.
 - **Removable when** — every Firefox the Studio supports, Playwright's included, is 162 or later.
+
+## A docked panel shrinks, or a divider drag freezes, after a pane's `collapsible` flag flips
+
+- **Symptom** — two ways. (1) Chat docked at 320px drops to 280px the moment the editor or preview becomes collapsible
+  or stops being so. (2) Mid-drag, a pane that just opened from the rail stops following the pointer and sticks at its
+  minimum (300px in the Studio).
+- **Cause** — `react-resizable-panels` 4.12 re-registers a panel, and with it the whole group, whenever a panel's
+  `collapsible` prop changes. The group then re-lays itself out from its stored layout, which can be stale, so a pane
+  that the dock had shrunk jumps back. Re-registering during a drag also loses the library's drag state.
+- **Fix** — flip the flag only through `setCollapsible` in `docs/src/components/ui/use-resizable-split.ts`. It reads
+  `groupRef.getLayout()` first, flips under `flushSync`, and puts the layout back if the group moved it. A flip that
+  falls during a drag waits for the drag's end (`closeAfterDragRef`, flushed on the layout change, on `pointercancel`
+  and on the next `pointerdown`). Guards: `docs/e2e/divider-never-collapses.spec.ts` (the rail drag and the cancelled
+  touch rail drag) and `docs/e2e/studio-dock-sizing.spec.ts`.
+- **Triggered by** — any new code that toggles `collapsible` on a `ResizablePanel`, or a library upgrade.
+- **Removable when** — the library keeps a panel registered across a `collapsible` change; re-test both specs on the
+  upgrade.

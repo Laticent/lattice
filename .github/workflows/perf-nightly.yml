@@ -426,9 +426,10 @@ jobs:
       # A ceiling breach and a broken harness both exit non-zero, so the log is the discriminator —
       # but it must be a MACHINE token, not English. Grepping for "ceiling" also matched the
       # no-patch-renders assertion and the spec's own comment block, so a broken harness filed as
-      # "a p50 went past its budget" about a p50 nothing measured. Only the three ceiling
-      # assertions emit the breach token (see the spec's header for its exact spelling — it is
-      # deliberately not written out here, so this comment can never match its own grep).
+      # "a p50 went past its budget" about a p50 nothing measured. Only the ceiling assertions emit
+      # the breach token: three in studio-preview-perf.spec.ts and one in chat-typing-perf.spec.ts (see
+      # the preview spec's header for its exact spelling — it is deliberately not written out here, so
+      # this comment can never match its own grep). tools/perf-breach-md.mjs quotes those lines.
       - name: Preview interaction ceilings (@perf)
         id: preview
         if: always()
@@ -449,7 +450,10 @@ jobs:
             echo "breached=false" >> "$GITHUB_OUTPUT"
           elif grep -q '::perf-ceiling-breach::' "$GITHUB_WORKSPACE/perf-e2e.log"; then
             echo "breached=true" >> "$GITHUB_OUTPUT"
-            { echo ""; echo "## Preview interaction ceilings BREACHED"; echo ""; echo "A per-keystroke or per-navigation p50 went past its budget in \`test/benchmark/preview-budget.json\`. Those budgets sit 3-6x above the worst healthy reading, so this is an order-of-magnitude change, not drift. The per-sample table is in the job log and the \`perf-e2e.log\` artifact."; } >> "$GITHUB_WORKSPACE/engine-perf.md"
+            # A generic heading that quotes each breach line, so the issue names whichever spec broke (owner, 2026-12-18,
+            # event dd79399a). It used to be one fixed paragraph about the preview budgets, whatever breached.
+            node "$GITHUB_WORKSPACE/tools/perf-breach-md.mjs" "$GITHUB_WORKSPACE/perf-e2e.log" >> "$GITHUB_WORKSPACE/engine-perf.md" \
+              || { echo ""; echo "## A @perf ceiling was breached"; echo ""; echo "The breach lines could not be quoted: read the \`perf-e2e.log\` artifact."; } >> "$GITHUB_WORKSPACE/engine-perf.md"
           else
             echo "breached=false" >> "$GITHUB_OUTPUT"
             echo "::warning::@perf suite failed without breaching a ceiling — harness failure, not filed as a regression"

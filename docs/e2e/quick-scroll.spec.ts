@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { pauseFrames } from './frame-clock';
+import { revealComposeStack } from './quick-scroll-reveal';
+import { gotoStudio } from './studio-fixture';
 
 /**
  * Quick scroll — the jump-to-top / jump-to-bottom control (components/ui/quick-scroll.tsx, lib/quick-scroll.ts).
@@ -8,7 +10,8 @@ import { pauseFrames } from './frame-clock';
  *   - it never shows up, or a click does not reach the end (Playground preview, a frame's own document);
  *   - it shows up when the APP scrolls a pane, not the reader (the preview following the editor's caret);
  *   - on a mouse, the rail sits on a slide's delete button in Compose (a misclick next to a delete);
- *   - on a phone, the corner stack sits on the Studio's "New slide" button.
+ *   - on a phone, the corner stack sits on the Studio's "New slide" button;
+ *   - in a Studio editor, "Jump to bottom" goes past the last slide into the give below it (owner, 2026-12-18).
  * Every wait is on a state (a data attribute, a scroll position), never a duration (HARD RULE #32).
  */
 
@@ -91,14 +94,7 @@ test('Studio Compose: on a mouse the rail clears every slide delete button', asy
 
 test('@webkit-phone Studio Compose: on a phone the stack sits above the New slide button', async ({ page }) => {
 	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
-	await page.getByRole('button', { name: /^Compose/ }).first().click();
-	const host = page.locator('.cs-host');
-	await expect(host.locator('.ProseMirror')).toBeVisible();
-	// A touch-drag, as the control hears it: the reader's touch on the pane, then the pane moving.
-	await host.evaluate((el) => {
-		el.dispatchEvent(new Event('touchstart', { bubbles: true }));
-		el.scrollTop = el.scrollHeight / 3;
-	});
+	await revealComposeStack(page);
 
 	const up = control(page, 'top');
 	const down = control(page, 'bottom');
@@ -342,46 +338,362 @@ test('@gecko Studio Compose: a press on the overlay scrollbar of a bordered pane
 	await shown(control(page, 'top'));
 });
 
-// A ResizeObserver calls back once right after `observe()` with the box unchanged. The control took that for a resize
-// and unmounted itself, so when the callback arrived late (a loaded machine) it removed a control the reader had just
-// revealed: quick-scroll:91 failed about 1 run in 190 under 4 workers, on main and on #2988 alike. Here every
-// observer's first callback is held until the control is shown, then released: the control must stay.
-test('@webkit-phone @crosswidth a late first ResizeObserver callback does not drop a revealed control', async ({ page }) => {
-	await page.addInitScript(() => {
+/**
+ * Hold ResizeObserver callbacks until `release` runs: `first` holds each observer's first callback, `pane` holds every
+ * callback of an observer that watches `.cs-host` alone. Every Compose observer of `.cs-host` also watches a second
+ * element (the editor, or the last slide once one exists, which `revealInCompose`'s scrollHeight wait guarantees), so
+ * the one watching `.cs-host` alone is the control's own.
+ */
+async function holdResizes(page: Page, mode: 'first' | 'pane') {
+	await page.addInitScript((mode) => {
 		const Native = window.ResizeObserver;
+		let holding = true;
 		const held: Array<() => void> = [];
-		(window as unknown as { __releaseFirstResize: () => number }).__releaseFirstResize = () => {
+		(window as unknown as { __releaseResizes: () => number }).__releaseResizes = () => {
+			holding = false;
 			const n = held.length;
 			for (const f of held.splice(0)) f();
 			return n;
 		};
 		window.ResizeObserver = class extends Native {
+			private watched: Element[] = [];
 			constructor(cb: ResizeObserverCallback) {
 				let first = true;
 				super((entries, obs) => {
-					if (first) {
-						first = false;
-						held.push(() => cb(entries, obs));
-						return;
-					}
-					cb(entries, obs);
+					const hold = mode === 'first' ? first : this.watched.length === 1 && this.watched[0].classList.contains('cs-host');
+					first = false;
+					if (holding && hold) held.push(() => cb(entries, obs));
+					else cb(entries, obs);
 				});
 			}
+			observe(el: Element, opts?: ResizeObserverOptions) {
+				this.watched.push(el);
+				super.observe(el, opts);
+			}
 		};
-	});
+	}, mode);
+}
+
+/** Frames to watch the control after the held callbacks are released (`revealThenRelease`). */
+const RELEASE_FRAMES = 30;
+
+/**
+ * Open Compose, run `before` on its pane, reveal the control with a touch scroll, release the held callbacks, and return
+ * the fewest down buttons mounted in the frames that follow. A drop UNMOUNTS the buttons, so the claim is "still mounted",
+ * never "still shown": a shown control hides itself after IDLE_MS (1.5 s) without a scroll, which is correct, and on a
+ * slow runner the reveal, the release and the read took longer than that. Asserting `shown` failed 5 to 9 in 20 there
+ * with `Received: "hidden"` (Studio e2e nightly dispatches 50437627427 on main and 50437629483 on this fix), a race with
+ * the clock, not the drop. The count is read on every frame for RELEASE_FRAMES frames after the release, and the least
+ * count is returned: the unmount a drop causes commits a few frames after the callback (two frames was too soon, and the
+ * failing arm on main's code passed), and a control that is ever unmounted in that window was dropped.
+ */
+async function revealThenRelease(page: Page, before?: (host: Locator) => Promise<void>) {
 	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
 	await page.getByRole('button', { name: /^Compose/ }).first().click();
 	const host = page.locator('.cs-host');
 	await expect(host.locator('.ProseMirror')).toBeVisible();
 	await expect.poll(() => host.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(200);
+	await before?.(host);
 	await host.evaluate((el) => {
 		el.dispatchEvent(new Event('touchstart', { bubbles: true }));
 		el.scrollTop = el.scrollHeight / 3;
 	});
 	const down = control(page, 'bottom');
 	await shown(down);
-	// The late first callbacks arrive now, after the reveal, with the pane's box unchanged.
-	expect(await page.evaluate(() => (window as unknown as { __releaseFirstResize: () => number }).__releaseFirstResize())).toBeGreaterThan(0);
-	await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-	await expect(down).toHaveAttribute('data-state', 'shown');
+	const [released, mounted] = await page.evaluate(
+		(frames) => {
+			const n = (window as unknown as { __releaseResizes: () => number }).__releaseResizes();
+			const count = () => document.querySelectorAll('[data-slot=quick-scroll][data-dir=bottom]').length;
+			return new Promise<[number, number]>((done) => {
+				let least = count();
+				let left = frames;
+				const tick = () => {
+					least = Math.min(least, count());
+					if (--left > 0) requestAnimationFrame(tick);
+					else done([n, least]);
+				};
+				requestAnimationFrame(tick);
+			});
+		},
+		RELEASE_FRAMES,
+	);
+	expect(released).toBeGreaterThan(0);
+	return mounted;
+}
+
+// A ResizeObserver calls back once right after `observe()` with the box unchanged. The control took that for a resize
+// and unmounted itself, so when the callback arrived late (a loaded machine) it removed a control the reader had just
+// revealed: quick-scroll:91 failed about 1 run in 190 under 4 workers, on main and on #2988 alike. Here every
+// observer's first callback is held until the control is shown, then released: the control must stay.
+test('@webkit-phone @crosswidth a late first ResizeObserver callback does not drop a revealed control', async ({ page }) => {
+	await holdResizes(page, 'first');
+	expect(await revealThenRelease(page), 'the late callback dropped (unmounted) the revealed control').toBe(1);
 });
+
+// The same late delivery, for a box that DID change before the reveal. The control drops itself when the pane's box
+// changes, so it is never left at an old box; it compared against the box at `observe()`, not the box it was placed
+// in. On a loaded machine the pane settles narrower after the observer starts (Compose at 1440: 720 px at `observe()`,
+// 662 px by its first callback), the reveal places the control in the new box, and that callback, arriving after the
+// reveal, read "changed" and dropped it. The test above hid this: releasing every observer at once also let Compose
+// scroll the pane, and that scroll re-revealed the control while the touch was still within INTENT_MS. Under load the
+// release came later, nothing re-revealed it, and it was gone (3 to 8 in 20 under 4 workers on desktop). Here only the
+// control's own observer is held while the pane narrows by 40 px and the reader reveals the control; Compose's
+// observers run as usual, so nothing can scroll the control back.
+test('@webkit-phone @crosswidth a late callback for a box that changed before the reveal does not drop the control', async ({ page }) => {
+	await holdResizes(page, 'pane');
+	const mounted = await revealThenRelease(page, async (host) => {
+		const [was, now] = await host.evaluate((el) => {
+			const w = el.getBoundingClientRect().width;
+			(el as HTMLElement).style.maxWidth = `${w - 40}px`;
+			return [w, el.getBoundingClientRect().width];
+		});
+		expect(now).toBeLessThan(was);
+	});
+	expect(mounted, 'the late callback dropped (unmounted) the control placed in the new box').toBe(1);
+});
+
+// ── THE STUDIO EDITORS' END IS THE LAST SLIDE'S TOP ─────────────────────────────────────────────────────────────────────
+// Owner, 2026-12-18: "clicking on the scroll to the end button over shoots instead of showing the top of the last slide".
+// Both editors scroll past their content on purpose (#1290, #1301): CodeMirror's `scrollPastEnd()` and Compose's bottom
+// padding. A jump to `scrollHeight` landed in that give: Source showed its blank last line with the last heading 106 to
+// 341 px above the pane, Compose stopped with the last slide's top 46 to 223 px off (the failing arm, every project
+// below). Each editor now names its end (QuickScroll `endAt`), Compose sizes its give so that end can reach the top, and
+// the jump lands the last slide's first line (Source) or box (Compose) at the pane's top.
+//
+// Tags: desktop and phone (`@crosswidth`); a touchscreen at 1440, 820 and 390, which gets the stack (`@parity`:
+// desktop-touch, tablet-touch, mobile-touch); WebKit at an iPad's landscape box (`@webkit-tablet`). The jump's landing
+// is read once the control says the jump is over (`data-quick-scroll-jump` gone: re-aims included), never after a wait.
+
+type Mode = 'source' | 'compose';
+const SLIDES = 14;
+const DECK = `---\ntheme: indaco\n---\n\n${Array.from({ length: SLIDES }, (_, i) => {
+	const n = i + 1;
+	return `## Heading ${n}\n\nSlide ${n} opens with a sentence long enough to wrap on a phone, so the pane runs well past two screens.\n\n- First point on slide ${n}\n- Second point on slide ${n}\n- Third point on slide ${n}\n\nA closing line for slide ${n}.`;
+}).join('\n\n---\n\n')}\n`;
+const LAST_HEADING = `## Heading ${SLIDES}`;
+/** How far from the pane's top the last slide may land, px: the kernel's EDGE_SLOP (lib/quick-scroll.ts). */
+const TOLERANCE = 4;
+type PaneWindow = Window & { __qsPane: (mode: Mode) => HTMLElement };
+
+async function openEditor(page: Page, mode: Mode, deck = DECK) {
+	await page.addInitScript((deck) => {
+		localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(deck));
+		// The element that scrolls the pane under test: Compose's host; in Source, `.cm-scroller`, or its host when the
+		// editor grows to its content (QuickScroll follows whichever moves).
+		(window as unknown as PaneWindow).__qsPane = (m) => {
+			if (m === 'compose') return document.querySelector('#studio-pane-editor .cs-host') as HTMLElement;
+			const s = document.querySelector('#studio-pane-editor .cm-scroller') as HTMLElement;
+			return s.scrollHeight > s.clientHeight + 1 ? s : (s.closest('.cm-editor')?.parentElement as HTMLElement);
+		};
+	}, deck);
+	await gotoStudio(page);
+	if (mode === 'source') {
+		const source = page.getByLabel('Deck source');
+		if (!(await source.isVisible())) await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
+		await expect(source).toBeVisible();
+	} else {
+		const compose = page.locator('#studio-pane-editor .cs-host .ProseMirror');
+		if (!(await compose.isVisible())) await page.getByRole('button', { name: 'Compose — rich editor', exact: true }).first().click();
+		await expect(compose).toBeVisible();
+		await expect(page.locator('#studio-pane-editor .ProseMirror > .cs-slide')).toHaveCount(SLIDES);
+	}
+	await expect.poll(() => page.evaluate((m) => {
+		const el = (window as unknown as PaneWindow).__qsPane(m);
+		return !!el && el.scrollHeight > el.clientHeight * 2;
+	}, mode)).toBe(true);
+}
+
+/** Where the last slide's top sits against the pane's top, px (positive: below it). */
+function lastSlideOffset(page: Page, mode: Mode) {
+	return page.evaluate(([m, heading]) => {
+		const el = (window as unknown as PaneWindow).__qsPane(m);
+		const top = el.getBoundingClientRect().top + el.clientTop;
+		const last = m === 'compose'
+			? [...document.querySelectorAll('#studio-pane-editor .ProseMirror > .cs-slide')].pop()
+			: [...document.querySelectorAll('#studio-pane-editor .cm-line')].find((l) => l.textContent === heading);
+		return { offset: last ? Math.round(last.getBoundingClientRect().top - top) : null, scrollTop: Math.round(el.scrollTop), max: el.scrollHeight - el.clientHeight };
+	}, [mode, LAST_HEADING] as const);
+}
+
+/** Reveal the control as a reader does on any pointer (a touch on the pane, then the pane moving: to a quarter of the way
+ *  down, or 1 px from where it is), press "Jump to bottom", and wait until the jump is over: its flight attribute gone and
+ *  the pane moved. */
+/**
+ * ENGAGE the control at `dir` the moment it shows: a `pointerover`, which React reads as the pointer entering the button
+ * (`engage` in components/ui/quick-scroll.tsx), so its 1.5 s idle hide is cancelled. A reader moving to the button does
+ * exactly this before the press. Waiting for `shown` and then calling `click()` or `hover()` in a separate step lost to
+ * that idle hide on a loaded runner: the action waited on a control that had hidden itself ("element is not visible"),
+ * 2 runs in 30 on webkit-tablet at 4 workers on main 36c07f527, and the 🧱 from #4328 at 7 projects. A poll for `shown`
+ * also missed a control that showed and idled out between two polls on CI's runners (1 run in 50, webkit-tablet), so a
+ * MutationObserver armed BEFORE `reveal` engages it in the same microtask it shows, and the wait is for that flag.
+ * Returns what `reveal` returns. Use it before any press or hover on a control the test did not mean to let idle out.
+ */
+async function engageWhenShown<T>(page: Page, dir: 'top' | 'bottom', reveal?: () => Promise<T>): Promise<T | undefined> {
+	await page.evaluate((d) => {
+		const w = window as unknown as { __qsEngaged?: Record<string, boolean> };
+		w.__qsEngaged = { ...w.__qsEngaged, [d]: false };
+		const tryEngage = () => {
+			const el = document.querySelector(`[data-slot=quick-scroll][data-dir=${d}]`);
+			if (el?.getAttribute('data-state') !== 'shown') return false;
+			el.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+			(w.__qsEngaged as Record<string, boolean>)[d] = true;
+			return true;
+		};
+		if (tryEngage()) return;
+		const mo = new MutationObserver(() => {
+			if (tryEngage()) mo.disconnect();
+		});
+		mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-state'] });
+	}, dir);
+	const out = await reveal?.();
+	await expect
+		.poll(() => page.evaluate((d) => !!(window as unknown as { __qsEngaged?: Record<string, boolean> }).__qsEngaged?.[d], dir), {
+			message: `the ${dir} control never showed`,
+		})
+		.toBe(true);
+	return out;
+}
+
+async function pressDown(page: Page, mode: Mode, reveal: 'quarter' | 'nudge') {
+	const from = (await engageWhenShown(page, 'bottom', () =>
+		page.evaluate(([m, how]) => {
+			const el = (window as unknown as PaneWindow).__qsPane(m);
+			// A FINGER'S SCROLL: a touch, the scroll, and touch moves while it travels. The spec sent only the touch, so the
+			// reveal counted the scroll as the reader's only if its event came within INTENT_MS (1.2 s) of that touch, and on
+			// a loaded WebKit runner Source's scroll event came later: "never showed", 2 runs in 100 on webkit-tablet (Studio
+			// e2e nightly dispatch 50477796664). A finger keeps sending touchmove, which reveals the control itself
+			// (QuickScroll's `nudge`), so the touch moves follow the scroll's own event here.
+			el.dispatchEvent(new Event('touchstart', { bubbles: true }));
+			el.scrollTop = how === 'quarter' ? Math.round(el.scrollHeight / 4) : el.scrollTop + 1;
+			return new Promise<number>((done) =>
+				el.addEventListener(
+					'scroll',
+					() => {
+						el.dispatchEvent(new Event('touchstart', { bubbles: true }));
+						el.dispatchEvent(new Event('touchmove', { bubbles: true }));
+						done(el.scrollTop);
+					},
+					{ once: true },
+				),
+			);
+		}, [mode, reveal] as const),
+	)) as number;
+	const down = control(page, 'bottom');
+	await down.click();
+	await expect.poll(() => page.evaluate(([m, start]) => {
+		const el = (window as unknown as PaneWindow).__qsPane(m);
+		return !el.hasAttribute('data-quick-scroll-jump') && Math.abs(el.scrollTop - start) > 1;
+	}, [mode, from] as const)).toBe(true);
+}
+
+/** Jump to bottom from a quarter of the way down, and return where the last slide landed. */
+async function jumpToEnd(page: Page, mode: Mode) {
+	await pressDown(page, mode, 'quarter');
+	const at = await lastSlideOffset(page, mode);
+	test.info().annotations.push({ type: 'landed', description: JSON.stringify({ mode, viewport: page.viewportSize(), ...at }) });
+	return at;
+}
+
+for (const mode of ['source', 'compose'] as const) {
+	test(`@crosswidth @parity @webkit-tablet Studio ${mode}: "Jump to bottom" puts the last slide's top at the pane's top`, async ({ page }) => {
+		await openEditor(page, mode);
+		const at = await jumpToEnd(page, mode);
+		expect(at.offset, 'the last slide is drawn').not.toBeNull();
+		expect(Math.abs(at.offset as number), `the last slide's top against the pane's top (scrollTop ${at.scrollTop} of ${at.max})`).toBeLessThanOrEqual(TOLERANCE);
+		// At its end the down arrow goes, as at any pane's bottom.
+		await hidden(control(page, 'bottom'));
+	});
+}
+
+// A rail pick starts Source's framing (Editor.tsx `frameSlide`): for 3 s it scrolls the picked slide's caret back into view
+// whenever the visual viewport resizes (a tablet's keyboard rising, iOS Safari's toolbar collapsing as the page scrolls),
+// until the author takes over with a wheel, a tap or a key ON THE EDITOR. QuickScroll's buttons live in `document.body`, so
+// a press on one is none of those (followups.d/3677). The order that reaches it: the control is already shown, the pointer
+// rests on "Jump to bottom" (which holds it open), a slide is picked on the rail, and the button is pressed. A jump is the
+// author's gesture: it must hold.
+test('@crosswidth @webkit-tablet Studio source: "Jump to bottom" right after a rail pick is not pulled back to the picked slide', async ({ page }) => {
+	// The framing ends itself 3 s after the pick (Editor.tsx `frameSlide`). A loaded runner can spend that long between the
+	// pick and the resize below, and then this test would pass with the fix removed (maker-checker on #4301). Hold that one
+	// timer open: a 3000 ms timeout never fires here, so the framing is live when the resize comes, however slow the run.
+	await page.addInitScript(() => {
+		const native = window.setTimeout;
+		window.setTimeout = ((fn: TimerHandler, ms?: number, ...rest: unknown[]) =>
+			ms === 3000 ? native(() => {}, 2 ** 31 - 1) : native(fn, ms, ...rest)) as typeof window.setTimeout;
+	});
+	await openEditor(page, 'source');
+	const rail = page.locator('nav[aria-label="Slide navigator"] button[data-unit]');
+	test.skip(!(await rail.first().isVisible()), 'no slide rail at this width');
+	const from = (await engageWhenShown(page, 'bottom', () =>
+		page.evaluate(() => {
+			const el = (window as unknown as PaneWindow).__qsPane('source');
+			// A finger's scroll, as in `pressDown`: the touch moves follow the scroll's own event.
+			el.dispatchEvent(new Event('touchstart', { bubbles: true }));
+			el.scrollTop = Math.round(el.scrollHeight / 4);
+			return new Promise<number>((done) =>
+				el.addEventListener(
+					'scroll',
+					() => {
+						el.dispatchEvent(new Event('touchstart', { bubbles: true }));
+						el.dispatchEvent(new Event('touchmove', { bubbles: true }));
+						done(el.scrollTop);
+					},
+					{ once: true },
+				),
+			);
+		}),
+	)) as number;
+	const down = control(page, 'bottom');
+	await down.hover();
+	// The pick, from the rail, with the pointer still resting on the button: a click() on the rail's own element.
+	await rail.nth(1).evaluate((b) => (b as HTMLElement).click());
+	await expect.poll(() => page.evaluate(() => {
+		const s = document.querySelector('#studio-pane-editor .cm-scroller')?.getBoundingClientRect();
+		const l = [...document.querySelectorAll('#studio-pane-editor .cm-line')].find((e) => e.textContent === '## Heading 2')?.getBoundingClientRect();
+		return !!s && !!l && l.top >= s.top - 1 && l.bottom <= s.bottom + 1;
+	}), 'the pick framed slide 2').toBe(true);
+	await engageWhenShown(page, 'bottom');
+	await down.click();
+	await expect.poll(() => page.evaluate((start) => {
+		const el = (window as unknown as PaneWindow).__qsPane('source');
+		return !el.hasAttribute('data-quick-scroll-jump') && Math.abs(el.scrollTop - start) > 1;
+	}, from)).toBe(true);
+	expect(Math.abs((await lastSlideOffset(page, 'source')).offset ?? Number.POSITIVE_INFINITY), 'landed on the last slide').toBeLessThanOrEqual(TOLERANCE);
+	// The visual viewport resizes, as the browser would, inside the framing's 3 s; read once its check has run (a
+	// measure, then the frame after: three frames).
+	await page.evaluate(() => {
+		window.visualViewport?.dispatchEvent(new Event('resize'));
+		return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))));
+	});
+	const after = await lastSlideOffset(page, 'source');
+	test.info().annotations.push({ type: 'after-resize', description: JSON.stringify(after) });
+	expect(Math.abs(after.offset ?? Number.POSITIVE_INFINITY), `pulled back to scrollTop ${after.scrollTop}`).toBeLessThanOrEqual(TOLERANCE);
+});
+
+// ── A LAST SLIDE TALLER THAN THE PANE ────────────────────────────────────────────────────────────────────
+// Maker-checker on #4301. A long last slide (an appendix, a big code block): the first press shows its top, the down arrow
+// stays, and the second shows its bottom at the pane's bottom, never the give past it.
+
+const TALL_DECK = DECK.replace(
+	`A closing line for slide ${SLIDES}.`,
+	`${Array.from({ length: 40 }, (_, i) => `- Appendix line ${i + 1} on the last slide`).join('\n')}\n\nA closing line for slide ${SLIDES}.`,
+);
+
+for (const mode of ['source', 'compose'] as const) {
+	test(`@crosswidth @webkit-tablet Studio ${mode}: a last slide taller than the pane shows its top, then its bottom, never the give`, async ({ page }) => {
+		await openEditor(page, mode, TALL_DECK);
+		const first = await jumpToEnd(page, mode);
+		expect(Math.abs(first.offset ?? Number.POSITIVE_INFINITY), 'first press: its top at the pane top').toBeLessThanOrEqual(TOLERANCE);
+		await pressDown(page, mode, 'nudge');
+		const gap = await page.evaluate(([m, closing]) => {
+			const el = (window as unknown as PaneWindow).__qsPane(m);
+			const paneBottom = el.getBoundingClientRect().top + el.clientTop + el.clientHeight;
+			const end = m === 'compose'
+				? [...document.querySelectorAll('#studio-pane-editor .ProseMirror > .cs-slide')].pop()
+				: [...document.querySelectorAll('#studio-pane-editor .cm-line')].find((l) => l.textContent === closing);
+			return end ? Math.round(paneBottom - end.getBoundingClientRect().bottom) : null;
+		}, [mode, `A closing line for slide ${SLIDES}.`] as const);
+		expect(gap, 'second press: its end at the pane bottom').not.toBeNull();
+		expect(Math.abs(gap as number)).toBeLessThanOrEqual(TOLERANCE);
+		await hidden(control(page, 'bottom'));
+	});
+}

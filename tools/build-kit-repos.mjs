@@ -9,7 +9,7 @@
  *                            dist/agent-kit/plugin/, plus every deck skill in dist/agent-kit/skills/
  *                            as skills/lattice-<name>/SKILL.md. Held back: LATTICE_PUBLISHED.
  *   dist/kit-repos/kits/     → Laticent/kits:
- *     ai/                    dist/agent-kit/, as is (the dist-kits `agent/` folder, renamed)
+ *     ai/                    dist/agent-kit/, as is
  *     marp/                  dist/marp-kit/, as is
  *   dist/kit-repos/cabina/   → Laticent/cabina, its own marketplace named `cabina`, written only while
  *                            CABINA_PUBLISHED is on (off):
@@ -309,8 +309,8 @@ export function kitsRepo() {
   const copy = {};
   for (const f of listFiles(agent)) copy[`ai/${f}`] = path.join(agent, f);
   for (const f of listFiles(marp)) copy[`marp/${f}`] = path.join(marp, f);
-  // Opening the repository root in VS Code works too, the same fallback dist-kits carries.
-  const vscode = path.join(ROOT, 'tools/kit-branch/root/.vscode');
+  // Opening the repository root in VS Code works too: a root .vscode that points into marp/.
+  const vscode = path.join(ROOT, 'tools/kit-repos/kits-root/.vscode');
   for (const f of listFiles(vscode)) copy[`.vscode/${f}`] = path.join(vscode, f);
   text['README.md'] = [
     '# Laticent kits',

@@ -34,6 +34,7 @@
 const fs = require('node:fs');
 const { slideClassValue } = require('../lib/core/class-entries.mjs');
 const { isRecordOpener } = require('../lib/core/meta-door.mjs');
+const { writtenSlides } = require('./lib/lente-views.mjs');
 const path = require('node:path');
 const components = require('../lib/components');
 const { BUILDERS, BODY_WRAP, renderProbe } = require('./lib/calibrate-core.js');
@@ -113,17 +114,8 @@ function galleryBody(name) {
   // `componentDir` finds the folder in its bucket or its plugin (the chart kinds live in their plugin).
   const candidates = [path.join(components.componentDir(name), `${name}.gallery.md`)].filter((f) => fs.existsSync(f));
   if (!candidates.length) return null;
-  // Slides split on a `---` line OUTSIDE fenced code: a Mermaid source carries its own `---`
-  // front matter, and a plain split cut the diagram example in half.
-  const slides = [];
-  let cur = [];
-  let fence = false;
-  for (const line of fs.readFileSync(candidates[0], 'utf8').split('\n')) {
-    if (/^\s*(```|~~~)/.test(line)) fence = !fence;
-    if (!fence && line.trim() === '---') { slides.push(cur.join('\n')); cur = []; continue; }
-    cur.push(line);
-  }
-  slides.push(cur.join('\n'));
+  // Lente's written view: a Mermaid source's own `---` front matter, inside its fence, is not a break.
+  const slides = writtenSlides(fs.readFileSync(candidates[0], 'utf8'));
   const slide = slides.find((s) => slideClassValue(s).trim().split(/\s+/)[0] === name); // comment or record
   if (!slide) return null;
   // Every settings line comes out of the probe body: a `_key:` comment and a slide record (`@meta{pane=…}`) alike.

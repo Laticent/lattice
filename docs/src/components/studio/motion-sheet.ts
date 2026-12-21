@@ -27,9 +27,10 @@
 
 import type { ChartMotionStyle } from '@/lib/anima/chart';
 import { type DeckMotion, MOTION_SPEEDS, MOTION_STYLES, type MotionSpeed, parseDeckMotion, speedToDurationMs } from '@/lib/anima/motion';
-import { splitSlides } from '../../lib/deck-lint';
+import { slideTitleForms, splitSlides } from '../../lib/deck-lint';
 import { frontMatterBlock, getFrontMatter, stripFrontMatter } from '../../lib/front-matter';
 import { getClassTokens, setGroupToken } from '../../lib/slide-directives';
+import type { TitleRun } from '../ui/title-runs';
 import { SLIDE_SEP } from './deck-ops';
 
 /** The three axes, as the slide-token groups `setGroupToken` needs to swap one member for another. */
@@ -60,8 +61,10 @@ export interface MotionTarget {
 	slide: number;
 	/** The `_class` component name, e.g. `funnel`. */
 	component: string;
-	/** The slide's first heading, for a human-readable row label. */
+	/** The slide's first heading, for a human-readable row label: the plain text, for strings and aria. */
 	title: string;
+	/** The same heading with its marks, for the row to draw (engineering/decisions/2026-12-20-title-text-and-runs.md). */
+	titleRuns: readonly TitleRun[];
 	/** Resolved register — null when Play resolves off. */
 	play: boolean;
 	style: ChartMotionStyle;
@@ -119,13 +122,8 @@ export const DOM_CHROME: { id: string; label: string; note: string }[] = [
 	{ id: 'deck-logo', label: 'Deck logo', note: 'Emitted as `<img class="deck-logo">`, and an `<img>` pointing at an SVG is opaque. Inlining it is a sanitize boundary, not a free change.' },
 ];
 
-const firstHeading = (chunk: string): string => {
-	for (const line of chunk.split('\n')) {
-		const m = /^\s{0,3}#{1,6}\s+(.*\S)/.exec(line);
-		if (m) return m[1].replace(/[*_`]/g, '').trim();
-	}
-	return '';
-};
+// A slide's title in both forms, by Lente's rule (lib/core/slide-title.mjs through deck-lint `slideTitleForms`).
+const firstHeading = (chunk: string) => slideTitleForms(chunk);
 
 /**
  * How many marks a chart slide declares — the FIRST contiguous top-level list, and nothing else.
@@ -256,10 +254,12 @@ export function readTargets(source: string): MotionTarget[] {
 		const marks = markCount(chunk);
 		const { verdict, note } = judge({ component, play, style, marks });
 
+		const heading = firstHeading(chunk);
 		out.push({
 			slide: i + 1,
 			component,
-			title: firstHeading(chunk),
+			title: heading.text,
+			titleRuns: heading.runs,
 			play,
 			style,
 			speed,

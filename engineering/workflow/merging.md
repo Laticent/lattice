@@ -107,6 +107,42 @@
        `except #N` keeping that PR;
      - the latest merge question's PRs: `don't merge them`, `hold all of them` (with no question,
        everything).
+     **A `don't` before a talk verb is talk** (owner, 2026-12-20, the pick "Merge-gate \"don't\"
+     bug"): `don't forget to update the docs`, `don't worry about it` and `tests that don't need the
+     toast` take nothing back. The talk verbs are a short list (`forget`, `worry`, `bother`, `need`,
+     `come`, `mind`…; `TALK_AFTER_DONT` in tools/cabina/core/words.mjs), and a sentence that talks about
+     merging or names a PR keeps its `don't` a stop (`don't forget: no merging until the docs are in`),
+     and so does one that says `yet`, `today`, `tonight`, `until`, `till`, `anymore` or `close it`
+     (`close this`, `close the PR`…; `HOLD_IN_SENTENCE`), as in `don't bother, I'll close it`.
+     Every other `don't` reads as a stop, as before: `don't`, `don't merge`, `don't push it through`,
+     `don't know yet`, `don't like it`. Another stop in the same message still counts (`wait, don't
+     forget the docs`).
+     **A typed stop that names no PR counts only in a merge context** (owner, 2026-12-18, event
+     `a062120f-1c6d-4772-9296-4818dddedd8b`: "A: merge context + reader"). Such a "bare" stop names no PR,
+     no group, nothing to keep and nothing about merging ("stop!", "hold on, fix the hold gate", "looks
+     good. wait."); `stop the merge`, `hold #N` and `stop the queue` say what they stop and
+     are never bare (`bareStop` in tools/cabina/core/words.mjs). It counts as the owner's stop when, just
+     before it (since the owner's previous words, typed or an answer):
+     - `afk` holds; or
+     - the session queued a merge (arm-batch or revert.mjs with `--arm`, `gh pr merge`, a GitHub merge
+       tool) in the last 3 hours and the owner has not stopped every merge outright since: it may still be
+       in the queue, and only a dequeue takes it out (owner, 2026-12-18, "A: make it code"; 3 hours is
+       the queue's 120-minute check timeout plus the wait in line, `ARMED_HOURS`); or
+     - the session asked a merge question or did merge work (arm-batch, revert.mjs, stop-merges.mjs, a
+       GitHub merge tool); or
+     - the owner's previous words approved a merge (`merge #N`, `ship them`, a "merge #N" pick); or
+     - the message opens with a stop ("stop!", "hold on", "wait, …") and the owner's previous words or
+       the session's turn talked about merging or named a PR.
+     Anywhere else it goes to the AI reader below, as a borderline stop does: it still holds, and the gate
+     and arm-batch refuse with `held: borderline stop word, ask the owner: "<sentence>"`. A time that does
+     not parse reads as a merge context. **Any bare stop, in a merge context or not, still dequeues what is
+     armed:** the gate holds only new arms, so the command center runs `tools/stop-merges.mjs` for every
+     PR that is armed or queued the same turn, then `borderline.mjs read --pr` for those PRs when the stop
+     was outside a merge context (a dequeue costs a re-arm; a missed stop merges against the owner's word).
+     On #4108's export of the 59 typed owner messages of 2026-12-12, this reads 0 as a stop (the earlier
+     rule stopped every merge on 4, none meant as one) and sends the 4 to the reader
+     (`test/fixtures/merge-gate-typed-stops-4108.json`). That export kept the session's turns only as the
+     PRs they named and whether they asked a merge question, not its tool calls.
      A stop word that is only talked about is not a stop (owner's pick A, 2026-12-14: a design note,
      "save and cancel might make sense", revoked live merge words). In a message that approves nothing,
      each sentence with a stop word reads one of three ways (`stopClass` in tools/cabina/core/words.mjs;
@@ -116,7 +152,8 @@
        ("say cancel or apply");
      - **borderline**, which holds like a stop: a stop word after `and`, `or` or `say` with `might`,
        `could`, `would`, `makes` or `or` after it, which the words alone cannot call talk or a stop
-       ("save and cancel might make sense", "ok and stop would be good"). arm-batch and the gate refuse with
+       ("save and cancel might make sense", "ok and stop would be good"), and a bare stop outside a merge
+       context (above). arm-batch and the gate refuse with
        `held: borderline stop word, ask the owner: "<sentence>"`. The command center, and only it, then
        runs `node tools/cabina/borderline.mjs read --pr <N…>` (owner, 2026-12-14: "put them in the loop
        only when it is really necessary"). A small model at temperature 0 reads each borderline sentence
@@ -129,6 +166,21 @@
        arm-batch never call the model, so they stay replayable; AI never approves a merge;
      - **stop**, which holds: anything else (`hey stop`, `put a hold on it`, `I think cancel might be best`).
      A message is borderline only when nothing else in it stops.
+     **An unclear stop is asked about at once** (owner, 2026-12-21, event `4808e17c`: "we should use to
+     the question tool to ask for immediate clarification"). `I said no`, `I said no to that` and
+     `don't need it` (also with `this`, `that`, `them`, `this one`) may stop a merge or may be talk, so
+     they neither stop it outright
+     nor pass as talk: they hold, in any message, even one that also says `merge #N` (`don't need it,
+     merge 4410`, `merge #4410. don't need it`), and arm-batch and the gate refuse with
+     `held: unclear stop, ask the owner now: "<sentence>"` (`UNCLEAR_STOP` in
+     tools/cabina/core/words.mjs). The command center puts one AskUserQuestion to the owner the same turn,
+     "Did you mean to stop the merge of #N?", with `merge #N` and `stop #N` options; the answer decides,
+     and the reader is skipped. A revert is held and asked about the same way. A message is unclear only
+     when nothing else in it stops; then the other stop keeps its own reach (`hold #N. I said no` holds
+     #N only); beside a borderline stop, the unclear one is asked about. Someone else's no (`the linter
+     said no`) is talk; `I said no merges`, opening its sentence, is a plain stop. Like
+     any stop of every merge, an unclear stop ends `afk`. It does not dequeue a PR already queued, so the
+     question goes out the same turn.
      An answer to a question is the owner's answer to that question only (owner, 2026-12-12, event
      `50f93592`: "the goal is to stop only the prs i say hold. everything else have their own answer").
      Only a merge pick merges: any other answer to a merge question (one that offers a `merge #N`
@@ -200,10 +252,22 @@
   command center asks at a check-in 3 hours after its last merge dialog, or sooner when 5 PRs are ready or
   one has waited 4 hours. After the answer it runs `node tools/merge-question.mjs --answered <every PR the
   dialog asked about, "None yet" ones included>`; a dialog lost to a restart is asked at the next check-in.
+  **A side question that asks about merging #N never shares a round with #N's merge question** (owner,
+  2026-12-18, event `6b2db52f`). In the same round, its answer ("HIGH is enough") is a non-merge answer
+  to a merge question, so it holds #N at the same moment as the "merge #N" pick, and the pick is lost
+  (rule 7; seen live on #4300). When its answer could change the merge ("test it first?"), ask it in an
+  earlier round. Otherwise word it without "merge" ("Is HIGH enough for #4300?"): then an answer that
+  is not a hold ("HIGH is enough", "Test it first") holds nothing and the merge pick decides, while a
+  hold or a deferral ("not yet", "let me check first") still holds #N.
 - **A worker never asks to merge in its own chat** (owner's decision, 2026-11-29). Green, `queue:precheck`
   passing and the card graded, it posts its 🚦 card on the PR and sends the command center
   `card ready #N <sha>` (`communication.md` §Status). `tools/merge-question.mjs` builds the one question,
-  one option per PR reading "merge #N …".
+  one option per PR reading "merge #N …". The words after `#N` are the title's leading words, ending at the
+  first one that holds or stops (`HOLD_WORDS` in `tools/relay-word.js`) or that the gate's own parser would not
+  read as approving every answer the question allows ("before", "once", "wait", "maybe"). So the question
+  always builds, a label never says the opposite of its title ("stop all merges" asks `merge #N, LEVEL`), and
+  the gate is never loosened. Send its labels as built; a recommendation, if any,
+  goes in an option's description, never its label.
 - **A merge desk feeds the command center; it never asks.** A live `desk:merge` orders the ready PRs
   (`npm run merge:order`) and sends the order. For the approved PRs the command center runs
   **`node tools/arm-batch.mjs <N…> --arm --word <event id>`**, never one arm per PR in answer order.
@@ -283,8 +347,9 @@
   note what was deferred (a pointer, `superseded by the PR — see #N`, is enough). The bar: **no closed card
   describes work that didn't happen** (the issue-side of #13); nothing automates it.
 - **Post-merge teardown**, once the merge is confirmed: `git fetch origin`; `git reset --hard origin/main`
-  (or cut the next branch from `origin/main`); delete the remote branch (usually automatic) and any
-  worktree; post the standup. No drift watch needs stopping (retired, `open-pr.md` §"Keeping an open PR
+  (or cut the next branch from `origin/main`); delete the remote branch (usually automatic; a session
+  cannot delete one, so a branch left behind goes to the weekly prune issue, `automation.md` §Branch
+  prune) and any worktree; post the standup. No drift watch needs stopping (retired, `open-pr.md` §"Keeping an open PR
   mergeable"). "`main` moved under an OPEN PR" needs nothing unless it conflicts; "my PR merged, `main`
   moved" is just a sync, never a rebase trigger.
 - After a squash-merge your **local `main` has diverged** from `origin/main` (it keeps the pre-squash
@@ -364,6 +429,6 @@ it passes, that exact tree becomes `main`.
   `engineering/decisions/2026-11-21-ci-load-plan.md`; it was 40% of PR job-minutes). **So before the merge
   ask, a PR that touches the `code` paths runs the slice locally**, with the venue conformance ratchet
   (`integration-venue`, the tier's fifth leg): `npm run evidence` lists both as "the PR render slice", and
-  `pre-merge-card.md` §The raise loop runs every `local` row. Skipped, a render break first shows as an
+  `pre-merge-card.md` §The raise loop runs every `local` row before the first grade. Skipped, a render break first shows as an
   ejection that re-tests every entry behind it. In the queue, `ci` fails a run whose `integration` was
   skipped, so the tier cannot drop out of the one place it runs.

@@ -114,7 +114,7 @@ included, sends only these:
 | **Card ready** | one line, `card ready #N <sha>`: the 🚦 card itself is on the PR, where the command center and the merge desk read it (`engineering/workflow/pre-merge-card.md` §Pre-merge card) |
 | **Blocker** | the one `🧱 blocker` line, its five fields and nothing more (`engineering/workflow/fleet.md` §Desks, "Blockers go to the command center") |
 | **Owner question** | one line, `ask #N` (a desk with no PR: `ask desk:<lane>`): the ❓ decision card is on the PR or the desk's plan issue, where the command center reads it for its next dialog (§Questions to the owner; owner, 2026-12-06, Workflow 1.0: "i love the cards, i hate the verbosity") |
-| **Rotate ready** | `rotate ready #N <sha>` (a desk with no PR: `rotate ready desk:<lane>`), once the brief is written and the baton released (`engineering/workflow/relay.md` §Relay, "Session rotation", step 1), so the command center starts the fresh session |
+| **Rotated** | `rotated #N → <new session id>`, once the brief is written, the baton released and the successor started (`engineering/workflow/relay.md` §Relay, "Session rotation", step 2); the old session archives itself after the read-back |
 | **Done** | `done` plus the output of `npm run done-check`, as the last post-merge step or once fully rotated (baton released first), in one message while the cache is warm; then it archives itself only as "Pinned desks, self-archiving workers" (`engineering/workflow/fleet.md` §Desks) allows |
 
 Nothing else: **no FYIs, progress or "merged" confirmations** (merges are read from GitHub), **no meters**
@@ -146,13 +146,13 @@ reads the day's earlier readings in `.scratch/cc-usage.json` for the burn.
 |---|---|---|---|
 | `/fleet` | board, fleet | the existing board, unchanged | sessions + PRs |
 | `/meter` | meter, usage | 4 fixed lines: weekly usage %, reset time, burn per hour, projected % at reset; then where it goes: cost and tokens by line of work, by session, and by activity (an estimate from tags and titles) | the command center's own `rate_limit_event`; each live session's `get_session` usage (read, never woken) |
-| `/progress` | progress, meters, status | one row per line of work: a bar of PRs merged out of planned, then the next step | `line:` and `pr:` tags + PR state |
+| `/progress` | progress, meters, status | one row per line of work: a bar of tasks done out of total, the next task, and every owner (🟠 on two or more, marked planned or no plan); then one row per live session with no `line:` tag | live sessions' `line:`, `task:`, `task-next:` and `plan:` tags |
 | `/queue` | queue, pending, what's pending | merge-ready PRs grouped VERY HIGH / HIGH / lower; ready PRs never asked again (in the merge queue, auto-merge armed, or already asked at this head); then open decisions; ends with the one merge question if any PR is ready | PRs + 🚦 cards |
 | `/confidence [#N…]` | confidence, conf | one row per PR: level, what limits it, whether the card is on the current head, and whether a raise is possible and by whom | 🚦 cards + PR heads |
 | `/merge <#N… \| very high>` | merge | the gate-checked merge question; "very high" means every PR with a VERY HIGH card on its current head | gate + cards |
 | `/raise [#N…]` | raise | asks each PR's session to run the raise loop; one line back per PR | sessions |
 | `/checkpoint [target] [go]` | checkpoint | one row per session: last push, whether its living comment is current, held or parked; "go" sends "checkpoint now" to each working session that is not current | session metadata + PR heads + living comments |
-| `/rotate [target] [go]` | rotate | one row per session: context, break-even calls (`engineering/workflow/relay.md` §Session rotation), at a checkpoint or not, and a verdict (rotate / finish where it is / not at a checkpoint); "go" asks each "rotate" session to write its brief and release its baton, and the plan shows the new sessions that costs against today's budget | `get_session` context + PR state |
+| `/rotate [target] [go]` | rotate | one row per session: context, break-even calls (`engineering/workflow/relay.md` §Session rotation), at a checkpoint or not, and a verdict (rotate / finish where it is / not at a checkpoint); "go" asks each "rotate" session to start its own successor, and the plan shows the new sessions that costs against today's budget | `get_session` context + PR state |
 | `/archive [target] [go]` | archive | one row per session: the four checks of `engineering/workflow/fleet.md` §Desks, "When a session can be archived", each pass or fail, and the verdict; "go" archives only the sessions that pass all four | session metadata + PR state |
 | `/oracle [ledger] [all]` | oracle | the pass: overlaps, duplicate goals, stale plans, superseded work, expired facts, gates opened, each tagged decide or route; `ledger` prints each line of work (`workflow/fleet.md` §🔮 Oracle) | sessions + GitHub + `npm run conflicts` + main's log |
 
@@ -185,7 +185,7 @@ the 📦 deps desk). A content item goes straight to the worker who builds it.
 
 ### Briefs
 
-1. **Every brief carries four lines**:
+1. **Every brief carries five lines**:
    - the PR-link rule: whenever the session names a PR or a session to the owner, it writes
      `[#N](pr url) ([session name](session url))`, both clickable (`house-style.md` §Per-surface
      contracts);
@@ -193,7 +193,9 @@ the 📦 deps desk). A content item goes straight to the worker who builds it.
      `#N merged at <sha>`: check that commit on `main`, then do the post-merge steps. Never read it as a
      request to merge.";
    - "Ask the owner only through the command center, with one self-contained question.";
-   - where to record owner answers (§The owner's word, rule 2).
+   - where to record owner answers (§The owner's word, rule 2);
+   - "Set `task:0/<total>` and `task-next:<a few words>` with `set_session_tags` at start, and replace both
+     after each task, removing the old ones in the same call." (`workflow/fleet.md` §🛰️ Fleet board).
 
    Its context also carries the oracle's three lines, `goal`, `waits_on` and `unblocks` (`none` when there
    is none; `goal` and `waits_on` are required), which the living comment repeats (`workflow/fleet.md` §🔮 Oracle).

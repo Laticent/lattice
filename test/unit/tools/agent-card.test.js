@@ -118,8 +118,9 @@ test('the decision card has no item ids or option letters: plain questions, the 
   const text = lines.join('\n');
   assert.doesNotMatch(text, /\b[DWVQ]\d\b|reply: "|^ {4}[ABC] — /m);
   assert.match(text, /- a YAML source plus a generator\n {6}\(recommended\)/);
-  // A cap, so the card cannot grow back toward the longer lettered shape it replaced.
-  assert.ok(lines.length <= 52, `${lines.length} lines`);
+  // A cap, so the card cannot grow back toward the longer lettered shape it replaced. 60: the example's
+  // earlier calls (owner, 2026-12-18) add 8 lines to the 52 the cap allowed before.
+  assert.ok(lines.length <= 60, `${lines.length} lines`);
 });
 
 test('the continuation card prints the agent count and keeps the standing orders inline', () => {
@@ -267,18 +268,76 @@ test('pre-merge: graded_by required (kept)', () => {
   assert.equal(renderCard(card).ok, false, 'graded_by is required');
 });
 
-test('pre-merge: below VERY HIGH the raise loop must have run', () => {
-  for (const text of ['none', 'not attempted', '0 rounds', 'skipped, ran out of time', 'nothing', 'no rounds', 'zero rounds', 'did not run']) {
+test('pre-merge: below VERY HIGH the raise loop must have run, unless the ceiling is the owner\'s or a device\'s', () => {
+  // Free text the counter cannot read is refused outright.
+  for (const text of ['not attempted', 'skipped, ran out of time', 'nothing', 'no rounds', 'zero rounds', 'did not run', 'round 1: HIGH']) {
     const card = load('pre-merge');
     card.raised = text;
     const r = renderCard(card);
     assert.equal(r.ok, false, text);
-    assert.match(r.errors.join('\n'), /raise loop must run before the ask/);
+    assert.match(r.errors.join('\n'), /start with "none" or "N rounds"/, text);
+  }
+  // "none" below VERY HIGH with a ceiling a session could cross.
+  for (const who of [undefined, 'a session', 'human']) {
+    const card = load('pre-merge');
+    card.raised = 'none';
+    card.first_grade = card.confidence.level;
+    if (who) card.ceiling = { why: 'w', takes: 't', who };
+    const r = renderCard(card);
+    assert.equal(r.ok, false, String(who));
+    assert.match(r.errors.join('\n'), /run the raise loop first/);
+  }
+  // "none" below VERY HIGH when only the owner or a device can raise it: no round aims at that ceiling.
+  for (const who of ['owner', 'device: iPad Pro']) {
+    const card = load('pre-merge');
+    card.raised = 'none';
+    card.first_grade = card.confidence.level;
+    card.ceiling = { why: 'touch is emulated here', takes: 'one pinch on a real iPad', who };
+    const r = renderCard(card);
+    assert.equal(r.ok, true, `${who}: ${r.errors.join('; ')}`);
   }
   const card = load('pre-merge');
   card.confidence.level = 'very high';
+  card.first_grade = 'very high';
   card.raised = 'none';
   assert.equal(renderCard(card).ok, true, 'VERY HIGH needs no raise round');
+});
+
+test('pre-merge: the raise loop stops at 2 rounds, and no round means the first grade is the level', () => {
+  const card = load('pre-merge');
+  card.raised = '3 rounds: MEDIUM to HIGH';
+  assert.match(renderCard(card).errors.join('\n'), /3 rounds; the raise loop stops at 2/);
+  const top = load('pre-merge');
+  top.confidence.level = 'very high';
+  top.raised = 'none';
+  top.first_grade = 'high';
+  assert.match(renderCard(top).errors.join('\n'), /first_grade: HIGH differs from the level/);
+  top.raised = '1 round: HIGH to VERY HIGH (webkit-phone)';
+  assert.equal(renderCard(top).ok, true, 'one round explains the rise');
+});
+
+test('pre-merge: first_grade and a checker code_review are required and printed', () => {
+  const card = load('pre-merge');
+  const { lines, ok } = renderCard(card);
+  assert.equal(ok, true);
+  assert.equal(lines[lines.indexOf('  first grade') + 1], '    MEDIUM');
+  assert.match(lines[lines.indexOf('  code review') + 1], /^ {4}checker agent/);
+  for (const k of ['first_grade', 'code_review']) {
+    const c = load('pre-merge');
+    delete c[k];
+    assert.equal(renderCard(c).ok, false, `${k} is required`);
+  }
+  const self = load('pre-merge');
+  self.code_review = 'me, the maker';
+  assert.match(renderCard(self).errors.join('\n'), /code_review: name the checker/);
+});
+
+test('pre-merge: the owner\'s steps print under YOUR STEPS, after the bottom line; proofs print under PROOF', () => {
+  const { lines } = renderCard(load('pre-merge'));
+  const steps = lines.indexOf('YOUR STEPS — only you can prove these');
+  assert.ok(steps > lines.indexOf('BOTTOM LINE') && steps < lines.indexOf('CHANGE'), 'the steps come before CHANGE');
+  assert.equal(lines[steps + 1], '  claim 2');
+  assert.ok(lines.indexOf('  claim 1') > lines.indexOf('PROOF'), 'a proof sits under PROOF');
 });
 
 test('pre-merge: left_behind is required and printed under RISK', () => {
@@ -914,4 +973,62 @@ test('the explainer (owner, 2026-12-13): a decision may carry background and up 
   delete plain.decisions[0].background;
   delete plain.decisions[0].constraints;
   assert.equal(renderCard(plain).ok, true, 'both stay optional');
+});
+
+test("earlier calls (owner, 2026-12-18, event 2a27495f): a decision quotes the owner's earlier calls, and says when it reverses one", () => {
+  // Locks the owner's rule: a question that skips the search, or hides a reversal, is not a valid card.
+  const missing = load('decision');
+  delete missing.decisions[0].earlier_calls;
+  assert.equal(renderCard(missing).ok, false, 'a decision with no earlier_calls is refused');
+
+  const reversing = load('decision');
+  reversing.decisions[0].earlier_calls.calls[0].reverses = true;
+  const rev = renderCard(reversing);
+  assert.equal(rev.ok, true, rev.errors?.join('\n'));
+  assert.match(rev.lines.join('\n'), /this reverses your call of\s+2026-11-29/);
+
+  const plain = renderCard(load('decision'));
+  assert.equal(plain.ok, true, plain.errors?.join('\n'));
+  assert.match(plain.lines.join('\n'), /you said, 2026-11-29:/);
+  assert.doesNotMatch(plain.lines.join('\n'), /this reverses/, 'no reversal line unless a call is marked');
+
+  const none = load('decision');
+  none.decisions[0].earlier_calls.calls = [];
+  const empty = renderCard(none);
+  assert.equal(empty.ok, true, empty.errors?.join('\n'));
+  assert.match(empty.lines.join('\n'), /your earlier calls: none found;\s+I\s+searched/);
+
+  const noSearch = load('decision');
+  delete noSearch.decisions[0].earlier_calls.searched;
+  assert.equal(renderCard(noSearch).ok, false, 'an earlier_calls with no searched line is refused');
+
+  const badDate = load('decision');
+  badDate.decisions[0].earlier_calls.calls[0].date = '2026-02-30';
+  assert.equal(renderCard(badDate).ok, false, 'a date that does not exist is refused');
+
+  // A default the agent picked can reverse a call too, so CAN WAIT items carry the search as well.
+  const quietDefault = load('decision');
+  delete quietDefault.defaults[0].earlier_calls;
+  assert.equal(renderCard(quietDefault).ok, false, 'a CAN WAIT item with no earlier_calls is refused');
+
+  // The owner's words are quoted verbatim, so the plain-words lint leaves them alone; the rest is still linted.
+  const verbatim = load('decision');
+  verbatim.decisions[0].earlier_calls.calls[0].said = 'D3 A, the CC owns it';
+  const quoted = renderCard(verbatim);
+  assert.equal(quoted.ok, true, quoted.errors?.join('\n'));
+  const shorthand = load('decision');
+  shorthand.decisions[0].why = 'D3 A, the CC owns it';
+  assert.equal(renderCard(shorthand).ok, false, 'shorthand outside a quote is still refused');
+
+  // The 🗺️ plan gate is an ask too: it carries the search, and prints a reversal the same way.
+  const bare = load('plan');
+  delete bare.earlier_calls;
+  assert.equal(renderCard(bare).ok, false, 'a plan with no earlier_calls is refused');
+  const plan = load('plan');
+  plan.earlier_calls.calls = [{ date: '2026-11-06', said: 'D3 A, keep it', where: 'a decision note', reverses: true }];
+  const shown = renderCard(plan);
+  assert.equal(shown.ok, true, shown.errors?.join('\n'));
+  assert.match(shown.lines.join('\n'), /reverses\s+your call of 2026-11-06/);
+  plan.earlier_calls.calls[0].date = '2026-13-01';
+  assert.equal(renderCard(plan).ok, false, 'a plan call with a bad date is refused');
 });

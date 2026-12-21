@@ -287,5 +287,17 @@
   },
   "gesture": {
     "archetype": "list"
-  }
+  },
+  "guideUnits": [
+    {
+      "unit": "stat",
+      "at": ".cell-stage > ol > li, .cell-stage > ul > li",
+      "parts": {
+        "value": ":scope > .lat-label",
+        "label": ":scope > ul > li:first-child, :scope > ol > li:first-child",
+        "note": ":scope > ul > li:nth-child(n+2), :scope > ol > li:nth-child(n+2)"
+      },
+      "note": "The number, its label and its plan line are one stat. Inferred by distance, a box on the number cut through the label under it."
+    }
+  ]
 }

@@ -312,9 +312,11 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 		expect(pair.relayed(), 'witness: the session signaled through the local relay').toBeGreaterThan(0);
 
 		// The host renames the deck: a settings write, through the settings funnel to the shared text.
-		host.once('dialog', (d) => d.accept('Renamed live'));
+		// Rename is an inline field in the header since #4263 (5eab79e), no longer a browser prompt: type the name, Enter keeps it.
 		await host.locator('header').getByRole('button', { name: /^Live deck/ }).first().click();
 		await host.getByRole('menuitem', { name: /^Rename/ }).click();
+		await host.getByRole('textbox', { name: 'Deck name' }).fill('Renamed live');
+		await host.getByRole('textbox', { name: 'Deck name' }).press('Enter');
 		await bothHold(pair, (s) => s.includes('# Renamed live'), 'the rename crossed');
 
 		// Then the guest edits, so the guest's change is the NEWEST in the deck: an undo that took
@@ -726,7 +728,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a Live follow wal
 	test("a burst of presses on the presenter's Stage reveals one item each, on the console and the follower", async ({ browser }, info) => {
 		const { host, guest } = await presenting(browser, info);
 		test.skip(isPhone(host), 'the Stage is not offered on a phone');
-		const launcher = host.getByRole('dialog', { name: 'Present' }).getByRole('button', { name: 'Stage' });
+		const launcher = host.getByRole('dialog', { name: 'Present' }).getByRole('button', { name: 'Stage', exact: true });
 		test.skip((await launcher.count()) === 0, 'the Stage is not offered below the md breakpoint');
 		const popup = host.context().waitForEvent('page');
 		await launcher.click();

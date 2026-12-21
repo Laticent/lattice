@@ -20,7 +20,9 @@
 // number for where a new slide goes. Pure: no React, no storage, no clock.
 
 import { sliceSlide, slideCount, splitTopLevel } from '@/components/studio/ai/mastro-edits.js';
+import { slideTitle, slideTitleForms } from '../../lib/deck-lint';
 import { frontMatterBlockText, getFrontMatter } from '../../lib/front-matter';
+import type { TitleRun } from '../ui/title-runs';
 import { applyProposedEditsChecked } from './mastro';
 import type { ChatProposal } from './studio-store';
 
@@ -219,7 +221,7 @@ export function landingSlide(source: string, e: ChatProposal): number | null {
 
 /** What a row is called on the card: by its slide's title where it has one, since an insert renumbers the rest. */
 export function rowName(e: ChatProposal): { lead: string; detail: string } {
-	const title = (md: string) => md.match(/^#{1,3}\s+(.+)$/m)?.[1]?.replace(/[*_`]/g, '').trim() ?? '';
+	const title = (md: string) => slideTitle(md);
 	if (e.action === 'frontmatter') return { lead: 'Deck setting', detail: e.raw.key ?? '' };
 	if (e.action === 'insert') {
 		const n = blocksOf(e.after).length;
@@ -230,6 +232,34 @@ export function rowName(e: ChatProposal): { lead: string; detail: string } {
 	const a = title(e.before);
 	const b = title(e.after);
 	return { lead: `Slide ${e.raw.slide}`, detail: a && b && a !== b ? `${a} → ${b}` : b || a };
+}
+
+/**
+ * `rowName(e).detail` with the slide titles' marks, for the card to draw (engineering/decisions/
+ * 2026-12-20-title-text-and-runs.md): the same words, joined from the same pieces, so the runs' text is always the
+ * detail string. Every string reader (the chat preview, a refusal, the line the model reads) keeps `rowName`.
+ */
+export function rowDetailRuns(e: ChatProposal): readonly TitleRun[] {
+	const forms = (md: string) => slideTitleForms(md);
+	const join = (parts: Array<readonly TitleRun[]>, sep: string): TitleRun[] => {
+		const out: TitleRun[] = [];
+		for (const p of parts.filter((x) => x.length)) {
+			if (out.length) out.push({ t: sep });
+			out.push(...p);
+		}
+		return out;
+	};
+	const plain = (t: string): readonly TitleRun[] => (t ? [{ t }] : []);
+	if (e.action === 'frontmatter') return plain(e.raw.key ?? '');
+	if (e.action === 'insert') {
+		const where = e.raw.slide === END ? 'at the end' : e.raw.slide === 0 ? 'at the start' : `after slide ${e.raw.slide}`;
+		return join([forms(e.after).runs, plain(where)], ' · ');
+	}
+	if (e.action === 'delete') return join([forms(e.before).runs, plain('removed')], ' · ');
+	const a = forms(e.before);
+	const b = forms(e.after);
+	if (a.text && b.text && a.text !== b.text) return join([a.runs, b.runs], ' → ');
+	return b.text ? b.runs : a.runs;
 }
 
 /** The one History entry a card keeps, its label kept current (§6): when, which ask, how much of it landed. */

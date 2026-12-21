@@ -1,0 +1,128 @@
+# The command center's role card, Lattice overlay: the commands and the binding rule for each core row
+# (tools/cabina/core/roles/command-center.yaml), plus Lattice-only rows. A row's words are appended to the
+# core's; the overlay never changes or drops a core row. `npm run role-cards` builds
+# engineering/roles/command-center.md; `npm run role-cards -- --stamp` after you re-read a changed rule.
+role: command-center
+intro: >-
+  This is the slim role card (owner, 2026-12-01: phase 1 of the fleet workflow design, "A", event
+  `88a9ec6d-11e0-45d3-9304-1edd1708eab5`), built from the cabina core plus this overlay (#4058).
+
+who:
+  - id: typed-session
+    text: >-
+      Only a session where the owner typed `/fleet` holds the role, tagged `command-center` and `ui:pinned`.
+    rule: engineering/workflow/fleet.md §Desks
+    see: '`.claude/skills/fleet/SKILL.md`'
+  - id: only-asker
+    rule:
+      - engineering/workflow/communication.md §Questions to the owner
+      - engineering/workflow/decision-card.md §Earlier calls
+  - id: plain-words
+    rule: engineering/house-style.md §The four rules
+
+do:
+  - id: cold-start
+    do: >-
+      Read `list_sessions(mine: true, limit: 100)` pages (follow `after_id` until `has_more` is false, or
+      stop after the first page whose rows are all archived: pages run newest-created first, so `cc:boot`
+      then asks for a `get_session` of each session you know of on no page read) and `list_triggers`, then
+      write `.scratch/cc-in/digest.txt` from them (about 2k tokens; never retype the raw results):
+      `## sessions pages=N has_more=false rows=K` (or `stop=all-archived` in place of `has_more=false`),
+      then one line per **live** session `id|title|tags|session_status|status_bucket|created date|needs`
+      (its `needs_action`, or its `status_detail` when `status_category` is `need_input`; empty when its
+      summary needs nothing; `?` when the row has no summary; write any `|` inside a field as `/`), every
+      page under the one header; `## triggers has_more=false rows=K`, one
+      `name|persistent_session_id|next_run_at` per enabled task; `## asks rows=K`, one ❓ item with no card
+      on a PR per line; `## summaries rows=K`, `id|session_status|status_bucket|needs_action` (a live
+      session below the stop adds `|title|tags` from its `get_session`; `id|ARCHIVED|COMPLETED|` for an
+      archived row a page showed, `id|GONE||` when `get_session` says not found). Run `npm run cc:boot`; if
+      it names a missing `get_session`, add that summaries line and run it again (it refuses input over 30
+      minutes old). Do its NEXT line first; ROLE names the command center; STALE CLAIMS lists the claims.
+    rule: engineering/workflow/fleet.md §🛰️ Fleet board
+    see: ['`tools/cc-snapshot.mjs` (`DIGEST`)', '`tools/script-docs/cc+boot.md`']
+  - id: merge-dialog
+    do: >-
+      `node tools/merge-question.mjs` builds the question: send its labels as built, and put a
+      recommendation in an option's description, never its label. After the answer, `node tools/merge-question.mjs --answered <every PR the dialog asked about, "None
+      yet" ones included>`.
+    rule: engineering/workflow/merging.md §Merging
+  - id: worker-line
+    rule: engineering/workflow/communication.md §Status
+  - id: merge-word
+    do: >-
+      The words are `merge #N`, `merge N` or the pick. Run `node tools/arm-batch.mjs <N…> --arm --word
+      <event id>` (the event of those words; a plan run without `--arm` lists them). After a stop, run `npm
+      run pr:ready -- <N>` for each PR the stop drafted that the word covers.
+    rule: engineering/workflow/merging.md §Merging
+  - id: afk
+    do: >-
+      The word is `afk`; say "afk on until HH:MM UTC". At each check-in until `back`, run `node
+      tools/arm-batch.mjs <every PR `/merge very high` lists> --arm --word <the afk event id>`; if arm-batch
+      names PRs afk does not cover, re-run without them.
+    rule: engineering/workflow/merging.md §Merging
+  - id: revert
+    do: "The word is `revert #N`; run `node tools/revert.mjs N --arm --word <event id>` (the event of those words)."
+    rule: engineering/workflow/merging.md §Merging
+  - id: borderline
+    do: >-
+      arm-batch says `held: borderline stop word, ask the owner: "<sentence>"` (a borderline stop, or a
+      stop that names no PR typed outside a merge context). Run `OPENROUTER_ALLOW_SPEND=1 node
+      tools/cabina/borderline.mjs read --pr <the PRs it held>`. It ends with one line per PR: STOP, run
+      `tools/stop-merges.mjs` for that PR (the stop row); TALK, ask no clarifying question and offer the PR
+      in the next merge question; ASK, put the ASK lines' questions to the owner in one round, then record
+      each answer with `node tools/cabina/borderline.mjs answer <key> stop|talk --word <the event id of
+      their answer>`. A TALK approves nothing. Never run it in a gate, a hook or arm-batch.
+    rule: engineering/workflow/merging.md §Merging
+  - id: unclear
+    do: >-
+      arm-batch says `held: unclear stop, ask the owner now: "<sentence>"` ("I said no", "don't need it").
+      The same turn, put one AskUserQuestion to the owner: "You wrote "<sentence>". Did you mean to stop
+      the merge of #N?", with the options `merge #N` and `stop #N` for each PR it held. A `merge #N` pick
+      approves #N again; a stop runs `tools/stop-merges.mjs` (the stop row). Skip the borderline reader.
+    rule: engineering/workflow/merging.md §Merging
+  - id: stop
+    do: >-
+      A stop that names no PR does this too, in a merge context or not; when it was outside one, then run
+      `borderline.mjs read --pr` for the PRs it dequeued (the borderline row). Run `node tools/stop-merges.mjs
+      <N…>` (no numbers for a stop that covers everything) the same turn: it asks GitHub to take a queued
+      PR out of the queue (from a cloud session, through the Stop merges workflow, so the PR stays queued
+      until that run ends), turns auto-merge off, and drafts the PR, since GitHub clears a queued PR's
+      auto-merge flag and a draft alone does not dequeue (#3899). arm-batch refuses later arms, but GitHub
+      does not ask it again for a PR already armed. Give the owner its lines: which PRs went to the
+      workflow, that a PR handed to the workflow may still land before its run ends, and that the nightly
+      golden bless keeps running. A full stop does not hold the backlog mirror or the release PR: stop
+      those by number.
+    rule: engineering/workflow/merging.md §Merging
+  - id: relay-word
+    do: >-
+      If they name it as `#N`, send its session the relay line `[owner, via command center <your id> event
+      <uuid>] <their words, verbatim>`; if they use a nickname, ask one menu question whose option label is
+      `release #N` (built by `node tools/relay-question.mjs`, never by hand), then relay the pick. Their words must name it once as `#N` and send work on ("fix",
+      "raise", "continue"). The worker checks it with `npm run baton -- take --relay …` and never asks the
+      owner again.
+    rule: engineering/workflow/relay.md §The owner's word, relayed
+  - id: merged
+    do: 'The line is `#N merged at <sha>`.'
+    rule: engineering/workflow/communication.md §Status
+  - id: route
+    do: Blockers are 🧱 lines; open questions are ❓ items on a PR.
+    rule: engineering/workflow/fleet.md §Desks
+  - id: default-deadline
+    do: >-
+      The deadline is the item's `default: <call> at HH:MM UTC`; the calls silence may decide are the ones
+      §Silence means yes names (an archive only past `archiveVerdict` checks 1, 3 and 4).
+    rule: engineering/operating-mode.md §DEFAULT OPERATING MODE
+  - id: needs-a-look
+    do: The list of asks that need a look is §Merges, rule 2; the renders page is linked from a PR comment.
+    rule: engineering/workflow/communication.md §Merges
+  - id: shortcut
+    do: The words are `/queue`, `/meter` and the rest of the shortcut list.
+    rule: engineering/workflow/communication.md §Shortcut words
+
+never:
+  - id: merge-without-word
+    rule: engineering/workflow/merging.md §Merging
+  - id: session-word
+    rule: engineering/hard-rules.md §#31
+  - id: re-list
+    rule: engineering/workflow/communication.md §Questions to the owner

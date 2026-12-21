@@ -1,0 +1,92 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "textarea",
+  "kind": "component",
+  "purpose": "A multi-line text field with the same focus halo and invalid state as Input, that can grow with its content (autosize), in every browser.",
+  "whenToUse": [
+    {
+      "title": "Several lines of text",
+      "body": "Notes, a description, a message."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "One short value",
+      "body": "Use Input."
+    },
+    {
+      "title": "text-sm on a phone",
+      "body": "The textarea is 16px below 768px (text-base md:text-sm) so iPhone Safari does not zoom in on focus. A caller's text-sm or text-xs wins and brings the zoom back; use md:text-sm. Checked in WebKit only."
+    }
+  ],
+  "related": [
+    {
+      "name": "input",
+      "when": "for one line"
+    },
+    {
+      "name": "label",
+      "when": "to name it"
+    }
+  ],
+  "exports": [
+    "Textarea"
+  ],
+  "dependencies": {
+    "npm": [
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [
+    "--ctl-disabled-opacity",
+    "--ctl-ring",
+    "--ctl-ring-width",
+    "--ctl-shadow-xs"
+  ],
+  "themeColors": [
+    "destructive",
+    "input",
+    "muted-foreground",
+    "ring"
+  ],
+  "props": [
+    {
+      "name": "autosize",
+      "type": "boolean",
+      "default": "false",
+      "description": "Grow with the content, measured in JS so it works outside Chromium too."
+    },
+    {
+      "name": "maxRows",
+      "type": "number",
+      "default": "4",
+      "description": "With autosize: the height ceiling in rows, after which it scrolls inside."
+    },
+    {
+      "name": "rows, value, placeholder, …",
+      "type": "textarea attributes",
+      "description": "Every native textarea attribute passes through."
+    }
+  ],
+  "a11y": {
+    "role": "textbox (multi-line, a native <textarea>)",
+    "keyboard": [
+      {
+        "keys": "Tab",
+        "action": "moves focus to it"
+      }
+    ],
+    "notes": [
+      "Name it with a Label or aria-label.",
+      "With the software keyboard up, a field in a bottom sheet can sit behind it: the kit's sheet does not lift above the keyboard yet. keyboard-inset publishes --kb and --vvh for a panel you build. Checked in WebKit only."
+    ]
+  },
+  "states": [
+    "default",
+    "focus-visible",
+    "disabled",
+    "aria-invalid",
+    "placeholder"
+  ]
+}

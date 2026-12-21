@@ -17,6 +17,7 @@
 import { normalizeSourceText } from '@/lib/normalize-source-text';
 import { sha256 } from '@/lib/vault/path';
 import { legacyDecks, returnDeckToLocal, shelfEngine, takeDeckIntoVault, vaultDecks } from './deck-shelf-io';
+import { causeOf } from './media-store';
 import { studioVault, withMediaLock } from './media-vault';
 import { BACKED_UP_KEY, BACKUP_PATH, forgiveAttemptOnLeave, MAX_DEAD_ATTEMPTS, settleMediaStorage } from './media-vault-move';
 import { deckDirection, decksReady } from './studio-store';
@@ -47,12 +48,16 @@ const ls = {
 };
 
 export type DeckMoveReport = {
-	stopped?: 'no-vault' | 'backup-failed' | 'gave-up';
+	stopped?: 'no-vault' | 'backup-failed' | 'gave-up' | 'threw';
 	/** 'rewritten': the backup now holds today's decks. 'kept': it was already refreshed, or the person deleted it. */
 	backup: 'rewritten' | 'kept' | 'none';
 	moved: number;
 	/** Decks whose copy did not read back the same, or that were saved to during the move; tried again next start. */
 	failed: number;
+	/** Why each failed deck stayed in its key, one line each (`<id>: <cause>`), so a failure names its path (#33). */
+	reasons?: string[];
+	/** Why the backup step stopped the move (`stopped: 'backup-failed'`), or what it threw (`stopped: 'threw'`): one line. */
+	cause?: string;
 };
 
 export type DeckMoveDeps = {
@@ -65,8 +70,9 @@ async function bytesAt(vault: { read(p: string): Promise<Blob> }, path: string):
 	return new Uint8Array(await (await vault.read(path)).arrayBuffer());
 }
 
-/** Rewrite `BACKUP_PATH` with today's workspace: temp, read back, check, copy over, read back, check. */
-async function refreshBackup(vault: NonNullable<Awaited<ReturnType<typeof studioVault>>>, deps: DeckMoveDeps): Promise<boolean> {
+/** Rewrite `BACKUP_PATH` with today's workspace: temp, read back, check, copy over, read back, check. Null when it is
+ *  done; otherwise why it failed, as one line. */
+async function refreshBackup(vault: NonNullable<Awaited<ReturnType<typeof studioVault>>>, deps: DeckMoveDeps): Promise<string | null> {
 	const pack = deps.pack ?? (async (now: number) => (await import('./workspace-backup')).packWorkspace(now));
 	try {
 		const bytes = new Uint8Array(await (await pack(deps.now ?? Date.now())).arrayBuffer());
@@ -80,19 +86,25 @@ async function refreshBackup(vault: NonNullable<Awaited<ReturnType<typeof studio
 		await vault.write(BACKUP_PATH, new Blob([bytes]));
 		await check(BACKUP_PATH);
 		await vault.remove(BACKUP_TMP, { trash: false }).catch(() => {});
-		return true;
-	} catch {
+		return null;
+	} catch (err) {
 		// The old zip is untouched: a vault write replaces a file only once its new bytes are stored.
 		await vault.remove(BACKUP_TMP, { trash: false }).catch(() => {});
-		return false;
+		return causeOf(err);
 	}
 }
 
 /** A move that left any deck in its key says why, once: every such exit is otherwise silent until the next start, so
  *  a failure (an e2e run under load, a person's console) names its path (#33, deck-vault.spec.ts "pre-slice-3"). */
 function warnIfShort(r: DeckMoveReport): DeckMoveReport {
-	if (r.stopped || r.failed) console.warn(`lattice: the deck move left decks in localStorage (${r.stopped ? `stopped: ${r.stopped}` : `${r.failed} failed, ${r.moved} moved`}); it tries again next start`);
+	const why = r.reasons?.length ? `: ${r.reasons.slice(0, 3).join('; ')}${r.reasons.length > 3 ? `; and ${r.reasons.length - 3} more` : ''}` : '';
+	if (r.stopped || r.failed) console.warn(`lattice: the deck move left decks in localStorage (${r.stopped ? `stopped: ${r.stopped}${r.cause ? `: ${r.cause}` : ''}` : `${r.failed} failed, ${r.moved} moved${why}`}); it tries again next start`);
 	return r;
+}
+/** Count a deck that stayed in its key, with why. */
+function fail(report: DeckMoveReport, id: string, cause: string): void {
+	report.failed++;
+	(report.reasons ??= []).push(`${id}: ${cause}`);
 }
 
 export function moveDecksIntoVault(deps: DeckMoveDeps = {}): Promise<DeckMoveReport> {
@@ -112,15 +124,20 @@ export function moveDecksIntoVault(deps: DeckMoveDeps = {}): Promise<DeckMoveRep
 			if (ls.get(DECK_BACKUP_KEY) !== '1') {
 				// A listing that fails says nothing about the backup: stop, rather than read it as "the person deleted it" and
 				// never write one (the checker's C5).
-				const listed = await vault.list('.lattice/backups').catch(() => null);
-				if (!listed) return { ...report, stopped: 'backup-failed' };
+				let listFailure = 'the backup folder could not be listed';
+				const listed = await vault.list('.lattice/backups').catch((err) => {
+					listFailure = `the backup folder could not be listed: ${causeOf(err)}`;
+					return null;
+				});
+				if (!listed) return { ...report, stopped: 'backup-failed', cause: listFailure };
 				const have = listed.some((e) => e.path === BACKUP_PATH);
 				const deletedByPerson = !have && ls.get(BACKED_UP_KEY) === '1';
 				if (!deletedByPerson) {
-					if (!(await refreshBackup(vault, deps))) {
+					const failure = await refreshBackup(vault, deps);
+					if (failure !== null) {
 						// The attempt stays counted, so a refresh that keeps failing (no memory to pack, say) stops after
 						// MAX_DEAD_ATTEMPTS instead of packing the whole workspace on every start (C5).
-						return { ...report, stopped: 'backup-failed' };
+						return { ...report, stopped: 'backup-failed', cause: `the backup could not be rewritten: ${failure}` };
 					}
 					report.backup = 'rewritten';
 					ls.set(BACKED_UP_KEY, '1');
@@ -136,15 +153,16 @@ export function moveDecksIntoVault(deps: DeckMoveDeps = {}): Promise<DeckMoveRep
 					if (typeof parsed !== 'string') throw new Error('not a deck');
 					text = normalizeSourceText(parsed);
 				} catch {
-					report.failed++; // a corrupt key stays where it is; the Studio reads it as it always has
+					fail(report, id, 'its key does not hold a deck'); // a corrupt key stays where it is; the Studio reads it as it always has
 					continue;
 				}
 				try {
 					const back = await dv.moveIn(id, text);
-					if (back === text && takeDeckIntoVault(id, raw, text)) report.moved++;
-					else report.failed++;
-				} catch {
-					report.failed++;
+					if (back !== text) fail(report, id, back === null ? 'the vault read back nothing' : 'the vault read back different text');
+					else if (!takeDeckIntoVault(id, raw, text)) fail(report, id, 'its key changed during the move (a save landed)');
+					else report.moved++;
+				} catch (err) {
+					fail(report, id, `the vault write failed: ${causeOf(err)}`);
 				}
 			}
 			ls.set(ATTEMPT_KEY, null);
@@ -152,7 +170,14 @@ export function moveDecksIntoVault(deps: DeckMoveDeps = {}): Promise<DeckMoveRep
 		} finally {
 			stopForgiving();
 		}
-	}).then(warnIfShort);
+	})
+		.catch((err: unknown): DeckMoveReport => {
+			// A throw outside the per-deck step (opening the vault, reading the shelf, the lock) used to vanish: the boot
+			// call swallows it (`settleStorage().catch`), so the page said nothing at all (the checker on #33's PR).
+			const cause = causeOf(err);
+			return { backup: 'none', moved: 0, failed: 0, stopped: 'threw', cause };
+		})
+		.then(warnIfShort);
 }
 
 export type DeckMoveBackReport = { movedBack: number; left: number };

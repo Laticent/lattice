@@ -102,6 +102,13 @@ nothing.
   `test/unit/tools/journey-tags.test.js` fails when a journey has no tagged test. Run it locally from `docs/` with
   `E2E_PREBUILT=1 npx playwright test --project=desktop --project=webkit-phone --grep @journey-` after
   `npm run build:e2e`.
+- **`desktop-build`** — advisory, pull requests only, on the `desktop` filter (`desktop/**`, `ci.yml`, the
+  `apt-cached` action). Installs WebKitGTK 4.1 from the apt cache, then runs `cargo test --locked` in
+  `desktop/src-tauri`: a Linux debug build of Lattice Studio Desktop and its Rust tests (owner, 2026-12-18).
+  No cargo cache: `target/` is 4.2 GB and a cold build takes about 2 min. Not in `ci`'s needs, so it blocks
+  nothing. `desktop-build-native` runs the same `cargo test --locked` on `macos-26` and `windows-2025`, on the
+  `desktop_native` filter (`desktop/**` only, so a `ci.yml` change spends no macOS slot); also advisory
+  (owner, 2026-12-18).
 - **`ci`** — the single gate job (`if: always()`). **Set this as the only
   required status check** in branch protection: it passes when lint
   succeeds and the test tiers passed or were skipped, so the conditional
@@ -124,7 +131,7 @@ run), 29m11s and 11m04s — every one of them `unit (node 24)`, every one ending
 hours is the exposure an uncancelled wedge would reach, not a bill the repo has paid.
 Caps: `changes` 5 · `lint` 10 · `unit` 15 · `integration` 25 per leg (raised 25 -> 45 on
 2026-10-05, cut to 25 with the four-way shard on 2026-10-09; `ci.yml` has both) · `golden-diff` 25 ·
-`docs-build` 20 · `studio-smoke` 15 · `player-webkit` 12 · `studio-journeys` 15 · `ci` 5 (`docs-test`, added 2026-11-12, is 20). `studio-smoke` was raised to
+`docs-build` 20 · `studio-smoke` 15 · `player-webkit` 12 · `studio-journeys` 15 · `desktop-build` 20 · `desktop-build-native` 15 · `ci` 5 (`docs-test`, added 2026-11-12, is 20). `studio-smoke` was raised to
 20 on 2026-10-22 (#2822).
 
 **When a job nears its cap, cut its time; do not raise the cap** (owner, 2026-11-12). By

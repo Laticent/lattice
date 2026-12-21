@@ -6,6 +6,112 @@ A PR may add up to 2KB of eager JS per route over `main` while the route stays a
 
 <!-- resets: newest first, below this line -->
 
+### 2026-12-21 — raise the studio lintCoreGz ceiling by 1,408 B (200,748 → 202,156) and the studio eagerJsGz ceiling by 256 B (649,900 → 650,156), by hand, for PRs 4352 and 4419, at the owner's direction
+
+Owner OK 2026-12-21, relayed by the command center (event 4808e17c-6da6-8b1e-bdfa-ea8437f6dfb4): "1 A", to the option "A. Linter +768 bytes and startup bundle +256 bytes, in one PR (recommended)." Then, the same day, relayed the same way (event 0283a368-aaa6-4162-bf18-e121b83ffb3f): "Grow #4418 to +1,408 B (Recommended)", whose option read "One raise PR covers both #4352 and the title warning (+768 +640); #4418 gets a quick re-card. No third raise PR." So the lint raise is 768 B for PR 4352 plus 640 B for PR 4419 (the title bold and strikethrough warning, which adds 592 B).
+
+Why again: PR 4407's lint raise was measured before later merges to `main` grew the lint core by about 300 B, and `main` 7cbea7e grew the Studio's startup code past its ceiling with PR 4352 on top.
+
+Measured by PR 4352's CI at 56a78f2c, merged with `main` 7cbea7e (merge ref c530ff88), and by a local build of PR 4352 merged with `main` c96ab94:
+- studio lintCoreGz: 201,035 B locally, 196.3 KB in CI, against the 200,748 B ceiling: 287 B over. The +768 B leaves about 480 B for PR 4352; PR 4419's 592 B then fits in its own +640 B.
+- studio eagerJsGz: 634.7 KB in CI against the 649,900 B ceiling (634.7 KB): 1 to about 85 B over. PR 4352's own eager growth is declared in docs/route-budget.d/4352-deck-links.md (studio +775). This raise leaves about 170–255 B.
+
+Written by hand, as the earlier raises were, so only the two ceilings move; both soft targets stay.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| studio | lintCoreGz | 177055 | 177055 | +0 | 202156 |
+| studio | eagerJsGz | 571778 | 571778 | +0 | 650156 |
+
+### 2026-12-20 — raise the getting-started engineJsGz ceiling by 512 B (358,293 → 358,805), by hand, for PR 4352, at the owner's direction
+
+Owner OK 2026-12-20, relayed by the command center (event 9c911737-450d-40ab-bc31-925c04629cd4): "Raise 512 B (Recommended)", to "#4352 (links in exported decks) is about 160–260 bytes over the engine's size limit in CI. Raise the engine limit by 512 bytes in a separate small PR, as #4407 did for the linter? That leaves about 300 bytes of room." Chosen over trimming PR 4352.
+
+Why again: PR 4401's raise was measured on a `main` without PR 4353 (markdown-it 14.3.4), whose engine growth PR 4355 had already budgeted. With both on `main`, PR 4352 no longer fits.
+
+Measured by PR 4352's CI docs-build at b8b6eaca, merged with `main` 6ffd529e (merge ref 099c7fc): getting-started engineJsGz 350.1 KB against the 349.9 KB (358,293 B) ceiling, about 160–260 B over. The studio lintCoreGz overage in the same run is covered by PR 4407's raise to 200,748 (merged at d3191b8).
+
+Written by hand, as the earlier raises were, so only the ceiling moves; the soft target stays.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| getting-started | engineJsGz | 310700 | 310700 | +0 | 358805 |
+
+### 2026-12-20 — raise the studio lint ceiling, by hand, for PR 4405 (styled titles) and PR 4352, at the owner's direction
+
+Owner OK 2026-12-20, typed in the command center (event 15daf5da-b9cd-4324-8ae1-da0e397e49a7): "raise", answering the ❓ card on PR 4405, whose recommended option read "raise it in its own PR"; the command center's question offered "a small separate PR lifts the cap by about 2.1 KB, sized after #4352 lands, since #4352 also uses this file and has only 28 bytes of room left". Chosen over giving the bytes back (a second title reader for the lint, or waiting for the Segno switch). The command center's sizing: the measured need plus PR 4352's use, no spare headroom; PR 4352 has not landed, so this is sized against `main` and re-measured at merge.
+
+Why: PR 4405 reads every slide title into its plain text and its runs with one scanner the lint and the Studio share (engineering/decisions/2026-12-20-title-text-and-runs.md), so the lint and the outline cannot disagree about a title. The scanner is the bytes.
+
+Measured with the docs build's own `check-route-budget.mjs --measure`, after the engine's `npm run build`, on each tree:
+- `main` 6d6d6e6 and PR 4352's merge base 3368e3d: studio lintCoreGz 196,097 B;
+- PR 4352 at 33cf3e8: 197,358 B (+1,261 B), 28 B under the 197,386 ceiling;
+- PR 4405 at c2ed5b9 (base bf6ab1d): 199,487 B (+3,390 B), 2,101 B over it.
+
+Both together: 196,097 + 1,261 + 3,390 = 200,748 B, and measured on one tree, `main` 6d6d6e6 with PR 4352 (33cf3e8) and PR 4405 (c2ed5b9) merged in: 200,748 B, the same. Ceiling after this raise: lintCoreGz 200,748 (+3,362 B), no room left over. A change to either PR before it merges re-measures. Written by hand, as the earlier raises were, so only the one ceiling moves; the soft target stays.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| studio | lintCoreGz | 177055 | 177055 | +0 | 200748 |
+
+### 2026-12-20 — raise the studio lint and getting-started engine ceilings again, by hand, for PR 4352, at the owner's direction
+
+Owner OK 2026-12-20, relayed by the command center (event 52801b73-d6c0-423d-95da-73912ce8cec7): "Raise PR (Recommended)", whose option read "A small separate PR raises the limits (lint +768 B, engine +384 B) with the measurements; #4352 stays as written." Chosen over trimming PR 4352 or holding it.
+
+Why again: the 2026-12-18 raise (PR 4355) covered PR 4352, but later merges to `main` spent that room before PR 4352 merged.
+
+Measured on PR 4352 with `main` a391a40d merged in (head e4210899), with the docs build's own `check-route-budget.mjs --measure`:
+- studio lintCoreGz: 197,035 B, 417 B over the 196,618 ceiling;
+- getting-started engineJsGz: 357,992 B, 83 B over the 357,909 ceiling.
+
+The raise leaves about 350 B (lint) and 300 B (engine) of room for `main`'s next merges. Ceilings after this raise: lintCoreGz 197,386 (+768 B), engineJsGz 358,293 (+384 B).
+
+Written by hand, as the 2026-12-18 entries were, so only the two ceilings move; both soft targets stay.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| studio | lintCoreGz | 177055 | 177055 | +0 | 197386 |
+| getting-started | engineJsGz | 310700 | 310700 | +0 | 358293 |
+
+### 2026-12-18 — raise the studio lint and getting-started engine ceilings, by hand, for PRs 4352 and 4353, at the owner's direction
+
+Owner OK 2026-12-18, relayed by the command center (event 8b1aa7c1-614d-4fac-9d4c-d78fd885b735): "Raise both by 1.5 KB (Rec.)", for PR 4352's deck-link hardening, chosen over dropping its two link lint rules or redesigning the engine's link rule. Later the same day, relayed the same way (event 3cdc9682-d570-411a-9076-15b5aa1e6cfa): "Grow #4355 to cover both (Rec.)", so this one raise also carries PR 4353's markdown-it 14.3.4 port.
+
+Each ceiling is 1,536 B for PR 4352 plus PR 4353's growth, measured by its session at its head f5774847 against main 355d295d with the script CI runs (`measure-route-base.sh`):
+- lintCoreGz: 194,634 → 194,955, +321 B;
+- engineJsGz: 355,835 → 356,168, +333 B.
+
+PR 4353's eager studio and playground growth (+503 B each) fits the per-PR allowance and is declared in its own `route-budget.d` file, so it needs no raise here.
+
+Written by hand, as the 2026-12-11 and 2026-12-18 (PR 4338) entries were: `route-budget:rebaseline --raise --ceiling` would also reset soft to the measurement and put the ceiling 10% above it. Both soft targets stay as they were.
+
+Why: PR 4352 lets a deck link go only to another slide, an https page, an email or a phone number.
+- The lint code grows by its two link rules, `link-text-address` and `link-refused`: about 1.36 KB gzip, measured on the file.
+- The engine grows by its link rule (`safeLinks`, raw-HTML link tags included) and the link predicate: about 1.3 KB gzip. That rule is what makes the CLI export agree with the previews.
+
+Measured by PR 4352's CI docs-build at 8f6d58e3 (run 50408286238, job 155528119203):
+- lintCoreGz: 191.4 KB, 1.2 KB over the 194,761 ceiling.
+- getting-started engineJsGz: 348.8 KB, 1.1 KB over the 356,040 ceiling.
+
+The 1,536 B for PR 4352 is the owner's 1.5 KB as given. Ceilings after this raise: lintCoreGz 196,618 (+1,857 B), engineJsGz 357,909 (+1,869 B).
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| studio | lintCoreGz | 177055 | 177055 | +0 | 196618 |
+| getting-started | engineJsGz | 310700 | 310700 | +0 | 357909 |
+
+### 2026-12-18 — raise the getting-started engineJsGz ceiling by 200 B (355,840 → 356,040), by hand, for PR 4338, at the owner's direction
+
+Owner OK 2026-12-18, relayed by the command center (event e61b3639): "Raise limit ~200 B (Rec.)", for PR 4338's reference links in panes, chosen over finding the bytes elsewhere in the engine or dropping links in pane titles. Recorded on #4063.
+
+Written by hand, as the 2026-12-11 entry was: `route-budget:rebaseline --raise --ceiling` would also reset soft to the measurement and put the ceiling 10% above it. Soft stays 310,700.
+
+Why: PR 4338 hands the deck's link reference definitions to each pane's render (lib/engine/index.js `renderPane`) and to a pane's title (lib/core/panes.js `paneHeadHtml`), so `[text][x]` in a pane resolves as it does on a slide. That adds about 52 gzip bytes to the engine. Measured on a local docs build of PR 4338 at 9b7d7ef: 355,866 B, 26 B over the old ceiling and 174 B under the new one; `main` had about 26 B of room left.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| getting-started | engineJsGz | 310700 | 310700 | +0 | 356040 |
+
 ### 2026-12-11 — raise the studio htmlRaw ceiling by 2,560 B (253,440 → 256,000), by hand, for PR 4042, at the owner's direction
 
 Owner OK 2026-12-11, relayed on #3581 (command center event eac257f6-8b80-4673-a2f3-a0ffac885c7e): "/studio/ htmlRaw ceiling: Raise ~2.5 KB (Rec.)", for the Studio's content-security-policy tag, chosen over finding the bytes elsewhere in the page.

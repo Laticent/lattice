@@ -10,15 +10,18 @@ import { cleanLine, decksUsingRecord, isIsoDate, removeMediaAlias, renameMedia, 
 import {
 	decksUsing,
 	deleteDeckMedia,
+	deleteMedia,
 	isMediaName,
 	isPosterDataUrl,
 	LIBRARY_SCOPE,
 	listMedia,
 	MAX_ALIASES,
 	MEDIA_REFUSAL_PREFIX,
+	MEDIA_SYNCED_EVENT,
 	mediaNameFromFile,
 	type NewMedia,
 	namesOf,
+	onMediaSynced,
 	saveMedia,
 	setMediaCaption,
 	setMediaScope,
@@ -531,5 +534,71 @@ describe("a photo's bytes survive every rewrite of its record", () => {
 		}
 		expect(seen.length).toBeGreaterThanOrEqual(3);
 		for (const v of seen) expect(read.includes(v.blob), 'the Blob written back is not one IndexedDB just handed out').toBe(false);
+	});
+});
+
+// EVERY VIEW IS LIVE (#4264): a photo saved, edited or deleted in one tab reaches an open Library in the others. Each write
+// says so on the channel the Library already hears for Drive sync; a refused write says nothing.
+describe('a write tells the other tabs', () => {
+	let ch: BroadcastChannel;
+	let heard: number;
+	beforeEach(async () => {
+		await emptyShelf();
+		heard = 0;
+		ch = new BroadcastChannel(MEDIA_SYNCED_EVENT);
+		ch.onmessage = () => heard++;
+	});
+	afterEach(() => ch.close());
+	const told = (n: number) => vi.waitFor(() => expect(heard).toBe(n));
+
+	it('on a save, a scope flip, a caption, a details edit and a delete', async () => {
+		const rec = await saveMedia(base(), 1);
+		await told(1);
+		await setMediaScope(rec.id, 'deck-a');
+		await told(2);
+		await setMediaCaption(rec.id, 'A caption');
+		await told(3);
+		await updateMediaDetails(rec.id, { credit: 'Ann' });
+		await told(4);
+		await deleteMedia(rec.id);
+		await told(5);
+	});
+
+	it('not for a write that found no photo', async () => {
+		await setMediaScope('missing', LIBRARY_SCOPE);
+		await setMediaCaption('missing', 'x');
+		await updateMediaDetails('missing', { credit: 'x' });
+		// A save that does land, after them, is the signal that the channel has delivered what it was sent.
+		await saveMedia(base({ name: 'after' }), 1);
+		await told(1);
+	});
+
+	it('once for a burst of writes, as an import of many photos makes', async () => {
+		for (let i = 0; i < 5; i++) await saveMedia(base({ name: `burst-${i}` }), i);
+		await told(1);
+		// The next write after the burst is a message of its own: the signal that the burst sent only one.
+		await saveMedia(base({ name: 'later' }), 9);
+		await told(2);
+	});
+
+	it('this tab does not re-read its own write; another tab’s, or Drive sync’s, it does', async () => {
+		let reads = 0;
+		// This file runs in node: the listener also takes the window event Drive sync fires in its own tab.
+		vi.stubGlobal('window', new EventTarget());
+		const stop = onMediaSynced(() => reads++);
+		try {
+			await saveMedia(base({ name: 'mine' }), 1);
+			await told(1);
+			// Two from another tab (or Drive sync, which names no tab). The channel delivers in order, so once both are read, this
+			// tab's own message, sent first, has arrived too: it must not have been read.
+			ch.postMessage({ from: 'another-tab' });
+			await vi.waitFor(() => expect(reads).toBeGreaterThanOrEqual(1));
+			ch.postMessage(null);
+			await vi.waitFor(() => expect(reads).toBeGreaterThanOrEqual(2));
+			expect(reads, 'this tab read its own write again').toBe(2);
+		} finally {
+			stop();
+			vi.unstubAllGlobals();
+		}
 	});
 });

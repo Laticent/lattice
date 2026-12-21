@@ -1,0 +1,123 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "command",
+  "kind": "component",
+  "purpose": "A searchable list of commands or options, filtered as you type: cmdk, styled, alone or in a dialog as a command palette.",
+  "whenToUse": [
+    {
+      "title": "A command palette",
+      "body": "CommandDialog behind a shortcut, listing every action by name."
+    },
+    {
+      "title": "A long pick list with search",
+      "body": "When a Select would scroll for pages, let the reader type to narrow it."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "A short fixed list",
+      "body": "Five options do not need search; use Select or RadioGroup."
+    },
+    {
+      "title": "Relying on the default match for short queries",
+      "body": "cmdk's default match is loose: \"inv\" also matches \"variables in prototypes\". Pass filter for a prefix or word match, and give each item keywords."
+    }
+  ],
+  "related": [
+    {
+      "name": "select",
+      "when": "for a short list without search"
+    },
+    {
+      "name": "dialog",
+      "when": "which CommandDialog opens in"
+    }
+  ],
+  "exports": [
+    "Command",
+    "CommandDialog",
+    "CommandEmpty",
+    "CommandGroup",
+    "CommandInput",
+    "CommandItem",
+    "CommandList",
+    "CommandSeparator",
+    "CommandShortcut"
+  ],
+  "dependencies": {
+    "npm": [
+      "cmdk",
+      "lucide-react",
+      "react"
+    ],
+    "ui": [
+      "dialog"
+    ]
+  },
+  "cssVars": [],
+  "themeColors": [
+    "accent",
+    "accent-foreground",
+    "border",
+    "foreground",
+    "muted-foreground",
+    "popover",
+    "popover-foreground"
+  ],
+  "props": [
+    {
+      "name": "title (CommandDialog)",
+      "type": "string",
+      "description": "The dialog name a screen reader announces; it also names the search field. Required."
+    },
+    {
+      "name": "showCloseButton (CommandDialog)",
+      "type": "boolean",
+      "default": "true",
+      "description": "Shows the dialog close button."
+    },
+    {
+      "name": "description (CommandItem)",
+      "type": "string",
+      "description": "Read by a screen reader after the row's name (a hidden role=note). Not shown, and not searched."
+    },
+    {
+      "name": "alwaysRender (CommandSeparator)",
+      "type": "boolean",
+      "default": "false",
+      "description": "Keep the rule while the reader searches; by default it steps out, as cmdk's does. The rule is hidden from assistive tech: a listbox holds only options and groups."
+    },
+    {
+      "name": "open / onOpenChange / defaultOpen / modal (CommandDialog)",
+      "type": "Radix Dialog props",
+      "description": "Go to the dialog. Every other prop (filter, shouldFilter, value, loop) goes to cmdk's Command, so a stricter filter is filter={(value, search) => …}."
+    }
+  ],
+  "a11y": {
+    "role": "combobox (the input) controlling a listbox of options",
+    "keyboard": [
+      {
+        "keys": "Arrow Up / Arrow Down",
+        "action": "move the highlight"
+      },
+      {
+        "keys": "Enter",
+        "action": "runs the highlighted item"
+      },
+      {
+        "keys": "Escape",
+        "action": "closes CommandDialog"
+      }
+    ],
+    "notes": [
+      "Typing filters the list; the highlight follows the first match.",
+      "The search input draws no focus ring of its own; the site stylesheet rings its wrapper today (S3's tokens.css carries it)."
+    ]
+  },
+  "states": [
+    "empty",
+    "filtered",
+    "item highlighted",
+    "item disabled"
+  ]
+}

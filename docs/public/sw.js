@@ -11,7 +11,8 @@
  *     Fresh content always wins when online — a deploy needs no SW version bump.
  *     Query-stringed navigations are served but never cached: Cache Storage
  *     ignores Cache-Control, and the OpenRouter OAuth callback (?code=…) — or
- *     any future secret-bearing URL — must not be persisted to disk.
+ *     any future secret-bearing URL — must not be persisted to disk. The one
+ *     exception is `?deck=<id>` alone, stored under the bare path.
  *   • Content-hashed assets  cache-first — IMMUTABLE (the hash IS the version; a byte
  *     change ships under a NEW path). Two families: our /playground/v/<hash>/ bundle
  *     (engine, runtime, theme CSS, KaTeX, Mermaid) AND Astro's own /_astro/ build chunks
@@ -139,16 +140,75 @@ self.addEventListener('activate', (event) => {
 });
 
 /**
- * Cache a successful, non-opaque response and FIFO-trim the cache to its cap.
- * Redirected navigations never land here: their redirect arrives as an
- * opaqueredirect (ok === false), which the guard skips — the browser replays
- * the redirect itself, so an unreplayable response can't enter the cache.
+ * Cache a successful, non-opaque response, then join the cache's next sweep (version eviction
+ * and the FIFO cap, below). Redirected navigations never land here: their redirect arrives as an
+ * opaqueredirect (ok === false), which the guard skips — the browser replays the redirect
+ * itself, so an unreplayable response can't enter the cache.
  */
 async function put(cacheName, request, response) {
 	if (!response?.ok) return;
-	const cache = await caches.open(cacheName);
-	await cache.put(request, response);
+	const url = typeof request === 'string' ? request : request.url;
+	const seq = ++putSeq;
+	putOrder.set(url, seq);
+	try {
+		const cache = await caches.open(cacheName);
+		await cache.put(request, response);
+	} catch (e) {
+		// Nothing was stored (a quota error, say), so nothing will sweep it: drop its number here.
+		if (putOrder.get(url) === seq) putOrder.delete(url);
+		throw e;
+	}
+	return sweep(cacheName, { url, seq });
+}
 
+// ONE SWEEP PER BURST OF PUTS, NOT ONE PER PUT. A cold load puts every asset it fetches: on a fresh
+// profile the Studio's first visit puts about 417 into ASSETS. When each put listed the whole
+// cache, that was ~417 listings of a cache growing to ~417 entries. WebKit runs a cache's
+// operations one after another, so the listings queued ahead of the next page's `caches.match`:
+// in the iPhone Simulator, reading the caches right after a 4K photo import waited 83 s, and a
+// reload made then never fired `load` within safaridriver's 180 s (#4296, the present probes'
+// fresh-profile arm). Each put now stores its entry and joins one shared sweep per cache: puts
+// that land while a sweep runs join the next one, so a burst lists the cache a handful of times.
+// A single put still sweeps at once, as before. Each put's waitUntil holds the sweep it joined,
+// so the worker stays alive until its entry was swept.
+//
+// A sweep can list an entry whose own put has not joined a sweep yet. Each put is numbered when it
+// starts (`putOrder`), and an entry evicts only siblings put BEFORE it, so a newer copy in the listing
+// is never dropped by an older one: it evicts the older ones in its own sweep.
+const sweeps = new Map();
+const putOrder = new Map();
+let putSeq = 0;
+function sweep(cacheName, entry) {
+	let s = sweeps.get(cacheName);
+	if (!s) sweeps.set(cacheName, (s = { fresh: [], running: null, next: null }));
+	s.fresh.push(entry);
+	if (!s.next) {
+		const after = s.running ? s.running.catch(() => {}) : Promise.resolve();
+		s.next = after.then(() => {
+			const fresh = s.fresh;
+			s.fresh = [];
+			s.next = null;
+			s.running = sweepCache(cacheName, fresh);
+			return s.running;
+		});
+	}
+	return s.next;
+}
+
+/** Version eviction for every entry the burst put, in put order, then the FIFO cap: one listing. */
+async function sweepCache(cacheName, fresh) {
+	try {
+		await sweepEntries(cacheName, fresh);
+	} finally {
+		// A swept entry needs no number: anything put later is numbered higher, and an unnumbered entry
+		// counts as older. A re-put of the same URL during the sweep keeps its own, newer number. In a
+		// `finally`, so a sweep that fails (a delete rejected) does not keep its batch's numbers forever.
+		for (const { url, seq } of fresh) if (putOrder.get(url) === seq) putOrder.delete(url);
+	}
+}
+
+async function sweepEntries(cacheName, fresh) {
+	const cache = await caches.open(cacheName);
 	// VERSION EVICTION: a content-hashed asset supersedes every OTHER-hash copy of
 	// the same logical asset (same <suffix>). This bounds the versioned-asset footprint
 	// to ~one deploy's worth no matter how many deploys the browser has seen, so
@@ -187,19 +247,25 @@ async function put(cacheName, request, response) {
 	// should re-resolve a stale base, is open:
 	// engineering/decisions/2026-09-15-playground-asset-retention.md.
 	//
-	// ONE LISTING SERVES BOTH PASSES. `cache.keys()` on a full cache (~700 entries) costs about
-	// 7 ms in Chromium, and a cold load puts hundreds of assets; listing again for the cap below
-	// made each versioned put 18 ms instead of 11.5 (#1930). The cap reads this listing minus
-	// what the loop deleted, which is what a second listing would return when no other put runs
-	// meanwhile. A concurrent put can leave the cache a few entries over the cap (the old code had
-	// the same race over a shorter window); the next put trims it, and the cap is coarse by design.
+	// ONE LISTING SERVES EVERY PASS. `cache.keys()` on a full cache (~700 entries) costs about
+	// 7 ms in Chromium (far more in WebKit, above), and listing again for the cap made each
+	// versioned put 18 ms instead of 11.5 (#1930). Every pass reads this listing minus what the
+	// passes before it deleted, which is what a second listing would return when no other put runs
+	// meanwhile. A put that lands mid-sweep is swept by the next one; the cap is coarse by design.
+	//
+	// Each fresh entry evicts only what was put before it, so the last writer still wins when two
+	// hashes of one asset arrive in one burst (two tabs straddling a deploy), as it did one put at a
+	// time, whatever order the sweep takes them in. An entry already evicted by a newer one is
+	// skipped: the newer one is swept by now, so it reads as older and would be evicted in turn.
 	let keys = await cache.keys();
-	const cur = new URL(request.url).pathname.match(VERSIONED);
-	if (cur) {
+	const older = (key, seq) => !((putOrder.get(key.url) ?? 0) > seq);
+	for (const { url, seq } of fresh) {
+		const cur = new URL(url).pathname.match(VERSIONED);
+		if (!cur || !keys.some((key) => key.url === url)) continue;
 		const kept = [];
 		for (const key of keys) {
-			const stale = key.url === request.url ? null : new URL(key.url).pathname.match(VERSIONED);
-			if (stale && (stale[1] === cur[1] || (isEngineChunk(stale[1]) && cur[1].startsWith('esm/') && !sameHashDir(key.url, request.url)))) await cache.delete(key);
+			const stale = key.url === url ? null : new URL(key.url).pathname.match(VERSIONED);
+			if (stale && older(key, seq) && (stale[1] === cur[1] || (isEngineChunk(stale[1]) && cur[1].startsWith('esm/') && !sameHashDir(key.url, url)))) await cache.delete(key);
 			else kept.push(key);
 		}
 		keys = kept;
@@ -221,9 +287,13 @@ async function put(cacheName, request, response) {
 async function networkFirst(event) {
 	try {
 		const response = await fetch(event.request);
-		// Never persist a query-stringed URL (see the header: OAuth ?code=…).
-		if (!new URL(event.request.url).search) {
-			event.waitUntil(put(PAGES, event.request, response.clone()));
+		// Never persist a query-stringed URL (see the header: OAuth ?code=…). `?deck=<id>` alone is the Studio tab's own deck
+		// (2026-12-20-studio-deck-in-the-url.md): the page is the same, so it is stored under the bare path, as a refresh of
+		// the offline copy. Skipping it would freeze that copy, since every Studio tab now carries the param.
+		const url = new URL(event.request.url);
+		const onlyDeck = /^\?deck=[^&]*$/.test(url.search);
+		if (!url.search || onlyDeck) {
+			event.waitUntil(put(PAGES, onlyDeck ? url.origin + url.pathname : event.request, response.clone()));
 		}
 		return response;
 	} catch {
