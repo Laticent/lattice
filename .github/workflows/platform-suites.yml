@@ -166,7 +166,7 @@ jobs:
     # so 19 runs (11-12 to 11-17) took a median 25.3 min, the worst that finished 29.7, and 3 were killed at 30 (one 4 s
     # after its probe passed, run 44096107262). Its matrix entry raises run.sh's SUITE_DEADLINE to match (coordinator
     # call, 2026-11-17).
-    timeout-minutes: ${{ contains(fromJSON('["office-quicklook","ios-safari-font-cache"]'), matrix.suite) && 40 || 30 }}
+    timeout-minutes: ${{ contains(fromJSON('["office-quicklook","ios-safari-font-cache","android-startup-timing"]'), matrix.suite) && 40 || 30 }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJson(needs.plan.outputs.matrix) }}

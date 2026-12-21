@@ -667,6 +667,14 @@
       "on_pull_request": false
     },
     {
+      "name": "android-startup-timing",
+      "os": ["ubuntu-24.04"],
+      "paths": ["docs/scripts/android/startup-timing.sh", "docs/scripts/android/startup-timing.mjs"],
+      "run": "bash docs/scripts/android/startup-timing.sh",
+      "why": "THROWAWAY for #4380 (owner's pick 2026-12-21): times the Studio's cold start and first Next slide in Chrome on an Android emulator, main against this branch. The branch is deleted after one run. Emulator, not a device.",
+      "on_pull_request": false
+    },
+    {
       "name": "android-chrome-chooser",
       "os": [
         "ubuntu-24.04"
