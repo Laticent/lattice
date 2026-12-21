@@ -7,7 +7,7 @@
     "circularDependencies": 0,
     "boundaryViolations": 0,
     "duplicatedPercent": 1.52,
-    "duplicateClones": 468,
+    "duplicateClones": 466,
     "deadFiles": 0,
     "deadExports": 0,
     "unusedDependencies": 0,
@@ -28,8 +28,8 @@
       "hubModules": 1
     },
     "lib/authoring": {
-      "clones": 26,
-      "duplicatedLines": 403,
+      "clones": 24,
+      "duplicatedLines": 337,
       "complexOver15": 56,
       "worstComplexity": 61,
       "cycles": 0,
@@ -109,7 +109,7 @@
     },
     "studio": {
       "clones": 109,
-      "duplicatedLines": 1997,
+      "duplicatedLines": 1999,
       "complexOver15": 211,
       "worstComplexity": 480,
       "cycles": 0,
@@ -850,7 +850,6 @@
     "lib/authoring/notes-migrate.mjs::sayMap#0": 15,
     "lib/authoring/prose-budgets.js::universalProseOverages#0": 21,
     "lib/authoring/review-core.js::reviewText#0": 20,
-    "lib/authoring/slide-titles.js::layoutLabel#0": 23,
     "lib/authoring/slot-contract-pack.js::codeOf#0": 16,
     "lib/authoring/slot-contract-pack.js::phraseOf#0": 16,
     "lib/authoring/squadra/lattice-deck.js::commentKids#0": 21,
@@ -1813,6 +1812,7 @@
     "tools/verify-code-sandbox.mjs::main#0": 61,
     "tools/verify-code-sandbox.mjs::measureLayer#0": 36,
     "tools/verify-studio-syntax.js::main#0": 36,
-    "tools/vscode-harness/probes/coda-parity.mjs::probe#0": 51
+    "tools/vscode-harness/probes/coda-parity.mjs::probe#0": 51,
+    "lib/authoring/title-guess.mjs::layoutLabel#0": 23
   }
 }
