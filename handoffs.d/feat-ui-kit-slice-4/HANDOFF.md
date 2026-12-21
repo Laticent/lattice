@@ -10,7 +10,7 @@ tags:
 line: feat-ui-kit-slice-4
 state: working
 checkpoint: 50% (picard)
-updated: 2026-12-21T16:15:30Z
+updated: 2026-12-21T17:32:41Z
 budget: 3 agent runs (Opus)
 goal: Ship slice 4 with the phone drawer and dialog proven on an iPhone
 waits_on: owner
@@ -18,13 +18,12 @@ unblocks: ui-kit typography, then slice 5
 ---
 
 ## Where it stands
-Slice 4 is built and green up to 52006e7. After the owner's iPhone checks (bad 13, then the
-design talk), the owner chose to split the kit's phone surfaces (2026-12-21): the bottom sheet is
-a drawer that stands on the visible bottom and rides the keyboard full width, and the dialog is a
-card centered in the visible area. That is 55a49a8, with the size note in 7525e36: studio +1,359 B,
-every route under its ceiling. The e2e spec `docs/e2e/sheet-phone-fit.spec.ts` covers both, with
-four failing arms red, 210/210 repeats and 112/112 under load. The Simulator harness (#1, at
-52006e7) measured the keyboard-down states in real Safari 26.5. CI on 7525e36 is running.
+The owner chose to split the kit's phone surfaces (2026-12-21): the dialog is a card centered in
+the visible area (the owner: "dialog is good"), and the bottom sheet is a drawer. After the owner's
+third iPhone check, the kit drawer now IS the Studio's phone drawer: PHONE_DRAWER and
+TOAST_ROOM_MOBILE live in ui/sheet.tsx and ui/panel.tsx imports them (6b3a49a). Size note 028e2c2:
+studio +1,315 B, every route under its ceiling. e2e covers both, with failing arms red and 400/400
+repeats. A red lint-coverage unit test on 69b9c5a belongs to the flake desk (it said so).
 
 ## Open questions
 None.
