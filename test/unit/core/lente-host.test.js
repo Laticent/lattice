@@ -13,7 +13,7 @@ import { createRequire } from 'node:module';
 import { describe, it } from 'node:test';
 import { pages } from '@laticent/lente';
 import { setBoundaryPluginsOff } from '../../../lib/core/boundary-parser.mjs';
-import { deckBodyStart, latticeDocAdapter, openDeck, pageOf } from '../../../lib/core/lente-host.mjs';
+import { deckBodyStart, latticeDocAdapter, openDeck, pageOf, partTexts } from '../../../lib/core/lente-host.mjs';
 import { frontMatterBlockOf, splitSlideChunks } from '../../../lib/core/slide-boundaries.mjs';
 
 // The spine's fixture decks (engineering/decisions/2026-11-28-slide-spine-on-segno.md §10), F1 to F8. They live here, not
@@ -406,3 +406,27 @@ describe('lente-host: every hide reader agrees with the engine', async () => {
     assert.equal(engineHidden(cases['two records on one line, hide first']), false);
   });
 });
+
+// followups.d/4433-p3 (closed): the engine drops ONE byte-order mark, at the start of the file. One after the front
+// matter is text to markdown-it, so `\uFEFF---` there is a paragraph, not a break.
+describe('lente-host: a byte-order mark after the front matter is text', () => {
+  const deck = '---\ntheme: indaco\n---\n\uFEFF---\n\n# Two\n';
+  it('keeps the line in the slide, as the engine renders it', () => {
+    assert.deepEqual(partTexts(deck), ['---\n\n# Two']);
+    assert.equal(openDeck(deck).units.length, 1);
+  });
+  it('a mark at the start of the file still drops (F5)', () => {
+    assert.deepEqual(partTexts('\uFEFF---\nx: 1\n---\n\n# One\n\n---\n\n# Two\n'), ['# One', '# Two']);
+  });
+  it('typing after it gives what opening the new text gives', () => {
+    let doc = openDeck(deck);
+    let text = deck;
+    for (const [at, ins] of [[text.indexOf('# Two') + 5, ' more'], [text.length, '\n---\n\n# Three\n']]) {
+      const next = text.slice(0, at) + ins + text.slice(at);
+      doc = doc.type(next, { from: at, toA: at, toB: at + ins.length }).doc;
+      text = next;
+      assert.deepEqual(spansOfUnits(doc), spansOfUnits(openDeck(text)));
+    }
+  });
+});
+const spansOfUnits = (doc) => doc.units.map((u) => [u.from, u.start, u.end, [...u.parts]]);
