@@ -53,6 +53,7 @@ export default function DeletedList({
 	const [items, setItems] = React.useState<DeletedItem[] | null>(null);
 	const [busy, setBusy] = React.useState<string | null>(null);
 	const [confirming, setConfirming] = React.useState<string | null>(null);
+	const waiting = useLockWait(busy !== null);
 	// The shell hands a new function each render: read through a ref, so the list is not read again on every render.
 	const purgeStagedRef = React.useRef(onPurgeStagedDeck);
 	purgeStagedRef.current = onPurgeStagedDeck;
@@ -240,6 +241,11 @@ export default function DeletedList({
 									</button>
 								</span>
 							)}
+							{busy === item.key && waiting && (
+								<span role="status" className="text-[11px] leading-snug text-muted-foreground">
+									Waiting for another Lattice tab. Open it, or close it, and this finishes.
+								</span>
+							)}
 						</span>
 					</li>
 				))}
@@ -288,4 +294,34 @@ async function undoRestore(item: DeletedItem, deps: TrashDeps, onUndoDeck?: (id:
 	const { deleteAsset } = await import('./library/asset-store.js');
 	await deleteAsset(item.id);
 	deps.announce();
+}
+
+/** The library's locks: the vault's (lib/vault/core `VAULT_LOCK`) and a deck's (deck-vault `withDeckLock`). */
+const LIBRARY_LOCK = /^lattice-(vault$|vault:|deck-doc:)/;
+const LOCK_WAIT_MS = 3000;
+/** True while an action has run past LOCK_WAIT_MS and a library lock is asked for and not granted. Another tab holds it:
+ *  on iOS, a tab that went to the background in the middle of a write is suspended with its lock, and keeps it until it
+ *  is opened again (the owner's "it hangs on restore", 2026-12-21). The action then waits, so it says why, and what frees
+ *  it; it finishes by itself the moment the lock is let go. */
+function useLockWait(active: boolean): boolean {
+	const [waiting, setWaiting] = React.useState(false);
+	React.useEffect(() => {
+		setWaiting(false);
+		const locks = (globalThis.navigator as Navigator | undefined)?.locks;
+		if (!active || !locks?.query) return;
+		let live = true;
+		let timer = 0;
+		const look = async () => {
+			const q = await locks.query().catch(() => null);
+			if (!live) return;
+			setWaiting(!!q?.pending?.some((l) => LIBRARY_LOCK.test(l.name ?? '')));
+			timer = window.setTimeout(look, 1000);
+		};
+		timer = window.setTimeout(look, LOCK_WAIT_MS);
+		return () => {
+			live = false;
+			clearTimeout(timer);
+		};
+	}, [active]);
+	return waiting;
 }

@@ -107,6 +107,38 @@ test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 		expect(await trashPaths(page)).toEqual([]);
 	});
 
+	test('Restore that waits on another tab says so, and finishes the moment that tab lets go', async ({ page }) => {
+		await deleteNewVaultDeck(page, 'Locked deck', 'wait for me');
+		await openDeletedFromSwitcher(page);
+		const row = deletedRow(page, 'Locked deck');
+		await expect(row).toBeVisible();
+
+		// Another tab in the middle of a write: it holds the vault's lock shared, as a save does, so this tab's reads go on
+		// and the Restore, which needs it to itself, waits. On iOS a tab that went to the background mid-write keeps it so.
+		const other = await page.context().newPage();
+		await gotoStudio(other);
+		await other.evaluate(
+			() =>
+				new Promise<void>((held) => {
+					void navigator.locks.request('lattice-vault', { mode: 'shared' }, () => {
+						held();
+						return new Promise<void>((let_go) => {
+							(window as unknown as { letGo: () => void }).letGo = let_go;
+						});
+					});
+				}),
+		);
+
+		await row.getByRole('button', { name: 'Restore “Locked deck”' }).click();
+		await expect(row.getByRole('button', { name: 'Restore “Locked deck”' })).toHaveText('Restoring…');
+		await expect(row.getByRole('status')).toHaveText('Waiting for another Lattice tab. Open it, or close it, and this finishes.', { timeout: 15_000 });
+
+		await other.evaluate(() => (window as unknown as { letGo: () => void }).letGo());
+		await expectNotice(page, 'Restored “Locked deck”');
+		await expect(row).toHaveCount(0);
+		await other.close();
+	});
+
 	test('Undo on a restore deletes the deck again the usual way, and History opens on History after a visit to Deleted', async ({ page }) => {
 		await deleteNewVaultDeck(page, 'Undo test deck', 'twice');
 
