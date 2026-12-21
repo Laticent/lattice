@@ -3,9 +3,9 @@ import { Dialog as SheetPrimitive } from "radix-ui"
 import * as React from "react"
 import { useFocusHandBack } from "@/components/ui/focus-return"
 import { useKeyboardInset } from "@/components/ui/keyboard-inset"
+import { usePagePin } from "@/components/ui/page-pin"
 import { usePersistentIds } from "@/components/ui/persistent-surface"
 import { useSwipeDismiss } from "@/components/ui/swipe-dismiss-hook"
-import { usePagePin, useSheetTapHold } from "@/components/ui/touch-overlay"
 import { cn } from "@/lib/utils"
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
@@ -101,6 +101,81 @@ export function sheetBox(side: "top" | "right" | "bottom" | "left") {
       )
   )
 }
+
+/**
+ * HOLDS A PHONE SHEET STILL THROUGH THE TAP THAT ENDS THE TYPING.
+ *
+ * Three rules on a phone change the layout while a text field has focus: `MOBILE_HEIGHT` makes
+ * the sheet 54px taller, `MOBILE_BASE` lifts it by `--kb`, and `PINNED_FIELD_ROW` (ui/panel.tsx) takes the
+ * typed-in settings row out of flow and pins it above the keyboard. A tap on a control blurs the
+ * field at `mousedown`, all three undo at once, and the `click` that follows lands on whatever
+ * moved under the finger (followup 2547-p2). Measured in WebKit on the iPhone 15 Pro profile and
+ * in Chromium at 390px with touch: in the phone Library, typing a search and tapping the Design
+ * tab selected nothing (the sheet shrank and the tab slid 54px down); in Deck settings, typing a
+ * deck name and tapping Language hit the help line above it (the pinned row dropped back into
+ * the list and Language slid 94px down).
+ *
+ * The Live panel and the command palette fixed their own buttons by keeping focus in the field
+ * (`onMouseDown` preventDefault). That is wrong as a rule for every sheet: the field never blurs
+ * before the click, so a field that saves on blur (Deck name, the Workspace sheet's spending cap)
+ * has not saved when the button's handler runs. So this keeps the blur and holds the LAYOUT: from
+ * the press until its click has landed, the field that had focus carries `data-typing-held`, and
+ * all three rules count `[data-typing-held]` as focus. It lets go on the next task after the
+ * click, at once on `pointercancel` (the press became a scroll), and `HOLD_AFTER_UP_MS` after a
+ * release that brings no click.
+ *
+ * A press on another field is left alone: focus moves field to field and the layout stays.
+ *
+ * On a real iPhone the keyboard also closes on that blur and iOS moves the visual viewport
+ * itself; whether its hit test runs before that move is UNVERIFIED (no iOS device here).
+ */
+const HOLD_AFTER_UP_MS = 500;
+const HOLD_MAX_MS = 5000;
+export function useSheetTapHold(active: boolean): void {
+	React.useEffect(() => {
+		if (!active || typeof document === 'undefined') return;
+		let held: Element | null = null;
+		let timer = 0;
+		const release = () => {
+			window.clearTimeout(timer);
+			held?.removeAttribute('data-typing-held');
+			held = null;
+		};
+		const later = (ms: number) => {
+			window.clearTimeout(timer);
+			timer = window.setTimeout(release, ms);
+		};
+		const onDown = (e: PointerEvent) => {
+			const target = e.target instanceof Element ? e.target : null;
+			const sheet = target?.closest('[role="dialog"]');
+			const field = document.activeElement;
+			if (!target || !sheet || !field || target.closest('input,textarea,select')) return;
+			if (!field.matches('input,textarea,select') || !sheet.contains(field)) return;
+			release();
+			held = field;
+			field.setAttribute('data-typing-held', '');
+			later(HOLD_MAX_MS);
+		};
+		const onUp = () => {
+			if (held) later(HOLD_AFTER_UP_MS);
+		};
+		const onClick = () => {
+			if (held) later(0);
+		};
+		document.addEventListener('pointerdown', onDown, true);
+		document.addEventListener('pointerup', onUp, true);
+		document.addEventListener('pointercancel', release, true);
+		document.addEventListener('click', onClick, true);
+		return () => {
+			document.removeEventListener('pointerdown', onDown, true);
+			document.removeEventListener('pointerup', onUp, true);
+			document.removeEventListener('pointercancel', release, true);
+			document.removeEventListener('click', onClick, true);
+			release();
+		};
+	}, [active]);
+}
+
 
 /**
  * WHICH POINTERS ARE DOWN ON A SCRIM, kept outside any one sheet: the scrim a finger touched can be replaced by the next
@@ -274,7 +349,7 @@ function SheetContent({
   // box is in the page: SheetContent's body also runs for a closed sheet (a kept-mounted drawer, a sheet per row), and a
   // listener that outlives the sheet is the cost keyboard-inset.ts refuses (the code review of #4421).
   useKeyboardInset(side === "bottom" && contentNode !== null)
-  // The page holds still under an open bottom drawer on a touch screen (touch-overlay.ts `usePagePin`); a sheet with no backdrop leaves the page live, so it does not pin. It holds its layout through the tap
+  // The page holds still under an open bottom drawer on a touch screen (page-pin.ts `usePagePin`); a sheet with no backdrop leaves the page live, so it does not pin. It holds its layout through the tap
   // that ends the typing, by the panels' own code (`useSheetTapHold`).
   usePagePin(side === "bottom" && overlay !== false && contentNode !== null)
   useSheetTapHold(side === "bottom" && contentNode !== null)

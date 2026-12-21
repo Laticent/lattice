@@ -212,7 +212,7 @@ Each claim says where it was checked: in WebKit only (Playwright's iPhone profil
   `SheetHeader` does). Checked in WebKit and Chromium with a simulated keyboard
   (`e2e/sheet-phone-fit.spec.ts`) and in Simulator Safari with the keyboard down.
 - **The page holds still under a drawer or dialog.** On a touch screen an open bottom `sheet` or
-  `dialog` pins the page where it was (`usePagePin` in `touch-overlay`) and puts it back on close,
+  `dialog` pins the page where it was (`usePagePin` in `page-pin`) and puts it back on close,
   because iOS scrolls a page to a focused field through Radix's scroll lock. A page whose root cannot
   scroll, like the Studio's, is left alone. Call `usePagePin(open)` for an overlay of your own. Checked in
   WebKit on a long page (`e2e/sheet-phone-fit.spec.ts`).
@@ -220,7 +220,7 @@ Each claim says where it was checked: in WebKit only (Playwright's iPhone profil
   focuses its box, not the field, so the keyboard comes up on the user's tap. With a mouse or a key, the
   field takes focus as before. Put the field last in a drawer, or in its footer, with a line of guide text
   above it, as the Studio's panels do; a phone drawer keeps the keyboard up through a tap on its chrome
-  (`useSheetTapHold`). Checked in WebKit only.
+  (`useSheetTapHold` in `sheet`). Checked in WebKit only.
 - **One focus ring on a field.** `input` and `textarea` draw their own ring, so the site's global
   focus outline skips them by `data-slot`. Checked in WebKit and Chromium.
 - **Tap targets are 44px on a phone.** Most controls are 36px tall (`h-9`); `dialog`'s close button is

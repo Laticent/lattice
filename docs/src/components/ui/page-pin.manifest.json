@@ -1,0 +1,44 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "name": "page-pin",
+  "kind": "helper",
+  "purpose": "usePagePin(active) pins a scrolling page where it was while a drawer or dialog is open on a touch screen, and puts it back on close.",
+  "whenToUse": [
+    {
+      "title": "An overlay over a page that scrolls",
+      "body": "usePagePin stops iOS scrolling the page to a focused field under an open drawer or dialog. The kit's Sheet and Dialog already call it."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "Trusting the scroll lock on iOS",
+      "body": "Radix's scroll lock (overflow hidden, blocked touchmove) does not stop iOS scrolling the page to a focused field. Pin the page with usePagePin."
+    }
+  ],
+  "related": [
+    {
+      "name": "dialog",
+      "when": "calls it while open"
+    },
+    {
+      "name": "sheet",
+      "when": "calls it while a bottom drawer with a backdrop is open"
+    }
+  ],
+  "exports": [
+    "usePagePin"
+  ],
+  "dependencies": {
+    "npm": [
+      "react"
+    ],
+    "ui": []
+  },
+  "cssVars": [],
+  "themeColors": [],
+  "a11y": {
+    "role": "none: a hook",
+    "keyboard": []
+  },
+  "states": []
+}
