@@ -4,6 +4,7 @@ import { XIcon } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 import type * as React from "react"
 import { Button } from "@/components/ui/button"
+import { useFocusHandBack } from "@/components/ui/focus-return"
 import { usePersistentIds } from "@/components/ui/persistent-surface"
 import { cn } from "@/lib/utils"
 
@@ -91,6 +92,9 @@ function DialogContent({
    *  opens. Only a button or two follow, so nothing is repeated at length. */
   alert?: boolean
 }) {
+  // Focus goes back to what opened the dialog, as a sheet's does: a dialog opened from state (a shortcut, a menu row)
+  // has no Trigger for Radix to return to, so Escape dropped focus to <body> (Compose in the ui-kit's inbox round 1).
+  const handBack = useFocusHandBack({ onOpenAutoFocus: props.onOpenAutoFocus, onCloseAutoFocus: props.onCloseAutoFocus })
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
@@ -111,6 +115,8 @@ function DialogContent({
           className
         )}
         {...props}
+        onOpenAutoFocus={handBack.onOpenAutoFocus}
+        onCloseAutoFocus={handBack.onCloseAutoFocus}
       >
         {children}
         {showCloseButton && <DialogCloseButton />}

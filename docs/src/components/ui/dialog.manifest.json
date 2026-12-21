@@ -59,6 +59,7 @@
     ],
     "ui": [
       "button",
+      "focus-return",
       "persistent-surface"
     ]
   },

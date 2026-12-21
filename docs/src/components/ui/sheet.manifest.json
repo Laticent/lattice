@@ -49,12 +49,15 @@
     ],
     "ui": [
       "focus-return",
+      "keyboard-inset",
       "persistent-surface",
       "swipe-dismiss-hook"
     ]
   },
   "cssVars": [
-    "--toast-reach"
+    "--kb",
+    "--toast-reach",
+    "--vvh"
   ],
   "themeColors": [
     "background",

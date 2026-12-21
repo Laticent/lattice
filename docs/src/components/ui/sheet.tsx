@@ -1,7 +1,8 @@
 import { XIcon } from "lucide-react"
 import { Dialog as SheetPrimitive } from "radix-ui"
 import * as React from "react"
-import { type Caret, caretWithin, focusLauncher, raisesTouchKeyboard, returnFocus, tappedLauncher } from "@/components/ui/focus-return"
+import { useFocusHandBack } from "@/components/ui/focus-return"
+import { useKeyboardInset } from "@/components/ui/keyboard-inset"
 import { usePersistentIds } from "@/components/ui/persistent-surface"
 import { useSwipeDismiss } from "@/components/ui/swipe-dismiss-hook"
 import { cn } from "@/lib/utils"
@@ -67,7 +68,15 @@ export function sheetBox(side: "top" | "right" | "bottom" | "left") {
     side === "right" && "inset-y-0 right-0 h-full w-3/4 border-l pb-[var(--toast-reach)] sm:max-w-sm",
     side === "left" && "inset-y-0 left-0 h-full w-3/4 border-r max-[600px]:pb-[var(--toast-reach)] sm:max-w-sm",
     side === "top" && "inset-x-0 top-0 h-auto border-b",
-    side === "bottom" && "inset-x-0 bottom-0 h-auto border-t"
+    // A BOTTOM SHEET STANDS ABOVE THE SOFTWARE KEYBOARD while a text field in it has focus: it lifts by `--kb` and caps at
+    // the visible height `--vvh`, both published by `useKeyboardInset` (keyboard-inset.ts) while the sheet is open. iOS
+    // does not move the layout viewport for the keyboard, so `bottom: 0` is under it: inbox round 1's compose field sat
+    // behind a 336px keyboard. Keyed off focus, as the app's panels are (ui/panel.tsx MOBILE_BASE): a sheet with no field
+    // focused has no reason to move (an unconditional cap halved the Share sheet on an iPhone, PR #2555). The selector is
+    // the panels' own, character for character, so a panel built on this box gets the same class once (tailwind-merge
+    // drops the duplicate) and does not change. In a browser with no software keyboard `--kb` is 0: nothing moves.
+    side === "bottom" &&
+      "inset-x-0 bottom-0 h-auto border-t [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:bottom-[var(--kb)] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:max-h-(--vvh)"
   )
 }
 
@@ -177,21 +186,9 @@ function SheetContent({
   /** Extra classes for the backdrop — e.g. switching its fade-in off. */
   overlayClassName?: string
 }) {
-  // FOCUS GOES BACK TO WHAT OPENED THE SHEET. A modal Radix dialog returns focus only to its
-  // <SheetTrigger>, and most sheets here open from a plain button (the phone's ⋯ Menu, the bar
-  // icons), so closing one dropped focus to <body>: a keyboard or screen-reader user lost their
-  // place. Measured on the phone drawer, Escape left `document.activeElement` on <body>
-  // (e2e/studio-mount-on-open.spec.ts). So remember what held focus when the sheet opened and
-  // return there, when it is still in the page AND nothing else has taken focus since: a click
-  // into the editor that dismissed a non-modal sheet keeps the editor focused (Radix's own
-  // non-modal rule), and a child sheet opened from a drawer row keeps its focus. That is the
-  // `PersistentSurface` rule (persistent-surface.tsx, "only if nothing else took it meanwhile").
-  // A caller that handles the close itself (calls preventDefault) keeps the last word; an opener
-  // that is gone (a drawer row that launched this sheet) falls back to Radix's own behavior.
+  // FOCUS GOES BACK TO WHAT OPENED THE SHEET (focus-return.ts `useFocusHandBack`, shared with dialog).
   const { onOpenAutoFocus, onCloseAutoFocus, onPointerDownOutside, onInteractOutside } = props
-  const returnTo = React.useRef<HTMLElement | null>(null)
-  const caret = React.useRef<Caret | null>(null)
-  const launcher = React.useRef<HTMLElement | null>(null)
+  const handBack = useFocusHandBack({ onOpenAutoFocus, onCloseAutoFocus })
   // A TAP ON THE SCRIM IS AN OUTSIDE TAP FROM THE SHEET'S FIRST FRAME, AND IT IS READ FROM THE POINTER, NOT FROM A CLICK.
   // Radix starts listening for a pointer down outside the dialog only a `setTimeout(0)` after it mounts
   // (@radix-ui/react-dismissable-layer), and on touch it waits for the `click` that follows. A sheet that mounts already in
@@ -251,6 +248,8 @@ function SheetContent({
   // A phone bottom sheet closes on a swipe down from its header (engineering/motion.md rule 10), through the same
   // hidden Close a scrim tap uses, so Radix decides the close and focus returns as for any other close.
   useSwipeDismiss(contentNode, side === "bottom", () => closeRef.current?.click())
+  // Publish the keyboard's height while a bottom sheet is open, so the box above can stand clear of it.
+  useKeyboardInset(side === "bottom")
   // KNOWN LIMITS of the scrim path, found in review (#3418); no caller in the tree meets any today:
   //  - The close below is a real click on the hidden Close, and React bubbles it through this sheet's
   //    React parents. A parent `onClick` around a <Sheet> hears it, and in a real browser it can also
@@ -331,36 +330,9 @@ function SheetContent({
         onOpenAutoFocus={(e) => {
           // A tap decided on the scrim that Radix never reported (no click came) is not carried into the next opening.
           decided.current = false
-          const active = document.activeElement
-          returnTo.current = active instanceof HTMLElement && active !== document.body ? active : null
-          caret.current?.stop()
-          caret.current = caretWithin(returnTo.current)
-          launcher.current = tappedLauncher()
-          onOpenAutoFocus?.(e)
+          handBack.onOpenAutoFocus(e)
         }}
-        onCloseAutoFocus={(e) => {
-          onCloseAutoFocus?.(e)
-          const el = returnTo.current
-          const at = caret.current
-          at?.stop() // every close ends the watch, whichever branch below runs
-          returnTo.current = null
-          caret.current = null
-          if (e.defaultPrevented || !el?.isConnected) return
-          const active = document.activeElement
-          const box = e.currentTarget
-          const unclaimed = !active || active === document.body || (box instanceof Node && box.contains(active))
-          if (!unclaimed) return
-          e.preventDefault()
-          // Not into a text field on a touch screen: it can raise the keyboard. The control that opened the sheet
-          // takes focus instead, when it is still there (focus-return.ts).
-          const from = launcher.current
-          launcher.current = null
-          if (raisesTouchKeyboard(el)) {
-            focusLauncher(from)
-            return
-          }
-          returnFocus(el, at)
-        }}
+        onCloseAutoFocus={handBack.onCloseAutoFocus}
       >
         {children}
         {/* The scrim's close (above): Radix's own Close, so a close it makes is reported as Radix reports any. */}

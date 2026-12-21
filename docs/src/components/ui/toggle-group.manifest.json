@@ -45,13 +45,13 @@
   },
   "cssVars": [
     "--accent",
-    "--accent-soft",
     "--ctl-disabled-opacity",
-    "--ctl-font-size-xs",
-    "--text-heading"
+    "--ctl-font-size-xs"
   ],
   "themeColors": [
+    "accent-soft",
     "border",
+    "heading",
     "muted-foreground",
     "primary",
     "primary-foreground",

@@ -33,10 +33,13 @@
     "raisesTouchKeyboard",
     "resetLastInput",
     "returnFocus",
-    "tappedLauncher"
+    "tappedLauncher",
+    "useFocusHandBack"
   ],
   "dependencies": {
-    "npm": [],
+    "npm": [
+      "react"
+    ],
     "ui": []
   },
   "cssVars": [],

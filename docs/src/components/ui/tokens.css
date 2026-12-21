@@ -95,6 +95,18 @@
 	--color-destructive-mark: var(--fail-mark);
 	--color-destructive-foreground: var(--on-fail-mark);
 
+	/* Warning IS the theme's caution status, in the same two tiers as destructive: `--warn` is the ink that reads on the
+	 * canvas, and `--warn-mark` under `--on-warn-mark` is the filled pill. Every palette ships all three, per mode
+	 * (checked on 2026-12-21: 37 of 37 palette blocks). */
+	--color-warning: var(--warn);
+	--color-warning-mark: var(--warn-mark);
+	--color-warning-foreground: var(--on-warn-mark);
+
+	/* The two roles an app reaches for that had no bridged color: strong text and the brand's pale wash. A fresh agent
+	 * wrote `text-[var(--text-heading)]` eight times without them (ui-kit inbox round 1). */
+	--color-heading: var(--text-heading);
+	--color-accent-soft: var(--accent-soft);
+
 	--color-border: var(--border);
 	--color-input: var(--border);
 	--color-ring: var(--ctl-ring-edge);
@@ -353,6 +365,30 @@
 	.lx-ui svg {
 		display: block;
 	}
+}
+
+/* KEYBOARD FOCUS FOR THE KIT'S OWN CONTROLS. Most kit controls draw their own ring (`focus-visible:ring-*`); pill-tabs and
+ * a bare `[tabindex]` do not, and an app outside the site had nothing to show where focus was (ui-kit inbox round 1).
+ * This is the control layer's outline, the one the site draws on every focusable (styles/native-widgets.css), scoped to
+ * `.lx-ui` and in base, so a component's own `outline-none` or ring still wins. On the site the unlayered page-wide
+ * rule paints the same outline, so nothing there changes. */
+@layer base {
+	.lx-ui :where(button, [role='tab'], [tabindex]):focus-visible:not([data-focus-ring='container']) {
+		outline: var(--ctl-focus-width) solid var(--ctl-ring-edge);
+		outline-offset: var(--ctl-focus-offset);
+	}
+}
+
+/* A COMMAND SEARCH FIELD'S WRAPPER PAINTS ITS FOCUS (ui/command.tsx): the field draws no outline (the site's page-wide
+ * outline opts it out by its slot, styles/native-widgets.css), because a dialog clips anything outside the field: that
+ * outline showed as a gold box cut off at the top (site search, a real iPhone). A wrapper whose field already
+ * says `data-focus-ring='container'` styles its own box and ring (the Studio's palette, the
+ * language picker, the component picker), so it is left alone. */
+[data-slot='command-input-wrapper']:not(:has(> [data-focus-ring='container'])):focus-within {
+	border-bottom-color: var(--accent);
+	/* With the 1px rule, a 2px accent line: a color change on a hairline alone is too faint a
+	 * focus cue. Inset, so it adds no height and nothing outside the box for a dialog to clip. */
+	box-shadow: inset 0 -1px 0 var(--accent);
 }
 
 /* A HINT THAT KEYBOARD FOCUS OPENED LETS THE POINTER THROUGH, WRAPPER AND ALL (ui/tooltip.tsx `viaFocus`).

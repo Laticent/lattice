@@ -19,9 +19,14 @@ const toggleGroupVariants = cva("flex items-center", {
   defaultVariants: { variant: "plain" },
 })
 
+/* SIZE. An item states its own line height (the Studio's 1.6), so it is as tall in an app with Preflight's 1.5 or with
+ * the browser's `normal` as it is in the Studio: inbox round 1's outside app measured 24px against the Studio's 20px.
+ * A variant that sets a font size repeats it after the size: tailwind-merge drops a `leading-*` that precedes one.
+ * On a coarse pointer it is at least 44px tall, the touch target SKILL.md's Phones section asks for (it was 26px on
+ * WebKit's iPhone, inbox round 1). */
 const toggleGroupItemVariants = cva(
   [
-    "inline-flex items-center justify-center font-medium transition-colors",
+    "inline-flex items-center justify-center font-medium leading-[1.6] transition-colors pointer-coarse:min-h-11",
     "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
     "disabled:pointer-events-none disabled:opacity-(--ctl-disabled-opacity)",
   ],
@@ -29,10 +34,10 @@ const toggleGroupItemVariants = cva(
     variants: {
       variant: {
         plain: "",
-        segment: "px-3 py-1 text-(length:--ctl-font-size-xs) data-[state=on]:bg-primary data-[state=on]:text-primary-foreground",
+        segment: "px-3 py-1 text-(length:--ctl-font-size-xs) leading-[1.6] data-[state=on]:bg-primary data-[state=on]:text-primary-foreground",
         chip: [
-          "rounded-full border border-border px-3 py-1 text-(length:--ctl-font-size-xs) text-muted-foreground",
-          "data-[state=on]:border-(--accent) data-[state=on]:bg-(--accent-soft) data-[state=on]:text-(--text-heading)",
+          "rounded-full border border-border px-3 py-1 text-(length:--ctl-font-size-xs) leading-[1.6] text-muted-foreground",
+          "data-[state=on]:border-(--accent) data-[state=on]:bg-accent-soft data-[state=on]:text-heading",
         ],
       },
     },

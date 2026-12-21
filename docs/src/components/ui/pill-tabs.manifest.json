@@ -116,7 +116,7 @@
     ],
     "notes": [
       "There is no aria-controls: the caller renders the view.",
-      "It has no focus ring of its own; the site stylesheet draws the focus-visible outline today (S3's tokens.css carries it)."
+      "It has no focus ring of its own; tokens.css draws the control layer's focus-visible outline on it inside .lx-ui."
     ]
   },
   "states": [

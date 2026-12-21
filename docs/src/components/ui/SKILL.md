@@ -68,15 +68,15 @@ Set these palette roles on `:root` (or on any ancestor), once for light and once
 | `--accent`, `--accent-soft`, `--on-accent` | the brand fill, its pale wash, and text on the fill |
 | `--border` | rules, field borders, dividers |
 | `--fail`, `--fail-mark`, `--on-fail-mark` | errors and destructive actions |
+| `--warn`, `--warn-mark`, `--on-warn-mark` | cautions: `text-warning`, and the filled `bg-warning-mark` under `text-warning-foreground` |
 | `--info` | informational toasts |
 | `--font-body` | the controls' typeface (`--ctl-font`) and Tailwind's `font-sans`: set it |
 | `--on-bg-inverse` | text on a dark fill in either mode (Tailwind `text-on-dark`) |
 
 For anything you draw yourself, use the Tailwind colors bridged to these roles, not
 `text-[var(--text-muted)]`: `text-foreground`, `text-muted-foreground`, `bg-card`, `border-border`,
-`bg-primary` with `text-primary-foreground`, and `text-destructive`. Two have no bridged color yet:
-use `text-[var(--text-heading)]` for strong headings and `bg-[var(--accent-soft)]` for the brand's
-pale wash. **`bg-accent` is not your `--accent`:** in Tailwind's naming it is the hover surface (rows,
+`bg-primary` with `text-primary-foreground`, `text-destructive`, `text-warning`, `text-heading` for strong
+headings and `bg-accent-soft` for the brand's pale wash. **`bg-accent` is not your `--accent`:** in Tailwind's naming it is the hover surface (rows,
 ghost buttons); the brand fill is `bg-primary`.
 
 Every component derives the rest: hover surfaces, focus rings and disabled dimming come from the
@@ -112,7 +112,7 @@ control layer, which mixes these roles. Charts that use the `chart-*` colors als
 | A column, or a row, of things | `stack` (`direction="row"` for a row) | margins on children |
 | Equal columns: cards, tiles, a two-column form | `grid` (`cols`, or `min` to fit by width) | a wrapping row |
 | A page's centered content column | `container` | `mx-auto` with a max width |
-| A bar of controls | `toolbar`, with a vertical `separator` (`h-5`) between groups | a plain `div` |
+| A bar of controls | `toolbar`, with a vertical `separator` (`h-5`) between groups and `ToolbarSpacer` to push the last group to the end | a plain `div`, a `flex-1` div |
 | A grouped topic | `card` | nested cards |
 | Rows with shared columns | `table` | a grid of `div`s |
 | Panels the reader sizes | `resizable` | your own drag code |
@@ -173,14 +173,18 @@ control layer, which mixes these roles. Charts that use the `chart-*` colors als
 Each manifest's `a11y.keyboard` lists the keys that component answers. In short:
 - **Activation:** buttons, toggles and switches answer Enter and Space.
 - **Arrow keys:** they move through menus, selects, radio groups, toggle groups, tabs and pill tabs.
-- **Escape:** it closes dialogs, sheets, popovers, menus and selects, and focus goes back to their
-  Trigger. A dialog opened from state, with no Trigger, drops focus to the page; a sheet returns it to
-  whatever opened it.
+- **Escape:** it closes dialogs, sheets, popovers, menus and selects, and focus goes back to what
+  opened them: their Trigger, or, for a dialog or sheet opened from state, whatever held focus when it
+  opened (`useFocusHandBack` in `focus-return`, for a surface of your own).
 - **Focus rings:** they show on keyboard focus only (`:focus-visible`). Do not remove them. Most draw
   in the `ring` color (`--ctl-ring-edge`); button, input and textarea also read `--ctl-ring` and
   `--ctl-ring-width`, checkbox and switch `--ctl-focus-width`, and slider and help-tip outline in
-  `--accent`. Two rely on the site's stylesheet today: pill-tabs and the command input have no focus
-  style of their own, and `tokens.css` does not carry one yet.
+  `--accent`. `tokens.css` draws the rest: an outline on any button, tab or `[tabindex]` inside
+  `.lx-ui` that has no ring of its own (pill-tabs), and an accent rule under the command input's
+  wrapper.
+- **Shortcuts:** `useShortcut("mod+k", open)` (from `use-shortcut`) listens on the page; `mod` is ⌘ on
+  Apple platforms and Ctrl elsewhere. A shortcut with a modifier fires even in a text field; a bare key
+  (`"/"`) does not, so typing is never stolen. Show the keys with `kbd`.
 - **Tooltips:** they open on hover or keyboard focus, never on a tap. Help that a phone user needs
   goes in `help-tip`.
 
@@ -195,8 +199,8 @@ Each claim says where it was checked: in WebKit only (Playwright's iPhone profil
 - **The software keyboard.** `useKeyboardInset(true)` (from `keyboard-inset`) publishes three variables
   on `<html>` while it is on: `--kb`, the keyboard's height; `--vvh`, the visible height; and `--vv-top`,
   where the visible area starts. Size a bottom panel from `--vvh` and lift it by `--kb`; `100dvh` still
-  runs behind the keyboard on iOS. The kit's `sheet` does not lift above the keyboard yet, so keep a
-  field in a bottom `sheet` near its top. Checked in WebKit only, with a simulated keyboard.
+  runs behind the keyboard on iOS. A bottom `sheet` does this itself: while a field in it has focus it
+  lifts by `--kb` and caps at `--vvh`. Checked in WebKit only, with a simulated keyboard.
 - **Tap targets are 44px on a phone.** Most controls are 36px tall (`h-9`); `dialog`'s close button is
   the one that grows to 44px on a coarse pointer by itself. For a control a thumb taps often, add
   `pointer-coarse:min-h-11` (and `pointer-coarse:min-w-11` on an icon button). Checked in WebKit only.
@@ -206,6 +210,6 @@ Each claim says where it was checked: in WebKit only (Playwright's iPhone profil
   `help-tip` opens its help.
 - **One breakpoint: 768px (`md:`).** Below it, swap a `dialog` for a bottom `sheet`
   (`side="bottom"`) and a side-by-side split for a tap-through list with a Back button. Read it in
-  React with `matchMedia("(max-width: 767px)")`; the kit has no hook for it yet.
+  React with `usePhone()` (from `use-phone`), which follows the window as it resizes.
 - **One layout from 360px up.** Wrap the page in `container` (16px gutter on a phone), use `grid` with
   `min` for card galleries, and `stack` with `wrap` for rows of chips, so nothing scrolls sideways.

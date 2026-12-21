@@ -48,3 +48,19 @@ describe('SheetContent', () => {
 		}
 	});
 });
+
+// ui-kit inbox round 1, fix 9: a bottom sheet's field sat behind a 336px keyboard. While a field in it has focus, it
+// lifts by --kb and caps at the visible height (the panels' own selector, so a panel built on sheetBox is unchanged).
+// jsdom has no keyboard, so the classes are pinned; the lift is measured in WebKit's iPhone profile with a synthetic
+// keyboard in the PR's outside-app evidence (#4421, proof plan row 13).
+describe('sheetBox', () => {
+	it('lifts a bottom sheet above the keyboard while a field in it has focus, and only then', async () => {
+		const { sheetBox } = await import('@/components/ui/sheet');
+		const bottom = sheetBox('bottom');
+		const focus = '[&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]';
+		expect(bottom).toContain(`${focus}:bottom-[var(--kb)]`);
+		expect(bottom).toContain(`${focus}:max-h-(--vvh)`);
+		expect(bottom.split(' ')).not.toContain('max-h-(--vvh)');
+		expect(sheetBox('right')).not.toContain('--kb');
+	});
+});

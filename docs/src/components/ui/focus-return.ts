@@ -1,10 +1,13 @@
+import * as React from "react"
+
 /**
  * Whether handing focus back to `el` can raise a touch screen's software keyboard: `el` is editable
  * text and the pointer is coarse. A dialog or sheet that closes skips the hand-back then, and focus
  * goes to the control that opened it (`focusLauncher`), or stays with the page when that is gone. Opened from Compose, a closing gallery put
  * focus back in the editor after every insert (#3150). A mouse has no keyboard to
  * raise and still gets its caret back, and so does a close made from a hardware keyboard (the last
- * input a key, not a tap). Shared by `PersistentSurface` and `SheetContent`.
+ * input a key, not a tap). Shared by `PersistentSurface`, and by `SheetContent` and `DialogContent` through
+ * `useFocusHandBack`.
  */
 export function raisesTouchKeyboard(el: HTMLElement): boolean {
   return !viaKeyboard && isTextField(el) && !finePointer()
@@ -136,6 +139,58 @@ export function returnFocus(el: HTMLElement, caret: Caret | null): void {
     getSelection()?.setBaseAndExtent(anchor, anchorOffset, focus, focusOffset)
   } catch {
     // Belt and braces: a position the checks above missed leaves the editor focused, as a plain refocus would.
+  }
+}
+
+/**
+ * FOCUS GOES BACK TO WHAT OPENED A RADIX DIALOG OR SHEET. A Radix modal returns focus only to its own `Trigger`, and most
+ * surfaces open from a plain button or from state (a shortcut, a menu row), so closing one dropped focus to <body>: a
+ * keyboard or screen-reader user lost their place (the phone drawer, e2e/studio-mount-on-open.spec.ts; Compose in the
+ * ui-kit's inbox round 1). Spread the returned handlers on the Radix `Content`, passing the caller's own: what held focus
+ * when it opened gets it back on close, caret and all, when it is still in the page AND nothing else took focus
+ * meanwhile. A caller that handles the close itself (`preventDefault`) keeps the last word; an opener that is gone falls
+ * back to Radix. On a touch screen a text field is not refocused (it would raise the keyboard): the launcher is.
+ */
+export function useFocusHandBack({
+  onOpenAutoFocus,
+  onCloseAutoFocus,
+}: {
+  onOpenAutoFocus?: (e: Event) => void
+  onCloseAutoFocus?: (e: Event) => void
+}): { onOpenAutoFocus: (e: Event) => void; onCloseAutoFocus: (e: Event) => void } {
+  const returnTo = React.useRef<HTMLElement | null>(null)
+  const caret = React.useRef<Caret | null>(null)
+  const launcher = React.useRef<HTMLElement | null>(null)
+  return {
+    onOpenAutoFocus: (e) => {
+      const active = document.activeElement
+      returnTo.current = active instanceof HTMLElement && active !== document.body ? active : null
+      caret.current?.stop()
+      caret.current = caretWithin(returnTo.current)
+      launcher.current = tappedLauncher()
+      onOpenAutoFocus?.(e)
+    },
+    onCloseAutoFocus: (e) => {
+      onCloseAutoFocus?.(e)
+      const el = returnTo.current
+      const at = caret.current
+      at?.stop() // every close ends the watch, whichever branch below runs
+      returnTo.current = null
+      caret.current = null
+      if (e.defaultPrevented || !el?.isConnected) return
+      const active = document.activeElement
+      const box = e.currentTarget
+      const unclaimed = !active || active === document.body || (box instanceof Node && box.contains(active))
+      if (!unclaimed) return
+      e.preventDefault()
+      const from = launcher.current
+      launcher.current = null
+      if (raisesTouchKeyboard(el)) {
+        focusLauncher(from)
+        return
+      }
+      returnFocus(el, at)
+    },
   }
 }
 

@@ -89,6 +89,22 @@ describe('the built tokens.css', () => {
 	});
 });
 
+describe('the bridge carries the colors an app reaches for', () => {
+	// ui-kit inbox round 1, fix 3: with no bridged color for strong text or the pale wash, a fresh agent wrote
+	// `text-[var(--text-heading)]` eight times. Warning joins in destructive's two tiers.
+	const WANT = {
+		'--color-heading': 'var(--text-heading)',
+		'--color-accent-soft': 'var(--accent-soft)',
+		'--color-warning': 'var(--warn)',
+		'--color-warning-mark': 'var(--warn-mark)',
+		'--color-warning-foreground': 'var(--on-warn-mark)',
+	};
+	test('each maps to its palette role', () => {
+		const block = /@theme\s+inline\s*\{([\s\S]*?)\n\}/.exec(code(read(path.join(KIT, 'tokens.css'))))[1];
+		for (const [name, value] of Object.entries(WANT)) assert.match(block, new RegExp(`${name}:\\s*${value.replace(/[()]/g, '\\$&')};`), `${name} should be ${value}`);
+	});
+});
+
 describe('every variable a kit file reads resolves for an app', () => {
 	const files = fs.readdirSync(KIT).filter((f) => /\.(tsx?|css)$/.test(f) && !/\.test\./.test(f));
 	const source = Object.fromEntries(files.map((f) => [f, read(path.join(KIT, f))]));
