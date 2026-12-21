@@ -123,6 +123,14 @@ const simctl = (...args) => {
 	}
 };
 async function createSession() {
+	// TEMPORARY (fix/ios-chat-storage-boot-pointer): replay the retry's relaunch before the first session, as both boot reds did.
+	if (process.env.FORCE_RELAUNCH === '1' && !MAC) {
+		console.log(`${LABEL}: FORCE_RELAUNCH: relaunching Safari before the first session`);
+		simctl('terminate', UDID, 'com.apple.mobilesafari');
+		await sleep(Math.min(2000, RELAUNCH_MS));
+		simctl('launch', UDID, 'com.apple.mobilesafari');
+		await sleep(RELAUNCH_MS - Math.min(2000, RELAUNCH_MS));
+	}
 	for (let attempt = 1; ; attempt++) {
 		try {
 			return await wd(

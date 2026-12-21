@@ -102,6 +102,8 @@ function chatProbeBootState() {
 	return JSON.stringify({
 		url: location.pathname + location.search,
 		ready: document.readyState,
+		visibility: document.visibilityState,
+		focused: document.hasFocus(),
 		unhydrated: document.querySelectorAll('astro-island[ssr]').length,
 		tabDeck: read(() => sessionStorage.getItem('lattice-studio-tab-deck')),
 		keys: read(() => Object.keys(localStorage).sort()),
