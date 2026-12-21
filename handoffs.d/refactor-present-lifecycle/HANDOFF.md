@@ -8,15 +8,15 @@ desk: none
 tags: []
 line: refactor-present-lifecycle
 state: working
-updated: 2026-12-21T20:48:16Z
-budget: 2 of 4 agent runs (Opus), the plan checker and the code checker
+updated: 2026-12-21T21:16:56Z
+budget: 2 of 4 agent runs (Opus), the plan checker and the code checker (it grades the card)
 goal: move Present's place lifecycle (open, close, reopen) out of PresentOverlay.tsx with no change in behavior (#4277 rank 3), then profile PDF export (rank 4)
 waits_on: none
 unblocks: none
 ---
 
 ## Where it stands
-Commit 09c28e4a: `present/use-present-place.ts` holds the place state and the open transition; PresentOverlay calls it where the block stood. Unit tests 12/12, 14 failing arms red, 10/10 repeat, 5/5 under load. Browser: the new `present-lifecycle.spec.ts` passes on desktop (4), gecko (4), webkit-tablet (4), webkit-phone (1); the existing Present specs pass on desktop (45 passed, 2 skipped). Draft PR #4458 carries the reviewed proof plan. Code checker running.
+Commits 09c28e4a (the move) and 27ed0687 (the code review's fixes). The code checker found no behavior change. Unit 12/12, 14 failing arms red. New browser spec: 39/39 over 3 repeats on desktop, gecko, webkit-tablet, webkit-phone, 5/5 under load, failing arm 5/5 red. Existing Present and live specs green on desktop, gecko, webkit-tablet and the touch projects. Next: CI green, then the card graded by the same checker.
 
 ## Open questions
 None.
