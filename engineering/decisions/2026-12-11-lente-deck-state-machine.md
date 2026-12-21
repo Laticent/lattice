@@ -561,11 +561,12 @@ five runs' p95 over 1,000 keys:
 | `eligible(lens)` after a key (0.2 / 1 ms) | 10.2 / 72.4 ms | 0.06-0.09 / 0.11-0.16 ms |
 | `lens(id)` after a key (0.2 / 0.5 ms) | 9.7 / 63.8 ms | 0.06-0.10 / 0.12-0.24 ms |
 | `pages(lens)` (0.2 / 1 ms) | 0.20 / 3.7 ms | 0.01-0.03 / 0.14-0.29 ms |
-| `materialize(id)`, reported (5 / 30 ms) | 10.8 / 92.9 ms | MATERIALIZE |
+| `materialize(id)`, read at the median (5 / 30 ms) | 10.8 / 92.9 ms | 1.8-2.3 / 17.5-19.4 ms |
 
-`materialize` is reported, not yet gated: its median is about 1.6 ms at 100 slides, but at p95 the collector's pauses put
-it at 4.6 to 5.5 ms, around its 5 ms gate. Whether it reads the median, as the deck facts note reads its cold rows, is the
-owner's call (#4429). The same work found a memo that kept every edited revision
+`materialize` reads the median of five runs' medians over 30 calls, not their p95: at p95 the collector's pauses put it at
+4.6 to 5.5 ms at 100 slides, around its 5 ms gate, while the typical call takes about 1.8 ms. The owner chose the median,
+as the deck facts note reads its cold rows (#4429, through the command center, 2026-12-21, event 54d88b5b). Its numbers
+above are four runs, one beside two CPU-bound processes. The same work found a memo that kept every edited revision
 alive (lib/core/meta-record.mjs, keyed by the caller's slice of the deck): 37 MB after 120 keys on 300 slides, now 3.
 
 **A keystroke kept every earlier revision alive (fixed 2026-12-20, #4416).** In V8, a slide sliced out of the deck is a

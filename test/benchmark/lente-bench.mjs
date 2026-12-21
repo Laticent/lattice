@@ -30,8 +30,8 @@
 // approved one and the rest have drifted). Each key lands at the end of its slide's last line of text, in the slide's
 // own words: a key in a record that flips a slide in or out of the lens is rarer, and re-reads the lens (§7).
 // `eligible` and `lens(id)` each get their own keys, so neither reads a revision the other already read. `materialize`
-// opens the Doc untimed and times the call (`materializeRun`); it is reported, not gated, for now (`MATERIALIZE_TARGETS`).
-// Each gate reads the median of five runs' p95.
+// opens the Doc untimed and times the call (`materializeRun`). Each gate reads the median of five runs' p95, except
+// `materialize`, which reads the median of five runs' medians (the owner's answer on #4429).
 //
 // On 2026-12-21, before the speed work these rows were 3 to 70 times over (`eligible` 72 ms at 1,000 slides, the
 // approval's per-slide tables rebuilt on every call); after it, every row is inside its gate (the PR's Performance
@@ -89,12 +89,12 @@ export const LENTE_BUDGETS = Object.freeze({
   'facts · a watched key, the facts share · 1,000 slides': 0.6,
   'facts · cssModules on request (p50) · 100 slides': 15,
   'facts · cssModules on request (p50) · 1,000 slides': 120,
+  // The owner's answer on #4429 (2026-12-21, through the command center, event 54d88b5b): `materialize` keeps §7's
+  // numbers, read at the median. At the p95 its 1.6 ms median at 100 slides rode on collector pauses that put the p95 at
+  // 4.6 to 5.5 ms, around the gate; the deck facts note reads its cold rows the same way.
+  'lente · materialize(id) (p50) · 100 slides': 5,
+  'lente · materialize(id) (p50) · 1,000 slides': 30,
 });
-
-/** §7's `materialize` gates, printed beside its rows, which are reported, not gated, while the owner decides how the row
- *  reads (the decision card on #4429): at §7's p95 its median of 1.6 ms at 100 slides rides on collector pauses that put
- *  the p95 at 4.6 to 5.5 ms, around the 5 ms gate; the deck facts note reads its cold rows at the median. */
-export const MATERIALIZE_TARGETS = Object.freeze({ 'lente · materialize(id) · 100 slides': 5, 'lente · materialize(id) · 1,000 slides': 30 });
 
 const RUNS = 5;
 const KEYS = 500; // per position, per run
@@ -259,8 +259,8 @@ function lensRun(L, adapter, text0, measure) {
   return pct(out, 0.95);
 }
 
-/** One run of `materialize`: the Doc opened untimed, the call timed; its p95 over 30 samples after 2 to warm (§7's
- *  measure, as every gate here reads it). With 10 samples the p95 was the slowest one, so one collector pause set it. */
+/** One run of `materialize`: the Doc opened untimed, the call timed; its median over 30 samples after 2 to warm (the
+ *  owner's answer on #4429: this row reads the typical call, not its slowest). */
 function materializeRun(L, adapter, text) {
   const out = [];
   for (let k = 0; k < 32; k++) {
@@ -271,7 +271,7 @@ function materializeRun(L, adapter, text) {
     if (!r.ok) throw new Error(`bench materialize refused: ${r.reason}`);
     if (k >= 2) out.push(ms);
   }
-  return pct(out, 0.95);
+  return pct(out, 0.5);
 }
 
 /** THE LENS ROWS. Loaded here, after the keystroke and apply rows, so those time the startup path without the cut. */
@@ -282,7 +282,7 @@ async function lensTier(decks) {
     ['eligible(lens) after a key', (text) => lensRun(L, adapter, text, (d) => L.docLensEligibility(d, 'brief'))],
     ['lens(id) after a key', (text) => lensRun(L, adapter, text, (d) => L.lensKeep(d, 'brief'))],
     ['pages(lens)', (text) => lensRun(L, adapter, text, (d) => L.pages(d, { lens: 'brief' }))],
-    ['materialize(id)', (text) => materializeRun(L, adapter, text)],
+    ['materialize(id) (p50)', (text) => materializeRun(L, adapter, text)],
   ];
   const summary = [];
   for (const [i, n] of [[0, 100], [1, 1000]]) {
@@ -294,9 +294,7 @@ async function lensTier(decks) {
       for (let r = 0; r < RUNS; r++) runs.push(fn(text));
       const p95 = pct(runs, 0.5);
       const budget = LENTE_BUDGETS[dataset];
-      const target = MATERIALIZE_TARGETS[dataset];
-      const verdict = budget === undefined ? `reported (§7 gate ${target})` : p95 <= budget ? 'within' : 'OVER';
-      summary.push({ dataset, slides, work: { deckParsesPerKey: null }, p95, mid: p95, top: p95, runs, budget: budget ?? null, verdict });
+      summary.push({ dataset, slides, work: { deckParsesPerKey: null }, p95, mid: p95, top: p95, runs, budget, verdict: p95 <= budget ? 'within' : 'OVER' });
     }
   }
   return summary;
