@@ -96,7 +96,7 @@ import type { ChatApplyOpts, ChatDraft } from './change-card-types';
 import { activeChartFinish, CHART_FINISHES, DEFAULT_CHART_FINISH } from './chart-finish-catalog';
 import { chartFinishValue, deckChartFinish } from './chart-finish-value';
 import { onCheckpointsChanged, onCheckpointWriteError } from './checkpoint-store';
-import { ActivityRail, type AssistantPaneId, BAR_CONTROL, BAR_RULE, BarIcon, ComposeSkeleton, DECK_META_SLOT, EDIT_FIT, EDIT_FIT_LEVELS, EDIT_MODE_LABEL, EDIT_MODES, EditModeToggle, EditorSkeleton, HOME_HREF, isAssistantPane, isSettingsPane, PANE_NAME, PANE_RAIL_LABEL, PostureDial, type SettingsPaneId, SlideCount, SlideNavigator, type StudioPaneId, TOUCH_HIT } from './chrome-parts';
+import { ActivityRail, type AssistantPaneId, BAR_CONTROL, BAR_RULE, BarIcon, ComposeSkeleton, DECK_META_SLOT, EDIT_FIT, EDIT_FIT_LEVELS, EDIT_MODE_LABEL, EDIT_MODES, EditModeToggle, EditorSkeleton, HOME_HREF, isAssistantPane, isSettingsPane, PANE_NAME, PANE_RAIL_LABEL, PostureDial, type SettingsPaneId, SlideCount, SlideNavigator, type StudioPaneId } from './chrome-parts';
 import { activeClaim, CLAIMS } from './claim-catalog';
 import type { CoachAssessment, CoachCard, DeckScorecard } from './coach/coach-core';
 import type { FindingFixState } from './coach/FindingCard';
@@ -9124,10 +9124,11 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						{/* With a mouse, the trash shows over the slide count on hover: it is positioned out of the flow, so it takes no
 						    room and the row keeps its size, and the count only turns `invisible`. Swapping them with `display` grew
 						    the row from 32 to 37 px and moved the menu under the pointer (owner, 2026-12-21). A touch screen has no
-						    hover, so there the trash always shows beside the count, 44 px wide with a transparent hit area as tall
-						    as the row (`TOUCH_HIT`); one tap deletes and the notice's Undo brings the deck back, as for a Library
+						    hover, so there the trash always shows beside the count, and its transparent hit area is the row's own
+						    right 44 px, top to bottom: the `::after` is placed on the menu item (the nearest positioned box), so it
+						    never reaches into the row above or below, where a tap would delete the wrong deck; one tap deletes and the notice's Undo brings the deck back, as for a Library
 						    photo (owner's pick A, 2026-12-21). */}
-						<span className="relative ml-auto flex shrink-0 items-center gap-1">
+						<span className="ml-auto flex shrink-0 items-center gap-1 not-pointer-coarse:relative">
 							<span id={`deck-row-${d.id}-meta`} className="font-mono text-[11px] text-muted-foreground not-pointer-coarse:group-hover:invisible">{d.id === deck.id ? slideCountLabel(deckPageCount(deckIndex)) : <DeckSwitcherMeta id={d.id} />}</span>
 							{decks.length > 1 && (
 								<button
@@ -9135,9 +9136,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 									aria-label={`Delete ${d.title}`}
 									className={cn(
 										'rounded p-0.5 text-muted-foreground hover:text-[var(--fail,#b3261e)]',
-										TOUCH_HIT,
 										'not-pointer-coarse:invisible not-pointer-coarse:absolute not-pointer-coarse:top-1/2 not-pointer-coarse:right-0 not-pointer-coarse:-translate-y-1/2 not-pointer-coarse:group-hover:visible',
-										'pointer-coarse:grid pointer-coarse:w-11 pointer-coarse:place-items-center pointer-coarse:after:-inset-y-2 min-[700px]:pointer-coarse:after:-inset-y-2',
+										'pointer-coarse:p-1.5 pointer-coarse:after:absolute pointer-coarse:after:inset-y-0 pointer-coarse:after:right-0 pointer-coarse:after:w-11 pointer-coarse:after:content-[""]',
 									)}
 									onClick={(e) => { e.preventDefault(); e.stopPropagation(); removeDeck(d.id); }}
 								><Trash2 className="size-3.5" /></button>

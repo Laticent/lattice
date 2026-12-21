@@ -158,6 +158,14 @@ test('on a touch screen every deck row shows its trash, a tap deletes the deck a
 	await deckSwitcher(page).click();
 	const row = () => page.getByRole('menuitem').filter({ hasText: 'Q3 Board Review' });
 	await expect(row().first()).toBeVisible();
+	// The trash's hit area is its own row's right edge, top to bottom: a tap just inside either edge of the row lands on
+	// this row's trash, never on a neighbor's (whose delete would take the wrong deck).
+	const hits = await row().first().evaluate((el) => {
+		const r = el.getBoundingClientRect();
+		const x = r.right - 6;
+		return [r.top + 1, r.bottom - 1].map((y) => document.elementFromPoint(x, y)?.closest('button')?.getAttribute('aria-label') ?? null);
+	});
+	expect(hits).toEqual(['Delete Q3 Board Review', 'Delete Q3 Board Review']);
 	await page.getByRole('button', { name: 'Delete Q3 Board Review' }).tap();
 	expect((await expectNotice(page, /^Deleted/)).message).toBe('Deleted “Q3 Board Review”.');
 	if (await page.getByRole('menu').count()) await page.keyboard.press('Escape');
