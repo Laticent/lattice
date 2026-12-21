@@ -224,6 +224,11 @@ describe('useSheetTapHold — the typed-in field counts as focused until the tap
 		);
 	}
 	const press = (el: Element, type: string) => el.dispatchEvent(new Event(type, { bubbles: true }));
+	// The hold's work loads on demand (ui/touch-overlay.ts): wait for it to be listening before pressing.
+	const listening = async () => {
+		await import('@/components/ui/touch-overlay-phone');
+		await new Promise((r) => setTimeout(r, 0));
+	};
 
 	it('every focus rule reads the mark', () => {
 		expect(MOBILE_HEIGHT).toContain('[data-typing-held]');
@@ -232,6 +237,7 @@ describe('useSheetTapHold — the typed-in field counts as focused until the tap
 
 	it('marks the focused field on a press elsewhere in the sheet, and lets go after the click', async () => {
 		const { getByLabelText, getByRole, unmount } = render(<Sheet />);
+		await listening();
 		const name = getByLabelText('name');
 		name.focus();
 		press(getByRole('button'), 'pointerdown');
@@ -243,8 +249,9 @@ describe('useSheetTapHold — the typed-in field counts as focused until the tap
 		unmount();
 	});
 
-	it('lets go at once when the press becomes a scroll', () => {
+	it('lets go at once when the press becomes a scroll', async () => {
 		const { getByLabelText, getByRole, unmount } = render(<Sheet />);
+		await listening();
 		const name = getByLabelText('name');
 		name.focus();
 		press(getByRole('button'), 'pointerdown');
@@ -253,8 +260,9 @@ describe('useSheetTapHold — the typed-in field counts as focused until the tap
 		unmount();
 	});
 
-	it('leaves a press on another field alone, and marks nothing with no field focused', () => {
+	it('leaves a press on another field alone, and marks nothing with no field focused', async () => {
 		const { getByLabelText, getByRole, unmount } = render(<Sheet />);
+		await listening();
 		const name = getByLabelText('name');
 		name.focus();
 		press(getByLabelText('other'), 'pointerdown');
@@ -265,8 +273,9 @@ describe('useSheetTapHold — the typed-in field counts as focused until the tap
 		unmount();
 	});
 
-	it('lets go on unmount, so a closed sheet leaves no mark behind', () => {
+	it('lets go on unmount, so a closed sheet leaves no mark behind', async () => {
 		const { getByLabelText, getByRole, unmount } = render(<Sheet />);
+		await listening();
 		const name = getByLabelText('name');
 		name.focus();
 		press(getByRole('button'), 'pointerdown');

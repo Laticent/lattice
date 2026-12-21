@@ -11,8 +11,8 @@ import {
 	SheetTitle,
 	sheetBox,
 	TOAST_ROOM_MOBILE,
-	useSheetTapHold,
 } from '@/components/ui/sheet';
+import { useSheetTapHold } from '@/components/ui/touch-overlay';
 import { useOverlayBack } from '@/lib/overlay-back';
 import { useIsPhone } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
@@ -276,8 +276,8 @@ export const MOBILE_HEIGHT =
  * same two properties on every keyboard animation frame.
  */
 // The refcounted keyboard reading lives in its own small module, so the toaster can share it without this file.
-// `useSheetTapHold` (it holds a phone sheet still through the tap that ends the typing) lives in ui/sheet.tsx, so the kit's
-// bottom drawer holds its layout by the same code as every panel. Both are re-exported for the panels that import them here.
+// `useSheetTapHold` (it holds a phone sheet still through the tap that ends the typing) lives in ui/touch-overlay.ts, so the
+// kit's bottom drawer holds its layout by the same code as every panel. Both are re-exported for the panels that import them here.
 export { useKeyboardInset, useSheetTapHold };
 
 /**

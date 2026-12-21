@@ -41,8 +41,7 @@
     "SheetTrigger",
     "TOAST_ROOM_MOBILE",
     "resetScrimPointers",
-    "sheetBox",
-    "useSheetTapHold"
+    "sheetBox"
   ],
   "dependencies": {
     "npm": [
@@ -53,9 +52,9 @@
     "ui": [
       "focus-return",
       "keyboard-inset",
-      "page-pin",
       "persistent-surface",
-      "swipe-dismiss-hook"
+      "swipe-dismiss-hook",
+      "touch-overlay"
     ]
   },
   "cssVars": [

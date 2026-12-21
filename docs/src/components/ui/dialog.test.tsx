@@ -124,13 +124,13 @@ describe('a dialog on a touch screen', () => {
 	);
 
 	it('pins the page where it was while open, and puts it back on close', () =>
-		withPointer(coarse, () => {
+		withPointer(coarse, async () => {
 			const calls: unknown[] = [];
 			window.scrollTo = ((arg: unknown) => calls.push(arg)) as typeof window.scrollTo;
 			Object.defineProperty(window, 'scrollY', { configurable: true, value: 600 });
 			const { rerender, unmount } = render(note(true));
 			const body = document.body.style;
-			expect([body.getPropertyValue('position'), body.getPropertyPriority('position')]).toEqual(['fixed', 'important']);
+			await waitFor(() => expect([body.getPropertyValue('position'), body.getPropertyPriority('position')]).toEqual(['fixed', 'important']));
 			expect(body.getPropertyValue('top')).toBe('-600px');
 			rerender(note(false));
 			expect(body.getPropertyValue('position')).toBe('');
@@ -142,11 +142,14 @@ describe('a dialog on a touch screen', () => {
 	it('leaves a mouse page, and a page whose root cannot scroll (the Studio), alone', () =>
 		withPointer(finePointer, async () => {
 			const { unmount } = render(note(true));
+			await import('@/components/ui/touch-overlay-phone'); // the pin would land once this loads
+			await new Promise((r) => setTimeout(r, 0));
 			expect(document.body.style.getPropertyValue('position')).toBe('');
 			unmount();
 			window.matchMedia = coarse;
 			document.documentElement.style.overflowY = 'hidden'; // jsdom does not expand the `overflow` shorthand
 			const again = render(note(true));
+			await new Promise((r) => setTimeout(r, 0));
 			expect(document.body.style.getPropertyValue('position')).toBe('');
 			again.unmount();
 		}));

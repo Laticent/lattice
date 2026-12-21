@@ -1,0 +1,39 @@
+{
+  "$schema": "./ui.manifest.schema.json",
+  "kind": "helper",
+  "dependencies": {
+    "npm": [],
+    "ui": []
+  },
+  "cssVars": [],
+  "themeColors": [],
+  "a11y": {
+    "role": "none: functions",
+    "keyboard": []
+  },
+  "states": [],
+  "name": "touch-overlay-phone",
+  "purpose": "The work behind touch-overlay's hooks: pinPage() pins the body (refcounted) and holdTaps() holds a phone drawer through the tap that ends the typing. Each returns its undo. Loaded on demand.",
+  "whenToUse": [
+    {
+      "title": "Never directly",
+      "body": "Use touch-overlay's hooks, which load this module when a drawer or dialog opens."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "title": "A static import",
+      "body": "It puts these bytes on every page that mounts a sheet."
+    }
+  ],
+  "related": [
+    {
+      "name": "touch-overlay",
+      "when": "the hooks that load it"
+    }
+  ],
+  "exports": [
+    "holdTaps",
+    "pinPage"
+  ]
+}

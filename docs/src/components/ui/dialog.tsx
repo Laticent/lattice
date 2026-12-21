@@ -6,8 +6,8 @@ import * as React from "react"
 import { Button } from "@/components/ui/button"
 import { useFocusHandBack } from "@/components/ui/focus-return"
 import { useKeyboardInset } from "@/components/ui/keyboard-inset"
-import { usePagePin } from "@/components/ui/page-pin"
 import { usePersistentIds } from "@/components/ui/persistent-surface"
+import { usePagePin } from "@/components/ui/touch-overlay"
 import { cn } from "@/lib/utils"
 
 function Dialog({
@@ -118,7 +118,7 @@ function DialogContent({
     [callerRef]
   )
   useKeyboardInset(boxNode !== null)
-  // The page holds still under an open dialog on a touch screen (page-pin.ts `usePagePin`).
+  // The page holds still under an open dialog on a touch screen (ui/touch-overlay.ts).
   usePagePin(boxNode !== null)
   return (
     <DialogPortal data-slot="dialog-portal">
