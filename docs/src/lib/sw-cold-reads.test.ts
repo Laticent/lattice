@@ -168,6 +168,37 @@ describe('sw.js — a cold visit never queues a read behind its own writes', () 
 		expect(sw.fetched.length).toBe(before);
 	});
 
+	it('a URL the sweep evicted is forgotten: during a cold burst it goes to the network without reading the cache', async () => {
+		const sw = loadSw();
+		const old = `${ORIGIN}/playground/v/aaaaaaaa1111/lattice-runtime.js`;
+		void sw.request('/playground/v/aaaaaaaa1111/lattice-runtime.js');
+		await sw.drain();
+		while (sw.gates.length) await sw.releaseOne(); // stored and swept
+		void sw.request('/playground/v/bbbbbbbb2222/lattice-runtime.js'); // a redeploy: its sweep evicts the a-hash copy
+		await sw.drain();
+		while (sw.gates.length) await sw.releaseOne();
+		expect(sw.log).toContain(`start delete ${old}`);
+		void sw.request('/_astro/cold.js'); // a cold write, held
+		await sw.drain();
+		const mark = sw.log.length;
+		const again = sw.request('/playground/v/aaaaaaaa1111/lattice-runtime.js');
+		await sw.drain();
+		expect(await Promise.race([again, sw.drain().then(() => 'blocked')])).toMatchObject({ from: 'network' });
+		expect(sw.log.slice(mark)).not.toContain(`start match ${old}`);
+	});
+
+	it('a fresh worker on a warm cache serves a hit from the cache with no network call', async () => {
+		// The browser stops an idle worker; the next one starts with an empty `storedHere`. With no cold write under way
+		// it reads the cache as before. (While a cold write IS under way, a hit it never stored itself goes to the network:
+		// the documented limit, engineering/gotchas/browser-engine.md.)
+		const sw = loadSw();
+		sw.storeOf('lattice-v1-assets').set(`${ORIGIN}/_astro/warm.js`, { ok: true, from: 'cache' });
+		const hit = sw.request('/_astro/warm.js');
+		await sw.drain();
+		expect(await hit).toMatchObject({ from: 'cache' });
+		expect(sw.fetched).toEqual([]);
+	});
+
 	it('offline during a cold burst, a request falls back to the copy already stored', async () => {
 		const sw = loadSw({ online: false });
 		sw.storeOf('lattice-v1-assets').set(`${ORIGIN}/_astro/kept.js`, { ok: true, _url: `${ORIGIN}/_astro/kept.js`, from: 'cache' });

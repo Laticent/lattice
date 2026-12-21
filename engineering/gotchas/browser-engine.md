@@ -548,7 +548,10 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Mitigation:** while a put a cache-first miss started is under way (`coldWrites` in `docs/public/sw.js`), a request
   for a URL this worker has not stored goes straight to the network, and to the cache only when the network fails.
   A URL it stored is still read from the cache, so the zero-hit reload holds (`e2e/pwa.spec.ts`). The order is held by
-  `docs/src/lib/sw-cold-reads.test.ts`, against a fake Cache Storage that serializes as WebKit does.
+  `docs/src/lib/sw-cold-reads.test.ts`, against a fake Cache Storage that serializes as WebKit does. The limit:
+  `storedHere` lives in the worker's memory, so a worker the browser restarted forgets what it stored. While one of
+  its own cold writes is under way, a hit it never stored itself goes to the network (bytes the cache already
+  holds, fetched once more). With no cold write under way it reads the cache as before.
 - **Triggered by:** any first visit that loads a page while the worker is still caching the one before it.
 - **Diagnosing it:** the chat-storage probe's first step prints the page's boot state on a red: `unhydrated`, the
   worker's control, the navigation's timing, whether the island's module loaded, and the slowest `/_astro/` fetches.
