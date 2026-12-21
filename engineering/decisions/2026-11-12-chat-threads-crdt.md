@@ -402,8 +402,8 @@ it; the bench measures boot, and the time from opening the chat to a thread on s
 
 | # | Claim | Surface | Ceiling |
 |---|---|---|---|
-| 1 | Two tabs both add turns and neither is lost; the same browser test fails on main (last writer wins) | browser (Chromium, Firefox, WebKit) | VERY HIGH |
-| 2 | Another tab's turn shows in an open panel without a reload | browser (Chromium, Firefox, WebKit) | VERY HIGH |
+| 1 | Two tabs both add turns and neither is lost, in Chromium, Firefox and WebKit; the same browser test fails on main (last writer wins) | browser | VERY HIGH |
+| 2 | Another tab's turn shows in an open panel without a reload, in Chromium, Firefox and WebKit | browser | VERY HIGH |
 | 3 | Three tabs: a reply streams in one while another sends and a third regenerates; all agree, nothing lost | browser | VERY HIGH |
 | 4 | Random sends, replies, applies, regenerates, compactions, caps and restores across 2–4 stale tabs, in any delivery order, converge with nothing lost, no removal undone and every reply under its question (`chat-doc.property.test.ts`, seeds 42, 7, 1234); every mutant in `scripts/chat-doc-mutants.mjs` is caught and the control passes | unit | VERY HIGH |
 | 5 | A v1 record converts once inside its transaction; an older tab's later turns merge tail only; the previous database is never written or created | unit | VERY HIGH |
@@ -415,8 +415,9 @@ it; the bench measures boot, and the time from opening the chat to a thread on s
 | 11 | Every new test passes repeatedly and under load (#34) | unit, browser | VERY HIGH |
 | 12 | Two tabs chatting, side by side, after each sends and after a regenerate: screenshots in the PR | browser | VERY HIGH |
 | 13 | A changeset records the change (#10) | review | VERY HIGH |
-| 14 | The iOS chat-storage platform suite passes on a v2 document | live (platform suite) | VERY HIGH |
-| 15 | Two tabs on a real iPhone: a turn in one shows in the other, both kept after a reload | iPhone | HIGH (the owner's steps, UNVERIFIED until run) |
+| 14 | The iOS chat-storage platform suites (iPhone and iPad simulators) pass on a v2 document | live | VERY HIGH |
+| 15 | Two tabs on a real iPhone: a turn in one shows in the other, both kept after a reload (the owner's steps; UNVERIFIED until run) | iPhone | HIGH |
+| 16 | Interaction: studio ui × ci: the two iOS chat-storage suites watch the store's new files (chat-engine.ts, chat-doc.ts, chat-limits.ts), so a dispatch runs them on any change to the store; no job or step changes | review | VERY HIGH |
 
 A desktop and a phone over sync is not claimed: chats do not reach Drive in this PR. That is storage slice 8, which
 this store unblocks.
