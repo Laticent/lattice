@@ -34,7 +34,10 @@
 	white-space: nowrap;
 	cursor: pointer;
 	outline: none;
-	transition: all var(--ctl-duration) var(--ctl-ease);
+	/* Colors, edge, ring and fade only, never size or place (engineering/motion.md rule 7); the same list as the Studio twin, ui/button.tsx. */
+	transition-property: color, background-color, border-color, box-shadow, opacity;
+	transition-duration: var(--ctl-duration);
+	transition-timing-function: var(--ctl-ease);
 	-webkit-tap-highlight-color: transparent;
 }
 .lx-ctl:has(> svg) { padding-inline: var(--ctl-pad-x-icon); }

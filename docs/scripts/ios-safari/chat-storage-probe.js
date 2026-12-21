@@ -4,8 +4,9 @@
  * Tauri app and every iPhone use, the two storage claims of
  * engineering/decisions/2026-11-11-studio-storage-pointer-records.md §11:
  *
- *   1. chats saved by an earlier build in localStorage (`lattice-studio-chat-<deckId>`) move to IndexedDB
- *      (`lattice-studio-chats` / `chats`) after a reload, without the author opening them, and arrive whole;
+ *   1. chats saved by an earlier build in localStorage (`lattice-studio-chat-<deckId>`) move to IndexedDB after a
+ *      reload, without the author opening them, and arrive whole: since the Yjs store, as a v2 document per deck in
+ *      `lattice-studio-chats-v2` / `chats` (engineering/decisions/2026-11-12-chat-threads-crdt.md §11);
  *   2. the localStorage allowance is what local-quota.ts assumes for WebKit: about 5,242,272 characters of Latin-1
  *      text, and half that once the values hold a non-Latin-1 character. The fill warning's arithmetic rests on it.
  *
@@ -33,10 +34,14 @@ async function chatProbeUntil(test, ms) {
 	}
 }
 
-/** The stored thread of one deck, read straight from IndexedDB: an array of message texts, or null. */
-function chatProbeStored(deckId) {
+/**
+ * The stored thread of one deck, read straight from IndexedDB: the message texts of `want` that its v2 document holds,
+ * in the order they appear, or null when there is no v2 document. A Yjs state carries each message's words as UTF-8
+ * strings, so decoding the bytes as text finds them without loading Yjs into the probe.
+ */
+function chatProbeStored(deckId, want) {
 	return new Promise((resolve) => {
-		const open = indexedDB.open('lattice-studio-chats');
+		const open = indexedDB.open('lattice-studio-chats-v2');
 		open.onerror = () => resolve(null);
 		open.onsuccess = () => {
 			const db = open.result;
@@ -47,7 +52,10 @@ function chatProbeStored(deckId) {
 			const get = db.transaction('chats').objectStore('chats').get(deckId);
 			get.onsuccess = () => {
 				db.close();
-				resolve(get.result ? get.result.messages.map((m) => m.content) : null);
+				const u = get.result && get.result.v === 2 ? get.result.update : null;
+				if (!(u instanceof Uint8Array)) return resolve(null);
+				const text = new TextDecoder().decode(u);
+				resolve(want.filter((w) => text.includes(w)).sort((x, y) => text.indexOf(x) - text.indexOf(y)));
 			};
 			get.onerror = () => {
 				db.close();
@@ -90,12 +98,53 @@ function chatProbeUsed() {
 	return n;
 }
 
+/** What the page holds when the open deck was never named, so a red run says where the boot stopped. */
+function chatProbeBootState() {
+	const read = (f) => {
+		try {
+			return f();
+		} catch (e) {
+			return `threw ${e}`;
+		}
+	};
+	return JSON.stringify({
+		url: location.pathname + location.search,
+		ready: document.readyState,
+		visibility: document.visibilityState,
+		focused: document.hasFocus(),
+		unhydrated: document.querySelectorAll('astro-island[ssr]').length,
+		tabDeck: read(() => sessionStorage.getItem('lattice-studio-tab-deck')),
+		keys: read(() => Object.keys(localStorage).sort()),
+		marks: performance.getEntriesByType('mark').map((m) => `${m.name}@${Math.round(m.startTime)}`).slice(-30),
+		frames: document.querySelectorAll('iframe').length,
+		now: Math.round(performance.now()),
+		nav: read(() => {
+			const n = performance.getEntriesByType('navigation')[0];
+			return n && { responseEnd: Math.round(n.responseEnd), dcl: Math.round(n.domContentLoadedEventEnd), load: Math.round(n.loadEventEnd), worker: Math.round(n.workerStart) };
+		}),
+		sw: read(() => ({ controlled: !!navigator.serviceWorker?.controller, state: navigator.serviceWorker?.controller?.state ?? null })),
+		island: read(() => {
+			const el = document.querySelector('astro-island');
+			const url = el?.getAttribute('component-url') || '';
+			const done = performance.getEntriesByType('resource').find((r) => url && r.name.endsWith(url));
+			return { url: url.split('/').pop(), loaded: done ? Math.round(done.responseEnd) : null };
+		}),
+		astro: read(() => {
+			const all = performance.getEntriesByType('resource');
+			const a = all.filter((r) => r.name.includes('/_astro/'));
+			const last = a.reduce((m, r) => Math.max(m, r.responseEnd), 0);
+			const slow = [...a].sort((x, y) => y.duration - x.duration).slice(0, 5).map((r) => `${r.name.split('/').pop()}:${Math.round(r.startTime)}+${Math.round(r.duration)}`);
+			return { entries: all.length, astro: a.length, lastEnd: Math.round(last), slow };
+		}),
+	});
+}
+
 // biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script and Playwright's addScriptTag
 async function latticeChatStorageProbe() {
 	const steps = [];
 	const step = (name, pass, detail = '') => steps.push({ name, pass: !!pass, detail });
 	const active = await chatProbeUntil(() => JSON.parse(localStorage.getItem('lattice-studio-active') || 'null')?.deckId, 150000);
-	step('the Studio booted and named its open deck', active, active || 'no lattice-studio-active after 150 s');
+	step('the Studio booted and named its open deck', active, active || `no lattice-studio-active after 150 s; ${chatProbeBootState()}`);
 	if (active) {
 		localStorage.setItem(CHAT_PREFIX + active, JSON.stringify(THREAD));
 		localStorage.setItem(CHAT_PREFIX + NEVER_OPENED, JSON.stringify(OTHER));
@@ -113,10 +162,10 @@ async function latticeChatStorageAfterReload(seed) {
 	// The move runs once the page is idle (storage-notices.ts, about 10 s at most after boot); a minute is the deadline.
 	const gone = await chatProbeUntil(() => chatProbeLegacyKeys().length === 0, 60000);
 	step('after the reload, the idle migration empties localStorage of chat threads', gone, gone ? '' : `left: ${chatProbeLegacyKeys().join(', ')}`);
-	const open = await chatProbeStored(deckId);
 	const want = THREAD.map((m) => m.content);
+	const open = await chatProbeStored(deckId, want);
 	step("the open deck's thread is in IndexedDB, whole and in order", JSON.stringify(open) === JSON.stringify(want), JSON.stringify(open));
-	const other = await chatProbeStored(NEVER_OPENED);
+	const other = await chatProbeStored(NEVER_OPENED, OTHER.map((m) => m.content));
 	step('a deck never opened here moved too', JSON.stringify(other) === JSON.stringify(OTHER.map((m) => m.content)), JSON.stringify(other));
 	// The allowance, measured last. local-quota.ts: 5,242,272 for Latin-1; half once a value is non-Latin-1.
 	const used = chatProbeUsed();

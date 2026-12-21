@@ -154,6 +154,7 @@ don't count. It fails on:
 | a `cubic-bezier(` outside a token file (`*.tokens.css`, `tailwind.css`) | §3 |
 | a bare `ease-in` | 1 |
 | `transition-[…]` or a CSS `transition` naming a layout property, or `all` | 7 |
+| a transition set from code naming a layout property, or `all`: an inline style object (`transition`, `transitionProperty`, a quoted or vendor key, across line breaks), `el.style.transition =` or `el.style['transition'] =`, or `setProperty('transition', …)`. A value held in a variable or built by concatenation is not read; a call or label with a layout word in a string (`transition: t('top.title')`) can read as one | 7 |
 | `transition-all` | 7 |
 | a class string with a `duration-*` and no `transition*` class in the same string, unprefixed or with the duration's own prefix: it runs over `transition: all` (#4363) | 7 |
 | `scale(0)`, `zoom-in-0`, `scale-0` | 5 |
