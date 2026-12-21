@@ -8,7 +8,7 @@
  *
  * KNOWN, three shapes where the two differ, none of which reaches an export:
  * - a BOM right after the front matter: the engine renders `\uFEFF---` as text; the oracle keeps that line in the
- *   slide, Lente drops it (followups.d/4431-p3-lente-bom-after-front-matter.md). Same count, so narration stays aligned;
+ *   slide, Lente drops it (followups.d/4433-p3-lente-bom-after-front-matter.md). Same count, so narration stays aligned;
  * - a hidden slide split on its headings: the oracle's parts carry the `<!-- _hide: true -->` that `bakeSplits` writes;
  *   the CLI drops hidden sections before it narrates;
  * - an empty deck: the oracle gives one empty section, Lente none; neither narrates a chart.
