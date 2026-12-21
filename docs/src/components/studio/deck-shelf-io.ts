@@ -377,6 +377,13 @@ function shelfHold(): Promise<void> | undefined {
  * an index entry for a deck only the vault knows, and the boot cache. A deck still in its localStorage key stays
  * there until the move takes it.
  */
+/** A deck whose vault files are moving under this tab's own work (a write or delete on its queue), or under another tab's
+ *  send to the Trash (studio-store `markKeeping`: a built-in's text lives in the vault for a moment on its way there). A
+ *  vault read leaves it alone: what it holds now is not what it will hold. */
+function inFlight(id: string): boolean {
+	return chains.has(id) || shelfOf().isKeeping(id);
+}
+
 export async function hydrate(): Promise<void> {
 	shelfOf().seedBoot(); // the boot cache is on the shelf first, so a cut-off save in it can be told apart below
 	const dv = await shelfEngine();
@@ -388,8 +395,7 @@ export async function hydrate(): Promise<void> {
 	const heardEarly = new Set<string>();
 	let live = false;
 	const onChange = (id: string, op: Change['op'] = 'write', outside = false) => {
-		if (chains.has(id)) return; // this tab's own save is in flight: its result carries the merge
-		if (shelfOf().isKeeping(id)) return; // another tab is sending this deck to the Trash: its file lives a moment
+		if (inFlight(id)) return; // this tab's own save is in flight (its result carries the merge), or the deck is on its way to the Trash
 		// The shelf as the read starts: an edit typed while the read was out (a save not queued yet, or a newer read's
 		// result) makes this result stale, and applying it would roll the editor back (the checker's finding 1).
 		const seen = shelfOf().shelf.get(id)?.text;
@@ -439,8 +445,7 @@ export async function hydrate(): Promise<void> {
 	for (const [id, text] of texts) {
 		if (shelfOf().hasLegacySource(id)) continue;
 		let e = index.find((x) => x.id === id);
-		if (!e && chains.has(id)) continue; // deleted in this tab while the vault was being read: its files are going
-		if (!e && shelfOf().isKeeping(id)) continue; // on its way to the Trash (studio-store `markKeeping`)
+		if (!e && inFlight(id)) continue; // deleted in this tab while the vault was being read, or on its way to the Trash
 		if (!e) {
 			e = entryFor(id, text);
 			index.push(e);
