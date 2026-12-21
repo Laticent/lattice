@@ -8,9 +8,9 @@ desk: none
 tags: []
 line: fix-deleted-list-staged-builtin
 state: working
-updated: 2026-12-21T20:03:14Z
+updated: 2026-12-21T20:03:38Z
 budget: 2 agent runs (Opus)
-goal: Pentimento §5: Deleted undoes a delete from the moment it happens (staged decks, built-ins)
+goal: Pentimento §5 — Deleted undoes a delete from the moment it happens (staged decks, built-ins)
 waits_on: none
 unblocks: none
 ---
