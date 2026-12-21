@@ -74,4 +74,17 @@ test.describe('a plain kit bottom sheet on a phone @mobile @webkit-phone', () =>
 		expect(field.left).toBeGreaterThanOrEqual(EDGE);
 		expect(width - field.right).toBeGreaterThanOrEqual(EDGE);
 	});
+
+	test('keeps the band above a tall sheet while the keyboard is up', async ({ page }) => {
+		await openSheet(page, '?tall');
+		await raiseKeyboard(page);
+		await page.locator('[data-proof=field]').click();
+		await expect(page.locator('[data-proof=field]')).toBeFocused();
+		const keyboardTop = await page.evaluate((kb) => window.innerHeight - kb, KEYBOARD);
+		await expect.poll(async () => Math.round((await box(page, '[data-proof=sheet]')).bottom)).toBe(keyboardTop);
+		const sheet = await box(page, '[data-proof=sheet]');
+		const visibleTop = await page.evaluate(() => window.visualViewport?.offsetTop ?? 0);
+		// Typing does not fill the screen: the 54px band stays, and the sheet scrolls inside.
+		expect(Math.round(sheet.top)).toBeGreaterThanOrEqual(visibleTop + TOP_BAND);
+	});
 });

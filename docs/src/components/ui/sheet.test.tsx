@@ -78,7 +78,7 @@ describe('sheetBox', () => {
 		expect(bottom).toContain(`${focus}:pb-4`);
 	});
 
-	it('leaves a phone panel exactly as it was: its own height, padding and overflow replace the sheet box', async () => {
+	it('keeps a phone panel box as it was: its own height, padding and overflow replace the sheet box', async () => {
 		const { sheetBox } = await import('@/components/ui/sheet');
 		const { panelBox } = await import('@/components/ui/panel');
 		const merged = cn('flex w-full flex-col gap-0 p-0', sheetBox('bottom'), panelBox(true, 'right', 'md')).split(' ');
