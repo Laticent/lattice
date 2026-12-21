@@ -376,7 +376,7 @@ function planOps(base: PlanBase, host: PlanHost, ops: readonly Op[], o: ApplyOpt
 		paneWritten(i, host.replacePane?.(was, p as number, b) ?? null, 'pane body');
 	};
 	for (let k = 0; k < resolved.length; k++) {
-		const { op, target, after, run } = resolved[k];
+		const { op, target, after } = resolved[k];
 		const before = anchors?.map((id) => (id === null ? -1 : cur.findIndex((u) => u.id === id)));
 		let orphaned = 0;
 		try {
