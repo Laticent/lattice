@@ -211,7 +211,8 @@ function focusBoxOverField(e: Event): void {
   const first = [...box.querySelectorAll<HTMLElement>("button, [href], input, select, textarea, [tabindex], [contenteditable]")].find(
     (el) => el.tabIndex >= 0 && !(el as HTMLButtonElement).disabled && (el.checkVisibility?.() ?? true)
   )
-  if (!first || !isTextField(first)) return
+  // A search box or combobox is the surface's whole point (the site search, the command menu): typing is why it opened.
+  if (!first || !isTextField(first) || first.matches("[role=combobox], [type=search]")) return
   e.preventDefault()
   box.focus({ preventScroll: true })
 }

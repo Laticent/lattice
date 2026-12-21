@@ -162,6 +162,20 @@ describe('a dialog on a touch screen', () => {
 			unmount();
 		}));
 
+	it('still focuses a search field on open: typing is why a search opens', () =>
+		withPointer(coarse, async () => {
+			const { unmount } = render(
+				<Dialog open>
+					<DialogContent>
+						<DialogTitle>Search</DialogTitle>
+						<input aria-label="Find" role="combobox" aria-expanded aria-controls="none" />
+					</DialogContent>
+				</Dialog>,
+			);
+			await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Find")));
+			unmount();
+		}));
+
 	it('still focuses the field first with a mouse', () =>
 		withPointer(finePointer, async () => {
 			const { unmount } = render(note(true));

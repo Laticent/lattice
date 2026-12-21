@@ -217,7 +217,7 @@ Each claim says where it was checked: in WebKit only (Playwright's iPhone profil
   scroll, like the Studio's, is left alone. Call `usePagePin(open)` for an overlay of your own. Checked in
   WebKit on a long page (`e2e/sheet-phone-fit.spec.ts`).
 - **No keyboard on open.** On a touch screen a drawer or dialog whose first control is a text field
-  focuses its box, not the field, so the keyboard comes up on the user's tap. With a mouse or a key, the
+  focuses its box, not the field, so the keyboard comes up on the user's tap. A search field or combobox (the command menu) still takes focus, since typing is why it opened. With a mouse or a key, the
   field takes focus as before. Put the field last in a drawer, or in its footer, with a line of guide text
   above it, as the Studio's panels do; a phone drawer keeps the keyboard up through a tap on its chrome
   (`useSheetTapHold` in `touch-overlay`). Checked in WebKit only.
