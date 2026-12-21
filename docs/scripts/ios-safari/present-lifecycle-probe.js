@@ -11,6 +11,7 @@
  * text, not a module.
  *
  *   latticeLifecycleReady()        the Studio has hydrated; the deck's slide count and whether the rail shows
+ *   latticeLifecycleWaitPicked(i, ms) wait for rail thumbnail i (0-based) to be the selected slide
  *   latticeLifecycleState()        { open, at, total }: is Present up, and its counter
  *   latticeLifecycleWaitOpen(ms)   wait for Present with a counter; returns the state either way
  *   latticeLifecycleWaitAt(n, ms)  wait for the counter to read n; returns the state either way
@@ -44,6 +45,12 @@ async function latticeLifecycleReady() {
 	return { ua: navigator.userAgent, width: innerWidth, rail: rail ? rail.length : h.rail().length };
 }
 
+/** Did the rail tap select thumbnail i (0-based)? The rail marks its slide `aria-current="true"`. Waits up to `ms`. */
+async function latticeLifecycleWaitPicked(i, ms) {
+	const h = latticeLifecycleHelpers();
+	return !!(await h.until(() => h.rail()[i]?.getAttribute('aria-current') === 'true', ms));
+}
+
 function latticeLifecycleState() {
 	return latticeLifecycleHelpers().state();
 }
@@ -74,21 +81,36 @@ function latticeLifecycleSwipeAt() {
 	return { x1: Math.round(r.left + r.width * 0.7), x2: Math.round(r.left + r.width * 0.2), y };
 }
 
-/** The verdict. `r` is run.mjs's record; `o.device` is 'iPad' or 'iPhone'. States reached, never durations. */
-function latticeLifecycleChecks(r, o = {}) {
-	const steps = [];
-	const step = (name, pass, detail = '') => steps.push({ name, pass: !!pass, detail: String(detail) });
-	const read = (s) => (s ? `${s.open ? 'open' : 'closed'} at ${s.at ?? '-'} / ${s.total ?? '-'}` : 'not reached');
-	const ipad = o.device === 'iPad';
-	const [a, b, c] = ipad ? [3, 5, 2] : [1, 3, 1];
-	if (ipad) step('the rail shows at least five slides', (r.ready?.rail ?? 0) >= 5, `${r.ready?.rail ?? 0} thumbnails at ${r.ready?.width ?? '?'}px`);
-	step(`Present opens on slide ${a}`, r.first?.open && r.first.at === a, `${read(r.first)}; ${r.firstTaps || ''}`);
-	step('the deck is long enough to swipe twice', (r.first?.total ?? 0) >= b, read(r.first));
-	step(`a touch swipe left turns to slide ${a + 1}`, r.swipe1?.open && r.swipe1.at === a + 1, read(r.swipe1));
-	step(`a second touch swipe left turns to slide ${b}`, r.swipe2?.open && r.swipe2.at === b, read(r.swipe2));
-	step('Exit present closes it', r.closed && !r.closed.open, read(r.closed));
-	step(`Present opens again on slide ${c}, not on ${b}`, r.reopen?.open && r.reopen.at === c, `${read(r.reopen)}; ${r.reopenTaps || ''}`);
-	return steps;
+/** How a record line reads in a step's detail. */
+function latticeLifecycleRead(s) {
+	if (!s) return 'not reached';
+	return `${s.open ? 'open' : 'closed'} at ${s.at ?? '-'} / ${s.total ?? '-'}`;
 }
 
-Object.assign(globalThis, { latticeLifecycleHelpers, latticeLifecycleReady, latticeLifecycleState, latticeLifecycleWaitOpen, latticeLifecycleWaitAt, latticeLifecycleWaitClosed, latticeLifecycleSwipeAt, latticeLifecycleChecks });
+/** Present is open on slide n. */
+function latticeLifecycleOn(s, n) {
+	return !!s && s.open && s.at === n;
+}
+
+/** The verdict. `r` is run.mjs's record; `o.device` is 'iPad' or 'iPhone'. States reached, never durations. */
+function latticeLifecycleChecks(r, o = {}) {
+	const read = latticeLifecycleRead;
+	const on = latticeLifecycleOn;
+	const ipad = o.device === 'iPad';
+	const [a, b, c] = ipad ? [3, 5, 2] : [1, 3, 1];
+	const pick = (p) => [!!p?.picked, p?.taps || 'not reached'];
+	const rows = [
+		ipad && ['the rail shows at least five slides', (r.ready?.rail ?? 0) >= 5, `${r.ready?.rail ?? 0} thumbnails at ${r.ready?.width}px`],
+		ipad && [`a tap on rail slide ${a} selects it`, ...pick(r.pickFirst)],
+		[`Present opens on slide ${a}`, on(r.first, a), `${read(r.first)}; ${r.firstTaps}`],
+		['the deck is long enough to swipe twice', (r.first?.total ?? 0) >= b, read(r.first)],
+		[`a touch swipe left turns to slide ${a + 1}`, on(r.swipe1, a + 1), read(r.swipe1)],
+		[`a second touch swipe left turns to slide ${b}`, on(r.swipe2, b), read(r.swipe2)],
+		['Exit present closes it', !!r.closed && !r.closed.open, read(r.closed)],
+		ipad && [`a tap on rail slide ${c} selects it`, ...pick(r.pickAgain)],
+		[`Present opens again on slide ${c}, not on ${b}`, on(r.reopen, c), `${read(r.reopen)}; ${r.reopenTaps}`],
+	];
+	return rows.filter(Boolean).map(([name, pass, detail]) => ({ name, pass: !!pass, detail: String(detail) }));
+}
+
+Object.assign(globalThis, { latticeLifecycleHelpers, latticeLifecycleReady, latticeLifecycleWaitPicked, latticeLifecycleState, latticeLifecycleWaitOpen, latticeLifecycleWaitAt, latticeLifecycleWaitClosed, latticeLifecycleSwipeAt, latticeLifecycleChecks });

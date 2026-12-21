@@ -1663,10 +1663,17 @@ async function runPresentLifecycleProbe(id) {
 		}
 		return { s, taps: taps.join(', then ') };
 	};
+	// A rail click that lands before the Studio answers selects nothing (iPad run 50911315262: Present then rightly opened
+	// on slide 1). Click until the rail marks the slide selected, three tries, and report each, so the verdict names it.
 	const pickRail = async (i) => {
-		await d.elementClick(`latticeLifecycleHelpers().rail()[${i}]`);
-		// The rail selects the slide; let the Studio settle on it before Present reads its start.
-		await d.call('latticeLifecycleHelpers().sleep(500).then(() => true)');
+		const taps = [];
+		let picked = false;
+		for (let attempt = 0; attempt < 3 && !picked; attempt++) {
+			await d.elementClick(`latticeLifecycleHelpers().rail()[${i}]`);
+			picked = await d.call(`latticeLifecycleWaitPicked(${i}, 8000)`);
+			taps.push(picked ? 'an element click' : 'an element click that selected nothing');
+		}
+		return { picked, taps: taps.join(', then ') };
 	};
 	const close = async () => {
 		await d.elementClick(`latticeKeepaliveHelpers().button('Exit present')`);
@@ -1684,7 +1691,7 @@ async function runPresentLifecycleProbe(id) {
 		r.ready = await d.call('latticeLifecycleReady()');
 		const ipad = LABEL === 'iPad';
 		const [a, b, c] = ipad ? [3, 5, 2] : [1, 3, 1];
-		if (ipad) await pickRail(2);
+		if (ipad) r.pickFirst = await pickRail(2);
 		const first = await openPresent();
 		r.first = first.s;
 		r.firstTaps = first.taps;
@@ -1696,7 +1703,7 @@ async function runPresentLifecycleProbe(id) {
 		d.shot('2-swiped');
 		r.closed = await close();
 		d.shot('3-closed');
-		if (ipad) await pickRail(1);
+		if (ipad) r.pickAgain = await pickRail(1);
 		const again = await openPresent();
 		r.reopen = await d.call(`latticeLifecycleWaitAt(${c}, 4000)`);
 		r.reopenTaps = again.taps;
