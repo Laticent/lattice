@@ -3,9 +3,10 @@
 // would replace the stored conversation, which is the data loss this test pins.
 import 'fake-indexeddb/auto';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { __resetChatStoreForTests, chatsSettled, hydrateChat, readChat, writeChat } from './chat-store';
+import { __resetChatStoreForTests, chatsSettled, clearChats, hydrateChat, readChat, writeChat } from './chat-store';
 import { __clearPendingNotices, MastroChat } from './MastroChat';
 
 vi.mock('./mastro', () => ({
@@ -43,7 +44,7 @@ afterEach(() => {
 
 describe('MastroChat over the IndexedDB chat store', () => {
 	it('shows the stored thread once it loads, and does not save over it on mount', async () => {
-		await writeChat('deck-1', [[{ role: 'user', content: 'an earlier question' }, { role: 'assistant', content: 'an earlier answer' }]]);
+		await writeChat('deck-1', [{ role: 'user', content: 'an earlier question' }, { role: 'assistant', content: 'an earlier answer' }]);
 		reload(); // a fresh page: nothing loaded
 		render(<MastroChat {...props} />);
 		expect(await screen.findByText('an earlier answer')).toBeTruthy();
@@ -51,7 +52,7 @@ describe('MastroChat over the IndexedDB chat store', () => {
 	});
 
 	it('switching away and straight back before the other deck loads never saves its stand-in over this deck', async () => {
-		await writeChat('deck-1', [[{ role: 'user', content: 'deck one q' }, { role: 'assistant', content: 'deck one a' }]]);
+		await writeChat('deck-1', [{ role: 'user', content: 'deck one q' }, { role: 'assistant', content: 'deck one a' }]);
 		reload();
 		const { rerender } = render(<MastroChat {...props} />);
 		expect(await screen.findByText('deck one a')).toBeTruthy();
@@ -68,8 +69,8 @@ describe('MastroChat over the IndexedDB chat store', () => {
 	});
 
 	it('does not carry one deck thread into another deck on a switch', async () => {
-		await writeChat('deck-1', [[{ role: 'user', content: 'deck one only' }]]);
-		await writeChat('deck-2', [[{ role: 'user', content: 'deck two only' }]]);
+		await writeChat('deck-1', [{ role: 'user', content: 'deck one only' }]);
+		await writeChat('deck-2', [{ role: 'user', content: 'deck two only' }]);
 		reload();
 		const { rerender } = render(<MastroChat {...props} />);
 		expect(await screen.findByText('deck one only')).toBeTruthy();
@@ -81,4 +82,20 @@ describe('MastroChat over the IndexedDB chat store', () => {
 		expect(await screen.findByText('deck two only')).toBeTruthy();
 		await waitFor(async () => expect(await stored('deck-2')).toEqual(['deck two only']));
 	});
+
+	it('a thread cleared under an open panel (another tab, or Clear all) reloads, and the next message is stored', async () => {
+		await writeChat('deck-1', [{ role: 'user', content: 'before the clear' }]);
+		reload();
+		render(<MastroChat {...props} />);
+		expect(await screen.findByText('before the clear')).toBeTruthy();
+		await act(async () => {
+			await clearChats();
+		});
+		await waitFor(() => expect(screen.queryByText('before the clear')).toBeNull());
+		const user = userEvent.setup();
+		await user.type(await screen.findByLabelText('Message Mastro'), 'after the clear');
+		await user.click(screen.getByRole('button', { name: 'Send' }));
+		await waitFor(async () => expect(await stored('deck-1')).toContain('after the clear'));
+	});
 });
+

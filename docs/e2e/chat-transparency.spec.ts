@@ -140,14 +140,11 @@ for (const [w, h] of [
 		let summaries = 0;
 		await mockModel(page, () => summaries++);
 		await gotoStudio(page);
-		await openChatAtWidth(page, w);
-		await ask(page, 'does slide 2 work as a single number?');
-		// Grow the saved thread to 24 messages, then reload so the panel reads it.
-		const thread = await savedThread(page, 2); // the question and its reply
+		// A 22-message thread an older build left, then the question and its reply: 24 messages.
 		const filler = Array.from({ length: 22 }, (_, i) => (i % 2 === 0 ? { role: 'user', content: `Earlier question ${i / 2 + 1}: ${'detail '.repeat(60)}` } : { role: 'assistant', content: `Earlier answer ${(i - 1) / 2 + 1}: ${'detail '.repeat(60)}` }));
-		await writeThread(page, thread.deckId, [...filler, ...thread.messages]);
-		await page.reload();
+		await seedOlderThread(page, filler);
 		await gotoStudioReady(page, w);
+		await ask(page, 'does slide 2 work as a single number?');
 		await page.getByRole('button', { name: /^Chat metrics:/ }).click();
 		const menu = page.getByTestId('chat-metrics');
 		// Six messages stay word for word, so 18 of the 24 would become the briefing.
@@ -177,14 +174,10 @@ test('sending is held while a compaction runs, so the new message is never dropp
 	const summary = routeHolds();
 	await mockModel(page, undefined, summary);
 	await gotoStudio(page);
-	await openChatAtWidth(page, 1440);
-	await ask(page, 'does slide 2 work as a single number?');
-	const thread = await savedThread(page, 2); // the question and its reply
 	const filler = Array.from({ length: 22 }, (_, i) => (i % 2 === 0 ? { role: 'user', content: `Earlier question ${i / 2 + 1}` } : { role: 'assistant', content: `Earlier answer ${(i - 1) / 2 + 1}` }));
-	await writeThread(page, thread.deckId, [...filler, ...thread.messages]);
-	const seeded = filler.length + thread.messages.length;
-	await page.reload();
+	await seedOlderThread(page, filler);
 	await gotoStudioReady(page, 1440);
+	await ask(page, 'does slide 2 work as a single number?');
 	await page.getByRole('button', { name: /^Chat metrics:/ }).click();
 	await page.getByTestId('chat-metrics').getByRole('button', { name: 'Compact', exact: true }).click();
 	// While the summary is in flight (held open by the mock), try to send: it must be refused.
@@ -195,67 +188,51 @@ test('sending is held while a compaction runs, so the new message is never dropp
 	await expect(page.getByTestId('chat-compacted')).toBeVisible({ timeout: 20_000 });
 	// Nothing was sent: the text is still in the composer and no such message is in the thread.
 	await expect(page.getByRole('textbox', { name: 'Message Mastro' })).toHaveValue('a message typed mid-compaction');
-	// Read the thread the compaction STORED (it is shorter than the seeded one), so the absence below is read from the
-	// write that would have carried the message, not from a store that has not caught up yet.
-	await expect.poll(async () => (await savedThread(page)).messages.length, { message: 'the compacted thread was never stored' }).toBeLessThan(seeded);
-	const saved = (await savedThread(page)).messages;
-	expect(saved.some((m) => m.content === 'a message typed mid-compaction')).toBe(false);
+	// Read the thread the compaction STORED (its briefing is in it), so the absence below is read from the write that
+	// would have carried the message, not from a store that has not caught up yet.
+	await expect.poll(() => storedWords(page), { message: 'the compacted thread was never stored' }).toContain('Revenue is $4.2M');
+	expect(await storedWords(page)).not.toContain('a message typed mid-compaction');
 });
 
-type Thread = { deckId: string; messages: { role: string; content: string }[] };
+type Turn = { role: string; content: string };
 
-/**
- * The deck's saved chat thread, from the Studio's chats database (`chat-store.ts`, #3138: one `{ deckId, messages }`
- * record per deck in `lattice-studio-chats` / `chats`). Chats left localStorage in #3138, which is what turned this
- * file's localStorage reads into "no saved chat" on every run. Waits until the stored thread holds `min` messages: a
- * seed written before the reply's own write has landed would be overwritten by it.
- */
-async function savedThread(page: import('@playwright/test').Page, min = 1): Promise<Thread> {
-	const read = () =>
-		page.evaluate(
-			() =>
-				new Promise<Thread | null>((resolve, reject) => {
-					const open = indexedDB.open('lattice-studio-chats');
-					open.onerror = () => reject(open.error);
-					open.onsuccess = () => {
-						const db = open.result;
-						if (!db.objectStoreNames.contains('chats')) {
-							db.close();
-							return resolve(null);
-						}
-						const all = db.transaction('chats').objectStore('chats').getAll();
-						all.onerror = () => reject(all.error);
-						all.onsuccess = () => {
-							db.close();
-							const rows = (all.result as Thread[]).filter((r) => Array.isArray(r?.messages) && r.messages.length > 0);
-							resolve(rows.length === 1 ? rows[0] : null);
-						};
-					};
-				}),
-		);
-	await expect.poll(async () => (await read())?.messages.length ?? 0, { message: 'no chat thread was saved' }).toBeGreaterThanOrEqual(min);
-	return (await read()) as Thread;
+/** Plant a thread the way an older build saved it (its localStorage key, `lattice-studio-chat-<deck>`) and reload: the
+ *  Studio moves it into its chat store (chat-store.ts), and the panel shows it ahead of anything said after. */
+async function seedOlderThread(page: import('@playwright/test').Page, messages: Turn[]): Promise<void> {
+	await page.evaluate((list) => {
+		const deckId = (JSON.parse(localStorage.getItem('lattice-studio-active') || 'null') as { deckId?: string } | null)?.deckId;
+		localStorage.setItem(`lattice-studio-chat-${deckId}`, JSON.stringify(list));
+	}, messages);
+	await page.reload();
 }
 
-/** Replace the deck's stored thread; a reload then reads it (the Studio hydrates each deck's thread on load). */
-async function writeThread(page: import('@playwright/test').Page, deckId: string, messages: Thread['messages']): Promise<void> {
-	await page.evaluate(
-		({ deckId, messages }) =>
-			new Promise<void>((resolve, reject) => {
-				const open = indexedDB.open('lattice-studio-chats');
+/**
+ * The words of the active deck's stored chat. The store keeps one Yjs document per deck (chat-store.ts,
+ * `lattice-studio-chats-v2`); a document's state carries each message's words as UTF-8 strings, and a deleted
+ * message's words are collected out of it, so decoding the bytes as text shows what the thread holds now.
+ */
+async function storedWords(page: import('@playwright/test').Page): Promise<string> {
+	return page.evaluate(
+		() =>
+			new Promise<string>((resolve, reject) => {
+				const deckId = (JSON.parse(localStorage.getItem('lattice-studio-active') || 'null') as { deckId?: string } | null)?.deckId ?? '';
+				const open = indexedDB.open('lattice-studio-chats-v2');
 				open.onerror = () => reject(open.error);
 				open.onsuccess = () => {
 					const db = open.result;
-					const t = db.transaction('chats', 'readwrite');
-					t.objectStore('chats').put({ deckId, messages });
-					t.oncomplete = () => {
+					if (!db.objectStoreNames.contains('chats')) {
 						db.close();
-						resolve();
+						return resolve('');
+					}
+					const get = db.transaction('chats').objectStore('chats').get(deckId);
+					get.onerror = () => reject(get.error);
+					get.onsuccess = () => {
+						db.close();
+						const u = get.result?.update;
+						resolve(u instanceof Uint8Array ? new TextDecoder().decode(u) : '');
 					};
-					t.onerror = () => reject(t.error);
 				};
 			}),
-		{ deckId, messages },
 	);
 }
 

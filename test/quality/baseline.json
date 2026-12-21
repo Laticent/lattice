@@ -108,16 +108,16 @@
       "hubModules": 3
     },
     "studio": {
-      "clones": 109,
-      "duplicatedLines": 1999,
-      "complexOver15": 211,
+      "clones": 108,
+      "duplicatedLines": 1963,
+      "complexOver15": 208,
       "worstComplexity": 480,
       "cycles": 0,
       "hubModules": 15
     },
     "tests": {
-      "clones": 2563,
-      "duplicatedLines": 45468,
+      "clones": 2554,
+      "duplicatedLines": 45336,
       "complexOver15": 83,
       "worstComplexity": 277,
       "cycles": 0,
@@ -235,9 +235,6 @@
     "docs/src/components/studio/chat-highlight.ts::parserFor#0": 21,
     "docs/src/components/studio/chat-highlight.ts::tokenColor#0": 23,
     "docs/src/components/studio/chat-markdown.ts::renderBlocks#0": 33,
-    "docs/src/components/studio/chat-store.ts::fallBackToLocal#0": 15,
-    "docs/src/components/studio/chat-store.ts::hydrateAllChats#0": 15,
-    "docs/src/components/studio/chat-store.ts::mergeThreads#0": 21,
     "docs/src/components/studio/ChatCost.tsx::MetricsMenu#0": 44,
     "docs/src/components/studio/ChatCost.tsx::ModelChip#0": 20,
     "docs/src/components/studio/chrome-parts.tsx::BarIcon#0": 19,
