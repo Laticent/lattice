@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: undo-restore-flake
 state: working
-updated: 2026-12-21T14:34:02Z
+updated: 2026-12-21T14:57:12Z
 budget: 1 agent run (Opus)
 goal: fix the studio-deleted Undo flake at its root
 waits_on: none
