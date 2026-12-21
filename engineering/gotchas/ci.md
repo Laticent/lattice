@@ -1280,17 +1280,29 @@ requests that touch `desktop/`. It is advisory, so the `ci` gate stays green, bu
   than a long timer, so a red stage costs seconds, not the job's 30-minute limit
   (`journeys-probe.js` `journeysPdf`; run 49471234539 was cancelled at that limit).
 
-## `npm run build` fails on `_lint-teeth-probe-<id>` files after a killed run
+## A test walking `lib/` hits ENOENT on a file another process just deleted
 
-- **Symptom:** after a container restart or a killed `npm run lint` or `npm test`, `npm run build` stops with
-  "`_lint-teeth-probe-<id>.js` is not a plugin file" and finish-preset errors for packages that do exist.
-- **Cause:** the lint-teeth check writes probe files into many folders (plugins, finishes, `docs/e2e`,
-  `docs/public`) and deletes them when it finishes. A killed run never deletes them, and plugin and finish
-  discovery reject any file that is not theirs.
-- **Fix:** delete exactly the untracked files with that run's id:
-  `git ls-files --others --exclude-standard | grep '_lint-teeth-probe-<id>' | xargs -d '\n' rm -f`, then rebuild.
-  Never a broader pattern: a probe id is the only safe match.
-- **Removable when:** the probe writes into a temporary copy, or cleans up on start as well as on exit.
+- **Symptom:** a unit test that walks the real tree (`marp-slide-only.test.js`,
+  `style-guard-census.test.js`, `no-cdn-runtime.test.js`) fails with ENOENT on a path it just listed,
+  typically `…/_lint-teeth-probe-<id>.js`. Alone it passes every time; in a full run beside `npm run build`
+  it fails now and then. Older logs show the same name in "`_lint-teeth-probe-<id>.js` is not a plugin
+  file" after a killed build.
+- **Cause:** `tools/check-lint-coverage.js` wrote its teeth probes (one per directory × language, about
+  245) and one copy per suppression candidate (nine) into the real tree for the length of a Biome run,
+  then deleted them. A walk that listed a probe and read it a moment later lost the race. Measured: 5
+  ENOENTs in about 160 overlapped runs of `marp-slide-only`. The probe never needed the real tree: a
+  probe's verdict depends only on its path and on the config and ignore files above it.
+- **Mitigation:** `runProbe` and `confirmSuppressed` now write into a temp mirror (`withMirror`): the same
+  relative directories, plus a copy of every `biome.json(c)`, `.gitignore` and `.ignore`, and any relative
+  `extends`/`plugins` file. The gate writes nothing into the repo, and
+  `test/unit/cli/check-lint-coverage.test.js` holds it there: a stub Biome lists the tree on every call.
+  The rule it follows: a test or a gate never writes into a folder another test reads; it writes into
+  its own temp folder (HARD RULE #32, shape F7). Probes left by a run killed before this fix: delete
+  exactly that run's id with
+  `git ls-files --others --exclude-standard | grep '_lint-teeth-probe-<id>' | xargs -d '\n' rm -f`.
+- **Triggered by:** `npm run build`, `npm run build:check` (pre-push, CI) or `node tools/check-lint-coverage.js`
+  running beside `npm test`.
+- **Removable when:** never; the mirror is the fix.
 
 ## `npm run checkpoint -- --help` runs a checkpoint, and some tools treat `--help` as a run
 

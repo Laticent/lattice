@@ -29,8 +29,9 @@
  *      admits nothing was read. It warns rather than errors, so `npm run lint` exits 0.
  *
  *   3. TEETH PROBE. A file carrying known violations is written into every DIRECTORY ×
- *      LANGUAGE that holds a checked file — 245 targets against 199 directories here — and
- *      Biome must report every rule in every one. Catches the tricks that leave the file
+ *      LANGUAGE that holds a checked file — 245 targets against 199 directories here — of a
+ *      temp MIRROR that holds the same directories and a copy of every config and ignore
+ *      file (`runProbe`), and Biome must report every rule in every one. Catches the tricks that leave the file
  *      count flat or higher: `overrides[].linter.enabled: false` (whether scoped by path or
  *      by extension), a `linter.includes` allowlist, `recommended: false`.
  *
@@ -63,13 +64,8 @@
  *     `diffProbes` counts only `severity: "error"`.)
  *   • This gate needs a git checkout — it asks `git ls-files` what is tracked. It cannot
  *     run in the extracted `git archive` tree that `biome.jsonc` recommends for counting.
- *   • SIGKILL leaves probe files behind; nothing can catch it. A survivor is untracked,
- *     says in its own header to delete it, and fails the next `npm run lint` on its own
- *     `debugger;` — loud rather than silent. Do NOT gitignore the probe name to tidy that
- *     up: `useIgnoreFile` is on, so an ignored probe is skipped and every target reads as
- *     silent.
  *
- * The shape of all five: they are things someone does deliberately, with the edit visible
+ * The shape of all four: they are things someone does deliberately, with the edit visible
  * in a diff. What the gate is FOR is the accident — the `.gitignore` line that shipped in
  * #1232 — and the plausible-looking config entry nobody reads closely.
  *
@@ -79,12 +75,13 @@
  * config read below runs the OTHER way: it fails when the config covers a language this
  * list does not watch, which can only widen the gate, never narrow it.
  *
- * Read-only apart from the probe files, which are written and removed inside one call.
+ * Read-only on the repo. The probe files live in a temp mirror, made and removed inside one call.
  * Background: engineering/decisions/2026-07-28-lint-exclusions-and-off-studio-back.md.
  */
 
 const crypto = require('node:crypto');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
 
@@ -149,7 +146,9 @@ const CONFIG_REL = 'biome.jsonc';
  * works. That is a deliberate, visible config edit rather than an accident, and accidents
  * are what this gate is for. Stated again in the header's residual list.
  */
-// The LEADING UNDERSCORE is load-bearing, not decoration. A probe is a syntactically valid
+// The LEADING UNDERSCORE dates from when probes were written into the real tree; they now go
+// into a temp mirror (`runProbe`), so the reason below no longer bites; the prefix stays because
+// it costs nothing. A probe is a syntactically valid
 // but semantically nonsense file dropped into a real source directory, and some of those
 // directories have readers with schemas: `lib/components/index.js` ingests every flat `.json`
 // under `lib/components/` as a component manifest, so a `.json` probe there made the engine's
@@ -172,7 +171,7 @@ const PROBE_PREFIX = '_lint-teeth-probe-';
  */
 const PROBE_HEADER = [
 	'// Teeth probe for tools/check-lint-coverage.js — written and removed inside one run.',
-	'// If you are reading this in a committed file, a gate run was killed. Delete it.',
+	'// It lives in a temp mirror of the repo, never in the repo itself.',
 ].join('\n');
 
 const PROBE_JS = `${PROBE_HEADER}\ndebugger;\nconst probeEq = String(1) == "1";\nif (true) { console.log(probeEq); }\n`;
@@ -543,26 +542,77 @@ function probePaths(targets, token) {
 }
 
 /**
- * Write a probe per directory × language, ask Biome, remove them.
- *
- * Cleanup is unconditional across every signal Node lets us intercept — SIGHUP included,
- * because its default disposition terminates WITHOUT unwinding, so a closed terminal or a
- * dropped SSH session during `npm run build` skipped the `finally` and left probes behind.
- * SIGKILL cannot be caught by anyone; a survivor is untracked, carries a header saying to
- * delete it, and fails the next `npm run lint` on its own `debugger;` — self-announcing
- * rather than silent. Do NOT answer that by gitignoring the probe name: `useIgnoreFile` is
- * on, so an ignored probe is skipped by Biome and every directory then reads as silent.
- *
- * Nothing sweeps ANOTHER run's probes. A shared name meant a concurrent `npm run build`
- * deleted this run's files mid-flight and failed the push with a diagnosis pointing at a
- * config that was fine.
+ * The files that decide WHAT Biome lints and WITH WHICH RULES: its config, nested configs and
+ * the ignore files `vcs.useIgnoreFile` reads. The teeth probe runs against a copy of exactly
+ * these, so it asks the same question of the same config without writing into the tree.
+ * Measured on Biome 2.4.16: a `.gitignore` in a folder with no `.git` is still honored, so the
+ * copy needs no repository. `extends` and `plugins` name more files; `mirrorConfigFiles` copies
+ * a relative one and refuses anything else rather than probe a different config.
  */
-function runProbe(root, biome, targets, token = crypto.randomBytes(6).toString('hex')) {
-	const probes = probePaths(targets, token);
-	const abs = probes.map((p) => path.join(root, p.path));
-	const sweep = () => {
-		for (const p of abs) fs.rmSync(p, { force: true });
+const MIRRORED_NAMES = new Set(['biome.json', 'biome.jsonc', '.biome.json', '.biome.jsonc', '.gitignore', '.ignore']);
+
+/** Tracked and untracked-but-not-ignored files named in `MIRRORED_NAMES`, relative and POSIX. */
+function listConfigFiles(root) {
+	const out = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+		cwd: root,
+		encoding: 'utf8',
+		maxBuffer: 1 << 28,
+	});
+	return [...new Set(out.split('\0').filter((p) => p && MIRRORED_NAMES.has(path.posix.basename(p))))]
+		.filter((p) => fs.existsSync(path.join(root, p)))
+		.sort();
+}
+
+/** Every string inside a config's `extends` and `plugins` values. */
+function referencedFiles(configText) {
+	const refs = [];
+	for (const m of String(configText).matchAll(/"(?:extends|plugins)"\s*:\s*(\[[^\]]*\]|"[^"]*")/g)) {
+		for (const s of m[1].matchAll(/"([^"]*)"/g)) refs.push(s[1]);
+	}
+	return refs;
+}
+
+/**
+ * Copy the config and ignore files of `root` into `mirror` at the same relative paths. A config
+ * that `extends` or loads a plugin from a relative file brings that file along; `//` (Biome's
+ * "the root config") needs nothing. A package name or a path outside the repo THROWS: the probe
+ * would otherwise check a config that is not the one `npm run lint` uses, and read as green.
+ */
+function mirrorConfigFiles(root, mirror) {
+	const copied = new Set();
+	const copy = (rel) => {
+		if (copied.has(rel)) return;
+		copied.add(rel);
+		const dest = path.join(mirror, rel);
+		fs.mkdirSync(path.dirname(dest), { recursive: true });
+		fs.copyFileSync(path.join(root, rel), dest);
 	};
+	for (const rel of listConfigFiles(root)) {
+		copy(rel);
+		if (!/biome\.jsonc?$/.test(rel)) continue;
+		for (const ref of referencedFiles(fs.readFileSync(path.join(root, rel), 'utf8'))) {
+			if (ref === '//') continue;
+			const target = path.posix.normalize(path.posix.join(path.posix.dirname(rel), ref));
+			if (target.startsWith('../') || path.posix.isAbsolute(target) || !fs.existsSync(path.join(root, target))) {
+				throw new Error(
+					`check-lint-coverage: ${rel} names "${ref}" in extends/plugins, which the teeth probe cannot copy into its ` +
+						'mirror (a package, or a path outside the repo). Teach mirrorConfigFiles to bring it, or the probe tests a different config.',
+				);
+			}
+			copy(target);
+		}
+	}
+}
+
+/**
+ * Run `fn(mirror)` against a fresh temp copy of `root`'s config and ignore files, then remove
+ * the copy, on every signal Node lets us intercept as well (SIGHUP included: its default ends
+ * the process without unwinding). SIGKILL leaves a folder in the OS temp directory, which no
+ * build or test reads.
+ */
+function withMirror(root, token, fn) {
+	const mirror = fs.mkdtempSync(path.join(os.tmpdir(), `lattice-lint-teeth-${token}-`));
+	const sweep = () => fs.rmSync(mirror, { recursive: true, force: true });
 	const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
 	const onSignal = () => {
 		sweep();
@@ -570,14 +620,48 @@ function runProbe(root, biome, targets, token = crypto.randomBytes(6).toString('
 	};
 	for (const s of signals) process.once(s, onSignal);
 	try {
-		for (const [i, p] of abs.entries()) fs.writeFileSync(p, PROBE_LANGUAGES[probes[i].ext].source);
+		mirrorConfigFiles(root, mirror);
+		return fn(mirror);
+	} finally {
+		for (const s of signals) process.removeListener(s, onSignal);
+		sweep();
+	}
+}
+
+/** Write `body` at `rel` inside `mirror`, making its folders. */
+function writeInMirror(mirror, rel, body) {
+	const abs = path.join(mirror, rel);
+	fs.mkdirSync(path.dirname(abs), { recursive: true });
+	fs.writeFileSync(abs, body);
+}
+
+/**
+ * Write a probe per directory × language, ask Biome, remove them, in a MIRROR of `root`, never
+ * in `root` itself.
+ *
+ * The probe used to write into the real tree: about 245 files, one per directory × language,
+ * alive for the length of one Biome run. Any test walking `lib/`, `docs/src` or `tools/` beside
+ * an `npm run build` could list a probe and find it gone a moment later (ENOENT in
+ * `marp-slide-only.test.js`, `style-guard-census.test.js` and `no-cdn-runtime.test.js`), and a
+ * killed run left survivors that broke the next build. A probe's verdict depends only on its
+ * path and on the config and ignore files above it, so a temp folder holding the same relative
+ * directories and a copy of those files (`mirrorConfigFiles`) gets the same answer from Biome.
+ * `test/unit/cli/check-lint-coverage.test.js` holds both halves: every attack still fires
+ * through the mirror, and nothing appears in the tree while Biome runs.
+ *
+ * `confirmSuppressed` writes its copies into a mirror the same way (`withMirror`).
+ */
+function runProbe(root, biome, targets, token = crypto.randomBytes(6).toString('hex')) {
+	const probes = probePaths(targets, token);
+	return withMirror(root, token, (mirror) => {
+		for (const p of probes) writeInMirror(mirror, p.path, PROBE_LANGUAGES[p.ext].source);
 		const maxRules = Math.max(...Object.values(PROBE_LANGUAGES).map((l) => l.rules.length));
 		// One Biome run per batch of probe paths (the Windows command-line limit; one batch elsewhere), diagnostics merged.
 		const diagnostics = [];
 		for (const batch of batchPaths(probes.map((p) => p.path))) {
 			const cap = Math.min(20000, batch.length * maxRules + 100);
 			const res = spawnBiome(biome, ['check', '--reporter=json', `--max-diagnostics=${cap}`, ...batch], {
-				cwd: root,
+				cwd: mirror,
 				encoding: 'utf8',
 				maxBuffer: 1 << 28,
 			});
@@ -596,10 +680,7 @@ function runProbe(root, biome, targets, token = crypto.randomBytes(6).toString('
 			diagnostics.push(...(report.diagnostics ?? []));
 		}
 		return { probes, silent: diffProbes({ probes, diagnostics }) };
-	} finally {
-		for (const s of signals) process.removeListener(s, onSignal);
-		sweep();
-	}
+	});
 }
 
 function readBaseline(root) {
@@ -650,15 +731,16 @@ function dropSuppressed(root, scanned, biome) {
 /**
  * Confirm a regex candidate BY EFFECT rather than trusting the pattern.
  *
- * For each candidate, copy its leading text beside it under a probe name, append a known
- * violation, and ask Biome. A genuine `biome-ignore-all` carries over to the copy and Biome
+ * For each candidate, copy its leading text to the same folder of a mirror (`withMirror`) under
+ * a probe name, append a known violation, and ask Biome. It used to write the copy beside the
+ * real file, nine of them on every run here, which a test walking the tree could list and then
+ * not find. A genuine `biome-ignore-all` carries over to the copy and Biome
  * stays quiet; prose that merely resembles one does not, and Biome reports. Only files whose
  * copy is silent are treated as suppressed.
  *
  * This exists because a false positive here is uniquely expensive: the gate's own error
  * message sends the developer to `--bless`, which would write a fully-linted source file
- * into the baseline permanently, with the stale arm never firing to prune it. Costs nothing
- * in the normal case — there are zero candidates today, and the loop does not run.
+ * into the baseline permanently, with the stale arm never firing to prune it.
  */
 function confirmSuppressed(root, biome, candidates, read) {
 	const jsLike = candidates.filter((p) => PROBE_LANGUAGES[path.posix.extname(p).slice(1)]?.source === PROBE_JS);
@@ -668,20 +750,17 @@ function confirmSuppressed(root, biome, candidates, read) {
 		origin: p,
 		rel: path.posix.join(path.posix.dirname(p), `${PROBE_PREFIX}${token}${path.posix.extname(p)}`),
 	}));
-	const sweep = () => {
-		for (const c of copies) fs.rmSync(path.join(root, c.rel), { force: true });
-	};
-	try {
+	return withMirror(root, token, (mirror) => {
 		for (const c of copies) {
 			// The leading comment region is what carries a whole-file suppression; the rest of
 			// the file is irrelevant and might not survive truncation.
 			const head = String(read(c.origin) ?? '').split('\n').slice(0, 40).join('\n');
-			fs.writeFileSync(path.join(root, c.rel), `${head}\n${PROBE_JS}`);
+			writeInMirror(mirror, c.rel, `${head}\n${PROBE_JS}`);
 		}
 		const res = spawnBiome(
 			biome,
 			['check', '--reporter=json', `--max-diagnostics=${copies.length * 8 + 100}`, ...copies.map((c) => c.rel)],
-			{ cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 },
+			{ cwd: mirror, encoding: 'utf8', maxBuffer: 1 << 28 },
 		);
 		let report;
 		try {
@@ -697,9 +776,7 @@ function confirmSuppressed(root, biome, candidates, read) {
 				.map((d) => (typeof d.path === 'string' ? d.path : d.location?.path)),
 		);
 		return copies.filter((c) => !noisy.has(c.rel)).map((c) => c.origin);
-	} finally {
-		sweep();
-	}
+	});
 }
 
 // ── GATE ──────────────────────────────────────────────────────────────────────
@@ -817,7 +894,7 @@ function check({ root = ROOT, biome = resolveBiome(root) } = {}) {
 					'  this extension, a `linter.includes` allowlist, or `files.maxSize` in biome.jsonc.';
 		errors.push(
 			`the linter is SILENT for ${probe.silent.length} of ${total} checked directory × language target(s).\n` +
-				`  A file carrying known violations was written into each and Biome reported nothing for:\n${bullets(where)}\n${cause}`,
+				`  A file carrying known violations was written into a mirror of each and Biome reported nothing for:\n${bullets(where)}\n${cause}`,
 		);
 	}
 
@@ -896,6 +973,8 @@ module.exports = {
 	listTracked,
 	collectCoverage,
 	probePaths,
+	listConfigFiles,
+	mirrorConfigFiles,
 	runProbe,
 	readBaseline,
 	writeBaseline,

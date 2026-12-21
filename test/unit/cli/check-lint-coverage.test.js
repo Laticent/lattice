@@ -13,6 +13,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
@@ -439,10 +440,59 @@ test('probe files never survive a run, including one that throws', (t) => {
 	assert.throws(() =>
 		gate.runProbe(root, path.join(root, 'no-such-biome'), [{ dir: 'src', ext: 'js' }], 'throwcase'),
 	);
-	assert.strictEqual(
-		fs.existsSync(path.join(root, 'src', `${gate.PROBE_PREFIX}throwcase.js`)),
-		false,
-	);
+	const mirrors = fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith('lattice-lint-teeth-throwcase-'));
+	assert.deepStrictEqual(mirrors, [], 'a throwing run left its mirror behind');
+});
+
+// The race this closes: the gate used to write its probes into the real tree for the length of
+// one Biome run (about 245 teeth probes, plus one copy per suppression candidate), so a test
+// walking lib/ beside `npm run build` listed a probe and hit ENOENT reading it
+// (marp-slide-only.test.js). The stub stands in for that walker at the one moment it could lose:
+// every Biome call, when every probe of that call exists. On the old code it records them.
+test('the gate writes nothing into the tree it checks, even while Biome runs', (t) => {
+	const root = makeSandbox(t);
+	const token = 'biome-ignore' + '-all';
+	// A suppression candidate, so the confirm-by-effect step runs as well as the teeth probe.
+	write(root, 'src/a.js', `// ${token} lint: shhh\n${read(root, 'src/a.js')}`);
+	const side = (name) => path.join(root, '..', `${path.basename(root)}-${name}`);
+	const seen = side('seen.txt');
+	const stub = side('walk.sh');
+	t.after(() => {
+		fs.rmSync(seen, { force: true });
+		fs.rmSync(stub, { force: true });
+	});
+	fs.writeFileSync(seen, '');
+	fs.writeFileSync(stub, `#!/bin/sh\nfind '${root}' -name '${gate.PROBE_PREFIX}*' >> '${seen}'\nexec ${BIOME} "$@"\n`);
+	fs.chmodSync(stub, 0o755);
+	const errors = errorsOf2(root, stub).join('\n');
+	assert.match(errors, /coverage SHRANK[\s\S]*src\/a\.js/, 'the suppression was still confirmed, through the mirror');
+	assert.doesNotMatch(errors, /SILENT/, 'the teeth probe still reports, through the mirror');
+	assert.strictEqual(fs.readFileSync(seen, 'utf8'), '', 'probe files appeared in the real tree while Biome ran');
+});
+
+test('a nested config is mirrored, so it cannot hide a directory from the probe', (t) => {
+	const root = makeSandbox(t);
+	write(root, 'src/nested/biome.json', '{ "root": false, "linter": { "enabled": false } }\n');
+	const { silent } = gate.runProbe(root, BIOME, gate.probeTargets(['src/a.js', 'src/nested/c.tsx']), 'nested');
+	assert.deepStrictEqual(silent.map((p) => p.path), [`src/nested/${gate.PROBE_PREFIX}nested.tsx`]);
+});
+
+test('a nested .gitignore is mirrored, so a directory it hides reads as silent', (t) => {
+	const root = makeSandbox(t);
+	write(root, 'tools/.gitignore', '*.mjs\n');
+	const { silent } = gate.runProbe(root, BIOME, gate.probeTargets(['src/a.js', 'tools/d.mjs']), 'nestedignore');
+	assert.deepStrictEqual(silent.map((p) => p.path), [`tools/${gate.PROBE_PREFIX}nestedignore.mjs`]);
+});
+
+test('extends: a relative file comes along; a package the mirror cannot copy fails loudly', (t) => {
+	const root = makeSandbox(t);
+	write(root, 'shared.json', '{ "linter": { "enabled": false } }\n');
+	write(root, 'biome.jsonc', read(root, 'biome.jsonc').replace('{', '{\n  "extends": ["./shared.json"],'));
+	write(root, 'biome.jsonc', read(root, 'biome.jsonc').replace('"linter": { "enabled": true,', '"linter": {'));
+	const { silent } = gate.runProbe(root, BIOME, [{ dir: 'src', ext: 'js' }], 'extends');
+	assert.strictEqual(silent.length, 1, 'the extended config was not mirrored, so the probe checked a different config');
+	write(root, 'biome.jsonc', read(root, 'biome.jsonc').replace('"./shared.json"', '"some-shared-package"'));
+	assert.throws(() => gate.runProbe(root, BIOME, [{ dir: 'src', ext: 'js' }], 'extpkg'), /cannot copy into its mirror/);
 });
 
 test('a corrupt config falls back to Biome defaults — and the gate notices', (t) => {
@@ -536,25 +586,11 @@ test('deleting a tracked file without `git rm` does not false-fail', (t) => {
 	assert.deepStrictEqual(errorsOf(root), []);
 });
 
-test('two concurrent runs do not delete each other\'s probes', (t) => {
-	const root = makeSandbox(t);
-	const targets = gate.probeTargets(['src/a.js', 'tools/d.mjs']);
-	const a = gate.probePaths(targets, 'aaaaaa').map((p) => p.path);
-	const b = gate.probePaths(targets, 'bbbbbb').map((p) => p.path);
-	// Stand in for the other run: its files exist while ours runs, and must survive.
-	for (const rel of b) fs.writeFileSync(path.join(root, rel), gate.PROBE_LANGUAGES.js.source);
-	const { silent } = gate.runProbe(root, BIOME, targets, 'aaaaaa');
-	assert.deepStrictEqual(silent, []);
-	for (const rel of b) assert.ok(fs.existsSync(path.join(root, rel)), `${rel} was swept by another run`);
-	for (const rel of a) assert.ok(!fs.existsSync(path.join(root, rel)));
-	for (const rel of b) fs.rmSync(path.join(root, rel));
-});
-
 test('the probe never touches a file it did not write', (t) => {
 	const root = makeSandbox(t);
 	const victim = path.join(root, 'src', `${gate.PROBE_PREFIX}notmine.js`);
 	fs.writeFileSync(victim, '// a file that merely shares the prefix\n');
-	gate.runProbe(root, BIOME, [{ dir: 'src', ext: 'js' }], 'mine');
+	gate.runProbe(root, BIOME, [{ dir: 'src', ext: 'js' }], 'notmine');
 	assert.ok(fs.existsSync(victim), 'the gate deleted a file it did not create');
 	fs.rmSync(victim);
 });
