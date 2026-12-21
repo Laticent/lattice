@@ -10,7 +10,7 @@ tags:
   - origin:desk-flaky
 line: ios-chat-boot
 state: working
-updated: 2026-12-21T04:11:48Z
+updated: 2026-12-21T04:21:41Z
 budget: 1 agent run (Opus)
 goal: "sw.js: cold reads never wait behind writes"
 waits_on: "owner: macOS runs for the simulator proof"
@@ -22,6 +22,7 @@ unblocks: the flake desk (session_01DPMMjFe7C6zbE4qbR8qAgG)
 - Fix in sw.js (coldWrites / storedHere / forget / cachedOr), unit failing arm in sw-cold-reads.test.ts (3 cases red on main's sw.js), 8/8 green, 20/20 alone and under load.
 - Browser: pwa, offline, chunk-load specs 17/17 on desktop + webkit-phone; full project matrix running.
 - Plan reviewed by a low-effort checker: 8 fixes taken. Proof plan in the PR body; simulator UNVERIFIED.
+- Code review (checker): 4 real findings, all fixed in 19d2ce8f (404 fallback, start-up listing, tests that can fail, changeset wording). 11/11 unit, each protected line mutation-tested; e2e 9-project rerun in progress.
 - PR 4422 (diagnostics, temporary hook) will carry the main arm and close after.
 
 ## Open questions
