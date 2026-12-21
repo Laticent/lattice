@@ -8,9 +8,9 @@ desk: none
 tags: []
 line: banding
 state: working
-updated: 2026-12-21T16:15:08Z
+updated: 2026-12-21T16:16:47Z
 budget: 1 agent run (Opus, checker)
-goal: stop Nimbus glow rings on 1x laptops; iPad and exports unchanged
+goal: no glow rings on 1x laptops
 waits_on: the owner's ring-test answer (strip numbers + screen ×)
 unblocks: none
 ---
