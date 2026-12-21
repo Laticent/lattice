@@ -156,29 +156,93 @@ export async function encodePng(width: number, height: number, readRows: PngRowR
 		const idat = new Uint8Array(pieces.reduce((n, p) => n + p.length, 0));
 		let off = 0;
 		for (const p of pieces) { idat.set(p, off); off += p.length; }
-		const chunk = (type: string, data: Uint8Array) => {
-			const b = new Uint8Array(12 + data.length);
-			const dv = new DataView(b.buffer);
-			dv.setUint32(0, data.length);
-			for (let i = 0; i < 4; i++) b[4 + i] = type.charCodeAt(i);
-			b.set(data, 8);
-			dv.setUint32(8 + data.length, crc32(b, 4, 8 + data.length));
-			return b;
-		};
-		const ihdr = new Uint8Array(13);
-		const dv = new DataView(ihdr.buffer);
-		dv.setUint32(0, W);
-		dv.setUint32(4, H);
-		ihdr[8] = 8;
-		ihdr[9] = opaque ? 2 : 6;
-		const parts = [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', idat), chunk('IEND', new Uint8Array(0))];
-		const png = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
-		let at = 0;
-		for (const p of parts) { png.set(p, at); at += p.length; }
-
-		return png;
+		return pngFile(W, H, opaque ? 2 : 6, [], idat);
 	};
 	return (await attempt(true)) ?? ((await attempt(false)) as Uint8Array);
+}
+
+/** One PNG chunk: length, type, data, CRC. */
+function chunk(type: string, data: Uint8Array): Uint8Array {
+	const b = new Uint8Array(12 + data.length);
+	const dv = new DataView(b.buffer);
+	dv.setUint32(0, data.length);
+	for (let i = 0; i < 4; i++) b[4 + i] = type.charCodeAt(i);
+	b.set(data, 8);
+	dv.setUint32(8 + data.length, crc32(b, 4, 8 + data.length));
+	return b;
+}
+
+/** A whole 8-bit PNG file: signature, IHDR (`colorType` 2 RGB, 3 palette, 6 RGBA), any `extra` chunks, the IDAT, IEND. */
+function pngFile(W: number, H: number, colorType: number, extra: Uint8Array[], idat: Uint8Array): Uint8Array {
+	const ihdr = new Uint8Array(13);
+	const dv = new DataView(ihdr.buffer);
+	dv.setUint32(0, W);
+	dv.setUint32(4, H);
+	ihdr[8] = 8;
+	ihdr[9] = colorType;
+	const parts = [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), ...extra, chunk('IDAT', idat), chunk('IEND', new Uint8Array(0))];
+	const png = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+	let at = 0;
+	for (const p of parts) {
+		png.set(p, at);
+		at += p.length;
+	}
+	return png;
+}
+
+/** Reads rows `y0` to `y0 + rows - 1` of a palette picture: `rows * width` palette indices, one byte a pixel. */
+export type IndexRowReader = (y0: number, rows: number) => Uint8Array;
+
+/**
+ * PNG bytes for an 8-bit PALETTE picture: `palette` is up to 256 RGB triples (`3 * n` bytes), and `readRows` hands back
+ * one palette index a pixel, a band of `PNG_BAND` rows at a time. Every row uses filter 0 (None), which suits a palette
+ * picture, whose neighboring index bytes do not predict each other; deflate finds the repeats. A picture that has few
+ * colors but fine detail (a dithered glow: 86-124 colors, a pattern that repeats every 8 rows) is 20-40x smaller this way
+ * than as RGB. `alpha` (optional, one byte for each of the first palette entries) writes a tRNS chunk: a palette with
+ * transparency, which a dithered fade of one ink over a layer below needs. Throws a TypeError where the platform has no
+ * `CompressionStream`, like `encodePng`.
+ */
+export async function encodeIndexedPng(width: number, height: number, palette: Uint8Array, readRows: IndexRowReader, { alpha }: { alpha?: Uint8Array } = {}): Promise<Uint8Array> {
+	const Deflate = (globalThis as { CompressionStream?: DeflateCtor }).CompressionStream;
+	if (typeof Deflate !== 'function') throw new TypeError('png: this platform has no CompressionStream');
+	if (palette.length === 0 || palette.length % 3 !== 0 || palette.length > 768) throw new RangeError(`png: a palette is 3 to 768 bytes in steps of 3, not ${palette.length}`);
+	const colors = palette.length / 3;
+	if (alpha && (alpha.length === 0 || alpha.length > colors)) throw new RangeError(`png: ${alpha.length} alpha values for a ${colors}-color palette`);
+	const cs = new Deflate('deflate');
+	const writer = cs.writable.getWriter();
+	const pieces: Uint8Array[] = [];
+	const reading = (async () => {
+		const r = cs.readable.getReader();
+		for (;;) {
+			const { done, value } = await r.read();
+			if (done) return;
+			pieces.push(value);
+		}
+	})();
+	for (let y0 = 0; y0 < height; y0 += PNG_BAND) {
+		const rows = Math.min(PNG_BAND, height - y0);
+		const d = readRows(y0, rows);
+		const out = new Uint8Array((width + 1) * rows);
+		for (let r = 0; r < rows; r++) {
+			const row = d.subarray(r * width, (r + 1) * width);
+			for (let x = 0; x < width; x++) if (row[x] >= colors) {
+				writer.abort().catch(() => {});
+				reading.catch(() => {});
+				throw new RangeError(`png: index ${row[x]} at (${x}, ${y0 + r}) is past the ${colors}-color palette`);
+			}
+			out.set(row, r * (width + 1) + 1);
+		}
+		await writer.write(out);
+	}
+	await writer.close();
+	await reading;
+	const idat = new Uint8Array(pieces.reduce((n, p) => n + p.length, 0));
+	let off = 0;
+	for (const p of pieces) {
+		idat.set(p, off);
+		off += p.length;
+	}
+	return pngFile(width, height, 3, alpha ? [chunk('PLTE', palette), chunk('tRNS', alpha)] : [chunk('PLTE', palette)], idat);
 }
 
 /**

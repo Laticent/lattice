@@ -142,27 +142,47 @@ why the PDF's 320 px photo rings. So a smooth glow in a file costs about a megab
 size win at stake. A live painter costs no file bytes; the player would carry its code, estimated at 2-3 KB (not
 measured).
 
-## 8. The fix that keeps the size: an ordered dither in a palette PNG (measured 2026-12-21)
+## 8. A baked glow: what it costs, measured properly (2026-12-21, corrected)
 
-Random dither compresses terribly. An **ordered** (8×8 Bayer) dither does not: it repeats, and the dithered Nimbus glow
-uses only 86 (dark) to 124 (light) distinct colors, so it fits a 256-color palette exactly. The four blooms alone:
+**Correction.** An earlier version of this section said an ordered-dither palette PNG of the glow was 16-27 KB. That
+was wrong: Python's palette conversion collapsed the picture to 5 colors, wiping out the glow, and the converted file was
+never checked. The numbers below come from lib/core/glow-bake.mjs and lastra's own palette writer, decoded and checked.
 
-| Encoding | dark 1920×1080 | dark 2560×1440 | light 2560×1440 |
+The kernel (lib/core/glow-bake.mjs, committed, not yet wired to any surface) bakes the glow as **one ink at a dithered
+opacity**: all four blooms are the accent, so the glow is the accent at ~40 opacities, a transparent palette PNG. The
+vignette is a second picture of the same shape in the heading ink. Transparent, like the CSS layers, so the slide's own
+paint underneath (the canvas, the 1 px spectrum line on top) still shows. An opaque first version covered that line.
+
+| Picture (1920×1080, Nimbus) | Size | Bake time (Node) |
+|---|---|---|
+| Glow, 2×2 ordered dither, palette + transparency | **57 KB** | 80-160 ms |
+| Vignette, same | **19 KB** | 35-120 ms |
+| (8×8 dither instead) | 161 KB glow | — |
+| (random dither, RGB) | 1,320 KB | — |
+
+The picture's bytes are the same in light and dark; only the palette's color changes. At 1:1 the 2×2 dither puts the
+banding within 0.02 levels of a perfect floating-point glow (stepped: 0.135 above it). The look, against today's CSS in
+Chromium (16 px blocks): light mean 0.33 levels apart (max 1.3), dark mean 1.0 (max 2.3), the baked glow slightly darker
+in dark (consistent with the browser premultiplying a transparent picture's colors when it decodes it). 1× and 2× give
+the same numbers.
+
+**Through the real export pipelines (prototype, not committed).** The bake ran in the CLI's export page from the PDF
+writer's bundle:
+
+| Output (6-slide Nimbus deck) | Today | With the bake | Smooth? |
 |---|---|---|---|
-| Ordered dither, RGB PNG | 396 KB | 617 KB | 643 KB |
-| **Ordered dither, palette PNG** | **18 KB** | **27 KB** | **16 KB** |
-| Ordered dither, WebP lossless | 310 KB | 512 KB | 668 KB |
+| PDF | 97 KB, one 14 KB photo of the backdrop on every page | **549 KB**: the writer re-photographs the backdrop at 2560×1440 RGB, 88 KB on every page | partly: 24 px runs at 1080p against 45 today, because re-photographing stretches the 1920 px picture and smears the pattern |
+| PPTX | 257 KB | **653 KB** | no: JPEG |
 
-The smoothing survives a viewer's scaling: flat runs of 1 px as stored, 2 px at 0.75× and at 1.5×. That compares with
-today's 11 KB stepped PDF photo (54 px rings) and ~90 KB per-slide JPEG in PPTX/ODP (24 px rings).
+So baking alone is not enough. Each export path must carry the baked picture **as it is, once per deck**:
+- **PDF writer** (lib/core/pdf-compose): embed a baked backdrop as a palette image with transparency (PDF `/Indexed` with
+  an `/SMask`) shared by every page, instead of photographing it per page. Today's writer already repeats the same 14 KB
+  photo on every page, so sharing it shrinks finish PDFs too.
+- **Calco (PPTX/ODP)**: write the baked picture once as a PNG background shared across slides, not a JPEG of each slide.
+- **The live runtime, Stage and the HTML player**: call `bakeGlows` (the player carries no runtime; its size budget decides).
+- **Studio exports**: run the bake before the in-browser capture.
 
-So one mechanism can serve every surface (HARD RULE #1): bake each distinct backdrop as an ordered-dither palette
-PNG, generated from the deck's own tokens (palette-blind) and stored once per deck. It goes into the live Studio,
-Stage, the HTML player, PDF, PPTX, ODP and PNG alike. To prove before merge, through the real pipelines: the PDF composer
-keeps it lossless and indexed; Calco writes it as a PNG background shared across slides; generating it in the page
-(lib/core/canvas-encode.mjs `encodePng`) is fast enough; the 2× look is unchanged; and the `url()` rule's exfil reason
-does not apply to a `data:` image the engine made. It is an export change, so dark and light renders go to the
-owner before any merge.
+Expected size if each path stores the picture once: ~76 KB per distinct backdrop per deck.
 
 ## 7. Next
 

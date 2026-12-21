@@ -23,6 +23,6 @@ export { cleanAsync, cleanerFor, cleanGif, cleanJpeg, cleanPng, cleanWebp } from
 export { acceptRecode, planRecode, type RecodePlan, type RecodeThresholds } from './decide.js';
 export { isLastraError, LastraError, type LastraErrorCode } from './errors.js';
 export { createJpegEncoder, encodeJpeg, type JpegEncoder, type JpegOptions } from './jpeg.js';
-export { crc32, encodePng, PNG_BAND, type PngRowReader, rgbPngIdat } from './png.js';
+export { crc32, encodeIndexedPng, encodePng, type IndexRowReader, PNG_BAND, type PngRowReader, rgbPngIdat } from './png.js';
 export { displaySize, IMAGE_MIME, type ImageFormat, type ImageInfo, imageFormat, jpegQuality, orientationAgreed, readImage, tiffOrientation } from './read.js';
 export { type LanczosTap, lanczosResize, lanczosWeights, type Pixels, type RowReader } from './resize.js';

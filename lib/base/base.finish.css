@@ -772,6 +772,7 @@ section.finish-atrium :is(.panel-left, .panel-right, .compare-left) {
   --fin-mark-text: "";
   --fin-edge: none;
   --fin-edge-opaque: none;
+  --fin-bake: none;
   --fin-surface-layers: var(--fin-texture), var(--fin-wash);
 }
 
@@ -795,6 +796,7 @@ section.finish-meridian :is(.panel-left, .panel-right, .compare-left) {
   --fin-mark-justify: flex-end;
   --fin-edge: none;
   --fin-edge-opaque: none;
+  --fin-bake: none;
   --fin-surface-layers: var(--fin-texture), var(--fin-wash);
 }
 
@@ -824,6 +826,7 @@ section.finish-strata :is(.panel-left, .panel-right, .compare-left) {
   --fin-mark-text: "";
   --fin-edge: none;
   --fin-edge-opaque: none;
+  --fin-bake: none;
   --fin-surface-layers: var(--fin-texture), var(--fin-wash);
 }
 
@@ -844,6 +847,7 @@ section.finish-halo :is(.panel-left, .panel-right, .compare-left) {
   --fin-edge-opaque: radial-gradient(78% 78% at 50% 50%, rgb(from var(--fin-canvas) r g b / 0) 62%, color-mix(in srgb, var(--text-heading) 5%, var(--fin-canvas)) 100%);
   --fin-edge-position: center;
   --fin-edge-size: cover;
+  --fin-bake: none;
   --fin-surface-layers: var(--fin-texture), var(--fin-wash);
 }
 
@@ -866,6 +870,7 @@ section.finish-ledger :is(.panel-left, .panel-right, .compare-left) {
   --fin-edge-opaque: linear-gradient(225deg, color-mix(in srgb, var(--field-accent) 16%, var(--fin-canvas)) 0%, var(--fin-canvas) 60%);
   --fin-edge-position: top right;
   --fin-edge-size: 9.4cqi 9.4cqi;
+  --fin-bake: none;
   --fin-surface-layers: var(--fin-texture), var(--fin-wash);
 }
 
@@ -894,6 +899,7 @@ section.finish-nimbus :is(.panel-left, .panel-right, .compare-left) {
   --fin-edge-opaque: radial-gradient(78% 78% at 50% 50%, rgb(from var(--fin-canvas) r g b / 0) 62%, color-mix(in srgb, var(--text-heading) 6%, var(--fin-canvas)) 100%);
   --fin-edge-position: center;
   --fin-edge-size: cover;
+  --fin-bake: "w 60 12 18 15 60;w 58 88 24 11 58;w 64 78 90 9 62;w 50 28 88 9 58;e 78 50 50 60 8";
   --fin-surface-layers: var(--fin-texture), var(--fin-wash);
 }
 
@@ -916,6 +922,7 @@ section.finish-loom :is(.panel-left, .panel-right, .compare-left) {
   --fin-mark-text: "";
   --fin-edge: none;
   --fin-edge-opaque: none;
+  --fin-bake: none;
   --fin-surface-layers: var(--fin-texture), var(--fin-wash);
 }
 
@@ -939,6 +946,7 @@ section.finish-savile :is(.panel-left, .panel-right, .compare-left) {
   --fin-mark-justify: flex-end;
   --fin-edge: none;
   --fin-edge-opaque: none;
+  --fin-bake: none;
   --fin-surface-layers: var(--fin-texture), var(--fin-wash);
 }
 
@@ -964,6 +972,7 @@ section.finish-gallery :is(.panel-left, .panel-right, .compare-left) {
   --fin-edge-opaque: none;
   --fin-frame: inset 0 0 0 calc(1.1 * var(--_sec-1cqi, 1cqi)) var(--fin-canvas), inset 0 0 0 calc(1.32 * var(--_sec-1cqi, 1cqi)) color-mix(in srgb, var(--field-accent) 40%, var(--fin-canvas));
   --fin-frame-mark: color-mix(in srgb, var(--field-accent) 40%, var(--fin-canvas));
+  --fin-bake: none;
   --fin-surface-layers: var(--fin-texture), var(--fin-wash);
 }
 
@@ -1337,6 +1346,7 @@ section.backdrop-open.finish[class] :is(.panel-left, .panel-right, .compare-left
  * to (0,3,1) so it beats a Fabricate finish's own (0,2,1) rule, which a deck loads later. */
 section.print.finish[class] {
   --fin-wash: none;
+  --fin-bake: none;
   --fin-texture: none;
   --fin-mark: none;
   --fin-mark-text: "";
@@ -1366,6 +1376,7 @@ section.print.finish[class] {
  * finish-* setters above and over the opaque flip (it follows them). */
 section.no-finish {
   --fin-wash: none;
+  --fin-bake: none;
   --fin-texture: none;
   --fin-mark: none;
   --fin-mark-text: "";
