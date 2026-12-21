@@ -2,13 +2,13 @@
 title: 🧪 deck menu delete on touch, no shift
 owner: John Luke Picard · session_01DPMMjJKBk4a5rhwbdBM7Md
 branch: fix/deck-menu-delete
-pr: none yet
+pr: 4453
 role: worker
 desk: none
 tags: []
 line: deck-menu-delete
 state: working
-updated: 2026-12-21T18:07:02Z
+updated: 2026-12-21T18:10:29Z
 budget: 0 agent runs (Opus)
 goal: delete a deck on touch; no menu shift
 waits_on: none
