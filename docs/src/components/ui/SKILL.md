@@ -100,8 +100,10 @@ control layer, which mixes these roles. Charts that use the `chart-*` colors als
 | Switching views the caller renders | `pill-tabs` | `tabs` |
 | Tabs that each own a panel | `tabs` | `pill-tabs` |
 | Several actions behind one button | `dropdown-menu` | `select` |
+| The app's ☰ menu | `app-menu` (one definition: a dropdown from 768px up, a bottom drawer on a phone; rows drill in) | two menus, side submenus |
 | A short task that needs an answer | `dialog` (`alert` to confirm a destructive step) | a toast |
 | A longer task beside the page | `sheet` | `dialog` |
+| An app's settings | `settings-window` (sections beside the open one; a pushed section with Back on a phone) | `tabs`, one long page |
 | A modal of live previews that must survive close and reopen | `persistent-surface` (with `keep-mounted`'s helpers) | `dialog` kept open with CSS |
 | Content beside a control | `popover` | `dialog` |
 | A hint on an icon-only control | `tooltip` (`Tip`), plus `aria-label` on the button | `help-tip` |
@@ -130,6 +132,8 @@ control layer, which mixes these roles. Charts that use the `chart-*` colors als
 - **A settings row** is `<Stack direction="row" justify="between" gap="4">`: the `label` on the left
   (with any helper line under it, `text-sm text-muted-foreground`, tied to the control by
   `aria-describedby`), the control on the right.
+- **A sheet's footer at the bottom.** Give the body `flex-1 min-h-0` (a `ScrollArea` for a long body) and put
+  `SheetFooter` after it; nothing needs a margin to push it down.
 - **Space with `gap`, never margins.** Use `stack` for a column or a row (`direction="row"` centers the
   children across; `align="baseline"` lines up text of different sizes), `grid` for equal columns, and
   `container` once around a page's content. Use `gap="2"` inside a group and `gap="4"` to `gap="6"`

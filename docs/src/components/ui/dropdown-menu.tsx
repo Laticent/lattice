@@ -179,10 +179,13 @@ function DropdownMenuSeparator({
   className,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Separator>) {
+  // NO MARGIN (owner, 2026-12-12: "we banned margins"). The separator is a 9px box (`box-content`, so a host with or
+  // without Preflight gets the same box) whose ::before draws the 1px line 4px down and out to the menu's edges by its
+  // padding token: the exact line the old negative side margin and 4px vertical margins drew.
   return (
     <DropdownMenuPrimitive.Separator
       data-slot="dropdown-menu-separator"
-      className={cn("-mx-1 my-1 h-px bg-border", className)}
+      className={cn("relative box-content h-px py-1 before:absolute before:inset-x-[calc(-1*var(--ctl-menu-pad))] before:top-1 before:h-px before:bg-border", className)}
       {...props}
     />
   )
@@ -196,7 +199,8 @@ function DropdownMenuShortcut({
     <span
       data-slot="dropdown-menu-shortcut"
       className={cn(
-        "ml-auto text-xs tracking-widest text-muted-foreground",
+        // It grows into the row's free space and sets its text at the end, so it sits at the right edge with no margin.
+        "grow text-right text-xs tracking-widest text-muted-foreground",
         className
       )}
       {...props}
@@ -229,7 +233,9 @@ function DropdownMenuSubTrigger({
       {...props}
     >
       {children}
-      <ChevronRightIcon className="ml-auto size-(--ctl-icon)" />
+      {/* The free space, so the chevron sits at the row's end with no margin. */}
+      <span aria-hidden="true" className="grow" />
+      <ChevronRightIcon className="size-(--ctl-icon)" />
     </DropdownMenuPrimitive.SubTrigger>
   )
 }

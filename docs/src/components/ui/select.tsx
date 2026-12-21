@@ -181,7 +181,8 @@ function SelectSeparator({
   return (
     <SelectPrimitive.Separator
       data-slot="select-separator"
-      className={cn("pointer-events-none -mx-1 my-1 h-px bg-border", className)}
+      // No margin: the same 9px box and full-width line as dropdown-menu's separator (its viewport's p-1 is the menu pad).
+      className={cn("pointer-events-none relative box-content h-px py-1 before:absolute before:inset-x-[calc(-1*var(--ctl-menu-pad))] before:top-1 before:h-px before:bg-border", className)}
       {...props}
     />
   )

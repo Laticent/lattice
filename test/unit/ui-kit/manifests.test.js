@@ -17,11 +17,11 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const UI = path.join(ROOT, 'docs/src/components/ui');
 
-/** The kit: 36 components and 10 helpers. Adding a file here means writing its manifest. */
+/** The kit: 38 components and 10 helpers. Adding a file here means writing its manifest. */
 const KIT = [
-	'badge', 'breadcrumb', 'button', 'card', 'checkbox', 'collapsible', 'command', 'container', 'dialog', 'dropdown-menu',
+	'app-menu', 'badge', 'breadcrumb', 'button', 'card', 'checkbox', 'collapsible', 'command', 'container', 'dialog', 'dropdown-menu',
 	'fire-once-button', 'grid', 'help-tip', 'input', 'kbd', 'label', 'persistent-surface', 'pill-tabs', 'popover', 'radio-group', 'resizable',
-	'scroll-area', 'select', 'separator', 'sheet', 'slider', 'sonner', 'stack', 'switch', 'table', 'tabs',
+	'scroll-area', 'select', 'separator', 'settings-window', 'sheet', 'slider', 'sonner', 'stack', 'switch', 'table', 'tabs',
 	'textarea', 'title-runs', 'toggle-group', 'toolbar', 'tooltip',
 	// helpers
 	'focus-return', 'keep-mounted', 'keyboard-inset', 'swipe-dismiss', 'swipe-dismiss-hook', 'tap-away', 'toast-reach', 'use-isomorphic-layout-effect', 'use-phone', 'use-shortcut',
@@ -97,15 +97,11 @@ describe('ui kit: each manifest', () => {
 /**
  * Margin utilities the kit still uses. Spacing is `gap` and padding, never a margin (owner, 2026-12-12: "we banned
  * margins"; components/studio/settings-no-margin.test.ts): a margin collapses or vanishes under a reset the host
- * page owns. These are the uses the kit inherited (shadcn's menu separators, flex `*-auto` pushes, two nudges); the
- * ui-kit plan's S4 replaces them. Exact: a new margin fails, and so does an entry the code no longer has.
+ * page owns. ui-kit slice 4 replaced the last ones it inherited (shadcn's menu separators, flex `*-auto` pushes, the
+ * sheet footer's push). Kept as an exact, empty list: a new margin fails.
  * `m-0` is allowed anywhere: it removes a margin.
  */
-const KIT_MARGINS = {
-	'dropdown-menu': ['-mx-1', 'ml-auto', 'my-1'],
-	select: ['-mx-1', 'my-1'],
-	sheet: ['mt-auto'],
-};
+const KIT_MARGINS = {};
 const MARGIN_CLASS = /(?<=^|[\s"'`:!])-?(?:m[trblxyse]?|space-[xy])-(?!0(?![\w./[]))[\w./[\]()%-]+/g;
 
 describe('ui kit: no margins', () => {
@@ -115,7 +111,7 @@ describe('ui kit: no margins', () => {
 			const uses = [...new Set(sourceOf(name).match(MARGIN_CLASS) ?? [])].sort();
 			if (uses.length) found[name] = uses;
 		}
-		assert.deepEqual(found, KIT_MARGINS, 'a kit file gained or dropped a margin class: space with gap or padding, or (S4 only) update KIT_MARGINS');
+		assert.deepEqual(found, KIT_MARGINS, 'a kit file gained a margin class: space with gap or padding');
 	});
 });
 

@@ -373,7 +373,9 @@ function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sheet-footer"
-      className={cn("mt-auto flex flex-col gap-2 p-4", className)}
+      // No margin to push it down: give the body `flex-1 min-h-0` (a ScrollArea for a long body) and the footer sits at
+      // the sheet's bottom (SKILL.md, Compose it).
+      className={cn("flex flex-col gap-2 p-4", className)}
       {...props}
     />
   )
