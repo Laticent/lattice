@@ -333,6 +333,26 @@ not just on a developer's local machine. (Boundary: Playwright drives browsers â
 and the Tauri wrapper's webview content â€” but not native desktop chrome, unlike a
 general desktop RPA tool. For our web surfaces that boundary doesn't bite.)
 
+**Amended 2026-12-21: CI keeps a trace only for a failed test, and no video.**
+The owner picked 15A (command center, event
+`4616fe8e-4a1c-836e-9677-98595fe3bf40`): "Video off at night, trace kept only for
+failed tests." Recording every test was about a third of a run's time, and the
+nightly's legs had reached 42 of their 45 minutes. This reverses the video half of
+the call above, for CI only. What each run records now, set by `E2E_RECORD` in
+`docs/playwright.config.ts`:
+
+| Where | `E2E_RECORD` | Trace | Video | Screenshot |
+|---|---|---|---|---|
+| A local run (sandbox or laptop) | unset (`on`) | every test | every test | on failure |
+| The Studio nightly, every job | `on-failure` | failed tests only | none | on failure |
+| The per-PR smoke jobs | `off` | none | none | on failure |
+
+A failed nightly test still uploads its trace (filmstrip, DOM snapshots, network,
+console), which replays the failure step by step. **For the full recording of one
+failing test, video included, re-run it locally, where recording is on by
+default:** `npx playwright test <spec> --project=<project> --grep '<test title>'`,
+then open `test-results/` (`npx playwright show-trace <trace.zip>`).
+
 ## Out of scope (explicit)
 
 - **Slide/PDF visual regression** stays on `golden-diff`/screenshot. Playwright
