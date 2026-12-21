@@ -133,13 +133,13 @@ install, no settings changed.
 
 ## 7. The homepage today
 
-**Measured** (local build of `fd4def69`, same as live):
+**Measured** (local build of `fd4def69`; on 2026-12-21 `curl -s https://lattice.style/ | wc -c` also returned 76,941 B):
 
 | | Value | Limit |
 |---|---|---|
 | Home HTML | 76,941 B | soft 72,679 B · ceiling 79,947 B: **3,006 B of room under the ceiling**, already 4,262 B over soft |
 | Home startup JavaScript (gzip) | 152.4 KB | soft 144.9 KB · ceiling 159.4 KB |
-| Page height | 4,205 px at 1440 · 5,074 px at 390 | the 2026-12-04 plan capped the phone page at 9,300 px |
+| Page height | 4,205 px at 1440 · 5,074 px at 390 | the 2026-12-04 plan required the phone page be no taller than 9,300 px |
 | Sections | hero, three scenes, close, footer | five scenes, approved 2026-12-04 |
 
 Re-derive: `npm run build && (cd docs && npm run build)`; the HTML and startup-JavaScript rows are the
@@ -222,8 +222,8 @@ note is not user-visible. Item 1 will need one when it is built.
   PowerPoint and PDF. The assistant helps only when you ask." Three sentences, each one breath aloud. Optional Drive sync and live sessions are features the visitor turns on, and the
   footer link keeps the full answer.
 - **Evidence:** §6, row 4. **Risk:** the line is the page's only fine print, and five claims fit;
-  a sixth would crowd the line. Confirm with the `fact-checker` before it ships, as the plan's
-  rule 9 requires. **Size:** XS, about 40 bytes of HTML. **Conflicts:** none; it goes under the H1 on
+  a sixth would crowd the line. Confirm with the `fact-checker` before it ships, as the approved plan
+  requires of every claim on the page (`2026-12-04-home-story-plan.md` §13, check 3). **Size:** XS, about 40 bytes of HTML. **Conflicts:** none; it goes under the H1 on
   wide screens and after the drawing on a phone, so the phone's first-screen word count does not change.
 
 ### 4. One honest line about a limit, in the close
