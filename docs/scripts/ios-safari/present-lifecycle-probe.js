@@ -11,7 +11,6 @@
  * text, not a module.
  *
  *   latticeLifecycleReady()        the Studio has hydrated; the deck's slide count and whether the rail shows
- *   latticeLifecycleRailAt(i)      the middle of rail thumbnail i (0-based), scrolled into view
  *   latticeLifecycleState()        { open, at, total }: is Present up, and its counter
  *   latticeLifecycleWaitOpen(ms)   wait for Present with a counter; returns the state either way
  *   latticeLifecycleWaitAt(n, ms)  wait for the counter to read n; returns the state either way
@@ -20,29 +19,18 @@
  *   latticeLifecycleChecks(r, o)   the verdict over the driver's record (Node runs it too: it touches no DOM)
  */
 
+/** The keepalive probe's helpers (run.mjs sends present-keepalive-probe.js first), plus a null-on-timeout wait,
+ *  Present's open state and the slide rail. */
 function latticeLifecycleHelpers() {
-	const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-	const until = async (fn, ms) => {
-		const t0 = Date.now();
-		for (;;) {
-			const v = fn();
-			if (v) return v;
-			if (Date.now() - t0 > ms) return null;
-			await sleep(50);
-		}
-	};
+	const k = latticeKeepaliveHelpers();
+	const until = (fn, ms) => k.until(fn, ms, '').catch(() => null);
 	const visible = (el) => !!el && !el.closest('[inert]') && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
-	const dialog = () => document.querySelector('[role="dialog"][aria-label="Present"]');
-	const counter = () => {
-		const m = /(\d+) \/ (\d+)/.exec(dialog()?.textContent || '');
-		return m ? [Number(m[1]), Number(m[2])] : null;
-	};
 	const state = () => {
-		const c = counter();
-		return { open: !!dialog() && visible(dialog()), at: c ? c[0] : null, total: c ? c[1] : null };
+		const c = k.counter();
+		return { open: visible(k.dialog()), at: c ? c[0] : null, total: c ? c[1] : null };
 	};
 	const rail = () => [...document.querySelectorAll('nav[aria-label="Slide navigator"] button[data-unit]')].filter(visible);
-	return { sleep, until, visible, dialog, counter, state, rail };
+	return { sleep: k.sleep, until, counter: k.counter, state, rail };
 }
 
 async function latticeLifecycleReady() {
@@ -54,14 +42,6 @@ async function latticeLifecycleReady() {
 	// The rail fills from the deck's render; on a phone it is not shown at all, so wait only where it will come.
 	const rail = innerWidth >= 700 ? await h.until(() => (h.rail().length >= 5 ? h.rail() : null), 60000) : null;
 	return { ua: navigator.userAgent, width: innerWidth, rail: rail ? rail.length : h.rail().length };
-}
-
-function latticeLifecycleRailAt(i) {
-	const b = latticeLifecycleHelpers().rail()[i];
-	if (!b) throw new Error(`no rail thumbnail ${i + 1}`);
-	b.scrollIntoView({ block: 'center' });
-	const r = b.getBoundingClientRect();
-	return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
 }
 
 function latticeLifecycleState() {
@@ -111,4 +91,4 @@ function latticeLifecycleChecks(r, o = {}) {
 	return steps;
 }
 
-Object.assign(globalThis, { latticeLifecycleHelpers, latticeLifecycleReady, latticeLifecycleRailAt, latticeLifecycleState, latticeLifecycleWaitOpen, latticeLifecycleWaitAt, latticeLifecycleWaitClosed, latticeLifecycleSwipeAt, latticeLifecycleChecks });
+Object.assign(globalThis, { latticeLifecycleHelpers, latticeLifecycleReady, latticeLifecycleState, latticeLifecycleWaitOpen, latticeLifecycleWaitAt, latticeLifecycleWaitClosed, latticeLifecycleSwipeAt, latticeLifecycleChecks });
