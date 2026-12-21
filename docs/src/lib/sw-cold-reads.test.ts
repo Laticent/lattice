@@ -1,0 +1,182 @@
+// @vitest-environment node
+// A cold visit must not make the page's reads wait behind the worker's own writes (docs/public/sw.js).
+//
+// WebKit runs Cache Storage operations one after another. On a first visit every cache-first request misses and
+// queues a put; when the next request first asked the cache (`caches.match`), that read waited behind every earlier
+// put, and a chain of module imports paid the whole queue at each level. In the iOS Simulator the Studio's island
+// then never loaded within 150 s (platform suite ios-safari-chat-storage-iphone, job 156511078975), the family of
+// #4296's reload stall.
+//
+// The fake below runs every cache operation through ONE queue, each starting only after the one before it settled,
+// and holds each put until the test releases it. The assertions are about ORDER (which call started while which was
+// still held), never about time.
+
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+const SW_SRC = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'public', 'sw.js'), 'utf8');
+const ORIGIN = 'https://lattice.test';
+
+type Req = string | { url: string };
+const urlOf = (r: Req) => (typeof r === 'string' ? r : r.url);
+
+/** Cache Storage as WebKit orders it: one operation at a time, in the order they were asked for. */
+function serialCaches() {
+	let tail: Promise<unknown> = Promise.resolve();
+	const log: string[] = [];
+	const gates: Array<() => void> = [];
+	const stores = new Map<string, Map<string, unknown>>();
+	const run = <T>(name: string, op: () => Promise<T> | T): Promise<T> => {
+		const next = tail.then(() => {
+			log.push(`start ${name}`);
+			return op();
+		});
+		tail = next.catch(() => {});
+		return next;
+	};
+	const storeOf = (cache: string) => {
+		if (!stores.has(cache)) stores.set(cache, new Map());
+		return stores.get(cache)!;
+	};
+	const cacheApi = (cache: string) => ({
+		put: (req: Req, res: unknown) =>
+			run(`put ${urlOf(req)}`, () => new Promise<void>((resolve) => gates.push(() => {
+				storeOf(cache).set(urlOf(req), res);
+				log.push(`stored ${urlOf(req)}`);
+				resolve();
+			}))),
+		match: (req: Req) => run(`match ${urlOf(req)}`, () => storeOf(cache).get(urlOf(req))),
+		keys: () => run('keys', () => [...storeOf(cache).keys()].map((url) => ({ url }))),
+		delete: (req: Req) => run(`delete ${urlOf(req)}`, () => storeOf(cache).delete(urlOf(req))),
+		add: (req: Req) => run(`add ${urlOf(req)}`, () => void storeOf(cache).set(urlOf(req), {})),
+	});
+	const caches = {
+		open: async (name: string) => cacheApi(name),
+		keys: () => run('caches.keys', () => [...stores.keys()]),
+		delete: (name: string) => run('caches.delete', () => stores.delete(name)),
+		match: (req: Req) =>
+			run(`match ${urlOf(req)}`, () => {
+				for (const s of stores.values()) if (s.has(urlOf(req))) return s.get(urlOf(req));
+				return undefined;
+			}),
+	};
+	/** Let every queued operation and promise callback run that can run without a held put. */
+	const drain = async () => {
+		for (let i = 0; i < 50; i++) await Promise.resolve();
+	};
+	const releaseOne = async () => {
+		gates.shift()?.();
+		await drain();
+	};
+	return { caches, log, gates, drain, releaseOne, storeOf };
+}
+
+function loadSw(opts: { online?: boolean } = {}) {
+	const sc = serialCaches();
+	const handlers: Record<string, (e: unknown) => void> = {};
+	const fetched: string[] = [];
+	const selfMock = {
+		location: { origin: ORIGIN },
+		addEventListener: (type: string, fn: (e: unknown) => void) => {
+			handlers[type] = fn;
+		},
+		skipWaiting: () => {},
+		clients: { claim: () => {} },
+	};
+	const fetchMock = (req: Req) => {
+		const url = urlOf(req);
+		fetched.push(url);
+		sc.log.push(`fetch ${url}`);
+		if (opts.online === false) return Promise.reject(new TypeError('offline'));
+		const res = { ok: true, clone: () => res, _url: url, from: 'network' };
+		return Promise.resolve(res);
+	};
+	// eslint-disable-next-line no-new-func
+	new Function('self', 'caches', 'fetch', SW_SRC)(selfMock, sc.caches, fetchMock);
+	/** One fetch event for a same-origin path; resolves with what respondWith settled to (or the rejection). */
+	const request = (path: string) => {
+		const req = { url: ORIGIN + path, method: 'GET', mode: 'cors', cache: 'default', headers: { has: () => false } };
+		let responded: Promise<unknown> = Promise.resolve(undefined);
+		handlers.fetch({ request: req, respondWith: (p: Promise<unknown>) => (responded = Promise.resolve(p)), waitUntil: () => {} });
+		return responded;
+	};
+	return { ...sc, request, fetched };
+}
+
+describe('sw.js — a cold visit never queues a read behind its own writes', () => {
+	it("a cache-first miss fetches while the previous miss's put is still in the cache queue", async () => {
+		const sw = loadSw();
+		const a = sw.request('/_astro/a.js');
+		await sw.drain();
+		expect(await a).toMatchObject({ _url: `${ORIGIN}/_astro/a.js`, from: 'network' });
+		// a.js's put is queued and held: WebKit has not finished writing it.
+		expect(sw.gates.length).toBe(1);
+		const b = sw.request('/_astro/b.js'); // the module a.js imports
+		await sw.drain();
+		// The import's fetch has started although a.js's write has not finished.
+		expect(sw.fetched).toContain(`${ORIGIN}/_astro/b.js`);
+		expect(sw.log.indexOf(`fetch ${ORIGIN}/_astro/b.js`)).toBeLessThan(sw.log.indexOf(`stored ${ORIGIN}/_astro/a.js`) === -1 ? Number.POSITIVE_INFINITY : sw.log.indexOf(`stored ${ORIGIN}/_astro/a.js`));
+		expect(await b).toMatchObject({ _url: `${ORIGIN}/_astro/b.js`, from: 'network' });
+	});
+
+	it('a chain of ten imports reaches the network ten times before any write lands', async () => {
+		const sw = loadSw();
+		for (let i = 0; i < 10; i++) {
+			const r = sw.request(`/playground/v/aaaaaaaa1111/esm/m${i}.js`);
+			// Answered with every earlier write still held, or blocked behind them: never a wait on the clock.
+			expect(await Promise.race([r, sw.drain().then(() => 'blocked behind a write')])).toMatchObject({ from: 'network' });
+		}
+		expect(sw.fetched).toHaveLength(10);
+		expect(sw.log.some((l) => l.startsWith('stored '))).toBe(false);
+	});
+
+	it('a stale-while-revalidate miss answers from the network while writes are queued', async () => {
+		const sw = loadSw();
+		void sw.request('/_astro/a.js');
+		await sw.drain();
+		const icon = sw.request('/icons/icon-192.png');
+		await sw.drain();
+		expect(await Promise.race([icon, Promise.resolve('still waiting')])).toMatchObject({ _url: `${ORIGIN}/icons/icon-192.png` });
+	});
+
+	it('once the writes have landed, a hit is served from the cache with no network call', async () => {
+		const sw = loadSw();
+		void sw.request('/_astro/a.js');
+		await sw.drain();
+		while (sw.gates.length) await sw.releaseOne();
+		const before = sw.fetched.length;
+		const again = sw.request('/_astro/a.js');
+		await sw.drain();
+		expect(await again).toMatchObject({ _url: `${ORIGIN}/_astro/a.js`, from: 'network' }); // the stored copy (the fake stores the response object)
+		expect(sw.fetched.length).toBe(before);
+	});
+
+	it('while other writes are queued, a URL this worker already stored is read from the cache, not the network', async () => {
+		const sw = loadSw();
+		void sw.request('/_astro/a.js');
+		await sw.drain();
+		await sw.releaseOne(); // a.js is stored
+		void sw.request('/_astro/b.js'); // b.js's write is queued and held
+		await sw.drain();
+		const before = sw.fetched.length;
+		const again = sw.request('/_astro/a.js');
+		await sw.drain();
+		while (sw.gates.length) await sw.releaseOne();
+		await again;
+		expect(sw.fetched.length).toBe(before);
+	});
+
+	it('offline during a cold burst, a request falls back to the copy already stored', async () => {
+		const sw = loadSw({ online: false });
+		sw.storeOf('lattice-v1-assets').set(`${ORIGIN}/_astro/kept.js`, { ok: true, _url: `${ORIGIN}/_astro/kept.js`, from: 'cache' });
+		// A write still queued (an earlier put that the fake holds), as in a burst cut off by the network.
+		void sw.caches.open('lattice-v1-assets').then((c) => c.put(`${ORIGIN}/_astro/other.js`, {}));
+		await sw.drain();
+		const kept = sw.request('/_astro/kept.js');
+		await sw.drain();
+		while (sw.gates.length) await sw.releaseOne();
+		expect(await kept).toMatchObject({ from: 'cache' });
+	});
+});

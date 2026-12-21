@@ -153,6 +153,7 @@ async function put(cacheName, request, response) {
 	try {
 		const cache = await caches.open(cacheName);
 		await cache.put(request, response);
+		storedHere.add(url);
 	} catch (e) {
 		// Nothing was stored (a quota error, say), so nothing will sweep it: drop its number here.
 		if (putOrder.get(url) === seq) putOrder.delete(url);
@@ -265,7 +266,7 @@ async function sweepEntries(cacheName, fresh) {
 		const kept = [];
 		for (const key of keys) {
 			const stale = key.url === url ? null : new URL(key.url).pathname.match(VERSIONED);
-			if (stale && older(key, seq) && (stale[1] === cur[1] || (isEngineChunk(stale[1]) && cur[1].startsWith('esm/') && !sameHashDir(key.url, url)))) await cache.delete(key);
+			if (stale && older(key, seq) && (stale[1] === cur[1] || (isEngineChunk(stale[1]) && cur[1].startsWith('esm/') && !sameHashDir(key.url, url)))) await forget(cache, key);
 			else kept.push(key);
 		}
 		keys = kept;
@@ -278,7 +279,7 @@ async function sweepEntries(cacheName, fresh) {
 		// so a plain FIFO trim would evict it exactly for the heavy users most
 		// likely to hit an unvisited page offline.
 		if (new URL(key.url).pathname === OFFLINE_URL) continue;
-		await cache.delete(key);
+		await forget(cache, key);
 		excess--;
 	}
 }
@@ -337,15 +338,55 @@ function staleWhileRevalidate(event, cacheName) {
 	);
 	// Double miss (nothing cached AND network down) rejects respondWith — a
 	// deliberate network error, the same outcome as having no worker at all.
+	// A cold visit's writes are queued (`coldWrites`): a read would wait behind them, so answer from the network.
+	if (!readsCache(event.request)) return refresh.catch((e) => cachedOr(event.request, e));
 	return caches.match(event.request).then((cached) => cached || refresh);
+}
+
+// NO READ WAITS BEHIND A COLD VISIT'S WRITES. WebKit runs Cache Storage operations one after another, so a
+// `caches.match` asked while puts are queued starts only after they finish. On a first visit every cache-first
+// request misses and queues a put; when each next request asked the cache first, a chain of module imports paid the
+// whole queue at every level, and in the iOS Simulator the Studio's island did not load within 150 s (the
+// ios-safari-chat-storage-iphone suite, 2026-12-21; #4296 is the same queue seen from a reload). While any put a
+// cache-first MISS started is still under way (`coldWrites`), the cache is cold and a read could only wait, so
+// cache-first and stale-while-revalidate go straight to the network and fall back to the cache only when it fails.
+// Only a miss's put counts: a warm load revalidates its SWR assets on every visit, and counting those would send
+// cached immutable chunks back to the network (the reload storm cache-first exists to stop). Ordered by
+// src/lib/sw-cold-reads.test.ts, against a fake that serializes as WebKit does.
+// A URL this worker stored itself is a hit worth reading even then: only a request for something it never stored skips
+// the cache (a module chain on a first visit asks only for new URLs). Evictions leave the set; one the browser made under
+// storage pressure is a plain miss, which falls through to the network.
+let coldWrites = 0;
+const storedHere = new Set();
+const readsCache = (request) => !coldWrites || storedHere.has(request.url);
+async function forget(cache, key) {
+	storedHere.delete(key.url);
+	await cache.delete(key);
+}
+function coldPut(cacheName, request, response) {
+	coldWrites++;
+	return put(cacheName, request, response).finally(() => coldWrites--);
+}
+/** The cached copy when the network fails (offline), else the network's own failure. */
+async function cachedOr(request, failure) {
+	const cached = await caches.match(request);
+	if (cached) return cached;
+	throw failure;
 }
 
 /** Cache-first: for immutable bytes (gstatic .woff2 files never change in place). */
 async function cacheFirst(event, cacheName) {
-	const cached = await caches.match(event.request);
-	if (cached) return cached;
-	const response = await fetch(event.request);
-	event.waitUntil(put(cacheName, event.request, response.clone()));
+	if (readsCache(event.request)) {
+		const cached = await caches.match(event.request);
+		if (cached) return cached;
+	}
+	let response;
+	try {
+		response = await fetch(event.request);
+	} catch (e) {
+		return cachedOr(event.request, e);
+	}
+	event.waitUntil(coldPut(cacheName, event.request, response.clone()));
 	return response;
 }
 

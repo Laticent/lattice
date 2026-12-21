@@ -532,6 +532,29 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Removable when:** never: the sweep is how the worker should batch its housekeeping.
 - **Commits:** ba6f001 (fix), c21285f (failure paths).
 
+## A first visit's Studio looks ready on iOS but never hydrates (module fetches queued behind the worker's writes)
+
+- **Symptom:** in a fresh Safari profile, open `/`, then `/studio/` at once (the iOS probes' `studioPage`). The
+  pre-paint shell shows the toolbar, the rail and a blurred slide, but the island never hydrates:
+  `astro-island[ssr]` is still there after 150 s, with no `lattice-studio-tab-deck`, no marks and no preview frame.
+  The chat-storage probe then reports "no lattice-studio-active after 150 s". Seen in about half the CI runs of
+  `ios-safari-chat-storage-iphone` (2026-12-20 and 21); never on the warm harness, never in Linux WebKit.
+- **Cause (from the source and a serializing model, 2026-12-21; the simulator's confirmation is pending on the fix's
+  PR):** `/` registers `sw.js` on `load`; its activate claims `/studio/` while that page is still loading. From
+  then on each `/_astro/` and `/playground/v/` module goes through `cacheFirst`, which asked `caches.match` before
+  fetching and queued a put after. WebKit runs Cache Storage operations one after another, so each read waited behind
+  every earlier put, and a chain of imports paid that queue at every level. #4296 cut the sweeps; the per-put
+  writes still sat in front of every cold read.
+- **Mitigation:** while a put a cache-first miss started is under way (`coldWrites` in `docs/public/sw.js`), a request
+  for a URL this worker has not stored goes straight to the network, and to the cache only when the network fails.
+  A URL it stored is still read from the cache, so the zero-hit reload holds (`e2e/pwa.spec.ts`). The order is held by
+  `docs/src/lib/sw-cold-reads.test.ts`, against a fake Cache Storage that serializes as WebKit does.
+- **Triggered by:** any first visit that loads a page while the worker is still caching the one before it.
+- **Diagnosing it:** the chat-storage probe's first step prints the page's boot state on a red: `unhydrated`, the
+  worker's control, the navigation's timing, whether the island's module loaded, and the slowest `/_astro/` fetches.
+  A screenshot of the pre-paint shell looks like a booted Studio; check `unhydrated` before reading anything else.
+- **Removable when:** WebKit runs Cache Storage reads beside writes.
+
 ## A Studio page opened after another hid never finishes opening its vault on iOS (an unfinished IndexedDB write)
 
 - **Symptom:** on iPhone only, the next Studio page stalls in the vault open. The iOS present-memory probe's 4K
