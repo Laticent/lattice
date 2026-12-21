@@ -109,6 +109,25 @@ function chatProbeBootState() {
 		keys: read(() => Object.keys(localStorage).sort()),
 		marks: performance.getEntriesByType('mark').map((m) => `${m.name}@${Math.round(m.startTime)}`).slice(-30),
 		frames: document.querySelectorAll('iframe').length,
+		now: Math.round(performance.now()),
+		nav: read(() => {
+			const n = performance.getEntriesByType('navigation')[0];
+			return n && { responseEnd: Math.round(n.responseEnd), dcl: Math.round(n.domContentLoadedEventEnd), load: Math.round(n.loadEventEnd), worker: Math.round(n.workerStart) };
+		}),
+		sw: read(() => ({ controlled: !!navigator.serviceWorker?.controller, state: navigator.serviceWorker?.controller?.state ?? null })),
+		island: read(() => {
+			const el = document.querySelector('astro-island');
+			const url = el?.getAttribute('component-url') || '';
+			const done = performance.getEntriesByType('resource').find((r) => url && r.name.endsWith(url));
+			return { url: url.split('/').pop(), loaded: done ? Math.round(done.responseEnd) : null };
+		}),
+		astro: read(() => {
+			const all = performance.getEntriesByType('resource');
+			const a = all.filter((r) => r.name.includes('/_astro/'));
+			const last = a.reduce((m, r) => Math.max(m, r.responseEnd), 0);
+			const slow = [...a].sort((x, y) => y.duration - x.duration).slice(0, 5).map((r) => `${r.name.split('/').pop()}:${Math.round(r.startTime)}+${Math.round(r.duration)}`);
+			return { entries: all.length, astro: a.length, lastEnd: Math.round(last), slow };
+		}),
 		boot: read(() => globalThis.__latticeBootProbe?.() ?? null),
 	});
 }
