@@ -10,7 +10,7 @@ tags:
   - origin:desk-flaky
 line: ios-chat-boot
 state: working
-updated: 2026-12-21T04:09:20Z
+updated: 2026-12-21T04:11:48Z
 budget: 1 agent run (Opus)
 goal: "sw.js: cold reads never wait behind writes"
 waits_on: "owner: macOS runs for the simulator proof"
@@ -30,7 +30,7 @@ unblocks: the flake desk (session_01DPMMjFe7C6zbE4qbR8qAgG)
 ## Next steps, in order
 1. **P1 · the macOS proof once the owner answers**
    - why: the simulator claim is UNVERIFIED until then
-   - where: platform-suites dispatches, suite ios-safari-chat-storage-iphone
+   - where: platform-suites dispatches
    - done when: main arm has a red; fix arm 9 green
    - evidence: run URLs on the card
    - verify: read each job's probe lines
