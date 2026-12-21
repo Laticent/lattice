@@ -9106,10 +9106,14 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						{/* shrink-0: the title beside this is the flexible one (it truncates). Without
 						    it a long deck name squeezes the meta until `7 slides` wraps to two lines
 						    and the row grows — visible the moment a deck is named by a long heading. */}
-						<span className="ml-auto flex shrink-0 items-center gap-1.5">
-							<span className="font-mono text-[11px] text-muted-foreground group-hover:hidden">{d.id === deck.id ? slideCountLabel(deckPageCount(deckIndex)) : <DeckSwitcherMeta id={d.id} />}</span>
+						{/* The slide count and the trash share ONE grid cell (justify-items-end), and hover or the keyboard's highlight
+						    swaps their `visibility`, never `display`: the cell keeps the size of the larger of the two, so the row
+						    neither widens nor grows when the trash appears. Swapping `display` resized the row and moved the menu
+						    under the pointer (owner, 2026-12-21). */}
+						<span className="ml-auto grid shrink-0 items-center justify-items-end">
+							<span className="col-start-1 row-start-1 font-mono text-[11px] text-muted-foreground group-hover:invisible group-data-[highlighted]:invisible">{d.id === deck.id ? slideCountLabel(deckPageCount(deckIndex)) : <DeckSwitcherMeta id={d.id} />}</span>
 							{decks.length > 1 && (
-								<button type="button" aria-label={`Delete ${d.title}`} className="hidden rounded p-0.5 text-muted-foreground hover:text-[var(--fail,#b3261e)] group-hover:block" onClick={(e) => { e.preventDefault(); e.stopPropagation(); removeDeck(d.id); }}><Trash2 className="size-3.5" /></button>
+								<button type="button" aria-label={`Delete ${d.title}`} className="invisible col-start-1 row-start-1 rounded p-0.5 text-muted-foreground hover:text-[var(--fail,#b3261e)] group-hover:visible group-data-[highlighted]:visible" onClick={(e) => { e.preventDefault(); e.stopPropagation(); removeDeck(d.id); }}><Trash2 className="size-3.5" /></button>
 							)}
 						</span>
 					</DropdownMenuItem>

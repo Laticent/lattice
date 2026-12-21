@@ -107,3 +107,24 @@ test('deleting the open deck opens the next deck with its own text, and saves no
 	await expect.poll(() => deckEditorText(page)).toBe(shown);
 	expect(await deckEditorText(page)).not.toContain('delete me');
 });
+
+// The deck switcher's trash shows in the slide count's place on hover, and nothing moves: the row keeps its size, and the
+// menu keeps its height. It once swapped the two with `display`, so the row resized under the pointer and the menu jumped
+// (owner, 2026-12-21).
+test('hovering a deck row in the switcher shows its trash in place, and the row and the menu keep their size', async ({ page }) => {
+	await gotoStudio(page);
+	await deckSwitcher(page).click();
+	const menu = page.getByRole('menu');
+	const row = page.getByRole('menuitem').filter({ hasText: 'Q3 Board Review' }).first();
+	const trash = page.getByRole('button', { name: 'Delete Q3 Board Review' });
+	await expect(row).toBeVisible();
+	// The menu's open animation scales it: measure once it has finished.
+	await expect.poll(() => menu.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+	await expect(trash).toBeHidden();
+	const rowBefore = await row.boundingBox();
+	const menuBefore = await menu.boundingBox();
+	await row.hover();
+	await expect(trash).toBeVisible();
+	expect(await row.boundingBox()).toEqual(rowBefore);
+	expect(await menu.boundingBox()).toEqual(menuBefore);
+});
