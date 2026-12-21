@@ -2,15 +2,17 @@
 title: 🧰 UI kit slice 4
 owner: John Luke Picard · session_01DPMMjHLkiVJqhhSdm6L483
 branch: feat/ui-kit-slice-4
-pr: none yet
+pr: 4421
 role: worker
 desk: none
-tags: [line:ui-kit, plan:pr-4365]
+tags:
+  - line:ui-kit
+  - plan:pr-4365
 line: ui-kit
 state: working
-updated: 2026-12-21T01:54:34Z
+updated: 2026-12-21T01:56:29Z
 budget: 1 agent run (Opus); the line has 3 left of its 10, slice 4 plans all 3
-goal: ui-kit slice 4: whole tokens.css, the nine round-1 fixes, kit build, Pages site, schema, settings window, ☰ menu, keyboard-safe sheet; inbox round 2 as the test
+goal: "ui-kit slice 4: whole tokens.css, the nine round-1 fixes, kit build, Pages site, schema, settings window, ☰ menu, keyboard-safe sheet; inbox round 2 as the test"
 waits_on: none
 unblocks: the typography slice, then slice 5, then the showcase inbox
 ---
