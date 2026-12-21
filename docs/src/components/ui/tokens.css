@@ -176,11 +176,10 @@
  * `!` utility (panel.tsx NO_ENTER) still beats them. */
 
 /* Sheets (`sheetBox`, ui/sheet.tsx) slide on a transition, so a reversal turns around from where it is (rule 8), and
- * enter from @starting-style. A plain bottom drawer's place is a `transform` from the visible area, so it rides the
- * keyboard up and back down in a glide. Radix unmounts a closing node when its ANIMATION ends, so the closed state also runs
+ * enter from @starting-style. Radix unmounts a closing node when its ANIMATION ends, so the closed state also runs
  * `lx-hold` for as long as the exit. `data-swiping`: a finger is dragging it (ui/swipe-dismiss.ts). */
 .lx-sheet {
-	transition: translate var(--dur-sheet) var(--ease-drawer), opacity var(--dur-sheet) var(--ease-drawer), transform var(--dur-sheet) var(--ease-drawer);
+	transition: translate var(--dur-sheet) var(--ease-drawer), opacity var(--dur-sheet) var(--ease-drawer);
 }
 .lx-sheet[data-state="closed"] {
 	transition-duration: 300ms;

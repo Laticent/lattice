@@ -203,15 +203,14 @@ Each claim says where it was checked: in WebKit only (Playwright's iPhone profil
 - **The software keyboard.** `useKeyboardInset(true)` (from `keyboard-inset`) publishes three variables
   on `<html>` while it is on: `--kb`, the keyboard's height; `--vvh`, the visible height; and `--vv-top`,
   where the visible area starts. Size a bottom panel from `--vvh` and lift it by `--kb`; `100dvh` still
-  runs behind the keyboard on iOS. A bottom `sheet` and a `dialog` do this themselves, placed from the visible area
-  (`visualViewport`), not the page. The sheet is a drawer: full width on the visible bottom, riding the
-  keyboard when it is up and clear of Safari's toolbar when it is down, 16px under its last row, up to the
-  visible height less a 54px band of the page and scrolling past that. The dialog is a centered card in
-  the visible area, 16px from every edge, keyboard up or down. Both glide when the keyboard opens or
-  closes, and neither changes shape. A full-height panel adds the class `lx-docked` to stand on the
-  keyboard with the Studio's own rules. Pad a sheet's rows at the sides (`px-4`, as `SheetHeader` does).
-  Checked in WebKit and Chromium with a simulated keyboard and toolbar (`e2e/sheet-phone-fit.spec.ts`)
-  and in Simulator Safari with the keyboard down.
+  runs behind the keyboard on iOS. A bottom `sheet` and a `dialog` do this themselves. The sheet is the Studio's phone
+  drawer, from the same definition (`PHONE_DRAWER` in `sheet`): full width on the bottom edge, rounded on
+  top, standing on the keyboard while a field in it has focus, 16px under its last row, up to the screen
+  less a 54px band of the page and scrolling past that. It lands in the same place every time it opens.
+  The dialog is a card centered in the visible area (`visualViewport`), 16px from every edge, keyboard up
+  or down, and it glides when the keyboard opens or closes. Pad a sheet's rows at the sides (`px-4`, as
+  `SheetHeader` does). Checked in WebKit and Chromium with a simulated keyboard
+  (`e2e/sheet-phone-fit.spec.ts`) and in Simulator Safari with the keyboard down.
 - **Tap targets are 44px on a phone.** Most controls are 36px tall (`h-9`); `dialog`'s close button is
   the one that grows to 44px on a coarse pointer by itself. For a control a thumb taps often, add
   `pointer-coarse:min-h-11` (and `pointer-coarse:min-w-11` on an icon button). Checked in WebKit only.

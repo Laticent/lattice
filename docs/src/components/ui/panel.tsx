@@ -4,11 +4,13 @@ import { DIALOG_BOX } from '@/components/ui/dialog';
 import { useKeyboardInset } from '@/components/ui/keyboard-inset';
 import { PersistentSurface } from '@/components/ui/persistent-surface';
 import {
+	PHONE_DRAWER,
 	Sheet,
 	SheetClose,
 	SheetContent,
 	SheetTitle,
 	sheetBox,
+	TOAST_ROOM_MOBILE,
 } from '@/components/ui/sheet';
 import { useOverlayBack } from '@/lib/overlay-back';
 import { useIsPhone } from '@/lib/use-breakpoint';
@@ -144,8 +146,9 @@ export const MOBILE_OFFSET = 'bottom-[var(--kb)]';
 // PR #2555); the Share sheet has no text field, so it has no reason to make room for one.
 // Written out, not `${MOBILE_OFFSET}`: inside a variant it must be a literal for the scan.
 // `[data-typing-held]` counts as focus through the tap that ends the typing — see `useSheetTapHold`.
-const MOBILE_BASE =
-	'inset-x-0 bottom-0 [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:bottom-[var(--kb)] rounded-t-2xl border-t';
+// MOBILE_BASE lives in ui/sheet.tsx (`PHONE_DRAWER`): the kit's bottom drawer and every phone panel stand on the keyboard by
+// one definition, so the two cannot drift (owner, #4421: "why does the drawer not look like what we have in Lattice?").
+const MOBILE_BASE = PHONE_DRAWER;
 
 /**
  * TOAST_ROOM — an open sheet makes room under the toasts instead of the toasts moving off their place (ui/sonner.tsx
@@ -163,8 +166,9 @@ const MOBILE_BASE =
  * Written out, not composed: inside a variant the class must be a literal for the scan.
  */
 const TOAST_ROOM_RIGHT = 'pb-[var(--toast-reach)]';
-export const TOAST_ROOM_MOBILE =
-	'pb-[max(env(safe-area-inset-bottom),var(--toast-reach))] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:pb-[max(env(safe-area-inset-bottom),calc(var(--toast-reach)-var(--kb)))]';
+
+// Lives in ui/sheet.tsx with `PHONE_DRAWER`, for the same reason; re-exported here for the panels that import it from here.
+export { TOAST_ROOM_MOBILE };
 
 /**
  * THE height for every mobile panel — see the block above for why there is one.
@@ -216,8 +220,7 @@ export const TOAST_ROOM_MOBILE =
  * to generate for a single surface (the command palette stayed pinned under the
  * keyboard while every other sheet lifted clear). See that declaration's comment.
  *
- * The typing cap is the panel's own (`max-h-(--vvh)`): the kit's bottom sheet keeps a 54px band of the page above it
- * even while a field has focus (ui/sheet.tsx `sheetBox`), and a panel replaces that cap with the whole visible height.
+ * The typing cap is spelled out here too (`max-h-(--vvh)`), so a panel's height and cap read as one pair.
  */
 export const MOBILE_HEIGHT =
 	'h-[calc(100dvh-3.375rem)] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:h-[var(--vvh)] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:max-h-(--vvh)';
@@ -461,9 +464,8 @@ const PANEL_WIDTH: Record<PanelWidth, string> = {
 /** A panel sheet's box: on a phone the one bottom sheet (with its toast room and keyboard height), elsewhere its
  *  width cap, plus the toast room a right-hand sheet restates after the panel's `p-0` (TOAST_ROOM). */
 export function panelBox(mobile: boolean, side: string, width: PanelWidth): string {
-	// `overflow-visible`: a panel scrolls in its own body, so it keeps the box's default rather than the kit bottom sheet's scroll.
-	// `lx-docked`: a full-height panel stands on the keyboard, not the plain sheet's floating card (ui/sheet.tsx `sheetBox`).
-	return mobile ? cn('lx-docked', MOBILE_BASE, TOAST_ROOM_MOBILE, MOBILE_HEIGHT, 'overflow-visible') : cn(PANEL_WIDTH[width], side === 'right' && TOAST_ROOM_RIGHT);
+	// `overflow-visible`: a panel scrolls in its own body, so it keeps the box's default rather than the kit drawer's scroll.
+	return mobile ? cn(MOBILE_BASE, TOAST_ROOM_MOBILE, MOBILE_HEIGHT, 'overflow-visible') : cn(PANEL_WIDTH[width], side === 'right' && TOAST_ROOM_RIGHT);
 }
 
 // Tells `PanelHeader` whether it is inside a Sheet portal (→ route the title

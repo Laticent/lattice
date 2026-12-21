@@ -51,7 +51,7 @@ describe('SheetContent', () => {
 });
 
 // ui-kit inbox round 1, fix 9: a bottom sheet's field sat behind a 336px keyboard. While a field in it has focus, it
-// lifts by --kb and caps at the visible height less a 54px band (the panels' own selector, so a panel built on sheetBox is unchanged).
+// lifts by --kb and caps at the visible height (the panels' own definition, PHONE_DRAWER, so a panel built on sheetBox is unchanged).
 // jsdom has no keyboard, so the classes are pinned; the lift, the band and the gaps are measured in WebKit and Chromium
 // with a simulated keyboard in docs/e2e/sheet-phone-fit.spec.ts (#4421, proof plan row 13).
 describe('sheetBox', () => {
@@ -60,43 +60,38 @@ describe('sheetBox', () => {
 		const bottom = sheetBox('bottom');
 		const focus = '[&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]';
 		expect(bottom).toContain(`${focus}:bottom-[var(--kb)]`);
-		expect(bottom).toContain(`${focus}:max-h-[calc(var(--vvh)-3.375rem)]`);
+		expect(bottom).toContain(`${focus}:max-h-(--vvh)`);
 		expect(bottom.split(' ')).not.toContain('max-h-(--vvh)');
 		expect(sheetBox('right')).not.toContain('--kb');
 	});
 
-	// The owner's bar for a phone drawer (#4421): it stands on the visible bottom (placed from `visualViewport`), full width,
-	// riding the keyboard, and never changes shape; a short form belongs in a dialog. The geometry is in
-	// docs/e2e/sheet-phone-fit.spec.ts.
-	it('places a plain bottom drawer on the visible bottom, full width, and never floats it', async () => {
-		const { sheetBox } = await import('@/components/ui/sheet');
+	// The owner's bar for a phone drawer (#4421): it IS the Studio's phone drawer, one definition for both (PHONE_DRAWER),
+	// with the kit's own height cap, scroll and room under its last row. The geometry is in docs/e2e/sheet-phone-fit.spec.ts.
+	it("builds the kit's bottom drawer from the Studio's phone drawer", async () => {
+		const { sheetBox, PHONE_DRAWER, TOAST_ROOM_MOBILE } = await import('@/components/ui/sheet');
 		const bottom = sheetBox('bottom').split(' ');
-		const plain = '[&:not(.lx-docked)]';
-		const typing = '[&:not(.lx-docked):has(input:focus,textarea:focus,select:focus,[data-typing-held])]';
-		expect(bottom).toContain('inset-x-0');
-		expect(bottom).toContain('max-h-[calc(var(--vvh)-3.375rem)]');
+		const focus = '[&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]';
+		for (const c of PHONE_DRAWER.split(' ')) expect(bottom).toContain(c);
+		expect(TOAST_ROOM_MOBILE).toContain('env(safe-area-inset-bottom)');
+		expect(bottom).toContain('rounded-t-2xl');
+		expect(bottom).toContain(`${focus}:bottom-[var(--kb)]`);
+		expect(bottom).toContain('max-h-[calc(100dvh-3.375rem)]');
 		expect(bottom).toContain('overflow-y-auto');
-		expect(bottom).toContain('pb-[max(env(safe-area-inset-bottom),1rem)]');
-		expect(bottom).toContain(`${plain}:[transform:translateY(calc(var(--vv-top)+var(--vvh)-100%))]`);
-		// Typing does not pin both edges (it would stretch), and nothing turns it into a card.
-		expect(bottom).toContain(`${typing}:bottom-auto`);
-		expect(bottom.filter((c) => c.startsWith(typing) && /inset-x-4|rounded-2xl|vvh\)\/2/.test(c))).toEqual([]);
+		expect(bottom).toContain('pb-[max(env(safe-area-inset-bottom),var(--toast-reach),1rem)]');
+		// No placement of its own: nothing from the visible area's start, nothing that turns it into a card.
+		expect(bottom.filter((c) => c.includes('--vv-top') || c.includes('lx-docked'))).toEqual([]);
 	});
 
 	it('keeps a phone panel box as it was: its own height, padding and overflow replace the sheet box', async () => {
 		const { sheetBox } = await import('@/components/ui/sheet');
 		const { panelBox } = await import('@/components/ui/panel');
 		const merged = cn('flex w-full flex-col gap-0 p-0', sheetBox('bottom'), panelBox(true, 'right', 'md')).split(' ');
-		// Docked: the plain sheet's visible-area placement and floating card do not apply to a full-height panel.
-		expect(merged).toContain('lx-docked');
 		expect(merged).toContain('overflow-visible');
 		expect(merged).not.toContain('overflow-y-auto');
-		expect(merged).not.toContain('pb-[max(env(safe-area-inset-bottom),1rem)]');
+		expect(merged).not.toContain('pb-[max(env(safe-area-inset-bottom),var(--toast-reach),1rem)]');
 		expect(merged.filter((c) => c.endsWith(':pb-4'))).toEqual([]);
-		// While a field has focus a panel takes the whole visible height, not the plain sheet's 54px band.
 		const focus = '[&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]';
 		expect(merged).toContain(`${focus}:max-h-(--vvh)`);
-		expect(merged).not.toContain(`${focus}:max-h-[calc(var(--vvh)-3.375rem)]`);
 	});
 });
 

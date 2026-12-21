@@ -8,8 +8,8 @@ import { expect, type Page, test } from '@playwright/test';
 // offset after the keyboard closes all leave `window.innerHeight` where it was. The owner's first check failed on exactly
 // those, which a keyboard modelled as "innerHeight minus 336" never showed. So each test sets the visual viewport the way
 // Safari reports it (`height`, `offsetTop`) and asserts against that visible area:
-//   - the DRAWER stands on the visible bottom, full width, whatever covers the rest: on the keyboard while typing, above
-//     the toolbar at rest, never past the edge, with room under its last row, and it never changes shape;
+//   - the DRAWER is the Studio's phone drawer (ui/sheet.tsx PHONE_DRAWER, proven on a real iPhone): full width on the bottom
+//     edge, rounded on top, standing on the keyboard while typing, with room under its last row, the same every time;
 //   - the DIALOG is a card centered in the visible area, keyboard up or down, with equal room at both sides.
 // A real keyboard cannot be raised here, and neither can the iOS Simulator raise one (engineering/gotchas/
 // studio-playground.md). This is WebKit and Chromium with a phone's viewport and touch, NOT an iPhone.
@@ -69,10 +69,20 @@ const visible = (page: Page): Promise<Visible> =>
 		return { top, bottom: top + (window.visualViewport?.height ?? window.innerHeight), width: window.innerWidth };
 	});
 
-/** Wait until the surface's glide has settled where `ok` says, then return its box. */
+/** Wait until the surface has finished moving (its slide-in and any glide: every animation and transition on the box has
+ *  ended) and stands where `ok` says, then return its box. A single read that happens to match can land before the
+ *  slide-in's transition has started, with the rest of the box still below the edge. */
 async function settled(page: Page, which: Which, ok: (b: Box, v: Visible) => boolean): Promise<Box> {
 	const sel = `[data-proof=${which}]`;
-	await expect.poll(async () => ok(await box(page, sel), await visible(page)), { timeout: 5000 }).toBe(true);
+	await expect
+		.poll(
+			async () => {
+				await page.locator(sel).evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished.catch(() => undefined))));
+				return ok(await box(page, sel), await visible(page));
+			},
+			{ timeout: 5000 },
+		)
+		.toBe(true);
 	return box(page, sel);
 }
 
@@ -81,30 +91,38 @@ const fullWidth = (b: Box, v: Visible) => Math.abs(b.left) <= SLACK && Math.abs(
 const centered = (b: Box, v: Visible) => Math.abs(b.top - v.top - (v.bottom - b.bottom)) <= SLACK * 2;
 
 test.describe('the kit drawer on a phone @mobile @webkit-phone', () => {
-	test('at rest: full width on the visible bottom, a band of the page above it, scrolling past that', async ({ page }) => {
+	const layoutBottom = (page: Page) => page.evaluate(() => window.innerHeight);
+	const onLayoutBottom = async (page: Page) => {
+		const h = await layoutBottom(page);
+		return (b: Box) => Math.abs(b.bottom - h) <= SLACK;
+	};
+
+	test('at rest: the Studio drawer, full width on the bottom edge, rounded on top, a band of the page above it', async ({ page }) => {
 		// No field focused: the drawer otherwise focuses its field as it opens.
 		await open(page, 'sheet', '?tall&nofocus');
 		await expect(page.locator(FIELD.sheet)).not.toBeFocused();
-		const sheet = await settled(page, 'sheet', onBottom);
+		const sheet = await settled(page, 'sheet', await onLayoutBottom(page));
 		const v = await visible(page);
 		expect(fullWidth(sheet, v)).toBe(true);
-		expect(sheet.top - v.top).toBeGreaterThanOrEqual(TOP_BAND - SLACK);
+		expect(sheet.top).toBeGreaterThanOrEqual(TOP_BAND - SLACK);
 		expect(await page.locator('[data-proof=sheet]').evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+		// The Studio drawer's shape (ui/sheet.tsx PHONE_DRAWER): rounded top corners, square bottom ones.
+		const radius = await page.locator('[data-proof=sheet]').evaluate((el) => {
+			const cs = getComputedStyle(el);
+			return { top: parseFloat(cs.borderTopLeftRadius), bottom: parseFloat(cs.borderBottomLeftRadius) };
+		});
+		expect(radius.top).toBeGreaterThan(8);
+		expect(radius.bottom).toBe(0);
 	});
 
-	test('at rest: clears Safari’s toolbar, follows a visible area that moved, and keeps room under its last row', async ({ page }) => {
+	test('at rest: its last row keeps room above the bottom edge', async ({ page }) => {
 		await open(page, 'sheet', '?nofocus');
-		await setVisible(page, { cut: TOOLBAR });
-		await settled(page, 'sheet', onBottom);
+		await settled(page, 'sheet', await onLayoutBottom(page));
 		const field = await box(page, FIELD.sheet);
-		expect((await visible(page)).bottom - field.bottom).toBeGreaterThanOrEqual(EDGE - SLACK);
-		// After the keyboard closes the visible area can stay scrolled down the page for a while: the drawer follows it.
-		await setVisible(page, { cut: TOOLBAR + 80, offsetTop: 80 });
-		const sheet = await settled(page, 'sheet', onBottom);
-		expect(sheet.bottom).toBeLessThanOrEqual((await visible(page)).bottom + SLACK);
+		expect((await layoutBottom(page)) - field.bottom).toBeGreaterThanOrEqual(EDGE - SLACK);
 	});
 
-	test('while typing: rides the keyboard, full width, with room under the field and no change of shape', async ({ page }) => {
+	test('while typing: stands on the keyboard, full width, with room under the field', async ({ page }) => {
 		await open(page, 'sheet');
 		await setVisible(page, { cut: KEYBOARD });
 		await page.locator(FIELD.sheet).click();
@@ -113,24 +131,44 @@ test.describe('the kit drawer on a phone @mobile @webkit-phone', () => {
 		const v = await visible(page);
 		expect(fullWidth(sheet, v)).toBe(true);
 		const field = await box(page, FIELD.sheet);
-		// Room between the field (its last row) and the keyboard, and it hugs its content rather than stretching.
 		expect(v.bottom - field.bottom).toBeGreaterThanOrEqual(EDGE - SLACK);
+		// It hugs its content rather than stretching to the top.
 		expect(sheet.bottom - field.bottom).toBeLessThanOrEqual(EDGE + SLACK);
-		expect(sheet.top - v.top).toBeGreaterThanOrEqual(TOP_BAND - SLACK);
 	});
 
-	test('when the keyboard closes it slides back down onto the visible bottom, still full width', async ({ page }) => {
+	test('the same place every time: opened again with the keyboard up, it lands where it did the first time', async ({ page }) => {
+		await open(page, 'sheet');
+		await setVisible(page, { cut: KEYBOARD });
+		await page.locator(FIELD.sheet).click();
+		const first = await settled(page, 'sheet', onBottom);
+		// Close it, let the keyboard go, open it again and type again.
+		await page.keyboard.press('Escape');
+		await expect(page.locator('[data-proof=sheet]')).toHaveCount(0);
+		// The keyboard goes with it. Nothing is open to publish the visible area, so set it without waiting for that.
+		await page.evaluate(() => {
+			const vv = window.visualViewport as VisualViewport;
+			Object.defineProperty(vv, 'height', { configurable: true, get: () => window.innerHeight });
+			vv.dispatchEvent(new Event('resize'));
+		});
+		await page.locator('[data-proof=open-sheet]').click();
+		await expect(page.locator('[data-proof=sheet]')).toBeVisible();
+		await setVisible(page, { cut: KEYBOARD });
+		await page.locator(FIELD.sheet).click();
+		const second = await settled(page, 'sheet', onBottom);
+		expect(Math.abs(second.top - first.top)).toBeLessThanOrEqual(SLACK);
+		expect(Math.abs(second.bottom - first.bottom)).toBeLessThanOrEqual(SLACK);
+	});
+
+	test('when the keyboard closes it goes back down to the bottom edge, still full width', async ({ page }) => {
 		await open(page, 'sheet');
 		await setVisible(page, { cut: KEYBOARD });
 		await page.locator(FIELD.sheet).click();
 		await settled(page, 'sheet', onBottom);
-		// The keyboard closes with the field still focused, Safari's toolbar back.
-		await setVisible(page, { cut: TOOLBAR });
-		let sheet = await settled(page, 'sheet', onBottom);
+		await setVisible(page, {});
+		let sheet = await settled(page, 'sheet', await onLayoutBottom(page));
 		expect(fullWidth(sheet, await visible(page))).toBe(true);
-		// The field lets go: the same place, the same shape.
 		await page.locator(FIELD.sheet).blur();
-		sheet = await settled(page, 'sheet', onBottom);
+		sheet = await settled(page, 'sheet', await onLayoutBottom(page));
 		expect(fullWidth(sheet, await visible(page))).toBe(true);
 	});
 });

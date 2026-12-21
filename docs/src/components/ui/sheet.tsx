@@ -48,6 +48,19 @@ function SheetOverlay({
   )
 }
 
+/** THE PHONE DRAWER'S BOX, shared by the kit's bottom sheet and every phone panel (ui/panel.tsx), so the two cannot drift:
+ *  full width on the bottom edge, rounded top corners, and standing on the software keyboard while a field in it has
+ *  focus. `[data-typing-held]` counts as focus through the tap that ends the typing (ui/panel.tsx `useSheetTapHold`).
+ *  Written out, not composed: inside a variant the class must be a literal for Tailwind's scan. */
+export const PHONE_DRAWER =
+  "inset-x-0 bottom-0 [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:bottom-[var(--kb)] rounded-t-2xl border-t"
+
+/** A phone drawer makes room under the toasts (`--toast-reach`, ui/toast-reach.ts) and the home indicator; while a field
+ *  has focus the drawer already stands on the keyboard, and so does the toast, so the keyboard comes off the reach
+ *  (ui/panel.tsx TOAST_ROOM explains both). */
+export const TOAST_ROOM_MOBILE =
+  "pb-[max(env(safe-area-inset-bottom),var(--toast-reach))] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:pb-[max(env(safe-area-inset-bottom),calc(var(--toast-reach)-var(--kb)))]"
+
 /** The box a sheet draws on each side — shared with `PanelSheet`'s persistent variant.
  *  `lx-sheet` transitions only `translate` and `opacity` (engineering/motion.md §4 rule 7). A transition over
  *  `transition-property`'s initial value, `all`, animated every layout change on an open sheet for 500 ms: a phone
@@ -68,28 +81,23 @@ export function sheetBox(side: "top" | "right" | "bottom" | "left") {
     side === "right" && "inset-y-0 right-0 h-full w-3/4 border-l pb-[var(--toast-reach)] sm:max-w-sm",
     side === "left" && "inset-y-0 left-0 h-full w-3/4 border-r max-[600px]:pb-[var(--toast-reach)] sm:max-w-sm",
     side === "top" && "inset-x-0 top-0 h-auto border-b",
-    // A BOTTOM SHEET STANDS ABOVE THE SOFTWARE KEYBOARD while a text field in it has focus: it lifts by `--kb` and caps at
-    // the visible height `--vvh`, both published by `useKeyboardInset` (keyboard-inset.ts) while the sheet is open. iOS
-    // does not move the layout viewport for the keyboard, so `bottom: 0` is under it: inbox round 1's compose field sat
-    // behind a 336px keyboard. Keyed off focus, as the app's panels are (ui/panel.tsx MOBILE_BASE): a sheet with no field
-    // focused has no reason to move (an unconditional cap halved the Share sheet on an iPhone, PR #2555). The selector is
-    // the panels' own, character for character, so a panel built on this box gets the same class once (tailwind-merge
-    // drops the duplicate) and does not change. In a browser with no software keyboard `--kb` is 0: nothing moves.
-    // A DRAWER THAT RIDES WHAT YOU CAN SEE (owner, #4421; the owner's iPhone checks, 2026-12-21). iOS moves the VISIBLE
-    // area, not the page: the keyboard, its accessory bar and Safari's toolbar all cover the layout viewport, and after the
-    // keyboard closes the visible area can sit away from it for a while. So a plain bottom drawer is placed from the visual
-    // viewport (`--vv-top`, `--vvh`, published by `useKeyboardInset` while it is open), not from `bottom: 0`: `top: 0` and
-    // a translate to `--vv-top + --vvh - 100%`. It stands on the visible bottom, full width, whatever covers the rest:
-    //   - with the keyboard up it rides on the keyboard (its accessory bar included), 16px under its last row;
-    //   - at rest it clears Safari's toolbar and never runs past the bottom edge, 16px (or the home indicator) under it;
-    //   - it glides between the two on that one `transform` (`.lx-sheet`; motion rule 7: transform, never `top`).
-    // It caps 54px short of the visible top (`3.375rem`, the app header) and scrolls inside past that. It never changes
-    // shape: a short form belongs in a `dialog`, which floats as a centered card (ui/dialog.tsx DIALOG_BOX). A DOCKED sheet
-    // (`lx-docked`: a full-height panel or drawer, ui/panel.tsx `panelBox` and StudioDrawer) keeps its own iPhone-proven
-    // rules (`bottom: var(--kb)`, the visible height). Every site sheet sets its own height cap and scroll; a panel's own
-    // height, padding and `overflow-visible` replace these (tailwind-merge).
+    // A BOTTOM SHEET IS THE STUDIO'S PHONE DRAWER (owner, #4421: "why does the drawer not look like and behave like what we
+    // have in Lattice?"). It is built from the same two definitions as every phone panel, below, proven on a real iPhone
+    // (the owner's "ok 28"): rounded top corners, full width on the bottom edge, and while a field in it has focus it
+    // stands on the software keyboard (`bottom: var(--kb)`, published by `useKeyboardInset` while it is open; iOS does not
+    // move the layout viewport for the keyboard, so `bottom: 0` is under it). Keyed off focus, as the panels are: a sheet
+    // with no field focused has no reason to move (an unconditional lift halved the Share sheet on an iPhone, PR #2555).
+    // On top of the panel's box, the kit's drawer is as tall as its content, up to the screen less a 54px band of the page
+    // (`3.375rem`, the app header) or the visible height while typing, and scrolls inside past that; its last row keeps
+    // 16px from the bottom edge or the keyboard (more if the home indicator or a toast needs it). A panel's own height,
+    // padding and overflow come after these and replace them (tailwind-merge), so no panel changes. A short form belongs in
+    // a `dialog`, which floats as a centered card (ui/dialog.tsx DIALOG_BOX).
     side === "bottom" &&
-      "inset-x-0 bottom-0 h-auto max-h-[calc(var(--vvh)-3.375rem)] overflow-y-auto border-t pb-[max(env(safe-area-inset-bottom),1rem)] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:bottom-[var(--kb)] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:max-h-[calc(var(--vvh)-3.375rem)] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:pb-4 [&:not(.lx-docked)]:top-0 [&:not(.lx-docked)]:bottom-auto [&:not(.lx-docked)]:[transform:translateY(calc(var(--vv-top)+var(--vvh)-100%))] [&:not(.lx-docked):has(input:focus,textarea:focus,select:focus,[data-typing-held])]:bottom-auto"
+      cn(
+        PHONE_DRAWER,
+        TOAST_ROOM_MOBILE,
+        "h-auto max-h-[calc(100dvh-3.375rem)] overflow-y-auto [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:max-h-(--vvh) pb-[max(env(safe-area-inset-bottom),var(--toast-reach),1rem)] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:pb-[max(env(safe-area-inset-bottom),calc(var(--toast-reach)-var(--kb)),1rem)]"
+      )
   )
 }
 

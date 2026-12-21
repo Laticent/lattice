@@ -30,6 +30,7 @@
     }
   ],
   "exports": [
+    "PHONE_DRAWER",
     "Sheet",
     "SheetClose",
     "SheetContent",
@@ -38,6 +39,7 @@
     "SheetHeader",
     "SheetTitle",
     "SheetTrigger",
+    "TOAST_ROOM_MOBILE",
     "resetScrimPointers",
     "sheetBox"
   ],
@@ -57,7 +59,6 @@
   "cssVars": [
     "--kb",
     "--toast-reach",
-    "--vv-top",
     "--vvh"
   ],
   "themeColors": [
