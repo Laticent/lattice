@@ -243,8 +243,9 @@ you click?"
 
 - **Section:** the close (`sections.tsx`, `Close`), under "Every room is the boardroom." and its three
   finished decks, as small print beside "Free and open source. Nothing to install."
-- **Problem:** the page names no limit. The doctrine's best-supported principle (§4, rows 5 and 7)
-  says a limit named *after* competence raises trust, if it is tied to a reason.
+- **Problem:** the page names no limit. The research in §4 (rows 5 and 7) is a reason to try one,
+  not proof that it works here: those studies come from other fields, and two of them were read only
+  in summary (§12). The owner's look decides (§9), so nothing here rests on that research.
 - **Proposal:** "We leave out slide transitions so your words carry the deck. Want animation? Use Keynote."
   with "How we compare" linking to `/comparison/`. Small print, not a headline, so rule 1 holds.
 - **Evidence:** the same limit, already candid, on /comparison/ (`comparison.astro:230`); transitions
@@ -302,7 +303,9 @@ owner, then one PR with what the owner picked.
 ## 12. Limits
 
 - **The research agent read summaries for three sources** (Brehm 1966, Williams 1993, Aronson
-  1966) and could not reach Eisend 2006's full text. The verdicts in §4 rest on those summaries.
+  1966) and could not reach Eisend 2006's full text. The verdicts in §4 rest on those summaries. A
+  retry on 2026-12-21 hit a sign-in page (Springer) and a refusal (Elsevier). No plan item rests on
+  these verdicts: item 4, the only one that cites them, is decided by the owner's look.
 - **No reader has read the page.** Every judgment in §7 is mine, against our written rules and the
   doctrine's principles. The owner's look decides (§9).
 - **Offline was not tested on a real phone.** §6 marks it partly true from the code, and it stays
