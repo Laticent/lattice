@@ -294,7 +294,7 @@ export function PersistentSurface({
                 onOpenChange(false)
               }}
               className={cn(
-                "fixed inset-0 z-50 bg-black/50 animate-in fade-in-0",
+                "fixed inset-0 z-50 bg-black/50 lx-dialog-motion animate-in fade-in-0",
                 overlayClassName
               )}
             />
@@ -304,7 +304,7 @@ export function PersistentSurface({
               aria-hidden
               data-state="closed"
               className={cn(
-                "pointer-events-none fixed inset-0 z-50 bg-black/50 animate-out fade-out-0 [animation-fill-mode:forwards]",
+                "pointer-events-none fixed inset-0 z-50 bg-black/50 lx-dialog-motion animate-out fade-out-0 animation-duration-300 [animation-fill-mode:forwards]",
                 overlayClassName
               )}
             />

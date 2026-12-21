@@ -100,10 +100,6 @@ const MOTION_BUDGET = {
   'docs/src/components/studio/collapsible-card.tsx': 1,
   'docs/src/components/studio/present/smoke.js': 1,
   'docs/src/components/studio/present/stage-chrome.js': 3,
-  'docs/src/components/ui/button.tsx': 1,
-  'docs/src/components/ui/dialog.tsx': 1,
-  'docs/src/components/ui/persistent-surface.tsx': 1,
-  'docs/src/components/ui/tabs.tsx': 1,
   'lib/ui/controls.css': 1,
 };
 
