@@ -407,10 +407,10 @@ export function saveSourceSum(id: string, hash: number | null): void {
 	if (hash === null) remove(FILO_SUM_PREFIX + id);
 	else write(FILO_SUM_PREFIX + id, hash);
 }
-function dropSource(id: string, files = true): void {
+function dropSource(id: string, files = true, keep?: string): void {
 	remove(FILO_SUM_PREFIX + id);
 	recordListTitles({ [id]: undefined });
-	dropFromShelf(id, files);
+	dropFromShelf(id, files, keep);
 	forgetSavedSlide(id); // the saved slide is deck content: it goes with its deck (saved-slide.ts)
 	try {
 		localStorage.removeItem(SRC_PREFIX + id);
@@ -849,13 +849,15 @@ function saveToShelf(id: string, source: string, fromShell: boolean): boolean {
 	toIo((m) => m.queueSave(id, base, source));
 	return true;
 }
-function dropFromShelf(id: string, files = true): void {
+/** `keep`: the text of a deck with no file in the vault (a built-in never edited), written there first so the remove
+ *  sends it to the vault's Trash like any deck (`purgeDeckDelete`). */
+function dropFromShelf(id: string, files = true, keep?: string): void {
 	shelf.delete(id);
 	vaultText.delete(id);
 	dropBootSlots(id);
 	// Always, not only once the vault is known: a vault deck deleted before hydration must not come back (C3). Not for a
 	// deck sync already removed (`files: false`): its files are gone, and another tab may be writing it back.
-	if (files) toIo((m) => m.removeDeck(id));
+	if (files) toIo((m) => m.removeDeck(id, keep));
 }
 function clearShelf(): void {
 	const ids = [...new Set([...shelf.keys(), ...vaultIds()])];
@@ -1327,9 +1329,9 @@ export function setDeckLabel(id: string, title: string): void {
  *  that id's content in localStorage forever (past deletions left checkpoint/
  *  chat/chat-draft keys behind; clearAllDecks's prefix sweep below cleans up
  *  any that predate this fix, but new deletes should never create more). */
-export function deleteDeck(id: string, { files = true }: { files?: boolean } = {}): void {
+export function deleteDeck(id: string, { files = true, keep }: { files?: boolean; keep?: string } = {}): void {
 	saveIndex(loadIndex().filter((e) => e.id !== id));
-	dropSource(id, files);
+	dropSource(id, files, keep);
 	void dropCheckpoints(id);
 	void dropChat(id);
 	remove(CHAT_DRAFT_PREFIX + id);
@@ -1359,10 +1361,10 @@ function saveStaged(list: StagedDelete[]): void {
 }
 /** The decks inside their Undo window that will reach the vault's Trash, for the Deleted tab (Pentimento §5: the list
  *  of deleted things undoes a delete too). Each with its name as the switcher showed it and when it went. A deck that
- *  will not reach the Trash (its text is not in the vault) is left out: its row could not keep the 7 days it promises. */
+ *  will not reach the Trash (no vault in this browser, or decks kept in localStorage) is left out: its row could not keep the 7 days it promises. */
 export function stagedDecks(): { id: string; name: string; at: number }[] {
 	return loadStaged()
-		.filter((s) => s.entry.vault)
+		.filter((s) => s.entry.vault || shelfTakesNewDecks())
 		.map((s) => {
 			// The text while the shelf still holds it; else the title the list last derived (a vault deck leaves the shelf's
 			// reach once it is off the index), else its canonical text's.
@@ -1398,9 +1400,15 @@ export function restoreDeckDelete(id: string): boolean {
 /** Delete a staged deck's data for good. False when it is not staged (restored, or purged already). */
 export function purgeDeckDelete(id: string): boolean {
 	const staged = loadStaged();
-	if (!staged.some((x) => x.entry.id === id)) return false;
-	saveStaged(staged.filter((x) => x.entry.id !== id));
-	deleteDeck(id);
+	const s = staged.find((x) => x.entry.id === id);
+	if (!s) return false;
+	// A deck with no file in the vault (a built-in never edited, or one still in its localStorage key) would leave nothing
+	// in the Trash, so Deleted could not bring it back (Pentimento §5, the owner's pick "2A"): its text goes to the vault
+	// first, and the remove sends it to the Trash for 7 days. A Restore lists it again as the same built-in (deck-shelf-io
+	// `entryFor`), its text in the vault from then on, as an edited built-in's is.
+	const keep = !s.entry.vault && shelfTakesNewDecks() ? (loadSource(id) ?? canonicalSource(s.entry)) : undefined;
+	saveStaged(staged.filter((x) => x !== s));
+	deleteDeck(id, { keep });
 	return true;
 }
 /** The decks staged for delete, oldest first: a boot purges them, since their Undo window closed with the tab.

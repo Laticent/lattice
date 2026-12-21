@@ -250,4 +250,33 @@ test.describe('a deck in Deleted at once @crosswidth @webkit-phone @gecko', () =
 		await expect(page.getByRole('menuitem').filter({ hasText: 'Two tab deck' }).first()).toBeVisible();
 		expect(await stagedIds(page)).toEqual([]);
 	});
+
+	// The owner's pick "2A": a built-in never edited has no file in the vault, so its delete used to leave nothing in the
+	// Trash. Its text goes there now, and Restore brings it back like any deck.
+	test('a deleted built-in deck waits in Deleted past its Undo window, and Restore brings it back', async ({ page }) => {
+		await decksInVault(page);
+		await gotoStudio(page);
+		await deckSwitcher(page).click();
+		await expect(page.getByRole('menuitem').filter({ hasText: 'Q3 Board Review' }).first()).toBeVisible();
+		await page.locator('button[aria-label="Delete Q3 Board Review"]').dispatchEvent('click');
+		await expectNotice(page, /^Deleted “Q3 Board Review”/);
+		await closeMenu(page);
+
+		await openDeletedFromSwitcher(page);
+		await expect(deletedRow(page, 'Q3 Board Review')).toContainText(/Deck · Deleted just now · 7 days left/);
+		// The window ends: the built-in's text is in the vault's Trash, and its row is still there.
+		await expect.poll(() => trashPaths(page), { timeout: 30_000 }).toContain('Decks/q3-board.md');
+		await closeSheet(page);
+		await openDeletedFromSwitcher(page);
+		const row = deletedRow(page, 'Q3 Board Review');
+		await row.getByRole('button', { name: 'Restore “Q3 Board Review”' }).click();
+		await expectNotice(page, 'Restored “Q3 Board Review”');
+		await expect(row).toHaveCount(0);
+		await closeSheet(page);
+
+		await deckSwitcher(page).click();
+		await page.getByRole('menuitem').filter({ hasText: 'Q3 Board Review' }).first().click();
+		await expect.poll(() => deckEditorText(page)).toContain('Ahead of plan on revenue');
+		expect(await trashPaths(page)).toEqual([]);
+	});
 });

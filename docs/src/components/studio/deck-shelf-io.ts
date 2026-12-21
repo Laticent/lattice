@@ -231,8 +231,20 @@ export function queueSave(id: string, base: string, source: string, fromHydrate 
 	if (!fromHydrate) waiting.set(id, mine);
 	return mine.done;
 }
-export function removeDeck(id: string): void {
-	void queue(id, (dv) => dv.remove(id)).catch(() => {});
+/** `keep`: the text of a deck that has no file in the vault, written first so the remove sends it to the Trash
+ *  (studio-store `purgeDeckDelete`). A write that fails (a full disk) still lets the delete finish: the deck goes, as it
+ *  did before it could reach the Trash, never half-deleted. */
+export function removeDeck(id: string, keep?: string): void {
+	void queue(id, async (dv) => {
+		if (keep) {
+			try {
+				if ((await dv.readDeck(id)) === null) await dv.save(id, keep, keep);
+			} catch (err) {
+				console.error('[deck-shelf] a deleted deck could not be kept in the Trash', err);
+			}
+		}
+		await dv.remove(id);
+	}).catch(() => {});
 }
 /** What an Undo of a delete did with the deck's vault files (`deckUndoSettled`). */
 export type UndoneFiles = 'kept' | 'restored' | 'lost';
