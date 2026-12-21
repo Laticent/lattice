@@ -90,16 +90,6 @@ function motionHits(rel, raw) {
  * the entry at 0) when a change removes hits; never raise one.
  */
 const MOTION_BUDGET = {
-  'docs/src/components/studio/Joystick.tsx': 2,
-  'docs/src/components/studio/OnDeviceTier.tsx': 2,
-  'docs/src/components/studio/PhotoFormatDialog.tsx': 1,
-  'docs/src/components/studio/MastroChat.tsx': 1,
-  'docs/src/components/studio/PresentOverlay.tsx': 2,
-  'docs/src/components/studio/PrintOptionsPanel.tsx': 1,
-  'docs/src/components/studio/TtsSettings.tsx': 1,
-  'docs/src/components/studio/collapsible-card.tsx': 1,
-  'docs/src/components/studio/present/smoke.js': 1,
-  'docs/src/components/studio/present/stage-chrome.js': 3,
 };
 
 /** Compare every scanned file's hits with its budget. `files` is `{ rel: source }`. Returns problem strings. */

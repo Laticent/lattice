@@ -166,7 +166,7 @@ const TranscriptTurn = React.memo(function TranscriptTurn({ m, i, deckId, source
 									const states = reconcile(source, m.proposed, rowStates(m));
 									const live = states.includes('waiting') && last;
 									return (
-										<div ref={cardRef} data-arriving={live && fresh ? '' : undefined} className={cn(live && fresh && 'motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-6 motion-safe:duration-300 motion-safe:ease-out')}>
+										<div ref={cardRef} data-arriving={live && fresh ? '' : undefined} className={cn(live && fresh && 'animate-in fade-in animation-duration-300 ease-out motion-safe:slide-in-from-bottom-6')}>
 											<ChangeCard
 												edits={m.proposed}
 												states={states}

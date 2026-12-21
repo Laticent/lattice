@@ -430,7 +430,7 @@ export function TtsSettings() {
 					</div>
 					{kokoroLoad.phase === 'loading' && (
 						<div className="mt-2 h-[5px] overflow-hidden rounded-full bg-border">
-							<span className="block h-full rounded-full bg-primary transition-[width]" style={{ width: `${Math.max(4, kokoroLoad.pct)}%` }} />
+							<span className="block h-full rounded-full bg-primary transition-transform motion-reduce:transition-none" style={{ transform: `translateX(${Math.max(4, kokoroLoad.pct) - 100}%)` }} />
 						</div>
 					)}
 					{kokoroLoad.phase === 'error' && <p aria-hidden="true" className="mt-1.5 text-[11px] text-[var(--fail,#b3261e)]">{kokoroLoad.note}</p>}

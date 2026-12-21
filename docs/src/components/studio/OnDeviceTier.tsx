@@ -131,12 +131,12 @@ export function OnDeviceTier({ status }: { status: MastroStatus }) {
 						{s.phase === 'confirm' && <p className="mt-1.5 text-[11px] text-muted-foreground">Downloads {download} once, then runs entirely on your device.</p>}
 						{warming != null && s.phase !== 'loading' && (
 							<div className="mt-2 h-[5px] overflow-hidden rounded-full bg-border">
-								<span className="block h-full rounded-full bg-primary transition-[width]" style={{ width: `${Math.max(4, warming)}%` }} />
+								<span className="block h-full rounded-full bg-primary transition-transform motion-reduce:transition-none" style={{ transform: `translateX(${Math.max(4, warming) - 100}%)` }} />
 							</div>
 						)}
 						{s.phase === 'loading' && (
 							<div className="mt-2 h-[5px] overflow-hidden rounded-full bg-border">
-								<span className="block h-full rounded-full bg-primary transition-[width]" style={{ width: `${Math.max(4, s.pct)}%` }} />
+								<span className="block h-full rounded-full bg-primary transition-transform motion-reduce:transition-none" style={{ transform: `translateX(${Math.max(4, s.pct) - 100}%)` }} />
 							</div>
 						)}
 						{s.phase === 'error' && <p aria-hidden="true" className="mt-1.5 text-[11px] text-[var(--fail,#b3261e)]">{s.note ?? 'Could not load — try again.'}</p>}

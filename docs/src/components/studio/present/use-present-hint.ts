@@ -10,9 +10,10 @@ export const PRESENT_HINT_KEY = 'lattice-present-hint';
  * plus about 1 s to notice something new appeared: 4.3 s, rounded up to 5 s.
  */
 export const HINT_DWELL_MS = 5000;
-/** The tip's fade out, matched to its `duration-500` class in PresentOverlay: long enough to read as leaving, not cut. */
-export const HINT_FADE_MS = 500;
-/** The fade-in's wait and length, matched to the tip's `[animation-delay:500ms]` and `duration-300` classes. */
+/** The tip's fade out, matched to its `duration-(--dur-toast)` class in PresentOverlay: a transient hint leaves on the
+ *  toast's time (engineering/motion.md §3, rule 12), long enough to read as leaving, not cut. */
+export const HINT_FADE_MS = 400;
+/** The fade-in's wait and length, matched to the tip's `[animation-delay:500ms]` and `animation-duration-300` classes. */
 export const HINT_FADE_IN_MS = 500 + 300;
 /** When the tip starts to leave, from its mount: the fade-in, then the full 5 s fully visible (the card grader's
  *  finding: counted from the mount, the fade-in ate 0.8 s of the reading time). */

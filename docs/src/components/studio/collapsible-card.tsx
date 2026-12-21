@@ -26,7 +26,7 @@ const barFill = (t: BarTone) => (t === 'over' ? 'bg-[var(--fail,#b3261e)]' : t =
 export function CardBar({ value, tone = 'ok' }: { value: number; tone?: BarTone }) {
 	return (
 		<span className="my-1.5 block h-[5px] overflow-hidden rounded-full bg-[var(--accent-soft)]" aria-hidden>
-			<span className={cn('block h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none', barFill(tone))} style={{ width: `${Math.min(100, Math.max(0, value * 100))}%` }} />
+			<span className={cn('block h-full rounded-full transition-transform duration-300 ease-out motion-reduce:transition-none', barFill(tone))} style={{ transform: `translateX(${Math.min(100, Math.max(0, value * 100)) - 100}%)` }} />
 		</span>
 	);
 }
