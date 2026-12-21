@@ -9,9 +9,9 @@ tags:
   - line:refactor-4277
 line: refactor-4277
 state: working
-updated: 2026-12-21T12:29:47Z
+updated: 2026-12-21T12:31:33Z
 budget: 2 agent runs (Opus) so far on this PR; trio (3) and the card grade to come
-goal: Move the open deck's local save out of StudioShell.tsx unchanged (#4278)
+goal: Move the deck save out of StudioShell
 waits_on: none
 unblocks: the next save-path fix reads one 181-line file
 ---
@@ -25,7 +25,7 @@ None.
 
 ## Next steps, in order
 1. **P1 · Browser suites (claim 4, 8)**
-   - why: the storage regressions are the real proof the move changed nothing
+   - why: proof the move changed nothing
    - where: docs/e2e, claim 4's list
    - done when: all green on the three engines
    - evidence: the Playwright summary lines
