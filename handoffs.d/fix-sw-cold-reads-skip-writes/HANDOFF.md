@@ -10,7 +10,7 @@ tags:
   - origin:desk-flaky
 line: ios-chat-boot
 state: working
-updated: 2026-12-21T04:21:41Z
+updated: 2026-12-21T04:40:05Z
 budget: 1 agent run (Opus)
 goal: "sw.js: cold reads never wait behind writes"
 waits_on: "owner: macOS runs for the simulator proof"
@@ -23,6 +23,7 @@ unblocks: the flake desk (session_01DPMMjFe7C6zbE4qbR8qAgG)
 - Browser: pwa, offline, chunk-load specs 17/17 on desktop + webkit-phone; full project matrix running.
 - Plan reviewed by a low-effort checker: 8 fixes taken. Proof plan in the PR body; simulator UNVERIFIED.
 - Code review (checker): 4 real findings, all fixed in 19d2ce8f (404 fallback, start-up listing, tests that can fail, changeset wording). 11/11 unit, each protected line mutation-tested; e2e 9-project rerun in progress.
+- CI lint (quality ratchet) red on new test clones: fixed by a shared sw sandbox helper.
 - PR 4422 (diagnostics, temporary hook) will carry the main arm and close after.
 
 ## Open questions
