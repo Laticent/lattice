@@ -97,7 +97,8 @@ export type DeckPreviewProps = {
 	 *  arrow key, the ‹ › buttons). Wins over `caretText` while it is set. */
 	pageIndex?: number;
 	/** How many rendered slides each of the host's slides becomes, when a panes slide the engine
-	 *  SPLITS makes one become two (studio/pane-pages.ts `paneSplitCounts`). Index-aligned with
+	 *  SPLITS makes one become two, or a heading split several (Lente's `pageRuns`,
+	 *  lib/core/lente-host.mjs, with the pane rule from studio/pane-pages.ts). Index-aligned with
 	 *  the host's slides; omit it when every slide is one. The preview then narrows to the right
 	 *  section after a split, and shows a split slide one page at a time. */
 	paneCounts?: number[];

@@ -240,8 +240,9 @@ export function measure() {
 		}
 
 		measured += 1;
-		// The same map the Studio hands over (pane-pages.ts `paneSplitCounts`): only for a deck that
-		// carries a pane marker, all ones when nothing in it splits.
+		// The pane rule the Studio hands Lente (pane-pages.ts `paneRule`, read by lib/core/lente-host.mjs `pageRuns`):
+		// only for a deck that carries a pane marker, all ones when nothing in it splits. A deck measured here renders
+		// one section per chunk, so its heading parts are already all ones.
 		const paneCounts = needsPaneMap(src) ? chunks.map((c) => (lintCore.paneSplitLine(c, src) >= 0 ? 2 : 1)) : undefined;
 		chunks.forEach((chunk, k) => {
 			const prelude = synthesizePrelude(chunks, k, VOCAB);
