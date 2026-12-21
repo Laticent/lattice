@@ -6,9 +6,9 @@
  * test/helpers/engine-section-sources.js: the engine's `bakeSplits` plus the deck model's boundaries, written without
  * Lente. Equal on the corpus means the swap changes no narration a committed deck exports.
  *
- * KNOWN, three shapes where the two differ, none of which reaches an export:
+ * KNOWN, three shapes where the two differ; no committed deck hits one:
  * - a BOM right after the front matter: the engine renders `\uFEFF---` as text; the oracle keeps that line in the
- *   slide, Lente drops it (followups.d/4433-p3-lente-bom-after-front-matter.md). Same count, so narration stays aligned;
+ *   slide, Lente drops it (followups.d/4433-p3-lente-bom-after-front-matter.md). Same count, so narration stays aligned, but a chart on that slide would narrate from the other text;
  * - a hidden slide split on its headings: the oracle's parts carry the `<!-- _hide: true -->` that `bakeSplits` writes;
  *   the CLI drops hidden sections before it narrates;
  * - an empty deck: the oracle gives one empty section, Lente none; neither narrates a chart.
@@ -27,8 +27,10 @@ const ROOT = path.join(__dirname, '..', '..', '..');
 const { splitSourceToSections } = require(path.join(ROOT, 'test/helpers/engine-section-sources.js'));
 
 let partTexts;
+let appendAutoGlossary;
 before(async () => {
   ({ partTexts } = await import(path.join(ROOT, 'lib/core/lente-host.mjs')));
+  ({ appendAutoGlossary } = await import(path.join(ROOT, 'lib/core/glossary-auto.mjs')));
 });
 
 const decks = () =>
@@ -68,6 +70,21 @@ describe("Lente's partTexts and the engine's section split", () => {
     const all = decks();
     assert.ok(all.length > 1000, `only ${all.length} decks found`);
     const differ = all.filter(([, text]) => JSON.stringify(partTexts(text)) !== JSON.stringify(splitSourceToSections(text))).map(([rel]) => rel);
+    assert.deepEqual(differ, []);
+  });
+
+  // What the CLI splits is `appendAutoGlossary(md)` (lattice.js): a deck with `glossary: auto` gains its glossary slide
+  // first. The same equality on that input, so the swap holds on what the export actually reads.
+  test('agree on every committed deck as the CLI feeds it, auto glossary appended', () => {
+    const all = decks();
+    const grew = all.filter(([, text]) => appendAutoGlossary(text) !== text).length;
+    assert.ok(grew > 0, 'no committed deck gains an auto glossary: this arm proves nothing');
+    const differ = all
+      .filter(([, text]) => {
+        const fed = appendAutoGlossary(text);
+        return JSON.stringify(partTexts(fed)) !== JSON.stringify(splitSourceToSections(fed));
+      })
+      .map(([rel]) => rel);
     assert.deepEqual(differ, []);
   });
 
