@@ -47,6 +47,7 @@
     }
   ],
   "exports": [
+    "touchWork",
     "usePagePin",
     "useSheetTapHold"
   ]

@@ -6,12 +6,19 @@ import * as React from 'react';
 
 const touch = () => !window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
 
+let loading: Promise<typeof import('./touch-overlay-phone')> | undefined;
+/** Loads the work once. A test awaits it to know a hook that started loading has acted. */
+export const touchWork = () => {
+	loading ??= import('./touch-overlay-phone');
+	return loading;
+};
+
 function useTouchWork(active: boolean, start: (m: typeof import('./touch-overlay-phone')) => () => void, touchOnly = false): void {
 	React.useEffect(() => {
 		if (!active || (touchOnly && !touch())) return;
 		let undo: (() => void) | undefined;
 		let gone = false;
-		import('./touch-overlay-phone').then((m) => {
+		touchWork().then((m) => {
 			if (!gone) undo = start(m);
 		});
 		return () => {

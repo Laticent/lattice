@@ -3,6 +3,7 @@ import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { resetLastInput } from '@/components/ui/focus-return';
+import { touchWork } from '@/components/ui/touch-overlay';
 
 const finePointer = ((q: string) => ({ matches: q.includes('pointer: fine'), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
 
@@ -142,14 +143,13 @@ describe('a dialog on a touch screen', () => {
 	it('leaves a mouse page, and a page whose root cannot scroll (the Studio), alone', () =>
 		withPointer(finePointer, async () => {
 			const { unmount } = render(note(true));
-			await import('@/components/ui/touch-overlay-phone'); // the pin would land once this loads
-			await new Promise((r) => setTimeout(r, 0));
+			await touchWork(); // a pin that had started loading would have landed by now
 			expect(document.body.style.getPropertyValue('position')).toBe('');
 			unmount();
 			window.matchMedia = coarse;
 			document.documentElement.style.overflowY = 'hidden'; // jsdom does not expand the `overflow` shorthand
 			const again = render(note(true));
-			await new Promise((r) => setTimeout(r, 0));
+			await touchWork();
 			expect(document.body.style.getPropertyValue('position')).toBe('');
 			again.unmount();
 		}));

@@ -1,6 +1,7 @@
 import { render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MOBILE_HEIGHT, MOBILE_OFFSET, PINNED_FIELD_ROW, useKeyboardInset, useSheetTapHold } from './panel';
+import { touchWork } from './touch-overlay';
 
 /**
  * The `--kb` keyboard inset — the mechanism, not the layout.
@@ -225,10 +226,7 @@ describe('useSheetTapHold — the typed-in field counts as focused until the tap
 	}
 	const press = (el: Element, type: string) => el.dispatchEvent(new Event(type, { bubbles: true }));
 	// The hold's work loads on demand (ui/touch-overlay.ts): wait for it to be listening before pressing.
-	const listening = async () => {
-		await import('@/components/ui/touch-overlay-phone');
-		await new Promise((r) => setTimeout(r, 0));
-	};
+	const listening = () => touchWork();
 
 	it('every focus rule reads the mark', () => {
 		expect(MOBILE_HEIGHT).toContain('[data-typing-held]');
