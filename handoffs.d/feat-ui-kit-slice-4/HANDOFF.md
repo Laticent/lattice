@@ -12,7 +12,7 @@ state: working
 checkpoint: 50% (picard)
 updated: 2026-12-21T16:15:30Z
 budget: 3 agent runs (Opus)
-goal: Ship ui-kit slice 4 whole, with the owner's phone drawer and dialog proven on a real iPhone
+goal: Ship slice 4 with the phone drawer and dialog proven on an iPhone
 waits_on: owner
 unblocks: ui-kit typography, then slice 5
 ---
@@ -30,18 +30,18 @@ four failing arms red, 210/210 repeats and 112/112 under load. The Simulator har
 None.
 
 ## Next steps, in order
-1. **P1 · The owner's iPhone check of claim 13 on 7525e36's preview**
-   - why: only a real iPhone raises a keyboard; the owner's word closes claim 13
-   - where: the preview's /proto/sheet/ (drawer and dialog buttons), steps through the command center
+1. **P1 · The owner's iPhone check of claim 13**
+   - why: only a real iPhone raises a keyboard
+   - where: the preview's /proto/sheet/
    - done when: the owner replies "ok 13"
-   - evidence: the owner's screenshots with the in-card readout
-   - verify: the readout's room numbers (dialog centered, drawer on the keyboard, 16px room)
-2. **P1 · Gate the proof page again, then the card**
-   - why: the shipped page costs ~1.1 KB on every route (checker's finding)
-   - where: docs/src/components/ui-proof/SheetProofIsland.tsx, docs/route-budget.d/4421-ui-kit-slice-4.md
-   - done when: the island loads the proof only with __LATTICE_E2E_HOOKS__, the size note is re-measured, CI green
-   - evidence: measure() on main vs the PR merged; the checker grades the head
-   - verify: npm run card -- --check, then post the card and send `card ready`
+   - evidence: the owner's screenshots and readout
+   - verify: readout room numbers
+2. **P1 · Gate the proof page, then the card**
+   - why: the shipped page costs ~1.1 KB a route
+   - where: ui-proof/SheetProofIsland.tsx
+   - done when: e2e-only again, size note re-measured
+   - evidence: measure() on main vs the PR
+   - verify: npm run card -- --check
 
 ## Gotchas met
 - iOS moves the visual viewport, not the page: a fake keyboard of "innerHeight minus N" misses the
