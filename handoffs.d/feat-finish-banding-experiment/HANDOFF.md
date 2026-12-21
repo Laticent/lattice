@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: feat-finish-banding-experiment
 state: working
-updated: 2026-12-21T16:11:48Z
+updated: 2026-12-21T16:13:31Z
 budget: 1 agent run (Opus, checker)
 goal: find and fix why Nimbus glows show rings on a 1x laptop in Present, iPad look unchanged, nothing exported changes
 waits_on: the owner's ring-test answer (strip numbers + screen ×)
