@@ -102,7 +102,7 @@
     "site": {
       "clones": 127,
       "duplicatedLines": 2242,
-      "complexOver15": 377,
+      "complexOver15": 376,
       "worstComplexity": 163,
       "cycles": 0,
       "hubModules": 3
@@ -589,12 +589,11 @@
     "docs/src/lib/lente/doc.ts::facts#0": 16,
     "docs/src/lib/lente/doc.ts::lensesChanged#0": 38,
     "docs/src/lib/lente/doc.ts::offsetCandidates#0": 34,
-    "docs/src/lib/lente/doc.ts::pages#0": 19,
+    "docs/src/lib/lente/doc.ts::pages#0": 16,
     "docs/src/lib/lente/doc.ts::slidesChanged#0": 21,
     "docs/src/lib/lente/registry.ts::parseInlineMap#0": 15,
     "docs/src/lib/lente/registry.ts::parseLensRegistry#0": 16,
     "docs/src/lib/lente/registry.ts::splitTopLevel#0": 15,
-    "docs/src/lib/lente/registry.ts::upsertLensRegistry#0": 15,
     "docs/src/lib/load-engine.ts::ensureEngine#0": 15,
     "docs/src/lib/mastro-knowledge.js::layoutBlock#0": 19,
     "docs/src/lib/models-config.js::configuredIds#0": 25,

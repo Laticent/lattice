@@ -49,7 +49,7 @@ const CENSUS = {
   'docs/src/lib/deck-lint.ts#slideRanges': { is: 'reads', via: 'writtenSlideSpans(' },
   'docs/src/components/studio/ai/mastro-edits.js#slideCount': { is: 'reads', via: 'writtenSlideSpans(' },
   'docs/src/components/studio/ai/mastro-edits.js#sliceSlide': { is: 'reads', via: 'writtenSlideSpans(' },
-  'docs/src/components/studio/mastro-agent.ts#deckSlides': { is: 'reads', via: 'slideTexts(' },
+  'docs/src/components/studio/mastro-agent.ts#deckSlides': { is: 'reads', via: 'chatSlides(' },
   'docs/src/components/studio/ai/mastro-edits.js#slideTexts': { is: 'reads', via: 'writtenSlideSpans(' },
   'docs/src/components/studio/coach/coach-core.ts#writtenTexts': { is: 'reads', via: 'writtenSlideSpans(' },
   'docs/src/components/studio/present/rehearsal.js#parseSlides': { is: 'reads', via: 'pages(' },
@@ -72,7 +72,6 @@ const CENSUS = {
   'docs/src/playground/preview-virtual.js#splitSections': { is: 'other', why: 'splits rendered HTML into its <section> pieces' },
   'docs/src/components/studio/narration-projection.ts#splitSections': { is: 'other', why: 'the type of the lazily loaded HTML section splitter' },
   'docs/src/playground/single-slide-render.ts#slideCount': { is: 'other', why: 'an option the caller passes in' },
-  'docs/src/components/studio/mastro-agent.ts#slideTexts': { is: 'other', why: 'a lazily bound import of mastro-edits' },
   'docs/src/components/studio/share-export.ts#slideTexts': { is: 'other', why: 'narration lines per page, from mergeNarration' },
   'lattice.js#slideTexts': { is: 'other', why: 'narration lines per page, destructured from resolveReadAlong' },
 };

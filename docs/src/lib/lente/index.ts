@@ -54,6 +54,6 @@ export type {
 	Suggestion,
 	WorkspaceLensConfig,
 } from './types.js';
-export { FULL_LENS_ID } from './types.js';
+export { AUTHOR_LENS_ID, BUILT_IN_LENS_IDS, CHAT_LENS_ID, FULL_LENS_ID, isAuthorSideLens, isBuiltInLens } from './types.js';
 // Validators + the base-flip rewriter.
 export { rebaseLensTags, unknownLensTokens, validateLadder, validateRegistry } from './validate.js';
