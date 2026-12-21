@@ -65,26 +65,22 @@ describe('sheetBox', () => {
 		expect(sheetBox('right')).not.toContain('--kb');
 	});
 
-	// The owner's bar for a phone sheet (#4421): sized for the screen, above the keyboard, with room at its edges. After the
-	// owner's iPhone check, a plain (not docked) bottom sheet is placed from the visible area: it rests on the visible
-	// bottom, and while a field has focus it floats as a centered card. The geometry is in docs/e2e/sheet-phone-fit.spec.ts.
-	it('places a plain bottom sheet from the visible area, and floats it as a centered card while typing', async () => {
+	// The owner's bar for a phone drawer (#4421): it stands on the visible bottom (placed from `visualViewport`), full width,
+	// riding the keyboard, and never changes shape; a short form belongs in a dialog. The geometry is in
+	// docs/e2e/sheet-phone-fit.spec.ts.
+	it('places a plain bottom drawer on the visible bottom, full width, and never floats it', async () => {
 		const { sheetBox } = await import('@/components/ui/sheet');
 		const bottom = sheetBox('bottom').split(' ');
 		const plain = '[&:not(.lx-docked)]';
 		const typing = '[&:not(.lx-docked):has(input:focus,textarea:focus,select:focus,[data-typing-held])]';
-		// At rest: a 54px band of the page stays in view above it, a taller sheet scrolls inside, and it stands on the
-		// visible bottom, clear of the home indicator.
+		expect(bottom).toContain('inset-x-0');
 		expect(bottom).toContain('max-h-[calc(var(--vvh)-3.375rem)]');
 		expect(bottom).toContain('overflow-y-auto');
 		expect(bottom).toContain('pb-[max(env(safe-area-inset-bottom),1rem)]');
 		expect(bottom).toContain(`${plain}:[transform:translateY(calc(var(--vv-top)+var(--vvh)-100%))]`);
-		// Typing: centered in the visible area, 16px from each side and from its top and bottom, rounded all round.
-		expect(bottom).toContain(`${typing}:[transform:translateY(calc(var(--vv-top)+var(--vvh)/2-50%))]`);
-		expect(bottom).toContain(`${typing}:inset-x-4`);
+		// Typing does not pin both edges (it would stretch), and nothing turns it into a card.
 		expect(bottom).toContain(`${typing}:bottom-auto`);
-		expect(bottom).toContain(`${typing}:max-h-[calc(var(--vvh)-2rem)]`);
-		expect(bottom).toContain(`${typing}:rounded-2xl`);
+		expect(bottom.filter((c) => c.startsWith(typing) && /inset-x-4|rounded-2xl|vvh\)\/2/.test(c))).toEqual([]);
 	});
 
 	it('keeps a phone panel box as it was: its own height, padding and overflow replace the sheet box', async () => {

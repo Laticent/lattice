@@ -176,8 +176,8 @@
  * `!` utility (panel.tsx NO_ENTER) still beats them. */
 
 /* Sheets (`sheetBox`, ui/sheet.tsx) slide on a transition, so a reversal turns around from where it is (rule 8), and
- * enter from @starting-style. A plain bottom sheet's place is a `transform` from the visible area, so it glides when the
- * keyboard opens or closes and when a field takes or leaves focus. Radix unmounts a closing node when its ANIMATION ends, so the closed state also runs
+ * enter from @starting-style. A plain bottom drawer's place is a `transform` from the visible area, so it rides the
+ * keyboard up and back down in a glide. Radix unmounts a closing node when its ANIMATION ends, so the closed state also runs
  * `lx-hold` for as long as the exit. `data-swiping`: a finger is dragging it (ui/swipe-dismiss.ts). */
 .lx-sheet {
 	transition: translate var(--dur-sheet) var(--ease-drawer), opacity var(--dur-sheet) var(--ease-drawer), transform var(--dur-sheet) var(--ease-drawer);
@@ -231,6 +231,11 @@
 }
 .lx-menu-motion[data-state="open"] { --tw-duration: var(--dur-menu); }
 .lx-menu-motion[data-state="closed"] { --tw-duration: 150ms; }
+/* A dialog's place is a `translate` from the visible area (ui/dialog.tsx DIALOG_BOX), so it glides when the keyboard opens
+ * or closes; its open and close keyframes run on `transform`, which this leaves alone. */
+.lx-dialog-motion {
+	transition: translate var(--dur-dialog) var(--ease-out);
+}
 .lx-dialog-motion[data-state="open"] { --tw-duration: var(--dur-dialog); }
 .lx-dialog-motion[data-state="closed"] { --tw-duration: 200ms; }
 .lx-tip-motion[data-state="delayed-open"] { --tw-duration: var(--dur-tip); }

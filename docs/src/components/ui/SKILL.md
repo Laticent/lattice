@@ -203,13 +203,15 @@ Each claim says where it was checked: in WebKit only (Playwright's iPhone profil
 - **The software keyboard.** `useKeyboardInset(true)` (from `keyboard-inset`) publishes three variables
   on `<html>` while it is on: `--kb`, the keyboard's height; `--vvh`, the visible height; and `--vv-top`,
   where the visible area starts. Size a bottom panel from `--vvh` and lift it by `--kb`; `100dvh` still
-  runs behind the keyboard on iOS. A bottom `sheet` does this itself, placed from the visible area (`visualViewport`), not the page: at
-  rest it spans the width and stands on the visible bottom, so Safari's toolbar never covers it, up to the visible
-  height less a 54px band of the page, scrolling inside past that, with 16px under its last row. While a field in it
-  has focus it floats as a card centered in the space above the keyboard, 16px from every edge, and it glides between
-  the two. A full-height panel adds the class `lx-docked` to stand on the keyboard instead. Pad its rows at the sides
-  (`px-4`, as `SheetHeader` does). Checked in WebKit and Chromium with a simulated keyboard and toolbar
-  (`e2e/sheet-phone-fit.spec.ts`).
+  runs behind the keyboard on iOS. A bottom `sheet` and a `dialog` do this themselves, placed from the visible area
+  (`visualViewport`), not the page. The sheet is a drawer: full width on the visible bottom, riding the
+  keyboard when it is up and clear of Safari's toolbar when it is down, 16px under its last row, up to the
+  visible height less a 54px band of the page and scrolling past that. The dialog is a centered card in
+  the visible area, 16px from every edge, keyboard up or down. Both glide when the keyboard opens or
+  closes, and neither changes shape. A full-height panel adds the class `lx-docked` to stand on the
+  keyboard with the Studio's own rules. Pad a sheet's rows at the sides (`px-4`, as `SheetHeader` does).
+  Checked in WebKit and Chromium with a simulated keyboard and toolbar (`e2e/sheet-phone-fit.spec.ts`)
+  and in Simulator Safari with the keyboard down.
 - **Tap targets are 44px on a phone.** Most controls are 36px tall (`h-9`); `dialog`'s close button is
   the one that grows to 44px on a coarse pointer by itself. For a control a thumb taps often, add
   `pointer-coarse:min-h-11` (and `pointer-coarse:min-w-11` on an icon button). Checked in WebKit only.
@@ -217,8 +219,10 @@ Each claim says where it was checked: in WebKit only (Playwright's iPhone profil
   `aria-label` and put the help a phone user needs in `help-tip`, which opens on a tap. Checked on a
   real iPhone, upright, 2026-12-20: a tap on a `Tip` button acts with no tooltip, and a tap on a
   `help-tip` opens its help.
-- **One breakpoint: 768px (`md:`).** Below it, swap a `dialog` for a bottom `sheet`
-  (`side="bottom"`) and a side-by-side split for a tap-through list with a Back button. Read it in
+- **One breakpoint: 768px (`md:`).** Below it, a side-by-side split becomes a tap-through list with a
+  Back button. A short form stays a `dialog` on a phone: a centered card that keeps to the middle of what
+  you can see, above the keyboard. Menus, lists and pickers go in a bottom `sheet` (`side="bottom"`), a
+  drawer that rides the keyboard full width. A long form or settings is a full-height panel. Read it in
   React with `usePhone()` (from `use-phone`), which follows the window as it resizes.
 - **One layout from 360px up.** Wrap the page in `container` (16px gutter on a phone), use `grid` with
   `min` for card galleries, and `stack` with `wrap` for rows of chips, so nothing scrolls sideways.

@@ -60,10 +60,13 @@
     "ui": [
       "button",
       "focus-return",
+      "keyboard-inset",
       "persistent-surface"
     ]
   },
   "cssVars": [
+    "--vv-top",
+    "--vvh",
     "--z-modal"
   ],
   "themeColors": [

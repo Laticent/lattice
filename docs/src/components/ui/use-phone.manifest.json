@@ -6,7 +6,7 @@
   "whenToUse": [
     {
       "title": "A layout that changes shape on a phone",
-      "body": "Swap a dialog for a bottom sheet, or a side-by-side split for a tap-through list with a Back button. Use CSS (md:) when only styles change."
+      "body": "Swap a side-by-side split for a tap-through list with a Back button, or a menu for a bottom sheet. A short form stays a dialog. Use CSS (md:) when only styles change."
     }
   ],
   "antiPatterns": [

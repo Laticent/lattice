@@ -8,7 +8,7 @@
  *
  * `latticeSheetFitProbe(step)` resolves to a plain JSON result for one step:
  *   'open'  — open the sheet with no field focused (the page is loaded with ?nofocus) and read it at rest;
- *   'focus' — focus the field by script (no keyboard in the Simulator) and read the floating card;
+ *   'focus' — focus the field by script (no keyboard in the Simulator) and read the drawer: still on the visible bottom;
  *   'blur'  — let the field go and read it back at rest.
  * Each read waits for the sheet's glide to settle. Plain browser JS on purpose: WebDriver's execute-script sends source
  * text, not a module.
@@ -100,11 +100,9 @@ async function latticeSheetFitProbe(step) {
 			const g = read();
 			result.geometry = g;
 			const visBottom = g.visible.top + g.visible.height;
-			const above = g.sheet.top - g.visible.top;
-			const below = visBottom - g.sheet.bottom;
-			check('centered in the visible area', Math.abs(above - below) <= 3, `room above ${above}, below ${below}`);
-			check('room at both sides, the same on each', g.sheet.left >= 15 && Math.abs(g.sheet.left - (g.layout.width - g.sheet.right)) <= 1, `left ${g.sheet.left}, right ${g.layout.width - g.sheet.right}`);
-			check('never past the visible bottom', below >= 15, `${below}px`);
+			check('stands on the visible bottom', Math.abs(g.sheet.bottom - visBottom) <= 2, `sheet bottom ${g.sheet.bottom}, visible bottom ${visBottom}`);
+			check('stays full width (a drawer never turns into a card)', g.sheet.left === 0 && Math.abs(g.sheet.right - g.layout.width) <= 1, `${g.sheet.left}–${g.sheet.right} of ${g.layout.width}`);
+			check('keeps 16px under the field', visBottom - g.field.bottom >= 15, `${visBottom - g.field.bottom}px`);
 		} else if (step === 'blur') {
 			field().blur();
 			await until('the field to let go', () => document.activeElement !== field());

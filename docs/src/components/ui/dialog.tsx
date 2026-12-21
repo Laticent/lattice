@@ -2,9 +2,10 @@
 
 import { XIcon } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
-import type * as React from "react"
+import * as React from "react"
 import { Button } from "@/components/ui/button"
 import { useFocusHandBack } from "@/components/ui/focus-return"
+import { useKeyboardInset } from "@/components/ui/keyboard-inset"
 import { usePersistentIds } from "@/components/ui/persistent-surface"
 import { cn } from "@/lib/utils"
 
@@ -56,8 +57,15 @@ function DialogOverlay({
 }
 
 /** The box every centered dialog draws — shared with the persistent Add slide dialog. */
+/** A dialog is a card CENTERED IN WHAT YOU CAN SEE (owner, #4421): placed from the visual viewport (`--vv-top`, `--vvh`,
+ *  published by `useKeyboardInset` while it is open), so on a phone with the keyboard up it centers in the space above the
+ *  keyboard and its accessory bar, and when the keyboard closes it glides back to the middle (`.lx-dialog-motion`
+ *  transitions `translate`, which its open and close keyframes leave alone: they run on `transform`). 16px from each side
+ *  (`max-w-[calc(100%-2rem)]`), never taller than the visible area less 16px above and below, and it scrolls inside past
+ *  that. With nothing published the variables fall back to the whole window (tokens.css: `--vvh` is `100dvh`), so on a
+ *  desktop it sits where `top: 50%` put it. */
 export const DIALOG_BOX =
-  "fixed top-[50%] left-[50%] z-(--z-modal) grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg lx-dialog-motion outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg"
+  "fixed top-0 left-[50%] z-(--z-modal) grid max-h-[calc(var(--vvh)-2rem)] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[calc(var(--vv-top)+var(--vvh)/2-50%)] gap-4 overflow-y-auto rounded-lg border bg-background p-6 shadow-lg lx-dialog-motion outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg"
 
 /** The corner close control, shared with the persistent Add slide dialog. */
 export function DialogCloseButton() {
@@ -95,6 +103,20 @@ function DialogContent({
   // Focus goes back to what opened the dialog, as a sheet's does: a dialog opened from state (a shortcut, a menu row)
   // has no Trigger for Radix to return to, so Escape dropped focus to <body> (Compose in the ui-kit's inbox round 1).
   const handBack = useFocusHandBack({ onOpenAutoFocus: props.onOpenAutoFocus, onCloseAutoFocus: props.onCloseAutoFocus })
+  // The box as state, so the visible area is published only while the dialog is in the page: this body runs for a closed
+  // dialog too, and a closed one must not keep a viewport listener (keyboard-inset.ts: remove, never zero). A caller's own
+  // ref (a prop in React 19) still gets the element.
+  const callerRef = (props as { ref?: React.Ref<HTMLDivElement> }).ref
+  const [boxNode, setBoxNode] = React.useState<HTMLDivElement | null>(null)
+  const setBox = React.useCallback(
+    (el: HTMLDivElement | null) => {
+      setBoxNode(el)
+      if (typeof callerRef === "function") callerRef(el)
+      else if (callerRef) (callerRef as React.MutableRefObject<HTMLDivElement | null>).current = el
+    },
+    [callerRef]
+  )
+  useKeyboardInset(boxNode !== null)
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
@@ -115,6 +137,7 @@ function DialogContent({
           className
         )}
         {...props}
+        ref={setBox}
         onOpenAutoFocus={handBack.onOpenAutoFocus}
         onCloseAutoFocus={handBack.onCloseAutoFocus}
       >

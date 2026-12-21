@@ -42,3 +42,55 @@ describe('DialogContent', () => {
 		}
 	});
 });
+
+// The owner's iPhone check of #4421: a dialog is a card centered in what you can see, so it publishes the visible area
+// while it is open (and only then) and centers on it. The geometry with a keyboard is in docs/e2e/sheet-phone-fit.spec.ts.
+describe('a dialog and the visible area', () => {
+	const stubViewport = (listeners: string[]) => {
+		const realVV = window.visualViewport;
+		Object.defineProperty(window, 'visualViewport', {
+			configurable: true,
+			value: { height: 400, offsetTop: 0, addEventListener: (t: string) => listeners.push(t), removeEventListener() {} },
+		});
+		return () => Object.defineProperty(window, 'visualViewport', { configurable: true, value: realVV });
+	};
+
+	it('publishes the visible area while open, and centers on it', () => {
+		const listeners: string[] = [];
+		const restore = stubViewport(listeners);
+		try {
+			const { unmount } = render(
+				<Dialog open>
+					<DialogContent>
+						<DialogTitle>x</DialogTitle>
+					</DialogContent>
+				</Dialog>,
+			);
+			expect(listeners).toContain('resize');
+			expect(document.documentElement.style.getPropertyValue('--vvh')).toBe('400px');
+			expect(screen.getByRole('dialog').className.split(' ')).toContain('translate-y-[calc(var(--vv-top)+var(--vvh)/2-50%)]');
+			unmount();
+			expect(document.documentElement.style.getPropertyValue('--vvh')).toBe('');
+		} finally {
+			restore();
+		}
+	});
+
+	it('does not listen to the viewport while closed', () => {
+		const listeners: string[] = [];
+		const restore = stubViewport(listeners);
+		try {
+			const { unmount } = render(
+				<Dialog open={false}>
+					<DialogContent>
+						<DialogTitle>x</DialogTitle>
+					</DialogContent>
+				</Dialog>,
+			);
+			expect(listeners).toEqual([]);
+			unmount();
+		} finally {
+			restore();
+		}
+	});
+});
