@@ -174,7 +174,7 @@ describe('Present — immersive on a phone held sideways', () => {
 		expect(hidden()).toBe(true);
 		// The gesture layer: the backdrop, whose native touchstart listener reveals the chrome before React sees the event.
 		const backdrop = document.querySelector('.lx-ui.fixed.inset-0') as HTMLElement;
-		const at = { clientX: 100, clientY: 100 };
+		const at = { clientX: 100, clientY: 100, target: backdrop };
 		const stamped = <E extends Event>(e: E, t: number) => {
 			Object.defineProperty(e, 'timeStamp', { value: t });
 			return e;
@@ -205,7 +205,7 @@ describe('Present — immersive on a phone held sideways', () => {
 		await step(4000);
 		expect(hidden()).toBe(true);
 		const backdrop = document.querySelector('.lx-ui.fixed.inset-0') as HTMLElement;
-		const at = { clientX: 100, clientY: 100 };
+		const at = { clientX: 100, clientY: 100, target: backdrop };
 		fireEvent.pointerDown(backdrop, { ...at, isPrimary: true });
 		fireEvent.touchStart(backdrop, { touches: [at], targetTouches: [at], changedTouches: [at] });
 		fireEvent.touchEnd(backdrop, { touches: [], targetTouches: [], changedTouches: [at] });
