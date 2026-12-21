@@ -349,7 +349,8 @@ export function upsertLensRegistry(frontMatter: string, reg: LensRegistry, works
 	// case where the deck default is `full` but the WORKSPACE default is non-full: `full` is then a real
 	// deviation and must be written, or the reader would open in the scoped workspace view instead of the
 	// whole deck (parse falls back to the workspace default when no scalar is present).
-	if (reg.default && reg.default !== (wsDefault ?? FULL_LENS_ID)) tail.push(`lens-default: ${reg.default}`);
+	const defaultLine = defaultLineOf(reg, wsDefault, srcLines);
+	if (defaultLine) tail.push(defaultLine);
 	let block = workspace ? emitRegistryDelta(reg, workspace, materialize) : emitRegistry(reg);
 	// A tombstone (`id: { drop: true }`) already in the source must survive EVERY rewrite — including one
 	// made while the workspace setting is OFF (`emitRegistry` has no workspace to reconstruct drops from)
@@ -369,22 +370,44 @@ export function upsertLensRegistry(frontMatter: string, reg: LensRegistry, works
 	return [...kept, ...tail].join('\n');
 }
 
-/** The tombstoned lens ids (`id: { drop: true }`) present in a front-matter body, in document order,
- *  excluding the implicit `full`. Used to carry drops across a rewrite even when the workspace can't
- *  reconstruct them (see `upsertLensRegistry`). */
-/** `block` with each source entry under a built-in id (`author`, `chat`, §3.5) written back. Such an entry is no lens (parse
- *  drops it), but a deck written before they were built in may hold one: a write keeps it, as it reads, rather than delete
- *  what the author wrote with no word (the checker on PR 7). */
+/** `block` with each source entry under a built-in id (`author`, `chat`, §3.5) copied back, line for line. Such an entry
+ *  is no lens (parse drops it), but a deck written before they were built in may hold one: a write keeps it as written,
+ *  rather than delete what the author wrote with no word (the checker on PR 7). */
 function withReservedEntries(block: string, srcLines: string[]): string {
 	let out = block;
-	for (const { def, drop } of parseEntries(srcLines)) {
-		if (drop || !def.id || def.id === FULL_LENS_ID || !isBuiltInLens(def.id)) continue;
-		const line = emitInlineDelta(completeDef(def.id, def), undefined);
-		if (!out.includes(line)) out = out ? `${out}\n${line}` : `lenses:\n${line}`;
+	const header = pickLine(srcLines, HEADER_RE);
+	if (header < 0) return out;
+	for (const line of srcLines.slice(header + 1)) {
+		if (!INDENTED_RE.test(line)) {
+			if (line.trim() === '') continue;
+			break;
+		}
+		const m = CHILD_RE.exec(line);
+		if (!m || !isBuiltInLens(m[2]) || out.split('\n').includes(line)) continue;
+		out = out ? `${out}\n${line}` : `lenses:\n${line}`;
 	}
 	return out;
 }
 
+/** The source's `lens-default:` line when it names a built-in id (§3.5): parse reads no default from it, so a write whose
+ *  registry keeps the inherited default copies the line back, as written, rather than drop it. */
+function reservedDefaultLine(srcLines: string[]): string | null {
+	const at = pickLine(srcLines, DEFAULT_SCALAR_RE);
+	if (at < 0) return null;
+	const id = stripQuotes((DEFAULT_SCALAR_RE.exec(srcLines[at]) as RegExpExecArray)[2].trim());
+	return isBuiltInLens(id) ? srcLines[at] : null;
+}
+
+/** The `lens-default:` line a write emits: the deck's default when it deviates from the inherited one, else a source line
+ *  naming a built-in id, kept as written, else none. */
+function defaultLineOf(reg: LensRegistry, wsDefault: string | undefined, srcLines: string[]): string | null {
+	if (reg.default && reg.default !== (wsDefault ?? FULL_LENS_ID)) return `lens-default: ${reg.default}`;
+	return reservedDefaultLine(srcLines);
+}
+
+/** The tombstoned lens ids (`id: { drop: true }`) present in a front-matter body, in document order,
+ *  excluding the implicit `full`. Used to carry drops across a rewrite even when the workspace can't
+ *  reconstruct them (see `upsertLensRegistry`). */
 function sourceDropIds(lines: string[]): string[] {
 	const ids: string[] = [];
 	for (const { def, drop } of parseEntries(lines)) if (drop && def.id !== FULL_LENS_ID && !ids.includes(def.id)) ids.push(def.id);

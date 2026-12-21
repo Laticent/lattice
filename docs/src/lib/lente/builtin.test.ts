@@ -75,6 +75,23 @@ describe('built-in lenses: author and chat (§3.5)', () => {
 		expect(parseLensRegistry(out).lenses.map((l) => l.id)).toEqual([FULL_LENS_ID, 'brief']);
 	});
 
+	it('the write copies such an entry and a `lens-default:` naming one as written, and a second write changes nothing', () => {
+		const front = 'title: T\nlens-default: author\nlenses:\n  author: { label: Mine }\n  brief: { label: "Brief", base: none }\n';
+		const reg = parseLensRegistry(front);
+		const relabel = (f: string) => {
+			const r = parseLensRegistry(f);
+			return upsertLensRegistry(f, { ...r, lenses: r.lenses.map((l) => (l.id === 'brief' ? { ...l, label: 'Short' } : l)) });
+		};
+		const out = relabel(front);
+		expect(out.split('\n')).toContain('  author: { label: Mine }');
+		expect(out.split('\n')).toContain('lens-default: author');
+		expect(relabel(out)).toBe(out);
+		// The failing arm: a default the author changed is written, and the reserved one is not kept beside it.
+		const moved = upsertLensRegistry(front, { ...reg, default: 'brief' });
+		expect(moved).toContain('lens-default: brief');
+		expect(moved).not.toContain('lens-default: author');
+	});
+
 	it('a workspace cannot define either', () => {
 		const reg = parseLensRegistry('', { lenses: [{ id: 'chat', label: 'Bot', base: 'all' }, { id: 'brief', label: 'Brief', base: 'none' }] });
 		expect(reg.lenses.map((l) => l.id)).toEqual([FULL_LENS_ID, 'brief']);
