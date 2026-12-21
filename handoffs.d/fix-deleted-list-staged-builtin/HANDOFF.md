@@ -8,9 +8,9 @@ desk: none
 tags: []
 line: fix-deleted-list-staged-builtin
 state: working
-updated: 2026-12-21T20:08:54Z
+updated: 2026-12-21T20:11:03Z
 budget: 2 agent runs (Opus)
-goal: "Deleted undoes a delete at once (Pentimento §5)"
+goal: Deleted undoes a delete at once (Pentimento §5)
 waits_on: none
 unblocks: none
 ---
