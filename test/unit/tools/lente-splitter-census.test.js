@@ -51,7 +51,7 @@ const CENSUS = {
   'docs/src/components/studio/deck-ops.ts#slideCount': { is: 'reads', via: 'buildDeckIndex(' },
   'docs/src/components/studio/ShareSheet.tsx#slideCount': { is: 'reads', via: 'buildDeckIndex(' },
   'docs/src/components/studio/ai/mastro-edits.js#slideCount': { is: 'reads', via: 'splitTopLevel(' },
-  'docs/src/components/studio/mastro-agent.ts#deckSlides': { is: 'reads', via: 'splitTopLevel(' },
+  'docs/src/components/studio/mastro-agent.ts#deckSlides': { is: 'reads', via: 'lensMembers(doc, CHAT_LENS_ID)' },
   'docs/src/components/studio/present/rehearsal.js#parseSlides': { is: 'reads', via: 'pages(' },
   'docs/src/lib/deck-outline/deck-outline.ts#deckPageCount': { is: 'reads', via: 'pages(' },
   'docs/src/playground/galleries.mjs#slideCount': { is: 'reads', via: 'pages(openDeck(' },
@@ -63,8 +63,6 @@ const CENSUS = {
   'lib/exemplars/tier-filter.js#splitDeck': { is: 'kept', why: 'runs in the 4 KB exemplar-core browser bundle on our own LF exemplars (spine §9 slice 3)' },
   // other meanings
   'docs/src/components/studio/mastro-agent.ts#sliceSlide': { is: 'other', why: 'a lazily bound import of mastro-edits' },
-  'docs/src/components/studio/mastro-agent.ts#slideCount': { is: 'other', why: 'a lazily bound import of mastro-edits' },
-  'docs/src/components/studio/mastro-agent.ts#splitTopLevel': { is: 'other', why: 'a lazily bound import of the kernel' },
   'docs/src/components/landing/VenueDemo.tsx#splitSlides': { is: 'other', why: 'a list of demo decks' },
   'docs/src/components/landing/VenueDemo.tsx#splitDeck': { is: 'other', why: 'a demo deck' },
   'docs/src/components/landing/engine-facts.ts#splitDeck': { is: 'other', why: 'a demo deck' },

@@ -15,6 +15,7 @@
 import { FIND_MAX_CHARS, type FindOptions, findInSlide, literalMatcher, matchSnippet, replaceInSlide, searchTexts } from '@/lib/deck-find';
 import { compilePattern, matchesIn, PATTERN_MAX_MATCHES, PATTERN_TIMEOUT_MS, type PatternRunner, patternFlags, patternSource, type RawMatch } from '@/lib/deck-find-pattern';
 import { browserPatternRunner } from '@/lib/deck-find-pattern-runner';
+import { CHAT_LENS_ID, type Doc, lensMembers } from '@/lib/lente-host';
 import { deckPluginsOff } from '@/lib/plugin-admission';
 // The splicer, the authoring rules and the front-matter readers are BOUND, not imported
 // (`bindKernel`). This module loads lazily, and those three are startup modules: a static
@@ -25,6 +26,7 @@ import designKitIndex from '../../../../design/kit/index.json';
 import skillIndex from '../../../../design/skills/index.json';
 import skillSurface from '../../../../lib/authoring/skill-surface.js';
 import { slideClassValue } from '../../../../lib/core/class-entries.mjs';
+import { openDeck } from '../../../../lib/core/lente-host.mjs';
 import { isRecordOpener, readRecord } from '../../../../lib/core/meta-door.mjs';
 import proseWords from '../../../../lib/core/prose-words.js';
 import { frontMatterLang, termEntries, termsSpokenMap } from '../../../../lib/core/resolve-narration.mjs';
@@ -52,8 +54,6 @@ export type KernelDeps = Pick<Edits, 'applyEditChecked' | 'diffLines' | 'sliceSl
 let applyEditChecked: Edits['applyEditChecked'];
 let diffLines: Edits['diffLines'];
 let sliceSlide: Edits['sliceSlide'];
-let slideCount: Edits['slideCount'];
-let splitTopLevel: Edits['splitTopLevel'];
 let AUTHORING_RULES: Knowledge['AUTHORING_RULES'];
 let layoutBlock: Knowledge['layoutBlock'];
 let getFrontMatter: FM['getFrontMatter'];
@@ -64,7 +64,7 @@ let setFrontMatterTerms: FM['setFrontMatterTerms'];
 let inlineDirective: ((text: string) => boolean) | undefined;
 /** Supply the kernel's runtime dependencies. Called once, before any other export is used. */
 export function bindKernel(d: KernelDeps): void {
-	({ applyEditChecked, diffLines, sliceSlide, slideCount, splitTopLevel, AUTHORING_RULES, layoutBlock, getFrontMatter, innerFrontMatter, writeFrontMatterLine, frontMatterBlockText, setFrontMatterTerms } = d);
+	({ applyEditChecked, diffLines, sliceSlide, AUTHORING_RULES, layoutBlock, getFrontMatter, innerFrontMatter, writeFrontMatterLine, frontMatterBlockText, setFrontMatterTerms } = d);
 	inlineDirective = d.inlineDirective;
 }
 
@@ -135,15 +135,22 @@ const FINDINGS_CAP = 20;
 
 // ── Small helpers ───────────────────────────────────────────────────────────
 
-/** The real slides of a deck (front matter excluded), numbered from 1. */
+/** The deck as the chat last read it: one Lente Doc, advanced from source to source (`type`), so a turn's next draft or
+ *  the cost readout's next keystroke re-reads only what changed. */
+let chatRead: { source: string; doc: Doc<unknown>; slides: string[] } | null = null;
+
+/** The real slides of a deck (front matter excluded), numbered from 1: what the chat may read and address, Lente's
+ *  built-in `chat` lens (engineering/decisions/2026-12-11-lente-deck-state-machine.md §3.5), every written slide, hidden
+ *  ones included, by its written place. */
 export function deckSlides(source: string): string[] {
-	// The real slides are the LAST `slideCount` chunks (the front matter leads). One split,
-	// not a `sliceSlide` per slide: that was O(n²), and the cost readout runs this per keystroke.
-	const all = splitTopLevel(String(source ?? '')) as string[];
-	const n = slideCount(source) as number;
-	const out = all.slice(all.length - n).map((s) => s.trim());
-	// A blank deck splits to one empty chunk; it has no slides.
-	return out.every((s) => !s) ? [] : out;
+	const text = String(source ?? '');
+	if (chatRead?.source !== text) {
+		const doc = chatRead ? chatRead.doc.type(text).doc : openDeck(text);
+		const slides = lensMembers(doc, CHAT_LENS_ID).map((i) => doc.unitText(i).trim());
+		// A blank deck reads as one empty slide; it has none.
+		chatRead = { source: text, doc, slides: slides.every((s) => !s) ? [] : slides };
+	}
+	return chatRead.slides.slice();
 }
 
 /** Words on a slide: the linter's own counter (lib/core/prose-words.js), so the agent judges a slide against the same

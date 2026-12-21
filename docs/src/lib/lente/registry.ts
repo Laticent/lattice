@@ -5,7 +5,7 @@
 // generic front-matter reader on unrelated edits, which is lossless only for this canonical shape —
 // so Lente emits only the canonical shape and never a form the generic reader would mangle.
 
-import { FULL_LENS_ID, type LensBase, type LensDef, type LensKind, type LensLayout, type LensRegistry, type WorkspaceLensConfig } from './types.js';
+import { FULL_LENS_ID, isBuiltInLens, type LensBase, type LensDef, type LensKind, type LensLayout, type LensRegistry, type WorkspaceLensConfig } from './types.js';
 
 // Capture greedily and trim in code — a `\s*(.+?)\s*$` shape backtracks polynomially on trailing
 // whitespace (CodeQL js/polynomial-redos); a single greedy group does not.
@@ -200,9 +200,10 @@ export function parseLensRegistry(frontMatter: string, workspace?: WorkspaceLens
 	// filtered here — otherwise it would land in `merged` and `full` would appear TWICE (the emit side
 	// filters it in emitRegistryDelta too; this keeps parse symmetric).
 	const merged = new Map<string, Partial<LensDef>>();
-	if (!defaultsOff && workspace) for (const d of workspace.lenses) if (d.id !== FULL_LENS_ID) merged.set(d.id, { ...d });
+	// The built-ins (`author`, `chat`, §3.5) are reserved the same way: a deck or workspace entry under their ids is dropped.
+	if (!defaultsOff && workspace) for (const d of workspace.lenses) if (!isBuiltInLens(d.id)) merged.set(d.id, { ...d });
 	for (const { def, drop } of parseEntries(lines)) {
-		if (def.id === FULL_LENS_ID) continue; // full is implicit and un-removable
+		if (isBuiltInLens(def.id)) continue; // full is implicit and un-removable; author and chat are built in
 		if (drop) { merged.delete(def.id); continue; }
 		merged.set(def.id, { ...merged.get(def.id), ...def });
 	}
