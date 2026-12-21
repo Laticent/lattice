@@ -8,11 +8,11 @@ desk: none
 tags:
   - claim:test:ios-safari-chat-storage-iphone
   - origin:desk-flaky
-line: ios-chat-storage-boot
+line: ios-chat-boot
 state: working
-updated: 2026-12-21T02:10:19Z
+updated: 2026-12-21T02:12:10Z
 budget: 0 agent runs (Opus)
-goal: fix why the iPhone chat-storage suite never sees lattice-studio-active
+goal: "iPhone chat-storage suite: name the open deck"
 waits_on: warm harness run 50711851629 on PR 4422
 unblocks: the flake desk (session_01DPMMjFe7C6zbE4qbR8qAgG)
 ---
