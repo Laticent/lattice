@@ -339,8 +339,8 @@ function staleWhileRevalidate(event, cacheName) {
 	// Double miss (nothing cached AND network down) rejects respondWith — a
 	// deliberate network error, the same outcome as having no worker at all.
 	// A cold visit's writes are queued (`coldWrites`): a read would wait behind them, so answer from the network.
-	if (!readsCache(event.request)) return refresh.catch((e) => cachedOr(event.request, e));
-	return caches.match(event.request).then((cached) => cached || refresh);
+	const network = () => refresh.then((r) => (r.ok ? r : cachedOr(event.request, r)), (e) => cachedOr(event.request, e));
+	return readsCache(event.request).then((read) => (read ? caches.match(event.request).then((cached) => cached || refresh) : network()));
 }
 
 // NO READ WAITS BEHIND A COLD VISIT'S WRITES. WebKit runs Cache Storage operations one after another, so a
@@ -353,12 +353,25 @@ function staleWhileRevalidate(event, cacheName) {
 // Only a miss's put counts: a warm load revalidates its SWR assets on every visit, and counting those would send
 // cached immutable chunks back to the network (the reload storm cache-first exists to stop). Ordered by
 // src/lib/sw-cold-reads.test.ts, against a fake that serializes as WebKit does.
-// A URL this worker stored itself is a hit worth reading even then: only a request for something it never stored skips
-// the cache (a module chain on a first visit asks only for new URLs). Evictions leave the set; one the browser made under
-// storage pressure is a plain miss, which falls through to the network.
+// A URL the cache holds is a hit worth reading even then: only a request for something it does not hold skips the cache
+// (a module chain on a first visit asks only for new URLs). `storedHere` is what this worker knows the cache holds: one
+// listing of each cache-first cache when the worker starts, then every put it makes and every eviction it sweeps. Until
+// is asked for when the worker starts, before it can have queued a put, so a request that waits for it never waits behind
+// a write; with no cold write under way, a request reads the cache at once, as it did before this rule. One the browser evicted under storage pressure stays in the set and is a
+// plain miss, which falls through to the network.
 let coldWrites = 0;
 const storedHere = new Set();
-const readsCache = (request) => !coldWrites || storedHere.has(request.url);
+const listed = Promise.all([ASSETS, FONTS].map((name) => caches.open(name).then((cache) => cache.keys())))
+	.then((lists) => {
+		for (const keys of lists) for (const key of keys) storedHere.add(key.url);
+	})
+	.catch(() => {});
+/** Whether to read the cache before the network: always with no cold write under way, else only for a URL it holds. */
+async function readsCache(request) {
+	if (!coldWrites) return true;
+	await listed;
+	return storedHere.has(request.url);
+}
 async function forget(cache, key) {
 	storedHere.delete(key.url);
 	await cache.delete(key);
@@ -367,16 +380,18 @@ function coldPut(cacheName, request, response) {
 	coldWrites++;
 	return put(cacheName, request, response).finally(() => coldWrites--);
 }
-/** The cached copy when the network fails (offline), else the network's own failure. */
-async function cachedOr(request, failure) {
+/** A request that skipped the cache and got no usable answer (offline, or an old deploy's 404): the cached copy, if any. */
+async function cachedOr(request, answer) {
 	const cached = await caches.match(request);
 	if (cached) return cached;
-	throw failure;
+	if (typeof answer?.ok === 'boolean') return answer; // a Response: the network's own answer
+	throw answer;
 }
 
 /** Cache-first: for immutable bytes (gstatic .woff2 files never change in place). */
 async function cacheFirst(event, cacheName) {
-	if (readsCache(event.request)) {
+	const read = await readsCache(event.request);
+	if (read) {
 		const cached = await caches.match(event.request);
 		if (cached) return cached;
 	}
@@ -384,8 +399,10 @@ async function cacheFirst(event, cacheName) {
 	try {
 		response = await fetch(event.request);
 	} catch (e) {
+		if (read) throw e;
 		return cachedOr(event.request, e);
 	}
+	if (!read && !response.ok) return cachedOr(event.request, response);
 	event.waitUntil(coldPut(cacheName, event.request, response.clone()));
 	return response;
 }

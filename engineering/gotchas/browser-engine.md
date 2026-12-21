@@ -545,13 +545,16 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   fetching and queued a put after. WebKit runs Cache Storage operations one after another, so each read waited behind
   every earlier put, and a chain of imports paid that queue at every level. #4296 cut the sweeps; the per-put
   writes still sat in front of every cold read.
-- **Mitigation:** while a put a cache-first miss started is under way (`coldWrites` in `docs/public/sw.js`), a request
-  for a URL this worker has not stored goes straight to the network, and to the cache only when the network fails.
-  A URL it stored is still read from the cache, so the zero-hit reload holds (`e2e/pwa.spec.ts`). The order is held by
-  `docs/src/lib/sw-cold-reads.test.ts`, against a fake Cache Storage that serializes as WebKit does. The limit:
-  `storedHere` lives in the worker's memory, so a worker the browser restarted forgets what it stored. While one of
-  its own cold writes is under way, a hit it never stored itself goes to the network (bytes the cache already
-  holds, fetched once more). With no cold write under way it reads the cache as before.
+- **Mitigation:** while a put a cache-first miss started is under way (`coldWrites` in `docs/public/sw.js`), a
+  cache-first or stale-while-revalidate request for a URL the cache does not hold goes straight to the network. The
+  worker knows what the cache holds (`storedHere`) from one listing of each cache-first cache when it starts, asked
+  before it can queue a put, then from each put and each eviction (`forget`). A URL the cache holds is read from it, so
+  the zero-hit reload holds (`e2e/pwa.spec.ts`) and a restarted worker does not fetch its warm set again. Offline, or on
+  a non-ok answer (an old deploy's chunk the origin now 404s), a request that skipped the cache falls back to it
+  (`cachedOr`). That fallback, and a read of a URL the cache holds, can still wait behind queued writes; on a first
+  visit that is rare, because the module map asks for each URL once. The order is held by
+  `docs/src/lib/sw-cold-reads.test.ts`, against a fake Cache Storage that serializes as WebKit does (one queue for all
+  caches: whether WebKit also orders PAGES behind ASSETS is not tested).
 - **Triggered by:** any first visit that loads a page while the worker is still caching the one before it.
 - **Diagnosing it:** the chat-storage probe's first step prints the page's boot state on a red: `unhydrated`, the
   worker's control, the navigation's timing, whether the island's module loaded, and the slowest `/_astro/` fetches.

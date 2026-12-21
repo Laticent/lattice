@@ -73,8 +73,11 @@ function serialCaches() {
 	return { caches, log, gates, drain, releaseOne, storeOf };
 }
 
-function loadSw(opts: { online?: boolean } = {}) {
+function loadSw(opts: { online?: boolean; seed?: string[]; status?: (url: string) => number } = {}) {
 	const sc = serialCaches();
+	// Entries a previous worker stored: in the cache before this worker's script runs.
+	for (const url of opts.seed ?? []) sc.storeOf('lattice-v1-assets').set(url, { ok: true, _url: url, from: 'cache' });
+	let online = opts.online !== false;
 	const handlers: Record<string, (e: unknown) => void> = {};
 	const fetched: string[] = [];
 	const selfMock = {
@@ -89,8 +92,9 @@ function loadSw(opts: { online?: boolean } = {}) {
 		const url = urlOf(req);
 		fetched.push(url);
 		sc.log.push(`fetch ${url}`);
-		if (opts.online === false) return Promise.reject(new TypeError('offline'));
-		const res = { ok: true, clone: () => res, _url: url, from: 'network' };
+		if (!online) return Promise.reject(new TypeError('offline'));
+		const status = opts.status?.(url) ?? 200;
+		const res = { ok: status < 400, status, clone: () => res, _url: url, from: 'network' };
 		return Promise.resolve(res);
 	};
 	// eslint-disable-next-line no-new-func
@@ -102,7 +106,12 @@ function loadSw(opts: { online?: boolean } = {}) {
 		handlers.fetch({ request: req, respondWith: (p: Promise<unknown>) => (responded = Promise.resolve(p)), waitUntil: () => {} });
 		return responded;
 	};
-	return { ...sc, request, fetched };
+	const setOnline = (on: boolean) => {
+		online = on;
+	};
+	/** An entry the cache holds that this worker's start-up listing did not see (another worker stored it since). */
+	const plant = (path: string) => sc.storeOf('lattice-v1-assets').set(ORIGIN + path, { ok: true, _url: ORIGIN + path, from: 'cache' });
+	return { ...sc, request, fetched, setOnline, plant };
 }
 
 describe('sw.js — a cold visit never queues a read behind its own writes', () => {
@@ -199,15 +208,57 @@ describe('sw.js — a cold visit never queues a read behind its own writes', () 
 		expect(sw.fetched).toEqual([]);
 	});
 
-	it('offline during a cold burst, a request falls back to the copy already stored', async () => {
-		const sw = loadSw({ online: false });
-		sw.storeOf('lattice-v1-assets').set(`${ORIGIN}/_astro/kept.js`, { ok: true, _url: `${ORIGIN}/_astro/kept.js`, from: 'cache' });
-		// A write still queued (an earlier put that the fake holds), as in a burst cut off by the network.
-		void sw.caches.open('lattice-v1-assets').then((c) => c.put(`${ORIGIN}/_astro/other.js`, {}));
+	it('offline mid-burst, a cache-first request the listing did not see falls back to the cached copy', async () => {
+		const sw = loadSw();
+		void sw.request('/_astro/cold.js'); // online: the burst starts, its write held
 		await sw.drain();
+		sw.plant('/_astro/kept.js');
+		sw.setOnline(false);
 		const kept = sw.request('/_astro/kept.js');
 		await sw.drain();
+		// The fallback reads the cache, so it may wait for the writes ahead of it: it only runs offline or on a 404.
 		while (sw.gates.length) await sw.releaseOne();
 		expect(await kept).toMatchObject({ from: 'cache' });
+	});
+
+	it('offline mid-burst, a stale-while-revalidate request the listing did not see falls back to the cached copy', async () => {
+		const sw = loadSw();
+		void sw.request('/_astro/cold.js');
+		await sw.drain();
+		sw.plant('/icons/icon-192.png');
+		sw.setOnline(false);
+		const icon = sw.request('/icons/icon-192.png');
+		await sw.drain();
+		// The fallback reads the cache, so it may wait for the writes ahead of it: it only runs offline or on a 404.
+		while (sw.gates.length) await sw.releaseOne();
+		expect(await icon).toMatchObject({ from: 'cache' });
+	});
+
+	it('mid-burst, an old deploy\'s chunk the origin now 404s is served from the cache, not as the 404', async () => {
+		const sw = loadSw({ status: (url) => (url.endsWith('/gone.js') || url.endsWith('/gone.png') ? 404 : 200) });
+		void sw.request('/_astro/cold.js');
+		await sw.drain();
+		sw.plant('/_astro/gone.js');
+		sw.plant('/icons/gone.png');
+		const chunk = sw.request('/_astro/gone.js');
+		const image = sw.request('/icons/gone.png');
+		await sw.drain();
+		while (sw.gates.length) await sw.releaseOne();
+		expect(await chunk).toMatchObject({ from: 'cache' });
+		expect(await image).toMatchObject({ from: 'cache' });
+	});
+
+	it('a restarted worker on a warm cache serves the warm set from the cache during a cold burst: no fetch, no re-put', async () => {
+		const warm = [0, 1, 2, 3, 4].map((i) => `${ORIGIN}/_astro/warm-${i}.js`);
+		const sw = loadSw({ seed: warm });
+		void sw.request('/_astro/new-after-deploy.js'); // the one miss: its write held
+		await sw.drain();
+		for (let i = 0; i < 5; i++) {
+			const r = sw.request(`/_astro/warm-${i}.js`);
+			void r;
+		}
+		while (sw.gates.length) await sw.releaseOne();
+		expect(sw.fetched).toEqual([`${ORIGIN}/_astro/new-after-deploy.js`]);
+		expect(sw.log.filter((l) => l.startsWith('start put ')).length).toBe(1);
 	});
 });
