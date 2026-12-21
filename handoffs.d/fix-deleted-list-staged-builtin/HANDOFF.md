@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: deleted-at-once
 state: working
-updated: 2026-12-21T21:20:58Z
+updated: 2026-12-21T21:33:51Z
 budget: 2 agent runs (Opus)
 goal: Deleted undoes a delete at once (Pentimento §5)
 waits_on: none
@@ -16,7 +16,7 @@ unblocks: none
 ---
 
 ## Where it stands
-Owner: one PR, no owner testing. #4453 (the deck menu's trash) is folded in by a merge; #4453 closes. Next: the "Restoring…" hang on iPhone (cause, fix, failing test), an iOS Simulator probe dispatched on this branch, then a regrade and the card.
+#4453 folded in. "Restoring…" hang: Restore waits on a lock a suspended iOS tab holds; the row now says so (5b8df33, e2e red without it). An iOS Simulator probe (11e72f0) runs on the warm harness. Next: the probe's run, repeat and load runs, regrade, card.
 
 ## Open questions
 None.
