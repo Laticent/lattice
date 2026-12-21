@@ -8,26 +8,26 @@ desk: none
 tags: []
 line: banding
 state: working
-updated: 2026-12-21T16:16:47Z
+updated: 2026-12-21T18:11:44Z
 budget: 1 agent run (Opus, checker)
 goal: no glow rings on 1x laptops
-waits_on: the owner's ring-test answer (strip numbers + screen ×)
+waits_on: the owner's pick of a fix (via the command center)
 unblocks: none
 ---
 
 ## Where it stands
-Draft #4437 holds only the decision note engineering/decisions/2026-12-21-finish-banding.md: measurements, a census, what was tried. The screen-dither code was withdrawn after a checker review: a layer over an already-rounded 8-bit glow cannot move the band edges. The patch is in .scratch/banding/dither-experiment.patch (not committed). The ring-test page (https://claude.ai/artifact/D5sm1NLxpq1VuBQMTnnKgh, source .scratch/banding/ring-test.html) went to the owner via the command center.
+Owner's ring test (Windows 10, Firefox, 1920x1080 at 125%): version 3, the pre-smoothed glow, looks best in light and dark. The original rings were in Lattice Studio, Firefox, presenting with Stage, full screen. So Firefox does not smooth the CSS glow there, and a glow painted already smoothed fixes it. The plain-JS painter costs 250 ms per repaint at 1080p (too slow); a WebGL painter is estimated at a few ms. Recorded in the decision note on #4437.
 
 ## Open questions
 None.
 
 ## Next steps, in order
-1. **P1 · Read the owner's ring-test answer**
-   - why: it names the cause, and the cause picks the fix
-   - where: the command center's relay
-   - done when: mapped to B, C or a re-check
-   - evidence: the owner's strip numbers and screen ×
-   - verify: get_event on the relayed owner turn
+1. **P1 · Owner picks a fix**
+   - why: a runtime glow painter is new engine work
+   - where: the command center's question
+   - done when: the owner picks one
+   - evidence: the owner's relayed answer
+   - verify: get_event on the owner turn
 
 ## Gotchas met
 - Headless Chromium dithers gradients itself, so no sandbox render shows the bands.
