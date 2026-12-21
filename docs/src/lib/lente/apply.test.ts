@@ -382,6 +382,10 @@ describe('apply: section ops (§2.3), the same op on every unit of a run', () =>
 		expect(applyOps(d, [{ kind: 'section.move', target: { section: two } } as never])).toMatchObject({ ok: false, code: 'INVALID' });
 		const only = openModules(lessons('MODULE: Only', 'x'));
 		expect(applyOps(only, [{ kind: 'section.delete', target: { section: only.units[0].id } }])).toMatchObject({ ok: false, code: 'INVALID' });
+		// A `section.` kind the planner does not know is refused by name, the text left as it was: never read as a copy.
+		for (const kind of ['section.rename', 'section.', 'section.copy2']) {
+			expect(applyOps(d, [{ kind, target: { section: one } } as never]), kind).toMatchObject({ ok: false, code: 'INVALID', reason: expect.stringContaining('Unknown op kind') });
+		}
 	});
 	it('`{ section }` skips the base check on a section op only: on a slide op a number beside it still needs the base', () => {
 		expect(applyOps(d, [{ kind: 'slide.delete', target: { section: one, number: 2 } as never }])).toMatchObject({ ok: false, code: 'INVALID' });

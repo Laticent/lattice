@@ -362,7 +362,8 @@ function planOps(base: PlanBase, host: PlanHost, ops: readonly Op[], o: ApplyOpt
 	const sectionOp = (k: number, { op, target, run, afterRun }: Resolved): number => {
 		if (op.kind === 'section.delete') return sectionDelete(k, run as SlideId[]);
 		if (op.kind === 'section.move') sectionMove(k, run as SlideId[], target as SlideId, afterRun);
-		else sectionCopy(k, run as SlideId[], afterRun);
+		else if (op.kind === 'section.copy') sectionCopy(k, run as SlideId[], afterRun);
+		else throw new Refused('INVALID', `Unknown op kind ${JSON.stringify(op.kind)}.`);
 		return 0;
 	};
 	const paneSwap = (i: number) => {
