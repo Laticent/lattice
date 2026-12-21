@@ -212,7 +212,7 @@ describe('sw.js — a cold visit never queues a read behind its own writes', () 
 			await sw.drain();
 		}
 		while (sw.gates.length) await sw.releaseOne(); // a URL the cache holds is read there, after the writes ahead of it
-		expect(await warm).toMatchObject({ from: 'cache' });
+		expect(await Promise.race([warm, sw.drain().then(() => 'blocked')])).toMatchObject({ from: 'cache' });
 		expect(sw.fetched).toEqual([`${ORIGIN}/_astro/new-after-deploy.js`]);
 	});
 

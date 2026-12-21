@@ -357,9 +357,10 @@ function staleWhileRevalidate(event, cacheName) {
 // (a module chain on a first visit asks only for new URLs). `storedHere` is what this worker knows the cache holds: one
 // listing of each cache-first cache, then every put it makes and every eviction it sweeps. The listing starts at this
 // worker's first cache-first miss, after that miss's own read and before its put, so a request that waits for it never
-// waits behind a write; a warm visit with no miss never lists at all (a listing is slow in WebKit, #4296). With no cold
-// write under way, a request reads the cache at once, as it did before this rule. An entry the browser evicted under
-// storage pressure stays in the set and reads as a plain miss, which falls through to the network.
+// waits behind a cache-first put (a navigation's or a revalidation's put, written as before, can be ahead of it). A
+// warm visit with no miss never lists at all (a listing is slow in WebKit, #4296). With no cold write under way, a
+// request reads the cache at once, as it did before this rule. An entry the browser evicted under storage pressure
+// stays in the set and reads as a plain miss, which falls through to the network.
 let coldWrites = 0;
 const storedHere = new Set();
 let listed = null;

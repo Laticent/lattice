@@ -548,7 +548,8 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Mitigation:** while a put a cache-first miss started is under way (`coldWrites` in `docs/public/sw.js`), a
   cache-first or stale-while-revalidate request for a URL the cache does not hold goes straight to the network. The
   worker knows what the cache holds (`storedHere`) from one listing of each cache-first cache, started at its first
-  cache-first miss and queued ahead of that miss's put, then from each put and each eviction (`forget`). A warm visit
+  cache-first miss and queued ahead of that miss's put (so ahead of every cache-first put; a navigation's or a
+  revalidation's put can still be ahead of it), then from each put and each eviction (`forget`). A warm visit
   with no miss never lists (a listing is slow in WebKit). A URL the cache holds is read from it, so
   the zero-hit reload holds (`e2e/pwa.spec.ts`) and a restarted worker does not fetch its warm set again. Offline, or on
   a non-ok answer (an old deploy's chunk the origin now 404s), a request that skipped the cache falls back to it
