@@ -30,20 +30,36 @@ async function openDeletedFromSwitcher(page: Page) {
 	await expect(page.getByRole('tab', { name: 'Deleted' })).toHaveAttribute('aria-selected', 'true');
 }
 
+/** The deck switcher's menu stays open after a row's delete: closed before the next click on the switcher, or that click
+ *  would close it instead of opening it. */
+async function closeMenu(page: Page) {
+	if (await page.getByRole('menu').count()) await page.keyboard.press('Escape');
+	await expect(page.getByRole('menu')).toHaveCount(0);
+}
+
 async function closeSheet(page: Page) {
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('tab', { name: 'Deleted' })).toHaveCount(0);
 }
 
-/** A new deck in the storage vault, with `title` and one `line`, deleted from the switcher; it waits until the Undo
- *  window ends and the deck's file is in the vault's Trash. */
-async function deleteNewVaultDeck(page: Page, title: string, line: string) {
-	// Decks in the storage vault, as shipped: the fixture keeps them in localStorage (its init script runs first and
-	// writes `local`), so this sets `vault` over it, as new-deck-ready.spec.ts does.
+/** Decks in the storage vault, as shipped: the fixture keeps them in localStorage (its init script runs first and
+ *  writes `local`), so this sets `vault` over it, as new-deck-ready.spec.ts does. */
+async function decksInVault(page: Page) {
 	await page.addInitScript(() => {
 		const was = localStorage.getItem('lattice-deck-storage');
 		if (was === null || was === 'local') localStorage.setItem('lattice-deck-storage', 'vault');
 	});
+}
+
+/** The decks inside their delete's Undo window (studio-store `stageDeckDelete`), by id. */
+function stagedIds(page: Page): Promise<string[]> {
+	return page.evaluate(() => (JSON.parse(localStorage.getItem('lattice-studio-staged-deletes') ?? '[]') as { entry: { id: string } }[]).map((s) => s.entry.id));
+}
+
+/** A new deck in the storage vault, with `title` and one `line`, deleted from the switcher. By default it waits until
+ *  the Undo window ends and the deck's file is in the vault's Trash; `inWindow` returns while the delete is staged. */
+async function deleteNewVaultDeck(page: Page, title: string, line: string, { inWindow = false } = {}) {
+	await decksInVault(page);
 	await gotoStudio(page);
 	await deckSwitcher(page).click();
 	await page.getByRole('menuitem', { name: 'New deck' }).click();
@@ -57,7 +73,8 @@ async function deleteNewVaultDeck(page: Page, title: string, line: string) {
 	// The row's trash button shows on hover, which touch has none of: the click goes to the button itself (decks.spec.ts).
 	await page.locator(`button[aria-label="Delete ${title}"]`).dispatchEvent('click');
 	await expectNotice(page, /^Deleted “/);
-	if (await page.getByRole('menu').count()) await page.keyboard.press('Escape');
+	await closeMenu(page);
+	if (inWindow) return;
 	// The Undo window ends and the deck's files go to the vault's Trash.
 	await expect.poll(() => trashPaths(page).then((p) => p.some((x) => /^Decks\/.+\.md$/.test(x))), { timeout: 30_000 }).toBe(true);
 }
@@ -149,5 +166,88 @@ test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 		await expectNotice(page, 'Deleted “trash-gone-photo” for good');
 		await expect(page.getByText('Nothing deleted')).toBeVisible();
 		expect(await trashPaths(page)).toEqual([]);
+	});
+});
+
+// Pentimento §5 (docs/src/content/docs/pentimento.md): the list of deleted things takes a delete back "if you only
+// notice later", and later starts the moment the deck goes, not when its Undo window ends (the owner's pick "1A").
+test.describe('a deck in Deleted at once @crosswidth @webkit-phone @gecko', () => {
+	test('a deck just deleted is a normal row in Deleted, and Restore puts it back for good', async ({ page }) => {
+		await deleteNewVaultDeck(page, 'Fresh delete deck', 'still here', { inWindow: true });
+		expect(await stagedIds(page)).toHaveLength(1);
+
+		await openDeletedFromSwitcher(page);
+		const row = deletedRow(page, 'Fresh delete deck');
+		await expect(row).toContainText(/Deck · Deleted just now · 7 days left/);
+		await expect(row.getByRole('button', { name: 'Delete “Fresh delete deck” now' })).toBeEnabled();
+		await row.getByRole('button', { name: 'Restore “Fresh delete deck”' }).click();
+		await expectNotice(page, 'Restored “Fresh delete deck”');
+		await expect(row).toHaveCount(0);
+		// Off the stage, so the window's late purge finds nothing to do: the deck's file stays live, out of the Trash.
+		expect(await stagedIds(page)).toEqual([]);
+		await closeSheet(page);
+
+		await deckSwitcher(page).click();
+		await page.getByRole('menuitem').filter({ hasText: 'Fresh delete deck' }).first().click();
+		await expect.poll(() => deckEditorText(page)).toContain('still here');
+		expect(await trashPaths(page)).toEqual([]);
+	});
+
+	test('Delete now on a deck just deleted ends it at once: nothing of it waits in the Trash', async ({ page }) => {
+		await deleteNewVaultDeck(page, 'Gone now deck', 'bye', { inWindow: true });
+
+		await openDeletedFromSwitcher(page);
+		const row = deletedRow(page, 'Gone now deck');
+		await row.getByRole('button', { name: 'Delete “Gone now deck” now' }).click();
+		await row.getByRole('button', { name: 'Delete for good' }).click();
+		await expectNotice(page, 'Deleted “Gone now deck” for good');
+		await expect(row).toHaveCount(0);
+		expect(await stagedIds(page)).toEqual([]);
+		expect((await trashPaths(page)).filter((p) => p.startsWith('Decks/'))).toEqual([]);
+		await closeSheet(page);
+		await deckSwitcher(page).click();
+		await expect(page.getByRole('menuitem').filter({ hasText: 'Gone now deck' })).toHaveCount(0);
+	});
+
+	test('the delete notice\'s Undo, pressed with Deleted open, takes the row off the list', async ({ page }) => {
+		await deleteNewVaultDeck(page, 'Undo open deck', 'back', { inWindow: true });
+
+		await openDeletedFromSwitcher(page);
+		const row = deletedRow(page, 'Undo open deck');
+		await expect(row).toHaveCount(1);
+		await pressNotice(page, /^Deleted “Undo open deck”/);
+		await expect(row).toHaveCount(0);
+		expect(await stagedIds(page)).toEqual([]);
+	});
+
+	test('a reload inside the Undo window keeps the deck in Deleted, through to the Trash', async ({ page }) => {
+		await deleteNewVaultDeck(page, 'Reload deck', 'survive', { inWindow: true });
+		await page.reload();
+		await openDeletedFromSwitcher(page);
+		await expect(deletedRow(page, 'Reload deck')).toHaveCount(1);
+		// The boot finishes the delete once the window has passed: the deck's file reaches the Trash, and its row stays.
+		await expect.poll(() => trashPaths(page).then((p) => p.some((x) => /^Decks\/.+\.md$/.test(x))), { timeout: 30_000 }).toBe(true);
+		await closeSheet(page);
+		await openDeletedFromSwitcher(page);
+		await expect(deletedRow(page, 'Reload deck')).toContainText('7 days left');
+	});
+
+	test('another tab lists a delete at once, and its Restore brings the deck back in the tab that deleted it', async ({ page, context }) => {
+		await decksInVault(page);
+		await gotoStudio(page);
+		const other = await context.newPage();
+		await gotoStudio(other);
+		await openDeletedFromSwitcher(other);
+
+		await deleteNewVaultDeck(page, 'Two tab deck', 'seen', { inWindow: true });
+		const row = deletedRow(other, 'Two tab deck');
+		await expect(row).toContainText(/Deck · Deleted just now · 7 days left/);
+		// Restored in the other tab while the first still runs its Undo window: the window's end then finds nothing staged.
+		await row.getByRole('button', { name: 'Restore “Two tab deck”' }).click();
+		await expectNotice(other, 'Restored “Two tab deck”');
+		await expect(row).toHaveCount(0);
+		await deckSwitcher(page).click();
+		await expect(page.getByRole('menuitem').filter({ hasText: 'Two tab deck' }).first()).toBeVisible();
+		expect(await stagedIds(page)).toEqual([]);
 	});
 });

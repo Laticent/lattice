@@ -1348,9 +1348,28 @@ type StagedDelete = { entry: IndexEntry; at: number; t?: number };
 function loadStaged(): StagedDelete[] {
 	return read<StagedDelete[]>(STAGED_DELETES_LS) ?? [];
 }
+/** Fired in this tab when the staged set changes (a delete, its Undo, its purge), so the Deleted tab reads its list again.
+ *  Another tab hears the same change as a `storage` event on `STAGED_DELETES_LS` (`isStagedDeletesKey`). */
+export const STAGED_DELETES_EVENT = 'lattice:staged-deletes';
+export const isStagedDeletesKey = (key: string | null): boolean => key === STAGED_DELETES_LS;
 function saveStaged(list: StagedDelete[]): void {
 	if (list.length) write(STAGED_DELETES_LS, list);
 	else remove(STAGED_DELETES_LS);
+	if (typeof window !== 'undefined') window.dispatchEvent(new Event(STAGED_DELETES_EVENT));
+}
+/** The decks inside their Undo window that will reach the vault's Trash, for the Deleted tab (Pentimento §5: the list
+ *  of deleted things undoes a delete too). Each with its name as the switcher showed it and when it went. A deck that
+ *  will not reach the Trash (its text is not in the vault) is left out: its row could not keep the 7 days it promises. */
+export function stagedDecks(): { id: string; name: string; at: number }[] {
+	return loadStaged()
+		.filter((s) => s.entry.vault)
+		.map((s) => {
+			// The text while the shelf still holds it; else the title the list last derived (a vault deck leaves the shelf's
+			// reach once it is off the index), else its canonical text's.
+			const text = loadSource(s.entry.id);
+			const name = text !== null ? titleFromSource(text, s.entry.title) : (s.entry.derived ?? titleFromSource(canonicalSource(s.entry), s.entry.title));
+			return { id: s.entry.id, name, at: s.t ?? Date.now() };
+		});
 }
 /** Take a deck off the list and keep its data for Undo. False when the deck is not on the list. */
 export function stageDeckDelete(id: string): boolean {

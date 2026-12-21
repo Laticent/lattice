@@ -6,6 +6,7 @@
 // videos (a Library file and its record, `.lattice/media/<id>.json`, which media-trash.ts writes on delete). Themes and
 // components live in the Workbench assets store, not the vault, so they have no Trash: their delete has only its Undo
 // window (#4210).
+import { TRASH_GRACE_MS } from '@/lib/vault/core';
 import type { VaultHandle } from '@/lib/vault/types';
 import type { MediaKind, MediaRow } from './media-store';
 
@@ -25,6 +26,9 @@ export type DeletedItem = {
 	readonly thumb?: string;
 	/** A photo's file in the vault: where `pictureOf` reads its picture when the record carries no thumbnail. */
 	readonly file?: string;
+	/** A deck still inside its delete's Undo window (studio-store `stageDeckDelete`): its files reach the Trash when the
+	 *  window ends, and until then Restore and Delete now act on the stage. The row looks like any other. */
+	readonly staged?: true;
 };
 
 const DECK_RE = /^Decks\/([^/]+)\.md$/;
@@ -58,22 +62,38 @@ export type TrashDeps = {
 	nameTaken: (row: MediaRow) => Promise<boolean>;
 	/** The scope that means "every deck" (media-store.ts `LIBRARY_SCOPE`). */
 	libraryScope: string;
+	/** The decks inside their Undo window (studio-store `stagedDecks`). */
+	staged: () => { id: string; name: string; at: number }[];
+	/** Put a staged deck back on the shelf (studio-store `restoreDeckDelete`). False when it is no longer staged. */
+	restoreStaged: (id: string) => boolean;
+	/** End a staged deck's Undo window now, its files to the Trash (StudioShell `purgeStagedDeck`). False when it is no
+	 *  longer staged. */
+	purgeStaged: (id: string) => boolean;
+	/** Resolves when every queued deck write and delete has landed (studio-store `deckVaultSettled`). */
+	settled: () => Promise<void>;
+	/** Call `fn` when another tab moves a deck or a photo record in or out of the Trash; returns the stop. */
+	watch?: (fn: () => void) => () => void;
 };
 
 /** What a restore did, in words for its notice. */
 export type Restored = { readonly message: string };
 
-/** Everything in the Trash, newest deleted first. A row that cannot be read (bytes gone, a record that does not parse)
- *  is left out: there is nothing it could bring back. */
+/** Everything deleted, newest first: the decks inside their Undo window (Pentimento §5: the list undoes a delete you
+ *  only notice later, from the moment it happened), then the Trash. One row per deck: a staged deck's is the stage's.
+ *  A row that cannot be read (bytes gone, a record that does not parse) is left out: there is nothing it could bring
+ *  back. */
 export async function listDeleted(deps: TrashDeps): Promise<DeletedItem[]> {
 	const v = await deps.vault();
 	if (!v) return [];
+	const staged = deps.staged();
+	const stagedIds = new Set(staged.map((s) => s.id));
+	const out: DeletedItem[] = staged.map((s) => ({ key: `deck:${s.id}`, kind: 'deck', id: s.id, name: s.name, deletedAt: s.at, purgeAt: s.at + TRASH_GRACE_MS, staged: true }));
 	const all = await v.list('', { recursive: true, tombstones: true });
-	const out: DeletedItem[] = [];
 	for (const e of all) {
 		if (e.purgeAt === undefined) continue;
 		const deck = DECK_RE.exec(e.path)?.[1];
 		if (deck) {
+			if (stagedIds.has(deck)) continue;
 			const text = await v.readDeleted(e.path).then(textOf, () => null);
 			if (text === null) continue;
 			out.push({ key: `deck:${deck}`, kind: 'deck', id: deck, name: deps.titleOf(text), deletedAt: e.mtime, purgeAt: e.purgeAt });
@@ -118,6 +138,12 @@ export async function restoreDeleted(item: DeletedItem, deps: TrashDeps): Promis
 }
 
 async function restoreDeckItem(v: Vault, item: DeletedItem, deps: TrashDeps): Promise<Restored> {
+	// Still inside its Undo window: back from the stage, its files and photos never moved. Purged since (the window ended
+	// while the list was open, or another tab ended it): its files are on their way to the Trash, and come back from there.
+	if (item.staged) {
+		if (deps.restoreStaged(item.id)) return { message: `Restored “${item.name}”` };
+		await deps.settled();
+	}
 	try {
 		await deps.restoreDeck(item.id);
 	} catch (err) {
@@ -193,6 +219,12 @@ export async function deleteNow(item: DeletedItem, deps: TrashDeps): Promise<voi
 	const v = await deps.vault();
 	if (!v) return;
 	let paths: string[];
+	// A staged deck ends its Undo window first, the way the window's end does (its photos go to the Trash as their own
+	// rows), then its files leave the Trash like any deck's. Not staged any more: the files are there or on their way.
+	if (item.staged) {
+		deps.purgeStaged(item.id);
+		await deps.settled();
+	}
 	if (item.kind === 'deck') paths = await deps.deckFiles(item.id);
 	else {
 		const record = `.lattice/media/${item.id}.json`;
@@ -245,7 +277,7 @@ function leftWords(ms: number): string {
 
 /** The Studio's own deps: its shared vault, its deck engine and its Library. Loaded on first use, off the boot path. */
 export async function studioTrashDeps(): Promise<TrashDeps> {
-	const [{ studioVault }, { shelfEngine, hydrate }, { titleFromSource, loadDeckList }, { parseRecord, announce }, { putSyncedRow, listMedia, namesOf, LIBRARY_SCOPE }] = await Promise.all([
+	const [{ studioVault }, { shelfEngine, hydrate }, { titleFromSource, loadDeckList, stagedDecks, restoreDeckDelete, purgeDeckDelete, deckVaultSettled }, { parseRecord, announce }, { putSyncedRow, listMedia, namesOf, LIBRARY_SCOPE }] = await Promise.all([
 		import('./media-vault'),
 		import('./deck-shelf-io'),
 		import('./studio-store'),
@@ -276,5 +308,25 @@ export async function studioTrashDeps(): Promise<TrashDeps> {
 			return (await listMedia()).some((m) => m.id !== row.id && namesOf(m).some((n) => mine.has(n)));
 		},
 		libraryScope: LIBRARY_SCOPE,
+		staged: stagedDecks,
+		restoreStaged: restoreDeckDelete,
+		// The shell hands in its own `purgeStagedDeck` (DeletedList `onPurgeStagedDeck`), which also drops the deck's undo
+		// history and photos; this store-only purge is the fallback with no shell.
+		purgeStaged: purgeDeckDelete,
+		settled: deckVaultSettled,
+		watch: (fn) => {
+			let off = () => {};
+			let stopped = false;
+			void studioVault().then((v) => {
+				if (!v || stopped) return;
+				off = v.watch((changes) => {
+					if (changes.some((c) => c.origin === 'remote' && (DECK_RE.test(c.path) || RECORD_RE.test(c.path)))) fn();
+				});
+			});
+			return () => {
+				stopped = true;
+				off();
+			};
+		},
 	};
 }

@@ -1129,6 +1129,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// the tab is chosen as the sheet opens, so a visit to Deleted is not where the next History button lands.
 	const wantDeletedRef = React.useRef(false);
 	const removeDeckRef = React.useRef<(id: string) => void>(() => {});
+	const purgeStagedDeckRef = React.useRef<(id: string) => boolean>(() => false);
 	const openDeleted = React.useCallback(() => {
 		wantDeletedRef.current = true;
 		setHistoryTab('deleted');
@@ -3812,6 +3813,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// The Deleted tab's Undo outlives the render that made it (a notice lasts seconds, and a deck may open meanwhile): it
 	// calls the newest `removeDeck` through this ref, so it sees the deck that is open now.
 	removeDeckRef.current = removeDeck;
+	purgeStagedDeckRef.current = purgeStagedDeck;
 	function removeDeck(id: string) {
 		if (id === deck.id && !mayLeave(() => removeDeck(id))) return;
 		// The name the switcher shows: the open deck's comes from its text as typed (`deckTitle`), which the stored list
@@ -3829,7 +3831,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			label: 'Undo',
 			onClick: () => {
 				window.clearTimeout(purge);
-				if (!restoreDeckDelete(id)) {
+				// Already back (the Deleted tab restored it): the Undo opens it. Gone for good: say so.
+				if (!restoreDeckDelete(id) && !loadDeckList().some((x) => x.id === id)) {
 					notify('That deck was already deleted.', { tone: 'error' });
 					return;
 				}
@@ -3875,9 +3878,10 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			}
 		}
 	}
-	/** Delete a staged deck's data for good: its text and checkpoints, its undo history, and the photos kept to it. */
-	function purgeStagedDeck(id: string) {
-		if (!purgeDeckDelete(id)) return;
+	/** Delete a staged deck's data for good: its text and checkpoints, its undo history, and the photos kept to it. False
+	 *  when it is no longer staged (its Undo, or the Deleted tab, brought it back; or it was purged already). */
+	function purgeStagedDeck(id: string): boolean {
+		if (!purgeDeckDelete(id)) return false;
 		filoDropRef.current(id);
 		import('./media-store')
 			.then((m) => m.deleteDeckMedia(id))
@@ -3888,6 +3892,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				}
 			})
 			.catch(() => {});
+		return true;
 	}
 	// The Library's Apply for a theme. The palette is the Studio's own setting, not the deck's text, so Filo cannot take it
 	// back: its Undo puts the previous palette back, while the palette is still the one this Apply chose.
@@ -9992,7 +9997,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					tab={historyTab}
 					deleted={
 						<React.Suspense fallback={null}>
-							<DeletedList onRestoredDeck={() => setDecks(loadDeckList())} onUndoDeck={(id) => removeDeckRef.current(id)} />
+							<DeletedList onRestoredDeck={() => setDecks(loadDeckList())} onUndoDeck={(id) => removeDeckRef.current(id)} onPurgeStagedDeck={(id) => purgeStagedDeckRef.current(id)} />
 						</React.Suspense>
 					}
 				>

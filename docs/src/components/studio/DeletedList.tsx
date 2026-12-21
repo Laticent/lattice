@@ -5,6 +5,7 @@ import { FileText, ImageIcon, Trash2, Video } from 'lucide-react';
 import * as React from 'react';
 import { PanelBody, PanelEmpty } from '@/components/ui/panel';
 import { useObjectUrl } from './MediaCard';
+import { isStagedDeletesKey, STAGED_DELETES_EVENT } from './studio-store';
 import { type DeletedItem, deletedLabel, deleteNow, listDeleted, pictureOf, RestoreRefused, restoreDeleted, studioTrashDeps, type TrashDeps } from './trash-list';
 
 /** Raise a notice through the shell's listener (lib/notify.ts NOTIFY_ACTION_EVENT): this chunk loads lazily, and
@@ -31,6 +32,7 @@ export default function DeletedList({
 	now = Date.now,
 	onRestoredDeck,
 	onUndoDeck,
+	onPurgeStagedDeck,
 }: {
 	deps?: TrashDeps;
 	now?: () => number;
@@ -38,11 +40,20 @@ export default function DeletedList({
 	onRestoredDeck?: (id: string) => void;
 	/** Undo a deck's restore: the shell deletes it the way it deletes any deck (its guards, its flush, its Undo window). */
 	onUndoDeck?: (id: string) => void;
+	/** Delete now on a deck still inside its Undo window: the shell ends the window the way its timer does (its undo
+	 *  history and photos with it). False when the deck is no longer staged. */
+	onPurgeStagedDeck?: (id: string) => boolean;
 }) {
 	const [items, setItems] = React.useState<DeletedItem[] | null>(null);
 	const [busy, setBusy] = React.useState<string | null>(null);
 	const [confirming, setConfirming] = React.useState<string | null>(null);
-	const deps = React.useCallback(() => (given ? Promise.resolve(given) : studioDeps()), [given]);
+	// The shell hands a new function each render: read through a ref, so the list is not read again on every render.
+	const purgeStagedRef = React.useRef(onPurgeStagedDeck);
+	purgeStagedRef.current = onPurgeStagedDeck;
+	const deps = React.useCallback(async (): Promise<TrashDeps> => {
+		const d = given ?? (await studioDeps());
+		return { ...d, purgeStaged: (id) => (purgeStagedRef.current ?? d.purgeStaged)(id) };
+	}, [given]);
 	// Where the keyboard goes when the control it was on leaves the screen: `[row key, which control]`, or the list's top.
 	const listRef = React.useRef<HTMLUListElement>(null);
 	const [focusTo, setFocusTo] = React.useState<{ key: string | null; control: 'restore' | 'delete' | 'keep' } | null>(null);
@@ -61,9 +72,13 @@ export default function DeletedList({
 		return items?.[at + 1]?.key ?? items?.[at - 1]?.key ?? null;
 	};
 
+	// Reads can overlap (a staged change lands while one is out): only the newest one's result is shown.
+	const readSeq = React.useRef(0);
 	const reload = React.useCallback(async () => {
+		const n = ++readSeq.current;
 		try {
-			setItems(await listDeleted(await deps()));
+			const list = await listDeleted(await deps());
+			if (n === readSeq.current) setItems(list);
 		} catch (err) {
 			console.error('[deleted] the list could not be read', err);
 			setItems([]);
@@ -71,7 +86,35 @@ export default function DeletedList({
 	}, [deps]);
 	React.useEffect(() => {
 		void reload();
-	}, [reload]);
+		// The staged set changed: a delete, its Undo, or its window's end, in this tab or another. The list follows at once,
+		// and again once this tab's deck work has landed: a window's end moves the deck's files to the Trash a moment later.
+		const onStaged = () => {
+			void reload()
+				.then(() => deps())
+				.then((d) => d.settled())
+				.then(reload)
+				.catch(() => {});
+		};
+		const onStorage = (e: StorageEvent) => {
+			if (isStagedDeletesKey(e.key)) void reload();
+		};
+		window.addEventListener(STAGED_DELETES_EVENT, onStaged);
+		window.addEventListener('storage', onStorage);
+		// Another tab's files reaching or leaving the Trash (its window's end, its Restore or Delete now).
+		let stopWatch: (() => void) | undefined;
+		let live = true;
+		void deps()
+			.then((d) => {
+				if (live) stopWatch = d.watch?.(() => void reload());
+			})
+			.catch(() => {});
+		return () => {
+			live = false;
+			stopWatch?.();
+			window.removeEventListener(STAGED_DELETES_EVENT, onStaged);
+			window.removeEventListener('storage', onStorage);
+		};
+	}, [reload, deps]);
 
 	const restore = async (item: DeletedItem) => {
 		setBusy(item.key);
