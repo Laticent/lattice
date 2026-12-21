@@ -160,6 +160,7 @@ import { NewSlideButton, type NewSlideSide } from './NewSlideButton';
 import { takeNewcomerBake } from './newcomer-bake';
 import { DEFAULT_STAMP_SHAPE, DEFAULT_STATUS_SHAPE, glyphs, imageGlyph, logoGlyph, optionGlyph, SizeChip, tagGlyph } from './option-glyphs';
 import { PresetPicker } from './PresetPicker';
+import { DeckPageCount, deckChipLabels, previewPageRuns } from './page-runs';
 import { mayHavePaneSlides } from './pane-probe';
 import type { PanelEditSession } from './panel-session';
 import { ChatShell, LensesShell, LibraryShell, ShareShell, type SlideBaseline, SlidePickerShell, SlideSettingsShell, WorkspaceShell } from './panel-shells';
@@ -6203,13 +6204,14 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// A HEADING-SPLIT slide rides the same map. The engine renders `# Title` + two `##` as three
 	// slides, and the index knows where each begins, so the map says 3 and the page shown is the
 	// focused SECTION. Before Fuoco such a deck never matched the engine's section count, fell back
-	// to rendering the slide alone, and always showed its first section (backlog #1570).
-	const panePaneCounts = React.useMemo(() => paneMod?.paneSplitCounts(viewSlides, editorSample), [paneMod, viewSlides, editorSample]);
-	const editorPaneCounts = React.useMemo(() => {
-		const sections = viewChunks.map((c) => deckIndex.units[c]?.parts.length ?? 1);
-		if (!panePaneCounts && !sections.some((n) => n > 1)) return undefined;
-		return sections.map((n, i) => Math.max(n, panePaneCounts?.[i] ?? 1));
-	}, [panePaneCounts, viewChunks, deckIndex]);
+	// to rendering the slide alone, and always showed its first section (backlog #1570). A heading-split
+	// slide whose last part is a split panes slide makes its parts plus one more page.
+	// Lente counts (./page-runs, lib/core/lente-host.mjs `pageRuns`): the pages each written slide makes in the
+	// preview's render, hidden slides included, heading parts and split panes each one page, a leading link
+	// definition none. The pane rule rides along once it has loaded; a deck with no pane marker needs none.
+	// The deck chip: the pages the source makes at the deck's size, and that a render can make more (12-11 note §6).
+	const deckChip = React.useMemo(() => deckChipLabels(deckIndex, paneMod, hasPaneMarker, source), [deckIndex, paneMod, hasPaneMarker, source]);
+	const editorPaneCounts = React.useMemo(() => previewPageRuns(deckIndex, viewChunks, paneMod, hasPaneMarker, editorSample), [deckIndex, viewChunks, paneMod, hasPaneMarker, editorSample]);
 	// THE DECK IDENTITY THE PREVIEW COMPARES, which is the deck AND the reader lens.
 	// `viewSlides` is the lens's set, so the lens is part of what "this deck" means here: two
 	// lenses whose sets differ only AT the shown position would key identically, because the
@@ -8653,7 +8655,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					    reaches `window`, so without this hand-off the trail would show the preview
 					    going quiet with no reason recorded. */}
 					<ErrorBoundary label="The preview" resetKeys={[deck.id, slideNo]} onError={(err) => noteCrashError(err, 'preview boundary')}>
-						<FocusedPreview hub={hub} index={deckIndex} viewChunks={viewChunks} viewIndex={viewIndex} panePaneCounts={panePaneCounts} paneMod={paneMod} slideText={slide} focused options={options} sample={editorSample} slideCount={viewSlides.length} slideMarkdown={editorSlideAlone} paneCounts={editorPaneCounts} deckId={previewDeckId} webOrigins={webAllowed} drawn={editorDrawn} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} extraCss={previewExtraCss} active={editorSlotVisible} followWhenParked coalesce className={presentOpen ? 'hidden' : 'size-full'} aria-label="Live deck preview" onFirstRender={onPreviewFirstRender} onRender={onLivePreviewRender} onPaint={onLivePreviewPaint} onOverflow={setSlideClipped} onSparkFit={setSparkFit} loader reloadSafe={!live.collab && !lessonActive && !demoActive && !practice} beforeReload={flushForReload} bake={newcomerBake} chartDetail liveLayout />
+						<FocusedPreview hub={hub} index={deckIndex} viewChunks={viewChunks} viewIndex={viewIndex} paneMod={paneMod} slideText={slide} focused options={options} sample={editorSample} slideCount={viewSlides.length} slideMarkdown={editorSlideAlone} paneCounts={editorPaneCounts} deckId={previewDeckId} webOrigins={webAllowed} drawn={editorDrawn} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} extraCss={previewExtraCss} active={editorSlotVisible} followWhenParked coalesce className={presentOpen ? 'hidden' : 'size-full'} aria-label="Live deck preview" onFirstRender={onPreviewFirstRender} onRender={onLivePreviewRender} onPaint={onLivePreviewPaint} onOverflow={setSlideClipped} onSparkFit={setSparkFit} loader reloadSafe={!live.collab && !lessonActive && !demoActive && !practice} beforeReload={flushForReload} bake={newcomerBake} chartDetail liveLayout />
 					</ErrorBoundary>
 					{/* AN EMPTY DECK previews as empty, not as a blank slide numbered 1 (2026-11-17-compose-empty-deck.md). The
 					    preview stays mounted and warm under it, so the first slide paints without a cold start. */}
@@ -9093,7 +9095,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					    2.64:1 measured here at 11px, where 1.4.3 wants 4.5:1. Found while
 					    verifying the other two; same root cause, same header, so it is fixed
 					    here rather than logged. */}
-					<span data-shell-unknowable="deck-meta" className={cn('hidden font-mono text-[11px] text-[var(--text-body)] xl:inline', DECK_META_SLOT)}>{slideCountLabel(deckPageCount(deckIndex))}</span>
+					<span data-shell-unknowable="deck-meta" className={cn('hidden font-mono text-[11px] text-[var(--text-body)] xl:inline', DECK_META_SLOT)}><DeckPageCount labels={deckChip} />
+					</span>
 					<ChevronDown className="size-4 shrink-0 text-muted-foreground" />
 				</button>
 			</DropdownMenuTrigger>
@@ -9109,7 +9112,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 						    it a long deck name squeezes the meta until `7 slides` wraps to two lines
 						    and the row grows — visible the moment a deck is named by a long heading. */}
 						<span className="ml-auto flex shrink-0 items-center gap-1.5">
-							<span className="font-mono text-[11px] text-muted-foreground group-hover:hidden">{d.id === deck.id ? slideCountLabel(deckPageCount(deckIndex)) : <DeckSwitcherMeta id={d.id} />}</span>
+							<span className="font-mono text-[11px] text-muted-foreground group-hover:hidden">{d.id === deck.id ? (deckChip?.short ?? slideCountLabel(deckPageCount(deckIndex))) : <DeckSwitcherMeta id={d.id} />}</span>
 							{decks.length > 1 && (
 								<button type="button" aria-label={`Delete ${d.title}`} className="hidden rounded p-0.5 text-muted-foreground hover:text-[var(--fail,#b3261e)] group-hover:block" onClick={(e) => { e.preventDefault(); e.stopPropagation(); removeDeck(d.id); }}><Trash2 className="size-3.5" /></button>
 							)}

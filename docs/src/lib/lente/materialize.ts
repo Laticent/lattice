@@ -29,7 +29,8 @@ export function lensKeep<S>(doc: Doc<S>, lensId: string): { ok: true; keep: numb
 	const elig = docLensEligibility(doc, lensId);
 	if (elig.status !== 'ok') return { ok: false, reason: elig.reason };
 	const renders = doc.adapter.source.renders;
-	const keep = elig.pairs.map((p) => p.index).filter((i) => !(renders && !renders(doc.state, i)) && !doc.hidden(i));
+	// The eligible lens's members are its pairs' indices; read from the members list, so no member's text is cut here.
+	const keep = lensMembers(doc, lensId || FULL_LENS_ID).filter((i) => !(renders && !renders(doc.state, i)) && !doc.hidden(i));
 	// A `single` lens's one member may be hidden: then a reader has nothing (`pages`, ./doc.ts, stops there too).
 	return keep.length ? { ok: true, keep } : { ok: false, reason: 'empty' };
 }

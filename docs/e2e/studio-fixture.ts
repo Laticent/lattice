@@ -1776,8 +1776,8 @@ export async function acceptCompletion(page: Page) {
 	await page.keyboard.press('Enter');
 }
 
-/** The header deck-switcher button (shows "<title><n slides>"; a phone's drops the count from its name): New deck,
- *  Rename and the deck list live in its menu. */
+/** The header deck-switcher button (shows "<title><n pages…>"; a phone's drops the count from its name): New deck,
+ *  Rename and the deck list live in its menu. Find it here, never by its name: the count's wording changes. */
 export function deckSwitcher(page: Page) {
 	return page.locator('header [data-demo="deck-switcher"]').filter({ visible: true }).first();
 }

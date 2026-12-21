@@ -1,6 +1,6 @@
 import { openDeckInCompose, savedDeck } from './compose-insert';
 import { RENDER_NOTICES } from './storage-pin';
-import { appendToEditor, CHROME, expect, gotoStudio, openInspector, openSection, persistedSource, test } from './studio-fixture';
+import { appendToEditor, CHROME, deckSwitcher, expect, gotoStudio, openInspector, openSection, persistedSource, test } from './studio-fixture';
 
 // THE TOAST ITSELF, drawn and clicked for real, one test per kind lib/notify.ts raises (status, action, sticky).
 // Every other spec logs its toasts instead of drawing them (e2e/notices.ts); this file opts back in, so the pill a
@@ -13,7 +13,7 @@ const pill = (page: import('@playwright/test').Page, text: string | RegExp) => p
 
 test('@smoke a status notice draws a pill with its message', async ({ page }) => {
 	await gotoStudio(page);
-	await page.locator('header').getByRole('button', { name: /slides?$/ }).first().click();
+	await deckSwitcher(page).click();
 	await page.getByRole('menuitem', { name: 'New deck' }).click();
 	await expect(pill(page, 'New deck created')).toBeVisible();
 	// Drawn, so not logged: the opt-in reaches the page.

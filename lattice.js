@@ -4155,6 +4155,8 @@ async function checkLensStyle(browser) {
     const why = approvedStyles ? 'they are not the differences the lens was approved with (check its styles again in the Studio\'s Lenses panel and re-approve)' : 'the lens was not approved with them shown';
     console.error(`error: --lens ${flags.lens}: nothing exported, because ${r.drift.length} slide(s) look different once the other slides are dropped and ${why}. Either the deck's CSS selects slides by position (\`section:nth-of-type(3)\`), so select by a class on the slide instead (\`<!-- @meta{class=hushed} -->\`, then \`section.hushed\`), or a style written on a slide the lens leaves out reaches the slides it keeps, so move that style to a kept slide or the front matter's \`style:\`.`);
     for (const d of r.drift.slice(0, 5)) console.error(`  page ${d.page}: ${d.differences.slice(0, 3).join('; ')}${d.differences.length > 3 ? `; and ${d.differences.length - 3} more` : ''}`);
+    // The digest an approval with these differences shown would bind, so a mismatch can be read against the lens's own.
+    console.error(`  these differences: ${r.digest}${approvedStyles ? `; the lens was approved with ${approvedStyles}` : ''}`);
   }
   return lensStyleVerdict;
 }

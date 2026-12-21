@@ -29,13 +29,14 @@ const SLIDES = [
 ];
 
 /** A deck with `css` in a style block and the lens `brief` approved over its content (v2), as the Studio's Approve writes it. */
-async function deck(css) {
+async function deck(css, styles = '') {
   const { approvalHashV2, openDoc } = await import('@laticent/lente');
   const { latticeCutAdapter } = await import('../../../lib/core/lente-cut.mjs');
   const body = `<style>\n${css}\n</style>\n\n${SLIDES.join('\n\n---\n\n')}\n`;
-  const front = (extra) => `---\ntheme: indaco\nlenses:\n  brief: { label: For the board, base: all${extra} }\n---\n\n`;
+  const withStyles = styles ? `, styles: "${styles}"` : '';
+  const front = (extra) => `---\ntheme: indaco\nlenses:\n  brief: { label: For the board, base: all${withStyles}${extra} }\n---\n\n`;
   const draft = openDoc(latticeCutAdapter, front('') + body);
-  // As the Studio's Approve writes it now: approval v2 (the state machine note §4.2).
+  // As the Studio's Approve writes it now: approval v2 (the state machine note §4.2), binding `styles:` when given (§12).
   const h = approvalHashV2(draft, 'brief');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-lens-'));
   const file = path.join(dir, 'deck.md');
@@ -81,6 +82,35 @@ describe('--lens export (#1853) and the #2053 check', () => {
     const r = exportLens(file, out);
     assert.equal(r.status, 1, r.stdout);
     assert.match(r.stderr, /page 2: h1: .*after: "CONFIDENTIAL - INTERNAL ONLY" → none/);
+  });
+
+  test('approved with its differences shown, the lens exports; any other digest, or none, refuses (§12)', async () => {
+    const css = 'section:nth-of-type(4) p { display: none }';
+    // No digest: refused, and the refusal names the differences' digest.
+    const plain = await deck(css);
+    const r0 = exportLens(plain.file, path.join(plain.dir, 'a.html'));
+    assert.equal(r0.status, 1, r0.stdout);
+    assert.match(r0.stderr, /the lens was not approved with them shown/);
+    const digest = (/these differences: (styles1:[0-9a-f]{64})/.exec(r0.stderr) || [])[1];
+    assert.ok(digest, r0.stderr);
+    // Approved with that digest: the file is written, and the export says which differences it carries.
+    const ok = await deck(css, digest);
+    const out = path.join(ok.dir, 'b.html');
+    const r1 = exportLens(ok.file, out);
+    assert.equal(r1.status, 0, r1.stderr);
+    assert.match(r1.stdout, /as approved with them shown/);
+    assert.equal(fs.existsSync(out), true);
+    // Approved with another digest: refused, naming both.
+    const other = await deck(css, `styles1:${'0'.repeat(64)}`);
+    const r2 = exportLens(other.file, path.join(other.dir, 'c.html'));
+    assert.equal(r2.status, 1, r2.stdout);
+    assert.match(r2.stderr, /they are not the differences the lens was approved with/);
+    // A digest edited by hand after approval: the approval no longer holds, so nothing is cut at all.
+    const edited = fs.readFileSync(ok.file, 'utf8').replace(digest, `styles1:${'1'.repeat(64)}`);
+    fs.writeFileSync(ok.file, edited);
+    const r3 = exportLens(ok.file, path.join(ok.dir, 'd.html'));
+    assert.equal(r3.status, 1, r3.stdout);
+    assert.match(r3.stderr, /changed since the lens was approved/);
   });
 
   test('the page rule (§9.5): a portrait lens with a heading split and a panes slide renders the pages its slides make', async () => {

@@ -93,26 +93,23 @@ describe('scope and token files', () => {
 	});
 });
 
-describe('the ratchet', () => {
+describe('no file holds a hit', () => {
 	const hit = '<div className="transition-all" />';
-	test('a file over its budget fails, naming the line and the rule', () => {
-		const [p] = ccm.motionProblems({ [F]: `${hit}\n${hit}` }, { [F]: 1 });
-		assert.match(p, /2 motion hits, budget 1: :1 transition-all/);
+	test('a file with a hit fails, naming the line and the rule', () => {
+		const [p] = ccm.motionProblems({ [F]: `${hit}\n${hit}` });
+		assert.match(p, /2 motion hits: :1 transition-all/);
 	});
-	test('a file not listed holds none', () => {
-		assert.equal(ccm.motionProblems({ [F]: hit }, {}).length, 1);
+	test('one problem per file, however many hits', () => {
+		assert.equal(ccm.motionProblems({ [F]: `${hit}\n${hit}`, 'docs/src/pages/x.astro': hit }).length, 2);
 	});
-	test('a file below its budget fails until the count is lowered', () => {
-		assert.match(ccm.motionProblems({ [F]: '' }, { [F]: 1 })[0], /below its budget of 1/);
+	test('a clean file passes', () => {
+		assert.deepEqual(ccm.motionProblems({ [F]: '<div className="transition-opacity ease-out" />' }), []);
 	});
-	test('a budget entry for a gone file fails', () => {
-		assert.match(ccm.motionProblems({}, { [F]: 1 })[0], /gone or out of scope/);
+	test('a file out of scope is not read', () => {
+		assert.deepEqual(ccm.motionProblems({ 'docs/src/lib/anima/x.ts': hit }), []);
 	});
-	test('at its budget it passes', () => {
-		assert.deepEqual(ccm.motionProblems({ [F]: hit }, { [F]: 1 }), []);
-	});
-	test('every budget entry is a positive count', () => {
-		for (const [rel, n] of Object.entries(ccm.MOTION_BUDGET)) assert.ok(Number.isInteger(n) && n > 0, rel);
+	test('the budget is gone: nothing grandfathers a hit', () => {
+		assert.equal('MOTION_BUDGET' in ccm, false);
 	});
 });
 

@@ -95,6 +95,28 @@ export interface DeckSource<S> {
 	renders?(state: S, i: number): boolean;
 }
 
+/**
+ * What a host's rule may read of a Doc's units, to remember work per unit across revisions (the state machine note §7:
+ * a keystroke re-reads one unit). `text(j)` is the same reader on every call for one revision, `memo(j)` a map for unit
+ * `j` that follows its record while its text holds (an edit elsewhere carries it), and `outside()` the text no unit
+ * holds (the settings block and the separators). A memo holds nothing that is a view of the deck text (`flat`), or one
+ * revision's text would outlive it.
+ */
+export interface UnitReader {
+	readonly count: number;
+	text(j: number): string;
+	memo(j: number): Map<string, unknown>;
+	outside(): string;
+	/** A memo for answers about this whole revision. */
+	revision(): Map<string, unknown>;
+	/** When `type()` made this revision by editing inside units, one for one (the same count, nothing outside them
+	 *  touched): the revision memo of the one before, and the units the edit re-read. Else null: derive nothing. */
+	previous(): Lineage | null;
+}
+
+/** See `UnitReader.previous`. `edited` are unit indices, the same in both revisions. */
+export type Lineage = { readonly memo: Map<string, unknown>; readonly edited: readonly number[] };
+
 /** The host's rules for one unit's facts. */
 export interface DocRules {
 	/** Where a unit's lens tag lives (replaces the module-level carrier for Doc users, §8.1). */
@@ -102,7 +124,7 @@ export interface DocRules {
 	/** What earlier units pass into unit `i` (Lattice: a carried class; the note's `inputs(u)`, §8.1), as text the Doc
 	 *  hashes. Read only when `doc.facts()` asks. Absent: nothing passes in. With `composed`, the text of a slide a lens
 	 *  composes at position `i` (before unit `i`; after the last when `i` is `count`): what passes into it there. */
-	inputs?(i: number, unitText: (j: number) => string, count: number, composed?: string): string;
+	inputs?(i: number, unitText: (j: number) => string, count: number, composed?: string, units?: UnitReader): string;
 	/** The host's facts about one unit, a plain object (the facts seam: which facts, and how they fold, wait for their
 	 *  design note). `from.context` is the deck's own settings (the front matter), `from.inputs` what earlier units pass
 	 *  in. Called only when `doc.facts()` asks, and once per distinct (unit text, context, inputs): the Doc caches the
@@ -111,7 +133,10 @@ export interface DocRules {
 	facts?(unitText: string, from: { context: string; inputs: string }): Readonly<Record<string, unknown>>;
 	/** What the deck's own settings are to an approval (approval v2, note §4.1): `settings` is the front matter without
 	 *  the lens registry; the host adds what else reaches every slide (Lattice: each `<style>` block). Absent: `settings`. */
-	context?(settings: string, text: string): string;
+	context?(settings: string, text: string, units?: UnitReader): string;
+	/** After a key inside units (`units.previous()` is not null): true when every unit the key did not edit takes the same
+	 *  `inputs` as in the revision before, so an approval hashes again only the members the key edited. Absent: false. */
+	inputsStable?(units: UnitReader): boolean;
 	/** The deck's own layout, from its front matter (Lattice: `size:` and `split:`), which a lens with no `layout` of its
 	 *  own resolves to at approval. Absent: none. */
 	layout?(frontMatter: string): { size?: string; split?: string };
@@ -410,6 +435,97 @@ interface Internals<S> {
 }
 
 const fingerprints = new WeakMap<DocUnit, string>();
+/** Each unit record's memo (`UnitReader.memo`), carried with the record while its text holds, as its fingerprint is. */
+const unitMemos = new WeakMap<DocUnit, Map<string, unknown>>();
+/** Each revision's unit reader, built once. */
+const readers = new WeakMap<object, UnitReader>();
+/** Each revision's memo (`UnitReader.revision`), and the lineage `type()` left it (`UnitReader.previous`). A lineage holds
+ *  the earlier revision's memo, never the earlier Doc, so no chain of revisions stays alive. */
+const revisionMemos = new WeakMap<object, Map<string, unknown>>();
+const lineages = new WeakMap<object, Lineage>();
+/** Each unit record's parsed lens tags, carried with the record while its text holds. */
+const tagsOf = new WeakMap<DocUnit, SlideTags>();
+
+/** The revision's memo. */
+export function revisionMemo<S>(doc: Doc<S>): Map<string, unknown> {
+	let m = revisionMemos.get(doc);
+	if (!m) {
+		m = new Map();
+		revisionMemos.set(doc, m);
+	}
+	return m;
+}
+
+/** An edit inside units, one for one (the same count, the span within the run it re-read): `b` may derive its answers from
+ *  `a`'s (§7), so it keeps `a`'s revision memo. `I` is `a`'s re-read run, `n` how many units replaced it, from `lo`. */
+function leaveLineage<S>(a: Doc<S>, b: Doc<S>, I: readonly DocUnit[], n: number, lo: number, edit: EditSpan): void {
+	if (!I.length || I.length !== n || edit.from < I[0].from || edit.toA > I[I.length - 1].end) return;
+	lineages.set(b, { memo: revisionMemo(a), edited: Array.from({ length: n }, (_, k) => lo + k) });
+}
+
+/** The revision's lineage, or null (`UnitReader.previous`). */
+export function lineageOf<S>(doc: Doc<S>): Lineage | null {
+	return lineages.get(doc) ?? null;
+}
+
+/** A copy of `s` that shares no storage with it: prepending makes a rope, and slicing a rope flattens it. A unit's text is
+ *  a view of the whole deck, so a memo that kept it would keep every revision's deck alive (#4416). */
+export const flat = (s: string): string => ` ${s}`.slice(1);
+
+/** `u` holds the same text as `old`: it takes everything read from that text (fingerprint, memo, tags, hidden state,
+ *  outline entry), so none of it is read again. `advance` carries a unit an edit shifted; `applyOps` one it moved. */
+function carryUnit(old: DocUnit, u: DocUnit): void {
+	const f = fingerprints.get(old);
+	if (f !== undefined) fingerprints.set(u, f);
+	const m = unitMemos.get(old);
+	if (m !== undefined) unitMemos.set(u, m);
+	const t = tagsOf.get(old);
+	if (t !== undefined) tagsOf.set(u, t);
+	const h = hiddenOf.get(old);
+	if (h !== undefined) hiddenOf.set(u, h);
+	const o = unitOutlines.get(old);
+	if (o !== undefined) unitOutlines.set(u, o);
+}
+
+/** Unit `i`'s memo. */
+export function unitMemo<S>(doc: Doc<S>, i: number): Map<string, unknown> {
+	const u = doc.units[i];
+	let m = unitMemos.get(u);
+	if (!m) {
+		m = new Map();
+		unitMemos.set(u, m);
+	}
+	return m;
+}
+
+/** The revision's unit reader (`UnitReader`). */
+export function unitReader<S>(doc: Doc<S>): UnitReader {
+	let r = readers.get(doc);
+	if (r) return r;
+	let outside: string | undefined;
+	r = {
+		count: doc.units.length,
+		text: (j: number) => doc.unitText(j),
+		memo: (j: number) => unitMemo(doc, j),
+		revision: () => revisionMemo(doc),
+		previous: () => lineageOf(doc),
+		outside: () => {
+			if (outside === undefined) {
+				const parts: string[] = [];
+				let at = 0;
+				for (const u of doc.units) {
+					parts.push(doc.text.slice(at, u.from));
+					at = u.end;
+				}
+				parts.push(doc.text.slice(at));
+				outside = flat(parts.join(''));
+			}
+			return outside;
+		},
+	};
+	readers.set(doc, r);
+	return r;
+}
 /** Each unit record's hidden state (`rules.hidden`), read once: a record is shared until an edit touches its unit. */
 const hiddenOf = new WeakMap<DocUnit, boolean>();
 /** Each unit record's outline entry, read once (`rules.outline`) and carried with the record when an edit shifts it. */
@@ -506,7 +622,15 @@ class DocImpl<S> implements Doc<S> {
 	}
 
 	tags(i: number): SlideTags {
-		return parseTagsWith(this.adapter.rules.tags, this.unitText(i));
+		// Read once per unit record and carried with it; the ids are flat copies, so the record keeps no deck text alive.
+		// Shared between callers: read it, never change it.
+		const u = this.units[i];
+		const hit = u && tagsOf.get(u);
+		if (hit) return hit;
+		const t = parseTagsWith(this.adapter.rules.tags, this.unitText(i));
+		const out: SlideTags = { include: new Set([...t.include].map(flat)), exclude: new Set([...t.exclude].map(flat)) };
+		if (u) tagsOf.set(u, out);
+		return out;
 	}
 
 	hidden(i: number): boolean {
@@ -536,7 +660,7 @@ class DocImpl<S> implements Doc<S> {
 		const units: { id: SlideId; facts: Readonly<Record<string, unknown>> }[] = [];
 		const textOf = (j: number) => this.unitText(j);
 		for (let i = 0; i < this.units.length; i++) {
-			if (lens && !memberWith(this.adapter.rules.tags, this.unitText(i), lens)) continue;
+			if (lens && !memberTags(this.tags(i), lens)) continue;
 			let facts: Readonly<Record<string, unknown>> = EMPTY_FACTS;
 			if (read) {
 				const passed = inputs ? inputs(i, textOf, this.units.length) : '';
@@ -627,12 +751,7 @@ class DocImpl<S> implements Doc<S> {
 				if (d === 0) units[w++] = u;
 				else {
 					const moved: DocUnit = { id: u.id, from: u.from + d, start: u.start + d, end: u.end + d, parts: u.parts, opens: u.opens };
-					const f = fingerprints.get(u); // same text, same fingerprint: carried, never re-hashed
-					if (f !== undefined) fingerprints.set(moved, f);
-					const h = hiddenOf.get(u);
-					if (h !== undefined) hiddenOf.set(moved, h);
-					const o = unitOutlines.get(u); // same text, same outline entry
-					if (o !== undefined) unitOutlines.set(moved, o);
+					carryUnit(u, moved); // same text: fingerprint, hidden state, outline entry, tags and memo carried, never re-read
 					units[w++] = moved;
 				}
 			}
@@ -651,6 +770,7 @@ class DocImpl<S> implements Doc<S> {
 		// derives no group list.
 		let groupsSame = up.kind === 'splice' && I.length === mid.length;
 		for (let k = 0; groupsSame && k < I.length; k++) groupsSame = I[k].opens === mid[k].opens && (!I[k].opens || I[k].id === mid[k].id);
+		if (up.kind === 'splice') leaveLineage(this, doc, I, mid.length, lo, edit);
 		return { doc, change: changeOf(this, doc, slidesChanged(this, doc, I, mid, lo), true, lo, groupsSame) };
 	}
 
@@ -686,12 +806,7 @@ export const docCore = {
 	},
 	/** `u` holds the same text as `old` at a new place: it carries `old`'s fingerprint, hidden state and outline entry. */
 	carry(old: DocUnit, u: DocUnit): void {
-		const f = fingerprints.get(old);
-		if (f !== undefined) fingerprints.set(u, f);
-		const h = hiddenOf.get(old);
-		if (h !== undefined) hiddenOf.set(u, h);
-		const o = unitOutlines.get(old); // same text, same outline entry, as `advance` carries it
-		if (o !== undefined) unitOutlines.set(u, o);
+		carryUnit(old, u);
 	},
 	/** The change from `a` to `b`, reading only the run that changed (`I` old, `mid` new, both starting at `lo`). */
 	change<S>(a: DocCore<S>, b: DocCore<S>, I: readonly DocUnit[], mid: readonly DocUnit[], lo: number): Change {
@@ -759,7 +874,11 @@ const EMPTY_FACTS: Readonly<Record<string, unknown>> = Object.freeze({});
 
 /** `memberOf` (./project.ts) through a carrier the caller holds: a contradiction (`brief -brief`) is out. */
 function memberWith(carrier: LensTagCarrier, src: string, l: LensDef): boolean {
-	const t = parseTagsWith(carrier, src);
+	return memberTags(parseTagsWith(carrier, src), l);
+}
+
+/** Whether a unit with tags `t` is in lens `l` (./project.ts `memberOf`, over tags already read). */
+export function memberTags(t: SlideTags, l: LensDef): boolean {
 	if (t.include.has(l.id) && t.exclude.has(l.id)) return false;
 	return l.base === 'all' ? !t.exclude.has(l.id) : t.include.has(l.id);
 }
@@ -880,7 +999,7 @@ export function pages<S>(doc: Doc<S>, o: PagesOptions = {}): Page[] {
 	const { lens, withHidden } = which;
 	const renders = doc.adapter.source.renders;
 	for (let i = 0; i < doc.units.length; i++) {
-		if (lens && !memberWith(doc.adapter.rules.tags, doc.unitText(i), lens)) continue;
+		if (lens && !memberTags(doc.tags(i), lens)) continue;
 		const u = doc.units[i];
 		if (renders && !renders(doc.state, i)) continue;
 		if (doc.hidden(i) && !withHidden) {

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { insertVia, openDeckInCompose, savedDeck } from './compose-insert';
-import { expect, test } from './studio-fixture';
+import { deckSwitcher, expect, test } from './studio-fixture';
 
 // A note edits in its panel, and the Insert menu's Motion item opens the Library on its scenes.
 // followups.d/2846-p5; engineering/decisions/2026-10-21-compose-point-and-click.md §7.
@@ -326,7 +326,7 @@ test.describe('a note half written when the deck changes', () => {
 		// A deck switch from the menu moves focus first, so the field blurs and writes. Some switches do not (a shared deck opening, a
 		// programmatic load), and the field is then removed with the caret still in it. Hold the blur back to reach that path.
 		await field.evaluate((el) => el.addEventListener('blur', (e) => e.stopImmediatePropagation(), true));
-		await page.locator('header').getByRole('button', { name: /\d+ slides?$/ }).first().click();
+		await deckSwitcher(page).click();
 		await page.getByRole('menuitem', { name: 'New deck' }).click();
 		await expect(page.getByRole('button', { name: /Untitled deck/ })).toBeVisible();
 		const decks = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('lattice-studio-src-')).map((k) => localStorage.getItem(k) ?? ''));
