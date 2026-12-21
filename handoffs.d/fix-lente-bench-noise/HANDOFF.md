@@ -6,11 +6,11 @@ pr: 4416
 role: worker
 desk: none
 tags: []
-line: fix-lente-bench-noise
+line: lente-bench-gates
 state: working
-updated: 2026-12-21T01:03:59Z
+updated: 2026-12-21T01:05:38Z
 budget: 3 agent runs (Opus) — scout (audit), checker (plan, low), checker (code review)
-goal: npm run bench:check exits 0 reliably on main, fixed at the root (followups 4351-p1 and 4382-p1), no budget changed
+goal: bench:check exits 0 on main, fixed at the root, no budget moved
 waits_on: none
 unblocks: none
 ---
@@ -29,7 +29,7 @@ None.
 ## Next steps, in order
 1. **P1 · Evidence, CI, grade and card for #4416**
    - why: the owner merges only on a graded card (#28)
-   - where: .scratch/pr4416/final/*.log, the PR body (/tmp scratch copy pr-body.md)
+   - where: .scratch/pr4416/final/ and the PR body
    - done when: card ready #4416 sent to the command center
    - evidence: ten bench:check logs, render slice + regress, CI green
    - verify: npm run queue:precheck exits 0
