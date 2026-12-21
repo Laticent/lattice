@@ -326,7 +326,12 @@ export function applyEditChecked(source, edit) {
     // Swap only the slide's trimmed text: the blank lines around it, the separators and every other slide keep their
     // bytes. An EMPTY slide has no text to swap, so its blank chunk becomes the body cushioned by a blank line on each
     // side, and a blank line before the next separator keeps a paragraph from reading it as a setext underline.
-    const next = r.start < r.to ? text.slice(0, r.start) + inner + text.slice(r.to) : `${text.slice(0, r.from)}\n${inner}\n${r.end < text.length ? '\n' : ''}${text.slice(r.end)}`;
+    // A slide whose last line sits right on the next separator needs a blank line there too: under a paragraph, a
+    // `---` is a setext underline, and the two slides would merge (the checker on #4448: `# A\n---\n# B`, replace 1).
+    const tight = r.end < text.length && !/\n[ \t]*\n/.test(text.slice(r.to, r.end));
+    const next = r.start < r.to ? text.slice(0, r.start) + inner + (tight ? '\n' : '') + text.slice(r.to) : `${text.slice(0, r.from)}\n${inner}\n${r.end < text.length ? '\n' : ''}${text.slice(r.end)}`;
+    // Still one slide for one slide, or refuse: a replace never merges or splits its neighbors.
+    if (writtenSlideSpans(next).length !== count) return refuse(`That rewrite of slide ${edit.slide} would merge it with a neighbor or split it, so it was not applied.`);
     // An edit that reproduces the slide byte-for-byte changed nothing. Saying "Applied"
     // over it is the same false claim as saying it over a refusal — the refine paths
     // already guard this (`refineSelection`'s `next === text`); the edit path didn't.
@@ -342,7 +347,12 @@ export function applyEditChecked(source, edit) {
     const i = edit.slide - 1;
     const r = spans[i];
     const [a, b] = i + 1 < count ? [r.from, spans[i + 1].from] : i > 0 ? [spans[i - 1].end, r.end] : [r.from, r.end];
-    return { source: (text.slice(0, a) + text.slice(b)).replace(/\n{3,}/g, '\n\n').trim() + '\n', ok: true, reason: null };
+    // Only the seam is tidied: the blank lines where the slide was close to one, and every other byte stays (the whole
+    // document used to be collapsed, so a code block elsewhere lost its blank lines).
+    const left = text.slice(0, a).replace(/\s+$/, '');
+    const right = text.slice(b).replace(/^\s+/, '');
+    const joined = left && right ? `${left}\n\n${right}` : left || right;
+    return { source: /\n$/.test(joined) ? joined : `${joined}\n`, ok: true, reason: null };
   }
 
   if (edit.action === 'insert') {

@@ -572,7 +572,7 @@ describe('edit protocol — what the trio found', () => {
 // empty-slide and link-definition tests each fail against the kernel's line walk it replaced; the edge test guards
 // the bytes around a replaced slide, which the walk also kept.
 describe('the splice numbers the slides Lente cuts', () => {
-  test('`---` over `---` is no front matter: slide 1 is the empty slide between the rules, and a replace keeps both', async () => {
+  test('`---` over `---` is no front matter: two slides, and no replace may turn the rules into a front matter fence', async () => {
     const { applyEditChecked, sliceSlide, slideCount } = await load();
     const deck = '---\n---\n\nIntro text.\n';
     // The engine renders two pages here (lib/engine render, 2026-12-21). The kernel walk read the first rule as slide 1's
@@ -580,8 +580,27 @@ describe('the splice numbers the slides Lente cuts', () => {
     assert.equal(slideCount(deck), 2);
     assert.equal(sliceSlide(deck, 1), '');
     assert.equal(sliceSlide(deck, 2), 'Intro text.');
-    const r = applyEditChecked(deck, { action: 'replace', slide: 1, body: '## New' });
-    assert.equal(r.source, '---\n\n## New\n\n---\n\nIntro text.\n');
+    // Text between the two rules would make them a front matter block, and slide 1 would vanish: refused, not corrupted.
+    const one = applyEditChecked(deck, { action: 'replace', slide: 1, body: '## New' });
+    assert.equal(one.ok, false);
+    assert.equal(one.source, deck);
+    const two = applyEditChecked(deck, { action: 'replace', slide: 2, body: '## New' });
+    assert.equal(two.source, '---\n---\n\n## New\n');
+  });
+
+  test('a replace never lets a paragraph underline the next separator and merge two slides', async () => {
+    const { applyEditChecked, slideCount } = await load();
+    const deck = '# A\n---\n# B\n';
+    const r = applyEditChecked(deck, { action: 'replace', slide: 1, body: 'hello' });
+    assert.equal(r.ok, true);
+    assert.equal(r.source, 'hello\n\n---\n# B\n');
+    assert.equal(slideCount(r.source), 2);
+  });
+
+  test('a delete tidies only the seam: a code block elsewhere keeps its blank lines', async () => {
+    const { applyEdit } = await load();
+    const deck = '---\ntheme: x\n---\n\n# A\n\n```\na\n\n\n\nb\n```\n\n---\n\n# B\n\n---\n\n# C\n';
+    assert.equal(applyEdit(deck, { action: 'delete', slide: 2 }), '---\ntheme: x\n---\n\n# A\n\n```\na\n\n\n\nb\n```\n\n---\n\n# C\n');
   });
 
   test('a body that opens with a break: slide 1 is the slide the engine renders, not the break', async () => {

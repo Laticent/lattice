@@ -24,7 +24,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 
 const NAMES =
-  'split(?:Slides|Deck|TopLevel|SourceToSections|SlideChunks|Sections)|count(?:Slides|Pages)|slideCount(?:Of)?|renderedCount|parseSlides|deckSlides|sliceSlide|slideRanges|foldPaneSplits|paneSplitCounts|shownPaneCounts|deckPageCount';
+  'split(?:Slides|Deck|TopLevel|SourceToSections|SlideChunks|Sections)|count(?:Slides|Pages)|slideCount(?:Of)?|renderedCount|parseSlides|deckSlides|sliceSlide|slideRanges|foldPaneSplits|paneSplitCounts|shownPaneCounts|deckPageCount|slideTexts|writtenTexts';
 // A declaration: `function x(`, `const x =`, an object or class method `x(…) {`, or a property `x: function` / `x: (…) =>`.
 const DECL = new RegExp(
   `(?:\\bfunction\\s+|\\b(?:const|let|var)\\s+)(${NAMES})\\b\\s*[=(:<]|^[ \\t]*(?:async\\s+|static\\s+)*(${NAMES})\\s*\\([^)\\n]*\\)\\s*(?::[^{\\n]+)?\\{|\\b(${NAMES})\\s*:\\s*(?:async\\s+)?(?:function\\b|\\([^)\\n]*\\)\\s*=>)`,
@@ -50,6 +50,8 @@ const CENSUS = {
   'docs/src/components/studio/ai/mastro-edits.js#slideCount': { is: 'reads', via: 'writtenSlideSpans(' },
   'docs/src/components/studio/ai/mastro-edits.js#sliceSlide': { is: 'reads', via: 'writtenSlideSpans(' },
   'docs/src/components/studio/mastro-agent.ts#deckSlides': { is: 'reads', via: 'slideTexts(' },
+  'docs/src/components/studio/ai/mastro-edits.js#slideTexts': { is: 'reads', via: 'writtenSlideSpans(' },
+  'docs/src/components/studio/coach/coach-core.ts#writtenTexts': { is: 'reads', via: 'writtenSlideSpans(' },
   'docs/src/components/studio/present/rehearsal.js#parseSlides': { is: 'reads', via: 'pages(' },
   'docs/src/lib/deck-outline/deck-outline.ts#deckPageCount': { is: 'reads', via: 'pages(' },
   'docs/src/playground/galleries.mjs#slideCount': { is: 'reads', via: 'pages(openDeck(' },
@@ -70,6 +72,9 @@ const CENSUS = {
   'docs/src/playground/preview-virtual.js#splitSections': { is: 'other', why: 'splits rendered HTML into its <section> pieces' },
   'docs/src/components/studio/narration-projection.ts#splitSections': { is: 'other', why: 'the type of the lazily loaded HTML section splitter' },
   'docs/src/playground/single-slide-render.ts#slideCount': { is: 'other', why: 'an option the caller passes in' },
+  'docs/src/components/studio/mastro-agent.ts#slideTexts': { is: 'other', why: 'a lazily bound import of mastro-edits' },
+  'docs/src/components/studio/share-export.ts#slideTexts': { is: 'other', why: 'narration lines per page, from mergeNarration' },
+  'lattice.js#slideTexts': { is: 'other', why: 'narration lines per page, destructured from resolveReadAlong' },
 };
 
 /** Every declaration of a census name in tracked product code: `file#name` → the text from each declaration on. */
