@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 
 // THE KIT'S TWO PHONE SURFACES WITH A FIELD, placed from what you can see (owner, #4421; the owner's iPhone checks,
 // 2026-12-21). /proto/sheet/ mounts a plain bottom DRAWER and a DIALOG, each with one text field and nothing from the
-// Studio's panel around it, so the kit's own boxes are what is measured. The owner checks the same page on a real iPhone.
+// Studio's panel around it, so the kit's own boxes are what is measured.
 //
 // iOS moves the VISIBLE area, not the page: the keyboard and its accessory bar, Safari's toolbar, and a visible area left
 // offset after the keyboard closes all leave `window.innerHeight` where it was. The owner's first check failed on exactly

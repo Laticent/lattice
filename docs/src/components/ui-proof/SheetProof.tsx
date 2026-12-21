@@ -7,7 +7,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 
 /**
  * The kit's two phone surfaces with a text field, and nothing from the Studio's panel around them, so the kit's own boxes
- * are what is measured (docs/e2e/sheet-phone-fit.spec.ts, #4421; the owner checks the same page on a real iPhone):
+ * are what is measured (docs/e2e/sheet-phone-fit.spec.ts, #4421):
  *   - a bottom DRAWER (`sheet`, side bottom): full width, riding the keyboard, standing on the visible bottom at rest;
  *   - a DIALOG: a card centered in the visible area, keyboard up or down.
  * `?tall` adds rows to the drawer, so its height cap and its scroll show; `?nofocus` opens it with no field focused (each
