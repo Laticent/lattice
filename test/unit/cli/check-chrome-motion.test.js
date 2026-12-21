@@ -23,6 +23,12 @@ describe('each rule catches its hit', () => {
 		['layout-transition', '<div className="transition-[max-height,opacity] duration-200" />'],
 		['layout-transition', '.pod { transition: left .3s, top .3s; }'],
 		['layout-transition', '.x { transition: all 150ms; }'],
+		// A transition set from code (owner, 2026-12-21, event d92ec2fa): the CSS rule stops at the value's quote.
+		['layout-transition', "style={{ transition: active ? 'none' : 'width 240ms var(--ease-out)' }}"],
+		['layout-transition', "style={{ transitionProperty: 'width' }}"],
+		['layout-transition', "el.style.transition = 'left .3s'"],
+		['layout-transition', "el.style.setProperty('transition', 'height 1s')"],
+		['layout-transition', 'style={{ transition: `max-height ${ms}ms` }}'],
 		['transition-all', '<button className="transition-all" />'],
 		['scale-zero', '.x { transform: scale(0); }'],
 		['scale-zero', '<div className="data-[state=open]:zoom-in-0" />'],
@@ -51,6 +57,9 @@ describe("the contract's own way passes", () => {
 		'<div className="motion-safe:transition-opacity motion-safe:duration-300" />',
 		'<div className="transition-colors hover:duration-150" />',
 		"el.animate(kf, { duration: 200, easing: 'ease-out' }); const k = 'duration-label';",
+		"style={{ transition: active ? 'none' : 'transform 240ms var(--ease-out)' }}",
+		"const s = { transition: 'opacity .2s', top: 0, label: 'top' };",
+		"el.style.transition = 'opacity 120ms ease-out';",
 	];
 	for (const src of clean) test(src.slice(0, 70), () => assert.deepEqual(ids(src), []));
 });

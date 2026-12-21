@@ -41,6 +41,11 @@ const RULES = [
   { id: 'ease-in', re: /(?<![\w-])ease-in(?![\w-])/g, why: 'ease-in makes UI feel slow to respond: enter and exit with --ease-out' },
   { id: 'layout-transition', re: new RegExp(`transition-\\[[^\\]]*(?<![\\w-])${LAYOUT}(?![\\w-])[^\\]]*\\]`, 'g'), why: 'animates a layout property: animate transform and opacity only' },
   { id: 'layout-transition', re: new RegExp(`transition(?:-property)?\\s*:[^;"'\`}]*(?<![\\w-])(?:${LAYOUT}|all)(?![\\w-])`, 'g'), why: 'animates a layout property: animate transform and opacity only' },
+  // A transition set from code, in an inline style object (`style={{ transition: active ? 'none' : 'width 240ms' }}`,
+  // `transitionProperty: 'height'`), a style assignment (`el.style.transition = 'left .3s'`) or `setProperty`: the CSS
+  // rule above stops at the value's opening quote, so these read the quoted value itself.
+  { id: 'layout-transition', re: new RegExp(`(?:\\btransition(?:Property)?\\s*:|\\.style\\.transition(?:Property)?\\s*=)(?:[^;{}\\n,'"\`]|'[^'\\n]*'|"[^"\\n]*")*?['"\`][^'"\`\\n]*(?<![\\w-])(?:${LAYOUT}|all)(?![\\w-])`, 'g'), why: 'animates a layout property: animate transform and opacity only' },
+  { id: 'layout-transition', re: new RegExp(`setProperty\\(\\s*['"]transition(?:-property)?['"]\\s*,\\s*['"\`][^'"\`\\n]*(?<![\\w-])(?:${LAYOUT}|all)(?![\\w-])`, 'g'), why: 'animates a layout property: animate transform and opacity only' },
   { id: 'transition-all', re: /(?<![\w-])transition-all(?![\w-])/g, why: 'transition-all animates layout properties too: name the properties (transform, opacity, colors)' },
   { id: 'scale-zero', re: /scale\(\s*0\s*\)|scale3d\(\s*0\s*,|(?<![\w-])(?:zoom-in-0|zoom-out-0|scale-0)(?![\w-])/g, why: 'nothing real appears from nothing: start at scale(0.95) with opacity 0' },
 ];
