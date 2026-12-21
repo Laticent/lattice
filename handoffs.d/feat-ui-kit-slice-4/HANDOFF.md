@@ -10,7 +10,7 @@ tags:
 line: feat-ui-kit-slice-4
 state: working
 checkpoint: 50% (picard)
-updated: 2026-12-21T22:30:53Z
+updated: 2026-12-21T22:33:46Z
 budget: 3 agent runs (Opus)
 goal: Ship slice 4 with the phone drawer and dialog proven on an iPhone
 waits_on: owner
