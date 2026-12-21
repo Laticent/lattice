@@ -31,7 +31,7 @@ async function recordWrites(page: import('@playwright/test').Page) {
 		const logSwaps = (top: Top | null) => {
 			const set = Element.prototype.setAttribute;
 			Element.prototype.setAttribute = function (this: Element, name: string, value: string) {
-				if (name === 'data-lattice-swap' && this.classList.contains('lattice') && this.ownerDocument.defaultView?.frameElement?.matches('iframe.live')) top?.__swaps?.push(String(value));
+				if (name === 'data-lattice-swap' && this.classList.contains('lattice') && this.ownerDocument.defaultView?.frameElement?.closest('[aria-label="Live deck preview"] iframe.live')) top?.__swaps?.push(String(value));
 				return set.call(this, name, value);
 			};
 		};
