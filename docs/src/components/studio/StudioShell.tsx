@@ -6264,8 +6264,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const deckChip = React.useMemo(() => deckChipLabels(deckIndex, paneMod, hasPaneMarker, source), [deckIndex, paneMod, hasPaneMarker, source]);
 	// The live preview may draw the editor's newest text before this shell commits it (FocusedPreview THE LEAD) only
 	// where nothing but the text decides what it draws: the full deck (a lens reshapes it), no live session (its edits
-	// take another path), no local components and no saved finishes (the text picks their CSS).
-	const previewLead = React.useMemo(() => (composeLens === 'full' && !live.collab && !localComponents.length && !renderFinishes.length ? editorNewest : undefined), [composeLens, live.collab, localComponents.length, renderFinishes.length, editorNewest]);
+	// take another path), no local layouts and no saved finishes (the text picks their CSS).
+	const previewLead = React.useMemo(() => (composeLens === 'full' && !live.collab && !localLayouts.length && !renderFinishes.length ? editorNewest : undefined), [composeLens, live.collab, localLayouts.length, renderFinishes.length, editorNewest]);
 	const editorPaneCounts = React.useMemo(() => previewPageRuns(deckIndex, viewChunks, paneMod, hasPaneMarker, editorSample), [deckIndex, viewChunks, paneMod, hasPaneMarker, editorSample]);
 	// THE DECK IDENTITY THE PREVIEW COMPARES, which is the deck AND the reader lens.
 	// `viewSlides` is the lens's set, so the lens is part of what "this deck" means here: two
