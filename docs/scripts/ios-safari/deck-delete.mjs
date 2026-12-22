@@ -85,7 +85,9 @@ async function replayFirstTaps(wd, id, { BASE, page, note, shot, closeSheet }) {
 		note(`first visit (${label}): ${JSON.stringify(runs.at(-1))}`);
 		await closeSheet();
 	}
-	// The rest of the probe starts from the seeded settings, with Q3 Board Review back.
+	// The rest of the probe starts from the seeded settings, with Q3 Board Review back. Wiped off the Studio, so the last
+	// pass's purge, still in its Undo window, cannot write Q3 back into the Trash after the wipe.
+	await wd('POST', `/session/${id}/url`, { url: `${BASE}/` });
 	await page(WIPE);
 	return runs;
 }
