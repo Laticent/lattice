@@ -175,7 +175,7 @@ checker reproduced 255 probe insertions in 8 s; after the fix, five backdrops ba
 sit in `--fin-wash-baked` / `--fin-edge-baked`, and a screen-only rule in base.finish.css swaps them into the wash and edge
 slots, never on a section being exported, in print mode or `no-finish`, so print and every export keep the CSS glow. The
 shared cache on the top window keeps finished pictures only (a frame torn down mid-bake once left a promise that never
-settled), capped at 8 M characters. A bake yields between bands of rows. Measured: PDF and PNG exports byte-identical to
+settled); §9 replaces it with a store of blob URLs capped at 24 pictures. A bake yields between bands of rows. Measured: PDF and PNG exports byte-identical to
 `main`, PPTX different only in its timestamp. The HTML player has no runtime and keeps the CSS glow until PR 2.
 
 **Where the numbers live, and what that costs the Studio.** Each preset's `--fin-bake` spec is written by the build's
@@ -204,14 +204,60 @@ So baking alone is not enough. Each export path must carry the baked picture **a
 
 Expected size if each path stores the picture once: ~76 KB per distinct backdrop per deck.
 
-## 7. Next
+## 9. Present still banded, and the swap flickered (2026-12-22)
 
-One look on the owner's laptop, in Present, full screen, at a test page with four strips:
+**Owner report.** On the PR preview, in Present full screen on the Windows laptop, the rings were still there, and the
+glow visibly shifted when the bake landed after the slide had rendered. An audience notices that.
 
-- the glow as it is today;
-- the glow with a strong, visible grain;
-- the same ramp as a pre-dithered image;
-- a ramp twice as long.
+**Why the rings survived.** Present scales the slide to the screen, so the browser redraws the picture rather than
+copying it pixel for pixel. A redraw that is half a pixel off, or rescales at all, averages each 2×2 block, and the
+average of the 2×2 ordered pattern is the undithered value: the screen rounds it back into the same steps. Modeled on
+the Nimbus glow, the mean flat run after a half-pixel redraw is 75 px for the CSS glow, 75 px for the 2×2 bake and
+2.5 px for random grain. The owner's ring-test version 3 looked smooth because that page showed the picture 1:1.
 
-Which strips band tells us where the steps come from. That decides among leaving it to the browser, a pre-dithered
-image tile (which needs an exception to the no-`url()` rule), or nothing.
+**The owner's test through the Present path** (ring test v3: the slide in an SVG `viewBox` scaled to the screen, the
+pictures from the real kernel): fine random grain looks best; grain in 2 px blocks is acceptable. Measured on a
+1920×1080 Nimbus glow:
+
+| Dither | Picture | Bake | Mean flat run after a half-pixel redraw |
+|---|---|---|---|
+| 2×2 ordered | 52 KB | 66 ms | 66 px |
+| Fine grain | 448 KB (425 KB with no grain where the glow is empty) | 248 ms | 6.5 px |
+| 2 px grain | 230 KB | 166 ms | 6.6 px |
+
+The pictures never leave the viewer's machine: no download, no deck or export grows. Their cost is the bake time and
+memory, so fine grain is the default and 2 px grain the fallback (`chooseGrain`): a machine that asks to save data, has
+4 GB of memory or less, or would take longer than 600 ms for the fine picture (one band timed, scaled by the measured
+5.5× cost of compressing grain) gets 2 px grain. A sharp screen (2× and up) and the lite mode keep the CSS glow.
+
+**SVG was considered.** A plain SVG gradient bands like CSS (same drawing code); a grain layer over it is added after the
+screen has already rounded the glow, so it cannot help (§3); an SVG filter could dither inside the drawing, but filters
+compute in 8-bit steps and the four Nimbus blooms must composite exactly (1 - Π(1 - aᵢ)) or the look shifts, which needs a
+fragile chain of filter steps of unknown speed on an older GPU.
+
+**No change on a visible slide.** lib/runtime/glow-apply.mjs (always loaded, small) now decides when a slide shows the
+picture: a backdrop the runtime created in this pass (not painted yet) takes a ready, decoded picture at once, so a
+slide is born with the grain; a backdrop already on screen keeps whatever it shows until an IntersectionObserver says it
+left view. That holds for falling back to CSS too. The store sits on the top window (or the window that opened a Stage
+popup), holds blob URLs made by that window with its own constructors (in Firefox, objects a removed frame made read as
+dead objects), and caps at 24 pictures, least recently used first out. A picture is used in a document only after that document decoded it. Present
+draws one slide at a time and processes each new slide in the same task as the swap, so in practice every slide after a
+warm start shows the grain from its first paint. Proof: docs/e2e/finish-glow-bake-present.spec.ts records every frame
+and fails if a visible backdrop's glow changes; warm and cold arms.
+
+**Checker review (third pass), all fixed.** (1) A frame scrolled out of its parent's view looped at frame rate: the
+IntersectionObserver measures against the top-level viewport while the visibility check used the frame's own, so each
+"left view" re-ran a pass that watched it again. The observer's answer is now final. (2) The store's cap revoked blob URLs
+still on visible slides and a light/dark flip re-baked the deck: keys carried the ink for finishes with no vignette and
+the exact aspect (a tone slide's rail made a second key), times every sibling. Keys now carry only what draws the
+picture (ink only with a vignette, aspect to one decimal), the store drops its least recently used picture and every pass
+moves the pictures it meets to the back, and the cap is 24 (a deck's radial finishes in both modes). (3) Each document's
+decoded images grew without bound: a document now keeps decoded only the pictures its slides show or ask for and the ones
+it warms. (4) An edit of the slide being presented replaces its backdrop: on an in-place swap the replacement keeps what
+the old one was holding. Not changed: the CLI's `.html` prune drops the `@media screen … [data-glow-baked]` swap rule,
+harmless while nothing bakes there; PR 2 must keep it if the HTML player bakes.
+
+## 10. Next
+
+The owner checks the grain build in Present and Stage on the laptop. PR 2 decides exports separately: grain in a PDF or
+PowerPoint is real file size (about 0.4 MB per finish), so exports may keep the CSS glow or a flat canvas.
