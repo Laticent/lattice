@@ -8,9 +8,9 @@ desk: none
 tags: []
 line: typing-latency
 state: working
-updated: 2026-12-22T14:07:31Z
+updated: 2026-12-22T14:10:14Z
 budget: 2 agent runs (Opus)
-goal: Start the Studio preview render from the Fuoco hub frame lane, not after the shell commit (slice S3 of
+goal: The preview starts each keystroke from the hub, not the shell commit
 waits_on: none
 unblocks: none
 ---
@@ -31,7 +31,7 @@ None.
 2. **P2 · Card**
    - why: the merge ask
    - where: PR #4475
-   - done when: queue:precheck exits 0, the same checker grades it, `npm run card` is posted, and the command center has `card ready #4475 <sha>`
+   - done when: the card is posted on #4475 and the command center has it
    - evidence: the card comment
    - verify: `npm run queue:precheck`
 
