@@ -2305,19 +2305,28 @@ async function linkTapControls(k) {
 	}
 }
 
-/** The pages LT_CASE holds a link on, one per harness run (a hold that opens Safari's menu ends the session). */
-const LT_CASE_LINK = '<a href="https://example.com/docs" target="_blank" rel="noopener noreferrer">A web page</a>';
-const LT_CASE_PAGE = {
-	top: `<p style="font:28px/1.6 sans-serif;padding:40px 24px">${LT_CASE_LINK}</p>`,
-	srcdoc: `<iframe id="cf" style="width:100%;height:240px;border:0" srcdoc='<p style="font:28px/1.6 sans-serif;padding:40px 24px">${LT_CASE_LINK}</p>'></iframe>`,
-	blob: '<iframe id="cf" style="width:100%;height:240px;border:0"></iframe>',
-	scaled: `<iframe id="cf" style="width:100%;height:240px;border:0" srcdoc='<div style="width:1280px;transform:scale(0.3);transform-origin:0 0"><p style="font:64px/1.6 sans-serif;padding:40px">${LT_CASE_LINK}</p></div>'></iframe>`,
+/** The pages LT_CASE holds a link on, one per harness run (a hold that opens Safari's menu ends the session). A function,
+ *  not a top-level const: run.mjs runs its probe from top-level code above this point, before a const here is set. */
+function linkTapCasePages() {
+	const link = '<a href="https://example.com/docs" target="_blank" rel="noopener noreferrer">A web page</a>';
+	return {
+	link,
+	top: `<p style="font:28px/1.6 sans-serif;padding:40px 24px">${link}</p>`,
+	srcdoc: `<iframe id="cf" style="width:100%;height:240px;border:0" srcdoc='<p style="font:28px/1.6 sans-serif;padding:40px 24px">${link}</p>'></iframe>`,
+	scaled: `<iframe id="cf" style="width:100%;height:240px;border:0" srcdoc='<div style="width:1280px;transform:scale(0.3);transform-origin:0 0"><p style="font:64px/1.6 sans-serif;padding:40px">${link}</p></div>'></iframe>`,
 };
+}
+
+/** The page script for one LT_CASE: build the page, then answer where its link is, in the top page's CSS pixels. */
+function linkTapCaseScript(name) {
+	const pages = linkTapCasePages();
+	return `const done = arguments[arguments.length - 1]; document.body.innerHTML = ${JSON.stringify(pages[name])}; const f = document.getElementById('cf'); const go = () => { const doc = f ? f.contentDocument : document; const o = f ? f.getBoundingClientRect() : { left: 0, top: 0 }; const r = doc.querySelector('a').getBoundingClientRect(); done({ x: Math.round(o.left + r.left + Math.min(r.width / 2, 30)), y: Math.round(o.top + r.top + r.height / 2) }); }; const wait = () => (!f || f.contentDocument?.querySelector('a') ? go() : setTimeout(wait, 100)); wait();`;
+}
 
 /**
  * LT_CASE: one press-and-hold, on one kind of page, captured on the device screen during the hold and 4 s after the lift.
  * Reported, never judged: the owner's iPhone selected text on a hold in the Playground preview (2026-12-21), and these
- * pages say where that starts (a frame, a srcdoc frame, a scaled slide, or the preview itself, `preview`).
+ * pages say where that starts (a plain page, a srcdoc frame, a scaled slide in one, or the preview itself, `preview`).
  */
 async function linkTapCase(k, name) {
 	let at;
@@ -2327,7 +2336,7 @@ async function linkTapCase(k, name) {
 		at = await k.d.call(`ltTarget('web')`);
 	} else {
 		await wd('POST', `/session/${k.id}/url`, { url: `${BASE}/404-link-case?${name}` }, { timeoutMs: 120000 });
-		at = await wd('POST', `/session/${k.id}/execute/async`, { script: `const done = arguments[arguments.length - 1]; document.body.innerHTML = ${JSON.stringify(LT_CASE_PAGE[name])}; const f = document.getElementById('cf'); if (f && ${JSON.stringify(name)} === 'blob') f.src = URL.createObjectURL(new Blob([${JSON.stringify(`<p style="font:28px/1.6 sans-serif;padding:40px 24px">${LT_CASE_LINK}</p>`)}], { type: 'text/html' })); const go = () => { const doc = f ? f.contentDocument : document; const o = f ? f.getBoundingClientRect() : { left: 0, top: 0 }; const r = doc.querySelector('a').getBoundingClientRect(); done({ x: Math.round(o.left + r.left + Math.min(r.width / 2, 30)), y: Math.round(o.top + r.top + r.height / 2) }); }; const wait = () => (!f || f.contentDocument?.querySelector('a') ? go() : setTimeout(wait, 100)); wait();`, args: [] }, { timeoutMs: 30000 });
+		at = await wd('POST', `/session/${k.id}/execute/async`, { script: linkTapCaseScript(name), args: [] }, { timeoutMs: 30000 });
 	}
 	k.log(`case ${name}: holding at ${at.x},${at.y}`);
 	setTimeout(() => k.d.shot(`case-${name}-after`), 1500 + 5500);
