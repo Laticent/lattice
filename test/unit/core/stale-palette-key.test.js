@@ -1,10 +1,10 @@
 'use strict';
 // The stale `theme:` key (engineering/decisions/2026-12-16-vocabulary-rename.md §3.1): the Studio's rewrite on open
-// (lib/core/settings-block-fold.js `renameStalePaletteKey`) and the linter's `key-renamed` fix must give the same deck, and a Marp bundle's
+// (lib/core/stale-palette-key.js `renameStalePaletteKey`) and the linter's `key-renamed` fix must give the same deck, and a Marp bundle's
 // `theme:` (Marp's key) is never touched.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { renameStalePaletteKey } = require('../../../lib/core/settings-block-fold');
+const { renameStalePaletteKey } = require('../../../lib/core/stale-palette-key');
 const lint = require('../../../lib/authoring/lint-core');
 const { withRuntimeScripts } = require('../../../lib/export/marp-bundle');
 
@@ -24,7 +24,7 @@ for (const [name, src, want] of CASES) {
   test(`stale theme: ${name}`, () => {
     assert.equal(renameStalePaletteKey(src), want, 'the Studio rewrite');
     const { found, fixed } = lintFix(src);
-    // One finding per old line: the one renamed, and each other one deleted (lib/core/settings-block-fold.js `stalePaletteEdits`).
+    // One finding per old line: the one renamed, and each other one deleted (lib/core/stale-palette-key.js `stalePaletteEdits`).
     assert.equal(found.length, src.split('\n').filter((l) => /^theme\s*:/.test(l)).length, 'the lint reports each old line once'); // rename-vocabulary: keep
     assert.equal(found[0].severity, 'error');
     assert.equal(fixed, want, 'the lint --fix gives the same deck');
@@ -113,7 +113,7 @@ test('a palette name in another case on theme: is the old key, not an unknown th
   assert.equal(renameStalePaletteKey(src), lint.applyAllFixes(src, {}), 'the Studio and the lint agree');
 });
 
-// ONE `theme:` LINE, ONE FIXER (lib/core/settings-block-fold.js `themeLineKind`): a theme is the live key; a known
+// ONE `theme:` LINE, ONE FIXER (lib/core/stale-palette-key.js `themeLineKind`): a theme is the live key; a known
 // palette, or a word close to no theme, is the old color key (`key-renamed` → `palette:`); a near miss of a theme is a
 // typo (`unknown-theme`'s fix; the Studio leaves it). `lint --fix` runs to a fixed point; the Studio rewrite is given
 // the same palette list the lint has. Where the two differ it is by design, and the row says why.

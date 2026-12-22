@@ -73,6 +73,7 @@ import { onToursEnabledChange, toursEnabled } from '@/playground/tour-prefs.js';
 import { collageDragged } from '../../../../lib/core/collage-tap.mjs';
 import { paginateOn } from '../../../../lib/core/meta-keys.mjs';
 import settingsBlockFold from '../../../../lib/core/settings-block-fold.js';
+import stalePaletteKey from '../../../../lib/core/stale-palette-key.js';
 import finishKeyMerge from '../../../../lib/finishes/finish-key-merge.js';
 import { isBlankDeck } from '../../lib/deck-empty';
 import { type PresentLens, slideTitle, splitSlides, unknownLayouts, usedLayouts } from '../../lib/deck-lint';
@@ -810,7 +811,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// (`LOAD`) and a checkpoint restored. Never on typing, a settings row or an AI apply, and never on an undo: an author
 	// who undoes the fix keeps `theme:` until the deck is opened again. A live session's text comes from its peers
 	// (`setSourceRemote`, no epoch), so only the participant who opened the deck fixes it. It is the lint fix's rewrite
-	// (lib/core/settings-block-fold.js `renameStalePaletteKey`), made as one named, undoable edit through the commit path,
+	// (lib/core/stale-palette-key.js `renameStalePaletteKey`), made as one named, undoable edit through the commit path,
 	// so every store (local, vault, live) saves it as it saves any edit (engineering/decisions/2026-12-16-vocabulary-rename.md §6.2).
 	// The palettes the rewrite knows (built-in and saved), so a saved palette close to a theme name still reads as the old
 	// color key, as the lint reads an installed one. Kept current from the saved shelf below.
@@ -820,8 +821,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		const intent = intentRef.current;
 		if (intent && intent.kind !== 'load' && intent.origin !== 'restore') return;
 		const text = sourceRef.current;
-		const fold = settingsBlockFold as { renameStalePaletteKey: (s: string, names?: readonly string[]) => string; settingsBlockAt: (s: string) => unknown; EXPORT_MARK: string };
-		const renamed = fold.renameStalePaletteKey(text, knownPalettesRef.current);
+		const fold = settingsBlockFold as { settingsBlockAt: (s: string) => unknown; EXPORT_MARK: string };
+		const renamed = (stalePaletteKey as { renameStalePaletteKey: (s: string, names?: readonly string[]) => string }).renameStalePaletteKey(text, knownPalettesRef.current);
 		// The old `backdrop:` key the same way: its strength and mask words move onto `finish:` (one planner with the
 		// lint's `key-renamed` fix, lib/finishes/finish-key-merge.js). A Marp bundle's settings block is left whole.
 		const bundle = renamed.includes(fold.EXPORT_MARK) || !!fold.settingsBlockAt(renamed);

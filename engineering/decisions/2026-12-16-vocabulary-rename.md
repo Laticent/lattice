@@ -291,7 +291,7 @@ Recorded verbatim on #4273 with their event ids.
 
 ### 6.2 How R5 works
 
-- **One rewrite, two callers.** `renameStalePaletteKey` (`lib/core/settings-block-fold.js`, beside `paletteBack`, its twin for a bundle) renames a deck's `theme:` to `palette:` in place
+- **One rewrite, two callers.** `renameStalePaletteKey` (`lib/core/stale-palette-key.js`; `paletteBack` in `lib/core/settings-block-fold.js` is its twin for a bundle, and the engine bundle carries only that one) renames a deck's `theme:` to `palette:` in place
   (value and comment kept), or drops it when the deck also sets `palette:`. The lint's `key-renamed` row
   (`['theme', 'palette']` in `KEY_RENAMES`) gives the same deck; `test/unit/core/stale-palette-key.test.js` holds
   the two equal. A Marp bundle is left alone: its `theme:` is Marp's, and the fold reads it back.
@@ -328,7 +328,7 @@ Recorded verbatim on #4273 with their event ids.
 
 ### 6.4 Calls made while doing R6 (open to the owner on the card)
 
-- **One fix per `theme:` line, from one planner** (`themeLineKind` in `lib/core/settings-block-fold.js`, shared by
+- **One fix per `theme:` line, from one planner** (`themeLineKind` in `lib/core/stale-palette-key.js`, shared by
   lint and the Studio). A theme name is the live key; a known palette (built-in, installed or saved, any case) moves
   to `palette:`, written in the palette's own case; a near miss of a theme name is a typo, which lint fixes and the Studio leaves; anything
   else moves to `palette:`. A `preset:` line that names no theme goes, since it applied nothing. The bounded edit
