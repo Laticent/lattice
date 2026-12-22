@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: banding
 state: working
-updated: 2026-12-22T03:03:04Z
+updated: 2026-12-22T03:39:52Z
 budget: 1 agent run (Opus, checker)
 goal: no glow rings on 1x laptops
 waits_on: none
@@ -16,7 +16,7 @@ unblocks: none
 ---
 
 ## Where it stands
-PR 1 (#4437) is built and committed (4ffd9f92d): the runtime bakes radial-glow finishes (nimbus, halo, gallery, atrium, loom) on live screens under 2x, not lite; a screen-only CSS rule swaps the pictures in, so print and exports keep the CSS glow (PDF/PNG byte-identical, PPTX only its timestamp). A checker found a runtime loop, cache poisoning and an unrun test; all fixed and confirmed by the same checker on re-review. Next: the pre-merge card (checker grade), then PR 2 (PDF, PPTX/ODP, player embed the picture once per deck; the CLI prunes the swap rule, so PR 2 must keep it).
+PR 1 (#4437) is built and committed (4ffd9f92d): the runtime bakes radial-glow finishes (nimbus, halo, gallery, atrium, loom) on live screens under 2x, not lite; a screen-only CSS rule swaps the pictures in, so print and exports keep the CSS glow (PDF/PNG byte-identical, PPTX only its timestamp). CI's quality gate then flagged duplication and two complex functions; fixed in 14ac25a62 (baseline only lowered). A checker found a runtime loop, cache poisoning and an unrun test; all fixed and confirmed by the same checker on re-review. Next: the pre-merge card (checker grade), then PR 2 (PDF, PPTX/ODP, player embed the picture once per deck; the CLI prunes the swap rule, so PR 2 must keep it).
 
 ## Open questions
 None.
