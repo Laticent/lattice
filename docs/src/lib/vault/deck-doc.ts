@@ -91,7 +91,17 @@ export function lineDiff(a: string, b: string): LineOp[] {
 	return ops;
 }
 
-/** Turn `ytext` from `from` into `to` with a minimal line diff. Throws when `ytext` is not at `from`. */
+/**
+ * Turn `ytext` from `from` into `to` with a minimal line diff. Throws when `ytext` is not at `from`.
+ *
+ * A run of added lines goes in as ONE insert. Inserting them line by line made Yjs walk the text once per line, so
+ * a deck's first base (writeGenesis: every line added) cost the square of its size: about 3 s for 1,000 slides on a
+ * desktop. The bytes are the same either way. Each line of a line-by-line run lands right after the line before it
+ * and before the same next live item (`YText.insert` steps over tombstones before it places text), and Yjs merges a
+ * client's items with those origins into one. So a device on the old code and one on this code still write
+ * byte-identical bases, which sync merges as one. deck-doc.test.ts compares the bytes on random diffs; it would also
+ * catch a Yjs upgrade that changed this.
+ */
 export function applyLineDiff(ytext: Y.Text, from: string, to: string): void {
 	if (ytext.toString() !== from) throw new Error('applyLineDiff: the text is not at `from`');
 	if (from === to) return;
@@ -99,7 +109,17 @@ export function applyLineDiff(ytext: Y.Text, from: string, to: string): void {
 	const total = from.split('\n').length;
 	let pos = 0;
 	let srcLine = 0;
+	// Added lines waiting to go in at `pos`. srcLine does not move during a run of adds, so every line in it has the
+	// same shape (a trailing or a leading newline), and the run is their concatenation.
+	let run = '';
+	const flush = () => {
+		if (!run) return;
+		ytext.insert(pos, run);
+		pos += run.length;
+		run = '';
+	};
 	for (const [op, line] of ops) {
+		if (op !== '+') flush();
 		if (op === '=') {
 			pos += line.length + (srcLine < total - 1 ? 1 : 0);
 			srcLine++;
@@ -110,12 +130,9 @@ export function applyLineDiff(ytext: Y.Text, from: string, to: string): void {
 				pos -= 1;
 			} else ytext.delete(pos, line.length + (last ? 0 : 1));
 			srcLine++;
-		} else {
-			const s = srcLine === total ? `\n${line}` : `${line}\n`;
-			ytext.insert(pos, s);
-			pos += s.length;
-		}
+		} else run += srcLine === total ? `\n${line}` : `${line}\n`;
 	}
+	flush();
 	if (ytext.toString() !== to) {
 		// The trailing-line edge cases: finish with one character splice, which is always exact.
 		const cur = ytext.toString();
