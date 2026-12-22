@@ -30,6 +30,8 @@ None.
    - verify: npm run queue:precheck exits 0
 
 ## Gotchas met
+- The docs finish-recipe gate wants every emitted `--fin-*` slot read by base.finish.css; `--fin-bake` is read by the runtime, so it sits in the gate's RUNTIME_READS map, which checks the reader still reads it.
+- The studio route budget counts the preview runtime; the bake loads on demand (`lattice-glow-bake.js`) to stay under the engine ceiling.
 - Headless Chromium dithers gradients itself, so no sandbox render shows the bands.
 - Engine CSS cannot select the page's <html>: the preview packer reads `:root` as the slide.
 - A dither drawn as a layer cannot work: layers are blended into an 8-bit target one at a time.
