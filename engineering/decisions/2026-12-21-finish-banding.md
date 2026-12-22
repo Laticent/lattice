@@ -146,9 +146,9 @@ measured).
 
 **Correction.** An earlier version of this section said an ordered-dither palette PNG of the glow was 16-27 KB. That
 was wrong: Python's palette conversion collapsed the picture to 5 colors, wiping out the glow, and the converted file was
-never checked. The numbers below come from lib/core/glow-bake.mjs and lastra's own palette writer, decoded and checked.
+never checked. The numbers below come from lib/runtime/glow-bake.mjs (moves to lib/core when the export paths use it) and lastra's own palette writer, decoded and checked.
 
-The kernel (lib/core/glow-bake.mjs, committed, not yet wired to any surface) bakes the glow as **one ink at a dithered
+The kernel (lib/runtime/glow-bake.mjs) bakes the glow as **one ink at a dithered
 opacity**: all four blooms are the accent, so the glow is the accent at ~40 opacities, a transparent palette PNG. The
 vignette is a second picture of the same shape in the heading ink. Transparent, like the CSS layers, so the slide's own
 paint underneath (the canvas, the 1 px spectrum line on top) still shows. An opaque first version covered that line.
@@ -165,6 +165,18 @@ banding within 0.02 levels of a perfect floating-point glow (stepped: 0.135 abov
 Chromium (16 px blocks): light mean 0.33 levels apart (max 1.3), dark mean 1.0 (max 2.3), the baked glow slightly darker
 in dark (consistent with the browser premultiplying a transparent picture's colors when it decodes it). 1× and 2× give
 the same numbers.
+
+**Wired into the live screens (PR 1, #4437).** The runtime (lib/runtime/index.js `scheduleGlowBake`) bakes on a document
+a person reads (`data-lattice-live-media`), not a lite one, on a screen under 2×, once the page is idle, for every
+radial-glow finish (nimbus, halo, gallery, atrium, loom; meridian's straight glow is not baked). The colors come from two
+registered color properties on the backdrop (`--fin-bake-accent`, `--fin-bake-ink`), so reading them changes nothing on the
+page; a first version added a probe element to read them, which the runtime answered with another pass, forever (the
+checker reproduced 255 probe insertions in 8 s; after the fix, five backdrops bake once and nothing follows). The pictures
+sit in `--fin-wash-baked` / `--fin-edge-baked`, and a screen-only rule in base.finish.css swaps them into the wash and edge
+slots, never on a section being exported, in print mode or `no-finish`, so print and every export keep the CSS glow. The
+shared cache on the top window keeps finished pictures only (a frame torn down mid-bake once left a promise that never
+settled), capped at 8 M characters. A bake yields between bands of rows. Measured: PDF and PNG exports byte-identical to
+`main`, PPTX different only in its timestamp. The HTML player has no runtime and keeps the CSS glow until PR 2.
 
 **Through the real export pipelines (prototype, not committed).** The bake ran in the CLI's export page from the PDF
 writer's bundle:

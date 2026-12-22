@@ -772,7 +772,7 @@ section.finish-atrium :is(.panel-left, .panel-right, .compare-left) {
   --fin-mark-text: "";
   --fin-edge: none;
   --fin-edge-opaque: none;
-  --fin-bake: none;
+  --fin-bake: "w 120 90 100 0 13 60";
   --fin-surface-layers: var(--fin-texture), var(--fin-wash);
 }
 
@@ -847,7 +847,7 @@ section.finish-halo :is(.panel-left, .panel-right, .compare-left) {
   --fin-edge-opaque: radial-gradient(78% 78% at 50% 50%, rgb(from var(--fin-canvas) r g b / 0) 62%, color-mix(in srgb, var(--text-heading) 5%, var(--fin-canvas)) 100%);
   --fin-edge-position: center;
   --fin-edge-size: cover;
-  --fin-bake: none;
+  --fin-bake: "w 80 70 50 42 9 60;e 78 78 50 50 60 7";
   --fin-surface-layers: var(--fin-texture), var(--fin-wash);
 }
 
@@ -899,7 +899,7 @@ section.finish-nimbus :is(.panel-left, .panel-right, .compare-left) {
   --fin-edge-opaque: radial-gradient(78% 78% at 50% 50%, rgb(from var(--fin-canvas) r g b / 0) 62%, color-mix(in srgb, var(--text-heading) 6%, var(--fin-canvas)) 100%);
   --fin-edge-position: center;
   --fin-edge-size: cover;
-  --fin-bake: "w 60 12 18 15 60;w 58 88 24 11 58;w 64 78 90 9 62;w 50 28 88 9 58;e 78 50 50 60 8";
+  --fin-bake: "w 60 60 12 18 15 60;w 58 58 88 24 11 58;w 64 64 78 90 9 62;w 50 50 28 88 9 58;e 78 78 50 50 60 8";
   --fin-surface-layers: var(--fin-texture), var(--fin-wash);
 }
 
@@ -922,7 +922,7 @@ section.finish-loom :is(.panel-left, .panel-right, .compare-left) {
   --fin-mark-text: "";
   --fin-edge: none;
   --fin-edge-opaque: none;
-  --fin-bake: none;
+  --fin-bake: "w 120 90 0 0 14 60";
   --fin-surface-layers: var(--fin-texture), var(--fin-wash);
 }
 
@@ -972,7 +972,7 @@ section.finish-gallery :is(.panel-left, .panel-right, .compare-left) {
   --fin-edge-opaque: none;
   --fin-frame: inset 0 0 0 calc(1.1 * var(--_sec-1cqi, 1cqi)) var(--fin-canvas), inset 0 0 0 calc(1.32 * var(--_sec-1cqi, 1cqi)) color-mix(in srgb, var(--field-accent) 40%, var(--fin-canvas));
   --fin-frame-mark: color-mix(in srgb, var(--field-accent) 40%, var(--fin-canvas));
-  --fin-bake: none;
+  --fin-bake: "w 80 70 50 42 10 60";
   --fin-surface-layers: var(--fin-texture), var(--fin-wash);
 }
 
@@ -1024,6 +1024,32 @@ section.finish.lattice-exporting :is(.panel-left, .panel-right, .compare-left) {
   --fin-edge: var(--fin-edge-opaque, none);
 }
 /* ── END GENERATED EXPORT FLIP ── */
+
+/* ── GLOW BAKE — the smoothed glow picture takes the wash's place, on screen only ─────────
+ * A screen that does not dither draws a faint glow in rings (engineering/decisions/2026-12-21-finish-banding.md). On a
+ * live screen under 2x the runtime draws a finish's glow once as a small, already-smoothed picture
+ * (lib/runtime/glow-bake.mjs, from the finish's `--fin-bake` numbers) and stores it on the backdrop. This rule swaps it
+ * into the wash slot, and a baked vignette into the edge slot; the texture and the mark keep their own CSS. Screen media
+ * only, and never on a section being exported, in print mode or opted out, so every export keeps the CSS glow. */
+/* The bake reads its two colors off the backdrop's computed style. Registered as colors, they compute to plain rgb()
+ * (a `light-dark()` or `color-mix()` token resolved), so the bake reads them without adding anything to the page; a
+ * probe element it used to add was a change the runtime answered with another pass, forever. */
+@property --fin-bake-accent { syntax: "<color>"; inherits: false; initial-value: transparent; }
+@property --fin-bake-ink    { syntax: "<color>"; inherits: false; initial-value: transparent; }
+section.finish > .backdrop {
+  --fin-bake-accent: var(--field-accent);
+  --fin-bake-ink: var(--text-heading);
+}
+@media screen {
+  section.finish:not(.lattice-exporting, .print, .no-finish) > .backdrop[data-glow-baked] {
+    --fin-wash: var(--fin-wash-baked);
+  }
+  section.finish:not(.lattice-exporting, .print, .no-finish) > .backdrop[data-glow-baked-edge] {
+    --fin-edge: var(--fin-edge-baked);
+    --fin-edge-size: 100% 100%;
+    --fin-edge-position: 0 0;
+  }
+}
 
 /* ── BACKDROP REGISTER — restraint over ANY finish ─────────────────────
  * `backdrop: 40 clear` (deck) or `_class: backdrop-40 backdrop-clear` (slide) — stamped by
