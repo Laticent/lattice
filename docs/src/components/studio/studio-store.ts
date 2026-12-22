@@ -826,6 +826,8 @@ export const shelfInternals = {
 	deleteDeck: (id: string, o?: { files?: boolean }) => deleteDeck(id, o),
 	awayDeck: (id: string) => awayDeck(id),
 	takeAwayDeck: (id: string) => takeAwayDeck(id),
+	/** Decks deleted with Undo still open (`stageDeckDelete`): off the list, their files still in the vault. */
+	stagedIds: () => new Set(loadStaged().map((s) => s.entry.id)),
 	shelf, vaultText, fnv, mergedListeners, unmarked, BOOT_SRC_LS, readTabSlot, dropBootSlots, seedBoot,
 	isVaultDeck, hasLegacySource, markVault, writeBootCache, heardActive, onLeave, vaultIds,
 	loadIndex: () => loadIndex(), saveIndex: (i: IndexEntry[]) => saveIndex(i), read, remove, writeOrError,
