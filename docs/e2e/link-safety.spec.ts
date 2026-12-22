@@ -182,8 +182,11 @@ test.describe('deck links', () => {
 			return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
 		});
 		const finger = (type: string) => link.dispatchEvent(type, { pointerType: 'touch', isPrimary: true, bubbles: true, clientX: box.x, clientY: box.y });
-		// The links take no text selection or system callout: the hold is the frame's.
-		expect(await link.evaluate((a) => getComputedStyle(a).webkitUserSelect || getComputedStyle(a).userSelect)).toBe('none');
+		// On a touch screen the links take no text selection (the hold is the frame's); with a mouse they keep it, so
+		// copying a paragraph that spans a link still copies the link's words.
+		const sel = await link.evaluate((a) => ({ coarse: matchMedia('(pointer: coarse)').matches, value: getComputedStyle(a).webkitUserSelect || getComputedStyle(a).userSelect }));
+		if (sel.coarse) expect(sel.value).toBe('none');
+		else expect(sel.value).not.toBe('none');
 		// Held still: the bubble names the address, and nothing opens on the lift (nor on the click a lift can bring).
 		const opened = context.waitForEvent('page', { timeout: 2_000 }).catch(() => null);
 		await finger('pointerdown');
@@ -192,6 +195,10 @@ test.describe('deck links', () => {
 		await link.dispatchEvent('click');
 		expect(await opened, 'a press-and-hold opened a page').toBeNull();
 		// (A finger that moves, or a mouse, shows no bubble: test/unit/core/link-open.test.js, on a fake clock.)
+		// iOS often ends a long press with a cancel and no click: the next tap on the same link must still open.
+		await finger('pointerdown');
+		await expect(frame.locator('[data-lat-link-tip]')).toHaveText(WEB, { timeout: 3_000 });
+		await finger('pointercancel');
 		// A quick tap still opens the page, safely.
 		const got = await clickWeb(context, frame, referers, CLICKS[0]);
 		expect(got).toEqual({ url: WEB, openerNull: true, referer: '' });

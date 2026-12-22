@@ -103,10 +103,15 @@ async function holdPage() {
     { runScripts: 'outside-only' },
   );
   const win = dom.window;
-  const timers = [];
-  win.setTimeout = (fn, ms) => timers.push({ fn, ms }) - 1;
-  win.clearTimeout = (i) => {
-    if (timers[i]) timers[i].fn = null;
+  // Timer ids are unique, as a browser's are: a cleared id never cancels a later timer.
+  let timers = [];
+  let nextId = 1;
+  win.setTimeout = (fn, ms) => {
+    timers.push({ id: nextId, fn, ms });
+    return nextId++;
+  };
+  win.clearTimeout = (id) => {
+    for (const t of timers) if (t.id === id) t.fn = null;
   };
   const opened = [];
   win.open = (...args) => {
@@ -121,7 +126,9 @@ async function holdPage() {
     a.dispatchEvent(ev);
   };
   const runTimers = (upTo) => {
-    for (const t of timers.splice(0)) if (t.fn && t.ms <= upTo) t.fn();
+    const due = timers;
+    timers = [];
+    for (const t of due) if (t.fn && t.ms <= upTo) t.fn();
   };
   const tip = () => win.document.querySelector('[data-lat-link-tip]');
   const click = () => a.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
@@ -152,4 +159,37 @@ test('a finger that moves, and a mouse, show no address bubble', async () => {
   mouse.pointer('pointerdown', 'mouse');
   mouse.runTimers(500);
   assert.equal(mouse.tip(), null, 'a mouse has the hover title');
+});
+
+test('a hold whose lift brings no click never eats a later tap on the same link', async () => {
+  // iOS often ends a long press with pointercancel and no click. The lift's mark must not outlive that lift.
+  for (const end of ['pointercancel', 'pointerup']) {
+    const p = await holdPage();
+    p.pointer('pointerdown');
+    p.runTimers(500);
+    assert.ok(p.tip(), 'the hold showed the address');
+    p.pointer(end);
+    p.runTimers(700);
+    p.click();
+    assert.equal(p.opened.length, 1, `after a hold that ended in ${end} with no click, the next tap opens`);
+  }
+  // And the next press clears it at once, timers or not.
+  const q = await holdPage();
+  q.pointer('pointerdown');
+  q.runTimers(500);
+  q.pointer('pointercancel');
+  q.pointer('pointerdown');
+  q.pointer('pointerup');
+  q.click();
+  assert.equal(q.opened.length, 1, 'a new press clears the mark');
+});
+
+test('the address bubble hides after a cancelled hold too', async () => {
+  const p = await holdPage();
+  p.pointer('pointerdown');
+  p.runTimers(500);
+  p.pointer('pointercancel');
+  assert.ok(p.tip(), 'still up right after the cancel');
+  p.runTimers(4000);
+  assert.equal(p.tip(), null, 'gone after its time');
 });
