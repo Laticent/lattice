@@ -1332,7 +1332,7 @@ function lensSource(src) {
     console.error(`error: --lens ${flags.lens}: nothing exported, because a .lattice is the deck itself and a reader view leaves it as a PDF, PowerPoint, HTML or image export. Export the whole deck to .lattice without --lens.`);
     process.exit(1);
   }
-  const { materialize, openDoc } = require('@laticent/lente');
+  const { isAuthorSideLens, materialize, openDoc } = require('@laticent/lente');
   const { latticeCutAdapter } = require('./lib/core/lente-cut.mjs');
   const r = materialize(openDoc(latticeCutAdapter, src), String(flags.lens));
   if (r.ok) {
@@ -1340,7 +1340,7 @@ function lensSource(src) {
     LENS_DECKS = { full: src, cut: r.text };
     return r.text;
   }
-  const why = {
+  const why = isAuthorSideLens(String(flags.lens)) ? `\`${flags.lens}\` is a built-in lens for the author and the Studio chat, never a reader's, so it never leaves as its own file` : {
     unknown: 'the deck has no lens with that id (its front matter names them under `lenses:`)',
     hidden: 'the lens is staged (`hidden: true`), so it is not offered to readers',
     unapproved: 'the lens has never been approved; open it in the Studio\'s Lenses panel, preview it and approve it',
@@ -7700,18 +7700,18 @@ async function resolveReadAlong(slideCount, sayLines = [], script = []) {
   // substitute its FULL-slide narration for the figure projection at that index. It
   // sits at the PROJECTION precedence level (mergeNarration still lets the slide's
   // `@say{…}` win), exactly as Present's narrationAt
-  // orders chart → projection. `splitSourceToSections` recovers each rendered
-  // section's SOURCE Markdown from the engine's OWN `hr`-token boundary (bake headings
-  // boundaries → `---`, then group on markdown-it's hr tokens), so blocks[i] ⇔ section i
-  // by construction — it can't drift from the render the way a parallel line-splitter
-  // did (a chart binding to the wrong slide on a `***` / setext / empty-section deck).
+  // orders chart → projection. `partTexts` (Lente, lib/core/lente-host.mjs) gives each rendered
+  // section's SOURCE Markdown, every part of every written slide, from the same deck model the
+  // engine's boundaries come from, so blocks[i] ⇔ section i by construction — it can't drift from
+  // the render the way a parallel line-splitter did (a chart binding to the wrong slide on a
+  // `***` / setext / empty-section deck).
   // The count guard is a belt-and-suspenders: autosplit / focus-step expansion ADD
   // sections after this split, so a mismatch stands chart narration down (a logged
   // note) rather than misalign — the same guard mergeNarration applies to the projection.
   if (projected.length === slideCount && projected.length > 0) {
     try {
       const { narrateChartScript } = require('./lib/core/chart-narration.js');
-      const { splitSourceToSections } = require('./lib/core/section-source-split.js');
+      const { partTexts } = require('./lib/core/lente-host.mjs');
       // Narrate from a FENCE-INTACT source, not `rawMd`. `rawMd` bakes every ```mermaid
       // fence to `<svg>` BEFORE this split, so a `diagram` slide's Mermaid source is gone —
       // narrateChart's flowchart narrator (narrateDiagram) would then fire live (Present has
@@ -7726,7 +7726,7 @@ async function resolveReadAlong(slideCount, sayLines = [], script = []) {
       // A HIDDEN slide is in the source but not in the export: keep only the shown slides' blocks, in order, so block i
       // is exported section i (`engineSlides`' `sectionIndex`). Without this every deck with a hidden slide lost its
       // chart narration (the counts differed) — the checker's finding.
-      const allBlocks = splitSourceToSections(appendAutoGlossary(md));
+      const allBlocks = partTexts(appendAutoGlossary(md));
       const shownAt = slides.sectionIndex;
       const blocks = shownAt && slides.hiddenSections?.length && allBlocks.length === shownAt.length + slides.hiddenSections.length ? shownAt.map((k) => allBlocks[k]) : allBlocks;
       if (blocks.length === projected.length) {

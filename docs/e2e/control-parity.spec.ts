@@ -232,7 +232,7 @@ for (const mode of ['light', 'dark'] as const) {
 			probe.remove();
 			const notes = document.querySelector('#lp-notes-btn') as HTMLElement;
 			notes.setAttribute('aria-pressed', 'true');
-			// The controls ease every change (transition: all), so flush the style, then let the transition finish.
+			// The controls ease their colors, edge and ring, so flush the style, then let the transition finish.
 			void cs(notes).backgroundColor;
 			await Promise.all(notes.getAnimations().map((a) => a.finished));
 			const pressed = { fill: cs(notes).backgroundColor, ink: cs(notes).color, edge: cs(notes).borderTopColor };

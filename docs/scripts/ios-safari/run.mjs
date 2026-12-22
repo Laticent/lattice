@@ -169,7 +169,7 @@ try {
 	console.log(`${LABEL}: session on ${caps.platformName} ${caps.platformVersion || ''}, Safari ${caps.browserVersion || '?'}`);
 	// The script limit must outlast a probe's own cold-start waits (150 s each since 2026-11-04, D3 on #3034) plus its steps.
 	await wd('POST', `/session/${id}/timeouts`, { script: 360000, pageLoad: 180000 });
-	const result = PROBE === 'jpeg' ? await runJpegProbe(id) : PROBE === 'focus-sync' ? await runFocusSyncProbe(id) : PROBE === 'playground-scroll' ? await runPlaygroundScrollProbe(id) : PROBE === 'link-tap' ? await runLinkTapProbe(id) : PROBE === 'photo' ? await runPhotoProbe(id) : PROBE === 'undo' ? await runUndoProbe(id) : PROBE === 'journeys' ? await runJourneysProbe(id) : PROBE === 'chat-storage' ? await runChatStorageProbe(id) : PROBE === 'photo-memory' ? await runPhotoMemoryProbe(id) : PROBE === 'present-keepalive' ? await runPresentKeepaliveProbe(id) : PROBE === 'present-fill-stage' ? await runPresentFillStageProbe(id) : PROBE === 'present-memory' ? await runPresentMemoryProbe(id) : PROBE === 'present-landscape' ? await runPresentLandscapeProbe(id) : PROBE === 'present-narration' ? await runPresentNarrationProbe(id) : PROBE === 'codec-support' ? await runCodecProbe(id) : PROBE === 'font-cache' ? await runFontCacheProbe(id) : PROBE === 'player-charts' ? await runPlayerChartsProbe(id) : PROBE === 'vault' ? await runVaultProbe(id) : PROBE === 'media-vault' ? await runMediaVaultProbe(id) : PROBE === 'gallery-memory' ? await runGalleryMemoryProbe(id) : PROBE === 'narrated-export' ? await runNarratedExportProbe(id) : PROBE === 'import-quality' ? await runImportQualityProbe(id) : PROBE === 'menu-open' ? await studioPage(id, 'menu-open-probe.js', 'latticeMenuOpenProbe') : await runStudioProbe(id);
+	const result = PROBE === 'jpeg' ? await runJpegProbe(id) : PROBE === 'focus-sync' ? await runFocusSyncProbe(id) : PROBE === 'playground-scroll' ? await runPlaygroundScrollProbe(id) : PROBE === 'link-tap' ? await runLinkTapProbe(id) : PROBE === 'photo' ? await runPhotoProbe(id) : PROBE === 'undo' ? await runUndoProbe(id) : PROBE === 'journeys' ? await runJourneysProbe(id) : PROBE === 'chat-storage' ? await runChatStorageProbe(id) : PROBE === 'photo-memory' ? await runPhotoMemoryProbe(id) : PROBE === 'present-keepalive' ? await runPresentKeepaliveProbe(id) : PROBE === 'present-lifecycle' ? await runPresentLifecycleProbe(id) : PROBE === 'present-fill-stage' ? await runPresentFillStageProbe(id) : PROBE === 'present-memory' ? await runPresentMemoryProbe(id) : PROBE === 'present-landscape' ? await runPresentLandscapeProbe(id) : PROBE === 'present-narration' ? await runPresentNarrationProbe(id) : PROBE === 'codec-support' ? await runCodecProbe(id) : PROBE === 'font-cache' ? await runFontCacheProbe(id) : PROBE === 'player-charts' ? await runPlayerChartsProbe(id) : PROBE === 'vault' ? await runVaultProbe(id) : PROBE === 'media-vault' ? await runMediaVaultProbe(id) : PROBE === 'gallery-memory' ? await runGalleryMemoryProbe(id) : PROBE === 'narrated-export' ? await runNarratedExportProbe(id) : PROBE === 'import-quality' ? await runImportQualityProbe(id) : PROBE === 'menu-open' ? await studioPage(id, 'menu-open-probe.js', 'latticeMenuOpenProbe') : await runStudioProbe(id);
 	result.session = { platformName: caps.platformName, platformVersion: caps.platformVersion, browserVersion: caps.browserVersion, label: LABEL };
 	console.log(`${LABEL}: ${result.ok ? 'PASS' : `FAIL (${result.error})`} at ${result.width}px — ${result.ua}`);
 	for (const s of result.steps) console.log(`  ${s.pass ? 'ok  ' : 'FAIL'} ${s.name}${s.detail ? ` (${s.detail})` : ''}`);
@@ -1622,6 +1622,99 @@ async function runPresentKeepaliveProbe(id) {
 }
 
 /**
+ * The Present lifecycle probe (PROBE=present-lifecycle, #4458): one lifecycle of Present's place, in real Mobile Safari,
+ * with real WebDriver touch swipes. iPad: tap rail slide 3, Present, swipe left twice, close, tap rail slide 2, Present
+ * must open on 2. iPhone: Present, swipe left twice, close, Present must open on 1 again. Present opens from WebDriver's
+ * ELEMENT click, then a touch at the button if that opened nothing (the keepalive probe's guard: a slow simulator can
+ * stretch a touch into a long press). The slide turns ONLY by touch swipes. The verdict is present-lifecycle-probe.js
+ * `latticeLifecycleChecks`: states reached, never durations (HARD RULE #32). A simulator, not the owner's device, so a
+ * card cites "iOS Simulator" (HARD RULE #23).
+ */
+async function runPresentLifecycleProbe(id) {
+	// The keepalive probe goes first: its Present-button helpers open Present here too.
+	const source = ['present-keepalive-probe.js', 'present-lifecycle-probe.js'].map((f) => fs.readFileSync(path.join(here, f), 'utf8')).join('\n');
+	const d = probeDriver(id, source);
+	const r = {};
+	let error = '';
+	const swipe = async () => {
+		const at = await d.call('latticeLifecycleSwipeAt()');
+		await wd('DELETE', `/session/${id}/actions`).catch(() => {});
+		await wd('POST', `/session/${id}/actions`, {
+			actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, x: at.x1, y: at.y }, { type: 'pointerDown', button: 0 }, { type: 'pointerMove', duration: 250, x: at.x2, y: at.y }, { type: 'pointerUp', button: 0 }] }],
+		});
+		await wd('DELETE', `/session/${id}/actions`).catch(() => {});
+	};
+	const openPresent = async () => {
+		const taps = [];
+		// Waits for the Studio's live Present button (a phone shows it only once hydrated) and scrolls it into view.
+		await d.call('latticeKeepalivePresentAt()');
+		await d.call('latticeKeepaliveArmTap()');
+		await d.elementClick('latticeKeepaliveHelpers().presentButton()');
+		let s = await d.call('latticeLifecycleWaitOpen(30000)');
+		taps.push(s.open ? 'an element click' : 'an element click that opened nothing');
+		for (let attempt = 0; attempt < 2 && !s.open; attempt++) {
+			const at = await d.call('latticeKeepalivePresentAt()');
+			await d.call('latticeKeepaliveArmTap()');
+			await d.touchTap(at.x, at.y);
+			s = await d.call('latticeLifecycleWaitOpen(8000)');
+			const hold = tapHold(await d.call('({ events: (window.__kaTap || { events: [] }).events })'));
+			taps.push(hold === null ? 'a touch the page never saw' : `a touch held ${hold} ms`);
+			if (hold !== null && hold < LONG_PRESS_MS) break;
+		}
+		return { s, taps: taps.join(', then ') };
+	};
+	// A rail click that lands before the Studio answers selects nothing (iPad run 50911315262: Present then rightly opened
+	// on slide 1). Click until the rail marks the slide selected, three tries, and report each, so the verdict names it.
+	const pickRail = async (i) => {
+		const taps = [];
+		let picked = false;
+		for (let attempt = 0; attempt < 3 && !picked; attempt++) {
+			await d.elementClick(`latticeLifecycleHelpers().rail()[${i}]`);
+			picked = await d.call(`latticeLifecycleWaitPicked(${i}, 8000)`);
+			taps.push(picked ? 'an element click' : 'an element click that selected nothing');
+		}
+		return { picked, taps: taps.join(', then ') };
+	};
+	const close = async () => {
+		await d.elementClick(`latticeKeepaliveHelpers().button('Exit present')`);
+		let s = await d.call('latticeLifecycleWaitClosed(8000)');
+		if (s.open) {
+			// The chrome can fade on a touch device; a scripted click on the same button is still Present's own close.
+			r.closeBy = 'a scripted click, after an element click left Present open';
+			await d.call(`(latticeKeepaliveHelpers().button('Exit present').click(), true)`);
+			s = await d.call('latticeLifecycleWaitClosed(8000)');
+		}
+		return s;
+	};
+	try {
+		await openSeededStudio(id);
+		r.ready = await d.call('latticeLifecycleReady()');
+		const ipad = LABEL === 'iPad';
+		const [a, b, c] = ipad ? [3, 5, 2] : [1, 3, 1];
+		if (ipad) r.pickFirst = await pickRail(2);
+		const first = await openPresent();
+		r.first = first.s;
+		r.firstTaps = first.taps;
+		d.shot('1-open');
+		await swipe();
+		r.swipe1 = await d.call(`latticeLifecycleWaitAt(${a + 1}, 8000)`);
+		await swipe();
+		r.swipe2 = await d.call(`latticeLifecycleWaitAt(${b}, 8000)`);
+		d.shot('2-swiped');
+		r.closed = await close();
+		d.shot('3-closed');
+		if (ipad) r.pickAgain = await pickRail(1);
+		const again = await openPresent();
+		r.reopen = await d.call(`latticeLifecycleWaitAt(${c}, 4000)`);
+		r.reopenTaps = again.taps;
+		d.shot('4-reopened');
+	} catch (e) {
+		error = String(e.message || e).slice(0, 300);
+	}
+	return { ...probeVerdict(source, 'latticeLifecycleChecks', r, error, 'present lifecycle', { device: LABEL }), ua: r.ready?.ua, width: r.ready?.width };
+}
+
+/**
  * The Fill Stage probe (PROBE=present-fill-stage, #4016): Present's Fill Stage button on an iPad, in real Mobile Safari.
  * The Studio opens Present; a REAL WebDriver click on Stage opens the Stage window (a new tab on iPad); back on the
  * console, a real click on Fill Stage. Then the Stage is read: full screen in one press, or the "Tap or click to fill the
@@ -2151,182 +2244,190 @@ async function runPlaygroundScrollProbe(id) {
 	return result;
 }
 
+/** The verbs and the record one link-tap run shares: a real touch (with an optional hold), the tab count, a tap that a
+ *  slow simulator stretched into a long press sent again once, and the step list. */
+function linkTapKit(id) {
+	const source = fs.readFileSync(path.join(here, 'link-tap-probe.js'), 'utf8');
+	const d = probeDriver(id, source);
+	const t0 = Date.now();
+	const steps = [];
+	const k = { id, d, source, steps };
+	k.log = (what) => console.log(`${LABEL}: +${Math.round((Date.now() - t0) / 1000)}s ${what}`);
+	k.add = (name, pass, detail) => steps.push({ name, pass: !!pass, detail });
+	k.handles = () => wd('GET', `/session/${id}/window/handles`, undefined, { timeoutMs: 30000 });
+	k.press = async (x, y, holdMs) => {
+		await wd('DELETE', `/session/${id}/actions`, undefined, { timeoutMs: 30000 }).catch(() => {});
+		const hold = holdMs ? [{ type: 'pause', duration: holdMs }] : [];
+		await wd('POST', `/session/${id}/actions`, { actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, x, y }, { type: 'pointerDown', button: 0 }, ...hold, { type: 'pointerUp', button: 0 }] }] }, { timeoutMs: 60000 });
+		await wd('DELETE', `/session/${id}/actions`, undefined, { timeoutMs: 30000 }).catch(() => {});
+	};
+	k.tap = async (what) => {
+		const target = await d.call(`ltTarget('${what}')`);
+		await d.call('ltState()');
+		for (let attempt = 1; ; attempt++) {
+			await k.press(target.x, target.y, 0);
+			await sleep(2500);
+			const state = await d.call('ltState()');
+			const hold = tapHold({ events: state.log ?? [] });
+			if (hold == null || hold < LONG_PRESS_MS || attempt > 1) return { target, state, hold, attempt };
+			k.log(`${what}: the tap reached the page as a ${hold} ms hold; sending it once more`);
+		}
+	};
+	k.prepare = async (n) => {
+		await wd('POST', `/session/${id}/url`, { url: `${BASE}/` }, { timeoutMs: 120000 });
+		await wd('POST', `/session/${id}/execute/sync`, { script: `${source}\ntry { localStorage.setItem('lattice-docs-pg-source', LT_DECK); } catch {}`, args: [] }, { timeoutMs: 30000 });
+		await wd('POST', `/session/${id}/url`, { url: `${BASE}/playground/?view=edit&t=${n}` }, { timeoutMs: 120000 });
+		return d.call('ltPrepare()');
+	};
+	k.clicked = (state, href) => state.log?.find((e) => e.type === 'click' && e.href === href) ?? null;
+	return k;
+}
+
+/** CONTROLS for the press-and-hold (reported, never judged): the same hold on a plain link in the top page, and on one in a
+ *  bare srcdoc frame with no Lattice code. The owner's iPhone selected text on a hold in the preview (2026-12-21); these
+ *  say whether a frame alone does that in Safari, or something in the preview does. */
+async function linkTapControls(k) {
+	const link = '<p style="font:28px/1.6 sans-serif;padding:40px 24px"><a href="https://example.com/docs" target="_blank" rel="noopener noreferrer">A web page</a></p>';
+	const page = { top: link, frame: `<iframe id="cf" style="width:100%;height:240px;border:0" srcdoc=${JSON.stringify(link)}></iframe>` };
+	for (const [name, html] of Object.entries(page)) {
+		await wd('POST', `/session/${k.id}/url`, { url: `${BASE}/404-link-control?${name}` }, { timeoutMs: 120000 });
+		const at = await wd('POST', `/session/${k.id}/execute/async`, { script: `const done = arguments[arguments.length - 1]; document.body.innerHTML = ${JSON.stringify(html)}; const f = document.getElementById('cf'); const go = () => { const doc = f ? f.contentDocument : document; const o = f ? f.getBoundingClientRect() : { left: 0, top: 0 }; const r = doc.querySelector('a').getBoundingClientRect(); done({ x: Math.round(o.left + r.left + 30), y: Math.round(o.top + r.top + r.height / 2) }); }; !f || f.contentDocument?.querySelector('a') ? go() : f.addEventListener('load', go);`, args: [] }, { timeoutMs: 30000 });
+		await k.press(at.x, at.y, 1500);
+		await sleep(1500);
+		k.d.shot(`0-control-${name}-hold`);
+	}
+}
+
+async function linkTapHttp(k, base) {
+	await k.d.call('ltGo(LT_SLIDE.http)');
+	const http = await k.tap('http');
+	k.d.shot('1-http');
+	const tabs = (await k.handles()).length;
+	const onLink = http.state.log.filter((e) => e.type === 'click' && e.href).length;
+	k.add('http: the refused address is plain text', http.target.link.links === 0, `${http.target.link.links} http link elements`);
+	k.add('http: a tap on its words opens nothing', onLink === 0 && tabs === base.tabs && http.state.top === base.top, `clicks on a link ${onLink}, tabs ${tabs}, page ${http.state.top}`);
+	k.add('http: the tap reached the page', http.state.log.some((e) => e.type === 'touchstart' && e.trusted), `hold ${http.hold} ms, attempt ${http.attempt}`);
+}
+
+async function linkTapSlide(k, base) {
+	const before = await k.d.call('ltGo(LT_SLIDE.slide)');
+	const slide = await k.tap('slide');
+	k.d.shot('2-slide');
+	const click = k.clicked(slide.state, '#1');
+	const tabs = (await k.handles()).length;
+	k.add("slide: a tap on the slide link is the page's, not the browser's", click?.trusted && click.prevented, JSON.stringify(click));
+	k.add('slide: the preview moves to slide 1', before.slide1 < 0.5 && slide.state.slide1 >= 0.95, `slide 1 in view ${before.slide1} → ${slide.state.slide1}, walk ${before.counter?.at} → ${slide.state.counter?.at}`);
+	k.add('slide: the frame stays a srcdoc frame, the page where it was, no tab', slide.state.frame === 'about:srcdoc' && slide.state.top === base.top && tabs === base.tabs, `frame ${slide.state.frame}, page ${slide.state.top}`);
+}
+
+async function linkTapHold(k, base) {
+	await k.d.call('ltGo(LT_SLIDE.web)');
+	const target = await k.d.call(`ltTarget('web')`);
+	await k.d.call('ltState()');
+	await k.press(target.x, target.y, 1500);
+	await sleep(1500);
+	k.d.shot('4-web-hold');
+	const tabs = (await k.handles()).length;
+	const l = target.link;
+	k.add('hold: the web link carries its real address for the menu', l.href === 'https://example.com/docs' && l.title === l.href && l.target === '_blank' && /noopener/.test(l.rel || ''), JSON.stringify(l));
+	k.add('hold: a press-and-hold opens nothing', tabs === base.tabs, `tabs ${tabs}; the device screen shows what Safari drew: 4-web-hold.png`);
+}
+
+/** The tab the web tap opened: its address and whether it has an opener, read in the tab, which is then closed. */
+async function linkTapNewTab(k, tab, home) {
+	await k.d.switchTo(tab);
+	let url = '';
+	for (let i = 0; i < 30 && !/^https:\/\/example\.com\/docs/.test(url); i++) {
+		if (i) await sleep(500);
+		url = await wd('GET', `/session/${k.id}/url`, undefined, { timeoutMs: 15000 }).catch(() => '');
+	}
+	const opener = await wd('POST', `/session/${k.id}/execute/sync`, { script: 'return window.opener === null', args: [] }, { timeoutMs: 15000 }).catch((e) => `error: ${e.message}`);
+	k.d.shot('5-web-tab');
+	await wd('DELETE', `/session/${k.id}/window`, undefined, { timeoutMs: 15000 }).catch(() => {});
+	await k.d.switchTo(home);
+	return { url, opener };
+}
+
+async function linkTapWeb(k, base) {
+	await k.prepare(2);
+	await k.d.call('ltGo(LT_SLIDE.web)');
+	const known = await k.handles();
+	const web = await k.tap('web');
+	let tab = null;
+	for (let i = 0; i < 20 && !tab; i++) {
+		if (i) await sleep(500);
+		tab = (await k.handles()).find((h) => !known.includes(h)) || null;
+	}
+	const click = k.clicked(web.state, 'https://example.com/docs');
+	k.add("web: the tap is the page's, which opens the tab", click?.trusted && click.prevented, JSON.stringify(click));
+	const home = await wd('GET', `/session/${k.id}/window`, undefined, { timeoutMs: 15000 });
+	const opened = tab ? await linkTapNewTab(k, tab, home) : null;
+	if (!opened) k.d.shot('5-web-no-tab');
+	k.add('web: a new tab opens the address', /^https:\/\/example\.com\/docs/.test(opened?.url ?? ''), opened ? opened.url : `no new tab (hold ${web.hold} ms, attempt ${web.attempt})`);
+	k.add('web: the new tab has no opener', opened?.opener === true, String(opened?.opener));
+	const after = await k.d.call('ltState()');
+	k.add('web: the Playground stays where it was', after.top === base.top && after.frame === 'about:srcdoc', `page ${after.top}, frame ${after.frame}`);
+}
+
+/** Last: the call prompt is Safari's own and may hold the session. */
+async function linkTapPhone(k, base, result) {
+	await k.d.call('ltGo(LT_SLIDE.phone)');
+	const phone = await k.tap('phone');
+	result.phoneAlert = await wd('GET', `/session/${k.id}/alert/text`, undefined, { timeoutMs: 15000 }).catch((e) => `(no WebDriver alert: ${String(e.message).slice(0, 80)})`);
+	k.d.shot('3-phone');
+	await wd('POST', `/session/${k.id}/alert/dismiss`, {}, { timeoutMs: 15000 }).catch(() => {});
+	const click = k.clicked(phone.state, 'tel:+15550100');
+	const tabs = (await k.handles()).length;
+	k.add('phone: the tap is handed to Safari as it is', click?.trusted && click.prevented === false, `${JSON.stringify(click)}; Safari showed: ${result.phoneAlert}`);
+	k.add('phone: no tab, the page where it was', tabs === base.tabs && phone.state.top === base.top, `page ${phone.state.top}`);
+}
+
 /**
  * THE DECK-LINK PROBE (PROBE=link-tap, link-tap-probe.js; #4352, claim 14): on an iPhone, in the Playground preview as a
  * phone shows it (Explore), a REAL touch on each kind of deck link does the one safe thing (lib/core/link-open.mjs):
  *
  *   http   the refused address is plain text: no link element carries it, and a tap on its words opens nothing;
  *   slide  a slide link moves the preview to its slide, and the frame stays a srcdoc frame (it never loads the page);
- *   phone  a phone link is handed to Safari as it is (the page does not cancel it), which offers the call;
- *   hold   a press-and-hold on the web link opens nothing, and Safari's link menu shows the address (the device screen,
- *          captured; the menu is Safari's own, outside the page, so the screenshot is its evidence);
+ *   hold   a press-and-hold on the web link opens nothing, and the device screen shows what Safari drew (its link menu
+ *          is outside the page, so the screenshot is its evidence), after two controls (linkTapControls);
  *   web    a tap on the web link opens it in a NEW TAB, with no opener, and the Playground stays where it was;
- *   phone  last, since the call prompt is Safari's own and may hold the session: see above.
+ *   phone  last: a phone link is handed to Safari as it is (the page does not cancel it), which offers the call.
  *
- * Each step captures the device screen (`simctl io screenshot`), so a person can see what Safari showed. A tap a slow
- * simulator stretched into a long press (tap-guard.mjs LONG_PRESS_MS) is not the stimulus a tap step tests: it is sent
- * again once, the shape the flake desk approved for the Compose tap (tap-guard.mjs).
+ * Each step captures the device screen (`simctl io screenshot`). A tap a slow simulator stretched into a long press
+ * (tap-guard.mjs LONG_PRESS_MS) is not the stimulus a tap step tests: it is sent again once, the shape the flake desk
+ * approved for the Compose tap (tap-guard.mjs).
  */
 async function runLinkTapProbe(id) {
-	const source = fs.readFileSync(path.join(here, 'link-tap-probe.js'), 'utf8');
-	const d = probeDriver(id, source);
-	const t0 = Date.now();
-	const step = (what) => console.log(`${LABEL}: +${Math.round((Date.now() - t0) / 1000)}s ${what}`);
-	const handles = () => wd('GET', `/session/${id}/window/handles`, undefined, { timeoutMs: 30000 });
-	const press = async (x, y, holdMs) => {
-		await wd('DELETE', `/session/${id}/actions`, undefined, { timeoutMs: 30000 }).catch(() => {});
-		const hold = holdMs ? [{ type: 'pause', duration: holdMs }] : [];
-		await wd('POST', `/session/${id}/actions`, { actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, x, y }, { type: 'pointerDown', button: 0 }, ...hold, { type: 'pointerUp', button: 0 }] }] }, { timeoutMs: 60000 });
-		await wd('DELETE', `/session/${id}/actions`, undefined, { timeoutMs: 30000 }).catch(() => {});
-	};
-	const heldMs = (log) => {
-		const s = log?.find((e) => e.type === 'touchstart');
-		const e = s && log.find((x) => (x.type === 'touchend' || x.type === 'touchcancel') && x.t >= s.t);
-		return s && e ? e.t - s.t : null;
-	};
-	/** One tap at the target, sent again once when the simulator made it a long press. */
-	const tap = async (what) => {
-		const target = await d.call(`ltTarget('${what}')`);
-		await d.call('ltState()');
-		for (let attempt = 1; ; attempt++) {
-			await press(target.x, target.y, 0);
-			await sleep(2500);
-			const state = await d.call('ltState()');
-			const hold = heldMs(state.log);
-			if (hold != null && hold >= LONG_PRESS_MS && attempt === 1) {
-				step(`${what}: the tap reached the page as a ${hold} ms hold; sending it once more`);
-				continue;
-			}
-			return { target, state, hold, attempt };
-		}
-	};
-	const prepare = async (n) => {
-		await wd('POST', `/session/${id}/url`, { url: `${BASE}/` }, { timeoutMs: 120000 });
-		await wd('POST', `/session/${id}/execute/sync`, { script: `${source}\ntry { localStorage.setItem('lattice-docs-pg-source', LT_DECK); } catch {}`, args: [] }, { timeoutMs: 30000 });
-		await wd('POST', `/session/${id}/url`, { url: `${BASE}/playground/?view=edit&t=${n}` }, { timeoutMs: 120000 });
-		return d.call('ltPrepare()');
-	};
-	const steps = [];
-	const add = (name, pass, detail) => steps.push({ name, pass: !!pass, detail });
-	const result = { ua: '', width: 0, steps, ok: false };
+	const k = linkTapKit(id);
+	const result = { ua: '', width: 0, steps: k.steps, ok: false };
+	const stages = [
+		['the press-and-hold controls', () => linkTapControls(k)],
+		['loading the Playground and opening Explore', async (base) => {
+			result.width = (await k.prepare(1)).width;
+			base.top = (await k.d.call('ltState()')).top;
+			base.tabs = (await k.handles()).length;
+		}],
+		['the http words', (base) => linkTapHttp(k, base)],
+		['the slide link', (base) => linkTapSlide(k, base)],
+		['the press-and-hold on the web link', (base) => linkTapHold(k, base)],
+		['the web tap', (base) => linkTapWeb(k, base)],
+		['the phone link', (base) => linkTapPhone(k, base, result)],
+	];
+	const base = {};
 	let doing = 'reading the user agent';
 	try {
 		result.ua = await wd('POST', `/session/${id}/execute/sync`, { script: 'return navigator.userAgent', args: [] }, { timeoutMs: 30000 });
-		// CONTROLS for the press-and-hold (reported, never judged): the same hold on a plain link in the top page, and on one
-		// in a bare srcdoc frame with no Lattice code. The owner's iPhone selected text on a hold in the preview (2026-12-21);
-		// these say whether a frame alone does that in Safari, or something in the preview does.
-		doing = 'the press-and-hold controls';
-		step(doing);
-		await wd('POST', `/session/${id}/url`, { url: `${BASE}/404-link-control` }, { timeoutMs: 120000 });
-		const ctrlLink = '<p style="font:28px/1.6 sans-serif;padding:40px 24px"><a href="https://example.com/docs" target="_blank" rel="noopener noreferrer">A web page</a></p>';
-		const at = await wd('POST', `/session/${id}/execute/async`, { script: `const done = arguments[arguments.length - 1]; document.body.innerHTML = ${JSON.stringify(ctrlLink)} + '<iframe id="cf" style="width:100%;height:240px;border:0" srcdoc=' + JSON.stringify(${JSON.stringify(ctrlLink)}) + '></iframe>'; const f = document.getElementById('cf'); const go = () => { const a = document.querySelector('a').getBoundingClientRect(); const fr = f.getBoundingClientRect(); const b = f.contentDocument.querySelector('a').getBoundingClientRect(); done({ top: { x: Math.round(a.left + 30), y: Math.round(a.top + a.height / 2) }, frame: { x: Math.round(fr.left + b.left + 30), y: Math.round(fr.top + b.top + b.height / 2) } }); }; f.contentDocument?.querySelector('a') ? go() : f.addEventListener('load', go);`, args: [] }, { timeoutMs: 30000 });
-		await press(at.top.x, at.top.y, 1500);
-		await sleep(1500);
-		d.shot('0a-control-top-hold');
-		await wd('POST', `/session/${id}/url`, { url: `${BASE}/404-link-control?f` }, { timeoutMs: 120000 });
-		const at2 = await wd('POST', `/session/${id}/execute/async`, { script: `const done = arguments[arguments.length - 1]; document.body.innerHTML = '<iframe id="cf" style="width:100%;height:240px;border:0" srcdoc=' + JSON.stringify(${JSON.stringify(ctrlLink)}) + '></iframe>'; const f = document.getElementById('cf'); const go = () => { const fr = f.getBoundingClientRect(); const b = f.contentDocument.querySelector('a').getBoundingClientRect(); done({ x: Math.round(fr.left + b.left + 30), y: Math.round(fr.top + b.top + b.height / 2) }); }; f.contentDocument?.querySelector('a') ? go() : f.addEventListener('load', go);`, args: [] }, { timeoutMs: 30000 });
-		await press(at2.x, at2.y, 1500);
-		await sleep(1500);
-		d.shot('0b-control-frame-hold');
-		result.controls = { top: at.top, frame: at2 };
-
-		doing = 'loading the Playground and opening Explore';
-		step(doing);
-		const ready = await prepare(1);
-		result.width = ready.width;
-		const top = (await d.call('ltState()')).top;
-		const start = await handles();
-
-		doing = 'the http words';
-		step(doing);
-		await d.call('ltGo(LT_SLIDE.http)');
-		const http = await tap('http');
-		d.shot('1-http');
-		const httpClick = http.state.log.filter((e) => e.type === 'click' && e.href);
-		add('http: the refused address is plain text', http.target.link.links === 0, `${http.target.link.links} http link elements`);
-		add('http: a tap on its words opens nothing', httpClick.length === 0 && (await handles()).length === start.length && http.state.top === top, `clicks on a link ${httpClick.length}, tabs ${(await handles()).length}, page ${http.state.top}`);
-		add('http: the tap reached the page', http.state.log.some((e) => e.type === 'touchstart' && e.trusted), `hold ${http.hold} ms, attempt ${http.attempt}`);
-
-		doing = 'the slide link';
-		step(doing);
-		const before = await d.call('ltGo(LT_SLIDE.slide)');
-		const slide = await tap('slide');
-		d.shot('2-slide');
-		const slideClick = slide.state.log.find((e) => e.type === 'click' && e.href === '#1');
-		add('slide: a tap on the slide link is the page\'s, not the browser\'s', slideClick?.trusted && slideClick.prevented, JSON.stringify(slideClick ?? null));
-		add('slide: the preview moves to slide 1', before.slide1 < 0.5 && slide.state.slide1 >= 0.95, `slide 1 in view ${before.slide1} → ${slide.state.slide1}, walk ${before.counter?.at} → ${slide.state.counter?.at}`);
-		add('slide: the frame stays a srcdoc frame, the page where it was, no tab', slide.state.frame === 'about:srcdoc' && slide.state.top === top && (await handles()).length === start.length, `frame ${slide.state.frame}, page ${slide.state.top}`);
-
-		doing = 'the press-and-hold on the web link';
-		step(doing);
-		await d.call('ltGo(LT_SLIDE.web)');
-		const target = await d.call(`ltTarget('web')`);
-		await d.call('ltState()');
-		await press(target.x, target.y, 1500);
-		await sleep(1500);
-		d.shot('4-web-hold');
-		const held = await handles();
-		add('hold: the web link carries its real address for the menu', target.link.href === 'https://example.com/docs' && target.link.title === target.link.href && target.link.target === '_blank' && /noopener/.test(target.link.rel || ''), JSON.stringify(target.link));
-		add('hold: a press-and-hold opens nothing', held.length === start.length, `tabs ${held.length}; the device screen shows Safari's menu: 4-web-hold.png`);
-
-		doing = 'reloading for the web tap';
-		step(doing);
-		await prepare(2);
-		await d.call('ltGo(LT_SLIDE.web)');
-		const opened0 = await handles();
-		doing = 'the web tap';
-		step(doing);
-		const web = await tap('web');
-		let tab = null;
-		for (let i = 0; i < 20 && !tab; i++) {
-			tab = (await handles()).find((h) => !opened0.includes(h)) || null;
-			if (!tab) await sleep(500);
+		for (const [name, run] of stages) {
+			doing = name;
+			k.log(name);
+			await run(base);
 		}
-		const webClick = web.state.log.find((e) => e.type === 'click' && e.href === 'https://example.com/docs');
-		add('web: the tap is the page\'s, which opens the tab', webClick?.trusted && webClick.prevented, JSON.stringify(webClick ?? null));
-		const home = await wd('GET', `/session/${id}/window`, undefined, { timeoutMs: 15000 });
-		if (tab) {
-			await d.switchTo(tab);
-			let url = '';
-			for (let i = 0; i < 30 && !/^https:\/\/example\.com\/docs/.test(url); i++) {
-				url = await wd('GET', `/session/${id}/url`, undefined, { timeoutMs: 15000 }).catch(() => '');
-				if (!/^https:\/\/example\.com\/docs/.test(url)) await sleep(500);
-			}
-			const opener = await wd('POST', `/session/${id}/execute/sync`, { script: 'return window.opener === null', args: [] }, { timeoutMs: 15000 }).catch((e) => `error: ${e.message}`);
-			d.shot('5-web-tab');
-			add('web: a new tab opens the address', /^https:\/\/example\.com\/docs/.test(url), url);
-			add('web: the new tab has no opener', opener === true, String(opener));
-			await wd('DELETE', `/session/${id}/window`, undefined, { timeoutMs: 15000 }).catch(() => {});
-			await d.switchTo(home);
-		} else {
-			d.shot('5-web-no-tab');
-			add('web: a new tab opens the address', false, `no new tab (hold ${web.hold} ms, attempt ${web.attempt})`);
-		}
-		const after = await d.call('ltState()');
-		add('web: the Playground stays where it was', after.top === top && after.frame === 'about:srcdoc', `page ${after.top}, frame ${after.frame}`);
-		doing = 'the phone link';
-		step(doing);
-		await d.call('ltGo(LT_SLIDE.phone)');
-		const phone = await tap('phone');
-		let alert = null;
-		try {
-			alert = await wd('GET', `/session/${id}/alert/text`, undefined, { timeoutMs: 15000 });
-		} catch (e) {
-			alert = `(no WebDriver alert: ${String(e.message).slice(0, 80)})`;
-		}
-		d.shot('3-phone');
-		await wd('POST', `/session/${id}/alert/dismiss`, {}, { timeoutMs: 15000 }).catch(() => {});
-		const phoneClick = phone.state.log.find((e) => e.type === 'click' && e.href === 'tel:+15550100');
-		result.phoneAlert = alert;
-		add('phone: the tap is handed to Safari as it is', phoneClick?.trusted && phoneClick.prevented === false, `${JSON.stringify(phoneClick ?? null)}; Safari showed: ${alert}`);
-		add('phone: no tab, the page where it was', (await handles()).length === start.length && phone.state.top === top, `page ${phone.state.top}`);
-
-		result.ok = steps.every((s) => s.pass);
-		result.error = steps.filter((s) => !s.pass).map((s) => s.name).join('; ') || undefined;
+		result.ok = k.steps.every((s) => s.pass);
+		result.error = k.steps.filter((s) => !s.pass).map((s) => s.name).join('; ') || undefined;
 	} catch (e) {
 		result.error = `stuck or failed while ${doing}: ${e.name === 'TimeoutError' ? 'no answer before its deadline' : String(e)}`;
-		step(result.error);
-		d.shot('stuck');
+		k.log(result.error);
+		k.d.shot('stuck');
 	}
 	return result;
 }

@@ -1938,7 +1938,13 @@ test('the assembled player is byte-for-byte stable (frozen-artifact golden)', as
 	// nested helpers (the quality gate's complexity bound): the same answers, new script text. Recomputed 2026-12-20
 	// (checker review): a slide link's id is read as `linkHrefKind` reads the address (a tab, LF or CR deleted, the
 	// ends trimmed). Script text and the CSP hash only.
-	assert.equal(sha, '187352a1f08b76c531ac539695b0589d2bb2bf08ea1e384ea713d071142616ff', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
+	// Re-blessed 2026-12-21 (the motion cleanup, engineering/motion.md rule 7): `.lx-ctl` names its transition properties
+	// (color, background-color, border-color, box-shadow, opacity) instead of `transition: all`. One declaration in the
+	// button chunk becomes three; duration and curve are unchanged. The bar renders pixel-identical in light and dark, and a
+	// hover fades over the same frames; the owner signs off the renders before merge.
+	// Recomputed 2026-12-22 for the merge of both changes above: the deck-link script and the motion cleanup's CSS
+	// together; neither moves the other's bytes.
+	assert.equal(sha, '02aa4bbced2c1d6c0a3fd68854810924e4638ce8937794ac2d928d56d41e643c', 'player bytes moved — if intentional, re-bless this sha in the same commit and say why');
 });
 
 test('generic article-table chrome is scoped away from chart re-hosts (.lp-chart)', async () => {

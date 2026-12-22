@@ -29,17 +29,19 @@ export type FocusedPreviewProps = Omit<DeckPreviewProps, 'slideIndex' | 'caretTe
 	/** The chunks on show (full-deck indices), and which of them the preview shows. */
 	viewChunks: readonly number[];
 	viewIndex: number;
-	/** The pane-split counts alone (heading sections excluded), and the module that reads them. */
-	panePaneCounts: readonly number[] | undefined;
+	/** The module that reads a split panes slide's caret page. The counts are `paneCounts`, Lente's pages per slide. */
 	paneMod: PaneMod | null;
 	/** The shown chunk's text. */
 	slideText: string;
 };
 
-export function FocusedPreview({ hub, index, viewChunks, viewIndex, panePaneCounts, paneMod, slideText, sample, ...rest }: FocusedPreviewProps) {
+export function FocusedPreview({ hub, index, viewChunks, viewIndex, paneMod, slideText, sample, ...rest }: FocusedPreviewProps) {
 	const chunk = viewChunks[viewIndex] ?? -1;
 	const sections = index.units[chunk]?.parts.length ?? 1;
-	const paneSplit = (panePaneCounts?.[viewIndex] ?? 1) > 1;
+	// A slide's panes split when it makes more pages than it has heading parts (Lente's `pageRuns`).
+	const counts = rest.paneCounts;
+	const panesSplitAt = (i: number) => (counts?.[i] ?? 1) > (index.units[viewChunks[i] ?? -1]?.parts.length ?? 1);
+	const paneSplit = panesSplitAt(viewIndex);
 	// Whether the caret line decides anything about the shown slide. Learned from the preview's own
 	// report (a structural split is known only once rendered at this size) or the pane map.
 	const [splits, setSplits] = React.useState(false);
@@ -58,7 +60,7 @@ export function FocusedPreview({ hub, index, viewChunks, viewIndex, panePaneCoun
 		if (paneSplit && paneMod) panePage = paneMod.panePageOfCaret(slideText, sample, line);
 	}
 
-	const deckRuns = sections > 1 || !!panePaneCounts?.some((n) => n > 1);
+	const deckRuns = sections > 1 || !!counts?.some((_, i) => panesSplitAt(i));
 	const onSplitPage = React.useCallback<NonNullable<DeckPreviewProps['onSplitPage']>>(
 		(report) => {
 			const c = viewChunks[report.slide];

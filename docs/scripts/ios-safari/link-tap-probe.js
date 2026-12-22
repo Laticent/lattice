@@ -24,14 +24,16 @@ const ltDoc = () => {
 	}
 };
 
+/** Poll `fn` every 100 ms until it returns something truthy; throw naming `what` once `ms` pass. */
 async function ltUntil(fn, ms, what) {
-	const t0 = Date.now();
-	for (;;) {
-		const v = fn();
-		if (v) return v;
-		if (Date.now() - t0 > ms) throw new Error(`timed out after ${ms} ms waiting for ${what}`);
+	const deadline = Date.now() + ms;
+	let v = fn();
+	while (!v) {
+		if (Date.now() > deadline) throw new Error(`no ${what} after ${ms} ms`);
 		await ltSleep(100);
+		v = fn();
 	}
+	return v;
 }
 
 /** The deck's addresses, and the slide each sits on. One link a slide, as a heading: at a phone's width a list line is

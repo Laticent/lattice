@@ -104,8 +104,12 @@ const { playerStagesFixture } = require(path.join(ROOT, 'test', 'fixtures', 'pla
 // both hosts, the same +11,327 the frozen golden in test/unit/export/html-player.test.js moved, diffed against main's
 // output. The bar reorders and gains the progress line, the chrome CSS gains the layer's menu chunk and the View and
 // progress rules, and the script gains the progress fill and tap, the View menu and the focused-button key guard, and the bar icons and the View pill take the Studio's lucide shapes. No packer stage changed.
-const GOLDEN_SHA = '95cd23b5f3989cdd5e4a3b19fe40e2170f8d763bf4bc8302bd386572cd21c4a9';
-const GOLDEN_BYTES = 125868;
+// Re-blessed 2026-12-21 (#4441, the motion cleanup, engineering/motion.md rule 7; the owner signed off the live players): the
+// control layer's `.lx-ctl` names its transition properties instead of `transition: all`. 125,868 -> +107 = 125,975 bytes,
+// both hosts: one declaration becomes three longhands, the same +107 the frozen golden in
+// test/unit/export/html-player.test.js moved. No packer stage changed.
+const GOLDEN_SHA = 'e357696df3172b9a2084345c9ae856a432a3a61676c918757f173244ec9b3a9c';
+const GOLDEN_BYTES = 125975;
 
 const sha = (s) => crypto.createHash('sha256').update(s, 'utf8').digest('hex');
 
