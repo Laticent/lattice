@@ -50,9 +50,9 @@ startup bench gains two deck sizes and a settle wait.
   container restarted between them), so read a first-open cell as about ±15%. The phone reopens spread much wider;
   their ranges are given under the table.
 - **Profiles.** CPU profiles of one phone reload at 1,000 slides, after a 15 s and a 90 s settle, through the CDP
-  profiler (1 ms sampling) on the same build, CPU throttled 4x but the network not throttled. The build has no
-  source maps; each minified frame was matched to its source line by reading the code around it, so the file:line
-  pointers below are inferred, not mapped.
+  profiler (1 ms sampling) on the same build, CPU throttled 4x but the network not throttled. A second settled
+  profile ran on the same tree built with source maps (`build.sourcemap`, for this check only), and its frames were
+  mapped back to source: that is where the file:line pointers below come from.
 
 ## Results
 
@@ -119,10 +119,10 @@ The rest of that 12.8 s is causes 2 and 3.
 
 **Measured.** In a settled phone reload at 1,000 slides, 15.6 s of the profile was forced layout
 (`getBoundingClientRect`) over a page holding Compose's whole document, while the phone showed the Preview pane.
-The callers, matched by reading the code around each minified frame (no source maps):
-- the preview-size save on page hide, `StudioShell.tsx:1435` (7.4 s);
-- Compose's scroll to the saved slide, `ComposeView.tsx:4558` (5.0 s);
-- Compose's caret overlay, `ComposeView.tsx:1976` (3.2 s).
+The callers, mapped through source maps (first profile / source-map profile, which totaled 17.1 s):
+- the preview-size save on page hide, `persistRect`, measuring at `StudioShell.tsx:1435` (7.4 / 6.3 s);
+- Compose's scroll to the saved slide, `frame`, at `ComposeView.tsx:4558` (5.0 / 5.0 s);
+- Compose's caret overlay, `place`, at `ComposeView.tsx:1976` (3.2 / 5.7 s).
 
 Each measurement is cheap by itself; the cost is the layout it forces over 1,000 slides of editor.
 
