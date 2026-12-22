@@ -124,13 +124,16 @@ describe('a dialog on a touch screen', () => {
 		</Dialog>
 	);
 
-	it('pins the page where it was while open, and puts it back on close', () =>
+	it('pins the page where it was once a field has focus, and puts it back on close', () =>
 		withPointer(coarse, async () => {
 			const calls: unknown[] = [];
 			window.scrollTo = ((arg: unknown) => calls.push(arg)) as typeof window.scrollTo;
 			Object.defineProperty(window, 'scrollY', { configurable: true, value: 600 });
 			const { rerender, unmount } = render(note(true));
 			const body = document.body.style;
+			await touchWork();
+			expect(body.getPropertyValue('position')).toBe(''); // open, nothing typed into: the page is left alone
+			screen.getByLabelText('Note').focus();
 			// iOS can scroll the page to a focused field before the pin has loaded: it still pins where the page was on open.
 			Object.defineProperty(window, 'scrollY', { configurable: true, value: 750 });
 			await waitFor(() => expect([body.getPropertyValue('position'), body.getPropertyPriority('position')]).toEqual(['fixed', 'important']));
@@ -146,12 +149,14 @@ describe('a dialog on a touch screen', () => {
 		withPointer(finePointer, async () => {
 			const { unmount } = render(note(true));
 			await touchWork(); // a pin that had started loading would have landed by now
+			screen.getByLabelText('Note').focus();
 			expect(document.body.style.getPropertyValue('position')).toBe('');
 			unmount();
 			window.matchMedia = coarse;
 			document.documentElement.style.overflowY = 'hidden'; // jsdom does not expand the `overflow` shorthand
 			const again = render(note(true));
 			await touchWork();
+			screen.getByLabelText('Note').focus();
 			expect(document.body.style.getPropertyValue('position')).toBe('');
 			again.unmount();
 		}));

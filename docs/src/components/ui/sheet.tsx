@@ -275,7 +275,7 @@ function SheetContent({
   // box is in the page: SheetContent's body also runs for a closed sheet (a kept-mounted drawer, a sheet per row), and a
   // listener that outlives the sheet is the cost keyboard-inset.ts refuses (the code review of #4421).
   useKeyboardInset(drawerOpen)
-  // On a touch screen the page holds still under an open bottom drawer (a sheet with no backdrop leaves the page live, so
+  // On a touch screen the page holds still while you type in an open bottom drawer (a sheet with no backdrop leaves the page live, so
   // it does not pin), and the drawer holds its layout through the tap that ends the typing, by the panels' own code.
   usePagePin(drawerOpen && overlay !== false)
   useSheetTapHold(drawerOpen)

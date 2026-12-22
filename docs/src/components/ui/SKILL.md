@@ -213,8 +213,8 @@ Each claim says where it was checked: in WebKit only (Playwright's iPhone profil
   the screen above a keyboard. Pad a sheet's rows at the sides (`px-4`, as
   `SheetHeader` does). Checked in WebKit and Chromium with a simulated keyboard
   (`e2e/sheet-phone-fit.spec.ts`) and in Simulator Safari with the keyboard down.
-- **The page holds still under a drawer or dialog.** On a touch screen an open bottom `sheet` or
-  `dialog` pins the page where it was (`usePagePin` in `touch-overlay`) and puts it back on close,
+- **The page holds still while you type in a drawer or dialog.** On a touch screen, once a field in an open
+  bottom `sheet` or `dialog` takes focus, the kit pins the page where it was (`usePagePin` in `touch-overlay`) and puts it back on close,
   because iOS scrolls a page to a focused field through Radix's scroll lock. A page whose root cannot
   scroll, like the Studio's, is left alone. Call `usePagePin(open)` for an overlay of your own. Checked in
   WebKit on a long page (`e2e/sheet-phone-fit.spec.ts`).

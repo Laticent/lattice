@@ -188,6 +188,12 @@
 .lx-sheet[data-swiping] {
 	transition: none;
 }
+/* A phone drawer standing on the keyboard also paints the space below it: iOS draws the keyboard's own bar on a clear
+ * strip there, and the page showed through it (the owner's iPhone, #4421). Copies of the box, one under the other: a
+ * shadow is not clipped by the drawer's own scrolling, and the drawer's size and place do not change. */
+.lx-sheet-bottom:has(input:focus, textarea:focus, select:focus, [data-typing-held]) {
+	box-shadow: 0 8rem var(--bg), 0 16rem var(--bg), 0 24rem var(--bg);
+}
 @media (prefers-reduced-motion: no-preference) {
 	.lx-sheet-right[data-state="closed"] { translate: 100% 0; }
 	.lx-sheet-left[data-state="closed"] { translate: -100% 0; }

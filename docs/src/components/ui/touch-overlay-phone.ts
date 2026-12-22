@@ -73,14 +73,15 @@ export function holdTaps(): () => void {
 }
 
 /**
- * HOLDS THE PAGE STILL UNDER AN OPEN DRAWER OR DIALOG ON A TOUCH SCREEN (owner, #4421). The Studio's page cannot scroll
+ * HOLDS THE PAGE STILL WHILE SOMEONE TYPES IN A DRAWER OR DIALOG ON A TOUCH SCREEN (owner, #4421). The Studio's page cannot scroll
  * (studio.astro: `html, body { height: 100%; overflow: hidden }`), so when a field in a sheet takes focus iOS moves the
- * visual viewport and nothing else, and `--kb` places the sheet right. On an ordinary scrolling page iOS scrolls the
- * document instead, and can shrink the layout viewport too: the owner's iPhone read `innerHeight` 349 and `scrollY` 302 on
- * a reopened drawer, so the backdrop stopped short and the sheet was placed from a page that had moved. Radix's scroll
- * lock (`react-remove-scroll`: `overflow: hidden` and blocked touchmove) does not stop that scroll. So while a drawer or
- * dialog is open on a touch screen, the body is pinned where it was (`position: fixed` at minus the scroll) and the page
- * is put back on close: the standard fix (Vaul's `usePositionFixed` does the same). A page whose root cannot scroll, like
+ * visual viewport and nothing else, and `--kb` places the sheet right. On an ordinary scrolling page iOS also scrolls
+ * the document, and leaves it there: on the owner's iPhone typing in a drawer took the page from 1826 to 2198, with
+ * Radix's scroll lock on (`react-remove-scroll`: `overflow: hidden` and blocked touchmove does not stop that scroll). With
+ * the body pinned where it was (`position: fixed` at minus the scroll) and put back on close, it did not move: the
+ * standard fix (Vaul's `usePositionFixed` does the same). The pin waits for the first field to take focus and then stays
+ * until the overlay closes: only typing moves the page, and a pinned page more often shows a strip without the backdrop
+ * under Safari's toolbar (28 of 90 opens in the iOS Simulator, 1 of 20 unpinned). A page whose root cannot scroll, like
  * the Studio's, is left alone, and so is a mouse or trackpad, where the lock already holds. Refcounted: a dialog opened
  * over a drawer pins once.
  */
@@ -107,11 +108,22 @@ function pinOnce(x: number, y: number): (() => void) | null {
 	};
 }
 
-/** Pins the page at the scroll position it had when the overlay opened. Refcounted: a dialog opened over a drawer pins once,
- *  at the drawer's position. Returns the undo. */
+const typing = () => document.activeElement?.matches('input,textarea,select,[contenteditable]') ?? false;
+
+/** Pins the page at `x`, `y`, the scroll position it had when the overlay opened, once a field has focus. Refcounted: a
+ *  dialog opened over a drawer pins once, at the drawer's position. Returns the undo. */
 export function pinPage(x: number, y: number): () => void {
-	if (!pinRefs++) unpinPage = pinOnce(x, y);
+	let held = false;
+	const onFocus = () => {
+		if (held || !typing()) return;
+		held = true;
+		if (!pinRefs++) unpinPage = pinOnce(x, y);
+	};
+	onFocus();
+	document.addEventListener('focusin', onFocus);
 	return () => {
+		document.removeEventListener('focusin', onFocus);
+		if (!held) return;
 		pinRefs -= 1;
 		if (!pinRefs) {
 			unpinPage?.();

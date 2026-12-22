@@ -32,7 +32,7 @@ function useTouchWork(active: boolean, start: (m: Work, x: number, y: number) =>
 const pin = (m: Work, x: number, y: number) => m.pinPage(x, y);
 const hold = (m: Work) => m.holdTaps();
 
-/** Pins a scrolling page where it was while `active`, on a touch screen only: with a mouse Radix's scroll lock holds, and
+/** While `active`, pins a scrolling page where it was from the first field that takes focus, on a touch screen only: with a mouse Radix's scroll lock holds, and
  *  `pinPage` does nothing (touch-overlay-phone.ts). */
 export function usePagePin(active: boolean): void {
 	useTouchWork(active, pin);

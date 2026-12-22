@@ -8,10 +8,10 @@
  *
  * `latticeSheetFitProbe(step)` resolves to a plain JSON result for one step; the steps share `window.__sfp`:
  *   'prepare'      — scroll a long page to 600px and note where a row sits;
- *   'open'         — open the drawer with a tap's click: nothing focused, the page held still (and pinned on a long page,
- *                    left alone on a page that cannot scroll), the backdrop covering the screen, the drawer full width on
+ *   'open'         — open the drawer with a tap's click: nothing focused, the page held still and not pinned, the backdrop covering the screen, the drawer full width on
  *                    the visible bottom with rounded top corners;
- *   'focus'        — focus the field: one ring (no outline around the field's own ring), the page still held;
+ *   'focus'        — focus the field: one ring (no outline around the field's own ring), the page still held (and pinned on a
+ *                    long page, left alone on a page that cannot scroll);
  *   'blur'         — let the field go: back on the visible bottom;
  *   'close'        — Escape: the drawer gone, the page back where it was, unpinned;
  *   'reopen'       — open again: the same place to the pixel, nothing focused;
@@ -91,13 +91,13 @@ async function latticeSheetFitProbe(step) {
 		check('stands on the visible bottom', Math.abs(r.bottom - v.bottom) <= 2, `bottom ${r.bottom}, visible bottom ${v.bottom}`);
 		check('spans the width', r.left === 0 && Math.abs(r.right - innerWidth) <= 1, `${r.left}–${r.right} of ${innerWidth}`);
 	};
-	/** What every open shares: no field focused, the page held (pinned only where it scrolls), the backdrop covering. */
+	/** What every open shares: no field focused, the page held and not pinned, the backdrop covering. */
 	const openChecks = (scrim) => {
 		check('nothing typed into on open: the keyboard waits for a tap', !typing(), document.activeElement?.getAttribute('data-slot') || document.activeElement?.tagName);
 		const ring = getComputedStyle(document.activeElement);
 		check('no ring around the surface itself', ring.outlineStyle === 'none' || parseFloat(ring.outlineWidth) === 0, `outline ${ring.outlineStyle} ${ring.outlineWidth}`);
 		held('open');
-		check(scrolls ? 'the long page is pinned' : 'a page that cannot scroll is left alone (no pin)', pinned() === scrolls, getComputedStyle(document.body).position);
+		check('not pinned before anyone types', !pinned(), getComputedStyle(document.body).position);
 		scrimCovers(scrim);
 	};
 	const focusChecks = async (slot, box) => {
@@ -106,9 +106,11 @@ async function latticeSheetFitProbe(step) {
 		const atRest = getComputedStyle(field).boxShadow;
 		field.focus();
 		await until('the field to take focus', () => document.activeElement === field);
+		if (scrolls) await until('the page pin (it loads on demand)', pinned, 5000).catch(() => {});
 		await still(box);
 		oneRing(field, atRest);
 		held('focus');
+		check(scrolls ? 'the long page is pinned' : 'a page that cannot scroll is left alone (no pin)', pinned() === scrolls, getComputedStyle(document.body).position);
 	};
 	const openWith = async (opener, box) => {
 		const button = await until('the hydrated opener', () => q(`[data-proof=${opener}][data-ready]`), 60000);
@@ -118,7 +120,6 @@ async function latticeSheetFitProbe(step) {
 		button.click();
 		await until('the box', box);
 		await still(box);
-		if (scrolls) await until('the page pin (it loads on demand)', pinned, 5000).catch(() => {});
 	};
 	const STEPS = {
 		async prepare() {

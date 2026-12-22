@@ -239,9 +239,9 @@ test.describe('the kit dialog on a phone @mobile @webkit-phone', () => {
 });
 
 // THE PAGE BEHIND HOLDS STILL, AND NOTHING RAISES THE KEYBOARD BUT A TAP (the owner's fourth iPhone check, 2026-12-21). On
-// an ordinary scrolling page (/proto/sheet-page/) iOS scrolled and shrank the document when a field in a reopened drawer or
-// dialog took focus, and the backdrop stopped short. The kit now pins the page while either is open on a touch screen and
-// opens without focusing a field (ui/touch-overlay.ts `usePagePin`, ui/focus-return.ts `focusBoxOverField`). Touch only:
+// an ordinary scrolling page (/proto/sheet-page/) iOS scrolls the document when a field in a drawer or dialog takes focus
+// (1826 to 2198 on the owner's iPhone), and leaves it there. The kit pins the page on a touch screen from the first field
+// that takes focus until the overlay closes, and opens without focusing a field (ui/touch-overlay.ts `usePagePin`, ui/focus-return.ts `focusBoxOverField`). Touch only:
 // on a mouse both leave the page and Radix's focus alone, so these run in the touch project (`@webkit-phone`).
 test.describe('a drawer and a dialog over a scrolling page @webkit-phone', () => {
 	const rowTop = (page: Page) => page.locator('[data-proof-row]').nth(20).evaluate((el) => el.getBoundingClientRect().top);
@@ -258,9 +258,12 @@ test.describe('a drawer and a dialog over a scrolling page @webkit-phone', () =>
 			await expect(page.locator(`[data-proof=${which}]`)).toBeVisible();
 			// Nothing is focused but the surface itself: the keyboard waits for a tap on the field.
 			await expect(page.locator(FIELD[which])).not.toBeFocused();
+			const pinned = () => page.evaluate(() => getComputedStyle(document.body).position === 'fixed');
+			expect(await pinned(), 'nothing typed into yet: the page is left alone').toBe(false);
 			// What iOS does when a field takes focus: it tries to scroll the page. The pinned page does not move.
 			await page.locator(FIELD[which]).tap();
 			await expect(page.locator(FIELD[which])).toBeFocused();
+			await expect.poll(pinned).toBe(true);
 			await page.evaluate(() => window.scrollTo({ top: 1200, behavior: 'instant' }));
 			expect(Math.abs((await rowTop(page)) - before)).toBeLessThanOrEqual(SLACK);
 			// The backdrop covers the whole window.
@@ -277,6 +280,35 @@ test.describe('a drawer and a dialog over a scrolling page @webkit-phone', () =>
 			expect(Math.abs((await rowTop(page)) - before)).toBeLessThanOrEqual(SLACK);
 		});
 	}
+});
+
+// NO PAGE BETWEEN THE DRAWER AND THE KEYBOARD. iOS draws the keyboard's own bar on a clear strip under the visible area, and
+// the page's text showed through it (the owner's recordings, 2026-12-22). The strip under the drawer is one flat color.
+test('while typing, the strip under the drawer hides the page @webkit-phone', async ({ page }) => {
+	await page.goto('/proto/sheet-page/');
+	await expect(page.locator('[data-proof=open-sheet][data-ready]')).toBeVisible();
+	await page.locator('[data-proof=open-sheet]').tap();
+	await setVisible(page, { cut: KEYBOARD });
+	const colors = async (lift: number) => {
+		const { bottom, right } = await box(page, '[data-proof=sheet]');
+		const shot = await page.screenshot({ clip: { x: 0, y: bottom + 2 - lift, width: right, height: lift ? lift - 4 : KEYBOARD - 4 } });
+		return page.evaluate(async (src) => {
+			const img = new Image();
+			img.src = src;
+			await img.decode();
+			const canvas = document.createElement('canvas');
+			canvas.width = img.width;
+			canvas.height = img.height;
+			const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+			ctx.drawImage(img, 0, 0);
+			return [...new Set(new Uint32Array(ctx.getImageData(0, 0, img.width, img.height).data.buffer))];
+		}, `data:image/png;base64,${shot.toString('base64')}`);
+	};
+	await page.locator(FIELD.sheet).tap();
+	await settled(page, 'sheet', onBottom);
+	const under = await colors(0);
+	expect(under).toHaveLength(1);
+	expect(under, "the drawer's own color").toEqual(await colors(10)); // its empty last rows, under the field's ring
 });
 
 // NO RING AROUND THE SURFACE. The box takes focus on open, and the site's outline drew a blue frame around the whole drawer

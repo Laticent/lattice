@@ -13,7 +13,7 @@
   },
   "states": [],
   "name": "touch-overlay-phone",
-  "purpose": "The work behind touch-overlay's hooks: pinPage() pins the body (refcounted) and holdTaps() holds a phone drawer through the tap that ends the typing. Each returns its undo. Loaded on demand.",
+  "purpose": "The work behind touch-overlay's hooks: pinPage() pins the body once a field has focus (refcounted) and holdTaps() holds a phone drawer through the tap that ends the typing. Each returns its undo. Loaded on demand.",
   "whenToUse": [
     {
       "title": "Never directly",

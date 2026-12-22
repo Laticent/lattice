@@ -92,7 +92,7 @@ export function DialogCloseButton() {
  *  runs for a closed dialog, and a closed one must not keep a viewport listener (keyboard-inset.ts: remove, never zero). */
 function WhileOpen() {
   useKeyboardInset(true)
-  // The page holds still under an open dialog on a touch screen (ui/touch-overlay.ts).
+  // The page holds still while you type in an open dialog on a touch screen (ui/touch-overlay.ts).
   usePagePin(true)
   return null
 }
