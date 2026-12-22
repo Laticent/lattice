@@ -162,7 +162,7 @@ Savings are estimates from the stage shares above. Each fix earns its own before
 | `StudioShell.tsx:4697` | checked plugin blocks (`checkedBlocks`) | 2.7 |
 | `StudioShell.tsx:2694`, and `:5167`, which is not memoized | deck title (`titleFromSource`), twice | 4.9 |
 
-  Plus the rail's `slideClasses` (`SlideRail.tsx:73` → `deck-lint.ts:176`) at 7.9 ms, and one pill per slide with no
+  Plus the rail's `slideClasses` (`SlideRail.tsx:73` → `docs/src/lib/deck-lint.ts:176`) at 7.9 ms, and one pill per slide with no
   virtualization.
 
 **Candidate fixes.**
@@ -204,8 +204,9 @@ patch. The runtime ships in exports, so this needs the owner's export sign-off.
 
 ## Also seen, smaller
 
-- **Autosave lands on the next key.** `saveToShelf` (`studio-store.ts:846`) runs 400 ms after an edit. It costs 9 ms
-  p50 and 31 ms p95 at 1,000 slides: a whole-deck title scan plus the write. Moving it to an idle callback would keep
+- **Autosave lands on the next key.** `saveToShelf` (`studio-store.ts:846`) runs 400 ms after an edit. At 1,000 slides
+  the autosave stage row reads 9 ms p50 and 31 ms p95, of which `saveToShelf` itself is 8 ms inclusive: a whole-deck
+  title scan plus the write. Moving it to an idle callback would keep
   it off a key that arrives at the wrong moment.
 - **Readers re-derive the deck model one at a time.** On a key, the boundary memo (`lib/core/slide-boundaries.mjs:250`)
   re-derives the model for each new caller: the meta scan, the divider derivation, the rail, the motion targets. That
