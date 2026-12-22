@@ -10,7 +10,7 @@ tags:
 line: feat-ui-kit-slice-4
 state: working
 checkpoint: 50% (picard)
-updated: 2026-12-22T01:51:20Z
+updated: 2026-12-22T02:15:44Z
 budget: 3 agent runs (Opus)
 goal: Ship slice 4 with the phone drawer and dialog proven on an iPhone
 waits_on: owner
@@ -30,18 +30,18 @@ failing arms are red. A red lint-coverage unit test on 69b9c5a belongs to the fl
 None.
 
 ## Next steps, in order
-1. **P1 · Sweep, size, push, then the owner's iPhone check of claim 13**
-   - why: only a real iPhone raises a keyboard; no link before the sweep and size pass
-   - where: the preview's /proto/sheet/ and /proto/sheet-page/
-   - done when: the owner replies "ok 13"
-   - evidence: the owner's screenshots and readout
-   - verify: readout room numbers
-2. **P1 · Gate the proof page, then the card**
-   - why: the shipped page costs ~1.1 KB a route
-   - where: ui-proof/SheetProofIsland.tsx
-   - done when: e2e-only again, size note re-measured
-   - evidence: measure() on main vs the PR
+1. **P1 · Re-run the Simulator probe, then the card**
+   - why: run 50945290802 passed 86 of 86, but its shots showed a ring around the box; fixed since
+   - where: `/harness sh` with PROBE=sheet-fit DEVICES=iPhone; the command center gives the slot
+   - done when: the probe passes and the shots show no ring; keyboard-up claims read UNVERIFIED
+   - evidence: the harness comment on #4421 and its screenshots
    - verify: npm run card -- --check
+2. **P2 · Offer to the owner: round 2's inbox on the current kit**
+   - why: the owner asked to play with the inbox; only round 1's build is published
+   - where: this session's scratchpad, round2/
+   - done when: the owner says yes and has the link, or says no
+   - evidence: the link
+   - verify: open it
 
 ## Gotchas met
 - iOS moves the visual viewport, not the page: a fake keyboard of "innerHeight minus N" misses the
@@ -49,6 +49,7 @@ None.
 - A docs page that mounts the kit sheet regroups shared chunks: ~885 B on the Studio's eager JS.
 - Radix's scroll lock sets `body { position: relative !important }`: a body pin must be an inline `!important`.
 - Radix's scroll lock does not stop iOS scrolling a page to a focused field; only a body pin does.
+- The owner no longer tests on a phone (relayed 2026-12-21): prove it in e2e and the Simulator.
 
 ## Do not
 - Push to a branch another session holds (HARD RULE #31).
