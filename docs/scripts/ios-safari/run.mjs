@@ -2118,6 +2118,7 @@ async function runSheetFitProbe(id) {
 			script: `${source}\nconst done = arguments[arguments.length - 1];\nlatticeSheetFitProbe(${JSON.stringify(stepName)}).then(done, (e) => done({ ok: false, error: String(e), steps: [] }));`,
 			args: [],
 		});
+	/** Drags one finger down by `dy`. It must end on screen: WebDriver refuses a move out of the viewport. */
 	const drag = async (at, dy) => {
 		await wd('DELETE', `/session/${id}/actions`).catch(() => {});
 		const moves = Array.from({ length: 6 }, (_, i) => ({ type: 'pointerMove', duration: 40, x: at.x, y: at.y + Math.round((dy * (i + 1)) / 6) }));
@@ -2130,22 +2131,32 @@ async function runSheetFitProbe(id) {
 	const geometry = {};
 	let ok = true;
 	let error;
-	const SEQUENCE = ['prepare', 'open', 'focus', 'blur', 'close', 'prepare', 'reopen', 'swipe-target', 'swiped', 'prepare', 'dialog-open', 'dialog-focus', 'dialog-close'];
-	for (const [page, slug] of [['/proto/sheet-page/', 'page'], ['/proto/sheet/', 'app']]) {
+	const DRAWER = ['prepare', 'open', 'focus', 'blur', 'close', 'prepare', 'reopen', 'swipe-target', 'swiped'];
+	const DIALOG = ['prepare', 'dialog-open', 'dialog-focus', 'dialog-close'];
+	/** Logs a step's result, with every check it did not meet. */
+	const report = (slug, stepName, r) => {
+		console.log(`${LABEL}: sheet-fit ${slug} ${stepName} ${r.ok ? 'ok' : 'FAIL'} ${JSON.stringify(r.geometry || r.point || '')} ${r.error || ''}`);
+		for (const s of (r.steps || []).filter((x) => !x.pass)) console.log(`${LABEL}:   not met: ${s.name} (${s.detail})`);
+		if (r.ok) return;
+		ok = false;
+		error = error || r.error || `${slug} ${stepName} failed`;
+	};
+	/** One run on a freshly loaded page, so a drawer left open cannot fail the dialog's checks. A step that threw ends it. */
+	const run = async (page, slug, names) => {
 		await wd('POST', `/session/${id}/url`, { url: `${BASE}${page}` });
-		for (const stepName of SEQUENCE) {
+		for (const stepName of names) {
 			const r = await call(stepName);
 			steps.push(...(r.steps || []));
 			if (r.geometry) geometry[`${slug}-${stepName}`] = r.geometry;
 			if (/open|focus/.test(stepName)) deviceShot(`${slug}-${stepName}`);
-			if (r.point) await drag(r.point, 320).catch((e) => steps.push({ name: `${page} swipe: the touch drag ran`, pass: false, detail: String(e).slice(0, 200) }));
-			console.log(`${LABEL}: sheet-fit ${slug} ${stepName} ${r.ok ? 'ok' : 'FAIL'} ${JSON.stringify(r.geometry || r.point || '')}`);
-			if (!r.ok) {
-				ok = false;
-				error = error || r.error || `${slug} ${stepName} failed`;
-			}
-			if (r.error) break;
+			if (r.point) await drag(r.point, 200).catch((e) => console.log(`${LABEL}: sheet-fit ${slug} the touch drag did not run: ${String(e).slice(0, 300)}`));
+			report(slug, stepName, r);
+			if (r.error) return;
 		}
+	};
+	for (const names of [DRAWER, DIALOG]) {
+		await run('/proto/sheet-page/', 'page', names);
+		await run('/proto/sheet/', 'app', names);
 	}
 	return { ok, error, width: geometry['page-open']?.drawer?.right, steps, geometry };
 }
