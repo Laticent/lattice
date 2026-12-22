@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { storagePin } from './storage-pin';
-import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
+import { expect, gotoStudio, LIVE_PREVIEW, livePreview, setEditorContent, test } from './studio-fixture';
 
 // ── A baked finish glow never changes on a slide the audience can see ─────────────────────────
 //
@@ -147,7 +147,10 @@ test.describe('finish glow bake: no change on a visible slide', () => {
 	// them more slowly than Chromium.
 	test.describe.configure({ timeout: 180_000 });
 
-	test('@gecko @webkit-tablet warm: pictures drawn while editing; every Present slide after the first shows the grain from its first paint', async ({ page }) => {
+	// Each arm once per engine: desktop (Chromium) and Gecko run the `@gecko` copy; WebKit tablet runs its own (desktop
+	// drops every `@webkit` title).
+	for (const tag of ['@gecko', '@webkit-tablet']) {
+	test(`${tag} warm: pictures drawn while editing; every Present slide after the first shows the grain from its first paint`, async ({ page }) => {
 		await gotoStudio(page, { query: '?tier=full' });
 		await setEditorContent(page, DECK);
 		// One picture per finish and color mix in the deck; the editor preview draws them while idle.
@@ -161,7 +164,27 @@ test.describe('finish glow bake: no change on a visible slide', () => {
 		await walkAndCheck(page);
 	});
 
-	test('@gecko @webkit-tablet cold: Present opens before any picture exists; slide 1 keeps its glow while it shows, the next slides get the grain', async ({ page }) => {
+	test(`${tag} an edit of the slide on screen keeps its glow while it waits for its picture`, async ({ page }) => {
+		await gotoStudio(page, { query: '?tier=full' });
+		await startRecorder(page);
+		// The preview shows the last slide (the caret ends there) with the CSS glow, before any picture exists.
+		await setEditorContent(page, DECK);
+		await expect.poll(() => storeSize(page), { timeout: 60_000 }).toBe(SLIDES);
+		// Its picture is drawn and decoded in the preview: the slide on screen holds its CSS glow until it leaves view.
+		await expect
+			.poll(() => page.evaluate((sel) => ((document.querySelector(sel) as HTMLIFrameElement | null)?.contentWindow as (Window & { __latticeGlowLocal?: { decoded: Set<string> } }) | null)?.__latticeGlowLocal?.decoded.size ?? 0, LIVE_PREVIEW), { timeout: 30_000 })
+			.toBeGreaterThan(0);
+		const backdrop = livePreview(page).locator('section.finish > .backdrop');
+		await expect(backdrop).not.toHaveAttribute('data-glow-baked', /./);
+		// Type into that slide: the host swaps it in place, and the replacement backdrop must not take the picture in view.
+		await page.keyboard.type(' Still held.');
+		await expect(livePreview(page).locator('section.finish')).toContainText('Still held.', { timeout: 20_000 });
+		await framesPass(page, 30);
+		await expect(backdrop).not.toHaveAttribute('data-glow-baked', /./);
+		expect((await recorded(page)).violations).toEqual([]);
+	});
+
+	test(`${tag} cold: Present opens before any picture exists; slide 1 keeps its glow while it shows, the next slides get the grain`, async ({ page }) => {
 		await gotoStudio(page, { query: '?tier=full' });
 		await startRecorder(page);
 		await setEditorContent(page, DECK);
@@ -179,6 +202,7 @@ test.describe('finish glow bake: no change on a visible slide', () => {
 		await expect.poll(() => storeSize(page), { timeout: 60_000 }).toBe(SLIDES);
 		await walkAndCheck(page);
 	});
+	}
 });
 
 // A sharp screen keeps the CSS glow: nothing bakes at 2x and up (the iPad and iPhone look is today's, by design).
