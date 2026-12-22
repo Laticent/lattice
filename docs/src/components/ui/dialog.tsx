@@ -2,7 +2,7 @@
 
 import { XIcon } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
-import * as React from "react"
+import type * as React from "react"
 import { Button } from "@/components/ui/button"
 import { useFocusHandBack } from "@/components/ui/focus-return"
 import { useKeyboardInset } from "@/components/ui/keyboard-inset"
@@ -88,6 +88,15 @@ export function DialogCloseButton() {
   )
 }
 
+/** What a dialog does only while it is in the page. A component inside the box, not a hook in DialogContent: that body also
+ *  runs for a closed dialog, and a closed one must not keep a viewport listener (keyboard-inset.ts: remove, never zero). */
+function WhileOpen() {
+  useKeyboardInset(true)
+  // The page holds still under an open dialog on a touch screen (ui/touch-overlay.ts).
+  usePagePin(true)
+  return null
+}
+
 function DialogContent({
   className,
   children,
@@ -104,22 +113,6 @@ function DialogContent({
   // Focus goes back to what opened the dialog, as a sheet's does: a dialog opened from state (a shortcut, a menu row)
   // has no Trigger for Radix to return to, so Escape dropped focus to <body> (Compose in the ui-kit's inbox round 1).
   const handBack = useFocusHandBack({ onOpenAutoFocus: props.onOpenAutoFocus, onCloseAutoFocus: props.onCloseAutoFocus })
-  // The box as state, so the visible area is published only while the dialog is in the page: this body runs for a closed
-  // dialog too, and a closed one must not keep a viewport listener (keyboard-inset.ts: remove, never zero). A caller's own
-  // ref (a prop in React 19) still gets the element.
-  const callerRef = (props as { ref?: React.Ref<HTMLDivElement> }).ref
-  const [boxNode, setBoxNode] = React.useState<HTMLDivElement | null>(null)
-  const setBox = React.useCallback(
-    (el: HTMLDivElement | null) => {
-      setBoxNode(el)
-      if (typeof callerRef === "function") callerRef(el)
-      else if (callerRef) (callerRef as React.MutableRefObject<HTMLDivElement | null>).current = el
-    },
-    [callerRef]
-  )
-  useKeyboardInset(boxNode !== null)
-  // The page holds still under an open dialog on a touch screen (ui/touch-overlay.ts).
-  usePagePin(boxNode !== null)
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
@@ -140,10 +133,10 @@ function DialogContent({
           className
         )}
         {...props}
-        ref={setBox}
         onOpenAutoFocus={handBack.onOpenAutoFocus}
         onCloseAutoFocus={handBack.onCloseAutoFocus}
       >
+        <WhileOpen />
         {children}
         {showCloseButton && <DialogCloseButton />}
       </DialogPrimitive.Content>

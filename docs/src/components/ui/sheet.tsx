@@ -269,15 +269,16 @@ function SheetContent({
   }, [contentNode])
   // A phone bottom sheet closes on a swipe down from its header (engineering/motion.md rule 10), through the same
   // hidden Close a scrim tap uses, so Radix decides the close and focus returns as for any other close.
-  useSwipeDismiss(contentNode, side === "bottom", () => closeRef.current?.click())
+  const drawerOpen = side === "bottom" && contentNode !== null
+  useSwipeDismiss(contentNode, drawerOpen, () => closeRef.current?.click())
   // Publish the keyboard's height while a bottom sheet is open, so the box above can stand clear of it. Open means its
   // box is in the page: SheetContent's body also runs for a closed sheet (a kept-mounted drawer, a sheet per row), and a
   // listener that outlives the sheet is the cost keyboard-inset.ts refuses (the code review of #4421).
-  useKeyboardInset(side === "bottom" && contentNode !== null)
+  useKeyboardInset(drawerOpen)
   // On a touch screen the page holds still under an open bottom drawer (a sheet with no backdrop leaves the page live, so
   // it does not pin), and the drawer holds its layout through the tap that ends the typing, by the panels' own code.
-  usePagePin(side === "bottom" && overlay !== false && contentNode !== null)
-  useSheetTapHold(side === "bottom" && contentNode !== null)
+  usePagePin(drawerOpen && overlay !== false)
+  useSheetTapHold(drawerOpen)
   // KNOWN LIMITS of the scrim path, found in review (#3418); no caller in the tree meets any today:
   //  - The close below is a real click on the hidden Close, and React bubbles it through this sheet's
   //    React parents. A parent `onClick` around a <Sheet> hears it, and in a real browser it can also

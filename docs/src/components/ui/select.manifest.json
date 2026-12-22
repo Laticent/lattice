@@ -56,7 +56,6 @@
     ]
   },
   "cssVars": [
-    "--ctl-menu-pad",
     "--z-popup"
   ],
   "themeColors": [

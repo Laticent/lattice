@@ -372,6 +372,25 @@
 	}
 }
 
+/* THE RULE BETWEEN MENU ROWS (ui/dropdown-menu.tsx, ui/select.tsx): a 1px line across the menu's own padding, with 4px of
+ * space above and below. One rule for both, not a class list in each file. The space is padding and the bottom border, not
+ * margin, and it measures the same in either box model. In base, so a caller's own utility wins. */
+@layer base {
+	.lx-menu-separator {
+		position: relative;
+		border-bottom: 1px solid transparent;
+		padding-block: var(--ctl-space);
+	}
+	.lx-menu-separator::before {
+		content: '';
+		position: absolute;
+		inset-inline: calc(-1 * var(--ctl-menu-pad));
+		top: var(--ctl-space);
+		height: 1px;
+		background-color: var(--border);
+	}
+}
+
 /* KEYBOARD FOCUS FOR THE KIT'S OWN CONTROLS. Most kit controls draw their own ring (`focus-visible:ring-*`); pill-tabs and
  * a bare `[tabindex]` do not, and an app outside the site had nothing to show where focus was (ui-kit inbox round 1).
  * This is the control layer's outline, the one the site draws on every focusable (styles/native-widgets.css), scoped to

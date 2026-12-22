@@ -187,7 +187,7 @@ function DropdownMenuSeparator({
   return (
     <DropdownMenuPrimitive.Separator
       data-slot="dropdown-menu-separator"
-      className={cn("relative border-b border-transparent py-1 before:absolute before:inset-x-[calc(-1*var(--ctl-menu-pad))] before:top-1 before:h-px before:bg-border", className)}
+      className={cn("lx-menu-separator", className)}
       {...props}
     />
   )

@@ -158,39 +158,29 @@ export function useFocusHandBack({
   onOpenAutoFocus?: (e: Event) => void
   onCloseAutoFocus?: (e: Event) => void
 }): { onOpenAutoFocus: (e: Event) => void; onCloseAutoFocus: (e: Event) => void } {
-  const returnTo = React.useRef<HTMLElement | null>(null)
-  const caret = React.useRef<Caret | null>(null)
-  const launcher = React.useRef<HTMLElement | null>(null)
+  /** What the surface opened from: the element that held focus, its caret, and the control tapped to open it. */
+  const from = React.useRef<{ el: HTMLElement | null; caret: Caret | null; launcher: HTMLElement | null } | null>(null)
   return {
     onOpenAutoFocus: (e) => {
       const active = document.activeElement
-      returnTo.current = active instanceof HTMLElement && active !== document.body ? active : null
-      caret.current?.stop()
-      caret.current = caretWithin(returnTo.current)
-      launcher.current = tappedLauncher()
+      const el = active instanceof HTMLElement && active !== document.body ? active : null
+      from.current?.caret?.stop()
+      from.current = { el, caret: caretWithin(el), launcher: tappedLauncher() }
       onOpenAutoFocus?.(e)
       focusBoxOverField(e)
     },
     onCloseAutoFocus: (e) => {
       onCloseAutoFocus?.(e)
-      const el = returnTo.current
-      const at = caret.current
-      at?.stop() // every close ends the watch, whichever branch below runs
-      returnTo.current = null
-      caret.current = null
+      const { el, caret, launcher } = from.current ?? { el: null, caret: null, launcher: null }
+      from.current = null
+      caret?.stop() // every close ends the watch, whichever branch below runs
       if (e.defaultPrevented || !el?.isConnected) return
       const active = document.activeElement
-      const box = e.currentTarget
-      const unclaimed = !active || active === document.body || (box instanceof Node && box.contains(active))
-      if (!unclaimed) return
+      // Something else took focus meanwhile: it keeps it.
+      if (active && active !== document.body && !(e.currentTarget as Node | null)?.contains(active)) return
       e.preventDefault()
-      const from = launcher.current
-      launcher.current = null
-      if (raisesTouchKeyboard(el)) {
-        focusLauncher(from)
-        return
-      }
-      returnFocus(el, at)
+      if (raisesTouchKeyboard(el)) focusLauncher(launcher)
+      else returnFocus(el, caret)
     },
   }
 }
@@ -206,9 +196,9 @@ export function useFocusHandBack({
  */
 function focusBoxOverField(e: Event): void {
   if (e.defaultPrevented || viaKeyboard || finePointer()) return
-  const box = e.currentTarget
-  if (!(box instanceof HTMLElement)) return
-  const first = [...box.querySelectorAll<HTMLElement>("button, [href], input, select, textarea, [tabindex], [contenteditable]")].find(
+  const box = e.currentTarget as HTMLElement
+  // The first tabbable, read the way Radix's focus scope reads it.
+  const first = [...box.querySelectorAll<HTMLElement>("*")].find(
     (el) => el.tabIndex >= 0 && !(el as HTMLButtonElement).disabled && (el.checkVisibility?.() ?? true)
   )
   // A search box or combobox is the surface's whole point (the site search, the command menu): typing is why it opened.
@@ -234,5 +224,5 @@ function isTextField(el: HTMLElement): boolean {
 }
 
 function finePointer(): boolean {
-  return typeof window.matchMedia === "function" && window.matchMedia("(hover: hover) and (pointer: fine)").matches
+  return !!window.matchMedia?.("(hover: hover) and (pointer: fine)").matches
 }
