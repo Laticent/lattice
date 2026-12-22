@@ -100,7 +100,7 @@ on it goes to. Without `land`, the hub lands on the unit now at the removed one'
 | `step(origin, 'next' \| 'prev' \| 'first' \| 'last', { only?, pages? })` | Pages of the rendering first, then parts, then units. `only` (unit ids) limits it to the units a reader lens shows. |
 | `pages(origin, { unit, part, count, shown, canSplit? })` | The rendering panel reports how many pages the focused part has. |
 | `pick(origin, { unit, start, end, kind })` | A rendered element was picked; its source span becomes the selection. |
-| `subscribe(select, listener, { lane?, ignoreOrigin?, equals? })` | Hear changes to `select(focus)`, on a lane. Returns an unsubscribe. |
+| `subscribe(select, listener, { lane?, ignoreOrigin?, equals?, edits? })` | Hear changes to `select(focus)`, on a lane. Returns an unsubscribe. With `edits: true`, also hear an edit that leaves the focus in place (typing inside the focused part), which otherwise refreshes the focus silently: for a panel that draws the text itself, like a preview. |
 | `get()` · `outline()` · `stats` · `flush()` · `cancelWaiting()` | Read the focus and outline, count publications, drain lanes (tests), drop a waiting step. |
 
 `Focus.cause` says what moved it: `caret`, `nav`, `page`, `pick`, `edit`, `load` or `report`.

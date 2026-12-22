@@ -686,6 +686,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		const e = editorEchoesRef.current;
 		return e.length > 0 && text !== e[e.length - 1] && e.includes(text);
 	}, []);
+	/** The editor's newest emission while `source` may still trail it: the text the live preview may draw first (FocusedPreview's lead). */
+	const editorNewest = React.useCallback(() => editorEchoesRef.current.at(-1), []);
 	/** Commit the editor's newest text NOW, if a transition still carries it. Run before anything that is not typing
 	 *  can act: a handler reads `source` from the last committed render, so without this a click on Duplicate, a
 	 *  shortcut or a settings row could act on text missing the last keystrokes. */
@@ -6231,6 +6233,10 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// definition none. The pane rule rides along once it has loaded; a deck with no pane marker needs none.
 	// The deck chip: the pages the source makes at the deck's size, and that a render can make more (12-11 note §6).
 	const deckChip = React.useMemo(() => deckChipLabels(deckIndex, paneMod, hasPaneMarker, source), [deckIndex, paneMod, hasPaneMarker, source]);
+	// The live preview may draw the editor's newest text before this shell commits it (FocusedPreview THE LEAD) only
+	// where nothing but the text decides what it draws: the full deck (a lens reshapes it), no live session (its edits
+	// take another path), no local components and no saved finishes (the text picks their CSS).
+	const previewLead = React.useMemo(() => (composeLens === 'full' && !live.collab && !localComponents.length && !renderFinishes.length ? editorNewest : undefined), [composeLens, live.collab, localComponents.length, renderFinishes.length, editorNewest]);
 	const editorPaneCounts = React.useMemo(() => previewPageRuns(deckIndex, viewChunks, paneMod, hasPaneMarker, editorSample), [deckIndex, viewChunks, paneMod, hasPaneMarker, editorSample]);
 	// THE DECK IDENTITY THE PREVIEW COMPARES, which is the deck AND the reader lens.
 	// `viewSlides` is the lens's set, so the lens is part of what "this deck" means here: two
@@ -8673,7 +8679,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					    reaches `window`, so without this hand-off the trail would show the preview
 					    going quiet with no reason recorded. */}
 					<ErrorBoundary label="The preview" resetKeys={[deck.id, slideNo]} onError={(err) => noteCrashError(err, 'preview boundary')}>
-						<FocusedPreview hub={hub} index={deckIndex} viewChunks={viewChunks} viewIndex={viewIndex} paneMod={paneMod} slideText={slide} focused options={options} sample={editorSample} slideCount={viewSlides.length} slideMarkdown={editorSlideAlone} paneCounts={editorPaneCounts} deckId={previewDeckId} webOrigins={webAllowed} drawn={editorDrawn} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} extraCss={previewExtraCss} active={editorSlotVisible} followWhenParked coalesce className={presentOpen ? 'hidden' : 'size-full'} aria-label="Live deck preview" onFirstRender={onPreviewFirstRender} onRender={onLivePreviewRender} onPaint={onLivePreviewPaint} onOverflow={setSlideClipped} onSparkFit={setSparkFit} loader reloadSafe={!live.collab && !lessonActive && !demoActive && !practice} beforeReload={flushForReload} bake={newcomerBake} chartDetail liveLayout />
+						<FocusedPreview hub={hub} index={deckIndex} viewChunks={viewChunks} viewIndex={viewIndex} paneMod={paneMod} slideText={slide} lead={previewLead} source={source} fm={fm} frontMatter={previewFm} focused options={options} sample={editorSample} slideCount={viewSlides.length} slideMarkdown={editorSlideAlone} paneCounts={editorPaneCounts} deckId={previewDeckId} webOrigins={webAllowed} drawn={editorDrawn} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} extraCss={previewExtraCss} active={editorSlotVisible} followWhenParked coalesce className={presentOpen ? 'hidden' : 'size-full'} aria-label="Live deck preview" onFirstRender={onPreviewFirstRender} onRender={onLivePreviewRender} onPaint={onLivePreviewPaint} onOverflow={setSlideClipped} onSparkFit={setSparkFit} loader reloadSafe={!live.collab && !lessonActive && !demoActive && !practice} beforeReload={flushForReload} bake={newcomerBake} chartDetail liveLayout />
 					</ErrorBoundary>
 					{/* AN EMPTY DECK previews as empty, not as a blank slide numbered 1 (2026-11-17-compose-empty-deck.md). The
 					    preview stays mounted and warm under it, so the first slide paints without a cold start. */}
