@@ -32,6 +32,7 @@ const NOT_TRIMMED = {
   'tools/make-og-card.js': 'png',
   'tools/measure-narration-coverage.mjs': 'pdf',
   'tools/office-quicklook.mjs': 'pptx',
+  'tools/pdf-profile.mjs': 'pdf',
   'tools/pdf-writer-parity.mjs': 'pdf',
   'tools/pixel-check.js': 'pdf',
   'tools/preset-gate.js': 'png and pdf',
