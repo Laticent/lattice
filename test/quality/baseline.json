@@ -15,15 +15,15 @@
     "unlistedBinaries": 0,
     "unresolvedImports": 0,
     "otherFindings": 0,
-    "complexityFunctionsAboveThreshold": 955,
+    "complexityFunctionsAboveThreshold": 956,
     "worstFunctionComplexity": 185
   },
   "areas": {
     "cli": {
       "clones": 15,
       "duplicatedLines": 350,
-      "complexOver15": 26,
-      "worstComplexity": 345,
+      "complexOver15": 25,
+      "worstComplexity": 340,
       "cycles": 0,
       "hubModules": 1
     },
@@ -70,7 +70,7 @@
     "lib/export": {
       "clones": 19,
       "duplicatedLines": 810,
-      "complexOver15": 32,
+      "complexOver15": 33,
       "worstComplexity": 61,
       "cycles": 0,
       "hubModules": 2
@@ -788,10 +788,9 @@
     "docs/src/playground/voice-model.js::synthOne#0": 15,
     "docs/src/playground/voice-scheduler.js::classifyVoiceError#0": 20,
     "lattice.js::buildReadingArticleDocument#0": 15,
-    "lattice.js::composePdfInPage#0": 17,
     "lattice.js::engineSlides#0": 16,
     "lattice.js::rasterizeSvgImagesInPage#0": 16,
-    "lattice.js::renderBody#0": 345,
+    "lattice.js::renderBody#0": 340,
     "lattice.js::resolveReadAlong#0": 31,
     "lattice.js::withInstalledComponents#0": 19,
     "lib/authoring/code-format/fmt-cli.mjs::main#0": 21,
@@ -1135,6 +1134,7 @@
     "lib/engine/real-imports.js::realImportSpans#0": 17,
     "lib/engine/themes.js::cssFor#0": 15,
     "lib/export/cli-camera.js::read#1": 17,
+    "lib/export/cli-pdf.js::composePdfInPage#0": 17,
     "lib/export/css-at-rules.js::cssDeclValue#0": 26,
     "lib/export/deck-assets.js::assetRefs#0": 19,
     "lib/export/html-player.js::mapSrcset#0": 18,
