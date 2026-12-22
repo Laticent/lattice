@@ -3,12 +3,13 @@ status: proposed
 summary: >
   Where a keystroke's time goes in the Studio, from the key to the preview changing, measured in real Chromium,
   Firefox and WebKit on this repo's build, typing inside one slide of a 50, 300 and 1,000-slide deck. The preview
-  changes 38, 65 and 114 ms after the key (p50, Chromium, quiet), not 24 ms: the 2026-10-23 figure was an 8-slide
+  changes 37, 62 and 122 ms after the key (p50, Chromium, quiet), not 24 ms: the 2026-10-23 figure was an 8-slide
   deck. The engine render is about 2 ms at every size. What grows with the deck is whole-deck work done on every
-  key: the shell and the slide rail re-render before the preview can start (12, 21 and 41 ms), and the preview's own
-  whole-deck checks run before the slice render (4, 10 and 25 ms). Lente's share is 0.4, 1.2 and 3.7 ms. The frame
+  key: the shell and the slide rail re-render before the preview can start (13, 21 and 44 ms), and the preview's own
+  whole-deck checks run before the slice render (4, 10 and 29 ms). Lente's share is 0.5, 1.3 and 3.4 ms. The frame
   then waits the runtime's 150 ms debounce before its last change. Three candidate fixes, with estimated savings;
-  nothing is fixed here. Firefox and WebKit at 300 slides land within 15 ms of Chromium.
+  nothing is fixed here. Firefox and WebKit at 300 slides land within 16 ms of Chromium. With two cores busy, the
+  1,000-slide deck doubles to 245 ms.
 ---
 
 # Typing latency census: key to preview, by stage
@@ -21,12 +22,12 @@ to fix. It changes no product code.
 
 ## The answer in five lines
 
-1. The preview changes **38 / 65 / 114 ms** after a key at 50 / 300 / 1,000 slides (p50, Chromium, quiet: no background load). The 24 ms
+1. The preview changes **37 / 62 / 122 ms** after a key at 50 / 300 / 1,000 slides (p50, Chromium, quiet: no background load). The 24 ms
    was an 8-slide deck.
 2. The engine render stays near **2 ms** at every size. The time grows with whole-deck work done on every key.
-3. Biggest: the **shell and slide rail re-render before the preview can start**: 12 / 21 / 41 ms.
-4. Next: the preview's **whole-deck checks before the slice render**: 4 / 10 / 25 ms.
-5. Then the frame waits the runtime's **150 ms debounce** before it settles. Lente costs 0.4 / 1.2 / 3.7 ms.
+3. Biggest: the **shell and slide rail re-render before the preview can start**: 13 / 21 / 44 ms.
+4. Next: the preview's **whole-deck checks before the slice render**: 4 / 10 / 29 ms.
+5. Then the frame waits the runtime's **150 ms debounce** before it settles. Lente costs 0.5 / 1.3 / 3.4 ms.
 
 ## How it was measured
 
@@ -56,21 +57,21 @@ to fix. It changes no product code.
     without subscribing.
 - **Stages.** A separate run with the Chromium CPU profiler on (100 µs sampling). Each sample inside a key's
   [key, patch] window goes to the stage of the innermost stack frame that matches a stage rule; shared helpers in `lib/core`
-  count for their caller. The profiler slows the page by about 10% (patch p50 126 ms profiled against 114 ms at
+  count for their caller. The profiler slows the page by about 10% (patch p50 135.5 ms profiled against 121.6 ms at
   1,000 slides), so read stage times as shares of the latency rows.
-- **Load.** Two busy-loop processes beside the browser (`LOAD=2`), so two of the four cores stay busy. `top` showed
-  51-83% total CPU use during those runs.
-- **Spread.** Three quiet runs at 300 slides gave a patch p50 of 65.0, 58.9 and 57.7 ms (isolated) and 55.8, 56.5
-  and 59.2 ms (typing pace). Read a single cell as ±6 ms.
+- **Load.** Two busy-loop processes beside the browser (`LOAD=2`), so two of the four cores stay busy. Each loop
+  is its own small program that exits when the harness does. `top` showed 2 loops and 56 / 93 / 100% total CPU
+  use at 50 / 300 / 1,000 slides.
+- **Spread.** Four quiet runs at 300 slides gave a patch p50 of 61.9, 65.0, 58.9 and 57.7 ms (isolated). Two quiet
+  runs at 1,000 slides gave 121.6 and 114.3 ms. Read a single cell as ±6 ms at 300 slides and ±8 ms at 1,000.
 - **The harness can fail.** Three failing arms, at 300 slides:
   - 100 ms of extra main-thread work on every key (`SELFTEST=slow100`): key → patch read 157.6 ms against 66.3 ms.
   - A frame that never reports (`SELFTEST=frozen`): the patch rows came back empty, never fast.
   - A frame that changes every 50 ms but never shows the typed letter (`SELFTEST=busy`): empty again, so the
     matcher never credits a key with a change that is not its own.
 
-  The busy arm caught one gap, fixed after the matrix ran: the starting letter count is now read from the frame when
-  each scenario begins, not guessed from the first change after the first key. A run after the fix read 66.3 ms at
-  300 slides, inside the matrix's spread, so the tables stand.
+  The busy arm caught one gap: the starting letter count is now read from the frame when each scenario begins, not
+  guessed from the first change after the first key. The Chromium tables below come from a full rerun after that fix.
 - **Clock.** The profile is lined up with the page clock through a named 20 ms busy loop. That is accurate to one
   sampling interval, about 0.1 ms.
 
@@ -82,18 +83,19 @@ All numbers are ms, p50 / p95, over 48 keys.
 
 | | 50 slides | 300 slides | 1,000 slides |
 |---|---:|---:|---:|
-| key → editor | 4.0 / 4.8 | 5.4 / 6.5 | 9.0 / 13.3 |
-| **key → patch**, isolated keys | **37.6 / 46.3** | **65.0 / 71.8** | **114.3 / 133.9** |
-| key → patch, typing pace | 38.6 / 40.6 | 55.8 / 66.6 | 94.1 / 115.4 |
-| key → next frame | 46.3 / 55.1 | 69.9 / 76.0 | 120.3 / 152.0 |
-| key → runtime pass | 191.3 / 200.0 | 219.2 / 225.3 | 268.1 / 289.3 |
-| renderer total (of key → patch) | 5.5 / 6.9 | 12.9 / 15.2 | 31.8 / 40.9 |
-| engine render (of renderer total) | 1.9 / 2.3 | 1.8 / 2.2 | 1.9 / 2.4 |
-| **Loaded:** key → patch, isolated keys | 36.8 / 46.9 | 63.9 / 82.3 | 154.3 / 259.8 |
-| **Loaded:** key → patch, typing pace | 35.9 / 39.3 | 57.6 / 70.4 | 104.0 / 253.2 |
-| **Loaded:** long tasks over 50 ms, isolated | 0 | 0 | 10 (565 ms in all) |
+| key → editor | 3.7 / 5.2 | 4.7 / 5.6 | 9.2 / 15.0 |
+| **key → patch**, isolated keys | **37.4 / 43.7** | **61.9 / 69.3** | **121.6 / 156.7** |
+| key → patch, typing pace | 34.7 / 46.8 | 60.8 / 63.0 | 104.5 / 227.1 |
+| key → next frame | 48.6 / 55.4 | 65.0 / 72.9 | 134.9 / 159.7 |
+| key → runtime pass | 190.7 / 197.6 | 214.8 / 222.6 | 275.5 / 310.2 |
+| renderer total (of key → patch) | 5.2 / 7.5 | 11.6 / 13.6 | 33.1 / 45.6 |
+| engine render (of renderer total) | 1.7 / 2.4 | 1.5 / 1.7 | 2.0 / 3.3 |
+| **Loaded:** key → editor | 5.0 / 7.9 | 6.9 / 13.4 | 17.4 / 64.8 |
+| **Loaded:** key → patch, isolated keys | 46.9 / 69.5 | 78.3 / 110.9 | 245.1 / 497.0 |
+| **Loaded:** key → patch, typing pace | 33.4 / 39.4 | 65.4 / 110.5 | 245.4 / 672.8 |
+| **Loaded:** long tasks over 50 ms, isolated | 0 | 0 | 53 (3,897 ms in all) |
 
-Typing pace reads lower than isolated keys at 300 and 1,000 slides. Autosave runs 400 ms after an edit: at 400 ms
+Typing pace reads lower than isolated keys at 1,000 slides (quiet) and on every loaded deck. Autosave runs 400 ms after an edit: at 400 ms
 spacing it lands on the next key, at 110 ms it never does. Event Timing reports only events over 16 ms, and it
 reported none, so every letter reached the editor within one frame. The preview is what lags.
 
@@ -101,30 +103,32 @@ reported none, so every letter reached the editor within one frame. The preview 
 
 | Stage | 50 slides | 300 slides | 1,000 slides |
 |---|---:|---:|---:|
-| Preview render bridge: whole-deck checks, patch, fit (`single-slide-render.ts`, `DeckPreview.tsx`) | 3.7 / 5.0 | 10.3 / 13.1 | **25.4 / 32.9** |
-| Studio shell memos (`StudioShell.tsx`) | 3.5 / 4.4 | 8.0 / 9.5 | **19.7 / 24.5** |
-| React itself (reconcile, commit) | 7.6 / 9.1 | 10.0 / 12.5 | 12.4 / 14.9 |
-| Slide rail (`SlideRail.tsx`, `deck-lint.ts`) | 0.9 / 1.1 | 3.5 / 3.9 | 9.2 / 10.6 |
-| Deck model re-derive, shared by many readers (Segno's `updateDeckModel`, `diffSpan`) | 1.4 / 2.0 | 6.2 / 7.4 | 14.5 / 18.9 |
-| CodeMirror | 1.9 / 2.8 | 3.4 / 4.7 | 5.7 / 11.6 |
-| Lente re-index (`type()`, outline) | 0.4 / 0.7 | 1.2 / 1.8 | 3.7 / 6.4 |
-| Filo undo commit | 0.2 / 0.4 | 0.4 / 1.0 | 1.3 / 1.9 |
-| Autosave, when it lands on a key (`studio-store.ts`) | 0.6 / 3.1 | 7.7 / 10.4 | 8.1 / 27.4 |
-| Browser: style, layout, paint, parse | 4.0 / 5.2 | 5.2 / 6.9 | 6.3 / 9.5 |
-| Idle: waiting for a frame or a timer | 9.2 / 15.7 | 9.1 / 15.0 | 6.9 / 14.0 |
-| Sanitize (DOMPurify) | 0.6 / 0.9 | 0.7 / 1.0 | 0.7 / 0.9 |
-| Engine render | 0.2 / 0.2 | 0.4 / 0.6 | under 0.5 |
-| Garbage collection | 0 / 6.6 | 0.2 / 3.2 | 3.4 / 7.2 |
+| Preview render bridge: whole-deck checks, patch, fit (`single-slide-render.ts`, `DeckPreview.tsx`) | 4.2 / 5.3 | 10.1 / 13.7 | **29.2 / 37.2** |
+| Studio shell memos (`StudioShell.tsx`) | 3.9 / 4.8 | 8.1 / 10.6 | **21.1 / 32.0** |
+| React itself (reconcile, commit) | 8.7 / 10.9 | 9.9 / 13.4 | 13.3 / 19.8 |
+| Slide rail (`SlideRail.tsx`, `deck-lint.ts`) | 0.9 / 1.3 | 3.4 / 4.2 | 9.8 / 12.2 |
+| Deck model re-derive, shared by many readers (Segno's `updateDeckModel`, `diffSpan`) | 1.7 / 2.4 | 6.1 / 7.8 | 15.6 / 20.8 |
+| CodeMirror | 2.3 / 3.8 | 2.8 / 5.0 | 6.0 / 15.3 |
+| Lente re-index (`type()`, outline) | 0.5 / 0.9 | 1.3 / 2.1 | 3.4 / 4.9 |
+| Filo undo commit | 0.2 / 0.4 | 0.4 / 0.9 | 1.5 / 2.4 |
+| Autosave, when it lands on a key (`studio-store.ts`) | 2.4 / 3.5 | 7.4 / 10.4 | 9.1 / 30.7 |
+| Browser: style, layout, paint, parse | 4.9 / 6.3 | 5.1 / 7.3 | 7.9 / 11.7 |
+| Idle: waiting for a frame or a timer | 7.7 / 14.5 | 9.7 / 14.2 | 8.2 / 13.0 |
+| Sanitize (DOMPurify) | 0.7 / 1.3 | 0.7 / 1.0 | 0.7 / 1.1 |
+| Engine render | 0.2 / 0.5 | 0.2 / 0.6 | 0.6 / 1.3 |
+| Garbage collection | 0 / 2.4 | 0 / 3.7 | 3.5 / 6.1 |
 
-Under load the shares hold; at 1,000 slides each row grows by a quarter to a half (render bridge 36.9, shell 24.7,
-and autosave doubles to 16.9 ms p50).
+Under load the order holds, and at 1,000 slides each row about doubles: render bridge 57.2, shell 33.9, deck model
+31.9 and React 25.0 ms p50. Autosave grows most, to 35.7 ms p50 and 87.4 ms p95.
 
-**Lente is not the problem.** (Lente is the deck state machine from the 2026-12-11 note.) Its `type()` and outline cost 0.4 / 1.2 / 3.7 ms here, in line with §7's Node bench
+**Lente is not the problem.** (Lente is the deck state machine from the 2026-12-11 note.) Its `type()` and outline cost 0.5 / 1.3 / 3.4 ms here, in line with §7's Node bench
 (2.4 to 3.8 ms at 1,000 slides). That is 3% of the path at 1,000 slides.
 
 ## Results, Firefox and WebKit at 300 slides
 
-Firefox and WebKit timers round to 1 ms. No CPU profile: CDP is Chromium-only.
+Firefox and WebKit timers round to 1 ms. No CPU profile: CDP is Chromium-only. These ran on the first harness, so
+the Chromium column is that harness's run at the same time. Its loaded row used the first load generator, which
+kept the machine 51-83% busy, lighter than the Chromium tables above.
 
 | | Chromium | Firefox | WebKit |
 |---|---:|---:|---:|
@@ -143,14 +147,14 @@ Savings are estimates from the stage shares above. Each fix earns its own before
 
 ### 1. The preview waits for the whole shell to re-render
 
-**Measured.** 12 / 21 / 41 ms at 50 / 300 / 1,000 slides: shell memos, slide rail and React together.
+**Measured.** 13 / 21 / 44 ms at 50 / 300 / 1,000 slides: shell memos, slide rail and React together.
 
 **Where.**
 - The editor's change goes into a React transition: `StudioShell.tsx:764`, `React.startTransition(() => setSourceRaw(text))`.
 - The preview schedules its render only in an effect after the shell's re-render commits: `DeckPreview.tsx:1041-1053`.
 - So every whole-deck memo keyed on `source` runs first. Measured inside the shell render at 1,000 slides:
 
-| Memo | What it reads | ms per key (whole profiled run) |
+| Memo | What it reads | ms per key (first profiled run) |
 |---|---|---:|
 | `StudioShell.tsx:2056` | motion targets (`readTargets`) | 5.2 |
 | `StudioShell.tsx:2567` | unknown components (`unknownComponents`) | 5.2 |
@@ -158,13 +162,13 @@ Savings are estimates from the stage shares above. Each fix earns its own before
 | `StudioShell.tsx:4697` | checked plugin blocks (`checkedBlocks`) | 2.7 |
 | `StudioShell.tsx:2694`, and `:5167`, which is not memoized | deck title (`titleFromSource`), twice | 4.9 |
 
-  Plus the rail's `slideClasses` (`SlideRail.tsx:73` → `deck-lint.ts:176`) at 8.0 ms, and one pill per slide with no
+  Plus the rail's `slideClasses` (`SlideRail.tsx:73` → `deck-lint.ts:176`) at 7.9 ms, and one pill per slide with no
   virtualization.
 
 **Candidate fixes.**
 - **(a) Start the preview from the hub, not from the commit.** The frame scheduler subscribes to the Fuoco hub (the shared focus and
   source store) on its once-per-frame lane, so the preview no longer waits for the transition. This is design B in the 2026-10-23 note, which
-  guessed 0-20 ms for it. Estimated saving: **~12 / 21 / 41 ms**, the whole row, off key → patch.
+  guessed 0-20 ms for it. Estimated saving: **~13 / 21 / 44 ms**, the whole row, off key → patch.
 - **(b) Make the memos per slide.** Keep each slide's facts (components, motion targets, plugin blocks, class
   directive) keyed by its Lente slide record and fold them. Read the title from the front matter and the first slide
   only. Virtualize the rail. Estimated saving: **~20-25 ms at 1,000 slides**, and it also frees the main thread
@@ -174,14 +178,14 @@ Savings are estimates from the stage shares above. Each fix earns its own before
 
 ### 2. The preview's whole-deck checks before the slice render
 
-**Measured.** The render bridge costs 4 / 10 / 25 ms. Renderer total is 5.5 / 12.9 / 31.8 ms, of which the engine is
-1.9.
+**Measured.** The render bridge costs 4 / 10 / 29 ms. Renderer total is 5.2 / 11.6 / 33.1 ms, of which the engine is
+1.5 to 2.0.
 
 **Where.**
 - `single-slide-render.ts:2219` calls `needsDeckContext(scan)` on every key. That runs every test for a fact that depends on the
-  whole deck (`:829-834`, 16.7 ms at 1,000 slides).
+  whole deck (`:829-834`, 17.9 ms at 1,000 slides).
 - Most of that is the "ambiguous divider count" test (`:754`). On any deck with a divider it calls
-  `deckSectionFor(deck, 0)` (`lib/diagnostics/slice-equivalence-core.mjs:571`), a whole-deck derivation: 10.0 ms
+  `deckSectionFor(deck, 0)` (`lib/diagnostics/slice-equivalence-core.mjs:571`), a whole-deck derivation: 10.8 ms
   at 1,000 slides.
 
 **Candidate fix.** Answer the deck-derived facts per slide. Cache each fact's answer by Lente slide record, re-test
@@ -190,7 +194,7 @@ can reuse. Estimated saving: **~3 / 8 / 20 ms**, the bridge's checks minus one s
 
 ### 3. The frame waits 150 ms before it settles
 
-**Measured.** The runtime's pass lands about 150 ms after the patch at every size: 191 / 219 / 268 ms after the key.
+**Measured.** The runtime's pass lands about 150 ms after the patch at every size: 191 / 215 / 276 ms after the key.
 
 **Where.** `lib/runtime/index.js:591`, `DEBOUNCE_MS = 150`, a trailing debounce on the frame's mutation observer.
 
@@ -200,8 +204,8 @@ patch. The runtime ships in exports, so this needs the owner's export sign-off.
 
 ## Also seen, smaller
 
-- **Autosave lands on the next key.** `saveToShelf` (`studio-store.ts:846`) runs 400 ms after an edit. It costs 8 ms
-  p50 and 27 ms p95 at 1,000 slides: a whole-deck title scan plus the write. Moving it to an idle callback would keep
+- **Autosave lands on the next key.** `saveToShelf` (`studio-store.ts:846`) runs 400 ms after an edit. It costs 9 ms
+  p50 and 31 ms p95 at 1,000 slides: a whole-deck title scan plus the write. Moving it to an idle callback would keep
   it off a key that arrives at the wrong moment.
 - **Readers re-derive the deck model one at a time.** On a key, the boundary memo (`lib/core/slide-boundaries.mjs:250`)
   re-derives the model for each new caller: the meta scan, the divider derivation, the rail, the motion targets. That

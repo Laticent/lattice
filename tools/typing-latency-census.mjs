@@ -29,7 +29,7 @@
  *        frame that keeps changing every 50 ms but never shows the typed letter)
  * Writes .scratch/typing-census/<label>.json. On-demand; not a gate.
  */
-import { fork } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -39,14 +39,6 @@ import { joinSlides, splitDeck } from './lib/lente-views.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pw = createRequire(path.join(ROOT, 'docs', 'package.json'))('playwright');
 
-if (process.argv[2] === '--burn') {
-  // A load generator: one core held busy until the parent kills us.
-  // Stop when the parent goes away, however it ended (Ctrl-C included), so no loop outlives a run.
-  process.on('disconnect', () => process.exit(0));
-  setInterval(() => {}, 1 << 30);
-  const spin = () => { const end = Date.now() + 50; while (Date.now() < end) Math.sqrt(Math.random()); setImmediate(spin); };
-  spin();
-}
 
 const BASE = process.env.BASE || 'http://localhost:4321';
 const N = Number(process.argv[2] || 300);
@@ -118,7 +110,10 @@ const stageOf = (stack) => {
 
 // ---------------------------------------------------------------------------------------------------------------
 const burners = [];
-for (let i = 0; i < LOAD; i++) burners.push(fork(fileURLToPath(import.meta.url), ['--burn'], { stdio: 'ignore' }));
+// A load generator holds one core busy. It is its own tiny program (never this file), and it exits by itself when its
+// parent goes away, however the parent ended, so no loop outlives a run.
+const BURN = 'const p = process.ppid; for (;;) { for (let i = 0; i < 1e7; i++) Math.sqrt(i); if (process.ppid !== p) process.exit(0); }';
+for (let i = 0; i < LOAD; i++) burners.push(spawn(process.execPath, ['-e', BURN], { stdio: 'ignore' }));
 const stopBurners = () => { for (const b of burners) b.kill(); };
 process.on('exit', stopBurners);
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { stopBurners(); process.exit(130); });
