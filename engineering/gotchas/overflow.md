@@ -522,13 +522,13 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   before 2026-09-27 and about 4.2 s after. The nightly reached 38-40 minutes of its 45 and
   some runs were canceled at the limit, while the corpus grew only 1.6x.
 - **Cause:** 268f0a3f9 (#2404) made the shared vector PDF writer (`lib/core/pdf-compose`,
-  `composePdfInPage` in `lattice.js`) the CLI's default. It costs about 3 s a deck on its own.
+  `composePdfInPage`, now in `lib/export/cli-pdf.js`) the CLI's default. It costs about 3 s a deck on its own.
   The sweep reads only the console's `⚠ OVERFLOW` and `⚠ CONTENT CLIPPED` lines and deletes
   the PDF, and `measureOverflow()` runs before the writer, so the writer changed the sweep's
   time and never its verdict. It is the bulk of the jump, not bisected: the sandbox gap is
   about 2.1 s a deck against the nightly's 3.0 s.
 - **Mitigation:** `probe()` in `tools/check-overflow-corpus.js` passes `--chrome-pdf`.
-  `CHROME_PDF` in `lattice.js` gates only the writer. Measured on a 4-vCPU sandbox, 504 decks
+  `CHROME_PDF` in `lattice.js` (passed to `lib/export/cli-pdf.js`) gates only the writer. Measured on a 4-vCPU sandbox, 504 decks
   at 2 workers: shared writer 1703 s, Chrome's printer 643 s (908 s on a run that shared the
   CPU with a test suite), `.html` 572 s, and all three
   report the same 62 clipped slides on the same 23 decks (diffed by the `clipped` map in

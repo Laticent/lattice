@@ -5,7 +5,7 @@
 // generic front-matter reader on unrelated edits, which is lossless only for this canonical shape —
 // so Lente emits only the canonical shape and never a form the generic reader would mangle.
 
-import { FULL_LENS_ID, type LensBase, type LensDef, type LensKind, type LensLayout, type LensRegistry, type WorkspaceLensConfig } from './types.js';
+import { FULL_LENS_ID, isBuiltInLens, type LensBase, type LensDef, type LensKind, type LensLayout, type LensRegistry, type WorkspaceLensConfig } from './types.js';
 
 // Capture greedily and trim in code — a `\s*(.+?)\s*$` shape backtracks polynomially on trailing
 // whitespace (CodeQL js/polynomial-redos); a single greedy group does not.
@@ -200,9 +200,10 @@ export function parseLensRegistry(frontMatter: string, workspace?: WorkspaceLens
 	// filtered here — otherwise it would land in `merged` and `full` would appear TWICE (the emit side
 	// filters it in emitRegistryDelta too; this keeps parse symmetric).
 	const merged = new Map<string, Partial<LensDef>>();
-	if (!defaultsOff && workspace) for (const d of workspace.lenses) if (d.id !== FULL_LENS_ID) merged.set(d.id, { ...d });
+	// The built-ins (`author`, `chat`, §3.5) are reserved the same way: a deck or workspace entry under their ids is dropped.
+	if (!defaultsOff && workspace) for (const d of workspace.lenses) if (!isBuiltInLens(d.id)) merged.set(d.id, { ...d });
 	for (const { def, drop } of parseEntries(lines)) {
-		if (def.id === FULL_LENS_ID) continue; // full is implicit and un-removable
+		if (isBuiltInLens(def.id)) continue; // full is implicit and un-removable; author and chat are built in
 		if (drop) { merged.delete(def.id); continue; }
 		merged.set(def.id, { ...merged.get(def.id), ...def });
 	}
@@ -348,7 +349,8 @@ export function upsertLensRegistry(frontMatter: string, reg: LensRegistry, works
 	// case where the deck default is `full` but the WORKSPACE default is non-full: `full` is then a real
 	// deviation and must be written, or the reader would open in the scoped workspace view instead of the
 	// whole deck (parse falls back to the workspace default when no scalar is present).
-	if (reg.default && reg.default !== (wsDefault ?? FULL_LENS_ID)) tail.push(`lens-default: ${reg.default}`);
+	const defaultLine = defaultLineOf(reg, wsDefault, srcLines);
+	if (defaultLine) tail.push(defaultLine);
 	let block = workspace ? emitRegistryDelta(reg, workspace, materialize) : emitRegistry(reg);
 	// A tombstone (`id: { drop: true }`) already in the source must survive EVERY rewrite — including one
 	// made while the workspace setting is OFF (`emitRegistry` has no workspace to reconstruct drops from)
@@ -363,8 +365,44 @@ export function upsertLensRegistry(frontMatter: string, reg: LensRegistry, works
 		if (block.includes(line)) continue; // already reconstructed by emitRegistryDelta
 		block = block ? `${block}\n${line}` : `lenses:\n${line}`;
 	}
+	block = withReservedEntries(block, srcLines);
 	if (block) tail.push(block);
 	return [...kept, ...tail].join('\n');
+}
+
+/** `block` with each source entry under a built-in id (`author`, `chat`, §3.5) copied back, line for line. Such an entry
+ *  is no lens (parse drops it), but a deck written before they were built in may hold one: a write keeps it as written,
+ *  rather than delete what the author wrote with no word (the checker on PR 7). */
+function withReservedEntries(block: string, srcLines: string[]): string {
+	let out = block;
+	const header = pickLine(srcLines, HEADER_RE);
+	if (header < 0) return out;
+	for (const line of srcLines.slice(header + 1)) {
+		if (!INDENTED_RE.test(line)) {
+			if (line.trim() === '') continue;
+			break;
+		}
+		const m = CHILD_RE.exec(line);
+		if (!m || !isBuiltInLens(m[2]) || out.split('\n').includes(line)) continue;
+		out = out ? `${out}\n${line}` : `lenses:\n${line}`;
+	}
+	return out;
+}
+
+/** The source's `lens-default:` line when it names a built-in id (§3.5): parse reads no default from it, so a write whose
+ *  registry keeps the inherited default copies the line back, as written, rather than drop it. */
+function reservedDefaultLine(srcLines: string[]): string | null {
+	const at = pickLine(srcLines, DEFAULT_SCALAR_RE);
+	if (at < 0) return null;
+	const id = stripQuotes((DEFAULT_SCALAR_RE.exec(srcLines[at]) as RegExpExecArray)[2].trim());
+	return isBuiltInLens(id) ? srcLines[at] : null;
+}
+
+/** The `lens-default:` line a write emits: the deck's default when it deviates from the inherited one, else a source line
+ *  naming a built-in id, kept as written, else none. */
+function defaultLineOf(reg: LensRegistry, wsDefault: string | undefined, srcLines: string[]): string | null {
+	if (reg.default && reg.default !== (wsDefault ?? FULL_LENS_ID)) return `lens-default: ${reg.default}`;
+	return reservedDefaultLine(srcLines);
 }
 
 /** The tombstoned lens ids (`id: { drop: true }`) present in a front-matter body, in document order,

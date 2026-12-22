@@ -4,7 +4,8 @@ import { deckTitle } from '../../../../lib/core/deck-title.mjs';
 import { paragraphLine } from '../../../../lib/core/slide-title.mjs';
 import { splitSlides } from '../../lib/deck-lint';
 import { frontMatterBlock, frontMatterKeySpan, frontMatterValue, stripFrontMatter } from '../../lib/front-matter';
-import { CHAT_PREFIX, chatChars, clearChats, dropChat, NOT_A_THREAD, readChat, writeChat } from './chat-store';
+import { CHAT_CAP, CHAT_TRACE_KEEP } from './chat-limits';
+import { CHAT_DOC_PREFIX, CHAT_PREFIX, chatChars, clearChats, dropChat, NOT_A_THREAD, readChat, writeChat } from './chat-store';
 import { appendCheckpoint, type Checkpoint, checkpointBytes, clearCheckpoints, dropCheckpoints, mapCheckpoints, readCheckpoints, replaceCheckpoints, SNAP_CAP, SNAP_PREFIX } from './checkpoint-store';
 import { bindShelf } from './deck-shelf-bridge';
 import { DECKS, deckSource, type StudioDeck } from './decks';
@@ -255,6 +256,20 @@ export function metaFor(source: string): string {
  *  copies, each time it opened (2026-11-11-studio-storage-pointer-records.md §4 item 2). */
 export function checkpointMeta(cp: Checkpoint): string {
 	return Number.isInteger(cp.slides) && (cp.slides as number) > 0 ? slideCountLabel(cp.slides as number) : metaFor(cp.source);
+}
+
+/** The deck chip's label (engineering/decisions/2026-12-11-lente-deck-state-machine.md §6): the pages the source makes,
+ *  and that a render can make more. Before a render, a bare count is one the PDF may contradict: a slide that overflows
+ *  splits into more pages (the measured split, the structural auto-split). */
+export function pageCountLabel(pages: number): string {
+	if (!pages) return 'No pages';
+	return `${pages} page${pages === 1 ? '' : 's'}, more if a slide overflows`;
+}
+
+/** The same, where the header is too narrow for the sentence (below 1440px): still never a bare count. */
+export function pageCountShort(pages: number): string {
+	if (!pages) return 'No pages';
+	return `${pages} page${pages === 1 ? '' : 's'} or more`;
 }
 
 /** "N slides", counting PAGES (`deckPageCount`): heading splits in, hidden slides out, as the PDF numbers them. */
@@ -1640,9 +1655,7 @@ export function mapCheckpointSources(deckId: string, fn: (source: string) => str
 // ── Mastro chat history (per deck) ──────────────────────────────────────
 // Threads live in IndexedDB (chat-store.ts); CHAT_PREFIX is their legacy localStorage key and fallback,
 // re-exported here for the storage-overlay drift test and the prefix sweeps below.
-export { CHAT_PREFIX };
-
-const CHAT_CAP = 60;
+export { CHAT_DOC_PREFIX, CHAT_PREFIX };
 
 /** A reviewable, re-appliable proposed edit persisted on an assistant turn. Structural
  *  (matches mastro.ts ProposedEdit) so the store doesn't import the AI module. `raw`
@@ -1726,6 +1739,12 @@ export type ChatTrace = {
 };
 
 export type ChatMessage = {
+	/** A permanent id, 128 random bits (chat-doc.ts `newMessageId`): how a save names the message it changes or
+	 *  deletes (engineering/decisions/2026-11-12-chat-threads-crdt.md §11.2). Never sent to the model. Stamped by the
+	 *  store when a new message reaches it without one. */
+	id?: string;
+	/** Assistant turn only: the id of the question it answers, so it stays next to it (chat-doc.ts `viewOf`). */
+	replyTo?: string;
 	role: 'user' | 'assistant';
 	content: string;
 	/** User turn only: the photos attached to it. */
@@ -1775,40 +1794,16 @@ export type ChatMessage = {
 export function loadChat(deckId: string): ChatMessage[] {
 	return readChat(deckId);
 }
-/** Only this many of a thread's newest replies keep their Show-work trace. A trace is up to ~8 KB (chat-trace.ts), so 60 of them would be
- *  ~480 KB of an origin's ~5 MB. Older replies keep their text, usage and activity line. */
-export const CHAT_TRACE_KEEP = 20;
+/** Only this many of a thread's newest replies keep their Show-work trace (chat-doc.ts, where the store applies it). */
+export { CHAT_TRACE_KEEP };
 
-/** `messages` with `trace` dropped from every reply except the newest `keep`. */
-export function withoutOldTraces(messages: ChatMessage[], keep: number): ChatMessage[] {
-	let seen = 0;
-	const out = messages.slice();
-	for (let i = out.length - 1; i >= 0; i--) {
-		if (!out[i].trace) continue;
-		if (seen++ >= keep) {
-			const { trace: _drop, ...rest } = out[i];
-			out[i] = rest;
-		}
-	}
-	return out;
+/** Store a change to a deck's chat (chat-store.ts `writeChat`): the difference from `base`, the thread `next` was built
+ *  from, to `next`. Without `base`, add-only (a restore, a new deck's first line). The cap (`CHAT_CAP`) and old traces
+ *  are trimmed by the store on the merged thread. Resolves true once stored. */
+export function saveChat(deckId: string, next: ChatMessage[], base?: readonly ChatMessage[]): Promise<boolean> {
+	return writeChat(deckId, next, base);
 }
-
-/** Save a deck's chat (IndexedDB, chat-store.ts). A full storage must never cost the author a REPLY, so when the write falls back to
- *  localStorage and is refused there, the traces go first: all but the newest three, then all of them. The words, the proposals and the
- *  usage are never what gets dropped. Resolves true once the thread is stored. */
-export function saveChat(deckId: string, messages: ChatMessage[]): Promise<boolean> {
-	const kept = messages.slice(-CHAT_CAP);
-	// The briefing of a compaction rides the first message kept. When the cap trims that message off, carry the briefing onto the new first
-	// one: it still stands in for the history the model no longer receives, and dropping it would lose that context with no notice.
-	if (kept.length && !kept[0].compacted) {
-		const carried = messages
-			.slice(0, messages.length - kept.length)
-			.reverse()
-			.find((m) => m.compacted)?.compacted;
-		if (carried) kept[0] = { ...kept[0], compacted: carried };
-	}
-	return writeChat(deckId, [withoutOldTraces(kept, CHAT_TRACE_KEEP), withoutOldTraces(kept, 3), withoutOldTraces(kept, 0)]);
-}
+export { CHAT_CAP };
 
 // The unsent chat draft, per deck — so a closed (or unmounted) Mastro panel
 // keeps what the author was typing. Paired with the persisted history above, the
@@ -1823,7 +1818,7 @@ export const CHAT_DRAFT_PREFIX = 'lattice-studio-chatdraft-'; // + deckId → st
  * new content prefix fails CI until it is listed here (#1930; the two sweeps used to spell the
  * set out inline, and a prefix with no export of its own could drift past the overlay).
  */
-export const DECK_CONTENT_PREFIXES: readonly string[] = Object.freeze([SRC_PREFIX, FILO_SUM_PREFIX, SNAP_PREFIX, CHAT_PREFIX, CHAT_DRAFT_PREFIX, COMMENTS_KEY_PREFIX, SAVED_SLIDE_KEY]);
+export const DECK_CONTENT_PREFIXES: readonly string[] = Object.freeze([SRC_PREFIX, FILO_SUM_PREFIX, SNAP_PREFIX, CHAT_PREFIX, CHAT_DOC_PREFIX, CHAT_DRAFT_PREFIX, COMMENTS_KEY_PREFIX, SAVED_SLIDE_KEY]);
 // The chat's model choice shares CHAT_PREFIX but is a preference: Privacy & Data clears data, not preferences.
 const isDeckContentKey = (k: string) => !NOT_A_THREAD.has(k) && DECK_CONTENT_PREFIXES.some((p) => k.startsWith(p));
 export function loadChatDraft(deckId: string): string {

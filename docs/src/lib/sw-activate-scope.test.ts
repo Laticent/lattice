@@ -6,12 +6,9 @@
 //
 // Loads the REAL sw.js into a sandbox with mocked caches and self, like sw-version-evict.test.ts.
 
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { runSw } from './sw-sandbox.test-helper';
 
-const SW_SRC = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'public', 'sw.js'), 'utf8');
 
 class MockCache {
 	async add() {}
@@ -30,16 +27,7 @@ async function activateWith(names: string[]): Promise<string[]> {
 		},
 		delete: async (n: string) => store.delete(n),
 	};
-	const handlers: Record<string, (e: unknown) => void> = {};
-	const self = {
-		location: { origin: 'https://lattice.test' },
-		addEventListener: (type: string, fn: (e: unknown) => void) => {
-			handlers[type] = fn;
-		},
-		skipWaiting: () => {},
-		clients: { claim: () => {} },
-	};
-	new Function('self', 'caches', 'fetch', SW_SRC)(self, caches, () => Promise.reject(new Error('offline')));
+	const handlers = runSw(caches, () => Promise.reject(new Error('offline')));
 	let done: unknown;
 	handlers.activate({ waitUntil: (p: unknown) => (done = p) });
 	await done;

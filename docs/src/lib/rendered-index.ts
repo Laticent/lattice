@@ -81,16 +81,6 @@ function parseStamp(stamp: string): { slide: number; run: number } | null {
 	return { slide: Number(m[1]), run: m[2] ? Math.max(0, Number(m[2]) - 1) : 0 };
 }
 
-/** The engine slides the stamps name: the largest integer part, or the section count when nothing is stamped. */
-export function slideCountOf(stamps: readonly string[]): number {
-	let slide = 0;
-	for (const st of stamps) {
-		const s = parseStamp(st);
-		slide = s ? Math.max(slide, s.slide) : slide + 1;
-	}
-	return slide;
-}
-
 /**
  * Join the page stamps to the deck outline.
  *
@@ -120,9 +110,12 @@ export function buildRenderedIndex(stamps: readonly string[], deck: DeckIndex, p
 	const byFlat: number[][] = Array.from({ length: parts }, () => []);
 	const unexplainedPages: number[] = [];
 	let slide = 0;
+	// How many engine slides the stamps name: the largest integer part, a section with no stamp counting as the next.
+	let slides = 0;
 	for (let i = 0; i < stamps.length; i++) {
 		const s = parseStamp(stamps[i]);
 		slide = s ? s.slide : slide + 1;
+		slides = Math.max(slides, slide);
 		const own = owner[slide - 1];
 		const at = own ? partOfFlat(deck, own.flat) : null;
 		// Slides just past the last part are the engine's own additions, when the caller says it
@@ -136,7 +129,7 @@ export function buildRenderedIndex(stamps: readonly string[], deck: DeckIndex, p
 	byFlat.forEach((p, flat) => {
 		if (!p.length) unexplainedParts.push(flat);
 	});
-	return { pages, byFlat, unexplainedPages, unexplainedParts, slides: slideCountOf(stamps) };
+	return { pages, byFlat, unexplainedPages, unexplainedParts, slides };
 }
 
 /** Renders `markdown` and says how many slides the engine made of it. */

@@ -6,6 +6,23 @@ A PR may add up to 2KB of eager JS per route over `main` while the route stays a
 
 <!-- resets: newest first, below this line -->
 
+### 2026-12-21 — raise the studio lintCoreGz ceiling by 768 B (202,156 → 202,924) and the studio eagerJsGz ceiling by 512 B (650,156 → 650,668), by hand, for PR 4352, at the owner's direction
+
+Owner OK 2026-12-21, relayed by the command center (event d92ec2fa-fe0b-4711-bfa2-2b118569d2f0): "+768 B lint, +512 B startup (Recommended)", to "#4352 (deck link hardening) keeps getting pushed over the Studio's size limits by PRs that merge ahead of it. Today #4419 (the title warning) used up its room, so it's 366 B over on the lint code and 177 B over on the code the Studio loads at startup. How much should the two limits go up?" Chosen over +512 B lint and +256 B startup.
+
+Why again: PR 4419 grew the lint core by about 731 B against the 640 B budgeted for it in the last raise, and the Studio's startup code by about 179 B, which used up the room PR 4352 had.
+
+Measured by a local build of PR 4352 merged with `main` 468c993 (PR 4352 at 1673ffd4):
+- studio lintCoreGz: 202,522 B against the 202,156 B ceiling: 366 B over. The raise leaves about 400 B.
+- studio eagerJsGz: 650,333 B against the 650,156 B ceiling: 177 B over. PR 4352's own eager growth stays declared in docs/route-budget.d/4352-deck-links.md (studio +775). The raise leaves about 335 B.
+
+Written by hand, as the earlier raises were, so only the two ceilings move; both soft targets stay.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| studio | lintCoreGz | 177055 | 177055 | +0 | 202924 |
+| studio | eagerJsGz | 571778 | 571778 | +0 | 650668 |
+
 ### 2026-12-21 — raise the getting-started engineJsGz ceiling by 1,536 B (358,805 → 360,341), by hand, for PR 4352, at the owner's direction
 
 Owner OK 2026-12-21, relayed by the command center (event b9025db6-0e80-4d16-be88-820d3df9370d): "+1,536 B (Recommended)", to "#4352 (deck link hardening) is 930–1,030 B over the getting-started engine size ceiling after #4380 grew main's engine (CI confirmed). How much should the ceiling rise?" Chosen over +1,280 B and over no raise.

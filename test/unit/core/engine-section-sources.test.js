@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { splitSourceToSections } = require('../../../lib/core/section-source-split.js');
+const { splitSourceToSections } = require('../../helpers/engine-section-sources.js');
 
 // splitSourceToSections recovers each rendered section's source Markdown aligned to the
 // engine's `hr`-token split (#902 Gap 1). The parity suite pins alignment against the

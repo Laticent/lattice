@@ -38,6 +38,16 @@ async function activeSource(page: Page): Promise<string> {
 	});
 }
 
+/** The id of the deck the Studio has open, as the app records it. */
+const activeDeckId = (page: Page) =>
+	page.evaluate(() => {
+		try {
+			return (JSON.parse(localStorage.getItem('lattice-studio-active') || '{}').deckId as string | undefined) ?? null;
+		} catch {
+			return null;
+		}
+	});
+
 /** The files a drop carries, written to disk (a CDP drag takes paths, as the OS does). */
 async function deckFiles(): Promise<Record<'pdf' | 'lattice' | 'png' | 'md', string>> {
 	const dir = mkdtempSync(join(tmpdir(), 'lattice-drop-'));
@@ -232,7 +242,7 @@ test.describe('native drags (Chromium CDP)', () => {
 		await page.getByRole('button', { name: 'Compose — rich editor', exact: true }).first().click();
 		const compose = page.locator('.cs-host .ProseMirror').first();
 		await compose.waitFor();
-		const url = page.url();
+		const url = new URL(page.url());
 		const before = await importsStarted(page);
 		await nativeDrag(page, compose, [files.pdf], {
 			before: async () => {
@@ -244,8 +254,20 @@ test.describe('native drags (Chromium CDP)', () => {
 		await expectNotice(page, 'Imported');
 		await expect.poll(() => activeSource(page)).toBe(DECK);
 		expect(await importsStarted(page), 'the compose drop started one import').toBe(before + 1);
-		// The browser never navigated the tab to the file, and the open deck was kept.
-		expect(page.url()).toBe(url);
+		// The browser never navigated the tab to the file: the tab is still on the Studio. Only the path is this test's
+		// subject; the address's `?deck=` follows the open deck (2026-12-20-studio-deck-in-the-url.md), so it now names
+		// the imported deck, not the one the drop started on.
+		const at = new URL(page.url());
+		expect(at.origin + at.pathname).toBe(url.origin + url.pathname);
+		// The address and the app's record name the same deck, a real id (an address with no deck, and no record, must not pass).
+		await expect
+			.poll(async () => {
+				const id = await activeDeckId(page);
+				return id !== null && /^deck-[a-z0-9]+-[a-z0-9]+$/.test(id) && new URL(page.url()).searchParams.get('deck') === id;
+			}, 'the address names the imported deck')
+			.toBe(true);
+		expect(new URL(page.url()).searchParams.get('deck')).not.toBe(url.searchParams.get('deck'));
+		// The open deck was kept: the drop made a new deck beside it.
 		expect(await allSources(page)).toContain(SCRATCH);
 	});
 

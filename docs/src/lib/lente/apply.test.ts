@@ -303,6 +303,253 @@ describe('apply: properties', () => {
 	});
 });
 
+// ── Sections and panes (the state machine note §2.3) ─────────────────────────────────────────────────────────────────
+
+// A lesson whose first line is `MODULE: …` opens a module (a group). A lesson's exercises (its panes) each start at a
+// line `EX …`; the lines before the first are its head.
+// The blank lines that end a lesson stay where they are.
+const exercises = (t: string) => {
+	const all = t.split('\n');
+	let end = all.length;
+	while (end > 0 && !all[end - 1].trim()) end--;
+	const lines = all.slice(0, end);
+	return { lines, tail: all.slice(end), starts: lines.flatMap((l, i) => (/^EX /.test(l) ? [i] : [])) };
+};
+const paneWriter: DocWriter<null> = {
+	...courseWriter,
+	panes: (t) => exercises(t).starts.length,
+	swapPanes: (t) => {
+		const { lines, tail, starts } = exercises(t);
+		if (starts.length !== 2) return null;
+		return [...lines.slice(0, starts[0]), ...lines.slice(starts[1]), ...lines.slice(starts[0], starts[1]), ...tail].join('\n');
+	},
+	replacePane: (t, k, body) => {
+		const { lines, tail, starts } = exercises(t);
+		if (starts.length !== 2 || !/^EX /.test(body)) return null;
+		const runs = [lines.slice(starts[0], starts[1]), lines.slice(starts[1])];
+		runs[k] = body.split('\n');
+		return [...lines.slice(0, starts[0]), ...runs[0], ...runs[1], ...tail].join('\n');
+	},
+};
+const modular = (writer: DocWriter<null> = paneWriter): DocAdapter<null> => ({
+	...course(writer),
+	source: { ...course().source, open: (text) => ({ state: null, units: cut(text, { modules: true }) }), update: (_prev, text) => ({ state: null, kind: 'rebuild', units: cut(text, { modules: true }) }) },
+});
+const openModules = (text: string, w?: DocWriter<null>) => openDoc(modular(w), text);
+
+describe('apply: section ops (§2.3), the same op on every unit of a run', () => {
+	const d = openModules(lessons('Intro', 'MODULE: One', 'a1', 'a2', 'MODULE: Two', 'b1', 'MODULE: Three', 'c1'));
+	const [intro, one, a1, a2, two, b1, three, c1] = ids(d);
+	it('move: `after: null` is the first section place, after the lead units; every id carried', () => {
+		const r = applied(applyOps(d, [{ kind: 'section.move', target: { section: two }, after: null }]));
+		expect(texts(r.doc)).toEqual(['Intro', 'MODULE: Two', 'b1', 'MODULE: One', 'a1', 'a2', 'MODULE: Three', 'c1']);
+		expect(ids(r.doc)).toEqual([intro, two, b1, one, a1, a2, three, c1]);
+		expect(r.receipts[0]).toMatchObject({ kind: 'section.move', outcome: 'applied', units: 2, target: { slide: two, number: 5 }, after: { slide: two, number: 2 } });
+	});
+	it('move: `after: { section }` lands after that section\'s last unit', () => {
+		const r = applied(applyOps(d, [{ kind: 'section.move', target: { section: one }, after: { section: three } }]));
+		expect(ids(r.doc)).toEqual([intro, two, b1, three, c1, one, a1, a2]);
+		expect(r.doc.groups.map((g) => g.opener)).toEqual([null, two, three, one]);
+	});
+	it('copy lands after its own run by default, every unit with a new id; the receipt names the new opener', () => {
+		const r = applied(applyOps(d, [{ kind: 'section.copy', target: { section: one } }]));
+		expect(texts(r.doc)).toEqual(['Intro', 'MODULE: One', 'a1', 'a2', 'MODULE: One', 'a1', 'a2', 'MODULE: Two', 'b1', 'MODULE: Three', 'c1']);
+		expect(ids(r.doc).slice(0, 4)).toEqual([intro, one, a1, a2]);
+		expect(new Set(ids(r.doc)).size).toBe(11);
+		expect(r.receipts[0].made).toMatchObject({ slide: r.doc.units[4].id, number: 5 });
+		expect(r.receipts[0].units).toBe(3);
+	});
+	it('copy with `after: null` lands at the first section place', () => {
+		const r = applied(applyOps(d, [{ kind: 'section.copy', target: { section: three }, after: null }]));
+		expect(texts(r.doc).slice(0, 4)).toEqual(['Intro', 'MODULE: Three', 'c1', 'MODULE: One']);
+	});
+	it('delete removes the run and orphans the marks on it', () => {
+		const r = applied(applyOps(d, [{ kind: 'section.delete', target: { section: one } }], { anchors: [a1, b1] }));
+		expect(ids(r.doc)).toEqual([intro, two, b1, three, c1]);
+		expect(r.anchors).toEqual([null, b1]);
+		expect(r.receipts[0]).toMatchObject({ units: 3, comments: { moved: 1, orphaned: 1 } });
+		expect(r.change.slides.removed).toEqual([one, a1, a2]);
+	});
+	it('refused: a slide that opens no section, an unknown id, a move after itself or to where it is, the last section', () => {
+		expect(applyOps(d, [{ kind: 'section.move', target: { section: a1 }, after: null }])).toMatchObject({ ok: false, code: 'INVALID' });
+		expect(applyOps(d, [{ kind: 'section.delete', target: { section: intro } }])).toMatchObject({ ok: false, code: 'INVALID' });
+		expect(applyOps(d, [{ kind: 'section.delete', target: { section: 's9~zzzzzzz' } }])).toMatchObject({ ok: false, code: 'NOT_FOUND' });
+		expect(applyOps(d, [{ kind: 'section.move', target: { section: two }, after: { section: two } }])).toMatchObject({ ok: false, code: 'INVALID' });
+		expect(applyOps(d, [{ kind: 'section.move', target: { section: one }, after: null }])).toMatchObject({ ok: false, code: 'INVALID' });
+		expect(applyOps(d, [{ kind: 'section.move', target: { section: two }, after: { section: one } }])).toMatchObject({ ok: false, code: 'INVALID' });
+		expect(applyOps(d, [{ kind: 'section.delete', target: { number: 2 } as never }], { base: d.revision })).toMatchObject({ ok: false, code: 'INVALID' });
+		// `after` left out (a JSON caller): refused, never read as "first", which would swallow the lead units.
+		expect(applyOps(d, [{ kind: 'section.move', target: { section: two } } as never])).toMatchObject({ ok: false, code: 'INVALID' });
+		const only = openModules(lessons('MODULE: Only', 'x'));
+		expect(applyOps(only, [{ kind: 'section.delete', target: { section: only.units[0].id } }])).toMatchObject({ ok: false, code: 'INVALID' });
+		// A `section.` kind the planner does not know is refused by name, the text left as it was: never read as a copy.
+		for (const kind of ['section.rename', 'section.', 'section.copy2']) {
+			expect(applyOps(d, [{ kind, target: { section: one } } as never]), kind).toMatchObject({ ok: false, code: 'INVALID', reason: expect.stringContaining('Unknown op kind') });
+		}
+	});
+	it('`{ section }` skips the base check on a section op only: on a slide op a number beside it still needs the base', () => {
+		expect(applyOps(d, [{ kind: 'slide.delete', target: { section: one, number: 2 } as never }])).toMatchObject({ ok: false, code: 'INVALID' });
+		expect(applyOps(d, [{ kind: 'slide.delete', target: { section: one, number: 2 } as never }], { base: d.revision }).ok).toBe(true);
+		expect(applyOps(d, [{ kind: 'section.delete', target: { section: one } }]).ok).toBe(true);
+	});
+	it('the failing arm: the same targets land as slide ops', () => {
+		expect(applyOps(d, [{ kind: 'slide.move', target: { slide: a1 }, after: null }]).ok).toBe(true);
+		expect(applyOps(d, [{ kind: 'slide.delete', target: { slide: intro } }]).ok).toBe(true);
+	});
+	it('resolved against the base: the run is the units the base had, wherever an earlier op put them', () => {
+		const del = applied(applyOps(d, [{ kind: 'slide.move', target: { slide: a2 }, after: { slide: c1 } }, { kind: 'section.delete', target: { section: one } }]));
+		expect(ids(del.doc)).toEqual([intro, two, b1, three, c1]);
+		expect(del.receipts[1].units).toBe(3);
+		const mv = applied(applyOps(d, [{ kind: 'slide.move', target: { slide: a2 }, after: { slide: c1 } }, { kind: 'section.move', target: { section: one }, after: { section: three } }]));
+		expect(ids(mv.doc)).toEqual([intro, two, b1, three, c1, one, a1, a2]);
+		const ins = applied(applyOps(d, [{ kind: 'slide.insert', after: { slide: a1 }, body: 'new' }, { kind: 'section.move', target: { section: one }, after: { section: three } }]));
+		expect(texts(ins.doc)).toEqual(['Intro', 'new', 'MODULE: Two', 'b1', 'MODULE: Three', 'c1', 'MODULE: One', 'a1', 'a2']);
+	});
+	it('a section an earlier op deleted is NOT_FOUND, and so is a section to land after', () => {
+		expect(applyOps(d, [{ kind: 'section.delete', target: { section: two } }, { kind: 'section.copy', target: { section: two } }])).toMatchObject({ ok: false, code: 'NOT_FOUND' });
+		expect(applyOps(d, [{ kind: 'section.delete', target: { section: two } }, { kind: 'section.move', target: { section: one }, after: { section: two } }])).toMatchObject({ ok: false, code: 'NOT_FOUND' });
+	});
+	it('a refused section op leaves the Doc unchanged', () => {
+		const text = d.text;
+		const r = applyOps(d, [{ kind: 'section.delete', target: { section: one } }, { kind: 'section.move', target: { section: two }, after: { section: two } }]);
+		expect(r).toMatchObject({ ok: false, code: 'INVALID' });
+		if (!r.ok) expect(r.receipts.map((x) => x.blocked_by ?? x.code)).toEqual([1, 'INVALID']);
+		expect(d.text).toBe(text);
+	});
+});
+
+describe('apply: pane ops (§2.3), through the host', () => {
+	const d = openModules(lessons('Head\nEX left\nmore', 'Head2\nEX one', 'Plain'));
+	const [two, one, plain] = ids(d);
+	const both = openModules(lessons('Head\nEX left\nmore\nEX right', 'Plain'));
+	it('swap writes the two panes in the other order and keeps the id; swapping again gives the text back', () => {
+		const r = applied(applyOps(both, [{ kind: 'pane.swap', target: { slide: both.units[0].id } }]));
+		expect(texts(r.doc)[0]).toBe('Head\nEX right\nEX left\nmore');
+		expect(r.doc.units[0].id).toBe(both.units[0].id);
+		expect(r.receipts[0]).toMatchObject({ kind: 'pane.swap', outcome: 'applied', target: { number: 1 }, after: { number: 1 } });
+		expect(applied(applyOps(r.doc, [{ kind: 'pane.swap', target: { slide: both.units[0].id } }])).doc.text).toBe(both.text);
+	});
+	it('replace writes one pane and leaves the other', () => {
+		const r = applied(applyOps(both, [{ kind: 'pane.replace', target: { slide: both.units[0].id }, pane: 1, body: 'EX new\nline' }]));
+		expect(texts(r.doc)[0]).toBe('Head\nEX left\nmore\nEX new\nline');
+	});
+	it('refused: a unit with one pane or none, a pane past the second, a body the host cannot write, a no-op, a host that cannot edit panes', () => {
+		expect(applyOps(d, [{ kind: 'pane.swap', target: { slide: two } }])).toMatchObject({ ok: false, code: 'INVALID' });
+		expect(applyOps(d, [{ kind: 'pane.swap', target: { slide: one } }])).toMatchObject({ ok: false, code: 'INVALID', reason: expect.stringContaining('1 pane;') });
+		expect(applyOps(d, [{ kind: 'pane.swap', target: { slide: plain } }])).toMatchObject({ ok: false, reason: 'That slide has no panes.' });
+		const u = both.units[0].id;
+		expect(applyOps(both, [{ kind: 'pane.replace', target: { slide: u }, pane: 2, body: 'EX x' }])).toMatchObject({ ok: false, code: 'NOT_FOUND' });
+		expect(applyOps(both, [{ kind: 'pane.replace', target: { slide: u }, pane: 0, body: 'not an exercise' }])).toMatchObject({ ok: false, code: 'INVALID' });
+		expect(applyOps(both, [{ kind: 'pane.replace', target: { slide: u }, pane: 0, body: 'EX left\nmore' }])).toMatchObject({ ok: false, code: 'INVALID' });
+		expect(applyOps(both, [{ kind: 'pane.replace', target: { slide: u }, pane: 0, body: 'EX a\nEX b' }])).toMatchObject({ ok: false, code: 'INVALID' });
+		const plainHost = openModules(lessons('Head\nEX left\nEX right'), courseWriter);
+		expect(applyOps(plainHost, [{ kind: 'pane.swap', target: { slide: plainHost.units[0].id } }])).toMatchObject({ ok: false, reason: 'This host cannot edit panes.' });
+	});
+	it('a pane body that cuts into a second unit is refused by the result check', () => {
+		expect(applyOps(both, [{ kind: 'pane.replace', target: { slide: both.units[0].id }, pane: 1, body: 'EX y\n====\nSmuggled' }])).toMatchObject({ ok: false, code: 'INVALID' });
+	});
+});
+
+describe('apply: section and pane properties', () => {
+	const word = fc.stringMatching(/^[a-z]{1,6}$/);
+	// A course: up to two lead lessons, then one to four modules of one to three lessons each.
+	const courseArb = fc.record({
+		lead: fc.array(word, { maxLength: 2 }),
+		modules: fc.array(fc.array(word, { minLength: 0, maxLength: 2 }), { minLength: 1, maxLength: 4 }),
+	});
+	const build = (c: { lead: string[]; modules: string[][] }) => lessons(...c.lead, ...c.modules.flatMap((m, k) => [`MODULE: m${k}`, ...m]));
+	// The course's Doc, its sections (lead units aside), and the section at `i0` (wrapped).
+	const course = (c: { lead: string[]; modules: string[][] }, i0: number) => {
+		const d = openModules(build(c));
+		const groups = d.groups.filter((g) => g.opener !== null);
+		const g = groups[i0 % groups.length];
+		return { d, groups, g, opener: g.opener as string };
+	};
+	it('a section op then its inverse gives the course back: every lesson text, and every id the op did not mint', () => {
+		fc.assert(
+			fc.property(courseArb, fc.nat(), fc.nat(), fc.constantFrom('move', 'copy', 'delete'), (c, i0, j0, kind) => {
+				const { d, groups, g, opener } = course(c, i0);
+				const prev = groups[groups.indexOf(g) - 1];
+				let fwd: Op;
+				if (kind === 'move') {
+					const to = j0 % (groups.length + 1);
+					fwd = { kind: 'section.move', target: { section: opener }, after: to === groups.length ? null : { section: groups[to].opener as string } };
+				} else if (kind === 'copy') fwd = { kind: 'section.copy', target: { section: opener } };
+				else fwd = { kind: 'section.delete', target: { section: opener } };
+				const r = applyOps(d, [fwd]);
+				// Refused exactly when the op is a no-op or impossible, never otherwise: a move after itself or to where it is,
+				// a delete of every unit.
+				const afterId = fwd.kind === 'section.move' ? (fwd.after?.section ?? null) : undefined;
+				const expectRefused = kind === 'move' ? afterId === opener || afterId === (prev?.opener ?? null) : kind === 'delete' ? g.first === 0 && g.last === d.units.length - 1 : false;
+				expect(!r.ok, `${kind} ${afterId}`).toBe(expectRefused);
+				if (!r.ok) return r.code === 'INVALID';
+				let back: Op[];
+				if (kind === 'move') back = [{ kind: 'section.move', target: { section: opener }, after: prev ? { section: prev.opener as string } : null }];
+				else if (kind === 'copy') back = [{ kind: 'section.delete', target: { section: r.receipts[0].made?.slide as string } }];
+				else {
+					const before = g.first ? { slide: d.units[g.first - 1].id } : null;
+					back = [];
+					for (let i = g.last; i >= g.first; i--) back.push({ kind: 'slide.insert', after: before, body: d.unitText(i) });
+				}
+				const z = applied(applyOps(r.doc, back));
+				expect(texts(z.doc)).toEqual(texts(d));
+				const gone = new Set(kind === 'delete' ? d.units.slice(g.first, g.last + 1).map((u) => u.id) : []);
+				expect(ids(z.doc).filter((x) => !gone.has(x) && ids(d).includes(x))).toEqual(ids(d).filter((x) => !gone.has(x)));
+				return true;
+			}),
+			{ numRuns: 300 },
+		);
+	});
+	it('a section op and a slide op in one changeset land as the same two ops in two calls', () => {
+		fc.assert(
+			fc.property(courseArb, fc.nat(), fc.nat(), fc.constantFrom('move', 'copy', 'delete'), (c, i0, j0, kind) => {
+				const { d, opener } = course(c, i0);
+				const sec: Op = kind === 'move' ? { kind: 'section.move', target: { section: opener }, after: null } : kind === 'copy' ? { kind: 'section.copy', target: { section: opener } } : { kind: 'section.delete', target: { section: opener } };
+				const first = applyOps(d, [sec]);
+				fc.pre(first.ok);
+				if (!first.ok) return true;
+				// A unit the section op left standing, edited after it.
+				const live = d.units.filter((u) => first.doc.indexOf(u.id) >= 0);
+				const unit = live[j0 % live.length].id;
+				const edit: Op = { kind: 'slide.replace', target: { slide: unit }, body: 'edited!' };
+				const both = applied(applyOps(d, [sec, edit]));
+				const two = applied(applyOps(first.doc, [edit]));
+				expect(texts(both.doc)).toEqual(texts(two.doc));
+				expect(ids(both.doc).filter((x) => ids(d).includes(x))).toEqual(ids(two.doc).filter((x) => ids(d).includes(x)));
+				return true;
+			}),
+			{ numRuns: 200 },
+		);
+	});
+	it('a pane swap is its own inverse, and a pane replace undoes with the pane it replaced', () => {
+		fc.assert(
+			fc.property(word, word, word, word, fc.constantFrom(0, 1), (h, x, y, z, k) => {
+				fc.pre(x !== y && z !== [x, y][k]);
+				const d = openModules(lessons(`${h}\nEX ${x}\nEX ${y}`, 'Plain'));
+				const u = d.units[0].id;
+				const s = applied(applyOps(d, [{ kind: 'pane.swap', target: { slide: u } }]));
+				expect(applied(applyOps(s.doc, [{ kind: 'pane.swap', target: { slide: u } }])).doc.text).toBe(d.text);
+				const r = applied(applyOps(d, [{ kind: 'pane.replace', target: { slide: u }, pane: k, body: `EX ${z}` }]));
+				expect(applied(applyOps(r.doc, [{ kind: 'pane.replace', target: { slide: u }, pane: k, body: `EX ${[x, y][k]}` }])).doc.text).toBe(d.text);
+				return true;
+			}),
+			{ numRuns: 200 },
+		);
+	});
+	it('a refused section changeset leaves the Doc unchanged and lands nothing', () => {
+		fc.assert(
+			fc.property(courseArb, fc.nat(), (c, i0) => {
+				const d = openModules(build(c));
+				const text = d.text;
+				const openers = d.units.filter((u) => u.opens).map((u) => u.id);
+				const o = openers[i0 % openers.length];
+				const r = applyOps(d, [{ kind: 'section.copy', target: { section: o } }, { kind: 'section.move', target: { section: o }, after: { section: o } }]);
+				return !r.ok && r.code === 'INVALID' && d.text === text && r.receipts[0].blocked_by === 1;
+			}),
+		);
+	});
+});
+
 describe('lensRegistryUnchanged: the gate reads the registry as the reader does', () => {
 	const fm = (entry: string) => `title: T\nlenses:\n  brief: ${entry}\n`;
 	const reg = (entry: string) => parseLensRegistry(fm(entry));

@@ -17,13 +17,12 @@
 // the render palette/mode only need to be VALID, not "correct" — we resolve them the
 // same way the presenter stage doc does, for consistency.
 
+import { pages } from '@laticent/lente';
 import { currentPaletteMode, type SingleSlideOptions } from '@/playground/single-slide-render';
 import { withoutAutoGlossary } from '../../../../lib/core/glossary-auto.mjs';
-import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence-core.mjs';
-import { splitSlides } from '../../lib/deck-lint';
-import { stripFrontMatter } from '../../lib/front-matter';
+import { openDeck, pageRuns } from '../../../../lib/core/lente-host.mjs';
 import { buildDeckRender, type ExtraTheme, loadDeckRenderFonts } from './deck-render';
-import { paneSplitCounts } from './pane-pages';
+import { paneRule } from './pane-pages';
 import type { SceneRef } from './present-guide';
 
 // The modules the projection loads on demand, named once so the idle warm-up fetches the same set
@@ -93,29 +92,30 @@ export async function projectDeckScript(
 	const { splitSections } = (await loadDeckPreview()) as unknown as {
 		splitSections: (h: string) => string[];
 	};
-	const { slides, counts } = shownPaneCounts(source);
+	const { runs, repeats } = shownRuns(source);
 	// `glossary: auto` renders one or more sections the source does not contain, at the end. Drop it HERE, at
 	// the one producer Present and the narration bake both read, so every narrator gets a list indexed
 	// by authored slide and none of them stands its projection down for a slide nobody narrates. The
 	// CLI trims the same section through the same kernel (lattice.js resolveReadAlong).
-	const authored = counts ? counts.reduce((a, b) => a + b, 0) : slides.length;
-	const sections = withoutAutoGlossary(splitSections(html), authored, source);
+	const sections = withoutAutoGlossary(splitSections(html), runs.reduce((a, b) => a + b, 0), source);
 	const scripts = await projectSectionsToScript(sections);
 	// A split panes slide repeats its masthead on every page; the fold says it once, and needs each
-	// page's masthead AS NARRATED to know exactly which words those are.
-	const mastheads = counts?.some((c) => c > 1) ? await projectMastheads(sections) : undefined;
-	return foldPaneSplits(scripts, source, mastheads);
+	// later pane's masthead AS NARRATED to know exactly which words those are. A heading part's title is its own.
+	const mastheads = repeats.some(Boolean) ? (await projectMastheads(sections)).map((m, i) => (repeats[i] ? m : '')) : undefined;
+	return foldPages(scripts, runs, mastheads);
 }
 
-/** The SHOWN slides and how many sections each renders as. `buildDeckRender` has already dropped the hidden slides
+/** How many sections each SHOWN written slide renders as, in order: Lente's `pages` view grouped by slide
+ *  (lib/core/lente-host.mjs `pageRuns`), heading parts and split panes each one, a slide that renders nothing (a leading
+ *  link definition) 0. `buildDeckRender` has already dropped the hidden slides
  *  (engineering/decisions/2026-11-06-hidden-slides.md), and Present and the narration bake index this projection by
- *  shown slide, so a hidden slide is counted by none of them (the second checker's finding: counting it stood the
- *  glossary trim and the pane fold down). */
-function shownPaneCounts(source: string): { slides: string[]; counts: number[] | undefined } {
-	const all = splitSlides(stripFrontMatter(source));
-	const allCounts = paneSplitCounts(all, source);
-	const keep = all.map((md) => !slideSourceHidden(md));
-	return { slides: all.filter((_, i) => keep[i]), counts: allCounts?.filter((_, i) => keep[i]) };
+ *  shown slide, so a hidden slide is in neither list. `repeats[i]`: section i is a later pane of a split panes slide
+ *  (piece > 0), which carries its slide's masthead again. */
+function shownRuns(source: string): { runs: number[]; repeats: boolean[] } {
+	const doc = openDeck(source);
+	const pieces = paneRule(source);
+	const runs = pageRuns(doc, { pieces, shown: true }).filter((_, i) => !doc.hidden(i));
+	return { runs, repeats: pages(doc, { pieces }).map((p) => p.piece > 0) };
 }
 
 /** Each section's MASTHEAD (its `.cell-masthead`: eyebrow, title, subtitle) narrated alone, through
@@ -135,54 +135,60 @@ async function projectMastheads(sectionHtmls: string[]): Promise<string[]> {
 }
 
 /**
- * Fold the scripts of a split panes slide back onto the ONE source slide it came from.
+ * Fold the scripts of the sections one shown slide renders as back onto that ONE slide.
  *
- * The projection is per rendered SECTION, and every caller indexes it by source slide — Present
- * and the narration bake refuse it outright when the two counts differ, and fall back to the
- * markdown flatten. A panes slide the engine splits (pane-pages.ts) is two sections for one
- * slide, so without this a single split slide cost the whole deck its projected narration.
- * Folded, the split slide narrates its two pages in order, as one slide, and every later slide
- * keeps its own projection. The emphasis spans of the second page shift by the text before them.
- * `mastheads` (each section's masthead as narrated, index-aligned with `scripts`) says which words a
- * later page repeats; without it nothing is cut.
+ * The projection is per rendered SECTION, and every caller indexes it by shown slide: Present and the narration bake
+ * refuse it outright when the two counts differ, and fall back to the markdown flatten. A split panes slide is several
+ * sections, and so is a heading-split slide, so without this one such slide cost the whole deck its projected narration.
+ * Folded, each slide narrates its pages in order, as one slide, and every later slide keeps its own projection; a slide
+ * that renders nothing gets an empty script, so the next one keeps its place. The emphasis spans of a later page shift
+ * by the text before them.
  *
- * Folds ONLY when the map accounts for the section count exactly; any other expansion
- * (`split: headings`) leaves the scripts as they were, for the callers' own guard.
+ * `runs` is how many sections each shown slide renders as (`shownRuns`); `mastheads` (index-aligned with `scripts`)
+ * holds the words a section REPEATS from its slide, as narrated: a later pane of a split panes slide carries the
+ * slide's masthead again, and it is said once; every other section has '' (a heading part's title is its own).
+ * Without `mastheads` nothing is cut.
+ *
+ * Folds ONLY when `runs` accounts for the section count exactly; anything else (a structural auto-split, which only the
+ * render knows) leaves the scripts as they were, for the callers' own guard.
  */
-export function foldPaneSplits(scripts: SlideScript[], source: string, mastheads?: readonly string[]): SlideScript[] {
-	const { counts } = shownPaneCounts(source);
-	if (!counts || counts.reduce((a, b) => a + b, 0) !== scripts.length) return scripts;
+export function foldPages(scripts: SlideScript[], runs: readonly number[], mastheads?: readonly string[]): SlideScript[] {
+	if (runs.reduce((a, b) => a + b, 0) !== scripts.length) return scripts;
 	const out: SlideScript[] = [];
 	let at = 0;
-	for (const n of counts) {
-		const run = scripts.slice(at, at + n);
+	for (const n of runs) {
+		out.push(foldRun(scripts.slice(at, at + n), mastheads?.slice(at, at + n)));
 		at += n;
-		// A slide that did not split keeps its script whole, bindings included. A folded one drops
-		// them: its refs count units per PAGE, and the pages are one slide now.
-		if (n === 1 && run[0]) {
-			out.push(run[0]);
-			continue;
-		}
-		let text = '';
-		const emphasis: { start: number; end: number; weight: number }[] = [];
-		for (let k = 0; k < run.length; k++) {
-			const part = run[k];
-			// The slide's masthead (its title, eyebrow, subtitle) rides EVERY page of the split, so a
-			// later page opens with it again: say it once. Only that page's OWN masthead text is cut,
-			// and only when the page really opens with it, so a word two panes happen to share is
-			// never dropped. No masthead text, no cut.
-			const lead = k > 0 && text ? (mastheads?.[at - n + k] ?? '').trim() : '';
-			let cut = lead && part.text.startsWith(lead) ? lead.length : 0;
-			while (cut && cut < part.text.length && /\s/.test(part.text[cut])) cut++;
-			const rest = part.text.slice(cut);
-			if (!rest.trim()) continue;
-			const shift = (text ? text.length + 1 : 0) - cut;
-			text = text ? `${text} ${rest}` : rest;
-			for (const e of part.emphasis) if (e.start >= cut) emphasis.push({ ...e, start: e.start + shift, end: e.end + shift });
-		}
-		out.push({ text, emphasis });
 	}
 	return out;
+}
+
+/** One slide's pages as one script. A slide that did not split keeps its script whole, bindings included; a folded one
+ *  drops them (its refs count units per PAGE, and the pages are one slide now); a slide with no page has an empty one. */
+function foldRun(run: SlideScript[], mastheads: readonly string[] | undefined): SlideScript {
+	if (run.length === 1) return run[0];
+	let text = '';
+	const emphasis: { start: number; end: number; weight: number }[] = [];
+	run.forEach((part, k) => {
+		// Only the page's OWN repeated masthead (its eyebrow, title, subtitle) is cut, and only when the page
+		// really opens with it, so a word two panes happen to share is never dropped. No masthead, no cut.
+		const cut = repeatedLead(part.text, k > 0 && text ? (mastheads?.[k] ?? '').trim() : '');
+		const rest = part.text.slice(cut);
+		if (!rest.trim()) return;
+		const shift = (text ? text.length + 1 : 0) - cut;
+		text = text ? `${text} ${rest}` : rest;
+		for (const e of part.emphasis) if (e.start >= cut) emphasis.push({ ...e, start: e.start + shift, end: e.end + shift });
+	});
+	return { text, emphasis };
+}
+
+/** How many characters of `text` its repeated masthead `lead` takes, with the space after it; 0 when it does not open
+ *  with it. */
+function repeatedLead(text: string, lead: string): number {
+	if (!lead || !text.startsWith(lead)) return 0;
+	let cut = lead.length;
+	while (cut < text.length && /\s/.test(text[cut])) cut++;
+	return cut;
 }
 
 /**

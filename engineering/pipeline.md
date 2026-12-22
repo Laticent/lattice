@@ -578,7 +578,10 @@ files only (never http), confined by real path to the deck's folder and the Latt
 regular files under 64 MB, and returns only image or font bytes. Set `LATTICE_PDF_REPORT=report.json` to see what was drawn and what
 was left in the photo, and why. `--chrome-pdf` prints with Chrome instead; the CLI also falls
 back to Chrome, and says so (on stderr, even with `--quiet`), when the bundle is missing or the
-writer fails. The reasons and the
+writer fails. All three live in `lib/export/cli-pdf.js` (`createCliPdf`): the writer call, the
+`--chrome-pdf` choice and the fallback. `lattice.js` still owns the browser and hands
+`closeBrowser` in; `printVectorPdf` closes it once it has the bytes and on every failure, before
+the notes, author and embed passes. The reasons and the
 measurements are in `engineering/decisions/2026-09-27-studio-export-one-engine.md`.
 
 **The capture page reads the deck's relative addresses from the deck folder.** The CLI writes the page
@@ -1063,8 +1066,9 @@ the Q3 fixture all 16 narrated slides now say the same words on both paths (8 of
 before, when the Studio stood its projection down for the extra section). What the two still
 cannot share: any OTHER surplus of rendered sections (an autosplit slide) stands
 the Studio's projection down to the markdown flatten, while the CLI narrates each rendered page.
-A split `panes` slide is folded back onto its source slide by the Studio (`foldPaneSplits`) and
-narrated page by page by the CLI. `--player-mode light|dark|system` on the player export (and
+A slide that renders several sections, a split `panes` slide or a slide split on headings, is
+folded back onto its shown slide by the Studio (`foldPages`, counted by Lente's `pageRuns` in
+`lib/core/lente-host.mjs`) and narrated page by page by the CLI. `--player-mode light|dark|system` on the player export (and
 `--mode` on `lattice video`) sets the mode the file opens in.
 
 The video is the export's own player, captured (the owner's rule in

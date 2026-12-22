@@ -1,5 +1,10 @@
 /**
- * lib/core/section-source-split.js
+ * test/helpers/engine-section-sources.js: a TEST ORACLE, not product code.
+ *
+ * It lived in lib/core as section-source-split.js until 2026-12-21. Nothing in the product calls it any more (the
+ * captions writer takes its count from the render; the dev tools read Lente's views, tools/lib/lente-views.mjs), so it
+ * moved here, where tests keep it as the engine's own reading of a deck's sections, written without Lente, to check
+ * Lente's views against (engineering/decisions/2026-12-21-lente-code-complete-plan.md §2, PR 2).
  *
  * Recover each RENDERED slide section's source Markdown, aligned 1:1 (by index)
  * with the `<section>` elements the engine produces — the split a caption/narration
@@ -39,13 +44,13 @@
  * because the deck model is held to that parser token for token.
  */
 
-const { FRONT_MATTER, normalizeSource } = require('./boundary-parser');
-const { bakeSplits } = require('./bake-splits');
+const { FRONT_MATTER, normalizeSource } = require('../../lib/core/boundary-parser');
+const { bakeSplits } = require('../../lib/core/bake-splits');
 // The deck model (Segno deck pipeline P2): the block pass that matches markdown-it's token for token, read
 // once. Its `boundaries` are the top-level `hr` lines `isSlideRule` picked out of a full `md.parse`; a full
 // parse and a block parse never name different boundaries (slide-boundaries.test.js), and inline rules
 // cannot add an `hr`.
-const { bodyModel } = require('./deck-model.mjs');
+const { bodyModel } = require('../../lib/core/deck-model.mjs');
 
 /**
  * Per-rendered-section source Markdown, index-aligned with the engine's `<section>`
