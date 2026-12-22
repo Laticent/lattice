@@ -11,6 +11,7 @@
 | `scope.ts` | Which vault paths sync, and the order they move in |
 | `store.ts` | The engine's own state (Drive ids, the changes token, paths still to push): IndexedDB `lattice-sync`, one record per account |
 | `engine.test.ts` | Two memory vaults as two devices over the fake Drive, on a controlled clock |
+| `engine.merge.test.ts` | Chats and settings (mergeable files) on two and three devices over the fake Drive |
 
 The Studio side is `components/studio/drive-sync.ts` (one tab syncs, under the `lattice-drive-sync` Web Lock) and
 the account chip (`AccountChip.tsx`), which shows the status and offers Sync now. Every Drive call goes through the
@@ -116,8 +117,53 @@ removes nothing (its updates sit pending) is passed over until its count changes
 ## What syncs
 
 `Decks/*.md`, `Library/**` except `Library/Audio/` (only the narration cache lives there in v1), each deck's
-`base-*.yjs` and `updates/*.yjsu`, and each Library photo or video's record, `.lattice/media/<id>.json`. Never:
+`base-*.yjs` and `updates/*.yjsu`, each Library photo or video's record, `.lattice/media/<id>.json`, each deck's chat,
+`.lattice/chats/<id>.yjs`, and the settings that roam, `.lattice/settings.json` (§Chats and settings). Never:
 `.lattice/backups/`, `pending/`, `head.json`.
+
+## Chats and settings
+
+Storage slice 8 (§6.1, §6.3, §10 row 8). A deck's chat and the settings that roam are **mergeable files**
+(`scope.ts` `mergeable`): every device writes the one path, so the engine never lets the last upload win
+(`engine.ts` `MergeHooks`).
+
+- **On pull**, a Drive copy this device has not merged goes to its hook's `merge`. The hook merges it into the device's
+  own data and says whether the result holds anything Drive's copy lacks. Only then does the merged file go back up.
+  A copy the device holds all of is written to the vault byte for byte, so two devices that agree stop sending.
+- **On push**, the engine reads Drive's head first (5 units), as it does for deck.md, and pulls before it overwrites a
+  copy it has not seen.
+- **The race Drive cannot stop** (no compare-and-swap): a device's upload can still overwrite another's between that
+  device's head check and its upload. Nothing is lost. The device that was overwritten still holds its own state, so its
+  next cycle sees a copy it did not write, merges it and sends what Drive lacks. If that device never comes back (wiped
+  or retired), the next device to pull walks Drive's revisions back to the one it last merged (at most `MERGE_WALK`, 10)
+  and merges each on the way (plan §6.3), so the overwritten upload still arrives.
+- **A refused copy** (malformed, too big, the wrong shape) changes nothing here, and this device's own copy goes up in
+  its place.
+- **A failed write here** (storage full, a blocked database) is not a refusal. The cycle fails, the changes token stays
+  where it was, and the next cycle merges the same copy. Drive is never overwritten in its place.
+
+**Chats** (`components/studio/chat-sync.ts`, the chat store of `engineering/decisions/2026-11-12-chat-threads-crdt.md`
+§11). `.lattice/chats/<deck-id>.yjs` holds the deck's chat document, as its V2 state. The tab that syncs mirrors each
+stored chat to the vault: every stored chat on the first cycle, then only those some tab announced a change to on the
+chat channel. A copy from Drive merges into the stored chat in one IndexedDB transaction (`chat-engine.ts`
+`mergeSyncedChat`), so a save in another tab at the same moment loses nothing. It shows at once in this tab's open chat
+and in every other tab's. It is refused past 16 MB, when it does not decode, or when it is not a chat (`chat-doc.ts`
+`chatDocOk`: every message a map with a known speaker and words). Removals hold across devices as they do across tabs:
+a deleted turn's id stays in the document. A deck deleted on one device drops its chat on every device that takes the
+tombstone (`MergeHooks.dropDeck`), and Drive's copy goes to the trash. A chat dropped here is revived from Drive only when
+the deck is back in this browser's list.
+
+**Settings** (`components/studio/settings-sync.ts`). `.lattice/settings.json` is `{ v: 1, keys: { <key>: { value, at,
+by } } }`. Last writer wins per key, ties to the larger device id. Only `ROAMING_SETTINGS` roam, an allowlist; the posture
+dial, the editor mode and crash reports stay on each device, and no API key or secret is a Studio setting. A change here
+is stamped `max(now, newest stamp seen for that key + 1)`, so a change made after another device's always wins over it
+whatever the clocks say. A reset to the default is stamped like any change. A default this browser never stored is not
+stamped, so a new device never overwrites another's choices with its defaults. The keys are sorted, so equal settings
+are equal bytes. An applied setting goes through `saveSettings`; the Studio's other open tabs hear it through the
+`storage` event (`StudioShell.tsx`).
+
+**Cost**, on the fake Drive (`engine.merge.test.ts`): nothing while no chat or setting changes, since an unchanged chat is
+never rewritten; one head read and one update (55 units) per changed chat or settings file.
 
 ## Photos and videos on other devices
 
@@ -277,7 +323,12 @@ Library, the open deck deleted) with no reload, and measures leaving a tab on th
 record written once, listed on a device that pulls it and not sent back; untrusted fields refused), the engine's Library
 records and `keeps`; `media-vault.test.ts` (one file, many names). The review: `outside-review.test.ts` (rows; Apply by
 position with repeated slides, deleted slides put back in place, the slide cap; pinned versions), the engine's claim
-test. `storage-copy.test.ts`: the words with Drive off, connected and syncing, and connected with sync stopped.
+test. `storage-copy.test.ts`: the words with Drive off, connected and syncing, and connected with sync stopped. Chats and settings (slice 8): `engine.merge.test.ts` (turns both ways online and offline; an upload overwritten
+between another device's head check and its upload, recovered; a removal held against a stale copy; a seeded property
+test of three devices editing at random, seeds 3, 19, 47; refused copies; a deck delete carrying its chat; the cost;
+settings per key, clock skew, resets, new-device defaults, the allowlist), `chat-sync.test.ts` (the store's merge in one
+transaction, shown in two tabs, a concurrent save, a dropped chat, refused shapes, the localStorage store) and
+`e2e/drive-sync-chats.spec.ts` (two open Studios: a chat turn each way and a setting, with no reload, on three engines).
 
 ## Known gaps (v1)
 
@@ -306,4 +357,8 @@ test. `storage-copy.test.ts`: the words with Drive off, connected and syncing, a
   long to show there; focusing the tab polls at once.
 - **"Saved to Drive at" waits while another tab of this browser holds an unsent edit**: it never claims too much, but it
   can trail while someone types in a tab that does not sync.
+- **A setting another device changed shows at once only where the Studio listens for it** (the callout grid, reader
+  views, handle style, the slide picker's view). Others, such as the validation switch, take effect at the next open.
+- **A chat dropped here** (its deck deleted) stays dropped when another device sends it, unless the deck is back here.
+  A deck brought back by an edit on another device after the delete comes back without its chat on this device.
 - **A real Drive is UNVERIFIED** (HARD RULE #23): every proof here runs on the fake Drive.
