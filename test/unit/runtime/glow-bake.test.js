@@ -453,6 +453,17 @@ test('glow-apply: a page that becomes visible warms what it skipped while hidden
   assert.equal(page.win.__latticeGlowLocal.decoded.has('blob:next'), true, 'shown: the next slide\'s picture is warmed');
 });
 
+test('bakeLayer: a worker job with a bad size, color or dither name draws nothing it should not', async () => {
+  const good = { specText: NIMBUS, layer: 'glow', width: 16, height: 9, ink: [1, 2, 3] };
+  for (const bad of [{ width: 0 }, { width: 1e6 }, { height: 2.5 }, { ink: [1, 2] }, { ink: 'red' }, { ink: [1, 2, Number.NaN] }]) {
+    await assert.rejects(m.bakeLayer({ ...good, ...bad }), /bad job/, JSON.stringify(bad));
+  }
+  // An unknown dither name, even one that names an object method, falls back to the 2×2 pattern.
+  const odd = await m.bakeLayer({ ...good, dither: 'constructor' });
+  const ordered = await m.bakeLayer({ ...good, dither: 'ordered' });
+  assert.deepEqual(Buffer.from(odd), Buffer.from(ordered));
+});
+
 test('chooseGrain: fine grain unless the machine saves data, has 2 GB or less, or would take past the budget', () => {
   assert.equal(m.chooseGrain({}), 'grain');
   assert.equal(m.chooseGrain({ projectedMs: m.GRAIN_BUDGET_MS }), 'grain');
