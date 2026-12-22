@@ -6,6 +6,23 @@ A PR may add up to 2KB of eager JS per route over `main` while the route stays a
 
 <!-- resets: newest first, below this line -->
 
+### 2026-12-22 — raise the engineJsGz ceilings by 1,024 B (studio, playground, home, components 712,966 → 713,990; getting-started 360,341 → 361,365) and the studio lintCoreGz ceiling by 1,024 B (203,436 → 204,460), by hand, for PR 4403, at the owner's direction
+
+Owner OK 2026-12-22, relayed by the command center (event 1544adf9-ff43-4db6-b1ea-918f67bc4858): "Raise each by 1 KB (Recommended)", to the option "One commit in #4403. Leaves ~0.6 KB of room so the next main merge doesn't trip it again." Chosen over +0.5 KB and over lazy-loading or dropping part of the finish words and the Marp reader.
+
+Why: after main merged into PR 4403 (97073fb3), CI measured the engine at 696.6 KB against the 696.3 KB ceiling, the getting-started engine at 352.3 KB against 351.9 KB, and the lint core at 199.0 KB against 198.7 KB. Given back first: the Studio-only `theme:` → `palette:` rewrite left the engine (500f3841, 1,760 raw bytes). The rest is the rename's feature code: `finish:` taking the strength and mask words, and the Marp bridge reading `theme:`.
+
+Written by hand, as the earlier raises were, so only the ceilings move; the soft targets stay.
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| studio | engineJsGz | 648151 | 648151 | +0 | 713990 |
+| studio | lintCoreGz | 177055 | 177055 | +0 | 204460 |
+| playground | engineJsGz | 648151 | 648151 | +0 | 713990 |
+| home | engineJsGz | 648151 | 648151 | +0 | 713990 |
+| components | engineJsGz | 648151 | 648151 | +0 | 713990 |
+| getting-started | engineJsGz | 310700 | 310700 | +0 | 361365 |
+
 ### 2026-12-22 — raise the studio eagerJsGz ceiling by 4,096 B (651,692 → 655,788) and lintCoreGz by 512 B (202,924 → 203,436), by hand, for PR 4403, at the owner's direction
 
 Owner OK 2026-12-22, relayed by the command center (event f060c86c-be27-4f87-a750-94b352396fa8): "Raise the cap in #4403 (Recommended)", to the option "Raise Studio startup cap +4 KB and lint cap +0.5 KB inside #4403, every byte named in its budget note." Chosen over lazy-loading the code and over a separate raise PR.
