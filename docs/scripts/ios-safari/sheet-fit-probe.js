@@ -124,8 +124,8 @@ async function latticeSheetFitProbe(step) {
 	const STEPS = {
 		async prepare() {
 			if (scrolls) {
-				// A little before the swipe: enough for Safari to scroll back if it took the drag, and few enough for its driver to
-				// send one (run.mjs `drag`).
+				// A little before the swipe: enough for Safari to scroll back if it took the drag, while the aim, which has the scroll
+				// added ('swipe-target'), still ends on the screen.
 				const top = state.first ? 30 : 600;
 				window.scrollTo(0, top);
 				await until('the scroll', () => Math.abs(scrollY - top) <= 1);
@@ -166,8 +166,9 @@ async function latticeSheetFitProbe(step) {
 		},
 		async 'swipe-target'() {
 			const r = rect(drawer());
-			result.point = { x: Math.round((r.left + r.right) / 2), y: Math.round(r.top + 20) };
-			state.point = result.point;
+			state.point = { x: Math.round((r.left + r.right) / 2), y: Math.round(r.top + 20) };
+			// Safari's driver counts a touch from the top of the document: at scroll 30, one aimed at 471 landed at 441.
+			result.point = { x: state.point.x, y: state.point.y + Math.round(scrollY) };
 			check('a point on the drawer to drag from', true, JSON.stringify(result.point));
 			// What the page saw of the drag, for a drag that does not close the drawer: where it landed, and what ended it.
 			const saw = (state.saw = []);

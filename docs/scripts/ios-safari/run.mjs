@@ -2118,9 +2118,7 @@ async function runSheetFitProbe(id) {
 			script: `${source}\nconst done = arguments[arguments.length - 1];\nlatticeSheetFitProbe(${JSON.stringify(stepName)}).then(done, (e) => done({ ok: false, error: String(e), steps: [] }));`,
 			args: [],
 		});
-	/** Drags one finger down by `dy`. It must end on screen: WebDriver refuses a move out of the viewport, and Safari's driver
-	 *  seems to count the page's scroll in that check (not in where the finger lands), so the swipe's page is scrolled only a
-	 *  little (sheet-fit-probe.js 'prepare'). */
+	/** Drags one finger down by `dy`. It must end on screen: WebDriver refuses a move out of the viewport. */
 	const drag = async (at, dy) => {
 		await wd('DELETE', `/session/${id}/actions`).catch(() => {});
 		const moves = Array.from({ length: 6 }, (_, i) => ({ type: 'pointerMove', duration: 40, x: at.x, y: at.y + Math.round((dy * (i + 1)) / 6) }));
