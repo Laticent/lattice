@@ -2,7 +2,7 @@
 // streamed (SSE) replies, and the frames for a tool call or a plain answer. New chat specs import these; older ones
 // still carry their own copies.
 
-import type { Page } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 
 export const MODELS = [{ id: 'test/model', name: 'Test Model', context_length: 100000, pricing: { prompt: '0.000003', completion: '0.000015' }, architecture: { input_modalities: ['text'] }, top_provider: { max_completion_tokens: 8000 } }];
 export const USAGE = { prompt_tokens: 10, completion_tokens: 10, total_tokens: 20, cost: 0.01 };
@@ -22,7 +22,7 @@ export const say = (t: string) => [
 ];
 
 /** Connect the Studio to the mocked model before the page loads: a throwaway key, the test model, no dedup. */
-export async function connectMockModel(page: Page) {
+export async function connectMockModel(page: Page | BrowserContext) {
 	await page.addInitScript(() => {
 		try {
 			localStorage.setItem('lattice-db-or-key', 'sk-e2e-mock-not-a-real-key');
@@ -38,7 +38,7 @@ export async function connectMockModel(page: Page) {
  * Answer the Studio's model calls: the catalog from MODELS, and each chat request with `reply(messages, n)`'s frames
  * (n counts from 1). Returns every request's messages, in order.
  */
-export async function routeMockModel(page: Page, reply: (messages: Msg[], n: number) => unknown[]): Promise<Msg[][]> {
+export async function routeMockModel(page: Page | BrowserContext, reply: (messages: Msg[], n: number) => unknown[]): Promise<Msg[][]> {
 	const requests: Msg[][] = [];
 	await page.route('https://openrouter.ai/**', async (route) => {
 		const url = route.request().url();

@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { fakeDrive } from '../src/lib/vault/fake-drive.test-helper';
-import { CADENCE, chip, closeLibrary, connect, deckText, ID, openLibrary, resume, secondDevice, seedDeck, stubGoogle, test, type } from './drive-fixture';
-import { deckSwitcher, expectNotice, gotoStudio, livePreview, reloadAsNewTab } from './studio-fixture';
+import { CADENCE, chip, closeLibrary, connect, deckText, livePair, mdText, openLibrary, resume, seedDeck, stubGoogle, test, type } from './drive-fixture';
+import { deckSwitcher, expectNotice, gotoStudio, livePreview, } from './studio-fixture';
 
 // S6C, THE SYNC RECOVERY POINT, ON THE REAL STUDIO (lib/drive-sync/README.md; the owner's words on #3581, comments
 // 7686051132 and 7686093471: "no one should refresh to see the change between studio instances"). Two persistent contexts
@@ -17,8 +17,6 @@ test.describe.configure({ timeout: 480_000 });
 
 /** A change on A shows on B: about 5 s to Drive and up to 10 s to B's next poll, with room for a loaded runner. */
 const LIVE = { timeout: 60_000 };
-const md = (drive: ReturnType<typeof fakeDrive>, id = ID) => drive.files().find((f) => f.path === `Lattice/Decks/${id}.md` && !f.trashed);
-const mdText = (drive: ReturnType<typeof fakeDrive>, id = ID) => new TextDecoder().decode(md(drive, id)?.bytes ?? new Uint8Array());
 
 /** Whether B's deck switcher lists a deck titled `title`: opens the list, reads it, closes it. */
 async function listed(page: Page, title: string): Promise<boolean> {
@@ -47,26 +45,9 @@ async function showLibrary(page: Page): Promise<void> {
 	await expect(page.getByTestId('library-import-input')).toBeAttached();
 }
 
-/** Two devices, the deck synced to both and open on B, B's sync resumed after the reload that opened it. */
-async function pair(devices: { a: import('@playwright/test').BrowserContext; b: import('@playwright/test').BrowserContext }) {
-	const drive = fakeDrive();
-	await stubGoogle(devices.a, drive, undefined, 'a');
-	await stubGoogle(devices.b, drive, undefined, 'b');
-	const a = await devices.a.newPage();
-	await seedDeck(a);
-	await connect(a);
-	await closeLibrary(a);
-	await expect.poll(() => mdText(drive), CADENCE).toContain('- first line');
-	const b = await secondDevice(devices);
-	await reloadAsNewTab(b, ID);
-	await expect.poll(() => deckText(b), { timeout: 30_000 }).toContain('- first line');
-	await resume(b);
-	return { drive, a, b };
-}
-
 test.describe('Two open Studios stay in step, with no reload (S6c) @crosswidth @webkit-phone @gecko', () => {
 	test('an edit, a new deck, a deleted deck and a photo made on one device show on the other with no reload', async ({ devices }) => {
-		const { drive, a, b } = await pair(devices);
+		const { drive, a, b } = await livePair(devices);
 		// From here B never loads a page again: every change below must reach its open Studio as it is. (A history entry an
 		// overlay pushes is not a load; `load` fires only for a whole document.)
 		let loads = 0;
@@ -131,7 +112,7 @@ test.describe('Two open Studios stay in step, with no reload (S6c) @crosswidth @
 	});
 
 	test('a hidden tab that syncs keeps polling while another tab of the browser is visible and used', async ({ devices }) => {
-		const { a, b } = await pair(devices);
+		const { a, b } = await livePair(devices);
 		// B's first tab syncs (it holds the lock). A second tab opens on the same deck; it never syncs itself.
 		const b2 = await devices.b.newPage();
 		await gotoStudio(b2);
