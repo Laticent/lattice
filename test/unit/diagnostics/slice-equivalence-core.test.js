@@ -440,6 +440,12 @@ test('sectionsOf returns each section in order, and [] for none', () => {
 
 
 
+test('classifyDivergence names a positional class in both shapes the engine stamps', () => {
+  // After a space (the slide carries its component's class), and the whole `class` of a slide that earns only these.
+  assert.equal(core.classifyDivergence('<section class="content"><p>x</p></section>', '<section class="content lattice-pos-n0p4"><p>x</p></section>'), 'positional class (rule on another slide)');
+  assert.equal(core.classifyDivergence('<section><p>x</p></section>', '<section class="lattice-pos-n0p4 lattice-pos-l0p1"><p>x</p></section>'), 'positional class (rule on another slide)');
+});
+
 test('classifyDivergence names a watermark-glyph difference', () => {
   assert.equal(core.classifyDivergence('<section><div class="tile-watermark">1</div></section>', '<section></section>'), 'watermark glyph');
 });
