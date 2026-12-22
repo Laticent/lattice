@@ -47,4 +47,13 @@ describe('savedDeck', () => {
 		expect(tenth).toMatch(/^Section 10: /);
 		expect(slides.filter((s) => s.includes(tenth))).toHaveLength(1);
 	});
+
+	it('scales to the 300 and 1,000-slide decks, whose slide 10 the probe still finds exactly once', () => {
+		for (const n of [300, 1000]) {
+			const slides = savedDeck(n).split('\n\n---\n\n');
+			expect(slides).toHaveLength(n);
+			const tenth = /## (.+)/.exec(slides[9])[1];
+			expect(slides.filter((s) => s.includes(`## ${tenth}\n`))).toHaveLength(1);
+		}
+	});
 });
