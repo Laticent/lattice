@@ -24,7 +24,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 
 const NAMES =
-  'split(?:Slides|Deck|TopLevel|SourceToSections|SlideChunks|Sections)|count(?:Slides|Pages)|slideCount(?:Of)?|renderedCount|parseSlides|deckSlides|sliceSlide|slideRanges|foldPaneSplits|paneSplitCounts|shownPaneCounts|deckPageCount';
+  'split(?:Slides|Deck|TopLevel|SourceToSections|SlideChunks|Sections)|count(?:Slides|Pages)|slideCount(?:Of)?|renderedCount|parseSlides|deckSlides|sliceSlide|slideRanges|foldPaneSplits|paneSplitCounts|shownPaneCounts|deckPageCount|slideTexts|writtenTexts|pageRuns';
 // A declaration: `function x(`, `const x =`, an object or class method `x(…) {`, or a property `x: function` / `x: (…) =>`.
 const DECL = new RegExp(
   `(?:\\bfunction\\s+|\\b(?:const|let|var)\\s+)(${NAMES})\\b\\s*[=(:<]|^[ \\t]*(?:async\\s+|static\\s+)*(${NAMES})\\s*\\([^)\\n]*\\)\\s*(?::[^{\\n]+)?\\{|\\b(${NAMES})\\s*:\\s*(?:async\\s+)?(?:function\\b|\\([^)\\n]*\\)\\s*=>)`,
@@ -34,28 +34,24 @@ const SKIP = /\.test\.|\.spec\.|\.generated\.|\.d\.ts$|(^|\/)(dist|vendor)\/|\.m
 
 /** `file#name` → what it is. A file may declare a name more than once; one row covers every declaration. */
 const CENSUS = {
-  // cuts: the plan's PRs 2 to 4 retire these
-  'lib/core/section-source-split.js#splitSourceToSections': { is: 'cuts', retire: 'PR 2' },
-  'docs/src/playground/galleries.mjs#slideCount': { is: 'cuts', retire: 'PR 2' },
-  'docs/src/lib/deck-lint.ts#splitSlides': { is: 'cuts', retire: 'PR 3' },
-  'docs/src/lib/deck-lint.ts#slideRanges': { is: 'cuts', retire: 'PR 3' },
-  'docs/src/components/studio/coach/coach-core.ts#splitSlides': { is: 'cuts', retire: 'PR 3' },
-  'docs/src/components/studio/ai/mastro-edits.js#slideRanges': { is: 'cuts', retire: 'PR 3' },
-  'docs/src/components/studio/ai/mastro-edits.js#sliceSlide': { is: 'cuts', retire: 'PR 3' },
-  'docs/src/components/studio/narration-projection.ts#shownPaneCounts': { is: 'cuts', retire: 'PR 4' },
-  'docs/src/components/studio/narration-projection.ts#foldPaneSplits': { is: 'cuts', retire: 'PR 4' },
-  'docs/src/components/studio/pane-pages.ts#paneSplitCounts': { is: 'cuts', retire: 'PR 4' },
-  'docs/src/lib/rendered-index.ts#slideCountOf': { is: 'cuts', retire: 'PR 4' },
+  // cuts: none left; the plan's PRs 2 to 4 retired them all
   // reads: Lente's views or the kernel's splitter
+  'lib/core/lente-host.mjs#pageRuns': { is: 'reads', via: 'rendered(doc' },
   'docs/src/components/studio/studio-store.ts#slideCount': { is: 'reads', via: 'deckPageCount(' },
   'docs/src/components/studio/coach/coach-core.ts#countSlides': { is: 'reads', via: 'deckPageCount(' },
   'docs/src/components/studio/deck-ops.ts#renderedCount': { is: 'reads', via: 'buildDeckIndex(' },
   'docs/src/components/studio/deck-ops.ts#slideCount': { is: 'reads', via: 'buildDeckIndex(' },
   'docs/src/components/studio/ShareSheet.tsx#slideCount': { is: 'reads', via: 'buildDeckIndex(' },
-  'docs/src/components/studio/ai/mastro-edits.js#slideCount': { is: 'reads', via: 'splitTopLevel(' },
-  'docs/src/components/studio/mastro-agent.ts#deckSlides': { is: 'reads', via: 'splitTopLevel(' },
+  'docs/src/lib/deck-lint.ts#splitSlides': { is: 'reads', via: 'writtenSlideSpans(' },
+  'docs/src/lib/deck-lint.ts#slideRanges': { is: 'reads', via: 'writtenSlideSpans(' },
+  'docs/src/components/studio/ai/mastro-edits.js#slideCount': { is: 'reads', via: 'writtenSlideSpans(' },
+  'docs/src/components/studio/ai/mastro-edits.js#sliceSlide': { is: 'reads', via: 'writtenSlideSpans(' },
+  'docs/src/components/studio/mastro-agent.ts#deckSlides': { is: 'reads', via: 'chatSlides(' },
+  'docs/src/components/studio/ai/mastro-edits.js#slideTexts': { is: 'reads', via: 'writtenSlideSpans(' },
+  'docs/src/components/studio/coach/coach-core.ts#writtenTexts': { is: 'reads', via: 'writtenSlideSpans(' },
   'docs/src/components/studio/present/rehearsal.js#parseSlides': { is: 'reads', via: 'pages(' },
   'docs/src/lib/deck-outline/deck-outline.ts#deckPageCount': { is: 'reads', via: 'pages(' },
+  'docs/src/playground/galleries.mjs#slideCount': { is: 'reads', via: 'pages(openDeck(' },
   'lib/authoring/review-core.js#splitSlides': { is: 'reads', via: 'splitTopLevel' },
   // kernel
   'lib/core/slide-boundaries.mjs#splitSlideChunks': { is: 'kernel' },
@@ -64,8 +60,6 @@ const CENSUS = {
   'lib/exemplars/tier-filter.js#splitDeck': { is: 'kept', why: 'runs in the 4 KB exemplar-core browser bundle on our own LF exemplars (spine §9 slice 3)' },
   // other meanings
   'docs/src/components/studio/mastro-agent.ts#sliceSlide': { is: 'other', why: 'a lazily bound import of mastro-edits' },
-  'docs/src/components/studio/mastro-agent.ts#slideCount': { is: 'other', why: 'a lazily bound import of mastro-edits' },
-  'docs/src/components/studio/mastro-agent.ts#splitTopLevel': { is: 'other', why: 'a lazily bound import of the kernel' },
   'docs/src/components/landing/VenueDemo.tsx#splitSlides': { is: 'other', why: 'a list of demo decks' },
   'docs/src/components/landing/VenueDemo.tsx#splitDeck': { is: 'other', why: 'a demo deck' },
   'docs/src/components/landing/engine-facts.ts#splitDeck': { is: 'other', why: 'a demo deck' },
@@ -75,6 +69,8 @@ const CENSUS = {
   'docs/src/playground/preview-virtual.js#splitSections': { is: 'other', why: 'splits rendered HTML into its <section> pieces' },
   'docs/src/components/studio/narration-projection.ts#splitSections': { is: 'other', why: 'the type of the lazily loaded HTML section splitter' },
   'docs/src/playground/single-slide-render.ts#slideCount': { is: 'other', why: 'an option the caller passes in' },
+  'docs/src/components/studio/share-export.ts#slideTexts': { is: 'other', why: 'narration lines per page, from mergeNarration' },
+  'lattice.js#slideTexts': { is: 'other', why: 'narration lines per page, destructured from resolveReadAlong' },
 };
 
 /** Every declaration of a census name in tracked product code: `file#name` → the text from each declaration on. */
@@ -123,9 +119,10 @@ describe('the splitter census', () => {
     const cuts = Object.entries(CENSUS).filter(([, r]) => r.is === 'cuts');
     const byPr = {};
     for (const [key, r] of cuts) (byPr[r.retire] ||= []).push(key.split('#')[1]);
-    // The plan's baseline on 2026-12-21. A retiring PR lowers it; nothing raises it without a new row's reason.
-    assert.equal(cuts.length, 11);
-    assert.deepEqual(Object.keys(byPr).sort(), ['PR 2', 'PR 3', 'PR 4']);
+    // 11 on 2026-12-21 (the plan's baseline); PR 2 (#4433) retired two, PR 3 five, PR 4 the last four. Only Lente cuts a
+    // deck now: a new cutter is a new row with its reason, never a quiet `cuts`.
+    assert.equal(cuts.length, 0);
+    assert.deepEqual(Object.keys(byPr), []);
   });
 
   // The failing arms (HARD RULE #34): each kind of drift the census exists to catch produces a finding.
@@ -140,6 +137,9 @@ describe('the splitter census', () => {
     assert.ok(got.includes('unlisted: lib/core/new-method.js#countPages cuts or counts slides under a census name; add its row'));
     assert.ok(got.includes('unlisted: lib/core/new-method.js#slideCount cuts or counts slides under a census name; add its row'));
     assert.ok(got.includes('stopped reading: docs/src/components/studio/studio-store.ts#slideCount no longer calls deckPageCount('));
-    assert.ok(got.includes('stale: lib/core/section-source-split.js#splitSourceToSections is gone; delete its row (PR 2 retired it)'));
+    assert.ok(got.includes('stale: lib/core/lente-host.mjs#pageRuns is gone; delete its row'));
+    // A retiring PR's row that outlives its declaration names the PR (no `cuts` row is left, so a fake one stands in).
+    const retired = problems(new Map(), { 'lib/core/old-cutter.js#splitDeck': { is: 'cuts', retire: 'PR 9' } });
+    assert.deepEqual(retired, ['stale: lib/core/old-cutter.js#splitDeck is gone; delete its row (PR 9 retired it)']);
   });
 });

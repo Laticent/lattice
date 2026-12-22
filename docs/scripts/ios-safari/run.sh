@@ -13,7 +13,8 @@
 # PROBE=present-landscape presents a 4K photo deck on an iPad Pro 13-inch and an iPhone turned sideways: the canvas, captions, memory.
 # PROBE=present-narration plays a 4K deck in Present with Guide on, voice on and then off, reading the WebKit footprint as it plays (present-narration.mjs).
 # PROBE=present-fill-stage opens the Stage from Present on an iPad, presses Fill Stage and taps the Stage if asked (present-fill-stage-probe.js).
-# PROBE=present-keepalive opens Present on an iPhone: the wake lock, immersive, a touch tap, captions, Next while playing (present-keepalive-probe.js). PROBE=player-charts
+# PROBE=present-keepalive opens Present on an iPhone: the wake lock, immersive, a touch tap, captions, Next while playing (present-keepalive-probe.js).
+# PROBE=present-lifecycle opens Present, turns it with two touch swipes, closes it and opens it again, on an iPad and an iPhone (present-lifecycle-probe.js). PROBE=player-charts
 # exports two decks to HTML players and taps their chart detail cards open and shut (player-charts.mjs). PROBE=office opens each one-slide editable .pptx that
 # tools/office-quicklook.mjs cut in QLProbe, a test app around Apple's Quick Look viewer (what Preview in Files uses),
 # and captures the device screen (office-capture.mjs). PROBE=narrated-export exports a 30-slide deck as a narrated Webpage
@@ -165,6 +166,8 @@ families='iPad iPhone'
 [ "$PROBE" = menu-open ] && families='iPad'
 # The office probe stands in for the owner's iPhone (Preview, opened from Files): the iPhone alone, to fit the job.
 [ "$PROBE" = office ] && families='iPhone'
+# The deck-delete probe (deck-delete.mjs, #4457): the deck menu's touch trash and the Deleted list, on the phone.
+[ "$PROBE" = deck-delete ] && families='iPhone'
 # The Present memory probe stands in for the owner's iPhone, where Present on a deck of photos reloaded the tab (#3148).
 [ "$PROBE" = present-memory ] && families='iPhone'
 # The narration codec probe answers for the owner's iPhone: what Apple's media stack decodes and encodes.

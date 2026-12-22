@@ -190,6 +190,19 @@ atomic changeset that `applyOps` checks the same way (exact or refused, receipts
 
 A part has no ops of its own: it is a heading inside a slide, edited with `slide.replace`.
 
+**As built (2026-12-21, the Lente plan's PR 6).** All five ops are in `applyOps` (`docs/src/lib/lente/apply.ts`), core
+only, with no Studio drag (the owner's pick on the plan, 2026-12-21). A section is named by its opener's id and its run
+is resolved against the base; it lands between sections, never inside one, so every other section keeps its run
+(`after: null` is the first section's place, after the lead slides). The pane ops go through three optional writer hooks;
+Lattice's (`docs/src/lib/lente-write.mjs`) cut a slide at its panes with the engine's own split and pane catalog (so a
+`team-profile` pane keeps its `###`s), and refuse any write that does not cut back into the same title, gap and other
+pane, byte for byte. Two cases refuse: a `###`-started pane with an eyebrow pill above it cannot be swapped to first
+place, where the pill would read as the slide's subtitle (give it a marker and it can); and the older `panes:` alias is
+never edited, because there only the second pane's closing insight belongs to the slide. The plan named the pane ops "insert, delete, move"; a Lattice panes slide holds exactly two
+panes (a third folds into the second), so there is nothing to insert or delete, and a move is the swap. The three section ops
+are benched but not gated: they run past §7's one-region budget, for a reason still open
+(`followups.d/4436-p2-section-op-cost.md`); the two pane ops are gated at §7's `apply()` one-op budget.
+
 ```
             editor keystroke                         palette / rail / chat / CLI
                   │ type(text, span)                         │ apply(ops, {base})
@@ -367,6 +380,15 @@ deleted source makes the lens unavailable with reason `broken`.
 | `author` | the author | `full` plus hidden slides, dimmed; never reader-eligible |
 | `chat` | the chat and agents | what the chat may read and address |
 
+**As built (2026-12-21, the Lente plan's PR 7).** `AUTHOR_LENS_ID` and `CHAT_LENS_ID` in `docs/src/lib/lente/types.ts`.
+Both hold every unit, hidden ones included (`lensMembers`, `pages`); both answer `unavailable: hidden` to
+`docLensEligibility`, so `materialize` refuses them; a deck or workspace entry under their ids is dropped, as one named
+`full` is. The Studio chat reads `chat`: `deckSlides` (`docs/src/components/studio/mastro-agent.ts`) is the lens's units
+(`docs/src/lib/chat-read.ts`), from one Doc it advances source to source, and it reads the slides the chat's splice numbers
+(`ai/mastro-edits.js` `slideTexts`, Lente's written slides) on every deck in the repo (`mastro-chat-lens.test.ts`), a lead
+chunk of link definitions included, so the slide the chat names is the slide its edit lands on. A new source costs one `type()` on
+the held Doc, not a split of the whole deck; the first open pays the full cut once.
+
 **Nothing else is built in** (question 6). The presenter presents a lens; the presenter's notes and next-page strip are
 a surface over it, not a lens. "The room" and "not in the room" are two ways of receiving a lens (§9). Every audience
 lens stays authored and approved: a built-in "for executives" lens would be a machine choosing what a reader sees,
@@ -536,6 +558,38 @@ CodeMirror on each key, and the Doc's first read flattens it. That is a 1 MB cop
 and 2.0 ms at p95 on its own. With an already-flat string, the same key reads 0.85 ms p50 and 1.1 ms p95, under the
 1.5 ms target. That copy is the editor's and the keystroke's, not Lente's algorithm, but the Studio pays it, so the row
 keeps it.
+
+**The lens rows, built and gated (2026-12-21, #4429; the owner: "Fix it now").** The four rows above that had none
+(`eligible`, `lens(id)`, `pages`, `materialize`) were 3 to 70 times over their gates when first measured: `eligible`
+after a key took 72 ms at 1,000 slides, because approval v2 rebuilt its per-slide input tables on every call, hashed
+every member, and parsed every slide's tags each time. The "How" column is now built, and changes no byte of any hash
+(`test/unit/core/lente-speed.test.js`: an evolving Doc against a fresh one on seeded edits, and a hash pinned on `main`):
+
+- each slide's record carries a memo while its text holds, as its fingerprint does: its parsed tags, what it passes on
+  (carry records, link definitions), its style check and its slide hash beside the inputs it was taken with;
+- a revision `type()` made by editing inside slides, one for one, keeps a lineage to the last revision's memo (never the
+  Doc, so no revision chain stays alive), and derives from it the members list, the input tables, the style check and
+  the member hashes of every slide the key did not touch (the host says so with `inputsStable`);
+- once a revision matched its approval, the parts it matched are carried forward: a later revision holds exactly when
+  its parts are the same, so neither a key back to the approved text nor one that drifts needs a hash over the lens;
+- `sha256Hex` runs on typed arrays and the platform's encoder (the same digest as `node:crypto`), and the cut skips a
+  parse that a precondition proves empty (no `carry` once the characters a record value drops are dropped, no `]:`).
+
+Ten `node test/benchmark/lente-bench.mjs` runs, five quiet and five beside two CPU-bound processes, each row the median of
+five runs' p95 over 1,000 keys:
+
+| Row (gate, 100 / 1,000 slides) | Before | After, the ten runs |
+|---|---:|---:|
+| `eligible(lens)` after a key (0.2 / 1 ms) | 10.2 / 72.4 ms | 0.06-0.09 / 0.11-0.16 ms |
+| `lens(id)` after a key (0.2 / 0.5 ms) | 9.7 / 63.8 ms | 0.06-0.10 / 0.12-0.24 ms |
+| `pages(lens)` (0.2 / 1 ms) | 0.20 / 3.7 ms | 0.01-0.03 / 0.14-0.29 ms |
+| `materialize(id)`, read at the median (5 / 30 ms) | 10.8 / 92.9 ms (at p95) | 1.8-2.3 / 17.5-19.4 ms (at the median) |
+
+`materialize` reads the median of five runs' medians over 30 calls, not their p95: at p95 the collector's pauses put it at
+4.6 to 5.5 ms at 100 slides, around its 5 ms gate, while the typical call takes about 1.8 ms. The owner chose the median,
+as the deck facts note reads its cold rows (#4429, through the command center, 2026-12-21, event 54d88b5b). Its numbers
+above are four runs, one beside two CPU-bound processes. The same work found a memo that kept every edited revision
+alive (lib/core/meta-record.mjs, keyed by the caller's slice of the deck): 37 MB after 120 keys on 300 slides, now 3.
 
 **A keystroke kept every earlier revision alive (fixed 2026-12-20, #4416).** In V8, a slide sliced out of the deck is a
 view that keeps the whole deck text alive. Four holders kept such views:

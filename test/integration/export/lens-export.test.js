@@ -278,6 +278,21 @@ describe('--lens export (#1853) and the #2053 check', () => {
     }
   });
 
+  test('--lens author or chat refuses and writes nothing: a built-in lens is the author\'s and the chat\'s, never a reader\'s', async () => {
+    const { file, dir } = await deck('section.hushed p { display: none }');
+    for (const lens of ['author', 'chat']) {
+      const out = path.join(dir, `${lens}.pdf`);
+      const r = exportLens(file, out, lens);
+      assert.equal(r.status, 1, `${lens}: ${r.stdout}`);
+      assert.match(r.stderr, new RegExp(`--lens ${lens}: nothing exported, because \`${lens}\` is a built-in lens for the author and the Studio chat, never a reader's`));
+      assert.equal(fs.existsSync(out), false);
+    }
+    // The failing arm: an id the deck never names gets the unknown-lens reason, not the built-in one.
+    const r = exportLens(file, path.join(dir, 'x.pdf'), 'authors');
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /the deck has no lens with that id/);
+  });
+
   test('a .lattice input exported with --lens to a rendered file holds the lens deck alone', async () => {
     const { file, dir } = await deck('section.hushed p { display: none }');
     const whole = path.join(dir, 'whole.lattice');

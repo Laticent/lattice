@@ -107,8 +107,8 @@ const STEPS = [
   // Ordito, balanced-HTML string walking: the engine's transformers and the code plugin require it for the
   // code-line split, so it builds before anything that bundles lib/.
   { label: 'Ordito library dist (ESM + .d.ts)', script: 'build-ordito-lib.js', uncommitted: true },
-  // Segno Languages, the deck model (2026-10-22-segno-deck-pipeline.md P2): lib/core/slide-boundaries.mjs and
-  // lib/core/section-source-split.js read every slide boundary through it, so it builds before anything that
+  // Segno Languages, the deck model (2026-10-22-segno-deck-pipeline.md P2): lib/core/slide-boundaries.mjs reads every
+  // slide boundary through it, so it builds before anything that
   // loads lib/core.
   { label: 'Segno Languages library dist (ESM + .d.ts)', script: 'build-segno-languages-lib.js', uncommitted: true },
   // Lente, the deck's state machine (2026-12-11-lente-deck-state-machine.md): lib/core/lente-host.mjs imports

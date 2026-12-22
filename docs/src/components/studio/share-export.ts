@@ -20,8 +20,8 @@ import deckAuthorCore from '../../../../lib/core/deck-author.js';
 import fontPolicyCore from '../../../../lib/core/font-policy.js';
 import { glossaryEntries, resolveGlossaryMode, withoutAutoGlossary } from '../../../../lib/core/glossary-auto.mjs';
 import * as hiddenSlides from '../../../../lib/core/hidden-slides.mjs';
+import { openDeck } from '../../../../lib/core/lente-host.mjs';
 import { sanitizeStyleText } from '../../../../lib/core/sanitize-style-text.mjs';
-import { splitSlideChunks } from '../../../../lib/core/slide-boundaries.mjs';
 import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence-core.mjs';
 import { unwrapFlatSheet } from '../../../../lib/export/unwrap-flat-sheet.mjs';
 import iconFallbackCore from '../../../../lib/fonts/icon-fallback.js';
@@ -103,9 +103,11 @@ export type DeckPackages = { themes: StudioTheme[]; components: StudioComponent[
  * image exporters need. This is the single piece of glue Share adds on top of
  * the shared exporters.
  */
-/** The 0-based authored slides (`---` blocks) the source hides with `<!-- hide -->`. */
+/** The 0-based written slides (`---` blocks) the source hides: Lente's written view (lib/core/lente-host.mjs `openDeck`),
+ *  the units the share sheet counts review comments over (`buildDeckIndex(source).units`). */
 export function hiddenAuthoredSlides(source: string): number[] {
-	return splitSlideChunks(stripFrontMatter(source)).chunks.flatMap((md, i) => (slideSourceHidden(md) ? [i] : []));
+	const doc = openDeck(source);
+	return doc.units.flatMap((_, i) => (doc.hidden(i) ? [i] : []));
 }
 
 type ExportMod = typeof import('@/components/studio/export/deck-export.js');

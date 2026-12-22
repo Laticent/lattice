@@ -140,9 +140,11 @@ export function updateDeckIndex(prev: DeckIndex | null | undefined, next: string
 }
 
 /** How many pages the deck renders from its source (Lente's `pages` view, spine §7): every heading split, hidden slides
- *  left out, a panes slide whole (its split waits for the pane rule, which loads on demand). The count the deck chip and
- *  the deck list show; a render's own pages (a measured or structural split) can add more. Remembered per Doc. */
-export function deckPageCount(ix: Pick<DeckIndex, 'doc'>): number {
+ *  left out, a panes slide whole unless `pieces` (the pane rule, studio/pane-pages.ts `paneRule`, which loads on demand)
+ *  says where it splits. The count the deck chip and the deck list show; a render's own pages (a measured or structural
+ *  split) can add more, which is why the chip says so. Remembered per Doc without `pieces`. */
+export function deckPageCount(ix: Pick<DeckIndex, 'doc'>, o: { pieces?: (unitText: string) => number } = {}): number {
+	if (o.pieces) return pages(ix.doc, { pieces: o.pieces }).length;
 	let n = pageCounts.get(ix.doc);
 	if (n === undefined) {
 		n = pages(ix.doc).length;

@@ -231,8 +231,24 @@ export function queueSave(id: string, base: string, source: string, fromHydrate 
 	if (!fromHydrate) waiting.set(id, mine);
 	return mine.done;
 }
-export function removeDeck(id: string): void {
-	void queue(id, (dv) => dv.remove(id)).catch(() => {});
+/** `keep`: the text of a deck that has no file in the vault, written first so the remove sends it to the Trash
+ *  (studio-store `purgeDeckDelete`). A write that fails (a full disk) still lets the delete finish: the deck goes, as it
+ *  did before it could reach the Trash, never half-deleted. */
+export function removeDeck(id: string, keep?: string): void {
+	void queue(id, async (dv) => {
+		if (keep) {
+			try {
+				if ((await dv.readDeck(id)) === null) await dv.save(id, keep, keep);
+			} catch (err) {
+				console.error('[deck-shelf] a deleted deck could not be kept in the Trash', err);
+			}
+		}
+		await dv.remove(id);
+	})
+		.catch(() => {})
+		.finally(() => {
+			if (keep) shelfOf().doneKeeping(id);
+		});
 }
 /** What an Undo of a delete did with the deck's vault files (`deckUndoSettled`). */
 export type UndoneFiles = 'kept' | 'restored' | 'lost';
@@ -361,6 +377,13 @@ function shelfHold(): Promise<void> | undefined {
  * an index entry for a deck only the vault knows, and the boot cache. A deck still in its localStorage key stays
  * there until the move takes it.
  */
+/** A deck whose vault files are moving under this tab's own work (a write or delete on its queue), or under another tab's
+ *  send to the Trash (studio-store `markKeeping`: a built-in's text lives in the vault for a moment on its way there). A
+ *  vault read leaves it alone: what it holds now is not what it will hold. */
+function inFlight(id: string): boolean {
+	return chains.has(id) || shelfOf().isKeeping(id);
+}
+
 export async function hydrate(): Promise<void> {
 	shelfOf().seedBoot(); // the boot cache is on the shelf first, so a cut-off save in it can be told apart below
 	const dv = await shelfEngine();
@@ -372,7 +395,7 @@ export async function hydrate(): Promise<void> {
 	const heardEarly = new Set<string>();
 	let live = false;
 	const onChange = (id: string, op: Change['op'] = 'write', outside = false) => {
-		if (chains.has(id)) return; // this tab's own save is in flight: its result carries the merge
+		if (inFlight(id)) return; // this tab's own save is in flight (its result carries the merge), or the deck is on its way to the Trash
 		// The shelf as the read starts: an edit typed while the read was out (a save not queued yet, or a newer read's
 		// result) makes this result stale, and applying it would roll the editor back (the checker's finding 1).
 		const seen = shelfOf().shelf.get(id)?.text;
@@ -547,13 +570,13 @@ function dropStaleKept(ids: string[]): void {
 }
 
 /**
- * A deck off the index that a vault read must not list again: deleted in this tab while the vault was being read (its
- * files are going), or deleted with Undo still open (`staged`: its files stay until the window ends, and listing it again
+ * A deck off the index that a vault read must not list again: moving under this tab's work or on its way to the Trash
+ * (`inFlight`: deleted in this tab while the vault was being read, or a built-in's text kept for a moment), or deleted with Undo still open (`staged`: its files stay until the window ends, and listing it again
  * would undo the delete, or the Undo of a restore, on its own). A restore from the Deleted tab is heard as sync, so a read
  * it starts can land after that Undo (studio-deleted.spec.ts). Undo lists the deck again; the purge deletes its files.
  */
 function leavingList(id: string, staged: Set<string>): boolean {
-	return chains.has(id) || staged.has(id);
+	return inFlight(id) || staged.has(id);
 }
 
 let rehydrating = false;

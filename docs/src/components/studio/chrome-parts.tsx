@@ -67,7 +67,11 @@ export const HOME_HREF = joinBase(import.meta.env.BASE_URL || '/', '');
  * reader actually gets. The cell is never narrower than that text on either surface, whatever the
  * font size. It sits beside the slot, not in it, and draws in `content`, so it is not page text.
  */
-export const DECK_META_SLOT = 'min-w-[70px] shrink-0 text-right';
+/** The deck meta's slot holds "N pages, more if a slide overflows" (12-11 note §6) up to 999 pages from 1440px (36
+ *  characters of the mono face), and "N pages or more" (17) below it, where the sentence would squeeze the deck's title.
+ *  Reserved in `ch` with the face and size IN the constant, so the skeleton, which draws no text, reserves the same
+ *  width as the app. */
+export const DECK_META_SLOT = 'min-w-[17ch] min-[1440px]:min-w-[36ch] shrink-0 text-right font-mono text-[11px]';
 export const SLIDE_COUNTER_SLOT = 'min-w-[56px] justify-self-stretch text-center [grid-area:1/1] @[30rem]:min-w-[80px]';
 const SLIDE_COUNTER_SIZER = "invisible [grid-area:1/1] before:content-['999_/_999'] @[30rem]:before:content-['Slide_999_/_999']";
 

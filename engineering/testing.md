@@ -485,8 +485,9 @@ budget passes the same budget to the container finder. Uniqueness is now checked
 
 ## A test that writes into the tree races the deck walkers
 
-**Trap.** Many tests walk `lib/components/` and `examples/` for every deck. A file another test
-writes there and deletes appears in one walk's listing and is gone when it reads it.
+**Trap.** Many tests walk `lib/components/` and `examples/` for every deck, and others walk `docs/src`,
+`tools/` and the root. A file another test writes there and deletes appears in one walk's listing and
+is gone when it reads it.
 
 **Example.** `check-ownership.test.js` wrote `pricing.gallery.probe.tmp.md` into `lib/components/`;
 `slide-boundaries.test.js` listed it, then hit ENOENT reading it.
@@ -494,7 +495,7 @@ writes there and deletes appears in one walk's listing and is gone when it reads
 **Do instead.** Write temp files to a `mkdtemp` folder under `os.tmpdir()`. Deck walkers also skip
 `*.tmp.md`, which the gallery builders write beside decks while rendering (#3238).
 
-**Gated.** `checkFlakyTests` counts a write, append, mkdir, copy, rename, symlink or delete whose destination lands in the repository's own `lib/` or `examples/` as the `tree-write` shape, held to `tools/flaky-test-baseline.json`. It skips a temp folder, `ROOT/.scratch` and a copy *from* the tree. It cannot see a path built in a loop or a helper; its Known limits list those.
+**Gated.** `checkFlakyTests` counts a write, append, mkdir, mkdtemp, copy, rename, symlink or delete whose destination lands anywhere in the repository as the `tree-write` shape, held to `tools/flaky-test-baseline.json`. It skips a temp folder, `ROOT/.scratch`, `node_modules/` and a copy *from* the tree; outside `lib/` and `examples/` it counts only a path built from the root or the file's own folder. A bless write behind its env flag carries `// flaky-ok:`. It cannot see a path built in a loop or a helper; its Known limits list those.
 
 ## A scratch git repo that stages the real one
 

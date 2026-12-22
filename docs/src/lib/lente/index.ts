@@ -22,7 +22,7 @@ export { ADDRESS_SEP, addressOf, addressParts, composedContent, composePlan, emi
 // The Doc — one open document, immutable per revision, advanced by `type` here and by `applyOps` from
 // `@laticent/lente/apply` (engineering/decisions/2026-12-11-lente-deck-state-machine.md §2.2, §8.1). A host plugs in a
 // `DocAdapter`; Lattice's is lib/core/lente-host.mjs.
-export type { Applied, Change, CutComposed, DeckSource, Doc, DocAdapter, DocCut, DocGroup, DocRules, DocUnit, EditSpan, LensId, Outline, OutlineGroup, OutlineUnit, Page, PageRef, PagesOptions, SlideId, SourceUpdate, UnitOutline, UnitSpan } from './doc.js';
+export type { Applied, Change, CutComposed, DeckSource, Doc, DocAdapter, DocCut, DocGroup, DocRules, DocUnit, EditSpan, LensId, Outline, OutlineGroup, OutlineUnit, Page, PageRef, PagesOptions, SlideId, SourceUpdate, UnitOutline, UnitReader, UnitSpan } from './doc.js';
 export { openDoc, pages, rendered } from './doc.js';
 // Content-hash primitive (exposed for host-side approval flows + tests).
 export { sha256Hex } from './hash.js';
@@ -54,6 +54,6 @@ export type {
 	Suggestion,
 	WorkspaceLensConfig,
 } from './types.js';
-export { FULL_LENS_ID } from './types.js';
+export { AUTHOR_LENS_ID, BUILT_IN_LENS_IDS, CHAT_LENS_ID, FULL_LENS_ID, isAuthorSideLens, isBuiltInLens } from './types.js';
 // Validators + the base-flip rewriter.
 export { rebaseLensTags, unknownLensTokens, validateLadder, validateRegistry } from './validate.js';

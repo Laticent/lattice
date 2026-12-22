@@ -205,15 +205,20 @@ for (const pane of ['source', 'compose'] as const) {
 	test(`@parity @crosswidth @webkit-phone @webkit-tablet the jump to the end of ${pane} moves the preview to the last slide`, async ({ page }) => {
 		await open(page);
 		const scroller = await openPane(page, pane);
-		// The control shows for a reader's scroll; then its bottom button jumps.
+		// The control shows for a reader's scroll; then its bottom button jumps. The sampler starts first: the control hides
+		// 1.5 s after the last scroll (IDLE_MS), so nothing else stands between it showing and the press.
+		await sampleCounter(page);
 		await readerScroll(page, scroller, 200);
 		const bottom = page.locator('[data-slot=quick-scroll][data-dir=bottom]');
 		await expect(bottom).toBeVisible();
-		await sampleCounter(page);
+		const from = await scroller.evaluate((el) => el.scrollTop);
 		await bottom.click();
-		// The jump lands with the last slide at the pane's top (#4301), not at the end of the room below it: wait for it to stop.
-		await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
-		await scrollStill(scroller);
+		// The jump lands with the last slide at the pane's top (#4301), not at the end of the room below it: wait for the
+		// control to say it has landed (`data-quick-scroll-jump` gone, re-aims included), below where the press was made.
+		// A still scrollTop is not that signal: Source's first landing uses CodeMirror's estimated heights, and the re-aim
+		// comes 150 ms after the scroll stops. Read still, the jump was still in flight in 18 of 60 runs under load, and in 6
+		// a phone switched to the preview with the reading line on slide 7, 12 or 13 (HARD RULE #32, F3).
+		await expect.poll(() => scroller.evaluate((el, from) => !el.hasAttribute('data-quick-scroll-jump') && el.scrollTop > from + 1, from)).toBe(true);
 		await previewShown(page);
 		await expect.poll(() => counter(page)).toBe(N);
 		if (!isPhone(page)) expectNoBounce(await samples(page), 1);

@@ -16,7 +16,7 @@
  * `.docs.md` left out, and the trio found them wrong in places. A list row, a nested detail
  * bullet, a lazy blockquote and a table cell are decided by the CommonMark parser, not by a line
  * pattern, so this reads each slide with markdown-it (default preset: GFM tables) and walks the
- * tokens. Slides are split by the engine's own boundary source (lib/core/section-source-split.js),
+ * tokens. Slides come from Lente's parts view (tools/lib/lente-views.mjs `partSlides`),
  * so a `split: headings` deck divides where the render divides.
  *
  * WHY A SPAN IS CLASSIFIED BY ITS SLOT. A codemod keyed on spans alone would wrap a kicker
@@ -51,11 +51,11 @@ import { fileURLToPath } from 'node:url';
 import { classEntries, slideClassValue } from '../lib/core/class-entries.mjs';
 import { deckSetting } from '../lib/core/deck-facts.mjs';
 import { frontMatterBlockMatch } from '../lib/core/front-matter-block.mjs';
+import { partSlides } from './lib/lente-views.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(fileURLToPath(import.meta.url), '..', '..');
 const MarkdownIt = require('markdown-it');
-const { splitSourceToSections } = require('../lib/core/section-source-split.js');
 const { isValuePill } = require('../lib/core/chart-values.js');
 const { MARKER_CLASS } = require('../lib/core/checks-registry.js');
 
@@ -407,7 +407,7 @@ function census(only) {
   const totals = { files: files.length, decks: files.filter((f) => f.kind === 'deck').length, docBlocks: files.filter((f) => f.kind === 'docs').length, manifestSnippets: files.filter((f) => f.kind === 'manifest').length, slides: 0, chartSlides: 0 };
   for (const f of files) {
     let sections;
-    try { sections = splitSourceToSections(f.source); } catch { continue; }
+    try { sections = partSlides(f.source); } catch { continue; }
     const fallback = deckClass(f.source);
     sections.forEach((src, i) => {
       totals.slides++;

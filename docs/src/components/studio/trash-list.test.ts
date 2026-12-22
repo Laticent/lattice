@@ -36,6 +36,10 @@ describe('photos in the Trash', () => {
 		deckOnShelf: (id) => onShelf.has(id),
 		nameTaken: async (row) => (await listMedia()).some((m) => m.id !== row.id && namesOf(m).some((n) => namesOf(row).includes(n))),
 		libraryScope: LIBRARY_SCOPE,
+		staged: () => [],
+		restoreStaged: () => false,
+		purgeStaged: () => false,
+		settled: async () => {},
 	};
 	async function empty() {
 		for (const a of await listAssets()) await deleteAsset(a.id);
@@ -144,6 +148,36 @@ describe('photos in the Trash', () => {
 	});
 });
 
+/** The Studio's deps over a real DeckVault and a memory vault, with the staged set as studio-store holds it: a purge
+ *  sends the files to the Trash on the vault's own time, as the shelf's queue does, and `settled` waits for it. */
+function deckDeps(v: VaultHandle, dv: DeckVault) {
+	const stage = new Map<string, { name: string; at: number }>();
+	const pending: Promise<unknown>[] = [];
+	const deps: TrashDeps = {
+		vault: async () => v,
+		titleOf: (s) => titleFromSource(s, 'Untitled deck'),
+		parseRecord,
+		restoreDeck: (id) => dv.restore(id),
+		deckFiles: (id) => dv.trashed(id),
+		putRow: async () => 'added',
+		announce: () => {},
+		deckOnShelf: () => true,
+		nameTaken: async () => false,
+		libraryScope: 'library',
+		staged: () => [...stage].map(([id, s]) => ({ id, ...s })),
+		restoreStaged: (id) => stage.delete(id),
+		purgeStaged: (id) => {
+			if (!stage.delete(id)) return false;
+			pending.push(dv.remove(id));
+			return true;
+		},
+		settled: async () => {
+			await Promise.all(pending);
+		},
+	};
+	return { deps, stage };
+}
+
 describe('decks in the Trash', () => {
 	let t = Date.UTC(2026, 11, 14);
 	let v: VaultHandle;
@@ -153,18 +187,7 @@ describe('decks in the Trash', () => {
 		let n = 0;
 		v = await openMemoryVault({ now: () => t, randomId: () => `id-${++n}` });
 		dv = new DeckVault({ vault: v, slot: 0, now: () => t });
-		deps = {
-			vault: async () => v,
-			titleOf: (s) => titleFromSource(s, 'Untitled deck'),
-			parseRecord,
-			restoreDeck: (id) => dv.restore(id),
-			deckFiles: (id) => dv.trashed(id),
-			putRow: async () => 'added',
-			announce: () => {},
-			deckOnShelf: () => true,
-			nameTaken: async () => false,
-			libraryScope: 'library',
-		};
+		({ deps } = deckDeps(v, dv));
 	});
 
 	it('a deleted deck is listed by its title, newest deleted first, and restores with its text', async () => {
@@ -217,6 +240,99 @@ describe('decks in the Trash', () => {
 	});
 });
 
+describe('a deck inside its Undo window (Pentimento §5: the list undoes a delete at once)', () => {
+	let t = Date.UTC(2026, 11, 14);
+	let v: VaultHandle;
+	let dv: DeckVault;
+	let deps: TrashDeps;
+	let stage: Map<string, { name: string; at: number }>;
+	beforeEach(async () => {
+		v = await openMemoryVault({ now: () => t });
+		dv = new DeckVault({ vault: v, slot: 0, now: () => t });
+		({ deps, stage } = deckDeps(v, dv));
+		await dv.save('q3', '', '# Q3 review\n');
+		await dv.promoteAll();
+	});
+
+	it('is listed at once as a normal row, newest first beside the Trash, with the 7 days it will keep', async () => {
+		await dv.save('old', '', '# Old plan\n');
+		await dv.promoteAll();
+		await dv.remove('old');
+		t += 60_000;
+		stage.set('q3', { name: 'Q3 review', at: t });
+		const items = await listDeleted(deps);
+		expect(items.map((i) => [i.id, i.name, i.staged ?? false])).toEqual([
+			['q3', 'Q3 review', true],
+			['old', 'Old plan', false],
+		]);
+		expect(deletedLabel(items[0], t)).toBe('Deleted just now · 7 days left');
+	});
+
+	it('has one row when its files are already in the Trash too: the stage is the one that acts', async () => {
+		stage.set('q3', { name: 'Q3 review', at: t });
+		await dv.remove('q3'); // its purge landed before the staged set was written back
+		expect((await listDeleted(deps)).map((i) => [i.key, i.staged ?? false])).toEqual([['deck:q3', true]]);
+	});
+
+	it('Restore takes it off the stage, and its files never moved', async () => {
+		stage.set('q3', { name: 'Q3 review', at: t });
+		const [item] = await listDeleted(deps);
+		expect((await restoreDeleted(item, deps)).message).toBe('Restored “Q3 review”');
+		expect(stage.size).toBe(0);
+		expect(await dv.fullText('q3')).toBe('# Q3 review\n');
+		expect(await listDeleted(deps)).toEqual([]);
+	});
+
+	it('Restore after its window ended (another tab, or the timer) brings it back from the Trash', async () => {
+		stage.set('q3', { name: 'Q3 review', at: t });
+		const [item] = await listDeleted(deps);
+		deps.purgeStaged('q3'); // the window ends while the list is open
+		await restoreDeleted(item, deps);
+		expect(await dv.fullText('q3')).toBe('# Q3 review\n');
+		expect(await dv.trashed('q3')).toEqual([]);
+	});
+
+	it('Delete now ends the window and purges every file: nothing is left in the Trash, and Restore refuses', async () => {
+		stage.set('q3', { name: 'Q3 review', at: t });
+		const [item] = await listDeleted(deps);
+		await deleteNow(item, deps);
+		expect(stage.size).toBe(0);
+		expect(await dv.trashed('q3')).toEqual([]);
+		expect(await dv.readDeck('q3')).toBeNull();
+		expect(await listDeleted(deps)).toEqual([]);
+		await expect(restoreDeleted(item, deps)).rejects.toThrow(/no longer in Deleted/);
+	});
+
+	it('Restore finds the files that reached the Trash just before it began to listen, without waiting out its 10 s', async () => {
+		stage.set('q3', { name: 'Q3 review', at: t });
+		const [item] = await listDeleted(deps);
+		stage.delete('q3'); // another tab ended the window; its purge is still on the way
+		let first = true;
+		deps.deckOnShelf = () => false;
+		deps.deckFiles = async (id) => {
+			const files = await dv.trashed(id);
+			if (first) {
+				first = false;
+				await dv.remove(id); // lands after the first look and before the watch starts: no event comes
+			}
+			return files;
+		};
+		deps.watch = () => () => {};
+		// flaky-ok: 2 s is a ceiling, 5x under the 10 s fallback it tells apart and far over in-memory work; no wait on it.
+		const late = new Promise((done) => setTimeout(() => done('waited'), 2000));
+		expect(await Promise.race([restoreDeleted(item, deps).then(() => 'restored'), late])).toBe('restored');
+		expect(await dv.fullText('q3')).toBe('# Q3 review\n');
+	});
+
+	it('Delete now after the toast\'s Undo brought it back refuses and leaves the deck alone', async () => {
+		stage.set('q3', { name: 'Q3 review', at: t });
+		const [item] = await listDeleted(deps);
+		stage.delete('q3'); // the toast's Undo
+		await expect(deleteNow(item, deps)).rejects.toThrow(/no longer in Deleted/);
+		expect(await dv.fullText('q3')).toBe('# Q3 review\n');
+	});
+});
+
 describe('the words on a row', () => {
 	const at = Date.UTC(2026, 11, 14, 12);
 	it.each([
@@ -245,7 +361,7 @@ describe('a deck whose file left the desktop folder', () => {
 		await v.remove('Decks/away.md');
 		await v.remove('Decks/kept.md');
 		blobs.raw.delete(away.sha256); // what an outside remove leaves: a tombstone in the Trash, its bytes gone
-		const deps = { vault: async () => v, titleOf: (t: string) => titleFromSource(t, 'Untitled deck') } as unknown as TrashDeps;
+		const deps = { vault: async () => v, titleOf: (t: string) => titleFromSource(t, 'Untitled deck'), staged: () => [] } as unknown as TrashDeps;
 		expect((await listDeleted(deps)).map((d) => d.id)).toEqual(['kept']);
 	});
 });

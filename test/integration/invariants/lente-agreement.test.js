@@ -8,11 +8,9 @@
  * Studio and the CLI pass as `pieces`, counts 5 pages at 16:9 and 6 at portrait.
  *
  * WHAT HOLDS. At both sizes, through the real CLI: the PDF has that many pages; `--captions` writes that many per-page
- * tracks; the exported HTML shows that many sections. The linter names a slide by Lente's written number.
- *
- * KNOWN, one disagreement the plan's PR 4 fixes: `pageOf` reads a stamp as the engine's (hidden slides counted), but the
- * exported HTML drops hidden slides and stamps the rest 1..N, so a stamp after a hidden slide maps to the wrong page.
- * The test fails when it STOPS disagreeing, so PR 4 turns this arm into an equality and deletes this note.
+ * tracks; the exported HTML shows that many sections, and `pageOf` with `shown` (an export drops hidden slides before it
+ * renders, so its stamps run 1..N over `pages`) maps each one to its page. `pageRuns` with `shown` adds up to the same
+ * count. The linter names a slide by Lente's written number.
  *
  * Integration tier: four CLI runs, a browser for the PDF. No clock, no network, no randomness (HARD RULE #32).
  */
@@ -129,20 +127,24 @@ for (const [size, slug, want] of [['16:9', 'wide', 5], ['portrait', 'portrait', 
       assert.equal(tracks.length, ps.length);
     });
 
-    test('the exported HTML shows as many sections; KNOWN: pageOf misreads its stamps after a hidden slide', { timeout: TIMEOUT }, () => {
+    test("the exported HTML shows as many sections, and pageOf maps each stamp to Lente's page", { timeout: TIMEOUT }, () => {
       const html = path.join(dir, `${slug}.html`);
       cli(src(), html);
       const sections = (fs.readFileSync(html, 'utf8').match(/<section\b[^>]*\bdata-lattice-slide="[^"]*"[^>]*>/g) || []).filter((s) => !/\sdata-lattice-hidden\b/.test(s));
       assert.equal(sections.length, ps.length);
       const stamps = sections.map((s) => /data-lattice-slide="([^"]*)"/.exec(s)[1]);
-      const mapped = stamps.map((st) => lente.pageOf(doc, st, { pieces: piecesFor(text) }));
-      // The pages before the first hidden slide agree.
-      assert.deepEqual(mapped.slice(0, 4).map(ref), ps.slice(0, 4).map(ref));
-      // KNOWN (the plan's PR 4): the export stamps shown pages 1..N, and pageOf reads stamp N as the engine's Nth slide,
-      // hidden ones counted, so each page after the hidden slides maps onto a hidden slide ("Four", then "Five"). This
-      // pins the diagnosis: a partial fix or a null breaks it. Fixed, these refs equal `ps.slice(4)`.
+      assert.deepEqual(stamps.map((st) => ref(lente.pageOf(doc, st, { pieces: piecesFor(text), shown: true }))), ps.map(ref));
+      const runs = lente.pageRuns(doc, { pieces: piecesFor(text), shown: true });
+      assert.equal(runs.reduce((a, b) => a + b, 0), ps.length);
+      assert.deepEqual(runs.slice(3, 5), [0, 0], 'the two hidden slides make no page');
+    });
+
+    // The failing arm (HARD RULE #34): read as the preview's stamps (hidden slides counted), the export's stamps after
+    // the hidden slides land on "Four" and "Five", so the equality above depends on `shown`, not on luck.
+    test('failing arm: without shown, pageOf reads the export onto the hidden slides', () => {
       const titleOf = (m) => /# (\w+)/.exec(doc.unitText(doc.indexOf(m.slide)))[1];
-      assert.deepEqual(mapped.slice(4).map((m) => m && m.hidden && titleOf(m)), ['Four', 'Five'].slice(0, ps.length - 4), 'pageOf changed: if it now reads the export, make this an equality with ps.slice(4) and delete the KNOWN note');
+      const mapped = ps.map((p) => lente.pageOf(doc, String(p.number), { pieces: piecesFor(text) }));
+      assert.deepEqual(mapped.slice(4).map((m) => m?.hidden && titleOf(m)), ['Four', 'Five'].slice(0, ps.length - 4));
     });
 
     test("the linter names a slide by Lente's written number", () => {

@@ -585,6 +585,18 @@ function withTimeout(p, ms) {
  *  phone on a cold link took 26 s end to end for a whole PDF (run 49453303551), so a minute is room, not a hang. */
 const CAPTURE_OPEN_BUDGET_MS = 60000;
 
+/* global __LATTICE_E2E_HOOKS__ */
+/** True only in the e2e build (astro.config.mjs `define`); `false` in production, so the hook below is dropped there. */
+const E2E_HOOKS = typeof __LATTICE_E2E_HOOKS__ !== 'undefined' && __LATTICE_E2E_HOOKS__;
+
+/** The open budget in force. TEST-ONLY (e2e builds): a page may set `window.__latticeCaptureBudgetMs` to a shorter budget,
+ *  above the 10 s first wait, so the spec whose capture shell never loads (studio-export-slow-capture.spec.ts) waits that
+ *  long instead of the full minute on every engine. Production always reads `CAPTURE_OPEN_BUDGET_MS`. */
+function captureOpenBudget() {
+	const ms = E2E_HOOKS ? Number(window.__latticeCaptureBudgetMs) : NaN;
+	return ms > 10000 ? ms : CAPTURE_OPEN_BUDGET_MS;
+}
+
 /** True once the capture frame holds the deck's document: written, with its slide root parsed. Before that it is the
  *  frame's initial blank page, or the capture shell before the deck is written into it. */
 function captureWritten(frame) {
@@ -629,14 +641,14 @@ function openCaptureDocument(frame, doc, host, runtimeUrl) {
 	});
 }
 
-/** `openCaptureDocument`, bounded: on at 10 s once the deck is written, else waiting to `CAPTURE_OPEN_BUDGET_MS`,
+/** `openCaptureDocument`, bounded: on at 10 s once the deck is written, else waiting to `captureOpenBudget()`,
  *  then failing with the real reason rather than handing on a blank frame (`createCaptureFrame`). */
 async function openCaptureDocumentWritten(frame, doc, host, runtimeUrl) {
 	let opened = false;
 	const open = openCaptureDocument(frame, doc, host, runtimeUrl).then(() => { opened = true; });
 	const ready = () => opened || captureWritten(frame);
 	await withTimeout(open, 10000);
-	if (!ready()) await withTimeout(open, CAPTURE_OPEN_BUDGET_MS - 10000);
+	if (!ready()) await withTimeout(open, captureOpenBudget() - 10000);
 	if (!ready()) throw new Error('The export render did not load. Check the connection and try again.');
 }
 

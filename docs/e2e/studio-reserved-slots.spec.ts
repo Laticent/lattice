@@ -160,7 +160,7 @@ test('a slot does not resize when its content does — the relation, over the wh
 
 	// TWO transforms, because the cheap one is not sufficient and it took a mutation run to
 	// show it. Switching decks is a REAL input change, but the shipped decks' counts are both
-	// single-digit, so the meta text goes "7 slides" -> "9 slides" — identical width in a mono
+	// single-digit, so the meta text goes "7 pages…" -> "9 pages…" — identical width in a mono
 	// face. That arm passed with the reservation deleted. It stays because a real input change
 	// is worth exercising, but the assertion that carries the contract is the second one, which
 	// walks the slot's content across the digit boundaries the reservation exists to absorb.
@@ -184,7 +184,7 @@ test('a slot does not resize when its content does — the relation, over the wh
 	// have. Writing into the node is deliberate: it reaches widths the shipped decks do not,
 	// and React re-renders from state, so the next paint restores the real text.
 	for (const [key, samples] of [
-		['deck-meta', ['No slides', '1 slide', '7 slides', '12 slides', '999 slides']],
+		['deck-meta', ['No pages', '1 page, more if a slide overflows', '7 pages, more if a slide overflows', '12 pages, more if a slide overflows', '999 pages, more if a slide overflows']],
 		['slide-counter', ['No slides', 'Slide 1 / 7', 'Slide 9 / 9', 'Slide 10 / 12', 'Slide 100 / 999', 'Slide 999 / 999']],
 	] as const) {
 		const slot = page.locator(`[data-shell-unknowable="${key}"]`);

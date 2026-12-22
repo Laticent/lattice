@@ -156,10 +156,16 @@
         // writes for it reports as an unused suppression, which is how the omission shows up.
         // `level` is stated because `options` requires it; "error" is the recommended default
         // this rule already ran at, so nothing else changes.
+        // `usePresentPlace` (docs/src/components/studio/present/use-present-place.ts) hands PresentOverlay its own
+        // `useState` setters and `useRef` objects, stable for the component's life. Listed here so the overlay's
+        // dependency arrays read exactly as they did when those lines sat in the overlay itself.
         "useExhaustiveDependencies": {
           "level": "error",
           "options": {
-            "hooks": [{ "name": "useIsomorphicLayoutEffect", "closureIndex": 0, "dependenciesIndex": 1 }]
+            "hooks": [
+              { "name": "useIsomorphicLayoutEffect", "closureIndex": 0, "dependenciesIndex": 1 },
+              { "name": "usePresentPlace", "stableResult": ["setIdxRaw", "setLens", "setPageAt", "setStepAt", "enterRef", "lastPlaceRef", "queuedNavRef"] }
+            ]
           }
         }
       },

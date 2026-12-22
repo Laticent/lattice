@@ -43,7 +43,7 @@ export const STAGE_CHROME_CSS = `
 .latt-cc-band[data-shown="1"]{opacity:1;}
 .latt-cc{display:block;height:76px;width:100%;max-width:720px;overflow:hidden;padding:0 1rem;}
 .latt-cc-win{position:relative;height:100%;-webkit-mask-image:${CC_MASK};mask-image:${CC_MASK};}
-.latt-cc-track{position:absolute;left:0;right:0;will-change:transform;transition:transform .5s cubic-bezier(.22,.61,.36,1);}
+.latt-cc-track{position:absolute;left:0;right:0;will-change:transform;transition:transform .3s var(--ease-in-out);}
 .latt-cc-line{padding:.125rem .5rem;text-align:center;font-size:16px;font-weight:600;line-height:1.375;transition:color .3s;color:var(--text-heading);}
 .latt-cc-line[data-state="read"]{color:color-mix(in srgb,var(--text-muted) 45%,transparent);}
 .latt-cc-line[data-state="up"]{color:color-mix(in srgb,var(--text-muted) 55%,transparent);}
@@ -58,7 +58,7 @@ export const STAGE_CHROME_CSS = `
    The plate is ON BRAND and works on light and dark decks: the app palette's --bg-inverse (the brand's dark tone,
    the same in both modes) slightly see-through, with white type and a faint accent edge so it still separates from a
    dark slide. It is drawn per visual line and hugs the words (an inline box, box-decoration-break: clone). */
-.latt-cc-over{position:absolute;left:0;right:0;bottom:0;z-index:2;container-type:inline-size;pointer-events:none;transition:transform .3s cubic-bezier(.22,.61,.36,1);}
+.latt-cc-over{position:absolute;left:0;right:0;bottom:0;z-index:2;container-type:inline-size;pointer-events:none;transition:transform .3s var(--ease-in-out);}
 /* Over the slide the band takes no layout space, so it sizes to its sentence: the docked band's fixed 80px (above) would
    clip a closed caption that wraps to a second line. */
 .latt-cc-over .latt-cc-band{font-size:clamp(11px,2.5cqw,40px);padding:0 5% 2.5%;height:auto;max-height:none;transition:opacity .3s;}
@@ -88,7 +88,6 @@ export const STAGE_CHROME_CSS = `
 .latt-rail-seg:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
 .latt-rail-fill{position:absolute;bottom:0;left:0;height:8px;border-radius:999px;}
 .latt-rail-fill[data-tier="track"]{left:0;right:0;}
-.latt-rail-fill[data-tier="prefetch"]{transition:width .3s;}
 /* THE PLAYED RANGE MOVES BY TRANSFORM, NOT BY width. It used to transition width (and the playhead left), each for
    150ms, and the reader updates them several times a second, so the transitions overlapped and every frame paid a
    style, layout and paint cycle for as long as the deck played. Measured on the built Studio at 3840x2160 with the CPU at
@@ -97,8 +96,8 @@ export const STAGE_CHROME_CSS = `
    full-width pill slid left by (100 - p)% inside a clip that rounds its start; its right end is the same rounded edge
    a width gave it. THE PLAYHEAD STAYS ON left, WITHOUT A TRANSITION: a transform lands on a fractional pixel
    and Chromium does not snap it, which blurred the 2px head and its 1px halo (an independent checker sampled the
-   pixels). One layout per clock tick is cheap; one per frame was the cost. The prefetch fill still transitions width,
-   but only while narration is being fetched ahead. */
+   pixels). One layout per clock tick is cheap; one per frame was the cost. The prefetch fill moves at once: a transform would
+   slide its hatch, which is aligned across segments, and a width transition re-lays it out (engineering/motion.md rule 7). */
 .latt-rail-run{position:absolute;bottom:0;left:0;right:0;height:8px;overflow:hidden;border-radius:999px;}
 .latt-rail-fill[data-tier="progress"]{right:0;will-change:transform;transition:transform .15s;}
 .latt-rail-head{position:absolute;bottom:0;height:8px;width:2px;border-radius:999px;}
@@ -165,6 +164,22 @@ export function stageChromeDecls(letterbox, accent) {
 	const t = stageChromeTokens(letterbox, accent);
 	return Object.keys(t)
 		.map((k) => `${k}:${t[k]};`)
+		.join('');
+}
+
+/** The motion curves this sheet reads (`--ease-out`, `--ease-in-out`), copied off the opener's root as declarations.
+ *  The Stage document has no Tailwind, so it has none of the site's motion tokens; reading them here keeps
+ *  `docs/src/styles/tailwind.css` the one source (engineering/motion.md §3). Only a curve's own shape passes, so
+ *  nothing but a timing function reaches the document's `<style>`. With no root (a test), it returns nothing and the
+ *  transitions that read them fall away, which is the reduced-motion look. */
+export function stageMotionDecls(from) {
+	const view = from?.ownerDocument?.defaultView;
+	if (!view) return '';
+	const cs = view.getComputedStyle(from);
+	return ['--ease-out', '--ease-in-out']
+		.map((k) => [k, cs.getPropertyValue(k).trim()])
+		.filter(([, v]) => /^cubic-bezier\(\s*[\d.]+\s*,\s*-?[\d.]+\s*,\s*[\d.]+\s*,\s*-?[\d.]+\s*\)$/.test(v))
+		.map(([k, v]) => `${k}:${v};`)
 		.join('');
 }
 

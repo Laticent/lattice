@@ -134,6 +134,14 @@ wasted energy.")
   reads: a communications manager who trains partners to present, and a former Pulitzer-winning
   journalist.
 
+- **The owner looks and decides; readers never gate the home page.** A change that removes something
+  false ships without a look. Any other home-page change is built, rendered at 1440, 820 and 390 px
+  in light and dark, and shown to the owner beside today's version, and the owner picks. Every
+  claim still passes a `fact-checker`. Readers are optional outside eyes. This drops the five-reader
+  check of `2026-12-04-home-story-plan.md` (§12 pick 5, §13 check 4). (2026-12-21, typed in session
+  `session_01DPMMjF7bttD55UoZTfv2Fa`: "yes, switch to I look and decide", after asking whether Steve
+  Jobs tested with readers; `engineering/decisions/2026-12-21-homepage-unsell-audit.md` §9.)
+
 - **Safety is built in, and a level picks it.** A parser or gate that reads outside input is safe by
   default; a caller opts down, never up. Segno's CSS reader gets one `trust` option, `'untrusted'` by
   default, each level a named set of checks, with single checks still switchable
@@ -147,6 +155,12 @@ wasted energy.")
 - **New browser tests use Playwright.** Puppeteer stays only where it already is, until #3759 moves the
   tests and, with the owner's sign-off, the export. (2026-12-02, command center: "playwright for new tests",
   event `68fa2a8d-b13d-49f2-a9ef-05f11bf89c08`; `engineering/testing.md` §Integration tier.)
+
+- **The Studio nightly records a trace only for a failed test, and no video.** Local runs still record
+  everything; for one failing test's video, re-run it locally. Reverses the video half of the 2026-06-28
+  "trace + video on by default" call, for that nightly. (2026-12-21, command center: "15A", which picked "Video off at
+  night, trace kept only for failed tests", event `4616fe8e-4a1c-836e-9677-98595fe3bf40`;
+  `engineering/decisions/2026-06-28-experience-gating-playwright.md` §Watching a run.)
 
 ## When unsure
 
