@@ -35,7 +35,7 @@ async function sampleHeader(page: import('@playwright/test').Page) {
 		(window as unknown as { __hdr: typeof log }).__hdr = log;
 		const t0 = performance.now();
 		const tick = () => {
-			const value = document.querySelector('.sh-actions [data-slot="select-trigger"][aria-label="Theme"] [data-slot="select-value"]');
+			const value = document.querySelector('.sh-actions [data-slot="select-trigger"][aria-label="Palette"] [data-slot="select-value"]');
 			const button = document.querySelector('.sh-actions button[aria-label^="Color mode"]');
 			// The label that is actually PAINTED. Every palette's label is in the DOM and CSS
 			// shows one, so `textContent` would answer with all eighteen concatenated — an
@@ -153,11 +153,11 @@ test('the palette and mode controls still drive the site chrome after hydration'
 	});
 	await page.goto('/playground/', { waitUntil: 'domcontentloaded' });
 
-	const trigger = page.locator('.sh-actions [data-slot="select-trigger"][aria-label="Theme"]');
+	const trigger = page.locator('.sh-actions [data-slot="select-trigger"][aria-label="Palette"]');
 	// The VISIBLE label — every palette's is in the DOM (see the sampler above).
 	const shownLabel = () =>
 		page.evaluate(() =>
-			[...document.querySelectorAll<HTMLElement>('.sh-actions [data-slot="select-trigger"][aria-label="Theme"] [data-palette-label]')]
+			[...document.querySelectorAll<HTMLElement>('.sh-actions [data-slot="select-trigger"][aria-label="Palette"] [data-palette-label]')]
 				.filter((n) => getComputedStyle(n).display !== 'none')
 				.map((n) => n.textContent)
 				.join(','),

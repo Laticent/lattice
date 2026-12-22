@@ -939,13 +939,13 @@ export function LivePanel({ view, actions, now, defaultName = '', headerSlot }: 
 								<div className={SECTION}>Not shared yet ({view.unshared.length})</div>
 								<p className="px-3.5 pb-1.5 text-[11px] leading-snug text-muted-foreground">
 									The deck uses these from your Library. Until you share them, the others see a fallback.
-									{view.unshared.some((u) => u.kind === 'component') && " A component's code isn't shared yet; sharing its name stops their editor flagging it."}
+									{view.unshared.some((u) => u.kind === 'component') && " A layout's code isn't shared yet; sharing its name stops their editor flagging it."}
 								</p>
 								<ul className="flex flex-col gap-1 px-1.5" data-live-unshared>
 									{view.unshared.map((u) => (
 										<li key={u.key} className="flex items-center gap-2 rounded-lg border border-border bg-background px-2 py-1.5">
 											<span className="flex min-w-0 flex-1 flex-col">
-												<span className="text-[10.5px] text-muted-foreground">{u.kind === 'look' ? 'Session look' : u.kind === 'theme' ? 'Theme' : u.kind === 'finish' ? 'Finish' : 'Layout'}</span>
+												<span className="text-[10.5px] text-muted-foreground">{u.kind === 'look' ? 'Session look' : u.kind === 'theme' ? 'Palette' : u.kind === 'finish' ? 'Finish' : 'Layout'}</span>
 												<span className="truncate text-[12.5px] font-semibold text-foreground">{u.name}</span>
 											</span>
 											{u.tooLarge ? (

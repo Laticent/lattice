@@ -220,7 +220,7 @@ export function CommandMenu({
 	}, [wantLessons, lessons.length]);
 	const lessonRows = studioHref ? matchLessons(lessons, query) : [];
 	const walkQ = query.trim().toLowerCase();
-	const showWalkthrough = playgroundHref != null && (!walkQ || 'start walkthrough explore components'.includes(walkQ));
+	const showWalkthrough = playgroundHref != null && (!walkQ || 'start walkthrough explore components layouts'.includes(walkQ));
 
 	return (
 		<CommandDialog
@@ -231,7 +231,7 @@ export function CommandMenu({
 			// ourselves so they coexist with doc hits under one input.
 			shouldFilter={false}
 		>
-			<CommandInput placeholder="Search docs, jump to a page, switch theme…" value={query} onValueChange={setQuery} />
+			<CommandInput placeholder="Search docs, jump to a page, switch palette…" value={query} onValueChange={setQuery} />
 			<CommandList>
 				<CommandEmpty>No matches.</CommandEmpty>
 
@@ -286,7 +286,7 @@ export function CommandMenu({
 						</CommandGroup>
 					),
 					brandRows.length + a11yRows.length > 0 && (
-						<CommandGroup heading="Theme" key="theme">
+						<CommandGroup heading="Palette" key="theme">
 							{brandRows.map((p) => (
 								<CommandItem key={p} value={`palette-${p}`} description="Restyles the site and its slides with this palette." onSelect={() => applyPalette(p)}>
 									<Palette />

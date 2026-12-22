@@ -290,7 +290,7 @@ export const LLMS_LINKS = Object.freeze({
 		['/guides/authoring/', 'Authoring guide', 'How to write a deck: front matter, slides, layouts'],
 		['/reference/front-matter/', 'Front matter', 'Every deck-level front-matter key'],
 		['/reference/cli/', 'CLI reference', 'The `lattice` command line: render, export, lint'],
-		['/guides/themes/', 'Themes', 'Palettes and color modes'],
+		['/guides/themes/', 'Palettes', 'Palettes and color modes'],
 		['/faq/', 'Questions and answers', 'Where decks are kept, what exports, what the assistant can and cannot do, working together, licenses'],
 		['/spec/lfm/', 'LFM specification', 'The Lattice Flavored Markdown specification'],
 	],

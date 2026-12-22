@@ -84,7 +84,7 @@ export const sceneZipName = (s: { name: string }) => `${s.name}.lattice-scene.zi
 // SHOWS the look. (Journey reads the `--cat-N` series tokens the derived
 // theme emits; piechart would need `--chart-cat-N-hue`, which it doesn't.)
 export function showcaseDeck(label: string): string {
-	const L = label || 'Your theme';
+	const L = label || 'Your palette';
 	return `---
 size: hd
 pagination: true
@@ -179,8 +179,8 @@ A palette-blind theme for [Lattice](https://lattice.style). Every color is a
 token; the derivation is WCAG-AA in light **and** dark.
 
 ## What's inside
-- \`${t.name}/\` — the theme as a Lattice package: \`${t.name}.manifest.json\` (its name and label), \`${t.name}.css\` (the serialized \`@theme ${t.name}\`)${t.essentials ? `, and \`${t.name}.essentials.json\` (the picked colors, so it reopens for editing)` : ''}.
-${hasShowcase ? `- \`${t.name}-showcase.pdf\` — a representative deck rendered in this theme (title · KPIs · chart · ${DIAGRAM_LIBRARY} · split-panel · closer).\n` : ''}
+- \`${t.name}/\` — the palette as a Lattice package: \`${t.name}.manifest.json\` (its name and label), \`${t.name}.css\` (the serialized \`@theme ${t.name}\`)${t.essentials ? `, and \`${t.name}.essentials.json\` (the picked colors, so it reopens for editing)` : ''}.
+${hasShowcase ? `- \`${t.name}-showcase.pdf\` — a representative deck rendered in this palette (title · KPIs · chart · ${DIAGRAM_LIBRARY} · split-panel · closer).\n` : ''}
 ## Use it
 Open the Studio → **Library** → **Import**. The folder is the same shape a Lattice repo keeps its packages in.
 `;
@@ -192,7 +192,7 @@ function componentReadme(c: StudioComponent): string {
 A local, palette-blind, scope-checked component for [Lattice](https://lattice.style).
 
 ## What's inside
-- \`${c.name}/\` — the component as a Lattice package: \`${c.name}.manifest.json\`, \`${c.name}.styles.css\` (the \`.${c.name}\`-scoped styles, palette-blind) and \`${c.name}.gallery.md\` (a sample slide that invokes \`<!-- _class: ${c.name} -->\`).
+- \`${c.name}/\` — the layout as a Lattice package: \`${c.name}.manifest.json\`, \`${c.name}.styles.css\` (the \`.${c.name}\`-scoped styles, palette-blind) and \`${c.name}.gallery.md\` (a sample slide that invokes \`<!-- _class: ${c.name} -->\`).
 
 ## Use it
 Open the Studio → **Library** → **Import**, then **Insert** it into any deck.
@@ -222,7 +222,7 @@ a PDF.
 
 ## What's inside
 - \`${s.name}/\` — the motion as a Lattice package: \`${s.name}.manifest.json\` and \`${s.name}.scene.json\`, the canonical Anima scene spec (${engineOf(s.spec)} engine).
-${s.poster ? `- \`${s.name}/${s.name}.poster.svg\` — the hero still (keeps \`var(--token)\`, so it recolors with the theme).\n` : ''}${s.art ? `- \`${s.name}/${s.name}.art.svg\` — the authored line-art the scene draws.\n` : ''}
+${s.poster ? `- \`${s.name}/${s.name}.poster.svg\` — the hero still (keeps \`var(--token)\`, so it recolors with the palette).\n` : ''}${s.art ? `- \`${s.name}/${s.name}.art.svg\` — the authored line-art the scene draws.\n` : ''}
 
 ## Use it
 Open the Studio → **Library** → **Import**, then place it via the scene component.

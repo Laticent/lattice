@@ -9,7 +9,7 @@ import { CHROME, expect, expectNotice, gotoStudio, notices, persistedSource, pre
 
 const DECK = ['---', 'palette: indaco', '---', '', '# One', '', 'A slide.', ''].join('\n');
 
-async function saveInFoundry(page: Page, tab: 'Finish' | 'Theme', label: string) {
+async function saveInFoundry(page: Page, tab: 'Finish' | 'Palette', label: string) {
 	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
 	await page.getByRole('menuitem', { name: /Foundry/ }).click();
 	await page.getByRole('button', { name: tab, exact: true }).click();
@@ -51,7 +51,7 @@ test.describe('the Library Apply toast carries Undo', () => {
 		// The palette in use before, as the page draws it (storage holds nothing until a palette is picked).
 		const was = await page.evaluate(() => document.documentElement.getAttribute('data-palette'));
 		expect(was).toBeTruthy();
-		await saveInFoundry(page, 'Theme', 'undotide');
+		await saveInFoundry(page, 'Palette', 'undotide');
 		await page.getByRole('button', { name: CHROME.library }).click();
 		await card(page, 'Undotide').getByRole('button', { name: 'Apply', exact: true }).click();
 		await expect.poll(palette).toBe('undotide');

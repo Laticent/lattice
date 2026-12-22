@@ -1,11 +1,11 @@
 /**
- * CURATION IS A GATE, NOT A PROMISE — every palette theme × every `typography:` set, light and
+ * CURATION IS A GATE, NOT A PROMISE — every palette × every `typography:` set, light and
  * dark, measured on real slides by tools/type-voice-audit.mjs.
  *
  * A `typography:` set (lib/core/resolve-typography.js, lib/base/base.typography.css) bundles
  * faces, the eyebrow's voice and the chart's text voice so an author cannot pick a combination
  * that breaks the type study's rules (engineering/decisions/2026-11-09-type-hierarchy-study.md
- * §4). That holds only while every set is checked against every theme, because a theme sets
+ * §4). That holds only while every set is checked against every palette, because a palette sets
  * the inks that two of the checks read. The owner's ruling (2026-11-09-type-voices.md
  * § Decided, item 6) names the three failures:
  *
@@ -41,9 +41,9 @@ const run = promisify(execFile);
 const ROOT = path.join(__dirname, '..', '..', '..');
 const TOOL = path.join(ROOT, 'tools', 'type-voice-audit.mjs');
 
-// The palette themes: a theme folder with its own stylesheet, minus the `-dark` twins (the
-// `--mode dark` run covers them) and the a11y simulation themes, which are not palettes.
-const THEMES = fs.readdirSync(path.join(ROOT, 'palettes'))
+// The palettes: a folder with its own stylesheet, minus the `-dark` twins (the
+// `--mode dark` run covers them) and the a11y simulation stylesheets, which are not palettes.
+const PALETTES = fs.readdirSync(path.join(ROOT, 'palettes'))
   .filter((d) => fs.existsSync(path.join(ROOT, 'palettes', d, `${d}.css`)))
   .filter((d) => !d.endsWith('-dark') && !d.startsWith('a11y-'));
 const MODES = ['light', 'dark'];
@@ -76,29 +76,32 @@ function failuresOf(audit) {
   return out;
 }
 
-async function auditOne(theme, mode, typography) {
-  const { stdout } = await run(process.execPath, [TOOL, '--theme', theme, '--mode', mode, '--typography', typography, '--json'], { cwd: ROOT, maxBuffer: 16 * 1024 * 1024 });
+async function auditOne(palette, mode, typography) {
+  const { stdout } = await run(process.execPath, [TOOL, '--palette', palette, '--mode', mode, '--typography', typography, '--json'], { cwd: ROOT, maxBuffer: 16 * 1024 * 1024 });
   return JSON.parse(stdout);
 }
 
 const distBuilt = fs.existsSync(path.join(ROOT, 'dist', 'lattice.js'));
 
-test('every palette theme × every typography set keeps the type study\'s rules, light and dark', { skip: skipUnlessCI(!distBuilt, 'needs `npm run build` (dist/lattice.js)') }, async () => {
+test('every palette × every typography set keeps the type study\'s rules, light and dark', { skip: skipUnlessCI(!distBuilt, 'needs `npm run build` (dist/lattice.js)') }, async () => {
   const jobs = [];
-  for (const theme of THEMES) for (const mode of MODES) for (const set of TYPOGRAPHY_NAMES) jobs.push({ theme, mode, set });
-  assert.ok(THEMES.length >= 14, `expected the 14 palette themes, found ${THEMES.length}: ${THEMES.join(', ')}`);
+  for (const palette of PALETTES) for (const mode of MODES) for (const set of TYPOGRAPHY_NAMES) jobs.push({ palette, mode, set });
+  assert.ok(PALETTES.length >= 14, `expected the 14 palettes, found ${PALETTES.length}: ${PALETTES.join(', ')}`);
 
   const problems = [];
   let next = 0;
   async function worker() {
     while (next < jobs.length) {
       const job = jobs[next++];
-      const audit = await auditOne(job.theme, job.mode, job.set);
+      const audit = await auditOne(job.palette, job.mode, job.set);
+      // The audit must have measured the palette asked for: a renamed flag once fell back to cuoio
+      // for every palette and the gate stayed green.
+      if (audit.palette !== job.palette) problems.push(`${job.palette} · ${job.mode} · ${job.set}: the audit measured ${audit.palette}`);
       // A computed font-family names the face ASKED for, not the face drawn, so a set whose woff2
       // failed to load would still pass every face check. The audit lists families with no loaded
       // face; any such family fails the run.
-      for (const fam of audit.unloaded || []) problems.push(`${job.theme} · ${job.mode} · ${job.set}: no loaded face for ${fam}`);
-      for (const f of failuresOf(audit)) problems.push(`${job.theme} · ${job.mode} · ${job.set}: ${f}`);
+      for (const fam of audit.unloaded || []) problems.push(`${job.palette} · ${job.mode} · ${job.set}: no loaded face for ${fam}`);
+      for (const f of failuresOf(audit)) problems.push(`${job.palette} · ${job.mode} · ${job.set}: ${f}`);
     }
   }
   await Promise.all(Array.from({ length: POOL }, worker));
@@ -113,7 +116,7 @@ test('the gate fails when the eyebrow speaks in the chrome voice', { skip: skipU
   const css = path.join(dir, 'mono-eyebrow.css');
   fs.writeFileSync(css, 'section p:has(> code:only-child):has(+ h2) > code { font-family: var(--font-mono) !important; font-style: normal !important; text-transform: uppercase !important; font-size: var(--chrome-fs) !important; font-weight: 500 !important; color: var(--text-muted) !important; letter-spacing: 0.08em !important; }\n');
   try {
-    const { stdout } = await run(process.execPath, [TOOL, '--theme', 'indaco', '--mode', 'light', '--style', css, '--json'], { cwd: ROOT, maxBuffer: 16 * 1024 * 1024 });
+    const { stdout } = await run(process.execPath, [TOOL, '--palette', 'indaco', '--mode', 'light', '--style', css, '--json'], { cwd: ROOT, maxBuffer: 16 * 1024 * 1024 });
     const found = failuresOf(JSON.parse(stdout));
     assert.ok(found.some((f) => /^zero-axis pair: .*eyebrow/.test(f)), `expected a zero-axis eyebrow pair, got:\n${found.join('\n')}`);
   } finally {

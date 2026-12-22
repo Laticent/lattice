@@ -46,11 +46,11 @@ export const LESSON_LINES = {
 		placed: 'The new slide goes after the one you were on, with sample text ready to replace.',
 	},
 	'change-theme': {
-		what: 'A theme sets the colors and type for the whole deck. Your words and layouts stay as they are.',
-		click: 'Click the palette icon to see every theme.',
-		missing: 'Themes are in Settings, under Appearance. I’ll switch one for you.',
-		pick: 'Pick a theme and watch the slides.',
-		done: 'Same slides, new look. Search “theme” to change it again.',
+		what: 'A palette sets the colors for the whole deck. Your words and layouts stay as they are.',
+		click: 'Click the palette icon to see every palette.',
+		missing: 'Palettes are in Settings, under Appearance. I’ll switch one for you.',
+		pick: 'Pick a palette and watch the slides.',
+		done: 'Same slides, new look. Search “palette” to change it again.',
 	},
 	present: {
 		click: 'Present plays your deck full screen. Click Present.',

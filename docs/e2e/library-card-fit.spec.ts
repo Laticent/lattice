@@ -33,7 +33,7 @@ async function retype(page: Parameters<typeof gotoStudio>[0], label: string, tex
 async function seedOneOfEach(page: Parameters<typeof gotoStudio>[0]) {
 	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
 	await page.getByRole('menuitem', { name: /Foundry/ }).click();
-	await page.getByRole('textbox', { name: 'Theme name' }).fill('probe-theme');
+	await page.getByRole('textbox', { name: 'Palette name' }).fill('probe-theme');
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expectNotice(page, /Saved .*Probe Theme/);
 

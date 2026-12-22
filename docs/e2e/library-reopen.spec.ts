@@ -16,7 +16,7 @@ import { CHROME, expect, expectNotice, gotoStudio, test } from './studio-fixture
 // assume the thing being checked.
 
 /** Open Foundry from the workspace launcher, then land on one faculty. */
-async function openFoundry(page: Parameters<typeof gotoStudio>[0], faculty: 'Theme' | 'Layout' | 'Finish') {
+async function openFoundry(page: Parameters<typeof gotoStudio>[0], faculty: 'Palette' | 'Layout' | 'Finish') {
 	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
 	await page.getByRole('menuitem', { name: /Foundry/ }).click();
 	await page.getByRole('button', { name: faculty, exact: true }).click();

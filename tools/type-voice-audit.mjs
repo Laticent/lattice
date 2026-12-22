@@ -47,6 +47,15 @@ const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const opt = (name, dflt) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : dflt; };
+// An unknown flag is an error, never a silent default: a renamed flag (--theme became --palette)
+// once audited every palette as cuoio while the nightly gate stayed green.
+const KNOWN_VALUE = new Set(['--palette', '--mode', '--style', '--typography', '--keep']);
+for (let i = 0; i < args.length; i++) {
+  if (KNOWN_VALUE.has(args[i])) { i++; continue; }
+  if (args[i] === '--json') continue;
+  console.error(`type-voice-audit: unknown argument ${args[i]} (flags: ${[...KNOWN_VALUE, '--json'].join(' ')})`);
+  process.exit(2);
+}
 const palette = opt('palette', 'cuoio');
 const mode = opt('mode', 'light');
 const styleFile = opt('style', null);

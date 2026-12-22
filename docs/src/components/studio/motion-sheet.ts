@@ -287,7 +287,7 @@ export function readTargets(source: string): MotionTarget[] {
  */
 export function judge(t: { component: string; play: boolean; style: ChartMotionStyle; marks: number | null }): { verdict: Verdict; note?: string } {
 	if (NO_ROLE_LAYOUTS.has(t.component)) {
-		return { verdict: 'no-roles', note: `\`${t.component}\` emits no motion roles, so chart motion skips it however the register resolves. The fix is in the component, not the deck.` };
+		return { verdict: 'no-roles', note: `\`${t.component}\` emits no motion roles, so chart motion skips it however the register resolves. The fix is in the layout, not the deck.` };
 	}
 	if (!t.play) return { verdict: 'still' };
 

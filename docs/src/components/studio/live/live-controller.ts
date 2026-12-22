@@ -2240,11 +2240,11 @@ export class LiveController {
 		if (!this.look || this.look.palette !== null || deckNamesTheme(this.deps.source)) return;
 		const st = this.siteLookOffer();
 		if (!st) {
-			this.host.notify("Your saved theme isn't shared, so others see the default.");
+			this.host.notify("Your saved palette isn't shared, so others see the default.");
 			return;
 		}
 		this.asked.add(LOOK_KEY);
-		this.host.notifyAction(`Your theme "${st.name}" isn't shared with the others yet.`, { label: 'Share', onClick: () => this.shareRecord(LOOK_KEY) });
+		this.host.notifyAction(`Your palette "${st.name}" isn't shared with the others yet.`, { label: 'Share', onClick: () => this.shareRecord(LOOK_KEY) });
 	}
 	/** Member: take the host's records through the gates, and hold them in memory. A later message
 	 *  replaces an earlier one; a slow check never lands over a newer one, and stops as soon as one arrives. */
@@ -2263,7 +2263,7 @@ export class LiveController {
 				ok = !refused;
 				if (this.verdicts.size >= VERDICTS_KEPT) this.verdicts.delete(this.verdicts.keys().next().value as string);
 				this.verdicts.set(vkey, ok);
-				if (refused) this.noteRecord(`theme:${t.name}`, `${hostName}'s theme "${t.name}" isn't shown here: ${refused.why}`);
+				if (refused) this.noteRecord(`theme:${t.name}`, `${hostName}'s palette "${t.name}" isn't shown here: ${refused.why}`);
 			}
 			if (ok) themes.push({ name: t.name, css: t.css });
 		}

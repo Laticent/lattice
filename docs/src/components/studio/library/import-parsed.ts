@@ -144,7 +144,7 @@ export async function importParsedBundle(parsed: ParsedBundle, opts: { keepMine?
 			}
 		}
 		if (moved && c.pkg?.files?.['transform.js'] != null) {
-			t.refused.push({ name: c.name, why: `"${c.name}" is a name ${why === 'yours' ? 'one of your components already has' : 'Lattice uses'}, and a code package can't be renamed (its transform knows its own name)` });
+			t.refused.push({ name: c.name, why: `"${c.name}" is a name ${why === 'yours' ? 'one of your layouts already has' : 'Lattice uses'}, and a code package can't be renamed (its transform knows its own name)` });
 			continue;
 		}
 		// A package carries the full manifest, so a component imported from one keeps its

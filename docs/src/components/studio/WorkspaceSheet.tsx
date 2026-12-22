@@ -796,7 +796,7 @@ export function WorkspaceSheet({
 							</fieldset>
 							</div>
 							<div className="flex flex-col gap-3">
-								<GroupLabel icon={<Palette className="size-3.5" />}>Theme</GroupLabel>
+								<GroupLabel icon={<Palette className="size-3.5" />}>Palette</GroupLabel>
 								{themeSelectGroups(appearance?.saved ?? []).map((g) => (
 									<div key={g.label} className="flex flex-col gap-1.5">
 										<div className="text-[11px] font-semibold text-muted-foreground">{g.label}</div>
@@ -1210,7 +1210,7 @@ export function WorkspaceSheet({
 								<GovRow
 									icon={<FileBox className="size-4" />}
 									title="Library assets"
-									description="Saved themes, layouts, finishes, reference docs, and photos. Clearing this deletes your photos too."
+									description="Saved palettes, layouts, finishes, reference docs, and photos. Clearing this deletes your photos too."
 									stat={gov ? `${gov.library.count} asset${gov.library.count === 1 ? '' : 's'}${gov.library.bytes ? ` · ${fmtBytes(gov.library.bytes)}` : ''}` : undefined}
 									armed={govArmed === 'library'}
 									busy={govBusy === 'library'}

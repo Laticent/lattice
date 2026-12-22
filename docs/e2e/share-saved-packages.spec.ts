@@ -58,9 +58,9 @@ async function saveProbes(page: Page) {
 	await gotoStudio(page);
 	await openFoundry(page);
 
-	await page.getByRole('textbox', { name: 'Theme name' }).fill(THEME);
+	await page.getByRole('textbox', { name: 'Palette name' }).fill(THEME);
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expectNotice(page, /Saved .*theme library/);
+	await expectNotice(page, /Saved .*palette library/);
 
 	await page.getByRole('button', { name: 'Layout', exact: true }).click();
 	await page.getByRole('textbox', { name: 'Layout name' }).fill(LAYOUT);
@@ -187,7 +187,7 @@ test('a theme saved under a shipped name is stored as <name>-custom', async ({ p
 	test.slow();
 	await gotoStudio(page);
 	await openFoundry(page);
-	await page.getByRole('textbox', { name: 'Theme name' }).fill('indaco');
+	await page.getByRole('textbox', { name: 'Palette name' }).fill('indaco');
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expectNotice(page, /“indaco” is a shipped name, so this saved as “indaco-custom”/);
 
@@ -196,6 +196,6 @@ test('a theme saved under a shipped name is stored as <name>-custom', async ({ p
 	await page.reload();
 	await gotoStudio(page);
 	await openFoundry(page);
-	await page.getByRole('textbox', { name: 'Theme name' }).fill('indaco');
+	await page.getByRole('textbox', { name: 'Palette name' }).fill('indaco');
 	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
 });

@@ -1,5 +1,5 @@
 ---
-title: Palettes & palettes
+title: Palettes
 description: How Lattice palettes work, the palettes that ship, and how to author your own.
 ---
 

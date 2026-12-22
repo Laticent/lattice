@@ -185,7 +185,7 @@ export default function PaletteControls({ palettes, compact = false }: { palette
 				<Select value={opts.includes(palette) ? palette : ''} onValueChange={onPalette}>
 					<SelectTrigger
 						size="sm"
-						aria-label="Theme"
+						aria-label="Palette"
 						// Room for the a11y group's longest name ("Achromatopsia") from sm up;
 						// 8.5rem on mobile so the topbar can't overflow ≤390px; truncate (not
 						// clip) a long name — the primitive's display:flex defeats line-clamp.
@@ -205,7 +205,7 @@ export default function PaletteControls({ palettes, compact = false }: { palette
 						    on a non-default palette; this way the same markup is produced on both
 						    sides and the answer comes from an attribute that is set before the
 						    header is parsed, so the first frame is already right. */}
-						<SelectValue placeholder="Theme">
+						<SelectValue placeholder="Palette">
 							{opts.map((p) => (
 								<span key={p} data-palette-label={p}>
 									{paletteLabel(p)}

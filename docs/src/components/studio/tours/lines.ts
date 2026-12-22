@@ -34,7 +34,7 @@ export const TOUR_LINES = {
 	compose: 'Prefer not to see the markup? Compose is a visual editor for the same deck. Switch between the two whenever you like.',
 	fixAll: 'Some problems have one sure fix, like a slide with no heading. Fix all applies every one of them. Undo takes them back.',
 	reshape: 'Reshape shows the slide you wrote in a different layout. Same words, a new arrangement.',
-	theme: 'A theme sets the colors and type for the whole deck. Your words stay exactly where they are.',
+	theme: 'A palette sets the colors for the whole deck. Your words stay exactly where they are.',
 	posture: 'Read shows only the slides. Write is what you see now. Craft opens every panel, including the coach and the assistant.',
 	search: 'Press command K, or click here, to search everything. Every command, every slide, every lesson.',
 	present: 'When you’re ready, Present plays the deck full screen.',
@@ -47,15 +47,15 @@ export const TOUR_LINES = {
 export const PLAYGROUND_VOICE_DIR = 'playground-tour';
 
 export const PLAYGROUND_LINES = {
-	hello: 'Welcome to the Playground. Every Lattice component lives here, one deck at a time, with a live editor one tap away.',
+	hello: 'Welcome to the Playground. Every Lattice layout lives here, one deck at a time, with a live editor one tap away.',
 	mode: 'This switch flips between Explore, which draws the deck, and Edit, which opens its Markdown. Same deck, two views.',
-	pick: 'Pick any component here. Search by name, and its whole deck loads: the title, every variant, and a stress test.',
-	walk: 'Step through with the arrow keys. When a deck ends, it flows into the next component, so the catalog reads as one long story.',
+	pick: 'Pick any layout here. Search by name, and its whole deck loads: the title, every variant, and a stress test.',
+	walk: 'Step through with the arrow keys. When a deck ends, it flows into the next layout, so the catalog reads as one long story.',
 	step: 'The Step menu jumps to any slide in the deck.',
-	edit: 'In Edit you see the plain Markdown, with autocomplete for component names. Change a word, flip back, and the slide follows.',
+	edit: 'In Edit you see the plain Markdown, with autocomplete for layout names. Change a word, flip back, and the slide follows.',
 	galleries: 'Galleries load complete decks: showcase decks, one deck for each family, and every example.',
 	setup: 'Deck settings hold the dials that apply to the whole deck: finish, size, and page numbers.',
-	palette: 'And the palette recolors everything. Layouts never name a color, so the same Markdown looks right in every theme, light or dark.',
+	palette: 'And the palette recolors everything. Layouts never name a color, so the same Markdown looks right in every palette, light or dark.',
 	close: 'That is the Playground. Explore the catalog, grab any deck, and make it yours. The Tour button replays this any time.',
 } as const;
 
@@ -64,7 +64,7 @@ export const READ_VOICE_DIR = 'tour-read';
 export const READ_LINES = {
 	intro: 'This is Read. Just the slides, full size, the way your audience will see them.',
 	strip: 'The strip along the bottom lists every slide by its title. Click one to jump straight to it.',
-	theme: 'The theme and light or dark controls work here too, so you can see the deck in any look without touching it.',
+	theme: 'The palette and light or dark controls work here too, so you can see the deck in any look without touching it.',
 	article: 'Read as an article turns the deck into a page, with an outline on the left. It reads top to bottom, like a document.',
 	back: 'Back to the deck returns you to the slides.',
 	edit: 'And Edit this slide takes you to Write, right where you were. Nothing in Read changes your deck.',
@@ -79,10 +79,10 @@ export const CRAFT_LINES = {
 	coach: 'Coach reads your deck and grades it. Structure, writing, contrast and style, with the weakest slide and the top fixes.',
 	chat: 'Chat is the assistant. Ask for a change in plain words, and the edit arrives as a diff you can apply or discard. It needs a model, which you connect in Settings. I will show you that last.',
 	live: 'Live lets you edit this deck together. Share a link, let people in, and up to four of you work in the same deck.',
-	library: 'Library holds what you reuse: themes, components, finishes, motions, images, videos and files. You can import a zip to add more.',
+	library: 'Library holds what you reuse: palettes, layouts, finishes, motions, images, videos and files. You can import a zip to add more.',
 	views: 'Views are for particular readers. A reader view is a subset of the deck, and you approve exactly what that reader sees.',
 	slide: 'Slide settings change the slide you are on: its canvas, type size, and speaker notes.',
-	deck: 'Deck settings change the whole deck at once: theme, preset, color mode, size, venue, page numbers and logo.',
+	deck: 'Deck settings change the whole deck at once: palette, theme, color mode, size, venue, page numbers and logo.',
 	history: 'Version history keeps snapshots of your deck. One is saved before every assistant edit, and you can save your own.',
 	setup: 'And Settings is your workspace: AI models, how the Studio looks, export, your data, and the voices.',
 	close: 'That is every panel. Craft is where a deck gets polished. Next, let me show you how to present it.',

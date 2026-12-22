@@ -136,7 +136,7 @@ export function CraftLab({
 
 	const tabs = React.useMemo(
 		() => [
-			...(hasCss ? [{ value: 'css', label: kind === 'theme' ? 'Theme CSS' : 'CSS' }] : []),
+			...(hasCss ? [{ value: 'css', label: kind === 'theme' ? 'Palette CSS' : 'CSS' }] : []),
 			...(editMarkdown || !hasCss ? [{ value: 'markdown', label: 'Slide' }] : []),
 		],
 		[hasCss, editMarkdown, kind],

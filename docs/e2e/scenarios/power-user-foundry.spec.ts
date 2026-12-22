@@ -27,7 +27,7 @@ test('a Foundry layout saves and inserts into the deck as a new slide', async ({
 	await expect(page.getByRole('textbox', { name: 'Layout name' })).toHaveValue('callout');
 	await expect(page.getByText(/Palette-blind and scoped|ready to save/)).toBeVisible();
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expectNotice(page, 'component library');
+	await expectNotice(page, 'layout library');
 
 	// Round-trip: back in Compose, the saved layout is a first-class catalog
 	// entry — searchable (the local bucket leads the palette), insertable, and the
@@ -49,10 +49,10 @@ test('a Foundry theme saves and is selectable from Look afterward', async ({ pag
 
 	// The Theme tab opens with a full derived contract; name it and save. The
 	// library titleizes the slug — "boardroom-teal" lists as "Boardroom Teal".
-	await page.getByRole('textbox', { name: 'Theme name' }).fill('boardroom-teal');
+	await page.getByRole('textbox', { name: 'Palette name' }).fill('boardroom-teal');
 	await expect(page.getByText(/Contract . \d+ roles/)).toBeVisible();
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
-	await expectNotice(page, 'theme library');
+	await expectNotice(page, 'palette library');
 
 	// Round-trip: the saved theme is offered in the Inspector's Look → Theme picker
 	// and picking it makes it the ACTIVE look (the trigger reflects the choice).

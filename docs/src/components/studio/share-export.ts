@@ -1075,7 +1075,7 @@ export async function shareMarkdown(source: string, name: string, deckId?: strin
 
 /** The toast's sentence about saved looks a Markdown file names but cannot carry, or undefined when there are none. */
 export function savedLooksNote(saved: SavedLooks): string | undefined {
-	const parts = [saved.theme && `the saved theme “${saved.theme}”`, saved.finish && 'a saved finish', ...(saved.components ?? []).map((c) => `the saved layout “${c}”`)].filter(Boolean) as string[];
+	const parts = [saved.theme && `the saved palette “${saved.theme}”`, saved.finish && 'a saved finish', ...(saved.components ?? []).map((c) => `the saved layout “${c}”`)].filter(Boolean) as string[];
 	if (!parts.length) return undefined;
 	const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
 	return `it uses ${list}, which a Markdown file names but does not carry; share a Lattice project (.lattice) to bring ${parts.length > 1 ? 'them' : 'it'} along`;

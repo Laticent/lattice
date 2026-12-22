@@ -2525,7 +2525,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			pointerRef.current = r.name;
 			settledRef.current = r.name;
 			setReaderLayout(r.name);
-			if (r.fallback) setWalkNotice(`“${url.c}” is not a component any more — showing ${r.name}.`);
+			if (r.fallback) setWalkNotice(`“${url.c}” is not a layout any more — showing ${r.name}.`);
 		}
 		const v = exploreAvailable ? resolveStartupView({ hasHandoff, savedView, urlView: url.view, source: src, insertedHash: ih }) : 'edit';
 		// Take the layout over from the pre-paint seed. `v` is what the seed predicted (the

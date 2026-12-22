@@ -481,7 +481,7 @@ export function createToolbox(opts: {
 		const entry = byName.get(name);
 		if (!entry) {
 			const near = [...byName.keys()].filter((k) => k.includes(name) || name.includes(k)).slice(0, 6);
-			return `No component named "${name}".${near.length ? ` Did you mean: ${near.join(', ')}?` : ''} The full list is in your system prompt.`;
+			return `No layout named "${name}".${near.length ? ` Did you mean: ${near.join(', ')}?` : ''} The full list is in your system prompt.`;
 		}
 		note(`read about the ${entry.name.replace(/-/g, ' ')} layout`);
 		const doc = await opts.library.layoutDoc(entry.name).catch(() => null);

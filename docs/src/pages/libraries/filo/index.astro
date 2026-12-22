@@ -200,7 +200,7 @@ import DemoBar from '../../../components/catalog/DemoBar.astro';
 						<div class="view" data-origin="settings">
 							<div class="view-head"><span class="name"><i></i>Settings</span><span class="meta">front matter</span></div>
 							<div class="settings">
-								<label><span class="k">Theme</span><select id="themeSel"><option value="indaco">Indaco</option><option value="cuoio">Cuoio</option><option value="carbone">Carbone</option></select><span></span></label>
+								<label><span class="k">Palette</span><select id="themeSel"><option value="indaco">Indaco</option><option value="cuoio">Cuoio</option><option value="carbone">Carbone</option></select><span></span></label>
 								<label><span class="k">Text size</span><input id="sizeIn" type="range" min="12" max="24" step="1" /><output id="sizeOut"></output></label>
 								<label><span class="k">Page numbers</span><button class="switch" id="numSw" type="button" role="switch" aria-checked="false" aria-label="Page numbers"></button><span></span></label>
 							</div>
@@ -533,7 +533,7 @@ Move the sensors up the bank, and check them after every storm.
 			};
 			const BEATS: { t: string; d: string; api: string; run: () => Promise<void> }[] = [
 				{ t: 'Typing is one step', d: 'Type a phrase: a dozen keystrokes join into one step, because they are close together, next to each other and from one writer.', api: 'commit({ edits }) · coalescing', run: async () => { reset(); await typeAt('river trip', ' last week'); say('Ten keystrokes, <b>one step</b> on the thread. ⌘Z takes the whole phrase back.'); } },
-				{ t: 'Undo from anywhere', d: 'Change the theme in the settings panel, then undo without touching the editor. The last change goes back, whoever made it.', api: 'commit({ next }) · undo()', run: async () => { themeSel.value = 'cuoio'; themeSel.dispatchEvent(new Event('change')); await wait(700); undo(); } },
+				{ t: 'Undo from anywhere', d: 'Change the palette in the settings panel, then undo without touching the editor. The last change goes back, whoever made it.', api: 'commit({ next }) · undo()', run: async () => { themeSel.value = 'cuoio'; themeSel.dispatchEvent(new Event('change')); await wait(700); undo(); } },
 				{ t: 'A drag is one step', d: 'Drag the text size from 16 to 22: every value along the way joins one step, so one undo puts it back to 16.', api: 'openGroup() · closeGroup()', run: async () => { h.openGroup('Text size'); for (let v = 17; v <= 22; v++) { sizeIn.value = String(v); write(setFm(shown, 'size', String(v)), 'Text size', 'settings'); await wait(90); } h.closeGroup(); render(); say('Six writes during the drag, <b>one step</b>.'); } },
 				{ t: 'A command is one step', d: 'Fix all makes two edits in one batch. One undo takes both back.', api: 'batch(label, fn)', run: async () => { reset(); $('#fixBtn').click(); await wait(900); undo(); } },
 				{ t: 'A rewrite is labeled', d: 'An AI action tightens a section and a move reorders two. Each is one step with its own label and origin on the thread.', api: 'commit({ label, origin })', run: async () => { reset(); tighten(0); await wait(600); move(1, 1); await wait(600); undo(); } },

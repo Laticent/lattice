@@ -166,7 +166,7 @@ describe('savedLooksNote (2026-11-16-markdown-export-is-the-source.md)', () => {
 	it('names each saved look the .md leaves out, and points at .lattice', async () => {
 		const { savedLooksNote } = await import('./share-export');
 		const note = savedLooksNote({ theme: 'brand', finish: true, components: ['mybox'] });
-		expect(note).toContain('the saved theme “brand”, a saved finish and the saved layout “mybox”');
+		expect(note).toContain('the saved palette “brand”, a saved finish and the saved layout “mybox”');
 		expect(note).toContain('.lattice');
 	});
 });

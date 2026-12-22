@@ -3951,7 +3951,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			label: 'Undo',
 			onClick: () => {
 				if (paletteRef.current === name) applyPalette(prev);
-				else notify("The theme changed since, so it wasn't undone.");
+				else notify("The palette changed since, so it wasn't undone.");
 			},
 		});
 	}
@@ -7447,7 +7447,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// The six controls the BASIC tier shows, as elements rather than inline JSX, so the Basic
 	// list and their home sections render the SAME control — one source for each (HARD RULE #15).
 	const themeField = (
-		<Field setting="palette" desc="This deck's color palette." find="theme palette colors brand" help={<>Pinning a theme saves it <strong>with the deck</strong>, so it survives a change to the website theme and travels into every export. <strong>Auto</strong> (the link icon) follows the website theme instead.</>}>
+		<Field setting="palette" desc="This deck's color palette." find="theme palette colors brand" help={<>Pinning a palette saves it <strong>with the deck</strong>, so it survives a change to the website palette and travels into every export. <strong>Auto</strong> (the link icon) follows the website palette instead.</>}>
 			<CatalogSelect
 				ariaLabel="Choose deck palette"
 				swatchShape="round"
@@ -7458,7 +7458,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				// word — the same shape every auto head in both scopes now uses. It is
 				// safe to be this long again because the control owns a fixed half of
 				// its row and truncates (SETTING_ROW); it used to widen the whole row.
-				groups={[{ options: [{ value: AUTO_VALUE, label: autoHeadLabel(themeAutoLabel(source, 'palette', paletteLabel(palette), paletteLabel, (n) => BUILTIN_PALETTES.includes(n) || savedThemes.some((t) => t.name === n))), icon: <AutoIcon />, title: themePalette && (BUILTIN_PALETTES.includes(themePalette) || savedThemes.some((t) => t.name === themePalette)) ? `Automatic — the theme's palette, ${paletteLabel(themePalette)}. Pick another palette to override it.` : 'Automatic — follow the website theme (no theme pinned to the deck).' }] }, ...themeSelectGroups(savedMenu)]}
+				groups={[{ options: [{ value: AUTO_VALUE, label: autoHeadLabel(themeAutoLabel(source, 'palette', paletteLabel(palette), paletteLabel, (n) => BUILTIN_PALETTES.includes(n) || savedThemes.some((t) => t.name === n))), icon: <AutoIcon />, title: themePalette && (BUILTIN_PALETTES.includes(themePalette) || savedThemes.some((t) => t.name === themePalette)) ? `Automatic — the theme's palette, ${paletteLabel(themePalette)}. Pick another palette to override it.` : 'Automatic — follow the website palette (no palette pinned to the deck).' }] }, ...themeSelectGroups(savedMenu)]}
 			/>
 		</Field>
 	);
@@ -7612,7 +7612,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				<Field setting="card-lift" desc="A soft shadow under card surfaces." find="card lift shadow elevation struck" help={<>The "Struck" elevation — a zero-blur shadow that lifts cards, KPI tiles and stats off the slide. It reads in both light and dark and survives the PDF export. A slide opts out with <code>_class: card-lift-off</code>.</>}><Toggle label="Card lift" on={lift} onClick={toggleLift} /></Field>
 				{/* Chart finish — how every chart spends its color. Deck-wide here; a slide
 				    overrides it from its own settings (`_class: chart-finish-*`). */}
-				<Field setting="chart-finish" desc="How every chart spends its color." find="marks chart finish pigment etch tone color charts" help={<>How every chart on the deck spends its color. <strong>Pigment</strong> (the default) puts it in the body: full-strength, flat color. <strong>Etch</strong> puts it in the line: a whisper of color under a doubled edge. <strong>Tone</strong> puts it in value: one hue in stepped shades. Every mark keeps an ink edge, and the a11y themes keep their patterns, under every finish. A slide overrides it with <code>_class: chart-finish-*</code>.</>}>
+				<Field setting="chart-finish" desc="How every chart spends its color." find="marks chart finish pigment etch tone color charts" help={<>How every chart on the deck spends its color. <strong>Pigment</strong> (the default) puts it in the body: full-strength, flat color. <strong>Etch</strong> puts it in the line: a whisper of color under a doubled edge. <strong>Tone</strong> puts it in value: one hue in stepped shades. Every mark keeps an ink edge, and the a11y palettes keep their patterns, under every finish. A slide overrides it with <code>_class: chart-finish-*</code>.</>}>
 					<CatalogSelect ariaLabel={`Choose ${settingLabel('chart-finish').toLowerCase()}`} className="w-full" {...autoField(activeChartFinish(marks).name, DEFAULT_CHART_FINISH, setMarks, [{ options: catalogOptions(CHART_FINISHES) }])} />
 				</Field>
 				{/* The deck `agenda:` register — ONE line, two axes, so two rows (the Card tags pattern). */}
@@ -7719,7 +7719,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						{(['placement', 'color', 'size', 'scope'] as const).map((axis) => {
 							const meta = {
 								placement: { label: 'Position', desc: logoWords.placement ? (LOGO_PLACEMENT_HIDES[logoWords.placement] ?? '') : 'Top right, beside the header.', help: <>Which of the six berths the logo sits in: a corner, or the top or bottom center. Whatever chrome lives in that band stands down so the mark never overlaps it — the brand wins. Written as one word on the <code>logo:</code> line.</> },
-								color: { label: 'Color', desc: 'Auto, or a palette color.', help: <><strong>Auto</strong> keeps the faint watermark that flips on dark slides. A palette color recolors the mark from the theme and follows light and dark on its own; the blends mix two roles evenly. <strong>Original colors</strong> keeps the file's own colors with nothing behind them; the plate is a separate word on the <code>logo:</code> line.</> },
+								color: { label: 'Color', desc: 'Auto, or a palette color.', help: <><strong>Auto</strong> keeps the faint watermark that flips on dark slides. A palette color recolors the mark from the palette and follows light and dark on its own; the blends mix two roles evenly. <strong>Original colors</strong> keeps the file's own colors with nothing behind them; the plate is a separate word on the <code>logo:</code> line.</> },
 								size: { label: 'Size', desc: 'Small, medium or large.', help: <>Scales the mark — medium is the default size.</> },
 								scope: { label: 'Show on', desc: 'Every slide, or just the cover.', help: <>The title slide only means the deck's first slide and any slide using the <code>title</code> layout. One slide can hide the logo with <code>_class: no-logo</code>.</> },
 							}[axis];
@@ -8979,7 +8979,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				<DropdownMenuContent align="start" className="w-60">
 					<DropdownMenuLabel className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Workspace</DropdownMenuLabel>
 					<DropdownMenuItem onSelect={() => setView('compose')}><Layers className="size-4" /><div><div className="font-semibold text-[var(--text-heading)]">Decks</div><div className="text-[11px] text-muted-foreground">Your saved decks</div></div></DropdownMenuItem>
-					<DropdownMenuItem onSelect={() => setView('foundry')}><PencilRuler className="size-4" /><div><div className="flex items-center gap-1.5 font-semibold text-[var(--text-heading)]"><span>Foundry</span><Badge variant="preview">Preview</Badge></div><div className="text-[11px] text-muted-foreground">Theme &amp; Layout Studio</div></div></DropdownMenuItem>
+					<DropdownMenuItem onSelect={() => setView('foundry')}><PencilRuler className="size-4" /><div><div className="flex items-center gap-1.5 font-semibold text-[var(--text-heading)]"><span>Foundry</span><Badge variant="preview">Preview</Badge></div><div className="text-[11px] text-muted-foreground">Palette &amp; Layout Studio</div></div></DropdownMenuItem>
 					{/* Deck CRUD — New deck AND Import deck… — lives in the deck switcher, so
 					    the launcher is app navigation only and the two adjacent menus never
 					    offer the same action twice. Import sat here until 2026-10, where people
@@ -9271,7 +9271,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		...(/^\s{0,3}(?:```|~~~)/m.test(source) ? [{ id: 'format-code', group: 'actions', label: 'Format code blocks', icon: Braces, keywords: ['format', 'prettier', 'pretty print', 'indent', 'code'], run: () => runFormatCode(editorRef.current, notify) } satisfies StudioCommand] : []),
 		{ id: 'toggle-mode', group: 'actions', label: 'Switch light / dark mode', icon: SunMoon, keywords: ['dark', 'light', 'night', 'mode'], run: toggleMode },
 		{ id: 'slide-settings', group: 'actions', label: 'Slide settings — look, notes', icon: FileSliders, keywords: ['speaker notes', 'notes', 'slide options'], run: () => { revealCraftDock(); setInspectorScope('slide'); setInspectorOpen(true); } },
-		{ id: 'foundry', group: 'actions', label: 'Foundry — Theme & Layout Studio', icon: PencilRuler, run: () => setView('foundry') },
+		{ id: 'foundry', group: 'actions', label: 'Foundry — Palette & Layout Studio', icon: PencilRuler, run: () => setView('foundry') },
 		// Read-only: the article is a way to read the deck, so it is offered on the reading surface
 		// alone — the same place its bar button lives.
 		...(effectiveStop === 'read' ? [{ id: 'read-article', group: 'actions', label: 'Read as an article', icon: FileText, run: () => setView('article') } satisfies StudioCommand] : []),

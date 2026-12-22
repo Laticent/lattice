@@ -1169,7 +1169,7 @@ describe('StudioShell — topbar information architecture', () => {
 		// jsdom defaults to the desktop tier. Theme, light/dark, tours and feedback moved into the ☰ menu
 		// (2026-12-12-studio-settings-ia.md §4); the Craft rail keeps Library and Settings one tap away.
 		setup();
-		expect(screen.queryByRole('button', { name: 'Theme' })).not.toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: 'Palette' })).not.toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: /Switch to (dark|light) mode/ })).not.toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Open Library' })).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'Settings' })).toBeInTheDocument();
@@ -1203,7 +1203,7 @@ describe('StudioShell — topbar information architecture', () => {
 		expect(screen.queryByRole('button', { name: 'Toggle Coach' })).not.toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'Toggle Chat' })).not.toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'Slide & deck' })).not.toBeInTheDocument();
-		expect(screen.queryByRole('button', { name: 'Theme' })).not.toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: 'Palette' })).not.toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'Open Library' })).not.toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument();
 	});
@@ -1218,7 +1218,7 @@ describe('StudioShell — topbar information architecture', () => {
 		// The "Search / commands" row is gone: the pill is the launcher at every width now.
 		expect(menu.queryByRole('menuitem', { name: /Search \/ commands/ })).not.toBeInTheDocument();
 		// The theme is chosen in Settings › Appearance, its one home (owner, 2026-12-13).
-		expect(menu.queryByRole('menuitem', { name: 'Theme' })).not.toBeInTheDocument();
+		expect(menu.queryByRole('menuitem', { name: 'Palette' })).not.toBeInTheDocument();
 		// Show me DRILLS IN: the tours replace the rows, with Back on top, as the phone drawer's doors do.
 		await user.click(menu.getByRole('menuitem', { name: 'Show me' }));
 		expect(await screen.findByRole('menuitem', { name: 'Back' })).toBeInTheDocument();
@@ -1621,7 +1621,7 @@ describe('StudioShell — Send feedback, tours and light/dark live in the ☰ me
 		seedPosture(posture);
 		setViewport(bp);
 		const user = setup();
-		for (const name of ['Send feedback', 'Show me — guided tours', 'Theme', 'Switch to dark mode', 'Switch to light mode']) {
+		for (const name of ['Send feedback', 'Show me — guided tours', 'Palette', 'Switch to dark mode', 'Switch to light mode']) {
 			expect(screen.queryByRole('button', { name }), `${name} must not be a header button`).toBeNull();
 		}
 		// The logo stays a dropdown at every width and stop (owner, 2026-08-18).

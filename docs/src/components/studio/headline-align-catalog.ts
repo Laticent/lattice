@@ -32,8 +32,8 @@ const bars = (pos: string) =>
 // Ordered as the picker shows them. `auto` is the named baseline (the component's own default).
 export const HEADLINE_ALIGNS: HeadlineAlignEntry[] = [
 	{
-		name: 'auto', label: 'Auto', autoLabel: 'Component',
-		blurb: "Respect the component — left masthead, centered title. The default.",
+		name: 'auto', label: 'Auto', autoLabel: 'Layout',
+		blurb: "Respect the layout — left masthead, centered title. The default.",
 		// A split chip: left bar over a centered bar, hinting "each layout decides."
 		swatch: { background: `linear-gradient(${INK}, ${INK}) left 38% / 55% 2.5px no-repeat, linear-gradient(${INK}, ${INK}) center 62% / 38% 2px no-repeat, var(--bg)` },
 	},

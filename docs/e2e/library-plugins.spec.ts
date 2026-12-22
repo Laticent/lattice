@@ -111,11 +111,11 @@ for (const [label, width, height] of [
 		// phone keeps the field docked at the bottom, always open. The tabs above are laid out, so the header is too.
 		const searchButton = page.getByRole('button', { name: 'Search library' });
 		if (await searchButton.isVisible()) await searchButton.click();
-		await page.getByPlaceholder(/^Search decks, themes/).fill('zzz-no-match');
+		await page.getByPlaceholder(/^Search decks, palettes/).fill('zzz-no-match');
 		await expect(card).toHaveCount(0);
-		await page.getByPlaceholder(/^Search decks, themes/).fill('gantt');
+		await page.getByPlaceholder(/^Search decks, palettes/).fill('gantt');
 		await expect(card).toBeVisible();
-		await page.getByPlaceholder(/^Search decks, themes/).fill('');
+		await page.getByPlaceholder(/^Search decks, palettes/).fill('');
 		// Remove.
 		await pick('Plugins');
 		await card.getByRole('button', { name: /^Delete / }).click();

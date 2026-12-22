@@ -297,12 +297,12 @@ test('an image reference completes Lattice’s sample art, from the list the sit
 
 // Slice 4: the CSS fields. CodeField used to replace the CSS language's own completion with nothing; now both run, with
 // the token names inside `var(`.
-test('the Theme CSS field completes CSS properties and the token names @crosswidth @webkit-phone @gecko', async ({ page }) => {
+test('the Palette CSS field completes CSS properties and the token names @crosswidth @webkit-phone @gecko', async ({ page }) => {
 	await gotoStudioPage(page);
 	await page.getByRole('button', { name: 'Workspace launcher' }).click();
 	await page.getByRole('menuitem', { name: 'Foundry' }).click();
 	await page.getByRole('button', { name: 'CSS', exact: true }).click();
-	const field = page.locator('.cm-content[aria-label="Theme CSS"]');
+	const field = page.locator('.cm-content[aria-label="Palette CSS"]');
 	await expect(field).toBeVisible();
 	await field.click();
 	await toFieldEnd(page);
@@ -327,11 +327,11 @@ test('typing fast into a CSS field loses no characters @crosswidth @webkit-phone
 	await page.getByRole('button', { name: 'Workspace launcher' }).click();
 	await page.getByRole('menuitem', { name: 'Foundry' }).click();
 	await page.getByRole('button', { name: 'CSS', exact: true }).click();
-	const field = page.locator('.cm-content[aria-label="Theme CSS"]');
+	const field = page.locator('.cm-content[aria-label="Palette CSS"]');
 	await field.click();
 	await toFieldEnd(page);
 	await page.keyboard.press('Enter');
 	const css = 'x { color: var(--accent); font-size: var(--fs-body); background: var(--bg-alt); }';
 	await page.keyboard.type(css);
-	await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('.cm-content[aria-label="Theme CSS"] .cm-line')].at(-1)?.textContent)).toBe(css);
+	await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('.cm-content[aria-label="Palette CSS"] .cm-line')].at(-1)?.textContent)).toBe(css);
 });

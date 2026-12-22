@@ -632,7 +632,7 @@ export type ThemeGenOutcome =
  * still AA-clean.
  */
 export async function generateTheme(current: ThemeEssentials, prompt: string, docs?: ReferenceDoc[]): Promise<ThemeGenOutcome> {
-	if (!prompt.trim()) return { status: 'nochange', note: 'Describe a look to generate a theme.' };
+	if (!prompt.trim()) return { status: 'nochange', note: 'Describe a look to generate a palette.' };
 	const model = await mastroModel();
 	if (!model) return { status: 'offline' };
 	const generation = model.availability().generation;
@@ -1209,7 +1209,7 @@ export async function generateLayout(
 		return { status: 'declined', reason: coerced.decline.reason, route: coerced.decline.route, suggestion: coerced.decline.suggestion, similar };
 	}
 	if (!coerced.ok || !coerced.manifest) {
-		return { status: 'nochange', note: 'The model returned no usable component.' };
+		return { status: 'nochange', note: 'The model returned no usable layout.' };
 	}
 	// Gate the first draft, then SILENTLY repair any gate ERRORS (compliance) before the
 	// user sees it — the "Refining — fixing N issues…" cue rides on the top-level pass.

@@ -54,7 +54,7 @@ export function ThemeMenuItems({ palette, onPick, saved }: { palette: string; on
 			{saved.length > 0 && (
 				<>
 					<DropdownMenuSeparator />
-					<DropdownMenuLabel className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Your themes</DropdownMenuLabel>
+					<DropdownMenuLabel className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Your palettes</DropdownMenuLabel>
 					{saved.map((t) => <ThemeItem key={t.id} name={t.name} label={t.label} color={t.accent ?? 'var(--accent)'} active={t.name === palette} onPick={onPick} />)}
 				</>
 			)}
@@ -62,7 +62,7 @@ export function ThemeMenuItems({ palette, onPick, saved }: { palette: string; on
 			<DropdownMenuLabel className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{A11Y_LABEL}</DropdownMenuLabel>
 			{A11Y_THEMES.map((p) => <ThemeItem key={p} name={p} label={paletteLabel(p)} color={PALETTE_DOTS[p]} active={p === palette} onPick={onPick} />)}
 			<DropdownMenuSeparator />
-			<DropdownMenuLabel className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">More themes</DropdownMenuLabel>
+			<DropdownMenuLabel className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">More palettes</DropdownMenuLabel>
 			{MORE_THEMES.map((p) => <ThemeItem key={p} name={p} label={paletteLabel(p)} color={PALETTE_DOTS[p]} active={p === palette} onPick={onPick} />)}
 		</>
 	);
@@ -84,9 +84,9 @@ export function themeSelectGroups(saved: SavedTheme[] = []): CatalogGroup[] {
 		{ label: 'Curated', options: CURATED.map((p) => ({ value: p, label: paletteLabel(p), swatch: { background: PALETTE_DOTS[p] } })) },
 	];
 	if (saved.length > 0) {
-		groups.push({ label: 'Your themes', options: saved.map((t) => ({ value: t.name, label: t.label, swatch: { background: t.accent ?? 'var(--accent)' } })) });
+		groups.push({ label: 'Your palettes', options: saved.map((t) => ({ value: t.name, label: t.label, swatch: { background: t.accent ?? 'var(--accent)' } })) });
 	}
 	groups.push({ label: A11Y_LABEL, options: A11Y_THEMES.map((p) => ({ value: p, label: paletteLabel(p), swatch: { background: PALETTE_DOTS[p] } })) });
-	groups.push({ label: 'More themes', options: MORE_THEMES.map((p) => ({ value: p, label: paletteLabel(p), swatch: { background: PALETTE_DOTS[p] } })) });
+	groups.push({ label: 'More palettes', options: MORE_THEMES.map((p) => ({ value: p, label: paletteLabel(p), swatch: { background: PALETTE_DOTS[p] } })) });
 	return groups;
 }

@@ -219,7 +219,7 @@ function LibraryFrame({ docked, open, onOpenChange, dropProps, children }: { doc
 // What each kind in the filter menu is, in plain words, with its glyph. The glyphs are Lucide shapes drawn
 // by us, never typed characters (HARD RULE #29).
 const KIND_META: Record<string, { icon: React.ReactNode; desc: string }> = {
-	design: { icon: <Shapes className="size-3.5" />, desc: 'Themes, components, finishes and motions' },
+	design: { icon: <Shapes className="size-3.5" />, desc: 'Palettes, layouts, finishes and motions' },
 	theme: { icon: <Palette className="size-3.5" />, desc: 'Color and type for a whole deck' },
 	component: { icon: <LayoutGrid className="size-3.5" />, desc: 'Slide layouts you built or imported' },
 	finish: { icon: <Layers className="size-3.5" />, desc: 'Textures and layers over a slide' },
@@ -878,7 +878,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 			if (pdf) sharedNotice(`Shared ${t.label} (with showcase PDF).`);
 			else notify(`${saveReportsItself() ? 'Ready' : 'Shared'}: ${t.label} (showcase skipped — engine busy).`);
 		} catch {
-			notify('Could not build the theme zip.', { tone: 'error' });
+			notify('Could not build the palette zip.', { tone: 'error' });
 		} finally {
 			setBusy(null);
 		}
@@ -1445,7 +1445,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 						<div className="grid h-full place-items-center">
 							{/* A zip import can take a few seconds (the plugin sandbox starts); an empty shelf that says nothing reads as a failed import. */}
 							<PanelEmpty icon={<FileBox />} title={busy ?? 'No saved assets yet'}>
-								{busy ? 'This can take a few seconds.' : <>Foundry a theme or a layout, or <button type="button" className="font-semibold text-[var(--accent)]" onClick={() => importRef.current?.click()}>import files, photos or a package</button>.</>}
+								{busy ? 'This can take a few seconds.' : <>Foundry a palette or a layout, or <button type="button" className="font-semibold text-[var(--accent)]" onClick={() => importRef.current?.click()}>import files, photos or a package</button>.</>}
 							</PanelEmpty>
 						</div>
 					) : (
@@ -1535,7 +1535,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 					<span className={cn('min-w-0 truncate', docked ? 'hidden @[18rem]:inline' : 'hidden xs:inline')}>
 						{[
 							themes.length && `${themes.length} palette${themes.length === 1 ? '' : 's'}`,
-							components.length && `${components.length} component${components.length === 1 ? '' : 's'}`,
+							components.length && `${components.length} layout${components.length === 1 ? '' : 's'}`,
 							finishes.length && `${finishes.length} finish${finishes.length === 1 ? '' : 'es'}`,
 							shownMedia.length - videoCount && `${shownMedia.length - videoCount} image${shownMedia.length - videoCount === 1 ? '' : 's'}`,
 							videoCount && `${videoCount} video${videoCount === 1 ? '' : 's'}`,

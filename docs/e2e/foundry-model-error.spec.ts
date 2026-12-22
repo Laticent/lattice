@@ -31,11 +31,11 @@ async function failingModel(page: Page, status: number, message: string) {
 	});
 }
 
-async function openFoundry(page: Page, tab: 'Theme' | 'Layout') {
+async function openFoundry(page: Page, tab: 'Palette' | 'Layout') {
 	await gotoStudio(page);
 	await page.getByRole('button', { name: CHROME.workspaceLauncher }).click();
 	await page.getByRole('menuitem', { name: /Foundry/ }).click();
-	// Theme is Foundry's default tab; a bare "Theme" button also names the topbar theme
+	// Palette is Foundry's default tab; a bare "Palette" button also names the topbar palette
 	// picker, so only the Layout tab is clicked.
 	if (tab === 'Layout') await page.getByRole('button', { name: tab, exact: true }).click();
 }
@@ -43,7 +43,7 @@ async function openFoundry(page: Page, tab: 'Theme' | 'Layout') {
 test('@smoke a 402 on "Describe a look" says the account is out of credits', async ({ page }) => {
 	test.slow();
 	await failingModel(page, 402, 'Insufficient credits');
-	await openFoundry(page, 'Theme');
+	await openFoundry(page, 'Palette');
 	const prompt = page.getByPlaceholder(/^Describe a look/);
 	await prompt.fill('warm editorial, deep navy accent');
 	await prompt.press('Enter');

@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('the Foundry opens on the Theme tab with the derived contract and palette audit', async ({ page }) => {
-	await expect(page.getByRole('textbox', { name: 'Theme name' })).toBeVisible();
+	await expect(page.getByRole('textbox', { name: 'Palette name' })).toBeVisible();
 	await expect(page.getByText(/Contract . \d+ roles/)).toBeVisible();
 	await expect(page.getByText(/Palette audit/)).toBeVisible();
 });
@@ -131,7 +131,7 @@ async function exportedCss(page: import('@playwright/test').Page): Promise<strin
 }
 
 test('a hand-edited theme survives save → reopen, byte-identical apart from the edit', async ({ page }) => {
-	await page.getByRole('textbox', { name: 'Theme name' }).fill('handedit');
+	await page.getByRole('textbox', { name: 'Palette name' }).fill('handedit');
 
 	// 1. The generated baseline, as a file.
 	const generated = await exportedCss(page);
@@ -142,10 +142,10 @@ test('a hand-edited theme survives save → reopen, byte-identical apart from th
 	//    both — the exact data loss `lib/palette/parse.js` exists to prevent.
 	const edited = `${generated.replace(/--accent:\s*[^;]+;/, '--accent: #4b2fd6;')}\n/* hand-written note */\n:root { --brand-bright: #4b2fd6; }\n`;
 	await page.getByRole('button', { name: 'CSS', exact: true }).click();
-	const cssBox = page.locator('.cm-content[aria-label="Theme CSS"]');
+	const cssBox = page.locator('.cm-content[aria-label="Palette CSS"]');
 	await expect(cssBox).toBeVisible();
 	await cssBox.click();
-	await setCodeEditorContent(page, 'Theme CSS', edited);
+	await setCodeEditorContent(page, 'Palette CSS', edited);
 	await expect(page.getByText('Hand-edited')).toBeVisible();
 
 	// 3. Save the record, leave, and come back in through the Library — the only
@@ -158,7 +158,7 @@ test('a hand-edited theme survives save → reopen, byte-identical apart from th
 	// "Library") rather than a one-shot `count()`, which reads the page before it has settled.
 	await page.getByRole('button', { name: 'Open Library' }).or(page.getByRole('button', { name: 'Library', exact: true })).first().click();
 	await page.getByRole('button', { name: 'Edit Handedit' }).click();
-	await expect(page.locator('.cm-content[aria-label="Theme CSS"]')).toBeVisible();
+	await expect(page.locator('.cm-content[aria-label="Palette CSS"]')).toBeVisible();
 
 	// 4. THE CLAIM, as bytes.
 	const reopened = await exportedCss(page);
@@ -187,12 +187,12 @@ function paused(page: import('@playwright/test').Page) {
 test('CSS that reaches off the device is paused out of the preview, with a reason', async ({ page }) => {
 	const clean = await exportedCss(page);
 	await page.getByRole('button', { name: 'CSS', exact: true }).click();
-	const cssBox = page.locator('.cm-content[aria-label="Theme CSS"]');
+	const cssBox = page.locator('.cm-content[aria-label="Palette CSS"]');
 	await expect(cssBox).toBeVisible();
 	await expect(page.getByText('Gate clean')).toBeVisible();
 
 	await cssBox.click();
-	await setCodeEditorContent(page, 'Theme CSS', `${clean}\n:root { --leak: url(https://evil.example/?beacon); }\n`);
+	await setCodeEditorContent(page, 'Palette CSS', `${clean}\n:root { --leak: url(https://evil.example/?beacon); }\n`);
 	await expect(paused(page)).toBeVisible();
 	await expect(page.getByText(/fetches a remote resource/)).toBeVisible();
 
@@ -218,7 +218,7 @@ test('CSS that reaches off the device is paused out of the preview, with a reaso
 	// …and it is recoverable. A gate you cannot get out of is one authors learn to
 	// route around.
 	await cssBox.click();
-	await setCodeEditorContent(page, 'Theme CSS', clean);
+	await setCodeEditorContent(page, 'Palette CSS', clean);
 	await expect(paused(page)).toHaveCount(0);
 	await expect(page.getByText('Gate clean')).toBeVisible();
 });
@@ -229,19 +229,19 @@ test('a comment that spells url( pauses the preview and names its line; rewordin
 	// pauses, the finding names the line, and the author gets out by rewording the comment.
 	const clean = await exportedCss(page);
 	await page.getByRole('button', { name: 'CSS', exact: true }).click();
-	const cssBox = page.locator('.cm-content[aria-label="Theme CSS"]');
+	const cssBox = page.locator('.cm-content[aria-label="Palette CSS"]');
 	await expect(cssBox).toBeVisible();
 	await expect(page.getByText('Gate clean')).toBeVisible();
 
 	const line = clean.split('\n').length + 1;
 	await cssBox.click();
-	await setCodeEditorContent(page, 'Theme CSS', `${clean}\n/* see url( for the old icon */\n`);
+	await setCodeEditorContent(page, 'Palette CSS', `${clean}\n/* see url( for the old icon */\n`);
 	await expect(paused(page)).toBeVisible();
 	await expect(page.getByText(/this line spells `url\(` where CSS does not read one/)).toBeVisible();
 	await expect(page.getByText(`L${line}`, { exact: true })).toBeVisible();
 
 	await cssBox.click();
-	await setCodeEditorContent(page, 'Theme CSS', `${clean}\n/* see the old icon */\n`);
+	await setCodeEditorContent(page, 'Palette CSS', `${clean}\n/* see the old icon */\n`);
 	await expect(paused(page)).toHaveCount(0);
 	await expect(page.getByText('Gate clean')).toBeVisible();
 });
@@ -315,19 +315,19 @@ async function saveAsset(page: import('@playwright/test').Page) {
  * exactly is the round-trip test's (below).
  */
 async function saveTwoVersions(page: import('@playwright/test').Page, name: string): Promise<{ versionA: string }> {
-	await page.getByRole('textbox', { name: 'Theme name' }).fill(name);
+	await page.getByRole('textbox', { name: 'Palette name' }).fill(name);
 	// A is a CREATE — there is no previous record, so no version is taken.
 	await page.getByRole('button', { name: 'CSS', exact: true }).click();
-	const cssBox = page.locator('.cm-content[aria-label="Theme CSS"]');
+	const cssBox = page.locator('.cm-content[aria-label="Palette CSS"]');
 	await expect(cssBox).toBeVisible();
 	await cssBox.click();
-	await appendToCodeEditor(page, 'Theme CSS', '/* version A */');
+	await appendToCodeEditor(page, 'Palette CSS', '/* version A */');
 	await expect(page.getByText('Hand-edited')).toBeVisible();
 	await saveAsset(page);
 	const versionA = await exportedCss(page);
 	expect(versionA).toContain('/* version A */');
 	await cssBox.click();
-	await appendToCodeEditor(page, 'Theme CSS', '/* version B */');
+	await appendToCodeEditor(page, 'Palette CSS', '/* version B */');
 	await saveAsset(page);
 	return { versionA };
 }
@@ -359,7 +359,7 @@ test('@smoke restoring the earlier version brings it back byte-identical', async
 	await raisesNotice(page, /^Restored /, () => page.getByRole('button', { name: /^Restore the / }).click());
 	// THE CLAIM, as bytes: reopen the record and the file is version A again, without B's edit.
 	await page.getByRole('button', { name: 'Edit Rollback' }).click();
-	await expect(page.locator('.cm-content[aria-label="Theme CSS"]')).toBeVisible();
+	await expect(page.locator('.cm-content[aria-label="Palette CSS"]')).toBeVisible();
 	const restored = await exportedCss(page);
 	expect(restored).not.toContain('/* version B */');
 	expect(restored).toEqual(versionA);
@@ -373,18 +373,18 @@ test('@smoke restoring the earlier version brings it back byte-identical', async
  */
 // @smoke — see the note on the test above; this one saves the same theme twice too.
 test('@smoke restoring checkpoints the current version, so a mis-clicked restore is itself recoverable', async ({ page }) => {
-	await page.getByRole('textbox', { name: 'Theme name' }).fill('roundtrip');
+	await page.getByRole('textbox', { name: 'Palette name' }).fill('roundtrip');
 
 	// Kept small like the test above: each version is an appended comment, and B's bytes come from ONE export right
 	// after its save, the file the round trip must bring back.
 	await page.getByRole('button', { name: 'CSS', exact: true }).click();
-	const cssBox = page.locator('.cm-content[aria-label="Theme CSS"]');
+	const cssBox = page.locator('.cm-content[aria-label="Palette CSS"]');
 	await expect(cssBox).toBeVisible();
 	await cssBox.click();
-	await appendToCodeEditor(page, 'Theme CSS', '/* A */');
+	await appendToCodeEditor(page, 'Palette CSS', '/* A */');
 	await saveAsset(page);
 	await cssBox.click();
-	await appendToCodeEditor(page, 'Theme CSS', '/* B */');
+	await appendToCodeEditor(page, 'Palette CSS', '/* B */');
 	await saveAsset(page);
 	const versionB = await exportedCss(page);
 	expect(versionB).toContain('/* B */');
@@ -406,7 +406,7 @@ test('@smoke restoring checkpoints the current version, so a mis-clicked restore
 	// Restore that one and B comes back — the round trip closes.
 	await raisesNotice(page, /^Restored /, () => page.getByRole('button', { name: /^Restore the / }).first().click());
 	await page.getByRole('button', { name: 'Edit Roundtrip' }).click();
-	await expect(page.locator('.cm-content[aria-label="Theme CSS"]')).toBeVisible();
+	await expect(page.locator('.cm-content[aria-label="Palette CSS"]')).toBeVisible();
 	expect(await exportedCss(page)).toEqual(versionB);
 });
 
@@ -459,10 +459,10 @@ test('the Finish CSS view shows what Save would write, tracks the recipe, and re
 // X is still armed when the wait runs out.
 test('@crosswidth @webkit-tablet the armed close X and the armed Fields toggle disarm on their own', async ({ page }) => {
 	await page.getByRole('button', { name: 'CSS', exact: true }).click();
-	const cssBox = page.locator('.cm-content[aria-label="Theme CSS"]');
+	const cssBox = page.locator('.cm-content[aria-label="Palette CSS"]');
 	await expect(cssBox).toBeVisible();
 	await cssBox.click();
-	await appendToCodeEditor(page, 'Theme CSS', '/* a hand edit */');
+	await appendToCodeEditor(page, 'Palette CSS', '/* a hand edit */');
 	await expect(page.getByText('Hand-edited')).toBeVisible();
 
 	await page.getByRole('button', { name: 'Back to Compose' }).first().click();

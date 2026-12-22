@@ -16,7 +16,7 @@ import { SEARCH_INDEX_FLOOR } from '../scripts/check-search-index.mjs';
 // docs deploy check the built file (scripts/check-search-index.mjs): every built page that carries the attribute, and this floor.
 
 async function firstDocHit(page: import('@playwright/test').Page, q: string) {
-	const field = page.getByPlaceholder('Search docs, jump to a page, switch theme…');
+	const field = page.getByPlaceholder('Search docs, jump to a page, switch palette…');
 	await field.fill(q);
 	const first = page.getByRole('group', { name: 'Documentation' }).getByRole('option').first();
 	await expect(first).toBeVisible({ timeout: 15_000 });

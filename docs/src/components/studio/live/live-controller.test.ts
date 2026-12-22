@@ -1010,7 +1010,7 @@ describe('LiveController: the session look', () => {
 		await until(() => lookOf(g) !== null, h, g);
 		expect(lookOf(h)).toEqual({ palette: null, mode: 'light' });
 		expect(lookOf(g)).toEqual({ palette: null, mode: 'light' });
-		expect(notes.some((n) => n.includes("saved theme isn't shared"))).toBe(true);
+		expect(notes.some((n) => n.includes("saved palette isn't shared"))).toBe(true);
 	});
 
 	it('a look from a member who is not the host is ignored, and so is a name that is not a built-in', async () => {
@@ -1078,7 +1078,7 @@ describe('LiveController: the session look', () => {
 
 	it('the saved-theme note is not shown when the deck names a theme of its own', async () => {
 		const { notes } = await hostSession({ theme: 'Acme Brand', source: '---\npalette: onyx\n---\n\n# Q3\n' });
-		expect(notes.some((n) => n.includes("saved theme isn't shared"))).toBe(false);
+		expect(notes.some((n) => n.includes("saved palette isn't shared"))).toBe(false);
 	});
 
 	it('the lobby names the frozen look, never the host\'s palette now or a saved theme', async () => {
