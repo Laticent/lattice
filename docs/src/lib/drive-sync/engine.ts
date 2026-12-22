@@ -803,19 +803,28 @@ export class SyncEngine {
 	private async mergeIn(state: SyncState, merger: MergeHooks, path: string, id: string, f: DriveFile, cur: Entry | undefined, again: (p: string) => void): Promise<void> {
 		const created = f.createdTime ?? '';
 		const remoteSha = f.sha256Checksum ?? '';
-		const known = state.files[path]?.id === id ? state.files[path].remote : '';
-		// Every revision since the one this device last merged, newest first: one another device's upload overwrote is
-		// among them (§6.3). A device that never merged this file takes the head alone.
+		const mine = state.files[path]?.id === id ? state.files[path] : undefined;
+		const known = mine?.remote ?? '';
+		// Every revision between the one this device last merged or sent and the head, newest first: one another device's
+		// upload overwrote is among them (§6.3). Found by revision id, so the usual case (the head sits right on the copy
+		// this device knows) costs one list and no extra download. A device that never merged this file takes the head alone.
 		const steps: Uint8Array[] = [];
-		if (known) {
+		if (known && known !== remoteSha) {
 			const revs = await this.api.revisions(id).catch(() => [] as { id: string }[]);
-			for (let i = revs.length - 1; i >= 0 && steps.length < MERGE_WALK; i--) {
-				const b = await this.api.download(id, revs[i].id);
-				if ((await sha256Hex(b)) === known) break;
-				steps.push(b);
+			const at = mine?.rev ? revs.findIndex((r) => r.id === mine.rev) : -1;
+			if (at >= 0) {
+				for (let i = revs.length - 2; i > at && steps.length < MERGE_WALK - 1; i--) steps.push(await this.api.download(id, revs[i].id));
+			} else {
+				// No revision id kept (state from before it was recorded, or pruned): match by content instead.
+				for (let i = revs.length - 2; i >= 0 && steps.length < MERGE_WALK - 1; i--) {
+					const b = await this.api.download(id, revs[i].id);
+					if ((await sha256Hex(b)) === known) break;
+					steps.push(b);
+				}
 			}
 		}
-		const head = steps[0] && (await sha256Hex(steps[0])) === remoteSha ? steps[0] : await this.api.download(id);
+		const head = await this.api.download(id);
+		steps.unshift(head);
 		// Older revisions first, each merged in; a refused one is passed over. The head's merge decides what is written.
 		for (let i = steps.length - 1; i >= 1; i--) {
 			const o = await merger.merge(path, steps[i]);
@@ -824,12 +833,12 @@ export class SyncEngine {
 		const r = await merger.merge(path, head);
 		if (!r) {
 			// Refused: what this device holds (if anything) goes up in its place; nothing is read from Drive's copy.
-			state.files[path] = { id, remote: remoteSha, local: '', created };
+			state.files[path] = { id, remote: remoteSha, local: '', created, rev: f.headRevisionId };
 			if (cur) again(path);
 			return;
 		}
 		const e = await this.d.vault.write(path, r.ahead ? r.bytes : head);
-		state.files[path] = { id, remote: remoteSha, local: r.ahead ? '' : e.sha256, created };
+		state.files[path] = { id, remote: remoteSha, local: r.ahead ? '' : e.sha256, created, rev: f.headRevisionId };
 		if (r.ahead) again(path);
 	}
 
@@ -1004,7 +1013,7 @@ export class SyncEngine {
 		const bytes = await bytesOf(await this.d.vault.read(path));
 		const cur = state.files[path];
 		const res = cur ? await this.api.upload({ id: cur.id, bytes, props }) : await this.api.upload({ name: nameOf(path), parent: await this.folderFor(state, dirOf(path)), bytes, props });
-		state.files[path] = { id: res.id, remote: res.sha256Checksum ?? e.sha256, local: e.sha256, created: res.createdTime ?? cur?.created ?? '' };
+		state.files[path] = { id: res.id, remote: res.sha256Checksum ?? e.sha256, local: e.sha256, created: res.createdTime ?? cur?.created ?? '', ...(mergeable(path) && res.headRevisionId ? { rev: res.headRevisionId } : {}) };
 		if (deck && stamped !== null) {
 			// The head file AFTER deck.md (the red team's finding 7): a deck.md that failed to go up never leaves a head
 			// file its stamp does not name. A head file that fails here makes deck.md go up again with it next time.

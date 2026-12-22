@@ -136,7 +136,8 @@ Storage slice 8 (§6.1, §6.3, §10 row 8). A deck's chat and the settings that 
   device's head check and its upload. Nothing is lost. The device that was overwritten still holds its own state, so its
   next cycle sees a copy it did not write, merges it and sends what Drive lacks. If that device never comes back (wiped
   or retired), the next device to pull walks Drive's revisions back to the one it last merged (at most `MERGE_WALK`, 10)
-  and merges each on the way (plan §6.3), so the overwritten upload still arrives.
+  and merges each on the way (plan §6.3), so the overwritten upload still arrives. The fake Drive keeps every revision;
+  real Drive may prune old revisions of a file, which bounds how far back the walk can recover (not yet checked there).
 - **A refused copy** (malformed, too big, the wrong shape) changes nothing here, and this device's own copy goes up in
   its place.
 - **A failed write here** (storage full, a blocked database) is not a refusal. The cycle fails, the changes token stays
@@ -163,7 +164,9 @@ are equal bytes. An applied setting goes through `saveSettings`; the Studio's ot
 `storage` event (`StudioShell.tsx`).
 
 **Cost**, on the fake Drive (`engine.merge.test.ts`): nothing while no chat or setting changes, since an unchanged chat is
-never rewritten; one head read and one update (55 units) per changed chat or settings file.
+never rewritten; one head read and one update (55 units) to send a changed chat or settings file; one revision list and
+one download (2 units) to pull one. A device that missed N uploads of a file downloads each, at most `MERGE_WALK` (10). It
+keeps Drive's revision id of the copy it last merged or sent, so the walk finds its place by id, not by downloading.
 
 ## Photos and videos on other devices
 
@@ -361,4 +364,6 @@ transaction, shown in two tabs, a concurrent save, a dropped chat, refused shape
   views, handle style, the slide picker's view). Others, such as the validation switch, take effect at the next open.
 - **A chat dropped here** (its deck deleted) stays dropped when another device sends it, unless the deck is back here.
   A deck brought back by an edit on another device after the delete comes back without its chat on this device.
+- **A revision walk applies each older settings copy in turn**, so after an overwrite race an open Studio can show a
+  setting step through its older values within one cycle before it settles. Chats merge without a visible step.
 - **A real Drive is UNVERIFIED** (HARD RULE #23): every proof here runs on the fake Drive.

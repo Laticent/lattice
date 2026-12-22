@@ -15,6 +15,8 @@ export type Synced = {
 	local: string;
 	/** Drive's createdTime, for picking one file when two devices made the same path. */
 	created: string;
+	/** A mergeable file: Drive's revision id of the copy this device last merged or sent, where the walk stops (§6.3). */
+	rev?: string;
 };
 
 export type SyncState = {

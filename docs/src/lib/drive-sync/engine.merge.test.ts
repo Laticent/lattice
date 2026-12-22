@@ -20,7 +20,7 @@ import { type FakeDrive, fakeDrive } from '../vault/fake-drive.test-helper';
 import { openMemoryVault } from '../vault/memory';
 import type { VaultHandle } from '../vault/types';
 import { seeded } from './drive-api';
-import { type Clock, type MergeHooks, SyncEngine } from './engine';
+import { type Clock, MERGE_WALK, type MergeHooks, SyncEngine } from './engine';
 import { memoryStore } from './store';
 
 const Ym = Y as unknown as Yjs;
@@ -480,6 +480,37 @@ describe('chat sync: a deck chat on two devices (storage slice 8)', () => {
 		const kinds = drive.calls.slice(before).map((c) => c.kind).filter((k) => k !== 'changes');
 		// One head read (metadata, 5 units) and one update (write, 50 units): the chat costs no download or list.
 		expect(kinds.sort()).toEqual(['metadata', 'write']);
+	});
+
+	it('a pulled chat costs one revision list and one download per upload since this device last merged, capped', async () => {
+		const drive = fakeDrive();
+		const clock = manualClock();
+		const a = await device(drive, clock, 'a');
+		const b = await device(drive, clock, 'b');
+		a.chats.send('q3', msg('a1', 'user', 'hello'));
+		await rounds(clock, 2, a, b);
+		const pull = async () => {
+			const before = drive.calls.length;
+			await run(clock, b);
+			return drive.calls.slice(before).map((c) => c.kind).filter((k) => k !== 'changes').sort();
+		};
+		// Online: one change between polls costs the list (1 unit) and the head (1 unit), found by revision id.
+		a.chats.send('q3', msg('a2', 'assistant', 'turn 2'));
+		await run(clock, a);
+		expect(await pull()).toEqual(['download', 'list']);
+		// Away for four uploads: each one between the copy b knows and the head is downloaded once.
+		for (let n = 3; n < 7; n++) {
+			a.chats.send('q3', msg(`a${n}`, 'assistant', `turn ${n}`));
+			await run(clock, a);
+		}
+		expect(await pull()).toEqual(['download', 'download', 'download', 'download', 'list']);
+		// Away for more than MERGE_WALK uploads: the walk stops at MERGE_WALK downloads.
+		for (let n = 7; n < 20; n++) {
+			a.chats.send('q3', msg(`a${n}`, 'assistant', `turn ${n}`));
+			await run(clock, a);
+		}
+		expect((await pull()).filter((k) => k === 'download')).toHaveLength(MERGE_WALK);
+		expect(ids(b)).toEqual(ids(a));
 	});
 });
 
