@@ -11,7 +11,7 @@ tags:
   - origin:command-center
 line: refactor-4277
 state: working
-updated: 2026-12-21T16:08:25Z
+updated: 2026-12-22T00:32:53Z
 budget: 1 agent run (Opus), checker a3629b127c7b5d7f8, of 1–2
 goal: CLI vector PDF step into lib/export/cli-pdf.js
 waits_on: none
@@ -19,7 +19,7 @@ unblocks: none
 ---
 
 ## Where it stands
-CI on 8848e6af is green except docs-test, cancelled at its 20-min cap on a slow runner (Flake Desk: not a test, not this change). The owner is asked "rerun 4440" via the command center; hold the rebuild until relayed. Locally, test:integration:pr passed (1885 tests, 0 failed). Regress shows a 0.05–0.8% drift across unrelated decks; next, run --control on the worst. The card draft passes --check, to be graded once CI is green.
+The owner approved "rerun 4440" (2026-12-21, event 16cfbb30). main b4678e85 merged in (db208949; baseline conflict), baseline re-blessed (509fc05a), and the byte matrix re-run on the merged tree: 30/30 identical against main, source and bundle. Next: CI on the new head, then the checker grades the card (draft passes --check).
 
 ## Open questions
 None.
