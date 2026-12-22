@@ -1,6 +1,6 @@
 ---
 title: "🧪 Flake fix: 12-22 nightly, deck chip pages (#4456) + toast-clearance"
-owner: John Luke Picard · session_01DPMMjDxWuuUYgXFfCEJYub
+owner: John Luke Picard · session_01DPMMjEvjYWdC9gMTZgyu4R
 branch: feat/studio-stored-page-count
 pr: 4482
 role: worker
@@ -9,9 +9,8 @@ tags:
   - flaky-test
   - origin:desk-flaky
 line: page-count
-state: handed off
-reason: rotate
-updated: 2026-12-22T19:25:43Z
+state: working
+updated: 2026-12-22T20:57:32Z
 budget: about 16 agent runs (Opus)
 goal: Exact page counts in the switcher, no hedge
 waits_on: none
@@ -19,12 +18,12 @@ unblocks: the image-list PR (7bc08fae)
 ---
 
 ## Where it stands
-PR #4482 at 1f1f798: each deck in the switcher reads "N pages or more" from a count stored in the list-title mirror
-(`lattice-studio-list-titles`, entry `[len, title, size|null, pages, fnv]`). The count is written on save from the
-hub's outline (use-local-save.ts), kept across the vault hand-over only when the fnv fingerprint matches
-(`heardEntry`), and counted once for older decks (`deckMetaFor`). CI is green. The card was posted HIGH, then
-held: the owner tried it on an iPhone and rejected the hedge ("bad 17"). Studio eager JS is +210 B vs main d14a10c,
-25 B under the ceiling.
+P1 to P4 are built on this branch (1c20a96..6a1d4ab): built-in decks ship the PDF render's count (builtin-pages.json,
+tools/build-builtin-pages.mjs), the preview's split renders correct a deck's count (`deckPages`, `slideRendered`), a PDF
+export stores its total (`deckRendered`), and the chip, switcher, status strip and Version history read "N pages". Unit
+tests, the root suite and desktop e2e pass. Studio eager JS is +646 B vs main, about 410 B past the ceiling: it waits
+on #4403's +2 KB (the command center knows). Left: the failing arm for the two new e2e tests, the other e2e
+projects, the checker's code review and grade, the card.
 
 ## Open questions
 None. The owner picked the plan below (bad7dac7).
