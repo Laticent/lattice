@@ -275,8 +275,8 @@ don't write it yourself.
 
 Two shapes cannot be answered that way and stay exactly as you wrote them, which means they work in the
 HTML export and nowhere else: a slide picked by its neighbor (`section + section`, `section ~ section`,
-`:has(+ …)`) and `:nth-child(2 of .x)`. To style a particular slide in every format, give it a class
-(`<!-- @meta{class=hushed} -->`) and write `section.hushed`. Record:
+`:has(+ …)`) and `:nth-child(2 of .x)`. The linter names each one (`positional-css-as-written`). To style a
+particular slide in every format, give it a class (`<!-- @meta{class=hushed} -->`) and write `section.hushed`. Record:
 [2026-12-22-positional-css.md](../engineering/decisions/2026-12-22-positional-css.md).
 
 ---

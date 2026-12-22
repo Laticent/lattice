@@ -86,7 +86,8 @@ rule, gated on work counts.
   (docs/e2e/positional-css.spec.ts), so the rules land the day the Studio renders deck CSS.
 
 - A slide picked by its neighbor, or by `:nth-child(… of S)`, stays as written: right in HTML only, and a lens that
-  moves its neighbor still refuses to export (the #2053 check). S3's lint names it.
+  moves its neighbor still refuses to export (the #2053 check). The lint rule `positional-css-as-written` names each
+  one at its line (S3; lib/authoring/lint-core.js `findPositionalAsWritten`).
 - A lens whose own `size:` or `split:` pages a kept slide differently from the full deck (two heading-split pages
   become one) keeps the deck's rules as written: which page a rule on the full deck's second page means there is not
   knowable. The #2053 check compares the result, as on main.
