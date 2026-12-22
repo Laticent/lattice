@@ -110,6 +110,14 @@ const presentDecodedAll = (page: Page) =>
 	});
 const presentBaked = (page: Page) => presentFrame(page).locator('section.finish > .backdrop[data-glow-baked]');
 
+/** Open the Studio with the recorder running, type the test deck, and wait until the preview has drawn its pictures. */
+async function recordDeckDrawn(page: Page) {
+	await gotoStudio(page, { query: '?tier=full' });
+	await startRecorder(page);
+	await setEditorContent(page, DECK);
+	await expect.poll(() => storeSize(page), { timeout: 60_000 }).toBe(SLIDES);
+}
+
 async function openPresent(page: Page) {
 	await page.getByRole('button', { name: 'Present', exact: true }).click();
 	await expect(dialog(page)).toBeVisible();
@@ -165,11 +173,8 @@ test.describe('finish glow bake: no change on a visible slide', () => {
 	});
 
 	test(`${tag} an edit of the slide on screen keeps its glow while it waits for its picture`, async ({ page }) => {
-		await gotoStudio(page, { query: '?tier=full' });
-		await startRecorder(page);
 		// The preview shows the last slide (the caret ends there) with the CSS glow, before any picture exists.
-		await setEditorContent(page, DECK);
-		await expect.poll(() => storeSize(page), { timeout: 60_000 }).toBe(SLIDES);
+		await recordDeckDrawn(page);
 		// Its picture is drawn and decoded in the preview: the slide on screen holds its CSS glow until it leaves view.
 		await expect
 			.poll(() => page.evaluate((sel) => ((document.querySelector(sel) as HTMLIFrameElement | null)?.contentWindow as (Window & { __latticeGlowLocal?: { decoded: Set<string> } }) | null)?.__latticeGlowLocal?.decoded.size ?? 0, LIVE_PREVIEW), { timeout: 30_000 })
@@ -185,12 +190,9 @@ test.describe('finish glow bake: no change on a visible slide', () => {
 	});
 
 	test(`${tag} cold: Present opens before any picture exists; slide 1 keeps its glow while it shows, the next slides get the grain`, async ({ page }) => {
-		await gotoStudio(page, { query: '?tier=full' });
-		await startRecorder(page);
-		await setEditorContent(page, DECK);
 		// Let the editor preview finish, then empty the shared store: Present opens with nothing drawn, and only its own
 		// bake, finishing while slide 1 shows, fills it again. (The preview bakes on its own edits, not on a timer.)
-		await expect.poll(() => storeSize(page), { timeout: 60_000 }).toBe(SLIDES);
+		await recordDeckDrawn(page);
 		await page.evaluate(() => {
 			delete (window as unknown as { __latticeGlowStore?: unknown }).__latticeGlowStore;
 		});
