@@ -66,9 +66,10 @@ describe('the engine agrees: a lens picks the same slides its full deck picks', 
     const r = engine.render(text);
     const html = typeof r === 'string' ? r : r.html;
     const out = [];
-    for (const m of html.matchAll(/<section\b[^>]*>[\s\S]*?<h[12][^>]*>([\s\S]*?)<\/h[12]>/g)) {
+    // The fixture's headings are plain words, so a heading's text is the run of letters and spaces it opens with.
+    for (const m of html.matchAll(/<section\b[^>]*>[\s\S]*?<h[12][^>]*>([A-Za-z ]+)/g)) {
       const cls = /\sclass="([^"]*)"/.exec(m[0].slice(0, m[0].indexOf('>') + 1))?.[1] ?? '';
-      if (/\blattice-pos-/.test(cls)) out.push(m[1].replace(/<[^>]+>/g, '').trim());
+      if (/\blattice-pos-/.test(cls)) out.push(m[1].trim());
     }
     return out;
   };
