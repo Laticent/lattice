@@ -45,3 +45,7 @@ test('each reason the rewrite gives has its own words; an unreadable count says 
   assert.match(odd, /counts slides in a form Lattice does not read/);
   assert.doesNotMatch(odd, /match a selector/);
 });
+
+test('a `<style>` written inside a paragraph is read: the engine applies it too', () => {
+  assert.deepEqual(ours('# One\n\n---\n\nText <style>section + section h1 { color: red }</style> inline\n'), [[2, 'Text <style>section + section h1 { color: red }</style> inline']]);
+});
