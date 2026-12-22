@@ -28,13 +28,10 @@
  * Writes .scratch/sync/<label>.json. On-demand; not a gate.
  */
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { joinSlides, splitDeck } from './lib/lente-views.mjs';
+import { galleryDeck, loadDeck, playwright, ROOT, studioPage } from './lib/studio-bench.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const { chromium } = createRequire(path.join(ROOT, 'docs', 'package.json'))('playwright');
+const { chromium } = playwright;
 const BASE = process.env.BASE || 'http://localhost:4321';
 const N = Number(process.argv[2] || 123);
 const MODE = process.argv[3] || 'markdown';
@@ -42,21 +39,14 @@ const LABEL = process.argv[4] || `${N}-${MODE}`;
 const RESULTS = {};
 const KEY_MS = Number(process.env.KEY_MS || 90);
 
-const gallery = fs.readFileSync(path.join(ROOT, 'test/integration/baseline-decks/gallery.md'), 'utf8');
-const { front: fm, slides: parts } = splitDeck(gallery);
-const deckParts = []; while (deckParts.length < N) deckParts.push(...parts);
-const DECK = fm + joinSlides(deckParts.slice(0, N));
+const DECK = galleryDeck(N);
 
 const q = (a, p) => { const v = a.filter(Number.isFinite).sort((x, y) => x - y); return v.length ? v[Math.min(v.length - 1, Math.floor(v.length * p))] : NaN; };
 const fmt = (a) => `med ${q(a, .5).toFixed(0)} · p90 ${q(a, .9).toFixed(0)} · max ${q(a, 1).toFixed(0)} ms (n=${a.filter(Number.isFinite).length})`;
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium' });
-const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-const page = await ctx.newPage();
+const page = await studioPage(browser); // opens in Source; a compose run switches after the deck is in
 await page.addInitScript(() => {
-  // Source first, whatever the default: the deck goes in through the Markdown editor, and a compose run switches after
-  // (the Studio opens in Compose since 2026-11-10; a build before that ignores the key and opens in Source anyway).
-  try { localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture: 'craft', editMode: 'source' })); } catch {}
   const now = () => performance.now();
   window.__k = []; window.__f = []; window.__ev = []; window.__lt = [];
   document.addEventListener('keydown', (e) => window.__k.push({ t: now(), key: e.key }), true);
@@ -75,21 +65,14 @@ await page.addInitScript(() => {
   };
   requestAnimationFrame(tick);
 });
-await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
-const ed = page.getByLabel('Deck source');
-await ed.waitFor({ timeout: 60000 });
-await ed.click();
-await page.keyboard.press('ControlOrMeta+a');
-await page.keyboard.press('Delete');
-await page.keyboard.insertText(DECK);
-await page.waitForTimeout(4000);
+await loadDeck(page, BASE, DECK, 4000);
 if (MODE === 'compose') {
   await page.getByRole('button', { name: 'Compose — rich editor' }).first().click();
   await page.waitForTimeout(3000);
   await page.locator('.ProseMirror').first().click({ position: { x: 40, y: 10 } });
   await page.keyboard.press('ControlOrMeta+Home');
 } else {
-  await ed.click();
+  await page.getByLabel('Deck source').click();
   await page.keyboard.press('ControlOrMeta+Home');
 }
 await page.waitForTimeout(1500);
