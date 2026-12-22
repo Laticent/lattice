@@ -825,6 +825,78 @@ export async function migrateLegacyChats(): Promise<void> {
 	releaseBulkChats();
 }
 
+// ── Sync (storage slice 8) ──────────────────────────────────────────────────
+// The tab that syncs mirrors each deck's stored chat to the vault as `.lattice/chats/<id>.yjs` (chat-sync.ts), and
+// merges each copy another device sent here, so a chat merges across devices the way it does across tabs.
+
+/** The channel every tab's changes go out on: the tab that syncs listens to know which chats to mirror. */
+export const CHAT_CHANNEL = CHANNEL;
+
+/** Every deck id with a stored chat (not dropped). */
+export function syncedChatIds(): Promise<string[]> {
+	return storedDeckIds();
+}
+
+/** A deck's stored chat as its V2 state (every tab's saves, merged), or null when it has none or it was dropped. */
+export async function syncedChatState(deckId: string): Promise<Uint8Array | null> {
+	const Ym = await loadY();
+	if (backend === 'local') {
+		const d = decks.get(deckId);
+		if (d) return Ym.encodeStateAsUpdateV2(d.doc);
+		return chatDoc.fromBase64(lsGet(CHAT_DOC_PREFIX + deckId) ?? '') ?? null;
+	}
+	const rec = await tx('readonly', (store) => {
+		const get = store.get(deckId);
+		return () => get.result as Rec | undefined;
+	});
+	return rec?.v === 2 && rec.update && !rec.dropped ? rec.update : null;
+}
+
+/**
+ * Merge a chat another device sent (Drive's copy) into this browser's: in one readwrite transaction, so a save in
+ * another tab at the same time loses nothing (it reads, merges and writes the same way). Shown at once in this tab and,
+ * through the channel, in every other. Returns the merged state and whether it holds anything `remote` lacks, or null:
+ * the copy is not a chat (refused whole, `chatDocOk`), or the deck's chat was dropped here and `revive` is false (the
+ * deck is gone here; a deck that came back may revive it).
+ */
+export async function mergeSyncedChat(deckId: string, remote: Uint8Array, opts: { revive?: boolean } = {}): Promise<{ state: Uint8Array; ahead: boolean } | null> {
+	const Ym = await loadY();
+	let merged: Uint8Array | null = null;
+	if (backend === 'local') {
+		const loaded = decks.get(deckId);
+		const stored = loaded ? Ym.encodeStateAsUpdateV2(loaded.doc) : chatDoc.fromBase64(lsGet(CHAT_DOC_PREFIX + deckId) ?? '');
+		merged = chatDoc.mergeChatState(Ym, stored, remote);
+		if (merged && !loaded) {
+			try {
+				localStorage.setItem(CHAT_DOC_PREFIX + deckId, chatDoc.toBase64(merged));
+			} catch {
+				return null;
+			}
+		}
+	} else {
+		merged = await tx('readwrite', (store) => {
+			let out: Uint8Array | null = null;
+			const get = store.get(deckId);
+			get.onsuccess = () => {
+				const rec = get.result as Rec | undefined;
+				if (rec?.dropped && !opts.revive) return;
+				out = chatDoc.mergeChatState(Ym, rec?.v === 2 && rec.update && !rec.dropped ? rec.update : null, remote);
+				if (out) store.put({ deckId, v: 2, update: out, ...(rec?.v1 ? { v1: rec.v1 } : {}) });
+			};
+			return () => out;
+		}).catch(() => null);
+	}
+	if (!merged) return null;
+	// Shown at once: in this tab's document (as another tab's change: not stored or sent again), and in every other tab.
+	const d = decks.get(deckId);
+	if (d) {
+		Ym.applyUpdateV2(d.doc, remote, REMOTE);
+		if (backend === 'local') lsPersist(deckId, d);
+	} else if (loading.has(deckId)) heard.set(deckId, [...(heard.get(deckId) ?? []), remote]);
+	broadcast({ deckId, update: remote });
+	return { state: merged, ahead: chatDoc.holdsMore(Ym, merged, remote) };
+}
+
 /** Test seam: forget all module state. Not used by the app. */
 export function __resetChatStoreForTests(opts: { backend?: Backend } = {}): void {
 	backend = opts.backend ?? (typeof indexedDB === 'undefined' ? 'local' : 'idb');

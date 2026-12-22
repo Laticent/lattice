@@ -24,7 +24,7 @@
 import type { TokenStatus } from '../drive-auth/protocol';
 import type { Entry, VaultHandle } from '../vault/types';
 import { DriveApi, type DriveCall, type DriveChange, type DriveFile, FOLDER_MIME, FORMAT_PROP, ROOT_PROP, SyncError, seeded } from './drive-api';
-import { byRank, DECK_FILE_RE, DECK_MD_RE, dirOf, HEADS_RE, nameOf, PENDING_RE, REVIEW_RE, syncs, TOMB_RE, tombPath, triggers } from './scope';
+import { byRank, DECK_FILE_RE, DECK_MD_RE, dirOf, HEADS_RE, mergeable, nameOf, PENDING_RE, REVIEW_RE, syncs, TOMB_RE, tombPath, triggers } from './scope';
 import { emptyState, type SyncState, type SyncStore } from './store';
 
 /** What the deck engine does for sync. `DeckVault` implements it (`components/studio/deck-vault.ts`). */
@@ -62,6 +62,25 @@ export interface LibraryHooks {
 	keeps?(path: string): Promise<readonly string[]>;
 }
 
+/**
+ * A file every device writes at one path (a deck's chat, the settings that roam; scope.ts `mergeable`; storage slice 8).
+ * Drive has no compare-and-swap, so the engine never overwrites one blind: a changed Drive copy is merged in, and the
+ * result goes up only when it holds something Drive's copy lacks; a push reads Drive's head first and merges a copy it
+ * has not seen before overwriting it. A device whose upload another device overwrote still holds its own state, so it
+ * sends it again on its next cycle: nothing is lost, and no revision walk is needed.
+ */
+export interface MergeHooks {
+	/** The paths this hook merges. */
+	owns(path: string): boolean;
+	/** Before each pull: write this device's state of every file it owns that changed here (only those). */
+	publish(): Promise<void>;
+	/** Drive's copy of `path` changed: merge it in here. `bytes` is the merged file and `ahead` whether it holds anything
+	 *  Drive's copy lacks (then it goes up). Null refuses it (malformed, too big, or a chat dropped here): nothing changes. */
+	merge(path: string, remote: Uint8Array): Promise<{ bytes: Uint8Array; ahead: boolean } | null>;
+	/** Another device deleted deck `deck` (its tombstone arrived): forget what this hook holds for it. */
+	dropDeck?(deck: string): Promise<void>;
+}
+
 export type SyncPhase = 'off' | 'syncing' | 'synced' | 'paused' | 'mismatch' | 'offline' | 'quota' | 'folder-missing' | 'update-required' | 'error';
 
 export type SyncStatus = {
@@ -90,6 +109,8 @@ export type EngineDeps = {
 	store: SyncStore;
 	decks?: DeckHooks | null;
 	library?: LibraryHooks | null;
+	/** The mergeable files' hooks (chats, settings). */
+	merges?: readonly MergeHooks[];
 	clock?: Clock;
 	/** Seeds the backoff jitter; printed by tests (HARD RULE #32). */
 	seed?: number;
@@ -144,6 +165,7 @@ export class SyncEngine {
 	private readonly api: DriveApi;
 	private readonly clock: Clock;
 	private readonly decks: DeckHooks | null;
+	private readonly merges: readonly MergeHooks[];
 	private readonly visible: () => boolean;
 	private readonly bigBytes: number;
 	private state: SyncState | null = null;
@@ -178,6 +200,7 @@ export class SyncEngine {
 	constructor(private readonly d: EngineDeps) {
 		this.clock = d.clock ?? realClock;
 		this.decks = d.decks ?? null;
+		this.merges = d.merges ?? [];
 		this.visible = d.visible ?? (() => typeof document === 'undefined' || document.visibilityState !== 'hidden');
 		this.bigBytes = d.bigBytes ?? BIG_BYTES;
 		this.lastUsed = this.clock.now();
@@ -377,6 +400,8 @@ export class SyncEngine {
 		try {
 			// The Library's records first, so a record changed here counts as changed here when the pull meets Drive's copy.
 			await this.d.library?.publish();
+			// Chats and settings: a hook that fails costs its own files this cycle, never the decks' sync.
+			for (const m of this.merges) await m.publish().catch(() => {});
 			await this.ensureRoot(state);
 			// A write's cycle polls only when a poll is due anyway, so typing costs no extra polls and never delays one (quota).
 			if (why === 'poll' || !state.token || this.clock.now() - this.lastPollAt >= this.interval()) {
@@ -644,6 +669,8 @@ export class SyncEngine {
 					deleted.add(tomb);
 					for (const p of paths) delete state.files[p];
 					if (paths.length) await this.decks?.remove(tomb);
+					// The deck's chat goes with it: dropped here, and its vault file with it, so the next push trashes Drive's copy.
+					for (const m of this.merges) await m.dropDeck?.(tomb).catch(() => {});
 					continue;
 				}
 				if (!syncs(it.path)) continue;
@@ -699,6 +726,11 @@ export class SyncEngine {
 				if (known && known.remote === remoteSha) continue; // our own upload, or nothing new
 				if (DECK_MD_RE.test(it.path)) {
 					deckMd.push({ id: deck as string, path: it.path, file: f });
+					continue;
+				}
+				const merger = this.mergerFor(it.path);
+				if (merger) {
+					await this.mergeIn(state, merger, it.path, it.id, f, cur, again);
 					continue;
 				}
 				if (cur && cur.sha256 === remoteSha) {
@@ -758,6 +790,28 @@ export class SyncEngine {
 		this.markDirty(state, path);
 	}
 
+	private mergerFor(path: string): MergeHooks | undefined {
+		return mergeable(path) ? this.merges.find((m) => m.owns(path)) : undefined;
+	}
+
+	/** A mergeable file Drive holds a copy of that this device has not merged: merge it, and send the result back up when
+	 *  it holds more than Drive's copy. A copy this device holds all of is written byte for byte, so it never goes up. */
+	private async mergeIn(state: SyncState, merger: MergeHooks, path: string, id: string, f: DriveFile, cur: Entry | undefined, again: (p: string) => void): Promise<void> {
+		const created = f.createdTime ?? '';
+		const remoteSha = f.sha256Checksum ?? '';
+		const bytes = await this.api.download(id);
+		const r = await merger.merge(path, bytes).catch(() => null);
+		if (!r) {
+			// Refused: what this device holds (if anything) goes up in its place; nothing is read from Drive's copy.
+			state.files[path] = { id, remote: remoteSha, local: '', created };
+			if (cur) again(path);
+			return;
+		}
+		const e = await this.d.vault.write(path, r.ahead ? r.bytes : bytes);
+		state.files[path] = { id, remote: remoteSha, local: r.ahead ? '' : e.sha256, created };
+		if (r.ahead) again(path);
+	}
+
 	private markDirty(state: SyncState, path: string) {
 		if (!state.dirty.includes(path)) state.dirty.push(path);
 	}
@@ -795,10 +849,15 @@ export class SyncEngine {
 	/** The vault's live entries under the synced roots (or one path), by path. */
 	private async localMap(only?: string): Promise<Map<string, Entry>> {
 		const m = new Map<string, Entry>();
-		const dirs = only ? [dirOf(only)] : ['Decks', 'Library', '.lattice/decks', '.lattice/media', '.lattice/reviews'];
+		const dirs = only ? [dirOf(only)] : ['Decks', 'Library', '.lattice/decks', '.lattice/media', '.lattice/reviews', '.lattice/chats'];
 		for (const dir of dirs) {
 			const list = await this.d.vault.list(dir, { recursive: !only }).catch(() => [] as Entry[]);
 			for (const e of list) if (!e.deleted && !e.damaged) m.set(e.path, e);
+		}
+		if (!only) {
+			// `.lattice/settings.json` sits in `.lattice/` itself, which holds the backups: listed one level only.
+			const top = await this.d.vault.list('.lattice', { recursive: false }).catch(() => [] as Entry[]);
+			for (const e of top) if (!e.deleted && !e.damaged && mergeable(e.path)) m.set(e.path, e);
 		}
 		return m;
 	}
@@ -906,6 +965,15 @@ export class SyncEngine {
 				props.lh = this.device as string;
 				props.lhs = await sha256Hex(enc.encode(head));
 			}
+		}
+		if (mine && this.mergerFor(path)) {
+			// Never overwrite blind (§6.3): a Drive copy this device has not merged is pulled and merged first.
+			const now = await this.api.get(mine.id).catch((err) => (err instanceof SyncError && err.status === 404 ? null : Promise.reject(err)));
+			if (now && !now.trashed && now.sha256Checksum !== mine.remote) {
+				this.again = true;
+				return false;
+			}
+			if (!now || now.trashed) delete state.files[path];
 		}
 		if (deck && state.tombs[deck]) {
 			// The deck exists here again (made anew, or brought back): its tombstone goes.
