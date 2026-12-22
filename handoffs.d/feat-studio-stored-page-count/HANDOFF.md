@@ -9,8 +9,9 @@ tags:
   - flaky-test
   - origin:desk-flaky
 line: page-count
-state: working
-updated: 2026-12-22T19:23:12Z
+state: handed off
+reason: rotate
+updated: 2026-12-22T19:25:43Z
 budget: about 16 agent runs (Opus)
 goal: Exact page counts in the switcher, no hedge
 waits_on: none
