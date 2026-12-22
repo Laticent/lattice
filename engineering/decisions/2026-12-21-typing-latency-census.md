@@ -62,9 +62,17 @@ to fix. It changes no product code.
   51-83% total CPU use during those runs.
 - **Spread.** Three quiet runs at 300 slides gave a patch p50 of 65.0, 58.9 and 57.7 ms (isolated) and 55.8, 56.5
   and 59.2 ms (typing pace). Read a single cell as ±6 ms.
-- **The harness can fail.** With 100 ms of extra main-thread work on every key (`SELFTEST=slow100`), key → patch
-  read 157.5 ms against 65.0 ms. With a frame that never reports (`SELFTEST=frozen`), the patch rows came back empty,
-  never fast.
+- **The harness can fail.** Three failing arms, at 300 slides:
+  - 100 ms of extra main-thread work on every key (`SELFTEST=slow100`): key → patch read 157.6 ms against 66.3 ms.
+  - A frame that never reports (`SELFTEST=frozen`): the patch rows came back empty, never fast.
+  - A frame that changes every 50 ms but never shows the typed letter (`SELFTEST=busy`): empty again, so the
+    matcher never credits a key with a change that is not its own.
+
+  The busy arm caught one gap, fixed after the matrix ran: the starting letter count is now read from the frame when
+  each scenario begins, not guessed from the first change after the first key. A run after the fix read 66.3 ms at
+  300 slides, inside the matrix's spread, so the tables stand.
+- **Clock.** The profile is lined up with the page clock through a named 20 ms busy loop. That is accurate to one
+  sampling interval, about 0.1 ms.
 
 ## Results, Chromium
 

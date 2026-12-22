@@ -25,7 +25,8 @@
  *   env: KEYS=60 (keys per scenario) · GAP=400 (ms between keys, isolated; must exceed the runtime's 150 ms
  *        debounce) · LOAD=0|N (N busy-looping child processes beside the browser) · BASE=http://localhost:4321
  *        PROFILE=1|0 (Chromium only, default 1) · CHROME_PATH (default /opt/pw-browsers/chromium)
- *        SELFTEST=slow100|frozen (the failing arms: 100 ms added to every key, or a frame that never reports)
+ *        SELFTEST=slow100|frozen|busy (the failing arms: 100 ms added to every key; a frame that never reports; a
+ *        frame that keeps changing every 50 ms but never shows the typed letter)
  * Writes .scratch/typing-census/<label>.json. On-demand; not a gate.
  */
 import { fork } from 'node:child_process';
@@ -40,7 +41,11 @@ const pw = createRequire(path.join(ROOT, 'docs', 'package.json'))('playwright');
 
 if (process.argv[2] === '--burn') {
   // A load generator: one core held busy until the parent kills us.
-  for (;;) Math.sqrt(Math.random());
+  // Stop when the parent goes away, however it ended (Ctrl-C included), so no loop outlives a run.
+  process.on('disconnect', () => process.exit(0));
+  setInterval(() => {}, 1 << 30);
+  const spin = () => { const end = Date.now() + 50; while (Date.now() < end) Math.sqrt(Math.random()); setImmediate(spin); };
+  spin();
 }
 
 const BASE = process.env.BASE || 'http://localhost:4321';
@@ -116,6 +121,7 @@ const burners = [];
 for (let i = 0; i < LOAD; i++) burners.push(fork(fileURLToPath(import.meta.url), ['--burn'], { stdio: 'ignore' }));
 const stopBurners = () => { for (const b of burners) b.kill(); };
 process.on('exit', stopBurners);
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { stopBurners(); process.exit(130); });
 
 const launchOpts = ENGINE === 'chromium' ? { executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium' } : {};
 const browser = await pw[ENGINE].launch(launchOpts);
@@ -126,6 +132,18 @@ await page.addInitScript(() => {
   const now = () => performance.now();
   const R = (window.__census = { rec: false, keys: [], cm: [], fr: [], raf: [], ev: [], lt: [], rs: [] });
   let lastSample = null;
+  // The frame's visible letters. Text inside <style> is left out: the runtime adds and removes <style> elements in the
+  // body, and their CSS text is not the slide's.
+  R.letters = () => {
+    let n = 0;
+    if (!frDoc) return n;
+    const walk = frDoc.createTreeWalker(frDoc.body || frDoc, NodeFilter.SHOW_TEXT);
+    for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+      const tag = node.parentNode?.nodeName;
+      if (tag !== 'STYLE' && tag !== 'style' && tag !== 'SCRIPT') n += node.data.replace(/\s/g, '').length;
+    }
+    return n;
+  };
   window.addEventListener('keydown', (e) => { if (R.rec) R.keys.push({ t: e.timeStamp, seen: now(), key: e.key }); }, true);
   try {
     new PerformanceObserver((l) => { for (const e of l.getEntries()) if (R.rec && /^key|^input|^beforeinput/.test(e.name)) R.ev.push({ t: e.startTime, d: e.duration, name: e.name }); })
@@ -142,16 +160,9 @@ await page.addInitScript(() => {
       frObs?.disconnect(); frDoc = d;
       // Each change records how many letters the shown slide holds, so a key's patch is the first change that shows
       // that key's letter, even when it lands after the next key (typing pace at 1,000 slides).
-      frObs = new MutationObserver(() => { if (R.rec) {
-          // Visible text only: the runtime adds and removes <style> elements in the body, whose CSS text is not the slide's.
-          let n = 0;
-          const walk = frDoc.createTreeWalker(frDoc.body || frDoc, NodeFilter.SHOW_TEXT);
-          for (let node = walk.nextNode(); node; node = walk.nextNode()) {
-            const tag = node.parentNode?.nodeName;
-            if (tag !== 'STYLE' && tag !== 'style' && tag !== 'SCRIPT') n += node.data.replace(/\s/g, '').length;
-          }
-          R.fr.push({ t: now(), n });
-        } });
+      frObs = new MutationObserver(() => {
+        if (R.rec && !R.busyArm) R.fr.push({ t: now(), n: R.letters() });
+      });
       frObs.observe(d, { subtree: true, childList: true, characterData: true, attributes: true });
     }
   };
@@ -171,6 +182,16 @@ await page.addInitScript(() => {
 if (process.env.SELFTEST === 'slow100') {
   // The failing arm: every key pays 100 ms of main-thread work first, so key → patch must read about 100 ms more.
   await page.addInitScript(() => window.addEventListener('keydown', () => { const e = performance.now() + 100; while (performance.now() < e); }, true));
+}
+if (process.env.SELFTEST === 'busy') {
+  // The third arm tests the matcher itself: the frame "changes" every 50 ms but never shows a new letter (real changes
+  // are hidden from the record), so key → patch must stay empty rather than match a change that is not the key's.
+  await page.addInitScript(() => {
+    if (window !== window.top) return;
+    const R = window.__census;
+    R.busyArm = true;
+    setInterval(() => { if (R.rec) R.fr.push({ t: performance.now(), n: R.base ?? 0 }); }, 50);
+  });
 }
 if (process.env.SELFTEST === 'frozen') {
   // The other arm: the frame never reports a change, so key → patch must come back empty, never fast.
@@ -214,7 +235,7 @@ if (PROFILE) {
 
 /** One scenario: KEYS characters at GAP ms, returns the raw in-page record and (Chromium) the profile. */
 async function scenario(gap, profiled) {
-  await page.evaluate(() => { const R = window.__census; for (const k of ['keys', 'cm', 'fr', 'raf', 'ev', 'lt', 'rs']) R[k] = []; R.rec = true; });
+  await page.evaluate(() => { const R = window.__census; for (const k of ['keys', 'cm', 'fr', 'raf', 'ev', 'lt', 'rs']) R[k] = []; R.base = R.letters(); R.rec = true; });
   if (profiled) await cdp.send('Profiler.start');
   // Calibration: a named busy loop whose in-page time we know, to line the profile's clock up with performance.now().
   const cal = profiled ? await page.evaluate(() => {
@@ -226,6 +247,9 @@ async function scenario(gap, profiled) {
   }) : 0;
   // Words, so the line wraps as prose does (one long word overflowed the slide); space keys are left out of the stats.
   const text = 'and the margin held ';
+  // Matching a key to its patch counts visible letters, so a key must be a letter or a space: markdown syntax (`*`, `_`,
+  // `#`) would render as no letter and shift every later match.
+  if (!/^[A-Za-z ]+$/.test(text)) throw new Error('typed text must be letters and spaces');
   for (let i = 0; i < KEYS; i++) { await page.keyboard.type(text[i % text.length]); await page.waitForTimeout(gap); }
   await page.waitForTimeout(600);
   const profile = profiled ? (await cdp.send('Profiler.stop')).profile : null;
@@ -239,8 +263,8 @@ function perKey(rec, horizon) {
   const { keys } = rec;
   // The letters the slide held before the first key: the last change seen before it, else the first change's count
   // less one (the first change is the first key's).
-  const before = rec.fr.filter((x) => x.t < keys[0]?.t);
-  const base = before.length ? before.at(-1).n : (rec.fr[0]?.n ?? 1) - 1;
+  // The letters the slide held when the scenario began, read from the frame itself (never guessed from a later change).
+  const base = rec.base;
   // A space shows no new letter (and markdown drops a trailing one), so a space key has no patch to match: it is left out.
   let letters = 0;
   const patches = keys.map((k) => {
@@ -260,6 +284,7 @@ function perKey(rec, horizon) {
     const nextFrame = patch !== undefined ? rec.raf.find((x) => x > patch) : undefined;
     // The runtime's first pass: its trailing 150 ms debounce, then the content transforms (the 2026-10-23 note's 175 ms).
     const pass = patch !== undefined ? rec.fr.filter((x) => x.t >= patch && x.t < Math.min(until, patch + 250)).at(-1)?.t : undefined;
+    // An Event Timing entry starts at the key's own timestamp; ±4 ms allows for rounding. Misses are counted below.
     const ev = rec.ev.filter((e) => Math.abs(e.t - t) < 4).reduce((m, e) => Math.max(m, e.d), Number.NaN);
     const rs = (patch !== undefined && rec.rs.find((x) => x.t >= patch - 1 && x.t < until)) || {};
     out.push({
@@ -331,6 +356,8 @@ async function split(profile, cal, keys) {
   const times = []; let t = profile.startTime;
   for (const d of profile.timeDeltas) { t += d; times.push(t); }
   // Calibration: the first sample inside __censusCalibrate is at in-page time `cal`.
+  const medianDelta = [...profile.timeDeltas].sort((a, b) => a - b)[profile.timeDeltas.length >> 1] || 100;
+  // The first sample inside the calibration loop lands up to one sampling interval (about 0.1 ms) after it starts.
   let offset = null;
   for (let i = 0; i < profile.samples.length; i++) {
     const st = await stackOf(profile.samples[i]);
@@ -343,7 +370,7 @@ async function split(profile, cal, keys) {
   const incl = {};
   for (let i = 0; i < profile.samples.length; i++) {
     const at = times[i] / 1000 - offset;
-    const dt = (times[i + 1] !== undefined ? times[i + 1] - times[i] : 100) / 1000;
+    const dt = (times[i + 1] !== undefined ? times[i + 1] - times[i] : medianDelta) / 1000;
     let k = -1;
     for (let j = keys.length - 1; j >= 0; j--) if (keys[j].t <= at) { k = j; break; }
     if (k < 0) continue;
@@ -394,6 +421,8 @@ function summarize(name, rows, stages) {
   const out = { latency: lat, writePaths: paths };
   console.log(`\n## ${name}  (${N} slides, ${ENGINE}, load ${LOAD}, ${rows.length} keys)`);
   console.log(`  render paths: ${JSON.stringify(paths)}`);
+  const evMiss = rows.filter((r) => !Number.isFinite(r.event)).length;
+  if (evMiss) console.log(`  event timing: ${evMiss} of ${rows.length} keys had no entry (the browser reports only events over 16 ms, or none matched within 4 ms)`);
   for (const [k, v] of Object.entries(lat)) console.log(`  ${k.padEnd(18)} p50 ${String(v.p50).padStart(6)} · p95 ${String(v.p95).padStart(6)} ms (n=${v.n})`);
   if (stages) {
     stages.perKeyStages = stages.perKeyStages.filter((_, i) => Number.isFinite(rows[i].patch));
@@ -443,7 +472,7 @@ for (const [name, gap, profiled] of RUNS) {
   if (profile && !stages) console.warn('warning: the calibration mark was not sampled; no stage split');
   RESULTS.scenarios[name] = summarize(name, rows, stages);
   RESULTS.scenarios[name].longTasks = { count: rec.lt.length, totalMs: r1(rec.lt.reduce((s, x) => s + x.d, 0)) };
-  RESULTS.scenarios[name].raw = { keys: rec.keys, cm: rec.cm, fr: rec.fr, rs: rec.rs, cal };
+  RESULTS.scenarios[name].raw = { base: rec.base, keys: rec.keys, cm: rec.cm, fr: rec.fr, rs: rec.rs, cal };
   RESULTS.scenarios[name].rows = rows.map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === 'number' ? r1(v) : v])));
 }
 RESULTS.heapEndMB = r1(await heap());
