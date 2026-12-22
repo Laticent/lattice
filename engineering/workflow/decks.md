@@ -79,7 +79,7 @@ node lattice.js examples/<feature-slug>.md .scratch/<feature-slug>.pdf
 
 That render is for your own look, so it goes to `.scratch/`, which git ignores. **Commit the `.md` only, never the PDF:**
 the `lint` job fails a pull request that adds or changes a PDF
-(`tools/check-no-pdf-in-pr.mjs`). Moving a folder is fine: a byte-identical rename passes. CI's golden-diff job renders the new
+(`tools/check-no-pdf-in-pr.mjs`). Moving a folder is fine: a rename whose bytes did not change passes. CI's golden-diff job renders the new
 deck and links its PDF in the PR comment, and the nightly bless bot
 commits it to `main` after the merge
 (`engineering/decisions/2026-10-06-goldens-bot-blessed.md` §2.3).

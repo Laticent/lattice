@@ -273,7 +273,7 @@ and the hook, because several things assumed every deck already had a committed 
 - **The check:** `tools/check-no-pdf-in-pr.mjs` in the `lint` job, `pull_request` runs
   only, the bless branch exempt when it is in this repository. Deleting a PDF is allowed,
   so a PR that removes a deck removes its PDF and `build:check` finds no orphan. *Amended 2026-12-22
-  (#4403, the owner's call):* a byte-identical rename (`R100`) passes too, so a folder move keeps its goldens.
+  (#4403, the owner's call):* a byte-identical rename passes too (equal old and new blob ids; git's `R100` score alone does not prove it), so a folder move keeps its goldens.
 - **The hook:** pre-commit `pdf-rebuild` is gone. `tools/build-staged-pdfs.js` keeps
   `classify()` (which markdown should have a PDF) and gains `buildFor()`.
 - **The bot renders what does not exist yet:** a deck or gallery merged without a PDF,

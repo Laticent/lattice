@@ -31,13 +31,25 @@ test('a renamed-and-changed or copied PDF fails on its new path', async () => {
   assert.deepEqual(r.offending, ['examples/new.pdf', 'b.pdf']);
 });
 
+const A = 'a'.repeat(40);
+const B = 'b'.repeat(40);
+
 test('a byte-identical rename passes: a moved folder writes no new PDF bytes', async () => {
-  // Failing arm: drop the R100 exemption from judge() and this fails.
+  // Failing arm: drop the rename exemption from judge() and this fails.
   await load();
-  const rows = m.parseNameStatus('R100\tlib/components/kpi/kpi.gallery.light.pdf\tlib/layouts/evidence/kpi/kpi.gallery.light.pdf\n');
+  const rows = m.parseRaw(`:100644 100644 ${A} ${A} R100\tlib/components/kpi/kpi.gallery.light.pdf\tlib/layouts/evidence/kpi/kpi.gallery.light.pdf\n`);
   const r = m.judge(rows);
   assert.equal(r.ok, true);
   assert.deepEqual(r.offending, []);
+});
+
+test('a rename git scores R100 whose bytes changed still fails: the blob ids decide, not the score', async () => {
+  // Git scores similarity by chunk hashes, so swapped chunks still read R100. Failing arm: exempt on
+  // the status alone (`c.status === 'R100'`) and this passes the changed file.
+  await load();
+  const r = m.judge(m.parseRaw(`:100644 100644 ${A} ${B} R100\texamples/old.pdf\texamples/new.pdf\n`));
+  assert.equal(r.ok, false);
+  assert.deepEqual(r.offending, ['examples/new.pdf']);
 });
 
 test('deleting a PDF is allowed (a PR that removes a deck removes its PDF)', async () => {
