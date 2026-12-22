@@ -1,4 +1,5 @@
 import { openDeckInCompose, savedDeck } from './compose-insert';
+import { pauseFrames, stepFramesUntil } from './frame-clock';
 import { RENDER_NOTICES } from './storage-pin';
 import { appendToEditor, CHROME, deckSwitcher, expect, gotoStudio, openInspector, openSection, persistedSource, test } from './studio-fixture';
 
@@ -76,13 +77,13 @@ test('@smoke an action notice leaves on its own after its dwell', async ({ page 
 	await gotoStudio(page);
 	await openInspector(page);
 	await openSection(page, CHROME.deckTab.chrome);
-	// From here only runFor moves the page's time: an installed clock otherwise keeps pace with the wall clock, and an
+	// From here only the test moves the page's time: an installed clock otherwise keeps pace with the wall clock, and an
 	// expect's retries would wait the dwell out. Paused before the toast rises, so its whole dwell is on this clock.
-	await page.clock.pauseAt(await page.evaluate(() => Date.now() + 5_000));
+	await pauseFrames(page);
 	await page.getByRole('switch', { name: 'Pagination' }).click();
 	const action = pill(page, 'Pagination off');
 	// Raising the toast takes a timer, so the clock steps a frame at a time until it shows: its dwell began in the last step.
-	for (let frame = 0; frame < 120 && !(await action.isVisible()); frame++) await page.clock.runFor(16);
+	await stepFramesUntil(page, () => action.isVisible(), 120);
 	await expect(action).toBeVisible();
 	await page.clock.runFor(5_500);
 	await expect(action, 'still up before its dwell ends').toBeVisible();
