@@ -12,6 +12,7 @@ import { createStageController } from '@/components/studio/present/stage-window.
 import { stepFrom } from '@/components/studio/present/step-from';
 import { useLensEligibility } from '@/components/studio/present/use-lens-eligibility';
 import { hintFadeClass, usePresentHint } from '@/components/studio/present/use-present-hint';
+import { type StepAsk, usePresentPlace } from '@/components/studio/present/use-present-place';
 import { voicePillLabel } from '@/components/studio/present/voice-pill-label';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tip } from '@/components/ui/tooltip';
@@ -210,14 +211,6 @@ export type PresentLive = {
 	inertKeys?: boolean;
 };
 
-/** Where Present opens for the editor's current slide `startIndex`: its place among the PRESENTED slides. A hidden
- *  slide (`@meta{hide}`) is not presented, so opening on one lands on the next shown slide, or the last. */
-export function presentedStart(slides: string[], startIndex: number): number {
-	const shown = slides.filter((s) => !slideSourceHidden(s)).length;
-	const before = slides.slice(0, Math.max(0, startIndex)).filter((s) => !slideSourceHidden(s)).length;
-	return Math.max(0, Math.min(before, shown - 1));
-}
-
 /**
  * FILL STAGE: full screen for the Stage window, from the console, ONLY where this browser can hand the presenter's
  * click to the Stage (Chrome, Edge; owner, 2026-12-18, §16 of the stage-console decision note). Elsewhere there is no
@@ -293,34 +286,6 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		if (!registry?.default || registry.default === FULL_LENS_ID) return 'full';
 		return eligibilityOf(registry.default).status === 'ok' ? registry.default : 'full';
 	}, [registry, eligibilityOf]);
-	// Both the initial mount AND every later open transition resolve the landing view — Present is
-	// rendered with `open` already true in some hosts (and in tests), so a transition-only hook would
-	// never fire and the deck default would be silently ignored on first open.
-	const [lens, setLens] = React.useState<PresentLens>(() => landingLens);
-	const [idx, setIdxRaw] = React.useState(() => (landingLens === 'full' ? presentedStart(slides, startIndex) : 0));
-	// The page of a split panes slide that is shown (see `paneCounts` below). EVERY move of the
-	// slide index — a jump, the rail, the overview, a lens pick, a reopen, autoplay — starts the
-	// slide on its first page, so the setter resets it; only the page step (`goNext`/`goPrev`)
-	// writes a page, and it goes through `setIdxRaw`. Keyed to the slide's TEXT as well as its
-	// index, so an edit or a lens that puts another slide at the same index starts it on page 0.
-	const [pageAt, setPageAt] = React.useState({ idx: -1, page: 0, slide: '' });
-	// THE STEP CURSOR (engineering/decisions/2026-11-09-steps-as-a-behavior.md §2): which step of a
-	// stepping slide (`_build`, `_focusSteps`) is shown, keyed to the slide's index AND text like
-	// `pageAt`, so any other move, an edit, or a lens lands the slide at rest. `{ enter }` is a slide
-	// entered by next/prev before its walk is known; DeckPreview resolves it with `stepEnter` and
-	// reports the walk back through `onSteps`, which is what the movers below read.
-	type StepAsk = number | null | { enter: 'next' | 'prev' | 'jump' };
-	const [stepAt, setStepAt] = React.useState<{ idx: number; slide: string; step: StepAsk }>({ idx: -1, slide: '', step: null });
-	// How the NEXT slide is entered, set by the mover and consumed once the move lands (the layout effect below): `next`
-	// from the Next press, `jump` from everything else (the rail, the overview, Home/End, a lens, opening Present). A
-	// jump lands a build at step 0 and a focus walk at rest (stepEnter's `jump`, the owner's D2).
-	// A Present that MOUNTS open (some hosts render it only while open) has no open transition to mark, so it starts
-	// with its jump pending.
-	// 'rest': narrated autoplay moves slide to slide and never walks steps, so it lands every slide at rest, fully shown,
-	// as the exported player's `go(i, true)` does. A build entered by autoplay would otherwise sit hidden while its points
-	// are read aloud.
-	const enterRef = React.useRef<null | 'next' | 'jump' | 'rest'>(open ? 'jump' : null);
-	const lastPlaceRef = React.useRef<{ clamped: number; cur: string }>({ clamped: -1, cur: '' });
 	const [walk, setWalk] = React.useState<{ idx: number; slide: string; kind: string; count: number; at: number | null } | null>(null);
 	// Live: a member following a presentation moves with the presenter until they move on their own;
 	// every mover of this person's own (a key, the rail, the sorter, a lens) detaches them (§7.2).
@@ -330,46 +295,11 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	const detach = React.useCallback(() => {
 		if (followingRef.current) setDetached(true);
 	}, []);
-	const setIdx = React.useCallback(
-		(next: React.SetStateAction<number>) => {
-			detach();
-			setPageAt((p) => (p.idx === -1 ? p : { idx: -1, page: 0, slide: '' }));
-			// A jump: the slide it lands on is entered by `jump` (a build starts hidden, D2) unless a mover already said
-			// how (goNext's `next`). The layout effect sets the entry step before paint.
-			queuedNavRef.current = [];
-			// A move made while the deck is PLAYING keeps it playing (carryPlay, below): the new slide lands at rest and
-			// speaks after its arrival beat. Pressing Play was the choice of continuous play; only Pause takes it back.
-			if (!carryPlayRef.current() && !enterRef.current) enterRef.current = 'jump';
-			setIdxRaw(next);
-		},
-		[detach],
-	);
-	// Start Present on the slide you were editing (full lens), set SYNCHRONOUSLY on the
-	// open transition — DURING RENDER, not in an effect — so the first present slide IS
-	// the cursor slide. `idx` state persists across open/close (this component stays
-	// mounted, just returns null when closed), so a plain lazy-init alone wouldn't fix a
-	// RE-open; adjusting state during render re-renders before paint, killing the
-	// persisted-idx / slide-0 flash — Present's own preview mounts already showing the
-	// cursor slide, not slide 0.
-	//
-	// Under a LANDING view the start slide is the top of THAT VIEW (idx 0), not the cursor: the
-	// slide being edited often isn't a member at all, and `idx` indexes the PROJECTED set, so a
-	// full-deck cursor position would point at an unrelated slide. Present opened on a landing view
-	// is the reader's experience; the author's own position lives in the editor preview.
-	const prevOpenRef = React.useRef(open);
-	if (open !== prevOpenRef.current) {
-		prevOpenRef.current = open;
-		if (open) {
-			setLens(landingLens);
-			// Not `setIdx`: opening is not this person moving, so it must not detach them from a presentation.
-			setPageAt((p) => (p.idx === -1 ? p : { idx: -1, page: 0, slide: '' }));
-			// Opening Present is a jump onto its first slide, even the same slide as last time (D2).
-			enterRef.current = 'jump';
-			lastPlaceRef.current = { clamped: -1, cur: '' };
-			setStepAt((p) => (p.idx === -1 ? p : { idx: -1, slide: '', step: null }));
-			setIdxRaw(landingLens === 'full' ? presentedStart(slides, startIndex) : 0);
-		}
-	}
+	// WHERE PRESENT STANDS — the view, slide, page and step, and the open transition that lands each showing on the
+	// editor's slide (present/use-present-place.ts). `carryPlayRef` is declared further down, so it goes in as a stable
+	// getter read at move time.
+	const carryPlay = React.useCallback(() => carryPlayRef.current(), []);
+	const { lens, setLens, idx, setIdx, setIdxRaw, pageAt, setPageAt, stepAt, setStepAt, enterRef, lastPlaceRef, queuedNavRef } = usePresentPlace(open, { slides, startIndex, landingLens, detach, carryPlay });
 	// Read-aloud diagnostics overlay — a first-class, draggable on-brand readout
 	// (ReadAloudOverlay), toggled by the shared cross-surface pref (the Workspace
 	// "Read-aloud diagnostics" switch AND the `?readaloud-debug=1` URL param). When on,
@@ -625,7 +555,6 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	const walkPending = mayStep && !curWalk && shownStep !== null && typeof shownStep === 'object';
 	// A slide that can step and has not reported its walk yet, however it was entered. Live holds its move until then.
 	const walkUnknown = mayStep && !curWalk;
-	const queuedNavRef = React.useRef<Array<'next' | 'prev'>>([]);
 	// A slide entered by next: its entry step (S2) is set when the move lands, whatever slide that turns out to be.
 	// Every render: if the shown slide changed, give it the entry step its mover asked for (before it paints); a mark
 	// left from a move that landed on the same slide is dropped, so it can never reach a later, unrelated change.
