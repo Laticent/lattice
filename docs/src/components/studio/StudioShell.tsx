@@ -2798,8 +2798,12 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// Which deck `sourceRef` holds the text of: set with every `setDeck` that switches decks, in the same statement
 	// that moves `sourceRef`, so it never trails it (use-local-save.ts `flushActiveDeck`).
 	const sourceOwnerRef = React.useRef(deck.id);
-	// The open deck's page count for the text it was counted on, for the deck list's stored count (set beside `deckChip`).
+	// The open deck's page count, for the deck list's stored count. A save stores it only for the very text `deckIndex`
+	// outlines: a newer text (a pending keystroke) or an index of text the editor typed past stores none, and the switcher
+	// counts that deck once when it opens (studio-store `deckMetaFor`). No pane rule: the unit the switcher counts in.
 	const pagesOfRef = React.useRef<(src: string) => number | undefined>(() => undefined);
+	const indexedText = isStaleEditorEcho(source) ? null : source;
+	pagesOfRef.current = (src) => (src === indexedText ? deckPageCount(deckIndex) : undefined);
 	const { saveSourceGuarded, flushActiveDeck, flushForReload, cancelAutosave } = useLocalSave(deck.id, source, { sourceRef, deckIdRef, practiceRef, liveShared: liveSharedNow, caretColumnNowRef, hub, writesStopped, sourceOwnerRef, pagesOfRef });
 	const flushNowRef = React.useRef(flushActiveDeck);
 	flushNowRef.current = flushActiveDeck;
@@ -6233,9 +6237,6 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// definition none. The pane rule rides along once it has loaded; a deck with no pane marker needs none.
 	// The deck chip: the pages the source makes at the deck's size, and that a render can make more (12-11 note §6).
 	const deckChip = React.useMemo(() => deckChipLabels(deckIndex, paneMod, hasPaneMarker, source), [deckIndex, paneMod, hasPaneMarker, source]);
-	// A save stores the chip's count only for the very text it counted: a newer text (a pending keystroke) stores none,
-	// and the switcher counts it once when it opens (studio-store `deckMetaFor`).
-	pagesOfRef.current = (src) => (deckChip && src === source ? deckChip.pages : undefined);
 	const editorPaneCounts = React.useMemo(() => previewPageRuns(deckIndex, viewChunks, paneMod, hasPaneMarker, editorSample), [deckIndex, viewChunks, paneMod, hasPaneMarker, editorSample]);
 	// THE DECK IDENTITY THE PREVIEW COMPARES, which is the deck AND the reader lens.
 	// `viewSlides` is the lens's set, so the lens is part of what "this deck" means here: two

@@ -376,10 +376,11 @@ export function loadSource(id: string): string | null {
  * most often — and every `onSourceWriteError` listener hears why. This used to be swallowed, so a
  * full quota lost the author's edits without a word
  * (engineering/decisions/2026-11-11-studio-storage-pointer-records.md §3).
+ *
+ * `pages`: the open deck's page count for exactly this text (`deckPageCount`, the unit `deckMetaFor` counts), stored with
+ * the deck's list entry so the switcher names a saved deck's pages without reading it. Left out when the caller holds
+ * no count for this text: the switcher counts the deck once when it opens and stores the answer.
  */
-/** `pages`: the open deck's page count for exactly this text (the shell's Lente count, pane rule included), stored with
- *  the deck's list entry so the switcher names a saved deck's pages without reading it. Left out when the caller holds
- *  no count for this text: the switcher counts the deck once when it opens and stores the answer (`deckMetaFor`). */
 export function saveSource(id: string, source: string, opts: { fromShell?: boolean; pages?: number } = {}): boolean {
 	// Into the vault: a deck already there, or a new one once this tab knows it has a vault. A deck still in its
 	// localStorage key stays there until the move takes it (deck-vault-move.ts).
@@ -835,6 +836,12 @@ export const shelfInternals = {
 	isVaultDeck, hasLegacySource, markVault, writeBootCache, heardActive, onLeave, vaultIds,
 	loadIndex: () => loadIndex(), saveIndex: (i: IndexEntry[]) => saveIndex(i), read, remove, writeOrError,
 	recordListTitles: (e: Record<string, ListTitle | undefined>) => recordListTitles(e), listEntry: (n: number, s: string, pages?: number) => listEntry(n, s, pages),
+	/** The entry for `source` as the vault hands it over (a boot's hydrate, another tab's save, a deck moving in): its
+	 *  stored page count stays while the text is still the length it was counted at, the same check `deckMetaFor` makes. */
+	heardEntry: (id: string, n: number, s: string) => {
+		const known = readListTitles()[id];
+		return listEntry(n, s, known && known[0] === n ? known[3] : undefined);
+	},
 	reportSourceWriteError: (id: string, e: unknown) => reportSourceWriteError(id, e), loadActiveDeck: () => loadActiveDeck(), openDeckId: () => openDeckId(),
 	/** A fresh page's tab state, for tests that render the Studio more than once in one module. */
 	resetTabDeck: () => {
@@ -1048,7 +1055,9 @@ export function deckMetaFor(id: string): string {
 	const entry = loadIndex().find((e) => e.id === id);
 	const text = loadSource(id) ?? (entry ? canonicalSource(entry) : '');
 	const pages = slideCount(text);
-	if (stored !== null && stored >= 0) recordListTitles({ [id]: known && known[0] === stored ? withPages(known, pages) : listEntry(stored, text, pages) });
+	// Stored only when the count is of the deck's own text: a vault deck the shelf has not read yet is counted from its
+	// stand-in text, which says nothing true about its pages.
+	if (stored !== null && stored >= 0 && loadSource(id) !== null) recordListTitles({ [id]: known && known[0] === stored ? withPages(known, pages) : listEntry(stored, text, pages) });
 	return pageCountShort(pages);
 }
 

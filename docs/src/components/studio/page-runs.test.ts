@@ -44,7 +44,6 @@ describe('deckChipLabels', () => {
 		expect(deckChipLabels(buildDeckIndex(DECK), mod, true, DECK)).toEqual({
 			full: '5 pages, more if a slide overflows',
 			short: '5 pages or more',
-			pages: 5,
 		});
 	});
 });

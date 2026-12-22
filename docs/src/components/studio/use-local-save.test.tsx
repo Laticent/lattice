@@ -4,7 +4,7 @@ import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const store = vi.hoisted(() => ({
-	saveSource: vi.fn((_id: string, _src: string, _opts?: { fromShell?: boolean }) => true),
+	saveSource: vi.fn((_id: string, _src: string, _opts?: { fromShell?: boolean; pages?: number }) => true),
 	saveSourceSum: vi.fn(),
 	syncDerivedTitle: vi.fn(),
 	saveActiveDeck: vi.fn(),
@@ -27,7 +27,7 @@ import { useLocalSave } from './use-local-save';
 
 type Props = { deckId: string; source: string };
 
-function setup(first: Props, opts: { strict?: boolean; stopped?: boolean; live?: { on: boolean }; practice?: { real: string } } = {}) {
+function setup(first: Props, opts: { strict?: boolean; stopped?: boolean; live?: { on: boolean }; practice?: { real: string }; pagesOf?: (src: string) => number | undefined } = {}) {
 	const sourceRef = { current: first.source };
 	const sourceOwnerRef = { current: first.deckId };
 	const deckIdRef = { current: first.deckId };
@@ -40,6 +40,7 @@ function setup(first: Props, opts: { strict?: boolean; stopped?: boolean; live?:
 		caretColumnNowRef: { current: () => null },
 		hub: { get: () => ({ line: '' }) } as never,
 		writesStopped: () => !!opts.stopped,
+		pagesOfRef: { current: opts.pagesOf ?? (() => undefined) },
 	};
 	const view = renderHook(({ deckId, source }: Props) => useLocalSave(deckId, source, inputs), {
 		initialProps: first,
@@ -54,6 +55,7 @@ function setup(first: Props, opts: { strict?: boolean; stopped?: boolean; live?:
 }
 
 const saved = () => store.saveSource.mock.calls.map(([id, src]) => `${id}:${src}`);
+const pagesSaved = () => store.saveSource.mock.calls.map(([id, src, o]) => `${id}:${src}:${o?.pages}`);
 
 beforeEach(() => {
 	vi.useFakeTimers();
@@ -181,6 +183,24 @@ describe('useLocalSave', () => {
 		type('# AB');
 		act(() => void vi.advanceTimersByTime(400));
 		expect(store.saveSourceSum).toHaveBeenCalledWith('d1', expect.any(Number));
+	});
+
+	it('the open deck\'s save carries the page count the shell holds for exactly the saved text', () => {
+		// The shell counts only the text its index outlines (StudioShell `pagesOfRef`): here, '# AB'.
+		const { type, result } = setup({ deckId: 'd1', source: '# A' }, { pagesOf: (src) => (src === '# AB' ? 3 : undefined) });
+		type('# AB');
+		act(() => void vi.advanceTimersByTime(400));
+		type('# ABC'); // a text the shell has not counted: saved with no count
+		act(() => result.current.flushActiveDeck());
+		act(() => void result.current.saveSourceGuarded('d2', '# AB')); // another deck, same text: not the open deck's count
+		expect(pagesSaved()).toEqual(['d1:# AB:3', 'd1:# ABC:undefined', 'd2:# AB:undefined']);
+	});
+
+	it('a practice deck\'s save carries no count: the text written is the shared one, not the text the shell counted', () => {
+		const { type } = setup({ deckId: 'd1', source: '# Practice' }, { practice: { real: '# Shared' }, pagesOf: (src) => (src === '# Practice!' ? 4 : undefined) });
+		type('# Practice!');
+		act(() => void vi.advanceTimersByTime(400));
+		expect(pagesSaved()).toEqual(['d1:# Shared:undefined']);
 	});
 
 	it('a practice deck is never saved: the shared text is written instead', () => {
