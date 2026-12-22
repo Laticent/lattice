@@ -10,30 +10,23 @@ tags:
   - plan:issue-3581
 line: feat-storage-s8-chats-settings-sync
 state: working
-updated: 2026-12-22T00:30:35Z
-budget: 1 agent run (Opus; checker a66ea110a13df4296, plan review)
-goal: Storage slice 8 — each deck's chat and the roaming settings sync between devices over Drive, merged, never overwritten
+updated: 2026-12-22T00:43:15Z
+budget: 1 agent (Opus checker a66ea110a13df4296)
+goal: Storage slice 8 — chats and roaming settings sync over Drive
 waits_on: none
 unblocks: none
 ---
 
 ## Where it stands
-Two commits pushed: the engine's mergeable files (MergeHooks) with chats (`.lattice/chats/<id>.yjs`, merged into the
-chat store in one IndexedDB transaction), then settings (`.lattice/settings.json`, last writer per key, allowlist).
-Unit: engine.merge.test.ts 11/11, chat-sync.test.ts 5/5, neighbors 541/541; failing arm 10/11 red with the merge off.
-Uncommitted: e2e/drive-sync-chats.spec.ts, the README/plan/CRDT-doc updates and the changeset (item 3).
+Four work commits pushed: mergeable files with chats, settings, the checker's review fixes (revision walk,
+a failed merge retried, per-key validation, fresh local change kept), then e2e + docs + changeset.
+Unit 408 files / 5783 green; each new test red without its fix. E2E green on desktop, webkit-phone, gecko.
 
 ## Open questions
 None.
 
 ## Next steps, in order
-1. **P1 · Item 3: e2e + docs + changeset**
-   - why: proof plan rows 7, 11
-   - where: docs/e2e/drive-sync-chats.spec.ts, docs/src/lib/drive-sync/README.md, .changeset/drive-sync-chats-settings.md
-   - done when: e2e green on 3 engines, red on main
-   - evidence: the run output in the PR body
-   - verify: `cd docs && npx playwright test e2e/drive-sync-chats.spec.ts`
-2. **P2 · #34 repeat and load, checker review + grade, card**
+1. **P1 · #34 repeat and load, checker review + grade, card**
    - why: pre-merge card
    - where: PR #4462
    - done when: `card ready #4462 <sha>` sent to the command center
