@@ -377,10 +377,13 @@ export function loadSource(id: string): string | null {
  * full quota lost the author's edits without a word
  * (engineering/decisions/2026-11-11-studio-storage-pointer-records.md §3).
  */
-export function saveSource(id: string, source: string, opts: { fromShell?: boolean } = {}): boolean {
+/** `pages`: the open deck's page count for exactly this text (the shell's Lente count, pane rule included), stored with
+ *  the deck's list entry so the switcher names a saved deck's pages without reading it. Left out when the caller holds
+ *  no count for this text: the switcher counts the deck once when it opens and stores the answer (`deckMetaFor`). */
+export function saveSource(id: string, source: string, opts: { fromShell?: boolean; pages?: number } = {}): boolean {
 	// Into the vault: a deck already there, or a new one once this tab knows it has a vault. A deck still in its
 	// localStorage key stays there until the move takes it (deck-vault-move.ts).
-	if (!hasLegacySource(id) && (isVaultDeck(id) || shelfTakesNewDecks())) return saveToShelf(id, source, opts.fromShell === true);
+	if (!hasLegacySource(id) && (isVaultDeck(id) || shelfTakesNewDecks())) return saveToShelf(id, source, opts.fromShell === true, opts.pages);
 	const raw = JSON.stringify(source);
 	let error = writeOrError(SRC_PREFIX + id, raw);
 	// The saved slide (saved-slide.ts) is a disposable cache of about 100 KB: a deck's text always outranks it.
@@ -390,7 +393,7 @@ export function saveSource(id: string, source: string, opts: { fromShell?: boole
 	}
 	if (error === null) {
 		// Read back through `loadSource`, which normalizes: name the deck from the same text.
-		recordListTitles({ [id]: listEntry(raw.length, normalizeSourceText(source)) });
+		recordListTitles({ [id]: listEntry(raw.length, normalizeSourceText(source), opts.pages) });
 		return true;
 	}
 	reportSourceWriteError(id, error);
@@ -831,7 +834,7 @@ export const shelfInternals = {
 	shelf, vaultText, fnv, mergedListeners, unmarked, BOOT_SRC_LS, readTabSlot, dropBootSlots, seedBoot,
 	isVaultDeck, hasLegacySource, markVault, writeBootCache, heardActive, onLeave, vaultIds,
 	loadIndex: () => loadIndex(), saveIndex: (i: IndexEntry[]) => saveIndex(i), read, remove, writeOrError,
-	recordListTitles: (e: Record<string, ListTitle | undefined>) => recordListTitles(e), listEntry: (n: number, s: string) => listEntry(n, s),
+	recordListTitles: (e: Record<string, ListTitle | undefined>) => recordListTitles(e), listEntry: (n: number, s: string, pages?: number) => listEntry(n, s, pages),
 	reportSourceWriteError: (id: string, e: unknown) => reportSourceWriteError(id, e), loadActiveDeck: () => loadActiveDeck(), openDeckId: () => openDeckId(),
 	/** A fresh page's tab state, for tests that render the Studio more than once in one module. */
 	resetTabDeck: () => {
@@ -853,7 +856,7 @@ export const shelfInternals = {
 };
 bindShelf(shelfInternals);
 
-function saveToShelf(id: string, source: string, fromShell: boolean): boolean {
+function saveToShelf(id: string, source: string, fromShell: boolean, pages?: number): boolean {
 	seedBoot();
 	const entry = shelf.get(id);
 	const isNew = !isVaultDeck(id);
@@ -869,7 +872,7 @@ function saveToShelf(id: string, source: string, fromShell: boolean): boolean {
 	shelf.set(id, { text: source, base: fromShell || !entry ? source : entry.base, ...(fromSum != null ? { fromSum } : {}) });
 	if (isNew) markVault(id, true);
 	writeBootCache(id);
-	recordListTitles({ [id]: listEntry(JSON.stringify(source).length, normalizeSourceText(source)) });
+	recordListTitles({ [id]: listEntry(JSON.stringify(source).length, normalizeSourceText(source), pages) });
 	toIo((m) => m.queueSave(id, base, source));
 	return true;
 }
@@ -976,7 +979,9 @@ export function loadDeckList(): StudioDeck[] {
 
 // The deck's `size:` rides along when it names one, for the pre-paint of a tab that has no copy of the deck's text (a tab iOS
 // Safari restored from its address: studio.astro reads it to draw the right slide shape before the app loads).
-type ListTitle = [storedLength: number, title: string | null, size?: string];
+// `pages` is the deck's page count for the text of that length (`saveSource`'s `pages`, or counted once by `deckMetaFor`),
+// so the switcher never reads a saved deck to label it. A deck with a count and no size holds null for the size.
+type ListTitle = [storedLength: number, title: string | null, size?: string | null, pages?: number];
 /** A deck's list title from its text, or null when the text names none (the index label stands in). */
 function listTitleOf(source: string): string | null {
 	return titleFromSource(source, '') || null;
@@ -984,13 +989,17 @@ function listTitleOf(source: string): string | null {
 /** A mirror entry from before it carried the size learns it when its deck is opened, for the pre-paint of a restored tab. */
 function learnSize(id: string, text: string): void {
 	const known = readListTitles()[id];
-	const size = known && known.length < 3 ? sizeFromSource(text) : '';
-	if (size) recordListTitles({ [id]: [known[0], known[1], size] });
+	const size = known && typeof known[2] !== 'string' ? sizeFromSource(text) : '';
+	if (size) recordListTitles({ [id]: withPages([known[0], known[1], size], known[3]) });
 }
-/** The mirror's entry for a deck whose stored text is `length` long and reads `source`. */
-function listEntry(length: number, source: string): ListTitle {
+/** The mirror's entry for a deck whose stored text is `length` long and reads `source`, with its page count if known. */
+function listEntry(length: number, source: string, pages?: number): ListTitle {
 	const size = sizeFromSource(source);
-	return size ? [length, listTitleOf(source), size] : [length, listTitleOf(source)];
+	return withPages(size ? [length, listTitleOf(source), size] : [length, listTitleOf(source)], pages);
+}
+function withPages(e: ListTitle, pages: number | undefined): ListTitle {
+	if (Number.isInteger(pages) && (pages as number) >= 0) return [e[0], e[1], e[2] ?? null, pages];
+	return e[2] ? [e[0], e[1], e[2]] : [e[0], e[1]];
 }
 function readListTitles(): Record<string, ListTitle> {
 	const v = read<Record<string, ListTitle>>(LIST_TITLES_LS);
@@ -1022,17 +1031,25 @@ function storedLength(id: string): number | null {
 }
 
 /**
- * The deck switcher's `N slides` label for one saved deck, from its CURRENT source.
+ * The deck switcher's "N pages or more" for one saved deck: the open deck's chip says the same in the same unit
+ * (`pageCountShort`, engineering/decisions/2026-12-11-lente-deck-state-machine.md §6).
  *
- * Asked for when the switcher OPENS, not when the list loads. `loadDeckList` used to carry this
- * label on every row, and a boot calls it five times; counting rendered slides is a full
- * `buildDeckIndex` parse per deck, ~32 ms of a phone's boot for a label it never shows
- * (engineering/decisions/2026-11-09-studio-react-mount-profile.md §3 row 1a, §4 lever 2).
- * `metaFor` remembers the answer by text, so the switcher pays once per deck, not per open.
+ * Asked for when the switcher OPENS, not when the list loads: a boot calls `loadDeckList` five times, and counting
+ * is a full `buildDeckIndex` parse per deck (engineering/decisions/2026-11-09-studio-react-mount-profile.md §3 row 1a,
+ * §4 lever 2). The count is stored with the deck's list entry, so a deck is counted at most once per change.
  */
 export function deckMetaFor(id: string): string {
+	// The count stored with the list entry, trusted while the stored text is still the length it was counted at (one
+	// `getItem`). Otherwise the deck is counted once and the count stored, so the next open reads it: eventually
+	// consistent, like the title (owner, 2026-12-22, event b26e3f48).
+	const stored = storedLength(id);
+	const known = readListTitles()[id];
+	if (known && stored !== null && known[0] === stored && Number.isInteger(known[3])) return pageCountShort(known[3] as number);
 	const entry = loadIndex().find((e) => e.id === id);
-	return metaFor(loadSource(id) ?? (entry ? canonicalSource(entry) : ''));
+	const text = loadSource(id) ?? (entry ? canonicalSource(entry) : '');
+	const pages = slideCount(text);
+	if (stored !== null && stored >= 0) recordListTitles({ [id]: known && known[0] === stored ? withPages(known, pages) : listEntry(stored, text, pages) });
+	return pageCountShort(pages);
 }
 
 /**

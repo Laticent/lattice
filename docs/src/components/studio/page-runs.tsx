@@ -45,15 +45,15 @@ export function presentPageRuns(set: readonly string[], frontMatter: string, sep
 
 /** The deck chip's two labels (engineering/decisions/2026-12-11-lente-deck-state-machine.md §6), or null while a panes
  *  deck waits for its rule, so the number never changes in front of the reader. */
-export function deckChipLabels(ix: DeckIndex, mod: PaneRuleMod, hasPaneMarker: boolean, deck: string): { full: string; short: string } | null {
+export function deckChipLabels(ix: DeckIndex, mod: PaneRuleMod, hasPaneMarker: boolean, deck: string): { full: string; short: string; pages: number } | null {
 	if (hasPaneMarker && !mod) return null;
 	const n = deckPageCount(ix, piecesFor(mod, hasPaneMarker, deck));
-	return { full: pageCountLabel(n), short: pageCountShort(n) };
+	return { full: pageCountLabel(n), short: pageCountShort(n), pages: n };
 }
 
 /** The chip's text: the sentence from 1440px, where it fits beside the deck's title, and the short form below it. Its
  *  slot (`DECK_META_SLOT`) reserves the width of each. Nothing while a panes deck waits for its rule. */
-export function DeckPageCount({ labels }: { labels: { full: string; short: string } | null }) {
+export function DeckPageCount({ labels }: { labels: { full: string; short: string; pages: number } | null }) {
 	if (!labels) return null;
 	return (
 		<>

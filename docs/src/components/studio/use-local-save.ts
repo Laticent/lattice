@@ -27,9 +27,12 @@ export interface LocalSaveInputs {
 	writesStopped: () => boolean;
 	/** Which deck `sourceRef` holds the text of. The shell's switch paths move it with `sourceRef`. */
 	sourceOwnerRef: Ref<string>;
+	/** The open deck's page count when `src` is the very text the shell counted, else undefined: stored with the deck's
+	 *  list entry so the switcher names its pages without reading it (studio-store `saveSource`, `deckMetaFor`). */
+	pagesOfRef?: Ref<(src: string) => number | undefined>;
 }
 
-export function useLocalSave(deckId: string, source: string, { sourceRef, deckIdRef, practiceRef, liveShared, caretColumnNowRef, hub, writesStopped, sourceOwnerRef }: LocalSaveInputs) {
+export function useLocalSave(deckId: string, source: string, { sourceRef, deckIdRef, practiceRef, liveShared, caretColumnNowRef, hub, writesStopped, sourceOwnerRef, pagesOfRef }: LocalSaveInputs) {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the refs and `liveShared` are the shell's, stable, and read at call time.
 	const saveSourceGuarded = React.useCallback((id: string, src: string) => {
 		if (writesStopped()) return;
@@ -38,7 +41,8 @@ export function useLocalSave(deckId: string, source: string, { sourceRef, deckId
 		// A refused write (a full quota) leaves the stored source, its sidecar and its title mirror
 		// as they were, still in step with each other; the author hears about it below.
 		// The open deck's save merges against the text its editor derives from (vault slice 3, `saveSource` fromShell).
-		if (!saveSource(id, src, { fromShell: id === deckIdRef.current })) return;
+		const open = id === deckIdRef.current;
+		if (!saveSource(id, src, { fromShell: open, pages: open ? pagesOfRef?.current(src) : undefined })) return;
 		// Filo's reload sidecar, in the same synchronous write: the Studio wrote this text through the
 		// open deck's history. Not for another deck (a retired-plugin rewrite, `onRetire`), and not
 		// during a live session: the history did not record those, so they read as outside changes.

@@ -129,11 +129,11 @@ test('hovering a deck row in the switcher shows its trash in place, and the row 
 	await expect(trash).toBeVisible();
 	expect(await row.boundingBox()).toEqual(rowBefore);
 	expect(await menu.boundingBox()).toEqual(menuBefore);
-	// The row is named by its title and slide count, never by the trash it now shows.
-	await expect(row).toHaveAccessibleName(/^Q3 Board Review \d+ slides?$/);
+	// The row is named by its title and page count, never by the trash it now shows.
+	await expect(row).toHaveAccessibleName(/^Q3 Board Review \d+ pages? or more$/);
 });
 
-// The keyboard: the highlight keeps the slide count (the trash is a mouse's and a finger's), and Delete deletes the
+// The keyboard: the highlight keeps the page count (the trash is a mouse's and a finger's), and Delete deletes the
 // highlighted deck, with Undo on the notice as for the trash.
 test('the keyboard highlight keeps a deck row as it is, and Delete or Backspace deletes the highlighted deck', async ({ page }) => {
 	await gotoStudio(page);
@@ -143,7 +143,7 @@ test('the keyboard highlight keeps a deck row as it is, and Delete or Backspace 
 	await row.focus();
 	await expect(row).toHaveAttribute('data-highlighted', '');
 	await expect(page.getByRole('button', { name: 'Delete Q3 Board Review' })).toBeHidden();
-	await expect(row).toHaveAccessibleName(/^Q3 Board Review \d+ slides?$/);
+	await expect(row).toHaveAccessibleName(/^Q3 Board Review \d+ pages? or more$/);
 	await page.keyboard.press('Delete');
 	expect((await expectNotice(page, /^Deleted/)).message).toBe('Deleted “Q3 Board Review”.');
 	await expect(page.getByRole('menuitem').filter({ hasText: 'Q3 Board Review' })).toHaveCount(0);
