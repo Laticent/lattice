@@ -140,12 +140,11 @@ test('@crosswidth @webkit-phone @gecko phone (390px): on the edit pane the toast
 
 test('@crosswidth @webkit-phone @gecko phone (390px): Compose\'s quick-scroll stack and a toast never cross', async ({ browser }, testInfo) => {
 	const page = await open(browser, SIZES[2]);
-	// A pointer resting on the stack holds it up (QuickScroll `engage`), as a reader's would: without it the stack hides
-	// after 1.5 s idle, and under load that came before the toast (HARD RULE #32: a signal, not a race). The hold lands
-	// in the page, in the same task that sees the stack show, as the `pointerover` a resting pointer sends. It used to be
-	// `locator.hover()` after the stack showed, which raced the 1.5 s from Node, and on gecko never held at all: Firefox's
-	// `isMobile` emulation sends a mouse move no pointer events, so `engage` never ran and the stack hid on its idle
-	// timer (nightly 51052473679; 20 of 30 gecko runs failed under load, 0 of 30 with the hold here).
+	// A pointer on the stack holds it up (QuickScroll `engage`), as a reader's would: without it the stack hides after
+	// 1.5 s idle, and under load that came before the toast (HARD RULE #32: a signal, not a race). The page sends the
+	// `pointerover` an arriving pointer sends, from the observer that sees the stack show, so it lands before the 1.5 s
+	// timer can run. Not `locator.hover()`: in this hasTouch + isMobile context Firefox sends a mouse move no pointer
+	// events, so `engage` never ran on gecko.
 	await page.evaluate(() => {
 		const sel = '[data-slot=quick-scroll][data-dir=bottom][data-state=shown]';
 		const hold = () => {
