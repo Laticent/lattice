@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: typing-latency
 state: working
-updated: 2026-12-22T14:10:14Z
+updated: 2026-12-22T14:24:38Z
 budget: 2 agent runs (Opus)
 goal: The preview starts each keystroke from the hub, not the shell commit
 waits_on: none
@@ -16,7 +16,7 @@ unblocks: none
 ---
 
 ## Where it stands
-Committed 881c6c9 and opened draft PR #4475. A checker reviewed the plan; the code checker (a16f69077b0fdecbb) found 5 issues, all fixed and confirmed. The ci:run label is added. Census: p50 falls 6 / 10 / 27 ms at 50 / 300 / 1,000 slides, about half the estimate. Plan row 3 is partly met.
+Committed 881c6c9 and opened draft PR #4475. A checker reviewed the plan; the code checker (a16f69077b0fdecbb) found 5 issues, all fixed and confirmed. CI docs-build flagged the playground +8 B (frame-scheduler.ts is shared); 659b103 declares it in the budget file. Census: p50 falls 6 / 10 / 27 ms at 50 / 300 / 1,000 slides, about half the estimate. Plan row 3 is partly met.
 
 ## Open questions
 None.
