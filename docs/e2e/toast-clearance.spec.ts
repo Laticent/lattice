@@ -140,11 +140,25 @@ test('@crosswidth @webkit-phone @gecko phone (390px): on the edit pane the toast
 
 test('@crosswidth @webkit-phone @gecko phone (390px): Compose\'s quick-scroll stack and a toast never cross', async ({ browser }, testInfo) => {
 	const page = await open(browser, SIZES[2]);
+	// A pointer on the stack holds it up (QuickScroll `engage`), as a reader's would: without it the stack hides after
+	// 1.5 s idle, and under load that came before the toast (HARD RULE #32: a signal, not a race). The page sends the
+	// `pointerover` an arriving pointer sends, from the observer that sees the stack show, so it lands before the 1.5 s
+	// timer can run. Not `locator.hover()`: in this hasTouch + isMobile context Firefox sends a mouse move no pointer
+	// events, so `engage` never ran on gecko.
+	await page.evaluate(() => {
+		const sel = '[data-slot=quick-scroll][data-dir=bottom][data-state=shown]';
+		const hold = () => {
+			const el = document.querySelector(sel);
+			if (!el) return false;
+			el.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse', isPrimary: true }));
+			return true;
+		};
+		if (hold()) return;
+		const mo = new MutationObserver(() => hold() && mo.disconnect());
+		mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-state'] });
+	});
 	await revealComposeStack(page);
 	await expect(page.locator('[data-slot=quick-scroll][data-dir=bottom]')).toHaveAttribute('data-state', 'shown');
-	// A pointer resting on the stack holds it up (QuickScroll `engage`), as a reader's would: without it the stack hid
-	// after 1.5 s idle, and under load that came before the toast (HARD RULE #32: a signal, not a race).
-	await page.locator('[data-slot=quick-scroll][data-dir=bottom]').hover();
 	const frames = await film(page, 'Slide deleted');
 	await page.screenshot({ path: testInfo.outputPath('toast-390-quick-scroll.png') });
 	expectClear(frames, '390px Compose');
