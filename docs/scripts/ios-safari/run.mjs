@@ -2255,10 +2255,19 @@ function linkTapKit(id) {
 	k.log = (what) => console.log(`${LABEL}: +${Math.round((Date.now() - t0) / 1000)}s ${what}`);
 	k.add = (name, pass, detail) => steps.push({ name, pass: !!pass, detail });
 	k.handles = () => wd('GET', `/session/${id}/window/handles`, undefined, { timeoutMs: 30000 });
-	k.press = async (x, y, holdMs) => {
+	// `shot`: capture the device screen on a timer, `holdMs` + 1.5 s after the finger goes down, so the screen is captured
+	// even when the press never returns. A hold on a plain link opens Safari's link menu, and safaridriver stopped
+	// answering while it was up (harness runs #1 and #2 on #4352); `simctl` needs no WebDriver.
+	k.press = async (x, y, holdMs, shot) => {
 		await wd('DELETE', `/session/${id}/actions`, undefined, { timeoutMs: 30000 }).catch(() => {});
 		const hold = holdMs ? [{ type: 'pause', duration: holdMs }] : [];
-		await wd('POST', `/session/${id}/actions`, { actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, x, y }, { type: 'pointerDown', button: 0 }, ...hold, { type: 'pointerUp', button: 0 }] }] }, { timeoutMs: 60000 });
+		const timer = shot ? setTimeout(() => d.shot(shot), holdMs + 1500) : null;
+		try {
+			await wd('POST', `/session/${id}/actions`, { actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, x, y }, { type: 'pointerDown', button: 0 }, ...hold, { type: 'pointerUp', button: 0 }] }] }, { timeoutMs: 60000 });
+		} finally {
+			if (shot) await sleep(holdMs + 2000);
+			clearTimeout(timer);
+		}
 		await wd('DELETE', `/session/${id}/actions`, undefined, { timeoutMs: 30000 }).catch(() => {});
 	};
 	k.tap = async (what) => {
@@ -2292,9 +2301,7 @@ async function linkTapControls(k) {
 	for (const [name, html] of Object.entries(page)) {
 		await wd('POST', `/session/${k.id}/url`, { url: `${BASE}/404-link-control?${name}` }, { timeoutMs: 120000 });
 		const at = await wd('POST', `/session/${k.id}/execute/async`, { script: `const done = arguments[arguments.length - 1]; document.body.innerHTML = ${JSON.stringify(html)}; const f = document.getElementById('cf'); const go = () => { const doc = f ? f.contentDocument : document; const o = f ? f.getBoundingClientRect() : { left: 0, top: 0 }; const r = doc.querySelector('a').getBoundingClientRect(); done({ x: Math.round(o.left + r.left + 30), y: Math.round(o.top + r.top + r.height / 2) }); }; !f || f.contentDocument?.querySelector('a') ? go() : f.addEventListener('load', go);`, args: [] }, { timeoutMs: 30000 });
-		await k.press(at.x, at.y, 1500);
-		await sleep(1500);
-		k.d.shot(`0-control-${name}-hold`);
+		await k.press(at.x, at.y, 1500, `9-control-${name}-hold`);
 	}
 }
 
@@ -2324,9 +2331,7 @@ async function linkTapHold(k, base) {
 	await k.d.call('ltGo(LT_SLIDE.web)');
 	const target = await k.d.call(`ltTarget('web')`);
 	await k.d.call('ltState()');
-	await k.press(target.x, target.y, 1500);
-	await sleep(1500);
-	k.d.shot('4-web-hold');
+	await k.press(target.x, target.y, 1500, '4-web-hold');
 	const tabs = (await k.handles()).length;
 	const l = target.link;
 	k.add('hold: the web link carries its real address for the menu', l.href === 'https://example.com/docs' && l.title === l.href && l.target === '_blank' && /noopener/.test(l.rel || ''), JSON.stringify(l));
@@ -2388,10 +2393,10 @@ async function linkTapPhone(k, base, result) {
  *
  *   http   the refused address is plain text: no link element carries it, and a tap on its words opens nothing;
  *   slide  a slide link moves the preview to its slide, and the frame stays a srcdoc frame (it never loads the page);
- *   hold   a press-and-hold on the web link opens nothing, and the device screen shows what Safari drew (its link menu
- *          is outside the page, so the screenshot is its evidence), after two controls (linkTapControls);
  *   web    a tap on the web link opens it in a NEW TAB, with no opener, and the Playground stays where it was;
- *   phone  last: a phone link is handed to Safari as it is (the page does not cancel it), which offers the call.
+ *   phone  a phone link is handed to Safari as it is (the page does not cancel it), which offers the call;
+ *   hold   a press-and-hold on the web link opens nothing, and the device screen shows what Safari drew (its link menu
+ *          is outside the page, so the screenshot is its evidence), then the two controls (linkTapControls).
  *
  * Each step captures the device screen (`simctl io screenshot`). A tap a slow simulator stretched into a long press
  * (tap-guard.mjs LONG_PRESS_MS) is not the stimulus a tap step tests: it is sent again once, the shape the flake desk
@@ -2400,8 +2405,8 @@ async function linkTapPhone(k, base, result) {
 async function runLinkTapProbe(id) {
 	const k = linkTapKit(id);
 	const result = { ua: '', width: 0, steps: k.steps, ok: false };
+	// The steps that can hold the session go last: the phone prompt and the holds (Safari's link menu, see `k.press`).
 	const stages = [
-		['the press-and-hold controls', () => linkTapControls(k)],
 		['loading the Playground and opening Explore', async (base) => {
 			result.width = (await k.prepare(1)).width;
 			base.top = (await k.d.call('ltState()')).top;
@@ -2409,9 +2414,10 @@ async function runLinkTapProbe(id) {
 		}],
 		['the http words', (base) => linkTapHttp(k, base)],
 		['the slide link', (base) => linkTapSlide(k, base)],
-		['the press-and-hold on the web link', (base) => linkTapHold(k, base)],
 		['the web tap', (base) => linkTapWeb(k, base)],
 		['the phone link', (base) => linkTapPhone(k, base, result)],
+		['the press-and-hold on the web link', (base) => linkTapHold(k, base)],
+		['the press-and-hold controls', () => linkTapControls(k)],
 	];
 	const base = {};
 	let doing = 'reading the user agent';
