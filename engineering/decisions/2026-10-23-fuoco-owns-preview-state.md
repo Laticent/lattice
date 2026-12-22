@@ -16,6 +16,11 @@ summary: >
 slide, or whether the panes keep their own. The hub owns it; a reader's scroll of an editor was the move nobody reported,
 fixed in `2026-12-18-reader-scroll-moves-the-focus.md`. This note stays about render state, which the hub still does not own.
 
+**A narrow form of B shipped (2026-12-22).** The typing census measured the shell's wait at 13 / 21 / 44 ms at 50 /
+300 / 1,000 slides, more than this note's 0-20 ms guess for B. The live preview now starts its render on the hub's frame
+lane; the scheduler stays in the preview and the hub learns no document facts. See
+`2026-12-22-preview-from-hub.md`. The recommendation below is unchanged.
+
 **Asked.** The owner wants to manage and distribute state through focus, decouple the stages and process in parallel.
 After #2822 an edit passes through the editor, a pipeline, a debounce, the runtime pass and a sandboxed frame, and no
 single place knows what is on screen and what is stale. This note names the axes, prices three designs against the
