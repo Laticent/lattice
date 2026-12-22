@@ -171,16 +171,17 @@ export function useFocusHandBack({
     },
     onCloseAutoFocus: (e) => {
       onCloseAutoFocus?.(e)
-      const { el, caret, launcher } = from.current ?? { el: null, caret: null, launcher: null }
+      const was = from.current
       from.current = null
-      caret?.stop() // every close ends the watch, whichever branch below runs
-      if (e.defaultPrevented || !el?.isConnected) return
+      was?.caret?.stop() // every close ends the watch, whichever branch below runs
+      const el = was?.el
+      if (e.defaultPrevented || !was || !el?.isConnected) return
       const active = document.activeElement
       // Something else took focus meanwhile: it keeps it.
       if (active && active !== document.body && !(e.currentTarget as Node | null)?.contains(active)) return
       e.preventDefault()
-      if (raisesTouchKeyboard(el)) focusLauncher(launcher)
-      else returnFocus(el, caret)
+      if (raisesTouchKeyboard(el)) focusLauncher(was.launcher)
+      else returnFocus(el, was.caret)
     },
   }
 }
@@ -197,12 +198,9 @@ export function useFocusHandBack({
 function focusBoxOverField(e: Event): void {
   if (e.defaultPrevented || viaKeyboard || finePointer()) return
   const box = e.currentTarget as HTMLElement
-  // What Radix would focus: the first tabbable that is not a link.
-  const first = [...box.querySelectorAll<HTMLElement>("*")].find(
-    (el) => el.tabIndex >= 0 && el.tagName !== "A" && !(el as HTMLButtonElement).disabled && (el.checkVisibility?.() ?? true)
-  )
+  const field = box.querySelector<HTMLElement>("input,textarea,[contenteditable]")
   // A search box or combobox is the surface's whole point (the site search, the command menu): typing is why it opened.
-  if (!first || !isTextField(first) || first.matches("[role=combobox], [type=search]")) return
+  if (!field || !isTextField(field) || field.matches("[role=combobox],[type=search]")) return
   e.preventDefault()
   box.focus({ preventScroll: true })
 }

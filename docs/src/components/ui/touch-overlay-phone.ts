@@ -1,6 +1,6 @@
 import { isTextField } from '@/components/ui/focus-return';
 
-// The work behind ui/touch-overlay.ts's hooks, loaded only once a drawer or dialog opens: the site header mounts the kit
+// The work behind ui/touch-overlay.ts's hook, loaded only once a drawer or dialog opens: the site header mounts the kit
 // sheet on every docs page, and these bytes would otherwise load there for everyone.
 
 /**
@@ -32,7 +32,7 @@ import { isTextField } from '@/components/ui/focus-return';
  */
 const HOLD_AFTER_UP_MS = 500;
 const HOLD_MAX_MS = 5000;
-export function holdTaps(): () => void {
+function holdTaps(): () => void {
 	let held: Element | null = null;
 	let timer = 0;
 	const release = () => {
@@ -147,7 +147,7 @@ function focusInPlace(): () => void {
  */
 let open = 0;
 let place = { left: 0, top: 0 };
-export function holdStill(x: number, y: number): () => void {
+function holdStill(x: number, y: number): () => void {
 	if (finePointer()) return () => {};
 	if (!open++) place = { left: x, top: y };
 	const stop = focusInPlace();
@@ -172,5 +172,13 @@ export function holdStill(x: number, y: number): () => void {
 		if (!typed || window.innerWidth !== width || (acted !== null && acted !== window.scrollY)) return;
 		// `instant`: a page with `scroll-behavior: smooth` (the docs site's landing.css) would glide back into place.
 		if (window.scrollX !== place.left || window.scrollY !== place.top) window.scrollTo({ ...place, behavior: 'instant' });
+	};
+}
+
+/** Starts what `useTouchHold` asked for; `x`, `y` is the page's scroll as the overlay opened. Returns the undo. */
+export function hold(what: 'taps' | 'page' | 'both', x: number, y: number): () => void {
+	const undo = [what !== 'page' && holdTaps(), what !== 'taps' && holdStill(x, y)];
+	return () => {
+		for (const stop of undo) if (stop) stop();
 	};
 }

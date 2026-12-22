@@ -134,83 +134,89 @@ describe('a dialog on a touch screen', () => {
 		return page;
 	};
 
-	it('puts the page back on close when typing moved it, and never pins it meanwhile', () =>
-		withPointer(coarse, async () => {
+	/** Opens the note on a page at 600, runs `during`, closes it, and says where the page ends up. */
+	const closedAt = async (during: (page: { top: number }) => void | Promise<void>, media = coarse) => {
+		let end = 0;
+		await withPointer(media, async () => {
 			const page = scrollingPage(600);
 			const { rerender, unmount } = render(note(true));
-			await touchWork();
-			screen.getByLabelText('Note').focus();
+			await during(page);
+			rerender(note(false));
+			end = page.top;
+			unmount();
+		});
+		return end;
+	};
+	const typeInNote = async () => {
+		await touchWork();
+		screen.getByLabelText('Note').focus();
+	};
+	const tap = () => screen.getByText('New note').click();
+	const width = (value: number) => Object.defineProperty(window, 'innerWidth', { configurable: true, value });
+
+	it('puts the page back on close when typing moved it, and never pins it meanwhile', async () => {
+		const end = await closedAt(async (page) => {
+			await typeInNote();
 			expect(document.body.style.position).toBe('');
 			page.top = 750; // the keyboard's arrows: iOS scrolls the page to the next field
-			rerender(note(false));
-			expect(page.top).toBe(600);
-			unmount();
-		}));
+		});
+		expect(end).toBe(600);
+	});
 
-	it('puts the page back when the field had focus before the work loaded', () =>
-		withPointer(coarse, async () => {
-			const page = scrollingPage(600);
-			const { rerender, unmount } = render(note(true));
+	it('puts the page back when the field had focus before the work loaded', async () => {
+		const end = await closedAt(async (page) => {
 			screen.getByLabelText('Note').focus(); // before the hook's import has resolved
 			page.top = 750;
 			await touchWork();
-			rerender(note(false));
-			expect(page.top).toBe(600);
-			unmount();
-		}));
+		});
+		expect(end).toBe(600);
+	});
 
-	it('leaves the page where it is when nobody typed: a row that scrolled the page keeps its scroll', () =>
-		withPointer(coarse, async () => {
-			const page = scrollingPage(600);
-			const { rerender, unmount } = render(note(true));
+	it('puts the page back when the tap that closes comes after the move', async () => {
+		const end = await closedAt(async (page) => {
+			await typeInNote();
+			page.top = 750;
+			tap();
+		});
+		expect(end).toBe(600);
+	});
+
+	it('keeps a scroll the app made on the way out: a search result that jumps down the page', async () => {
+		const end = await closedAt(async (page) => {
+			await typeInNote();
+			page.top = 750; // iOS
+			tap();
+			page.top = 4000; // the app
+		});
+		expect(end).toBe(4000);
+	});
+
+	it('leaves the page where it is when nobody typed', async () => {
+		const end = await closedAt(async (page) => {
 			await touchWork();
 			page.top = 900;
-			rerender(note(false));
-			expect(page.top).toBe(900);
-			unmount();
-		}));
+		});
+		expect(end).toBe(900);
+	});
 
-	it('keeps a scroll the app made on the way out: a search result that jumps down the page', () =>
-		withPointer(coarse, async () => {
-			const page = scrollingPage(600);
-			const { rerender, unmount } = render(note(true));
-			await touchWork();
-			screen.getByLabelText('Note').focus();
-			page.top = 750; // iOS
-			screen.getByText('New note').click(); // the person's tap
-			page.top = 4000; // the app
-			rerender(note(false));
-			expect(page.top).toBe(4000);
-			unmount();
-		}));
-
-	it('puts the page back when the tap that closes comes after the move', () =>
-		withPointer(coarse, async () => {
-			const page = scrollingPage(600);
-			const { rerender, unmount } = render(note(true));
-			await touchWork();
-			screen.getByLabelText('Note').focus();
+	it('leaves the page where it is when the phone was turned: the text has reflowed', async () => {
+		const wide = window.innerWidth;
+		const end = await closedAt(async (page) => {
+			await typeInNote();
 			page.top = 750;
-			screen.getByText('New note').click();
-			rerender(note(false));
-			expect(page.top).toBe(600);
-			unmount();
-		}));
+			width(wide - 100);
+		});
+		width(wide);
+		expect(end).toBe(750);
+	});
 
-	it('leaves the page where it is when the phone was turned: the text has reflowed', () =>
-		withPointer(coarse, async () => {
-			const page = scrollingPage(600);
-			const { rerender, unmount } = render(note(true));
-			await touchWork();
-			screen.getByLabelText('Note').focus();
+	it('leaves a mouse page alone', async () => {
+		const end = await closedAt(async (page) => {
+			await typeInNote();
 			page.top = 750;
-			const wide = window.innerWidth;
-			Object.defineProperty(window, 'innerWidth', { configurable: true, value: wide - 100 });
-			rerender(note(false));
-			Object.defineProperty(window, 'innerWidth', { configurable: true, value: wide });
-			expect(page.top).toBe(750);
-			unmount();
-		}));
+		}, finePointer);
+		expect(end).toBe(750);
+	});
 
 	it('brings a tapped field into view inside its own box, and asks nothing of the page', () =>
 		withPointer(coarse, async () => {
@@ -237,18 +243,6 @@ describe('a dialog on a touch screen', () => {
 			low.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
 			await waitFor(() => expect(box.scrollTop).toBe(100));
 			expect([asked, page.top]).toEqual([0, 600]);
-			unmount();
-		}));
-
-	it('leaves a mouse page alone', () =>
-		withPointer(finePointer, async () => {
-			const page = scrollingPage(600);
-			const { rerender, unmount } = render(note(true));
-			await touchWork();
-			screen.getByLabelText('Note').focus();
-			page.top = 750;
-			rerender(note(false));
-			expect(page.top).toBe(750);
 			unmount();
 		}));
 

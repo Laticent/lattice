@@ -60,8 +60,8 @@ describe('sheetBox', () => {
 		const bottom = sheetBox('bottom');
 		const focus = '[&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]';
 		expect(bottom).toContain(`${focus}:bottom-[var(--kb)]`);
-		expect(bottom).toContain(`${focus}:max-h-(--vvh)`);
-		expect(bottom.split(' ')).not.toContain('max-h-(--vvh)');
+		// Its cap at the visible height while typing is `.lx-sheet-bottom:has(…)` in tokens.css; the e2e measures it.
+		expect(bottom).toContain('lx-sheet-bottom');
 		expect(sheetBox('right')).not.toContain('--kb');
 	});
 
@@ -90,8 +90,7 @@ describe('sheetBox', () => {
 		expect(merged).not.toContain('overflow-y-auto');
 		expect(merged).not.toContain('pb-[max(env(safe-area-inset-bottom),var(--toast-reach),1rem)]');
 		expect(merged.filter((c) => c.endsWith(':pb-4'))).toEqual([]);
-		const focus = '[&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]';
-		expect(merged).toContain(`${focus}:max-h-(--vvh)`);
+		expect(merged).toContain('lx-sheet-bottom'); // its cap while typing (tokens.css)
 	});
 });
 

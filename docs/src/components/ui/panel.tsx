@@ -12,7 +12,7 @@ import {
 	sheetBox,
 	TOAST_ROOM_MOBILE,
 } from '@/components/ui/sheet';
-import { useSheetTapHold } from '@/components/ui/touch-overlay';
+import { useTouchHold } from '@/components/ui/touch-overlay';
 import { useOverlayBack } from '@/lib/overlay-back';
 import { useIsPhone } from '@/lib/use-breakpoint';
 import { cn } from '@/lib/utils';
@@ -146,7 +146,7 @@ export const MOBILE_OFFSET = 'bottom-[var(--kb)]';
 // height over the Studio on the owner's iPhone (Firefox for iOS, after a Webpage export,
 // PR #2555); the Share sheet has no text field, so it has no reason to make room for one.
 // Written out, not `${MOBILE_OFFSET}`: inside a variant it must be a literal for the scan.
-// `[data-typing-held]` counts as focus through the tap that ends the typing — see `useSheetTapHold`.
+// `[data-typing-held]` counts as focus through the tap that ends the typing — see `useTouchHold`.
 // MOBILE_BASE lives in ui/sheet.tsx (`PHONE_DRAWER`): the kit's bottom drawer and every phone panel stand on the keyboard by
 // one definition, so the two cannot drift (owner, #4421: "why does the drawer not look like what we have in Lattice?").
 const MOBILE_BASE = PHONE_DRAWER;
@@ -224,7 +224,7 @@ export { TOAST_ROOM_MOBILE };
  * The typing cap is spelled out here too (`max-h-(--vvh)`), so a panel's height and cap read as one pair.
  */
 export const MOBILE_HEIGHT =
-	'h-[calc(100dvh-3.375rem)] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:h-[var(--vvh)] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:max-h-(--vvh)';
+	'h-[calc(100dvh-3.375rem)] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:h-[var(--vvh)]';
 
 /**
  * Publishes the on-screen keyboard's height as `--kb`, and the VISIBLE height as
@@ -276,9 +276,9 @@ export const MOBILE_HEIGHT =
  * same two properties on every keyboard animation frame.
  */
 // The refcounted keyboard reading lives in its own small module, so the toaster can share it without this file.
-// `useSheetTapHold` (it holds a phone sheet still through the tap that ends the typing) lives in ui/touch-overlay.ts, so the
+// `useTouchHold` (it holds a phone sheet still through the tap that ends the typing) lives in ui/touch-overlay.ts, so the
 // kit's bottom drawer holds its layout by the same code as every panel. Both are re-exported for the panels that import them here.
-export { useKeyboardInset, useSheetTapHold };
+export { useKeyboardInset };
 
 /**
  * THE PINNED-ROW CLASS — a settings row that holds itself above the keyboard while you
@@ -580,7 +580,7 @@ export function PanelSheet({
 	const nav = React.useContext(PanelNavCtx);
 	const instant = React.useContext(PanelSheetInstantCtx);
 	useKeyboardInset(mobile && open);
-	useSheetTapHold(mobile && open);
+	useTouchHold(mobile && open);
 	// The back gesture closes this sheet instead of leaving the page (#1226). Phone
 	// only — a pointer surface has no back gesture, and binding history there would be
 	// a regression, not a fix. Registering HERE rather than per call site is what makes

@@ -1,7 +1,7 @@
 import { render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MOBILE_HEIGHT, MOBILE_OFFSET, PINNED_FIELD_ROW, useKeyboardInset, useSheetTapHold } from './panel';
-import { touchWork } from './touch-overlay';
+import { MOBILE_HEIGHT, MOBILE_OFFSET, PINNED_FIELD_ROW, useKeyboardInset } from './panel';
+import { touchWork, useTouchHold } from './touch-overlay';
 
 /**
  * The `--kb` keyboard inset — the mechanism, not the layout.
@@ -245,9 +245,9 @@ describe('useKeyboardInset — refcounted across concurrent callers', () => {
 //
 // The layout it holds is measured in Playwright (e2e/phone-sheet-tap-after-typing.spec.ts);
 // this pins the bookkeeping jsdom can see: which element is marked, and when it lets go.
-describe('useSheetTapHold — the typed-in field counts as focused until the tap lands', () => {
+describe('useTouchHold: taps — the typed-in field counts as focused until the tap lands', () => {
 	function Sheet() {
-		useSheetTapHold(true);
+		useTouchHold(true);
 		return (
 			<div role="dialog">
 				<input aria-label="name" />

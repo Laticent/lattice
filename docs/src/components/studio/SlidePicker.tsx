@@ -55,7 +55,7 @@ const FOLD_FIRST = ['layout', 'imagery', 'comparison', 'progression', 'inventory
 const PILLS_ONE_ROW = { hideFirst: FOLD_FIRST };
 // While a phone types, the sheet answers to the keyboard (panel.tsx MOBILE_HEIGHT) and has
 // about 330px left. These two variants key off the SAME question the panel asks — is a field in
-// this sheet focused, or held through the tap that ends the typing (`useSheetTapHold`)? — so the
+// this sheet focused, or held through the tap that ends the typing (`useTouchHold`)? — so the
 // chrome that steps aside and the sheet that shrinks never disagree, and a tap on a result
 // cannot make the rows move under the finger. CSS rather than state for that reason: the hold
 // is an attribute, and a focus handler would undo the layout at `mousedown`.

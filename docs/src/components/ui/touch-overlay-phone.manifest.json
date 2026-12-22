@@ -15,11 +15,11 @@
   },
   "states": [],
   "name": "touch-overlay-phone",
-  "purpose": "The work behind touch-overlay's hooks: holdStill() focuses a tapped field without iOS sliding the view to it and puts a page that moved back on close, and holdTaps() holds a phone drawer through the tap that ends the typing. Each returns its undo. Loaded on demand.",
+  "purpose": "The work behind useTouchHold: hold(what, x, y) focuses a tapped field without iOS sliding the view to it and puts a page that moved back on close, holds a phone drawer through the tap that ends the typing, or both. It returns its undo. Loaded on demand.",
   "whenToUse": [
     {
       "title": "Never directly",
-      "body": "Use touch-overlay's hooks, which load this module when a drawer or dialog opens."
+      "body": "Use touch-overlay's hook, which loads this module when a drawer or dialog opens."
     }
   ],
   "antiPatterns": [
@@ -31,11 +31,10 @@
   "related": [
     {
       "name": "touch-overlay",
-      "when": "the hooks that load it"
+      "when": "the hook that loads it"
     }
   ],
   "exports": [
-    "holdStill",
-    "holdTaps"
+    "hold"
   ]
 }

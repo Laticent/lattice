@@ -241,7 +241,7 @@ test.describe('the kit dialog on a phone @mobile @webkit-phone', () => {
 // THE PAGE BEHIND HOLDS STILL, AND NOTHING RAISES THE KEYBOARD BUT A TAP (the owner's fourth iPhone check, 2026-12-21). On
 // an ordinary scrolling page (/proto/sheet-page/) iOS scrolls the document when a field in a drawer or dialog takes focus
 // (1826 to 2198 on the owner's iPhone), and leaves it there. The kit stops the scroll a tap makes (below), puts the page
-// back on close if something else moved it, and opens without focusing a field (ui/touch-overlay.ts `usePageHold`,
+// back on close if something else moved it, and opens without focusing a field (ui/touch-overlay.ts `useTouchHold`,
 // ui/focus-return.ts `focusBoxOverField`). It never pins the page: that blanked the owner's screen on the first tap. Touch only:
 // on a mouse both leave the page and Radix's focus alone, so these run in the touch project (`@webkit-phone`).
 test.describe('a drawer and a dialog over a scrolling page @webkit-phone', () => {

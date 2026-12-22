@@ -5,7 +5,7 @@ import { useFocusHandBack } from "@/components/ui/focus-return"
 import { useKeyboardInset } from "@/components/ui/keyboard-inset"
 import { usePersistentIds } from "@/components/ui/persistent-surface"
 import { useSwipeDismiss } from "@/components/ui/swipe-dismiss-hook"
-import { usePageHold, useSheetTapHold } from "@/components/ui/touch-overlay"
+import { useTouchHold } from "@/components/ui/touch-overlay"
 import { cn } from "@/lib/utils"
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
@@ -51,7 +51,7 @@ function SheetOverlay({
 
 /** THE PHONE DRAWER'S BOX, shared by the kit's bottom sheet and every phone panel (ui/panel.tsx), so the two cannot drift:
  *  full width on the bottom edge, rounded top corners, and standing on the software keyboard while a field in it has
- *  focus. `[data-typing-held]` counts as focus through the tap that ends the typing (ui/touch-overlay.ts `useSheetTapHold`).
+ *  focus. `[data-typing-held]` counts as focus through the tap that ends the typing (ui/touch-overlay.ts `useTouchHold`).
  *  Written out, not composed: inside a variant the class must be a literal for Tailwind's scan. */
 export const PHONE_DRAWER =
   "inset-x-0 bottom-0 [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:bottom-[var(--kb)] rounded-t-2xl border-t"
@@ -96,8 +96,7 @@ export function sheetBox(side: "top" | "right" | "bottom" | "left") {
     side === "bottom" &&
       cn(
         PHONE_DRAWER,
-        TOAST_ROOM_MOBILE,
-        "h-auto max-h-[calc(100dvh-3.375rem)] overflow-y-auto [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:max-h-(--vvh) pb-[max(env(safe-area-inset-bottom),var(--toast-reach),1rem)] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:pb-[max(env(safe-area-inset-bottom),calc(var(--toast-reach)-var(--kb)),1rem)]"
+        "h-auto max-h-[calc(100dvh-3.375rem)] overflow-y-auto pb-[max(env(safe-area-inset-bottom),var(--toast-reach),1rem)] [&:has(input:focus,textarea:focus,select:focus,[data-typing-held])]:pb-[max(env(safe-area-inset-bottom),calc(var(--toast-reach)-var(--kb)),1rem)]"
       )
   )
 }
@@ -277,8 +276,7 @@ function SheetContent({
   useKeyboardInset(drawerOpen)
   // On a touch screen the page holds still while you type in an open bottom drawer (a sheet with no backdrop leaves the page live, so
   // it is not held), and the drawer holds its layout through the tap that ends the typing, by the panels' own code.
-  usePageHold(drawerOpen && overlay !== false)
-  useSheetTapHold(drawerOpen)
+  useTouchHold(drawerOpen, overlay ? "both" : "taps")
   // KNOWN LIMITS of the scrim path, found in review (#3418); no caller in the tree meets any today:
   //  - The close below is a real click on the hidden Close, and React bubbles it through this sheet's
   //    React parents. A parent `onClick` around a <Sheet> hears it, and in a real browser it can also

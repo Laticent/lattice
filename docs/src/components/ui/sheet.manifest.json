@@ -59,8 +59,7 @@
   },
   "cssVars": [
     "--kb",
-    "--toast-reach",
-    "--vvh"
+    "--toast-reach"
   ],
   "themeColors": [
     "background",
