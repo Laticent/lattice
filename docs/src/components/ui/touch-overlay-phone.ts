@@ -110,16 +110,18 @@ function pinOnce(x: number, y: number): (() => void) | null {
 	};
 }
 
+const inDialog = (el: Element | null) => !!el?.closest('[role="dialog"]');
 const typing = () => document.activeElement instanceof HTMLElement && isTextField(document.activeElement);
 
-/** Pins the page once a text field has focus, where it is at that moment: iOS scrolls it only afterwards. A field that had
+/** Pins the page once a text field or `select` has focus, where it is at that moment: iOS scrolls it only afterwards. A field that had
  *  focus before this module loaded may have moved it already, so that one uses `x`, `y`, read as the overlay opened. They
  *  are no use later: a dialog that opened while a drawer still had the page pinned read 0. Refcounted: a dialog opened over
  *  a drawer pins once, at the drawer's position. Returns the undo. */
 function pinPage(x: number, y: number): () => void {
 	let held = false;
 	const pin = (left: number, top: number) => {
-		if (held || !typing()) return;
+		// A `select` raises no keyboard, but iOS scrolls the page to it all the same.
+		if (held || !(typing() || document.activeElement?.matches('select'))) return;
 		held = true;
 		if (!pinRefs++) unpinPage = pinOnce(left, top);
 	};
@@ -148,10 +150,9 @@ function pinPage(x: number, y: number): () => void {
  * focus of the same field, so ours has to come first (`mousedown`); with it down the last one wins (`click`). Neither
  * event is prevented, so the tap still puts the caret where the finger was.
  * `preventScroll` also stops the drawer's own scrolling to the field, so that is done here, now and when the keyboard has
- * changed the drawer's height (not on a zoomed page, where the person chose what to look at). A tap on a field's label
- * lands on the field too, at the `click`.
+ * changed the drawer's height (not on a zoomed page, where the person chose what to look at). A tap on a label's own
+ * text counts as a tap on its field, at the `click`; a button or a second field inside the label is what was tapped.
  */
-const inDialog = (el: Element | null) => !!el?.closest('[role="dialog"]');
 function focusInPlace(): () => void {
 	if (window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) return () => {};
 	const viewport = window.visualViewport;
@@ -161,8 +162,8 @@ function focusInPlace(): () => void {
 	const later = () => requestAnimationFrame(reveal); // after ui/keyboard-inset.ts has published the new height
 	const onPress = (e: MouseEvent) => {
 		if (!(e.target instanceof Element)) return;
-		const label = e.type === 'click' ? e.target.closest('label') : null;
-		const field = label?.control ?? e.target.closest<HTMLElement>('input,textarea,[contenteditable]');
+		const tapped = e.target.closest<HTMLElement>('input,textarea,select,button,a,[contenteditable]');
+		const field = tapped ?? (e.type === 'click' ? e.target.closest('label')?.control : null);
 		if (!field || !isTextField(field) || !inDialog(field)) return;
 		field.focus({ preventScroll: true });
 		later();

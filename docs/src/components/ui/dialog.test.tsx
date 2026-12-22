@@ -201,6 +201,12 @@ describe('a dialog on a touch screen', () => {
 						<label htmlFor="name-field">Name</label>
 						<input id="name-field" />
 						<input type="radio" aria-label="PDF" />
+						<label>
+							Size
+							<input aria-label="Width" />
+							<button type="button">Help</button>
+							<input aria-label="Height" />
+						</label>
 					</DialogContent>
 				</Dialog>
 			);
@@ -218,6 +224,14 @@ describe('a dialog on a touch screen', () => {
 			expect(calls).toEqual(['name-field true', 'name-field true']);
 			screen.getByText('Name').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
 			expect(calls[2]).toBe('name-field true');
+			// A label around more than one control: the one that was tapped counts, not the label's first field.
+			calls.length = 0;
+			const [width, height] = [screen.getByLabelText('Width'), screen.getByLabelText('Height')];
+			width.focus = () => void calls.push('width');
+			height.focus = () => void calls.push('height');
+			press(screen.getByRole('button', { name: 'Help' }));
+			press(height);
+			expect(calls).toEqual(['height', 'height']);
 			unmount();
 		}));
 
