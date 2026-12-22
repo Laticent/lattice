@@ -135,7 +135,7 @@ test('hovering a deck row in the switcher shows its trash in place, and the row 
 
 // The keyboard: the highlight keeps the slide count (the trash is a mouse's and a finger's), and Delete deletes the
 // highlighted deck, with Undo on the notice as for the trash.
-test('the keyboard highlight keeps a deck row as it is, and Delete deletes the highlighted deck', async ({ page }) => {
+test('the keyboard highlight keeps a deck row as it is, and Delete or Backspace deletes the highlighted deck', async ({ page }) => {
 	await gotoStudio(page);
 	await deckSwitcher(page).click();
 	const row = page.getByRole('menuitem').filter({ hasText: 'Q3 Board Review' }).first();
@@ -147,6 +147,13 @@ test('the keyboard highlight keeps a deck row as it is, and Delete deletes the h
 	await page.keyboard.press('Delete');
 	expect((await expectNotice(page, /^Deleted/)).message).toBe('Deleted “Q3 Board Review”.');
 	await expect(page.getByRole('menuitem').filter({ hasText: 'Q3 Board Review' })).toHaveCount(0);
+	// Backspace too: a Mac keyboard's delete key sends it.
+	const next = page.getByRole('menuitem').filter({ hasText: 'FY27 Product Strategy' }).first();
+	await next.focus();
+	await expect(next).toHaveAttribute('data-highlighted', '');
+	await page.keyboard.press('Backspace');
+	expect((await expectNotice(page, /^Deleted “FY27/)).message).toBe('Deleted “FY27 Product Strategy”.');
+	await expect(page.getByRole('menuitem').filter({ hasText: 'FY27 Product Strategy' })).toHaveCount(0);
 });
 
 // A touch screen has no hover, so the trash shows on every deck row there, and a real tap deletes; Undo on the notice brings

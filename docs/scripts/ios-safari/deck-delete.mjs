@@ -71,12 +71,12 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 	/** Where to tap, read in the page: `pick` is an expression over the PAGE helpers that yields an element. Read once its box
 	 *  holds still for 100 ms: a menu or sheet still sliding in would take the tap where the element was a moment ago. */
 	const at = async (what, pick, ms = 20000) => {
-		const r = await page(`async (ms) => { const el = await until(${JSON.stringify(what)}, () => { const e = ${pick}; return e && live(e) ? e : null; }, ms); el.scrollIntoView({ block: 'nearest' }); let was = ''; for (let i = 0; i < 40; i++) { await sleep(100); const now = JSON.stringify(el.getBoundingClientRect()); if (now === was) break; was = now; } return center(el); }`, ms);
+		const r = await page(`async (ms, what) => { const el = await until(what, () => { const e = ${pick}; return e && live(e) ? e : null; }, ms); el.scrollIntoView({ block: 'nearest' }); let was = ''; for (let i = 0; i < 40; i++) { await sleep(100); const now = JSON.stringify(el.getBoundingClientRect()); if (now === was) break; was = now; } return center(el); }`, ms, what);
 		if (r?.error) throw new Error(r.error);
 		return r;
 	};
 	const wait = async (what, test, ms = 20000) => {
-		const r = await page(`async (ms) => { await until(${JSON.stringify(what)}, () => ${test}, ms); return { ok: true }; }`, ms);
+		const r = await page(`async (ms, what) => { await until(what, () => ${test}, ms); return { ok: true }; }`, ms, what);
 		return r?.ok ? true : r?.error;
 	};
 	const openSwitcher = async () => {
