@@ -1,8 +1,8 @@
 import { DOMSerializer, Fragment, type Node as PMNode } from 'prosemirror-model';
 import { type EditorState, NodeSelection, Plugin, TextSelection, type Transaction } from 'prosemirror-state';
-// DEFAULT imports: both are CommonJS leaves (docs/src/plugins/vite-cjs-lib-dev.mjs).
-import paneCatalog from '../../../../lib/authoring/pane-lint.generated.js';
 import { setCommentField } from '../../../../lib/core/meta-edit.mjs';
+// DEFAULT imports: both are CommonJS leaves (docs/src/plugins/vite-cjs-lib-dev.mjs).
+import paneCatalog from '../../../../lib/core/pane-lint.generated.js';
 import paneSpec from '../../../../lib/core/pane-spec.js';
 import { normalizeSourceText } from '../normalize-source-text';
 import { parseSlideProse } from './deck-markdown';
