@@ -36,7 +36,7 @@ async function open(browser: Browser, size: (typeof SIZES)[number]): Promise<Pag
 }
 
 /** Raise an Undo toast (or, with `message` null, raise nothing) and film every box, frame by frame, until the toast has
- *  held still for 10 frames. `duration` overrides the toast's 6 s (lib/notify.ts ACTION_DURATION). */
+ *  held still for 10 frames. `duration` overrides `ACTION_DURATION` (docs/src/lib/notify.ts). */
 async function film(page: Page, message: string | null, duration?: number): Promise<Frame[]> {
 	return page.evaluate(
 		({ type, message, duration }) =>
@@ -218,9 +218,9 @@ for (const size of [SIZES[0], SIZES[2]]) {
 	test(`${size.phone ? '@crosswidth @webkit-phone @gecko ' : '@crosswidth @webkit-tablet @gecko '}${size.name} (${size.width}px): a toast up when Share opens stays ${size.phone ? 'bottom-center' : 'bottom-right'} and the sheet makes room under it`, async ({ browser }, testInfo) => {
 		const page = await open(browser, size);
 		if (size.phone) await page.getByRole('button', { name: 'Preview', exact: true }).first().click();
-		// The toast must outlive opening Share, which on a loaded runner took longer than its 6 s (the second film then saw
-		// none: "the toast never settled: []", 15 of 15 loaded webkit-tablet runs). What this test measures is where the
-		// toast stands and the room the sheet makes, not how long it stays, so it stays until the test ends.
+		// The toast must outlive opening Share, which on a loaded runner took longer than its dwell, and the second film
+		// then saw none. This test measures where the toast stands and the room the sheet makes, not how long it stays,
+		// so it stays until the test ends.
 		await film(page, 'Slide deleted', Number.POSITIVE_INFINITY);
 		await page.getByRole('button', { name: 'Share', exact: true }).first().click();
 		await expect(page.locator('[role="dialog"][aria-modal="true"]').first()).toBeVisible();
