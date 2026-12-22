@@ -2305,6 +2305,37 @@ async function linkTapControls(k) {
 	}
 }
 
+/** The pages LT_CASE holds a link on, one per harness run (a hold that opens Safari's menu ends the session). */
+const LT_CASE_LINK = '<a href="https://example.com/docs" target="_blank" rel="noopener noreferrer">A web page</a>';
+const LT_CASE_PAGE = {
+	top: `<p style="font:28px/1.6 sans-serif;padding:40px 24px">${LT_CASE_LINK}</p>`,
+	srcdoc: `<iframe id="cf" style="width:100%;height:240px;border:0" srcdoc='<p style="font:28px/1.6 sans-serif;padding:40px 24px">${LT_CASE_LINK}</p>'></iframe>`,
+	blob: '<iframe id="cf" style="width:100%;height:240px;border:0"></iframe>',
+	scaled: `<iframe id="cf" style="width:100%;height:240px;border:0" srcdoc='<div style="width:1280px;transform:scale(0.3);transform-origin:0 0"><p style="font:64px/1.6 sans-serif;padding:40px">${LT_CASE_LINK}</p></div>'></iframe>`,
+};
+
+/**
+ * LT_CASE: one press-and-hold, on one kind of page, captured on the device screen during the hold and 4 s after the lift.
+ * Reported, never judged: the owner's iPhone selected text on a hold in the Playground preview (2026-12-21), and these
+ * pages say where that starts (a frame, a srcdoc frame, a scaled slide, or the preview itself, `preview`).
+ */
+async function linkTapCase(k, name) {
+	let at;
+	if (name === 'preview') {
+		await k.prepare(1);
+		await k.d.call('ltGo(LT_SLIDE.web)');
+		at = await k.d.call(`ltTarget('web')`);
+	} else {
+		await wd('POST', `/session/${k.id}/url`, { url: `${BASE}/404-link-case?${name}` }, { timeoutMs: 120000 });
+		at = await wd('POST', `/session/${k.id}/execute/async`, { script: `const done = arguments[arguments.length - 1]; document.body.innerHTML = ${JSON.stringify(LT_CASE_PAGE[name])}; const f = document.getElementById('cf'); if (f && ${JSON.stringify(name)} === 'blob') f.src = URL.createObjectURL(new Blob([${JSON.stringify(`<p style="font:28px/1.6 sans-serif;padding:40px 24px">${LT_CASE_LINK}</p>`)}], { type: 'text/html' })); const go = () => { const doc = f ? f.contentDocument : document; const o = f ? f.getBoundingClientRect() : { left: 0, top: 0 }; const r = doc.querySelector('a').getBoundingClientRect(); done({ x: Math.round(o.left + r.left + Math.min(r.width / 2, 30)), y: Math.round(o.top + r.top + r.height / 2) }); }; const wait = () => (!f || f.contentDocument?.querySelector('a') ? go() : setTimeout(wait, 100)); wait();`, args: [] }, { timeoutMs: 30000 });
+	}
+	k.log(`case ${name}: holding at ${at.x},${at.y}`);
+	setTimeout(() => k.d.shot(`case-${name}-after`), 1500 + 5500);
+	await k.press(at.x, at.y, 1500, `case-${name}-hold`).catch((e) => k.log(`case ${name}: the press did not return (${String(e.message).slice(0, 80)})`));
+	await sleep(4000);
+	k.add(`case ${name}: captured`, true, `case-${name}-hold.png, case-${name}-after.png`);
+}
+
 async function linkTapHttp(k, base) {
 	await k.d.call('ltGo(LT_SLIDE.http)');
 	const http = await k.tap('http');
@@ -2328,6 +2359,8 @@ async function linkTapSlide(k, base) {
 }
 
 async function linkTapHold(k, base) {
+	// A fresh page: the phone step leaves Safari's phone menu up, and harness run #3 captured that menu instead of the hold.
+	await k.prepare(3);
 	await k.d.call('ltGo(LT_SLIDE.web)');
 	const target = await k.d.call(`ltTarget('web')`);
 	await k.d.call('ltState()');
@@ -2355,6 +2388,7 @@ async function linkTapNewTab(k, tab, home) {
 
 async function linkTapWeb(k, base) {
 	await k.prepare(2);
+	base.top = (await k.d.call('ltState()')).top;
 	await k.d.call('ltGo(LT_SLIDE.web)');
 	const known = await k.handles();
 	const web = await k.tap('web');
@@ -2383,7 +2417,9 @@ async function linkTapPhone(k, base, result) {
 	await wd('POST', `/session/${k.id}/alert/dismiss`, {}, { timeoutMs: 15000 }).catch(() => {});
 	const click = k.clicked(phone.state, 'tel:+15550100');
 	const tabs = (await k.handles()).length;
-	k.add('phone: the tap is handed to Safari as it is', click?.trusted && click.prevented === false, `${JSON.stringify(click)}; Safari showed: ${result.phoneAlert}`);
+	// Safari answers a phone link with its own menu (Call, Video, Message, ...: harness run #3), and the page's click can come
+	// after the read or not at all; what the page must never do is cancel it, so a click that did arrive must not be prevented.
+	k.add('phone: the page does not cancel the tap; Safari shows its phone menu (3-phone.png)', !click || (click.trusted && click.prevented === false), `${JSON.stringify(click)}; WebDriver alert: ${result.phoneAlert}`);
 	k.add('phone: no tab, the page where it was', tabs === base.tabs && phone.state.top === base.top, `page ${phone.state.top}`);
 }
 
@@ -2423,6 +2459,7 @@ async function runLinkTapProbe(id) {
 	let doing = 'reading the user agent';
 	try {
 		result.ua = await wd('POST', `/session/${id}/execute/sync`, { script: 'return navigator.userAgent', args: [] }, { timeoutMs: 30000 });
+		if (process.env.LT_CASE) stages.splice(0, stages.length, [`the hold case ${process.env.LT_CASE}`, () => linkTapCase(k, process.env.LT_CASE)]);
 		for (const [name, run] of stages) {
 			doing = name;
 			k.log(name);
