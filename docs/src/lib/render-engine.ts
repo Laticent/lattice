@@ -26,7 +26,7 @@
 import { appendAutoGlossary } from '../../../lib/core/glossary-auto.mjs';
 import { DRAW_WARM } from '../../../lib/plugins/draw-warm.generated.mjs';
 import { renderWithCodePackages } from './code-packages/entry';
-import { ensureCalloutLayer, ensureCharts } from './ensure-charts';
+import { ensureCalloutLayer, ensureCharts, ensurePositional } from './ensure-charts';
 import { ensureFenceLanguages } from './ensure-hljs-language';
 import { ensurePluginData } from './ensure-plugin-data';
 import { ensurePluginLibraries } from './ensure-plugin-libraries';
@@ -174,6 +174,8 @@ export async function renderMarkdown(
 	await ensureCharts(PG.chartsNeeded?.(rendered) ?? []);
 	// The callout layer's lane and markers (ensure-charts.ts): a deck that writes `@callout` loads them here.
 	await ensureCalloutLayer(PG.calloutsNeeded?.(rendered) ?? false);
+	// The positional rewrite (ensure-charts.ts): a deck whose CSS picks a slide by its place loads it here.
+	await ensurePositional(PG.positionalNeeded?.(rendered) ?? false);
 	// CODE PACKAGES (contract note §9): with none saved this is exactly `PG.render`; with some, the
 	// render runs twice around the registry's code-packages slot, and each package runs sandboxed
 	// after the user approved it (code-packages/door.ts). One chokepoint, so every Studio surface

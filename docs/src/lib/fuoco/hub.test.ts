@@ -65,12 +65,18 @@ describe('hub — basics', () => {
 		expect(f.flat).toBe(2);
 	});
 
-	it('a caret move inside the same slide publishes caret fields only to those who select them', () => {
+	/** DECK with the caret at the start of `text` (slide 1), every lane drained. */
+	const caretInText = () => {
 		const sch = manualScheduler();
 		const hub = createFocusHub({ outliner: OUTLINER, scheduler: sch });
 		hub.update(DECK);
 		hub.report('markdown', { head: DECK.indexOf('text') });
 		sch.drain();
+		return { sch, hub };
+	};
+
+	it('a caret move inside the same slide publishes caret fields only to those who select them', () => {
+		const { sch, hub } = caretInText();
 		const slides: number[] = [];
 		const carets: number[] = [];
 		hub.subscribe((f) => f.flat, (v) => slides.push(v));
@@ -81,6 +87,23 @@ describe('hub — basics', () => {
 		expect(slides).toEqual([]);
 		// Frame lane: two moves in one frame deliver once, the latest.
 		expect(carets).toEqual([DECK.indexOf('text') + 3]);
+	});
+
+	it('an edit that leaves the focus in place reaches only an `edits` subscriber, once per frame', () => {
+		const { sch, hub } = caretInText();
+		const edits: number[] = [];
+		const plain: number[] = [];
+		hub.subscribe((f) => f.rev, (v) => edits.push(v), { edits: true });
+		hub.subscribe((f) => f.rev, (v) => plain.push(v));
+		const at = DECK.indexOf('text') + 4;
+		const one = `${DECK.slice(0, at)}s${DECK.slice(at)}`;
+		const two = `${DECK.slice(0, at)}st${DECK.slice(at)}`;
+		hub.update(one, { span: { from: at, toA: at, toB: at + 1 } });
+		hub.update(two, { span: { from: at + 1, toA: at + 1, toB: at + 2 } });
+		expect(hub.stats.published, 'typing inside the focused part publishes nothing').toBe(1);
+		sch.drain();
+		expect(edits).toEqual([hub.get().rev]);
+		expect(plain, 'a subscriber without `edits` keeps hearing nothing on a silent revision').toEqual([]);
 	});
 
 	it('a subscriber never hears its own origin, and its baseline still advances', () => {

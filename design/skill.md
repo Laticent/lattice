@@ -259,6 +259,28 @@ Design record:
 
 ---
 
+## Picking a slide by its place in your CSS (quick reference)
+
+A deck's own CSS, written in the front matter's `style:` (not an HTML `<style>` tag in a slide), may pick a slide by where it sits:
+`section:nth-of-type(3)`, `section:first-child`, `section:last-of-type`, `section:not(:first-child)`,
+`section:nth-of-type(2n+1)`. Lattice counts the place in the deck **as you wrote it**: every slide counts,
+hidden ones too, and each page a heading split or a pane split makes counts as its own slide. The rule
+lands on that slide in every export the CLI writes (HTML, PDF, PNG, PowerPoint, Export to Marp). The Studio
+does not render a deck's own CSS yet (followups.d/2388-p2), and a reader view (lens) does not yet carry the full
+deck's places (next on the plan in #4461).
+
+The engine does this by turning each such rule into a class named after the rule (`lattice-pos-n0p3` for
+the third slide) and stamping it on the slides that earn it. The prefix `lattice-pos-` is the engine's:
+don't write it yourself.
+
+Two shapes cannot be answered that way and stay exactly as you wrote them, which means they work in the
+HTML export and nowhere else: a slide picked by its neighbor (`section + section`, `section ~ section`,
+`:has(+ …)`) and `:nth-child(2 of .x)`. To style a particular slide in every format, give it a class
+(`<!-- @meta{class=hushed} -->`) and write `section.hushed`. Record:
+[2026-12-22-positional-css.md](../engineering/decisions/2026-12-22-positional-css.md).
+
+---
+
 ## Custom logo (quick reference)
 
 Discreet top-right brand mark; the img is desaturated to a faint

@@ -33,6 +33,8 @@ import {
 	onSourceWriteError,
 	resolveTitle,
 	retitleSource,
+	SETTINGS_EVENT,
+	SETTINGS_LS,
 	type StudioSettings,
 	saveActiveDeck,
 	saveChat,
@@ -1317,5 +1319,20 @@ describe('studio-store — the deck title reads Lente\'s one rule (lib/core/deck
 		expect(resolveTitle(out)).toEqual({ text: 'New name', from: 'record' });
 		expect(out).toContain('layout=title');
 		expect(storedTitleFor(src, '#1 pick')).toBe('#1 pick');
+	});
+});
+
+describe('studio-store — settings another tab wrote', () => {
+	it('heard as this tab’s own settings event, so a roaming setting the syncing tab applied shows here too', () => {
+		const heard = vi.fn();
+		window.addEventListener(SETTINGS_EVENT, heard);
+		try {
+			window.dispatchEvent(new StorageEvent('storage', { key: 'lattice-studio-other', newValue: '1' }));
+			expect(heard).not.toHaveBeenCalled();
+			window.dispatchEvent(new StorageEvent('storage', { key: SETTINGS_LS, newValue: '{"calloutGrid":true}' }));
+			expect(heard).toHaveBeenCalled(); // once per copy of this module (earlier tests reload it)
+		} finally {
+			window.removeEventListener(SETTINGS_EVENT, heard);
+		}
 	});
 });

@@ -8,13 +8,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { memoryBlobs, memoryIndex, memoryLocks, openMemoryVault, openVault, type VaultHandle } from '@/lib/vault';
 import { installMemoryStorage } from '@/test/memory-storage';
 import { noticeTexts } from '@/test/notices';
-import { deckUndoSettled, shelfEngine, UNSAVED_LS } from './deck-shelf-io';
+import { deckUndoSettled, hydrate, shelfEngine, UNSAVED_LS } from './deck-shelf-io';
 import { DeckVault, deckPath } from './deck-vault';
 import { DECK_BACKUP_KEY, moveDecksIntoVault, moveDecksOutOfVault } from './deck-vault-move';
+import { DECKS, deckSource } from './decks';
 import { LIBRARY_SCOPE, type NewMedia, saveMedia } from './media-store';
 import { pinStudioVault } from './media-vault';
 import { BACKED_UP_KEY, BACKUP_PATH, MAX_DEAD_ATTEMPTS } from './media-vault-move';
-import { BOOT_SRC_LS, DECK_DIRECTION_KEY, deckLoaded, decksReady, deckVaultSettled, loadCheckpoints, loadSource, onDeckMerged, onSourceWriteError, resetShelfForTests, restoreDeckDelete, SRC_PREFIX, saveActiveDeck, saveCheckpoint, saveSource, shelfInternals, stageDeckDelete } from './studio-store';
+import { BOOT_SRC_LS, clearAllDecks, DECK_DIRECTION_KEY, deckLoaded, decksReady, deckVaultSettled, loadCheckpoints, loadSource, onDeckMerged, onSourceWriteError, purgeDeckDelete, resetShelfForTests, restoreDeckDelete, SRC_PREFIX, saveActiveDeck, saveCheckpoint, saveSource, shelfInternals, stageDeckDelete, stagedDecks } from './studio-store';
 
 const mem = installMemoryStorage();
 
@@ -1562,5 +1563,105 @@ describe('the move-back (DECK_DIRECTION = local)', () => {
 		expect(r).toEqual({ movedBack: 0, left: 2 });
 		expect(await text(deckPath('deck-a'))).toBe(deckA);
 		expect(loadSource('deck-a')).toBe(deckA);
+	});
+});
+
+describe('a built-in deck reaches Deleted (Pentimento §5, the owner\'s pick "2A")', () => {
+	// An unedited built-in has no file in the vault, so its delete used to leave nothing in the Trash, and Deleted could
+	// never bring it back. Its purge now writes its text first, and the remove sends it to the Trash like any deck.
+	const welcome = () => DECKS.find((d) => d.id === 'welcome') as (typeof DECKS)[number];
+	const entryOf = (id: string) => (JSON.parse(mem.get(INDEX) as string) as { id: string; builtin: boolean; vault?: true }[]).find((e) => e.id === id);
+
+	it('is listed while staged, lands in the Trash with its text, and Restore lists it again as the same built-in', async () => {
+		await decksReady();
+		expect(await vault.list('Decks')).toEqual([]); // no built-in has a file yet
+		const before = deckSource(welcome());
+		expect(stageDeckDelete('welcome')).toBe(true);
+		expect(stagedDecks().map((s) => [s.id, s.name])).toEqual([['welcome', welcome().title]]);
+		expect(purgeDeckDelete('welcome')).toBe(true);
+		await deckVaultSettled();
+		const dv = (await shelfEngine()) as DeckVault;
+		expect(await dv.trashed('welcome')).toContain(deckPath('welcome'));
+		expect(await (await vault.readDeleted(deckPath('welcome'))).text()).toBe(before);
+		expect(entryOf('welcome')).toBeUndefined();
+
+		await dv.restore('welcome');
+		await hydrate();
+		expect(entryOf('welcome')).toMatchObject({ builtin: true, vault: true });
+		expect(loadSource('welcome')).toBe(before);
+		expect(await dv.trashed('welcome')).toEqual([]);
+	});
+
+	it('deleted before the vault\'s first read ends, it is listed at once, and its purge after that read keeps its text', async () => {
+		// An iPhone's first visit read the vault for over 35 s in the iOS Simulator; a delete in that time showed "Nothing
+		// deleted" and its purge left no text in the Trash (#4457). The shell's timer waits for the read (`decksReady`).
+		const before = deckSource(welcome());
+		expect(stageDeckDelete('welcome')).toBe(true);
+		expect(stagedDecks().map((s) => s.id)).toEqual(['welcome']);
+		await decksReady();
+		expect(purgeDeckDelete('welcome')).toBe(true);
+		await deckVaultSettled();
+		expect(await (await vault.readDeleted(deckPath('welcome'))).text()).toBe(before);
+	});
+
+	it('while its text is on its way to the Trash, no tab lists it again from the file that lives a moment', async () => {
+		await decksReady();
+		stageDeckDelete('welcome');
+		purgeDeckDelete('welcome');
+		expect(mem.has('lattice-studio-keeping')).toBe(true);
+		await deckVaultSettled();
+		expect(mem.has('lattice-studio-keeping'), 'cleared once the remove landed').toBe(false);
+		// Another tab reads the vault in that moment: the file is live and the mark is set. It lists nothing.
+		await vault.write(deckPath('getting-started'), deckSource(DECKS.find((d) => d.id === 'getting-started') as (typeof DECKS)[number]));
+		stageDeckDelete('getting-started');
+		mem.set('lattice-studio-keeping', JSON.stringify({ 'getting-started': Date.now() }));
+		reload();
+		await decksReady();
+		expect(entryOf('getting-started')).toBeUndefined();
+	});
+
+	it('an edited built-in keeps its edit: the purge writes nothing over the file it has', async () => {
+		await decksReady();
+		const edited = `${deckSource(welcome())}\n- my edit\n`;
+		expect(saveSource('welcome', edited)).toBe(true);
+		await deckVaultSettled();
+		stageDeckDelete('welcome');
+		purgeDeckDelete('welcome');
+		await deckVaultSettled();
+		expect(await (await vault.readDeleted(deckPath('welcome'))).text()).toBe(edited);
+	});
+
+	it('a text write that fails still finishes the delete: nothing half-deleted, nothing thrown', async () => {
+		await decksReady();
+		const hung = vault.write.bind(vault);
+		vault.write = (async () => {
+			throw Object.assign(new Error('full'), { name: 'QuotaExceededError' });
+		}) as never;
+		const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+		stageDeckDelete('welcome');
+		expect(purgeDeckDelete('welcome')).toBe(true);
+		await deckVaultSettled();
+		vault.write = hung;
+		expect(entryOf('welcome')).toBeUndefined();
+		expect(stagedDecks()).toEqual([]);
+		expect(errors).toHaveBeenCalled();
+		errors.mockRestore();
+	});
+
+	it('Delete everything drops a staged built-in: its late purge writes nothing to the Trash', async () => {
+		await decksReady();
+		stageDeckDelete('welcome');
+		clearAllDecks();
+		expect(stagedDecks()).toEqual([]);
+		expect(purgeDeckDelete('welcome')).toBe(false); // the Undo window's timer, firing late
+		await deckVaultSettled();
+		expect(await ((await shelfEngine()) as DeckVault).trashed('welcome')).toEqual([]);
+	});
+
+	it('with decks kept in localStorage, a staged built-in is not listed: it would not reach the Trash', async () => {
+		mem.set(DECK_DIRECTION_KEY, 'local');
+		await decksReady();
+		stageDeckDelete('welcome');
+		expect(stagedDecks()).toEqual([]);
 	});
 });

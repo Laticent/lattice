@@ -13,12 +13,13 @@
 //
 // CASES (CACHE=):
 //   cold        one load in a fresh context, service worker blocked
-//   reload      cold, wait for the network to go quiet, then reload in the same tab: the HTTP-cache warm visit. Both loads are
-//               recorded, so one iteration yields a cold sample AND a reload sample
+//   reload      cold, wait for the network to go quiet (and SETTLE ms more, if set), then reload in the same tab: the HTTP-cache
+//               warm visit. Both loads are recorded, so one iteration yields a cold sample AND a reload sample
 //   sw          the same pair with the service worker allowed: the reload is served by the worker when it has taken control
 //               (each record says whether the worker controlled the document from its start: `swControlled`)
 // DECKS (DECKS=): `welcome` (a first visit: no saved state, the newcomer bake may be adopted) and `saved40` (a returning
-// author: a 40-slide Cuoio light deck saved at slide 10, seeded into localStorage before the first load).
+// author: a 40-slide Cuoio light deck saved at slide 10, seeded into localStorage before the first load). `saved300` and
+// `saved1000` are the same deck at 300 and 1,000 slides, still saved at slide 10: how startup grows with deck size.
 //
 // TIMEOUTS ARE OUTCOMES. A load that does not reach `workspace` by GIVE_UP is kept, with the last thing the probe was waiting
 // for, and counts as slower than every completed load in the percentiles. A percentile whose distribution-free 95% interval
@@ -53,6 +54,9 @@ const PROFILE_NAMES = list(env.PROFILES || env.PROFILE, 'phone');
 const DECK_NAMES = list(env.DECKS, 'welcome');
 const CACHE = env.CACHE || (env.WARM === '1' ? 'reload' : 'cold');
 const INPUT = env.INPUT !== '0';
+// SETTLE (ms): with CACHE=reload or sw, wait this long after the cold load before reloading, so work the first visit starts
+// in the background (a large saved deck's one-time move into the vault) finishes first and the reload times a later open.
+const SETTLE = Math.max(0, Number(env.SETTLE) || 0); // a bad or negative value means no wait
 const ARMS = env.ARMS
 	? list(env.ARMS).map((a) => {
 			const i = a.indexOf('=');
@@ -73,7 +77,7 @@ const WORKSPACE = {
 	phone: { editor: null, controls: ['Preview', 'Compose — rich editor'] },
 };
 
-// THE SAVED DECK: 40 slides in five real layouts, every heading numbered so the probe can tell slide 10 from slide 1.
+// THE SAVED DECK: 40 slides (or `count`) in five real layouts, every heading numbered so the probe can tell slide 10 from slide 1.
 const SAVED_TEMPLATES = [
 	(n) => `<!-- @meta{stats} -->\n\n\`Quarter ${n}\`\n\n## Section ${n}: Results at a glance\n\n1. 42%\n   - gross margin\n2. 3.1x\n   - pipeline cover\n3. 18\n   - new logos`,
 	(n) => `<!-- @meta{cards-grid} -->\n\n## Section ${n}: Four priorities for the year\n\n- Retain\n  - Keep the top accounts renewing on time.\n- Expand\n  - Grow seats inside the installed base.\n- Enter\n  - Open two adjacent markets.\n- Simplify\n  - Cut the plan count in half.`,
@@ -81,14 +85,16 @@ const SAVED_TEMPLATES = [
 	(n) => `<!-- @meta{list-steps} -->\n\n## Section ${n}: The rollout, in three steps.\n\n1. Pilot\n   - Two teams adopt the new flow for one month.\n2. Measure\n   - Compare cycle time and defects with the baseline.\n3. Scale\n   - Roll out to every team next quarter.`,
 	(n) => `## Section ${n}: What we learned\n\n- Customers buy outcomes, not features.\n- A pricing change needs a full quarter to read.\n- Support load tracks onboarding quality.`,
 ];
-export function savedDeck() {
-	const slides = Array.from({ length: 40 }, (_, i) => SAVED_TEMPLATES[i % SAVED_TEMPLATES.length](i + 1));
+export function savedDeck(count = 40) {
+	const slides = Array.from({ length: count }, (_, i) => SAVED_TEMPLATES[i % SAVED_TEMPLATES.length](i + 1));
 	return `---\ntheme: cuoio\ncolor-mode: light\n---\n\n${slides.join('\n\n---\n\n')}\n`;
 }
 const savedHeading = (n) => /## (.+)/.exec(SAVED_TEMPLATES[(n - 1) % SAVED_TEMPLATES.length](n))[1];
 const DECKS = {
 	welcome: { seed: null, slideIndex: 0, title: 'You tell the story. The room gets it.', next: 'Spend the evening on the argument, not the slides.' },
 	saved40: { seed: savedDeck(), slideIndex: 9, title: savedHeading(10), next: savedHeading(11) },
+	saved300: { seed: savedDeck(300), slideIndex: 9, title: savedHeading(10), next: savedHeading(11) },
+	saved1000: { seed: savedDeck(1000), slideIndex: 9, title: savedHeading(10), next: savedHeading(11) },
 };
 
 // Seeds a returning author's state, once per context: the guard keeps a reload from resetting the slide the Studio saved.
@@ -275,6 +281,7 @@ async function iteration(browser, arm, profileName, deckName) {
 		out.push({ ...base, visit: sw ? 'sw-cold' : 'cold', ...first });
 		if (CACHE !== 'cold' && first.outcome === 'ok') {
 			await waitQuiet(page, net);
+			await page.waitForTimeout(SETTLE); // 0 by default: returns at once
 			if (sw) await page.evaluate(() => Promise.race([navigator.serviceWorker?.ready, new Promise((r) => setTimeout(r, 15_000))])).catch(() => {});
 			const again = await measureLoad(page, net, () => page.reload({ waitUntil: 'commit' }));
 			out.push({ ...base, visit: sw ? 'sw-reload' : 'reload', ...again });
@@ -346,7 +353,7 @@ async function manifest(browser) {
 			return null;
 		}
 	};
-	return { kind: 'manifest', at: new Date().toISOString(), sha: git(['rev-parse', 'HEAD']), dirty: !!git(['status', '--porcelain', '--untracked-files=no']), arms: ARMS, engine: ENGINE, browser: browser.version(), node: process.version, cpus: os.cpus().length, cpuModel: os.cpus()[0]?.model, platform: `${os.platform()} ${os.release()}`, runs: RUNS, cache: CACHE, profiles: PROFILE_NAMES, decks: DECK_NAMES, giveUpMs: GIVE_UP };
+	return { kind: 'manifest', at: new Date().toISOString(), sha: git(['rev-parse', 'HEAD']), dirty: !!git(['status', '--porcelain', '--untracked-files=no']), arms: ARMS, engine: ENGINE, browser: browser.version(), node: process.version, cpus: os.cpus().length, cpuModel: os.cpus()[0]?.model, platform: `${os.platform()} ${os.release()}`, runs: RUNS, cache: CACHE, profiles: PROFILE_NAMES, decks: DECK_NAMES, giveUpMs: GIVE_UP, settleMs: SETTLE };
 }
 
 async function main() {

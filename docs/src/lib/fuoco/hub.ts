@@ -99,6 +99,10 @@ export interface SubscribeOptions<T> {
 	/** Never deliver a change this origin made. The subscriber's baseline still advances. */
 	ignoreOrigin?: Origin | readonly Origin[];
 	equals?: (a: T, b: T) => boolean;
+	/** Also hear an edit that leaves the focus where it was (typing inside the focused part). Such an edit refreshes
+	 *  the focus silently (a new `rev`, nothing a reader sees moved), so a subscriber without this never hears it.
+	 *  For a panel that draws the text itself, like a preview, and wants each revision without waiting for the host. */
+	edits?: boolean;
 }
 
 export interface Target {
@@ -217,6 +221,7 @@ interface Sub {
 	lane: Lane;
 	ignore: readonly Origin[];
 	equals: (a: unknown, b: unknown) => boolean;
+	edits: boolean;
 	/** The value this subscriber last saw (delivered, or skipped as its own). */
 	seen: unknown;
 	pending: boolean;
@@ -284,11 +289,13 @@ export function createFocusHub(opts: FocusHubOptions): FocusHub {
 	}
 
 	function delivery(fn: () => void) {
+		// A silent edit's `notify` can run inside another delivery (an `update` from a listener): restore, never clear.
+		const was = delivering;
 		delivering = true;
 		try {
 			fn();
 		} finally {
-			delivering = false;
+			delivering = was;
 		}
 	}
 
@@ -318,33 +325,39 @@ export function createFocusHub(opts: FocusHubOptions): FocusHub {
 			focus = Object.freeze({ ...next, seq: ++seq, rev: ol?.rev ?? 0, flat, pages: run ? run.count : 1, shown: run ? run.shown : 0 });
 			stats.published++;
 			lastBy.set(next.origin, seq);
-			let frame = false;
-			let idle = false;
-			let sync = false;
-			delivery(() => {
-				for (const s of subs) {
-					if (s.lane === 'sync' && !inRender) deliver(s);
-					else {
-						s.pending = true;
-						if (s.lane === 'frame') frame = true;
-						else if (s.lane === 'idle') idle = true;
-						else sync = true;
-					}
+			notify(() => true);
+		});
+	}
+
+	// Deliver to the subscribers `who` picks: a sync one at once (after the render, inside one), the others on their lane.
+	function notify(who: (s: Sub) => boolean) {
+		let frame = false;
+		let idle = false;
+		let sync = false;
+		delivery(() => {
+			for (const s of subs) {
+				if (!who(s)) continue;
+				if (s.lane === 'sync' && !inRender) deliver(s);
+				else {
+					s.pending = true;
+					if (s.lane === 'frame') frame = true;
+					else if (s.lane === 'idle') idle = true;
+					else sync = true;
 				}
-			});
-			if (sync && !syncArmed) {
-				syncArmed = true;
-				queueMicrotask(() => runLane('sync'));
-			}
-			if (frame && !frameArmed) {
-				frameArmed = true;
-				scheduler.frame(() => runLane('frame'));
-			}
-			if (idle && !idleArmed) {
-				idleArmed = true;
-				scheduler.idle(() => runLane('idle'));
 			}
 		});
+		if (sync && !syncArmed) {
+			syncArmed = true;
+			queueMicrotask(() => runLane('sync'));
+		}
+		if (frame && !frameArmed) {
+			frameArmed = true;
+			scheduler.frame(() => runLane('frame'));
+		}
+		if (idle && !idleArmed) {
+			idleArmed = true;
+			scheduler.idle(() => runLane('idle'));
+		}
 	}
 
 	// ── Resolving ─────────────────────────────────────────────────────────────
@@ -504,6 +517,7 @@ export function createFocusHub(opts: FocusHubOptions): FocusHub {
 		} else {
 			// Same place, same caret: refresh the revision and flat number silently.
 			focus = Object.freeze({ ...focus, rev: cur.rev, flat: flatPart(cur, uu, pp) });
+			notify((s) => s.edits);
 		}
 	}
 
@@ -648,6 +662,7 @@ export function createFocusHub(opts: FocusHubOptions): FocusHub {
 				lane: o.lane ?? 'frame',
 				ignore,
 				equals: (o.equals as (a: unknown, b: unknown) => boolean) ?? Object.is,
+				edits: !!o.edits,
 				seen: select(focus),
 				pending: false,
 				alive: true,

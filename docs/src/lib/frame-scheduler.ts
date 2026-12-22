@@ -51,8 +51,9 @@ export type FrameSchedulerOptions = {
 };
 
 export type FrameScheduler = {
-	/** Request a render of the latest state — call on every edit. Coalesces automatically. */
-	schedule: () => void;
+	/** Request a render of the latest state — call on every edit. Coalesces automatically. `now`: the caller is already
+	 *  on a frame (the focus hub's frame lane), so commit at once when no coalesce window holds the render back. */
+	schedule: (now?: boolean) => void;
 	/**
 	 * Render NOW (not next-frame), still honoring the in-flight backpressure guard — for a
 	 * host's first paint or an eager one-shot that must not wait for a frame. If a render is
@@ -75,7 +76,7 @@ export function createFrameScheduler({ render, heavyCoalesceMs = 120, heavyRende
 	let lastHeavy = false; // was the last render a full write? → coalesce the next one
 	let heavyEndAt = 0; // when that heavy render settled (performance.now())
 
-	const scheduleNext = () => {
+	const scheduleNext = (now?: boolean) => {
 		// One pending schedule at a time (dedup a burst → 1 render).
 		if (raf || timer) {
 			trace(`next:pending raf=${raf} timer=${timer}`);
@@ -92,6 +93,8 @@ export function createFrameScheduler({ render, heavyCoalesceMs = 120, heavyRende
 				timer = 0;
 				commit();
 			}, wait);
+		} else if (now) {
+			commit();
 		} else {
 			raf = requestAnimationFrame(() => {
 				trace('raf:fired');
@@ -153,10 +156,10 @@ export function createFrameScheduler({ render, heavyCoalesceMs = 120, heavyRende
 	};
 
 	return {
-		schedule() {
+		schedule(now) {
 			trace(`schedule inFlight=${inFlight}`);
 			dirty = true;
-			scheduleNext();
+			scheduleNext(now);
 		},
 		flush() {
 			// Commit immediately (commit() itself is backpressured: if a render is in flight

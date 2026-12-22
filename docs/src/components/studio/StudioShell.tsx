@@ -204,7 +204,7 @@ import { runFormatCode, type StudioCommand } from './studio-commands';
 import { commitSource, historyInput, isMacLike, LOAD, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
 import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
-import { awayDeck as awayDeckStore, type Checkpoint, checkpointMeta, createDeck, DECK_LIST_EVENT, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, hasAnswerAfterConnect, hasStoredPosture, isDeckListKey, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, purgeAwayDecks, purgeDeckDelete, relabelCheckpoint, resolveTitle, restoreDeckDelete, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, setDeckLabel, setDeckWebOrigins, shellWritesHeld, shouldNudgeBackup, slideCountLabel, stageDeckDelete, stagedDeckDeletes, storedTitleFor, titleFromSource } from './studio-store';
+import { awayDeck as awayDeckStore, type Checkpoint, checkpointMeta, createDeck, DECK_LIST_EVENT, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, hasAnswerAfterConnect, hasStoredPosture, isDeckListKey, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, purgeAwayDecks, purgeDeckDelete, relabelCheckpoint, resolveTitle, restoreDeckDelete, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, STAGED_DELETES_EVENT, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, setDeckLabel, setDeckWebOrigins, shellWritesHeld, shouldNudgeBackup, slideCountLabel, stageDeckDelete, stagedAt, stagedDeckDeletes, storedTitleFor, titleFromSource } from './studio-store';
 import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type SwitchState, switchState } from './switch-controls';
 import { BUILTIN_PALETTES, themeSelectGroups } from './ThemePicker';
 import { deleteStudioTheme, listStudioThemes, type StudioTheme } from './theme-library';
@@ -686,6 +686,8 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		const e = editorEchoesRef.current;
 		return e.length > 0 && text !== e[e.length - 1] && e.includes(text);
 	}, []);
+	/** The editor's newest emission while `source` may still trail it: the text the live preview may draw first (FocusedPreview's lead). */
+	const editorNewest = React.useCallback(() => editorEchoesRef.current.at(-1), []);
 	/** Commit the editor's newest text NOW, if a transition still carries it. Run before anything that is not typing
 	 *  can act: a handler reads `source` from the last committed render, so without this a click on Duplicate, a
 	 *  shortcut or a settings row could act on text missing the last keystrokes. */
@@ -1130,6 +1132,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// the tab is chosen as the sheet opens, so a visit to Deleted is not where the next History button lands.
 	const wantDeletedRef = React.useRef(false);
 	const removeDeckRef = React.useRef<(id: string) => void>(() => {});
+	const purgeStagedDeckRef = React.useRef<(id: string) => boolean>(() => false);
 	const openDeleted = React.useCallback(() => {
 		wantDeletedRef.current = true;
 		setHistoryTab('deleted');
@@ -1141,6 +1144,10 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		wantDeletedRef.current = false;
 	}, [historyOpen]);
 	const [deckMenuOpen, setDeckMenuOpen] = React.useState(false); // deck switcher — controlled so the demo can open it
+	// The switcher's menu holds Deleted: its code loads as the menu opens, so the list is ready when it is picked.
+	React.useEffect(() => {
+		if (deckMenuOpen) void import('./DeletedList').then((m) => m.warmDeleted()).catch(() => {});
+	}, [deckMenuOpen]);
 	const [view, setView] = React.useState<'compose' | 'foundry' | 'article'>('compose');
 	// The editor pane's editing MODE: the rich Compose surface (Option B continuous note) or
 	// the Markdown Source (CodeMirror). Both read/write the same `source`, so flipping never
@@ -3813,6 +3820,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// The Deleted tab's Undo outlives the render that made it (a notice lasts seconds, and a deck may open meanwhile): it
 	// calls the newest `removeDeck` through this ref, so it sees the deck that is open now.
 	removeDeckRef.current = removeDeck;
+	purgeStagedDeckRef.current = purgeStagedDeck;
 	function removeDeck(id: string) {
 		if (id === deck.id && !mayLeave(() => removeDeck(id))) return;
 		// The name the switcher shows: the open deck's comes from its text as typed (`deckTitle`), which the stored list
@@ -3823,14 +3831,24 @@ export default function StudioShell({ options, components: seedComponents = [], 
 		// work in order, so this save lands before the delete's own.
 		if (id === deck.id) flushActiveDeck();
 		if (!stageDeckDelete(id)) return;
+		const at = stagedAt(id);
 		afterDeckGone(id);
-		// The purge waits a second past the toast, so an Undo tapped as the toast leaves still finds the deck.
-		const purge = window.setTimeout(() => purgeStagedDeck(id), ACTION_DURATION + 1000);
+		// The purge waits a second past the toast, so an Undo tapped as the toast leaves still finds the deck. It ends only
+		// this stage: a deck restored from Deleted and deleted again has a stage of its own, with its own timer. It also
+		// waits for the vault's first read: before it, the shelf cannot tell that a built-in's text belongs in the Trash, and
+		// the purge would end it for good (an iPhone's slow first visit, #4457). The stage stays listed in Deleted meanwhile.
+		// A read that fails purges nothing, as at boot: the stage stays, and the next boot's purge ends it.
+		const purge = window.setTimeout(() => {
+			void decksReady()
+				.then(() => purgeStagedDeck(id, at))
+				.catch(() => {});
+		}, ACTION_DURATION + 1000);
 		notifyAction(goneName ? `Deleted “${goneName}”.` : 'Deck deleted.', {
 			label: 'Undo',
 			onClick: () => {
 				window.clearTimeout(purge);
-				if (!restoreDeckDelete(id)) {
+				// Already back (the Deleted tab restored it): the Undo opens it. Gone for good: say so.
+				if (!restoreDeckDelete(id) && !loadDeckList().some((x) => x.id === id)) {
 					notify('That deck was already deleted.', { tone: 'error' });
 					return;
 				}
@@ -3876,9 +3894,10 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			}
 		}
 	}
-	/** Delete a staged deck's data for good: its text and checkpoints, its undo history, and the photos kept to it. */
-	function purgeStagedDeck(id: string) {
-		if (!purgeDeckDelete(id)) return;
+	/** Delete a staged deck's data for good: its text and checkpoints, its undo history, and the photos kept to it. False
+	 *  when it is no longer staged (its Undo, or the Deleted tab, brought it back; or it was purged already). */
+	function purgeStagedDeck(id: string, at?: number): boolean {
+		if (!purgeDeckDelete(id, at)) return false;
 		filoDropRef.current(id);
 		import('./media-store')
 			.then((m) => m.deleteDeckMedia(id))
@@ -3886,9 +3905,12 @@ export default function StudioShell({ options, components: seedComponents = [], 
 				if (n > 0) {
 					notify(`Deleted ${n} photo${n === 1 ? '' : 's'} that belonged only to that deck.`);
 					refreshAssets();
+					// Its photos are in the Trash now: an open Deleted list reads again and shows them.
+					window.dispatchEvent(new Event(STAGED_DELETES_EVENT));
 				}
 			})
 			.catch(() => {});
+		return true;
 	}
 	// The Library's Apply for a theme. The palette is the Studio's own setting, not the deck's text, so Filo cannot take it
 	// back: its Undo puts the previous palette back, while the palette is still the one this Apply chose.
@@ -6211,6 +6233,10 @@ export default function StudioShell({ options, components: seedComponents = [], 
 	// definition none. The pane rule rides along once it has loaded; a deck with no pane marker needs none.
 	// The deck chip: the pages the source makes at the deck's size, and that a render can make more (12-11 note §6).
 	const deckChip = React.useMemo(() => deckChipLabels(deckIndex, paneMod, hasPaneMarker, source), [deckIndex, paneMod, hasPaneMarker, source]);
+	// The live preview may draw the editor's newest text before this shell commits it (FocusedPreview THE LEAD) only
+	// where nothing but the text decides what it draws: the full deck (a lens reshapes it), no live session (its edits
+	// take another path), no local components and no saved finishes (the text picks their CSS).
+	const previewLead = React.useMemo(() => (composeLens === 'full' && !live.collab && !localComponents.length && !renderFinishes.length ? editorNewest : undefined), [composeLens, live.collab, localComponents.length, renderFinishes.length, editorNewest]);
 	const editorPaneCounts = React.useMemo(() => previewPageRuns(deckIndex, viewChunks, paneMod, hasPaneMarker, editorSample), [deckIndex, viewChunks, paneMod, hasPaneMarker, editorSample]);
 	// THE DECK IDENTITY THE PREVIEW COMPARES, which is the deck AND the reader lens.
 	// `viewSlides` is the lens's set, so the lens is part of what "this deck" means here: two
@@ -8653,7 +8679,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					    reaches `window`, so without this hand-off the trail would show the preview
 					    going quiet with no reason recorded. */}
 					<ErrorBoundary label="The preview" resetKeys={[deck.id, slideNo]} onError={(err) => noteCrashError(err, 'preview boundary')}>
-						<FocusedPreview hub={hub} index={deckIndex} viewChunks={viewChunks} viewIndex={viewIndex} paneMod={paneMod} slideText={slide} focused options={options} sample={editorSample} slideCount={viewSlides.length} slideMarkdown={editorSlideAlone} paneCounts={editorPaneCounts} deckId={previewDeckId} webOrigins={webAllowed} drawn={editorDrawn} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} extraCss={previewExtraCss} active={editorSlotVisible} followWhenParked coalesce className={presentOpen ? 'hidden' : 'size-full'} aria-label="Live deck preview" onFirstRender={onPreviewFirstRender} onRender={onLivePreviewRender} onPaint={onLivePreviewPaint} onOverflow={setSlideClipped} onSparkFit={setSparkFit} loader reloadSafe={!live.collab && !lessonActive && !demoActive && !practice} beforeReload={flushForReload} bake={newcomerBake} chartDetail liveLayout />
+						<FocusedPreview hub={hub} index={deckIndex} viewChunks={viewChunks} viewIndex={viewIndex} paneMod={paneMod} slideText={slide} lead={previewLead} source={source} fm={fm} frontMatter={previewFm} focused options={options} sample={editorSample} slideCount={viewSlides.length} slideMarkdown={editorSlideAlone} paneCounts={editorPaneCounts} deckId={previewDeckId} webOrigins={webAllowed} drawn={editorDrawn} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} extraCss={previewExtraCss} active={editorSlotVisible} followWhenParked coalesce className={presentOpen ? 'hidden' : 'size-full'} aria-label="Live deck preview" onFirstRender={onPreviewFirstRender} onRender={onLivePreviewRender} onPaint={onLivePreviewPaint} onOverflow={setSlideClipped} onSparkFit={setSparkFit} loader reloadSafe={!live.collab && !lessonActive && !demoActive && !practice} beforeReload={flushForReload} bake={newcomerBake} chartDetail liveLayout />
 					</ErrorBoundary>
 					{/* AN EMPTY DECK previews as empty, not as a blank slide numbered 1 (2026-11-17-compose-empty-deck.md). The
 					    preview stays mounted and warm under it, so the first slide paints without a cold start. */}
@@ -9103,16 +9129,47 @@ export default function StudioShell({ options, components: seedComponents = [], 
 			<DropdownMenuContent align="start" className="w-72" onCloseAutoFocus={(e) => { if (!keepMenuFocusRef.current) return; keepMenuFocusRef.current = false; e.preventDefault(); }}>
 				<DropdownMenuLabel className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Switch deck</DropdownMenuLabel>
 				{deckList.map((d) => (
-					<DropdownMenuItem key={d.id} onSelect={() => pickDeck(d)} className="group">
-						<span className={cn('size-2 rounded-full', d.id === deck.id ? 'bg-[var(--accent)]' : 'bg-primary')} />
-						<span className="truncate font-semibold text-[var(--text-heading)]">{d.title}</span>
+					// Named by its title and slide count, never by the trash inside it: a menu item takes a visible button's label
+					// into its name, so a hovered row read "Q3 Board Review Delete Q3 Board Review" (the checker, 2026-12-21).
+					// Delete or Backspace deletes the highlighted deck, the keyboard's way to the trash (Radix keeps Tab out of a
+					// menu, so the button itself is not reachable by keyboard); Undo is on the notice, as for the trash.
+					<DropdownMenuItem
+						key={d.id}
+						onSelect={() => pickDeck(d)}
+						className="group"
+						aria-labelledby={`deck-row-${d.id} deck-row-${d.id}-meta`}
+						aria-keyshortcuts={decks.length > 1 ? 'Delete' : undefined}
+						onKeyDown={(e) => {
+							if (decks.length < 2 || (e.key !== 'Delete' && e.key !== 'Backspace')) return;
+							e.preventDefault();
+							removeDeck(d.id);
+						}}
+					>
+						<span className={cn('size-2 shrink-0 rounded-full', d.id === deck.id ? 'bg-[var(--accent)]' : 'bg-primary')} />
+						<span id={`deck-row-${d.id}`} className="truncate font-semibold text-[var(--text-heading)]">{d.title}</span>
 						{/* shrink-0: the title beside this is the flexible one (it truncates). Without
 						    it a long deck name squeezes the meta until `7 slides` wraps to two lines
 						    and the row grows — visible the moment a deck is named by a long heading. */}
-						<span className="ml-auto flex shrink-0 items-center gap-1.5">
-							<span className="font-mono text-[11px] text-muted-foreground group-hover:hidden">{d.id === deck.id ? (deckChip?.short ?? slideCountLabel(deckPageCount(deckIndex))) : <DeckSwitcherMeta id={d.id} />}</span>
+						{/* With a mouse, the trash shows over the slide count on hover: it is positioned out of the flow, so it takes no
+						    room and the row keeps its size, and the count only turns `invisible`. Swapping them with `display` grew
+						    the row from 32 to 37 px and moved the menu under the pointer (owner, 2026-12-21). A touch screen has no
+						    hover, so there the trash always shows beside the count, and its transparent hit area is the row's own
+						    right 44 px, top to bottom: the `::after` is placed on the menu item (the nearest positioned box), so it
+						    never reaches into the row above or below, where a tap would delete the wrong deck; one tap deletes and the notice's Undo brings the deck back, as for a Library
+						    photo (owner's pick A, 2026-12-21). */}
+						<span className="ml-auto flex shrink-0 items-center gap-1 not-pointer-coarse:relative">
+							<span id={`deck-row-${d.id}-meta`} className="font-mono text-[11px] text-muted-foreground not-pointer-coarse:group-hover:invisible">{d.id === deck.id ? (deckChip?.short ?? slideCountLabel(deckPageCount(deckIndex))) : <DeckSwitcherMeta id={d.id} />}</span>
 							{decks.length > 1 && (
-								<button type="button" aria-label={`Delete ${d.title}`} className="hidden rounded p-0.5 text-muted-foreground hover:text-[var(--fail,#b3261e)] group-hover:block" onClick={(e) => { e.preventDefault(); e.stopPropagation(); removeDeck(d.id); }}><Trash2 className="size-3.5" /></button>
+								<button
+									type="button"
+									aria-label={`Delete ${d.title}`}
+									className={cn(
+										'cursor-pointer rounded border-0 bg-transparent p-0.5 text-muted-foreground hover:text-destructive',
+										'not-pointer-coarse:invisible not-pointer-coarse:absolute not-pointer-coarse:top-1/2 not-pointer-coarse:right-0 not-pointer-coarse:-translate-y-1/2 not-pointer-coarse:group-hover:visible',
+										'pointer-coarse:p-1.5 pointer-coarse:after:absolute pointer-coarse:after:inset-y-0 pointer-coarse:after:right-0 pointer-coarse:after:w-11 pointer-coarse:after:content-[""]',
+									)}
+									onClick={(e) => { e.preventDefault(); e.stopPropagation(); removeDeck(d.id); }}
+								><Trash2 className="size-3.5" /></button>
 							)}
 						</span>
 					</DropdownMenuItem>
@@ -9995,7 +10052,7 @@ export default function StudioShell({ options, components: seedComponents = [], 
 					tab={historyTab}
 					deleted={
 						<React.Suspense fallback={null}>
-							<DeletedList onRestoredDeck={() => setDecks(loadDeckList())} onUndoDeck={(id) => removeDeckRef.current(id)} />
+							<DeletedList onRestoredDeck={() => setDecks(loadDeckList())} onUndoDeck={(id) => removeDeckRef.current(id)} onPurgeStagedDeck={(id) => purgeStagedDeckRef.current(id)} />
 						</React.Suspense>
 					}
 				>

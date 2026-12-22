@@ -701,12 +701,12 @@ describe('supplied position is verified, not trusted', () => {
 		// slides here exactly as the engine renders two sections, and the position is sound.
 		// The refusal is retired rather than loosened: there is no longer a disagreement to
 		// fail closed around.
-		expect((await run('---\npagination: true\n---\n\n# A\n\n***\n\n# C\n', 2))?.page).toEqual({ offset: 1, total: 2 });
+		expect((await run('---\npagination: true\n---\n\n# A\n\n***\n\n# C\n', 2))?.page).toEqual({ offset: 1, total: 2, at: 2, of: 2 });
 	});
 
 	it.each(['___', '- - -', '--- ', '----'])('…and for %j too', async (sep) => {
 		const deck = `---\npagination: true\n---\n\n# A\n\n${sep}\n\n# C\n`;
-		expect((await run(deck, 2))?.page).toEqual({ offset: 1, total: 2 });
+		expect((await run(deck, 2))?.page).toEqual({ offset: 1, total: 2, at: 2, of: 2 });
 	});
 
 	it('still refuses when the boundary scan cannot settle the deck', async () => {
@@ -718,7 +718,7 @@ describe('supplied position is verified, not trusted', () => {
 
 	it('DOES supply a position for an ordinary deck — the optimization must survive the guard', async () => {
 		// Measured: 72 of the 73 corpus decks on the slice path still earn a true number.
-		expect((await run('---\npagination: true\n---\n\n# A\n\n---\n\n# C\n', 2))?.page).toEqual({ offset: 1, total: 2 });
+		expect((await run('---\npagination: true\n---\n\n# A\n\n---\n\n# C\n', 2))?.page).toEqual({ offset: 1, total: 2, at: 2, of: 2 });
 	});
 
 	it('does NOT supply a position when the caller omits the count', async () => {
@@ -732,7 +732,7 @@ describe('supplied position is verified, not trusted', () => {
 	});
 
 	it('a heading nested in a list does not count as a split', async () => {
-		expect((await run('---\npagination: true\n---\n\n# A\n\n- item\n  # nested\n\n---\n\n# C\n', 2))?.page).toEqual({ offset: 1, total: 2 });
+		expect((await run('---\npagination: true\n---\n\n# A\n\n- item\n  # nested\n\n---\n\n# C\n', 2))?.page).toEqual({ offset: 1, total: 2, at: 2, of: 2 });
 	});
 });
 
