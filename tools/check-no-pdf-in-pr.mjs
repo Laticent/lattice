@@ -8,8 +8,10 @@
 // change that takes them off the conflict path
 // (engineering/decisions/2026-10-06-goldens-bot-blessed.md §2.3, owner decision 2026-10-07).
 //
-// What counts: a PDF the PR adds, modifies, copies or renames. DELETING one is allowed, so
-// a PR that removes a deck can remove its PDF too. The bless PR itself is exempt: its
+// What counts: a PDF the PR adds, modifies, copies or renames with any change. DELETING one is allowed,
+// so a PR that removes a deck can remove its PDF too. So is a byte-identical rename (`R100`: git
+// floors the similarity, so 100 means the same bytes): moving a folder moves no pixels and writes no
+// new bytes (the owner's call, 2026-12-22, #4403, when the vocabulary rename moved 137 goldens). The bless PR itself is exempt: its
 // branch is `chore/golden-bless` IN THIS REPOSITORY (a fork can name a branch anything).
 // So are the families the bless never writes, which a person still commits by hand: the
 // rows of PDF_OWNERSHIP (tools/check-ownership.js) flagged `prCommitted` — decision-record
@@ -39,7 +41,7 @@ export const BLESS_BRANCH = 'chore/golden-bless';
  */
 export function judge(changes, { headRef = '', sameRepo = false } = {}) {
   const exempt = headRef === BLESS_BRANCH && sameRepo;
-  const offending = changes.filter((c) => !c.status.startsWith('D') && !prCommitted(c.path)).map((c) => c.path);
+  const offending = changes.filter((c) => !c.status.startsWith('D') && c.status !== 'R100' && !prCommitted(c.path)).map((c) => c.path);
   return { ok: exempt || offending.length === 0, exempt, offending };
 }
 

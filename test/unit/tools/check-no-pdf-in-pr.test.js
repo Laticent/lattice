@@ -23,12 +23,21 @@ test('an added or modified PDF fails', async () => {
   }
 });
 
-test('a renamed or copied PDF fails on its new path', async () => {
+test('a renamed-and-changed or copied PDF fails on its new path', async () => {
   await load();
-  const rows = m.parseNameStatus('R100\texamples/old.pdf\texamples/new.pdf\nC090\ta.pdf\tb.pdf\n');
+  const rows = m.parseNameStatus('R099\texamples/old.pdf\texamples/new.pdf\nC100\ta.pdf\tb.pdf\n');
   const r = m.judge(rows);
   assert.equal(r.ok, false);
   assert.deepEqual(r.offending, ['examples/new.pdf', 'b.pdf']);
+});
+
+test('a byte-identical rename passes: a moved folder writes no new PDF bytes', async () => {
+  // Failing arm: drop the R100 exemption from judge() and this fails.
+  await load();
+  const rows = m.parseNameStatus('R100\tlib/components/kpi/kpi.gallery.light.pdf\tlib/layouts/evidence/kpi/kpi.gallery.light.pdf\n');
+  const r = m.judge(rows);
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.offending, []);
 });
 
 test('deleting a PDF is allowed (a PR that removes a deck removes its PDF)', async () => {
