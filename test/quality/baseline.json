@@ -6,7 +6,7 @@
   "metrics": {
     "circularDependencies": 0,
     "boundaryViolations": 0,
-    "duplicatedPercent": 1.52,
+    "duplicatedPercent": 1.51,
     "duplicateClones": 466,
     "deadFiles": 0,
     "deadExports": 0,
@@ -36,8 +36,8 @@
       "hubModules": 2
     },
     "lib/base": {
-      "clones": 68,
-      "duplicatedLines": 940,
+      "clones": 65,
+      "duplicatedLines": 900,
       "complexOver15": 0,
       "worstComplexity": 11,
       "cycles": 0,
@@ -116,8 +116,8 @@
       "hubModules": 15
     },
     "tests": {
-      "clones": 2564,
-      "duplicatedLines": 45485,
+      "clones": 2563,
+      "duplicatedLines": 45469,
       "complexOver15": 83,
       "worstComplexity": 277,
       "cycles": 0,
@@ -574,7 +574,7 @@
     "docs/src/lib/lastra/decode/png.ts::unfilterScanline#0": 17,
     "docs/src/lib/lastra/decode/test-support.ts::declared#0": 19,
     "docs/src/lib/lastra/jpeg.ts::optimalTable#0": 22,
-    "docs/src/lib/lastra/png.ts::attempt#0": 36,
+    "docs/src/lib/lastra/png.ts::attempt#0": 34,
     "docs/src/lib/lastra/read.ts::imageFormat#0": 23,
     "docs/src/lib/lastra/read.ts::isSvgText#0": 21,
     "docs/src/lib/lastra/read.ts::jpegQuality#0": 24,
@@ -854,6 +854,7 @@
     "lib/authoring/slot-contract-pack.js::phraseOf#0": 16,
     "lib/authoring/squadra/lattice-deck.js::commentKids#0": 21,
     "lib/authoring/squadra/lattice-line.js::lineHunks#0": 27,
+    "lib/authoring/title-guess.mjs::layoutLabel#0": 23,
     "lib/cli/code-door.js::readAnswer#0": 15,
     "lib/cli/code-door.js::runClaims#0": 66,
     "lib/cli/complete.js::completeLayouts#0": 17,
@@ -1530,7 +1531,7 @@
     "tools/cabina/core/approval.mjs::armDecision#0": 16,
     "tools/cabina/core/words.mjs::answerStop#0": 28,
     "tools/cabina/core/words.mjs::groupApprovals#0": 22,
-    "tools/cabina/core/words.mjs::revocations#0": 37,
+    "tools/cabina/core/words.mjs::revocations#0": 36,
     "tools/cabina/gate-diff.mjs::main#0": 23,
     "tools/cabina/gate-diff.mjs::record#0": 16,
     "tools/cabina/gates/owner-merge-gate.mjs::decide#0": 15,
@@ -1812,7 +1813,6 @@
     "tools/verify-code-sandbox.mjs::main#0": 61,
     "tools/verify-code-sandbox.mjs::measureLayer#0": 36,
     "tools/verify-studio-syntax.js::main#0": 36,
-    "tools/vscode-harness/probes/coda-parity.mjs::probe#0": 51,
-    "lib/authoring/title-guess.mjs::layoutLabel#0": 23
+    "tools/vscode-harness/probes/coda-parity.mjs::probe#0": 51
   }
 }

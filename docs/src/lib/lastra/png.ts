@@ -59,18 +59,7 @@ export async function encodePng(width: number, height: number, readRows: PngRowR
 	const attempt = async (opaque: boolean): Promise<Uint8Array | null> => {
 		const bpp = opaque ? 3 : 4;
 		const stride = W * bpp;
-		// Deflate as the bands arrive; the output is read at the same time so a full pipe never stalls the writer.
-		const cs = new Deflate('deflate');
-		const writer = cs.writable.getWriter();
-		const pieces: Uint8Array[] = [];
-		const reading = (async () => {
-			const r = cs.readable.getReader();
-			for (;;) {
-				const { done, value } = await r.read();
-				if (done) return;
-				pieces.push(value);
-			}
-		})();
+		const sink = deflateSink(Deflate);
 		let row = new Uint8Array(stride);
 		let up = new Uint8Array(stride);
 		for (let y0 = 0; y0 < H; y0 += PNG_BAND) {
@@ -81,8 +70,7 @@ export async function encodePng(width: number, height: number, readRows: PngRowR
 				if (opaque) {
 						for (let i = r * W * 4, o = 0, end = i + W * 4; i < end; i += 4) {
 							if (d[i + 3] !== 255) {
-								writer.abort().catch(() => {});
-								reading.catch(() => {});
+								sink.abort();
 								return null;
 							}
 							row[o++] = d[i];
@@ -149,16 +137,47 @@ export async function encodePng(width: number, height: number, readRows: PngRowR
 				up = row;
 				row = t;
 			}
-			await writer.write(out);
+			await sink.write(out);
 		}
-		await writer.close();
-		await reading;
-		const idat = new Uint8Array(pieces.reduce((n, p) => n + p.length, 0));
-		let off = 0;
-		for (const p of pieces) { idat.set(p, off); off += p.length; }
-		return pngFile(W, H, opaque ? 2 : 6, [], idat);
+		return pngFile(W, H, opaque ? 2 : 6, [], await sink.finish());
 	};
 	return (await attempt(true)) ?? ((await attempt(false)) as Uint8Array);
+}
+
+/**
+ * A deflate stream whose output is read while it is written, so a full pipe never stalls the writer: `write` a band,
+ * `finish` for the whole zlib stream, or `abort` an attempt that will not be used.
+ */
+function deflateSink(Deflate: DeflateCtor) {
+	const cs = new Deflate('deflate');
+	const writer = cs.writable.getWriter();
+	const pieces: Uint8Array[] = [];
+	const reading = (async () => {
+		const r = cs.readable.getReader();
+		for (;;) {
+			const { done, value } = await r.read();
+			if (done) return;
+			pieces.push(value);
+		}
+	})();
+	return {
+		write: (bytes: Uint8Array) => writer.write(bytes),
+		abort() {
+			writer.abort().catch(() => {});
+			reading.catch(() => {});
+		},
+		async finish(): Promise<Uint8Array> {
+			await writer.close();
+			await reading;
+			const out = new Uint8Array(pieces.reduce((n, p) => n + p.length, 0));
+			let off = 0;
+			for (const p of pieces) {
+				out.set(p, off);
+				off += p.length;
+			}
+			return out;
+		},
+	};
 }
 
 /** One PNG chunk: length, type, data, CRC. */
@@ -208,17 +227,7 @@ export async function encodeIndexedPng(width: number, height: number, palette: U
 	if (palette.length === 0 || palette.length % 3 !== 0 || palette.length > 768) throw new RangeError(`png: a palette is 3 to 768 bytes in steps of 3, not ${palette.length}`);
 	const colors = palette.length / 3;
 	if (alpha && (alpha.length === 0 || alpha.length > colors)) throw new RangeError(`png: ${alpha.length} alpha values for a ${colors}-color palette`);
-	const cs = new Deflate('deflate');
-	const writer = cs.writable.getWriter();
-	const pieces: Uint8Array[] = [];
-	const reading = (async () => {
-		const r = cs.readable.getReader();
-		for (;;) {
-			const { done, value } = await r.read();
-			if (done) return;
-			pieces.push(value);
-		}
-	})();
+	const sink = deflateSink(Deflate);
 	for (let y0 = 0; y0 < height; y0 += PNG_BAND) {
 		const rows = Math.min(PNG_BAND, height - y0);
 		const d = readRows(y0, rows);
@@ -226,23 +235,14 @@ export async function encodeIndexedPng(width: number, height: number, palette: U
 		for (let r = 0; r < rows; r++) {
 			const row = d.subarray(r * width, (r + 1) * width);
 			for (let x = 0; x < width; x++) if (row[x] >= colors) {
-				writer.abort().catch(() => {});
-				reading.catch(() => {});
+				sink.abort();
 				throw new RangeError(`png: index ${row[x]} at (${x}, ${y0 + r}) is past the ${colors}-color palette`);
 			}
 			out.set(row, r * (width + 1) + 1);
 		}
-		await writer.write(out);
+		await sink.write(out);
 	}
-	await writer.close();
-	await reading;
-	const idat = new Uint8Array(pieces.reduce((n, p) => n + p.length, 0));
-	let off = 0;
-	for (const p of pieces) {
-		idat.set(p, off);
-		off += p.length;
-	}
-	return pngFile(width, height, 3, alpha ? [chunk('PLTE', palette), chunk('tRNS', alpha)] : [chunk('PLTE', palette)], idat);
+	return pngFile(width, height, 3, alpha ? [chunk('PLTE', palette), chunk('tRNS', alpha)] : [chunk('PLTE', palette)], await sink.finish());
 }
 
 /**
