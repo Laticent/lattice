@@ -838,7 +838,6 @@ export const DECK_DERIVED_FACTS: ReadonlyArray<{
  * preview took the expensive path without re-implementing the match.
  */
 export function deckDerivedFactsFor(deck: string): string[] {
-	if (factsMemo?.deck === deck) return factsMemo.facts.slice();
 	const local = new Set<string>();
 	const prev = segmentMemo;
 	const next = new Map<string, readonly string[]>();
@@ -852,9 +851,7 @@ export function deckDerivedFactsFor(deck: string): string[] {
 		for (const h of hits) local.add(h);
 	}
 	segmentMemo = next;
-	const facts = DECK_DERIVED_FACTS.filter((f) => local.has(f.fact) && (!f.deckTest || f.deckTest(deck))).map((f) => f.fact);
-	factsMemo = { deck, facts };
-	return facts.slice();
+	return DECK_DERIVED_FACTS.filter((f) => local.has(f.fact) && (!f.deckTest || f.deckTest(deck))).map((f) => f.fact);
 }
 
 /** A fact's slide half: its probes, then its predicate. */
@@ -876,10 +873,8 @@ export function deckDerivedFactsUncached(deck: string): string[] {
 // does), without handing Lente to this module. Generational, like the slide memo in slice-equivalence-core.mjs: each
 // call keeps only this deck's segments, so memory stays at one deck. No parser-rules generation, unlike that memo:
 // every slide half reads text with regexes and the record reader, never the boundary parser, so a change of parser
-// rules cannot change a slide half's answer. The deck half that does parse goes through that memo, which checks it. `factsMemo` answers the same deck string asked
-// twice (the route gate, then the diagnostic) without even the cut.
+// rules cannot change a slide half's answer. The deck half that does parse goes through that memo, which checks it.
 let segmentMemo = new Map<string, readonly string[]>();
-let factsMemo: { deck: string; facts: string[] } | null = null;
 let segmentTests = 0;
 
 /**
@@ -921,7 +916,6 @@ export function deckSegments(deck: string): string[] {
 /** Drop the registry's memos. Tests only: they are pure-function caches, so clearing one costs a recompute. */
 export function clearDeckFactsMemo() {
 	segmentMemo = new Map();
-	factsMemo = null;
 	segmentTests = 0;
 }
 
