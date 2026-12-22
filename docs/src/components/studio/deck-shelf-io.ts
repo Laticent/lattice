@@ -441,11 +441,12 @@ export async function hydrate(): Promise<void> {
 	}
 	const { texts, unreadable } = read;
 	const index = shelfOf().loadIndex();
+	const staged = shelfOf().stagedIds();
 	let changed = false;
 	for (const [id, text] of texts) {
 		if (shelfOf().hasLegacySource(id)) continue;
 		let e = index.find((x) => x.id === id);
-		if (!e && inFlight(id)) continue; // deleted in this tab while the vault was being read, or on its way to the Trash
+		if (!e && leavingList(id, staged)) continue;
 		if (!e) {
 			e = entryFor(id, text);
 			index.push(e);
@@ -566,6 +567,17 @@ function dropStaleKept(ids: string[]): void {
 	const all = readUnsaved();
 	for (const id of stale) delete all[id];
 	writeUnsaved(all);
+}
+
+/**
+ * A deck off the index that a vault read must not list again: moving under this tab's work or on its way to the
+ * Trash (`inFlight`: deleted in this tab while the vault was being read, or a built-in's text kept for a moment), or
+ * deleted with Undo still open (`staged`: its files stay until the window ends, and listing it again would undo the
+ * delete, or the Undo of a restore, on its own). A restore from the Deleted tab is heard as sync, so a read it starts
+ * can land after that Undo (studio-deleted.spec.ts). Undo lists the deck again; the purge deletes its files.
+ */
+function leavingList(id: string, staged: Set<string>): boolean {
+	return inFlight(id) || staged.has(id);
 }
 
 let rehydrating = false;
