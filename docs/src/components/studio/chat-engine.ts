@@ -855,7 +855,8 @@ export async function syncedChatState(deckId: string): Promise<Uint8Array | null
 /**
  * Merge a chat another device sent (Drive's copy) into this browser's: in one readwrite transaction, so a save in
  * another tab at the same time loses nothing (it reads, merges and writes the same way). Shown at once in this tab and,
- * through the channel, in every other. Returns the merged state and whether it holds anything `remote` lacks, or null:
+ * through the channel, in every other. A storage failure throws (the copy is merged again later). Returns the merged
+ * state and whether it holds anything `remote` lacks, or null:
  * the copy is not a chat (refused whole, `chatDocOk`), or the deck's chat was dropped here and `revive` is false (the
  * deck is gone here; a deck that came back may revive it).
  */
@@ -866,13 +867,7 @@ export async function mergeSyncedChat(deckId: string, remote: Uint8Array, opts: 
 		const loaded = decks.get(deckId);
 		const stored = loaded ? Ym.encodeStateAsUpdateV2(loaded.doc) : chatDoc.fromBase64(lsGet(CHAT_DOC_PREFIX + deckId) ?? '');
 		merged = chatDoc.mergeChatState(Ym, stored, remote);
-		if (merged && !loaded) {
-			try {
-				localStorage.setItem(CHAT_DOC_PREFIX + deckId, chatDoc.toBase64(merged));
-			} catch {
-				return null;
-			}
-		}
+		if (merged && !loaded) localStorage.setItem(CHAT_DOC_PREFIX + deckId, chatDoc.toBase64(merged)); // full: throws (tried again)
 	} else {
 		merged = await tx('readwrite', (store) => {
 			let out: Uint8Array | null = null;
@@ -884,7 +879,7 @@ export async function mergeSyncedChat(deckId: string, remote: Uint8Array, opts: 
 				if (out) store.put({ deckId, v: 2, update: out, ...(rec?.v1 ? { v1: rec.v1 } : {}) });
 			};
 			return () => out;
-		}).catch(() => null);
+		}); // a storage failure throws: the sync engine merges the same copy on its next cycle, never reads it as a refusal
 	}
 	if (!merged) return null;
 	// Shown at once: in this tab's document (as another tab's change: not stored or sent again), and in every other tab.

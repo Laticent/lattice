@@ -277,6 +277,77 @@ describe('chat sync: a deck chat on two devices (storage slice 8)', () => {
 		expect(new Set(driveView(drive))).toEqual(new Set(['a1', 'a2', 'b2']));
 	});
 
+	it('an overwritten upload comes back from Drive’s revisions even when the device that made it never returns', async () => {
+		const drive = fakeDrive();
+		const clock = manualClock();
+		const a = await device(drive, clock, 'a');
+		const b = await device(drive, clock, 'b');
+		const c = await device(drive, clock, 'c');
+		a.chats.send('q3', msg('a1', 'user', 'first'));
+		await rounds(clock, 2, a, b, c);
+		const fileId = chatFile(drive)?.id as string;
+		a.chats.send('q3', msg('a2', 'user', 'from a'));
+		b.chats.send('q3', msg('b2', 'user', 'from b, then gone'));
+		let raced = false;
+		a.before.fn = async (p, init) => {
+			if (raced || init?.method !== 'PATCH' || !p.includes(`/upload/drive/v3/files/${fileId}`)) return;
+			raced = true;
+			await run(clock, b);
+		};
+		await run(clock, a);
+		a.before.fn = null;
+		expect(raced).toBe(true);
+		expect(driveView(drive)).not.toContain('b2');
+		b.dev.offline = true; // wiped: b never syncs again
+		// c pulls a head it did not write, walks back to the revision it last merged, and finds b's turn on the way.
+		await rounds(clock, 2, c, a);
+		expect(new Set(ids(c))).toEqual(new Set(['a1', 'a2', 'b2']));
+		expect(new Set(ids(a))).toEqual(new Set(['a1', 'a2', 'b2']));
+		expect(new Set(driveView(drive))).toEqual(new Set(['a1', 'a2', 'b2']));
+	});
+
+	it('a chat store that fails to write merges the same copy on the next cycle, and never overwrites Drive in its place', async () => {
+		const drive = fakeDrive();
+		const clock = manualClock();
+		const a = await device(drive, clock, 'a');
+		const b = await device(drive, clock, 'b');
+		a.chats.send('q3', msg('a1', 'user', 'hello'));
+		await rounds(clock, 2, a, b);
+		a.chats.send('q3', msg('a2', 'assistant', 'from a'));
+		b.chats.send('q3', msg('b1', 'user', 'from b'));
+		await rounds(clock, 1, a);
+		const merge = b.chats.merge;
+		let failed = 0;
+		b.chats.merge = async (...args) => {
+			if (failed++ === 0) throw new DOMException('full', 'QuotaExceededError');
+			return merge(...args);
+		};
+		await run(clock, b);
+		expect(failed).toBe(1);
+		expect(new Set(driveView(drive))).toEqual(new Set(['a1', 'a2'])); // b did not overwrite a's copy
+		await rounds(clock, 2, b, a);
+		expect(new Set(ids(b))).toEqual(new Set(['a1', 'a2', 'b1']));
+		expect(ids(a)).toEqual(ids(b));
+	});
+
+	it('two devices that hold the same chat, merged in either order, write the same bytes (no endless re-send)', () => {
+		const one = new Y.Doc();
+		one.clientID = 1;
+		const two = new Y.Doc();
+		two.clientID = 2;
+		const view = (d: Y.Doc) => viewOf(messagesOf(d as never), new WeakMap());
+		applyDiff(Ym, one as never, [msg('x', 'user', 'one')], { base: [] });
+		applyDiff(Ym, two as never, [msg('y', 'user', 'two')], { base: [] });
+		applyDiff(Ym, two as never, view(two).slice(1), { base: view(two) });
+		const u1 = Y.encodeStateAsUpdateV2(one);
+		const u2 = Y.encodeStateAsUpdateV2(two);
+		const ab = mergeChatState(Ym, u1, u2) as Uint8Array;
+		const ba = mergeChatState(Ym, u2, u1) as Uint8Array;
+		expect(ab).toEqual(ba);
+		expect(holdsMore(Ym, ab, ba)).toBe(false);
+		expect(holdsMore(Ym, ab, u1)).toBe(true);
+	});
+
 	it('keeps a removal: a turn deleted on one device stays deleted on the other, even from a stale copy', async () => {
 		const drive = fakeDrive();
 		const clock = manualClock();
@@ -442,16 +513,16 @@ describe('settings sync: last writer wins per key (storage slice 8)', () => {
 		const clock = manualClock();
 		const fast = await device(drive, clock, 'f', { skew: 3 * 3600_000 });
 		const slow = await device(drive, clock, 's');
-		fast.settings.set({ handleStyle: 'bar' });
+		fast.settings.set({ handleStyle: 'reticle' });
 		await rounds(clock, 2, fast, slow);
-		expect(slow.settings.current().handleStyle).toBe('bar');
-		slow.settings.set({ handleStyle: 'dot' }); // after seeing fast's change, by its own (slower) clock
+		expect(slow.settings.current().handleStyle).toBe('reticle');
+		slow.settings.set({ handleStyle: 'knob' }); // a reset, after seeing fast's change, by its own (slower) clock
 		await rounds(clock, 3, slow, fast);
-		expect(fast.settings.current().handleStyle).toBe('dot');
-		// A reset to the default is a change like any other.
-		fast.settings.set({ handleStyle: 'knob' });
+		expect(fast.settings.current().handleStyle).toBe('knob');
+		// And back: the fast device's next change wins again.
+		fast.settings.set({ handleStyle: 'reticle' });
 		await rounds(clock, 3, fast, slow);
-		expect(slow.settings.current().handleStyle).toBe('knob');
+		expect(slow.settings.current().handleStyle).toBe('reticle');
 	});
 
 	it('a new device’s untouched defaults never overwrite settings another device chose', async () => {
@@ -465,6 +536,52 @@ describe('settings sync: last writer wins per key (storage slice 8)', () => {
 		await rounds(clock, 3, fresh, a);
 		expect(fresh.settings.current().validation).toBe(false);
 		expect(a.settings.current().validation).toBe(false);
+	});
+
+	it('applies only values valid in this build, and never overwrites a choice a newer build made', async () => {
+		const drive = fakeDrive();
+		const clock = manualClock();
+		const a = await device(drive, clock, 'a');
+		const old = await device(drive, clock, 'o');
+		a.settings.set({ handleStyle: 'reticle' });
+		await rounds(clock, 2, a, old);
+		expect(old.settings.current().handleStyle).toBe('reticle');
+		// A newer build writes a choice this build does not know, and a wrong-typed switch, straight into Drive's copy.
+		const f = drive.files().find((x) => x.path === 'Lattice/.lattice/settings.json');
+		const file = JSON.parse(new TextDecoder().decode(f?.bytes as Uint8Array));
+		file.keys.handleStyle = { value: 'hologram', at: clock.now() + 1_000, by: 'zz-newer' };
+		file.keys.validation = { value: 'false', at: clock.now() + 1_000, by: 'zz-newer' };
+		drive.web().update(f?.id as string, JSON.stringify(file));
+		await rounds(clock, 3, old, a);
+		expect(old.settings.current().handleStyle).toBe('reticle'); // not applied here
+		expect(old.settings.current().validation).toBe(true); // a string never reaches a switch
+		const after = JSON.parse(new TextDecoder().decode(drive.files().find((x) => x.path === 'Lattice/.lattice/settings.json')?.bytes as Uint8Array));
+		expect(after.keys.handleStyle.value).toBe('hologram'); // and never stamped over
+	});
+
+	it('a setting changed here while Drive’s copy was on its way keeps its value, and wins', async () => {
+		const drive = fakeDrive();
+		const clock = manualClock();
+		const a = await device(drive, clock, 'a');
+		const b = await device(drive, clock, 'b');
+		await rounds(clock, 1, a, b);
+		a.settings.set({ language: 'it-IT' });
+		await rounds(clock, 1, a);
+		// b changes the same setting after its last publish, before its pull brings a's copy.
+		const before = b.before;
+		let once = false;
+		before.fn = async (p) => {
+			if (once || !p.includes('/changes')) return;
+			once = true;
+			b.settings.set({ language: 'fr-FR' });
+		};
+		await run(clock, b);
+		before.fn = null;
+		expect(once).toBe(true);
+		expect(b.settings.current().language).toBe('fr-FR');
+		await rounds(clock, 3, b, a);
+		expect(a.settings.current().language).toBe('fr-FR');
+		expect(b.settings.current().language).toBe('fr-FR');
 	});
 
 	it('reads only allowlisted settings of the right type from a file in Drive', () => {

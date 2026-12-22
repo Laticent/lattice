@@ -18,9 +18,16 @@
 // writes the default as a stamped value, so it roams too). A default this browser never touched is not stamped, so a new
 // device's defaults never overwrite the settings another device chose.
 //
-// A FILE FROM DRIVE IS UNTRUSTED. Only allowlisted keys are read, each value must have its setting's type (a string at
-// most 200 characters), and stamps must be finite; anything else is dropped. Applying goes through `saveSettings`, whose
-// read (`loadSettings`) normalizes the values it knows, and fires the event the open Studio listens to.
+// A FILE FROM DRIVE IS UNTRUSTED. Only allowlisted keys are read, with a boolean or a short string and a finite stamp;
+// anything else is dropped. A value is APPLIED only when it is valid for its setting in this build (`VALID`: a boolean
+// for a switch, one of the choices for a picker, a well-formed language tag or model id). An entry this build cannot
+// use (a choice a newer build added) is kept in the file and merged by its stamp like any other, so this device never
+// overwrites a newer device's choice: it neither applies it nor stamps its own value over it.
+//
+// ONLY REAL CHANGES ARE STAMPED. After the first publish, a setting is stamped only when it changed here since the last
+// publish (`seen`), so a value this build normalizes never goes out as a change. A setting changed here after a publish
+// and before Drive's copy arrived is not overwritten by it: the next publish stamps it, later than Drive's.
+// Applying goes through `saveSettings`, which fires the event the open Studio listens to.
 
 import type { MergeHooks } from '@/lib/drive-sync/engine';
 import { SETTINGS_PATH } from '@/lib/drive-sync/scope';
@@ -30,6 +37,29 @@ import type { VaultHandle } from '@/lib/vault/types';
 export const ROAMING_SETTINGS = ['validation', 'pageNumbers', 'headerFooter', 'language', 'readHintSeen', 'handleStyle', 'pdfPages', 'pdfWriter', 'overflowMarker', 'lensDefaults', 'intentSearch', 'imageModel', 'imageLook', 'calloutGrid'] as const;
 export type RoamingKey = (typeof ROAMING_SETTINGS)[number];
 const ROAMING = new Set<string>(ROAMING_SETTINGS);
+const bool = (v: unknown) => typeof v === 'boolean';
+const oneOf =
+	(...xs: string[]) =>
+	(v: unknown) =>
+		typeof v === 'string' && xs.includes(v);
+/** What each setting may hold in this build (studio-store.ts `StudioSettings` and `loadSettings`). */
+export const VALID: Record<RoamingKey, (v: unknown) => boolean> = {
+	validation: bool,
+	pageNumbers: bool,
+	headerFooter: bool,
+	readHintSeen: bool,
+	lensDefaults: bool,
+	intentSearch: bool,
+	calloutGrid: bool,
+	language: (v) => typeof v === 'string' && /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,3}$/.test(v),
+	handleStyle: oneOf('knob', 'reticle'),
+	pdfPages: oneOf('png', 'jpeg'),
+	pdfWriter: oneOf('text', 'photo'),
+	overflowMarker: oneOf('author', 'reader'),
+	imageModel: (v) => typeof v === 'string' && /^~?[\w.-]+\/[\w.:-]+$/.test(v),
+	imageLook: oneOf('quick', 'careful', 'thorough'),
+};
+export const validFor = (k: RoamingKey, v: unknown) => VALID[k](v);
 const MAX_STRING = 200;
 const MAX_FILE_BYTES = 64 * 1024;
 
@@ -77,15 +107,18 @@ const newer = (a: SettingEntry, b: SettingEntry) => a.at > b.at || (a.at === b.a
  * Stamp what changed here since `file` (this device's copy): every roaming setting whose current value differs from the
  * file's, and, for a key the file lacks, only one this browser stored (`stored`). Null when nothing changed.
  */
-export function stampSettings(file: SettingsFile | null, current: Record<string, unknown>, stored: Record<string, unknown>, now: number, by: string): SettingsFile | null {
+export function stampSettings(file: SettingsFile | null, current: Record<string, unknown>, stored: Record<string, unknown>, now: number, by: string, seen: Record<string, unknown> | null = null): SettingsFile | null {
 	const next: SettingsFile = { v: 1, keys: { ...(file?.keys ?? {}) } };
 	let changed = false;
 	for (const k of ROAMING_SETTINGS) {
 		const v = current[k];
-		if (!okValue(v)) continue;
+		if (!validFor(k, v)) continue;
 		const had = next.keys[k];
-		if (had ? had.value === v : !(k in stored)) continue;
-		next.keys[k] = { value: v, at: Math.max(now, (had?.at ?? Number.NEGATIVE_INFINITY) + 1), by };
+		if (seen) {
+			// After the first publish: only what changed here since.
+			if (seen[k] === v) continue;
+		} else if (had ? had.value === v || !validFor(k, had.value) : !(k in stored)) continue; // a newer build's choice stands
+		next.keys[k] = { value: v as boolean | string, at: Math.max(now, (had?.at ?? Number.NEGATIVE_INFINITY) + 1), by };
 		changed = true;
 	}
 	return changed ? next : null;
@@ -93,7 +126,7 @@ export function stampSettings(file: SettingsFile | null, current: Record<string,
 
 /** Merge Drive's copy into this device's, key by key. `adopt`: the settings to apply here. `ahead`: this device's copy
  *  holds a winning entry Drive's lacks, so the merged file goes up. */
-export function mergeSettings(local: SettingsFile | null, remote: SettingsFile): { merged: SettingsFile; adopt: Partial<Record<RoamingKey, boolean | string>>; ahead: boolean } {
+export function mergeSettings(local: SettingsFile | null, remote: SettingsFile, current: Record<string, unknown> | null = null): { merged: SettingsFile; adopt: Partial<Record<RoamingKey, boolean | string>>; ahead: boolean } {
 	const merged: SettingsFile = { v: 1, keys: {} };
 	const adopt: Partial<Record<RoamingKey, boolean | string>> = {};
 	let ahead = false;
@@ -105,7 +138,8 @@ export function mergeSettings(local: SettingsFile | null, remote: SettingsFile):
 			ahead = true;
 		} else if (r) {
 			merged.keys[k] = r;
-			if (!l || l.value !== r.value) adopt[k] = r.value;
+			const here = current ? current[k] : l?.value;
+			if (validFor(k, r.value) && here !== r.value) adopt[k] = r.value;
 		}
 	}
 	return { merged, adopt, ahead };
@@ -131,19 +165,30 @@ async function readFile(vault: VaultHandle): Promise<SettingsFile | null> {
 }
 
 export function settingsSyncHooks(vault: VaultHandle, io: SettingsIo): MergeHooks {
+	/** The settings as of the last publish: what "changed here since" is measured from. Null until the first publish. */
+	let seen: Record<string, unknown> | null = null;
 	return {
 		owns: (path) => path === SETTINGS_PATH,
 		async publish() {
 			const file = await readFile(vault);
-			const next = stampSettings(file, io.current(), io.stored(), io.now(), await vault.deviceId());
+			const current = io.current();
+			const next = stampSettings(file, current, io.stored(), io.now(), await vault.deviceId(), seen);
 			if (next) await vault.write(SETTINGS_PATH, settingsBytes(next));
+			seen = { ...current };
 		},
 		async merge(_path, bytes) {
 			if (bytes.byteLength > MAX_FILE_BYTES) return null;
 			const remote = parseSettingsFile(new TextDecoder().decode(bytes));
 			if (!remote) return null;
-			const { merged, adopt, ahead } = mergeSettings(await readFile(vault), remote);
-			if (Object.keys(adopt).length) io.apply(adopt);
+			const current = io.current();
+			// A setting changed here since the last publish keeps its value: the next publish stamps it after Drive's.
+			const fresh = new Set(seen ? ROAMING_SETTINGS.filter((k) => seen?.[k] !== current[k]) : []);
+			const { merged, adopt, ahead } = mergeSettings(await readFile(vault), remote, current);
+			for (const k of fresh) delete adopt[k];
+			if (Object.keys(adopt).length) {
+				io.apply(adopt);
+				if (seen) Object.assign(seen, adopt);
+			}
 			return { bytes: settingsBytes(merged), ahead };
 		},
 	};

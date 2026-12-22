@@ -66,8 +66,9 @@ export interface LibraryHooks {
  * A file every device writes at one path (a deck's chat, the settings that roam; scope.ts `mergeable`; storage slice 8).
  * Drive has no compare-and-swap, so the engine never overwrites one blind: a changed Drive copy is merged in, and the
  * result goes up only when it holds something Drive's copy lacks; a push reads Drive's head first and merges a copy it
- * has not seen before overwriting it. A device whose upload another device overwrote still holds its own state, so it
- * sends it again on its next cycle: nothing is lost, and no revision walk is needed.
+ * has not seen before overwriting it. An upload another device overwrote in the race Drive cannot stop (§6.3, "Writing
+ * to Drive safely") is still a revision: a device that pulls a head it did not write merges every revision since the
+ * one it last merged (`MERGE_WALK` at most), so the overwritten device's state comes back even if it never does.
  */
 export interface MergeHooks {
 	/** The paths this hook merges. */
@@ -75,7 +76,8 @@ export interface MergeHooks {
 	/** Before each pull: write this device's state of every file it owns that changed here (only those). */
 	publish(): Promise<void>;
 	/** Drive's copy of `path` changed: merge it in here. `bytes` is the merged file and `ahead` whether it holds anything
-	 *  Drive's copy lacks (then it goes up). Null refuses it (malformed, too big, or a chat dropped here): nothing changes. */
+	 *  Drive's copy lacks (then it goes up). Null refuses it (malformed, too big, or a chat dropped here): nothing changes.
+	 *  Throws when it could not try (storage failed): the cycle fails and the same change is merged on the next one. */
 	merge(path: string, remote: Uint8Array): Promise<{ bytes: Uint8Array; ahead: boolean } | null>;
 	/** Another device deleted deck `deck` (its tombstone arrived): forget what this hook holds for it. */
 	dropDeck?(deck: string): Promise<void>;
@@ -131,6 +133,8 @@ export const BIG_BYTES = 5 * 1024 * 1024;
 export const FORMAT = 2;
 /** How many Drive revisions back an outside edit's walk goes looking for the one Lattice wrote. */
 export const OUTSIDE_WALK = 20;
+/** A mergeable file: at most this many revisions back to the one this device last merged (§6.3, the overwrite race). */
+export const MERGE_WALK = 10;
 /** A deck is compacted once this many of its update files are in Drive (§6.4). A new device's first walk then
  *  downloads at most about this many per deck, not a year's worth (lib/drive-sync/README.md, Compaction). */
 export const COMPACT_AT = 32;
@@ -799,15 +803,32 @@ export class SyncEngine {
 	private async mergeIn(state: SyncState, merger: MergeHooks, path: string, id: string, f: DriveFile, cur: Entry | undefined, again: (p: string) => void): Promise<void> {
 		const created = f.createdTime ?? '';
 		const remoteSha = f.sha256Checksum ?? '';
-		const bytes = await this.api.download(id);
-		const r = await merger.merge(path, bytes).catch(() => null);
+		const known = state.files[path]?.id === id ? state.files[path].remote : '';
+		// Every revision since the one this device last merged, newest first: one another device's upload overwrote is
+		// among them (§6.3). A device that never merged this file takes the head alone.
+		const steps: Uint8Array[] = [];
+		if (known) {
+			const revs = await this.api.revisions(id).catch(() => [] as { id: string }[]);
+			for (let i = revs.length - 1; i >= 0 && steps.length < MERGE_WALK; i--) {
+				const b = await this.api.download(id, revs[i].id);
+				if ((await sha256Hex(b)) === known) break;
+				steps.push(b);
+			}
+		}
+		const head = steps[0] && (await sha256Hex(steps[0])) === remoteSha ? steps[0] : await this.api.download(id);
+		// Older revisions first, each merged in; a refused one is passed over. The head's merge decides what is written.
+		for (let i = steps.length - 1; i >= 1; i--) {
+			const o = await merger.merge(path, steps[i]);
+			if (o) await this.d.vault.write(path, o.bytes); // the next step merges onto it (a hook may read the vault copy)
+		}
+		const r = await merger.merge(path, head);
 		if (!r) {
 			// Refused: what this device holds (if anything) goes up in its place; nothing is read from Drive's copy.
 			state.files[path] = { id, remote: remoteSha, local: '', created };
 			if (cur) again(path);
 			return;
 		}
-		const e = await this.d.vault.write(path, r.ahead ? r.bytes : bytes);
+		const e = await this.d.vault.write(path, r.ahead ? r.bytes : head);
 		state.files[path] = { id, remote: remoteSha, local: r.ahead ? '' : e.sha256, created };
 		if (r.ahead) again(path);
 	}
