@@ -257,6 +257,15 @@ it warms. (4) An edit of the slide being presented replaces its backdrop: on an 
 the old one was holding. Not changed: the CLI's `.html` prune drops the `@media screen … [data-glow-baked]` swap rule,
 harmless while nothing bakes there; PR 2 must keep it if the HTML player bakes.
 
+**Found while proving it in WebKit (third engine).** (5) "Not painted yet" was "first met by a pass"; it is now measured:
+a backdrop counts as painted from the first animation frame after a pass met it, because a frame's callbacks run right
+before its paint. A two-frame rule let a picture land after the first paint; Firefox under load caught it (a recorded
+CSS-to-grain change on a visible slide). (6) A page never heard about pictures another page drew: Present opened while
+the preview was still drawing found them only on its next pass. The store now announces each new picture to every
+listening page (a gone page answers false or throws a dead object, and is dropped), and a picture two pages race to
+draw is kept once. Proof: the Studio e2e passes in Chromium, Firefox and WebKit, 18 of 18 at three repeats under CPU
+load, and fails in all three with the apply rule broken.
+
 ## 10. Next
 
 The owner checks the grain build in Present and Stage on the laptop. PR 2 decides exports separately: grain in a PDF or

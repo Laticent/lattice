@@ -85,8 +85,11 @@ const recorded = (page: Page) => page.evaluate(() => (window as unknown as { __g
 const storeSize = (page: Page) =>
 	page.evaluate(() => {
 		const store = (window as unknown as { __latticeGlowStore?: { pics: Map<string, unknown> } }).__latticeGlowStore;
-		// Present's frame once it is open: Firefox computes no styles inside the editor preview it hides.
-		const frame = (document.querySelector('[role="dialog"][aria-label="Present"] iframe.live') ?? document.querySelector('iframe.live')) as HTMLIFrameElement | null;
+		// A frame showing the test deck (the preview can still show the starter deck for a moment), Present's first:
+		// Firefox computes no styles inside the editor preview it hides.
+		const titles = ['Nimbus, without rings', 'Halo', 'Atrium', 'Loom', 'Gallery'];
+		const frames = [...document.querySelectorAll('[role="dialog"][aria-label="Present"] iframe.live'), ...document.querySelectorAll('iframe.live')] as HTMLIFrameElement[];
+		const frame = frames.find((f) => titles.includes(f.contentDocument?.querySelector('h1')?.textContent?.trim() ?? '')) ?? null;
 		const bd = frame?.contentDocument?.querySelector('section.finish > .backdrop');
 		if (!store || !bd || !frame?.contentWindow) return 0;
 		const accent = frame.contentWindow.getComputedStyle(bd).getPropertyValue('--fin-bake-accent').trim();
@@ -144,7 +147,7 @@ test.describe('finish glow bake: no change on a visible slide', () => {
 	// them more slowly than Chromium.
 	test.describe.configure({ timeout: 180_000 });
 
-	test('@gecko warm: pictures drawn while editing; every Present slide after the first shows the grain from its first paint', async ({ page }) => {
+	test('@gecko @webkit-tablet warm: pictures drawn while editing; every Present slide after the first shows the grain from its first paint', async ({ page }) => {
 		await gotoStudio(page, { query: '?tier=full' });
 		await setEditorContent(page, DECK);
 		// One picture per finish and color mix in the deck; the editor preview draws them while idle.
@@ -154,7 +157,7 @@ test.describe('finish glow bake: no change on a visible slide', () => {
 		await walkAndCheck(page);
 	});
 
-	test('@gecko cold: Present opens before any picture exists; slide 1 keeps its glow while it shows, the next slides get the grain', async ({ page }) => {
+	test('@gecko @webkit-tablet cold: Present opens before any picture exists; slide 1 keeps its glow while it shows, the next slides get the grain', async ({ page }) => {
 		await gotoStudio(page, { query: '?tier=full' });
 		await startRecorder(page);
 		await setEditorContent(page, DECK);
@@ -171,5 +174,24 @@ test.describe('finish glow bake: no change on a visible slide', () => {
 		// and decodes them ahead, so the slides after the first show the grain from their first paint.
 		await expect.poll(() => storeSize(page), { timeout: 60_000 }).toBe(SLIDES);
 		await walkAndCheck(page);
+	});
+});
+
+// A sharp screen keeps the CSS glow: nothing bakes at 2x and up (the iPad and iPhone look is today's, by design).
+test.describe('finish glow bake: sharp screens keep the CSS glow', () => {
+	test.use({ deviceScaleFactor: 2, storageState: storagePin({ tier: false }) });
+	test.describe.configure({ timeout: 120_000 });
+
+	test('@gecko at 2x nothing bakes, in the preview or Present', async ({ page }) => {
+		await gotoStudio(page, { query: '?tier=full' });
+		await startRecorder(page);
+		expect(await page.evaluate(() => window.devicePixelRatio)).toBeGreaterThanOrEqual(2);
+		await setEditorContent(page, DECK);
+		await expect(page.locator('iframe.live').first()).toBeAttached();
+		await openPresent(page);
+		// Let the preview and Present settle past the bake's idle delay, then nothing may have been drawn or shown.
+		await framesPass(page, 240);
+		expect(await page.evaluate(() => (window as unknown as { __latticeGlowStore?: { pics: Map<string, unknown> } }).__latticeGlowStore?.pics.size ?? 0)).toBe(0);
+		await expect(presentFrame(page).locator('section.finish > .backdrop[data-glow-baked]')).toHaveCount(0);
 	});
 });
